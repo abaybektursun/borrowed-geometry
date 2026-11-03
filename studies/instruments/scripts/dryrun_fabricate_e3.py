@@ -5,6 +5,9 @@ Never an input of the real verdict: the directory must sit under a `dryrun` dire
 
 60 poles (30 at layers 1-3, 24 of them low-layer-bank poles; 30 at layers 4-31), 50 contexts each, C with 2 to 6 clusters (one pole with 1 cluster,
 one with an echo cluster), C1 = C with 15% of labels redrawn, 400 upstream columns per pole of which 20 carry B_t flags on the deep poles. rng seed 0.
+Known number: the 20 poles at positions 30-49 are the known cases; J = the first 12 ranks of the pole's largest C cluster; D'(J) = the top 50 of the
+sum over J of the full fabricated A with every fabricated B_t column excluded (the exact read, so the job's overlap is 1); the job's reversed-order read
+is the same on ranks 49 - J. The known cases draw nothing from the rng, so the banks are those of the earlier fabricator.
   input   A rows = the row's C cluster's sparse positive direction + noise; on deep poles the 20 B_t columns carry large values unrelated to C
           (|N(0, 10)| per row and column, so the unmasked V follows them); marked tokens drawn from 25 strings independently of C. Expected: R1 H_input holds, R2 holds, H_boring
           refuted, the masked D above the unmasked D on the deep poles.
@@ -32,7 +35,7 @@ def main():
     rng = np.random.default_rng(0)
     layers = [int(x) for x in rng.integers(1, 4, 30)] + [int(x) for x in rng.integers(4, 32, 30)]
     pool = [f" w{i}" for i in range(25)]
-    poles, samples = [], []
+    poles, samples, known, known_B = [], [], [], []
     for i, L in enumerate(layers):
         pole = f"L{L:02d}N{1000 + i}{'+-'[i % 2]}"
         k = 1 if i == 7 else int(rng.integers(2, 7))
@@ -72,22 +75,36 @@ def main():
                             top_c_wrong=(top_c * rng.uniform(0.5, 1.5, top_c.shape)).astype(np.float32), U=U, A_U=(A_U / scale[:, None]).astype(np.float16),
                             A_U_scale=scale.astype(np.float32), U_in_B=Bcol[keep], A_norm=np.linalg.norm(X, axis=1).astype(np.float32),
                             U_energy=np.ones(N, np.float32), ac_rel=np.zeros(N), ac_rel_wrong=np.ones(N))
+        known_B += [[int(c // W), int(c % W)] for c in cols[Bcol]]
+        if 30 <= i < 50:
+            def top50(J):
+                score = np.where(Bcol, -np.inf, X[J].sum(0))
+                return [[int(c // W), int(c % W)] for c in cols[np.argsort(-score, kind="stable")[:50]]]
+            big = int(np.argmax(np.bincount(C)))
+            J = np.flatnonzero(C == big)[:12].tolist()
+            D = top50(J)
+            ov = lambda S: len({tuple(x) for x in S} & {tuple(x) for x in D}) / 50
+            known.append(({"pole": pole, "c": big, "J_ranks": J, "D": D, "bank": "fabricated", "bank_sha256": "fabricated"},
+                          {"c": big, "n_J": len(J), "overlap": ov(top50(J)), "failing_input_overlap": ov(top50([N - 1 - r for r in J])), "bank": "fabricated"}))
         if i in (0, 5, 30, 40, 50):
             samples.append({"pole": pole, "layer": L, "sign": p["sign"], "band": p["band"], "sources": p["sources"], "t": "T_15",
                             "contexts": [{"rank": r, "tok": c["tok"], "token_string": c["token_string"], "aP": 1.0, "a_bank": 1.0, "before": "", "token": c["token_string"],
                                           "after": ""} for r, c in enumerate(ctx)],
                             "drivers": [], "C": p["C"], "V": None, "K": None, "driver_clusters": None, "reader": None, "fabricated": True})
-    cases = {f"F{j}": {"overlap": float(rng.uniform(0.92, 1.0)), "failing_input_overlap": float(rng.uniform(0.0, 0.2))} for j in range(20)}
+    cases = {c["pole"]: rec for c, rec in known}
     ov = [c["overlap"] for c in cases.values()]
     fo = [c["failing_input_overlap"] for c in cases.values()]
     m = {"fabricated": True, "plant": a.plant, "status": "done", "known_cases": cases,
-         "known_number": {"median_overlap": float(np.median(ov)), "failing_input_median_overlap": float(np.median(fo)), "pass": True, "failing_input_failed": True},
+         "known_number": {"median_overlap": float(np.median(ov)), "failing_input_median_overlap": float(np.median(fo)), "pass": bool(np.median(ov) >= 0.9),
+                          "failing_input_failed": bool(np.median(fo) < 0.9)},
          "ac": {"max_rel": 1e-7, "failing_input_min_of_max_rel": 0.5, "pass": True, "failing_input_failed": True, "tol": 1e-5}}
     (out / "bank" / "metrics.json").write_text(json.dumps(m, indent=1))
     (out / "bank" / "samples" / "e3.jsonl").write_text("".join(json.dumps(s) + "\n" for s in samples))
-    items = {"t": "T_15", "fabricated": True, "poles": poles, "sample_poles": [s["pole"] for s in samples]}
+    items = {"t": "T_15", "fabricated": True, "poles": poles, "sample_poles": [s["pole"] for s in samples],
+             "known": {"cases": [c for c, _ in known], "B_t_members": known_B, "B_t_path": "fabricated", "m": 50, "line": 0.9}}
     (out / "items.json").write_text(json.dumps(items))
-    print(f"DRYRUN_FABRICATED {out}: plant {a.plant}, {len(poles)} poles, {len(samples)} sample poles")
+    print(f"DRYRUN_FABRICATED {out}: plant {a.plant}, {len(poles)} poles, {len(samples)} sample poles, {len(cases)} known cases (job's overlap median "
+          f"{np.median(ov):.3f}, reversed order {np.median(fo):.3f})")
 
 
 if __name__ == "__main__":

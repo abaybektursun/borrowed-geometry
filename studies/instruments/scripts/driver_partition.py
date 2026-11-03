@@ -1,4 +1,4 @@
-"""INSTRUMENTS E3 driver partition (studies/instruments/SPEC_instruments.md §5.1, §5.2; amendments 16 and 17). Offline, 0 GPU, 0 API.
+"""INSTRUMENTS E3 driver partition (studies/instruments/SPEC_instruments.md §5.1, §5.2; amendments 16, 17 and 24). Offline, 0 GPU, 0 API.
 
     uv run --no-project --with numpy --with scipy --with scikit-learn python studies/instruments/scripts/driver_partition.py \
         [--items studies/instruments/inputs/e3_items.json] [--bank <the job's out dir: e3/<pole>.npz, samples/e3.jsonl>] [--out studies/instruments/results/e3]
@@ -8,7 +8,7 @@ Per pole (a pole whose C has fewer than 2 clusters is listed and excluded: there
   V   rows of A restricted to U with SPEC4's B_t columns removed (amendment 16; `masked`), and with every column of U (`unmasked`), each row divided by
       its L2 norm (sign kept); cosine distance; average-linkage agglomerative clustering (scipy linkage on the condensed distance, cut_tree) with
       k_V = the number of clusters of C (echo clusters and clusters under 2 contexts kept as they are). Also k by the largest silhouette (cosine,
-      sklearn silhouette_score on the precomputed distance) over k = 2..8.
+      silhouette() below: sklearn's silhouette_score on the precomputed distance, selfcheck asserts equality) over k = 2..8.
   K   the contexts grouped by the exact marked-token string.
   ARI and AMI (ari(), ami() below: sklearn's definitions, AMI with the arithmetic mean, natural log; selfcheck() asserts known values and equality
       with sklearn on 600 random pairs). Agreements: (V, C), (K, C), D = ARI(V, C) - ARI(K, C) and the same with AMI.
@@ -22,8 +22,10 @@ Per pole (a pole whose C has fewer than 2 clusters is listed and excluded: there
       the number of clusters of C); each held-out context goes to the nearest centroid (cosine; centroid the mean of the cluster's normalized rows)
       and takes that cluster's majority C label among the 40; token predictor: the majority C label of the 40 with the same marked token, the majority
       C label of the 40 if the token is unseen; majority baseline: the majority C label of the 40. Ties go to the smallest C index. Accuracy over 10.
-  detector flag   k_silhouette >= 2 and ARI(V, C) above the pole's null 95th percentile (§5.2). Reported beside it, exploratory: the same with the
-      largest silhouette at least 0.25 in place of k_silhouette >= 2 (the frozen clause cannot fail when k ranges over 2..8).
+  silhouette null (amendment 24)   200 permutations of the variant's driver matrix, each column shuffled independently across the 50 contexts
+      (numpy default_rng(0).permuted(X, axis=0) per pole); for each, the best silhouette over k = 2..8 by the same rule; the pole's 95th percentile.
+  detector flag (amendment 24)   the best silhouette over k = 2..8 above its permutation null's 95th percentile and ARI(V, C) above its null's 95th
+      percentile. Reported beside it, exploratory: the best silhouette at least 0.25 and ARI(V, C) above its null's 95th percentile.
   echo removed (amendment 17)   the contexts of C's echo clusters dropped from V, K and C (V not refit); D and D_ami on the rest.
 Writes <out>/partitions.json and <out>/samples/e3.jsonl: the job's sample rows with C, V, K filled and, per V cluster, its first 3 contexts by rank
 with their top-5 drivers and the overlap of the first two contexts' top-200 sets.
@@ -37,10 +39,9 @@ import pathlib
 import numpy as np
 from scipy.cluster.hierarchy import cut_tree, linkage
 from scipy.spatial.distance import squareform
-from sklearn.metrics import silhouette_score
 
 REPO = pathlib.Path(__file__).resolve().parents[3]
-N_CTX, N_NULL, SEED, N_HELD, K_SIL, SIL_FLOOR = 50, 2000, 0, 10, tuple(range(2, 9)), 0.25
+N_CTX, N_NULL, SEED, N_HELD, K_SIL, SIL_FLOOR, N_SIL_NULL = 50, 2000, 0, 10, tuple(range(2, 9)), 0.25, 200
 EPS = np.finfo("float64").eps
 
 
@@ -144,7 +145,7 @@ def perm_agreement(a, b, P: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def selfcheck() -> dict:
-    from sklearn.metrics import adjusted_mutual_info_score as sk_ami, adjusted_rand_score as sk_ari
+    from sklearn.metrics import adjusted_mutual_info_score as sk_ami, adjusted_rand_score as sk_ari, silhouette_score
     known = [((0, 0, 1, 1), (0, 0, 1, 1), 1.0, 1.0), ((0, 0, 1, 1), (1, 1, 0, 0), 1.0, 1.0), ((0, 0, 1, 1), (0, 0, 1, 2), 0.5714285714285714, None),
              ((0, 0, 0, 0), (0, 1, 2, 3), 0.0, 0.0), ((0, 0, 1, 1), (0, 1, 0, 1), -0.5, None), ((0, 0, 0, 1, 1, 1), (0, 0, 1, 1, 2, 2), 8 / 33, None)]
     for a, b, want_ari, want_ami in known:
@@ -170,9 +171,23 @@ def selfcheck() -> dict:
     X = np.concatenate([rng.normal(0, 0.05, (17, 30)) + np.eye(30)[i] for i in range(3)])[:N_CTX]
     lab = cluster(cosine_distance(X), 3)
     assert ari(lab, np.repeat([0, 1, 2], 17)[:N_CTX]) == 1.0 and len(np.unique(lab)) == 3
+    sil_diff = 0.0
+    for i in range(100):
+        D = cosine_distance(np.abs(rng.normal(size=(N_CTX, int(rng.integers(5, 300))))))
+        labs = cut_tree(linkage(squareform(D, checks=False), method="average"), n_clusters=K_SIL)
+        sil_diff = max(sil_diff, max(abs(silhouette(D, labs[:, j]) - silhouette_score(D, labs[:, j], metric="precomputed")) for j in range(len(K_SIL))))
+    assert sil_diff < 1e-12, sil_diff
+    _, best_planted = silhouettes(X)
+    null_planted = sil_null(X)
+    assert best_planted > np.percentile(null_planted, 95), (best_planted, np.percentile(null_planted, 95))
+    noise = [np.abs(rng.normal(size=(N_CTX, 400))) for _ in range(20)]
+    share_noise = float(np.mean([silhouettes(Z)[1] > np.percentile(sil_null(Z), 95) for Z in noise]))
+    assert share_noise <= 0.25, share_noise
     return {"known": f"{len(known)} known ARI values and 3 known AMI values (sklearn's documented examples, 8/33 by hand), MI by hand",
             "sklearn_max_abs_diff": {"ari": worst[0], "ami": worst[1]}, "n_random_pairs": 600, "vectorized_permutations": "equal to the scalar ones",
-            "clustering": "3 planted directions recovered with ARI 1"}
+            "clustering": "3 planted directions recovered with ARI 1", "silhouette_sklearn_max_abs_diff": sil_diff,
+            "silhouette_null": {"planted_3_directions_best": best_planted, "its_null_p95": float(np.percentile(null_planted, 95)),
+                                "share_of_20_noise_matrices_above_their_null_p95": share_noise}}
 
 
 # ------------------------------------------------------------------------------------------ partitions
@@ -191,6 +206,37 @@ def cluster(D: np.ndarray, k: int) -> np.ndarray:
     lab = cut_tree(linkage(squareform(D, checks=False), method="average"), n_clusters=k).ravel()
     assert len(np.unique(lab)) == k, (k, np.unique(lab))
     return lab.astype(np.int64)
+
+
+def silhouette(D: np.ndarray, lab: np.ndarray) -> float:
+    """sklearn's silhouette_score(D, lab, metric="precomputed") for labels 0..k-1: a = mean distance to the rest of the own cluster, b = the smallest
+    mean distance to another cluster, s = (b - a) / max(a, b), 0 for a singleton; the mean over contexts."""
+    n = len(lab)
+    oh = np.eye(lab.max() + 1)[lab]
+    cnt = oh.sum(0)
+    S = D @ oh
+    own = cnt[lab]
+    a = S[np.arange(n), lab] / np.maximum(own - 1, 1)
+    M = S / cnt
+    M[np.arange(n), lab] = np.inf
+    b = M.min(1)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        s = np.nan_to_num((b - a) / np.maximum(a, b))
+    return float(np.where(own > 1, s, 0.0).mean())
+
+
+def silhouettes(X: np.ndarray) -> tuple[dict, float]:
+    """The silhouette at each k in 2..8 of the average-linkage cut of X's cosine distance, and the best of them."""
+    D = cosine_distance(X)
+    labs = cut_tree(linkage(squareform(D, checks=False), method="average"), n_clusters=K_SIL)
+    sil = {kk: silhouette(D, labs[:, j]) for j, kk in enumerate(K_SIL)}
+    return sil, max(sil.values())
+
+
+def sil_null(X: np.ndarray) -> np.ndarray:
+    """The best silhouette over k = 2..8 for N_SIL_NULL copies of X with each column shuffled independently across contexts (amendment 24)."""
+    rng = np.random.default_rng(SEED)
+    return np.array([silhouettes(rng.permuted(X, axis=0))[1] for _ in range(N_SIL_NULL)])
 
 
 def mode(lab: np.ndarray) -> int:
@@ -220,8 +266,9 @@ def variant(X: np.ndarray, C: np.ndarray, K: np.ndarray, keep: np.ndarray, k: in
     P = np.stack([rng.permutation(N_CTX) for _ in range(N_NULL)])
     null_ari, null_ami = perm_agreement(C, V, P)
     san_ari, san_ami = perm_agreement(V, V, P)
-    sil = {kk: float(silhouette_score(D, cluster(D, kk), metric="precomputed")) for kk in K_SIL}
+    sil, _ = silhouettes(X)
     k_sil = max(sil, key=lambda kk: (sil[kk], -kk))
+    sn = sil_null(X)
     a_vc, a_kc = ari(V, C), ari(K, C)
     rec = {"V": V.tolist(), "ari_VC": a_vc, "ami_VC": ami(V, C), "D_ari": a_vc - a_kc, "D_ami": ami(V, C) - ami(K, C),
            "null": {"ari_p95": float(np.percentile(null_ari, 95)), "ari_median": float(np.median(null_ari)), "ari_mean": float(np.mean(null_ari)), "ami_p95": float(np.percentile(null_ami, 95)),
@@ -229,10 +276,12 @@ def variant(X: np.ndarray, C: np.ndarray, K: np.ndarray, keep: np.ndarray, k: in
            "sanity": {"ari_VV": ari(V, V), "ami_VV": ami(V, V), "ari_V_random_median": float(np.median(san_ari)), "ami_V_random_median": float(np.median(san_ami)),
                       "ari_V_random_mean": float(np.mean(san_ari)), "ami_V_random_mean": float(np.mean(san_ami)),
                       "ari_V_reversed": ari(V, V[::-1]), "ami_V_reversed": ami(V, V[::-1])},
-           "silhouette": {str(kk): v for kk, v in sil.items()}, "k_sil": int(k_sil), "sil_max": sil[k_sil]}
+           "silhouette": {str(kk): v for kk, v in sil.items()}, "k_sil": int(k_sil), "sil_max": sil[k_sil],
+           "sil_null": {"p95": float(np.percentile(sn, 95)), "median": float(np.median(sn)), "n": N_SIL_NULL}}
     rec["above_null_ari"] = bool(a_vc > rec["null"]["ari_p95"])
     rec["above_null_ami"] = bool(rec["ami_VC"] > rec["null"]["ami_p95"])
-    rec["flag"] = bool(k_sil >= 2 and rec["above_null_ari"])
+    rec["sil_above_null"] = bool(sil[k_sil] > rec["sil_null"]["p95"])
+    rec["flag"] = bool(rec["sil_above_null"] and rec["above_null_ari"])
     rec["flag_sil_floor"] = bool(sil[k_sil] >= SIL_FLOOR and rec["above_null_ari"])
     rec["heldout"] = heldout(X, C, K, k)
     if keep.all():
@@ -344,8 +393,9 @@ def main():
             parts[p["pole"]] = pole_record(p, {k: z[k] for k in z.files})
         if i % 50 == 0:
             print(f"pole {i + 1}/{len(items['poles'])} {p['pole']}", flush=True)
-    obj = {"spec": "studies/instruments/SPEC_instruments.md §5.2, amendments 16-17", "script": "studies/instruments/scripts/driver_partition.py",
+    obj = {"spec": "studies/instruments/SPEC_instruments.md §5.2, amendments 16, 17 and 24", "script": "studies/instruments/scripts/driver_partition.py",
            "settings": {"n_null": N_NULL, "seed": SEED, "n_held": N_HELD, "k_silhouette": list(K_SIL), "silhouette_floor_exploratory": SIL_FLOOR,
+                        "n_silhouette_null": N_SIL_NULL, "silhouette_null": "each column of the driver matrix shuffled independently across contexts",
                         "linkage": "average", "distance": "cosine on L2-normalized rows of A restricted to U", "k_V": "number of clusters of C"},
            "selfcheck": sc, "inputs": {"items": str(a.items), "items_sha256": sha256(a.items), "bank": str(bank), "metrics_sha256": sha256(bank / "metrics.json")},
            "counts": {"poles": len(parts), "excluded": sorted(k for k, v in parts.items() if v["excluded"])}, "poles": parts}

@@ -1,10 +1,10 @@
 {
  "mode": "as banked",
- "spec": "studies/instruments/SPEC_instruments.md §5.3-§5.5, amendments 16-18",
+ "spec": "studies/instruments/SPEC_instruments.md §5.3-§5.5, amendments 16-18 and 23-27",
  "inputs": {
-  "items_sha256": "33572d2d5860b9a4c15dfd06c5cbc46e885db8c9167666cd7c25d81a25933d29",
-  "metrics_sha256": "bec50f821572b775fd9e97e8fa9e775ad77ba40df281f575a89183e9b9730d0f",
-  "partitions_sha256": "f94967242d49c9e35dd3bfe0926ead98b836a25d9350165955a00f10876bf4bf",
+  "items_sha256": "779ac67ead123b32a779c6c364c73324b9c813900ff720ab50e4a4c21511b34c",
+  "metrics_sha256": "4f2182b17f9bfcf2bad5acc269418fe12d18ed3f9201f8dc366b64157d670d24",
+  "partitions_sha256": "41156dcd5d183086c7e29770f0a5263098661e99a744d580adbbfd922b1a86f4",
   "n_poles": 60,
   "n_included": 59,
   "excluded": [
@@ -14,16 +14,162 @@
  },
  "gates": {
   "known_number": {
-   "median_overlap": 0.9627510684341325,
-   "min_overlap": 0.9286879348385194,
+   "median_overlap": 1.0,
+   "min_overlap": 1.0,
    "line": 0.9,
    "n_cases": 20,
+   "reversed_order": {
+    "median_overlap": 0.24,
+    "min_overlap": 0.08,
+    "failed": true,
+    "finding": null
+   },
+   "different_pole": {
+    "median_overlap": 0.0,
+    "overlaps": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "pairs": [
+     [
+      "L27N1030+",
+      "L08N1031-"
+     ],
+     [
+      "L08N1031-",
+      "L06N1032+"
+     ],
+     [
+      "L06N1032+",
+      "L28N1033-"
+     ],
+     [
+      "L28N1033-",
+      "L04N1034+"
+     ],
+     [
+      "L04N1034+",
+      "L19N1035-"
+     ],
+     [
+      "L19N1035-",
+      "L06N1036+"
+     ],
+     [
+      "L06N1036+",
+      "L12N1037-"
+     ],
+     [
+      "L12N1037-",
+      "L17N1038+"
+     ],
+     [
+      "L17N1038+",
+      "L15N1039-"
+     ],
+     [
+      "L15N1039-",
+      "L15N1040+"
+     ],
+     [
+      "L15N1040+",
+      "L04N1041-"
+     ],
+     [
+      "L04N1041-",
+      "L04N1042+"
+     ],
+     [
+      "L04N1042+",
+      "L07N1043-"
+     ],
+     [
+      "L07N1043-",
+      "L04N1044+"
+     ],
+     [
+      "L04N1044+",
+      "L22N1045-"
+     ],
+     [
+      "L22N1045-",
+      "L18N1046+"
+     ],
+     [
+      "L18N1046+",
+      "L22N1047-"
+     ],
+     [
+      "L22N1047-",
+      "L11N1048+"
+     ],
+     [
+      "L11N1048+",
+      "L21N1049-"
+     ],
+     [
+      "L21N1049-",
+      "L27N1030+"
+     ]
+    ],
+    "source": "computed by the verdict from the banked A_U; the job banked no different-pole read"
+   },
+   "own_from_A_U": {
+    "median_overlap": 1.0,
+    "overlaps": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "max_abs_diff_vs_job": 0.0,
+    "role": "positive control of the A_U route; must reach the line for the different-pole input to count"
+   },
+   "failing_input": "the contexts in reversed rank order (the job's read)",
+   "failing_input_median_overlap": 0.24,
+   "failing_input_valid": true,
    "job_record": {
-    "median_overlap": 0.9627510684341325,
-    "failing_input_median_overlap": 0.0673412242401479,
+    "median_overlap": 1.0,
+    "failing_input_median_overlap": 0.24,
     "pass": true,
     "failing_input_failed": true
    },
+   "failing_input_failed": true,
+   "fed_median_overlap": 1.0,
    "pass": true
   },
   "ac": {
@@ -70,20 +216,37 @@
   "n": 59,
   "lines": {
    "holds_above": 0.05,
-   "H_token_below": 0.0
+   "H_token_below": -0.05
   },
   "reading": "H_token holds"
  },
- "R2": {
-  "value": -0.7,
-  "lo": -0.8,
-  "hi": -0.7,
+ "R1_ami": {
+  "value": -1.0007783413819962,
+  "lo": -1.004787788057948,
+  "hi": -0.9953486848556317,
   "n": 59,
+  "reading": "H_token holds",
+  "role": "reported beside R1 (amendment 23); decides nothing"
+ },
+ "R2": {
+  "value": -0.7033898305084746,
+  "lo": -0.7491525423728812,
+  "hi": -0.6576271186440678,
+  "n": 59,
+  "statistic": "mean over poles (amendment 25)",
   "lines": {
    "holds_above": 0.05,
    "refuted_below": 0.0
   },
   "reading": "H_predict refuted"
+ },
+ "R2_median": {
+  "value": -0.7,
+  "lo": -0.8,
+  "hi": -0.7,
+  "n": 59,
+  "reading": "H_predict refuted",
+  "role": "the median, reported beside R2 (amendment 25); decides nothing"
  },
  "H_boring": {
   "share_above_null": {
@@ -164,6 +327,26 @@
      "value": 0.2,
      "lo": 0.2,
      "hi": 0.3,
+     "n": 59
+    }
+   },
+   "heldout_mean": {
+    "driver": {
+     "value": 0.2966101694915254,
+     "lo": 0.2508474576271187,
+     "hi": 0.3423728813559322,
+     "n": 59
+    },
+    "token": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n": 59
+    },
+    "majority": {
+     "value": 0.27796610169491526,
+     "lo": 0.23220338983050845,
+     "hi": 0.32542372881355935,
      "n": 59
     }
    },
@@ -251,6 +434,26 @@
      "n": 59
     }
    },
+   "heldout_mean": {
+    "driver": {
+     "value": 0.2711864406779661,
+     "lo": 0.22711864406779658,
+     "hi": 0.31525423728813556,
+     "n": 59
+    },
+    "token": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n": 59
+    },
+    "majority": {
+     "value": 0.27796610169491526,
+     "lo": 0.23220338983050845,
+     "hi": 0.32542372881355935,
+     "n": 59
+    }
+   },
    "R2_D": {
     "value": -0.8,
     "lo": -0.8,
@@ -295,6 +498,34 @@
  "detector": {
   "flag_by_band": {
    "layers 1-3": {
+    "value": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "n": 29
+   },
+   "layers 4-31": {
+    "value": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "n": 30
+   }
+  },
+  "sil_above_null_by_band": {
+   "layers 1-3": {
+    "value": 0.13793103448275862,
+    "lo": 0.034482758620689655,
+    "hi": 0.27586206896551724,
+    "n": 29
+   },
+   "layers 4-31": {
+    "value": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "n": 30
+   }
+  },
+  "ari_above_null_by_band": {
+   "layers 1-3": {
     "value": 0.034482758620689655,
     "lo": 0.0,
     "hi": 0.10344827586206896,
@@ -322,7 +553,7 @@
    }
   },
   "flag_by_layer": {
-   "1": 0.125,
+   "1": 0.0,
    "2": 0.0,
    "3": 0.0,
    "4": 0.0,
@@ -382,7 +613,9 @@
    "7": 0,
    "8": 1
   },
-  "note": "the frozen flag's first clause (k_silhouette >= 2) cannot fail when k ranges over 2..8; the flag equals above_null_ari"
+  "flag": "best silhouette over k = 2..8 above its column-shuffle null's p95 and ARI(V, C) above its permutation null's p95 (amendment 24)",
+  "exploratory": "best silhouette >= 0.25 and ARI(V, C) above its permutation null's p95",
+  "bands": "layers 1-3 (the low band; layer 0 has no driver vector, amendment 26) and layers 4-31"
  },
  "predictions": [
   {
@@ -426,20 +659,21 @@
     "n": 59,
     "lines": {
      "holds_above": 0.05,
-     "H_token_below": 0.0
+     "H_token_below": -0.05
     },
     "reading": "H_token holds"
    }
   },
   {
-   "row": "R2 D",
+   "row": "R2 D (mean over poles, amendment 25)",
    "predicted": "+0.05 [-0.05, 0.15] -> not separated",
    "refuted_when": "below 0",
    "observed": {
-    "value": -0.7,
-    "lo": -0.8,
-    "hi": -0.7,
+    "value": -0.7033898305084746,
+    "lo": -0.7491525423728812,
+    "hi": -0.6576271186440678,
     "n": 59,
+    "statistic": "mean over poles (amendment 25)",
     "lines": {
      "holds_above": 0.05,
      "refuted_below": 0.0
@@ -448,17 +682,17 @@
    }
   },
   {
-   "row": "flagged share, layers 1-3 (amendment 18; §5.5 says 0 to 3)",
+   "row": "flagged share, layers 1-3 (amendments 18, 24, 26; §5.5 says 0 to 3)",
    "predicted": "0.30 [0.10, 0.50]",
    "observed": {
-    "value": 0.034482758620689655,
+    "value": 0.0,
     "lo": 0.0,
-    "hi": 0.10344827586206896,
+    "hi": 0.0,
     "n": 29
    }
   },
   {
-   "row": "flagged share, layers 4-31 (amendment 18)",
+   "row": "flagged share, layers 4-31 (amendments 18, 24)",
    "predicted": "0.55 [0.35, 0.75]",
    "observed": {
     "value": 0.0,
