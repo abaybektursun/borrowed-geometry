@@ -11,7 +11,11 @@ aP(t_b) > 0, J = 6 ranks with a_h > 0 at t_b and t_b + 1 and the smallest a_h be
 pole's q999 per load: huge before t_b - 2 and after t_b + 1, between J's and O*'s medians at t_b - 2 and t_b - 1, half J's median at t_b and t_b + 1;
 max_abs = q999 / 0.3 (the raw reading equals the percentile reading). The other ranks in clusters of 2. Special poles: one pole whose J shares a
 document with O* (must be filtered), one pole with an echo cluster holding its three double-negative ranks (g < 0, u < 0), one pole declined in
-sample 1. Clusters: sample 1 equal to sample 0. Then the items builder (real dating known number on the 80 grid poles: it reads only the real
+sample 1. The T_15 dating source: the first pole's poles-file a at ranks 48 and 49 doubled before the bank, those two ranks one cluster, and that
+pole's q999 at T_15 set to 1.5 times their captured median, so the cluster is born at T_15 on topk.a and never on the capture's a_h: the items
+must date T_15 on the poles file and count exactly 1 differing birth. Re-asks: a clusterer directory with 3 rejected rows in the s0 file, no s1
+file and reasks.json withheld 2, so the §7 rate must read 5 / 128; the same directory without reasks.json must stop the verdict.
+Clusters: sample 1 equal to sample 0. Then the items builder (real dating known number on the 80 grid poles: it reads only the real
 banks, so it runs here as on the real bank; no --skip-known is needed) and the verdict: exit 0 and every planted birth recovered; each registered
 failing input exits 1. Prints REUSE_DRYRUN_LOWLAYER2_OK.
 """
@@ -142,6 +146,9 @@ def main():
     dn = [44, 46, 48]
     for r in dn:
         items["poles"][5]["g"][r], items["poles"][5]["u"][r] = -1.0, -1.0
+    t15_pole, t15_ranks = items["poles"][0]["pole"], [48, 49]
+    for r in t15_ranks:
+        items["poles"][0]["a"][r] *= 2.0
     ip = out / "items.json"
     ip.write_text(json.dumps(items))
     sha = hashlib.sha256(ip.read_bytes()).hexdigest()
@@ -164,10 +171,11 @@ def main():
                 A[t], P[t] = sg * z["a_h"], z["aP"]
         ids, docs = tokens[np.asarray(p["tok"])], np.asarray(p["doc"])
         skip = set(dn) if p["pole"] == special["echo"] else set()
+        hold = set(t15_ranks) if p["pole"] == t15_pole else set()
         got = None
         for k in range(len(cyc)):
             tb = cyc[(i + k) % len(cyc)]
-            got = choose(A, P, ids, docs, tb, skip, p["pole"] == special["shared"])
+            got = choose(A, P, ids, docs, tb, skip | hold, p["pole"] == special["shared"])
             if got:
                 break
         if got is None:
@@ -179,10 +187,15 @@ def main():
             q999_si = 0 if p["sign"] == "+" else 1
             for t in range(16):
                 q999[t][p["layer"]][p["neuron"], q999_si] = q[t]
-            rest = [r for r in range(K) if r not in J and r not in O and r not in skip]
+            rest = [r for r in range(K) if r not in J and r not in O and r not in skip and r not in hold]
             cl = [{"c": 0, "name": "older", "echo": False, "exemplar_ranks": O}, {"c": 1, "name": "newer", "echo": False, "exemplar_ranks": J}]
             if skip:
                 cl.append({"c": 2, "name": "echo", "echo": True, "exemplar_ranks": sorted(skip)})
+            if hold:
+                m15 = float(np.median(A[15, sorted(hold)]))
+                assert m15 > 0, (p["pole"], m15)
+                cl.append({"c": len(cl), "name": "T_15 only on topk.a", "echo": False, "exemplar_ranks": sorted(hold)})
+                q999[15][p["layer"]][p["neuron"], q999_si] = 1.5 * m15
             cl += [{"c": len(cl) + k, "name": f"pair {k}", "echo": False, "exemplar_ranks": rest[2 * k:2 * k + 2]} for k in range((len(rest) + 1) // 2)]
         rows.append({"pole": p["pole"], "sample": 0, "clusters": cl, "pairs": []})
         rows.append({"pole": p["pole"], "sample": 1, "declined": "attempts cap (planted)"} if p["pole"] == special["declined"] else
@@ -193,7 +206,13 @@ def main():
         d.mkdir(parents=True)
         for L in range(4):
             np.savez(d / f"layer_{L:02d}.npz", q999=q999[t][L], max_abs=q999[t][L] / 0.3)
-    print(f"planted: {len(planted)} poles; special {special}")
+    assert t15_pole in planted, (t15_pole, "the T_15 plant needs a planted pole")
+    print(f"planted: {len(planted)} poles; special {special}; T_15-only cluster on {t15_pole} ranks {t15_ranks}")
+    cdir = out / "clusterer"
+    (cdir / "explain" / "responses").mkdir(parents=True)
+    (cdir / "explain" / "responses" / "llc-clusterer-s0.rejected.jsonl").write_text("\n".join(json.dumps({"id": f"planted:{k}"}) for k in range(3)) + "\n")
+    (cdir / "reasks.json").write_text(json.dumps({"withheld": 2, "withheld_ids": ["planted:a", "planted:b"], "rule": "planted", "note": "dry run"}))
+    (out / "clusterer_no_reasks" / "explain" / "responses").mkdir(parents=True)
 
     # ---------------------------------------------------------------- the items builder
     py = sys.executable
@@ -212,14 +231,25 @@ def main():
     assert it["counts"]["dropped_by_filter_overlapping"].get("shares_document", 0) >= 1, it["counts"]["dropped_by_filter_overlapping"]
     assert special["declined"] in it["counts"]["declined"] and it["counts"]["status"].get("echo", 0) == 1, (it["counts"]["declined"], it["counts"]["status"])
     assert len(it["cases"]) == len(planted) - 2, (len(it["cases"]), len(planted))
+    t15 = it["t15_dating"]
+    assert t15["n_births_differ_if_capture_T15_a_h"] == 1 and t15["differing"][0]["cluster"].startswith(t15_pole + ":"), t15
+    assert t15["differing"][0]["birth_topk_a"] is not None and t15["differing"][0]["birth_capture_a_h"] is None, t15
+    print(f"items: T_15 dated on the poles file's a; {t15['n_births_differ_if_capture_T15_a_h']} birth would differ on the capture's a_h: {t15['differing']}")
     print(f"items: {len(it['cases'])} cases, every planted birth recovered; shared-document job filtered; echo cluster dated as echo; declined pole counted")
 
     # ---------------------------------------------------------------- the verdict and its failing inputs
     vcmd = [py, "studies/reuse/scripts/verdict_lowlayer.py", "--run", str(out / "run"), "--items", str(out / "inputs" / "lowlayer_items.json"), "--out",
             str(out / "verdict"), "--poles", str(ip), "--clusters", str(out / "clusters.jsonl")]
-    v = run(vcmd)
+    v = run(vcmd + ["--clusterer-dir", str(cdir)])
     print(v.stdout[-4000:], v.stderr[-3000:])
     assert v.returncode == 0, f"the verdict exits {v.returncode} on the planted bank"
+    ra = json.loads((out / "verdict" / "verdict_lowlayer.json").read_text())["reported"]["clusterer_reasks"]
+    assert ra["reasks_per_request"] == 5 / (2 * len(items["poles"])) and ra["rejected_rows"] == {"s0": 3, "s1": 0}, ra
+    print(f"re-asks: {ra['rejected_rows']} rejected + {ra['withheld']} withheld over {ra['n_requests']} requests = {ra['reasks_per_request']:.4f}")
+    nr = run(vcmd + ["--clusterer-dir", str(out / "clusterer_no_reasks")])
+    assert nr.returncode != 0 and "reasks.json" in nr.stderr, (nr.returncode, nr.stderr[-600:])
+    print(f"re-asks without reasks.json: exit {nr.returncode}; {nr.stderr.strip().splitlines()[-1]}")
+    vcmd += ["--clusterer-dir", str(cdir)]
     for mode in MODES:
         f = run(vcmd + ["--failing-input", mode])
         last = [x for x in f.stdout.split("\n") if x.startswith("FAILING_INPUT")]

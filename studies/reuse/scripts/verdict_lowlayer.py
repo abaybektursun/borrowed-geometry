@@ -34,12 +34,16 @@ Gates (§5 and amendment 2), each with value, failing input and identity; a fail
     case_count: >= 40 live cases on >= 20 neurons; failing input the first 39 live cases. Mode cases_under_floor.
 Rules (§6), on live cases; bootstrap over neurons 2,000 draws seed 0 (verdict.boot); one numpy default_rng(0) consumed in this order: the shuffled
 births, the shuffled rate pairs, E1's null (2,000 permutations of t_b among the cases with a break), E4's null.
-    E1: break(log J/O*, 1) as verdict_birthobject.break_of on its entering checkpoints; share with |break - t_b| <= 1. Interval above the null's p95:
-        H_token-event's first clause holds; otherwise H_token-event refuted (the reading records whether the interval contains p95 or lies at or below).
+    E1: break(log J/O*, 1) as verdict_birthobject.break_of on its entering checkpoints; share with |break - t_b| <= 1. Three readings, as SPEC8's
+        verdict (verdict_birthobject.e1_read): interval wholly above the null's p95 (lo > p95) -> "holds"; wholly below (hi <= p95, SPEC8's "at or
+        below") -> "refuted"; containing p95 -> "not separated".
     gain (§2's sign rule): on the entering checkpoints (valid, mean O* > 0), two-step gains on pairs where both J/O* values are positive;
         log gain into t_b (t_b - 2 to t_b) minus the median of the case's other two-step log gains, reported as its exp; cases with J/O*(t_b - 2) <= 0
-        excluded and counted (also counted: J/O*(t_b) <= 0, t_b or t_b - 2 not entering, no other gain). Median over cases; interval above 1: the second
-        clause holds; containing or below 1: H_token-event refuted.
+        excluded and counted (also counted: J/O*(t_b) <= 0, t_b or t_b - 2 not entering, no other gain). Median over cases; interval wholly above 1
+        (lo > 1) -> "holds"; wholly below 1 (hi < 1) -> "refuted"; containing 1 -> "not separated".
+    H_token-event (the hypothesis reading): "not refuted" only when E1 holds and the gain's interval lies wholly above 1; "refuted" when E1 is
+        refuted or the gain's interval lies wholly below 1; "cannot be read" when E1 or the gain cannot be read and neither refutes; otherwise "not
+        separated". H_context-event, H_same and H_artifact read the rules' `fires` (lo above the line) as before.
     E2 (seed-free): jump times as verdict_birthobject.jump_times (c_x = aP / g_l); cases with >= 6 J and >= 6 O* contexts with a jump; J's concentration
         minus the mean over 2,000 draws of the concentration of 3 J + 3 O* jump times (per case default_rng(crc32(job)), the read's construction,
         read_checks.py item 1); mean over cases; interval above 0: H_context-event not refuted; otherwise refuted.
@@ -47,6 +51,9 @@ Reported, no rule: E3 and E4 as SPEC8; the deeper comparison (E1 with its own wi
 functions from SPEC5's bank results/dating/1 with amend5b's scales and SPEC8's g_l; layer-31 cases have no g_l and leave E2, counted); the
 per-context locking share (J's contexts jumping within one step of t_b minus O*'s, read_checks.py item 3); the calendar-matched percentile
 (read_checks.py item 2); the birth distribution against the third set's low-layer stratum; J/O* aligned to t_b; the clusterer's calls; the yield.
+The clusterer's re-ask rate (the §7 row): (rows of <clusterer-dir>/explain/responses/llc-clusterer-s0.rejected.jsonl + rows of ...-s1.rejected.jsonl
++ the integer `withheld` of <clusterer-dir>/reasks.json) / the requests (2 per pole of the poles file: 256 on the real poles file). A missing
+rejected file counts 0; a missing reasks.json is an error. Only the rejected files' non-empty lines are counted; their contents are not parsed.
 Under a failing-input flag the outputs go to <out>/failing_input_<mode>/ and the deeper comparison is skipped.
 Exit: 0 every gate passed; 4 a gate failed (rules "not read"); 5 the bank is incomplete; under a failing-input flag 1 when its target fails as it
 must, 3 when it does not (the verdict cannot fail on that input: broken).
@@ -161,19 +168,24 @@ def e1_read(r1: list, births: dict, null_p95: float, art) -> dict:
     rs = [dict(r, e1=abs(r["t_break"] - births[r["job"]]) <= 1) for r in r1]
     b = V.boot(rs, VD.share("e1"), art)
     if not V.readable(b):
-        return {**b, "null_p95": null_p95, "fires": False, "verdict": "cannot be read"}
+        return {**b, "null_p95": null_p95, "fires": False, "reading": "cannot be read", "verdict": "cannot be read"}
     fires = b["lo"] > null_p95
-    v = ("H_token-event's first clause holds" if fires else
-         "H_token-event refuted (" + ("interval at or below the null's p95" if b["hi"] <= null_p95 else "interval contains the null's p95") + ")")
-    return {**b, "null_p95": null_p95, "fires": bool(fires), "verdict": v, "n_within1": int(sum(r["e1"] for r in rs))}
+    reading = "holds" if fires else "refuted" if b["hi"] <= null_p95 else "not separated"
+    v = {"holds": "holds: H_token-event's first clause (interval wholly above the null's p95)",
+         "refuted": "refuted: H_token-event refuted (interval at or below the null's p95)",
+         "not separated": "not separated (interval contains the null's p95)"}[reading]
+    return {**b, "null_p95": null_p95, "fires": bool(fires), "reading": reading, "verdict": v, "n_within1": int(sum(r["e1"] for r in rs))}
 
 
 def gain_read(gains: list, art) -> dict:
     ok = [r for r in gains if "ratio" in r]
     b = V.boot(ok, VD.med_finite("ratio"), art)
     fires = V.readable(b) and b["lo"] > 1
-    v = "cannot be read" if not V.readable(b) else "the second clause holds" if fires else "H_token-event refuted (interval contains or lies below 1)"
-    return {**b, "fires": bool(fires), "verdict": v, "n_entered": len(ok), "excluded": dict(collections.Counter(r["excluded"] for r in gains if "excluded" in r))}
+    reading = "cannot be read" if not V.readable(b) else "holds" if fires else "refuted" if b["hi"] < 1 else "not separated"
+    v = {"cannot be read": "cannot be read", "holds": "holds: H_token-event's second clause (interval wholly above 1)",
+         "refuted": "refuted: H_token-event refuted (interval wholly below 1)", "not separated": "not separated (interval contains 1)"}[reading]
+    return {**b, "fires": bool(fires), "reading": reading, "verdict": v, "n_entered": len(ok),
+            "excluded": dict(collections.Counter(r["excluded"] for r in gains if "excluded" in r))}
 
 
 def e2_read(rows: list, art) -> dict:
@@ -231,6 +243,8 @@ def parser():
     ap.add_argument("--poles", default=str(BL.POLES))
     ap.add_argument("--clusters", default=None, help="default: the items' record")
     ap.add_argument("--calls", default=None, help="calls.jsonl of the clusterer (default: beside clusters.jsonl, if present)")
+    ap.add_argument("--clusterer-dir", default=str(REPO / "studies/reuse/results/lowlayer/clusters"),
+                    help="explain/responses/llc-clusterer-s{0,1}.rejected.jsonl (missing: 0) and reasks.json (required) for the re-ask rate")
     ap.add_argument("--spec", default=str(REPO / "studies/reuse/SPEC12_lowlayer.md"))
     ap.add_argument("--spec8-items", default=str(REPO / "studies/reuse/inputs/birthobject_items.json"))
     ap.add_argument("--spec5-verdict", default=str(REPO / "studies/reuse/results/dating/amend5b/verdict_dating.json"))
@@ -463,8 +477,15 @@ def main():
     rule("E2", lambda: {**e2_read(R["e2"], art), "n_live_under_6": len(live) - len(R["e2"])})
     nr = lambda n: rules[n]["verdict"] == "not read"
     f_ = lambda n: (not nr(n)) and rules[n]["fires"]
+    def token_event() -> str:
+        e1, gn = rules["E1"]["reading"], rules["gain"]["reading"]
+        if e1 == "holds" and gn == "holds":
+            return "not refuted"
+        if e1 == "refuted" or gn == "refuted":
+            return "refuted"
+        return "cannot be read" if "cannot be read" in (e1, gn) else "not separated"
     readings = ({"not read": failed} if failed else
-                {"H_token-event": "not refuted" if f_("E1") and f_("gain") else "refuted",
+                {"H_token-event": token_event(),
                  "H_context-event": "not refuted" if f_("E2") else "refuted",
                  "H_same": "refuted" if (f_("E1") or f_("gain") or f_("E2")) else "not refuted",
                  "H_artifact": "refuted" if (f_("E1") and f_("gain")) else "not refuted"})
@@ -496,10 +517,22 @@ def main():
     if calls.exists():
         cl = [json.loads(x) for x in calls.read_text().split("\n") if x.strip()]
         ids = collections.Counter(x["id"] for x in cl)
-        rep["clusterer_calls"] = {"path": rel(calls), "n_calls": len(cl), "n_requests": len(ids), "reasks_per_request": (len(cl) - len(ids)) / len(ids),
-                                  "note": "calls.jsonl lists the accepted answers; a rejected answer's re-ask shows only if collect wrote it here"}
+        rep["clusterer_calls"] = {"path": rel(calls), "n_calls": len(cl), "n_requests": len(ids),
+                                  "note": "calls.jsonl lists the accepted answers; the §7 re-ask row reads clusterer_reasks"}
     else:
         rep["clusterer_calls"] = {"path": rel(calls), "present": False}
+    cdir = pathlib.Path(a.clusterer_dir)
+    rj = {f"s{s_}": cdir / "explain" / "responses" / f"llc-clusterer-s{s_}.rejected.jsonl" for s_ in (0, 1)}
+    n_rej = {k_: sum(1 for x in p_.read_text().split("\n") if x.strip()) if p_.exists() else 0 for k_, p_ in rj.items()}
+    ra = cdir / "reasks.json"
+    assert ra.exists(), f"{ra} is missing: the clusterer's withheld count is required for the re-ask rate"
+    withheld = json.loads(ra.read_text())["withheld"]
+    assert type(withheld) is int and withheld >= 0, ("reasks.json withheld must be a non-negative integer", withheld)
+    n_req = 2 * len(poles_file["poles"])
+    rep["clusterer_reasks"] = {"rejected_rows": n_rej, "rejected_present": {k_: p_.exists() for k_, p_ in rj.items()}, "withheld": withheld,
+                               "n_requests": n_req, "reasks_per_request": (sum(n_rej.values()) + withheld) / n_req,
+                               "paths": {**{k_: rel(p_) for k_, p_ in rj.items()}, "reasks": rel(ra)},
+                               "rule": "(rows of the s0 and s1 rejected files + reasks.json withheld) / (2 requests per pole); a missing rejected file counts 0"}
     rep["yield"] = {k_: items["counts"][k_] for k_ in ("cases", "neurons_with_cases", "neurons_drawn", "yield_per_layer", "yield_per_neuron_distribution",
                                                        "poles_declined", "dropped_by_filter_overlapping")}
     wall = [M[t].get("download_and_corpus_s", 0) + M[t].get("load_s", 0) + M[t]["timing_s"].get("wall_after_load", float("nan")) for t in TS]
@@ -543,8 +576,8 @@ def main():
             b = rep["per_context_locking"]["J_minus_O"]
             return iv(b), lnd(b["value"], 0.05, 0.6)
         if key == "reasks":
-            x = rep["clusterer_calls"].get("reasks_per_request")
-            return (f3(x), "refuted" if x > 0.6 else "landed") if x is not None else ("calls.jsonl absent", "not read")
+            x = rep["clusterer_reasks"]["reasks_per_request"]
+            return f3(x), "refuted" if x > 0.6 else "landed"
         h = a.gpu_hours if a.gpu_hours is not None else rep["gpu_hours"]["job_wall_hours"]
         return (f3(h) + (" billed" if a.gpu_hours is not None else " job wall"), "refuted" if h > 6 else "landed") if h is not None else ("absent", "not read")
     preds = [{"row": r, "observed": pred(k_)[0], "outcome": pred(k_)[1]} for k_, r in zip(PRED_KEYS, rowsT)]
@@ -608,7 +641,13 @@ def grid(r: dict, json_path: str) -> str:
            "GPU hours": (f"{f3(gh['billed'])} billed" if gh["billed"] is not None else f"{f3(gh['job_wall_hours'])} job wall", r["predictions"][-1]["outcome"])}
     L = [f"# SPEC12 LOWLAYER verdict: §10 grid and §7 predictions{' (failing input: ' + mode + ')' if mode else ''}", "",
          f"Every number is in `{json_path}` with the artifact it was read from. Intervals: 95% percentile bootstrap over neurons, 2,000 draws, seed 0; "
-         "the E1 null 2,000 permutations of t_b among this set's live cases.", "", f"Readings (§1): {json.dumps(r['readings'])}", "",
+         "the E1 null 2,000 permutations of t_b among this set's live cases.", "",
+         "Rules. E1 reads three ways, as SPEC8's verdict: the interval wholly above the within-set null's p95 (lo > p95) -> holds; wholly below "
+         "(hi <= p95) -> refuted; containing p95 -> not separated. The gain: wholly above 1 (lo > 1) -> holds; wholly below 1 (hi < 1) -> refuted; "
+         "containing 1 -> not separated. H_token-event: not refuted only when E1 holds and the gain's interval lies wholly above 1; refuted when E1 "
+         "is refuted or the gain's interval lies wholly below 1; cannot be read when E1 or the gain cannot be read and neither refutes; otherwise "
+         "not separated.", "",
+         f"Readings (§1): {json.dumps(r['readings'])}", "",
          "| rule | reading | outcome |", "|---|---|---|"]
     for row in GRID_ROWS:
         n = row.strip("|").split("|")[0].strip()
@@ -631,7 +670,10 @@ def grid(r: dict, json_path: str) -> str:
     L += [f"- Births, new live cases: {json.dumps(b['new_live'])}; third set layers 0 to 3: {json.dumps(b['third_set_layers_0_3'])}; share at T_12 or T_13 "
           f"{f3(b['share_T12_T13_new_live'])} against {f3(b['share_T12_T13_third_layers_0_3'])}.",
           "- J/O* aligned to t_b (median, n): " + ", ".join(f"{o:+d} {f3(x['median'])} ({x['n']})" for o, x in rep["JO_aligned_to_tb"].items()) + ".",
-          f"- Clusterer calls: {json.dumps(rep['clusterer_calls'])}.", f"- Yield per neuron (cases: neurons): {json.dumps(y['yield_per_neuron_distribution'])}; "
+          f"- Clusterer calls: {json.dumps(rep['clusterer_calls'])}.",
+          f"- Clusterer re-asks per request (§7 row): {f3(rep['clusterer_reasks']['reasks_per_request'])} = (rejected rows "
+          f"{json.dumps(rep['clusterer_reasks']['rejected_rows'])} + withheld {rep['clusterer_reasks']['withheld']}) / {rep['clusterer_reasks']['n_requests']} requests.",
+          f"- Yield per neuron (cases: neurons): {json.dumps(y['yield_per_neuron_distribution'])}; "
           f"dropped by filter: {json.dumps(y['dropped_by_filter_overlapping'])}.", ""]
     L += ["| gate | value | failing input | identity | ok |", "|---|---|---|---|---|"]
     js = lambda v: json.dumps(v) if isinstance(v, (dict, list)) else str(v)

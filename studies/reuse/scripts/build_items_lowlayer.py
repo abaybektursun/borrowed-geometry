@@ -11,7 +11,9 @@ and med >= 0.3 max_abs_t (raw reading) (presence L336-341); birth = the first t 
 clusters take no part; late = birth after the pole's earliest birth (late_flags L354-360); status as cluster_table L369-429: never_born, earliest,
 formed_before_step_1000 (birth T_1), readings_disagree (the raw reading not late), unmatched_in_sample_1 (no sample-1 non-echo cluster holds more
 than half the exemplars, majority_matched L363-366), else late_primary with t_before = birth - 1; is_main = the non-echo cluster with the largest
-T_15 maximum (ties: lower c). a_t: the capture's a_h (harvest condition) at every load, T_15 included; q999_t, max_abs_t: the grid's
+T_15 maximum (ties: lower c). a_t: the capture's a_h (harvest condition) at T_0 to T_14; at T_15 the poles file's a per position (poles[i].a, the
+grid's topk.a, which the harvest's exemplar_a equals at T_15); the capture's T_15 a_h is what the known-number gate checks, and the clusters whose
+birth would differ if it were used at T_15 are counted (t15_dating in the items and the manifest); q999_t, max_abs_t: the grid's
 stats/layer_<LL>.npz at load t. Poles with a declined sample leave the dating (neurons_verdict.clusters_by_pole L490-500).
 Jobs: UNITE's job_records (../interp_research-unite/studies/unite/scripts/build_items.py L83-108, imported read-only): late_primary, |J| >= 3,
 older = non-echo clusters present at t_before with >= 3 contexts, clean = no marked-token id shared with J, O* = the largest clean (ties: lower c);
@@ -236,7 +238,7 @@ def build(a, poles_file: dict, known: dict) -> dict:
     st = {L: (stats_of(stats_dirs, L, "q999"), stats_of(stats_dirs, L, "max_abs")) for L in LOW}
     unknown = sorted((set(by) | set(gone)) - {p["pole"] for p in new})
     assert not unknown, ("clusters.jsonl holds poles outside the poles file", unknown[:5])
-    rows_by_pole, pole_tok, aP_med, missing = {}, {}, {}, []
+    rows_by_pole, pole_tok, aP_med, missing, t15_diff = {}, {}, {}, [], []
     for p in new:
         pid = p["pole"]
         tok = np.asarray(p["tok"], np.int64)
@@ -245,6 +247,9 @@ def build(a, poles_file: dict, known: dict) -> dict:
             z = np.load(run / f"t{t:02d}" / "lowlayer" / f"{pid}.npz")
             assert str(z["t"]) == f"T_{t}" and str(z["pole"]) == pid and np.array_equal(z["tok"], tok) and np.array_equal(z["doc"], p["doc"]), (pid, t)
             A[t], S[t] = z["a_h"].astype(np.float64), float(np.median(VD.a_of(z, pid)))
+        assert len(p["a"]) == len(tok), (pid, len(p["a"]))
+        A_cap = A.copy()
+        A[15] = np.asarray(p["a"], np.float64)                       # T_15: the banked harvest value (topk.a), not the capture
         aP_med[pid] = S
         pole_tok[pid] = tok
         if pid not in by:
@@ -253,6 +258,9 @@ def build(a, poles_file: dict, known: dict) -> dict:
         L, n, s = p["layer"], p["neuron"], p["sign"]
         si = 0 if s == "+" else 1
         rows_by_pole[pid] = date_pole(pid, by[pid][0], by[pid][1], signed_magnitude(A, s), st[L][0][:, n, si], st[L][1][:, n, si])
+        alt = date_pole(pid, by[pid][0], by[pid][1], signed_magnitude(A_cap, s), st[L][0][:, n, si], st[L][1][:, n, si])
+        t15_diff += [{"cluster": r["cluster"], "birth_topk_a": r["birth_pct"], "birth_capture_a_h": x["birth_pct"]}
+                     for r, x in zip(rows_by_pole[pid], alt) if r["birth_pct"] != x["birth_pct"]]
     jobs = unite_job_records()(rows_by_pole, pole_tok, tokens, offsets)
     rec = {p["pole"]: p for p in new}
     drop, cases = collections.Counter(), []
@@ -300,11 +308,15 @@ def build(a, poles_file: dict, known: dict) -> dict:
                          for t, d in zip(TS, stats_dirs)},
                "spec8_background": {k: {"path": rel(p), "sha256": SI.sha256(p)} for k, p in bg.items()},
                "unite_build_items": {"path": str(UNITE_ITEMS), "sha256": SI.sha256(UNITE_ITEMS)}, "neurons_verdict": {"path": str(NV_FILE), "sha256": SI.sha256(NV_FILE)}}
-    rule = ("UNITE's dating (neurons_verdict.py L329-429, reproduced) on the capture's a_h at the 16 loads with the grid's q999 and max_abs; UNITE's job rule "
+    t15 = {"rule": "dating at T_15 on the poles file's a (topk.a); the alternative dates T_15 on the capture's a_h, everything else equal",
+           "n_clusters_dated": sum(map(len, rows_by_pole.values())), "n_births_differ_if_capture_T15_a_h": len(t15_diff), "differing": t15_diff}
+    rule = ("UNITE's dating (neurons_verdict.py L329-429, reproduced) on the capture's a_h at T_0 to T_14 and the poles file's a (topk.a) at T_15, with "
+            "the grid's q999 and max_abs; UNITE's job rule "
             "(unite build_items.py job_records L83-108, imported); primary (birth <= T_13), |J| >= 6, |O*| >= 6, no shared marked-token id, J and O* (uncapped) "
             "in separate documents; sides capped at 12 by rank; sorted by job id")
     scale_rule = "s_P(t) = median over the pole's 50 positions of the capture's aP (sign silu(gP) uP, float64) at load t"
     return {"cases": cases, "sources": sources, "counts": counts, "case_rule": rule, "scale_rule": scale_rule, "grid_ts": list(TS), "dating_known": known,
+            "t15_dating": t15,
             "harvest_window": int(json.loads((run / "t15" / "metrics.json").read_text())["harvest_window"])}
 
 
@@ -340,6 +352,7 @@ def main():
     (out / "lowlayer_items.json").write_bytes(body)
     manifest = {"sha12": sha12, "script": "studies/reuse/scripts/build_items_lowlayer.py", "files": {"lowlayer_items.json": {"sha256": sha, "bytes": len(body)}},
                 "counts": obj["counts"], "sources": obj["sources"], "case_rule": obj["case_rule"], "scale_rule": obj["scale_rule"], "dating_known": known,
+                "t15_dating": obj["t15_dating"],
                 "job_ids": [c["job"] for c in obj["cases"]]}
     (out / f"manifest_lowlayer_items_{sha12}.json").write_text(json.dumps(manifest, indent=1))
     c = obj["counts"]
@@ -347,6 +360,8 @@ def main():
               "jobs_unite_rule", "jobs_primary", "dropped_by_filter_overlapping", "yield_per_layer", "yield_per_neuron_distribution", "birth",
               "scales_nonpositive_T15"):
         print(f"{k}: {c[k]}")
+    t = obj["t15_dating"]
+    print(f"t15_dating: {t['n_births_differ_if_capture_T15_a_h']} of {t['n_clusters_dated']} cluster births would differ if the capture's T_15 a_h were used")
     print("sha256", sha)
     print("LOWLAYER_ITEMS_OK", sha12, f"cases {c['cases']} on {c['neurons_with_cases']} neurons")
 

@@ -132,3 +132,36 @@ The rule values above are synthetic. The SPEC5 comparison, however, ran on SPEC5
     - Stage 1's independent models per load failed scale validity (0.71 from T_9). A noise floor of 0.03 left the job's known (ii) failing input at 0.031, under its 0.05 line.
     - Both are properties of the synthetic bank, not of the code. Because every position fits in 256 tokens there, the far-position route difference reads null.
 16. **Imports from other worktrees.** The builder and the verdict import read-only code and banks from `../interp_research-unite` and `../interp_research-neurons-explain`. Their HEADs and file sha256s are recorded in the known number's record. A later commit in either worktree changes the recorded HEAD and sha256. The verdict's equality assert compares only the mismatch and cluster counts, so such a commit stops the verdict only if it changes those counts.
+
+## 6. Addendum (2026-11-03): three changes, the coordinator's settlement of points 1, 4 and 7
+
+The dry run still passes with all three changes: the verdict exits 0 on the planted bank, and each of the 11 failing inputs exits 1. On the planted bank E1 now reads "not separated", where it read "refuted" before; the exit code is unchanged, because exit 0 means "every gate passes", not "the hypothesis holds".
+
+**1. E1 and the gain read three ways (point 1).**
+- E1, as SPEC8's verdict (`verdict_birthobject.e1_read`): lo > p95 → "holds"; hi ≤ p95 → "refuted" (SPEC8's "at or below"); an interval containing p95 → "not separated".
+- The gain: lo > 1 → "holds"; hi < 1 → "refuted"; an interval containing 1 → "not separated".
+- H_token-event is "not refuted" only when E1 holds and the gain holds. It is "refuted" when E1 is refuted or the gain is refuted. Otherwise it is "not separated".
+- One addition: "cannot be read" when E1 or the gain cannot be read and neither refutes. Folding an unreadable rule into "not separated" would report a missing number as a reading.
+- H_context-event, H_same and H_artifact still read `fires` (lo above the line), as built.
+- Where it is stated: the rules block of the verdict's docstring, a "Rules." paragraph in `GRID12.md`, and a `reading` field on each E1 and gain record.
+- SPEC12 §6 still says the two-way form ("at or below → refuted"; "containing or below 1 → refuted"). The spec needs a coordinator amendment before `reuse-freeze-12b`.
+- Dry run, planted bank: E1 0.259 [0.172, 0.350] against p95 0.345 → not separated. Gain 1.481 [1.053, 2.139] → holds. H_token-event → not separated.
+- SPEC5 comparison (real bank, control data): E1 0.300 [0.240, 0.364] against p95 0.275 → not separated. Gain 1.092 [1.019, 1.204] → holds.
+
+**2. T_15 dating uses the banked harvest value (point 4).**
+- The builder dates T_0 to T_14 on the capture's a_h. At T_15 it uses the poles file's `a` per position (`poles[i].a`, the grid's topk.a, which exemplar_a equals at T_15).
+- The capture's T_15 a_h stays what the known-number gate (`known_harvest_new t15`) checks.
+- Every pole is dated twice: once on topk.a, and once with the capture's a_h at T_15, everything else equal.
+- Clusters whose birth differs between the two are listed in `t15_dating` in the items file and in the manifest: `n_births_differ_if_capture_T15_a_h`, plus each such cluster with both births. The builder also prints the count.
+- Dry-run plant on L00N10+:
+  - ranks 48 and 49 have their poles-file a doubled, and form one cluster;
+  - that pole's q999 at T_15 is set to 1.5 times the captured median of those two ranks.
+- The plant gives exactly 1 differing birth of 1,331 clusters dated: L00N10+:c2 is born at T_15 on topk.a and never on the capture.
+
+**3. The clusterer re-ask rate (point 7).**
+- Rate = (rows of `clusters/explain/responses/llc-clusterer-s0.rejected.jsonl` + rows of `…-s1.rejected.jsonl` + `withheld` in `clusters/reasks.json`) / requests.
+- Requests = 2 per pole of the poles file, which is 256 on the real poles file and 128 on the dry run's.
+- A missing rejected file counts 0. Only non-empty lines are counted; nothing in those files is parsed. A missing `reasks.json` is an assertion error, and `withheld` must be a non-negative integer.
+- New flag `--clusterer-dir`, default `studies/reuse/results/lowlayer/clusters`. The rate is in `reported.clusterer_reasks` and in the §7 row. `clusterer_calls` keeps its calls and request counts but no longer gives a rate.
+- Dry-run plant: 3 rejected rows in s0, no s1 file, withheld 2 → 5/128 = 0.039. The same directory without `reasks.json` stops the verdict.
+- On the real directory today: no `*.rejected.jsonl` file exists (count 0) and `withheld` is 2, so the rate would read 2/256 = 0.0078. That is not final: the answering is not finished.
