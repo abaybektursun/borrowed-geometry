@@ -38,14 +38,16 @@ def main():
     ax = axes[0]
     al = rep["JO_aligned_to_tb"]; offs = sorted(int(k) for k in al)
     ax.plot(offs, [al[str(o)]["median"] for o in offs], color=PRIM, lw=2.2, marker="o", ms=4, label=f"third set, {V['count']['live']} live cases")
+    for o in offs:
+        ax.text(o, al[str(o)]["median"] + 0.03, str(al[str(o)]["n"]), ha="center", fontsize=6, color=MUTED)
     ax.axhline(1.0, color=MUTED, lw=1, ls=":"); ax.axvline(0, color=MUTED, lw=1, ls=":")
     g = rep["gain_over_elsewhere"]
     ax.text(0.02, 0.97, f"gain from t_b−2 to t_b over the case's own two-step gain elsewhere:\n{g['value']:.2f} [{g['lo']:.2f}, {g['hi']:.2f}] (n {g['n_rows']})\n"
-            "(SPEC5's fresh set: 0.97 [0.85, 1.06])", transform=ax.transAxes, va="top", fontsize=7.5, color=INK, bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="none", alpha=0.85))
+            "(SPEC5's fresh set: 0.97 [0.85, 1.06]); the small numbers are the cases entering at each offset", transform=ax.transAxes, va="top", fontsize=7.5, color=INK, bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="none", alpha=0.85))
     ax.set_xticks(offs); ax.set_ylim(0, 1.2)
     ax.set_xlabel("grid checkpoints from UNITE's birth (J's median activation crosses the pole's 99.9th percentile)", color=INK, fontsize=8)
     ax.set_ylabel("J/O*: the pole's mean activation on the new cluster over the old (median)", color=INK, fontsize=8)
-    ax.set_title("The new cluster rises on the old one over the grid; the rise into the birth\nis not above the case's own rise elsewhere", color=INK, fontsize=9)
+    ax.set_title("J/O* aligned to the birth (medians over the cases entering at each offset; the pre-birth\nrise is composition, not a within-case trend); the gain into the birth is not above the case's gain elsewhere", color=INK, fontsize=8)
     ax.legend(fontsize=8, frameon=False, loc="lower right"); style(ax)
     ax = axes[1]
     e1 = R["E1"]; d = e1["break_minus_tb"]; ks = sorted(int(k) for k in d)
@@ -54,7 +56,7 @@ def main():
     ax.text(0.02, 0.97, f"share within one step of t_b: {e1['value']:.3f} [{e1['lo']:.3f}, {e1['hi']:.3f}]\nshuffled-births null, 95th percentile: {e1['null_p95']:.3f}\nE1: {e1['verdict']}",
             transform=ax.transAxes, va="top", fontsize=7.5, color=INK, bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="none", alpha=0.85))
     ax.set_xlabel("break(log J/O*, 1) minus t_b, in grid steps (Chen et al. 2024's dating rule)", color=INK, fontsize=8); ax.set_ylabel("live cases", color=INK)
-    ax.set_title("E1: the threshold-free break lands at the birth\nno more often than shuffled births allow", color=INK, fontsize=9); style(ax)
+    ax.set_title("E1: the share of breaks within one step of the birth is not separated\nfrom the shuffled-births null", color=INK, fontsize=9); style(ax)
     ax = axes[2]
     e3 = R["E3"]; d5 = rep["SPEC5_D1_D3"]
     bars = [("J, layer scale", e3["r_J_ratio"], PRIM), ("O*, layer scale", e3["r_O_ratio"], OLD),
@@ -66,7 +68,7 @@ def main():
     ax.axhline(0.8, color=MUTED, lw=1, ls=":"); ax.text(0.55, 0.83, "O* line 0.8", fontsize=7, color=MUTED, ha="left")
     ax.set_xticks(x); ax.set_xticklabels([b[0] for b in bars], fontsize=7.5, rotation=15)
     ax.set_ylabel("two-step ratio into the birth: value at t_b over value at t_b−2 (median)", color=INK, fontsize=8)
-    ax.set_title("E3: under the layer's scale both clusters rise into the birth;\nunder the pole's own scale neither moves", color=INK, fontsize=9); style(ax)
+    ax.set_title("E3: under the layer's scale both clusters rise into the birth (the scale falls 2.2×);\nunder the pole's own scale the old cluster falls by a tenth and the new one holds", color=INK, fontsize=8.5); style(ax)
     fig.text(0.5, 0.005, f"SPEC8 (reuse-freeze-8), the third case set (127 cases on 65 neurons, layers 0 to 30); source {pathlib.Path(a.verdict).as_posix()}", ha="center", va="bottom", fontsize=7, color=MUTED)
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     for ext in ("png", "svg"):
