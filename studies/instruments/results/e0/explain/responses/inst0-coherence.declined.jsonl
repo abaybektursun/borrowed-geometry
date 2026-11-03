@@ -1,0 +1,1 @@
+{"id": "judge:inst0:000160", "role": "judge", "reason": "stop_reason 'refusal' (cyber) on 1 of 1 Message Batches attempts (responses/inst0-coherence.batch_failures.jsonl)", "finish_reason": "refusal", "attempts": 1, "utc": "2026-11-03T21:25:54.887242Z"}
