@@ -1,39 +1,45 @@
-# REALIZEDNULL — handoff after S5b (session-2 run complete, thresholds sha256 committed; unblind next; 2026-11-02 UTC)
+# REALIZEDNULL — handoff after S5c (session 2 unblinded; critic next; 2026-11-03 UTC)
 
-roster 6: done 6 · stopped 0 · failed 0 · cancelled 0 (checks and stale-log move, rental, smoke, full cell and collection, discovery, thresholds commit and this handoff)
+roster 10 (S5c brief steps 1–10): done 10 · stopped 0 · failed 0 · cancelled 0 (pre-unblind checks and the one
+unblind, F sample check, journal, GRID and CLAIMS, RESULT, README, figures, commit, this handoff, liveness)
 
-**The session-2 full cell completed and its thresholds sha256 is committed. On D, G-SCALE reads 4.1290 against the
-frozen floor of 5, so the registered label is expected to be `RUN-DOES-NOT-COUNT (G-SCALE)`.** The S4d prediction
-was 4.129. G-DRAWS:R and G-DRAWS:T also fail (0 of 40 counted draws each), so θ_R and θ_T are not formed. The one
-unblinding is a separate executor's job; its command is below. S5b ran no unblind and read nothing under `sealed/`.
+**Session 2 is unblinded. The frozen tree returns `RUN-DOES-NOT-COUNT (G-SCALE)`: G-SCALE reads 4.1290 on D
+against the floor of 5.** G-GEN rejects 40 of 40 RT and 40 of 40 EM_T draws, so θ_R and θ_T are not formed and §11
+row 15 reads "not formed". θ_E 3.2355 [2.6546, 3.8731] and θ_M 4.2990 [3.6260, 5.2038] on F enter no label. Beside
+the label, exploratory and not counted: rt/band over all 40 draws 0.3589 on F (session 1's θ_R 0.4455).
+`results/q14_full_a1/verdict.json` sha256 `511e9bd8f21bb41df46c725a6097319840bc4cd2c76dd0a7f879f8c7857aac0f`. S5c is
+committed in `edf6d394c`. S5c did not merge into `main`.
 
-## Unblind (once; run by the separate executor)
+## Next: S5d — the critic, then the merge
 
-Worktree root `/Users/abaybektursun/projects/interp_research-realizednull`, branch `science/realizednull`, HEAD at
-or after `81c7dd57f`.
+1. A different model reads the artifacts before anything is believed (`result-review`, read-only), worktree root
+   `/Users/abaybektursun/projects/interp_research-realizednull`, branch `science/realizednull`.
+2. After its findings land: `RESULT.md` R7, `CLAIMS.md` C23–C26 and `README.md` revised as needed, figures
+   regenerated, then `science/realizednull` merged into `main` (coordinator's step).
 
-Checks before the command:
-1. `shasum -a 256 studies/realizednull/results/q14_full_a1/thresholds.json` prints
-   `125d1c0418e02d6338397fd351769757f90af292b208ace2326f337071cbb380`.
-2. `git log -p --format="commit %H" -- studies/realizednull/JOURNAL.md | grep "^+sha256(studies/realizednull/results/q14_full_a1"`
-   prints that value (added in commit `81c7dd57f`, 2026-11-02, `realizednull: session-2 thresholds sha256 before
-   unblinding`).
-3. Add no file to `studies/realizednull/results/q14_full_a1/` outside `sealed/` before the command. Unblind refuses
-   if the run files differ from `discovery.json → inputs` (224 files; equal at 23:58Z).
+**Files the critic recomputes from** (paths under `studies/realizednull/results/q14_full_a1/` unless named):
+- `sealed/window_nll_confirm.jsonl` (sha256 `435ef916…e5b4`; 210 arms × windows 98–195) and `window_nll_rd.jsonl`
+  (211 arms × 0–97). From these two alone: every arm cost on D and F, θ_E, θ_M, every per-draw r, G-SCALE on D,
+  G-ID1/3 on F, the window-block table.
+- `verdict.json`, `registry.json` (`82dffb4d…5721`), `exploratory.json` (`af7fe8e6…75ed`), `thresholds.json`
+  (`125d1c04…b380`, committed in `81c7dd57f` before the sync), `discovery.json`, `controls.json`.
+- `metrics.json → job_metrics.gen_D` (G-GEN ratios) and `job_metrics.verify_C` (G-MATCH);
+  `arm_stats.json → per_basis.C_w0_63.<arm>.N_T_sum` and `.w_top1` (per-unit costs and the C18a reading).
+- `sealed/samples/*.json` (10 tracked; all 210 at `s3://pg-lineage-769063704696/results/mdl/mendeleev_realizednull_q14/cells/q14_full/sealed/samples/`)
+  and `sealed/corpus_f.json`, against rows 98–195 of `corpus196.npy` (sha256 `ecc78704…ae63`).
+- Session-1 column: `results/pg1_full_a1/verdict.json` and `closeout_2026-11-02.json`.
+- Records to check against the artifacts: `JOURNAL.md` (S5c entry), `GRID.md` row 15, `CLAIMS.md` C22–C26,
+  `RESULT.md` R7 and the T14/T15 row, `README.md` (Session 2, directory map).
+- Code changed in S5c: `scripts/realizednull_figures.py` (`--only`, `--prefix`, F5 for G14-PRE) and one test in
+  `scripts/test_realizednull_scripts.py` (11 passed). Figures `figures/q14_F2`, `q14_F3`, `q14_F5`.
+- The exploratory ratios, per-unit costs, C18a reading and window blocks came from scratch scripts that were not
+  committed; the S5c entry names every input key and formula, so the critic recomputes them independently.
 
-Command:
-```
-aws s3 sync s3://pg-lineage-769063704696/results/mdl/mendeleev_realizednull_q14/cells/q14_full/ \
-  studies/realizednull/results/q14_full_a1/ --exclude "*" --include "sealed/*" --profile fuelos --region us-east-1
-python3 scripts/realizednull_analyze.py --run-dir studies/realizednull/results/q14_full_a1 --phase unblind \
-  --thresholds-sha256 125d1c0418e02d6338397fd351769757f90af292b208ace2326f337071cbb380
-```
-- `_done.json` lists 212 files under `sealed/`. No `--topup-run-dir` (R4 not due) and no `--r2-run-dir` (R3 not due).
-- G-SEAL alone (`seal_check`) passed on this sha256 at 23:57Z; it opens no sealed file.
-- Expected: §6.4's first line stops the tree at `RUN-DOES-NOT-COUNT` (gate G-SCALE). §11 row 15 (θ_R on O3) is
-  registered as "inside [0.877, 1.140]" under H1; with 0 counted RT draws its observed cell reads "not formed".
-  If the unblind prints any other label, that label is the result.
-- Then the F sample check (§9.5), the verdict and the numbers into `JOURNAL.md`, as session 1's S3 entry did.
+**Points to test.** θ_E moved from 7.5844 on D to 3.2355 on F (|ln| 0.852): the S5c window-block table shows
+em/band between 1.64 and 7.58 across 33-window blocks, open blocks included, with no step at window 98. The same
+G-SCALE ratio on F, not a gate, reads 5.4586. The two design misses (G-SCALE floor frozen before it was computed at
+14B; no 14B G-GEN calibration). F1 and F4 are not formed for session 2; F3's slope rests on 3 RT_half draws whose N
+differs by 0.17%.
 
 ## What S5b measured (`JOURNAL.md`, S5b entries)
 
@@ -61,9 +67,14 @@ python3 scripts/realizednull_analyze.py --run-dir studies/realizednull/results/q
 
 - **Commits on `science/realizednull`** (not merged into `main`, not pushed): `da55dae2d` (results without F for
   `q14_full_a1` and `q14_smoke_a2`, discovery outputs, journal), `81c7dd57f` (the thresholds sha256, JOURNAL.md
-  alone), `365210bb7` (operations record and spend record), and this handoff's commit.
-- **Liveness, 2026-11-02T23:52Z:** `vastai show instances --raw` → `[]`. No watchdog, deadline loop or poller runs.
-  The lock file `/tmp/vast-watchdog-501-mendeleev.lock` names pid 68206, which has exited.
+  alone), `365210bb7` (operations record and spend record), `0b11850ab` (S5b handoff), `edf6d394c` (S5c: unblind
+  outputs, sealed per-window file, `corpus_f.json`, 10 sealed samples, records, figures, figure script and test),
+  and this handoff's commit.
+- **Liveness, 2026-11-03T00:19:53Z:** `vastai show instances --raw` → `[]`. `./infra/aws_pg/pg ps` lists one
+  instance, `i-09f03bd168225822b` (`g6e.2xlarge`, job `pipeline`, running 0.72 h); `aws ec2 describe-instances`
+  (pending, running) prints the same id. It is the `reuse` study's scale pipeline (main's commit `998358425`), not
+  this study's; S5c left it alone. No REALIZEDNULL compute runs.
+- **S5c spend:** none. The unblind needed no rental.
 - **Spend:** instance 58869906 $1.829 (GPU 3.714 h $1.684, storage $0.102, other $0.043); spend record 30 rows,
   $35.12 of the $42.0 ceiling; vast credit 25.1682. Session 2's vast GPU time 5.77 h of §12.1's 7.2 h.
 - **Preflight stamp:** `infra/vast/.preflight_pass` reads `5ab61f08e`. Commit `365210bb7` changed `HEAD:infra`, so
@@ -73,7 +84,8 @@ python3 scripts/realizednull_analyze.py --run-dir studies/realizednull/results/q
   `attempts/2/` (S4c's streamer log, moved at 19:52:01Z).
 - Results tracked: the top-level files and the 10 registered D sample files of `results/q14_full_a1/`; the top-level
   files and 8 smoke sample files of `results/q14_smoke_a2/`. `banks.npz` (4.19 GB) stays on S3.
-- Untracked and left so: the other 201 D sample files under `results/q14_full_a1/samples/discovery/`, the other 38
+- Untracked and left so: the other 200 sealed sample files under `results/q14_full_a1/sealed/samples/` (on S3),
+  the other 201 D sample files under `results/q14_full_a1/samples/discovery/`, the other 38
   smoke sample files under `results/q14_smoke_a2/samples/smoke/`, session 1's 406 sample files and
   `results/pg1_full_a1/sealed/corpus_f.json`, and S4c's 30 smoke sample files under `results/q14_smoke_a1/samples/smoke/`.
 
@@ -82,9 +94,8 @@ python3 scripts/realizednull_analyze.py --run-dir studies/realizednull/results/q
 - **G-GEN at 14B.** Every RT and EM_T draw matched on C = 0–63 carries 91–95% of the band's quantity on D = 64–97.
   The frozen 5% bound therefore excludes them all. No 14B G-GEN calibration (the Grams-only check that set P7 for
   PG1) was run before session 2. A 14B claim about θ_R would need that calibration and a new pre-registration.
-- N6 (`scripts/realizednull_figures.py`) F5 draws GB-1's band and raises on a q14 `verdict.json` (S4a, open).
-- `README.md`, `RESULT.md` and `CLAIMS.md` still describe session 2 as stopped at the smoke. They are to be updated
-  after the unblind and the critic.
+- N6's F5 raise on a q14 `verdict.json` is closed in S5c (`edf6d394c`): F5 draws G14-PRE.
+- `README.md`, `RESULT.md` and `CLAIMS.md` describe the completed session 2 (S5c); they are revised after the critic.
 - Infrastructure follow-ups 1–8 are in `infra/aws_pg/operations/realizednull/2026-11-02_vast_rental.md`.
 
 ## Successor study (unchanged from S4d)
