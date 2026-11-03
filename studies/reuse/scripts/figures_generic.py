@@ -51,7 +51,7 @@ def main():
             for xi, v in zip(x + off, vals):
                 n_fin = 56 - int(v.get("n_nonfinite") or 0)
                 ax.text(xi, min(v["hi"], 0.36) + 0.012, f"{n_fin} of 56\nfinite", ha="center", va="bottom", fontsize=6.5, color=REAL)
-    ax.axhline(0.065, color=MUTED, lw=1, ls=":"); ax.text(3.45, 0.068, "SPEC4 null′ 0.065", fontsize=7, color=MUTED, ha="right")
+    ax.axhline(0.065, color=MUTED, lw=1, ls=":"); ax.text(1.45, 0.075, "SPEC4 null′ 0.065", fontsize=7, color=MUTED, ha="center")
     ax.set_xticks(x); ax.set_xticklabels(labels, fontsize=8)
     ax.set_ylabel("two-neuron null at T_15 (mean of the tercile medians)", color=INK, fontsize=8)
     ax.set_ylim(0, 0.46)
