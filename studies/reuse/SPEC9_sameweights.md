@@ -1,6 +1,6 @@
 # SPEC9 — is the shared-driver overlap specific to the neuron's two clusters, or a property of its weights?
 
-Status: drafted 2026-11-03 01:50 CST (coordinator); frozen at tag `reuse-freeze-9` before any forward. Parents: `SPEC4_birth.md` (S1, S3; the exclusion), `SPEC6_generic.md` (the T_15 bank of D′(J) and D′(O*) for the 150 primary cases, `results/generic/1/generic/t15/prebirth/`), `results/sanity/SANITY_science.md` item 7 and `results/sanity/s4_sameweights.py` (the proxy), `results/REVIEW_birth.md` addendum item 3. Model `allenai/Olmo-3-1025-7B` at T_15 only.
+Status: drafted 2026-11-03 01:50 CST (coordinator); pre-freeze amendments of 02:40 CST below (§5, §8, from the builder's notes `results/review9/BUILD_NOTES_sameweights.md`); frozen at tag `reuse-freeze-9` before any forward. Parents: `SPEC4_birth.md` (S1, S3; the exclusion), `SPEC6_generic.md` (the T_15 bank of D′(J) and D′(O*) for the 150 primary cases, `results/generic/1/generic/t15/prebirth/`), `results/sanity/SANITY_science.md` item 7 and `results/sanity/s4_sameweights.py` (the proxy), `results/REVIEW_birth.md` addendum item 3. Model `allenai/Olmo-3-1025-7B` at T_15 only.
 
 ## 0. What is known
 
@@ -35,7 +35,7 @@ The job's D′(J) and D′(O*) for the primary cases against SPEC6's banked sets
 - Known number (above); the parent job's known number against the harvest (`unite_stats.known_ratio` ≤ 0.01; failing input the previous checkpoint's bank) and completeness; capture identity (20 contexts twice, 0; failing input the hook on L−1).
 - Exclusion: no member of any D′ is in B_t; cut count 3,412; failing input the unexcluded ranking against B_t.
 - Swap validity: every swapped set's source case is on a different neuron from the pole's, and its contexts are its own J contexts (asserted against the items); failing input: a swap drawn from the same neuron.
-- Room: the same-cluster-halves ceiling for the overlap, read on the primary ceiling splits' two halves of J (SPEC4's 129 splits at T_15, captured here), minus the two-neuron 95th percentile (0.060) at least 0.20 (SPEC4 read 0.38 − 0.06); failing input: the halves' labels shuffled across cases.
+- Room: the same-cluster-halves ceiling for the overlap, read on SPEC4's 129 primary ceiling splits at T_15 as the items give them (the two halves of O*, the construction behind SPEC4's 0.38; *amended 02:40 CST before freeze: §5 had written "halves of J"*), captured here, minus the two-neuron 95th percentile (0.060) at least 0.20 (on SPEC4's T_15 data the room is 0.32); failing input: the halves' labels shuffled across cases.
 - A failed gate stamps every rule "not read".
 
 ## 6. Frozen rules
@@ -59,13 +59,13 @@ The job's D′(J) and D′(O*) for the primary cases against SPEC6's banked sets
 | threat | effect | mitigation |
 |---|---|---|
 | Swapped contexts come from poles whose contexts the pole hardly fires on | the attribution ranking on a set where P is near zero is noise, which lowers s_swap for the wrong reason | the pole's mean activation on each swapped set is banked and reported; the rule is also read on the swaps where P's mean activation is at least a tenth of its mean on J (reported) |
-| Shared documents between J and O* (fresh cases were filtered; some primary cases were not) | s_O inflated by the same passage on both sides | the shared-document flag of the items reported per set; the fresh set decides |
+| Shared documents between J and O* | s_O inflated by the same passage on both sides | the items carry no flag; the verdict computes it from the corpus's document offsets with the third set's rule, which gives 0 of 150 primary and 0 of 93 fresh cases (*amended 02:40 CST before freeze*); reported |
 | The three swaps are too few | s_swap noisy per case | the median over 91 live cases; the per-swap spread reported |
 | bfloat16 rank jitter at the cut | the known number under 0.90 | the gate's line set at 0.90 with the rank jitter in mind |
 
 ## 9. Runbook
 
-Worker (Opus, own worktree `../interp_research-sameweights`, branch `research/sameweights`): `infra/aws_pg/jobs/reuse_sameweights.py` (one stage at T_15, captures only, reusing `jobs/reuse_birth.py`'s loading, ā, B_t, attribution and `top_m_excluded`; banks per case `sets/<case>.npz` with D′(J), D′(O*), D′(swap_1..3), the top-200 scores, P's mean activation per set, the swap sources; `samples/` with three cases' prompts and sets; `metrics.json` with every gate), `steps/reuse_sameweights.json`, `scripts/verdict_sameweights.py` (gates with failing inputs `--failing-input known_next_case | capture_wrong_layer | swap_same_neuron | room_shuffled`, W2 and W2f, `GRID9.md`), dry run in a new module `jobs/reuse_dryrun_sameweights.py`. Coordinator: freeze (`reuse-freeze-9`), the dry run, launch (`g6e.2xlarge,g6e.4xlarge`, `--no-weights`, fresh prefix `results/reuse/sameweights/1`, budget 60 min), samples opened, §7 restated, verdict once, failing inputs, recount (seed 1), a different model's read, figures, the register. Cost about 0.25 GPU-h on the AWS lane, a further recorded deviation; API $0.
+Worker (Opus, own worktree `../interp_research-sameweights`, branch `research/sameweights`; the same-neuron failing input is a fixed substitution of swap 1 by the first other case on the pole's neuron, and the capture-identity tolerance is SPEC5's 1e-5; *noted 02:40 CST before freeze*): `infra/aws_pg/jobs/reuse_sameweights.py` (one stage at T_15, captures only, reusing `jobs/reuse_birth.py`'s loading, ā, B_t, attribution and `top_m_excluded`; banks per case `sets/<case>.npz` with D′(J), D′(O*), D′(swap_1..3), the top-200 scores, P's mean activation per set, the swap sources; `samples/` with three cases' prompts and sets; `metrics.json` with every gate), `steps/reuse_sameweights.json`, `scripts/verdict_sameweights.py` (gates with failing inputs `--failing-input known_next_case | capture_wrong_layer | swap_same_neuron | room_shuffled`, W2 and W2f, `GRID9.md`), dry run in a new module `jobs/reuse_dryrun_sameweights.py`. Coordinator: freeze (`reuse-freeze-9`), the dry run, launch (`g6e.2xlarge,g6e.4xlarge`, `--no-weights`, fresh prefix `results/reuse/sameweights/1`, budget 60 min), samples opened, §7 restated, verdict once, failing inputs, recount (seed 1), a different model's read, figures, the register. Cost about 0.25 GPU-h on the AWS lane, a further recorded deviation; API $0.
 
 ## 10. Grid, filled once
 
