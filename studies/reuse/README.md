@@ -12,3 +12,19 @@
 - **SPEC6 (2026-11-02, `SPEC6_generic.md`): instrument artifact, every rule not read. The post-feedforward norm scale held at upstream layers during a mean replacement runs away by compounding across held layers after a within-layer outlier (non-finite in 209 of 1,730 held files) and has no room where finite. Exploratory, like for like: holding the scale raises the median of every arm in pairs with and without high-background members alike (the unexcluded null 0.130 → 0.188; the 1% null 0.040 → 0.068), while the members-alone fall and the unexcluded-minus-excluded gap survive holding, so the high-background term does not run through the ablated layers' norm scale and the method note's mechanism is withdrawn. Free scale: the 3% cut lowers the null to 0.026 and a per-layer 1% cut to 0.015 (global 1%: 0.067), both also lowering own falls; weights alone rank 0.12 of the drivers, exactly the frozen line. `results/REVIEW_generic.md`, Results 38–43.**
 - **SPEC8 (2026-11-03, `SPEC8_birthobject.md`): on a third case set (127 cases on 65 new neurons) no signature at UNITE's birth fired: the threshold-free break lands within a step of the birth in 0.307 [0.225, 0.395] of cases against a shuffled null's 0.283 (not separated), the contexts behind the new cluster jump together only at the line against the same pole's mixed contexts, the largest rates spread over the grid, and the gain into the birth is 1.05 [0.98, 1.27] times the case's gain elsewhere. The drift branch is taken and the program stops asking what arrives at a birth. Under the layer's scale both clusters rise into the birth because that scale falls 212 to 2,500 times per layer over training; under the pole's own scale the old cluster falls by a tenth and the new one holds. The set's strata (layers 0 to 3 against 4 to 30) are nested with the shared-document split, and the low layers' larger readings do not survive the spec's rule or a within-stratum null. `results/REVIEW_birthobject.md`, Results 44–49.**
 - Credit: Muhammed Eliwat's recgen-checkpoints (Pythia-410m), the first input-side test; UNITE (`../../../interp_research-unite/studies/unite/`) for the items, references and instruments.
+
+## Banks of record (2026-11-03)
+
+Every bank lives in the versioned S3 bucket (deny-delete policy); the local copies under `results/` are what the verdicts and recounts read. Git holds the verdict files, metrics, samples and figures for every study, and the full npz banks only for SPEC5, SPEC6 (without `prebirth/`) and SPEC8; the earlier npz banks are too large to push through LFS at the lane's observed rate and are untracked locally, with S3 as their record (object counts from `aws s3 ls --recursive` on 2026-11-03).
+
+| study | S3 prefix under `s3://pg-lineage-769063704696/` | objects | local copy | npz in git |
+|---|---|---|---|---|
+| SPEC1 sniper | `results/reuse/sniper/1/`, `results/reuse/sniper/2/` | 45, 259 | `results/sniper/{1,2}/` | no |
+| SPEC1 primary | `results/reuse/primary/1/` | 508 | `results/primary/1/` | no |
+| SPEC2 amendment 2 | `results/reuse/amend2/1/` | 1,386 | `results/amend2/1/` | no |
+| SPEC A/B sniper, SPEC B primary | `results/reuse/ab_sniper/1/`, `results/reuse/ab_primary/1/` | 73, 1,524 | `results/ab_sniper/1/`, `results/ab_primary/1/` | no |
+| SPEC4 birth (vast.ai rental) | `results/mdl/mendeleev_reuse_birth/cells/birth/` | 2,751 | `results/birth/1/` | no (1.4 GB) |
+| SPEC5 dating, amendment 5b | `results/reuse/dating/1/`, `results/reuse/dating/2/` | 4,115, 2,967 | `results/dating/{1,2}/` | yes |
+| SPEC6 generic | `results/reuse/generic/1/` | 3,777 | `results/generic/1/` | yes, except `prebirth/` |
+| SPEC8 birthobject | `results/reuse/birthobject/1/` | 3,516 | `results/birthobject/1/` | yes |
+| ALWAYSON (Qwen3.5-0.8B) | `results/alwayson/1/` | 8 | `../alwayson/results/1/` | yes |
