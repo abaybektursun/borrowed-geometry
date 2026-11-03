@@ -46,6 +46,9 @@ def main():
         c["below"] = c["mean_J"][b] < c["mean_O"][b]
         pairs = [(t, t + 1) for t in ts[:-1] if t in c["jo"] and t + 1 in c["jo"]]
         c["jo_dbl"] = [(t, u) for t, u in pairs if c["jo"][t] > 0 and c["jo"][u] >= 2 * c["jo"][t]]
+        others = [c["jo"][t + 2] / c["jo"][t] for t in ts[:-2] if t in c["jo"] and t + 2 in c["jo"] and t + 2 != b and c["jo"][t] > 0]
+        c["gain_elsewhere"] = float(np.median(others)) if others else float("nan")
+        c["gain_over_elsewhere"] = (c["gain"] / c["gain_elsewhere"]) if (np.isfinite(c["gain"]) and np.isfinite(c["gain_elsewhere"]) and c["gain_elsewhere"] > 0) else float("nan")
     res = {"rule": "none: exploratory, after the read", "entry": "valid under the 5b scale rule and mean_O > 0", "seed": 1}
     offs = list(range(-8, 4))
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.6), dpi=160, gridspec_kw={"width_ratios": [1.2, 1.0]})
@@ -57,13 +60,16 @@ def main():
         aligned = {o: {"median": float(np.nanmedian(R[:, i])), "q25": float(np.nanpercentile(R[:, i], 25)), "q75": float(np.nanpercentile(R[:, i], 75)),
                        "n": int(np.isfinite(R[:, i]).sum())} for i, o in enumerate(offs)}
         gain = boot([c for c in rs if np.isfinite(c["gain"])], lambda xs: float(np.median([x["gain"] for x in xs])))
+        g_else = boot([c for c in rs if np.isfinite(c["gain_elsewhere"])], lambda xs: float(np.median([x["gain_elsewhere"] for x in xs])))
+        g_rel = boot([c for c in rs if np.isfinite(c["gain_over_elsewhere"])], lambda xs: float(np.median([x["gain_over_elsewhere"] for x in xs])))
         below = float(np.mean([c["below"] for c in rs]))
         at_b = boot(rs, lambda xs: float(np.median([x["jo"][x["birth"]] for x in xs if x["birth"] in x["jo"]])))
         dbl = boot(rs, lambda xs: float(np.mean([bool(x["jo_dbl"]) for x in xs])))
         n_dbl = sum(len(c["jo_dbl"]) for c in rs); n_dbl_b = sum(1 for c in rs for t, u in c["jo_dbl"] if u == c["birth"])
-        res[tag] = {"n": len(rs), "curve": curve, "aligned": aligned, "two_step_gain_at_tb": gain, "share_J_below_O_at_tb": below,
+        res[tag] = {"n": len(rs), "curve": curve, "aligned": aligned, "two_step_gain_at_tb": gain, "two_step_gain_elsewhere_median": g_else,
+                    "gain_at_tb_over_own_gain_elsewhere": g_rel, "share_J_below_O_at_tb": below,
                     "median_JO_at_tb": at_b, "share_with_a_doubling_of_JO": dbl, "n_doubling_pairs": n_dbl, "n_doubling_pairs_ending_at_tb": n_dbl_b}
-        print(f"{tag}: n {len(rs)} | J/O* at t_b {at_b['value']:.3f} [{at_b['lo']:.3f}, {at_b['hi']:.3f}] | two-step gain {gain['value']:.3f} [{gain['lo']:.3f}, {gain['hi']:.3f}] (n {gain['n']}) | J below O* at t_b {below:.2f} | share with a doubling of J/O* {dbl['value']:.3f} [{dbl['lo']:.3f}, {dbl['hi']:.3f}], pairs {n_dbl}, ending at t_b {n_dbl_b}")
+        print(f"{tag}: n {len(rs)} | J/O* at t_b {at_b['value']:.3f} [{at_b['lo']:.3f}, {at_b['hi']:.3f}] | two-step gain {gain['value']:.3f} [{gain['lo']:.3f}, {gain['hi']:.3f}] (n {gain['n']}) | gain elsewhere {g_else['value']:.3f} [{g_else['lo']:.3f}, {g_else['hi']:.3f}] | gain at t_b over own gain elsewhere {g_rel['value']:.3f} [{g_rel['lo']:.3f}, {g_rel['hi']:.3f}] (n {g_rel['n']}) | J below O* at t_b {below:.2f} | share with a doubling of J/O* {dbl['value']:.3f} [{dbl['lo']:.3f}, {dbl['hi']:.3f}], pairs {n_dbl}, ending at t_b {n_dbl_b}")
         print("   J/O* median by t: " + ", ".join(f"T_{t} {curve[t]['median']:.2f} ({curve[t]['n']}/{curve[t]['n_valid']})" for t in ts))
         print("   aligned: " + ", ".join(f"{o:+d} {aligned[o]['median']:.2f} ({aligned[o]['n']})" for o in offs))
         ax = axes[0]
@@ -80,8 +86,10 @@ def main():
     ax.set_ylabel("J/O*: the pole's mean activation on the new cluster over the old", color=INK, fontsize=8)
     ax.set_title("Scale-free: the new cluster relative to the old, aligned to the birth (median, interquartile band)", color=INK, fontsize=9)
     g = res["primary"]["two_step_gain_at_tb"]; g2 = res["fresh"]["two_step_gain_at_tb"]
+    r1, r2 = res["primary"]["gain_at_tb_over_own_gain_elsewhere"], res["fresh"]["gain_at_tb_over_own_gain_elsewhere"]
     ax.text(0.02, 0.97, f"gain from t_b−2 to t_b: primary {g['value']:.2f} [{g['lo']:.2f}, {g['hi']:.2f}], fresh {g2['value']:.2f} [{g2['lo']:.2f}, {g2['hi']:.2f}]\n"
-            f"J below O* at t_b: {res['primary']['share_J_below_O_at_tb']:.2f}, {res['fresh']['share_J_below_O_at_tb']:.2f} of cases",
+            f"over the case's own two-step gain elsewhere: {r1['value']:.2f} [{r1['lo']:.2f}, {r1['hi']:.2f}], {r2['value']:.2f} [{r2['lo']:.2f}, {r2['hi']:.2f}]\n"
+            f"J below O* at t_b ({res['primary']['share_J_below_O_at_tb']:.2f}, {res['fresh']['share_J_below_O_at_tb']:.2f}) is the birth rule, not a finding",
             transform=ax.transAxes, va="top", fontsize=7.5, color=INK, bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="none", alpha=0.85))
     ax.legend(fontsize=8, frameon=False, loc="lower right")
     ax = axes[1]
