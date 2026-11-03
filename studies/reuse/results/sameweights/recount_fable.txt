@@ -1,0 +1,4 @@
+primary: live 149 | s_O 0.140 [0.120, 0.180] (n 149) | s_swap 0.013 [0.013, 0.020] (n 149) (per swap ['0.020', '0.000', '0.000']; against the two-neuron 95th pct 0.06) | d 0.127 [0.100, 0.157] (n 149) -> H_weights refuted: the overlap is specific to the two clusters | s_O > s_swap in 0.87 | restricted d 0.310 [0.160, 0.460] (n 2) | known number J 1.000 O* 1.000
+fresh: live 91 | s_O 0.160 [0.110, 0.180] (n 91) | s_swap 0.013 [0.007, 0.013] (n 91) (per swap ['0.000', '0.000', '0.000']; against the two-neuron 95th pct 0.06) | d 0.133 [0.093, 0.160] (n 91) -> H_weights refuted: the overlap is specific to the two clusters | s_O > s_swap in 0.93 | restricted d -0.060 [-0.060, -0.060] (n 1)
+room: halves overlap median 0.380 over 129 splits; room 0.320 against 0.20
+RECOUNT_EXIT 0
