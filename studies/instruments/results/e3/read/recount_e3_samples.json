@@ -1,0 +1,774 @@
+{
+ "L02N10963-": {
+  "items_tok_equal_grid_topk": true,
+  "sample_tok_equal_items": true,
+  "bank_tok_equal_items": true,
+  "items_a_bank_vs_grid_a_max_abs": 0.0,
+  "job_aP_vs_grid_a": {
+   "sign_agree": false,
+   "median_ratio": -0.9999999871035992,
+   "max_rel_diff": 2.1950603715957966
+  },
+  "C_clusters_tokens": {
+   "clinical and clin- word in psychology text": {
+    " clinical": 8,
+    "Clinical": 3,
+    " Clinical": 3,
+    " clinically": 2
+   },
+   "word-piece completion of dispositional and psych terms": {
+    " dispos": 5,
+    "opathic": 2,
+    " exper": 2,
+    "ocrin": 1
+   },
+   "Today after Psychology": {
+    " Today": 6
+   },
+   "other academic or psychology terms and names": {
+    "nett": 2,
+    " pathological": 2,
+    " CRT": 1,
+    "attachment": 1
+   }
+  },
+  "driver_clusters": [
+   {
+    "V": 0,
+    "size": 36,
+    "C_names": {
+     "clinical and clin- word in psychology text": 18,
+     "word-piece completion of dispositional and psych terms": 12,
+     "other academic or psychology terms and names": 6
+    },
+    "tokens": {
+     " clinical": 8,
+     " dispos": 5,
+     "Clinical": 3,
+     " Clinical": 3,
+     "nett": 2,
+     "opathic": 2
+    },
+    "top200_overlap_first_two": 0.1,
+    "first_context_top5": [
+     [
+      1,
+      8845,
+      0.0146,
+      false
+     ],
+     [
+      1,
+      7752,
+      0.0057,
+      false
+     ],
+     [
+      0,
+      2782,
+      0.0044,
+      false
+     ],
+     [
+      0,
+      3699,
+      0.0041,
+      false
+     ],
+     [
+      1,
+      1618,
+      0.0036,
+      false
+     ]
+    ]
+   },
+   {
+    "V": 1,
+    "size": 1,
+    "C_names": {
+     "word-piece completion of dispositional and psych terms": 1
+    },
+    "tokens": {
+     "ocrin": 1
+    },
+    "top200_overlap_first_two": null,
+    "first_context_top5": [
+     [
+      1,
+      5589,
+      0.0093,
+      false
+     ],
+     [
+      1,
+      7082,
+      0.007,
+      false
+     ],
+     [
+      1,
+      10934,
+      0.0045,
+      false
+     ],
+     [
+      1,
+      4854,
+      0.0045,
+      false
+     ],
+     [
+      1,
+      9583,
+      0.0035,
+      false
+     ]
+    ]
+   },
+   {
+    "V": 2,
+    "size": 9,
+    "C_names": {
+     "Today after Psychology": 6,
+     "other academic or psychology terms and names": 3
+    },
+    "tokens": {
+     " Today": 6,
+     " pathological": 2,
+     " facets": 1
+    },
+    "top200_overlap_first_two": 0.92,
+    "first_context_top5": [
+     [
+      1,
+      3968,
+      0.0058,
+      false
+     ],
+     [
+      1,
+      7544,
+      0.0043,
+      false
+     ],
+     [
+      1,
+      9263,
+      0.004,
+      false
+     ],
+     [
+      1,
+      10211,
+      0.0034,
+      false
+     ],
+     [
+      1,
+      8545,
+      0.0031,
+      false
+     ]
+    ]
+   },
+   {
+    "V": 3,
+    "size": 4,
+    "C_names": {
+     "other academic or psychology terms and names": 2,
+     "clinical and clin- word in psychology text": 1,
+     "word-piece completion of dispositional and psych terms": 1
+    },
+    "tokens": {
+     "Discussion": 1,
+     " Clinic": 1,
+     " endorsed": 1,
+     " implic": 1
+    },
+    "top200_overlap_first_two": 0.04,
+    "first_context_top5": [
+     [
+      1,
+      2458,
+      0.0198,
+      false
+     ],
+     [
+      1,
+      7345,
+      0.0112,
+      false
+     ],
+     [
+      1,
+      1367,
+      0.0076,
+      false
+     ],
+     [
+      1,
+      8234,
+      0.0075,
+      false
+     ],
+     [
+      1,
+      2841,
+      0.007,
+      false
+     ]
+    ]
+   }
+  ]
+ },
+ "L03N6696+": {
+  "items_tok_equal_grid_topk": true,
+  "sample_tok_equal_items": true,
+  "bank_tok_equal_items": true,
+  "items_a_bank_vs_grid_a_max_abs": 0.0,
+  "job_aP_vs_grid_a": {
+   "sign_agree": true,
+   "median_ratio": 0.9999999103279569,
+   "max_rel_diff": 0.0763037357684356
+  },
+  "C_clusters_tokens": {
+   "Photo after Author": {
+    " Photo": 2
+   },
+   "misc rare tokens and name fragments": {
+    "Optimizer": 1,
+    " Programmer": 1,
+    " Dirk": 1,
+    "ecz": 1
+   },
+   "allowfullscreen fragment": {
+    "fullscreen": 2
+   },
+   "Permission is hereby": {
+    " hereby": 3
+   },
+   "Hub-bard": {
+    "bard": 5
+   },
+   "URL feature=o/g/y/m parameter": {
+    "=o": 2,
+    "=g": 1,
+    "=y": 1,
+    "=m": 1
+   },
+   "REDIRECT_ server variable": {
+    "_REDIRECT": 3
+   },
+   "Phar-isees": {
+    " Phar": 2
+   },
+   "new Regex": {
+    " Regex": 2
+   },
+   "Mc-Far-land/lane": {
+    "Far": 8,
+    "WH": 1
+   },
+   "Chat Online garbled bytes": {
+    " �": 2
+   }
+  },
+  "driver_clusters": [
+   {
+    "V": 0,
+    "size": 3,
+    "C_names": {
+     "Photo after Author": 2,
+     "misc rare tokens and name fragments": 1
+    },
+    "tokens": {
+     " Photo": 2,
+     " ISBN": 1
+    },
+    "top200_overlap_first_two": 0.915,
+    "first_context_top5": [
+     [
+      1,
+      5909,
+      0.0108,
+      false
+     ],
+     [
+      2,
+      8349,
+      0.0055,
+      false
+     ],
+     [
+      2,
+      2717,
+      0.005,
+      false
+     ],
+     [
+      2,
+      9153,
+      0.0044,
+      false
+     ],
+     [
+      2,
+      6069,
+      0.0043,
+      false
+     ]
+    ]
+   },
+   {
+    "V": 1,
+    "size": 22,
+    "C_names": {
+     "URL feature=o/g/y/m parameter": 5,
+     "misc rare tokens and name fragments": 3,
+     "Permission is hereby": 3,
+     "REDIRECT_ server variable": 3,
+     "allowfullscreen fragment": 2,
+     "Phar-isees": 2,
+     "new Regex": 2,
+     "Chat Online garbled bytes": 2
+    },
+    "tokens": {
+     " hereby": 3,
+     "_REDIRECT": 3,
+     "fullscreen": 2,
+     "=o": 2,
+     " Phar": 2,
+     " Regex": 2
+    },
+    "top200_overlap_first_two": 0.105,
+    "first_context_top5": [
+     [
+      1,
+      6532,
+      0.013,
+      false
+     ],
+     [
+      2,
+      3178,
+      0.0072,
+      false
+     ],
+     [
+      1,
+      7794,
+      0.0053,
+      false
+     ],
+     [
+      1,
+      6041,
+      0.0012,
+      false
+     ],
+     [
+      2,
+      151,
+      0.0012,
+      false
+     ]
+    ]
+   },
+   {
+    "V": 2,
+    "size": 1,
+    "C_names": {
+     "misc rare tokens and name fragments": 1
+    },
+    "tokens": {
+     " Programmer": 1
+    },
+    "top200_overlap_first_two": null,
+    "first_context_top5": [
+     [
+      2,
+      2898,
+      0.0064,
+      false
+     ],
+     [
+      2,
+      4206,
+      0.0058,
+      false
+     ],
+     [
+      2,
+      2013,
+      0.0049,
+      false
+     ],
+     [
+      2,
+      8680,
+      0.0048,
+      false
+     ],
+     [
+      2,
+      1474,
+      0.0045,
+      false
+     ]
+    ]
+   },
+   {
+    "V": 3,
+    "size": 9,
+    "C_names": {
+     "Mc-Far-land/lane": 8,
+     "misc rare tokens and name fragments": 1
+    },
+    "tokens": {
+     "Far": 8,
+     " Dirk": 1
+    },
+    "top200_overlap_first_two": 0.05,
+    "first_context_top5": [
+     [
+      1,
+      7794,
+      0.0088,
+      false
+     ],
+     [
+      1,
+      3291,
+      0.0059,
+      false
+     ],
+     [
+      2,
+      8855,
+      0.0054,
+      false
+     ],
+     [
+      2,
+      7484,
+      0.0051,
+      false
+     ],
+     [
+      1,
+      5909,
+      0.0051,
+      false
+     ]
+    ]
+   },
+   {
+    "V": 4,
+    "size": 2,
+    "C_names": {
+     "misc rare tokens and name fragments": 2
+    },
+    "tokens": {
+     "ecz": 1,
+     "SMTP": 1
+    },
+    "top200_overlap_first_two": 0.065,
+    "first_context_top5": [
+     [
+      2,
+      3352,
+      0.0058,
+      false
+     ],
+     [
+      2,
+      7418,
+      0.0038,
+      false
+     ],
+     [
+      2,
+      4052,
+      0.0035,
+      false
+     ],
+     [
+      2,
+      2761,
+      0.0033,
+      false
+     ],
+     [
+      2,
+      3863,
+      0.0032,
+      false
+     ]
+    ]
+   },
+   {
+    "V": 5,
+    "size": 5,
+    "C_names": {
+     "Hub-bard": 5
+    },
+    "tokens": {
+     "bard": 5
+    },
+    "top200_overlap_first_two": 0.795,
+    "first_context_top5": [
+     [
+      2,
+      10119,
+      0.0035,
+      false
+     ],
+     [
+      2,
+      7351,
+      0.003,
+      false
+     ],
+     [
+      2,
+      138,
+      0.003,
+      false
+     ],
+     [
+      2,
+      8402,
+      0.0029,
+      false
+     ],
+     [
+      2,
+      2472,
+      0.0028,
+      false
+     ]
+    ]
+   },
+   {
+    "V": 6,
+    "size": 2,
+    "C_names": {
+     "misc rare tokens and name fragments": 1,
+     "Mc-Far-land/lane": 1
+    },
+    "tokens": {
+     " Benson": 1,
+     "WH": 1
+    },
+    "top200_overlap_first_two": 0.025,
+    "first_context_top5": [
+     [
+      0,
+      1896,
+      0.0037,
+      false
+     ],
+     [
+      2,
+      6278,
+      0.0036,
+      false
+     ],
+     [
+      2,
+      2601,
+      0.0036,
+      false
+     ],
+     [
+      2,
+      10862,
+      0.0034,
+      false
+     ],
+     [
+      2,
+      3809,
+      0.0034,
+      false
+     ]
+    ]
+   },
+   {
+    "V": 7,
+    "size": 1,
+    "C_names": {
+     "misc rare tokens and name fragments": 1
+    },
+    "tokens": {
+     "fe": 1
+    },
+    "top200_overlap_first_two": null,
+    "first_context_top5": [
+     [
+      2,
+      9966,
+      0.0044,
+      false
+     ],
+     [
+      1,
+      4821,
+      0.004,
+      false
+     ],
+     [
+      2,
+      8390,
+      0.0036,
+      false
+     ],
+     [
+      2,
+      7439,
+      0.0035,
+      false
+     ],
+     [
+      2,
+      2601,
+      0.0035,
+      false
+     ]
+    ]
+   },
+   {
+    "V": 8,
+    "size": 3,
+    "C_names": {
+     "misc rare tokens and name fragments": 3
+    },
+    "tokens": {
+     "xn": 1,
+     "ok": 1,
+     "ACK": 1
+    },
+    "top200_overlap_first_two": 0.065,
+    "first_context_top5": [
+     [
+      2,
+      5226,
+      0.0059,
+      false
+     ],
+     [
+      2,
+      1765,
+      0.0047,
+      false
+     ],
+     [
+      2,
+      9742,
+      0.0045,
+      false
+     ],
+     [
+      2,
+      946,
+      0.0041,
+      false
+     ],
+     [
+      2,
+      2601,
+      0.0036,
+      false
+     ]
+    ]
+   },
+   {
+    "V": 9,
+    "size": 1,
+    "C_names": {
+     "misc rare tokens and name fragments": 1
+    },
+    "tokens": {
+     " apro": 1
+    },
+    "top200_overlap_first_two": null,
+    "first_context_top5": [
+     [
+      2,
+      2999,
+      0.0088,
+      false
+     ],
+     [
+      2,
+      325,
+      0.0039,
+      false
+     ],
+     [
+      2,
+      1373,
+      0.0037,
+      false
+     ],
+     [
+      2,
+      5513,
+      0.0036,
+      false
+     ],
+     [
+      1,
+      2162,
+      0.003,
+      false
+     ]
+    ]
+   },
+   {
+    "V": 10,
+    "size": 1,
+    "C_names": {
+     "misc rare tokens and name fragments": 1
+    },
+    "tokens": {
+     "CAA": 1
+    },
+    "top200_overlap_first_two": null,
+    "first_context_top5": [
+     [
+      2,
+      3722,
+      0.0046,
+      false
+     ],
+     [
+      2,
+      9560,
+      0.0045,
+      false
+     ],
+     [
+      1,
+      573,
+      0.0044,
+      false
+     ],
+     [
+      2,
+      6178,
+      0.0036,
+      false
+     ],
+     [
+      2,
+      4222,
+      0.0036,
+      false
+     ]
+    ]
+   }
+  ]
+ }
+}
