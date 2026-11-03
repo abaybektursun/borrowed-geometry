@@ -1,0 +1,72 @@
+{
+ "own": {
+  "n_low_grid_poles": 80,
+  "n_dated_poles": 74,
+  "n_declined_in_w4": 0,
+  "poles_without_w4_s_clusters": [
+   "L00N450+",
+   "L00N450-",
+   "L01N30+",
+   "L01N30-",
+   "L02N311+",
+   "L02N311-"
+  ],
+  "n_clusters_compared": 399,
+  "mismatch_birth": 0,
+  "mismatch_late_primary": 0,
+  "mismatch_any": 0,
+  "mismatches": [],
+  "max_abs_diff_med": 0.0,
+  "n_late_primary": 235,
+  "q999": "own checkpoint"
+ },
+ "failing_input": {
+  "mismatch_birth": 147,
+  "mismatch_late_primary": 31,
+  "mismatch_any": 166,
+  "n_clusters_compared": 399,
+  "q999": "next checkpoint (T_15: T_14)"
+ },
+ "pass": true,
+ "failing_input_failed": true,
+ "sources": {
+  "q2_clusters.jsonl": {
+   "path": "/Users/abaybektursun/projects/interp_research-neurons-explain/bank/w5/verdict/samples/q2_clusters.jsonl",
+   "sha256": "b103d4c5fa905433ddcc367bfe8e8b67d8e54abadf38da9fda33dc21320847d0"
+  },
+  "w4_clusters.jsonl": {
+   "path": "/Users/abaybektursun/projects/interp_research-neurons-explain/bank/w4/o7_s_v2/explain/clusters.jsonl",
+   "sha256": "afa666e2b0bf2650cd1270a5a54b6a3510846229e5713ea6235259828a65f843"
+  },
+  "neurons_verdict.py": {
+   "path": "/Users/abaybektursun/projects/interp_research-neurons-explain/infra/pg/neurons_verdict.py",
+   "sha256": "bebdfef4124d85917b73413ce1826e9aef52fb0476542d9f6d230c9141af8126"
+  },
+  "unite_build_items.py": {
+   "path": "/Users/abaybektursun/projects/interp_research-unite/studies/unite/scripts/build_items.py",
+   "sha256": "e6181ffe56c6b64ad8c5b11af5ba2bedfb701ad4ea8399bb42e0e54d89ca6a1a"
+  }
+ },
+ "heads": {
+  "neurons-explain": "dce6f98102747bbe81ed06210ae3e0f8afb2b8ce",
+  "unite": "2676ac3399b05373874b41444468b4d4747c94c5"
+ },
+ "grid": [
+  "t00_step0",
+  "t01_step1000",
+  "t02_step2000",
+  "t03_step3000",
+  "t04_step5000",
+  "t05_step8000",
+  "t06_step12000",
+  "t07_step20000",
+  "t08_step35000",
+  "t09_step60000",
+  "t10_step100000",
+  "t11_step180000",
+  "t12_step320000",
+  "t13_step560000",
+  "t14_step1000000",
+  "t15_step1413814"
+ ]
+}
