@@ -2116,3 +2116,18 @@ Builder's report: four commits on `research/normheld` (`d257e4e62`..`d9a6cee9b`)
 | GPU hours (one load) | 1.0 [0.7, 1.5] | over 2.5 |
 
 Cap: a further deviation of about 1 h on the AWS lane, the coordinator's decision under the standing instruction; recorded here and in the operations record when the run ends.
+
+## 2026-11-02 22:25 CST, SPEC8 frozen and launched beside SPEC6 (coordinator)
+
+Builder's report (`research/birthobject`, `85ddec1a2`, `97cd43cea`; notes `results/review8/BUILD_NOTES_birthobject.md`): the harvest's REUSE pool holds exactly SPEC4's 163 neurons, so the third set as the draft wrote it is empty; the nearest set under UNITE's own filters plus |J|, |O*| ≥ 6, no shared marked token and L ≤ 30 is 127 cases on 65 neurons (80 signed poles; births T_4 to T_13; 68 cases at layers 0 to 3, where the first two sets had none; 76 with J and O* sharing a document). The larger option (249 cases) breaks the six-context minimum and was not taken. The model card gives no tokens per step, so E4's rate is per log-step. On this set's harvest-bank scales the valid share is 0.945 at T_9 and 0.937 at T_10. Coordinator's pre-freeze amendments (dated in the spec): the set as built with the layer and shared-document strata reported; the validity line 0.90 from T_9, set on this set's bank before any forward; the scale gate as SPEC5 amendment 5b's construction (scale stage against the dating stage at T_15); the global-scale gate against SPEC4's tracked per-layer medians; E4 per log-step; T_15 first in the pipeline. The job runs both stages on one model load per checkpoint (`--stage dating+scale --abar`; the scale stage under `t<nn>/scale_stage/`); the builder checked by a scratch run on part 9's tiny models that the dating stage's arrays are unchanged. My own dry run: `REUSE_DRYRUN_BIRTHOBJECT_OK` (exit 4, 0 and 1 under each of five failing inputs). Freeze 8: tag `reuse-freeze-8` at `88d5d66eb`. Items (sha256 `f31c4042…`) and steps uploaded under `s3://pg-lineage-769063704696/results/reuse/birthobject/{inputs,1}/`; launched on a g6e.2xlarge: instance `i-08207078f1275763a`, budget 200 min, reaper 06:30:53Z; `pg watch` under a background shell; nothing scored before `STATUS`; the T_15 step's samples opened when they sync. About 7,000 captures per load, T_15 11,200 plus the million-token pass; about 1.8 GPU-h, a further recorded deviation from the study's cap, the coordinator's decision under the standing instruction. SPEC8 §7, restated verbatim from the frozen file before the verdict runs:
+
+| quantity | predicted | refuted if |
+|---|---|---|
+| E1 share at the birth; shuffled null 95th percentile | 0.30 [0.22, 0.38]; 0.30 | share outside [0.05, 0.55] |
+| E2 concentration of J; of the same pole's mixed set | 0.44 [0.38, 0.50]; 0.43 | outside [0.25, 0.65] |
+| E3 J ratio; O* ratio under the global scale | 1.15 [1.0, 1.35]; 0.85 [0.7, 1.0] | outside [0.7, 2.0]; outside [0.4, 1.3] |
+| E4 share at the modal checkpoint; null 95th percentile | 0.13 [0.07, 0.20]; 0.18 | outside [0.05, 0.5] |
+| two-step gain into t_b over the case's gain elsewhere | 1.0 [0.9, 1.1] | outside [0.7, 1.5] |
+| GPU hours (16 loads, two stages and the ā pass) | 1.8 [1.3, 2.6] | over 3.5 |
+
+Two instances now run on the lane (SPEC6 `i-0b92279f06409538e`, SPEC8 `i-08207078f1275763a`); `pg audit` shows both with reapers.
