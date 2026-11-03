@@ -1,0 +1,6 @@
+A0: n 200, loop 0.990, rep 0.670, cut 0.990, boxed 0.010, cap_hit 0.990, n_new median 4096, flags agree 200/200
+A1: n 200, loop 0.965, rep 0.365, cut 0.965, boxed 0.035, cap_hit 0.965, n_new median 4096, flags agree 200/200
+A2: n 200, loop 0.990, rep 0.580, cut 0.990, boxed 0.010, cap_hit 0.990, n_new median 4096, flags agree 200/200
+A3: n 200, loop 0.990, rep 0.620, cut 0.990, boxed 0.010, cap_hit 0.990, n_new median 4096, flags agree 200/200
+A4: n 200, loop 1.000, rep 0.520, cut 1.000, boxed 0.000, cap_hit 1.000, n_new median 4096, flags agree 200/200
+E1 not read: positive control R_1 0.025 (floor 0.15) or room L_0 0.990 (floor 0.5) fails
