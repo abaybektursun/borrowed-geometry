@@ -69,7 +69,7 @@ its S5d brief (files to recompute from, points to test) are in commit `edf1e3840
 
 ## State
 
-- **Commits on `science/realizednull`** (not merged into `main`, not pushed): `da55dae2d` (results without F for
+- **Commits on `science/realizednull`** (merged into `main` at `3af1dfab6`, not pushed): `da55dae2d` (results without F for
   `q14_full_a1` and `q14_smoke_a2`, discovery outputs, journal), `81c7dd57f` (the thresholds sha256, JOURNAL.md
   alone), `365210bb7` (operations record and spend record), `0b11850ab` (S5b handoff), `edf6d394c` (S5c: unblind
   outputs, sealed per-window file, `corpus_f.json`, 10 sealed samples, records, figures, figure script and test),
