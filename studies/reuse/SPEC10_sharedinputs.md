@@ -1,6 +1,6 @@
 # SPEC10 — does the newer task depend on the older task's drivers specifically, or on drivers the neuron's tasks share?
 
-Status: drafted 2026-11-03 03:50 CST (coordinator); frozen at tag `reuse-freeze-10` before any forward. Parents: `SPEC9_sameweights.md` and its read (`results/sameweights/read/READ_sameweights.md`: the pole's other clusters share drivers with the new cluster as much as the old one does, 0.125 against 0.140, d_third 0.000 [−0.020, 0.030] on 108 cases), `SPEC4_birth.md` (the exclusion, R1c15, the cancel rule), `SPEC6_generic.md` (the T_15 free-scale own′ and cross′ falls of the primary cases, the known number). Model `allenai/Olmo-3-1025-7B` at T_15 only.
+Status: drafted 2026-11-03 03:50 CST (coordinator); pre-freeze amendments of 04:15 CST below (§3, §5, §6, from the builder's notes `results/review10/BUILD_NOTES_sharedinputs.md`); frozen at tag `reuse-freeze-10` before any forward. Parents: `SPEC9_sameweights.md` and its read (`results/sameweights/read/READ_sameweights.md`: the pole's other clusters share drivers with the new cluster as much as the old one does, 0.125 against 0.140, d_third 0.000 [−0.020, 0.030] on 108 cases), `SPEC4_birth.md` (the exclusion, R1c15, the cancel rule), `SPEC6_generic.md` (the T_15 free-scale own′ and cross′ falls of the primary cases, the known number). Model `allenai/Olmo-3-1025-7B` at T_15 only.
 
 ## 0. What is known
 
@@ -24,7 +24,7 @@ At T_15, free scale, the 1% exclusion (SPEC4's instrument, `reuse_ablate` and `r
 
 ## 3. Design and data
 
-One load, T_15. Cases: SPEC4's live cases whose pole has at least one other live cluster among the cases (the read counted 108: 64 primary on 28 neurons, 44 fresh on 18); the builder counts them from `inputs/birth_items.json` and SPEC4's live flags and banks the list. Primary is discovery; fresh is confirmation and decides. About 108 × (12 + 12 + 12 × K + 12) ablated forwards plus the ranking captures; about 0.4 GPU-h.
+One load, T_15. Cases: SPEC4's live cases whose pole has at least one other live cluster among the cases: 107 (64 primary on 28 neurons, 43 fresh on 17; the read's 108th, `L10N4041+:c1`, has a cancelled sibling only; *amended 04:15 CST before freeze*), 135 K reads (1 or 2 per case), the list banked by the job (`cases.json`). Primary is discovery; fresh is confirmation and decides. Each arm has a clean and an ablated readout (the npz is written as each arm is read) and the parent's identity arm is read on J: about 16,300 readouts and 3,400 captures, 4.9 M tokens, about 0.2 GPU-h.
 
 ## 4. Known numbers
 
@@ -32,11 +32,11 @@ The primary cases' own′ and cross_O at this load against SPEC6's T_15 free-sca
 
 ## 5. Gates
 
-Known numbers (above); capture identity (20 contexts twice, 0; failing input the hook on L−1); exclusion (no set member in B_t; failing input the unexcluded ranking); positive control (own′ median over live cases at least 0.25; failing input random′); cancel (SPEC4's rule; share under 0.40; failing input own′ and random′ swapped); K validity (every K is a live cluster of the same pole, not J and not O* by index, with its own contexts; failing input K replaced by J). A failed gate stamps every rule "not read".
+Known numbers (above; the job records the SPEC6 comparison and the verdict decides it); capture identity (20 contexts twice, 0; failing input the hook on L−1); exclusion (no set member in B_t; failing input the unexcluded ranking); positive control (own′ median at least 0.25, read per set; failing input random′); cancel (SPEC4's rule at this load; share under 0.40 per set; failing input own′ and random′ swapped); K validity (every K is a live cluster of the same pole, not J and not O* by index, with its own contexts; failing input K replaced by J). *Amended 04:15 CST before freeze: the positive control and the cancel share are read per set, as SPEC4's verdict reads them.* A failed gate stamps every rule "not read".
 
 ## 6. Frozen rules
 
-- **X1 (primary, discovery) and X1f (fresh, confirmation; X1f decides).** The median over live cases of d = I_O − I_K, bootstrap over neurons (2,000 draws, seed 0, 95% percentile): interval above 0.05 → H_shared refuted (the dependence names the older task); below 0.05 → H_old refuted (the dependence is shared); containing 0.05 → not separated. The line 0.05 is the smallest difference the program has called a distinction between two ratios on these cases (SPEC4's R2c read 0.088 and SPEC2's R2b 0.126 as "specific"; the ratio intervals are about ±0.06 wide), set before any forward.
+- **X1 (primary, discovery) and X1f (fresh, confirmation; X1f decides).** The median over the listed cases not cancelled at this load by SPEC4's cancel rule (*amended 04:15 CST before freeze: "live" in §6 names this load's cancel rule; d over every listed case is reported beside the rule*) of d = I_O − I_K, bootstrap over neurons (2,000 draws, seed 0, 95% percentile): interval above 0.05 → H_shared refuted (the dependence names the older task); below 0.05 → H_old refuted (the dependence is shared); containing 0.05 → not separated. The line 0.05 is the smallest difference the program has called a distinction between two ratios on these cases (SPEC4's R2c read 0.088 and SPEC2's R2b 0.126 as "specific"; the ratio intervals are about ±0.06 wide), set before any forward.
 - **Reported, no rule:** I_O and I_K with intervals on both sets; the share of cases with I_O > I_K; K's own fall; the reverse arm; the sibling split; I_O against SPEC6's re-read (0.302 on the finite cases).
 
 ## 7. Point predictions, before any forward
