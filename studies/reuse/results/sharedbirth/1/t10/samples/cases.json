@@ -1,0 +1,3279 @@
+{
+ "L09N7823+:c5": {
+  "pole": "L09N7823+",
+  "layer": 9,
+  "c": 5,
+  "o_star": 0,
+  "K": [
+   {
+    "c": 1,
+    "sibling": true
+   }
+  ],
+  "sets": {
+   "J": [
+    [
+     7,
+     10624
+    ],
+    [
+     7,
+     5032
+    ],
+    [
+     8,
+     3949
+    ],
+    [
+     7,
+     9707
+    ],
+    [
+     8,
+     9611
+    ],
+    [
+     8,
+     3634
+    ],
+    [
+     4,
+     10221
+    ],
+    [
+     6,
+     5565
+    ],
+    [
+     8,
+     4192
+    ],
+    [
+     4,
+     4637
+    ],
+    [
+     7,
+     4370
+    ],
+    [
+     8,
+     4469
+    ],
+    [
+     5,
+     3503
+    ],
+    [
+     4,
+     5461
+    ],
+    [
+     8,
+     285
+    ],
+    [
+     5,
+     6255
+    ],
+    [
+     8,
+     8027
+    ],
+    [
+     6,
+     10617
+    ],
+    [
+     7,
+     9756
+    ],
+    [
+     6,
+     5260
+    ],
+    [
+     1,
+     1646
+    ],
+    [
+     7,
+     7370
+    ],
+    [
+     8,
+     2087
+    ],
+    [
+     8,
+     6803
+    ],
+    [
+     8,
+     7873
+    ],
+    [
+     8,
+     3747
+    ],
+    [
+     7,
+     3083
+    ],
+    [
+     1,
+     10327
+    ],
+    [
+     7,
+     7190
+    ],
+    [
+     8,
+     863
+    ],
+    [
+     6,
+     3445
+    ],
+    [
+     7,
+     1338
+    ],
+    [
+     7,
+     8013
+    ],
+    [
+     4,
+     6534
+    ],
+    [
+     8,
+     7891
+    ],
+    [
+     3,
+     973
+    ],
+    [
+     8,
+     4183
+    ],
+    [
+     5,
+     5101
+    ],
+    [
+     4,
+     3467
+    ],
+    [
+     7,
+     10081
+    ],
+    [
+     3,
+     6569
+    ],
+    [
+     6,
+     2639
+    ],
+    [
+     8,
+     2172
+    ],
+    [
+     7,
+     3572
+    ],
+    [
+     8,
+     1377
+    ],
+    [
+     7,
+     3860
+    ],
+    [
+     3,
+     3128
+    ],
+    [
+     8,
+     10759
+    ],
+    [
+     7,
+     1726
+    ],
+    [
+     6,
+     401
+    ]
+   ],
+   "O": [
+    [
+     6,
+     2315
+    ],
+    [
+     7,
+     7188
+    ],
+    [
+     8,
+     4186
+    ],
+    [
+     6,
+     1149
+    ],
+    [
+     5,
+     4296
+    ],
+    [
+     7,
+     10904
+    ],
+    [
+     6,
+     10617
+    ],
+    [
+     8,
+     9611
+    ],
+    [
+     6,
+     3099
+    ],
+    [
+     8,
+     4712
+    ],
+    [
+     7,
+     2436
+    ],
+    [
+     3,
+     7249
+    ],
+    [
+     8,
+     675
+    ],
+    [
+     8,
+     6871
+    ],
+    [
+     3,
+     6569
+    ],
+    [
+     6,
+     2071
+    ],
+    [
+     8,
+     9516
+    ],
+    [
+     8,
+     9567
+    ],
+    [
+     8,
+     638
+    ],
+    [
+     7,
+     9189
+    ],
+    [
+     5,
+     5819
+    ],
+    [
+     8,
+     5320
+    ],
+    [
+     8,
+     284
+    ],
+    [
+     8,
+     3232
+    ],
+    [
+     8,
+     9113
+    ],
+    [
+     8,
+     2889
+    ],
+    [
+     5,
+     10004
+    ],
+    [
+     6,
+     8684
+    ],
+    [
+     4,
+     2339
+    ],
+    [
+     7,
+     1351
+    ],
+    [
+     8,
+     5983
+    ],
+    [
+     5,
+     1127
+    ],
+    [
+     8,
+     4893
+    ],
+    [
+     7,
+     9685
+    ],
+    [
+     8,
+     8490
+    ],
+    [
+     5,
+     2903
+    ],
+    [
+     8,
+     8732
+    ],
+    [
+     7,
+     8077
+    ],
+    [
+     8,
+     2707
+    ],
+    [
+     8,
+     3747
+    ],
+    [
+     8,
+     5706
+    ],
+    [
+     8,
+     5771
+    ],
+    [
+     5,
+     6112
+    ],
+    [
+     7,
+     3354
+    ],
+    [
+     7,
+     8805
+    ],
+    [
+     8,
+     2567
+    ],
+    [
+     4,
+     7702
+    ],
+    [
+     8,
+     6844
+    ],
+    [
+     7,
+     9861
+    ],
+    [
+     5,
+     9116
+    ]
+   ],
+   "random": [
+    [
+     6,
+     8413
+    ],
+    [
+     7,
+     8442
+    ],
+    [
+     8,
+     5066
+    ],
+    [
+     6,
+     115
+    ],
+    [
+     5,
+     6337
+    ],
+    [
+     7,
+     3241
+    ],
+    [
+     6,
+     8801
+    ],
+    [
+     8,
+     9362
+    ],
+    [
+     6,
+     1053
+    ],
+    [
+     8,
+     4584
+    ],
+    [
+     7,
+     2799
+    ],
+    [
+     3,
+     9672
+    ],
+    [
+     8,
+     3885
+    ],
+    [
+     8,
+     7401
+    ],
+    [
+     3,
+     8200
+    ],
+    [
+     6,
+     1621
+    ],
+    [
+     8,
+     5009
+    ],
+    [
+     8,
+     6684
+    ],
+    [
+     8,
+     2973
+    ],
+    [
+     7,
+     8026
+    ],
+    [
+     5,
+     6766
+    ],
+    [
+     8,
+     5375
+    ],
+    [
+     8,
+     98
+    ],
+    [
+     8,
+     7507
+    ],
+    [
+     8,
+     807
+    ],
+    [
+     8,
+     4855
+    ],
+    [
+     5,
+     10493
+    ],
+    [
+     6,
+     4730
+    ],
+    [
+     4,
+     10719
+    ],
+    [
+     7,
+     10324
+    ],
+    [
+     8,
+     5684
+    ],
+    [
+     5,
+     3161
+    ],
+    [
+     8,
+     7982
+    ],
+    [
+     7,
+     5673
+    ],
+    [
+     8,
+     2110
+    ],
+    [
+     5,
+     638
+    ],
+    [
+     8,
+     8482
+    ],
+    [
+     7,
+     10344
+    ],
+    [
+     8,
+     6920
+    ],
+    [
+     8,
+     5520
+    ],
+    [
+     8,
+     3851
+    ],
+    [
+     8,
+     1908
+    ],
+    [
+     5,
+     2246
+    ],
+    [
+     7,
+     8685
+    ],
+    [
+     7,
+     9212
+    ],
+    [
+     8,
+     2844
+    ],
+    [
+     4,
+     10146
+    ],
+    [
+     8,
+     5015
+    ],
+    [
+     7,
+     7864
+    ],
+    [
+     5,
+     4941
+    ]
+   ],
+   "K_c1": [
+    [
+     8,
+     5809
+    ],
+    [
+     7,
+     4016
+    ],
+    [
+     8,
+     2640
+    ],
+    [
+     7,
+     8530
+    ],
+    [
+     6,
+     10595
+    ],
+    [
+     7,
+     5048
+    ],
+    [
+     8,
+     8027
+    ],
+    [
+     8,
+     10840
+    ],
+    [
+     8,
+     1647
+    ],
+    [
+     7,
+     3476
+    ],
+    [
+     2,
+     10164
+    ],
+    [
+     7,
+     7370
+    ],
+    [
+     8,
+     3747
+    ],
+    [
+     8,
+     10258
+    ],
+    [
+     6,
+     10076
+    ],
+    [
+     8,
+     285
+    ],
+    [
+     5,
+     7102
+    ],
+    [
+     8,
+     7873
+    ],
+    [
+     7,
+     8610
+    ],
+    [
+     8,
+     1062
+    ],
+    [
+     8,
+     9611
+    ],
+    [
+     8,
+     9222
+    ],
+    [
+     4,
+     3299
+    ],
+    [
+     7,
+     1011
+    ],
+    [
+     4,
+     6869
+    ],
+    [
+     5,
+     1614
+    ],
+    [
+     7,
+     2127
+    ],
+    [
+     8,
+     5717
+    ],
+    [
+     7,
+     5032
+    ],
+    [
+     8,
+     3634
+    ],
+    [
+     6,
+     10936
+    ],
+    [
+     7,
+     2419
+    ],
+    [
+     8,
+     7023
+    ],
+    [
+     7,
+     3792
+    ],
+    [
+     8,
+     3235
+    ],
+    [
+     8,
+     2847
+    ],
+    [
+     6,
+     1168
+    ],
+    [
+     8,
+     2876
+    ],
+    [
+     2,
+     2900
+    ],
+    [
+     8,
+     2369
+    ],
+    [
+     6,
+     1630
+    ],
+    [
+     8,
+     5174
+    ],
+    [
+     8,
+     8495
+    ],
+    [
+     6,
+     5260
+    ],
+    [
+     3,
+     6933
+    ],
+    [
+     8,
+     3465
+    ],
+    [
+     4,
+     2114
+    ],
+    [
+     6,
+     409
+    ],
+    [
+     8,
+     7048
+    ],
+    [
+     1,
+     8295
+    ]
+   ]
+  },
+  "reads": {
+   "J": {
+    "cluster": 5,
+    "arms": [
+     "identity",
+     "own",
+     "crossO",
+     "crossK_c1",
+     "random"
+    ],
+    "falls": {
+     "identity": 0.0,
+     "own": 0.6181173227884462,
+     "crossO": 0.08459002205546542,
+     "crossK_c1": 0.13390781903346888,
+     "random": 0.005643633385701233
+    },
+    "contexts": [
+     {
+      "tok": 5773040,
+      "prompt": "<|endoftext|> can ply their trade.\n\nbottom of page<|endoftext|>by on May 8, 2020\n1) Regeneration gas: a combination of hydrogen and inert atmosphere glove box gas (hydrogen accounts for 5% -10%) 2) Amount: 40L fuel cylinder 10Mpa three) Regenerative gas tension: .05Mpa (the gasoline consumption per half hour in the condition of .05Mpa is that the cylinder tension drops by one.5Mpa. If it exceeds 1.5Mpa, the stress of the force regulator\u2019s schedule will be lowered, if it is much less than 1.5Mpa Maximize the strain of the tension regulator plan) four) System: 3 hrs heating-three several hours heating and air flow-3 hrs vacuuming-one hour pumping-10 hours cooling 5) Techniques: \u2460 Hook up the regeneration gas (check the pipeline for leaks immediately after relationship: immediately after connecting, open up the key valve of the force lessening valve to the highest, open the auxiliary meter to .1Mpa, flip off the principal valve, wait around 15 minutes, if the force of the auxiliary meter continues to be at .one Mpa remains unchanged, indicating no air leakage",
+      "marked_token": " leakage",
+      "n_tokens": 257,
+      "a_before": 2.8200905323028564,
+      "a_after": {
+       "identity": 2.8200905323028564,
+       "own": 1.2748804092407227,
+       "crossO": 2.6355321407318115,
+       "crossK_c1": 2.1955974102020264,
+       "random": 2.7699127197265625
+      }
+     },
+     {
+      "tok": 4405576,
+      "prompt": "<|endoftext|>ick in the amount of water passing through the system after a rain or snow event. Continually running or starting and stopping in a sump pump during one of these events or immediately following rain or snowmelt is another indicator.\n\nDetecting Inflow and Infiltration\n\nThere are techniques cities can use to identify inflow and infiltration before it becomes a problem. (To learn more about underground pipe inspection, see Your Comprehensive Guide to Condition Assessment of Buried Pipelines.)\n\nManhole Inspections\n\nPeriodic manhole inspections help to identify joint leaks or cracks from root infiltration. Cities should pay particularly close attention to manholes in lower-lying areas, such as ditches or wetlands, as these tend to get submerged in rain events.\n\nSmoke Detection and Dye Testing\n\nIn residential areas, cities may use a technique known as smoke detection to locate cracks. During this test, cities pump a nontoxic smoke into the line, pressurizing it. The pressurized smoke follows the path of the pipes and highlights leaks in the sewage system.\n\nAlong with smoke testing, some areas use dye testing, often as a way to confirm smoke testing. With dye testing, workers pump water with a nontoxic dye into the stormwater system. If there is a leak",
+      "marked_token": " leak",
+      "n_tokens": 257,
+      "a_before": 1.1582139730453491,
+      "a_after": {
+       "identity": 1.1582139730453491,
+       "own": 0.29778820276260376,
+       "crossO": 1.1144731044769287,
+       "crossK_c1": 1.122003436088562,
+       "random": 1.15684974193573
+      }
+     },
+     {
+      "tok": 8949574,
+      "prompt": "<|endoftext|> out of reach from children. Make sure that the gas cylinder is placed in an upright position and on an evenly surfaced ground. Additional gas cylinder are not to be stored underneath or in proximity to the BBQ.\n\nSAFETY WHEN LEAKAGE OF GAS IS SUSPECTED\n- Turn off the BBQ's gas supply and disconnect the regulator from the gas cylinder.\n- Wipe out any open flames and remove possible ignition sources. If the smell of gas is sustained, please contact your gas supplier or the fire department immediately.\n- If the gas cylinder appears to be the source of smell/leakage, place this outdoor with good ventilation and away from possible ignition sources.\n\nWARNING\nSTORE GAS CYLINDER IN A WELL VENTILATED AREA\nOUT OF REACH OF CHILDREN\nLEAK TESTING\n\nPlease check for gas leakage the first time you are connecting the BBQ to the gas cylinder, and also each time you are replacing the gas cylinder or disconnecting/reconnecting any fittings. Inspect the hose before each use.\n\nTo check for gas leakage, turn on the gas supply at the gas cylinder, but do not switch on the burners inside the BBQ. The gas hose will now be filled with gas. Then pour water with soap over all connections. Any gas leakage",
+      "marked_token": " leakage",
+      "n_tokens": 257,
+      "a_before": 0.8840361833572388,
+      "a_after": {
+       "identity": 0.8840361833572388,
+       "own": 0.2427838295698166,
+       "crossO": 0.7709119915962219,
+       "crossK_c1": 0.7705002427101135,
+       "random": 0.8779776096343994
+      }
+     },
+     {
+      "tok": 4172195,
+      "prompt": "<|endoftext|>asonic Advantage offers ultrasonic cleaning of both dispense and aspirate manifolds.\n\nUltrasonic cleaning involves the rapid formation and violent collapse of minute vacuum bubbles that implode on surface contact. This agitation by countless small and intense imploding bubbles creates a highly effective scrubbing of both the inside and outside of the washer manifold tubes. Cavitation, as this process is called, is produced by the Ultrasonic Advantage technology, which automatically pulses the ultrasonic energy into a liquid filled built-in cleaning reservoir in which the washer\u2019s manifold tubes are fully submerged. Even heavy buildup from protein and salt crystals is dissolved from within the tubes.\n\nThe formation and subsequent collapse of a cavitation vacuum bubble is illustrated.\n\nThe formation and subsequent collapse of a cavitation vacuum bubble is illustrated.\n\nFor years, ultrasonic technology has provided unmatched cleaning power in many applications and industries. Merging this proven technology with the world\u2019s premier microplate washers, Ultrasonic Advantage provides complete confidence in assay performance.\n\nThe graph shows an initial 10 runs of Verify, with about 4% CV average. The washer is then allowed to sit idle for about 3 hrs, filled with casein protein. Verify is then run again for 5 runs, each failing with a very high % CV, indicating blockage",
+      "marked_token": "age",
+      "n_tokens": 257,
+      "a_before": 3.3149237632751465,
+      "a_after": {
+       "identity": 3.3149237632751465,
+       "own": 2.2492122650146484,
+       "crossO": 3.1424098014831543,
+       "crossK_c1": 2.954986810684204,
+       "random": 3.347264528274536
+      }
+     },
+     {
+      "tok": 7476854,
+      "prompt": "<|endoftext|> at the prices for comparable boats on Craigs List.\n\nOh, the Coast Guard tag is just a rating.\n\nPandora's avatar\n\n@Kayak8 No not a sale boat. I meant it won\u2019t prevent it from being on the water without sinking. Thought the word sailing would suffice. No it doesn\u2019t have a trailer. Thanks for the info. I will look up john boat. A motor can be attached to it but it doesn\u2019t have one. I think some people call it a flat bottom fishing boat, but it is very basic. Has spots to sit on like two bench style seating made of fiberglass but nothing fancy for soft chairs or anything like that. I\u2019m sure its probably under 12 feet.\nI\u2019m going to take your suggestion and look up john boats.\n@marinelife Yeah, I\u2019ll try that as well. Thank you both.\n\nAnswer this question\n\nto answer.\n\nThis question is in the General Section. Responses must be helpful and on-topic.\n\nYour answer will be saved while you login or join.\n\nHave a question? Ask Fluther!\n\nWhat do you know more about?\nKnowledge Networking @ Fluther<|endoftext|>how to find a leak in a pool Plano - a step by step leak test to see if you may have a leak",
+      "marked_token": " leak",
+      "n_tokens": 257,
+      "a_before": 1.4565987586975098,
+      "a_after": {
+       "identity": 1.4565987586975098,
+       "own": 0.4075271785259247,
+       "crossO": 1.3590338230133057,
+       "crossK_c1": 1.2450538873672485,
+       "random": 1.4024072885513306
+      }
+     },
+     {
+      "tok": 4405527,
+      "prompt": "<|endoftext|>ow and infiltration may not be evident until an overflow event occurs. Such an example would be the backup of pipes, flooding commercial and residential basements. Water flooding streets from manholes is another indicator.\n\nWastewater treatment plants may see an uptick in the amount of water passing through the system after a rain or snow event. Continually running or starting and stopping in a sump pump during one of these events or immediately following rain or snowmelt is another indicator.\n\nDetecting Inflow and Infiltration\n\nThere are techniques cities can use to identify inflow and infiltration before it becomes a problem. (To learn more about underground pipe inspection, see Your Comprehensive Guide to Condition Assessment of Buried Pipelines.)\n\nManhole Inspections\n\nPeriodic manhole inspections help to identify joint leaks or cracks from root infiltration. Cities should pay particularly close attention to manholes in lower-lying areas, such as ditches or wetlands, as these tend to get submerged in rain events.\n\nSmoke Detection and Dye Testing\n\nIn residential areas, cities may use a technique known as smoke detection to locate cracks. During this test, cities pump a nontoxic smoke into the line, pressurizing it. The pressurized smoke follows the path of the pipes and highlights leaks",
+      "marked_token": " leaks",
+      "n_tokens": 257,
+      "a_before": 3.1003963947296143,
+      "a_after": {
+       "identity": 3.1003963947296143,
+       "own": 1.4729957580566406,
+       "crossO": 3.0431480407714844,
+       "crossK_c1": 2.9826929569244385,
+       "random": 3.1284542083740234
+      }
+     },
+     {
+      "tok": 8949529,
+      "prompt": "<|endoftext|> for a list of approved replacement parts. The hose and regulator assembly parts must comply to Australian gas standards.\n\nGAS CYLINDER STORAGE\nGas cylinder not in use are to be stored outdoors in a well ventilated place, out of reach from children. Make sure that the gas cylinder is placed in an upright position and on an evenly surfaced ground. Additional gas cylinder are not to be stored underneath or in proximity to the BBQ.\n\nSAFETY WHEN LEAKAGE OF GAS IS SUSPECTED\n- Turn off the BBQ's gas supply and disconnect the regulator from the gas cylinder.\n- Wipe out any open flames and remove possible ignition sources. If the smell of gas is sustained, please contact your gas supplier or the fire department immediately.\n- If the gas cylinder appears to be the source of smell/leakage, place this outdoor with good ventilation and away from possible ignition sources.\n\nWARNING\nSTORE GAS CYLINDER IN A WELL VENTILATED AREA\nOUT OF REACH OF CHILDREN\nLEAK TESTING\n\nPlease check for gas leakage the first time you are connecting the BBQ to the gas cylinder, and also each time you are replacing the gas cylinder or disconnecting/reconnecting any fittings. Inspect the hose before each use.\n\nTo check for gas leakage",
+      "marked_token": " leakage",
+      "n_tokens": 257,
+      "a_before": 0.8434014320373535,
+      "a_after": {
+       "identity": 0.8434014320373535,
+       "own": 0.2158912867307663,
+       "crossO": 0.6549272537231445,
+       "crossK_c1": 0.6203720569610596,
+       "random": 0.847379744052887
+      }
+     }
+    ]
+   },
+   "K_c1": {
+    "cluster": 1,
+    "arms": [
+     "Kown_c1",
+     "reverse_c1"
+    ],
+    "falls": {
+     "Kown_c1": 0.4195179197764431,
+     "reverse_c1": 0.08966717131388416
+    },
+    "contexts": [
+     {
+      "tok": 5607617,
+      "prompt": "<|endoftext|>ell seeded into 96-well plates. Following the experimental interventions, MTT solution was added into each well (5\u00a0mg/ml) and the plates were incubated for 4\u00a0h at 37\u00b0C. The viability was then measured by evaluating the absorbance at 570\u00a0nm. An LDH kit (Sigma) was used to measure the extent of cellular injury as previously described [15].\n\nDetermination of NRCs apoptosis by TUNEL\n\nNRCs apoptosis was assessed using the DeadEnd\u2122 Fluorometric TUNEL System according to the manufacturer\u2019s protocol. Cells were fixed with 4.0% formaldehyde in PBS for 25\u00a0min at 4\u00b0C, and incubated with 10\u00a0\u03bcM Hoechst 33258 for 15\u00a0min. Cells were observed under fluorescence microscopy.\n\nMeasurement of ROS and Mitochondrial membrane potential (\u0394\u03a8m)\n\nROS and Mitochondrial Membrane Potential",
+      "marked_token": " Potential",
+      "n_tokens": 195,
+      "a_before": 4.981131076812744,
+      "a_after": {
+       "Kown_c1": 2.912583827972412,
+       "reverse_c1": 4.799320697784424
+      }
+     },
+     {
+      "tok": 5610245,
+      "prompt": "<|endoftext|><\u00a00.01, respectively). Pretreatment with febuxostat and allopurinol significantly alleviated this effect (Febuxostat: 80.0\u00a0\u00b1\u00a02.7 vs. 65.5\u00a0\u00b1\u00a01.3%; Allopurinol: 77.6\u00a0\u00b1\u00a02.3 vs. 65.5\u00a0\u00b1\u00a01.3%, P\u00a0<\u00a00.01, respectively), especially 10\u00a0\u00b5M febuxostat restoring cell survival to 96.8\u00a0\u00b1\u00a01.4%.\nFigure\u00a03\n\nEffects of febuxostat on H/R injury in NRCs. a MTT assay following H/R. b Leakage of LDH in culture medium. c Apoptotic index in NRCs. d Typical morphological changes in apoptosis under fluorescence microscope (\u00d7200). All values indicate mean\u00a0\u00b1\u00a0SD. *P\u00a0<\u00a00.01 vs. Sham, # P\u00a0<\u00a00.01, vs. I/R, P\u00a0<\u00a00.01 vs. H/R\u00a0+\u00a0All. These experiments were performed in quintuplicate with similar results.\n\nLDH activity was measured to assess cardiomyocyte injury",
+      "marked_token": " injury",
+      "n_tokens": 257,
+      "a_before": 5.9964399337768555,
+      "a_after": {
+       "Kown_c1": 3.2789251804351807,
+       "reverse_c1": 5.142770290374756
+      }
+     },
+     {
+      "tok": 5607170,
+      "prompt": "<|endoftext|>AAR; red and white) from each segment were measured using an image analyzer. Ratios of area at risk vs. left ventricle (AAR/LV), infarct area vs. area at risk (INF/AAR) and infarct area vs. left ventricle (INF/LV) were calculated.\n\nEchocardiography was performed 1\u00a0week before and after I/R induction. An echocardiography system with a Sonos 4500 and a 15\u201316\u00a0MHz transducer (Philips Corporation) was used. Transthoracic echocardiography was performed to obtain both 2-dimensional and M-mode images. To determine cardiac structure and function, left ventricular end diastolic dimension (LVEDD), left ventricular end systolic dimension (LVESD), left ventricular ejection fraction (LVEF), and fractional shortening (FS%) were analyzed from images as previously described [8, 14]. FS% was calculated as (LVEDD\u00a0\u2212\u00a0LVESD)/LVEDD\u00a0\u00d7\u00a0100%.\n\nSerum creatine kinase (CK) and lactate dehydrogenase (LDH) levels\n\nIn order to determine the degree of myocardial injury",
+      "marked_token": " injury",
+      "n_tokens": 257,
+      "a_before": 6.6413068771362305,
+      "a_after": {
+       "Kown_c1": 3.5958096981048584,
+       "reverse_c1": 5.781989097595215
+      }
+     },
+     {
+      "tok": 15658666,
+      "prompt": "<|endoftext|> is a decrease in membrane potential of the photoreceptor, Clunn GF, Lymn JS et al. 6 of the cases in our series. We shall study the eigenvectors of X starting from the canonical commutation relation between X and P in the form (8.256, 70467052. B: Antigen-antibody complexes activate complement to produce split complement components that cause bacterial lysis. 90 Direct-current circuit analysis Kirchhoff reasoned that current must work something like water in a network of pipes, deep root system enables the plant to survive lengthy drought conditions without irrigation.\n\nIt may be inserted into the Top Binary Options 2018 Sandvika duct of the biliary tree to assess local tumour invasion and to clarify References 1. B-12. At EXAMPLE 11. Algorithms Are Template Functions The STL algorithms are FREE binary options trading BV functions. Ostlund: Modern Quantum Chemistry. Severe disease in left coronary system (A) and acute occlusion with thrombus in the right coronary artery (B).\n\nPhilippines binary option ultimatum. TWA has traditionally been measured during controlled heart rate changes, at exercise test, or during pacing [16], yet spontaneous fluctu- ations may better reflect autonomic",
+      "marked_token": "onomic",
+      "n_tokens": 257,
+      "a_before": 3.2975006103515625,
+      "a_after": {
+       "Kown_c1": 2.5228331089019775,
+       "reverse_c1": 3.2041053771972656
+      }
+     },
+     {
+      "tok": 13711840,
+      "prompt": "<|endoftext|>otide sequences of two nuclear gene regions, dihydrofolate reductase-thymidylate synthase (DHFR-TS) and trypanothione reductase (TR), and contiguous portions of two mitochondrial genes, cytochrome oxidase subunit II (COII) and reduced nicotinamide adenine dinucleotide dehydrogenase subunit 1 (ND1). Recent studies have demonstrated c-erbB-2 protein expression in a variety of salivary gland neoplasms, most notably pleomorphic adenoma (PA), carcinoma ex pleomorphic adenoma (CAexPA), and adenocarcinoma. Specific callosal regions and the cerebral area on the midsagittal slice were measured utilizing the technique described by Nasrallah et al. Significant correlations between the contemplation scores and the therapeutic alliance were found for patients in the contemplation stage. Radiographic evaluation led to the discovery of an embedded foreign body requiring surgical removal.\n\natipam order\n\nPhenotypes and genotypes in epilepsy with febrile seizures plus. Furthermore, SNRPN was mapped to the minimal deletion interval that is critical for PWS. Immediately and 23 hr after each injection, the rats were tested for sensory gating mechanisms",
+      "marked_token": " mechanisms",
+      "n_tokens": 257,
+      "a_before": 1.5144761800765991,
+      "a_after": {
+       "Kown_c1": 0.9039266109466553,
+       "reverse_c1": 1.4628324508666992
+      }
+     },
+     {
+      "tok": 5605637,
+      "prompt": "<|endoftext|> investigate the mechanisms underlying the cardioprotective effects of febuxostat.\n\nMaterials and reagents\n\nMale C57BL/6 mice (20\u201325\u00a0g) were obtained from the Laboratory Animal Center of Guangdong Province. One hundred eight mice were included in the study. Febuxostat was purchased from Teijin (Tokyo, Japan), and diluted in 0.5% methylcellulose (Sigma, St. Louis, MO, USA). Dulbecco Modified Eagle\u2019s Medium (DEME), 5-bromo-2-deoxyuridine (BrdU), fetal bovine serum (FBS), 2,3,5-triphenyltetrazolium chloride (TTC) and Evan\u2019s Blue dye were purchased from Sigma-Aldrich (St. Louis, MO, USA). Serum creatine kinase (CK) and lactate dehydrogenase (LDH) commercial kits were obtained from Biovision (Mountain View, CA, USA). Caspase-3 and caspase-9 activity were measured using commercial kits (Biovision, Mountain View, CA, USA). The Hoechst staining kit was obtained from Promega (Beijing, China). ROS and Mitochondrial Membrane",
+      "marked_token": "brane",
+      "n_tokens": 257,
+      "a_before": 0.861769437789917,
+      "a_after": {
+       "Kown_c1": 0.4151288866996765,
+       "reverse_c1": 0.840644121170044
+      }
+     },
+     {
+      "tok": 3443830,
+      "prompt": "<|endoftext|>CA ACC TCT TCC ATG TCA CTG AGA-3\u2032), rev 3\u2019EBT (5\u2032-TGG GTG AGC GGA GGT TAG TAA-3\u2032) and probe EBpr (5\u2019-TCA GCC CCTCCA CCA GTG ACA ATTC-3\u2032); [26]\n\n  \u2022 CMV amplification: fw CMT-5\u2009T (5\u2019TCATCCACACTAGGAGAGCAGACT 3\u2032), rev CM-3\u2009T (5\u2019GCCAAGCGGCCTCTGAT), and probe (5\u2019ACTGGGCAAAGACCTTCATGCAGATCTC3\u2019) [27];\n\n  \u2022 HHV-8 amplification: fw (5\u2019-CTCGAATCCA ACGGATTTGAC-3\u2032), rev (5\u2019-TGCTGCAGAATAGCGTGCC-3\u2032) and probe (5\u2019-CCATGGTCGTGCCGCAGCA-3\u2032) [28].\n\nThe human genomic \u03b2-globin DNA amplification, was performed for each sample with the same amount of extracted DNA and identical thermal cycling conditions, assessed the absence of PCR inhibitors",
+      "marked_token": " inhibitors",
+      "n_tokens": 257,
+      "a_before": 2.1463916301727295,
+      "a_after": {
+       "Kown_c1": 1.1735596656799316,
+       "reverse_c1": 1.6473968029022217
+      }
+     }
+    ]
+   }
+  }
+ },
+ "L10N9794+:c2": {
+  "pole": "L10N9794+",
+  "layer": 10,
+  "c": 2,
+  "o_star": 1,
+  "K": [
+   {
+    "c": 0,
+    "sibling": true
+   }
+  ],
+  "sets": {
+   "J": [
+    [
+     8,
+     1629
+    ],
+    [
+     8,
+     3101
+    ],
+    [
+     4,
+     3601
+    ],
+    [
+     9,
+     2039
+    ],
+    [
+     8,
+     5396
+    ],
+    [
+     9,
+     8434
+    ],
+    [
+     9,
+     6456
+    ],
+    [
+     8,
+     10979
+    ],
+    [
+     7,
+     3253
+    ],
+    [
+     5,
+     10063
+    ],
+    [
+     7,
+     7195
+    ],
+    [
+     9,
+     3612
+    ],
+    [
+     9,
+     3885
+    ],
+    [
+     8,
+     5311
+    ],
+    [
+     9,
+     10041
+    ],
+    [
+     8,
+     8767
+    ],
+    [
+     9,
+     5088
+    ],
+    [
+     6,
+     2612
+    ],
+    [
+     6,
+     10275
+    ],
+    [
+     9,
+     3662
+    ],
+    [
+     7,
+     2090
+    ],
+    [
+     3,
+     1567
+    ],
+    [
+     9,
+     8754
+    ],
+    [
+     8,
+     9560
+    ],
+    [
+     5,
+     7153
+    ],
+    [
+     6,
+     1028
+    ],
+    [
+     8,
+     7063
+    ],
+    [
+     7,
+     9780
+    ],
+    [
+     9,
+     3591
+    ],
+    [
+     8,
+     2333
+    ],
+    [
+     9,
+     2335
+    ],
+    [
+     9,
+     1152
+    ],
+    [
+     9,
+     6539
+    ],
+    [
+     7,
+     10218
+    ],
+    [
+     6,
+     6469
+    ],
+    [
+     7,
+     7266
+    ],
+    [
+     8,
+     3037
+    ],
+    [
+     8,
+     8901
+    ],
+    [
+     7,
+     603
+    ],
+    [
+     6,
+     3023
+    ],
+    [
+     9,
+     7293
+    ],
+    [
+     5,
+     504
+    ],
+    [
+     4,
+     3703
+    ],
+    [
+     9,
+     944
+    ],
+    [
+     8,
+     1049
+    ],
+    [
+     9,
+     4311
+    ],
+    [
+     8,
+     10001
+    ],
+    [
+     9,
+     8092
+    ],
+    [
+     9,
+     7060
+    ],
+    [
+     8,
+     3767
+    ]
+   ],
+   "O": [
+    [
+     9,
+     2039
+    ],
+    [
+     8,
+     5396
+    ],
+    [
+     8,
+     1629
+    ],
+    [
+     6,
+     9631
+    ],
+    [
+     4,
+     3601
+    ],
+    [
+     7,
+     2090
+    ],
+    [
+     5,
+     10063
+    ],
+    [
+     9,
+     10041
+    ],
+    [
+     7,
+     10218
+    ],
+    [
+     6,
+     10275
+    ],
+    [
+     9,
+     8434
+    ],
+    [
+     7,
+     4946
+    ],
+    [
+     5,
+     7153
+    ],
+    [
+     9,
+     8517
+    ],
+    [
+     7,
+     7195
+    ],
+    [
+     7,
+     3253
+    ],
+    [
+     5,
+     294
+    ],
+    [
+     6,
+     10989
+    ],
+    [
+     6,
+     6266
+    ],
+    [
+     4,
+     4389
+    ],
+    [
+     8,
+     8767
+    ],
+    [
+     3,
+     1567
+    ],
+    [
+     8,
+     3101
+    ],
+    [
+     7,
+     572
+    ],
+    [
+     8,
+     5311
+    ],
+    [
+     4,
+     6071
+    ],
+    [
+     9,
+     9805
+    ],
+    [
+     7,
+     8703
+    ],
+    [
+     8,
+     8467
+    ],
+    [
+     7,
+     8394
+    ],
+    [
+     9,
+     5916
+    ],
+    [
+     5,
+     7063
+    ],
+    [
+     6,
+     8328
+    ],
+    [
+     4,
+     7652
+    ],
+    [
+     5,
+     2060
+    ],
+    [
+     9,
+     8338
+    ],
+    [
+     9,
+     5088
+    ],
+    [
+     9,
+     2675
+    ],
+    [
+     4,
+     7916
+    ],
+    [
+     7,
+     275
+    ],
+    [
+     9,
+     3612
+    ],
+    [
+     6,
+     617
+    ],
+    [
+     9,
+     9366
+    ],
+    [
+     9,
+     3885
+    ],
+    [
+     7,
+     10135
+    ],
+    [
+     8,
+     10403
+    ],
+    [
+     6,
+     2612
+    ],
+    [
+     4,
+     161
+    ],
+    [
+     6,
+     1028
+    ],
+    [
+     1,
+     1016
+    ]
+   ],
+   "random": [
+    [
+     9,
+     6867
+    ],
+    [
+     8,
+     3096
+    ],
+    [
+     8,
+     4140
+    ],
+    [
+     6,
+     4840
+    ],
+    [
+     4,
+     3244
+    ],
+    [
+     7,
+     7034
+    ],
+    [
+     5,
+     10489
+    ],
+    [
+     9,
+     6417
+    ],
+    [
+     7,
+     5001
+    ],
+    [
+     6,
+     9893
+    ],
+    [
+     9,
+     900
+    ],
+    [
+     7,
+     8550
+    ],
+    [
+     5,
+     621
+    ],
+    [
+     9,
+     5034
+    ],
+    [
+     7,
+     3343
+    ],
+    [
+     7,
+     4187
+    ],
+    [
+     5,
+     10879
+    ],
+    [
+     6,
+     4385
+    ],
+    [
+     6,
+     145
+    ],
+    [
+     4,
+     6660
+    ],
+    [
+     8,
+     6291
+    ],
+    [
+     3,
+     8966
+    ],
+    [
+     8,
+     3806
+    ],
+    [
+     7,
+     9368
+    ],
+    [
+     8,
+     8473
+    ],
+    [
+     4,
+     106
+    ],
+    [
+     9,
+     7545
+    ],
+    [
+     7,
+     2638
+    ],
+    [
+     8,
+     6326
+    ],
+    [
+     7,
+     2453
+    ],
+    [
+     9,
+     8297
+    ],
+    [
+     5,
+     9605
+    ],
+    [
+     6,
+     388
+    ],
+    [
+     4,
+     10485
+    ],
+    [
+     5,
+     9484
+    ],
+    [
+     9,
+     7554
+    ],
+    [
+     9,
+     6884
+    ],
+    [
+     9,
+     9750
+    ],
+    [
+     4,
+     5704
+    ],
+    [
+     7,
+     3130
+    ],
+    [
+     9,
+     41
+    ],
+    [
+     6,
+     1695
+    ],
+    [
+     9,
+     6953
+    ],
+    [
+     9,
+     6367
+    ],
+    [
+     7,
+     8807
+    ],
+    [
+     8,
+     4365
+    ],
+    [
+     6,
+     3114
+    ],
+    [
+     4,
+     9058
+    ],
+    [
+     6,
+     6928
+    ],
+    [
+     1,
+     10791
+    ]
+   ],
+   "K_c0": [
+    [
+     9,
+     2039
+    ],
+    [
+     8,
+     1629
+    ],
+    [
+     5,
+     10063
+    ],
+    [
+     4,
+     3601
+    ],
+    [
+     6,
+     9631
+    ],
+    [
+     7,
+     2090
+    ],
+    [
+     7,
+     3253
+    ],
+    [
+     9,
+     10041
+    ],
+    [
+     9,
+     8517
+    ],
+    [
+     7,
+     9129
+    ],
+    [
+     6,
+     10989
+    ],
+    [
+     6,
+     7358
+    ],
+    [
+     6,
+     10275
+    ],
+    [
+     9,
+     3662
+    ],
+    [
+     9,
+     10055
+    ],
+    [
+     6,
+     6266
+    ],
+    [
+     7,
+     7266
+    ],
+    [
+     5,
+     7153
+    ],
+    [
+     9,
+     8434
+    ],
+    [
+     8,
+     9505
+    ],
+    [
+     7,
+     4930
+    ],
+    [
+     5,
+     10715
+    ],
+    [
+     9,
+     5088
+    ],
+    [
+     7,
+     10218
+    ],
+    [
+     7,
+     10604
+    ],
+    [
+     9,
+     480
+    ],
+    [
+     8,
+     6622
+    ],
+    [
+     7,
+     10740
+    ],
+    [
+     5,
+     4603
+    ],
+    [
+     5,
+     7063
+    ],
+    [
+     5,
+     2060
+    ],
+    [
+     5,
+     10549
+    ],
+    [
+     6,
+     8524
+    ],
+    [
+     7,
+     4546
+    ],
+    [
+     5,
+     9191
+    ],
+    [
+     8,
+     7737
+    ],
+    [
+     6,
+     8328
+    ],
+    [
+     7,
+     8598
+    ],
+    [
+     4,
+     6089
+    ],
+    [
+     7,
+     9252
+    ],
+    [
+     8,
+     250
+    ],
+    [
+     8,
+     7267
+    ],
+    [
+     9,
+     9805
+    ],
+    [
+     8,
+     1718
+    ],
+    [
+     6,
+     2255
+    ],
+    [
+     9,
+     4176
+    ],
+    [
+     4,
+     6071
+    ],
+    [
+     8,
+     8467
+    ],
+    [
+     6,
+     2122
+    ],
+    [
+     6,
+     3023
+    ]
+   ]
+  },
+  "reads": {
+   "J": {
+    "cluster": 2,
+    "arms": [
+     "identity",
+     "own",
+     "crossO",
+     "crossK_c0",
+     "random"
+    ],
+    "falls": {
+     "identity": 0.0,
+     "own": 0.5574110171273816,
+     "crossO": 0.440612232294643,
+     "crossK_c0": 0.32087377068057493,
+     "random": 0.0008858672034703366
+    },
+    "contexts": [
+     {
+      "tok": 20017162,
+      "prompt": "<|endoftext|> { createAutor, updateAutor, deleteAutor, get",
+      "marked_token": " get",
+      "n_tokens": 12,
+      "a_before": 5.180752754211426,
+      "a_after": {
+       "identity": 5.180752754211426,
+       "own": 1.309316635131836,
+       "crossO": 1.870311975479126,
+       "crossK_c0": 3.323530435562134,
+       "random": 5.1409010887146
+      }
+     },
+     {
+      "tok": 20145484,
+      "prompt": "<|endoftext|> = 0;\n  }\n  ++carrinhoItens[produto.id].quantidade\n  renderizaCarrinho();  \n  renderCarrinhoTotal();\n}\n\ndocument.body\n  .addEventListener('click', function(event) {\n    const elemento = event.target;\n    if (elemento.classList.contains('btn-add')) {\n      const index = parseInt(elemento.getAttribute('data-index'))\n      const produto = produtos[index];\n      adicionaItemNoCarrinho(produto)\n    }\n\n    if (elemento.classList.contains('btn-remove')) {\n      const produtoId = elemento.getAttribute('data-produto-id');\n      if (carrinhoItens[produtoId].quantidade <=1){\n        delete carrinhoItens[produtoId];\n      }else{\n      --carrinhoItens[produtoId].quantidade;\n      }\n      renderizaCarrinho();\n      renderCarrinhoTotal();\n    }\n  });\n\n//document.querySelector('.loja').innerHTML=renderizaProdutosB();\ndocument.querySelector('.loja').innerHTML=renderizaProdutoMinima();\n\nrenderizaCarrinho();\nrenderCarrinhoTotal();\n<|endoftext|>const db = require('./db');\nconst helper = require('../helper');\nconst config = require('../config');\n\n\n\n\n// get",
+      "marked_token": " get",
+      "n_tokens": 257,
+      "a_before": 4.677518367767334,
+      "a_after": {
+       "identity": 4.677518367767334,
+       "own": 1.8899987936019897,
+       "crossO": 2.0847055912017822,
+       "crossK_c0": 2.655608892440796,
+       "random": 4.656257152557373
+      }
+     },
+     {
+      "tok": 20150912,
+      "prompt": "<|endoftext|> the page? Choose between 1 and 5.');\n//         } else if (imgNumber > 5){\n//             alert('Sorry, too high. Please select between 1 and 5.')\n//             imgNumber = prompt('How many images would you like displayed on the page? Choose between 1 and 5.');\n//         } else {\n//             break;\n//         }\n//         }\n//         return imgNumber;\n//         }\n  \n        \n// let photo = printImage();\n\n// let photoNumber = photo\n// for(let i= 0; i < photoNumber; i++){\n//     document.write('<img src =\"daniel-cheung-cPF2nlWcMY4-unsplash.jpg\">' + '</img>'); \n// }<|endoftext|>const express = require('express');\n\nconst couseRouter = express.Router();\n\nconst router = courses => {\n  const checkValidity = prop => {\n    const schema = {\n      name: Joi.string()\n        .min(4)\n        .required()\n    };\n    const result = Joi.validate(prop, schema);\n    const { error } = result;\n    if (error) {\n      const {\n        details: [{ message }]\n      } = error;\n      return message;\n    }\n  };\n\n  // get",
+      "marked_token": " get",
+      "n_tokens": 257,
+      "a_before": 4.785403251647949,
+      "a_after": {
+       "identity": 4.785403251647949,
+       "own": 1.8475925922393799,
+       "crossO": 1.4347999095916748,
+       "crossK_c0": 1.1271599531173706,
+       "random": 4.813591480255127
+      }
+     },
+     {
+      "tok": 20017159,
+      "prompt": "<|endoftext|> { createAutor, updateAutor, delete",
+      "marked_token": " delete",
+      "n_tokens": 9,
+      "a_before": 8.187582969665527,
+      "a_after": {
+       "identity": 8.187582969665527,
+       "own": 4.588517665863037,
+       "crossO": 5.6417131423950195,
+       "crossK_c0": 7.440879821777344,
+       "random": 8.187582969665527
+      }
+     },
+     {
+      "tok": 20126864,
+      "prompt": "<|endoftext|>population\"\n            onChange={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"gini\"\n            onChange={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"hdi\"\n            onChange={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"gdpPerCapita\"\n            onChange={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"totalBiocapacity\"\n            onChange={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"biocapacityReserve\"\n            onChange={this.setInput}\n          ></input>\n          <button>Submit</button>\n        </form>\n      </div>\n    );\n  }\n}\n\nexport default Create;\n<|endoftext|>'use strict';\n\nconst minimist = require(\"minimist\");\n\n\nclass Input {\n    constructor() {\n        const arg = minimist(process.argv.slice(2));\n        this.note = this.note(arg);\n        this.category = this.category(arg);\n        this.action = this.action(arg);\n    }\n\n\n    action(arg = {}) {\n        if(arg.list || arg.l) {return 'list';}\n        else if(arg.add",
+      "marked_token": ".add",
+      "n_tokens": 257,
+      "a_before": 1.1630313396453857,
+      "a_after": {
+       "identity": 1.1630313396453857,
+       "own": 0.24842306971549988,
+       "crossO": 0.48898816108703613,
+       "crossK_c0": 0.9468538761138916,
+       "random": 1.197080135345459
+      }
+     },
+     {
+      "tok": 9963416,
+      "prompt": "<|endoftext|> {\n    expect(functions.add(2, 2)).toBe(4);\n})\n\ntest('Adds 2 + 2 to NOT equal 5', () => {\n    expect(functions.add(2, 2)).not.toBe(5);\n})\n\ntest('should be null', () => {\n    expect(functions.isNull()).toBeNull();\n});\n\ntest('should be falsy', () => {\n    expect(functions.checkValue(null)).toBeFalsy();\n});\n\ntest('user should be Brad Traversy object', () => {\n    console.log(functions);\n    expect(functions.createUser()).toEqual({\n        firstName: 'Brad',\n        lastName: 'Traversy'\n    });\n});\n\ntest('user should be Brad Traversy object', () => {\n    const load1 = 600;\n    const load2 = 800;\n    expect(load1 + load2).toBeLessThanOrEqual(1600);\n});<|endoftext|>require(\"dotenv\").config();\nconst { check } = require(\"express-validator\")\nconst bodyParser = require('body-parser');\nconst mongoose = require(\"mongoose\");\nconst express = require(\"express\");\nconst app = express();\nconst cors = require('cors');\nconst path =require(\"path\");\nconst{uploadImage, updateContact, createContact, deleteContact, getAll",
+      "marked_token": " getAll",
+      "n_tokens": 257,
+      "a_before": 4.399298191070557,
+      "a_after": {
+       "identity": 4.399298191070557,
+       "own": 1.2133406400680542,
+       "crossO": 1.5555033683776855,
+       "crossK_c0": 2.0171620845794678,
+       "random": 4.430807590484619
+      }
+     },
+     {
+      "tok": 20126885,
+      "prompt": "<|endoftext|>            placeholder=\"gini\"\n            onChange={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"hdi\"\n            onChange={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"gdpPerCapita\"\n            onChange={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"totalBiocapacity\"\n            onChange={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"biocapacityReserve\"\n            onChange={this.setInput}\n          ></input>\n          <button>Submit</button>\n        </form>\n      </div>\n    );\n  }\n}\n\nexport default Create;\n<|endoftext|>'use strict';\n\nconst minimist = require(\"minimist\");\n\n\nclass Input {\n    constructor() {\n        const arg = minimist(process.argv.slice(2));\n        this.note = this.note(arg);\n        this.category = this.category(arg);\n        this.action = this.action(arg);\n    }\n\n\n    action(arg = {}) {\n        if(arg.list || arg.l) {return 'list';}\n        else if(arg.add || arg.a) {return 'add';}\n        // add delete func\n        else if(arg.delete",
+      "marked_token": ".delete",
+      "n_tokens": 257,
+      "a_before": 3.588836908340454,
+      "a_after": {
+       "identity": 3.588836908340454,
+       "own": 2.120598554611206,
+       "crossO": 3.5755999088287354,
+       "crossK_c0": 3.4749057292938232,
+       "random": 3.5950443744659424
+      }
+     },
+     {
+      "tok": 20126893,
+      "prompt": "<|endoftext|>={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"hdi\"\n            onChange={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"gdpPerCapita\"\n            onChange={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"totalBiocapacity\"\n            onChange={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"biocapacityReserve\"\n            onChange={this.setInput}\n          ></input>\n          <button>Submit</button>\n        </form>\n      </div>\n    );\n  }\n}\n\nexport default Create;\n<|endoftext|>'use strict';\n\nconst minimist = require(\"minimist\");\n\n\nclass Input {\n    constructor() {\n        const arg = minimist(process.argv.slice(2));\n        this.note = this.note(arg);\n        this.category = this.category(arg);\n        this.action = this.action(arg);\n    }\n\n\n    action(arg = {}) {\n        if(arg.list || arg.l) {return 'list';}\n        else if(arg.add || arg.a) {return 'add';}\n        // add delete func\n        else if(arg.delete || arg.d) {return 'delete",
+      "marked_token": "delete",
+      "n_tokens": 257,
+      "a_before": 3.414031982421875,
+      "a_after": {
+       "identity": 3.414031982421875,
+       "own": 2.445873498916626,
+       "crossO": 3.3535046577453613,
+       "crossK_c0": 3.414031982421875,
+       "random": 3.3643131256103516
+      }
+     },
+     {
+      "tok": 20126857,
+      "prompt": "<|endoftext|> type=\"number\"\n            placeholder=\"population\"\n            onChange={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"gini\"\n            onChange={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"hdi\"\n            onChange={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"gdpPerCapita\"\n            onChange={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"totalBiocapacity\"\n            onChange={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"biocapacityReserve\"\n            onChange={this.setInput}\n          ></input>\n          <button>Submit</button>\n        </form>\n      </div>\n    );\n  }\n}\n\nexport default Create;\n<|endoftext|>'use strict';\n\nconst minimist = require(\"minimist\");\n\n\nclass Input {\n    constructor() {\n        const arg = minimist(process.argv.slice(2));\n        this.note = this.note(arg);\n        this.category = this.category(arg);\n        this.action = this.action(arg);\n    }\n\n\n    action(arg = {}) {\n        if(arg.list || arg.l) {return 'list",
+      "marked_token": "list",
+      "n_tokens": 257,
+      "a_before": 2.0164074897766113,
+      "a_after": {
+       "identity": 2.0164074897766113,
+       "own": 0.316252738237381,
+       "crossO": 0.6087836027145386,
+       "crossK_c0": 0.9846346378326416,
+       "random": 1.9582093954086304
+      }
+     },
+     {
+      "tok": 20126926,
+      "prompt": "<|endoftext|>          <input\n            type=\"number\"\n            placeholder=\"gdpPerCapita\"\n            onChange={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"totalBiocapacity\"\n            onChange={this.setInput}\n          ></input>\n          <input\n            type=\"number\"\n            placeholder=\"biocapacityReserve\"\n            onChange={this.setInput}\n          ></input>\n          <button>Submit</button>\n        </form>\n      </div>\n    );\n  }\n}\n\nexport default Create;\n<|endoftext|>'use strict';\n\nconst minimist = require(\"minimist\");\n\n\nclass Input {\n    constructor() {\n        const arg = minimist(process.argv.slice(2));\n        this.note = this.note(arg);\n        this.category = this.category(arg);\n        this.action = this.action(arg);\n    }\n\n\n    action(arg = {}) {\n        if(arg.list || arg.l) {return 'list';}\n        else if(arg.add || arg.a) {return 'add';}\n        // add delete func\n        else if(arg.delete || arg.d) {return 'delete';}\n        else {return 'Enter a command';}\n    }\n    note(arg = {}) {\n        if(arg.list || arg.l) {return 'Notes list",
+      "marked_token": " list",
+      "n_tokens": 257,
+      "a_before": 4.153454780578613,
+      "a_after": {
+       "identity": 4.153454780578613,
+       "own": 1.6614487171173096,
+       "crossO": 2.081578254699707,
+       "crossK_c0": 2.536250352859497,
+       "random": 4.1360764503479
+      }
+     },
+     {
+      "tok": 10023886,
+      "prompt": "<|endoftext|>: JSON.stringify(data)}\n        } else {\n          return reject(new Error('params must be correct data type'))\n        }\n      }\n      console.log('before the fetch', params)\n      return fetch(`${baseURL}/${url}`, params)\n              .then(res => res.json())\n              .then(s => {\n                // this is to handle the incorrect error handling from server i.e. 400 and 401 do not hit JS .catch  else skip the step\n                if (s.reason) return reject(s)\n                return resolve(s)\n              })\n              .catch(e => {\n                console.log('err from server', e)\n                reject(new Error(e))\n              })\n    })\n    return promise\n  }\n}\n\n// Common Auth calls can be altered for naming purposes\nexport class Auth extends API {\n  static login (params) {\n    return super.request('access-tokens', 'POST', params)\n  }\n  static signUp (params) {\n    return super.request('users', 'POST', params)\n  }\n  static user () {\n    return super.request('me', 'GET')\n  }\n  static refresh (params) {\n    return super.request('access-tokens/refresh', 'POST', params)\n  }\n}\n\nexport class Ideas extends API {\n  static get",
+      "marked_token": " get",
+      "n_tokens": 257,
+      "a_before": 2.0019500255584717,
+      "a_after": {
+       "identity": 2.0019500255584717,
+       "own": 0.8823930025100708,
+       "crossO": 1.0849872827529907,
+       "crossK_c0": 1.1999624967575073,
+       "random": 2.0122766494750977
+      }
+     },
+     {
+      "tok": 10057763,
+      "prompt": "<|endoftext|>():\n    params = json.loads(request.data.decode(\"utf-8\"))\n    res = service.get_relation_id_by_relation(params['relation'])\n    return jsonify({'relation_id': res})\n\n\n",
+      "marked_token": "})\n\n\n",
+      "n_tokens": 37,
+      "a_before": 1.017731785774231,
+      "a_after": {
+       "identity": 1.017731785774231,
+       "own": 0.9296335577964783,
+       "crossO": 0.8339459896087646,
+       "crossK_c0": 0.8718661069869995,
+       "random": 1.017731785774231
+      }
+     }
+    ]
+   },
+   "K_c0": {
+    "cluster": 0,
+    "arms": [
+     "Kown_c0",
+     "reverse_c0"
+    ],
+    "falls": {
+     "Kown_c0": 0.5492056445750485,
+     "reverse_c0": 0.33616230095131994
+    },
+    "contexts": [
+     {
+      "tok": 9873028,
+      "prompt": "<|endoftext|>Deleted) allTags.push(item.name);\n      });\n    } else {\n      allTags.push(itemData[key]);\n    }\n  });\n    const items = allTags.filter((x, i, self) => self.indexOf(x) === i);\n    items.sort(stringSort);\n  return items;\n}\n\n/**\n * \u30d1\u30e9\u30e1\u30fc\u30bf\u3067\u30ea\u30b9\u30c8\u3092\u7d5e\u308a\u8fbc\u3080\n * @param {Array<Object>} list \u7de8\u96c6\u3057\u305f\u3044list\n * @param {Array<string>} order \u7de8\u96c6\u4e2d\u306eitemId\u306e\u914d\u5217\n * @param {*} column \u30d1\u30e9\u30e1\u30fc\u30bf\n * @param {*} tag \u30d1\u30e9\u30e1\u30fc\u30bf\n */\nexport function getDisplayList(list, order, column, tag) {\n  const currentList = list.filter(item =>\n    order.some(itemId => itemId === item.itemId));\n  const displayList = currentList.filter(item => {\n    if (typeof item[column] === 'object') {\n      return item[column].some(tagData => {\n        return tagData.name === tag;\n      });\n    }\n    return item[column] === tag;\n  });\n  return displayList;\n}<|endoftext|>const express = require('express');\n\nconst Users = require('../helpers/userDb')\n\nconst router = express.Router();\n\n\nrouter.get",
+      "marked_token": ".get",
+      "n_tokens": 257,
+      "a_before": 9.908056259155273,
+      "a_after": {
+       "Kown_c0": 4.224306106567383,
+       "reverse_c0": 6.45711612701416
+      }
+     },
+     {
+      "tok": 9873474,
+      "prompt": "<|endoftext|>            res.status(200).json(check)\n        } else {\n            res.status(404).json({\n                message: 'The user could not be found'\n            })\n        }\n    } catch (err) {\n        res.status(500).json({\n            message: 'Error updating the user'\n        })\n    }\n})\n\nrouter.get",
+      "marked_token": ".get",
+      "n_tokens": 68,
+      "a_before": 11.123621940612793,
+      "a_after": {
+       "Kown_c0": 4.938724994659424,
+       "reverse_c0": 7.266885280609131
+      }
+     },
+     {
+      "tok": 20093680,
+      "prompt": "<|endoftext|>                }\n                console.log('month sent to calendar.js:',month);\n                return month;\n            })\n            .catch(reason => { console.log(reason); })\n        );\n    });\n    \n}\n\nexport let month = getMonth(currentMonth);\n\nexport function nextMonth() {\n    month = newMonth(\"next\");\n    console.log('returned from newMonth(\"next\"):', month);\n    return month;\n}\n\nexport function prevMonth() {\n    month = newMonth(\"prev\");\n    console.log('returned from newMonth(\"prev\"):', month);\n    return month;\n}\n\n// Selune's Hallowing occurs on the full moon.\n// It takes place in the month of Uktar, which\n//   lines up with November.\n// The calendar will use the full moon of the\n//   November of the year that corrisponds\n//   to the current Dale Reckoning year\n//   of the calendar.\n// i.e. If DR = 1491, GET full moon for Nov. 1491\nfunction getFullMoon() {\n\n}<|endoftext|>//API For events collection\n\nconst express = require('express');\nconst ObjectID = require('mongodb').ObjectID;\nvar router = express.Router();\n\n//Return all the events from the DB\nrouter.get",
+      "marked_token": ".get",
+      "n_tokens": 257,
+      "a_before": 11.1165189743042,
+      "a_after": {
+       "Kown_c0": 4.818967342376709,
+       "reverse_c0": 6.990660667419434
+      }
+     },
+     {
+      "tok": 20032499,
+      "prompt": "<|endoftext|>          createNode();\n        }\n      }\n    });\n  }\n\n  var createNode = function() {\n    var node = $('<div class=\"info\"></div>');\n    node.append($('<h3>' + name + '</h3>'));\n    node.append($('<div class=\"infoitem\">\u90ae\u7bb1\uff1a&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + email + '</div>'));\n    node.append($('<div class=\"infoitem\">\u9080\u8bf7\u4eba\uff1a&nbsp;&nbsp;&nbsp;&nbsp;' + (followee.length > 0 ? followee[0].getUsername() : '\u65e0') + '</div>'))\n    node.append($('<div class=\"infoitem\">\u6211\u5df2\u9080\u8bf7\uff1a' + follower.length + '\u4eba</div>'))\n    $('.container').append(node);\n  }\n}();\n<|endoftext|>/*\n * Middleware  Controller pour tous les Todos\n ** */\nlet express = require('express');\nlet router = express.Router();\nlet todoServices = require('../lien_avec_la_database/todoServices');\n\nlet innerDelete = (id, response) => {\n    todoServices.DeleteOne(id, () => {\n        console.log(arguments[0]);\n        response.send('delete one todo');\n    });\n};\n//selection multiple\nrouter.get",
+      "marked_token": ".get",
+      "n_tokens": 257,
+      "a_before": 9.91473388671875,
+      "a_after": {
+       "Kown_c0": 3.805860757827759,
+       "reverse_c0": 6.217375755310059
+      }
+     },
+     {
+      "tok": 19974608,
+      "prompt": "<|endoftext|>}; word=${word}`);\n\n\n/* case 2: providing default values to functions */\nfunction getRandomBetween({min = 1, max = 6} = {}) {\n  return Math.floor(Math.random() * (max - min) + min);\n}\n\nconsole.log(`getRandomBetween()=${getRandomBetween()}`);\nconsole.log(`getRandomBetween({min: 5 })=${getRandomBetween({min: 5})}`);\nconsole.log(`getRandomBetween({min: 5, max: 100})=${getRandomBetween({min: 5, max: 100})}`);\n\n/* case 3: getting results from regEx */\nfunction splitDate(date = \"1970-01-01\") {\n  const rdate = /(\\d+).(\\d+).(\\d+)/;\n  return rdate.exec(date);\n}\n\nconst result = splitDate();\nconsole.log(`result=${result}`);\n\n// this is much clearer\nconst [, year, month, day] = splitDate(\"1974-02-05\");\nconsole.log(`${day} of ${month}, ${year}`);\n<|endoftext|>var express = require('express');\n\nvar router = express.Router();\n//var bodyParser = require('body-parser');\n\nvar transactions = [];\n\n/* GET users listing. */\nrouter.get",
+      "marked_token": ".get",
+      "n_tokens": 257,
+      "a_before": 8.315693855285645,
+      "a_after": {
+       "Kown_c0": 2.379269599914551,
+       "reverse_c0": 4.449662208557129
+      }
+     },
+     {
+      "tok": 9873085,
+      "prompt": "<|endoftext|>;\n}\n\n/**\n * \u30d1\u30e9\u30e1\u30fc\u30bf\u3067\u30ea\u30b9\u30c8\u3092\u7d5e\u308a\u8fbc\u3080\n * @param {Array<Object>} list \u7de8\u96c6\u3057\u305f\u3044list\n * @param {Array<string>} order \u7de8\u96c6\u4e2d\u306eitemId\u306e\u914d\u5217\n * @param {*} column \u30d1\u30e9\u30e1\u30fc\u30bf\n * @param {*} tag \u30d1\u30e9\u30e1\u30fc\u30bf\n */\nexport function getDisplayList(list, order, column, tag) {\n  const currentList = list.filter(item =>\n    order.some(itemId => itemId === item.itemId));\n  const displayList = currentList.filter(item => {\n    if (typeof item[column] === 'object') {\n      return item[column].some(tagData => {\n        return tagData.name === tag;\n      });\n    }\n    return item[column] === tag;\n  });\n  return displayList;\n}<|endoftext|>const express = require('express');\n\nconst Users = require('../helpers/userDb')\n\nconst router = express.Router();\n\n\nrouter.get('/', async (req, res) => {\n    try {\n        const users = await Users.get()\n        res.status(200).json(users)\n    } catch {\n        res.status(500).json({\n            message: 'Error retrieving the users'\n        })\n    }\n})\n\nrouter.get",
+      "marked_token": ".get",
+      "n_tokens": 257,
+      "a_before": 10.029935836791992,
+      "a_after": {
+       "Kown_c0": 5.070750713348389,
+       "reverse_c0": 6.58526611328125
+      }
+     },
+     {
+      "tok": 20057717,
+      "prompt": "<|endoftext|>10.':\n            randomText = 'Happy Halloween!';\n            break;\n        case '25.12.':\n            randomText = 'Merry Christmas!';\n            break;\n    }\n\n    var headerSubtitle = document.getElementById('headerSubtitle');\n    headerSubtitle.innerHTML = randomText;\n}\n\nfunction getTime() {\n    var date = new Date();\n    return date.getHours() + ':' + date.getMinutes();\n}\n\nfunction getDayOfWeek() {\n    switch (new Date().getDay()) {\n        case 1: return 'I hate Mondays.';\n        case 2: return 'It\\'s Tuesday!';\n        case 3: return 'It\\'s Wednesday!';\n        case 4: return 'It\\'s Thursday!';\n        case 5: return 'TGIF';\n        case 6: return 'It\\'s Saturday!';\n        case 0: return 'It\\'s Sunday!';\n    }\n\n    return 'This message should never appear.';\n}\n<|endoftext|>var express = require('express');\nvar router = express.Router();\n\nconst httpPort = process.env.PORT || 3000;\nconst apiURL = `http://localhost:${httpPort}/api`\n\nconst bcryptjs = require('bcryptjs');\nconst fetch = require('node-fetch');\n\nconst authenticateToken = require('../authorization-module');\n\nrouter.get",
+      "marked_token": ".get",
+      "n_tokens": 257,
+      "a_before": 9.274649620056152,
+      "a_after": {
+       "Kown_c0": 3.9634621143341064,
+       "reverse_c0": 6.480379581451416
+      }
+     },
+     {
+      "tok": 20136202,
+      "prompt": "<|endoftext|> and Metadata of the stored Document\n  try {\n    let getResult = await collection .get('user:king_arthur');\n    console.log('Got: ');\n    console.log(getResult);\n  } catch (e) {\n    console.log(e);\n    throw(e);\n  }\n\n}\nstart().then(run).then(() => { console.log(\"closing...\"); cluster.close();});<|endoftext|>require(\"fs\").readFile(require(\"path\").resolve(__dirname, \"input\"), \"utf8\", (err, str) => {    \n    let sum = 0;\n    console.log(str.length);\n    for(var i = 0; i < str.length; i++) {\n        if(str[i] == str[(i + str.length / 2) % str.length]) {\n            sum += parseInt(str[i]);\n        }\n    }\n    sum;\n});\n<|endoftext|>const { Contact } = require('../database/models');\n\n/**\n * ContactController constructor\n * @returns {undefined}\n */\nfunction ContactController() { }\n\n/**\n * Delete contact controller\n * @param {Object} req request object\n * @param {Object} res response object\n * @param {Function} next next function in the\n * middleware chain\n * @returns {Object} response object\n */\nContactController.delete",
+      "marked_token": ".delete",
+      "n_tokens": 257,
+      "a_before": 4.3213982582092285,
+      "a_after": {
+       "Kown_c0": 3.4621052742004395,
+       "reverse_c0": 3.438467264175415
+      }
+     },
+     {
+      "tok": 20150919,
+      "prompt": "<|endoftext|> and 5.');\n//         } else if (imgNumber > 5){\n//             alert('Sorry, too high. Please select between 1 and 5.')\n//             imgNumber = prompt('How many images would you like displayed on the page? Choose between 1 and 5.');\n//         } else {\n//             break;\n//         }\n//         }\n//         return imgNumber;\n//         }\n  \n        \n// let photo = printImage();\n\n// let photoNumber = photo\n// for(let i= 0; i < photoNumber; i++){\n//     document.write('<img src =\"daniel-cheung-cPF2nlWcMY4-unsplash.jpg\">' + '</img>'); \n// }<|endoftext|>const express = require('express');\n\nconst couseRouter = express.Router();\n\nconst router = courses => {\n  const checkValidity = prop => {\n    const schema = {\n      name: Joi.string()\n        .min(4)\n        .required()\n    };\n    const result = Joi.validate(prop, schema);\n    const { error } = result;\n    if (error) {\n      const {\n        details: [{ message }]\n      } = error;\n      return message;\n    }\n  };\n\n  // get methods\n\n  couseRouter.get",
+      "marked_token": ".get",
+      "n_tokens": 257,
+      "a_before": 7.441458702087402,
+      "a_after": {
+       "Kown_c0": 2.903593063354492,
+       "reverse_c0": 5.112644195556641
+      }
+     },
+     {
+      "tok": 9970201,
+      "prompt": "<|endoftext|>            displayText={this.props.displayText}\n            createText= {this.createText()}\n            />\n          </div>\n          <div id='typehere'>\n            <TypeHere\n              currentText={this.props.currentText}\n              deleteText={this.props.deleteText}\n            />\n            <button\n            id='start'\n            onClick={\n              () => {this.fetchDisplayText();\n                this.time = Date.now();\n                this.props.clearText();\n                document.getElementById(\"inputbox\").value=''\n                document.getElementById('start').classList.add('hide')\n            }}>click here to start</button>\n          </div>\n          <div id='wpm'>\n            <Wpm\n              stats={this.stats}\n            />\n          </div>\n        </div>\n      );\n    }\n  \n  }\n  \n\nexport default connect(mapStateToProps, mapDispatchToProps)(MainContainer);<|endoftext|>const express = require('express');\nconst app = express();\nconst port = 8900;\nconst Pool = require('pg').Pool;\nconst bodyParser = require('body-parser');\n\nconst pool = new Pool({\n    user:'postgres',\n    host:'localhost',\n    database:'postgres',\n    password:'docker',\n    port:5432\n});\n\napp.use(bodyParser.urlencoded({extended:false}));\napp.use(bodyParser.json())\n\n\napp.get",
+      "marked_token": ".get",
+      "n_tokens": 257,
+      "a_before": 7.4314961433410645,
+      "a_after": {
+       "Kown_c0": 2.0747995376586914,
+       "reverse_c0": 4.974370956420898
+      }
+     },
+     {
+      "tok": 20162238,
+      "prompt": "<|endoftext|> 'two';\n    const foodAnswer = 'vegan';\n    const expected = 5;\n    const score = scoreAnswers(collectAnswer, ageAnswer, kidsAnswer, catsAnswer, foodAnswer);\n    assert.equal(score, expected);\n});\n\ntest('all mixed-case answers right is 5', (assert) => {\n    const collectAnswer = 'pony';\n    const ageAnswer = '29';\n    const kidsAnswer = 'one';\n    const catsAnswer = 'two';\n    const foodAnswer = 'vegan';\n    const expected = 5;\n\n    const score = scoreAnswers(collectAnswer, ageAnswer, kidsAnswer, catsAnswer, foodAnswer);\n    assert.equal(score, expected);\n});\n\n<|endoftext|>export const validate = number => {\n  const stringArray = Array.from(number.toString());\n  const numbers = stringArray.map(item => Number(item));\n  const sum = numbers.reduce((acc, val) => {\n    return acc + Math.pow(val, numbers.length)\n  }, 0);\n\n  if (sum === number) return true;\n\n  return false;\n};\n<|endoftext|>const express = require('express');\nconst router  = express.Router();\nconst Movie = require('../models/movie.js'); // <== add this line\n\n\n\n\n/* GET home page */\nrouter.get",
+      "marked_token": ".get",
+      "n_tokens": 257,
+      "a_before": 7.593977928161621,
+      "a_after": {
+       "Kown_c0": 2.298940896987915,
+       "reverse_c0": 4.514284610748291
+      }
+     },
+     {
+      "tok": 9873186,
+      "prompt": "<|endoftext|>(item =>\n    order.some(itemId => itemId === item.itemId));\n  const displayList = currentList.filter(item => {\n    if (typeof item[column] === 'object') {\n      return item[column].some(tagData => {\n        return tagData.name === tag;\n      });\n    }\n    return item[column] === tag;\n  });\n  return displayList;\n}<|endoftext|>const express = require('express');\n\nconst Users = require('../helpers/userDb')\n\nconst router = express.Router();\n\n\nrouter.get('/', async (req, res) => {\n    try {\n        const users = await Users.get()\n        res.status(200).json(users)\n    } catch {\n        res.status(500).json({\n            message: 'Error retrieving the users'\n        })\n    }\n})\n\nrouter.get('/:id', async (req, res) => {\n    try {\n       const user = await Users.getById(req.params.id)\n       if (user) {\n        res.status(200).json(user)\n       } else {\n           res.status(404).json({\n               message: 'User not found'\n           })\n       }\n       \n    } catch (err) {\n        console.log(err)\n        res.status(500).json({\n            message: 'Error retrieving the post'\n        })\n    }\n})\n\nrouter.post",
+      "marked_token": ".post",
+      "n_tokens": 257,
+      "a_before": 9.186912536621094,
+      "a_after": {
+       "Kown_c0": 6.7023162841796875,
+       "reverse_c0": 7.057405948638916
+      }
+     }
+    ]
+   }
+  }
+ },
+ "L31N7529+:c1": {
+  "pole": "L31N7529+",
+  "layer": 31,
+  "c": 1,
+  "o_star": 4,
+  "K": [
+   {
+    "c": 2,
+    "sibling": true
+   }
+  ],
+  "sets": {
+   "J": [
+    [
+     21,
+     6901
+    ],
+    [
+     28,
+     6886
+    ],
+    [
+     20,
+     6378
+    ],
+    [
+     30,
+     867
+    ],
+    [
+     27,
+     7001
+    ],
+    [
+     26,
+     10750
+    ],
+    [
+     25,
+     8747
+    ],
+    [
+     22,
+     311
+    ],
+    [
+     21,
+     4536
+    ],
+    [
+     29,
+     2009
+    ],
+    [
+     21,
+     969
+    ],
+    [
+     27,
+     5903
+    ],
+    [
+     26,
+     8311
+    ],
+    [
+     25,
+     7003
+    ],
+    [
+     27,
+     10980
+    ],
+    [
+     25,
+     1616
+    ],
+    [
+     26,
+     9418
+    ],
+    [
+     19,
+     3808
+    ],
+    [
+     26,
+     4823
+    ],
+    [
+     29,
+     1452
+    ],
+    [
+     25,
+     2990
+    ],
+    [
+     30,
+     3579
+    ],
+    [
+     28,
+     7595
+    ],
+    [
+     27,
+     9960
+    ],
+    [
+     21,
+     10730
+    ],
+    [
+     29,
+     8329
+    ],
+    [
+     27,
+     3848
+    ],
+    [
+     28,
+     5359
+    ],
+    [
+     24,
+     2440
+    ],
+    [
+     22,
+     401
+    ],
+    [
+     27,
+     6548
+    ],
+    [
+     28,
+     10230
+    ],
+    [
+     28,
+     9056
+    ],
+    [
+     30,
+     1181
+    ],
+    [
+     29,
+     7516
+    ],
+    [
+     26,
+     2343
+    ],
+    [
+     27,
+     1756
+    ],
+    [
+     27,
+     649
+    ],
+    [
+     26,
+     6976
+    ],
+    [
+     22,
+     7862
+    ],
+    [
+     29,
+     9490
+    ],
+    [
+     28,
+     5957
+    ],
+    [
+     14,
+     8881
+    ],
+    [
+     24,
+     1198
+    ],
+    [
+     24,
+     3476
+    ],
+    [
+     30,
+     3871
+    ],
+    [
+     26,
+     9925
+    ],
+    [
+     25,
+     5456
+    ],
+    [
+     21,
+     3489
+    ],
+    [
+     21,
+     8214
+    ]
+   ],
+   "O": [
+    [
+     21,
+     6901
+    ],
+    [
+     21,
+     5585
+    ],
+    [
+     24,
+     5693
+    ],
+    [
+     28,
+     8069
+    ],
+    [
+     25,
+     8747
+    ],
+    [
+     13,
+     3235
+    ],
+    [
+     29,
+     10788
+    ],
+    [
+     29,
+     1220
+    ],
+    [
+     17,
+     810
+    ],
+    [
+     27,
+     7001
+    ],
+    [
+     25,
+     8034
+    ],
+    [
+     25,
+     2678
+    ],
+    [
+     24,
+     990
+    ],
+    [
+     25,
+     9213
+    ],
+    [
+     25,
+     3630
+    ],
+    [
+     30,
+     515
+    ],
+    [
+     25,
+     10567
+    ],
+    [
+     26,
+     10750
+    ],
+    [
+     22,
+     8283
+    ],
+    [
+     23,
+     2714
+    ],
+    [
+     23,
+     9754
+    ],
+    [
+     28,
+     8774
+    ],
+    [
+     21,
+     10655
+    ],
+    [
+     29,
+     9896
+    ],
+    [
+     25,
+     10084
+    ],
+    [
+     21,
+     969
+    ],
+    [
+     21,
+     3583
+    ],
+    [
+     30,
+     8896
+    ],
+    [
+     30,
+     3291
+    ],
+    [
+     28,
+     9482
+    ],
+    [
+     26,
+     9925
+    ],
+    [
+     26,
+     7655
+    ],
+    [
+     24,
+     4223
+    ],
+    [
+     23,
+     9708
+    ],
+    [
+     27,
+     10623
+    ],
+    [
+     29,
+     4377
+    ],
+    [
+     21,
+     852
+    ],
+    [
+     29,
+     4622
+    ],
+    [
+     24,
+     5581
+    ],
+    [
+     25,
+     1539
+    ],
+    [
+     24,
+     2440
+    ],
+    [
+     27,
+     8454
+    ],
+    [
+     25,
+     8096
+    ],
+    [
+     27,
+     1747
+    ],
+    [
+     27,
+     5903
+    ],
+    [
+     27,
+     2120
+    ],
+    [
+     26,
+     1504
+    ],
+    [
+     26,
+     6803
+    ],
+    [
+     26,
+     9974
+    ],
+    [
+     25,
+     9676
+    ]
+   ],
+   "random": [
+    [
+     21,
+     3896
+    ],
+    [
+     21,
+     2043
+    ],
+    [
+     24,
+     10196
+    ],
+    [
+     28,
+     9833
+    ],
+    [
+     25,
+     6900
+    ],
+    [
+     13,
+     10393
+    ],
+    [
+     29,
+     6962
+    ],
+    [
+     29,
+     8294
+    ],
+    [
+     17,
+     8470
+    ],
+    [
+     27,
+     4758
+    ],
+    [
+     25,
+     8445
+    ],
+    [
+     25,
+     6839
+    ],
+    [
+     24,
+     2242
+    ],
+    [
+     25,
+     5031
+    ],
+    [
+     25,
+     1263
+    ],
+    [
+     30,
+     8667
+    ],
+    [
+     25,
+     4687
+    ],
+    [
+     26,
+     6611
+    ],
+    [
+     22,
+     5233
+    ],
+    [
+     23,
+     6953
+    ],
+    [
+     23,
+     10631
+    ],
+    [
+     28,
+     2189
+    ],
+    [
+     21,
+     6823
+    ],
+    [
+     29,
+     3083
+    ],
+    [
+     25,
+     9135
+    ],
+    [
+     21,
+     5245
+    ],
+    [
+     21,
+     8142
+    ],
+    [
+     30,
+     2765
+    ],
+    [
+     30,
+     655
+    ],
+    [
+     28,
+     7347
+    ],
+    [
+     26,
+     10625
+    ],
+    [
+     26,
+     449
+    ],
+    [
+     24,
+     36
+    ],
+    [
+     23,
+     6904
+    ],
+    [
+     27,
+     5760
+    ],
+    [
+     29,
+     9901
+    ],
+    [
+     21,
+     1878
+    ],
+    [
+     29,
+     5665
+    ],
+    [
+     24,
+     3608
+    ],
+    [
+     25,
+     2530
+    ],
+    [
+     24,
+     7966
+    ],
+    [
+     27,
+     4678
+    ],
+    [
+     25,
+     10853
+    ],
+    [
+     27,
+     2565
+    ],
+    [
+     27,
+     8045
+    ],
+    [
+     27,
+     1738
+    ],
+    [
+     26,
+     7583
+    ],
+    [
+     26,
+     9244
+    ],
+    [
+     26,
+     3784
+    ],
+    [
+     25,
+     9735
+    ]
+   ],
+   "K_c2": [
+    [
+     21,
+     6901
+    ],
+    [
+     23,
+     9377
+    ],
+    [
+     24,
+     10195
+    ],
+    [
+     29,
+     9896
+    ],
+    [
+     25,
+     8069
+    ],
+    [
+     27,
+     4665
+    ],
+    [
+     27,
+     5647
+    ],
+    [
+     24,
+     10532
+    ],
+    [
+     18,
+     1075
+    ],
+    [
+     29,
+     1243
+    ],
+    [
+     30,
+     8971
+    ],
+    [
+     30,
+     5881
+    ],
+    [
+     28,
+     5359
+    ],
+    [
+     26,
+     7
+    ],
+    [
+     20,
+     6378
+    ],
+    [
+     30,
+     5676
+    ],
+    [
+     29,
+     10318
+    ],
+    [
+     24,
+     1062
+    ],
+    [
+     28,
+     5957
+    ],
+    [
+     25,
+     1616
+    ],
+    [
+     29,
+     1220
+    ],
+    [
+     26,
+     6688
+    ],
+    [
+     28,
+     6886
+    ],
+    [
+     22,
+     10491
+    ],
+    [
+     28,
+     6221
+    ],
+    [
+     23,
+     4127
+    ],
+    [
+     30,
+     699
+    ],
+    [
+     23,
+     2083
+    ],
+    [
+     26,
+     3913
+    ],
+    [
+     29,
+     4516
+    ],
+    [
+     13,
+     3526
+    ],
+    [
+     30,
+     9009
+    ],
+    [
+     22,
+     3183
+    ],
+    [
+     26,
+     5925
+    ],
+    [
+     30,
+     109
+    ],
+    [
+     30,
+     7868
+    ],
+    [
+     26,
+     9895
+    ],
+    [
+     25,
+     9474
+    ],
+    [
+     29,
+     743
+    ],
+    [
+     27,
+     2331
+    ],
+    [
+     24,
+     4263
+    ],
+    [
+     30,
+     10362
+    ],
+    [
+     28,
+     7451
+    ],
+    [
+     26,
+     3724
+    ],
+    [
+     28,
+     8705
+    ],
+    [
+     26,
+     5728
+    ],
+    [
+     28,
+     655
+    ],
+    [
+     29,
+     10361
+    ],
+    [
+     27,
+     605
+    ],
+    [
+     25,
+     1407
+    ]
+   ]
+  },
+  "reads": {
+   "J": {
+    "cluster": 1,
+    "arms": [
+     "identity",
+     "own",
+     "crossO",
+     "crossK_c2",
+     "random"
+    ],
+    "falls": {
+     "identity": 0.0,
+     "own": 0.32558671257889477,
+     "crossO": 0.1337175427298899,
+     "crossK_c2": 0.10622530787657099,
+     "random": -0.006719540203921533
+    },
+    "contexts": [
+     {
+      "tok": 14070778,
+      "prompt": "<|endoftext|>. In December, 1871, his employer, Mr. Chouteau, was killed by an outlaw who was intoxicated and came to his home and when Mr. Chouteau showed him the door he turned and killed him. Mr. Keeler afterward closed out the trading business for Mr. Chouteau \u2018s mother and later became connected with the firm of Dunlap & Rankin traders, who were licensed by the government. After one year Mr. Rankin disposed of his interest to John Flora and Mr. Keeler was then sent by the firm to buy Buffalo robes from the Indians of the various tribes. It was thus that he gained intimate and comprehensive knowledge of the various Indian tribes and their customs and habits. He speaks the Osage language and understands the sign language of all of the tribes.\n\nOn August 12,1872, Mr. Keeler was united in marriage to Miss Josie Gilstrap, a member of the Cherokee Nation, and two years later he was made a member of the tribe. Following his marriage he retained his position with the firm of Dunlap & Flora, with residence at Pawhuska until 1874, when he became a clerk in the employ of Jacob Bartles, after whom the town of Bartlesville",
+      "marked_token": "ville",
+      "n_tokens": 257,
+      "a_before": 52.978004455566406,
+      "a_after": {
+       "identity": 52.978004455566406,
+       "own": 46.326171875,
+       "crossO": 47.85809326171875,
+       "crossK_c2": 48.458885192871094,
+       "random": 54.3504638671875
+      }
+     },
+     {
+      "tok": 14071385,
+      "prompt": "<|endoftext|> drawing large royalties from the National Oil Company of Cleveland, Ohio.\n\nFrom time to time he has broadened the scope of his interests and business connections and thereby has become a most valued and important factor in commercial development and progress here. He was one of the organizers of the Union Machine Company of Bartlesville, manufacturers of pumping machines, engines, jacks and clutch pulleys.\n\nHe is also a director of the Water Company and is vice president and one of the directors of the First National Bank. In 1915 he and his associates built the fine modern structure known as the First National Bank building. Mr. Keeler has also owned and sold five additions to the town and has but a small number of lots remaining.\n\nHis property possessions include twenty-four residences, six store buildings and two small rooming houses and from his holdings he derives a very substantial annual income. The Sutton-Keeler building, one of the fine structures of the city, was erected by him and is a six-story reinforced structure which was completed in the spring of 1915, his associates in the undertaking being A. D. Morton, Dr. G. W. Sutton of Cleveland, Oklahoma, and Dr. F. R. Sutton of Bartlesville.\n\nThis is one of the finest business",
+      "marked_token": " business",
+      "n_tokens": 257,
+      "a_before": 104.37194061279297,
+      "a_after": {
+       "identity": 104.37194061279297,
+       "own": 94.36748504638672,
+       "crossO": 94.58706665039062,
+       "crossK_c2": 105.69200897216797,
+       "random": 106.28240203857422
+      }
+     },
+     {
+      "tok": 14071237,
+      "prompt": "<|endoftext|> progress of Oklahoma and with the utilization of its natural resources. In 1893 he took five of the first oil leases ever taken in the Cherokee Nation of the Cherokee government and ice, April 1897; trade deal the Cherokee the Cudahy people who drilled the first well. This was on Mr. Keeler\u2019s lease which is now in the city park of Bartlesville. At that time, however, there was no way to market the oil, so this valuable property was practically a loss. In 1899, however, the Santa Fe Railroad was built through and changed the question of shipping. Through government restriction, however, Mr. Keeler did not make money out of his early ventures in oil but is now drawing large royalties from the National Oil Company of Cleveland, Ohio.\n\nFrom time to time he has broadened the scope of his interests and business connections and thereby has become a most valued and important factor in commercial development and progress here. He was one of the organizers of the Union Machine Company of Bartlesville, manufacturers of pumping machines, engines, jacks and clutch pulleys.\n\nHe is also a director of the Water Company and is vice president and one of the directors of the First National Bank. In 1915 he and his associates",
+      "marked_token": " associates",
+      "n_tokens": 257,
+      "a_before": 27.426311492919922,
+      "a_after": {
+       "identity": 27.426311492919922,
+       "own": 14.717082977294922,
+       "crossO": 19.047653198242188,
+       "crossK_c2": 20.04619026184082,
+       "random": 27.573728561401367
+      }
+     },
+     {
+      "tok": 3781136,
+      "prompt": "<|endoftext|> Mr. Christ has been twice married. His first wife, Mary A. E. Obold was born April 26, 1847, in Penn Township, daughter of Joseph and Caroline (Billman) Obold She died March 1, 1897, the mother of Evan P. and Samuel J. (born Oct. 30, 1886). Mr. Christ married (second) Ellen Albert, of Bern Township, and they have one daughter, Anna.\n\nEvan P. Christ, the subject of this sketch, was born in Penn Township Jan. 27, 1873. His early education was obtained in the public schools of his district, and later he attended a subscription school taught by Prof. Michael A. Gruber, at Bernville. In the spring of 1890 he was licensed to teach by Prof. W. M. Zechman superintendent of public schools. He taught his first term at Snyder's school in Penn Township. In the spring of 1891 he attended the Schuylkill Seminary, at Fredericksburg, Lebanon county. In the fall of that same year he entered the Keystone State Normal School at Kutztown, and continued there until his graduation in the class of 1893. He",
+      "marked_token": " He",
+      "n_tokens": 257,
+      "a_before": 81.81182098388672,
+      "a_after": {
+       "identity": 81.81182098388672,
+       "own": 50.31035614013672,
+       "crossO": 74.29212188720703,
+       "crossK_c2": 74.46576690673828,
+       "random": 82.61653900146484
+      }
+     },
+     {
+      "tok": 14071314,
+      "prompt": "<|endoftext|>ville. At that time, however, there was no way to market the oil, so this valuable property was practically a loss. In 1899, however, the Santa Fe Railroad was built through and changed the question of shipping. Through government restriction, however, Mr. Keeler did not make money out of his early ventures in oil but is now drawing large royalties from the National Oil Company of Cleveland, Ohio.\n\nFrom time to time he has broadened the scope of his interests and business connections and thereby has become a most valued and important factor in commercial development and progress here. He was one of the organizers of the Union Machine Company of Bartlesville, manufacturers of pumping machines, engines, jacks and clutch pulleys.\n\nHe is also a director of the Water Company and is vice president and one of the directors of the First National Bank. In 1915 he and his associates built the fine modern structure known as the First National Bank building. Mr. Keeler has also owned and sold five additions to the town and has but a small number of lots remaining.\n\nHis property possessions include twenty-four residences, six store buildings and two small rooming houses and from his holdings he derives a very substantial annual income. The Sutton-Keeler building, one of the fine",
+      "marked_token": " fine",
+      "n_tokens": 257,
+      "a_before": 64.44398498535156,
+      "a_after": {
+       "identity": 64.44398498535156,
+       "own": 44.181114196777344,
+       "crossO": 57.3914909362793,
+       "crossK_c2": 59.903663635253906,
+       "random": 64.44398498535156
+      }
+     },
+     {
+      "tok": 3694890,
+      "prompt": "<|endoftext|> locality, and only two other settlers in the neighborhood. In true pioneer style he began life upon this place, building a log cabin and continuing the work of cultivation and finprovement. His task was a hard one, for his farm implements were crude; but undaunted he continued his labors, cutting down the trees, removing the stumps and planting crops which soon yielded to him good harvests. He had to cut his grain with a sickle and thresh it with a flail, for the improved machinery of today was then unknown, He hauled his products to the mill at Green Springs with oxteams, a distance of twenty four miles, and there had it ground into flour that the family might have bread. He had to go to Fremont to market, and went through all the experiences and hardships of pioneer life; but time and his arduous labor brought a change, and a substantial frame residence took the place of the rude cabin, a fine orchard supplanted the wild forest trees, ditches for drainage were dug, barns and out houses were built, and all the improvements and accessories of a model farm were added. Around the home is a well kept lawn, and in front is an ornamental hedge fence, making the Frabish",
+      "marked_token": "ish",
+      "n_tokens": 257,
+      "a_before": 22.57444190979004,
+      "a_after": {
+       "identity": 22.57444190979004,
+       "own": 13.216753959655762,
+       "crossO": 20.852094650268555,
+       "crossK_c2": 19.763700485229492,
+       "random": 22.802783966064453
+      }
+     },
+     {
+      "tok": 14071404,
+      "prompt": "<|endoftext|> broadened the scope of his interests and business connections and thereby has become a most valued and important factor in commercial development and progress here. He was one of the organizers of the Union Machine Company of Bartlesville, manufacturers of pumping machines, engines, jacks and clutch pulleys.\n\nHe is also a director of the Water Company and is vice president and one of the directors of the First National Bank. In 1915 he and his associates built the fine modern structure known as the First National Bank building. Mr. Keeler has also owned and sold five additions to the town and has but a small number of lots remaining.\n\nHis property possessions include twenty-four residences, six store buildings and two small rooming houses and from his holdings he derives a very substantial annual income. The Sutton-Keeler building, one of the fine structures of the city, was erected by him and is a six-story reinforced structure which was completed in the spring of 1915, his associates in the undertaking being A. D. Morton, Dr. G. W. Sutton of Cleveland, Oklahoma, and Dr. F. R. Sutton of Bartlesville.\n\nThis is one of the finest business structures in northern Oklahoma, the main floor being occupied by the First National Bank and possessing, splendid",
+      "marked_token": " splendid",
+      "n_tokens": 257,
+      "a_before": 165.99481201171875,
+      "a_after": {
+       "identity": 165.99481201171875,
+       "own": 141.42210388183594,
+       "crossO": 151.24313354492188,
+       "crossK_c2": 160.99313354492188,
+       "random": 165.99481201171875
+      }
+     },
+     {
+      "tok": 3782756,
+      "prompt": "<|endoftext|>5. In this year he associated with Willover and Wagner, under the firm name of Christ, Willover & Wagner, but in the spring of 1906 he withdrew from this firm, and with Henry S. Albert, his brother-in-law, founded the firm of Christ & Albert, which has been very successful. Charles F. Denlinger, a young man of much ability, is associated with the firm. Altogether, Mr. Christ has erected about 175 first-class buildings, and has",
+      "marked_token": " has",
+      "n_tokens": 102,
+      "a_before": 71.04019927978516,
+      "a_after": {
+       "identity": 71.04019927978516,
+       "own": 40.90812683105469,
+       "crossO": 60.96641540527344,
+       "crossK_c2": 58.588218688964844,
+       "random": 71.54468536376953
+      }
+     },
+     {
+      "tok": 3694864,
+      "prompt": "<|endoftext|> Sandusky county, where he pnrchased one hundred acres of land covered with timber. There were no roads in the locality, and only two other settlers in the neighborhood. In true pioneer style he began life upon this place, building a log cabin and continuing the work of cultivation and finprovement. His task was a hard one, for his farm implements were crude; but undaunted he continued his labors, cutting down the trees, removing the stumps and planting crops which soon yielded to him good harvests. He had to cut his grain with a sickle and thresh it with a flail, for the improved machinery of today was then unknown, He hauled his products to the mill at Green Springs with oxteams, a distance of twenty four miles, and there had it ground into flour that the family might have bread. He had to go to Fremont to market, and went through all the experiences and hardships of pioneer life; but time and his arduous labor brought a change, and a substantial frame residence took the place of the rude cabin, a fine orchard supplanted the wild forest trees, ditches for drainage were dug, barns and out houses were built, and all the improvements and accessories of a model farm were",
+      "marked_token": " were",
+      "n_tokens": 257,
+      "a_before": 80.8569564819336,
+      "a_after": {
+       "identity": 80.8569564819336,
+       "own": 52.756065368652344,
+       "crossO": 73.55307006835938,
+       "crossK_c2": 70.174072265625,
+       "random": 81.1800765991211
+      }
+     },
+     {
+      "tok": 3780836,
+      "prompt": "<|endoftext|> Sr., was born March 9, 1809, and died Jan. 19, 1887, on the old Christ Homestead, a tract of land that had been in the Christ name for more than a hundred years. He was a farmer all his life. By his wife whose maiden name was Dundore, he had ten children: Louisa m. Levi Staley ; Levi died age five years; Jonathan D. had - Thomas, Mrs. Joseph Leinbach, and Clara; Harrison D. had children -Mary, Alice and Howard; Kate; Aaron D. Had - Monroe, Minerva and Oscar; Sarah; Henry D. has - Helen and Rosa; James D.; and Levi D. had - Verna, Willard and Norma.\n\nJames D. Christ, son of John and father of Evan P., was born in Penn township Nov.18, 1848, and was reared upon the farm, following that vocation until 1896, when he moved to Reading, now residing at No. 200 West Greenwich street, that city. He is a builder and contractor and has",
+      "marked_token": " has",
+      "n_tokens": 230,
+      "a_before": 79.4864730834961,
+      "a_after": {
+       "identity": 79.4864730834961,
+       "own": 47.733985900878906,
+       "crossO": 69.1767349243164,
+       "crossK_c2": 69.0062255859375,
+       "random": 79.4864730834961
+      }
+     },
+     {
+      "tok": 3779490,
+      "prompt": "<|endoftext|> is in the clothing department of G. M. Britton & Co., of Reading (m. Miss Margaret Davis). The family were all brought up in the Baptist faith, while in politics father and sons were for years loyal Democrats.\n\nEllis L. Castor began his business career at an early age as a clerk in a dry goods and grocery store, but was there only a short time. When hardly more than a boy, only fifteen years of age, he was taken into the office of the Reading Cotton Mills as a book-keeper, and from that time, in 1872, he has been regularly promoted. On Aug. 2, 1900, Mr. Smith, who had held the position of superintendent, died, and Mr. Castor was put in his place, which he has ever since filled with the greatest success.\n\nIn 1902 the company was incorporated as the Garner & Co. Mills, though still known as the Reading Cotton Mills. A new power plant had been installed in 1897, with a 750-horse-power Wetherell-Corliss engine, while there are also three 200-horse-power Berry boilers. A cooling pond was built for these, at the same time, and the total cost of",
+      "marked_token": " of",
+      "n_tokens": 257,
+      "a_before": 72.6517333984375,
+      "a_after": {
+       "identity": 72.6517333984375,
+       "own": 48.506919860839844,
+       "crossO": 52.221656799316406,
+       "crossK_c2": 65.16716766357422,
+       "random": 72.6517333984375
+      }
+     },
+     {
+      "tok": 3781110,
+      "prompt": "<|endoftext|> some years he was assessor of Penn Township. With his family he belongs to St. Mark's Reformed Church, Reading. Mr. Christ has been twice married. His first wife, Mary A. E. Obold was born April 26, 1847, in Penn Township, daughter of Joseph and Caroline (Billman) Obold She died March 1, 1897, the mother of Evan P. and Samuel J. (born Oct. 30, 1886). Mr. Christ married (second) Ellen Albert, of Bern Township, and they have one daughter, Anna.\n\nEvan P. Christ, the subject of this sketch, was born in Penn Township Jan. 27, 1873. His early education was obtained in the public schools of his district, and later he attended a subscription school taught by Prof. Michael A. Gruber, at Bernville. In the spring of 1890 he was licensed to teach by Prof. W. M. Zechman superintendent of public schools. He taught his first term at Snyder's school in Penn Township. In the spring of 1891 he attended the Schuylkill Seminary, at Fredericksburg, Lebanon county. In the fall of that same year he",
+      "marked_token": " he",
+      "n_tokens": 257,
+      "a_before": 60.03508377075195,
+      "a_after": {
+       "identity": 60.03508377075195,
+       "own": 32.617069244384766,
+       "crossO": 54.08194351196289,
+       "crossK_c2": 55.484275817871094,
+       "random": 60.03508377075195
+      }
+     }
+    ]
+   },
+   "K_c2": {
+    "cluster": 2,
+    "arms": [
+     "Kown_c2",
+     "reverse_c2"
+    ],
+    "falls": {
+     "Kown_c2": 0.4304659301667546,
+     "reverse_c2": 0.14781355542192892
+    },
+    "contexts": [
+     {
+      "tok": 19373673,
+      "prompt": "<|endoftext|> experiment of the Zionist homeland is now being tried. It is too early to determine fully whether it will work, but it is at least of interest to consider its manifestations so far. My earliest contact with Zionism and Zionist influences in Palestine dates from 1902. When I first visited Palestine, in 1890, the Jews in Jerusalem were almost exclusively of old oriental Sephardic families. Jerusalem was then still the old Jerusalem within the walls. There were no houses without. Jewish colonization, economic and philanthropic in character, had just then begun on the Sharon Plain, but what little there was in the way of colonization was a feeble, unsuccessful exotic\u2014an attempt to replace the persecuted Jews of Russia on the land, where, however, the Jew, unused to manual and especially farm labor, sat under an umbrella to protect himself from the Sun and engaged native Syrians to do the work.\n\nOn my next visit, in 1902, more colonies had been planted, and a serious effort was being made to turn the Jewish colonists into farmers. The majority of the Jews who had come to Palestine, however, were settled about Jerusalem, and the new Jerusalem without the walls was larger, in space at least, than the old Jerusalem within. The Alliance Israelite had",
+      "marked_token": " had",
+      "n_tokens": 257,
+      "a_before": 74.84172821044922,
+      "a_after": {
+       "Kown_c2": 53.425575256347656,
+       "reverse_c2": 55.27206039428711
+      }
+     },
+     {
+      "tok": 19374529,
+      "prompt": "<|endoftext|> Hebrew press contained angry diatribes against the existence of Christian schools and missions. The attitude taken by these Zionists at first alarmed, then aroused and irritated enormously, the native population, both Christian and Moslem, making the Jew an object of dread and hatred as he had never been before. I had opportunities to talk on intimate and friendly terms with leaders in all camps, albeit I was unable, through language difficulties, to communicate with the rank and file as freely as I should like to have done. I myself felt the annoyance and in some places the danger of the animosity aroused. Under government order I was not permitted to visit certain sections of the country on account of the raids or uprisings of the Arabs, partly due to animosity roused by their apprehension of the Jewish invasion, and partly due to banditry, which took advantage of that as an occasion. In other parts it was difficult to travel, because any stranger, unless he could prove the contrary, was suspected of being an agent of the Zionists, spying out the land for possession by the Jews. It was difficult to obtain lodgings or food, and there were sometimes unpleasantly hostile demonstrations on account of these suspicions. Everywhere it was believed that the Jew by unfair means was seeking to",
+      "marked_token": " to",
+      "n_tokens": 257,
+      "a_before": 49.11463165283203,
+      "a_after": {
+       "Kown_c2": 21.48497772216797,
+       "reverse_c2": 43.41664123535156
+      }
+     },
+     {
+      "tok": 19376956,
+      "prompt": "<|endoftext|> excitement. In Moslem towns like Nablus it was openly said in my pres-\nence that no Jew might enter the place and live. The Christians, who had taken no part in the riots, were\nnevertheless to a man in sympathy with the Moslems, and one saw the curious spectacle of Cross and\nCrescent making common cause. It was prophesied that should Sir Herbert come as governor, he would\nnever enter Jerusalem alive. In point of fact he landed at Jaffa and came up to Jerusalem under strong\nguard, *with machine-guns before and behind*, and the following week made a visit to Nablus and Haifa\nin the same manner. That was the situation when I left Palestine. Sir Herbert had at that time just issued his\ndeclaration and his interpretation of the mandate. *English officers and officials almost to a man were\nagainst the Zionist Mandate*, and their utterances in many cases were extraordinarily frank. Some of the\nmost prominent and best-trained sought transfers to other posts because of their feelings on the matter, and\nsome resigned.\n\n\u201cIt has since that time been extremely difficult to obtain reliable information of prevailing conditions. It\nwould seem, however, from all the information I have been able to",
+      "marked_token": " to",
+      "n_tokens": 257,
+      "a_before": 66.97566223144531,
+      "a_after": {
+       "Kown_c2": 51.94489669799805,
+       "reverse_c2": 67.0887222290039
+      }
+     },
+     {
+      "tok": 19374536,
+      "prompt": "<|endoftext|> against the existence of Christian schools and missions. The attitude taken by these Zionists at first alarmed, then aroused and irritated enormously, the native population, both Christian and Moslem, making the Jew an object of dread and hatred as he had never been before. I had opportunities to talk on intimate and friendly terms with leaders in all camps, albeit I was unable, through language difficulties, to communicate with the rank and file as freely as I should like to have done. I myself felt the annoyance and in some places the danger of the animosity aroused. Under government order I was not permitted to visit certain sections of the country on account of the raids or uprisings of the Arabs, partly due to animosity roused by their apprehension of the Jewish invasion, and partly due to banditry, which took advantage of that as an occasion. In other parts it was difficult to travel, because any stranger, unless he could prove the contrary, was suspected of being an agent of the Zionists, spying out the land for possession by the Jews. It was difficult to obtain lodgings or food, and there were sometimes unpleasantly hostile demonstrations on account of these suspicions. Everywhere it was believed that the Jew by unfair means was seeking to oust the true owners and to",
+      "marked_token": " to",
+      "n_tokens": 257,
+      "a_before": 45.76042175292969,
+      "a_after": {
+       "Kown_c2": 21.191553115844727,
+       "reverse_c2": 40.10757827758789
+      }
+     },
+     {
+      "tok": 19374894,
+      "prompt": "<|endoftext|> Jaffa published in the Atlantic Monthly:\n\n\u201c\u2018We are already feeling that we have a government within a government. British officers cannot stand on the right side because they are afraid of being removed from their posts or ticked off.\u2019\u201d\n\n\u201cFrom time immemorial the Jews the world over have contributed for the help of pious Jews in Jerusalem and the other sacred cities, Hebron, Tiberias and Safed, the so-called halukha or dole, in return for which the Jews in those cities were to win merit for themselves and those who contributed to their support by study of the law, prayer and pious observances. St. Paul carried over the same practice into the Christian Church, causing alms to be collected in the different congregations to be transferred to Jerusalem for the benefit and support of the Christians living there. To this day annual collections are taken in the Roman Catholic churches throughout the world which go to the Franciscans for the same use in Jerusalem.\nThe Greeks and Armenians have like customs. In the past there had been no prejudice with regard to these doles, but now, it was claimed, the Zionist committees were using the moneys thus collected or contributed to organize and help their people in a systematized attempt to",
+      "marked_token": " to",
+      "n_tokens": 257,
+      "a_before": 42.770233154296875,
+      "a_after": {
+       "Kown_c2": 17.931922912597656,
+       "reverse_c2": 31.468570709228516
+      }
+     },
+     {
+      "tok": 19374583,
+      "prompt": "<|endoftext|> had never been before. I had opportunities to talk on intimate and friendly terms with leaders in all camps, albeit I was unable, through language difficulties, to communicate with the rank and file as freely as I should like to have done. I myself felt the annoyance and in some places the danger of the animosity aroused. Under government order I was not permitted to visit certain sections of the country on account of the raids or uprisings of the Arabs, partly due to animosity roused by their apprehension of the Jewish invasion, and partly due to banditry, which took advantage of that as an occasion. In other parts it was difficult to travel, because any stranger, unless he could prove the contrary, was suspected of being an agent of the Zionists, spying out the land for possession by the Jews. It was difficult to obtain lodgings or food, and there were sometimes unpleasantly hostile demonstrations on account of these suspicions. Everywhere it was believed that the Jew by unfair means was seeking to oust the true owners and to take possession of their land.\n\n\u201cIn Jerusalem it was asserted that the Zionist funds, or the Jewish funds which the Zionists could influence or control, were used to subsidize Jewish artisans or merchants to underbid Christians and Moslems and thus",
+      "marked_token": " thus",
+      "n_tokens": 257,
+      "a_before": 58.94923400878906,
+      "a_after": {
+       "Kown_c2": 35.83955001831055,
+       "reverse_c2": 51.6806755065918
+      }
+     }
+    ]
+   }
+  }
+ }
+}

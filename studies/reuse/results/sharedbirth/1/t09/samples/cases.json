@@ -1,0 +1,3404 @@
+{
+ "L06N2537+:c2": {
+  "pole": "L06N2537+",
+  "layer": 6,
+  "c": 2,
+  "o_star": 1,
+  "K": [
+   {
+    "c": 3,
+    "sibling": true
+   }
+  ],
+  "sets": {
+   "J": [
+    [
+     4,
+     8096
+    ],
+    [
+     3,
+     7007
+    ],
+    [
+     2,
+     6613
+    ],
+    [
+     5,
+     5475
+    ],
+    [
+     4,
+     8517
+    ],
+    [
+     4,
+     6735
+    ],
+    [
+     2,
+     1336
+    ],
+    [
+     5,
+     9483
+    ],
+    [
+     5,
+     3080
+    ],
+    [
+     1,
+     353
+    ],
+    [
+     3,
+     11005
+    ],
+    [
+     5,
+     5780
+    ],
+    [
+     4,
+     2477
+    ],
+    [
+     2,
+     8968
+    ],
+    [
+     1,
+     7917
+    ],
+    [
+     4,
+     3845
+    ],
+    [
+     3,
+     10520
+    ],
+    [
+     5,
+     1247
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     4,
+     2542
+    ],
+    [
+     4,
+     31
+    ],
+    [
+     2,
+     2148
+    ],
+    [
+     5,
+     10076
+    ],
+    [
+     4,
+     7176
+    ],
+    [
+     2,
+     8163
+    ],
+    [
+     4,
+     9128
+    ],
+    [
+     4,
+     5168
+    ],
+    [
+     4,
+     6533
+    ],
+    [
+     5,
+     4679
+    ],
+    [
+     5,
+     2484
+    ],
+    [
+     4,
+     4589
+    ],
+    [
+     5,
+     9849
+    ],
+    [
+     2,
+     7963
+    ],
+    [
+     4,
+     4405
+    ],
+    [
+     4,
+     5911
+    ],
+    [
+     5,
+     4787
+    ],
+    [
+     2,
+     10742
+    ],
+    [
+     5,
+     6592
+    ],
+    [
+     4,
+     6984
+    ],
+    [
+     5,
+     10992
+    ],
+    [
+     5,
+     9806
+    ],
+    [
+     5,
+     10725
+    ],
+    [
+     5,
+     797
+    ],
+    [
+     4,
+     1075
+    ],
+    [
+     5,
+     10236
+    ],
+    [
+     5,
+     10046
+    ],
+    [
+     5,
+     8094
+    ],
+    [
+     3,
+     619
+    ],
+    [
+     1,
+     5536
+    ],
+    [
+     2,
+     5704
+    ]
+   ],
+   "O": [
+    [
+     4,
+     4917
+    ],
+    [
+     4,
+     707
+    ],
+    [
+     1,
+     873
+    ],
+    [
+     5,
+     136
+    ],
+    [
+     5,
+     9824
+    ],
+    [
+     4,
+     9924
+    ],
+    [
+     4,
+     7707
+    ],
+    [
+     3,
+     7007
+    ],
+    [
+     4,
+     3123
+    ],
+    [
+     2,
+     5920
+    ],
+    [
+     4,
+     7886
+    ],
+    [
+     5,
+     7991
+    ],
+    [
+     5,
+     1247
+    ],
+    [
+     5,
+     2485
+    ],
+    [
+     4,
+     3888
+    ],
+    [
+     3,
+     6145
+    ],
+    [
+     5,
+     4959
+    ],
+    [
+     4,
+     10701
+    ],
+    [
+     4,
+     6247
+    ],
+    [
+     1,
+     8381
+    ],
+    [
+     3,
+     760
+    ],
+    [
+     3,
+     9865
+    ],
+    [
+     1,
+     632
+    ],
+    [
+     2,
+     5351
+    ],
+    [
+     5,
+     8268
+    ],
+    [
+     4,
+     4674
+    ],
+    [
+     5,
+     1304
+    ],
+    [
+     5,
+     2244
+    ],
+    [
+     4,
+     5566
+    ],
+    [
+     4,
+     10987
+    ],
+    [
+     3,
+     10296
+    ],
+    [
+     1,
+     3805
+    ],
+    [
+     5,
+     4376
+    ],
+    [
+     4,
+     10067
+    ],
+    [
+     2,
+     2610
+    ],
+    [
+     5,
+     6528
+    ],
+    [
+     3,
+     247
+    ],
+    [
+     5,
+     9466
+    ],
+    [
+     3,
+     8341
+    ],
+    [
+     5,
+     568
+    ],
+    [
+     5,
+     328
+    ],
+    [
+     5,
+     1837
+    ],
+    [
+     5,
+     10978
+    ],
+    [
+     5,
+     984
+    ],
+    [
+     3,
+     6603
+    ],
+    [
+     5,
+     9453
+    ],
+    [
+     1,
+     316
+    ],
+    [
+     5,
+     10640
+    ],
+    [
+     5,
+     355
+    ],
+    [
+     2,
+     5315
+    ]
+   ],
+   "random": [
+    [
+     4,
+     3513
+    ],
+    [
+     4,
+     323
+    ],
+    [
+     1,
+     192
+    ],
+    [
+     5,
+     2741
+    ],
+    [
+     5,
+     9396
+    ],
+    [
+     4,
+     2654
+    ],
+    [
+     4,
+     674
+    ],
+    [
+     3,
+     1475
+    ],
+    [
+     4,
+     6790
+    ],
+    [
+     2,
+     10940
+    ],
+    [
+     4,
+     2136
+    ],
+    [
+     5,
+     202
+    ],
+    [
+     5,
+     4263
+    ],
+    [
+     5,
+     5832
+    ],
+    [
+     4,
+     7447
+    ],
+    [
+     3,
+     2354
+    ],
+    [
+     5,
+     2600
+    ],
+    [
+     4,
+     2090
+    ],
+    [
+     4,
+     5813
+    ],
+    [
+     1,
+     5818
+    ],
+    [
+     3,
+     153
+    ],
+    [
+     3,
+     7363
+    ],
+    [
+     1,
+     1420
+    ],
+    [
+     2,
+     5854
+    ],
+    [
+     5,
+     3812
+    ],
+    [
+     4,
+     5442
+    ],
+    [
+     5,
+     10631
+    ],
+    [
+     5,
+     6429
+    ],
+    [
+     4,
+     544
+    ],
+    [
+     4,
+     7027
+    ],
+    [
+     3,
+     9354
+    ],
+    [
+     1,
+     6099
+    ],
+    [
+     5,
+     6740
+    ],
+    [
+     4,
+     2826
+    ],
+    [
+     2,
+     7907
+    ],
+    [
+     5,
+     6922
+    ],
+    [
+     3,
+     2247
+    ],
+    [
+     5,
+     589
+    ],
+    [
+     3,
+     10438
+    ],
+    [
+     5,
+     1337
+    ],
+    [
+     5,
+     4914
+    ],
+    [
+     5,
+     1651
+    ],
+    [
+     5,
+     6505
+    ],
+    [
+     5,
+     1316
+    ],
+    [
+     3,
+     3670
+    ],
+    [
+     5,
+     10665
+    ],
+    [
+     1,
+     476
+    ],
+    [
+     5,
+     4635
+    ],
+    [
+     5,
+     4530
+    ],
+    [
+     2,
+     2464
+    ]
+   ],
+   "K_c3": [
+    [
+     4,
+     1197
+    ],
+    [
+     4,
+     8587
+    ],
+    [
+     4,
+     9918
+    ],
+    [
+     4,
+     4405
+    ],
+    [
+     5,
+     9024
+    ],
+    [
+     5,
+     5586
+    ],
+    [
+     5,
+     4376
+    ],
+    [
+     4,
+     336
+    ],
+    [
+     5,
+     4679
+    ],
+    [
+     4,
+     8392
+    ],
+    [
+     5,
+     5040
+    ],
+    [
+     4,
+     9128
+    ],
+    [
+     4,
+     5566
+    ],
+    [
+     4,
+     6735
+    ],
+    [
+     5,
+     9658
+    ],
+    [
+     4,
+     5891
+    ],
+    [
+     3,
+     8139
+    ],
+    [
+     5,
+     4317
+    ],
+    [
+     5,
+     3764
+    ],
+    [
+     4,
+     5824
+    ],
+    [
+     3,
+     4269
+    ],
+    [
+     5,
+     4246
+    ],
+    [
+     5,
+     9715
+    ],
+    [
+     5,
+     5780
+    ],
+    [
+     5,
+     5944
+    ],
+    [
+     4,
+     8274
+    ],
+    [
+     5,
+     4880
+    ],
+    [
+     5,
+     2923
+    ],
+    [
+     5,
+     8965
+    ],
+    [
+     5,
+     5721
+    ],
+    [
+     4,
+     2542
+    ],
+    [
+     2,
+     2148
+    ],
+    [
+     4,
+     4537
+    ],
+    [
+     5,
+     9453
+    ],
+    [
+     5,
+     738
+    ],
+    [
+     5,
+     568
+    ],
+    [
+     4,
+     2825
+    ],
+    [
+     5,
+     1252
+    ],
+    [
+     5,
+     6379
+    ],
+    [
+     5,
+     10894
+    ],
+    [
+     5,
+     328
+    ],
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     6984
+    ],
+    [
+     4,
+     7092
+    ],
+    [
+     4,
+     9276
+    ],
+    [
+     5,
+     10673
+    ],
+    [
+     5,
+     4699
+    ],
+    [
+     4,
+     9038
+    ],
+    [
+     2,
+     2804
+    ],
+    [
+     5,
+     6153
+    ]
+   ]
+  },
+  "reads": {
+   "J": {
+    "cluster": 2,
+    "arms": [
+     "identity",
+     "own",
+     "crossO",
+     "crossK_c3",
+     "random"
+    ],
+    "falls": {
+     "identity": 0.0,
+     "own": 0.44134627867927995,
+     "crossO": 0.04748188156988672,
+     "crossK_c3": 0.057190892253009086,
+     "random": -0.005904049363608188
+    },
+    "contexts": [
+     {
+      "tok": 8701262,
+      "prompt": "<|endoftext|>>WIL</td>\n<td>9</td>\n<td>(d8+4)</td>\n</tr>\n<tr>\n<td>CON</td>\n<td>9</td>\n<td>(2d4+4)</td>\n<td>PER</td>\n<td>9</td>\n<td>(d8+4)</td>\n</tr>\n</tbody>\n</table>\n\n**Durability:** 9/9/5/5\n\n**Move:** sprint 20, run 12, walk 4\n\n**Reaction score:** Ordinary/2\n\n**Last resorts:** 1\n\n**Attacks**\n- Unarmed: 9/4/2\n- Spear*: 8/4/2\n\n---\n\n**Defenses**\n- +1 resistance modifier vs. ranged attacks\n- +1 INT resistance modifier vs. encounter skills\n- Natural armor (Ordinary): d4 (LI), d4 (HI), d4 (En)\n\n**Skills**\n\n**NOTE:** Like humans, exceptional kinori (particularly those engaged in scouting or warfare activities) have abilities and skills that exceed those noted here. See Chapter 10: Game-master Options for an example of a kinori nest guardian and scout.\n\n---\n\nKinori, Blackscales\n\nA few specimens",
+      "marked_token": " specimens",
+      "n_tokens": 257,
+      "a_before": 5.008639335632324,
+      "a_after": {
+       "identity": 5.008639335632324,
+       "own": 2.656769037246704,
+       "crossO": 4.719244956970215,
+       "crossK_c3": 4.966333866119385,
+       "random": 4.97361421585083
+      }
+     },
+     {
+      "tok": 15956879,
+      "prompt": "<|endoftext|>, are well outside plausibility.\n    This won't bother anyone just looking for a fun read, because Kronos Rising delivers on the fun: it has plenty of plot twists, roller-coaster suspense, colorful characters, and action.\u00a0 On that score, I got my money's worth.\n\n    Wednesday, May 14, 2014\n\n    Monk seals: the good, the bad, and the extinct\n\n    There were three species of monk seals, so widely separated that their kinship seemed bizarre - the Caribbean, the Mediterranean, and the Hawaiian. Scientists have now figured out, using DNA from museum specimens of the Caribbean species (believed extinct sine 1952, though it likely lingered past that), that the Mediterranean, the original stock, should have the genus Monachus to itself, while the other two should be in a new genus, Neomonachus. The two surviving species are endangered - the Mediterranean critically so.\n\n    In the case of the Caribbean seal, in 1494,Columbus took note of this animal's abundance.\u00a0 By 1911, humans had found and slaughtered the last known herd near the Yucatan peninsula.\u00a0 The last definite record was from 1952, although sightings of one or two individuals",
+      "marked_token": " individuals",
+      "n_tokens": 257,
+      "a_before": 6.550689220428467,
+      "a_after": {
+       "identity": 6.550689220428467,
+       "own": 3.3453774452209473,
+       "crossO": 6.06785249710083,
+       "crossK_c3": 5.524852752685547,
+       "random": 6.550689220428467
+      }
+     },
+     {
+      "tok": 19153863,
+      "prompt": "<|endoftext|>, and how these differences influence performance on cognitive tasks.\n\n7.3. Conclusions on breed differences in cognition\n\nMany studies that have examined cognition in dogs have identified differences in performance among various breeds, though this has been more common in tasks involving sensitivity to human gestures rather than physical problem solving tasks. Where evidence in breed differences is found in the latter, authors have attributed their findings to breed differences in morphology, whereas in the former breed differences in sensitivity and propensity to follow human cues is attributed to artificial selection in certain breed or breed groups linked to their historical roles. This latter argument should be made with caution, as the intensity of selection for practical purposes has been fading as the importance of dog companionship and breeding for appearance has risen, particularly in Western societies (Svarberg, 2006). Additionally, the lack of breed diversity in cognitive task studies presents another difficulty for making broad inferences about the cognitive abilities of certain breeds and breed groups relative to others. Of the 58 dogs in studies reviewed by Dorey et al. (2009), 19 were retriever or retriever mixes and 17 were German Shepherd Dogs or mixes, followed by 5 Dachshunds, with no other breed represented by more than three subjects. In addition, individual variation",
+      "marked_token": " variation",
+      "n_tokens": 257,
+      "a_before": 1.7501064538955688,
+      "a_after": {
+       "identity": 1.7501064538955688,
+       "own": 1.0720140933990479,
+       "crossO": 1.7501095533370972,
+       "crossK_c3": 1.7288026809692383,
+       "random": 1.7821918725967407
+      }
+     },
+     {
+      "tok": 8703211,
+      "prompt": "<|endoftext|> feet slightly resemble those of dogs or birds, with only a small footpad leading up to a backward-pointing joint.\n\nThe Luciferans continually shine with a faint radiance, shedding light the way humans shed sweat (heavy clothing can mask...\nThis). They are not winged but can fly at a good pace, perhaps under their own power, perhaps through some implanted device.\n\n**Encounter:** Luciferans are curious about humans in the same way that people are curious about monkeys. While amused, they usually prefer to keep their distance. When luciferans do interfere in human affairs, they appear only to lone humans rather than to groups. In a few special cases luciferans are said to have taught Arcane Magic to willing individuals, but Institute efforts to track down the sources of these legends have proven unsuccessful.\n\n**Habitat/Society:** Nothing is known about the structure of luciferan society, except that at some point it was in frequent contact with the Elohim (who now hunt down the luciferans with a fanatical single-mindedness). Certain luciferans do command the respect and allegiance of others, but the nature of their hierarchy remains a mystery.\n\nLuciferans generally possess several items of advanced technology. However, these items vary from individual to individual",
+      "marked_token": " individual",
+      "n_tokens": 257,
+      "a_before": 1.9150272607803345,
+      "a_after": {
+       "identity": 1.9150272607803345,
+       "own": 1.1526890993118286,
+       "crossO": 1.8572896718978882,
+       "crossK_c3": 1.8320204019546509,
+       "random": 1.9150272607803345
+      }
+     },
+     {
+      "tok": 15200346,
+      "prompt": "<|endoftext|> billions and billions of people in this world unknowing about their behaviour. The behaviour understood in the closed corners as being nothing but feeling guilt and deviant about themselves. Kinsey wants to help all of them, through his statistically exhaustive study of sexual history.\n\nWhat a courageous, industrious, open, knowledgeable and passionate man he was. Before venturing out to any one else, he goes through the experiments himself. He as a person of the same specimen",
+      "marked_token": " specimen",
+      "n_tokens": 92,
+      "a_before": 1.651011347770691,
+      "a_after": {
+       "identity": 1.651011347770691,
+       "own": 0.9717479348182678,
+       "crossO": 1.488600730895996,
+       "crossK_c3": 1.5630735158920288,
+       "random": 1.651011347770691
+      }
+     },
+     {
+      "tok": 15941926,
+      "prompt": "<|endoftext|> nearly extinct.\u00a0\n\nMany animals have been killed accidentally in gill nets.\u00a0\u00a0 The Gulf's ecology has suffered due to overfishing and agricultural runoff, and the surviving porpoises' food supply is dwindling.\u00a0\u00a0 The authoritative global source on species status, the Red List of Threatened Species issued by the International Union for Conservation of Nature and Natural Resources (IUCN), lists the animal as \u201cCritically Endangered.\u201d \u00a0This, alas, is an understatement. The vaquita, at this writing, is in terrible straits. The Mexican government sponsored the \u00a0International Committee for the Recovery of the Vaquita (or\u00a0the Comite Internacional para la Recuperacion de la Vaquita (CIRVA)),\u00a0estimated the animal\u2019s numbers had dropped from 245 individuals in 2008 to a mere 97 in 2014.\u00a0\u00a0 The species\u2019 future rests with no more than 25 females of reproductive age. Restrictions on gillnet fishing haven\u2019t been enough to stem the decline, and the species doesn\u2019t exist in captivity.\u00a0 It may not exist in at all by 2020.\nIn 2006, China's freshwater baiji Lipotes vexillifer was declared extinct (a lone individual",
+      "marked_token": " individual",
+      "n_tokens": 257,
+      "a_before": 4.806041240692139,
+      "a_after": {
+       "identity": 4.806041240692139,
+       "own": 2.384920358657837,
+       "crossO": 4.552199363708496,
+       "crossK_c3": 4.130476474761963,
+       "random": 4.806041240692139
+      }
+     },
+     {
+      "tok": 3276302,
+      "prompt": "<|endoftext|> microscopic level. Death due to AD is a prolonged process (~8 years from diagnosis to death), and the neurological deterioration that occurs as the disease progresses is often scored using the global deterioration scale (GDS) of primary degenerative dementias, which ranges from 1 (least) to 7 (worst) in severity. GDS scores in excess of 5 are associated with major loss of macro- and micro-scale brain structure and will be assumed here to represent serious compromises to, or the destruction of personhood.\n\nFigure 14: The histological appearance of the brain in AD is shown in panels b and c above. In many areas of the brain there is virtually complete loss of the neuropil; the synaptic weave that interconnects neurons which can be seen in its normal state in c, the panel at the far left. The majority of the neurons and many of their supporting glial cells have died and been scavenged by macrophages and histiocyytes.\u00a0 There are abundant deposits of proteinaceous plaque containing the\u00a0 neurotoxin protein beta amyloid neurofibrillary tangles which are the remnants of neuronal long processes such as axons and dendrites. The extent and uniformity of the changes seen above varies from patient to patient",
+      "marked_token": " patient",
+      "n_tokens": 257,
+      "a_before": 0.7497749924659729,
+      "a_after": {
+       "identity": 0.7497749924659729,
+       "own": 0.5237786769866943,
+       "crossO": 0.766560971736908,
+       "crossK_c3": 0.70858234167099,
+       "random": 0.7609656453132629
+      }
+     },
+     {
+      "tok": 5412536,
+      "prompt": "<|endoftext|> Community Garden, boasting a chicken pen and fruit-bearing trees of several varieties, again with the aims of education and self-sustainability in mind. More specifically, the Community Garden teaches local residents what is needed to be self-sustainable. You should not be afraid of getting their hands a little dirty, building pig pens, pig housing, shade and weather protection is all part-and-parcel of the outreach experience.\n\n      Regular volunteer beach clean ups are conducted by staff and volunteers along Tofo beach, clearing away micro plastics and nurdles, the small pellets that are the building blocks of all other known plastics. Plastics, especially nurdles are extremely damaging to all marine life, threatening the very existence of some of the rarest ocean dwelling species on the planet.\n    \u2022 Scientific Research\n      Scientific research on the project is conducted using the following three methods:\n\n      Photo Identification\n      Due to the variety of data analysis options that can be drawn from photo identification, this method is an integral part of our scientific research as a whole. Through photo identification we are able to establish individualistic research efforts and data signatures of whale shark spot patterns, whale tales, leopard and tiger shark spots and stripes, manta ray dot signatures and the identification of bull sharks, helping to better identify individual",
+      "marked_token": " individual",
+      "n_tokens": 257,
+      "a_before": 2.4805328845977783,
+      "a_after": {
+       "identity": 2.4805328845977783,
+       "own": 1.0967974662780762,
+       "crossO": 2.3149056434631348,
+       "crossK_c3": 2.1723744869232178,
+       "random": 2.466996192932129
+      }
+     },
+     {
+      "tok": 19148552,
+      "prompt": "<|endoftext|>5; Hart and Miller, 1985), and fearfulness or distress (Goddard and Beilharz, 1985a). We consider three major components of emotional reactivity here.\n\n5.1. Excitability and general activity\n\nSerpell and Hsu (2001) defined a dog high in excitability as, \u201chigh [in] energy, [and having] a very difficult time settling down and behaving quietly for extended periods of time.\u201d (p. 351). Scott and Fuller found clear differences between breeds in their development of directly observable emotional reactions to human beings during social interactions (such as tail wagging, and distress vocalizations). Scott and Fuller measured behavioral and physiological indicators of emotional reactivity between breeds, by presenting dogs with different situations while briefly isolated from humans and conspecifics. An observer rated dogs\u2019 behavioral responses on a 5-point intensity scale. Highly significant differences between all five breeds were found for shock response, escape activity, erect body posture, tremor, investigation, attention to observer, lip licking, vocalization, panting, tail wagging, resistance to forced movement, and biting. Elimination, heart rate change during bell ringing, and handler effect scores were not significantly different between breeds. Individual differences",
+      "marked_token": " differences",
+      "n_tokens": 257,
+      "a_before": 1.5356271266937256,
+      "a_after": {
+       "identity": 1.5356271266937256,
+       "own": 0.7738576531410217,
+       "crossO": 1.5474969148635864,
+       "crossK_c3": 1.5356271266937256,
+       "random": 1.5715172290802002
+      }
+     },
+     {
+      "tok": 19763632,
+      "prompt": "<|endoftext|> Woodpecker**.\n\n![Red-billed Blue Magpie](image)\n\n**Figure 10 - Red-billed Blue Magpie**\n\n**Sunday 29 May, 2016**\n\nWe had an early start to the day, taking the 6.50am super fast train from Nanjing south to the city of Deqing. The destination was the breeding centre for Crested Ibis, a species which almost became extinct in China. The centre is located in a large wetland with a massive rookery of Great Egrets, Little Egrets, Chinese Pond Herons, Black-crowned Night Herons and some established breeding Crested Ibis. We rather bizarrely did not go to the centre itself, but installed ourselves on the balcony of someone\u2019s house in the local village from where we had a panoramic view of the wetlands. Needless to say, it was raining again but we had good scope views of **Crested Ibis** and also added **Intermediate Egret** and **Black Bittern** to the trip list. It is not really possible to know whether the Crested Ibis that you see are birds which have been long established in the wild colony or...\nwhether they were released from the breeding centre last year. We saw several individuals",
+      "marked_token": " individuals",
+      "n_tokens": 257,
+      "a_before": 8.36799430847168,
+      "a_after": {
+       "identity": 8.36799430847168,
+       "own": 4.468516826629639,
+       "crossO": 7.7105207443237305,
+       "crossK_c3": 7.341942310333252,
+       "random": 8.409857749938965
+      }
+     },
+     {
+      "tok": 15903262,
+      "prompt": "<|endoftext|>, body) the blood group whose red cells carry the B antigen\n\nvia WordNet, Princeton University\n\nWords that sound like B\n\nb-52, b.o., ba, baa, baba, babe, baboo, babu, baby, bahai, bai, baobab, bap, baphia, bawbee, bay, bay of ob, baya, bayou, bb, be, beau, bebop, bee, beef, beef up, beefy, beehive, beep, behave, behoove, behove, bevy, bey, bh, bi, bib, biff, bo hai, boa, bob\n\nvia soundex() Hash Matches\n\nNote: If you're looking to improve your vocabulary right now, we highly recommend Ultimate Vocabulary Software.\n\nWord of the Moment\n\ntype genus of the Dendrocolaptidae<|endoftext|>Florida fisherman bags two-headed MUTANT SHARK\n\nZaphod Beeblebrox's worst nightmare\n\nUpdated Pix A Florida fisherman found an unpleasant-looking surprise in the belly of a bull shark he had just caught; a two-headed fetus ready to be born.\n\nTwo-headed Bull Shark\n\nDouble the bite (credit: Journal of Fish Biology)\n\nThe specimen",
+      "marked_token": " specimen",
+      "n_tokens": 257,
+      "a_before": 5.099959850311279,
+      "a_after": {
+       "identity": 5.099959850311279,
+       "own": 2.6184730529785156,
+       "crossO": 4.869802474975586,
+       "crossK_c3": 5.151736259460449,
+       "random": 5.125847816467285
+      }
+     },
+     {
+      "tok": 10691958,
+      "prompt": "<|endoftext|> the next building. To make sure the next building sits relative to the first building in plan, you will need to relocate that project horizontally.\n\nThis operation is more tricky because grabbing the site elements requires care. You not only have to grab your topography, but you also have to grab your property lines, trees, utility poles, and any lines or text that are associated with the site, and then move these as far over as required. Then you relocate the project equally the opposite direction.<|endoftext|>Friday, 15 July 2011\n\nConsidering my next drawing/painting I reflected on how much I enjoyed drawing the Leopard with all of his unique markings and tried to think of another animal whose markings made it unique. There are several, but rummaging through some of my old photo's for inspiration I found this chappy.\n\nSome years ago my family and I were driving slowly around the Woburn Safari Park here in the UK when a small herd of Zebra strolled aimlessly in front of us. It was a great photo opportunity. Zebra's are very social animals spending all their time in herds and they live in small family groups much as we do.\u00a0Each animal's stripes are as distinctive as fingerprints, and no two zebra's are exactly alike",
+      "marked_token": " alike",
+      "n_tokens": 257,
+      "a_before": 2.0312440395355225,
+      "a_after": {
+       "identity": 2.0312440395355225,
+       "own": 1.3636451959609985,
+       "crossO": 1.835010290145874,
+       "crossK_c3": 2.0713343620300293,
+       "random": 2.064941167831421
+      }
+     }
+    ]
+   },
+   "K_c3": {
+    "cluster": 3,
+    "arms": [
+     "Kown_c3",
+     "reverse_c3"
+    ],
+    "falls": {
+     "Kown_c3": 0.7179081731657652,
+     "reverse_c3": 0.14777008972428377
+    },
+    "contexts": [
+     {
+      "tok": 17079937,
+      "prompt": "<|endoftext|> a dog from a rescue is \u2013 for good reason \u2013 difficult. Many rescues refuse to consider people who rent, people who don\u2019t have a fully enclosed backyard, or people who have never cared for a dog (we tick all of those boxes). The rescues that are flexible want to have an interview and a home inspection. They want references. One rescue insisted on an egregious web form that asked for all of my personal information on a non-https page.</p> <p>As much as I\u2019d have liked to rescue a dog, it was much simpler to find a reputable breeder. We found a breeder that was a short drive from our house. We were able to visit all the puppies several times. We met the parents. The breeder kept excellent records going back several generations and was very knowledgable. We signed a contract to the effect that if we were ever to surrender the dog it would be into the breeder\u2019s care: and that was that.</p> <p>We were selective when we met the puppies: carefully observing their demeanor. Being new dog caregivers, we felt that a low-key, even-tempered dog would be best for us and our new canine companion. Bowie seemed like the calmest puppy of the whole litter",
+      "marked_token": " litter",
+      "n_tokens": 257,
+      "a_before": 7.352008819580078,
+      "a_after": {
+       "Kown_c3": 3.4891726970672607,
+       "reverse_c3": 6.612827301025391
+      }
+     },
+     {
+      "tok": 14459126,
+      "prompt": "<|endoftext|> and renovations of all type<|endoftext|>Where do I get the right bulls for my maternal cowherd?\n\nFinding fast-growing, terminal bulls is relatively easy. But good bulls that will make good cows can be a difficult search.\n\nBurke Teichert\u00a0| Jan 03, 2019\n\nLast month I wrote about\u00a0heifer development, suggesting methods different from those typically used. I have since been wondering about the bulls used by most ranchers who produce their own\u00a0replacement heifers. Are those bulls \u201cundoing\u201d most of what the producer is trying to accomplish with his heifer development and selection practices?\n\nLooking back into my own history of cattle breeding, I have become convinced that most of us ranchers have been using terminal matings across our entire herd, except for heifers, since the early 70s when the continental breeds started to arrive in the U.S. It was an easy way to get a nice increase in\u00a0weaning weight.\n\nAt about the same time, progeny testing was becoming popular and many of us got caught up in a race for higher and higher weaning weights which was further facilitated by the advent of EPDs. We did get higher weaning weights because we could always find a bull",
+      "marked_token": " bull",
+      "n_tokens": 248,
+      "a_before": 1.0603584051132202,
+      "a_after": {
+       "Kown_c3": 0.12295960634946823,
+       "reverse_c3": 0.9112696647644043
+      }
+     },
+     {
+      "tok": 15639667,
+      "prompt": "<|endoftext|> moved around a lot since 2011 and made a neat home for himself in the western forests. Since the 1940s, no packs have roamed these remote areas, ripe for a natural predator to keep down elk numbers and balance the system in many ways. OR-7 is the only real name given to this colonist, but I\u0092m sure he has fans- as well as wolf-detractors. He now has pack-status in Oregon, for good or bad!\n\nThe USFWS have been up to the Rogue River-Siskiyou National Forest to check his GPS collar after his thousand mile wandering. The route took in California and possibly Idaho before he returned recently to his home range. His original Imnahafamily from NE Oregon were released in Idaho in the \u009190s, while his beautiful black mate is a big surprise. Her origin is unknown, but hopefully they are not related.\n\nOR-7 has completed his journey without serious injury, being shot, or endangering any farm livestock. Those achievements are not unrelated, of course. The Oregon Cattlemen\u0092s Association and Oregon Wild may be on opposing sides of a fence, but both agree that this wolf has something going for him. 2 members of his Imnaha pack",
+      "marked_token": " pack",
+      "n_tokens": 257,
+      "a_before": 3.421684741973877,
+      "a_after": {
+       "Kown_c3": 1.4062610864639282,
+       "reverse_c3": 3.1165664196014404
+      }
+     },
+     {
+      "tok": 14527133,
+      "prompt": "<|endoftext|> out the November issue of Western Horseman. Subscribe by calling 800-877-5278 or going to the top left of this page and clicking on the subscription link of your choice.\n\nYou can still purchase issue from QHJ\n\nQHJ pg1QHJ pg 2QHJ pg 3QHJ pg 4\n\nTraining Buffalo in Pennsylvania!\n\nI had to e-mail you and tell you that I really liked your video on training Buffalo. I started training mine and following your guidlines. It was so easy that I would not have believed it if I did not see it for myself. As I told you my indoor is only 45X65 so I was skeptical as to how this was going to work in such close quarters. I put the 3 of them out there last week and rode a horse around them\u2026In less than 15 minutes they were comfortable in the center of the pen with their tails down. The one hiefer even came up to the horse and sniffed noses? I guess they are happy with their environment. Yesterday, I started the one on one training\u2026Again, They were perfect. Each one faced up to the horse after only a few turns. The bull worked the best. The heifers",
+      "marked_token": "ifers",
+      "n_tokens": 257,
+      "a_before": 1.6019210815429688,
+      "a_after": {
+       "Kown_c3": 0.10572271049022675,
+       "reverse_c3": 1.3291579484939575
+      }
+     },
+     {
+      "tok": 4146241,
+      "prompt": "<|endoftext|> you\u2019ll see how excited they are to be out and grazing in the fresh air once again.\n\nSpring the busiest time of the year for farmers, with lots going on outside in the fields as well as in the farmyard. Those with livestock will be busy with cows producing their calves in March and April. When you see the calves out in the fields with their mothers, you\u2019ll notice that each calf has its ears tagged. Each identity tag will correspond with a passport as a further means of future identification.\n\nMost of us are familiar with seeing lambs in the fields in late spring, but did you know that lambing can start as early as December and go on to as late as June. It varies according to where the farm is located within the UK and the breed of sheep too.\n\nDepending on the type of farm and where it is, lambing can take place either inside warm and spacious barns or outdoors in the fields. It\u2019s common for first-time mums to be brought inside to lamb so the farmer and his or her team can keep a close eye on them and give them a hand if needed. They\u2019ll need to be on hand throughout the day and night to ensure things go smoothly. First-time mums are more likely to give birth to a single lamb",
+      "marked_token": " lamb",
+      "n_tokens": 257,
+      "a_before": 5.038963317871094,
+      "a_after": {
+       "Kown_c3": 3.3143551349639893,
+       "reverse_c3": 4.147907257080078
+      }
+     },
+     {
+      "tok": 17868162,
+      "prompt": "<|endoftext|> the 28 000-hectare concession as we drove to camp. The landscape was varied and diverse and changed in the blink of an eye from wooded islands to tranquil waterways to pristine floodplains. Once we arrived at camp, we were warmly greeted by the camp staff and shown around. Shortly after arriving, the tell-tale bellow of buffalo was heard in the palm thickets in front of camp \u2013 a herd of no less than 150 buffalo had just arrived at the waterhole for their midday drink.\n\nI spent the early afternoon walking around camp looking for some avian treats, and that is exactly what I found, with some of the more interesting species being coppery-tailed coucal, Hartlaub\u2019s babbler and wattled crane.\n\nAs we departed on the afternoon game drive, we were greeted by a small breeding herd of elephant down at the vehicle turning circle that were feeding on the palm nuts from the makulani palms. It was great to watch the larger females in the herd shake the palms, which subsequently dumped a rain of palm nuts to the ground, in turn eagerly snapped up by the younger members of the herd.\n\nOur guide, Luke told us that the Chitabe Pride of lion had killed a large kudu bull",
+      "marked_token": " bull",
+      "n_tokens": 257,
+      "a_before": 1.738731861114502,
+      "a_after": {
+       "Kown_c3": 0.5082511305809021,
+       "reverse_c3": 1.5193668603897095
+      }
+     },
+     {
+      "tok": 14458945,
+      "prompt": "<|endoftext|> and renovations of all type<|endoftext|>Where do I get the right bulls for my maternal cowherd?\n\nFinding fast-growing, terminal bulls is relatively easy. But good bulls that will make good cows can be a difficult search.\n\nBurke Teichert\u00a0| Jan 03, 2019\n\nLast month I wrote about\u00a0heifer",
+      "marked_token": "ifer",
+      "n_tokens": 67,
+      "a_before": 0.6818810701370239,
+      "a_after": {
+       "Kown_c3": 0.038339562714099884,
+       "reverse_c3": 0.6296089887619019
+      }
+     },
+     {
+      "tok": 19647937,
+      "prompt": "<|endoftext|> sandgrouse, Giant Eagle and Pearl-spotted Owls, and a large numbers of hornbill species.\n\nOn your second day here, enjoy a full day excursion to Nxai Pans National Park and the famous Baobab tree forest known as Baines. Here one can witness the typical Kalahari Plains wildlife characteristic of the desert regions. Large herds of springbok, oryx (gemsbok) and eland all year round and during the summer season (green season) zebra and wildebeest can be seen en masse as the migration takes them to the open pans of water and sweet grasses. Departure from Leroo La Tau is in the early morning and the full day is spent exploring the region before returning to the lodge at sunset.\n\nRhino populations are steadily growing in Botswana and there\u2019s a huge relocation of rhino into the country from neighboring South Africa. Desert & Delta Safaris is very proactively involved in Botswana\u2019s Rhino Relocation and Reintroduction Project with the Department of Wildlife in Botswana and have safely been introducing rhino to the region and seen the rhino population establish itself in Makgadikgadi Pans National Park for the first time in over 200 years. Two females",
+      "marked_token": " females",
+      "n_tokens": 257,
+      "a_before": 2.4550650119781494,
+      "a_after": {
+       "Kown_c3": 0.915867030620575,
+       "reverse_c3": 1.6554595232009888
+      }
+     },
+     {
+      "tok": 14523421,
+      "prompt": "<|endoftext|> video for us to share with people\u00a0who wanted to use buffalo or bison in their horse training programs. We just heard too many horror stories not to try and help the bison. \u00a0In the original video we covered health, sales and feeding. We have edited those subjects out, as things have changed over the years. How to train the calves is still pretty much the same and we hope you find this video helpful in your process. We are always here to help, where bison are involved.\n\nMarch 6, 2017 12:46 am\n\nLOMETA \u2014 Thousands of years before Spanish settlers introduced cattle to this land of extremes now called Texas, another cloven-hoofed mammal roamed the open range unfettered. Comanche Indians called these animals tasiwoo. Early pioneers incorrectly dubbed them buffalo. During the late 19th century, in a campaign to subjugate Native Americans, hunters almost slaughtered them into extinction.\n\nBut today the American bison is thriving in numbers, not just on public, but private land as well. And some ranchers here in Central Texas are making a small, but important, contribution to the growing number.\n\nStacy Pauly and her father, Dave Smith, bought a bison bull",
+      "marked_token": " bull",
+      "n_tokens": 257,
+      "a_before": 0.4133903980255127,
+      "a_after": {
+       "Kown_c3": 0.013047579675912857,
+       "reverse_c3": 0.3813813328742981
+      }
+     },
+     {
+      "tok": 14451564,
+      "prompt": "<|endoftext|> growing battery sector in Europe.\u201d\n\nThe refinery is equipped to produce nickel in cathodes, briquettes, crystallised salts and solution, and cobalt in crystallised sulphate and in solution.\n\nIn a press statement, Nornickel said: \u201cThe production process is based on sulphuric acid leaching of nickel semi-products, a modern, high-tech approach that enables over 98% extraction rate and is a perfect fit for the production of battery-grade nickel and cobalt.\u201d\n\nNornickel is a member of the Responsible Sourcing Blockchain Network (RSBN) and European Battery Alliance.<|endoftext|>EPDs for Beef Cattle: Pros and\u00a0Cons\n\nEPDs for Beef Cattle: Pros and Cons\n\nNow that you know the basics of how EPDs work, let\u2019s take a look at the advantages and disadvantages of this breeding tool.\u00a0 How can you maximize its potential without running into its pitfalls?\n\n  \u2022 Proven effectiveness.\u00a0 EPDs work.\u00a0 If a producer has a goal, using EPDs to make breeding selections is a proven way to reach that goal and meet the demands of the market.\n  \u2022 Objectivity.\u00a0 An EPD is what it is what it is.\u00a0 No matter how much a producer tends to favor one bull",
+      "marked_token": " bull",
+      "n_tokens": 257,
+      "a_before": 1.2432714700698853,
+      "a_after": {
+       "Kown_c3": 0.10647541284561157,
+       "reverse_c3": 1.022040605545044
+      }
+     },
+     {
+      "tok": 15639440,
+      "prompt": "<|endoftext|> one year postdoctoral fellowship in National Industrial Research Institute of Nagoya (Japan), Dr. Polyakov as a Visiting Professor performed joint project with University of Alabama and University of Utah (USA). The areas of his interest are drug delivery systems and the role of free radicals in biology and medicine. He is the authors of more than 80 scientific papers in these areas.<|endoftext|>Earth Times Logo\nRSS Feed Google+ Facebook Twitter Linked In Pinterest\n\nWolfing it in Oregon\n\nBy Paul Robinson - 08 Jan 2015 11:41:0 GMT\nWolfing it in Oregon\n\nThe sight of large, and small, wild animals is absent from most nations and their national consciousness. We need a revival of village, city, state and national wild images, at least to encourage our offspring to consider the current lack of balance in their environment! Cub and mother image; Credit: \u00a9 Shutterstock\n\nOn June 2, 2014, the first cubs of Oregon\u0092s wandering grey wolf, Canis lupus, were reported in the Cascade Mountains. Their birth should have been in April. This adventurous guy has moved around a lot since 2011 and made a neat home for himself in the western forests. Since the 1940s, no packs",
+      "marked_token": " packs",
+      "n_tokens": 257,
+      "a_before": 3.8508248329162598,
+      "a_after": {
+       "Kown_c3": 0.8380281925201416,
+       "reverse_c3": 3.2380101680755615
+      }
+     },
+     {
+      "tok": 17868153,
+      "prompt": "<|endoftext|>abe airstrip, we immediately got to enjoy the 28 000-hectare concession as we drove to camp. The landscape was varied and diverse and changed in the blink of an eye from wooded islands to tranquil waterways to pristine floodplains. Once we arrived at camp, we were warmly greeted by the camp staff and shown around. Shortly after arriving, the tell-tale bellow of buffalo was heard in the palm thickets in front of camp \u2013 a herd of no less than 150 buffalo had just arrived at the waterhole for their midday drink.\n\nI spent the early afternoon walking around camp looking for some avian treats, and that is exactly what I found, with some of the more interesting species being coppery-tailed coucal, Hartlaub\u2019s babbler and wattled crane.\n\nAs we departed on the afternoon game drive, we were greeted by a small breeding herd of elephant down at the vehicle turning circle that were feeding on the palm nuts from the makulani palms. It was great to watch the larger females in the herd shake the palms, which subsequently dumped a rain of palm nuts to the ground, in turn eagerly snapped up by the younger members of the herd.\n\nOur guide, Luke told us that the Chitabe Pride",
+      "marked_token": " Pride",
+      "n_tokens": 257,
+      "a_before": 2.499148368835449,
+      "a_after": {
+       "Kown_c3": 1.5080101490020752,
+       "reverse_c3": 2.117305040359497
+      }
+     }
+    ]
+   }
+  }
+ },
+ "L06N2537+:c3": {
+  "pole": "L06N2537+",
+  "layer": 6,
+  "c": 3,
+  "o_star": 1,
+  "K": [
+   {
+    "c": 2,
+    "sibling": true
+   }
+  ],
+  "sets": {
+   "J": [
+    [
+     4,
+     1197
+    ],
+    [
+     4,
+     8587
+    ],
+    [
+     4,
+     9918
+    ],
+    [
+     4,
+     4405
+    ],
+    [
+     5,
+     9024
+    ],
+    [
+     5,
+     5586
+    ],
+    [
+     5,
+     4376
+    ],
+    [
+     4,
+     336
+    ],
+    [
+     5,
+     4679
+    ],
+    [
+     4,
+     8392
+    ],
+    [
+     5,
+     5040
+    ],
+    [
+     4,
+     9128
+    ],
+    [
+     4,
+     5566
+    ],
+    [
+     4,
+     6735
+    ],
+    [
+     5,
+     9658
+    ],
+    [
+     4,
+     5891
+    ],
+    [
+     3,
+     8139
+    ],
+    [
+     5,
+     4317
+    ],
+    [
+     5,
+     3764
+    ],
+    [
+     4,
+     5824
+    ],
+    [
+     3,
+     4269
+    ],
+    [
+     5,
+     4246
+    ],
+    [
+     5,
+     9715
+    ],
+    [
+     5,
+     5780
+    ],
+    [
+     5,
+     5944
+    ],
+    [
+     4,
+     8274
+    ],
+    [
+     5,
+     4880
+    ],
+    [
+     5,
+     2923
+    ],
+    [
+     5,
+     8965
+    ],
+    [
+     5,
+     5721
+    ],
+    [
+     4,
+     2542
+    ],
+    [
+     2,
+     2148
+    ],
+    [
+     4,
+     4537
+    ],
+    [
+     5,
+     9453
+    ],
+    [
+     5,
+     738
+    ],
+    [
+     5,
+     568
+    ],
+    [
+     4,
+     2825
+    ],
+    [
+     5,
+     1252
+    ],
+    [
+     5,
+     6379
+    ],
+    [
+     5,
+     10894
+    ],
+    [
+     5,
+     328
+    ],
+    [
+     3,
+     3365
+    ],
+    [
+     4,
+     6984
+    ],
+    [
+     4,
+     7092
+    ],
+    [
+     4,
+     9276
+    ],
+    [
+     5,
+     10673
+    ],
+    [
+     5,
+     4699
+    ],
+    [
+     4,
+     9038
+    ],
+    [
+     2,
+     2804
+    ],
+    [
+     5,
+     6153
+    ]
+   ],
+   "O": [
+    [
+     4,
+     4917
+    ],
+    [
+     4,
+     707
+    ],
+    [
+     1,
+     873
+    ],
+    [
+     5,
+     136
+    ],
+    [
+     5,
+     9824
+    ],
+    [
+     4,
+     9924
+    ],
+    [
+     4,
+     7707
+    ],
+    [
+     3,
+     7007
+    ],
+    [
+     4,
+     3123
+    ],
+    [
+     2,
+     5920
+    ],
+    [
+     4,
+     7886
+    ],
+    [
+     5,
+     7991
+    ],
+    [
+     5,
+     1247
+    ],
+    [
+     5,
+     2485
+    ],
+    [
+     4,
+     3888
+    ],
+    [
+     3,
+     6145
+    ],
+    [
+     5,
+     4959
+    ],
+    [
+     4,
+     10701
+    ],
+    [
+     4,
+     6247
+    ],
+    [
+     1,
+     8381
+    ],
+    [
+     3,
+     760
+    ],
+    [
+     3,
+     9865
+    ],
+    [
+     1,
+     632
+    ],
+    [
+     2,
+     5351
+    ],
+    [
+     5,
+     8268
+    ],
+    [
+     4,
+     4674
+    ],
+    [
+     5,
+     1304
+    ],
+    [
+     5,
+     2244
+    ],
+    [
+     4,
+     5566
+    ],
+    [
+     4,
+     10987
+    ],
+    [
+     3,
+     10296
+    ],
+    [
+     1,
+     3805
+    ],
+    [
+     5,
+     4376
+    ],
+    [
+     4,
+     10067
+    ],
+    [
+     2,
+     2610
+    ],
+    [
+     5,
+     6528
+    ],
+    [
+     3,
+     247
+    ],
+    [
+     5,
+     9466
+    ],
+    [
+     3,
+     8341
+    ],
+    [
+     5,
+     568
+    ],
+    [
+     5,
+     328
+    ],
+    [
+     5,
+     1837
+    ],
+    [
+     5,
+     10978
+    ],
+    [
+     5,
+     984
+    ],
+    [
+     3,
+     6603
+    ],
+    [
+     5,
+     9453
+    ],
+    [
+     1,
+     316
+    ],
+    [
+     5,
+     10640
+    ],
+    [
+     5,
+     355
+    ],
+    [
+     2,
+     5315
+    ]
+   ],
+   "random": [
+    [
+     4,
+     3513
+    ],
+    [
+     4,
+     323
+    ],
+    [
+     1,
+     192
+    ],
+    [
+     5,
+     2741
+    ],
+    [
+     5,
+     9396
+    ],
+    [
+     4,
+     2654
+    ],
+    [
+     4,
+     674
+    ],
+    [
+     3,
+     1475
+    ],
+    [
+     4,
+     6790
+    ],
+    [
+     2,
+     10940
+    ],
+    [
+     4,
+     2136
+    ],
+    [
+     5,
+     202
+    ],
+    [
+     5,
+     4263
+    ],
+    [
+     5,
+     5832
+    ],
+    [
+     4,
+     7447
+    ],
+    [
+     3,
+     2354
+    ],
+    [
+     5,
+     2600
+    ],
+    [
+     4,
+     2090
+    ],
+    [
+     4,
+     5813
+    ],
+    [
+     1,
+     5818
+    ],
+    [
+     3,
+     153
+    ],
+    [
+     3,
+     7363
+    ],
+    [
+     1,
+     1420
+    ],
+    [
+     2,
+     5854
+    ],
+    [
+     5,
+     3812
+    ],
+    [
+     4,
+     5442
+    ],
+    [
+     5,
+     10631
+    ],
+    [
+     5,
+     6429
+    ],
+    [
+     4,
+     544
+    ],
+    [
+     4,
+     7027
+    ],
+    [
+     3,
+     9354
+    ],
+    [
+     1,
+     6099
+    ],
+    [
+     5,
+     6740
+    ],
+    [
+     4,
+     2826
+    ],
+    [
+     2,
+     7907
+    ],
+    [
+     5,
+     6922
+    ],
+    [
+     3,
+     2247
+    ],
+    [
+     5,
+     589
+    ],
+    [
+     3,
+     10438
+    ],
+    [
+     5,
+     1337
+    ],
+    [
+     5,
+     4914
+    ],
+    [
+     5,
+     1651
+    ],
+    [
+     5,
+     6505
+    ],
+    [
+     5,
+     1316
+    ],
+    [
+     3,
+     3670
+    ],
+    [
+     5,
+     10665
+    ],
+    [
+     1,
+     476
+    ],
+    [
+     5,
+     4635
+    ],
+    [
+     5,
+     4530
+    ],
+    [
+     2,
+     2464
+    ]
+   ],
+   "K_c2": [
+    [
+     4,
+     8096
+    ],
+    [
+     3,
+     7007
+    ],
+    [
+     2,
+     6613
+    ],
+    [
+     5,
+     5475
+    ],
+    [
+     4,
+     8517
+    ],
+    [
+     4,
+     6735
+    ],
+    [
+     2,
+     1336
+    ],
+    [
+     5,
+     9483
+    ],
+    [
+     5,
+     3080
+    ],
+    [
+     1,
+     353
+    ],
+    [
+     3,
+     11005
+    ],
+    [
+     5,
+     5780
+    ],
+    [
+     4,
+     2477
+    ],
+    [
+     2,
+     8968
+    ],
+    [
+     1,
+     7917
+    ],
+    [
+     4,
+     3845
+    ],
+    [
+     3,
+     10520
+    ],
+    [
+     5,
+     1247
+    ],
+    [
+     4,
+     1540
+    ],
+    [
+     4,
+     2542
+    ],
+    [
+     4,
+     31
+    ],
+    [
+     2,
+     2148
+    ],
+    [
+     5,
+     10076
+    ],
+    [
+     4,
+     7176
+    ],
+    [
+     2,
+     8163
+    ],
+    [
+     4,
+     9128
+    ],
+    [
+     4,
+     5168
+    ],
+    [
+     4,
+     6533
+    ],
+    [
+     5,
+     4679
+    ],
+    [
+     5,
+     2484
+    ],
+    [
+     4,
+     4589
+    ],
+    [
+     5,
+     9849
+    ],
+    [
+     2,
+     7963
+    ],
+    [
+     4,
+     4405
+    ],
+    [
+     4,
+     5911
+    ],
+    [
+     5,
+     4787
+    ],
+    [
+     2,
+     10742
+    ],
+    [
+     5,
+     6592
+    ],
+    [
+     4,
+     6984
+    ],
+    [
+     5,
+     10992
+    ],
+    [
+     5,
+     9806
+    ],
+    [
+     5,
+     10725
+    ],
+    [
+     5,
+     797
+    ],
+    [
+     4,
+     1075
+    ],
+    [
+     5,
+     10236
+    ],
+    [
+     5,
+     10046
+    ],
+    [
+     5,
+     8094
+    ],
+    [
+     3,
+     619
+    ],
+    [
+     1,
+     5536
+    ],
+    [
+     2,
+     5704
+    ]
+   ]
+  },
+  "reads": {
+   "J": {
+    "cluster": 3,
+    "arms": [
+     "identity",
+     "own",
+     "crossO",
+     "crossK_c2",
+     "random"
+    ],
+    "falls": {
+     "identity": 0.0,
+     "own": 0.7179081731657652,
+     "crossO": 0.08861801033381488,
+     "crossK_c2": 0.14777008972428377,
+     "random": -0.0039038232310535724
+    },
+    "contexts": [
+     {
+      "tok": 17079937,
+      "prompt": "<|endoftext|> a dog from a rescue is \u2013 for good reason \u2013 difficult. Many rescues refuse to consider people who rent, people who don\u2019t have a fully enclosed backyard, or people who have never cared for a dog (we tick all of those boxes). The rescues that are flexible want to have an interview and a home inspection. They want references. One rescue insisted on an egregious web form that asked for all of my personal information on a non-https page.</p> <p>As much as I\u2019d have liked to rescue a dog, it was much simpler to find a reputable breeder. We found a breeder that was a short drive from our house. We were able to visit all the puppies several times. We met the parents. The breeder kept excellent records going back several generations and was very knowledgable. We signed a contract to the effect that if we were ever to surrender the dog it would be into the breeder\u2019s care: and that was that.</p> <p>We were selective when we met the puppies: carefully observing their demeanor. Being new dog caregivers, we felt that a low-key, even-tempered dog would be best for us and our new canine companion. Bowie seemed like the calmest puppy of the whole litter",
+      "marked_token": " litter",
+      "n_tokens": 257,
+      "a_before": 7.352008819580078,
+      "a_after": {
+       "identity": 7.352008819580078,
+       "own": 3.4891726970672607,
+       "crossO": 6.144882678985596,
+       "crossK_c2": 6.612827301025391,
+       "random": 7.401684761047363
+      }
+     },
+     {
+      "tok": 14459126,
+      "prompt": "<|endoftext|> and renovations of all type<|endoftext|>Where do I get the right bulls for my maternal cowherd?\n\nFinding fast-growing, terminal bulls is relatively easy. But good bulls that will make good cows can be a difficult search.\n\nBurke Teichert\u00a0| Jan 03, 2019\n\nLast month I wrote about\u00a0heifer development, suggesting methods different from those typically used. I have since been wondering about the bulls used by most ranchers who produce their own\u00a0replacement heifers. Are those bulls \u201cundoing\u201d most of what the producer is trying to accomplish with his heifer development and selection practices?\n\nLooking back into my own history of cattle breeding, I have become convinced that most of us ranchers have been using terminal matings across our entire herd, except for heifers, since the early 70s when the continental breeds started to arrive in the U.S. It was an easy way to get a nice increase in\u00a0weaning weight.\n\nAt about the same time, progeny testing was becoming popular and many of us got caught up in a race for higher and higher weaning weights which was further facilitated by the advent of EPDs. We did get higher weaning weights because we could always find a bull",
+      "marked_token": " bull",
+      "n_tokens": 248,
+      "a_before": 1.0603584051132202,
+      "a_after": {
+       "identity": 1.0603584051132202,
+       "own": 0.12295960634946823,
+       "crossO": 0.9906880259513855,
+       "crossK_c2": 0.9112696647644043,
+       "random": 1.05128014087677
+      }
+     },
+     {
+      "tok": 15639667,
+      "prompt": "<|endoftext|> moved around a lot since 2011 and made a neat home for himself in the western forests. Since the 1940s, no packs have roamed these remote areas, ripe for a natural predator to keep down elk numbers and balance the system in many ways. OR-7 is the only real name given to this colonist, but I\u0092m sure he has fans- as well as wolf-detractors. He now has pack-status in Oregon, for good or bad!\n\nThe USFWS have been up to the Rogue River-Siskiyou National Forest to check his GPS collar after his thousand mile wandering. The route took in California and possibly Idaho before he returned recently to his home range. His original Imnahafamily from NE Oregon were released in Idaho in the \u009190s, while his beautiful black mate is a big surprise. Her origin is unknown, but hopefully they are not related.\n\nOR-7 has completed his journey without serious injury, being shot, or endangering any farm livestock. Those achievements are not unrelated, of course. The Oregon Cattlemen\u0092s Association and Oregon Wild may be on opposing sides of a fence, but both agree that this wolf has something going for him. 2 members of his Imnaha pack",
+      "marked_token": " pack",
+      "n_tokens": 257,
+      "a_before": 3.421684741973877,
+      "a_after": {
+       "identity": 3.421684741973877,
+       "own": 1.4062610864639282,
+       "crossO": 3.0486509799957275,
+       "crossK_c2": 3.1165664196014404,
+       "random": 3.4425716400146484
+      }
+     },
+     {
+      "tok": 14527133,
+      "prompt": "<|endoftext|> out the November issue of Western Horseman. Subscribe by calling 800-877-5278 or going to the top left of this page and clicking on the subscription link of your choice.\n\nYou can still purchase issue from QHJ\n\nQHJ pg1QHJ pg 2QHJ pg 3QHJ pg 4\n\nTraining Buffalo in Pennsylvania!\n\nI had to e-mail you and tell you that I really liked your video on training Buffalo. I started training mine and following your guidlines. It was so easy that I would not have believed it if I did not see it for myself. As I told you my indoor is only 45X65 so I was skeptical as to how this was going to work in such close quarters. I put the 3 of them out there last week and rode a horse around them\u2026In less than 15 minutes they were comfortable in the center of the pen with their tails down. The one hiefer even came up to the horse and sniffed noses? I guess they are happy with their environment. Yesterday, I started the one on one training\u2026Again, They were perfect. Each one faced up to the horse after only a few turns. The bull worked the best. The heifers",
+      "marked_token": "ifers",
+      "n_tokens": 257,
+      "a_before": 1.6019210815429688,
+      "a_after": {
+       "identity": 1.6019210815429688,
+       "own": 0.10572271049022675,
+       "crossO": 1.3965131044387817,
+       "crossK_c2": 1.3291579484939575,
+       "random": 1.5873581171035767
+      }
+     },
+     {
+      "tok": 4146241,
+      "prompt": "<|endoftext|> you\u2019ll see how excited they are to be out and grazing in the fresh air once again.\n\nSpring the busiest time of the year for farmers, with lots going on outside in the fields as well as in the farmyard. Those with livestock will be busy with cows producing their calves in March and April. When you see the calves out in the fields with their mothers, you\u2019ll notice that each calf has its ears tagged. Each identity tag will correspond with a passport as a further means of future identification.\n\nMost of us are familiar with seeing lambs in the fields in late spring, but did you know that lambing can start as early as December and go on to as late as June. It varies according to where the farm is located within the UK and the breed of sheep too.\n\nDepending on the type of farm and where it is, lambing can take place either inside warm and spacious barns or outdoors in the fields. It\u2019s common for first-time mums to be brought inside to lamb so the farmer and his or her team can keep a close eye on them and give them a hand if needed. They\u2019ll need to be on hand throughout the day and night to ensure things go smoothly. First-time mums are more likely to give birth to a single lamb",
+      "marked_token": " lamb",
+      "n_tokens": 257,
+      "a_before": 5.038963317871094,
+      "a_after": {
+       "identity": 5.038963317871094,
+       "own": 3.3143551349639893,
+       "crossO": 4.849788188934326,
+       "crossK_c2": 4.147907257080078,
+       "random": 5.091941833496094
+      }
+     },
+     {
+      "tok": 17868162,
+      "prompt": "<|endoftext|> the 28 000-hectare concession as we drove to camp. The landscape was varied and diverse and changed in the blink of an eye from wooded islands to tranquil waterways to pristine floodplains. Once we arrived at camp, we were warmly greeted by the camp staff and shown around. Shortly after arriving, the tell-tale bellow of buffalo was heard in the palm thickets in front of camp \u2013 a herd of no less than 150 buffalo had just arrived at the waterhole for their midday drink.\n\nI spent the early afternoon walking around camp looking for some avian treats, and that is exactly what I found, with some of the more interesting species being coppery-tailed coucal, Hartlaub\u2019s babbler and wattled crane.\n\nAs we departed on the afternoon game drive, we were greeted by a small breeding herd of elephant down at the vehicle turning circle that were feeding on the palm nuts from the makulani palms. It was great to watch the larger females in the herd shake the palms, which subsequently dumped a rain of palm nuts to the ground, in turn eagerly snapped up by the younger members of the herd.\n\nOur guide, Luke told us that the Chitabe Pride of lion had killed a large kudu bull",
+      "marked_token": " bull",
+      "n_tokens": 257,
+      "a_before": 1.738731861114502,
+      "a_after": {
+       "identity": 1.738731861114502,
+       "own": 0.5082511305809021,
+       "crossO": 1.6499100923538208,
+       "crossK_c2": 1.5193668603897095,
+       "random": 1.7621132135391235
+      }
+     },
+     {
+      "tok": 14458945,
+      "prompt": "<|endoftext|> and renovations of all type<|endoftext|>Where do I get the right bulls for my maternal cowherd?\n\nFinding fast-growing, terminal bulls is relatively easy. But good bulls that will make good cows can be a difficult search.\n\nBurke Teichert\u00a0| Jan 03, 2019\n\nLast month I wrote about\u00a0heifer",
+      "marked_token": "ifer",
+      "n_tokens": 67,
+      "a_before": 0.6818810701370239,
+      "a_after": {
+       "identity": 0.6818810701370239,
+       "own": 0.038339562714099884,
+       "crossO": 0.5825768709182739,
+       "crossK_c2": 0.6296089887619019,
+       "random": 0.6787080764770508
+      }
+     },
+     {
+      "tok": 19647937,
+      "prompt": "<|endoftext|> sandgrouse, Giant Eagle and Pearl-spotted Owls, and a large numbers of hornbill species.\n\nOn your second day here, enjoy a full day excursion to Nxai Pans National Park and the famous Baobab tree forest known as Baines. Here one can witness the typical Kalahari Plains wildlife characteristic of the desert regions. Large herds of springbok, oryx (gemsbok) and eland all year round and during the summer season (green season) zebra and wildebeest can be seen en masse as the migration takes them to the open pans of water and sweet grasses. Departure from Leroo La Tau is in the early morning and the full day is spent exploring the region before returning to the lodge at sunset.\n\nRhino populations are steadily growing in Botswana and there\u2019s a huge relocation of rhino into the country from neighboring South Africa. Desert & Delta Safaris is very proactively involved in Botswana\u2019s Rhino Relocation and Reintroduction Project with the Department of Wildlife in Botswana and have safely been introducing rhino to the region and seen the rhino population establish itself in Makgadikgadi Pans National Park for the first time in over 200 years. Two females",
+      "marked_token": " females",
+      "n_tokens": 257,
+      "a_before": 2.4550650119781494,
+      "a_after": {
+       "identity": 2.4550650119781494,
+       "own": 0.915867030620575,
+       "crossO": 2.3169894218444824,
+       "crossK_c2": 1.6554595232009888,
+       "random": 2.4410362243652344
+      }
+     },
+     {
+      "tok": 14523421,
+      "prompt": "<|endoftext|> video for us to share with people\u00a0who wanted to use buffalo or bison in their horse training programs. We just heard too many horror stories not to try and help the bison. \u00a0In the original video we covered health, sales and feeding. We have edited those subjects out, as things have changed over the years. How to train the calves is still pretty much the same and we hope you find this video helpful in your process. We are always here to help, where bison are involved.\n\nMarch 6, 2017 12:46 am\n\nLOMETA \u2014 Thousands of years before Spanish settlers introduced cattle to this land of extremes now called Texas, another cloven-hoofed mammal roamed the open range unfettered. Comanche Indians called these animals tasiwoo. Early pioneers incorrectly dubbed them buffalo. During the late 19th century, in a campaign to subjugate Native Americans, hunters almost slaughtered them into extinction.\n\nBut today the American bison is thriving in numbers, not just on public, but private land as well. And some ranchers here in Central Texas are making a small, but important, contribution to the growing number.\n\nStacy Pauly and her father, Dave Smith, bought a bison bull",
+      "marked_token": " bull",
+      "n_tokens": 257,
+      "a_before": 0.4133903980255127,
+      "a_after": {
+       "identity": 0.4133903980255127,
+       "own": 0.013047579675912857,
+       "crossO": 0.39324668049812317,
+       "crossK_c2": 0.3813813328742981,
+       "random": 0.4236496388912201
+      }
+     },
+     {
+      "tok": 14451564,
+      "prompt": "<|endoftext|> growing battery sector in Europe.\u201d\n\nThe refinery is equipped to produce nickel in cathodes, briquettes, crystallised salts and solution, and cobalt in crystallised sulphate and in solution.\n\nIn a press statement, Nornickel said: \u201cThe production process is based on sulphuric acid leaching of nickel semi-products, a modern, high-tech approach that enables over 98% extraction rate and is a perfect fit for the production of battery-grade nickel and cobalt.\u201d\n\nNornickel is a member of the Responsible Sourcing Blockchain Network (RSBN) and European Battery Alliance.<|endoftext|>EPDs for Beef Cattle: Pros and\u00a0Cons\n\nEPDs for Beef Cattle: Pros and Cons\n\nNow that you know the basics of how EPDs work, let\u2019s take a look at the advantages and disadvantages of this breeding tool.\u00a0 How can you maximize its potential without running into its pitfalls?\n\n  \u2022 Proven effectiveness.\u00a0 EPDs work.\u00a0 If a producer has a goal, using EPDs to make breeding selections is a proven way to reach that goal and meet the demands of the market.\n  \u2022 Objectivity.\u00a0 An EPD is what it is what it is.\u00a0 No matter how much a producer tends to favor one bull",
+      "marked_token": " bull",
+      "n_tokens": 257,
+      "a_before": 1.2432714700698853,
+      "a_after": {
+       "identity": 1.2432714700698853,
+       "own": 0.10647541284561157,
+       "crossO": 1.0852904319763184,
+       "crossK_c2": 1.022040605545044,
+       "random": 1.2614213228225708
+      }
+     },
+     {
+      "tok": 15639440,
+      "prompt": "<|endoftext|> one year postdoctoral fellowship in National Industrial Research Institute of Nagoya (Japan), Dr. Polyakov as a Visiting Professor performed joint project with University of Alabama and University of Utah (USA). The areas of his interest are drug delivery systems and the role of free radicals in biology and medicine. He is the authors of more than 80 scientific papers in these areas.<|endoftext|>Earth Times Logo\nRSS Feed Google+ Facebook Twitter Linked In Pinterest\n\nWolfing it in Oregon\n\nBy Paul Robinson - 08 Jan 2015 11:41:0 GMT\nWolfing it in Oregon\n\nThe sight of large, and small, wild animals is absent from most nations and their national consciousness. We need a revival of village, city, state and national wild images, at least to encourage our offspring to consider the current lack of balance in their environment! Cub and mother image; Credit: \u00a9 Shutterstock\n\nOn June 2, 2014, the first cubs of Oregon\u0092s wandering grey wolf, Canis lupus, were reported in the Cascade Mountains. Their birth should have been in April. This adventurous guy has moved around a lot since 2011 and made a neat home for himself in the western forests. Since the 1940s, no packs",
+      "marked_token": " packs",
+      "n_tokens": 257,
+      "a_before": 3.8508248329162598,
+      "a_after": {
+       "identity": 3.8508248329162598,
+       "own": 0.8380281925201416,
+       "crossO": 3.5392203330993652,
+       "crossK_c2": 3.2380101680755615,
+       "random": 3.805553674697876
+      }
+     },
+     {
+      "tok": 17868153,
+      "prompt": "<|endoftext|>abe airstrip, we immediately got to enjoy the 28 000-hectare concession as we drove to camp. The landscape was varied and diverse and changed in the blink of an eye from wooded islands to tranquil waterways to pristine floodplains. Once we arrived at camp, we were warmly greeted by the camp staff and shown around. Shortly after arriving, the tell-tale bellow of buffalo was heard in the palm thickets in front of camp \u2013 a herd of no less than 150 buffalo had just arrived at the waterhole for their midday drink.\n\nI spent the early afternoon walking around camp looking for some avian treats, and that is exactly what I found, with some of the more interesting species being coppery-tailed coucal, Hartlaub\u2019s babbler and wattled crane.\n\nAs we departed on the afternoon game drive, we were greeted by a small breeding herd of elephant down at the vehicle turning circle that were feeding on the palm nuts from the makulani palms. It was great to watch the larger females in the herd shake the palms, which subsequently dumped a rain of palm nuts to the ground, in turn eagerly snapped up by the younger members of the herd.\n\nOur guide, Luke told us that the Chitabe Pride",
+      "marked_token": " Pride",
+      "n_tokens": 257,
+      "a_before": 2.499148368835449,
+      "a_after": {
+       "identity": 2.499148368835449,
+       "own": 1.5080101490020752,
+       "crossO": 2.3765432834625244,
+       "crossK_c2": 2.117305040359497,
+       "random": 2.525099754333496
+      }
+     }
+    ]
+   },
+   "K_c2": {
+    "cluster": 2,
+    "arms": [
+     "Kown_c2",
+     "reverse_c2"
+    ],
+    "falls": {
+     "Kown_c2": 0.44134627867927995,
+     "reverse_c2": 0.057190892253009086
+    },
+    "contexts": [
+     {
+      "tok": 8701262,
+      "prompt": "<|endoftext|>>WIL</td>\n<td>9</td>\n<td>(d8+4)</td>\n</tr>\n<tr>\n<td>CON</td>\n<td>9</td>\n<td>(2d4+4)</td>\n<td>PER</td>\n<td>9</td>\n<td>(d8+4)</td>\n</tr>\n</tbody>\n</table>\n\n**Durability:** 9/9/5/5\n\n**Move:** sprint 20, run 12, walk 4\n\n**Reaction score:** Ordinary/2\n\n**Last resorts:** 1\n\n**Attacks**\n- Unarmed: 9/4/2\n- Spear*: 8/4/2\n\n---\n\n**Defenses**\n- +1 resistance modifier vs. ranged attacks\n- +1 INT resistance modifier vs. encounter skills\n- Natural armor (Ordinary): d4 (LI), d4 (HI), d4 (En)\n\n**Skills**\n\n**NOTE:** Like humans, exceptional kinori (particularly those engaged in scouting or warfare activities) have abilities and skills that exceed those noted here. See Chapter 10: Game-master Options for an example of a kinori nest guardian and scout.\n\n---\n\nKinori, Blackscales\n\nA few specimens",
+      "marked_token": " specimens",
+      "n_tokens": 257,
+      "a_before": 5.008639335632324,
+      "a_after": {
+       "Kown_c2": 2.656769037246704,
+       "reverse_c2": 4.966333866119385
+      }
+     },
+     {
+      "tok": 15956879,
+      "prompt": "<|endoftext|>, are well outside plausibility.\n    This won't bother anyone just looking for a fun read, because Kronos Rising delivers on the fun: it has plenty of plot twists, roller-coaster suspense, colorful characters, and action.\u00a0 On that score, I got my money's worth.\n\n    Wednesday, May 14, 2014\n\n    Monk seals: the good, the bad, and the extinct\n\n    There were three species of monk seals, so widely separated that their kinship seemed bizarre - the Caribbean, the Mediterranean, and the Hawaiian. Scientists have now figured out, using DNA from museum specimens of the Caribbean species (believed extinct sine 1952, though it likely lingered past that), that the Mediterranean, the original stock, should have the genus Monachus to itself, while the other two should be in a new genus, Neomonachus. The two surviving species are endangered - the Mediterranean critically so.\n\n    In the case of the Caribbean seal, in 1494,Columbus took note of this animal's abundance.\u00a0 By 1911, humans had found and slaughtered the last known herd near the Yucatan peninsula.\u00a0 The last definite record was from 1952, although sightings of one or two individuals",
+      "marked_token": " individuals",
+      "n_tokens": 257,
+      "a_before": 6.550689220428467,
+      "a_after": {
+       "Kown_c2": 3.3453774452209473,
+       "reverse_c2": 5.524852752685547
+      }
+     },
+     {
+      "tok": 19153863,
+      "prompt": "<|endoftext|>, and how these differences influence performance on cognitive tasks.\n\n7.3. Conclusions on breed differences in cognition\n\nMany studies that have examined cognition in dogs have identified differences in performance among various breeds, though this has been more common in tasks involving sensitivity to human gestures rather than physical problem solving tasks. Where evidence in breed differences is found in the latter, authors have attributed their findings to breed differences in morphology, whereas in the former breed differences in sensitivity and propensity to follow human cues is attributed to artificial selection in certain breed or breed groups linked to their historical roles. This latter argument should be made with caution, as the intensity of selection for practical purposes has been fading as the importance of dog companionship and breeding for appearance has risen, particularly in Western societies (Svarberg, 2006). Additionally, the lack of breed diversity in cognitive task studies presents another difficulty for making broad inferences about the cognitive abilities of certain breeds and breed groups relative to others. Of the 58 dogs in studies reviewed by Dorey et al. (2009), 19 were retriever or retriever mixes and 17 were German Shepherd Dogs or mixes, followed by 5 Dachshunds, with no other breed represented by more than three subjects. In addition, individual variation",
+      "marked_token": " variation",
+      "n_tokens": 257,
+      "a_before": 1.7501064538955688,
+      "a_after": {
+       "Kown_c2": 1.0720140933990479,
+       "reverse_c2": 1.7288026809692383
+      }
+     },
+     {
+      "tok": 8703211,
+      "prompt": "<|endoftext|> feet slightly resemble those of dogs or birds, with only a small footpad leading up to a backward-pointing joint.\n\nThe Luciferans continually shine with a faint radiance, shedding light the way humans shed sweat (heavy clothing can mask...\nThis). They are not winged but can fly at a good pace, perhaps under their own power, perhaps through some implanted device.\n\n**Encounter:** Luciferans are curious about humans in the same way that people are curious about monkeys. While amused, they usually prefer to keep their distance. When luciferans do interfere in human affairs, they appear only to lone humans rather than to groups. In a few special cases luciferans are said to have taught Arcane Magic to willing individuals, but Institute efforts to track down the sources of these legends have proven unsuccessful.\n\n**Habitat/Society:** Nothing is known about the structure of luciferan society, except that at some point it was in frequent contact with the Elohim (who now hunt down the luciferans with a fanatical single-mindedness). Certain luciferans do command the respect and allegiance of others, but the nature of their hierarchy remains a mystery.\n\nLuciferans generally possess several items of advanced technology. However, these items vary from individual to individual",
+      "marked_token": " individual",
+      "n_tokens": 257,
+      "a_before": 1.9150272607803345,
+      "a_after": {
+       "Kown_c2": 1.1526890993118286,
+       "reverse_c2": 1.8320204019546509
+      }
+     },
+     {
+      "tok": 15200346,
+      "prompt": "<|endoftext|> billions and billions of people in this world unknowing about their behaviour. The behaviour understood in the closed corners as being nothing but feeling guilt and deviant about themselves. Kinsey wants to help all of them, through his statistically exhaustive study of sexual history.\n\nWhat a courageous, industrious, open, knowledgeable and passionate man he was. Before venturing out to any one else, he goes through the experiments himself. He as a person of the same specimen",
+      "marked_token": " specimen",
+      "n_tokens": 92,
+      "a_before": 1.651011347770691,
+      "a_after": {
+       "Kown_c2": 0.9717479348182678,
+       "reverse_c2": 1.5630735158920288
+      }
+     },
+     {
+      "tok": 15941926,
+      "prompt": "<|endoftext|> nearly extinct.\u00a0\n\nMany animals have been killed accidentally in gill nets.\u00a0\u00a0 The Gulf's ecology has suffered due to overfishing and agricultural runoff, and the surviving porpoises' food supply is dwindling.\u00a0\u00a0 The authoritative global source on species status, the Red List of Threatened Species issued by the International Union for Conservation of Nature and Natural Resources (IUCN), lists the animal as \u201cCritically Endangered.\u201d \u00a0This, alas, is an understatement. The vaquita, at this writing, is in terrible straits. The Mexican government sponsored the \u00a0International Committee for the Recovery of the Vaquita (or\u00a0the Comite Internacional para la Recuperacion de la Vaquita (CIRVA)),\u00a0estimated the animal\u2019s numbers had dropped from 245 individuals in 2008 to a mere 97 in 2014.\u00a0\u00a0 The species\u2019 future rests with no more than 25 females of reproductive age. Restrictions on gillnet fishing haven\u2019t been enough to stem the decline, and the species doesn\u2019t exist in captivity.\u00a0 It may not exist in at all by 2020.\nIn 2006, China's freshwater baiji Lipotes vexillifer was declared extinct (a lone individual",
+      "marked_token": " individual",
+      "n_tokens": 257,
+      "a_before": 4.806041240692139,
+      "a_after": {
+       "Kown_c2": 2.384920358657837,
+       "reverse_c2": 4.130476474761963
+      }
+     },
+     {
+      "tok": 3276302,
+      "prompt": "<|endoftext|> microscopic level. Death due to AD is a prolonged process (~8 years from diagnosis to death), and the neurological deterioration that occurs as the disease progresses is often scored using the global deterioration scale (GDS) of primary degenerative dementias, which ranges from 1 (least) to 7 (worst) in severity. GDS scores in excess of 5 are associated with major loss of macro- and micro-scale brain structure and will be assumed here to represent serious compromises to, or the destruction of personhood.\n\nFigure 14: The histological appearance of the brain in AD is shown in panels b and c above. In many areas of the brain there is virtually complete loss of the neuropil; the synaptic weave that interconnects neurons which can be seen in its normal state in c, the panel at the far left. The majority of the neurons and many of their supporting glial cells have died and been scavenged by macrophages and histiocyytes.\u00a0 There are abundant deposits of proteinaceous plaque containing the\u00a0 neurotoxin protein beta amyloid neurofibrillary tangles which are the remnants of neuronal long processes such as axons and dendrites. The extent and uniformity of the changes seen above varies from patient to patient",
+      "marked_token": " patient",
+      "n_tokens": 257,
+      "a_before": 0.7497749924659729,
+      "a_after": {
+       "Kown_c2": 0.5237786769866943,
+       "reverse_c2": 0.70858234167099
+      }
+     },
+     {
+      "tok": 5412536,
+      "prompt": "<|endoftext|> Community Garden, boasting a chicken pen and fruit-bearing trees of several varieties, again with the aims of education and self-sustainability in mind. More specifically, the Community Garden teaches local residents what is needed to be self-sustainable. You should not be afraid of getting their hands a little dirty, building pig pens, pig housing, shade and weather protection is all part-and-parcel of the outreach experience.\n\n      Regular volunteer beach clean ups are conducted by staff and volunteers along Tofo beach, clearing away micro plastics and nurdles, the small pellets that are the building blocks of all other known plastics. Plastics, especially nurdles are extremely damaging to all marine life, threatening the very existence of some of the rarest ocean dwelling species on the planet.\n    \u2022 Scientific Research\n      Scientific research on the project is conducted using the following three methods:\n\n      Photo Identification\n      Due to the variety of data analysis options that can be drawn from photo identification, this method is an integral part of our scientific research as a whole. Through photo identification we are able to establish individualistic research efforts and data signatures of whale shark spot patterns, whale tales, leopard and tiger shark spots and stripes, manta ray dot signatures and the identification of bull sharks, helping to better identify individual",
+      "marked_token": " individual",
+      "n_tokens": 257,
+      "a_before": 2.4805328845977783,
+      "a_after": {
+       "Kown_c2": 1.0967974662780762,
+       "reverse_c2": 2.1723744869232178
+      }
+     },
+     {
+      "tok": 19148552,
+      "prompt": "<|endoftext|>5; Hart and Miller, 1985), and fearfulness or distress (Goddard and Beilharz, 1985a). We consider three major components of emotional reactivity here.\n\n5.1. Excitability and general activity\n\nSerpell and Hsu (2001) defined a dog high in excitability as, \u201chigh [in] energy, [and having] a very difficult time settling down and behaving quietly for extended periods of time.\u201d (p. 351). Scott and Fuller found clear differences between breeds in their development of directly observable emotional reactions to human beings during social interactions (such as tail wagging, and distress vocalizations). Scott and Fuller measured behavioral and physiological indicators of emotional reactivity between breeds, by presenting dogs with different situations while briefly isolated from humans and conspecifics. An observer rated dogs\u2019 behavioral responses on a 5-point intensity scale. Highly significant differences between all five breeds were found for shock response, escape activity, erect body posture, tremor, investigation, attention to observer, lip licking, vocalization, panting, tail wagging, resistance to forced movement, and biting. Elimination, heart rate change during bell ringing, and handler effect scores were not significantly different between breeds. Individual differences",
+      "marked_token": " differences",
+      "n_tokens": 257,
+      "a_before": 1.5356271266937256,
+      "a_after": {
+       "Kown_c2": 0.7738576531410217,
+       "reverse_c2": 1.5356271266937256
+      }
+     },
+     {
+      "tok": 19763632,
+      "prompt": "<|endoftext|> Woodpecker**.\n\n![Red-billed Blue Magpie](image)\n\n**Figure 10 - Red-billed Blue Magpie**\n\n**Sunday 29 May, 2016**\n\nWe had an early start to the day, taking the 6.50am super fast train from Nanjing south to the city of Deqing. The destination was the breeding centre for Crested Ibis, a species which almost became extinct in China. The centre is located in a large wetland with a massive rookery of Great Egrets, Little Egrets, Chinese Pond Herons, Black-crowned Night Herons and some established breeding Crested Ibis. We rather bizarrely did not go to the centre itself, but installed ourselves on the balcony of someone\u2019s house in the local village from where we had a panoramic view of the wetlands. Needless to say, it was raining again but we had good scope views of **Crested Ibis** and also added **Intermediate Egret** and **Black Bittern** to the trip list. It is not really possible to know whether the Crested Ibis that you see are birds which have been long established in the wild colony or...\nwhether they were released from the breeding centre last year. We saw several individuals",
+      "marked_token": " individuals",
+      "n_tokens": 257,
+      "a_before": 8.36799430847168,
+      "a_after": {
+       "Kown_c2": 4.468516826629639,
+       "reverse_c2": 7.341942310333252
+      }
+     },
+     {
+      "tok": 15903262,
+      "prompt": "<|endoftext|>, body) the blood group whose red cells carry the B antigen\n\nvia WordNet, Princeton University\n\nWords that sound like B\n\nb-52, b.o., ba, baa, baba, babe, baboo, babu, baby, bahai, bai, baobab, bap, baphia, bawbee, bay, bay of ob, baya, bayou, bb, be, beau, bebop, bee, beef, beef up, beefy, beehive, beep, behave, behoove, behove, bevy, bey, bh, bi, bib, biff, bo hai, boa, bob\n\nvia soundex() Hash Matches\n\nNote: If you're looking to improve your vocabulary right now, we highly recommend Ultimate Vocabulary Software.\n\nWord of the Moment\n\ntype genus of the Dendrocolaptidae<|endoftext|>Florida fisherman bags two-headed MUTANT SHARK\n\nZaphod Beeblebrox's worst nightmare\n\nUpdated Pix A Florida fisherman found an unpleasant-looking surprise in the belly of a bull shark he had just caught; a two-headed fetus ready to be born.\n\nTwo-headed Bull Shark\n\nDouble the bite (credit: Journal of Fish Biology)\n\nThe specimen",
+      "marked_token": " specimen",
+      "n_tokens": 257,
+      "a_before": 5.099959850311279,
+      "a_after": {
+       "Kown_c2": 2.6184730529785156,
+       "reverse_c2": 5.151736259460449
+      }
+     },
+     {
+      "tok": 10691958,
+      "prompt": "<|endoftext|> the next building. To make sure the next building sits relative to the first building in plan, you will need to relocate that project horizontally.\n\nThis operation is more tricky because grabbing the site elements requires care. You not only have to grab your topography, but you also have to grab your property lines, trees, utility poles, and any lines or text that are associated with the site, and then move these as far over as required. Then you relocate the project equally the opposite direction.<|endoftext|>Friday, 15 July 2011\n\nConsidering my next drawing/painting I reflected on how much I enjoyed drawing the Leopard with all of his unique markings and tried to think of another animal whose markings made it unique. There are several, but rummaging through some of my old photo's for inspiration I found this chappy.\n\nSome years ago my family and I were driving slowly around the Woburn Safari Park here in the UK when a small herd of Zebra strolled aimlessly in front of us. It was a great photo opportunity. Zebra's are very social animals spending all their time in herds and they live in small family groups much as we do.\u00a0Each animal's stripes are as distinctive as fingerprints, and no two zebra's are exactly alike",
+      "marked_token": " alike",
+      "n_tokens": 257,
+      "a_before": 2.0312440395355225,
+      "a_after": {
+       "Kown_c2": 1.3636451959609985,
+       "reverse_c2": 2.0713343620300293
+      }
+     }
+    ]
+   }
+  }
+ },
+ "L10N5687+:c1": {
+  "pole": "L10N5687+",
+  "layer": 10,
+  "c": 1,
+  "o_star": 0,
+  "K": [
+   {
+    "c": 3,
+    "sibling": true
+   }
+  ],
+  "sets": {
+   "J": [
+    [
+     7,
+     8470
+    ],
+    [
+     9,
+     8329
+    ],
+    [
+     3,
+     959
+    ],
+    [
+     9,
+     6024
+    ],
+    [
+     6,
+     5280
+    ],
+    [
+     8,
+     108
+    ],
+    [
+     7,
+     8302
+    ],
+    [
+     7,
+     7141
+    ],
+    [
+     2,
+     7229
+    ],
+    [
+     5,
+     4627
+    ],
+    [
+     5,
+     8048
+    ],
+    [
+     9,
+     2957
+    ],
+    [
+     7,
+     9803
+    ],
+    [
+     6,
+     2890
+    ],
+    [
+     7,
+     9615
+    ],
+    [
+     8,
+     4419
+    ],
+    [
+     7,
+     10515
+    ],
+    [
+     9,
+     10448
+    ],
+    [
+     7,
+     4659
+    ],
+    [
+     7,
+     8103
+    ],
+    [
+     6,
+     10844
+    ],
+    [
+     6,
+     8477
+    ],
+    [
+     6,
+     5350
+    ],
+    [
+     4,
+     3698
+    ],
+    [
+     8,
+     429
+    ],
+    [
+     9,
+     6047
+    ],
+    [
+     9,
+     1272
+    ],
+    [
+     8,
+     4430
+    ],
+    [
+     8,
+     3504
+    ],
+    [
+     6,
+     8683
+    ],
+    [
+     8,
+     240
+    ],
+    [
+     7,
+     526
+    ],
+    [
+     7,
+     5502
+    ],
+    [
+     8,
+     1285
+    ],
+    [
+     7,
+     6034
+    ],
+    [
+     8,
+     10665
+    ],
+    [
+     9,
+     2001
+    ],
+    [
+     7,
+     3211
+    ],
+    [
+     6,
+     9346
+    ],
+    [
+     4,
+     6984
+    ],
+    [
+     4,
+     224
+    ],
+    [
+     5,
+     7076
+    ],
+    [
+     7,
+     3784
+    ],
+    [
+     1,
+     242
+    ],
+    [
+     4,
+     4727
+    ],
+    [
+     6,
+     5950
+    ],
+    [
+     6,
+     5261
+    ],
+    [
+     9,
+     9792
+    ],
+    [
+     5,
+     10979
+    ],
+    [
+     7,
+     9120
+    ]
+   ],
+   "O": [
+    [
+     9,
+     6105
+    ],
+    [
+     8,
+     240
+    ],
+    [
+     9,
+     6024
+    ],
+    [
+     9,
+     9803
+    ],
+    [
+     5,
+     287
+    ],
+    [
+     7,
+     8470
+    ],
+    [
+     8,
+     10665
+    ],
+    [
+     7,
+     9574
+    ],
+    [
+     7,
+     3180
+    ],
+    [
+     9,
+     7467
+    ],
+    [
+     7,
+     9682
+    ],
+    [
+     8,
+     6526
+    ],
+    [
+     7,
+     5952
+    ],
+    [
+     8,
+     5939
+    ],
+    [
+     8,
+     1154
+    ],
+    [
+     6,
+     1474
+    ],
+    [
+     6,
+     5120
+    ],
+    [
+     8,
+     6557
+    ],
+    [
+     8,
+     4321
+    ],
+    [
+     9,
+     8293
+    ],
+    [
+     9,
+     8291
+    ],
+    [
+     6,
+     1131
+    ],
+    [
+     6,
+     185
+    ],
+    [
+     8,
+     10350
+    ],
+    [
+     9,
+     1091
+    ],
+    [
+     9,
+     265
+    ],
+    [
+     6,
+     8477
+    ],
+    [
+     8,
+     8660
+    ],
+    [
+     9,
+     9568
+    ],
+    [
+     3,
+     959
+    ],
+    [
+     4,
+     4727
+    ],
+    [
+     3,
+     4287
+    ],
+    [
+     7,
+     8108
+    ],
+    [
+     6,
+     2076
+    ],
+    [
+     7,
+     937
+    ],
+    [
+     7,
+     350
+    ],
+    [
+     9,
+     9489
+    ],
+    [
+     8,
+     4222
+    ],
+    [
+     9,
+     4831
+    ],
+    [
+     8,
+     10011
+    ],
+    [
+     9,
+     7318
+    ],
+    [
+     6,
+     5357
+    ],
+    [
+     6,
+     7028
+    ],
+    [
+     8,
+     3689
+    ],
+    [
+     7,
+     2457
+    ],
+    [
+     9,
+     279
+    ],
+    [
+     8,
+     6359
+    ],
+    [
+     8,
+     6680
+    ],
+    [
+     4,
+     6984
+    ],
+    [
+     8,
+     4460
+    ]
+   ],
+   "random": [
+    [
+     9,
+     9886
+    ],
+    [
+     8,
+     5208
+    ],
+    [
+     9,
+     9500
+    ],
+    [
+     9,
+     4551
+    ],
+    [
+     5,
+     908
+    ],
+    [
+     7,
+     4499
+    ],
+    [
+     8,
+     8884
+    ],
+    [
+     7,
+     9638
+    ],
+    [
+     7,
+     1412
+    ],
+    [
+     9,
+     7960
+    ],
+    [
+     7,
+     1685
+    ],
+    [
+     8,
+     6044
+    ],
+    [
+     7,
+     9326
+    ],
+    [
+     8,
+     8799
+    ],
+    [
+     8,
+     8118
+    ],
+    [
+     6,
+     2122
+    ],
+    [
+     6,
+     6374
+    ],
+    [
+     8,
+     5604
+    ],
+    [
+     8,
+     6217
+    ],
+    [
+     9,
+     4265
+    ],
+    [
+     9,
+     10628
+    ],
+    [
+     6,
+     2854
+    ],
+    [
+     6,
+     5085
+    ],
+    [
+     8,
+     5401
+    ],
+    [
+     9,
+     8212
+    ],
+    [
+     9,
+     7348
+    ],
+    [
+     6,
+     3161
+    ],
+    [
+     8,
+     6711
+    ],
+    [
+     9,
+     3158
+    ],
+    [
+     3,
+     4732
+    ],
+    [
+     4,
+     10087
+    ],
+    [
+     3,
+     5380
+    ],
+    [
+     7,
+     7880
+    ],
+    [
+     6,
+     2525
+    ],
+    [
+     7,
+     6045
+    ],
+    [
+     7,
+     1202
+    ],
+    [
+     9,
+     3976
+    ],
+    [
+     8,
+     6758
+    ],
+    [
+     9,
+     4970
+    ],
+    [
+     8,
+     8737
+    ],
+    [
+     9,
+     8559
+    ],
+    [
+     6,
+     3354
+    ],
+    [
+     6,
+     3691
+    ],
+    [
+     8,
+     9194
+    ],
+    [
+     7,
+     1001
+    ],
+    [
+     9,
+     4878
+    ],
+    [
+     8,
+     6156
+    ],
+    [
+     8,
+     9600
+    ],
+    [
+     4,
+     4791
+    ],
+    [
+     8,
+     1598
+    ]
+   ],
+   "K_c3": [
+    [
+     7,
+     350
+    ],
+    [
+     8,
+     240
+    ],
+    [
+     9,
+     9803
+    ],
+    [
+     6,
+     8477
+    ],
+    [
+     7,
+     8470
+    ],
+    [
+     9,
+     6024
+    ],
+    [
+     7,
+     4246
+    ],
+    [
+     8,
+     4430
+    ],
+    [
+     9,
+     1299
+    ],
+    [
+     8,
+     429
+    ],
+    [
+     9,
+     4725
+    ],
+    [
+     7,
+     7141
+    ],
+    [
+     9,
+     6504
+    ],
+    [
+     6,
+     10143
+    ],
+    [
+     9,
+     400
+    ],
+    [
+     5,
+     3835
+    ],
+    [
+     9,
+     571
+    ],
+    [
+     8,
+     5123
+    ],
+    [
+     5,
+     412
+    ],
+    [
+     7,
+     958
+    ],
+    [
+     9,
+     3998
+    ],
+    [
+     8,
+     8592
+    ],
+    [
+     9,
+     8156
+    ],
+    [
+     9,
+     10856
+    ],
+    [
+     5,
+     113
+    ],
+    [
+     7,
+     8192
+    ],
+    [
+     4,
+     8317
+    ],
+    [
+     3,
+     474
+    ],
+    [
+     8,
+     4968
+    ],
+    [
+     1,
+     4037
+    ],
+    [
+     9,
+     6476
+    ],
+    [
+     9,
+     7285
+    ],
+    [
+     8,
+     7161
+    ],
+    [
+     7,
+     8042
+    ],
+    [
+     5,
+     3377
+    ],
+    [
+     6,
+     7585
+    ],
+    [
+     3,
+     920
+    ],
+    [
+     6,
+     10271
+    ],
+    [
+     7,
+     2421
+    ],
+    [
+     8,
+     3688
+    ],
+    [
+     9,
+     10644
+    ],
+    [
+     9,
+     9568
+    ],
+    [
+     8,
+     3563
+    ],
+    [
+     8,
+     7019
+    ],
+    [
+     9,
+     5273
+    ],
+    [
+     9,
+     6826
+    ],
+    [
+     7,
+     223
+    ],
+    [
+     7,
+     2560
+    ],
+    [
+     6,
+     10233
+    ],
+    [
+     7,
+     8716
+    ]
+   ]
+  },
+  "reads": {
+   "J": {
+    "cluster": 1,
+    "arms": [
+     "identity",
+     "own",
+     "crossO",
+     "crossK_c3",
+     "random"
+    ],
+    "falls": {
+     "identity": 0.0,
+     "own": 0.6794901007900641,
+     "crossO": 0.27463895223039575,
+     "crossK_c3": 0.1469926577793407,
+     "random": 0.00507512617135971
+    },
+    "contexts": [
+     {
+      "tok": 6076177,
+      "prompt": "<|endoftext|> attentive to him. Michael and Kamden describe Koen as \"happy, playful, kind, and chubby.\" Michael, Kamden, and Koen love each other very much.\n\nKamden wants to have a nice family that will adopt him and his brothers. He will do well with a family that will be patient during the transition period. His family will be willing to work one-on-one with him in building trust and ensuring he continues to work through his feelings of anger and disappointment. Kamden has shown signs of resentment towards his brothers at times and will benefit from consistent reassurance from his forever family. Families residing in Texas are preferred.\n\nHost: ws1.elevati.net<|endoftext|>\u9996\u9875 \u4f5c\u6587\u82f1\u8bed\u4f5c\u6587\u6b63\u6587\n\n\u4e2d\u8003\u751f\u4f18\u79c0\u82f1\u8bed\u4f5c\u6587\u7b80\u77ed\u7684\n\nonly \u82f1\u8bed\u4f5c\u6587 2021-08-20 04:03:09 67 0\n\n\u3000\u3000\u540c\u5b66\u4eec\u8981\u662f\u89c9\u5f97\u82f1\u8bed\u7684\u4f5c\u6587\u5f88\u96be\u5b66\u4e60\u7684\u8bdd\u5c31\u8981\u591a\u82b1\u529f\u592b\u4e86\uff0c\u4eca\u5929\u5c0f\u7f16\u5c31\u7ed9\u5927\u5bb6\u770b\u770b\u82f1\u8bed\u4f5c\u6587\uff0c\u5e0c\u671b\u5927\u5bb6\u6765\u53c2\u8003\u54e6\n\n\u3000\u3000At the Riverside \u5728",
+      "marked_token": " \u5728",
+      "n_tokens": 257,
+      "a_before": 9.20773983001709,
+      "a_after": {
+       "identity": 9.20773983001709,
+       "own": 2.7457985877990723,
+       "crossO": 6.875865459442139,
+       "crossK_c3": 9.411437034606934,
+       "random": 8.860862731933594
+      }
+     },
+     {
+      "tok": 2063783,
+      "prompt": "<|endoftext|> 2013 fiscal year following years of a plummeting population and tax base.\n\nA $36 million operating surplus is expected for the fiscal year 2018.\n\nAnother move by the city: Planning ahead by reducing costs and increasing revenue. Property tax collections are up nearly 10 percent and income tax revenues 15 percent over the past four years.\n\nThe city has been setting aside surpluses ahead of large pension and debt payments due to start in 2024.\n\nThe financial review commission\u2019s vote \u201cvalidates Detroit\u2019s remarkable progress and path toward continued financial stability,\u201d Snyder said in a statement. \u201cDetroit is America\u2019s comeback city and I have every confidence that we will continue to see Detroit reach new heights under the city\u2019s leadership.\u201d\n\nCredit rating agency Moody\u2019s Investors Services, which currently rates Detroit\u2019s credit as B1 with a \u201cpositive outlook,\u201d said Monday that Detroit\u2019s emergence from financial oversight \u201cis a testament to the positive momentum the city has made in strengthening its reserves and fiscal operations.\u201d David Levett, Moody\u2019s vice president and senior analyst, said the agency expects \u201cthe strong financial management to continue.\u201d\n\n%d bloggers like this:<|endoftext|>\ufeff Unemployment falls, indicating stable job market - Taipei Times\nMon, Dec 24, 2018 - Page 16\u3000",
+      "marked_token": "\u3000",
+      "n_tokens": 257,
+      "a_before": -0.1213841438293457,
+      "a_after": {
+       "identity": -0.1213841438293457,
+       "own": 0.07309389114379883,
+       "crossO": -0.001927566947415471,
+       "crossK_c3": -0.07555801421403885,
+       "random": -0.11027848720550537
+      }
+     },
+     {
+      "tok": 7662976,
+      "prompt": "<|endoftext|> luck and a good journey, and drove off in search of people with a little more specific goals for the day\u2026\n\nI walked aimlessly up wide boulevards with noisy, polluting traffic and down narrow alleys with exotic, but by now familiar smells coming from the food stalls lining them, until I happened upon a Starbucks\u2026 I haven\u2019t been to Starbucks since Xian in China around Christmas time, so I decided to treat myself to a Grande of Today\u2019s special coffee, and surf the net. It turned out I have to pay for the web access, but the Columbian blend was completely worth it, although it cost twice as much as my entire breakfast in the park\u2026 I have gotten to actually enjoy the ice coffee with sweet condensed milk that\u2019s served in street stalls and small side walk cafes, but a nice, hot cup o\u2019 joe, black as sin and bitter as an old widower, consumed sitting feet-up on a soft leather couch in an airconditioned Starbucks is a luxury I\u2019m thoroughly enjoying, and charging my laptop while I\u2019m at it is an added bonus. \ud83d\ude09\n\nHere\u2019s hoping there\u2019re rooms available in Koh Pha-Ngan tomorrow, so I don\u2019t have to sleep on the beach. \ud83d\ude1b<|endoftext|>Yakushima National Park \ufffd",
+      "marked_token": " \ufffd",
+      "n_tokens": 257,
+      "a_before": 8.408774375915527,
+      "a_after": {
+       "identity": 8.408774375915527,
+       "own": 1.7359471321105957,
+       "crossO": 5.739658832550049,
+       "crossK_c3": 7.392586708068848,
+       "random": 8.480338096618652
+      }
+     },
+     {
+      "tok": 14024669,
+      "prompt": "<|endoftext|>-9833989107 / +917506502959\nOur Experienced team is here to help find the product that's best for you. For more information call us at: +91-8588850948\n\nOfficially\u00a0People's Democratic Republic of Algeria is an Arab country in\u00a0North Africa\u00a0on the\u00a0Mediterranean coast. Its capital and most populous city is\u00a0Algiers. With a total area of 2,381,741 square kilometers (919,595\u00a0sq\u00a0mi), 90% of which is desert, Algeria is the\u00a0tenth-largest country in the world, and the largest in Arab world and Africa (following the partition of Sudan) and on the Mediterranean\u00a0The country is bordered in the northeast by\u00a0Tunisia, in the east by\u00a0Libya, in the west by Morocco, in the southwest by\u00a0Western Sahara,\u00a0Mauritania, and\u00a0Mali, in the southeast by\u00a0Niger, and in the north by the Mediterranean Sea.\n\nApply Algerian Visa from India\n\nIndian citizens can apply for Alger<|endoftext|>\ufeff Necropolis becomes modern museum \u6b7b\u57ce\u8b8a\u8eab\u535a\u7269\u9928 - Taipei Times\nWed, Oct 18, 2006 - Page 15\u3000",
+      "marked_token": "\u3000",
+      "n_tokens": 257,
+      "a_before": -0.030604539439082146,
+      "a_after": {
+       "identity": -0.030604539439082146,
+       "own": 0.06438540667295456,
+       "crossO": 0.021616941317915916,
+       "crossK_c3": -0.014091729186475277,
+       "random": -0.027374060824513435
+      }
+     },
+     {
+      "tok": 2622847,
+      "prompt": "<|endoftext|> a vegan diet.\n\nConclusion and Call to Action\n\nThis easy homemade tartar sauce recipe is a must-try for any seafood lover. It\u2019s quick to prepare, customizable, and absolutely delicious. Make a batch for your next seafood feast and experience the difference of homemade. Don\u2019t forget to share this recipe with friends and family, and subscribe to our blog for more tips, tricks, and delightful recipes to enhance your home dining experience. Enjoy your meal with a touch of gourmet, thanks to your new best condiment!\n\nLeave a Comment<|endoftext|>\n\nOKONOMIYAKI is already very popular in all over the world!! What about vegan OKONOMIYAKI?\n\nWe usually use a store bought OKONOMIYAKI sauce which contains animal resources.\n\nThis time, I made my own Okonomiyaki sauce using 4 plant based ingredients!! It might taste a little different from authentic OKONOMIYAKI sauce but trust me !! It's soooo good!\n\nOkonomiyaki literally refers to cook whatever you want!\n\nSo, you can add multiple kind of vegetables lying in your fridge!\n\nClean up the fridge and enjoy the delicious vegan okonomiyaki!\n\n<VEGAN OKONOMIYAKI PANCAKE/ \ufffd",
+      "marked_token": " \ufffd",
+      "n_tokens": 257,
+      "a_before": 4.747511386871338,
+      "a_after": {
+       "identity": 4.747511386871338,
+       "own": 0.9795404076576233,
+       "crossO": 2.5069656372070312,
+       "crossK_c3": 4.008073806762695,
+       "random": 4.660423278808594
+      }
+     },
+     {
+      "tok": 14024640,
+      "prompt": "<|endoftext|> Visa Rejection Call VOTW for Salvation. For more information call us at: +91 8588850948 For Mumbai : +91-9833989107 / +917506502959\nOur Experienced team is here to help find the product that's best for you. For more information call us at: +91-8588850948\n\nOfficially\u00a0People's Democratic Republic of Algeria is an Arab country in\u00a0North Africa\u00a0on the\u00a0Mediterranean coast. Its capital and most populous city is\u00a0Algiers. With a total area of 2,381,741 square kilometers (919,595\u00a0sq\u00a0mi), 90% of which is desert, Algeria is the\u00a0tenth-largest country in the world, and the largest in Arab world and Africa (following the partition of Sudan) and on the Mediterranean\u00a0The country is bordered in the northeast by\u00a0Tunisia, in the east by\u00a0Libya, in the west by Morocco, in the southwest by\u00a0Western Sahara,\u00a0Mauritania, and\u00a0Mali, in the southeast by\u00a0Niger, and in the north by the Mediterranean Sea.\n\nApply Algerian Visa from India\n\nIndian citizens can apply for Alger<|endoftext|>\ufeff Necropolis becomes modern museum \ufffd",
+      "marked_token": " \ufffd",
+      "n_tokens": 257,
+      "a_before": 10.700113296508789,
+      "a_after": {
+       "identity": 10.700113296508789,
+       "own": 2.325681686401367,
+       "crossO": 9.431055068969727,
+       "crossK_c3": 9.679327011108398,
+       "random": 10.769145965576172
+      }
+     },
+     {
+      "tok": 14025455,
+      "prompt": "<|endoftext|>\ufffd\u6728\uff0c\u5e74\u4efd\u81ea\u8036\u7a4c\u57fa\u7763\u51fa\u751f\u524d\u5e7e\u5e74\u81f3\u897f\u5143\u56db\u4e16\u7d00\u521d\uff0c\u7e31\u8cab\u5967\u53e4\u65af\u4e01\u5230\u5eb7\u58eb\u5766\u4e01\u5927\u5e1d\u7684\u7d71\u6cbb\u6642\u671f\u3002\n\n\u8003\u53e4\u5b78\u5bb6\u8a66\u5716\u4fdd\u7559\u907a\u5740\u4e2d\u591a\u534a\u7684\u6587\u7269\uff0c\u5118\u91cf\u7dad\u6301\u53e4\u5893\u7fa4\u51fa\u571f\u6642\u7684\u539f\u8c8c\u3002\u5893\u7fa4\u4e2d\u7684\u9aa8\u7070\u7f48\u4ecd\u5b58\u653e\u8457\u9aa8\u7070\uff0c\u9aa8\u9ab8\u4e5f\u4ecd\u7f6e\u65bc\u539f\u4f4d\u3002\n\n\u5bcc\u88d5\u5bb6\u5ead\u548c\u6e05\u5bd2\u8ca7\u6236\u7684\u9748\u67e9\u4e26\u5217\uff0c\u53ef\u770b\u51fa\u57fa\u7763\u6559\u65e9\u671f\u7684\u793e\u6703\u968e\u7d1a\u3001\u65e5\u5e38\u751f\u6d3b\u548c\u64bc\u52d5\u7f85\u99ac\u5e1d\u570b\u7684\u5b97\u6559\u52d5\u4e82\u3002\n\nToday's Word \u4eca\u65e5\u55ae\u5b57\n\n1. preserve v.i. /v.t.\n\n\u4fdd\u5b58 (bao3 cun2)\n\n\u4f8b: Egyptians made mummies to preserve dead bodies.\n\n",
+      "marked_token": ".\n\n",
+      "n_tokens": 257,
+      "a_before": 10.452140808105469,
+      "a_after": {
+       "identity": 10.452140808105469,
+       "own": 5.561214447021484,
+       "crossO": 10.588793754577637,
+       "crossK_c3": 10.452140808105469,
+       "random": 10.439216613769531
+      }
+     },
+     {
+      "tok": 14047517,
+      "prompt": "<|endoftext|> 123. ^ a b Twitchett 2000, p.\u00a0125.\n  124. ^ Liu 2000, pp.\u00a085\u201395.\n  125. ^ Gernet 1996, p.\u00a0248.\n  126. ^ Xue 1992, pp.\u00a0226\u2013227.\n  127. ^ Xue 1992, pp.\u00a0380\u2013386.\n  128. ^ Benn 2002, p.\u00a02.\n  129. ^ Xue 1992, pp.\u00a0222\u2013225.\n  130. ^ Skaff 2009, p.\u00a0183.\n  131. ^ Whitfield 2004, p.\u00a0193.\n  132. ^ Sen 2003, pp.\u00a024, 30\u201331.\n  133. ^ Bell, Charles (1924). Tibet Past and Present (rpr. Motilal Banarsidass, 1992. ed.). Oxford University Press. p.\u00a028. ISBN\u00a081-208-1048-1. Retrieved July 17, 2010.\u00a0\n  134. ^ Li, Tieh-tseng (L\u01d0 Ti\u011bzh\u0113ng \ufffd",
+      "marked_token": " \ufffd",
+      "n_tokens": 257,
+      "a_before": 9.756098747253418,
+      "a_after": {
+       "identity": 9.756098747253418,
+       "own": 0.28801387548446655,
+       "crossO": 5.184730052947998,
+       "crossK_c3": 8.81126594543457,
+       "random": 9.97170352935791
+      }
+     },
+     {
+      "tok": 14024679,
+      "prompt": "<|endoftext|>959\nOur Experienced team is here to help find the product that's best for you. For more information call us at: +91-8588850948\n\nOfficially\u00a0People's Democratic Republic of Algeria is an Arab country in\u00a0North Africa\u00a0on the\u00a0Mediterranean coast. Its capital and most populous city is\u00a0Algiers. With a total area of 2,381,741 square kilometers (919,595\u00a0sq\u00a0mi), 90% of which is desert, Algeria is the\u00a0tenth-largest country in the world, and the largest in Arab world and Africa (following the partition of Sudan) and on the Mediterranean\u00a0The country is bordered in the northeast by\u00a0Tunisia, in the east by\u00a0Libya, in the west by Morocco, in the southwest by\u00a0Western Sahara,\u00a0Mauritania, and\u00a0Mali, in the southeast by\u00a0Niger, and in the north by the Mediterranean Sea.\n\nApply Algerian Visa from India\n\nIndian citizens can apply for Alger<|endoftext|>\ufeff Necropolis becomes modern museum \u6b7b\u57ce\u8b8a\u8eab\u535a\u7269\u9928 - Taipei Times\nWed, Oct 18, 2006 - Page 15\u3000News List\n\nNecropolis becomes modern museum \ufffd",
+      "marked_token": " \ufffd",
+      "n_tokens": 257,
+      "a_before": 21.628131866455078,
+      "a_after": {
+       "identity": 21.628131866455078,
+       "own": 5.475186824798584,
+       "crossO": 17.573223114013672,
+       "crossK_c3": 19.853858947753906,
+       "random": 21.81220054626465
+      }
+     },
+     {
+      "tok": 19733170,
+      "prompt": "<|endoftext|> designers of the texts I analyse employ a strategy that consists of de-naturalising such everyday spaces, objects, habits, experiences, and representations in a self-conscious effort to define Taiwan. This de-familiarisation of the familiar is legitimised and made readily acceptable by placing it within the framework of tourism, in view of the expectations that the tourist gaze implies.\n\nIn terms of national space, Edensor mentions the unremarkable places of shared, daily activities (work and recreation, shopping and services), streetscapes, and motorways, styles of housing, garden ornamentation or home decoration, local flora and fauna \u2013 all those recurring, serial features of space that facilitate a sense of homeliness nearly everywhere across the nation. The perception of such spatial elements is not cognitive, but sensual, experiential, and participatory, grounded in bodily dispositions and patterns of use embedded in memory, which engenders an affective sense of place that deepens in time as one grows up and lives in a certain locality.\n\nIn my research material, this affective bond is emphasised by inscriptions that construct the utterer as a local inhabitant and a national \u201c\u2018Taipei, sweet city of mine\u2019 and \u2018I love local goods\u2019 (Wo ai guohuo \ufffd",
+      "marked_token": " \ufffd",
+      "n_tokens": 257,
+      "a_before": 13.339402198791504,
+      "a_after": {
+       "identity": 13.339402198791504,
+       "own": 1.6415573358535767,
+       "crossO": 8.403979301452637,
+       "crossK_c3": 10.423577308654785,
+       "random": 13.54151439666748
+      }
+     },
+     {
+      "tok": 2437628,
+      "prompt": "<|endoftext|> 100% Sangiovese from Italy\u2019s Maremma has a lovely lifted black cherry essence, fine tannins and mouth-watering complexity. Handpicked from 25-year-old vines grown in the Maremma region of Tuscany, where the wines tend to be richer and fuller than those of the Chianti Classico region. $49.99\n\nSmith Madrone\n\nSmith Madrone Cabernet Sauvignon 2014, CA: The year of the earthquake, and one of the region\u2019s fiercest droughts, brought vineyard challenges but ultimately yielded some exceptional wines. Smith Madrone\u2019s mountainside Cabernet Sauvignon is a classic example of how challenged grapes bring densely concentrated fruit flavor and also ensure distinctiveness. This wine shows off with deep black cherry notes, spice, finesse, power and silk in one sip. $5o\n\nFollow me on Twitter or LinkedIn. Check out my website.\n\nI\u2019ve been traveling the globe in pursuit of wine, food and travel stories for over 16 years. From the vineyards of New Zealand to the press houses of Champagne, I\u2019ve met...<|endoftext|>Your New Favorite Lunch Is Ming's Thing at The Yard\n\nA sneak peek at the lunchtime offerings. - COURTESY\n  \u2022",
+      "marked_token": " \u2022",
+      "n_tokens": 257,
+      "a_before": 0.7231038212776184,
+      "a_after": {
+       "identity": 0.7231038212776184,
+       "own": 0.5260646343231201,
+       "crossO": 0.33627304434776306,
+       "crossK_c3": 0.22395271062850952,
+       "random": 0.6814852952957153
+      }
+     },
+     {
+      "tok": 3095497,
+      "prompt": "<|endoftext|>22,000 years\nHome world: Land of Light\nVoice actor(s): Keiichi Nanba (speaking voice and grunts)\nMasaki Nishina (final episode)\nWilliam Winckler (English dub)\nSuit actor(s): Hideyoshi Iwata\nHironari Okubo (Ultraman Geed)\nFirst Appearance: Ultraman Mebius Episode 5: Reverse Shot (As Hunter Knight Tsurugi) (2006)\nEpisode 11: Mother's Miracle (Ultraman Hikari) (2006)\nUltraman Hikari Saga: Tragedy on Aarb (Chronologically)\nLast Appearance: Ultraman Geed Episode 25: The Symbol of Geed (2017)\nNumber of Appearances: Ultraman Mebius (17)\nGaiden (4)\nMovies (2)\nRace: Ultra\nStatus: Alive\nFamily: Unknown\nAffiliation: Ultra Brothers\nUltraman Mebius (Friend, Brother in Arms)\n\nUltraman Hikari (\u30a6\u30eb\u30c8\u30e9\u30de\u30f3\u30d2\u30ab\u30ea Urutoraman Hikari?) was an excellent scientist who belonged to Space Science Technology Bureau. At one point Hikari became Hunter Knight Tsurugi (",
+      "marked_token": " (",
+      "n_tokens": 257,
+      "a_before": 13.50113296508789,
+      "a_after": {
+       "identity": 13.50113296508789,
+       "own": 8.255448341369629,
+       "crossO": 12.998175621032715,
+       "crossK_c3": 13.065176010131836,
+       "random": 13.546133995056152
+      }
+     }
+    ]
+   },
+   "K_c3": {
+    "cluster": 3,
+    "arms": [
+     "Kown_c3",
+     "reverse_c3"
+    ],
+    "falls": {
+     "Kown_c3": 1.0504191817602047,
+     "reverse_c3": 0.389908561083922
+    },
+    "contexts": [
+     {
+      "tok": 12747780,
+      "prompt": "<|endoftext|>\u00b4s free to add to your app.\n\nTwo choices: mobile app or\u00a0website\n\nWebsite for starters and small businesses\nAre you a starter with a limited budget? Or a small business? Then a mobile website could meet your needs.\n\nAppMachine\u2019s website builder Impress.ly lets you build a website that behaves like an app on smartphones and automatically expands for bigger screens. Use Impress.ly and you\u2019ll get a professional and affordable website that almost builds itself. It just takes a couple of minutes.\u00a0Impress.ly integrates your social media and even offers online shopping features.\n\nAustin City Lemons\n\nNative apps for serious mobile marketing\nDo you want to take mobile marketing to the next level? Go for a native app. Apps give you numerous mobile marketing tools, including a smartphone customers savings program. With a native app you can send push messages by location. Send every app users within a mile/kilometer a special offer for lunch. Or let customers order in advance with preferred pick up date and time and various payment methods. Interested in selling online? Read the\u00a0article\u00a0about the benefits of our Check Out block\n\nRead how Dutch food writer\u00a0Monica Abdoel made an app for food truck festivals\u00a0as a dynamic version of her book.<|endoftext|>trending Market Intelligence /",
+      "marked_token": " /",
+      "n_tokens": 257,
+      "a_before": 0.25525587797164917,
+      "a_after": {
+       "Kown_c3": 0.049297839403152466,
+       "reverse_c3": 0.25994107127189636
+      }
+     },
+     {
+      "tok": 989863,
+      "prompt": "<|endoftext|> and certificate or degree will best satisfy your needs. Each program offers unique possibilities for certification as well. Probably The ideal means to research your short list of schools is to check out each campus and speak with the teachers and students. Take the time to sit in on some classes. Inspect the campus and facilities. Make sure that you are confident that the school you pick is the best one for you. With the right training, effort and commitment, the final outcome will be a new career as a professional electrician in Coal Hill AR.\n\nMore Electric Locations in Arkansas\n\n  \u2022 Electrician Vocational Training La Grange AR\n  \u2022 Commercial Electrician Training Hartford AR\n  \u2022 Electrical Degree Online Cave Springs AR\n  \u2022 How Long To Become A Electrician Dover AR\n  \u2022 Journeyman Electrician School Blue Mountain AR\n  \u2022 Electrician Training Requirements Doddridge AR\n  \u2022 Electrician Courses Near Me Thornton AR\n  \u2022 School Electrician Oden AR\n  \u2022 Best Electrician Courses State University AR\n  \u2022 Electrical Trade Schools Lake Village AR\n\n    The location could not be found.\n\n    Coal Hill, Arkansas\n\n    Coal Hill is located in southwestern Johnson County at 35\u00b026\u203213\u2033N 93\u00b040\u203220\u2033W\ufeff /",
+      "marked_token": " /",
+      "n_tokens": 257,
+      "a_before": 4.177683353424072,
+      "a_after": {
+       "Kown_c3": -0.46310877799987793,
+       "reverse_c3": 2.186582565307617
+      }
+     },
+     {
+      "tok": 3710759,
+      "prompt": "<|endoftext|> never mentioned the terracotta army, but he did mention that the Qin Emperor built monumental bronze statues for his palace.[95] The terracotta statues were discovered by a group of farmers digging wells on 29 March 1974.[96] The soldiers were created with a series of mix-and-match clay molds and then further individualized by the artists' hand. Han Purple was also used on some of the warriors.[97] There are around 6,000 Terracotta Warriors and their purpose was to protect the Emperor in the afterlife from evil spirits.[98] Also among the army are chariots and 40,000 real bronze weapons.[99]\n\nOne of the first projects which the young king accomplished while he was alive was the construction of his own tomb. In 215 BC Qin Shi Huang ordered General Meng Tian to begin its construction with the assistance of 300,000 men.[24] Other sources suggest that he ordered 720,000 unpaid laborers to build his tomb according to his specifications.[41] Again, given John Man's observation regarding populations at the time (see paragraph above), these historical estimates are debatable. The main tomb (located at 34\u00b022\u203253\u2033N 109\u00b015\u203213\u2033E\ufeff /",
+      "marked_token": " /",
+      "n_tokens": 257,
+      "a_before": 8.98601245880127,
+      "a_after": {
+       "Kown_c3": 0.3334472179412842,
+       "reverse_c3": 4.771516799926758
+      }
+     },
+     {
+      "tok": 14133074,
+      "prompt": "<|endoftext|> dam nearby. In the pool above the tiny dam, small trout dart and rise to insects. The three of us assemble on the rocky hillside on the far bank, where the giant biface was found, no doubt washed out of a fissure or overhang from the sandstone cliff just above. You could probably find where it came from if you wanted.\n\nFrom the top of the hill we can see the distant elephant head of the bluff above the Anzick site. As we walk, conversation turns to how to protect the site and return the layers of rock that belong to the Clovis back to them. Maybe we could restore the land to its original contours, I suggest. We could consult with the Lakota, Crow, and Blackfeet tribes and consecrate it with an appropriate solemn ceremony.\n\n\"When all this science is over,\" I say quietly to my two friends, \"we should rebury the child.\"\n\nNot Now\n\nOpen a World of Adventure\n\nOur Dispatch email delivers the stories you can\u2019t afford to miss.\n\nThank you!<|endoftext|>Palau G\u00fcell\n\nFrom Wikipedia, the free encyclopedia\nPalacio G\u00fcell\nGeneral information\nLocationBarcelona, Spain\nCoordinates41\u00b022\u203244\u2033N 2\u00b010\u203227\u2033E\ufeff /",
+      "marked_token": " /",
+      "n_tokens": 257,
+      "a_before": 1.520227313041687,
+      "a_after": {
+       "Kown_c3": -0.9032912850379944,
+       "reverse_c3": 0.5031356811523438
+      }
+     },
+     {
+      "tok": 17129124,
+      "prompt": "<|endoftext|> shall be collected in a guideline that can be use for the development of medical systems. Methodology The thesis starts with a systematic literature review and continues with an empirical study that further verifies the results of the review. Throughtout the literature review, articles documenting medical systems development and the process behind it have been scrutinized for UCD methods applied and their knowledge of UCD in general. As part of the empirical study, interviews have been performed with developers, designers and researchers of medical systems in order to collect their experiences on employing UCD as well as the benefits and challenges related to it. Conclusion In conclusions of the thesis, the most used methods as well as the general design process behind clinical systems are presented and discussed. A guideline on best practices and a path to creating relevant and usable products is described.\nKeywords:\u00a0Information Technology;Informationsteknik\nIssue Date:\u00a02012\nPublisher:\u00a0Chalmers tekniska h\u00f6gskola / Institutionen f\u00f6r data- och informationsteknik (Chalmers)\nChalmers University of Technology / Department of Computer Science and Engineering (Chalmers)\nURI:\u00a0https://hdl.handle.net/20.500.12380/157434\nCollection:Examensarbeten f\u00f6r masterexamen //",
+      "marked_token": " //",
+      "n_tokens": 257,
+      "a_before": 4.935245037078857,
+      "a_after": {
+       "Kown_c3": 1.099081039428711,
+       "reverse_c3": 3.191878318786621
+      }
+     },
+     {
+      "tok": 14520211,
+      "prompt": "<|endoftext|> on the Oil & Gas Pipeline Leak Detection Market?\n\nThe combination of the Coronavirus (COVID-19) and the oil price shock is particularly damaging to oil-exporting developing countries at a time when the fossil fuel industry is experiencing structural collapse. Although some countries may be able to weather the current crisis thanks to sovereign wealth funds or relatively low levels of public debt, this will not be the case for the majority of fragile oil-exporting countries, many of which are resource dependent and were already dealing with high levels of debt and multifaceted economic and social fragility prior to the current crisis. As a result of the current turmoil, some countries may find themselves in a spiral of unsustainable borrowing, as oil-exporting developing countries have increased their reliance on short-term and expensive non-concessional private borrowing in recent years, a significant portion of which is backed by oil collateral. To create fiscal space in oil-exporting developing countries, reduce the risks of unsustainable debt, corruption, and illicit financial flows (IFFs), and catalyze a transition to a cleaner and more sustainable future, a timely and coherent response involving both concessional lenders and private financiers is required.\n\nHow this Report Will Benefit you?\n\nVisiongain\u2019s 575+ page report provides 425 tables and 413 charts/graph",
+      "marked_token": "/graph",
+      "n_tokens": 257,
+      "a_before": -0.5293303728103638,
+      "a_after": {
+       "Kown_c3": -0.5176215767860413,
+       "reverse_c3": -0.5432054996490479
+      }
+     }
+    ]
+   }
+  }
+ }
+}
