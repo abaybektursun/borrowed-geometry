@@ -20,6 +20,7 @@ A control arm's fall has a generic term: the part that occurs for reasons unrela
 | H_boundary | The 1% cut is a boundary: the remainder has another source | Δ_cut's interval above 0.02 (N2) |
 | H_depth | The global cut's effect comes from the few mid-layer outliers, which a per-layer rule keeps while dropping the last-layer bulk | null′ under the per-layer cut exceeds null′_1% by more than 0.02 by its interval (N3) |
 | H_reuse-held | The reuse ratio at T_15 survives the held scale | I′_held's interval overlaps null′_held's (N4) |
+| H_weights | Driver lineage can be read from weights alone: the top 50 upstream neurons by the weights-only alignment ω overlap the attribution-ranked drivers D′(J) well above two unrelated neurons' overlap | the median overlap's interval lies below 0.12 (W1); prior knowledge disclosed: the sanity check's proxy read 0.08 at the birth checkpoints (`results/sanity/SANITY_science.md` item 7), so a refutation on the unseen T_15 data is expected |
 | Instrument artifact | | any gate of §5 fails |
 
 ## 2. The measurement
@@ -28,7 +29,7 @@ The instrument is SPEC4's (`infra/pg/reuse_ablate.py`, `infra/pg/reuse_birth.py`
 
 **New: the held scale.** During the clean forward of a context the job records, for each layer l that any arm ablates, the RMSNorm divisor of `layers[l].post_feedforward_layernorm` at every position: inv_l(x, p) = rsqrt(mean over the hidden dimension of y_l(x, p)² + eps), y_l the MLP output. During an ablated forward with scale held, the norm computes weight ⊙ y_l^ablated(x, p) ⊙ inv_l(x, p) with the recorded inv, so the replacement changes only the direct contribution of S to the residual stream and nothing else in the layer is rescaled. With scale free, the norm computes its own divisor as the model does (SPEC4's condition). Every arm is read under both.
 
-**Quantities.** Per pair and per case: the fall under each (arm, exclusion, scale). The two-neuron null under (exclusion, scale) is the SPEC4 construction (cross fall of side 2's set on side 1's own fall, tercile thirds, inverted-CDF weighted quantiles, bootstrap over pairs within tercile, 2,000 draws, seed 0). Δ_held = null_unexcluded_free − null_unexcluded_held, paired per pair, median with its interval. Δ_cut = null′_1%_free − null′_3%_free, paired. I′_held = median over live cases of cross′_held/own′_held (SPEC4's R1c15 form under the held scale), against null′_1%_held. Reported: the same arms for the 1%-excluded null under the held scale (expected near-unchanged), the members-alone arm (only the B_t members that the unexcluded cross set contains, replaced alone, free and held: the term's size and its norm share measured directly), own′_held (positive control), the ceiling′ under the held scale, and the count of distinct B members entering sets under each cut.
+**Quantities.** Per pair and per case: the fall under each (arm, exclusion, scale). The two-neuron null under (exclusion, scale) is the SPEC4 construction (cross fall of side 2's set on side 1's own fall, tercile thirds, inverted-CDF weighted quantiles, bootstrap over pairs within tercile, 2,000 draws, seed 0). Δ_held = null_unexcluded_free − null_unexcluded_held, paired per pair, median with its interval. Δ_cut = null′_1%_free − null′_3%_free, paired. I′_held = median over live cases of cross′_held/own′_held (SPEC4's R1c15 form under the held scale), against null′_1%_held. **Weights-only alignment (W1, from the queue's item 5).** For every live case at T_15 the job banks SPEC4's pre-birth arrays for J and O* (the pole's rows G_P, U_P; the weights-only loads G_P·d_k and U_P·d_k for every upstream neuron k, d_k = γ_l ⊙ W_down[:, k]; mean |a_k| over the contexts; the per-layer scale; the attribution top 200). Offline, ω_k = |c̄_g G_P·d_k + c̄_u U_P·d_k| with c̄_g, c̄_u the case's mean coefficients over J (SPEC4 §3.1's definition), B_t excluded; the top 50 by ω against D′(J): the overlap as a share of 50, median over live cases, bootstrap over neurons. Reported beside it: the proxy mean|a_k| · s_l · ω_k (the sanity check's construction) and the same for O*. Reported: the same arms for the 1%-excluded null under the held scale (expected near-unchanged), the members-alone arm (only the B_t members that the unexcluded cross set contains, replaced alone, free and held: the term's size and its norm share measured directly), own′_held (positive control), the ceiling′ under the held scale, and the count of distinct B members entering sets under each cut.
 
 ## 3. Design and arms
 
@@ -56,6 +57,7 @@ Every verdict reads its gates; a failed gate stamps every rule "not read". Every
 - **N2.** Δ_cut over the 56 pairs (paired): interval above 0.02 → H_boundary refuted (the cut is a tail); below 0.02 → H_tail refuted (1% is a boundary); containing → not separated.
 - **N3.** null′_perlayer_free − null′_1%_free (paired): interval above 0.02 → H_depth refuted; otherwise H_depth not refuted; reported: the count of distinct members entering sets under each cut and the share of the gap each cut removes.
 - **N4.** I′_held (median over live cases) against null′_1%_held (both with intervals): no overlap and I′_held above → H_reuse-held not refuted; overlap → H_reuse-held refuted; reported beside it: I′_free on the same cases at this load (SPEC4 read 0.294) and the paired difference I′_free − I′_held.
+- **W1.** The weights-only overlap (median over live cases, interval over neurons): interval below 0.12 → H_weights refuted; at or above 0.12 with the interval above 0.06 (the two-neuron s null′'s 95th percentile, SPEC4) → not refuted; otherwise not separated. Failing input: another case's ω ranking (overlap near 0).
 - **Reported, no rule:** own′ and cross′ under free and held for every case; the per-tercile readings of N1 and N4; the ceiling′ under held; the single-largest-member arm (the one member with the largest |ā| in each unexcluded cross set, replaced alone, free and held).
 
 ## 7. Point predictions, before any forward
@@ -70,6 +72,8 @@ Every verdict reads its gates; a failed gate stamps every rule "not read". Every
 | I′_held (N4) | 0.27 [0.20, 0.33] | outside [0.10, 0.45] |
 | null′_1%_held | 0.05 [0.03, 0.08] | outside [0.00, 0.12] |
 | members-alone fall, free; norm share 1 − held/free | 0.08; 0.6 | outside [0.02, 0.20]; outside [0.2, 0.9] |
+| W1 weights-only overlap at T_15 | 0.08 [0.05, 0.11] | outside [0.00, 0.25] |
+| proxy overlap at T_15 (reported) | 0.60 [0.5, 0.7] | outside [0.3, 0.9] |
 | GPU hours (one load) | 1.0 [0.7, 1.5] | over 2.5 |
 
 The author expects the norm path to carry more than half of the gap (the note's inference) and the 1% cut to be close to a boundary.
@@ -86,7 +90,7 @@ The author expects the norm path to carry more than half of the gap (the note's 
 
 ## 9. Runbook
 
-1. Worker (Opus, own worktree `../interp_research-normheld`, branch `research/normheld`): extend `infra/pg/reuse_birth.py` with the held-scale context manager, the 3% and per-layer cuts, the members-alone and single-member arms; `infra/aws_pg/jobs/reuse_generic.py` (one stage, T_15); `infra/aws_pg/steps/reuse_generic.json`; `studies/reuse/scripts/verdict_generic.py` (gates with failing inputs `--failing-input known_t14 | held_wrong_layer | completeness_free | positive_random | room_shuffled`, rules N1 to N4, the grid `GRID6.md`); `jobs/reuse_dryrun.py` part 10 with tiny tensors where the held norm is checked against a hand computation. No model on the laptop.
+1. Worker (Opus, own worktree `../interp_research-normheld`, branch `research/normheld`): extend `infra/pg/reuse_birth.py` with the held-scale context manager, the 3% and per-layer cuts, the members-alone and single-member arms; `infra/aws_pg/jobs/reuse_generic.py` (one stage, T_15); `infra/aws_pg/steps/reuse_generic.json`; `studies/reuse/scripts/verdict_generic.py` (gates with failing inputs `--failing-input known_t14 | held_wrong_layer | completeness_free | positive_random | room_shuffled`, rules N1 to N4 and W1, the grid `GRID6.md`); `jobs/reuse_dryrun.py` part 10 with tiny tensors where the held norm is checked against a hand computation. No model on the laptop.
 2. Coordinator: freeze (tag `reuse-freeze-6`), dry run green, launch on AWS (`g6e.2xlarge,g6e.4xlarge`, `--no-weights`, fresh prefix `results/reuse/generic/1`, budget 150 min), `pg watch` under a background shell; nothing scored before STATUS; samples opened (clean and held a_P for three cases, the members-alone arm's set printed) before any number; §7 restated in the journal before the verdict runs once; four failing inputs; recount under seed 1 (`scripts/review/fable_generic_recount.py`); a different model reads before any result is called closed; figures regenerated after corrections; the claims register updated.
 3. Cost: about 1 GPU-h on the AWS lane. The REUSE study's cap (5.0 GPU-h) is already exceeded by 3.2 h; this run is a further recorded deviation, the coordinator's decision under the standing instruction to run the queue autonomously.
 
@@ -98,6 +102,7 @@ The author expects the norm path to carry more than half of the gap (the note's 
 | N2 | | |
 | N3 | | |
 | N4 | | |
+| W1 | | |
 | gates | | |
 | GPU hours | | |
 
@@ -107,4 +112,4 @@ Stolfo, Wu, Sachan, Belinkov 2024 ("Confidence regulation neurons", NeurIPS 2024
 
 ## 12. Definition of done
 
-Gates with failing inputs run and failed in the dry run; the known numbers reproduce SPEC4; the verdict runs once; the recount and the read agree; the grid is full; the register has rows N1 to N4; costs in `infra/aws_pg/operations/`.
+Gates with failing inputs run and failed in the dry run; the known numbers reproduce SPEC4; the verdict runs once; the recount and the read agree; the grid is full; the register has rows N1 to N4 and W1; costs in `infra/aws_pg/operations/`.
