@@ -8,3 +8,8 @@
 Launched from `../interp_research-reuse` (fast-forwarded to main `f676b7a67`; its `.pgvenv`), `--no-weights` (the checkpoint is fetched in-job). Items uploaded first: `e3_items.json` (sha256 `5914e374ab73558d…`) to `results/instruments/e3/inputs/`, `e1_items.json` (`21b132a08479ca6e…`) to `results/instruments/inputs/`. The E1 steps file names the corpus under `results/mdl/neurons/w1/q4b/1/out/corpus/corpus` and E3's under `results/neurons/w1/q4b/1/out/corpus/corpus`; both objects exist (81,702,089 bytes each, one a copy of the other; 20 and 97 earlier steps files use one or the other). Watches running in the background (`pg watch <prefix> --instance <id>`); `metrics.json` polled, never `job.log`. Reapers to be deleted after each confirmed termination; `pg audit` at the end.
 
 2026-11-03 22:12Z: E3 STATUS exit=0 after 518 s; instance shutting down at 22:15Z; orphan reaper `pg-reap-i-0fc3d37e65324181e` deleted; `pg audit`: 1 running (E1), 1 reaper, clean. E3 billed time about 0.15 h on a g6e.4xlarge.
+
+| E2 manifest 1 (rank, collateral, pilot, gen base/E/D) | `i-084dca2412e652d53` | g6e.4xlarge | 2026-11-03T22:44:21Z | `results/instruments/e2/1` | 280 min | at 2026-11-04T03:34:20Z | `instruments-freeze-2` |
+| E1b (gemma-3-4b-pt, Qwen3-4B-Base; weights from the S3 cache) | `i-08d56bca76a5218ab` | g6e.4xlarge | 2026-11-03T23:24:02Z | `results/instruments/e1b/1` | 120 min | at 2026-11-04T01:34:01Z | `instruments-freeze-1c` |
+
+2026-11-03 22:42Z: E1 STATUS exit=0 after 2,287 s; orphan reaper `pg-reap-i-01621d9517d023799` deleted. Two g6e.4xlarge instances at once (E2 m1 and E1b) use the full 32-vCPU G-family quota; m2 and m3 wait for E1b to end or for the pilot's gates, whichever is later.
