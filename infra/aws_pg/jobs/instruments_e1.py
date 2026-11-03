@@ -2,6 +2,7 @@
 jobs.reuse_birth.Job: the model load, the corpus, the known number and completeness (jobs.reuse_ablate.Job.known), ā on UNITE's e1 positions and B_t
 (jobs.reuse_birth.Job.background), the captures, the planted sides and the 12-context caps are SPEC4's code. reuse_ablate, reuse_birth,
 reuse_generic and unite_route are imported unchanged; infra/pg/instruments_values.py adds the median and resample values, instruments_linear.py c.
+The planted gate is amendment 20's (SPEC "After freeze 0", item 20), which replaced §3.3's 100 ā gate before freeze 1a.
 
     python -m infra.aws_pg.jobs.instruments_e1 --stage e1 --t T_15 --revision stage1-step1413814 --items <s3 e1_items.json> --corpus <s3> --out <dir>
 
@@ -12,9 +13,11 @@ positions whose mean is asserted equal to ā to 1e-5 (values.npz banks ā, the m
       the unexcluded cross set (reuse_generic.members_alone; read only when it is not empty); every set under the 7 values. Side J also reads:
       own_inv and cross_inv (ranked among B_t members only, min(50, members upstream); the known number's failing input, mean value; read when
       B_t holds a member below the pole), resconst_abar and resconst_2abar (own_u under the resample code with X replaced by the constant ā and 2ā;
-      the resample known number and its failing input), planted (100 ā into the one member of the unexcluded cross set with the largest |ā|,
-      reuse_generic.single_largest), planted_bos (the same write at positions < the window start only: the planted gate's failing input),
-      planted_dose1 (that member at ā, reported), identity_fail (own_u's first member at ā: the identity gate's failing input).
+      the resample known number and its failing input), planted_dose1 and planted (the one member of the unexcluded cross set with the largest
+      |ā|, reuse_generic.single_largest, written alone at ā and at 10 ā; on a side whose cross set holds a B_t member this is that set's
+      largest-|ā| B_t member, asserted), planted_same_layer_dose1 and _dose10 (the same two values written into neuron (L, (a + 1) mod W) of the
+      pole's own layer, skipping the pole's terms: the planted gate's failing input, whose activation does not enter a_P), identity_fail (own_u's
+      first member at ā: the identity gate's failing input).
   cases (150, read on J): own, cross, random under u and e, every set under the 7 values.
   Every side: a_P before and the identity arm (hooks below the pole, nothing written). Readouts of an identical (side, set, value) are read once.
 Order: pass 1 reads every pair's side J under mean (the six u and e sets), so the known number and the room gate are written to metrics.json before
@@ -27,8 +30,10 @@ written value), a_P before and after, falls.
 Gates in metrics.json as they become readable (the verdict decides; the job asserts only instrument checks): known_number (N(mean, u), N(mean, e)
 against 0.163 and 0.065 after pass 1, I_e(mean) against 0.294 after the cases, tolerance 0.02; failing input N with the inverted mask), room
 (G(mean) >= 0.05), identity (<= 1e-6 relative on every side; failing input identity_fail; asserted), resample_known (<= 1e-5 relative; failing
-input 2ā; asserted), planted (median over pairs of |planted fall| / (10 x own_u mean fall's median) > 1; failing input planted_bos), capture
-(asserted), coefficient (A = a ⊙ c to 1e-5 at every item, asserted in instruments_linear), exclusion (asserted in reuse_birth), samples.
+input 2ā; asserted), planted (amendment 20: on the side-J sides whose cross set holds a B_t member, the share with |Δa_P(dose 10)| >
+|Δa_P(dose 1)| > 10 x the identity tolerance is at least 0.9, |Δa_P| the mean over the side's contexts of |a_P after - a_P before| / max |a_P
+before|; sides without such a member are counted and left out; failing input the same-layer writes, Δ = 0 exactly), capture (asserted),
+coefficient (A = a ⊙ c to 1e-5 at every item, asserted in instruments_linear), exclusion (asserted in reuse_birth), samples.
 """
 from __future__ import annotations
 
@@ -64,7 +69,8 @@ KNOWN_TOL = 0.02
 ROOM_LINE = 0.05
 ID_TOL = 1e-6
 RES_TOL = 1e-5
-DOSE, TIMES = 100.0, 10.0
+DOSE = 10.0
+PLANTED_SHARE = 0.9
 W_TER = {0: 1 / 3, 1: 1 / 3, 2: 1 / 3}
 ARMS = ("own", "cross", "random")
 CONS = ("u", "e")
@@ -143,17 +149,41 @@ def case_cancel(sm: dict) -> dict:
             for v in SUMMARY_VALUES for e in CONS}
 
 
+def same_layer_neuron(unit: dict, W: int) -> int:
+    """The planted gate's failing-input neuron in the pole's own layer: (the first term's index + 1) mod W, stepping past the pole's terms."""
+    terms = {t["n"] for t in unit["terms"]}
+    k = (unit["terms"][0]["n"] + 1) % W
+    while k in terms:
+        k = (k + 1) % W
+    return k
+
+
+def planted_response(b, aft) -> float:
+    """|Δa_P| on one side: the mean over contexts of |a_P after - a_P before|, in units of the side's max |a_P before| (the identity gate's units)."""
+    return float(np.abs(aft - b).mean() / np.abs(b).max())
+
+
+def planted_side(d1: float, d10: float) -> bool:
+    """Amendment 20 on one side: |Δa_P(dose 10)| > |Δa_P(dose 1)| > 10 x the identity tolerance."""
+    return bool(d10 > d1 > 10 * ID_TOL)
+
+
 @contextlib.contextmanager
-def before_start(layers, ablation: dict, start: int):
-    """The planted gate's failing input: the write at positions < start only (the BOS position), a forward pre-hook on down_proj."""
-    hs = []
-    for l, (idx, val) in ablation.items():
-        def pre(m, args, idx=idx, val=val):
-            a = args[0].clone()
-            a[:, :start, idx] = val.to(a.dtype)
-            return (a, *args[1:])
-        hs.append(layers[l].mlp.down_proj.register_forward_pre_hook(pre))
-    yield
+def same_layer(layers, L: int, k: int, val: torch.Tensor, start: int):
+    """The planted gate's failing input: val written into neuron k of layer L's down_proj input at positions >= start (a pre-hook), and a forward
+    hook asserting down_proj received it and counting the calls; a_P is read from layer L's gate and up projections, before this write."""
+    rec = {"calls": 0}
+
+    def pre(m, args):
+        a = args[0].clone()
+        a[:, start:, k] = val.to(a.dtype)
+        return (a, *args[1:])
+
+    def post(m, args, out):
+        assert bool((args[0][:, start:, k] == val.to(args[0].dtype)).all()), "down_proj did not receive the same-layer write"
+        rec["calls"] += 1
+    hs = [layers[L].mlp.down_proj.register_forward_pre_hook(pre), layers[L].mlp.down_proj.register_forward_hook(post)]
+    yield rec
     for h in hs:
         h.remove()
 
@@ -183,7 +213,7 @@ class Job(JB.Job):
                   "n_to_read": {"pairs_pass1": len(items["planted"]), "pairs_pass2": len(items["planted"]), "cases": len(items["primary"])},
                   "n_done": {"pairs_pass1": 0, "pairs_pass2": 0, "cases": 0}, "gates": {}, "pairs": {}, "cases": {}}
         self.state = {}
-        self.chk = {"id": [], "id_fail": [], "res": [], "res_fail": [], "planted": [], "planted_fail": [], "dose1": [], "c": [], "c_fail": []}
+        self.chk = {"id": [], "id_fail": [], "res": [], "res_fail": [], "planted": [], "c": [], "c_fail": []}
         self.excl = {"n_sets": 0, "n_members": 0, "n_in_B": 0}
         self.n_samples = 0
         self.write()
@@ -217,9 +247,10 @@ class Job(JB.Job):
         assert chk["pass"] and chk["failing_input_failed"], f"the capture's mean is not ā, or its failing input passed: {chk}"
 
     # -------------------------------------------------------------------------------------- readouts
-    def read(self, st: dict, side: str, arm: str, S: list, value: str, bos: bool = False):
-        """One readout of `arm` on `side` (cached on side, set and value); a_P after into st["after"][side][arm]."""
-        key = (side, tuple(sorted(S)), value, bos, arm == "identity")
+    def read(self, st: dict, side: str, arm: str, S: list, value: str, same: int | None = None):
+        """One readout of `arm` on `side` (cached on side, set and value); a_P after into st["after"][side][arm]. same: the value of S's one member
+        is written into neuron `same` of the pole's own layer instead (the planted gate's failing input)."""
+        key = (side, tuple(sorted(S)), value, same, arm == "identity")
         if key in st["cache"]:
             st["after"][side][arm] = st["cache"][key]
             self.m["readouts_cached"] += 1
@@ -229,9 +260,11 @@ class Job(JB.Job):
         kw = self.kw(RA.LENGTH)
         if arm == "identity":
             a = RA.readout(self.model, toks, unit, IV.written([], "mean", self.tab, L, self.device, identity=True), **kw)["a"]
-        elif bos:
-            with before_start(self.layers, IV.written(S, value, self.tab, L, self.device), self.start):
+        elif same is not None:
+            (l, k), = S
+            with same_layer(self.layers, L, same, self.tab[value][l, k].float(), self.start) as rec:
                 a = RA.readout(self.model, toks, unit, None, **kw)["a"]
+            assert rec["calls"] == -(-len(toks) // kw["batch"]), f"{rec['calls']} same-layer writes for {len(toks)} contexts"
         else:
             a = RA.readout(self.model, toks, unit, IV.written(S, value, self.tab, L, self.device), **kw)["a"]
         st["cache"][key] = st["after"][side][arm] = a
@@ -298,8 +331,10 @@ class Job(JB.Job):
                 "J_single": RG.single_largest(Ou, self.abar), "J_one": Ju[:1],
                 "J_own_inv": members_only(sJ, M, W, self.mask), "J_cross_inv": members_only(sO, M, W, self.mask)}
         self.excluded([sets[x] for x in ("J_own_e", "J_cross_e", "J_random_e", "O_random_e")])
+        assert not sets["J_members"] or sets["J_single"] == sets["J_members"][:1], "the planted member is not the cross set's largest-|ā| B_t member"
         st = self.new_state(unit, {"J": Jt, "O": Ot}, cap, A, c, sets, ("J", "O"))
         st["c_rec"] = crec
+        st["same"] = same_layer_neuron(unit, W)
         self.chk["c"].append(crec["value"])
         self.chk["c_fail"].append(crec["failing_input"])
         self.before(st, "J")
@@ -323,9 +358,10 @@ class Job(JB.Job):
             self.read(st, "J", "cross_inv__mean", S["J_cross_inv"], "mean")
         self.read(st, "J", "resconst_abar", S["J_own_u"], "const_abar")
         self.read(st, "J", "resconst_2abar", S["J_own_u"], "const_2abar")
-        self.read(st, "J", "planted", S["J_single"], "dose")
-        self.read(st, "J", "planted_bos", S["J_single"], "dose", bos=True)
         self.read(st, "J", "planted_dose1", S["J_single"], "mean")
+        self.read(st, "J", "planted", S["J_single"], "dose")
+        self.read(st, "J", "planted_same_layer_dose1", S["J_single"], "mean", same=st["same"])
+        self.read(st, "J", "planted_same_layer_dose10", S["J_single"], "dose", same=st["same"])
         self.read(st, "J", "identity_fail", S["J_one"], "mean")
         self.before(st, "O")
         self.read(st, "O", "identity", [], "mean")
@@ -342,17 +378,18 @@ class Job(JB.Job):
     def finish_pair(self, p: dict, st: dict, sides, npass: int) -> dict:
         st["sides"] = sides
         z = self.bank(st, self.out / "e1" / "pairs" / f"{p['unit']}.npz", {"unit": p["unit"], "layer": p["layer"], "tercile": p["tercile"], "kind": "pair",
-                                                                           "npass": npass})
+                                                                           "npass": npass, "same_layer_neuron": st["same"]})
         S = st["sets"]
         self.m["pairs"][p["unit"]] = {"layer": p["layer"], "tercile": p["tercile"], "a": p["a"], "b": p["b"], "lam": p["lam"], "pass": npass,
                                       "npz": f"e1/pairs/{p['unit']}.npz", "sides": record_of(z, sides), "c_check": st["c_rec"],
                                       "set_sizes": {x: len(v) for x, v in S.items()}, "n_in_B": {x: int(RB.in_B(v, self.mask).sum()) if v else 0 for x, v in S.items()},
                                       "single": [[int(l), int(k), float(self.abar[l, k])] for l, k in S["J_single"]],
+                                      "same_layer_neuron": [p["layer"], st["same"]],
                                       "seconds": round(time.time() - st["t0"], 1)}
         return z
 
     def gate_rows(self, key: str, z: dict, sides):
-        """Identity and resample-known changes relative to the side's max |a_P before|; planted falls on the contexts with a_P > 0."""
+        """Identity and resample-known changes relative to the side's max |a_P before|; the planted responses (amendment 20) on side J."""
         for s in sides:
             names = [str(x) for x in z[f"{s}_arms"]]
             b, aft = z[f"{s}_a_before"].astype(np.float64), z[f"{s}_a_after"].astype(np.float64)
@@ -364,11 +401,10 @@ class Job(JB.Job):
                 ref = aft[names.index("own_u__mean")]
                 self.chk["res"].append(d("resconst_abar", ref))
                 self.chk["res_fail"].append(d("resconst_2abar", ref))
-                own = RA.job_fall(b, ref)["median"]
-                pos = b > 0
-                for n, dst in (("planted", "planted"), ("planted_bos", "planted_fail"), ("planted_dose1", "dose1")):
-                    f = np.abs(RA.fall(b[pos], aft[names.index(n)][pos]))
-                    self.chk[dst].append(float(np.median(f) / (TIMES * own)) if own > 0 and pos.any() else float("nan"))
+                r = {n: planted_response(b, aft[names.index(n)]) for n in ("planted_dose1", "planted", "planted_same_layer_dose1", "planted_same_layer_dose10")}
+                self.chk["planted"].append({"unit": key, "member": len(z["set_J_members_layer"]) > 0, **r,
+                                            "max_abs_delta_same_layer": float(max(np.abs(aft[names.index(n)] - b).max()
+                                                                                  for n in ("planted_same_layer_dose1", "planted_same_layer_dose10")))})
 
     def samples(self, p: dict, st: dict):
         pr = self.prompts(st["tok"]["J"])
@@ -460,10 +496,17 @@ class Job(JB.Job):
                                "failing_input": {"input": "the constant vector 2ā in place of ā", "value": max(c["res_fail"])},
                                "failing_input_failed": max(c["res_fail"]) > RES_TOL, "identity": {"value": max(c["res"]), "reason": "the gate is an identity check"},
                                "rule": "max over pairs and contexts of |a_P(resample code, constant ā) - a_P(mean)| / max |a_P before| on own_u, side J"}
-        g["planted"] = {"value": nanmed(c["planted"]), "pass": nanmed(c["planted"]) > 1.0, "share_sides_over_1": float(np.mean(np.asarray(c["planted"]) > 1.0)),
-                        "failing_input": {"input": "the write at positions < the window start only", "value": nanmed(c["planted_fail"])},
-                        "failing_input_failed": not nanmed(c["planted_fail"]) > 1.0, "dose1_reported": nanmed(c["dose1"]), "identity": None,
-                        "rule": "median over pairs (side J) of median|fall| under 100 ā into the single largest-|ā| member of cross_u / (10 x own_u mean fall's median) > 1"}
+        rows = [r for r in c["planted"] if r["member"]]
+        share = lambda d1, d10: float(np.mean([planted_side(r[d1], r[d10]) for r in rows])) if rows else float("nan")
+        v, vf = share("planted_dose1", "planted"), share("planted_same_layer_dose1", "planted_same_layer_dose10")
+        g["planted"] = {"value": v, "line": PLANTED_SHARE, "pass": bool(v >= PLANTED_SHARE), "n_sides": len(rows), "n_sides_excluded": len(c["planted"]) - len(rows),
+                        "tol_line": 10 * ID_TOL, "dose1_median": nanmed([r["planted_dose1"] for r in rows]), "dose10_median": nanmed([r["planted"] for r in rows]),
+                        "failing_input": {"input": "the same two writes into neuron (L, (a + 1) mod W) of the pole's own layer, whose activation does not enter a_P",
+                                          "value": vf, "max_abs_delta": max([r["max_abs_delta_same_layer"] for r in rows], default=float("nan"))},
+                        "failing_input_failed": not vf >= PLANTED_SHARE, "identity": None, "sides": c["planted"],
+                        "rule": "amendment 20: on side J of every pair whose unexcluded cross set holds a B_t member, its largest-|ā| member written alone at ā "
+                                "(dose 1) and 10 ā (dose 10); share of such sides with |Δa_P(10)| > |Δa_P(1)| > 10 x 1e-6 >= 0.9; |Δa_P| = mean over the "
+                                "side's contexts of |a_P after - a_P before| / max |a_P before|; sides without a member counted, not gated"}
 
     def summarize(self):
         c, g = self.chk, self.m["gates"]

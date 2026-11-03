@@ -9,12 +9,14 @@ tiny run's own count in part 2), tokens by reuse_ablate.n_forwarded, timed at SP
 Part 2, the job end to end (jobs.instruments_e1.Job.run) on the tiny bf16 model: 6 pairs at layers 3 to 5 (terciles 0, 1, 2 by layer here), 6 cases
 at layers 2 to 5, a known block, SPEC4's B_t replaced by the tiny model's own. Checked on the bank: every item and arm banked, the identity arm and
 the resample known number exactly 0, the capture's mean equal to ā, A = a ⊙ c, the draws equal to an independent capture X[index, l, k], the B_t
-agreement 1, 48 sample lines, the job's null_level equal to verdict2.planted_ref, and count_reads equal to the readouts made. Then verdict_e1.py on
+agreement 1, 48 sample lines, the job's null_level equal to verdict2.planted_ref, count_reads equal to the readouts made, and the planted gate's
+failing input (the two same-layer writes) leaving a_P exactly unchanged on every pair. Then verdict_e1.py on
 that bank with the known targets recounted here from the npz: the known gate passes (exit 0 or 4; 3 or 5 would be a broken reader).
 Part 3, a constructed bank: part 2's bank with a_P before set to 1 + 0.05 i and every arm's a_P after set to a planted fall, the metrics records
 rebuilt by the job's record_of. verdict_e1.py: exit 0 with the planted answers (N, G, D1, D1z, D1m, D2, D3, the members ratio, the draw median);
-exit 5 on a bank without one case; exit 3 with shifted known targets; exit 1 when planted_bos is given the planted arm's values (a failing input
-that does not fail); exit 4 when the room is 0.02; and under each --failing-input its target gate fails (exit 3 for known_inverted, 4 otherwise).
+exit 5 on a bank without one case; exit 3 with shifted known targets; exit 1 when the same-layer arms are given the dose arms' values (a failing
+input that does not fail); exit 4 when the dose-10 response is below the dose-1 response (the planted gate's order condition); exit 4 when the
+room is 0.02; and under each --failing-input its target gate fails (exit 3 for known_inverted, 4 otherwise).
 Prints one line per gate and INSTRUMENTS_DRYRUN_E1_OK.
 """
 from __future__ import annotations
@@ -50,7 +52,7 @@ PAIR_LAYERS = (3, 3, 4, 4, 5, 5)
 CASE_POLES = [(2, 9, "+"), (3, 5, "+"), (3, 40, "-"), (4, 11, "+"), (5, 2, "+"), (5, 70, "+")]
 BUDGET_MIN, FLAG_MIN = 150, 120
 GPU_PRICE = 2.2
-FAILING = {"known_inverted": "known_number", "identity_one": "identity", "resample_2abar": "resample_known", "planted_bos": "planted",
+FAILING = {"known_inverted": "known_number", "identity_one": "identity", "resample_2abar": "resample_known", "planted_same_layer": "planted",
            "samples_missing": "samples"}                    # verdict_e1.FAILING: each failing input and the gate it must fail
 
 
@@ -66,7 +68,7 @@ def count_reads(layer_has_B: bool, members_J: bool, members_O: bool, inv: bool, 
     if not pair:
         n = 2 + len(JE.CASE_SETS) * nv
         return {"asked": n, "cached": 0 if layer_has_B else 3 * nv}
-    J = 2 + len(JE.CASE_SETS) * nv + (nv if members_J else 0) + (2 if inv else 0) + 2 + 3 + 1
+    J = 2 + len(JE.CASE_SETS) * nv + (nv if members_J else 0) + (2 if inv else 0) + 2 + 4 + 1
     O = 2 + len(JE.CASE_SETS) * nv + (nv if members_O else 0)
     return {"asked": J + O, "cached": 0 if layer_has_B else 2 * 3 * nv}
 
@@ -85,7 +87,7 @@ def real_inputs() -> dict:
     for p in P:
         hasB = up[p["layer"]] > 0
         c = count_reads(hasB, bool(s6[p["unit"]]["members"]), hasB, hasB, True)
-        nJ = 2 + len(JE.CASE_SETS) * 7 + (7 if s6[p["unit"]]["members"] else 0) + (2 if hasB else 0) + 6
+        nJ = 2 + len(JE.CASE_SETS) * 7 + (7 if s6[p["unit"]]["members"] else 0) + (2 if hasB else 0) + 7
         nO = c["asked"] - nJ
         frac = 1 - c["cached"] / c["asked"]
         asked, cached = asked + c["asked"], cached + c["cached"]
@@ -192,6 +194,7 @@ def check_tiny(d: pathlib.Path, items: dict, model, tok, tokens) -> dict:
     assert g["resample_known"]["value"] == 0.0 and g["resample_known"]["failing_input_failed"], g["resample_known"]
     assert g["coefficient"]["pass"] and g["coefficient"]["failing_input_failed"] and g["exclusion"]["pass"], (g["coefficient"], g["exclusion"])
     assert g["samples"]["pass"] and m["B_t_vs_spec4"]["jaccard"] == 1.0, (g["samples"], m["B_t_vs_spec4"])
+    assert g["planted"]["failing_input"]["max_abs_delta"] == 0.0 and g["planted"]["failing_input_failed"], g["planted"]
     lines = (d / "samples" / "e1.jsonl").read_text().splitlines()
     assert len(lines) == 48 and all(json.loads(x)["contexts"][0]["marked_token"] for x in lines)
     # the draws against an independent capture
@@ -212,10 +215,12 @@ def check_tiny(d: pathlib.Path, items: dict, model, tok, tokens) -> dict:
         z = np.load(d / "e1" / "pairs" / f"{p['unit']}.npz")
         names = {s: [str(x) for x in z[f"{s}_arms"]] for s in ("J", "O")}
         has = lambda x: len(z[f"set_{x}_layer"]) > 0
-        nJ = 1 + 6 * 7 + (7 if has("J_members") else 0) + (2 if has("J_own_inv") else 0) + 6
+        nJ = 1 + 6 * 7 + (7 if has("J_members") else 0) + (2 if has("J_own_inv") else 0) + 7
         nO = 1 + 6 * 7 + (7 if has("O_members") else 0)
         assert len(names["J"]) == nJ and len(names["O"]) == nO and "identity" in names["O"], (p["unit"], len(names["J"]), nJ, len(names["O"]), nO)
         assert (z["J_a_after"][names["J"].index("resconst_abar")] == z["J_a_after"][names["J"].index("own_u__mean")]).all()
+        for n in ("planted_same_layer_dose1", "planted_same_layer_dose10"):
+            assert (z["J_a_after"][names["J"].index(n)] == z["J_a_before"]).all(), (p["unit"], n, "a same-layer write moved a_P")
         asked += count_reads(bool(mk[:p["layer"]].any()), has("J_members"), has("O_members"), has("J_own_inv"), True)["asked"]
     for j in items["primary"]:
         z = np.load(d / "e1" / "cases" / f"{j['pole']}__c{j['c']}.npz")
@@ -259,8 +264,8 @@ DR = (-0.03, 0.0, 0.01, 0.06)                         # per-draw offsets of the 
 PLAN = {"pair": {"mean": (0.20, 0.06), "zero": (0.15, 0.07), "median": (0.12, 0.08), "res": (0.08, 0.07)},
         "case": {"mean": (0.36, 0.30), "zero": (0.33, 0.29), "median": (0.34, 0.31), "res": (0.31, 0.30)}}
 MEMBERS = {"mean": 0.10, "zero": 0.08, "median": 0.06, "res0": 0.03, "res1": 0.04, "res2": 0.05, "res3": 0.04}
-EXTRA = {"identity": 0.0, "identity_fail": 0.01, "resconst_2abar": 0.3, "planted": -7.0, "planted_bos": 0.001, "planted_dose1": 0.02,
-         "own_inv__mean": 0.5, "cross_inv__mean": 0.45}
+EXTRA = {"identity": 0.0, "identity_fail": 0.01, "resconst_2abar": 0.3, "planted_dose1": 0.02, "planted": 0.2, "planted_same_layer_dose1": 0.0,
+         "planted_same_layer_dose10": 0.0, "own_inv__mean": 0.5, "cross_inv__mean": 0.45}
 
 
 def planted_fall(kind: str, i: int, side: str, arm: str, plan: dict, extra: dict) -> float:
@@ -368,6 +373,10 @@ def part_synth(out: pathlib.Path, ip: pathlib.Path, d: pathlib.Path, items: dict
     assert [R[k]["reading"] for k in ("R1", "R1z", "R1m", "R2")] == ["H_value holds, H_set refuted"] * 3 + ["the two routes agree"], [R[k]["reading"] for k in R]
     assert close(rp["R3"]["res_mean"]["value"], ex["R3"]) and close(rp["members_ratio"]["value"], ex["members_ratio"]), (rp["R3"]["res_mean"], rp["members_ratio"])
     assert close(rp["D1_res_median"]["value"], ex["R1"]), rp["D1_res_median"]
+    pg = v["gates"]["planted"]
+    n_mem = sum(len(np.load(sd / "e1" / "pairs" / f"{p['unit']}.npz")["set_J_members_layer"]) > 0 for p in items["planted"])
+    assert pg["value"] == 1.0 and pg["n_sides"] == n_mem > 0 and pg["n_sides_excluded"] == len(items["planted"]) - n_mem, pg
+    assert pg["failing_input"]["value"] == 0.0 and pg["failing_input_max_abs_delta"] == 0.0 and pg["failing_input_failed"], pg
     r4 = r4_recount(sd, items)
     assert close(rp["R4"]["pooled"]["slope"], r4["slope"]) and close(rp["R4"]["pooled"]["r"], r4["r"]) and rp["R4"]["pooled"]["n"] == r4["n"], (rp["R4"]["pooled"], r4)
     exits = {"green": code}
@@ -382,11 +391,17 @@ def part_synth(out: pathlib.Path, ip: pathlib.Path, d: pathlib.Path, items: dict
     c3, so3, _ = verdict(sd, ip, out / "synth" / "verdict_known_off", t3)
     assert c3 == 3, (c3, so3[-2000:])
     exits["known_off"] = c3
-    # a failing input that does not fail: planted_bos given the planted arm's fall
-    nf = synth(out / "synth_nofail" / "t15", d, items, extra={**EXTRA, "planted_bos": EXTRA["planted"]})
+    # a failing input that does not fail: the same-layer arms given the dose arms' falls
+    nf = synth(out / "synth_nofail" / "t15", d, items, extra={**EXTRA, "planted_same_layer_dose1": EXTRA["planted_dose1"], "planted_same_layer_dose10": EXTRA["planted"]})
     c1, so1, _ = verdict(nf, ip, out / "synth_nofail" / "verdict", ex["targets"])
     assert c1 == 1 and "a failing input did not fail: ['planted']" in so1, (c1, so1[-2000:])
     exits["failing_input_does_not_fail"] = c1
+    # the planted gate's order condition: dose 10 below dose 1
+    po = synth(out / "synth_planted_order" / "t15", d, items, extra={**EXTRA, "planted": 0.01})
+    c4o, so4o, _ = verdict(po, ip, out / "synth_planted_order" / "verdict", ex["targets"])
+    vo = json.loads((out / "synth_planted_order" / "verdict" / "verdict_e1.json").read_text())
+    assert c4o == 4 and vo["gates"]["planted"]["value"] == 0.0 and [k for k, g in vo["gates"].items() if not g["pass"]] == ["planted"], (c4o, so4o[-2000:])
+    exits["planted_dose10_below_dose1"] = c4o
     # no room: G(mean) 0.02
     pr = {**PLAN, "pair": {**PLAN["pair"], "mean": (0.20, 0.18)}}
     rr = synth(out / "synth_room" / "t15", d, items, plan=pr)

@@ -2,7 +2,7 @@
 the E1 bank; NumPy (verdict2.planted_ref and unite_stats.boot_neurons, unchanged, for the intervals).
 
     <harvest venv python> studies/instruments/scripts/verdict_e1.py --run <the job's step dir: metrics.json, values.npz, e1/, samples/>
-    failing inputs, each must make its target gate fail: --failing-input known_inverted | identity_one | resample_2abar | planted_bos | samples_missing
+    failing inputs, each must make its target gate fail: --failing-input known_inverted | identity_one | resample_2abar | planted_same_layer | samples_missing
 
 Bank. metrics.json (stage e1, t T_15, status done, the items' sha256), values.npz, high_background.json, every pair's e1/pairs/<unit>.npz read in
 both passes with every arm the job plans (members only where the set is not empty, the inverted sets only where B_t holds a member below the pole),
@@ -21,8 +21,11 @@ Gates (§3.3), each with its value, its failing input and its identity value; un
   identity       max over sides and contexts of |a_P after - a_P before| / max |a_P before| on the identity arm <= 1e-6. Failing input identity_one: the
                  arm with own_u's first member written at ā. Identity value: the gate's own value.
   resample_known max |a_P(resample code, constant ā) - a_P(mean)| / max |a_P before| <= 1e-5 on own_u, side J. Failing input resample_2abar: 2ā.
-  planted        median over pairs of median|fall| (100 ā into cross_u's single largest-|ā| member) / (10 x own_u mean fall's median) > 1. Failing
-                 input planted_bos: the write at positions < the window start only. The same member at ā (dose 1) is reported.
+  planted        amendment 20 (replaces §3.3's 100 ā gate): on side J of every pair whose unexcluded cross set holds a B_t member, that set's
+                 largest-|ā| member written alone at ā (dose 1) and 10 ā (dose 10); |Δa_P| = mean over the side's contexts of |a_P after - a_P
+                 before| / max |a_P before|; passes when the share of such sides with |Δa_P(10)| > |Δa_P(1)| > 10 x 1e-6 is at least 0.9. Sides
+                 without such a member (the layer-5 pairs) are counted and left out. Failing input planted_same_layer: the same two writes into
+                 neuron (L, (a + 1) mod W) of the pole's own layer, whose activation does not enter a_P (Δ = 0 exactly).
   room           G(mean) >= 0.05. Failing input: none (§3.3).
   samples        samples/e1.jsonl holds 3 pairs x 4 values x 2 constructions (x 2 arms) with contexts, marked tokens, members and a_P. Failing input
                  samples_missing.
@@ -63,11 +66,11 @@ CONS = ("u", "e")
 CASE_SETS = tuple(f"{x}_{e}" for e in CONS for x in ("own", "cross", "random"))
 TARGETS = (0.163, 0.065, 0.294)
 KNOWN_TOL, ROOM_LINE, R1_LINE, R2_BAND = 0.02, 0.05, 0.049, 0.05
-ID_TOL, RES_TOL, TIMES = 1e-6, 1e-5, 10.0
+ID_TOL, RES_TOL, PLANTED_SHARE = 1e-6, 1e-5, 0.9
 W_TER = {0: 1 / 3, 1: 1 / 3, 2: 1 / 3}
 MIN_GROUP = 10
 N_SAMPLE_LINES = 48
-FAILING = {"known_inverted": "known_number", "identity_one": "identity", "resample_2abar": "resample_known", "planted_bos": "planted",
+FAILING = {"known_inverted": "known_number", "identity_one": "identity", "resample_2abar": "resample_known", "planted_same_layer": "planted",
            "samples_missing": "samples"}
 SPEC6_T15 = REPO / "studies/reuse/results/generic/1/generic/t15"
 PRED = {"N_res_u": "0.09 [0.06, 0.13]; H_value refuted above 0.14", "G_res": "0.03 [0.00, 0.06]; refuted above 0.07", "G_zero": "0.04 [0.00, 0.08]",
@@ -94,7 +97,7 @@ def want_arms(z, side: str, pair: bool) -> set:
     if pair and has(f"{side}_members"):
         out |= {f"members__{v}" for v in VALUES}
     if pair and side == "J":
-        out |= {"resconst_abar", "resconst_2abar", "planted", "planted_bos", "planted_dose1", "identity_fail"}
+        out |= {"resconst_abar", "resconst_2abar", "planted_dose1", "planted", "planted_same_layer_dose1", "planted_same_layer_dose10", "identity_fail"}
         if has("J_own_inv"):
             out |= {"own_inv__mean", "cross_inv__mean"}
     return out
@@ -279,7 +282,7 @@ def gates(m: dict, pairs: dict, cases: list, ter: dict, run: pathlib.Path, targe
                                "N(mean, e) with the exclusion mask inverted (sets ranked among B_t members only)", Ninv["value"],
                                not ok(Ninv["value"], targets[1]), None, "none (§3.3)", targets=list(targets), tol=KNOWN_TOL, n_live_cases=len(live),
                                n_inverted_pairs=Ninv["n"], N_mean_excluded_read=Ne["value"])
-    idv, idf, rv, rf, pl, pf, d1 = [], [], [], [], [], [], []
+    idv, idf, rv, rf, pl = [], [], [], [], []
     for u, p in pairs.items():
         for s in ("J", "O"):
             S = p[s]
@@ -291,11 +294,15 @@ def gates(m: dict, pairs: dict, cases: list, ter: dict, run: pathlib.Path, targe
                 ref = S["A"][S["names"].index("own_u__mean")]
                 rv.append(dlt("resconst_abar", ref))
                 rf.append(dlt("resconst_2abar", ref))
-                own = S["falls"]["own_u__mean"]["median"]
-                pos = S["b"] > 0
-                for n, dst in (("planted", pl), ("planted_bos", pf), ("planted_dose1", d1)):
-                    f = np.abs((S["b"][pos] - S["A"][S["names"].index(n)][pos]) / S["b"][pos])
-                    dst.append(float(np.median(f) / (TIMES * own)) if own > 0 and pos.any() else float("nan"))
+                z = p["z"]
+                mem = len(z["set_J_members_layer"]) > 0
+                if mem:
+                    first = lambda x: (int(z[f"set_{x}_layer"][0]), int(z[f"set_{x}_neuron"][0]))
+                    assert len(z["set_J_single_layer"]) == 1 and first("J_single") == first("J_members"), (u, "the planted member is not the largest-|ā| B_t member")
+                resp = {n: float(np.abs(S["A"][S["names"].index(n)] - S["b"]).mean() / scale)
+                        for n in ("planted_dose1", "planted", "planted_same_layer_dose1", "planted_same_layer_dose10")}
+                d0 = max(float(np.abs(S["A"][S["names"].index(n)] - S["b"]).max()) for n in ("planted_same_layer_dose1", "planted_same_layer_dose10"))
+                pl.append({"unit": u, "member": mem, **resp, "max_abs_delta_same_layer": d0})
     for r in cases:
         S = r["S"]
         idv.append(float(np.abs(S["A"][S["names"].index("identity")] - S["b"]).max() / np.abs(S["b"]).max()))
@@ -306,9 +313,15 @@ def gates(m: dict, pairs: dict, cases: list, ter: dict, run: pathlib.Path, targe
     out["resample_known"] = gate(v_r, v_r <= RES_TOL, "the constant vector 2ā in place of ā", max(rf), max(rf) > RES_TOL, max(rv),
                                  "the gate is an identity check", tol=RES_TOL)
     med = lambda x: float(np.nanmedian(x)) if np.isfinite(x).any() else float("nan")
-    v_p = med(pf) if fi == "planted_bos" else med(pl)
-    out["planted"] = gate(v_p, v_p > 1.0, "the write at positions < the window start only", med(pf), not med(pf) > 1.0, None, "none (§3.3)",
-                          dose1_reported=med(d1), share_sides_over_1=float(np.mean(np.asarray(pl) > 1.0)), line=1.0)
+    rows = [r for r in pl if r["member"]]
+    share = lambda d1, d10: float(np.mean([r[d10] > r[d1] > 10 * ID_TOL for r in rows])) if rows else float("nan")
+    v_pl, v_pf = share("planted_dose1", "planted"), share("planted_same_layer_dose1", "planted_same_layer_dose10")
+    v_p = v_pf if fi == "planted_same_layer" else v_pl
+    out["planted"] = gate(v_p, v_p >= PLANTED_SHARE, "the same two writes into neuron (L, (a + 1) mod W) of the pole's own layer", v_pf,
+                          not v_pf >= PLANTED_SHARE, None, "none (§3.3)", line=PLANTED_SHARE, tol_line=10 * ID_TOL, n_sides=len(rows),
+                          n_sides_excluded=len(pl) - len(rows), dose1_median=med([r["planted_dose1"] for r in rows]),
+                          dose10_median=med([r["planted"] for r in rows]),
+                          failing_input_max_abs_delta=max([r["max_abs_delta_same_layer"] for r in rows], default=float("nan")), sides=pl)
     G = Nu["value"] - Ne["value"]
     out["room"] = gate(G, G >= ROOM_LINE, None, None, None, None, "none (§3.3)", line=ROOM_LINE)
     sp = run / "samples" / "e1.jsonl"
@@ -505,6 +518,9 @@ def main():
         fi_ = g["failing_input"]
         fs = "none" if fi_["input"] is None else f"{fi_['input']}: {fmt(fi_['value'])} -> {'fails' if g['failing_input_failed'] else 'DOES NOT FAIL'}"
         print(f"GATE {k}: {fmt(g['value'])} -> {'pass' if g['pass'] else 'FAIL'} (failing input {fs})")
+    pg = G["planted"]
+    print(f"GATE planted sides: {pg['n_sides']} side-J sides with a B_t member in the cross set, {pg['n_sides_excluded']} without (excluded); median |Δa_P| "
+          f"dose 1 {pg['dose1_median']:.3e}, dose 10 {pg['dose10_median']:.3e} (line 10 x 1e-6); failing input max |Δa_P| {pg['failing_input_max_abs_delta']!r}")
     for k, r in rules.items():
         print(f"RULE {k}: {fmt(r['value'])} [{fmt(r['lo'])}, {fmt(r['hi'])}] n {r['n']} -> {r['reading']}")
     print(f"REPORTED R4 pooled slope {fmt(R4['pooled']['slope'])} r {fmt(R4['pooled']['r'])}; members slope {fmt(R4['members']['slope'])}; own slope "

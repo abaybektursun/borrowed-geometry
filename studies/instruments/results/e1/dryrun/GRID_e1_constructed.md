@@ -1,4 +1,4 @@
-E1 grid, 6 pairs, 6 cases (6 live under mean, excluded); exit 0 (full read); bootstrap 2,000 draws, seed 0; verdict_e1.json at 2a77580cf.
+E1 grid, 6 pairs, 6 cases (6 live under mean, excluded); exit 0 (full read); bootstrap 2,000 draws, seed 0; verdict_e1.json at d42250683.
 
 | row | prediction | outcome | reading |
 |---|---|---|---|
