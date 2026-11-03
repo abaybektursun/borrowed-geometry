@@ -365,6 +365,29 @@ F-2, F-4, F-5) and the coordinator's closeout decisions. None of these changes �
   reads 4.129 on D = 64–97 (`results/q14_gscale_prediction/gscale.json`), so a completed run is predicted
   `RUN-DOES-NOT-COUNT (G-SCALE)`. None of this changes §1, §6 or the verdict on run R2.
 
+- **U5 (session-2 relaunch: construction placement, smoke windows, billing bound), dated 2026-11-02.** Source:
+  `JOURNAL.md`, the S5a entry, and the coordinator's relaunch decisions. Code and budget decisions before any
+  `q14_full` data; §1 and §6 unchanged.
+  1. Construction. N7 runs `construct_all` (the grid scan and every RT-family and EM_T draw, N1's numpy code) in
+     the main process, after the Gram on C, the eigen-coordinates and the fresh EM and spec draws, and before any
+     arm forward, so no forward pass contends with it (the S4c smoke ran it in a thread beside the arm loop).
+     `t_con` and `t_grid_per_layer` are written to `compute.json` at once, before `none` runs. `none`, the
+     G14-PRE arms and G14-PRE follow; a G14-PRE miss still stops `q14_full` before any other arm. The construction
+     stays numpy on the CPU: the coordinator's rule (CPU if one synthetic layer at width 5120, full-rank Gram and
+     the full cell's 86 draws projects to at most 60 min for 48 layers on the laptop, else torch on the GPU)
+     measured 13.56 s per layer, 10.8 min for 48 layers (`results/q14_construct_timing/time_5120_full.json`). Test
+     `test_construction_runs_in_the_main_process_before_any_arm_record`.
+  2. Smoke. `q14_smoke` scores windows 0–7 (C = 0–3, D = 4–7) in GB-3's batches [0–3], [4–7], so its G14-PRE
+     reading on 0–7 compares like-for-like with GB-3's per-window NLL; its C and draw counts are unchanged.
+     Test `test_smoke_scores_windows_0_to_7_in_gb3s_batches`.
+  3. Billing. `infra/vast/manifests/realizednull_q14.json → watch.max_billed_h` is 7 (was 4; §9.2's N8 row), and
+     `expected_gpu` is `RTX A6000`, so an auto-respawn rents only an RTX A6000. §12.1 ceiling raised to $42: the
+     vast program ceiling `infra/vast/budget.json → program_ceiling_usd` rises from 36.0 to 42.0 ($33.29 spent to
+     date). Test `test_manifest_matches_registered_fields`.
+  4. The result is registered under the frozen gates, G-SCALE's floor of 5 included. On GB-3's banked rows it is
+     predicted `RUN-DOES-NOT-COUNT (G-SCALE)` (U4), and θ_R on O3 is then reported only as an exploratory number
+     beside that label. None of this changes §1, §6 or the verdict on run R2.
+
 ---
 
 ## 1. Question, hypotheses, refutation table

@@ -12,6 +12,14 @@ correction (§10.3).
     --titles <run-dir>/closeout_2026-11-02.json   (scripts/realizednull_closeout.py → figures)
 replaces a figure's title with that file's "claim", appends its "caption_add" to the caption and names its
 "code_tag" in the footer. The numbers on the panels still come from verdict.json alone.
+
+Session 2 (SPEC §3.8, §9.6 step 7): a q14 verdict forms no θ_R and has no counted RT draw, so its F1 and F4 blocks
+carry no claim and raise. `--only F2 F3 F5` checks and draws the named figures alone, and `--prefix q14_` writes
+them as q14_F2.png etc. beside session 1's files. F5 draws G14-PRE (ppl(none) against GB-3's, and each banked
+arm's relative ppl distance against the 1e-3 tolerance) when verdict.json → preflight carries it.
+
+    python3 scripts/realizednull_figures.py --verdict studies/realizednull/results/q14_full_a1/verdict.json \
+        --out studies/realizednull/figures --only F2 F3 F5 --prefix q14_
 """
 import argparse
 import json
@@ -30,16 +38,16 @@ NAME = {"em": "EM", "spec": "spec", "rt": "RT", "rtall": "RT_all", "emt": "EM_T"
         "rthalf": "RT_half", "rt2x": "RT2x", "band": "band"}
 
 
-def check(v):
-    """Raise unless every element F1–F5 needs is in verdict.json: the footer's provenance and, per figure,
-    the label, the claim (title), a finite number with a finite interval, the null and the caption."""
+def check(v, only=FIGURES):
+    """Raise unless every element the figures in `only` need is in verdict.json: the footer's provenance and, per
+    figure, the label, the claim (title), a finite number with a finite interval, the null and the caption."""
     p = v["provenance"]
     for k in ("run_dir", "run", "job_commit", "thresholds_sha256"):
         if not p.get(k):
             raise ValueError(f"verdict.json provenance.{k} is missing: the footer cannot be drawn")
     if not p["analysis"].get("commit_sha"):
         raise ValueError("verdict.json provenance.analysis.commit_sha is missing: the footer cannot be drawn")
-    for f in FIGURES:
+    for f in only:
         b = v["figures"].get(f)
         if b is None:
             raise ValueError(f"{f} is missing from verdict.json → figures")
@@ -59,22 +67,34 @@ def _plt():
     return plt
 
 
-def _finish(plt, fig, v, key, out):
+def _finish(plt, fig, v, key, out, prefix=""):
     b, p = v["figures"][key], v["provenance"]
     t = v.get("titles", {})
     claim = t.get(key, {}).get("claim", b["claim"])
     caption = " ".join(x for x in (b["caption"], t.get(key, {}).get("caption_add")) if x)
+    status = ""
+    if v["label"].startswith("RUN-DOES-NOT-COUNT"):         # S5d critic, 2026-11-03: a run that does not count says so
+        if v["label"] not in claim:
+            claim += f"; label {v['label']}"
+        claim += " (the run does not count)"
+        status = " (the run does not count)"
+        caption = (f"Registered label {v['label']}: the run does not count; the tree stopped at the run gates, so "
+                   "every number in this figure is reported only and enters no label. ") + caption
+        if key == "F3":
+            fam = v["families"]
+            caption += " Counted draws in the fit: " + ", ".join(
+                f"{NAME[f]} {len(fam[f]['F']['used'])}" for f in ("rt", "rthalf", "rt2x")) + "."
     fig.suptitle(textwrap.fill(claim, 115), fontsize=9.5, x=0.01, y=0.985, ha="left", va="top")
     fig.text(0.01, 0.135, textwrap.fill(caption, 185), fontsize=6.4, ha="left", va="top")
     dirty = " (dirty tree)" if p["analysis"]["dirty"] else ""
     tag = f" · code tag {t['code_tag']}" if t.get("code_tag") else ""
-    footer = (f"{key} · {b['label']} · run {p['run_dir']} ({p['run']}) · job commit {p['job_commit'][:12]}{tag} · "
+    footer = (f"{key} · {b['label']}{status} · run {p['run_dir']} ({p['run']}) · job commit {p['job_commit'][:12]}{tag} · "
               f"analysis commit {p['analysis']['commit_sha'][:12]}{dirty} · thresholds.json sha256 "
               f"{p['thresholds_sha256']}")
     fig.text(0.01, 0.008, textwrap.fill(footer, 200), fontsize=6, color="#555555", ha="left", va="bottom")
     fig.subplots_adjust(top=0.86, bottom=0.25, left=0.08, right=0.98)
     for ext in ("png", "pdf"):
-        fig.savefig(out / f"{key}.{ext}", dpi=150)
+        fig.savefig(out / f"{prefix}{key}.{ext}", dpi=150)
     plt.close(fig)
 
 
@@ -85,7 +105,7 @@ def _number(ax, b, name, fmt=".3f", y=0.98):
             bbox={"facecolor": "white", "edgecolor": "#888888", "lw": 0.5})
 
 
-def fig1(plt, v, out):
+def fig1(plt, v, out, prefix=""):
     """Per-draw r_d on F for EM, spec, RT, RT_all, EM_T and Haar against the band (zero-ablation)."""
     b, fam, d = v["figures"]["F1"], v["families"], v["numbers"]["delta"]
     fig, ax = plt.subplots(figsize=(10, 6.4))
@@ -131,10 +151,10 @@ def fig1(plt, v, out):
     _number(ax, b, "θ_R")
     ax.legend(loc="lower left", fontsize=7, frameon=False, bbox_to_anchor=(0.0, 0.06))
     ax.grid(alpha=0.25, lw=0.5, axis="y")
-    _finish(plt, fig, v, "F1", out)
+    _finish(plt, fig, v, "F1", out, prefix)
 
 
-def fig2(plt, v, out):
+def fig2(plt, v, out, prefix=""):
     """Zero vs mean: EM and RT draws against the band under each operation, the text-only rows, Haar as floor."""
     b, fam, arms = v["figures"]["F2"], v["families"], v["arms"]
     fig, ax = plt.subplots(figsize=(10, 6.4))
@@ -167,10 +187,10 @@ def fig2(plt, v, out):
     ax.set_ylabel("c on F (nats/token)")
     ax.legend(loc="upper center", fontsize=7, frameon=False, ncol=3)
     ax.grid(alpha=0.25, lw=0.5, axis="y")
-    _finish(plt, fig, v, "F2", out)
+    _finish(plt, fig, v, "F2", out, prefix)
 
 
-def fig3(plt, v, out):
+def fig3(plt, v, out, prefix=""):
     """Dose: ln c vs ln N (summed over layers) for RT_half, RT, RT2x, with the band, EM, EM_T and Haar placed."""
     b = v["figures"]["F3"]
     dose = v["exploratory"]["F"]["dose"]
@@ -198,10 +218,10 @@ def fig3(plt, v, out):
     _number(ax, b, "b", ".2f")
     ax.legend(loc="lower right", fontsize=7, frameon=False, ncol=2)
     ax.grid(alpha=0.25, lw=0.5)
-    _finish(plt, fig, v, "F3", out)
+    _finish(plt, fig, v, "F3", out, prefix)
 
 
-def fig4(plt, v, out):
+def fig4(plt, v, out, prefix=""):
     """The realized-perturbation match: summed N on C and on D, and per-layer N, band vs RT and EM_T draws."""
     b, Nb, fam = v["figures"]["F4"], v["N"]["bases"], v["families"]
     fig, (ax, ax2) = plt.subplots(1, 2, figsize=(10, 6.4), gridspec_kw={"width_ratios": [1, 1.6]})
@@ -234,12 +254,14 @@ def fig4(plt, v, out):
     ax2.legend(loc="lower right", fontsize=7, frameon=False)
     for a in (ax, ax2):
         a.grid(alpha=0.25, lw=0.5)
-    _finish(plt, fig, v, "F4", out)
+    _finish(plt, fig, v, "F4", out, prefix)
 
 
-def fig5(plt, v, out):
+def fig5(plt, v, out, prefix=""):
     """Preflight: native and forced-mask ppl(none) on windows 0–97 against GB-1's 22.0297 and [18, 28]."""
     b, pf = v["figures"]["F5"], v["preflight"]
+    if "G14-PRE" in pf:
+        return fig5_q14(plt, v, out, prefix)
     fig, ax = plt.subplots(figsize=(10, 6.4))
     lo, hi = pf["frozen_band"]
     ax.axhspan(lo, hi, color="#EEEEEE", label=f"GB-1 frozen band [{lo:g}, {hi:g}]")
@@ -260,21 +282,55 @@ def fig5(plt, v, out):
     _number(ax, b, "ppl", ".4f")
     ax.legend(loc="upper left", fontsize=7, frameon=False)
     ax.grid(alpha=0.25, lw=0.5, axis="y")
-    _finish(plt, fig, v, "F5", out)
+    _finish(plt, fig, v, "F5", out, prefix)
 
 
-def render(verdict_path, out=None, titles=None):
+def fig5_q14(plt, v, out, prefix=""):
+    """Session 2 preflight (§6.1 G14-PRE): ppl(none) on windows 0–97 against GB-3's with the tolerance band, and
+    each banked arm's |ppl − GB-3's| / GB-3's against the tolerance."""
+    b, g = v["figures"]["F5"], v["preflight"]["G14-PRE"]["value"]
+    tol, gb3 = g["ppl_rel_tol"], b["null"]["gb3_ppl_none"]
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(10, 6.4), gridspec_kw={"width_ratios": [1, 2.2]})
+    ax.axhspan(*b["interval"], color="#BBBBBB", label=f"GB-3 ppl(none) ± rel {tol:g}")
+    ax.axhline(gb3, color="#555555", lw=1, ls="--", label=f"GB-3 ppl(none) {gb3:.4f}")
+    ax.plot(0, b["number"], "o", ms=8, color=PALETTE["rt"])
+    ax.text(0.08, b["number"], f"{b['number']:.4f}", fontsize=8, va="center")
+    ax.set_xticks([0])
+    ax.set_xticklabels([f"native ({v['preflight']['native_mode']})"])
+    ax.set_xlim(-0.5, 0.7)
+    ax.set_ylabel("ppl(none), windows 0–97")
+    ax.legend(loc="upper left", fontsize=7, frameon=False)
+    _number(ax, b, "ppl", ".4f", y=0.02)
+    rel = b["null"]["rel_by_arm"]
+    names = list(rel)
+    ax2.axhline(tol, color="#555555", lw=1, ls="--", label=f"tolerance rel {tol:g}")
+    ax2.plot(range(len(names)), [rel[a] for a in names], "o", ms=6, color=PALETTE["rt"])
+    ax2.set_yscale("log")
+    ax2.set_xticks(range(len(names)))
+    ax2.set_xticklabels(names, rotation=35, ha="right", fontsize=7)
+    ax2.set_ylabel("|ppl − GB-3's| / GB-3's, windows 0–97")
+    ax2.legend(loc="lower right", fontsize=7, frameon=False)
+    for a in (ax, ax2):
+        a.grid(alpha=0.25, lw=0.5, axis="y")
+    _finish(plt, fig, v, "F5", out, prefix)
+
+
+def render(verdict_path, out=None, titles=None, only=FIGURES, prefix=""):
     verdict_path = pathlib.Path(verdict_path)
     v = json.loads(verdict_path.read_text())
-    check(v)
+    only = tuple(only)
+    if not only or set(only) - set(FIGURES):
+        raise ValueError(f"--only must name figures among {FIGURES}, got {only}")
+    check(v, only)
     if titles:
         v["titles"] = json.loads(pathlib.Path(titles).read_text())["figures"]
     out = pathlib.Path(out) if out else verdict_path.parent / "figures"
     out.mkdir(parents=True, exist_ok=True)
     plt = _plt()
-    for draw in (fig1, fig2, fig3, fig4, fig5):
-        draw(plt, v, out)
-    return sorted(str(p) for p in out.glob("F*.*"))
+    draws = dict(zip(FIGURES, (fig1, fig2, fig3, fig4, fig5)))
+    for key in only:
+        draws[key](plt, v, out, prefix)
+    return sorted(str(out / f"{prefix}{key}.{ext}") for key in only for ext in ("png", "pdf"))
 
 
 def main(argv=None):
@@ -282,8 +338,10 @@ def main(argv=None):
     ap.add_argument("--verdict", required=True, help="verdict.json written by realizednull_analyze.py --phase unblind")
     ap.add_argument("--out", help="output folder (default: figures/ beside verdict.json)")
     ap.add_argument("--titles", help="closeout JSON whose 'figures' block retitles F1-F5 (realizednull_closeout.py)")
+    ap.add_argument("--only", nargs="+", default=list(FIGURES), help="figures to check and draw (default: F1-F5)")
+    ap.add_argument("--prefix", default="", help="prefix for the output file names, e.g. q14_")
     a = ap.parse_args(argv)
-    for p in render(a.verdict, a.out, a.titles):
+    for p in render(a.verdict, a.out, a.titles, a.only, a.prefix):
         print(p)
 
 

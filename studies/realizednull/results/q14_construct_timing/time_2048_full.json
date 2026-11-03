@@ -1,0 +1,81 @@
+{
+ "n": 2048,
+ "rank": 2048,
+ "cell": "q14_full",
+ "layers": 1,
+ "setup_s": 0.34585475001949817,
+ "eigencoords_s": 0.7045250840019435,
+ "construct_all_s": 3.992037291987799,
+ "grids_s": 1.9715909957885742,
+ "t_grid_per_quantity_layer": 0.9857954978942871,
+ "construct_draws_s": 1.9677739143371582,
+ "n_draws": 86,
+ "targets": {
+  "N_T": 329.53252558069386,
+  "E_T": 6.607121093374678
+ },
+ "families": {
+  "rt": {
+   "n": 40,
+   "matched": 40,
+   "exhausted": 0,
+   "draws_total": 1922,
+   "wall_s": 0.7760794162750244,
+   "m": [
+    420
+   ],
+   "family": [
+    "top"
+   ],
+   "fail_reasons": []
+  },
+  "rthalf": {
+   "n": 3,
+   "matched": 3,
+   "exhausted": 0,
+   "draws_total": 180,
+   "wall_s": 0.14991021156311035,
+   "m": [
+    868
+   ],
+   "family": [
+    "top"
+   ],
+   "fail_reasons": []
+  },
+  "rt2x": {
+   "n": 3,
+   "matched": 3,
+   "exhausted": 0,
+   "draws_total": 131,
+   "wall_s": 0.031207799911499023,
+   "m": [
+    203
+   ],
+   "family": [
+    "top"
+   ],
+   "fail_reasons": []
+  },
+  "emt": {
+   "n": 40,
+   "matched": 40,
+   "exhausted": 0,
+   "draws_total": 2639,
+   "wall_s": 1.0105764865875244,
+   "m": [
+    420
+   ],
+   "family": [
+    "top"
+   ],
+   "fail_reasons": []
+  }
+ },
+ "em_fresh_s": 0.06445791700389236,
+ "n_em_fresh": 37,
+ "spec_fresh_s": 0.0074437090079300106,
+ "n_spec_fresh": 3,
+ "projection_48_layers_construct_all_min": 3.193629833590239,
+ "numpy": "2.4.3"
+}

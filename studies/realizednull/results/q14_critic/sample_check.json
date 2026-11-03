@@ -1,0 +1,1386 @@
+{
+ "what": "S5d critic, step 4: the four sample-check questions on sample files chosen by the critic, none of them among the\nten files S5b and S5c checked (none, band, em_s3, rt_s0, emt_s0, rthalf_s0, band_mean, em_mean_s0, topenergy32,\ntopenergy32_mean). Sealed (F = 98-195): rt_s27, spec_s2, haar_mean_s1. Open (D = 64-97): em_s17, anti32, rt_zt_s3.\nThe 196-window corpus array is not in the repo (corpus196.npy is on S3), so question 2 checks the targets against\nthe window text instead: the byte-level BPE decoding of the 511 target tokens must equal the tail of the decoded\n512-token window, and the target ids must equal those in `none`'s sample file for the same window.",
+ "files": {
+  "sealed/rt_s27": {
+   "arm": "rt_s27",
+   "op": "zero",
+   "seed": 227000,
+   "after_model": "the before-model + forward_pre_hook on self_attn.q_proj of all 48 layers: h32 - (h32 @ U_L) @ U_L.T, cast to bf16",
+   "windows": [
+    {
+     "role": "max",
+     "index": 100,
+     "Q1_input": {
+      "n_text": 512,
+      "ntok": 511,
+      "image_block": false,
+      "head": " Navy was the second to adopt ironclad warships , and it applied them ",
+      "tail": "ction as part of colonial battles or one",
+      "ok": true
+     },
+     "Q2_targets": {
+      "positions": [
+       0,
+       510,
+       511
+      ],
+      "targets_decode_to_window_tail": true,
+      "first_token_bytes": " Navy",
+      "cross_file": "bottomsigma32",
+      "target_ids_equal_other_file": true,
+      "role": "max",
+      "role_window_from_jsonl": 100,
+      "first_targets": [
+       "\u0120was",
+       "\u0120the",
+       "\u0120second",
+       "\u0120to",
+       "\u0120adopt"
+      ],
+      "ok": true
+     },
+     "Q3_logged_value": {
+      "max_logp": -6.9141146923357155e-06,
+      "min_p_top1_minus_p_target": -1.0366796243665988e-07,
+      "max_abs_ln_ptop1_minus_logp_where_hit": 1.2944132998793378e-07,
+      "sum_neglogp_arm_minus_jsonl": -3.3155719393107574e-05,
+      "sum_neglogp_none_minus_jsonl": 5.851622017871705e-05,
+      "stored_nll_arm_minus_jsonl": -3.3155719393107574e-05,
+      "Y_stored": 0.06455638287352823,
+      "Y_jsonl": 0.06455656227067025,
+      "logp_none_equals_other_file": true,
+      "position0_logp_arm_minus_none": 0.0,
+      "ok": true
+     },
+     "Q4_right_and_wrong": {
+      "n_right_arm": 294,
+      "n_right_none": 306,
+      "n_right_stored": {
+       "none": 306,
+       "arm": 294
+      },
+      "right": {
+       "pos": 1,
+       "target_str": "\u0120the",
+       "logp_none": -2.8991105556488037,
+       "logp_arm": -2.9379825592041016,
+       "top1_arm": "\u0120the",
+       "p_top1_arm": 0.05297248810529709,
+       "top1_arm_is_target": true
+      },
+      "wrong": {
+       "pos": 0,
+       "target_str": "\u0120was",
+       "logp_none": -4.366063117980957,
+       "logp_arm": -4.366063117980957,
+       "top1_arm": ",",
+       "p_top1_arm": 0.0999022126197815,
+       "top1_arm_is_target": false
+      },
+      "ok": true
+     },
+     "all_ok": true
+    },
+    {
+     "role": "min",
+     "index": 168,
+     "Q1_input": {
+      "n_text": 512,
+      "ntok": 511,
+      "image_block": false,
+      "head": " one of whom , Damien Petrick , went on to become an artist like his m",
+      "tail": "he University of New South Wales as part",
+      "ok": true
+     },
+     "Q2_targets": {
+      "positions": [
+       0,
+       510,
+       511
+      ],
+      "targets_decode_to_window_tail": true,
+      "first_token_bytes": " one",
+      "cross_file": "em_mean_s22",
+      "target_ids_equal_other_file": true,
+      "role": "min",
+      "role_window_from_jsonl": 168,
+      "first_targets": [
+       "\u0120of",
+       "\u0120whom",
+       "\u0120,",
+       "\u0120Damien",
+       "\u0120Pet"
+      ],
+      "ok": true
+     },
+     "Q3_logged_value": {
+      "max_logp": -5.090107151772827e-05,
+      "min_p_top1_minus_p_target": -1.0106759940065047e-07,
+      "max_abs_ln_ptop1_minus_logp_where_hit": 1.3067121862331277e-07,
+      "sum_neglogp_arm_minus_jsonl": -4.7883429942885414e-05,
+      "sum_neglogp_none_minus_jsonl": 2.1595282305497676e-05,
+      "stored_nll_arm_minus_jsonl": -4.7883429942885414e-05,
+      "Y_stored": -0.010848627358659,
+      "Y_jsonl": -0.010848491392490216,
+      "logp_none_equals_other_file": true,
+      "position0_logp_arm_minus_none": 0.0,
+      "ok": true
+     },
+     "Q4_right_and_wrong": {
+      "n_right_arm": 268,
+      "n_right_none": 274,
+      "n_right_stored": {
+       "none": 274,
+       "arm": 268
+      },
+      "right": {
+       "pos": 0,
+       "target_str": "\u0120of",
+       "logp_none": -2.0298469066619873,
+       "logp_arm": -2.0298469066619873,
+       "top1_arm": "\u0120of",
+       "p_top1_arm": 0.1313556283712387,
+       "top1_arm_is_target": true
+      },
+      "wrong": {
+       "pos": 1,
+       "target_str": "\u0120whom",
+       "logp_none": -7.094541072845459,
+       "logp_arm": -7.0297980308532715,
+       "top1_arm": "\u0120the",
+       "p_top1_arm": 0.6266932487487793,
+       "top1_arm_is_target": false
+      },
+      "ok": true
+     },
+     "all_ok": true
+    },
+    {
+     "role": "common",
+     "index": 98,
+     "Q1_input": {
+      "n_text": 512,
+      "ntok": 511,
+      "image_block": false,
+      "head": "clads . \n\n During the 1860s , steam engines improved with the adoption",
+      "tail": "uiser , would have been too slow to outr",
+      "ok": true
+     },
+     "Q2_targets": {
+      "positions": [
+       0,
+       510,
+       511
+      ],
+      "targets_decode_to_window_tail": true,
+      "first_token_bytes": "cl",
+      "cross_file": "anti32",
+      "target_ids_equal_other_file": true,
+      "role": "common",
+      "role_window_from_jsonl": 98,
+      "first_targets": [
+       "ads",
+       "\u0120.",
+       "\u0120\u010a\u010a",
+       "\u0120During",
+       "\u0120the"
+      ],
+      "ok": true
+     },
+     "Q3_logged_value": {
+      "max_logp": -2.5987286790041253e-05,
+      "min_p_top1_minus_p_target": -8.673228657496423e-08,
+      "max_abs_ln_ptop1_minus_logp_where_hit": 1.2468285826017222e-07,
+      "sum_neglogp_arm_minus_jsonl": 1.3903292710892856e-05,
+      "sum_neglogp_none_minus_jsonl": 1.0705254680942744e-05,
+      "stored_nll_arm_minus_jsonl": 1.3903292710892856e-05,
+      "Y_stored": 0.03748466983165466,
+      "Y_jsonl": 0.03748466357326321,
+      "logp_none_equals_other_file": true,
+      "position0_logp_arm_minus_none": 0.0,
+      "ok": true
+     },
+     "Q4_right_and_wrong": {
+      "n_right_arm": 333,
+      "n_right_none": 332,
+      "n_right_stored": {
+       "none": 332,
+       "arm": 333
+      },
+      "right": {
+       "pos": 4,
+       "target_str": "\u0120the",
+       "logp_none": -0.48561549186706543,
+       "logp_arm": -0.5215746164321899,
+       "top1_arm": "\u0120the",
+       "p_top1_arm": 0.5935851335525513,
+       "top1_arm_is_target": true
+      },
+      "wrong": {
+       "pos": 0,
+       "target_str": "ads",
+       "logp_none": -9.913866996765137,
+       "logp_arm": -9.913866996765137,
+       "top1_arm": "::",
+       "p_top1_arm": 0.06753446161746979,
+       "top1_arm_is_target": false
+      },
+      "ok": true
+     },
+     "all_ok": true
+    }
+   ]
+  },
+  "sealed/spec_s2": {
+   "arm": "spec_s2",
+   "op": "zero",
+   "seed": 62000,
+   "after_model": "the before-model + forward_pre_hook on self_attn.q_proj of all 48 layers: h32 - (h32 @ U_L) @ U_L.T, cast to bf16",
+   "windows": [
+    {
+     "role": "max",
+     "index": 101,
+     "Q1_input": {
+      "n_text": 512,
+      "ntok": 511,
+      "image_block": false,
+      "head": " @-@ sided engagements like the bombardment of Alexandria in 1882 . De",
+      "tail": "n armored cruisers and battleships , but",
+      "ok": true
+     },
+     "Q2_targets": {
+      "positions": [
+       0,
+       510,
+       511
+      ],
+      "targets_decode_to_window_tail": true,
+      "first_token_bytes": " @",
+      "cross_file": "em_s0",
+      "target_ids_equal_other_file": true,
+      "role": "max",
+      "role_window_from_jsonl": 101,
+      "first_targets": [
+       "-",
+       "@",
+       "\u0120sided",
+       "\u0120engagements",
+       "\u0120like"
+      ],
+      "ok": true
+     },
+     "Q3_logged_value": {
+      "max_logp": -1.1920928244535389e-07,
+      "min_p_top1_minus_p_target": -1.1092935869871923e-07,
+      "max_abs_ln_ptop1_minus_logp_where_hit": 1.4676072551678132e-07,
+      "sum_neglogp_arm_minus_jsonl": 7.586007268400863e-05,
+      "sum_neglogp_none_minus_jsonl": 1.2455402384148329e-05,
+      "stored_nll_arm_minus_jsonl": 7.586007268400863e-05,
+      "Y_stored": 0.42500045851880197,
+      "Y_jsonl": 0.4250003344392123,
+      "logp_none_equals_other_file": true,
+      "position0_logp_arm_minus_none": 0.0,
+      "ok": true
+     },
+     "Q4_right_and_wrong": {
+      "n_right_arm": 285,
+      "n_right_none": 322,
+      "n_right_stored": {
+       "none": 322,
+       "arm": 285
+      },
+      "right": {
+       "pos": 7,
+       "target_str": "ment",
+       "logp_none": -0.0903870016336441,
+       "logp_arm": -0.08425737917423248,
+       "top1_arm": "ment",
+       "p_top1_arm": 0.9191946387290955,
+       "top1_arm_is_target": true
+      },
+      "wrong": {
+       "pos": 0,
+       "target_str": "-",
+       "logp_none": -8.738327980041504,
+       "logp_arm": -8.738327980041504,
+       "top1_arm": "param",
+       "p_top1_arm": 0.23291578888893127,
+       "top1_arm_is_target": false
+      },
+      "ok": true
+     },
+     "all_ok": true
+    },
+    {
+     "role": "min",
+     "index": 159,
+     "Q1_input": {
+      "n_text": 512,
+      "ntok": 511,
+      "image_block": false,
+      "head": " the season with a 16 @-@ 9 record , 236 innings pitched ( a career hi",
+      "tail": "s year . The average annual value of $ 3",
+      "ok": true
+     },
+     "Q2_targets": {
+      "positions": [
+       0,
+       510,
+       511
+      ],
+      "targets_decode_to_window_tail": true,
+      "first_token_bytes": " the",
+      "cross_file": "em_s10",
+      "target_ids_equal_other_file": true,
+      "role": "min",
+      "role_window_from_jsonl": 159,
+      "first_targets": [
+       "\u0120season",
+       "\u0120with",
+       "\u0120a",
+       "\u0120",
+       "1"
+      ],
+      "ok": true
+     },
+     "Q3_logged_value": {
+      "max_logp": -5.960462772236497e-07,
+      "min_p_top1_minus_p_target": -1.0070419087515603e-07,
+      "max_abs_ln_ptop1_minus_logp_where_hit": 1.4069594372889682e-07,
+      "sum_neglogp_arm_minus_jsonl": 1.8943233953905292e-05,
+      "sum_neglogp_none_minus_jsonl": 2.5693772613522015e-05,
+      "stored_nll_arm_minus_jsonl": 1.8943233953905292e-05,
+      "Y_stored": -0.01728120396692986,
+      "Y_jsonl": -0.01728119075648239,
+      "logp_none_equals_other_file": true,
+      "position0_logp_arm_minus_none": 0.0,
+      "ok": true
+     },
+     "Q4_right_and_wrong": {
+      "n_right_arm": 331,
+      "n_right_none": 326,
+      "n_right_stored": {
+       "none": 326,
+       "arm": 331
+      },
+      "right": {
+       "pos": 2,
+       "target_str": "\u0120a",
+       "logp_none": -1.2319536209106445,
+       "logp_arm": -1.2678601741790771,
+       "top1_arm": "\u0120a",
+       "p_top1_arm": 0.28143319487571716,
+       "top1_arm_is_target": true
+      },
+      "wrong": {
+       "pos": 0,
+       "target_str": "\u0120season",
+       "logp_none": -8.938714981079102,
+       "logp_arm": -8.938714981079102,
+       "top1_arm": "\u0120following",
+       "p_top1_arm": 0.025004105642437935,
+       "top1_arm_is_target": false
+      },
+      "ok": true
+     },
+     "all_ok": true
+    },
+    {
+     "role": "common",
+     "index": 98,
+     "Q1_input": {
+      "n_text": 512,
+      "ntok": 511,
+      "image_block": false,
+      "head": "clads . \n\n During the 1860s , steam engines improved with the adoption",
+      "tail": "uiser , would have been too slow to outr",
+      "ok": true
+     },
+     "Q2_targets": {
+      "positions": [
+       0,
+       510,
+       511
+      ],
+      "targets_decode_to_window_tail": true,
+      "first_token_bytes": "cl",
+      "cross_file": "anti32",
+      "target_ids_equal_other_file": true,
+      "role": "common",
+      "role_window_from_jsonl": 98,
+      "first_targets": [
+       "ads",
+       "\u0120.",
+       "\u0120\u010a\u010a",
+       "\u0120During",
+       "\u0120the"
+      ],
+      "ok": true
+     },
+     "Q3_logged_value": {
+      "max_logp": -1.0728830375228426e-06,
+      "min_p_top1_minus_p_target": -9.502439313191502e-08,
+      "max_abs_ln_ptop1_minus_logp_where_hit": 1.1928112891856912e-07,
+      "sum_neglogp_arm_minus_jsonl": -6.225667277703906e-05,
+      "sum_neglogp_none_minus_jsonl": 1.0705254680942744e-05,
+      "stored_nll_arm_minus_jsonl": -6.225667277703906e-05,
+      "Y_stored": 0.15587002982621828,
+      "Y_jsonl": 0.1558701726088552,
+      "logp_none_equals_other_file": true,
+      "position0_logp_arm_minus_none": 0.0,
+      "ok": true
+     },
+     "Q4_right_and_wrong": {
+      "n_right_arm": 322,
+      "n_right_none": 332,
+      "n_right_stored": {
+       "none": 332,
+       "arm": 322
+      },
+      "right": {
+       "pos": 4,
+       "target_str": "\u0120the",
+       "logp_none": -0.48561549186706543,
+       "logp_arm": -0.5024158954620361,
+       "top1_arm": "\u0120the",
+       "p_top1_arm": 0.6050670742988586,
+       "top1_arm_is_target": true
+      },
+      "wrong": {
+       "pos": 0,
+       "target_str": "ads",
+       "logp_none": -9.913866996765137,
+       "logp_arm": -9.913866996765137,
+       "top1_arm": "::",
+       "p_top1_arm": 0.06753446161746979,
+       "top1_arm_is_target": false
+      },
+      "ok": true
+     },
+     "all_ok": true
+    }
+   ]
+  },
+  "sealed/haar_mean_s1": {
+   "arm": "haar_mean_s1",
+   "op": "mean",
+   "seed": 1337,
+   "after_model": "the before-model + forward_pre_hook on self_attn.q_proj of all 48 layers: h32 - ((h32 - mu_{L,c(t)}) @ U_L) @ U_L.T, classes position 0 and positions 1-511, cast to bf16",
+   "windows": [
+    {
+     "role": "max",
+     "index": 100,
+     "Q1_input": {
+      "n_text": 512,
+      "ntok": 511,
+      "image_block": false,
+      "head": " Navy was the second to adopt ironclad warships , and it applied them ",
+      "tail": "ction as part of colonial battles or one",
+      "ok": true
+     },
+     "Q2_targets": {
+      "positions": [
+       0,
+       510,
+       511
+      ],
+      "targets_decode_to_window_tail": true,
+      "first_token_bytes": " Navy",
+      "cross_file": "bottomsigma32",
+      "target_ids_equal_other_file": true,
+      "role": "max",
+      "role_window_from_jsonl": 100,
+      "first_targets": [
+       "\u0120was",
+       "\u0120the",
+       "\u0120second",
+       "\u0120to",
+       "\u0120adopt"
+      ],
+      "ok": true
+     },
+     "Q3_logged_value": {
+      "max_logp": -6.9141146923357155e-06,
+      "min_p_top1_minus_p_target": -8.482487046101994e-08,
+      "max_abs_ln_ptop1_minus_logp_where_hit": 1.449179669599232e-07,
+      "sum_neglogp_arm_minus_jsonl": 3.2056844247563276e-05,
+      "sum_neglogp_none_minus_jsonl": 5.851622017871705e-05,
+      "stored_nll_arm_minus_jsonl": 3.2056844247563276e-05,
+      "Y_stored": 0.017626089135883698,
+      "Y_jsonl": 0.017626140915484343,
+      "logp_none_equals_other_file": true,
+      "position0_logp_arm_minus_none": 0.0,
+      "ok": true
+     },
+     "Q4_right_and_wrong": {
+      "n_right_arm": 301,
+      "n_right_none": 306,
+      "n_right_stored": {
+       "none": 306,
+       "arm": 301
+      },
+      "right": {
+       "pos": 1,
+       "target_str": "\u0120the",
+       "logp_none": -2.8991105556488037,
+       "logp_arm": -2.933103322982788,
+       "top1_arm": "\u0120the",
+       "p_top1_arm": 0.05323158949613571,
+       "top1_arm_is_target": true
+      },
+      "wrong": {
+       "pos": 0,
+       "target_str": "\u0120was",
+       "logp_none": -4.366063117980957,
+       "logp_arm": -4.366063117980957,
+       "top1_arm": ",",
+       "p_top1_arm": 0.0999022126197815,
+       "top1_arm_is_target": false
+      },
+      "ok": true
+     },
+     "all_ok": true
+    },
+    {
+     "role": "min",
+     "index": 141,
+     "Q1_input": {
+      "n_text": 512,
+      "ntok": 511,
+      "image_block": false,
+      "head": " still required a manual center placement , keeping some subjectivity ",
+      "tail": "ntral dense overcast ( CDO ) pattern ( T",
+      "ok": true
+     },
+     "Q2_targets": {
+      "positions": [
+       0,
+       510,
+       511
+      ],
+      "targets_decode_to_window_tail": true,
+      "first_token_bytes": " still",
+      "cross_file": "band",
+      "target_ids_equal_other_file": true,
+      "role": "min",
+      "role_window_from_jsonl": 141,
+      "first_targets": [
+       "\u0120required",
+       "\u0120a",
+       "\u0120manual",
+       "\u0120center",
+       "\u0120placement"
+      ],
+      "ok": true
+     },
+     "Q3_logged_value": {
+      "max_logp": -0.00010918975021922961,
+      "min_p_top1_minus_p_target": -1.1223771523294346e-07,
+      "max_abs_ln_ptop1_minus_logp_where_hit": 1.1235997257846679e-07,
+      "sum_neglogp_arm_minus_jsonl": -5.1843140681739897e-05,
+      "sum_neglogp_none_minus_jsonl": -3.116449079243466e-05,
+      "stored_nll_arm_minus_jsonl": -5.1843140681739897e-05,
+      "Y_stored": -0.00987053604860546,
+      "Y_jsonl": -0.009870495581580235,
+      "logp_none_equals_other_file": true,
+      "position0_logp_arm_minus_none": 0.0,
+      "ok": true
+     },
+     "Q4_right_and_wrong": {
+      "n_right_arm": 265,
+      "n_right_none": 264,
+      "n_right_stored": {
+       "none": 264,
+       "arm": 265
+      },
+      "right": {
+       "pos": 9,
+       "target_str": "ivity",
+       "logp_none": -0.5778815746307373,
+       "logp_arm": -0.6094655394554138,
+       "top1_arm": "ivity",
+       "p_top1_arm": 0.5436413884162903,
+       "top1_arm_is_target": true
+      },
+      "wrong": {
+       "pos": 0,
+       "target_str": "\u0120required",
+       "logp_none": -7.261879920959473,
+       "logp_arm": -7.261879920959473,
+       "top1_arm": "\u0120be",
+       "p_top1_arm": 0.04208223149180412,
+       "top1_arm_is_target": false
+      },
+      "ok": true
+     },
+     "all_ok": true
+    },
+    {
+     "role": "common",
+     "index": 98,
+     "Q1_input": {
+      "n_text": 512,
+      "ntok": 511,
+      "image_block": false,
+      "head": "clads . \n\n During the 1860s , steam engines improved with the adoption",
+      "tail": "uiser , would have been too slow to outr",
+      "ok": true
+     },
+     "Q2_targets": {
+      "positions": [
+       0,
+       510,
+       511
+      ],
+      "targets_decode_to_window_tail": true,
+      "first_token_bytes": "cl",
+      "cross_file": "anti32",
+      "target_ids_equal_other_file": true,
+      "role": "common",
+      "role_window_from_jsonl": 98,
+      "first_targets": [
+       "ads",
+       "\u0120.",
+       "\u0120\u010a\u010a",
+       "\u0120During",
+       "\u0120the"
+      ],
+      "ok": true
+     },
+     "Q3_logged_value": {
+      "max_logp": -3.2543604902457446e-05,
+      "min_p_top1_minus_p_target": -1.0407371531240273e-07,
+      "max_abs_ln_ptop1_minus_logp_where_hit": 1.5135312181335792e-07,
+      "sum_neglogp_arm_minus_jsonl": 1.3837983715347946e-05,
+      "sum_neglogp_none_minus_jsonl": 1.0705254680942744e-05,
+      "stored_nll_arm_minus_jsonl": 1.3837983715347946e-05,
+      "Y_stored": 0.006156793144406134,
+      "Y_jsonl": 0.0061567870138209396,
+      "logp_none_equals_other_file": true,
+      "position0_logp_arm_minus_none": 0.0,
+      "ok": true
+     },
+     "Q4_right_and_wrong": {
+      "n_right_arm": 331,
+      "n_right_none": 332,
+      "n_right_stored": {
+       "none": 332,
+       "arm": 331
+      },
+      "right": {
+       "pos": 4,
+       "target_str": "\u0120the",
+       "logp_none": -0.48561549186706543,
+       "logp_arm": -0.4867801070213318,
+       "top1_arm": "\u0120the",
+       "p_top1_arm": 0.6146022081375122,
+       "top1_arm_is_target": true
+      },
+      "wrong": {
+       "pos": 0,
+       "target_str": "ads",
+       "logp_none": -9.913866996765137,
+       "logp_arm": -9.913866996765137,
+       "top1_arm": "::",
+       "p_top1_arm": 0.06753446161746979,
+       "top1_arm_is_target": false
+      },
+      "ok": true
+     },
+     "all_ok": true
+    }
+   ]
+  },
+  "open/em_s17": {
+   "arm": "em_s17",
+   "op": "zero",
+   "seed": 87000,
+   "after_model": "the before-model + forward_pre_hook on self_attn.q_proj of all 48 layers: h32 - (h32 @ U_L) @ U_L.T, cast to bf16",
+   "windows": [
+    {
+     "role": "max",
+     "index": 87,
+     "Q1_input": {
+      "n_text": 512,
+      "ntok": 511,
+      "image_block": false,
+      "head": " ; nevertheless , the view that ramming was the only way to sink an ir",
+      "tail": "onclad era navies also grappled with the",
+      "ok": true
+     },
+     "Q2_targets": {
+      "positions": [
+       0,
+       510,
+       511
+      ],
+      "targets_decode_to_window_tail": true,
+      "first_token_bytes": " ;",
+      "cross_file": "band",
+      "target_ids_equal_other_file": true,
+      "role": "max",
+      "role_window_from_jsonl": 87,
+      "first_targets": [
+       "\u0120nevertheless",
+       "\u0120,",
+       "\u0120the",
+       "\u0120view",
+       "\u0120that"
+      ],
+      "ok": true
+     },
+     "Q3_logged_value": {
+      "max_logp": -1.1920928244535389e-07,
+      "min_p_top1_minus_p_target": -1.2879792643527566e-07,
+      "max_abs_ln_ptop1_minus_logp_where_hit": 1.8013430747032544e-07,
+      "sum_neglogp_arm_minus_jsonl": 2.5728588298079558e-05,
+      "sum_neglogp_none_minus_jsonl": 4.014858620848827e-05,
+      "stored_nll_arm_minus_jsonl": 2.5728588298079558e-05,
+      "Y_stored": 0.4632673186649992,
+      "Y_jsonl": 0.4632673468841732,
+      "logp_none_equals_other_file": true,
+      "position0_logp_arm_minus_none": 0.0,
+      "ok": true
+     },
+     "Q4_right_and_wrong": {
+      "n_right_arm": 318,
+      "n_right_none": 364,
+      "n_right_stored": {
+       "none": 364,
+       "arm": 318
+      },
+      "right": {
+       "pos": 2,
+       "target_str": "\u0120the",
+       "logp_none": -1.7107195854187012,
+       "logp_arm": -1.790482997894287,
+       "top1_arm": "\u0120the",
+       "p_top1_arm": 0.1668795496225357,
+       "top1_arm_is_target": true
+      },
+      "wrong": {
+       "pos": 0,
+       "target_str": "\u0120nevertheless",
+       "logp_none": -9.484151840209961,
+       "logp_arm": -9.484151840209961,
+       "top1_arm": "\u0120i",
+       "p_top1_arm": 0.06913793832063675,
+       "top1_arm_is_target": false
+      },
+      "ok": true
+     },
+     "all_ok": true
+    },
+    {
+     "role": "min",
+     "index": 73,
+     "Q1_input": {
+      "n_text": 512,
+      "ntok": 511,
+      "image_block": false,
+      "head": " performs a style of music which it refers to as \" G @-@ punk \" , a fu",
+      "tail": "much money . \" \n\n\n = = = Broke and Black",
+      "ok": true
+     },
+     "Q2_targets": {
+      "positions": [
+       0,
+       510,
+       511
+      ],
+      "targets_decode_to_window_tail": true,
+      "first_token_bytes": " performs",
+      "cross_file": "em_mean_s19",
+      "target_ids_equal_other_file": true,
+      "role": "min",
+      "role_window_from_jsonl": 73,
+      "first_targets": [
+       "\u0120a",
+       "\u0120style",
+       "\u0120of",
+       "\u0120music",
+       "\u0120which"
+      ],
+      "ok": true
+     },
+     "Q3_logged_value": {
+      "max_logp": -5.722029527532868e-06,
+      "min_p_top1_minus_p_target": -9.173081894076063e-08,
+      "max_abs_ln_ptop1_minus_logp_where_hit": 1.2378557123771117e-07,
+      "sum_neglogp_arm_minus_jsonl": 3.2791486319183605e-05,
+      "sum_neglogp_none_minus_jsonl": 8.83246957528172e-06,
+      "stored_nll_arm_minus_jsonl": 3.2791486319183605e-05,
+      "Y_stored": 0.021186532102405564,
+      "Y_jsonl": 0.021186485215875735,
+      "logp_none_equals_other_file": true,
+      "position0_logp_arm_minus_none": 0.0,
+      "ok": true
+     },
+     "Q4_right_and_wrong": {
+      "n_right_arm": 271,
+      "n_right_none": 277,
+      "n_right_stored": {
+       "none": 277,
+       "arm": 271
+      },
+      "right": {
+       "pos": 0,
+       "target_str": "\u0120a",
+       "logp_none": -1.5504624843597412,
+       "logp_arm": -1.5504624843597412,
+       "top1_arm": "\u0120a",
+       "p_top1_arm": 0.21214982867240906,
+       "top1_arm_is_target": true
+      },
+      "wrong": {
+       "pos": 1,
+       "target_str": "\u0120style",
+       "logp_none": -8.693143844604492,
+       "logp_arm": -8.565108299255371,
+       "top1_arm": "\u0120binary",
+       "p_top1_arm": 0.05285998806357384,
+       "top1_arm_is_target": false
+      },
+      "ok": true
+     },
+     "all_ok": true
+    },
+    {
+     "role": "common",
+     "index": 64,
+     "Q1_input": {
+      "n_text": 512,
+      "ntok": 511,
+      "image_block": false,
+      "head": " to pieces . \" Failing in frontal infantry attack to reduce the little",
+      "tail": "slipped off the hill in groups of four .",
+      "ok": true
+     },
+     "Q2_targets": {
+      "positions": [
+       0,
+       510,
+       511
+      ],
+      "targets_decode_to_window_tail": true,
+      "first_token_bytes": " to",
+      "cross_file": "band",
+      "target_ids_equal_other_file": true,
+      "role": "common",
+      "role_window_from_jsonl": 64,
+      "first_targets": [
+       "\u0120pieces",
+       "\u0120.",
+       "\u0120\"",
+       "\u0120F",
+       "ailing"
+      ],
+      "ok": true
+     },
+     "Q3_logged_value": {
+      "max_logp": -2.6940935640595853e-05,
+      "min_p_top1_minus_p_target": -9.331984696103746e-08,
+      "max_abs_ln_ptop1_minus_logp_where_hit": 1.131562679113074e-07,
+      "sum_neglogp_arm_minus_jsonl": -2.9232694942038506e-05,
+      "sum_neglogp_none_minus_jsonl": 6.72208916512318e-05,
+      "stored_nll_arm_minus_jsonl": -2.9232694942038506e-05,
+      "Y_stored": 0.06201559104300569,
+      "Y_jsonl": 0.06201577979757828,
+      "logp_none_equals_other_file": true,
+      "position0_logp_arm_minus_none": 0.0,
+      "ok": true
+     },
+     "Q4_right_and_wrong": {
+      "n_right_arm": 228,
+      "n_right_none": 228,
+      "n_right_stored": {
+       "none": 228,
+       "arm": 228
+      },
+      "right": {
+       "pos": 11,
+       "target_str": "\u0120the",
+       "logp_none": -0.5002661943435669,
+       "logp_arm": -0.5354579091072083,
+       "top1_arm": "\u0120the",
+       "p_top1_arm": 0.585401177406311,
+       "top1_arm_is_target": true
+      },
+      "wrong": {
+       "pos": 0,
+       "target_str": "\u0120pieces",
+       "logp_none": -10.174079895019531,
+       "logp_arm": -10.174079895019531,
+       "top1_arm": "\u0120the",
+       "p_top1_arm": 0.1210465282201767,
+       "top1_arm_is_target": false
+      },
+      "ok": true
+     },
+     "all_ok": true
+    }
+   ]
+  },
+  "open/anti32": {
+   "arm": "anti32",
+   "op": "zero",
+   "seed": null,
+   "after_model": "the before-model + forward_pre_hook on self_attn.q_proj of all 48 layers: h32 - (h32 @ U_L) @ U_L.T, cast to bf16",
+   "windows": [
+    {
+     "role": "max",
+     "index": 93,
+     "Q1_input": {
+      "n_text": 512,
+      "ntok": 511,
+      "image_block": false,
+      "head": " Captain , a dangerously low freeboard turret ship which nevertheless ",
+      "tail": "nd deployed in the 1870s , the Whitehead",
+      "ok": true
+     },
+     "Q2_targets": {
+      "positions": [
+       0,
+       510,
+       511
+      ],
+      "targets_decode_to_window_tail": true,
+      "first_token_bytes": " Captain",
+      "cross_file": "em_mean_s31",
+      "target_ids_equal_other_file": true,
+      "role": "max",
+      "role_window_from_jsonl": 93,
+      "first_targets": [
+       "\u0120,",
+       "\u0120a",
+       "\u0120dangerously",
+       "\u0120low",
+       "\u0120free"
+      ],
+      "ok": true
+     },
+     "Q3_logged_value": {
+      "max_logp": 0.0,
+      "min_p_top1_minus_p_target": -7.76348664244253e-08,
+      "max_abs_ln_ptop1_minus_logp_where_hit": 1.0553629503640138e-07,
+      "sum_neglogp_arm_minus_jsonl": 6.632087752223015e-05,
+      "sum_neglogp_none_minus_jsonl": 4.490678156798822e-05,
+      "stored_nll_arm_minus_jsonl": 6.632087752223015e-05,
+      "Y_stored": 4.152018669214841,
+      "Y_jsonl": 4.152018627308586,
+      "logp_none_equals_other_file": true,
+      "position0_logp_arm_minus_none": 0.0,
+      "ok": true
+     },
+     "Q4_right_and_wrong": {
+      "n_right_arm": 100,
+      "n_right_none": 337,
+      "n_right_stored": {
+       "none": 337,
+       "arm": 100
+      },
+      "right": {
+       "pos": 11,
+       "target_str": "\u0120a",
+       "logp_none": -1.4013147354125977,
+       "logp_arm": -2.059323787689209,
+       "top1_arm": "\u0120a",
+       "p_top1_arm": 0.12754018604755402,
+       "top1_arm_is_target": true
+      },
+      "wrong": {
+       "pos": 0,
+       "target_str": "\u0120,",
+       "logp_none": -9.0113525390625,
+       "logp_arm": -9.0113525390625,
+       "top1_arm": ",",
+       "p_top1_arm": 0.019276797771453857,
+       "top1_arm_is_target": false
+      },
+      "ok": true
+     },
+     "all_ok": true
+    },
+    {
+     "role": "min",
+     "index": 78,
+     "Q1_input": {
+      "n_text": 512,
+      "ntok": 511,
+      "image_block": false,
+      "head": " Geer ) \u2014 guitar ( 1994 \u2013 2003 ) \n\n Ben C. Vaught ( B.C. ) \u2014 drums ( 1",
+      "tail": "o iron @-@ hulled armored frigates , and",
+      "ok": true
+     },
+     "Q2_targets": {
+      "positions": [
+       0,
+       510,
+       511
+      ],
+      "targets_decode_to_window_tail": true,
+      "first_token_bytes": " Ge",
+      "cross_file": "rt_s23",
+      "target_ids_equal_other_file": true,
+      "role": "min",
+      "role_window_from_jsonl": 78,
+      "first_targets": [
+       "er",
+       "\u0120)",
+       "\u0120\u00e2\u0122\u0136",
+       "\u0120guitar",
+       "\u0120("
+      ],
+      "ok": true
+     },
+     "Q3_logged_value": {
+      "max_logp": -3.576278118089249e-07,
+      "min_p_top1_minus_p_target": -9.140469003909857e-08,
+      "max_abs_ln_ptop1_minus_logp_where_hit": 1.1390331100535889e-07,
+      "sum_neglogp_arm_minus_jsonl": 4.678794357459992e-05,
+      "sum_neglogp_none_minus_jsonl": 3.39395301125478e-05,
+      "stored_nll_arm_minus_jsonl": 4.678794357459992e-05,
+      "Y_stored": 1.9284142672853004,
+      "Y_jsonl": 1.9284142421416341,
+      "logp_none_equals_other_file": true,
+      "position0_logp_arm_minus_none": 0.0,
+      "ok": true
+     },
+     "Q4_right_and_wrong": {
+      "n_right_arm": 261,
+      "n_right_none": 377,
+      "n_right_stored": {
+       "none": 377,
+       "arm": 261
+      },
+      "right": {
+       "pos": 5,
+       "target_str": "\u0120",
+       "logp_none": -1.4771454334259033,
+       "logp_arm": -2.6549880504608154,
+       "top1_arm": "\u0120",
+       "p_top1_arm": 0.0702996775507927,
+       "top1_arm_is_target": true
+      },
+      "wrong": {
+       "pos": 0,
+       "target_str": "er",
+       "logp_none": -6.718911647796631,
+       "logp_arm": -6.718911647796631,
+       "top1_arm": "ometric",
+       "p_top1_arm": 0.6660358309745789,
+       "top1_arm_is_target": false
+      },
+      "ok": true
+     },
+     "all_ok": true
+    },
+    {
+     "role": "common",
+     "index": 64,
+     "Q1_input": {
+      "n_text": 512,
+      "ntok": 511,
+      "image_block": false,
+      "head": " to pieces . \" Failing in frontal infantry attack to reduce the little",
+      "tail": "slipped off the hill in groups of four .",
+      "ok": true
+     },
+     "Q2_targets": {
+      "positions": [
+       0,
+       510,
+       511
+      ],
+      "targets_decode_to_window_tail": true,
+      "first_token_bytes": " to",
+      "cross_file": "band",
+      "target_ids_equal_other_file": true,
+      "role": "common",
+      "role_window_from_jsonl": 64,
+      "first_targets": [
+       "\u0120pieces",
+       "\u0120.",
+       "\u0120\"",
+       "\u0120F",
+       "ailing"
+      ],
+      "ok": true
+     },
+     "Q3_logged_value": {
+      "max_logp": -2.6940935640595853e-05,
+      "min_p_top1_minus_p_target": -5.782648149210701e-08,
+      "max_abs_ln_ptop1_minus_logp_where_hit": 1.0109923165302348e-07,
+      "sum_neglogp_arm_minus_jsonl": 1.2619420886039734e-05,
+      "sum_neglogp_none_minus_jsonl": 6.72208916512318e-05,
+      "stored_nll_arm_minus_jsonl": 1.2619420886039734e-05,
+      "Y_stored": 3.6566820363871657,
+      "Y_jsonl": 3.656682143239359,
+      "logp_none_equals_other_file": true,
+      "position0_logp_arm_minus_none": 0.0,
+      "ok": true
+     },
+     "Q4_right_and_wrong": {
+      "n_right_arm": 73,
+      "n_right_none": 228,
+      "n_right_stored": {
+       "none": 228,
+       "arm": 73
+      },
+      "right": {
+       "pos": 11,
+       "target_str": "\u0120the",
+       "logp_none": -0.5002661943435669,
+       "logp_arm": -1.9194245338439941,
+       "top1_arm": "\u0120the",
+       "p_top1_arm": 0.14669135212898254,
+       "top1_arm_is_target": true
+      },
+      "wrong": {
+       "pos": 0,
+       "target_str": "\u0120pieces",
+       "logp_none": -10.174079895019531,
+       "logp_arm": -10.174079895019531,
+       "top1_arm": "\u0120the",
+       "p_top1_arm": 0.1210465282201767,
+       "top1_arm_is_target": false
+      },
+      "ok": true
+     },
+     "all_ok": true
+    }
+   ]
+  },
+  "open/rt_zt_s3": {
+   "arm": "rt_zt_s3",
+   "op": "zero_text",
+   "seed": 203000,
+   "after_model": "as zero, at positions 1-511 only (position 0 unchanged)",
+   "windows": [
+    {
+     "role": "max",
+     "index": 87,
+     "Q1_input": {
+      "n_text": 512,
+      "ntok": 511,
+      "image_block": false,
+      "head": " ; nevertheless , the view that ramming was the only way to sink an ir",
+      "tail": "onclad era navies also grappled with the",
+      "ok": true
+     },
+     "Q2_targets": {
+      "positions": [
+       0,
+       510,
+       511
+      ],
+      "targets_decode_to_window_tail": true,
+      "first_token_bytes": " ;",
+      "cross_file": "band",
+      "target_ids_equal_other_file": true,
+      "role": "max",
+      "role_window_from_jsonl": 87,
+      "first_targets": [
+       "\u0120nevertheless",
+       "\u0120,",
+       "\u0120the",
+       "\u0120view",
+       "\u0120that"
+      ],
+      "ok": true
+     },
+     "Q3_logged_value": {
+      "max_logp": -1.1920928244535389e-07,
+      "min_p_top1_minus_p_target": -9.191159566768192e-08,
+      "max_abs_ln_ptop1_minus_logp_where_hit": 1.2881704303246977e-07,
+      "sum_neglogp_arm_minus_jsonl": 4.371340514808253e-05,
+      "sum_neglogp_none_minus_jsonl": 4.014858620848827e-05,
+      "stored_nll_arm_minus_jsonl": 4.371340514808253e-05,
+      "Y_stored": 0.047369499240105556,
+      "Y_jsonl": 0.04736949226394325,
+      "logp_none_equals_other_file": true,
+      "position0_logp_arm_minus_none": 0.0,
+      "ok": true
+     },
+     "Q4_right_and_wrong": {
+      "n_right_arm": 354,
+      "n_right_none": 364,
+      "n_right_stored": {
+       "none": 364,
+       "arm": 354
+      },
+      "right": {
+       "pos": 2,
+       "target_str": "\u0120the",
+       "logp_none": -1.7107195854187012,
+       "logp_arm": -1.7324427366256714,
+       "top1_arm": "\u0120the",
+       "p_top1_arm": 0.17685186862945557,
+       "top1_arm_is_target": true
+      },
+      "wrong": {
+       "pos": 0,
+       "target_str": "\u0120nevertheless",
+       "logp_none": -9.484151840209961,
+       "logp_arm": -9.484151840209961,
+       "top1_arm": "\u0120i",
+       "p_top1_arm": 0.06913793832063675,
+       "top1_arm_is_target": false
+      },
+      "ok": true
+     },
+     "all_ok": true
+    },
+    {
+     "role": "min",
+     "index": 68,
+     "Q1_input": {
+      "n_text": 512,
+      "ntok": 511,
+      "image_block": false,
+      "head": " war , stood only a few miles short of Yongsan after a successful rive",
+      "tail": "mpany particularly distinguished himself",
+      "ok": true
+     },
+     "Q2_targets": {
+      "positions": [
+       0,
+       510,
+       511
+      ],
+      "targets_decode_to_window_tail": true,
+      "first_token_bytes": " war",
+      "cross_file": "rt_s29",
+      "target_ids_equal_other_file": true,
+      "role": "min",
+      "role_window_from_jsonl": 68,
+      "first_targets": [
+       "\u0120,",
+       "\u0120stood",
+       "\u0120only",
+       "\u0120a",
+       "\u0120few"
+      ],
+      "ok": true
+     },
+     "Q3_logged_value": {
+      "max_logp": -2.3841855067985307e-07,
+      "min_p_top1_minus_p_target": -9.561679270575496e-08,
+      "max_abs_ln_ptop1_minus_logp_where_hit": 1.0943878098190751e-07,
+      "sum_neglogp_arm_minus_jsonl": -2.787417543004267e-05,
+      "sum_neglogp_none_minus_jsonl": -3.535062205628492e-05,
+      "stored_nll_arm_minus_jsonl": -2.787417543004267e-05,
+      "Y_stored": -0.007187800697389186,
+      "Y_jsonl": -0.007187815328400196,
+      "logp_none_equals_other_file": true,
+      "position0_logp_arm_minus_none": 0.0,
+      "ok": true
+     },
+     "Q4_right_and_wrong": {
+      "n_right_arm": 275,
+      "n_right_none": 279,
+      "n_right_stored": {
+       "none": 279,
+       "arm": 275
+      },
+      "right": {
+       "pos": 4,
+       "target_str": "\u0120few",
+       "logp_none": -0.6565792560577393,
+       "logp_arm": -0.6902844309806824,
+       "top1_arm": "\u0120few",
+       "p_top1_arm": 0.5014334321022034,
+       "top1_arm_is_target": true
+      },
+      "wrong": {
+       "pos": 0,
+       "target_str": "\u0120,",
+       "logp_none": -9.227330207824707,
+       "logp_arm": -9.227330207824707,
+       "top1_arm": ",",
+       "p_top1_arm": 0.14736685156822205,
+       "top1_arm_is_target": false
+      },
+      "ok": true
+     },
+     "all_ok": true
+    },
+    {
+     "role": "common",
+     "index": 64,
+     "Q1_input": {
+      "n_text": 512,
+      "ntok": 511,
+      "image_block": false,
+      "head": " to pieces . \" Failing in frontal infantry attack to reduce the little",
+      "tail": "slipped off the hill in groups of four .",
+      "ok": true
+     },
+     "Q2_targets": {
+      "positions": [
+       0,
+       510,
+       511
+      ],
+      "targets_decode_to_window_tail": true,
+      "first_token_bytes": " to",
+      "cross_file": "band",
+      "target_ids_equal_other_file": true,
+      "role": "common",
+      "role_window_from_jsonl": 64,
+      "first_targets": [
+       "\u0120pieces",
+       "\u0120.",
+       "\u0120\"",
+       "\u0120F",
+       "ailing"
+      ],
+      "ok": true
+     },
+     "Q3_logged_value": {
+      "max_logp": -2.6940935640595853e-05,
+      "min_p_top1_minus_p_target": -9.434386982754006e-08,
+      "max_abs_ln_ptop1_minus_logp_where_hit": 1.3120431824331646e-07,
+      "sum_neglogp_arm_minus_jsonl": -3.131745688733645e-05,
+      "sum_neglogp_none_minus_jsonl": 6.72208916512318e-05,
+      "stored_nll_arm_minus_jsonl": -3.131745688733645e-05,
+      "Y_stored": -0.0024413601991898994,
+      "Y_jsonl": -0.0024411673648483366,
+      "logp_none_equals_other_file": true,
+      "position0_logp_arm_minus_none": 0.0,
+      "ok": true
+     },
+     "Q4_right_and_wrong": {
+      "n_right_arm": 228,
+      "n_right_none": 228,
+      "n_right_stored": {
+       "none": 228,
+       "arm": 228
+      },
+      "right": {
+       "pos": 11,
+       "target_str": "\u0120the",
+       "logp_none": -0.5002661943435669,
+       "logp_arm": -0.5334821939468384,
+       "top1_arm": "\u0120the",
+       "p_top1_arm": 0.5865589380264282,
+       "top1_arm_is_target": true
+      },
+      "wrong": {
+       "pos": 0,
+       "target_str": "\u0120pieces",
+       "logp_none": -10.174079895019531,
+       "logp_arm": -10.174079895019531,
+       "top1_arm": "\u0120the",
+       "p_top1_arm": 0.1210465282201767,
+       "top1_arm_is_target": false
+      },
+      "ok": true
+     },
+     "all_ok": true
+    }
+   ]
+  }
+ },
+ "all_ok": true
+}

@@ -20,8 +20,9 @@ position other than 0. RT_all and K1 are not run. G-MASK is the text causality p
 N1 (infra/pg/realizednull_core.py) does every construction, gate rule and sample record. Each call is marked
 `# N1:` here, or `# N1 via N3:` where the N3 helper this module reuses makes it (band_targets, quantity_grids,
 construct_family). The eigen-coordinates follow §2.2 for d = 5120: fp32 eigh and fp32 products on the GPU, cast to
-fp64 (eigen_layer, tested equal to N1's eigencoords). arm_stats (§3.6) and G-GEN's quantities on D run in a daemon
-thread, one layer at a time, while the GPU scores the remaining arms.
+fp64 (eigen_layer, tested equal to N1's eigencoords). The grid scan and every construction (construct_all) run in the
+main process after the eigen-coordinates and before any arm forward (§0.4 U5). arm_stats (§3.6) and G-GEN's quantities
+on D run in a daemon thread, one layer at a time, while the GPU scores the RT-family and EM_T arms.
 
 Inputs come from the mirror INPUTS (the four §9.6 step 1 prefixes copied under results/mdl/, decided 2026-11-02), and
 each file's sha256 is asserted against realizednull_q14_inputs.json, recorded from the original prefixes. The corpus
@@ -29,7 +30,7 @@ is N9's corpus196.npy (infra/aws_pg/jobs/realizednull_q14_corpus.py), checked ag
 the 98 windows baked into the image.
 
 Sealing (G-NOLEAK): N3's Sink and Recorder route windows >= 98 to sealed/ only, and nothing over them is printed.
-G14-PRE (§6.1) reproduces GB-3's banked rows before any new number. In the full cell a miss writes metrics.json with
+G14-PRE (§6.1) reproduces GB-3's banked rows before any new arm cost. In the full cell a miss writes metrics.json with
 `stopped` and returns. env.json carries family "q14", from which N1's family_of picks the session-2 parameter set for
 the analysis (scripts/realizednull_analyze.py). Fail loud: nothing here catches an error.
 """
@@ -130,7 +131,7 @@ def ensure_scipy():
 
 def cell_args(cell):
     """The cell's parameters (N8): smoke, n_windows, n_construct, model_dir. Draw counts are §3.2's; the smoke's are
-    SMOKE_DRAWS (windows 0-5, §9.6 step 6)."""
+    SMOKE_DRAWS (windows 0-7, batched [0-3], [4-7] as GB-3, §0.4 U5)."""
     smoke = cell["smoke"]
     assert isinstance(smoke, bool), smoke
     a = {"smoke": smoke, "n_windows": int(cell["n_windows"]), "n_construct": int(cell["n_construct"]),
@@ -555,7 +556,7 @@ def gen_rows(names, fam, gen):
 
 
 def start_thread(name, fn, *args):
-    """fn(*args) in a daemon thread (the construction stage, then arm_stats and G-GEN) while the GPU scores arms. The
+    """fn(*args) in a daemon thread (arm_stats and G-GEN) while the GPU scores arms. The
     arguments are bound here, so the caller may drop its own names for them. A crash of the cell is not held up by
     the thread, and the thread's traceback reaches job.log through the threading module's default hook for an
     uncaught error. thread_result reads the result."""
@@ -931,23 +932,6 @@ def run(cell, out_dir):
         shutil.rmtree(work)
         print(f"REALIZEDNULL_Q14_STOP cell={cid} gate={gate} after={after}", flush=True)
 
-    # ---- none on every window, then G14-PRE's arms; G14-PRE before any new number (§6.1) ----
-    sink.event("arm", arm="none")
-    none = fw.scores(range(a["n_windows"]))
-    record_arm(rec, "none", "none", none, header("none", "none", None), corpus, tok)
-    pre = [x for x in arms if x[3] == "pre"]
-    for i, (arm, op, basis, _) in enumerate(pre):
-        run_arm(arm, op, basis, i, len(arms))
-    Rw = sp["R"]
-    ref = g14pre_references(Rw, json.loads((root / V1A_ROWS).read_text()), json.loads((root / GB3_WNLL).read_text()))
-    gates["G14-PRE"] = g14pre_gate({arm: rec.summary[arm][P.wkey("ppl", Rw)] for arm in G14_ARMS},
-                                   rec.summary["band"][P.wkey("dnll", Rw)], run_e_over_c(rec.nll_open, Rw), ref, Rw)
-    sink.json("g14pre.json", gates["G14-PRE"])
-    print(f"[q14] G14-PRE {'pass' if gates['G14-PRE']['pass'] else 'FAIL'} on windows {Rw[0]}-{Rw[-1]}", flush=True)
-    lap("g14pre")
-    if not a["smoke"] and not gates["G14-PRE"]["pass"]:
-        return stop("G14-PRE", pre[-1][0])
-
     # ---- Gram on C, eigen-coordinates, class means (§2.2, §2.3) ----
     rec.stage("gram_c")
     Gm, sums = gram_pass(fw, sp["C"], class_sums=True)
@@ -960,7 +944,7 @@ def run(cell, out_dir):
     V64, Mp, Sp = eg.pop("V"), eg.pop("Mp"), eg.pop("Sp")
     lap("eigen")
 
-    # ---- fresh EM and spec draws, the grid scan and every construction (§2.2, §3.2) ----
+    # ---- fresh EM and spec draws (§3.2) ----
     rec.stage("construct")
     gates["G-EMATCH"], ematch = {"draws": {}}, {}
     for s in [s for s in sl["em"] if s not in GB3_EM]:
@@ -979,22 +963,14 @@ def run(cell, out_dir):
         src[f"spec_s{s}"] = ("QR(V (A∘S)), default_rng(60_000 + 1000*s + L)", 60_000 + 1000 * s)
     V32 = [v.astype(np.float32) for v in V64]
     fam_in = {"N_T": (Mp, Sp, V64), "E_T": ([np.eye(d)] * NL, Sp, V64)}
-    del Mp, Sp, V64                       # the construction thread holds them through fam_in until it returns
+    del Mp, Sp, V64                       # fam_in holds them until construct_all returns
     lap("em_spec")
-    sink.event("construct_thread_start")
-    th_c, box_c = start_thread("q14-construct", construct_all, fam_in, band64, sl)
-    del fam_in
 
-    # ---- phase A: every remaining arm whose basis exists without the constructions, while they run (§9.4 order
-    # within each phase) ----
-    rest = [(i, x) for i, x in enumerate(arms) if x[3] == "rest"]
-    for i, (arm, op, basis, _) in [(i, x) for i, x in rest if not needs_construction(x[2])]:
-        run_arm(arm, op, basis, i, len(arms))
-        thread_result(th_c, box_c, wait=False)
-    lap("arms_a")
-    built_all = thread_result(th_c, box_c, wait=True)
-    sink.event("construct_thread_done")
-    lap("construct_wait")
+    # ---- the grid scan and every construction (§2.2, §3.2), in the main process before any arm forward, so
+    # nothing contends with it; t_con and t_grid_per_layer reach compute.json before `none` runs (§0.4 U5) ----
+    sink.event("construct_all")
+    built_all = construct_all(fam_in, band64, sl)
+    del fam_in                            # M′, S′ and V in fp64
     tgt, grids, cons, fam_draws = (built_all[k] for k in ("tgt", "grids", "cons", "fam_draws"))
     for name, U in built_all["bases"].items():
         f = P.FAMILIES[cons[name]["family_name"]]
@@ -1005,8 +981,34 @@ def run(cell, out_dir):
     n_ld = sum(len(v) for v in fam_draws.values()) * NL
     t_con = built_all["t_con_s"] / n_ld if n_ld else None
     t_grid = built_all["t_grid"]
-    del built_all, box_c                  # the fp64 bases; the thread has dropped M′, S′ and V with fam_in
+    del built_all                         # the fp64 bases
     family_records(cons, fam_draws, gates)
+    lap("construct")
+    write_compute()
+    sink.event("constructed", t_con=t_con, t_grid_per_layer=t_grid)
+
+    # ---- none on every window, then G14-PRE's arms; G14-PRE before any arm-cost number (§6.1) ----
+    sink.event("arm", arm="none")
+    none = fw.scores(range(a["n_windows"]))
+    record_arm(rec, "none", "none", none, header("none", "none", None), corpus, tok)
+    pre = [x for x in arms if x[3] == "pre"]
+    for i, (arm, op, basis, _) in enumerate(pre):
+        run_arm(arm, op, basis, i, len(arms))
+    Rw = sp["R"]
+    ref = g14pre_references(Rw, json.loads((root / V1A_ROWS).read_text()), json.loads((root / GB3_WNLL).read_text()))
+    gates["G14-PRE"] = g14pre_gate({arm: rec.summary[arm][P.wkey("ppl", Rw)] for arm in G14_ARMS},
+                                   rec.summary["band"][P.wkey("dnll", Rw)], run_e_over_c(rec.nll_open, Rw), ref, Rw)
+    sink.json("g14pre.json", gates["G14-PRE"])
+    print(f"[q14] G14-PRE {'pass' if gates['G14-PRE']['pass'] else 'FAIL'} on windows {Rw[0]}-{Rw[-1]}", flush=True)
+    lap("g14pre")
+    if not a["smoke"] and not gates["G14-PRE"]["pass"]:
+        return stop("G14-PRE", pre[-1][0])
+
+    # ---- phase A: every remaining arm whose basis is not constructed (§9.4 order within each phase) ----
+    rest = [(i, x) for i, x in enumerate(arms) if x[3] == "rest"]
+    for i, (arm, op, basis, _) in [(i, x) for i, x in rest if not needs_construction(x[2])]:
+        run_arm(arm, op, basis, i, len(arms))
+    lap("arms_a")
 
     # ---- verification on C (G-MATCH) ----
     rec.stage("verify_c")

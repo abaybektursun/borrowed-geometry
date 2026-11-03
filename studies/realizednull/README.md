@@ -10,7 +10,8 @@ the energy-matched twin perturbs the realized queries 2.33 times as much as the 
 (C10, C3), and the band's excess over the Haar null is almost all its mean offset (C19, C20a). Open: why the
 realized-matched families cost 0.42–0.45 per unit (C18a).
 
-Status: **closed 2026-11-02 (UTC)** on session 1; session 2 stopped at its smoke with no label. Decision run R2,
+Status: **closed 2026-11-02 (UTC)** on session 1; session 2 unblinded 2026-11-03 as `RUN-DOES-NOT-COUNT
+(G-SCALE)`, critic pending. Decision run R2,
 `results/pg1_full_a1/`, code tag `realizednull-code-v1.1`, about 2.6 `g6.xlarge` instance-h, about $2.1. Claim IDs
 are rows of `CLAIMS.md`; R-numbers are sections of `RESULT.md`. Costs are wikitext NLL changes in nats per token.
 
@@ -74,13 +75,26 @@ cost ratio has an interval entirely outside [0.877, 1.140].
 
 ## Session 2
 
-Attempted 2026-11-02 on vast.ai RTX A6000 rentals and stopped at the smoke (R7, C22). The first rental failed its
-network probe. The second ran the smoke for 2 h; its CPU construction step was unfinished after 1.863 h, and the
-timing projected the full cell above `max_billed_h` 4. The box was destroyed under §6.6's R2 timing row applied by
-analogy (amendment U4). No label is registered, §11 row 15 is unfilled, and $1.165 of vast credit was spent. On
-GB-3's banked per-window NLL, G-SCALE reads 4.129 on D = 64–97 against the frozen floor of 5
-(`results/q14_gscale_prediction/gscale.json`), so a completed run is predicted `RUN-DOES-NOT-COUNT (G-SCALE)`.
-Relaunch is the user's decision; the costed option is in [`HANDOFF.md`](HANDOFF.md).
+Qwen2.5-14B, object O3, on vast.ai RTX A6000 rentals (R7). The first attempt stopped at its smoke under §6.6 by
+analogy (amendment U4, C22). The relaunch under amendment U5 ran the smoke and the full cell (3.13 h); session 2
+cost $2.994 of vast credit and 5.77 GPU-billed hours. Unblinded once on 2026-11-03: **`RUN-DOES-NOT-COUNT
+(G-SCALE)`** (C23). G-SCALE reads 4.1290 on D against the frozen floor of 5, as predicted from GB-3's banked NLL
+(C24). G-GEN rejects all 40 RT and all 40 EM_T draws on D (0.914–0.948 against 0.95–1.05), so θ_R and θ_T are not
+formed and §11 row 15 reads "not formed" (C25). θ_E 3.2355 [2.6546, 3.8731] and θ_M 4.2990 [3.6260, 5.2038] on F
+enter no label. Exploratory and not counted: the 40 RT draws cost 0.3589 of the band on F, against session 1's
+θ_R 0.4455 (C26). Two design misses: G-SCALE's floor was frozen before it was computed at 14B, and no 14B G-GEN
+calibration was run. Session 1's verdict stands alone. Figures `figures/q14_F2`, `q14_F3`, `q14_F5`.
+
+**Dated correction, 2026-11-03 (S5d critic, [`critic_session2_2026-11-03.md`](critic_session2_2026-11-03.md)).** The
+critic recomputed every session-2 number from the artifacts; all reproduce. Two sentences above say more than the
+artifacts support. (1) "the 40 RT draws cost 0.3589 of the band on F, against session 1's θ_R 0.4455" gives one
+split. On D the same ratio is 0.9053, inside H1's cell [0.877, 1.140]. Over contiguous 34-window blocks of windows
+0–195 it runs from 0.16 to 1.02, and EM/band from 1.58 to 8.07. Neither split's value replicates session 1 (C27).
+(2) "as predicted from GB-3's banked NLL": the run reproduced GB-3's NLL sums on windows 0–97 exactly, so the band's
+and Haar s0–s2's costs on D were known before the run. Only the new Haar draws s3 and s4 could have moved the value.
+It is a reproduction check, not a held-out prediction (C24). With G-SCALE passing, the frozen tree would have
+stopped at `RT-DOES-NOT-COUNT (G-DRAWS:R)` (C28). The status line's "critic pending" is closed by this review. The
+figures now carry the label and "the run does not count".
 
 ## Next
 
@@ -97,23 +111,32 @@ been seen. Items 2–4 of that section list the other successors.
 |---|---|---|
 | `README.md` | narrative entry point and this map | current |
 | `RESULT.md` | the result: verdict, R1–R7, grid summary, threats, critic findings, successors, spend | current |
-| `CLAIMS.md` | claims record, C1–C22, one line per load-bearing claim with status tag and artifact key | current |
+| `CLAIMS.md` | claims record, C1–C26, one line per load-bearing claim with status tag and artifact key | current |
 | `GRID.md` | SPEC §11 grid filled at unblinding, Table 1, every per-draw ratio | current |
 | `SPEC.md` | pre-registration; §0.4 holds the dated amendments, U1–U4 after unblinding | frozen |
 | `JOURNAL.md` | dated record of every milestone, never backfilled | process log, append-only |
-| `HANDOFF.md` | state after S4d: nothing running, session-2 relaunch option, successor | current |
+| `HANDOFF.md` | state after S5c: session 2 unblinded, critic (S5d) next, successor | current |
 | `critic_result_review_2026-11-02.md` | different-model result review, F-1 to F-10, copied unchanged | closed; carried into RESULT.md, CLAIMS.md, SPEC U1–U3 |
 | `critic_2026-11-01.md` | pre-freeze critic's AMEND report (12 findings) on the SPEC draft, applied in SPEC §0.4 | process log, closed |
 | `gpu_selection_2026-11-01.md` | GPU and price comparison before the runs; source of every dollar figure | process log, closed |
 | `HANDOFF_job.md` | S1d handoff: PG1 job code (N3) integrated with N1 | process log; superseded by `HANDOFF.md` |
 | `HANDOFF_q14.md` | session-2 code handoff (N7–N9); first hand computation of G-SCALE 4.13 | process log; superseded by `HANDOFF.md` and `results/q14_gscale_prediction/` |
 | `S4_staging.md` | S4b staging log of session-2 inputs, before any rental | process log; superseded by `HANDOFF.md` |
-| `figures/` | F1–F5 (PNG, PDF), regenerated 2026-11-02 from `verdict.json` with the closeout titles | current |
+| `figures/` | session 1: F1–F5 (PNG, PDF) with the closeout titles; session 2: `q14_F2`, `q14_F3`, `q14_F5` (F1, F4 not formed) | current |
 | `results/pg1_full_a1/` | decision run R2: `verdict.json`, `registry.json`, `exploratory.json`, `thresholds.json`, `arm_stats.json`, `closeout_2026-11-02.json` | current; the verdict rests on it |
 | `results/pg1_smoke_a1/` | run R1, the smoke | closed |
 | `results/pg1_gencal_a1/` | Gram-only G-GEN calibration; read no ablation cost | closed |
 | `results/q14_smoke_a1/` | session-2 smoke, cut off at 2 h | closed, incomplete |
-| `results/q14_gscale_prediction/` | G-SCALE on GB-3's banked per-window NLL: script, input, `gscale.json` | current |
+| `results/q14_smoke_a2/` | session-2 smoke of the U5 relaunch, windows 0–7; G14-PRE on 0–7 equal to GB-3 | closed |
+| `results/q14_full_a1/` | session-2 full cell: `verdict.json` (`RUN-DOES-NOT-COUNT (G-SCALE)`), `thresholds.json`, `exploratory.json`; of `sealed/`, the per-window file, `corpus_f.json` and the 10 checked samples are tracked | current; critic pending |
+| `results/q14_gscale_prediction/` | G-SCALE on GB-3's banked per-window NLL: script, input, `gscale.json` (4.129) | closed; the prediction landed (C24) |
+| `results/q14_construct_timing/` | laptop timing of the CPU construction that set U5's placement rule | closed |
+
+**Map update, 2026-11-03 (S5d).** Added: `critic_session2_2026-11-03.md` (the session-2 critic, findings F-1 to
+F-8; closed) and `results/q14_critic/` (the critic's scripts and their JSON outputs: `recompute.json`,
+`gate_failures.json`, `windows.json`, `sample_check.json`; closed). The "critic pending" status of
+`results/q14_full_a1/` and the `HANDOFF.md` row's "critic (S5d) next" are closed: `HANDOFF.md` now records the study
+as closed on both sessions.
 
 The five process logs stay at their paths because other records cite them there: `JOURNAL.md` cites the two
 `HANDOFF_*` files; `HANDOFF.md` and the operations record cite `S4_staging.md`; SPEC and RESULT cite the GPU

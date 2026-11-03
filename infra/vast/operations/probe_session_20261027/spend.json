@@ -769,5 +769,35 @@
       }
     },
     "unbilled_loading_hours": 0.02
+  },
+  {
+    "rental": "realizednull_q14",
+    "session": null,
+    "instance_id": 58869906,
+    "offer_id": "57085859",
+    "machine_id": 154819,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-14b",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-11-02T19:54:22Z",
+    "status": "done",
+    "realized_usd": 1.829,
+    "load_min": 14.7,
+    "host_verdict": "clean",
+    "billing": {
+      "gpu": {
+        "usd": 1.684,
+        "hours": 3.714
+      },
+      "storage": {
+        "usd": 0.102,
+        "hours": 3.945
+      },
+      "other": {
+        "usd": 0.043,
+        "hours": 11.35
+      }
+    },
+    "unbilled_loading_hours": 0.231
   }
 ]
