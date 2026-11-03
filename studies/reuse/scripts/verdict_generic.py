@@ -287,6 +287,9 @@ def parser():
     ap.add_argument("--before-nulls", default=str(REPO / "studies/reuse/results/birth/before_nulls.json"), help="the unexcluded null at T_15 (known_c)")
     ap.add_argument("--out", default=str(REPO / "studies/reuse/results/generic"))
     ap.add_argument("--failing-input", choices=MODES, default=None)
+    ap.add_argument("--finite-only", action="store_true", help="post-freeze exploratory reading (2026-11-02 22:50 CST): the held-scale forward is non-finite "
+                    "for some contexts; the positive control and the cases' held ratio are read over the finite cases, with counts, and the outputs go under "
+                    "exploratory_finite/. Without it the frozen gates read the non-finite values as failures.")
     return ap
 
 
@@ -294,6 +297,8 @@ def main():
     a = parser().parse_args()
     mode = a.failing_input
     out = pathlib.Path(a.out) / f"failing_input_{mode}" if mode else pathlib.Path(a.out)
+    if a.finite_only:
+        out = out / "exploratory_finite"
     items = json.loads(pathlib.Path(a.items).read_text())
     items_sha = sha256(a.items)
     P = items["primary"]
@@ -371,8 +376,17 @@ def main():
     art_cases = [art_m, rel(d) + "/falls/L*__c*__*.npz"]
 
     def ref(key, w=None, transform=None):
-        pdict = {u: {"tercile": p["tercile"], key: {"t15": (transform(p) if transform else p[key])}} for u, p in pairs.items()}
-        return V2.planted_ref(pdict, {"t15": 1}, w or w_ter, key, art_pairs)
+        # post-freeze patch (2026-11-02 22:50 CST, journal): pairs whose value is not finite (the held-scale forward returned NaN for some
+        # contexts) are dropped before the weighted median and counted; planted_ref raised on a bootstrap draw of an all-non-finite tercile.
+        vals = {u: (transform(p) if transform else p[key]) for u, p in pairs.items()}
+        pdict = {u: {"tercile": pairs[u]["tercile"], key: {"t15": v}} for u, v in vals.items() if np.isfinite(v)}
+        n_bad = sum(not np.isfinite(v) for v in vals.values())
+        if not pdict:
+            return {"value": float("nan"), "lo": float("nan"), "hi": float("nan"), "p95": float("nan"), "by_tercile": {}, "n_nonfinite": n_bad, "artifact": art_pairs}
+        out_ = V2.planted_ref(pdict, {"t15": 1}, w or w_ter, key, art_pairs)
+        out_["n_nonfinite"] = n_bad + int(out_.get("n_nonfinite", 0) or 0)
+        out_["n_pairs_read"] = len(pdict)
+        return out_
     nulls = {f"{e}_{s}": ref(f"I_{e}_{s}") for e in EXCLUSIONS for s in SCALES}
     for p in pairs.values():
         p["d_held_none"] = p["I_none_free"] - p["I_none_held"]
@@ -428,10 +442,15 @@ def main():
     gates["known_c"] = V2.gate(kc, kc <= KNOWN_C_TOL, kcf, kcf > KNOWN_C_TOL, "the 1%-excluded free null in place of the unexcluded one", 0.0,
                                "before_nulls.json against itself", art_pairs + [rel(a.before_nulls)], tol=KNOWN_C_TOL, null_unexcluded_free=ivs(nulls["none_free"]),
                                null_g1_free=ivs(nulls["g1_free"]), before_nulls=bn["value"])
+    n_nonfinite_held = sum(not np.isfinite(r["own_held"]) or not np.isfinite(r["I_held"]) for r in live)
+    if a.finite_only:
+        live = [r for r in live if np.isfinite(r["own_held"]) and np.isfinite(r["I_held"]) and np.isfinite(r["random_held"])]
     own_h, rnd_h = float(np.median([r["own_held"] for r in live])), float(np.median([r["random_held"] for r in live]))
     v_ = rnd_h if mode == "positive_random" else own_h
-    gates["positive_control"] = V2.gate(v_, v_ >= FLOOR, rnd_h, rnd_h < FLOOR, "random'_held in place of own'_held", float(np.median([r["identity_held_fall"] for r in live])),
-                                        "median identity-held fall over live cases", art_cases, floor=FLOOR, n_cases=len(live),
+    gates["positive_control"] = V2.gate(v_, bool(np.isfinite(v_)) and v_ >= FLOOR, rnd_h, (not np.isfinite(rnd_h)) or rnd_h < FLOOR, "random'_held in place of own'_held",
+                                        float(np.nanmedian([r["identity_held_fall"] for r in live])),
+                                        "median identity-held fall over live cases", art_cases, floor=FLOOR, n_cases=len(live), n_nonfinite_held=n_nonfinite_held,
+                                        finite_only=bool(a.finite_only),
                                         reading="the failing input in place of the bank" if mode == "positive_random" else "the bank")
     ceil_held = float(np.median([s["I_held"] for s in splits.values() if np.isfinite(s["I_held"])]))
     rng = np.random.default_rng(SEED)
@@ -533,8 +552,8 @@ def main():
         if w_ter[t] == 0:
             continue
         wt = {k: 1.0 if k == t else 0.0 for k in (0, 1, 2)}
-        n1t = V2.planted_ref({u: {"tercile": p["tercile"], "d": {"t15": p["d_held_none"]}} for u, p in pairs.items()}, {"t15": 1}, wt, "d", art_pairs)
-        nt = V2.planted_ref({u: {"tercile": p["tercile"], "I": {"t15": p["I_g1_held"]}} for u, p in pairs.items()}, {"t15": 1}, wt, "I", art_pairs)
+        n1t = ref("d_held_none", w=wt)  # post-freeze patch (22:50 CST): through ref, which drops non-finite pairs with a count
+        nt = ref("I_g1_held", w=wt)
         It = V.boot([r for r in live if r["tercile"] == t], V.med_of("I_held"), art_cases)
         rep["per_tercile"][str(t)] = {"N1": ivs(n1t), "N4": {"I_held": It, "null_g1_held": ivs(nt), "comparison": V.vs_planted(It, nt)}}
     rep["W1_beside"] = {k: V.boot([r for r in W1 if np.isfinite(r[k])], V.med_of(k), [r["artifact"][0] for r in W1]) for k in ("w1", "proxy_J", "w1_O", "proxy_O", "w1_shuffled")}

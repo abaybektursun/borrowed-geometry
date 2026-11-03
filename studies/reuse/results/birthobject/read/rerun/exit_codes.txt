@@ -1,0 +1,6 @@
+main exit 0
+known_shifted exit 1
+capture_wrong_layer exit 1
+scale_other_pole exit 1
+global_other_checkpoint exit 1
+dates_observed_shuffled exit 1

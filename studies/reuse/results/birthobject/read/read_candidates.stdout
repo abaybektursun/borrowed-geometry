@@ -1,0 +1,9 @@
+primary jobs 841 on new neurons 249
+('L0-3', 'J_or_O_under_6') 62
+('L0-3', 'in_third_set') 68
+('L0-3', 'on_a_neuron_not_in_the_set') 9
+('L31', 'J_or_O_under_6') 2
+('L31', 'sizes_ok_not_in_set') 1
+('L4-30', 'J_or_O_under_6') 57
+('L4-30', 'in_third_set') 59
+UNITE primary jobs at L0-3 on SPEC4 neurons: 0
