@@ -1,0 +1,20 @@
+Cases 64 primary (64 live on 28 neurons) and 43 fresh (43 live on 17 neurons); K reads 135 (1-2 per case); sets scanned 726; forwards 16312, tokens 4855595.
+GATE known_number t15: value 0; failing input 0.1949; identity 0 -> pass
+GATE completeness t15: value 0.001031; failing input 0.3238; identity null -> pass
+GATE capture_identity t15: value 0; failing input 0.358; identity 0 -> pass
+GATE known_spec6: value 0; failing input 0.08049; identity 0 -> pass
+GATE exclusion: value {"n_in_B": 0, "n_flagged": 0, "n_not_first_outside": 0, "n_bank_short": 0, "B_count": 3412}; failing input 1211; identity 3412 -> pass
+GATE positive_control primary: value 0.5082; failing input 0.009335; identity 0 -> pass
+GATE cancel_share primary: value 0; failing input 1; identity null -> pass
+GATE positive_control fresh: value 0.4804; failing input 0.01618; identity 0 -> pass
+GATE cancel_share fresh: value 0; failing input 1; identity null -> pass
+GATE k_validity: value 0; failing input 107; identity 0 -> pass
+RULE X1: 0.028 [0.002, 0.104] -> not separated: the interval contains 0.05
+RULE X1f: -0.046 [-0.091, 0.030] -> H_old refuted: the interval is below 0.05 (the dependence is shared)
+PREDICTION | I_O primary; fresh | 0.29 [0.23, 0.35]; 0.26 [0.18, 0.34] | outside [0.10, 0.50] | observed 0.242 [0.198, 0.333]; 0.255 [0.156, 0.363] -> landed
+PREDICTION | I_K primary; fresh | 0.26 [0.18, 0.33]; 0.24 [0.15, 0.33] | outside [0.05, 0.50] | observed 0.242 [0.149, 0.353]; 0.332 [0.168, 0.433] -> landed
+PREDICTION | d primary (X1); fresh (X1f) | 0.03 [−0.03, 0.09]; 0.02 [−0.05, 0.09] | outside [−0.15, 0.25] | observed 0.028 [0.002, 0.104]; -0.046 [-0.091, 0.030] -> landed
+PREDICTION | share with I_O > I_K, fresh | 0.55 [0.42, 0.68] | outside [0.3, 0.9] | observed 0.442 [0.326, 0.561] -> landed
+PREDICTION | K's own fall (positive control for K) | 0.50 [0.42, 0.58] | under 0.25 | observed 0.514 [0.478, 0.599]; 0.465 [0.368, 0.582] -> landed
+PREDICTION | GPU hours (one load) | 0.4 [0.25, 0.7] | over 1.2 | observed 0.159 h of job wall time -> landed
+VERDICT_SHAREDINPUTS_OK studies/reuse/results/sharedinputs/verdict_sharedinputs.json
