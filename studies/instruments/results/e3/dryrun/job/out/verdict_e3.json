@@ -1,0 +1,442 @@
+{
+ "mode": "as banked",
+ "spec": "studies/instruments/SPEC_instruments.md §5.3-§5.5, amendments 16-18",
+ "inputs": {
+  "items_sha256": "c0e9de12b4a87d1fc77b51f6a57d212260ebe090c15f96ef3a435f5a80354c7b",
+  "metrics_sha256": "5f2cb8dc9257940831bfaf7fdf63ca5c7c6596908bbddf4d6f958446d7e5117d",
+  "partitions_sha256": "fbc6d6b5d0df5ac22e06c86c45895d29876f27388cc8b24e4dda0e16f8ef94e6",
+  "n_poles": 16,
+  "n_included": 15,
+  "excluded": [
+   "L04N44-"
+  ],
+  "excluded_rule": "C has fewer than 2 clusters"
+ },
+ "gates": {
+  "known_number": {
+   "median_overlap": 1.0,
+   "min_overlap": 1.0,
+   "line": 0.9,
+   "n_cases": 4,
+   "job_record": {
+    "median_overlap": 1.0,
+    "failing_input_median_overlap": 0.65,
+    "pass": true,
+    "failing_input_failed": true
+   },
+   "pass": true
+  },
+  "ac": {
+   "max_rel_banked_top200": 1.3787463206884975e-07,
+   "tol": 1e-05,
+   "job_full_row": {
+    "max_rel": 1.4137518178358732e-07,
+    "failing_input_min_of_max_rel": 2.061931610107422,
+    "n_contexts": 800,
+    "tol": 1e-05,
+    "pass": true,
+    "failing_input_failed": true
+   },
+   "pass": true
+  },
+  "sanity": {
+   "n_poles": 15,
+   "n_bad": 0,
+   "bad_first": [],
+   "median_null_median_ari": -0.004212590257841307,
+   "max_abs_random_mean_ari": 0.005121965636822195,
+   "median_random_median_ari_reported": -0.005729110689165144,
+   "tol": 0.05,
+   "pass": true
+  },
+  "ceiling": {
+   "n_poles": 6,
+   "median_ari_s0_s1": 0.5204484374430223,
+   "median_null_p95": 0.050733869617487784,
+   "median_ami_s0_s1": 0.5282055115264228,
+   "median_null_ami_p95": 0.07242090003753758,
+   "pass": true
+  },
+  "samples": {
+   "path": "studies/instruments/results/e3/dryrun/job/out/samples/e3.jsonl",
+   "exists": true,
+   "n_rows": 5,
+   "pass": true
+  }
+ },
+ "R1": {
+  "value": 0.003336537198579506,
+  "lo": -0.024652625280051042,
+  "hi": 0.015141765249631275,
+  "n": 15,
+  "lines": {
+   "holds_above": 0.05,
+   "H_token_below": 0.0
+  },
+  "reading": "not separated"
+ },
+ "R2": {
+  "value": 0.0,
+  "lo": -0.1,
+  "hi": 0.1,
+  "n": 15,
+  "lines": {
+   "holds_above": 0.05,
+   "refuted_below": 0.0
+  },
+  "reading": "not separated"
+ },
+ "H_boring": {
+  "share_above_null": {
+   "value": 0.0,
+   "lo": 0.0,
+   "hi": 0.0,
+   "n": 15
+  },
+  "line": 0.15,
+  "reading": "H_boring not refuted"
+ },
+ "reported": {
+  "masked": {
+   "D_ari": {
+    "value": 0.003336537198579506,
+    "lo": -0.024652625280051042,
+    "hi": 0.015141765249631275,
+    "n": 15
+   },
+   "D_ami": {
+    "value": -0.007284067355360607,
+    "lo": -0.017532116542161427,
+    "hi": 0.02127693265556784,
+    "n": 15
+   },
+   "ari_VC": {
+    "value": 0.0039850635401818876,
+    "lo": -0.01234293673361451,
+    "hi": 0.005634618488384237,
+    "n": 15
+   },
+   "ami_VC": {
+    "value": -0.007596446053001767,
+    "lo": -0.021585498242285076,
+    "hi": -0.0006626874450833013,
+    "n": 15
+   },
+   "null_ari_p95_median": 0.03795768760508431,
+   "null_ami_p95_median": 0.062100253517715025,
+   "share_above_null_ari": {
+    "value": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "n": 15
+   },
+   "share_above_null_ami": {
+    "value": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "n": 15
+   },
+   "echo_removed_D_ari": {
+    "value": 0.0025800122122048574,
+    "lo": -0.027601043006872668,
+    "hi": 0.015141765249631275,
+    "n": 15
+   },
+   "echo_removed_D_ami": {
+    "value": -0.008081449659969845,
+    "lo": -0.017532116542161427,
+    "hi": 0.02127693265556784,
+    "n": 15
+   },
+   "heldout": {
+    "driver": {
+     "value": 0.2,
+     "lo": 0.1,
+     "hi": 0.3,
+     "n": 15
+    },
+    "token": {
+     "value": 0.2,
+     "lo": 0.0,
+     "hi": 0.4,
+     "n": 15
+    },
+    "majority": {
+     "value": 0.2,
+     "lo": 0.1,
+     "hi": 0.3,
+     "n": 15
+    }
+   },
+   "R2_D": {
+    "value": 0.0,
+    "lo": -0.1,
+    "hi": 0.1,
+    "n": 15
+   },
+   "R2_D_mean": {
+    "value": -0.01333333333333334,
+    "lo": -0.1001666666666667,
+    "hi": 0.07333333333333332,
+    "n": 15
+   }
+  },
+  "unmasked": {
+   "D_ari": {
+    "value": 0.003336537198579506,
+    "lo": -0.013440046148980974,
+    "hi": 0.019607350583971173,
+    "n": 15
+   },
+   "D_ami": {
+    "value": -0.007284067355360607,
+    "lo": -0.017532116542161427,
+    "hi": 0.030273229180236734,
+    "n": 15
+   },
+   "ari_VC": {
+    "value": 0.0039850635401818876,
+    "lo": -0.0069424734969307155,
+    "hi": 0.005634618488384237,
+    "n": 15
+   },
+   "ami_VC": {
+    "value": -0.004553802706359784,
+    "lo": -0.021261785579900182,
+    "hi": 0.0017695475596556768,
+    "n": 15
+   },
+   "null_ari_p95_median": 0.03795768760508431,
+   "null_ami_p95_median": 0.060386088050346606,
+   "share_above_null_ari": {
+    "value": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "n": 15
+   },
+   "share_above_null_ami": {
+    "value": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "n": 15
+   },
+   "echo_removed_D_ari": {
+    "value": 0.0025800122122048574,
+    "lo": -0.027601043006872668,
+    "hi": 0.019607350583971173,
+    "n": 15
+   },
+   "echo_removed_D_ami": {
+    "value": -0.008081449659969845,
+    "lo": -0.017532116542161427,
+    "hi": 0.030273229180236734,
+    "n": 15
+   },
+   "heldout": {
+    "driver": {
+     "value": 0.2,
+     "lo": 0.1,
+     "hi": 0.3,
+     "n": 15
+    },
+    "token": {
+     "value": 0.2,
+     "lo": 0.0,
+     "hi": 0.4,
+     "n": 15
+    },
+    "majority": {
+     "value": 0.2,
+     "lo": 0.1,
+     "hi": 0.3,
+     "n": 15
+    }
+   },
+   "R2_D": {
+    "value": 0.0,
+    "lo": -0.1,
+    "hi": 0.1,
+    "n": 15
+   },
+   "R2_D_mean": {
+    "value": -0.013333333333333338,
+    "lo": -0.10666666666666667,
+    "hi": 0.08,
+    "n": 15
+   }
+  },
+  "ari_KC": {
+   "value": -0.0007017477311737205,
+   "lo": -0.009171497806815742,
+   "hi": 0.015128489210043826,
+   "n": 15
+  },
+  "ami_KC": {
+   "value": 0.0003806788899834795,
+   "lo": -0.012502652678663746,
+   "hi": 0.007418762214886544,
+   "n": 15
+  },
+  "ceiling_all_poles": {
+   "ari": {
+    "value": 0.5798901081737066,
+    "lo": 0.5311799503570139,
+    "hi": 0.6996940983361933,
+    "n": 16
+   },
+   "ami": {
+    "value": 0.6277717870433153,
+    "lo": 0.5394444724449725,
+    "hi": 0.6599666245281919,
+    "n": 16
+   },
+   "null_ari_p95_median": 0.050978663802666455
+  }
+ },
+ "detector": {
+  "flag_by_band": {
+   "layers 1-3": {
+    "value": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "n": 12
+   },
+   "layers 4-31": {
+    "value": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "n": 3
+   }
+  },
+  "flag_sil_floor_by_band_exploratory": {
+   "layers 1-3": {
+    "value": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "n": 12
+   },
+   "layers 4-31": {
+    "value": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "n": 3
+   }
+  },
+  "flag_by_layer": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "n_by_layer": {
+   "1": 4,
+   "2": 4,
+   "3": 4,
+   "4": 3
+  },
+  "k_sil_counts": {
+   "2": 7,
+   "3": 0,
+   "4": 2,
+   "5": 1,
+   "6": 1,
+   "7": 2,
+   "8": 2
+  },
+  "note": "the frozen flag's first clause (k_silhouette >= 2) cannot fail when k ranges over 2..8; the flag equals above_null_ari"
+ },
+ "predictions": [
+  {
+   "row": "median ARI(V, C)",
+   "predicted": "0.12 [0.05, 0.25]",
+   "observed": {
+    "value": 0.0039850635401818876,
+    "lo": -0.01234293673361451,
+    "hi": 0.005634618488384237,
+    "n": 15
+   }
+  },
+  {
+   "row": "null 95th percentile (median over poles)",
+   "predicted": "0.08",
+   "observed": 0.03795768760508431
+  },
+  {
+   "row": "ceiling ARI(s0, s1), low-layer poles",
+   "predicted": "0.35 [0.20, 0.50]",
+   "observed": 0.5204484374430223
+  },
+  {
+   "row": "ARI(K, C)",
+   "predicted": "0.10 [0.03, 0.20]",
+   "observed": {
+    "value": -0.0007017477311737205,
+    "lo": -0.009171497806815742,
+    "hi": 0.015128489210043826,
+    "n": 15
+   }
+  },
+  {
+   "row": "R1 D",
+   "predicted": "+0.03 [-0.05, 0.12] -> not separated",
+   "refuted_when": "below 0",
+   "observed": {
+    "value": 0.003336537198579506,
+    "lo": -0.024652625280051042,
+    "hi": 0.015141765249631275,
+    "n": 15,
+    "lines": {
+     "holds_above": 0.05,
+     "H_token_below": 0.0
+    },
+    "reading": "not separated"
+   }
+  },
+  {
+   "row": "R2 D",
+   "predicted": "+0.05 [-0.05, 0.15] -> not separated",
+   "refuted_when": "below 0",
+   "observed": {
+    "value": 0.0,
+    "lo": -0.1,
+    "hi": 0.1,
+    "n": 15,
+    "lines": {
+     "holds_above": 0.05,
+     "refuted_below": 0.0
+    },
+    "reading": "not separated"
+   }
+  },
+  {
+   "row": "flagged share, layers 1-3 (amendment 18; §5.5 says 0 to 3)",
+   "predicted": "0.30 [0.10, 0.50]",
+   "observed": {
+    "value": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "n": 12
+   }
+  },
+  {
+   "row": "flagged share, layers 4-31 (amendment 18)",
+   "predicted": "0.55 [0.35, 0.75]",
+   "observed": {
+    "value": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "n": 3
+   }
+  },
+  {
+   "row": "R3 (reader)",
+   "predicted": "+0.07 -> not separated",
+   "observed": "not read here: verdict_e3_r3.py"
+  }
+ ],
+ "bootstrap": {
+  "draws": 2000,
+  "seed": 0,
+  "interval": "2.5 and 97.5 percentiles"
+ }
+}

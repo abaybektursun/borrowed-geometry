@@ -1,0 +1,467 @@
+{
+ "mode": "failing input: ceiling",
+ "spec": "studies/instruments/SPEC_instruments.md §5.3-§5.5, amendments 16-18",
+ "inputs": {
+  "items_sha256": "b2a38fc26f6175e63bcfc224c17125f6e539c33a9d53798126718cf8e9a8852c",
+  "metrics_sha256": "8dd94b0a88e782ea6380cb4e6664677921321fb10815e2aaf7a87dbf0aff3318",
+  "partitions_sha256": "e3680bc5259801473bd227ea4fb9df5c3aa7d40319592aa50cea452d3e712bff",
+  "n_poles": 60,
+  "n_included": 59,
+  "excluded": [
+   "L01N1007-"
+  ],
+  "excluded_rule": "C has fewer than 2 clusters"
+ },
+ "gates": {
+  "known_number": {
+   "median_overlap": 0.9728527370395283,
+   "min_overlap": 0.9247766033854319,
+   "line": 0.9,
+   "n_cases": 20,
+   "job_record": {
+    "median_overlap": 0.9728527370395283,
+    "failing_input_median_overlap": 0.12839363503877663,
+    "pass": true,
+    "failing_input_failed": true
+   },
+   "pass": true
+  },
+  "ac": {
+   "max_rel_banked_top200": 5.903969415079803e-08,
+   "tol": 1e-05,
+   "job_full_row": {
+    "max_rel": 1e-07,
+    "failing_input_min_of_max_rel": 0.5,
+    "pass": true,
+    "failing_input_failed": true,
+    "tol": 1e-05
+   },
+   "pass": true
+  },
+  "sanity": {
+   "n_poles": 59,
+   "n_bad": 0,
+   "bad_first": [],
+   "median_null_median_ari": -0.005029606905899979,
+   "max_abs_random_mean_ari": 0.004063580108463738,
+   "median_random_median_ari_reported": -0.005029606905899979,
+   "tol": 0.05,
+   "pass": true
+  },
+  "ceiling": {
+   "n_poles": 24,
+   "median_ari_s0_s1": -0.006781743822251871,
+   "median_null_p95": 0.05328681686985879,
+   "median_ami_s0_s1": -0.007428405079307001,
+   "median_null_ami_p95": 0.06643277175244372,
+   "pass": false
+  },
+  "samples": {
+   "path": "studies/instruments/results/e3/dryrun/fab_input/out/samples/e3.jsonl",
+   "exists": true,
+   "n_rows": 5,
+   "pass": true
+  }
+ },
+ "R1": {
+  "reading": "cancelled",
+  "why": "the ceiling gate failed"
+ },
+ "R2": {
+  "value": 0.7,
+  "lo": 0.7,
+  "hi": 0.8,
+  "n": 59,
+  "lines": {
+   "holds_above": 0.05,
+   "refuted_below": 0.0
+  },
+  "reading": "H_predict holds"
+ },
+ "H_boring": {
+  "share_above_null": {
+   "value": 1.0,
+   "lo": 1.0,
+   "hi": 1.0,
+   "n": 59
+  },
+  "line": 0.15,
+  "reading": "H_boring refuted"
+ },
+ "reported": {
+  "masked": {
+   "D_ari": {
+    "value": 0.9982486865148862,
+    "lo": 0.9931058188704698,
+    "hi": 1.0079301327955428,
+    "n": 59
+   },
+   "D_ami": {
+    "value": 1.0016536035933827,
+    "lo": 0.988480506642463,
+    "hi": 1.017475816987901,
+    "n": 59
+   },
+   "ari_VC": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n": 59
+   },
+   "ami_VC": {
+    "value": 1.0000000000000002,
+    "lo": 1.0,
+    "hi": 1.0000000000000002,
+    "n": 59
+   },
+   "null_ari_p95_median": 0.05447605829285219,
+   "null_ami_p95_median": 0.06903752253726801,
+   "share_above_null_ari": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n": 59
+   },
+   "share_above_null_ami": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n": 59
+   },
+   "echo_removed_D_ari": {
+    "value": 0.997955317113433,
+    "lo": 0.9928506746581682,
+    "hi": 1.0078710309511203,
+    "n": 59
+   },
+   "echo_removed_D_ami": {
+    "value": 1.0002555482404754,
+    "lo": 0.9864638833755508,
+    "hi": 1.0140830645220378,
+    "n": 59
+   },
+   "heldout": {
+    "driver": {
+     "value": 1.0,
+     "lo": 1.0,
+     "hi": 1.0,
+     "n": 59
+    },
+    "token": {
+     "value": 0.3,
+     "lo": 0.2,
+     "hi": 0.3,
+     "n": 59
+    },
+    "majority": {
+     "value": 0.3,
+     "lo": 0.2,
+     "hi": 0.3,
+     "n": 59
+    }
+   },
+   "R2_D": {
+    "value": 0.7,
+    "lo": 0.7,
+    "hi": 0.8,
+    "n": 59
+   },
+   "R2_D_mean": {
+    "value": 0.7322033898305084,
+    "lo": 0.688135593220339,
+    "hi": 0.7762711864406779,
+    "n": 59
+   }
+  },
+  "unmasked": {
+   "D_ari": {
+    "value": 0.1311956539311072,
+    "lo": 0.05981144521866744,
+    "hi": 0.9845673860849693,
+    "n": 59
+   },
+   "D_ami": {
+    "value": 0.20293667582191882,
+    "lo": 0.08314847737238538,
+    "hi": 0.9594186613329378,
+    "n": 59
+   },
+   "ari_VC": {
+    "value": 0.11825894743685596,
+    "lo": 0.06326608640892427,
+    "hi": 1.0,
+    "n": 59
+   },
+   "ami_VC": {
+    "value": 0.16549817628005578,
+    "lo": 0.07728882025599637,
+    "hi": 1.0,
+    "n": 59
+   },
+   "null_ari_p95_median": 0.05162200993118746,
+   "null_ami_p95_median": 0.06566336220487504,
+   "share_above_null_ari": {
+    "value": 0.6440677966101694,
+    "lo": 0.5254237288135594,
+    "hi": 0.7627118644067796,
+    "n": 59
+   },
+   "share_above_null_ami": {
+    "value": 0.6440677966101694,
+    "lo": 0.5254237288135594,
+    "hi": 0.7627118644067796,
+    "n": 59
+   },
+   "echo_removed_D_ari": {
+    "value": 0.1311956539311072,
+    "lo": 0.05981144521866744,
+    "hi": 0.9845673860849693,
+    "n": 59
+   },
+   "echo_removed_D_ami": {
+    "value": 0.20293667582191882,
+    "lo": 0.08314847737238538,
+    "hi": 0.9594186613329378,
+    "n": 59
+   },
+   "heldout": {
+    "driver": {
+     "value": 0.7,
+     "lo": 0.4,
+     "hi": 1.0,
+     "n": 59
+    },
+    "token": {
+     "value": 0.3,
+     "lo": 0.2,
+     "hi": 0.3,
+     "n": 59
+    },
+    "majority": {
+     "value": 0.3,
+     "lo": 0.2,
+     "hi": 0.3,
+     "n": 59
+    }
+   },
+   "R2_D": {
+    "value": 0.30000000000000004,
+    "lo": 0.19999999999999996,
+    "hi": 0.6,
+    "n": 59
+   },
+   "R2_D_mean": {
+    "value": 0.3711864406779661,
+    "lo": 0.276271186440678,
+    "hi": 0.4677966101694914,
+    "n": 59
+   }
+  },
+  "ari_KC": {
+   "value": 0.0017513134851138354,
+   "lo": -0.007930132795542718,
+   "hi": 0.0068941811295301835,
+   "n": 59
+  },
+  "ami_KC": {
+   "value": -0.0016536035933829736,
+   "lo": -0.017475816987901016,
+   "hi": 0.011519493357536955,
+   "n": 59
+  },
+  "ceiling_all_poles": {
+   "ari": {
+    "value": 0.7273485672368798,
+    "lo": 0.7014916345072041,
+    "hi": 0.7654110778437413,
+    "n": 60
+   },
+   "ami": {
+    "value": 0.7116948522250228,
+    "lo": 0.6711798306639519,
+    "hi": 0.7483341123633634,
+    "n": 60
+   },
+   "null_ari_p95_median": 0.05217765167621949
+  }
+ },
+ "detector": {
+  "flag_by_band": {
+   "layers 1-3": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n": 29
+   },
+   "layers 4-31": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n": 30
+   }
+  },
+  "flag_sil_floor_by_band_exploratory": {
+   "layers 1-3": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n": 29
+   },
+   "layers 4-31": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n": 30
+   }
+  },
+  "flag_by_layer": {
+   "1": 1.0,
+   "2": 1.0,
+   "3": 1.0,
+   "4": 1.0,
+   "6": 1.0,
+   "7": 1.0,
+   "8": 1.0,
+   "11": 1.0,
+   "12": 1.0,
+   "14": 1.0,
+   "15": 1.0,
+   "16": 1.0,
+   "17": 1.0,
+   "18": 1.0,
+   "19": 1.0,
+   "21": 1.0,
+   "22": 1.0,
+   "23": 1.0,
+   "25": 1.0,
+   "26": 1.0,
+   "27": 1.0,
+   "28": 1.0,
+   "30": 1.0,
+   "31": 1.0
+  },
+  "n_by_layer": {
+   "1": 8,
+   "2": 10,
+   "3": 11,
+   "4": 4,
+   "6": 2,
+   "7": 1,
+   "8": 1,
+   "11": 1,
+   "12": 1,
+   "14": 2,
+   "15": 2,
+   "16": 1,
+   "17": 1,
+   "18": 1,
+   "19": 1,
+   "21": 1,
+   "22": 3,
+   "23": 1,
+   "25": 1,
+   "26": 1,
+   "27": 1,
+   "28": 1,
+   "30": 1,
+   "31": 2
+  },
+  "k_sil_counts": {
+   "2": 14,
+   "3": 12,
+   "4": 14,
+   "5": 5,
+   "6": 14,
+   "7": 0,
+   "8": 0
+  },
+  "note": "the frozen flag's first clause (k_silhouette >= 2) cannot fail when k ranges over 2..8; the flag equals above_null_ari"
+ },
+ "predictions": [
+  {
+   "row": "median ARI(V, C)",
+   "predicted": "0.12 [0.05, 0.25]",
+   "observed": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n": 59
+   }
+  },
+  {
+   "row": "null 95th percentile (median over poles)",
+   "predicted": "0.08",
+   "observed": 0.05447605829285219
+  },
+  {
+   "row": "ceiling ARI(s0, s1), low-layer poles",
+   "predicted": "0.35 [0.20, 0.50]",
+   "observed": -0.006781743822251871
+  },
+  {
+   "row": "ARI(K, C)",
+   "predicted": "0.10 [0.03, 0.20]",
+   "observed": {
+    "value": 0.0017513134851138354,
+    "lo": -0.007930132795542718,
+    "hi": 0.0068941811295301835,
+    "n": 59
+   }
+  },
+  {
+   "row": "R1 D",
+   "predicted": "+0.03 [-0.05, 0.12] -> not separated",
+   "refuted_when": "below 0",
+   "observed": {
+    "reading": "cancelled",
+    "why": "the ceiling gate failed"
+   }
+  },
+  {
+   "row": "R2 D",
+   "predicted": "+0.05 [-0.05, 0.15] -> not separated",
+   "refuted_when": "below 0",
+   "observed": {
+    "value": 0.7,
+    "lo": 0.7,
+    "hi": 0.8,
+    "n": 59,
+    "lines": {
+     "holds_above": 0.05,
+     "refuted_below": 0.0
+    },
+    "reading": "H_predict holds"
+   }
+  },
+  {
+   "row": "flagged share, layers 1-3 (amendment 18; §5.5 says 0 to 3)",
+   "predicted": "0.30 [0.10, 0.50]",
+   "observed": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n": 29
+   }
+  },
+  {
+   "row": "flagged share, layers 4-31 (amendment 18)",
+   "predicted": "0.55 [0.35, 0.75]",
+   "observed": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n": 30
+   }
+  },
+  {
+   "row": "R3 (reader)",
+   "predicted": "+0.07 -> not separated",
+   "observed": "not read here: verdict_e3_r3.py"
+  }
+ ],
+ "bootstrap": {
+  "draws": 2000,
+  "seed": 0,
+  "interval": "2.5 and 97.5 percentiles"
+ }
+}

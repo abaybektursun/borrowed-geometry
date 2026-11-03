@@ -1,0 +1,64 @@
+{
+ "normal": {
+  "known_number": {
+   "median_overlap": 1.0,
+   "min_overlap": 1.0,
+   "failing_input_median_overlap": 0.65,
+   "pass": true,
+   "failing_input_failed": true
+  },
+  "ac": {
+   "max_rel": 1.4137518178358732e-07,
+   "failing_input_min_of_max_rel": 2.061931610107422,
+   "n_contexts": 800,
+   "tol": 1e-05,
+   "pass": true,
+   "failing_input_failed": true
+  },
+  "layer5_calls": 0,
+  "checks": {
+   "A_U_vs_second_capture": 0.0002336423722116621,
+   "top200_jaccard_min": 1.0,
+   "ac_banked": 1.4137518178358732e-07,
+   "aP_vs_reference_median": 0.0
+  },
+  "n_U_median": 536.0,
+  "n_U_in_B_total": 12,
+  "samples": 5
+ },
+ "gates_fed_failing_inputs": [
+  {
+   "gate": "known_number",
+   "message": "known number failed: median overlap 0.0",
+   "recorded": {
+    "median_overlap": 0.0,
+    "line": 0.9,
+    "pass": false
+   }
+  },
+  {
+   "gate": "marked token",
+   "message": "('L01N41-', \"the marked token differs from the items'\")"
+  },
+  {
+   "gate": "A = a * c",
+   "c from layer l + 1": {
+    "max_rel": 2.4534718990325928,
+    "tol": 1e-05,
+    "pass": false
+   },
+   "c as built": 1.0343494949438536e-07
+  },
+  {
+   "gate": "completeness",
+   "non_finite": {
+    "L01N41+": [
+     "non-finite"
+    ]
+   },
+   "missing": [
+    "L01N41+"
+   ]
+  }
+ ]
+}
