@@ -1,0 +1,75 @@
+{
+ "script": "studies/reuse/scripts/prepare_lowlayer_clusters.py",
+ "explain_worktree": "interp_research-neurons-explain",
+ "explain_head": "dce6f98102747bbe81ed06210ae3e0f8afb2b8ce",
+ "code_sha256": {
+  "infra/pg/neurons_explain.py": "6dc8e3a80a37db89c87472929d8c4e51676d8db38bb9305f9d1af490272bab67",
+  "infra/pg/neurons_llm.py": "c1ef5ea7ee74dad6c61e6022f59cd84577679efbcfec078d7b3892c23c56554d",
+  "infra/pg/neurons_verdict.py": "bebdfef4124d85917b73413ce1826e9aef52fb0476542d9f6d230c9141af8126",
+  "infra/pg/neurons_prompts/clusterer.md": "5d8b55cacc3d1a4ffdb1d17e43f2b2d260a5149b99aa2e9a12d088f036e0c1ff",
+  "infra/pg/neurons_prompts/MANUAL_BACKEND.md": "ef95b5bc8f2b574c9368441e1fce2bb61d02923d93e9ac1dabfa9523e653b03d"
+ },
+ "python": "interp_research-neurons-harvest/.venv/bin/python",
+ "commands": [
+  "/Users/abaybektursun/projects/interp_research-neurons-harvest/.venv/bin/python -m infra.pg.neurons_explain positions --harvest <view> --out /Users/abaybektursun/projects/interp_research-lowlayer/studies/reuse/results/lowlayer/clusters --poles /Users/abaybektursun/projects/interp_research-lowlayer/studies/reuse/results/lowlayer/clusters/poles.json",
+  "/Users/abaybektursun/projects/interp_research-neurons-harvest/.venv/bin/python -m infra.pg.neurons_explain prepare-clusters --harvest <view> --corpus /Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/corpus/corpus --out /Users/abaybektursun/projects/interp_research-lowlayer/studies/reuse/results/lowlayer/clusters --batch llc --model anthropic/claude-sonnet-5-5 --seed 4114"
+ ],
+ "batch": "llc",
+ "seed": 4114,
+ "model": "anthropic/claude-sonnet-5-5",
+ "seed_rule": "one new seed per prepare call in the 41xx series (W4 used 4101, 4103, 4105, 4106, 4107, 4111 for the clusterer and 4108-4110, 4112, 4113 for the judge); 4114 is the next unused",
+ "view": {
+  "why": "check_positions refuses poles absent from the harvest's own poles/positions.npz (the grid T_15 directory lists its 640 poles); the view holds no poles/, so positions.npz is compared with topk/ instead",
+  "targets": {
+   "manifest.json": "interp_research-neurons-harvest/bank/neurons/w3/grid/1/out/t15_step1413814/manifest.json",
+   "topk": "interp_research-neurons-harvest/bank/neurons/w3/grid/1/out/t15_step1413814/topk",
+   "stats": "interp_research-neurons-harvest/bank/neurons/w3/grid/1/out/t15_step1413814/stats"
+  },
+  "sha256": {
+   "manifest.json": "e23297512dbae9a6c90923c8767294e9fdb9b129ef0cb237d1bd8353b26917f4",
+   "topk/layer_00.npz": "694af5fa26ee7b1612cdd77a00d43362d7fd157ce037394db7dd5bd9c7f89568",
+   "topk/layer_01.npz": "1c21353a6cbc084b92d13d49dc556223a8522462be94cf9d0342d042b6bea24a",
+   "topk/layer_02.npz": "f3d9f28869f0e45634e821853c98c0deab6c8a687982f987562b63d66755d1ca",
+   "topk/layer_03.npz": "89c90769b17d67e59f71d7c7034821ef239b68dee214b22a5d48fed756443562",
+   "stats/layer_00.npz": "1b60a37074344231ba06bd1ae6773e23cb0e2810cf98969146d48b8150c37ff2",
+   "stats/layer_01.npz": "3f35af9c7d7677a87f4f25fd05003bb089f0c1587c00859578a971302a29d81a",
+   "stats/layer_02.npz": "c721cb2aecc741612ce7731bb7aa579572890f51b7ad996a56131b961656caed",
+   "stats/layer_03.npz": "00a83c0e770f3028dd446e0ccf1f4b1e4a977cc18d3018b250778b547358108f"
+  }
+ },
+ "corpus": "interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/corpus/corpus",
+ "corpus_manifest_sha256": "0c99a8e86856f1d94f08535b252d541f2ab18c4cbcb486c9e4993d6eb70a305c",
+ "poles_file": {
+  "path": "studies/reuse/inputs/lowlayer_poles.json",
+  "sha256": "613107792778ba033987c9ebe03172eeb2174157790130c947008da4cdbfc3c2"
+ },
+ "counts": {
+  "s0": {
+   "requests": 128,
+   "user_chars_median": 54144,
+   "user_chars_max": 65710
+  },
+  "s1": {
+   "requests": 128,
+   "user_chars_median": 54144,
+   "user_chars_max": 65710
+  },
+  "double_negative_ranks": {
+   "poles_with_any": 7,
+   "median_per_pole": 0.0
+  }
+ },
+ "known_number": {
+  "poles": [
+   "L00N181+",
+   "L03N1487+"
+  ],
+  "against": "interp_research-neurons-explain/bank/w4/o7_s_v2/explain",
+  "equal_system_user_schema_model": {
+   "L00N181+ s0": true,
+   "L00N181+ s1": true,
+   "L03N1487+ s0": true,
+   "L03N1487+ s1": true
+  }
+ }
+}

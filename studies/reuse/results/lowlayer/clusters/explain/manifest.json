@@ -1,0 +1,54 @@
+{
+ "started_utc": "2026-11-03T11:26:37.338007Z",
+ "prompt_version": "v3",
+ "clusterer_prompt_version": "v2",
+ "prompts": {
+  "explainer": "e36cf31d162ba668cae09a57d2f60df593342eb09b83609503ce611ee206bd4e",
+  "second_reader": "e36cf31d162ba668cae09a57d2f60df593342eb09b83609503ce611ee206bd4e",
+  "writer": "ed68dcecb5cd325468c85b513baeb489af0fa18781394157e0d35b8cc604b52b",
+  "writer_job": "3ab19637704e40a3ffd885c84827f3b6bc8c4b76a6586c780f08fe34e223ee43",
+  "clusterer": "5d8b55cacc3d1a4ffdb1d17e43f2b2d260a5149b99aa2e9a12d088f036e0c1ff",
+  "judge": "11b5fd81c66a9adc0091f1185bd96a5464cce8d5ed2dcfa3f995677f334f5c0e"
+ },
+ "prompt_dir": "/Users/abaybektursun/projects/interp_research-neurons-explain/infra/pg/neurons_prompts",
+ "context_before": {
+  "explainer": 256,
+  "clusterer": 256,
+  "judge": 64,
+  "after": 16
+ },
+ "seeds": {
+  "clusterer:llc": 4114
+ },
+ "batches": [
+  {
+   "batch": "llc-clusterer-s0",
+   "n": 128,
+   "utc": "2026-11-03T11:26:40.140225Z",
+   "roles": [
+    "clusterer"
+   ],
+   "models": [
+    "anthropic/claude-sonnet-5-5"
+   ]
+  },
+  {
+   "batch": "llc-clusterer-s1",
+   "n": 128,
+   "utc": "2026-11-03T11:26:40.170548Z",
+   "roles": [
+    "clusterer"
+   ],
+   "models": [
+    "anthropic/claude-sonnet-5-5"
+   ]
+  }
+ ],
+ "positions": {
+  "poles_file": "/Users/abaybektursun/projects/interp_research-lowlayer/studies/reuse/results/lowlayer/clusters/poles.json",
+  "poles_sha256": "65103b108f1d7809066e0f2b5af2e36524d83f260555d43f09e27d1d2334acf6",
+  "n_poles": 128,
+  "harvest": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/tmp7qmp0768",
+  "utc": "2026-11-03T11:26:37.467515Z"
+ }
+}
