@@ -1,0 +1,99 @@
+{
+ "note": "OLMO_DIFFERENCES Part C. Every query run (WebSearch, mode standard) and every quote used, with its location. Quotes are verbatim as returned from the full text (arXiv HTML read by WebFetch in 100k-character pages; the Olmo 3 report read as the arXiv PDF converted with pdftotext). 2026-11-04.",
+ "queries": [
+  "OLMo 2 Furious reordered norm QK-norm z-loss stability arXiv",
+  "Olmo 3 technical report allenai architecture sliding window attention stage 1 pretraining tokens Dolma 3",
+  "Gemma 3 technical report post-norm pre-norm RMSNorm QK-norm distillation 4B tokens",
+  "Qwen3 technical report QK-Norm pre-normalization RMSNorm 36 trillion tokens Qwen3-4B",
+  "Peri-LN revisiting layer normalization transformer massive activations Pre-LN Output-LN OLMo 2",
+  "massive activations OLMo 2 reordered norm absence of massive activations post-norm outputs",
+  "\"When Attention Sink Emerges in Language Models\" normalization pre-norm post-norm massive activations",
+  "super weight large language models Yu 2024 super activation down_proj early layer stopword",
+  "attention sink massive activations Gemma 3 Qwen3 OLMo 2 comparison across architectures first token outlier",
+  "residual stream perturbation propagates to other token positions through attention value vectors pre-LayerNorm sensitivity steering vector norm architecture",
+  "mean ablation activation patching OLMo-2 versus Llama differences normalization \"OLMo\" interpretability ablation off-distribution"
+ ],
+ "sources": {
+  "olmo2": {"cite": "Team OLMo, 2 OLMo 2 Furious, arXiv 2501.00656v3", "read": "https://arxiv.org/html/2501.00656v3, characters 0-100000 (sections 1-3.4)",
+   "quotes": [
+    {"loc": "§2.1", "text": "We normalize the outputs to the attention and feedforward (MLP) layers within each transformer block"},
+    {"loc": "§2.1", "text": "This strategy was first proposed by Liu et al. (2021) to stabilize training."},
+    {"loc": "§2.1", "text": "we normalize the key and query projections with RMSNorm before calculating attention"},
+    {"loc": "§2.1", "text": "This avoids attention logits being too large, which can lead to training loss divergence."},
+    {"loc": "§3.3.2", "text": "together they improve both the growth and the spikiness of the L2 norm of the gradient"},
+    {"loc": "§3.3.3", "text": "we apply z-loss regularization by adding", "remark": "the formula in §3.3.3 reads 1e-4 log^2 Z while Table 1 lists the weight as 1e-5; not reconciled in the text read"},
+    {"loc": "§3.4.2", "text": "we simply turn off weight decay for embeddings"},
+    {"loc": "§2.3", "text": "OLMo 2 7B is trained on 4.05 trillion tokens (3.90 trillion for pretraining stage)"}]},
+  "olmo3": {"cite": "Team Olmo, Olmo 3, arXiv 2512.13961v2 (v1 15 Dec 2025, v2 14 Apr 2026)", "read": "arXiv PDF v2, full text via pdftotext (7,263 lines)",
+   "quotes": [
+    {"loc": "§3.2", "text": "Olmo 3 modeling and training largely follows that of OLMo 2."},
+    {"loc": "§3.2", "text": "We add SWA at three out of every four layers, and ensure that the last layer always uses full attention."},
+    {"loc": "§3.2", "text": "each token can attend to previous tokens in a window of size 4096"},
+    {"loc": "Table 33 (Appendix A)", "text": "Layer norm RMSNorm | Layer norm applied to Outputs | QKV normalization QK-Norm | Z-loss weight 10^-5 | Weight decay on embeddings No | Activation SwiGLU | KV heads 32 / 8 (7B / 32B)"},
+    {"loc": "Figure 3 caption", "text": "We stretch the second half of the schedule to reach a target length of one epoch (5.93T tokens)."},
+    {"loc": "Table 35 (7B, pretraining)", "text": "Batch size (# tokens) 4,194,304 | Total training tokens 5.93T | Peak LR 3.0 x 10^-4 | Final LR 3.0 x 10^-5"},
+    {"loc": "§2.1", "text": "midtraining for 100 billion tokens", "remark": "stage 3 long-context extension 50B tokens for the 7B (§2.1)"}],
+   "derived": "stage1-step1413814 x 4,194,304 tokens per step = 5.930e12 tokens: our T_15 checkpoint is the last step of stage-1 pretraining (before midtraining and long-context extension), at the stage's final learning rate 3.0e-5."},
+  "gemma3": {"cite": "Gemma Team, Gemma 3 Technical Report, arXiv 2503.19786", "read": "https://arxiv.org/html/2503.19786",
+   "quotes": [
+    {"loc": "§2", "text": "We use a Grouped-Query Attention (GQA) with post-norm and pre-norm with RMSNorm."},
+    {"loc": "§2", "text": "we replace the soft-capping of Gemma 2 with QK-norm."},
+    {"loc": "§2", "text": "with a pattern of 5 local layers for every global layer"},
+    {"loc": "§1", "text": "assign a smaller span of only 1024 tokens to the local layers"},
+    {"loc": "§2.2", "text": "We sample 256 logits per token, weighted by teacher probabilities."},
+    {"loc": "§2.2", "text": "4T for the 4B, and 2T tokens for the 1B."},
+    {"loc": "§3", "text": "text starts with a [BOS] token, that needs to be added explicitly"}]},
+  "qwen3": {"cite": "Qwen Team, Qwen3 Technical Report, arXiv 2505.09388", "read": "https://arxiv.org/html/2505.09388, characters 0-100000",
+   "quotes": [
+    {"loc": "§2", "text": "RMSNorm ... with pre-normalization", "remark": "elided by the reader at the ellipsis"},
+    {"loc": "§2", "text": "we remove QKV-bias used in Qwen2"},
+    {"loc": "§2", "text": "introduce QK-Norm ... to ensure stable training for Qwen3"},
+    {"loc": "Table 1", "text": "Qwen3-4B | 36 layers | 32 / 8 heads | tie embedding Yes | 128K"},
+    {"loc": "§3.1", "text": "with a total of 36 trillion tokens"},
+    {"loc": "§3.2", "text": "over 30 trillion tokens using a sequence length of 4,096 tokens"}],
+   "not_found": "no statement that the base models are pre-trained by distillation; strong-to-weak distillation is a post-training method (§1, §4.5)"},
+  "sun2024": {"cite": "Sun, Chen, Kolter, Liu, Massive Activations in Large Language Models, arXiv 2402.17762", "read": "https://arxiv.org/html/2402.17762, characters 0-100000 of 101031",
+   "quotes": [
+    {"loc": "§2.2", "text": "the starting word token", "remark": "and the first period or newline token"},
+    {"loc": "§2.1", "text": "They emerge in the initial layers and start to diminish in the last few layers."},
+    {"loc": "§3", "text": "We find that there are negligible changes in perplexity and zero-shot accuracy.", "remark": "setting massive activations to their mean values; setting them to zero explodes perplexity"},
+    {"loc": "§3", "text": "Massive activations act as fixed but important biases in LLMs."},
+    {"loc": "§4.2", "text": "they serve as additive bias terms, although not explicitly imposed"},
+    {"loc": "§4.2", "text": "We hypothesize that the attention LayerNorm may play a pivotal role in this process."}]},
+  "yu2024": {"cite": "Yu et al., The Super Weight in Large Language Models, arXiv 2411.07191v2", "read": "https://arxiv.org/html/2411.07191v2",
+   "quotes": [
+    {"loc": "§1", "text": "the super weight is always found in the mlp.down_proj weight, always in an early layer."},
+    {"loc": "§1", "text": "persists throughout the model at exactly the same magnitude and position regardless of the prompt"},
+    {"loc": "Table 2", "text": "OLMo-7B (0724-hf): super weights at row 269 in layers 1, 2, 7 and 24; OLMo-1B: layer 1, row 1764", "remark": "OLMo 1 generation (pre-norm); OLMo 2/3, Gemma and Qwen not examined"}]},
+  "gu2025": {"cite": "Gu et al., When Attention Sink Emerges in Language Models: An Empirical View, ICLR 2025, arXiv 2410.10781", "read": "https://arxiv.org/html/2410.10781, characters 0-100000",
+   "quotes": [
+    {"loc": "§7.2", "text": "This indicates that the attention sink still exists in post-norm LMs.", "remark": "their post-norm is the classic norm after the residual add, not OLMo 2's output norm"},
+    {"loc": "§7.2", "text": "massive activations exist in the hidden states before the post LN instead of the hidden state"},
+    {"loc": "§3.1", "text": "keys and values of the first token is significantly smaller than that of other tokens"},
+    {"loc": "§4", "text": "a larger γ encourages more heads to have attention sink", "remark": "γ = weight decay"}]},
+  "sun2026": {"cite": "Sun et al., The Spike, the Sparse and the Sink: Anatomy of Massive Activations and Attention Sinks, arXiv 2603.05498v1 (ICML 2026)", "read": "https://arxiv.org/html/2603.05498v1, characters 0-100000",
+   "quotes": [
+    {"loc": "Abstract", "text": "We identify the pre-norm configuration as the key choice that enables the co-occurrence"},
+    {"loc": "Abstract", "text": "they induce near-constant hidden representations that persist across layers"},
+    {"loc": "§4.2.2", "text": "Sandwich normalization reduces spikes while preserving a sink ratio nearly identical to the baseline."},
+    {"loc": "§4.2.2", "text": "Replacing the block-level norm with QKNorm almost entirely eliminates spikes."},
+    {"loc": "§4.5", "text": "massive activations interact with normalization to function as implicit parameters"}],
+   "not_found": "no output-only (OLMo 2 style) configuration and no OLMo or Gemma model in the part read; Llama 2/3, Qwen2.5 and Qwen3 analysed"},
+  "kim2025_periln": {"cite": "Kim et al., Peri-LN: Revisiting Normalization Layer in the Transformer Architecture, arXiv 2502.02732v3", "read": "https://arxiv.org/html/2502.02732v3, all 164,703 characters in two pages",
+   "quotes": [
+    {"loc": "§1", "text": "admits so-called \"massive activations,\" where hidden states grow exponentially across layers", "remark": "about Pre-LN"},
+    {"loc": "§3.2", "text": "Post-LN maintains a roughly constant variance, which helps avert exploding activations"},
+    {"loc": "§3.3", "text": "applies LN twice within each layer—before and after the module"},
+    {"loc": "Appendix H", "text": "referred to as \"reordered norm\" in the OLMo2 paper"},
+    {"loc": "Appendix H", "text": "the two architectures exhibit comparable performance overall in terms of both training loss and stability"}],
+   "conflict": "§3.3 groups Gemma and OLMo as peri-normalization; the Olmo3DecoderLayer code (modeling_olmo3.py 248-265) and Olmo 3 Table 33 ('Layer norm applied to: Outputs') show no input norm. The paper's own Appendix H separates 'OLMo2-style' output-LN from Peri-LN. No measurement of massive activations or residual outliers for the output-only design was found."},
+  "sinii2025": {"cite": "Sinii et al., Small Vectors, Big Effects: A Mechanistic Study of RL-Induced Reasoning via Steering Vectors, arXiv 2509.06608v4", "read": "https://arxiv.org/html/2509.06608v4, characters 0-100000 (Appendix I not read)",
+   "quotes": [
+    {"loc": "§6", "text": "enters the residual regardless of attention weights", "remark": "a vector added at every position passes through W_V W_O as a term independent of the attention pattern; derived for a pre-norm block Y = X + MHA(LN(X))"}]}
+ },
+ "gaps": [
+  "No paper read measures massive activations, super weights or attention sinks in OLMo 2 or Olmo 3 (the output-norm-only design).",
+  "No paper read compares how far a residual perturbation at one position reaches other positions under pre-norm versus output-norm-only blocks.",
+  "No paper read reports mean-replacement controls across these three model families."
+ ]
+}

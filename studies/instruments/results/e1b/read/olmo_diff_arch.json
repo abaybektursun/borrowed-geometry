@@ -1,0 +1,306 @@
+{
+ "transformers": "5.20.2 (harvest venv; E1/E1b ran 5.9.0, whose olmo3/gemma3/qwen3 decoder layers our adapter asserts by module name)",
+ "config": {
+  "olmo": {
+   "source": "HF raw config.json at 373bad25 (stage1-step1413814)",
+   "hidden_size": 4096,
+   "intermediate_size": 11008,
+   "num_hidden_layers": 32,
+   "num_attention_heads": 32,
+   "num_key_value_heads": 32,
+   "hidden_act": "silu",
+   "rms_norm_eps": 1e-06,
+   "layer_types": "sliding x3, full x1, repeated (8 full: layers 3, 7, ..., 31)",
+   "sliding_window": 4096,
+   "rope_theta": 500000,
+   "tie_word_embeddings": false,
+   "vocab_size": 100278,
+   "eos_token_id": 100257,
+   "tokenizer": "bos_token = eos_token = '<|endoftext|>' (tokenizer_config.json); harvest manifest bos_id 100257",
+   "mlp_ratio": 2.6875
+  },
+  "gemma": {
+   "source": "S3 config.json at cc012e0a (text_config) + Gemma3TextConfig defaults",
+   "hidden_size": 2560,
+   "intermediate_size": 10240,
+   "num_hidden_layers": 34,
+   "num_attention_heads": 8,
+   "num_key_value_heads": 4,
+   "head_dim": 256,
+   "query_pre_attn_scalar": 256,
+   "hidden_activation": "gelu_pytorch_tanh",
+   "rms_norm_eps": 1e-06,
+   "sliding_window": 1024,
+   "sliding_window_pattern": 6,
+   "rope_scaling": {
+    "factor": 8.0,
+    "rope_type": "linear"
+   },
+   "final_logit_softcapping": null,
+   "attn_logit_softcapping": null,
+   "tie_word_embeddings": true,
+   "bos_token_id": 2,
+   "mlp_ratio": 4.0
+  },
+  "qwen": {
+   "source": "S3 config.json at 906bfd4b",
+   "hidden_size": 2560,
+   "intermediate_size": 9728,
+   "num_hidden_layers": 36,
+   "num_attention_heads": 32,
+   "num_key_value_heads": 8,
+   "head_dim": 128,
+   "hidden_act": "silu",
+   "rms_norm_eps": 1e-06,
+   "use_sliding_window": false,
+   "sliding_window": null,
+   "rope_theta": 1000000,
+   "tie_word_embeddings": true,
+   "bos_token_id": 151643,
+   "harvest_bos_id": null,
+   "mlp_ratio": 3.8
+  }
+ },
+ "entries": {
+  "attention input (pre-attn norm)": {
+   "olmo": {
+    "file": "transformers/models/olmo3/modeling_olmo3.py",
+    "line": 249,
+    "code": "hidden_states, _ = self.self_attn(\n            hidden_states=hidden_states,\n            attention_mask=attention_mask,\n            position_ids=position_ids,\n            past_key_values=past_key_values,\n            use_cache=use_cache,"
+   },
+   "gemma": {
+    "file": "transformers/models/gemma3/modeling_gemma3.py",
+    "line": 399,
+    "code": "hidden_states = self.input_layernorm(hidden_states)"
+   },
+   "qwen": {
+    "file": "transformers/models/qwen3/modeling_qwen3.py",
+    "line": 297,
+    "code": "hidden_states = self.input_layernorm(hidden_states)"
+   }
+  },
+  "attention output (post-attn norm)": {
+   "olmo": {
+    "file": "transformers/models/olmo3/modeling_olmo3.py",
+    "line": 258,
+    "code": "hidden_states = self.post_attention_layernorm(hidden_states)"
+   },
+   "gemma": {
+    "file": "transformers/models/gemma3/modeling_gemma3.py",
+    "line": 409,
+    "code": "hidden_states = self.post_attention_layernorm(hidden_states)\n        hidden_states = residual + hidden_states\n\n        residual"
+   },
+   "qwen": {
+    "file": "transformers/models/qwen3/modeling_qwen3.py",
+    "line": 306,
+    "code": "**kwargs,\n        )\n        hidden_states = residual + hidden_states"
+   }
+  },
+  "MLP input (pre-MLP norm)": {
+   "olmo": {
+    "file": "transformers/models/olmo3/modeling_olmo3.py",
+    "line": 262,
+    "code": "residual = hidden_states\n        hidden_states = self.mlp(hidden_states)"
+   },
+   "gemma": {
+    "file": "transformers/models/gemma3/modeling_gemma3.py",
+    "line": 413,
+    "code": "hidden_states = self.pre_feedforward_layernorm(hidden_states)"
+   },
+   "qwen": {
+    "file": "transformers/models/qwen3/modeling_qwen3.py",
+    "line": 312,
+    "code": "hidden_states = self.post_attention_layernorm(hidden_states)\n        hidden_states = self.mlp(hidden_states)"
+   }
+  },
+  "MLP output (post-MLP norm)": {
+   "olmo": {
+    "file": "transformers/models/olmo3/modeling_olmo3.py",
+    "line": 264,
+    "code": "hidden_states = self.post_feedforward_layernorm(hidden_states)"
+   },
+   "gemma": {
+    "file": "transformers/models/gemma3/modeling_gemma3.py",
+    "line": 415,
+    "code": "hidden_states = self.post_feedforward_layernorm(hidden_states)"
+   },
+   "qwen": {
+    "file": "transformers/models/qwen3/modeling_qwen3.py",
+    "line": 313,
+    "code": "hidden_states = self.mlp(hidden_states)\n        hidden_states = residual + hidden_states"
+   }
+  },
+  "norm type, learned scale": {
+   "olmo": {
+    "file": "transformers/models/olmo3/modeling_olmo3.py",
+    "line": 58,
+    "code": "return (self.weight * hidden_states).to(input_dtype)"
+   },
+   "gemma": {
+    "file": "transformers/models/gemma3/modeling_gemma3.py",
+    "line": 148,
+    "code": "output = output * (1.0 + self.weight.float())"
+   },
+   "qwen": {
+    "file": "transformers/models/qwen3/modeling_qwen3.py",
+    "line": 63,
+    "code": "return self.weight * hidden_states.to(input_dtype)"
+   }
+  },
+  "value projection input": {
+   "olmo": {
+    "file": "transformers/models/olmo3/modeling_olmo3.py",
+    "line": 179,
+    "code": "value_states = self.v_proj(hidden_states)"
+   },
+   "gemma": {
+    "file": "transformers/models/gemma3/modeling_gemma3.py",
+    "line": 343,
+    "code": "value_states = self.v_proj(hidden_states).view(hidden_shape).transpose(1, 2)"
+   },
+   "qwen": {
+    "file": "transformers/models/qwen3/modeling_qwen3.py",
+    "line": 246,
+    "code": "value_states = self.v_proj(hidden_states).view(hidden_shape).transpose(1, 2)"
+   }
+  },
+  "QK-norm": {
+   "olmo": {
+    "file": "transformers/models/olmo3/modeling_olmo3.py",
+    "line": 161,
+    "code": "self.q_norm = Olmo3RMSNorm(config.num_attention_heads * self.head_dim, config.rms_norm_eps)"
+   },
+   "gemma": {
+    "file": "transformers/models/gemma3/modeling_gemma3.py",
+    "line": 327,
+    "code": "self.q_norm = Gemma3RMSNorm(dim=config.head_dim, eps=config.rms_norm_eps)"
+   },
+   "qwen": {
+    "file": "transformers/models/qwen3/modeling_qwen3.py",
+    "line": 229,
+    "code": "self.q_norm = Qwen3RMSNorm(self.head_dim, eps=config.rms_norm_eps)  # unlike olmo, only on the head dim!"
+   }
+  },
+  "MLP and activation": {
+   "olmo": {
+    "file": "transformers/models/olmo3/modeling_olmo3.py",
+    "line": 224,
+    "code": "down_proj = self.down_proj(self.act_fn(self.gate_proj(x)) * self.up_proj(x))"
+   },
+   "gemma": {
+    "file": "transformers/models/gemma3/modeling_gemma3.py",
+    "line": 131,
+    "code": "down_proj = self.down_proj(self.act_fn(self.gate_proj(x)) * self.up_proj(x))"
+   },
+   "qwen": {
+    "file": "transformers/models/qwen3/modeling_qwen3.py",
+    "line": 81,
+    "code": "down_proj = self.down_proj(self.act_fn(self.gate_proj(x)) * self.up_proj(x))"
+   }
+  },
+  "gemma activation default": {
+   "gemma": {
+    "file": "transformers/models/gemma3/configuration_gemma3.py",
+    "line": 81,
+    "code": "hidden_activation: str = \"gelu_pytorch_tanh\""
+   }
+  },
+  "attention logit scale": {
+   "olmo": {
+    "file": "transformers/models/olmo3/modeling_olmo3.py",
+    "line": 145,
+    "code": "self.scaling = self.head_dim**-0.5"
+   },
+   "gemma": {
+    "file": "transformers/models/gemma3/modeling_gemma3.py",
+    "line": 307,
+    "code": "self.scaling = config.query_pre_attn_scalar**-0.5"
+   },
+   "qwen": {
+    "file": "transformers/models/qwen3/modeling_qwen3.py",
+    "line": 213,
+    "code": "self.scaling = self.head_dim**-0.5"
+   }
+  },
+  "sliding-window layers": {
+   "olmo": {
+    "file": "transformers/models/olmo3/modeling_olmo3.py",
+    "line": 164,
+    "code": "self.sliding_window = config.sliding_window if self.attention_type == \"sliding_attention\" else None"
+   },
+   "gemma": {
+    "file": "transformers/models/gemma3/configuration_gemma3.py",
+    "line": 110,
+    "code": "\"sliding_attention\" if bool((i + 1) % self._sliding_window_pattern) else \"full_attention\""
+   },
+   "qwen": {
+    "file": "transformers/models/qwen3/configuration_qwen3.py",
+    "line": 87,
+    "code": "self.sliding_window = self.sliding_window if self.use_sliding_window else None"
+   }
+  },
+  "embedding scaling": {
+   "olmo": {
+    "file": "transformers/models/olmo3/modeling_olmo3.py",
+    "line": 369,
+    "code": "self.embed_tokens = nn.Embedding(config.vocab_size, config.hidden_size, self.padding_idx)"
+   },
+   "gemma": {
+    "file": "transformers/models/gemma3/modeling_gemma3.py",
+    "line": 485,
+    "code": "config.vocab_size, config.hidden_size, self.padding_idx, embed_scale=self.config.hidden_size**0.5"
+   },
+   "qwen": {
+    "file": "transformers/models/qwen3/modeling_qwen3.py",
+    "line": 344,
+    "code": "self.embed_tokens = nn.Embedding(config.vocab_size, config.hidden_size, self.padding_idx)"
+   }
+  },
+  "logit soft-capping": {
+   "gemma": {
+    "file": "transformers/models/gemma3/modeling_gemma3.py",
+    "line": 633,
+    "code": "if self.config.final_logit_softcapping is not None:"
+   },
+   "gemma_default": {
+    "file": "transformers/models/gemma3/configuration_gemma3.py",
+    "line": 96,
+    "code": "final_logit_softcapping: float | None = None"
+   }
+  },
+  "tied embeddings (class key)": {
+   "olmo": {
+    "file": "transformers/models/olmo3/modeling_olmo3.py",
+    "line": 447,
+    "code": "_tied_weights_keys = {\"lm_head.weight\": \"model.embed_tokens.weight\"}"
+   },
+   "gemma_default": {
+    "file": "transformers/models/gemma3/configuration_gemma3.py",
+    "line": 89,
+    "code": "tie_word_embeddings: bool = True"
+   }
+  },
+  "gemma heads default": {
+   "gemma": {
+    "file": "transformers/models/gemma3/configuration_gemma3.py",
+    "line": 78,
+    "code": "num_attention_heads: int = 8"
+   },
+   "gemma_kv": {
+    "file": "transformers/models/gemma3/configuration_gemma3.py",
+    "line": 79,
+    "code": "num_key_value_heads: int = 4"
+   },
+   "gemma_hd": {
+    "file": "transformers/models/gemma3/configuration_gemma3.py",
+    "line": 80,
+    "code": "head_dim: int = 256"
+   },
+   "gemma_qs": {
+    "file": "transformers/models/gemma3/configuration_gemma3.py",
+    "line": 93,
+    "code": "query_pre_attn_scalar: int = 256"
+   }
+  }
+ }
+}
