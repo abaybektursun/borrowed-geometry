@@ -42,3 +42,6 @@
 | I42 | E5 T1: holding the target layer's reader inputs removes 0.031 [0.019, 0.045] of the 0.074 term; cross-specific beyond the own fall's shrinkage 0.014 [0.005, 0.022] (19 percent) | NOT SEPARATED (about a fifth) | same; `results/e5/read/READ_e5.md` items 8, 9 |
 | I43 | E5 T4: E1b's construction on Olmo-3 gives N 0.128 [0.086, 0.220]; the construction is not the difference (Olmo-3 is one of three models at a stage-1 checkpoint; T3 untested) | HOLDS | same |
 | I44 | E5 T5: per member, Olmo's always-on units write 8 times more of the residual's length than gemma's; with matched counts 1.1 times; per set 2.0 times | REPORTED (not separated) | same; READ_e5.md items 12 to 14 |
+| I45 | E6a: the per-member write ratio has no power (planted 2.0 reads [0.80, 3.30]); per pair Olmo's largest member writes 2.8 [1.5, 3.5] times gemma's | CANCELLED (reported) | `results/e6/e6a_writes.json` |
+| I46 | E6c: I_marked 0.231 [0.187, 0.286] against the marked null's p95 0.098; the reuse result survives the marked-token instrument | HOLDS | `results/e6/verdict_e6c.json` |
+| I47 | E6c: I_marked − I_free median paired −0.026 [−0.043, −0.012]; on real pairs the cross effect is mostly at the marked token | HOLDS (reported) | same |
