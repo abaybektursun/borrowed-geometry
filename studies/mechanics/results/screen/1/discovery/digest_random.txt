@@ -1,0 +1,300 @@
+== L18N10072+ [random] E -0.04 early -0.03 abl/E nan P 0.02 T 0.654 U 0.037 R 0.05 Rnat 0.06 F 1.35 | wu_std 0.017 skew -0.05 kurt 3.2 wnorm 1.00
+   mean a/s: pass1 0.03 pass2 -0.00 A 0.04; A pos0-8 -0.03 -0.02 -0.02 -0.01 0.00 0.00 0.01 0.01 0.01
+   docs 21/50 repeat 0.02 nl 0.50 code 0.04 nonlat 0.00 lowfunc 0.06 1ch 0.74 ws 0.70 | wpos med 1031 <16 0.00 <256 0.06 | run med 1 max 3 short_win 3
+   marked [('\n', 35), (' survived', 8), ('Known', 2), (')\n', 2), (' he', 1)] prev [(' is', 7), (' information', 3), ('\n', 3)]
+   r00 w1026 run  1 lag   6 a+5.84 | Nippur, dated to 1800 – 1600 BC, now on display in the Iraq Museum\nSymbolHorned crown⟦\n⟧Personal information
+   r01 w2038 run  1 lag  13 a+5.48 | ode Island, U.S.\nGenresR&B, soul\nOccupation(s)Singer, songwriter, musician, producer⟦\n⟧Years active2001–200
+   r02 w1983 run  2 lag  32 a+5.39 | resents #26 (October 1980)\nCreated byMarv Wolfman\nGeorge Pérez\nIn-story information⟦\n⟧Team affiliationsS.T
+   r03 w1470 run  1 lag   9 a+5.35 | ther\xa0namesUncle Moreau, Prince Omeroh\nEducationFormal Islamic education in Senegal⟦\n⟧Known\xa0forIslamic 
+   r04 w1471 run  0 lag   0 a+5.18 | xa0namesUncle Moreau, Prince Omeroh\nEducationFormal Islamic education in Senegal\n⟦Known⟧\xa0forIslamic Schol
+   r05 w1461 run  1 lag  13 a+5.05 | 4)\nNationalitySenegalese; African American\nOther\xa0namesUncle Moreau, Prince Omeroh⟦\n⟧EducationFormal Isla
+   r12 w1029 run  1 lag   3 a+4.52 | – 1600 BC, now on display in the Iraq Museum\nSymbolHorned crown\nPersonal information⟦\n⟧ParentsAn and Ki\nCh
+   r20 w1983 run  1 lag  16 a+3.85 |  Blu Cantrell.jpg\nCantrell in Hollywood, Los Angeles in 2007.\nBackground information⟦\n⟧Birth nameTiffany Co
+   r30 w1034 run  1 lag   5 a+3.72 | display in the Iraq Museum\nSymbolHorned crown\nPersonal information\nParentsAn and Ki⟦\n⟧ChildrenNinurta, Nan
+   r40 w 683 run  0 lag   0 a+3.52 | mage to his heart, he was surrounded by Family at the time of his death.\nHe is⟦ survived⟧ by his parents Larr
+   r49 w1449 run  0 lag   0 a+3.46 | ev. John Ogden officiating. Burial will be in Restland Memorial Park.\n\nShe is⟦ survived⟧ by her husband, Ran
+== L11N2063+ [random] E 0.03 early 0.06 abl/E 1.51 P 0.06 T 0.645 U 0.030 R 0.09 Rnat 0.09 F 1.14 | wu_std 0.017 skew 0.02 kurt 3.2 wnorm 0.99
+   mean a/s: pass1 0.02 pass2 0.08 A 0.03; A pos0-8 -0.02 -0.03 -0.04 -0.02 -0.01 -0.02 -0.02 -0.02 -0.01
+   docs 43/50 repeat 0.02 nl 0.80 code 0.04 nonlat 0.00 lowfunc 0.00 1ch 0.02 ws 0.00 | wpos med 938 <16 0.00 <256 0.16 | run med 0 max 3 short_win 8
+   marked [(' traffic', 3), (' liquidity', 2), (' backpack', 1), (' limit', 1), (' bin', 1)] prev [(' and', 5), (' the', 4), (' you', 2)]
+   r00 w 842 run  0 lag   0 a+0.64 | view.\n    Got a question on battery life. Theoretically I can put a grip in my⟦ backpack⟧, mount gimbal on a 
+   r01 w  16 run  0 lag   0 a+0.57 | it was relatively easy to keep it in EV-only mode by cruising just above the speed⟦ limit⟧ – there’s no autopi
+   r02 w 676 run  1 lag  24 a+0.50 | nt helps you become debt-free sooner, but it may impact your overall financial⟦ liquidity⟧.\n\nPrepayment base
+   r03 w 965 run  0 lag   0 a+0.48 | aribbean commonly flush toilet paper.\n  • Disposing of used toilet paper in a waste⟦ bin⟧ is a common practic
+   r04 w 652 run  0 lag   0 a+0.47 |  entire outstanding loan amount). Partial prepayment allows you to retain some⟦ liquidity⟧ while reducing the 
+   r05 w 151 run  0 lag   0 a+0.47 | it. Then locate the person’s number and delete it. Then send them a text message and⟦ ask⟧ them to respond whe
+   r12 w 420 run  0 lag   0 a+0.38 |  of thirst and starvation in his own room.\n\nVideo Games\n\n  • In Vampire: The Mas⟦quer⟧ade Bloodlines, the 
+   r20 w 620 run  0 lag   0 a+0.36 | t to close to each other or the first driver will fly over the second bike. Once⟦ spotted⟧, hit the first moto
+   r30 w1027 run  0 lag   0 a+0.33 | xt: "Here is your friend code: x90abcd\\nTake a screenshot and send to a Friend and⟦ tell⟧ them to click \\"us
+   r40 w1038 run  0 lag   0 a+0.32 | ive to any area that has a good amount of walking space. Avoid narrow alleys and⟦ traffic⟧ on the streets. Cir
+   r49 w 656 run  0 lag   0 a+0.31 |  repair disc preparation process is completed, remove the disc and keep it at safe⟦ place⟧ so that you can use
+== L10N9573+ [random] E -0.02 early -0.04 abl/E nan P 0.03 T 0.538 U 0.049 R 0.06 Rnat 0.10 F 1.77 | wu_std 0.017 skew 0.06 kurt 3.2 wnorm 1.01
+   mean a/s: pass1 0.05 pass2 0.02 A 0.04; A pos0-8 0.11 0.08 0.08 0.08 0.07 0.07 0.07 0.06 0.06
+   docs 45/50 repeat 0.06 nl 0.66 code 0.02 nonlat 0.00 lowfunc 0.00 1ch 0.06 ws 0.00 | wpos med 615 <16 0.00 <256 0.22 | run med 0 max 4 short_win 11
+   marked [(' on', 2), (' medicinal', 2), (',', 2), ('-note', 1), (' ransom', 1)] prev [(' to', 2), (' and', 2), (' the', 2)]
+   r00 w 429 run  2 lag  81 a+0.27 |  War.\xa0 Aaron Eckhart, featuring a full face once again, leads his platoon of one⟦-note⟧ soldiers into a com
+   r01 w  75 run  0 lag   0 a+0.26 | ent” and adding “new tracker detection mechanisms”.\n\nRELATED Fitbit allowed spyware⟦ on⟧ official app store 
+   r02 w 512 run  0 lag   0 a+0.26 | ad. Little aroma; perhaps a vague touch of caramel sweetness. Terrible flavor;⟦ medicinal⟧ alcohol up front fo
+   r03 w1014 run  0 lag   0 a+0.26 | unethical hacking and include:\n\n  • Ransomware: Malware that holds your data to⟦ ransom⟧, only releasing it 
+   r04 w  47 run  0 lag   0 a+0.26 | eco mode, IN2139WU projector was designed to be quieter, with Smooth Flow fan⟦ technology⟧, a cooling-efficien
+   r05 w 241 run  0 lag   0 a+0.26 | Koch and George Soros) and Secretary of State Hillary Clinton who unleashed a witch⟦ hunt⟧ against the PT, oth
+   r12 w 516 run  0 lag   0 a+0.24 | hose recommenda-\ntions seems to indicate a willingness by political leaders to sell⟦ out⟧ the\nU.S. to aliens
+   r20 w 388 run  0 lag   0 a+0.23 | ga Social Media Disclaimer?\n\nThe Social Media Disclaimer keeps your business⟦ protected⟧ from the activity o
+   r30 w  74 run  0 lag   0 a+0.22 | flavors and anything else potentially enjoyable are steamrollered by a grossly⟦ medicinal⟧ flavor that just sp
+   r40 w1482 run  0 lag   0 a+0.22 | ndscape and think, how can I playfully bring that into glass without being super⟦ literal⟧? Like the Land Lump
+   r49 w 368 run  0 lag   0 a+0.22 | cted CCT date. A number of trainees have taken this route and this should not⟦ discourage⟧ anaesthetic trainee
+== L24N2532+ [random] E -0.00 early -0.00 abl/E nan P 0.01 T 0.652 U 0.025 R 0.01 Rnat 0.03 F 2.00 | wu_std 0.018 skew 0.35 kurt 4.4 wnorm 0.96
+   mean a/s: pass1 0.00 pass2 0.00 A 0.00; A pos0-8 -0.00 -0.00 -0.01 -0.01 -0.01 -0.00 -0.00 0.00 -0.00
+   docs 38/50 repeat 0.06 nl 0.80 code 0.00 nonlat 0.00 lowfunc 0.00 1ch 0.18 ws 0.00 | wpos med 962 <16 0.00 <256 0.12 | run med 1 max 3 short_win 6
+   marked [(' and', 7), (' before', 7), (' to', 7), (' I', 6), (',', 3)] prev [(',', 5), (' days', 2), ('.', 2)]
+   r00 w 562 run  1 lag  16 a+29.63 |  Frank,\xa0 Rudy and\xa0 Uncle Lou\n\nFrank would pick up a guitar, play it a little⟦ and⟧ say, "Damn, that ha
+   r01 w 576 run  1 lag 234 a+25.27 | uld pick up a guitar, play it a little and say, "Damn, that has a nice feel,"\nthen he⟦'d⟧ say, "I'll take it.
+   r02 w 574 run  0 lag   0 a+23.80 | nk would pick up a guitar, play it a little and say, "Damn, that has a nice feel,"\n⟦then⟧ he'd say, "I'll tak
+   r03 w 199 run  0 lag   0 a+21.97 | to order drinks in stainless steel tumblers and keep the cups for up to five days⟦ before⟧ returning it to any
+   r04 w 382 run  3 lag 183 a+21.75 | nned using the Vessel Works app on your phone. You can keep the cup for five days⟦ before⟧ it must be returned
+   r05 w 796 run  1 lag  18 a+21.05 | o a light and saw about a sentence worth of content before stopping myself) but ended⟦ up⟧ destroying them uno
+   r12 w1650 run  0 lag   0 a+18.11 | area. Regardless of the reason, our 14-Day No Risk Return Policy has you covered.⟦ Simply⟧ return your device 
+   r20 w 540 run  1 lag  57 a+16.88 | t it with the Zagray!\n\nIt was a sad day at the studio when I packed up the Zagray!⟦ and⟧ sent it off to the 
+   r30 w 977 run  1 lag   9 a+15.98 |  I thought I wanted. It was crap, there was a big hill that I could only get 4 mph up.⟦ I⟧ started actually lo
+   r40 w 205 run  2 lag 128 a+15.64 | ore.\n\nJungle gym? Which store? Wait for me in the parking lot. 30 mins max.\n\nSp⟦encer⟧ glanced at Jackie, 
+   r49 w1316 run  3 lag 224 a+15.23 |  can only be considered if your phone is broken beyond repair.\n\nFor recycling, you⟦ can⟧ contact any recycli
+== L12N9434+ [random] E -0.02 early -0.03 abl/E nan P 0.01 T 0.456 U 0.049 R 0.04 Rnat 0.08 F 1.84 | wu_std 0.017 skew -0.05 kurt 3.3 wnorm 0.98
+   mean a/s: pass1 -0.02 pass2 -0.04 A -0.02; A pos0-8 0.03 0.02 0.02 0.00 0.00 -0.01 -0.01 -0.01 -0.01
+   docs 44/50 repeat 0.00 nl 0.78 code 0.10 nonlat 0.00 lowfunc 0.00 1ch 0.04 ws 0.00 | wpos med 1131 <16 0.00 <256 0.08 | run med 0 max 2 short_win 4
+   marked [(' positive', 3), (' against', 2), (' bull', 2), (' down', 2), (',', 2)] prev [(' to', 3), (' a', 3), (' work', 2)]
+   r00 w1981 run  0 lag   0 a+0.79 | s Corporate America itself, not unfair trade from abroad--and its biggest potential⟦ ally⟧ is the working clas
+   r01 w1918 run  1 lag  12 a+0.70 | tention to the behavior you want the child to possess rather than the one you don't⟦ want⟧.\n\nReplacement Beh
+   r02 w1996 run  0 lag   0 a+0.66 | -gris bag per\nskill rank.\n\nA positive gris-gris provides a +1, +2, or +3 step⟦ penalty⟧\n(depending upon th
+   r03 w1776 run  0 lag   0 a+0.64 | e value in the process\n  - Lacking equity, a portion of the community will work⟦ against⟧ the change process\
+   r04 w1474 run  0 lag   0 a+0.63 | isplacing large segments of the US work force, and not only this is nothing to⟦ celebrate⟧, but only the begin
+   r05 w1167 run  0 lag   0 a+0.59 |  who is actually strong? Do inner or physical handicaps bring weakening or⟦ strengthening⟧ of one´s position?\
+   r12 w1787 run  0 lag   0 a+0.54 | pe people say about you behind your back?\n\nFS: You know, I really don’t care,⟦ positive⟧ or negative. Of cou
+   r20 w 706 run  0 lag   0 a+0.52 | o your site. But including too much text on the main pages of your site can do more⟦ harm⟧ than good, which ma
+   r30 w1329 run  0 lag   0 a+0.50 | ractices to boost their own websites (or the websites of their clients) or to⟦ negatively⟧ impact a competitor
+   r40 w 685 run  0 lag   0 a+0.48 | have distraction control,'' defensive coordinator Matt Eberflus said. ``There's⟦ positive⟧ things out there, t
+   r49 w 802 run  0 lag   0 a+0.47 | or racial justice embraced a number of ideas we tend to see as distinct or even⟦ opposing⟧ today. As I will di
+== L13N10222+ [random] E 0.02 early 0.03 abl/E -0.14 P 0.02 T 0.922 U 0.021 R 0.19 Rnat 0.10 F 1.29 | wu_std 0.016 skew 0.00 kurt 3.6 wnorm 0.89
+   mean a/s: pass1 0.04 pass2 0.05 A 0.04; A pos0-8 0.01 -0.00 0.03 0.05 0.05 0.03 0.06 0.04 0.02
+   docs 42/50 repeat 0.06 nl 0.34 code 0.04 nonlat 0.02 lowfunc 0.02 1ch 0.02 ws 0.00 | wpos med 945 <16 0.02 <256 0.20 | run med 0 max 12 short_win 10
+   marked [(' -*-', 18), ('099', 6), ('ardi', 3), (' Herc', 2), ('ا�', 2)] prev [('#', 18), ('-', 8), ('<|endoftext|>', 2)]
+   r00 w1284 run  0 lag   0 a+1.60 | #⟦ -*-⟧ coding: utf-8 -*-\r
+   r01 w 945 run  0 lag   0 a+1.45 | ⟦--+⟧ holdcas on;\n---- A
+   r02 w 416 run  0 lag   0 a+1.28 | rsVegetation of southern Africa. Cambridge: Cambridge University Press199734837528.Z⟦ardi⟧GIMcQuaidCDTeskePRBa
+   r03 w 900 run  0 lag   0 a+1.27 | stry. McGraw-Hill, New York.\nSimpson, H.J., Trier, R.M., Li, Y.H., Anderson, R.F.,⟦ Herc⟧zegb, A.L., (1984). 
+   r04 w1759 run  0 lag   0 a+1.23 | VOTW for Salvation. For more information call us at: +91 8588850948 For Mumbai : +91-⟦983⟧3989107 / +917506502
+   r05 w1568 run  0 lag   0 a+1.23 | Sandimcclain.blogspot.com information\n\nWelcome on the⟦ statistic⟧ information page of
+   r12 w2023 run  0 lag   0 a+1.14 | \nKeith Haring: Street art on a banknote ?\n\nBy Lennert Willems, Matthias⟦ Herc⟧ot\n\nBack in 2022, 
+   r20 w1788 run  0 lag   0 a+1.08 | \ufeff//⟦=========⟧ Copyright 2016-2018
+   r30 w1065 run  0 lag   0 a+1.05 | #⟦ -*-⟧ coding: utf-8 -*-\n
+   r40 w 352 run  0 lag   0 a+1.04 | #⟦ -*-⟧ coding: utf-8 -*-\n
+   r49 w1599 run  0 lag   0 a+1.03 | #⟦ -*-⟧ coding: utf-8 -*-\r
+== L13N6382+ [random] E 0.07 early 0.07 abl/E 0.93 P 0.04 T 0.540 U 0.034 R 0.20 Rnat 0.09 F 1.45 | wu_std 0.017 skew -0.00 kurt 3.1 wnorm 0.96
+   mean a/s: pass1 0.19 pass2 0.24 A 0.18; A pos0-8 -0.12 -0.02 0.00 0.05 0.10 0.14 0.18 0.16 0.19
+   docs 48/50 repeat 0.00 nl 0.70 code 0.06 nonlat 0.02 lowfunc 0.00 1ch 0.02 ws 0.00 | wpos med 328 <16 0.12 <256 0.48 | run med 0 max 1 short_win 24
+   marked [('clid', 2), ('.MM', 1), (' violations', 1), ('sey', 1), (' vagina', 1)] prev [('g', 2), ('dd', 1), (' of', 1)]
+   r00 w 769 run  0 lag   0 a+0.94 | 0 for a head scan $800 for a whole body scan.\xa0 http://www.superiorbodyscan.com/?g⟦clid⟧=CP_d5Neyiq8CFWwGRQo
+   r01 w   4 run  0 lag   0 a+0.89 | eTime)arg.start;\n                log(string.Format("указана дата начала опроса {0:dd⟦.MM⟧.yyyy HH:mm}", arg.s
+   r02 w  21 run  0 lag   0 a+0.87 | effective.com/?rid=gawd&utm_source=google&utm_medium=cpc&utm_campaign=gcs-uk-sales&g⟦clid⟧=EAIaIQobChMItICw8P7
+   r03 w   5 run  0 lag   0 a+0.86 | les regarding violations and may refuse to hire drivers with certain types of⟦ violations⟧, or who have had to
+   r04 w1911 run  0 lag   0 a+0.76 | y International.\nPlataine partners with Google Cloud, GE Digital, Siemens PLM, McKin⟦sey⟧ & Company, the AMRC
+   r05 w   6 run  0 lag   0 a+0.74 | t have been the last fluids left in my body, as I removed the rubber dong from my⟦ vagina⟧ hole, feeling total
+   r12 w1294 run  0 lag   0 a+0.67 | \nImage courtesy Swap⟦nil⟧ Bhartiya\n\nThis Li
+   r20 w  60 run  0 lag   0 a+0.64 | n\n  1. 7+ years’ experience in a data center or other critical environment\n\n  2. N⟦ETA⟧ or NICET electrical
+   r30 w 142 run  0 lag   0 a+0.60 | n\nBecause of its embedded electronics and conductive fibers, the hi-Call is a dry⟦-clean⟧-only item, and it i
+   r40 w2008 run  0 lag   0 a+0.59 | Press and configure deployment to a staging environment. We will cover continuous-j⟦argon⟧ and break down YML 
+   r49 w 141 run  0 lag   0 a+0.58 | eeded which I have designed but not tested so far.\n\nYou can order five 5cm * 10cm pc⟦bs⟧ with 1.2mm PCB thic
+== L29N9989+ [random] E -0.01 early -0.01 abl/E nan P 0.00 T 0.636 U 0.025 R 0.01 Rnat 0.04 F 1.76 | wu_std 0.017 skew -0.01 kurt 3.4 wnorm 0.99
+   mean a/s: pass1 0.01 pass2 0.00 A 0.01; A pos0-8 0.00 -0.00 0.00 -0.00 0.00 0.00 0.00 0.00 0.00
+   docs 26/50 repeat 0.00 nl 0.64 code 0.04 nonlat 0.00 lowfunc 0.00 1ch 0.14 ws 0.00 | wpos med 872 <16 0.00 <256 0.12 | run med 1 max 2 short_win 6
+   marked [(' with', 5), (' of', 3), (' to', 3), (' and', 3), (' in', 3)] prev [(' with', 2), (' on', 2), (' used', 2)]
+   r00 w1861 run  1 lag 233 a+16.74 | n\nIn order to correctly determine the location and layout of airborne equipment such⟦ as⟧ payload, battery, f
+   r01 w1797 run  0 lag   0 a+14.33 | supports hyper-threading or logical processor. For HPC, we leave this disabled, but⟦ some⟧ applications can be
+   r02 w 666 run  1 lag  76 a+13.61 | HP Z8 G4 Workstation?\n\nHP Z8 G4 workstation provides different storage capacities⟦ with⟧ these drives – HP 3
+   r03 w1460 run  1 lag  50 a+13.26 | maximum of 42TB of memory. For added storage, a drive tray adapter allows you to⟦ support⟧ either LFF drive or
+   r04 w1243 run  1 lag   2 a+13.18 | andalone compression and decompression are not real world benchmarks (at least as far⟦ as⟧ servers go), server
+   r05 w 249 run  0 lag   0 a+13.06 | s.\n\n  6. 11\n\n    by shashi\n\n    Z8 is wonderful in its design and structure –⟦ both⟧ external and intern
+   r12 w1985 run  0 lag   0 a+12.07 | 12 design? As a snap back to the incumbent market leader, AMD has stated\xa0that not⟦ all⟧ 'routines\xa0can be
+   r20 w1952 run  1 lag  83 a+11.23 | form.\n\nUsers might question, especially with Intel so embedded in high performance⟦ and⟧ machine learning, w
+   r30 w 495 run  1 lag 180 a+10.98 | vehicle skill check (4 successes required, +2 step penalty to checks including the van⟦’s⟧ handling penalty). 
+   r40 w 751 run  0 lag   0 a+10.42 | processor called Springhill.\n\nAlso known as Nervana NNP-I, the process will be used⟦ by⟧ large computing cen
+   r49 w1584 run  1 lag 158 a+10.30 | the board supports Ubuntu and openEuler operating systems and can be used for a range⟦ of⟧ applications such a
+== L13N10328+ [random] E -0.55 early -0.48 abl/E nan P 0.02 T 0.229 U 0.028 R 0.03 Rnat 0.06 F 1.64 | wu_std 0.017 skew -0.02 kurt 3.2 wnorm 0.94
+   mean a/s: pass1 -0.01 pass2 -0.56 A -0.01; A pos0-8 0.04 0.02 0.01 0.01 0.01 0.00 0.00 0.00 -0.00
+   docs 31/50 repeat 0.24 nl 0.50 code 0.16 nonlat 0.00 lowfunc 0.00 1ch 0.34 ws 0.00 | wpos med 1137 <16 0.00 <256 0.00 | run med 1 max 9 short_win 0
+   marked [('18', 5), ('2', 3), ('0', 3), ('.', 2), (' Hardware', 1)] prev [(' ', 15), (' a', 2), ('�', 2)]
+   r00 w1138 run  2 lag 225 a+2.72 | ot Dogs (technically 883 Ben Sawyer) began as a hotdog stand outside Royall Ace⟦ Hardware⟧ morphing into a eat
+   r01 w1137 run  1 lag 225 a+2.21 | ohnny's Hot Dogs (technically 883 Ben Sawyer) began as a hotdog stand outside Royall⟦ Ace⟧ Hardware morphing i
+   r02 w1094 run  5 lag 134 a+1.35 | LY AND SOUTHERLY ON SAID CURVE THROUGH A CENTRAL ANGLE OF 89°57'50" ANARC DISTANCE OF ⟦31⟧.40 FEET; THENCE SOU
+   r03 w1142 run  0 lag   0 a+1.23 | ng Hao.\n\nMeng Hao nodded, and Blood Demon Sect disciples moved forward to take⟦ control⟧ of the Dao Lake.\n\
+   r04 w 997 run  0 lag   0 a+1.20 | ore arriving at the Mosque, at the end of Calle Blanco Belmonte, there are Moorish⟦ baths⟧ inside a commercial
+   r05 w1488 run  1 lag  20 a+1.19 | ith Amanda who claims she was possessed by an evil spirit. She too claims stomach pains⟦,⟧ that she suffered a
+   r12 w1083 run  5 lag 219 a+0.98 | n and transformed the site into one of the Triad’s most scenic golf courses.\n    The ⟦18⟧-hole Forest Oaks Co
+   r20 w1994 run  0 lag   0 a+0.93 | ime to rest for 20 minutes before going back up the hill for Samadhi duty from 5:00 to ⟦7⟧:00 PM.\n\nThose hun
+   r30 w1997 run  0 lag   0 a+0.87 |  rest for 20 minutes before going back up the hill for Samadhi duty from 5:00 to 7:00⟦ PM⟧.\n\nThose hundreds 
+   r40 w1838 run  2 lag 137 a+0.85 | A d-milled keyway cutter (p. 373), with d = 50 mm, Kt = 2.14, Kts = 3.0 Fig. 6-20: q = ⟦0⟧.66 ig. 6-21: qs = 0
+   r49 w1416 run  4 lag 151 a+0.80 | at, it s a franbc dash through a hail ol gunfire and explosions to lake out the two h⟦uts⟧ (3). preferably\xa0
+== L14N1306+ [random] E -0.02 early -0.02 abl/E nan P 0.01 T 0.528 U 0.051 R 0.04 Rnat 0.07 F 1.32 | wu_std 0.017 skew 0.03 kurt 3.2 wnorm 0.95
+   mean a/s: pass1 0.02 pass2 0.01 A 0.02; A pos0-8 0.02 -0.01 -0.02 -0.01 -0.01 -0.01 -0.00 0.00 0.01
+   docs 41/50 repeat 0.04 nl 0.64 code 0.06 nonlat 0.00 lowfunc 0.00 1ch 0.06 ws 0.00 | wpos med 1150 <16 0.00 <256 0.10 | run med 1 max 11 short_win 5
+   marked [(' iPhone', 2), (' born', 2), (' X', 2), (' kids', 2), (' worship', 2)] prev [(' the', 4), (' of', 4), (' OS', 2)]
+   r00 w 121 run  0 lag   0 a+1.32 | unication have left this territory largely unexplored.The handful of classical⟦ composers⟧ that have attempted
+   r01 w1859 run  1 lag  54 a+1.28 | ience.\xa0\n\nHere are the major modifications allowing your apps to adapt to the⟦ iPhone⟧ X that you can alre
+   r02 w1596 run  2 lag  61 a+1.19 | es in order to allow you to offer your users apps that are totally adapted to the⟦ iPhone⟧ X screen. Giving yo
+   r03 w1474 run  0 lag   0 a+1.18 | nema pallidum, was discovered in 2 Much concern is focused on the number of infants⟦ born⟧ worldwide with huma
+   r04 w1156 run  0 lag   0 a+1.17 | ered by Chief Justice Hughes expressed revulsion at the admission of confession⟦ evidence⟧ knowingly obtained 
+   r05 w1332 run  1 lag 221 a+1.16 | iver deaths although, as I stated, the Garda report that there is no evidence of⟦ drivers⟧ on provisional lice
+   r12 w 631 run  0 lag   0 a+1.08 | tools.\n\nEnhanced security and Android for Work\n\nLollipop heralds the first⟦ iteration⟧ of Android built wi
+   r20 w1568 run 11 lag  70 a+1.05 |     {\n            return () => false;\n        }\n\n        public static Func<T, bool⟦>⟧ False<T>()\n       
+   r30 w1009 run  0 lag   0 a+0.99 |  that you smell fresh and clean.\n\n6. Spread Positive Vibes\n\nPeople love to be⟦ around⟧ optimistic fellows 
+   r40 w 706 run  2 lag  91 a+0.96 | ime frame to implement these changes.\n\nFor example, you need two sprints to get to D⟦OD⟧ V2, so add this to 
+   r49 w1569 run  1 lag  29 a+0.94 | .format(data))\n\n    def remove_node(self, data):\n        """\n        delete all⟦ node⟧(s) value == data\n 
+== L10N2641+ [random] E 0.12 early 0.12 abl/E 0.68 P 0.15 T 0.385 U 0.095 R 0.14 Rnat 0.07 F 0.82 | wu_std 0.017 skew 0.03 kurt 3.2 wnorm 0.94
+   mean a/s: pass1 -0.09 pass2 -0.02 A -0.11; A pos0-8 0.07 0.08 0.09 0.11 0.09 0.09 0.10 0.08 0.07
+   docs 39/50 repeat 0.20 nl 0.66 code 0.32 nonlat 0.02 lowfunc 0.00 1ch 0.20 ws 0.00 | wpos med 1022 <16 0.00 <256 0.14 | run med 1 max 10 short_win 7
+   marked [('2', 3), ('b', 2), ('3', 2), ('.com', 1), (' hours', 1)] prev [(' ', 9), (' and', 4), (',', 3)]
+   r00 w1859 run  2 lag   8 a+1.98 | oo.com, I have to also be logged in to, say, amazon.com; in order to login to amazon⟦.com⟧, I have to be logge
+   r01 w1764 run  1 lag   4 a+1.60 | ct and list out the keys (going into sub keys if\n        present.  e.g. {'a':{'b':1},'⟦b⟧':2} -- > ['a.b','b'
+   r02 w1671 run  1 lag   2 a+1.56 | ell increases. Any duration noted in rounds becomes minutes, minutes become hours,⟦ hours⟧ become days, days b
+   r03 w1545 run  0 lag   0 a+1.55 | er).  To refer to a key in a dict\n        object, for example with {'a':{'a':2,b':4},'⟦b⟧':1,'a.b':7}:\n     
+   r04 w1929 run  2 lag   7 a+1.50 | c world where your foot can sometimes be called your head. And in other places your⟦ head⟧ is called your foot
+   r05 w1858 run  1 lag   8 a+1.49 |  yahoo.com, I have to also be logged in to, say, amazon.com; in order to login to⟦ amazon⟧.com, I have to be l
+   r12 w1675 run  1 lag   2 a+1.35 |  duration noted in rounds becomes minutes, minutes become hours, hours become days,⟦ days⟧ become weeks, and w
+   r20 w 833 run  1 lag  51 a+1.18 |  hasn’t missed one since Jerry became the quarterback last year.”\n\n**Clues from⟦ Amanda⟧ Jernigan**\n\nSince
+   r30 w1354 run  1 lag  24 a+1.12 | use was clean, the dishes were done and there was a huge dinner on the table.\nThe⟦ third⟧ man married a girl 
+   r40 w  53 run  2 lag  11 a+1.05 | 3:00\n  • 12:30 We will close reception\n    and meet together.\n    13:00～14:00\n  • ⟦13⟧:30 We will close re
+   r49 w1434 run  1 lag   6 a+0.99 | ized that if a changing electric field created a magnetic field, and a changing⟦ magnetic⟧ field created an el
+== L15N9244+ [random] E -0.03 early -0.01 abl/E nan P 0.01 T 0.522 U 0.029 R 0.03 Rnat 0.06 F 1.37 | wu_std 0.017 skew -0.01 kurt 3.3 wnorm 0.93
+   mean a/s: pass1 0.00 pass2 -0.02 A 0.00; A pos0-8 0.00 0.00 -0.00 0.00 0.01 0.00 0.00 -0.00 0.00
+   docs 48/50 repeat 0.06 nl 0.78 code 0.06 nonlat 0.00 lowfunc 0.00 1ch 0.10 ws 0.02 | wpos med 1218 <16 0.02 <256 0.18 | run med 0 max 3 short_win 9
+   marked [(' still', 9), (' same', 5), (',', 3), (' change', 2), (' problem', 2)] prev [(' the', 8), (' is', 5), (' still', 3)]
+   r00 w 898 run  0 lag   0 a+1.60 | ith my instrument). However, an excellent instrument will still show signs of⟦ excellence⟧ at any time.\n\n3. 
+   r01 w2005 run  0 lag   0 a+1.59 | \n\nWhile the long-standing view of how a doctor-patient relationship works won’t⟦ change⟧ overnight, data lik
+   r02 w1168 run  0 lag   0 a+1.40 | g on TV.\xa0 However, in the short- to mid-term, traditional TV will never be killed⟦ off⟧. More spends will c
+   r03 w1721 run  0 lag   0 a+1.35 | ut of fear that the baby would get hurt. The maternal instinct of protection never⟦ fades⟧ in a mother, no mat
+   r04 w 973 run  1 lag 143 a+1.35 | in for your bosses, eventually you’re going to get canned.\n\nBut the cable show goes⟦ on⟧. The audience insis
+   r05 w1756 run  1 lag  20 a+1.34 |  saw a predominance of acts from Europe and the U.S., which shows us that there is⟦ still⟧ a lot of room to gr
+   r12 w1960 run  1 lag  16 a+1.20 | ink: my God, the whole world has already understood the applicability of trams - but no⟦,⟧ we use Bogdan. I do
+   r20 w1845 run  0 lag   0 a+1.08 | poultry it supplies has jumped, the price per pound of its chicken has remained the⟦ same⟧. And despite the ri
+   r30 w 415 run  0 lag   0 a+1.01 | ou won’t be requested for bank card data. Though it was developed a decade ago, it⟦ still⟧ has a contemporary 
+   r40 w1757 run  0 lag   0 a+0.96 | rst optical mice came into existence, starting a new era. However, mechanical mice⟦ still⟧ remained popular un
+   r49 w  44 run  0 lag   0 a+0.95 | he corporate team moved to a new building a few miles away, but the data center⟦ remained⟧ in the building.\n\
+== L14N1204+ [random] E 0.06 early 0.05 abl/E 0.75 P 0.03 T 0.553 U 0.059 R 0.08 Rnat 0.09 F 1.17 | wu_std 0.017 skew 0.04 kurt 3.2 wnorm 0.96
+   mean a/s: pass1 0.04 pass2 0.10 A 0.04; A pos0-8 0.00 0.05 0.05 0.06 0.07 0.09 0.09 0.07 0.09
+   docs 13/50 repeat 0.00 nl 0.92 code 0.02 nonlat 0.00 lowfunc 0.00 1ch 0.00 ws 0.00 | wpos med 958 <16 0.02 <256 0.08 | run med 0 max 1 short_win 4
+   marked [(' streamline', 4), (' handle', 3), (' with', 2), (' manage', 2), (' aid', 2)] prev [(' to', 9), (',', 6), (' and', 5)]
+   r00 w1275 run  0 lag   0 a+1.46 | ingenious functions of.\n\nTeachable offers a variety of functions created to⟦ streamline⟧ course building, in
+   r01 w 145 run  0 lag   0 a+1.24 | ific permit a smooth user experience by linking various tools and services to⟦ streamline⟧ course delivery.\n\
+   r02 w1828 run  0 lag   0 a+1.23 |  from the course material.\n\nFeatures of\nuses a varied set of functions that deal⟦ with⟧ course creation, tr
+   r03 w 991 run  1 lag  42 a+1.18 | offer globally. It’s a centralized dashboard with all of the tools you require to⟦ handle⟧ your international 
+   r04 w1851 run  0 lag   0 a+1.16 | ting strategies. From interactive lessons to robust analytics, provides tools to⟦ improve⟧ the online knowing 
+   r05 w 949 run  0 lag   0 a+1.16 | -to-end cross-border commerce option that will help you recognize global markets,⟦ handle⟧ your market, and op
+   r12 w1009 run  0 lag   0 a+1.04 | \nPlus these modification functions, likewise uses a large range of tools for⟦ developing⟧ compelling course m
+   r20 w1637 run  0 lag   0 a+0.96 | is, a wizard takes you through the basics of including widgets and pages and custom⟦izing⟧ general site settin
+   r30 w  41 run  0 lag   0 a+0.88 | ine forums, boosting trainee interaction and participation. The platform supports⟦ smooth⟧ combination with th
+   r40 w 284 run  0 lag   0 a+0.85 | spur? This search concludes here with WRS Web Solutions Inc. — where exceptional⟦ support⟧ and your connectivi
+   r49 w 955 run  0 lag   0 a+0.83 | imit, exact objectives, and level of school, our custom writers can execute creative⟦ aid⟧ for your Good Bye J
+== L07N6938+ [random] E 0.00 early 0.01 abl/E 2.01 P 0.02 T 0.665 U 0.029 R 0.05 Rnat 0.06 F 1.69 | wu_std 0.016 skew 0.01 kurt 3.2 wnorm 0.96
+   mean a/s: pass1 -0.01 pass2 -0.01 A -0.01; A pos0-8 0.05 0.05 0.03 0.01 0.02 0.00 0.02 0.01 0.01
+   docs 44/50 repeat 0.00 nl 0.88 code 0.10 nonlat 0.00 lowfunc 0.00 1ch 0.00 ws 0.00 | wpos med 1161 <16 0.02 <256 0.10 | run med 0 max 2 short_win 5
+   marked [(' application', 7), (' DTO', 3), (' need', 3), (' confer', 3), (' project', 2)] prev [(' your', 7), (' use', 3), (' Request', 3)]
+   r00 w 848 run  1 lag 103 a+0.79 | 16 06:29 CET, Ilja Honkonen <ilja.honkonen_at_[hidden]> wrote:\nÂ\xa0Hello\n> My⟦ project⟧ has been using boos
+   r01 w1581 run  0 lag   0 a+0.76 | .\nSijin on 30 Nov 2022\nDid you find a solution for this? I am having a similar use⟦case⟧, and currently usin
+   r02 w 258 run  2 lag 125 a+0.69 |             new UploadFile("upload2.png", stream2),\n\nOr using only a Typed Request⟦ DTO⟧. The JsonHttpClient
+   r03 w 466 run  0 lag   0 a+0.69 | hat you need is a good Chinese translation service. If you are introducing your⟦ business⟧ to a new, yet a hum
+   r04 w 707 run  1 lag 131 a+0.68 |  2009\n\nOn Oct 9, 2009, at 12:12 PM, Igor Ribeiro Sucupira wrote:\n\n> Hi.\n>\n> I⟦ need⟧ some ordered set th
+   r05 w1420 run  0 lag   0 a+0.65 | rmance, fully-queryable, self-descriptive services with just a single, typed Request⟦ DTO⟧ definition. As they
+   r12 w 794 run  0 lag   0 a+0.59 | osts also contribute to the high costs of printing metal.\n\nWhat is testing a⟦ prototype⟧ called?\n\nPrototyp
+   r20 w 179 run  0 lag   0 a+0.57 |  at 10:18\nThis is a very reasonable answer. For example, I'm currently trying to⟦ design⟧ a state-machine sch
+   r30 w 374 run  0 lag   0 a+0.55 | known as knit lines.\n\nReady to begin the quote process? Let's discuss your⟦ application⟧.\n\nGet a Quote Now
+   r40 w 464 run  0 lag   0 a+0.51 | technology is the answer for the requirements and challenges of a particular⟦ application⟧, there are several 
+   r49 w 301 run  0 lag   0 a+0.49 | tures go. It can serves a purpose, though. If array is the right data type for your⟦ need⟧, then that is how y
+== L13N5382+ [random] E 0.05 early 0.05 abl/E 1.14 P 0.01 T 0.422 U 0.060 R 0.03 Rnat 0.06 F 1.95 | wu_std 0.017 skew 0.01 kurt 3.2 wnorm 0.95
+   mean a/s: pass1 0.02 pass2 0.07 A 0.02; A pos0-8 -0.01 0.03 0.04 0.04 0.04 0.04 0.03 0.03 0.03
+   docs 42/50 repeat 0.02 nl 0.66 code 0.02 nonlat 0.00 lowfunc 0.04 1ch 0.12 ws 0.02 | wpos med 1116 <16 0.00 <256 0.16 | run med 0 max 3 short_win 8
+   marked [(' Speed', 2), (',', 2), (' Guides', 2), (' James', 2), ('PLAN', 1)] prev [('id18165', 2), ('id58421', 2), (' Henry', 2)]
+   r00 w 684 run  0 lag   0 a+0.72 | n by Brooklyn Farmacy and Soda Fountain, Inc. copyright (c) 2014. Published by Ten⟦ Speed⟧ Press, an imprint o
+   r01 w 976 run  0 lag   0 a+0.65 | m the beginning of the reviewing process.\n\nSubmitted papers must adhere to the SIG⟦PLAN⟧ Republication Polic
+   r02 w1125 run  0 lag   0 a+0.64 | Scholar’ Rocks in Ancient China\n\nThe Suyuan Stone Catalogue\n\nKemin Hu\n\nWeather⟦hill⟧, Inc / Orchid Press
+   r03 w 209 run  1 lag  25 a+0.61 | epwater Horizon. There’s a simple pleasure in watching Bilott do his job and do it well⟦,⟧ despite the odds th
+   r04 w1127 run  0 lag   0 a+0.61 | Thinkertoys: A Handbook of Creative-Thinking Techniques. 2nd ed. Berkeley, CA: Ten⟦ Speed⟧ Press, 2006.\n\nMun
+   r05 w 122 run  0 lag   0 a+0.60 |  until sold in 2018\n\nHeight: 29.00inch (73.66 cm)\nWidth: 24.00inch (60.96 cm)\n\n⟦Good⟧. Some retouchings c
+   r12 w1342 run  0 lag   0 a+0.51 | fter the war began and disbanded when it ended.\nDate Published :\nDecember 2021\nHel⟦ion⟧ and Company\nFrom R
+   r20 w1942 run  2 lag  72 a+0.48 |  one it saves. initiative, The Turn of the careamus - Page creatively to the Henry⟦ James⟧ humum. The Jolly Co
+   r30 w 563 run  0 lag   0 a+0.46 | e other unlockables available, but Sega was quite mum on Tribute's other uses.\n\n⟦Golden⟧ Axe: Beast Rider is
+   r40 w1262 run  1 lag  25 a+0.44 | so says is spot-on: “I read the second half of The Headmaster’s Wife with my mouth open⟦,⟧ my jaw having dropp
+   r49 w1760 run  0 lag   0 a+0.43 | e a battlefield.\n\nThe intrepid intelligence officer embarks on a fast-paced, page⟦-turn⟧ing adventure as he 
+== L09N2987+ [random] E 0.05 early -0.04 abl/E 1.86 P 0.03 T 0.711 U 0.048 R 0.18 Rnat 0.07 F 0.74 | wu_std 0.016 skew 0.00 kurt 3.2 wnorm 0.99
+   mean a/s: pass1 0.02 pass2 0.08 A 0.02; A pos0-8 -0.08 -0.06 -0.07 -0.04 -0.04 -0.03 -0.04 -0.04 -0.01
+   docs 44/50 repeat 0.02 nl 0.54 code 0.78 nonlat 0.04 lowfunc 0.02 1ch 0.02 ws 0.00 | wpos med 831 <16 0.14 <256 0.30 | run med 0 max 4 short_win 15
+   marked [('summary', 31), (' Taipei', 2), ('ely', 2), ('Sprites', 2), ('.health', 1)] prev [(' </', 30), (' -', 2), ('is', 2)]
+   r00 w1424 run  0 lag   0 a+0.71 | xercise science organization in the world.\n\nSource: HealthDay\nhttps://consumer⟦.health⟧day.com/vitamins-and
+   r01 w 909 run  1 lag  86 a+0.69 | ings or even Persons.  Have a look\n/// in Program.cs for how that works.\n/// </⟦summary⟧>\npublic class Bina
+   r02 w 576 run  1 lag  47 a+0.57 | h the [SerializeField] attribute) in\n/// the target MonoBehaviour.\n/// \n/// </⟦summary⟧>\n\n//  Use: \n// [
+   r03 w 533 run  1 lag 134 a+0.56 | // \n        /// You may assume no duplicate exists in the array.\n        /// </⟦summary⟧>\n        /// \n   
+   r04 w1084 run  1 lag  47 a+0.55 | en the player or ai ride over this it will slow them\n///down temporarily.\n///</⟦summary⟧>\n\nusing System.Co
+   r05 w  22 run  0 lag   0 a+0.53 | eu/tutorials/csharp/4-tcp-ip-socket-programmierung-in-csharp.html?start=4\n/// </⟦summary⟧>\nnamespace RawPing
+   r12 w  18 run  0 lag   0 a+0.47 | he sequence of SourceDescriptionChunk contained in this instance.\n        /// </⟦summary⟧>\n        IEnumerab
+   r20 w1346 run  1 lag 239 a+0.45 | omplexity? How and why?   \n        /// sol the worst become O(n)\n        /// </⟦summary⟧>\n        /// <para
+   r30 w  10 run  0 lag   0 a+0.41 |    /// Synchronously or asynchronously lays out a graph using groups.\n    /// </⟦summary⟧>\n    ///\n    /// 
+   r40 w1997 run  0 lag   0 a+0.40 | \ufeff Necropolis becomes modern museum 死城變身博物館 -⟦ Taipei⟧ Times\nWed, Oct 18,
+   r49 w  16 run  0 lag   0 a+0.38 | rn ds.Tables[0];\n\n    }\n    /// <summary>\n    /// 执行sql语句，返回数据的条数\n    /// </⟦summary⟧>\n    /// <param na
+== L15N10946+ [random] E -0.02 early -0.03 abl/E nan P 0.03 T 0.477 U 0.039 R 0.06 Rnat 0.08 F 1.92 | wu_std 0.017 skew -0.02 kurt 3.2 wnorm 1.02
+   mean a/s: pass1 0.02 pass2 -0.02 A 0.01; A pos0-8 0.09 -0.00 -0.02 0.01 0.01 0.01 0.01 0.01 0.01
+   docs 38/50 repeat 0.10 nl 0.78 code 0.40 nonlat 0.00 lowfunc 0.04 1ch 0.08 ws 0.00 | wpos med 980 <16 0.00 <256 0.08 | run med 0 max 5 short_win 4
+   marked [('Sharp', 2), ('TimeStamp', 2), (' Jenkins', 2), (' GB', 1), ('sv', 1)] prev [('\n\n', 3), (' C', 2), ('-f', 2)]
+   r00 w1004 run  0 lag   0 a+4.70 | 0) the app is not 64-bit compatible. This is a known issue. I am not the developer of⟦ GB⟧2MIDI, but thankfull
+   r01 w1861 run  3 lag 178 a+4.13 | osition.X;\n            hsv.Value      = 1 - position.Y;\n\n            this.color = H⟦sv⟧Color.ToRGB( hsv.Hue
+   r02 w1227 run  5 lag  19 a+4.02 | 0\n\n  1. Contact Form 7 (to create an opt-in form on your website)\n  2. Contact Form ⟦7⟧ Extension for MailC
+   r03 w 394 run  3 lag  17 a+3.50 | fer, from connection: AVCaptureConnection) {\n    guard let pixelBuffer = CMSample⟦Buffer⟧GetImageBuffer(sampl
+   r04 w1829 run  0 lag   0 a+3.38 | \ufeffusing C⟦Sharp⟧Speed;\nusing System
+   r05 w 106 run  2 lag  31 a+3.25 | how to enable it for Nginx.\n\n  1. Clone the git repo: git://github.com/perusio/php-f⟦pm⟧-example-config.\n\n
+   r12 w 678 run  0 lag   0 a+2.92 |        color = [10.00, 10.00, 10.00]\n                \n                color = list⟦(rgb⟧2hsv(color[0],color[
+   r20 w1054 run  1 lag 183 a+2.76 | versal Rejuva Power Pack Plus\n\n    Universal Dual High Current Wall Charger\n\n   ⟦ USB⟧ Lightning Cable for
+   r30 w 399 run  0 lag   0 a+2.36 | \ufeffusing Dot⟦Net⟧Core.Contracts;\nusi
+   r40 w 275 run  0 lag   0 a+2.22 | numerable<ItemType> types)\n\t\t{\n\t\t\tthis.ItemTypes = types.Select(t => new⟦ ItemType⟧ViewModel(t));\n\t\t
+   r49 w1549 run  1 lag  39 a+2.12 | C bus.\n\nYou can get the chip from stores such as Digi-Key along with the SparkFun SO⟦IC⟧-8 to DIP Adapter. I
+== L13N178+ [random] E 0.10 early 0.11 abl/E 1.06 P 0.02 T 0.584 U 0.067 R 0.07 Rnat 0.10 F 1.17 | wu_std 0.017 skew -0.03 kurt 3.2 wnorm 0.96
+   mean a/s: pass1 0.03 pass2 0.12 A 0.02; A pos0-8 -0.02 0.01 0.02 0.01 0.01 0.01 0.03 0.02 0.02
+   docs 46/50 repeat 0.00 nl 0.66 code 0.06 nonlat 0.00 lowfunc 0.00 1ch 0.00 ws 0.00 | wpos med 1228 <16 0.02 <256 0.16 | run med 0 max 2 short_win 8
+   marked [(' objectives', 2), (' benefit', 1), (' request', 1), (' require', 1), (' qualifications', 1)] prev [(' his', 10), (' they', 3), (' their', 3)]
+   r00 w1280 run  0 lag   0 a+0.86 | pect; and that the Negro might justly and lawfully be reduced to slavery for his⟦ benefit⟧. He was bought and 
+   r01 w1553 run  1 lag  51 a+0.71 | n as provided under Article 4.2 above. If such a Member does not comply with its⟦ request⟧, the General Assemb
+   r02 w 442 run  0 lag   0 a+0.68 |  provide the intern with an approval email which includes all the documents they⟦ require⟧, including our DoD 
+   r03 w  61 run  0 lag   0 a+0.67 | you can look at an organization's recent hires to get an idea as to their⟦ qualifications⟧ and previous employ
+   r04 w 135 run  1 lag  44 a+0.67 | nt out is that Ohtani has 215 fewer plate appearances, which simply hinders his⟦ argument⟧ too much. There is 
+   r05 w1177 run  1 lag  89 a+0.63 | g his sophomore year—and in the midst of the most controversial election of his⟦ lifetime⟧—that Kellas decided
+   r12 w  52 run  0 lag   0 a+0.50 | easts. The twist is that each enemy has a different attack that he or she is⟦ susceptible⟧ to, so you'll have 
+   r20 w 946 run  0 lag   0 a+0.47 | (Global Governance) Revelation says, that God “recalled, or brought back into his⟦ memory⟧” this ancient “myst
+   r30 w 530 run  0 lag   0 a+0.43 |  single nation.” The Society coercively manipulates global finances to its own⟦ advantage⟧ and the benefit of 
+   r40 w1589 run  0 lag   0 a+0.41 | p more than anybody.)\n\nChristine (This may sound odd, but Nicole is her only lynch⟦ pin⟧ and Hayden controls
+   r49 w1849 run  0 lag   0 a+0.39 | am publisher\n* if she can find a favorable nonbiased review in a publication she⟦ trusts⟧ such as Publishers’
+== L14N10795+ [random] E 0.05 early 0.06 abl/E 1.04 P 0.01 T 0.450 U 0.020 R 0.03 Rnat 0.06 F 1.89 | wu_std 0.017 skew 0.01 kurt 3.2 wnorm 0.99
+   mean a/s: pass1 0.00 pass2 0.06 A 0.00; A pos0-8 0.02 0.02 0.02 0.01 0.01 0.01 0.01 0.00 0.01
+   docs 47/50 repeat 0.10 nl 0.78 code 0.06 nonlat 0.00 lowfunc 0.02 1ch 0.10 ws 0.00 | wpos med 909 <16 0.00 <256 0.18 | run med 0 max 12 short_win 9
+   marked [('FO', 2), (' Nest', 2), (' section', 2), ('C', 1), ('iko', 1)] prev [(' Dark', 2), (' C', 2), (' a', 2)]
+   r00 w 198 run  2 lag 161 a+1.07 | he degenerative process is typically slow (7). In presence of symptomatic high grade P⟦FO⟧A prosthetic treatme
+   r01 w 344 run  1 lag  12 a+0.76 | afe and effective in treating isolated PFOA (10).\n\nAetiology and classification\n\nP⟦FO⟧A can recognize diff
+   r02 w1158 run  2 lag 248 a+0.68 |  long ago.\n\nReturn to the Prism Award-winning world of Leanna Renee Hieber’s Dark⟦ Nest⟧ trilogy with the st
+   r03 w  59 run  3 lag  50 a+0.65 | rface expression and cell morphologies were compared in HIV-infected and uninfected HNS⟦C⟧-progenitor cell pop
+   r04 w  40 run  5 lag  35 a+0.56 | eart with all the carefree charm the series is known for.\n\nIn Volume 17 Manbagi Rum⟦iko⟧ tearfully explained
+   r05 w1289 run  0 lag   0 a+0.56 | usual, I wouldn’t just post the news update without any figure pic. Here comes the fig⟦ma⟧ Hatsune Miku X Frau
+   r12 w1441 run  0 lag   0 a+0.52 | aystyle\\sum_{n\\in\\Bbb N}\\frac1{n\\#}$ Here’s what very limited part of this I can⟦ do⟧: Obviously it’s in 
+   r20 w1246 run  0 lag   0 a+0.49 | 1, over an area of 394ha.\n\nThe project is located on the southern portion of a⟦ section⟧ that hosts pegmatit
+   r30 w 119 run  0 lag   0 a+0.45 | ointment in Jane Austen’s Pride and Prejudice. One of the factors to her⟦ dissatisfaction⟧ is, Elizabeth, hers
+   r40 w1519 run  0 lag   0 a+0.44 |  (no scratches) but may contain a decent amount of dirt as when playing there is a⟦ crack⟧le at or pop once on
+   r49 w 310 run  0 lag   0 a+0.42 | changed\n\nPoe/tmonger is great fun and can be played against a Inend using a nui\xa0⟦mod⟧em cable (see last i
+== L08N3057+ [random] E 0.01 early 0.01 abl/E 0.56 P 0.01 T 0.528 U 0.024 R 0.04 Rnat 0.04 F 1.62 | wu_std 0.017 skew -0.05 kurt 3.2 wnorm 0.98
+   mean a/s: pass1 -0.01 pass2 0.01 A -0.00; A pos0-8 0.00 0.01 0.01 0.01 0.01 0.02 0.01 0.01 0.01
+   docs 39/50 repeat 0.00 nl 0.78 code 0.04 nonlat 0.02 lowfunc 0.08 1ch 0.10 ws 0.02 | wpos med 734 <16 0.02 <256 0.30 | run med 0 max 2 short_win 14
+   marked [(' density', 8), ('crow', 5), (' overcrow', 3), (' densities', 3), (' occupancy', 2)] prev [('Over', 4), ('Population', 3), (' is', 2)]
+   r00 w 596 run  0 lag   0 a+1.70 | s all the conditions that could cause the virus to spread uncontrollably: it is⟦ overcrow⟧ded and there is lim
+   r01 w1985 run  0 lag   0 a+1.41 | \nOver⟦crow⟧ding at Lesvos migra
+   r02 w 742 run  0 lag   0 a+1.22 | uction. The concept of confinement production includes raising animals in high⟦ densities⟧ in structures that 
+   r03 w 585 run  0 lag   0 a+1.12 |  or two friends at most. Conditions that have made Youth Hostels a necessity in⟦ overcrow⟧ded Europe, do not o
+   r04 w1376 run  0 lag   0 a+1.11 |  school’s policies or standards.\n\nClass Size in Public vs. Private Schools\n\nOver⟦crow⟧ding of public schoo
+   r05 w 541 run  0 lag   0 a+1.02 | greed to run a second round which focused on two specific topics: “Safe Return to⟦ Office⟧” and “Work from Hom
+   r12 w  80 run  0 lag   0 a+0.95 | , living room, separate kitchen, dining room, cozy nook, laundry room, veranda\n- Sleep⟦s⟧ - bed(s):\n  1 doub
+   r20 w 253 run  0 lag   0 a+0.91 | geles demographics profile\n\nStatisticLos AngelesCaliforniaNational\nPopulation⟦ density⟧ (sq mi)8,36223291\n
+   r30 w1849 run  0 lag   0 a+0.86 | boarding using Webex\nCollaborate confidently without compromise\n\nThe hybrid⟦ workplace⟧ is here to stay\n\n
+   r40 w 550 run  0 lag   0 a+0.83 | el is excellent news for the global economy, for friends and families whose forced⟦ separ⟧ations are being end
+   r49 w  20 run  0 lag   0 a+0.80 | ra Sintra - Portugal\n"Mira Serra"\n\nInterior\n\n- Receive up to:\n  from 1 to 6⟦ person⟧(s) (3 adults, 3 chi
