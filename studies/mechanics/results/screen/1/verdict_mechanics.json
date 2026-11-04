@@ -1,6 +1,6 @@
 {
  "spec": "studies/mechanics/SPEC_mechanics.md \u00a73, \u00a74, \u00a75, amendments 1 to 12, freeze decisions 13 to 18",
- "git": "21a31d5052b5a4f45169103f7c2d652c1ca83896",
+ "git": "e88700ee4ad3444cc252b70f1bfd352f018f84f6",
  "script_sha256": "bbedd1174560b73223bc041cafa010149f0f48ad43698471938e32538f6980d8",
  "bank": "studies/mechanics/results/screen/1",
  "files_sha256": {
@@ -397,10 +397,86 @@
   "R5": {
    "labels": "studies/mechanics/results/screen/1/reader/labels.json",
    "rule": "coherent share of induction sets minus matched random sets, bootstrap over neurons; interval below -0.15 holds, above 0.0 refuted, otherwise not separated",
-   "reading_if_read": "PENDING: no labels.json (the reader stage has not run)",
+   "gate_coh": {
+    "same_doc": {
+     "constructed": "coherent",
+     "n": 30,
+     "labelled_as_constructed": 29,
+     "declined": 0,
+     "share": 0.9666666666666667,
+     "pass": true,
+     "counts": {
+      "coherent": 29,
+      "mixed": 1
+     }
+    },
+    "mixed": {
+     "constructed": "mixed",
+     "n": 30,
+     "labelled_as_constructed": 30,
+     "declined": 0,
+     "share": 1.0,
+     "pass": true,
+     "counts": {
+      "mixed": 30
+     }
+    },
+    "pass": true,
+    "rule": "at least 0.85 of the same_doc sets labelled coherent and 0.85 of the mixed sets labelled mixed, declines in the denominator"
+   },
+   "difference": {
+    "value": 0.049999999999999996,
+    "lo": -0.03333333333333333,
+    "hi": 0.15,
+    "n": [
+     60,
+     60
+    ],
+    "n_nan_draws": 0,
+    "n_boot": 2000,
+    "seed": 0
+   },
+   "shares": {
+    "induction": {
+     "value": 0.08333333333333333,
+     "lo": 0.016666666666666666,
+     "hi": 0.15,
+     "n": [
+      60
+     ],
+     "n_nan_draws": 0,
+     "n_boot": 2000,
+     "seed": 0
+    },
+    "position": {
+     "value": 0.1,
+     "lo": 0.03333333333333333,
+     "hi": 0.18333333333333332,
+     "n": [
+      60
+     ],
+     "n_nan_draws": 0,
+     "n_boot": 2000,
+     "seed": 0
+    },
+    "unexpected": null,
+    "random": {
+     "value": 0.03333333333333333,
+     "lo": 0.0,
+     "hi": 0.08333333333333333,
+     "n": [
+      60
+     ],
+     "n_nan_draws": 0,
+     "n_boot": 2000,
+     "seed": 0
+    }
+   },
+   "n_declined_real": 0,
+   "reading_if_read": "not separated",
    "cancelled_by": [],
-   "reading": "PENDING: no labels.json (the reader stage has not run)",
-   "read": false
+   "reading": "not separated",
+   "read": true
   }
  },
  "predictions": [
@@ -450,8 +526,8 @@
   {
    "quantity": "R5 difference",
    "prediction": "-0.15 [-0.30, 0.00]",
-   "observed": "PENDING: no labels.json (the reader stage has not run)",
-   "in_range": null
+   "observed": 0.049999999999999996,
+   "in_range": false
   },
   {
    "quantity": "first-positions family (amendment 11)",
@@ -461,8 +537,8 @@
    "also": "share in layers 0 to 3: 0.012815533980582524"
   }
  ],
- "exit": 4,
- "exit_reason": "rules not read: R5 PENDING: no labels.json (the reader stage has not run)",
+ "exit": 0,
+ "exit_reason": "full read",
  "n_boot": 2000,
  "seed": 0
 }
