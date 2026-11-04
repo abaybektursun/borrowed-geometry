@@ -29,8 +29,16 @@ Per pole (a pole whose C has fewer than 2 clusters is listed and excluded: there
   echo removed (amendment 17)   the contexts of C's echo clusters dropped from V, K and C (V not refit); D and D_ami on the rest.
 Writes <out>/partitions.json and <out>/samples/e3.jsonl: the job's sample rows with C, V, K filled and, per V cluster, its first 3 contexts by rank
 with their top-5 drivers and the overlap of the first two contexts' top-200 sets.
+
+--linkage ward (SPEC "E4 under a balanced partition", amendment 40; errata E3-a): the masked rows only, each divided by its L2 norm, Ward linkage
+(scipy linkage(Xn, "ward"), Euclidean on the normalized rows) cut at k = the number of clusters of C. Per pole W, ARI(W, C), ARI(K, C), ARI(W, K),
+ARI(W, document), W's largest-cluster share and the held-out accuracies with W refit on the 40 (heldout() with Ward). Written to
+<out>/partitions_ward.json; no samples. Asserted against the reader (results/e3/read/recount_e3.py, its JSON recount_e3.json beside it) on every
+included pole: W equal element for element to the labels of the reader's own ward_cut (its source read from the script and run on the same rows;
+the JSON holds no labels), and the reader's banked ari_WC, ari_WK, ari_WDoc, largest_W_share and ho0_ward equal to 1e-12.
 """
 import argparse
+import ast
 import hashlib
 import json
 import math
@@ -208,6 +216,15 @@ def cluster(D: np.ndarray, k: int) -> np.ndarray:
     return lab.astype(np.int64)
 
 
+def ward(X: np.ndarray, k: int) -> np.ndarray:
+    """Ward linkage on the L2-normalized rows (Euclidean), cut at exactly k clusters (errata E3-a: the reader's recount_e3.ward_cut)."""
+    nrm = np.linalg.norm(X, axis=1)
+    assert (nrm > 0).all(), "a row with norm 0: no direction to compare"
+    lab = cut_tree(linkage(X / nrm[:, None], method="ward"), n_clusters=k).ravel()
+    assert len(np.unique(lab)) == k, (k, np.unique(lab))
+    return lab.astype(np.int64)
+
+
 def silhouette(D: np.ndarray, lab: np.ndarray) -> float:
     """sklearn's silhouette_score(D, lab, metric="precomputed") for labels 0..k-1: a = mean distance to the rest of the own cluster, b = the smallest
     mean distance to another cluster, s = (b - a) / max(a, b), 0 for a singleton; the mean over contexts."""
@@ -243,11 +260,11 @@ def mode(lab: np.ndarray) -> int:
     return int(np.argmax(np.bincount(lab)))
 
 
-def heldout(X: np.ndarray, C: np.ndarray, K: np.ndarray, k: int) -> dict:
+def heldout(X: np.ndarray, C: np.ndarray, K: np.ndarray, k: int, method: str = "average") -> dict:
     held = np.sort(np.random.default_rng(SEED).choice(N_CTX, N_HELD, replace=False))
     train = np.setdiff1d(np.arange(N_CTX), held)
     Xn = X / np.linalg.norm(X, axis=1)[:, None]
-    lab = cluster(cosine_distance(X[train]), k)
+    lab = cluster(cosine_distance(X[train]), k) if method == "average" else ward(X[train], k)
     cent = np.stack([Xn[train][lab == j].mean(0) for j in range(k)])
     cent /= np.linalg.norm(cent, axis=1)[:, None]
     maj = np.array([mode(C[train][lab == j]) for j in range(k)])
@@ -369,6 +386,60 @@ def fill_samples(rows: list, parts: dict, bank: pathlib.Path) -> list:
     return out
 
 
+def ward_record(p: dict, z: dict) -> dict:
+    """The Ward partition of one pole (masked rows, k = |C|) and its agreements; excluded when C has fewer than 2 clusters."""
+    C = labels_of(p["C"])
+    strings = [c["token_string"] for c in p["contexts"]]
+    assert [json.loads(x) for x in z["token_json"]] == strings and np.array_equal(z["tok"], [c["tok"] for c in p["contexts"]]), (p["pole"], "bank and items differ")
+    K, Dc = codes(strings)[0], codes([c["doc"] for c in p["contexts"]])[0]
+    k = len(p["C"])
+    rec = {"pole": p["pole"], "layer": p["layer"], "band": p["band"], "k_C": k, "C": C.tolist(), "K": K.tolist(), "doc": [c["doc"] for c in p["contexts"]]}
+    if k < 2:
+        return {**rec, "excluded": "C has fewer than 2 clusters: no split to agree with"}
+    A = z["A_U"].astype(np.float64) * z["A_U_scale"].astype(np.float64)[:, None]
+    X = A[:, ~z["U_in_B"].astype(bool)]
+    W = ward(X, k)
+    ho = heldout(X, C, K, k, "ward")
+    return {**rec, "excluded": None, "W": W.tolist(), "ari_WC": ari(W, C), "ari_KC": ari(K, C), "ari_WK": ari(W, K), "ari_WDoc": ari(W, Dc),
+            "largest_W_share": float(np.bincount(W).max() / N_CTX), "heldout": {x: ho[x] for x in ("driver", "token", "majority")}, "_X": X}
+
+
+def reader_ward_cut(script: pathlib.Path):
+    """The reader's ward_cut, its source read from recount_e3.py and compiled alone (importing the script would run the whole recount)."""
+    fn = [n for n in ast.parse(script.read_text()).body if isinstance(n, ast.FunctionDef) and n.name == "ward_cut"]
+    assert len(fn) == 1, f"{script} does not define ward_cut once"
+    ns = {"np": np, "cut_tree": cut_tree, "linkage": linkage}
+    exec(compile(ast.Module(body=fn, type_ignores=[]), str(script), "exec"), ns)
+    return ns["ward_cut"]
+
+
+def reader_check(parts: dict, reader_dir: pathlib.Path) -> dict:
+    """Every included pole: W equal to the reader's ward_cut labels, and the reader's banked Ward numbers equal to 1e-12."""
+    cut = reader_ward_cut(reader_dir / "recount_e3.py")
+    rows = {r["pole"]: r for r in json.loads((reader_dir / "recount_e3.json").read_text())["poles"]}
+    assert set(rows) == set(parts), ("the reader's poles differ", sorted(set(rows) ^ set(parts))[:5])
+    n_eq, worst, bad = 0, 0.0, []
+    for pole, r in parts.items():
+        q = rows[pole]
+        assert bool(q["excluded"]) == bool(r["excluded"]), (pole, "excluded here and not by the reader, or the reverse")
+        if r["excluded"]:
+            continue
+        theirs = cut(r["_X"], r["k_C"])
+        same = np.array_equal(np.asarray(r["W"]), theirs)
+        d = max(abs(r[x] - q[x]) for x in ("ari_WC", "ari_WK", "ari_WDoc", "largest_W_share"))
+        d = max(d, max(abs(a - b) for a, b in zip([r["heldout"][x] for x in ("driver", "token", "majority")], q["ho0_ward"])))
+        n_eq += same
+        worst = max(worst, d)
+        if not same or d > 1e-12:
+            bad.append(pole)
+    n = sum(not r["excluded"] for r in parts.values())
+    rec = {"n_included": n, "n_labels_equal": int(n_eq), "max_abs_diff_banked_numbers": worst, "bad": bad, "pass": n_eq == n and not bad,
+           "reader": str((reader_dir / "recount_e3.py").relative_to(REPO)), "reader_json": str((reader_dir / "recount_e3.json").relative_to(REPO)),
+           "reader_json_sha256": sha256(reader_dir / "recount_e3.json"),
+           "rule": "W equal element for element to the reader's ward_cut on the same rows; ari_WC, ari_WK, ari_WDoc, largest_W_share, ho0_ward within 1e-12"}
+    return rec
+
+
 def sha256(p) -> str:
     return hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
 
@@ -379,6 +450,8 @@ def main():
     ap.add_argument("--bank", default=str(REPO / "studies/instruments/results/e3/bank"))
     ap.add_argument("--out", default=str(REPO / "studies/instruments/results/e3"))
     ap.add_argument("--selfcheck", action="store_true")
+    ap.add_argument("--linkage", choices=("average", "ward"), default="average", help="ward: amendment 40's partition, written to partitions_ward.json")
+    ap.add_argument("--reader", default=str(REPO / "studies/instruments/results/e3/read"), help="ward: the reader's recount_e3.py and recount_e3.json")
     a = ap.parse_args()
     sc = selfcheck()
     print("SELFCHECK", json.dumps(sc))
@@ -387,6 +460,29 @@ def main():
     items, bank, out = json.loads(pathlib.Path(a.items).read_text()), pathlib.Path(a.bank), pathlib.Path(a.out)
     missing = [p["pole"] for p in items["poles"] if not (bank / "e3" / f"{p['pole']}.npz").exists()]
     assert not missing, f"BANK_INCOMPLETE: {len(missing)} poles without e3/<pole>.npz, e.g. {missing[:3]}"
+    if a.linkage == "ward":
+        parts = {}
+        for p in items["poles"]:
+            with np.load(bank / "e3" / f"{p['pole']}.npz") as z:
+                parts[p["pole"]] = ward_record(p, {k: z[k] for k in z.files})
+        chk = reader_check(parts, pathlib.Path(a.reader))
+        for r in parts.values():
+            r.pop("_X", None)
+        inc = [r for r in parts.values() if not r["excluded"]]
+        obj = {"spec": "studies/instruments/SPEC_instruments.md amendment 40 (E4 under a balanced partition); errata E3-a",
+               "script": "studies/instruments/scripts/driver_partition.py --linkage ward",
+               "settings": {"linkage": "ward", "rows": "A restricted to U with SPEC4's B_t columns removed (masked), each row divided by its L2 norm",
+                            "distance": "Euclidean on the normalized rows (scipy linkage(Xn, 'ward'))", "k_W": "number of clusters of C", "seed_heldout": SEED},
+               "selfcheck": sc, "inputs": {"items": str(a.items), "items_sha256": sha256(a.items), "bank": str(bank), "metrics_sha256": sha256(bank / "metrics.json")},
+               "reader_check": chk, "counts": {"poles": len(parts), "excluded": sorted(k for k, v in parts.items() if v["excluded"])},
+               "medians": {x: float(np.median([r[x] for r in inc])) for x in ("ari_WC", "ari_KC", "ari_WK", "largest_W_share")}, "poles": parts}
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "partitions_ward.json").write_text(json.dumps(obj, ensure_ascii=False) + "\n", encoding="utf-8")
+        print("WARD_READER_CHECK", json.dumps({k: chk[k] for k in ("n_included", "n_labels_equal", "max_abs_diff_banked_numbers", "pass")}),
+              "medians", json.dumps(obj["medians"]))
+        assert chk["pass"], f"the Ward partition differs from the reader's on {len(chk['bad'])} poles, e.g. {chk['bad'][:5]}"
+        print("PARTITIONS", out / "partitions_ward.json", f"{len(parts)} poles, {len(obj['counts']['excluded'])} excluded (C under 2 clusters)")
+        return
     parts = {}
     for i, p in enumerate(items["poles"]):
         with np.load(bank / "e3" / f"{p['pole']}.npz") as z:

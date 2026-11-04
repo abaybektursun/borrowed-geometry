@@ -1,0 +1,36 @@
+real inputs: {"cases": 277, "neurons": 234, "by_band": {"deep": 191, "low": 86}, "known": 20, "captures": 5855, "readouts": 3433, "forwards_A": 40046, "capture_tokens": 1400538, "readout_tokens": 9563379, "rate_tok_s": 15904.63532340687, "units_min": 11.489226020232804, "fixed_min": 5.346354100060855, "wall_min": 16.835580120293663, "gpu_h": 0.28059300200489434, "dollars": 0.6173046044107676, "known_reversed_median": 0.33999999999999997}
+tiny run: {"gates": {"B_t": {"value": 0, "pass": true, "failing_input_failed": true}, "known_number": {"pass": true, "failing_input_failed": true}, "identity": {"value": 0.0, "pass": true, "failing_input_failed": true}, "exclusion": {"value": 0, "pass": true, "failing_input_failed": true}, "own_room": {"value": 0.8891148175777929, "pass": true, "failing_input_failed": false}, "planted": {"value": 1.0, "pass": true, "failing_input_failed": true}, "samples": {"pass": true}}, "checks": {"own_overlap_min": 0.98, "proxy_overlap_min": 1.0, "aP_vs_reference_median": 0.0}, "readouts": 87, "known_number": {"median_overlap": 1.0, "failing_input_median_overlap": 0.78}, "planted_cases": 2, "other_cases": 7, "samples": 2}
+job failing input: {"gate": "B_t", "message": "B_t recomputed from this load's \u0101 differs from E1's banked B_t: 2 members"}
+job failing input: {"gate": "known_number", "message": "known number failed: median overlap 0.14"}
+job failing input: {"gate": "marked token", "message": "('L04N70+', 'A', \"the marked token differs from the items'\")"}
+verdict on the tiny bank: exit 1 - a failing input did not fail: ['own_room']
+  tiny: EXPLORATORY GATE known_number: 1.0000 -> pass (failing input D'_bank of the reversed ranks (49 - r): 0.7800 -> fails)
+  tiny: EXPLORATORY GATE known_activation: 0.0000 -> pass (failing input a_wrong at T_15: another model: 1.2312 -> fails)
+  tiny: EXPLORATORY GATE completeness: 0.0014 -> pass (failing input the wrong layer's columns: 0.4888 -> fails)
+  tiny: EXPLORATORY GATE B_t: 0 -> pass (failing input SPEC4's B_t member set: 2 -> fails)
+  tiny: EXPLORATORY GATE identity: 0.0000 -> pass (failing input D'(A)'s first member written at ā (identity_fail): 0.4052 -> fails)
+  tiny: EXPLORATORY GATE exclusion: 0 -> pass (failing input the unexcluded top 50 of A and B (own_u, cross_u): 7 -> fails)
+  tiny: EXPLORATORY GATE own_room: 0.8891 -> pass (failing input other__zero: the D'(A) of an earlier case on another neuron (the sets of a different pole): 0.4550 -> DOES NOT FAIL)
+  tiny: EXPLORATORY GATE planted: 1.0000 -> pass (failing input the same two writes into a neuron of the pole's own layer: 0.0000 -> fails)
+  tiny: EXPLORATORY GATE samples: 2 -> pass (failing input samples/e4.jsonl absent: 0 -> fails)
+  tiny: EXPLORATORY RULE R1 r(I_zero, s_proxy) 0.7267 [-1.0000, 1.0000] n 4 -> EXPLORATORY: cancelled: a failing input did not fail: ['own_room']
+  tiny: EXPLORATORY RULE R2 I_zero = 1.0002 [-5.7479, 6.7590] + 0.1419 [-7.8830, 9.0181] s_true -> EXPLORATORY: cancelled: a failing input did not fail: ['own_room']
+  fab_fit: EXPLORATORY RULE R1 r(I_zero, s_proxy) 0.9393 [0.9204, 0.9548] n 120 -> EXPLORATORY: the forecast holds
+  fab_fit: EXPLORATORY RULE R2 I_zero = 0.0750 [0.0661, 0.0849] + 1.4476 [1.4152, 1.4777] s_true -> EXPLORATORY: the program's fit generalizes
+  fab_none: EXPLORATORY RULE R1 r(I_zero, s_proxy) -0.0491 [-0.2092, 0.1169] n 120 -> EXPLORATORY: not separated
+  fab_none: EXPLORATORY RULE R2 I_zero = 0.2961 [0.2595, 0.3309] + -0.0274 [-0.1301, 0.0773] s_true -> EXPLORATORY: the program's fit does not generalize
+  fab_negative: EXPLORATORY RULE R1 r(I_zero, s_proxy) -0.9399 [-0.9555, -0.9207] n 120 -> EXPLORATORY: refuted
+  fab_negative: EXPLORATORY RULE R2 I_zero = 0.6000 [0.5888, 0.6115] + -1.4641 [-1.4995, -1.4291] s_true -> EXPLORATORY: the program's fit does not generalize
+  verdict failing input: EXPLORATORY FAILING_INPUT known_reversed: gate known_number failed, as it must; rules cancelled (exit 3)
+  verdict failing input: EXPLORATORY FAILING_INPUT activation_wrong: gate known_activation failed, as it must; rules cancelled (exit 3)
+  verdict failing input: EXPLORATORY FAILING_INPUT completeness_wrong_layer: gate completeness failed, as it must; rules cancelled (exit 3)
+  verdict failing input: EXPLORATORY FAILING_INPUT bt_spec4: gate B_t failed, as it must; rules cancelled (exit 4)
+  verdict failing input: EXPLORATORY FAILING_INPUT identity_one: gate identity failed, as it must; rules cancelled (exit 4)
+  verdict failing input: EXPLORATORY FAILING_INPUT exclusion_unexcluded: gate exclusion failed, as it must; rules cancelled (exit 4)
+  verdict failing input: EXPLORATORY FAILING_INPUT own_other: gate own_room failed, as it must; rules cancelled (exit 4)
+  verdict failing input: EXPLORATORY FAILING_INPUT planted_same_layer: gate planted failed, as it must; rules cancelled (exit 4)
+  verdict failing input: EXPLORATORY FAILING_INPUT samples_missing: gate samples failed, as it must; rules cancelled (exit 4)
+  incomplete bank: EXPLORATORY E4_BANK_INCOMPLETE: the E4 bank lacks what the spec names; nothing is computed or written. (exit 5)
+  broken gate: EXPLORATORY a failing input did not fail: ['own_room'] (exit 1)
+  figure: FIG_E4 /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/9b12fe90-628d-48c7-977a-bba6e4969df4/scratchpad/e4dry/run/figures/fig_e4.png /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/9b12fe90-628d-48c7-977a-bba6e4969df4/scratchpad/e4dry/run/figures/fig_e4.svg DRY RUN
+INSTRUMENTS_DRYRUN_E4_OK /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/9b12fe90-628d-48c7-977a-bba6e4969df4/scratchpad/e4dry/run
