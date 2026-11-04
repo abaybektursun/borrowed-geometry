@@ -1,0 +1,297 @@
+{
+ "base": {
+  "rep_token": 0.76,
+  "rep_text": 0.7267,
+  "token_only": 31,
+  "text_only": 21,
+  "text_only_examples": [
+   3,
+   5,
+   46,
+   51,
+   52
+  ],
+  "text_only_snippets": [
+   "$. Correct.\n                *   $b+c = 5-8 = -3$. Correct.\n                *   $a+c = 3-8 = -5$. Correct.\n            *   The calculation seems solid.\n\n    *   ",
+   "$: 1\n                $2^8$: 0\n                $2^7$: 1\n                $2^6$: 0\n                $2^5$: 1\n                $2^4$: 0\n                $2^3$: 0\n     ",
+   ".\n        There is a point $A$ on the circle.\n        There is a point $C$ on the circle.\n        There is a point $B$ somewhere.\n        The label \"$A$\", \"$C$\""
+  ],
+  "token_only_examples": [
+   8,
+   18,
+   19,
+   26,
+   27
+  ]
+ },
+ "E": {
+  "rep_token": 0.4433,
+  "rep_text": 0.4733,
+  "token_only": 38,
+  "text_only": 47,
+  "text_only_examples": [
+   6,
+   13,
+   16,
+   21,
+   30
+  ],
+  "text_only_snippets": [
+   ".\n        \n        Case B: $d_1 = 2$\n        $d_2 = 6$.\n        Number: 26.\n        Is 26 prime? No.\n        \n        Case C: $d_1 = 3$\n        $d_2 = 5$.\n     ",
+   "\n                    *   $\\vec{AB} = (1, 5)$.\n                    *   $\\vec{AC} = (2, 1)$.\n                    *   Sides are not parallel.\n                *   M",
+   "                                    *   Same for Party R.\n                                    *   The Independent is not a party.\n                              "
+  ],
+  "token_only_examples": [
+   9,
+   11,
+   23,
+   39,
+   50
+  ],
+  "R_text": [
+   0.2533,
+   [
+    0.1933,
+    0.3167
+   ]
+  ]
+ },
+ "D": {
+  "rep_token": 0.4533,
+  "rep_text": 0.51,
+  "token_only": 37,
+  "text_only": 54,
+  "text_only_examples": [
+   25,
+   27,
+   30,
+   33,
+   34
+  ],
+  "text_only_snippets": [
+   ".\n                    *   Wait, if $x=6$, $y$ is 10. Point is $(6,0)$.\n                    *   So the vertical distance is $|10 - 0| = 10$.\n                    ",
+   ".\n                    *   Set 1: {1,2,3}, Set 2: {4}.\n                    *   Edges: (1,4), (2,4), (3,4).\n                    *   Count = 3.\n                   ",
+   "                        *   $x$ is between $x_{min}$ and $x_{max}$.\n                        *   Vertex at $x=2/3$. Value is positive.\n                        * "
+  ],
+  "token_only_examples": [
+   0,
+   11,
+   12,
+   14,
+   23
+  ],
+  "R_text": [
+   0.2167,
+   [
+    0.1467,
+    0.2867
+   ]
+  ]
+ },
+ "A": {
+  "rep_token": 0.5233,
+  "rep_text": 0.5,
+  "token_only": 43,
+  "text_only": 36,
+  "text_only_examples": [
+   3,
+   13,
+   30,
+   47,
+   85
+  ],
+  "text_only_snippets": [
+   "$. Correct.\n            $b+c = 5-8 = -3$. Correct.\n            $a+c = 3-8 = -5$. Correct.\n            \n            So the logic holds.\n            But wait, I u",
+   "                       *   If $AC$ is a diagonal, then midpoint of $AC$ = midpoint of $BD$.\n                        *   Midpoint of $AC = (\\frac{5+7}{2}, \\frac{",
+   "                        *   At $x=3$, $P'(3) = -27 + 12 + 9 = -6$. Correct.\n                        *   Wait, is the derivative positive somewhere?\n            "
+  ],
+  "token_only_examples": [
+   4,
+   23,
+   28,
+   29,
+   32
+  ],
+  "R_text": [
+   0.2267,
+   [
+    0.1533,
+    0.2933
+   ]
+  ]
+ },
+ "P16": {
+  "rep_token": 0.67,
+  "rep_text": 0.6367,
+  "token_only": 44,
+  "text_only": 34,
+  "text_only_examples": [
+   3,
+   13,
+   19,
+   43,
+   44
+  ],
+  "text_only_snippets": [
+   "$. Correct.\n            $b+c = 5-8=-3$. Correct.\n            $a+c = 3-8=-5$. Correct.\n            \n            Wait, earlier I said \"If $a+b+c=0$, then $c = -(a",
+   "                        *   Are $BC$ and $DA$ parallel?\n                            *   Slope of $BC = -4$.\n                            *   Slope of $DA = 6/3 =",
+   " No.\nLet's try: $z^3 + 1/z^3 = z(z^2 + 1/z^2) + 1/z^2$?\n$z^4 + 1 + 1/z^3$. No.\nLet's try: $z^3 + 1/z^3 = z(z^2 + 1/z^2) + 1/z^2$?\n$z^4 + 1 + 1/z^3$. No.\nLet's t"
+  ],
+  "token_only_examples": [
+   2,
+   21,
+   23,
+   27,
+   35
+  ],
+  "R_text": [
+   0.09,
+   [
+    0.0233,
+    0.1567
+   ]
+  ]
+ },
+ "P64": {
+  "rep_token": 0.5067,
+  "rep_text": 0.5733,
+  "token_only": 34,
+  "text_only": 54,
+  "text_only_examples": [
+   1,
+   3,
+   4,
+   14,
+   27
+  ],
+  "text_only_snippets": [
+   ".\n                *   If $Area = \\frac{1}{2} b h$, then $b$ is the base? No, $h$ is altitude to base.\n                *   If we choose $b$ as the hypotenuse (le",
+   "$. Correct.\n            Row 2: $0\\cdot a + 1\\cdot b + 1\\cdot c = b+c$. Correct.\n            Row 3: $1\\cdot a + 0\\cdot b + 1\\cdot c = a+c$. Correct.\n            ",
+   "                        *   $273 = 3 \\cdot 91$.\n                        *   $91 = 7 \\cdot 13$.\n                        *   $273 = 3 \\cdot 7 \\cdot 13$.\n         "
+  ],
+  "token_only_examples": [
+   15,
+   19,
+   29,
+   39,
+   49
+  ],
+  "R_text": [
+   0.1533,
+   [
+    0.0833,
+    0.2267
+   ]
+  ]
+ },
+ "P256": {
+  "rep_token": 0.3833,
+  "rep_text": 0.4267,
+  "token_only": 36,
+  "text_only": 49,
+  "text_only_examples": [
+   1,
+   13,
+   27,
+   31,
+   33
+  ],
+  "text_only_snippets": [
+   "                      *   $AC$ is a leg. $BC$ is another leg.\n                        *   The angle at $C$ is $90^\\circ$.\n                        *   The altitu",
+   ".\n            *   Vector $\\vec{AB} = B - A$.\n            *   Vector $\\vec{AC} = C - A$.\n            *   Vector $\\vec{AD} = D - A$.\n            *   In a parallel",
+   "                        *   Since they are friends, they might not shake.\n                        *   \"Friends\" here likely refers to the sorcerers.\n           "
+  ],
+  "token_only_examples": [
+   5,
+   7,
+   15,
+   21,
+   30
+  ],
+  "R_text": [
+   0.3,
+   [
+    0.2333,
+    0.3667
+   ]
+  ]
+ },
+ "R_norm": {
+  "rep_token": 0.6667,
+  "rep_text": 0.6567,
+  "token_only": 30,
+  "text_only": 27,
+  "text_only_examples": [
+   13,
+   14,
+   16,
+   26,
+   58
+  ],
+  "text_only_snippets": [
+   ")$.\n                *   $\\vec{CD} = (x-7, y-4)$.\n                *   $\\vec{DA} = (x-5, y-3)$.\n                *   Sum of vectors: $\\vec{AB} + \\vec{BC} + \\vec{CD",
+   "(3x^3 + 4x^2 - 21x + 17) = x(3x^3 + 4x^2 - 21x + 17) - 1(3x^3 + 4x^2 - 21x + 17)$\n$= 3x^4 + 4x^3 - 21x^2 + x - (3x^3 + 4x^2 - 21x + 17)$\n$= 3x^4 + (4-3)x^3 + (-",
+   " must be seated next to each other. The 5 Republicans must be seated next to each other. The 1 Independent must be seated next to each other.\n                * "
+  ],
+  "token_only_examples": [
+   7,
+   11,
+   38,
+   50,
+   52
+  ],
+  "R_text": [
+   0.07,
+   [
+    0.0033,
+    0.14
+   ]
+  ]
+ },
+ "R_KL": {
+  "rep_token": 0.68,
+  "rep_text": 0.7167,
+  "token_only": 25,
+  "text_only": 36,
+  "text_only_examples": [
+   3,
+   21,
+   27,
+   31,
+   36
+  ],
+  "text_only_snippets": [
+   "$. OK.\n        \n        Check $a+c$:\n        $3 + (-8) = -5$. OK.\n        \n        Check $b+c$:\n        $5 + (-8) = -3$. OK.\n        \n        So $a=3, b=5, c=-8",
+   " \\neq 0$.\n        $x = -1$: $-1 + 6 - 15 + 14 = 4 \\neq 0$.\n        $x = 2$: $8 + 24 + 30 + 14 = 76 \\neq 0$.\n        $x = -2$: $-8 + 24 - 30 + 14 = 0$.\n        $",
+   ".\n        *   Constraint 1: $w_i$ shakes with $s_j$.\n        *   Constraint 2: $s_k$ shakes with $s_l$.\n        *   Constraint 3: $w_i$ shakes with $w_j$. (Wait"
+  ],
+  "token_only_examples": [
+   2,
+   41,
+   50,
+   53,
+   56
+  ],
+  "R_text": [
+   0.01,
+   [
+    -0.0533,
+    0.0767
+   ]
+  ]
+ },
+ "R4_text_E_minus_D": [
+  0.0367,
+  [
+   -0.03,
+   0.1
+  ]
+ ],
+ "R6_text_KL_minus_norm": [
+  -0.06,
+  [
+   -0.12,
+   0.0
+  ]
+ ]
+}
