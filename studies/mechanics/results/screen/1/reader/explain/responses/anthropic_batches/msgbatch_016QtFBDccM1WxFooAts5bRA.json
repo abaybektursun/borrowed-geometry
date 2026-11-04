@@ -1221,5 +1221,14 @@
    "batch": "mech-coherence",
    "id": "judge:mech:000173"
   }
- ]
+ ],
+ "collected_utc": "2026-11-04T20:14:34.683657Z",
+ "ended_at": "2026-11-04 20:14:00.600504+00:00",
+ "counts": {
+  "mech-coherence": {
+   "answers": 240,
+   "failures": 0,
+   "declined": 0
+  }
+ }
 }
