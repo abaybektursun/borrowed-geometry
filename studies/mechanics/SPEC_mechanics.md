@@ -1,0 +1,110 @@
+# MECHANICS: which neurons compute things that are not about the text's meaning?
+
+Status: **draft, 2026-11-04 13:05 CST (19:05Z), not frozen.** Freeze tag `mechanics-freeze-1` at the commit after the builder's dry run passes; no forward before it. Parents: the user's hypothesis of 2026-11-04 12:48 CST ("some neurons might be doing computation that is not clearly interpretable as regular language"), the user's instruction of 12:55 CST (keep an open mind; mine for kinds of computation nobody expects), `studies/already-clean/results/RESULTS.md` (41.5 percent of OLMo poles not understood by the explainer test), `studies/instruments/results/RESULTS.md` Results 12 to 14 (the clusterer's jobs are largely marked-token groups), `studies/reuse/results/RESULTS.md` Results 21 to 22 (heads as inputs, unreadable), `studies/instruments/SPEC_instruments.md` §11 (the coordination protocol, reused here). Written by the coordinator (Fable 5.1) for execution by Opus 5.5 subagents. The banned words of the user's order of 2026-09-08 are not used in this document.
+
+## 0. The question and the decision
+
+The audit's explainer, the clusterer and the judge all assume that a neuron's activation tracks something a person can name in language. The user's hypothesis: for some neurons that is false. The neuron computes something the network uses, but the variable it tracks has no name in ordinary language (a repeat, a position, a token piece, a bookkeeping quantity), so a reader sees a mixture and the test says "not understood".
+
+Induction heads are the known case of such a computation at the head level: find where the current token occurred earlier, copy what followed. If MLP neurons read that signal, they fire on repeated sequences of random tokens, where there is no language at all.
+
+**Decision.** If mechanics neurons exist and are over-represented among the poles the audit could not explain, the audit's "not understood" share is partly a limit of asking a language question of a mechanical neuron, and the next explainer gets a mechanical vocabulary (repeat, position, token piece) beside the linguistic one. If they are not over-represented, "not understood" stays on the explainer and the test. Either way the screen leaves a map of mechanics neurons in OLMo-3-7B for the discovery stage.
+
+## 1. Hypotheses and refuting observations
+
+| hypothesis | says | refuting observation |
+|---|---|---|
+| H_induction | some MLP neurons fire on the second pass of a repeated random-token sequence and not on the first, beyond what position alone gives | fewer than 5 neurons clear the induction line (§4 R1) |
+| H_reads-heads | those neurons read the induction heads: zeroing the top induction heads removes most of their second-pass excess | the median excess after ablation is at least 0.75 of the unablated (R2) |
+| H_mixed-text | the induction neurons' strongest corpus passages are repeated-sequence continuations, which a role-reading reader calls mixed more often than for matched neurons | the repeated-continuation rate is under 1.2 times matched neurons' (R3); the reader's coherent share is not lower (R5) |
+| H_audit | neurons with a mechanics signature are over-represented among the audit's not-understood poles | the share difference's interval contains or lies below 0 (R4) |
+| H_boring | activity on random tokens is noise: no neuron's random-token response clears a null built from independent random sets | R1's count is 0 and the position and token rules (§4) flag nothing beyond their nulls |
+
+Open-ended by design, decides nothing: the discovery stage (§6).
+
+## 2. The measurement
+
+**Model.** `allenai/Olmo-3-1025-7B` at T_15 (branch `stage1-step1413814`, revision `373bad25002f1624757a73235c5ca844c6375c25`, the harvest's), bf16, loaded as `infra/aws_pg/jobs/instruments_e1.py` loads it (REUSED `download`). Every MLP neuron of every layer: 32 × 11,008.
+
+**Inputs, generated in the job from seeds, no corpus needed.**
+- *Repeated*: 512 sequences, seed 0. Each is 128 token ids drawn uniformly from the non-special vocabulary, followed by the same 128 again (length 256). Pass 1 is positions 0 to 127, pass 2 positions 128 to 255. A BOS is prepended as the harvest did (`<|endoftext|>`, id 100257) and is not a position.
+- *Non-repeated A and B*: 2 × 512 sequences, seeds 1 and 2, 256 independent uniform ids each.
+- *Narrow-vocabulary*: 512 sequences, seed 3, 256 ids drawn uniformly from a fixed random subset of 2,048 non-special ids (so each id recurs about 64 times): the token-identity and previous-token probes.
+- *Natural*: 256 windows of 256 tokens from the W1 corpus the harvest scored (`fetch_corpus`, seed 4; the corpus sha asserted as `reuse_lowlayer.py` does), used only for the known-number gate and the samples.
+
+**Per neuron k, with s_k the neuron's scale** (the bank's T_15 `stats` 99.9th percentile of |a|, read from `../interp_research-neurons-harvest/bank/neurons/w3/grid/1/out/t15_step1413814/stats/layer_<L>.npz`; the builder states the field name):
+- induction excess E_k = [mean a_k on pass 2 − mean a_k on pass 1] / s_k on the repeated set, minus the same difference of position halves on non-repeated A (removes position). Null E′_k: the same construction with non-repeated B in the place of the repeated set (two independent random sets, so E′ is noise plus nothing).
+- position range P_k = (max − min over 8 position bins of 32 of mean a_k) / s_k on non-repeated A; null from non-repeated B with bins permuted.
+- token identity T_k = between-token-id variance / total variance of a_k on the narrow set (ids with ≥ 20 occurrences); previous-token identity U_k the same with the previous id; null: ids permuted across positions.
+- random-text activity R_k = mean |a_k| over non-repeated A / s_k.
+- weight side, no forward: the column norm ‖w_k‖ of `down_proj`, and the logit vector W_U w_k (unembedding times column): its standard deviation over the vocabulary divided by ‖w_k‖ (low means the column writes mostly outside the unembedding's range) and its mean.
+All sums accumulated online in fp32; nothing per position is stored except for the samples.
+
+**Induction heads.** On the repeated set with eager attention, per (layer, head): the mean attention weight from pass-2 position 128 + i to position i + 1 (i from 1 to 126), minus the same on non-repeated A. The top 8 heads by this score are the induction heads. **Ablation:** a second forward over the repeated set with those 8 heads' outputs set to zero (the per-head slice of the attention output before `o_proj`); E_k recomputed as E_k^abl. Failing input for the ablation: 8 random heads with scores in the bottom half, E_k^rand.
+
+**Banked passages for flagged neurons.** For up to 300 neurons in each of: top induction (by E_k above the line), top position (P_k), top token-identity, top previous-token, "unexpected" (R_k ≥ 0.3 and none of E, P, T, U above its line), and a layer-matched random set of 300 (same layer distribution as the induction set, seed 5): read the bank's T_15 `topk` for both poles, fetch the 64-before/16-after windows from the corpus (REUSED `reuse_lowlayer.py`'s readers), and write `contexts/<pole>.jsonl` with the text, the token ids of the 256-token window, the marked token and the rank. For each context, the **repeat flag**: the marked token's preceding 2-gram occurs earlier in the window followed by the same token. The neuron's repeat rate is the share of its 50 contexts with the flag.
+
+**The audit join (offline).** The 300 audited OLMo neurons (600 poles) with their class labels and pass/fail from the already-clean verdict bank (`../interp_research-neurons-explain/bank/w5/`; the analyst names the file and field) joined to the signatures by (layer, index).
+
+**The reader (key 2, today).** SPEC3's Stage 1 question verbatim, 64/16 window, Sonnet 5.5 through the Message Batches API (REUSED `studies/reuse/scripts/judge_items.py --mode coherence`, `judge_verdict.py`): 12-context sets (ranks 1 to 12) for 60 induction neurons, 60 position neurons, 60 unexpected neurons and 60 matched random neurons, plus the adopted controls (30 same-token-same-document, 30 mixed, as `studies/instruments` E0b and E3r constructed them), blind, seed 6, about 300 requests, about $1. Gate coh at 0.85 on both controls; failing input: labels permuted.
+
+## 3. Gates (value, failing input, identity)
+
+| gate | passes when | failing input |
+|---|---|---|
+| known activation | at 16 contexts of 3 banked poles the job's a_P reproduces the bank's topk.a (REUSED from E1b/E4: ratio of the median absolute difference to the median |a| under 0.05) | the next pole's bank |
+| identity | a forward with the hooks installed and no write equals the unhooked forward to 1e-6 relative | one neuron written |
+| detector | on one constructed perfect repeat, the top head's induction score is at least 0.3 and E of the top neuron is positive | the same sequence with pass 2 shuffled |
+| ablation identity | ablating zero heads reproduces E_k exactly | ablating all heads of one layer changes E_k |
+| scale | s_k read for every neuron; no zero or non-finite scale enters a ratio (such neurons counted and excluded) | none |
+| samples | `samples/mechanics.jsonl`: 10 random sequences with the activations of 5 named neurons at 8 positions; 5 flagged poles with 3 contexts each and their flags | missing → every rule cancelled |
+
+## 4. Frozen rules (three-way)
+
+- **R1 (H_induction).** Line = the 99.9th percentile of E′ over all neurons, or 0.2, whichever is larger. N_ind = the number of neurons with E_k above the line. N_ind ≥ 50 → holds; < 5 → refuted; otherwise not separated. Reported: the layer histogram of the flagged neurons against the layers of the top induction heads.
+- **R2 (H_reads-heads).** Over the top 100 neurons by E_k: the median of E_k^abl / E_k. ≤ 0.5 → holds; ≥ 0.75 → refuted; otherwise not separated. Reported beside it: the same under the random-head ablation (expected near 1).
+- **R3 (H_mixed-text, repeat flag).** Median repeat rate of the top 100 induction neurons over the median of the matched random set, bootstrap over neurons (2,000 draws, seed 0). Ratio's interval above 2 → holds; below 1.2 → refuted; otherwise not separated.
+- **R4 (H_audit).** Among the 600 audited poles: share with any mechanics flag (E, P, T or U above its line, or unexpected) in the not-understood poles minus the share in the poles whose explanation passed; bootstrap over neurons. Interval above 0 → holds; below 0 → refuted; otherwise not separated.
+- **R5 (H_mixed-text, reader).** Coherent share of induction sets minus matched random sets, bootstrap over neurons. Interval below −0.15 → holds; above 0 → refuted; otherwise not separated. Both readings are interesting: a reader who calls induction sets one role has named the mechanical rule, and that is reported as such.
+
+## 5. Predictions, written before any forward
+
+| quantity | prediction |
+|---|---|
+| N_ind | 200 [50, 1,000], concentrated after the first induction head's layer |
+| top induction heads' layers | 2 to 8 of 32 |
+| R2 median ratio | 0.4 [0.2, 0.7] |
+| R3 ratio | 4 [2, 10] |
+| share of all neurons with R_k ≥ 0.3 (active on gibberish) | 0.15 [0.05, 0.40] |
+| unexpected neurons (active, no known signature) | 2,000 [200, 20,000] |
+| R4 difference | +0.10 [0.00, 0.25] |
+| R5 difference | −0.15 [−0.30, 0.00] |
+
+## 6. The discovery stage (exploratory by design)
+
+After the rules are read: an Opus analyst opens, for each family (induction, position, token, previous-token, unexpected), the banked contexts of 20 neurons and writes what the passages have in common that is not their topic, with three quoted contexts per neuron. For the unexpected family it also plots the activation against position, against the current id and against the previous id, and names what it sees. Every named pattern becomes a `NEXT.md` entry with the observation that would refute it. Nothing here changes a rule's reading.
+
+## 7. Compute, lane and money
+
+One job, one T_15 load: 2,048 random sequences and 256 natural windows at 256 tokens (about 600k tokens) with hooks on every layer's `down_proj` input; the repeated set twice more (eager attention for the head scores; the ablation); the context fetch for up to 1,800 poles. Under 30 minutes of wall on an L40S: **0.6 GPU-h**, budget 120 minutes, on a `g6e.2xlarge` (fallback `g6e.4xlarge`) through `./infra/aws_pg/pg run` from this worktree, fresh prefix `results/mechanics/screen/<n>`, `--detach --json`, watched with `pg watch`, `metrics.json` polled, never `job.log`, the reaper deleted after a confirmed termination, the run recorded under `infra/aws_pg/operations/2026-11-04_mechanics_screen_run.md`. If AWS has no capacity on either type within two attempts, the vast lane (an H100, the user's authorization of 2026-11-04 12:54 CST) carries the same job. Cap: **1.5 GPU-h and $5 of API on key 2**, the key's credit lapsing today; the reader batch is submitted as soon as the flagged poles exist, before anything else is written up.
+
+## 8. Code: NEW and REUSED
+
+REUSED: `infra/aws_pg/jobs/instruments_e1.py` (`download`, the T_15 load, the `down_proj` input hooks and the identity assertion pattern), `infra/aws_pg/jobs/reuse_lowlayer.py` (the grid bank's `topk` readers and the corpus windows), `infra/aws_pg/jobs/neurons_harvest.py` (`fetch_corpus`), `infra/pg/neurons_corpus.py`, `infra/pg/alwayson_edit.py` (the hook-and-restore pattern), `studies/reuse/scripts/judge_items.py` and `judge_verdict.py` (coherence mode), `infra/pg/neurons_llm.py` (`run-batch`, `collect-batch`).
+
+NEW, each with a `selfcheck()` on tiny tensors and a weight-free dry run that writes samples: `infra/pg/mechanics.py` (sequence generation from seeds; online accumulators for E, P, T, U, R; the head induction score; the per-head ablation hook; the repeat flag), `infra/aws_pg/jobs/mechanics_screen.py` (the job), `infra/aws_pg/jobs/mechanics_dryrun.py`, `studies/mechanics/scripts/build_items.py` (the reader sets), `verdict_mechanics.py` (R1 to R5, every gate with `--failing-input`), `figures_mechanics.py` (one figure: E_k against layer with the line and the heads' layers; the repeat-rate contrast; the audit shares; the reader shares).
+
+## 9. Runbook
+
+1. Builder (Opus, this worktree): the NEW modules, selfchecks, dry run; `BUILD_NOTES_mechanics.md` (at most 60 lines: what was built, the dry run's printed lines verbatim, deviations, open questions). The coordinator reads the notes and freezes `mechanics-freeze-1`.
+2. The same agent as runner: launch, watch, fetch `metrics.json` and `samples/`, record the run; never score. The coordinator opens the samples and answers the three questions (is the input what the spec says; is the output in the expected format; is the scored quantity what the model produced) before any number is written down.
+3. Analyst (Opus): `verdict_mechanics.py` once, every failing input, the figure; the reader request file; the coordinator's sanity check on three requests; submit on key 2; collect; R5.
+4. Reader (Opus, fresh): recounts R1 to R5 with its own code from the bank; `READ_mechanics.md`.
+5. Discovery (Opus): §6, on the banked contexts only; `DISCOVERY_mechanics.md`.
+6. Closeout: `results/RESULTS.md` with numbered Results, the grid of §5 filled one to one, `NEXT.md`, the journal.
+
+In parallel with 1: a searcher (Opus, its own worktree) runs the literature search of §10 and prepares the audit join of §2 (the labels file and field, the 600 poles' (layer, index, sign, class, passed)).
+
+## 10. Literature search before the freeze (terms recorded in `QUERIES.md`)
+
+Under the field's names, full text read for each claim cited: induction heads (Olsson et al. 2022) and MLP neurons in induction circuits; "universal neurons" and neuron families (previous-token, position, attention-deactivation, entropy, prediction and suppression neurons; Gurnee et al. 2024, Stolfo et al. 2024); positional and n-gram neurons (Voita et al. 2023); "finding neurons in a haystack" (Gurnee et al. 2023); repetition neurons (Hiraoka and Inui 2025); copy suppression; neurons that respond to random or shuffled input; "polysemantic neurons explained by non-semantic features"; whether any work ties such neuron families to explanation failure in automated interpretability. A hole in three papers is not a hole in the literature; each search gets at least three reformulations.
