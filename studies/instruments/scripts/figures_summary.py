@@ -306,7 +306,7 @@ def main():
     a6.set_xlabel("s_proxy: shared fraction of the two proxy top-50 sets (weights × mean |a| × s_l)", color=INK, fontsize=8.5)
     a6.set_ylabel("I: cross fall / own fall (side A)", color=INK, fontsize=8.5)
     a6.legend(frameon=False, fontsize=7.5, loc="upper left")
-    a6.set_title(f"A6 (exploratory). a collateral forecast from one background forward and the weights\nr(I, s_proxy) {R14['point']:.2f}; "
+    a6.set_title(f"A6 (exploratory). a collateral forecast from the weights and the side's mean activations (no attribution forward)\nr(I, s_proxy) {R14['point']:.2f}; "
                  f"r(I, s_true) {st['point']:.2f}", loc="left", fontsize=9.5, color=INK)
     sl, ic, m2 = R2e4["slope"], R2e4["intercept"], V4["reported"]["R2_under_mean"]
     miss = lambda d, x: max(d["lo"] - x, x - d["hi"], 0.0)
