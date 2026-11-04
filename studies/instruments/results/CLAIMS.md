@@ -27,4 +27,8 @@
 | I23 | Neither model has a generic term (G(mean) 0.005 and 0.002; null ≈ 0.004 under every value); H_model refuted | REFUTED (H_model) | `results/e1b/verdict_e1b.json` R5 |
 | I24 | E2: the product ranking is stable across halves (overlap 106 of 128) and recovers 72 of the editor's 128 | PENDING (rank stage banked; verdict after the full run) | `results/instruments/e2/1/out/rank/metrics.json` (S3) |
 | I25 | E2: the editor's edit lowers the repetition share by 0.40 on the pilot's 50 problems | PENDING (full run) | `out/pilot/metrics.json` (S3) |
-| I26 | E4: not run under its frozen condition; an exploratory Ward-defined run is decided at closeout | PENDING decision | spec errata E3-f |
+| I26 | E4 (exploratory, Ward clusters, zero with the global exclusion): the shared-driver fraction forecasts the collateral ratio, r(I, s_proxy) 0.808 [0.759, 0.849], r(I, s_true) 0.868 | EXPLORATORY (holds by its rule) | `results/e4/verdict_e4.json` R1 |
+| I27 | E4: the fit I = 0.040 + 1.553 s_true against the program's 0.08 + 1.45 (slope interval [1.453, 1.671]) | EXPLORATORY ("does not generalize" by 0.003 on the slope) | `results/e4/verdict_e4.json` R2 |
+| I28 | E4: the |ā| variant of the proxy predicts at 0.345; the side's own mean activations are what the proxy needs | EXPLORATORY | `results/e4/verdict_e4.json` reported |
+| I29 | E1b (read): gemma's outlier members carry a tail term (p95 0.235 → 0.060 with the exclusion) and a zero-value term (p95 0.711 unexcluded) | HOLDS | `results/e1b/read/READ_e1b.md` items 11, 12 |
+| I30 | E1: three unexcluded 95th percentiles (0.661, 0.449, 0.472) sit on a floating-point tie; exact 0.575, 0.445, 0.447 | HOLDS (correction) | `results/e1b/read/READ_e1b.md` item 18 |

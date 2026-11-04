@@ -1,16 +1,15 @@
 # STATE — INSTRUMENTS study (coordinator's one page; rewritten at every stage boundary)
 
-Updated 2026-11-03 18:10 CST. Roster {E0, E0b, E1, E3, E3-reader, E2-pilot, E2-full, E1b, E4}: read 7 (E0 cancelled by its gate; E0b; E1; E3; E3r; E2-pilot; E1b) / in flight (E2 m1 generating base/E/D; m2 and m3 launching) / E4: frozen condition failed, exploratory run decided at closeout.
+Updated 2026-11-03 21:45 CST. Roster {E0, E0b, E1, E3, E3-reader, E2-pilot, E2-full, E1b, E4}: read 8 (E0 cancelled by its gate; E0b; E1; E3; E3r; E2-pilot; E1b; E4 exploratory) / in flight 1 (E2 manifest 3: P256, R_norm, R_KL) / E2-full's verdict waits for it.
 
 ## Open jobs
-- E2 manifest 1 on `i-084dca2412e652d53` (reaper 03:34Z): gen base, E, D (300 each) after the pilot; watch in the background.
-- E2 manifests 2 and 3: a background launch loop retries every minute until the vCPU quota admits them (E1b ended 23:50Z); their prefixes `results/instruments/e2/1_m2`, `1_m3`.
-- No agent running. API spend $5.19 (key 2, remaining $190.78). GPU done: E1 0.64 h, E3 0.15 h, E1b 0.43 h; live: E2.
+- E2 manifest 3 on `i-042d8bc52801b0e80` (g6e.2xlarge, prefix `results/instruments/e2/1_m3`, launched 03:09Z, reaper 06:48Z); watch in the background. Six of nine arms banked locally under `results/e2/{1,1_m2}`.
+- No agent running. API spend $5.19 (key 2, remaining $190.78). GPU done: E1 0.64 h, E3 0.15 h, E1b 0.43 h, E2 m1 about 4.3 h, m2 about 3.2 h, E4 about 0.3 h; live: E2 m3.
 
 ## Next action
-1. On the launch loop's report: record the m2/m3 instance ids in the operations record; arm watches.
-2. On E2's three STATUS markers: pull the banks, `verdict_e2.py` once, failing inputs, recount R2 and R3 from `generations/*.jsonl`, fig_e2, record; a fresh Opus reader for E1b and E2 together; RESULTS E2 and A3/A4; errata.
-3. Closeout: grid §14 filled; README; NEXT; `studies/reuse/NOTE_high_background.md` Addendum 4; fig_summary; CLAIMS retagged; the E4 decision (exploratory under Ward if the cap allows: expected total so far 1.2 + 8 = about 9.4 GPU-h with E2's three manifests); mirror push.
+1. On manifest 3's STATUS: pull `1_m3`; `verdict_e2.py` once over the three prefixes; failing inputs; the coordinator's recount (`scratchpad instruments/recount_e2.py`); fig_e2; the E2 record in the spec ("After freeze 2: E2 unblinded"); RESULTS E2 and A3/A4; journal; delete the reaper; audit.
+2. Launch the E2+E4 reader (brief at the scratchpad `instruments/brief_read_e2.md`; worktree `../interp_research-inst-read3` exists); apply its errata.
+3. Closeout: the grid §14 filled one to one; CLAIMS retagged; NEXT.md; README cost line; fig_summary (a small builder task: the four primary rules side by side with their lines); the Olmo method note already carries Addendum 4; mirror push of main; final journal entry; `pg audit` clean.
 
 ## Open questions
-- Olmo-3's generic term is model-specific (E1b); its cause is open.
+- E2's accuracy is cap-censored (amendment 13); a 32k vLLM confirmatory is the named successor if R2 holds.
