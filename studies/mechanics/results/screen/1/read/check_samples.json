@@ -1,0 +1,1324 @@
+{
+ "kinds": {
+  "sequence": 10,
+  "natural": 2,
+  "pole": 5
+ },
+ "sequence_rows": [
+  {
+   "set": "rep",
+   "index": 0,
+   "len": 256,
+   "pass2_equals_pass1": true,
+   "n_positions_equal_between_halves": 128,
+   "bos_inside": false,
+   "max_id": 99938,
+   "n_distinct": 128,
+   "tokens_at_pass1_equal_pass2": true,
+   "neurons": [
+    {
+     "name": "top_E",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0026,
+      -0.3027,
+      -0.6172,
+      -0.3984,
+      0.1553,
+      0.1826,
+      -0.0081,
+      0.0228
+     ]
+    },
+    {
+     "name": "top_P",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.2383,
+      0.4688,
+      0.4062,
+      0.0459,
+      0.5938,
+      0.5273,
+      0.4434,
+      0.0464
+     ]
+    },
+    {
+     "name": "top_T",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.0019,
+      -0.0005,
+      -0.0087,
+      0.0025,
+      0.0035,
+      0.0008,
+      -0.0085,
+      0.0029
+     ]
+    },
+    {
+     "name": "top_U",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0447,
+      0.0747,
+      0.0046,
+      0.0142,
+      0.0459,
+      0.0693,
+      0.0039,
+      0.0067
+     ]
+    },
+    {
+     "name": "top_F",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -5.0312,
+      -0.1465,
+      -0.1611,
+      -0.0028,
+      -1.3828,
+      -0.4219,
+      0.0089,
+      -0.1182
+     ]
+    }
+   ]
+  },
+  {
+   "set": "rep",
+   "index": 1,
+   "len": 256,
+   "pass2_equals_pass1": true,
+   "n_positions_equal_between_halves": 128,
+   "bos_inside": false,
+   "max_id": 99699,
+   "n_distinct": 128,
+   "tokens_at_pass1_equal_pass2": true,
+   "neurons": [
+    {
+     "name": "top_E",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0359,
+      -0.7891,
+      -0.291,
+      -0.3555,
+      0.1689,
+      0.0674,
+      0.014,
+      -0.0208
+     ]
+    },
+    {
+     "name": "top_P",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0933,
+      0.6094,
+      0.1729,
+      0.4336,
+      0.4121,
+      0.6289,
+      0.1826,
+      0.4297
+     ]
+    },
+    {
+     "name": "top_T",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0147,
+      0.0016,
+      0.0106,
+      -0.0052,
+      0.0259,
+      0.0037,
+      0.0126,
+      -0.0039
+     ]
+    },
+    {
+     "name": "top_U",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0549,
+      0.0284,
+      0.0197,
+      0.0037,
+      0.0383,
+      0.0221,
+      0.0127,
+      0.0009
+     ]
+    },
+    {
+     "name": "top_F",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -4.9688,
+      -0.1807,
+      -0.0366,
+      -0.03,
+      0.0039,
+      -0.2002,
+      0.0469,
+      0.0038
+     ]
+    }
+   ]
+  },
+  {
+   "set": "rep",
+   "index": 2,
+   "len": 256,
+   "pass2_equals_pass1": true,
+   "n_positions_equal_between_halves": 128,
+   "bos_inside": false,
+   "max_id": 99853,
+   "n_distinct": 128,
+   "tokens_at_pass1_equal_pass2": true,
+   "neurons": [
+    {
+     "name": "top_E",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.1113,
+      -0.5781,
+      -0.5547,
+      -0.5664,
+      0.0349,
+      0.0251,
+      0.0383,
+      0.033
+     ]
+    },
+    {
+     "name": "top_P",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.2754,
+      0.3398,
+      0.3477,
+      0.75,
+      0.6328,
+      0.3633,
+      0.334,
+      0.7539
+     ]
+    },
+    {
+     "name": "top_T",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.0154,
+      0.0019,
+      -0.0007,
+      0.0123,
+      -0.0109,
+      0.0031,
+      0.0009,
+      0.0132
+     ]
+    },
+    {
+     "name": "top_U",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0061,
+      0.006,
+      0.0579,
+      -0.0091,
+      -0.0011,
+      0.0024,
+      0.041,
+      -0.003
+     ]
+    },
+    {
+     "name": "top_F",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -5.125,
+      -0.6328,
+      -0.0381,
+      -0.0248,
+      -0.1631,
+      0.0167,
+      0.0018,
+      -0.0165
+     ]
+    }
+   ]
+  },
+  {
+   "set": "rep",
+   "index": 3,
+   "len": 256,
+   "pass2_equals_pass1": true,
+   "n_positions_equal_between_halves": 128,
+   "bos_inside": false,
+   "max_id": 99583,
+   "n_distinct": 127,
+   "tokens_at_pass1_equal_pass2": true,
+   "neurons": [
+    {
+     "name": "top_E",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0117,
+      -0.0962,
+      -0.4082,
+      -1.0156,
+      0.373,
+      0.1167,
+      0.1006,
+      0.0056
+     ]
+    },
+    {
+     "name": "top_P",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.1875,
+      0.2871,
+      0.418,
+      0.1045,
+      -0.2412,
+      0.4434,
+      0.4727,
+      0.0928
+     ]
+    },
+    {
+     "name": "top_T",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0081,
+      -0.0574,
+      -0.0054,
+      0.0014,
+      0.0154,
+      -0.0547,
+      -0.0032,
+      0.002
+     ]
+    },
+    {
+     "name": "top_U",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0092,
+      0.0032,
+      0.0064,
+      0.0684,
+      0.0197,
+      0.0017,
+      -0.0005,
+      0.0566
+     ]
+    },
+    {
+     "name": "top_F",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.5273,
+      -0.0684,
+      0.0068,
+      0.0014,
+      -0.3984,
+      0.0078,
+      -0.082,
+      0.1875
+     ]
+    }
+   ]
+  },
+  {
+   "set": "A",
+   "index": 0,
+   "len": 256,
+   "pass2_equals_pass1": false,
+   "n_positions_equal_between_halves": 0,
+   "bos_inside": false,
+   "max_id": 100060,
+   "n_distinct": 255,
+   "tokens_at_pass1_equal_pass2": false,
+   "neurons": [
+    {
+     "name": "top_E",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0447,
+      -0.293,
+      -0.5742,
+      -0.8047,
+      -0.5781,
+      -0.1758,
+      -0.6484,
+      -0.5938
+     ]
+    },
+    {
+     "name": "top_P",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.21,
+      0.7656,
+      -0.1035,
+      0.2402,
+      0.2988,
+      -0.5078,
+      0.4297,
+      0.5352
+     ]
+    },
+    {
+     "name": "top_T",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.004,
+      0.0131,
+      -0.0082,
+      0.0114,
+      0.0085,
+      -0.0025,
+      -0.0132,
+      0.0066
+     ]
+    },
+    {
+     "name": "top_U",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0356,
+      -0.0004,
+      0.1011,
+      0.0071,
+      0.0106,
+      0.0408,
+      0.0036,
+      0.033
+     ]
+    },
+    {
+     "name": "top_F",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -4.9062,
+      -0.2012,
+      -0.4805,
+      -0.4844,
+      -0.1143,
+      -0.126,
+      -0.0266,
+      -0.0042
+     ]
+    }
+   ]
+  },
+  {
+   "set": "A",
+   "index": 1,
+   "len": 256,
+   "pass2_equals_pass1": false,
+   "n_positions_equal_between_halves": 0,
+   "bos_inside": false,
+   "max_id": 100158,
+   "n_distinct": 256,
+   "tokens_at_pass1_equal_pass2": false,
+   "neurons": [
+    {
+     "name": "top_E",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.0327,
+      -0.3184,
+      -0.3438,
+      -0.4785,
+      -0.8281,
+      -0.2832,
+      -0.5078,
+      -0.5625
+     ]
+    },
+    {
+     "name": "top_P",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.2773,
+      0.4238,
+      0.2207,
+      0.6719,
+      0.7695,
+      0.4902,
+      0.1914,
+      0.1592
+     ]
+    },
+    {
+     "name": "top_T",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0011,
+      -0.0038,
+      0.0195,
+      -0.001,
+      0.0195,
+      0.0135,
+      0.0027,
+      0.0293
+     ]
+    },
+    {
+     "name": "top_U",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.0039,
+      0.0089,
+      0.0026,
+      0.0013,
+      0.0447,
+      0.0159,
+      0.0046,
+      0.014
+     ]
+    },
+    {
+     "name": "top_F",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -6.75,
+      -0.1729,
+      -0.1533,
+      -0.3535,
+      -0.0315,
+      0.0014,
+      -0.1523,
+      0.0047
+     ]
+    }
+   ]
+  },
+  {
+   "set": "B",
+   "index": 0,
+   "len": 256,
+   "pass2_equals_pass1": false,
+   "n_positions_equal_between_halves": 0,
+   "bos_inside": false,
+   "max_id": 100212,
+   "n_distinct": 256,
+   "tokens_at_pass1_equal_pass2": false,
+   "neurons": [
+    {
+     "name": "top_E",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.024,
+      -0.5625,
+      -0.2969,
+      -0.4141,
+      -0.3496,
+      -0.5234,
+      -0.582,
+      -0.5625
+     ]
+    },
+    {
+     "name": "top_P",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.2539,
+      0.2734,
+      0.6055,
+      0.6367,
+      0.2109,
+      0.5781,
+      0.377,
+      0.6445
+     ]
+    },
+    {
+     "name": "top_T",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0078,
+      -0.0036,
+      0.0006,
+      -0.0039,
+      0.007,
+      0.0037,
+      0.0097,
+      0.0061
+     ]
+    },
+    {
+     "name": "top_U",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.0018,
+      -0.0059,
+      0.0172,
+      0.0194,
+      0.0096,
+      0.0005,
+      0.0023,
+      0.0116
+     ]
+    },
+    {
+     "name": "top_F",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.7266,
+      -0.2324,
+      -0.1299,
+      -0.0815,
+      -0.0386,
+      0.0194,
+      0.0003,
+      -0.0103
+     ]
+    }
+   ]
+  },
+  {
+   "set": "B",
+   "index": 1,
+   "len": 256,
+   "pass2_equals_pass1": false,
+   "n_positions_equal_between_halves": 0,
+   "bos_inside": false,
+   "max_id": 99582,
+   "n_distinct": 256,
+   "tokens_at_pass1_equal_pass2": false,
+   "neurons": [
+    {
+     "name": "top_E",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.0544,
+      -0.6133,
+      -0.6016,
+      -0.2578,
+      -0.3223,
+      -0.3398,
+      -0.5508,
+      -0.3008
+     ]
+    },
+    {
+     "name": "top_P",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.291,
+      0.3379,
+      0.4961,
+      0.3633,
+      0.1846,
+      0.7148,
+      -0.291,
+      0.3594
+     ]
+    },
+    {
+     "name": "top_T",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.0001,
+      -0.0071,
+      0.0071,
+      -0.0287,
+      -0.0015,
+      -0.0309,
+      0.0024,
+      0.0059
+     ]
+    },
+    {
+     "name": "top_U",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0069,
+      0.001,
+      0.0552,
+      0.0635,
+      0.009,
+      -0.0044,
+      -0.004,
+      0.0967
+     ]
+    },
+    {
+     "name": "top_F",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -2.6094,
+      -0.4219,
+      -0.1113,
+      -0.0095,
+      -0.0598,
+      -0.0723,
+      0.0054,
+      -0.0532
+     ]
+    }
+   ]
+  },
+  {
+   "set": "narrow",
+   "index": 0,
+   "len": 256,
+   "pass2_equals_pass1": false,
+   "n_positions_equal_between_halves": 0,
+   "bos_inside": false,
+   "max_id": 98848,
+   "n_distinct": 241,
+   "all_ids_in_narrow_subset": true,
+   "tokens_at_pass1_equal_pass2": false,
+   "neurons": [
+    {
+     "name": "top_E",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.1045,
+      -0.3438,
+      -0.6836,
+      -0.4531,
+      -0.6367,
+      -0.6406,
+      -0.3379,
+      -0.4883
+     ]
+    },
+    {
+     "name": "top_P",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.1982,
+      0.1045,
+      0.7227,
+      0.3047,
+      0.1475,
+      0.8945,
+      0.543,
+      0.416
+     ]
+    },
+    {
+     "name": "top_T",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.0107,
+      -0.0003,
+      0.0055,
+      -0.0105,
+      -0.011,
+      -0.0012,
+      0.0096,
+      0.0243
+     ]
+    },
+    {
+     "name": "top_U",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0099,
+      0.0124,
+      0.0132,
+      -0.0003,
+      0.0019,
+      0.0008,
+      -0.0259,
+      0.0214
+     ]
+    },
+    {
+     "name": "top_F",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -2.3125,
+      -0.0557,
+      0.0033,
+      0.0325,
+      -0.0125,
+      0.0153,
+      -0.085,
+      -0.0231
+     ]
+    }
+   ]
+  },
+  {
+   "set": "narrow",
+   "index": 1,
+   "len": 256,
+   "pass2_equals_pass1": false,
+   "n_positions_equal_between_halves": 0,
+   "bos_inside": false,
+   "max_id": 100227,
+   "n_distinct": 239,
+   "all_ids_in_narrow_subset": true,
+   "tokens_at_pass1_equal_pass2": false,
+   "neurons": [
+    {
+     "name": "top_E",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.2266,
+      -0.2344,
+      -0.2988,
+      -0.6719,
+      -0.6836,
+      -0.3379,
+      -0.5156,
+      -0.5312
+     ]
+    },
+    {
+     "name": "top_P",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0466,
+      0.0859,
+      0.4473,
+      -0.0072,
+      0.1157,
+      0.6211,
+      0.1367,
+      0.5508
+     ]
+    },
+    {
+     "name": "top_T",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0043,
+      0.0031,
+      0.0028,
+      0.0071,
+      0.008,
+      0.003,
+      0.0052,
+      -0.0179
+     ]
+    },
+    {
+     "name": "top_U",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.0001,
+      0.0037,
+      0.0,
+      -0.0055,
+      0.0198,
+      0.0791,
+      0.0101,
+      0.0021
+     ]
+    },
+    {
+     "name": "top_F",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -2.7812,
+      -0.1157,
+      -0.0679,
+      -0.0052,
+      0.0337,
+      -0.0391,
+      -0.0001,
+      -0.0598
+     ]
+    }
+   ]
+  },
+  {
+   "set": "natural",
+   "index": 6165,
+   "len": 256,
+   "pass2_equals_pass1": false,
+   "n_positions_equal_between_halves": 1,
+   "bos_inside": true,
+   "max_id": 100257,
+   "n_distinct": 147,
+   "tokens_at_pass1_equal_pass2": false,
+   "neurons": [
+    {
+     "name": "top_E",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0413,
+      -0.0247,
+      0.0024,
+      -0.0361,
+      -0.0315,
+      -0.0012,
+      -0.0054,
+      -0.0001
+     ]
+    },
+    {
+     "name": "top_P",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.0003,
+      -0.0017,
+      -0.0034,
+      0.0012,
+      0.0046,
+      0.0,
+      0.0025,
+      0.002
+     ]
+    },
+    {
+     "name": "top_T",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.0002,
+      0.0001,
+      0.0045,
+      -0.0003,
+      -0.0057,
+      0.0001,
+      -0.0066,
+      -0.0001
+     ]
+    },
+    {
+     "name": "top_U",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0371,
+      -0.0044,
+      0.0129,
+      0.011,
+      0.0081,
+      0.0097,
+      0.0019,
+      -0.0002
+     ]
+    },
+    {
+     "name": "top_F",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -1.0391,
+      -0.0135,
+      -0.0201,
+      -0.3496,
+      0.0188,
+      0.0162,
+      -0.3008,
+      -0.001
+     ]
+    }
+   ]
+  },
+  {
+   "set": "natural",
+   "index": 6299,
+   "len": 256,
+   "pass2_equals_pass1": false,
+   "n_positions_equal_between_halves": 1,
+   "bos_inside": false,
+   "max_id": 92848,
+   "n_distinct": 153,
+   "tokens_at_pass1_equal_pass2": false,
+   "neurons": [
+    {
+     "name": "top_E",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.0099,
+      -0.0591,
+      -0.0114,
+      -0.0106,
+      0.0408,
+      -0.0153,
+      -0.0208,
+      -0.0303
+     ]
+    },
+    {
+     "name": "top_P",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0041,
+      0.0028,
+      -0.0035,
+      -0.0168,
+      0.0156,
+      -0.0081,
+      0.0001,
+      -0.0
+     ]
+    },
+    {
+     "name": "top_T",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.0023,
+      -0.001,
+      -0.0029,
+      0.0026,
+      -0.0017,
+      -0.0011,
+      -0.0002,
+      0.0001
+     ]
+    },
+    {
+     "name": "top_U",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      0.0025,
+      0.0019,
+      -0.0074,
+      0.0178,
+      -0.0022,
+      -0.001,
+      -0.0024,
+      -0.0048
+     ]
+    },
+    {
+     "name": "top_F",
+     "s_equal_bank": true,
+     "a_over_s_consistent": 0.0,
+     "E_equal_bank": true,
+     "a": [
+      -0.4902,
+      -0.1494,
+      0.0282,
+      -0.4121,
+      -0.2812,
+      -0.1289,
+      -0.016,
+      0.0184
+     ]
+    }
+   ]
+  }
+ ],
+ "sequence_summary": {
+  "n_rep": 4,
+  "rep_all_pass2_equal_pass1": true,
+  "non_rep_any_pass2_equal_pass1": false,
+  "non_rep_max_positions_equal": 1,
+  "A_row0_differs_B_row0": true
+ },
+ "pole_rows": [
+  {
+   "pole": "L12N10523+",
+   "families": [
+    "induction",
+    "position"
+   ],
+   "n_contexts": 3,
+   "contexts_equal_jsonl": true,
+   "signatures_equal_bank": {
+    "E": true,
+    "E_early": true,
+    "E_abl": true,
+    "P": true,
+    "T": true,
+    "U": true,
+    "F": true,
+    "R": true
+   },
+   "repeat": [
+    false,
+    false,
+    false
+   ],
+   "E": 1.8794172459315217,
+   "E_abl": 1.5895021128461713,
+   "first_context": "4:25 Dourn:\nThe authoritative point of view, curiously..\n\n14.03.2013 at 09:24 Ar[[ash]]ill:\nI apologise, but, in my opinion, yo"
+  },
+  {
+   "pole": "L00N6325+",
+   "families": [
+    "position"
+   ],
+   "n_contexts": 3,
+   "contexts_equal_jsonl": true,
+   "signatures_equal_bank": {
+    "E": true,
+    "E_early": true,
+    "E_abl": true,
+    "P": true,
+    "T": true,
+    "U": true,
+    "F": true,
+    "R": true
+   },
+   "repeat": [
+    true,
+    false,
+    false
+   ],
+   "E": -0.1450187214888059,
+   "E_abl": -0.1450187214888059,
+   "first_context": "         {\n                this.receive_event_args_pool.Push(token.receive_event[[_args]]);\n            }\n\n            if(this.se"
+  },
+  {
+   "pole": "L00N10569+",
+   "families": [
+    "token"
+   ],
+   "n_contexts": 3,
+   "contexts_equal_jsonl": true,
+   "signatures_equal_bank": {
+    "E": true,
+    "E_early": true,
+    "E_abl": true,
+    "P": true,
+    "T": true,
+    "U": true,
+    "F": true,
+    "R": true
+   },
+   "repeat": [
+    false,
+    false,
+    false
+   ],
+   "E": -0.006301671969451041,
+   "E_abl": -0.006301671969451041,
+   "first_context": "eel;\n\n\tfunction setSrcToBackground(img) {\n\t\tvar transparentPNG = \"data:image/png[[;base]]64,iVBORw0KGgoAAAANSUhEUgAAAAEAAA"
+  },
+  {
+   "pole": "L06N4098+",
+   "families": [
+    "prevtoken"
+   ],
+   "n_contexts": 3,
+   "contexts_equal_jsonl": true,
+   "signatures_equal_bank": {
+    "E": true,
+    "E_early": true,
+    "E_abl": true,
+    "P": true,
+    "T": true,
+    "U": true,
+    "F": true,
+    "R": true
+   },
+   "repeat": [
+    false,
+    true,
+    false
+   ],
+   "E": -0.005536797478431936,
+   "E_abl": -0.005536797478431936,
+   "first_context": "d SaveSpec<T>(MySqlConnection connection, Guid unitId, int id, int specId, Specs[[.Spec]]ification spec, \n            T min =defa"
+  },
+  {
+   "pole": "L23N4399+",
+   "families": [
+    "first"
+   ],
+   "n_contexts": 3,
+   "contexts_equal_jsonl": true,
+   "signatures_equal_bank": {
+    "E": true,
+    "E_early": true,
+    "E_abl": true,
+    "P": true,
+    "T": true,
+    "U": true,
+    "F": true,
+    "R": true
+   },
+   "repeat": [
+    false,
+    true,
+    false
+   ],
+   "E": -0.0021454437672004333,
+   "E_abl": 0.006741719340931441,
+   "first_context": "\nGrilling Oxtails: A Mouthwatering Story and 5 Tips for Perfect[[ Results]] [Ultimate Guide]\n\nWhat is Oxtails on th"
+  }
+ ],
+ "known_activation": [
+  {
+   "pole": "L02N9862+",
+   "rank": 0,
+   "tok_equal_harvest": true,
+   "a_bank_equal_harvest": true,
+   "a_job": 0.29296875,
+   "a_bank": 0.29192402958869934,
+   "rel_diff": 0.0035787407181676603
+  },
+  {
+   "pole": "L02N9862+",
+   "rank": 1,
+   "tok_equal_harvest": true,
+   "a_bank_equal_harvest": true,
+   "a_job": 0.27734375,
+   "a_bank": 0.2784157395362854,
+   "rel_diff": 0.0038503194469926513
+  },
+  {
+   "pole": "L16N9519+",
+   "rank": 0,
+   "tok_equal_harvest": true,
+   "a_bank_equal_harvest": true,
+   "a_job": 13.0625,
+   "a_bank": 12.965133666992188,
+   "rel_diff": 0.007509859559388619
+  },
+  {
+   "pole": "L16N9519+",
+   "rank": 1,
+   "tok_equal_harvest": true,
+   "a_bank_equal_harvest": true,
+   "a_job": 12.0,
+   "a_bank": 12.015710830688477,
+   "rel_diff": 0.0013075240333140043
+  },
+  {
+   "pole": "L30N9023+",
+   "rank": 0,
+   "tok_equal_harvest": true,
+   "a_bank_equal_harvest": true,
+   "a_job": 33.5,
+   "a_bank": 33.570926666259766,
+   "rel_diff": 0.002112740793987376
+  },
+  {
+   "pole": "L30N9023+",
+   "rank": 1,
+   "tok_equal_harvest": true,
+   "a_bank_equal_harvest": true,
+   "a_job": 32.5,
+   "a_bank": 32.624942779541016,
+   "rel_diff": 0.0038296704575177614
+  }
+ ],
+ "known_activation_max_rel_diff": 0.007509859559388619
+}
