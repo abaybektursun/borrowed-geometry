@@ -38,3 +38,7 @@
 | I29 | E1b (read): gemma's outlier members carry a tail term (p95 0.235 → 0.060 with the exclusion) and a zero-value term (p95 0.711 unexcluded) | HOLDS | `results/e1b/read/READ_e1b.md` items 11, 12 |
 | I30 | E1: three unexcluded 95th percentiles (0.661, 0.449, 0.472) sit on a floating-point tie; exact 0.575, 0.445, 0.447 | HOLDS (correction) | `results/e1b/read/READ_e1b.md` item 18 |
 | I40 | E1b code audit: no bug (six hypotheses); the cross push on gemma is bidirectional (per-context 0.037, signed mean 0.003) and the term is indirect on every model (Olmo 47× its first-order value); Olmo keeps a BOS, so BOS is not the difference | HOLDS | `results/e1b/read/BUGCHECK_e1b.md` |
+| I41 | E5 T2: writing only at the marked token leaves a cross fall of 0.005 [0.002, 0.010] (free 0.074): the term travels through the other window positions | HOLDS | `results/e5/verdict_e5.json` |
+| I42 | E5 T1: holding the readers' inputs at the clean per-token scale removes 0.025 [0.015, 0.037] of the 0.074 term (C_T1 0.043) | NOT SEPARATED (a third removed) | same |
+| I43 | E5 T4: E1b's construction on Olmo-3 gives N 0.128 [0.086, 0.220]; the construction is not the difference; Olmo-3 is a special case | HOLDS | same |
+| I44 | E5 T5: Olmo's always-on members write a median 0.90 of the residual RMS against 0.087 (gemma) and 0.113 (Qwen) | HOLDS (reported) | same |

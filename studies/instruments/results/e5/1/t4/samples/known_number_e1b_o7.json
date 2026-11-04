@@ -1,0 +1,95 @@
+{
+ "L01N369+": {
+  "known_ratio": 0.0,
+  "wrong_ratio": 0.13507436766101827,
+  "err_g_median": 0.0016058295732364058,
+  "err_u_median": 0.0013377482537180185,
+  "wrong_layer_err_g_median": 0.058029986917972565,
+  "wrong_layer_err_u_median": 0.03436557948589325,
+  "r_median": 1.0,
+  "samples": [
+   {
+    "tok": 26358807,
+    "doc": 18806,
+    "pos": 477,
+    "before": " If that experience hadn't been public, I never would have spoken of it, because I never would want my kids to know that happened. Unfortunately, they will know that happened.\"\n\nIn August, a judge dismissed Jason's request to move their two children from Los Angeles to New York. In the filing, the actor also",
+    "token": " apolog",
+    "after": "ised for any upset the method in which the papers were served caused his former partner",
+    "a_ours": 0.6283476948738098,
+    "a_bank": 0.6283476948738098
+   },
+   {
+    "tok": 25922836,
+    "doc": 18542,
+    "pos": 42,
+    "before": "Fans Walk Out Of Elvis Show\n\nFans of Elvis were left furious and upset when a special Elvis concert played at the Caird Hall, Dundee. And now the creator of Elvis Presley \u2014 On Stage has",
+    "token": " apolog",
+    "after": "ised and admitted full responsibility for the problems that led to fans walking out mid-\n\n",
+    "a_ours": 0.5921561121940613,
+    "a_bank": 0.5921561121940613
+   }
+  ]
+ },
+ "L11N10245+": {
+  "known_ratio": 0.0,
+  "wrong_ratio": 0.6845843838482993,
+  "err_g_median": 0.0007226606830954552,
+  "err_u_median": 0.0009669968276284635,
+  "wrong_layer_err_g_median": 0.1808527112007141,
+  "wrong_layer_err_u_median": 0.31478404998779297,
+  "r_median": 1.0,
+  "samples": [
+   {
+    "tok": 20287565,
+    "doc": 13825,
+    "pos": 301,
+    "before": ".Example(features=tf.train.Features(feature={\n      'words': tf.train.Feature(int64_list=tf.train.Int64List(value=word_list)),\n      'label': tf.train.Feature(int64_list=tf.train.Int64List(value=label)),\n    }))\n    writer.write(example.SerializeToString())\n  writer.close()\n\n\ndef read_and_decode(tf",
+    "token": "records",
+    "after": "_path):\n  print 'Read record from ' + tfrecords_path\n  filename",
+    "a_ours": 0.7518059611320496,
+    "a_bank": 0.7518059611320496
+   },
+   {
+    "tok": 10089681,
+    "doc": 6812,
+    "pos": 16,
+    "before": "#!/usr/bin/env python\nimport sys\nlist1=[]\nfor line in sys",
+    "token": ".stdin",
+    "after": ":\n\tline=line.strip()\n\twords=line.split(\"\\n\")\n\tlist1.append(words",
+    "a_ours": 0.6449170112609863,
+    "a_bank": 0.6449170112609863
+   }
+  ]
+ },
+ "L23N1430+": {
+  "known_ratio": 0.0,
+  "wrong_ratio": 8.506752253502087,
+  "err_g_median": 0.0011295187287032604,
+  "err_u_median": 0.0011402674717828631,
+  "wrong_layer_err_g_median": 0.2878621518611908,
+  "wrong_layer_err_u_median": 0.34552228450775146,
+  "r_median": 1.0,
+  "samples": [
+   {
+    "tok": 1758309,
+    "doc": 1507,
+    "pos": 248,
+    "before": " Rentals\n\nA Tones Entertainment photo booth is the hottest party enhancement in the country. It will allow anyone to capture the fun and excitement of any party on film. With our photo booths we will dress you up with props and snap.\n  \u2022 Thank you for all your hard work preparing for and providing the music for our",
+    "token": " special",
+    "after": " day. We appreciate you going above and beyond and ensuring all our guests are ready",
+    "a_ours": 7.67009973526001,
+    "a_bank": 7.67009973526001
+   },
+   {
+    "tok": 47256695,
+    "doc": 31660,
+    "pos": 73,
+    "before": "ys Hendrickson, age 93, of Grinnell, died on Sunday, September 24, 2017, at the Mayflower Community Health Care Center in Grinnell.\n\nAs per Gladys\u2019 wish, her body has been donated to the University of Iowa College of Medicine for scientific research. A",
+    "token": " memorial",
+    "after": " service will be held at the Mayflower Community in Grinnell at a later",
+    "a_ours": 6.560250759124756,
+    "a_bank": 6.560250759124756
+   }
+  ]
+ }
+}
