@@ -1,0 +1,575 @@
+{
+ "spec": "studies/instruments/SPEC_instruments.md \u00a74 (amendments 10-14, 30-32)",
+ "stage": "gen",
+ "status": "done",
+ "started_utc": "2026-11-04T00:40:32Z",
+ "items_sha256": "5e297bc722a302b57f91e8a98ebc9595b0c851e302a8ef4f41102191141009d8",
+ "blocks": [
+  15,
+  19
+ ],
+ "dtype": "torch.bfloat16",
+ "device": "cuda:0",
+ "model_class": "Qwen3_5ForConditionalGeneration",
+ "torch": "2.12.0+cu130",
+ "timing_s": {
+  "wall_so_far": 4210.0,
+  "full_E": 4202.5,
+  "wall_total": 4210.1
+ },
+ "gates": {
+  "known_weights": {
+   "value": {
+    "pass": true,
+    "per_block": {
+     "15": true,
+     "19": true
+    },
+    "hashes": {
+     "15": "ef60d2c687bab19464dca9c8bfd7777e46ad226df0c9e25643b0bab04b5a1cca",
+     "19": "638eedeb701b94aa861f4438e615c07ec6c60ee703db1bfee2de577bb6498c3e"
+    },
+    "reference": {
+     "15": "ef60d2c687bab19464dca9c8bfd7777e46ad226df0c9e25643b0bab04b5a1cca",
+     "19": "638eedeb701b94aa861f4438e615c07ec6c60ee703db1bfee2de577bb6498c3e"
+    }
+   },
+   "pass": true,
+   "identity": null,
+   "failing_input": {
+    "what": "the blocks [14, 18]",
+    "value": {
+     "pass": false,
+     "per_block": {
+      "15": false,
+      "19": false
+     },
+     "hashes": {
+      "15": "96d8150df0567e3d748b0388e6a20781b0569388a4ffa2a34faa531c85642803",
+      "19": "f41124d728ee26c54cd15b22cdd10138cbfe5a04c6e7fe514f53d86d4780d838"
+     },
+     "reference": {
+      "15": "ef60d2c687bab19464dca9c8bfd7777e46ad226df0c9e25643b0bab04b5a1cca",
+      "19": "638eedeb701b94aa861f4438e615c07ec6c60ee703db1bfee2de577bb6498c3e"
+     }
+    },
+    "failed": true
+   }
+  },
+  "penalty": {
+   "value": {
+    "max_abs_err": 0.0,
+    "lowered_by": [
+     1.5,
+     1.5,
+     1.5,
+     1.5,
+     1.5,
+     1.5
+    ],
+    "prompt_only_unchanged": true,
+    "pass": true,
+    "vocab": 248320
+   },
+   "pass": true,
+   "failing_input": {
+    "what": "the processor applied to the prompt ids as well (prompt_len 0)",
+    "value": {
+     "max_abs_err": 1.5000001192092896,
+     "lowered_by": [
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5
+     ],
+     "prompt_only_unchanged": false,
+     "pass": false,
+     "vocab": 248320
+    },
+    "failed": true
+   },
+   "identity": {
+    "what": "penalty 0 returns the unprocessed logits bitwise",
+    "value": true,
+    "pass": true
+   }
+  },
+  "detector": {
+   "value": {
+    "planted_fires": true,
+    "shuffled_fires": false
+   },
+   "pass": true,
+   "identity": null,
+   "failing_input": {
+    "what": "the shuffled copy in the planted sequence's place",
+    "value": false,
+    "failed": true
+   }
+  },
+  "onset": {
+   "value": {
+    "planted": [
+     100,
+     110
+    ],
+    "expected": [
+     100,
+     110
+    ],
+    "shuffled": [
+     null,
+     null
+    ]
+   },
+   "pass": true,
+   "failing_input": {
+    "what": "the planted sequence shifted by 7",
+    "value": [
+     107,
+     117
+    ],
+    "failed": true
+   },
+   "identity": null
+  },
+  "known_logits": {
+   "value": {
+    "top_ids": [
+     760,
+     8160,
+     9764,
+     248045,
+     10406,
+     248069,
+     1206,
+     623,
+     1596,
+     30177,
+     3742,
+     31248,
+     40,
+     13784,
+     8046,
+     90700,
+     248068,
+     31391,
+     2381,
+     3710
+    ],
+    "ids_equal": true,
+    "max_abs_diff_at_known_ids": 0.0,
+    "pass": true,
+    "prompt_tokens": 54,
+    "expected_prompt_tokens": 54
+   },
+   "pass": true,
+   "identity": null,
+   "tol": 0.001,
+   "failing_input": {
+    "what": "the same logits under E",
+    "value": {
+     "top_ids": [
+      760,
+      8160,
+      9764,
+      248045,
+      10406,
+      248069,
+      31248,
+      3742,
+      13784,
+      1596,
+      30177,
+      623,
+      1206,
+      248068,
+      90700,
+      31391,
+      40,
+      3710,
+      8046,
+      37405
+     ],
+     "ids_equal": false,
+     "max_abs_diff_at_known_ids": 1.0,
+     "pass": false
+    },
+    "failed": true
+   }
+  },
+  "identity_restore": {
+   "value": 0.0,
+   "pass": true,
+   "n_after": 2,
+   "tol": 0.001,
+   "failing_input": {
+    "what": "E's logits against the base's",
+    "value": 3.96875,
+    "failed": true
+   },
+   "identity": {
+    "what": "two base forwards before any arm",
+    "value": 0.0
+   }
+  }
+ },
+ "restore": [
+  {
+   "phase": "setup",
+   "arm": "E",
+   "readback": {
+    "15": "ef60d2c687bab19464dca9c8bfd7777e46ad226df0c9e25643b0bab04b5a1cca",
+    "19": "638eedeb701b94aa861f4438e615c07ec6c60ee703db1bfee2de577bb6498c3e"
+   },
+   "equal_bitwise": true,
+   "pass": true
+  },
+  {
+   "phase": "full",
+   "arm": "E",
+   "readback": {
+    "15": "ef60d2c687bab19464dca9c8bfd7777e46ad226df0c9e25643b0bab04b5a1cca",
+    "19": "638eedeb701b94aa861f4438e615c07ec6c60ee703db1bfee2de577bb6498c3e"
+   },
+   "equal_bitwise": true,
+   "pass": true
+  }
+ ],
+ "identity": {
+  "after": [
+   {
+    "phase": "setup",
+    "arm": "E",
+    "max_abs_diff": 0.0
+   },
+   {
+    "phase": "full",
+    "arm": "E",
+    "max_abs_diff": 0.0
+   }
+  ],
+  "before_repeat": 0.0,
+  "prompt_tokens": 54,
+  "E": 3.96875
+ },
+ "transformers": "5.20.2",
+ "transformers_install_ran": false,
+ "datasets": "4.8.5",
+ "linear_attention": {
+  "chunk_gated_delta_rule": "torch reference",
+  "causal_conv1d": "torch reference",
+  "USE_HUB_KERNELS": "0",
+  "use_kernels": false
+ },
+ "model": {
+  "repo": "Qwen/Qwen3.5-0.8B",
+  "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+  "snapshot_sha": "2fc06364715b967f1860aea9cf38778875588b17",
+  "layer_types": [
+   "linear_attention",
+   "linear_attention",
+   "linear_attention",
+   "full_attention",
+   "linear_attention",
+   "linear_attention",
+   "linear_attention",
+   "full_attention",
+   "linear_attention",
+   "linear_attention",
+   "linear_attention",
+   "full_attention",
+   "linear_attention",
+   "linear_attention",
+   "linear_attention",
+   "full_attention",
+   "linear_attention",
+   "linear_attention",
+   "linear_attention",
+   "full_attention",
+   "linear_attention",
+   "linear_attention",
+   "linear_attention",
+   "full_attention"
+  ],
+  "hidden_act": "silu"
+ },
+ "download": {
+  "repo": "Qwen/Qwen3.5-0.8B",
+  "branch": "2fc06364715b967f1860aea9cf38778875588b17",
+  "sha": "2fc06364715b967f1860aea9cf38778875588b17",
+  "bytes": 1769905646,
+  "seconds": 0.0,
+  "MB_per_s": 310490.7,
+  "xet_disabled": null
+ },
+ "load_s": 2.8,
+ "device_name": "NVIDIA L40S",
+ "cuda": "13.0",
+ "pg_git_sha": "39d5176e4f53",
+ "gpu_memory_total_gb": 47.667740672,
+ "args": {
+  "stage": "gen",
+  "items": "s3://pg-lineage-769063704696/results/instruments/e2/inputs/e2_items.json",
+  "out": "/work/out/gen_E",
+  "arm": "E",
+  "rankings_s3": "/work/out/rank/rankings.npz",
+  "a0": null,
+  "abar": null,
+  "edit": null,
+  "corpus": null
+ },
+ "problems": {
+  "n": 300,
+  "rows_sha256": "eeb517bfc78c66323b5f1495d1807eaa1a993077744c3b4ee2e3d93a284202ca",
+  "unique_ids_sha256": "89cb2a7df14bd3345fa0ad825e6cc58d07795903459a930e5e19c188dccf9208"
+ },
+ "chat_template": {
+  "sha256": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+  "tail_switch_on": "|im_end|>\n<|im_start|>assistant\n<think>\n",
+  "tail_switch_off": "|im_start|>assistant\n<think>\n\n</think>\n\n",
+  "on_differs_from_off": true,
+  "on_ends_with_think": true
+ },
+ "arms": {
+  "E": {
+   "15": {
+    "n_columns": 64,
+    "strength": 6.0,
+    "frobenius_intended": 1.7487898298698494,
+    "frobenius_realized_bf16": 1.7488152929869938,
+    "changed_columns": 64,
+    "sha256": "c20e27ad81b2acc6aeead4ab20fbc8ed38bf28a2f742e33c105e55d8adfe4b39"
+   },
+   "19": {
+    "n_columns": 64,
+    "strength": 6.0,
+    "frobenius_intended": 1.3987181901174737,
+    "frobenius_realized_bf16": 1.3987066067316385,
+    "changed_columns": 64,
+    "sha256": "8765155653cbe2dd855103c5096673ace55776e7eb40acc78c9949e70a14b87f"
+   }
+  }
+ },
+ "rankings_sha256": "f75b012a37e139d2ca682cfe0536ec11d7e87f0966393358f537ed68505f1603",
+ "arm": "E",
+ "generation": {
+  "kwargs": {
+   "do_sample": true,
+   "temperature": 0.6,
+   "top_p": 0.95,
+   "top_k": 20,
+   "max_new_tokens": 8192,
+   "num_beams": 1,
+   "repetition_penalty": 1.0,
+   "no_repeat_ngram_size": 0,
+   "min_p": null
+  },
+  "presence_penalty": 1.5,
+  "model_generation_config": {
+   "max_length": null,
+   "max_new_tokens": null,
+   "min_length": null,
+   "min_new_tokens": null,
+   "early_stopping": null,
+   "max_time": null,
+   "stop_strings": null,
+   "do_sample": null,
+   "num_beams": null,
+   "use_mtp": null,
+   "use_cache": true,
+   "cache_implementation": null,
+   "cache_config": null,
+   "max_cache_len": null,
+   "temperature": null,
+   "top_k": null,
+   "top_p": null,
+   "min_p": null,
+   "top_h": null,
+   "typical_p": null,
+   "epsilon_cutoff": null,
+   "eta_cutoff": null,
+   "repetition_penalty": null,
+   "encoder_repetition_penalty": null,
+   "length_penalty": null,
+   "no_repeat_ngram_size": null,
+   "bad_words_ids": null,
+   "renormalize_logits": null,
+   "forced_bos_token_id": null,
+   "forced_eos_token_id": null,
+   "remove_invalid_values": null,
+   "exponential_decay_length_penalty": null,
+   "suppress_tokens": null,
+   "begin_suppress_tokens": null,
+   "sequence_bias": null,
+   "token_healing": null,
+   "guidance_scale": null,
+   "watermarking_config": null,
+   "num_return_sequences": null,
+   "output_attentions": null,
+   "output_hidden_states": null,
+   "output_scores": null,
+   "output_logits": null,
+   "return_dict_in_generate": null,
+   "pad_token_id": null,
+   "bos_token_id": null,
+   "eos_token_id": 248044,
+   "encoder_no_repeat_ngram_size": null,
+   "decoder_start_token_id": null,
+   "is_assistant": null,
+   "num_assistant_tokens": null,
+   "num_assistant_tokens_schedule": null,
+   "assistant_confidence_threshold": null,
+   "prompt_lookup_num_tokens": null,
+   "max_matching_ngram_size": null,
+   "assistant_early_exit": null,
+   "assistant_lookbehind": null,
+   "target_lookbehind": null,
+   "assistant_ensemble_weight": null,
+   "speculation_type": null,
+   "compile_config": null,
+   "disable_compile": null,
+   "continuous_batching_config": null,
+   "low_memory": null,
+   "penalty_alpha": null,
+   "dola_layers": null,
+   "diversity_penalty": null,
+   "num_beam_groups": null,
+   "constraints": null,
+   "force_words_ids": null,
+   "prefill_chunk_size": null,
+   "_from_model_config": true,
+   "transformers_version": "5.20.2"
+  },
+  "effective": {
+   "use_cache": true,
+   "eos_token_id": 248044,
+   "_from_model_config": true,
+   "transformers_version": "5.20.2",
+   "do_sample": true,
+   "temperature": 0.6,
+   "top_p": 0.95,
+   "top_k": 20,
+   "max_new_tokens": 8192,
+   "num_beams": 1,
+   "repetition_penalty": 1.0,
+   "no_repeat_ngram_size": 0,
+   "min_p": null
+  },
+  "stop_token_ids": [
+   248044,
+   248046
+  ],
+  "pad_token_id": 248044,
+  "stop_tokens": [
+   "<|endoftext|>",
+   "<|im_end|>"
+  ],
+  "processor_order": [
+   "PresencePenaltyProcessor",
+   "TemperatureLogitsWarper",
+   "TopKLogitsWarper",
+   "TopPLogitsWarper"
+  ]
+ },
+ "batches": [
+  {
+   "phase": "full",
+   "arm": "E",
+   "batch": 0,
+   "n": 50,
+   "seed": 1000,
+   "seconds": 705.13,
+   "new_tokens": 386074,
+   "steps": 8192,
+   "tokens_per_second": 547.5216424091866,
+   "utc": "2026-11-04T00:52:18Z"
+  },
+  {
+   "phase": "full",
+   "arm": "E",
+   "batch": 1,
+   "n": 50,
+   "seed": 1050,
+   "seconds": 696.83,
+   "new_tokens": 394082,
+   "steps": 8192,
+   "tokens_per_second": 565.5316955710917,
+   "utc": "2026-11-04T01:03:55Z"
+  },
+  {
+   "phase": "full",
+   "arm": "E",
+   "batch": 2,
+   "n": 50,
+   "seed": 1100,
+   "seconds": 676.71,
+   "new_tokens": 378800,
+   "steps": 8192,
+   "tokens_per_second": 559.7710877592812,
+   "utc": "2026-11-04T01:15:12Z"
+  },
+  {
+   "phase": "full",
+   "arm": "E",
+   "batch": 3,
+   "n": 50,
+   "seed": 1150,
+   "seconds": 723.45,
+   "new_tokens": 385941,
+   "steps": 8192,
+   "tokens_per_second": 533.4740465587421,
+   "utc": "2026-11-04T01:27:16Z"
+  },
+  {
+   "phase": "full",
+   "arm": "E",
+   "batch": 4,
+   "n": 50,
+   "seed": 1200,
+   "seconds": 718.41,
+   "new_tokens": 383659,
+   "steps": 8192,
+   "tokens_per_second": 534.0372042237444,
+   "utc": "2026-11-04T01:39:15Z"
+  },
+  {
+   "phase": "full",
+   "arm": "E",
+   "batch": 5,
+   "n": 50,
+   "seed": 1250,
+   "seconds": 680.04,
+   "new_tokens": 391133,
+   "steps": 8192,
+   "tokens_per_second": 575.1592229286815,
+   "utc": "2026-11-04T01:50:35Z"
+  }
+ ],
+ "counts": {
+  "E": {
+   "n": 300,
+   "rep": 133,
+   "cut": 263,
+   "boxed": 37,
+   "cap_hit": 263,
+   "eos": 37,
+   "accuracy": 33,
+   "think_closed": 47,
+   "n_new_mean": 7732.296666666667,
+   "n_new_median": 8192.0
+  }
+ },
+ "memory_max_allocated_gb": 12.127310848,
+ "completeness": {
+  "n": 300,
+  "distinct": 300,
+  "in_order": true,
+  "empty": 0,
+  "seeded": true,
+  "pass": true
+ },
+ "finished_utc": "2026-11-04T01:50:35Z"
+}

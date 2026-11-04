@@ -1,0 +1,55 @@
+{
+  "n_steps": 6,
+  "state": "complete",
+  "completed": 6,
+  "steps": [
+    {
+      "i": 0,
+      "name": "rank",
+      "module": "infra.aws_pg.jobs.instruments_e2",
+      "args": "--stage rank --items s3://pg-lineage-769063704696/results/instruments/e2/inputs/e2_items.json --a0 s3://pg-lineage-769063704696/results/instruments/e2/inputs/A0.jsonl --abar s3://pg-lineage-769063704696/results/instruments/e2/inputs/abar.npz --edit s3://pg-lineage-769063704696/results/instruments/e2/inputs/edit_edit.npz --corpus s3://pg-lineage-769063704696/results/neurons/w1/q4b/1/out/corpus/corpus/docs.jsonl.gz",
+      "state": "ok",
+      "returncode": 0
+    },
+    {
+      "i": 1,
+      "name": "collateral",
+      "module": "infra.aws_pg.jobs.instruments_e2",
+      "args": "--stage collateral --items s3://pg-lineage-769063704696/results/instruments/e2/inputs/e2_items.json --rankings-s3 /work/out/rank/rankings.npz",
+      "state": "ok",
+      "returncode": 0
+    },
+    {
+      "i": 2,
+      "name": "pilot",
+      "module": "infra.aws_pg.jobs.instruments_e2",
+      "args": "--stage pilot --items s3://pg-lineage-769063704696/results/instruments/e2/inputs/e2_items.json --rankings-s3 /work/out/rank/rankings.npz",
+      "state": "ok",
+      "returncode": 0
+    },
+    {
+      "i": 3,
+      "name": "gen_base",
+      "module": "infra.aws_pg.jobs.instruments_e2",
+      "args": "--stage gen --arm base --items s3://pg-lineage-769063704696/results/instruments/e2/inputs/e2_items.json --rankings-s3 /work/out/rank/rankings.npz",
+      "state": "ok",
+      "returncode": 0
+    },
+    {
+      "i": 4,
+      "name": "gen_E",
+      "module": "infra.aws_pg.jobs.instruments_e2",
+      "args": "--stage gen --arm E --items s3://pg-lineage-769063704696/results/instruments/e2/inputs/e2_items.json --rankings-s3 /work/out/rank/rankings.npz",
+      "state": "ok",
+      "returncode": 0
+    },
+    {
+      "i": 5,
+      "name": "gen_D",
+      "module": "infra.aws_pg.jobs.instruments_e2",
+      "args": "--stage gen --arm D --items s3://pg-lineage-769063704696/results/instruments/e2/inputs/e2_items.json --rankings-s3 /work/out/rank/rankings.npz",
+      "state": "ok",
+      "returncode": 0
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "n_steps": 3,
+  "state": "complete",
+  "completed": 3,
+  "steps": [
+    {
+      "i": 0,
+      "name": "gen_A",
+      "module": "infra.aws_pg.jobs.instruments_e2",
+      "args": "--stage gen --arm A --items s3://pg-lineage-769063704696/results/instruments/e2/inputs/e2_items.json --rankings-s3 s3://pg-lineage-769063704696/results/instruments/e2/1/out/rank/rankings.npz",
+      "state": "ok",
+      "returncode": 0
+    },
+    {
+      "i": 1,
+      "name": "gen_P16",
+      "module": "infra.aws_pg.jobs.instruments_e2",
+      "args": "--stage gen --arm P16 --items s3://pg-lineage-769063704696/results/instruments/e2/inputs/e2_items.json --rankings-s3 s3://pg-lineage-769063704696/results/instruments/e2/1/out/rank/rankings.npz",
+      "state": "ok",
+      "returncode": 0
+    },
+    {
+      "i": 2,
+      "name": "gen_P64",
+      "module": "infra.aws_pg.jobs.instruments_e2",
+      "args": "--stage gen --arm P64 --items s3://pg-lineage-769063704696/results/instruments/e2/inputs/e2_items.json --rankings-s3 s3://pg-lineage-769063704696/results/instruments/e2/1/out/rank/rankings.npz",
+      "state": "ok",
+      "returncode": 0
+    }
+  ]
+}
