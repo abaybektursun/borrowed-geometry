@@ -22,3 +22,7 @@ Launched from `../interp_research-reuse` (fast-forwarded to main `f676b7a67`; it
 | E4 (exploratory, Ward clusters; 277 cases) | `i-0071595cb32042ef6` | g6e.2xlarge | 2026-11-04T03:09Z | `results/instruments/e4/1` | 60 min | at 2026-11-04T04:19:16Z | `instruments-freeze-4x` |
 
 2026-11-04 03:00Z: manifest 1 STATUS exit=0 after 15,340 s (about 4.3 h billed); 03:07Z: manifest 2 STATUS exit=0 (about 3.2 h billed); both orphan reapers deleted. 03:09Z: manifest 3 and E4 launched on g6e.2xlarge instances (capacity available at that hour); the manifest-3 retry loop was stopped before the direct launch to avoid a double launch. Audit: 2 running, 2 reapers, clean.
+
+| E5 (T1 input hold, T2 marked-token write, T4 construction on Olmo, T5 member writes on three models) | `i-0762252be3d0877cc` | g6e.xlarge (2xlarge and 4xlarge had no capacity) | 2026-11-04T18:33:24Z | `results/instruments/e5/1` | 120 min | at 2026-11-04T20:43:23Z | `instruments-freeze-5` |
+
+2026-11-04 18:33Z: E5 launched on the user's instruction (12:00 CST) after the pre-registration (E5 section, amendment 43); weights for gemma-3-4b-pt and Qwen3-4B-Base synced from the S3 cache for T5; Olmo fetched in-job. Audit before launch: clean.
