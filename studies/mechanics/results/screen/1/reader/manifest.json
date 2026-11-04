@@ -1,0 +1,126 @@
+{
+ "batch": "mech-coherence",
+ "n_requests": 240,
+ "counts": {
+  "real": 180,
+  "same_doc": 30,
+  "mixed": 30
+ },
+ "real_by_family": {
+  "induction": 60,
+  "position": 60,
+  "unexpected": 0,
+  "random": 60
+ },
+ "available": {
+  "induction": {
+   "family": 300,
+   "above_line": 300
+  },
+  "position": {
+   "family": 300,
+   "above_line": 300
+  },
+  "unexpected": {
+   "family": 0,
+   "above_line": 0
+  },
+  "random": {
+   "family": 300,
+   "also_selected_in_another_family": 0
+  }
+ },
+ "n_control": 30,
+ "question": "Here is one set of passages, each with one marked token. Do the marked tokens play one kind of role across the set (the same kind of word or symbol, in the same kind of position, doing the same kind of work)? Ignore what the passages are about. Answer coherent or mixed and one sentence why.",
+ "system": "You read one set of text passages and answer one question about it.",
+ "format_line": "In every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The set is Record A.",
+ "schema": {
+  "type": "object",
+  "properties": {
+   "label": {
+    "type": "string",
+    "enum": [
+     "coherent",
+     "mixed"
+    ]
+   },
+   "why": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "label",
+   "why"
+  ],
+  "additionalProperties": false
+ },
+ "max_tokens": 8000,
+ "window": {
+  "before": 64,
+  "after": 16
+ },
+ "seed": 6,
+ "floors_mode": "frozen",
+ "floors": {
+  "E": 0.2,
+  "P": 0.2,
+  "T": 0.1,
+  "U": 0.1
+ },
+ "lines": {
+  "E": 0.2,
+  "P": 0.2,
+  "T": 0.1,
+  "U": 0.1,
+  "F": 3.0
+ },
+ "bank": {
+  "path": "studies/mechanics/results/screen/1",
+  "metrics_sha256": "2014d1aa368055879c98a64f0f9d1862d9aee4b4f99a1827102f16edf5b97ad5",
+  "families_sha256": "4d71a6da452c85c6985d70af244d6992c4b723f11237d76671a68ff8f09a45d6",
+  "flags_sha256": "294ef12c25c06bcc2f35c5eefd416a6f83d80ca45b6f2f1a4dc75cc9e5085c19",
+  "t": "T_15",
+  "revision": "stage1-step1413814"
+ },
+ "stats": "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w3/grid/1/out/t15_step1413814/stats",
+ "settings": {
+  "path": "infra/pg/settings/anthropic_sonnet55_high.json",
+  "sha256": "b30a826890fec9cdc9eb27019e6a47cf46f6006aed5ab2b615bcbf3a0f59739b",
+  "model": "claude-sonnet-5-5",
+  "effort": "high",
+  "temperature": 1.0
+ },
+ "requests": {
+  "path": "studies/mechanics/results/screen/1/reader/explain/requests/mech-coherence.jsonl",
+  "sha256": "4816a4f61e560a12df9a90aeb8982e3c7f98e91c0fc21a758ae13b2c7dd69121"
+ },
+ "keys": {
+  "path": "studies/mechanics/results/screen/1/reader/keys/mech-coherence.jsonl",
+  "sha256": "3ca6b4c59ac3a2109008f265aeeccee4ecfb971ee00047821687974cb7e4ce09"
+ },
+ "estimate": {
+  "chars_per_token": 2.54,
+  "input_tokens_total": 410708,
+  "input_tokens_per_request_mean": 1711.286089238845,
+  "input_tokens_per_request_max": 2431.102362204724,
+  "output_tokens_per_request_expected": 190,
+  "output_tokens_per_request_high": 3000,
+  "dollars_expected": 0.6387086614173229,
+  "dollars_high": 4.010708661417323,
+  "dollars_ceiling_max_tokens": 10.010708661417322,
+  "prices": "$1.0 / $5.0 per M input / output tokens (Sonnet 5.5 Batch); input counted uncached",
+  "calibration_e3r": {
+   "billed_over_estimated_input": 1.1305813743670072,
+   "billed_output_tokens_per_request_mean": 152.61654135338347,
+   "n_requests": 798,
+   "usage": "studies/instruments/results/e3r/explain/responses/inst3r-coherence.usage.jsonl"
+  }
+ },
+ "spec": "studies/mechanics/SPEC_mechanics.md §2 (the reader)",
+ "script_sha256": "465e00cbaa03381de8abffe1021baee8b895a6d6109e4a6486abab7120fc34ee",
+ "imports": {
+  "studies/reuse/scripts/judge_items.py": "88e53e3e9ff5793744e154dc2c64ced574ab1fefa47349c62c4d4dffe686a74a",
+  "infra/pg/neurons_llm.py": "5660ec60d2c004428b9c02fd088a45d27f4fd34c5d413b68b57c989d66aa87d3"
+ },
+ "rules": ", one per neuron, one pole per neuron (the pole with the larger stats q999, ties to the + pole; its max is asserted equal to the bank's s):\n  induction   the job's induction family in its order (E descending) restricted to E above the frozen line, the first 60;\n  position    the job's position family (P descending) restricted to P above the frozen line, the first 60, neurons already taken skipped;\n  unexpected  the job's unexpected family (R descending; each asserted unexpected under the frozen lines), the first 60, as many as exist;\n  random      the job's layer-matched random family, drawn to the chosen induction neurons' layer counts (default_rng(6), within each layer without\n              replacement); a random neuron that is also selected by another family is kept (a random draw) and counted.\n  Each set is the pole's contexts of ranks 0 to 11 (the top 12) from contexts/<pole>.jsonl, rendered as judge_items.Corpus.marked renders:\n  before ⟦token⟧ after with line breaks as ↵, from the job's 64-before / 16-after text (neurons_harvest.context; the OLMo-3 tokenizer's\n  clean_up_tokenization_spaces is false, as Corpus.marked decodes).\nControls, blind in the same batch, from the same contexts bank, the same default_rng(6) after the random draw (E3r's constructions, no bands):\n  same_doc  a real set's pole (all its banked contexts) whose most frequent (marked-token string, document) pair holds at least 6 passages (ties by\n            first rank) gives one set of those passages (rank order, cap 12); one permutation of the candidates sorted by set id, the first 30 with\n            distinct poles.\n  mixed     one permutation of the real sets sorted by set id; each untaken set paired with the first later untaken set of another neuron whose\n            first-6-by-rank marked-token strings share none with it; 30 pairs; the 12 passages permuted within the set."
+}

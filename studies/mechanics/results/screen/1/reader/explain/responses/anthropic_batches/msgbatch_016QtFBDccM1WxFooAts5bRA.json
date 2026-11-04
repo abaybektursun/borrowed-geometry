@@ -1,0 +1,1234 @@
+{
+ "message_batch_id": "msgbatch_016QtFBDccM1WxFooAts5bRA",
+ "batches": [
+  "mech-coherence"
+ ],
+ "settings": {
+  "backend": "anthropic",
+  "effort": "high",
+  "models": {
+   "explainer": "claude-sonnet-5-5",
+   "second_reader": "claude-sonnet-5-5",
+   "writer": "claude-sonnet-5-5",
+   "writer_job": "claude-sonnet-5-5",
+   "clusterer": "claude-sonnet-5-5",
+   "judge": "claude-sonnet-5-5"
+  },
+  "temperature": 1.0,
+  "notes": "Direct Anthropic API, every role on Sonnet 5.5 (claude-sonnet-5-5, the bare Anthropic id). Key ANTHROPIC_API_KEY in ~/.config/interp_research/keys.env (Console org fuelos), sourced only inside the command that needs it; never in this file. Effort high with adaptive thinking (disabled thinking is a 400 on Sonnet 5.5). run-batch / collect-batch send it through the Message Batches API. No Opus id is ever sent (SPEC_D1 \u00a72.2 amendment 2026-10-20 17:15Z). Effort-high copy of anthropic_sonnet55.json for the C4 clusterer effort sweep (2026-11-01_RUN.md)."
+ },
+ "submitted_utc": "2026-11-04T20:08:35.420801Z",
+ "n": 240,
+ "bytes": 1310197,
+ "requests": [
+  {
+   "custom_id": "q000000",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000106"
+  },
+  {
+   "custom_id": "q000001",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000017"
+  },
+  {
+   "custom_id": "q000002",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000042"
+  },
+  {
+   "custom_id": "q000003",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000215"
+  },
+  {
+   "custom_id": "q000004",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000183"
+  },
+  {
+   "custom_id": "q000005",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000149"
+  },
+  {
+   "custom_id": "q000006",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000213"
+  },
+  {
+   "custom_id": "q000007",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000126"
+  },
+  {
+   "custom_id": "q000008",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000009"
+  },
+  {
+   "custom_id": "q000009",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000031"
+  },
+  {
+   "custom_id": "q000010",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000066"
+  },
+  {
+   "custom_id": "q000011",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000084"
+  },
+  {
+   "custom_id": "q000012",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000043"
+  },
+  {
+   "custom_id": "q000013",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000082"
+  },
+  {
+   "custom_id": "q000014",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000057"
+  },
+  {
+   "custom_id": "q000015",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000144"
+  },
+  {
+   "custom_id": "q000016",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000212"
+  },
+  {
+   "custom_id": "q000017",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000096"
+  },
+  {
+   "custom_id": "q000018",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000132"
+  },
+  {
+   "custom_id": "q000019",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000236"
+  },
+  {
+   "custom_id": "q000020",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000129"
+  },
+  {
+   "custom_id": "q000021",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000093"
+  },
+  {
+   "custom_id": "q000022",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000134"
+  },
+  {
+   "custom_id": "q000023",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000030"
+  },
+  {
+   "custom_id": "q000024",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000170"
+  },
+  {
+   "custom_id": "q000025",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000220"
+  },
+  {
+   "custom_id": "q000026",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000176"
+  },
+  {
+   "custom_id": "q000027",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000080"
+  },
+  {
+   "custom_id": "q000028",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000037"
+  },
+  {
+   "custom_id": "q000029",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000039"
+  },
+  {
+   "custom_id": "q000030",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000202"
+  },
+  {
+   "custom_id": "q000031",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000060"
+  },
+  {
+   "custom_id": "q000032",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000217"
+  },
+  {
+   "custom_id": "q000033",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000155"
+  },
+  {
+   "custom_id": "q000034",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000110"
+  },
+  {
+   "custom_id": "q000035",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000143"
+  },
+  {
+   "custom_id": "q000036",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000145"
+  },
+  {
+   "custom_id": "q000037",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000127"
+  },
+  {
+   "custom_id": "q000038",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000223"
+  },
+  {
+   "custom_id": "q000039",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000007"
+  },
+  {
+   "custom_id": "q000040",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000207"
+  },
+  {
+   "custom_id": "q000041",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000068"
+  },
+  {
+   "custom_id": "q000042",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000233"
+  },
+  {
+   "custom_id": "q000043",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000014"
+  },
+  {
+   "custom_id": "q000044",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000021"
+  },
+  {
+   "custom_id": "q000045",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000010"
+  },
+  {
+   "custom_id": "q000046",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000101"
+  },
+  {
+   "custom_id": "q000047",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000099"
+  },
+  {
+   "custom_id": "q000048",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000200"
+  },
+  {
+   "custom_id": "q000049",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000027"
+  },
+  {
+   "custom_id": "q000050",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000138"
+  },
+  {
+   "custom_id": "q000051",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000185"
+  },
+  {
+   "custom_id": "q000052",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000156"
+  },
+  {
+   "custom_id": "q000053",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000140"
+  },
+  {
+   "custom_id": "q000054",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000206"
+  },
+  {
+   "custom_id": "q000055",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000131"
+  },
+  {
+   "custom_id": "q000056",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000162"
+  },
+  {
+   "custom_id": "q000057",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000193"
+  },
+  {
+   "custom_id": "q000058",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000020"
+  },
+  {
+   "custom_id": "q000059",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000064"
+  },
+  {
+   "custom_id": "q000060",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000026"
+  },
+  {
+   "custom_id": "q000061",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000187"
+  },
+  {
+   "custom_id": "q000062",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000147"
+  },
+  {
+   "custom_id": "q000063",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000188"
+  },
+  {
+   "custom_id": "q000064",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000081"
+  },
+  {
+   "custom_id": "q000065",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000013"
+  },
+  {
+   "custom_id": "q000066",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000189"
+  },
+  {
+   "custom_id": "q000067",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000171"
+  },
+  {
+   "custom_id": "q000068",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000177"
+  },
+  {
+   "custom_id": "q000069",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000172"
+  },
+  {
+   "custom_id": "q000070",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000195"
+  },
+  {
+   "custom_id": "q000071",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000018"
+  },
+  {
+   "custom_id": "q000072",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000000"
+  },
+  {
+   "custom_id": "q000073",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000095"
+  },
+  {
+   "custom_id": "q000074",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000056"
+  },
+  {
+   "custom_id": "q000075",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000065"
+  },
+  {
+   "custom_id": "q000076",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000002"
+  },
+  {
+   "custom_id": "q000077",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000023"
+  },
+  {
+   "custom_id": "q000078",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000078"
+  },
+  {
+   "custom_id": "q000079",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000111"
+  },
+  {
+   "custom_id": "q000080",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000054"
+  },
+  {
+   "custom_id": "q000081",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000058"
+  },
+  {
+   "custom_id": "q000082",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000024"
+  },
+  {
+   "custom_id": "q000083",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000226"
+  },
+  {
+   "custom_id": "q000084",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000086"
+  },
+  {
+   "custom_id": "q000085",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000083"
+  },
+  {
+   "custom_id": "q000086",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000001"
+  },
+  {
+   "custom_id": "q000087",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000163"
+  },
+  {
+   "custom_id": "q000088",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000238"
+  },
+  {
+   "custom_id": "q000089",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000234"
+  },
+  {
+   "custom_id": "q000090",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000089"
+  },
+  {
+   "custom_id": "q000091",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000016"
+  },
+  {
+   "custom_id": "q000092",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000190"
+  },
+  {
+   "custom_id": "q000093",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000053"
+  },
+  {
+   "custom_id": "q000094",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000088"
+  },
+  {
+   "custom_id": "q000095",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000139"
+  },
+  {
+   "custom_id": "q000096",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000130"
+  },
+  {
+   "custom_id": "q000097",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000047"
+  },
+  {
+   "custom_id": "q000098",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000231"
+  },
+  {
+   "custom_id": "q000099",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000074"
+  },
+  {
+   "custom_id": "q000100",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000117"
+  },
+  {
+   "custom_id": "q000101",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000059"
+  },
+  {
+   "custom_id": "q000102",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000071"
+  },
+  {
+   "custom_id": "q000103",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000158"
+  },
+  {
+   "custom_id": "q000104",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000045"
+  },
+  {
+   "custom_id": "q000105",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000004"
+  },
+  {
+   "custom_id": "q000106",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000164"
+  },
+  {
+   "custom_id": "q000107",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000166"
+  },
+  {
+   "custom_id": "q000108",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000160"
+  },
+  {
+   "custom_id": "q000109",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000061"
+  },
+  {
+   "custom_id": "q000110",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000044"
+  },
+  {
+   "custom_id": "q000111",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000222"
+  },
+  {
+   "custom_id": "q000112",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000182"
+  },
+  {
+   "custom_id": "q000113",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000109"
+  },
+  {
+   "custom_id": "q000114",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000075"
+  },
+  {
+   "custom_id": "q000115",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000175"
+  },
+  {
+   "custom_id": "q000116",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000214"
+  },
+  {
+   "custom_id": "q000117",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000067"
+  },
+  {
+   "custom_id": "q000118",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000034"
+  },
+  {
+   "custom_id": "q000119",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000180"
+  },
+  {
+   "custom_id": "q000120",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000029"
+  },
+  {
+   "custom_id": "q000121",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000085"
+  },
+  {
+   "custom_id": "q000122",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000225"
+  },
+  {
+   "custom_id": "q000123",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000168"
+  },
+  {
+   "custom_id": "q000124",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000103"
+  },
+  {
+   "custom_id": "q000125",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000218"
+  },
+  {
+   "custom_id": "q000126",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000098"
+  },
+  {
+   "custom_id": "q000127",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000069"
+  },
+  {
+   "custom_id": "q000128",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000211"
+  },
+  {
+   "custom_id": "q000129",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000199"
+  },
+  {
+   "custom_id": "q000130",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000033"
+  },
+  {
+   "custom_id": "q000131",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000115"
+  },
+  {
+   "custom_id": "q000132",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000146"
+  },
+  {
+   "custom_id": "q000133",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000079"
+  },
+  {
+   "custom_id": "q000134",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000121"
+  },
+  {
+   "custom_id": "q000135",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000184"
+  },
+  {
+   "custom_id": "q000136",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000097"
+  },
+  {
+   "custom_id": "q000137",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000174"
+  },
+  {
+   "custom_id": "q000138",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000194"
+  },
+  {
+   "custom_id": "q000139",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000091"
+  },
+  {
+   "custom_id": "q000140",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000169"
+  },
+  {
+   "custom_id": "q000141",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000072"
+  },
+  {
+   "custom_id": "q000142",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000105"
+  },
+  {
+   "custom_id": "q000143",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000229"
+  },
+  {
+   "custom_id": "q000144",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000073"
+  },
+  {
+   "custom_id": "q000145",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000032"
+  },
+  {
+   "custom_id": "q000146",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000239"
+  },
+  {
+   "custom_id": "q000147",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000133"
+  },
+  {
+   "custom_id": "q000148",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000191"
+  },
+  {
+   "custom_id": "q000149",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000008"
+  },
+  {
+   "custom_id": "q000150",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000192"
+  },
+  {
+   "custom_id": "q000151",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000049"
+  },
+  {
+   "custom_id": "q000152",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000076"
+  },
+  {
+   "custom_id": "q000153",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000179"
+  },
+  {
+   "custom_id": "q000154",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000118"
+  },
+  {
+   "custom_id": "q000155",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000216"
+  },
+  {
+   "custom_id": "q000156",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000025"
+  },
+  {
+   "custom_id": "q000157",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000011"
+  },
+  {
+   "custom_id": "q000158",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000035"
+  },
+  {
+   "custom_id": "q000159",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000227"
+  },
+  {
+   "custom_id": "q000160",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000120"
+  },
+  {
+   "custom_id": "q000161",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000142"
+  },
+  {
+   "custom_id": "q000162",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000019"
+  },
+  {
+   "custom_id": "q000163",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000181"
+  },
+  {
+   "custom_id": "q000164",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000209"
+  },
+  {
+   "custom_id": "q000165",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000122"
+  },
+  {
+   "custom_id": "q000166",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000150"
+  },
+  {
+   "custom_id": "q000167",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000148"
+  },
+  {
+   "custom_id": "q000168",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000062"
+  },
+  {
+   "custom_id": "q000169",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000005"
+  },
+  {
+   "custom_id": "q000170",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000210"
+  },
+  {
+   "custom_id": "q000171",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000137"
+  },
+  {
+   "custom_id": "q000172",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000204"
+  },
+  {
+   "custom_id": "q000173",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000102"
+  },
+  {
+   "custom_id": "q000174",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000046"
+  },
+  {
+   "custom_id": "q000175",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000100"
+  },
+  {
+   "custom_id": "q000176",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000050"
+  },
+  {
+   "custom_id": "q000177",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000012"
+  },
+  {
+   "custom_id": "q000178",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000136"
+  },
+  {
+   "custom_id": "q000179",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000151"
+  },
+  {
+   "custom_id": "q000180",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000048"
+  },
+  {
+   "custom_id": "q000181",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000154"
+  },
+  {
+   "custom_id": "q000182",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000219"
+  },
+  {
+   "custom_id": "q000183",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000135"
+  },
+  {
+   "custom_id": "q000184",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000125"
+  },
+  {
+   "custom_id": "q000185",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000112"
+  },
+  {
+   "custom_id": "q000186",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000094"
+  },
+  {
+   "custom_id": "q000187",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000003"
+  },
+  {
+   "custom_id": "q000188",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000028"
+  },
+  {
+   "custom_id": "q000189",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000205"
+  },
+  {
+   "custom_id": "q000190",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000161"
+  },
+  {
+   "custom_id": "q000191",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000036"
+  },
+  {
+   "custom_id": "q000192",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000113"
+  },
+  {
+   "custom_id": "q000193",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000228"
+  },
+  {
+   "custom_id": "q000194",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000203"
+  },
+  {
+   "custom_id": "q000195",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000141"
+  },
+  {
+   "custom_id": "q000196",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000116"
+  },
+  {
+   "custom_id": "q000197",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000232"
+  },
+  {
+   "custom_id": "q000198",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000015"
+  },
+  {
+   "custom_id": "q000199",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000237"
+  },
+  {
+   "custom_id": "q000200",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000063"
+  },
+  {
+   "custom_id": "q000201",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000123"
+  },
+  {
+   "custom_id": "q000202",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000070"
+  },
+  {
+   "custom_id": "q000203",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000230"
+  },
+  {
+   "custom_id": "q000204",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000128"
+  },
+  {
+   "custom_id": "q000205",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000153"
+  },
+  {
+   "custom_id": "q000206",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000055"
+  },
+  {
+   "custom_id": "q000207",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000197"
+  },
+  {
+   "custom_id": "q000208",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000107"
+  },
+  {
+   "custom_id": "q000209",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000040"
+  },
+  {
+   "custom_id": "q000210",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000152"
+  },
+  {
+   "custom_id": "q000211",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000235"
+  },
+  {
+   "custom_id": "q000212",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000052"
+  },
+  {
+   "custom_id": "q000213",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000178"
+  },
+  {
+   "custom_id": "q000214",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000041"
+  },
+  {
+   "custom_id": "q000215",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000092"
+  },
+  {
+   "custom_id": "q000216",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000165"
+  },
+  {
+   "custom_id": "q000217",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000077"
+  },
+  {
+   "custom_id": "q000218",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000208"
+  },
+  {
+   "custom_id": "q000219",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000038"
+  },
+  {
+   "custom_id": "q000220",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000159"
+  },
+  {
+   "custom_id": "q000221",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000186"
+  },
+  {
+   "custom_id": "q000222",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000108"
+  },
+  {
+   "custom_id": "q000223",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000087"
+  },
+  {
+   "custom_id": "q000224",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000198"
+  },
+  {
+   "custom_id": "q000225",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000051"
+  },
+  {
+   "custom_id": "q000226",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000157"
+  },
+  {
+   "custom_id": "q000227",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000124"
+  },
+  {
+   "custom_id": "q000228",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000104"
+  },
+  {
+   "custom_id": "q000229",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000201"
+  },
+  {
+   "custom_id": "q000230",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000221"
+  },
+  {
+   "custom_id": "q000231",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000022"
+  },
+  {
+   "custom_id": "q000232",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000006"
+  },
+  {
+   "custom_id": "q000233",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000090"
+  },
+  {
+   "custom_id": "q000234",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000119"
+  },
+  {
+   "custom_id": "q000235",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000224"
+  },
+  {
+   "custom_id": "q000236",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000167"
+  },
+  {
+   "custom_id": "q000237",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000196"
+  },
+  {
+   "custom_id": "q000238",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000114"
+  },
+  {
+   "custom_id": "q000239",
+   "batch": "mech-coherence",
+   "id": "judge:mech:000173"
+  }
+ ],
+ "collected_utc": "2026-11-04T20:14:34.683657Z",
+ "ended_at": "2026-11-04 20:14:00.600504+00:00",
+ "counts": {
+  "mech-coherence": {
+   "answers": 240,
+   "failures": 0,
+   "declined": 0
+  }
+ }
+}

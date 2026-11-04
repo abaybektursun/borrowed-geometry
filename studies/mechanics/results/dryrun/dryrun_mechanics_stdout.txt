@@ -1,0 +1,47 @@
+SELFCHECK: mechanics.selfcheck passes {'between_pure': 1.0, 'between_noisy': 0.9707762502533369, 'scale': [0.5, 3.0], 'copy': [1.8471707304318745, -1.8471707304318745], 'layer_matched': [(0, 3), (0, 24), (0, 26)]}
+[mechanics] weights done in 0.0 s
+[mechanics] scale done in 0.0 s
+[mechanics] known done in 0.3 s
+[mechanics] identity done in 0.1 s
+[mechanics] ablation_identity done in 0.2 s
+[mechanics] pass_repeated done in 0.1 s
+[mechanics] pass_A_B done in 0.3 s
+[mechanics] pass_narrow done in 0.2 s
+[mechanics] pass_natural done in 0.1 s
+[mechanics] signatures done in 0.0 s
+[mechanics] ablation done in 0.4 s
+[mechanics] detector done in 0.0 s
+[mechanics] families done in 0.0 s
+[mechanics] contexts done in 0.2 s
+[mechanics] samples done in 0.1 s
+RUN A (planted head [1, 0], 6-layer bf16 Olmo 3, 16 rows per set): status done, 36 forwards, 48916 tokens; families {'induction': 10, 'position': 10, 'token': 10, 'prevtoken': 10, 'first': 10, 'unexpected': 0, 'random': 10}; lines E 0.0724, P 0.0534, T 0.0251, U 0.0240, F 3.0000
+  GATE known_activation: value 1.42e-03 (line 0.05) pass True; failing input (the next pole's bank (cyclic)) 9.99e-01 fails True
+  GATE identity: value 0.00e+00 (line 1e-06) pass True; failing input (neuron (3, 0) written: + s_k at every position) 3.77e-01 fails True
+  GATE scale: 768 scales read, 2 excluded [[2, 5], [3, 7]], NaN at excluded True; natural exceedance median 0.0005, mean 0.00049 (expected at most 0.001); pass True; failing input none
+  GATE ablation_identity: value 0.00e+00 (line 0.0) pass True; failing input (all 4 heads of layer 1 ablated) 2.78e-01 fails True
+  GATE detector: top head [1, 0] score 0.895 E_top 0.3393 (line 0.3) pass True; failing input (pass 2 shuffled) score -0.000 E_top 0.0747 fails True
+  GATE samples: lines {'sequence': 10, 'natural': 2, 'pole': 5} want {'sequence': 10, 'natural': 2, 'pole': 5} pass True; failing input the file missing (LAYOUT line)
+SAMPLING: {'n_nonspecial': 342, 'n_zero_count': 19, 'n_top_excluded': 10, 'n_top': 10, 'n_top_special': 0, 'n_sampling': 313, 'top_count_cut': 190, 'min': 4, 'max': 344, 'rule': 'ids below len(tok), not added tokens, non-zero count in the corpus tokens.npy, not among its n_top most frequent ids (amendment 5)'}; V equals the recount True; ids drawn outside V: 0
+HEADS: induction (1, 0) prefix 0.895 copy 2.14e-03, (4, 3) prefix 0.001 copy 3.86e-04, (2, 3) prefix 0.000 copy 8.32e-05 ...; negative copy (4, 1) prefix 0.002 copy -2.08e-05, (4, 2) prefix 0.001 copy -3.46e-04, (2, 2) prefix 0.001 copy -5.91e-08 ...; 12 of 24 heads copy positively; largest copying score at (1, 0)
+RECOUNT (float64 from stored activations vs the job's accumulators; max relative difference): E 7.2e-08, E_null 1.5e-07, E_early 3.5e-07, E_early_null 2.0e-07, P 6.3e-08, P_null 6.8e-08, T 2.4e-06, U 2.7e-06, T_null 2.9e-06, U_null 2.5e-06, R 5.7e-08, F 6.2e-08, wu_std_ratio 2.4e-07, wu_kurtosis 4.6e-07, wu_skew (absolute) 2.2e-07, head_score 2.0e-08, copy 9.2e-09
+SCALE: neuron [2, 5] (q999 (0, 0) in the bank): valid False, every signature NaN True, in families []
+SCALE: neuron [3, 7] (q999 (nan, x) in the bank): valid False, every signature NaN True, in families []
+LAYOUT: verdict_mechanics.load_bank reads 37 signature arrays, 59 flagged neurons, 118 poles (118 context files, repeat flags 2354 of 5900); gate readers {'known_activation': True, 'identity': True, 'scale': True, 'ablation_identity': True, 'detector': True, 'samples': True}; failing inputs read as passing {'known_activation': False, 'identity': False, 'ablation_identity': False, 'detector': False}; samples gate on a copy without the file: {'pass': False, 'reason': 'samples/mechanics.jsonl missing: every rule cancelled'}
+[mechanics] weights done in 0.0 s
+[mechanics] scale done in 0.0 s
+[mechanics] known done in 0.1 s
+[mechanics] identity done in 0.1 s
+[mechanics] ablation_identity done in 0.2 s
+[mechanics] pass_repeated done in 0.1 s
+[mechanics] pass_A_B done in 0.2 s
+[mechanics] pass_narrow done in 0.2 s
+[mechanics] pass_natural done in 0.1 s
+[mechanics] signatures done in 0.0 s
+[mechanics] ablation done in 0.4 s
+[mechanics] detector done in 0.0 s
+[mechanics] families done in 0.0 s
+[mechanics] contexts done in 0.1 s
+[mechanics] samples done in 0.1 s
+RUN B (no planted head): known_activation pass True; identity pass True; scale pass True; ablation_identity pass True; detector pass False; samples pass True; detector top head [3, 3] score 0.0018 (line 0.3)
+ESTIMATE: 4052 rows of 257 tokens + 48 known prefixes = 1.09 M tokens; forwards 2.3 min at half E1's measured rate (7952 tokens/s full-depth, an assumption), x1.5 for eager attention, the accumulators and the copying score; + 2 min weight side (580 TFLOP fp32), 3 min contexts, 5.5 min download, corpus and load (E1: 162 s + 125 s), 4 min boot: about 18 min end to end, 0.30 GPU-h
+MECHANICS_DRYRUN_OK

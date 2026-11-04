@@ -1,0 +1,300 @@
+== L23N4399- [first] E -0.00 early -0.02 abl/E nan P 0.15 T 0.040 U 0.029 R 0.03 Rnat 0.04 F 28.62 | wu_std 0.019 skew -0.01 kurt 3.5 wnorm 0.92
+   mean a/s: pass1 -0.05 pass2 -0.01 A -0.03; A pos0-8 -0.69 -0.63 -0.47 -0.40 -0.33 -0.30 -0.25 -0.21 -0.18
+   docs 47/50 repeat 0.00 nl 0.80 code 0.04 nonlat 0.00 lowfunc 0.00 1ch 0.00 ws 0.00 | wpos med 5 <16 1.00 <256 1.00 | run med 0 max 0 short_win 50
+   marked [(' it', 3), (' time', 2), (' society', 2), (' initiatives', 2), (' doors', 1)] prev [(' to', 2), (' about', 2), (' own', 2)]
+   r00 w   3 run  0 lag   0 a-23.43 | t to the point of your curiosity. Our writers know all of the shortcuts and masked⟦ doors⟧ within the partitio
+   r01 w   9 run  0 lag   0 a-22.21 | experiences in my Roman Art and Architecture class that showed me I am on the right⟦ path⟧ for student engagem
+   r02 w   5 run  0 lag   0 a-22.16 |  others between species this is facilitation with service sharing or access to⟦ resources⟧ and within species 
+   r03 w   3 run  0 lag   0 a-21.26 | k. This doesn’t mean you shouldn’t try the occasional hook, to keep your opponent⟦ honest⟧, but don’t be too u
+   r04 w   3 run  0 lag   0 a-21.19 | ineering Supplies Ltd believes in the importance of community engagement and giving⟦ back⟧. Our overall missio
+   r05 w   8 run  0 lag   0 a-21.13 | 1 or 0, quantum computers can consider the implications of both 1 and 0 at the same⟦ time⟧. The data fragments
+   r12 w   6 run  0 lag   0 a-20.15 | llowing:\n\n//given three 1d arrays\ndouble[] sortedIndex, sortedInstances, sorted⟦Labels⟧;\n// copy them over
+   r20 w   2 run  0 lag   0 a-19.79 | se the worlds and world views created examine self and the individual’s place in⟦ society⟧ in a way much freer
+   r30 w   6 run  0 lag   0 a-19.31 | ver remember the current capital of Thurgau.\n\nIn 2015, new policies in Bern and Zür⟦ich⟧ would make it illeg
+   r40 w   4 run  0 lag   0 a-18.98 |  no warranty, express or implied, nor any guaranty as to the content, sequence,⟦ accuracy⟧, timeliness or comp
+   r49 w   4 run  0 lag   0 a-18.61 |  Can you imagine reaching for a lighter to mark a moment of celebration or intros⟦pection⟧, igniting not just 
+== L19N8507- [first] E -0.02 early -0.03 abl/E nan P 0.08 T 0.068 U 0.018 R 0.02 Rnat 0.04 F 22.07 | wu_std 0.016 skew -0.02 kurt 3.3 wnorm 0.97
+   mean a/s: pass1 -0.02 pass2 -0.02 A -0.01; A pos0-8 -0.43 -0.50 -0.36 -0.26 -0.21 -0.16 -0.11 -0.10 -0.06
+   docs 46/50 repeat 0.14 nl 0.78 code 0.14 nonlat 0.02 lowfunc 0.04 1ch 0.12 ws 0.00 | wpos med 766 <16 0.20 <256 0.26 | run med 0 max 5 short_win 13
+   marked [('i', 3), ('ase', 2), (' Making', 2), ('enn', 2), ('quirrel', 1)] prev [('id36172', 2), (' Decision', 2), ('.', 2)]
+   r00 w1420 run  0 lag   0 a-9.74 |  predation in tropical tree squirrels seems rare.\n\nAre squirrels a rodent?\n\ns⟦quirrel⟧, (family Sciuridae)
+   r01 w 987 run  0 lag   0 a-8.97 | What is exception handlexception⟦ handling⟧?\n\nException handl
+   r02 w1553 run  4 lag  15 a-8.76 | ution still extant\n\nWhen was Uesugi Kenshin born?\n\nFebruary 18, 1530\nUesugi Kens⟦hin⟧/Date of birth\n\nWa
+   r03 w   3 run  0 lag   0 a-8.65 | e recalled.\n\nIt was uncanny, but before she could consider it further her doppelg⟦anger⟧’s lips parted as sh
+   r04 w1103 run  1 lag  95 a-8.64 | e dominant language ideology in subtle, previously undescribed ways.(Student⟦ evaluations⟧, higher education, 
+   r05 w  26 run  0 lag   0 a-8.26 | le he waits for me to build a nice solid position, that's fine with me.\n\ndoctor_k⟦night⟧ 59 ( +1 | -1 )\ngan
+   r12 w1367 run  0 lag   0 a-7.44 | ion.\n  • Tortilla Machine.\n\nWho created color TV?\n\nJohn Logie BairdColor⟦ television⟧ / Inventor\n\nWho i
+   r20 w1423 run  3 lag 121 a-7.10 | l patient effort.\n\nEpstein-Barr virus\n\nHighly active antiretroviral therapy\n\nHHV-⟦8⟧:\n\nHuman herpesvir
+   r30 w   2 run  0 lag   0 a-6.78 | adcast, web page, computer software or streaming media broadcast. Copyright Riyoko Ik⟦eda⟧.\n\nI recommend you
+   r40 w1536 run  0 lag   0 a-6.59 | f the government in Quebec, exposed and illustrated\n\nIs inherited syphilis contagious⟦?⟧ by Robert William P
+   r49 w  43 run  0 lag   0 a-6.40 | ly given out in old-style low-res fuzziness?\n\n    • Sat 20 Aug 2005\n    Scott Kov⟦atch⟧ wrote in to say...\
+== L20N2868- [first] E -0.00 early 0.00 abl/E nan P 0.07 T 0.082 U 0.017 R 0.02 Rnat 0.07 F 17.61 | wu_std 0.017 skew 0.01 kurt 3.3 wnorm 0.90
+   mean a/s: pass1 -0.02 pass2 -0.00 A -0.01; A pos0-8 -0.30 -0.26 -0.20 -0.17 -0.14 -0.12 -0.11 -0.10 -0.09
+   docs 48/50 repeat 0.00 nl 0.60 code 0.02 nonlat 0.00 lowfunc 0.00 1ch 0.06 ws 0.00 | wpos med 4 <16 0.96 <256 0.96 | run med 0 max 1 short_win 48
+   marked [(',', 3), (' compared', 2), (' risk', 2), (' way', 2), (' difference', 2)] prev [(',', 3), (' many', 3), (' the', 3)]
+   r00 w   5 run  0 lag   0 a-6.47 | them until now. They are great cars but the newer models are just too expensive⟦ compared⟧ to their competitor
+   r01 w   4 run  0 lag   0 a-6.13 | urch, Bere Regis, on Sunday 29th January at 6 p.m. This occasion provides an⟦ opportunity⟧ for us to worship t
+   r02 w   4 run  0 lag   0 a-6.02 | d Attorney-General to hang his head in shame and resign – this is yet another⟦ indication⟧ that “business-as-u
+   r03 w   3 run  0 lag   0 a-5.98 | eturn to the level on which the playing has been done is effected, there is no⟦ necessity⟧ for the arm to chan
+   r04 w   3 run  0 lag   0 a-5.97 | ered with this money, seeing that the security of buildings and internet access is⟦ vital⟧ to serving the publ
+   r05 w   5 run  0 lag   0 a-5.93 |  you didn't choose.\n\nIn an experiment in 1956, researcher Jack Brehm conducted a⟦ study⟧ asking women which 
+   r12 w   5 run  0 lag   0 a-5.54 |  has excellent\xa0bending, bending fatigue properties and is\xa0therefore ideally⟦ suited⟧ for most diameter\x
+   r20 w   4 run  0 lag   0 a-5.20 | at the final restorer took some pains to follow his copy with care is proved by the⟦ fact⟧ that he corrected t
+   r30 w   3 run  0 lag   0 a-5.05 | with a great hydration plan, keeping on top of your nutrition can make a huge⟦ difference⟧ in your performance
+   r40 w   2 run  0 lag   0 a-4.95 | ither from Saaremaa or Pärnu), more information is available at www.lendame.ee. It⟦ would⟧ be wise to book acc
+   r49 w   4 run  0 lag   0 a-4.85 | re several crucial steps you should follow. Here's a helpful general guide to assist⟦ you⟧ throughout the proc
+== L17N889- [first] E 0.05 early 0.03 abl/E 0.62 P 0.07 T 0.095 U 0.017 R 0.02 Rnat 0.05 F 14.45 | wu_std 0.016 skew 0.03 kurt 3.2 wnorm 0.89
+   mean a/s: pass1 -0.02 pass2 0.04 A -0.01; A pos0-8 -0.14 -0.23 -0.21 -0.20 -0.18 -0.16 -0.13 -0.12 -0.10
+   docs 23/50 repeat 0.00 nl 0.56 code 0.00 nonlat 0.00 lowfunc 0.00 1ch 0.00 ws 0.00 | wpos med 513 <16 0.10 <256 0.26 | run med 1 max 2 short_win 13
+   marked [(' you', 24), (' there', 7), (' it', 5), (' players', 2), (' we', 2)] prev [(',', 29), (' casino', 3), (' free', 1)]
+   r00 w 325 run  1 lag  43 a-4.16 | erface translated into 19 different languages, deposit casino pokies online for free⟦ you⟧ need to make a depo
+   r01 w 307 run  0 lag   0 a-4.04 |  drinks or more while playing. It’s way easier to demonstrate, best time for casino⟦ they⟧ can save not only t
+   r02 w 509 run  0 lag   0 a-3.97 |  one line slot machine has revolutionized the world of gambling, top rated casinos au⟦ it⟧’s important to make
+   r03 w 518 run  1 lag  78 a-3.75 | le of people with a never-ending number of people, free spins without deposit casino⟦ you⟧ won’t be asked any 
+   r04 w1175 run  1 lag  36 a-3.68 | e and iPad from time to time. He began at the Persian room in, free mega win slots⟦ there⟧ are people right no
+   r05 w 317 run  1 lag  54 a-3.64 | line from the comfort of your own home, red kings casino review and free chips bonus⟦ you⟧ could easily meet t
+   r12 w 682 run  2 lag 183 a-3.51 | reviously stated data about your personality. I’m dealing with the exact same thing,⟦ you⟧’ll see that Netent 
+   r20 w1951 run  2 lag  31 a-3.44 | your Quatro casino login process to start playing your favorite games immediately,⟦ there⟧ are two golden arch
+   r30 w1708 run  1 lag  19 a-3.24 | To reach a customer support representative, casinos with easy deposits + withdrawals⟦ you⟧ have to sacrifice a
+   r40 w1418 run  0 lag   0 a-3.17 | ed during play. K8 casino several applications are downloadable for Android devices,⟦ you⟧ will be able to see
+   r49 w 779 run  1 lag 211 a-3.13 | e is a charging meter which can be filled by creating winning lines using HP symbols,⟦ it⟧’s an easy way to ma
+== L19N4493+ [first] E -0.06 early -0.08 abl/E nan P 0.09 T 0.120 U 0.024 R 0.03 Rnat 0.05 F 13.39 | wu_std 0.017 skew 0.09 kurt 3.3 wnorm 0.87
+   mean a/s: pass1 0.04 pass2 -0.04 A 0.03; A pos0-8 0.61 0.40 0.27 0.20 0.14 0.13 0.11 0.10 0.10
+   docs 49/50 repeat 0.00 nl 0.56 code 0.06 nonlat 0.00 lowfunc 0.00 1ch 0.12 ws 0.00 | wpos med 2 <16 1.00 <256 1.00 | run med 0 max 0 short_win 50
+   marked [(' •', 6), (' for', 5), (' allow', 5), (' that', 5), (' when', 4)] prev [(' to', 6), (' ', 6), (',', 3)]
+   r00 w   3 run  0 lag   0 a+6.18 | fine a structure for specific addresses.\n\nThe geographic model is the same as that⟦ for⟧ the current Interne
+   r01 w   2 run  0 lag   0 a+6.11 | ng, it’s your job as Gamemaster to convey the character’s threat or offer—and then⟦ allow⟧ the players to deci
+   r02 w   1 run  0 lag   0 a+6.11 |  being Irish or Italian. But in general, White students rarely mention being White.⟦ When⟧ I use this exercise
+   r03 w   1 run  0 lag   0 a+6.10 |  prevails an idea of informal and temporary relationships, born contingently compared⟦ to⟧ a specific situatio
+   r04 w   3 run  0 lag   0 a+6.00 | is essay so very much! But I think you already know that, since we've talked a bit⟦ about⟧ the subject before.
+   r05 w   6 run  0 lag   0 a+5.93 | HealthCare.gov.\n\nThe state markets have largely avoided the problems that have⟦ plagued⟧ the federally run e
+   r12 w   2 run  0 lag   0 a+5.72 |  Best practice suggest to use "content" to describe the ad/newsletter/post, which⟦ allows⟧ for identifying ind
+   r20 w   1 run  0 lag   0 a+5.50 | er Nega turns Eggman into a card, he reprogrammed Metal Sonic to work for him instead⟦ of⟧ the present-day Egg
+   r30 w   3 run  0 lag   0 a+5.38 | n New York every single Sunday. It was his weekly church service. We should all⟦ approach⟧ art with this level
+   r40 w   2 run  0 lag   0 a+5.28 | $ then $y = 1$\n–\xa0ooo\nJan 28, 2020 at 21:22\n• Then you'd have to formulate⟦ separate⟧ constraints in whic
+   r49 w   1 run  0 lag   0 a+5.28 | r wiki)\n\nThis extension is released under the terms of GPL version 2 or higher.\n\n ⟦ •⟧ Copyright (C) 2006,
+== L27N5374- [first] E -0.00 early -0.00 abl/E nan P 0.05 T 0.128 U 0.021 R 0.02 Rnat 0.03 F 12.43 | wu_std 0.018 skew -0.17 kurt 3.3 wnorm 0.92
+   mean a/s: pass1 -0.02 pass2 -0.00 A -0.01; A pos0-8 -0.10 -0.20 -0.18 -0.15 -0.15 -0.12 -0.10 -0.07 -0.08
+   docs 43/50 repeat 0.10 nl 0.86 code 0.00 nonlat 0.00 lowfunc 0.04 1ch 0.12 ws 0.00 | wpos med 854 <16 0.02 <256 0.14 | run med 0 max 5 short_win 7
+   marked [('urity', 1), ('row', 1), ('TE', 1), ('-J', 1), (' -', 1)] prev [(' Ass', 1), ('alg', 1), ('id4716', 1)]
+   r00 w1304 run  0 lag   0 a-27.03 | p to content\n\nGet 10% off your first order 😊 | Use Code: NEW10PRES\n\nWalgrow Ass⟦urity⟧ - Shop Risk-Free ✅ 
+   r01 w1302 run  0 lag   0 a-25.47 | Skip to content\n\nGet 10% off your first order 😊 | Use Code: NEW10PRES\n\nWalg⟦row⟧ Assurity - Shop Ris
+   r02 w 892 run  0 lag   0 a-21.79 | \n€27,12 €33,90\nSKU: 8809397810726\n8 in stock\n\nFlyBy FOR⟦TE⟧ Professional Windsh
+   r03 w1679 run  3 lag   5 a-21.67 | Filter by\n\nENER-J Smart Home\n\nENER⟦-J⟧ Smart Home features
+   r04 w1305 run  1 lag 228 a-21.31 | to content\n\nGet 10% off your first order 😊 | Use Code: NEW10PRES\n\nWalgrow Assurity⟦ -⟧ Shop Risk-Free ✅ | 
+   r05 w 675 run  0 lag   0 a-20.76 | VonH⟦aus⟧ 100 Inch Projector 
+   r12 w 370 run  0 lag   0 a-19.02 | \nProduct Description\n\nMesh⟦Guard⟧ is the leading rapi
+   r20 w 883 run  0 lag   0 a-17.46 | Posted 20 hours ago\n\nMxf⟦ans⟧ 20Pieces 13 x 27mm 
+   r30 w 840 run  0 lag   0 a-17.03 |  Soft\xa0EVA\n  • VIBRATION Dampener\n  • Double Tube Frame\n\nSlazenger Padel⟦ Challenge⟧ No.4 is a 3K round-
+   r40 w 864 run  0 lag   0 a-16.56 | Electronic cleaner\n\nElectriCor⟦r⟧ VpCI-238/239 is pow
+   r49 w 375 run  0 lag   0 a-16.25 | \nTake your barbecue game to the next level with Beauview BBQ⟦'s⟧ premium wood chips!
+== L16N9993+ [first] E -0.02 early -0.01 abl/E nan P 0.08 T 0.134 U 0.027 R 0.03 Rnat 0.08 F 11.45 | wu_std 0.017 skew -0.04 kurt 3.2 wnorm 0.90
+   mean a/s: pass1 0.01 pass2 -0.03 A 0.00; A pos0-8 0.29 0.30 0.24 0.18 0.16 0.13 0.11 0.10 0.08
+   docs 46/50 repeat 0.00 nl 0.68 code 0.08 nonlat 0.04 lowfunc 0.02 1ch 0.26 ws 0.14 | wpos med 351 <16 0.34 <256 0.44 | run med 0 max 2 short_win 22
+   marked [('\n\n', 7), ('11', 5), ('decimal', 1), ('52', 1), (')\n\n', 1)] prev [(' ', 14), (':', 2), (' of', 2)]
+   r00 w1595 run  0 lag   0 a+2.37 | \n\nThe following information is known about SBC' 0" S (deg min sec), -19.0833° (⟦decimal⟧), 1905.00S (LORAN)\
+   r01 w 368 run  1 lag 193 a+2.18 | ost ambitious storyline that TNA has ever attempted.\n\n4. Gail Kim vs. Awesome Kong⟦\n\n⟧3 of 7\n\n    Prior 
+   r02 w   1 run  0 lag   0 a+1.99 |  n. 3 in la bemolle maggiore op. 47 ', '9', 1),\n(899, 'Ballata n. 4 in fa minore op. ⟦52⟧ ', '9', 1),\n(900, 
+   r03 w 347 run  0 lag   0 a+1.96 | Follow TV Tropes\n\nSeries / S.W.A.T. (2017⟦)\n\n⟧Go To\n\nhttps://sta
+   r04 w   9 run  0 lag   0 a+1.83 | _PRODUCT` (`product_id`),\n  ADD KEY `FK_USERS` (`user_id`);\n\n--\n-- Tablo için inde⟦ks⟧ler `users`\n--\nALT
+   r05 w1393 run  0 lag   0 a+1.78 | Transparent flash video overlay jobs\n\nМои последние поисковые⟦ запрос⟧ы\nФильтровать по:\n
+   r12 w  12 run  0 lag   0 a+1.56 | fs depicting mythical scenes or historical events, serving both decorative and⟦ narrative⟧ purposes. The pedim
+   r20 w1009 run  0 lag   0 a+1.50 | uomen toiseksi suurimmassa monitieteisessä ja innostavassa tutkimus- ja oppimisympärist⟦ö⟧ssä. www.tuni.fi\n\n
+   r30 w   9 run  0 lag   0 a+1.46 | t was his weekly church service. We should all approach art with this level of⟦ reverence⟧ and studiousness. M
+   r40 w   1 run  0 lag   0 a+1.43 | ave improved the performance of Funakoshi-Miner:\n\nOn gtx 1080 avg 46 sol/s\nOn gtx ⟦107⟧0 avg 40 to 41 sol/s
+   r49 w  58 run  0 lag   0 a+1.40 | <<返回所在分类(共13篇) | 全部日志(共26篇)\n\nTimberland considered north face uk⟦\n\n⟧2012-12-25 10:51\xa0
+== L21N3806- [first] E -0.18 early -0.12 abl/E nan P 0.04 T 0.226 U 0.018 R 0.02 Rnat 0.07 F 10.88 | wu_std 0.017 skew -0.03 kurt 3.2 wnorm 0.96
+   mean a/s: pass1 -0.01 pass2 -0.18 A -0.01; A pos0-8 -0.33 -0.18 -0.14 -0.10 -0.08 -0.08 -0.06 -0.05 -0.04
+   docs 38/50 repeat 0.00 nl 0.64 code 0.00 nonlat 0.00 lowfunc 0.00 1ch 0.04 ws 0.00 | wpos med 25 <16 0.50 <256 0.58 | run med 0 max 2 short_win 29
+   marked [(' their', 5), (' being', 3), (' be', 2), (' from', 2), (' become', 2)] prev [(' a', 4), (',', 3), (' to', 2)]
+   r00 w1605 run  0 lag   0 a-3.16 | louisvillians would have fun when three police call it has cost tens of a required to⟦ be⟧ correct.\u2028 \u20
+   r01 w1335 run  0 lag   0 a-2.81 |  with memory – a pink laptop like this has 4GB if RAM memory which will be in a⟦ position⟧ to handle a slew of
+   r02 w1267 run  0 lag   0 a-2.77 | d the assembly is called a four-bar linkage that with. Ivcs, so they ’ re moving IVCs⟦ be⟧ used to move round 
+   r03 w   1 run  0 lag   0 a-2.73 | ela is 2000.\n\nled flashlight 2000 lumens xm-l t6 led flashlight 18650\n\nDon't go⟦ from⟧ store to store to f
+   r04 w1405 run  1 lag 171 a-2.71 | in Dallas.\n\nTo oscillate about a in the United States tool usually consisting of⟦ their⟧ labels whether food
+   r05 w1534 run  0 lag   0 a-2.69 | ⟦Dismiss⟧ Notice\nJoin Physic
+   r12 w  41 run  0 lag   0 a-2.41 |  the introduction step: do you just clipped your paper. Olazo views how to find a⟦ killer⟧ opener dauer: publi
+   r20 w   3 run  0 lag   0 a-2.31 | ize your typical order and client life time worth, there are funnels for that.\n\n⟦Higher⟧ ticket products, us
+   r30 w   1 run  0 lag   0 a-2.21 | ycling Lower Blood Pressure.\n\nYour doctor will therefore like you to recover from⟦ this⟧ to avoid the risk o
+   r40 w   3 run  0 lag   0 a-2.19 | better, visit this page about at the different behaviours and dynamics that make up⟦ this⟧ type of violence:\n
+   r49 w   1 run  0 lag   0 a-2.16 | nce will predictably come and go as tension release requires, but they will never⟦ become⟧ more than a booty c
+== L10N9038+ [first] E 0.00 early -0.03 abl/E 0.49 P 0.15 T 0.154 U 0.033 R 0.07 Rnat 0.08 F 10.81 | wu_std 0.017 skew 0.03 kurt 3.2 wnorm 0.92
+   mean a/s: pass1 0.02 pass2 0.01 A 0.01; A pos0-8 1.03 0.64 0.50 0.37 0.26 0.24 0.19 0.13 0.14
+   docs 48/50 repeat 0.00 nl 0.72 code 0.00 nonlat 0.00 lowfunc 0.02 1ch 0.10 ws 0.02 | wpos med 57 <16 0.46 <256 0.58 | run med 0 max 0 short_win 29
+   marked [(' one', 2), ('ap', 2), (' in', 2), (' of', 2), ('ICH', 2)] prev [('<|endoftext|>', 11), ('R', 3), ('C', 2)]
+   r00 w1527 run  0 lag   0 a+1.03 | ⟦require⟧ let or const instea
+   r01 w1853 run  0 lag   0 a+1.02 | C⟦rum⟧ has a better piece\
+   r02 w   1 run  0 lag   0 a+1.00 |  CODCONTROLEPAI, LABEL, CONTROLE, VISIVEL)\r\nVALUES (63, 53, 'Apelido/Realizante', '/C⟦m⟧_ApelRea', 'S');\r\n
+   r03 w   1 run  0 lag   0 a+0.99 | any Pattinson films but he does a really good job of playing the half wit brother of⟦ one⟧ of the dudes jacked
+   r04 w   1 run  0 lag   0 a+0.96 | ight at THE TAJ CAPE TOWN HOTEL. (Meals Aloft) www.tajhotels.com\n\n**DAY 11~FRIDAY~JUL⟦Y⟧ 14**\n\n**CAPE TOWN
+   r05 w 185 run  0 lag   0 a+0.96 | ⟦PATH⟧WORK.TXT Driver File
+   r12 w   3 run  0 lag   0 a+0.93 | cture Arts and Sciences.\n\nFor more information, please visit www.cbsnews.com.\n\nE⟦LECT⟧RIC VEHICLES\n\nCont
+   r20 w   1 run  0 lag   0 a+0.90 | h the theoretical "ideal" gas.\nHave a look at the Wikipedia article linked here: <⟦Ideal⟧ Gas>\n\nIf your cus
+   r30 w 996 run  0 lag   0 a+0.86 | ⟦Strip⟧ed or Spotted? Plane
+   r40 w   1 run  0 lag   0 a+0.84 | ude in the Potpourri format, so perhaps I will eventually do another such series of⟦ rund⟧owns within the next
+   r49 w   1 run  0 lag   0 a+0.83 | em in a cloud-based library, send them to clients, and track overall progress all in⟦ one⟧ location.\n\nSuited
+== L21N853+ [first] E 0.00 early 0.01 abl/E -1.36 P 0.00 T 0.355 U 0.022 R 0.01 Rnat 0.06 F 10.46 | wu_std 0.017 skew 0.29 kurt 5.3 wnorm 0.72
+   mean a/s: pass1 -0.00 pass2 0.00 A -0.00; A pos0-8 0.02 0.01 -0.01 -0.01 -0.01 -0.01 -0.01 -0.01 -0.00
+   docs 44/50 repeat 0.08 nl 0.96 code 0.00 nonlat 0.00 lowfunc 0.00 1ch 0.04 ws 0.00 | wpos med 1010 <16 0.00 <256 0.18 | run med 0 max 4 short_win 9
+   marked [(' month', 1), (' race', 1), (' Cannes', 1), (' vibes', 1), (' sequence', 1)] prev [(' the', 3), (' of', 2), (' next', 1)]
+   r00 w 843 run  0 lag   0 a+8.04 |  foldable phone expected to debut on 13th November.\n\nThe device is expected next⟦ month⟧ as CNET detailed in
+   r01 w 291 run  2 lag  73 a+7.65 | \nBiden’s initial struggles were part of Bloomberg’s rationale for getting into the⟦ race⟧ in the first place.
+   r02 w1994 run  1 lag  30 a+7.58 | e places to visit \xa0\n\nDrinking champagne on a yacht while cruising the bay of⟦ Cannes⟧ is not necessarily 
+   r03 w1604 run  0 lag   0 a+7.37 | camatan Ubud\nInstagram: @bababistroubud\n\nAmazing cocktails, delicious food, fun⟦ vibes⟧ and lots of smiles 
+   r04 w 487 run  1 lag 249 a+7.19 | switch" then "set the box down" and "reverse your course".\n\nProgram the right⟦ sequence⟧ and you finish the 
+   r05 w1542 run  0 lag   0 a+7.15 | ey caramel, and crunchy peanuts in every bite.\n\nIndulge in the classic Snickers⟦ flavor⟧ that has been loved
+   r12 w1008 run  0 lag   0 a+6.71 | fferent public show types without too much struggle.\n\nThere is someone performing⟦ live⟧ at BimBim almost al
+   r20 w1595 run  0 lag   0 a+6.38 |  energy efficiency.’ *\xa0\n\nModern methods of construction employ innovative⟦ practices⟧ such as:\xa0\n\n  •
+   r30 w1478 run  1 lag 210 a+6.14 | ems Page 5 of 8\n\nWhen all you want to do is slip your camera away in a protective⟦ case⟧ and not have to wor
+   r40 w 455 run  0 lag   0 a+6.02 | pons and equipment can sometimes be frustrating.\n\nMany familiar faces make⟦ appearances⟧ in "ME3" but not al
+   r49 w1072 run  4 lag  14 a+5.93 | over 100 casinos around the world!\n\nWorldMatch games are available at over 100⟦ casinos⟧!\n\nWorldMatch Cont
+== L11N6060+ [first] E 0.01 early -0.00 abl/E 2.66 P 0.45 T 0.083 U 0.018 R 0.10 Rnat 0.06 F 10.16 | wu_std 0.017 skew 0.04 kurt 3.1 wnorm 0.91
+   mean a/s: pass1 0.14 pass2 0.00 A 0.07; A pos0-8 0.61 0.88 0.99 0.98 0.89 0.79 0.74 0.65 0.64
+   docs 48/50 repeat 0.00 nl 0.72 code 0.16 nonlat 0.00 lowfunc 0.02 1ch 0.14 ws 0.02 | wpos med 4 <16 0.66 <256 0.76 | run med 0 max 1 short_win 38
+   marked [('##', 6), ('#', 3), ('.Up', 1), (' Demo', 1), (' Dynasty', 1)] prev [('<|endoftext|>', 10), (' the', 3), (':', 2)]
+   r00 w   1 run  0 lag   0 a+1.53 | \n        }\n        if (currentNode.connectedNodes.ContainsKey(GameManager.Direction⟦.Up⟧))\n        {\n     
+   r01 w   1 run  0 lag   0 a+1.39 | or more information, see the GitHub FAQs in the Python's Developer Guide.\n\nTitle:⟦ Demo⟧/scripts/newslist.py
+   r02 w 560 run  0 lag   0 a+1.38 | Sealand⟦ Dynasty⟧\n\nFrom 1st decamil
+   r03 w   5 run  0 lag   0 a+1.36 | ty Seven Celestials, draft painting of a fresco by Wu Daozi (c. 685–758)\n\nBoth the S⟦ui⟧ and Tang Dynasties 
+   r04 w   6 run  0 lag   0 a+1.28 | iness Administration, Strategic Management and! zinc item confidence provided in⟦ Angular⟧ 2. Self-hosted Loca
+   r05 w  20 run  0 lag   0 a+1.23 | ia However, cases of syphilis and gonorrhoea rocketed by around 20 per cent. Water⟦colors⟧, quite possibly pla
+   r12 w   2 run  0 lag   0 a+1.17 | iangulationCell<GroupVertex>> delaunayTriangulation = Triangulation.CreateDelaunay⟦<Group⟧Vertex>(groupProximi
+   r20 w   6 run  0 lag   0 a+1.12 | even Celestials, draft painting of a fresco by Wu Daozi (c. 685–758)\n\nBoth the Sui⟦ and⟧ Tang Dynasties had 
+   r30 w   2 run  0 lag   0 a+1.09 | r child come out to play. I want to be silly. Adventurous. Frivolous. Care-free. Play⟦ful⟧. Creative. Imaginar
+   r40 w   4 run  0 lag   0 a+1.06 | rovide a brand-new challenge to take on.\n\nSuitable Profession Path: The Protector⟦.\n\n⟧  • Economist/Banker
+   r49 w   2 run  0 lag   0 a+1.04 | own and ranch in the territory for volunteers and offered his own services, if needed.⟦ {⟧ return gather { my 
+== L28N7695- [first] E 0.01 early -0.02 abl/E 1.33 P 0.02 T 0.083 U 0.017 R 0.01 Rnat 0.06 F 9.96 | wu_std 0.018 skew -1.40 kurt 10.0 wnorm 0.86
+   mean a/s: pass1 -0.01 pass2 0.01 A -0.00; A pos0-8 -0.06 -0.09 -0.07 -0.07 -0.06 -0.04 -0.04 -0.02 -0.02
+   docs 43/50 repeat 0.08 nl 0.80 code 0.02 nonlat 0.00 lowfunc 0.06 1ch 0.28 ws 0.16 | wpos med 616 <16 0.08 <256 0.26 | run med 0 max 5 short_win 13
+   marked [('\n\n', 6), (' (', 2), ('Continue', 2), ('   ', 2), (':', 1)] prev [('ate', 2), ('.\n\n', 2), ('%\n', 2)]
+   r00 w  22 run  1 lag  13 a-25.51 | ioration of postharvest chilling injury in cowpea (Vigna sinensis) by methyl jasmonate⟦ (⟧MeJA) treatments. Sc
+   r01 w 486 run  2 lag  77 a-20.83 | them and disarm the southwest tower. A Mortar pack is waiting to your right.\n\n⟦Continue⟧ south until you see
+   r02 w 135 run  1 lag  82 a-20.69 | h the Lord GOD; Behold, I am against thee, O Gog, the chief prince of Meshech and Tubal⟦:⟧ And I will turn the
+   r03 w  21 run  0 lag   0 a-19.82 | elioration of postharvest chilling injury in cowpea (Vigna sinensis) by methyl jasmon⟦ate⟧ (MeJA) treatments. 
+   r04 w 263 run  0 lag   0 a-19.59 | Freedom’s Just Another⟦ Word⟧ (by AC1830)\n\nSumm
+   r05 w 565 run  0 lag   0 a-19.51 | Net Search Coprocessor Offloads Search Over⟦heads⟧ To Accelerate Syste
+   r12 w1819 run  3 lag 161 a-18.42 |  and Escambia counties. It blooms in the summer (Wunderlin, 2003).\n\nVariable flats⟦edge⟧ seems to be spreadi
+   r20 w 464 run  0 lag   0 a-17.77 | ady drank from, to prevent Horatio sipping from this glass and dying as well.\n\nMad⟦ness⟧ is a mental illness
+   r30 w  26 run  5 lag  16 a-17.34 | Flood of 1913, the most catastrophic weather disaster in Ohio history. The Flood of 191⟦3⟧ will premiere in Co
+   r40 w1287 run  4 lag  28 a-16.84 | ate\n\nDiethyl sulphide\n\nIsobutyric acid\n\nDimethyl sulphide\n\nIsopropyl acetate⟦\n\n⟧There are four commo
+   r49 w1280 run  4 lag  11 a-16.56 | ate\n\nPropyl propionate\n\nDiethyl sulphide\n\nIsobutyric acid\n\nDimethyl sulphide⟦\n\n⟧Isopropyl acetate\n\
+== L11N7483+ [first] E -0.07 early -0.07 abl/E nan P 0.23 T 0.168 U 0.030 R 0.07 Rnat 0.05 F 9.75 | wu_std 0.017 skew -0.05 kurt 3.1 wnorm 0.95
+   mean a/s: pass1 0.07 pass2 -0.08 A 0.03; A pos0-8 0.99 0.57 0.43 0.37 0.33 0.28 0.27 0.27 0.24
+   docs 39/50 repeat 0.00 nl 0.48 code 0.06 nonlat 0.02 lowfunc 0.00 1ch 0.36 ws 0.00 | wpos med 633 <16 0.08 <256 0.42 | run med 0 max 2 short_win 21
+   marked [('.', 13), ('Meet', 4), (' Raspberry', 3), ('Visit', 3), ('Ask', 3)] prev [('<|endoftext|>', 21), ('.', 4), (' hormone', 1)]
+   r00 w  71 run  1 lag  17 a+1.73 | hat IV for a long time. hCG is an abbreviation for Human Chorionic Gonadotropin hormone⟦.⟧ Fertility drugs lik
+   r01 w 208 run  0 lag   0 a+1.52 | ge is used to define and constrain the motion of an object to a particular path.⟦ EXAMPLE⟧. In this paper, a f
+   r02 w1617 run  1 lag  11 a+1.45 |  that there are lots of different ways to open files? How do I open a .sh file in Linux⟦?⟧ Here's the importan
+   r03 w1609 run  0 lag   0 a+1.40 | \ 2.app . But did you know that there are lots of different ways to open files? How do⟦ I⟧ open a .sh file in 
+   r04 w 162 run  1 lag  22 a+1.37 |  Syndrome (EDS) is a condition characterized by fragile skin and overly flexible joints⟦.⟧ Because of extensiv
+   r05 w  63 run  1 lag  30 a+1.37 |  Linux support (under Multimedia devices and USB OV511 Camera support under USB support⟦.⟧ when I play videos 
+   r12 w2037 run  0 lag   0 a+1.27 | ⟦Visit⟧ windpowermonthlyeve
+   r20 w1063 run  0 lag   0 a+1.23 | ⟦Vintage⟧ Space Fun Fact: Tan
+   r30 w 891 run  0 lag   0 a+1.17 | ⟦Meet⟧ Caucasian-White Lut
+   r40 w 111 run  0 lag   0 a+1.14 |  ovulation that can cause OHSS in which female's ovary become swollen and painful.⟦ Hello⟧, I'm searching for 
+   r49 w 146 run  0 lag   0 a+1.12 | e role of a philosopher, their deeds must reflect their words - no hypocrisy, thank you⟦!⟧ The connection here
+== L23N2220+ [first] E -0.02 early -0.02 abl/E nan P 0.01 T 0.184 U 0.035 R 0.01 Rnat 0.06 F 9.49 | wu_std 0.016 skew -0.03 kurt 3.3 wnorm 0.80
+   mean a/s: pass1 0.00 pass2 -0.02 A 0.00; A pos0-8 0.01 0.02 0.02 0.01 0.02 0.02 0.01 0.01 0.01
+   docs 49/50 repeat 0.14 nl 0.72 code 0.00 nonlat 0.00 lowfunc 0.00 1ch 0.00 ws 0.00 | wpos med 1234 <16 0.00 <256 0.12 | run med 0 max 6 short_win 6
+   marked [(' desk', 2), (' team', 2), ('pectives', 2), (' required', 2), (' lens', 1)] prev [(' and', 4), (' the', 3), (' retros', 2)]
+   r00 w1732 run  1 lag  41 a+8.27 | iment with different angles (without creating a big distance between the camera and⟦ lens⟧) to create an inten
+   r01 w 689 run  0 lag   0 a+6.96 | ostly empty calories.\n\nSome examples of snacks likely to miss or make the⟦ requirements⟧:\n\nBefore the new 
+   r02 w1021 run  0 lag   0 a+6.46 | rrible but will get the job done. The staff are friendly (when they're at the front⟦ desk⟧ and throughout the 
+   r03 w1540 run  0 lag   0 a+6.16 |  lifetime cost of even a single lie is impossible to determine. But this much is⟦ certain⟧, once we lose our c
+   r04 w 954 run  6 lag  90 a+6.09 | ecombinant target genes.\n\nWhy do we need several hosts for recombinant gene⟦ expression⟧? In the perfect sce
+   r05 w1201 run  0 lag   0 a+5.98 | r comments for now, but will be more than happy to repost them here (in the proper⟦ place⟧ mind you, not thoug
+   r12 w 150 run  1 lag  20 a+5.76 |  upper part of the picture) and the Giving of the Girdle to St Thomas (in the lower⟦ part⟧), an episode tradit
+   r20 w1282 run  0 lag   0 a+5.65 | ia hadn't known that he would leave. Again. Bastard.\n\nI woke up first (or so I⟦ thought⟧ since the entire pl
+   r30 w2045 run  0 lag   0 a+5.55 | would want to re-work the tofu.\n\nTofu Makeover (this will work with fresh tofu as⟦ well⟧, and will probably 
+   r40 w2047 run  3 lag  96 a+5.44 | Wandi visited the aborigines through one or more doorways (such as the one at Ayers⟦ Rock⟧) many times over th
+   r49 w  35 run  0 lag   0 a+5.39 | d, he just said 'Hello Mr S - where to?'. I said 'home please dude' (no address⟦ required⟧ - he knows where I 
+== L14N221- [first] E -0.33 early -0.34 abl/E nan P 0.09 T 0.156 U 0.042 R 0.04 Rnat 0.07 F 9.47 | wu_std 0.016 skew 0.00 kurt 3.2 wnorm 0.93
+   mean a/s: pass1 -0.01 pass2 -0.33 A -0.00; A pos0-8 -0.39 -0.36 -0.31 -0.28 -0.26 -0.20 -0.17 -0.13 -0.11
+   docs 39/50 repeat 0.46 nl 0.70 code 0.14 nonlat 0.00 lowfunc 0.00 1ch 0.06 ws 0.00 | wpos med 1366 <16 0.00 <256 0.04 | run med 1 max 16 short_win 2
+   marked [(',', 3), (' between', 2), (' of', 2), (' coupled', 1), (' power', 1)] prev [(' to', 5), (' a', 3), (' the', 2)]
+   r00 w1745 run  0 lag   0 a-2.26 | helps to improve soil fertility. The increasing need for enhanced soil nutrients⟦ coupled⟧ with increased crop
+   r01 w 391 run  2 lag 185 a-2.02 | tions and consolidate our feelings. User experience researchers have leveraged the⟦ power⟧ of storytelling to 
+   r02 w1477 run  0 lag   0 a-2.00 | tr>\n</tbody>\n</table>\n\nSource: Data from Bank of Tanzania.\n\nThe CMSA Act has⟦ paved⟧ the way for an incr
+   r03 w2013 run  0 lag   0 a-1.94 |  were trying to be ironic.\n\n  40. Thank you for sharing these tips! I’m always⟦ looking⟧ for ways to improve
+   r04 w1954 run  0 lag   0 a-1.85 | eed of the feet when in contact with the ground. Generally, the joints are configured⟦ so⟧ the links move in p
+   r05 w 410 run  5 lag 124 a-1.84 | ique experience for students and older adults alike.\n\nIn addition to providing a⟦ forum⟧ for individual vete
+   r12 w1448 run  6 lag  50 a-1.74 |  of a commercial enterprise\n\nWe urge travel companies to\n\n• Acknowledge that as⟦ well⟧ as suffering in cap
+   r20 w1380 run  0 lag   0 a-1.68 | r hands.” Baruch Levy, letter to Karl Marx.\n\n“I can safely promise you that before⟦ ten⟧ years have passed, 
+   r30 w1645 run  0 lag   0 a-1.53 |  my warehouse in hongkong\n\n    €16 (Avg Bid)\n    €16 Gns Bud\n    3 bud\n\n    ...(⟦IP⟧AD) database managem
+   r40 w 418 run 12 lag 131 a-1.44 | s\n}\n\nfunction parse_entities_types(d) {\n    /*  This function parses the entities⟦ of⟧ the data points, wh
+   r49 w1497 run  1 lag 101 a-1.37 | any application on your Mac. To look at the contents of a text-based configuration file⟦,⟧ use cat or less.. G
+== L24N5964+ [first] E -0.00 early -0.00 abl/E nan P 0.00 T 0.167 U 0.018 R 0.00 Rnat 0.02 F 9.23 | wu_std 0.015 skew 0.02 kurt 4.4 wnorm 0.93
+   mean a/s: pass1 0.00 pass2 -0.00 A 0.00; A pos0-8 0.02 0.02 0.02 0.01 0.01 0.01 0.00 0.00 0.00
+   docs 45/50 repeat 0.08 nl 0.72 code 0.02 nonlat 0.00 lowfunc 0.00 1ch 0.10 ws 0.00 | wpos med 1022 <16 0.00 <256 0.12 | run med 0 max 10 short_win 6
+   marked [(' do', 5), (',', 4), (' need', 4), (' said', 2), (' want', 2)] prev [(' to', 7), (' you', 4), (' I', 2)]
+   r00 w1380 run  7 lag  16 a+26.01 | Gumball Wiki\n\nMutant Fridge Mayhem\n\n1,162pages on\nthis wiki\n\nMutant Fridge May⟦hem⟧ is a game for iOS d
+   r01 w 130 run  1 lag   5 a+25.04 |  exploring ethics, nor safety in the process. All they’re looking for, at least for now⟦,⟧ is economic value, 
+   r02 w1583 run  0 lag   0 a+24.62 | .\xa0\n\nOne of the things I like about going to a show presented by Kente Arts⟦ Alliance⟧ - aside from the mu
+   r03 w 186 run  1 lag  38 a+24.37 |  off. One of the real reasons I think that it’s a great tool in the private equity⟦ world⟧ is private equity t
+   r04 w2041 run  0 lag   0 a+23.83 | y for couple matter sha, lest I become the devil after they'd settled, when all I⟦ wanted⟧ was the reign of pe
+   r05 w1322 run  0 lag   0 a+23.75 | can enable everybody to raise money. At times, all you need to raise money in our⟦ sector⟧ is a pulse, and som
+   r12 w1197 run  0 lag   0 a+22.54 | I'm properly setting up my OpenGL context for Windows. The one issue I seem to be⟦ having⟧ is that if I specif
+   r20 w 852 run  0 lag   0 a+21.98 | osts.</td>\n</tr>\n</tbody>\n</table>\n\n6 What is apparent in all of the observed⟦ cases⟧ is that the collisi
+   r30 w 952 run  0 lag   0 a+21.32 | ut getting killed.\n\nBut still - When? The reason I don’t want to put numbers around⟦ it⟧ is that I think it 
+   r40 w1485 run  1 lag  81 a+20.76 | we’re witnessing?\n\nI’m no prophet, I don’t answer such questions. But what I could⟦ say⟧ is that we’re all f
+   r49 w 274 run  1 lag  90 a+20.49 | ty's policies call for us to try to preserve our single-family areas. One concern he⟦ has⟧ about Highway 99 is
+== L18N1867+ [first] E -0.00 early -0.00 abl/E nan P 0.02 T 0.197 U 0.019 R 0.01 Rnat 0.04 F 9.21 | wu_std 0.017 skew 0.03 kurt 3.5 wnorm 0.97
+   mean a/s: pass1 0.00 pass2 -0.00 A -0.00; A pos0-8 0.07 0.10 0.06 0.05 0.04 0.03 0.01 0.01 0.01
+   docs 42/50 repeat 0.20 nl 0.82 code 0.02 nonlat 0.00 lowfunc 0.06 1ch 0.30 ws 0.00 | wpos med 1129 <16 0.00 <256 0.14 | run med 1 max 6 short_win 7
+   marked [(',', 7), (')', 6), (' Inc', 3), ('am', 2), ('.', 2)] prev [(',', 3), (' Ass', 2), (' Inc', 2)]
+   r00 w 463 run  0 lag   0 a+5.65 | The National⟦ Archives⟧: Forgeries in the a
+   r01 w 783 run  2 lag  12 a+5.26 | ed Articles\n\n    New Audient iD44 Available\n\n    UK based audio manufacturer Aud⟦ient⟧ are now shipping th
+   r02 w 121 run  0 lag   0 a+5.19 | m May 20, 2023\nUntil July 14, 2023\n\nKathmandu University School of Management (KUSOM⟦)⟧\xa0invites applicat
+   r03 w1869 run  6 lag  48 a+5.19 | ortation services.\n\nWebsite Assam Govt Jobs Assam Govt Jobs\n\nThe Government of Ass⟦am⟧ is inviting applica
+   r04 w 562 run  0 lag   0 a+5.17 | Indian Institute of Management,⟦ Bangalore⟧ (2017 - 18)\n\nThe 
+   r05 w1736 run  5 lag  24 a+5.09 | nclude a screen for interaction and a badge reader for secure access.\n\nCobalt⟦ Robotics⟧ Inc. and\xa0Safetru
+   r12 w1744 run  1 lag  59 a+4.77 | Caterpillar, Inc⟦.⟧ has selected PPG In
+   r20 w1813 run  0 lag   0 a+4.60 | al talent? The Nigerian Federal Ministry of Communications, Innovation & Digital⟦ Economy⟧ is accepting applic
+   r30 w1972 run  2 lag   9 a+4.40 | enu\n\nNews Detail | News | Fort Lewis College | Durango, Colorado\n\nFort Lewis⟦ College⟧ News/News Detail\nG
+   r40 w1167 run  1 lag 173 a+4.29 | F SCHOLARSHIP\n\nThe National Guard Association of Texas Educational Foundation (NGATEF⟦)⟧ announces its annua
+   r49 w 121 run  2 lag   5 a+4.23 | sts, and other text, regardless of whether you’re online.\n\n2. DocuSign Ink\n\nDocu⟦Sign⟧, well known around 
+== L27N3960+ [first] E -0.01 early -0.01 abl/E nan P 0.00 T 0.167 U 0.017 R 0.00 Rnat 0.05 F 8.88 | wu_std 0.017 skew 1.13 kurt 10.1 wnorm 0.83
+   mean a/s: pass1 -0.00 pass2 -0.02 A -0.00; A pos0-8 0.01 0.02 0.02 0.02 0.01 0.01 0.01 0.01 0.00
+   docs 47/50 repeat 0.06 nl 0.64 code 0.00 nonlat 0.00 lowfunc 0.00 1ch 0.00 ws 0.00 | wpos med 831 <16 0.00 <256 0.22 | run med 1 max 3 short_win 11
+   marked [(' that', 46), (' workers', 1), (' serving', 1), (' away', 1), ('’s', 1)] prev [(' think', 7), ('id18046', 3), (' know', 3)]
+   r00 w 578 run  1 lag  34 a+31.03 | as much as they’re getting? As time goes on, it might be harder and harder to argue⟦ that⟧ they should.\n\nAnd
+   r01 w 158 run  1 lag  97 a+27.59 | d to increase more than 260 percent between 2000 and 2030. Intermountain recognizes⟦ that⟧ there will be a con
+   r02 w 914 run  1 lag 255 a+25.71 | y on one of them. Would they be better off simply buying a new vehicle?\n\nWe think⟦ that⟧ used cars actually 
+   r03 w 554 run  1 lag  69 a+24.44 | ars ago, Bruno Latour alarmed us when he declared, “We have never been modern,” and⟦ that⟧ there are all kinds
+   r04 w  67 run  1 lag  21 a+24.25 | ton of different ideas and exercise regiments; however, many companies have noticed⟦ that⟧ Google is doing thi
+   r05 w1357 run  1 lag  33 a+23.83 | but I would be happy to debate any pro-nuclear power folks who want to try to argue⟦ that⟧ nuclear power is ei
+   r12 w 136 run  1 lag  20 a+22.01 | ing. Why had Keith attended a Women's Prayer Breakfast? If you know Keith, you know⟦ that⟧ this is a question 
+   r20 w 796 run  3 lag  45 a+20.64 | Trump in November and he loses, then those Republicans will keep telling themselves⟦ that⟧. But if it's Cruz -
+   r30 w  20 run  1 lag  16 a+20.23 | al rules that enable you to convert a regular IRA into a Roth IRA. Many people find⟦ that⟧ the attractions of 
+   r40 w1585 run  1 lag 137 a+19.62 | use these devices, a route advocated by Richard M. Stallman and others. But he knew⟦ that⟧ not everyone was wi
+   r49 w 501 run  1 lag  33 a+19.11 | nd are loyal to. I also have a daughter (with another one on the way). I understand⟦ that⟧ feeling of protecti
+== L19N2164+ [first] E 0.01 early 0.01 abl/E 1.47 P 0.04 T 0.142 U 0.026 R 0.01 Rnat 0.05 F 8.82 | wu_std 0.014 skew -0.05 kurt 3.5 wnorm 0.98
+   mean a/s: pass1 0.01 pass2 0.01 A 0.01; A pos0-8 0.08 0.11 0.12 0.12 0.11 0.09 0.08 0.07 0.05
+   docs 41/50 repeat 0.06 nl 0.66 code 0.16 nonlat 0.02 lowfunc 0.02 1ch 0.54 ws 0.00 | wpos med 987 <16 0.00 <256 0.14 | run med 0 max 7 short_win 7
+   marked [(')', 8), ('.\n', 5), (' ASAP', 1), (' JOB', 1), (' hammer', 1)] prev [(' a', 2), ('2', 2), (' JOB', 1)]
+   r00 w2002 run  0 lag   0 a+8.07 | NIED UNEMPLOYMENT AND NEED TO LIVE FOR THE NEXT 3 MONTHS IF I CAN’T GET ANOTHER JOB⟦ ASAP⟧ fund. Going ‘bare b
+   r01 w2001 run  1 lag  27 a+7.70 | OT DENIED UNEMPLOYMENT AND NEED TO LIVE FOR THE NEXT 3 MONTHS IF I CAN’T GET ANOTHER⟦ JOB⟧ ASAP fund. Going ‘b
+   r02 w 402 run  0 lag   0 a+7.53 | ial dry spell of cast, wait for it to run at you, cast more, then whack it with a⟦ hammer⟧ that shamans have t
+   r03 w 786 run  1 lag   6 a+6.34 | ng it more exciting to observe. To include in virtualbusinesstrainingไฮโลออนไลน์ดีที่สุ⟦ด⟧ , you can find diff
+   r04 w1879 run  1 lag  72 a+5.95 | p://www.escapistmagazine.com/videos/view/unskippable/2355-White-Knight-Chronicles-Part-⟦1⟧ episode] of [http:/
+   r05 w1187 run  0 lag   0 a+5.95 | ask https://www.webmd.com/erectile-dysfunction/news/20080701/watermelon-a-natural-vi⟦agra⟧ the elders to go ou
+   r12 w1093 run  0 lag   0 a+5.06 | ontinual load company website (https://dve-mz.com/megadorothymolina2/fire-stick-tricks⟦/)⟧ on the network infr
+   r20 w1404 run  0 lag   0 a+4.67 | ill be an I-can't-believe-I-traded-Calvin-Booth-and-Jerome-James-for-Tim-Freakin'-D⟦uncan⟧ celebration of life
+   r30 w 332 run  0 lag   0 a+4.47 | Is viagra non prescription & extra max male enhancement reviews\n\nBest gas station⟦ pill⟧ for sex and said, Y
+   r40 w 223 run  1 lag  45 a+4.35 | is, S. G. Professor of Economics, Faculty of Social Sciences, University of Calgary⟦.\n\n⟧groups: participants
+   r49 w 753 run  1 lag  69 a+4.30 | act Pixel Art [http://www.somethingawful.com/d/photoshop-phriday/abstract-pixel-art2⟦.php⟧?page=9]<br /> <br /
+== L20N3783- [first] E -0.00 early 0.00 abl/E nan P 0.01 T 0.149 U 0.022 R 0.01 Rnat 0.04 F 8.80 | wu_std 0.016 skew -0.05 kurt 3.3 wnorm 0.85
+   mean a/s: pass1 -0.01 pass2 -0.00 A -0.01; A pos0-8 -0.06 -0.08 -0.07 -0.05 -0.03 -0.03 -0.01 -0.01 -0.01
+   docs 42/50 repeat 0.24 nl 0.88 code 0.06 nonlat 0.00 lowfunc 0.00 1ch 0.14 ws 0.00 | wpos med 1356 <16 0.00 <256 0.00 | run med 0 max 23 short_win 0
+   marked [(' wrong', 2), (' Km', 2), (' authority', 1), (' at', 1), (' Exchange', 1)] prev [(' the', 3), (' it', 2), (' ', 2)]
+   r00 w1590 run  3 lag   7 a-7.52 | to a more deserving group.\n\n  4. Karl Rove got it wrong.\n    Dick Morris got it⟦ wrong⟧.\n    Foxnews got i
+   r01 w 543 run  0 lag   0 a-7.51 | oritarian Parenting style\n\n-Parent rule\n-Children have no right to question⟦ authority⟧ result\n\nDemocrati
+   r02 w 748 run  0 lag   0 a-7.48 | his file except in compliance with the License.\nYou may obtain a copy of the License⟦ at⟧\n\n    http://www.a
+   r03 w1675 run  5 lag 187 a-7.30 | table>\n\nForeign Exchange\n\nLocal currency\nLari.\n\nRecommended Currency For⟦ Exchange⟧\nWe recommend you t
+   r04 w 533 run  3 lag  13 a-7.23 | applied top and bottom.\nYoung's Modulus E = 200GN m-2\nYield Stress deltay = 140 MN m-⟦2⟧\n\nWhat is the mini
+   r05 w 407 run  0 lag   0 a-7.15 | Be A Widdershin?\n\nSend us a sample post at:\n\nwiddershinssubmissions at gmail dot⟦ com⟧\n\nOur Front-Pagers
+   r12 w1811 run  0 lag   0 a-6.51 | n\nTHE TEMPEST (1611) Introduction\nPlay 2402\n\nFurther Reading\n\n\x0c\x0cThe Comed⟦ies⟧\n\n\x0cWilliam Shak
+   r20 w1663 run  1 lag  45 a-6.35 | ntrance tickets in the tours\n- All hotels / airports transfers in China\n\nNot⟦ includes⟧\n- Flights from & t
+   r30 w1591 run  0 lag   0 a-6.22 | at’s the state.\n\nBroken MM,\nBroken sun system\nBroken turrets which lead to tank⟦ meta⟧\n3s is still somewh
+   r40 w1859 run  0 lag   0 a-6.00 | ve\n\nyou left and took the light with you\n\nnow I am living in a constant nightly d⟦aze⟧.\n\nthe things you\
+   r49 w1830 run  0 lag   0 a-5.90 | les and logic seem to go out the window.\n\nHypocrisy appears to be the order of the⟦ day⟧ when it comes to th
