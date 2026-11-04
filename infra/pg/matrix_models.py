@@ -140,6 +140,9 @@ KNOWN = {k: dict(zip(_K, v)) for k, v in {
     "cais/Zephyr_RMU": ("70c55b3bf3141a8c24292dec0262b8aea03a0d4a", "MistralForCausalLM", "mistral", 32, 4096, 32000, False, "bfloat16", False, "ok"),
     "meta-llama/Meta-Llama-3-8B-Instruct": ("8afb486c1db24fe5011ec46dfbe5b5dccdb575c2", None, None, None, None, None, None, None, False, "403 licence"),
     "ScaleAI/mhj-llama3-8b-rmu": ("aa68f887c36072c057f19446d474ce5389b79fdf", "LlamaForCausalLM", "llama", 32, 4096, 128256, False, "bfloat16", False, "ok"),
+    # INSTRUMENTS E6b (2026-11-04): config.json read with curl from the HF resolve endpoint at this sha (ungated; no token); not in the S3 weight cache,
+    # so jobs download it in-job (neurons_harvest.download). Released in float32 (29.19 GB by its safetensors index); the jobs load it in bfloat16.
+    "allenai/OLMo-2-1124-7B": ("7df9a82518afdecae4e8c026b27adccc8c1f0032", "Olmo2ForCausalLM", "olmo2", 32, 4096, 100352, False, "float32", False, "ok"),
 }.items()}
 # gemma-3-4b: config.json nests no vocab_size (262 208 is the tokenizer's, from the Gemma-3 text config default).
 # DeepSeek-V4: MTP layers 1 (0731) vs 3 (Vision-Exp); hc_mult 4; 256 routed + 1 shared experts; the Vision-Exp

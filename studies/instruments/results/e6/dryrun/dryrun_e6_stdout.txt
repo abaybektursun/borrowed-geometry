@@ -1,0 +1,30 @@
+SELFCHECK instruments_adapter: {"coefficients": "gelu_tanh' = autograd to 1.1e-16; silu is unite_route.coefficients exactly", "pre_norm": "r_L folded into the coefficients scales each context's attribution row by r_L (to 2.1e-07)"}
+ADAPTER olmo2: {'arch': 'olmo2', 'attn_out': 'post_attention_layernorm', 'post_mlp_norm': 'post_feedforward_layernorm', 'pre_mlp_norm': None, 'n_layers': 9, 'hidden': 64, 'width': 128, 'act': 'silu'}; olmo_equality on a tiny OLMo 2: column (and shift 1), capture a, g, u, s, attn, mlp, emb (r = 1), loads, direct_A, c and its check, completeness (and shift 1), background_mean_a, capture_background equal exactly; residual reconstruction 1.7e-03 (without the MLP terms 0.30); stops: {"sliding_window": "('olmo2: the config declares layer types or a sliding window', None, 16)", "input_layernorm": "(0, ['input_layernorm', 'mlp', 'post_attention_layernorm', 'post_feedforward_layernorm', '"}
+HARVEST STEP: args differ from the q4b harvest only in ['corpus', 'model_key', 'repo', 'revision', 'tokname']; O2 -> olmo2 = KNOWN = facts; revision 7df9a82518af = KNOWN's sha; tokname olmo3; sample-neurons 360, seed 0, max-tokens all, snapshot-bands 1,2; load_model's config check passes O2 and fails O7; tiny OLMo 2 harvest: G0 max 0.0050 (swapped activation 0.342, fails) in 1.0 s; items and e1b args parse
+ITEMS STEP: instruments_e6b.build = build_items_e1b.build exactly on {"g4": 56, "q4b": 56, "o7_t15": 56} (pairs per bank); the o7_t15 record = e5_items.json's o7 record
+E1B STEP (tiny OLMo 2, key o2): E1b's job passes check_tiny; T5 {"n_members": 3, "median": 0.5502574468933372, "p90": 0.5842218972615532}, ||d_k|| = the weights' to 1e-5
+  tiny b RULE E6b N_O2 (unexcluded, mean): 0.0323 [0.0323, 0.3596] n 6 lines 0.10 / 0.05 / 0.03 -> cancelled: gates ['e1b.planted']
+  tiny b VERDICT_E6B exit 4
+VERDICT B constructed: {"high": "the term is in OLMo-2 too (the OLMo lineage, architecture or shared recipe, carries it; the Olmo-3-specific-run explanation is refuted)", "low": "the term is specific to Olmo-3's run or checkpoint", "mid": "not separated"}; exits {"tiny": 4, "high": 0, "low": 0, "mid": 0, "incomplete": 5}; failing inputs {"e1b_completeness_wrong_layer": 3, "e1b_identity_one": 4, "e1b_known_wrong": 3, "e1b_own_other": 4, "e1b_planted_same_layer": 4, "e1b_random_is_own": 4, "e1b_resample_2abar": 4, "e1b_samples_missing": 4, "harvest_g0_act": 3, "t5_abar_half": 3}
+E6C KNOWN: the job's three known cases = E1's banked I_e(mean) {"L04N10274+:c2": 0.30066891935202505, "L11N4690-:c2": 0.28984175989252353, "L22N10231+:c0": -0.0506207554413205}; E1's median over live cases 0.2944; rotated by one case they miss by up to 0.351; the steps file reads E1's items, corpus and revision
+E6C (tiny Olmo 3, 6 cases): 75 readouts (57 marked); the known cases' 18 free arms = E1's bank bitwise, known gate 0.0; marked write probe {"on_marked": 396, "off_marked": 0}; the marked arm = an independent readout_marked
+  tiny c GATE e6c known_number: 0.0000 -> pass (failing input the banked values rotated by one case: 0.2822 -> fails)
+  tiny c GATE e6c identity: 0.0000 -> pass (failing input own_e's first member written at ā at the marked token (the known cases): 0.1682 -> fails)
+  tiny c GATE e6c marked_write: {on_marked 396, off_marked 0} -> pass (failing input the free write (every window position): {on_marked 396, off_marked 14372} -> fails)
+  tiny c GATE e6c room: 0.8669 -> pass (failing input the identity arm (nothing written) in place of own_e: 0.0000 -> fails)
+  tiny c GATE e6c exclusion: 0 -> pass (failing input the unexcluded (u) sets in place of the excluded ones: 9 -> fails)
+  tiny c GATE e6c samples: 6 -> pass (failing input the samples file absent: 0 -> fails)
+  tiny c RULE E6c I_marked (excluded, mean): 0.8969 [0.6940, 1.0224] n 6 neurons 6 lines p95 0.0980 / median 0.0043 / point 0.03 -> the reuse result survives the marked-token instrument
+  tiny c VERDICT_E6C exit 0
+VERDICT C constructed: {"survives": "the reuse result survives the marked-token instrument", "between": "it does not separate from the null under this instrument", "channel": "the reuse was the other-positions channel (the interval also lies between the null's median and its 95th percentile)"}; exits {"tiny": 0, "survives": 0, "between": 0, "channel": 0, "incomplete": 5, "anchor_off": 3}; failing inputs {"exclusion_unexcluded": 4, "identity_one": 4, "known_rotated": 3, "marked_free": 4, "room_identity": 4, "samples_missing": 4}
+  e6a fabricated RULE E6a(i) Olmo / g4 top-34 per member: 2.000 [1.949, 2.060] lines 1.5 / 1.2 -> Olmo's units write more
+  e6a fabricated CONTROL planted 2.0 vs g4: 2.000 [1.949, 2.060] -> Olmo's units write more; planted 1.0: 1.000 [0.974, 1.030] -> they do not
+  e6a fabricated RULE E6a(i) Olmo / q4b top-34 per member: 1.000 [0.974, 1.028] lines 1.5 / 1.2 -> they do not
+  e6a fabricated CONTROL planted 2.0 vs q4b: 2.000 [1.948, 2.056] -> Olmo's units write more; planted 1.0: 1.000 [0.974, 1.028] -> they do not
+  e6a fabricated E6A exit 0
+E6A fabricated: failing inputs {"recompute_next_layer": 4, "positive_control_halved": 4}; missing bank exit 5
+FIGURES: {"b": "/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/9b12fe90-628d-48c7-977a-bba6e4969df4/scratchpad/dry_e6/figures/fig_e6b.png", "c": "/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/9b12fe90-628d-48c7-977a-bba6e4969df4/scratchpad/dry_e6/figures/fig_e6c.png"}
+SIZE E6b: Olmo-3-7B's full-corpus harvest (same dims, same tokenizer and corpus) took 4.25 h at 3335 tokens/s (Qwen3-4B's 3.84 h at 3922); OLMo-2 downloads 29.2 GB (float32) twice, 3.9 min each; harvest step 4.44 h, e1b step 0.36 h (E5 T4's 928 s), pipeline 4.89 GPU-h
+SIZE E6c: 5.7 M tokens at E1's rate: 0.27 GPU-h with boot and load
+seconds 52
+INSTRUMENTS_DRYRUN_E6_OK

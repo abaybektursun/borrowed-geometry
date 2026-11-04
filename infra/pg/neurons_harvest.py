@@ -46,7 +46,7 @@ NLL_TOKENS = 120_000
 CTX_BEFORE, CTX_AFTER = 64, 16
 METRICS_EVERY = 50
 FIRST_BATCH_POLES, FIRST_BATCH_CONTEXTS = 3, 10
-EXPECTED_MODEL_TYPE = {"Q4B": "qwen3", "Q4": "qwen3", "C0": "qwen3", "G4": "gemma3", "O7": "olmo3"}
+EXPECTED_MODEL_TYPE = {"Q4B": "qwen3", "Q4": "qwen3", "C0": "qwen3", "G4": "gemma3", "O7": "olmo3", "O2": "olmo2"}
 VOCAB_RULE = ("score = sign * W_U @ (gamma_final * W_down[:, i]) in fp32, sign = +1 for the + pole and -1 for "
               "the - pole (the direction the pole writes when it fires); gamma_final = final_norm(ones), which "
               "is the norm's effective gain for every RMSNorm form; the 1/rms factor is a positive scalar and "

@@ -3,6 +3,10 @@ neurons_harvest are imported unchanged.
 
 Three facts per architecture, read from the module tree (transformers 5.20.2 decoder layers):
   olmo3   the MLP reads h_L itself (no pre-MLP norm); attention adds post_attention_layernorm(attn); the MLP adds post_feedforward_layernorm(mlp).
+  olmo2   the same three facts as olmo3 (INSTRUMENTS E6b; modeling_olmo2 Olmo2DecoderLayer.forward: h + post_attention_layernorm(self_attn(h)), then
+          + post_feedforward_layernorm(mlp(.)); q_norm and k_norm on the q and k projections); asserted at construction by olmo2_layout: each decoder
+          layer's children are exactly self_attn, mlp and the two output norms (no input_layernorm, no pre_feedforward_layernorm), self_attn holds
+          q_norm and k_norm, and the config declares no layer_types and no sliding_window (every layer full causal attention).
   gemma3  the MLP reads pre_feedforward_layernorm(h_L); attention adds post_attention_layernorm(attn); the MLP adds post_feedforward_layernorm(mlp).
   qwen3   the MLP reads post_attention_layernorm(h_L) (Qwen 3's name for its pre-MLP norm); attention adds self_attn's output; the MLP adds its own
           output, unnormed (post-MLP gain 1, s_l = 1).
@@ -35,13 +39,28 @@ from infra.pg.neuron_rw_core import inv_rms, norm_eps, norm_gain_exact
 
 ARCH = {"olmo3": {"attn_out": "post_attention_layernorm", "post_mlp_norm": "post_feedforward_layernorm", "pre_mlp_norm": None},
         "gemma3": {"attn_out": "post_attention_layernorm", "post_mlp_norm": "post_feedforward_layernorm", "pre_mlp_norm": "pre_feedforward_layernorm"},
-        "qwen3": {"attn_out": "self_attn", "post_mlp_norm": None, "pre_mlp_norm": "post_attention_layernorm"}}
+        "qwen3": {"attn_out": "self_attn", "post_mlp_norm": None, "pre_mlp_norm": "post_attention_layernorm"},
+        "olmo2": {"attn_out": "post_attention_layernorm", "post_mlp_norm": "post_feedforward_layernorm", "pre_mlp_norm": None}}
+OLMO2_CHILDREN = {"self_attn", "mlp", "post_attention_layernorm", "post_feedforward_layernorm"}
+OLMO2_ATTN = {"q_proj", "k_proj", "v_proj", "o_proj", "q_norm", "k_norm"}
 MLP = ("gate_proj", "up_proj", "down_proj", "act_fn")
 GELU_K = math.sqrt(2.0 / math.pi)
 
 
 def no_bias(m, what: str):
     assert getattr(m, "bias", None) is None, f"{what} ({type(m).__name__}) has a bias"
+
+
+def olmo2_layout(cfg, layers):
+    """OLMo-2's post-norm layout read off the module tree and the config (modeling_olmo2, transformers 5.20.2): the attention and the MLP read the
+    raw residual (no pre-norm module exists), the two output norms exist, QK-norm exists, and no layer is a sliding-window layer."""
+    assert getattr(cfg, "layer_types", None) is None and getattr(cfg, "sliding_window", None) is None, \
+        ("olmo2: the config declares layer types or a sliding window", getattr(cfg, "layer_types", None), getattr(cfg, "sliding_window", None))
+    for i, layer in enumerate(layers):
+        kids = {n for n, _ in layer.named_children()}
+        assert kids == OLMO2_CHILDREN, (i, sorted(kids), "olmo2: a decoder layer's modules are not self_attn, mlp and the two output norms")
+        att = {n for n, _ in layer.self_attn.named_children()}
+        assert att == OLMO2_ATTN, (i, sorted(att), "olmo2: the attention's modules are not q/k/v/o and q_norm, k_norm")
 
 
 class Adapter:
@@ -54,6 +73,8 @@ class Adapter:
         cfg = model.config.get_text_config()
         assert len(self.layers) == cfg.num_hidden_layers, (len(self.layers), cfg.num_hidden_layers)
         assert n_layers is None or len(self.layers) == n_layers, f"{len(self.layers)} decoder layers, expected {n_layers}"
+        if self.arch == "olmo2":
+            olmo2_layout(cfg, self.layers)
         self.hidden = int(cfg.hidden_size)
         self.width = int(self.layers[0].mlp.down_proj.weight.shape[1])
         for i, layer in enumerate(self.layers):
@@ -275,11 +296,12 @@ def completeness(ad: Adapter, rows: Rows, cap: dict, L: int, n: int, shift: int 
 
 # ------------------------------------------------------------------------------------------ the code-level known number (an Olmo 3)
 def olmo_equality(model, toks, units: list, positions, *, tokens, length, bos, batch: int, hw: int, device) -> dict:
-    """On an Olmo 3: the adapter path equals the REUSED path exactly (torch.equal) on every quantity E1b uses. Returns what was compared."""
+    """On an Olmo 3 (or an OLMo 2, the same layout): the adapter path equals the REUSED path exactly (torch.equal) on every quantity E1b uses.
+    Returns what was compared."""
     from infra.pg import instruments_values as IV
     from infra.pg import reuse_ablate as RA
     ad = Adapter(model)
-    assert ad.arch == "olmo3", ad.arch
+    assert ad.arch in ("olmo3", "olmo2"), ad.arch
     rows, ref = Rows(model, ad), UR.Rows(model)
     kw = dict(tokens=tokens, length=length, bos=bos, batch=batch, hw=hw, device=device)
     W = ad.width
@@ -342,5 +364,6 @@ def selfcheck() -> dict:
     er = float((A_r - r[:, None] * A_1).abs().max() / A_1.abs().max())
     assert er < 1e-6, er
     out["pre_norm"] = f"r_L folded into the coefficients scales each context's attribution row by r_L (to {er:.1e})"
-    assert set(ARCH) == {"olmo3", "gemma3", "qwen3"} and ARCH["qwen3"]["post_mlp_norm"] is None and ARCH["olmo3"]["pre_mlp_norm"] is None
+    assert set(ARCH) == {"olmo3", "gemma3", "qwen3", "olmo2"} and ARCH["qwen3"]["post_mlp_norm"] is None and ARCH["olmo3"]["pre_mlp_norm"] is None
+    assert ARCH["olmo2"] == ARCH["olmo3"], "olmo2's hook points are olmo3's"
     return out
