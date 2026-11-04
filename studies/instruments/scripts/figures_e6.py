@@ -89,10 +89,19 @@ def fig_c(V: dict, out: pathlib.Path):
     for i, (lab, d, c) in enumerate(pts):
         F5.point(ax_b, i, d, c)
         ax_b.annotate(f"{d['value']:.3f}", (i, d["hi"]), xytext=(0, 4), textcoords="offset points", ha="center", fontsize=7.5, color=F5.INK2)
-    F5.hline(ax_b, 0.10, "room 0.10 (own_e fall)")
+    ax_b.axhline(0.10, color=F5.INK2, lw=1, ls=(0, (4, 3)), zorder=0)
+    ax_b.annotate("room 0.10 (own_e fall)", (1.0, 0.10), xycoords=("axes fraction", "data"), xytext=(2, 7), textcoords="offset points",
+                  fontsize=7.5, color=F5.INK2, va="center")
+    ax_b.axhline(R["lines"]["null_p95"], color=F5.INK2, lw=1, ls=(0, (4, 3)), zorder=0)
+    ax_b.annotate(f"marked null p95 {R['lines']['null_p95']:.3f} (56 pairs)", (1.0, R["lines"]["null_p95"]), xycoords=("axes fraction", "data"),
+                  xytext=(2, -7), textcoords="offset points", fontsize=7.5, color=F5.INK2, va="center")
+    F5.hline(ax_b, R["lines"]["null_median"], f"marked null median {R['lines']['null_median']:.3f}")
     ax_b.axhline(0, color=F5.GREY, lw=0.8)
     ax_b.set_xticks(range(len(pts)), [p[0] for p in pts], fontsize=8)
     ax_b.set_title("b  medians over cases, bootstrap over neurons (2,000 draws, seed 0)", loc="left", fontsize=9.5, color=F5.INK)
+    ax_b.text(0.0, -0.2, "the null's 95th percentile is a plain percentile over 56 pairs at layers 5, 15, 26; its own interval is [0.047, 0.206]\n"
+              "(READ_e6ac.md); the zero-at-every-position null's 95th percentile is 0.205 [0.103, 0.376] (E1), overlapping",
+              transform=ax_b.transAxes, fontsize=7.5, color=F5.INK2)
     if R["reading"].startswith("cancelled"):
         F5.stamp(ax_b, R["reading"])
     if dry_of(V):
