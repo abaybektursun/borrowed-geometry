@@ -1,0 +1,549 @@
+{
+ "ward_check": {
+  "cases": 277,
+  "my_ward_equals_partitions_ward": 277,
+  "sides_rebuilt_equal_items": 277,
+  "mismatches": []
+ },
+ "counts": {
+  "cases": 277,
+  "neurons": 234,
+  "live_zero": 277,
+  "live_mean": 277,
+  "shared_doc": 95
+ },
+ "seed1": {
+  "R1_r_Izero_sproxy": [
+   0.8079,
+   0.7594,
+   0.8503
+  ],
+  "r_Izero_strue": [
+   0.8682,
+   0.8384,
+   0.8954
+  ],
+  "R2_slope_zero": [
+   1.5532,
+   1.4491,
+   1.6785
+  ],
+  "R2_intercept_zero": [
+   0.0398,
+   0.0145,
+   0.0635
+  ],
+  "slope_mean": [
+   1.5095,
+   1.3949,
+   1.6446
+  ],
+  "intercept_mean": [
+   0.0614,
+   0.0312,
+   0.0904
+  ],
+  "r_Imean_sproxy": [
+   0.782,
+   0.7274,
+   0.8291
+  ],
+  "r_Imean_strue": [
+   0.8428,
+   0.8062,
+   0.8761
+  ],
+  "R1_clean": [
+   0.8026,
+   0.7358,
+   0.8533,
+   182
+  ],
+  "r_Izero_sabar": [
+   0.3452,
+   0.237,
+   0.4569
+  ],
+  "median_I_zero": [
+   0.2908,
+   0.2591,
+   0.3417
+  ],
+  "median_s_true": [
+   0.16,
+   0.14,
+   0.2
+  ],
+  "median_proxy_overlap": [
+   0.69,
+   0.67,
+   0.7
+  ]
+ },
+ "seed2": {
+  "R1_r_Izero_sproxy": [
+   0.8079,
+   0.7612,
+   0.8491
+  ],
+  "r_Izero_strue": [
+   0.8682,
+   0.8392,
+   0.8943
+  ],
+  "R2_slope_zero": [
+   1.5532,
+   1.459,
+   1.6814
+  ],
+  "R2_intercept_zero": [
+   0.0398,
+   0.0147,
+   0.0638
+  ],
+  "slope_mean": [
+   1.5095,
+   1.4001,
+   1.6457
+  ],
+  "intercept_mean": [
+   0.0614,
+   0.0302,
+   0.0892
+  ],
+  "r_Imean_sproxy": [
+   0.782,
+   0.7268,
+   0.8316
+  ],
+  "r_Imean_strue": [
+   0.8428,
+   0.8048,
+   0.8775
+  ],
+  "R1_clean": [
+   0.8026,
+   0.7392,
+   0.8568,
+   182
+  ],
+  "r_Izero_sabar": [
+   0.3452,
+   0.2288,
+   0.456
+  ],
+  "median_I_zero": [
+   0.2908,
+   0.2591,
+   0.3417
+  ],
+  "median_s_true": [
+   0.16,
+   0.14,
+   0.2
+  ],
+  "median_proxy_overlap": [
+   0.69,
+   0.67,
+   0.7
+  ]
+ },
+ "abar_variant": {
+  "median_s_abar_between_sides": 0.88,
+  "median_abar_proxy_overlap_with_true_set": 0.06999999999999999
+ },
+ "band_low": {
+  "n": 86,
+  "r_Izero_sproxy": [
+   0.7396,
+   0.5983,
+   0.8345
+  ],
+  "r_Izero_strue": 0.835,
+  "median_s_true": 0.12,
+  "median_I_zero": 0.17358009817857006,
+  "fit_zero": [
+   1.6542,
+   -0.0087
+  ]
+ },
+ "band_deep": {
+  "n": 191,
+  "r_Izero_sproxy": [
+   0.8371,
+   0.7826,
+   0.8825
+  ],
+  "r_Izero_strue": 0.8747,
+  "median_s_true": 0.2,
+  "median_I_zero": 0.37454182261257607,
+  "fit_zero": [
+   1.4833,
+   0.0703
+  ]
+ },
+ "r_Izero_top10_shared": 0.8588,
+ "partial_r_Izero_sproxy_given_layer": 0.8135,
+ "samples": [
+  {
+   "pole": "L10N9100-",
+   "I": {
+    "zero": 0.8274444030865942,
+    "mean": 0.8612351963486845
+   },
+   "s_true": 0.7,
+   "s_proxy": 0.64,
+   "contexts": [
+    {
+     "rank": 1,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " a",
+     "e3_token": " a",
+     "a_before": 0.6578,
+     "e3_aP": 0.6578
+    },
+    {
+     "rank": 2,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " which",
+     "e3_token": " which",
+     "a_before": 0.6288,
+     "e3_aP": 0.6288
+    },
+    {
+     "rank": 3,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " as",
+     "e3_token": " as",
+     "a_before": 0.7081,
+     "e3_aP": 0.7081
+    },
+    {
+     "rank": 4,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " that",
+     "e3_token": " that",
+     "a_before": 0.596,
+     "e3_aP": 0.596
+    },
+    {
+     "rank": 6,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " that",
+     "e3_token": " that",
+     "a_before": 0.5754,
+     "e3_aP": 0.5754
+    },
+    {
+     "rank": 9,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " which",
+     "e3_token": " which",
+     "a_before": 0.6144,
+     "e3_aP": 0.6144
+    },
+    {
+     "rank": 16,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " which",
+     "e3_token": " which",
+     "a_before": 0.5226,
+     "e3_aP": 0.5226
+    },
+    {
+     "rank": 17,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " as",
+     "e3_token": " as",
+     "a_before": 0.5332,
+     "e3_aP": 0.5332
+    },
+    {
+     "rank": 18,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " began",
+     "e3_token": " began",
+     "a_before": 0.5761,
+     "e3_aP": 0.5761
+    },
+    {
+     "rank": 19,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " incorporates",
+     "e3_token": " incorporates",
+     "a_before": 0.5029,
+     "e3_aP": 0.5029
+    },
+    {
+     "rank": 20,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " which",
+     "e3_token": " which",
+     "a_before": 0.5121,
+     "e3_aP": 0.5121
+    },
+    {
+     "rank": 21,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " including",
+     "e3_token": " including",
+     "a_before": 0.5327,
+     "e3_aP": 0.5327
+    }
+   ],
+   "prompt_tail_first": " that getting involved with this project would be great for my professional development, as well as a brilliant opportunity to help guide the future of CILIP: a"
+  },
+  {
+   "pole": "L16N5767-",
+   "I": {
+    "zero": 0.9714205332594346,
+    "mean": 0.9687815651851016
+   },
+   "s_true": 0.56,
+   "s_proxy": 0.58,
+   "contexts": [
+    {
+     "rank": 0,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " months",
+     "e3_token": " months",
+     "a_before": 3.9047,
+     "e3_aP": 3.9047
+    },
+    {
+     "rank": 2,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " relief",
+     "e3_token": " relief",
+     "a_before": 3.1458,
+     "e3_aP": 3.1458
+    },
+    {
+     "rank": 5,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " activity",
+     "e3_token": " activity",
+     "a_before": 3.5901,
+     "e3_aP": 3.5901
+    },
+    {
+     "rank": 8,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " pandemic",
+     "e3_token": " pandemic",
+     "a_before": 2.3159,
+     "e3_aP": 2.3159
+    },
+    {
+     "rank": 12,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " outbreak",
+     "e3_token": " outbreak",
+     "a_before": 1.6651,
+     "e3_aP": 1.6651
+    },
+    {
+     "rank": 14,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " now",
+     "e3_token": " now",
+     "a_before": 2.2916,
+     "e3_aP": 2.2916
+    },
+    {
+     "rank": 17,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " are",
+     "e3_token": " are",
+     "a_before": 2.2366,
+     "e3_aP": 2.2366
+    },
+    {
+     "rank": 18,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " postponed",
+     "e3_token": " postponed",
+     "a_before": 2.2416,
+     "e3_aP": 2.2416
+    },
+    {
+     "rank": 20,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": "%",
+     "e3_token": "%",
+     "a_before": 2.0359,
+     "e3_aP": 2.0359
+    },
+    {
+     "rank": 22,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " travel",
+     "e3_token": " travel",
+     "a_before": 2.1882,
+     "e3_aP": 2.1882
+    },
+    {
+     "rank": 25,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " Latest",
+     "e3_token": " Latest",
+     "a_before": 2.1565,
+     "e3_aP": 2.1565
+    },
+    {
+     "rank": 26,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " tense",
+     "e3_token": " tense",
+     "a_before": 2.0795,
+     "e3_aP": 2.0795
+    }
+   ],
+   "prompt_tail_first": "er holidays fast approaching many families will be planning day trips or longer getaways.\n\nFor some, it could be the first long journey they have made in months"
+  },
+  {
+   "pole": "L24N8193+",
+   "I": {
+    "zero": 0.016262036084550714,
+    "mean": 0.2839125747636552
+   },
+   "s_true": 0.0,
+   "s_proxy": 0.0,
+   "contexts": [
+    {
+     "rank": 0,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " is",
+     "e3_token": " is",
+     "a_before": 7.5101,
+     "e3_aP": 7.5101
+    },
+    {
+     "rank": 2,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": "'s",
+     "e3_token": "'s",
+     "a_before": 5.2038,
+     "e3_aP": 5.2038
+    },
+    {
+     "rank": 3,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": "\u2019s",
+     "e3_token": "\u2019s",
+     "a_before": 6.0168,
+     "e3_aP": 6.0168
+    },
+    {
+     "rank": 4,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": "\u2019s",
+     "e3_token": "\u2019s",
+     "a_before": 6.0466,
+     "e3_aP": 6.0466
+    },
+    {
+     "rank": 6,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " was",
+     "e3_token": " was",
+     "a_before": 5.9428,
+     "e3_aP": 5.9428
+    },
+    {
+     "rank": 7,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " was",
+     "e3_token": " was",
+     "a_before": 4.6098,
+     "e3_aP": 4.6098
+    },
+    {
+     "rank": 10,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": "\u2019s",
+     "e3_token": "\u2019s",
+     "a_before": 6.455,
+     "e3_aP": 6.455
+    },
+    {
+     "rank": 15,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " is",
+     "e3_token": " is",
+     "a_before": 4.1981,
+     "e3_aP": 4.1981
+    },
+    {
+     "rank": 16,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": " is",
+     "e3_token": " is",
+     "a_before": 5.2186,
+     "e3_aP": 5.2186
+    },
+    {
+     "rank": 25,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": "'s",
+     "e3_token": "'s",
+     "a_before": 5.1882,
+     "e3_aP": 5.1882
+    },
+    {
+     "rank": 27,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": "\u2019s",
+     "e3_token": "\u2019s",
+     "a_before": 5.1278,
+     "e3_aP": 5.1278
+    },
+    {
+     "rank": 32,
+     "tok_equal": true,
+     "doc_equal": true,
+     "marked": "'s",
+     "e3_token": "'s",
+     "a_before": 3.9536,
+     "e3_aP": 3.9536
+    }
+   ],
+   "prompt_tail_first": "k solid, or its magnificent display, or the flat-proof tires which we've never seen anything like before. The Wolf King GT Pro is as much a statement of what is"
+  }
+ ]
+}
