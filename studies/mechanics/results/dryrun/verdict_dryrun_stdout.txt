@@ -1,0 +1,212 @@
+### fixtures and the reader stage (A, the bank's floors; 10 controls per group: the tiny bank holds 30 sets)
+DRYRUN_AUDIT /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/audit_dry_A.json: 600 poles on 300 tiny-bank neurons
+DRYRUN_AUDIT /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/audit_dry_B.json: 600 poles on 300 tiny-bank neurons
+### build_items, frozen floors
+AssertionError: (4, 10, 'too few same-token-same-document candidates')
+exit 1
+### build_items --dry-run, bank floors
+50 requests ({'real': 30, 'same_doc': 10, 'mixed': 10}); real sets by family {'induction': 10, 'position': 10, 'unexpected': 0, 'random': 10} (wanted 60 each; available {'induction': {'family': 10, 'above_line': 10}, 'position': {'family': 10, 'above_line': 10}, 'unexpected': {'family': 0, 'above_line': 0}, 'random': {'family': 10, 'also_selected_in_another_family': 1}}); floors bank {'E': 0.0}  [DRY-RUN DEMONSTRATION, NOT THE FROZEN RULE]
+input 58,622 tokens (1172 mean, 1471 max per request, 2.54 chars/token; E3r billed / estimated 1.131); output 190 expected / 3000 high per request; $0.11 expected, $0.81 high, $2.06 if every reply used max_tokens 8000
+--- REQUEST judge:mech:000036 (real, induction:L05N38+); model claude-sonnet-5-5, temperature 1.0, max_tokens 8000
+SYSTEM: You read one set of text passages and answer one question about it.
+USER:
+Here is one set of passages, each with one marked token. Do the marked tokens play one kind of role across the set (the same kind of word or symbol, in the same kind of position, doing the same kind of work)? Ignore what the passages are about. Answer coherent or mixed and one sentence why.
+In every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The set is Record A.
+--- REQUEST judge:mech:000046 (same_doc); model claude-sonnet-5-5, temperature 1.0, max_tokens 8000
+SYSTEM: You read one set of text passages and answer one question about it.
+USER:
+Here is one set of passages, each with one marked token. Do the marked tokens play one kind of role across the set (the same kind of word or symbol, in the same kind of position, doing the same kind of work)? Ignore what the passages are about. Answer coherent or mixed and one sentence why.
+In every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The set is Record A.
+--- REQUEST judge:mech:000009 (mixed); model claude-sonnet-5-5, temperature 1.0, max_tokens 8000
+SYSTEM: You read one set of text passages and answer one question about it.
+USER:
+Here is one set of passages, each with one marked token. Do the marked tokens play one kind of role across the set (the same kind of word or symbol, in the same kind of position, doing the same kind of work)? Ignore what the passages are about. Answer coherent or mixed and one sentence why.
+In every passage one token is marked ⟦like this⟧, and ↵ stands for a line break. The set is Record A.
+BUILD_ITEMS_DRY_RUN_OK: nothing written, nothing sent
+exit 0
+### build_items, bank floors
+50 requests ({'real': 30, 'same_doc': 10, 'mixed': 10}); real sets by family {'induction': 10, 'position': 10, 'unexpected': 0, 'random': 10} (wanted 60 each; available {'induction': {'family': 10, 'above_line': 10}, 'position': {'family': 10, 'above_line': 10}, 'unexpected': {'family': 0, 'above_line': 0}, 'random': {'family': 10, 'also_selected_in_another_family': 1}}); floors bank {'E': 0.0}  [DRY-RUN DEMONSTRATION, NOT THE FROZEN RULE]
+input 58,622 tokens (1172 mean, 1471 max per request, 2.54 chars/token; E3r billed / estimated 1.131); output 190 expected / 3000 high per request; $0.11 expected, $0.81 high, $2.06 if every reply used max_tokens 8000
+wrote /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/A/reader_floors_bank/explain/requests/mech-coherence.jsonl and /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/A/reader_floors_bank/keys/mech-coherence.jsonl (by id); manifest /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/A/reader_floors_bank/manifest.json
+submit (the analyst, not this script): python -m infra.pg.neurons_llm run-batch --explain /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/A/reader_floors_bank/explain --batches mech-coherence --settings infra/pg/settings/anthropic_sonnet55_high.json; then collect-batch --explain /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/A/reader_floors_bank/explain
+BUILD_ITEMS_OK 50
+exit 0
+DRYRUN_FABRICATED /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/A/reader_floors_bank: 49 answers, 1 declined, of 50 keys; induction coherent probability 0.20, others 0.60
+### reader_verdict
+GATE coh same_doc: 9 of 10 labelled coherent (1 declined), share 0.900 (line 0.85) -> pass
+GATE coh mixed: 10 of 10 labelled mixed (0 declined), share 1.000 (line 0.85) -> pass
+LABELS as collected; models ['dryrun-fabricated']; real sets by family {'induction': {'coherent': 3, 'mixed': 7}, 'position': {'coherent': 3, 'mixed': 7}, 'unexpected': {}, 'random': {'mixed': 5, 'coherent': 5}}; answered 49, declined 1
+WROTE /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/A/reader_floors_bank/labels.json
+EXIT 0: gate coh passes; R5 can read labels.json
+exit 0
+### reader_verdict, failing input
+GATE coh same_doc: 4 of 10 labelled coherent (1 declined), share 0.400 (line 0.85) -> FAIL
+GATE coh mixed: 5 of 10 labelled mixed (0 declined), share 0.500 (line 0.85) -> FAIL
+LABELS failing input: labels permuted over the answered ids, seed 0; models ['dryrun-fabricated']; real sets by family {'induction': {'mixed': 5, 'coherent': 5}, 'position': {'mixed': 9, 'coherent': 1}, 'unexpected': {}, 'random': {'coherent': 5, 'mixed': 5}}; answered 49, declined 1
+WROTE /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/A/reader_floors_bank/failing_input/labels_permuted.json
+EXIT 4: gate coh failed under permuted labels, as it must
+exit 4
+### verdict A, frozen floors
+BANK /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/A (t dry, revision tiny, 6 x 128, valid 766); floors frozen {'E': 0.2, 'P': 0.2, 'T': 0.1, 'U': 0.1}
+GATE known_activation: pass; failing input reads FAIL (job recorded failing_input_failed True)
+GATE identity: pass; failing input reads FAIL (job recorded failing_input_failed True)
+GATE scale: pass; failing input none
+GATE ablation_identity: pass; failing input reads FAIL (job recorded failing_input_failed True)
+GATE detector: pass; failing input reads FAIL (job recorded failing_input_failed True)
+GATE samples: pass; failing input reads FAIL
+LINES E 0.2, P 0.2, T 0.1, U 0.1, F 3; the job's E 0.07242, P 0.05338, T 0.02513, U 0.02396, F 3
+FAMILIES (the verdict's lines, floors frozen) N_E 0, N_P 20, N_T 116, N_U 0, N_F 304, N_unexpected 0, N_any 315, N_E_null 0, N_P_null 0, N_T_null 0, N_U_null 0; R >= 0.3: 1
+FAMILIES (the job's banked) induction 10, position 10, token 10, prevtoken 10, first 10, unexpected 0, random 10
+RULE R1 (H_induction): N_ind 0 above the line 0.2 (null above the line 0; E_early above it 1, its null 0); layer histogram [0, 0, 0, 0, 0, 0]; top heads (layer, head) [[1, 0], [4, 3], [2, 3], [1, 1], [1, 3], [0, 2], [3, 3], [5, 2]]; share at or after the first head's layer None -> refuted
+RULE R2 (H_reads-heads): 0 neurons -> not read: no neuron above the E line
+RULE R3 (H_mixed-text, repeat flag): n induction 0 of the family's 10 -> not read: no induction neuron above the E line
+RULE R4 (H_audit): any-flag share not understood 0.2731 [0.2068, 0.3409] (249 poles) minus understood 0.4387 [0.375, 0.5028] (351 poles) = -0.1657 [-0.2496, -0.08224], 300 neurons; per flag (not understood / understood) E 0.000/0.000, P 0.028/0.020, T 0.072/0.199, U 0.000/0.000, F 0.261/0.430, unexpected 0.000/0.000 -> refuted
+RULE R5 (H_mixed-text, reader): /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/A/reader/labels.json -> PENDING: no labels.json (the reader stage has not run)
+PRED N_ind: predicted 200 [50, 1,000], concentrated after the first induction head's layer; observed 0; in range False; share at or after the first head's layer (0): None
+PRED top induction heads' layers (amendment 3): predicted spread over layers 2 to 24, the strongest below layer 16; observed layers [1, 4, 2, 1, 1, 0, 3, 5]; strongest (prefix, copy > 0) at layer 1; in range False
+PRED R2 median ratio: predicted 0.4 [0.2, 0.7]; observed None; in range None
+PRED R3 ratio: predicted 4 [2, 10]; observed None; in range None
+PRED share of neurons with R >= 0.3: predicted 0.15 [0.05, 0.40]; observed 0.0013054830287206266; in range False
+PRED unexpected neurons: predicted 2,000 [200, 20,000]; observed 0; in range False
+PRED R4 difference: predicted +0.10 [0.00, 0.25]; observed -0.1656540692685271; in range False
+PRED R5 difference: predicted -0.15 [-0.30, 0.00]; observed PENDING: no labels.json (the reader stage has not run); in range None
+PRED first-positions family (amendment 11): predicted 300 [50, 2,000], mostly in layers 0 to 3; observed 304; in range True; share in layers 0 to 3: 0.9243421052631579
+EXIT 4: rules not read: R2 not read: no neuron above the E line; R3 not read: no induction neuron above the E line; R5 PENDING: no labels.json (the reader stage has not run)
+WROTE /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/A/verdict_mechanics.json
+exit 4
+### verdict A, bank floors (dry-run demonstration)
+BANK /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/A (t dry, revision tiny, 6 x 128, valid 766); floors bank {'E': 0.0}  [DRY-RUN DEMONSTRATION, NOT THE FROZEN RULE]
+GATE known_activation: pass; failing input reads FAIL (job recorded failing_input_failed True)
+GATE identity: pass; failing input reads FAIL (job recorded failing_input_failed True)
+GATE scale: pass; failing input none
+GATE ablation_identity: pass; failing input reads FAIL (job recorded failing_input_failed True)
+GATE detector: pass; failing input reads FAIL (job recorded failing_input_failed True)
+GATE samples: pass; failing input reads FAIL
+LINES E 0.07242, P 0.05338, T 0.02513, U 0.02396, F 3; the job's E 0.07242, P 0.05338, T 0.02513, U 0.02396, F 3
+FAMILIES (the verdict's lines, floors bank) N_E 60, N_P 286, N_T 154, N_U 17, N_F 304, N_unexpected 0, N_any 510, N_E_null 1, N_P_null 1, N_T_null 1, N_U_null 1; R >= 0.3: 1
+FAMILIES (the job's banked) induction 10, position 10, token 10, prevtoken 10, first 10, unexpected 0, random 10
+RULE R1 (H_induction): N_ind 60 above the line 0.07242 (null above the line 1; E_early above it 60, its null 0); layer histogram [0, 22, 9, 9, 7, 13]; top heads (layer, head) [[1, 0], [4, 3], [2, 3], [1, 1], [1, 3], [0, 2], [3, 3], [5, 2]]; share at or after the first head's layer 1.0 -> holds
+RULE R2 (H_reads-heads): median E_abl / E over 60 neurons 0.1312 [0.02763, 0.1853] (min E 0.07285); beside: random heads 0.7688 [0.4294, 0.8709], negative-copy heads 0.5236 [0.3084, 0.7224] -> holds
+RULE R3 (H_mixed-text, repeat flag): ratio 0.7647 [0.5181, 0.939]; median repeat rate induction 0.65 [0.44, 0.78] (n 10 of the family's 10), random 0.85 [0.82, 0.88] (n 10); beside, - pole ratio 0.85 [0.6429, 1.429] -> refuted
+RULE R4 (H_audit): any-flag share not understood 0.6064 [0.5333, 0.679] (249 poles) minus understood 0.6695 [0.6047, 0.732] (351 poles) = -0.06309 [-0.1464, 0.01675], 300 neurons; per flag (not understood / understood) E 0.060/0.054, P 0.426/0.370, T 0.084/0.254, U 0.016/0.023, F 0.261/0.430, unexpected 0.000/0.000 -> not separated
+RULE R5 (H_mixed-text, reader): coherent share induction minus random -0.2 [-0.6, 0.2]; shares induction 0.3 [0, 0.6] (n 10), position 0.3 [0, 0.6] (n 10), unexpected none, random 0.5 [0.2, 0.8] (n 10); gate coh True -> not separated
+PRED N_ind: predicted 200 [50, 1,000], concentrated after the first induction head's layer; observed 60; in range True; share at or after the first head's layer (0): 1.0
+PRED top induction heads' layers (amendment 3): predicted spread over layers 2 to 24, the strongest below layer 16; observed layers [1, 4, 2, 1, 1, 0, 3, 5]; strongest (prefix, copy > 0) at layer 1; in range False
+PRED R2 median ratio: predicted 0.4 [0.2, 0.7]; observed 0.13121202015667813; in range False
+PRED R3 ratio: predicted 4 [2, 10]; observed 0.7647058823529412; in range False
+PRED share of neurons with R >= 0.3: predicted 0.15 [0.05, 0.40]; observed 0.0013054830287206266; in range False
+PRED unexpected neurons: predicted 2,000 [200, 20,000]; observed 0; in range False
+PRED R4 difference: predicted +0.10 [0.00, 0.25]; observed -0.06308996670442457; in range False
+PRED R5 difference: predicted -0.15 [-0.30, 0.00]; observed -0.2; in range True
+PRED first-positions family (amendment 11): predicted 300 [50, 2,000], mostly in layers 0 to 3; observed 304; in range True; share in layers 0 to 3: 0.9243421052631579
+EXIT 0: full read
+WROTE /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/A/verdict_mechanics_floors_bank.json
+exit 0
+### verdict B (no planted head), frozen floors
+BANK /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/B (t dry, revision tiny, 6 x 128, valid 766); floors frozen {'E': 0.2, 'P': 0.2, 'T': 0.1, 'U': 0.1}
+GATE known_activation: pass; failing input reads FAIL (job recorded failing_input_failed True)
+GATE identity: pass; failing input reads FAIL (job recorded failing_input_failed True)
+GATE scale: pass; failing input none
+GATE ablation_identity: pass; failing input reads FAIL (job recorded failing_input_failed True)
+GATE detector: FAIL; failing input reads FAIL (job recorded failing_input_failed True)
+GATE samples: pass; failing input reads FAIL
+LINES E 0.2, P 0.2, T 0.1, U 0.1, F 3; the job's E 0.1422, P 0.06296, T 0.02513, U 0.02427, F 3
+FAMILIES (the verdict's lines, floors frozen) N_E 0, N_P 66, N_T 116, N_U 0, N_F 305, N_unexpected 22, N_any 369, N_E_null 0, N_P_null 0, N_T_null 0, N_U_null 0; R >= 0.3: 28
+FAMILIES (the job's banked) induction 0, position 10, token 10, prevtoken 10, first 10, unexpected 5, random 10
+RULE R1 (H_induction): N_ind 0 above the line 0.2 (null above the line 0; E_early above it 0, its null 0); layer histogram [0, 0, 0, 0, 0, 0]; top heads (layer, head) [[3, 3], [2, 0], [2, 1], [2, 3], [1, 1], [5, 2], [2, 2], [1, 3]]; share at or after the first head's layer None -> cancelled: gates ['detector'] failed (would read: refuted)
+RULE R2 (H_reads-heads): 0 neurons -> cancelled: gates ['detector'] failed (would read: not read: no neuron above the E line)
+RULE R3 (H_mixed-text, repeat flag): n induction 0 of the family's 0 -> cancelled: gates ['detector'] failed (would read: not read: no induction neuron above the E line)
+RULE R4 (H_audit): any-flag share not understood 0.3976 [0.3213, 0.4711] (249 poles) minus understood 0.5214 [0.4558, 0.5859] (351 poles) = -0.1238 [-0.2073, -0.0416], 300 neurons; per flag (not understood / understood) E 0.000/0.000, P 0.116/0.094, T 0.072/0.199, U 0.000/0.000, F 0.265/0.433, unexpected 0.048/0.028 -> cancelled: gates ['detector'] failed (would read: refuted)
+RULE R5 (H_mixed-text, reader): /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/B/reader/labels.json -> cancelled: gates ['detector'] failed (would read: PENDING: no labels.json (the reader stage has not run))
+PRED N_ind: predicted 200 [50, 1,000], concentrated after the first induction head's layer; observed 0; in range False; share at or after the first head's layer (1): None
+PRED top induction heads' layers (amendment 3): predicted spread over layers 2 to 24, the strongest below layer 16; observed layers [3, 2, 2, 2, 1, 5, 2, 1]; strongest (prefix, copy > 0) at layer 3; in range False
+PRED R2 median ratio: predicted 0.4 [0.2, 0.7]; observed None; in range None
+PRED R3 ratio: predicted 4 [2, 10]; observed None; in range None
+PRED share of neurons with R >= 0.3: predicted 0.15 [0.05, 0.40]; observed 0.03655352480417755; in range False
+PRED unexpected neurons: predicted 2,000 [200, 20,000]; observed 22; in range False
+PRED R4 difference: predicted +0.10 [0.00, 0.25]; observed -0.12377715992173827; in range False
+PRED R5 difference: predicted -0.15 [-0.30, 0.00]; observed PENDING: no labels.json (the reader stage has not run); in range None
+PRED first-positions family (amendment 11): predicted 300 [50, 2,000], mostly in layers 0 to 3; observed 305; in range True; share in layers 0 to 3: 0.9245901639344263
+EXIT 4: gates ['detector'] failed; every rule cancelled
+WROTE /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/B/verdict_mechanics.json
+exit 4
+### verdict A without samples/mechanics.jsonl
+EXIT 4: gates ['samples'] failed; every rule cancelled
+WROTE /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/A_no_samples/verdict_mechanics.json
+exit 4
+### verdict on an incomplete bank (heads.npz removed)
+BANK INCOMPLETE: heads.npz absent
+exit 5
+### failing input known_next_pole, floors frozen
+RULE R1 (H_induction): N_ind 0 above the line 0.2 (null above the line 0; E_early above it 1, its null 0); layer histogram [0, 0, 0, 0, 0, 0]; top heads (layer, head) [[1, 0], [4, 3], [2, 3], [1, 1], [1, 3], [0, 2], [3, 3], [5, 2]]; share at or after the first head's layer None -> cancelled: failing input known_next_pole (would read: refuted)
+RULE R3 (H_mixed-text, repeat flag): n induction 0 of the family's 10 -> cancelled: failing input known_next_pole (would read: not read: no induction neuron above the E line)
+EXIT 3: failing input known_next_pole: gate known_activation failed, as it must; every rule cancelled
+exit 3
+### failing input known_next_pole, floors bank
+RULE R1 (H_induction): N_ind 60 above the line 0.07242 (null above the line 1; E_early above it 60, its null 0); layer histogram [0, 22, 9, 9, 7, 13]; top heads (layer, head) [[1, 0], [4, 3], [2, 3], [1, 1], [1, 3], [0, 2], [3, 3], [5, 2]]; share at or after the first head's layer 1.0 -> cancelled: failing input known_next_pole (would read: holds)
+RULE R3 (H_mixed-text, repeat flag): ratio 0.7647 [0.5181, 0.939]; median repeat rate induction 0.65 [0.44, 0.78] (n 10 of the family's 10), random 0.85 [0.82, 0.88] (n 10); beside, - pole ratio 0.85 [0.6429, 1.429] -> cancelled: failing input known_next_pole (would read: refuted)
+EXIT 3: failing input known_next_pole: gate known_activation failed, as it must; every rule cancelled
+exit 3
+### failing input identity_one_neuron, floors frozen
+RULE R1 (H_induction): N_ind 0 above the line 0.2 (null above the line 0; E_early above it 1, its null 0); layer histogram [0, 0, 0, 0, 0, 0]; top heads (layer, head) [[1, 0], [4, 3], [2, 3], [1, 1], [1, 3], [0, 2], [3, 3], [5, 2]]; share at or after the first head's layer None -> cancelled: failing input identity_one_neuron (would read: refuted)
+RULE R3 (H_mixed-text, repeat flag): n induction 0 of the family's 10 -> cancelled: failing input identity_one_neuron (would read: not read: no induction neuron above the E line)
+EXIT 4: failing input identity_one_neuron: gate identity failed, as it must; every rule cancelled
+exit 4
+### failing input identity_one_neuron, floors bank
+RULE R1 (H_induction): N_ind 60 above the line 0.07242 (null above the line 1; E_early above it 60, its null 0); layer histogram [0, 22, 9, 9, 7, 13]; top heads (layer, head) [[1, 0], [4, 3], [2, 3], [1, 1], [1, 3], [0, 2], [3, 3], [5, 2]]; share at or after the first head's layer 1.0 -> cancelled: failing input identity_one_neuron (would read: holds)
+RULE R3 (H_mixed-text, repeat flag): ratio 0.7647 [0.5181, 0.939]; median repeat rate induction 0.65 [0.44, 0.78] (n 10 of the family's 10), random 0.85 [0.82, 0.88] (n 10); beside, - pole ratio 0.85 [0.6429, 1.429] -> cancelled: failing input identity_one_neuron (would read: refuted)
+EXIT 4: failing input identity_one_neuron: gate identity failed, as it must; every rule cancelled
+exit 4
+### failing input ablation_all_heads_one_layer, floors frozen
+RULE R1 (H_induction): N_ind 0 above the line 0.2 (null above the line 0; E_early above it 1, its null 0); layer histogram [0, 0, 0, 0, 0, 0]; top heads (layer, head) [[1, 0], [4, 3], [2, 3], [1, 1], [1, 3], [0, 2], [3, 3], [5, 2]]; share at or after the first head's layer None -> cancelled: failing input ablation_all_heads_one_layer (would read: refuted)
+RULE R3 (H_mixed-text, repeat flag): n induction 0 of the family's 10 -> cancelled: failing input ablation_all_heads_one_layer (would read: not read: no induction neuron above the E line)
+EXIT 4: failing input ablation_all_heads_one_layer: gate ablation_identity failed, as it must; every rule cancelled
+exit 4
+### failing input ablation_all_heads_one_layer, floors bank
+RULE R1 (H_induction): N_ind 60 above the line 0.07242 (null above the line 1; E_early above it 60, its null 0); layer histogram [0, 22, 9, 9, 7, 13]; top heads (layer, head) [[1, 0], [4, 3], [2, 3], [1, 1], [1, 3], [0, 2], [3, 3], [5, 2]]; share at or after the first head's layer 1.0 -> cancelled: failing input ablation_all_heads_one_layer (would read: holds)
+RULE R3 (H_mixed-text, repeat flag): ratio 0.7647 [0.5181, 0.939]; median repeat rate induction 0.65 [0.44, 0.78] (n 10 of the family's 10), random 0.85 [0.82, 0.88] (n 10); beside, - pole ratio 0.85 [0.6429, 1.429] -> cancelled: failing input ablation_all_heads_one_layer (would read: refuted)
+EXIT 4: failing input ablation_all_heads_one_layer: gate ablation_identity failed, as it must; every rule cancelled
+exit 4
+### failing input detector_shuffled, floors frozen
+RULE R1 (H_induction): N_ind 0 above the line 0.2 (null above the line 0; E_early above it 1, its null 0); layer histogram [0, 0, 0, 0, 0, 0]; top heads (layer, head) [[1, 0], [4, 3], [2, 3], [1, 1], [1, 3], [0, 2], [3, 3], [5, 2]]; share at or after the first head's layer None -> cancelled: failing input detector_shuffled (would read: refuted)
+RULE R3 (H_mixed-text, repeat flag): n induction 0 of the family's 10 -> cancelled: failing input detector_shuffled (would read: not read: no induction neuron above the E line)
+EXIT 4: failing input detector_shuffled: gate detector failed, as it must; every rule cancelled
+exit 4
+### failing input detector_shuffled, floors bank
+RULE R1 (H_induction): N_ind 60 above the line 0.07242 (null above the line 1; E_early above it 60, its null 0); layer histogram [0, 22, 9, 9, 7, 13]; top heads (layer, head) [[1, 0], [4, 3], [2, 3], [1, 1], [1, 3], [0, 2], [3, 3], [5, 2]]; share at or after the first head's layer 1.0 -> cancelled: failing input detector_shuffled (would read: holds)
+RULE R3 (H_mixed-text, repeat flag): ratio 0.7647 [0.5181, 0.939]; median repeat rate induction 0.65 [0.44, 0.78] (n 10 of the family's 10), random 0.85 [0.82, 0.88] (n 10); beside, - pole ratio 0.85 [0.6429, 1.429] -> cancelled: failing input detector_shuffled (would read: refuted)
+EXIT 4: failing input detector_shuffled: gate detector failed, as it must; every rule cancelled
+exit 4
+### failing input samples_missing, floors frozen
+RULE R1 (H_induction): N_ind 0 above the line 0.2 (null above the line 0; E_early above it 1, its null 0); layer histogram [0, 0, 0, 0, 0, 0]; top heads (layer, head) [[1, 0], [4, 3], [2, 3], [1, 1], [1, 3], [0, 2], [3, 3], [5, 2]]; share at or after the first head's layer None -> cancelled: failing input samples_missing (would read: refuted)
+RULE R3 (H_mixed-text, repeat flag): n induction 0 of the family's 10 -> cancelled: failing input samples_missing (would read: not read: no induction neuron above the E line)
+EXIT 4: failing input samples_missing: gate samples failed, as it must; every rule cancelled
+exit 4
+### failing input samples_missing, floors bank
+RULE R1 (H_induction): N_ind 60 above the line 0.07242 (null above the line 1; E_early above it 60, its null 0); layer histogram [0, 22, 9, 9, 7, 13]; top heads (layer, head) [[1, 0], [4, 3], [2, 3], [1, 1], [1, 3], [0, 2], [3, 3], [5, 2]]; share at or after the first head's layer 1.0 -> cancelled: failing input samples_missing (would read: holds)
+RULE R3 (H_mixed-text, repeat flag): ratio 0.7647 [0.5181, 0.939]; median repeat rate induction 0.65 [0.44, 0.78] (n 10 of the family's 10), random 0.85 [0.82, 0.88] (n 10); beside, - pole ratio 0.85 [0.6429, 1.429] -> cancelled: failing input samples_missing (would read: refuted)
+EXIT 4: failing input samples_missing: gate samples failed, as it must; every rule cancelled
+exit 4
+### failing input R1_null_swap, floors frozen
+RULE R1 (H_induction): N_ind 0 above the line 0.2 (null above the line 0; E_early above it 1, its null 0); layer histogram [0, 0, 0, 0, 0, 0]; top heads (layer, head) [[1, 0], [4, 3], [2, 3], [1, 1], [1, 3], [0, 2], [3, 3], [5, 2]]; share at or after the first head's layer None -> refuted
+RULE R3 (H_mixed-text, repeat flag): n induction 0 of the family's 10 -> not read: no induction neuron above the E line
+EXIT 4: failing input R1_null_swap: R1 reads 'refuted', as it must
+exit 4
+### failing input R1_null_swap, floors bank
+RULE R1 (H_induction): N_ind 1 above the line 0.07242 (null above the line 1; E_early above it 60, its null 0); layer histogram [0, 0, 0, 1, 0, 0]; top heads (layer, head) [[1, 0], [4, 3], [2, 3], [1, 1], [1, 3], [0, 2], [3, 3], [5, 2]]; share at or after the first head's layer 1.0 -> refuted
+RULE R3 (H_mixed-text, repeat flag): n induction 0 of the family's 10 -> not read: no induction neuron above the E line
+EXIT 4: failing input R1_null_swap: R1 reads 'refuted', as it must
+exit 4
+### failing input R3_flags_permuted, floors frozen
+RULE R1 (H_induction): N_ind 0 above the line 0.2 (null above the line 0; E_early above it 1, its null 0); layer histogram [0, 0, 0, 0, 0, 0]; top heads (layer, head) [[1, 0], [4, 3], [2, 3], [1, 1], [1, 3], [0, 2], [3, 3], [5, 2]]; share at or after the first head's layer None -> refuted
+RULE R3 (H_mixed-text, repeat flag): n induction 0 of the family's 10 -> not read: no induction neuron above the E line
+EXIT 4: failing input R3_flags_permuted: R3 'not read: no induction neuron above the E line'; NOT EXERCISED on this bank
+exit 4
+### failing input R3_flags_permuted, floors bank
+RULE R1 (H_induction): N_ind 60 above the line 0.07242 (null above the line 1; E_early above it 60, its null 0); layer histogram [0, 22, 9, 9, 7, 13]; top heads (layer, head) [[1, 0], [4, 3], [2, 3], [1, 1], [1, 3], [0, 2], [3, 3], [5, 2]]; share at or after the first head's layer 1.0 -> holds
+RULE R3 (H_mixed-text, repeat flag): ratio 0.9861 [0.9041, 1.083]; median repeat rate induction 0.71 [0.66, 0.78] (n 10 of the family's 10), random 0.72 [0.71, 0.77] (n 10); beside, - pole ratio 0.85 [0.6429, 1.429] -> refuted
+EXIT 4: failing input R3_flags_permuted: R3 reads 'refuted', as it must
+exit 4
+FIGURE /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/A/figure_mechanics_floors_bank.png (verdict /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/A/verdict_mechanics_floors_bank.json, exit 0, floors bank)
+FIGURE /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/A/figure_mechanics.png (verdict /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/A/verdict_mechanics.json, exit 4, floors frozen)
+FIGURE /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/B/figure_mechanics.png (verdict /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/951802ca-45d5-4dae-97f5-0dc210ac76fc/scratchpad/dryrun/B/verdict_mechanics.json, exit 4, floors frozen)
