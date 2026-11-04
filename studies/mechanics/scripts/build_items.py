@@ -45,7 +45,7 @@ READ_FAMILIES = ("induction", "position", "unexpected", "random")
 HARVEST_STATS = REPO.parent / "interp_research-neurons-harvest/bank/neurons/w3/grid/1/out/t15_step1413814/stats"
 E3R_MANIFEST = REPO / "studies/instruments/results/e3r/manifest.json"
 E3R_USAGE = REPO / "studies/instruments/results/e3r/explain/responses/inst3r-coherence.usage.jsonl"
-SETTINGS = REPO / "infra/pg/settings/anthropic_sonnet55_high.json"
+SETTINGS = REPO / "infra/pg/settings/anthropic_opus55_high.json"  # the user's order of 2026-11-04 14:19 CST: API calls on Opus only
 
 
 def sha256(p) -> str:
@@ -115,7 +115,9 @@ def main():
     settings, e3r = json.loads(pathlib.Path(a.settings).read_text()), json.loads(E3R_MANIFEST.read_text())
     assert settings["backend"] == "anthropic" and settings["effort"] == "high", (a.settings, settings["backend"], settings["effort"])
     model, temp = settings["models"]["judge"], settings["temperature"]
-    assert (model, temp, settings["effort"]) == (e3r["settings"]["model"], e3r["settings"]["temperature"], e3r["settings"]["effort"]), "settings differ from E3r's"
+    assert (temp, settings["effort"]) == (e3r["settings"]["temperature"], e3r["settings"]["effort"]), "temperature or effort differ from E3r's"
+    PRICE_IN, PRICE_OUT = {"claude-opus-5-5": (2.0, 10.0)}.get(model, (JI.PRICE_IN, JI.PRICE_OUT))  # Batch prices per million tokens; Opus 5.5 $4/$20 standard, half through Batches
+    print(f"MODEL {model} (E3r ran on {e3r['settings']['model']}); batch prices ${PRICE_IN} in / ${PRICE_OUT} out per million")
     assert (e3r["question"], e3r["system"], e3r["format_line"], e3r["schema"], e3r["max_tokens"]) == \
            (JI.COH_QUESTION, JI.COH_SYSTEM, JI.COH_FORMAT, JI.COH_SCHEMA, JI.MAX_TOKENS), "question, system, format, schema or max_tokens differ from E3r's"
 
@@ -212,10 +214,10 @@ def main():
     billed_in = sum(u["prompt_tokens"] + (u["cache_creation_input_tokens"] or 0) + (u["cache_read_input_tokens"] or 0) for u in use)
     est = {"chars_per_token": JI.CHARS_PER_TOKEN, "input_tokens_total": int(tin.sum()), "input_tokens_per_request_mean": float(tin.mean()),
            "input_tokens_per_request_max": float(tin.max()), "output_tokens_per_request_expected": JI.OUT_EXPECTED_V2, "output_tokens_per_request_high": JI.OUT_HIGH,
-           "dollars_expected": float(tin.sum() / 1e6 * JI.PRICE_IN + n * JI.OUT_EXPECTED_V2 / 1e6 * JI.PRICE_OUT),
-           "dollars_high": float(tin.sum() / 1e6 * JI.PRICE_IN + n * JI.OUT_HIGH / 1e6 * JI.PRICE_OUT),
-           "dollars_ceiling_max_tokens": float(tin.sum() / 1e6 * JI.PRICE_IN + n * JI.MAX_TOKENS / 1e6 * JI.PRICE_OUT),
-           "prices": f"${JI.PRICE_IN} / ${JI.PRICE_OUT} per M input / output tokens (Sonnet 5.5 Batch); input counted uncached",
+           "dollars_expected": float(tin.sum() / 1e6 * PRICE_IN + n * JI.OUT_EXPECTED_V2 / 1e6 * PRICE_OUT),
+           "dollars_high": float(tin.sum() / 1e6 * PRICE_IN + n * JI.OUT_HIGH / 1e6 * PRICE_OUT),
+           "dollars_ceiling_max_tokens": float(tin.sum() / 1e6 * PRICE_IN + n * JI.MAX_TOKENS / 1e6 * PRICE_OUT),
+           "prices": f"${PRICE_IN} / ${PRICE_OUT} per M input / output tokens ({model} Batch); input counted uncached",
            "calibration_e3r": {"billed_over_estimated_input": billed_in / e3r["estimate"]["input_tokens_total"],
                                "billed_output_tokens_per_request_mean": sum(u["completion_tokens"] for u in use) / len(use), "n_requests": len(use),
                                "usage": JI.rel(E3R_USAGE)}}
