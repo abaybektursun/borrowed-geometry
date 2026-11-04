@@ -1,13 +1,13 @@
 {
  "label": "EXPLORATORY: amendment 40 (the Ward partition was chosen after E3's unblinding)",
  "inputs": {
-  "run": "studies/instruments/results/e4/1/t15",
+  "run": "/Users/abaybektursun/projects/interp_research/studies/instruments/results/e4/1/t15",
   "items": "studies/instruments/inputs/e4_items.json",
   "items_sha256": "60d6279b8ae2371e621346e2519c29ff43493a85a448e7304a875b014467cc3b",
   "n_boot": 2000,
   "seed": 0,
   "failing_input": "planted_same_layer",
-  "git": "70a76a303",
+  "git": "05414acf1",
   "spec": "studies/instruments/SPEC_instruments.md \u00a76; amendment 40"
  },
  "count": {
@@ -335,6 +335,36 @@
    "n_nonfinite_draws": 0,
    "seed": 0
   },
+  "R2_under_mean": {
+   "slope": {
+    "point": 1.5094516593458984,
+    "lo": 1.3943808993884006,
+    "hi": 1.6353851068017933,
+    "sd": 0.061732609798597626,
+    "n_units": 234,
+    "n_rows": 277,
+    "n_boot": 2000,
+    "n_nonfinite_draws": 0,
+    "seed": 0
+   },
+   "intercept": {
+    "point": 0.06136847248229254,
+    "lo": 0.03215676471727881,
+    "hi": 0.09129597050740923,
+    "sd": 0.015000288964580302,
+    "n_units": 234,
+    "n_rows": 277,
+    "n_boot": 2000,
+    "n_nonfinite_draws": 0,
+    "seed": 0
+   },
+   "program_fit": {
+    "slope": 1.45,
+    "intercept": 0.08
+   },
+   "value": "mean (beside R2; amendment 40 wrote zero)",
+   "reading": "EXPLORATORY: cancelled: FAILING_INPUT planted_same_layer: gate planted failed, as it must; rules cancelled"
+  },
   "r_zero_s_proxy_abar": {
    "point": 0.3452350775867749,
    "lo": 0.22497147329692943,
@@ -346,11 +376,22 @@
    "n_nonfinite_draws": 0,
    "seed": 0
   },
-  "median_proxy_abar_overlap": {
+  "median_s_proxy_abar": {
    "point": 0.88,
    "lo": 0.86,
    "hi": 0.88,
    "sd": 0.010210270555299031,
+   "n_units": 234,
+   "n_rows": 277,
+   "n_boot": 2000,
+   "n_nonfinite_draws": 0,
+   "seed": 0
+  },
+  "median_proxy_abar_overlap_with_true": {
+   "point": 0.06999999999999999,
+   "lo": 0.06,
+   "hi": 0.07,
+   "sd": 0.004278755382563007,
    "n_units": 234,
    "n_rows": 277,
    "n_boot": 2000,

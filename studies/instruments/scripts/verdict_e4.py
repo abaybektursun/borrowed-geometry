@@ -32,9 +32,11 @@ Rules (§6, read as written, labelled EXPLORATORY): R1 Pearson r(I_zero, s_proxy
   interval entirely above 0.3 -> "the forecast holds"; entirely below 0 -> "refuted"; otherwise "not separated". R2 least squares I_zero = intercept
   + slope s_true over live cases, bootstrap over neurons: "the program's fit generalizes" when the slope's interval contains 1.45 and the
   intercept's contains 0.08, otherwise "the program's fit does not generalize".
-Reported: r(I_zero, s_true); r(I_mean, s_proxy), r(I_mean, s_true), the mean-value fit; median I under each value against SPEC10's 0.24 to 0.33;
-median s_true against 0.12; the proxy's overlap with the true set (per case the mean over sides) against 0.64; r(I_zero, s_proxy_abar) (the |ā|
-variant of the proxy); R1 on the cases whose sides share no document; counts by band.
+Reported: r(I_zero, s_true); r(I_mean, s_proxy), r(I_mean, s_true), the mean-value fit and R2's criteria read on it, printed beside R2
+(R2_under_mean: mean is the value behind the program's 0.08 + 1.45 s; amendment 40 wrote zero, which decides R2); median I under each value
+against SPEC10's 0.24 to 0.33; median s_true against 0.12; the proxy's overlap with the true set (per case the mean over sides) against 0.64;
+the |ā| variant of the proxy: r(I_zero, s_proxy_abar), the median overlap of its two sides with each other (median_s_proxy_abar) and with the
+true sets (median_proxy_abar_overlap_with_true, per case the mean over sides); R1 on the cases whose sides share no document; counts by band.
 Exit: 5 incomplete bank (nothing written); 1 a failing input that does not fail; 3 a known number that does not reproduce; 4 a cancelled rule;
 0 a full read. Under --failing-input the outputs go to <out>/failing_input_<name>/.
 """
@@ -141,12 +143,13 @@ def read_case(c: dict, z, rec: dict) -> dict:
     s = {"s_true": overlap(sets["own"], sets["cross"]), "s_proxy": overlap(sets["proxy_A"], sets["proxy_B"]),
          "s_proxy_abar": overlap(sets["proxy_abar_A"], sets["proxy_abar_B"]), "proxy_overlap_A": overlap(sets["proxy_A"], sets["own"]),
          "proxy_overlap_B": overlap(sets["proxy_B"], sets["cross"])}
+    abar_true = 0.5 * (overlap(sets["proxy_abar_A"], sets["own"]) + overlap(sets["proxy_abar_B"], sets["cross"]))
     for k, v in s.items():
         assert v == float(z[k]) == rec[k], (c["pole"], k, v, float(z[k]), rec[k])
     I = {v: ratio(F[f"cross__{v}"]["mean"], F[f"own__{v}"]["mean"]) for v in VALUES}
     live = {v: bool(np.isfinite(I[v]) and F[f"own__{v}"]["mean"] >= 2 * abs(F[f"random__{v}"]["mean"]) and F[f"own__{v}"]["n_pos"] >= 3) for v in VALUES}
     return {"pole": c["pole"], "neuron": c["pole"][:-1], "layer": c["layer"], "band": c["band"], "names": names, "b": b, "A": A, "F": F, "sets": sets, "I": I,
-            "live": live, **s, "proxy_overlap": 0.5 * (s["proxy_overlap_A"] + s["proxy_overlap_B"]),
+            "live": live, **s, "proxy_overlap": 0.5 * (s["proxy_overlap_A"] + s["proxy_overlap_B"]), "proxy_abar_overlap_with_true": abar_true,
             "shared_doc": bool(set(c["A"]["doc"]) & set(c["B"]["doc"]))}
 
 
@@ -330,14 +333,18 @@ def main():
              "R2": {**F0, "program_fit": FIT, "value_written": "zero (with the global exclusion)",
                     "reading": f"{LABEL}: " + ("cancelled: " + why if cancel else r2_reading(F0)), "prediction": PRED["R2"]}}
     med = lambda rs, key: boot(rs, lambda q: float(np.median([key(r) for r in q])) if q else float("nan"))
+    fit_mean = fit_of(live["mean"], "mean")
     nos = [r for r in live["zero"] if not r["shared_doc"]]
     reported = {"r_zero_s_true": r_of(live["zero"], "zero", "s_true"), "r_mean_s_proxy": r_of(live["mean"], "mean", "s_proxy"),
-                "r_mean_s_true": r_of(live["mean"], "mean", "s_true"), "fit_mean": fit_of(live["mean"], "mean"),
+                "r_mean_s_true": r_of(live["mean"], "mean", "s_true"), "fit_mean": fit_mean,
                 "median_I": {v: med(live[v], lambda r, v=v: r["I"][v]) for v in VALUES}, "spec10_I_range": list(SPEC10_I),
                 "median_s_true": med(rows, lambda r: r["s_true"]), "s_true_ref": S_TRUE_REF,
                 "median_proxy_overlap": med(rows, lambda r: r["proxy_overlap"]), "proxy_overlap_ref": PROXY_REF,
                 "median_s_proxy": med(rows, lambda r: r["s_proxy"]),
-                "r_zero_s_proxy_abar": r_of(live["zero"], "zero", "s_proxy_abar"), "median_proxy_abar_overlap": med(rows, lambda r: r["s_proxy_abar"]),
+                "R2_under_mean": {**fit_mean, "program_fit": FIT, "value": "mean (beside R2; amendment 40 wrote zero)",
+                                  "reading": f"{LABEL}: " + ("cancelled: " + why if cancel else r2_reading(fit_mean))},
+                "r_zero_s_proxy_abar": r_of(live["zero"], "zero", "s_proxy_abar"), "median_s_proxy_abar": med(rows, lambda r: r["s_proxy_abar"]),
+                "median_proxy_abar_overlap_with_true": med(rows, lambda r: r["proxy_abar_overlap_with_true"]),
                 "R1_no_shared_document": {**r_of(nos, "zero", "s_proxy"), "n_cases": len(nos)},
                 "own_fall_median": {v: float(np.nanmedian([r["F"][f"own__{v}"]["mean"] for r in rows])) for v in VALUES},
                 "random_fall_median": {v: float(np.nanmedian([r["F"][f"random__{v}"]["mean"] for r in rows])) for v in VALUES}}
@@ -369,11 +376,14 @@ def main():
     print(f"{LABEL} RULE R1 r(I_zero, s_proxy) {iv(R1)} n {R1['n_rows']} -> {rules['R1']['reading']}")
     print(f"{LABEL} RULE R2 I_zero = {iv(F0['intercept'])} + {iv(F0['slope'])} s_true -> {rules['R2']['reading']}")
     rp = reported
+    print(f"{LABEL} BESIDE R2 under the mean (not the written value) I_mean = {iv(rp['R2_under_mean']['intercept'])} + {iv(rp['R2_under_mean']['slope'])} "
+          f"s_true -> {rp['R2_under_mean']['reading']}")
     print(f"{LABEL} REPORTED r(I_zero, s_true) {iv(rp['r_zero_s_true'])}; mean: r(I, s_proxy) {iv(rp['r_mean_s_proxy'])}, r(I, s_true) {iv(rp['r_mean_s_true'])}, "
           f"fit {iv(rp['fit_mean']['intercept'])} + {iv(rp['fit_mean']['slope'])} s_true")
     print(f"{LABEL} REPORTED median I zero {iv(rp['median_I']['zero'])}, mean {iv(rp['median_I']['mean'])} (SPEC10 0.24 to 0.33); median s_true "
           f"{iv(rp['median_s_true'])} (0.12); proxy overlap with the true set {iv(rp['median_proxy_overlap'])} (0.64)")
-    print(f"{LABEL} REPORTED r(I_zero, s_proxy_abar) {iv(rp['r_zero_s_proxy_abar'])}; R1 on {rp['R1_no_shared_document']['n_cases']} cases without a shared document "
+    print(f"{LABEL} REPORTED r(I_zero, s_proxy_abar) {iv(rp['r_zero_s_proxy_abar'])}, its sides' overlap with each other {iv(rp['median_s_proxy_abar'])} and with "
+          f"the true sets {iv(rp['median_proxy_abar_overlap_with_true'])}; R1 on {rp['R1_no_shared_document']['n_cases']} cases without a shared document "
           f"{iv(rp['R1_no_shared_document'])}")
     print(f"{LABEL} {why}")
     print(f"{LABEL} VERDICT_E4 exit {code}")
@@ -385,10 +395,14 @@ def grid(v: dict) -> str:
     rows = [("E4 known number (E3 bank)", "median overlap >= 0.9", fmt(v["gates"]["known_number"]["value"]), "pass" if v["gates"]["known_number"]["pass"] else "FAIL"),
             ("E4 R1 r(I_zero, s_proxy)", P["R1"], iv(R["R1"]), R["R1"]["reading"]),
             ("E4 R2 fit I_zero on s_true", P["R2"], f"intercept {iv(R['R2']['intercept'])}, slope {iv(R['R2']['slope'])}", R["R2"]["reading"]),
+            ("R2 beside: fit I_mean on s_true (mean, not the written value)", P["R2"],
+             f"intercept {iv(rp['R2_under_mean']['intercept'])}, slope {iv(rp['R2_under_mean']['slope'])}", rp["R2_under_mean"]["reading"]),
             ("r(I_zero, s_true)", P["r_true"], iv(rp["r_zero_s_true"]), "reported"),
             ("median I (zero; mean)", P["median_I"], f"{iv(rp['median_I']['zero'])}; {iv(rp['median_I']['mean'])}", "reported (SPEC10 0.24 to 0.33)"),
             ("median s_true", P["s_true"], iv(rp["median_s_true"]), "reported"),
             ("proxy overlap with the true set", P["proxy_overlap"], iv(rp["median_proxy_overlap"]), "reported"),
+            ("abar proxy (s_proxy_abar): overlap with the true set; its two sides with each other", "none",
+             f"{iv(rp['median_proxy_abar_overlap_with_true'])}; {iv(rp['median_s_proxy_abar'])}", "reported"),
             ("r(I_mean, s_proxy); r(I_mean, s_true)", "none", f"{iv(rp['r_mean_s_proxy'])}; {iv(rp['r_mean_s_true'])}", "reported")]
     lines = [f"{LABEL} E4 grid (amendment 40, Ward partition chosen after E3's unblinding): {v['count']['cases']} cases on {v['count']['neurons']} neurons, "
              f"{v['count']['live']['zero']} live under zero; exit {v['exit']} ({v['exit_reason']}); bootstrap over neurons 2,000 draws, seed 0; verdict_e4.json at "

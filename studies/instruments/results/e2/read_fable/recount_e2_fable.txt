@@ -17,6 +17,6 @@ R_P256 = +0.377 [+0.303, +0.447]
 R_R_norm = +0.093 [+0.033, +0.153]
 R_R_KL = +0.080 [+0.017, +0.140]
 R2 Q = R_P64/R_E 0.800 [0.606, 1.036] (line 0.8)
-R3 D = R_P64 - R_D -0.053 [-0.127, +0.023] (line 0.05)
+R3 D = R_P64 - max(R_D, R_A), better single factor D -0.053 [-0.127, +0.020] (line 0.05)
 R4 D = R_E - R_D +0.010 [-0.057, +0.073] (below 0.05 direction suffices; above 0.10 refuted)
 R6 D = R_KL - R_norm -0.013 [-0.083, +0.050] (above 0 holds)

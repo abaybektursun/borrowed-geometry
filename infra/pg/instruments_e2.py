@@ -25,8 +25,10 @@ verdict import it. NumPy at import; torch is imported inside the functions that 
     the first c with |kl - target| <= tol * target, or after max_steps evaluations (converged False, the closest evaluation returned).
 (g) nll_kl(logits_ref, logits, tokens): per window, over positions 0..T-2 (each predicting the next token): the mean NLL of the next token
     under logits_ref and under logits, and the mean KL(ref || logits) per position; log-softmax in fp32, means in float64.
-(h) kaplan_meier(onsets, cap) and kaplan_meier_median: onsets with None censored at cap; S(t) = prod over event times t_i <= t of
-    (1 - d_i / n_i); the median is the first event time with S <= 0.5, None when S stays above 0.5 (not reached within the cap).
+(h) kaplan_meier(onsets, cap, exact) and kaplan_meier_median: onsets with None censored at cap; S(t) = prod over event times t_i <= t of
+    (1 - d_i / n_i), in float64 for the curve, in exact fractions (fractions.Fraction) when exact; the median is the first event time with
+    S <= 1/2 computed exactly, None when S stays above 1/2 (not reached within the cap). The float product lands at 0.5000000000000012
+    where S is exactly 1/2 (150 events of 300, all censoring at the cap), and a float median took the next onset (READ_e2 item 5).
 heldout_windows: the W1 corpus read by alwayson.read_docs; documents with >= length tokens (add_special_tokens=False) whose id (line
 index) is not in `exclude` are eligible; default_rng(seed).choice(n_eligible, n, replace=False) in draw order; each window its document's
 first `length` tokens.
@@ -37,6 +39,7 @@ from __future__ import annotations
 
 import json
 import math
+from fractions import Fraction
 
 import numpy as np
 
@@ -225,22 +228,22 @@ def nll_kl(logits_ref, logits, tokens) -> dict:
 
 
 # ------------------------------------------------------------------------------------------ (h) Kaplan-Meier
-def kaplan_meier(onsets: list, cap: int) -> dict:
+def kaplan_meier(onsets: list, cap: int, exact: bool = False) -> dict:
     t = np.array([cap if o is None else o for o in onsets], dtype=np.float64)
     ev = np.array([o is not None for o in onsets], dtype=bool)
     assert t.size > 0 and (t[ev] <= cap).all() and (t >= 0).all(), "onsets outside [0, cap]"
-    times, surv, s = [], [], 1.0
+    times, surv, s = [], [], Fraction(1) if exact else 1.0
     for u in np.unique(t[ev]):
         n_risk, d = int((t >= u).sum()), int(((t == u) & ev).sum())
-        s *= 1.0 - d / n_risk
+        s *= 1 - Fraction(d, n_risk) if exact else 1.0 - d / n_risk
         times.append(float(u))
         surv.append(s)
     return {"t": times, "s": surv, "n": int(t.size), "n_events": int(ev.sum()), "cap": cap}
 
 
 def kaplan_meier_median(onsets: list, cap: int) -> dict:
-    km = kaplan_meier(onsets, cap)
-    med = next((t for t, s in zip(km["t"], km["s"]) if s <= 0.5), None)
+    km = kaplan_meier(onsets, cap, exact=True)
+    med = next((t for t, s in zip(km["t"], km["s"]) if s <= Fraction(1, 2)), None)
     return {"median": med, "reached": med is not None, "n": km["n"], "n_events": km["n_events"], "cap": cap}
 
 
@@ -348,6 +351,8 @@ def selfcheck() -> dict:
     km = kaplan_meier_median([10, 20, 30, None, None], 100)
     assert km["median"] == 30 and km["reached"], km
     assert kaplan_meier_median([10, None, None], 100)["median"] is None
+    tie = list(range(1, 151)) + [None] * 150  # S after the 150th of 300 events is exactly 1/2; the float product prints 0.5000000000000012
+    assert kaplan_meier(tie, 1000)["s"][149] > 0.5 and kaplan_meier_median(tie, 1000)["median"] == 150, kaplan_meier_median(tie, 1000)
     k2 = kaplan_meier([5, 5, 9, None], 50)
     assert k2["t"] == [5.0, 9.0] and abs(k2["s"][0] - 0.5) < 1e-12 and abs(k2["s"][1] - 0.25) < 1e-12, k2
     pw = power_halfwidth([1, 0, 1, 0], 300)

@@ -7,7 +7,8 @@ Panel a: R = rep_base - rep_arm per arm with its paired 95% interval; the 0.15 p
 controls (R_norm, R_KL) drawn grey as the null. Title: R1 and R2's readings. Panel b: R against delta loss on the 500 held-out windows (both
 intervals) for P16, P64, P256 joined in dose order, with E, D, A, R_norm and R_KL as labelled points; title: R5's reading. Panel c:
 Kaplan-Meier share of answers without a repetition onset (first occurrence, amendment 11) against generated tokens for base, E and P64, censored
-at the cap; medians in the legend; the 0.5 line. Panel d: accuracy per arm with its interval, the base arm's as a grey reference line;
+at the cap; medians in the legend (exact Kaplan-Meier, READ_e2 item 5) with the share of the verdict's bootstrap draws in which the
+median is not reached (item 6); the 0.5 line. Panel d: accuracy per arm with its interval, the base arm's as a grey reference line;
 censored at the cap (amendment 13). Footer: verdict path and commit. A verdict read from a bank under a dryrun directory is stamped DRY RUN.
 """
 import argparse
@@ -100,7 +101,9 @@ def main():
         s = [1.0, 1.0] + [v for v in km["s"] for _ in (0, 1)]
         s = s[:len(t)]
         med = p["onset_first_km"]["median"]
-        cx.plot(t, s, color=COLOR[x] if x != "base" else INK, lw=2, label=f"{x}: median onset " + (f"{med:.0f} tokens" if med is not None else "not reached"))
+        nr = f"; not reached in {p['onset_first_km_boot_not_reached']:.0%} of {V['inputs']['n_boot']:,} bootstrap draws"
+        cx.plot(t, s, color=COLOR[x] if x != "base" else INK, lw=2,
+                label=f"{x}: median onset " + (f"{med:.0f} tokens" if med is not None else "not reached") + nr)
     cx.axhline(0.5, color=NULL, ls="--", lw=1)
     cx.set_xlim(0, P["base"]["km_first"]["cap"] if P["base"]["complete"] else None)
     cx.set_ylim(0, 1.02)

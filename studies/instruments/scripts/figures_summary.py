@@ -308,10 +308,13 @@ def main():
     a6.legend(frameon=False, fontsize=7.5, loc="upper left")
     a6.set_title(f"A6 (exploratory). a collateral forecast from one background forward and the weights\nr(I, s_proxy) {R14['point']:.2f}; "
                  f"r(I, s_true) {st['point']:.2f}", loc="left", fontsize=9.5, color=INK)
-    sl, ic = R2e4["slope"], R2e4["intercept"]
-    caption(a6, f"R2 (fit on s_true): I = {ic['point']:.3f} [{ic['lo']:.3f}, {ic['hi']:.3f}] + {sl['point']:.3f} [{sl['lo']:.3f}, {sl['hi']:.3f}] s; "
-                f"{R2e4['reading'].replace('EXPLORATORY: ', '')} (the slope's interval misses {pf['slope']} by {sl['lo'] - pf['slope']:.3f}); exploratory.",
-            96, y=-0.2)
+    sl, ic, m2 = R2e4["slope"], R2e4["intercept"], V4["reported"]["R2_under_mean"]
+    miss = lambda d, x: max(d["lo"] - x, x - d["hi"], 0.0)
+    caption(a6, f"R2 (fit on s_true, zero): I = {ic['point']:.3f} [{ic['lo']:.3f}, {ic['hi']:.3f}] + {sl['point']:.3f} [{sl['lo']:.3f}, {sl['hi']:.3f}] s; "
+                f"{R2e4['reading'].replace('EXPLORATORY: ', '')} (the intercept's interval misses {pf['intercept']} by {miss(ic, pf['intercept']):.3f}, the "
+                f"slope's misses {pf['slope']} by {miss(sl, pf['slope']):.3f}). Beside, under the mean: I = {m2['intercept']['point']:.3f} "
+                f"[{m2['intercept']['lo']:.3f}, {m2['intercept']['hi']:.3f}] + {m2['slope']['point']:.3f} [{m2['slope']['lo']:.3f}, {m2['slope']['hi']:.3f}] s; "
+                f"{m2['reading'].replace('EXPLORATORY: ', '')}. Exploratory.", 96, y=-0.2)
 
     # ------------------------------------------------------------------ title and footer
     fig.suptitle(TITLE, x=0.01, y=0.985, ha="left", fontsize=13, color=INK)

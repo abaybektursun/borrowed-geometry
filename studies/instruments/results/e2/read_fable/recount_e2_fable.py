@@ -25,9 +25,10 @@ for a in arms:
 if all(a in rep for a in ("E","P64","D","A")):
     dE, dP, dD, dA = R("E"), R("P64"), R("D"), R("A")
     q = boot(lambda idx: m([dP[i] for i in idx]) / m([dE[i] for i in idx])); print(f"R2 Q = R_P64/R_E {m(dP)/m(dE):.3f} [{q[0]:.3f}, {q[1]:.3f}] (line 0.8)")
-    d3 = [dP[i] - max(m(dD), m(dA)) for i in range(len(P))]  # paired against the better single factor (by its mean)
-    best = "D" if m(dD) >= m(dA) else "A"; dB = dD if best == "D" else dA
-    x = [dP[i] - dB[i] for i in range(len(P))]; b = boot(lambda idx: m([x[i] for i in idx])); print(f"R3 D = R_P64 - R_{best} {m(x):+.3f} [{b[0]:+.3f}, {b[1]:+.3f}] (line 0.05)")
+    # the frozen R3: R_P64 - max(R_D, R_A), the max taken per draw (READ_e2 item 4); the better single factor by its point is named beside it
+    best = "D" if m(dD) >= m(dA) else "A"
+    b = boot(lambda idx: m([dP[i] for i in idx]) - max(m([dD[i] for i in idx]), m([dA[i] for i in idx])))
+    print(f"R3 D = R_P64 - max(R_D, R_A), better single factor {best} {m(dP) - max(m(dD), m(dA)):+.3f} [{b[0]:+.3f}, {b[1]:+.3f}] (line 0.05)")
     y = [dE[i] - dD[i] for i in range(len(P))]; b = boot(lambda idx: m([y[i] for i in idx])); print(f"R4 D = R_E - R_D {m(y):+.3f} [{b[0]:+.3f}, {b[1]:+.3f}] (below 0.05 direction suffices; above 0.10 refuted)")
 if all(a in rep for a in ("R_KL","R_norm")):
     z = [rep["R_norm"][p][0] - rep["R_KL"][p][0] for p in P]; b = boot(lambda idx: m([z[i] for i in idx])); print(f"R6 D = R_KL - R_norm {m(z):+.3f} [{b[0]:+.3f}, {b[1]:+.3f}] (above 0 holds)")
