@@ -1,0 +1,320 @@
+== L00N10569- [token] E -0.01 early -0.02 abl/E nan P 0.05 T 0.999 U 0.016 R 0.13 Rnat 0.02 F 0.98 | wu_std 0.017 skew -0.01 kurt 3.2 wnorm 0.85
+   mean a/s: pass1 -0.06 pass2 -0.05 A -0.06; A pos0-8 -0.11 -0.11 -0.08 -0.11 -0.06 -0.15 -0.10 -0.11 -0.05
+   docs 23/50 repeat 0.02 nl 0.80 code 0.88 nonlat 0.00 lowfunc 0.02 1ch 1.00 ws 1.00 | wpos med 1082 <16 0.00 <256 0.12 | run med 0 max 6 short_win 6
+   marked [('\t\t\n\t\t\n', 12), ('            \n            \n', 9), ('\t   \n', 7), ('\t\t\n\t\t\n\t\t\n', 6), ('        \r\n        \r\n', 3)] prev [('}', 6), (' }\n', 3), ('\t\t\n\t\t\n', 2)]
+   narrow top ids [[18869, '\t\t\n\t\t\n', -34.7332878112793], [37724, '\t\t\t\n\t\t\t\n', -34.14541244506836], [74527, '\n\t\t\t\t\n', -19.342809677124023], [96187, 'id96187', -18.825607299804688], [17707, 'id17707', -11.979729652404785]] marked-in-narrow 0.28
+   r00 w1795 run  0 lag   0 a-4.44 | nd "CancelledBeforeResignation" <>1\r\n\t\tGroup by "EffectiveMonth"\r\n⟦\t\t\r\n\t\t\r\n⟧\t\t\t\tunion\r\n\r\
+   r01 w1506 run  0 lag   0 a-3.99 | BLIC"."CENTRE_INTERET"\n(  "ID", "LIBELLE" )\nVALUES ('5', 'Junit');⟦\t\t\t\t\n\t\t\t\t\n⟧\t\t\t\t\n/*Insertio
+   r02 w 335 run  0 lag   0 a-3.71 | x=str_num\t\t\t#holds input in its 7 digit representation\n\twhile pos < 7 :⟦\t\t\n\t\t\n⟧\t\tif pos == 4 and 
+   r03 w 293 run  0 lag   0 a-3.70 | ystem.Convert.ToDouble(m.Groups[1].Value,LuaParser.NumberFormat);\n\t\t}\t\t\n⟦\t\n\t\t\n⟧\t\tpublic RequiredS
+   r04 w 940 run  0 lag   0 a-3.55 | [j] not in list3:\n# \t\tlist3.append(list2[j])\n# \tj=j+1\n# print(list3)\n⟦\t\t\n\t\t\n⟧# # Question 9\n\n# 
+   r05 w1863 run  1 lag   1 a-3.54 | nvert.ToDouble(m.Groups[1].Value,LuaParser.NumberFormat);\n\t\t}\t\t\n\t\t\n⟦\t\t\n\t\t\n⟧\t\tpublic RequiredH
+   r12 w 219 run  2 lag  16 a-3.47 |  and 5500\t   \n                //2\t        a random value between 5000 and 6050⟦\t   \n⟧                //3\
+   r20 w1404 run  0 lag   0 a-3.33 | d (name in play). And it's ok. "\n\nclient.tonality(text, function(err, data) {\n⟦\t   \n⟧\t    if (err) {\n\t
+   r30 w1755 run  0 lag   0 a-3.05 |  ret,frame=cap.read()\n        print(ret)\n        if ret:\n⟦            \n            \n⟧            cv2.imsh
+   r40 w1929 run  0 lag   0 a-2.91 | pdfExporter.Export(ChebyshevModel, stream);\n            }\n⟦            \n            \n⟧            // Hermi
+   r49 w 728 run  1 lag  62 a-2.85 | #prendo numeri interi (mesi o anni)\r\n    d1 = r'\\s\\d{1,2}\\s'   \r\n⟦    \r\n    \r\n⟧    d = [d1]   #le r
+== L00N6282- [token] E 0.00 early -0.01 abl/E 1.00 P 0.01 T 0.998 U 0.016 R 0.13 Rnat 0.01 F 0.79 | wu_std 0.016 skew 0.02 kurt 3.2 wnorm 0.97
+   mean a/s: pass1 -0.10 pass2 -0.10 A -0.10; A pos0-8 -0.11 -0.07 -0.08 -0.09 -0.10 -0.06 -0.09 -0.13 -0.08
+   docs 23/50 repeat 0.10 nl 0.68 code 1.00 nonlat 0.00 lowfunc 0.00 1ch 0.00 ws 0.00 | wpos med 915 <16 0.00 <256 0.22 | run med 0 max 40 short_win 11
+   marked [(' newName', 9), (' errorMsg', 6), (' newList', 6), (' newItem', 6), (' postData', 5)] prev [('id767', 4), (' let', 4), ('       ', 4)]
+   narrow top ids [[47556, 'id47556', -9.39504337310791], [72092, 'id72092', -9.208220481872559], [93083, 'id93083', -8.634724617004395], [52538, 'id52538', -7.705702304840088], [53272, 'id53272', -7.535831451416016]] marked-in-narrow 0.00
+   r00 w1542 run  0 lag   0 a-3.59 | j< dtOrderDetail.Rows.Count; j++)\n                {\n                    var⟦ totalPrice⟧ = 0;//Convert.ToInt
+   r01 w1258 run  0 lag   0 a-3.58 |      }\n            catch (Exception ex)\n            {\n                string⟦ errorMsg⟧ = "Database Error: 
+   r02 w1517 run  0 lag   0 a-3.58 |      }\n            catch (Exception ex)\n            {\n                string⟦ errorMsg⟧ = "Database Error: 
+   r03 w2015 run  0 lag   0 a-3.47 | nnerHTML = xhrRequest.status;\r\n    console.log(xhrRequest.status);\r\n    let⟦ errorMsg⟧ = Util.createAndApp
+   r04 w 943 run  0 lag   0 a-3.44 |         }\n            else\n            {\n                SinglyLinkedListNode⟦ newList⟧ = new SinglyLinkedL
+   r05 w1762 run  0 lag   0 a-3.40 |     // TODO @AWS: if AWS infra get from endpoint instead of needle\n\n      let⟦ errorMsg⟧ = '';\n      const 
+   r12 w 725 run  1 lag   8 a-3.28 | t");\n\n        // MAKE AND ADD THE NODE\n        let newListId = "todo-list-" +⟦ newList⟧.id;\n        let li
+   r20 w 925 run  0 lag   0 a-3.06 | ge: -1,\n  };\n\n  return {\n    addItem: function (type, des, val) {\n      var⟦ newItem⟧, ID;\n\n      // Cr
+   r30 w 146 run  2 lag  63 a-2.97 | \n            myStrategy = S;\r\n        }\r\n        public void setName(string⟦ newName⟧)\r\n        {\r\n  
+   r40 w 411 run  4 lag 114 a-2.90 | r\n        }\r\n\r\n        public async Task<T> PostJson<T>(string url, object⟦ postData⟧, HttpRequestHeaders
+   r49 w 116 run  1 lag  18 a-2.87 |  const newNameText = event.target.value;\n  //   this.setState({\n  //     name:⟦ newName⟧Text\n\n  //   })\n 
+== L00N9273+ [token] E -0.00 early -0.00 abl/E nan P 0.01 T 0.997 U 0.016 R 0.12 Rnat 0.01 F 0.80 | wu_std 0.017 skew -0.01 kurt 3.2 wnorm 1.05
+   mean a/s: pass1 0.10 pass2 0.10 A 0.10; A pos0-8 0.08 0.07 0.06 0.10 0.09 0.09 0.09 0.10 0.07
+   docs 24/50 repeat 0.38 nl 0.72 code 0.90 nonlat 0.00 lowfunc 0.04 1ch 0.00 ws 0.00 | wpos med 906 <16 0.00 <256 0.08 | run med 0 max 43 short_win 4
+   marked [('<IActionResult', 17), (' targetType', 12), (' overposting', 8), ('.urlencoded', 5), (' NONINFRINGEMENT', 2)] prev [(' Task', 17), (' Type', 12), (' from', 8)]
+   narrow top ids [[36391, '<IActionResult', 10.27137565612793], [76442, 'id76442', 6.206048488616943], [72299, '.setRequestHeader', 4.735835075378418], [75357, 'id75357', 3.654205322265625], [81218, 'id81218', 2.974022150039673]] marked-in-narrow 0.34
+   r00 w 614 run  0 lag   0 a+6.34 |  WARRANTIES OF MERCHANTABILITY,\n * FITNESS FOR A PARTICULAR PURPOSE AND⟦ NONINFRINGEMENT⟧. IN NO EVENT SHALL 
+   r01 w1591 run  0 lag   0 a+6.33 | WARRANTIES OF MERCHANTABILITY, \n * FITNESS FOR A PARTICULAR PURPOSE AND⟦ NONINFRINGEMENT⟧. \n * \n * IN NO EV
+   r02 w 440 run  0 lag   0 a+5.77 |          var inflater = (LayoutInflater) Context.GetSystemService(Context⟦.LayoutInflater⟧Service);\r\n       
+   r03 w1393 run  0 lag   0 a+5.36 | ensify-e60d9",\n    storageBucket: "expensify-e60d9.appspot.com",\n    messaging⟦SenderId⟧: "303129891555",\n 
+   r04 w1495 run  3 lag 102 a+5.36 | JECT_ID,\n    storageBucket: process.env.FIREBASE_STORAGE_BUCKET,\n    messaging⟦SenderId⟧: process.env.FIREBA
+   r05 w1872 run  0 lag   0 a+4.80 | er : IValueConverter\n    {\n        public object Convert(object value, Type⟦ targetType⟧, object parameter, 
+   r12 w1857 run  5 lag 111 a+4.66 | attedName;\n        }\n\n        public object ConvertBack(object value, Type⟦ targetType⟧, object parameter, 
+   r20 w 932 run  0 lag   0 a+4.23 | = express();\nconst port = 8000;\n\napp.use(express.json());\napp.use(express⟦.urlencoded⟧({ extended: true })
+   r30 w1711 run  5 lag 158 a+4.15 |  [HttpPost]\n        [ValidateAntiForgeryToken]\n        public async Task⟦<IActionResult⟧> Edit(long id, [Bin
+   r40 w1553 run  0 lag   0 a+4.12 |    /// <returns>Message of the notice</returns>\n        public async Task⟦<IActionResult⟧> Edit(long? id)\n  
+   r49 w 700 run  5 lag 109 a+4.10 | ("Delete")]\n        [ValidateAntiForgeryToken]\n        public async Task⟦<IActionResult⟧> DeleteConfirmed(in
+== L00N1004+ [token] E -0.00 early -0.00 abl/E nan P 0.00 T 0.996 U 0.016 R 0.03 Rnat 0.00 F 0.90 | wu_std 0.017 skew -0.03 kurt 3.2 wnorm 0.94
+   mean a/s: pass1 0.03 pass2 0.03 A 0.03; A pos0-8 0.03 0.03 0.02 0.01 0.03 0.03 0.02 0.03 0.04
+   docs 26/50 repeat 0.20 nl 0.74 code 0.96 nonlat 0.00 lowfunc 0.02 1ch 0.00 ws 0.00 | wpos med 1127 <16 0.00 <256 0.08 | run med 0 max 17 short_win 4
+   marked [('(grid', 14), ('(figsize', 7), ('(Resource', 6), ('(duration', 6), ('(parser', 5)] prev [('id27602', 7), ('id6128', 4), ('lands', 4)]
+   narrow top ids [[74791, 'id74791', 1.3744244575500488], [65026, 'id65026', 1.361571192741394], [39769, 'id39769', 1.344847559928894], [58323, 'id58323', 1.2984904050827026], [31239, 'id31239', 1.2812488079071045]] marked-in-narrow 0.00
+   r00 w1991 run  0 lag   0 a+2.50 | hstack([top_negative_coefficients, top_positive_coefficients])\r\n    plt.figure⟦(figsize⟧=(15, 5))\r\n    col
+   r01 w1867 run  0 lag   0 a+2.48 |          )\n\n                    ''' 設置圖片大小 '''\n                    plt.figure⟦(figsize⟧=(12, 8))\n\n       
+   r02 w1210 run  0 lag   0 a+2.48 | .utils import check_path\n\n\ndef plot_img(img, figsize=(4, 4)):\n    plt.figure⟦(figsize⟧=figsize)\n    plt.i
+   r03 w1892 run  0 lag   0 a+2.41 | of the condensed matrix\nH = linkage(condensed_matrix, 'ward')\nfig = plt.figure⟦(figsize⟧=(25, 10))\n\ndn = d
+   r04 w1762 run  0 lag   0 a+2.39 | ) : base(view)\n            {\n                Id = (TextView)view.FindViewById⟦(Resource⟧.Id.listwordItemWord
+   r05 w1778 run  7 lag  16 a+2.39 | rce.Id.listwordItemWordId);\n                Word = (TextView)view.FindViewById⟦(Resource⟧.Id.listwordItemWord
+   r12 w1721 run  1 lag 235 a+2.30 |       grid[p.X, p.Y] = new(tileSide.Id, tile);\n\n                return CreateGrid⟦(grid⟧);\n            }\n\
+   r20 w1739 run  1 lag 112 a+2.19 |  (args.Buttons == MouseButtons.Left)            \n                this.SetSelection⟦(grid⟧Point, true);\n     
+   r30 w 822 run  0 lag   0 a+2.11 | n                case EffectKind.poison:\n                    return new Poison⟦(duration⟧, severity);\n      
+   r40 w 467 run  1 lag  47 a+2.04 | age == "Success"){\n\t\t\tconsole.log("user has been deleted");\n\t\t\tdeleteRecords⟦(ele⟧_id)\n\t\t}else{\n\t
+   r49 w1044 run  0 lag   0 a+2.00 | mSeq)\n\telse:  \n\t\tfre=''\n\n\treturn fre\n\n\n\nSNP_all=[]\ndef allSNP_File⟦(filepath⟧):\n\tnowDir = os.pa
+== L00N5586+ [token] E -0.00 early 0.01 abl/E nan P 0.02 T 0.996 U 0.016 R 0.11 Rnat 0.01 F 1.07 | wu_std 0.017 skew -0.03 kurt 3.2 wnorm 0.96
+   mean a/s: pass1 0.05 pass2 0.05 A 0.05; A pos0-8 0.12 0.11 0.07 0.10 0.06 0.06 0.07 0.07 0.07
+   docs 35/50 repeat 0.04 nl 0.78 code 0.90 nonlat 0.00 lowfunc 0.02 1ch 0.00 ws 0.00 | wpos med 1054 <16 0.00 <256 0.16 | run med 0 max 4 short_win 8
+   marked [(' getName', 5), (' getType', 4), ('.getObject', 4), ('.getNode', 4), ('.getSize', 3)] prev [(' =', 5), ('function', 4), ('id16568', 4)]
+   narrow top ids [[67835, ' getSize', 15.444260597229004], [45401, 'id45401', 12.86989688873291], [56038, 'id56038', 12.061100959777832], [50503, 'id50503', 11.240199089050293], [78669, 'id78669', 9.456350326538086]] marked-in-narrow 0.02
+   r00 w 183 run  0 lag   0 a+3.34 |       {\r\n            MyTurn = newMyTurn;\r\n        }\r\n        public string⟦ getName⟧()\r\n        {\r\n 
+   r01 w1983 run  0 lag   0 a+3.32 | h.abs(width)) + "px", height: (Math.abs(height)) + "px"})\n};\n\nShape.prototype⟦.getSize⟧ = function(position
+   r02 w 652 run  0 lag   0 a+3.24 | ;\n            this.gameObject = gameObject;\n        }\n\n        public string⟦ getName⟧()\n        {\n     
+   r03 w 833 run  0 lag   0 a+3.13 | therwise.\n */\nBO.MapConsoleRevolvingButton.prototype.getNameByIndex = function⟦ getName⟧ByIndex(ix) {\n  var
+   r04 w  23 run  0 lag   0 a+3.09 | et url = decodeURI(location.href);\n        console.log(url)\n        let name =⟦ getName⟧(url,"userName");\n 
+   r05 w1278 run  0 lag   0 a+3.08 | ,6,-6,9,-9,4,-4,5,-5,0];\ntest1.sort(sortFunction);\n\nfor(i int from 1 to test1⟦.getSize⟧())\nSysLib.writeStd
+   r12 w 167 run  0 lag   0 a+2.90 | ements);\n        }\n\n        allItems.push(typeObj);\n      }\n      var tlt =⟦ getType⟧LintType(item.descri
+   r20 w1365 run  0 lag   0 a+2.84 |     return self.cols\n\n    # returns the width of the track in pixels\n    def⟦ getWidth⟧(self):\n        ret
+   r30 w 467 run  1 lag  15 a+2.72 | ocation)\n        {\n            mPanel = panel;\n            mGetLocation =⟦ getLocation⟧;\n        }\n\n    
+   r40 w 485 run  1 lag  37 a+2.60 | unction(){\n\n\t\tvar link = document.createElement('a');\n\t\tlink.href = this⟦.getImage⟧();\n\t\tlink.downlo
+   r49 w1420 run  0 lag   0 a+2.55 | n#纯原创我心中的NBA2014-2015赛季现役50大</h1>\n#get title\ndef getTitle(self):\n  page= self⟦.getPage⟧(1)\n  pattern = re.
+== L00N6134+ [token] E 0.00 early -0.00 abl/E 1.00 P 0.01 T 0.996 U 0.016 R 0.08 Rnat 0.01 F 0.85 | wu_std 0.017 skew -0.08 kurt 3.2 wnorm 0.93
+   mean a/s: pass1 0.07 pass2 0.07 A 0.07; A pos0-8 0.06 0.05 0.07 0.06 0.06 0.06 0.07 0.08 0.07
+   docs 20/50 repeat 0.36 nl 0.32 code 0.40 nonlat 0.70 lowfunc 0.02 1ch 0.04 ws 0.00 | wpos med 977 <16 0.00 <256 0.14 | run med 1 max 21 short_win 7
+   marked [(' воз', 24), (' prze', 9), (' зав', 5), (' дост', 3), (' geg', 2)] prev [('id62731', 21), (',', 4), (' =', 3)]
+   narrow top ids [[56005, 'id56005', 5.463886737823486], [85287, 'id85287', 4.175783157348633], [67896, 'id67896', 3.264787435531616], [92964, 'id92964', 3.2294094562530518], [72086, 'id72086', 3.225748300552368]] marked-in-narrow 0.00
+   r00 w1899 run  0 lag   0 a+3.13 | лан участка: " + plan + "; Проведена ли подготовка земли: " + plan + "; Требуется ли⟦ зав⟧оз плодородного слоя
+   r01 w1594 run  0 lag   0 a+3.12 | казано"; //Проведена ли подготовка земли?\n  var need = "Не указано"; //Требуется ли⟦ зав⟧оз плодородного слоя
+   r02 w1784 run  0 lag   0 a+2.87 | мов їх організаційних структур, а з іншого — закріпити відповідні перетворення, нові⟦ зав⟧дання та функції нор
+   r03 w1398 run  0 lag   0 a+2.79 |  var index = topics[topic].queue.push(listener) - 1;\n\n            // предоставляем⟦ воз⟧можность удаления те
+   r04 w 292 run  0 lag   0 a+2.75 | ітній території.\n\nКлючові слова: поліцейський офіцер громади, Національна поліція,⟦ зав⟧дання поліцейського 
+   r05 w 249 run  0 lag   0 a+2.74 | ube, должны\n>же битломаны услышать о чём речь то идёт. ;)\n\nА вообще список очень⟦ дост⟧ойный (имхо)\n\nВаш 
+   r12 w 871 run 21 lag  91 a+2.61 | \\n' +\n//     'закрыв модальное окно.При отклонении запроса у IP Holder должна быть⟦ воз⟧можность указать при
+   r20 w1397 run 21 lag  91 a+2.55 | \\n' +\n//     'закрыв модальное окно.При отклонении запроса у IP Holder должна быть⟦ воз⟧можность указать при
+   r30 w 138 run 21 lag  91 a+2.52 | \\n' +\n//     'закрыв модальное окно.При отклонении запроса у IP Holder должна быть⟦ воз⟧можность указать при
+   r40 w1118 run  1 lag  77 a+2.40 | indow.Show();\n            this.Close();\n        }\n\n        //usunięcie dodanego⟦ prze⟧jazdu\n        priva
+   r49 w1008 run  2 lag  17 a+2.33 | ToString(), Traveled_Way = przejazd.Traveled_Way.ToString() + " km", FuelStandard =⟦ prze⟧jazd.Fuel_Standard.T
+== L00N287- [token] E -0.00 early -0.02 abl/E nan P 0.02 T 0.996 U 0.016 R 0.12 Rnat 0.01 F 0.78 | wu_std 0.017 skew -0.02 kurt 3.2 wnorm 1.02
+   mean a/s: pass1 -0.03 pass2 -0.03 A -0.03; A pos0-8 -0.05 -0.06 -0.06 -0.09 -0.04 -0.04 -0.03 -0.04 -0.02
+   docs 32/50 repeat 0.26 nl 0.66 code 0.90 nonlat 0.00 lowfunc 0.00 1ch 0.00 ws 0.00 | wpos med 1086 <16 0.04 <256 0.18 | run med 0 max 4 short_win 9
+   marked [('.AspNetCore', 25), (' Xunit', 8), ('.EntityFrameworkCore', 7), ('.rmi', 6), ('.parsers', 2)] prev [(' Microsoft', 31), ('using', 8), ('id1674', 6)]
+   narrow top ids [[17407, 'id17407', -13.282964706420898], [17175, '.AspNetCore', -12.503154754638672], [39146, '.InteropServices', -7.5157856941223145], [63051, '.WebDriver', -3.742971897125244], [57418, 'declspec', -3.6567320823669434]] marked-in-narrow 0.50
+   r00 w1809 run  0 lag   0 a-4.34 |  SixLabors.ImageSharp.PixelFormats;\nusing SixLabors.ImageSharp.Processing;\nusing⟦ Xunit⟧;\n\nnamespace SixLa
+   r01 w1307 run  0 lag   0 a-4.28 | \ufeffusing Splaak.Core.CoreSyntax.Types;\nusing Splaak.Core.Values.Types;\nusing⟦ Xunit⟧;\n\nnamespace Splaa
+   r02 w  63 run  0 lag   0 a-4.26 | using NerdStore.Catalog.Domain.Models;\nusing NerdStore.Core.DomainObjects;\nusing⟦ Xunit⟧;\n\nnamespace NerdS
+   r03 w1338 run  0 lag   0 a-4.22 | irectory we’re in.\n\nWhy use min api 26 (android 8)? Welp, because d8 uses the java⟦.nio⟧ package (as I’ve he
+   r04 w 284 run  1 lag 190 a-4.21 |  this method.\n\nprotocoldataunit - The wrapper class containing Trap details.\njava⟦.rmi⟧.RemoteException - i
+   r05 w1230 run  0 lag   0 a-4.21 | \ufeffusing System;\nusing System.Collections.Generic;\nusing System.Linq;\nusing⟦ Xunit⟧;\n\nnamespace Bonus
+   r12 w1776 run  2 lag  29 a-3.96 | stRemoteObject implements SocketListener\n     public TestTrapListener() throws java⟦.rmi⟧.RemoteException\n  
+   r20 w 201 run  0 lag   0 a-3.70 | effusing Business.ServiceInterfaces;\nusing Entities.Models;\nusing Microsoft⟦.AspNetCore⟧.Mvc;\n\nnamespace W
+   r30 w 420 run  4 lag   6 a-3.65 | .AspNetCore.Authorization;\nusing Microsoft.AspNetCore.Cors;\nusing Microsoft⟦.AspNetCore⟧.Mvc;\nusing System;
+   r40 w1802 run  0 lag   0 a-3.62 | .Generic;\nusing System.Linq;\nusing System.Threading.Tasks;\nusing Microsoft⟦.AspNetCore⟧.Mvc;\nusing Microso
+   r49 w 298 run  0 lag   0 a-3.58 | using System.Threading.Tasks;\nusing Domain.Common;\nusing Microsoft⟦.EntityFrameworkCore⟧;\nusing Microsoft.E
+== L00N4514+ [token] E 0.00 early 0.00 abl/E 1.00 P 0.01 T 0.995 U 0.016 R 0.08 Rnat 0.01 F 1.08 | wu_std 0.016 skew -0.03 kurt 3.2 wnorm 1.02
+   mean a/s: pass1 0.07 pass2 0.07 A 0.07; A pos0-8 0.04 0.08 0.08 0.09 0.05 0.06 0.07 0.07 0.06
+   docs 25/50 repeat 0.16 nl 0.76 code 1.00 nonlat 0.02 lowfunc 0.00 1ch 0.00 ws 0.00 | wpos med 967 <16 0.00 <256 0.22 | run med 0 max 12 short_win 11
+   marked [('.ToArray', 25), ('.ToList', 25)] prev [(' group', 4), (' result', 3), ('id52959', 3)]
+   narrow top ids [[34010, '.ExecuteNonQuery', 6.150333404541016], [69910, 'id69910', 4.890919208526611], [15684, 'id15684', 4.321065902709961], [90726, '.ReadByte', 3.458359479904175], [30266, '.hashCode', 3.413278579711914]] marked-in-narrow 0.00
+   r00 w1645 run  0 lag   0 a+8.86 | the owned octets instance.\n                Data = m_OwnedOctets = existing.Data⟦.ToArray⟧();\n            }\n
+   r01 w 195 run  1 lag  62 a+8.85 | hariot, StrFo.GetNewWhiteSpace(tag + chariot),\n                    skeleChariot⟦.ToArray⟧().ArrayToString(fal
+   r02 w 254 run  1 lag  59 a+8.84 | tag, camel, StrFo.GetNewWhiteSpace(tag + camel),\n                    skeleCamel⟦.ToArray⟧().ArrayToString(fal
+   r03 w 327 run  0 lag   0 a+8.82 | ts to the owned octets.\n                    m_ChunkData = reference.m_ChunkData⟦.ToArray⟧();\n\n             
+   r04 w 806 run  0 lag   0 a+8.82 | ionNumber);\n                }));\n            }\n            Task.WaitAll(tasks⟦.ToArray⟧());\n        }\n   
+   r05 w 574 run  0 lag   0 a+8.82 | d twice to combine the octets with it\n                //Object.ObjectExtensions⟦.ToArray⟧<byte>((byte)itemTyp
+   r12 w 133 run  1 lag  59 a+8.76 | phant, StrFo.GetNewWhiteSpace(tag + elephant),\n                   skeleElephant⟦.ToArray⟧().ArrayToString(fal
+   r20 w1611 run  0 lag   0 a+8.61 | culations, allows for constant search and access time  \n            return list⟦.ToArray⟧();\n        }\n\n  
+   r30 w1890 run  0 lag   0 a+6.02 | IEnumerable<TEntity>> GetAllAsync()\n        {\n            return await Entities⟦.ToList⟧Async();\n        }\
+   r40 w1983 run  8 lag 136 a+5.94 | [无]" : aDefault.Name,\n                         };\n            var data = result⟦.ToList⟧();\n        }\n\n  
+   r49 w 116 run  1 lag  68 a+5.87 |                          Key = grp.Key,\n                            Values = grp⟦.ToList⟧()\n                
+== L00N30- [token] E -0.00 early -0.00 abl/E nan P 0.02 T 0.995 U 0.017 R 0.08 Rnat 0.01 F 0.86 | wu_std 0.017 skew -0.02 kurt 3.2 wnorm 0.95
+   mean a/s: pass1 0.00 pass2 0.01 A 0.01; A pos0-8 -0.05 -0.05 -0.04 -0.04 -0.01 -0.02 -0.00 -0.02 0.01
+   docs 27/50 repeat 0.24 nl 0.74 code 0.98 nonlat 0.00 lowfunc 0.00 1ch 0.00 ws 0.00 | wpos med 834 <16 0.00 <256 0.02 | run med 0 max 64 short_win 1
+   marked [('.DeserializeObject', 18), ('.SerializeObject', 10), ('.createTextNode', 7), ('.GetDirectoryName', 5), ('.ReadAllText', 4)] prev [(' JsonConvert', 23), ('Convert', 5), (' Path', 5)]
+   narrow top ids [[72299, '.setRequestHeader', -6.848690509796143], [56817, '.writerow', -4.087557315826416], [57418, 'declspec', -3.243272066116333], [94873, 'id94873', -3.0930347442626953], [34010, '.ExecuteNonQuery', -3.0683670043945312]] marked-in-narrow 0.02
+   r00 w1623 run  0 lag   0 a-5.36 | blizeType<T>(String json)\n        {\n\n            return JsonConvert⟦.DeserializeObject⟧<T>(json);\n        
+   r01 w1399 run  0 lag   0 a-5.35 | wresponse = response.Content;\n              var  result = JsonConvert⟦.DeserializeObject⟧<dynamic>(rawrespons
+   r02 w 588 run  4 lag 115 a-5.35 | onse.Content.ReadAsStringAsync();\n            //var dic = JsonConvert⟦.DeserializeObject⟧<Dictionary<string, 
+   r03 w 107 run  0 lag   0 a-5.35 |  sr.ReadToEnd();\n            var data =(T)Newtonsoft.Json.JsonConvert⟦.DeserializeObject⟧<T>(content);\n     
+   r04 w 367 run  0 lag   0 a-5.35 | .ReadToEnd();\n            var result = (T)Newtonsoft.Json.JsonConvert⟦.DeserializeObject⟧<T>(content);\n     
+   r05 w 559 run 64 lag 192 a-5.35 | .ReadToEnd();\n            var result = (T)Newtonsoft.Json.JsonConvert⟦.DeserializeObject⟧<T>(content);\n     
+   r12 w 871 run  0 lag   0 a-5.32 |                    {\n                            RetVal = JsonConvert⟦.DeserializeObject⟧<Webhook>(R.Body.ToS
+   r20 w1578 run  0 lag   0 a-4.31 |        string body = File⟦.ReadAllText⟧(@"D:\\json.txt");\n
+   r30 w1237 run  0 lag   0 a-3.46 |  // 序列化成Json格式\n            string strJson = Newtonsoft.Json.JsonConvert⟦.SerializeObject⟧(pl);\n            c
+   r40 w1054 run  0 lag   0 a-3.09 | r logger)\n        {\n            var repository = (Repository) Activator⟦.CreateInstance⟧(repoType);\n       
+   r49 w1651 run  6 lag  42 a-3.04 | c# 是强类型语言，不能Query \n                    ////dynamic dDbHelper = Activator⟦.CreateInstance⟧(type);\n           
+== L00N7622- [token] E 0.01 early -0.02 abl/E 1.00 P 0.02 T 0.995 U 0.017 R 0.16 Rnat 0.02 F 0.69 | wu_std 0.016 skew -0.00 kurt 3.3 wnorm 1.04
+   mean a/s: pass1 -0.13 pass2 -0.13 A -0.13; A pos0-8 -0.07 -0.10 -0.10 -0.12 -0.12 -0.11 -0.15 -0.14 -0.14
+   docs 20/50 repeat 0.26 nl 0.56 code 0.38 nonlat 0.00 lowfunc 0.12 1ch 0.00 ws 0.00 | wpos med 965 <16 0.02 <256 0.14 | run med 1 max 18 short_win 7
+   marked [('\tDB', 15), ('\tglEnable', 12), ('\tnum', 4), ('\texp', 2), ('\tarr', 2)] prev [(',\r\n', 16), (')\n', 7), ('\n', 3)]
+   narrow top ids [[77659, 'id77659', -11.337254524230957], [11512, 'id11512', -10.544921875], [39208, '\tfclose', -10.408346176147461], [31777, 'id31777', -9.94295597076416], [81218, 'id81218', -9.613956451416016]] marked-in-narrow 0.00
+   r00 w1440 run  0 lag   0 a-1.92 | test=int(input())\nstart=('(','{','[')\nwhile test>0:\n\ta=list()\n\tflag=True\n⟦\texp⟧=input()\n\tfor i in
+   r01 w 642 run  0 lag   0 a-1.90 |  the package. The package has the following common parameters.\n\n\nParameter Name⟦\tData⟧ Type\tValid Values\
+   r02 w 827 run  0 lag   0 a-1.87 | const state = {\n  currentVideoIndex: "",\n⟦\tarr⟧:[]\n}\n\nconst gett
+   r03 w 326 run  0 lag   0 a-1.87 | )\n\n\nif(ch==1):\t\t\t#number to words\n\ttemp_num = raw_input('Enter number: ')\n⟦\tnum⟧ToWords(temp_num);\n
+   r04 w 136 run  0 lag   0 a-1.87 | b1 = np.zeros(M)\nw2 = np.random.randn(M, K)\nb2 = np.zeros(K)\n\ndef softmax(a):\n⟦\texp⟧A = np.exp(a)\n\tret
+   r05 w  99 run  0 lag   0 a-1.86 | n\tRosechelle Joy C. Oraa\n\t2013-11066\n\tCMSC 128 AB-3L\n"""\nimport sys\n\n"""\n⟦\tnum⟧ToWords() accepts an
+   r12 w1286 run  1 lag 124 a-1.79 | \n\tz = 1.5 \n\n\tloadTexture(data[0],dim1[0],dim1[1])\n\t#back window frame\n⟦\tglEnable⟧(GL_TEXTURE_2D)\n\tg
+   r20 w 698 run  0 lag   0 a-1.74 | nt, file.readline().split())\n\tscores = list(map(int, file.readline().split()))\n⟦\tsort⟧_index = []\n\tsl=le
+   r30 w1103 run  1 lag  28 a-1.70 |       \tNUMBER(19,0) NOT NULL,\r\n\tCLASS_        \tVARCHAR2(255 CHAR) NOT NULL,\r\n⟦\tDB⟧VERSION_    \tNUMBER
+   r40 w1623 run  1 lag  14 a-1.69 | \nCREATE TABLE JBPM4_HIST_PROCINST  ( \r\n\tDBID_       \tNUMBER(19,0) NOT NULL,\r\n⟦\tDB⟧VERSION_  \tNUMBER(1
+   r49 w1867 run  0 lag   0 a-1.66 | taln,f,"fasta") # write the concatenated alignment to outfile\n\tprint "Finished"\n⟦\tsys⟧.exit()\n\nelse:\n\t
+== L00N3758+ [token] E -0.00 early -0.00 abl/E nan P 0.00 T 0.994 U 0.016 R 0.07 Rnat 0.01 F 0.89 | wu_std 0.016 skew -0.02 kurt 3.2 wnorm 0.88
+   mean a/s: pass1 0.06 pass2 0.06 A 0.06; A pos0-8 0.06 0.06 0.06 0.05 0.05 0.06 0.05 0.04 0.06
+   docs 27/50 repeat 0.18 nl 0.54 code 0.84 nonlat 0.04 lowfunc 0.00 1ch 0.00 ws 0.00 | wpos med 1282 <16 0.00 <256 0.08 | run med 0 max 11 short_win 4
+   marked [(' `"', 14), (' {*}', 8), (' //.', 6), (' [|', 5), (' ==(', 5)] prev [('param', 8), (' operator', 6), ('           ', 6)]
+   narrow top ids [[78845, ' *&', 3.722275972366333], [50232, 'id50232', 3.2519824504852295], [96378, 'id96378', 2.990125894546509], [46234, 'id46234', 2.9523117542266846], [36102, 'id36102', 2.947441339492798]] marked-in-narrow 0.00
+   r00 w1921 run  0 lag   0 a+1.80 | Avx2.CompareEqual(first.data, second.data));\n\n        public static Vec256 operator⟦ ~(⟧Vec256 value) => Avx
+   r01 w1336 run  0 lag   0 a+1.76 | lue |= chunk << 63; // can only use 1 bit from this chunk\n\n            if ((chunk &⟦ ~(⟧ulong)0x01) != 0)\n 
+   r02 w1562 run  0 lag   0 a+1.64 | og/Brachylog-master/src \\ ERROR: Prolog initialisation failed: \\ ERROR: source_sink⟦ `'⟧brachylog.pl'' does 
+   r03 w 131 run  0 lag   0 a+1.60 | og/Brachylog-master/src \\ ERROR: Prolog initialisation failed: \\ ERROR: source_sink⟦ `'⟧brachylog.pl'' does 
+   r04 w1877 run  0 lag   0 a+1.56 | ).val();\n\n    if (fired_button === "del")\n    {\n    \t$('#result').text(function⟦ (_,⟧txt) {\n    \treturn
+   r05 w 525 run  0 lag   0 a+1.54 | 127376183306/780790439661928458/jap.gif")\r\n        .setDescription("Reklama serwera⟦ `"⟧ + db.get(`reklama_d
+   r12 w2003 run  5 lag  39 a+1.51 |   }\n    else\n    {\t\n\t    total+=fired_button;\n\t    $('#result').text(function⟦ (_,⟧txt) {\n    \treturn
+   r20 w 163 run  0 lag   0 a+1.43 |    return handlerInput.responseBuilder\n            .speak(speakOutput)\n           ⟦ //.⟧reprompt('add a repr
+   r30 w1381 run  0 lag   0 a+1.38 |   {\n        return vector.ToString();\n    }\n    \n    public static bool operator⟦ ==(⟧IntVector3 v1, IntVe
+   r40 w1054 run  0 lag   0 a+1.35 | ])\n    )[0];\n}\n/**\n * Returns the address of a Javascript object.\n *\n * @param⟦ {*}⟧ obj Any Javascript 
+   r49 w1134 run  1 lag  17 a+1.32 |  that you downloaded.\n#\n# - **Mac**: `"path/to/Banana.app"`\n# - **Windows** (x86):⟦ `"⟧path/to/Banana_Windo
+== L00N4595+ [token] E -0.00 early 0.00 abl/E nan P 0.01 T 0.994 U 0.016 R 0.11 Rnat 0.01 F 0.88 | wu_std 0.017 skew -0.05 kurt 3.2 wnorm 0.89
+   mean a/s: pass1 0.10 pass2 0.10 A 0.10; A pos0-8 0.09 0.09 0.08 0.11 0.08 0.07 0.09 0.11 0.09
+   docs 19/50 repeat 0.18 nl 0.78 code 1.00 nonlat 0.00 lowfunc 0.00 1ch 0.00 ws 0.00 | wpos med 1117 <16 0.00 <256 0.06 | run med 0 max 20 short_win 3
+   marked [(' PointF', 23), (' SqlDataReader', 9), ('PEndPoint', 6), ('DataReader', 4), (' DataRow', 3)] prev [(' new', 19), (' I', 6), ('               ', 6)]
+   narrow top ids [[52366, 'id52366', 5.189889430999756], [83796, 'id83796', 4.9626569747924805], [41166, 'id41166', 4.687513828277588], [57418, 'declspec', 3.966660499572754], [81854, 'id81854', 3.7061243057250977]] marked-in-narrow 0.00
+   r00 w 475 run  0 lag   0 a+1.61 | ntry(host);\n\t\t\tif (serverHE == null) return -1; // Fehler\n\n\t\t\t// Den I⟦PEndPoint⟧ des Servers in eine
+   r01 w1112 run  1 lag 245 a+1.59 | ColumnData("idBookInfo"), parameters["@bookKey"]);\n        }\n\n        private⟦ DataRow⟧ GetBookInfo(uint bo
+   r02 w1123 run  1 lag  11 a+1.56 |    }\n\n        private DataRow GetBookInfo(uint bookId)\n        {\n           ⟦ DataRow⟧ bookInfoData = null
+   r03 w 867 run  0 lag   0 a+1.56 | etBookInfo(uint authorId, uint titleId, uint formatId)\n        {\n\n           ⟦ DataRow⟧ rawBookInfo = GetBo
+   r04 w1265 run  0 lag   0 a+1.53 | ty.Writable) return jsonProperty;\n                var property = member as⟦ PropertyInfo⟧;\n                i
+   r05 w 495 run  2 lag  20 a+1.53 | t des Servers in einen EndPoint konvertieren.\n\t\t\tEndPoint epServer = (new I⟦PEndPoint⟧(serverHE.AddressLis
+   r12 w1514 run  0 lag   0 a+1.41 | name="safeSql">sql语句或存储过程</param>\n    /// <returns></returns>\n    public⟦ SqlDataReader⟧ GetReader(string sa
+   r20 w1583 run 20 lag 109 a+1.34 | );\n        return reader;\n\n    }\n\n    /// <summary>\n    /// 执行sql语句，返回一个⟦DataReader⟧的对象\n    /// </summa
+   r30 w1429 run  8 lag  63 a+1.30 | left\n                    // corner.\n\n                    oVertexLocation = new⟦ PointF⟧(\n                 
+   r40 w1977 run  3 lag   9 a+1.28 |       1,\n                        new PointF(0, 50),\n                        new⟦ PointF⟧(150, 50))\n        
+   r49 w1076 run  1 lag  22 a+1.27 |      static JsonBinarySerializer()\n        {\n            Settings = new⟦ JsonSerializer⟧Settings\n          
+== L00N1198+ [token] E -0.00 early -0.01 abl/E nan P 0.02 T 0.992 U 0.018 R 0.06 Rnat 0.01 F 0.86 | wu_std 0.017 skew -0.03 kurt 3.2 wnorm 0.84
+   mean a/s: pass1 0.00 pass2 0.01 A 0.01; A pos0-8 0.04 0.03 0.05 0.03 0.01 0.03 0.01 0.01 0.01
+   docs 45/50 repeat 0.00 nl 0.66 code 0.04 nonlat 0.00 lowfunc 0.00 1ch 0.00 ws 0.00 | wpos med 1130 <16 0.00 <256 0.14 | run med 0 max 0 short_win 7
+   marked [(' convinc', 23), (' distra', 10), (' errone', 9), (' conspic', 8)] prev [(' so', 7), (' more', 4), (' is', 3)]
+   narrow top ids [[13390, 'id13390', 12.653115272521973], [39732, 'id39732', 7.786336421966553], [44372, 'id44372', 6.168309688568115], [83383, 'id83383', 2.596311569213867], [91895, 'id91895', 2.5720372200012207]] marked-in-narrow 0.00
+   r00 w 766 run  0 lag   0 a+2.72 | Line 3 A 8th (followed by rests).\n\nIn Bar 1, the native dance theme that is so⟦ conspic⟧uously dominant is p
+   r01 w1859 run  0 lag   0 a+2.72 | tions, from the popular “Green Food” certificate to a Chinese organic label. But⟦ conspic⟧uously absent is the
+   r02 w1874 run  0 lag   0 a+2.69 | ents.”\n\nAnd while people are still visiting Sims Bayou, other locals have been⟦ conspic⟧uously missing.\n\n“
+   r03 w 101 run  0 lag   0 a+2.66 | t of the nation. The word “Taiwan” in Latin letters and/or Chinese characters is⟦ conspic⟧uously and often rep
+   r04 w1858 run  0 lag   0 a+2.61 | le of "pro-life week" programs. He wonders "whether the same crowd would yawn as⟦ conspic⟧uously."\n\nReally? 
+   r05 w1586 run  0 lag   0 a+2.61 | aching the foundational skills that the "digital natives" are thought to be most⟦ conspic⟧uously lacking?\n\nI
+   r12 w1076 run  0 lag   0 a+2.48 | overcome, even if another keyboard layout or music notation system had ever been⟦ convinc⟧ingly proven superio
+   r20 w1138 run  0 lag   0 a+2.40 | akeside.\n\nScene from Act 4 of Swan Lake.\nVienna State Opera, 2004\n\nOdette is⟦ distra⟧ught at Siegfried’s 
+   r30 w 203 run  0 lag   0 a+2.33 | ale gave novel reading - and writing - a boost.\n\nBurney wrote about society so⟦ convinc⟧ingly because she ha
+   r40 w1675 run  0 lag   0 a+2.15 | \nMaybe Mailwasher filtered his\n\nMaybe Mailwasher filtered his email because it⟦ errone⟧ously thought it was
+   r49 w1638 run  0 lag   0 a+2.05 | te more about the differences between permutation and combination (that are often⟦ errone⟧ously considered the
+== L00N7313- [token] E 0.00 early -0.00 abl/E 1.00 P 0.02 T 0.992 U 0.017 R 0.13 Rnat 0.02 F 0.87 | wu_std 0.016 skew -0.03 kurt 3.2 wnorm 0.97
+   mean a/s: pass1 -0.09 pass2 -0.09 A -0.09; A pos0-8 -0.07 -0.06 -0.05 -0.10 -0.08 -0.06 -0.12 -0.09 -0.14
+   docs 24/50 repeat 0.18 nl 0.72 code 0.96 nonlat 0.00 lowfunc 0.02 1ch 0.00 ws 0.00 | wpos med 1015 <16 0.00 <256 0.08 | run med 0 max 35 short_win 4
+   marked [('setTitle', 11), (' setTitle', 9), (' setContent', 3), ('.setFocus', 2), ('.setContent', 2)] prev [(' .', 11), (',', 7), (' =>', 4)]
+   narrow top ids [[78769, 'id78769', -26.15408706665039], [76723, '.setWidth', -24.1273193359375], [69910, 'id69910', -22.359113693237305], [41344, 'setTitle', -21.073081970214844], [77068, ' setColor', -14.915163040161133]] marked-in-narrow 0.28
+   r00 w 701 run  2 lag  59 a-3.33 | \n  const [redirectURL, setRedirectURL] = useState("");\n\n  const [titleError,⟦ setTitle⟧Error] = useState(""
+   r01 w 609 run  0 lag   0 a-3.30 | ive-gesture-handler';\n\nconst BlogPostForm = (props) => {\n\n    const [title,⟦ setTitle⟧] = useState(props.v
+   r02 w 502 run  0 lag   0 a-3.27 | nfunction CreateCourse(props) {\n  // Setting state with hooks\n  const [title,⟦ setTitle⟧] = useState('');\n 
+   r03 w 642 run  0 lag   0 a-3.25 | nction Add() {\n  const [loaded, setLoaded] = useState(false);\n  const [title,⟦ setTitle⟧] = useState("");\n 
+   r04 w1181 run  0 lag   0 a-3.20 |         value={title}\n              id="title"\n              onChange={(e) =>⟦ setTitle⟧(e.target.value)}\n 
+   r05 w 666 run  1 lag  57 a-3.16 | l} >Title :</Text>\n            <TextInput value={title} onChangeText={ text =>⟦ setTitle⟧(text) } style={styl
+   r12 w1834 run  0 lag   0 a-2.38 | d\n    );\n    // will focus on specific location based on the id\n    this.#map⟦.setView⟧(workout.coords, thi
+   r20 w1094 run  2 lag 235 a-2.00 |   .then((player) => {\n          const embed = new MessageEmbed()\n            .⟦setTitle⟧("Skywars Duels Stat
+   r30 w1145 run  0 lag   0 a-1.95 |    const helpToolState = new HelpToolState();\r\n\r\n    expect(helpToolState⟦.setDefault⟧Speed).toThrow('Meth
+   r40 w 750 run  0 lag   0 a-1.68 | er(datetime.date.today().strftime('%Y-%m-%d') + '_downloads' + '.log')\nhandler⟦.setLevel⟧(logging.INFO)\n\n# 
+   r49 w 700 run  1 lag  78 a-1.61 | tent :</Text>\n            <TextInput value={content}  onChangeText={ text =>⟦ setContent⟧(text) } style={styl
+== L00N1415+ [token] E 0.00 early 0.00 abl/E 1.00 P 0.00 T 0.991 U 0.016 R 0.05 Rnat 0.01 F 0.88 | wu_std 0.017 skew -0.04 kurt 3.2 wnorm 1.07
+   mean a/s: pass1 0.03 pass2 0.03 A 0.03; A pos0-8 0.03 0.04 0.03 0.03 0.03 0.02 0.04 0.04 0.02
+   docs 28/50 repeat 0.00 nl 0.54 code 0.14 nonlat 0.00 lowfunc 0.02 1ch 0.00 ws 0.00 | wpos med 1281 <16 0.02 <256 0.14 | run med 0 max 2 short_win 7
+   marked [(' Byz', 25), (' Vader', 14), (' LLVM', 7), (' Dumbledore', 1), (' Goku', 1)] prev [('id81516', 14), (' middle', 3), (' the', 2)]
+   narrow top ids [[75660, ' FreeBSD', 5.845745086669922], [55731, ' Zelda', 3.9500720500946045], [35764, ' llvm', 3.2799575328826904], [18256, 'id18256', 3.009981155395508], [49064, ' Elsa', 2.7812201976776123]] marked-in-narrow 0.00
+   r00 w1827 run  1 lag  45 a+2.09 | e of a license file. What work in software needs to be done in a large project like⟦ LLVM⟧ during relicensing?
+   r01 w1720 run  0 lag   0 a+2.09 | : thanks\n10:51 MrCooper: karolherbst: FWIW, every Gallium driver effectively needs⟦ LLVM⟧ when using the Open
+   r02 w1782 run  0 lag   0 a+2.05 | he perspective of the software developer? [on hold]\n\nAt present (end of 2018) the⟦ LLVM⟧ is being neglected 
+   r03 w1281 run  0 lag   0 a+2.00 | l platforms.\n2010-07-21: Version 2.3.2\nFixed compiler warnings when building with⟦ LLVM⟧.\nFixed a bug with 
+   r04 w1811 run  1 lag  37 a+1.96 | 5 CE) also offered his assistance but with the stipulation that the Eastern Orthodox⟦ Byz⟧antines had to recog
+   r05 w1042 run  0 lag   0 a+1.94 | s ample material for the study of the social context of higher education in medieval⟦ Byz⟧antium and Renaissan
+   r12 w1447 run  0 lag   0 a+1.85 | . In her search she bumps into the owner of one of these balls, a strange boy named⟦ Goku⟧. The two then set o
+   r20 w   4 run  0 lag   0 a+1.83 | nue to Thessaloniki for a panoramic city tour. Next,\xa0we will see the world famous⟦ Byz⟧antine monasteries t
+   r30 w 113 run  0 lag   0 a+1.80 | dome on a drum with two windows. The church was several times extended in the middle⟦ Byz⟧antine and modern pe
+   r40 w1327 run  2 lag  45 a+1.77 | apron set will bring double the Star Wars fun into your kitchen. Choose from Darth⟦ Vader⟧ or Stormtrooper des
+   r49 w2039 run  0 lag   0 a+1.74 |  of the oligarchs and the two groups were rarely at peace. The church used much from⟦ Byz⟧antine and Balkan ca
+== L00N6443+ [token] E 0.00 early -0.00 abl/E 1.00 P 0.00 T 0.991 U 0.016 R 0.03 Rnat 0.01 F 1.06 | wu_std 0.017 skew -0.01 kurt 3.2 wnorm 0.91
+   mean a/s: pass1 0.02 pass2 0.02 A 0.02; A pos0-8 0.03 0.02 0.02 0.03 0.01 0.02 0.02 0.02 0.02
+   docs 20/50 repeat 0.00 nl 0.84 code 0.00 nonlat 0.00 lowfunc 0.00 1ch 0.00 ws 0.00 | wpos med 832 <16 0.00 <256 0.14 | run med 0 max 1 short_win 7
+   marked [(' Tulsa', 30), (' Asheville', 17), (' Charlottesville', 3)] prev [(' in', 7), (',', 6), ('.', 5)]
+   narrow top ids [[86641, ' Johannesburg', 2.2497360706329346], [92189, 'arhus', 1.8239037990570068], [65971, 'id65971', 1.5335452556610107], [99657, ' Boca', 1.509963035583496], [92754, 'id92754', 1.445009708404541]] marked-in-narrow 0.00
+   r00 w 857 run  0 lag   0 a+3.20 | red tribe.” Indeed, the story is told with the camera. As in Clark’s earlier work,⟦ Tulsa⟧ (1971) and Teenage 
+   r01 w 628 run  0 lag   0 a+3.08 | elop practices that go beyond observation to social action.\n\nClark, Larry. 1971.⟦ Tulsa⟧. New York: Lustrum 
+   r02 w1006 run  1 lag 149 a+3.06 | The position of Clark, the observer, may be objective but it is not dispassionate.⟦ Tulsa⟧ was unabashedly aut
+   r03 w1505 run  0 lag   0 a+3.04 |  Mom and I ended up with a large room with two queen beds and a view of the pretty⟦ Tulsa⟧ skyline. Thanks to 
+   r04 w1630 run  1 lag 125 a+3.03 |  (Fist pump.)\n\nTHE VERDICT: I wasn’t sure what to expect, but I absolutely loved⟦ Tulsa⟧. Each distinct dist
+   r05 w 680 run  1 lag  20 a+3.02 | , OK. Check out 51’s Facebook and Twitter for updates of whats going on inside the⟦ Tulsa⟧ Expo Center.\n1:01\
+   r12 w 842 run  1 lag  27 a+2.95 | te in 2003 then provided starting funds for two more additions: Langston’s 25-acre⟦ Tulsa⟧ campus, carved from
+   r20 w 474 run  1 lag  76 a+2.88 | n, Kaleigh! So my mom and I flew from Calgary to Denver with WestJet and then onto⟦ Tulsa⟧ with United Airline
+   r30 w 402 run  0 lag   0 a+2.78 | ved around a lot, and it’s starting over each time, which takes a lot of time.⟦ Asheville⟧ is nice, but it’s v
+   r40 w1978 run  0 lag   0 a+2.67 | s.\n  • Western North Carolina\n\n    Tucked away in the Blue Ridge Mountains,⟦ Asheville⟧ sits at the meeting
+   r49 w 242 run  0 lag   0 a+2.54 | mmon spaces that appeal to students. David Goldsmith, AIA, an architect in our⟦ Asheville⟧ office, notes that 
+== L00N3022- [token] E -0.00 early -0.01 abl/E nan P 0.01 T 0.991 U 0.016 R 0.08 Rnat 0.01 F 1.10 | wu_std 0.017 skew -0.00 kurt 3.2 wnorm 0.85
+   mean a/s: pass1 -0.07 pass2 -0.07 A -0.07; A pos0-8 -0.10 -0.07 -0.08 -0.07 -0.07 -0.07 -0.03 -0.06 -0.07
+   docs 32/50 repeat 0.24 nl 0.48 code 1.00 nonlat 0.00 lowfunc 0.00 1ch 0.00 ws 0.00 | wpos med 1032 <16 0.00 <256 0.12 | run med 0 max 66 short_win 6
+   marked [('(`${', 38), ('($"{', 6), ('("//*[@', 4), ("='${", 1), (' $"{', 1)] prev [('id1699', 11), (' fetch', 5), ('id76975', 4)]
+   narrow top ids [[96378, 'id96378', -9.884485244750977], [14436, 'id14436', -8.247446060180664], [84534, 'id84534', -3.8307371139526367], [24407, 'id24407', -3.4848854541778564], [73498, 'id73498', -3.4810123443603516]] marked-in-narrow 0.00
+   r00 w 758 run  0 lag   0 a-2.83 |        }\n      }\n      console.log('before the fetch', params)\n      return fetch⟦(`${⟧baseURL}/${url}`, pa
+   r01 w1119 run  1 lag 106 a-2.76 | object} - Item deleted\n   */\n  delete (id) {\n    return this.app.transport.delete⟦(`${⟧this.name}/${id}`).t
+   r02 w 420 run  0 lag   0 a-2.75 |      } else {\r\n          debug(`not match`)\r\n        }\r\n      }\r\n      debug⟦(`${⟧advRuleHandler._id} 
+   r03 w1355 run  8 lag 125 a-2.74 | e generated cached items\n   */\n  get (id = 1) {\n    return this.app.transport.get⟦(`${⟧this.name}/${id}`).t
+   r04 w  71 run  0 lag   0 a-2.74 |    .setColor('ff3333')\n            .setTitle('❌ Kick')\n            .setDescription⟦(`${⟧message.mentions.mem
+   r05 w1230 run  1 lag 111 a-2.73 |  items\n   */\n  find ({ limit = 4, skip = 0 }) {\n    return this.app.transport.get⟦(`${⟧this.name}?limit=${l
+   r12 w 420 run  0 lag   0 a-2.69 |  is much clearer\nconst [, year, month, day] = splitDate("1974-02-05");\nconsole.log⟦(`${⟧day} of ${month}, ${
+   r20 w 341 run  0 lag   0 a-2.65 | ainbaking.com")\nconst json = JSON.stringify(mentions, null, 4)\nawait fsp.writeFile⟦(`${⟧__dirname}/data/webm
+   r30 w 681 run  0 lag   0 a-2.59 | n//     var innerVar = 'Inner';\n\n//     function inner() {\n//         console.log⟦(`${⟧outerVar}, ${innerVa
+   r40 w  34 run  5 lag  15 a-2.48 | str)) {\n    console.log(`${str} matches ${re.source}`)\n  } else {\n    console.log⟦(`${⟧str} does NOT match 
+   r49 w1198 run  0 lag   0 a-2.30 | \n\n            // The cloak string\n            // Prefix\n            cloak.Append⟦($"{⟧IRCd.CloakPrefix}-")
+== L00N1733- [token] E -0.00 early -0.00 abl/E nan P 0.02 T 0.990 U 0.016 R 0.07 Rnat 0.01 F 0.96 | wu_std 0.017 skew 0.07 kurt 3.2 wnorm 0.92
+   mean a/s: pass1 -0.05 pass2 -0.06 A -0.05; A pos0-8 -0.04 -0.06 -0.08 -0.03 -0.04 -0.02 -0.04 -0.04 -0.02
+   docs 37/50 repeat 0.12 nl 0.58 code 1.00 nonlat 0.00 lowfunc 0.00 1ch 0.00 ws 0.00 | wpos med 1358 <16 0.00 <256 0.04 | run med 0 max 19 short_win 2
+   marked [('>());\n', 15), (':])\n', 6), (" '');\n", 5), (' ")");\n', 3), (' ());\n', 3)] prev [('1', 7), ('("', 5), (' +', 3)]
+   narrow top ids [[40778, ';";\n', -6.58993673324585], [73864, 'id73864', -4.770097732543945], [80418, 'id80418', -4.034154415130615], [54106, 'id54106', -3.570767402648926], [67253, 'id67253', -3.2593154907226562]] marked-in-narrow 0.00
+   r00 w1963 run  0 lag   0 a-1.72 |   if (pValue.IndexOf("'") > -1)\n                this._Value = pValue.Replace("'⟦","");\n⟧            else\n  
+   r01 w 867 run  0 lag   0 a-1.61 | +) {\n        tabLinks[i].className = tabLinks[i].className.replace(" tab-active⟦","");\n⟧    }\n\n    tabActi
+   r02 w1539 run  0 lag   0 a-1.52 | Test()\n        {\n            Assert.Equal(_obj.ToString(), "FloatC(" + Value +⟦ ")");\n⟧        }\n\n       
+   r03 w1357 run  0 lag   0 a-1.50 |  Connected \n           Console.WriteLine ("Address: {0}", reply.Address.ToString⟦ ());\n⟧           Console.W
+   r04 w1495 run  0 lag   0 a-1.49 |            objCtx.ExecuteStoreCommand("DELETE FROM Status WHERE Id IN (" + Ids +⟦ ")");\n⟧                objC
+   r05 w 889 run  0 lag   0 a-1.49 | rstName === '' || this.state.user.lastName === '' || this.state.user.userName ===⟦ '');\n⟧  }\n\n  // Invokes 
+   r12 w 662 run  0 lag   0 a-1.46 |                    chartDictionary.Add(entry.StoreName, new List<EntryStore.Entry⟦>());\n⟧                    
+   r20 w 884 run  0 lag   0 a-1.46 | raining using (emp_num)\n group by GROUPING SETS ((emp_num, emp_first, emp_last),⟦ ());\n⟧  \nset linesize 180
+   r30 w1526 run  0 lag   0 a-1.43 |                 wait.Until(ExpectedConditions.ElementIsVisible(By.CssSelector("h1⟦")));\n⟧                driv
+   r40 w1412 run  0 lag   0 a-1.40 |          head.left = chain(data[:mid])\n            head.right = chain(data[mid + 1⟦:])\n⟧            return h
+   r49 w 294 run 19 lag  88 a-1.37 |           accumulator.push(item);\n        }\n        return accumulator;\n    },⟦ []);\n⟧    return result;\n
+== L00N10299+ [token] E -0.00 early 0.00 abl/E nan P 0.01 T 0.988 U 0.019 R 0.08 Rnat 0.01 F 0.76 | wu_std 0.017 skew -0.04 kurt 3.2 wnorm 0.97
+   mean a/s: pass1 0.05 pass2 0.05 A 0.05; A pos0-8 0.04 0.04 0.05 0.06 0.03 0.06 0.04 0.05 0.03
+   docs 18/50 repeat 0.42 nl 0.88 code 0.90 nonlat 0.00 lowfunc 0.02 1ch 0.00 ws 0.00 | wpos med 897 <16 0.02 <256 0.06 | run med 1 max 33 short_win 3
+   marked [('.DataSource', 14), ('.Inject', 13), ('.Spec', 9), ('.Observable', 3), ('.Timestamp', 3)] prev [('ed', 11), ('er', 9), ('1', 7)]
+   narrow top ids [[63051, '.WebDriver', 3.5103321075439453], [25690, 'id25690', 3.3396215438842773], [68737, '.Pixel', 2.5179941654205322], [31369, 'id31369', 2.5088412761688232], [31921, 'id31921', 2.2558131217956543]] marked-in-narrow 0.00
+   r00 w 327 run  0 lag   0 a+1.88 | alue.ToString(), dl_exp_todate.Value.ToString());\n           dl_exp_datagrid⟦.DataSource⟧ = ds.Tables[0];\n  
+   r01 w1925 run  0 lag   0 a+1.79 | r();\n            ds = lgic.get_tabl("expence");\n            dl_exp_datagrid⟦.DataSource⟧ = ds.Tables[0];\n\n
+   r02 w 917 run  0 lag   0 a+1.75 | q.Items[Keywords.DbInfo] = new ConnectionInfo {\n       NamedConnection = changeDb⟦.Named⟧Connection,\n       
+   r03 w 199 run  0 lag   0 a+1.70 | D";\n            cmbStudentIDU.ValueMember = "ID";\n            cmbStudentIDU⟦.DataSource⟧ = studentList;\n\n 
+   r04 w1547 run  0 lag   0 a+1.69 | gic();\n            ds=lgic.get_tabl("expence");\n            dl_exp_datagrid⟦.DataSource⟧ = ds.Tables[0];\n\n
+   r05 w 803 run  0 lag   0 a+1.65 | bQualificationCodeU.ValueMember = "QCode";\n            cmbQualificationCodeU⟦.DataSource⟧ = qualcodes;\n\n   
+   r12 w 797 run  3 lag 123 a+1.56 | e. \n// Install Reloaded.Injector as a Cake Addin\n#addin nuget:?package=Reloaded⟦.Inject⟧or&version=1.2.5\n\n
+   r20 w 780 run  3 lag  49 a+1.53 | tool or source code of the script to reference the package. \n// Install Reloaded⟦.Inject⟧or as a Cake Addin\n
+   r30 w2017 run  0 lag   0 a+1.37 | \n\n\n\n\ndef process_rec(rec_number: int,\n                incl_rec_slicer: slicer⟦.Spec⟧Processor,\n        
+   r40 w1006 run  0 lag   0 a+1.34 | or.Mediator;\nusing GoF_Patterns.Behavior.Memento;\nusing GoF_Patterns.Behavior⟦.Observer⟧;\nusing GoF_Pattern
+   r49 w1473 run  7 lag   6 a+1.30 |     slicer.SpecProcessor,\n                                                  slicer⟦.Spec⟧Processor,\n        
+== L00N6980+ [token] E -0.01 early -0.01 abl/E nan P 0.04 T 0.988 U 0.016 R 0.12 Rnat 0.02 F 0.85 | wu_std 0.017 skew 0.00 kurt 3.2 wnorm 0.94
+   mean a/s: pass1 0.06 pass2 0.07 A 0.07; A pos0-8 0.05 0.06 0.12 0.07 0.04 0.05 0.06 0.05 0.07
+   docs 13/50 repeat 0.46 nl 0.92 code 1.00 nonlat 0.00 lowfunc 0.00 1ch 0.00 ws 0.00 | wpos med 818 <16 0.00 <256 0.14 | run med 2 max 36 short_win 7
+   marked [('<Func', 16), ('<Order', 12), ('<Product', 8), ('<TEntity', 7), ('<TResult', 3)] prev [('id5816', 9), (' List', 6), ('Base', 4)]
+   narrow top ids [[75845, 'id75845', 14.632171630859375], [68092, 'id68092', 13.277151107788086], [29339, 'id29339', 7.501477241516113], [85309, 'id85309', 6.832056999206543], [90361, 'id90361', 6.366774559020996]] marked-in-narrow 0.00
+   r00 w1849 run  1 lag 131 a+2.35 |   {\n                conn.Close();\n            }\n            return (IEnumerable⟦<Order⟧>)orderList;\n      
+   r01 w1515 run  2 lag  10 a+2.24 | ryOrderDetail);\n                List<OrderDetailModel> listOrderDetail = new List⟦<Order⟧DetailModel>();\n   
+   r02 w1213 run  2 lag   8 a+2.24 | ;\n\npublic class OrderService\n{\n    public List<OrderItem> orderList = new List⟦<Order⟧Item>();\n\n    publ
+   r03 w1718 run  2 lag   7 a+2.23 | ble<Order> SelectOrders()\n        {\n            List<Order> orderList = new List⟦<Order⟧>();\n\n            
+   r04 w1702 run  0 lag   0 a+2.21 | n        /// WHAT WAS CHANGED:\n        /// </remarks>\n        public IEnumerable⟦<Order⟧> SelectOrders()\n  
+   r05 w1205 run  0 lag   0 a+2.18 | ions.Generic;\nusing System.Linq;\n\npublic class OrderService\n{\n    public List⟦<Order⟧Item> orderList = ne
+   r12 w 144 run 11 lag  38 a+2.05 | pression<Func<T, bool>> predicate)\n        {\n            return Expression.Lambda⟦<Func⟧<T, bool>>(Expressio
+   r20 w1737 run  0 lag   0 a+2.00 | ase<Customer> {}\n\n[Route("/query/orders")]\npublic class QueryOrders : QueryBase⟦<Order⟧> {}\n\nWhich render
+   r30 w 258 run  4 lag  41 a+1.93 | );\n        }\n\n        public virtual Task<int> GetCountAsync<TEntity>(Expression⟦<Func⟧<TEntity, bool>> fil
+   r40 w 138 run  0 lag   0 a+1.90 | ant queries, e.g.\n\n[RequiredRole("Sales")]\npublic class QueryOrders : QueryBase⟦<Order⟧> {}\n\nSince the Au
+   r49 w 298 run  5 lag  39 a+1.88 | ();\n        }\n\n        public virtual bool GetExists<TEntity>(Expression<Func⟦<TEntity⟧, bool>> filter = nu
