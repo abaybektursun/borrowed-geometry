@@ -1,0 +1,79 @@
+SELFCHECK instruments_e5: {"hold_float32": "held reader input rms = clean rms to 1.1e-07 (tol 1e-06) at every position >= 1; position < 1 untouched; held clean = clean exactly; one-layer hold leaves layer 0; shifted rms differs; inf fill counted {0: 5, 1: 5} non-finite reader calls, finite run {0: 0, 1: 0}", "hold_bfloat16": "held reader input rms = clean rms to 1.8e-03 (tol 8e-03) at every position >= 1; position < 1 untouched; held clean = clean exactly; one-layer hold leaves layer 0; shifted rms differs; inf fill counted {0: 5, 1: 5} non-finite reader calls, finite run {0: 0, 1: 0}", "hold_shape": "a recorded rms of another shape stops the forward; done() stops when a reader did not replay", "marked_write": "6 entries changed (row, marked position, idx), every other entry equal; a write at position 0 stops the forward", "member_write": "residual rms = rms(emb + cumulative attention + mlp) to 1e-5; |ā| ||d|| s / rms by hand to 1e-6; per-member median then median and p90"}
+REAL INPUTS: E1's 56 pairs; e5_items o7 56 pairs (18/20/18) and 30 singles at revision 373bad25 (stage1-step1413814); T5 members g4 189, q4b 61
+SIZE t12: 1233 readouts (617 under the hold or marked) = 14796 forwards + 1992 captures, 3.9 M tokens; units 5.0 min (held readouts x 1.5), wall 10.1 min
+SIZE t4: at most 6366 readouts = 76392 forwards, 18.8 M tokens; units 19.7 min, wall 22.3 min
+SIZE t5: 400 forwards, 0.10 M tokens, two loads; wall 2.8 min
+ESTIMATE: at E1's measured L40S rate 15905 tokens/s, with 5 min of instance start and weight sync: 40 min, 0.67 GPU-h (spec 0.75; budget 120 min)
+TINY t12 (6-layer bf16 Olmo 3, batch 8): 6 pairs, 121 arms banked, readouts 133; held clean = clean 0.0 (shifted scales 3.33e-01); inf fill non-finite 1.0; held readers' input rms = clean rms to 2.2e-03 (probe); the marked write changed 204 entries, all at (row, marked position, idx); free arms = an independent readout of the banked sets; pass 2's clean a_P = pass 1's; T5 capture mean = ā to 0.0e+00; 21 sample lines
+TINY t4 (E1b's job, model key o7, 9-layer jittered Olmo 3): readouts 450 + 185 cached = the arm plan 635; identity 0.0, resample known 0.0, known ratio 0.0e+00, completeness 1.2e-03; 2 pairs with a member; E1b's check_tiny passes
+TINY t5: o7 3 members, median write 0.905, ā check 0.0e+00; g4 10 members, median write 0.447, ā check 0.0e+00; q4b 10 members, median write 0.088, ā check 0.0e+00; ||d_k|| = the weights' column norm; residual rms vs output_hidden_states olmo3 2.3e-03 (without the MLP terms 0.31), gemma3 1.6e-03 (without the MLP terms 0.43), qwen3 1.9e-03 (without the MLP terms 0.08)
+  tiny GATE t12 known_number: {cross_u 0.2383, own_u 1.0264} -> pass (failing input the excluded construction's medians (cross_e, own_e) in place: {cross_u 0.2383, own_u 1.0484} -> fails)
+  tiny GATE t12 held_identity: 0.0000 -> pass (failing input the held scales from the wrong position (shifted by one): 0.3332 -> fails)
+  tiny GATE t12 nonfinite: 0.0000 -> pass (failing input the clean rms set to inf (the first pair's held clean forward): 1.0000 -> fails)
+  tiny GATE t12 room_T1: 1.0816 -> pass (failing input the identity arm (nothing written) in place of own_u: 0.0000 -> fails)
+  tiny GATE t12 room_T2: 1.0042 -> pass (failing input the identity arm (nothing written) in place of own_u: 0.0000 -> fails)
+  tiny GATE t12 samples: 27 -> pass (failing input the samples files absent: 0 -> fails)
+  tiny GATE t4 known_activation: 0.0000 -> pass (failing input the next known pole's bank a (cyclic): 0.7197 -> fails)
+  tiny GATE t4 completeness: 0.0012 -> pass (failing input the wrong layer's columns (Rows.loads shift 1): 0.3235 -> fails)
+  tiny GATE t4 capture: 0.0000 -> pass (failing input the mean over the first half of the positions: 0.0268 -> fails)
+  tiny GATE t4 coefficient: 0.0000 -> pass (failing input c from the wrong layer's columns (Rows.loads shift 1): 0.8673 -> fails)
+  tiny GATE t4 own_fall: 1.1244 -> pass (failing input the partner's own_u (the sets of a different pole) in place of own_u: 0.1550 -> fails)
+  tiny GATE t4 random_matched: -0.0913 -> pass (failing input random_u replaced by own_u (a matching that returns the set it matches): 1.1244 -> fails)
+  tiny GATE t4 identity: 0.0000 -> pass (failing input own_u's first member written at ā in place of the empty set: 0.1728 -> fails)
+  tiny GATE t4 resample_known: 0.0000 -> pass (failing input the constant vector 2ā in place of ā: 1.0306 -> fails)
+  tiny GATE t4 planted: 1.0000 -> pass (failing input the same two writes into neuron (L, (a + 1) mod W) of the pole's own layer: 0.0000 -> fails)
+  tiny GATE t4 samples: 54 -> pass (failing input the samples file absent: 0 -> fails)
+  tiny GATE t4 exclusion: 0 -> pass (failing input the unexcluded (u) sets in place of the excluded ones: 13 -> fails)
+  tiny GATE t5 t5_capture: {o7 0.0000, g4 0.0000, q4b 0.0000} -> pass (failing input the mean over the first half of the positions: {o7 0.0116, g4 0.0035, q4b 0.0014} -> fails)
+  tiny REPORTED t4 high_background (not read, erratum E1b-f): 0.5000 line 0.5
+  tiny RULE T1: C 0.1927 [-0.1920, 0.5941] n 6 lines 0.05 / 0.025 -> not separated
+  tiny RULE T2: C 0.2018 [-0.0658, 0.4730] n 6 lines 0.05 / 0.025 -> not separated
+  tiny RULE T4: N_T4 0.0720 [0.0720, 0.2418] n 6 lines 0.10 / 0.05 / 0.03 -> not separated
+  tiny REPORTED T5: o7 median 0.9048 p90 1.0053 n 3; g4 median 0.4470 p90 0.5327 n 10; q4b median 0.0877 p90 0.1243 n 10 -> reported, no rule: cause 5 not argued against (gemma's median member write is below Olmo's)
+  tiny REPORTED own_u: held 1.0816 [0.6712, 1.3944], held1 1.0367 [0.6623, 1.3900], marked 1.0042 [0.6344, 1.3026]; free cross_u 0.2383 [-0.1845, 0.6419], own_u 1.0264 [0.6991, 1.3218]; free - held cross_u 0.0324 [0.0019, 0.0666]
+  tiny VERDICT_E5 exit 0
+CONSTRUCTED BANK (planted a_P), verdict lines:
+   GATE t12 known_number: {cross_u 0.0850, own_u 0.5000} -> pass (failing input the excluded construction's medians (cross_e, own_e) in place: {cross_u 0.0325, own_u 0.4500} -> fails)
+   GATE t12 held_identity: 0.0000 -> pass (failing input the held scales from the wrong position (shifted by one): 0.0100 -> fails)
+   GATE t12 nonfinite: 0.0000 -> pass (failing input the clean rms set to inf (the first pair's held clean forward): 1.0000 -> fails)
+   GATE t12 room_T1: 0.4000 -> pass (failing input the identity arm (nothing written) in place of own_u: 0.0000 -> fails)
+   GATE t12 room_T2: 0.2500 -> pass (failing input the identity arm (nothing written) in place of own_u: 0.0000 -> fails)
+   GATE t12 samples: 27 -> pass (failing input the samples files absent: 0 -> fails)
+   GATE t4 known_activation: 0.0000 -> pass (failing input the next known pole's bank a (cyclic): 0.7197 -> fails)
+   GATE t4 completeness: 0.0012 -> pass (failing input the wrong layer's columns (Rows.loads shift 1): 0.3235 -> fails)
+   GATE t4 capture: 0.0000 -> pass (failing input the mean over the first half of the positions: 0.0268 -> fails)
+   GATE t4 coefficient: 0.0000 -> pass (failing input c from the wrong layer's columns (Rows.loads shift 1): 0.8673 -> fails)
+   GATE t4 own_fall: 0.5000 -> pass (failing input the partner's own_u (the sets of a different pole) in place of own_u: 0.0800 -> fails)
+   GATE t4 random_matched: 0.0500 -> pass (failing input random_u replaced by own_u (a matching that returns the set it matches): 0.5000 -> fails)
+   GATE t4 identity: 0.0000 -> pass (failing input own_u's first member written at ā in place of the empty set: 0.0100 -> fails)
+   GATE t4 resample_known: 0.0000 -> pass (failing input the constant vector 2ā in place of ā: 0.2000 -> fails)
+   GATE t4 planted: 1.0000 -> pass (failing input the same two writes into neuron (L, (a + 1) mod W) of the pole's own layer: 0.0000 -> fails)
+   GATE t4 samples: 54 -> pass (failing input the samples file absent: 0 -> fails)
+   GATE t4 exclusion: 0 -> pass (failing input the unexcluded (u) sets in place of the excluded ones: 13 -> fails)
+   GATE t5 t5_capture: {o7 0.0000, g4 0.0000, q4b 0.0000} -> pass (failing input the mean over the first half of the positions: {o7 0.0116, g4 0.0035, q4b 0.0014} -> fails)
+   REPORTED t4 high_background (not read, erratum E1b-f): 0.5000 line 0.5
+   RULE T1: C 0.0650 [0.0610, 0.0690] n 6 lines 0.05 / 0.025 -> cause 1 refuted
+   RULE T2: C 0.0125 [0.0105, 0.0145] n 6 lines 0.05 / 0.025 -> the channel is the other positions (holds)
+   RULE T4: N_T4 0.0880 [0.0880, 0.0907] n 6 lines 0.10 / 0.05 / 0.03 -> not separated
+   REPORTED T5: o7 median 0.9048 p90 1.0053 n 3; g4 median 0.4470 p90 0.5327 n 10; q4b median 0.0877 p90 0.1243 n 10 -> reported, no rule: cause 5 not argued against (gemma's median member write is below Olmo's)
+   REPORTED own_u: held 0.4000 [0.4000, 0.4000], held1 0.4200 [0.4200, 0.4200], marked 0.2500 [0.2500, 0.2500]; free cross_u 0.0850 [0.0810, 0.0890], own_u 0.5000 [0.5000, 0.5000]; free - held cross_u 0.0200 [0.0200, 0.0200]
+   VERDICT_E5 exit 0
+planted answers reproduced to 1e-6: C_T1, C_T2, N_T4, the own falls, free - held; readings {"green": ["cause 1 refuted", "the channel is the other positions (holds)", "not separated", "reported, no rule: cause 5 not argued against (gemma's median member write is below Olmo's)"], "t4_high": "the construction is not the difference", "t4_low": "the construction is the difference", "t1_low": "cause 1 holds", "t1_mid": "not separated"}
+   FAILING_INPUT hold_shifted: gate t12.held_identity failed, as it must; readings cancelled
+   FAILING_INPUT known_excluded: gate t12.known_number failed, as it must; readings cancelled
+   FAILING_INPUT nonfinite_inf: gate t12.nonfinite failed, as it must; readings cancelled
+   FAILING_INPUT room_t1_identity: gate t12.room_T1 failed, as it must; readings cancelled
+   FAILING_INPUT room_t2_identity: gate t12.room_T2 failed, as it must; readings cancelled
+   FAILING_INPUT samples_missing: gate t12.samples failed, as it must; readings cancelled
+   FAILING_INPUT t4_completeness_wrong_layer: gate t4.completeness failed, as it must; readings cancelled
+   FAILING_INPUT t4_identity_one: gate t4.identity failed, as it must; readings cancelled
+   FAILING_INPUT t4_known_wrong: gate t4.known_activation failed, as it must; readings cancelled
+   FAILING_INPUT t4_own_other: gate t4.own_fall failed, as it must; readings cancelled
+   FAILING_INPUT t4_planted_same_layer: gate t4.planted failed, as it must; readings cancelled
+   FAILING_INPUT t4_random_is_own: gate t4.random_matched failed, as it must; readings cancelled
+   FAILING_INPUT t4_resample_2abar: gate t4.resample_known failed, as it must; readings cancelled
+   FAILING_INPUT t4_samples_missing: gate t4.samples failed, as it must; readings cancelled
+   FAILING_INPUT t5_abar_half: gate t5.t5_capture failed, as it must; readings cancelled
+EXITS: {"green": 0, "t4_high": 0, "t4_low": 0, "t1_low": 0, "t1_mid": 0, "incomplete": 5, "known_off": 3, "failing_input_does_not_fail": 1, "room_T1_0.1": 4, "hold_shifted": 4, "known_excluded": 3, "nonfinite_inf": 4, "room_t1_identity": 4, "room_t2_identity": 4, "samples_missing": 4, "t4_completeness_wrong_layer": 3, "t4_identity_one": 4, "t4_known_wrong": 3, "t4_own_other": 4, "t4_planted_same_layer": 4, "t4_random_is_own": 4, "t4_resample_2abar": 4, "t4_samples_missing": 4, "t5_abar_half": 3}
+FIGURE: FIG_E5 /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/9b12fe90-628d-48c7-977a-bba6e4969df4/scratchpad/dry5/figures/fig_e5.png /private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/9b12fe90-628d-48c7-977a-bba6e4969df4/scratchpad/dry5/figures/fig_e5.svg
+INSTRUMENTS_DRYRUN_E5_OK
