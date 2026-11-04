@@ -212,6 +212,29 @@
   "index_source": "https://huggingface.co/allenai/MolmoAct2-LIBERO-LeRobot/resolve/f0c5a9567c2b72faadec901e16e055c8b098c2f5/model.safetensors.index.json -> HTTP 404",
   "revision": "f0c5a9567c2b72faadec901e16e055c8b098c2f5"
  },
+ "allenai/OLMo-2-1124-7B": {
+  "config": {
+   "architectures": [
+    "Olmo2ForCausalLM"
+   ],
+   "auto_map": false,
+   "dtype": "float32",
+   "hidden": 4096,
+   "model_type": "olmo2",
+   "n_layers": 32,
+   "params_b_from_index": 7.2986,
+   "quantized": false,
+   "text_model_type": "olmo2",
+   "tie": false,
+   "total_size": 29194469376,
+   "transformers_version": "4.47.0",
+   "vocab": 100352
+  },
+  "config_sha256": "f1e210de0ba704c579768c154bf57e36e170868ffecb060a6e0d3f2e6b0b9710",
+  "config_source": "https://huggingface.co/allenai/OLMo-2-1124-7B/resolve/7df9a82518afdecae4e8c026b27adccc8c1f0032/config.json",
+  "index_source": "https://huggingface.co/allenai/OLMo-2-1124-7B/resolve/7df9a82518afdecae4e8c026b27adccc8c1f0032/model.safetensors.index.json",
+  "revision": "7df9a82518afdecae4e8c026b27adccc8c1f0032"
+ },
  "cais/Zephyr_RMU": {
   "config": {
    "architectures": [

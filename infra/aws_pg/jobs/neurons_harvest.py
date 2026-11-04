@@ -54,7 +54,7 @@ def download(repo: str, revision: str) -> tuple[str, str, dict]:
     return local, rec["sha"], rec
 
 
-def main():
+def parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--model-key", required=True)
@@ -73,7 +73,11 @@ def main():
     ap.add_argument("--wikitext-parity", type=float, default=None)
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--window", type=int, default=2048)
-    a = ap.parse_args()
+    return ap
+
+
+def main():
+    a = parser().parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
