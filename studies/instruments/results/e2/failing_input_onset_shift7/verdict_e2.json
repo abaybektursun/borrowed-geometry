@@ -1,11 +1,11 @@
 {
  "inputs": {
-  "bank": "studies/instruments/results/e2/bank",
+  "bank": "/Users/abaybektursun/projects/interp_research/studies/instruments/results/e2/bank",
   "items_sha256": "5e297bc722a302b57f91e8a98ebc9595b0c851e302a8ef4f41102191141009d8",
   "failing_input": "onset_shift7",
   "n_boot": 2000,
   "seed": 0,
-  "git": "477797e5b",
+  "git": "05414acf1",
   "spec": "studies/instruments/SPEC_instruments.md \u00a74; amendments 10-14, 30-32"
  },
  "exit": 4,
@@ -743,19 +743,20 @@
     "boxed": 0.04666666666666667,
     "n_new_median": 8192.0,
     "onset_first_km": {
-     "median": 4847.0,
+     "median": 4752.0,
      "reached": true,
      "n": 300,
      "n_events": 228,
      "cap": 8192
     },
     "onset_second_km": {
-     "median": 4863.0,
+     "median": 4771.0,
      "reached": true,
      "n": 300,
      "n_events": 228,
      "cap": 8192
     },
+    "onset_first_km_boot_not_reached": 0.0,
     "km_first": {
      "t": [
       106.0,
@@ -1245,6 +1246,7 @@
      "n_events": 133,
      "cap": 8192
     },
+    "onset_first_km_boot_not_reached": 0.974,
     "km_first": {
      "t": [
       233.0,
@@ -1578,6 +1580,7 @@
      "n_events": 136,
      "cap": 8192
     },
+    "onset_first_km_boot_not_reached": 0.94,
     "km_first": {
      "t": [
       210.0,
@@ -1900,19 +1903,20 @@
     "boxed": 0.11666666666666667,
     "n_new_median": 8192.0,
     "onset_first_km": {
-     "median": 7926.0,
+     "median": 7861.0,
      "reached": true,
      "n": 300,
      "n_events": 157,
      "cap": 8192
     },
     "onset_second_km": {
-     "median": 7947.0,
+     "median": 7885.0,
      "reached": true,
      "n": 300,
      "n_events": 157,
      "cap": 8192
     },
+    "onset_first_km_boot_not_reached": 0.1895,
     "km_first": {
      "t": [
       92.0,
@@ -2269,19 +2273,20 @@
     "boxed": 0.10666666666666667,
     "n_new_median": 8192.0,
     "onset_first_km": {
-     "median": 5911.0,
+     "median": 5908.0,
      "reached": true,
      "n": 300,
      "n_events": 201,
      "cap": 8192
     },
     "onset_second_km": {
-     "median": 5944.0,
+     "median": 5930.0,
      "reached": true,
      "n": 300,
      "n_events": 201,
      "cap": 8192
     },
+    "onset_first_km_boot_not_reached": 0.0,
     "km_first": {
      "t": [
       106.0,
@@ -2736,19 +2741,20 @@
     "boxed": 0.13666666666666666,
     "n_new_median": 8192.0,
     "onset_first_km": {
-     "median": 7886.0,
+     "median": 7868.0,
      "reached": true,
      "n": 300,
      "n_events": 152,
      "cap": 8192
     },
     "onset_second_km": {
-     "median": 7931.0,
+     "median": 7890.0,
      "reached": true,
      "n": 300,
      "n_events": 152,
      "cap": 8192
     },
+    "onset_first_km_boot_not_reached": 0.3905,
     "km_first": {
      "t": [
       297.0,
@@ -3116,6 +3122,7 @@
      "n_events": 115,
      "cap": 8192
     },
+    "onset_first_km_boot_not_reached": 1.0,
     "km_first": {
      "t": [
       141.0,
@@ -3398,19 +3405,20 @@
     "boxed": 0.1,
     "n_new_median": 8192.0,
     "onset_first_km": {
-     "median": 4965.0,
+     "median": 4959.0,
      "reached": true,
      "n": 300,
      "n_events": 200,
      "cap": 8192
     },
     "onset_second_km": {
-     "median": 4985.0,
+     "median": 4981.0,
      "reached": true,
      "n": 300,
      "n_events": 200,
      "cap": 8192
     },
+    "onset_first_km_boot_not_reached": 0.0,
     "km_first": {
      "t": [
       301.0,
@@ -3859,19 +3867,20 @@
     "boxed": 0.11666666666666667,
     "n_new_median": 8192.0,
     "onset_first_km": {
-     "median": 5154.0,
+     "median": 5140.0,
      "reached": true,
      "n": 300,
      "n_events": 204,
      "cap": 8192
     },
     "onset_second_km": {
-     "median": 5184.0,
+     "median": 5182.0,
      "reached": true,
      "n": 300,
      "n_events": 204,
      "cap": 8192
     },
+    "onset_first_km_boot_not_reached": 0.0,
     "km_first": {
      "t": [
       175.0,

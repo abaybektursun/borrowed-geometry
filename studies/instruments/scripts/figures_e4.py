@@ -6,8 +6,9 @@
 Panel a: I under zero (the collateral ratio, cross fall over own fall on side A) against s_proxy, one dot per live case, coloured by layer band.
 Panel b: the same against s_true. On both: the program's fit at T_15 (I = 0.08 + 1.45 s, SPEC10) drawn as a dashed line; the no-forecast null
 (I flat at its median) as a dotted line; the new least-squares fit of I on that panel's s with its 95% band (bootstrap over neurons, 2,000 draws,
-seed 0, as the verdict's intervals). Titles state r with its interval and the rule's reading; a cancelled verdict is stamped. A verdict whose
-items are not the committed e4_items.json is stamped DRY RUN.
+seed 0, as the verdict's intervals). Titles state r with its interval and the rule's reading; panel b's title adds R2's criteria read on the
+mean-value fit (reported R2_under_mean, beside the zero reading; READ_e4 item 5); a cancelled verdict is stamped. A verdict whose items are not
+the committed e4_items.json is stamped DRY RUN.
 """
 import argparse
 import hashlib
@@ -85,8 +86,11 @@ def main():
     fig, ax = plt.subplots(1, 2, figsize=(12.5, 5.4))
     panel(ax[0], pts, "s_proxy", "s_proxy: shared fraction of the two proxy top-50 sets (weights x mean |a| x s_l)", R["R1"],
           "R1: " + R["R1"]["reading"].replace("EXPLORATORY: ", ""))
+    m2 = rp["R2_under_mean"]
     panel(ax[1], pts, "s_true", "s_true: shared fraction of D'(A) and D'(B) (attribution top 50, B_t excluded)", rp["r_zero_s_true"],
-          "R2: " + R["R2"]["reading"].replace("EXPLORATORY: ", ""))
+          "R2 (zero): " + R["R2"]["reading"].replace("EXPLORATORY: ", "") + f"\nbeside, under the mean: I = {m2['intercept']['point']:.3f} "
+          f"[{m2['intercept']['lo']:.3f}, {m2['intercept']['hi']:.3f}] + {m2['slope']['point']:.3f} [{m2['slope']['lo']:.3f}, {m2['slope']['hi']:.3f}] s:\n"
+          + m2["reading"].replace("EXPLORATORY: ", ""))
     ax[0].legend(frameon=False, fontsize=8, loc="upper left", labelcolor=INK)
     head = ("DRY RUN (fabricated bank). " if dry else "") + "EXPLORATORY (amendment 40: Ward partition chosen after E3's unblinding). "
     fig.suptitle(head + f"\nE4: does the shared-driver fraction forecast the collateral ratio? R1 {R['R1']['reading'].replace('EXPLORATORY: ', '')}; "

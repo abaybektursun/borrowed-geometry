@@ -32,7 +32,8 @@ Rules (§4.4). rep_a = the mean rep flag over the 300 problems; R_a = rep_base -
 0) shared by every arm, so differences and ratios are paired; 2.5 and 97.5 percentiles of the finite draws.
   R1 R_E's interval above 0.15 -> the rules below are read; otherwise every rule is cancelled.
   R2 Q = R_P64 / R_E (draws with R_E = 0 dropped, counted): above 0.8 holds; entirely below refuted; else not separated.
-  R3 R_P64 - max(R_D, R_A): above 0.05 holds; entirely below 0 refuted; else not separated.
+  R3 R_P64 - max(R_D, R_A), the max taken per draw; the better single factor (larger point R) is named beside it: above 0.05 holds;
+     entirely below 0 refuted; else not separated.
   R4 R_E - R_D: entirely below 0.05 the direction suffices; entirely above 0.10 refuted; else not separated.
   R5 R_P16, R_P64, R_P256 and delta loss: refuted when R_P256 <= R_P64 or dloss_P256 <= dloss_P64 (points).
   R6 R_KL - R_norm: above 0 holds; entirely below 0 refuted; else not separated.
@@ -40,8 +41,10 @@ Rules (§4.4). rep_a = the mean rep flag over the 300 problems; R_a = rep_base -
 Reported: the power rule (pilot paired SD of base and E rep flags, projected half-width at n = 300 against 0.08); stability (amendment 10,
 recomputed from rankings.npz: Spearman over all columns per block of P on the two halves, top-64 overlap of 128); recovery per sign (amendment
 30); A3/A4 per arm: R, delta loss and KL (bootstrap over windows), R / delta loss, accuracy (censored at 8,192, amendment 13), the
-Kaplan-Meier onset median for both definitions (amendment 11) with the curves; the pilot's base and E batches against the full run's first
-batch (same seed and problems).
+Kaplan-Meier onset median for both definitions (amendment 11) with the curves; the median is the first event time whose survival, computed
+in exact fractions (fractions.Fraction, instruments_e2.kaplan_meier_median), is <= 1/2: the float product lands at 0.5000000000000012 where
+the survival is exactly 1/2 and took the next onset (READ_e2 item 5); per arm the share of the shared bootstrap matrix's draws in which the
+first-onset median is not reached (READ_e2 item 6); the pilot's base and E batches against the full run's first batch (same seed and problems).
 Exit: 5 incomplete bank (nothing written when rank, collateral or pilot is missing; written with the rules that can be read when a gen arm
 is missing or incomplete); 1 a failing input that does not fail; 3 the known number does not reproduce; 4 a cancelled rule or a failed gate;
 0 a full read. Under --failing-input the outputs go to <out>/failing_input_<name>/.
@@ -297,7 +300,8 @@ def main():
     def r3():
         d = Rb["P64"] - np.maximum(Rb["D"], Rb["A"])
         iv = E.interval(d, q)
-        return {"value": Rv["P64"] - max(Rv["D"], Rv["A"]), **iv, "lines": [L["R3_holds"], L["R3_refuted"]],
+        return {"expr": "R_P64 − max(R_D, R_A)", "better_single_factor": "D" if Rv["D"] >= Rv["A"] else "A",
+                "value": Rv["P64"] - max(Rv["D"], Rv["A"]), **iv, "lines": [L["R3_holds"], L["R3_refuted"]],
                 "reading": side3(iv, L["R3_holds"], L["R3_refuted"], ("H_product holds", "H_product refuted", "not separated"))}
 
     def r4():
@@ -352,6 +356,8 @@ def main():
                         "boxed": float(np.mean([r["boxed"] for r in rr])), "n_new_median": float(np.median([r["n_new"] for r in rr])),
                         "onset_first_km": IE.kaplan_meier_median([r["onset_first"] for r in rr], cap),
                         "onset_second_km": IE.kaplan_meier_median([r["onset_second"] for r in rr], cap),
+                        "onset_first_km_boot_not_reached": float(np.mean([IE.kaplan_meier_median([rr[i]["onset_first"] for i in row], cap)["median"] is None
+                                                                          for row in Mb])),
                         "km_first": IE.kaplan_meier([r["onset_first"] for r in rr], cap)})
             if x != "base" and done["base"]:
                 row.update({"R": Rv[x], "R_interval": E.interval(Rb[x], q)})
@@ -396,14 +402,17 @@ def main():
     for g14, k in zip(GRID_14, ("R1", "R2", "R3", "R4", "R5", "R6")):
         x = rules[k]
         o = f"{fmt(x.get('value'))} [{fmt(x.get('lo'))}, {fmt(x.get('hi'))}]" if "lo" in x else json.dumps(jsonable(x.get("R", x.get("why", ""))))
+        o = f"{x['expr']} (better single factor {x['better_single_factor']}) {o}" if "expr" in x else o
         rows.append(g14[:-len("| | |")] + f"| {o} | {x['reading']} |")
-    rows += ["", "| arm | rep [95%] | R [95%] | Δloss | KL | accuracy | onset median (first; second) |", "|---|---|---|---|---|---|---|"]
+    rows += ["", "| arm | rep [95%] | R [95%] | Δloss | KL | accuracy | onset median (first; second) | first-onset median not reached, share of draws |",
+             "|---|---|---|---|---|---|---|---|"]
     for x in ARMS:
         r = per_arm[x]
         if r["complete"]:
             rows.append(f"| {x} | {fmt(r['rep'])} [{fmt(r['rep_interval']['lo'])}, {fmt(r['rep_interval']['hi'])}] | "
                         f"{fmt(r.get('R'))} [{fmt(r.get('R_interval', {}).get('lo'))}, {fmt(r.get('R_interval', {}).get('hi'))}] | {fmt(r.get('delta_loss'), 4)} | "
-                        f"{fmt(r.get('kl'), 4)} | {fmt(r['accuracy'])} | {r['onset_first_km']['median']}; {r['onset_second_km']['median']} |")
+                        f"{fmt(r.get('kl'), 4)} | {fmt(r['accuracy'])} | {r['onset_first_km']['median']}; {r['onset_second_km']['median']} | "
+                        f"{fmt(r['onset_first_km_boot_not_reached'])} |")
     (out / "GRID_e2.md").write_text("\n".join(rows) + "\n")
 
     for g, x in G.items():
@@ -412,7 +421,10 @@ def main():
     for k, x in rules.items():
         val = (f"{fmt(x['value'])} [{fmt(x['lo'])}, {fmt(x['hi'])}]" if "lo" in x else
                f"R {json.dumps({a: round(v, 3) for a, v in x['R'].items()})}, dloss {json.dumps({a: round(v, 5) for a, v in x['delta_loss'].items()})}" if "R" in x else "")
+        val = f"{x['expr']} (better single factor {x['better_single_factor']}) {val}" if "expr" in x else val
         print(f"RULE {k}: {val} -> {x['reading']}" + (f" ({x['why']})" if "why" in x else ""))
+    print("ONSET first-occurrence Kaplan-Meier median (exact), share of draws not reached: " +
+          "; ".join(f"{x} {per_arm[x]['onset_first_km']['median']} ({per_arm[x]['onset_first_km_boot_not_reached']:.3f})" for x in ARMS if per_arm[x]["complete"]))
     print(f"H_boring: {boring}; recovery P64 and E {rec_n} of 128 (null 8.7 [4, 13]); stability top-64 overlap {stab['top_overlap']['total']}, "
           f"Spearman {[round(s, 3) for s in stab['spearman_per_block']]}; power half-width {pw['halfwidth']:.3f} (line {R['power']['line']})")
     print(why)
