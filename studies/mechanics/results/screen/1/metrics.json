@@ -1,0 +1,583 @@
+{
+ "spec": "studies/mechanics/SPEC_mechanics.md",
+ "status": "done",
+ "started_utc": "2026-11-04T19:50:48Z",
+ "pg_git_sha": "05083f6867b2",
+ "plan": {
+  "n_seq": 512,
+  "half": 128,
+  "n_narrow": 2048,
+  "min_occ": 20,
+  "n_nat": 256,
+  "n_bins": 8,
+  "top_heads": 8,
+  "family_cap": 300,
+  "random_n": 300,
+  "r_line": 0.3,
+  "floors": {
+   "E": 0.2
+  },
+  "null_q": 0.999,
+  "n_id": 64,
+  "batch": 32,
+  "known_ctx": 16,
+  "known_batch": 4,
+  "known_tol": 0.05,
+  "id_tol": 1e-06,
+  "detector_line": 0.3,
+  "hw": 2048,
+  "n_top_excl": 1000,
+  "early": 16,
+  "f_line": 3.0,
+  "n_copy_rand": 32
+ },
+ "seeds": {
+  "rep": 0,
+  "A": 1,
+  "B": 2,
+  "narrow": 3,
+  "natural": 4,
+  "random_set": 5,
+  "bin_perm": 10,
+  "label_perm": 11,
+  "random_heads": 12,
+  "known_poles": 13,
+  "shuffle": 14,
+  "copy_rand": 15
+ },
+ "n_layers": 32,
+ "width": 11008,
+ "n_heads": 32,
+ "head_dim": 128,
+ "bos": 100257,
+ "attn": "eager",
+ "dtype": "torch.bfloat16",
+ "vocab": {
+  "n_nonspecial": 100256,
+  "n_zero_count": 8305,
+  "n_top_excluded": 999,
+  "n_top": 1000,
+  "n_top_special": 1,
+  "n_sampling": 90952,
+  "top_count_cut": 5371,
+  "min": 5,
+  "max": 100255,
+  "rule": "ids below len(tok), not added tokens, non-zero count in the corpus tokens.npy, not among its n_top most frequent ids (amendment 5)"
+ },
+ "bank": {
+  "revision": "373bad25002f1624757a73235c5ca844c6375c25",
+  "branch": "stage1-step1413814",
+  "tokens_sha256": "2aca80ca6537f46b8f60a550b4a3f2f13be2d18c5402be8f1af5c00caa86f531",
+  "n_windows": 10044,
+  "window": 2048,
+  "bos_id": 100257
+ },
+ "t": "T_15",
+ "revision": "stage1-step1413814",
+ "sha": "373bad25002f1624757a73235c5ca844c6375c25",
+ "download": {
+  "repo": "allenai/Olmo-3-1025-7B",
+  "branch": "stage1-step1413814",
+  "sha": "373bad25002f1624757a73235c5ca844c6375c25",
+  "bytes": 14605764269,
+  "seconds": 130.8,
+  "MB_per_s": 111.6,
+  "xet_disabled": null
+ },
+ "download_corpus_bank_s": 140.5,
+ "load_s": 101.8,
+ "corpus": "s3://pg-lineage-769063704696/results/mdl/neurons/w1/q4b/1/out/corpus/corpus",
+ "bank_src": "s3://pg-lineage-769063704696/results/neurons/w3/grid/1/out/t15_step1413814",
+ "device_name": "NVIDIA L40S",
+ "transformers": "5.9.0",
+ "torch": "2.12.0+cu130",
+ "cuda": "13.0",
+ "gpu_memory_total_gb": 47.667740672,
+ "driver": "595.71.05",
+ "timing_s": {
+  "weights": 21.0,
+  "scale": 0.0,
+  "known": 21.7,
+  "identity": 1.7,
+  "ablation_identity": 9.4,
+  "pass_repeated": 30.7,
+  "pass_A_B": 37.1,
+  "pass_narrow": 32.3,
+  "pass_natural": 9.8,
+  "signatures": 1.7,
+  "ablation": 55.8,
+  "detector": 0.1,
+  "families": 4.0,
+  "contexts": 18.3,
+  "samples": 0.2,
+  "run": 243.9
+ },
+ "tokens_forwarded": 1120352,
+ "forwards": 144,
+ "gates": {
+  "scale": {
+   "field": "stats/layer_<L>.npz q999 [W, 2] (per pole); s_k = the larger of the two (amendment 1); zero or non-finite excluded",
+   "n_read": 352256,
+   "n_expected": 352256,
+   "n_excluded": 0,
+   "excluded": [],
+   "median_s": 0.4466835856437683,
+   "pass": true,
+   "failing_input": null,
+   "scale_known": {
+    "median_exceedance": 0.0006587009803921569,
+    "mean_exceedance": 0.0006910492827019298,
+    "expected_at_most": 0.0010000000000000009,
+    "rule": "share of natural tokens (harvest window positions 1..255) with |a| > s_k, median and mean over neurons; reported (s is the larger pole's 99.9th percentile at a bin's upper edge, so the share runs below 0.001)"
+   },
+   "nan_at_excluded": true
+  },
+  "known_activation": {
+   "value": 0.0034184715939767287,
+   "tol": 0.05,
+   "pass": true,
+   "failing_input": {
+    "input": "the next pole's bank (cyclic)",
+    "value": 0.9782176291143853
+   },
+   "failing_input_failed": true,
+   "rule": "median over 3 poles of median |a_job - topk.a| / median |topk.a| at 16 top contexts, full harvest-window prefix, BOS first",
+   "e1b_ratio": 0.0026360566234701647,
+   "e1b_rule": "median |diff| / max |topk.a| (E1b's units, line 1e-2), reported",
+   "per_pole": {
+    "L02N9862+": {
+     "ratio": 0.003103919738224818,
+     "wrong_ratio": 0.9782176291143853,
+     "e1b_ratio": 0.002326155944481792
+    },
+    "L16N9519+": {
+     "ratio": 0.0034184715939767287,
+     "wrong_ratio": 0.6181252133664041,
+     "e1b_ratio": 0.0026360566234701647
+    },
+    "L30N9023+": {
+     "ratio": 0.006521154694002622,
+     "wrong_ratio": 118.41478754060694,
+     "e1b_ratio": 0.005086747593892426
+    }
+   },
+   "n_ctx": 16
+  },
+  "identity": {
+   "value": 0.0,
+   "tol": 1e-06,
+   "pass": true,
+   "failing_input": {
+    "input": "neuron (16, 0) written: + s_k at every position",
+    "value": 0.013321314102564102
+   },
+   "failing_input_failed": true,
+   "rule": "max |logits hooked - unhooked| / max |unhooked| over 2 repeated rows; hooks: every down_proj tap, every attention tap, the ablation hook with zero heads, the copying-score tap on o_proj"
+  },
+  "ablation_identity": {
+   "value": 0.0,
+   "tol": 0.0,
+   "pass": true,
+   "failing_input": {
+    "input": "all 32 heads of layer 8 ablated",
+    "value": 0.9595494754450237
+   },
+   "failing_input_failed": true,
+   "n_rows": 64,
+   "rule": "max over valid neurons of |E(zero heads ablated) - E(unablated)| on the first n_id repeated rows (batches as in the passes), units of s"
+  },
+  "detector": {
+   "top_head": [
+    15,
+    5
+   ],
+   "top_neuron": [
+    12,
+    10523
+   ],
+   "line": 0.3,
+   "score": 0.9634490634004275,
+   "E_top": 1.8999998852899656,
+   "pass": true,
+   "failing_input": {
+    "input": "repeated row 0 with pass 2 shuffled (default_rng(14))",
+    "score": -0.0006866482887116511,
+    "E_top": 0.3138250887641933
+   },
+   "failing_input_failed": true,
+   "rule": "on repeated row 0: the top head's score (its attention half + i -> i + 1 minus its A mean) >= 0.3 and E of the top neuron > 0"
+  },
+  "samples": {
+   "lines": {
+    "sequence": 10,
+    "natural": 2,
+    "pole": 5
+   },
+   "want": {
+    "sequence": 10,
+    "natural": 2,
+    "pole": 5
+   },
+   "pass": true,
+   "path": "samples/mechanics.jsonl",
+   "named_neurons": {
+    "top_E": [
+     12,
+     10523
+    ],
+    "top_P": [
+     0,
+     6325
+    ],
+    "top_T": [
+     0,
+     10569
+    ],
+    "top_U": [
+     6,
+     4098
+    ],
+    "top_F": [
+     23,
+     4399
+    ]
+   },
+   "failing_input": "the file missing: every rule cancelled (the verdict)"
+  }
+ },
+ "selection": {
+  "lines": {
+   "E": 0.2,
+   "P": 0.060085542490607685,
+   "T": 0.01714770715787212,
+   "U": 0.017228685615553966,
+   "F": 3.0
+  },
+  "line_rule": "the 0.999 quantile over valid neurons of the null (E', P', T', U'), floors {'E': 0.2}; F: the fixed line 3.0",
+  "counts": {
+   "N_E": 1336,
+   "N_P": 19037,
+   "N_T": 352256,
+   "N_U": 327178,
+   "N_F": 12875,
+   "N_E_null": 0,
+   "N_P_null": 353,
+   "N_T_null": 353,
+   "N_U_null": 353,
+   "N_unexpected": 0,
+   "N_R_ge_line": 1739,
+   "N_valid": 352256
+  },
+  "family_sizes": {
+   "induction": 300,
+   "position": 300,
+   "token": 300,
+   "prevtoken": 300,
+   "first": 300,
+   "unexpected": 0,
+   "random": 300
+  },
+  "n_flagged_neurons": 1747,
+  "random_rule": "layer counts of the induction family by largest remainder (uniform when empty), neurons drawn without replacement outside it, default_rng(5)"
+ },
+ "updated_utc": "2026-11-04T19:54:52Z",
+ "weights": {
+  "rule": "w_norm = ||W_down[:, k]||; over the vocabulary of W_U w_k, fp32: wu_mean, wu_std_ratio (population std / w_norm), wu_skew (m3 / m2^1.5), wu_kurtosis (m4 / m2^2, normal = 3); _eff: the same for W_U (g_final * g_post * w_k), std / ||g_post * w_k||",
+  "tied_embeddings": false
+ },
+ "narrow": {
+  "n_ids": 2048,
+  "ids_kept": 2048,
+  "prev_kept": 2048,
+  "tokens_id": 131072,
+  "tokens_prev": 130560,
+  "count_min_median_max": [
+   37,
+   64.0,
+   94
+  ]
+ },
+ "heads": {
+  "induction": [
+   {
+    "layer": 15,
+    "head": 5,
+    "prefix": 0.958799795144134,
+    "copy": 0.007379154046186311,
+    "repeated": 0.9606905134897383,
+    "A": 0.0018907183456042455
+   },
+   {
+    "layer": 7,
+    "head": 5,
+    "prefix": 0.9222057613115462,
+    "copy": 0.00012900775013303614,
+    "repeated": 0.9271637447296627,
+    "A": 0.004957983418116494
+   },
+   {
+    "layer": 19,
+    "head": 26,
+    "prefix": 0.9029890961117214,
+    "copy": 0.053468302518621065,
+    "repeated": 0.9069473024398561,
+    "A": 0.0039582063281346875
+   },
+   {
+    "layer": 7,
+    "head": 26,
+    "prefix": 0.863271919507829,
+    "copy": 0.0009200119814594015,
+    "repeated": 0.8672654893663194,
+    "A": 0.003993569858490475
+   },
+   {
+    "layer": 23,
+    "head": 7,
+    "prefix": 0.7582314941618178,
+    "copy": 0.1782163086613236,
+    "repeated": 0.7621398199172247,
+    "A": 0.00390832575540694
+   },
+   {
+    "layer": 19,
+    "head": 18,
+    "prefix": 0.6292598119803837,
+    "copy": 0.030019463766086527,
+    "repeated": 0.6320385403103298,
+    "A": 0.002778728329946124
+   },
+   {
+    "layer": 13,
+    "head": 19,
+    "prefix": 0.6254220770465003,
+    "copy": 0.00029295469646149915,
+    "repeated": 0.6302875337146577,
+    "A": 0.004865456668157426
+   },
+   {
+    "layer": 12,
+    "head": 24,
+    "prefix": 0.5716731496273525,
+    "copy": 0.00011193940792913231,
+    "repeated": 0.5722785223098028,
+    "A": 0.0006053726824503096
+   }
+  ],
+  "negative_copy": [
+   {
+    "layer": 20,
+    "head": 15,
+    "prefix": 0.6244647142196458,
+    "copy": -0.013039066028907217,
+    "repeated": 0.6262371729290674,
+    "A": 0.001772458709421612
+   },
+   {
+    "layer": 26,
+    "head": 29,
+    "prefix": 0.6093457098754625,
+    "copy": -0.08342841026693812,
+    "repeated": 0.610062251015315,
+    "A": 0.0007165411398524329
+   },
+   {
+    "layer": 23,
+    "head": 17,
+    "prefix": 0.3464151270805843,
+    "copy": -0.0026664627673779495,
+    "repeated": 0.34764849950396826,
+    "A": 0.0012333724233839246
+   },
+   {
+    "layer": 22,
+    "head": 6,
+    "prefix": 0.32015632684268647,
+    "copy": -0.001988576300407528,
+    "repeated": 0.3215827941894531,
+    "A": 0.0014264673467666382
+   },
+   {
+    "layer": 22,
+    "head": 10,
+    "prefix": 0.3111292071758755,
+    "copy": -0.003484389321357357,
+    "repeated": 0.31252049642895896,
+    "A": 0.0013912892530834862
+   },
+   {
+    "layer": 9,
+    "head": 19,
+    "prefix": 0.2743164272535415,
+    "copy": -4.775511842956979e-06,
+    "repeated": 0.27568060254293775,
+    "A": 0.0013641752893962557
+   },
+   {
+    "layer": 27,
+    "head": 21,
+    "prefix": 0.24626670564923966,
+    "copy": -0.028864049937391695,
+    "repeated": 0.24713381509932258,
+    "A": 0.0008671094500829303
+   },
+   {
+    "layer": 16,
+    "head": 1,
+    "prefix": 0.14592079782769793,
+    "copy": -0.0007703355097139556,
+    "repeated": 0.1469191445244683,
+    "A": 0.0009983466967703803
+   }
+  ],
+  "random_bottom_half": [
+   {
+    "layer": 3,
+    "head": 5,
+    "prefix": 2.1998371396746326e-05,
+    "copy": 1.886437999479692e-05,
+    "repeated": 0.0035886159018864707,
+    "A": 0.0035666175304897244
+   },
+   {
+    "layer": 3,
+    "head": 11,
+    "prefix": 0.0003670737856910347,
+    "copy": -7.508128041092528e-05,
+    "repeated": 0.0049885837804703485,
+    "A": 0.004621509994779314
+   },
+   {
+    "layer": 8,
+    "head": 24,
+    "prefix": 0.00030082476044458067,
+    "copy": -3.3981445513842254e-05,
+    "repeated": 0.0014429464936256409,
+    "A": 0.0011421217331810602
+   },
+   {
+    "layer": 12,
+    "head": 6,
+    "prefix": 0.00036174342745826354,
+    "copy": 1.9337577225790316e-05,
+    "repeated": 0.0023636179310934885,
+    "A": 0.002001874503635225
+   },
+   {
+    "layer": 14,
+    "head": 6,
+    "prefix": -0.0010265629915964035,
+    "copy": 0.0010676682333019196,
+    "repeated": 0.0021728608343336317,
+    "A": 0.003199423825930035
+   },
+   {
+    "layer": 17,
+    "head": 15,
+    "prefix": -0.0007338547517382911,
+    "copy": 0.0003508423123431639,
+    "repeated": 0.0015048448528562272,
+    "A": 0.0022386996045945184
+   },
+   {
+    "layer": 20,
+    "head": 3,
+    "prefix": 0.0005056630997430705,
+    "copy": 0.0002838783886385642,
+    "repeated": 0.00460508040019444,
+    "A": 0.00409941730045137
+   },
+   {
+    "layer": 28,
+    "head": 16,
+    "prefix": 0.0003505741793011861,
+    "copy": -0.0022158906180904867,
+    "repeated": 0.0018950942016783213,
+    "A": 0.0015445200223771353
+   }
+  ],
+  "n_positive_copy": 575,
+  "rule": "prefix: mean attention weight from position half + i to i + 1 (i = 1..half-2) on the repeated set minus on A; copy: amendment 2 (mechanics.CopyScore); induction = top 8 by prefix among copy > 0; negative_copy = top 8 by prefix among copy < 0 (reported, ablated, no rule); random = 8 from the half of heads with the lowest prefix score"
+ },
+ "signatures": {
+  "E": {
+   "n_finite": 352256,
+   "median": -8.023244250583654e-06,
+   "p999": 0.3677260321493113
+  },
+  "E_null": {
+   "n_finite": 352256,
+   "median": 5.741091444701346e-08,
+   "p999": 0.006622836942549386
+  },
+  "P": {
+   "n_finite": 352256,
+   "median": 0.010806775839120146,
+   "p999": 0.2958874577586218
+  },
+  "P_null": {
+   "n_finite": 352256,
+   "median": 0.003168103403918716,
+   "p999": 0.060085542490607685
+  },
+  "T": {
+   "n_finite": 352256,
+   "median": 0.6270697623084613,
+   "p999": 0.9433488478172652
+  },
+  "T_null": {
+   "n_finite": 352256,
+   "median": 0.015606023028460037,
+   "p999": 0.01714770715787212
+  },
+  "U": {
+   "n_finite": 352256,
+   "median": 0.025869787060694274,
+   "p999": 0.26000463242539557
+  },
+  "U_null": {
+   "n_finite": 352256,
+   "median": 0.01564553092842793,
+   "p999": 0.017228685615553966
+  },
+  "R": {
+   "n_finite": 352256,
+   "median": 0.0426632116433394,
+   "p999": 0.4909819591815683
+  },
+  "R_nat": {
+   "n_finite": 352256,
+   "median": 0.05399305596151051,
+   "p999": 0.15551082800660562
+  },
+  "exceed_nat": {
+   "n_finite": 352256,
+   "median": 0.0006587009803921569,
+   "p999": 0.0025122549019607845
+  },
+  "E_early": {
+   "n_finite": 352256,
+   "median": -1.3177064115847979e-05,
+   "p999": 0.3340084067711461
+  },
+  "E_early_null": {
+   "n_finite": 352256,
+   "median": 8.961152698651673e-07,
+   "p999": 0.011686690638615728
+  },
+  "F": {
+   "n_finite": 352256,
+   "median": 1.5376047190605768,
+   "p999": 5.07276706308928
+  }
+ },
+ "contexts": {
+  "n_poles": 3494,
+  "n_contexts": 174700,
+  "window": "the 256 tokens ending at the marked token, inside its harvest window",
+  "text": "neurons_harvest.context: 64 before and 16 after, inside the document",
+  "repeat_rule": "the 3-gram (two preceding ids, marked id) occurs earlier in the window"
+ },
+ "memory_max_allocated_gb": 27.52430336,
+ "wall_s": 486.4
+}

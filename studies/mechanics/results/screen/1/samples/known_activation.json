@@ -1,0 +1,74 @@
+{
+ "L02N9862+": [
+  {
+   "rank": 0,
+   "tok": 14019805,
+   "doc": 9926,
+   "pos": 4807,
+   "before": "\u00a0\n  10. ^ \"Explotaci\u00f3n estad\u00edstica del Padr\u00f3n de Espa\u00f1oles Residentes en el Extranjero a 1 de enero de 2012\" (PDF).\u00a0\n  11. ^ \"Embassy of Spain in Guatemala City, Guatemala profile. Guatemala\" (PDF).",
+   "token": " exter",
+   "after": "iores.gob.es (in Spanish). exteriores.gob.es. Retrieved ",
+   "a_job": 0.29296875,
+   "a_bank": 0.29192402958869934
+  },
+  {
+   "rank": 1,
+   "tok": 5340561,
+   "doc": 3930,
+   "pos": 107,
+   "before": "1900306520118400325530006101509538007201570538003601642690005601678690008401734710004201818830007701860856003801937856003701975\u001ew10894\u001eNBER\u001e20151004200650.0\u001e151004s2004",
+   "token": " mau",
+   "after": "||||fs|||| 000 0 eng d\u001e1 \u001faSacer",
+   "a_job": 0.27734375,
+   "a_bank": 0.2784157395362854
+  }
+ ],
+ "L16N9519+": [
+  {
+   "rank": 0,
+   "tok": 14925863,
+   "doc": 10657,
+   "pos": 11,
+   "before": "\nAlso found in: Dictionary, Thesaurus,",
+   "token": " Medical",
+   "after": ", Legal, Idioms, Encyclopedia, Wikipedia.\nDragDragon (Runescape gaming",
+   "a_job": 13.0625,
+   "a_bank": 12.965133666992188
+  },
+  {
+   "rank": 1,
+   "tok": 5767648,
+   "doc": 4210,
+   "pos": 831,
+   "before": " magnetic field, everything is you. - L.H.\nMindfulness isn\u2019t inherently Eastern, just as electricity isn\u2019t inherently Western. Mindfulness is a quality of presence that\u2019s innate in all human beings. - Shamash Alidina\nA country that denies it, citizens, the opportunity to \"civil liberties\", better",
+   "token": " health",
+   "after": " care, schools, roads, electricity and water. Is a country on a brink",
+   "a_job": 12.0,
+   "a_bank": 12.015710830688477
+  }
+ ],
+ "L30N9023+": [
+  {
+   "rank": 0,
+   "tok": 1126360,
+   "doc": 990,
+   "pos": 3198,
+   "before": " webx meeting going to have all sorts of various types you can have your own accreditations there\u2019s a lot different types of content that find out worlds incorporates and it is a fraction of the price of the rivals which leads us to the 3rd thing that we love about it which is its marketing capability yeah it",
+   "token": "\u2019s",
+   "after": " incredibly cool so you can in fact construct your site using learn worlds you can likewise",
+   "a_job": 33.5,
+   "a_bank": 33.570926666259766
+  },
+  {
+   "rank": 1,
+   "tok": 6334648,
+   "doc": 4641,
+   "pos": 278,
+   "before": "Using Pictory AI can assist you enhance your brand name\u2019s social networks existence and get more traffic to your site. It likewise assists you increase your website\u2019s exposure by improving your search engine rankings.\n\nAmong the most reliable ways to boost your blog\u2019s rankings is by developing more video material. However, lots of marketers discover that",
+   "token": " producing",
+   "after": " top quality videos is time-consuming and challenging.\n\nOn the other hand, Pictory",
+   "a_job": 32.5,
+   "a_bank": 32.624942779541016
+  }
+ ]
+}
