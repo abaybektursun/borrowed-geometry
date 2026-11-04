@@ -668,3 +668,30 @@ Side O* and the mean of the two sides follow the same order (`verdict_e1.json` `
 **Reported (A3, A4).** Collateral Δloss (nats per token on 500 held-out windows) and KL to the base: E 0.0084 / 0.0150; D 0.0088 / 0.0133; A 0.0010 / 0.0078; P16 0.0085 / 0.0088; P64 0.0082 / 0.0149; P256 0.0117 / 0.0224; R_norm 0.0025 / 0.0034; R_KL 0.0146 / 0.0156. Effect per unit KL: A 30, R_norm 27, D 23, E 21, P64 17, P256 17, R_KL 5; the activation-only ranking reaches 0.24 at half of E's KL and an eighth of its loss. Accuracy, cap-censored at 8,192: base 0.046, E 0.110, D 0.113, A 0.106, P16 0.093, P64 0.123, P256 0.146, R_norm 0.093, R_KL 0.100. Kaplan–Meier median onset of the first repeated 10-gram: base 4,847 tokens, E not reached within the cap, P64 7,886. Recovery of the editor's 128 columns: P64 72 (the signed product under the editor's sign of u 86, the other sign 4), P256 106, D 49, A 47, P16 26 (index-matched null 8.7 [4, 13]); the product ranking is stable across halves (Spearman 0.88 and 0.82; top-64 overlap 106 of 128). The rebuilt E differs from the released edited tensor only by bf16 rounding (relative Frobenius 0.0012, under amendment 35's 1e-2).
 
 **What E2 says.** The editor's edit reproduces on the repetition share (0.32), and so does the direction-only ranking, which uses the weights and u alone (0.31); the product ranking at 64 columns is 0.25 and not separated from either; at 256 columns it exceeds the editor's effect (0.38) for 1.4 times the collateral; the activation-only ranking buys 0.24 for an eighth of the loss. Random columns give 0.08 to 0.09 whatever their realized change, so the attribution-ranked sets' effect is about four times a perturbation floor at the same KL, and a KL-matched random control is no stricter than a norm-matched one here. **Predictions scored (§4.5):** landed rep_base 0.76 in [0.50, 0.90]; R_E 0.32 in [0.15, 0.45]; recovery 72 in [40, 110]; R_P64 0.25 in [0.10, 0.40]; Q 0.80 in [0.5, 1.2]; R_A 0.24 in [−0.05, 0.25]; R_norm 0.09 in [−0.05, 0.15]; R_P16 0.09 in [0.0, 0.25]; R_P256 0.38 in [0.2, 0.5]; stability 106 in [60, 110]. Missed: R_D 0.31 above [0.00, 0.30]; R_KL 0.08 under the predicted 0.10 [0.0, 0.20] in direction (R_KL ≤ R_norm, the refuting observation of H_match); Δloss for P16 0.0085 against 0.005; accuracy base 0.05 against 0.10 and E 0.11 against 0.30 (cap-censored); onset base 4,847 against 600. The grid's E2 rows read: R1 read; R2 not separated; R3 not separated (predicted holds); R4 not separated (predicted refuted); R5 monotone; R6 not separated, under amendment 39, and cancelled under the frozen gate.
+
+## §14, filled once (2026-11-04 00:50 CST, 06:50Z; one row per rule; "predicted" is the row of §14 or the amendment that replaced it; E2's rows carry both the frozen gate's outcome and amendment 39's)
+
+| rule | predicted | outcome | reading |
+|---|---|---|---|
+| E0 R0 | low − deep 0.30 [0.10, 0.50] | gate coh failed (same-token 20 of 30); exploratory 0.197 [0.133, 0.259] | cancelled |
+| E0b (i), (ii) | 26 of 30; 0.93 | 27 of 30; 0.967 | reader stable; construction adopted |
+| E1 known number | 0.163, 0.065, 0.294 | 0.1630, 0.0666, 0.2944 | reproduced |
+| E1 R1 (H_value) | am. 21: D1 0.01 [−0.03, 0.05] → not separated or refuted | 0.041 [0.005, 0.084] | not separated |
+| E1 R1z, R1m | am. 21: G(zero) highest; G(median) ≈ G(mean) | 0.010 [−0.055, 0.079]; −0.006 [−0.017, 0.012] | not separated; refuted (median = mean); zero the lowest, not the highest |
+| E1 R2 (routes) | 0.00 [−0.04, 0.04] → agree | 0.128 [0.079, 0.177] | the routes do not agree |
+| E1 R3 | −0.01 [−0.05, 0.03] | zero −0.003; median +0.008; resample +0.068 | stable under zero and median; raised under resample |
+| E1 R4 | r 0.6 [0.3, 0.85], slope 0.7 | own r 0.77, slope 0.44; members r 0.29, predicted ≈ 0 | own landed; members missed |
+| E1b R5 gemma-3-4b-pt | G(mean) 0.08; holds | G(mean) 0.005 [−0.026, 0.042] | no term to remove (H_model refuted) |
+| E1b R5 Qwen3-4B-Base | G(mean) 0.06; holds | G(mean) 0.002 [−0.000, 0.005] | no term to remove |
+| E2 R1 (positive control) | R_E 0.30 → read | 0.317 [0.247, 0.383]; frozen room gate failed on its cut clause | cancelled (frozen); read (am. 39) |
+| E2 R2 (recipe) | Q 0.85 → not separated | 0.80 [0.61, 1.04] | not separated (am. 39) |
+| E2 R3 (product) | 0.10 → holds | −0.053 [−0.127, +0.023] | not separated (am. 39); predicted holds, missed |
+| E2 R4 (direction) | 0.15 → refuted | +0.010 [−0.057, +0.073] | not separated (am. 39); predicted refuted, missed |
+| E2 R5 (dose) | monotone | 0.090 < 0.253 < 0.377 | holds (am. 39) |
+| E2 R6 (match) | 0.05 → not separated | −0.013 [−0.083, +0.050] | not separated (am. 39); the sign against H_match |
+| E3 ceiling | ARI(s0, s1) 0.35 above null | 0.645 [0.615, 0.696] against 0.062 | passes |
+| E3 R1 (input vs token) | +0.03 → not separated | −0.004 [−0.040, +0.024] | not separated (Ward +0.155, exploratory) |
+| E3 R2 (held-out) | +0.05 → not separated | −0.117 [−0.142, −0.093] | refuted |
+| E3 R3 (reader) | am. 33: −0.05 → not separated | −0.154 [−0.193, −0.115] | driver sets less readable |
+| E4 R1 (exploratory) | r 0.5 → holds | 0.808 [0.759, 0.849] | holds (exploratory) |
+| E4 R2 (exploratory) | slope contains 1.45 | 0.040 + 1.553 [1.453, 1.671] s | does not generalize by 0.003 (exploratory) |

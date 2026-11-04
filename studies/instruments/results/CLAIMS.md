@@ -25,8 +25,13 @@
 | I21 | On multi-token sets alone the difference is −0.124 [−0.162, −0.086] | NOT SEPARATED at −0.10 | read item 13 |
 | I22 | E1b: the instrument works on gemma-3-4b-pt and Qwen3-4B-Base (own 0.647, 0.570; random ≈ 0) | HOLDS | `results/e1b/verdict_e1b.json` |
 | I23 | Neither model has a generic term (G(mean) 0.005 and 0.002; null ≈ 0.004 under every value); H_model refuted | REFUTED (H_model) | `results/e1b/verdict_e1b.json` R5 |
-| I24 | E2: the product ranking is stable across halves (overlap 106 of 128) and recovers 72 of the editor's 128 | PENDING (rank stage banked; verdict after the full run) | `results/instruments/e2/1/out/rank/metrics.json` (S3) |
-| I25 | E2: the editor's edit lowers the repetition share by 0.40 on the pilot's 50 problems | PENDING (full run) | `out/pilot/metrics.json` (S3) |
+| I24 | E2: the product ranking is stable across halves (overlap 106 of 128) and recovers 72 of the editor's 128 (null 8.7) | HOLDS | `results/e2/verdict_e2.json` reported |
+| I25 | E2: the frozen room gate fails on its cut clause (0.96); every rule cancelled under it | CANCELLED (frozen gate) | `results/e2/verdict_e2.json` |
+| I31 | E2 (am. 39): the editor's edit lowers the repetition share by 0.317 [0.247, 0.383]; the direction-only 64 by 0.307; R_E − R_D +0.010 [−0.057, +0.073] | NOT SEPARATED (R4) | `results/e2/read_fable/recount_e2_fable.txt` |
+| I32 | E2 (am. 39): Q = R_P64/R_E 0.80 [0.61, 1.04]; R_P64 − R_D −0.053 [−0.127, +0.023] | NOT SEPARATED (R2, R3) | same |
+| I33 | E2 (am. 39): the dose is monotone (0.090, 0.253, 0.377) and P256 exceeds the editor's effect | HOLDS (R5) | same |
+| I34 | E2 (am. 39): R_KL − R_norm −0.013 [−0.083, +0.050]; random columns give 0.08 to 0.09 at either realized change | NOT SEPARATED (R6) | same |
+| I35 | E2: the activation-only ranking gives 0.237 at Δloss 0.0010 (E 0.0084) | HOLDS (reported) | `results/e2/verdict_e2.json` per_arm |
 | I26 | E4 (exploratory, Ward clusters, zero with the global exclusion): the shared-driver fraction forecasts the collateral ratio, r(I, s_proxy) 0.808 [0.759, 0.849], r(I, s_true) 0.868 | EXPLORATORY (holds by its rule) | `results/e4/verdict_e4.json` R1 |
 | I27 | E4: the fit I = 0.040 + 1.553 s_true against the program's 0.08 + 1.45 (slope interval [1.453, 1.671]) | EXPLORATORY ("does not generalize" by 0.003 on the slope) | `results/e4/verdict_e4.json` R2 |
 | I28 | E4: the |ā| variant of the proxy predicts at 0.345; the side's own mean activations are what the proxy needs | EXPLORATORY | `results/e4/verdict_e4.json` reported |
