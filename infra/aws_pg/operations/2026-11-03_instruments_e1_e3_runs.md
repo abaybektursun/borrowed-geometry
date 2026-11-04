@@ -17,3 +17,8 @@ Launched from `../interp_research-reuse` (fast-forwarded to main `f676b7a67`; it
 | E2 manifest 2 (gen A, P16, P64) | `i-0352233af0767ae0e` | g6e.4xlarge (smaller types: no capacity in any AZ) | 2026-11-03T23:58Z (after four quota-limited attempts) | `results/instruments/e2/1_m2` | 210 min | at 2026-11-04T03:38:48Z | `instruments-freeze-2` |
 
 2026-11-03 23:50Z: E1b STATUS exit=0 after 1,555 s; orphan reaper `pg-reap-i-08d56bca76a5218ab` deleted. 2026-11-04 00:10Z: manifest 3 (gen P256, R_norm, R_KL) refused eight times on `VcpuLimitExceeded` (two g6e.4xlarge = the 32-vCPU G-family quota; g6e.2xlarge and xlarge have no capacity in any AZ); a background loop retries every three minutes until manifest 1 ends (about 01:45Z). The three manifests' expected billed time together is about 7 h; the quota, not the budget, sets the wall time.
+
+| E2 manifest 3 (gen P256, R_norm, R_KL) | `i-042d8bc52801b0e80` | g6e.2xlarge | 2026-11-04T03:09Z | `results/instruments/e2/1_m3` | 210 min | at 2026-11-04T06:48:18Z | `instruments-freeze-2` |
+| E4 (exploratory, Ward clusters; 277 cases) | `i-0071595cb32042ef6` | g6e.2xlarge | 2026-11-04T03:09Z | `results/instruments/e4/1` | 60 min | at 2026-11-04T04:19:16Z | `instruments-freeze-4x` |
+
+2026-11-04 03:00Z: manifest 1 STATUS exit=0 after 15,340 s (about 4.3 h billed); 03:07Z: manifest 2 STATUS exit=0 (about 3.2 h billed); both orphan reapers deleted. 03:09Z: manifest 3 and E4 launched on g6e.2xlarge instances (capacity available at that hour); the manifest-3 retry loop was stopped before the direct launch to avoid a double launch. Audit: 2 running, 2 reapers, clean.
