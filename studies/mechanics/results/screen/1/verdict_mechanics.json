@@ -1,0 +1,468 @@
+{
+ "spec": "studies/mechanics/SPEC_mechanics.md \u00a73, \u00a74, \u00a75, amendments 1 to 12, freeze decisions 13 to 18",
+ "git": "21a31d5052b5a4f45169103f7c2d652c1ca83896",
+ "script_sha256": "bbedd1174560b73223bc041cafa010149f0f48ad43698471938e32538f6980d8",
+ "bank": "studies/mechanics/results/screen/1",
+ "files_sha256": {
+  "metrics.json": "2014d1aa368055879c98a64f0f9d1862d9aee4b4f99a1827102f16edf5b97ad5",
+  "signatures.npz": "6ecae4ea099a2d95de51f143453a7ec2609743e961475e31349d04bab5a91a70",
+  "heads.npz": "7b191573d6f949b167c6dd9cac24d68366015207fd9fee58c8c5da8a267f6b50",
+  "families.json": "4d71a6da452c85c6985d70af244d6992c4b723f11237d76671a68ff8f09a45d6",
+  "flagged.npz": "1fccd24badeaf3cdab7d2efe971dc9f996325ddbb20fd8f347a531ab1b26269f",
+  "contexts/flags.npz": "294ef12c25c06bcc2f35c5eefd416a6f83d80ca45b6f2f1a4dc75cc9e5085c19"
+ },
+ "audit": {
+  "path": "studies/mechanics/inputs/audit_poles.json",
+  "sha256": "7cb482ec804e37248ea5d7ed7dae408395e15f40118569d0ef3de809f0b04fc1"
+ },
+ "floors_mode": "frozen",
+ "floors": {
+  "E": 0.2,
+  "P": 0.2,
+  "T": 0.1,
+  "U": 0.1
+ },
+ "failing_input": null,
+ "lines": {
+  "E": 0.2,
+  "P": 0.2,
+  "T": 0.1,
+  "U": 0.1,
+  "F": 3.0
+ },
+ "job_lines": {
+  "E": 0.2,
+  "P": 0.060085542490607685,
+  "T": 0.01714770715787212,
+  "U": 0.017228685615553966,
+  "F": 3.0
+ },
+ "counts": {
+  "N_E": 1336,
+  "N_P": 1077,
+  "N_T": 352073,
+  "N_U": 2939,
+  "N_F": 12875,
+  "N_unexpected": 0,
+  "N_any": 352198,
+  "N_E_null": 0,
+  "N_P_null": 9,
+  "N_T_null": 0,
+  "N_U_null": 0
+ },
+ "gates": {
+  "known_activation": true,
+  "identity": true,
+  "scale": true,
+  "ablation_identity": true,
+  "detector": true,
+  "samples": true
+ },
+ "failing_inputs_read_as_pass": {
+  "known_activation": false,
+  "identity": false,
+  "ablation_identity": false,
+  "detector": false,
+  "samples": false
+ },
+ "rules": {
+  "R1": {
+   "N_ind": 1336,
+   "line": 0.2,
+   "N_null_above_line": 0,
+   "N_early_above_line": 1052,
+   "N_early_null_above_line": 0,
+   "layer_histogram": [
+    0,
+    0,
+    0,
+    0,
+    5,
+    1,
+    1,
+    8,
+    32,
+    100,
+    160,
+    153,
+    157,
+    171,
+    152,
+    121,
+    82,
+    54,
+    25,
+    14,
+    7,
+    7,
+    7,
+    2,
+    4,
+    1,
+    3,
+    2,
+    7,
+    7,
+    18,
+    35
+   ],
+   "top_heads": [
+    [
+     15,
+     5
+    ],
+    [
+     7,
+     5
+    ],
+    [
+     19,
+     26
+    ],
+    [
+     7,
+     26
+    ],
+    [
+     23,
+     7
+    ],
+    [
+     19,
+     18
+    ],
+    [
+     13,
+     19
+    ],
+    [
+     12,
+     24
+    ]
+   ],
+   "top_head_layers": [
+    15,
+    7,
+    19,
+    7,
+    23,
+    19,
+    13,
+    12
+   ],
+   "first_head_layer": 7,
+   "share_at_or_after_first_head_layer": 0.9947604790419161,
+   "rule": "N_ind >= 50 holds; < 5 refuted; otherwise not separated (the MLP of layer l reads the attention of layer l, so 'after the first head' counts layers >= its layer)",
+   "reading_if_read": "holds",
+   "cancelled_by": [],
+   "reading": "holds",
+   "read": true
+  },
+  "R2": {
+   "n": 100,
+   "rule": "median of E_abl / E over the top 100 neurons above the E line: <= 0.5 holds, >= 0.75 refuted, otherwise not separated (read on the point median; amendment 9: the token route through the top 8 heads only)",
+   "median_ratio": {
+    "value": 0.7710180299590783,
+    "lo": 0.7060391142543221,
+    "hi": 0.8393821068283991,
+    "n": [
+     100
+    ],
+    "n_nan_draws": 0,
+    "n_boot": 2000,
+    "seed": 0
+   },
+   "random_heads": {
+    "value": 0.9803188282621278,
+    "lo": 0.9571710954639813,
+    "hi": 0.9938903786218474,
+    "n": [
+     100
+    ],
+    "n_nan_draws": 0,
+    "n_boot": 2000,
+    "seed": 0
+   },
+   "negative_copy_heads": {
+    "value": 0.9896230495749069,
+    "lo": 0.9809525188800712,
+    "hi": 1.0,
+    "n": [
+     100
+    ],
+    "n_nan_draws": 0,
+    "n_boot": 2000,
+    "seed": 0
+   },
+   "min_E_among_top": 0.5897932648658752,
+   "reading_if_read": "refuted",
+   "cancelled_by": [],
+   "reading": "refuted",
+   "read": true
+  },
+  "R3": {
+   "n_induction": 100,
+   "n_random": 300,
+   "n_induction_family": 300,
+   "rule": "median repeat rate (+ pole, its banked contexts) of the top 100 induction-family neurons above the frozen E line over the matched random family's median; interval above 2.0 holds, below 1.2 refuted, otherwise not separated",
+   "ratio": {
+    "value": 8.0,
+    "lo": 4.0,
+    "hi": 12.0,
+    "n": [
+     100,
+     300
+    ],
+    "n_nan_draws": 0,
+    "n_boot": 2000,
+    "seed": 0
+   },
+   "median_induction": {
+    "value": 0.16,
+    "lo": 0.11,
+    "hi": 0.24,
+    "n": [
+     100
+    ],
+    "n_nan_draws": 0,
+    "n_boot": 2000,
+    "seed": 0
+   },
+   "median_random": {
+    "value": 0.02,
+    "lo": 0.02,
+    "hi": 0.04,
+    "n": [
+     300
+    ],
+    "n_nan_draws": 0,
+    "n_boot": 2000,
+    "seed": 0
+   },
+   "beside": {
+    "minus_pole": {
+     "value": 2.5,
+     "lo": 1.25,
+     "hi": 7.000000000000001,
+     "n": [
+      100,
+      300
+     ],
+     "n_nan_draws": 0,
+     "n_boot": 2000,
+     "seed": 0
+    }
+   },
+   "reading_if_read": "holds",
+   "cancelled_by": [],
+   "reading": "holds",
+   "read": true
+  },
+  "R4": {
+   "difference": {
+    "value": 0.0,
+    "lo": 0.0,
+    "hi": 0.0,
+    "n": [
+     300
+    ],
+    "n_nan_draws": 0,
+    "n_boot": 2000,
+    "seed": 0
+   },
+   "share_not_understood": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n": [
+     300
+    ],
+    "n_nan_draws": 0,
+    "n_boot": 2000,
+    "seed": 0
+   },
+   "share_understood": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0,
+    "n": [
+     300
+    ],
+    "n_nan_draws": 0,
+    "n_boot": 2000,
+    "seed": 0
+   },
+   "n_poles_not_understood": 249,
+   "n_poles_understood": 351,
+   "n_neurons": 300,
+   "excluded_invalid_neurons": [],
+   "per_flag": {
+    "E": {
+     "not_understood": 0.0,
+     "understood": 0.0,
+     "difference": {
+      "value": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": [
+       300
+      ],
+      "n_nan_draws": 0,
+      "n_boot": 2000,
+      "seed": 0
+     }
+    },
+    "P": {
+     "not_understood": 0.0,
+     "understood": 0.0,
+     "difference": {
+      "value": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": [
+       300
+      ],
+      "n_nan_draws": 0,
+      "n_boot": 2000,
+      "seed": 0
+     }
+    },
+    "T": {
+     "not_understood": 1.0,
+     "understood": 1.0,
+     "difference": {
+      "value": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": [
+       300
+      ],
+      "n_nan_draws": 0,
+      "n_boot": 2000,
+      "seed": 0
+     }
+    },
+    "U": {
+     "not_understood": 0.01606425702811245,
+     "understood": 0.005698005698005698,
+     "difference": {
+      "value": 0.010366251330106751,
+      "lo": 0.0,
+      "hi": 0.032,
+      "n": [
+       300
+      ],
+      "n_nan_draws": 0,
+      "n_boot": 2000,
+      "seed": 0
+     }
+    },
+    "F": {
+     "not_understood": 0.05622489959839357,
+     "understood": 0.03418803418803419,
+     "difference": {
+      "value": 0.02203686541035938,
+      "lo": -0.016944255019128746,
+      "hi": 0.0638142065069568,
+      "n": [
+       300
+      ],
+      "n_nan_draws": 0,
+      "n_boot": 2000,
+      "seed": 0
+     }
+    },
+    "unexpected": {
+     "not_understood": 0.0,
+     "understood": 0.0,
+     "difference": {
+      "value": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": [
+       300
+      ],
+      "n_nan_draws": 0,
+      "n_boot": 2000,
+      "seed": 0
+     }
+    }
+   },
+   "rule": "share of poles with any flag (E, P, T, U above the frozen lines, F >= 3, or unexpected) among the not-understood poles minus among the understood poles (amendment 4), bootstrap over neurons; interval above 0 holds, below 0 refuted, otherwise not separated",
+   "reading_if_read": "not separated",
+   "cancelled_by": [],
+   "reading": "not separated",
+   "read": true
+  },
+  "R5": {
+   "labels": "studies/mechanics/results/screen/1/reader/labels.json",
+   "rule": "coherent share of induction sets minus matched random sets, bootstrap over neurons; interval below -0.15 holds, above 0.0 refuted, otherwise not separated",
+   "reading_if_read": "PENDING: no labels.json (the reader stage has not run)",
+   "cancelled_by": [],
+   "reading": "PENDING: no labels.json (the reader stage has not run)",
+   "read": false
+  }
+ },
+ "predictions": [
+  {
+   "quantity": "N_ind",
+   "prediction": "200 [50, 1,000], concentrated after the first induction head's layer",
+   "observed": 1336,
+   "in_range": false,
+   "also": "share at or after the first head's layer (7): 0.9947604790419161"
+  },
+  {
+   "quantity": "top induction heads' layers (amendment 3)",
+   "prediction": "spread over layers 2 to 24, the strongest below layer 16",
+   "observed": "layers [15, 7, 19, 7, 23, 19, 13, 12]; strongest (prefix, copy > 0) at layer 15",
+   "in_range": true
+  },
+  {
+   "quantity": "R2 median ratio",
+   "prediction": "0.4 [0.2, 0.7]",
+   "observed": 0.7710180299590783,
+   "in_range": false
+  },
+  {
+   "quantity": "R3 ratio",
+   "prediction": "4 [2, 10]",
+   "observed": 8.0,
+   "in_range": true
+  },
+  {
+   "quantity": "share of neurons with R >= 0.3",
+   "prediction": "0.15 [0.05, 0.40]",
+   "observed": 0.004936750545058139,
+   "in_range": false
+  },
+  {
+   "quantity": "unexpected neurons",
+   "prediction": "2,000 [200, 20,000]",
+   "observed": 0,
+   "in_range": false
+  },
+  {
+   "quantity": "R4 difference",
+   "prediction": "+0.10 [0.00, 0.25]",
+   "observed": 0.0,
+   "in_range": true
+  },
+  {
+   "quantity": "R5 difference",
+   "prediction": "-0.15 [-0.30, 0.00]",
+   "observed": "PENDING: no labels.json (the reader stage has not run)",
+   "in_range": null
+  },
+  {
+   "quantity": "first-positions family (amendment 11)",
+   "prediction": "300 [50, 2,000], mostly in layers 0 to 3",
+   "observed": 12875,
+   "in_range": false,
+   "also": "share in layers 0 to 3: 0.012815533980582524"
+  }
+ ],
+ "exit": 4,
+ "exit_reason": "rules not read: R5 PENDING: no labels.json (the reader stage has not run)",
+ "n_boot": 2000,
+ "seed": 0
+}
