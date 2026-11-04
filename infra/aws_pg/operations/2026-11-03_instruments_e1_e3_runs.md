@@ -26,3 +26,8 @@ Launched from `../interp_research-reuse` (fast-forwarded to main `f676b7a67`; it
 | E5 (T1 input hold, T2 marked-token write, T4 construction on Olmo, T5 member writes on three models) | `i-0762252be3d0877cc` | g6e.xlarge (2xlarge and 4xlarge had no capacity) | 2026-11-04T18:33:24Z | `results/instruments/e5/1` | 120 min | at 2026-11-04T20:43:23Z | `instruments-freeze-5` |
 
 2026-11-04 18:33Z: E5 launched on the user's instruction (12:00 CST) after the pre-registration (E5 section, amendment 43); weights for gemma-3-4b-pt and Qwen3-4B-Base synced from the S3 cache for T5; Olmo fetched in-job. Audit before launch: clean.
+
+| E6b (OLMo-2-1124-7B: harvest, items, E1b job) | `i-06c31116e736487e1` | g6e.xlarge (2xlarge and 4xlarge had no capacity) | 2026-11-04T20:12Z | `results/instruments/e6b/1` | 360 min | at 2026-11-05T02:22:55Z | `instruments-freeze-6` |
+| E6c (the marked-token instrument on the 150 cases) | pending | none launchable at 20:16Z (`InsufficientInstanceCapacity` on every type) | retry loop every 3 min | `results/instruments/e6c/1` | 60 min | | `instruments-freeze-6` |
+
+2026-11-04 20:16Z: E5's reaper deleted earlier; audit clean before the E6 launches. E6b landed on a g6e.xlarge (4 vCPU): if the harvest's bookkeeping is CPU-bound the run may exceed its 360-minute budget; a throughput check at about ten minutes decides whether to keep it or relaunch on a larger type (or on vast.ai per the user's note) when capacity returns.
