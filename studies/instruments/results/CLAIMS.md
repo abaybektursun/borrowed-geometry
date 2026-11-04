@@ -37,3 +37,4 @@
 | I28 | E4: the |ā| variant of the proxy predicts at 0.345; the side's own mean activations are what the proxy needs | EXPLORATORY | `results/e4/verdict_e4.json` reported |
 | I29 | E1b (read): gemma's outlier members carry a tail term (p95 0.235 → 0.060 with the exclusion) and a zero-value term (p95 0.711 unexcluded) | HOLDS | `results/e1b/read/READ_e1b.md` items 11, 12 |
 | I30 | E1: three unexcluded 95th percentiles (0.661, 0.449, 0.472) sit on a floating-point tie; exact 0.575, 0.445, 0.447 | HOLDS (correction) | `results/e1b/read/READ_e1b.md` item 18 |
+| I40 | E1b code audit: no bug (six hypotheses); the cross push on gemma is bidirectional (per-context 0.037, signed mean 0.003) and the term is indirect on every model (Olmo 47× its first-order value); Olmo keeps a BOS, so BOS is not the difference | HOLDS | `results/e1b/read/BUGCHECK_e1b.md` |

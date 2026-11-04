@@ -84,7 +84,7 @@ def main():
     olmo_note = "Olmo-3 at T_15 from results/e1/verdict_e1.json." if op.exists() else "Olmo-3 omitted: results/e1/verdict_e1.json is not on disk."
     fig.text(0.01, 0.035, "56 two-neuron planted pairs per model (a_plant = a_A + λ a_B; on gemma-3-4b-pt and Qwen3-4B-Base the sides are each neuron's own top-50 contexts from separate documents, on Olmo SPEC4's split at layers 5, 15 and 26; "
              "12 each), read on side J; m 50 direct-attribution sets through the model adapter; the value written into down_proj's input at every window "
-             f"position (Gemma's BOS left unwritten; Olmo and Qwen have none); resample = the mean over 4 seeded draws; intervals: 2,000 bootstrap draws over pairs, seed 0. {olmo_note} "
+             f"position (Olmo's and Gemma's BOS left unwritten; Qwen writes position 0); resample = the mean over 4 seeded draws; intervals: 2,000 bootstrap draws over pairs, seed 0. {olmo_note} "
              f"Exit {V['exit']} ({V['exit_reason']}).", fontsize=7.5, color=INK2, wrap=True)
     short = lambda q: str(pathlib.Path(q).relative_to(REPO)) if pathlib.Path(q).is_relative_to(REPO) else "/".join(pathlib.Path(q).parts[-4:])
     fig.text(0.01, 0.008, f"{short(V['inputs']['run'])} -> {short(vp)}; commit {V['inputs']['git']}", fontsize=7, color=INK2)
