@@ -1,0 +1,107 @@
+{
+ "m": 0.11022475826579249,
+ "m_definition": "the 95th percentile over frames of seed-floor / RGB-ceiling, primary units",
+ "ceiling_cell": "ceiling",
+ "gates": {
+  "G0": {
+   "name": "G0",
+   "verdict": "pass",
+   "value": 1.1920928955078125e-07,
+   "floor": 0.0,
+   "ceiling": 0.0001,
+   "detail": {
+    "n_frames": 120
+   }
+  },
+  "G4a": {
+   "name": "G4a",
+   "verdict": "pass",
+   "value": 24.086990941851894,
+   "floor": 1.0,
+   "ceiling": 3.0,
+   "detail": {
+    "ci95": [
+     21.74703830847843,
+     27.531661739189488
+    ],
+    "n_frames": 120
+   }
+  },
+  "G4b": {
+   "name": "G4b",
+   "verdict": "reduced",
+   "value": 1.6646183154315735,
+   "floor": 1.0,
+   "ceiling": 3.0,
+   "detail": {
+    "ci95": [
+     1.430146820246141,
+     1.9282321017873651
+    ],
+    "n_frames": 120
+   }
+  }
+ },
+ "room": {
+  "G4a_rgb_ceiling": {
+   "point": 24.086990941851894,
+   "ci95": [
+    21.74703830847843,
+    27.531661739189488
+   ],
+   "n": 120,
+   "statistic": "median",
+   "n_frames_used": 120
+  },
+  "G4b_depth_ceiling": {
+   "point": 1.6646183154315735,
+   "ci95": [
+    1.430146820246141,
+    1.9282321017873651
+   ],
+   "n": 120,
+   "statistic": "median",
+   "n_frames_used": 120
+  }
+ },
+ "rule1": {
+  "median_shuffle_over_ceiling": {
+   "point": 0.0008676719045497007,
+   "ci95": [
+    0.0008013414436269762,
+    0.0009757571273276784
+   ],
+   "n": 120,
+   "statistic": "median"
+  },
+  "m": 0.11022475826579249,
+  "median_const_over_ceiling": {
+   "point": 0.0027590106591849585,
+   "ci95": [
+    0.0025479129418852276,
+    0.0030008299231315204
+   ],
+   "n": 120,
+   "statistic": "median"
+  },
+  "median_ablation_over_ceiling": {
+   "point": 0.06369138175755501,
+   "ci95": [
+    0.059814997023227796,
+    0.07030634701375371
+   ],
+   "n": 120,
+   "statistic": "median"
+  },
+  "clears_margin": {
+   "shuffle": false,
+   "const": false,
+   "ablation": false
+  },
+  "read": false,
+  "read_positionally": false,
+  "spec_shuffle_only_read": false
+ },
+ "n_frames": 120,
+ "frozen_utc": "2026-09-09T07:37:42Z"
+}

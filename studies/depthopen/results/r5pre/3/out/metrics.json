@@ -1,0 +1,44 @@
+{
+ "cell": "depthopen_r5:released:camera",
+ "started_utc": "2026-09-09T22:39:41Z",
+ "stages": {
+  "env_base": {
+   "numpy": "2.4.6",
+   "torch": "2.12.0+cu130",
+   "torch_cuda_build": "13.0",
+   "torch_cuda_available": true,
+   "pyarrow": "24.0.0",
+   "robosuite": "1.4.0",
+   "mujoco": "3.8.1",
+   "hf_libero_pin": "hf-libero==0.1.4",
+   "numpy_pin": null,
+   "torch_numpy_bridge_ok": true,
+   "assets": {
+    "source": "s3_mirror",
+    "probe": "/opt/pg/venv/lib/python3.12/site-packages/libero/libero/assets/scenes/libero_tabletop_base_style.xml",
+    "asset_files": 586
+   }
+  }
+ },
+ "args": {
+  "out": "/work/out",
+  "work": "/work/depthopen",
+  "model_name": "released",
+  "hf_s3": "",
+  "repo": "allenai/MolmoAct2-Think-LIBERO",
+  "dimension": "camera",
+  "sample_s3": "",
+  "seed": 20260909,
+  "n": 200,
+  "limit": 3,
+  "film_index": -1,
+  "stages": "env,sample,rollout"
+ },
+ "pins": {
+  "lp_sha": "4976dc30028e805ff8094b55501d532c48fec182",
+  "lp_assets": "Sylvest/LIBERO-plus",
+  "dimension": "Camera Viewpoints",
+  "trials_per_task": 1
+ },
+ "updated_utc": "2026-09-09T22:42:38Z"
+}

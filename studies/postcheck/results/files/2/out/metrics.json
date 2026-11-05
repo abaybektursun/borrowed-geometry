@@ -1,0 +1,275 @@
+{
+ "cell": "postcheck_files",
+ "started_utc": "2026-09-09T15:49:37Z",
+ "stages": {
+  "p1": {
+   "selftest": "ok",
+   "checkpoints": {
+    "allenai/MolmoAct2-Think-LIBERO": {
+     "present": true,
+     "n_layers": 36,
+     "init_bias_declared": -4.0,
+     "sigmoid_at_init_bias": 0.01798620996209156,
+     "bias": {
+      "min": -4.010415077209473,
+      "median": -4.000020742416382,
+      "max": -3.9846723079681396
+     },
+     "bias_offset_from_init": {
+      "min": -0.010415077209472656,
+      "max": 0.015327692031860352,
+      "max_abs": 0.015327692031860352
+     },
+     "gate_at_zero_input": {
+      "min": 0.017803172056594683,
+      "median": 0.017985843598687674,
+      "max": 0.01825894817695894
+     },
+     "weight_l2": {
+      "min": 0.0005662392485448328,
+      "median": 0.014523930781590918,
+      "max": 0.18418712926574163
+     },
+     "bias_tolerance": 0.1,
+     "gate_kill_threshold": 0.05,
+     "every_bias_within_tolerance": true,
+     "every_gate_at_zero_below_kill": true,
+     "claim_within_0_003_of_sigmoid_init": true,
+     "max_abs_gate_minus_init": 0.00027273821486738237,
+     "snapshot": "/opt/hf-cache/hf/hub/models--allenai--MolmoAct2-Think-LIBERO/snapshots/593d25fcd3150e38eb05812fc3f9adb02927ec83",
+     "n_gate_tensors": 72
+    },
+    "allenai/MolmoAct2-Think": {
+     "present": false,
+     "verdict": "no gate tensors in this checkpoint",
+     "n_gate_tensors": 0,
+     "snapshot": "/opt/hf-cache/hf/hub/models--allenai--MolmoAct2-Think/snapshots/94822d94d5fb033714a44838638de0c137872b99"
+    }
+   },
+   "collection": {
+    "n_models": 19,
+    "gate_true": [
+     "allenai/MolmoAct2-Think-LIBERO"
+    ],
+    "gate_false": [
+     "allenai/MolmoAct2",
+     "allenai/MolmoAct2-BimanualYAM",
+     "allenai/MolmoAct2-DROID",
+     "allenai/MolmoAct2-LIBERO",
+     "allenai/MolmoAct2-Pretrain",
+     "allenai/MolmoAct2-SO100_101",
+     "allenai/MolmoAct2-Think"
+    ],
+    "gate_absent_from_config": [
+     "allenai/MolmoAct-7B-D-0812",
+     "allenai/MolmoAct-7B-D-Captioner-0812",
+     "allenai/MolmoAct-7B-D-LIBERO-Goal-0812",
+     "allenai/MolmoAct-7B-D-LIBERO-Long-0812",
+     "allenai/MolmoAct-7B-D-LIBERO-Object-0812",
+     "allenai/MolmoAct-7B-D-LIBERO-Spatial-0812",
+     "allenai/MolmoAct-7B-D-Pretrain-0812",
+     "allenai/MolmoAct-7B-D-Pretrain-RT-1-0812",
+     "allenai/MolmoAct-7B-O-0812",
+     "allenai/MolmoAct2-FAST-Tokenizer",
+     "allenai/MolmoAct2-LIBERO-LeRobot"
+    ]
+   }
+  },
+  "p2": {
+   "revisions": {
+    "allenai/MolmoAct2-Think": "94822d94d5fb033714a44838638de0c137872b99",
+    "allenai/MolmoAct2-Think-LIBERO": "593d25fcd3150e38eb05812fc3f9adb02927ec83"
+   },
+   "base": {
+    "config_found": true,
+    "gate_keys": {
+     "action_expert_depth_gate": false,
+     "action_expert_depth_gate_init_bias": -4.0,
+     "action_expert_depth_gate_per_layer": false,
+     "depth_end_token_id": 153984,
+     "depth_mode": 2,
+     "depth_output_token_id": 153982,
+     "depth_start_token_id": 153983,
+     "depth_token_start_id": 153985,
+     "enable_depth_reasoning": true,
+     "num_depth_codes": 100,
+     "num_depth_tokens": 128
+    },
+    "architectures": [
+     "MolmoAct2ForConditionalGeneration"
+    ],
+    "norm_mode": "q01_q99",
+    "norm_tags": [
+     "franka_droid",
+     "franka_molmoact",
+     "google_robot_bc_z",
+     "google_robot_fractal",
+     "so100_so101_molmoact2",
+     "widowx_bridge",
+     "yam_dual_molmoact2"
+    ],
+    "libero_tag_present": false
+   },
+   "tuned": {
+    "config_found": true,
+    "gate_keys": {
+     "action_expert_depth_gate": true,
+     "action_expert_depth_gate_init_bias": -4.0,
+     "action_expert_depth_gate_per_layer": true,
+     "depth_end_token_id": 153984,
+     "depth_mode": 2,
+     "depth_output_token_id": 153982,
+     "depth_start_token_id": 153983,
+     "depth_token_start_id": 153985,
+     "enable_depth_reasoning": true,
+     "num_depth_codes": 100,
+     "num_depth_tokens": 128
+    },
+    "architectures": [
+     "MolmoAct2ForConditionalGeneration"
+    ],
+    "norm_mode": "q01_q99",
+    "norm_tags": [
+     "libero"
+    ],
+    "libero_tag_present": true
+   },
+   "repository": {
+    "head": "66b87e64efd99dfd103241418113955cf64dfa9c Sat Aug 22 22:11:16 2026 -0700 Merge pull request #33 from hq-fang/main",
+    "grep_action_expert_depth_gate_lines": 85,
+    "grep_sample": [
+     "./experiments/launch_scripts/lerobot_utils/hf.py:283:        action_expert_depth_gate=bool(getattr(hf_config, \"action_expert_depth_gate\", False)),",
+     "./experiments/launch_scripts/lerobot_utils/hf.py:284:        action_expert_depth_gate_per_layer=bool(getattr(hf_config, \"action_expert_depth_gate_per_layer\", False)),",
+     "./experiments/launch_scripts/lerobot_utils/hf.py:285:        action_expert_depth_gate_init_bias=float(getattr(hf_config, \"action_expert_depth_gate_init_bias\", -4.0)),",
+     "./experiments/launch_scripts/train_lerobot.py:265:        \"--action_expert_depth_gate\",",
+     "./experiments/launch_scripts/train_lerobot.py:272:        \"--action_expert_depth_gate_per_layer\",",
+     "./experiments/launch_scripts/train_lerobot.py:278:    parser.add_argument(\"--action_expert_depth_gate_init_bias\", default=-4.0, type=float)",
+     "./experiments/launch_scripts/train_lerobot.py:586:    model_cfg.action_expert_depth_gate = bool(args.action_expert_depth_gate)",
+     "./experiments/launch_scripts/train_lerobot.py:587:    model_cfg.action_expert_depth_gate_per_layer = bool(args.action_expert_depth_gate_per_layer)",
+     "./experiments/launch_scripts/train_lerobot.py:588:    model_cfg.action_expert_depth_gate_init_bias = float(args.action_expert_depth_gate_init_bias)",
+     "./experiments/olmo/hf_model/configuration_molmoact2.py:389:        action_expert_depth_gate: bool = False,",
+     "./experiments/olmo/hf_model/configuration_molmoact2.py:390:        action_expert_depth_gate_per_layer: bool = False,",
+     "./experiments/olmo/hf_model/configuration_molmoact2.py:391:        action_expert_depth_gate_init_bias: float = -4.0,"
+    ],
+    "commits_touching_the_flag": [
+     "c228282 add missing experiment source directories",
+     "ad29456 update experiment scripts for full replication"
+    ],
+    "readme_found": true,
+    "depth_command_blocks": 7,
+    "depth_command_blocks_setting_the_gate": 0,
+    "depth_command_sample": "\n\nPublic image data uses the same released sources as Molmo2. In particular,\n`cosyn_point`, `pixmo_multi_points`, and `pixmo_multi_image_qa` are loaded from\n`allenai/CoSyn-point`, `allenai/molmo2-pixmo-multi-points`, and\n`allenai/Molmo2-MultiImageQA`. They do not require private metadata JSON files.\n\nProcessed image datasets are written below `${MOLMO_DATA_DIR}/torch_datasets`, shared\nPixMo images below `${MOLMO_DATA_DIR}/torch_datasets/pixmo_images`, and Hugging Face\nartifacts below `${HF_HOME}`. Downloads can be resumed safely because existing completed\ndatasets and image files are reused.\n\nSome video and tracking datasets still require accepting a Hugging Face agreement or a\nmanual download because of their upstream licenses. Those datasets are not replaced by\nthe public PixMo download path; follow the error from the corresponding class in\n`olmo/data/video_datasets.py` or `olmo/data/video_object_tracking_datasets.py`.\n\n## Checkpoints\n\n`launch_scripts/train_lerobot.py` accepts local checkpoint paths, URLs, and Hugging Face model IDs.\n\n| Stage | Start checkpoint |\n| --- | --- |\n| ER training | `https://storage.googleapis.com/oe-training-public/Molmo2-1225/Molmo2-4B.tar` |\n| MolmoA"
+   }
+  },
+  "p4": {
+   "selftest": {
+    "planted_found": 1,
+    "planted_absent": 1,
+    "clean_found": 0
+   },
+   "episodes_listed": 1693,
+   "episodes_present": 1690,
+   "rows_present": 273083,
+   "file_index_mismatches": 372,
+   "from_index_or_length_mismatches": 0,
+   "episodes_listed_but_absent": 3,
+   "episodes_spanning_more_than_one_file": 0,
+   "listed_file_index_range": [
+    0,
+    378
+   ],
+   "n_data_files": 378,
+   "info_json": {
+    "total_episodes": 1693,
+    "total_frames": 273465,
+    "total_tasks": 40,
+    "chunks_size": 1000,
+    "data_files_size_in_mb": 100,
+    "codebase_version": "v3.0"
+   },
+   "info_vs_scan": {
+    "episodes_listed_in_info": 1693,
+    "episodes_present": 1690,
+    "frames_listed_in_info": 273465,
+    "rows_present": 273083,
+    "episodes_match": false,
+    "frames_match": false
+   },
+   "dataset_revision": "fe3ead447f44c0ea950396360b304cc2fb6be8f8",
+   "meta_columns": [
+    "episode_index",
+    "data/chunk_index",
+    "data/file_index",
+    "dataset_from_index",
+    "dataset_to_index",
+    "tasks",
+    "length",
+    "stats/observation.images.image/min",
+    "stats/observation.images.image/max",
+    "stats/observation.images.image/mean",
+    "stats/observation.images.image/std",
+    "stats/observation.images.image/count",
+    "stats/observation.images.wrist_image/min",
+    "stats/observation.images.wrist_image/max",
+    "stats/observation.images.wrist_image/mean",
+    "stats/observation.images.wrist_image/std",
+    "stats/observation.images.wrist_image/count",
+    "stats/observation.state/min",
+    "stats/observation.state/max",
+    "stats/observation.state/mean",
+    "stats/observation.state/std",
+    "stats/observation.state/count",
+    "stats/action/min",
+    "stats/action/max",
+    "stats/action/mean",
+    "stats/action/std",
+    "stats/action/count",
+    "stats/timestamp/min",
+    "stats/timestamp/max",
+    "stats/timestamp/mean",
+    "stats/timestamp/std",
+    "stats/timestamp/count",
+    "stats/frame_index/min",
+    "stats/frame_index/max",
+    "stats/frame_index/mean",
+    "stats/frame_index/std",
+    "stats/frame_index/count",
+    "stats/episode_index/min",
+    "stats/episode_index/max",
+    "stats/episode_index/mean",
+    "stats/episode_index/std",
+    "stats/episode_index/count",
+    "stats/index/min",
+    "stats/index/max",
+    "stats/index/mean",
+    "stats/index/std",
+    "stats/index/count",
+    "stats/task_index/min",
+    "stats/task_index/max",
+    "stats/task_index/mean",
+    "stats/task_index/std",
+    "stats/task_index/count",
+    "meta/episodes/chunk_index",
+    "meta/episodes/file_index"
+   ]
+  }
+ },
+ "args": {
+  "out": "/work/out",
+  "work": "/work/postcheck",
+  "stages": "p1,p2,p4"
+ },
+ "updated_utc": "2026-09-09T15:54:28Z",
+ "verdict": {
+  "P1_tuned_gate_present": true,
+  "P1_tuned_n_layers": 36,
+  "P1_tuned_max_abs_gate_minus_init": 0.00027273821486738237,
+  "P1_tuned_claim_within_0_003": true,
+  "P1_base_gate_present": false,
+  "P4_episodes_listed": 1693,
+  "P4_episodes_present": 1690,
+  "P4_file_index_mismatches": 372,
+  "P4_absent": 3,
+  "P4_span_mismatches": 0
+ }
+}

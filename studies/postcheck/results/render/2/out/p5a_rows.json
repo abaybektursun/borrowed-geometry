@@ -1,0 +1,482 @@
+[
+ {
+  "episode_index": 0,
+  "task_key": "libero_10/4",
+  "language": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": 0.0024024069033281256,
+    "init": 34
+   },
+   "vflip": {
+    "corr": 0.31140678457461,
+    "init": 15
+   },
+   "hflip": {
+    "corr": -0.03242563341066127,
+    "init": 0
+   },
+   "rot180": {
+    "corr": 0.8396076988132314,
+    "init": 17
+   }
+  }
+ },
+ {
+  "episode_index": 3,
+  "task_key": "libero_10/9",
+  "language": "put the yellow and white mug in the microwave and close it",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": -0.41366514950224914,
+    "init": 4
+   },
+   "vflip": {
+    "corr": 0.5359960063415562,
+    "init": 12
+   },
+   "hflip": {
+    "corr": -0.2981506569376023,
+    "init": 41
+   },
+   "rot180": {
+    "corr": 0.9283522210130623,
+    "init": 32
+   }
+  }
+ },
+ {
+  "episode_index": 6,
+  "task_key": "libero_10/2",
+  "language": "turn on the stove and put the moka pot on it",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": -0.45059279750618053,
+    "init": 11
+   },
+   "vflip": {
+    "corr": 0.7966681480545571,
+    "init": 34
+   },
+   "hflip": {
+    "corr": -0.44537707041080693,
+    "init": 0
+   },
+   "rot180": {
+    "corr": 0.9000647077295837,
+    "init": 8
+   }
+  }
+ },
+ {
+  "episode_index": 8,
+  "task_key": "libero_10/0",
+  "language": "put both the alphabet soup and the tomato sauce in the basket",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": -0.06749496413350478,
+    "init": 35
+   },
+   "vflip": {
+    "corr": 0.09073557078068972,
+    "init": 38
+   },
+   "hflip": {
+    "corr": 0.12923344167612175,
+    "init": 39
+   },
+   "rot180": {
+    "corr": 0.7680981949230288,
+    "init": 8
+   }
+  }
+ },
+ {
+  "episode_index": 10,
+  "task_key": "libero_10/8",
+  "language": "put both moka pots on the stove",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": -0.37598023993823776,
+    "init": 20
+   },
+   "vflip": {
+    "corr": 0.843972680921686,
+    "init": 7
+   },
+   "hflip": {
+    "corr": -0.3615789098667425,
+    "init": 20
+   },
+   "rot180": {
+    "corr": 0.9422144583433529,
+    "init": 33
+   }
+  }
+ },
+ {
+  "episode_index": 12,
+  "task_key": "libero_10/1",
+  "language": "put both the cream cheese box and the butter in the basket",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": -0.0797738138728142,
+    "init": 19
+   },
+   "vflip": {
+    "corr": 0.07210265910259715,
+    "init": 30
+   },
+   "hflip": {
+    "corr": 0.13132022252538433,
+    "init": 34
+   },
+   "rot180": {
+    "corr": 0.8011704288039749,
+    "init": 35
+   }
+  }
+ },
+ {
+  "episode_index": 14,
+  "task_key": "libero_10/3",
+  "language": "put the black bowl in the bottom drawer of the cabinet and close it",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": -0.4573122894010979,
+    "init": 3
+   },
+   "vflip": {
+    "corr": 0.6153453752658643,
+    "init": 41
+   },
+   "hflip": {
+    "corr": -0.2817501297289491,
+    "init": 10
+   },
+   "rot180": {
+    "corr": 0.9346662690767293,
+    "init": 27
+   }
+  }
+ },
+ {
+  "episode_index": 17,
+  "task_key": "libero_10/1",
+  "language": "put both the cream cheese box and the butter in the basket",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": -0.07924543049075165,
+    "init": 19
+   },
+   "vflip": {
+    "corr": 0.06941587801436501,
+    "init": 14
+   },
+   "hflip": {
+    "corr": 0.1327088860183029,
+    "init": 43
+   },
+   "rot180": {
+    "corr": 0.7833002636868649,
+    "init": 11
+   }
+  }
+ },
+ {
+  "episode_index": 20,
+  "task_key": "libero_10/8",
+  "language": "put both moka pots on the stove",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": -0.37301588368306604,
+    "init": 25
+   },
+   "vflip": {
+    "corr": 0.8420999974991469,
+    "init": 33
+   },
+   "hflip": {
+    "corr": -0.3576966210431249,
+    "init": 4
+   },
+   "rot180": {
+    "corr": 0.9437024404861186,
+    "init": 18
+   }
+  }
+ },
+ {
+  "episode_index": 22,
+  "task_key": "libero_10/4",
+  "language": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": 0.026450495210789886,
+    "init": 37
+   },
+   "vflip": {
+    "corr": 0.29795823201608873,
+    "init": 15
+   },
+   "hflip": {
+    "corr": -0.013362120201263511,
+    "init": 0
+   },
+   "rot180": {
+    "corr": 0.8436520458985359,
+    "init": 10
+   }
+  }
+ },
+ {
+  "episode_index": 24,
+  "task_key": "libero_10/1",
+  "language": "put both the cream cheese box and the butter in the basket",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": -0.07983192977482242,
+    "init": 19
+   },
+   "vflip": {
+    "corr": 0.04769652861278697,
+    "init": 14
+   },
+   "hflip": {
+    "corr": 0.12465430692076851,
+    "init": 34
+   },
+   "rot180": {
+    "corr": 0.767946903809827,
+    "init": 42
+   }
+  }
+ },
+ {
+  "episode_index": 26,
+  "task_key": "libero_10/0",
+  "language": "put both the alphabet soup and the tomato sauce in the basket",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": -0.07632200667841438,
+    "init": 35
+   },
+   "vflip": {
+    "corr": 0.07892062055279067,
+    "init": 38
+   },
+   "hflip": {
+    "corr": 0.1292181431295188,
+    "init": 43
+   },
+   "rot180": {
+    "corr": 0.7602643681550759,
+    "init": 22
+   }
+  }
+ },
+ {
+  "episode_index": 29,
+  "task_key": "libero_10/7",
+  "language": "put both the alphabet soup and the cream cheese box in the basket",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": -0.06926491803540565,
+    "init": 38
+   },
+   "vflip": {
+    "corr": 0.10075005731327517,
+    "init": 22
+   },
+   "hflip": {
+    "corr": 0.1209498158169943,
+    "init": 44
+   },
+   "rot180": {
+    "corr": 0.8282758469233583,
+    "init": 34
+   }
+  }
+ },
+ {
+  "episode_index": 31,
+  "task_key": "libero_10/3",
+  "language": "put the black bowl in the bottom drawer of the cabinet and close it",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": -0.46300362334919803,
+    "init": 45
+   },
+   "vflip": {
+    "corr": 0.6221793394496438,
+    "init": 7
+   },
+   "hflip": {
+    "corr": -0.2937890030358677,
+    "init": 4
+   },
+   "rot180": {
+    "corr": 0.9261456303880726,
+    "init": 36
+   }
+  }
+ },
+ {
+  "episode_index": 34,
+  "task_key": "libero_10/9",
+  "language": "put the yellow and white mug in the microwave and close it",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": -0.4290072912535587,
+    "init": 44
+   },
+   "vflip": {
+    "corr": 0.5352444200560661,
+    "init": 29
+   },
+   "hflip": {
+    "corr": -0.3055642191161593,
+    "init": 17
+   },
+   "rot180": {
+    "corr": 0.9324677795164027,
+    "init": 9
+   }
+  }
+ },
+ {
+  "episode_index": 36,
+  "task_key": "libero_10/3",
+  "language": "put the black bowl in the bottom drawer of the cabinet and close it",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": -0.45973512033023367,
+    "init": 3
+   },
+   "vflip": {
+    "corr": 0.6223039430317289,
+    "init": 33
+   },
+   "hflip": {
+    "corr": -0.2883185639813456,
+    "init": 49
+   },
+   "rot180": {
+    "corr": 0.9255215158101057,
+    "init": 39
+   }
+  }
+ },
+ {
+  "episode_index": 39,
+  "task_key": "libero_10/0",
+  "language": "put both the alphabet soup and the tomato sauce in the basket",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": -0.08187468213185518,
+    "init": 35
+   },
+   "vflip": {
+    "corr": 0.07559200622491152,
+    "init": 38
+   },
+   "hflip": {
+    "corr": 0.12800205776005952,
+    "init": 8
+   },
+   "rot180": {
+    "corr": 0.7704771312159304,
+    "init": 7
+   }
+  }
+ },
+ {
+  "episode_index": 42,
+  "task_key": "libero_10/1",
+  "language": "put both the cream cheese box and the butter in the basket",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": -0.07359253382459217,
+    "init": 19
+   },
+   "vflip": {
+    "corr": 0.07257975356113038,
+    "init": 30
+   },
+   "hflip": {
+    "corr": 0.12736375106726266,
+    "init": 43
+   },
+   "rot180": {
+    "corr": 0.788799531808445,
+    "init": 35
+   }
+  }
+ },
+ {
+  "episode_index": 45,
+  "task_key": "libero_10/2",
+  "language": "turn on the stove and put the moka pot on it",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": -0.45122356599009694,
+    "init": 11
+   },
+   "vflip": {
+    "corr": 0.8074266049687474,
+    "init": 34
+   },
+   "hflip": {
+    "corr": -0.445462244652154,
+    "init": 0
+   },
+   "rot180": {
+    "corr": 0.9107060406090334,
+    "init": 14
+   }
+  }
+ },
+ {
+  "episode_index": 48,
+  "task_key": "libero_10/2",
+  "language": "turn on the stove and put the moka pot on it",
+  "n_init_states": 50,
+  "best": {
+   "id": {
+    "corr": -0.4283694883910197,
+    "init": 11
+   },
+   "vflip": {
+    "corr": 0.8126290425685112,
+    "init": 11
+   },
+   "hflip": {
+    "corr": -0.427255966857516,
+    "init": 0
+   },
+   "rot180": {
+    "corr": 0.8848123371557728,
+    "init": 48
+   }
+  }
+ }
+]

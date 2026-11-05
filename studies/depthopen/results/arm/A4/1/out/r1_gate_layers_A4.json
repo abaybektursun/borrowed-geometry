@@ -1,0 +1,8 @@
+{
+ "snapshot": "/work/depthopen/hf_A4_s20260909",
+ "n_gate_tensors": 0,
+ "tensors_per_shard": {},
+ "n_layers_with_bias": 0,
+ "kv_norm_used": null,
+ "layers": []
+}

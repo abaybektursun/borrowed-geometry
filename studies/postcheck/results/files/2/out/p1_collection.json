@@ -1,0 +1,282 @@
+{
+ "listed_utc": "2026-09-09T15:49:42.904447+00:00",
+ "rows": [
+  {
+   "model": "allenai/MolmoAct-7B-D-0812",
+   "architectures": [
+    "MolmoActForActionReasoning"
+   ],
+   "action_expert_depth_gate": null,
+   "per_layer": null,
+   "init_bias": null,
+   "enable_depth_reasoning": null,
+   "num_depth_tokens": null,
+   "norm_tags": null,
+   "config_error": null
+  },
+  {
+   "model": "allenai/MolmoAct-7B-D-Captioner-0812",
+   "architectures": [
+    "MolmoActForActionReasoning"
+   ],
+   "action_expert_depth_gate": null,
+   "per_layer": null,
+   "init_bias": null,
+   "enable_depth_reasoning": null,
+   "num_depth_tokens": null,
+   "norm_tags": null,
+   "config_error": null
+  },
+  {
+   "model": "allenai/MolmoAct-7B-D-LIBERO-Goal-0812",
+   "architectures": [
+    "MolmoActForActionReasoning"
+   ],
+   "action_expert_depth_gate": null,
+   "per_layer": null,
+   "init_bias": null,
+   "enable_depth_reasoning": null,
+   "num_depth_tokens": null,
+   "norm_tags": null,
+   "config_error": null
+  },
+  {
+   "model": "allenai/MolmoAct-7B-D-LIBERO-Long-0812",
+   "architectures": [
+    "MolmoActForActionReasoning"
+   ],
+   "action_expert_depth_gate": null,
+   "per_layer": null,
+   "init_bias": null,
+   "enable_depth_reasoning": null,
+   "num_depth_tokens": null,
+   "norm_tags": null,
+   "config_error": null
+  },
+  {
+   "model": "allenai/MolmoAct-7B-D-LIBERO-Object-0812",
+   "architectures": [
+    "MolmoActForActionReasoning"
+   ],
+   "action_expert_depth_gate": null,
+   "per_layer": null,
+   "init_bias": null,
+   "enable_depth_reasoning": null,
+   "num_depth_tokens": null,
+   "norm_tags": null,
+   "config_error": null
+  },
+  {
+   "model": "allenai/MolmoAct-7B-D-LIBERO-Spatial-0812",
+   "architectures": [
+    "MolmoActForActionReasoning"
+   ],
+   "action_expert_depth_gate": null,
+   "per_layer": null,
+   "init_bias": null,
+   "enable_depth_reasoning": null,
+   "num_depth_tokens": null,
+   "norm_tags": null,
+   "config_error": null
+  },
+  {
+   "model": "allenai/MolmoAct-7B-D-Pretrain-0812",
+   "architectures": [
+    "MolmoActForActionReasoning"
+   ],
+   "action_expert_depth_gate": null,
+   "per_layer": null,
+   "init_bias": null,
+   "enable_depth_reasoning": null,
+   "num_depth_tokens": null,
+   "norm_tags": null,
+   "config_error": null
+  },
+  {
+   "model": "allenai/MolmoAct-7B-D-Pretrain-RT-1-0812",
+   "architectures": [
+    "MolmoActForActionReasoning"
+   ],
+   "action_expert_depth_gate": null,
+   "per_layer": null,
+   "init_bias": null,
+   "enable_depth_reasoning": null,
+   "num_depth_tokens": null,
+   "norm_tags": null,
+   "config_error": null
+  },
+  {
+   "model": "allenai/MolmoAct-7B-O-0812",
+   "architectures": [
+    "MolmoActForActionReasoning"
+   ],
+   "action_expert_depth_gate": null,
+   "per_layer": null,
+   "init_bias": null,
+   "enable_depth_reasoning": null,
+   "num_depth_tokens": null,
+   "norm_tags": null,
+   "config_error": null
+  },
+  {
+   "model": "allenai/MolmoAct2",
+   "architectures": [
+    "MolmoAct2ForConditionalGeneration"
+   ],
+   "action_expert_depth_gate": false,
+   "per_layer": false,
+   "init_bias": -4.0,
+   "enable_depth_reasoning": false,
+   "num_depth_tokens": 0,
+   "norm_tags": [
+    "franka_droid",
+    "franka_molmoact",
+    "google_robot_bc_z",
+    "google_robot_fractal",
+    "so100_so101_molmoact2",
+    "widowx_bridge",
+    "yam_dual_molmoact2"
+   ],
+   "config_error": null
+  },
+  {
+   "model": "allenai/MolmoAct2-BimanualYAM",
+   "architectures": [
+    "MolmoAct2ForConditionalGeneration"
+   ],
+   "action_expert_depth_gate": false,
+   "per_layer": false,
+   "init_bias": -4.0,
+   "enable_depth_reasoning": false,
+   "num_depth_tokens": 0,
+   "norm_tags": [
+    "yam_dual_molmoact2"
+   ],
+   "config_error": null
+  },
+  {
+   "model": "allenai/MolmoAct2-DROID",
+   "architectures": [
+    "MolmoAct2ForConditionalGeneration"
+   ],
+   "action_expert_depth_gate": false,
+   "per_layer": false,
+   "init_bias": -4.0,
+   "enable_depth_reasoning": false,
+   "num_depth_tokens": 0,
+   "norm_tags": [
+    "franka_droid"
+   ],
+   "config_error": null
+  },
+  {
+   "model": "allenai/MolmoAct2-FAST-Tokenizer",
+   "architectures": null,
+   "action_expert_depth_gate": null,
+   "per_layer": null,
+   "init_bias": null,
+   "enable_depth_reasoning": null,
+   "num_depth_tokens": null,
+   "norm_tags": null,
+   "config_error": "RemoteEntryNotFoundError: 404 Client Error. (Request ID: Root=1-6aa18019-1feca01f655b447b562a6d22;7b9f6c6d-d0d9-41cd-8f73-ad9225afe303)\n\nEntry Not Found for url: https://huggingface.co/allenai/MolmoAct2-FAST-Tokenizer/resolve/d45593b4c863d0bc1ca064f8b352fa16b75c38e8/config.json."
+  },
+  {
+   "model": "allenai/MolmoAct2-LIBERO",
+   "architectures": [
+    "MolmoAct2ForConditionalGeneration"
+   ],
+   "action_expert_depth_gate": false,
+   "per_layer": false,
+   "init_bias": -4.0,
+   "enable_depth_reasoning": false,
+   "num_depth_tokens": 0,
+   "norm_tags": [
+    "libero"
+   ],
+   "config_error": null
+  },
+  {
+   "model": "allenai/MolmoAct2-LIBERO-LeRobot",
+   "architectures": null,
+   "action_expert_depth_gate": null,
+   "per_layer": null,
+   "init_bias": null,
+   "enable_depth_reasoning": null,
+   "num_depth_tokens": null,
+   "norm_tags": null,
+   "config_error": null
+  },
+  {
+   "model": "allenai/MolmoAct2-Pretrain",
+   "architectures": [
+    "MolmoAct2ForConditionalGeneration"
+   ],
+   "action_expert_depth_gate": false,
+   "per_layer": false,
+   "init_bias": -4.0,
+   "enable_depth_reasoning": false,
+   "num_depth_tokens": 0,
+   "norm_tags": [
+    "franka_droid",
+    "franka_molmoact",
+    "google_robot_bc_z",
+    "google_robot_fractal",
+    "so100_so101_molmoact2",
+    "widowx_bridge",
+    "yam_dual_molmoact2"
+   ],
+   "config_error": null
+  },
+  {
+   "model": "allenai/MolmoAct2-SO100_101",
+   "architectures": [
+    "MolmoAct2ForConditionalGeneration"
+   ],
+   "action_expert_depth_gate": false,
+   "per_layer": false,
+   "init_bias": -4.0,
+   "enable_depth_reasoning": false,
+   "num_depth_tokens": 0,
+   "norm_tags": [
+    "so100_so101_molmoact2"
+   ],
+   "config_error": null
+  },
+  {
+   "model": "allenai/MolmoAct2-Think",
+   "architectures": [
+    "MolmoAct2ForConditionalGeneration"
+   ],
+   "action_expert_depth_gate": false,
+   "per_layer": false,
+   "init_bias": -4.0,
+   "enable_depth_reasoning": true,
+   "num_depth_tokens": 128,
+   "norm_tags": [
+    "franka_droid",
+    "franka_molmoact",
+    "google_robot_bc_z",
+    "google_robot_fractal",
+    "so100_so101_molmoact2",
+    "widowx_bridge",
+    "yam_dual_molmoact2"
+   ],
+   "config_error": null
+  },
+  {
+   "model": "allenai/MolmoAct2-Think-LIBERO",
+   "architectures": [
+    "MolmoAct2ForConditionalGeneration"
+   ],
+   "action_expert_depth_gate": true,
+   "per_layer": true,
+   "init_bias": -4.0,
+   "enable_depth_reasoning": true,
+   "num_depth_tokens": 128,
+   "norm_tags": [
+    "libero"
+   ],
+   "config_error": null
+  }
+ ]
+}

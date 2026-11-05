@@ -1,0 +1,61 @@
+{
+ "cell": "figures",
+ "started_utc": "2026-09-09T12:38:00Z",
+ "stages": {
+  "inputs": {
+   "preflight": true,
+   "gates": true,
+   "contrast": true,
+   "records": 2400,
+   "gate_records": 2640,
+   "per_cell_maps": 8,
+   "samples": 8,
+   "aggregate": true,
+   "pack_frames": 120
+  },
+  "figures": {
+   "drawn": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5",
+    "F6",
+    "F7",
+    "F8",
+    "F9"
+   ],
+   "gallery": "/work/out/figures/gallery.html",
+   "closed_loop_suites": [
+    "libero_10",
+    "libero_goal",
+    "libero_object",
+    "libero_spatial"
+   ]
+  }
+ },
+ "args": {
+  "out": "/work/out",
+  "work": "/work/depthanchor",
+  "preflight_prefix": "results/depthanchor/preflight/14",
+  "gates_prefix": "results/depthanchor/gates/1",
+  "contrast_prefix": "results/depthanchor/contrast/1",
+  "loop_prefixes": "results/depthanchor/loop/spatial/1,results/depthanchor/loop/object/1,results/depthanchor/loop/goal/2,results/depthanchor/loop/10/2",
+  "n_strips": 4
+ },
+ "updated_utc": "2026-09-09T12:40:53Z",
+ "verdict": {
+  "figures": [
+   "F1",
+   "F2",
+   "F3",
+   "F4",
+   "F5",
+   "F6",
+   "F7",
+   "F8",
+   "F9"
+  ],
+  "gallery": "/work/out/figures/gallery.html"
+ }
+}

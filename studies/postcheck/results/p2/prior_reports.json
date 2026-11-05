@@ -1,0 +1,225 @@
+{
+ "searched_utc": "2026-09-09T15:29:28.924966+00:00",
+ "why": "P2 asks whether the repository's issues or history already raise the depth gate, and whether the dataset's metadata problem (P4) or the image orientation (P5) is already reported. A claim that is already public is reworded or dropped, not re-announced.",
+ "github": {
+  "repo": {
+   "default_branch": "main",
+   "description": "Official Repository for MolmoAct2",
+   "full_name": "allenai/molmoact2",
+   "open_issues_count": 7,
+   "pushed_at": "2026-08-23T05:11:16Z",
+   "stargazers_count": 748
+  },
+  "issues_total": 23,
+  "issues": [
+   {
+    "createdAt": "2026-09-02T08:04:15Z",
+    "number": 35,
+    "state": "OPEN",
+    "title": "ShardingStrategy.NO_SHARD compatibility with frozen-backbone + LoRA + trained action-expert fine-tuning",
+    "url": "https://github.com/allenai/molmoact2/issues/35"
+   },
+   {
+    "createdAt": "2026-07-28T11:52:00Z",
+    "number": 30,
+    "state": "CLOSED",
+    "title": "Use and explanation of LoRA finetune checkpoints of MolmoAct2",
+    "url": "https://github.com/allenai/molmoact2/issues/30"
+   },
+   {
+    "createdAt": "2026-07-17T10:05:50Z",
+    "number": 29,
+    "state": "OPEN",
+    "title": "Verify evals on Papers with Code",
+    "url": "https://github.com/allenai/molmoact2/issues/29"
+   },
+   {
+    "createdAt": "2026-07-14T21:57:32Z",
+    "number": 28,
+    "state": "CLOSED",
+    "title": "download_dataset.py doesn't work as is.",
+    "url": "https://github.com/allenai/molmoact2/issues/28"
+   },
+   {
+    "createdAt": "2026-07-10T01:25:27Z",
+    "number": 27,
+    "state": "CLOSED",
+    "title": "Pinned torch 2.5.1/cu121 cannot run inference on Blackwell GPUs (RTX 50-series, sm_120)",
+    "url": "https://github.com/allenai/molmoact2/issues/27"
+   },
+   {
+    "createdAt": "2026-07-06T12:03:52Z",
+    "number": 26,
+    "state": "CLOSED",
+    "title": "Droid server policy prediction in the examples uses an unexpected keyword argument \"action_mode\"",
+    "url": "https://github.com/allenai/molmoact2/issues/26"
+   },
+   {
+    "createdAt": "2026-06-18T09:10:32Z",
+    "number": 24,
+    "state": "OPEN",
+    "title": "Request for Camera-to-Base Extrinsics for BimanualYAM (Missing Base Poses)",
+    "url": "https://github.com/allenai/molmoact2/issues/24"
+   },
+   {
+    "createdAt": "2026-06-17T10:09:58Z",
+    "number": 23,
+    "state": "OPEN",
+    "title": "Camera extrinsics for the Household/Kitchen datasets",
+    "url": "https://github.com/allenai/molmoact2/issues/23"
+   },
+   {
+    "createdAt": "2026-06-17T00:46:51Z",
+    "number": 22,
+    "state": "OPEN",
+    "title": "YAM action/state weird behaviour when grasping object",
+    "url": "https://github.com/allenai/molmoact2/issues/22"
+   },
+   {
+    "createdAt": "2026-06-16T09:45:31Z",
+    "number": 21,
+    "state": "CLOSED",
+    "title": "missing olmo.data",
+    "url": "https://github.com/allenai/molmoact2/issues/21"
+   },
+   {
+    "createdAt": "2026-06-15T06:15:44Z",
+    "number": 20,
+    "state": "CLOSED",
+    "title": "Reference score for zero-shot evaluation for MolmoAct2 (DROID and Bimanual YAM) on Maniskill",
+    "url": "https://github.com/allenai/molmoact2/issues/20"
+   },
+   {
+    "createdAt": "2026-06-01T13:15:01Z",
+    "number": 17,
+    "state": "CLOSED",
+    "title": "where do I find the model pretrainning code?",
+    "url": "https://github.com/allenai/molmoact2/issues/17"
+   },
+   {
+    "createdAt": "2026-05-31T21:12:55Z",
+    "number": 16,
+    "state": "OPEN",
+    "title": "Camera calibration requirements for deployment?",
+    "url": "https://github.com/allenai/molmoact2/issues/16"
+   },
+   {
+    "createdAt": "2026-05-26T04:41:14Z",
+    "number": 15,
+    "state": "CLOSED",
+    "title": "VRAM requirement for LoRA fine-tuning MolmoAct2-DROID",
+    "url": "https://github.com/allenai/molmoact2/issues/15"
+   },
+   {
+    "createdAt": "2026-05-24T21:04:49Z",
+    "number": 11,
+    "state": "CLOSED",
+    "title": "Add module: YAM Inference Stack",
+    "url": "https://github.com/allenai/molmoact2/issues/11"
+   },
+   {
+    "createdAt": "2026-05-24T11:01:12Z",
+    "number": 10,
+    "state": "CLOSED",
+    "title": "Question about Droid dataset filtering",
+    "url": "https://github.com/allenai/molmoact2/issues/10"
+   },
+   {
+    "createdAt": "2026-05-20T03:40:57Z",
+    "number": 8,
+    "state": "CLOSED",
+    "title": "Relative pose between YAM arm bases in BimanualYAM dataset",
+    "url": "https://github.com/allenai/molmoact2/issues/8"
+   },
+   {
+    "createdAt": "2026-05-17T13:05:50Z",
+    "number": 7,
+    "state": "CLOSED",
+    "title": "lerobot-eval crashes on MolmoAct2-LIBERO: ParsingError \"Expected a dict with a 'type' key\"",
+    "url": "https://github.com/allenai/molmoact2/issues/7"
+   },
+   {
+    "createdAt": "2026-05-17T04:09:51Z",
+    "number": 6,
+    "state": "CLOSED",
+    "title": "ADD inference server support for FastAPI",
+    "url": "https://github.com/allenai/molmoact2/issues/6"
+   },
+   {
+    "createdAt": "2026-05-14T17:58:18Z",
+    "number": 4,
+    "state": "CLOSED",
+    "title": "Joint calibration for finetuned SO101",
+    "url": "https://github.com/allenai/molmoact2/issues/4"
+   },
+   {
+    "createdAt": "2026-05-13T14:24:43Z",
+    "number": 3,
+    "state": "CLOSED",
+    "title": "Timeline for finetuning code ?",
+    "url": "https://github.com/allenai/molmoact2/issues/3"
+   },
+   {
+    "createdAt": "2026-05-12T10:44:56Z",
+    "number": 2,
+    "state": "CLOSED",
+    "title": "Camera calibration parameters for MolmoAct2-BimanualYAM dataset",
+    "url": "https://github.com/allenai/molmoact2/issues/2"
+   },
+   {
+    "createdAt": "2026-05-08T13:31:10Z",
+    "number": 1,
+    "state": "CLOSED",
+    "title": "Support of MolmoAct2-DROID inference on EVA",
+    "url": "https://github.com/allenai/molmoact2/issues/1"
+   }
+  ],
+  "searches": {
+   "action_expert_depth_gate": [],
+   "depth gate": [],
+   "file_index": [],
+   "LIBERO dataset": [],
+   "orientation": [],
+   "rotated": [],
+   "flipped": []
+  }
+ },
+ "huggingface": {
+  "allenai/MolmoAct2-LIBERO-Dataset": [
+   {
+    "num": 1,
+    "title": "where is the video files\uff1f",
+    "status": "open",
+    "isPullRequest": false
+   }
+  ],
+  "allenai/MolmoAct2-Think-LIBERO": [
+   {
+    "num": 2,
+    "title": "Declare Apache-2.0 license",
+    "status": "open",
+    "isPullRequest": true
+   },
+   {
+    "num": 1,
+    "title": "Benchmarks results",
+    "status": "open",
+    "isPullRequest": false
+   }
+  ],
+  "allenai/MolmoAct2-Think": [
+   {
+    "num": 1,
+    "title": "Declare Apache-2.0 license",
+    "status": "open",
+    "isPullRequest": true
+   }
+  ]
+ },
+ "reading": {
+  "issues_mentioning_the_gate": 0,
+  "issues_mentioning_the_dataset_metadata": 0,
+  "hf_discussions_mentioning_either": 0,
+  "note": "23 issues (7 open) and 4 HF discussions across the three repos; none raises the depth gate, the episode metadata or the image orientation. Issue #28 is about the VLM training datasets and their json manifests, not the LIBERO robot dataset; issue #7 is the LeRobot port failing on MolmoAct2-LIBERO, which is why this study wrote its own rollout loop."
+ }
+}

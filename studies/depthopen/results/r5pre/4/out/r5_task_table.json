@@ -1,0 +1,22 @@
+{
+ "n_tasks": 10030,
+ "n_unlabelled": 0,
+ "unlabelled_sample": [],
+ "by_category": {
+  "Background Textures": 1076,
+  "Camera Viewpoints": 1599,
+  "Language Instructions": 1537,
+  "Light Conditions": 1142,
+  "Objects Layout": 1525,
+  "Robot Initial States": 1550,
+  "Sensor Noise": 1601
+ },
+ "by_level": {
+  "1": 1644,
+  "2": 2202,
+  "3": 2094,
+  "4": 1886,
+  "5": 2083,
+  "None": 121
+ }
+}

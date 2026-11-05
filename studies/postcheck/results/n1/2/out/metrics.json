@@ -1,0 +1,270 @@
+{
+ "cell": "postcheck_battery:base",
+ "started_utc": "2026-09-09T18:01:58Z",
+ "stages": {
+  "inputs": {
+   "plan": [
+    "libero:both",
+    "franka_molmoact:rendered"
+   ],
+   "model": "allenai/MolmoAct2-Think",
+   "remove_mode": "no_depth",
+   "frames": {
+    "rendered": 40,
+    "dataset": 120,
+    "both": 160
+   },
+   "ladder_median_code": 60
+  },
+  "model": {
+   "repo": "allenai/MolmoAct2-Think",
+   "snapshot": "/opt/hf-cache/hf/hub/models--allenai--MolmoAct2-Think/snapshots/94822d94d5fb033714a44838638de0c137872b99",
+   "depth_gate_weights": {
+    "present": false
+   },
+   "norm_tags_shipped": [
+    "franka_droid",
+    "franka_molmoact",
+    "google_robot_bc_z",
+    "google_robot_fractal",
+    "so100_so101_molmoact2",
+    "widowx_bridge",
+    "yam_dual_molmoact2"
+   ],
+   "norm_mode": "q01_q99"
+  },
+  "norm_tag_added": {
+   "added": true,
+   "tag": "libero",
+   "tags_before": [
+    "franka_droid",
+    "franka_molmoact",
+    "google_robot_bc_z",
+    "google_robot_fractal",
+    "so100_so101_molmoact2",
+    "widowx_bridge",
+    "yam_dual_molmoact2"
+   ],
+   "tags_after": [
+    "franka_droid",
+    "franka_molmoact",
+    "google_robot_bc_z",
+    "google_robot_fractal",
+    "libero",
+    "so100_so101_molmoact2",
+    "widowx_bridge",
+    "yam_dual_molmoact2"
+   ],
+   "norm_mode_of_this_checkpoint": "q01_q99",
+   "action_horizon": 10,
+   "n_action_steps": 10,
+   "setup_type": "single franka robotic arm in libero",
+   "control_mode": "delta end-effector pose",
+   "source_norm_mode": "q01_q99",
+   "norm_modes_match": true
+  },
+  "progress": {
+   "frames_done": 160,
+   "n_frames": 160,
+   "records": 1920,
+   "elapsed_s": 2271.8,
+   "run": "libero:both"
+  },
+  "aggregate_libero_both": {
+   "n_frames": 160,
+   "n_frames_usable": 160,
+   "remove_mode": "no_depth",
+   "m": 4.297816614806962,
+   "absolute": {
+    "seed_floor": {
+     "point": 0.3099389005090213,
+     "ci95": [
+      0.2875353613034046,
+      0.3229669205555304
+     ],
+     "n": 160,
+     "statistic": "median"
+    },
+    "ceiling_rgb": {
+     "point": 0.15477632579859346,
+     "ci95": [
+      0.13540473128668962,
+      0.1788689958717441
+     ],
+     "n": 160,
+     "statistic": "median"
+    },
+    "shuffle": {
+     "point": 0.0030625425235484725,
+     "ci95": [
+      0.0028468946111388505,
+      0.0033737515254567063
+     ],
+     "n": 160,
+     "statistic": "median"
+    },
+    "const": {
+     "point": 0.010054110483421634,
+     "ci95": [
+      0.009076708772530159,
+      0.010747064805279176
+     ],
+     "n": 160,
+     "statistic": "median"
+    },
+    "remove": {
+     "point": 0.017255265653754272,
+     "ci95": [
+      0.015611805797864994,
+      0.01832573295881351
+     ],
+     "n": 160,
+     "statistic": "median"
+    },
+    "ident": {
+     "point": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 160,
+     "statistic": "median"
+    }
+   },
+   "ratio_to_ceiling": {
+    "seed_floor": {
+     "point": 1.9527251198947337,
+     "ci95": [
+      1.7756649260717516,
+      2.159864297602951
+     ],
+     "n": 160,
+     "statistic": "median"
+    },
+    "ceiling_rgb": {
+     "point": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ],
+     "n": 160,
+     "statistic": "median"
+    },
+    "shuffle": {
+     "point": 0.02162310606264798,
+     "ci95": [
+      0.01916593436064729,
+      0.023856910120230182
+     ],
+     "n": 160,
+     "statistic": "median"
+    },
+    "const": {
+     "point": 0.0670756231453341,
+     "ci95": [
+      0.05759032033797135,
+      0.07676512704049862
+     ],
+     "n": 160,
+     "statistic": "median"
+    },
+    "remove": {
+     "point": 0.11082581018991347,
+     "ci95": [
+      0.09557641897372954,
+      0.12032796147651276
+     ],
+     "n": 160,
+     "statistic": "median"
+    },
+    "ident": {
+     "point": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 160,
+     "statistic": "median"
+    }
+   },
+   "ratio_to_seed_floor": {
+    "seed_floor": {
+     "point": 1.0,
+     "ci95": [
+      1.0,
+      1.0
+     ],
+     "n": 160,
+     "statistic": "median"
+    },
+    "ceiling_rgb": {
+     "point": 0.512106151784028,
+     "ci95": [
+      0.4650594980787003,
+      0.5561888536169785
+     ],
+     "n": 160,
+     "statistic": "median"
+    },
+    "shuffle": {
+     "point": 0.01028071205141469,
+     "ci95": [
+      0.00969561386745482,
+      0.010841284078417177
+     ],
+     "n": 160,
+     "statistic": "median"
+    },
+    "const": {
+     "point": 0.03372682845648676,
+     "ci95": [
+      0.03224766301803635,
+      0.03542809791875437
+     ],
+     "n": 160,
+     "statistic": "median"
+    },
+    "remove": {
+     "point": 0.057304453245443365,
+     "ci95": [
+      0.05382150552602765,
+      0.06025859661071668
+     ],
+     "n": 160,
+     "statistic": "median"
+    },
+    "ident": {
+     "point": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 160,
+     "statistic": "median"
+    }
+   },
+   "shuffle_over_ceiling": {
+    "point": 0.02162310606264798,
+    "ci95": [
+     0.01916593436064729,
+     0.023856910120230182
+    ],
+    "n": 160,
+    "statistic": "median"
+   },
+   "shuffle_clears_margin": false,
+   "reads_the_prefix": false,
+   "g0_max": 3.0994415283203125e-06,
+   "g0_passes_1e-4": true,
+   "tail_mismatches": 160
+  }
+ },
+ "args": {
+  "out": "/work/out",
+  "work": "/work/postcheck",
+  "model": "base",
+  "plan": "libero:both,franka_molmoact:rendered",
+  "limit_frames": 0
+ },
+ "updated_utc": "2026-09-09T18:41:13Z"
+}

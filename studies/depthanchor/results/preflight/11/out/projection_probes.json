@@ -1,0 +1,100 @@
+{
+ "libero_spatial/0": {
+  "n_frames": 20,
+  "robosuite_reference_rowcol_first": [
+   [
+    61.0,
+    124.0
+   ],
+   [
+    61.0,
+    124.0
+   ],
+   [
+    61.0,
+    124.0
+   ]
+  ],
+  "pixel_error_px": {
+   "opengl": 7.582671902211626,
+   "opencv": 0.5463546976147973,
+   "wrong_camera": 954.5901697321513,
+   "wrong_camera_opencv": 957.6318281783643
+  },
+  "depth_error_m": {
+   "opengl": {
+    "raw": Infinity,
+    "vflip": Infinity,
+    "hflip": Infinity,
+    "rot180": Infinity
+   },
+   "opencv": {
+    "raw": 0.06191549224130394,
+    "vflip": 0.4320068977376627,
+    "hflip": 0.07404721958036936,
+    "rot180": 0.43067616689713367
+   },
+   "wrong_camera": {
+    "raw": Infinity,
+    "vflip": Infinity,
+    "hflip": Infinity,
+    "rot180": Infinity
+   },
+   "wrong_camera_opencv": {
+    "raw": Infinity,
+    "vflip": Infinity,
+    "hflip": Infinity,
+    "rot180": Infinity
+   }
+  }
+ },
+ "libero_object/0": {
+  "n_frames": 20,
+  "robosuite_reference_rowcol_first": [
+   [
+    68.0,
+    126.0
+   ],
+   [
+    68.0,
+    126.0
+   ],
+   [
+    68.0,
+    126.0
+   ]
+  ],
+  "pixel_error_px": {
+   "opengl": 3.6598260846636173,
+   "opencv": 0.35343659863272303,
+   "wrong_camera": 1508.8330725520195,
+   "wrong_camera_opencv": 1510.1053463177527
+  },
+  "depth_error_m": {
+   "opengl": {
+    "raw": Infinity,
+    "vflip": Infinity,
+    "hflip": Infinity,
+    "rot180": Infinity
+   },
+   "opencv": {
+    "raw": 0.1656962699604867,
+    "vflip": 0.41595540468728476,
+    "hflip": 0.1656962699604867,
+    "rot180": 0.4154109709590713
+   },
+   "wrong_camera": {
+    "raw": Infinity,
+    "vflip": Infinity,
+    "hflip": Infinity,
+    "rot180": Infinity
+   },
+   "wrong_camera_opencv": {
+    "raw": Infinity,
+    "vflip": Infinity,
+    "hflip": Infinity,
+    "rot180": Infinity
+   }
+  }
+ }
+}

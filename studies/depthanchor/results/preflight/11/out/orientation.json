@@ -1,0 +1,111 @@
+{
+ "chosen_convention": "opencv",
+ "opengl": false,
+ "depth_buffer_indexing": "raw",
+ "depth_u_flip": false,
+ "depth_v_flip": false,
+ "depth_flip": false,
+ "pixel_error_px": {
+  "opengl": 5.6212489934376215,
+  "opencv": 0.44989564812376015,
+  "wrong_camera": 1231.7116211420853,
+  "wrong_camera_opencv": 1233.8685872480585
+ },
+ "depth_error_m": {
+  "opengl": {
+   "raw": Infinity,
+   "vflip": Infinity,
+   "hflip": Infinity,
+   "rot180": Infinity
+  },
+  "opencv": {
+   "raw": 0.11380588110089532,
+   "vflip": 0.4239811512124737,
+   "hflip": 0.11987174477042803,
+   "rot180": 0.42304356892810246
+  },
+  "wrong_camera": {
+   "raw": Infinity,
+   "vflip": Infinity,
+   "hflip": Infinity,
+   "rot180": Infinity
+  },
+  "wrong_camera_opencv": {
+   "raw": Infinity,
+   "vflip": Infinity,
+   "hflip": Infinity,
+   "rot180": Infinity
+  }
+ },
+ "passing_conventions": [
+  "opencv"
+ ],
+ "gate_G3": {
+  "name": "G3",
+  "verdict": "pass",
+  "value": 0.44989564812376015,
+  "floor": 0.0,
+  "ceiling": 1.0,
+  "detail": {
+   "pixel_px": 0.44989564812376015,
+   "wrong_pixel_px": 1231.7116211420853,
+   "depth_error_m": 0.11380588110089532,
+   "wrong_depth_error_m": Infinity,
+   "tol_depth_m": 0.15,
+   "wrong_min_px": 5.0,
+   "wrong_depth_ratio": 5.0,
+   "arithmetic_ok": true,
+   "arithmetic_control_fired": true,
+   "physics_ok": true,
+   "physics_control_fired": true,
+   "n_conventions_passing": 1,
+   "unique_convention": true
+  }
+ },
+ "tol_px": 1.0,
+ "tol_depth_m": 0.15,
+ "render_flip": false,
+ "render_hflip": true,
+ "note": "the transform from a RENDERED image to the image the model expects is decided in the `pack` stage: the dataset's own frames say where the projection lands in a DATASET image, this stage says where it lands in a RENDERED one, and the render transform is the difference between the two",
+ "dataset_u_flip": true,
+ "dataset_v_flip": false,
+ "motion_check": {
+  "n": 213,
+  "n_frames_seen": 240,
+  "n_skipped": 27,
+  "window_px": 27,
+  "n_null_windows": 200,
+  "gap": 5,
+  "min_eef_move_m": 0.008,
+  "median_percentile": {
+   "id": 0.4275,
+   "vflip": 0.3775,
+   "hflip": 0.925,
+   "rot180": 0.68
+  },
+  "winner": "hflip",
+  "runner_up": "rot180",
+  "margin": 0.245,
+  "u_flip": true,
+  "v_flip": false,
+  "decisive": true
+ },
+ "dataset_agreement": {
+  "render_flip": true,
+  "decided_by": "row_profile",
+  "row_profile": {
+   "render_flip": true,
+   "median_corr_raw": -0.46905183708695847,
+   "median_corr_mirror": 0.6619561734669129
+  },
+  "unanimous": true,
+  "median_best_corr": 0.08515616848945334,
+  "median_corr_raw": -0.07516014295511336,
+  "median_corr_mirror": 0.08515616848945334,
+  "median_second_best": 0.0843621901240803,
+  "state_max_abs_diff_median": 0.07292735390365124,
+  "state_max_abs_diff_max": 0.07939885347150266,
+  "n_episodes": 6,
+  "same_camera": false
+ }
+}

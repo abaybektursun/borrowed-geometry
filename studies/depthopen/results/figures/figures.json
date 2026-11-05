@@ -1,0 +1,39 @@
+{
+ "drew": {
+  "F1": [
+   "studies/depthopen/results/figures/F1_gate_per_layer.png",
+   "studies/depthopen/results/figures/F1_gate_per_layer.pdf"
+  ],
+  "F2": [
+   "studies/depthopen/results/figures/F2_edits_per_arm.png",
+   "studies/depthopen/results/figures/F2_edits_per_arm.pdf"
+  ],
+  "F3": [
+   "studies/depthopen/results/figures/F3_attention_share.png",
+   "studies/depthopen/results/figures/F3_attention_share.pdf"
+  ],
+  "F4": [
+   "studies/depthopen/results/figures/F4_standard_libero.png",
+   "studies/depthopen/results/figures/F4_standard_libero.pdf"
+  ],
+  "F5_camera": [
+   "studies/depthopen/results/figures/F5_liberoplus_camera.png",
+   "studies/depthopen/results/figures/F5_liberoplus_camera.pdf"
+  ],
+  "F5_layout": [
+   "studies/depthopen/results/figures/F5_liberoplus_layout.png",
+   "studies/depthopen/results/figures/F5_liberoplus_layout.pdf"
+  ]
+ },
+ "skipped": [],
+ "inputs": {
+  "gate_layers": {
+   "A0": 36,
+   "A3": 36
+  },
+  "attention_layers": {
+   "A0": 36,
+   "A3": 36
+  }
+ }
+}

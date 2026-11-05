@@ -100,10 +100,12 @@
    "models--Qwen--Qwen3-4B-Instruct-2507",
    "models--allenai--Molmo2-4B",
    "models--allenai--Molmo2-ER",
+   "models--allenai--MolmoAct-7B-D-0812",
    "models--allenai--MolmoAct2",
    "models--allenai--MolmoAct2-DROID",
    "models--allenai--MolmoAct2-LIBERO",
    "models--allenai--MolmoAct2-Pretrain",
+   "models--allenai--MolmoAct2-Think-LIBERO",
    "models--cais--Zephyr_RMU",
    "models--google--gemma-1.1-2b-it",
    "models--google--gemma-2-2b",
@@ -117,10 +119,11 @@
    "models--google--paligemma2-3b-pt-224",
    "models--google--siglip-so400m-patch14-224"
   ],
-  "bucket_listed": "2026-09-04",
+  "bucket_listed": "2026-09-08",
   "by": "python -m infra.pg.matrix_models --refresh-facts",
   "generated": "2026-09-04",
-  "sources": "each repo's own config.json + model.safetensors.index.json at the KNOWN-pinned revision: the S3 weight cache where the bucket holds the repo, the HF resolve endpoint otherwise. Nothing here is hand-typed."
+  "sources": "each repo's own config.json + model.safetensors.index.json at the KNOWN-pinned revision: the S3 weight cache where the bucket holds the repo, the HF resolve endpoint otherwise. Nothing here is hand-typed.",
+  "bucket_dirs_note": "Re-listed from the bucket on 2026-09-08 (`aws s3 ls weights/hf/hub/`) after the DEPTHANCHOR seed added allenai/MolmoAct2-Think-LIBERO (full snapshot) and allenai/MolmoAct-7B-D-0812 (PARTIAL: only vae-final.pt, depth_anything_v2_vitb.pth and the text files \u2014 its seven safetensors shards were deliberately not seeded, so this dir will not load the MolmoAct v1 policy). Per-repo facts below are unchanged and still carry their 2026-09-04 generation date; nothing here is hand-typed."
  },
  "allenai/Molmo2-4B": {
   "config": {

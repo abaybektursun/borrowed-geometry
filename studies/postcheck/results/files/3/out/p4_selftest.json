@@ -1,0 +1,89 @@
+{
+ "planted": {
+  "episodes_listed": 7,
+  "episodes_present": 6,
+  "rows_present": 36,
+  "file_index_mismatches": 1,
+  "from_index_or_length_mismatches": 0,
+  "episodes_listed_but_absent": 1,
+  "episodes_spanning_more_than_one_file": 0,
+  "listed_file_index_range": [
+   0,
+   2
+  ],
+  "n_data_files": 3,
+  "absent_episodes": [
+   {
+    "episode_index": 99,
+    "listed_file_index": 2,
+    "listed_length": 6,
+    "listed_from_index": 999
+   }
+  ],
+  "file_index_offset_histogram": {
+   "1": 1
+  },
+  "file_index_mismatches_all": [
+   {
+    "episode_index": 3,
+    "listed": 0,
+    "actual": 1
+   }
+  ],
+  "first_mismatching_episode": 3,
+  "file_index_mismatch_examples": [
+   {
+    "episode_index": 3,
+    "listed": 0,
+    "actual": 1
+   }
+  ],
+  "span_mismatch_examples": [],
+  "multi_file_examples": [],
+  "info_json": {
+   "total_episodes": 7,
+   "total_frames": 42
+  },
+  "info_vs_scan": {
+   "episodes_listed_in_info": 7,
+   "episodes_present": 6,
+   "frames_listed_in_info": 42,
+   "rows_present": 36,
+   "episodes_match": false,
+   "frames_match": false
+  }
+ },
+ "clean": {
+  "episodes_listed": 6,
+  "episodes_present": 6,
+  "rows_present": 36,
+  "file_index_mismatches": 0,
+  "from_index_or_length_mismatches": 0,
+  "episodes_listed_but_absent": 0,
+  "episodes_spanning_more_than_one_file": 0,
+  "listed_file_index_range": [
+   0,
+   2
+  ],
+  "n_data_files": 3,
+  "absent_episodes": [],
+  "file_index_offset_histogram": {},
+  "file_index_mismatches_all": [],
+  "first_mismatching_episode": null,
+  "file_index_mismatch_examples": [],
+  "span_mismatch_examples": [],
+  "multi_file_examples": [],
+  "info_json": {
+   "total_episodes": 6,
+   "total_frames": 36
+  },
+  "info_vs_scan": {
+   "episodes_listed_in_info": 6,
+   "episodes_present": 6,
+   "frames_listed_in_info": 36,
+   "rows_present": 36,
+   "episodes_match": true,
+   "frames_match": true
+  }
+ }
+}

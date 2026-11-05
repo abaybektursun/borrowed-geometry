@@ -1,0 +1,357 @@
+{
+ "cell": "loop:libero_object",
+ "started_utc": "2026-09-09T07:47:09Z",
+ "stages": {
+  "env": {
+   "install": {
+    "numpy": "2.4.6",
+    "torch": "2.12.0+cu130",
+    "torch_cuda_build": "13.0",
+    "torch_cuda_available": true,
+    "pyarrow": "24.0.0",
+    "robosuite": "1.4.0",
+    "mujoco": "3.8.1",
+    "hf_libero_pin": "hf-libero==0.1.4",
+    "numpy_pin": null,
+    "torch_numpy_bridge_ok": true,
+    "assets": {
+     "source": "s3_mirror",
+     "probe": "/opt/pg/venv/lib/python3.12/site-packages/libero/libero/assets/scenes/libero_tabletop_base_style.xml",
+     "asset_files": 586
+    }
+   },
+   "numpy_pin_needed": false
+  },
+  "inputs": {
+   "render_flip": true,
+   "render_hflip": true,
+   "opengl": false,
+   "dataset_u_flip": true,
+   "dataset_v_flip": true,
+   "render_transform_decided_by": null,
+   "gate_G2": "fail",
+   "ladder_usable": false,
+   "edit_kind": "within_frame_extreme_swap",
+   "chosen_convention": "opencv",
+   "gate_G3": "pass",
+   "ladder_median_code": 60,
+   "arms": [
+    "C-normal",
+    "C-fresh",
+    "C-stale",
+    "C-shuffle",
+    "C-const",
+    "C-far",
+    "C-near"
+   ],
+   "suite": "libero_object",
+   "horizon": 220,
+   "settle_steps": 10
+  },
+  "model": {
+   "snapshot": "/opt/hf-cache/hf/hub/models--allenai--MolmoAct2-Think-LIBERO/snapshots/593d25fcd3150e38eb05812fc3f9adb02927ec83",
+   "cuda_graph": "off"
+  },
+  "progress": {
+   "rollouts_done": 70,
+   "arm": "C-near",
+   "elapsed_s": 3579.5,
+   "seconds_per_rollout": 51.1
+  },
+  "summary": {
+   "suite": "libero_object",
+   "by_arm": {
+    "C-const": {
+     "successes": 10,
+     "n": 10,
+     "rate": 1.0,
+     "ci95": [
+      0.7224672001371107,
+      0.9999999999999999
+     ],
+     "median_steps": 131.5,
+     "median_seconds": 14.762844920000134,
+     "tail_token_max": 1,
+     "done_check_disagreements": 0,
+     "edits_not_completed": 0,
+     "calls": 138
+    },
+    "C-far": {
+     "successes": 10,
+     "n": 10,
+     "rate": 1.0,
+     "ci95": [
+      0.7224672001371107,
+      0.9999999999999999
+     ],
+     "median_steps": 128.5,
+     "median_seconds": 73.11800985949981,
+     "tail_token_max": 1,
+     "done_check_disagreements": 0,
+     "edits_not_completed": 0,
+     "calls": 135
+    },
+    "C-fresh": {
+     "successes": 10,
+     "n": 10,
+     "rate": 1.0,
+     "ci95": [
+      0.7224672001371107,
+      0.9999999999999999
+     ],
+     "median_steps": 131.5,
+     "median_seconds": 64.65616401449995,
+     "tail_token_max": 1,
+     "done_check_disagreements": 0,
+     "edits_not_completed": 0,
+     "calls": 135
+    },
+    "C-near": {
+     "successes": 10,
+     "n": 10,
+     "rate": 1.0,
+     "ci95": [
+      0.7224672001371107,
+      0.9999999999999999
+     ],
+     "median_steps": 128.5,
+     "median_seconds": 73.02275298749987,
+     "tail_token_max": 1,
+     "done_check_disagreements": 0,
+     "edits_not_completed": 0,
+     "calls": 134
+    },
+    "C-normal": {
+     "successes": 10,
+     "n": 10,
+     "rate": 1.0,
+     "ci95": [
+      0.7224672001371107,
+      0.9999999999999999
+     ],
+     "median_steps": 131.5,
+     "median_seconds": 27.440191669500052,
+     "tail_token_max": 1,
+     "done_check_disagreements": 0,
+     "edits_not_completed": 0,
+     "calls": 135
+    },
+    "C-shuffle": {
+     "successes": 10,
+     "n": 10,
+     "rate": 1.0,
+     "ci95": [
+      0.7224672001371107,
+      0.9999999999999999
+     ],
+     "median_steps": 132.0,
+     "median_seconds": 75.66506463949986,
+     "tail_token_max": 1,
+     "done_check_disagreements": 0,
+     "edits_not_completed": 0,
+     "calls": 136
+    },
+    "C-stale": {
+     "successes": 10,
+     "n": 10,
+     "rate": 1.0,
+     "ci95": [
+      0.7224672001371107,
+      0.9999999999999999
+     ],
+     "median_steps": 131.5,
+     "median_seconds": 18.607371330499973,
+     "tail_token_max": 1,
+     "done_check_disagreements": 0,
+     "edits_not_completed": 0,
+     "calls": 135
+    }
+   },
+   "confirmation": {
+    "normal": [
+     1.0,
+     0.7224672001371107,
+     0.9999999999999999
+    ],
+    "arms": {
+     "C-const": {
+      "rate": 1.0,
+      "ci95": [
+       0.7224672001371107,
+       0.9999999999999999
+      ],
+      "overlaps_normal": true,
+      "below_normal": false,
+      "overlap_fraction": 1.0
+     },
+     "C-far": {
+      "rate": 1.0,
+      "ci95": [
+       0.7224672001371107,
+       0.9999999999999999
+      ],
+      "overlaps_normal": true,
+      "below_normal": false,
+      "overlap_fraction": 1.0
+     },
+     "C-fresh": {
+      "rate": 1.0,
+      "ci95": [
+       0.7224672001371107,
+       0.9999999999999999
+      ],
+      "overlaps_normal": true,
+      "below_normal": false,
+      "overlap_fraction": 1.0
+     },
+     "C-near": {
+      "rate": 1.0,
+      "ci95": [
+       0.7224672001371107,
+       0.9999999999999999
+      ],
+      "overlaps_normal": true,
+      "below_normal": false,
+      "overlap_fraction": 1.0
+     },
+     "C-shuffle": {
+      "rate": 1.0,
+      "ci95": [
+       0.7224672001371107,
+       0.9999999999999999
+      ],
+      "overlaps_normal": true,
+      "below_normal": false,
+      "overlap_fraction": 1.0
+     },
+     "C-stale": {
+      "rate": 1.0,
+      "ci95": [
+       0.7224672001371107,
+       0.9999999999999999
+      ],
+      "overlaps_normal": true,
+      "below_normal": false,
+      "overlap_fraction": 1.0
+     }
+    },
+    "confirms_rule1": false,
+    "confirms_rule2b": false,
+    "either_shift_arm_separated_either_direction": false,
+    "verdict": "offline only",
+    "note": "`label` is passed as H_geo so every clause is evaluated and reported; the offline label decides which clause is the confirmation, and that reading is done in the closeout against the contrast session's label."
+   },
+   "n_rollouts": 70,
+   "edit_kind": "within_frame_extreme_swap",
+   "edits_not_completed": 0,
+   "runtime_target_cells": {
+    "n": 269,
+    "median": 18.0,
+    "min": 9,
+    "max": 28
+   }
+  }
+ },
+ "args": {
+  "out": "/work/out",
+  "work": "/work/depthanchor",
+  "suite": "libero_object",
+  "arms": "C-normal,C-fresh,C-stale,C-shuffle,C-const,C-far,C-near",
+  "tasks": 10,
+  "episodes_per_task": 1,
+  "cuda_graph": "off",
+  "film": true,
+  "max_steps": 0,
+  "preflight_prefix": "results/depthanchor/preflight/14"
+ },
+ "updated_utc": "2026-09-09T08:51:15Z",
+ "verdict": {
+  "suite": "libero_object",
+  "by_arm": {
+   "C-const": 1.0,
+   "C-far": 1.0,
+   "C-fresh": 1.0,
+   "C-near": 1.0,
+   "C-normal": 1.0,
+   "C-shuffle": 1.0,
+   "C-stale": 1.0
+  },
+  "confirmation": {
+   "normal": [
+    1.0,
+    0.7224672001371107,
+    0.9999999999999999
+   ],
+   "arms": {
+    "C-const": {
+     "rate": 1.0,
+     "ci95": [
+      0.7224672001371107,
+      0.9999999999999999
+     ],
+     "overlaps_normal": true,
+     "below_normal": false,
+     "overlap_fraction": 1.0
+    },
+    "C-far": {
+     "rate": 1.0,
+     "ci95": [
+      0.7224672001371107,
+      0.9999999999999999
+     ],
+     "overlaps_normal": true,
+     "below_normal": false,
+     "overlap_fraction": 1.0
+    },
+    "C-fresh": {
+     "rate": 1.0,
+     "ci95": [
+      0.7224672001371107,
+      0.9999999999999999
+     ],
+     "overlaps_normal": true,
+     "below_normal": false,
+     "overlap_fraction": 1.0
+    },
+    "C-near": {
+     "rate": 1.0,
+     "ci95": [
+      0.7224672001371107,
+      0.9999999999999999
+     ],
+     "overlaps_normal": true,
+     "below_normal": false,
+     "overlap_fraction": 1.0
+    },
+    "C-shuffle": {
+     "rate": 1.0,
+     "ci95": [
+      0.7224672001371107,
+      0.9999999999999999
+     ],
+     "overlaps_normal": true,
+     "below_normal": false,
+     "overlap_fraction": 1.0
+    },
+    "C-stale": {
+     "rate": 1.0,
+     "ci95": [
+      0.7224672001371107,
+      0.9999999999999999
+     ],
+     "overlaps_normal": true,
+     "below_normal": false,
+     "overlap_fraction": 1.0
+    }
+   },
+   "confirms_rule1": false,
+   "confirms_rule2b": false,
+   "either_shift_arm_separated_either_direction": false,
+   "verdict": "offline only",
+   "note": "`label` is passed as H_geo so every clause is evaluated and reported; the offline label decides which clause is the confirmation, and that reading is done in the closeout against the contrast session's label."
+  },
+  "seconds_total": 3580.6,
+  "calls": 1353,
+  "rollouts": 70
+ }
+}

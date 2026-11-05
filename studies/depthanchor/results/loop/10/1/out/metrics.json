@@ -1,0 +1,75 @@
+{
+ "cell": "loop:libero_10",
+ "started_utc": "2026-09-09T08:48:54Z",
+ "stages": {
+  "env": {
+   "install": {
+    "numpy": "2.4.6",
+    "torch": "2.12.0+cu130",
+    "torch_cuda_build": "13.0",
+    "torch_cuda_available": true,
+    "pyarrow": "24.0.0",
+    "robosuite": "1.4.0",
+    "mujoco": "3.8.1",
+    "hf_libero_pin": "hf-libero==0.1.4",
+    "numpy_pin": null,
+    "torch_numpy_bridge_ok": true,
+    "assets": {
+     "source": "s3_mirror",
+     "probe": "/opt/pg/venv/lib/python3.12/site-packages/libero/libero/assets/scenes/libero_tabletop_base_style.xml",
+     "asset_files": 586
+    }
+   },
+   "numpy_pin_needed": false
+  },
+  "inputs": {
+   "render_flip": true,
+   "render_hflip": true,
+   "opengl": false,
+   "dataset_u_flip": true,
+   "dataset_v_flip": true,
+   "render_transform_decided_by": null,
+   "gate_G2": "fail",
+   "ladder_usable": false,
+   "edit_kind": "within_frame_extreme_swap",
+   "chosen_convention": "opencv",
+   "gate_G3": "pass",
+   "ladder_median_code": 60,
+   "arms": [
+    "C-normal",
+    "C-fresh",
+    "C-stale",
+    "C-shuffle",
+    "C-const",
+    "C-far",
+    "C-near"
+   ],
+   "suite": "libero_10",
+   "horizon": 520,
+   "settle_steps": 10
+  },
+  "model": {
+   "snapshot": "/opt/hf-cache/hf/hub/models--allenai--MolmoAct2-Think-LIBERO/snapshots/593d25fcd3150e38eb05812fc3f9adb02927ec83",
+   "cuda_graph": "off"
+  },
+  "progress": {
+   "rollouts_done": 54,
+   "arm": "C-far",
+   "elapsed_s": 4296.2,
+   "seconds_per_rollout": 79.6
+  }
+ },
+ "args": {
+  "out": "/work/out",
+  "work": "/work/depthanchor",
+  "suite": "libero_10",
+  "arms": "C-normal,C-fresh,C-stale,C-shuffle,C-const,C-far,C-near",
+  "tasks": 10,
+  "episodes_per_task": 1,
+  "cuda_graph": "off",
+  "film": true,
+  "max_steps": 0,
+  "preflight_prefix": "results/depthanchor/preflight/14"
+ },
+ "updated_utc": "2026-09-09T10:04:16Z"
+}
