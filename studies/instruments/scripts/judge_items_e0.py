@@ -33,7 +33,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--items", default=str(REPO / "studies/instruments/inputs/e0_items.json"))
     ap.add_argument("--corpus", default="/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/corpus/corpus")
-    ap.add_argument("--settings", default=str(REPO / "infra/pg/settings/anthropic_sonnet55_high.json"))
+    ap.add_argument("--settings", default=str(REPO / "infra/pg/settings/anthropic_opus55_high.json"))
     ap.add_argument("--out", default=str(REPO / "studies/instruments/results/e0"))
     a = ap.parse_args()
     assert WINDOW == (64, 16), WINDOW

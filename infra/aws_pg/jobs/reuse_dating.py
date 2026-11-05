@@ -59,7 +59,7 @@ def silu64(g):
 
 
 def windows_tok(tokens: np.ndarray, offsets: np.ndarray, n: int, length: int, seed: int) -> dict:
-    """infra/pg/alwayson.windows on a pre-tokenized corpus: documents (tokens[offsets[j]:offsets[j+1]]) with >= length tokens are eligible; n drawn
+    """studies/reproductions/alwayson/code/pg/alwayson.windows on a pre-tokenized corpus: documents (tokens[offsets[j]:offsets[j+1]]) with >= length tokens are eligible; n drawn
     with default_rng(seed).choice(n_eligible, n, replace=False) in draw order; each window its document's first length tokens."""
     lens = np.diff(offsets)
     eligible = np.flatnonzero(lens >= length)

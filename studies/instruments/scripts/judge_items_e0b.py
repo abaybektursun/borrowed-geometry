@@ -42,7 +42,7 @@ def usage_calibration(estimated_input: int, usage_path: pathlib.Path, what: str)
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--items", default=str(REPO / "studies/instruments/inputs/e0b_items.json"))
-    ap.add_argument("--settings", default=str(REPO / "infra/pg/settings/anthropic_sonnet55_high.json"))
+    ap.add_argument("--settings", default=str(REPO / "infra/pg/settings/anthropic_opus55_high.json"))
     ap.add_argument("--out", default=str(REPO / "studies/instruments/results/e0b"))
     a = ap.parse_args()
     assert f'Question, fixed: "{JI.COH_QUESTION}"' in (REPO / "studies/reuse/SPEC3_phase0.md").read_text(), "the coherence question differs from SPEC3 §3"

@@ -1,4 +1,4 @@
-"""REALPROMPT job (studies/x/realprompt/PREREG.md): the NEURONRW residual push from domain prompts.
+"""REALPROMPT job (studies/neuronrw/side_realprompt/PREREG.md): the NEURONRW residual push from domain prompts.
 
     python -m infra.aws_pg.jobs.realprompt --out D --model-key M --repo R --tokname T [--revision B] --rms S3/rms.json
 

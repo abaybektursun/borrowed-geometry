@@ -9,7 +9,7 @@ title is computed here from the interval and the lines, and checked against the 
   1. E1 R1: D1 = G(mean) - G(resample) against 0.049; G(v) under the four written values as small marks.
   2. E3 R1: ARI(V, C) - ARI(K, C) against -0.05 and +0.05; the exploratory Ward value hollow (results/e3/read/recount_e3.json, seed 1, the
      interval Result 14 and erratum E3-a quote).
-  3. E2 R2: Q = R_P64 / R_E against 0.8 under amendment 39, parsed from results/e2/read_fable/recount_e2_fable.txt (the verdict cancels every rule
+  3. E2 R2: Q = R_P64 / R_E against 0.8 under amendment 39, parsed from studies/reproductions/instruments_e2/results/reads/recount_e2_fable.txt (the verdict cancels every rule
      under the frozen room gate); beside it R_E, R_D, R_P64 and the norm-matched random control R_norm against the 0.15 positive-control line.
   4. E4 R1 (exploratory): r(I, s_proxy) against 0.3 and 0; r(I, s_true) as a small mark.
 Bottom row, three application results. A1: the two-neuron null N on Olmo-3 under the four written values, unexcluded and excluded, with
@@ -35,9 +35,10 @@ from matplotlib.lines import Line2D  # noqa: E402
 REPO = pathlib.Path(__file__).resolve().parents[3]
 ST = REPO / "studies/instruments"
 RES = ST / "results"
+E2 = REPO / "studies/reproductions/instruments_e2/results"  # moved from results/e2/ on 2026-11-04
 FILES = {"e1": RES / "e1/verdict_e1.json", "e1b": RES / "e1b/verdict_e1b.json", "e3": RES / "e3/verdict_e3.json", "e3r": RES / "e3r/verdict_e3r.json",
-         "e2": RES / "e2/verdict_e2.json", "e4": RES / "e4/verdict_e4.json", "e2_recount": RES / "e2/read_fable/recount_e2_fable.txt",
-         "e3_recount": RES / "e3/read/recount_e3.json"}
+         "e2": E2 / "verdict_e2.json", "e4": RES / "e4/verdict_e4.json", "e2_recount": E2 / "reads/recount_e2_fable.txt",
+         "e3_recount": RES / "e3/reads/recount_e3.json"}
 TITLE = ("INSTRUMENTS: three instruments read against a ground truth or a matched null "
          "(Olmo-3-7B at T_15; Qwen3.5-0.8B; gemma-3-4b-pt; Qwen3-4B-Base)")
 INK, INK2, GRID, NULL = "#0b0b0b", "#52514e", "#d9d8d4", "#8a8984"

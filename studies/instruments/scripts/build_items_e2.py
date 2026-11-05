@@ -26,11 +26,11 @@ import numpy as np
 
 REPO = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
-from infra.pg import alwayson as A  # noqa: E402
-from infra.pg import alwayson_edit as E  # noqa: E402
-from infra.pg import instruments_e2 as IE  # noqa: E402
+from studies.reproductions.alwayson.code.pg import alwayson as A  # noqa: E402
+from studies.reproductions.alwayson.code.pg import alwayson_edit as E  # noqa: E402
+from studies.reproductions.instruments_e2.code.pg import instruments_e2 as IE  # noqa: E402
 
-AL = REPO / "studies/alwayson"
+AL = REPO / "studies/reproductions/alwayson"
 OUT = REPO / "studies/instruments/inputs"
 CORPUS_LOCAL = pathlib.Path("/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/corpus/corpus/docs.jsonl.gz")
 S3 = "s3://pg-lineage-769063704696"

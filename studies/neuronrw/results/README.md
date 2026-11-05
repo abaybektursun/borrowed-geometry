@@ -1,0 +1,1 @@
+Moved on 2026-11-04 (consolidation phase 1, `studies/neurons/CONSOLIDATION_2026-11-04.md`): `grid_preC10.md`, `missed_predictions_preA28.md`, `missed_predictions_preC10.md`, `missed_predictions_preN1.md` to `../archive/results/`.

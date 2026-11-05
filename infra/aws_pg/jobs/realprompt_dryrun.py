@@ -1,4 +1,4 @@
-"""Weight-free dry run of the REALPROMPT job and scorer (studies/x/realprompt/PREREG.md §10).
+"""Weight-free dry run of the REALPROMPT job and scorer (studies/neuronrw/side_realprompt/PREREG.md §10).
 
     python -m infra.aws_pg.jobs.realprompt_dryrun --out <dir>
 

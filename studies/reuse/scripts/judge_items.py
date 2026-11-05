@@ -228,7 +228,7 @@ def main():
     ap.add_argument("--setting", default=str(REPO / "studies/reuse/inputs/setting_items.json"))
     ap.add_argument("--w4", default="/Users/abaybektursun/projects/interp_research-neurons-explain/bank/w4/o7_s_v2/explain")
     ap.add_argument("--corpus", default="/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w1/q4b/1/out/corpus/corpus")
-    ap.add_argument("--settings", default=str(REPO / "infra/pg/settings/anthropic_sonnet55_high.json"))
+    ap.add_argument("--settings", default=str(REPO / "infra/pg/settings/anthropic_opus55_high.json"))
     ap.add_argument("--out", default=None, help="default per mode: results/amend2/judge, results/phase0/coherence, results/phase0/relatedness")
     ap.add_argument("--batch", default=None, help="default per mode: reuse2-judge, reuse3-coherence, reuse3-relatedness")
     ap.add_argument("--before", type=int, default=None, help="default per mode: 256, 64, 64")

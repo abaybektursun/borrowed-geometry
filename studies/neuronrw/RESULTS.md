@@ -14,7 +14,7 @@ not confirm it, and part of the dose-32 gain on Q4B is the label's token repeate
 Paths are relative to `studies/neuronrw/`. Banks: `bank/rw/<cell>/<attempt>/` (untracked; S3
 `s3://pg-lineage-769063704696/results/neurons/rw/`, per-file sha256 in `bank/rw/BANK_SHA256.txt`). Freeze tag
 `neuronrw-freeze-1` = 967a8db3. Post-freeze amendments A20–A28 are in `SPEC.md` §13 and §14.2. An independent review
-recomputed every headline number from the raw judge answers and banks (`checks/2026-10-26_result_review.md`). Models:
+recomputed every headline number from the raw judge answers and banks (`results/reads/2026-10-26_result_review.md`). Models:
 Q4B `Qwen/Qwen3-4B-Base`, G4 `google/gemma-3-4b-pt`, O7 `allenai/Olmo-3-1025-7B`.
 
 ## 1. Study verdicts
@@ -100,7 +100,7 @@ coherence band flags far fewer samples. Part of the on-label gain at d_p is the 
 correct Q4B dose-32 cells the review opened (L26N3166- "anyone", L31N9536- "a"), the text shows the label as a
 repetition loop of a token the label names; in a third (L19N5468-), the label's pattern appears inside a repetition
 loop (section 8). The review also found the gain in
-non-repetitive cells (+0.17 against the same poles' α 0 rate; `checks/2026-10-26_result_review.md` §6).
+non-repetitive cells (+0.17 against the same poles' α 0 rate; `results/reads/2026-10-26_result_review.md` §6).
 
 Q4B coherent-only reading (cells whose shown samples all lie in the band, 75 poles), beside the amended one: o(d_p)
 0.487 [0.380, 0.593], paired 0.140 [0.000, 0.280], which reads ABOVE CHANCE, NOT ABOVE α = 0; its frozen label is
@@ -207,14 +207,14 @@ k 0). The text does not show the label, so the miss is correct.
 | A27 | 16:25:52Z, after the Q4B Arm 2 preview G-coh reading and before any Arm 2 judge call | the A24 fallback dose gave mostly broken text; G-coh had no room | no coherence change; G4 and O7 Arm 2 exploratory; H_suff on Q4B alone | every H_suff label CANCELLED |
 | A28 | 18:40:05Z, after the review and before any O7 Arm 2 judge call | the judge budget could not cover O7's Arm 2 | stop at $48; P-lit registered on O7; review findings accepted | O7's Arm 2 stays unjudged |
 
-The frozen readings come from `handoff/2026-10-26_run.md` and `SPEC.md` §14.2.
+The frozen readings come from `archive/handoff/2026-10-26_run.md` and `SPEC.md` §14.2.
 
 ## 11. Review findings and what was done
 
 | item | finding | done |
 |---|---|---|
 | E1, B2 | "11 of 18 missed" covered §5.6 only; the second pass found the H_write row and the not-scorable rows missing | regenerated over all 37 predictions; after N1 (below): frozen 6 missed, 24 not scorable, 7 landed; amended 8, 20, 9 (`results/missed_predictions.md`) |
-| N1 | the printed "not scorable" definition covered cancelled labels, but cancelled Arm 1 rows were scored as missed or landed | one rule for every row (a readout a gate cancelled is not scorable); `missed` re-rendered; 17 / 10 / 10 → 6 / 24 / 7 frozen, 19 / 6 / 12 → 8 / 20 / 9 amended; old file `results/missed_predictions_preN1.md` |
+| N1 | the printed "not scorable" definition covered cancelled labels, but cancelled Arm 1 rows were scored as missed or landed | one rule for every row (a readout a gate cancelled is not scorable); `missed` re-rendered; 17 / 10 / 10 → 6 / 24 / 7 frozen, 19 / 6 / 12 → 8 / 20 / 9 amended; old file `archive/results/missed_predictions_preN1.md` |
 | N2 | the handoff still called Q4B's coherent-cell reading SUPPORTED | corrected to ABOVE CHANCE, NOT ABOVE α = 0, 0.487 [0.380, 0.593], paired 0.140 [0.000, 0.280] |
 | B1 | frozen pooled B1 and H_ONE printed with the amended (three-model) values | frozen rows now pool Q4B alone: B1 NOT SHOWN 0.020 [−0.020, 0.060], H_ONE NOT SHOWN 0.020 [−0.110, 0.150] |
 | C1–C5, C7, C11 | literal-share wording; P-lit stated the wrong way round; refuting branch with little room; sample count; Gur-Arieh comparison; README wording | rewritten with the measured shares, P-lit as not confirmed on O7, the 2-of-6 sample count, the instruct-model note, and the README line |
@@ -231,7 +231,7 @@ The frozen readings come from `handoff/2026-10-26_run.md` and `SPEC.md` §14.2.
 ## 12. Cost
 
 5.99 instance-hours over 13 instances; judge steps $31.19 over 6,910 calls; RE-EXPLAIN $93.04 over 2,674 requests
-(`handoff/2026-10-26_run.md`, roster and spend tables).
+(`archive/handoff/2026-10-26_run.md`, roster and spend tables).
 
 ## 13. Not done
 

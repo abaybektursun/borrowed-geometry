@@ -1,4 +1,4 @@
-"""Offline gate for the EVILQWEN additive hook (infra/aws_pg/jobs/evilqwen.py, PoleAblator mode "add") on a tiny
+"""Offline gate for the EVILQWEN additive hook (studies/reproductions/evilqwen/code/jobs/evilqwen.py, PoleAblator mode "add") on a tiny
 random bf16 Qwen3.5 model with the real MLP width (no downloads).
 
 Run: python -m pytest tests/test_evilqwen.py -q    (or: python -m tests.test_evilqwen)
@@ -6,7 +6,7 @@ Run: python -m pytest tests/test_evilqwen.py -q    (or: python -m tests.test_evi
 import numpy as np
 import torch
 
-from infra.aws_pg.jobs import evilqwen as J
+from studies.reproductions.evilqwen.code.jobs import evilqwen as J
 from infra.pg import neuron_off_core as C
 
 VOCAB, EOS, PAD = 384, 2, 0

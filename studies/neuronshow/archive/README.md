@@ -1,0 +1,1 @@
+`FIELD_TRACKER.md` moved on 2026-11-04 to `studies/reproductions/field_notes/` and `COMBO_TRANSCRIPT.md` to `studies/reproductions/neuronshow_recipes/`; `push_a_neuron.html` stays here, although it shows both this study's probes and the evil-qwen probes now in `studies/reproductions/neuronshow_recipes/probes/2026-10-27_s2/`.

@@ -1,8 +1,8 @@
-"""REALPROMPT scorer (studies/x/realprompt/PREREG.md §7-§9): presence table, prediction verdicts, instrument checks
+"""REALPROMPT scorer (studies/neuronrw/side_realprompt/PREREG.md §7-§9): presence table, prediction verdicts, instrument checks
 and the shown samples, from the banked job outputs bank/x/realprompt/<M>/{metrics.json, plan.json, samples.jsonl}.
 
-    python -m infra.pg.realprompt_score --bank bank/x/realprompt --costs studies/x/realprompt/results/costs.json \
-        --json studies/x/realprompt/results/score.json --report studies/x/realprompt/REPORT.md
+    python -m infra.pg.realprompt_score --bank bank/x/realprompt --costs studies/neuronrw/side_realprompt/results/costs.json \
+        --json studies/neuronrw/side_realprompt/results/score.json --report studies/neuronrw/side_realprompt/REPORT.md
 
 Laptop analysis of banked JSON only. Presence = NEURONOFF §5.4 (a regex match on prompt[-200:] + completion that
 ends inside the completion). Intervals: 95% percentile bootstrap, N_BOOT resamples, numpy default_rng(SEED), over
@@ -245,7 +245,7 @@ def qprompt(p: str) -> str:
 
 def render(s: dict, costs: dict | None) -> str:
     L = ["# REALPROMPT — report", "",
-         "Pre-registration: `studies/x/realprompt/PREREG.md`. Plan: `infra/pg/realprompt_plan.py`. Job: "
+         "Pre-registration: `studies/neuronrw/side_realprompt/PREREG.md`. Plan: `infra/pg/realprompt_plan.py`. Job: "
          "`infra/aws_pg/jobs/realprompt.py`. Scorer: `infra/pg/realprompt_score.py`. Banks: `bank/x/realprompt/<M>/`. "
          "Every number below is computed from the banks by the scorer; `results/score.json` holds them all.", ""]
     preds = [(m, p) for m in s for p in s[m]["predictions"]]

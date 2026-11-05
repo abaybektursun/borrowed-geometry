@@ -100,7 +100,10 @@ def main():
     ax.set_xlim(-0.6, 1.6)
     ax.set_ylabel("share of poles with any mechanics flag")
     d = r4["difference"]
-    ax.set_title(f"c. R4 difference {d['value']:+.3f} [{d['lo']:+.3f}, {d['hi']:+.3f}]: {r4['reading'][:40]}", fontsize=10)
+    label = r4['reading'][:40]
+    if abs(d['value']) < 1e-9 and abs(d['hi'] - d['lo']) < 1e-9:  # the verdict's frozen reading; erratum M-a retags a zero-width difference as cancelled (no room)
+        label = "cancelled, no room (erratum M-a); frozen: " + r4['reading'][:14]
+    ax.set_title(f"c. R4 difference {d['value']:+.3f} [{d['lo']:+.3f}, {d['hi']:+.3f}]: {label}", fontsize=10)
     ax.legend(fontsize=7)
 
     # d: reader shares
