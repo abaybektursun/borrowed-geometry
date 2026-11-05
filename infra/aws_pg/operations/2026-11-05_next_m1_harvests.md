@@ -104,3 +104,11 @@ was seen is logged as a failed read. Both loops were restarted on `watch2.sh` at
 - G (`mix-b-01`): download 29,201,786,097 B in 794.1 s = 36.8 MB/s; harvest loop 6,132.0 s. STATUS `exit=0`;
   `pipeline_status.json` complete, 2 of 2. Instance `i-0bcf8476da3757298` `shutting-down` at 21:14:57Z. Uptime
   17:14:18Z to about 21:14Z, about 4.0 h (projection at 25.3 MB/s: 4.22 h).
+
+## R done (22:53:30Z), mix-a-01 ended
+
+- R: download 29,201,786,046 B in 508.1 s = 57.5 MB/s; harvest loop 6,157.1 s at 3,339.3 tokens/s.
+- STATUS `exit=0`; 3 of 3 steps. Instance `i-01ca98670df35bb1c` `shutting-down` at 22:57:45Z. Uptime 16:57:40Z to
+  about 22:57Z, about 6.0 h (projection at 25.3 MB/s: 6.39 h; kill limit 6.5 h). `pg ack` on both prefixes.
+- GPU-h for M1 in all: L1 about 0.27 + `mix-a-01` about 6.0 + `mix-b-01` about 4.0 = **about 10.3 GPU-h**, against the
+  12 GPU-h ceiling. At $2.24 per hour: about $23.
