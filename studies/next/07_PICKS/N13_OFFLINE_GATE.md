@@ -559,3 +559,51 @@ allowance_min=280)`. Source lines for the shim's token count (vLLM 0.11.0 `vllm/
 What the gate cannot show: that vLLM 0.11.0's real `RequestOutput` objects carry `token_ids` on the instance (read from source,
 not run), and how long a batched path check takes. The path check writes both into `out/r0_known/metrics.json` → `path_check.shim`
 (`generate_s`, `output_tokens`) and `projection` before the full task.
+
+### A19 second revision, 2026-11-05: the path check at `--limit 100`, an early stop at batch size 1, the subject-weighted projection
+
+Written by the fifth N13 executor, on the head's brief. The rule and its reason: `N13_SPEC.md` A19 §"Second revision, 2026-11-05".
+In short: the path check runs at `--limit 100`, one call of 400 prompts per subject, so it measures the output rate with vLLM at its
+concurrency limit; a first logged call with one prompt kills olmes within one poll interval (exit 4); and
+T = Σ_s 4 × size_s × tokens_s / n_s, with call i mapped to subject i in olmes' task order and exactly 7 calls asserted.
+
+**`N13_DRYRUN_OK`, 89 of 89 checks** (`studies/next/n13/offline_gate/rerun_batch3/checks.json`, log `dryrun_log.txt` beside it,
+123 s). The command and venv are those of §"How to rerun", with `--out $SP/n13_dry_a19r2`. One check was replaced by two, one is
+new and eight changed:
+
+| check | what it shows | value |
+|---|---|---|
+| G-KNOWN command (changed) | the path check adds only `--limit 100`; `n13_known.PATH_LIMIT` is 100 | equal (`rerun_batch3/G-KNOWN_config.json`) |
+| R0 path check, A18 (changed) | `--limit 100` first, 100 scored rows per subject, the reader and rescorer run on it, 7 shim calls and 2,800 prompts logged | `rerun_batch3/R0_fabricated.json` |
+| R0 path check, A19 (changed) | the fake olmes logs one 400-prompt call per subject with `s2setup-06`'s per-subject mean lengths; first and largest call 400, no early stop; `projection.per_subject` equals the planted tokens in task order; T = Σ 4 × size_s × tokens_s / n_s; projected = F + T / r; goes at allowance 280 | `R0_fabricated.json` → `projection` |
+| early stop, batch size 1 (new; replaces the 560-call failing input) | 2,800 calls of 1 prompt, 0.01 s each (at least 28 s unstopped), poll 0.05 s. The fake olmes runs as two processes, a launcher and a child that logs, as olmes runs `run_eval` | the first call seen 0.048 s after it returned; process group killed (olmes exit −9); the log stays at 4 lines 0.5 s later, so the child died too; exit 4 after 0.31 s; status `failed_path_check` with the reason; no projection, no full olmes directory (`rerun_batch3/A19_batch1_early.json`) |
+| end assertion, batch size 1 (new; the kept assertion's failing input) | the same 2,800 one-prompt calls with no delay and poll 3 s, so olmes exits 0 before any poll sees the log | largest call 1 prompt, exit 4, no early stop, no full olmes directory (`rerun_batch3/A19_batch1_end.json`) |
+| full-task generations (changed) | 20,000; the path check 7 × 100 × 4 = 2,800 | equal |
+| projection failing input (changed) | the `s2setup-06` path check, its 560 calls summed into one per subject | T 4,643,969.85 (equal to `path_check_tokens.py`'s estimate); 1,708.5 min > 238.0: parks |
+| projection on planted rates (changed) | 400 prompts per subject at `s2setup-06`'s lengths, F 132 s, elapsed = setup + wall + rescore | 300 tokens/s parks; 500 and 1,000 go (table below) |
+| projection, 7 calls (new) | 6 calls given to `project` | `AssertionError` |
+| projection, broken timing (input changed) | generation seconds above the wall seconds, in the 7-call form | `AssertionError` |
+| projection end to end (changed) | 7 fake calls of 0.3 s at `s2setup-06`'s lengths (T / r = 6.76 × 2.14 s), allowance 0.25 min | 0.245 min > 0.160: `parked`, the `PARKED` marker, exit 0, no full olmes directory (`rerun_batch3/A19_park_e2e.json`) |
+| path-check failing input (changed) | 99 scored rows per subject | exit 4, `failed_path_check` |
+
+Projection table (`rerun_batch3/A19_projection.json`; inputs from `studies/next/n13/r0/s2setup-06/path_check_tokens.json`):
+
+| input | wall s | generation s | r tokens/s | elapsed min | projected min | allowed min | decision | unweighted T |
+|---|---|---|---|---|---|---|---|---|
+| `s2setup-06`, one call per subject | 3,120.0 | 3,030.0 | 45.3 | 0 | 1,708.5 | 238.0 | parks | 1,805.1, parks |
+| planted, 300 tokens/s | 2,421.8 | 2,289.8 | 300 | 59.8 | 260.2 | 187.2 | parks | 274.8, parks |
+| planted, 500 tokens/s | 1,505.9 | 1,373.9 | 500 | 44.5 | 157.0 | 200.2 | goes | 165.8, goes |
+| planted, 1,000 tokens/s | 818.9 | 686.9 | 1,000 | 33.0 | 79.6 | 209.9 | goes | 84.0, goes |
+
+At these inputs the slowest rate that goes is 400.7 tokens per second (`boundary_at_F_132_s`). F = 132 s and the 3.5 min rescore of
+700 documents are estimates, not measurements.
+
+The shim is unchanged (sha256 `1f6ccee39a8b916dec2ce0f3b950903bc5acad049a55e2f157e3b8c5596526d6`, `rerun_batch3/A18_shim.json`).
+The R0 manifest `infra/aws_pg/steps/n13_s2setup-01.json` is unchanged: `--limit` is not a step argument, and the file equals
+`n13_plan.manifest("s2setup", 1, allowance_min=280)` (810 bytes).
+
+What the gate cannot show: that olmes on the instance runs the subjects in suite order and logs exactly one call per subject at
+`--limit 100` (read from source and from `s2setup-06`'s task start times; `project` stops if there are not 7 calls); that the kill
+of olmes' process group reaches vLLM's engine process (no vLLM here; the fake shows it reaches a child process); and how fast a
+400-prompt call runs. The path check writes `path_check.batched`, `path_check.early_stop` when it fires, and `projection.per_subject`
+into `out/r0_known/metrics.json` before the full task.

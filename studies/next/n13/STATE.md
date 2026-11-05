@@ -1,6 +1,6 @@
 # N13 state
 
-Written 2026-11-05T21:55Z by the fourth N13 executor. Replaces the 21:30Z version.
+Written 2026-11-05T22:10Z by the fifth N13 executor. Replaces the 21:55Z version.
 
 **Roster: 0 run, 0 parked, all unrun.** That is 31 MATH-500 arm runs (30 unconditional, 1 conditional), 11 GSM8K arm runs,
 R0, R1 and the smoke. Nothing is scored. Spent: 2.906 GPU-h of the 35 GPU-h ceiling
@@ -41,19 +41,32 @@ R0, R1 and the smoke. Nothing is scored. Spent: 2.906 GPU-h of the 35 GPU-h ceil
     goes at F = 132 s: 360.7 s of generation, 380.9 tokens/s (`studies/next/n13/offline_gate/rerun_batch2/A19_projection.json`).
 - Offline gate after the revision: `N13_DRYRUN_OK`, 87 of 87 (`studies/next/n13/offline_gate/rerun_batch2/`). The R0 manifest is
   unchanged.
+- **A19 second revision** (`N13_SPEC.md` A19 §"Second revision, 2026-11-05", the head's brief to the fifth executor) is in code on
+  branch `n13`, in the commit after `c8234d852` whose title starts "n13: A19 second revision":
+  - the path check runs at `--limit 100` (`n13_known.PATH_LIMIT`): one call of 400 prompts per subject, above vLLM's 256 running
+    sequences, 2,800 generations; 100 scored rows per subject; directory `out/r0_known/olmes_limit100`;
+  - an early stop: during the path check every poll reads the shim log's first line, and a first call with `n_prompts` < 2 kills
+    olmes' process group, records `path_check.early_stop` and `path_check.reason`, and exits 4 (failing input: batch size 1, seen
+    0.048 s after the call at a 0.05 s poll in the offline gate); the end assertion (a call with ≥ 2 prompts, 2,800 prompts) is kept;
+  - T = Σ_s 4 × size_s × tokens_s / n_s, calls mapped to subjects in olmes' task order, exactly 7 calls asserted;
+  - registered failing input: the `s2setup-06` path check parks (1,708.5 min against 238.0). Planted at `--limit 100` with
+    `s2setup-06`'s per-subject lengths: 300 tokens/s parks (260.2 against 187.2), 500 goes (157.0 against 200.2), 1,000 goes (79.6
+    against 209.9); the slowest rate that goes is 400.7 tokens/s (`studies/next/n13/offline_gate/rerun_batch3/A19_projection.json`).
+- Offline gate after the second revision: `N13_DRYRUN_OK`, 89 of 89 (`studies/next/n13/offline_gate/rerun_batch3/`). The R0
+  manifest and the shim (sha256 `1f6ccee3…`) are unchanged.
 - Freeze 1 is not tagged.
 
 ## Open for the head
 
-1. **The revised rule still parks a slow batched path check.** It goes only if the 7 subject calls generate for at most about
-   361 s in all (51.5 s per subject, at F = 132 s); each call waits for its longest sample at 80 prompts. The third executor's
-   estimate is about 37 s per subject (not a measurement). A park costs about 0.4 GPU-h and measures the batched path check.
+1. **The larger path check costs time.** Its generation is about 686,930 tokens / r: 22.9 min at 500 tokens/s, 8.8 min at 1,300
+   (an estimate from `s2setup-06`'s lengths). The gate parks below about 401 tokens/s, where the full task would leave about 34 min
+   of the 280 for the full rescore and the smoke. These use F = 132 s and a 3.5 min rescore, both estimates.
 2. **A18 condition 5** said one attempt, then the cause goes to the head. Attempt 7 is the head's decision.
 3. **`pg audit`** for attempt 6's reaper schedule `pg-reap-i-0332664b342a35308`.
 
 ## Exact next action
 
-The head launches attempt 7. The prepared command, unchanged by the revision (not run by this executor):
+The head launches attempt 7. The prepared command, unchanged by both revisions (not run by this executor):
 
 ```
 cd /Users/abaybektursun/projects/interp_research-n13
@@ -69,9 +82,11 @@ aws s3 cp infra/aws_pg/steps/n13_s2setup-01.json s3://pg-lineage-769063704696/re
 1. Read `N13_OFFLINE_GATE.md` §"R0 attempt 6" and `N13_SPEC.md` A19.
 2. After a launch, check the uploaded code tarball's hash and its `infra/` against the worktree. Poll
    `out/r0_known/metrics.json` only, never `job.log`.
-3. In `out/r0_known/metrics.json`, read `path_check.batched` (largest shim call; it must be 80), `path_check.elapsed_s`,
-   `path_check.shim` (`generate_s`, `output_tokens`), `projection` (`F_fixed_s`, `r_tokens_per_s`, `projected_full_min`,
-   `elapsed_min`, `fits_min`, `parked`), then `G-KNOWN` (`value`, `pass`, `failing_input`). `out/pipeline_status.json` →
+3. In `out/r0_known/metrics.json`, read `path_check.batched` (first and largest shim call; both must be 400),
+   `path_check.early_stop` and `path_check.reason` if present, `path_check.elapsed_s`, `path_check.shim` (`generate_s`,
+   `output_tokens`), `projection` (`per_subject`, `T_full_output_tokens`, `F_fixed_s`, `r_tokens_per_s`, `projected_full_min`,
+   `elapsed_min`, `fits_min`, `parked`), then `G-KNOWN` (`value`, `pass`, `failing_input`). Check each subject's
+   `projection.per_subject.*.output_tokens` against the sum of `num_tokens` in `olmes_limit100/task-*-predictions.jsonl`. `out/pipeline_status.json` →
    `started_utc` is the clock the elapsed time counts from. The code tarball's shim must have sha256 `1f6ccee3…`.
 4. Then the smoke: throughput, cap C, ten raw examples, the A10 count, the projection with the park order. The read script is
    `/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/5fa97882-3e2c-4d6c-9dab-49b9a1604fdb/scratchpad/n13_r0_poll/r0_read.py`,

@@ -1153,7 +1153,7 @@ row below. The code of A2, A4, A10 and A18 is in; the offline gate was rerun aft
 | A16 | S-BAND rounded inward by 0.04 | 574, 648–651 | accept: no reachable L' is judged differently | no | — |
 | A17 | C is frozen before `thresholds.json` exists | 324–325, 665–667 | amend | no (the rule for C is unchanged) | in code: `--cap` in the S3 manifest |
 | A18 | the registered olmes vLLM command cannot run on olmes' own pins (found at R0, after the 17 gate issues) | 612, 630–634; §0.3 item 1 | option (b), an engine amendment, under five conditions | approved by the head, 2026-11-05 13:00 CST | in code: `n13_known.command`, `n13_known.run` (path check), `infra/aws_pg/jobs/n13_olmes_shim/sitecustomize.py` |
-| A19 | R0 ran at olmes' batch size 1 (found at R0 attempt 6), and the R0 park projection assumed batching | 630–634, 996–997, 1016–1022; A18 | amend: `--batch-size auto`; a batched-call assertion in the path check; a measured projection gate before the full task; revised 2026-11-05: projected = F + T / r from the shim's per-call times and tokens, elapsed from the job's start on the instance | directed by the head, 2026-11-05 (briefs to the third and fourth N13 executors) | in code: `n13_known.command`, `n13_known.project`, `n13_known.shim_calls`, `n13_known.run`, `n13_olmes_shim/sitecustomize.py`, `n13_plan.launch_t0`, `infra/aws_pg/jobs/pipeline.py` (`started_utc`), `n13_plan.manifest("s2setup")`, `n13_dryrun.py` |
+| A19 | R0 ran at olmes' batch size 1 (found at R0 attempt 6), and the R0 park projection assumed batching | 630–634, 996–997, 1016–1022; A18 | amend: `--batch-size auto`; a batched-call assertion in the path check; a measured projection gate before the full task; revised 2026-11-05: projected = F + T / r from the shim's per-call times and tokens, elapsed from the job's start on the instance; second revision 2026-11-05: the path check at `--limit 100` (400 prompts per subject call), an early stop at batch size 1 inside the path check, T weighted by subject size | directed by the head, 2026-11-05 (briefs to the third, fourth and fifth N13 executors) | in code: `n13_known.command`, `n13_known.PATH_LIMIT`, `n13_known.project`, `n13_known.shim_calls`, `n13_known.first_call`, `n13_known.run_olmes`, `n13_known.run`, `n13_olmes_shim/sitecustomize.py`, `n13_plan.launch_t0`, `infra/aws_pg/jobs/pipeline.py` (`started_utc`), `n13_plan.manifest("s2setup")`, `n13_dryrun.py` |
 
 ### A1. The grading rule (§2.4 item 3, lines 337–339). Amend.
 
@@ -1490,7 +1490,8 @@ names the engine and the change. A third defect of the same kind on either path 
    subject: 20 problems in each of the 7, 140 in all, 560 generations) into `out/r0_known/olmes_limit20`. It must exit 0 and give 20
    scored rows per subject; the reader and the rescorer must run on it. It is a path check, not a gate: its score is recorded
    (`path_check.read`) and not read against 40.0. If it fails, the step stops with exit 4 and the full task does not run. Its
-   failing input in the offline gate (19 rows per subject) stops the step.
+   failing input in the offline gate (19 rows per subject) stops the step. [A19 second revision, 2026-11-05: `--limit 100`, 100 rows
+   per subject, 2,800 generations, into `out/r0_known/olmes_limit100`; the failing input is 99 rows per subject.]
 4. **The gate is unchanged:** `primary_score` within 1.6 of 40.0; `--budget-min 280`; the 35 GPU-h ceiling covers all of N13,
    including the 1.222 GPU-h of attempts 1 to 5; the park order as registered.
 5. **One attempt.** If attempt 6 (`results/next_n13/s2setup-06`) fails for any reason, R0 stops and the cause goes to the head;
@@ -1546,7 +1547,7 @@ path check's mean length gives about 4.64 M tokens, `path_check_tokens.json`); t
    >       --output-dir out/r0_known/olmes
    > ```
 
-   The path check adds only `--limit 20`. With `"auto"`, each subject is one `generate` call: 80 prompts in the path check, 4 × the
+   The path check adds only `--limit 20` [`--limit 100` since the second revision below: 400 prompts per call]. With `"auto"`, each subject is one `generate` call: 80 prompts in the path check, 4 × the
    subject size in the full task (4,748 for algebra). `"auto"` is chosen over an integer because olmes passes the string through
    (`launch.py` lines 109, 351; `run_eval.py` line 140, `type=str`), and one call per subject leaves the scheduling to vLLM. A
    fixed chunk such as 256 would wait for the longest sample of each chunk before the next one starts. The S3 and S4 arm runners do
@@ -1566,7 +1567,8 @@ path check's mean length gives about 4.64 M tokens, `path_check_tokens.json`); t
    (`path_check.batched` in `out/r0_known/metrics.json`). If it fails, the step stops with exit 4 before the full task. After a
    passing path check the step also asserts that the logged prompts equal 7 × 20 × 4 = 560, the projection's denominator (an
    assertion: the step stops with exit 1). **Registered failing input: batch size 1**, 560 shim calls of one
-   prompt each, as in `s2setup-06`. In the offline gate it stops the step with exit 4.
+   prompt each, as in `s2setup-06`. In the offline gate it stops the step with exit 4. [Second revision below: the path check also
+   stops early, within one poll interval, when its first logged call has one prompt; the end assertion is 7 × 100 × 4 = 2,800.]
 4. **The projection gate.** After the path check passes, and before the full task:
    projected full-task seconds = (path-check wall seconds / path-check generations) × full-task generations.
    Full-task generations = 20,000: the test-split sizes of the 7 subjects (algebra 1,187, counting_and_probability 474, geometry
@@ -1614,6 +1616,7 @@ A19_projection.json` → `batched_500_tok_s`).
    - F = path-check wall seconds − generation seconds: the olmes start-up and the 7 subjects' set-up and scoring, carried over
      unchanged.
    - projected = F + T / r. The step parks when projected > 0.85 × (allowance − elapsed).
+   [Replaced by the second revision below: T is weighted by subject size, and the path check runs at `--limit 100`.]
 
    Sources. Output tokens and generation seconds: the shim log `out/r0_known/shim_calls_limit20.jsonl`, summed by
    `n13_known.shim_calls` (`output_tokens`, `generate_s`). Wall seconds: `path_check.elapsed_s` (`n13_known.run_olmes`, the olmes
@@ -1680,3 +1683,88 @@ A19_projection.json` → `batched_500_tok_s`).
    estimate, not a measurement; `N13_OFFLINE_GATE.md` §"R0 attempt 6").
 
 Offline gate after the revision: `N13_DRYRUN_OK`, 87 of 87 (`studies/next/n13/offline_gate/rerun_batch2/checks.json`).
+
+#### Second revision, 2026-11-05: a path check at the engine's concurrency limit, an early stop at batch size 1, and the subject-weighted projection. **Head.**
+
+Directed by the head on 2026-11-05 (brief to the fifth N13 executor). Written by the fifth N13 executor. The frozen gate is
+unchanged: `primary_score` within 1.6 of 40.0. Also unchanged from the revision above: `--batch-size auto`, the margin 0.85, the
+allowance 280, r = output tokens / generation seconds, F = path-check wall − generation seconds, the elapsed clock
+(`started_utc`), the park behaviour, and the shim (sha256 `1f6ccee39a8b916dec2ce0f3b950903bc5acad049a55e2f157e3b8c5596526d6`).
+
+**Reason.** In the revision above, T / r = (20,000 / 560) × generation seconds. The token count cancels. So a batched
+`--limit 20` path check went only if its 7 calls generated for at most about 361 s in all, about 51 s per subject. A call of 80
+prompts does not keep vLLM full. Most of its samples stop after a few hundred tokens. The call then waits for its longest sample
+with few sequences running. So its mean rate is below the full task's rate. The full task's calls hold 1,896 to 4,748 prompts and
+keep the engine at its concurrency limit. The head put the gap at a factor of about two to three (not measured) and put a batched
+80-prompt call at 40 to 60 s per subject (an estimate). At those numbers the gate parks a healthy run about as often as it passes
+one. The pre-check has to measure the quantity the projection needs: the output rate with the engine at its concurrency limit.
+
+1. **The path check runs at `--limit 100`** (`n13_known.PATH_LIMIT`). 100 problems × 4 repeats is one call of 400 prompts per
+   subject, 2,800 generations in all (`n13_known.PATH_PROMPTS`). 400 is above vLLM 0.11.0's limit of 256 running sequences on a
+   GPU with less than 70 GiB (`vllm/engine/arg_utils.py` lines 1605, 1617–1624, quoted in
+   `studies/next/n13/offline_gate/rerun_batch/sources_batching.txt`). The KV cache may bind first: about 50,000 cached tokens on
+   the L40S (§9.1; an estimate, not measured). Either way 400 prompts exceed the limit, so the engine runs at its limit for most of
+   each call and only the end of each call drains. Every subject has at least 474 test problems. The path check must give 100
+   scored rows per subject. Its directory is `out/r0_known/olmes_limit100` and its log `out/r0_known/shim_calls_limit100.jsonl`.
+   The end assertion on the logged prompts is 7 × 100 × 4 = 2,800.
+2. **An early stop at batch size 1** (`n13_known.run_olmes`, `n13_known.first_call`). At 2,800 generations a batch-size-1 path
+   check would run about 4.3 hours at `s2setup-06`'s 5.57 s per generation before the end assertion could fire. So during the
+   path check every poll (`--poll-s`, 60 s on the instance) reads the shim log's first line. If the first logged call has
+   `n_prompts` < 2, the step kills olmes' process group with SIGKILL. For the path check olmes is started in its own session, so the
+   kill reaches olmes' launcher, the `run_eval` it starts through `/bin/sh` and vLLM's engine process. The step then records
+   `path_check.early_stop` (the call, when it was seen, the lag after the call returned) and `path_check.reason`, sets status
+   `failed_path_check` and exits 4. With batching the first line appears when the first subject's 400-prompt call returns. At batch
+   size 1 it appears after the first generation, a few seconds after olmes' start-up (90 s in `s2setup-06`). So a batch-size-1 run
+   stops within about 2.5 min of the path check's start, at most one poll interval after its first call. The end assertion is kept:
+   at least one call with `n_prompts` ≥ 2, then 2,800 prompts. The full run is started as before, in the pipeline's process group.
+   **Registered failing input: batch size 1** (2,800 calls of one prompt; the first has `n_prompts` 1). In the offline gate the
+   first call is seen 0.048 s after it returned (poll interval 0.05 s), the step exits 4 after 0.31 s against at least 28 s
+   unstopped, and the log stops growing at 4 lines, so the child process died too (`rerun_batch3/A19_batch1_early.json`). A second
+   failing input exercises the kept end assertion: a batch-size-1 run that exits before any poll sees its log fails at the end
+   (exit 4, no early stop; `rerun_batch3/A19_batch1_end.json`).
+3. **The subject-weighted projection** (`n13_known.project`). The path check takes 100 problems from each subject. The full task
+   weights the subjects by size. The shim logs one call per subject, in olmes' task order. That order is the suite's: algebra,
+   counting_and_probability, geometry, intermediate_algebra, number_theory, prealgebra, precalculus. In `s2setup-06` the files
+   task-000 to task-006 began in this order (`studies/next/n13/r0/s2setup-06/path_check_tokens.json` → `began_utc`). `project`
+   asserts exactly 7 calls (else the step stops, exit 1) and maps call i to subject i. For subject s, tokens_s and n_s are its
+   call's output tokens and prompts.
+   - T = Σ_s 4 × size_s × tokens_s / n_s: the full task's output tokens at each subject's own mean length.
+   - r = Σ_s tokens_s / Σ_s generation seconds_s.
+   - F = path-check wall seconds − Σ_s generation seconds_s.
+   - projected = F + T / r. The step parks when projected > 0.85 × (allowance − elapsed).
+   `projection.per_subject` records each subject's `n_prompts`, `output_tokens`, `generate_s`, `mean_tokens` and `T_s`. On
+   `s2setup-06`'s lengths the weighted T is 4,643,970 tokens and the unweighted T 4,906,643 (5.4 % lower). The largest subject,
+   algebra (1,187 problems), has the shortest samples (138.4 tokens on average). The longest, precalculus (394.9), has 546 problems.
+4. **Registered failing input of the projection: the `s2setup-06` path check.** Its 560 one-prompt calls are summed into one call
+   per subject: the subject's tokens, 80 prompts, and its generation phase as the call's seconds (`path_check_tokens.json`). T is
+   4,643,969.85 tokens, equal to `path_check_tokens.py`'s own full-task estimate. r is 45.3 tokens per second and F 90 s. With
+   nothing elapsed it projects 1,708.5 min against 238.0 allowed. It parks.
+5. **Planted inputs at `--limit 100`.** 400 prompts per subject at `s2setup-06`'s per-subject mean lengths, 686,930 output tokens
+   in all; F = 132 s (90 s start-up + 7 × 6 s set-up, the third executor's estimate); elapsed = 15.9 min setup (`s2setup-06`) +
+   the path-check wall + 3.5 min rescore (`s2setup-06`'s 0.7 min for 140 documents, times 5 for 700; an estimate).
+
+| input | wall s | generation s | r tokens/s | elapsed min | projected min | allowed min | decision | unweighted T (revision above) |
+|---|---|---|---|---|---|---|---|---|
+| `s2setup-06`, one call per subject | 3,120.0 | 3,030.0 | 45.3 | 0 | 1,708.5 | 238.0 | parks | 1,805.1, parks |
+| planted, 300 tokens/s | 2,421.8 | 2,289.8 | 300 | 59.8 | 260.2 | 187.2 | parks | 274.8, parks |
+| planted, 500 tokens/s | 1,505.9 | 1,373.9 | 500 | 44.5 | 157.0 | 200.2 | goes | 165.8, goes |
+| planted, 1,000 tokens/s | 818.9 | 686.9 | 1,000 | 33.0 | 79.6 | 209.9 | goes | 84.0, goes |
+
+   Source: `studies/next/n13/offline_gate/rerun_batch3/A19_projection.json` (`n13_dryrun.projection_table`). At these planted
+   inputs the slowest rate that goes is 400.7 tokens per second (`boundary_at_F_132_s`). With the path check at the engine's limit,
+   r measures the full task's rate except for the drain at the end of each call. So the boundary sits near the rate at which the
+   full task stops fitting: at 400.7 tokens per second the decision comes at 50.2 min elapsed with 195.4 min projected, which leaves
+   about 34 min of the 280 for the full rescore and the smoke.
+6. **The larger path check's time** (an estimate from `s2setup-06`'s lengths, not a measurement). Its generation takes 686,930
+   tokens / r: 38.2 min at 300, 22.9 min at 500, 11.4 min at 1,000 and 8.8 min at 1,300 tokens per second. The 80-prompt check
+   was estimated at 40 to 60 s per subject, 4.7 to 7.0 min. The difference, about 2 to 18 min at 1,300 to 500 tokens per second,
+   plus about 2.8 more min of rescore, counts in the elapsed time, so the projection accounts for it. GPU-hours and cost are in
+   `infra/aws_pg/operations/2026-11-05_next_n13_r0.md`.
+7. **What the offline gate cannot show.** That olmes really runs the subjects in suite order on the instance (read from
+   `s2setup-06`, not checked inside the step), and how fast a 400-prompt call runs. The path check writes both into
+   `out/r0_known/metrics.json` → `projection.per_subject` before the full task. Each subject's `output_tokens` can be checked after
+   the run against the sum of `num_tokens` in that subject's `olmes_limit100/task-*-predictions.jsonl`.
+
+The R0 manifest `infra/aws_pg/steps/n13_s2setup-01.json` is unchanged: the path check's limit lives in `n13_known.PATH_LIMIT`, not in
+the step arguments, and the file equals `n13_plan.manifest("s2setup", 1, allowance_min=280)`. Offline gate after the second
+revision: `N13_DRYRUN_OK`, 89 of 89 (`studies/next/n13/offline_gate/rerun_batch3/checks.json`).
