@@ -36,8 +36,8 @@ REPO = pathlib.Path(__file__).resolve().parents[3]
 ST = REPO / "studies/instruments"
 RES = ST / "results"
 FILES = {"e1": RES / "e1/verdict_e1.json", "e1b": RES / "e1b/verdict_e1b.json", "e3": RES / "e3/verdict_e3.json", "e3r": RES / "e3r/verdict_e3r.json",
-         "e2": RES / "e2/verdict_e2.json", "e4": RES / "e4/verdict_e4.json", "e2_recount": RES / "e2/read_fable/recount_e2_fable.txt",
-         "e3_recount": RES / "e3/read/recount_e3.json"}
+         "e2": RES / "e2/verdict_e2.json", "e4": RES / "e4/verdict_e4.json", "e2_recount": RES / "e2/reads/recount_e2_fable.txt",
+         "e3_recount": RES / "e3/reads/recount_e3.json"}
 TITLE = ("INSTRUMENTS: three instruments read against a ground truth or a matched null "
          "(Olmo-3-7B at T_15; Qwen3.5-0.8B; gemma-3-4b-pt; Qwen3-4B-Base)")
 INK, INK2, GRID, NULL = "#0b0b0b", "#52514e", "#d9d8d4", "#8a8984"
