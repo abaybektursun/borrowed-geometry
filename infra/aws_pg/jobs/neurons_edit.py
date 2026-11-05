@@ -111,7 +111,7 @@ class Job(NJ.Run):
 
 def dry_checks(model, tokens, offsets, items) -> list:
     """write.edit_columns and strength_matching against infra/pg/alwayson_edit's, exactly, on the tiny model's down_proj."""
-    from infra.pg import alwayson_edit as AE
+    from studies.reproductions.alwayson.code.pg import alwayson_edit as AE  # moved there by the consolidation of 2026-11-04 (branch consolidation/docs); merge that branch first
     W = list(model.model.layers)[1].mlp.down_proj.weight.data.float().numpy()
     u = direction(W, {"direction": {"kind": "random", "seed": 3}})
     assert np.array_equal(Wr.edit_columns(W, [1, 5, 9], u, 0.7), AE.edit_columns(W, [1, 5, 9], u, 0.7))
