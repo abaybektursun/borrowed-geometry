@@ -75,7 +75,8 @@ def boxed_last(text: str):
 
 
 def extract(text: str) -> tuple:
-    """(mode, extracted string, char span) by §2.4 item 2."""
+    """(mode, extracted string, char span) by §2.4 item 2 as amended (N13_SPEC.md A10): an "Answer:" line with nothing after it is
+    skipped, so the last non-empty one counts, and with none the last box does."""
     pos, hit = 0, None
     for line in text.split("\n"):
         s = line.lstrip(" ")
@@ -83,7 +84,8 @@ def extract(text: str) -> tuple:
             start = pos + (len(line) - len(s)) + len("Answer:")
             raw = line[len(line) - len(s) + len("Answer:"):]
             lead = len(raw) - len(raw.lstrip())
-            hit = (raw.strip(), (start + lead, start + lead + len(raw.strip())))
+            if raw.strip():
+                hit = (raw.strip(), (start + lead, start + lead + len(raw.strip())))
         pos += len(line) + 1
     if hit is not None:
         return "answer_line", hit[0], hit[1]
@@ -287,6 +289,7 @@ def selfcheck():
     assert extract("Answer: 3\nAnswer:  4 ")[:2] == ("answer_line", "4")
     assert extract("so \\boxed{\\frac{1}{2}} and \\boxed{5}")[:2] == ("boxed", "5")
     assert extract("no answer here")[0] == "none"
+    assert extract("Answer:\n\\boxed{5}")[:2] == ("boxed", "5") and extract("Answer: 3\nAnswer:  \nmore")[:2] == ("answer_line", "3")   # A10
     t = "ab\nAnswer: 42\n"
     m, x, sp = extract(t)
     assert t[sp[0]:sp[1]] == x == "42"

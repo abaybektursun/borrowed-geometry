@@ -384,3 +384,29 @@ The offline gate passed after every change: `N13_DRYRUN_OK`, 74 of 74
   GPU-hours"). The 1.222 GPU-h spent here come on top.
 - R0's remaining cost depends on A18: about 0.5 to 1 GPU-h under option (b), and about 5 to 9 under option (a). Setup
   (about 0.3 GPU-h) and the smoke come on top of either.
+
+## Offline gate rerun, 2026-11-05, A2 A4 A10 A18
+
+**`N13_DRYRUN_OK`, 79 of 79 checks** (`studies/next/n13/offline_gate/rerun_a18/checks.json`, log `dryrun_log.txt` beside it,
+104.7 s). Written by the second N13 executor after the head's decisions of 13:00 CST. The command and venv are those of
+§"How to rerun", with `--out $SP/n13_dry_a18`.
+
+Five checks are new, and four changed:
+
+| check | what it shows | value |
+|---|---|---|
+| A18 shim (new) | on a fake LLM with vLLM 0.11.0's `generate` signature, `generate(prompt_token_ids=[[100257, 5, 6], [7]], sampling_params=sp, use_tqdm=False)` arrives as two `TokensPrompt`s, the same `sp` object, `use_tqdm` false; a new-signature call is untouched; one converted call logged | `rerun_a18/A18_shim.json` |
+| A18 shim failing input (new) | the same call without the shim | `TypeError: LLM.generate() got an unexpected keyword argument 'prompt_token_ids'` |
+| R0 path check (new) | `--limit 20` runs first; 20 scored rows per subject; the reader and the rescorer run on it; the olmes subprocess sees the shim directory first on PYTHONPATH; `shim.calls` written for both runs; `engine` names vllm 0.11.0, lm_eval 0.4.3, olmes `5a51f502…` and the shim sha256 | `rerun_a18/R0_fabricated.json` |
+| R0 path check failing input (new) | 19 scored rows per subject | exit 4, status `failed_path_check`, the full olmes directory not created, no G-KNOWN |
+| verdict, A2 (new) | H_artifact decided by the rule when PC-ART passes (REFUTED on the planted banks), CANCELLED when rule(P−) is SUPPORTED | `CANCELLED (PC-ART: rule(P+) = SUPPORTED, rule(P-) = SUPPORTED)` |
+| PC-ART at R1 on the iid stand-in (changed, A2) | the rule on P+ and on P− (8 of 384 neurons moved 8 steps) | P+: J_floor 0.000, J_round 0.234, J_sp 0.143, SUPPORTED; P−: J_floor 1.000, J_round 1.000, REFUTED |
+| DARE kept count (changed, A4) | the builder's own `kept_pass` at 4 binomial sd, and the check's 4 sd | all 5 DARE arms pass |
+| scoring path (changed, A10) | 13 fabricated answers; row 12 is `Answer:` (empty), then `\boxed{5}`, gold 5 | scored 1, mode `boxed` |
+| G-KNOWN command (changed, A18) | the command equals §6.1 with `--model-args '{"trust_remote_code": false}'`; the path check adds only `--limit 20` | equal |
+
+The shim file is `infra/aws_pg/jobs/n13_olmes_shim/sitecustomize.py`, sha256
+`f39d888a3c4e688464cc6df26dd17bc42d46d00008dc25a5e17bd4011415d148`.
+
+What the gate cannot show: the shim inside real vLLM 0.11.0 and lm_eval 0.4.3, and olmes' `--limit` on the real task. The path check
+at the start of `r0_known` covers both before the full task.

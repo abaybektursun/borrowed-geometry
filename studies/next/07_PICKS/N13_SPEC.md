@@ -1126,30 +1126,37 @@ on; the old text stays above for the record. Rows marked **head** change a regis
 an open decision, and wait for the head's approval. Until it is given, the registered text stands, except rows A1
 and A2, which the head has already decided to amend.
 
+**The head's decisions, 2026-11-05 13:00 CST** (recorded by the second N13 executor). A1, A2, A4, A10 and A14 are approved as
+written. A3, A5 to A9, A11 to A13 and A15 to A17 are accepted. A18 is decided for option (b), under five conditions, in its
+row below. The code of A2, A4, A10 and A18 is in; the offline gate was rerun after it (`N13_DRYRUN_OK`, 79 of 79;
+`studies/next/07_PICKS/N13_OFFLINE_GATE.md` §"Offline gate rerun, 2026-11-05, A2 A4 A10 A18"). No row is open.
+
 ### Summary
 
 | row | issue | spec lines | decision | needs the head | code |
 |---|---|---|---|---|---|
-| A1 | the grading rule parses the gold without delimiters | 337–339 | amend | decided by the head (rule change) | in code: `n13_score.GRADE_RULE = "dollar_both"` |
-| A2 | PC-ART has no room on realistic weights and no failing input | 566, 581–583, 721, 750 | amend: replace the PC-ART rule | **head**: replaces the rule J_round(synthetic) < 0.4 | after approval: `n13_rank.py` stage 5, `verdict_n13.py` H_artifact, `n13_dryrun.py` |
+| A1 | the grading rule parses the gold without delimiters | 337–339 | amend | approved by the head, 2026-11-05 13:00 CST | in code: `n13_score.GRADE_RULE = "dollar_both"` |
+| A2 | PC-ART has no room on realistic weights and no failing input | 566, 581–583, 721, 750 | amend: replace the PC-ART rule | approved by the head, 2026-11-05 13:00 CST | in code: `n13_rank.py` stage 5, `n13_arms.plant_multistep`, `verdict_n13.py` H_artifact, `n13_dryrun.py` |
 | A3 | G-KNOWN runs at olmes' default context length | 631–634 | accept as a threat; name the relaunch fix now | no | in code: R0 counts contexts over 1,024 tokens |
-| A4 | the DARE kept-count tolerance fails on chance | 432 | amend: four binomial standard deviations | **head**: changes an asserted tolerance | after approval: `n13_arms.build_arm` |
+| A4 | the DARE kept-count tolerance fails on chance | 432 | amend: four binomial standard deviations | approved by the head, 2026-11-05 13:00 CST | in code: `n13_arms.build_arm` (`kept_sd=4.0`) |
 | A5 | REUSED paths moved | 865–867, 881–883 | amend | no | in code |
 | A6 | signed zeros in the builder | 380, 389–391 | amend | no | in code |
 | A7 | PC-RANK's failing input is undefined | 565 | amend | no (the bound 0.05 is unchanged) | in code |
 | A8 | random-number conventions | 428–430, 581 | amend | no | in code |
 | A9 | MATH-500 `test.jsonl` is not an LFS file | 535–536 | amend | no | in code |
-| A10 | an `Answer:` line with nothing after it | 334–336 | amend: skip empty answer lines | **head**: changes the extraction rule | after approval: `n13_score.extract` |
+| A10 | an `Answer:` line with nothing after it | 334–336 | amend: skip empty answer lines | approved by the head, 2026-11-05 13:00 CST | in code: `n13_score.extract` |
 | A11 | GSM8K label missing for one case | 726–729 | amend | no | in code |
 | A12 | G-HASH has no failing input for `zero` | 567, 614 | amend | no | in code |
 | A13 | G-TEMPLATE missing from the cancel list | 686 | amend | no (adds a cancel condition, no threshold) | in code |
-| A14 | R1's time is not stated; where R1 runs | 931–933, 1001 | amend: R1 in the S3 launch | **head**: the open decision of `STATE.md` | in code: `n13_plan.manifest("s3gate")` |
+| A14 | R1's time is not stated; where R1 runs | 931–933, 1001 | amend: R1 in the S3 launch | approved by the head, 2026-11-05 13:00 CST | in code: `n13_plan.manifest("s3gate")` |
 | A15 | facts for §0.2 and §0.3 item 9 | 84, 87, 92, 525 | amend (facts) | no | — |
 | A16 | S-BAND rounded inward by 0.04 | 574, 648–651 | accept: no reachable L' is judged differently | no | — |
 | A17 | C is frozen before `thresholds.json` exists | 324–325, 665–667 | amend | no (the rule for C is unchanged) | in code: `--cap` in the S3 manifest |
-| A18 | the registered olmes vLLM command cannot run on olmes' own pins (found at R0, after the 17 gate issues) | 612, 630–634; §0.3 item 1 | decide: the registered `--model-type hf` branch, or an engine amendment | **head**: changes the G-KNOWN command or its engine | none yet; R0 is not relaunched |
+| A18 | the registered olmes vLLM command cannot run on olmes' own pins (found at R0, after the 17 gate issues) | 612, 630–634; §0.3 item 1 | option (b), an engine amendment, under five conditions | approved by the head, 2026-11-05 13:00 CST | in code: `n13_known.command`, `n13_known.run` (path check), `infra/aws_pg/jobs/n13_olmes_shim/sitecustomize.py` |
 
 ### A1. The grading rule (§2.4 item 3, lines 337–339). Amend.
+
+**Approved by the head, 2026-11-05 13:00 CST.**
 
 Evidence. As written, the gold is parsed as stored. On the 500 MATH-500 golds this rule judges 108 golds unequal to
 themselves (392 of 500 equal), and 51 golds parse to nothing. It misses 12 of 24 planted equivalent pairs:
@@ -1171,6 +1178,11 @@ New text of item 3:
 >    `infra/pg/n13_score.py`, `wrap(x, "dollar_both", side)`, `GRADE_RULE = "dollar_both"`.
 
 ### A2. PC-ART (§5 line 566, lines 581–583, §6.3 line 721, §6.4 line 750). Amend: replace the rule.
+
+**Approved by the head, 2026-11-05 13:00 CST.** Code: `infra/aws_pg/jobs/n13_rank.py` stage 5 builds P− from P+ in place (`n13_arms.plant_multistep`) and runs
+the rule on both (`n13_arms.artifact_rule`); `studies/next/n13/scripts/verdict_n13.py` reads `rule_P_plus` and `rule_P_minus`;
+`infra/aws_pg/jobs/n13_dryrun.py` checks the new pass and failing-input fields, and that the verdict returns CANCELLED when rule(P−) is not
+REFUTED.
 
 Evidence. The registered rule is J_round(synthetic, k1) < 0.4. Each redraw adds a uniform value of width one spacing
 to each entry, so a ranking set by the spacing survives the redraws. Lines 582–583 assert the opposite. With a
@@ -1264,6 +1276,8 @@ registered command stays as it is; it is the olmes default. Added after line 634
 
 ### A4. DARE kept-count tolerance (line 432). Amend. **Head.**
 
+**Approved by the head, 2026-11-05 13:00 CST.** Code: `infra/pg/n13_arms.build_arm(..., kept_sd=4.0)`; `n13_gen --kept-sd` and `n13_rank --kept-sd`, default 4.
+
 The registered assertion "within 0.1% of P_k" is 2.08 binomial standard deviations at k = 0.1% (P_k = 4,325,376,
 sd 2,078.7). One draw then fails by chance with probability 0.037. The seeds are fixed (30 + j, 130 + j), so a draw
 that fails fails at every relaunch, and `n13_gen` asserts the tolerance before the engine starts
@@ -1332,6 +1346,9 @@ New text:
 
 ### A10. An empty `Answer:` line (lines 334–336). Amend. **Head.**
 
+**Approved by the head, 2026-11-05 13:00 CST.** Code: `infra/pg/n13_score.extract`; the planted answer `Answer:` (empty), then `\boxed{5}`, is in the offline gate's
+scoring check (`FAB` row 12, counted from 0; scored 1 in mode `boxed`).
+
 As written, an `Answer:` line with nothing after it gives an empty extraction, scored wrong, and the boxed fallback
 is skipped. The prompt asks for the answer "on its own line after "Answer:"", so a model may write `Answer:` and put
 the answer below it. Skipping such lines and falling back to the last box applies to every arm the same way. The 40
@@ -1369,6 +1386,8 @@ for gate in [G-GRADER, G-INIT, G-PARTITION, PC-RANK, G-KNOWN, G-TEMPLATE, G-HASH
 ```
 
 ### A14. R1's time and where it runs (lines 931–933, 1001). Amend. **Head.**
+
+**Approved by the head, 2026-11-05 13:00 CST.**
 
 The S2 row's 3.8 and 5.0 GPU-h less the R0 launch's 2.52 and 3.58 leave 1.25 GPU-h for R1 at either throughput, so
 R1 is projected at 75 min. A laptop timing of one 11,008 × 4,096 tensor gives about 50 min of compute. R1 is not in
@@ -1412,7 +1431,7 @@ New text of lines 324–325 (from "Frozen in"):
 > passed to every generation step of the S3 and S4 manifests as `--cap C`, and recorded again in
 > `thresholds.json` at freeze 2. The same C for every arm and both benchmarks.
 
-### A18. The registered olmes vLLM command cannot run (lines 612, 630–634; §0.3 item 1). Decide. **Head.**
+### A18. The registered olmes vLLM command cannot run (lines 612, 630–634; §0.3 item 1). Decided: option (b). **Head.**
 
 Found at R0 attempt `s2setup-05` (`infra/aws_pg/operations/2026-11-05_next_n13_r0.md` incident 7;
 `studies/next/n13/r0/s2setup-05/r0_known/metrics.json` → `olmes_returncode` 1). Two defects of olmes `5a51f502` on its
@@ -1436,3 +1455,40 @@ own pins (vllm 0.11.0, lm_eval 0.4.3):
 The executor's recommendation is (b), because (a) costs more than the whole registered R0 launch for the same number.
 The tolerance (1.6 points) and the read (`primary_score`) are unchanged under either option. Under either, the artifact
 names the engine and the change. A third defect of the same kind on either path would stop R0 again.
+
+**Decision: option (b). Approved by the head, 2026-11-05 13:00 CST, under five conditions.** What was done:
+
+1. **Engine and shim.** `trust_remote_code` goes to vLLM through olmes' own `--model-args` as false. No olmes or lm_eval file
+   is edited. The new G-KNOWN command (replaces lines 631–633):
+
+   > ```
+   > olmes --model allenai/Olmo-3-1025-7B --revision a81bae42db3975be1671e27b9c9a56da1a9f980f --model-type vllm \
+   >       --model-args '{"trust_remote_code": false}' --task minerva_math::olmes:n4:v2 --gpus 1 --output-dir out/r0_known/olmes
+   > ```
+
+   The compatibility shim is `infra/aws_pg/jobs/n13_olmes_shim/sitecustomize.py` (2,103 bytes, sha256
+   `f39d888a3c4e688464cc6df26dd17bc42d46d00008dc25a5e17bd4011415d148`). `n13_known` puts its directory first on PYTHONPATH and
+   sets `N13_VLLM_SHIM_LOG` only for the olmes subprocess. Python imports `sitecustomize` at start-up, so each olmes process
+   imports vllm and replaces `LLM.generate` by a wrapper. The wrapper turns `generate(prompt_token_ids=ids, ...)` into
+   `generate([TokensPrompt(prompt_token_ids=x) for x in ids], ...)` and passes every other argument through unchanged; a call
+   without `prompt_token_ids` is not touched. It prints one line when installed and logs one line per converted call.
+   `out/r0_known/metrics.json` holds `engine` (vllm 0.11.0, lm_eval 0.4.3, olmes `5a51f502…`, the model args, the shim path and
+   sha256) and `shim.calls`, the number of converted calls, for the path check and for the full run. A directory first on
+   PYTHONPATH comes before the standard library on `sys.path`, so a system `sitecustomize`, if the AMI's Python has one, does not
+   shadow this one.
+2. **Offline gate.** A fake LLM class whose `generate` accepts only vLLM 0.11.0's signature: with the shim, a two-prompt call
+   `generate(prompt_token_ids=[[100257, 5, 6], [7]], sampling_params=sp, use_tqdm=False)` reaches it as two `TokensPrompt`s, with
+   the same `sp` object and `use_tqdm` false, and one converted call is logged; a call in the new signature is untouched. The
+   registered failing input, the same call without the shim, raises `TypeError` ("unexpected keyword argument
+   'prompt_token_ids'"). `N13_DRYRUN_OK`, 79 of 79 (`N13_OFFLINE_GATE.md` §"Offline gate rerun, 2026-11-05, A2 A4 A10 A18").
+3. **Path check before the full task.** The `r0_known` step first runs the same command with `--limit 20` (olmes applies it per
+   subject: 20 problems in each of the 7, 140 in all, 560 generations) into `out/r0_known/olmes_limit20`. It must exit 0 and give 20
+   scored rows per subject; the reader and the rescorer must run on it. It is a path check, not a gate: its score is recorded
+   (`path_check.read`) and not read against 40.0. If it fails, the step stops with exit 4 and the full task does not run. Its
+   failing input in the offline gate (19 rows per subject) stops the step.
+4. **The gate is unchanged:** `primary_score` within 1.6 of 40.0; `--budget-min 280`; the 35 GPU-h ceiling covers all of N13,
+   including the 1.222 GPU-h of attempts 1 to 5; the park order as registered.
+5. **One attempt.** If attempt 6 (`results/next_n13/s2setup-06`) fails for any reason, R0 stops and the cause goes to the head;
+   no fix and relaunch.
+
+The A3 relaunch, if it is ever run, puts its `max_length` into the same `--model-args` object as `trust_remote_code`.

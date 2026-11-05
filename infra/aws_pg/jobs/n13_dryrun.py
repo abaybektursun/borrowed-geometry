@@ -11,8 +11,11 @@ Prints one line per check and N13_DRYRUN_OK only when all hold. Writes every gat
   C. Stand-in weights (4 layers, hidden 64, MLP width 96, 4 heads, 4 key-value heads, vocabulary 512, bf16, the real parameter names):
      setup (local), R1 (n13_rank.run), every arm built and audited; PC-RANK at real ratios on a wide stand-in; PC-ART on a stand-in with
      neuron-dependent weight scale; the rndT short branch.
-  D. Scoring path: 12 fabricated problems through the generation loop with a fake engine; the damage screen; G-COMPLETE; parking.
-  E. The whole job from its entry points: R0 on a fabricated olmes directory, the 4 gate arms and the 27 S4 arms on the stand-in with a
+  D. Scoring path: 13 fabricated problems through the generation loop with a fake engine (one with an empty Answer: line, A10); the damage
+     screen; G-COMPLETE; parking.
+  E. The whole job from its entry points: R0 on fabricated olmes directories (the --limit 20 path check, its failing input, the A18 shim
+     environment and count), the A18 shim on a fake LLM with vLLM 0.11.0's generate signature (and the same call without the shim, which
+     must raise TypeError), the 4 gate arms and the 27 S4 arms on the stand-in with a
      fake engine (500 real MATH-500 problems, 60 fabricated GSM8K rows), freeze_thresholds, verdict_n13 (the verdict table), figure_n13,
      samples_coverage, recount_n13; the smoke's throughput record and the budget projection from it.
   F. freeze_thresholds room true and false; verdict_n13 on planted banks: each hypothesis branch, each gate's failing input, the exit
@@ -147,13 +150,15 @@ def real_gates(a, ev):
     tol = K.tolerance()
     cmd = K.command("out/r0_known/olmes")
     spec_cmd = ["--model", "allenai/Olmo-3-1025-7B", "--revision", "a81bae42db3975be1671e27b9c9a56da1a9f980f", "--model-type", "vllm",
-                "--task", "minerva_math::olmes:n4:v2", "--gpus", "1", "--output-dir", "out/r0_known/olmes"]
+                "--model-args", '{"trust_remote_code": false}', "--task", "minerva_math::olmes:n4:v2", "--gpus", "1", "--output-dir",
+                "out/r0_known/olmes"]
     save(ev, "G-KNOWN_config.json", {"static_config": st, "check": ck, "failing_config_check": ckf, "doc_lines": doc_rows, "tolerance": tol,
                                      "command": cmd, "spec_command_equal": cmd[1:] == spec_cmd, "target": K.TARGET, "tol": K.TOL})
     check("G-KNOWN config: olmes at 5a51f502 equals N13_MATH_TASK.md field by field (alias, shots, decoding, metric, pins, flags)", ck["pass"], ck["failed_rows"])
     check("G-KNOWN config failing input fails (num_shots 0, chat_model true)", not ckf["pass"], ckf["failed_rows"])
     check("N13_MATH_TASK.md quoted lines equal the expected config text", all(doc_rows.values()), doc_rows)
-    check("G-KNOWN command equals the spec §6.1 command", cmd[1:] == spec_cmd, " ".join(cmd))
+    check("G-KNOWN command equals the spec §6.1 command as amended by A18 (b), and the path check adds only --limit 20",
+          cmd[1:] == spec_cmd and K.command("out/r0_known/olmes", limit=20)[1:] == spec_cmd + ["--limit", "20"], " ".join(cmd))
     check("G-KNOWN tolerance recomputed: 3 x sqrt(2) x SE rounds to 1.6", abs(tol["se_one_reading"] - 0.374) < 0.001 and round(tol["three_se_difference"], 1) == 1.6, tol)
     info("olmes default max_length (default_configs.py) and the unset --model-args", st["model_defaults"])
 
@@ -288,7 +293,7 @@ def local_setup(a, out, snap, math_file, gsm_file, models="base,rl,stage2"):
 
 def rank_checks(ev, out_r1, setup_dir, cfg, snap, planted, total):
     ns = argparse.Namespace(out=str(out_r1), setup_dir=str(setup_dir), n_plant=8, n_redraw=20, ks=STANDIN_KS, total=total,
-                            hash_arms="roster", kept_tol=0.1, delete_stage2=False)
+                            hash_arms="roster", kept_sd=4.0, delete_stage2=False)
     C = R.run(ns)
     save(ev, "R1_standin_controls.json", C)
     check("G-PARTITION (stand-in) passes and its failing input fails", C["G-PARTITION"]["pass"] and C["G-PARTITION"]["failing_input"]["failed"])
@@ -304,7 +309,10 @@ def rank_checks(ev, out_r1, setup_dir, cfg, snap, planted, total):
     check("J_floor = 1 and J_round = 1 on the planted large change at k = 8", C["J_floor"]["k1"] == 1.0 and C["J_round"]["k1"] == 1.0,
           {"J_floor": C["J_floor"], "J_round": C["J_round"]})
     art = C["PC-ART"]
-    check("PC-ART (iid stand-in): J_round(synthetic, k = 8) < 0.4", art["pass"], art["J_round_synthetic"])
+    check("PC-ART (A2, iid stand-in): the H_artifact rule gives SUPPORTED on P+; its failing input P- (8 neurons moved 8 steps) gives REFUTED",
+          art["pass"] and art["rule_P_plus"] == "SUPPORTED" and art["failing_input"]["failed"] and art["rule_P_minus"] == "REFUTED",
+          {"P_plus": {k: art["P_plus"][k]["k1"] for k in ("J_floor", "J_round", "J_sp")}, "P_minus": {k: art["P_minus"][k]["k1"] for k in
+           ("J_floor", "J_round")}, "n_planted": art["n_planted_P_minus"]})
     gh = C["G-HASH"]
     check("G-HASH (R1 hash-only builds): zero = base and id = RL, every tensor; failing input (id with (0,0) reverted) fails",
           gh["pass"] and gh["failing_input"]["failed"])
@@ -313,7 +321,8 @@ def rank_checks(ev, out_r1, setup_dir, cfg, snap, planted, total):
     hashes = jl(pathlib.Path(out_r1) / "arm_hashes.json")
     dare = {k: v["kept_rel_err"] for k, v in hashes.items() if k.startswith("dare")}
     sd = {k: 1 / np.sqrt(sets["dare_q"][k.split("_")[1]] * 4 * 3 * 64 * 96) for k in dare}
-    check("DARE realized kept count within 4 binomial sd of P_k (stand-in tolerance)", all(dare[k] <= 4 * sd[k] for k in dare), dare)
+    check("DARE realized kept count within 4 binomial sd of P_k (A4), as the builder asserts", all(dare[k] <= 4 * sd[k] for k in dare)
+          and all(v["kept_pass"] for k, v in hashes.items() if k.startswith("dare")), dare)
     en = {k: v["energy_rel_err"] for k, v in hashes.items() if k.startswith("rndE")}
     check("rndE realized MLP energy within 5% of E(S_k)", all(v <= 0.05 for v in en.values()), en)
     rt = {t: (sets["rndT"][t]["E"] >= sets["rndT"][t]["E_S"], sets["rndT"][t]["m"], sets["rndT"][t]["short"]) for t in A.K_TAGS}
@@ -333,7 +342,7 @@ def build_checks(ev, root, cfg, snap, sets):
         if arm in ("base", "rl"):
             continue
         d = root / "arms" / arm
-        aud = A.build_arm(before, after, cfg, A.arm_spec(arm, sets), out_dir=d, kept_tol=0.1)
+        aud = A.build_arm(before, after, cfg, A.arm_spec(arm, sets), out_dir=d)
         (root / "arms" / f"{arm}.build.json").write_text(json.dumps(aud))
         aud = jl(root / "arms" / f"{arm}.build.json")
         rb = A.Weights(d)
@@ -415,6 +424,7 @@ FAB = [  # (problem, gold, canned answer, expected score, expected mode)
     ("Write 3/4 as a fraction.", "\\frac{3}{4}", "  Answer: \\frac34", 1, "answer_line"),
     ("Temperature in degrees? (°)", "45^\\circ", "Answer: 45°", 1, "answer_line"),
     ("What is 2^{10}?", "1024", "Answer: 1000", 0, "answer_line"),
+    ("Compute 2+3.", "5", "Work.\nAnswer:\n\\boxed{5}", 1, "boxed"),          # A10: an empty Answer: line is skipped
 ]
 
 
@@ -440,7 +450,7 @@ def fab_rows(n):
 def gen_ns(out, arm, setup_dir, bench="math500", problems="0:12", cap=64, sets=None, smoke=False, allowance=None, arm_root=None):
     return argparse.Namespace(out=str(out), arm=arm, bench=bench, problems=problems, pair="pair1", setup_dir=str(setup_dir), cap=cap,
                               cap_from=None, sets=sets, only_if=None, smoke=smoke, arm_root=str(arm_root or pathlib.Path(out).parent / "arms"),
-                              kept_tol=0.1, allowance_min=allowance, proj_tok_s=500.0, proj_mean_math=2500.0, proj_mean_gsm=940.0, proj_load_min=5.0,
+                              kept_sd=4.0, allowance_min=allowance, proj_tok_s=500.0, proj_mean_math=2500.0, proj_mean_gsm=940.0, proj_load_min=5.0,
                               inner=True)
 
 
@@ -452,13 +462,13 @@ def scoring_checks(ev, root, a, setup_src):
     sd = derived_setup(setup_src, root / "fab/out/setup", fab_rows(len(FAB)))
     canned = {f"math500:{i}": c for i, (_p, _g, c, _s, _m) in enumerate(FAB)}
     clock = G.Clock()
-    ms = G.run(gen_ns(root / "fab/out/s_base", "base", sd), engine_factory=fake_factory(canned, clock), clock=clock)
+    ms = G.run(gen_ns(root / "fab/out/s_base", "base", sd, problems=f"0:{len(FAB)}"), engine_factory=fake_factory(canned, clock), clock=clock)
     d = root / "fab/out/s_base/base/math500"
     recs = [json.loads(l) for l in (d / "generations.jsonl").read_text().splitlines()]
     got = {r["problem_index"]: (r["score"], r["mode"]) for r in recs}
     exp = {i: (s, m) for i, (_p, _g, _c, s, m) in enumerate(FAB)}
     save(ev, "scoring_fabricated.json", {"expected": exp, "got": got, "records": recs})
-    check("scoring path: 12 fabricated answers scored and moded as expected", got == exp, {i: (got[i], exp[i]) for i in got if got[i] != exp[i]})
+    check(f"scoring path: {len(FAB)} fabricated answers scored and moded as expected (one empty Answer: line, A10)", got == exp, {i: (got[i], exp[i]) for i in got if got[i] != exp[i]})
     cap_rec = next(r for r in recs if r["problem_index"] == 4)
     check("cap hit recorded (n_new = C, finish_reason length)", cap_rec["cap_hit"] and cap_rec["n_new"] == 64 and cap_rec["finish_reason"] == "length")
     sm = [json.loads(l) for l in (d / "samples.jsonl").read_text().splitlines()]
@@ -468,7 +478,7 @@ def scoring_checks(ev, root, a, setup_src):
     m = jl(d / "metrics.json")
     check("metrics.json rewritten at least three times inside the loop", m["n_metrics_writes"] >= 3, m["n_metrics_writes"])
     check("answer-line log-probability banked beside every extracted answer", all(r["answer_logprob"] is not None for r in recs if r["mode"] != "none"))
-    check("G-COMPLETE passes on the bank and fails with one answer removed", m["G-COMPLETE"]["pass"] and not S.g_complete(recs[:-1], 12, "A")["pass"])
+    check("G-COMPLETE passes on the bank and fails with one answer removed", m["G-COMPLETE"]["pass"] and not S.g_complete(recs[:-1], len(FAB), "A")["pass"])
     big = root / "screen"
     ss = derived_setup(setup_src, big / "out/setup", fab_rows(40))
     canned20 = {f"math500:{i}": ("CAP" if i < 16 else "Answer: nothing") for i in range(40)}
@@ -523,15 +533,15 @@ def canned_for(arm, probs, gsm, seed_set):
     return out
 
 
-def fab_olmes(d, primary=0.40, only_micro=False):
+def fab_olmes(d, primary=0.40, only_micro=False, n=10):
     d = pathlib.Path(d)
     d.mkdir(parents=True, exist_ok=True)
     rows = []
     for j, s in enumerate(K.SUBJECTS):
         preds, reqs = [], []
-        for i in range(10):
+        for i in range(n):
             lab = f"{j}{i}"
-            right = i < 4
+            right = i < 4 * n // 10
             conts = [f"Work. Final Answer: The final answer is ${lab if right else 'x'}$. I hope it is correct."] * 4
             preds.append({"doc_id": i, "native_id": i, "label": lab, "model_output": [{"continuation": c, "model_answer": None} for c in conts],
                           "metrics": {"pass_at_1": 1.0 if right else 0.0}})
@@ -545,6 +555,63 @@ def fab_olmes(d, primary=0.40, only_micro=False):
     (d / "metrics-all.jsonl").write_text("".join(json.dumps(x) + "\n" for x in rows))
 
 
+def fake_olmes(src20, src_full):
+    """A stand-in for the olmes command: copies a fabricated output directory into place and logs one shim call with the PYTHONPATH it saw.
+    Run with -I, so the shim's sitecustomize (which imports vllm) is not loaded on the laptop."""
+    code = ("import json, os, shutil, sys; shutil.copytree(sys.argv[1], sys.argv[2], dirs_exist_ok=True); "
+            "open(os.environ['N13_VLLM_SHIM_LOG'], 'a').write(json.dumps({'pid': os.getpid(), 'n_prompts': 2, "
+            "'pythonpath': os.environ['PYTHONPATH']}) + '\\n')")
+    return lambda od, limit: [sys.executable, "-I", "-c", code, str(src20 if limit else src_full), str(od)]
+
+
+FAKE_LLM = """
+import json, sys, typing
+from infra.aws_pg.jobs.n13_olmes_shim import sitecustomize as SC     # inert here: N13_VLLM_SHIM_LOG is not set
+class LLM:                                                             # vLLM 0.11.0's signature (vllm/entrypoints/llm.py line 335)
+    def generate(self, prompts, sampling_params=None, *, use_tqdm=True, lora_request=None, priority=None):
+        return {"prompts": prompts, "sampling_params": sampling_params, "use_tqdm": use_tqdm, "lora_request": lora_request, "priority": priority}
+class TokensPrompt(typing.TypedDict):
+    prompt_token_ids: list
+class SamplingParams:
+    pass
+sp = SamplingParams()
+"""
+SHIMMED = FAKE_LLM + """
+SC.install(LLM, TokensPrompt, sys.argv[1])
+r = LLM().generate(prompt_token_ids=[[100257, 5, 6], [7]], sampling_params=sp, use_tqdm=False)
+r2 = LLM().generate([TokensPrompt(prompt_token_ids=[1])], sp)
+print(json.dumps({"prompts": r["prompts"], "sp_same": r["sampling_params"] is sp, "use_tqdm": r["use_tqdm"], "lora": r["lora_request"],
+                  "new_signature": [r2["prompts"], r2["sampling_params"] is sp]}))
+"""
+UNSHIMMED = FAKE_LLM + """
+LLM().generate(prompt_token_ids=[[100257, 5, 6], [7]], sampling_params=sp, use_tqdm=False)
+"""
+
+
+def shim_checks(ev):
+    """A18 condition 2: the shim on a fake LLM whose generate accepts only vLLM 0.11.0's signature; the failing input is the same call
+    without the shim, which must raise TypeError."""
+    d = pathlib.Path(ev).parent / "shim"
+    d.mkdir()
+    log = d / "calls.jsonl"
+    p = subprocess.run([sys.executable, "-c", SHIMMED, str(log)], capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    r = json.loads(p.stdout)
+    calls = [json.loads(l) for l in log.read_text().splitlines()]
+    ok = (r["prompts"] == [{"prompt_token_ids": [100257, 5, 6]}, {"prompt_token_ids": [7]}] and r["sp_same"] and r["use_tqdm"] is False
+          and r["lora"] is None and r["new_signature"] == [[{"prompt_token_ids": [1]}], True] and [c["n_prompts"] for c in calls] == [2]
+          and "N13 vLLM shim installed" in p.stderr)
+    f = subprocess.run([sys.executable, "-c", UNSHIMMED], capture_output=True, text=True)
+    sha = hashlib.sha256((K.SHIM_DIR / "sitecustomize.py").read_bytes()).hexdigest()
+    save(ev, "A18_shim.json", {"shimmed": r, "calls": calls, "stderr": p.stderr, "unshimmed_returncode": f.returncode,
+                               "unshimmed_error": f.stderr.strip().splitlines()[-1], "shim": str(K.SHIM_DIR / "sitecustomize.py"), "shim_sha256": sha})
+    check("A18 shim: a two-prompt generate(prompt_token_ids=...) call becomes generate([TokensPrompt x 2], ...), the sampling params pass "
+          "through unchanged (same object), use_tqdm kept, a new-signature call untouched, one converted call logged", ok, r)
+    check("A18 shim failing input: the same call without the shim raises TypeError", f.returncode != 0 and "TypeError" in f.stderr,
+          f.stderr.strip().splitlines()[-1])
+    info("A18 shim file and sha256", {"path": str(K.SHIM_DIR / "sitecustomize.py"), "sha256": sha})
+
+
 def e2e(ev, root, a, snap, cfg, planted, total):
     hf = pathlib.Path(a.hf)
     out = root / "out"
@@ -555,27 +622,44 @@ def e2e(ev, root, a, snap, cfg, planted, total):
     sm = local_setup(a, out / "setup", snap, hf / "math500/test.jsonl", gsm)
     check("setup (local): data, G-GRADER, G-INIT (a), G-TEMPLATE pass; setup.json written", sm["status"] == "done", {k: sm["stages"][k].get("pass") if
           isinstance(sm["stages"][k], dict) else None for k in ("G-GRADER", "G-INIT_a")})
-    # R0 on a fabricated olmes directory
-    od = out / "r0_known/olmes"
-    fab_olmes(od)
+    # R0 on fabricated olmes directories: a fake olmes copies one into place and logs one shim call, as the real shim would
+    src = {n: root / f"olmes_src_{n}" for n in ("p20", "p19", "full", "off")}
+    fab_olmes(src["p20"], n=20)
+    fab_olmes(src["p19"], n=19)
+    fab_olmes(src["full"])
+    fab_olmes(src["off"], primary=0.30)
     ns = argparse.Namespace(out=str(out / "r0_known"), setup_dir=str(out / "setup"), allowance_min=None, proj_tok_s=500.0, poll_s=0.05,
                             scorer="string", model_type="vllm", tokenizer=str(snap["base"]))
-    rc = K.run(ns, olmes_cmd=[sys.executable, "-c", "import time; time.sleep(0.2)"], rescore_py=sys.executable)
+    rc = K.run(ns, olmes_cmd=fake_olmes(src["p20"], src["full"]), rescore_py=sys.executable)
     km = jl(out / "r0_known/metrics.json")
     save(ev, "R0_fabricated.json", km)
     check("R0 reader returns the aggregate primary_score (40.0) and G-KNOWN passes; derangement rescore < 10 fails it", rc == 0 and
           abs(km["G-KNOWN"]["value"] - 40.0) < 1e-9 and km["G-KNOWN"]["failing_input"]["failed"] and km["G-KNOWN"]["identity"]["pass"],
           {k: km["G-KNOWN"][k] for k in ("value", "pass")} | {"deranged": km["G-KNOWN"]["failing_input"]["value"]})
+    logs = [json.loads(l) for f in ("shim_calls_limit20.jsonl", "shim_calls.jsonl") for l in (out / "r0_known" / f).read_text().splitlines()]
+    shim_sha = hashlib.sha256((K.SHIM_DIR / "sitecustomize.py").read_bytes()).hexdigest()
+    check("R0 path check (A18): --limit 20 run first, 20 scored rows per subject, reader and rescorer run; the olmes environment puts the "
+          "shim first on PYTHONPATH; shim calls counted in metrics.json; the engine and the shim sha256 named",
+          km["path_check"]["pass"] and set(km["path_check"]["rows_per_subject"].values()) == {20} and km["path_check"]["read"]["n_total"] == 5000
+          and km["path_check"]["shim"]["calls"] == 1 and km["shim"]["calls"] == 1 and all(x["pythonpath"].split(":")[0] == str(K.SHIM_DIR) for x in logs)
+          and km["engine"]["shim_sha256"] == shim_sha and km["engine"]["vllm"] == "0.11.0" and km["engine"]["lm_eval"] == "0.4.3"
+          and km["engine"]["olmes_commit"] == SU.OLMES_COMMIT and not (out / "r0_known/olmes_limit20").samefile(out / "r0_known/olmes"),
+          {"rows": km["path_check"]["rows_per_subject"], "shim": [km["path_check"]["shim"]["calls"], km["shim"]["calls"]], "shim_sha256": shim_sha})
     check("R0 banks 5 right and 5 wrong samples with the prompt", len((out / "r0_known/samples.jsonl").read_text().splitlines()) == 10)
+    rc19 = K.run(argparse.Namespace(**{**vars(ns), "out": str(root / "r0_p19")}), olmes_cmd=fake_olmes(src["p19"], src["full"]),
+                 rescore_py=sys.executable)
+    k19 = jl(root / "r0_p19/metrics.json")
+    check("R0 path check failing input: 19 scored rows per subject stops the step (exit 4) before the full task", rc19 == 4
+          and k19["status"] == "failed_path_check" and not (root / "r0_p19/olmes").exists() and "G-KNOWN" not in k19,
+          {"exit": rc19, "status": k19["status"], "rows": k19["path_check"]["rows_per_subject"]["algebra"]})
     bad = root / "olmes_micro_only"
     fab_olmes(bad, only_micro=True)
     p = subprocess.run([sys.executable, "-c", f"from infra.aws_pg.jobs.n13_known import read_primary; read_primary({str(bad)!r})"], capture_output=True, text=True)
     check("R0 reader stops on a directory that holds only pass_at_1_micro", p.returncode != 0 and "primary_score" in p.stderr, p.stderr.strip().splitlines()[-1])
-    off = root / "olmes_off"
-    fab_olmes(off, primary=0.30)
-    shutil.copytree(off, root / "r0_off/olmes")
-    rc_off = K.run(argparse.Namespace(**{**vars(ns), "out": str(root / "r0_off")}), olmes_cmd=[sys.executable, "-c", "pass"], rescore_py=sys.executable)
+    rc_off = K.run(argparse.Namespace(**{**vars(ns), "out": str(root / "r0_off")}), olmes_cmd=fake_olmes(src["p20"], src["off"]),
+                   rescore_py=sys.executable)
     check("G-KNOWN fails (exit 3, the stop rule) on a fabricated base score of 30.0", rc_off == 3)
+    shim_checks(ev)
     # R1
     C, sets = rank_checks(ev, out / "r1_rank", out / "setup", cfg, snap, planted, total)
     # smoke and every arm
@@ -672,11 +756,16 @@ def planted_gates(root):
     (d / "known.json").write_text(json.dumps({"G-KNOWN": {"pass": True, "value": 40.1, "failing_input": {"failed": True, "value": 0.4}}}))
     ok = {"pass": True, "failing_input": {"failed": True, "value": 0.0}}
     C = {"G-INIT": {**ok, "b": {"difference": 0.5}}, "G-PARTITION": ok, "PC-RANK": {**ok, "recovery": 1.0}, "G-HASH": {**ok, "id": {"pass": True}},
-         "G-MASK": ok, "PC-ART": {"pass": True, "J_round_synthetic": {"k1": 0.1}}, "J_floor": {"k1": 0.95}, "J_round": {"k1": 0.9}}
+         "G-MASK": ok, "PC-ART": {"pass": True, "rule_P_plus": "SUPPORTED", "rule_P_minus": "REFUTED", "failing_input": {"failed": True},
+                                  "P_plus": {"J_round": {"k1": 0.3}, "J_sp": {"k1": 0.2}}},
+         "J_floor": {"k1": 0.95}, "J_round": {"k1": 0.9}, "J_sp": {"k1": 0.1}}
     (d / "controls.json").write_text(json.dumps(C))
     C2 = json.loads(json.dumps(C))
     C2["PC-RANK"]["failing_input"]["failed"] = False
     (d / "controls_fi_not_failed.json").write_text(json.dumps(C2))
+    C3 = json.loads(json.dumps(C))
+    C3["PC-ART"] |= {"pass": False, "rule_P_minus": "SUPPORTED", "failing_input": {"failed": False}}
+    (d / "controls_pcart_minus_supported.json").write_text(json.dumps(C3))
 
 
 def run_verdict(root, banks, th, controls, out, fi=None):
@@ -717,6 +806,10 @@ def verdict_checks(ev, root):
           all(v["exit"] == 0 for v in fi_res.values()), {k: v["verdict"] for k, v in fi_res.items()})
     rc, V, _ = run_verdict(root, bk, bk / "thresholds.json", root / "controls_fi_not_failed.json", root / "fi_not_failed.json")
     check("verdict exits non-zero (5) when a gate's failing input did not fail", rc == 5, V["verdict"])
+    ha_ok = res["local_supported"]["hyp"]["H_artifact"]
+    rc, V, _ = run_verdict(root, bk, bk / "thresholds.json", root / "controls_pcart_minus_supported.json", root / "pcart_minus_supported.json")
+    check("verdict (A2): H_artifact is decided by the rule with PC-ART passing, and CANCELLED when rule(P-) is not REFUTED",
+          ha_ok == "REFUTED" and rc == 0 and V["hypotheses"]["H_artifact"].startswith("CANCELLED (PC-ART"), [ha_ok, V["hypotheses"]["H_artifact"]])
     # room false on banks where G = 2 delta
     rb = root / "room_false"
     n = 500

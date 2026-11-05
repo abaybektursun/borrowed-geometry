@@ -2,9 +2,15 @@
 
     python -m infra.aws_pg.jobs.n13_known --setup-dir <setup out> --out <dir> [--allowance-min M --proj-tok-s T]
 
-Runs olmes (allenai/olmes at 5a51f502…, its own venv with vllm 0.11.0) on the base at main:
-    olmes --model allenai/Olmo-3-1025-7B --revision a81bae42… --model-type vllm --task minerva_math::olmes:n4:v2 --gpus 1 --output-dir <out>/olmes
-While olmes runs, out/metrics.json is rewritten every 60 s (elapsed, olmes files written). Then:
+Runs olmes (allenai/olmes at 5a51f502…, its own venv with vllm 0.11.0 and lm_eval 0.4.3) on the base at main, as amended by
+N13_SPEC.md A18 (b):
+    olmes --model allenai/Olmo-3-1025-7B --revision a81bae42… --model-type vllm --model-args '{"trust_remote_code": false}'
+          --task minerva_math::olmes:n4:v2 --gpus 1 --output-dir <out>/olmes
+The olmes subprocess gets n13_olmes_shim/ first on PYTHONPATH and N13_VLLM_SHIM_LOG set, so its sitecustomize.py converts lm_eval's
+generate(prompt_token_ids=...) call for vLLM 0.11.0; the number of converted calls and the shim's sha256 are written to metrics.json.
+First a path check (A18 condition 3, not a gate): the same command with --limit 20 into <out>/olmes_limit20; it must exit 0 and give 20
+scored rows per subject, and the reader and the rescorer must run on it; its score is not read against 40.0. If it fails, the step
+stops (exit 4) before the full task. While olmes runs, out/metrics.json is rewritten every 60 s (elapsed, olmes files written). Then:
   - read_primary: the aggregate task minerva_math::olmes:n4:v2 in metrics-all.jsonl, field primary_score (= primary_score_macro over the
     7 subjects); pass_at_1_micro is recorded and never read as the score; a directory without the aggregate primary_score stops the job;
   - G-KNOWN: |100 * primary_score - 40.0| <= 1.6;
@@ -12,7 +18,8 @@ While olmes runs, out/metrics.json is rewritten every 60 s (elapsed, olmes files
     derangement of the golds within each subject (seed 0); it must score < 10.0. The same rescorer with the true golds must reproduce
     olmes' per-document pass_at_1 exactly (the identity pair of the rescorer);
   - samples.jsonl: 5 documents scored right and 5 scored wrong, with the prompt as the model saw it, the four continuations and the gold.
-Exit 0 only when G-KNOWN passes, its failing input fails and the identity rescore matches; exit 3 otherwise, so the pipeline stops
+Exit 0 only when G-KNOWN passes, its failing input fails and the identity rescore matches; exit 4 on a failed path check; exit 3 otherwise,
+so the pipeline stops
 before the smoke (the stop rule of N13_SPEC.md §6.5: "stop before S3").
 Fail-loud: no try/except, no fallback.
 """
@@ -20,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
 import json
 import math
 import os
@@ -39,6 +47,10 @@ TARGET, TOL, DERANGED_MAX = 40.0, 1.6, 10.0
 BASE_REPO, BASE_REV = "allenai/Olmo-3-1025-7B", "a81bae42db3975be1671e27b9c9a56da1a9f980f"
 OLMES_BIN = "/opt/olmes-venv/bin/olmes"
 OLMES_PY = "/opt/olmes-venv/bin/python"
+OLMES_COMMIT = "5a51f502d463b8cdc4a2dcad7d7096c41ff1197e"
+MODEL_ARGS = '{"trust_remote_code": false}'          # A18 (b): vLLM 0.11.0 rejects olmes' default None; False is what None means here
+SHIM_DIR = pathlib.Path(__file__).resolve().parent / "n13_olmes_shim"
+PATH_LIMIT = 20
 EXPECTED = {
     "suite_tasks": [f"minerva_math_{t}::olmes:n4:v2" for t in SUBJECTS],
     "suite_primary_metric": "macro",
@@ -53,10 +65,17 @@ EXPECTED = {
 }
 
 
-def command(out_dir, model_type: str = "vllm") -> list:
-    """model_type "hf" only under §0.3 item 1's branch (vLLM 0.11.0 cannot load the base), as a relaunch; the artifact names it."""
-    return [OLMES_BIN, "--model", BASE_REPO, "--revision", BASE_REV, "--model-type", model_type, "--task", SUITE, "--gpus", "1",
-            "--output-dir", str(out_dir)]
+def command(out_dir, model_type: str = "vllm", limit=None) -> list:
+    """The G-KNOWN command of §6.1 as amended by A18 (b). model_type "hf" only under §0.3 item 1's branch; limit only for the path check."""
+    return [OLMES_BIN, "--model", BASE_REPO, "--revision", BASE_REV, "--model-type", model_type, "--model-args", MODEL_ARGS, "--task", SUITE,
+            "--gpus", "1", "--output-dir", str(out_dir)] + (["--limit", str(limit)] if limit else [])
+
+
+def engine() -> dict:
+    """The engine named in the artifact (A18 condition 1); the pins are asserted by the setup step."""
+    shim = SHIM_DIR / "sitecustomize.py"
+    return {"vllm": EXPECTED["pins"]["vllm"], "lm_eval": EXPECTED["pins"]["lm_eval"], "olmes_commit": OLMES_COMMIT, "model_args": MODEL_ARGS,
+            "shim": str(shim), "shim_sha256": hashlib.sha256(shim.read_bytes()).hexdigest(), "amendment": "N13_SPEC.md A18 (b)"}
 
 
 def release(v: str) -> tuple:
@@ -216,44 +235,89 @@ def write(out: pathlib.Path, m: dict):
     os.replace(tmp, out / "metrics.json")
 
 
+def shim_calls(log: pathlib.Path) -> dict:
+    lines = [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
+    return {"log": str(log), "calls": len(lines), "prompts": sum(x["n_prompts"] for x in lines)}
+
+
+def scored_rows(olmes_dir) -> dict:
+    """Rows with a pass_at_1 per subject in the predictions files (0 when a subject has no file)."""
+    d = pathlib.Path(olmes_dir)
+    return {t: sum("pass_at_1" in json.loads(l)["metrics"] for f in sorted(d.glob(f"task-*-minerva_math_{t}-predictions.jsonl"))
+                   for l in f.read_text().splitlines() if l.strip()) for t in SUBJECTS}
+
+
+def run_olmes(cmd, od: pathlib.Path, log: pathlib.Path, rec: dict, m: dict, out: pathlib.Path, poll_s: float) -> int:
+    """One olmes run with the A18 shim; rec (a dict inside m) gets the command, elapsed time, files, return code and shim count."""
+    env = os.environ.copy()
+    # olmes' launcher runs "python -m oe_eval.run_eval" through /bin/sh; the AMI has no "python" on PATH (s2setup-03: exit 127).
+    env["PATH"] = f"{pathlib.Path(OLMES_BIN).parent}:{env['PATH']}"
+    env["PYTHONPATH"] = f"{SHIM_DIR}:{env['PYTHONPATH']}" if env.get("PYTHONPATH") else str(SHIM_DIR)
+    env["N13_VLLM_SHIM_LOG"] = str(log)
+    rec["command"] = cmd
+    write(out, m)
+    t0 = time.time()
+    p = subprocess.Popen(cmd, env=env)
+    while p.poll() is None:
+        rec["elapsed_s"] = round(time.time() - t0, 1)
+        rec["olmes_files"] = sorted(x.name for x in od.glob("*")) if od.exists() else []
+        write(out, m)
+        time.sleep(poll_s)
+    rec["elapsed_s"] = round(time.time() - t0, 1)
+    rec["olmes_files"] = sorted(x.name for x in od.glob("*")) if od.exists() else []
+    rec["olmes_returncode"] = p.returncode
+    rec["shim"] = shim_calls(log)
+    write(out, m)
+    return p.returncode
+
+
+def rescore(a, od, rs, rescore_py) -> dict:
+    subprocess.run([rescore_py or OLMES_PY, "-m", "infra.aws_pg.jobs.n13_olmes_rescore", "--dir", str(od), "--seed", "0", "--out", str(rs),
+                    "--scorer", a.scorer, "--tokenizer", a.tokenizer or ""], check=True, env=os.environ.copy())
+    res = json.loads(pathlib.Path(rs).read_text())
+    return {k: res[k] for k in ("deranged_macro", "identity_macro", "identity_docs_equal", "n_docs", "scorer", "context_tokens")}
+
+
 def run(a, olmes_cmd=None, rescore_py=None) -> int:
+    """olmes_cmd(out_dir, limit) replaces the real command in the offline gate."""
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    m = {"step": "r0_known", "status": "running", "suite": SUITE, "target": TARGET, "tol": TOL, "tolerance": tolerance()}
+    m = {"step": "r0_known", "status": "running", "suite": SUITE, "target": TARGET, "tol": TOL, "tolerance": tolerance(), "engine": engine()}
     proj = P.ASSUME["olmes_load_min"] + P.ASSUME["r0_tokens"] / a.proj_tok_s / 60
     m["park"] = P.park_check(out, a.allowance_min, proj)
     if m["park"]["parked"]:
         m["status"] = "parked"
         write(out, m)
         return 0
-    od = out / "olmes"
-    cmd = olmes_cmd or command(od, a.model_type)
-    m["command"] = cmd
+    cmd_for = olmes_cmd or (lambda d, limit: command(d, a.model_type, limit))
+
+    # the path check (A18 condition 3): not a gate; its score is recorded and not read against 40.0
+    od20 = out / f"olmes_limit{PATH_LIMIT}"
+    pc = m["path_check"] = {"what": f"olmes --limit {PATH_LIMIT} on the same task, model and model-args; a path check, not a gate"}
+    rc = run_olmes(cmd_for(od20, PATH_LIMIT), od20, out / f"shim_calls_limit{PATH_LIMIT}.jsonl", pc, m, out, a.poll_s)
+    pc["rows_per_subject"] = scored_rows(od20)
+    pc["pass"] = rc == 0 and all(v == PATH_LIMIT for v in pc["rows_per_subject"].values())
     write(out, m)
-    t0 = time.time()
-    env = os.environ.copy()
-    # olmes' launcher runs "python -m oe_eval.run_eval" through /bin/sh; the AMI has no "python" on PATH (s2setup-03: exit 127).
-    env["PATH"] = f"{pathlib.Path(OLMES_BIN).parent}:{env['PATH']}"
-    p = subprocess.Popen(cmd, env=env)
-    while p.poll() is None:
-        m["elapsed_s"] = round(time.time() - t0, 1)
-        m["olmes_files"] = sorted(x.name for x in od.glob("*")) if od.exists() else []
+    if not pc["pass"]:
+        m["status"] = "failed_path_check"
         write(out, m)
-        time.sleep(a.poll_s)
-    m["elapsed_s"] = round(time.time() - t0, 1)
-    m["olmes_returncode"] = p.returncode
+        print(f"PATH CHECK FAILED: olmes exit {rc}, scored rows {pc['rows_per_subject']}; the full task is not run", flush=True)
+        return 4
+    pc["read"] = read_primary(od20)
+    pc["rescore"] = rescore(a, od20, out / f"rescore_limit{PATH_LIMIT}.json", rescore_py)
     write(out, m)
-    assert p.returncode == 0, f"olmes exited {p.returncode}"
+    print(f"PATH CHECK passed: {PATH_LIMIT} scored rows per subject, shim calls {pc['shim']['calls']}, primary_score "
+          f"{pc['read']['primary_score']:.4f} (not read against {TARGET})", flush=True)
+
+    # the full task
+    od = out / "olmes"
+    rc = run_olmes(cmd_for(od, None), od, out / "shim_calls.jsonl", m, m, out, a.poll_s)
+    assert rc == 0, f"olmes exited {rc}"
     r = read_primary(od)
     m["read"] = r
     write(out, m)
-    py = rescore_py or OLMES_PY
-    rs = out / "rescore.json"
-    subprocess.run([py, "-m", "infra.aws_pg.jobs.n13_olmes_rescore", "--dir", str(od), "--seed", "0", "--out", str(rs),
-                    "--scorer", a.scorer, "--tokenizer", a.tokenizer or ""], check=True, env=os.environ.copy())
-    res = json.loads(rs.read_text())
-    m["rescore"] = {k: res[k] for k in ("deranged_macro", "identity_macro", "identity_docs_equal", "n_docs", "scorer", "context_tokens")}
-    m["G-KNOWN"] = g_known(r["primary_score"], 100 * res["deranged_macro"], res["identity_docs_equal"])
+    m["rescore"] = rescore(a, od, out / "rescore.json", rescore_py)
+    m["G-KNOWN"] = g_known(r["primary_score"], 100 * m["rescore"]["deranged_macro"], m["rescore"]["identity_docs_equal"])
     with open(out / "samples.jsonl", "w") as f:
         for s in samples(od):
             f.write(json.dumps(s) + "\n")
@@ -262,7 +326,8 @@ def run(a, olmes_cmd=None, rescore_py=None) -> int:
     m["status"] = "done" if ok else "failed_gate"
     write(out, m)
     print(f"GATE G-KNOWN: {g['value']:.2f} vs {TARGET} +- {TOL}: {'pass' if g['pass'] else 'FAIL'}; deranged {g['failing_input']['value']:.2f} "
-          f"({'failed' if g['failing_input']['failed'] else 'DID NOT FAIL'}); identity rescore {g['identity']['pass']}", flush=True)
+          f"({'failed' if g['failing_input']['failed'] else 'DID NOT FAIL'}); identity rescore {g['identity']['pass']}; shim calls "
+          f"{m['shim']['calls']}", flush=True)
     return 0 if ok else 3
 
 

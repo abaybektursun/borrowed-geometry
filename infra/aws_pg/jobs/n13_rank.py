@@ -10,7 +10,8 @@ Order (metrics.json rewritten after every stage):
      (failing input: the two candidates swapped).
   3. Weight statistics, s and s' per neuron (ranking.npz), the sets of §3.2 (sets.json), J_floor at all k.
   4. PC-RANK (n_plant planted below the median, k_ref = k at 1%) and its failing input (rows of down_proj only).
-  5. PC-ART on a synthetic one-step change of the base (J_round < 0.4 required) and J_round of the real change at all k.
+  5. PC-ART (N13_SPEC.md A2): the H_artifact rule on P+ (a synthetic one-step change of the base) must return SUPPORTED and on P-
+     (P+ with 1% of neurons moved 8 bf16 steps) REFUTED; J_round and J_sp of the real change at all k (J_sp exploratory).
   6. The per-tensor sha256 of every arm of the roster (built in memory, not written) and G-HASH of zero and id.
 controls.json holds every gate with its failing input. Then stage2 is deleted from disk.
 Fail-loud: no try/except, no fallback.
@@ -100,17 +101,38 @@ def run(a) -> dict:
     m["stages"]["PC-RANK"] = pc
     w()
 
-    # 5. PC-ART and J_round -----------------------------------------------------------------------------------------------------
-    syn = A.Overlay(base, A.synthetic_rounding(base, cfg))
-    s2_syn, s2f_syn, _ = A.weight_stats(base, syn, cfg)
-    jr_syn = A.j_round(base, syn, cfg, s2_syn, ks, a.n_redraw)
-    jf_syn = {t: A.jaccard(A.order(s2_syn)[:k], A.order(s2f_syn)[:k]) for t, k in zip(A.K_TAGS, ks)}
+    # 5. PC-ART (A2: the H_artifact rule on P+ and P-), J_round and J_sp ----------------------------------------------------------
     tag = A.K_TAGS[A.PRIMARY]
-    art = {"J_round_synthetic": jr_syn["J_round"], "J_floor_synthetic": jf_syn, "pass": jr_syn["J_round"][tag] < 0.4,
-           "rule": "J_round(synthetic, k1) < 0.4", "failing_input": {"what": "the real change: reported, not a gate", "failed": None}}
+    o_sp = A.order(A.spacing_sq(base, cfg))
+
+    def j_all(after, s2x, s2fx, with_sp):
+        o = A.order(s2x)
+        r = {"J_floor": {t: A.jaccard(o[:k], A.order(s2fx)[:k]) for t, k in zip(A.K_TAGS, ks)},
+             "J_round": A.j_round(base, after, cfg, s2x, ks, a.n_redraw)["J_round"]}
+        if with_sp:
+            r["J_sp"] = {t: A.jaccard(o[:k], o_sp[:k]) for t, k in zip(A.K_TAGS, ks)}
+        r["rule_k1"] = A.artifact_rule(r["J_floor"][tag], r["J_round"][tag])
+        return r
+
+    syn_t = A.synthetic_rounding(base, cfg)
+    syn = A.Overlay(base, syn_t)
+    s2_p, s2f_p, _ = A.weight_stats(base, syn, cfg)
+    plus = j_all(syn, s2_p, s2f_p, True)
+    planted_m = A.plant_multistep(base, cfg, syn_t, ks[A.PRIMARY])           # P+ becomes P- in place
+    s2_m, s2f_m, _ = A.weight_stats(base, syn, cfg)
+    minus = j_all(syn, s2_m, s2f_m, False)
+    del syn, syn_t
+    art = {"P_plus": plus, "P_minus": minus, "rule_P_plus": plus["rule_k1"], "rule_P_minus": minus["rule_k1"],
+           "pass": plus["rule_k1"] == "SUPPORTED" and minus["rule_k1"] == "REFUTED",
+           "rule": "the H_artifact rule at k1 returns SUPPORTED on P+ and REFUTED on P- (N13_SPEC.md A2)",
+           "failing_input": {"what": f"P-: P+ with {len(planted_m)} neurons moved 8 bf16 steps on every entry (default_rng(41), signs 42)",
+                             "rule": minus["rule_k1"], "failed": minus["rule_k1"] == "REFUTED"},
+           "n_planted_P_minus": len(planted_m), "J_round_P_plus_reference": plus["J_round"]}
     jr = A.j_round(base, rl, cfg, s2, ks, a.n_redraw)
+    o_rl = A.order(s2)
+    j_sp = {t: A.jaccard(o_rl[:k], o_sp[:k]) for t, k in zip(A.K_TAGS, ks)}
     m["stages"]["PC-ART"] = art
-    m["stages"]["H_artifact"] = {"J_floor": sets["J_floor"], "J_round": jr["J_round"]}
+    m["stages"]["H_artifact"] = {"J_floor": sets["J_floor"], "J_round": jr["J_round"], "J_sp": j_sp}
     w()
 
     # 6. arm hashes, G-HASH -----------------------------------------------------------------------------------------------------
@@ -119,8 +141,9 @@ def run(a) -> dict:
     for arm in arms:
         if arm in ("base", "rl"):
             continue
-        aud = A.build_arm(base, rl, cfg, A.arm_spec(arm, sets), kept_tol=a.kept_tol)
+        aud = A.build_arm(base, rl, cfg, A.arm_spec(arm, sets), kept_sd=a.kept_sd)
         hashes[arm] = {"sha256": aud["sha256"], "mask_pass": aud["mask"].get("pass"), "kept_rel_err": aud.get("kept_rel_err"),
+                       "kept_sd_units": aud.get("kept_sd_units"), "kept_pass": aud.get("kept_pass"),
                        "energy_rel_err": aud.get("energy_rel_err"), "families": aud["families"]}
     dump(out / "arm_hashes.json", hashes)
     gh = {}
@@ -138,7 +161,7 @@ def run(a) -> dict:
              "failing_input": {"what": f"{tk} built with down_proj rows instead of columns", "failed": not bad["mask"]["pass"]}}
     m["stages"]["G-MASK"] = gmask
     controls = {"G-PARTITION": gp, "G-INIT": gi, "PC-RANK": pc, "PC-ART": art, "G-HASH": gh, "G-MASK": gmask, "J_floor": sets["J_floor"],
-                "J_round": jr["J_round"], "J_round_per_redraw": jr["per_redraw"]}
+                "J_round": jr["J_round"], "J_round_per_redraw": jr["per_redraw"], "J_sp": j_sp}
     dump(out / "controls.json", controls)
     if a.delete_stage2:
         shutil.rmtree(pathlib.Path(sn["stage2"]).parents[1])
@@ -157,7 +180,7 @@ def parser():
     ap.add_argument("--ks", type=lambda s: [int(x) for x in s.split(",")], default=None)
     ap.add_argument("--total", type=int, default=None)
     ap.add_argument("--hash-arms", default="roster")
-    ap.add_argument("--kept-tol", type=float, default=0.001)
+    ap.add_argument("--kept-sd", type=float, default=4.0, help="DARE kept-count tolerance in binomial sd (N13_SPEC.md A4)")
     ap.add_argument("--delete-stage2", action="store_true")
     return ap
 

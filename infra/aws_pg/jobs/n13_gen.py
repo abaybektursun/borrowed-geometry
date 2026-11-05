@@ -287,7 +287,7 @@ def run(a, engine_factory=None, clock=time.time) -> dict:
         model_dir = pathlib.Path(a.arm_root) / a.arm
         spec = A.arm_spec(a.arm, sets)
         t0 = time.time()
-        audit = A.build_arm(before, after, cfg, spec, out_dir=model_dir, kept_tol=a.kept_tol)
+        audit = A.build_arm(before, after, cfg, spec, out_dir=model_dir, kept_sd=a.kept_sd)
         audit["build_seconds"] = round(time.time() - t0, 1)
         if a.arm in ("zero", "id"):
             ref = A.snapshot_hashes(before if a.arm == "zero" else after)
@@ -306,9 +306,9 @@ def run(a, engine_factory=None, clock=time.time) -> dict:
     if "pass" in audit.get("mask", {}):
         assert audit["mask"]["pass"], "G-MASK: the realized changed rows and columns differ from the set"
     if "kept_pass" in audit:
-        assert audit["kept_pass"], ("DARE kept count outside tolerance", audit["kept_rel_err"])
+        assert audit["kept_pass"], ("DARE kept count outside tolerance (A4)", audit["kept_sd_units"], audit["kept_tol_entries"])
     for b in benches:
-        ms[b]["build"] = {k: audit.get(k) for k in ("arm", "from", "G-HASH", "kept_rel_err", "energy_rel_err", "energy_flag", "build_seconds")}
+        ms[b]["build"] = {k: audit.get(k) for k in ("arm", "from", "G-HASH", "kept_rel_err", "kept_sd_units", "energy_rel_err", "energy_flag", "build_seconds")}
         ms[b]["build"]["G-MASK"] = audit.get("mask", {}).get("pass")
     write_all()
 
@@ -395,7 +395,7 @@ def parser():
     ap.add_argument("--only-if", default=None)
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--arm-root", default="/work/arm")
-    ap.add_argument("--kept-tol", type=float, default=0.001)
+    ap.add_argument("--kept-sd", type=float, default=4.0, help="DARE kept-count tolerance in binomial sd (N13_SPEC.md A4)")
     ap.add_argument("--allowance-min", type=float, default=None)
     ap.add_argument("--proj-tok-s", type=float, default=P.ASSUME["tok_s"][1])
     ap.add_argument("--proj-mean-math", type=float, default=P.ASSUME["mean_math"])

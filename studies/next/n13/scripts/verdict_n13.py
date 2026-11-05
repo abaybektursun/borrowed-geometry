@@ -19,6 +19,7 @@ import sys
 
 import numpy as np
 
+from infra.pg import n13_arms as A
 from infra.pg import n13_plan as P
 from infra.pg import n13_score as S
 from studies.next.n13.scripts.freeze_thresholds import find
@@ -199,17 +200,15 @@ def hyps(rows, cmp, T, C) -> dict:
         H["H_attention"] = "REFUTED (BOTH)"
     else:
         H["H_attention"] = "INDETERMINATE (" + ("interaction" if la == lm == "NONE" else "PARTIAL") + ")"
-    art = C["PC-ART"]
+    art = C["PC-ART"]                                  # N13_SPEC.md A2: the rule must give SUPPORTED on P+ and REFUTED on P-
     jf, jr = C["J_floor"]["k1"], C["J_round"]["k1"]
-    if not art["pass"]:
-        H["H_artifact"] = "CANCELLED (PC-ART: J_round(synthetic) >= 0.4)"
-    elif jf >= 0.7 and jr >= 0.7:
-        H["H_artifact"] = "REFUTED"
-    elif jf < 0.4 or jr < 0.4:
-        H["H_artifact"] = "SUPPORTED"
+    if art["rule_P_plus"] != "SUPPORTED" or art["rule_P_minus"] != "REFUTED":
+        H["H_artifact"] = f"CANCELLED (PC-ART: rule(P+) = {art['rule_P_plus']}, rule(P-) = {art['rule_P_minus']})"
     else:
-        H["H_artifact"] = "INDETERMINATE"
-    H["H_artifact_values"] = {"J_floor_k1": jf, "J_round_k1": jr, "J_round_synthetic_k1": art["J_round_synthetic"]["k1"]}
+        H["H_artifact"] = A.artifact_rule(jf, jr)
+    H["H_artifact_values"] = {"J_floor_k1": jf, "J_round_k1": jr, "J_round_P_plus_k1": art["P_plus"]["J_round"]["k1"],
+                              "J_sp_k1": C["J_sp"]["k1"], "J_sp_P_plus_k1": art["P_plus"]["J_sp"]["k1"],
+                              "rule_P_plus": art["rule_P_plus"], "rule_P_minus": art["rule_P_minus"]}
     nec = {}
     for k in KS:
         c = f"comp_{k}"

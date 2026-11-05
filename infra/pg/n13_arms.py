@@ -11,7 +11,7 @@ Conventions fixed here where the spec leaves them open (each is listed in N13_OF
   - the builder takes the source bits where M = 1 and c = 1 (and asserts that the §3.1 formula gives the same bits wherever the change
     is non-zero), because the formula maps a +0/-0 pair to +0 and would break the bitwise G-HASH;
   - PC-RANK's failing input multiplies row h = n mod hidden of down_proj only (gate and up untouched);
-  - PC-ART's synthetic change uses default_rng([40, 1, layer, w]).
+  - PC-ART's synthetic change P+ uses default_rng([40, 1, layer, w]); P- (A2) plants neurons with default_rng(41), signs default_rng(42).
 Fail-loud: no try/except, no fallback.
 """
 from __future__ import annotations
@@ -375,6 +375,39 @@ def synthetic_rounding(before: Weights, cfg: dict, p: float = 0.3, seed: int = S
     return out
 
 
+def plant_multistep(before: Weights, cfg: dict, replaced: dict, n_plant: int, steps: int = 8, seed_n: int = 41, seed_s: int = 42) -> list:
+    """PC-ART P- (N13_SPEC.md A2): in `replaced` (P+'s MLP tensors, modified in place), n_plant neurons drawn uniformly over all
+    (default_rng(seed_n)) have every entry of their gate row, up row and down column moved `steps` bf16 steps from the base value, with a
+    random sign per entry (one default_rng(seed_s) stream, consumed in ascending neuron order, gate, up, down). Returns the neurons."""
+    W, H = cfg["intermediate_size"], cfg["hidden_size"]
+    planted = np.sort(np.random.default_rng(seed_n).choice(neuron_count(cfg), n_plant, replace=False))
+    rng = np.random.default_rng(seed_s)
+    for f in planted:
+        l, n = divmod(int(f), W)
+        for w, b in enumerate(layer_triplet(before, l)):
+            t = replaced[f"model.layers.{l}.{MLP[w]}.weight"]
+            sg = np.where(rng.random(H) < 0.5, -1, 1)
+            if w < 2:
+                t[n, :] = from_ordered(ordered(b[n, :]) + steps * sg)
+            else:
+                t[:, n] = from_ordered(ordered(b[:, n]) + steps * sg)
+    return planted.tolist()
+
+
+def spacing_sq(before: Weights, cfg: dict) -> np.ndarray:
+    """sp_n^2 per neuron [L, W]: the sum of sp(w_before)^2 over the neuron's gate row, up row and down column (J_sp, A2)."""
+    return np.stack([neuron_sq(*(spacing(x) for x in layer_triplet(before, l))) for l in range(cfg["num_hidden_layers"])])
+
+
+def artifact_rule(j_floor: float, j_round: float) -> str:
+    """The H_artifact rule of N13_SPEC.md §6.3 as amended (A2), at one k."""
+    if j_floor >= 0.7 and j_round >= 0.7:
+        return "REFUTED"
+    if j_floor < 0.4 or j_round < 0.4:
+        return "SUPPORTED"
+    return "INDETERMINATE"
+
+
 class Overlay:
     """A Weights view whose MLP tensors are replaced by the given arrays (PC-ART's synthetic 'after')."""
 
@@ -494,9 +527,10 @@ def build_tensor(name, b16, a16, spec, W, down_axis="columns") -> tuple:
     return T, M
 
 
-def build_arm(before: Weights, after: Weights, cfg: dict, spec: dict, out_dir=None, down_axis="columns", kept_tol=0.001,
+def build_arm(before: Weights, after: Weights, cfg: dict, spec: dict, out_dir=None, down_axis="columns", kept_sd=4.0,
               energy_tol=0.05) -> dict:
-    """Build one arm tensor by tensor; audit it (§3.4); write it when out_dir is given (shards as the after snapshot's)."""
+    """Build one arm tensor by tensor; audit it (§3.4); write it when out_dir is given (shards as the after snapshot's).
+    DARE kept count (N13_SPEC.md A4): |K - P_k| <= kept_sd * sqrt(P_k (1 - q_k)), four binomial standard deviations."""
     W = cfg["intermediate_size"]
     names = after.names()
     shapes = {n: tuple(after.get(n).shape) for n in names}
@@ -552,8 +586,11 @@ def build_arm(before: Weights, after: Weights, cfg: dict, spec: dict, out_dir=No
     if spec["kind"] == "dare":
         P = spec["q"] * sum(int(np.prod(shapes[n])) for n in names if family(n) == "mlp")
         audit["kept_expected"] = P
+        sd = float(np.sqrt(P * (1 - spec["q"])))
         audit["kept_rel_err"] = abs(audit["kept"] - P) / P
-        audit["kept_pass"] = audit["kept_rel_err"] <= kept_tol
+        audit["kept_sd_units"] = (audit["kept"] - P) / sd
+        audit["kept_tol_entries"] = kept_sd * sd
+        audit["kept_pass"] = abs(audit["kept"] - P) <= kept_sd * sd
     if "intended_mlp_energy" in spec or spec["kind"] == "dare":
         if spec["kind"] == "dare":
             spec_e = 0.0
