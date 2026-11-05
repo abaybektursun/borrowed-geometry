@@ -9,9 +9,9 @@
 | K5 | Mechanics flags are over-represented among the audit's not-understood poles | CANCELLED (no room: the T line); exploratory +0.032 [−0.007, 0.077] | `rules.R4`; errata M-a |
 | K6 | A reader calls induction sets coherent less often than matched sets | NOT SEPARATED (R5): +0.05 [−0.033, 0.150]; no room | `reader/labels.json`; `rules.R5` |
 | K7 | 0.5 percent of neurons reach 0.3 of their scale on random tokens | HOLDS (reported) | `signatures.npz → R`; read |
-| K8 | The first-positions family decays over about 50 positions and peaks in layer 26 | HOLDS (reported) | read; `flagged.npz` |
+| K8 | The "first-positions" family is late-position quieting on random tokens (positions 0 to 3 at the natural level, 0.29 after position 4), one effect with K7; 18 true window-start neurons | HOLDS (reported, restated by S-a) | read; sanity S-a |
 | K9 | 1,237 neurons fall on the second pass (E < −0.2; null 0) | HOLDS (reported, uncounted by any rule) | read |
 | K10 | The induction family is two kinds: repeat readers (R < 0.3, repeat rate 0.20) and offset neurons (R ≥ 0.5, 0.04); difference −0.16 [−0.24, −0.12] | EXPLORATORY | discovery; coordinator's recount |
-| K11 | The offset neurons' strongest passages are incoherent text (19 of 24 against 4 of 72, labels made knowing R) | EXPLORATORY | discovery pattern 2 |
+| K11 | The offset neurons' strongest passages are incoherent text (19 of 24 against 4 of 72 by labels made knowing R; blind reader sentences 16 of 54 against 1 of 60) | EXPLORATORY (blind support) | discovery pattern 2; sanity S-e |
 | K12 | Layer-0 token detectors detect a class of tokens | EXPLORATORY | discovery pattern 8 |
-| K13 | Window-start neurons track distance from the window start; a document separator acts as a start | EXPLORATORY | discovery patterns 5, 9 |
+| K13 | The 18 window-start neurons track distance from the window start | EXPLORATORY | discovery pattern 5; sanity S-g |

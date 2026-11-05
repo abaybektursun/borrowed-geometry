@@ -12,4 +12,7 @@ Every API call from here runs on Opus 5.5 (the user's order of 14:19 CST; `infra
 
 Instrument follow-ups, no compute: a line must have room before it is frozen (the T line and the R5 unit had none); the repeat flag should admit a changed slot in a repeated row; the first-positions family should be named by its decay, not by positions 0 to 3; the context fetch should run without a model load.
 
-Not queued: a larger random-token screen on this checkpoint (the 1,336 and the 0.5 percent reproduce under two seeds in the read); the Sonnet reader (the user's order).
+8. **Rarity against incoherence.** The screen's random draw is rare-token text (erratum S-b). Repeat the activity and offset readings on natural windows with their tokens shuffled (frequency matched by construction) and on random draws at natural token frequencies. Refuting observation for "the offset family detects non-language": the offset neurons move less than a quarter of the way to their offset on shuffled natural text. 0.2 GPU-h.
+9. **The reader with the full window.** The successor reader stage shows the whole 256-token window (the earlier copy lies outside the 64-token excerpt in 55 percent of flagged repeats) and asks per passage whether the marked token continues an earlier sequence. On Opus. About $5.
+
+Not queued: a larger random-token screen on this checkpoint (the 1,336 and the 0.5 percent are stable under bootstrap seeds in the read; new sequences were not drawn); the Sonnet reader (the user's order).
