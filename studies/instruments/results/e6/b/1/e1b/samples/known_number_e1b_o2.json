@@ -1,0 +1,95 @@
+{
+ "L01N8029+": {
+  "known_ratio": 0.0,
+  "wrong_ratio": 0.3251208657591472,
+  "err_g_median": 0.0017364697996526957,
+  "err_u_median": 0.0008044301648624241,
+  "wrong_layer_err_g_median": 0.04610130190849304,
+  "wrong_layer_err_u_median": 0.03540552407503128,
+  "r_median": 1.0,
+  "samples": [
+   {
+    "tok": 46344294,
+    "doc": 31485,
+    "pos": 17190,
+    "before": " been completed. Of that stock, 14.6 per cent is in Gy\u0151r-Moson-Sopron, 13.9 per cent in Somogy, and 12.9 per cent in Pest county (Chart 37). The lowest number of new homes under development are in Tolna, B",
+    "token": "\u00e9k",
+    "after": "\u00e9s and Heves counties, with 0, 18 and 272 homes",
+    "a_ours": 0.4718187749385834,
+    "a_bank": 0.4718187749385834
+   },
+   {
+    "tok": 32078682,
+    "doc": 22951,
+    "pos": 13526,
+    "before": ".asp Sir N. Henderson to Viscount Halifax (received 9:30 a. m. 31 August)\n  21. Oslon and Cloud,\"A Question of Honor\" p. 50\n  22. Seidner, Stanley S. Marshal Edward \u015amig\u0142y-Rydz Ry",
+    "token": "dz",
+    "after": " and the defence of Poland, New York, 1978, ch. ",
+    "a_ours": 0.3682715594768524,
+    "a_bank": 0.3682715594768524
+   }
+  ]
+ },
+ "L11N4735+": {
+  "known_ratio": 0.0,
+  "wrong_ratio": 0.6274932950575182,
+  "err_g_median": 0.000916625838726759,
+  "err_u_median": 0.0009520883904770017,
+  "wrong_layer_err_g_median": 0.23629654943943024,
+  "wrong_layer_err_u_median": 0.2905080318450928,
+  "r_median": 1.0,
+  "samples": [
+   {
+    "tok": 40668210,
+    "doc": 29111,
+    "pos": 228,
+    "before": " must satisfy the conditions documented in\nsvn_prop_name_is_valid()'s docstring and a property's value is an opaque\nbinary blob, just like file contents (when svn:eol-style and svn:keywords\nare unset).\n\nHowever, some specific properties have additional requirements on their\nvalues. If a property passes svn",
+    "token": "_prop",
+    "after": "_is_boolean() then its value MUST\nbe \"*\" and if a property is an",
+    "a_ours": 1.1083489656448364,
+    "a_bank": 1.1083489656448364
+   },
+   {
+    "tok": 6975166,
+    "doc": 5162,
+    "pos": 110,
+    "before": " build time.\n\nThis is where we will hook into a special Gatsby API at build time to do this.\n\nLet's first create the template for our category page. Inside the src directory, create a new folder templates.\n\nHere create a file CategoryPage.js and add the following:\n\nimport React from 'react';\nimport {",
+    "token": " graphql",
+    "after": " } from 'gatsby';\n\nimport ProductList from '../components/ProductList';\n\nexport default",
+    "a_ours": 0.989812970161438,
+    "a_bank": 0.989812970161438
+   }
+  ]
+ },
+ "L22N10498+": {
+  "known_ratio": 0.0,
+  "wrong_ratio": 47.38136147357335,
+  "err_g_median": 0.0009282570681534708,
+  "err_u_median": 0.0010167030850425363,
+  "wrong_layer_err_g_median": 0.4264211058616638,
+  "wrong_layer_err_u_median": 0.27986329793930054,
+  "r_median": 1.0,
+  "samples": [
+   {
+    "tok": 10957131,
+    "doc": 7600,
+    "pos": 10324,
+    "before": " human body would not allow them thus to transfigure it, at least in their statues of the gods, and led them to seek for subtler methods of expression by means of the flesh and in harmony with its nature. Their expression of character and emotion is rendered in terms of a beautiful and healthy body. How this end",
+    "token": " was",
+    "after": " attained we must consider later on; but there is yet another current prejudice in favour",
+    "a_ours": 35.052276611328125,
+    "a_bank": 35.052276611328125
+   },
+   {
+    "tok": 1092011,
+    "doc": 960,
+    "pos": 2169,
+    "before": " By determining which tasks are most important and urgent, consultants can allocate their time and resources effectively. Prioritizing helps them stay on track, meet deadlines, and achieve their goals.\n\nVision and Goal Setting\n\nA clear vision and the ability to set achievable goals are essential for effective time management. Consultants who know what they want",
+    "token": " to",
+    "after": " accomplish can align their tasks and activities accordingly. Setting goals helps them stay motivated,",
+    "a_ours": 25.112018585205078,
+    "a_bank": 25.112018585205078
+   }
+  ]
+ }
+}
