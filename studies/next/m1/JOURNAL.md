@@ -8,4 +8,4 @@ One line per event, UTC. Spec: `studies/next/07_PICKS/M1_SPEC.md`. Infrastructur
 - 2026-11-05T16:31:38Z K0 PASS: 1,535 of 1,535 exemplar activations of T_15 bit-identical to the bank; subset 1.000; failing inputs failed (T_14 values median 0.3144, positions + 1 share 0.1355). Corpus NLL on the first 120,000 tokens 2.675372037760417, equal to the bank. `banks/k0-01/k0/m1/metrics.json`.
 - 2026-11-05T16:33:05Z References step done: six count files, `gates_pass` true; t15 has 2 poles with fewer than 50 filled slots (7 and 2). No cm_share computed.
 - 2026-11-05T16:33:09Z STATUS `exit=0`. Stop rule at the measured 3,337.75 tokens/s and 76.0 MB/s: 10.02 GPU-h in all, below 11.7.
-- Next: freeze 2 (§9.5 S3), not run.
+- 2026-11-05T16:44:06Z Freeze 2: `python -m infra.pg.m1 freeze` printed `M1_FREEZE_OK` (run from 16:43:13Z, 53 s). τ = 0.0082, 0.0066, 0.0023, 0.0035; ε_dev ≤ 2.8e-5; κ = 0.183, 0.177, 0.192, 0.202; bar before identity = τ. On the 30 ordered reference pairs, SUPPORTED fired 26 times and REFUTED 85 times, both in every band. `thresholds.json` sha256 `4bb56ded…` (`07_PICKS/M1_OFFLINE_GATE.md` §Freeze 2).

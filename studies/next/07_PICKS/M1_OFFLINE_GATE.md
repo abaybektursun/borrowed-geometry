@@ -446,3 +446,138 @@ versioned, deny-delete bucket.
 
 Freeze 2 (`M1_SPEC.md` §9.5 S3, `python -m infra.pg.m1 freeze`) was not run. `thresholds.json` and the
 `m1-freeze-2` tag do not exist. No mix harvest was launched.
+
+---
+
+## Freeze 2 (`thresholds.json`, 2026-11-05)
+
+Appended by the Opus executor of the harvests, 2026-11-05. The text above is unchanged. No mix harvest existed
+when this was run; only the six reference count files were read.
+
+**Freeze 2 passed: `M1_FREEZE_OK`. The bar is τ in every band (0.0082, 0.0066, 0.0023, 0.0035 in fractions of
+top-50 slots), and both the SUPPORTED and the REFUTED branch fire on real reference pairs in every band.**
+
+### The command
+
+```
+SP=/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/5fa97882-3e2c-4d6c-9dab-49b9a1604fdb/scratchpad
+cd /Users/abaybektursun/projects/interp_research-m1
+PYTHONPATH=. $SP/m1_venv/bin/python -m infra.pg.m1 freeze --banks studies/next/m1/banks --out studies/next/m1/thresholds.json
+```
+
+- Run 2026-11-05T16:43:13Z to 16:44:06Z (53 s), exit 0, on HEAD `ad8adac8a` (`m1-freeze-1` code; `infra/pg/m1.py`
+  unchanged since `8f34b6629`). Log: `scratchpad/k0_checks/freeze2.log`.
+- Printed: `M1_FREEZE_OK {"tau": [0.008198923510174372, 0.006556368095930229, 0.0022529069767441845, 0.0035377679869185857], "eps_dev": [2.2597202034929653e-05, 2.8388444767435406e-06, 2.8161337209314796e-05, 1.7487281976737157e-05], "kappa": [0.1832627407340116, 0.17685262990552328, 0.1921298146802326, 0.2021358330305233]}`.
+- Output: `studies/next/m1/thresholds.json`, 5,862 B, sha256 `4bb56ded950396cdf5e9a13f1581c315048666b7ed3fdef4982c77a5e737f31d`.
+- Inputs: `studies/next/m1/banks/refs/<ref>/m1/counts.npz` (fields `counts`, `filled`, `cm_mask`). Their sha256 were
+  read again before the run and equal the K0 record's table and `thresholds.json` → `refs_sha256`. They are the
+  files the `refs` step of `k0-01` wrote (S3 version ids in the K0 record). They stay untracked.
+- The stop rule (`M1_SPEC.md` §9.7) at the measured 3,337.75 tokens/s and 76.0 MB/s:
+  `scratchpad/k0_checks/project.py 3337.75 76.0 0.27` gives mix-a 5.85 h, mix-b 3.89 h, L1 + L2 = 10.02 GPU-h,
+  below 11.7. No step is parked.
+
+### The full `thresholds.json`
+
+Every key and value of the file, printed one array or one room pair per line (the file itself uses
+`json.dumps(indent=1)`, 378 lines). Bands are layers 0–7, 8–15, 16–23, 24–31. Units: fractions of a pole's
+filled top-50 slots.
+
+```
+"tau": [0.008198923510174372, 0.006556368095930229, 0.0022529069767441845, 0.0035377679869185857]
+"eps_dev": [2.2597202034929653e-05, 2.8388444767435406e-06, 2.8161337209314796e-05, 1.7487281976737157e-05]
+"kappa": [0.1832627407340116, 0.17685262990552328, 0.1921298146802326, 0.2021358330305233]
+"bar_before_identity": [0.008198923510174372, 0.006556368095930229, 0.0022529069767441845, 0.0035377679869185857]
+"C_refs": {
+  "t00": [0.3056304505813953, 0.2815319540334303, 0.26641385810319773, 0.2534778115915698]
+  "t12": [0.12236770984738371, 0.10999352743459304, 0.07520621366279069, 0.0545030886627907]
+  "t13": [0.12645189861918607, 0.11553358920784884, 0.07745912063953488, 0.05635776253633721]
+  "t14b": [0.13465082212936044, 0.10897722111191861, 0.0756175054505814, 0.052819994549418624]
+  "t14c": [0.13467341933139537, 0.10897438226744187, 0.07564566678779071, 0.05283748183139536]
+  "t15": [0.14230716946117114, 0.10467932412790701, 0.07428404342296513, 0.05134197856104651]
+}
+"room": {
+  "pairs": [
+    {"as_G": "t00", "as_M": "t12", "labels": ["REFUTED", "REFUTED", "REFUTED", "REFUTED"]}
+    {"as_G": "t00", "as_M": "t13", "labels": ["REFUTED", "REFUTED", "REFUTED", "REFUTED"]}
+    {"as_G": "t00", "as_M": "t14b", "labels": ["REFUTED", "REFUTED", "REFUTED", "REFUTED"]}
+    {"as_G": "t00", "as_M": "t14c", "labels": ["REFUTED", "REFUTED", "REFUTED", "REFUTED"]}
+    {"as_G": "t00", "as_M": "t15", "labels": ["REFUTED", "REFUTED", "REFUTED", "REFUTED"]}
+    {"as_G": "t12", "as_M": "t00", "labels": ["ABOVE_CEILING", "SUPPORTED", "SUPPORTED", "SUPPORTED"]}
+    {"as_G": "t12", "as_M": "t13", "labels": ["REFUTED", "REFUTED", "UNDECIDED", "REFUTED"]}
+    {"as_G": "t12", "as_M": "t14b", "labels": ["SUPPORTED", "REFUTED", "REFUTED", "REFUTED"]}
+    {"as_G": "t12", "as_M": "t14c", "labels": ["SUPPORTED", "REFUTED", "REFUTED", "REFUTED"]}
+    {"as_G": "t12", "as_M": "t15", "labels": ["SUPPORTED", "REFUTED", "REFUTED", "REFUTED"]}
+    {"as_G": "t13", "as_M": "t00", "labels": ["SUPPORTED", "SUPPORTED", "SUPPORTED", "SUPPORTED"]}
+    {"as_G": "t13", "as_M": "t12", "labels": ["REFUTED", "REFUTED", "REFUTED", "REFUTED"]}
+    {"as_G": "t13", "as_M": "t14b", "labels": ["UNDECIDED", "REFUTED", "REFUTED", "REFUTED"]}
+    {"as_G": "t13", "as_M": "t14c", "labels": ["UNDECIDED", "REFUTED", "REFUTED", "REFUTED"]}
+    {"as_G": "t13", "as_M": "t15", "labels": ["SUPPORTED", "REFUTED", "REFUTED", "REFUTED"]}
+    {"as_G": "t14b", "as_M": "t00", "labels": ["SUPPORTED", "SUPPORTED", "SUPPORTED", "SUPPORTED"]}
+    {"as_G": "t14b", "as_M": "t12", "labels": ["REFUTED", "REFUTED", "REFUTED", "REFUTED"]}
+    {"as_G": "t14b", "as_M": "t13", "labels": ["REFUTED", "UNDECIDED", "REFUTED", "UNDECIDED"]}
+    {"as_G": "t14b", "as_M": "t14c", "labels": ["REFUTED", "REFUTED", "REFUTED", "REFUTED"]}
+    {"as_G": "t14b", "as_M": "t15", "labels": ["REFUTED", "REFUTED", "REFUTED", "REFUTED"]}
+    {"as_G": "t14c", "as_M": "t00", "labels": ["SUPPORTED", "SUPPORTED", "SUPPORTED", "SUPPORTED"]}
+    {"as_G": "t14c", "as_M": "t12", "labels": ["REFUTED", "REFUTED", "REFUTED", "REFUTED"]}
+    {"as_G": "t14c", "as_M": "t13", "labels": ["REFUTED", "UNDECIDED", "REFUTED", "UNDECIDED"]}
+    {"as_G": "t14c", "as_M": "t14b", "labels": ["REFUTED", "REFUTED", "REFUTED", "REFUTED"]}
+    {"as_G": "t14c", "as_M": "t15", "labels": ["REFUTED", "REFUTED", "REFUTED", "REFUTED"]}
+    {"as_G": "t15", "as_M": "t00", "labels": ["SUPPORTED", "SUPPORTED", "SUPPORTED", "SUPPORTED"]}
+    {"as_G": "t15", "as_M": "t12", "labels": ["REFUTED", "REFUTED", "REFUTED", "UNDECIDED"]}
+    {"as_G": "t15", "as_M": "t13", "labels": ["REFUTED", "SUPPORTED", "SUPPORTED", "SUPPORTED"]}
+    {"as_G": "t15", "as_M": "t14b", "labels": ["REFUTED", "REFUTED", "REFUTED", "REFUTED"]}
+    {"as_G": "t15", "as_M": "t14c", "labels": ["REFUTED", "REFUTED", "REFUTED", "REFUTED"]}
+  ]
+  "supported_reachable": true, "refuted_reachable": true, "tau_below_kappa": true
+}
+"refs_sha256": {
+  "t00": "076c074c7987825e402b099b9aef37c17799e77e91e475dcf45c33da3b8914ed"
+  "t12": "5ef992a8aaa9574d9d924bd6e4abf68c8c29c0a2a1ef1b61d8b355d63ee38791"
+  "t13": "934c10e5803386bb4e91370d57c93875b91d3271a45ff8bc7139bd8b87c7a4a1"
+  "t14b": "3eb8a29937c079bfb4580a1c544158e66c6668398f68f67365ee0b8c6bbf6189"
+  "t14c": "e91c2469f4acdaf884c00e4f20a07fbef277b0b53d9bf00631be056283d4a2f7"
+  "t15": "935c7b710db3de735c3370c354117c500503a10b0c76e50405ba77ee5f5e435a"
+}
+```
+
+### Where each threshold comes from
+
+C_r(b) is `m1.band_means(m1.share(counts))` of reference r: the mean over the 176,128 poles of band b of
+(slots in the 5 code+math directories) / (filled slots). Every file below is
+`studies/next/m1/banks/refs/<r>/m1/counts.npz`, fields `counts` [32, 11008, 2, 50], `filled` [32, 11008, 2] and
+`cm_mask` [50].
+
+| threshold | rule (`m1.freeze`) | control data | the pair that sets it, by band 0 / 1 / 2 / 3 |
+|---|---|---|---|
+| τ(b) | max over `REF_PAIRS` of \|C_j − C_i\| | `t12`, `t13`, `t14b` (RTX PRO 5000), `t14c`, `t15` (L40S); pairs t12–t13, t13–t14b, t14c–t15 | t13–t14b / t13–t14b / t12–t13 / t13–t14b. The other pairs: t12–t13 0.004084, 0.005540, 0.002253, 0.001855; t14c–t15 0.007634, 0.004295, 0.001362, 0.001496 |
+| ε_dev(b) | \|C_t14c − C_t14b\| | `t14b`, `t14c`: `stage1-step1000000` harvested on an RTX PRO 5000 and on an L40S | the one pair; 2.3e-5, 2.8e-6, 2.8e-5, 1.7e-5 |
+| κ(b) | max over all 30 ordered pairs of the six references of \|C_i − C_j\| | all six, `t00` (random init) included | t00–t12 / t00–t15 / t00–t15 / t00–t15 |
+| bar before identity | max(τ, ε_dev) | the two rows above | equals τ in every band (ε_dev is 80 to 2,310 times smaller) |
+| G-ID line (verdict) | min_b τ(b) / 4 | τ | 0.0022529 / 4 = 0.000563 (band 2) |
+| bar at the verdict | max(τ, ε_dev, \|I\|) | τ above; I from start_a and start_b | written at the verdict |
+
+PC_NLL's floor (max(0.01, \|identity NLL difference\|) nats) and ceiling (2.0 nats) and H_specific's random sets
+are registered constants of `infra/pg/m1.py`, not part of `thresholds.json`.
+
+### Room for each branch, on the references (no mix data)
+
+Scripts: `scratchpad/m1_run/freeze2_check.py` and `scratchpad/m1_run/freeze2_between.py`, both calling the frozen
+functions of `infra/pg/m1.py`; logs beside them (`freeze2_check.log`, `freeze2_between.log`).
+
+| rule | pass branch | fail branch | does-not-count branch |
+|---|---|---|---|
+| lead label (`label_lead`, bar = τ, ceiling κ), 30 ordered reference pairs × 4 bands = 120 labels | SUPPORTED 26 times, in every band (8, 6, 6, 6); for example t15 as G and t13 as M in bands 1–3 | REFUTED 85 times, in every band (19, 22, 23, 21); for example t14c as G and t15 as M in all four bands | ABOVE_CEILING ("DOES NOT COUNT until inspected") once: t12 as G, t00 as M, band 0. That mean is the pair that defines κ(0); it exceeds κ by 2.8e-17, a float rounding. So the branch is reachable only by a contrast at least as large as the change from random init to T_12. UNDECIDED 8 times |
+| G-ID (max_b \|I(b)\| ≤ 0.000563) | the banked cross-device twin t14b/t14c passes: I = 2.26e-5, −2.8e-6, 2.82e-5, 1.75e-5 | neighbouring checkpoints fail: t14c/t15 max \|I\| 0.00763, t13/t14b 0.00820, t12/t13 0.00554 | its failure is the DOES NOT COUNT branch "harvest not repeatable at the scale of the bar". The registered failing input at the verdict is start_a against t15 |
+| between (`label_between`, bar = τ), ordered triples (G, R, M) of t00, t12, t13, t14b, t15 × 4 bands = 240 labels | SUPPORTED 6 times, for example (t12, t14b, t00) in band 0 | REFUTED 126 times, for example (t00, t12, t13) in band 0 | UNDECIDED 108 times. This rule has no does-not-count branch of its own; it is read only in bands where the lead is SUPPORTED |
+| τ < κ (freeze assert) | holds in every band: the smallest κ/τ is 22 (band 0) | the CLI refuses to write the file otherwise | — |
+
+The interval is narrow enough that UNDECIDED needs a mean near the bar. On the reference pairs, the 95 %
+bootstrap half-width of a band contrast is 0.00024 to 0.00060 (all poles, 88,064 neurons per band), against a
+bar of 0.0023 to 0.0082.
+
+**Notes.**
+- τ on all poles is not τ on the 640 grid poles. The 640-pole values of freeze 1 (§ROOM) were 0.0134, 0.0025,
+  0.0035, 0.0098; on all poles they are 0.0082, 0.0066, 0.0023, 0.0035. The frozen rule uses all poles.
+- The banked cross-device twin changes the counts of 58.5 % of poles (`changed_pole_share` 0.5848) while its
+  band means move by at most 2.8e-5. A same-type twin is expected to change none (`M1_SPEC.md` §1.4 prior 0.8).
+- The author's prior for Δ_MG is +0.01 to +0.06 (`M1_SPEC.md` §1.4). It lies above τ in every band and below κ.
