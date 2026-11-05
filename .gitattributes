@@ -8,3 +8,4 @@ archive/borrowed-geometry/results/catalog.jsonl merge=union
 *.parquet filter=lfs diff=lfs merge=lfs -text
 studies/already-clean/walkthrough/neuron_across_training/data.js filter=lfs diff=lfs merge=lfs -text
 studies/already-clean/walkthrough/one_job/data.js filter=lfs diff=lfs merge=lfs -text
+studies/next/**/*.npy filter=lfs diff=lfs merge=lfs -text

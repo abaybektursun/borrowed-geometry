@@ -1,0 +1,1116 @@
+# N13 — What RL wrote: pre-registration draft
+
+> **Amendment, 2026-11-05.** No model was run. The facts are from `studies/next/07_PICKS/N13_MATH_TASK.md`.
+> Line numbers below are those of the draft before this note was added.
+>
+> 1. **G-KNOWN.** Table 3's MATH 40.0 is Minerva MATH (the 5,000-problem MATH test, olmes
+>    `minerva_math::olmes:n4:v2`), not MATH-500. G-KNOWN now runs that task on base `main` with vLLM 0.11.0 and
+>    requires the suite `primary_score` within 1.6 points of 40.0 (three times the sampling standard error of
+>    the difference of two readings, 0.53). MATH-500 stays the readout for every arm, under our registered
+>    harness. Draft lines 65, 78, 82, 221, 244, 462, 505, 518–519, 542, 552 (paragraphs added after it), 645,
+>    692, 761, 795 (a sentence added after it), 805–806, 809–813, 875–886, 956–957, 981–982.
+> 2. **Stage pair.** Pair 1 is now base `main` → `Olmo-3.1-7B-RL-Zero-Math` `main`; the 3.0 pair becomes the
+>    fallback pair 1b (new §3.8, which states the reason). The published 3.1 MATH-500 band, 0.874 to 0.908, is
+>    used only as a sanity band for the identity transplant (new check S-BAND, [81.5, 96.7]), not as a
+>    reproduction target, because its prompt is not public. G-INIT for pair 1 is the hash check against the
+>    logged init `39ff1a89…` plus a share comparison. The 3.1 template lacks the word "math"; §2.2 gives its
+>    bytes. The budget is recomputed for longer 3.1 answers (to verify at run time) and for the 20,000
+>    generations of R0. Draft lines 3, 5–6, 19, 43, 47, 51–53, 55–56, 59–60, 63 (two rows added after it),
+>    83–84, 89 (two rows added after it), 221 (a row added after it), 244, 258, 263, 270 (a paragraph added
+>    after it), 426–429, 451 (§3.8 added after it), 462, 505, 518–519, 539, 548 (a row added after it), 552
+>    (paragraphs added after it), 574 and 578 (lines added after each), 644, 692, 805–806, 809–813, 825, 827,
+>    875–895, 934, 956, 981.
+> 3. **Table 49.** Its "7B RL-Zero" column matches the 3.1 run `ydkgbnai`, not the 3.0 run `zim8gcyv` (16 × 16,
+>    response length 12,000). Draft lines 61–62 and 281–282.
+>
+> Also changed: line 101 now names the realized-perturbation study and its path by a glob, so that no word
+> banned by the house rules appears in this file.
+
+This run decides whether the MATH-500 gain of `allenai/Olmo-3.1-7B-RL-Zero-Math` over its pre-RL base is
+carried by its 352 to 10,568 most-changed MLP neurons (0.1% to 3% of 352,256), or whether a DARE-rescaled
+random subset of the same parameter count does as well. Estimated cost: 25.5 to 37.7 GPU-h on `g6e.2xlarge`,
+with a ceiling of 35 GPU-h; above the ceiling the stop rule parks the lowest-priority arms (§9.7).
+
+---
+
+## 0. Status and provenance
+
+| field | value |
+|---|---|
+| status | **DRAFT, not frozen.** Written 2026-11-05. No model was run for it. The tag, SHA and UTC are set at freeze 1 (§9.4, S1). |
+| freeze 1 | `n13-freeze-1`: this spec, the code, the offline gate green. Tag, SHA and UTC to be recorded here at freeze. |
+| freeze 2 | `n13-freeze-2`: `studies/next/n13/thresholds.json`, written from the gate runs and before any arm runs (§6.2). |
+| method | `~/.claude/skills/research-spec/SKILL.md`; repo `CLAUDE.md` ("Before any compute", "Instruments and controls", "Provenance") |
+| parents | `studies/next/03_IDEAS.md` N13; `studies/next/06_CRITIC.md` Part 2 N13 (lines 567–612) and Part 6 (verdict "RUN WITH CHANGES"); `studies/next/04_PRACTICAL.md` §1(d) R1 and §5 item 2; `studies/next/04_LITERATURE.md` N13; `studies/next/04_RECENT.md` §6; `studies/next/00_ASSETS.md` §2, §4 |
+| scope | one stage pair (pair 1: base `main` → `Olmo-3.1-7B-RL-Zero-Math` `main`), its fallback (pair 1b: base `main` → `Olmo-3-7B-RL-Zero-Math` `main`, §3.8), one fallback pair for the noise gate (pair 2, §3.7), MLP neurons, two benchmarks. The neuron job labels of the card's demo are not in this run (§3.6). |
+| vocabulary | The house rules of `studies/next/README.md`. A run whose gate fails is **CANCELLED**. Chance level is the random-arm reading. |
+
+### 0.1 What the reviewer changed, and where each change sits
+
+The critic's verdict row for N13 (`06_CRITIC.md` Part 6) lists these changes. Each is placed here.
+
+| critic's change | where |
+|---|---|
+| DARE-rescaled random set | arm `dare_k`, §3.2 |
+| tail-energy-matched random set | arm `rndT_k`, §3.2 |
+| bf16 floor | §0.5, H_artifact, §6.3 |
+| attention-and-norm arm and complement arm | arms `attn`, `comp_k`, §3.2 |
+| gain gated against MATH-500 noise | gate G-GATE, §6.1 |
+| absolute accuracies | §2.1, §7, §10.3 |
+| jobs from harvests at `main` and each stage | not in this run (§3.6); it serves the demo, not the decision |
+| budget 20 to 25 GPU-h | §9.7 |
+
+### 0.2 Facts read for this draft
+
+Read on 2026-11-05 through the Hugging Face API (`/api/models/<repo>`, `/refs`, `/tree/<rev>`), the raw model
+cards, the arXiv HTML of the Olmo 3 report, and PyPI JSON. The API responses are saved in
+`/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/5fa97882-3e2c-4d6c-9dab-49b9a1604fdb/scratchpad/n13/`
+(`refs_*.json`, `info_*.json`, `trees.json`, `readme_*.md`, `tmpl_rlzm.jinja`, `dl/olmo3.txt`). That folder is
+session scratch. The executor re-reads every fact in §0.3 at run time. The facts added by the amendment of
+2026-11-05 come from `studies/next/07_PICKS/N13_MATH_TASK.md` and from the saved responses in the same
+scratchpad under `mathtask_hf/` (HF model API for `Olmo-3.1-7B-RL-Zero-Math`, base commit list) and
+`mathtask_wandb/` (W&B run configs and histories).
+
+| fact | value | source |
+|---|---|---|
+| pre-RL base, pairs 1 and 1b | `allenai/Olmo-3-1025-7B`, branch `main`, commit `a81bae42db3975be1671e27b9c9a56da1a9f980f` | HF refs |
+| base shards (sha256) | `0490d6668e61…c4e2`, `e127ea479fb6…c641`, `f3ddff10052f…3c70` | HF tree API, LFS oid |
+| `main` equals the end of stage 3 | `stage3-step11921` (commit `4b32e100e6d94c5903b9680b6662c45089c534e4`) has the same three shard hashes | HF tree API |
+| end of stage 2 (the other init candidate) | `stage2-step47684`, commit `c3c800dc900f3fecc112e8cd6b2a13edabc096e1`, shards `822ceb78d3fa…`, `7551e03e9c1d…`, `28e89370d6ab…` (differ from `main`) | HF tree API |
+| RL model, pair 1 (registered) | `allenai/Olmo-3.1-7B-RL-Zero-Math`, `main`, commit `364820b002fc8e81d11a81c7fc9dd6b49c83cd05`; shard LFS oids read at freeze 1 (§0.3 item 9) | HF model API, `sha` field (read 2026-11-05) |
+| RL model, pair 1b (fallback, §3.8) | `allenai/Olmo-3-7B-RL-Zero-Math`, `main`, commit `dee26a4074b88215cd1326472e1ab14d0259d892`, shards `5d43c3f9c8c1…e8a1`, `56eea2882ea4…7633`, `9336a00f7478…71c9` | HF refs, tree API |
+| the cards | 3.1: `base_model: allenai/Olmo-3-1025-7B`, dataset `allenai/Dolci-RL-Zero-Math-7B`, no evaluation section, no `model-index`. 3.0: `base_model: allenai/Olmo-3-1025-7B`; `new_version: allenai/Olmo-3.1-7B-RL-Zero-Math`; no evaluation section | raw README; HF model API; `N13_MATH_TASK.md` |
+| the 3.1 init | the W&B config of run `ydkgbnai` ("olmo3_7b_rlzero_math") names `Olmo-3-1025-7B` revision `39ff1a89dc6950c25f4a435a993904f8587c6a3a` (a base commit of 2025-11-24); its three safetensors LFS oids equal those of base `main` (`0490d6668e61`, `e127ea479fb6`, `f3ddff10052f`). The restart run `kl07u3lf` starts from `ydkgbnai` `step_2000`. | W&B GraphQL, project `ai2-llm/Olmo-3-7B-RL-Zero`; HF tree API; `N13_MATH_TASK.md` |
+| intermediate checkpoints | 3.1: branches `step_0100` to `step_2800`; which training step 3.1 `main` is, is not established. 3.0: 19 branches `step_100` to `step_1900`; `main` differs from `step_1900` (commit `8182367150cef52ddf00dd5259ea94eaa330918e`, other shard hashes) | HF refs, tree API; agrees with `00_ASSETS.md` §2; `N13_MATH_TASK.md` |
+| pair 2 | before: `allenai/Olmo-3-7B-Think-DPO`, `main`, commit `7b18bf927b430ff06376fdfa5610eb3b1b6a5c38`, shards `c3021a8d3a08…`, `40693e47833b…`, `d54321b82037…`. After: `allenai/Olmo-3-7B-Think`, `main`, commit `d97e442d7cc678210054dbcc9b440894d62c89a4`, shards `611c266f99a1…`, `a032a27f1768…`, `50ba91f88796…`; card `base_model: allenai/Olmo-3-7B-Think-DPO`; 55 branches `step_0025` to `step_1375`; `main` differs from `step_1375` | HF refs, tree API, raw README |
+| parameter count | 7,298,011,136, all BF16, in each of the six repos above | HF API `safetensors` field (3.1 read 2026-11-05) |
+| shapes | 32 layers; hidden 4,096; MLP width 11,008; 32 attention heads and 32 key-value heads; vocabulary 100,278; untied embeddings; `sliding_attention` on three of every four layers (window 4,096); YaRN factor 8. 3.1: architecture `Olmo3ForCausalLM` (HF API); its `config.json` is compared at freeze 1 (§0.3 item 9). | `config.json` at `main` of base and 3.0 RL (identical when parsed) |
+| parameter partition (derived) | MLP 32 × 3 × 4,096 × 11,008 = 4,328,521,728; attention projections 32 × 4 × 4,096² = 2,147,483,648; norm weights 32 × 4 × 4,096 + 4,096 = 528,384; embeddings and LM head 2 × 100,278 × 4,096 = 821,477,376. The sum equals 7,298,011,136 exactly. | arithmetic on `config.json` |
+| MLP neurons | 32 × 11,008 = 352,256 | `config.json`; `00_ASSETS.md` §1.1 |
+| RL-Zero math prompt, pair 1 | the 3.1 repo's chat template; sha256 of its text `4380e62276b7ce7e28e30be381840f7cef65f20f43173437cae5d2d6908a6155` (425 characters). It differs from the 3.0 template by one word: "Solve the following problem step by step" against "Solve the following math problem step by step". So it differs from Figure 37 by that word. | HF model API, `config.chat_template_jinja` (read 2026-11-05); the same hashing of the 3.0 text gives `bbff3bab…` |
+| RL-Zero math prompt, pair 1b | the 3.0 repo's `chat_template.jinja` (HF blob `63b0c16e0cc63e6a9d5485b718fa2161110a322f`; sha256 of its text `bbff3bab94f2df1534d5971cb5ef47bfa3b06f1fb56965cc70dbcf261e72d3fa`). It equals Figure 37 of the report. | raw file; https://arxiv.org/abs/2512.13961 Figure 37 |
+| tokenizers differ | base `tokenizer.json` blob `5fe172127988…`, 3.0 RL `060ff36bb4f8…`. The 3.0 RL config sets `bos_token` `<|endoftext|>` (base: none) and renames added tokens 100256 to 100275 (for example `<|extra_id_3|>` → `<think>`). Neither sets `add_bos_token`. The 3.1 `tokenizer_config` sets no `bos_token`, as the base; its `tokenizer.json` blob is read at freeze 1 (§0.3 item 9). | raw `tokenizer_config.json`; HF model API for 3.1 |
+| RL-Zero training (Table 49) | Table 49, column "7B RL-Zero": 13,314 prompts; 2,000 steps; learning rate 1.0e-6 constant; response length 16,384; sampling temperature 1.0; 32 prompts × group 8 per step; TIS cap 2.0. This column matches the **3.1** run `ydkgbnai` (`allenai/Dolci-RLZero-Math-7B`, 32 × 8, response length 16,384, 2,001 steps, learning rate 1e-6 constant, `mask_truncated_completions` false), not the 3.0 run `zim8gcyv` (16 × 16, response length 12,000, `mask_truncated_completions` true, DAPO-Math-17k and MATH_3000 subsets, 2,000 steps). The 3.1 branches run past 2,000 steps, to `step_2800`, through the restart run `kl07u3lf`. | Olmo 3 report, Table 49; W&B configs (`N13_MATH_TASK.md`, side finding 1) |
+| RL-Zero 3.0 vs 3.1 | "setting completion length to 16k instead of 12k" and "not masking truncated sequences" are named as 3.1 changes | report, Appendix A.6.4 |
+| RL-Zero evaluation in the report | AIME 2024 and 2025, pass@1 as a bootstrapped average over 32 samples, at 32K tokens and temperature 1.0 (§6.1, Figure 24). The numbers are only in the figure. No MATH-500 number for RL-Zero-Math is in the text. | report §6.1, §6.2 |
+| published math numbers of the RL models | 3.1: MATH-500 `exact_match_flex` 0.874 to 0.908 over 15 logged evaluations (runs `ydkgbnai`, `kl07u3lf`), task `minerva_math_500::hamish_zs_reasoning_rlzero`: 0-shot, chat format, temperature 1.0, top-p 0.95, 32,768 tokens, one sample. That task's prompt text and answer extraction are not public (not in public olmes). 3.0: no MATH or MATH-500 number anywhere; AIME 2024 pass@1 0.416 and pass@32 0.800 at step 2000 (W&B run `zim8gcyv`, 0-shot chat, temperature 1.0, top-p 0.95, 32,768 tokens, 32 samples). | W&B GraphQL, project `ai2-llm/Olmo-3-7B-RL-Zero`; `N13_MATH_TASK.md` |
+| training-rollout lengths at the end of each run | mean response length of the last logged rollout batch, on training prompts: 3.1 `ydkgbnai` (step 1,999) 12,756 tokens; 3.1 restart `kl07u3lf` (step 1,280) 10,689; 3.0 `zim8gcyv` (step 2,000) 8,181. Not MATH-500 lengths. | W&B run summaries, `val/sequence_lengths` |
+| post-trained MATH 500 protocol | CoT, metric "EM Flex", temperature 0.6, top-p 0.95, Minerva answer extraction, 32,768 max tokens, N = 1; thinking traces stripped before scoring | report Table 16 and its caption |
+| base reference number | Table 3 ("OlmoBaseEval Main suite"), row MATH, column Olmo 3 7B: **40.0**. It is **Minerva MATH**, the full 5,000-problem Hendrycks MATH test (`EleutherAI/hendrycks_math`, 7 subjects), olmes task `minerva_math::olmes:n4:v2`: 4 fixed shots (`Minerva:MATH:fixed`) in the `Problem:`/`Solution:` text format, no chat template, temperature 0.6, top-p 0.6, 1,024 tokens, stop at `Problem:` or a blank line, 4 samples, pass@1 under EM Flex, macro mean over the 7 subjects (`primary_score`). It is not MATH-500. Table 13 gives 39.8 for the same released checkpoint ("Olmo 3 7B Stage 3"). No MATH-500 number for the base is published. Row "OlmoBaseEval Math": 54.7, the mean of GSM8k 75.5, GSM Symbolic 48.6 and MATH 40.0 (equals the base card). | report Tables 3, 13, 46; olmes at `5a51f502…`; `N13_MATH_TASK.md` |
+| Think chain, "MATH" row | SFT 94.4, DPO 92.4, Think 95.1; AIME 2024 69.6 / 74.6 / 71.6; AIME 2025 57.6 / 62.7 / 64.6; IFEval 77.9 / 75.9 / 88.2. "All numbers are the mean of three runs." | report Table 15; https://huggingface.co/allenai/Olmo-3-7B-Think |
+| run-to-run spread in the report | MATH: 0.2522 (the mean over 14 models of the standard deviation of 3 runs) | report §4.1.1 |
+| Think decoding | `generation_config.json`: temperature 0.6, top-p 0.95, max_new_tokens 32,768, eos ids [100265, 100257] | raw file |
+| datasets | `HuggingFaceH4/MATH-500` commit `6e4ed1a2a79af7d8630a6b768ec859cb5af4d3be` (`test.jsonl`); `openai/gsm8k` commit `740312add88f781978c0658806c59bc2815b9866` (`main/test-00000-of-00001.parquet`) | HF dataset API |
+| packages | `vllm` 0.32.0, uploaded 2026-10-18, requires `torch==2.13.0` and `transformers>=5.16.1,<5.20.0`; `math-verify` 0.9.0, uploaded 2026-01-10 (https://github.com/huggingface/math-verify) | PyPI JSON |
+| AMI | `pg-env-v1`, torch 2.12 + cu130; no vLLM in `bake_env.sh` | `infra/aws_pg/config.py`, `infra/aws_pg/bake_env.sh` |
+| launcher limits | default `g6e.2xlarge` (1× L40S 48 GB, 8 vCPU, 64 GB host RAM); preference list `["g6e.2xlarge", "g6e.4xlarge"]`; 32-vCPU G quota, so 4 at once; "`p5`/`p4de` are not used" | `infra/aws_pg/config.py` lines 26–34; `.claude/skills/aws-pg/SKILL.md` |
+| weight cache | no Olmo-3 repo in `s3://pg-lineage-769063704696/weights/hf/`; checkpoints download in-job (14.6 GB each) | `infra/pg/matrix_repo_facts.json` `_meta.bucket_dirs`; `00_ASSETS.md` §1.6 |
+
+### 0.3 Facts to verify at run time
+
+Each line names where the fact is read and what the run does if it differs. None of them needs a human
+mid-run. Item 1 was settled on 2026-11-05 (`07_PICKS/N13_MATH_TASK.md`); S1 re-reads it at the pinned commit.
+
+| # | fact | read at | rule |
+|---|---|---|---|
+| 1 | The task behind Table 3's MATH 40.0: olmes `minerva_math::olmes:n4:v2` (§0.2), in https://github.com/allenai/olmes at `5a51f502d463b8cdc4a2dcad7d7096c41ff1197e` (its math configs equal those of `7bebf0eb148cd89d1d8a8096505f99d4fc48c209`, 2025-10-18). Install: `pip install -e ".[gpu]"`, which pins `vllm==0.11.0`, `lm_eval==0.4.3`, `antlr4-python3-runtime==4.11`, `torch>=2.8.0,<2.9`, Python 3.10 to 3.12. | olmes `oe_eval/configs/task_suites.py` lines 342–345, `oe_eval/configs/tasks.py` lines 4696–4714, `pyproject.toml`, at that commit | S1 re-reads the three files; a difference from G-KNOWN (§6.1) stops freeze 1. In S2, if vLLM 0.11.0 cannot load the base, R0 runs the same task with olmes `--model-type hf`; the tolerance is unchanged and the artifact names the engine. |
+| 2 | The pre-RL init. Pair 1 (3.1): the logged init is base revision `39ff1a89…`, whose safetensors equal base `main`'s (§0.2, "the 3.1 init"). This settles which checkpoint the 3.1 run started from. Pair 1b (3.0): not logged publicly (run `zim8gcyv` names a private path, `/weka/oe-adapt-default/michaeln/checkpoints/olmo3-7b-base`). | HF tree API at `39ff1a89…` and `a81bae42…`; weight test G-INIT (§6.1); the RL-Zero launch script in https://github.com/allenai/open-instruct (`scripts/train/olmo3/`) for pair 1b | G-INIT decides. Pair 1 fails G-INIT → pair 1b (§3.8). Pair 1b: if `stage2-step47684` passes instead of `main`, it becomes the base for every arm; if neither passes: CANCELLED. |
+| 3 | A published MATH-500 number for the RL model. Pair 1 (3.1): 0.874 to 0.908 under `minerva_math_500::hamish_zs_reasoning_rlzero`, whose prompt text and extraction are not public (§0.2). Pair 1b (3.0): none. | W&B project `ai2-llm/Olmo-3-7B-RL-Zero` (runs `ydkgbnai`, `kl07u3lf`, `zim8gcyv`); the report; the cards | Pair 1: the band is used only as the sanity band S-BAND for the identity transplant (§6.1), not as an exact reproduction target, because the prompt is not public. Pair 1b: the artifact says "no published MATH-500 number for the RL side"; no check. |
+| 4 | vLLM 0.32.0 loads `Olmo3ForCausalLM` with sliding window; `LLMEngine.add_request`, `step`, `abort_request`, `has_unfinished_requests`; `SamplingParams(seed=…, logprobs=0)`; `LLM(..., generation_config="vllm")` | the installed package, in the S2 smoke | If an API differs, fix the call before any arm runs (dated amendment). If vLLM cannot load the model, use the newest vLLM release at least 14 days old that lists `Olmo3ForCausalLM`; if none, pivot P-ENGINE (§6.5). |
+| 5 | Olmo-3 parameter names: `self_attn.{q,k,v,o}_proj`, `self_attn.q_norm`, `self_attn.k_norm`, `post_attention_layernorm`, `post_feedforward_layernorm`, `mlp.{gate,up,down}_proj`, `model.norm`, `model.embed_tokens`, `lm_head` | `model.safetensors.index.json` at the pinned commits | Asserted. The four families must sum to 7,298,011,136. A mismatch stops R1. |
+| 6 | Which split Table 15's "MATH" row is | report Table 16 and OLMo-Eval | Pair 2 only. If it is not MATH 500, pair 2 has no published reference; the artifact says so. |
+| 7 | The user message used for MATH 500 in the post-training suite | OLMo-Eval task config | Pair 2 only (§3.7); settled before pair 2 launches. |
+| 8 | Host RAM and disk suffice to build an arm while the base and RL are memory-mapped | S2 smoke (peak RSS, free disk) | If not, `--type g6e.4xlarge` (same GPU, 128 GB host RAM per AWS listing, to verify). |
+| 9 | The 3.1 repo at `364820b0…`: shard LFS oids, `config.json`, `tokenizer.json`, `generation_config.json`, `chat_template.jinja`; whether `main` equals a `step_*` branch | HF tree API and raw files, in S1 | Recorded in §0.2 before freeze 1. A `config.json` that differs from the base's in the §0.2 shape fields fails G-PARTITION → pair 1b. The template must render the bytes of §2.2 (G-TEMPLATE); if it does not, pair 1b. Which step `main` is changes no rule; it is recorded. |
+| 10 | MATH-500 answer lengths of 3.1 under §2.2–2.3 (the budget of §9.7 assumes a mean of 2,500 tokens) | S2 smoke | The projection is redone before S3; the stop rule decides what runs. |
+
+### 0.4 Already-done audit
+
+**In this repo.** Every earlier measurement on the cells this plan touches:
+
+| cell | prior measurement | path | what it gives this run |
+|---|---|---|---|
+| OLMo-3 post-training checkpoints | none run | `00_ASSETS.md` §6 gap 3 ("none of the Think/Instruct chain") | nothing to reuse |
+| OLMo-3 7B neurons | all-neuron top-50 harvests at 16 stage-1 points, last `stage1-step1413814` | `s3://pg-lineage-769063704696/results/neurons/w3/`; `00_ASSETS.md` §1 | not used: the RL chain starts from `main`, after stages 2 and 3, not from `stage1-step1413814` (`06_CRITIC.md` N13 item 5, citing `01_JLENS.md` §7) |
+| OLMo-3 load and loss | pilot-0 loss check at `stage1-step60000` | `studies/next/pilot0/GPU_CHECK.md`; `infra/aws_pg/jobs/next_pilot0_loss.py` | the in-job HF download pattern for this model |
+| MATH-500 generation | ALWAYSON SPEC2 and INSTRUMENTS E2 on Qwen3.5-0.8B (200 and 300 problems, `model.generate`) | `studies/alwayson/SPEC2_edit.md`; `infra/aws_pg/jobs/alwayson_edit.py`; `studies/instruments/results/e2/verdict_e2.json` (frozen room gate failed, every rule cancelled, exit 4) | the problem hashing (`alwayson_edit.row_sha256`) and `boxed_last`. Its grader (`answer_flags`: string equality after whitespace removal) is too strict for MATH-500 equivalence; this run needs a new grader. E2's failure is the reason this run has a noise gate with room checked before any arm. |
+| matched random controls | the realized-perturbation study: a random subspace matched on the realized perturbation | `SPEC.md` in the one directory `studies/realizednull/SPEC.md` | the rule that a control is matched on realized, not intended, energy |
+| transplants of named structure | STAGEDIFF S-4 head-and-norm transplant: UNDECIDED (the carry clause could not pass); SINKPATCH residual patching; ENDOW builder (gemma-2b into a random init) | `studies/stagediff/CLAIMS.md` S-4; `00_ASSETS.md` §3 SINKPATCH row; `infra/pg/endow_transplant.py` | S-4's lesson: check that the pass clause can fire before freezing it (§6.4) |
+| matched-mass rollback literature | 2605.20296 App. I.3 (TIES, WiSE-FT, DARE-Linear at matched Frobenius); 2505.16703 (keep the top M% changed neurons) | `studies/unite/LITERATURE_2026-10-31.md` M3 | DARE-Linear's realized ratio fell short of target (0.354 for 0.5): audit realized energy |
+
+**Literature.** Query phrases are recorded in `04_LITERATURE.md` N13 (six phrases) and `04_RECENT.md` "Overlap
+with our cards", N5/N13/N16 (seven phrases). For this draft I ran two more searches on 2026-11-05: "DARE drop
+and rescale applied to RLVR reinforcement learning weight delta random sparsification keeps reasoning gain" and
+"transplant top-k changed MLP neurons from RL model into base model recovers math accuracy random neurons
+control". Neither found the experiment below. Read levels: TEXT = full text read for the claim; ABSTRACT; the
+level of the cited file otherwise.
+
+| work | claim used here | read level |
+|---|---|---|
+| Mukherjee, Yuan, Hakkani-Tur, Peng, "Reinforcement Learning Finetunes Small Subnetworks in Large Language Models", https://arxiv.org/abs/2505.11711 | 68.5% to 96.0% of bf16 parameters unchanged after RL at tolerance 1e-5; "nearly all parameter matrices receive similarly sparse updates"; updates nearly full-rank | TEXT (`04_LITERATURE.md` N13) |
+| Zhu et al., "The Path Not Taken: RLVR Provably Learns Off the Principals", https://arxiv.org/abs/2511.08567 | Def. 2.1: unchanged iff \|ŵ − w\| ≤ η·max(\|w\|, \|ŵ\|), η = 1e-3, which is equivalent to bitwise equality in bf16; RL sparsity 36% to 92%; "bfloat16 precision further accentuates the apparent sparsity by attenuating micro-updates" | TEXT (read for this draft, §2.1 and App. E) |
+| Shenfeld, Pari, Agrawal, "RL's Razor", https://arxiv.org/abs/2509.04259 | the sparse updates came from bfloat16; "Performing the same training with float32 resulted in models with identical performance but without any sparsity in their weight updates"; all algorithms give full-rank updates | TEXT (read for this draft, the paragraph "Sparsity and rank of updates") |
+| Yu et al., "Language Models are Super Mario" (DARE), https://arxiv.org/abs/2311.03099 | randomly drops delta parameters with ratio p and rescales the rest by 1/(1 − p); SFT deltas "typically small (within 0.002)"; "DARE can effortlessly eliminate 90% or even 99% of them" | ABSTRACT (read for this draft) |
+| Deng et al., "DARE the Extreme", https://arxiv.org/abs/2410.09344 | "DARE fails when either the pruning rate or the magnitude of the delta parameters is large", from "an excessively large rescaling factor" | ABSTRACT (read for this draft) |
+| Panigrahi, Saunshi, Zhao, Arora, "Task-Specific Skill Localization in Fine-tuned Language Models", https://arxiv.org/abs/2302.06600 | a learned graft of about 0.01% of parameters recovers more than 95% of fine-tuned performance (RoBERTa); regions chosen by movement do worse than learned regions at low sparsity (Fig. 2); AdamW fine-tuning has no sparse graft without an ℓ1 penalty | TEXT (`04_LITERATURE.md` N5) |
+| Sun et al., "Weight Patching", https://arxiv.org/abs/2604.13694 | the top 5% of heads and neurons patched from instruct into base recover "a substantial portion" of instruction following (figure only) | TEXT (`04_LITERATURE.md` N13) |
+| Du, Tang, Duan, Liu, https://arxiv.org/abs/2609.15064 | steering the changed SAE features into the base recovers about 80% of an RL gain, Qwen2.5-1.5B | full (`04_RECENT.md` §4) |
+| Shiromani, "What a Weight Update Buys", https://arxiv.org/abs/2610.37719 | RL-Zero and RLVR updates on Olmo-3 have 388 to 1,508 times the Fisher leverage of random directions of the same size; whole-model only | full (`04_RECENT.md` §2) |
+| Gupta, Zhang, Jin, https://arxiv.org/abs/2610.22937 | swapping attention patterns of six middle layers between RL and DPO checkpoints (OLMo-2-7B, Tulu-3-8B) moves a cue effect "most of the way" | full (`04_RECENT.md` §6) |
+| Kim et al., https://arxiv.org/abs/2611.04141 | "Same-energy random directions often nearly match" a grafted LoRA thinking subspace | ABSTRACT (`04_RECENT.md` §6) |
+| Wu et al., "Sparsity Curse", https://arxiv.org/abs/2606.18521 | "RLVR models suffer severe degradation under standard merging methods" | ABSTRACT (read for this draft) |
+| Altaf, https://arxiv.org/abs/2610.22438 | the counted rank of updates is only a little below a random matrix of the same shape | ABSTRACT (`04_RECENT.md` §6) |
+| Wang et al., https://arxiv.org/abs/2610.06851 | ".\n\nOkay" raises base Olmo-3-7B MATH-500 pass@1 from 42 to 78 percent: the base score depends strongly on the prompt | full (`04_RECENT.md` §2) |
+| Team Olmo, "Olmo 3", https://arxiv.org/abs/2512.13961 | every Olmo 3 fact in §0.2 | TEXT for the sections cited (read for this draft) |
+
+**What this spec adds.** No study found combines these on one model: a neuron-basis transplant of an RL
+gain at 7B, from one released stage into its own init; DARE at the same parameter count as the neuron set;
+count-and-energy-matched and tail-energy-matched random neurons; the attention-and-norm arm and the
+complement on the same chart; a ranking on exact float32 differences of bf16 checkpoints with a defined
+one-step floor; absolute accuracies behind a measured noise gate. `04_LITERATURE.md` N13 says PARTLY;
+`04_RECENT.md` finds no neuron transplant between OLMo-3 stages with a count- and energy-matched control.
+
+### 0.5 Objects, defined once
+
+- **Neuron** (l, n): row n of `gate_proj.weight` [11,008 × 4,096] and of `up_proj.weight` [11,008 × 4,096],
+  and column n of `down_proj.weight` [4,096 × 11,008], in layer l. 12,288 parameters.
+- **Change** Δ = float32(W_after) − float32(W_before), per entry. Both inputs are bf16. The float32 difference
+  of two bf16 numbers is exact when their exponents differ by at most 16; R1 counts the entries where this
+  does not hold and reports the count.
+- **Changed entry**: Δ ≠ 0, equivalently the bf16 bit patterns differ (±0 treated as equal). This equals
+  Def. 2.1 of 2511.08567 with η = 1e-3.
+- **Bit distance** d: map each bf16 value to an ordered integer o (o = i if i ≥ 0, else −(i & 0x7FFF), on the
+  int16 view i). d = \|o_after − o_before\|. d = 0 unchanged; **d = 1 one-step entry** (the after value is the
+  bf16 neighbor of the before value); **d ≥ 2 above-floor entry**.
+- **bf16 floor (spacing)** sp(w) = 2^(⌊log2\|w\|⌋ − 7) for normal w. A one-step entry has \|Δ\| = sp(w_before),
+  except at a power of two, where the step down is half that.
+- **Neuron change score** s_(l,n) = sqrt(‖Δg_n‖² + ‖Δu_n‖² + ‖Δd_n‖²), sums in float64. **Energy** of a set
+  S: E(S) = Σ_(n∈S) s_n². **Above-floor score** s'_n: the same sum over entries with d ≥ 2 only.
+- **Top-k set** S_k: the k_n neurons with the largest s, over all 32 layers together. Ties broken by (layer,
+  index) ascending. **Tail** T_k: all other neurons.
+- **k grid** (fraction of MLP neurons → k_n): 0.1% → 352; 0.3% → 1,057; 1% → 3,523; 3% → 10,568
+  (k_n = round(f × 352,256)). Parameters touched: 4,325,376; 12,988,416; 43,290,624; 129,859,584, which
+  is 0.059%, 0.178%, 0.593%, 1.779% of all 7,298,011,136. **Primary k: 1%.**
+- **Arm**: a set of bf16 weights built from the before and after checkpoints (§3.1).
+- **Seed set**: A uses per-problem seed 1,000,000 + problem index; B uses 2,000,000 + problem index.
+- **acc(a)**: percent of the 500 MATH-500 problems that arm a answers correctly under seed set A.
+- **B, L, G**: B = acc(base-A); L = acc(rl-A); G = L − B. B' = acc(zero-B); L' = acc(id-B).
+- **σ**: the standard deviation of one single-seed accuracy reading, from the two seed runs of the same
+  weights: σ_m = 100 × sqrt(Σ_i (x_iA − x_iB)² / 2) / 500, where x_i ∈ {0, 1}; σ = max(σ_base, σ_rl). The term
+  (x_A − x_B)²/2 is an unbiased estimate of p_i(1 − p_i).
+- **δ** = 2·√2·σ: the 95% band for the difference of two single-seed readings of identical weights.
+- **H** = B + G/2 (halfway). **Q** = B + G/4 (quarter).
+
+---
+
+## 1. Question, decision, hypotheses
+
+### 1.1 The question
+
+When RL post-training raises MATH-500 accuracy, is the gain carried by a small set of MLP neurons (their gate
+rows, up rows and down columns) that can be copied into the pre-RL model? The comparison is against random
+neurons matched on count and on energy, and against DARE at the same parameter count. The alternative is that
+the gain is spread, so that any rescaled random subset of the change does as well (2311.03099).
+
+### 1.2 The decision this run makes
+
+| outcome | what is done next |
+|---|---|
+| H_local supported at k_rec ≤ 3% | The gain ships as a k-neuron delta (at most 129,859,584 parameters). Next: job harvests at `main` and RL for those neurons (the card's demo, about 1.2 to 1.8 GPU-h each per `06_CRITIC.md` N13 item 5); N16 neuron-level merging. |
+| H_diffuse supported | The RL change is not localized in the neuron basis at these counts. N16 is set aside. Next: DARE-style compression of RL deltas as the practical result. |
+| H_attention supported | Move the question to heads and norms (N3, 2610.22937). |
+| H_artifact supported | "Most-changed neuron" rankings on bf16 checkpoints are not trusted; claims about which neurons RL changed are withdrawn; the transplant numbers stand as transplants of released values. |
+| CANCELLED | No claim. The cancelled gate and its value are reported. |
+
+### 1.3 Hypotheses and the observation that refutes each
+
+All accuracies are absolute MATH-500 accuracies under seed set A; labels are defined in §6.3.
+
+| id | hypothesis | predicts | refuted by |
+|---|---|---|---|
+| **H_local** | A small top-k set carries the gain; random neurons and DARE do not. | top_k reaches H at some k ≤ 3%, and there it beats dare_k, rndE_k and rndT_k by more than δ | top_3% stays below H; or, at k_rec, dare_k, rndE_k or rndT_k comes within δ of top_k or above it |
+| **H_diffuse** | The gain is spread: DARE-rescaled random entries at the same parameter count do as well. | dare_k reaches H and is within δ of top_k at some k | at every k, dare_k stays below H (or is DAMAGED), or top_k beats it by more than δ |
+| **H_attention** | The gain sits in attention and norm weights, not in MLP neurons. | `attn` reaches H; `mlp` stays at or below Q | `mlp` reaches H while `attn` stays at or below Q; or both reach H |
+| **H_artifact** | The "changed" set and the ranking are bf16 rounding artifacts. | the top-1% set changes when one-step entries are removed or when sub-floor values are redrawn | the top-1% set from above-floor entries (d ≥ 2) and the mean over 20 sub-floor redraws both overlap the raw top-1% set with Jaccard ≥ 0.7 |
+
+The hypotheses are not all exclusive. H_local and H_diffuse can both hold at different k (DARE often fails at
+large rescaling factors, 2410.09344). The question is answered at k_rec, the smallest k where top_k reaches
+H. At k_rec, H_local and H_diffuse predict opposite outcomes of one comparison: top_k − dare_k > δ against
+\|top_k − dare_k\| ≤ δ.
+
+### 1.4 Refutation table: the observation that separates each pair
+
+| pair | separating observation |
+|---|---|
+| H_local vs H_diffuse | at k_rec: top_k − dare_k > δ (local) against dare_k ≥ top_k − δ (diffuse) |
+| H_local vs energy alone | at k_rec: top_k − rndE_k > δ and top_k − rndT_k > δ (local) against either within δ (energy carries it) |
+| H_local vs H_attention | `mlp` reaches H and `attn` stays at or below Q, and top_k reaches H (local) against `attn` reaching H and `mlp` at or below Q |
+| H_artifact vs the ranking being real | Jaccard of top-1% sets: raw against above-floor, and raw against the sub-floor redraws (≥ 0.7 real, < 0.4 artifact) |
+| any hypothesis vs a broken harness | gates G-INIT, G-KNOWN, G-HASH, G-ID (§6.1) |
+
+### 1.5 The author's prior, logged before any data (2026-11-05)
+
+These are not hypotheses. They are written down so the result can be compared with them.
+
+| quantity | prior | basis |
+|---|---|---|
+| G (pair 1) | 15 to 35 points (logged for the 3.0 RL model, before the amendment) | Table 3 base Minerva MATH 40.0 (5,000 problems, 4-shot; a different task from MATH-500, §0.2); base MATH-500 pass@1 42% under another prompt (2610.06851) |
+| L (pair 1, 3.1; added at the amendment, 2026-11-05) | 80 to 92 | the published 3.1 band 87.4 to 90.8 under a prompt that is not public, temperature 1.0 and 32,768 tokens (§0.2); our temperature is 0.6 and our cap is at most 16,384 |
+| share of MLP entries unchanged | 0.4 to 0.9 | 2511.08567 reports 36% to 92% for RL |
+| H_artifact refuted (J ≥ 0.7) | probability 0.6 | none strong |
+| top_3% reaches H | 0.6 | Weight Patching recovers with 5% of heads and neurons (2604.13694) |
+| top_1% reaches H | 0.35 | |
+| dare_3% reaches H and within δ of top_3% | 0.5 | DARE removes 90% or 99% of SFT deltas (2311.03099); dare_3% drops 97% |
+| dare_0.1% DAMAGED | 0.7 | rescale factor 1,000.7; 2410.09344 |
+| rndT within δ of top at k_rec | 0.5 | same-energy random directions nearly match (2611.04141) |
+| `mlp` reaches H | 0.7 | MLP holds 59% of parameters (§0.2) |
+| `attn` reaches H | 0.3 | 2610.22937 shows attention matters for one cue effect |
+| pair 2 passes G-GATE on MATH-500 | 0.2 | published gain +2.7 points (Table 15) |
+
+---
+
+## 2. The measurement and the instrument
+
+### 2.1 The measurement, in plain words
+
+- **Quantity**: MATH-500 accuracy, in percent of 500 problems. A problem counts as correct when the answer
+  extracted from the model's text is judged equal to the gold answer by `math_verify.verify`.
+- **Items**: the 500 rows of `HuggingFaceH4/MATH-500` `test.jsonl` at commit `6e4ed1a2…`, in file order.
+  problem index = row index. Each row's sha256 (`alwayson_edit.row_sha256`) is banked in `problems.json`.
+- **Before-model**: `allenai/Olmo-3-1025-7B` at `a81bae42…` (subject to G-INIT). **After-model**:
+  `allenai/Olmo-3.1-7B-RL-Zero-Math` at `364820b0…` (pair 1b: `allenai/Olmo-3-7B-RL-Zero-Math` at `dee26a40…`,
+  §3.8). **Arms**: hybrids of the two (§3).
+- **Readout for every arm**: MATH-500 under this registered harness (§2.2–2.4). The Minerva MATH run of
+  G-KNOWN (§6.1) checks the base weights against the report; no arm is scored on Minerva MATH.
+- **Samples**: one sample per problem per arm, seed set A. Base and RL also run under seed set B (as `zero`
+  and `id`, §3.2). `top_1%` also runs under seed set B.
+- **Pairing**: by problem index and seed. The same problem gets the same sampling seed in every arm.
+- **Summary**: absolute accuracy with a Wilson 95% interval (n = 500). Arm-against-arm: the difference in
+  points, the exact two-sided McNemar test on discordant problems, Benjamini–Hochberg at q = 0.05 over the
+  primary family (§7), and a paired bootstrap 95% interval (2,000 resamples of problems, seed 0).
+- **Held-out readout**: the same measurement on the 1,319 rows of `openai/gsm8k` `main` test at commit
+  `740312ad…`, for 11 arms (§3.3). Gold = the text after `#### ` in the `answer` field, commas removed.
+- **Units on both sides**: every comparison is between two accuracies in percent of the same problem set,
+  under the same prompt, decoding and grader. Never between a fraction of a margin and an accuracy.
+
+### 2.2 The prompt, exactly
+
+All arms use the RL repo's tokenizer and template at commit `364820b0…` (3.1). The prompt is
+`tok.apply_chat_template([{"role": "user", "content": problem}], add_generation_prompt=True, tokenize=True)`.
+For one message this renders to the bytes below (`\n` is a newline):
+
+```
+Solve the following problem step by step. The last line of your response should be the answer to the problem in form Answer: $Answer (without quotes) where $Answer is the answer to the problem.\n\n{problem}\n\nRemember to put your answer on its own line after "Answer:"
+```
+
+The job asserts that the rendered text equals this string with `{problem}` substituted, for all 500 problems.
+It banks the token ids of every prompt and asserts that they are identical in every arm. It records whether
+the first id is 100257 (a BOS). Failing input: the render with `add_generation_prompt=False` must differ
+(the final line is missing).
+
+Pair 1b uses the 3.0 repo's tokenizer and template at `dee26a40…`, which render the same string with "Solve the
+following math problem step by step." as the first sentence; the same assertions apply to that string.
+
+### 2.3 Decoding, exactly
+
+- Engine: vLLM 0.32.0 in its own venv on the instance (§9.2), `dtype=bfloat16`, `tensor_parallel_size=1`,
+  `max_model_len = 2,048 + C`, `gpu_memory_utilization=0.90`, `enable_prefix_caching=True`,
+  `generation_config="vllm"` (the model's own generation config is ignored), engine `seed=0`.
+- Sampling: `n=1`, `temperature=0.6`, `top_p=0.95`, top-k off, `min_p=0`, `repetition_penalty=1.0`,
+  `presence_penalty=0`, `frequency_penalty=0`, `max_tokens=C`, `stop_token_ids=[100257]`,
+  `seed=<per-problem seed>`, `logprobs=0` (the sampled token's log-probability). Temperature and top-p match
+  the report's post-training MATH 500 settings (Table 16); the prompt and the cap do not.
+- Cap C: 8,192 if at most 1 of the 20 RL smoke answers (S2) is longer than 8,192 tokens; else 16,384 (the
+  3.1 training response length, Table 49 and W&B run `ydkgbnai`; the 3.0 run trained at 12,000). Frozen in
+  `thresholds.json` before the gate runs. The same C for every arm and both benchmarks.
+- Every effective `SamplingParams` field is recorded in `metrics.json`. Any field not listed above that changes
+  the sampling distribution must be at its neutral value (asserted).
+- Requests are submitted at the start in problem order (MATH-500 rows 0–499, then GSM8K rows 0–1,318 for the
+  arms that carry GSM8K). The scheduler is first-come first-served.
+
+### 2.4 Extraction and grading, exactly
+
+1. Text = the generated ids up to the first stop id, decoded with `skip_special_tokens=False`.
+2. Extraction mode `answer_line`: the text after the last line that begins with `Answer:` (leading spaces
+   allowed), stripped, up to the end of that line. If none, mode `boxed`: `alwayson_edit.boxed_last(text)`.
+   If none, mode `none` (scored wrong).
+3. Score: `math_verify.verify(math_verify.parse(gold), math_verify.parse(extracted))` with default
+   configurations, `math-verify` 0.9.0. The extracted string is wrapped as `$…$` before parsing when it has no
+   `$` or `\boxed`.
+4. Recorded per answer: `n_new`, `cap_hit` (n_new = C), `finish_reason`, extraction mode, the extracted
+   string, the parsed gold, the score, the sum of sampled-token log-probabilities over the answer line's
+   tokens, and the mean over all tokens.
+5. Format rate per arm: the share of answers in each extraction mode. It is a secondary readout: the base may
+   miss the `Answer:` format, and a gain in format is not a gain in mathematics (§8 threat 5).
+
+### 2.5 The generation loop and where `metrics.json` is written
+
+One arm is one subprocess (`infra/aws_pg/jobs/n13_gen.py`). It builds the arm (§3.1) into
+`/work/arm/<arm>/` as three safetensors shards, with `config.json` and tokenizer files copied from the RL
+snapshot, then starts vLLM on that directory. The loop is:
+
+```
+for each problem in order: engine.add_request(request_id, prompt_token_ids, SamplingParams(seed=...))
+while engine.has_unfinished_requests():
+    for out in engine.step():
+        if out.finished:
+            score; append one line to out/<arm>/<bench>/generations.jsonl (flush + fsync)
+            update counts; maybe append to samples.jsonl (§10.1)
+    every 25 finished answers, and at least every 60 s:
+        rewrite out/<arm>/<bench>/metrics.json (write to .tmp, then rename)
+    when problems 0-19 have all finished: evaluate the damage screen (§6.3); if it fires on an arm
+        (never on base, rl, zero, id: there it is only recorded), abort all requests
+rewrite metrics.json with status "done"; exit 0
+```
+
+`metrics.json` holds: status, arm, benchmark, pair, cap C, counts (submitted, finished, correct, cap hits, each
+extraction mode), output tokens, elapsed seconds, output tokens per second, the screen result, the
+arm-building audit (§3.4), the effective sampling fields, and `updated_utc`. `run_job.sh` uploads `out/` to S3
+every 30 s. The executor polls `out/<step>/<arm>/<bench>/metrics.json` and never `job.log`.
+
+---
+
+## 3. Design
+
+### 3.1 The transplant operation
+
+For every parameter tensor θ, with the before and after checkpoints θ_b and θ_a in bf16:
+
+```
+θ_T = bf16( float32(θ_b) + c ⊙ M ⊙ ( float32(θ_a) − float32(θ_b) ) )
+```
+
+M is a 0/1 mask of the tensor's shape; c is a scale (a scalar or 1). For a neuron set S in layer l:
+
+```
+M_gate[l][n, :] = M_up[l][n, :] = 1   and   M_down[l][:, n] = 1   for every (l, n) in S; 0 elsewhere.
+```
+
+When c = 1 and M = 1, and the float32 difference is exact (§0.5), the float32 sum equals θ_a, and the bf16
+cast returns θ_a. The builder
+asserts this: for c = 1 arms, the realized tensor equals θ_a on M = 1 and θ_b on M = 0, bitwise. Tensors
+are read from memory-mapped safetensors one at a time, so peak host memory stays near one tensor in float32
+(the largest, the embedding, is 1.64 GB in float32).
+
+### 3.2 Arms
+
+k ∈ {0.1%, 0.3%, 1%, 3%}; "MLP" means the 96 `gate_proj`, `up_proj`, `down_proj` matrices.
+
+| arm | MLP mask M | scale c | non-MLP | parameters taken from the change | seed set |
+|---|---|---|---|---|---|
+| `base` | 0 | — | before | 0 | A (loaded from the HF files) |
+| `rl` | 1 | 1 | after | all 7,298,011,136 | A (loaded from the HF files) |
+| `zero` | 0 (built by the builder) | — | before | 0; bitwise equal to `base` | B |
+| `id` | 1 (built by the builder) | 1 | after | all; bitwise equal to `rl` | B |
+| `top_k` | S_k | 1 | before | k_n × 12,288 | A |
+| `comp_k` | all neurons except S_k | 1 | **after** (attention, norms, embeddings, LM head from RL) | everything except S_k | A |
+| `rndE_k` | k_n neurons drawn uniformly from T_k | one scalar c_k = sqrt(E(S_k)/E(R)) | before | k_n × 12,288, rescaled to the top-k energy | A |
+| `rndT_k` | a random prefix of a random order of T_k, the shortest with E ≥ E(S_k); count m_k | 1 | before | m_k × 12,288 (m_k ≥ k_n) | A |
+| `dare_k` | each MLP entry kept with probability q_k = k_n / 352,256 (Bernoulli) | 1/q_k: 1,000.73, 333.26, 99.99, 33.33 | before | about k_n × 12,288 entries; drop rates 99.90%, 99.70%, 99.00%, 97.00% | A |
+| `mlp` | all neurons | 1 | before | 4,328,521,728 | A |
+| `attn` | 0 | 1 | attention projections and all norm weights from RL; embeddings and LM head from before | 2,148,012,032 | A |
+| `rnd0_1%` | 3,523 neurons drawn uniformly from T_1% | 1 | before | 43,290,624, natural scale (the plain floor) | A |
+| `top_1%_B` | S_1% | 1 | before | as `top_1%` | B |
+| `rndT_1%_d2`, `dare_1%_d2` | second random draws | as above | before | as above | A |
+| `topF_1%` (conditional) | top 3,523 by the above-floor score s' | 1 | before | 43,290,624 | A |
+
+Notes on the random arms.
+
+- **On the brief's two random-neuron arms.** "k random neurons matched on change energy" is `rndE_k`: the
+  count is k_n and one scalar brings their summed change energy up to E(S_k). "k random neurons matched on
+  the tail's energy" is `rndT_k`: tail neurons at their own change, added until their summed energy reaches
+  E(S_k). When the change is concentrated this needs more than k_n neurons (`06_CRITIC.md` N13 item 1.1),
+  so the count m_k is reported, not fixed. The count-k random set at its own scale runs once, as `rnd0_1%`.
+- **rndT not constructible.** If E(T_k) < E(S_k), the arm takes all of T_k, is labeled `rndT short`, and the
+  energy shortfall is recorded.
+- **DARE pool.** DARE as published drops from every delta parameter. Here the pool is the MLP only, so that
+  `dare_k` and `top_k` differ only in which MLP entries move. This is a stated deviation.
+- **Seeds of the draws** (numpy `default_rng`, torch `Generator` for DARE masks on CPU): rndE 10 + j,
+  rndT 20 + j, DARE 30 + j, rnd0 50, second draws rndT 120 + j and DARE 130 + j, with j = 0, 1, 2, 3 for
+  k = 0.1%, 0.3%, 1%, 3%. Planted control 40. Sub-floor redraws 60 to 79.
+- **Realized, not intended.** For every arm the builder records the realized ‖θ_T − θ_b‖² per family, the
+  realized count of changed entries, and for DARE the realized kept count (asserted within 0.1% of P_k).
+  For rescaled arms the realized energy must lie within 5% of the intended energy, else the arm is flagged.
+
+### 3.3 Which arms carry the held-out readout
+
+GSM8K runs in the same engine load as MATH-500 for: `base`, `rl`, `zero`, `id` (the held-out gate), and
+`top_1%`, `dare_1%`, `rndE_1%`, `rndT_1%`, `comp_1%`, `mlp`, `attn`. Eleven arms, one sample per problem.
+
+### 3.4 The arm-building audit (banked per arm, in `metrics.json` and `sets.json`)
+
+Per tensor sha256 of the built arm; for `id` and `zero` these must equal the after and before checkpoints'
+(G-HASH). Per family: realized squared norm of θ_T − θ_b, count of changed entries, count inside M. For mask
+arms: the realized changed rows of gate and up and the realized changed columns of down must equal S ∩
+{neurons with any nonzero change} (G-MASK). Every number is written before the engine starts.
+
+### 3.5 What each piece adds
+
+| piece | adds |
+|---|---|
+| `top_k` over four k | the sufficiency curve; k_rec |
+| `dare_k` | the H_diffuse test at the same parameter count |
+| `rndE_k` | rules out "the top set only holds more energy", at equal count |
+| `rndT_k` | the same, at natural scale, with no rescaling to damage the model |
+| `rnd0_1%` | the plain matched-random floor the card named |
+| `comp_k` | necessity: does removing the top set from RL remove the gain |
+| `mlp`, `attn` | H_attention; the k = 100% point of the top-k curve |
+| `zero`, `id` | bitwise checks of the builder; the seed-B readings of the endpoints (σ, identity pair) |
+| `top_1%_B` | σ for an intermediate model (exploratory check of δ) |
+| second draws at 1% | draw-to-draw spread of the random arms |
+| `topF_1%` | the transplant under the floor-aware ranking (runs only if J_floor(1%) < 0.9) |
+| GSM8K | does the decisive contrast at 1% hold on a second benchmark |
+
+### 3.6 Not in this run, and why
+
+- **Job labels before and after** (the card's demo). They need all-neuron harvests at base `main` and at RL,
+  1.2 to 1.8 GPU-h each (`06_CRITIC.md` N13 item 5), and they do not decide the question. Follow-up if
+  H_local is supported.
+- **Other stages** (Think-SFT, Instruct, other RL-Zero domains, and `Olmo-3-7B-RL-Zero-Math` unless pair 1b
+  replaces pair 1). One pair answers the question; replication is a follow-up spec.
+- **The RL-Zero intermediate checkpoints** (3.1: `step_0100` to `step_2800`). A ranking-stability check across them
+  is weight-only and cheap; it is a follow-up.
+- **AIME.** The report's RL-Zero readout, but 30 problems per year cannot resolve a transplant
+  (`06_CRITIC.md` N13 item 2), and at 8 samples it would cost about 1 GPU-h per arm if AIME answers average
+  6,000 tokens (an assumption) at the §9.7 throughput.
+- **A learned graft** (2302.06600) as an upper reference: training, out of budget.
+- **DAREx-q** (2410.09344): a different rescale; follow-up if `dare_k` is DAMAGED at small k.
+
+### 3.7 Pair 2 (fallback, runs only if pair 1 fails G-GATE)
+
+Before `allenai/Olmo-3-7B-Think-DPO` at `7b18bf92…`; after `allenai/Olmo-3-7B-Think` at `d97e442d…`. Changes
+from pair 1:
+
+- G-INIT on (DPO `main`, Think `main`). Failing input: (base `main`, Think `main`).
+- Prompt: the Think repo's chat template at its pinned commit, with its default system message; user message
+  = the problem plus the MATH 500 instruction of the OLMo-Eval post-training task (§0.3 item 7). Extraction:
+  the text after `</think>`, then the last `\boxed{}`, then an `Answer:` line.
+- Decoding: temperature 0.6, top-p 0.95; stop ids [100265, 100257]; cap 16,384 if at most 1 of 20 Think smoke
+  answers exceeds 16,384 tokens, else 32,768.
+- Reference numbers: if Table 15's MATH row is MATH 500 (§0.3 item 6), DPO-A and Think-A must each lie within
+  max(2.0, 2·SE) of 92.4 and 95.1. Otherwise the stamp reads "pair 2: no published MATH-500 reference".
+- No GSM8K for pair 2 (not budgeted).
+- The same arms, gates, labels and priority order. The stop rule (§9.7) decides how many arms run.
+
+### 3.8 Why pair 1 is the 3.1 pair, and pair 1b (its fallback)
+
+Pair 1 is base `main` (`a81bae42…`) → `allenai/Olmo-3.1-7B-RL-Zero-Math` `main` (`364820b0…`). Reason: it is the
+only RL-Zero-Math run whose init is logged (base revision `39ff1a89…`, whose safetensors equal base `main`), and
+the only RL-Zero-Math model with any published MATH-500 number (0.874 to 0.908, §0.2); Table 49 describes its
+training run. The 3.0 model has no published MATH or MATH-500 number, only AIME, and its init is not logged
+publicly. The 3.1 band is used only as a sanity band (S-BAND, §6.1), because the prompt behind it is not public.
+
+Pair 1b is base `main` → `allenai/Olmo-3-7B-RL-Zero-Math` `main` (`dee26a40…`). It replaces pair 1 only if pair 1
+fails G-INIT or G-PARTITION at R1, if the 3.1 template fails G-TEMPLATE, or if vLLM loads the 3.0 checkpoint but
+not the 3.1 one. It does not replace pair 1 on G-GATE, G-ID or S-BAND; a G-GATE failure goes to pair 2 (§3.7).
+Changes from pair 1:
+
+- G-INIT as first registered: the chosen before-model leaves ≥ 0.20 of MLP entries bitwise unchanged in the
+  3.0 model, every other candidate ≤ 0.05; failing input: the other candidate (`stage2-step47684` if `main`
+  passes). If `stage2-step47684` passes instead, it becomes the base for every arm. If neither passes: CANCELLED
+  ("pre-RL model not identified").
+- Prompt: the 3.0 tokenizer and template at `dee26a40…` (§2.2, last paragraph).
+- No S-BAND. The stamp reads "pair 1b: no published MATH-500 number for the RL side".
+- Launch: a second S2 launch (`s2setup-NN`) with the 3.0 download, R1 and the smoke, about 1.8 to 2.0 GPU-h
+  (the first registration's S2 without R0). R0 is not repeated; it reads only the base.
+- The same arms, gates, labels, cap rule and priority order. Budget: §9.7, the pair 1b totals.
+
+---
+
+## 4. Data
+
+### 4.1 Manifest
+
+| object | identity | size |
+|---|---|---|
+| base | `allenai/Olmo-3-1025-7B` @ `a81bae42db3975be1671e27b9c9a56da1a9f980f`, three shards (hashes §0.2) | 14.6 GB (`00_ASSETS.md` §1.6) |
+| other init candidate | `allenai/Olmo-3-1025-7B` @ `c3c800dc900f3fecc112e8cd6b2a13edabc096e1` (`stage2-step47684`) | 14.6 GB |
+| RL, pair 1 | `allenai/Olmo-3.1-7B-RL-Zero-Math` @ `364820b002fc8e81d11a81c7fc9dd6b49c83cd05` (shard hashes recorded at freeze 1, §0.3 item 9) | 14.6 GB |
+| RL, pair 1b (only if it runs, §3.8) | `allenai/Olmo-3-7B-RL-Zero-Math` @ `dee26a4074b88215cd1326472e1ab14d0259d892` | 14.6 GB |
+| Minerva MATH (R0 only) | `EleutherAI/hendrycks_math`, split `test`, 5,000 rows over 7 subjects (dataset sha `21a5633873b6a120296cce3e2df9d5550074f4a3` on 2026-11-05), loaded by olmes itself; R0 records the revision it loaded and asserts 5,000 rows | small |
+| pair 2 | `Olmo-3-7B-Think-DPO` @ `7b18bf92…`; `Olmo-3-7B-Think` @ `d97e442d…` | 14.6 GB each |
+| MATH-500 | `HuggingFaceH4/MATH-500` @ `6e4ed1a2…`, `test.jsonl`, 500 rows | small |
+| GSM8K | `openai/gsm8k` @ `740312ad…`, `main/test-00000-of-00001.parquet`, 1,319 rows | small |
+
+Every downloaded file's sha256 is checked against the HF tree API's LFS oid at the pinned commit. A mismatch
+stops the job.
+
+### 4.2 Splits
+
+There is no discovery half. No arm, k or threshold is chosen from benchmark data. The only data-dependent
+choices are the cap C (from 20 RL smoke answers) and σ, δ, H, Q (from the four gate runs). All are frozen in
+`thresholds.json` before any arm runs. GSM8K is the held-out readout of the primary contrast.
+
+### 4.3 Forward-condition parity
+
+One engine, one tokenizer (the RL repo's), one template, one sampling configuration, one cap, one grader
+version for every arm of a pair. The only thing that differs between arms is the weight files. The `base`
+and `rl` endpoints are loaded from the HF snapshots; `zero` and `id` from builder output. G-HASH shows that
+these are the same tensors.
+
+### 4.4 Contamination
+
+The report decontaminates Dolci RL-Zero against evaluation data and finds that RL with random rewards gives
+no gain on its benchmarks (§6.2, Figure 27). That is evidence, not proof, that MATH-500 is not memorized.
+The transplant compares arms on the same problems, so contamination would raise all arms that carry the
+relevant weights; it cannot by itself make top_k beat rndT_k. Stated as a limitation.
+
+---
+
+## 5. Controls, each tied to a claim
+
+| control | type | claim it serves | expected | failing input |
+|---|---|---|---|---|
+| G-GATE: rl-A − base-A ≥ 5√2σ | positive control of the readout: it detects the known RL gain | every arm reading | passes | (rl-A, id-B) as if it were a stage pair: must fail |
+| PC-RANK: 1,000 planted neurons | positive control of the ranker | S_k is the set it claims | ≥ 0.99 of planted neurons in the top 4,523 | planted along rows of `down_proj` (hidden dimensions, not neurons): recovery ≤ 0.05 |
+| PC-ART: a synthetic rounding-only change | positive control of the H_artifact instrument | H_artifact verdict | J_round(synthetic) < 0.4 | the real change: reported, not a gate |
+| `zero`, `id` | identity pairs, weight level | the builder | bitwise equal to base and RL | `id` with neuron (0, 0) reverted: hash mismatch |
+| (rl-A, id-B), (base-A, zero-B) | identity pairs, readout level | the harness is reproducible | \|difference\| ≤ 3√2σ | (base-A, rl-A) as if an identity pair: must fail |
+| `rndE_k`, `rndT_k`, `rnd0_1%` | structured random controls from the same operator, matched on count and energy | H_local's "special set" | below top_k if H_local holds | — |
+| `dare_k` | the strongest random-entry control at the same parameter count | H_diffuse | within δ of top_k if H_diffuse holds | — |
+| second draws at 1% | draw-to-draw spread | the random arms are typical | within δ of the first draw | — |
+| `top_1%_B` | seed spread of an intermediate model | δ | σ_mid ≤ 1.5σ | — |
+| G-KNOWN | known number on real weights, under the report's own harness (olmes `minerva_math::olmes:n4:v2`, vLLM 0.11.0) | the base weights, the download and the GPU | base Minerva MATH `primary_score` within 1.6 points of 40.0 | the same predictions rescored against a derangement of the golds: must fall below 10.0 |
+| S-BAND (pair 1) | sanity band for the identity transplant under our harness | the RL side of the study's harness (§2.2–2.4) | L' (id-B) within [81.5, 96.7] | the `id-B` generations scored against a derangement of the golds: must fall below 81.5 |
+
+PC-RANK construction. Draw 1,000 neurons (seed 40) uniformly from those with s below the median. In an
+independent copy of the change, multiply each planted neuron's gate row, up row and down column by
+f_n = 1.5 · s_(3,523) / s_n, written with explicit slicing (`dg[n, :]`, `du[n, :]`, `dd[:, n]`), not with the
+builder's helper. Rank the copy with the ranker.
+
+PC-ART construction. A synthetic change on the real base weights: each MLP entry moves one bf16 step, with
+random sign, with probability 0.3, independent of its neuron. Its ranking is set by the spacing, so the
+sub-floor redraws must scramble it.
+
+**The three numbers stamped before unblinding** (`verdict_n13.json` → `three_numbers`):
+
+1. Fit on both sides: G-KNOWN (base side, Minerva MATH `primary_score` against 40.0); the RL side, \|L − L'\|
+   against 3√2σ with the `id` hash equal to RL's, plus S-BAND (pair 1: L' against the published 3.1 band; pair
+   1b: stamped "no published MATH-500 number", §0.3 item 3).
+2. A positive control that fired: G against 5√2σ; PC-RANK recovery.
+3. The value on an identity pair: L − L' and B − B'.
+
+If any of the three is missing, the verdict is CANCELLED and the missing item is named.
+
+---
+
+## 6. Gates, frozen rules and the verdict
+
+### 6.1 Gates
+
+Each gate has a pass condition, a failing input that must make it fail, and the branch taken when it fails.
+The arm readout has a floor and a ceiling: the floor is B (the zero transplant reads B'), the ceiling is L (the
+identity transplant reads L'). A reading more than δ below the floor is DAMAGED; more than δ above the
+ceiling is ABOVE (§6.3). The cancelled branches are the last column.
+
+| gate | where | pass | failing input | if it fails |
+|---|---|---|---|---|
+| G-GRADER | offline gate and the first CPU step of S2 | planted set (§9.3): all 24 equivalent pairs true, all 16 non-equivalent pairs false; every MATH-500 gold judged equal to itself (500/500); golds against a derangement (seed 0) judged equal at a rate ≤ the rate of identical normalized strings + 0.01 | the derangement itself, scored as if it were the identity: must fail | before freeze: fix and record. After freeze: CANCELLED. |
+| G-INIT (pair 1) | R1, weight-only | (a) hash check: the three downloaded base `main` shards have sha256 equal to the LFS oids at revision `39ff1a89…` (the logged 3.1 init), read from the HF tree API at run time; **and** (b) the share of MLP entries bitwise unchanged between base `main` and 3.1 `main` exceeds the share between `stage2-step47684` and 3.1 `main` by ≥ 0.10 | (a) the `stage2-step47684` shard hashes in place of `main`'s; (b) the two candidates swapped | pair 1 → pair 1b (§3.8), which runs G-INIT as first registered; pair 1b also fails → CANCELLED ("pre-RL model not identified") |
+| G-PARTITION | R1 | the parameter names of §0.3 item 5 cover every tensor; the four families sum to 7,298,011,136; the shapes match §0.5 | an index with one MLP tensor removed | stop; fix the code |
+| PC-RANK | R1 | ≥ 0.99 | rows of `down_proj`: ≤ 0.05 | CANCELLED until fixed (ranker defect) |
+| G-KNOWN | R0 | olmes `minerva_math::olmes:n4:v2` on base `main` with vLLM 0.11.0: \|100 × `primary_score` − 40.0\| ≤ 1.6 points (`primary_score` of the aggregate task, the macro mean over 7 subjects; never `pass_at_1_micro`) | the R0 predictions rescored by the same olmes scorer against a derangement of the golds within each subject (seed 0): must score < 10.0 and so fail | CANCELLED ("base does not reproduce Table 3") |
+| G-TEMPLATE | every generation step | §2.2 assertions | `add_generation_prompt=False`: must differ | stop; fix |
+| G-HASH | every built arm | `zero` = base and `id` = RL, every tensor sha256 | `id` with neuron (0, 0) reverted | CANCELLED until fixed; no arm data is read before it passes |
+| G-MASK | every built mask arm | realized changed rows and columns equal S ∩ {nonzero change} | `top_1%` built with `down_proj` rows instead of columns | stop; fix |
+| G-COMPLETE | every arm | 500 (or 1,319) answers, every index once, seeds as registered, no empty text | a bank with one answer removed | the arm is re-run under a new attempt |
+| G-GATE | S3 | G ≥ 5√2σ **and** G' = L' − B' ≥ 5√2σ **and** exact McNemar (rl-A vs base-A) p < 0.001 | (rl-A, id-B) treated as the pair | pair 1 → pair 2. Pair 2 also fails → CANCELLED ("gain under the noise gate") |
+| G-ID | S3 | \|L − L'\| ≤ 3√2σ and \|B − B'\| ≤ 3√2σ | (base-A, rl-A) treated as an identity pair | CANCELLED ("identity transplant does not reproduce the released score") |
+| S-BAND | S3, pair 1 only | 81.5 ≤ L' ≤ 96.7 (L' = acc(id-B)); L is reported beside it | the `id-B` generations scored against a derangement of the golds (seed 0): must fall below 81.5 | not CANCELLED (the prompt behind the band is not public). Stop before freeze 2; read 20 `id` answers in full; check G-TEMPLATE, extraction modes, cap-hit share and the grader against §2.2–2.4; write the finding in the journal. A defect found: fix under a dated amendment and relaunch S3 once. None found: the run goes on, and every artifact carries the stamp "RL side outside the published 3.1 band under this harness" with L' and the band. |
+| G-GATE-GSM | S3 | the G-GATE formula on GSM8K, with its own σ | as G-GATE | GSM8K reported as "no room"; the MATH-500 verdict stands |
+
+Ceilings. G-GATE has no upper limit on G, but if L ≥ 98 or B ≤ 2, the ceiling or floor of the scale is
+reached and the stamp says so; the rules still run.
+
+G-KNOWN, its quantity and tolerance. G-KNOWN runs the task behind the 40.0 itself: Minerva MATH on 5,000
+problems, 4 shots, 4 samples, 20,000 generations of at most 1,024 tokens (§0.2). It does not run MATH-500, and its
+score is never compared with a MATH-500 accuracy. Install and command (olmes at `5a51f502…`, its own venv
+`/opt/olmes`, separate from `/opt/n13`):
+
+```
+pip install -e ".[gpu]"      # vllm==0.11.0, lm_eval==0.4.3, antlr4-python3-runtime==4.11
+olmes --model allenai/Olmo-3-1025-7B --revision a81bae42db3975be1671e27b9c9a56da1a9f980f --model-type vllm \
+      --task minerva_math::olmes:n4:v2 --gpus 1 --output-dir out/r0_known/olmes
+```
+
+The read is `primary_score` of the aggregate task `minerva_math::olmes:n4:v2`, times 100. The tolerance is 1.6
+points: three times the sampling standard error of the difference of two independent readings of this score.
+One reading has standard error at most 0.374 points (p(1 − p) ≤ 1/4 per problem, 4 samples, subject weights 1/7,
+subject sizes 1,187, 474, 479, 903, 540, 871, 546); the difference has at most √2 × 0.374 = 0.53; 3 × 0.53 = 1.59,
+rounded to 1.6. The report's second reading of the same checkpoint, 39.8 (Table 13), lies 0.2 from 40.0. The
+tolerance covers sampling only (olmes sets no generation seed); a larger shift from a wrong alias, wrong shots, a
+chat template or engine numerics is what the gate exists to catch.
+
+MATH-500 is the study's readout for every arm, under the harness of §2.2–2.4. G-KNOWN checks the base weights, the
+download and the GPU under the report's harness. It does not check the study's harness. That is checked by
+G-GRADER, G-TEMPLATE, G-ID and, for pair 1, S-BAND.
+
+S-BAND, the band. The published 3.1 MATH-500 readings span 87.4 to 90.8 (15 evaluations, §0.2). The band is that
+span widened by 5.9 points on each side, [81.5, 96.7]: three times the standard error of the difference of two
+single-sample readings at p = 0.89 (one reading: 100 × √(0.89 × 0.11 / 500) = 1.40 points; the difference:
+1.98; × 3 = 5.94). The margin covers sampling only. The published readings also differ from ours in temperature
+(1.0 against 0.6), length cap (32,768 against C), grader (`exact_match_flex` against `math-verify`) and the user
+message (not public). So a miss is a reason to inspect the harness, not proof of a defect, and the band is not an
+exact reproduction target.
+
+G-INIT for pair 1, the margin in (b). The logged init settles which checkpoint the 3.1 run started from; (a)
+checks that the released base `main` is that checkpoint, and (b) checks it at the weight level. Between
+`stage2-step47684` and the RL model lies all of stage 3 training as well as RL, so that share is expected near the
+level of bf16 coincidences. RL alone leaves 36% to 92% of entries unchanged (2511.08567), so the right init is
+expected to give a difference far above 0.10. The 3.1 run is longer than the 3.0 run (branches to `step_2800`),
+so the absolute floor of 0.20 in the first registration (kept for pair 1b) is replaced here by this comparison.
+
+### 6.2 Thresholds, frozen at freeze 2
+
+Written by `studies/next/n13/scripts/freeze_thresholds.py` from the four gate banks into
+`studies/next/n13/thresholds.json`: C, σ_base, σ_rl, σ, δ, B, L, G, B', L', G', H, Q, the GSM8K counterparts,
+and the sha256 of each gate bank. Committed and tagged `n13-freeze-2` before the first arm launches. No arm
+may launch from a commit without that tag.
+
+Room. G ≥ 5√2σ = 2.5δ, so H − B = G/2 ≥ 1.25δ. An arm at H is more than δ above the base, and the halfway
+rule can separate "recovers" from "base". A comparison between two arms at B and at L spans 2.5δ, so "beats
+by more than δ" has room. This is checked by the script at freeze 2 and written to `thresholds.json` →
+`room`.
+
+`top_1%_B` gives σ_mid after freeze 2. If σ_mid > 1.5σ, both readings (δ from σ and δ from σ_mid) are reported
+under a dated exploratory deviation. The frozen δ decides.
+
+### 6.3 Labels and the verdict, as the script runs it
+
+```
+# studies/next/n13/verdict_n13.py; inputs: the banks, thresholds.json (tag n13-freeze-2), R1 outputs
+for gate in every gate of section 6.1:
+    if not gate.failing_input_failed: return CANCELLED(gate, "its failing input did not fail")
+# pair 1 failing G-INIT or G-PARTITION at R1, or G-TEMPLATE, was replaced by pair 1b before S3 (section 3.8);
+# the tree below runs on the pair that passed
+for gate in [G-GRADER, G-INIT, G-PARTITION, PC-RANK, G-KNOWN, G-HASH, G-MASK, G-COMPLETE]:
+    if not gate.pass: return CANCELLED(gate)
+if not G-GATE.pass: run the same tree on pair 2; if pair 2 fails G-GATE: return CANCELLED("gain under the noise gate")
+if not G-ID.pass: return CANCELLED("identity transplant does not reproduce the released score")
+if pair 1 and not S-BAND.pass: stamp("RL side outside the published 3.1 band under this harness")   # no cancel
+if pair 1b: stamp("pair 1b: no published MATH-500 number for the RL side")
+
+label(a):                                    # a = one arm on MATH-500, seed set A; not the four endpoints
+    DAMAGED  if screen fired (>= 15 of problems 0-19 hit the cap and <= 1 of them correct) or acc(a) < B - delta
+    ABOVE    if acc(a) > L + delta
+    REC      if acc(a) >= H
+    PART     if Q < acc(a) < H
+    NONE     if acc(a) <= Q (and not DAMAGED)
+BEATS(a, b):   acc(a) - acc(b) > delta  and  BH-adjusted McNemar p < 0.05 (primary family, section 7)
+WITHIN(b, a):  acc(b) >= acc(a) - delta                     # b does as well as a, or better
+
+k_rec = smallest k in [0.1, 0.3, 1, 3] % with label(top_k) in {REC, ABOVE}; else NONE
+
+H_local:
+    REFUTED       if k_rec is NONE
+    REFUTED       elif WITHIN(dare_k, top_k) or WITHIN(rndE_k, top_k) or WITHIN(rndT_k, top_k)   at k = k_rec
+    INDETERMINATE elif label(rndT_k) is DAMAGED                                                  at k = k_rec
+    SUPPORTED     elif BEATS(top_k, dare_k) and BEATS(top_k, rndE_k) and BEATS(top_k, rndT_k)    at k = k_rec
+    INDETERMINATE otherwise
+    # a BEATS over a DAMAGED dare_k or rndE_k counts, flagged "control damaged"
+H_diffuse:
+    DW_k  = label(dare_k) in {REC, ABOVE} and WITHIN(dare_k, top_k)
+    DF_k  = label(dare_k) not in {REC, ABOVE} or BEATS(top_k, dare_k)        # DW_k and DF_k cannot both hold
+    SUPPORTED if any DW_k (report the smallest such k);  REFUTED if DF_k for all four k;  else INDETERMINATE
+H_attention:
+    SUPPORTED     if label(attn) in {REC, ABOVE} and label(mlp) in {NONE, DAMAGED}
+    REFUTED       if label(mlp) in {REC, ABOVE} and label(attn) in {NONE, DAMAGED}
+    REFUTED       if both in {REC, ABOVE}          # "not MLP neurons" is false; labeled BOTH
+    INDETERMINATE otherwise                        # NEITHER (both NONE) is labeled "interaction"; else PARTIAL
+H_artifact (weight-only, k = 1%; reported at all four k):
+    CANCELLED     if PC-ART J_round(synthetic) >= 0.4  # the instrument cannot see an artifact
+    REFUTED       if J_floor >= 0.7 and J_round >= 0.7
+    SUPPORTED     if J_floor < 0.4 or J_round < 0.4
+    INDETERMINATE otherwise
+Necessity (secondary): NECESSARY_k if label(comp_k) in {NONE, PART, DAMAGED}; NOT NECESSARY_k if WITHIN(comp_k, rl)
+GSM8K at 1% (only if G-GATE-GSM passed), for top-dare, top-rndE, top-rndT:
+    REPLICATES   same sign as MATH-500 and paired bootstrap 95% CI excludes 0
+    CONSISTENT   same sign, CI includes 0
+    CONTRADICTS  opposite sign, CI excludes 0
+```
+
+J_floor(k) = Jaccard(S_k by s, S_k by s'). J_round(k) = the mean over 20 redraws (seeds 60 to 79) of
+Jaccard(S_k by s, S_k by s*), where s* is computed from U* = Δ + uniform(−sp/2, +sp/2) per entry, with sp the
+spacing of the before value. U* is a draw of the float32 change consistent with the released bf16 values, if
+the RL run started from the bf16 base and rounded to nearest at release.
+
+Exploratory readouts, labeled as such: the layer histogram of S_k (the card's "near the output" claim: the
+share of S_1% in layers 24 to 31 against 0.25); the share of change energy in attention, norms, embeddings and
+LM head; the counts of unchanged, one-step and above-floor entries per family; accuracy among non-capped
+answers; mean output length per arm; format rates.
+
+### 6.4 Room to fire, checked before freeze 1
+
+| rule | can it fire? |
+|---|---|
+| H_local REFUTED via k_rec NONE | yes: top_3% touches 1.8% of parameters; its accuracy can sit at B |
+| H_local SUPPORTED | yes, after G-GATE: G ≥ 2.5δ (§6.2) |
+| H_diffuse both ways | yes: DARE can be DAMAGED (2410.09344) or match |
+| H_attention both ways | yes: `mlp` and `attn` partition 89% of parameters between them |
+| H_artifact both ways | the offline gate shows J_round < 0.4 on the synthetic rounding change and J = 1 on a planted large change; R1 repeats it at real shapes (PC-ART) |
+| DAMAGED | yes: a rescale of 1,000.7 on 0.1% of entries can break generation |
+
+### 6.5 Pre-mortem: failures and the response fixed now
+
+| failure | likely cause | response |
+|---|---|---|
+| G-INIT fails on pair 1 | the released base `main` is not the logged init `39ff1a89…`; or the released 3.1 weights do not descend from it | pair 1b (§3.8) |
+| G-INIT on pair 1b: neither candidate leaves ≥ 0.20 unchanged | RL started from another checkpoint; or RL training saved float32-derived weights with no bitwise ties | read the open-instruct launch script (§0.3 item 2); if it names another revision, run G-INIT on it (dated amendment, weight-only); else CANCELLED |
+| G-KNOWN misses | wrong task alias, wrong shots, a chat template applied, `pass_at_1_micro` read in place of `primary_score`, engine numerics | stop before S3; compare the olmes run with `07_PICKS/N13_MATH_TASK.md` line by line (task id, shots, stop sequences, no chat template, vLLM 0.11.0, the score field); one relaunch with the fix; a second miss → CANCELLED |
+| vLLM will not load Olmo3 (P-ENGINE) | version | older or newer release per §0.3 item 4; if none: HF `transformers` `generate` (pin from the RL card, ≥ 4.57.0) with batch 16; the arm list is then cut by the priority order (§9.7) |
+| the base ignores the `Answer:` format | base models do not follow instructions | boxed fallback already in the grader; format rate reported; the primary rule unchanged |
+| G-GATE fails on pair 1 | small gain or large σ | pair 2 (§3.7) |
+| G-GATE fails on pair 2 | +2.7 points published | CANCELLED; follow-up spec on IFEval (published gain +12.3, Table 15) |
+| DARE DAMAGED at every k | the rescale | a result for H_diffuse at these counts; DAREx-q is the follow-up |
+| `rndT` not constructible at k_rec | the top set holds more energy than the tail | labeled `rndT short`; rule unchanged |
+| throughput below 400 tok/s | KV cache of a 32-KV-head model | projection recomputed; arms cut by priority |
+| long or looping generations | damaged arms | damage screen (§6.3); cap C |
+| an instance dies mid-arm | capacity or reaper | the arm re-runs under a new attempt; partial banks are kept and not used |
+| HF download hangs | network | `HF_HUB_DOWNLOAD_TIMEOUT=60` and `retry_transport` (§9.2); a hang raises; relaunch |
+
+---
+
+## 7. Statistical plan
+
+- **Absolute accuracy**: Wilson score interval, 95%, z = 1.959964, n = 500 (MATH-500) or 1,319 (GSM8K).
+  Damaged arms stopped by the screen: Wilson on n = 20.
+- **Arm against arm**: difference in points; exact two-sided McNemar test (binomial on discordant problems,
+  p = 0.5); paired bootstrap 95% interval over problems (2,000 resamples, numpy `default_rng(0)`).
+- **Primary family for Benjamini–Hochberg at q = 0.05** (14 tests): top_k vs dare_k, top_k vs rndE_k, top_k vs
+  rndT_k at four k (12); `mlp` vs `attn` (1); `top_1%` vs `comp_1%` (1). Every other p-value is reported
+  unadjusted and labeled exploratory.
+- **Noise**: σ from the seed pairs (§0.5); δ = 2√2σ; the binomial upper bound 100·sqrt(p(1 − p)/500) is
+  reported beside it (2.24 points at p = 0.5).
+- **Random draws**: one draw per random arm; a second draw at 1% for `rndT` and `dare`; draw-to-draw
+  difference reported against δ.
+- **Effect against the strongest control**: every top_k is reported against the best of dare_k, rndE_k and
+  rndT_k at the same k, never against the base alone.
+- **Reported, whatever the outcome**: every arm's accuracy and interval, every label, every gate value with its
+  failing-input value.
+
+---
+
+## 8. Threats to validity
+
+| # | threat | effect on the result | mitigation |
+|---|---|---|---|
+| 1 | wrong pre-RL model (stage 3 against stage 2) | every neuron looks changed; the base line is wrong | G-INIT, weight-only, with the other candidate as failing input |
+| 2 | bf16 rounding sets the ranking | "most changed" means "crossed a rounding step" | H_artifact readouts; `topF_1%` if J_floor < 0.9; PC-ART |
+| 3 | energy alone | top_k beats random only because it holds more change energy (`06_CRITIC.md` N13 item 1.1) | `rndE_k` (count and energy), `rndT_k` (energy at natural scale) |
+| 4 | rescaling damage | `dare_k`, `rndE_k` break the model, so top_k looks special | DAMAGED label; H_local requires beating `rndT_k`, which is not rescaled |
+| 5 | format against mathematics | the base misses the `Answer:` line; the gain is format | boxed fallback; format rate per arm; accuracy among formatted answers |
+| 6 | termination | an arm recovers accuracy by stopping in time (the lesson of the public Qwen3.5 edit, `JOURNAL.md` 00:45 entry) | cap-hit share and length per arm; accuracy among non-capped answers |
+| 7 | σ underestimated for intermediate arms | false BEATS | BH-adjusted McNemar as a second condition; `top_1%_B` |
+| 8 | one random draw | one draw lands far from the typical random set | second draws at 1% |
+| 9 | grader errors | systematic mis-scoring of one arm's style | G-GRADER; manual check of 10 answers per model in the smoke; extraction modes recorded |
+| 10 | engine numerics | scores differ from the published protocol | G-KNOWN on real weights under the report's harness (vLLM 0.11.0); S-BAND for the study's harness (pair 1); one engine (vLLM 0.32.0) for every arm |
+| 11 | MATH-500 in the RL data | recall, not reasoning | the report's decontamination and random-reward control; GSM8K; stated |
+| 12 | tokenizer and template differ between base and RL | the base sees a different prompt | one tokenizer and template for all arms; ids asserted identical |
+| 13 | MLP and attention interact | neither `mlp` nor `attn` recovers while `id` does | labeled "interaction"; `comp_k` shows necessity |
+| 14 | embedding and LM-head changes are in no partial arm | an unassigned share | their energy share reported; gap between `id` and `mlp`, `attn` reported |
+| 15 | one stage pair, one model | scope | stated; replication is a follow-up |
+| 16 | budget overrun | arms parked | cap C, damage screen, stop rule, priority order |
+| 17 | the fp32 master weights are not released | the true sub-floor change is unknown | the sub-floor redraws bound its effect on the ranking; stated |
+
+---
+
+## 9. Runbook
+
+### 9.1 Infrastructure checklist (read before the first launch)
+
+- Read `.claude/skills/aws-pg/SKILL.md` and `infra/aws_pg/jobs/pipeline.py` (docstring). Run
+  `./infra/aws_pg/pg ps` (profile `fuelos`, region `us-east-1` are hard-coded in `infra/aws_pg/config.py`).
+- Work in worktree `../interp_research-n13`, branch `n13`. Never on the main worktree. Commit named files only.
+- Launch: `./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 s3://pg-lineage-769063704696/results/next_n13/<attempt>/steps.json" --no-weights --type g6e.2xlarge,g6e.4xlarge --s3-prefix results/next_n13/<attempt> --budget-min <1.3 × projected minutes> --json`.
+  `--no-weights`: Olmo-3 weights are not in the bucket; jobs download them from HF at pinned commits.
+- Watch: `./infra/aws_pg/pg watch results/next_n13/<attempt>`. Liveness: an instance ID from `pg ps` or an
+  artifact timestamp. Poll `out/<step>/.../metrics.json` with `aws s3 cp … --profile fuelos --region us-east-1`.
+  Never poll `job.log`.
+- Kill: `./infra/aws_pg/pg kill <instance-id>`. The reaper kills at budget + 10 min.
+- **Instance type.** `g6e.2xlarge` is enough in memory: 14.6 GB of weights and about 26 GB of KV cache on the
+  48 GB L40S. It is slow for this model. Olmo-3-7B has 32 key-value heads (no grouped-query attention), so the
+  cache costs 2 × 32 × 32 × 128 × 2 = 524,288 bytes per token and holds about 50,000 tokens. Decode is then
+  bound by memory traffic. A larger GPU would be faster, but `p5`/`p4de` are not used by this launcher
+  (aws-pg skill), and `g6e.4xlarge` has the same single L40S. So the plan stays on `g6e.2xlarge`, and wall-clock
+  is reduced by running two instances in parallel in S4. That does not change GPU-hours.
+- Cost and incidents go to `infra/aws_pg/operations/2026-11-<dd>_n13_<run>.md`, not to the journal.
+
+**S3 layout.** One attempt id per launch, never reused:
+`s3://pg-lineage-769063704696/results/next_n13/<attempt>/` with `<attempt>` ∈ {`s2setup-NN`, `s3gate-NN`,
+`s4armsA-NN`, `s4armsB-NN`, `s5pair2-NN`}, NN = 01 for the first launch and +1 for each relaunch. Under it:
+
+```
+steps.json                      # the pipeline manifest, uploaded before launch
+STATUS  job.log  heartbeat.jsonl
+out/pipeline_status.json        # rewritten by pipeline.py at every step transition
+out/r0_known/metrics.json  out/r0_known/samples.jsonl
+out/r1_rank/{init_id.json, weight_stats.json, ranking.npz, sets.json, controls.json, metrics.json}
+out/<step>/<arm>/<bench>/{generations.jsonl, samples.jsonl, metrics.json}     # bench in {math500, gsm8k}
+out/<step>/<arm>/build.json     # the arm-building audit (section 3.4)
+```
+
+Inputs that later launches read (asserted by sha256): `results/next_n13/s2setup-NN/out/r1_rank/ranking.npz` and
+`sets.json`; `studies/next/n13/thresholds.json` uploaded to `results/next_n13/<attempt>/inputs/`.
+
+### 9.2 NEW and REUSED code (to be verified against the tree at freeze 1)
+
+REUSED, checked to exist on `main` on 2026-11-05:
+
+| object | path | use |
+|---|---|---|
+| launcher | `infra/aws_pg/pg`, `infra/aws_pg/pg.py`, `infra/aws_pg/config.py` | every launch |
+| multi-step runner | `infra/aws_pg/jobs/pipeline.py` | one instance runs a manifest of steps |
+| HF environment | `infra/pg/humboldt_core.hf_setup` (sets `HF_HUB_DISABLE_XET=1`, `HF_HUB_DOWNLOAD_TIMEOUT=60`, calls `diff_harvest.hf_online_setup`) | first call in every job |
+| bounded transport retry | `infra/pg/mercator_core.retry_transport` | around `snapshot_download` |
+| problem hashing | `infra/pg/alwayson_edit.row_sha256` | `problems.json` |
+| last balanced box | `infra/pg/alwayson_edit.boxed_last` | extraction fallback |
+| in-job pinned install pattern | `infra/aws_pg/jobs/alwayson_edit.ensure_transformers` | pattern for the vLLM venv install |
+
+NEW (each with a `selfcheck()` on tiny tensors, run by the offline gate):
+
+| object | path | content |
+|---|---|---|
+| weights instrument | `infra/pg/n13_arms.py` | bf16 ordered integers, bit distance, spacing; Δ and its exactness count; s, s', components; S_k; c_k; rndT prefix; DARE masks; sub-floor redraws; PC-RANK and PC-ART; the builder of §3.1 with the G-HASH and G-MASK audits; per-tensor sha256 |
+| scoring | `infra/pg/n13_score.py` | prompt render and assertions; extraction; `math_verify` wrapper; Wilson; McNemar; BH; paired bootstrap; σ; damage screen |
+| jobs | `infra/aws_pg/jobs/n13_setup.py` (venv install of `vllm==0.32.0 math-verify==0.9.0` into `/opt/n13`; olmes at `5a51f502…` with `pip install -e ".[gpu]"` into `/opt/olmes`, whose `pip freeze` is banked because olmes also pulls `ai2-olmo` from a git `main`; downloads, hash checks), `n13_known.py` (R0: the olmes command of §6.1, then reads `primary_score`, banks samples and runs the derangement rescore), `n13_rank.py` (R1), `n13_gen.py` (one arm, one or two benchmarks, the loop of §2.5), `n13_dryrun.py` (offline gate) | |
+| manifests | `infra/aws_pg/steps/n13_<attempt>.json` | step lists |
+| analysis | `studies/next/n13/scripts/freeze_thresholds.py`, `verdict_n13.py` (with `--failing-input <gate>` for every gate), `figure_n13.py`, `samples_coverage.py`, `recount_n13.py` (for the independent reader) | laptop only, banked JSON in |
+
+### 9.3 The offline gate (laptop, no model forward, no download of weights)
+
+`python -m infra.aws_pg.jobs.n13_dryrun --out /tmp/<scratch>/n13_dry` prints one line per check and
+`N13_DRYRUN_OK` only when all hold. It runs in the local environment used by
+`infra/aws_pg/jobs/instruments_dryrun_e2.py` (CPU torch).
+
+1. **Stand-in weights.** A tiny random state dict with the real Olmo-3 parameter names: 4 layers, hidden 64,
+   MLP width 96 (384 neurons), 4 heads and 4 key-value heads, vocabulary 512, bf16. A stand-in "RL" = base
+   plus (a) 8 planted neurons with large multi-step changes, (b) one-step changes on 30% of all MLP entries,
+   (c) changes to attention and norms. A stand-in "stage 2" = base plus dense large changes everywhere.
+2. **Weights path.** G-INIT picks the stand-in base over the stand-in stage 2, and fails when given the stand-in stage 2. G-PARTITION passes and fails
+   on its failing input. The ranker recovers the 8 planted neurons at k = 8. PC-RANK passes and its failing
+   input fails. J_floor and J_round equal 1 on the planted large change and J_round < 0.4 on the synthetic
+   rounding change. Every arm of §3.2 is built at stand-in sizes; G-HASH and G-MASK pass, and each failing
+   input fails; `comp_k` + `top_k` reproduces `id`; DARE realized count within tolerance; `rndE` realized
+   energy within 5%; `rndT` reaches E(S_k), and its "short" branch fires on a stand-in where the top set holds
+   most energy. `sets.json` and `build.json` are written and read back.
+3. **Scoring path.** A fake engine object with `add_request`, `step`, `has_unfinished_requests` and
+   `abort_request` returns canned texts for 12 fabricated MATH-style problems: answer-line right, boxed-only
+   right, wrong, no answer, cap hit, and equivalent forms (`\frac{1}{2}` against `0.5`, `\dfrac`, `10.0` against
+   `10`, an interval, a degree sign). The loop writes `generations.jsonl`, `samples.jsonl` (one right and one
+   wrong example present) and rewrites `metrics.json` at least three times. The damage screen fires on a
+   fake arm with 16 of 20 cap hits and none correct, and not on a fake base. G-COMPLETE passes and fails.
+4. **Grader.** If `math-verify` 0.9.0 is in the local environment, G-GRADER's planted set (24 equivalent, 16
+   non-equivalent pairs, listed in `n13_score.PLANTED`) runs here. If not, it runs as the first CPU step of S2,
+   before any download, and S2 stops if it fails.
+5. **Statistics and verdict.** Wilson, McNemar, BH and bootstrap match hand-computed values on fixed inputs.
+   `freeze_thresholds.py` on fabricated gate banks writes `thresholds.json` with `room` true, and with `room`
+   false on banks where G = 2δ. `verdict_n13.py` on planted banks produces each of: H_local SUPPORTED,
+   H_local REFUTED (k_rec NONE), H_local REFUTED (dare within δ), H_diffuse SUPPORTED, H_attention SUPPORTED,
+   H_attention REFUTED, each CANCELLED branch of §6.1, and exits non-zero when a failing input does not fail.
+   The R0 reader of `n13_known.py`, on a fabricated olmes output directory, returns the aggregate
+   `primary_score` and stops on a directory that holds only `pass_at_1_micro`.
+6. **Figure.** `figure_n13.py` renders from the planted verdict file (PNG and PDF).
+7. **Manifests.** Every `steps.json` parses with `pipeline.py`'s parser; each arm appears once; the budget
+   projection function returns a number for the S2 measured rates.
+
+### 9.4 Sessions
+
+The first line of every status report is the run/unrun/parked count over the full roster: 31 MATH-500 arm runs
+(30 unconditional, 1 conditional), 11 GSM8K arm runs, R0, R1, the smoke.
+
+**S1 — build and freeze 1 (laptop).** Create the worktree. Re-read §0.3 item 1 at olmes `5a51f502…` and record
+the 3.1 repo facts of §0.3 item 9 in §0.2. Write the NEW code. Run the offline gate to `N13_DRYRUN_OK`. Verify each REUSED line against the tree. Commit
+named files; tag `n13-freeze-1`; record tag, SHA and UTC in §0. Write `studies/next/n13/STATE.md`.
+
+**S2 — setup, known number, ranking, smoke (one launch, `s2setup-01`, about 3.8 to 5.0 GPU-h).** Steps:
+1. `setup`: the two venv installs (`/opt/n13`, `/opt/olmes`); G-GRADER if not run offline; downloads of base
+   `main`, `stage2-step47684` and 3.1 RL `main` with hash checks.
+2. `r0_known` (**the first GPU run, one known number**): olmes `minerva_math::olmes:n4:v2` on base `main` with
+   vLLM 0.11.0, with that task's own prompt, shots, decoding and scorer (the command of §6.1). G-KNOWN.
+   Samples: 5 right, 5 wrong.
+3. `r1_rank` (CPU on the instance): G-PARTITION; G-INIT; Δ; the weight statistics; s, s'; S_k; PC-RANK; PC-ART;
+   J_floor, J_round at all k; c_k, m_k, DARE masks' realized counts; the per-tensor sha256 of every arm
+   (built once, then discarded); `sets.json`. Then `stage2-step47684` is deleted from disk.
+4. `smoke`: `base` and `rl`, MATH-500 problems 0–19, seed set A, cap 16,384; tokens per second; peak RSS;
+   free disk.
+
+The executor then, before S3: opens the smoke samples and writes in `studies/next/n13/JOURNAL.md` the answers
+to (a) is the input what §2.2 says, (b) is the output in the expected format, (c) is the scored quantity what
+the model produced, with 10 answers per model read in full. Decides C by the rule of §2.3. Recomputes the
+budget projection from the measured tokens per second and lengths. Writes `STATE.md`.
+
+**S3 — gate (one launch, `s3gate-01`, about 4.1 to 6.2 GPU-h).** Steps: `base` (from HF files, seed A), `rl`
+(from HF files, seed A), `zero` (seed B), `id` (seed B), each on MATH-500 and GSM8K. Then, on the laptop:
+G-HASH, G-COMPLETE, G-GATE, G-ID, S-BAND (pair 1), G-GATE-GSM; `freeze_thresholds.py`; commit `thresholds.json`; tag
+`n13-freeze-2`. If G-GATE fails: launch pair 2's S2 and S3 equivalents under `s5pair2-NN` (§3.7).
+
+**S4 — arms (two launches in parallel, `s4armsA-01` and `s4armsB-01`).** Each step is one arm; the order within
+each manifest is the priority order. GSM8K runs in the same engine load for the arms of §3.3.
+
+| priority | instance A | instance B |
+|---|---|---|
+| P1 (decisive at 1%) | `top_1%` (+GSM8K), `dare_1%` (+GSM8K) | `rndE_1%` (+GSM8K), `rndT_1%` (+GSM8K) |
+| P2 (H_attention) | `mlp` (+GSM8K) | `attn` (+GSM8K) |
+| P3 (the top-k curve) | `top_3%`, `top_0.3%`, `top_0.1%` | `rndE_3%`, `rndT_3%` |
+| P4 (controls at other k) | `dare_3%`, `dare_0.3%`, `dare_0.1%` | `rndE_0.3%`, `rndT_0.3%`, `rndE_0.1%`, `rndT_0.1%` |
+| P5 (necessity) | `comp_1%` (+GSM8K), `comp_3%` | `comp_0.3%`, `comp_0.1%` |
+| P6 (spread) | `rnd0_1%`, `top_1%_B`, `dare_1%_d2` | `rndT_1%_d2` |
+| P7 (conditional) | — | `topF_1%` if J_floor(1%) < 0.9 |
+
+Instance A has 14 steps; instance B has 12, or 13 with the conditional arm. While they run, the executor opens the first finished
+`samples.jsonl` of each instance and records the three answers of S2 in the journal. This does not change any
+rule.
+
+**S5 — unblind once, close (laptop).** Run `verdict_n13.py` once on the complete banks (or on the banks at the
+stop rule, with parked arms listed). Run `figure_n13.py`, `samples_coverage.py`. Write the claims record and
+the registry. Then an independent reader, a model other than the executor (repo Provenance rule 3), recounts
+the numbers that matter with `recount_n13.py` and writes `studies/next/n13/READ_n13.md`. The result document
+is written after that read.
+
+A session ends only at a launch boundary and only after `STATE.md` holds: the run/unrun/parked counts, open
+instance IDs, the exact next action, and the resume steps.
+
+### 9.5 Blind protocol
+
+- Thresholds and the cap are frozen (freeze 2) before any arm runs.
+- During S4 the executor reads samples and `metrics.json` status fields, not arm-against-arm comparisons.
+  No rule, arm or order changes after the first arm's accuracy is written.
+- `verdict_n13.py` runs once. A rule found wrong afterwards gets a dated exploratory deviation in the journal;
+  the frozen rule still decides.
+
+### 9.6 Journal and handoff
+
+`studies/next/n13/JOURNAL.md` starts at the first launch: one line per milestone (date, what changed, why, what
+is open). The author's prior (§1.5) is copied into it before S3. Never backfilled. `STATE.md` is the handoff
+file. Infrastructure and cost go to `infra/aws_pg/operations/`.
+
+### 9.7 Budget and the stop rule
+
+Assumptions, each marked. Throughput is my estimate, not a sourced number: about 800 output tokens per second
+for vLLM on one L40S for this model (from the KV-cache size in §9.1; `04_PRACTICAL.md` §0 assumed 2,500 for a
+generic 7B, which does not account for 32 key-value heads); the low case is 500. Mean output lengths are
+assumptions. For pair 1 (3.1): 2,500 tokens on MATH-500 and 940 on GSM8K. These are the first registration's
+1,600 and 600 (set for 3.0) times 1.56, the ratio of the end-of-run training-rollout lengths of 3.1 and 3.0
+(12,756 against 8,181 tokens, §0.2; the 3.1 restart run gives 1.31). No MATH-500 length is published for either
+model, so the 3.1 lengths are to verify at run time: S2 measures lengths and throughput and the projection is
+redone before S3. R0: 20,000 generations at a mean of 250 tokens (an assumption; the cap is 1,024 and a blank line
+ends a sample), 5.0 M tokens, at the same throughput figures.
+
+| launch | runs | answers | output tokens | GPU-h at 800 tok/s | GPU-h at 500 tok/s |
+|---|---|---|---|---|---|
+| S2 setup, R0, R1, smoke | 1 instance; R0 (one olmes load), R1, 2 smoke loads | 20,000 R0 generations; 40 smoke | 5.0 M (R0); smoke small | 3.8 | 5.0 |
+| S3 gate | 4 loads | 2,000 MATH-500 + 5,276 GSM8K | 5.0 M + 5.0 M | 4.1 | 6.2 |
+| S4 arms | 2 instances, 27 loads | 13,500 MATH-500 + 9,233 GSM8K | 33.8 M + 8.7 M | 17.6 | 26.5 |
+| **total** | 34 loads | 50,049 | 57.4 M | **25.5** | **37.7** |
+
+S2 is the first registration's 1.8 and 2.0 GPU-h (setup, R1, smoke) plus R0: 5.0 M tokens at the throughput, 10
+minutes for the olmes venv (an assumption) and 5 minutes for its engine load, so 2.0 and 3.0 GPU-h. Load overhead
+is 5 minutes per arm (build, write 14.6 GB, start the engine). Instance setup is about 20 minutes (venv install,
+two 14.6 GB downloads). If MATH-500 and GSM8K answers are 25% longer than assumed, the totals become about 30 and
+45. At the low throughput the projection (37.7, or 45 with longer answers) is above the 35 GPU-h ceiling, and the
+stop rule parks the last steps of each manifest, which are the lowest priorities. For pair 1b, with the first registration's
+lengths (1,600 and 600) and R0 included, the totals are about 19 and 27 GPU-h.
+**Target: 20 to 25 GPU-h. Ceiling: 35 GPU-h.** Both are unchanged by the amendment; the pair 1 projection lies
+above the target.
+
+Stop rule. Before each launch the executor checks that spent GPU-h (the sum of instance uptimes, recorded in
+the operations note) plus the launch's projection stays ≤ 35. Each launch gets an allowance, its share of what
+remains, written into `steps.json`; `--budget-min` is set to that allowance. Before each step, the job compares
+its own elapsed time plus the step's projection (from the measured tokens per second and lengths) with the
+allowance. A step that would exceed it is PARKED, with every later step in that manifest. The verdict runs on
+what exists. A comparison whose arms are parked is INDETERMINATE and listed.
+
+Pair 2, if it runs, starts with whatever remains under 35 after pair 1's S2 and S3 (about 7.9 to 11.2 GPU-h
+spent). Think answers are longer, so fewer arms fit. The priority order decides which.
+
+---
+
+## 10. Artifacts
+
+### 10.1 Samples, at a fixed path beside each `metrics.json`
+
+S3: `results/next_n13/<attempt>/out/<step>/<arm>/<bench>/samples.jsonl`. Local mirror after each launch:
+`studies/next/n13/results/<attempt>/<arm>/<bench>/samples.jsonl`, next to that arm's `metrics.json`.
+
+Each file holds, for that arm and benchmark:
+- problems 0, 1 and 2: the same three items through every arm;
+- the lowest-index problem scored right and the lowest-index problem scored wrong;
+- one cap-hit answer, if any;
+- for R0: 5 right and 5 wrong.
+
+Each row: arm, pair, benchmark, problem index, `unique_id`, the prompt exactly as the model saw it (text, number
+of tokens, first and last 20 ids), the full generated text, `n_new`, `cap_hit`, `finish_reason`, extraction
+mode, the extracted answer, the gold, the `math_verify` result, the score, the answer line's summed
+log-probability and its exponential, the mean token log-probability, the seed. `generations.jsonl` holds every
+answer with the same fields, for the recount.
+
+`studies/next/n13/results/SAMPLES_COVERAGE.md` lists every arm × benchmark of the roster as present or
+PENDING. No number from an arm is written down before its samples were opened (§9.4).
+
+### 10.2 Registry and records
+
+- `studies/next/n13/REGISTRY.md`: every number and figure → generating script, input sha256, CONFIRMATORY
+  (the rules of §6.3) or EXPLORATORY (§6.3 last paragraph, σ_mid, layer histograms).
+- `studies/next/n13/CLAIMS.md`: one line per load-bearing claim, with ID and status; prose cites the ID.
+- `verdict_n13.json`: every gate with its value and its failing input's value; `three_numbers`; every arm's
+  accuracy, Wilson interval, label, counts, format rates, mean length, cap-hit share; every comparison with
+  difference, McNemar p, BH-adjusted p, bootstrap interval; the hypothesis verdicts; parked arms.
+- Regenerate every figure and table after any correction.
+
+### 10.3 The picture
+
+One chart. MATH-500, pair 1 (or pair 1b or pair 2 if it ran instead).
+
+- x axis: k, as a percent of MLP neurons, log scale, ticks 0.1, 0.3, 1, 3, then a separate tick "all MLP"
+  for `mlp`, and after a gap a separate tick "attention + norms" for `attn`.
+- y axis: absolute MATH-500 accuracy in percent, 0 to 100.
+- One line per arm type: `top_k`, `comp_k`, `rndE_k`, `rndT_k` (each point annotated with m_k), `dare_k`.
+  Each point has its Wilson 95% bar. Damaged arms are drawn as × at their screen accuracy.
+- Horizontal lines: `base` (B) and `rl` (L), seed set A, with their Wilson bands shaded; seed-B readings
+  (B', L') as thin lines. A thin dotted line at H, labeled "halfway (frozen rule)".
+- Title: the finding, one sentence, filled at closeout. Caption: n = 500, one sample per problem, temperature
+  0.6, top-p 0.95, cap C, seed set A, grader `math-verify` 0.9.0, the before and after commits. Footer: attempt
+  IDs, commit, `figure_n13.py`, sha256 of `verdict_n13.json`.
+- `studies/next/n13/figures/fig_n13.png` and `.pdf`, rendered from `verdict_n13.json` only.
+
+GSM8K and the weight statistics go in tables, not in a second chart.
+
+---
+
+## 11. Prediction grid and results template (filled at unblinding, whatever the result)
+
+| item | prediction or rule | observed | verdict |
+|---|---|---|---|
+| G-INIT | `main` is the init (pair 1: hash check against `39ff1a89…` and the share comparison) | | |
+| G-KNOWN | base Minerva MATH (`minerva_math::olmes:n4:v2`, `primary_score`) within 1.6 points of 40.0 | | |
+| S-BAND (pair 1) | L' within [81.5, 96.7] (prior: L 80 to 92) | | |
+| G-GATE | G ≥ 5√2σ (prior: G 15 to 35 points) | | |
+| G-ID | \|L − L'\| ≤ 3√2σ | | |
+| unchanged share of MLP entries | prior 0.4 to 0.9 | | |
+| H_artifact | J_floor, J_round at 1% | | |
+| k_rec | | | |
+| H_local | §1.3 | | |
+| H_diffuse | §1.3 | | |
+| H_attention | §1.3 | | |
+| necessity at k_rec | | | |
+| GSM8K at 1% | | | |
+
+| arm | acc (%) | Wilson 95% | label | cap-hit share | `answer_line` share | mean tokens |
+|---|---|---|---|---|---|---|
+| base-A, rl-A, zero-B, id-B | | | | | | |
+| top_k, comp_k, rndE_k (c_k), rndT_k (m_k), dare_k × 4 k | | | | | | |
+| mlp, attn, rnd0_1%, top_1%_B, second draws, topF_1% | | | | | | |
+
+---
+
+## 12. References
+
+Every claim in this file with a URL is listed in §0.4 with its read level. The Olmo 3 facts are from
+https://arxiv.org/abs/2512.13961 (HTML read 2026-11-05), the model cards at https://huggingface.co/allenai/Olmo-3-1025-7B,
+https://huggingface.co/allenai/Olmo-3.1-7B-RL-Zero-Math, https://huggingface.co/allenai/Olmo-3-7B-RL-Zero-Math,
+https://huggingface.co/allenai/Olmo-3-7B-Think-DPO and
+https://huggingface.co/allenai/Olmo-3-7B-Think, and the HF API reads of §0.2. The Minerva MATH task, the 3.1 init and
+the published RL-Zero numbers are from `studies/next/07_PICKS/N13_MATH_TASK.md`, which cites
+https://github.com/allenai/olmes at `5a51f502d463b8cdc4a2dcad7d7096c41ff1197e` and the W&B project
+`ai2-llm/Olmo-3-7B-RL-Zero`. Packages: https://pypi.org/project/vllm/0.32.0/,
+https://pypi.org/project/math-verify/0.9.0/.
