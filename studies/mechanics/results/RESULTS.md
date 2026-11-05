@@ -1,6 +1,6 @@
 # MECHANICS: Results
 
-Status: **closed for screen run 1, 2026-11-04 14:45 CST (20:45Z)**, after the independent read (`results/screen/1/read/READ_mechanics.md`, every frozen number reproduced, 0 disagreements on 174,700 repeat flags) and the discovery pass (`results/screen/1/discovery/DISCOVERY_mechanics.md`, exploratory). Every number resolves to `results/screen/1/verdict_mechanics.json`, the bank beside it, or the read's and the discovery's JSON files named here. The frozen rules and the post-unblinding records are in `SPEC_mechanics.md`. A null is stated in the same register as a positive. Intervals are 95 percent bootstraps over neurons (2,000 draws, seed 0; the read's seeds 1 and 2 agree).
+Status: **closed for screen run 1, 2026-11-04 14:45 CST (20:45Z)**, after the independent read (`results/screen/1/reads/READ_mechanics.md`, every frozen number reproduced, 0 disagreements on 174,700 repeat flags) and the discovery pass (`results/screen/1/discovery/DISCOVERY_mechanics.md`, exploratory). Every number resolves to `results/screen/1/verdict_mechanics.json`, the bank beside it, or the read's and the discovery's JSON files named here. The frozen rules and the post-unblinding records are in `SPEC_mechanics.md`. A null is stated in the same register as a positive. Intervals are 95 percent bootstraps over neurons (2,000 draws, seed 0; the read's seeds 1 and 2 agree).
 
 ## The run
 

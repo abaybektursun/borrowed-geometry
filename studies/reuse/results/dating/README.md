@@ -1,0 +1,1 @@
+Moved on 2026-11-04 (consolidation phase 1, `studies/neurons/CONSOLIDATION_2026-11-04.md`): the failing-input grids (`failing_input_*/GRID*.md`) to `../../archive/results/dating/`, the failing-input verdicts staying here; `read/`, `recount_fable.txt`, `recount_fable_5b.txt` to `reads/`.

@@ -1,0 +1,1 @@
+Moved on 2026-11-04 (consolidation phase 1, `studies/neurons/CONSOLIDATION_2026-11-04.md`): `review2/` to `../archive/results/review2/`; `REVIEW_edit.md` to `edit/reads/`; `REVIEW_alwayson.md`, `read/`, `recount_fable.txt` to `reads/`.

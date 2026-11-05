@@ -37,7 +37,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--items", default=str(INST / "inputs/e3r_items.json"))
     ap.add_argument("--corpus", default=str(JB.BB.CORPUS))
-    ap.add_argument("--settings", default=str(REPO / "infra/pg/settings/anthropic_sonnet55_high.json"))
+    ap.add_argument("--settings", default=str(REPO / "infra/pg/settings/anthropic_opus55_high.json"))
     ap.add_argument("--out", default=str(INST / "results/e3r"))
     a = ap.parse_args()
     assert WINDOW == (64, 16), WINDOW

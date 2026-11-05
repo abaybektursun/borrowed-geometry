@@ -671,6 +671,8 @@ Side O* and the mean of the two sides follow the same order (`verdict_e1.json` `
 
 ## §14, filled once (2026-11-04 00:50 CST, 06:50Z; one row per rule; "predicted" is the row of §14 or the amendment that replaced it; E2's rows carry both the frozen gate's outcome and amendment 39's)
 
+Rows E2 R1 to R6 and E4 R2 corrected on 2026-11-04 (consolidation phase 1) to carry errata E2-a, E2-e, E2-j and E4-a; the rest of the table is as filled.
+
 | rule | predicted | outcome | reading |
 |---|---|---|---|
 | E0 R0 | low − deep 0.30 [0.10, 0.50] | gate coh failed (same-token 20 of 30); exploratory 0.197 [0.133, 0.259] | cancelled |
@@ -683,18 +685,18 @@ Side O* and the mean of the two sides follow the same order (`verdict_e1.json` `
 | E1 R4 | r 0.6 [0.3, 0.85], slope 0.7 | own r 0.77, slope 0.44; members r 0.29, predicted ≈ 0 | own landed; members missed |
 | E1b R5 gemma-3-4b-pt | G(mean) 0.08; holds | G(mean) 0.005 [−0.026, 0.042] | no term to remove (H_model refuted) |
 | E1b R5 Qwen3-4B-Base | G(mean) 0.06; holds | G(mean) 0.002 [−0.000, 0.005] | no term to remove |
-| E2 R1 (positive control) | R_E 0.30 → read | 0.317 [0.247, 0.383]; frozen room gate failed on its cut clause | cancelled (frozen); read (am. 39) |
-| E2 R2 (recipe) | Q 0.85 → not separated | 0.80 [0.61, 1.04] | not separated (am. 39) |
-| E2 R3 (product) | 0.10 → holds | −0.053 [−0.127, +0.023] | not separated (am. 39); predicted holds, missed |
-| E2 R4 (direction) | 0.15 → refuted | +0.010 [−0.057, +0.073] | not separated (am. 39); predicted refuted, missed |
-| E2 R5 (dose) | monotone | 0.090 < 0.253 < 0.377 | holds (am. 39) |
-| E2 R6 (match) | 0.05 → not separated | −0.013 [−0.083, +0.050] | not separated (am. 39); the sign against H_match |
+| E2 R1 (positive control) | R_E 0.30 → read | 0.317 [0.247, 0.383]; frozen room gate failed on its cut clause | cancelled (frozen); read (am. 39, exploratory) |
+| E2 R2 (recipe) | Q 0.85 → not separated | 0.80 [0.61, 1.04] | not separated (am. 39, exploratory) |
+| E2 R3 (product) | 0.10 → holds | R_P64 − max(R_D, R_A) −0.053 [−0.127, +0.020] (erratum E2-j) | not separated (am. 39, exploratory); predicted holds, missed |
+| E2 R4 (direction) | 0.15 → refuted | +0.010 [−0.057, +0.073] | not separated (am. 39, exploratory); predicted refuted, missed |
+| E2 R5 (dose) | monotone | 0.090 < 0.253 < 0.377 | R monotone; the collateral clause of H_dose refuted, R per unit loss rising 10.6, 31.0, 32.2 (am. 39, exploratory, erratum E2-e) |
+| E2 R6 (match) | 0.05 → not separated | −0.013 [−0.083, +0.050] | not separated (am. 39, exploratory); the sign against H_match |
 | E3 ceiling | ARI(s0, s1) 0.35 above null | 0.645 [0.615, 0.696] against 0.062 | passes |
 | E3 R1 (input vs token) | +0.03 → not separated | −0.004 [−0.040, +0.024] | not separated (Ward +0.155, exploratory) |
 | E3 R2 (held-out) | +0.05 → not separated | −0.117 [−0.142, −0.093] | refuted |
 | E3 R3 (reader) | am. 33: −0.05 → not separated | −0.154 [−0.193, −0.115] | driver sets less readable |
 | E4 R1 (exploratory) | r 0.5 → holds | 0.808 [0.759, 0.849] | holds (exploratory) |
-| E4 R2 (exploratory) | slope contains 1.45 | 0.040 + 1.553 [1.453, 1.671] s | does not generalize by 0.003 (exploratory) |
+| E4 R2 (exploratory) | slope contains 1.45 | 0.040 + 1.553 [1.453, 1.671] s | under zero the slope clause flips with the seed (seed 1 [1.449, 1.679]); under the mean value the fit generalizes on three seeds (exploratory, erratum E4-a) |
 
 ## Errata after the independent read of E2 and E4 (2026-11-04 01:00 CST, 07:00Z; `results/e2/read/READ_e2.md`, `results/e4/read/READ_e4.md`; every banked number reproduced, every repetition flag, onset and cut flag rebuilt by the reader's own detector on all 2,700 answers; the corrections bind the Results)
 
