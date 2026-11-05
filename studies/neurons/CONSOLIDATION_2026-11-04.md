@@ -94,15 +94,17 @@ The refactor's own gate, before any new study uses the library: every committed 
 
 One name each, fixed in `GLOSSARY.md`; the second column is what the live documents say now and will stop saying.
 
+2026-11-04, phase 0: the table now uses the plain-English names of the walkthrough page where it has one (main inputs, always-on neurons, fake two-neuron pole, two halves of one cluster, reuse score), as `GLOSSARY.md` fixes them; the always-on neurons' definition carries the correction that the members that act are a few dozen mid-layer outliers.
+
 | the name | retired synonyms | the definition, in one sentence |
 |---|---|---|
 | pole | neuron sign | one neuron read at one sign of its activation |
-| cluster | job, task, role | a group among a pole's 50 strongest passages as the clustering model split them |
-| input set | drivers, main inputs, contributors, D′ | the 50 earlier-layer neurons with the largest attribution to the pole on a cluster's passages, after the outlier exclusion |
-| outlier set | high-background set, always-on neurons, B_t | the top 1 percent of earlier-layer neurons by mean activation over ordinary text (the global rule; a within-layer variant is named when used) |
-| two-neuron reference | fake pole, planted pair, null, two-neuron null | one neuron's output plus a weighted output of an unrelated neuron, read as a pole with two clusters |
-| split-cluster reference | ceiling, same-cluster halves | one cluster split into two halves sharing no document |
-| dependence ratio | reuse ratio, I, cross over own | the pole's fall on one cluster when another cluster's input set is written, over the fall when its own is |
+| cluster | job, task, role, region | a group among a pole's 50 strongest passages as the clustering model split them |
+| main inputs | drivers, input set, contributors, D′ | the 50 earlier-layer neurons with the largest attribution to the pole on a cluster's passages, after the outlier exclusion |
+| always-on neurons | high-background set, outlier set, B_t | the top 1 percent of earlier-layer neurons by mean activation over ordinary text (the global rule; a within-layer variant is named when used); the members that act are a few dozen mid-layer outliers |
+| fake two-neuron pole | two-neuron reference, planted pair, null, two-neuron null | one neuron's output plus a weighted output of an unrelated neuron, read as a pole with two clusters |
+| two halves of one cluster | split-cluster reference, ceiling, same-cluster halves | one cluster split into two halves sharing no document |
+| reuse score | dependence ratio, reuse ratio, I, cross over own | the pole's fall on one cluster when another cluster's main inputs are written, over the fall when its own are |
 | written value | ablation value, replacement | what is written into a replaced neuron: mean, zero, median or resample |
 | birth | dating | the first checkpoint where a cluster's median activation reaches the pole's 99.9th percentile and does so again at the next |
 | scale | s, q999 | a pole's 99.9th percentile of absolute activation over the corpus |
