@@ -693,11 +693,12 @@ def test_judge_records_drop_every_context_in_an_exemplar_window(bank, tmp_path):
 
 
 def test_negative_pole_shows_the_neurons_vocabulary_swapped(bank, tmp_path):
-    """vocab.json holds the neuron's positive write direction; the negative pole's prompt shows the
-    neuron's suppressed items as promoted (sign flipped) and its promoted items as suppressed."""
+    """vocab.json is per pole and its "-" entry is already the sign flip (JOURNAL 2026-10-25, F41); the negative
+    pole's prompt shows the neuron's ("+" entry's) suppressed items as promoted (sign flipped) and its promoted
+    items as suppressed."""
     corpus, _ = bank
     harvest = F.build_harvest(tmp_path / "h", corpus, n_layers=4, n_neurons=8, poles=["L03N7-", "L03N7+"])
-    vocab = NV.read_json(harvest / "poles" / "vocab.json")["L03N7-"]
+    vocab = NV.read_json(harvest / "poles" / "vocab.json")["L03N7+"]
     (tmp_path / "p.json").write_text(json.dumps(["L03N7-", "L03N7+"]))
     NE.main(["prepare", "--harvest", str(harvest), "--corpus", str(corpus), "--out", str(tmp_path / "o"),
              "--batch", "v", "--roles", "explainer", "--poles", str(tmp_path / "p.json"), "--model", "test-model"])

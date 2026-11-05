@@ -91,10 +91,14 @@ def build_harvest(out: Path, corpus: Path, *, n_layers: int = 2, n_neurons: int 
         "started_utc": started_utc, "finished_utc": started_utc, "topk_K": K}))
     (out / "poles").mkdir(exist_ok=True)
     (out / "poles" / "poles.json").write_text(json.dumps(list(poles)))
-    (out / "poles" / "vocab.json").write_text(json.dumps({
-        p: {"promoted": [[w, round(1.0 - 0.05 * i, 3)] for i, w in enumerate(WORDS[:10])],
+    plus = {"promoted": [[w, round(1.0 - 0.05 * i, 3)] for i, w in enumerate(WORDS[:10])],
             "suppressed": [[w, round(-0.5 + 0.02 * i, 3)] for i, w in enumerate(WORDS[10:20])]}
-        for p in poles}))
+    minus = {"promoted": [[w, -s] for w, s in plus["suppressed"]], "suppressed": [[w, -s] for w, s in plus["promoted"]]}
+    # per pole, the "-" entry the flip of the "+" entry, as the harvest writes it (JOURNAL 2026-10-25, F41); both poles of
+    # every listed neuron, as in the real files, because pole_vocab checks a "-" entry against its "+" entry
+    neurons = sorted({parse_pole(p)[:2] for p in poles})
+    (out / "poles" / "vocab.json").write_text(json.dumps({
+        pole_id(layer, n, s): (plus, minus)[s] for layer, n in neurons for s in (0, 1)}))
     return out
 
 

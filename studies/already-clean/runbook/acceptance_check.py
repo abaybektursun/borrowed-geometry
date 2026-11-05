@@ -94,10 +94,10 @@ def main(study, explain, harvest, out):
         r = subprocess.run(["sips", "-g", "pixelWidth", "-g", "pixelHeight", str(W5 / f"figures/png/{f}.png")], capture_output=True, text=True).stdout
         dims[f] = tuple(int(x) for x in re.findall(r"pixel(?:Width|Height): (\d+)", r))
     square = [f for f, d in dims.items() if d and d[0] == d[1]]
-    f4 = (W5 / "figures/F4_births.svg").read_text(); nulls = {"F1": "dashed" in (W5 / "figures/F1_audit_classes.svg").read_text(), "F4": "null (§6.4" in f4, "F5": "H_SP if lower" in (W5 / "figures/F5_parent_test.svg").read_text()}
+    f4 = (W5 / "figures/F4_births.svg").read_text(); nulls = {"F1": "dashed" in (W5 / "figures/F1_audit_classes.svg").read_text(), "F4": "chance level (black line on each bar)" in f4, "F5": "H_SP if lower" in (W5 / "figures/F5_parent_test.svg").read_text()}
     add("§10 figures F1–F6: PNG for review, PDF for the paper; title states the finding; null drawn on the panel",
         "PASS" if svg_ok and pdf_ok and png_ok and not square and all(nulls.values()) else "SUBSTANCE",
-        f"svg with footer sha {msha}: {svg_ok}; pdf: {pdf_ok}; png: {png_ok}, sizes {dims} (none square-cropped: {not square}); nulls drawn: F1 essay reference {nulls['F1']}, F4 §6.4 band {nulls['F4']}, F5 rule lines {nulls['F5']}; F3 and F6 have no defined null (descriptive panel, gallery)")
+        f"svg with footer sha {msha}: {svg_ok}; pdf: {pdf_ok}; png: {png_ok}, sizes {dims} (none square-cropped: {not square}); nulls drawn: F1 essay reference {nulls['F1']}, F4 chance level of random same-size groups (runbook/f4_births.py, 2026-11-05 retag) {nulls['F4']}, F5 rule lines {nulls['F5']}; F3 and F6 have no defined null (descriptive panel, gallery)")
 
     # §10 code and prompts
     man_x = json.load(open(X / "manifest.json")); prompts_dir = E / "infra/pg/neurons_prompts"

@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import shutil
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -108,14 +109,18 @@ def test_single_token_suppressor():
 
 
 def test_pole_vocab_flips_the_negative_pole_and_the_suppressor_flag_follows():
-    """vocab.json is the neuron's positive write direction (DATA_CONTRACT §6). A neuron that strongly
-    promotes "a" makes its negative pole a single-token suppressor of "a"."""
+    """vocab.json is per pole: the "-" entry is already the sign flip of the "+" entry (JOURNAL 2026-10-25, F41), and
+    pole_vocab returns the file's own entry. A neuron that strongly promotes "a" makes its negative pole a single-token
+    suppressor of "a". A "-" entry that is not the flip (the per-neuron layout) is refused."""
     neuron = {"promoted": [["a", 0.9], ["c", 0.2]], "suppressed": [["b", -0.3]]}
-    vocab = {"L35N7+": neuron, "L35N7-": neuron}
+    flipped = {"promoted": [["b", 0.3]], "suppressed": [["a", -0.9], ["c", -0.2]]}
+    vocab = {"L35N7+": neuron, "L35N7-": flipped}
     assert NV.pole_vocab(vocab, "L35N7+") == neuron
-    assert NV.pole_vocab(vocab, "L35N7-") == {"promoted": [["b", 0.3]], "suppressed": [["a", -0.9], ["c", -0.2]]}
+    assert NV.pole_vocab(vocab, "L35N7-") == flipped
     assert not NV.single_token_suppressor(NV.pole_vocab(vocab, "L35N7+"))
     assert NV.single_token_suppressor(NV.pole_vocab(vocab, "L35N7-"))
+    with pytest.raises(ValueError, match="not the sign flip"):
+        NV.pole_vocab({"L35N7+": neuron, "L35N7-": neuron}, "L35N7-")
 
 
 def test_a_nan_or_missing_probe_value_raises_naming_text_and_pole(tmp_path):
@@ -1014,10 +1019,17 @@ def test_w5_metrics_carry_every_number_the_figures_cite(w5_bank):
     assert q2["center_birth_curve"] == NV.CENTER_NOT_COMPUTED
 
 
-def test_figures_render_to_scale_from_metrics_alone(w5_bank, tmp_path):
-    paths = FG.build(w5_bank, tmp_path / "figures")
+def test_figures_render_to_scale_from_metrics_alone(tmp_path, monkeypatch):
+    """Since 2026-11-05 F4 adds the chance level of random same-size groups, computed on the seventh unblind run
+    (studies/already-clean/runbook/f4_births.py), so the figures are drawn from that run's metrics.json: the local bank
+    copy the script reads. Run as `--unblind bank/w5`, the F4 written equals the committed one byte for byte."""
+    (tmp_path / "bank" / "w5" / "verdict").mkdir(parents=True)
+    shutil.copy(FG.load_f4_births().METRICS, tmp_path / "bank" / "w5" / "verdict" / "metrics.json")
+    monkeypatch.chdir(tmp_path)
+    unblind = Path("bank/w5")
+    paths = FG.build(unblind, Path("figures"))
     assert [p.name for p in paths] == [f"{n}.svg" for n in FG.FIGURES]
-    source = str(w5_bank / "verdict" / "metrics.json")
+    source = "bank/w5/verdict/metrics.json"
     texts = {}
     for p in paths:
         root = ET.fromstring(p.read_text(encoding="utf-8"))           # well-formed SVG
@@ -1028,23 +1040,26 @@ def test_figures_render_to_scale_from_metrics_alone(w5_bank, tmp_path):
         if p.stem in ("F1_audit_classes", "F2_strong_rates", "F4_births", "F5_parent_test"):
             h0, v0 = max(bars, key=lambda b: b[1])                       # one scale per figure (heights to 0.01 px)
             assert bars and all(abs(h - v * h0 / v0) <= 0.01 for h, v in bars), p.stem
-    m = NV.read_json(w5_bank / "verdict" / "metrics.json")
+    m = NV.read_json(source)
     one = m["q1"]["O7"]["fractions"]["ONE"]
     assert f"O7 {100 * one['p']:.1f}%" in texts["F1_audit_classes"]
     pu = m["q2"]["p_u"]
     assert f"p_u = {pu['point']:.3f} [{pu['ci95'][0]:.3f}, {pu['ci95'][1]:.3f}]: {pu['rule']}" in texts["F5_parent_test"]
-    assert "Main clusters are born at median T_1, non-main clusters at median T_4" in texts["F4_births"]
-    assert all(p in texts["F6_gallery"] for p in ("L00N0+ (ONE)", "L00N1+ (TWO-REL)", "L00N2- (UNREL)"))
+    assert "chance level: random same-size groups" in texts["F4_births"] and "so b is below chance" in texts["F4_births"]
+    committed = FG.F4_BIRTHS.parents[1] / "results" / "figures" / "F4_births.svg"
+    assert paths[FG.FIGURES.index("F4_births")].read_bytes() == committed.read_bytes()
+    assert all(f"{e['pole']} ({e['class']})" in texts["F6_gallery"] for e in m["q2"]["gallery"] if e["pole"])
     with pytest.raises(FileExistsError):
-        FG.build(w5_bank, tmp_path / "figures")
+        FG.build(unblind, Path("figures"))
 
 
 def test_figures_refuse_missing_inputs_and_write_nothing(w5_bank, tmp_path):
     m = NV.read_json(w5_bank / "verdict" / "metrics.json")
-    for change, key in ((lambda x: x["q2"].update(gallery="PENDING (run with --q2-strata)"), "q2.gallery"),
-                        (lambda x: x["q2"].pop("grid_population"), "q2.grid_population"),
-                        (lambda x: x.pop("q2"), "no q2")):
-        broken = json.loads(json.dumps(m))
+    seventh = NV.read_json(FG.load_f4_births().METRICS)      # F4 draws only the births its chance level was computed on
+    for base, change, key in ((seventh, lambda x: x["q2"].update(gallery="PENDING (run with --q2-strata)"), "q2.gallery"),
+                              (m, lambda x: x["q2"].pop("grid_population"), "q2.grid_population"),
+                              (m, lambda x: x.pop("q2"), "no q2")):
+        broken = json.loads(json.dumps(base))
         change(broken)
         d = tmp_path / key.replace(" ", "_")
         (d / "verdict").mkdir(parents=True)
@@ -1052,6 +1067,9 @@ def test_figures_refuse_missing_inputs_and_write_nothing(w5_bank, tmp_path):
         with pytest.raises(ValueError, match=key.replace(".", r"\.")):
             FG.build(d, d / "figures")
         assert not (d / "figures").exists()
+    with pytest.raises(AssertionError, match="births"):        # the synthetic bank's births are not the seventh run's
+        FG.build(w5_bank, tmp_path / "synthetic")
+    assert not (tmp_path / "synthetic").exists()
 
 
 def test_results_template_lays_out_q1_tables_grid_declines_and_blank_costs(w5_bank, tmp_path):

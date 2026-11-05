@@ -1,7 +1,7 @@
 """F4 of SPEC_D1 §10, redrawn on 2026-11-05 after the retag of the §6.4 birth-order claim (results/RESULTS.md, Retag).
 
-The two panels are those the old f4 of infra/pg/neurons_figures.py drew (its helpers are imported; since the follow-ups of
-2026-11-05 that f4 refuses and names this script): cluster births per grid point, main and non-main, from
+The two panels are those the old f4 of infra/pg/neurons_figures.py drew (its helpers are imported; since the housekeeping of
+2026-11-05, studies/next/11_HOUSEKEEPING.md, that f4 calls draw() here): cluster births per grid point, main and non-main, from
 bank/w5/verdict/metrics.json q2.births. Added on each bar: the chance level,
 the mean count of random same-size groups born at that point over 300 random regroupings of every pole's non-echo
 top-50 exemplars (studies/next/06b_verify_births/out/s03_histogram_tv.json, main_random_mean and non_main_random_mean;
@@ -32,14 +32,11 @@ BOOT = REPO / "studies/next/10_recount2/out/04_b.json"
 HIST = REPO / "studies/next/06b_verify_births/out/s03_histogram_tv.json"
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", type=Path, required=True)
-    a = ap.parse_args()
-    assert file_sha256(METRICS).startswith(METRICS_SHA16), f"{METRICS} is not the seventh run's metrics.json"
-    m = json.loads(METRICS.read_text())
-    births = need(m, METRICS, "q2", "births")
-    bo = need(m, METRICS, "q2", "birth_order")
+def draw(m: dict, source: Path, shown: str) -> tuple[str, dict]:
+    """F4 from the metrics `m` read from `source` (named `shown` in the footer) and the three chance files; refuses births
+    or b other than those the chance files were computed on. infra/pg/neurons_figures.py f4 calls this."""
+    births = need(m, source, "q2", "births")
+    bo = need(m, source, "q2", "birth_order")
     r1t = json.loads(CHANCE.read_text())["summary"]["R1t"]
     boot = json.loads(BOOT.read_text())
     h = json.loads(HIST.read_text())
@@ -69,7 +66,7 @@ def main():
               "not a chance level for size and rank; 'main oldest' retagged 2026-11-05 (results/RESULTS.md, Retag).",
               150),
     ]
-    sources = (f"source: bank/w5/verdict/metrics.json (sha256 {file_sha256(METRICS)[:16]}); "
+    sources = (f"source: {shown} (sha256 {file_sha256(source)[:16]}); "
                f"studies/next/10_recount2/out/05_chance.json (sha256 {file_sha256(CHANCE)[:16]}); "
                f"studies/next/10_recount2/out/04_b.json (sha256 {file_sha256(BOOT)[:16]}); "
                f"studies/next/06b_verify_births/out/s03_histogram_tv.json (sha256 {file_sha256(HIST)[:16]})")
@@ -101,10 +98,18 @@ def main():
     for i, line in enumerate(footer):
         svg.text(20, cap_top + 14 * len(caption) + 10 + 12 * i, line, size=9, fill=NULL)
 
+    return svg.render(), {"height": height, "b": bo["b"], "chance_b": ref, "where": where}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", type=Path, required=True)
+    a = ap.parse_args()
+    assert file_sha256(METRICS).startswith(METRICS_SHA16), f"{METRICS} is not the seventh run's metrics.json"
+    text, info = draw(json.loads(METRICS.read_text()), METRICS, "bank/w5/verdict/metrics.json")
     out = a.out / "F4_births.svg"
-    out.write_text(svg.render())
-    print(json.dumps({"wrote": str(out), "height": height, "b": bo["b"], "chance_b": ref, "where": where,
-                      "sha256": file_sha256(out)}))
+    out.write_text(text)
+    print(json.dumps({"wrote": str(out), **info, "sha256": file_sha256(out)}))
 
 
 if __name__ == "__main__":

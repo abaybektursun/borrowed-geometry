@@ -141,8 +141,8 @@ the text is compressed or rasterized, so a byte grep finds nothing there; the PD
 | `results/REGISTRY.md:12` | The F4 row, describing what the old F4 read. |
 | `results/reads/closeout_W5_recheck.md:30` | A dated read of 2026-10-24. |
 | `results/figures/F4_births.svg` | The new caption ("'main oldest' retagged 2026-11-05"). |
-| `runbook/results_hand_edits.py:32, 45` | The generator's old sentence, kept as run. The warning comment at line 24 says the retag must be carried. |
-| `runbook/results_hand_edits.py:24`, `runbook/f4_births.py:62` | The new comment and the new caption string. |
+| `runbook/results_hand_edits.py:44, 58` | The generator's old sentences, kept as run; dated marks follow at lines 47 and 59. The comment at line 27 says the retag must be carried. (Line numbers of this row and the next updated 2026-11-05, `11_HOUSEKEEPING.md`.) |
+| `runbook/results_hand_edits.py:31, 38, 90, 91`, `runbook/f4_births.py:66` | The Retag section the script writes (31, 38), the grid-label replacement (90, 91), and the new caption string. |
 | `walkthrough/index.html:441` | The advance prediction, recorded verbatim in the "Predictions made in advance" table. |
 | `walkthrough/index.html:498, 501` | The corrected text. |
 | `walkthrough/index.html:698` | The wiring result: the older group of a pair, as dated by the rule. Not the birth-order claim. |
@@ -301,8 +301,10 @@ unchanged.
 
 ### Left for their owners
 
-- The two figure tests named in item 2 expect the old F4, and their fixture is already broken on this branch.
+- The two figure tests named in item 2 expect the old F4, and their fixture is already broken on this branch. Done 2026-11-05:
+  `11_HOUSEKEEPING.md` §1 and §2.
 - `runbook/write_registry.py` line 17 would write the old F4 row ("the §6.4 […] drawn"), and `runbook/acceptance_check.py`
-  line 97 checks for the old F4 caption. Both encode the old F4.
-- "re-harvests cluster b" in `results/RESULTS.md` (item 3 table).
-- §5 of this file gives line numbers in `runbook/results_hand_edits.py`; they moved with the edit above.
+  line 97 checks for the old F4 caption. Both encode the old F4. Done 2026-11-05: `11_HOUSEKEEPING.md` §3.
+- "re-harvests cluster b" in `results/RESULTS.md` (item 3 table). Done in commit e2e7b03c3: line 142 reads "the W3 harvest job b".
+- §5 of this file gives line numbers in `runbook/results_hand_edits.py`; they moved with the edit above. Done 2026-11-05:
+  `11_HOUSEKEEPING.md` §4.

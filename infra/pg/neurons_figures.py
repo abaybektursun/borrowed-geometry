@@ -2,8 +2,9 @@
 and nothing else. matplotlib is not in the pinned stack (pyproject.toml), so the SVG is written by hand.
 Each figure's title states the finding from the numbers, its footer names the source file (with its
 SHA-256) and the keys read, and a missing or PENDING input is refused, naming the file and the key.
-Since 2026-11-05 f4 refuses: F4 is drawn by studies/already-clean/runbook/f4_births.py, so this command stops
-with that error and writes no figure.
+F4 is the exception since 2026-11-05: draw() of studies/already-clean/runbook/f4_births.py draws it, which also
+reads the chance level of random same-size groups from three files under studies/next and refuses births or b
+other than those of the seventh unblind run, on which that chance level was computed.
 
     python -m infra.pg.neurons_figures --unblind bank/w5 --out bank/w5/figures
 """
@@ -11,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import importlib.util
 import math
 from pathlib import Path
 
@@ -20,6 +22,7 @@ INK, GRID, NULL = "#1b1a17", "#d9d6cf", "#7a7670"
 SERIES = ("#3b6ea8", "#c26a1b", "#5c8a4a", "#8a4f7d")     # one colour per model or series
 ESSAY = {"ONE": (0.90, 0.90), "TWO-REL": (0.07, 0.07), "UNREL": (0.02, 0.04)}   # essay.md 29, its own thresholds
 FIGURES = ("F1_audit_classes", "F2_strong_rates", "F3_grid_population", "F4_births", "F5_parent_test", "F6_gallery")
+F4_BIRTHS = Path(__file__).resolve().parents[2] / "studies" / "already-clean" / "runbook" / "f4_births.py"
 
 
 class Svg:
@@ -237,14 +240,19 @@ def median_index(counts):
             return t
 
 
+def load_f4_births():
+    """The F4 generator of the 2026-11-05 retag, loaded from its file ("already-clean" is not a package name)."""
+    spec = importlib.util.spec_from_file_location("f4_births", F4_BIRTHS)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def f4(metrics: dict, source: Path) -> str:
-    # 2026-11-05: the birth-order claim this F4 stated ("main oldest", above the §6.4 band) is retagged, not supported
-    # (studies/already-clean/results/RESULTS.md, Retag). F4 now needs the chance level of random same-size groups,
-    # which is not in metrics.json; it is drawn by the runbook script. build() draws every figure before writing any,
-    # so this refusal writes nothing.
-    raise RuntimeError("F4 is drawn by studies/already-clean/runbook/f4_births.py since the 2026-11-05 retag "
-                       "(results/RESULTS.md, Retag); this f4 drew the old verdict without the chance level. "
-                       "No figure was written.")
+    # 2026-11-05: the birth-order claim the old F4 stated ("main oldest", above the §6.4 band) is retagged, not supported
+    # (studies/already-clean/results/RESULTS.md, Retag). The F4 of the retag adds the chance level of random same-size
+    # groups, which is not in metrics.json; its generator reads it from the recount files and is called here.
+    return load_f4_births().draw(metrics, source, str(source))[0]
 
 
 def f5(metrics: dict, source: Path) -> str:
