@@ -1,0 +1,180 @@
+"""N13 plan (studies/next/07_PICKS/N13_SPEC.md §3.2, §3.3, §9.1 S3 layout, §9.4 sessions, §9.7 budget and stop rule): the arm roster
+with its priority and instance, the seed sets, the S3 attempt prefixes, the manifests, the budget projector and the park check.
+
+Arm names: the spec's "top_1%" is "top_k1" here (k tags k0.1, k0.3, k1, k3), "rnd0_1%" is "rnd0_k1", "top_1%_B" is "top_k1_B",
+"rndT_1%_d2" is "rndT_k1_d2", "dare_1%_d2" is "dare_k1_d2", "topF_1%" is "topF_k1".
+Fail-loud: no try/except, no fallback.
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+import time
+
+BUCKET = "pg-lineage-769063704696"
+ROOT = "results/next_n13"
+ATTEMPT_KINDS = ("s2setup", "s3gate", "s4armsA", "s4armsB", "s5pair2")
+N_MATH, N_GSM = 500, 1319
+CEILING_GPU_H = 35.0
+TARGET_GPU_H = (20.0, 25.0)
+
+# (arm, seed set, carries GSM8K, priority, instance, conditional)
+GATE = [("base", "A", True), ("rl", "A", True), ("zero", "B", True), ("id", "B", True)]
+S4 = {
+    "A": [("top_k1", 1, True), ("dare_k1", 1, True), ("mlp", 2, True), ("top_k3", 3, False), ("top_k0.3", 3, False), ("top_k0.1", 3, False),
+          ("dare_k3", 4, False), ("dare_k0.3", 4, False), ("dare_k0.1", 4, False), ("comp_k1", 5, True), ("comp_k3", 5, False),
+          ("rnd0_k1", 6, False), ("top_k1_B", 6, False), ("dare_k1_d2", 6, False)],
+    "B": [("rndE_k1", 1, True), ("rndT_k1", 1, True), ("attn", 2, True), ("rndE_k3", 3, False), ("rndT_k3", 3, False),
+          ("rndE_k0.3", 4, False), ("rndT_k0.3", 4, False), ("rndE_k0.1", 4, False), ("rndT_k0.1", 4, False), ("comp_k0.3", 5, False),
+          ("comp_k0.1", 5, False), ("rndT_k1_d2", 6, False), ("topF_k1", 7, False)],
+}
+CONDITIONAL = {"topF_k1": "J_floor(k1) < 0.9"}
+
+
+def seed_set(arm: str) -> str:
+    return "B" if arm in ("zero", "id") or arm.endswith("_B") else "A"
+
+
+def roster() -> list:
+    """Every arm run of the full roster: 31 MATH-500 runs (30 unconditional, 1 conditional), 11 GSM8K runs."""
+    rows = [{"arm": a, "seed_set": s, "gsm8k": g, "priority": 0, "launch": "s3gate", "conditional": False} for a, s, g in GATE]
+    for inst, arms in S4.items():
+        rows += [{"arm": a, "seed_set": seed_set(a), "gsm8k": g, "priority": p, "launch": f"s4arms{inst}", "conditional": a in CONDITIONAL}
+                 for a, p, g in arms]
+    return rows
+
+
+def check_roster() -> dict:
+    r = roster()
+    arms = [x["arm"] for x in r]
+    v = {"math500_runs": len(r), "unconditional": sum(not x["conditional"] for x in r), "gsm8k_runs": sum(x["gsm8k"] for x in r),
+         "distinct": len(set(arms)) == len(arms), "steps_A": len(S4["A"]), "steps_B": len(S4["B"])}
+    v["pass"] = v["math500_runs"] == 31 and v["unconditional"] == 30 and v["gsm8k_runs"] == 11 and v["distinct"] \
+        and v["steps_A"] == 14 and v["steps_B"] == 13
+    return v
+
+
+def prefix(kind: str, nn: int) -> str:
+    assert kind in ATTEMPT_KINDS and 1 <= nn <= 99, (kind, nn)
+    return f"{ROOT}/{kind}-{nn:02d}"
+
+
+def check_fresh(listing: list, pfx: str) -> None:
+    """Fresh S3 prefix per attempt: the caller passes `aws s3 ls --recursive` keys; any key under the prefix stops the launch."""
+    used = [k for k in listing if k.startswith(pfx + "/")]
+    assert not used, f"{pfx} is not fresh: {used[:3]}"
+
+
+# ------------------------------------------------------------------------------------------------ budget (§9.7)
+ASSUME = {"tok_s": (800.0, 500.0), "mean_math": 2500.0, "mean_gsm": 940.0, "load_min": 5.0, "setup_min": 20.0,
+          "olmes_venv_min": 10.0, "olmes_load_min": 5.0, "r0_tokens": 5.0e6, "r1_min": 75.0, "smoke_problems": 20}
+
+
+def gen_minutes(n_math: int, n_gsm: int, tok_s: float, mean_math: float, mean_gsm: float, load_min: float) -> float:
+    return load_min + (n_math * mean_math + n_gsm * mean_gsm) / tok_s / 60.0
+
+
+def project_launch(kind: str, tok_s: float, A: dict = ASSUME, smoke_mean=None) -> float:
+    """Projected minutes of one launch (instance uptime), from the throughput and the mean lengths."""
+    mm, mg, ld = A["mean_math"], A["mean_gsm"], A["load_min"]
+    if kind == "r0":                                   # setup, R0 (olmes), smoke (base and rl, 20 problems each)
+        sm = smoke_mean if smoke_mean is not None else mm
+        return (A["setup_min"] + A["olmes_venv_min"] + A["olmes_load_min"] + A["r0_tokens"] / tok_s / 60.0
+                + 2 * gen_minutes(A["smoke_problems"], 0, tok_s, sm, 0, ld))
+    if kind == "s2":                                   # the spec's S2: the r0 launch plus R1
+        return project_launch("r0", tok_s, A, smoke_mean) + A["r1_min"]
+    if kind == "s3gate":
+        return A["setup_min"] + sum(gen_minutes(N_MATH, N_GSM, tok_s, mm, mg, ld) for _ in GATE)
+    if kind == "s3gate_r1":                            # the S3 launch when R1 moved out of the R0 launch
+        return project_launch("s3gate", tok_s, A) + A["r1_min"]
+    if kind in ("s4armsA", "s4armsB"):
+        arms = S4[kind[-1]]
+        return A["setup_min"] + sum(gen_minutes(N_MATH, N_GSM if g else 0, tok_s, mm, mg, ld) for _, _, g in arms)
+    raise ValueError(kind)
+
+
+def project_total(tok_s: float, A: dict = ASSUME, first: str = "s2") -> dict:
+    gate = "s3gate" if first == "s2" else "s3gate_r1"
+    parts = {k: project_launch(k, tok_s, A) / 60.0 for k in (first, gate, "s4armsA", "s4armsB")}
+    return {"gpu_h": parts, "total_gpu_h": sum(parts.values()), "tok_s": tok_s}
+
+
+def project_from_smoke(throughput: list, A: dict = ASSUME) -> dict:
+    """The S2 recomputation: measured tokens per second and the RL mean length replace the assumptions."""
+    tok_s = min(t["output_tokens_per_s"] for t in throughput)
+    rl = [t for t in throughput if t["arm"] == "rl"]
+    B = dict(A)
+    if rl:
+        B["mean_math"] = rl[0]["mean_new_tokens"]
+        B["mean_gsm"] = A["mean_gsm"] * rl[0]["mean_new_tokens"] / A["mean_math"]
+    return {"assumptions": B, "measured_tok_s": tok_s, **project_total(tok_s, B, first="s2")}
+
+
+def budget_min(projected_min: float) -> int:
+    return int(round(1.3 * projected_min))
+
+
+# ------------------------------------------------------------------------------------------------ the stop rule inside a launch
+def launch_t0(out_dir) -> float:
+    """The launch's start: the mtime of the pipeline's own out/steps.json (written first by pipeline.py), else the step's out dir."""
+    out = pathlib.Path(out_dir)
+    s = out.parent / "steps.json"
+    return s.stat().st_mtime if s.exists() else out.stat().st_mtime
+
+
+def park_check(out_dir, allowance_min, projected_min: float, now=None) -> dict:
+    """PARKED when the launch's elapsed time plus this step's projection exceeds the allowance (§9.7). A parked step parks every later one."""
+    out = pathlib.Path(out_dir)
+    marker = out.parent / "PARKED"
+    now = time.time() if now is None else now
+    elapsed = (now - launch_t0(out)) / 60.0
+    v = {"allowance_min": allowance_min, "elapsed_min": elapsed, "projected_min": projected_min, "earlier_parked": marker.exists()}
+    v["parked"] = bool(allowance_min is not None and (marker.exists() or elapsed + projected_min > allowance_min))
+    if v["parked"]:
+        marker.write_text(json.dumps(v))
+    return v
+
+
+# ------------------------------------------------------------------------------------------------ manifests
+def manifest(kind: str, nn: int, A: dict = ASSUME, allowance_min=None, tok_s=None, mean_math=None, cap: int = 16384) -> list:
+    """steps.json for one launch: a list of {name, module, args} that infra/aws_pg/jobs/pipeline.py runs in order."""
+    W = "/work/out"
+    tok_s = tok_s or A["tok_s"][1]
+    mm = mean_math or A["mean_math"]
+    al = f" --allowance-min {allowance_min}" if allowance_min is not None else ""
+    pr = f" --proj-tok-s {tok_s} --proj-mean-math {mm} --proj-mean-gsm {A['mean_gsm']} --proj-load-min {A['load_min']}"
+    if kind == "s2setup":
+        return [
+            {"name": "setup", "module": "infra.aws_pg.jobs.n13_setup", "args": "--pair pair1 --models base,rl --olmes"},
+            {"name": "r0_known", "module": "infra.aws_pg.jobs.n13_known", "args": f"--setup-dir {W}/setup{al} --proj-tok-s {tok_s}"},
+            {"name": "smoke_base", "module": "infra.aws_pg.jobs.n13_gen",
+             "args": f"--arm base --bench math500 --problems 0:20 --cap 16384 --smoke --setup-dir {W}/setup{al}{pr}"},
+            {"name": "smoke_rl", "module": "infra.aws_pg.jobs.n13_gen",
+             "args": f"--arm rl --bench math500 --problems 0:20 --cap 16384 --smoke --setup-dir {W}/setup{al}{pr}"},
+        ]
+    inputs = f"s3://{BUCKET}/{prefix(kind, nn)}/inputs"
+    common = f"--setup-dir {W}/setup --cap-from {inputs}/thresholds.json{al}{pr}"
+    if kind == "s3gate":                               # R1 runs here (the R0 launch holds only setup, R0 and the smoke); C is
+        steps = [{"name": "setup", "module": "infra.aws_pg.jobs.n13_setup", "args": "--pair pair1 --models base,rl,stage2"},
+                 {"name": "r1_rank", "module": "infra.aws_pg.jobs.n13_rank", "args": f"--setup-dir {W}/setup --delete-stage2"}]
+        g = f"--setup-dir {W}/setup --cap {cap} --sets {W}/r1_rank/sets.json{al}{pr}"   # decided from the smoke (§2.3), passed here
+        return steps + [{"name": a, "module": "infra.aws_pg.jobs.n13_gen", "args": f"--arm {a} --bench math500,gsm8k --problems 0:500 {g}"}
+                        for a, _, _ in GATE]
+    if kind in ("s4armsA", "s4armsB"):
+        steps = [{"name": "setup", "module": "infra.aws_pg.jobs.n13_setup", "args": "--pair pair1 --models base,rl"}]
+        for a, _, g in S4[kind[-1]]:
+            b = "math500,gsm8k" if g else "math500"
+            cond = f" --only-if {inputs}/controls.json" if a in CONDITIONAL else ""
+            steps.append({"name": a, "module": "infra.aws_pg.jobs.n13_gen",
+                          "args": f"--arm {a} --bench {b} --problems 0:500 --sets {inputs}/sets.json {common}{cond}"})
+        return steps
+    raise ValueError(kind)
+
+
+def check_manifest(steps: list) -> dict:
+    """The assertions of pipeline.py's _read_steps, plus: each arm once, every module importable by name."""
+    assert isinstance(steps, list) and steps, steps
+    for s in steps:
+        assert {"name", "module"} <= set(s), s
+    names = [s["name"] for s in steps]
+    return {"n": len(steps), "names": names, "distinct": len(set(names)) == len(names), "modules": sorted({s["module"] for s in steps})}

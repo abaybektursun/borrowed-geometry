@@ -1,0 +1,335 @@
+# N13 offline gate
+
+**Answer: go for R0.** 14 gates were checked offline. All 14 pass in the code as built. 13 of the 14 were shown to fail
+on their registered planted inputs. PC-ART has no registered failing input.
+
+The go has one condition: the grading rule. As written in §2.4 item 3, it fails G-GRADER on the real MATH-500 golds
+(392/500 golds equal to themselves). The code therefore uses a corrected rule, `dollar_both`, which passes 500/500.
+Fable must record that change as a dated amendment before freeze 1. R0's own gate, G-KNOWN, scores with olmes and does
+not use this grader.
+
+The dry run printed `N13_DRYRUN_OK`: 74 of 74 checks (`studies/next/n13/offline_gate/evidence/checks.json`).
+
+Written 2026-11-05 by the offline-gate worker. Zero spend: no instance was launched, no paid API was called, no weights
+were downloaded. Nothing was committed.
+
+## How to rerun
+
+```
+SP=/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/5fa97882-3e2c-4d6c-9dab-49b9a1604fdb/scratchpad
+cd /Users/abaybektursun/projects/interp_research-n13
+PYTHONPATH=$PWD $SP/n13_venv/bin/python -m infra.aws_pg.jobs.n13_dryrun --out $SP/n13_dry --hf $SP/n13_gate_hf \
+    --olmes $SP/mathtask_olmes/olmes --wandb $SP/mathtask_wandb --task-doc studies/next/07_PICKS/N13_MATH_TASK.md
+```
+
+**Environment.** The venv is `$SP/n13_venv`, Python 3.12.12. Packages: `math-verify` 0.9.0, numpy 2.5.4,
+transformers 5.19.0, jinja2 3.1.6, matplotlib 3.11.2, latex2sympy2_extended 1.11.0, antlr4-python3-runtime 4.13.2 and
+sympy 1.14.0 (list: `$SP/n13_venv_freeze.txt`). There is no torch. The weights instrument works on uint16 bit patterns
+in NumPy. It runs the same way on the instance.
+
+**What was fetched.** 52 small text files from Hugging Face, 7,954,498 bytes in all, to
+`$SP/n13_gate_hf/`. Each is listed with its size and sha256 in `studies/next/n13/offline_gate/evidence/hf_fetched.json`.
+They are:
+
+- Tree API listings at:
+  - base `a81bae42`, `39ff1a89` and `stage2-step47684`;
+  - 3.1 `main` and its 28 `step_*` branches;
+  - 3.0 `main`.
+- The 3.1 refs and model info.
+- The 3.1 files `config.json`, `generation_config.json`, `tokenizer.json`, `tokenizer_config.json`,
+  `special_tokens_map.json`, `chat_template.jinja` and `model.safetensors.index.json`.
+- The base `config.json`, `generation_config.json`, `tokenizer_config.json` and index.
+- The 3.0 `config.json`, index and `chat_template.jinja`.
+- MATH-500 `test.jsonl` and its tree listing.
+
+The olmes source (`$SP/mathtask_olmes/olmes`, at `5a51f50`) and the W&B run JSON (`$SP/mathtask_wandb/`) were already
+in the scratchpad from the N13_MATH_TASK read. Both were read as text only. The olmes configs were parsed with `ast`;
+no olmes code was run.
+
+## Gates
+
+Evidence paths are relative to `studies/next/n13/offline_gate/`.
+
+| gate | input | expected | observed | result | planted failing input → observed | evidence |
+|---|---|---|---|---|---|---|
+| G-GRADER | 24 equivalent and 16 non-equivalent planted pairs; the 500 real MATH-500 golds; derangement seed 0 | 24/24 true, 16/16 false, 500/500 self-equal, derangement rate ≤ identical-string rate + 0.01 | registered §2.4 rule: 12/24, 16/16, **392/500**. `dollar_both` (active): 24/24, 16/16, 500/500, rate 0.006 ≤ 0.016 | **registered rule FAIL**; active rule pass | derangement scored as the identity: 5, 3, 3 of 500 equal (needs 500) → fails under every rule | `evidence/G-GRADER.json` |
+| G-TEMPLATE | 3.1 tokenizer and template at `364820b0`; 500 MATH-500 problems | §2.2 bytes for all 500; template sha256 `4380e622…` | 500/500; sha256 equal; first id is never 100257 (no BOS); prompts 62–811 tokens; pair 1b template 500/500 | pass | `add_generation_prompt=False` → the last line is missing; differs | `evidence/G-TEMPLATE.json` |
+| G-INIT (a), offline half | HF tree LFS oids of base `main` and of the logged init `39ff1a89`; W&B run `ydkgbnai` config | oids equal; W&B names `39ff1a89` | all three oids equal; `model_name_or_path` ends `Olmo-3-1025-7B/39ff1a89…` | pass | `stage2-step47684` oids in place of main's → mismatch | `evidence/G-INIT_offline.json` |
+| G-INIT (b), stand-in | unchanged MLP share: stand-in base vs RL, and stage 2 vs RL | difference ≥ 0.10 | 0.684 − 0.002 = 0.682 | pass | the candidates swapped → −0.682, fails | `evidence/R1_standin_controls.json` |
+| G-PARTITION | 3.1 `model.safetensors.index.json` and `config.json` | 355 names in four families; sum 7,298,011,136; base names and shape fields equal | MLP 4,328,521,728; attention 2,147,483,648; norms 528,384; embeddings 821,477,376; sum equal; index `total_parameters` equal | pass | index without `model.layers.0.mlp.down_proj.weight` → missing, fails | `evidence/G-PARTITION_offline.json` |
+| PC-RANK | stand-in (384 neurons, 8 planted, top 16); wide stand-in at the real ratios (8,192 neurons, 23 planted, top 105) | recovery ≥ 0.99 | 1.0 and 1.0 | pass | rows of `down_proj` only → recovery 0.0 (chance 0.042) and 0.0 (chance 0.013), ≤ 0.05 | `evidence/R1_standin_controls.json`, `evidence/PC-RANK_real_ratio.json` |
+| PC-ART | synthetic one-step change at p = 0.3 on a stand-in base; 20 redraws, seeds 60–79 | J_round(synthetic, k1) < 0.4 | iid stand-in: 0.234 (R1 run), 0.388 (second base) | pass on iid weights | **no registered failing input** (§5: "reported, not a gate"). On a stand-in whose neuron scale is log-normal (sd 0.5) the pass rule itself fails: 0.718 | `evidence/PC-ART_power.json` |
+| G-KNOWN, configuration | olmes at `5a51f502` read by `ast`; N13_MATH_TASK.md lines 82–105, 285–288 | alias, 7 subtasks, macro, 4 shots, `Minerva:MATH:fixed`, T 0.6, top-p 0.6, 1,024 tokens, stops, 4 repeats, `pass_at_1`, pins vllm 0.11.0 / lm_eval 0.4.3 / antlr4 4.11, no chat model; every flag accepted | all fields equal; 14 doc lines equal; the command equals §6.1's | pass | the config with `num_shots` 0 and `chat_model` true → 2 rows fail | `evidence/G-KNOWN_config.json` |
+| G-KNOWN, tolerance | subject sizes | 1.6 | SE 0.374, difference 0.529, 3× = 1.588 → 1.6 | pass | — | `evidence/G-KNOWN_config.json` |
+| G-KNOWN, R0 reader | a fabricated olmes directory: 7 subjects, aggregate `primary_score` 0.40 | 40.0 read from the aggregate; pass | 40.0; identity rescore reproduces every document's pass@1 | pass | golds deranged within subject → 0.0 < 10.0, fails. A score of 30.0 → G-KNOWN fails, exit 3. A directory with only `pass_at_1_micro` → stops | `evidence/R0_fabricated.json`, `dryrun_log.txt` |
+| G-HASH | every arm built at stand-in size and written; R1 hash-only builds | `zero` = base and `id` = RL, every tensor | equal; written shards read back hash-equal for all 29 built arms | pass | `id` with neuron (0, 0) reverted → mismatch | `evidence/arm_builds_standin.json`, `evidence/R1_standin_controls.json` |
+| G-MASK | 20 mask arms | changed gate rows, up rows and down columns equal S ∩ {changed} | equal for all 20 | pass | `top_k1` built with `down_proj` rows → mismatch | same |
+| G-COMPLETE | 12 fabricated answers; 41 arm × benchmark dry-run banks | n answers, every index once, seeds as registered, no empty text | pass | pass | one answer removed → fails | `evidence/scoring_fabricated.json`, `e2e/verdict_n13.json` |
+| G-GATE | dry-run gate banks (fake engine, n = 500) | G ≥ 5√2σ, G' ≥ 5√2σ, McNemar p < 0.001 | G = 58.6, σ = 0.970, δ = 2.74 | pass | (rl-A, id-B) as the pair → G = −1.4, fails; the verdict CANCELs | `e2e/thresholds.json`, `evidence/verdict_failing_inputs.json` |
+| G-ID | same | \|L − L'\|, \|B − B'\| ≤ 3√2σ | −1.4, −1.0 against 4.11 | pass | (base-A, rl-A) as the identity → fails | same |
+| S-BAND | 15 logged 3.1 readings (W&B); dry-run `id-B` | band from 0.874–0.908 ± 3·√2·1.40 | band [81.46, 96.74] → registered [81.5, 96.7]; dry-run L' = 89.6 | pass | `id-B` against deranged golds → 0.6 < 81.5; the verdict stamps | `evidence/S-BAND_offline.json`, `e2e/thresholds.json` |
+| G-GATE-GSM | 60 fabricated GSM8K rows | the G-GATE formula | G = 53.3 | pass | (rl-A, id-B) → fails; the verdict stamps "GSM8K: no room" | `e2e/thresholds.json`, `evidence/verdict_failing_inputs.json` |
+
+Rules that are not gates but were checked:
+
+- **Extraction and grading.** 12 fabricated answers were all scored and assigned modes as expected: answer line,
+  boxed only, wrong, none, cap hit, `\frac{1}{2}`/`0.5`, `\dfrac`, `10.0`/`10`, an interval, `60`/`60^\circ`,
+  `45°`/`45^\circ`, `\$36`/`36` (`evidence/scoring_fabricated.json`).
+- **Damage screen.** On a non-endpoint arm with 16/20 cap hits and none correct, it fired and aborted the arm (status
+  `screened`). On base it fired and was only recorded; all 40 answers finished (`evidence/damage_screen.json`).
+- **Room (§6.2).** True on the dry-run gate banks. False on banks built with G = 2δ: G 3.6 against 2.5δ = 4.47
+  (`dryrun_log.txt`).
+- **Stop rule.** A step over its allowance was PARKED, and the next step parked through the marker (`dryrun_log.txt`).
+- **3.1 `main`.** Its three shard oids equal those of `step_2800` (`evidence/rl31_main_vs_steps.json`). The 3.1
+  `tokenizer.json` blob equals the base's, `5fe17212…` (`evidence/hf_fetched.json`).
+
+## Dry-run record
+
+**Weights.** The stand-in has 4 layers, hidden 64, MLP width 96 (384 neurons), 4 heads, 4 key-value heads and
+vocabulary 512, in bf16, with the real parameter names and three shards written by `n13_arms.write_safetensors`. The
+`safetensors` library opens them. Two variants were derived from it:
+
+- **"RL"** is the base plus three changes:
+  - 8 planted neurons with large multi-step changes;
+  - one-step changes on 30% of MLP entries;
+  - small changes to attention and norms.
+- **"Stage 2"** is the base plus dense large changes.
+
+The real 3.1 tokenizer and template are copied into each stand-in directory.
+
+**Steps, each through its own entry point.**
+
+1. Setup (`n13_setup.run --local`): data, G-GRADER, G-INIT (a), G-TEMPLATE.
+2. R0 (`n13_known.run`) on a fabricated olmes directory, with the rescorer in a subprocess.
+3. R1 (`n13_rank.run`) at stand-in k = 2, 4, 8, 24. The ranker recovers the 8 planted neurons at k = 8. J_floor and
+   J_round are both 1 at k = 8.
+4. The smoke (`n13_gen.run --smoke`, cap 16,384) for base and rl, written to their own attempt directory.
+5. All 31 roster arms through `n13_gen.run`. Each non-endpoint arm was built by the builder before the fake engine
+   started. Inputs: 500 real MATH-500 problems, plus 60 fabricated GSM8K rows for the 11 GSM8K arms.
+6. `freeze_thresholds`, then `verdict_n13`. Exit 0, verdict COMPLETE, with the table in `e2e/verdict_n13.md`. Under the
+   fake engine's planted accuracies this gave k_rec = k1, H_local SUPPORTED, H_diffuse REFUTED and H_attention
+   REFUTED. These are numbers chosen for the dry run, not results.
+7. `figure_n13` (`e2e/fig_n13_dryrun.png`), `samples_coverage` (42 arm × benchmark rows: 41 with a right and a wrong sample; the screened dare_k0.1 has no right one) and `recount_n13` (RECOUNT_OK).
+
+**Planted banks for the verdict.**
+
+- Four scenarios each gave their registered hypothesis label:
+  - H_local SUPPORTED;
+  - H_local REFUTED (k_rec NONE);
+  - H_local REFUTED (dare within δ), with H_diffuse SUPPORTED;
+  - H_attention SUPPORTED.
+- `--failing-input` was run on each of the 13 gates, and each gave its registered effect (CANCELLED, or the stamp).
+- A controls file whose PC-RANK failing input did not fail gave exit 5 (`evidence/verdict_planted.json`,
+  `evidence/verdict_failing_inputs.json`).
+
+**Stub outputs** are in `studies/next/n13/offline_gate/stub/`:
+
+- `generations.jsonl`, `metrics.json`, `samples.jsonl` and `build.json` for base, rl, zero, id, top_k1 and the
+  screened dare_k0.1;
+- the fake smoke throughput records.
+
+The full dry-run tree is `$SP/n13_dry/`. The fake engine's tokens per second count simulated seconds, so they mean
+nothing for the budget.
+
+**Not exercised offline.** Each of these needs the instance. A failure stops the pipeline at that step.
+
+- The pip installs into `/opt/n13` and `/opt/olmes-venv`.
+- `snapshot_download` and the live tree-API hash checks.
+- The vLLM 0.32.0 adapter `VllmEngine` (§0.3 item 4). The smoke is its first run.
+- olmes itself, and `n13_olmes_rescore --scorer olmes`.
+- `dynamic_config`, which imports olmes.
+- The pg-venv parent re-running `n13_gen` under `/opt/n13`.
+- The S3 input fetch.
+- R1 at real size. A laptop timing of one 11,008 × 4,096 tensor gives about 50 min of R1 compute.
+
+## The R0 command
+
+R0 is attempt `s2setup-01`. It has four steps:
+
+1. **`setup`.** Builds `/opt/n13` (vLLM 0.32.0, math-verify 0.9.0) and `/opt/olmes-venv` (olmes `5a51f502`,
+   `pip install -e ".[gpu]"`, pip freeze banked). Runs G-GRADER, downloads the data and the weights with their
+   hashes, then runs G-INIT (a) and G-TEMPLATE.
+2. **`r0_known`.** Runs olmes `minerva_math::olmes:n4:v2` on base `main` with vLLM 0.11.0, then G-KNOWN and its
+   derangement rescore.
+3. **`smoke_base`.**
+4. **`smoke_rl`.** Each smoke step runs MATH-500 problems 0–19 at seed set A and cap 16,384.
+
+The manifest is `infra/aws_pg/steps/n13_s2setup-01.json`. R1 is not in this launch, because the brief defines R0 as
+the known number plus the smoke. R1 then runs in the S3 launch (deviation 1 below).
+
+Run from the n13 worktree, after Fable commits the named files. The worktree has no `.pgvenv`, so `./infra/aws_pg/pg`
+fails there. The interpreter below is the main worktree's. `pg run --help` was read with it. `pg.py` packages the
+worktree it sits in.
+
+```
+cd /Users/abaybektursun/projects/interp_research-n13
+aws s3 ls s3://pg-lineage-769063704696/results/next_n13/s2setup-01/ --profile fuelos --region us-east-1   # must list nothing
+aws s3 cp infra/aws_pg/steps/n13_s2setup-01.json s3://pg-lineage-769063704696/results/next_n13/s2setup-01/steps.json \
+    --profile fuelos --region us-east-1
+../interp_research/.pgvenv/bin/python -m infra.aws_pg.pg run infra.aws_pg.jobs.pipeline \
+    --args " --steps-s3 s3://pg-lineage-769063704696/results/next_n13/s2setup-01/steps.json" \
+    --no-weights --type g6e.2xlarge,g6e.4xlarge --s3-prefix results/next_n13/s2setup-01 --budget-min 280 --json
+```
+
+- **S3 prefix.** `results/next_n13/s2setup-01`. Each relaunch takes `-02`, `-03` and so on, never reused
+  (`n13_plan.prefix`).
+- **Instance.** `g6e.2xlarge`, one L40S with 48 GB, 8 vCPU and 64 GB host RAM. `g6e.4xlarge` is only the capacity
+  fallback. `--no-weights`: no Olmo-3 repo is in the bucket (`infra/pg/matrix_repo_facts.json` → `_meta.bucket_dirs`).
+- **Expected GPU-h.** 2.52 at 800 tok/s, 3.58 at 500 tok/s (`evidence/manifests_and_budget.json` →
+  `projection.r0`).
+  - Budget: 280 min = 1.3 × 215. The reaper acts at 290 min.
+  - The 215 min are: setup 20, olmes venv 10, olmes load 5, R0 at 5.0 M tokens 167, and 2 × 6.7 for the smoke.
+
+**Stop rule.**
+
+- The pipeline aborts at the first non-zero step, and the instance shuts down.
+- `n13_setup` asserts G-GRADER, every shard hash, G-INIT (a) and G-TEMPLATE.
+- `n13_known` exits 3 when any of these holds, so no smoke runs:
+  - G-KNOWN misses (\|score − 40.0\| > 1.6);
+  - its derangement does not fall below 10.0;
+  - the identity rescore differs.
+- Each step parks when the launch's elapsed time plus that step's projection exceeds 280 min.
+
+**On a G-KNOWN miss** (§6.5):
+
+- Compare the run with N13_MATH_TASK.md line by line. The first suspect is spec issue 3; read
+  `out/r0_known/rescore.json` → `context_tokens.over_1024`.
+- Relaunch once as `s2setup-02`. A second miss is CANCELLED.
+- If vLLM 0.11.0 cannot load the base, relaunch with `--model-type hf` in the `r0_known` args (§0.3 item 1).
+
+**Poll these files**, never `job.log`:
+
+- `out/r0_known/metrics.json`, rewritten every 60 s while olmes runs;
+- `out/smoke_base/base/math500/metrics.json`;
+- `out/smoke_rl/rl/math500/metrics.json`.
+
+The run_job.sh heartbeat follows only `/opt/pg/venv/bin/python` processes. olmes and the generation child run in other
+venvs, so their CPU is invisible to the heartbeat. Judge liveness by the `updated_utc` of those files.
+
+**Throughput record** for comparing the AWS L40S with a Vast machine: `out/smoke_<arm>/throughput.json`. It holds:
+
+- output tokens per second and seconds per problem;
+- an output-token histogram with edges 0, 128, …, 32,768;
+- the mean and maximum length;
+- `nvidia-smi` GPU memory used and total;
+- host peak RSS and free disk.
+
+The same record sits in each smoke `metrics.json` → `throughput`. R0's wall seconds are in
+`out/r0_known/metrics.json` → `elapsed_s`.
+
+## Projected GPU-hours
+
+The projector is `n13_plan.project_total`. It reproduces §9.7 when R1 is set to 75 min. The spec does not state R1's
+time; 75 min is what its 3.8 and 5.0 GPU-h imply. All numbers are from `evidence/manifests_and_budget.json`.
+
+| launch | 800 tok/s | 500 tok/s |
+|---|---|---|
+| R0 launch (setup, R0, smoke) | 2.52 | 3.58 |
+| S2 as specified (R0 launch + R1) | 3.77 | 4.83 |
+| S3 gate (4 loads; plus R1, 1.25, once R1 moves here) | 4.12 | 6.20 |
+| S4 instance A (14 arms) | 9.30 | 13.98 |
+| S4 instance B (13 arms) | 8.35 | 12.51 |
+| **total** | **25.5** | **37.5** |
+
+The ceiling is 35 GPU-h. At 500 tok/s the projection is 2.5 GPU-h over it, and the stop rule parks the last steps of
+each S4 manifest (P6, P7, then P5). Moving R1 from the R0 launch to S3 changes no total; it adds one 14.6 GB stage-2
+download to S3. All of this is assumed until the smoke measures throughput and lengths. `n13_plan.project_from_smoke`
+then recomputes the projection from the two smoke `throughput.json` files.
+
+## Spec issues
+
+Line numbers are in `studies/next/07_PICKS/N13_SPEC.md` as it stands now. The spec was not edited.
+
+1. **Worst: the grader (lines 337–339, §2.4 item 3).** As written, the rule parses the gold without delimiters.
+   - Measured: 108 of 500 MATH-500 golds are judged unequal to themselves, and 51 parse to nothing. 12 of 24 planted
+     equivalences are missed: intervals, `\sqrt{12}`, `\pi/2`, `(x+1)^2`, `\text{(C)}`, `2^{10}`, `\$36`.
+   - Every arm would lose about 22% of its correct answers to the grader (`evidence/G-GRADER.json`).
+   - The code uses `dollar_both`: the §2.4 wrap applied to the gold too, with an escaped `\$` not counted as a
+     delimiter. It passes 24/24, 16/16 and 500/500, with a derangement rate of 0.006.
+   - A `\boxed{}` wrap also passes the 500 golds, but it judges `45°` unequal to `45^\circ`.
+   - Needs a dated amendment.
+2. **PC-ART has no room on realistic weights (lines 581–583, 721, 750; failing input line 566).**
+   - The redraw width is ± half the spacing of each before value. A ranking set by spacing therefore survives the
+     redraws; the redraws do not scramble it, as line 582–583 asserts they must.
+   - With neuron-dependent weight scale (log-normal sd 0.5), J_round(synthetic, k1) = 0.718 ≥ 0.4. PC-ART then
+     fails, so H_artifact is CANCELLED. On iid stand-ins it is 0.234 and 0.388, near the rule
+     (`evidence/PC-ART_power.json`).
+   - Real 7B neuron norms vary, so this is the likely outcome at R1.
+   - PC-ART also has no registered failing input, against the repo rule that every gate has one.
+3. **G-KNOWN context length (lines 631–634).** The command passes no `--model-args`.
+   - olmes then uses `max_length` 2048 (`oe_eval/default_configs.py` line 9). Its vLLM path keeps only the last
+     2048 − 1024 = 1024 context tokens (`oe_eval/models/eleuther_vllm_causallms.py` lines 199–204).
+   - The report's `max_length` for Table 3 is not public.
+   - R0 counts the 4-shot contexts longer than 1,024 tokens, so a miss can be traced.
+4. **DARE kept-count tolerance (line 432).** The assertion "within 0.1% of P_k" can fire on noise.
+   - At k = 0.1% it allows 4,325 entries. That is 2.08 binomial sd (sd 2,079 of 4,325,376), so one draw fails by
+     chance with probability about 0.037.
+   - The same tolerance is 3.6 sd at 0.3%, 6.6 sd at 1% and 11.6 sd at 3%.
+5. **Stale REUSED paths (lines 865–867 and 883).** `infra/pg/alwayson_edit.py`, `infra/aws_pg/jobs/alwayson_edit.py`
+   and `infra/aws_pg/jobs/instruments_dryrun_e2.py` are not on branch `n13`. Commit `97085e7d8` moved them to
+   `studies/reproductions/alwayson/code/{pg,jobs}/` and `studies/reproductions/instruments_e2/code/jobs/`. The code
+   imports `row_sha256` and `boxed_last` from the new path.
+6. **Signed zeros in the builder (lines 380, 389–391).** bf16(f32(θ_b) + c·M·Δ) maps a +0/−0 pair to +0, so `id`
+   would not be bitwise RL. The builder takes the source bits where M = 1 and c = 1. It asserts the formula wherever
+   Δ ≠ 0, and R1 counts the signed-zero swaps.
+7. **PC-RANK failing input undefined (line 565).** "Rows of `down_proj`" is undefined for neuron index n ≥ 4,096, and
+   it leaves the gate and up rows planted. Implemented as row n mod 4,096 of `down_proj` only. At the real ratios this
+   gives recovery 1.0 against 0.0, with chance at 0.013.
+8. **Random-number conventions (lines 428 and 581).** Line 428 names a torch `Generator` for the DARE masks; NumPy
+   `default_rng([seed, layer, w])` per tensor is used instead. The per-tensor stream convention is not stated
+   anywhere, and line 581 gives no seed for the PC-ART synthetic change (used: `[40, 1, layer, w]`).
+9. **Non-LFS file (line 535).** "sha256 against the LFS oid" does not apply to MATH-500 `test.jsonl`, which is not an
+   LFS file. Its tree oid `2376b9a1…` is a git blob sha1, and the check uses that.
+10. **Empty answer line (lines 334–335).** An `Answer:` line with nothing after it gives an empty extraction, scored
+    wrong. The boxed fallback is skipped in that case. Whether this is intended is not stated.
+11. **GSM8K labels incomplete (lines 726–729).** No label is given for "opposite sign, CI includes 0". Implemented as
+    UNDEFINED.
+12. **G-HASH for `zero` (lines 567 and 614).** A failing input is registered for `id` only. Implemented for `zero`:
+    neuron (0, 0) added.
+13. **G-TEMPLATE in the cancel list (line 686).** The verdict's cancel list omits G-TEMPLATE, which every generation
+    step enforces. The script includes it.
+14. **R1 time not stated (lines 931 and 1001).** The S2 row implies about 75 min. The laptop estimate is about 50 min
+    of compute, probably slower on 8 vCPU. The cost is dominated by 2 × 20 redraws and 31 hash-only builds.
+15. **Facts for §0.2 (lines 84, 87, 92).** These are not inconsistencies.
+    - 3.1 `main` equals `step_2800`.
+    - The 3.1 config equals the base's in every shape field. It differs in `transformers_version` (4.57.1 against
+      4.57.0) and `use_cache` (false against true).
+    - The 3.1 `tokenizer.json` is the base's blob.
+16. **S-BAND rounding (lines 574, 648–651).** The exact band is [81.46, 96.74]. The registered [81.5, 96.7] is rounded
+    inward by 0.04 on each side.
+17. **When C is frozen (lines 324–325 against 665–667).** Lines 324–325 freeze C "in `thresholds.json` before the gate
+    runs", but lines 665–667 write `thresholds.json` from the four gate banks, after the gate. The S3 manifest
+    therefore takes C as an explicit `--cap`, decided from the smoke. `freeze_thresholds.py` records it again.
+
+## Deviations made in the code (for Fable)
+
+1. R1 is not in the R0 launch, per the brief. The S3 manifest (`n13_plan.manifest("s3gate", ...)`) now starts with
+   setup `--models base,rl,stage2`, then `r1_rank --delete-stage2`. Its gate arms read
+   `/work/out/r1_rank/sets.json`.
+2. Grading uses `dollar_both` (spec issue 1).
+3. The instrument is NumPy-only. DARE masks use NumPy (spec issue 8).
+4. The verdict reads a screened arm on problems 0–19 (§7), even when more answers finished before the abort.
+
+## Files created
+
+All paths are in `/Users/abaybektursun/projects/interp_research-n13/` unless marked as scratch.
+
+- `infra/pg/n13_arms.py`: the weights instrument (bf16 bits, Δ, s, s', sets, PC-RANK, PC-ART, J_round, the builder,
+  G-HASH, G-MASK, G-INIT, G-PARTITION).
+- `infra/pg/n13_score.py`: the prompt and G-TEMPLATE, extraction, the grader and G-GRADER, statistics, the screen,
+  G-COMPLETE, S-BAND.
+- `infra/pg/n13_plan.py`: the roster, seed sets, S3 prefixes, manifests, the budget projector and the park check.
+- `infra/aws_pg/jobs/n13_setup.py`: venvs, data, weights with hashes, G-GRADER, G-INIT (a), G-TEMPLATE.
+- `infra/aws_pg/jobs/n13_known.py`: R0 (olmes, G-KNOWN, reader, samples).
+- `infra/aws_pg/jobs/n13_olmes_rescore.py`: R0's identity and derangement rescore under olmes' scorer.
+- `infra/aws_pg/jobs/n13_rank.py`: R1.
+- `infra/aws_pg/jobs/n13_gen.py`: one arm, the generation loop, the throughput record.
+- `infra/aws_pg/jobs/n13_dryrun.py`: this offline gate.
+- `infra/aws_pg/steps/n13_s2setup-01.json`: the R0 manifest.
+- `studies/next/n13/scripts/freeze_thresholds.py`, `verdict_n13.py`, `figure_n13.py`, `samples_coverage.py`,
+  `recount_n13.py`.
+- `studies/next/n13/STATE.md`.
+- `studies/next/n13/offline_gate/`: `evidence/` (20 JSON), `e2e/` (verdict, thresholds, R0, R1 and setup records,
+  figure), `stub/` (fake-engine banks), `dryrun_log.txt`.
+- `studies/next/07_PICKS/N13_OFFLINE_GATE.md`: this file.
+- Scratch: `$SP/n13_venv/`, `$SP/n13_gate_hf/`, `$SP/n13_dry/`, `$SP/n13_dry_log.txt`, `$SP/n13_venv_freeze.txt`.
