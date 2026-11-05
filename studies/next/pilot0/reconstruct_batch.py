@@ -3,7 +3,10 @@
 Recipe: studies/next/00b_DATA_ORDER.md. No model is run.
 Trainer step s (1-based, as the W&B log counts) trains the 0-based batch index k = s - 1 (recipe Step 0).
 
-usage: python -I reconstruct_batch.py --in-dir DIR [--out-dir DIR] STEP [STEP ...]
+usage: python -I reconstruct_batch.py --in-dir DIR [--out-dir DIR] [--state-step A] STEP [STEP ...]
+
+--state-step A reads the run config, file list and trainer state of the OLMo-core checkpoint at step A
+(default 60000) and asserts its batches_processed equals A. Use one --in-dir per A: cached files keep fixed names.
 
 Writes, per step s: OUT/batch_<s>/instances.jsonl, tokens.npy (uint32, 512 x 8192), meta.json.
 Downloads (small inputs, raw range bytes) go to --in-dir. Every check is an assert: any mismatch stops the run.
@@ -26,7 +29,7 @@ from tokenizers import Tokenizer
 
 MIX_URL = ("https://raw.githubusercontent.com/allenai/OLMo-core/ccf4ef4b5f6552e92f933589e9e6377d16fafb40/"
            "src/olmo_core/data/mixes/OLMo-mix-0625-official.txt")
-CKPT_URL = "https://huggingface.co/buckets/allenai/ai2-llm/resolve/checkpoints/OLMo25/step60000"
+CKPT_BASE = "https://huggingface.co/buckets/allenai/ai2-llm/resolve/checkpoints/OLMo25/step"
 TOK_URL = "https://huggingface.co/allenai/Olmo-3-1025-7B/resolve/stage1-step60000"
 DATA_BASE = "https://olmo-data.org/"
 TOKENIZER_ID = "allenai/dolma3-tokenizer"
@@ -104,15 +107,17 @@ def main():
     ap.add_argument("steps", type=int, nargs="+", help="trainer steps, 1-based as in the W&B log")
     ap.add_argument("--in-dir", required=True)
     ap.add_argument("--out-dir", default=os.path.dirname(os.path.abspath(__file__)))
+    ap.add_argument("--state-step", type=int, default=60000, help="OLMo-core checkpoint step whose trainer state is read")
     args = ap.parse_args()
+    CKPT_URL = f"{CKPT_BASE}{args.state_step}"
     t_start = time.time()
     os.makedirs(args.in_dir, exist_ok=True)
     print(f"python {platform.python_version()}  numpy {np.__version__}  (training pinned numpy<2.0)")
 
-    # Run config, file list and trainer state of the stage-1 run (HF bucket, checkpoint step 60,000).
+    # Run config, file list and trainer state of the stage-1 run (HF bucket, checkpoint step --state-step).
     cfg = json.load(open(cached(CKPT_URL + "/config.json", os.path.join(args.in_dir, "config.json"))))
     train_paths = open(cached(CKPT_URL + "/data_paths.txt", os.path.join(args.in_dir, "data_paths.txt"))).read().split()
-    state = read_loader_state(cached(CKPT_URL + "/train/rank0.pt", os.path.join(args.in_dir, "rank0_step60000.pt")))
+    state = read_loader_state(cached(CKPT_URL + "/train/rank0.pt", os.path.join(args.in_dir, f"rank0_step{args.state_step}.pt")))
     print("trainer state data_loader:", state)
     ds, tk = cfg["dataset"], cfg["dataset"]["tokenizer"]
     assert ds["name"] == "fsl" and ds["sequence_length"] == SEQ and ds["max_target_sequence_length"] == SEQ, ds
@@ -121,6 +126,7 @@ def main():
     assert state["dataset_type"] == "fsl" and state["sequence_length"] == SEQ, state
     assert state["seed"] == cfg["data_loader"]["seed"] == 34521 and state["epoch"] == 1, state
     assert state["batches_processed"] == state["tokens_processed"] // (SEQ * BATCH), state
+    assert state["batches_processed"] == args.state_step, (state["batches_processed"], args.state_step)
     seed, epoch, eos = state["seed"], state["epoch"], tk["eos_token_id"]
 
     # Step 1: public file list, paired line by line with the training list.
@@ -159,7 +165,7 @@ def main():
     basenames = [os.path.basename(p) for p in train_paths]
     fp = fingerprint(fields, basenames, sizes)
     print("fingerprint recomputed from public sizes:", fp)
-    print("fingerprint in trainer state step 60000: ", state["dataset_fingerprint"])
+    print(f"fingerprint in trainer state step {args.state_step}: ", state["dataset_fingerprint"])
     assert fp == state["dataset_fingerprint"], "fingerprint mismatch"
     bumped = list(sizes)
     bumped[500] += 4

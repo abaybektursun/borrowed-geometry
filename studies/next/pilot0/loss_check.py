@@ -6,6 +6,11 @@ shifted by one with nothing masked: the run set no label_mask, attention_mask or
 (100277) are targets too. Attention is plain causal across document boundaries (no attention_mask is passed);
 the sliding window comes from the revision's config.json.
 
+The training log did not count pad targets (pilot0/GPU_CHECK.md, "Pad tokens"). So the JSON also holds the mean with
+pad targets excluded, and per row: the cross-entropy sum and the count of non-pad target positions, and their ratio.
+
+--rows N scores only the first N rows (default: all 512).
+
 The --out JSON is rewritten (atomically) every 16 rows with "complete": false and the rows done so far, and a last
 time with "complete": true.
 
@@ -37,6 +42,7 @@ ap.add_argument("--sd", type=float, required=True, help="sd of train/CE loss acr
 ap.add_argument("--attn", required=True, help="attn_implementation: sdpa, eager or flash_attention_2")
 ap.add_argument("--out", required=True)
 ap.add_argument("--instance-type", default=None, help="recorded only")
+ap.add_argument("--rows", type=int, default=512, help="score the first ROWS rows")
 args = ap.parse_args()
 
 tokens = np.load(args.tokens)
@@ -58,7 +64,8 @@ assert cfg.sliding_window == 4096 and cfg.layer_types[:4] == ["sliding_attention
 assert cfg.vocab_size == HF_VOCAB and model.lm_head.weight.shape[0] == HF_VOCAB, (cfg.vocab_size, model.lm_head.weight.shape)
 assert tok.convert_ids_to_tokens(PAD_ID) == "<|pad|>", tok.convert_ids_to_tokens(PAD_ID)
 
-n_rows, n_pred = tokens.shape[0], tokens.shape[1] - 1
+assert 1 <= args.rows <= tokens.shape[0], args.rows
+n_rows, n_pred = args.rows, tokens.shape[1] - 1
 ce_rows, top1_rows, pad_n_rows, pad_ce_rows, sample = [], [], [], [], []
 
 
@@ -76,7 +83,8 @@ def write(complete, seconds):
         "diff": None if mean_ce is None else mean_ce - args.target,
         "diff_in_step_sd": None if mean_ce is None else (mean_ce - args.target) / args.sd, "step_sd": args.sd,
         "top1_accuracy": sum(top1_rows) / n_pos if done else None,
-        "pad": {"pad_id": PAD_ID, "handling": "pad tokens are inputs and targets; no mask, as in training",
+        "pad": {"pad_id": PAD_ID, "handling": "pad tokens are inputs and targets, no mask; mean_ce counts every "
+                                              "position, mean_ce_excluding_pad_targets drops pad targets",
                 "pad_target_positions": n_pad, "ce_sum_on_pad_targets": sum(pad_ce_rows),
                 "mean_ce_excluding_pad_targets": (sum(ce_rows) - sum(pad_ce_rows)) / (n_pos - n_pad) if done else None,
                 "per_row_pad_target_positions": pad_n_rows},
@@ -87,6 +95,10 @@ def write(complete, seconds):
         "dtype": {"parameters": str(model.dtype), "logits_for_ce": "float32 (bf16 logits cast)",
                   "row_sums": "float64"},
         "per_row_mean_ce": [c / n_pred for c in ce_rows], "per_row_top1": top1_rows,
+        "per_row_nonpad_target_positions": [n_pred - k for k in pad_n_rows],
+        "per_row_ce_sum_excluding_pad_targets": [c - q for c, q in zip(ce_rows, pad_ce_rows)],
+        "per_row_mean_ce_excluding_pad_targets": [(c - q) / (n_pred - k) if k < n_pred else None
+                                                  for c, q, k in zip(ce_rows, pad_ce_rows, pad_n_rows)],
         "row0_first32": sample,
         "seconds_load": round(load_seconds, 1), "seconds_forward": round(seconds, 1),
         "max_memory_allocated_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2),
