@@ -3,11 +3,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Already Clean Study</title>
-<meta name="description" content="A plain-English walkthrough of an independent test of the essay Neural Networks Are Already Clean: the claim, the test, the calibration data, and where the runs stand.">
+<meta name="description" content="A plain-English walkthrough of an independent test of the essay Neural Networks Are Already Clean: the claim, the test, the results, and where the question stands.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
 <link rel="stylesheet" href="neuron_across_training/slider.css">
+<link rel="stylesheet" href="top_contexts/top_contexts.css">
+<link rel="stylesheet" href="explanation_test/explanation_test.css">
+<link rel="stylesheet" href="one_job/one_job.css">
+<link rel="stylesheet" href="groups/groups.css">
+<link rel="stylesheet" href="births/births.css">
+<link rel="stylesheet" href="judge/judge.css">
 <style>
 /* Layout: one left-aligned reading column (prose at most 66ch), figures up to the page width, hairlines between sections, no cards. */
 :root {
@@ -62,7 +68,7 @@ body {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   padding-block: 3rem 4rem;
 }
-p, li, blockquote, .lede, figcaption, aside.bg > * { max-width: 66ch; }
+p, li, .lede, figcaption, aside.bg > * { max-width: 66ch; }
 p { margin: 0 0 1rem; }
 a { color: var(--accent); }
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -98,13 +104,6 @@ section { border-top: 1px solid var(--rule); padding-top: 2rem; margin-top: 2.5r
 ol, ul { padding-left: 1.4rem; margin: 0 0 1rem; }
 li { margin-bottom: 0.45rem; }
 li::marker { color: var(--muted); }
-blockquote {
-  margin: 0.75rem 0 1rem;
-  padding-left: 1rem;
-  border-left: 1px solid var(--rule);
-  font-style: italic;
-}
-blockquote .who { display: block; font-style: normal; font-size: var(--step--1); color: var(--muted); margin-top: 0.35rem; font-family: var(--font-mono); }
 aside.bg {
   border-top: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
@@ -123,21 +122,6 @@ aside.bg {
 dl.defs { margin: 0; }
 dl.defs dt { font-weight: 700; }
 dl.defs dd { margin: 0 0 0.6rem; }
-.formula {
-  font-family: var(--font-mono);
-  font-size: 0.9375rem;
-  margin: 0.5rem 0 1rem;
-  white-space: nowrap;
-  overflow-x: auto;
-}
-
-/* sample texts */
-.texts { list-style: none; padding: 0; margin: 0.5rem 0 1rem; display: grid; gap: 0.6rem; max-width: 66ch; }
-.texts li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.75rem; margin: 0; }
-.kind { font-size: 0.75rem; color: var(--muted); padding-top: 0.25rem; letter-spacing: 0.02em; }
-@media (max-width: 520px) {
-  .texts li { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
-}
 
 /* tables */
 .tablewrap { overflow-x: auto; margin: 0.75rem 0 1.25rem; }
@@ -146,30 +130,30 @@ th, td { text-align: left; padding: 0.45rem 0.9rem 0.45rem 0; border-bottom: 1px
 th { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; color: var(--muted); letter-spacing: 0.02em; }
 td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* figures */
+/* figures: the page's own bar charts sit under figure.fig, so the pictures' modules keep their .bars, .row and .lab */
 figure.fig { margin: 1.75rem 0 2rem; }
 .figtitle { font-size: 0.8125rem; color: var(--ink); margin-bottom: 0.9rem; font-weight: 500; }
 figcaption { font-size: 0.875rem; color: var(--muted); margin-top: 0.75rem; }
 
-.bars { display: grid; gap: 0.35rem; }
-.row, .axisrow {
+figure.fig .bars { display: grid; gap: 0.35rem; }
+figure.fig .row, figure.fig .axisrow {
   display: grid;
   grid-template-columns: 9rem minmax(0, 1fr) 9rem;
   grid-template-areas: "lab track val";
   column-gap: 0.85rem;
   align-items: center;
 }
-.row .lab { grid-area: lab; font-size: 0.9375rem; }
-.row .val { grid-area: val; font-family: var(--font-mono); font-size: 0.75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.row .val .sub { color: var(--muted); }
-.track {
+figure.fig .row .lab { grid-area: lab; font-size: 0.9375rem; }
+figure.fig .row .val { grid-area: val; font-family: var(--font-mono); font-size: 0.75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+figure.fig .row .val .sub { color: var(--muted); }
+figure.fig .track {
   grid-area: track;
   position: relative;
   height: 1.5rem;
   background-image: repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 25%);
   border-right: 1px solid var(--grid);
 }
-.fill {
+figure.fig .fill {
   position: absolute;
   left: 0;
   top: 0.3rem;
@@ -177,14 +161,14 @@ figcaption { font-size: 0.875rem; color: var(--muted); margin-top: 0.75rem; }
   background: var(--bar);
   border-radius: 0 3px 3px 0;
 }
-.row.hi .fill { background: var(--accent); }
-.ci {
+figure.fig .row.hi .fill { background: var(--accent); }
+figure.fig .ci {
   position: absolute;
   top: 1.15rem;
   height: 1px;
   background: var(--ink);
 }
-.ci::before, .ci::after {
+figure.fig .ci::before, figure.fig .ci::after {
   content: "";
   position: absolute;
   top: -3px;
@@ -192,9 +176,9 @@ figcaption { font-size: 0.875rem; color: var(--muted); margin-top: 0.75rem; }
   height: 7px;
   background: var(--ink);
 }
-.ci::before { left: 0; }
-.ci::after { right: 0; }
-.ref {
+figure.fig .ci::before { left: 0; }
+figure.fig .ci::after { right: 0; }
+figure.fig .ref {
   position: absolute;
   top: 0;
   width: 2px;
@@ -202,8 +186,8 @@ figcaption { font-size: 0.875rem; color: var(--muted); margin-top: 0.75rem; }
   margin-left: -1px;
   background: var(--ink);
 }
-.axisrow .ticks { grid-area: track; position: relative; height: 1.1rem; }
-.axisrow .ticks i {
+figure.fig .axisrow .ticks { grid-area: track; position: relative; height: 1.1rem; }
+figure.fig .axisrow .ticks i {
   position: absolute;
   font-style: normal;
   font-family: var(--font-mono);
@@ -212,48 +196,18 @@ figcaption { font-size: 0.875rem; color: var(--muted); margin-top: 0.75rem; }
   transform: translateX(-50%);
   font-variant-numeric: tabular-nums;
 }
-.axisrow .ticks i:first-child { transform: none; }
-.axisrow .ticks i:last-child { transform: translateX(-100%); }
+figure.fig .axisrow .ticks i:first-child { transform: none; }
+figure.fig .axisrow .ticks i:last-child { transform: translateX(-100%); }
 @media (max-width: 560px) {
-  .row, .axisrow {
+  figure.fig .row, figure.fig .axisrow {
     grid-template-columns: minmax(0, 1fr) 8.75rem;
     grid-template-areas: "lab lab" "track val";
   }
-  .axisrow { grid-template-areas: "track ."; }
-  .row { row-gap: 0.1rem; margin-bottom: 0.35rem; }
+  figure.fig .axisrow { grid-template-areas: "track ."; }
+  figure.fig .row { row-gap: 0.1rem; margin-bottom: 0.35rem; }
 }
 
-/* tally (figure 4) */
-.tally { display: grid; gap: 1rem; }
-.trow {
-  display: grid;
-  grid-template-columns: 11rem repeat(3, minmax(0, 1fr)) 8rem;
-  grid-template-areas: "lab g1 g2 g3 res";
-  column-gap: 0.9rem;
-  align-items: end;
-}
-.trow .lab { grid-area: lab; font-size: 0.9375rem; line-height: 1.35; }
-.trow .lab .mono { font-size: 0.875rem; }
-.trow .lab small { display: block; color: var(--muted); font-size: 0.8125rem; }
-.grp { display: grid; gap: 0.3rem; }
-.grp.g1 { grid-area: g1; }
-.grp.g2 { grid-area: g2; }
-.grp.g3 { grid-area: g3; }
-.grp .cap { font-family: var(--font-mono); font-size: 0.6875rem; color: var(--muted); white-space: nowrap; }
-.sqs { display: flex; gap: 3px; }
-.sq { width: 14px; height: 14px; border: 1.5px solid var(--muted); border-radius: 2px; box-sizing: border-box; }
-.sq.on { background: var(--accent); border-color: var(--accent); }
-.res { grid-area: res; font-family: var(--font-mono); font-size: 0.8125rem; }
-.res b { font-weight: 500; }
-@media (max-width: 640px) {
-  .trow {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-areas: "lab lab lab" "g1 g2 g3" "res res res";
-    row-gap: 0.4rem;
-  }
-}
-
-/* timeline (figure 3) */
+/* timeline (the 16 training points) */
 .scroll { overflow-x: auto; }
 .scroll svg { display: block; width: 100%; min-width: 640px; height: auto; }
 .tl-line { stroke: var(--muted); stroke-width: 1; fill: none; }
@@ -262,8 +216,6 @@ figcaption { font-size: 0.875rem; color: var(--muted); margin-top: 0.75rem; }
 .tl-done { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
 .tl-t { font-family: var(--font-mono); font-size: 11px; fill: var(--ink); }
 .tl-ax { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
-.tl-job { font-family: var(--font-mono); font-size: 11px; fill: var(--muted); }
-.tl-brace { stroke: var(--muted); stroke-width: 1; fill: none; }
 
 .next li { margin-bottom: 0.6rem; }
 .record { color: var(--muted); font-size: 0.9375rem; }
@@ -275,37 +227,34 @@ sub { font-size: 0.7em; }
 <main class="page">
 
 <header>
-  <p class="eyebrow">Interpretability study D1 · walkthrough</p>
+  <p class="eyebrow">Interpretability study · walkthrough</p>
   <h1>Does “already clean” hold, and did it grow that way?</h1>
   <p class="lede">An independent test of one essay’s claims about the neurons inside language models.</p>
-  <p class="status"><strong>Status, 21 Oct 2026, 17:30Z.</strong> All 16 OLMo checkpoints are harvested. Clustering began on the 40 tuning poles at 16:57Z, and the clustering model is still being chosen there <span class="src">journal 21 Oct 17:15Z</span>. The audit and developmental results are not yet unblinded. Every number on this page comes from the discovery set or from the runs’ logs. A grey note such as <span class="src">journal 20 Oct 18:40Z</span> names the study record entry that a number comes from. <strong>Update, 2 Nov 2026.</strong> The results are in. The section <a href="#after">“What happened next”</a> at the end of the page covers the scoring of 24 October and the studies that followed. Everything above it is left as written on 21 October, except “What each result would mean”, which was expanded on 4 November with real neurons from the data, and <a href="#across">“One neuron across training”</a>, added on 4 November, where one neuron’s strongest contexts can be dragged through all 16 checkpoints. <strong>Update, 3 Nov 2026.</strong> The fourth study finished, and nine further studies ran on 2 and 3 November. The same section now runs to 3 November. <strong>Update, 4 Nov 2026.</strong> A study of the measuring tools themselves ran on 3 and 4 November; it is the part <a href="#tools">“Checking the tools themselves”</a>, and <a href="#stands">“Where the question stands”</a> gives the current answer. The findings are summarized first, in <a href="#found">“What we found”</a>.</p>
+  <p class="status"><strong>Status, 4 Nov 2026.</strong> The results are in. <a href="#found">What we found</a>: six results. From the essay to <a href="#across">One neuron across training</a>: the method, planned on 21 October, with pictures drawn from the saved data. <a href="#after">What happened next</a>: the results and the studies after them, to 4 November; <a href="#stands">Where the question stands</a> gives the current answer. A grey note such as <span class="src">journal 20 Oct 18:40Z</span> names the record a number comes from.</p>
 </header>
 
 <section id="found">
   <h2>What we found</h2>
-  <p class="lede">Six results, each measured, each with its example. The rest of the page is the evidence, in the order it was gathered.</p>
+  <p class="lede">Six results, each measured. The rest of the page is the evidence.</p>
   <ol class="next">
-    <li><strong>Neurons grow jobs in chains you can read, token by token.</strong> One neuron in layer 3 of OLMo-3-7B fires on “Got” at the start of a clause by step 5,000 of training, adds “gotta” and “gonna” by step 20,000, the piece “ot” inside “got” by 35,000, and “gettin’” by 100,000. Another starts with “System” after “Management”, then spreads to its synonyms, its spellings in other languages and its acronyms. A judge shown the neuron’s past picks it over a random neuron’s every time, and 45 of the 600 neurons studied have three or more such late jobs, every one traced. This is the first evidence of the essay’s mechanism at the level of training checkpoints on an open 7-billion-parameter model, with each job’s birth dated to one checkpoint <span class="src">A_training_dynamics.md §5; already-clean RESULTS.md, Q2</span>.</li>
-    <li><strong>Early jobs grow; late jobs look like strangers.</strong> Jobs that appear in the first 4% of training are traced to the neuron’s past as reliably as the controls. Jobs that appear after 40% of training cannot be traced by a text-reading judge about four times in ten. The essay’s picture holds for most of training and fades at the end, and the one number the rule produced, an untraceable share of 0.265, is the average of those two regimes <span class="src">A_training_dynamics.md §1; E_skeptic.md §1</span>.</li>
-    <li><strong>A neuron’s jobs share wiring, and the sharing can be measured and predicted.</strong> Two clusters of one neuron share about an eighth of the 50 earlier neurons that feed them most, where two unrelated neurons share almost none. Switch off one cluster’s 50 inputs and the neuron’s response on the other cluster falls by a quarter to a third of what it loses when its own inputs are switched off. This held on 91 fresh cases after the rule was written; its pooled median reads the same whether the switched-off neurons are set to their average, their median or zero (under zero the deepest cases fall and the shallow ones rise a little, a reading made after the fact); and on clusters defined from the wiring alone, the size of the fall is predicted by the overlap of the two input sets with a correlation of 0.87. Nobody had measured any of this before <span class="src">reuse RESULTS.md Results 29, 53 to 58; instruments RESULTS.md Results 7, 21</span>.</li>
-    <li><strong>A hidden flaw in a standard tool, found and fixed.</strong> A few dozen neurons in the middle layers of OLMo have average activations about 145 times their layer’s typical value, and any experiment that switches neurons off by writing in their average silently disturbs every later neuron through them. Writing in the average also adds a small push of its own. Excluding those neurons and writing zero lowers the false-positive line, the score a fake two-neuron pole can reach by chance, from 0.384 to 0.210, and the real cases do not move. Anyone who switches neurons off in a language model can use this today <span class="src">instruments RESULTS.md Results 6 to 9</span>.</li>
-    <li><strong>What a language model’s “jobs” really are.</strong> When a language model sorts a neuron’s strongest passages into jobs, it never puts one marked token into two jobs, so the token alone predicts which job a passage lands in 74% of the time; most jobs still mix tokens (in five of six pairs of passages inside one job the marked tokens differ). The neuron’s own inputs see the same split, and with a balanced grouping they see more of it than the token does, on the mixed-token pairs too. That is a precise, reusable fact about every neuron explanation written by a language model, and a route to defining a neuron’s jobs from its wiring instead <span class="src">instruments RESULTS.md Results 12 to 14</span>.</li>
-    <li><strong>Some neurons have a buried past.</strong> One neuron fired almost only on “lithium” for a quarter of training, then became a neuron for the endings of famous names, with lithium gone from its strongest passages. Seventeen of the 600 neurons ended with a main job unrelated to what they did before. A description written from the final model alone cannot see this; only the checkpoints can <span class="src">A_training_dynamics.md §2; already-clean RESULTS.md, Q2 grid</span>.</li>
+    <li><strong>One neuron added what it fires on in a chain that can be read token by token.</strong> A layer-3 neuron of OLMo-3-7B fired on “Got” at the start of a clause by step 5,000 of training, added “gotta” and “gonna” by step 20,000, the piece “ot” inside “got” by 35,000 and “gettin’” by 100,000; for each addition, a judge shown the neuron’s earlier strongest contexts picked them over a random neuron’s in 4 of 4 calls <span class="src">A_training_dynamics.md §5</span>.</li>
+    <li><strong>About a quarter of the later additions cannot be traced to the neuron’s past.</strong> Across 1,238 groups of contexts that appeared after a neuron’s first, the judge could not trace a share of 0.265 [0.211, 0.321] to the neuron’s earlier record. These groups sit mostly on neurons whose groups all appear late; inside one neuron, later groups are traced as well as earlier ones (299 pairs against 309) <span class="src">already-clean RESULTS.md, Q2; E_skeptic.md §3.1</span>.</li>
+    <li><strong>A neuron’s groups share wiring.</strong> On 91 fresh cases, two groups of one neuron share 0.120 [0.080, 0.160] of the 50 earlier neurons that feed them most, where two unrelated neurons share 0.06 or less. Switching off one group’s 50 inputs lowers the neuron on the other group by a quarter to a third of what switching off its own does, and on groups defined from the wiring alone the overlap of the two input sets predicts that fall with a correlation of 0.87 <span class="src">reuse RESULTS.md Results 29, 53 to 58; instruments RESULTS.md Results 7, 21</span>.</li>
+    <li><strong>A flaw in a standard tool, found and fixed.</strong> A few dozen mid-layer OLMo neurons have average activations about 145 times their layer’s typical value, so switching neurons off by writing in their average disturbs every later neuron through them. Excluding those neurons and writing zero lowers the score a fake neuron, made by adding two unrelated neurons, reaches by chance from 0.384 to 0.210, and the real cases do not move <span class="src">instruments RESULTS.md Results 6 to 9</span>.</li>
+    <li><strong>A language model’s groups follow the marked token.</strong> When a language model sorts a neuron’s strongest contexts into groups, it rarely puts one marked token in two groups (in its first sorting, 383 of 18,148 neuron-and-token pairs, on 196 of the 600 neurons), so the token alone predicts a held-out context’s group 74% of the time. Yet 1,964 of its 2,454 groups hold more than one token, and the neuron’s own inputs see the split about as well as the token does <span class="src">instruments RESULTS.md Results 12 to 14; the sorting model’s record</span>.</li>
+    <li><strong>Some neurons have a buried past.</strong> One neuron’s 20 strongest contexts were 20 of 20 “ lithium” at step 60,000 and 19 of 20 at step 320,000; by the end it had lost the top 20 to the endings of famous names, some of which were already above its line while lithium held the top. A description written from the final contexts alone cannot see this <span class="src">A_training_dynamics.md §2; E_skeptic.md §3.4</span>.</li>
   </ol>
-  <p>Two limits travel with these results. Every wiring number is from one model, OLMo-3-7B, at one spacing of 16 checkpoints, and the fourth finding was tested on two other models, where the flaw does not appear. And the jobs were sorted by a language model whose groups are largely token groups, so the wiring results hold over the cases as a group, not one case at a time. The sections below say where each number comes from and what was tried against it.</p>
+  <p>Every wiring number is from one model, OLMo-3-7B, at 16 saved points of training; the flaw in the fourth result does not appear in the two other models tested. The groups come from a language model’s sorting, so the wiring results hold over the cases as a group, not case by case.</p>
 </section>
 
 <section id="claim">
   <h2>An essay says most neurons have one job</h2>
   <p>In 2026, Nick Cammarata of Goodfire published the essay “Neural Networks Are Already Clean”. This study tests it.</p>
-  <p>Interpretability research tries to explain what the parts of a trained model compute. A neuron is <em>polysemantic</em> when it seems to respond to several unrelated things. The leading account of such neurons was superposition. <em>Superposition</em>, in the essay’s sense, means a network packs unrelated things into one neuron because they rarely occur together.</p>
-  <p>If packing were common, a neuron’s grouping would tell you little. You would first need to train a second model to separate the packed parts. Such second models are called decomposition methods.</p>
-  <p>The essay argues that packing is rare. It blames most apparent mixtures on weak tools, flawed model designs, and recursive generalization. <em>Recursive generalization</em> means a neuron’s job extends to related cases, and those cases extend again. Its example is a neuron that fired on “iy”, then “diy”, then “do it yourself”.</p>
-  <p>From preliminary audits of Qwen3-32B, the essay estimates that about 90% of neuron poles have one main job. About 7% have two related jobs, and 2–4% are not yet understood <span class="src">essay, The Short Version</span>. The exact shares depend on its thresholds.</p>
-  <p>It says the way to tell the two accounts apart is to watch neurons grow during training. Its authors did not have the checkpoints to do this for a huge language model <span class="src">essay, Is Recursive Generalization Hard to Vary?</span>. As of 17 Oct, no outsider had reproduced its numbers <span class="src">spec §1</span>.</p>
+  <p>A neuron is <em>polysemantic</em> when it seems to respond to several unrelated things. The leading account was <em>superposition</em>: a network packs unrelated things into one neuron because they rarely occur together. If packing were common, a neuron could not be read directly; a second model, a <em>decomposition method</em>, would first have to separate the packed parts.</p>
+  <p>The essay argues that packing is rare, and that most apparent mixtures come from weak tools, flawed model designs and <em>recursive generalization</em>: a neuron’s job extends to related cases, which extend again, as in a neuron that fired on “iy”, then “diy”, then “do it yourself”. From preliminary audits of Qwen3-32B it estimates that about 90% of neurons have one main job, about 7% two related jobs, and 2–4% are not yet understood <span class="src">essay, The Short Version</span>. It says the way to tell growth from packing is to watch neurons during training, which its authors could not do for a large model <span class="src">essay, Is Recursive Generalization Hard to Vary?</span>.</p>
 
   <aside class="bg">
-    <span class="lbl">Background · neurons, poles, activations</span>
+    <span class="lbl">Background · tokens, neurons, activations</span>
     <dl class="defs">
       <dt>Token</dt>
       <dd>A word or a piece of a word, the unit a language model reads.</dd>
@@ -313,123 +262,42 @@ sub { font-size: 0.7em; }
       <dd>Each layer of these language models has an MLP block, a set of neurons that each compute one number per token.</dd>
       <dt>Activation</dt>
       <dd>That number. It can be positive or negative.</dd>
-      <dt>Pole</dt>
-      <dd>The positive pole is the set of tokens where the activation is above zero. The negative pole is where it is below zero. Each pole is a separate unit of study.</dd>
-      <dt>Top context</dt>
-      <dd>The text around one of a pole’s strongest tokens, with that token marked: 256 tokens before it and 16 after.</dd>
+      <dt>Two sides</dt>
+      <dd>The study treats a neuron’s positive values and its negative values separately, and this page counts each side as one neuron, so the 300 neurons drawn from a model count as 600. L03N7155+ means layer 3, neuron 7155, positive side.</dd>
       <dt>Corpus</dt>
-      <dd>About 50 million tokens of text from the training mix of OLMo-3, an open model.</dd>
+      <dd>About 50 million tokens of OLMo-3’s training text, which every model reads with its own tokenizer. The explanations and their test scores come from a scoring of all of it at the end of training; each of the 16 training points was scored on its first 20,560,068 tokens.</dd>
     </dl>
   </aside>
 </section>
 
+<section id="topcontexts">
+  <h2>What a top context is</h2>
+  <p>A neuron’s top contexts are the 50 tokens, out of 20,560,068 scored at the end of training, where it fired hardest, each shown with the text around it.</p>
+  <div id="topctx"></div>
+  <p class="record">Source: the top-50 contexts saved at the final training point (step 1,413,814) of the 20,560,068-token scoring used at all 16 points, with each context’s position; the menu holds the lithium and “got” neurons and 18 drawn at random from the 600 studied.</p>
+</section>
+
 <section id="questions">
   <h2>Two questions</h2>
-  <p><strong>Q1, the audit.</strong> What share of neuron poles has one job, two related jobs, unrelated jobs, or is not understood? It uses 300 random neurons, so 600 poles, in each of Qwen3-4B-Base, Gemma-3-4B-pt and OLMo-3-1025-7B.</p>
-  <p><strong>Q2, the development test.</strong> When a final pole has more than one job, did the later jobs grow out of the earlier ones? This is testable because OLMo-3-1025-7B has 1,421 published checkpoints <span class="src">spec §1</span>.</p>
-  <p>Q2 is the decisive question. The essay itself says the cause of a mixture matters more than the count. Q1 calibrates the tools.</p>
-  <p>A decision written before any data depends on the answer. It is whether the team’s next five studies use the model’s own neurons or decomposition methods <span class="src">spec §1</span>.</p>
+  <p>The study asks two questions. Q1: what share of neurons have one job? Q2: when a neuron’s strongest contexts fall into several groups, did the later groups grow out of the earlier ones? Q2 decides, and it can be tested on OLMo-3-1025-7B’s 600 audited neurons because that model published 1,421 checkpoints from training <span class="src">spec §1</span>.</p>
+  <p>A decision written before any data depends on the answer: whether the team’s next five studies use the model’s own neurons or decomposition methods <span class="src">spec §1</span>.</p>
 </section>
 
 <section id="test">
   <h2>A test the explanation can fail</h2>
-  <p>An explanation that can never lose tells you nothing. So each explanation must predict how the pole responds to new text.</p>
-  <ol>
-    <li><strong>The explainer</strong>, a language model, reads a pole’s 30 strongest top contexts. It writes a one-sentence explanation and a class label.</li>
-    <li><strong>The blind writer</strong> sees only that sentence. It writes five <em>positives</em> meant to fire the pole and five <em>near misses</em> meant not to. It writes five <em>distant texts</em> on the most unrelated concept it can find. It adds one <em>blind maximum</em>, a sentence meant to fire the pole as hard as possible.</li>
-    <li><strong>A GPU runs every text through the model being studied.</strong> A text’s score is its peak activation at the pole, divided by the pole’s strongest activation in the corpus.</li>
-    <li><strong>A text is strong</strong> if its score reaches a threshold called θ<sub>s</sub>.</li>
-  </ol>
-  <p>Each role is a call to a language model, such as Opus 5.5 or Sonnet 5.5, through a paid API.</p>
-  <p>An explanation <strong>passes</strong> if at least 3 of 5 positives are strong. At most 2 of 5 near misses and 1 of 5 distant texts may be strong <span class="src">spec §6.1</span>. Near misses test the explanation’s edges. Distant texts test packing, because a packed neuron would also fire on something unrelated.</p>
-  <p>The essay’s own version, on Qwen3-32B, found positives strong 76% of the time, near misses 11% and distant texts about 1% <span class="src">essay, Explanations That Could Lose</span>. Its threshold for strong was a fixed 30% of the corpus maximum. This study measures its threshold instead.</p>
-
-  <aside class="bg">
-    <span class="lbl">Background · the shuffled-pole control</span>
-    <p>Each text is also scored at a random other pole in the same layer. This shows how strongly an unrelated text fires a pole by chance. θ<sub>s</sub> is the 99th percentile of those scores on the discovery set. The frozen value is θ<sub>s</sub> = 0.3153, from 1,785 shuffled scores <span class="src">journal 20 Oct 16:48Z</span>.</p>
-  </aside>
-
-  <p>A pole’s class is computed, not taken from the explainer. A pole counts as one job only if its explanation passes. A failed explanation makes it <em>UNK-F</em>: not understood, explanation failed.</p>
-  <p>All tuning used a separate <em>discovery set</em> of 60 Qwen3-4B-Base neurons, so 120 poles <span class="src">journal 20 Oct 07:25Z</span>. Prompts, models and θ<sub>s</sub> were frozen there. The audit sets stay sealed until one planned first reading, called <em>unblinding</em>.</p>
-</section>
-
-<section id="example">
-  <h2>One pass and one fail, from the real data</h2>
-  <p>Two real poles from the discovery set follow, from Qwen3-4B-Base with the frozen prompt and Opus 5.5 in every role. L09N8987− means layer 9, neuron 8987, negative pole.</p>
-
-  <h3>A pass: L09N8987−</h3>
-  <blockquote>Fires on words for apportioning or dividing out shares of something among recipients (quota/quotas, allocation, allocated, apportioned, allotment, distributed, divided among, divvy out to), most strongly on the noun “quota(s)” or “allocation” for production, funding, water, troops or political posts, including pieces inside these words.<span class="who">explainer, Opus 5.5 · labelled one job, confidence 0.75</span></blockquote>
-  <ul class="texts">
-    <li><span class="kind">positive</span><span>The ministry raised the annual fishing quota for cod, but smaller boats complained their allocation barely covered fuel costs.</span></li>
-    <li><span class="kind">near miss</span><span>The ministry raised the annual fishing season for cod, but smaller boats complained their catch barely covered fuel costs.</span></li>
-    <li><span class="kind">distant</span><span>The cat’s fur smelled faintly of sun and dust where she had napped by the window.</span></li>
-  </ul>
-  <p>All five positives were strong, and no near miss or distant text was. The blind maximum scored 1.22, so it fired the pole harder than any token in the 50M-token corpus. It also passed in the Sonnet 5.5 and DeepSeek-V4-Pro rounds, with their own explanations.</p>
-
-  <h3>A fail: L02N3919−</h3>
-  <blockquote>In polished, generic, ChatGPT-style informational or SEO prose, this pole fires on the word “and” (sometimes an em dash) that joins two paired abstract modifiers or nouns, as in “cultural and spiritual significance” …<span class="who">explainer, Opus 5.5 · labelled one job, confidence 0.5</span></blockquote>
-  <p>SEO prose is text written to rank well in web search.</p>
-  <ul class="texts">
-    <li><span class="kind">positive</span><span>The temple holds deep cultural and spiritual significance for local communities, attracting visitors from around the world who seek a meaningful connection to the past.</span></li>
-    <li><span class="kind">near miss</span><span>The temple holds deep significance for local communities, attracting visitors from around the world who seek a meaningful connection to the past.</span></li>
-  </ul>
-  <p>All five positives were strong, and so were all five near misses. The rule allows two, so the pole is UNK-F.</p>
-  <p>In the Sonnet 5.5 round, the same pole passed with 5, 0 and 0 strong. Sonnet’s explanation named “the connector right after an abstract adjective or noun in polished SEO or encyclopedic prose”. Its near misses kept “and” in plain prose:</p>
-  <ul class="texts">
-    <li><span class="kind">near miss</span><span>Mix the flour, sugar, and butter in a large bowl, then bake for twenty minutes at 180 degrees.</span></li>
-  </ul>
-  <p>Opus’s near misses dropped the paired words and kept the polished style, and all five fired. Together, the two rounds suggest the style drives this pole more than the word “and”. That is a reading, not a separate measurement.</p>
-  <p>So a failed test judges one explanation and one set of texts. It does not show that the neuron lacks a clear job <span class="src">spec §0b</span>.</p>
-
-  <figure class="fig" id="fig4">
-    <div class="figtitle">Figure 4. Strong texts per kind, for the two example poles</div>
-    <div class="tally" role="img" aria-label="L09N8987 negative pole, Opus round: 5 of 5 positives strong, 0 of 5 near misses, 0 of 5 distant, passes. L02N3919 negative pole, Opus round: 5 of 5, 5 of 5, 0 of 5, fails. Same pole, Sonnet round: 5 of 5, 0 of 5, 0 of 5, passes.">
-      <div class="trow">
-        <div class="lab"><span class="mono">L09N8987−</span><small>Opus 5.5 round</small></div>
-        <div class="grp g1"><span class="cap">positives 5/5</span><div class="sqs"><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span></div></div>
-        <div class="grp g2"><span class="cap">near misses 0/5</span><div class="sqs"><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span></div></div>
-        <div class="grp g3"><span class="cap">distant 0/5</span><div class="sqs"><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span></div></div>
-        <div class="res"><b>passes</b></div>
-      </div>
-      <div class="trow">
-        <div class="lab"><span class="mono">L02N3919−</span><small>Opus 5.5 round</small></div>
-        <div class="grp g1"><span class="cap">positives 5/5</span><div class="sqs"><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span></div></div>
-        <div class="grp g2"><span class="cap">near misses 5/5</span><div class="sqs"><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span></div></div>
-        <div class="grp g3"><span class="cap">distant 0/5</span><div class="sqs"><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span></div></div>
-        <div class="res"><b>fails</b> · near-miss limit is 2</div>
-      </div>
-      <div class="trow">
-        <div class="lab"><span class="mono">L02N3919−</span><small>Sonnet 5.5 round</small></div>
-        <div class="grp g1"><span class="cap">positives 5/5</span><div class="sqs"><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span><span class="sq on"></span></div></div>
-        <div class="grp g2"><span class="cap">near misses 0/5</span><div class="sqs"><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span></div></div>
-        <div class="grp g3"><span class="cap">distant 0/5</span><div class="sqs"><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span><span class="sq"></span></div></div>
-        <div class="res"><b>passes</b></div>
-      </div>
-    </div>
-    <figcaption>A filled square is a strong text. Squares show counts, not the order of the texts. Both rounds are scored at the frozen θ<sub>s</sub> = 0.3153. Source: the discovery verdict files of the two rounds.</figcaption>
-  </figure>
+  <p>An explanation passes only if texts written from it alone fire the neuron and its near misses do not; drag the strong line to see where pass turns to fail.</p>
+  <div id="xtest"></div>
+  <p class="record">Source: the audit’s saved explanations, test texts and scores for 600 sides of 300 OLMo-3 7B neurons, and the scoring run’s record of the token where each text peaked; the page recomputes pass or fail from those scores with the study’s rule.</p>
 </section>
 
 <section id="discovery">
   <h2>What the discovery set taught us</h2>
-  <p>Tuning changed one thing at a time on the same 120 poles, with the same prompt text <span class="src">journal 20 Oct 08:38Z</span>.</p>
-  <div class="tablewrap">
-    <table>
-      <thead><tr><th>round</th><th>explainer</th><th>writer</th><th>pass rate</th></tr></thead>
-      <tbody>
-        <tr><td class="mono">d1</td><td>DeepSeek-V4.1-Flash</td><td>DeepSeek-V4.1-Flash</td><td class="num">22.7%</td></tr>
-        <tr><td class="mono">d2</td><td>Opus 5.5</td><td>DeepSeek-V4.1-Flash</td><td class="num">45.4%</td></tr>
-        <tr><td class="mono">d2w</td><td>Opus 5.5</td><td>Opus 5.5</td><td class="num">58.8%</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p>The prediction for this stage was a 55–75% pass rate <span class="src">journal 20 Oct 02:58Z</span>. The first round passed 22.7%. Changing the explainer model alone doubled that. Using Opus 5.5 as the writer added thirteen points. Its positives were strong more often, and its near misses stopped containing the thing the explanation names.</p>
-  <p>The explainer’s own label is not evidence. In round d1 it claimed one job on 110 of 120 poles. The test confirmed 23 <span class="src">journal 20 Oct 07:50Z</span>.</p>
-  <p>Prompt v3 was then frozen, meaning fixed for every later run. It passed 73 of 118 scored poles, or 61.9% <span class="src">journal 20 Oct 16:48Z</span>. One pole was too rare to classify, and the writer declined one.</p>
+  <p>All tuning used a separate <em>discovery set</em> of 120 (60 Qwen3-4B-Base neurons, both sides); prompts, models and the strong line were fixed there before any audit neuron was scored <span class="src">journal 20 Oct 07:25Z</span>. The strong line, 0.3153, is the 99th percentile of 1,785 scores of texts at a random neuron of the same layer <span class="src">journal 20 Oct 16:48Z</span>.</p>
+  <p>The explainer’s own label is not evidence: in the first round it claimed one job for 110 of the 120, and the test confirmed 23 <span class="src">journal 20 Oct 07:50Z</span>. Replacing that explainer, DeepSeek-V4.1-Flash, with Opus 5.5 raised the pass rate from 22.7% to 45.4%, and Opus as the text writer raised it to 58.8% <span class="src">journal 20 Oct 08:38Z</span>.</p>
 
   <figure class="fig" id="fig2">
-    <div class="figtitle">Figure 2. Share of texts that were strong, by kind · frozen v3 round</div>
-    <div class="bars" role="img" aria-label="Frozen v3 round: positives 65.4 percent strong, essay 76; near misses 10.0 percent, essay 11; distant 1.0 percent, essay about 1; shuffled 1.0 percent, no essay value.">
+    <div class="figtitle">Share of texts that were strong, by kind · final discovery round</div>
+    <div class="bars" role="img" aria-label="Final discovery round: positives 65.4 percent strong, essay 76; near misses 10.0 percent, essay 11; distant 1.0 percent, essay about 1; texts at a random neuron 1.0 percent, no essay value.">
       <div class="row hi" title="Positives: 65.4% strong. Essay: 76%.">
         <span class="lab">Positives</span>
         <span class="track"><span class="fill" style="width:65.4%"></span><span class="ref" style="left:76%"></span></span>
@@ -445,82 +313,62 @@ sub { font-size: 0.7em; }
         <span class="track"><span class="fill" style="width:1%"></span><span class="ref" style="left:1%"></span></span>
         <span class="val">1.0% <span class="sub">· essay ≈1</span></span>
       </div>
-      <div class="row" title="Shuffled pairings: 1.0% strong. The essay has no shuffled control.">
-        <span class="lab">Shuffled</span>
+      <div class="row" title="Texts scored at a random neuron: 1.0% strong. The essay has no such control.">
+        <span class="lab">At a random neuron</span>
         <span class="track"><span class="fill" style="width:1%"></span></span>
         <span class="val">1.0% <span class="sub">· essay none</span></span>
       </div>
       <div class="axisrow"><span class="ticks"><i style="left:0">0</i><i style="left:25%">25</i><i style="left:50%">50</i><i style="left:75%">75</i><i style="left:100%">100%</i></span></div>
     </div>
-    <figcaption>Bars: this study, Opus 5.5 in every role <span class="src">journal 20 Oct 16:48Z</span>. Thin ticks: the essay’s own rates on Qwen3-32B, under its fixed 0.30 threshold. At the same θ<sub>s</sub>, the Sonnet 5.5 round gave 60.3%, 4.4%, 0.5% and 0.6% <span class="src">rescored 21 Oct</span>.</figcaption>
+    <figcaption>Bars: the final discovery round, Opus 5.5 in every role; thin ticks: the essay’s own rates on Qwen3-32B, under its fixed threshold of 0.30. At the same strong line the Sonnet 5.5 round gave 60.3%, 4.4%, 0.5% and 0.6%. <span class="src">journal 20 Oct 16:48Z; rescored 21 Oct</span></figcaption>
   </figure>
 
-  <p>Most discovery poles can pass with some explanation. At the frozen θ<sub>s</sub>, 90 of 120 passed under Opus or Sonnet, and 91 under at least one of four explainers <span class="src">rescored 21 Oct</span>. These are tuning numbers, not a result.</p>
-
-  <h3>Choosing the model by measurement</h3>
-  <p>Opus 5.5 cost $0.17 per pole, so the audit projected to about $310 <span class="src">journal 20 Oct 16:48Z</span>. At 16:57Z on 20 Oct, the API provider stopped calls for lack of balance <span class="src">journal 20 Oct 17:05Z</span>. At 17:12Z, Abay ruled out any Opus model through the API, on cost <span class="src">journal 20 Oct 17:17Z</span>.</p>
-  <p>Four cheaper models then ran the same 120 poles with prompt v3, each doing all four roles. GLM-5.3 gave no answer within 15 minutes and was dropped.</p>
-
   <figure class="fig" id="fig1">
-    <div class="figtitle">Figure 1. Pass rate by model · same 120 discovery poles, prompt v3</div>
-    <div class="bars" role="img" aria-label="At the frozen threshold: Opus 5.5 61.9 percent, interval 52.9 to 70.1, 0.17 dollars per pole. Sonnet 5.5 60.2 percent, 51.2 to 68.5, 0.084 dollars. Gemini 3.7 Flash 38.7 percent, 30.4 to 47.6, 0.04 dollars. DeepSeek-V4-Pro 14.3 percent, 9.1 to 21.7, about 0.05 dollars.">
-      <div class="row" title="Opus 5.5: 73 of 118 = 61.9%, 95% interval 52.9–70.1%, $0.17 per pole">
+    <div class="figtitle">Pass rate by model · the same 120 discovery neurons, final prompt</div>
+    <div class="bars" role="img" aria-label="At the strong line: Opus 5.5 61.9 percent, interval 52.9 to 70.1, 0.17 dollars per neuron. Sonnet 5.5 60.2 percent, 51.2 to 68.5, 0.084 dollars. Gemini 3.7 Flash 38.7 percent, 30.4 to 47.6, 0.04 dollars. DeepSeek-V4-Pro 14.3 percent, 9.1 to 21.7, about 0.05 dollars.">
+      <div class="row" title="Opus 5.5: 73 of 118 = 61.9%, 95% interval 52.9–70.1%, $0.17 per neuron">
         <span class="lab">Opus 5.5</span>
         <span class="track"><span class="fill" style="width:61.9%"></span><span class="ci" style="left:52.9%;width:17.2%"></span></span>
         <span class="val">61.9% <span class="sub">$0.17</span></span>
       </div>
-      <div class="row hi" title="Sonnet 5.5: 71 of 118 = 60.2%, 95% interval 51.2–68.5%, $0.084 per pole">
+      <div class="row hi" title="Sonnet 5.5: 71 of 118 = 60.2%, 95% interval 51.2–68.5%, $0.084 per neuron">
         <span class="lab">Sonnet 5.5</span>
         <span class="track"><span class="fill" style="width:60.2%"></span><span class="ci" style="left:51.2%;width:17.3%"></span></span>
         <span class="val">60.2% <span class="sub">$0.084</span></span>
       </div>
-      <div class="row" title="Gemini 3.7 Flash: 46 of 119 = 38.7%, 95% interval 30.4–47.6%, $0.04 per pole">
+      <div class="row" title="Gemini 3.7 Flash: 46 of 119 = 38.7%, 95% interval 30.4–47.6%, $0.04 per neuron">
         <span class="lab">Gemini 3.7 Flash</span>
         <span class="track"><span class="fill" style="width:38.7%"></span><span class="ci" style="left:30.4%;width:17.2%"></span></span>
         <span class="val">38.7% <span class="sub">$0.04</span></span>
       </div>
-      <div class="row" title="DeepSeek-V4-Pro: 17 of 119 = 14.3%, 95% interval 9.1–21.7%, about $0.05 per pole">
+      <div class="row" title="DeepSeek-V4-Pro: 17 of 119 = 14.3%, 95% interval 9.1–21.7%, about $0.05 per neuron">
         <span class="lab">DeepSeek-V4-Pro</span>
         <span class="track"><span class="fill" style="width:14.3%"></span><span class="ci" style="left:9.1%;width:12.6%"></span></span>
         <span class="val">14.3% <span class="sub">≈$0.05</span></span>
       </div>
       <div class="axisrow"><span class="ticks"><i style="left:0">0</i><i style="left:25%">25</i><i style="left:50%">50</i><i style="left:75%">75</i><i style="left:100%">100%</i></span></div>
     </div>
-    <figcaption>Bars: share of scored poles whose explanation passed. Whiskers: Wilson 95% intervals, a standard range for a proportion. Right column: cost per pole for all four roles. Every round is scored at the frozen θ<sub>s</sub> = 0.3153 <span class="src">rescored 21 Oct</span>. The accent bar is the model chosen for the audit <span class="src">journal 20 Oct 18:40Z</span>.</figcaption>
+    <figcaption>Bars: share of scored neurons whose explanation passed at the strong line 0.3153, with Wilson 95% intervals; right column: cost per neuron for all four roles. The accented bar, Sonnet 5.5, was chosen for the audit: it passed as often as Opus 5.5 at half the cost. <span class="src">rescored 21 Oct; journal 20 Oct 18:40Z</span></figcaption>
   </figure>
 
-  <p>At the same threshold, Sonnet 5.5 passed 60.2% and Opus 61.9%. The two are level, and Sonnet costs half as much per pole.</p>
-  <p>The journal’s 68.6% for Sonnet scores its texts against that round’s own θ<sub>s</sub> of 0.267. Each round’s θ<sub>s</sub> comes from its own writer’s texts on shuffled poles, and Sonnet’s texts fired shuffled poles less. The choice stands either way: the rule written before scoring picked the best of the three cheaper models.</p>
-  <p>DeepSeek-V4-Pro failed on both sides of the test. It had no strong positive on 61 of 119 poles, and its near misses were strong 11.4% of the time. Price did not predict pass rate.</p>
-  <p>The audit now mixes models. Opus wrote 1,344 audit explanations before the rule, and Sonnet wrote the other 496 <span class="src">journal 20 Oct 18:36Z</span>. Sonnet wrote every pole’s texts. This mix was never scored on the discovery set, so audit numbers will be split by explainer model.</p>
+  <p>The audit mixes explainers: Opus 5.5 wrote 1,344 of its explanations and Sonnet 5.5 the other 496, and Sonnet wrote every test text <span class="src">journal 20 Oct 18:36Z</span>.</p>
 </section>
 
-<section id="running">
-  <h2>Where the runs stand</h2>
-  <p><strong>The audit.</strong> A harvest runs a model over the corpus and records every pole’s strongest tokens. The three audit harvests took 12.1 GPU-hours on L40S GPUs <span class="src">journal 20 Oct 07:35Z</span>. All 1,840 audit poles now have an explanation, a second independent reading to measure agreement, and texts. There are 9,714 texts for Qwen, 9,681 for Gemma and 10,404 for OLMo <span class="src">journal 21 Oct 01:25Z</span>.</p>
-  <p>All three cells were scored by 01:50Z on 21 Oct, Qwen and OLMo on AWS and Gemma on a rented GPU <span class="src">journal 21 Oct 01:50Z</span>. Nobody reads the computed classes before unblinding.</p>
-  <p><strong>The development grid.</strong> OLMo’s 600 audit poles are the development sample. A further 40 poles tune the judge <span class="src">journal 20 Oct 17:05Z</span>.</p>
+<section id="count">
+  <h2>How many neurons have one job</h2>
+  <p>Each dot is one of the 600 neurons tested in a model, placed by the class its test scores give it; drag the strong line to see how many keep one job.</p>
+  <div id="onejob"></div>
+  <p class="record">Source: the audit’s saved explanations and test-text scores, 600 neurons in each of three models; the page recomputes every class from those scores with the study’s rule.</p>
+</section>
 
-  <aside class="bg">
-    <span class="lbl">Background · checkpoints</span>
-    <p>A checkpoint is a saved copy of a model’s weights at one training step. OLMo-3-1025-7B saved 1,421 in its first stage, one every 1,000 steps. One step is about 4.19 million tokens <span class="src">spec §4.1</span>. The study uses 16, spaced more densely early in training <span class="src">spec §4.3</span>.</p>
-  </aside>
-
-  <p>Two rented GPUs harvested all 16 checkpoints over one 20.57M-token corpus. The final checkpoint ran first <span class="src">journal 20 Oct 19:00Z</span>. Both jobs finished by 08:37Z on 21 Oct, after 26.9 billed GPU-hours against the 28.5 estimated <span class="src">journal 21 Oct 16:20Z</span>.</p>
-
+<section id="points">
+  <h2>The 16 training points</h2>
+  <p>OLMo-3-1025-7B saved 1,421 copies of its weights in its first stage of training, one every 1,000 steps of about 4.19 million tokens, and the study uses 16 of them, packed into the start <span class="src">spec §4.1, §4.3</span>.</p>
   <figure class="fig" id="fig3">
-    <div class="figtitle">Figure 3. The 16 OLMo-3 checkpoints, placed by training tokens</div>
     <div class="scroll">
-      <svg viewBox="0 0 780 196" role="img" aria-labelledby="fig3t fig3d">
-        <title id="fig3t">The 16 OLMo-3 checkpoints on a log scale of training tokens</title>
-        <desc id="fig3d">T0 at zero tokens; T1 at 4.2 billion through T15 at 5.93 trillion. All 16 are harvested. Job a covered T15, then T0 to T6. Job b covered T7 to T14.</desc>
-        <!-- job brackets -->
-        <path class="tl-brace" d="M40 52 V44 H322.4 V52"/>
-        <text class="tl-job" x="40" y="34">job a · L40S · T15 first, then T0–T6</text>
-        <path class="tl-brace" d="M366.1 52 V44 H700.6 V52"/>
-        <text class="tl-job" x="366.1" y="34">job b · RTX PRO 5000 · T7–T14</text>
-        <path class="tl-brace" d="M722 52 V44 H738 V52"/>
-        <text class="tl-job" x="730" y="34" text-anchor="middle">a</text>
+      <svg viewBox="0 56 780 136" role="img" aria-labelledby="fig3t fig3d">
+        <title id="fig3t">The 16 OLMo-3 training points on a log scale of training tokens</title>
+        <desc id="fig3d">T0 at zero tokens; T1 at 4.2 billion through T15 at 5.93 trillion. Seven points lie in the first 1% of training, and none lies between step 560,000 and step 1,000,000.</desc>
         <!-- token gridlines -->
         <line class="tl-grid" x1="184.3" y1="64" x2="184.3" y2="140"/>
         <line class="tl-grid" x1="381.2" y1="64" x2="381.2" y2="140"/>
@@ -530,26 +378,26 @@ sub { font-size: 0.7em; }
         <line class="tl-brk" x1="70" y1="96" x2="78" y2="84"/>
         <line class="tl-brk" x1="78" y1="96" x2="86" y2="84"/>
         <line class="tl-line" x1="90" y1="90" x2="745" y2="90"/>
-        <!-- markers: done -->
+        <!-- markers -->
         <g>
-          <circle class="tl-done" cx="40" cy="90" r="6"><title>T0 · step 0 · random initial weights · harvested</title></circle>
-          <circle class="tl-done" cx="110" cy="90" r="6"><title>T1 · step 1,000 · 4.2B tokens · harvested</title></circle>
-          <circle class="tl-done" cx="169.3" cy="90" r="6"><title>T2 · step 2,000 · 8.4B tokens · harvested</title></circle>
-          <circle class="tl-done" cx="366.1" cy="90" r="6"><title>T7 · step 20,000 · 84B tokens · harvested</title></circle>
-          <circle class="tl-done" cx="414.0" cy="90" r="6"><title>T8 · step 35,000 · 147B tokens · harvested</title></circle>
-          <circle class="tl-done" cx="460.0" cy="90" r="6"><title>T9 · step 60,000 · 252B tokens · harvested</title></circle>
-          <circle class="tl-done" cx="503.8" cy="90" r="6"><title>T10 · step 100,000 · 419B tokens · harvested</title></circle>
-          <circle class="tl-done" cx="554.0" cy="90" r="6"><title>T11 · step 180,000 · 755B tokens · harvested</title></circle>
-          <circle class="tl-done" cx="730.2" cy="90" r="6"><title>T15 · step 1,413,814 · 5.93T tokens · harvested first</title></circle>
-          <circle class="tl-done" cx="203.9" cy="90" r="6"><title>T3 · step 3,000 · 12.6B tokens · harvested</title></circle>
-          <circle class="tl-done" cx="603.2" cy="90" r="6"><title>T12 · step 320,000 · 1.34T tokens · harvested</title></circle>
-          <circle class="tl-done" cx="247.6" cy="90" r="6"><title>T4 · step 5,000 · 21B tokens · harvested</title></circle>
-          <circle class="tl-done" cx="287.8" cy="90" r="6"><title>T5 · step 8,000 · 34B tokens · harvested</title></circle>
-          <circle class="tl-done" cx="322.4" cy="90" r="6"><title>T6 · step 12,000 · 50B tokens · harvested</title></circle>
-          <circle class="tl-done" cx="651.0" cy="90" r="6"><title>T13 · step 560,000 · 2.35T tokens · harvested</title></circle>
-          <circle class="tl-done" cx="700.6" cy="90" r="6"><title>T14 · step 1,000,000 · 4.19T tokens · harvested</title></circle>
+          <circle class="tl-done" cx="40" cy="90" r="6"><title>T0 · step 0 · random initial weights</title></circle>
+          <circle class="tl-done" cx="110" cy="90" r="6"><title>T1 · step 1,000 · 4.2B tokens</title></circle>
+          <circle class="tl-done" cx="169.3" cy="90" r="6"><title>T2 · step 2,000 · 8.4B tokens</title></circle>
+          <circle class="tl-done" cx="203.9" cy="90" r="6"><title>T3 · step 3,000 · 12.6B tokens</title></circle>
+          <circle class="tl-done" cx="247.6" cy="90" r="6"><title>T4 · step 5,000 · 21B tokens</title></circle>
+          <circle class="tl-done" cx="287.8" cy="90" r="6"><title>T5 · step 8,000 · 34B tokens</title></circle>
+          <circle class="tl-done" cx="322.4" cy="90" r="6"><title>T6 · step 12,000 · 50B tokens</title></circle>
+          <circle class="tl-done" cx="366.1" cy="90" r="6"><title>T7 · step 20,000 · 84B tokens</title></circle>
+          <circle class="tl-done" cx="414.0" cy="90" r="6"><title>T8 · step 35,000 · 147B tokens</title></circle>
+          <circle class="tl-done" cx="460.0" cy="90" r="6"><title>T9 · step 60,000 · 252B tokens</title></circle>
+          <circle class="tl-done" cx="503.8" cy="90" r="6"><title>T10 · step 100,000 · 419B tokens</title></circle>
+          <circle class="tl-done" cx="554.0" cy="90" r="6"><title>T11 · step 180,000 · 755B tokens</title></circle>
+          <circle class="tl-done" cx="603.2" cy="90" r="6"><title>T12 · step 320,000 · 1.34T tokens</title></circle>
+          <circle class="tl-done" cx="651.0" cy="90" r="6"><title>T13 · step 560,000 · 2.35T tokens</title></circle>
+          <circle class="tl-done" cx="700.6" cy="90" r="6"><title>T14 · step 1,000,000 · 4.19T tokens</title></circle>
+          <circle class="tl-done" cx="730.2" cy="90" r="6"><title>T15 · step 1,413,814 · 5.93T tokens · the end of the first stage</title></circle>
         </g>
-        <!-- checkpoint ids -->
+        <!-- point ids -->
         <g class="tl-t" text-anchor="middle">
           <text x="40" y="116">T0</text><text x="110" y="116">T1</text><text x="169.3" y="116">T2</text><text x="203.9" y="116">T3</text>
           <text x="247.6" y="116">T4</text><text x="287.8" y="116">T5</text><text x="322.4" y="116">T6</text><text x="366.1" y="116">T7</text>
@@ -568,163 +416,107 @@ sub { font-size: 0.7em; }
         </g>
       </svg>
     </div>
-    <figcaption>All 16 checkpoints harvested: job b finished at 06:23Z and job a at 08:37Z on 21 Oct <span class="src">journal 21 Oct 16:20Z</span>. Steps and token counts from spec §4.3. On a narrow screen this figure scrolls sideways.</figcaption>
+    <figcaption>Seven of the 16 points lie in the first 1% of training, and none lies between step 560,000 (39.6%) and step 1,000,000 (70.7%), so a group first seen at step 1,000,000 may have appeared anywhere in that span. On a narrow screen this figure scrolls sideways. <span class="src">spec §4.3</span></figcaption>
   </figure>
+</section>
 
-  <p>Spend so far: $21.98 of a $36 ceiling on rented GPUs, over seven rentals <span class="src">vast spend record, 21 Oct</span>. API calls had cost $176.48 of a $200 budget when Abay raised the provider limit to $250 <span class="src">journal 21 Oct 01:05Z</span>. The writer and second-reader steps that followed were projected at about $41 <span class="src">journal 21 Oct 01:05Z</span>.</p>
+<section id="groups">
+  <h2>One neuron’s 50 contexts, sorted into groups</h2>
+  <p>A language model sorted each neuron’s 50 strongest contexts into named groups, and asked a second time it often made a different number: the lithium neuron got 15 groups the first time and 3 the second.</p>
+  <div id="ngroups"></div>
+  <p class="record">Source: the sorting model’s record, two sortings of each of the 600 neurons by Claude Sonnet 5.5, and the top-50 contexts saved at the end of training.</p>
 </section>
 
 <section id="readout">
-  <h2>The decisive readout: did the late jobs grow from the early ones?</h2>
-  <p>After the grid finishes, each development pole goes through four steps <span class="src">spec §2.4</span>.</p>
-  <ol>
-    <li>A clustering model groups the pole’s 50 strongest final contexts into named clusters, one per candidate job.</li>
-    <li>A cluster is <em>born</em> at the first checkpoint where the median activation of its contexts is in the pole’s top 0.1% at that checkpoint. It must stay there at the next checkpoint. A cluster born after the pole’s first one is <em>late-born</em>.</li>
-    <li><strong>The parent test.</strong> A judge model sees ten contexts from a late-born cluster, plus two records from the checkpoint before its birth. One is the true pole’s 20 strongest contexts. The other is a random same-layer pole’s, called the <em>decoy</em>. The records show text only. The judge names the one the cluster grew from.</li>
-    <li><strong>The positive control.</strong> The same test runs on each pole’s main cluster, against the pole’s own record at the second-to-last checkpoint. This pair is related by construction. The judge must score at least 0.80 here, on the 40 tuning poles, before judging the 600 <span class="src">spec §6.3</span>.</li>
-  </ol>
-  <p>If a late job grew from the pole’s earlier job, the judge should pick the true record. If it arrived unrelated, as packing predicts, the judge is at chance, 50%.</p>
-  <p>The primary number is the <em>unrelated share</em>, p<sub>u</sub>. It is 0 when the judge’s accuracy on late-born clusters, A, matches the control accuracy, a<sub>ctrl</sub>. It is 1 when A falls to chance.</p>
-  <p class="formula">p<sub>u</sub> = (a<sub>ctrl</sub> − A) / (a<sub>ctrl</sub> − 0.5)</p>
-  <p>Its 95% interval comes from resampling poles. The rule was written before any data:</p>
-  <ul>
-    <li><strong>Recursive generalization</strong> if the upper end of the interval is below 0.10.</li>
-    <li><strong>Packing</strong> if the lower end is above 0.20.</li>
-    <li><strong>Mixed</strong> otherwise, reported with its point estimate.</li>
-  </ul>
+  <h2>The decisive readout: did the late groups grow from the early ones?</h2>
+  <p>A group born after the neuron’s first group is <em>late-born</em>, and a judge tries to trace each late-born group to the neuron’s record from just before its birth (both pictures below). The share it cannot trace is 0 when it does as well as on control groups whose answer is known, and 1 when it does no better than a coin. The rule was written before any data: growth if the whole 95% interval lies below 0.10, packing if it lies above 0.20, mixed otherwise <span class="src">spec §2.4, §6.3</span>.</p>
 
-  <h3>Pre-registered predictions</h3>
-  <p>These were written before any audit or development artifact existed <span class="src">journal 20 Oct 02:58Z</span>.</p>
+  <h3>Predictions made in advance</h3>
+  <p>These were written before any audit or training-point result existed <span class="src">journal 20 Oct 02:58Z</span>.</p>
   <div class="tablewrap">
     <table>
       <thead><tr><th>readout</th><th>predicted</th><th>stated probability</th></tr></thead>
       <tbody>
-        <tr><td>Unrelated share p<sub>u</sub></td><td>Recursive generalization: upper bound below 0.10</td><td class="num">0.65 (mixed 0.30, packing 0.05)</td></tr>
-        <tr><td>Birth order: is the main job the oldest cluster?</td><td>Not reliably; inside the range random orderings give</td><td class="num">0.60</td></tr>
-        <tr><td>Vestigial share: extra jobs born no later than the main job and shrinking after step 320,000</td><td>Below 0.30</td><td class="num">0.85</td></tr>
-        <tr><td>Poles whose main job was replaced by an unrelated one</td><td>Fewer than 30 of 600</td><td class="num">none given</td></tr>
-        <tr><td>OLMo audit: one job, and not understood</td><td>45–65%, and 20–40%</td><td class="num">none given</td></tr>
+        <tr><td>Share of late-born groups the judge cannot trace</td><td>Growth: upper end below 0.10</td><td class="num">0.65 (mixed 0.30, packing 0.05)</td></tr>
+        <tr><td>Birth order: is the strongest group at the end the oldest?</td><td>Not reliably; inside the range random orderings give</td><td class="num">0.60</td></tr>
+        <tr><td>Groups born no later than the strongest one and shrinking after step 320,000</td><td>Below 0.30</td><td class="num">0.85</td></tr>
+        <tr><td>Neurons whose strongest group is late-born and not linked by the judge</td><td>Fewer than 30 of 600</td><td class="num">none given</td></tr>
+        <tr><td>OLMo audit: one job, and cannot tell</td><td>45–65%, and 20–40%</td><td class="num">none given</td></tr>
       </tbody>
     </table>
   </div>
-  <p>The exploratory center birth curve will not be computed, because only the final checkpoint has text scores <span class="src">journal 21 Oct 01:40Z</span>.</p>
+</section>
+
+<section id="births">
+  <h2>When a neuron’s groups are born</h2>
+  <p>Each row is one group of a neuron’s 50 strongest contexts at the end of training; it is present at a training point when the median activation of its contexts is in the neuron’s top 0.1% there, and born at the first point where it is present and still present at the next.</p>
+  <div id="nbirths"></div>
+  <p class="record">Source: the per-group record of the 600 OLMo-3 7B neurons of the training-point test, its births per training point, and the saved activations of each group’s contexts at the 16 training points.</p>
+</section>
+
+<section id="judge">
+  <h2>The judge’s calls</h2>
+  <p>A judge saw up to ten of a late-born group’s contexts beside two records of up to 20 contexts from the training point before the group’s birth, one from its own neuron and one from a random neuron of the same layer, and picked the record the group grew from; each dot is one call, coloured by whether it picked the neuron’s own.</p>
+  <div id="judgecalls"></div>
+  <p class="record">Source: the judge’s record of 7,352 calls on OLMo-3 7B against a random neuron, and the per-group record, which holds the text the judge saw.</p>
 </section>
 
 <section id="meaning">
   <h2>What each result would mean</h2>
-  <p>This section was written on 21 October, before any result existed. On 4 November it was expanded with real neurons from the data, so that each outcome can be seen instead of named. The four outcomes are kept as they were written; what is new is what each one looks like, and what it would mean outside this study.</p>
-
-  <figure class="fig" id="figmeaning">
-    <div class="figtitle">The two accounts, drawn from two real OLMo neurons</div>
-    <div class="scroll">
-      <svg viewBox="0 0 780 330" role="img" aria-labelledby="figm-t figm-d">
-        <title id="figm-t">Two real neurons across training: one whose clusters grow out of each other, one whose dominant cluster was displaced</title>
-        <desc id="figm-d">Left: L03N7155+, the got neuron. Clusters appear at checkpoints T4 (Got), T7 (gotta, gonna), T8 (the ot piece of got) and T10 (gettin), each drawn as a bar from its birth to the end of training, with arrows from each earlier cluster to the next. Right: L03N6372+, the lithium neuron. Lithium fills the record from T9 and fades after T13; name-completion clusters such as Palo Alto, MIT license and David Beckham appear at T12 to T14 with no arrow from lithium.</desc>
-        <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker></defs>
-        <text class="tl-t" x="40" y="28">Growth: L03N7155+, the “got” neuron</text>
-        <text class="tl-t" x="430" y="28">Displacement: L03N6372+, the “lithium” neuron</text>
-        <rect x="120" y="60" width="220" height="14" rx="2" fill="var(--bar)" opacity="1.0"/><text class="tl-job" x="126" y="55">“Got” starting a clause · born T4</text>
-        <rect x="180" y="95" width="160" height="14" rx="2" fill="var(--bar)" opacity="1.0"/><text class="tl-job" x="186" y="90">“gotta”, “gonna” · T7</text>
-        <rect x="200" y="130" width="140" height="14" rx="2" fill="var(--bar)" opacity="1.0"/><text class="tl-job" x="206" y="125">the “ot” piece inside “got” · T8</text>
-        <rect x="240" y="165" width="100" height="14" rx="2" fill="var(--accent)" opacity="1.0"/><text class="tl-job" x="246" y="160">“gettin’” · T10 · strongest at the end</text>
-        <path d="M172 74 L172 93" stroke="var(--muted)" fill="none" marker-end="url(#arr)"/>
-        <path d="M192 109 L192 128" stroke="var(--muted)" fill="none" marker-end="url(#arr)"/>
-        <path d="M232 144 L232 163" stroke="var(--muted)" fill="none" marker-end="url(#arr)"/>
-        <rect x="530" y="60" width="200" height="14" rx="2" fill="var(--bar)" opacity="1.0"/><text class="tl-job" x="536" y="55">“UC Santa Cruz” · T5</text>
-        <rect x="610" y="95" width="80" height="14" rx="2" fill="var(--bar)" opacity="0.5"/><text class="tl-job" x="604" y="106" text-anchor="end">“lithium” · T9, fades after T13</text>
-        <rect x="670" y="130" width="60" height="14" rx="2" fill="var(--bar)" opacity="1.0"/><text class="tl-job" x="664" y="141" text-anchor="end">“Palo Alto” · T12</text>
-        <rect x="690" y="165" width="40" height="14" rx="2" fill="var(--accent)" opacity="1.0"/><text class="tl-job" x="684" y="176" text-anchor="end">“/MIT” in licence URLs · T13 · strongest</text>
-        <rect x="710" y="200" width="20" height="14" rx="2" fill="var(--bar)" opacity="1.0"/><text class="tl-job" x="704" y="211" text-anchor="end">“David Beckham” · T14</text>
-        <text class="tl-t" x="654" y="124" font-size="16">?</text>
-        <line class="tl-line" x1="40" y1="226" x2="340" y2="226"/><line class="tl-line" x1="430" y1="226" x2="730" y2="226"/>
-        <g class="tl-ax" text-anchor="middle">
-          <text x="40" y="242">T0</text><text x="140" y="242">T5</text><text x="240" y="242">T10</text><text x="340" y="242">T15</text>
-          <text x="430" y="242">T0</text><text x="530" y="242">T5</text><text x="630" y="242">T10</text><text x="730" y="242">T15</text>
-        </g>
-        <text class="tl-ax" x="40" y="258">T5 is step 8,000 · T10 is step 100,000 · T15 is the end of training</text>
-        <g class="tl-job">
-          <text x="40" y="284">Record at T9, before the newest cluster:</text>
-          <text x="40" y="300">“onna” in 13 of the 20 strongest passages.</text>
-          <text x="40" y="320">Judge: true record 4 of 4, for every cluster.</text>
-          <text x="430" y="284">Record at T12, before the strongest cluster:</text>
-          <text x="430" y="300">“ lithium” in 19 of the 20 strongest passages.</text>
-          <text x="430" y="320">Judge: 9 of 12 late clusters called unrelated.</text>
-        </g>
-      </svg>
-    </div>
-    <figcaption>Each bar is one cluster of a pole’s strongest passages, drawn from the checkpoint where it was born to the end of training; the accented bar is the cluster that is strongest at the end. Arrows mark clusters the judge traced to the earlier one. Both neurons are in layer 3 of OLMo-3-7B. Sources: writeup/stories/A_training_dynamics.md §2 and §5; E_skeptic.md §3.4; the judge records.</figcaption>
-  </figure>
+  <p>The four outcomes were written on 21 October, before any result; the examples are the got and lithium neurons in the pictures above.</p>
 
   <h3>If later jobs grow out of earlier ones</h3>
-  <p>This is what it looks like. The positive pole of neuron 7155 in layer 3 first fires, at step 5,000, on “Got” at the start of a clause. By step 20,000 it also fires on the “otta” and “onna” of “gotta” and “gonna”. By 35,000 it fires on the piece “ot” inside “got” wherever the tokenizer splits it. At 100,000 it picks up “tin” in “gettin’”, the dropped-g spelling, and that becomes the thing it fires on hardest by the end: “G⟦otta⟧ admit, it’s a lot lighter”, “Get⟦tin⟧’ tipsy”. Each new cluster is a step away from the last, and when the judge is shown the record of the checkpoint before each birth, it picks the true record over a random pole’s every time <span class="src">A_training_dynamics.md §5</span>. The “system” pole in layer 4 does the same thing in another direction: “System” after “Management” or “Quality” at step 3,000, then its synonyms (method, process, approach), then its spellings in other languages (sistem, SISTEMAS, テム), then the acronyms (QMS, ISMS, ITIL) <span class="src">A_training_dynamics.md §5</span>.</p>
-  <p>If most neurons with several jobs looked like this, the essay would be right about the mechanism, and this would be the first checkpoint-level evidence for it on a 2025 open model. The practical consequence is large. It means a neuron can be read directly: write down what it fires on, test that description on new text, and trust that the description covers what the neuron does, as the quota neuron was read in the worked example above. It also means a neuron is a real unit to intervene on, the way the Qwen loop edit later on this page changes the weights of chosen neurons. The team’s next five studies would use the model’s own neurons.</p>
+  <p>The got neuron is this case: each new group is a step from the last, and the judge traced each to the record before its birth in 4 of 4 calls <span class="src">A_training_dynamics.md §5</span>. If most neurons with several groups looked like this, a neuron could be read directly, as the got neuron’s explanation is tested above, and the team’s next five studies would use the model’s own neurons.</p>
 
   <h3>If unrelated jobs are packed into one neuron</h3>
-  <p>This is what it looks like, as close as the data come to it. The positive pole of neuron 6372 in layer 3 fires, for a quarter of training, almost only on “ lithium”: 20 of its 20 strongest passages at step 60,000, 19 of 20 at step 320,000, in sentences like “Altura Mining is developing the Pilgangoora⟦ lithium⟧ project”. Then it stops. At step 560,000 the record is “/licenses”, “ OpenSSL”, “ Euler”; at the end the pole has 15 clusters, more than any other of the 600, and they are the second halves of famous names and fixed phrases: “opensource.org/licenses⟦/MIT⟧”, “David⟦ Beckham⟧”, “Palo⟦ Alto⟧”. The word lithium appears in none of them. A reader given only the final passages wrote one tidy explanation, “completes a well-known multi-part name”, and had no way to know the neuron had spent a quarter of training on a metal. The judge, shown the lithium record, called 9 of the pole’s 12 late clusters unrelated to it <span class="src">A_training_dynamics.md §2</span>.</p>
-  <p>Even this case has a second reading, and the check that came after the stories found it. Some of the name-completion clusters were already above the pole’s line while lithium held the top 20; “UC Santa Cruz” was there from step 8,000. So lithium may have sat on top of a name-completion neuron and lost its place, rather than been replaced by strangers <span class="src">E_skeptic.md §3.4</span>. That ambiguity is itself a lesson: the 20 strongest passages at one checkpoint can hide a job that is already there.</p>
-  <p>If most neurons with several jobs looked like the lithium neuron, the essay’s mechanism would fail at this scale. The practical consequence: a description of a neuron written from its final passages cannot be trusted to cover what it computes, so a second model would have to be trained to separate the mixed parts before any reading or editing. Those decomposition methods cost a training run of their own on billions of tokens, and they introduce their own choices. The team’s next five studies would keep them, with neurons as one view among several.</p>
+  <p>The lithium neuron is the nearest case: it lost its lithium top 20 to the second halves of famous names such as “Palo⟦ Alto⟧”, and the judge called 9 of its 12 late groups unrelated to the lithium record <span class="src">A_training_dynamics.md §2</span>. Some name groups were already above its line during the lithium period (“Palo Alto” at step 60,000), so lithium may have sat on top of a name-completion neuron rather than been replaced <span class="src">E_skeptic.md §3.4</span>. If most neurons looked like this, a description written from a neuron’s final contexts could not be trusted, and the team’s next five studies would keep decomposition methods.</p>
 
   <h3>If the result is mixed</h3>
-  <p>This is what happened. By the rule written in advance, the unrelated share came out at 0.265, above the 0.20 line, so the parent test says packing; the main job is the oldest cluster more often than chance, so birth order says growth; only 17 of 600 poles ended like the lithium neuron, with a strongest cluster unrelated to what the pole did before. And the share is not one number. Clusters born in the first 4% of training are traced as reliably as the controls, clusters born after 40% of training are untraceable about four times in ten, with the caution that late clusters mostly sit on poles whose clusters all appear late <span class="src">already-clean RESULTS.md, Q2; A_training_dynamics.md §1</span>. A mixed result is reported with its numbers and no rule is reinterpreted after the fact. Its consequence is that the question changes: not which account is true, but when each one holds, and that is why the studies after 24 October stopped counting and started measuring wiring.</p>
+  <p>This is what happened: the share the judge cannot trace, 0.265, is above 0.20, which the rule calls packing, while the strongest group is the oldest more often than chance, which points to growth <span class="src">already-clean RESULTS.md, Q2</span>. The question then becomes when each account holds, which is why the later studies measured wiring.</p>
 
   <h3>If the judge fails its control</h3>
-  <p>The control here is a pair whose answer is known: a cluster against its own pole’s record from the checkpoint before. The judge passed it, 92.4% right on the 600 poles, so the parent test was valid. What a failure looks like appeared two weeks later, in a different test on a different reader. A reader asked whether a set of passages plays one role was given control sets that all carried the same token, meant to be the easy “yes”; it answered “no” for 10 of 30 of them, and in every one of those ten the token was the same string doing different work: “mac” as the start of a brand name and as a caption label, “ Norfolk” as a county and as the first word of a company name. The reader was right about the roles and the control was wrong about what it was testing, so the control was rebuilt and the reader kept <span class="src">instruments RESULTS.md Results 1 to 3</span>. A second thing the control cannot catch showed up in the parent test itself: the judge sometimes picks the true record 4 of 4 times when that record shows no visible parent (the “gulch” cluster against a record with no “gul” in it), so a perfect score means closer to this pole’s past than to a random pole’s, not proof of descent <span class="src">E_skeptic.md §2</span>. The consequence of a failed control is that the text-reading result is not read at all, and the question has to be carried by measurements that do not need a judge, which is what the wiring studies below do.</p>
-
-  <p>In the audit, a not-understood pole says something about the explainer and the test, never about packing <span class="src">spec §0b</span>. The models have 4 to 7 billion parameters, and the corpus is 200 times smaller than the essay’s 10 billion tokens. The study predicts it will not reach the essay’s 90 / 7 / 2–4, and it will examine any gap on the observer’s side first <span class="src">journal 20 Oct 02:58Z</span>.</p>
+  <p>It did not: the judge was right on 91.0% of control calls on 39 tuning neurons before the 600 were judged, and on 92.4% on the 600 <span class="src">already-clean RESULTS.md, Q2</span>.</p>
 </section>
 
 <section id="across">
   <h2>One neuron across training</h2>
-  <p>Pick a neuron and drag through training: at each of 16 saved points you see its 20 strongest contexts out of 20.6 million tokens, with the word it fired on marked.</p>
+  <p>Pick a neuron and drag through training: at each of 16 saved points you see its 20 strongest contexts among the 20,560,068 tokens scored at every point, with the word it fired on marked.</p>
   <div id="nat"></div>
-  <p class="record">Source: the saved top-50 contexts at 16 training points; the menu holds the 17 neurons whose final main job the study could not link to an earlier one, and 24 drawn at random.</p>
+  <p class="record">Source: the saved top-50 contexts at 16 training points; the menu holds the 17 neurons whose strongest group at the end was late-born and not linked by the judge to the neuron’s earlier record, and 24 drawn at random.</p>
 </section>
 
 <section id="next">
   <h2>What happens next</h2>
-  <ol class="next">
-    <li>All three audit cells are scored and wait, sealed.</li>
-    <li>Clustering and judging run on the 40 tuning poles. The judge’s control gate is written before any of the 600 is judged.</li>
-    <li>The 600 development poles are clustered and judged.</li>
-    <li>Unblinding. The prediction grid is filled once, whatever the result, with audit tables per model split by explainer model.</li>
-  </ol>
-  <p class="record">The full record, with the source artifact for every number, is the study folder’s JOURNAL.md.</p>
+  <p>The sorting, the judging and the one planned reading of the results all ran by 24 October; the next section reports them.</p>
 </section>
 
 <section id="after">
   <h2>What happened next, 24 October to 4 November 2026</h2>
-  <p>This section was added on 2 November 2026 and extended on 3 and 4 November. It reports what the study found when the saved data were first scored, and what the studies after it found. As above, a grey note after a number names the file it was read from, and every number was checked against that file before this page was changed.</p>
 
-  <h3>The result of the development test, 24 October</h3>
-  <p>First the check that the judge works. On the control pairs, where the answer is known because a job is compared with its own pole’s earlier record, the judge was right 92.4% of the time on the 600 development poles, and 91.0% on the 39 tuning poles it was first tested on <span class="src">already-clean RESULTS.md, Q2</span>. On the 1,238 late-born jobs it picked the true pole’s record over the decoy 81.2% of the time. Put into the formula above, that gives an unrelated share p<sub>u</sub> of 0.265, with a 95% interval from 0.211 to 0.321. The whole interval is above 0.20, so by the rule written before the data the result is labelled packing: about a quarter of the late-born jobs could not be traced to the pole’s earlier behaviour by the judge.</p>
-  <p>Two other measurements point toward growth. The main job, the pole’s strongest at the end of training, is also its oldest job more often than chance would produce: a score of 0.476 [0.436, 0.517], against the 0.449 that random orderings exceed only 2.5% of the time. Extra jobs that appeared before the main job and later shrank are rare, 3.5% of jobs [0.026, 0.044] against the 30% limit predicted. And only 17 of the 600 poles, 2.8%, ended with a main job unrelated to what the pole did before; fewer than 30 had been predicted <span class="src">already-clean RESULTS.md, Q2 grid</span>.</p>
-  <p>The study’s own rules call this outcome mixed: the unrelated share says packing, the birth order says growth. Both are reported, and no rule was changed after the fact. Of the five predictions made in advance, two came true, the shrinking extra jobs and the replaced main jobs. The OLMo audit prediction was right about the one-job share and off by 1.5 points on the not-understood share, 41.5% against a predicted 20% to 40%. The two predictions about growth were both wrong, in opposite directions: the unrelated share had been predicted to come out as growth, with packing given a 5% chance, and the birth order had been predicted to show nothing <span class="src">already-clean RESULTS.md, §11 grid</span>.</p>
-  <p>The audit answered Q1. Counting only poles whose explanation passed the text test, 59.7% of poles in Qwen3-4B-Base have one job, 56.3% in Gemma-3-4B and 51.8% in OLMo-3-7B. Between 32% and 41% of poles are not understood, which almost always means an explanation was written and failed its test. Poles with two unrelated jobs are rare, at most 1.3% <span class="src">already-clean RESULTS.md, Q1 tables</span>. These shares depend on who wrote the explanations. On OLMo, poles explained by Opus 5.5 came out one-job 54.7% of the time and poles explained by Sonnet 5.5 44.8%, and when a second model labelled the same poles its labels agreed with the first only weakly, an agreement statistic of 0.07 to 0.18 where 0 is chance and 1 is perfect. The essay’s 90 / 7 / 2–4 was not reached. The study had predicted it would not be, and it treats the gap as a limit of the explainer and the test before it reads anything into the model.</p>
-  <p>One change from the plan has to be stated. The API spending limit was reached while the 600 poles were being clustered, so most of the clustering and all of the judging were done by Sonnet 5.5 running as Claude Code subagents rather than through the API. Same model, same prompt, different plumbing: no enforced answer format and no per-call cost record. Every answer was audited afterwards for whether the agent had read its whole input. Re-answering the lines that failed that audit moved the unrelated share from 0.260 to 0.262 and changed no label <span class="src">already-clean RESULTS.md, footnotes; journal 24 Oct 01:05Z</span>.</p>
+  <h3>The result of the training-point test, 24 October</h3>
+  <p>By the rule written in advance the result is labelled packing: the share of the 1,238 late-born groups the judge could not trace is 0.265, with a 95% interval from 0.211 to 0.321, wholly above 0.20 <span class="src">already-clean RESULTS.md, Q2</span>.</p>
+  <p>Two other measurements point toward growth. The strongest group at the end is also the neuron’s oldest more often than chance, a score of 0.476 [0.436, 0.517] against the 0.449 that random orderings exceed 2.5% of the time; and groups born before the strongest one that later shrank are rare, 0.035 [0.026, 0.044] against the 0.30 limit predicted <span class="src">already-clean RESULTS.md, Q2 grid</span>.</p>
+  <p>Only 17 of the 600 neurons (2.8%) ended with a strongest group that was late-born and not linked by the judge to the neuron’s earlier record, where fewer than 30 had been predicted; if the strongest group is chosen by size instead of peak activation, 8 of the 17 remain <span class="src">already-clean RESULTS.md, Q2 grid; E_skeptic.md §3.4</span>.</p>
+  <p>Of the five predictions, two came true (the shrinking groups and the 17), the audit prediction was right on one job and 1.5 points off on cannot tell (41.5% against 20% to 40%), and the two predictions about growth were wrong in opposite directions <span class="src">already-clean RESULTS.md, §11 grid</span>.</p>
+  <p>After the API spending limit was reached, most of the sorting and all of the judging ran as Claude Code subagents of Sonnet 5.5 instead of through the API; re-answering the lines that failed an audit of the agents’ reading moved the share from 0.260 to 0.262 and changed no label <span class="src">already-clean RESULTS.md, footnotes; journal 24 Oct 01:05Z</span>.</p>
 
   <h3>What the saved data show beyond the rules</h3>
-  <p>After the scoring, four agents were asked to search the saved data for the strongest true stories, and a fifth was asked to recompute their claims and argue against their readings. The arithmetic held: 54 of 68 recomputed claims matched exactly. Several of the readings did not <span class="src">stories E_skeptic.md</span>. Three stories survived. They were found after the data were seen, so they are observations, not tested predictions.</p>
-  <p>The single unrelated share hides a trend with time. Jobs that first appeared by training step 60,000, the first 4% of training, were traced to the pole’s earlier behaviour about as reliably as the controls, an unrelated share near zero. For jobs that appeared at steps 100,000 to 180,000 the share is 0.22; at step 320,000, 0.27; at step 560,000, 0.37; at one million steps or later, 0.42 <span class="src">A_training_dynamics.md §1; E_skeptic.md §1</span>. The trend is not caused by later jobs having fewer passages.</p>
-  <p>Two cautions came from the check. The control pairs share a marked token with their record 2.7 times as often as the test pairs do, which makes the controls easier, and if the control accuracy is adjusted for that the overall share drops to 0.21 [0.13, 0.27], at the packing line. And inside a single pole, comparing its own earlier and later late-born jobs, there is no trend: in 1,029 such pairs the earlier job was traced better 299 times, the later one 309 times, with 421 ties <span class="src">E_skeptic.md §3.1</span>. The safe statement is this: late-born jobs, which mostly sit on poles whose jobs all appear late, are the ones the judge cannot trace.</p>
-  <p>Nine in ten of the final main jobs had first appeared by step 560,000, about 40% of training. Only one of the 2,454 jobs appeared in the first 1,000 steps <span class="src">A_training_dynamics.md §3; E_skeptic.md §3.2</span>.</p>
-  <p>One pole, L03N7155+, shows a chain the judge could follow at every step. It fires on forms of “got”. “Got” at the start of a clause appeared at step 5,000; “gotta” and “gonna” at step 20,000; the “ot” piece inside “got” at step 35,000; and the job that is strongest at the end, “gettin’” with the dropped g, at step 100,000. For each later job the judge picked the true record four times out of four against random decoys and twice out of twice against decoys chosen to be hard. One caution from the check: the judge also scores four of four in some cases where the earlier record shows no visible parent, so a perfect score means closer to this pole’s past than to a random pole’s, not proof of descent <span class="src">A_training_dynamics.md §5; E_skeptic.md §2</span>.</p>
+  <p>These readings were made after the data were seen, so they are observations, not tested predictions <span class="src">stories E_skeptic.md</span>. The untraced share is near zero for groups born by step 60,000, the first 4% of training, and 0.42 for groups born at step 1,000,000 or later <span class="src">A_training_dynamics.md §1</span>. Inside one neuron there is no such rise: in 1,029 pairs of its late-born groups the earlier was traced better 299 times and the later 309 times, with 421 ties, so the rise belongs to neurons whose groups all appear late <span class="src">E_skeptic.md §3.1</span>.</p>
+  <p>Adjusted for the controls being easier, the overall share is 0.206 [0.132, 0.271], at the packing line <span class="src">E_skeptic.md §3.1</span>. By step 560,000, about 40% of training, nine in ten of the strongest groups had first crossed the birth line, and only 1 of the 2,454 groups had by step 1,000 <span class="src">A_training_dynamics.md §3; E_skeptic.md §3.2</span>.</p>
 
-  <h3>UNITE, 31 October to 1 November: looking at the wiring instead of the text</h3>
-  <p>A judge that reads text can be misled by topic: two passages about the same subject look related whether or not the neuron treats them the same way. The next study looked inside the model. For each of 841 late-born jobs in OLMo it asked which neurons in earlier layers contribute most to the pole’s activation on that job’s passages, and how much that set overlaps the set for the pole’s older job. The overlap was summarized as one score, T. Two reference values were measured the same way: a low reference from 56 fake poles, each made by adding together the outputs of two unrelated neurons, which by construction have two separate sets of inputs; and a high reference from splitting one job’s passages into two halves, which by construction share their inputs. The late-born jobs scored 0.356 at the checkpoint where they first appeared, above the fake poles’ 0.159 and below the split halves’ 0.805 <span class="src">unite RESULTS.md §1</span>.</p>
-  <p>The review that followed found two problems with the design. First, the score hardly changed when it was computed as if the passages belonged to a different neuron, 0.332 instead of 0.339, which means it measured how similar the passages are in the earlier layers, not whether this neuron reads them through the same inputs. Second, 209 of the 841 jobs shared a document with their older job, and those scored 0.56 against 0.285 for the rest <span class="src">unite REVIEW_2026-11-01.md</span>. The result was left open. It settled what to do next: an overlap score is a correlation, and a correlation cannot say whether the neuron depends on those inputs. Switching the inputs off can.</p>
+  <h3>Looking at the wiring instead of the text, 31 October to 1 November</h3>
+  <p>For 841 late-born groups, a score of how far the earlier-layer neurons feeding the new group overlap those feeding the neuron’s older group read 0.356, between fake neurons made by adding two unrelated neurons (0.159) and two halves of one group (0.805) <span class="src">unite RESULTS.md §1</span>. A review found that the score hardly changed when computed for a different neuron (0.332 against 0.339), so it measured how alike the texts are, not this neuron’s wiring, and the result was left open <span class="src">unite REVIEW_2026-11-01.md</span>.</p>
 
-  <h3>REUSE, 1 November: switching the old job’s inputs off</h3>
-  <p>REUSE took 150 cases on 104 OLMo neurons. Each case is a pole with an older job and a newer job that share no document and no marked token. For each job the study found the 50 earlier-layer neurons that contribute most to the pole’s activation on that job’s passages; call them the job’s main inputs. On the newer job’s passages it then replaced the older job’s 50 main inputs with their average output over ordinary text, which removes what they contribute, and measured how far the pole’s activation fell. It also measured the fall when the newer job’s own 50 main inputs are replaced. The ratio of the two falls is the reuse score: 1 means the newer job depends on the older job’s inputs as much as on its own, 0 means not at all <span class="src">reuse POST.md</span>.</p>
-  <p>The same two references were measured with the same procedure. Against fake two-neuron poles measured at the end of training, which scored 0.174, the decision rule written before the data said no reuse. A second rule, written after that reading and before any new measurement, compared against fake poles measured at the same checkpoint as each case. There they score 0.031, with a 95th percentile of 0.288, and the split halves of one job score 0.65. Against that reference the real cases’ median score, 0.226 [0.170, 0.308], lies clearly above the fake poles: the newer job does use the older job’s inputs, about a third of the way from the fake poles to the split halves. Both readings are reported in the write-up, which says which rule was written first <span class="src">reuse POST.md; RESULTS.md Results 1, 13</span>.</p>
-  <p>In absolute terms, replacing the older job’s 50 inputs lowered the pole’s activation by 11% on the median; replacing the newer job’s own 50 lowered it by 53%; replacing three kinds of control sets of 50 neurons lowered it by under 1% <span class="src">reuse POST.md</span>. Over training the score rises by 0.098, but the split halves of one job rise by 0.081 over the same span, so the rise is not specific to reuse <span class="src">reuse POST.md; RESULTS.md Result 15</span>. The clustering model had labelled each pair of jobs related or unrelated; related pairs scored 0.38 and unrelated 0.155. But a model asked whether each job’s passages were about one thing said no for 109 of 129 jobs, and the label mostly tracks a simpler quantity, how many of the 50 main inputs the two jobs have in common: the most-reusing related cases share 0.34 of them, the least-reusing 0.14, unrelated cases 0.10, and two halves of one job 0.41 <span class="src">reuse RESULTS.md Results 16, 19, 20; POST.md</span>.</p>
-  <p>A word about words. Up to here this page has said “job”, following the essay, for a group of passages that a pole fires on. The group is what a clustering model produced when it sorted the pole’s 50 strongest passages, and that model was not asked to check that each group is about one thing. When a second model was asked, it said no for 109 of the 129 groups it saw. The studies that follow therefore stopped saying job, and this page follows them. From here on a <em>cluster</em> is a group of passages that the clustering model put together, and nothing more is claimed about it. A pole’s older cluster and newer cluster are what the paragraphs above called its first and second job.</p>
-  <p>Two further versions could not be read. One used attention heads, the parts of the model that move information between positions in the text, in place of neurons as the inputs. There the inputs of an unrelated neuron already cut a pole’s activation by a quarter of what its own inputs do, so the fake two-neuron poles did not score low enough to serve as a reference: their 95th percentile, 1.175, was above the split halves’ 0.872. What can still be said is that a pole’s two clusters share half of their ten most important heads, against a tenth for two unrelated neurons and six tenths for two halves of one cluster <span class="src">reuse RESULTS.md Results 21, 22; REVIEW_heads.md; fourth review F4</span>. The other version looked downstream. When a pole is switched off, do the later neurons its output weights point at most strongly change more than other neurons? They changed by 10% of their activation, random neurons in the same layers by 8%, so that study stopped before its main run <span class="src">reuse RESULTS.md Result 23</span>.</p>
+  <h3>Switching the old group’s inputs off, 1 November</h3>
+  <p>On 150 cases on 104 OLMo neurons, each a neuron with an older and a newer group that share no document or marked token, the study replaced the older group’s 50 <em>main inputs</em>, the earlier-layer neurons that contribute most, with their average, and measured how far the neuron fell on the newer group’s contexts. That fall divided by the fall when the newer group’s own 50 are replaced is the reuse score <span class="src">reuse POST.md</span>.</p>
+  <p>Against fake neurons measured at the same points (0.031, 95th percentile 0.288) and two halves of one group (0.65), the cases’ median of 0.226 [0.170, 0.308] says the newer group does use the older group’s inputs; against fake neurons measured at the end of training (0.174), the rule written first had said no <span class="src">reuse POST.md; RESULTS.md Results 1, 13</span>. In absolute terms, replacing the older group’s 50 inputs lowered the neuron by 11% on the median, its own 50 by 53%, and control sets of 50 by under 1% <span class="src">reuse POST.md</span>.</p>
+  <p>Two variants could not be read: with attention heads as the inputs, the fake neurons scored above the two halves (95th percentile 1.175 against 0.872), and downstream, the later neurons a switched-off neuron points at changed by 10% against 8% for random ones <span class="src">reuse RESULTS.md Results 21 to 23</span>.</p>
 
   <figure class="fig" id="fig5">
-    <div class="figtitle">Figure 5. The reuse score at the checkpoint where the newer cluster first appears, with its two references · measured on 1 November, before the exclusion described below</div>
-    <div class="bars" role="img" aria-label="The reuse score at the checkpoint where the newer cluster first appears, measured on 1 November: fake two-neuron poles 0.031; real cases 0.226, 95% interval 0.170 to 0.308; two halves of one cluster 0.65.">
-      <div class="row" title="Fake two-neuron poles: median 0.031.">
-        <span class="lab">Fake two-neuron poles</span>
+    <div class="figtitle">The reuse score at the point where the newer group first appears, with its two references · 1 November, before the exclusion below</div>
+    <div class="bars" role="img" aria-label="The reuse score at the point where the newer group first appears, measured on 1 November: fake neurons 0.031; real cases 0.226, 95% interval 0.170 to 0.308; two halves of one group 0.65.">
+      <div class="row" title="Fake neurons: median 0.031.">
+        <span class="lab">Fake neurons</span>
         <span class="track"><span class="fill" style="width:3.1%"></span></span>
         <span class="val">0.031</span>
       </div>
@@ -733,108 +525,93 @@ sub { font-size: 0.7em; }
         <span class="track"><span class="fill" style="width:22.6%"></span><span class="ci" style="left:17%;width:13.8%"></span></span>
         <span class="val">0.226 <span class="sub">0.170–0.308</span></span>
       </div>
-      <div class="row" title="Two halves of one cluster: median 0.65.">
-        <span class="lab">Two halves of one cluster</span>
+      <div class="row" title="Two halves of one group: median 0.65.">
+        <span class="lab">Two halves of one group</span>
         <span class="track"><span class="fill" style="width:65%"></span></span>
         <span class="val">0.65</span>
       </div>
       <div class="axisrow"><span class="ticks"><i style="left:0">0</i><i style="left:25%">0.25</i><i style="left:50%">0.5</i><i style="left:75%">0.75</i><i style="left:100%">1</i></span></div>
     </div>
-    <figcaption>Bars: medians. Whisker: the 95% interval of the real cases. These values were measured before the always-on neurons described next were excluded; figure 6 shows the measurement after the exclusion. Source: studies/reuse/POST.md and results/amend2/verdict2.json.</figcaption>
+    <figcaption>Bars: medians; whisker: the 95% interval of the real cases. These were measured before the always-on neurons described next were excluded. <span class="src">studies/reuse/POST.md; results/amend2/verdict2.json</span></figcaption>
   </figure>
 
   <h3>A finding in the saved data: the always-on neurons</h3>
-  <p>Why did the fake two-neuron poles score 0.174 at the end of training and 0.031 earlier? A look at the saved data, taken after the results were closed, found a likely cause. Some neurons are active on nearly every token of ordinary text, at an average level far above the rest. The study defined the set as the 1% of earlier-layer neurons with the largest average activation over ordinary text, 3,412 neurons, and called them the always-on neurons. A set of 50 main inputs often holds two or three of them. For a cluster’s own inputs they contribute about 3% of the set’s effect on the pole; for the inputs of an unrelated neuron they contribute about two thirds <span class="src">reuse SPEC4_birth.md §0</span>. If that is right, they are not evidence about the pole. They are a part of any measurement that works by replacement, and they have to be removed before the real cases are compared with the references. Because this was found by looking at the data, it was a hypothesis. A literature search found the strongest of these neurons described under the name super activations, but no report of their effect on measurements like this one. The fourth study tested it.</p>
-  <p>Two things about the set were learned later, when the inputs of all the studies so far were read through by common sense on 2 November <span class="src">reuse sanity/SANITY_science.md item 4</span>. The set is defined by one cut across all layers, and average activations grow about a hundredfold from the first layer to the last, so the cut takes 8% to 14% of the last layer and almost nothing below layer 20. The members that actually enter input sets are a few dozen neurons in layers 8 to 25 whose average activation is 129 to 639 times the typical value in their own layer. The name is fair for those few dozen. It is not a description of the whole 1%.</p>
+  <p>Some neurons are active on nearly every token at levels far above the rest; the study took the 1% of earlier-layer neurons with the largest average activation, 3,412 neurons, and called them always-on. Inside a group’s own 50 main inputs they carry about 3% of the set’s effect on the neuron, but inside an unrelated neuron’s inputs about two thirds, so they inflate any measurement made by replacement <span class="src">reuse SPEC4_birth.md §0</span>. The one cut takes 8% to 14% of the last layer and almost nothing below layer 20; the members that enter input sets are a few dozen neurons in layers 8 to 25 at 129 to 639 times their layer’s typical value <span class="src">reuse sanity/SANITY_science.md item 4</span>.</p>
 
   <h3>The fourth study, 2 November: the always-on neurons excluded</h3>
-  <p>The study made three measurements in one GPU run, each with its decision rule written before the data <span class="src">reuse SPEC4_birth.md</span>. The change of method was simple: before a cluster’s 50 main inputs were ranked, the always-on neurons were removed from the candidates. Everything below was measured that way.</p>
-  <p>First, the real cases still score above the fake poles. At the checkpoint where the newer cluster first appears, the 150 original cases score 0.207 [0.156, 0.291] against the fake poles’ 0.012 [0.002, 0.024]. At the end of training they score 0.294 [0.229, 0.345] against 0.065 [0.034, 0.088]. Before the exclusion the same cases read 0.226 against 0.031 at the birth checkpoint, and the fake poles read about 0.17 at the end. The exclusion lowers every number, and it lowers the fake poles most <span class="src">reuse RESULTS.md Results 24, 25; verdict_birth.json rules R1c, R1c15</span>.</p>
-  <p>Second, the always-on neurons explain most of the fake poles’ rise over training, not all of it. The rise from the birth checkpoint to the end fell from 0.132 to 0.053: three fifths removed, two fifths left. The rule for this measurement had been written in two wordings that disagree about whether 0.053 counts as a remainder, so the outcome is recorded as not decided <span class="src">reuse RESULTS.md Result 27; verdict_birth.json rules M2</span>.</p>
-  <p>Third, on 91 fresh cases on 58 neurons that no earlier study had touched, a pole’s two clusters share 0.120 [0.080, 0.160] of their 50 main inputs. Two unrelated neurons share 0.06 or less 95% of the time, and two halves of one cluster share 0.38. This is the one result of the whole program that was predicted in advance and then confirmed on cases that were untouched when the rule was written <span class="src">reuse RESULTS.md Result 29; verdict_birth.json rules S1</span>.</p>
-  <p>The fourth question, what changes at the moment a cluster appears, could not be read. The study had a validity check for it. At the checkpoint before the birth, the pole’s activation on the newer cluster’s passages had to be under half of its activation at the birth, so that there was a change to explain. It read 0.95 [0.85, 1.11] on the original cases and 0.86 [0.77, 1.05] on the fresh ones. The pole already responds to the newer cluster’s passages one checkpoint before its birth, at nearly the birth level <span class="src">reuse RESULTS.md Result 30; verdict_birth.json part_a</span>. That sent the program back to the definition. By the rule on this page, a cluster is born at the first checkpoint where the median activation of its passages reaches the top 0.1% of the pole’s activations and stays there at the next checkpoint. A rule like that always names a checkpoint. Whether anything else happens at that checkpoint is a separate question, and the next three studies asked it.</p>
-  <p>The same reading by common sense also looked at the cases themselves, and two things about them should be said <span class="src">reuse sanity/SANITY_science.md items 1, 6</span>. A case is a pole with two clusters of similar strength at the end of training, one of which crossed the birth line later than the other. The clustering model’s own name for the newer cluster is a leftover label, such as “miscellaneous” or “other”, in 46 of the 150 original cases and 23 of the 93 fresh ones. One newer cluster is twelve passages drawn from two reworded copies of one spam article. So twelve passages can be fewer independent passages than they look, and some clusters are not about anything. The measurements above hold over the cases as a group. They do not say that every case is a clean pair.</p>
+  <p>With the always-on neurons removed from the candidates, the 150 cases still score above the fake neurons: 0.207 [0.156, 0.291] against 0.012 [0.002, 0.024] at the point where the newer group first appears, and 0.294 [0.229, 0.345] against 0.065 [0.034, 0.088] at the end of training <span class="src">reuse RESULTS.md Results 24, 25</span>. The exclusion removed three fifths of the fake neurons’ rise over training (0.132 to 0.053); the rule’s two wordings disagree on whether the rest counts, so that outcome is recorded as not decided <span class="src">reuse RESULTS.md Result 27</span>.</p>
+  <p>On 91 fresh cases on 58 neurons no earlier study had touched, a neuron’s two groups share 0.120 [0.080, 0.160] of their 50 main inputs, against 0.06 or less for two unrelated neurons 95% of the time and 0.38 for two halves of one group. It is the one result of the program predicted in advance and confirmed on untouched cases <span class="src">reuse RESULTS.md Result 29</span>.</p>
+  <p>The moment of birth could not be read: one point before the birth, the neuron already responds to the newer group’s contexts at 0.95 [0.85, 1.11] of its birth level on the original cases and 0.86 [0.77, 1.05] on the fresh ones, where the validity check required under 0.5 <span class="src">reuse RESULTS.md Result 30</span>. The sorting model named the newer group with a leftover label such as “miscellaneous” or “other” in 46 of the 150 original cases and 23 of the 93 fresh ones, so these measurements hold over the cases as a group, not for every case <span class="src">reuse sanity/SANITY_science.md items 1, 6</span>.</p>
 
-  <h3>Is anything special about the moment a cluster appears? 2 and 3 November</h3>
-  <p>Three studies asked this question on three sets of cases <span class="src">reuse SPEC5_dating.md, SPEC8_birthobject.md, SPEC12_lowlayer.md</span>. They share one difficulty, which needs stating first. The size of a pole’s activations changes through training, and in these models it mostly shrinks. So an activation at one checkpoint cannot be compared with an activation at another without dividing by something, and what you divide by changes the answer. Divided by the typical activation of the whole layer, both of a pole’s clusters rise into the birth, because that typical value itself falls 212 to 2,500 times over training, depending on the layer. Divided by the pole’s own activation on its strongest passages, the older cluster falls by a tenth across the birth and the newer one holds <span class="src">reuse RESULTS.md Results 44 to 49</span>. One quantity needs no divisor: the pole’s activation on the newer cluster’s passages divided by its activation on the older cluster’s. Most of what follows uses it.</p>
-  <p>The first study, on the original cases, failed two of its own validity checks on their definitions. One compared activations captured under two different lengths of text, and one asked two captures to agree more closely than two graphics cards do. By the rules it is an instrument artifact and no verdict was read. A corrected version was run afterwards and is reported as exploratory. It found no mark of an event at the birth, and its readings changed sign when the mean of the pole’s strongest passages replaced the median as the divisor. Without any divisor, the newer cluster’s activation relative to the older cluster’s rises through the whole of training, from 0.37 to 0.60 in the early checkpoints to 0.97 at the end, and is about 0.7 at the birth. Its rise across the two checkpoints into the birth, compared with the same case’s rise elsewhere, is 0.97 [0.85, 1.06] on the fresh cases, which decide: no extra rise at the birth <span class="src">reuse RESULTS.md Results 32 to 37</span>.</p>
-  <p>The second study took 127 new cases on 65 neurons and used methods from the published work on how neurons change during training, none of which needs a threshold. The main one finds the checkpoint at which the curve of the newer-over-older ratio changes most sharply. If the birth were an event, that checkpoint should be the birth. It was within one checkpoint of the birth in 0.307 [0.225, 0.395] of cases. When the births were shuffled among the cases, that share exceeded 0.283 only 5% of the time, so the two are not separated. The newer cluster’s passages did not jump together at the birth more than a mixed set of the same pole’s passages did, 0.038 [−0.020, 0.097]. The rise into the birth was 1.05 [0.98, 1.27] times the rise elsewhere. No mark of an event fired, and the program stopped asking what arrives at a birth <span class="src">reuse RESULTS.md Results 44 to 49; verdict_birthobject.json rules E1, E2, E4</span>.</p>
-  <p>The third study went to the first four layers of the model. In the second study every case from those layers was also a case whose two clusters came from separate documents, so the layer and the document could not be told apart. A new harvest took 64 neurons from layers 0 to 3, clustered them with the same clustering model, and kept the 84 cases on 41 neurons whose clusters share no document. The sharpest change sits within one checkpoint of the birth in 0.440 [0.329, 0.545] of cases, against 0.405 for shuffled births: not separated, because 55% of these births fall at the last two checkpoints used, and late births keep the shuffled value high. The rise into the birth is larger here, 1.37 [1.09, 1.75] times the rise elsewhere against 1.09 on the deeper cases. The newer cluster’s passages do jump together slightly more than a mixed set, 0.073 [0.005, 0.143]; that reading is carried by layer 3 and by passages that repeat documents, and it moves across zero under a defensible change to its validity rule <span class="src">reuse RESULTS.md Results 59 to 65; verdict_lowlayer.json rules E1, gain, E2; lowlayer/read/READ_lowlayer.md</span>.</p>
-  <p>Together the three studies say this. At the spacing of these 16 checkpoints, the birth of a cluster is the crossing of the pole’s top-0.1% line by that cluster’s passages, and nothing else marks it. The newer cluster’s activation rises relative to the older one through the whole of training. In the first four layers the rise into the birth is steeper, but the test cannot tell a steeper rise from a smooth one that happens to cross the line, and the reviewer of the third study showed that the proposed next test would fire on the deeper cases too. The reuse scores on this page were measured at the checkpoints the rule names. A different dating rule would move both the checkpoints and the scores.</p>
+  <h3>Is anything special about the moment a group appears? 2 and 3 November</h3>
+  <p>Three studies looked for a mark of an event at the birth, mostly with the neuron’s activation on the newer group divided by its activation on the older one, which needs no other divisor <span class="src">reuse SPEC5_dating.md, SPEC8_birthobject.md, SPEC12_lowlayer.md</span>. That ratio rises through the whole of training, from 0.37 to 0.60 at the early points to 0.97 at the end, and on the fresh cases its rise into the birth is 0.97 [0.85, 1.06] times its rise elsewhere <span class="src">reuse RESULTS.md Results 32 to 37</span>.</p>
+  <p>On 127 new cases the point of sharpest change sat within one point of the birth in 0.307 [0.225, 0.395] of cases, against a 0.283 that shuffled births exceed 5% of the time; in the first four layers it was 0.440 [0.329, 0.545] against 0.405 for shuffled births, with a steeper rise into the birth, 1.37 [1.09, 1.75] times the rise elsewhere <span class="src">reuse RESULTS.md Results 44 to 49, 59 to 65</span>. At this spacing of 16 points a birth is the crossing of the neuron’s top-0.1% line and nothing else marks it; a different dating rule would move the reuse scores, which were measured at the points the rule names.</p>
 
   <h3>Do the always-on neurons act through the normalization step? 2 November</h3>
-  <p>Each layer of these models divides its output by the output’s own size before the next layer reads it. A neuron with a very large activation adds to that size. Replace it with its average and the divisor changes, so every other neuron in the layer is passed on at a different scale. A note in the study had proposed this as the route by which an always-on neuron changes almost any later pole. The test held the divisor at its original value while the neuron was replaced <span class="src">reuse SPEC6_generic.md</span>.</p>
-  <p>The test did not work as an instrument. With the divisor held, the model’s arithmetic ran away in 209 of 1,730 readouts and produced values that are not numbers, whenever an outlier neuron was followed by six or more layers whose divisors were also held. On the readouts that stayed finite, holding the divisor raised every measurement, in fake poles with no always-on neuron as much as in those with one, and the fall caused by the always-on members on their own, 0.086, was still there. So the divisor is not the route, and the sentence written on 2 November, that replacing one always-on neuron changes almost any later neuron, is withdrawn. How they act was not established. Every later replacement in the program keeps the model’s own normalization. One more reading from the same run: a pole’s input weights on their own pick out 0.12 [0.10, 0.14] of its 50 main inputs, so the main inputs cannot be read from the weights <span class="src">reuse RESULTS.md Results 38, 39, 42</span>.</p>
+  <p>Each layer divides its output by the output’s own size, so replacing a very large neuron changes that divisor. Holding the divisor fixed made the model’s arithmetic run away in 209 of 1,730 readouts, and on the rest the always-on neurons still lowered the neuron by 0.086, so the divisor is not the route and the sentence of 2 November, that replacing one always-on neuron changes almost any later neuron, is withdrawn <span class="src">reuse SPEC6_generic.md; RESULTS.md Results 38, 39</span>. A neuron’s input weights alone pick out 0.12 [0.10, 0.14] of its 50 main inputs <span class="src">reuse RESULTS.md Result 42</span>.</p>
 
-  <h3>Is the shared wiring just the pole’s own weights? 3 November</h3>
-  <p>The first objection a reader raised to the shared-inputs result was this. A pole has one set of input weights. Any passage that fires it strongly must excite the earlier-layer neurons those weights point at. So two clusters of one pole would share main inputs whatever their relation to each other. The test took passages from other neurons’ clusters, read them through the same pole, and ranked their main inputs in the same way. Those sets share 0.013 of their 50 neurons with the pole’s own clusters, where the pole’s two clusters share 0.140 (original cases) and 0.160 (fresh). The difference, 0.127 [0.093, 0.153] and 0.133 [0.093, 0.167], is well above the line of 0.03 set in advance. The objection as written is refuted <span class="src">reuse RESULTS.md Results 50, 51; verdict_sameweights.json</span>.</p>
-  <p>But the reviewer of that study noticed that the pole is nearly silent on the borrowed passages, under a tenth of its activation on its own cluster in 726 of 729 sets, so the ranking there was made in a different regime, and the comparison the objection needed was with the pole’s own other clusters, on which it is active. That comparison needed no new run. The newer cluster shares 0.125 of its main inputs with the pole’s other clusters and 0.140 with the older cluster; the difference is 0.000 [−0.020, 0.040] on 107 cases. Sharing is a property of a pole’s clusters in general, not of the older-and-newer pair <span class="src">reuse RESULTS.md Result 52; sameweights/read/READ_sameweights.md</span>.</p>
-  <p>Two further studies made the same comparison with the replacement measurement, which shows dependence rather than similarity. For each of the 107 cases whose pole had a third cluster among the cases, the study replaced that third cluster’s 50 main inputs and measured the fall of the pole on the newer cluster’s passages, exactly as it had for the older cluster’s inputs. On the 43 fresh cases, which were the deciding set, the newer cluster depends on the older cluster’s inputs at 0.255 [0.156, 0.363] of its dependence on its own, and on the third cluster’s inputs at 0.332 [0.168, 0.433]. The paired difference is −0.046 [−0.091, 0.030], below the 0.05 line written in advance, so the older cluster is not preferred. On the 64 original cases the two medians are equal, 0.242 and 0.242, with a paired difference of 0.028 [0.002, 0.104] that settles nothing either way <span class="src">reuse RESULTS.md Results 53 to 55; verdict_sharedinputs.json rules X1, X1f</span>. The same comparison at each newer cluster’s birth checkpoint, on 83 cases, read 0.218 for the older cluster’s inputs against 0.247 for the third cluster’s on the fresh set, difference −0.014 [−0.076, 0.025], and 0.171 against 0.215 on the original set <span class="src">reuse RESULTS.md Results 56 to 58; verdict_sharedbirth.json rules Y1, Y1f</span>.</p>
-  <p>Across all these cases the score follows one simple quantity. The more of its 50 main inputs the two clusters have in common, the more the pole on one cluster depends on the inputs of the other, and the older cluster sits on the same line as any other. Three limits need stating. In 127 of the 135 third clusters used, the clustering model had linked the third cluster to the newer one, as its parent, its child, or a cluster with the same parent; the 8 that were not linked scored 0.061, at the level of the fake poles. So the finding is about clusters the clustering model linked, and whether it extends to every cluster of a pole is untested. In 62 of the 83 cases compared at the birth, the third cluster was born at the same checkpoint as the newer one. And on the fresh set at the birth, the result changes direction when the score is divided by the number of shared inputs: then the older cluster is preferred, 0.062 [0.020, 0.090], so the next study has to say in advance which of the two quantities it is about <span class="src">sharedinputs/read/READ_sharedinputs.md; sharedbirth/read/READ_sharedbirth.md</span>.</p>
+  <h3>Is the shared wiring just the neuron’s own weights? 3 November</h3>
+  <p>Contexts borrowed from other neurons’ groups, read through the same neuron, share 0.013 of their 50 main inputs with the neuron’s own groups, where its two groups share 0.140 (original cases) and 0.160 (fresh), so the objection as written is refuted <span class="src">reuse RESULTS.md Results 50, 51</span>. But the neuron is nearly silent on borrowed contexts, and against its own other groups the newer group shares 0.125, against 0.140 with the older group, a paired difference of 0.000 [−0.020, 0.040] on 107 cases <span class="src">reuse RESULTS.md Result 52</span>.</p>
+  <p>By replacement, on the 43 fresh cases the newer group depends on the older group’s inputs at 0.255 [0.156, 0.363] of its dependence on its own, and on a third group’s at 0.332 [0.168, 0.433], a paired difference of −0.046 [−0.091, 0.030]: the older group is not preferred <span class="src">reuse RESULTS.md Results 53 to 55</span>. The dependence follows how many main inputs two groups share; 127 of the 135 third groups had been linked to the newer one by the sorting model, and the 8 that were not scored 0.061, at the level of the fake neurons <span class="src">sharedinputs/read/READ_sharedinputs.md</span>.</p>
 
   <figure class="fig" id="fig6">
-    <div class="figtitle">Figure 6. The reuse score at the end of training, always-on neurons excluded, when the inputs replaced belong to the older cluster or to another cluster of the same pole</div>
-    <div class="bars" role="img" aria-label="At the end of training with the always-on neurons excluded: fake two-neuron poles 0.065, 95% interval 0.034 to 0.088; the older cluster's inputs 0.255, 95% interval 0.156 to 0.363; another linked cluster's inputs 0.332, 95% interval 0.168 to 0.433; two halves of one cluster 0.672.">
-      <div class="row" title="Fake two-neuron poles: median 0.065, 95% interval 0.034–0.088.">
-        <span class="lab">Fake two-neuron poles</span>
+    <div class="figtitle">The reuse score at the end of training, always-on neurons excluded, when the replaced inputs belong to the older group or to another group of the same neuron</div>
+    <div class="bars" role="img" aria-label="At the end of training with the always-on neurons excluded: fake neurons 0.065, 95% interval 0.034 to 0.088; the older group's inputs 0.255, 95% interval 0.156 to 0.363; another linked group's inputs 0.332, 95% interval 0.168 to 0.433; two halves of one group 0.672.">
+      <div class="row" title="Fake neurons: median 0.065, 95% interval 0.034–0.088.">
+        <span class="lab">Fake neurons</span>
         <span class="track"><span class="fill" style="width:6.5%"></span><span class="ci" style="left:3.4%;width:5.4%"></span></span>
         <span class="val">0.065 <span class="sub">0.034–0.088</span></span>
       </div>
-      <div class="row hi" title="The older cluster’s inputs replaced, 43 fresh cases: median 0.255, 95% interval 0.156–0.363.">
-        <span class="lab">Older cluster’s inputs</span>
+      <div class="row hi" title="The older group’s inputs replaced, 43 fresh cases: median 0.255, 95% interval 0.156–0.363.">
+        <span class="lab">Older group’s inputs</span>
         <span class="track"><span class="fill" style="width:25.5%"></span><span class="ci" style="left:15.6%;width:20.7%"></span></span>
         <span class="val">0.255 <span class="sub">0.156–0.363</span></span>
       </div>
-      <div class="row hi" title="Another linked cluster’s inputs replaced, 43 fresh cases: median 0.332, 95% interval 0.168–0.433.">
-        <span class="lab">Another cluster’s inputs</span>
+      <div class="row hi" title="Another linked group’s inputs replaced, 43 fresh cases: median 0.332, 95% interval 0.168–0.433.">
+        <span class="lab">Another group’s inputs</span>
         <span class="track"><span class="fill" style="width:33.2%"></span><span class="ci" style="left:16.8%;width:26.5%"></span></span>
         <span class="val">0.332 <span class="sub">0.168–0.433</span></span>
       </div>
-      <div class="row" title="Two halves of one cluster, 150 original cases: median 0.672.">
-        <span class="lab">Two halves of one cluster</span>
+      <div class="row" title="Two halves of one group, 150 original cases: median 0.672.">
+        <span class="lab">Two halves of one group</span>
         <span class="track"><span class="fill" style="width:67.2%"></span></span>
         <span class="val">0.672</span>
       </div>
       <div class="axisrow"><span class="ticks"><i style="left:0">0</i><i style="left:25%">0.25</i><i style="left:50%">0.5</i><i style="left:75%">0.75</i><i style="left:100%">1</i></span></div>
     </div>
-    <figcaption>Bars: medians. Whiskers: 95% intervals from resampling neurons. The two accented bars are the 43 fresh cases of the third-cluster comparison; their paired difference is −0.046 [−0.091, 0.030]. The fake poles are the 56 two-neuron sums and the halves are the 150 original cases, both measured at the end of training with the same exclusion, with the replaced neurons set to their average. When they are set to zero instead, the fake poles read 0.007 and the real cases do not move; see figure 7. Sources: results/sharedinputs/verdict_sharedinputs.json; results/birth/verdict_birth.json.</figcaption>
+    <figcaption>Bars: medians; whiskers: 95% intervals from resampling neurons; the accented bars are the 43 fresh cases, with a paired difference of −0.046 [−0.091, 0.030]. The fake neurons (56) and the halves (150 original cases) were measured the same way at the end of training, with the average written into the replaced neurons. <span class="src">results/sharedinputs/verdict_sharedinputs.json; results/birth/verdict_birth.json</span></figcaption>
   </figure>
 
   <h3>The always-on neurons in another model, 2 and 3 November</h3>
-  <p>A public blog post, “Sparks of Weight-Space Programming” by Takehi and colleagues, reported a weight edit on Qwen3.5-0.8B, a small open model that often repeats itself when it reasons through mathematics problems. The edit changes the output weights of 64 neurons in each of two of the model’s 24 blocks, chosen partly by how active each neuron is on repetitive text, and the post reports that the repetition largely stops. The always-on neurons are also chosen by activity, so the question arose whether the two sets are the same <span class="src">alwayson SPEC_qwen_alwayson.md</span>.</p>
-  <p>They are not. Over about a million positions of ordinary text, 11 of the 128 edited neurons are among the top 1% of their block by average activation, against a line of 32 set in advance. Chance alone would give about 1.3, so the overlap is above chance, and the reason is visible in the data. In this model, neurons with low index numbers tend to have larger average activations, and the editor’s selection also leans toward low index numbers: 19 of its 64 neurons in each block have an index of 100 or below, where chance would give about 2 <span class="src">alwayson RESULTS.md Results 1 to 6; verdict.json rules A1</span>.</p>
-  <p>The second test applied the edit itself to the always-on neurons: the same removal of the repetition direction, from the 64 largest-activation columns of each block, compared with the published edit, with random columns of the same weight size, and with the editor’s own columns at that size, on 200 mathematics problems. The planned measurement could not be read. The run allowed each answer 4,096 tokens, and 193 to 200 of the 200 answers ran to that limit under every version of the model, the published edit included. The validity check, that the published edit must lower the planned flag by at least 0.15, read 0.025. A narrower reading, registered after the first 40 samples and before the full run, counts only answers that repeat a sequence of ten tokens. By that count the published edit lowers the repeating share by 0.305 [0.220, 0.385] and the always-on edit by 0.090 [0.000, 0.175]; against random columns the always-on edit’s advantage is 0.040 [−0.050, 0.130], which includes zero. The always-on neurons are not a list of targets for this edit <span class="src">alwayson RESULTS.md Results 7 to 12; edit/verdict_edit.json</span>.</p>
-
+  <p>A public blog post, “Sparks of Weight-Space Programming” by Takehi and colleagues, stops Qwen3.5-0.8B repeating itself on mathematics problems by editing the output weights of 64 neurons in each of two of its 24 blocks, chosen partly by activity <span class="src">alwayson SPEC_qwen_alwayson.md</span>. Only 11 of those 128 neurons are among the top 1% of their block by average activation, against a line of 32 set in advance, where chance gives about 1.3 <span class="src">alwayson RESULTS.md Results 1 to 6</span>. The planned edit test could not be read, because 193 to 200 of 200 answers ran to the 4,096-token limit; by a count registered after the first 40 samples, the published edit lowers the share of answers repeating a ten-token sequence by 0.305 [0.220, 0.385] and the same edit on the always-on columns by 0.090 [0.000, 0.175], whose advantage over random columns, 0.040 [−0.050, 0.130], includes zero <span class="src">alwayson RESULTS.md Results 7 to 12</span>.</p>
 
   <h3 id="tools">Checking the tools themselves, 3 and 4 November</h3>
-  <p>Every number in the wiring measurements above rests on three choices that were made early and never tested. First, to find out how much a pole depends on a set of earlier neurons, the studies replaced those neurons’ activations with their average over ordinary text and read how far the pole fell. The average was a choice. Zero, or the neuron’s typical value, or a value drawn from its own record, would have been other choices, and nobody knew whether the choice mattered. Second, a cluster’s 50 main inputs were ranked by an estimate from one forward pass: each earlier neuron’s activation times how well its output lines up with the pole’s input weights. Whether that ranking names the neurons that matter had never been checked against a case where the answer was known. Third, the clusters themselves were groups that a language model made by reading text. Nothing had asked whether the neuron’s own inputs divide the passages the same way. After eleven studies built on these three choices, the next study tested each one against something outside itself. It ran in one day, with the same discipline as the others: rules written before the data, one run, a recount, a read by a different model, corrections <span class="src">instruments SPEC_instruments.md; results/RESULTS.md</span>.</p>
+  <p>Every wiring number above rests on three untested choices: writing the average into each switched-off neuron, ranking a group’s main inputs by a one-pass estimate, and taking the groups from a language model’s sorting. The next study tested each against a known answer <span class="src">instruments SPEC_instruments.md; results/RESULTS.md</span>.</p>
 
   <h3>Does the value you write in matter?</h3>
-  <p>Take the 56 fake two-neuron poles and the 150 real cases from the fourth study, at the end of training, and run every replacement again with four values written into the replaced neurons: the average over ordinary text, as before; the median over the same text; zero; and a value drawn at random from the neuron’s own recorded activations, four draws averaged. The pole’s fall when its own 50 inputs are replaced is the same under every value, between 0.42 and 0.48, so any difference shows up in the other number: the fall when another cluster’s inputs are replaced.</p>
-  <p>The fake poles care about the value, and the real cases do not. With the always-on neurons excluded, the fake poles score 0.147 under the random draw, 0.067 under the average, 0.049 under the median and 0.007 under zero. The real cases score 0.294 under the average, 0.293 under zero and 0.300 under the median; only the random draw moves them, to 0.362. The equality is of the pooled median: a look taken after the fact shows the deepest cases falling by about half under zero and the shallow ones rising a little. So the dependence between a pole’s clusters is not an artifact of the value written, while most of the fake poles’ score was. Under zero, 91 of the 150 real cases lie above the line that 95% of fake poles fall under; under the average, 57 did. From here on the program writes zero, with the exclusion. Zero without the exclusion is the worst choice of all, because the always-on neurons then push every pole hard <span class="src">instruments RESULTS.md Results 5 to 8; verdict_e1.json</span>.</p>
-  <p>The always-on neurons’ own push survives every value. Replacing them alone lowers the pole by 0.086 under the average, 0.091 under the random draw and 0.044 under zero. The one-pass estimate that the input ranking is built on predicts almost none of that fall (0.0004 against 0.066 measured), so their effect reaches the pole through the rest of the passage rather than through the marked token, which fits what the normalization test found. Why the average pushes the fake poles more than zero does is not settled. The natural reading, that writing a constant into fifty neurons at every position is itself a small signal the pole feels, is a hypothesis, not a measurement <span class="src">instruments RESULTS.md Results 9, 10</span>.</p>
-  <p>The same 56-pair construction was then built on two other models, gemma-3-4b-pt and Qwen3-4B-Base, at their final weights. The instrument works there: a pole’s own inputs cut it by 0.65 and 0.57, and random sets cut it by nothing. The fake poles score 0.004 under the average on both, against OLMo’s 0.163. A code audit, asked for on 4 November, tested six ways that near-zero could have been forced by a bug and found none. It found instead that replacing another neuron’s inputs does move a gemma pole, about half as far as on OLMo, but in both directions, so the average change cancels; on OLMo the push is one-way. One difference besides the model is still open: the construction on the two new models draws each neuron’s passages differently from the fourth study, and it was never run on OLMo itself. One short run would settle it. The neurons that carry OLMo’s push are 34 neurons in layers 7 to 25 whose average activation is 145 times their layer’s typical value <span class="src">instruments RESULTS.md Results 18, 19; e1b/read/BUGCHECK_e1b.md</span>.</p>
+  <p>On the 56 fake neurons and the 150 real cases at the end of training, with the always-on neurons excluded, four values were written into the replaced neurons: the average, the median, zero, and a random draw from the neuron’s own record. The fake neurons score 0.067, 0.049, 0.007 and 0.147, and the real cases 0.294, 0.300, 0.293 and 0.362, so most of the fake neurons’ score came from the value written and the dependence between groups did not <span class="src">instruments RESULTS.md Results 5 to 8; verdict_e1.json</span>. The equality is of the pooled median, since under zero the deepest cases fall by about half and the shallow ones rise a little; from here on the program writes zero, with the exclusion.</p>
+  <p>The always-on neurons on their own still lower a neuron by 0.086 under the average, 0.091 under the random draw and 0.044 under zero, and the one-pass estimate predicts almost none of that (0.0004 against 0.066 measured), so their effect reaches the neuron through the rest of the passage, not the marked token <span class="src">instruments RESULTS.md Results 9, 10</span>. On gemma-3-4b-pt and Qwen3-4B-Base the fake neurons score 0.004 under the average, against OLMo’s 0.163, and a code audit found no bug that forces this; OLMo’s push is carried by 34 neurons in layers 7 to 25 at 145 times their layer’s typical value, and one short OLMo run of the new models’ construction is still needed <span class="src">instruments RESULTS.md Results 18, 19; e1b/read/BUGCHECK_e1b.md</span>.</p>
 
   <figure class="fig" id="fig7">
-    <div class="figtitle">Figure 7. What the fake poles and the real cases score under four written values · end of training, always-on neurons excluded</div>
-    <div class="bars" role="img" aria-label="Fake two-neuron poles: 0.067 with the average written, 0.049 with the median, 0.007 with zero, 0.147 with a random draw. Real cases: 0.294 with the average, 0.300 with the median, 0.293 with zero, 0.362 with a random draw. Axis from 0 to 0.5.">
-      <div class="row" title="Fake poles, average written: 0.067, 95% interval 0.034–0.089.">
-        <span class="lab">Fake poles, average</span>
+    <div class="figtitle">What the fake neurons and the real cases score under four written values · end of training, always-on neurons excluded</div>
+    <div class="bars" role="img" aria-label="Fake neurons: 0.067 with the average written, 0.049 with the median, 0.007 with zero, 0.147 with a random draw. Real cases: 0.294 with the average, 0.300 with the median, 0.293 with zero, 0.362 with a random draw. Axis from 0 to 0.5.">
+      <div class="row" title="Fake neurons, average written: 0.067, 95% interval 0.034–0.089.">
+        <span class="lab">Fake neurons, average</span>
         <span class="track"><span class="fill" style="width:13.4%"></span><span class="ci" style="left:6.8%;width:11%"></span></span>
         <span class="val">0.067 <span class="sub">0.034–0.089</span></span>
       </div>
-      <div class="row" title="Fake poles, median written: 0.049, 95% interval 0.024–0.081.">
-        <span class="lab">Fake poles, median</span>
+      <div class="row" title="Fake neurons, median written: 0.049, 95% interval 0.024–0.081.">
+        <span class="lab">Fake neurons, median</span>
         <span class="track"><span class="fill" style="width:9.8%"></span><span class="ci" style="left:4.8%;width:11.4%"></span></span>
         <span class="val">0.049 <span class="sub">0.024–0.081</span></span>
       </div>
-      <div class="row" title="Fake poles, zero written: 0.007, 95% interval below 0 to 0.032.">
-        <span class="lab">Fake poles, zero</span>
+      <div class="row" title="Fake neurons, zero written: 0.007, 95% interval below 0 to 0.032.">
+        <span class="lab">Fake neurons, zero</span>
         <span class="track"><span class="fill" style="width:1.4%"></span><span class="ci" style="left:0;width:6.4%"></span></span>
         <span class="val">0.007 <span class="sub">−0.002–0.032</span></span>
       </div>
-      <div class="row" title="Fake poles, a random draw from the neuron’s own record: 0.147, 95% interval 0.119–0.196.">
-        <span class="lab">Fake poles, random draw</span>
+      <div class="row" title="Fake neurons, a random draw from the neuron’s own record: 0.147, 95% interval 0.119–0.196.">
+        <span class="lab">Fake neurons, random draw</span>
         <span class="track"><span class="fill" style="width:29.4%"></span><span class="ci" style="left:23.8%;width:15.4%"></span></span>
         <span class="val">0.147 <span class="sub">0.119–0.196</span></span>
       </div>
@@ -860,19 +637,17 @@ sub { font-size: 0.7em; }
       </div>
       <div class="axisrow"><span class="ticks"><i style="left:0">0</i><i style="left:25%">0.125</i><i style="left:50%">0.25</i><i style="left:75%">0.375</i><i style="left:100%">0.5</i></span></div>
     </div>
-    <figcaption>Bars: medians. Whiskers: 95% intervals from resampling pairs (fake poles) or neurons (real cases). The fake poles are the 56 two-neuron sums; the real cases are the 150 original cases; both at the end of training with the always-on neurons excluded. The accented bars are the real cases: the value written moves the fake poles and not the cases. Source: studies/instruments/results/e1/verdict_e1.json.</figcaption>
+    <figcaption>Bars: medians; whiskers: 95% intervals from resampling pairs (fake neurons) or neurons (real cases). The accented bars are the 150 real cases: the value written moves the fake neurons and not the cases. <span class="src">studies/instruments/results/e1/verdict_e1.json</span></figcaption>
   </figure>
 
-  <h3>Are the clusters in the neuron, or only in the text?</h3>
-  <p>A cluster on this page is a group of passages that a language model made by reading them. The neuron has its own view of the same passages. For each of a pole’s 50 strongest passages, record which earlier neurons contributed to the pole and by how much; that list of numbers is the passage’s input profile. Passages with similar profiles can be grouped by a standard clustering method, without reading any text, into as many groups as the language model used. The question is whether the two groupings agree. Agreement is measured by a standard score, the adjusted Rand index, which is 1 when two groupings are identical and 0 when they agree no more than chance. Two reference points: random groupings of the same sizes score below 0.06 in 95% of draws, and the language model, asked twice, agrees with itself at 0.65 <span class="src">instruments RESULTS.md Results 11, 12</span>.</p>
-  <p>On 351 poles, the input profiles agree with the language model’s groups at 0.25, far above chance. But there is a simpler grouping to compare with: put passages together when their marked token is the same string. That grouping agrees with the language model at 0.22, about as well as the inputs do, and the two groupings are nearly unrelated to each other, so each sees a different part of what the language model did. Held out, the marked token predicts which group a passage belongs to at 0.74, the input profiles at 0.63, and always guessing the largest group at 0.43 <span class="src">instruments RESULTS.md Results 12, 13</span>.</p>
-  <p>The grouping method matters. The rule fixed in advance used a method that tends to split off a few outlying passages and leave one large group; on the median, that group held 0.64 of a pole’s passages. The reviewer tried a method that keeps the groups of similar size, on the same profiles, and found agreement of 0.44 with the language model, well above the token grouping. Because that choice was made after the result was seen, it is a reading to be confirmed on new neurons, not a result <span class="src">instruments RESULTS.md Result 14</span>.</p>
-  <p>A reader was also asked the question from the single-neuron studies: do the passages in a group play the same role? Groups made from the input profiles were called one role 21% of the time, the language model’s groups 36%. Groups whose passages all carry the same marked token are called one role 80% of the time under either definition; the language model’s advantage is in its groups that mix tokens. A separate reading from the same reader: the language model’s groups in the first four layers are called one role 49% of the time, deeper ones 29%. The rule for that comparison was cancelled because its check failed, so the pair of numbers is an observation <span class="src">instruments RESULTS.md Results 1 to 3, 17</span>.</p>
-  <p>Taken together: the language model never splits one marked token across clusters, which is why the token predicts a passage’s cluster so well, but most of its clusters mix tokens, so the clusters are not simply token groups. The earlier readings said in words that most clusters are not one role; this is the measured form of what they are instead. The neuron’s inputs see the split too, and whether they see more than the token depends on the grouping rule. If the balanced rule holds on fresh neurons, the clusters can be defined from the neuron’s inputs instead of from a language model’s reading, and the language model leaves the headline.</p>
+  <h3>Are the groups in the neuron, or only in the text?</h3>
+  <p>For each of a neuron’s 50 strongest contexts, the list of how much each earlier neuron contributed is its input profile. Grouping contexts by profile, without reading any text, can be compared with the sorting model’s groups by the adjusted Rand index, which is 1 for identical groupings and 0 for chance; random groupings of the same sizes score below 0.06 in 95% of draws, and the sorting model agrees with itself at 0.65 <span class="src">instruments RESULTS.md Results 11, 12</span>.</p>
+  <p>On 351 neurons the input profiles agree with the sorting model at 0.25 and grouping by marked token at 0.22; a balanced grouping method, chosen after that result was seen, reaches 0.44, a reading still to be confirmed on new neurons <span class="src">instruments RESULTS.md Results 12 to 14</span>. The marked token predicts a held-out context’s group 74% of the time because the sorting model rarely puts one token in two groups (in its first sorting, 383 of 18,148 neuron-and-token pairs, on 196 of the 600 neurons), yet 1,964 of its 2,454 groups hold more than one token, so they are not simply token groups <span class="src">instruments RESULTS.md Result 13; the sorting model’s record</span>.</p>
+  <p>A reader called groups made from input profiles one role 21% of the time and the sorting model’s groups 36%; groups whose contexts all carry one token were called one role 80% of the time under either <span class="src">instruments RESULTS.md Results 1 to 3, 17</span>.</p>
 
   <figure class="fig" id="fig8">
-    <div class="figtitle">Figure 8. How well each grouping of a pole’s 50 passages agrees with the language model’s clusters · 351 poles, end of training</div>
-    <div class="bars" role="img" aria-label="Agreement with the language model’s clusters, adjusted Rand index: random groupings of the same sizes below 0.06 in 95 percent of draws; grouped by input profile 0.25; grouped by marked token 0.22; input profile with the balanced method, made after the fact, 0.44; the language model with itself 0.65.">
+    <div class="figtitle">How well each grouping of a neuron’s 50 contexts agrees with the sorting model’s groups · 351 neurons, end of training</div>
+    <div class="bars" role="img" aria-label="Agreement with the sorting model’s groups, adjusted Rand index: random groupings of the same sizes below 0.06 in 95 percent of draws; grouped by input profile 0.25; grouped by marked token 0.22; input profile with the balanced method, chosen after the fact, 0.44; the sorting model with itself 0.65.">
       <div class="row" title="Random groupings of the same sizes: 95% of draws score below 0.06.">
         <span class="lab">Random groupings</span>
         <span class="track"><span class="fill" style="width:6.1%"></span></span>
@@ -893,40 +668,52 @@ sub { font-size: 0.7em; }
         <span class="track"><span class="fill" style="width:44.1%"></span><span class="ci" style="left:40.6%;width:7%"></span></span>
         <span class="val">0.44 <span class="sub">0.406–0.476</span></span>
       </div>
-      <div class="row" title="The language model asked twice: 0.645, 95% interval 0.615–0.696.">
-        <span class="lab">Language model with itself</span>
+      <div class="row" title="The sorting model asked twice: 0.645, 95% interval 0.615–0.696.">
+        <span class="lab">Sorting model with itself</span>
         <span class="track"><span class="fill" style="width:64.5%"></span><span class="ci" style="left:61.5%;width:8.1%"></span></span>
         <span class="val">0.65 <span class="sub">0.615–0.696</span></span>
       </div>
       <div class="axisrow"><span class="ticks"><i style="left:0">0</i><i style="left:25%">0.25</i><i style="left:50%">0.5</i><i style="left:75%">0.75</i><i style="left:100%">1</i></span></div>
     </div>
-    <figcaption>Bars: medians over poles. Whiskers: 95% intervals from resampling poles. The balanced-method bar was computed after the fixed rule’s result was seen. Sources: studies/instruments/results/e3/verdict_e3.json; results/e3/read/recount_e3.json.</figcaption>
+    <figcaption>Bars: medians over neurons; whiskers: 95% intervals from resampling neurons. The balanced-method bar was computed after the fixed rule’s result was seen. <span class="src">studies/instruments/results/e3/verdict_e3.json; results/e3/read/recount_e3.json</span></figcaption>
   </figure>
 
   <h3>A forecast that follows</h3>
-  <p>With clusters defined from the inputs, the last experiment asked whether the dependence between two clusters of one pole can be predicted without measuring it. For 277 poles, take the two largest input-defined clusters. The share of their 50 main inputs that coincide predicts the fall of one cluster when the other’s inputs are zeroed, with a correlation of 0.87; a cheaper ranking that skips the contribution estimate predicts it at 0.81. The fitted line is 0.04 plus 1.55 times the shared share, and the earlier fit on the language model’s clusters, 0.08 plus 1.45, sits inside its interval when the same average value is written. Two cautions. The clustering rule was chosen after the previous result, on these same neurons. And two identical sets give a dependence of 1 by arithmetic, so the slope is partly built in; what is new is that the forecast holds from a ranking that needs no contribution estimate <span class="src">instruments RESULTS.md Results 20, 21</span>.</p>
+  <p>For 277 neurons, the share of 50 main inputs that two input-defined groups hold in common predicts the fall of one when the other’s inputs are zeroed, with a correlation of 0.87, and a cheaper ranking that skips the contribution estimate predicts it at 0.81 <span class="src">instruments RESULTS.md Results 20, 21</span>. The grouping rule was chosen on these same neurons, and two identical sets give a dependence of 1 by arithmetic, so the slope is partly built in.</p>
 
   <h3>The input ranking against a known edit</h3>
-  <p>The third tool, the ranking of inputs by their estimated contribution, was tested on Qwen3.5-0.8B against the published loop edit, because there the answer is known: the published 128 columns stop the repetition. The published edit works by removing one direction in the model’s internal state from the weights of its chosen columns. The ranking was given that direction and the model’s own looping answers, and the columns it chose were edited the same way. The planned test could not be read: 96% of the base model’s answers ran to the length cap, and a validity rule had required under 90%. The readings below were taken under a rule registered after the first batch, so they are observations. On 300 problems the published edit lowers the share of answers that repeat a ten-token sequence by 0.32; columns chosen by alignment with the direction alone, by 0.31; columns chosen by the ranking, by 0.25 at 64 columns and 0.38 at 256; columns chosen by their activity alone, by 0.24, at an eighth of the published edit’s cost in next-word prediction on ordinary text; random columns, by 0.08 to 0.09. One caution outweighs the rest: the direction was taken from the published edit itself, and the 64 columns most aligned with it hold most of that edit’s change, so “alignment alone matches the edit” is expected by construction. It does not show that the columns can be found from the weights alone <span class="src">instruments RESULTS.md Results 22 to 27; e2/read/READ_e2.md</span>.</p>
+  <p>On 300 problems for Qwen3.5-0.8B, columns chosen by the input ranking from the published loop edit’s direction lowered the share of answers repeating a ten-token sequence by 0.25 at 64 columns and 0.38 at 256, against 0.32 for the published edit and 0.08 to 0.09 for random columns <span class="src">instruments RESULTS.md Results 22 to 27</span>. These are observations under a rule registered after the first batch, and the direction was taken from the published edit itself, so they do not show that the columns can be found from the weights alone <span class="src">e2/read/READ_e2.md</span>.</p>
 
   <h3>Three short studies on single neurons, 25 to 27 October</h3>
-  <p><strong>Does a clean pole matter when it is turned off?</strong> NEURONOFF set single poles to zero in Qwen3-4B-Base and Gemma-3-4B and measured how much worse the model predicted the next token on that pole’s own passages. One pole’s removal changes that loss by 0.003 to 0.009 nats on the median, a small change against a typical per-token loss of one to three nats. The planned comparison between understood and not-understood poles could not be made: a check that removing a pole changes anything measurable at all failed for 42% of poles in one model and 37% in the other, above the 30% limit set in advance, and the study’s rules cancel the comparison in that case. Seven hand-picked poles for programming constructs were tested one by one, and none had a special effect <span class="src">neuronoff README.md; RESULTS.md</span>.</p>
-  <p><strong>Do clean neurons write what they read?</strong> NEURONRW asked whether a pole’s explanation, which describes what makes it fire, also describes what it promotes in the model’s output. Under the rules written in advance the study reports no result, because its validity checks failed. In analyses marked as made after the fact, a model judging blind accepted the pole’s explanation as a description of its top 20 output tokens for 18% to 20% of poles, against 0.5% to 6.5% when the explanations were shuffled among poles. Most of that agreement comes from the 17% to 19% of poles whose explanation names one of those output tokens outright. Pushing Qwen poles along their output direction with a fixed strength raised the share of answers a judge matched to the explanation from 0.34 to 0.53, with part of the gain being the named token repeated. The same test held out on OLMo did not show the pattern <span class="src">neuronrw RESULTS.md §1; CLOSEOUT.md</span>.</p>
-  <p><strong>What changes when one neuron is pushed while the model writes?</strong> NEURONSHOW was a hand-run exploration, not a statistical study, and claims nothing new. Pushing OLMo’s “laboratory” neuron once makes the model write “laboratory” and move on, a period being its most likely next token at 40%. Pushing it at every position makes it write “laboratory” again and again, at 81% <span class="src">neuronshow ARTIFACT_REVIEW2.md</span>. Two persona pushes copied from a public demonstration produced, when combined, a loop of “I’m not sure about the fact that…” rather than a blended identity, and each on its own already repeated itself <span class="src">neuronshow COMBO_RESULTS.md</span>.</p>
+  <p><strong>Turning one neuron off</strong> in Qwen3-4B-Base and Gemma-3-4B changes the next-token loss on its own contexts by 0.003 to 0.009 nats on the median; the planned comparison of understood and not-understood neurons was cancelled because a check that the removal changes anything failed for 42% and 37% of neurons, above the 30% limit <span class="src">neuronoff README.md; RESULTS.md</span>.</p>
+  <p><strong>Whether a neuron writes what it reads</strong> has no result under the rules written in advance, because the validity checks failed; after the fact, a blind judge accepted a neuron’s explanation as a description of its top 20 output tokens for 18% to 20% of neurons, against 0.5% to 6.5% for shuffled explanations <span class="src">neuronrw RESULTS.md §1; CLOSEOUT.md</span>.</p>
+  <p><strong>Pushing one neuron while the model writes</strong> was a hand-run exploration: pushing OLMo’s “laboratory” neuron at every position makes the model write “laboratory” again and again, at 81% <span class="src">neuronshow ARTIFACT_REVIEW2.md</span>.</p>
 
   <h3>Outside this question</h3>
-  <p>REALIZEDNULL, closed on 2 November, belongs to a different line of work, the earlier GUTENBERG study of PaliGemma’s attention weights. An earlier result had found one subspace of those weights unusually costly to remove. This study compared it with random subspaces matched on how much they disturb the attention queries. Those cost less than half as much as the subspace, a ratio of 0.45, while subspaces matched in three other ways cost the same as the subspace per unit of disturbance. So the subspace is not shown to be special, and the earlier disagreement between two reference methods is explained by the methods, not by the subspace <span class="src">realizednull README.md</span>.</p>
+  <p>A study of PaliGemma’s attention weights found that random subspaces matched on how much they disturb the attention queries cost 0.45 as much to remove as one subspace earlier found costly, but subspaces matched in three other ways cost the same per unit of disturbance, so the subspace is not shown to be special <span class="src">realizednull README.md</span>.</p>
 
   <h3 id="stands">Where the question stands, 4 November</h3>
-  <p>The essay asked whether a neuron with several jobs grew them out of each other or had them packed in. The record supports an answer with two halves, both measured. For most of training, neurons grow their jobs in chains that can be read token by token, and a judge traces each new job to the neuron’s past. Late in training, neurons also take on jobs that a reader of text cannot connect to that past, about four times in ten, and seventeen of the 600 neurons ended with a main job unrelated to anything they did before.</p>
-  <p>Underneath the text, the jobs of one neuron are wired together. They share about an eighth of their main inputs; switching off one job’s inputs lowers the neuron on another job by a quarter to a third of its own loss; the dependence is the same for the oldest job as for any other, rises with the number of inputs shared, holds on fresh cases, and reads the same under every value written into the switched-off neurons. On jobs defined from the wiring alone, the overlap of the input sets predicts the dependence at 0.87. So the sentence of 1 November, that a newer job uses the older job’s inputs, pointed the wrong way: a neuron’s jobs use inputs they hold in common, whichever came first.</p>
-  <p>The birth of a job, the thing the essay says to watch, is a line crossing and not an event. The neuron already responds to the new job’s passages before the checkpoint that counts as its birth, and the response rises through the whole of training, steeper in the first four layers.</p>
-  <p>Two tools were tested along the way and both gave something back. The always-on neurons, which first appeared as a flaw in the reference measurement, are a few dozen mid-layer neurons with very large average activations; their push on every OLMo pole is real, runs around the marked token rather than through it, and is OLMo’s own as far as two other models show, with one construction check still to run. Writing zero instead of the average, with those neurons excluded, gives a reference that is near zero, and that rule is now the program’s. The language model’s jobs turned out to follow the marked token closely, never splitting one token across jobs, which is a limit on every text-based explanation of a neuron and, through the balanced grouping, a way to define jobs from the wiring instead.</p>
-  <p>What is open: the balanced grouping rule on fresh neurons, which decides whether clusters can be defined from the inputs; the short run that separates the model from the construction in the two-model comparison; whether the shared dependence extends to clusters the clustering model did not link; which of the two scores the next comparison is about, the raw one or the one per shared input; and the UNITE result, which still waits for its independent review.</p>
-  <p>Costs, for the record: the development study used 33.2 billed GPU-hours on rented GPUs ($30.27), AWS hours that were not tallied, and about $250 of API calls before the switch to Claude Code subagents. The REUSE studies, from the first run through the fourth study and the seven after it, used 11.66 GPU-hours, 3.17 of them on a vast.ai rental ($2.40) and the rest on AWS, against a limit of 5.0 hours written into the first plan; the overrun is recorded and awaits the study owner’s confirmation. The two Qwen studies used 1.61 GPU-hours on AWS. The study of the three tools used 12.2 GPU-hours on AWS against its own 12-hour limit, and $5.19 of API calls. API calls for the REUSE studies cost $4.04, all before 2 November; the clustering for the first-layer study went through Claude Code subagents at no API cost <span class="src">already-clean RESULTS.md, Cost; reuse README.md; alwayson RESULTS.md; instruments README.md</span>.</p>
+  <p>Groups born in the first 4% of training are traced to the neuron’s past as reliably as the controls, as in the got neuron’s chain. Late-born groups, mostly on neurons whose groups all appear late, are traced less often, the overall untraced share is 0.265, and 17 of the 600 neurons ended with a strongest group that was late-born and not linked by the judge.</p>
+  <p>Underneath the text, a neuron’s groups are wired together: they share about an eighth of their main inputs, switching off one group’s inputs lowers the neuron on another by a quarter to a third of its own loss, and the overlap of the input sets predicts that dependence at 0.87. The dependence is the same for the oldest group as for any other, so a neuron’s groups use inputs they hold in common, whichever came first.</p>
+  <p>The birth of a group is a line crossing, not an event: the neuron already responds to the new group’s contexts before its birth point, and the response rises through the whole of training.</p>
+  <p>Writing zero, with the few dozen always-on OLMo neurons excluded, gives a reference near zero, and that is now the program’s rule. The sorting model’s groups follow the marked token closely, rarely splitting one token across groups, and the balanced grouping offers a way to define groups from the wiring instead.</p>
+  <p>Open: the balanced grouping on fresh neurons; the short OLMo run of the two-model construction; whether the shared dependence extends to groups the sorting model did not link; whether the next comparison uses the raw score or the score per shared input; and the independent review of the first wiring score.</p>
+  <p>Costs: the training-point study used 33.2 billed GPU-hours on rented GPUs ($30.27), AWS hours that were not tallied, and about $250 of API calls; the wiring studies used 11.66 GPU-hours against a first-plan limit of 5.0, an overrun that awaits the study owner’s confirmation; the two Qwen studies 1.61 GPU-hours; and the tools study 12.2 GPU-hours against its 12-hour limit, with $5.19 of API calls <span class="src">already-clean RESULTS.md, Cost; reuse README.md; alwayson RESULTS.md; instruments README.md</span>.</p>
   <p class="record">The full record, with the source artifact for every number, is each study folder’s JOURNAL.md and RESULTS.md.</p>
 </section>
 
 </main>
 <script src="neuron_across_training/data.js"></script>
 <script src="neuron_across_training/slider.js"></script>
+<script src="top_contexts/data.js"></script>
+<script src="top_contexts/top_contexts.js"></script>
+<script src="explanation_test/data.js"></script>
+<script src="explanation_test/explanation_test.js"></script>
+<script src="one_job/data.js"></script>
+<script src="one_job/one_job.js"></script>
+<script src="groups/data.js"></script>
+<script src="groups/groups.js"></script>
+<script src="births/data.js"></script>
+<script src="births/births.js"></script>
+<script src="judge/data.js"></script>
+<script src="judge/judge.js"></script>

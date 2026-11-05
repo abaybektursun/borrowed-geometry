@@ -338,8 +338,7 @@
     const b = document.createElement('b');
     b.textContent = N.id;
     const what = N.kind === 'named'
-      ? N.label[0].toUpperCase() + N.label.slice(1) + '; ' +
-        (N.source.startsWith('stories') ? 'named in the write-up, ' + N.source : N.source) + '.'
+      ? N.label[0].toUpperCase() + N.label.slice(1) + '.'
       : 'Drawn at random from the ' + D.n_study + ' neurons studied. The token it fired on most often in its 50: ' + quoted(topToken(N)) + '.';
     who.append(b, ' ' + describe(N.id) + ' ' + what);
   }
@@ -385,18 +384,11 @@
   }
 
   function caption() {
-    const named = D.neurons.filter((n) => n.kind === 'named').length;
     $('caption').textContent =
-      'Each view is one MLP neuron of ' + D.model + ' at the end of training, step ' + int(D.step) + ': its ' + D.k +
-      ' strongest contexts out of ' + Number((D.n_tokens_scored / 1e6).toPrecision(3)) + ' million tokens scored, ' +
-      'with the token it fired on marked, cut here to about 40 tokens before and 8 after. ' + D.sorter + ' read the ' +
-      D.k + ', with up to ' + D.context_tokens_before + ' tokens before each, and was told to sort them into one group ' +
-      'per job and to name each group; related offshoots of one job could form their own group, so a count of groups ' +
-      'is not a count of jobs. It sorted every neuron twice. Over the ' + D.n_study + ' neurons studied, the first ' +
-      'sorting made ' + int(D.total[0]) + ' groups and the second ' + int(D.total[1]) + '; the two counts are equal for ' +
-      D.same + ' neurons and within one of each other for ' + D.within1 + '. The menu holds ' + named + ' examples ' +
-      'and ' + randomIdx.length + ' neurons drawn at random from the rest; the random button picks among those ' +
-      randomIdx.length + '.';
+      'The sorting model, ' + D.sorter + ', was told to make one group per job, but a second model asked about 129 ' +
+      'of its groups said 109 were not about one thing, so a group is not a job. It sorted each of the ' + D.n_study +
+      ' neurons twice, making ' + int(D.total[0]) + ' groups the first time and ' + int(D.total[1]) + ' the second, ' +
+      'with the same count for ' + D.same + ' neurons.';
   }
 
   // ---------- transitions ----------

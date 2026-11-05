@@ -339,13 +339,9 @@
   // ---------- caption ----------
   function caption() {
     $('caption').textContent =
-      'One MLP neuron of ' + D.model + ' at the end of training, step ' + int(D.step) + '. The line is the corpus ' +
-      'in reading order, ' + int(D.n_stream) + ' tokens in ' + int(D.n_windows) + ' windows of ' + int(D.window) +
-      '; the first token of each window has no text before it and was not scored, which leaves ' +
-      int(D.n_tokens_scored) + '. Each tick stands at its context’s position, and its height is the ' +
-      'activation, from zero. The ' + K + ' are the neuron’s peak, not all it does: about ' +
-      millions(N.density) + ' scored tokens reached at least 1% of its strongest activation. The ' +
-      'explanations elsewhere on this page were written from a separate, larger run of about 50 million tokens.';
+      'Each tick is one of the ' + K + ' at its position among the ' + int(D.n_tokens_scored) + ' tokens scored for ' +
+      D.model + ' at step ' + int(D.step) + ', drawn as high as its activation. The ' + K + ' are the neuron’s ' +
+      'peak, not all it does: about ' + millions(N.density) + ' scored tokens reached at least 1% of its strongest activation.';
   }
 
   // ---------- intro: the line draws across once, the ticks rise as it passes, the strongest opens ----------

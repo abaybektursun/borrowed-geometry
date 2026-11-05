@@ -482,15 +482,10 @@
     let gap = 0, gi = 0;
     for (let s = 1; s < NS; s++) if (D.steps[s].pct - D.steps[s - 1].pct > gap) { gap = D.steps[s].pct - D.steps[s - 1].pct; gi = s; }
     $('caption').textContent =
-      'A language model sorted the neuron’s 50 strongest contexts at the end of training, out of ' +
-      Number((D.n_tokens_scored / 1e6).toPrecision(3)) + ' million tokens, into these groups. So every group exists ' +
-      'at the last point, where presence alone counts as a birth, and a group that appeared and faded before the end ' +
-      'has no row. The ' + NS + ' points are spaced evenly here, but ' + early + ' of them fall in the first 1% of ' +
-      'training and none between ' + fmtPct(D.steps[gi - 1].pct) + '% and ' + fmtPct(D.steps[gi].pct) + '%, so a ' +
-      'birth is dated only to the stretch since the point before it, and the later bars of the strip cover many ' +
-      'more steps. A birth is where a group crosses the neuron’s top-0.1% line; the later studies of the walkthrough ' +
-      'found nothing else that marks it. The picture shows when groups appear, not whether a later group is related ' +
-      'to an earlier one.';
+      'Rows exist only for groups among the neuron’s 50 strongest contexts at the end of training, so a group that ' +
+      'appeared and faded before the end has no row. The ' + NS + ' points are drawn evenly, but ' + early + ' fall in ' +
+      'the first 1% of training and none between ' + fmtPct(D.steps[gi - 1].pct) + '% and ' + fmtPct(D.steps[gi].pct) +
+      '%, so a birth, which is only the crossing of the neuron’s top-0.1% line, is dated only to the stretch since the point before.';
   }
 
   setNeuron(0);

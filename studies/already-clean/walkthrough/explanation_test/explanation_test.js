@@ -220,9 +220,8 @@
     id.append(b, describe(n.p) + ' of OLMo-3 7B' +
       (n.p.endsWith('-') ? '. On this side a text’s score is how far below zero the neuron goes.' : '.'));
     $('expl').textContent = '“' + n.x + '”';
-    $('by').textContent = 'The explanation was written by ' + D.explainers[n.e] + ' after reading the neuron’s 30 ' +
-      'strongest contexts in the corpus. Another language model, shown only this sentence, wrote the 16 texts below. ' +
-      'The marked word in each text is where the neuron’s activation peaked.';
+    $('by').textContent = 'Written by ' + D.explainers[n.e] + ' from the neuron’s 30 strongest contexts; another ' +
+      'model, shown only this sentence, wrote the 16 texts below, each marked where the neuron peaked.';
     rows.forEach((r) => {
       const t = n.t[r.i];
       if (random && r.i < BLIND) markText(r.text, t[0], n.r.t[r.i][1], n.r.t[r.i][2]);
@@ -443,16 +442,10 @@
 
   // ---------- caption ----------
   $('caption').textContent =
-    'A text’s score is its peak activation at the neuron divided by the neuron’s strongest activation in the 50 ' +
-    'million tokens of corpus text, so 1 means as strong as its strongest token there; a bar past 1.2 is drawn with ' +
-    'a break. A text is strong when its score reaches the line. The study’s line, 0.3153, is the score that 1 in 100 ' +
-    'texts reached at a random neuron while the method was tuned; 0.2153 and 0.4153 were registered with it as the ' +
-    'stops 0.1 either side. A failure judges this explanation and these texts, not the neuron. Because each score is ' +
-    'relative to the neuron’s own strongest activation, a neuron that barely fires anywhere can still pass. Across ' +
-    'the 599 OLMo-3 7B neuron sides that were tested, 365 explanations passed at the study’s line, and 1,794 of the ' +
-    '2,995 texts written to fire their neuron were strong; scored at a random neuron of the same layer, 23 of 8,985 ' +
-    'texts were strong and no explanation passed. The menu holds three examples (the got and lithium neurons from ' +
-    'this page, and a side that fails on its near misses) and 38 sides drawn at random, 19 that passed and 19 that failed.';
+    'A text’s score is its peak activation divided by the neuron’s strongest activation in the corpus, and across ' +
+    'the 599 OLMo-3 7B neurons tested, 1,794 of the 2,995 texts written to fire their neuron reached the study’s line, ' +
+    'against 23 of 8,985 texts scored at a random neuron. A failure judges this explanation and these texts, not the ' +
+    'neuron, and a neuron that barely fires anywhere can still pass, because every score is relative to its own strongest activation.';
 
   // ---------- first draw ----------
   pick.value = '0';

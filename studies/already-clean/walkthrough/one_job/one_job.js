@@ -420,12 +420,11 @@
     const said = M.map((c) => c.model.neurons.filter((n) => n.l === 'ONE').length);
     $('caption').textContent =
       'Each dot is the positive or the negative side of one of ' + N / 2 + ' neurons drawn at random from the model, ' +
-      'and its class is computed from the test scores at the strong line; the explainer itself had said one job for ' +
+      'classed from its test scores at the strong line; the explainer itself had said one job for ' +
       said.slice(0, -1).join(', ') + ' and ' + said[said.length - 1] + ' of the ' + N + '. ' +
-      'Cannot tell means the test gave no class: the explanation failed, the explainer named no job, or the neuron was ' +
-      'too rare to test; it does not mean the neuron does unrelated things. ' +
-      'These are counts under this study’s thresholds on models of 4 to 7 billion parameters, so they do not compare ' +
-      'one to one with the essay’s 90%, which it estimated on Qwen3-32B under its own thresholds.';
+      'Cannot tell means the test gave no class, not that the neuron does unrelated things, and the counts depend on ' +
+      'who wrote the explanations: on OLMo-3 7B, 54.7% of neurons explained by Opus 5.5 have one job, against 44.8% of ' +
+      'those explained by Sonnet 5.5.';
   }
 
   // ---------- first draw ----------

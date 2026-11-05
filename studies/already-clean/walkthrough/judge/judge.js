@@ -390,7 +390,7 @@
           step(E.t) + ', the last saved point before the end. '
         : 'was born at step ' + step(birth) + ', so the records come from step ' + step(E.t) +
           ', the saved point before. ') +
-      (E.kind === 'named' ? 'Named in the write-up: ' + E.source + '.' : 'Drawn at random from the ' + DRAWN[E.kind] + '.'));
+      (E.kind === 'named' ? '' : 'Drawn at random from the ' + DRAWN[E.kind] + '.'));
 
     $('exh').textContent = 'The group’s contexts at the end of training';
     const note = document.createElement('span');
@@ -542,25 +542,11 @@
     [label, int(g), int(n), int(k), pct1(s) + '%', ...hist.map(int)].forEach((v) => { tr.insertCell().textContent = v; });
   });
 
-  const named = D.examples.filter((E) => E.kind === 'named').length;
   $('caption').textContent =
-    'Each dot is one call by the judge, ' + D.judge + ', on a group of one neuron’s contexts in ' + D.model + '. ' +
-    'A group is born at the first saved point of training where at least half of its contexts reach the neuron’s ' +
-    'top 0.1% and still do at the next point, and it is late-born when that point comes after the neuron’s first ' +
-    'group was born; the ' + int(D.n_late) + ' shown are the late-born groups that also passed the study’s two checks ' +
-    'set in advance, a second reading of the birth point and the same group in a second sorting. For each call the judge saw up to ten of the group’s contexts at the end of training ' +
-    'and two records from the saved point before the group was born, the strongest contexts there of the same neuron ' +
-    'and of a random other neuron of the same layer, shown as A and B in random order, with contexts from the ' +
-    'group’s own passages left out of both. It was asked which record the group grew from, and a call is right when ' +
-    'it picks the neuron’s own. Every group was judged four times: against two random neurons, each shown twice. ' +
-    'The control groups are each neuron’s strongest group at the end of training, judged the same way against the ' +
-    'neuron’s record at step ' + step(D.control_before) + ', the last saved point before the end, so their answer is ' +
-    'known. The control groups are easier for the judge: their contexts share a marked token with the neuron’s own ' +
-    'record in ' + pct1(D.overlap.control) + '% of calls, against ' + pct1(D.overlap.late) + '% for late-born groups, ' +
-    'and the share of unrelated groups depends on that margin. A right call means the judge found the neuron’s own ' +
-    'record closer to the group than a random neuron’s; it does not show that one grew from the other. The menu ' +
-    'holds ' + D.examples.length + ' calls with the text the judge saw: ' + named + ' named in the write-up and ' +
-    (D.examples.length - named) / 4 + ' drawn at random for each column and outcome.';
+    'Control groups are each neuron’s strongest group, judged against its own record at step ' + step(D.control_before) +
+    ', so the right answer is known; they are easier, sharing a marked token with that record in ' + pct1(D.overlap.control) +
+    '% of calls against ' + pct1(D.overlap.late) + '% for late-born groups. A right call means the neuron’s own record ' +
+    'looked closer to the group than a random neuron’s, not that the group grew from it.';
 
   // ---------- once, on view ----------
   let pending = !reduce.matches;
