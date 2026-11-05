@@ -2,12 +2,17 @@
 
 Reads saved files only: the verdict's per-group record (w5/verdict/samples/q2_clusters.jsonl, one line per group,
 read without its judgments), the verdict's metrics.json (q2.births, q2.p_u, q2.status_counts, q2.birth_order), and
-the 16 saved training points of the W3 harvest (poles/exemplar_a.npz and samples/contexts.jsonl in each). Writes
-data.js next to this file, prints the checks, and rewrites the checks block of README.md with them.
+the 16 saved training points of the W3 harvest (poles/exemplar_a.npz and samples/contexts.jsonl in each). Since
+2026-11-05 it also reads the chance level of the dates: per group, the third recount's random same-size groups
+(studies/next/10_recount2/out/05_per_cluster_R1t.csv, 05_chance.json, 04_b.json; 10_RECOUNT2.md §7-8), and per
+training point, the verifier's mean count of random same-size groups (studies/next/06b_verify_births/out/
+s03_histogram_tv.json; 06b_VERIFY_BIRTHS.md §3). Writes data.js next to this file, prints the checks, and rewrites
+the checks block of README.md with them.
 
     python3 extract.py
 """
 import argparse
+import csv
 import hashlib
 import json
 import random
@@ -23,6 +28,11 @@ BANK = Path("/Users/abaybektursun/projects/interp_research_banks/neurons")
 GROUPS = BANK / "w5/verdict/samples/q2_clusters.jsonl"
 VERDICT = BANK / "w5/verdict/metrics.json"
 HARVEST = BANK / "w3/grid"
+# The chance level of the dates (added 2026-11-05, after the retag of the birth-order claim; JOURNAL of that day).
+STUDIES = HERE.parents[2]
+RECOUNT = STUDIES / "next/10_recount2/out"          # third recount, random groups R1t (10_RECOUNT2.md §7)
+VERIFY = STUDIES / "next/06b_verify_births/out"      # independent verifier, random groups set A (06b §3)
+ALPHA = 0.05                                         # one-sided, stated before the recount ran (10_RECOUNT2.md §8)
 
 MODEL = "OLMo-3 7B"
 FINAL_STEP = 1413814
@@ -79,6 +89,8 @@ def main():
     ap.add_argument("--groups", type=Path, default=GROUPS)
     ap.add_argument("--verdict", type=Path, default=VERDICT)
     ap.add_argument("--harvest", type=Path, default=HARVEST)
+    ap.add_argument("--recount", type=Path, default=RECOUNT)
+    ap.add_argument("--verify", type=Path, default=VERIFY)
     ap.add_argument("--out", type=Path, default=HERE)
     a = ap.parse_args()
     lines = []
@@ -170,6 +182,36 @@ def main():
                   for rs in by_pole.values() if len(rs) >= 2]
     b_obs = sum(order_hits) / len(order_hits)
 
+    # 4. the chance level (2026-11-05). Per group: the recount replaced each group of a neuron with 2+ groups by
+    #    random groups of the same size from the same neuron's non-echo top-50 contexts (the strongest group's
+    #    replacement keeps the neuron's top context), 2,000 times, dated by the same rule. ref_median is the median
+    #    birth point of those random groups; p_late and p_early are one-sided against them.
+    with (a.recount / "05_per_cluster_R1t.csv").open() as f:
+        per = {(r["pole"], int(r["c"])): r for r in csv.DictReader(f)}
+    chance_doc = json.loads((a.recount / "05_chance.json").read_text())
+    r1t = chance_doc["summary"]["R1t"]
+    b_rec = json.loads((a.recount / "04_b.json").read_text())
+    multi = [r for r in groups if len(by_pole[r["pole"]]) >= 2]
+    joined = [r for r in multi if (r["pole"], r["c"]) in per]
+    same_size = sum(int(per[(r["pole"], r["c"])]["size"]) == len(r["ranks"]) for r in joined)
+    same_birth = sum(int(per[(r["pole"], r["c"])]["real"]) == births[r["cluster"]] for r in joined)
+
+    def neighbour(r):
+        """The registered failing input for the join: the next group of the same neuron (by group number)."""
+        cs = sorted(x["c"] for x in by_pole[r["pole"]])
+        return per[(r["pole"], cs[(cs.index(r["c"]) + 1) % len(cs)])]
+    same_birth_wrong = sum(int(neighbour(r)["real"]) == births[r["cluster"]] for r in joined)
+    vs = {}
+    for r in joined:
+        x = per[(r["pole"], r["c"])]
+        late_, early_ = float(x["p_late"]) <= ALPHA, float(x["p_early"]) <= ALPHA
+        assert not (late_ and early_), (r["cluster"], x["p_late"], x["p_early"])
+        vs[r["cluster"]] = "later" if late_ else "earlier" if early_ else "chance"
+    n_later, n_earlier = Counter(vs.values())["later"], Counter(vs.values())["earlier"]
+    #    Per training point: the verifier's random regrouping of all 600 neurons (300 draws, same sizes, same rule).
+    hist = json.loads((a.verify / "s03_histogram_tv.json").read_text())
+    pop_chance = [round(x, 1) for x in hist["random_mean_counts_A"]]
+
     say(f"Computed by `python3 extract.py` from `{a.groups}`, `{a.verdict}` and the 16 points under `{a.harvest}`.")
     say()
     say("| check | computed | expected |")
@@ -192,10 +234,27 @@ def main():
         f"{in_test:,} | {q2['p_u']['n_clusters']:,} (q2.p_u.n_clusters); status late_primary {status['late_primary']:,} |")
     say(f"| groups present at an earlier point that was not followed by presence (before birth) | {before_birth} | |")
     say(f"| groups absent at some point after their birth | {drop_after} | {EXPECTED_DROP_AFTER_BIRTH} (E_skeptic.md §3.2) |")
-    say(f"| b, neurons with 2+ groups whose strongest group is among the first born | "
+    say(f"| b, neurons with 2+ groups whose strongest group is among the first born (ties count as first) | "
         f"{sum(order_hits)} of {len(order_hits)} = {b_obs:.4f} | {q2['birth_order']['b']:.4f} of "
-        f"{q2['birth_order']['n_poles']} (q2.birth_order.b; permutation 97.5th percentile "
-        f"{q2['birth_order']['null_97_5']:.3f}) |")
+        f"{q2['birth_order']['n_poles']} (q2.birth_order.b); {b_rec['b']:.4f} (recount `04_b.json`) |")
+    lo, hi = r1t["b_ref_ci95_over_replicates"]
+    say(f"| b at the chance level: random groups of the same sizes from the same neuron, the strongest group's "
+        f"holding the top context | {r1t['b_ref_mean']:.3f} [{lo:.3f}, {hi:.3f}] over {chance_doc['reps']:,} replicates | "
+        f"`05_chance.json` summary.R1t; b is {'below' if b_obs < lo else 'inside' if b_obs <= hi else 'above'} it. "
+        f"The registered permutation band (97.5th percentile {q2['birth_order']['null_97_5']:.3f}) keeps the real "
+        f"groups' ties and is not a chance level for size and rank (retagged 2026-11-05) |")
+    say(f"| groups on neurons with 2+ groups, and of them in the recount's per-group file | {len(multi):,}, "
+        f"{len(joined):,} | {r1t['n_clusters']:,} (summary.R1t.n_clusters) |")
+    say(f"| of them, the recount's size and birth point equal the record's | {same_size:,} and {same_birth:,} | "
+        f"{len(multi):,} |")
+    say(f"| the same join with each group given the next group's row of its neuron (must fail) | "
+        f"{same_birth_wrong:,} of {len(joined):,} | fewer than {len(joined):,} |")
+    say(f"| born later than chance (p_late ≤ {ALPHA}) | {n_later} | {r1t['all']['late_beat']} (summary.R1t.all; "
+        f"{r1t['all']['late_expected']} expected at chance) |")
+    say(f"| born earlier than chance (p_early ≤ {ALPHA}) | {n_earlier} | {r1t['all']['early_beat']} (summary.R1t.all; "
+        f"{r1t['all']['early_expected']} expected at chance) |")
+    say(f"| births per point in the verifier's file that equal q2.births | "
+        f"{sum(x == y for x, y in zip(hist['real_counts'], rec))} of {NT} | {NT} |")
     say()
     say("Groups born at each training point, all 600 neurons:")
     say()
@@ -204,6 +263,8 @@ def main():
     say("| step | " + " | ".join(f"{s:,}" for s in steps) + " |")
     say("| recomputed | " + " | ".join(str(x) for x in counts) + " |")
     say("| q2.births, main + non_main | " + " | ".join(str(x) for x in rec) + " |")
+    say(f"| chance level: random groups of the same sizes, mean of {hist['n_draws']} draws (06b `s03_histogram_tv.json`) | "
+        + " | ".join(f"{x:.1f}" for x in pop_chance) + " |")
     say()
 
     # 3. the neurons in the picker: the named ones, then a seed-0 draw from the rest of the 600
@@ -217,11 +278,20 @@ def main():
         e = next(e for e in final_ctx[pole]["topk"] if e["rank"] == min(ranks))
         return [e["before"][-BEFORE_CHARS:], e["token"], e["after"][:AFTER_CHARS]]
 
+    def chance_of(r):
+        """[the median birth point of random groups of its size, 'later' / 'earlier' / 'chance'];
+        [None, None] on a neuron with one group, whose group holds all its contexts."""
+        if len(by_pole[r["pole"]]) < 2:
+            return [None, None]
+        t = float(per[(r["pole"], r["c"])]["ref_median"])
+        return [int(t) if t.is_integer() else t, vs[r["cluster"]]]
+
     def neuron(pole, kind, label):
         rs = sorted(by_pole[pole], key=lambda r: (births[r["cluster"]], -len(r["ranks"]), r["c"]))
         return {"pole": pole, "kind": kind, "label": label,
                 "groups": [[r["name"], len(r["ranks"]), births[r["cluster"]],
-                            "".join("1" if x else "0" for x in r["present_pct"]), example(pole, r["ranks"])]
+                            "".join("1" if x else "0" for x in r["present_pct"]), example(pole, r["ranks"]),
+                            *chance_of(r)]
                            for r in rs]}
 
     neurons = [neuron(p, "named", lab) for p, lab, _ in NAMED] + [neuron(p, "random", None) for p in drawn]
@@ -229,10 +299,10 @@ def main():
     li = neurons[0]
     say(f"The lithium neuron, {li['pole']}: {len(li['groups'])} groups (present: 1, by point T0 to T15).")
     say()
-    say("| group | contexts | born at | step | present |")
-    say("|---|---:|---:|---:|---|")
-    for name, n, b, pres, _ in li["groups"]:
-        say(f"| {name} | {n} | T{b} | {steps[b]:,} | `{pres}` |")
+    say("| group | contexts | born at | step | present | chance level (median of random groups of its size) | against chance |")
+    say("|---|---:|---:|---:|---|---:|---|")
+    for name, n, b, pres, _, ct, v in li["groups"]:
+        say(f"| {name} | {n} | T{b} | {steps[b]:,} | `{pres}` | T{ct} | {v} |")
     say()
     got = neurons[1]
     got_steps = sorted(steps[g[2]] for g in got["groups"])
@@ -258,13 +328,23 @@ def main():
     check(drop_after == EXPECTED_DROP_AFTER_BIRTH, "drops after birth")
     check(abs(b_obs - q2["birth_order"]["b"]) < 1e-12 and len(order_hits) == q2["birth_order"]["n_poles"], "b")
     check(got_steps == EXPECTED_GOT_STEPS, "got births")
-    say("Every expected number above matches, and the wrong point's line fails." if not differ
+    check(len(multi) == len(joined) == r1t["n_clusters"] == same_size == same_birth, "recount join")
+    check(same_birth_wrong < len(joined), "the neighbour's row did not fail")
+    check(n_later == r1t["all"]["late_beat"] and n_earlier == r1t["all"]["early_beat"], "later or earlier than chance")
+    check(abs(b_obs - b_rec["b"]) < 1e-12 and abs(b_obs - r1t["b_real"]) < 1e-12, "b against the recount")
+    check(hist["real_counts"] == rec and hist["n_clusters"] == len(groups), "the verifier's births per point")
+    say("Every expected number above matches, and both failing inputs fail (the next point's line, the next "
+        "group's row)." if not differ
         else "These differ from the expected numbers: " + "; ".join(differ) + ".")
     say()
 
     data = {"model": MODEL, "n_tokens_scored": n_scored, "steps": [{"t": t, "step": s, "pct": round(100 * s / FINAL_STEP, 4)}
                                       for t, s in enumerate(steps)],
-            "population": {"births": rec, "n_groups": len(groups), "n_neurons": len(by_pole)},
+            "population": {"births": rec, "n_groups": len(groups), "n_neurons": len(by_pole),
+                           "chance": pop_chance, "chance_draws": hist["n_draws"]},
+            "chance": {"reps": chance_doc["reps"], "alpha": ALPHA, "n_groups": len(joined),
+                       "later": n_later, "later_expected": r1t["all"]["late_expected"],
+                       "earlier": n_earlier, "earlier_expected": r1t["all"]["early_expected"]},
             "neurons": neurons}
     out = a.out / "data.js"
     out.write_text("window.BIRTHS_DATA = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")

@@ -1649,3 +1649,46 @@ changed files (RESULTS.md, REGISTRY.md), dry run first. `acceptance_check.py` re
 limitation), the headings now say so, and the check returns 15 PASS, 2 SUBSTANCE, 0 FAIL (`checks/acceptance_final.md`,
 04:2xZ, drafts HEAD at this commit's parent). Stories README records the two corrections to story D (its "five times" and its
 991 sentence).
+
+## 2026-11-05T15:50Z — Correction: the birth-order claim "main oldest" is retagged, not supported; the dates stand
+
+**What was wrong.** The W5 unblind read b = 0.476 [0.436, 0.517] over 574 poles as support for the main-job-is-oldest
+form of H_RG, because b lies above the §6.4 permutation band (mean 0.414, 97.5th percentile 0.449; JOURNAL
+2026-10-23T20:02:00Z, `results/RESULTS.md`, SPEC §11). That band reassigns each pole's real birth dates among its
+clusters. It keeps the real clusters' ties and treats main as an arbitrary cluster, so it is not a chance reference for
+cluster size and for which cluster holds the pole's top exemplar, and under the §2.4 rule both move a cluster's date.
+
+**What is right.** Birth order does not support "the main job is the oldest": the main cluster is earliest-born (ties
+included) in 0.476 [0.436, 0.516] of 574 poles, which is above the within-pole permutation band (97.5th percentile
+0.449) but below the 0.530 [0.495, 0.568] given by random same-size groups of the same pole's exemplars with main's
+group holding the top exemplar. The dates themselves are right: 2,454 of 2,454 non-echo clusters recomputed from the spec
+text get the banked birth date, raw-ratio date, main flag and medians. 153 of 2,428 clusters (poles with m ≥ 2) are born
+later than chance at one-sided 0.05 against 22.4 expected, and 160 earlier against 29.6; the verifier counts 150 of
+the 1,238 late-born primary clusters later than chance against 28.3. The three computations give three causes and this
+entry does not choose among them: ties for the earliest date (recount), main's size (verifier), main's higher median
+(critic; the verifier found that true in 259 of 574 poles).
+
+**Evidence.** `studies/next/06_CRITIC.md` Part 0, Findings 0.1 to 0.3; `studies/next/06b_VERIFY_BIRTHS.md` §1, §5, §8,
+outputs `studies/next/06b_verify_births/out/s01_recompute.txt`, `s04_per_cluster_p.txt`, `s05_b_random.txt`,
+`s05b_b_main_slot_fixed.txt`, `s08_main_median.txt`; `studies/next/10_RECOUNT2.md` §4 to §8 and §10, outputs
+`studies/next/10_recount2/out/03_compare.json`, `04_b.json`, `05_chance.json` (`summary.R1t`), `05_stdout.txt`. The
+interval [0.436, 0.516] is the recount's bootstrap; the instrument's is [0.436, 0.517], one pole apart by seed.
+
+**What changed in the record** (user's approval, 2026-11-05: "go ahead. We want quality."; no GPU, no API):
+`results/RESULTS.md` has a Retag section above the Finding and dated marks on the b sentence, the §6.7 sentence and the
+grid row; SPEC §11 has a dated note under the grid; `README.md` status line; `results/REGISTRY.md` F4 row and b row.
+F4 is redrawn by the new `runbook/f4_births.py`, which imports the helpers of `infra/pg/neurons_figures.py` unchanged,
+keeps the two panels, draws the chance level (mean count of random same-size groups over 300 regroupings,
+`06b_verify_births/out/s03_histogram_tv.json`) on each bar, and states b against the random-group reference beside the
+band. svglib and reportlab are not installed on this laptop, so `pdf/F4_births.pdf` was printed from the SVG by headless
+Chrome on a page of the figure's size (675 by 485 pt) and `png/F4_births.png` made from it by sips at width 1840, as
+before. The walkthrough's births picture now draws each group's chance level and the strip's
+(`walkthrough/births/extract.py`, `data.js`, `births.js`, `births.css`, README checks), and `walkthrough/index.html`
+says the correction in plain English (`#birthorder`, the "mixed" paragraph, the predictions sentence, the status line).
+
+**Not changed.** Every number and label the instrument wrote; the frozen §6.4 rule still reads "main oldest (above
+band)". The F2 sensitivity reading of b (0.486 against a band of 0.465) uses the same band and is retagged with it.
+`bank/w5/RESULTS.md` and the figures on S3 are not touched. `runbook/results_hand_edits.py` still writes the old b
+sentence if RESULTS.md is ever regenerated from the template; a comment there says the retag must be carried. Earlier
+entries of this journal that read "main oldest" are left as written; this entry corrects them. Report:
+`studies/next/10_RETAG.md`.

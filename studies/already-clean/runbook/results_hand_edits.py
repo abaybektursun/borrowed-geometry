@@ -21,6 +21,9 @@ unk = {k: q1[k]["fractions"]["UNK"]["p"] for k in q1}
 unrel = {k: q1[k]["fractions"]["UNREL"]["p"] for k in q1}
 kap = {k: q1[k]["kappa_label"] for k in q1}
 by = cb["by_class"]
+# 2026-11-05: the b sentence below ("Birth order supports the main-job-is-oldest form of H_RG") is RETAGGED, not
+# supported (results/RESULTS.md, Retag; JOURNAL 2026-11-05T15:50Z). A RESULTS.md regenerated with this script must
+# carry that Retag section and its dated marks, which were added by hand to the study copy.
 finding = (
     f"Finding: On O7 (the 600-pole audit set S) the parent test labels {pu['rule']}. The unrelated share of late-born clusters is "
     f"p_u = {pu['point']:.3f} {ci(pu['ci95'])}, lower bound above the 0.20 rule, from A = {pu['A']:.3f} over {pu['n_clusters']:,} late-born "

@@ -97,6 +97,17 @@
 #nbirths .nb-key.is-off { box-shadow: inset 0 0 0 1px var(--muted); }
 #nbirths .nb-key.is-pre { box-shadow: inset 0 0 0 2px var(--accent); }
 #nbirths .nb-key.is-on { background: var(--accent); }
+/* the chance level (added 2026-11-05): an ink tick above and below the square at the random groups' median birth
+   point, a gap where the square is, so the square's own state stays readable; the legend key has the same shape */
+#nbirths .nb-chance, #nbirths .nb-key.is-chance {
+  background: linear-gradient(var(--ink), var(--ink)) top / 100% 4px no-repeat,
+              linear-gradient(var(--ink), var(--ink)) bottom / 100% 4px no-repeat;
+}
+#nbirths .nb-chance {
+  position: absolute; top: 50%; width: 2px; height: calc(var(--cellh) + 10px); transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+#nbirths .nb-key.is-chance { width: 2px; height: 14px; border-radius: 0; }
 
 /* the training axis, as in the slider */
 #nbirths .nb-axis { margin-top: 6px; }
@@ -118,7 +129,11 @@
 #nbirths .nb-strip { margin-top: 14px; }
 #nbirths .nb-stripname { font-size: 13px; line-height: 1.3; color: var(--muted); text-align: right; }
 #nbirths .nb-bars { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); height: 34px; }
-#nbirths .nb-barcol { display: flex; height: 100%; align-items: flex-end; justify-content: center; }
+#nbirths .nb-barcol { position: relative; display: flex; height: 100%; align-items: flex-end; justify-content: center; }
+#nbirths .nb-barchance {
+  position: absolute; left: 50%; width: calc(var(--cellw) + 6px); height: 2px; margin-bottom: -1px;
+  transform: translateX(-50%); background: var(--ink); pointer-events: none;
+}
 #nbirths .nb-bar {
   display: block; width: var(--cellw); min-height: 0; border-radius: 3px 3px 0 0; background: var(--bar);
   transition: background-color 300ms ease;

@@ -40,6 +40,7 @@
         <span><i class="nb-key is-on"></i>present, from its birth on</span>
         <span><i class="nb-key is-pre"></i>present, but not at the next point</span>
         <span><i class="nb-key is-off"></i>not present</span>
+        <span><i class="nb-key is-chance"></i>chance level: random groups of the same size</span>
       </div>
     </div>
     <div class="nb-scrub" id="nb-scrub">
@@ -88,6 +89,13 @@
     return String(Number((s / 1e6).toPrecision(3))) + 'M';
   };
   const show = (s) => s.replace(/\n/g, '↵').replace(/\t/g, '⇥');
+  const one = (x) => (Math.round(x * 10) / 10).toLocaleString('en-US', { minimumFractionDigits: 1 });
+  // a chance level is a training point, or half-way between two when the random groups' median falls there
+  const pointText = (t) => (Number.isInteger(t) ? 'step ' + int(D.steps[t].step)
+    : 'between steps ' + int(D.steps[Math.floor(t)].step) + ' and ' + int(D.steps[Math.ceil(t)].step));
+  const VS = {
+    later: 'born later than chance', earlier: 'born earlier than chance', chance: 'born at chance',
+  };
   const describe = (p) => {
     const m = /^L(\d+)N(\d+)([+-])$/.exec(p);
     return 'Layer ' + Number(m[1]) + ', neuron ' + m[2] + ', ' + (m[3] === '+' ? 'positive' : 'negative') + ' activations.';
@@ -100,11 +108,12 @@
 
   // ---------- per-neuron arrays ----------
   D.neurons.forEach((n) => {
-    n.g = n.groups.map(([name, size, birth, pres, ex]) => ({
-      name, size, birth, ex, pres: [...pres].map((c) => c === '1'),
+    n.g = n.groups.map(([name, size, birth, pres, ex, chance, vs]) => ({
+      name, size, birth, ex, pres: [...pres].map((c) => c === '1'), chance, vs,
     }));
   });
   const pop = D.population;
+  const C = D.chance;
   const popCum = pop.births.reduce((acc, x, i) => (acc.push((i ? acc[i - 1] : 0) + x), acc), []);
 
   // ---------- static DOM: picker ----------
@@ -140,7 +149,7 @@
     $('ticks').appendChild(l);
     tickLabels.push(l);
   }
-  const maxBirths = Math.max(...pop.births);
+  const maxBirths = Math.max(...pop.births, ...pop.chance);
   const bars = pop.births.map((x, s) => {
     const col = document.createElement('span');
     col.className = 'nb-barcol';
@@ -150,6 +159,10 @@
     b.style.height = (x / maxBirths) * 100 + '%';
     b.style.minHeight = x ? '2px' : '0';
     col.appendChild(b);
+    const ch = document.createElement('i');
+    ch.className = 'nb-barchance';
+    ch.style.bottom = (pop.chance[s] / maxBirths) * 100 + '%';
+    col.appendChild(ch);
     $('bars').appendChild(col);
     return b;
   });
@@ -183,6 +196,12 @@
         c.dataset.s = String(s);
         plot.appendChild(c);
         cells.push(c);
+      }
+      if (g.chance !== null) {
+        const k = document.createElement('i');
+        k.className = 'nb-chance';
+        k.style.left = colPct(g.chance) + '%';
+        plot.appendChild(k);
       }
       row.append(name, plot);
       rowsBox.appendChild(row);
@@ -232,6 +251,15 @@
     return runs.join(', ');
   }
 
+  function chanceText() {
+    if (N.g[0].chance === null) return ' Its one group holds all its contexts, so it has no chance level.';
+    const k = { later: 0, earlier: 0, chance: 0 };
+    N.g.forEach((g) => { k[g.vs] += 1; });
+    return ' Against random groups of the same size from this neuron, ' + k.later +
+      (k.later === 1 ? ' group is' : ' groups are') + ' born later than chance, ' + k.earlier + ' earlier and ' +
+      k.chance + ' at chance.';
+  }
+
   function drawNeuron() {
     const who = $('who');
     who.textContent = '';
@@ -239,7 +267,7 @@
     idb.textContent = N.pole;
     who.append(idb, ' ' + describe(N.pole) + ' ' +
       (N.label ? cap(N.label) + '.' : 'Drawn at random from the ' + int(pop.n_neurons) + ' neurons studied.') + ' ' +
-      N.g.length + (N.g.length === 1 ? ' group' : ' groups') + ' at the end of training.' +
+      N.g.length + (N.g.length === 1 ? ' group' : ' groups') + ' at the end of training.' + chanceText() +
       (NOTE[N.pole] ? ' ' + NOTE[N.pole] : ''));
     $('m').textContent = String(N.g.length);
     buildRows();
@@ -247,7 +275,8 @@
     const table = $('table');
     table.textContent = '';
     const head = table.insertRow();
-    ['Group', 'Contexts', 'Born at step', 'Present at steps', 'Its strongest context at the end'].forEach((h) => {
+    ['Group', 'Contexts', 'Born at step', 'Chance level', 'Against chance', 'Present at steps',
+      'Its strongest context at the end'].forEach((h) => {
       const th = document.createElement('th');
       th.textContent = h;
       head.appendChild(th);
@@ -257,6 +286,8 @@
       tr.insertCell().textContent = g.name;
       const n = tr.insertCell(); n.className = 'nb-num'; n.textContent = String(g.size);
       const b = tr.insertCell(); b.className = 'nb-num'; b.textContent = int(D.steps[g.birth].step);
+      tr.insertCell().textContent = g.chance === null ? 'none (one group)' : pointText(g.chance);
+      tr.insertCell().textContent = g.chance === null ? '' : VS[g.vs].replace('born ', '');
       tr.insertCell().textContent = rangesText(g);
       const c = tr.insertCell();
       c.className = 'nb-ctxcell';
@@ -428,7 +459,8 @@
     const b = document.createElement('b');
     b.textContent = int(pop.births[s]) + (pop.births[s] === 1 ? ' group' : ' groups') + ' born at this point';
     tip.append(b, '\nStep ' + int(st.step) + ' (' + fmtPct(st.pct) + '% of training), all ' + int(pop.n_neurons) +
-      ' neurons\n' + int(popCum[s]) + ' of ' + int(pop.n_groups) + ' born by then');
+      ' neurons\n' + int(popCum[s]) + ' of ' + int(pop.n_groups) + ' born by then\nChance level: ' + one(pop.chance[s]) +
+      ' random groups of the same sizes born here, the mean of ' + pop.chance_draws + ' draws');
     placeTip(col);
   }
 
@@ -447,6 +479,8 @@
     ctx.append('…' + show(g.ex[0]).slice(-34), mark, show(g.ex[2]).slice(0, 14) + '…');
     tip.append(b, '\nStep ' + int(st.step) + ' (' + fmtPct(st.pct) + '% of training): ' + state +
       '\nBorn at step ' + int(D.steps[g.birth].step) + '; ' + g.size + (g.size === 1 ? ' context' : ' contexts') +
+      (g.chance === null ? '\nNo chance level: the neuron has one group'
+        : '\nChance level: ' + pointText(g.chance) + ', the median birth of random groups of its size; ' + VS[g.vs]) +
       '\nIts strongest context at the end:', ctx);
     placeTip(cell);
   }
@@ -485,7 +519,14 @@
       'Rows exist only for groups among the neuron’s 50 strongest contexts at the end of training, so a group that ' +
       'appeared and faded before the end has no row. The ' + NS + ' points are drawn evenly, but ' + early + ' fall in ' +
       'the first 1% of training and none between ' + fmtPct(D.steps[gi - 1].pct) + '% and ' + fmtPct(D.steps[gi].pct) +
-      '%, so a birth, which is only the crossing of the neuron’s top-0.1% line, is dated only to the stretch since the point before.';
+      '%, so a birth, which is only the crossing of the neuron’s top-0.1% line, is dated only to the stretch since the point before. ' +
+      'Ticks mark the chance level. On each row the tick is the median birth point of ' + int(C.reps) + ' random groups ' +
+      'of the same size drawn from the same neuron’s 50 strongest contexts and dated by the same rule (for the strongest ' +
+      'group, random groups that hold the neuron’s top context); on each bar it is the mean count of ' + pop.chance_draws +
+      ' random groupings of all ' + int(pop.n_neurons) + ' neurons. Of the ' + int(C.n_groups) + ' groups on neurons with ' +
+      'two or more groups, ' + C.later + ' are born later than ' + Math.round(100 * (1 - C.alpha)) + '% of their random ' +
+      'groups and ' + C.earlier + ' earlier, where chance gives ' + one(C.later_expected) + ' and ' + one(C.earlier_expected) +
+      '; the other ' + int(C.n_groups - C.later - C.earlier) + ' fall within the range of their random groups.';
   }
 
   setNeuron(0);
