@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop or answer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f3f5;
+  --panel: #ffffff;
+  --ink: #14161a;
+  --ink-2: #4b515c;
+  --ink-3: #6f7581;
+  --rule: #d7dae0;
+  --track: #e3e6eb;
+  --loop: #eb6834;
+  --loop-wash: rgba(235, 104, 52, 0.13);
+  --ok: #2a78d6;
+  --ok-wash: rgba(42, 120, 214, 0.13);
+  --none: #bfc4cc;
+  --focus: #2a78d6;
+  --serif: "STIX Two Text", "STIX Two", Georgia, serif;
+  --mono: "Fragment Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f1114;
+    --panel: #171a1e;
+    --ink: #eceef1;
+    --ink-2: #b4bac4;
+    --ink-3: #8a909b;
+    --rule: #2c3038;
+    --track: #262a31;
+    --loop: #d95926;
+    --loop-wash: rgba(217, 89, 38, 0.22);
+    --ok: #3987e5;
+    --ok-wash: rgba(57, 135, 229, 0.2);
+    --none: #3e444d;
+    --focus: #3987e5;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1114;
+  --panel: #171a1e;
+  --ink: #eceef1;
+  --ink-2: #b4bac4;
+  --ink-3: #8a909b;
+  --rule: #2c3038;
+  --track: #262a31;
+  --loop: #d95926;
+  --loop-wash: rgba(217, 89, 38, 0.22);
+  --ok: #3987e5;
+  --ok-wash: rgba(57, 135, 229, 0.2);
+  --none: #3e444d;
+  --focus: #3987e5;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 17px/1.5 var(--serif);
+  font-feature-settings: "kern", "liga";
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mono { font-family: var(--mono); }
+
+.page { max-width: 1200px; margin: 0 auto; padding: 40px 32px 56px; }
+
+/* headline */
+h1 {
+  font-weight: 500;
+  font-size: clamp(28px, 3.9vw, 46px);
+  line-height: 1.12;
+  letter-spacing: -0.012em;
+  margin: 0 0 14px;
+  max-width: 26em;
+  text-wrap: balance;
+}
+h1 .num { font-variant-numeric: lining-nums; }
+.sub { margin: 0; color: var(--ink-2); font-size: 15px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.textbtn {
+  background: none; border: 0; padding: 0; cursor: pointer;
+  color: var(--ink); text-decoration: underline; text-decoration-color: var(--rule);
+  text-underline-offset: 3px; text-decoration-thickness: 1px;
+}
+.textbtn:hover { text-decoration-color: var(--ink-2); }
+
+/* problem */
+.problem { margin: 34px 0 18px; display: grid; grid-template-columns: 1fr auto; gap: 6px 28px; align-items: end; }
+.pnav { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; color: var(--ink-3); font-size: 14px; }
+.arrow {
+  width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--rule); background: var(--panel);
+  display: inline-grid; place-items: center; cursor: pointer; color: var(--ink-2); padding: 0;
+}
+.arrow:hover { border-color: var(--ink-3); color: var(--ink); }
+.arrow svg { width: 12px; height: 12px; }
+.q {
+  margin: 0; font-size: 15px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
+  max-height: 7.8em; overflow-y: auto;
+}
+.gold { margin: 0; font-size: 14px; color: var(--ink-2); white-space: nowrap; text-align: right; }
+.gold .mono { color: var(--ink); font-size: 15px; margin-left: 6px; }
+
+/* the pair */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.col { min-width: 0; display: flex; flex-direction: column; }
+.colhead { position: relative; height: 34px; display: flex; align-items: center; border-bottom: 1px solid var(--rule); }
+.vname { font-weight: 600; font-size: 16px; }
+.picker {
+  display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 4px 0;
+  font-weight: 600; font-size: 16px; cursor: pointer; text-align: left;
+}
+.picker svg { width: 11px; height: 11px; flex: none; color: var(--ink-2); transition: transform .15s; }
+.picker[aria-expanded="true"] svg { transform: rotate(180deg); }
+.picker .hint { font-weight: 400; color: var(--ink-3); font-size: 13px; }
+
+.tok { margin: 12px 0 10px; }
+.track { position: relative; height: 6px; background: var(--track); border-radius: 3px; }
+.fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--ink-3); border-radius: 3px; }
+.onset { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--loop); border-radius: 1px; display: none; }
+.toklab { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 13.5px; color: var(--ink-2); min-height: 20px; }
+.toklab .r { text-align: right; }
+.toklab span { transition: opacity .3s; }
+
+.ans {
+  position: relative;
+  margin: 0;
+  height: clamp(300px, 50vh, 540px);
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 14px 16px 18px;
+  font: 400 12.5px/1.6 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  scrollbar-width: thin;
+}
+.gap {
+  display: block; margin: 10px 0; padding: 4px 0;
+  font: italic 400 13px/1.4 var(--serif); color: var(--ink-3);
+  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  text-align: center;
+}
+.tag {
+  display: inline-block; margin: 2px 6px 2px 0; padding: 0 7px; border-radius: 3px;
+  font: 500 12px/1.6 var(--serif); color: var(--ink); background: var(--panel);
+  border: 1px solid var(--loop); vertical-align: 1px;
+}
+.tag.end { border-color: var(--rule); color: var(--ink-2); margin-left: 6px; }
+.loop { background: var(--loop-wash); }
+.copy { transition: opacity .25s; }
+.rep { background: var(--loop-wash); box-shadow: inset 0 -2px 0 var(--loop); }
+.box { background: var(--ok-wash); box-shadow: inset 0 -2px 0 var(--ok); }
+
+.result { margin-top: 10px; min-height: 26px; font-size: 15px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; overflow-wrap: anywhere; transition: opacity .3s; }
+.result .mono { font-size: 14px; }
+.verdict { display: inline-flex; align-items: baseline; gap: 5px; color: var(--ink-2); }
+.verdict svg { width: 12px; height: 12px; align-self: center; }
+.verdict.yes svg { color: var(--ok); }
+.verdict.yes { color: var(--ink); }
+.muted { color: var(--ink-3); }
+
+/* version menu */
+.menu {
+  position: absolute; z-index: 20; top: 40px; left: 0; width: min(440px, calc(100vw - 32px));
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14); padding: 8px 0;
+}
+.menu[hidden] { display: none; }
+.menuhead { margin: 4px 16px 8px; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.opt { padding: 8px 16px; cursor: pointer; display: grid; grid-template-columns: 1fr 112px; gap: 2px 14px; align-items: center; }
+.opt:hover { background: var(--bg); }
+.opt[aria-selected="true"] { background: var(--bg); }
+.oname { font-size: 15px; line-height: 1.3; }
+.opt[aria-selected="true"] .oname { font-weight: 600; }
+.odesc { grid-column: 1; font-size: 12.5px; line-height: 1.35; color: var(--ink-3); }
+.obar { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: center; gap: 8px; }
+.obar .t { position: relative; flex: 1; height: 8px; background: var(--track); border-radius: 0 4px 4px 0; }
+.obar .f { position: absolute; left: 0; top: 0; bottom: 0; background: var(--loop); border-radius: 0 4px 4px 0; }
+.obar .n { width: 28px; text-align: right; font-size: 13.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* overview strip */
+.overview { margin-top: 56px; border-top: 1px solid var(--rule); padding-top: 22px; }
+.ohead { margin: 0 0 14px; font-size: 15px; color: var(--ink-2); max-width: 60em; }
+.ohead strong { color: var(--ink); font-weight: 600; }
+.strip { display: grid; grid-template-columns: repeat(50, 1fr); gap: 3px; touch-action: manipulation; }
+.m { aspect-ratio: 1 / 1.45; border-radius: 2px; cursor: pointer; position: relative; }
+.m.loop { background: var(--loop); }
+.m.ok { background: var(--ok); }
+.m.none { background: var(--none); }
+.m.wrong { box-shadow: inset 0 0 0 1.5px var(--ink-2); }
+.m.cur { outline: 2px solid var(--ink); outline-offset: 1px; z-index: 1; }
+.m:hover { filter: brightness(1.12); }
+
+.legend { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14.5px; color: var(--ink-2); }
+.legend li { display: inline-flex; align-items: center; gap: 7px; }
+.legend .sw { width: 10px; height: 16px; border-radius: 2px; flex: none; }
+.legend .sw.loop { background: var(--loop); }
+.legend .sw.ok { background: var(--ok); }
+.legend .sw.none { background: var(--none); }
+.legend .sw.wrong { box-shadow: inset 0 0 0 1.5px var(--ink-2); }
+.legend b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.def { margin: 8px 0 0; font-size: 13.5px; color: var(--ink-3); }
+
+.jump { margin-top: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.pill {
+  border: 1px solid var(--rule); background: var(--panel); border-radius: 999px; padding: 7px 16px;
+  cursor: pointer; font-size: 15px; display: inline-flex; gap: 8px; align-items: baseline;
+}
+.pill:hover:not(:disabled) { border-color: var(--ink-3); }
+.pill:disabled { cursor: default; color: var(--ink-3); }
+.pill .c { color: var(--ink-3); font-size: 13.5px; }
+.keys { margin-left: auto; font-size: 13.5px; color: var(--ink-3); }
+kbd { font: inherit; border: 1px solid var(--rule); border-radius: 3px; padding: 0 4px; background: var(--panel); }
+
+.caption { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 14px; line-height: 1.55; color: var(--ink-2); max-width: 46em; }
+.caption p { margin: 0 0 6px; }
+.caption .fn { color: var(--ink-3); font-size: 13px; }
+
+.tip {
+  position: fixed; z-index: 30; pointer-events: none; background: var(--panel); color: var(--ink);
+  border: 1px solid var(--rule); border-radius: 6px; padding: 7px 10px; font-size: 13.5px; line-height: 1.4;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); max-width: 280px;
+}
+.tip[hidden] { display: none; }
+.tip .id { color: var(--ink-3); font-size: 12.5px; }
+
+@media (max-width: 760px) {
+  .page { padding: 24px 16px 40px; }
+  .problem { grid-template-columns: 1fr; }
+  .gold { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .pair { grid-template-columns: 1fr; gap: 26px; }
+  .ans { height: 46vh; min-height: 260px; }
+  .strip { grid-template-columns: repeat(20, 1fr); }
+  .m { aspect-ratio: 1 / 1.2; }
+  .keys { display: none; }
+  .opt { grid-template-columns: 1fr 92px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .copy, .toklab span, .result, .picker svg { transition: none; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1 id="headline">Of 300 problems, <span class="num" id="n-base">228</span> unedited answers fall into repetition<span id="h-right">; <span class="num" id="n-right">133</span> <span id="h-phrase">with the agent's edit</span></span>.</h1>
+    <p class="sub"><span>A replay of saved outputs, not a live model.</span> <button class="textbtn" id="replay" type="button">Replay this problem</button></p>
+  </header>
+
+  <section class="problem" aria-label="Problem">
+    <div class="pnav">
+      <button class="arrow" id="prev" type="button" aria-label="Previous problem"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2 3.5 6l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="arrow" id="next" type="button" aria-label="Next problem"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m4.5 2 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <span id="pid"></span>
+    </div>
+    <p class="q mono" id="q"></p>
+    <p class="gold">correct answer<span class="mono" id="gold"></span></p>
+  </section>
+
+  <section class="pair">
+    <article class="col" id="colL" aria-label="Unedited answer">
+      <div class="colhead"><span class="vname">unedited</span></div>
+      <div class="tok"><div class="track"><div class="fill"></div><div class="onset"></div></div><div class="toklab"><span class="l"></span><span class="r"></span></div></div>
+      <pre class="ans" tabindex="0"></pre>
+      <div class="result"></div>
+    </article>
+    <article class="col" id="colR" aria-label="Answer from the selected version">
+      <div class="colhead">
+        <button class="picker" id="picker" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="menu">
+          <span id="vname"></span>
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="hint">9 versions</span>
+        </button>
+        <div class="menu" id="menu" role="listbox" aria-label="Version on the right" hidden>
+          <p class="menuhead">Answers that fall into repetition, of 300. Every edit removes the same direction from a set of columns in two layers; the versions differ in which columns.</p>
+        </div>
+      </div>
+      <div class="tok"><div class="track"><div class="fill"></div><div class="onset"></div></div><div class="toklab"><span class="l"></span><span class="r"></span></div></div>
+      <pre class="ans" tabindex="0"></pre>
+      <div class="result"></div>
+    </article>
+  </section>
+
+  <section class="overview" aria-label="All problems">
+    <p class="ohead">All 300 problems, each mark one problem. Color shows the outcome for <strong id="o-name"></strong>; the order follows the unedited outcome. Click a mark to open it.</p>
+    <div class="strip" id="strip" role="group" aria-label="300 problems"></div>
+    <ul class="legend" id="legend">
+      <li><span class="sw loop"></span>loops <b data-k="loop"></b></li>
+      <li><span class="sw ok"></span>answered correctly <b data-k="ok"></b></li>
+      <li><span class="sw wrong"></span>answered wrongly <b data-k="wrong"></b></li>
+      <li><span class="sw none"></span>hit the cap without an answer <b data-k="none"></b></li>
+    </ul>
+    <p class="def">Loops: a phrase of 10 tokens appears three times at equal spacing within 100 tokens. An answer that loops and still ends with a boxed answer counts as a loop.</p>
+    <div class="jump">
+      <button class="pill" id="rescue" type="button" title="The unedited answer loops and never answers; this version answers without looping.">A problem the edit rescues <span class="c" id="n-rescue"></span></button>
+      <button class="pill" id="break" type="button" title="The unedited answer does not loop; this version loops.">A problem the edit breaks <span class="c" id="n-break"></span></button>
+      <span class="keys"><kbd>&larr;</kbd> <kbd>&rarr;</kbd> problems &nbsp; <kbd>&uarr;</kbd> <kbd>&darr;</kbd> versions</span>
+    </div>
+  </section>
+
+  <footer class="caption">
+    <p>Saved answers of Qwen3.5-0.8B with thinking on to the first 300 problems of a fixed shuffle of MATH-500, cut at 8,192 new tokens, sampled at temperature 0.6, top-p 0.95 and top-k 20 with a presence penalty of 1.5. Each version ran once, so every count here comes from a single run.</p>
+    <p class="fn">The study's pre-registered gate cancelled its rules because the pilot's cut share was unreachable; these counts are read under a later amendment and are exploratory.</p>
+  </footer>
+</main>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<script src="data.js"></script>
+<script>
+(() => {
+  "use strict";
+  const D = window.LOOP_DATA;
+  const CAP = D.cap, TL = D.tripleL, N = D.problems.length;
+  const ARMS = D.arms;
+  const PHRASE = {
+    E: "with the agent's edit", D: "with the direction-only rule", A: "with the activation-only rule",
+    P16: "with the product rule on 32 columns", P64: "with the product rule on 128 columns",
+    P256: "with the product rule on 512 columns", R_norm: "with random columns matched on norm",
+    R_KL: "with random columns matched on KL"
+  };
+  const OUTCOME = { loop: "loops", ok: "answered correctly", wrong: "answered wrongly", none: "hit the cap without an answer" };
+  const RANK = { loop: 0, none: 1, wrong: 2, ok: 3 };
+  const base = D.out.base;
+  const fmt = (n) => n.toLocaleString("en-US");
+  const cls = (o) => (o.r ? "loop" : o.a ? "ok" : o.b !== null ? "wrong" : "none");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const order = [...Array(N).keys()].sort((i, j) => RANK[cls(base[i])] - RANK[cls(base[j])] || i - j);
+  const counts = {}, rescues = {}, breaks = {};
+  for (const a of ARMS) {
+    const out = D.out[a.key], c = { loop: 0, ok: 0, wrong: 0, none: 0 };
+    for (const o of out) c[cls(o)]++;
+    counts[a.key] = c;
+    rescues[a.key] = order.filter((i) => base[i].r && base[i].b === null && !out[i].r && out[i].b !== null);
+    breaks[a.key] = order.filter((i) => !base[i].r && out[i].r);
+  }
+  const state = { p: D.example, v: ARMS.findIndex((a) => a.key === "E") };
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cl, text) => {
+    const e = document.createElement(tag);
+    if (cl) e.className = cl;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  const CHECK = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2 6.5 2.7 2.7L10 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const CROSS = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 3 6 6M9 3l-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
+  /* ---------- one answer: build the DOM and the replay steps ---------- */
+  function boxedRange(o) {
+    if (o.b === null) return null;
+    const at = o.n - o.t.length, i = o.t.lastIndexOf("\\boxed{");
+    if (i < 0) return null;
+    let depth = 0, j = i + 6;
+    for (; j < o.t.length; j++) {
+      if (o.t[j] === "{") depth++;
+      else if (o.t[j] === "}" && --depth === 0) break;
+    }
+    return [at + i, at + j + 1, "box"];
+  }
+
+  function buildAnswer(pre, o, copiesShown) {
+    pre.textContent = "";
+    const steps = [];
+    const marks = [];
+    if (o.lk === "m") for (let k = 0; k < 3; k++) marks.push([o.ls + k * o.lp, o.ls + k * o.lp + TL, "rep"]);
+    const bx = boxedRange(o);
+    if (bx) marks.push(bx);
+    let anchor = null;
+
+    const addText = (s, at) => {
+      let i = 0;
+      while (i < s.length) {
+        const pos = at + i;
+        if (o.lk === "m" && pos === o.ls && !anchor) {
+          anchor = el("span", "tag", "repeats here");
+          pre.appendChild(anchor);
+          steps.push({ kind: "el", el: anchor, at: pos });
+        }
+        const inside = marks.find((m) => pos >= m[0] && pos < m[1]);
+        let end = s.length;
+        if (inside) end = Math.min(end, inside[1] - at);
+        else for (const m of marks) if (m[0] > pos) end = Math.min(end, m[0] - at);
+        if (o.lk === "m" && !anchor && o.ls > pos) end = Math.min(end, o.ls - at);
+        const piece = s.slice(i, end);
+        const node = document.createTextNode(piece);
+        if (inside) {
+          const sp = el("span", inside[2]);
+          sp.appendChild(node);
+          pre.appendChild(sp);
+        } else pre.appendChild(node);
+        steps.push({ kind: "text", node, full: piece, at: pos });
+        i = end;
+      }
+    };
+    const addGap = (from, to) => {
+      const g = el("span", "gap", `${fmt(to - from)} characters not shown`);
+      pre.appendChild(g);
+      steps.push({ kind: "gap", el: g, at: to });
+    };
+
+    const ranges = [[0, o.h]];
+    if (o.lk === "t") ranges.push([o.wa, o.w]);
+    else {
+      if (o.lk === "m") ranges.push([o.wa, o.w]);
+      ranges.push([o.n - o.t.length, o.t]);
+    }
+    ranges.sort((x, y) => x[0] - y[0]);
+    const stop = o.lk === "t" ? o.ls : o.n;
+    let cur = 0;
+    for (const [a, s] of ranges) {
+      const b = Math.min(a + s.length, stop), start = Math.max(a, cur);
+      if (start >= b) continue;
+      if (start > cur) addGap(cur, start);
+      addText(s.slice(start - a, b - a), start);
+      cur = b;
+    }
+
+    if (o.lk === "t") {
+      if (o.ls > cur) addGap(cur, o.ls);
+      anchor = el("span", "tag", o.r ? "loops from here to the end" : "loops to the end, not counted by the detector");
+      pre.appendChild(anchor);
+      steps.push({ kind: "el", el: anchor, at: o.ls });
+      const wrap = el("span", "loop");
+      pre.appendChild(wrap);
+      const total = o.n - o.ls, full = Math.floor(total / o.lp), part = total - full * o.lp;
+      const collapse = full > copiesShown + 3;
+      const head = collapse ? copiesShown : full;
+      const addCopy = (k, text) => {
+        const c = el("span", "copy", text);
+        c.dataset.k = k;
+        wrap.appendChild(c);
+        steps.push({ kind: "copy", el: c, at: o.ls + (k + 1) * o.lp, k });
+      };
+      for (let k = 0; k < head; k++) addCopy(k, o.u);
+      if (collapse) {
+        const g = el("span", "gap", `the same ${fmt(o.lp)} characters ${fmt(full - head - 2)} more times`);
+        wrap.appendChild(g);
+        steps.push({ kind: "gap", el: g, at: o.ls + (full - 2) * o.lp });
+        addCopy(full - 2, o.u);
+        addCopy(full - 1, o.u);
+      }
+      if (part) addCopy(full, o.u.slice(0, part));
+    }
+    if (o.c) {
+      const t = el("span", "tag end", "cut at the 8,192-token cap");
+      pre.appendChild(t);
+      steps.push({ kind: "el", el: t, at: o.n });
+    }
+    return { steps, anchor };
+  }
+
+  function dimCopies(pre, newest) {
+    for (const c of pre.querySelectorAll(".copy")) {
+      const age = newest - Number(c.dataset.k);
+      c.style.opacity = String(Math.max(0.28, 1 - age * 0.075));
+    }
+  }
+
+  function setBar(col, o, frac) {
+    col.querySelector(".fill").style.width = `${(100 * frac * o.k) / CAP}%`;
+  }
+  function setLabels(col, o, show) {
+    const on = col.querySelector(".onset");
+    on.style.display = o.r && show ? "block" : "none";
+    if (o.r) on.style.left = `${(100 * o.o) / CAP}%`;
+    const l = col.querySelector(".toklab .l"), r = col.querySelector(".toklab .r");
+    l.textContent = o.r ? `first repeat at token ${fmt(o.o)}` : "no repetition flagged";
+    r.textContent = o.c ? `${fmt(o.k)} tokens, hit the cap` : `${fmt(o.k)} tokens`;
+    l.style.opacity = r.style.opacity = show ? "1" : "0";
+  }
+  function setResult(col, o, p, show) {
+    const res = col.querySelector(".result");
+    res.textContent = "";
+    if (o.b === null) res.appendChild(el("span", "muted", "no boxed answer"));
+    else {
+      res.appendChild(el("span", null, "boxed"));
+      res.appendChild(el("span", "mono", o.b));
+      const v = el("span", "verdict" + (o.a ? " yes" : ""));
+      v.innerHTML = o.a ? CHECK : CROSS;
+      v.appendChild(document.createTextNode(o.a ? "scored correct" : "scored wrong"));
+      res.appendChild(v);
+    }
+    res.style.opacity = show ? "1" : "0";
+  }
+
+  function renderStatic(col, o, p) {
+    const pre = col.querySelector(".ans");
+    const { anchor } = buildAnswer(pre, o, 5);
+    for (const c of pre.querySelectorAll(".copy")) {
+      const k = Number(c.dataset.k);
+      c.style.opacity = String(k < 5 ? Math.max(0.3, 1 - k * 0.15) : 0.3);
+    }
+    setBar(col, o, 1);
+    setLabels(col, o, true);
+    setResult(col, o, p, true);
+    pre.scrollTop = anchor ? Math.max(0, anchor.offsetTop - pre.clientHeight * 0.3) : pre.scrollHeight;
+  }
+
+  /* ---------- replay ---------- */
+  let run = 0;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  async function play(col, o, p, my) {
+    const pre = col.querySelector(".ans");
+    const { steps } = buildAnswer(pre, o, 24);
+    setLabels(col, o, false);
+    setResult(col, o, p, false);
+    setBar(col, o, 0);
+    for (const s of steps) {
+      if (s.kind === "text") s.node.data = "";
+      else s.el.style.display = "none";
+    }
+    const cps = 130;
+    let copyGap = 230;
+    for (const s of steps) {
+      if (my !== run) return;
+      if (s.kind === "text") {
+        let i = 0;
+        const t0 = performance.now();
+        while (i < s.full.length) {
+          await wait(16);
+          if (my !== run) return;
+          const j = Math.min(s.full.length, Math.ceil(((performance.now() - t0) * cps) / 1000));
+          s.node.appendData(s.full.slice(i, j));
+          i = j;
+          setBar(col, o, Math.min(s.at + i, o.n) / o.n);
+          pre.scrollTop = pre.scrollHeight;
+        }
+      } else if (s.kind === "copy") {
+        await wait(copyGap);
+        copyGap = Math.max(45, copyGap * 0.86);
+        if (my !== run) return;
+        s.el.style.display = "";
+        dimCopies(pre, s.k);
+        setBar(col, o, Math.min(s.at, o.n) / o.n);
+        pre.scrollTop = pre.scrollHeight;
+      } else {
+        await wait(s.kind === "gap" ? 280 : 120);
+        if (my !== run) return;
+        s.el.style.display = "";
+        if (s.kind === "gap") setBar(col, o, Math.min(s.at, o.n) / o.n);
+        pre.scrollTop = pre.scrollHeight;
+      }
+    }
+    setBar(col, o, 1);
+    await wait(150);
+    if (my !== run) return;
+    setLabels(col, o, true);
+    setResult(col, o, p, true);
+  }
+
+  function replay() {
+    const my = ++run;
+    const p = state.p;
+    play($("colL"), base[p], p, my);
+    play($("colR"), D.out[ARMS[state.v].key][p], p, my);
+  }
+
+  /* ---------- page state ---------- */
+  function renderProblem() {
+    const pr = D.problems[state.p];
+    const m = pr.id.match(/^test\/(.+)\/(\d+)\.json$/);
+    $("pid").textContent = m ? `${m[1].replace(/_/g, " ")} ${m[2]}` : pr.id;
+    $("q").textContent = pr.q;
+    $("gold").textContent = pr.gold;
+  }
+  function renderPair() {
+    run++;
+    renderStatic($("colL"), base[state.p], state.p);
+    renderStatic($("colR"), D.out[ARMS[state.v].key][state.p], state.p);
+  }
+
+  const marks = [];
+  function buildStrip() {
+    const strip = $("strip");
+    for (const p of order) {
+      const m = el("span", "m");
+      m.dataset.p = p;
+      marks[p] = m;
+      strip.appendChild(m);
+    }
+    strip.addEventListener("click", (e) => {
+      const t = e.target.closest(".m");
+      if (t) go(Number(t.dataset.p));
+    });
+    const tip = $("tip");
+    strip.addEventListener("pointermove", (e) => {
+      const t = e.target.closest(".m");
+      if (!t) { tip.hidden = true; return; }
+      const p = Number(t.dataset.p), a = ARMS[state.v];
+      tip.textContent = "";
+      tip.appendChild(el("div", "id", D.problems[p].id.replace(/^test\//, "").replace(/\.json$/, "")));
+      tip.appendChild(el("div", null, `unedited: ${describe(base[p])}`));
+      if (a.key !== "base") tip.appendChild(el("div", null, `${a.name}: ${describe(D.out[a.key][p])}`));
+      tip.hidden = false;
+      const w = tip.offsetWidth, h = tip.offsetHeight;
+      tip.style.left = `${Math.min(window.innerWidth - w - 8, Math.max(8, e.clientX - w / 2))}px`;
+      tip.style.top = `${e.clientY - h - 14 < 8 ? e.clientY + 18 : e.clientY - h - 14}px`;
+    });
+    strip.addEventListener("pointerleave", () => (tip.hidden = true));
+  }
+  function describe(o) {
+    if (o.r) return o.b === null ? "loops, hits the cap" : `loops, then boxes an answer, scored ${o.a ? "correct" : "wrong"}`;
+    if (o.b !== null) return `answers, scored ${o.a ? "correct" : "wrong"}`;
+    return "hits the cap without an answer";
+  }
+  function paintStrip() {
+    const out = D.out[ARMS[state.v].key];
+    for (let p = 0; p < N; p++) marks[p].className = `m ${cls(out[p])}${p === state.p ? " cur" : ""}`;
+  }
+
+  let shown = null;
+  function tween(node, to) {
+    const from = shown === null ? to : shown;
+    shown = to;
+    if (reduced || from === to) { node.textContent = String(to); return; }
+    const t0 = performance.now();
+    const step = (now) => {
+      const x = Math.min(1, (now - t0) / 450), e = 1 - Math.pow(1 - x, 3);
+      node.textContent = String(Math.round(from + (to - from) * e));
+      if (x < 1 && shown === to) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function renderVersion() {
+    const a = ARMS[state.v];
+    $("vname").textContent = a.name;
+    $("o-name").textContent = a.name;
+    $("n-base").textContent = String(counts.base.loop);
+    $("h-right").hidden = a.key === "base";
+    $("h-phrase").textContent = PHRASE[a.key] || "";
+    tween($("n-right"), counts[a.key].loop);
+    for (const b of $("legend").querySelectorAll("b")) b.textContent = String(counts[a.key][b.dataset.k]);
+    $("n-rescue").textContent = String(rescues[a.key].length);
+    $("n-break").textContent = String(breaks[a.key].length);
+    $("rescue").disabled = rescues[a.key].length === 0;
+    $("break").disabled = breaks[a.key].length === 0;
+    for (const o of $("menu").querySelectorAll(".opt")) o.setAttribute("aria-selected", String(Number(o.dataset.v) === state.v));
+    paintStrip();
+  }
+
+  function buildMenu() {
+    const menu = $("menu");
+    ARMS.forEach((a, i) => {
+      const o = el("div", "opt");
+      o.setAttribute("role", "option");
+      o.dataset.v = i;
+      o.id = `opt-${a.key}`;
+      o.appendChild(el("div", "oname", a.name));
+      o.appendChild(el("div", "odesc", a.desc));
+      const bar = el("div", "obar"), t = el("span", "t"), f = el("span", "f");
+      f.style.width = `${(100 * counts[a.key].loop) / N}%`;
+      t.appendChild(f);
+      bar.appendChild(t);
+      bar.appendChild(el("span", "n", String(counts[a.key].loop)));
+      o.appendChild(bar);
+      menu.appendChild(o);
+    });
+    menu.addEventListener("click", (e) => {
+      const o = e.target.closest(".opt");
+      if (!o) return;
+      setVersion(Number(o.dataset.v));
+      closeMenu();
+    });
+    $("picker").addEventListener("click", () => (menu.hidden ? openMenu() : closeMenu()));
+    document.addEventListener("pointerdown", (e) => {
+      if (!menu.hidden && !e.target.closest("#menu") && !e.target.closest("#picker")) closeMenu();
+    });
+  }
+  function openMenu() { $("menu").hidden = false; $("picker").setAttribute("aria-expanded", "true"); }
+  function closeMenu() { $("menu").hidden = true; $("picker").setAttribute("aria-expanded", "false"); }
+
+  function go(p) {
+    state.p = p;
+    renderProblem();
+    renderPair();
+    paintStrip();
+  }
+  function setVersion(v) {
+    state.v = (v + ARMS.length) % ARMS.length;
+    renderVersion();
+    run++;
+    renderStatic($("colR"), D.out[ARMS[state.v].key][state.p], state.p);
+    renderStatic($("colL"), base[state.p], state.p);
+  }
+  function step(d) {
+    const k = order.indexOf(state.p);
+    go(order[(k + d + N) % N]);
+  }
+  function cycle(list) {
+    if (!list.length) return;
+    const k = order.indexOf(state.p);
+    const next = list.find((p) => order.indexOf(p) > k);
+    go(next === undefined ? list[0] : next);
+  }
+
+  $("prev").addEventListener("click", () => step(-1));
+  $("next").addEventListener("click", () => step(1));
+  $("replay").addEventListener("click", replay);
+  $("rescue").addEventListener("click", () => cycle(rescues[ARMS[state.v].key]));
+  $("break").addEventListener("click", () => cycle(breaks[ARMS[state.v].key]));
+  document.addEventListener("keydown", (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "Escape") { closeMenu(); return; }
+    const k = { ArrowLeft: () => step(-1), ArrowRight: () => step(1), ArrowUp: () => setVersion(state.v - 1), ArrowDown: () => setVersion(state.v + 1) }[e.key];
+    if (k) { e.preventDefault(); k(); }
+  });
+
+  buildMenu();
+  buildStrip();
+  renderProblem();
+  renderVersion();
+  if (reduced) renderPair();
+  else replay();
+})();
+</script>
+</body>
+</html>

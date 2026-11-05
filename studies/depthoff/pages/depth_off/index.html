@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Depth Off, Same Success</title>
+<meta name="description" content="MolmoAct2 with its depth map switched off at inference: 195 of 200 LIBERO episodes against 194 of 200 with it on, at less than half the time per policy call.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f7f9;
+  --ink: #1a2430;
+  --ink-2: #4d5866;
+  --muted: #687280;
+  --rule: #dde2e8;
+  --cell: #b4bdc7;
+  --cell-quiet: #d7dde3;
+  --cell-line: #939daa;
+  --on: #eb6834;
+  --off: #2a78d6;
+  --again: #1baf7a;
+  --tip: #ffffff;
+  --tip-line: rgba(26, 36, 48, 0.12);
+  --tip-shadow: 0 6px 24px rgba(26, 36, 48, 0.12);
+  --focus: #2a78d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #13171c;
+    --ink: #edf0f3;
+    --ink-2: #b4bcc6;
+    --muted: #8e98a3;
+    --rule: #272d34;
+    --cell: #56606b;
+    --cell-quiet: #343b43;
+    --cell-line: #6b7581;
+    --on: #d95926;
+    --off: #3987e5;
+    --again: #199e70;
+    --tip: #1d232a;
+    --tip-line: rgba(255, 255, 255, 0.10);
+    --tip-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    --focus: #3987e5;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #13171c;
+  --ink: #edf0f3;
+  --ink-2: #b4bcc6;
+  --muted: #8e98a3;
+  --rule: #272d34;
+  --cell: #56606b;
+  --cell-quiet: #343b43;
+  --cell-line: #6b7581;
+  --on: #d95926;
+  --off: #3987e5;
+  --again: #199e70;
+  --tip: #1d232a;
+  --tip-line: rgba(255, 255, 255, 0.10);
+  --tip-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  --focus: #3987e5;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+.page { max-width: 1160px; margin: 0 auto; padding: 44px 48px 72px; }
+h1, h2, p { margin: 0; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+
+/* ---------- headline ---------- */
+h1 {
+  font-size: clamp(29px, 3.5vw, 44px);
+  line-height: 1.08;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+  max-width: 19.5em;
+  text-wrap: balance;
+}
+h1 span { display: block; }
+h1 span + span { margin-top: 0.18em; }
+.dek { margin-top: 16px; color: var(--ink-2); max-width: 64em; }
+
+/* ---------- hero ---------- */
+.hero {
+  margin-top: 34px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 64px;
+  align-items: start;
+}
+.scores { display: flex; gap: 48px; }
+.score { transition: opacity 0.6s ease; }
+.score.pending { opacity: 0; }
+.score-label { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: var(--ink-2); }
+.score-num { display: block; font-size: clamp(42px, 5vw, 60px); line-height: 1; font-weight: 600; letter-spacing: -0.03em; margin-top: 6px; }
+.score-num small { font-size: 0.34em; font-weight: 500; letter-spacing: 0; color: var(--ink-2); margin-left: 0.2em; }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.key.ok { background: var(--cell); }
+.key.fail { box-shadow: inset 0 0 0 1.5px var(--cell-line); }
+.key.on, .key.a { background: var(--on); }
+.key.off { background: var(--off); }
+.key.again { background: var(--again); }
+
+.grid {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 clamp(12px, 3vw, 28px);
+  max-width: 640px;
+  border-radius: 6px;
+}
+.suite-name { font-size: 14px; font-weight: 500; color: var(--ink-2); margin-bottom: 8px; }
+.cells { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(3px, 0.6vw, 5px); }
+.cell {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: var(--cell);
+  transition: background-color var(--tdur, 0.7s) ease var(--td, 0s), box-shadow var(--tdur, 0.7s) ease var(--td, 0s);
+}
+.grid.compare .cell.ok { background: var(--cell-quiet); }
+.cell.fail { background: transparent; box-shadow: inset 0 0 0 1.5px var(--cell-line); }
+.cell.a { background: var(--on); }
+.cell.b-off { background: var(--off); }
+.cell.b-again { background: var(--again); }
+.cell.active { outline: 2px solid var(--ink); outline-offset: 1px; }
+.cell.appear { animation: appear 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) both; }
+.cell.flip { animation: flip 0.46s cubic-bezier(0.45, 0, 0.55, 1) var(--d, 0ms) both; }
+@keyframes appear { from { opacity: 0; transform: scale(0.35); } to { opacity: 1; transform: none; } }
+@keyframes flip {
+  0% { transform: perspective(160px) rotateY(0deg); }
+  100% { transform: perspective(160px) rotateY(180deg); }
+}
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 22px; font-size: 14px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend .lit { transition: opacity 0.5s ease; }
+.legend.pending .lit { opacity: 0; }
+.legend b { color: var(--ink); font-weight: 600; }
+.legend:not(.pending) .key.ok { background: var(--cell-quiet); }
+
+.switch { margin-top: 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; font-size: 15px; color: var(--ink-2); }
+.seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--cell-quiet); }
+.seg button {
+  border: 0; background: transparent; cursor: pointer;
+  padding: 6px 14px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--ink-2);
+}
+.seg button[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+.note { margin-top: 14px; font-size: 15px; color: var(--ink-2); max-width: 38em; min-height: 3.1em; }
+
+/* time panel */
+.time { padding-top: 6px; }
+.time h2, .detail h2 { font-size: 19px; font-weight: 600; letter-spacing: -0.005em; }
+.bars { margin-top: 22px; display: grid; gap: 20px; }
+.bar-label { font-size: 15px; font-weight: 500; color: var(--ink-2); }
+.bar-line { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.bar {
+  flex: none; height: 22px; width: 0; border-radius: 0 4px 4px 0;
+  transition: width 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.bar.on { background: var(--on); }
+.bar.off { background: var(--off); }
+.bar-value { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; transition: opacity 0.5s ease; }
+.bar-value small { font-size: 0.62em; font-weight: 500; color: var(--ink-2); margin-left: 2px; }
+.bar-value.pending { opacity: 0; }
+.bar-axis { margin-top: 10px; height: 1px; background: var(--rule); }
+.time-label { margin-top: 12px; font-size: 15px; color: var(--ink); }
+.fine { margin-top: 10px; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+
+/* caption */
+.caption { margin-top: 64px; max-width: 44em; color: var(--ink-2); font-size: 16.5px; line-height: 1.62; }
+.caption code { font-size: 0.92em; color: var(--ink); }
+
+/* detail charts */
+.detail {
+  margin-top: 56px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 64px;
+}
+figure { margin: 0; min-width: 0; }
+.sub { margin-top: 6px; font-size: 14.5px; color: var(--ink-2); max-width: 34em; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 14px; font-size: 13.5px; color: var(--ink-2); }
+.chart-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.dot.on { background: var(--on); } .dot.off { background: var(--off); } .dot.again { background: var(--again); }
+.tick { width: 2px; height: 14px; background: var(--ink-2); display: inline-block; border-radius: 1px; }
+.chart { margin-top: 14px; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { font-family: inherit; }
+.ax { fill: var(--muted); font-size: 12px; }
+.lab { fill: var(--ink); font-size: 13px; font-weight: 500; }
+.val { fill: var(--ink-2); font-size: 12px; }
+.grid-line { stroke: var(--rule); stroke-width: 1; }
+.base-line { stroke: var(--cell-line); stroke-width: 1; }
+.ref { stroke: var(--ink-2); stroke-width: 2; stroke-linecap: round; }
+.hit { fill: transparent; cursor: default; }
+.hit:hover + .hover-mark, .hit.active + .hover-mark { opacity: 1; }
+.hover-mark { opacity: 0; fill: var(--ink); fill-opacity: 0.06; pointer-events: none; }
+.median { stroke: var(--ink); stroke-width: 1.5; }
+
+/* table view */
+details { margin-top: 56px; border-top: 1px solid var(--rule); padding-top: 18px; }
+summary { cursor: pointer; font-size: 15px; font-weight: 500; color: var(--ink-2); width: max-content; max-width: 100%; }
+.table-wrap { margin-top: 16px; max-height: 420px; overflow: auto; }
+table { border-collapse: collapse; font-size: 13.5px; width: 100%; }
+th, td { text-align: left; padding: 5px 14px 5px 0; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th { position: sticky; top: 0; background: var(--bg); font-weight: 600; color: var(--ink-2); }
+tr.changed td { color: var(--ink); font-weight: 600; }
+
+footer { margin-top: 40px; font-size: 13.5px; color: var(--muted); max-width: 52em; line-height: 1.55; }
+footer a { color: inherit; }
+
+/* tooltip */
+.tip {
+  position: fixed; z-index: 10; pointer-events: none;
+  background: var(--tip); border: 1px solid var(--tip-line); box-shadow: var(--tip-shadow);
+  border-radius: 8px; padding: 10px 12px; font-size: 13.5px; line-height: 1.4;
+  max-width: calc(100vw - 24px);
+}
+.tip[hidden] { display: none; }
+.tip-title { font-weight: 600; margin-bottom: 6px; }
+.tip-grid { display: grid; grid-template-columns: 12px auto auto auto; align-items: center; gap: 4px 10px; }
+.tip-key { width: 12px; height: 2px; border-radius: 1px; }
+.tip .arm { color: var(--ink-2); }
+.tip .out { font-weight: 600; }
+.tip .t { color: var(--ink-2); }
+
+@media (max-width: 900px) {
+  .page { padding: 36px 24px 56px; }
+  .hero, .detail { grid-template-columns: minmax(0, 1fr); gap: 44px; }
+  .time { max-width: 520px; }
+}
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .page { padding: 28px 16px 48px; }
+  .hero { margin-top: 30px; }
+  .scores { gap: 28px; }
+  .grid { margin-top: 22px; }
+  .suite-name { font-size: 13px; margin-bottom: 6px; }
+  .legend { font-size: 13.5px; gap: 6px 16px; }
+  .caption { margin-top: 48px; font-size: 16px; }
+  .detail { margin-top: 44px; }
+  .tip-grid { grid-template-columns: 12px auto auto; }
+  .tip-grid .t { grid-column: 3; margin-top: -3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cell, .bar, .score, .legend .lit, .bar-value { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1><span>We switched off the depth map a robot policy draws before every move.</span><span>Same success rate. Each call took less than half the time.</span></h1>
+    <p class="dek">MolmoAct2 on the LIBERO robot benchmark: 200 episodes, each run with depth on and with depth off from the same start.</p>
+  </header>
+
+  <section class="hero" aria-label="Episode outcomes and time per call">
+    <div>
+      <div class="scores">
+        <div class="score" id="scoreA">
+          <span class="score-label"><i class="key on"></i>Depth on</span>
+          <span class="score-num"><span id="numA"></span><small>of 200</small></span>
+        </div>
+        <div class="score pending" id="scoreB">
+          <span class="score-label"><i class="key off" id="keyB"></i><span id="labelB">Depth off</span></span>
+          <span class="score-num"><span id="numB"></span><small>of 200</small></span>
+        </div>
+      </div>
+
+      <div class="grid" id="grid" tabindex="0" role="group"
+           aria-label="200 episodes, one square per episode, grouped by suite. Use the arrow keys to read each episode."></div>
+
+      <div class="legend pending" id="legend">
+        <span><i class="key ok"></i>Succeeded</span>
+        <span><i class="key fail"></i>Failed</span>
+        <span class="lit"><i class="key a"></i><span id="legA"></span></span>
+        <span class="lit"><i class="key off" id="legKeyB"></i><span id="legB"></span></span>
+      </div>
+
+      <div class="switch">
+        <span id="segLabel">Compare depth on with</span>
+        <div class="seg" role="group" aria-labelledby="segLabel">
+          <button type="button" data-arm="NOGEN" aria-pressed="true">Depth off</button>
+          <button type="button" data-arm="ON2" aria-pressed="false">Depth on, run again</button>
+        </div>
+      </div>
+      <p class="note" id="note" aria-live="polite"></p>
+    </div>
+
+    <aside class="time" aria-label="Time per policy call">
+      <h2>Time per policy call</h2>
+      <div class="bars">
+        <div>
+          <div class="bar-label">Depth on</div>
+          <div class="bar-line"><div class="bar on" id="barOn"></div><span class="bar-value" id="valOn"></span></div>
+        </div>
+        <div>
+          <div class="bar-label">Depth off</div>
+          <div class="bar-line"><div class="bar off" id="barOff"></div><span class="bar-value pending" id="valOff"></span></div>
+        </div>
+      </div>
+      <div class="bar-axis"></div>
+      <p class="time-label">Median wall clock per policy call, simulator included</p>
+      <p class="fine" id="timeFine"></p>
+    </aside>
+  </section>
+
+  <p class="caption" id="caption"></p>
+
+  <section class="detail">
+    <figure>
+      <h2>Success by suite</h2>
+      <p class="sub">Episodes that succeeded, out of 50 per suite; each gridline step is one episode. The thin marks are the paper's reported rates for this checkpoint.</p>
+      <div class="chart-legend">
+        <span><i class="dot on"></i>Depth on</span>
+        <span><i class="dot off"></i>Depth off</span>
+        <span><i class="dot again"></i>Depth on, run again</span>
+        <span><i class="tick"></i>Paper's reported rate</span>
+      </div>
+      <div class="chart" id="suiteChart"></div>
+    </figure>
+    <figure>
+      <h2 id="ratioTitle"></h2>
+      <p class="sub" id="ratioSub"></p>
+      <div class="chart" id="ratioChart"></div>
+    </figure>
+  </section>
+
+  <details>
+    <summary>All 200 episodes as a table</summary>
+    <div class="table-wrap"><table id="table"></table></div>
+  </details>
+
+  <footer id="footer"></footer>
+</main>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  const D = window.DEPTH_DATA;
+  const col = Object.fromEntries(D.cols.map((c, i) => [c, i]));
+  const ARMS = ['ON', 'NOGEN', 'ON2'];
+  const LABEL = { ON: 'Depth on', NOGEN: 'Depth off', ON2: 'Depth on, run again' };
+  const VAR = { ON: '--on', NOGEN: '--off', ON2: '--again' };
+  const EP = D.episodes.map(r => {
+    const e = { suite: r[col.suite], task: r[col.task], init: r[col.init], ok: {}, steps: {}, spc: {} };
+    for (const a of ARMS) { e.ok[a] = r[col['ok_' + a]]; e.steps[a] = r[col['steps_' + a]]; e.spc[a] = r[col['spc_' + a]]; }
+    return e;
+  });
+  const N = EP.length;
+  const total = a => EP.reduce((s, e) => s + e.ok[a], 0);
+  const onlyA = a => EP.filter(e => e.ok.ON && !e.ok[a]).length;
+  const onlyB = a => EP.filter(e => !e.ok.ON && e.ok[a]).length;
+  const minus = x => (x < 0 ? '−' : x > 0 ? '+' : '') + Math.abs(x).toFixed(1);
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+  /* ---------- grid ---------- */
+  const grid = $('grid');
+  const cells = [];
+  D.suites.forEach((s, si) => {
+    const block = el('div', 'suite');
+    block.appendChild(el('div', 'suite-name', s.label));
+    const box = el('div', 'cells');
+    EP.forEach((e, i) => {
+      if (e.suite !== si) return;
+      const c = el('div', 'cell');
+      c.dataset.i = i;
+      box.appendChild(c);
+      cells[i] = c;
+    });
+    block.appendChild(box);
+    grid.appendChild(block);
+  });
+
+  function stateOf(e, arm) {
+    if (!arm) return e.ok.ON ? 'ok' : 'fail';
+    if (e.ok.ON && e.ok[arm]) return 'ok';
+    if (!e.ok.ON && !e.ok[arm]) return 'fail';
+    if (e.ok.ON) return 'a';
+    return arm === 'NOGEN' ? 'b-off' : 'b-again';
+  }
+
+  let mode = null;
+  function setMode(arm, animate) {
+    mode = arm;
+    grid.classList.toggle('compare', !!arm);
+    let k = 0;
+    cells.forEach((c, i) => {
+      const next = stateOf(EP[i], arm);
+      if (c.dataset.s === next) return;
+      c.dataset.s = next;
+      const base = 'cell ' + next + (c.classList.contains('active') ? ' active' : '');
+      if (animate && !reduce && arm) {
+        const d = k++ * 90;
+        c.style.setProperty('--d', d + 'ms');
+        c.style.setProperty('--td', (d + 230) + 'ms');
+        c.style.setProperty('--tdur', '0s');
+        c.className = base;
+        void c.offsetWidth;
+        c.classList.add('flip');
+      } else {
+        c.style.setProperty('--tdur', '0s');
+        c.className = base;
+      }
+    });
+    document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.arm === arm)));
+    if (!arm) return;
+    const bVar = VAR[arm];
+    $('labelB').textContent = LABEL[arm];
+    $('numB').textContent = total(arm);
+    $('keyB').style.background = 'var(' + bVar + ')';
+    $('legKeyB').style.background = 'var(' + bVar + ')';
+    const na = onlyA(arm), nb = onlyB(arm);
+    const legA = $('legA'), legB = $('legB');
+    legA.textContent = ''; legB.textContent = '';
+    if (arm === 'NOGEN') {
+      legA.append('Succeeded only with depth on ', el('b', '', na));
+      legB.append('Succeeded only with depth off ', el('b', '', nb));
+      $('note').textContent = 'Run depth on twice, with nothing changed, and ' + (onlyA('ON2') + onlyB('ON2')) +
+        ' episodes already flip. Switching depth off flips ' + (na + nb) + '.';
+    } else {
+      legA.append('Succeeded only in the first run ', el('b', '', na));
+      legB.append('Succeeded only in the repeat run ', el('b', '', nb));
+      $('note').textContent = 'These ' + (na + nb) + ' episodes flip between two identical runs with depth on. ' +
+        'Switching depth off flips ' + (onlyA('NOGEN') + onlyB('NOGEN')) + ', about as many.';
+    }
+  }
+
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.arm !== mode) setMode(b.dataset.arm, true);
+  }));
+
+  /* ---------- numbers ---------- */
+  const med = D.median_spc;
+  $('numA').textContent = total('ON');
+  const maxT = Math.max(med.ON2, med.NOGEN);
+  const sec = x => { const f = document.createDocumentFragment(); f.append(x.toFixed(2)); f.append(el('small', '', 's')); return f; };
+  $('valOn').append(sec(med.ON2));
+  $('valOff').append(sec(med.NOGEN));
+  $('timeFine').textContent = 'Each episode’s wall clock divided by its policy calls, median over ' + N +
+    ' episodes, on one L40S GPU. The depth-on time is from the repeat run; the first depth-on run went first in every episode and measured ' +
+    med.ON.toFixed(2) + ' s.';
+  const barW = x => 'calc((100% - 96px) * ' + (x / maxT).toFixed(4) + ')';
+
+  /* ---------- caption ---------- */
+  const df = D.diff, pa = D.paper_avg;
+  const cap = $('caption');
+  cap.append('MolmoAct2 is a robot policy that writes a depth map as tokens before each action; we ran its released LIBERO checkpoint, ',
+    el('code', '', 'allenai/MolmoAct2-Think-LIBERO'), ', with the weights unchanged and one flag, ',
+    el('code', '', 'enable_depth_reasoning'), ', set to False. ',
+    'Every run used the same ' + N + ' episodes, starting states and seed, and the paired difference in success, depth on minus depth off, is ' +
+    minus(df.point) + ' points with a 95% interval of ' + minus(df.lo) + ' to ' + minus(df.hi) + ', inside a ' + df.margin.toFixed(0) +
+    '-point margin fixed before any episode ran. ',
+    'A paired run of ' + N + ' episodes cannot resolve a gap smaller than about 3 points. ',
+    'The times include simulator and environment time in every call, measured on one L40S GPU at fp32 with CUDA graphs off. ',
+    'The MolmoAct2 paper’s own comparison is between two separately trained checkpoints, ' + pa.without_depth.toFixed(1) +
+    '% without depth and ' + pa.with_depth.toFixed(1) + '% with it.');
+
+  /* ---------- tooltip ---------- */
+  const tip = $('tip');
+  function showTip(rect, build) {
+    tip.textContent = '';
+    build(tip);
+    tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight, m = 12;
+    let x = rect.left + rect.width / 2 - w / 2;
+    x = Math.max(m, Math.min(x, window.innerWidth - w - m));
+    let y = rect.top - h - 10;
+    if (y < m) y = rect.bottom + 10;
+    tip.style.left = x + 'px';
+    tip.style.top = y + 'px';
+  }
+  const hideTip = () => { tip.hidden = true; };
+
+  function episodeTip(e) {
+    return t => {
+      const s = D.suites[e.suite];
+      t.appendChild(el('div', 'tip-title', s.label + ', task ' + (e.task + 1) + ', starting state ' + (e.init + 1)));
+      const g = el('div', 'tip-grid');
+      for (const a of ARMS) {
+        const key = el('i', 'tip-key'); key.style.background = 'var(' + VAR[a] + ')';
+        const out = e.ok[a] ? 'Succeeded in ' + e.steps[a] + ' steps' : 'Not done by the ' + e.steps[a] + '-step limit';
+        g.append(key, el('span', 'arm', LABEL[a]), el('span', 'out', out), el('span', 't', e.spc[a].toFixed(2) + ' s per call'));
+      }
+      t.appendChild(g);
+    };
+  }
+
+  let active = -1;
+  function activate(i, fromKey) {
+    if (active >= 0) cells[active].classList.remove('active');
+    active = i;
+    if (i < 0) { hideTip(); return; }
+    if (fromKey) cells[i].classList.add('active');
+    showTip(cells[i].getBoundingClientRect(), episodeTip(EP[i]));
+  }
+  grid.addEventListener('pointerover', ev => {
+    const c = ev.target.closest('.cell');
+    if (c) activate(+c.dataset.i, false);
+  });
+  grid.addEventListener('pointerleave', () => activate(-1));
+  grid.addEventListener('keydown', ev => {
+    const k = ev.key;
+    if (k === 'Escape') { activate(-1); return; }
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) return;
+    ev.preventDefault();
+    let i = active < 0 ? 0 : active;
+    const e = EP[i];
+    let colG = e.suite * 5 + e.init, row = e.task;
+    if (k === 'ArrowLeft') colG = Math.max(0, colG - 1);
+    if (k === 'ArrowRight') colG = Math.min(19, colG + 1);
+    if (k === 'ArrowUp') row = Math.max(0, row - 1);
+    if (k === 'ArrowDown') row = Math.min(9, row + 1);
+    i = Math.floor(colG / 5) * 50 + row * 5 + (colG % 5);
+    activate(i, true);
+  });
+  grid.addEventListener('focus', () => { if (active < 0) activate(0, true); });
+  grid.addEventListener('blur', () => activate(-1));
+  document.addEventListener('pointerdown', ev => { if (!ev.target.closest('.cell, .hit')) hideTip(); });
+  window.addEventListener('scroll', hideTip, { passive: true });
+
+  /* ---------- svg helpers ---------- */
+  const NS = 'http://www.w3.org/2000/svg';
+  function sv(tag, attrs, parent) {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function svText(parent, x, y, cls, text, anchor) {
+    const t = sv('text', { x, y, class: cls, 'text-anchor': anchor || 'start' }, parent);
+    t.textContent = text;
+    return t;
+  }
+  function hit(parent, x, y, w, h, build) {
+    const r = sv('rect', { x, y, width: w, height: h, class: 'hit' }, parent);
+    sv('rect', { x, y, width: w, height: h, rx: 3, class: 'hover-mark' }, parent);
+    r.addEventListener('pointerenter', () => showTip(r.getBoundingClientRect(), build));
+    r.addEventListener('pointerleave', hideTip);
+    return r;
+  }
+
+  /* ---------- per-suite dot plot ---------- */
+  function drawSuites() {
+    const host = $('suiteChart');
+    const W = host.clientWidth;
+    const lane = 18, groupGap = 18, top = 6, axisH = 26;
+    const labelW = W < 420 ? 58 : 76, valW = 46;
+    const x0 = labelW, x1 = W - valW - 10;
+    const lo = 92, hi = 100;
+    const x = v => x0 + (v - lo) / (hi - lo) * (x1 - x0);
+    const H = top + D.suites.length * (3 * lane + groupGap) - groupGap + axisH;
+    host.textContent = '';
+    const s = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img',
+      'aria-label': 'Success rate per suite for depth on, depth off and the repeat depth-on run, with the paper’s reported rates' }, host);
+    const yEnd = H - axisH;
+    for (const v of [92, 94, 96, 98, 100]) {
+      sv('line', { x1: x(v), x2: x(v), y1: 0, y2: yEnd, class: 'grid-line' }, s);
+      svText(s, x(v), yEnd + 18, 'ax', v + '%', 'middle');
+    }
+    svText(s, W, yEnd + 18, 'ax', 'of 50', 'end');
+    D.suites.forEach((su, si) => {
+      const y0 = top + si * (3 * lane + groupGap);
+      svText(s, 0, y0 + lane * 1.5 + 4, 'lab', su.label);
+      sv('line', { x1: x(su.paper), x2: x(su.paper), y1: y0 + 1, y2: y0 + 3 * lane - 1, class: 'ref' }, s);
+      ARMS.forEach((a, li) => {
+        const k = EP.filter(e => e.suite === si && e.ok[a]).length;
+        const n = EP.filter(e => e.suite === si).length;
+        const cy = y0 + li * lane + lane / 2;
+        hit(s, 0, y0 + li * lane, W, lane, t => {
+          t.appendChild(el('div', 'tip-title', su.label + ', ' + LABEL[a].toLowerCase()));
+          t.appendChild(el('div', '', k + ' of ' + n + ' succeeded (' + (100 * k / n).toFixed(0) + '%)'));
+          t.appendChild(el('div', 't', 'Paper’s reported rate: ' + su.paper.toFixed(1) + '%'));
+        });
+        sv('circle', { cx: x(100 * k / n), cy, r: 5, fill: css(VAR[a]), stroke: css('--bg'), 'stroke-width': 2, 'pointer-events': 'none' }, s);
+        svText(s, W, cy + 4, 'val', String(k), 'end').setAttribute('pointer-events', 'none');
+      });
+    });
+  }
+
+  /* ---------- time-ratio histogram ---------- */
+  const ratios = EP.map(e => e.spc.NOGEN / e.spc.ON2);
+  const R = D.ratio_off_over_on2;
+  $('ratioTitle').textContent = (R.faster === N ? 'All ' + N : R.faster + ' of ' + N) + ' episodes ran faster per call with depth off';
+  $('ratioSub').textContent = 'Each episode’s depth-off time per call divided by its depth-on time per call (repeat run). Median ' +
+    R.median.toFixed(2) + ', range ' + R.min.toFixed(2) + ' to ' + R.max.toFixed(2) + '.';
+  function drawRatio() {
+    const host = $('ratioChart');
+    const W = host.clientWidth;
+    const lo = 0.38, hi = 0.59, step = 0.01;
+    const nb = Math.round((hi - lo) / step);
+    const counts = new Array(nb).fill(0);
+    ratios.forEach(r => { counts[Math.min(nb - 1, Math.floor((r - lo) / step + 1e-9))]++; });
+    const cmax = Math.max(...counts);
+    const yMax = Math.ceil(cmax / 10) * 10;
+    const left = 26, top = 22, plotH = 168, axisH = 26;
+    const H = top + plotH + axisH;
+    const x = v => left + (v - lo) / (hi - lo) * (W - left);
+    const y = c => top + plotH - c / yMax * plotH;
+    host.textContent = '';
+    const s = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img',
+      'aria-label': 'Histogram of the 200 per-episode time ratios, depth off over depth on, median ' + R.median.toFixed(2) }, host);
+    for (let g = 0; g <= yMax; g += 10) {
+      sv('line', { x1: left, x2: W, y1: y(g), y2: y(g), class: g ? 'grid-line' : 'base-line' }, s);
+      svText(s, left - 8, y(g) + 4, 'ax', String(g), 'end');
+    }
+    const bw = (W - left) / nb;
+    const barW = Math.min(24, bw - 2);
+    counts.forEach((c, b) => {
+      const bx = x(lo + b * step) + (bw - barW) / 2;
+      hit(s, x(lo + b * step), top, bw, plotH, t => {
+        t.appendChild(el('div', 'tip-title', c + (c === 1 ? ' episode' : ' episodes')));
+        t.appendChild(el('div', 't', 'Ratio ' + (lo + b * step).toFixed(2) + ' to ' + (lo + (b + 1) * step).toFixed(2)));
+      });
+      if (!c) return;
+      const h = plotH * c / yMax, r = Math.min(4, barW / 2, h);
+      const yTop = y(c), yb = y(0);
+      sv('path', { d: 'M' + bx + ',' + yb + 'V' + (yTop + r) + 'Q' + bx + ',' + yTop + ' ' + (bx + r) + ',' + yTop +
+        'H' + (bx + barW - r) + 'Q' + (bx + barW) + ',' + yTop + ' ' + (bx + barW) + ',' + (yTop + r) + 'V' + yb + 'Z',
+        fill: css('--off'), 'pointer-events': 'none' }, s);
+    });
+    for (const v of [0.40, 0.45, 0.50, 0.55]) svText(s, x(v), H - 6, 'ax', v.toFixed(2), 'middle');
+    const mx = x(R.median);
+    sv('line', { x1: mx, x2: mx, y1: top - 6, y2: y(0), class: 'median', 'pointer-events': 'none' }, s);
+    const lab = svText(s, mx + 6, top - 8, 'lab', 'median ' + R.median.toFixed(2), 'start');
+    lab.setAttribute('pointer-events', 'none');
+  }
+
+  function drawCharts() { drawSuites(); drawRatio(); }
+  drawCharts();
+  let rw = window.innerWidth;
+  window.addEventListener('resize', () => { if (window.innerWidth !== rw) { rw = window.innerWidth; drawCharts(); } });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawCharts);
+
+  /* ---------- table view ---------- */
+  const table = $('table');
+  const head = table.createTHead().insertRow();
+  ['Suite', 'Task', 'Start', 'Depth on', 'Depth off', 'Run again', 'Steps on', 'Steps off', 's/call on (repeat)', 's/call off']
+    .forEach(h => head.appendChild(el('th', '', h)));
+  const tb = table.createTBody();
+  const yes = v => (v ? 'succeeded' : 'failed');
+  EP.forEach(e => {
+    const r = tb.insertRow();
+    if (e.ok.ON !== e.ok.NOGEN) r.className = 'changed';
+    [D.suites[e.suite].label, e.task + 1, e.init + 1, yes(e.ok.ON), yes(e.ok.NOGEN), yes(e.ok.ON2),
+      e.steps.ON, e.steps.NOGEN, e.spc.ON2.toFixed(2), e.spc.NOGEN.toFixed(2)].forEach(v => { r.insertCell().textContent = v; });
+  });
+
+  $('footer').append('Built from ' + (N * 4) + ' episode records (four runs of ' + N + ' episodes) by extract.py into data.js. ' +
+    'Rows in bold in the table changed outcome between depth on and depth off. Task and starting-state numbers count from 1. Paper’s reported per-suite rates: MolmoAct2, ',
+    Object.assign(el('a', '', 'arXiv 2605.02881'), { href: 'https://arxiv.org/abs/2605.02881' }), ', Table 8.');
+
+  /* ---------- the opening sequence ---------- */
+  let flipped = false, seen = false;
+  const growOff = () => {
+    $('barOff').style.width = barW(med.NOGEN);
+    setTimeout(() => $('valOff').classList.remove('pending'), reduce ? 0 : 500);
+  };
+  new IntersectionObserver((entries, obs) => {
+    if (!entries.some(en => en.isIntersecting)) return;
+    obs.disconnect();
+    seen = true;
+    $('barOn').style.width = barW(med.ON2);
+    if (flipped) setTimeout(growOff, reduce ? 0 : 700);
+  }, { threshold: 0.5 }).observe(document.querySelector('.bars'));
+
+  setMode(null, false);
+  if (reduce) {
+    flipped = true;
+    $('scoreB').classList.remove('pending');
+    $('legend').classList.remove('pending');
+    setMode('NOGEN', false);
+    if (seen) growOff();
+    return;
+  }
+  cells.forEach((c, i) => {
+    const e = EP[i];
+    c.style.setProperty('--d', (120 + (e.suite * 5 + e.init) * 26 + e.task * 16) + 'ms');
+    c.classList.add('appear');
+  });
+  setTimeout(() => {
+    cells.forEach(c => c.style.removeProperty('--tdur'));
+    setMode('NOGEN', true);
+    flipped = true;
+    $('scoreB').classList.remove('pending');
+    $('legend').classList.remove('pending');
+    if (seen) growOff();
+  }, 2100);
+})();
+</script>
+</body>
+</html>
