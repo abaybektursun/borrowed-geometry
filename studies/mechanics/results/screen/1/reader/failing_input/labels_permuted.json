@@ -1,0 +1,1684 @@
+{
+ "mode": "failing input: labels permuted over the answered ids, seed 0",
+ "bank_families_sha256": "4d71a6da452c85c6985d70af244d6992c4b723f11237d76671a68ff8f09a45d6",
+ "bank": "studies/mechanics/results/screen/1",
+ "floors_mode": "frozen",
+ "gate_coh": {
+  "same_doc": {
+   "constructed": "coherent",
+   "n": 30,
+   "labelled_as_constructed": 7,
+   "declined": 0,
+   "share": 0.23333333333333334,
+   "pass": false,
+   "counts": {
+    "mixed": 23,
+    "coherent": 7
+   }
+  },
+  "mixed": {
+   "constructed": "mixed",
+   "n": 30,
+   "labelled_as_constructed": 27,
+   "declined": 0,
+   "share": 0.9,
+   "pass": true,
+   "counts": {
+    "mixed": 27,
+    "coherent": 3
+   }
+  },
+  "pass": false,
+  "rule": "at least 0.85 of the same_doc sets labelled coherent and 0.85 of the mixed sets labelled mixed, declines in the denominator"
+ },
+ "sets": [
+  {
+   "id": "judge:mech:000001",
+   "family": "position",
+   "set_id": "position:L10N3091+",
+   "pole": "L10N3091+",
+   "layer": 10,
+   "neuron": 3091,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000002",
+   "family": "random",
+   "set_id": "random:L13N5258+",
+   "pole": "L13N5258+",
+   "layer": 13,
+   "neuron": 5258,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000003",
+   "family": "position",
+   "set_id": "position:L10N10115+",
+   "pole": "L10N10115+",
+   "layer": 10,
+   "neuron": 10115,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000004",
+   "family": "induction",
+   "set_id": "induction:L11N8668+",
+   "pole": "L11N8668+",
+   "layer": 11,
+   "neuron": 8668,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000005",
+   "family": "induction",
+   "set_id": "induction:L11N4683+",
+   "pole": "L11N4683+",
+   "layer": 11,
+   "neuron": 4683,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000006",
+   "family": "induction",
+   "set_id": "induction:L17N1113+",
+   "pole": "L17N1113+",
+   "layer": 17,
+   "neuron": 1113,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000007",
+   "family": "random",
+   "set_id": "random:L10N655-",
+   "pole": "L10N655-",
+   "layer": 10,
+   "neuron": 655,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000009",
+   "family": "random",
+   "set_id": "random:L12N4994+",
+   "pole": "L12N4994+",
+   "layer": 12,
+   "neuron": 4994,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000011",
+   "family": "position",
+   "set_id": "position:L13N7598-",
+   "pole": "L13N7598-",
+   "layer": 13,
+   "neuron": 7598,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000013",
+   "family": "random",
+   "set_id": "random:L14N5396-",
+   "pole": "L14N5396-",
+   "layer": 14,
+   "neuron": 5396,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000015",
+   "family": "position",
+   "set_id": "position:L12N4665+",
+   "pole": "L12N4665+",
+   "layer": 12,
+   "neuron": 4665,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000016",
+   "family": "random",
+   "set_id": "random:L09N2057+",
+   "pole": "L09N2057+",
+   "layer": 9,
+   "neuron": 2057,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000017",
+   "family": "position",
+   "set_id": "position:L11N10338+",
+   "pole": "L11N10338+",
+   "layer": 11,
+   "neuron": 10338,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000018",
+   "family": "position",
+   "set_id": "position:L17N1256-",
+   "pole": "L17N1256-",
+   "layer": 17,
+   "neuron": 1256,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000019",
+   "family": "induction",
+   "set_id": "induction:L13N4503+",
+   "pole": "L13N4503+",
+   "layer": 13,
+   "neuron": 4503,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000023",
+   "family": "random",
+   "set_id": "random:L15N7849-",
+   "pole": "L15N7849-",
+   "layer": 15,
+   "neuron": 7849,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000025",
+   "family": "induction",
+   "set_id": "induction:L12N2586-",
+   "pole": "L12N2586-",
+   "layer": 12,
+   "neuron": 2586,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000026",
+   "family": "random",
+   "set_id": "random:L19N8156+",
+   "pole": "L19N8156+",
+   "layer": 19,
+   "neuron": 8156,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000027",
+   "family": "induction",
+   "set_id": "induction:L13N970+",
+   "pole": "L13N970+",
+   "layer": 13,
+   "neuron": 970,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000028",
+   "family": "position",
+   "set_id": "position:L01N6158-",
+   "pole": "L01N6158-",
+   "layer": 1,
+   "neuron": 6158,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000029",
+   "family": "induction",
+   "set_id": "induction:L10N4927+",
+   "pole": "L10N4927+",
+   "layer": 10,
+   "neuron": 4927,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000030",
+   "family": "induction",
+   "set_id": "induction:L31N2543-",
+   "pole": "L31N2543-",
+   "layer": 31,
+   "neuron": 2543,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000031",
+   "family": "induction",
+   "set_id": "induction:L10N193+",
+   "pole": "L10N193+",
+   "layer": 10,
+   "neuron": 193,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000034",
+   "family": "induction",
+   "set_id": "induction:L09N9417+",
+   "pole": "L09N9417+",
+   "layer": 9,
+   "neuron": 9417,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000036",
+   "family": "position",
+   "set_id": "position:L09N4648-",
+   "pole": "L09N4648-",
+   "layer": 9,
+   "neuron": 4648,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000037",
+   "family": "random",
+   "set_id": "random:L14N3132+",
+   "pole": "L14N3132+",
+   "layer": 14,
+   "neuron": 3132,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000040",
+   "family": "position",
+   "set_id": "position:L11N10157+",
+   "pole": "L11N10157+",
+   "layer": 11,
+   "neuron": 10157,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000043",
+   "family": "induction",
+   "set_id": "induction:L10N9937-",
+   "pole": "L10N9937-",
+   "layer": 10,
+   "neuron": 9937,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000044",
+   "family": "random",
+   "set_id": "random:L15N9385-",
+   "pole": "L15N9385-",
+   "layer": 15,
+   "neuron": 9385,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000045",
+   "family": "random",
+   "set_id": "random:L15N3338+",
+   "pole": "L15N3338+",
+   "layer": 15,
+   "neuron": 3338,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000047",
+   "family": "induction",
+   "set_id": "induction:L10N6381-",
+   "pole": "L10N6381-",
+   "layer": 10,
+   "neuron": 6381,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000048",
+   "family": "position",
+   "set_id": "position:L03N1163-",
+   "pole": "L03N1163-",
+   "layer": 3,
+   "neuron": 1163,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000049",
+   "family": "position",
+   "set_id": "position:L13N8846+",
+   "pole": "L13N8846+",
+   "layer": 13,
+   "neuron": 8846,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000050",
+   "family": "random",
+   "set_id": "random:L12N8081+",
+   "pole": "L12N8081+",
+   "layer": 12,
+   "neuron": 8081,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000051",
+   "family": "induction",
+   "set_id": "induction:L14N10467+",
+   "pole": "L14N10467+",
+   "layer": 14,
+   "neuron": 10467,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000052",
+   "family": "position",
+   "set_id": "position:L00N4371+",
+   "pole": "L00N4371+",
+   "layer": 0,
+   "neuron": 4371,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000053",
+   "family": "position",
+   "set_id": "position:L06N1219-",
+   "pole": "L06N1219-",
+   "layer": 6,
+   "neuron": 1219,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000054",
+   "family": "random",
+   "set_id": "random:L11N7825-",
+   "pole": "L11N7825-",
+   "layer": 11,
+   "neuron": 7825,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000056",
+   "family": "induction",
+   "set_id": "induction:L15N3287-",
+   "pole": "L15N3287-",
+   "layer": 15,
+   "neuron": 3287,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000057",
+   "family": "induction",
+   "set_id": "induction:L09N6550+",
+   "pole": "L09N6550+",
+   "layer": 9,
+   "neuron": 6550,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000058",
+   "family": "induction",
+   "set_id": "induction:L14N2028+",
+   "pole": "L14N2028+",
+   "layer": 14,
+   "neuron": 2028,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000059",
+   "family": "position",
+   "set_id": "position:L01N1074+",
+   "pole": "L01N1074+",
+   "layer": 1,
+   "neuron": 1074,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000062",
+   "family": "random",
+   "set_id": "random:L17N2875-",
+   "pole": "L17N2875-",
+   "layer": 17,
+   "neuron": 2875,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000063",
+   "family": "position",
+   "set_id": "position:L00N1717+",
+   "pole": "L00N1717+",
+   "layer": 0,
+   "neuron": 1717,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000064",
+   "family": "position",
+   "set_id": "position:L00N10009+",
+   "pole": "L00N10009+",
+   "layer": 0,
+   "neuron": 10009,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000065",
+   "family": "random",
+   "set_id": "random:L19N8294+",
+   "pole": "L19N8294+",
+   "layer": 19,
+   "neuron": 8294,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000066",
+   "family": "induction",
+   "set_id": "induction:L14N844+",
+   "pole": "L14N844+",
+   "layer": 14,
+   "neuron": 844,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000068",
+   "family": "induction",
+   "set_id": "induction:L09N9160+",
+   "pole": "L09N9160+",
+   "layer": 9,
+   "neuron": 9160,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000069",
+   "family": "random",
+   "set_id": "random:L10N5699-",
+   "pole": "L10N5699-",
+   "layer": 10,
+   "neuron": 5699,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000070",
+   "family": "position",
+   "set_id": "position:L01N9304-",
+   "pole": "L01N9304-",
+   "layer": 1,
+   "neuron": 9304,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000071",
+   "family": "position",
+   "set_id": "position:L04N431+",
+   "pole": "L04N431+",
+   "layer": 4,
+   "neuron": 431,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000073",
+   "family": "induction",
+   "set_id": "induction:L15N613+",
+   "pole": "L15N613+",
+   "layer": 15,
+   "neuron": 613,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000074",
+   "family": "random",
+   "set_id": "random:L12N9434-",
+   "pole": "L12N9434-",
+   "layer": 12,
+   "neuron": 9434,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000075",
+   "family": "position",
+   "set_id": "position:L10N9797+",
+   "pole": "L10N9797+",
+   "layer": 10,
+   "neuron": 9797,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000076",
+   "family": "induction",
+   "set_id": "induction:L11N4136+",
+   "pole": "L11N4136+",
+   "layer": 11,
+   "neuron": 4136,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000077",
+   "family": "position",
+   "set_id": "position:L13N10518+",
+   "pole": "L13N10518+",
+   "layer": 13,
+   "neuron": 10518,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000078",
+   "family": "position",
+   "set_id": "position:L13N397+",
+   "pole": "L13N397+",
+   "layer": 13,
+   "neuron": 397,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000079",
+   "family": "random",
+   "set_id": "random:L17N1164+",
+   "pole": "L17N1164+",
+   "layer": 17,
+   "neuron": 1164,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000080",
+   "family": "random",
+   "set_id": "random:L09N4116-",
+   "pole": "L09N4116-",
+   "layer": 9,
+   "neuron": 4116,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000081",
+   "family": "position",
+   "set_id": "position:L07N4037+",
+   "pole": "L07N4037+",
+   "layer": 7,
+   "neuron": 4037,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000082",
+   "family": "induction",
+   "set_id": "induction:L13N8078+",
+   "pole": "L13N8078+",
+   "layer": 13,
+   "neuron": 8078,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000083",
+   "family": "induction",
+   "set_id": "induction:L15N3409+",
+   "pole": "L15N3409+",
+   "layer": 15,
+   "neuron": 3409,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000084",
+   "family": "induction",
+   "set_id": "induction:L08N10704+",
+   "pole": "L08N10704+",
+   "layer": 8,
+   "neuron": 10704,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000085",
+   "family": "random",
+   "set_id": "random:L10N10304+",
+   "pole": "L10N10304+",
+   "layer": 10,
+   "neuron": 10304,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000086",
+   "family": "random",
+   "set_id": "random:L08N1441+",
+   "pole": "L08N1441+",
+   "layer": 8,
+   "neuron": 1441,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000087",
+   "family": "position",
+   "set_id": "position:L13N7490-",
+   "pole": "L13N7490-",
+   "layer": 13,
+   "neuron": 7490,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000088",
+   "family": "position",
+   "set_id": "position:L08N99-",
+   "pole": "L08N99-",
+   "layer": 8,
+   "neuron": 99,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000089",
+   "family": "position",
+   "set_id": "position:L07N9204+",
+   "pole": "L07N9204+",
+   "layer": 7,
+   "neuron": 9204,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000090",
+   "family": "induction",
+   "set_id": "induction:L11N7426+",
+   "pole": "L11N7426+",
+   "layer": 11,
+   "neuron": 7426,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000091",
+   "family": "position",
+   "set_id": "position:L10N2979-",
+   "pole": "L10N2979-",
+   "layer": 10,
+   "neuron": 2979,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000093",
+   "family": "random",
+   "set_id": "random:L11N4455+",
+   "pole": "L11N4455+",
+   "layer": 11,
+   "neuron": 4455,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000094",
+   "family": "induction",
+   "set_id": "induction:L11N6390+",
+   "pole": "L11N6390+",
+   "layer": 11,
+   "neuron": 6390,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000095",
+   "family": "random",
+   "set_id": "random:L10N4917-",
+   "pole": "L10N4917-",
+   "layer": 10,
+   "neuron": 4917,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000097",
+   "family": "position",
+   "set_id": "position:L10N806+",
+   "pole": "L10N806+",
+   "layer": 10,
+   "neuron": 806,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000098",
+   "family": "random",
+   "set_id": "random:L12N4385-",
+   "pole": "L12N4385-",
+   "layer": 12,
+   "neuron": 4385,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000099",
+   "family": "induction",
+   "set_id": "induction:L12N3440-",
+   "pole": "L12N3440-",
+   "layer": 12,
+   "neuron": 3440,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000102",
+   "family": "induction",
+   "set_id": "induction:L10N2099+",
+   "pole": "L10N2099+",
+   "layer": 10,
+   "neuron": 2099,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000103",
+   "family": "induction",
+   "set_id": "induction:L12N7539+",
+   "pole": "L12N7539+",
+   "layer": 12,
+   "neuron": 7539,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000105",
+   "family": "induction",
+   "set_id": "induction:L29N2427-",
+   "pole": "L29N2427-",
+   "layer": 29,
+   "neuron": 2427,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000106",
+   "family": "induction",
+   "set_id": "induction:L14N4623-",
+   "pole": "L14N4623-",
+   "layer": 14,
+   "neuron": 4623,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000107",
+   "family": "position",
+   "set_id": "position:L03N5603-",
+   "pole": "L03N5603-",
+   "layer": 3,
+   "neuron": 5603,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000108",
+   "family": "induction",
+   "set_id": "induction:L11N4967-",
+   "pole": "L11N4967-",
+   "layer": 11,
+   "neuron": 4967,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000112",
+   "family": "position",
+   "set_id": "position:L09N2196+",
+   "pole": "L09N2196+",
+   "layer": 9,
+   "neuron": 2196,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000113",
+   "family": "random",
+   "set_id": "random:L09N4313+",
+   "pole": "L09N4313+",
+   "layer": 9,
+   "neuron": 4313,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000114",
+   "family": "position",
+   "set_id": "position:L11N3091-",
+   "pole": "L11N3091-",
+   "layer": 11,
+   "neuron": 3091,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000115",
+   "family": "random",
+   "set_id": "random:L10N1603-",
+   "pole": "L10N1603-",
+   "layer": 10,
+   "neuron": 1603,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000116",
+   "family": "random",
+   "set_id": "random:L10N8766+",
+   "pole": "L10N8766+",
+   "layer": 10,
+   "neuron": 8766,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000117",
+   "family": "position",
+   "set_id": "position:L13N4517-",
+   "pole": "L13N4517-",
+   "layer": 13,
+   "neuron": 4517,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000119",
+   "family": "induction",
+   "set_id": "induction:L10N9213+",
+   "pole": "L10N9213+",
+   "layer": 10,
+   "neuron": 9213,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000120",
+   "family": "induction",
+   "set_id": "induction:L12N10523-",
+   "pole": "L12N10523-",
+   "layer": 12,
+   "neuron": 10523,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000122",
+   "family": "induction",
+   "set_id": "induction:L09N9558+",
+   "pole": "L09N9558+",
+   "layer": 9,
+   "neuron": 9558,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000123",
+   "family": "position",
+   "set_id": "position:L11N3630-",
+   "pole": "L11N3630-",
+   "layer": 11,
+   "neuron": 3630,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000125",
+   "family": "position",
+   "set_id": "position:L10N9925+",
+   "pole": "L10N9925+",
+   "layer": 10,
+   "neuron": 9925,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000128",
+   "family": "induction",
+   "set_id": "induction:L12N6288-",
+   "pole": "L12N6288-",
+   "layer": 12,
+   "neuron": 6288,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000129",
+   "family": "random",
+   "set_id": "random:L10N160-",
+   "pole": "L10N160-",
+   "layer": 10,
+   "neuron": 160,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000130",
+   "family": "random",
+   "set_id": "random:L11N7089+",
+   "pole": "L11N7089+",
+   "layer": 11,
+   "neuron": 7089,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000131",
+   "family": "induction",
+   "set_id": "induction:L15N10213+",
+   "pole": "L15N10213+",
+   "layer": 15,
+   "neuron": 10213,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000132",
+   "family": "induction",
+   "set_id": "induction:L13N4367-",
+   "pole": "L13N4367-",
+   "layer": 13,
+   "neuron": 4367,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000133",
+   "family": "induction",
+   "set_id": "induction:L19N9946+",
+   "pole": "L19N9946+",
+   "layer": 19,
+   "neuron": 9946,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000134",
+   "family": "random",
+   "set_id": "random:L10N9573-",
+   "pole": "L10N9573-",
+   "layer": 10,
+   "neuron": 9573,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000136",
+   "family": "position",
+   "set_id": "position:L10N6353-",
+   "pole": "L10N6353-",
+   "layer": 10,
+   "neuron": 6353,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000137",
+   "family": "random",
+   "set_id": "random:L09N6904+",
+   "pole": "L09N6904+",
+   "layer": 9,
+   "neuron": 6904,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000138",
+   "family": "position",
+   "set_id": "position:L03N7885-",
+   "pole": "L03N7885-",
+   "layer": 3,
+   "neuron": 7885,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000139",
+   "family": "induction",
+   "set_id": "induction:L10N3687+",
+   "pole": "L10N3687+",
+   "layer": 10,
+   "neuron": 3687,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000141",
+   "family": "induction",
+   "set_id": "induction:L08N7819+",
+   "pole": "L08N7819+",
+   "layer": 8,
+   "neuron": 7819,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000142",
+   "family": "induction",
+   "set_id": "induction:L10N4746-",
+   "pole": "L10N4746-",
+   "layer": 10,
+   "neuron": 4746,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000143",
+   "family": "position",
+   "set_id": "position:L12N6973-",
+   "pole": "L12N6973-",
+   "layer": 12,
+   "neuron": 6973,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000144",
+   "family": "random",
+   "set_id": "random:L15N8360-",
+   "pole": "L15N8360-",
+   "layer": 15,
+   "neuron": 8360,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000146",
+   "family": "random",
+   "set_id": "random:L13N4128+",
+   "pole": "L13N4128+",
+   "layer": 13,
+   "neuron": 4128,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000148",
+   "family": "random",
+   "set_id": "random:L11N3544-",
+   "pole": "L11N3544-",
+   "layer": 11,
+   "neuron": 3544,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000149",
+   "family": "random",
+   "set_id": "random:L14N2115-",
+   "pole": "L14N2115-",
+   "layer": 14,
+   "neuron": 2115,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000150",
+   "family": "random",
+   "set_id": "random:L09N3978+",
+   "pole": "L09N3978+",
+   "layer": 9,
+   "neuron": 3978,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000151",
+   "family": "random",
+   "set_id": "random:L08N1637+",
+   "pole": "L08N1637+",
+   "layer": 8,
+   "neuron": 1637,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000152",
+   "family": "random",
+   "set_id": "random:L11N6364+",
+   "pole": "L11N6364+",
+   "layer": 11,
+   "neuron": 6364,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000153",
+   "family": "position",
+   "set_id": "position:L14N4318-",
+   "pole": "L14N4318-",
+   "layer": 14,
+   "neuron": 4318,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000154",
+   "family": "induction",
+   "set_id": "induction:L09N2370-",
+   "pole": "L09N2370-",
+   "layer": 9,
+   "neuron": 2370,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000155",
+   "family": "position",
+   "set_id": "position:L07N1088-",
+   "pole": "L07N1088-",
+   "layer": 7,
+   "neuron": 1088,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000156",
+   "family": "position",
+   "set_id": "position:L05N3292-",
+   "pole": "L05N3292-",
+   "layer": 5,
+   "neuron": 3292,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000158",
+   "family": "position",
+   "set_id": "position:L10N3728-",
+   "pole": "L10N3728-",
+   "layer": 10,
+   "neuron": 3728,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000159",
+   "family": "induction",
+   "set_id": "induction:L13N7969-",
+   "pole": "L13N7969-",
+   "layer": 13,
+   "neuron": 7969,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000160",
+   "family": "induction",
+   "set_id": "induction:L17N7295+",
+   "pole": "L17N7295+",
+   "layer": 17,
+   "neuron": 7295,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000161",
+   "family": "position",
+   "set_id": "position:L12N9272+",
+   "pole": "L12N9272+",
+   "layer": 12,
+   "neuron": 9272,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000162",
+   "family": "induction",
+   "set_id": "induction:L14N2139+",
+   "pole": "L14N2139+",
+   "layer": 14,
+   "neuron": 2139,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000163",
+   "family": "induction",
+   "set_id": "induction:L10N3650+",
+   "pole": "L10N3650+",
+   "layer": 10,
+   "neuron": 3650,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000164",
+   "family": "position",
+   "set_id": "position:L10N2776-",
+   "pole": "L10N2776-",
+   "layer": 10,
+   "neuron": 2776,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000165",
+   "family": "random",
+   "set_id": "random:L13N9175+",
+   "pole": "L13N9175+",
+   "layer": 13,
+   "neuron": 9175,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000166",
+   "family": "induction",
+   "set_id": "induction:L11N5594+",
+   "pole": "L11N5594+",
+   "layer": 11,
+   "neuron": 5594,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000167",
+   "family": "induction",
+   "set_id": "induction:L10N6438-",
+   "pole": "L10N6438-",
+   "layer": 10,
+   "neuron": 6438,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000168",
+   "family": "induction",
+   "set_id": "induction:L16N110+",
+   "pole": "L16N110+",
+   "layer": 16,
+   "neuron": 110,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000172",
+   "family": "position",
+   "set_id": "position:L01N10564-",
+   "pole": "L01N10564-",
+   "layer": 1,
+   "neuron": 10564,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000175",
+   "family": "position",
+   "set_id": "position:L05N3417-",
+   "pole": "L05N3417-",
+   "layer": 5,
+   "neuron": 3417,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000176",
+   "family": "position",
+   "set_id": "position:L03N483+",
+   "pole": "L03N483+",
+   "layer": 3,
+   "neuron": 483,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000178",
+   "family": "random",
+   "set_id": "random:L13N8044-",
+   "pole": "L13N8044-",
+   "layer": 13,
+   "neuron": 8044,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000179",
+   "family": "random",
+   "set_id": "random:L10N8776-",
+   "pole": "L10N8776-",
+   "layer": 10,
+   "neuron": 8776,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000180",
+   "family": "random",
+   "set_id": "random:L14N5376-",
+   "pole": "L14N5376-",
+   "layer": 14,
+   "neuron": 5376,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000182",
+   "family": "random",
+   "set_id": "random:L13N7977-",
+   "pole": "L13N7977-",
+   "layer": 13,
+   "neuron": 7977,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000183",
+   "family": "position",
+   "set_id": "position:L09N1895+",
+   "pole": "L09N1895+",
+   "layer": 9,
+   "neuron": 1895,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000184",
+   "family": "position",
+   "set_id": "position:L01N7137-",
+   "pole": "L01N7137-",
+   "layer": 1,
+   "neuron": 7137,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000185",
+   "family": "random",
+   "set_id": "random:L14N1976+",
+   "pole": "L14N1976+",
+   "layer": 14,
+   "neuron": 1976,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000186",
+   "family": "induction",
+   "set_id": "induction:L19N3849+",
+   "pole": "L19N3849+",
+   "layer": 19,
+   "neuron": 3849,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000187",
+   "family": "random",
+   "set_id": "random:L11N5263+",
+   "pole": "L11N5263+",
+   "layer": 11,
+   "neuron": 5263,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000188",
+   "family": "random",
+   "set_id": "random:L16N5954+",
+   "pole": "L16N5954+",
+   "layer": 16,
+   "neuron": 5954,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000189",
+   "family": "random",
+   "set_id": "random:L08N10773+",
+   "pole": "L08N10773+",
+   "layer": 8,
+   "neuron": 10773,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000190",
+   "family": "position",
+   "set_id": "position:L03N1581+",
+   "pole": "L03N1581+",
+   "layer": 3,
+   "neuron": 1581,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000191",
+   "family": "induction",
+   "set_id": "induction:L08N9447+",
+   "pole": "L08N9447+",
+   "layer": 8,
+   "neuron": 9447,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000192",
+   "family": "random",
+   "set_id": "random:L11N1730+",
+   "pole": "L11N1730+",
+   "layer": 11,
+   "neuron": 1730,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000193",
+   "family": "random",
+   "set_id": "random:L31N10031+",
+   "pole": "L31N10031+",
+   "layer": 31,
+   "neuron": 10031,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000194",
+   "family": "random",
+   "set_id": "random:L09N9861+",
+   "pole": "L09N9861+",
+   "layer": 9,
+   "neuron": 9861,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000195",
+   "family": "position",
+   "set_id": "position:L07N6069-",
+   "pole": "L07N6069-",
+   "layer": 7,
+   "neuron": 6069,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000196",
+   "family": "position",
+   "set_id": "position:L00N6325+",
+   "pole": "L00N6325+",
+   "layer": 0,
+   "neuron": 6325,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000197",
+   "family": "position",
+   "set_id": "position:L09N5339-",
+   "pole": "L09N5339-",
+   "layer": 9,
+   "neuron": 5339,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000198",
+   "family": "random",
+   "set_id": "random:L09N7439-",
+   "pole": "L09N7439-",
+   "layer": 9,
+   "neuron": 7439,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000199",
+   "family": "position",
+   "set_id": "position:L04N6828-",
+   "pole": "L04N6828-",
+   "layer": 4,
+   "neuron": 6828,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000202",
+   "family": "random",
+   "set_id": "random:L10N10627+",
+   "pole": "L10N10627+",
+   "layer": 10,
+   "neuron": 10627,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000203",
+   "family": "position",
+   "set_id": "position:L18N3086+",
+   "pole": "L18N3086+",
+   "layer": 18,
+   "neuron": 3086,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000207",
+   "family": "position",
+   "set_id": "position:L00N4281-",
+   "pole": "L00N4281-",
+   "layer": 0,
+   "neuron": 4281,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000208",
+   "family": "induction",
+   "set_id": "induction:L12N5634+",
+   "pole": "L12N5634+",
+   "layer": 12,
+   "neuron": 5634,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000209",
+   "family": "random",
+   "set_id": "random:L16N8507-",
+   "pole": "L16N8507-",
+   "layer": 16,
+   "neuron": 8507,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000212",
+   "family": "induction",
+   "set_id": "induction:L13N3162+",
+   "pole": "L13N3162+",
+   "layer": 13,
+   "neuron": 3162,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000213",
+   "family": "position",
+   "set_id": "position:L10N7266+",
+   "pole": "L10N7266+",
+   "layer": 10,
+   "neuron": 7266,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000214",
+   "family": "induction",
+   "set_id": "induction:L11N985+",
+   "pole": "L11N985+",
+   "layer": 11,
+   "neuron": 985,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000215",
+   "family": "random",
+   "set_id": "random:L11N6447-",
+   "pole": "L11N6447-",
+   "layer": 11,
+   "neuron": 6447,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000216",
+   "family": "random",
+   "set_id": "random:L10N3190+",
+   "pole": "L10N3190+",
+   "layer": 10,
+   "neuron": 3190,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000218",
+   "family": "random",
+   "set_id": "random:L13N2871+",
+   "pole": "L13N2871+",
+   "layer": 13,
+   "neuron": 2871,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000219",
+   "family": "position",
+   "set_id": "position:L08N9760-",
+   "pole": "L08N9760-",
+   "layer": 8,
+   "neuron": 9760,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000220",
+   "family": "position",
+   "set_id": "position:L00N1332-",
+   "pole": "L00N1332-",
+   "layer": 0,
+   "neuron": 1332,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000221",
+   "family": "random",
+   "set_id": "random:L12N2221+",
+   "pole": "L12N2221+",
+   "layer": 12,
+   "neuron": 2221,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000222",
+   "family": "induction",
+   "set_id": "induction:L09N4350-",
+   "pole": "L09N4350-",
+   "layer": 9,
+   "neuron": 4350,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000224",
+   "family": "induction",
+   "set_id": "induction:L10N10108-",
+   "pole": "L10N10108-",
+   "layer": 10,
+   "neuron": 10108,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000225",
+   "family": "induction",
+   "set_id": "induction:L14N8542+",
+   "pole": "L14N8542+",
+   "layer": 14,
+   "neuron": 8542,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000226",
+   "family": "position",
+   "set_id": "position:L16N4333+",
+   "pole": "L16N4333+",
+   "layer": 16,
+   "neuron": 4333,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000228",
+   "family": "induction",
+   "set_id": "induction:L09N7838+",
+   "pole": "L09N7838+",
+   "layer": 9,
+   "neuron": 7838,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000229",
+   "family": "induction",
+   "set_id": "induction:L14N7359+",
+   "pole": "L14N7359+",
+   "layer": 14,
+   "neuron": 7359,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000230",
+   "family": "position",
+   "set_id": "position:L01N8697+",
+   "pole": "L01N8697+",
+   "layer": 1,
+   "neuron": 8697,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000231",
+   "family": "random",
+   "set_id": "random:L29N10116-",
+   "pole": "L29N10116-",
+   "layer": 29,
+   "neuron": 10116,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000233",
+   "family": "position",
+   "set_id": "position:L16N5077+",
+   "pole": "L16N5077+",
+   "layer": 16,
+   "neuron": 5077,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000234",
+   "family": "random",
+   "set_id": "random:L14N2709-",
+   "pole": "L14N2709-",
+   "layer": 14,
+   "neuron": 2709,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000237",
+   "family": "induction",
+   "set_id": "induction:L16N6047+",
+   "pole": "L16N6047+",
+   "layer": 16,
+   "neuron": 6047,
+   "label": "coherent"
+  },
+  {
+   "id": "judge:mech:000238",
+   "family": "random",
+   "set_id": "random:L14N4866+",
+   "pole": "L14N4866+",
+   "layer": 14,
+   "neuron": 4866,
+   "label": "mixed"
+  },
+  {
+   "id": "judge:mech:000239",
+   "family": "random",
+   "set_id": "random:L12N502+",
+   "pole": "L12N502+",
+   "layer": 12,
+   "neuron": 502,
+   "label": "mixed"
+  }
+ ],
+ "labels_by_family": {
+  "induction": {
+   "mixed": 52,
+   "coherent": 8
+  },
+  "position": {
+   "mixed": 47,
+   "coherent": 13
+  },
+  "unexpected": {},
+  "random": {
+   "coherent": 11,
+   "mixed": 49
+  }
+ },
+ "n_declined_real": 0,
+ "n_answered": 240,
+ "n_declined": 0,
+ "artifacts_sha256": {
+  "studies/mechanics/results/screen/1/reader/keys/mech-coherence.jsonl": "3ca6b4c59ac3a2109008f265aeeccee4ecfb971ee00047821687974cb7e4ce09",
+  "studies/mechanics/results/screen/1/reader/explain/responses/mech-coherence.jsonl": "d27d7dd20824e762d94a8466376b0d996300e0c26e2a2852f4956591554eb1bd",
+  "studies/mechanics/results/screen/1/reader/explain/responses/mech-coherence.declined.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "studies/mechanics/results/screen/1/reader/manifest.json": "a08ba338d660015f0aae472d50ab5ba5d5e35ce7de9ce9c5148e2988a6527ba6"
+ },
+ "models": [
+  "claude-sonnet-5-5"
+ ],
+ "script_sha256": "e6845390e55c8c243ccab61c145d4dfe0bc805d1779692ed4e2740ada2d23db4"
+}

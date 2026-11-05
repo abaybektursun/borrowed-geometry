@@ -474,5 +474,33 @@
     },
     "unbilled_loading_hours": 0.052,
     "billing_source": "vastai show invoices-v1 --charges (2026-10-27)"
+  },
+  {
+    "rental": "neuronshow_probe",
+    "session": "neuronshow",
+    "instance_id": 57920512,
+    "offer_id": "57510883",
+    "machine_id": 137572,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-10-27T05:12:00Z",
+    "status": "done",
+    "realized_usd": null,
+    "load_min": 4.6,
+    "host_verdict": "clean"
+  },
+  {
+    "rental": "neuronshow_manual_20261027_s3",
+    "session": "neuronshow",
+    "instance_id": 57941273,
+    "offer_id": 56735572,
+    "machine_id": 98453,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1",
+    "interruptible_bid": null,
+    "auto_respawn": true,
+    "created_utc": "2026-10-27T09:07:17Z",
+    "status": "open",
+    "realized_usd": null
   }
 ]
