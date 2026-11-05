@@ -14,9 +14,11 @@ generate(prompt_token_ids=...) call for vLLM 0.11.0; the number of converted cal
 First a path check (A18 condition 3 and A19, not a gate): the same command with --limit 20 into <out>/olmes_limit20; it must exit 0,
 give 20 scored rows per subject and log at least one shim call with n_prompts >= 2 (batched calls reached vLLM), and the reader and
 the rescorer must run on it; its score is not read against 40.0. If it fails, the step stops (exit 4) before the full task.
-Then the projection gate (A19): projected full-task seconds = path-check wall seconds / path-check generations x full-task
-generations (5,000 problems x 4 repeats = 20,000). The step parks (status "parked", the PARKED marker, exit 0) before the full task
-when the projection exceeds 85 % of the minutes left, i.e. the allowance minus the launch's elapsed time (n13_plan.launch_t0).
+Then the projection gate (A19, revised 2026-11-05): from the path check's shim log, T = 20,000 x output tokens / 560 (the full
+task's output tokens; 20,000 = 5,000 problems x 4 repeats), r = output tokens / generation seconds (the summed time inside vLLM's
+generate), F = path-check wall seconds - generation seconds (olmes start-up and per-subject set-up and scoring, carried over unchanged);
+projected = F + T / r. The step parks (status "parked", the PARKED marker, exit 0) before the full task when the projection exceeds
+85 % of the minutes left, i.e. the allowance minus the job's elapsed time on the instance (n13_plan.launch_t0).
 While olmes runs, out/metrics.json is rewritten every 60 s (elapsed, olmes files written). Then:
   - read_primary: the aggregate task minerva_math::olmes:n4:v2 in metrics-all.jsonl, field primary_score (= primary_score_macro over the
     7 subjects); pass_at_1_micro is recorded and never read as the score; a directory without the aggregate primary_score stops the job;
@@ -249,20 +251,33 @@ def write(out: pathlib.Path, m: dict):
 
 
 def shim_calls(log: pathlib.Path) -> dict:
+    """The shim's log (one line per converted LLM.generate call): calls, prompts, the largest call, and (A19 revision) generate_s, the
+    summed t_end - t_start of the calls, and output_tokens, the summed len(token_ids) of every returned completion."""
     lines = [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
     return {"log": str(log), "calls": len(lines), "prompts": sum(x["n_prompts"] for x in lines),
-            "max_n_prompts": max((x["n_prompts"] for x in lines), default=0)}
+            "max_n_prompts": max((x["n_prompts"] for x in lines), default=0),
+            "generate_s": sum(x["t_end"] - x["t_start"] for x in lines), "output_tokens": sum(x["output_tokens"] for x in lines)}
 
 
-def project(wall_s: float, generations: int, allowance_min, elapsed_min: float) -> dict:
-    """A19 projection gate: the full task's seconds at the path check's seconds per generation. It parks when the projection exceeds
-    MARGIN x (allowance - elapsed). Without an allowance it is recorded and never parks."""
-    full_s = wall_s / generations * FULL_GENERATIONS
+def project(wall_s: float, generate_s: float, tokens: int, generations: int, allowance_min, elapsed_min: float) -> dict:
+    """A19 projection gate, revised 2026-11-05. From the path check: T = FULL_GENERATIONS x tokens / generations, the full task's
+    output tokens at the path check's mean length; r = tokens / generate_s, output tokens per second inside vLLM's generate;
+    F = wall_s - generate_s, the olmes start-up and the per-subject set-up and scoring, carried over unchanged. projected = F + T / r.
+    T / r equals (FULL_GENERATIONS / generations) x generate_s: the token count cancels, so the decision reads generate_s and F.
+    r is measured at 80 prompts per call and is below the full task's rate (thousands per call, up to 256 running), so the projection
+    errs toward parking. It parks when projected > MARGIN x (allowance - elapsed). Without an allowance it is recorded and never parks."""
+    assert 0 < generate_s <= wall_s, f"generation seconds {generate_s} outside (0, wall {wall_s}]: the timing is broken"
+    T = FULL_GENERATIONS * tokens / generations
+    r = tokens / generate_s
+    F = wall_s - generate_s
+    full_s = F + T / r
     left = None if allowance_min is None else allowance_min - elapsed_min
-    return {"rule": f"park when projected_full_min > {MARGIN} x (allowance_min - elapsed_min)", "path_check_wall_s": wall_s,
-            "path_check_generations": generations, "full_generations": FULL_GENERATIONS, "projected_full_s": full_s,
-            "projected_full_min": full_s / 60, "allowance_min": allowance_min, "elapsed_min": elapsed_min, "left_min": left,
-            "fits_min": None if left is None else MARGIN * left, "parked": bool(left is not None and full_s / 60 > MARGIN * left)}
+    return {"rule": f"park when projected_full_min > {MARGIN} x (allowance_min - elapsed_min); projected = F + T / r",
+            "path_check_wall_s": wall_s, "path_check_generate_s": generate_s, "path_check_output_tokens": tokens,
+            "path_check_generations": generations, "full_generations": FULL_GENERATIONS, "T_full_output_tokens": T, "r_tokens_per_s": r,
+            "F_fixed_s": F, "projected_full_s": full_s, "projected_full_min": full_s / 60, "allowance_min": allowance_min,
+            "elapsed_min": elapsed_min, "left_min": left, "fits_min": None if left is None else MARGIN * left,
+            "parked": bool(left is not None and full_s / 60 > MARGIN * left)}
 
 
 def scored_rows(olmes_dir) -> dict:
@@ -334,10 +349,12 @@ def run(a, olmes_cmd=None, rescore_py=None) -> int:
           f"prompts), {pc['elapsed_s']} s, primary_score {pc['read']['primary_score']:.4f} (not read against {TARGET})", flush=True)
 
     # the projection gate (A19): decided here, before the full task
-    pj = m["projection"] = project(pc["elapsed_s"], pc["shim"]["prompts"], a.allowance_min, (time.time() - P.launch_t0(out)) / 60)
+    sh = pc["shim"]
+    pj = m["projection"] = project(pc["elapsed_s"], sh["generate_s"], sh["output_tokens"], sh["prompts"], a.allowance_min,
+                                   (time.time() - P.launch_t0(out)) / 60)
     write(out, m)
-    print(f"PROJECTION: full task {pj['projected_full_min']:.1f} min at the path check's rate; fits in {pj['fits_min']} min; "
-          f"{'PARKED' if pj['parked'] else 'go'}", flush=True)
+    print(f"PROJECTION: full task {pj['projected_full_min']:.1f} min (F {pj['F_fixed_s']:.0f} s + T {pj['T_full_output_tokens']:.0f} tokens "
+          f"/ r {pj['r_tokens_per_s']:.1f} tokens/s); fits in {pj['fits_min']} min; {'PARKED' if pj['parked'] else 'go'}", flush=True)
     if pj["parked"]:
         (out.parent / "PARKED").write_text(json.dumps(pj))
         m["status"] = "parked"

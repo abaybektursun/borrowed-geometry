@@ -514,3 +514,48 @@ unchanged, `f39d888a…`.
 
 What the gate cannot show: that olmes passes `auto` through on the instance and that vLLM then receives many prompts per call. The
 path check's new assertion checks this on the instance before the full task.
+
+### A19 revision, 2026-11-05: the projection from measured throughput, and the elapsed clock
+
+Written by the fourth N13 executor, on the head's brief. The rule and its reason: `N13_SPEC.md` A19 §"Revision, 2026-11-05". In
+short: projected = F + T / r, with T = 20,000 × path-check output tokens / 560, r = output tokens / generation seconds (the summed
+time inside vLLM's `generate`, from the shim's own timer), F = path-check wall seconds − generation seconds; and the job's elapsed
+time counts from the pipeline's `started_utc`, not from the `steps.json` upload. The first form would have parked a healthy batched
+run: on the planted 500 tokens per second it projects 242.1 min against 218.1 allowed.
+
+**`N13_DRYRUN_OK`, 87 of 87 checks** (`studies/next/n13/offline_gate/rerun_batch2/checks.json`, log `dryrun_log.txt` beside it,
+141 s). The command and venv are those of §"How to rerun", with `--out $SP/n13_dry_a19r`. Two checks are new and six changed:
+
+| check | what it shows | value |
+|---|---|---|
+| A18 shim (changed) | the fake LLM now returns `RequestOutput`-shaped objects (planted: completions of 3, 5 and 2 token ids); the shim passes the return value back unchanged and logs one call with its wall time and `output_tokens` | 1 call, `n_prompts` 2, `output_tokens` 10, 0.055 s (`rerun_batch2/A18_shim.json`) |
+| R0 path check, A19 (changed) | the projection is built from the shim log: 560 generations, 137,200 output tokens, generation seconds = the 7 fake calls' summed time, F = wall − generation seconds > 0; it goes at allowance 280 | `rerun_batch2/R0_fabricated.json` → `projection` |
+| projection failing input (changed) | the `s2setup-06` path check, and the brief's figures (T 4.64 M at 45.3 tokens/s), at allowance 280 with nothing elapsed | 1,805.1 and 1,708.5 min > 238.0: parked |
+| projection on a batched rate (changed) | planted: 500 tokens/s at 80 prompts per call, F 132 s, 23.4 min elapsed; the first form on the same input; 300 tokens/s | 165.8 ≤ 218.1: goes (first form 242.1: parks); 300 tokens/s 274.8 > 215.5: parks (`rerun_batch2/A19_projection.json`) |
+| projection, broken timing (new) | generation seconds above the wall seconds | `AssertionError` |
+| projection end to end (changed) | 7 fake calls of 0.15 s, allowance 0.5 min, elapsed from a `pipeline_status.json` written at the start | 0.64 min > 0.38: `parked`, the `PARKED` marker, exit 0, no full olmes directory, elapsed 0.05 min (`rerun_batch2/A19_park_e2e.json`) |
+| elapsed clock (new) | the real `pipeline.main` with one probe step; only its S3 download is replaced by a local copy that keeps a 1-hour-old mtime, as `aws s3 cp` keeps the upload time. Registered failing input: that mtime (the old clock reads 60 min) | `started_utc` written; the probe's `launch_t0` is 0.11 s before the pipeline's launch (truncation to whole seconds); new clock 0.003 min, old clock 60.0 min (`rerun_batch2/A19_clock.json`) |
+| stop rule, scoring path (input changed, name unchanged) | the earlier step's elapsed now comes from a `pipeline_status.json` whose `started_utc` is 1 hour old, not from a `steps.json` mtime | both steps parked |
+
+Projection table (`rerun_batch2/A19_projection.json`; inputs from `studies/next/n13/r0/s2setup-06/path_check_tokens.json`):
+
+| input | wall s | generation s | F s | r tokens/s | elapsed min | projected min | allowed min | revised | first form |
+|---|---|---|---|---|---|---|---|---|---|
+| `s2setup-06` replay | 3,120.0 | 3,030.0 | 90.0 | 45.3 | 0 | 1,805.1 | 238.0 | parks | 1,857.1, parks |
+| `s2setup-06`, the brief's figures (T 4.64 M) | 2,957.8 | 2,867.8 | 90.0 | 45.3 | 0 | 1,708.5 | 238.0 | parks | 1,760.6, parks |
+| planted, 300 tokens/s | 590.0 | 458.0 | 132.0 | 300 | 26.4 | 274.8 | 215.5 | parks | 351.2, parks |
+| planted, 500 tokens/s | 406.8 | 274.8 | 132.0 | 500 | 23.4 | 165.8 | 218.1 | goes | 242.1, parks |
+| planted, 800 tokens/s | 303.7 | 171.7 | 132.0 | 800 | 21.7 | 104.4 | 219.6 | goes | 180.8, goes |
+
+At F = 132 s the slowest path check that goes generates for 360.7 s, 51.5 s per subject, 380.9 tokens per second
+(`boundary_at_F_132_s`). F = 132 s and the 16.6 min of setup and rescore are the third executor's estimates and the `s2setup-06`
+times, not measurements of a batched run.
+
+The shim's sha256 is now `1f6ccee39a8b916dec2ce0f3b950903bc5acad049a55e2f157e3b8c5596526d6` (2,738 bytes); the conversion is
+unchanged. The R0 manifest `infra/aws_pg/steps/n13_s2setup-01.json` is unchanged: it equals `n13_plan.manifest("s2setup", 1,
+allowance_min=280)`. Source lines for the shim's token count (vLLM 0.11.0 `vllm/outputs.py`, olmes `eleuther_vllm_causallms.py`):
+`rerun_batch2/sources_shim.txt`.
+
+What the gate cannot show: that vLLM 0.11.0's real `RequestOutput` objects carry `token_ids` on the instance (read from source,
+not run), and how long a batched path check takes. The path check writes both into `out/r0_known/metrics.json` → `path_check.shim`
+(`generate_s`, `output_tokens`) and `projection` before the full task.

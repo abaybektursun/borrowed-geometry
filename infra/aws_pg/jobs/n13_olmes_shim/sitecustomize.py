@@ -6,12 +6,16 @@ to LLM.generate([TokensPrompt(prompt_token_ids=x) for x in ids], ...), the conve
 
 Python imports sitecustomize at start-up. n13_known puts this file's directory first on PYTHONPATH and sets N13_VLLM_SHIM_LOG only in the
 olmes subprocess's environment, so the olmes processes import vllm and install the shim; every other process finds nothing to do.
-Each converted call appends one line to the N13_VLLM_SHIM_LOG file; n13_known writes the count into out/r0_known/metrics.json.
-No olmes or lm_eval file is edited. Fail-loud: no try/except.
+Each converted call appends one line to the N13_VLLM_SHIM_LOG file after vLLM returns (A19 revision, 2026-11-05): n_prompts, the wall
+times t_start and t_end around vLLM's own generate, and output_tokens, the sum of len(token_ids) over every completion of every returned
+RequestOutput (vllm/outputs.py at v0.11.0: RequestOutput.outputs, CompletionOutput.token_ids). The return value is passed back unchanged.
+n13_known writes the counts into out/r0_known/metrics.json and projects the full task from them. No olmes or lm_eval file is edited.
+Fail-loud: no try/except.
 """
 import json
 import os
 import sys
+import time
 
 
 def install(llm_cls, tokens_prompt, log_path):
@@ -23,9 +27,14 @@ def install(llm_cls, tokens_prompt, log_path):
         assert not args and "prompts" not in kwargs, "both prompts and prompt_token_ids given"
         assert isinstance(prompt_token_ids, list) and all(isinstance(x, list) for x in prompt_token_ids), type(prompt_token_ids)
         prompts = [tokens_prompt(prompt_token_ids=x) for x in prompt_token_ids]
+        t_start = time.time()
+        out = orig(self, prompts, **kwargs)
+        t_end = time.time()
+        n_tokens = sum(len(c.token_ids) for o in out for c in o.outputs)
         with open(log_path, "a") as f:
-            f.write(json.dumps({"pid": os.getpid(), "n_prompts": len(prompts)}) + "\n")
-        return orig(self, prompts, **kwargs)
+            f.write(json.dumps({"pid": os.getpid(), "n_prompts": len(prompts), "t_start": t_start, "t_end": t_end,
+                                "output_tokens": n_tokens}) + "\n")
+        return out
 
     llm_cls.generate = generate
     print(f"N13 vLLM shim installed: {llm_cls.__module__}.{llm_cls.__qualname__}.generate converts prompt_token_ids (pid {os.getpid()})",

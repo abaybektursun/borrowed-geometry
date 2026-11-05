@@ -14,6 +14,8 @@ instance's weights cache + the run_job.sh env + the single budget. Any non-zero 
 the pipeline (fail-loud → STATUS exit!=0 → the EventBridge reaper + the launcher's `pg watch`
 fire). `out/pipeline_status.json` is rewritten after EVERY step transition (durable progress:
 `pg watchdog` reads it to tell 'running' from 'stalled' from 'complete', so a stall is visible).
+Its `started_utc` is the time this process started (whole seconds, UTC). run_job.sh starts it under `timeout --signal=KILL <budget>s`,
+so it is the hard kill's clock to within the interpreter's start-up; steps read it for their elapsed time (n13_plan.launch_t0).
 
     # 1) upload the manifest, 2) launch the pipeline as one job:
     aws s3 cp steps.json s3://pg-lineage-769063704696/results/<prefix>/steps.json --profile fuelos
@@ -32,6 +34,7 @@ import pathlib
 import shlex
 import subprocess
 import sys
+import time
 
 
 def _read_steps(steps_s3, out):
@@ -45,6 +48,7 @@ def _read_steps(steps_s3, out):
 
 
 def main():
+    started = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())   # the job's start on the instance (see the docstring)
     ap = argparse.ArgumentParser(description="server-side sequential pipeline runner")
     ap.add_argument("--out", required=True)
     ap.add_argument("--steps-s3", required=True, help="S3 path to a JSON list of {name, module, args}")
@@ -53,7 +57,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     steps = _read_steps(a.steps_s3, out)
 
-    status = {"n_steps": len(steps), "state": "running", "completed": 0, "steps": []}
+    status = {"started_utc": started, "n_steps": len(steps), "state": "running", "completed": 0, "steps": []}
 
     def _dump():
         (out / "pipeline_status.json").write_text(json.dumps(status, indent=2))

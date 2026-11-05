@@ -7,6 +7,7 @@ Fail-loud: no try/except, no fallback.
 """
 from __future__ import annotations
 
+import calendar
 import json
 import pathlib
 import time
@@ -116,10 +117,18 @@ def budget_min(projected_min: float) -> int:
 
 # ------------------------------------------------------------------------------------------------ the stop rule inside a launch
 def launch_t0(out_dir) -> float:
-    """The launch's start: the mtime of the pipeline's own out/steps.json (written first by pipeline.py), else the step's out dir."""
+    """The job's start on the instance: started_utc in the pipeline's out/pipeline_status.json, which infra/aws_pg/jobs/pipeline.py
+    takes when its process starts and writes at its first write. run_job.sh starts that process under `timeout --signal=KILL
+    <budget>s`, so this is the hard kill's clock, to within the interpreter's start-up (later) and the truncation to whole seconds
+    (earlier). A missing started_utc stops the step (KeyError). Outside the pipeline (the offline gate) there is no
+    pipeline_status.json and the step's out dir mtime is used.
+    Until the A19 revision (N13_SPEC.md, 2026-11-05) this read the mtime of out/steps.json, which `aws s3 cp` sets to the object's
+    upload time: 9.0 min before the launch in s2setup-06, and more with every launch retry."""
     out = pathlib.Path(out_dir)
-    s = out.parent / "steps.json"
-    return s.stat().st_mtime if s.exists() else out.stat().st_mtime
+    s = out.parent / "pipeline_status.json"
+    if s.exists():
+        return float(calendar.timegm(time.strptime(json.loads(s.read_text())["started_utc"], "%Y-%m-%dT%H:%M:%SZ")))
+    return out.stat().st_mtime
 
 
 def park_check(out_dir, allowance_min, projected_min: float, now=None) -> dict:

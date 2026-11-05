@@ -15,10 +15,11 @@ Prints one line per check and N13_DRYRUN_OK only when all hold. Writes every gat
      screen; G-COMPLETE; parking.
   E. The whole job from its entry points: R0 on fabricated olmes directories (the --limit 20 path check, its failing input, the A18 shim
      environment and count; A19: the batched-call assertion and its batch-size-1 failing input, the projection gate on the s2setup-06
-     numbers, on a planted batched rate and end to end), the A18 shim on a fake LLM with vLLM 0.11.0's generate signature (and the
-     same call without the shim, which must raise TypeError), the 4 gate arms and the 27 S4 arms on the stand-in with a
-     fake engine (500 real MATH-500 problems, 60 fabricated GSM8K rows), freeze_thresholds, verdict_n13 (the verdict table), figure_n13,
-     samples_coverage, recount_n13; the smoke's throughput record and the budget projection from it.
+     numbers, on planted batched rates and end to end; the elapsed clock from the pipeline's started_utc), the A18 shim on a fake LLM
+     with vLLM 0.11.0's generate signature and return type (and the same call without the shim, which must raise TypeError), the 4
+     gate arms and the 27 S4 arms on the stand-in with a fake engine (500 real MATH-500 problems, 60 fabricated GSM8K rows),
+     freeze_thresholds, verdict_n13 (the verdict table), figure_n13, samples_coverage, recount_n13; the smoke's throughput record and
+     the budget projection from it.
   F. freeze_thresholds room true and false; verdict_n13 on planted banks: each hypothesis branch, each gate's failing input, the exit
      when a failing input does not fail.
   G. Manifests: parse with each module's own parser; each arm once; the R0 manifest written to infra/aws_pg/steps/.
@@ -499,8 +500,7 @@ def scoring_checks(ev, root, a, setup_src):
     # parking
     pk = root / "park/out"
     (pk / "setup").mkdir(parents=True)
-    (pk / "steps.json").write_text("[]")
-    os.utime(pk / "steps.json", (time.time() - 3600, time.time() - 3600))
+    (pk / "pipeline_status.json").write_text(json.dumps({"started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 3600))}))
     m1 = G.run(gen_ns(pk / "step_a", "base", sd, allowance=60.0), engine_factory=fake_factory(canned, G.Clock()))
     m2 = G.run(gen_ns(pk / "step_b", "rl", sd, allowance=1e6), engine_factory=fake_factory(canned, G.Clock()))
     check("stop rule: a step over its allowance is PARKED, and so is every later step", m1["math500"]["status"] == "parked"
@@ -557,24 +557,37 @@ def fab_olmes(d, primary=0.40, only_micro=False, n=10):
     (d / "metrics-all.jsonl").write_text("".join(json.dumps(x) + "\n" for x in rows))
 
 
-def fake_olmes(src20, src_full, path_calls=7, path_prompts=80, sleep_s=0.0):
-    """A stand-in for the olmes command: copies a fabricated output directory into place and logs shim calls with the PYTHONPATH it saw:
-    for the path check path_calls calls of path_prompts prompts (7 x 80 is the batched path check, one call per subject of 20 problems
-    x 4 repeats; 560 x 1 is batch size 1, as in s2setup-06), after sleep_s seconds; for the full run one call of 2 prompts.
+FAKE_TOKENS = 245          # output tokens per prompt in the fake shim log (the s2setup-06 path check's mean was 245.3)
+
+
+def fake_olmes(src20, src_full, path_calls=7, path_prompts=80, sleep_s=0.2, call_s=0.01):
+    """A stand-in for the olmes command: copies a fabricated output directory into place and logs shim calls with the PYTHONPATH it saw,
+    in the shim's line format (A19 revision: t_start and t_end around each call, output_tokens): for the path check path_calls calls of
+    path_prompts prompts (7 x 80 is the batched path check, one call per subject of 20 problems x 4 repeats; 560 x 1 is batch size 1,
+    as in s2setup-06), after sleep_s seconds of start-up, each call lasting call_s seconds; for the full run one call of 2 prompts.
     Run with -I, so the shim's sitecustomize (which imports vllm) is not loaded on the laptop."""
-    code = ("import json, os, shutil, sys, time; time.sleep(float(sys.argv[5])); shutil.copytree(sys.argv[1], sys.argv[2], dirs_exist_ok=True); "
-            "open(os.environ['N13_VLLM_SHIM_LOG'], 'a').write(''.join(json.dumps({'pid': os.getpid(), 'n_prompts': int(sys.argv[4]), "
-            "'pythonpath': os.environ['PYTHONPATH']}) + '\\n' for _ in range(int(sys.argv[3]))))")
+    code = ("import json, os, shutil, sys, time; time.sleep(float(sys.argv[5])); shutil.copytree(sys.argv[1], sys.argv[2], dirs_exist_ok=True)\n"
+            "for _ in range(int(sys.argv[3])):\n"
+            "    t0 = time.time(); time.sleep(float(sys.argv[6])); t1 = time.time()\n"
+            "    open(os.environ['N13_VLLM_SHIM_LOG'], 'a').write(json.dumps({'pid': os.getpid(), 'n_prompts': int(sys.argv[4]), 't_start': t0, "
+            f"'t_end': t1, 'output_tokens': {FAKE_TOKENS} * int(sys.argv[4]), 'pythonpath': os.environ['PYTHONPATH']}}) + '\\n')\n")
     return lambda od, limit: [sys.executable, "-I", "-c", code, str(src20 if limit else src_full), str(od), str(path_calls if limit else 1),
-                              str(path_prompts if limit else 2), str(sleep_s if limit else 0.0)]
+                              str(path_prompts if limit else 2), str(sleep_s if limit else 0.0), str(call_s if limit else 0.0)]
 
 
 FAKE_LLM = """
-import json, sys, typing
+import json, sys, time, types, typing
 from infra.aws_pg.jobs.n13_olmes_shim import sitecustomize as SC     # inert here: N13_VLLM_SHIM_LOG is not set
 class LLM:                                                             # vLLM 0.11.0's signature (vllm/entrypoints/llm.py line 335)
     def generate(self, prompts, sampling_params=None, *, use_tqdm=True, lora_request=None, priority=None):
-        return {"prompts": prompts, "sampling_params": sampling_params, "use_tqdm": use_tqdm, "lora_request": lora_request, "priority": priority}
+        self.seen = {"prompts": prompts, "sampling_params": sampling_params, "use_tqdm": use_tqdm, "lora_request": lora_request, "priority": priority}
+        time.sleep(0.05)
+        # vLLM 0.11.0 returns list[RequestOutput]; RequestOutput.outputs is a list of CompletionOutput, each with token_ids (vllm/outputs.py).
+        # Planted: completions of 3 tokens for the first prompt, of 5 and 2 tokens for the second (two completions): 10 in all.
+        self.ret = [types.SimpleNamespace(outputs=[types.SimpleNamespace(token_ids=[11, 12, 13])]),
+                    types.SimpleNamespace(outputs=[types.SimpleNamespace(token_ids=[21, 22, 23, 24, 25]), types.SimpleNamespace(token_ids=[31, 32])])
+                    ][:len(prompts)]
+        return self.ret
 class TokensPrompt(typing.TypedDict):
     prompt_token_ids: list
 class SamplingParams:
@@ -583,10 +596,12 @@ sp = SamplingParams()
 """
 SHIMMED = FAKE_LLM + """
 SC.install(LLM, TokensPrompt, sys.argv[1])
-r = LLM().generate(prompt_token_ids=[[100257, 5, 6], [7]], sampling_params=sp, use_tqdm=False)
-r2 = LLM().generate([TokensPrompt(prompt_token_ids=[1])], sp)
+llm, llm2 = LLM(), LLM()
+out = llm.generate(prompt_token_ids=[[100257, 5, 6], [7]], sampling_params=sp, use_tqdm=False)
+out2 = llm2.generate([TokensPrompt(prompt_token_ids=[1])], sp)
+r, r2 = llm.seen, llm2.seen
 print(json.dumps({"prompts": r["prompts"], "sp_same": r["sampling_params"] is sp, "use_tqdm": r["use_tqdm"], "lora": r["lora_request"],
-                  "new_signature": [r2["prompts"], r2["sampling_params"] is sp]}))
+                  "returned_unchanged": out is llm.ret, "new_signature": [r2["prompts"], r2["sampling_params"] is sp, out2 is llm2.ret]}))
 """
 UNSHIMMED = FAKE_LLM + """
 LLM().generate(prompt_token_ids=[[100257, 5, 6], [7]], sampling_params=sp, use_tqdm=False)
@@ -604,17 +619,113 @@ def shim_checks(ev):
     r = json.loads(p.stdout)
     calls = [json.loads(l) for l in log.read_text().splitlines()]
     ok = (r["prompts"] == [{"prompt_token_ids": [100257, 5, 6]}, {"prompt_token_ids": [7]}] and r["sp_same"] and r["use_tqdm"] is False
-          and r["lora"] is None and r["new_signature"] == [[{"prompt_token_ids": [1]}], True] and [c["n_prompts"] for c in calls] == [2]
+          and r["lora"] is None and r["returned_unchanged"] and r["new_signature"] == [[{"prompt_token_ids": [1]}], True, True]
+          and [(c["n_prompts"], c["output_tokens"]) for c in calls] == [(2, 10)] and calls[0]["t_end"] - calls[0]["t_start"] >= 0.049
           and "N13 vLLM shim installed" in p.stderr)
     f = subprocess.run([sys.executable, "-c", UNSHIMMED], capture_output=True, text=True)
     sha = hashlib.sha256((K.SHIM_DIR / "sitecustomize.py").read_bytes()).hexdigest()
     save(ev, "A18_shim.json", {"shimmed": r, "calls": calls, "stderr": p.stderr, "unshimmed_returncode": f.returncode,
                                "unshimmed_error": f.stderr.strip().splitlines()[-1], "shim": str(K.SHIM_DIR / "sitecustomize.py"), "shim_sha256": sha})
     check("A18 shim: a two-prompt generate(prompt_token_ids=...) call becomes generate([TokensPrompt x 2], ...), the sampling params pass "
-          "through unchanged (same object), use_tqdm kept, a new-signature call untouched, one converted call logged", ok, r)
+          "through unchanged (same object), use_tqdm kept, the return value passed back unchanged, a new-signature call untouched; one "
+          "converted call logged with its wall time (>= the fake's 0.05 s) and output_tokens 10 (planted: 3 + 5 + 2 token ids over three "
+          "completions, A19 revision)", ok, {"seen": r, "calls": calls})
     check("A18 shim failing input: the same call without the shim raises TypeError", f.returncode != 0 and "TypeError" in f.stderr,
           f.stderr.strip().splitlines()[-1])
     info("A18 shim file and sha256", {"path": str(K.SHIM_DIR / "sitecustomize.py"), "sha256": sha})
+
+
+def projection_table(ev):
+    """A19 revision (2026-11-05): the projection gate on the s2setup-06 numbers (registered failing input), on planted batched rates,
+    and the first form's value on each row. Sources: studies/next/n13/r0/s2setup-06/path_check_tokens.json (tokens 137,386,
+    generation_phase_s 3,030, startup_s 90, path_check_wall_s 3,120, full_task_tokens_estimate 4,643,969.85, tokens_per_s_batch1
+    45.342); setup 15.9 min and rescore about 0.7 min (s2setup-06, N13_OFFLINE_GATE.md §"R0 attempt 6"); F = 132 s for a batched path
+    check (90 s start-up + 7 x 6 s set-up, the same section's estimate, not a measurement)."""
+    A, tok6, F7, pre_min = 280.0, 137386, 132.0, 15.9 + 0.7
+    T464, r6 = 4643969.85, 137386 / 3030.0
+    rows = {"s2setup06_replay": dict(wall_s=3120.0, generate_s=3030.0, tokens=tok6, elapsed_min=0.0),
+            "s2setup06_brief_figures": dict(wall_s=90.0 + T464 * 560 / 20000 / r6, generate_s=T464 * 560 / 20000 / r6, tokens=T464 * 560 / 20000,
+                                            elapsed_min=0.0)}
+    for r in (300.0, 500.0, 800.0):
+        g = tok6 / r
+        rows[f"batched_{int(r)}_tok_s"] = dict(wall_s=F7 + g, generate_s=g, tokens=tok6, elapsed_min=pre_min + (F7 + g) / 60)
+    out = {}
+    for k, v in rows.items():
+        pj = K.project(v["wall_s"], v["generate_s"], v["tokens"], 560, A, v["elapsed_min"])
+        first = v["wall_s"] / 560 * K.FULL_GENERATIONS / 60
+        out[k] = pj | {"first_form_min": first, "first_form_parked": bool(first > pj["fits_min"])}
+    # the slowest path-check rate that goes, at F = 132 s, for the same tokens: F + (20,000 / 560) g <= 0.85 x 60 x (A - pre - (F + g) / 60)
+    g_max = (K.MARGIN * 60 * (A - pre_min) - (1 + K.MARGIN) * F7) / (K.FULL_GENERATIONS / 560 + K.MARGIN)
+    out["boundary_at_F_132_s"] = {"largest_generate_s_that_goes": g_max, "per_subject_s": g_max / 7, "slowest_r_tokens_per_s_that_goes": tok6 / g_max,
+                                  "elapsed_min": pre_min + (F7 + g_max) / 60}
+    out["inputs"] = {"allowance_min": A, "s2setup06_tokens": tok6, "s2setup06_generate_s": 3030.0, "s2setup06_wall_s": 3120.0,
+                     "brief_T": T464, "brief_r": r6, "batched_F_s": F7, "elapsed_before_path_check_min": pre_min,
+                     "elapsed_rule": "batched rows: 15.9 min setup + the path-check wall + 0.7 min rescore; s2setup-06 rows: 0, the whole allowance left"}
+    save(ev, "A19_projection.json", out)
+    a6, a6b, b3, b5 = out["s2setup06_replay"], out["s2setup06_brief_figures"], out["batched_300_tok_s"], out["batched_500_tok_s"]
+    check("A19 full-task generations: the 7 subject test sizes (sum 5,000) x 4 repeats = 20,000", sum(K.SUBJECT_SIZES.values()) == 5000
+          and K.REPEATS == 4 and K.FULL_GENERATIONS == 20000, K.SUBJECT_SIZES)
+    check("A19 projection gate failing input (revised): the s2setup-06 path check (137,386 tokens in 3,030 s of generation, 45.3 tokens/s, "
+          "F 90 s; and the brief's figures, T 4.64 M at 45.3 tokens/s) parks at allowance 280 even with nothing elapsed",
+          a6["parked"] and a6b["parked"] and abs(a6["r_tokens_per_s"] - 45.342) < 0.001 and abs(a6["F_fixed_s"] - 90.0) < 1e-9
+          and abs(a6b["T_full_output_tokens"] - T464) < 1e-3 and abs(a6b["r_tokens_per_s"] - r6) < 1e-9,
+          {k: {x: v[x] for x in ("T_full_output_tokens", "r_tokens_per_s", "F_fixed_s", "projected_full_min", "fits_min", "parked")} for k, v in
+           (("replay", a6), ("brief", a6b))})
+    check("A19 projection gate passes on a planted batched rate (500 tokens/s at 80 prompts per call, F 132 s, 23.4 min elapsed), which the "
+          "first form parks; 300 tokens/s parks under both", not b5["parked"] and b5["first_form_parked"] and b3["parked"],
+          {k: {x: v[x] for x in ("projected_full_min", "fits_min", "parked", "first_form_min", "first_form_parked")} for k, v in
+           (("500", b5), ("300", b3))} | {"boundary": out["boundary_at_F_132_s"]})
+    p = subprocess.run([sys.executable, "-c", "from infra.aws_pg.jobs.n13_known import project; project(100.0, 120.0, 1000, 560, 280.0, 0.0)"],
+                       capture_output=True, text=True)
+    check("A19 projection stops on broken timing: generation seconds above the wall seconds raise", p.returncode != 0 and "AssertionError" in p.stderr,
+          p.stderr.strip().splitlines()[-1])
+
+
+CLOCK_PROBE = """import argparse, json, pathlib, time
+from infra.pg import n13_plan as P
+ap = argparse.ArgumentParser()
+ap.add_argument("--out")
+out = pathlib.Path(ap.parse_args().out)
+(out / "clock.json").write_text(json.dumps({"launch_t0": P.launch_t0(out), "now": time.time(),
+                                             "steps_json_mtime": (out.parent / "steps.json").stat().st_mtime}))
+"""
+PIPELINE_LOCAL = """import json, pathlib, shutil, sys
+from infra.aws_pg.jobs import pipeline as PL
+src = sys.argv[1]
+def read_local(steps_s3, out):
+    local = out / "steps.json"
+    shutil.copy2(src, local)                  # keeps the source's old mtime, as aws s3 cp sets the object's LastModified
+    return json.loads(local.read_text())
+PL._read_steps = read_local
+sys.argv = ["pipeline", "--out", sys.argv[2], "--steps-s3", "s3://not-read"]
+PL.main()
+"""
+
+
+def clock_checks(ev, root):
+    """A19 revision: the job's elapsed time counts from the pipeline's own start (out/pipeline_status.json -> started_utc), not from the
+    mtime of out/steps.json. Registered failing input: a steps.json whose mtime is 1 h old (aws s3 cp gives it the upload time); the old
+    clock read 60 min there. The real pipeline.main runs one probe step; only its S3 download is replaced by a local copy."""
+    root.mkdir(parents=True)
+    (root / "mod").mkdir()
+    (root / "mod" / "n13_clock_probe.py").write_text(CLOCK_PROBE)
+    steps = root / "steps_uploaded.json"
+    steps.write_text(json.dumps([{"name": "probe", "module": "n13_clock_probe", "args": ""}]))
+    os.utime(steps, (time.time() - 3600, time.time() - 3600))
+    env = {**os.environ, "PYTHONPATH": f"{REPO}:{root / 'mod'}"}
+    t_launch = time.time()
+    p = subprocess.run([sys.executable, "-c", PIPELINE_LOCAL, str(steps), str(root / "out")], env=env, capture_output=True, text=True)
+    assert p.returncode == 0, p.stdout + p.stderr
+    ps = jl(root / "out/pipeline_status.json")
+    c = jl(root / "out/probe/clock.json")
+    rec = {"pipeline_status": ps, "probe": c, "dryrun_time_before_launch": t_launch, "elapsed_min_new_clock": (c["now"] - c["launch_t0"]) / 60,
+           "elapsed_min_old_clock": (c["now"] - c["steps_json_mtime"]) / 60, "launch_t0_minus_launch_s": c["launch_t0"] - t_launch}
+    save(ev, "A19_clock.json", rec)
+    check("A19 elapsed clock: pipeline.py writes started_utc at its first write and a step's launch_t0 reads it (within 2 s of the "
+          "pipeline's start); the 1-h-old steps.json mtime (the old clock: 60 min elapsed) does not move it", ps["state"] == "complete"
+          and "started_utc" in ps and abs(rec["launch_t0_minus_launch_s"]) < 2.0 and rec["elapsed_min_new_clock"] < 0.1
+          and abs(rec["elapsed_min_old_clock"] - 60.0) < 0.5, {k: rec[k] for k in ("elapsed_min_new_clock", "elapsed_min_old_clock",
+                                                                                 "launch_t0_minus_launch_s")} | {"started_utc": ps["started_utc"]})
 
 
 def e2e(ev, root, a, snap, cfg, planted, total):
@@ -651,12 +762,16 @@ def e2e(ev, root, a, snap, cfg, planted, total):
           and km["engine"]["shim_sha256"] == shim_sha and km["engine"]["vllm"] == "0.11.0" and km["engine"]["lm_eval"] == "0.4.3"
           and km["engine"]["olmes_commit"] == SU.OLMES_COMMIT and not (out / "r0_known/olmes_limit20").samefile(out / "r0_known/olmes"),
           {"rows": km["path_check"]["rows_per_subject"], "shim": [km["path_check"]["shim"]["calls"], km["shim"]["calls"]], "shim_sha256": shim_sha})
+    kpj, ksh = km["projection"], km["path_check"]["shim"]
     check("R0 path check (A19): batched shim calls pass the assertion (7 calls, largest 80 prompts); the projection is recorded before the "
-          "full task and goes at allowance 280", km["path_check"]["batched"]["pass"] and km["path_check"]["batched"]["max_n_prompts"] == 80
-          and km["projection"]["path_check_generations"] == 560 and km["projection"]["full_generations"] == 20000 and not km["projection"]["parked"]
-          and km["engine"]["batch_size"] == "auto", {"batched": km["path_check"]["batched"], "projection": km["projection"]})
+          "full task from the shim log (560 generations, 137,200 output tokens, generation seconds = the 7 calls' summed time, F = wall - "
+          "generation seconds > 0) and goes at allowance 280", km["path_check"]["batched"]["pass"] and km["path_check"]["batched"]["max_n_prompts"] == 80
+          and kpj["path_check_generations"] == 560 and kpj["full_generations"] == 20000 and kpj["path_check_output_tokens"] == 560 * FAKE_TOKENS
+          and kpj["path_check_generate_s"] == ksh["generate_s"] and 0.069 <= ksh["generate_s"] < kpj["path_check_wall_s"] and kpj["F_fixed_s"] > 0
+          and abs(kpj["projected_full_s"] - (kpj["F_fixed_s"] + 20000 / 560 * ksh["generate_s"])) < 1e-6 and not kpj["parked"]
+          and km["engine"]["batch_size"] == "auto", {"batched": km["path_check"]["batched"], "projection": kpj})
     check("R0 banks 5 right and 5 wrong samples with the prompt", len((out / "r0_known/samples.jsonl").read_text().splitlines()) == 10)
-    rcb1 = K.run(argparse.Namespace(**{**vars(ns), "out": str(root / "r0_b1")}), olmes_cmd=fake_olmes(src["p20"], src["full"], 560, 1),
+    rcb1 = K.run(argparse.Namespace(**{**vars(ns), "out": str(root / "r0_b1")}), olmes_cmd=fake_olmes(src["p20"], src["full"], 560, 1, call_s=0.0),
                  rescore_py=sys.executable)
     kb1 = jl(root / "r0_b1/metrics.json")
     save(ev, "A19_batch1_failing.json", kb1)
@@ -664,27 +779,21 @@ def e2e(ev, root, a, snap, cfg, planted, total):
           "before the full task", rcb1 == 4 and kb1["status"] == "failed_path_check" and kb1["path_check"]["batched"]["pass"] is False
           and kb1["path_check"]["shim"]["calls"] == 560 and not (root / "r0_b1/olmes").exists() and "G-KNOWN" not in kb1 and "projection" not in kb1,
           {"exit": rcb1, "status": kb1["status"], "calls": kb1["path_check"]["shim"]["calls"], "batched": kb1["path_check"]["batched"]})
-    p6 = K.project(3120.0, 560, 280.0, 42.0)
-    pb = K.project(300.0, 560, 280.0, 42.0)
-    bound = K.MARGIN * (280.0 - 42.0) * 60 * 560 / K.FULL_GENERATIONS
-    save(ev, "A19_projection.json", {"s2setup06": p6, "batched_planted": pb, "subject_sizes": K.SUBJECT_SIZES, "repeats": K.REPEATS,
-                                     "full_generations": K.FULL_GENERATIONS, "largest_passing_wall_s_at_42_min_elapsed": bound})
-    check("A19 full-task generations: the 7 subject test sizes (sum 5,000) x 4 repeats = 20,000", sum(K.SUBJECT_SIZES.values()) == 5000
-          and K.REPEATS == 4 and K.FULL_GENERATIONS == 20000, K.SUBJECT_SIZES)
-    check("A19 projection gate failing input: the s2setup-06 numbers (560 generations in 3,120 s; 20,000; allowance 280 min, 42 min "
-          "elapsed) park", p6["parked"] and abs(p6["projected_full_min"] - 1857.14) < 0.01 and abs(p6["fits_min"] - 202.3) < 1e-9,
-          {k: p6[k] for k in ("projected_full_min", "fits_min", "parked")})
-    check("A19 projection gate passes on a batched rate (planted: 560 generations in 300 s, same allowance and elapsed)", not pb["parked"]
-          and abs(pb["projected_full_min"] - 178.57) < 0.01, {k: pb[k] for k in ("projected_full_min", "fits_min", "parked")} | {"largest_passing_wall_s": bound})
+    projection_table(ev)
     pk = root / "r0_park" / "r0_known"
-    rcp = K.run(argparse.Namespace(**{**vars(ns), "out": str(pk), "allowance_min": 0.5}), olmes_cmd=fake_olmes(src["p20"], src["full"], sleep_s=1.0),
+    pk.mkdir(parents=True)
+    (pk.parent / "pipeline_status.json").write_text(json.dumps({"started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}))
+    rcp = K.run(argparse.Namespace(**{**vars(ns), "out": str(pk), "allowance_min": 0.5}), olmes_cmd=fake_olmes(src["p20"], src["full"], call_s=0.15),
                 rescore_py=sys.executable)
     kp = jl(pk / "metrics.json")
     save(ev, "A19_park_e2e.json", kp)
-    check("A19 projection gate end to end: a path check whose projection exceeds 85 % of the minutes left (allowance 0.5 min) writes the "
-          "projection, parks (PARKED marker) and exits 0 before the full task", rcp == 0 and kp["status"] == "parked" and kp["projection"]["parked"]
+    check("A19 projection gate end to end: a path check whose projection exceeds 85 % of the minutes left (allowance 0.5 min; 7 fake "
+          "calls of 0.15 s, so T / r = 35.7 x 1.05 s) writes the projection, parks (PARKED marker) and exits 0 before the full task",
+          rcp == 0 and kp["status"] == "parked" and kp["projection"]["parked"] and kp["projection"]["elapsed_min"] < 1.0
           and (pk.parent / "PARKED").exists() and not (pk / "olmes").exists() and "G-KNOWN" not in kp,
-          {k: kp["projection"][k] for k in ("path_check_wall_s", "projected_full_min", "fits_min", "parked")})
+          {k: kp["projection"][k] for k in ("path_check_wall_s", "path_check_generate_s", "F_fixed_s", "projected_full_min", "fits_min",
+                                             "elapsed_min", "parked")})
+    clock_checks(ev, root / "clock")
     rc19 = K.run(argparse.Namespace(**{**vars(ns), "out": str(root / "r0_p19")}), olmes_cmd=fake_olmes(src["p19"], src["full"]),
                  rescore_py=sys.executable)
     k19 = jl(root / "r0_p19/metrics.json")
