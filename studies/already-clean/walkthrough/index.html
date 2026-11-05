@@ -675,8 +675,9 @@ sub { font-size: 0.7em; }
 
 <section id="across">
   <h2>One neuron across training</h2>
-  <p>Added on 4 November. This is the raw record behind the lithium story above: one pole’s 20 strongest contexts at each of the 16 checkpoints, with the token it fired on marked. It comes straight from the harvest; no clustering model or judge touched it. It opens on the lithium neuron, L03N6372+. The token “ lithium” holds at most 1 of the top 20 through step 20,000, 11 at step 35,000, all 20 at step 60,000 and still 19 at step 320,000; at the end of training it is not in the top 50. The colored count is of one token string, not of a job as the clustering model defined it. The menu also holds the other 16 of the 17 poles whose final main job the judge could not link to their past, and 24 poles drawn at random from the rest of the 600. The chart plays through once when it comes into view; any key, or a click on it, stops it <span class="src">neurons W3 grid, contexts.jsonl at 16 steps; W5 verdict metrics.json, q2.H_MIG.poles</span>.</p>
+  <p>Pick a neuron and drag through training: at each of 16 saved points you see its 20 strongest contexts out of 20.6 million tokens, with the word it fired on marked.</p>
   <div id="nat"></div>
+  <p class="record">Source: the saved top-50 contexts at 16 training points; the menu holds the 17 neurons whose final main job the study could not link to an earlier one, and 24 drawn at random.</p>
 </section>
 
 <section id="next">

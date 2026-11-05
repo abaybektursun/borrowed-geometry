@@ -15,8 +15,8 @@ from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-# The local copy on the external drive; README.md names the S3 source of each.
-BANK = Path("/Volumes/T5_1/interp_research_banks/neurons")
+# The local copy on the laptop; README.md names the S3 source of each.
+BANK = Path("/Users/abaybektursun/projects/interp_research_banks/neurons")
 HARVEST = BANK / "w3/grid"
 VERDICT = BANK / "w5/verdict/metrics.json"
 DRAW = BANK / "w3/o7/draw"

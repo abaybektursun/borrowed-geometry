@@ -9,7 +9,7 @@ It has two hosts: the section "One neuron across training" of the walkthrough pa
 
 ## Status on 2026-11-04
 
-`data.js` is built from the copy of the banks on the external drive (`/Volumes/T5_1/interp_research_banks/neurons`).
+`data.js` is built from the copy of the banks on the laptop (`/Users/abaybektursun/projects/interp_research_banks/neurons`), moved there from the external drive.
 The checks below are from that run. Re-run from this folder on 2026-11-04, it wrote a `data.js` identical to
 the one built earlier in `studies/already-clean/pages/neuron_across_training` of the `neuronslider` worktree (sha256
 `c6c81ef1e7b9ab0812cefe9cee69d515b8b18ae60d55dd6ae68fba58dff03a06`, 2,659,905 bytes, 41 poles).
@@ -32,10 +32,10 @@ the one built earlier in `studies/already-clean/pages/neuron_across_training` of
 
 ## Inputs
 
-Default paths are the local copy on the external drive. The S3 source of each is in bucket
+Default paths are the local copy on the laptop. The S3 source of each is in bucket
 `pg-lineage-769063704696`.
 
-- Contexts: `/Volumes/T5_1/interp_research_banks/neurons/w3/grid/{1,1b}/out/tNN_stepN/samples/contexts.jsonl`,
+- Contexts: `/Users/abaybektursun/projects/interp_research_banks/neurons/w3/grid/{1,1b}/out/tNN_stepN/samples/contexts.jsonl`,
   from `s3://pg-lineage-769063704696/results/neurons/w3/grid/{1,1b}/out/<step>/samples/contexts.jsonl`.
   16 directories (t00 to t06 and t15 in `1/`, t07 to t14 in `1b/`; the script takes each tNN once and
   fails if one is missing or repeated). 640 lines each, one per pole, field `pole`, and `topk` with 50
@@ -43,14 +43,14 @@ Default paths are the local copy on the external drive. The S3 source of each is
 - Completeness: each step's `metrics.json` next to `samples/`, from
   `s3://pg-lineage-769063704696/results/neurons/w3/grid/{1,1b}/out/<step>/metrics.json`; the script
   asserts `complete` is true and that `n_tokens_scored` is the same at every step.
-- The late group: `/Volumes/T5_1/interp_research_banks/neurons/w5/verdict/metrics.json`, from
+- The late group: `/Users/abaybektursun/projects/interp_research_banks/neurons/w5/verdict/metrics.json`, from
   `s3://pg-lineage-769063704696/results/neurons/w5/verdict/metrics.json`, key `q2.H_MIG.poles` (poles whose
   main pattern at the final point appeared late and that a judge model could not link to their earlier
   top contexts). The key holds 17 poles, lithium among them; lithium is removed, leaving 16.
-- The study set: `/Volumes/T5_1/interp_research_banks/neurons/w3/o7/draw/S.json` (600 poles) and
+- The study set: `/Users/abaybektursun/projects/interp_research_banks/neurons/w3/o7/draw/S.json` (600 poles) and
   `S_gate.json` (40 gate poles); the script asserts they are disjoint and together equal the 640 harvested
   poles. These two files are rebuilt, not original. The provenance note beside them
-  (`/Volumes/T5_1/interp_research_banks/neurons/w3/o7/draw/README.md`) reads:
+  (`/Users/abaybektursun/projects/interp_research_banks/neurons/w3/o7/draw/README.md`) reads:
 
   > S.json (600) and S_gate.json (40) rebuilt 2026-11-04 from the 640 pole ids in w3/grid/1/out/t15_step1413814/samples/contexts.jsonl minus the 40 ids at q1.O7.poles_list.excluded_by_list.poles in w5/verdict/metrics.json (S3 results/neurons/w5/verdict/metrics.json). The original draw files were not found on S3.
 
@@ -72,7 +72,7 @@ percent of training, step / 1,413,814.
 ## Checks
 
 <!-- checks:start -->
-Computed by `python3 extract.py` from `/Volumes/T5_1/interp_research_banks/neurons/w3/grid`.
+Computed by `python3 extract.py` from `/Users/abaybektursun/projects/interp_research_banks/neurons/w3/grid`.
 
 | point | step | ' lithium' in top 20 | ' lithium' in top 50 | strongest activation | expected |
 |---|---:|---:|---:|---:|---|
