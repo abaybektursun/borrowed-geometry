@@ -1,98 +1,65 @@
 # N13 state
 
-Written 2026-11-05T19:00Z by the N13 executor.
+Written 2026-11-05T21:30Z by the third N13 executor. Replaces the 19:00Z version.
 
 **Roster: 0 run, 0 parked, all unrun.** That is 31 MATH-500 arm runs (30 unconditional, 1 conditional), 11 GSM8K arm runs,
-R0, R1 and the smoke. No instance is open: all five R0 instances read `terminated`, and `pg audit` is clean. Spent: 1.222
-GPU-h (`infra/aws_pg/operations/2026-11-05_next_n13_r0.md`).
+R0, R1 and the smoke. Nothing is scored. Spent: 2.906 GPU-h of the 35 GPU-h ceiling
+(`infra/aws_pg/operations/2026-11-05_next_n13_r0.md`). Attempt 6's instance `i-0332664b342a35308` was terminated by the head at
+21:03:45Z; this executor did not read its state or `pg audit`.
 
 ## Where things stand
 
-- R0 was attempted five times (`results/next_n13/s2setup-01` to `-05`). None reached olmes generation. G-KNOWN was not
-  evaluated, and no smoke ran. Causes and changes are in `studies/next/07_PICKS/N13_OFFLINE_GATE.md` §"R0 record,
-  2026-11-05". Small result files are in `studies/next/n13/r0/`.
-- Attempt 5 passed every setup gate on the instance:
-  - G-GRADER, with `dollar_both` (equal to the laptop values);
-  - all 6 shard hashes;
-  - G-INIT (a);
-  - G-TEMPLATE, 500/500.
-- The blocker is the registered olmes command. On olmes' own pins (vllm 0.11.0, lm_eval 0.4.3) it cannot run: vLLM
-  rejects `trust_remote_code` None, and lm_eval calls a `generate(prompt_token_ids=...)` signature that vLLM 0.11.0 no
-  longer has. Spec amendment A18 sets out the choice.
-- Amendments: `studies/next/07_PICKS/N13_SPEC.md` §"Amendments before freeze 1, 2026-11-05", rows A1 to A18.
-- Freeze 1 is not tagged. The head reviews the amendments first.
+- **R0, attempts 1 to 5** (`results/next_n13/s2setup-01` to `-05`): none reached olmes generation. Causes and fixes:
+  `studies/next/07_PICKS/N13_OFFLINE_GATE.md` §"R0 record, 2026-11-05". Attempt 5 passed every setup gate on the instance.
+- **A18 (b)** was approved by the head at 13:00 CST and is in code at `f9e93e903`: `trust_remote_code` false through
+  `--model-args`, the generate shim (sha256 `f39d888a…`), the `--limit 20` path check.
+- **R0, attempt 6** (`s2setup-06`): the A18 engine works on the instance. The path check passed: exit 0, 20 scored rows per
+  subject, primary_score 0.3339 at n = 140 (not read against 40.0), deranged 0.0018, identity equal
+  (`studies/next/n13/r0/s2setup-06/r0_known/metrics.json`). But olmes ran at batch size 1: 560 shim calls of 1 prompt, 3,120 s for
+  560 generations, 45.3 tokens per second (`studies/next/n13/r0/s2setup-06/path_check_tokens.json`). The full task would have taken
+  about 31 hours against a 280-minute allowance. The job's park projection (171.67 min) assumed batching and did not park. The head
+  terminated the instance. Record: `N13_OFFLINE_GATE.md` §"R0 attempt 6".
+- **A19** (`N13_SPEC.md` §"A19", directed by the head on 2026-11-05) is in code on branch `n13`, in the commit after `f9e93e903`
+  whose title starts "n13: A19":
+  - `--batch-size auto` in the G-KNOWN command and the path check;
+  - the path check also requires a shim call with `n_prompts` ≥ 2 (failing input: batch size 1, exit 4);
+  - a projection gate before the full task: path-check wall s / 560 × 20,000 must fit in 0.85 × (allowance − elapsed), else the
+    step parks (failing input: the attempt-6 numbers park);
+  - `--proj-tok-s` is gone from `r0_known`; the manifest `infra/aws_pg/steps/n13_s2setup-01.json` is regenerated (810 bytes).
+- Offline gate after A19: `N13_DRYRUN_OK`, 85 of 85 (`studies/next/n13/offline_gate/rerun_batch/`).
+- Freeze 1 is not tagged.
 
-## Amendment rows that need the head's approval
+## Open for the head
 
-- **A1. The grading rule of §2.4 item 3.** It is replaced by `dollar_both`: the gold is wrapped the same way as the
-  answer. The head decided to amend; the exact text needs approval. Evidence:
-  - the registered rule gives 392/500 golds equal to themselves, with 51 golds parsing to nothing;
-  - `dollar_both` gives 500/500 and 24/24 planted equivalent pairs.
-- **A2. PC-ART.** The rule J_round(synthetic) < 0.4 is replaced by the whole H_artifact rule, which must return
-  SUPPORTED on P+ and REFUTED on P−. P− is the registered failing input: 3,523 neurons moved 8 bf16 steps. J_sp is added
-  as an exploratory readout. This changes a registered rule. Room on stand-ins is in `amendments/pcart_room.json`; the
-  code changes after approval.
-- **A4. DARE kept-count tolerance.** "Within 0.1% of P_k" becomes "within 4 binomial standard deviations". This changes
-  an asserted tolerance.
-- **A10. Empty `Answer:` lines.** They are skipped, and extraction falls to the last box. This changes the extraction
-  rule; the code changes after approval.
-- **A14. Where R1 runs.** It moves to the start of the S3 launch, as the code already does. This settles an open
-  decision.
-- **A18. The G-KNOWN engine.** Either (a) the registered `--model-type hf` branch, at about 5 to 9 GPU-h for R0 and
-  above the 280-minute budget, or (b) an engine amendment, at about 0.5 to 1 GPU-h. Option (b) passes
-  `trust_remote_code` false and wraps the legacy generate call. The executor recommends (b).
-
-## Code changes since `n13-gate-1`
-
-The job-file changes below are uncommitted, in worktree `interp_research-n13`. Branch `n13` has one new commit, the
-head's launcher fix.
-
-1. `infra/aws_pg/jobs/n13_setup.py` `venv_olmes`:
-   - installs `python3.12-dev` and asserts that `Python.h` exists;
-   - installs olmes with `pyarrow==23.0.1` and asserts that version;
-   - compares the olmes pins with `n13_known.release`;
-   - runs `import oe_eval.run_eval` under the olmes venv.
-2. `infra/aws_pg/jobs/n13_known.py`:
-   - `release(v)`: version tuples with trailing zeros dropped;
-   - `check_config` compares pins with it;
-   - `run` puts `/opt/olmes-venv/bin` first on the olmes subprocess's PATH.
-3. `infra/aws_pg/jobs/n13_gen.py`: puts `/opt/n13/bin` first on the generation child's PATH.
-4. Cherry-pick `6429693f6` of the head's `841432df7` (`infra/aws_pg/pg.py`: a per-launch tarball directory). This one is
-   committed on branch `n13`, as the head instructed.
-5. The offline gate was rerun after each change: `N13_DRYRUN_OK`, 74 of 74
-   (`/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/5fa97882-3e2c-4d6c-9dab-49b9a1604fdb/scratchpad/n13_dry_r0fix3_log.txt`).
-
-Uncommitted files for Fable to review:
-
-- the three job files above;
-- `studies/next/07_PICKS/N13_SPEC.md` (the amendments section);
-- `studies/next/07_PICKS/N13_OFFLINE_GATE.md` (the R0 record);
-- this file;
-- `studies/next/n13/amendments/` (`grader_recount.{py,json}`, `pcart_room.{py,json}`);
-- `studies/next/n13/r0/`;
-- `infra/aws_pg/operations/2026-11-05_next_n13_r0.md`.
+1. **The A19 rule may park a healthy batched run.** It multiplies the path check's fixed costs (90 s olmes start-up, per-subject
+   set-up, the wait for each subject's longest sample at 80 prompts) by 35.7. The executor estimates a batched path check at about
+   400 s (an estimate, not a measurement) against a bound of about 365 s. The estimated full task is 45 to 100 min against about
+   217 min allowed. A park costs about 0.4 GPU-h and measures the batched path check. Changing the rule is the head's call.
+2. **A18 condition 5** said one attempt, then the cause goes to the head. Attempt 7 is the head's decision.
+3. **Upload `steps.json` right before the launching try.** The job's elapsed clock starts at that upload
+   (`n13_plan.launch_t0`), not at the launch.
+4. **`pg audit`** for attempt 6's reaper schedule `pg-reap-i-0332664b342a35308`.
 
 ## Exact next action
 
-The head decides A18. Then:
+The head decides attempt 7. The prepared command (not run; `s2setup-07` listed empty at 21:27Z):
 
-1. Implement the chosen option in `n13_known.py`, plus `n13_dryrun.py` if the command changes, and rerun the offline
-   gate.
-2. Launch R0 as `s2setup-06`, with the manifest `infra/aws_pg/steps/n13_s2setup-01.json`:
-   - under (a), the `r0_known` args gain `--model-type hf`, and `--budget-min` must rise to about 1.3 × the new
-     projection;
-   - under (b), `--budget-min` stays at 280.
-3. After the launch, check the uploaded tarball's hash against the worktree. Poll `metrics.json` only.
+```
+cd /Users/abaybektursun/projects/interp_research-n13
+aws s3 ls s3://pg-lineage-769063704696/results/next_n13/s2setup-07/ --profile fuelos --region us-east-1   # must list nothing
+aws s3 cp infra/aws_pg/steps/n13_s2setup-01.json s3://pg-lineage-769063704696/results/next_n13/s2setup-07/steps.json \
+    --profile fuelos --region us-east-1
+./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 s3://pg-lineage-769063704696/results/next_n13/s2setup-07/steps.json" \
+    --no-weights --type g6e.2xlarge,g6e.4xlarge --s3-prefix results/next_n13/s2setup-07 --budget-min 280 --json --detach
+```
 
 ## Resume steps
 
-1. Read `studies/next/07_PICKS/N13_OFFLINE_GATE.md` §"R0 record" and `N13_SPEC.md` A18.
-2. Run `aws s3 ls s3://pg-lineage-769063704696/results/next_n13/s2setup-06/ --profile fuelos --region us-east-1`. It
-   must list nothing.
-3. Upload the manifest as `steps.json` to that prefix and launch with `--detach`. Use g6e.2xlarge, falling back to
-   g6e.4xlarge. Expect capacity retries.
-4. Apply G-KNOWN from `out/r0_known/metrics.json` → `G-KNOWN` (`value`, `pass`, `failing_input`).
-5. Run the read script on the smoke banks: throughput, cap C, ten raw examples, the A10 count, and the projection with
-   the park order. The script is at
+1. Read `N13_OFFLINE_GATE.md` §"R0 attempt 6" and `N13_SPEC.md` A19.
+2. After a launch, check the uploaded code tarball's hash and its `infra/` against the worktree. Poll
+   `out/r0_known/metrics.json` only, never `job.log`.
+3. In `out/r0_known/metrics.json`, read `path_check.batched` (largest shim call; it must be 80), `path_check.elapsed_s`,
+   `projection` (`projected_full_min`, `fits_min`, `parked`), then `G-KNOWN` (`value`, `pass`, `failing_input`).
+4. Then the smoke: throughput, cap C, ten raw examples, the A10 count, the projection with the park order. The read script is
    `/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/5fa97882-3e2c-4d6c-9dab-49b9a1604fdb/scratchpad/n13_r0_poll/r0_read.py`,
-   checked on the dry-run tree.
+   checked on the dry-run tree before A19.

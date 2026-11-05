@@ -410,3 +410,107 @@ The shim file is `infra/aws_pg/jobs/n13_olmes_shim/sitecustomize.py`, sha256
 
 What the gate cannot show: the shim inside real vLLM 0.11.0 and lm_eval 0.4.3, and olmes' `--limit` on the real task. The path check
 at the start of `r0_known` covers both before the full task.
+
+## R0 attempt 6, 2026-11-05
+
+Written by the third N13 executor. Instance, times and cost: `infra/aws_pg/operations/2026-11-05_next_n13_r0.md` §"Attempt 6".
+Small result files, copied from `s3://pg-lineage-769063704696/results/next_n13/s2setup-06/out/`: `studies/next/n13/r0/s2setup-06/`
+(paths below are relative to it unless they start with `studies/` or `infra/`).
+
+**Attempt 6 scored nothing.** The A18 path check passed. olmes then ran the full task at batch size 1, at about 10 generations per
+minute, until the head terminated the instance. G-KNOWN was not evaluated and no smoke ran.
+
+**What passed.**
+
+- Setup, every stage, 19:23:53Z to 19:39:47Z (`setup/metrics.json`).
+- The path check (`olmes --limit 20`): olmes exit 0; 20 scored rows per subject; primary_score 0.3339 at n = 140, not read against
+  40.0; the deranged rescore 0.0018; `identity_docs_equal` true; 2 of 140 contexts over 1,024 tokens, the longest 1,494
+  (`r0_known/metrics.json` → `path_check`; `r0_known/rescore_limit20.json`). The shim converted all 560 calls
+  (`r0_known/shim_calls_limit20.jsonl`). The A18 engine works on the instance.
+
+**Cause: olmes ran at batch size 1.**
+
+- The path check took 3,120 s for 560 generations, 5.57 s each (`r0_known/metrics.json` → `path_check.elapsed_s`).
+- All 560 lines of `r0_known/shim_calls_limit20.jsonl` read `n_prompts` 1. Every `r0_known/olmes_limit20/task-*-metrics.json` reads
+  `compute_config` `batch_size` 1, `max_batch_size` 32.
+- It generated 137,386 tokens: mean 245.3, 53 of 560 at the 1,024 cap. That is 45.3 tokens per second over the 3,030 s after the
+  first subject began, and between 43.0 and 46.2 in every subject (`path_check_tokens.json`, from the predictions files by
+  `path_check_tokens.py` beside it). This is one sequence decoded at a time.
+- Why, from olmes, lm_eval and vLLM source (quoted lines: `studies/next/n13/offline_gate/rerun_batch/sources_batching.txt`):
+  olmes' launcher leaves `--batch-size` unset, `run_eval` then uses its default 1, and lm_eval's vLLM path sends chunks of that size,
+  one `LLM.generate` call per chunk. The chain, file and line, is in `N13_SPEC.md` A19.
+- The full task started at about 20:32:28Z (the update at 21:03:28Z minus `elapsed_s` 1,860, `r0_known/metrics.json`). At the last
+  upload, 21:03:52Z, `r0_known/shim_calls.jsonl` held 320 calls, all `n_prompts` 1: 10.2 per minute. 20,000 generations at that
+  rate take about 32.7 hours; at the path check's 5.57 s, about 31.0 hours. The allowance was 280 minutes.
+
+**Why the job did not stop itself.** The park check at the start of `r0_known` projected 171.67 minutes (`r0_known/metrics.json` →
+`park`). It was computed as olmes load 5 min + 5.0 M tokens / 500 tokens per second / 60 (`n13_known.run` before A19;
+`n13_plan.ASSUME`, `--proj-tok-s 500.0` in the manifest). With 26.1 min elapsed, 26.1 + 171.7 = 197.8 < 280, so it did not park.
+The token count was close: the path check's mean lengths give about 4.64 M tokens for the full task (`path_check_tokens.json` →
+`full_task_tokens_estimate`). The rate was 11 times too high: 500 assumed, 45.3 measured. The projection assumed batched decoding
+and was made before any measurement.
+
+**Lesson.** The path check measured the defect 52 minutes into R0, before the big spend, and the job did not act on what it
+measured. A pre-check must decide before the spend.
+
+**Also found, not changed.** The job's elapsed time counts from the S3 upload of `steps.json`, not from the launch.
+`n13_plan.launch_t0` reads the mtime of `out/steps.json`, and `aws s3 cp` sets it to the object's LastModified, 19:13:43Z here. The
+instance launched at 19:22:44Z (operations note). The park check's 26.1 min at 19:39:49Z fits the upload time. The error is toward
+parking: elapsed is overstated by the time between the upload and the launch, 9.0 min in attempt 6.
+
+**The fix: spec amendment A19** (`N13_SPEC.md` §"A19"), in `infra/aws_pg/jobs/n13_known.py`:
+
+| change | what | registered failing input | in the offline gate |
+|---|---|---|---|
+| batch size | `--batch-size auto` in the G-KNOWN command and the path check: one `LLM.generate` call per subject (80 prompts in the path check, 4 × the subject size in the full task) | — | the command equals the A19 command (`rerun_batch/G-KNOWN_config.json`) |
+| path-check assertion | at least one logged shim call with `n_prompts` ≥ 2, else exit 4 before the full task; then an assertion that the logged prompts equal 560 | batch size 1: 560 shim calls of 1 prompt, as in `s2setup-06` | exit 4, status `failed_path_check`, no full olmes directory (`rerun_batch/A19_batch1_failing.json`) |
+| projection gate | projected full-task s = path-check wall s / path-check generations × 20,000; park when it exceeds 0.85 × (allowance − elapsed); a parked step writes `projection`, the `PARKED` marker, exits 0 | the `s2setup-06` numbers: 560 in 3,120 s, 20,000, allowance 280 min, 42 min elapsed | 1,857.1 min against 202.3: parks; a planted batched rate, 560 in 300 s: 178.6 min, goes; end to end, parks before the full task (`rerun_batch/A19_projection.json`, `A19_park_e2e.json`) |
+
+Full-task generations: 7 subjects, test sizes algebra 1,187, counting_and_probability 474, geometry 479, intermediate_algebra 903,
+number_theory 540, prealgebra 871, precalculus 546, sum 5,000 (`N13_MATH_TASK.md` lines 131–133; the datasets-server record,
+`rerun_batch/hf_math_test_sizes.json`, fetched 2026-11-05), times 4 repeats = 20,000. In the s2setup-06 numbers the job's own clock
+would have read 78.8 min at the decision (20:32:28Z minus the 19:13:43Z upload); it parks there too.
+
+**Estimate for attempt 7 at a batched rate. These are estimates from source and from the measured batch-1 rate, not
+measurements.**
+
+- Inputs: 45.3 tokens per second at batch 1 (`path_check_tokens.json`); 14.6 GB of weights and 524,288 bytes of cache per token,
+  about 50,000 cached tokens on the L40S (`N13_SPEC.md` §9.1); at most 256 running sequences and prefix caching on (vLLM 0.11.0,
+  `sources_batching.txt`); 4.64 M output tokens for the full task; mean context 690 tokens (`path_check_tokens.json`).
+- Decode reads the weights once per step and each running sequence's cache. The batch-1 rate implies about 680 GB/s. With about 50
+  sequences in the cache (690 context + about 300 generated tokens each), that gives about 840 tokens per second. With prefix
+  caching more sequences fit (128 gives about 1,080); if vLLM reads the shared 4-shot prefix once per step (cascade attention, not
+  verified here), about 2,100.
+- Full task: 4.64 M tokens at 840 to 2,100 tokens per second is 37 to 92 min. Per-subject tails and set-up add about 5 min, so about
+  45 to 100 min, about 80 at 1,000 tokens per second.
+- Path check: each subject waits for its longest sample, 1,024 steps of at least 21 ms. With the other samples' cache traffic,
+  that is about 37 s per subject. Adding the start-up (90 s in `s2setup-06`) and about 6 s of set-up per subject gives about 400 s
+  (6.7 min), range about 5 to 9 min.
+- Under the A19 rule a 400 s path check projects 238 min. With no gap between the upload and the launch, elapsed at the decision is
+  about 24.5 min (boot 1.2, setup 15.9, path check 6.7, rescore 0.7). The rule then allows 0.85 × 255.5 = 217 min, so **it would park
+  a run whose full task fits.** It goes only if the path check finishes within about 365 s. Every minute between the upload of
+  `steps.json` and the launch lowers that bound by about 1.4 s (0.85 × 60 × 560 / 20,000).
+- The launch's uptime and GPU-hours are estimated in the operations note, §"Attempt 6".
+
+## Offline gate rerun, 2026-11-05, A19
+
+**`N13_DRYRUN_OK`, 85 of 85 checks** (`studies/next/n13/offline_gate/rerun_batch/checks.json`, log `dryrun_log.txt` beside it, 130 s).
+The command and venv are those of §"How to rerun", with `--out $SP/n13_dry_a19`. Six checks are new and two changed:
+
+| check | what it shows | value |
+|---|---|---|
+| G-KNOWN command (changed, A19) | the command equals §6.1 as amended by A18 (b) and A19, with `--batch-size auto`; the path check adds only `--limit 20`; olmes' launcher accepts every flag (the config check's `command_flags_accepted` row, read from `oe_eval/launch.py` at `5a51f502`) | equal |
+| R0 path check (changed) | the fake olmes logs 7 shim calls of 80 prompts for the path check, 1 for the full run | 7 and 1 calls, 560 prompts |
+| R0 path check, A19 (new) | the batched assertion passes (largest call 80 prompts); `projection` is written before the full task and goes at allowance 280; `engine.batch_size` is `auto` | `rerun_batch/R0_fabricated.json` |
+| path-check failing input, A19 (new) | batch size 1, 560 shim calls of 1 prompt | exit 4, `failed_path_check`, no full olmes directory, no `projection`, no G-KNOWN |
+| full-task generations, A19 (new) | 7 subject sizes, sum 5,000, × 4 repeats | 20,000 |
+| projection failing input, A19 (new) | the `s2setup-06` numbers | 1,857.1 min > 202.3: parked |
+| projection on a batched rate, A19 (new) | planted: 560 generations in 300 s, same allowance and elapsed | 178.6 min ≤ 202.3: goes; the largest wall time that goes is 339.9 s |
+| projection end to end, A19 (new) | a 1.1 s fake path check at allowance 0.5 min | 0.65 min > 0.42: status `parked`, the `PARKED` marker, exit 0, no full olmes directory (`rerun_batch/A19_park_e2e.json`) |
+
+The A18 shim check is unchanged and still passes: a two-prompt `generate(prompt_token_ids=...)` call arrives as two `TokensPrompt`s
+and is logged as one call of 2 prompts; without the shim it raises `TypeError` (`rerun_batch/A18_shim.json`). The shim's sha256 is
+unchanged, `f39d888a…`.
+
+What the gate cannot show: that olmes passes `auto` through on the instance and that vLLM then receives many prompts per call. The
+path check's new assertion checks this on the instance before the full task.

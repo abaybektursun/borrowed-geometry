@@ -7,7 +7,7 @@
  {
   "name": "r0_known",
   "module": "infra.aws_pg.jobs.n13_known",
-  "args": "--setup-dir /work/out/setup --allowance-min 280 --proj-tok-s 500.0"
+  "args": "--setup-dir /work/out/setup --allowance-min 280"
  },
  {
   "name": "smoke_base",

@@ -1153,6 +1153,7 @@ row below. The code of A2, A4, A10 and A18 is in; the offline gate was rerun aft
 | A16 | S-BAND rounded inward by 0.04 | 574, 648–651 | accept: no reachable L' is judged differently | no | — |
 | A17 | C is frozen before `thresholds.json` exists | 324–325, 665–667 | amend | no (the rule for C is unchanged) | in code: `--cap` in the S3 manifest |
 | A18 | the registered olmes vLLM command cannot run on olmes' own pins (found at R0, after the 17 gate issues) | 612, 630–634; §0.3 item 1 | option (b), an engine amendment, under five conditions | approved by the head, 2026-11-05 13:00 CST | in code: `n13_known.command`, `n13_known.run` (path check), `infra/aws_pg/jobs/n13_olmes_shim/sitecustomize.py` |
+| A19 | R0 ran at olmes' batch size 1 (found at R0 attempt 6), and the R0 park projection assumed batching | 630–634, 996–997, 1016–1022; A18 | amend: `--batch-size auto`; a batched-call assertion in the path check; a measured projection gate before the full task | directed by the head, 2026-11-05 (brief to the third N13 executor) | in code: `n13_known.command`, `n13_known.project`, `n13_known.run`, `n13_plan.manifest("s2setup")`, `n13_dryrun.py` |
 
 ### A1. The grading rule (§2.4 item 3, lines 337–339). Amend.
 
@@ -1492,3 +1493,98 @@ names the engine and the change. A third defect of the same kind on either path 
    no fix and relaunch.
 
 The A3 relaunch, if it is ever run, puts its `max_length` into the same `--model-args` object as `trust_remote_code`.
+
+### A19. R0 runs at olmes' batch size 1, and its park projection assumed batching (lines 630–634, 996–997, 1016–1022; A18). Amend. **Head.**
+
+Directed by the head on 2026-11-05 (brief to the third N13 executor). Written by the third N13 executor, 2026-11-05. The frozen
+gate is unchanged: `primary_score` within 1.6 of 40.0.
+
+**Found at R0 attempt `s2setup-06`** (`studies/next/07_PICKS/N13_OFFLINE_GATE.md` §"R0 attempt 6"; files copied to
+`studies/next/n13/r0/s2setup-06/`). The A18 path check passed: exit 0, 20 scored rows per subject, primary_score 0.3339 at
+n = 140, derangement 0.0018, identity rescore equal (`r0_known/metrics.json` → `path_check`). But it took 3,120 s for 560
+generations. All 560 lines of `r0_known/shim_calls_limit20.jsonl` read `n_prompts` 1, and every
+`r0_known/olmes_limit20/task-*-metrics.json` reads `compute_config.batch_size` 1. The path check generated 137,386 tokens at
+45.3 tokens per second (`studies/next/n13/r0/s2setup-06/path_check_tokens.json`). At that rate the full task (20,000
+generations) takes about 31 hours. The job's park check had projected 171.67 minutes and did not park
+(`r0_known/metrics.json` → `park`). The full task started; the head terminated the instance.
+
+**Cause, read from source** (quoted lines and file hashes: `studies/next/n13/offline_gate/rerun_batch/sources_batching.txt`):
+
+1. olmes' launcher defines `--batch-size` with default None (`oe_eval/launch.py` line 109 at `5a51f502`).
+   `args_dict.get("batch_size", 16)` (line 339) returns None, because the key exists. `make_cli_command` drops None values
+   (`oe_eval/utils.py` lines 266–267), so `run_eval` gets no `--batch-size` and uses its own default, 1 (`oe_eval/run_eval.py`
+   lines 138–142).
+2. `run_eval` passes the batch size into the model config (`run_eval.py` lines 337, 651) and on to `VLLM_Verbose`
+   (`oe_eval/utilities/model_utils.py` lines 89–101), which passes it to lm_eval's `VLLM` (`oe_eval/models/eleuther_vllm_causallms.py`
+   line 85). lm_eval keeps the string `"auto"` (`lm_eval/models/vllm_causallms.py` lines 97–101 at `v0.4.3`).
+3. olmes' `generate_until_verbose` groups the requests by generation arguments and cuts them into chunks of
+   `int(self.batch_size)`, or of 0 when the batch size is `"auto"` (`eleuther_vllm_causallms.py` lines 152–155). Chunk size 0
+   yields the whole group as one chunk (`lm_eval/models/utils.py` lines 612–621: `len(arr) == 0` never holds after an append).
+   olmes calls `generate_until_verbose` once per subject with all of that subject's requests (`run_eval.py` lines 252–254), and
+   the 4 repeats are 4 separate requests per problem (`oe_eval/tasks/base_task.py` lines 251, 307).
+4. Each chunk is one `_model_generate` call, so one `LLM.generate(prompt_token_ids=chunk, ...)` (`vllm_causallms.py` lines 267–278),
+   which the A18 shim turns into one `LLM.generate([TokensPrompt × n], ...)`. vLLM 0.11.0 adds every prompt of the call to its
+   engine and steps until all finish (`vllm/entrypoints/llm.py` lines 393–401, 1502–1523, 1599–1600 at `v0.11.0`), up to 256
+   sequences at a time on a GPU with less than 70 GiB (`vllm/engine/arg_utils.py` lines 1605, 1617–1624), with prefix caching on
+   by default (lines 1560–1561).
+
+So at batch size 1 every `generate` call holds one prompt and vLLM decodes one sequence at a time. The registered projection
+(§9.7, line 996: 5.0 M tokens at 500 to 800 output tokens per second) assumed batched decoding. The token count was close (the
+path check's mean length gives about 4.64 M tokens, `path_check_tokens.json`); the rate was 11 times lower (45.3 against 500).
+
+**Amendment.**
+
+1. **The batch size.** The G-KNOWN command (replaces A18's command, which replaced lines 631–633):
+
+   > ```
+   > olmes --model allenai/Olmo-3-1025-7B --revision a81bae42db3975be1671e27b9c9a56da1a9f980f --model-type vllm \
+   >       --model-args '{"trust_remote_code": false}' --task minerva_math::olmes:n4:v2 --gpus 1 --batch-size auto \
+   >       --output-dir out/r0_known/olmes
+   > ```
+
+   The path check adds only `--limit 20`. With `"auto"`, each subject is one `generate` call: 80 prompts in the path check, 4 × the
+   subject size in the full task (4,748 for algebra). `"auto"` is chosen over an integer because olmes passes the string through
+   (`launch.py` lines 109, 351; `run_eval.py` line 140, `type=str`), and one call per subject leaves the scheduling to vLLM. A
+   fixed chunk such as 256 would wait for the longest sample of each chunk before the next one starts. The S3 and S4 arm runners do
+   not build an olmes command: `n13_gen.py` submits every request of a step to one vLLM 0.32.0 `LLMEngine` before stepping it
+   (lines 322–324, 345–346). The shim is not changed (sha256 `f39d888a…`); it already accepts a list of token lists.
+2. **What batching does and does not change.** The sampling parameters are built per chunk from the same generation arguments:
+   temperature 0.6, top-p 0.6, `max_tokens` 1,024, stop sequences `Problem:`, a blank line and the EOS text, `logprobs` 1
+   (`eleuther_vllm_causallms.py` lines 186–190, 233, 243–249; `vllm_causallms.py` lines 234–235, 527–540). The context is
+   truncated per request to its last 2,048 − 1,024 = 1,024 tokens, whatever the batch (`truncate_context` defaults to True and the
+   Minerva config does not set it: lines 196, 200–202, 231; `oe_eval/configs/tasks.py` lines 4696–4714). The 4 repeats stay 4
+   requests. What changes: no request carries a seed (the task sets no `generation_seeds`; lm_eval seeds only the engine, 1234,
+   `vllm_causallms.py` line 94), so the individual draws depend on which requests share a step, and batched kernels round
+   differently. The sampled distribution is the same. The batch-1 path-check score (0.3339) is not expected to repeat exactly;
+   it is not a gate.
+3. **The path-check assertion.** The path check now also requires at least one logged shim call with `n_prompts` ≥ 2
+   (`path_check.batched` in `out/r0_known/metrics.json`). If it fails, the step stops with exit 4 before the full task. After a
+   passing path check the step also asserts that the logged prompts equal 7 × 20 × 4 = 560, the projection's denominator (an
+   assertion: the step stops with exit 1). **Registered failing input: batch size 1**, 560 shim calls of one
+   prompt each, as in `s2setup-06`. In the offline gate it stops the step with exit 4.
+4. **The projection gate.** After the path check passes, and before the full task:
+   projected full-task seconds = (path-check wall seconds / path-check generations) × full-task generations.
+   Full-task generations = 20,000: the test-split sizes of the 7 subjects (algebra 1,187, counting_and_probability 474, geometry
+   479, intermediate_algebra 903, number_theory 540, prealgebra 871, precalculus 546; sum 5,000; line 639, `N13_MATH_TASK.md`
+   lines 131–133, and the Hugging Face datasets-server record banked as
+   `studies/next/n13/offline_gate/rerun_batch/hf_math_test_sizes.json`) times the 4 repeats. The step parks when the projection
+   exceeds 85 % of the minutes left, where minutes left = the allowance (`--allowance-min`, 280) minus the launch's elapsed time
+   (`n13_plan.launch_t0`). A parked step writes `projection` and status `parked` to `out/r0_known/metrics.json`, writes the
+   `PARKED` marker (so the smoke steps park), exits 0 and does not start the full task. **Registered failing input: the
+   `s2setup-06` numbers** (560 generations in 3,120 s; 20,000; allowance 280 min; 42 min elapsed) give 1,857.1 min against
+   0.85 × 238 = 202.3 min and park. A planted batched rate (560 generations in 300 s) gives 178.6 min and goes. The old
+   projection (olmes load 5 min + 5.0 M tokens at `--proj-tok-s`) is removed, with `--proj-tok-s` from the `r0_known` arguments;
+   the R0 manifest `infra/aws_pg/steps/n13_s2setup-01.json` is regenerated from `n13_plan.manifest("s2setup", 1,
+   allowance_min=280)`.
+5. **Unchanged:** the gate (`primary_score` within 1.6 of 40.0) and its failing input and identity pair; the read; the shim;
+   `--budget-min 280`; the 35 GPU-h ceiling; the park order. The §9.7 projector (`n13_plan.project_launch`) is not changed.
+6. **Room to pass, for the head.** The rule scales the path check's fixed costs by 20,000 / 560 = 35.7: the olmes start-up (90 s
+   in `s2setup-06`, `path_check_tokens.json` → `startup_s`), the per-subject set-up, and the per-subject wait for the longest sample
+   at only 80 prompts. At 42 min elapsed the largest path-check wall time that goes is 339.9 s
+   (`rerun_batch/A19_projection.json`). The executor's estimate of a healthy batched path check is about 400 s (an estimate from
+   source and the batch-1 rate, not a measurement; `N13_OFFLINE_GATE.md` §"R0 attempt 6"), against a bound of about 365 s at the
+   24.5 min elapsed that estimate implies. So the rule may park a run whose full task would fit.
+   `run_olmes` now records `started_utc`, so the start-up can be read after the run (olmes' `task-000-…-metrics.json` →
+   `current_date`).
+
+Offline gate after the change: `N13_DRYRUN_OK`, 85 of 85 (`studies/next/n13/offline_gate/rerun_batch/checks.json`).

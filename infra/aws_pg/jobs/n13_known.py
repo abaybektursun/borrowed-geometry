@@ -1,16 +1,23 @@
 """N13 R0, the known number (studies/next/07_PICKS/N13_SPEC.md §6.1 G-KNOWN, §9.4 S2 step 2; studies/next/07_PICKS/N13_MATH_TASK.md).
 
-    python -m infra.aws_pg.jobs.n13_known --setup-dir <setup out> --out <dir> [--allowance-min M --proj-tok-s T]
+    python -m infra.aws_pg.jobs.n13_known --setup-dir <setup out> --out <dir> [--allowance-min M]
 
 Runs olmes (allenai/olmes at 5a51f502…, its own venv with vllm 0.11.0 and lm_eval 0.4.3) on the base at main, as amended by
-N13_SPEC.md A18 (b):
+N13_SPEC.md A18 (b) and A19:
     olmes --model allenai/Olmo-3-1025-7B --revision a81bae42… --model-type vllm --model-args '{"trust_remote_code": false}'
-          --task minerva_math::olmes:n4:v2 --gpus 1 --output-dir <out>/olmes
+          --task minerva_math::olmes:n4:v2 --gpus 1 --batch-size auto --output-dir <out>/olmes
+--batch-size auto (A19): without it olmes runs at batch size 1 and lm_eval sends one prompt per LLM.generate call (s2setup-06: 560
+calls of 1 prompt, 3,120 s for 560 generations); with "auto" lm_eval sends all prompts of one subject in one call, and vLLM schedules
+them together. The sampling parameters are the same under both.
 The olmes subprocess gets n13_olmes_shim/ first on PYTHONPATH and N13_VLLM_SHIM_LOG set, so its sitecustomize.py converts lm_eval's
 generate(prompt_token_ids=...) call for vLLM 0.11.0; the number of converted calls and the shim's sha256 are written to metrics.json.
-First a path check (A18 condition 3, not a gate): the same command with --limit 20 into <out>/olmes_limit20; it must exit 0 and give 20
-scored rows per subject, and the reader and the rescorer must run on it; its score is not read against 40.0. If it fails, the step
-stops (exit 4) before the full task. While olmes runs, out/metrics.json is rewritten every 60 s (elapsed, olmes files written). Then:
+First a path check (A18 condition 3 and A19, not a gate): the same command with --limit 20 into <out>/olmes_limit20; it must exit 0,
+give 20 scored rows per subject and log at least one shim call with n_prompts >= 2 (batched calls reached vLLM), and the reader and
+the rescorer must run on it; its score is not read against 40.0. If it fails, the step stops (exit 4) before the full task.
+Then the projection gate (A19): projected full-task seconds = path-check wall seconds / path-check generations x full-task
+generations (5,000 problems x 4 repeats = 20,000). The step parks (status "parked", the PARKED marker, exit 0) before the full task
+when the projection exceeds 85 % of the minutes left, i.e. the allowance minus the launch's elapsed time (n13_plan.launch_t0).
+While olmes runs, out/metrics.json is rewritten every 60 s (elapsed, olmes files written). Then:
   - read_primary: the aggregate task minerva_math::olmes:n4:v2 in metrics-all.jsonl, field primary_score (= primary_score_macro over the
     7 subjects); pass_at_1_micro is recorded and never read as the score; a directory without the aggregate primary_score stops the job;
   - G-KNOWN: |100 * primary_score - 40.0| <= 1.6;
@@ -49,6 +56,8 @@ OLMES_BIN = "/opt/olmes-venv/bin/olmes"
 OLMES_PY = "/opt/olmes-venv/bin/python"
 OLMES_COMMIT = "5a51f502d463b8cdc4a2dcad7d7096c41ff1197e"
 MODEL_ARGS = '{"trust_remote_code": false}'          # A18 (b): vLLM 0.11.0 rejects olmes' default None; False is what None means here
+BATCH_SIZE = "auto"                                   # A19: olmes passes it to lm_eval's VLLM; "auto" = one LLM.generate call per subject
+MARGIN = 0.85                                         # A19: the projected full task must fit in 85 % of the minutes left
 SHIM_DIR = pathlib.Path(__file__).resolve().parent / "n13_olmes_shim"
 PATH_LIMIT = 20
 EXPECTED = {
@@ -63,19 +72,23 @@ EXPECTED = {
     "pins": {"vllm": "0.11.0", "lm_eval": "0.4.3", "antlr4-python3-runtime": "4.11"},
     "model_defaults": {"chat_model": False, "max_length": 2048},
 }
+REPEATS = EXPECTED["task"]["generation_kwargs"]["repeats"]
+FULL_GENERATIONS = sum(SUBJECT_SIZES.values()) * REPEATS          # 5,000 x 4 = 20,000 (A19)
 
 
 def command(out_dir, model_type: str = "vllm", limit=None) -> list:
-    """The G-KNOWN command of §6.1 as amended by A18 (b). model_type "hf" only under §0.3 item 1's branch; limit only for the path check."""
+    """The G-KNOWN command of §6.1 as amended by A18 (b) and A19. model_type "hf" only under §0.3 item 1's branch; limit only for the
+    path check."""
     return [OLMES_BIN, "--model", BASE_REPO, "--revision", BASE_REV, "--model-type", model_type, "--model-args", MODEL_ARGS, "--task", SUITE,
-            "--gpus", "1", "--output-dir", str(out_dir)] + (["--limit", str(limit)] if limit else [])
+            "--gpus", "1", "--batch-size", BATCH_SIZE, "--output-dir", str(out_dir)] + (["--limit", str(limit)] if limit else [])
 
 
 def engine() -> dict:
     """The engine named in the artifact (A18 condition 1); the pins are asserted by the setup step."""
     shim = SHIM_DIR / "sitecustomize.py"
     return {"vllm": EXPECTED["pins"]["vllm"], "lm_eval": EXPECTED["pins"]["lm_eval"], "olmes_commit": OLMES_COMMIT, "model_args": MODEL_ARGS,
-            "shim": str(shim), "shim_sha256": hashlib.sha256(shim.read_bytes()).hexdigest(), "amendment": "N13_SPEC.md A18 (b)"}
+            "batch_size": BATCH_SIZE, "shim": str(shim), "shim_sha256": hashlib.sha256(shim.read_bytes()).hexdigest(),
+            "amendment": "N13_SPEC.md A18 (b), A19"}
 
 
 def release(v: str) -> tuple:
@@ -237,7 +250,19 @@ def write(out: pathlib.Path, m: dict):
 
 def shim_calls(log: pathlib.Path) -> dict:
     lines = [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
-    return {"log": str(log), "calls": len(lines), "prompts": sum(x["n_prompts"] for x in lines)}
+    return {"log": str(log), "calls": len(lines), "prompts": sum(x["n_prompts"] for x in lines),
+            "max_n_prompts": max((x["n_prompts"] for x in lines), default=0)}
+
+
+def project(wall_s: float, generations: int, allowance_min, elapsed_min: float) -> dict:
+    """A19 projection gate: the full task's seconds at the path check's seconds per generation. It parks when the projection exceeds
+    MARGIN x (allowance - elapsed). Without an allowance it is recorded and never parks."""
+    full_s = wall_s / generations * FULL_GENERATIONS
+    left = None if allowance_min is None else allowance_min - elapsed_min
+    return {"rule": f"park when projected_full_min > {MARGIN} x (allowance_min - elapsed_min)", "path_check_wall_s": wall_s,
+            "path_check_generations": generations, "full_generations": FULL_GENERATIONS, "projected_full_s": full_s,
+            "projected_full_min": full_s / 60, "allowance_min": allowance_min, "elapsed_min": elapsed_min, "left_min": left,
+            "fits_min": None if left is None else MARGIN * left, "parked": bool(left is not None and full_s / 60 > MARGIN * left)}
 
 
 def scored_rows(olmes_dir) -> dict:
@@ -255,6 +280,7 @@ def run_olmes(cmd, od: pathlib.Path, log: pathlib.Path, rec: dict, m: dict, out:
     env["PYTHONPATH"] = f"{SHIM_DIR}:{env['PYTHONPATH']}" if env.get("PYTHONPATH") else str(SHIM_DIR)
     env["N13_VLLM_SHIM_LOG"] = str(log)
     rec["command"] = cmd
+    rec["started_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     write(out, m)
     t0 = time.time()
     p = subprocess.Popen(cmd, env=env)
@@ -283,31 +309,40 @@ def run(a, olmes_cmd=None, rescore_py=None) -> int:
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     m = {"step": "r0_known", "status": "running", "suite": SUITE, "target": TARGET, "tol": TOL, "tolerance": tolerance(), "engine": engine()}
-    proj = P.ASSUME["olmes_load_min"] + P.ASSUME["r0_tokens"] / a.proj_tok_s / 60
-    m["park"] = P.park_check(out, a.allowance_min, proj)
-    if m["park"]["parked"]:
-        m["status"] = "parked"
-        write(out, m)
-        return 0
     cmd_for = olmes_cmd or (lambda d, limit: command(d, a.model_type, limit))
 
-    # the path check (A18 condition 3): not a gate; its score is recorded and not read against 40.0
+    # the path check (A18 condition 3, A19): not a gate; its score is recorded and not read against 40.0
     od20 = out / f"olmes_limit{PATH_LIMIT}"
     pc = m["path_check"] = {"what": f"olmes --limit {PATH_LIMIT} on the same task, model and model-args; a path check, not a gate"}
     rc = run_olmes(cmd_for(od20, PATH_LIMIT), od20, out / f"shim_calls_limit{PATH_LIMIT}.jsonl", pc, m, out, a.poll_s)
     pc["rows_per_subject"] = scored_rows(od20)
-    pc["pass"] = rc == 0 and all(v == PATH_LIMIT for v in pc["rows_per_subject"].values())
+    pc["batched"] = {"what": "at least one shim call with n_prompts >= 2 (A19); failing input: batch size 1, every call n_prompts 1",
+                     "max_n_prompts": pc["shim"]["max_n_prompts"], "pass": pc["shim"]["max_n_prompts"] >= 2}
+    pc["pass"] = rc == 0 and all(v == PATH_LIMIT for v in pc["rows_per_subject"].values()) and pc["batched"]["pass"]
     write(out, m)
     if not pc["pass"]:
         m["status"] = "failed_path_check"
         write(out, m)
-        print(f"PATH CHECK FAILED: olmes exit {rc}, scored rows {pc['rows_per_subject']}; the full task is not run", flush=True)
+        print(f"PATH CHECK FAILED: olmes exit {rc}, scored rows {pc['rows_per_subject']}, largest shim call "
+              f"{pc['shim']['max_n_prompts']} prompts; the full task is not run", flush=True)
         return 4
+    assert pc["shim"]["prompts"] == len(SUBJECTS) * PATH_LIMIT * REPEATS, pc["shim"]
     pc["read"] = read_primary(od20)
     pc["rescore"] = rescore(a, od20, out / f"rescore_limit{PATH_LIMIT}.json", rescore_py)
     write(out, m)
-    print(f"PATH CHECK passed: {PATH_LIMIT} scored rows per subject, shim calls {pc['shim']['calls']}, primary_score "
-          f"{pc['read']['primary_score']:.4f} (not read against {TARGET})", flush=True)
+    print(f"PATH CHECK passed: {PATH_LIMIT} scored rows per subject, shim calls {pc['shim']['calls']} (largest {pc['shim']['max_n_prompts']} "
+          f"prompts), {pc['elapsed_s']} s, primary_score {pc['read']['primary_score']:.4f} (not read against {TARGET})", flush=True)
+
+    # the projection gate (A19): decided here, before the full task
+    pj = m["projection"] = project(pc["elapsed_s"], pc["shim"]["prompts"], a.allowance_min, (time.time() - P.launch_t0(out)) / 60)
+    write(out, m)
+    print(f"PROJECTION: full task {pj['projected_full_min']:.1f} min at the path check's rate; fits in {pj['fits_min']} min; "
+          f"{'PARKED' if pj['parked'] else 'go'}", flush=True)
+    if pj["parked"]:
+        (out.parent / "PARKED").write_text(json.dumps(pj))
+        m["status"] = "parked"
+        write(out, m)
+        return 0
 
     # the full task
     od = out / "olmes"
@@ -336,7 +371,6 @@ def parser():
     ap.add_argument("--out")
     ap.add_argument("--setup-dir")
     ap.add_argument("--allowance-min", type=float, default=None)
-    ap.add_argument("--proj-tok-s", type=float, default=P.ASSUME["tok_s"][1])
     ap.add_argument("--poll-s", type=float, default=60.0)
     ap.add_argument("--scorer", default="olmes", choices=("olmes", "string"))
     ap.add_argument("--model-type", default="vllm", choices=("vllm", "hf"))

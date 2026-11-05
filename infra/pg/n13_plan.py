@@ -146,7 +146,7 @@ def manifest(kind: str, nn: int, A: dict = ASSUME, allowance_min=None, tok_s=Non
     if kind == "s2setup":
         return [
             {"name": "setup", "module": "infra.aws_pg.jobs.n13_setup", "args": "--pair pair1 --models base,rl --olmes"},
-            {"name": "r0_known", "module": "infra.aws_pg.jobs.n13_known", "args": f"--setup-dir {W}/setup{al} --proj-tok-s {tok_s}"},
+            {"name": "r0_known", "module": "infra.aws_pg.jobs.n13_known", "args": f"--setup-dir {W}/setup{al}"},   # A19: measured gate
             {"name": "smoke_base", "module": "infra.aws_pg.jobs.n13_gen",
              "args": f"--arm base --bench math500 --problems 0:20 --cap 16384 --smoke --setup-dir {W}/setup{al}{pr}"},
             {"name": "smoke_rl", "module": "infra.aws_pg.jobs.n13_gen",
