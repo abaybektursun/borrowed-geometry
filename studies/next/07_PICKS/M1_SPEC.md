@@ -632,7 +632,7 @@ synced.
 | Δ_RG(b), Δ_MR(b) | > bar(b) (prior λ near 0.6) | Δ_RG +0.0077, +0.0068, +0.0115, +0.0150; Δ_MR +0.0032 [0.0028, 0.0037], +0.0032 [0.0028, 0.0035], +0.0059 [0.0057, 0.0062], +0.0046 [0.0044, 0.0049]; λ = Δ_RG / Δ_MG 0.70, 0.68, 0.66, 0.76 | bands 2–3 SUPPORTED; bands 0–1 UNDECIDED (Δ_MR is positive but its lower bound is below the bar); H_order UNDECIDED |
 | H_specific | §1.3 | code+math Δ_MG 0.0109, 0.0100, 0.0174, 0.0196 against the 99th percentile of \|Δ_MG\| over 1,000 random 5-directory sets: 0.0031, 0.0034, 0.0051, 0.0068 | SUPPORTED in every band |
 
-Filled 2026-11-05 from `studies/next/m1/verdict_m1.json` (sha256 `a329ce9c…`), the single verdict run. Every harvest's gates passed and no step was parked. The independent read (`studies/next/m1/READ_m1.md`) is pending. The picture: `studies/next/m1/figures/fig_m1.png`, rendered by `figures/fig_m1.py` from `verdict_m1.json` only.
+Filled 2026-11-05 from `studies/next/m1/verdict_m1.json` (sha256 `a329ce9c…`), the single verdict run. Every harvest's gates passed and no step was parked. The independent read (`studies/next/m1/READ_m1.md`, an Opus agent on branch `m1-read`, merged as `a464c376e`) reproduces the headline and all 131 deterministic fields exactly; it lists eight code–spec differences, none of which changes the headline (READ §3). Fable's read, the different-model read, is pending. The picture: `studies/next/m1/figures/fig_m1.png`, rendered by `figures/fig_m1.py` from `verdict_m1.json` only.
 
 The picture is one chart, x = layer band, y = C in fractions of top-50 slots (absolute, not normalized). Each
 band shows the start (start_a), G, R and M as points with 95 % intervals. The shaded band is start ± bar(b).
