@@ -23,7 +23,7 @@ weights were downloaded. The only network reads were small text files from Huggi
 | field | value |
 |---|---|
 | status | **DRAFT, not frozen.** Freeze 1 and freeze 2 tags, SHAs and UTC are recorded here when made. |
-| freeze 1 | `m1-freeze-1`: this spec, `infra/pg/m1.py`, `infra/aws_pg/jobs/m1_harvest.py`, `infra/aws_pg/jobs/m1_dryrun.py`, the three step files. The offline gate must print `M1_DRYRUN_OK` first. |
+| freeze 1 | `m1-freeze-1`: this spec, `infra/pg/m1.py`, `infra/aws_pg/jobs/m1_harvest.py`, `infra/aws_pg/jobs/m1_dryrun.py`, the three step files. The offline gate must print `M1_DRYRUN_OK` first. **Made:** tag `m1-freeze-1` (a lightweight tag) on commit `8f34b6629` (`8f34b66297a6ba4b351f79961ed3782f984a6fac`), committed 2026-11-05T16:11:06Z. |
 | freeze 2 | `m1-freeze-2`: `studies/next/m1/thresholds.json`. It is written by `python -m infra.pg.m1 freeze` from the K0 launch's banked references, after K0 passes and before any mix harvest launches. |
 | parents | `studies/next/06_CRITIC.md` Part 5 M1 (lines 818–850); `studies/next/07_PICKS/M1_ASSETS.md` (all); `studies/next/05_SCORING.md` lines 110–136 (picks v2, item 2); `studies/next/00_ASSETS.md` §1, §4; the head's plan review relayed by the coordinator on 2026-11-05 (§0.1) |
 | method | repo `CLAUDE.md` ("Before any compute", "Instruments and controls", "Provenance"); the format of `07_PICKS/N13_SPEC.md` |
@@ -624,7 +624,7 @@ synced.
 
 | item | rule or prior | observed | verdict |
 |---|---|---|---|
-| K0 | §6 rules | | |
+| K0 | §6 rules | `k0-01`, 2026-11-05: 1,535 of 1,535 values bit-identical (median and p99 relative difference 0.0); subset 1.000; failing inputs 0.3144 / 1.5021 and 0.1355; corpus NLL first 120k 2.675372037760417 = bank (`M1_OFFLINE_GATE.md` §K0 record) | PASS |
 | τ, ε_dev, κ | frozen at freeze 2 | | |
 | G-ID | ≤ τ_min / 4 (prior: exactly 0) | | |
 | PC_NLL | §3.5 (prior: Δcm < −0.05 nats) | | |

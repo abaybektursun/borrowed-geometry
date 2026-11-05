@@ -293,3 +293,156 @@ sha256.
 
 Scratch only, outside the repo: `scratchpad/m1_venv/`, `scratchpad/m1_gate/` (the HF reads, scripts, dry-run
 outputs and logs).
+
+---
+
+## K0 record (attempt `k0-01`, 2026-11-05)
+
+Appended by the Opus executor, 2026-11-05. The text above is freeze 1 (tag `m1-freeze-1`, commit `8f34b6629`) and
+is unchanged. `B` = `s3://pg-lineage-769063704696`. Every AWS call used `--profile fuelos --region us-east-1`.
+Saved copies of the S3 reads are under `scratchpad/k0_checks/`.
+
+### Pre-launch checks (`M1_SPEC.md` §9.1, §9.5 S1), 2026-11-05T16:14Z to 16:17Z
+
+All passed.
+
+| # | check | command or source | result |
+|---|---|---|---|
+| 1 | worktree at freeze 1, clean | `git rev-parse --short=12 HEAD`; `git status --porcelain --untracked-files=all` | `8f34b66297a6`; no change and no untracked file (so `pg`'s tarball of the working-tree `infra/` equals the commit) |
+| 2 | no stray instance | `./infra/aws_pg/pg ps`; `./infra/aws_pg/pg audit` (16:14:30Z) | one instance, `i-03e36825423328376`, job `next_pilot0_loss`, with a reaper; audit "1 running, 1 reapers, 0 orphans, 0 reaper-less". Not an M1 instance. |
+| 3 | attempt prefixes empty | `aws s3 ls $B/results/next_m1/` | empty (exit 1) before any upload; `…/k0-01/` empty again just before the steps file was copied |
+| 4 | corpus | `aws s3 ls $B/results/mdl/neurons/w1/q4b/1/out/corpus/corpus/` and `…/tok/olmo3/` | `manifest.json` 55,200 B; `tok/olmo3/tokens.npy` 202,163,292 B; `tok/olmo3/doc_offsets.npy` 278,448 B |
+| 5 | corpus manifest sha256 | copy of the S3 `manifest.json` (`scratchpad/k0_checks/corpus_manifest_s3.json`) | `0c99a8e86856f1d9…`, equal to `m1.SAME` and to the laptop copy `scratchpad/m1/corpus_manifest.json` |
+| 6 | six references: `topk/` | `aws s3 ls $B/results/neurons/w3/grid/<it>/topk/ \| wc -l` | 32 for each of `1/out/t00_step0`, `1b/out/t12_step320000`, `1b/out/t13_step560000`, `1b/out/t14_step1000000`, `1c/out/t14_step1000000`, `1/out/t15_step1413814` |
+| 7 | six references: `controls.json`, `manifest.json` | `aws s3 ls …/controls.json`, `…/manifest.json` | present for all six (2,899–2,922 B and 2,998–3,108 B) |
+| 8 | six references: corpus identity (asserted again in the `refs` step) | copies in `scratchpad/k0_checks/refman/` | every manifest has `tokens_sha256` `2aca80ca…` and `corpus_manifest_sha256` `0c99a8e8…`, 32 layers. Branch, device, NLL on the first 120,000 tokens: t00 `stage1-step0` L40S 12.2234; t12 `stage1-step320000` RTX PRO 5000 2.8164; t13 `stage1-step560000` RTX PRO 5000 2.7708; t14b `stage1-step1000000` RTX PRO 5000 2.7148; t14c `stage1-step1000000` L40S 2.7147; t15 `stage1-step1413814` L40S 2.6754 |
+| 9 | the five laptop bank files before upload | `shasum -a 256` on `BANK/…` | equal to `m1.BANK_SHA` for all five |
+
+### Upload of the five bank files (2026-11-05T16:15:38Z to 16:15:46Z)
+
+Uploaded with `aws s3 cp` to `$B/results/next_m1/inputs/`. Each was checked three ways: the S3 `ContentLength`
+equals the laptop size; the copy downloaded back into `scratchpad/k0_checks/inputs_back/` has the registered
+sha256; and for the three files below the 8 MB multipart threshold, the S3 ETag equals the laptop md5. The two
+`contexts.jsonl` files went up in 2 parts, so their ETags are multipart and are not md5 values.
+
+| S3 name | laptop source (`BANK/`) | bytes | sha256 (laptop = downloaded copy) | ETag | laptop md5 | S3 version id |
+|---|---|---|---|---|---|---|
+| `t15_contexts.jsonl` | `1/out/t15_step1413814/samples/contexts.jsonl` | 16,502,054 | `a4d46cd837f7a753…` | `6c1182b4…-2` (multipart) | `f7f4612e…` | `DYjL29LZ3qCZCdiMFqEbc2vUg.k95SiI` |
+| `t15_exemplar_a.npz` | `1/out/t15_step1413814/poles/exemplar_a.npz` | 213,844 | `84bd59fdaf6b4572…` | `d8462b1b8f43b3a3420dcf160412a7dd` | equal | `1A1MtfTBfZX8M5dzWqEKR8bgc8AwnmdD` |
+| `t14_exemplar_a.npz` | `1b/out/t14_step1000000/poles/exemplar_a.npz` | 220,781 | `9fabd78be6d81b5c…` | `c076645621bd22343f0efe41681245b0` | equal | `uDPhb2SSod.7AZZk_hyzl_PkQDqv5nI0` |
+| `t14_contexts.jsonl` | `1b/out/t14_step1000000/samples/contexts.jsonl` | 16,440,329 | `692e85854bebb544…` | `e852d881…-2` (multipart) | `0f124b80…` | `5xBMlU08eDvQGxPIBMgyOn_D4LV0fXdE` |
+| `t13_exemplar_a.npz` | `1b/out/t13_step560000/poles/exemplar_a.npz` | 226,190 | `7976ca719702c6cd…` | `bfc1b3110b960c98b9945df1083127fd` | equal | `6BnW4j6_g56HP2SV1NIPyudJvuxxSx1M` |
+
+### Launch
+
+`aws s3 cp infra/aws_pg/steps/next_m1_k0-01.json $B/results/next_m1/k0-01/steps.json`, then the first command of
+this file with `--detach` added, from the worktree root:
+`./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 $B/results/next_m1/k0-01/steps.json" --no-weights --type g6e.2xlarge --s3-prefix results/next_m1/k0-01 --budget-min 40 --json --detach`.
+Instance `i-047efd8fa80c4254c`, g6e.2xlarge, us-east-1c, EC2 `LaunchTime` 2026-11-05T16:17:34Z, reaper at
+17:07:34Z. The attempt is `k0-01`; no earlier K0 attempt exists. Operations: `infra/aws_pg/operations/2026-11-05_next_m1_k0.md`.
+
+### Result: K0 passed, bit-identical (2026-11-05T16:31:38Z)
+
+**K0 passed. All 1,535 re-harvested exemplar activations equal the banked T_15 values bit for bit (median and
+p99 relative difference 0.0; tolerance 0.0043 and 0.0222). Every banked top-50 position inside the prefix is in
+the prefix run's top-50 (1,535 of 1,535; rule ≥ 0.99). Both failing inputs failed.** STATUS `exit=0`; both
+pipeline steps `ok`. Source: `studies/next/m1/banks/k0-01/k0/m1/metrics.json` → `K0` (sha256 `872b2570…`),
+copied from `$B/results/next_m1/k0-01/out/k0/m1/metrics.json`.
+
+| rule (`M1_SPEC.md` §6) | value | line | failing input | its value | result |
+|---|---|---|---|---|---|
+| 1. values, 1,535 entries on 439 poles | median 0.0, p99 0.0, max 0.0; exact share 1.000 | median ≤ 0.0043, p99 ≤ 0.0222 | T_14's banked values (`t14_exemplar_a.npz`) | median 0.31442, p99 1.50210, max 2.43321 | pass; failing input fails |
+| 2. subset | 1,535 / 1,535 = 1.000 | ≥ 0.99 | bank positions + 1 | 208 / 1,535 = 0.1355 | pass; failing input fails |
+| 3, 4. failing inputs fail | both fail | | | | holds |
+
+The other gates of the `k0` step passed, each with its failing input failing:
+- G-SAME: torch `2.12.0+cu130`, transformers `5.9.0`.
+- inputs: the five sha256 values.
+- G-CORPUS.
+- G-REV: snapshot `373bad25…`.
+- G-SHARD: 3 bf16 shards; `main`'s stale shards fail.
+- G-CFG: `diff_keys` [], `sliding_window` 4096; the retrofit config fails.
+- G-CAST: all parameters bf16; 7 of 7 tensors equal the round-to-nearest-even cast; the next-layer tensors fail.
+- G0: pass.
+
+**Laptop recount, own code** (`scratchpad/k0_checks/k0_recount.py`, from the files, not from `m1.k0_values_gate`).
+It reproduces median 0.0, p99 0.0, exact share 1.0 and the failing input's 0.31442 / 1.50210. The script was
+first run on two stand-ins. The bank against itself gave 0.0 and passed. T_14's values as the re-harvest gave
+0.31442 / 1.50210 and failed. So it can show a failure.
+
+**Not a copy of the bank.** The re-harvested `poles/exemplar_a.npz` is a different file: sha256 `323e0e8c…`,
+20,597 B, against the bank's `84bd59fd…`, 213,844 B. It holds NaN at the 30,465 slots outside the prefix and
+numbers at the 1,535 inside (1,535 + 30,465 = 32,000).
+
+**Ten compared entries.** The largest relative difference (all are 0) and nine drawn with `default_rng(0)`:
+
+| pole | slot | position | token | a_bank | a_new | relative difference |
+|---|---|---|---|---|---|---|
+| L31N10276- | 31 | 105,070 | "azing" | -60.0602 | -60.0602 | 0 |
+| L27N10663- | 7 | 807,622 | " face" | -9.07348 | -9.07348 | 0 |
+| L21N3982+ | 40 | 879,628 | " sign" | 10.329 | 10.329 | 0 |
+| L17N7622- | 9 | 465,267 | " it" | -1.33175 | -1.33175 | 0 |
+| L12N727- | 37 | 36,143 | " rewarding" | -0.65045 | -0.65045 | 0 |
+| L08N5063+ | 3 | 389,277 | " Hitch" | 0.615606 | 0.615606 | 0 |
+| L10N9100- | 1 | 938,714 | " a" | -0.650489 | -0.650489 | 0 |
+| L03N10451- | 24 | 1,035,696 | " Bill" | -0.168784 | -0.168784 | 0 |
+| L01N9435+ | 42 | 476,576 | " Introduction" | 0.137636 | 0.137636 | 0 |
+| L01N369+ | 24 | 702,592 | " forfeiture" | 0.346285 | 0.346285 | 0 |
+
+The job's own two samples ("closest", "farthest") are the same entry, L00N181+ slot 0, token 327,203, a =
+0.327806 on both sides. With every difference equal to 0, `argmin` and `argmax` both return the first entry. The
+table above holds the samples instead.
+
+**The corpus NLL control equals the bank exactly.** The mean NLL over the first 120,000 tokens is
+2.675372037760417 nats per token in the K0 run and in the banked T_15 `controls.json`. This is the known number
+named in `09_PLAN.md`'s J7 card ("reproduces 2.675").
+
+**Positions + 1: in-job 0.1355 against offline 0.038.** The two are built differently. The job compares the
+shifted positions with the prefix run's top-50, and all 50 of those positions lie inside the prefix: 208 / 1,535.
+The offline gate compared them with the bank's global top-50, of which about 2.4 per pole lie inside the
+prefix: 58 / 1,535 = 0.0378. Both counts were recomputed here from the two `contexts.jsonl` files. The layer-5
+`topk` file was checked to equal the contexts' top-50 for its 20 grid poles. Both values are far below 0.99.
+
+**Measured rates (`studies/next/m1/banks/k0-01/k0/manifest.json`, `m1/download.json`):**
+- Harvest: 3,337.75 tokens/s (loop 314.0 s over 1,048,064 tokens); T_15's banked rate is 3,334.
+- Download: 76.0 MB/s (14,605,764,269 B in 192.2 s). That is a third of the registered 234 MB/s and below the
+  lowest banked 143 MB/s.
+- sha256 of the shards 9.2 s; load 51.5 s; final write 137.1 s; snapshot none (K0 has no snapshot band).
+- Boot: `LaunchTime` 16:17:34Z to the first `pipeline_status.json` 16:18:49Z, 75 s (the spec assumed 164 s).
+
+### The references step (`refs`, 16:31:58Z to 16:33:05Z)
+
+`gates_pass` true. Each reference manifest's `tokens_sha256` and `corpus_manifest_sha256` equal the registered
+values (asserted). Each count file has 50 directories, 5 of them code+math, and its counts sum to its filled
+slots.
+
+| ref | branch | device | NLL, first 120k | poles with < 50 filled slots | `counts.npz` sha256 | S3 version id |
+|---|---|---|---|---|---|---|
+| t00 | `stage1-step0` | L40S | 12.22338 | 0 | `076c074c7987825e…` | `Lphb.x1nTSf8I7m3tqLpmlHgaS_VZNay` |
+| t12 | `stage1-step320000` | RTX PRO 5000 | 2.81642 | 0 | `5ef992a8aaa9574d…` | `mxCI7IXspxbf5wmx7F_yfTLbJBRYf7BY` |
+| t13 | `stage1-step560000` | RTX PRO 5000 | 2.77081 | 0 | `934c10e5803386bb…` | `BdmH71_5TTxg9Grfo_oa1MEOXJ7q5zOM` |
+| t14b | `stage1-step1000000` | RTX PRO 5000 | 2.71476 | 0 | `3eb8a29937c079bf…` | `xmsrJ8r2gTQ.6mCLUrxV5GwdcNUfB.wL` |
+| t14c | `stage1-step1000000` | L40S | 2.71470 | 0 | `e91c2469f4acdaf8…` | `KgB44hnr5ZKcbLjIdxQJrAFj9BzRYuGY` |
+| t15 | `stage1-step1413814` | L40S | 2.67537 | 2: `L05N10160-` (7), `L07N9578-` (2) | `935c7b710db3de73…` | `NG.1N_U1BU7TvutIgG9P5RA5i0olnVgN` |
+
+The two thin t15 poles have filled slots, so `m1.share` (which asserts filled > 0) holds. Each has a share in
+steps of 1/7 or 1/2. No cm_share was computed here. The count files are on the laptop at
+`studies/next/m1/banks/refs/<ref>/m1/counts.npz`, untracked (9.5–10.7 MB each). The S3 copies above are on the
+versioned, deny-delete bucket.
+
+### Cost and the stop rule (`M1_SPEC.md` §9.7)
+
+- L1 used about 0.27 GPU-h (bounds 0.26 to 0.30): `LaunchTime` 16:17:34Z to `shutting-down`, first seen between 16:33:41Z and 16:35:50Z; STATUS at 16:33:09Z. The
+  projection was 0.26. At $2.24 per hour it cost $0.59 to $0.68. With 0.30 in place of 0.27 the total below is 10.05.
+- Recomputed with K0's measured 3,337.75 tokens/s and 76.0 MB/s, using the §9.7 per-harvest terms
+  (`scratchpad/k0_checks/project.py`, which reproduces the spec's 9.73 and 10.15):
+  - bf16 harvest 1.889 h, fp32 harvest 1.959 h;
+  - `mix-a-01` 5.85 h, `mix-b-01` 3.89 h;
+  - L1 + L2 = **10.02 GPU-h**, below the stop rule's 11.7. No park is needed.
+- `mix-a-01`'s kill limit is 390 min = 6.5 h, against 5.85 h projected plus boot. The margin is 0.6 h. If the
+  download stays at 76 MB/s, each fp32 download takes 384 s instead of 125 s.
+
+### Not done here
+
+Freeze 2 (`M1_SPEC.md` §9.5 S3, `python -m infra.pg.m1 freeze`) was not run. `thresholds.json` and the
+`m1-freeze-2` tag do not exist. No mix harvest was launched.
