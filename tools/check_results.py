@@ -11,7 +11,8 @@ The path is relative to the repository root. The key is dotted; an integer segme
 that is not a key is joined with the next ones by "." (keys such as "metrics.json"). A number is compared with
 a JSON number, or with the "value" of a dict; an interval with a two-number list or a dict's "lo" and "hi".
 They agree when the artifact rounds to the printed number at the printed digits. Exit 1 on any disagreement,
-any reference that does not resolve, and any reference with no number before it.
+any reference that does not resolve, and any reference with no number before it. A path under a folder in MOVED is read at
+the folder's new place and counted.
 
     python3 tools/check_results.py [--list-none] [RESULTS.md ...]   (default: the six study RESULTS files)
 """
@@ -20,6 +21,9 @@ import argparse, json, pathlib, re, sys
 REPO = pathlib.Path(__file__).resolve().parents[1]
 DEFAULT = [f"studies/{s}/results/RESULTS.md" for s in
            ("already-clean", "unite", "reuse", "reproductions/alwayson", "instruments", "mechanics")]
+# Folders moved on 2026-11-04 (studies/reproductions/README.md). References in text that is not edited (INSTRUMENTS Results 22
+# to 27) keep the path they were written with.
+MOVED = {"studies/instruments/results/e2/": "studies/reproductions/instruments_e2/results/"}
 NUM = r"[−+-]?\d[\d,]*(?:\.\d+)?"
 REF = re.compile(r"(?P<tok>\[\s*(?P<lo>" + NUM + r")\s*,\s*(?P<hi>" + NUM + r")\s*\]|(?P<num>" + NUM + r"))?"
                  r"(?P<gap>[^\S\n]*(?:percent|%|times|h|s)?[^\S\n]*)<!--\s*ref:\s*(?P<body>.*?)\s*-->")
@@ -35,6 +39,9 @@ def decimals(s):
 
 
 def resolve(path, key):
+    for old, new in MOVED.items():
+        if path.startswith(old):
+            path = new + path[len(old):]
     p = REPO / path
     if p not in _cache:
         _cache[p] = json.loads(p.read_text())
@@ -81,7 +88,7 @@ def agrees(printed, value):
 
 
 def check(path):
-    bad, none, n = [], [], 0
+    bad, none, n, moved = [], [], 0, 0
     text = (REPO / path).read_text()
     for m in REF.finditer(text):
         line = text.count("\n", 0, m.start()) + 1
@@ -102,6 +109,7 @@ def check(path):
         if len(parts) != 2:
             bad.append(f"{where}: cannot parse the reference ({body})")
             continue
+        moved += any(parts[0].startswith(old) for old in MOVED)
         try:
             obj = resolve(*parts)
             if m.group("lo") is not None:
@@ -114,7 +122,7 @@ def check(path):
                     bad.append(f"{where}: printed {m.group('num')}, artifact {v:.6g} ({body})")
         except (OSError, KeyError, IndexError, ValueError, TypeError) as e:
             bad.append(f"{where}: the reference does not resolve: {e} ({body})")
-    return n, bad, none
+    return n, bad, none, moved
 
 
 def main():
@@ -124,8 +132,8 @@ def main():
     a = ap.parse_args()
     all_bad = []
     for f in a.files:
-        n, bad, none = check(f)
-        print(f"{f}: {n} references, {len(bad)} disagreements or failures, {len(none)} marked none")
+        n, bad, none, moved = check(f)
+        print(f"{f}: {n} references, {len(bad)} disagreements or failures, {len(none)} marked none, {moved} read at a moved path")
         all_bad += bad
         if a.list_none:
             print("\n".join("  none " + x for x in none))

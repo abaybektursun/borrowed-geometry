@@ -1,7 +1,7 @@
 """INSTRUMENTS E2 figure (studies/instruments/SPEC_instruments.md §16, fig_e2, panels a to d), drawn from verdict_e2.json alone.
 
     uv run --no-project --with matplotlib --with numpy python studies/instruments/scripts/figures_e2.py
-        [--verdict studies/instruments/results/e2/verdict_e2.json] [--out studies/instruments/results/e2/figures]
+        [--verdict studies/reproductions/instruments_e2/results/verdict_e2.json] [--out studies/reproductions/instruments_e2/results/figures]
 
 Panel a: R = rep_base - rep_arm per arm with its paired 95% interval; the 0.15 positive-control line (R1) and 0 (grey); the random-column
 controls (R_norm, R_KL) drawn grey as the null. Title: R1 and R2's readings. Panel b: R against delta loss on the 500 held-out windows (both
@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parents[3]
-E2 = REPO / "studies/instruments/results/e2"
+E2 = REPO / "studies/reproductions/instruments_e2/results"
 INK, INK2, GRID, NULL = "#0b0b0b", "#52514e", "#d9d8d4", "#8a8984"
 BLUE, ORANGE = "#2a78d6", "#eb6834"
 ARMS = ("E", "D", "A", "P16", "P64", "P256", "R_norm", "R_KL")

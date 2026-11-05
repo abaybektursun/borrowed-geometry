@@ -1,1 +1,1 @@
-Moved on 2026-11-04 (consolidation phase 1, `studies/neurons/CONSOLIDATION_2026-11-04.md`): the failing-input grids (`failing_input_*/GRID*.md`) to `../../archive/results/e2/`, the failing-input verdicts staying here; `read/`, `read_fable/` to `reads/`.
+This folder moved on 2026-11-04 to `studies/reproductions/instruments_e2/results/` (`git mv`, history kept); the frozen plan (`SPEC_instruments.md` §4), Results 22 to 27, the claims rows and `verdict_e2.json`'s `inputs.bank` keep this path as written.

@@ -1,11 +1,11 @@
 """INSTRUMENTS E2 job (studies/instruments/SPEC_instruments.md §4; amendments 10 to 14 and 30 to 32): Qwen3.5-0.8B, the loop direction u
 projected out of down_proj columns of blocks 15 and 19 chosen by the editor (E) or by rankings of the base model's own looping generations.
 
-    python -m infra.aws_pg.jobs.instruments_e2 --stage rank --items <e2_items.json> --a0 <SPEC2 A0.jsonl> --abar <abar.npz> \
+    python -m studies.reproductions.instruments_e2.code.jobs.instruments_e2 --stage rank --items <e2_items.json> --a0 <SPEC2 A0.jsonl> --abar <abar.npz> \
         --edit <edit_edit.npz> --corpus <docs.jsonl.gz> --out <dir>
-    python -m infra.aws_pg.jobs.instruments_e2 --stage collateral --items <...> --rankings-s3 <rank/rankings.npz> --out <dir>
-    python -m infra.aws_pg.jobs.instruments_e2 --stage pilot --items <...> --rankings-s3 <rank/rankings.npz> --out <dir>
-    python -m infra.aws_pg.jobs.instruments_e2 --stage gen --arm <arm> --items <...> --rankings-s3 <rank/rankings.npz> --out <dir>
+    python -m studies.reproductions.instruments_e2.code.jobs.instruments_e2 --stage collateral --items <...> --rankings-s3 <rank/rankings.npz> --out <dir>
+    python -m studies.reproductions.instruments_e2.code.jobs.instruments_e2 --stage pilot --items <...> --rankings-s3 <rank/rankings.npz> --out <dir>
+    python -m studies.reproductions.instruments_e2.code.jobs.instruments_e2 --stage gen --arm <arm> --items <...> --rankings-s3 <rank/rankings.npz> --out <dir>
 (each input an s3:// URI or a local path; pipeline steps share /work/out/<step> on one instance)
 
 Every stage, before its own work (metrics.json rewritten after every step and every batch; status running -> done):
@@ -68,7 +68,7 @@ import numpy as np
 from studies.reproductions.alwayson.code.jobs import alwayson_edit as JE
 from studies.reproductions.alwayson.code.pg import alwayson as A
 from studies.reproductions.alwayson.code.pg import alwayson_edit as E
-from infra.pg import instruments_e2 as IE
+from studies.reproductions.instruments_e2.code.pg import instruments_e2 as IE
 from infra.pg import neurons_harvest as NH
 
 ARMS = ("base", "E", "D", "A", "P16", "P64", "P256", "R_norm", "R_KL")

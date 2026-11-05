@@ -10,4 +10,6 @@ The program's page is `studies/neurons/PROGRAM.md`; names follow `studies/neuron
 
 Moved on 2026-11-04 (consolidation phase 1, `studies/neurons/CONSOLIDATION_2026-11-04.md`): 13 entries to `archive/` (names kept).
 
+Moved on 2026-11-04 (`studies/reproductions/README.md`): E2's results folder `results/e2/` and its code to `studies/reproductions/instruments_e2/` (a released edit used as a known answer); `scripts/*_e2.py` and `inputs/*e2*` stay here.
+
 The README before this cut: `archive/README_before_2026-11-04.md`.

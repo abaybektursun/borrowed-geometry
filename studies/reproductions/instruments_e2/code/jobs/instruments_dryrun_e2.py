@@ -1,6 +1,6 @@
 """Weight-free dry run of INSTRUMENTS E2 (studies/instruments/SPEC_instruments.md §4, §10, §12 item 8). CPU only; nothing is downloaded.
 
-    python -m infra.aws_pg.jobs.instruments_dryrun_e2 --out <dir>
+    python -m studies.reproductions.instruments_e2.code.jobs.instruments_dryrun_e2 --out <dir>
 
 1. instruments_e2.selfcheck(); the unit gates printed with their failing inputs (penalty, onset, detector); accuracy on three fabricated
    answers (right, wrong, no box); the rankings on fabricated activations planted so that P's top k is known and differs from D's.
@@ -31,15 +31,15 @@ import sys
 import numpy as np
 import torch
 
-from infra.aws_pg.jobs import instruments_e2 as JOB
+from studies.reproductions.instruments_e2.code.jobs import instruments_e2 as JOB
 from studies.reproductions.alwayson.code.jobs.alwayson_dryrun import fake_corpus, tiny_edit
 from studies.reproductions.alwayson.code.jobs.alwayson_dryrun_edit import TEMPLATE, tiny_model
 from infra.aws_pg.jobs.neuron_off_dryrun import tiny_tokenizer
 from studies.reproductions.alwayson.code.pg import alwayson as A
 from studies.reproductions.alwayson.code.pg import alwayson_edit as E
-from infra.pg import instruments_e2 as IE
+from studies.reproductions.instruments_e2.code.pg import instruments_e2 as IE
 
-REPO = pathlib.Path(__file__).resolve().parents[3]
+REPO = pathlib.Path(__file__).resolve().parents[5]
 SCRIPTS = REPO / "studies/instruments/scripts"
 STEPS = REPO / "infra/aws_pg/steps"
 N_BLOCKS, HIDDEN, WIDTH, BLOCKS, PER_BLOCK = 4, 64, 96, [1, 3], 8
@@ -226,7 +226,7 @@ def main():
     bpath.write_text(json.dumps(bad))
     ppath = inp / "problems_in.json"
     ppath.write_text(json.dumps({"problems": problems, "info": info}))
-    code = (f"import json, pathlib, torch, transformers as T\nfrom infra.aws_pg.jobs import instruments_e2 as J\nfrom studies.reproductions.alwayson.code.pg import alwayson_edit as E\n"
+    code = (f"import json, pathlib, torch, transformers as T\nfrom studies.reproductions.instruments_e2.code.jobs import instruments_e2 as J\nfrom studies.reproductions.alwayson.code.pg import alwayson_edit as E\n"
             f"model = T.Qwen3_5ForCausalLM.from_pretrained({str(mdir)!r}, dtype=torch.bfloat16).eval()\n"
             f"tok = T.AutoTokenizer.from_pretrained({str(mdir)!r})\nitems = json.loads(pathlib.Path({str(bpath)!r}).read_text())\n"
             f"p = json.loads(pathlib.Path({str(ppath)!r}).read_text())\n"
@@ -240,7 +240,7 @@ def main():
     for k in (1, 2, 3):
         steps = json.loads((STEPS / f"instruments_e2_m{k}.json").read_text())
         for s in steps:
-            assert s["module"] == "infra.aws_pg.jobs.instruments_e2", s
+            assert s["module"] == "studies.reproductions.instruments_e2.code.jobs.instruments_e2", s
             x = JOB.parser().parse_args([*s["args"].split(), "--out", "/tmp/x"])
             JOB.check_args(x)
             assert s["name"] == (x.stage if x.stage != "gen" else f"gen_{x.arm}"), s["name"]

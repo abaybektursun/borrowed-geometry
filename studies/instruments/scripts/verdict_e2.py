@@ -1,7 +1,7 @@
 """INSTRUMENTS E2 verdict (studies/instruments/SPEC_instruments.md §4.3-§4.5, §8, §14; amendments 10, 11, 13, 30-32). Offline, on the merged
-bank of the three manifests; NumPy and infra/pg/instruments_e2 (no model).
+bank of the three manifests; NumPy and studies/reproductions/instruments_e2/code/pg/instruments_e2 (no model).
 
-    <harvest venv python> studies/instruments/scripts/verdict_e2.py --bank <dir> [--out studies/instruments/results/e2] [--failing-input <name>]
+    <harvest venv python> studies/instruments/scripts/verdict_e2.py --bank <dir> [--out studies/reproductions/instruments_e2/results] [--failing-input <name>]
     the bank: <dir>/rank, <dir>/collateral, <dir>/pilot, <dir>/gen_<arm> for the nine arms (each manifest's out/ synced into one directory)
     failing inputs, each must make its target gate fail: known_logits_E (known_number) | weights_blocks_below (known_weights) | identity_E
         (identity_restore) | penalty_prompt_ids (penalty) | detector_shuffled (detector) | onset_shift7 (onset) | room_rep1 (room) |
@@ -63,7 +63,7 @@ REPO = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
 from studies.reproductions.alwayson.code.pg import alwayson as A  # noqa: E402
 from studies.reproductions.alwayson.code.pg import alwayson_edit as E  # noqa: E402
-from infra.pg import instruments_e2 as IE  # noqa: E402
+from studies.reproductions.instruments_e2.code.pg import instruments_e2 as IE  # noqa: E402
 
 SPEC = REPO / "studies/instruments/SPEC_instruments.md"
 ARMS = ("base", "E", "D", "A", "P16", "P64", "P256", "R_norm", "R_KL")
@@ -147,7 +147,7 @@ def fmt(x, d=3):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bank", required=True)
-    ap.add_argument("--out", default=str(REPO / "studies/instruments/results/e2"))
+    ap.add_argument("--out", default=str(REPO / "studies/reproductions/instruments_e2/results"))
     ap.add_argument("--failing-input", choices=sorted(MODES), default=None)
     ap.add_argument("--spec", default=str(SPEC))
     a = ap.parse_args()
