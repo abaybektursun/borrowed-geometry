@@ -96,3 +96,11 @@ final write 151.5 s (`out/start_b/manifest.json`, `m1/download.json`). G began d
 COMPUTING. One S3 listing came back empty, and the rule treated that as "never written". Fixed in
 `scratchpad/m1_run/watch2.sh`: the rule fires only if no `metrics.json` has ever been seen; an empty listing after one
 was seen is logged as a failed read. Both loops were restarted on `watch2.sh` at 19:07Z. No instance was touched.
+
+## M done (20:56:09Z), G done (21:11:28Z), mix-b-01 ended
+
+- M (`mix-a-01`): download 29,201,786,046 B in 511.8 s = 57.1 MB/s; sha256 18.4 s; load 5.6 s; harvest loop 6,155.1 s.
+  R began downloading at 20:56:18Z.
+- G (`mix-b-01`): download 29,201,786,097 B in 794.1 s = 36.8 MB/s; harvest loop 6,132.0 s. STATUS `exit=0`;
+  `pipeline_status.json` complete, 2 of 2. Instance `i-0bcf8476da3757298` `shutting-down` at 21:14:57Z. Uptime
+  17:14:18Z to about 21:14Z, about 4.0 h (projection at 25.3 MB/s: 4.22 h).
