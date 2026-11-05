@@ -1,7 +1,7 @@
 """Sanity check 6: which B_t members sit in the unexcluded two-neuron null's sets at T_15 (results/sniper/2/t15, the T_15 null of
 SPEC/SPEC2) per planted layer, against the birth bank's T_15 B_t. Read-only."""
 import json, glob, collections, numpy as np, pathlib
-R = pathlib.Path('/Users/abaybektursun/projects/interp_research-reuse/studies/reuse/results')
+R = pathlib.Path('/Users/abaybektursun/projects/interp_research-clean-neurons/studies/reuse/results')
 hb = json.load(open(R/'birth/1/t15/high_background.json'))
 B = {(int(l), int(k)): v for l, k, v in hb['members']}
 abar = np.abs(np.load(R/'birth/1/t15/abar.npz')['abar'].astype(np.float64)); med_l = np.median(abar, axis=1)

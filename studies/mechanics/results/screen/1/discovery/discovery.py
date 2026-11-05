@@ -12,7 +12,7 @@ import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
 BANK = HERE.parent
-NPZ = pathlib.Path("/Users/abaybektursun/projects/interp_research-mechanics/studies/mechanics/results/screen/1")
+NPZ = pathlib.Path("/Users/abaybektursun/projects/interp_research-clean-neurons/studies/mechanics/results/screen/1")
 HW = 2048
 N_OPEN = 20
 FAMS = ("induction", "position", "first", "token", "random")

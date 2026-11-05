@@ -1,6 +1,6 @@
 """Sanity check 3: what the high-background set B_t is, layer by layer. From abar.npz and high_background.json of the birth bank."""
 import json, numpy as np, pathlib
-R = pathlib.Path('/Users/abaybektursun/projects/interp_research-reuse/studies/reuse')
+R = pathlib.Path('/Users/abaybektursun/projects/interp_research-clean-neurons/studies/reuse')
 items = json.load(open(R/'inputs/birth_items.json'))
 for t in ['t05', 't08', 't10', 't12', 't15']:
     d = R/f'results/birth/1/{t}'

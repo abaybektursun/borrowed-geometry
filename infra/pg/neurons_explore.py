@@ -518,7 +518,7 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--explain", default=str(PROJECTS / "interp_research-neurons-explain"))
     ap.add_argument("--harvest", default=str(PROJECTS / "interp_research-neurons-harvest"))
-    ap.add_argument("--study", default=str(PROJECTS / "interp_research-drafts" / "studies" / "already-clean"))
+    ap.add_argument("--study", default=str(PROJECTS / "interp_research-clean-neurons" / "studies" / "already-clean"))
     a = ap.parse_args(argv)
     ebank, hbank = Path(a.explain) / "bank", Path(a.harvest) / "bank" / "neurons"
     corpus = hbank / CORPUS

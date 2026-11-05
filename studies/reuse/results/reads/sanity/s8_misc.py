@@ -2,7 +2,7 @@
 primary sets per load (results/primary/1) and their ratio to their own layer's median |abar|; (c) ALWAYSON: loop set in the
 top 1% by |abar| and by mean|a|, |abar|/mean|a|, and the index ordering of each block's top 1%. Read-only."""
 import json, glob, collections, numpy as np, pathlib
-R = pathlib.Path('/Users/abaybektursun/projects/interp_research-reuse/studies')
+R = pathlib.Path('/Users/abaybektursun/projects/interp_research-clean-neurons/studies')
 # (a)
 z = np.load(R/'reuse/results/dating/1/t15/background_1m.npz'); ab, sp, ma = z['abar_1m'], z['share_pos'], z['mabs_1m']
 m = np.array(json.load(open(R/'reuse/results/dating/1/t15/high_background.json'))['members']); L, K = m[:, 0].astype(int), m[:, 1].astype(int)
@@ -25,8 +25,8 @@ for t in ['t06', 't08', 't10', 't12', 't13', 't15']:
     print(f'(b) {t}: own/cross member slots {sum(c.values())}, distinct members {len(c)} of 3412, slots in layers < 26: {lay[True]}, '
           f'|abar|/layer median of slots: median {np.median(rel):.0f}' if len(rel) else f'(b) {t}: none')
 # (c)
-z = np.load(R/'alwayson/results/1/abar.npz'); A = np.abs(z['abar'].astype(float)); Mb = z['mabs'].astype(float)
-man = json.load(open(R/'alwayson/sources/frozen_weights_manifest.json'))
+z = np.load(R/'reproductions/alwayson/results/1/abar.npz'); A = np.abs(z['abar'].astype(float)); Mb = z['mabs'].astype(float)
+man = json.load(open(R/'reproductions/alwayson/sources/frozen_weights_manifest.json'))
 for b in (15, 19):
     Ls = np.array(man[str(b)]['selected_neurons']); t1 = np.argsort(-A[b])[:36]; t1m = np.argsort(-Mb[b])[:36]
     print(f'(c) block {b}: loop in top1% |abar| {len(set(Ls) & set(t1))}, by mean|a| {len(set(Ls) & set(t1m))}; |abar|/mean|a| top-1% {np.median(A[b, t1] / Mb[b, t1]):.2f}, '

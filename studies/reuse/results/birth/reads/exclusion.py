@@ -1,7 +1,7 @@
 """Rebuild B_t from abar.npz at each load (top round(1%) of |abar| over the first 31 rows); scan every set of every falls npz and every D of every prebirth npz."""
 import json, pathlib
 import numpy as np
-RUN = pathlib.Path('/Users/abaybektursun/projects/interp_research-reuse/studies/reuse/results/birth/1')
+RUN = pathlib.Path('/Users/abaybektursun/projects/interp_research-clean-neurons/studies/reuse/results/birth/1')
 tot = {'sets': 0, 'members': 0, 'in_B': 0, 'flags_true': 0, 'files': 0}
 rows = {}
 for d in sorted(p for p in RUN.iterdir() if p.is_dir() and p.name.startswith('t')):

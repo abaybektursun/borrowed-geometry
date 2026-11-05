@@ -6,7 +6,7 @@ It drops the sign of a_k and the per-context coefficient, so it is a proxy; its 
 The null holds the pole's weights fixed and swaps the contexts: the same proxy on another case's contexts captured at the same
 load (layer >= L, different neuron), restricted to layers < L. Everything B_t-excluded. Read-only."""
 import json, glob, collections, numpy as np, pathlib
-R = pathlib.Path('/Users/abaybektursun/projects/interp_research-reuse/studies/reuse')
+R = pathlib.Path('/Users/abaybektursun/projects/interp_research-clean-neurons/studies/reuse')
 B1 = R/'results/birth/1'
 items = json.load(open(R/'inputs/birth_items.json'))
 setof = {f"{x['pole']}__c{x['c']}": 'P' for x in items['primary']}; setof.update({f"{x['pole']}__c{x['c']}": 'F' for x in items['fresh']})

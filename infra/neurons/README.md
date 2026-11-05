@@ -30,7 +30,8 @@ cancelled, 5 an incomplete bank. The reuse scripts used 4 for an incomplete bank
 It recomputes, with infra/neurons only, the deciding numbers of seven committed verdicts from their banks: the cases read, the live flags, the
 falls, the bootstraps (draw order and seed as committed), the nulls and the readings. Committed verdicts are read from this worktree; banks by
 absolute path, read only: the reuse banks in this tree, the SPEC4 birth falls (`results/birth/1/t*/falls/*.npz`, not in main) in
-`../interp_research-reuse`, the instruments banks in the main worktree, the mechanics bank in `../interp_research-mechanics`. E3's V is rebuilt
+`/Users/abaybektursun/projects/interp_research-clean-neurons`, the instruments banks in the main worktree, the mechanics npz bank in
+`/Users/abaybektursun/projects/interp_research-clean-neurons`. E3's V is rebuilt
 from the npz bank (average linkage on the attribution rows with the outlier columns removed), not taken from partitions.json. The test's own
 failing input (R1c at bootstrap seed 1) prints DIFF, as it must. Printed lines, verbatim:
 

@@ -1,7 +1,7 @@
 """Sanity check 1: what is a case. Joins birth_items.json with UNITE's cluster table (q2_clusters.jsonl, w5)
 and prints rank, size, name, birth-rule facts and within-cluster token proximity. Read-only; NumPy/JSON only."""
 import json, collections, re, numpy as np, pathlib
-R = pathlib.Path('/Users/abaybektursun/projects/interp_research-reuse/studies/reuse')
+R = pathlib.Path('/Users/abaybektursun/projects/interp_research-clean-neurons/studies/reuse')
 items = json.load(open(R/'inputs/birth_items.json'))
 Q = {}
 for l in open('/Users/abaybektursun/projects/interp_research-neurons-explain/bank/w5/verdict/samples/q2_clusters.jsonl'):

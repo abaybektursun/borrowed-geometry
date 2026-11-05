@@ -3,7 +3,7 @@ Seed 2, 2,000 draws, bootstrap over neurons (pole without sign); nulls over pair
 import json, pathlib, collections, sys
 import numpy as np
 
-R = pathlib.Path('/Users/abaybektursun/projects/interp_research-reuse/studies/reuse')
+R = pathlib.Path('/Users/abaybektursun/projects/interp_research-clean-neurons/studies/reuse')
 RUN = R / 'results/birth/1'
 OUT = pathlib.Path(sys.argv[0]).resolve().parent
 IT = json.load(open(R / 'inputs/birth_items.json'))

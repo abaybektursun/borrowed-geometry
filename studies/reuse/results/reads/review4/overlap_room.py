@@ -1,7 +1,7 @@
 """Overlap statistic s (shared top drivers) with null and ceiling, both channels, from the banks. $0."""
 import glob, json, pathlib
 import numpy as np
-R = pathlib.Path("/Users/abaybektursun/projects/interp_research-reuse/studies/reuse")
+R = pathlib.Path("/Users/abaybektursun/projects/interp_research-clean-neurons/studies/reuse")
 items = json.load(open(R / "inputs/primary_items.json"))["jobs"]
 setting = json.load(open(R / "inputs/setting_items.json"))
 pv = json.load(open(R / "results/primary/verdict.json"))

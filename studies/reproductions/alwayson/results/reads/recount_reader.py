@@ -3,7 +3,7 @@ import json, sys, hashlib
 import numpy as np
 from scipy import stats
 
-ROOT = "/Users/abaybektursun/projects/interp_research-reuse/studies/alwayson/"
+ROOT = "/Users/abaybektursun/projects/interp_research-clean-neurons/studies/reproductions/alwayson/"
 z = np.load(ROOT + "results/1/abar.npz")
 it = json.load(open(ROOT + "inputs/items.json"))
 V = json.load(open(ROOT + "results/verdict/verdict.json"))
@@ -17,7 +17,7 @@ fm = json.load(open(ROOT + "sources/frozen_weights_manifest.json"))
 for b in blocks:
     print("loop set == frozen manifest selected_neurons, block", b, sorted(fm[str(b)]["selected_neurons"]) == sorted(L[b].tolist()))
 for k, v in it["sources"].items():
-    p = "/Users/abaybektursun/projects/interp_research-reuse/" + v["path"]
+    p = "/Users/abaybektursun/projects/interp_research-clean-neurons/" + v["path"].replace("studies/alwayson/", "studies/reproductions/alwayson/")
     print("sha256", k, hashlib.sha256(open(p, "rb").read()).hexdigest() == v["sha256"])
 print("items sha256 == metrics.items_sha256", hashlib.sha256(open(ROOT + "inputs/items.json", "rb").read()).hexdigest() == M["items_sha256"])
 print("low index <=100 per block", {b: int((L[b] <= 100).sum()) for b in blocks})

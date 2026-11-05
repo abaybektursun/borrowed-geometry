@@ -2,7 +2,7 @@
 shared marked token id between J and O*; they do not remove two documents with the same text (spun or mirrored copies).
 Uses every decoded prompt banked in the REUSE samples; similarity = Jaccard of 6-word shingles over the window. Read-only."""
 import json, glob, collections, numpy as np, pathlib
-R = pathlib.Path('/Users/abaybektursun/projects/interp_research-reuse/studies/reuse')
+R = pathlib.Path('/Users/abaybektursun/projects/interp_research-clean-neurons/studies/reuse')
 items = json.load(open(R/'inputs/birth_items.json'))
 txt = {}
 for f in glob.glob(str(R/'results/*/1/t*/samples/arms.jsonl')):

@@ -1,7 +1,7 @@
 """Sanity check 2: the contexts as forwarded. Reads the decoded prompts banked in the birth samples (own arm = J's contexts,
 ceiling side 2 = half of O*) at every load, and the dating samples (2 J + 2 O* per case). Read-only."""
 import json, collections, re, glob, numpy as np, pathlib, sys
-R = pathlib.Path('/Users/abaybektursun/projects/interp_research-reuse/studies/reuse')
+R = pathlib.Path('/Users/abaybektursun/projects/interp_research-clean-neurons/studies/reuse')
 items = json.load(open(R/'inputs/birth_items.json'))
 case = {x['pole'] + '__c' + str(x['c']): ('P', x) for x in items['primary']}
 case.update({x['pole'] + '__c' + str(x['c']): ('F', x) for x in items['fresh']})

@@ -13,7 +13,7 @@ import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
 BANK = HERE.parent
-NPZ_DEFAULT = "/Users/abaybektursun/projects/interp_research-mechanics/studies/mechanics/results/screen/1"
+NPZ_DEFAULT = "/Users/abaybektursun/projects/interp_research-clean-neurons/studies/mechanics/results/screen/1"
 HARVEST_DEFAULT = "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w3/grid/1/out/t15_step1413814"
 HALF = 128
 

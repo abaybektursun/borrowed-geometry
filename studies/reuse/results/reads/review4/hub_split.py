@@ -7,7 +7,7 @@ import pathlib
 
 import numpy as np
 
-R = pathlib.Path("/Users/abaybektursun/projects/interp_research-reuse/studies/reuse")
+R = pathlib.Path("/Users/abaybektursun/projects/interp_research-clean-neurons/studies/reuse")
 items = json.load(open(R / "inputs/primary_items.json"))["jobs"]
 Q = 1.0  # percent
 

@@ -21,7 +21,7 @@ import numpy as np
 HERE = pathlib.Path(__file__).resolve().parent
 BANK = HERE.parent
 REPO = HERE.parents[5]
-NPZ_DEFAULT = "/Users/abaybektursun/projects/interp_research-mechanics/studies/mechanics/results/screen/1"
+NPZ_DEFAULT = "/Users/abaybektursun/projects/interp_research-clean-neurons/studies/mechanics/results/screen/1"
 HARVEST_DEFAULT = "/Users/abaybektursun/projects/interp_research-neurons-harvest/bank/neurons/w3/grid/1/out/t15_step1413814"
 FLOORS = {"E": 0.2, "P": 0.2, "T": 0.10, "U": 0.10}
 F_LINE, R_LINE, Q = 3.0, 0.3, 0.999

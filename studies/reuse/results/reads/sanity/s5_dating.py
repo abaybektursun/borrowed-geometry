@@ -1,7 +1,7 @@
 """Sanity check 5: the dating captures. Sign convention, J/O* around the birth against what UNITE's birth rule guarantees,
 and the relation between the birth rule and the 'scale-free gain'. Read-only on results/dating/1/t*/dating/*.npz."""
 import json, glob, numpy as np, pathlib, collections
-R = pathlib.Path('/Users/abaybektursun/projects/interp_research-reuse/studies/reuse')
+R = pathlib.Path('/Users/abaybektursun/projects/interp_research-clean-neurons/studies/reuse')
 items = json.load(open(R/'inputs/birth_items.json'))
 cases = {f"{x['pole']}__c{x['c']}": ('P', x) for x in items['primary']}; cases.update({f"{x['pole']}__c{x['c']}": ('F', x) for x in items['fresh']})
 Q = {}

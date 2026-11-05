@@ -6,7 +6,7 @@ import pathlib
 
 import numpy as np
 
-R = pathlib.Path("/Users/abaybektursun/projects/interp_research-reuse/studies/reuse")
+R = pathlib.Path("/Users/abaybektursun/projects/interp_research-clean-neurons/studies/reuse")
 RUN = R / "results/ab_primary/1"
 SN = R / "results/ab_sniper/1"
 H = 10

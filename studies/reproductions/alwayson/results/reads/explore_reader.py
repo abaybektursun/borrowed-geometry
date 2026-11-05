@@ -2,7 +2,7 @@
 import json
 import numpy as np
 from scipy import stats
-ROOT = "/Users/abaybektursun/projects/interp_research-reuse/studies/alwayson/"
+ROOT = "/Users/abaybektursun/projects/interp_research-clean-neurons/studies/reproductions/alwayson/"
 z = np.load(ROOT + "results/1/abar.npz"); it = json.load(open(ROOT + "inputs/items.json")); M = json.load(open(ROOT + "results/1/metrics.json"))
 W = 3584; blocks = [15, 19]
 L = {b: np.array(sorted(it["loop_set"][str(b)])) for b in blocks}

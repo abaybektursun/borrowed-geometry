@@ -4,13 +4,13 @@ printed digits. Offline: numpy on banked arrays, no model, no GPU.
     python3 -I tests/neurons/test_reproduce.py        (or pytest tests/neurons/test_reproduce.py)
 
 Committed verdicts are read from this worktree; banks by absolute path, read only:
-  reuse SPEC4 birth         R1c, R1c15     studies/reuse/results/birth/verdict_birth.json; falls/*.npz in the reuse worktree (not in main)
+  reuse SPEC4 birth         R1c, R1c15     studies/reuse/results/birth/verdict_birth.json; falls/*.npz in the clean-neurons worktree (not in main)
   reuse SPEC10 sharedinputs X1, X1f        studies/reuse/results/sharedinputs/verdict_sharedinputs.json
   reuse SPEC11 sharedbirth  Y1, Y1f        studies/reuse/results/sharedbirth/verdict_sharedbirth.json
   instruments E1            A1, R1, R1m    studies/instruments/results/e1/verdict_e1.json; bank in main
   instruments E3            R1, R2         studies/instruments/results/e3/verdict_e3.json; bank in main
   instruments E4            R1             studies/instruments/results/e4/verdict_e4.json; bank in main
-  mechanics screen run 1    R1, R2, R3     studies/mechanics/results/screen/1/verdict_mechanics.json; bank in the mechanics worktree
+  mechanics screen run 1    R1, R2, R3     studies/mechanics/results/screen/1/verdict_mechanics.json; npz bank in the clean-neurons worktree
 Each line: name, recomputed, committed (at the printed digits), the largest absolute difference at full precision, MATCH or DIFF. A DIFF is a
 finding to report with its difference; the test fails on it and is never loosened to pass.
 """
@@ -31,8 +31,7 @@ from infra.neurons import sets as S  # noqa: E402
 from infra.neurons import write as Wr  # noqa: E402
 
 MAIN = pathlib.Path("/Users/abaybektursun/projects/interp_research")
-REUSE_WT = pathlib.Path("/Users/abaybektursun/projects/interp_research-reuse")
-MECH_WT = pathlib.Path("/Users/abaybektursun/projects/interp_research-mechanics")
+CENTRAL = pathlib.Path("/Users/abaybektursun/projects/interp_research-clean-neurons")
 DIGITS = 3
 
 
@@ -79,7 +78,7 @@ def birth_live() -> tuple:
     P, Fr = items["primary"], items["fresh"]
     births = sorted({c["birth"] for c in P + Fr})
     steps = ["t15"] + [f"t{n:02d}" for n in births]
-    run, zrun = REPO / "studies/reuse/results/birth/1", REUSE_WT / "studies/reuse/results/birth/1"
+    run, zrun = REPO / "studies/reuse/results/birth/1", CENTRAL / "studies/reuse/results/birth/1"
     rows, fresh, pairs = {}, {}, {}
     for s in steps:
         mt = B.read_json(run / s / "metrics.json")
@@ -286,7 +285,7 @@ def instruments_e4() -> list:
 
 # ------------------------------------------------------------------------------------------ mechanics
 def mechanics_screen() -> list:
-    root = MECH_WT / "studies/mechanics/results/screen/1"
+    root = CENTRAL / "studies/mechanics/results/screen/1"
     V = B.read_json(REPO / "studies/mechanics/results/screen/1/verdict_mechanics.json")
     with np.load(root / "signatures.npz") as z:
         sig = {k: z[k] for k in ("valid", "E", "E_null", "E_abl")}
