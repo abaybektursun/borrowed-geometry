@@ -1,6 +1,7 @@
 # Banks of the clean-neuron line
 
 2026-11-05: every bank that was untracked in a finished worktree was moved to this worktree at the same relative path (`studies/alwayson/` to `studies/reproductions/alwayson/`); those worktrees were removed.
+The reuse result folders here also hold the run outputs git never tracked (2.2 GB in all, mostly `falls/*.npz` and the SPEC6 `prebirth/*.npz`); the size columns below describe the committed files only.
 2026-11-05: the instruments files not in git in the main worktree (1,487 files, 1,052 MB) were copied to this worktree at the same relative path, E2's to `studies/reproductions/instruments_e2/results/`; the reproduction test reads the E1, E3 and E4 banks here.
 
 Written 2026-11-04 from the committed verdicts' `inputs` blocks and the operations records under `infra/aws_pg/operations/`. One row per bank. S3 paths are under `s3://pg-lineage-769063704696/` (written `S3:` below). "Committed" is the size of the files in git; "local" is the size of the copy in the main worktree, which also holds files that are not in git. A sha is given where a verdict records one; every items sha below was checked against the committed file on 2026-11-04 and agrees. No S3 listing was made for this file (no AWS call), so S3 sizes are given only where an operations record states them.
@@ -47,7 +48,7 @@ Written 2026-11-04 from the committed verdicts' `inputs` blocks and the operatio
 | INSTRUMENTS E4 | `/Users/abaybektursun/projects/interp_research-clean-neurons/studies/instruments/results/e4/1/t15` | `S3:results/instruments/e4/1/` | 1.0 MB / 6.6 MB | items `e4_items.json` 60d6279b8ae2371e… | `e4/verdict_e4.json` |
 | INSTRUMENTS E5 | `studies/instruments/results/e5/1` | `S3:results/instruments/e5/1/` | 2.9 MB / 29.2 MB | items `e5_items.json` 4a0ee5bfb74a7ec2…, `e1_items.json` 21b132a08479ca6e… | `e5/verdict_e5.json` |
 | INSTRUMENTS E6c | `studies/instruments/results/e6c/1/t15` | `S3:results/instruments/e6c/1/` | 0.5 MB / 15.5 MB | items 21b132a08479ca6e…; null lines `results/e5/marked_null_lines.json` | `e6/verdict_e6c.json` |
-| INSTRUMENTS E6b | none yet | `S3:results/instruments/e6b/1/` | running on 2026-11-04 | none | no verdict yet |
+| INSTRUMENTS E6b | `studies/instruments/results/e6/b/1` | `S3:results/instruments/e6b/1/` | 536M in git | items `e6/b/1/items/e6b_items.json` | `studies/instruments/results/e6/verdict_e6b.json` (N_O2 0.123 [0.087, 0.169], unblinded 2026-11-04, main `81e5041cb`); read `e6/read/READ_e6b.md` |
 | MECHANICS screen run 1 | `studies/mechanics/results/screen/1` | `S3:results/mechanics/screen/1/out/` (440.8 MB, mechanics README) | 337.2 MB (3,494 context files) / 337.2 MB plus 105.6 MB of npz not in git | `metrics.json` 2014d1aa36805587…, `signatures.npz` 6ecae4ea099a2d95…, `heads.npz` 7b191573d6f949b1…, `families.json` 4d71a6da452c85c6…, `flagged.npz` 1fccd24badeaf3cd…, `contexts/flags.npz` 294ef12c25c06bcc…; audit `audit_poles.json` 7cb482ec804e3724…; script bbedd1174560b732… | `mechanics/results/screen/1/verdict_mechanics.json` |
 
 ## Notes
