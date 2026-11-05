@@ -359,3 +359,83 @@ changed:
 Kill times are unchanged: the job ends at about 16:40Z (2,940 s after the job process started, by 15:51:29Z per
 the heartbeat), and the reaper is at 16:49:09Z. Neither the job nor its code was touched. If run 4 ends with fewer
 than 400 rows, step 100,001 does not count and is rerun later under the same rule (head's decision).
+
+## Rerun b2, 2026-11-05
+
+### Before the launch (written 2026-11-05T18:37:54Z)
+
+Why: run 4 of b1 (`batch_100000/`, the neighbour of step 100,001) stopped at 320 of 512 rows, so step 100,001 is
+in the does not count branch. Run 5 (the known number) never started. Head's decision, 2026-11-05 10:55 CST: a step
+under 400 rows does not count and is rerun under the same rule. The rule above is unchanged. The target of step
+100,001 is not rerun: S = 2.0355981 on 512 rows stays from b1 (`batch_100001/loss_check_sdpa.json`).
+
+Runs, in order, one g6e.2xlarge, sdpa, `--runs 4,5` of `infra/aws_pg/jobs/next_pilot0_loss.py`:
+
+| # | batch | checkpoint | rows | output |
+|---|---|---|---|---|
+| 4 | `batch_100000/` (neighbour of 100,001) | `stage1-step100000` | 512 | `out/batch_100000/loss_check_sdpa.json` |
+| 5 | `batch_60001/` (known number) | `stage1-step60000` | 32 | `out/batch_60001/loss_check_sdpa_rows32.json` |
+
+Inputs: the same `loss_check.py` as b1 (md5 `02d2ebdd…`, equal to the b1 upload's ETag). `tokens.npy` of both
+batches: uint32 (512, 8192), sha256 of the token bytes equal to `meta.json` → `token_bytes_sha256`.
+
+Prediction:
+- N (`batch_100000/`, 512 rows, pad targets excluded) lands below W = 2.0262222 by about 0.04 to 0.09, so N in
+  about [1.936, 1.986]. Its 320-row partial in b1 was 1.9455010. If so, dN ≈ 0.04–0.09 > dS = 0.0093759, and step
+  100,001 lands in the pass branch.
+- The 32 known-number rows of `batch_60001/` match the banked pilot-0 `per_row_mean_ce`
+  (`batch_60001/loss_check_sdpa.json`) within 0.001 nats per row. In pilot 0, eager and sdpa differed by 0.0001 in
+  the mean. The registered gate stays the tighter one written above: max |diff| over rows 0–31 ≤ 1e-4
+  (`$SP/j8/scripts/known_gate.py`).
+
+Budget, sized on today's HF download rate (25 to 42 MB/s; 14.6 GB per checkpoint, 350 to 585 s each), not on
+pilot 0: setup about 190 s; download 1 blocking (350–585 s); run 4 about 645–730 s (b1 run 1, the first run on its
+instance, took 730.2 s); download 2 in the background during run 4; run 5 about 65 s. Job about 1,100–1,400 s.
+`--budget-min 40`: the job is killed 2,400 s after it starts and the reaper terminates the instance 50 min after
+launch. Ceiling of this rerun: 0.85 GPU-hours. J8 as a whole then reaches at most 1.70 GPU-hours against the
+registered 1.0. That is an operational deviation, decided by the head on 2026-11-05 at 10:55 CST. The measurement
+rule is unchanged.
+
+File names, for when the rerun lands: b1's 320-row neighbour file is renamed
+`batch_100000/loss_check_sdpa_b1_320rows.json` (content unchanged: `rows_done` 320, `complete` false, pad-excluded
+1.9455010), and the 512-row file goes in at `batch_100000/loss_check_sdpa.json`. b2 produced no file, so the rename
+was undone. The b1 file is still at `batch_100000/loss_check_sdpa.json`, the name the b1 section uses.
+
+### Launch attempts: no instance (2026-11-05, 18:38–19:13Z)
+
+**b2 did not run.** All nine launch attempts failed. Each attempt tried g6e.2xlarge in every subnet and then in an
+EC2-chosen AZ, and the last error was `InsufficientInstanceCapacity`. No instance started, no reaper was armed and
+no job was registered. So b2 spent 0 GPU-hours, and step 100,001 stays in the does not count branch from b1. Run 5,
+the known number, has still not run. J8 stands at 0.851 GPU-hours.
+
+| attempt | start (UTC) | end (UTC) | rc | last error |
+|---|---|---|---|---|
+| 1 | 18:38:23 | 18:39:32 | 1 | `InsufficientInstanceCapacity` |
+| 2 | 18:42:49 | 18:44:06 | 1 | `InsufficientInstanceCapacity` |
+| 3 | 18:47:06 | 18:48:14 | 1 | `InsufficientInstanceCapacity` |
+| 4 | 18:51:14 | 18:52:26 | 1 | `InsufficientInstanceCapacity` |
+| 5 | 18:55:26 | 18:56:27 | 1 | `InsufficientInstanceCapacity` |
+| 6 | 18:59:27 | 19:00:44 | 1 | `InsufficientInstanceCapacity` |
+| 7 | 19:03:44 | 19:04:49 | 1 | `InsufficientInstanceCapacity` |
+| 8 | 19:07:49 | 19:09:02 | 1 | `InsufficientInstanceCapacity` |
+| 9 | 19:12:02 | 19:13:08 | 1 | `InsufficientInstanceCapacity` |
+
+Log: `$SP/j8/b2/launch_attempts.log`. Checks at 19:13:15Z:
+- No instance carries the tag `s3prefix=results/next_pilot0/2026-11-05_b2` (`describe-instances`).
+- No registry record names the prefix.
+- The prefix holds only the five input objects uploaded at 18:38Z.
+
+Nothing in this section is a loss value. The prediction above has not been tested.
+
+Ready for the next attempt:
+- The inputs are on S3 under `results/next_pilot0/2026-11-05_b2/inputs/`. Under the fresh-prefix rule, the next
+  attempt copies them to a new prefix first.
+- `$SP/j8/b2/recompute.py` recounts N from the per-row fields and `tokens.npy`, applies the frozen `branch()` of
+  `$SP/j8/scripts/rule.py`, and computes the known-number gate. Its test inputs, run on banked files, are in
+  `$SP/j8/b2/test/test_output.txt`:
+  - b1's 320-row file gives N = 1.9455010 and the does not count branch (rows).
+  - eager rows as the new known-number run make the gate fail (7.39e-3).
+  - the identity pair gives 0, and the gate holds.
+  - a wrong `tokens.npy` raises.
+- `$SP/j8/b2/poll.sh` prints instance state, STATUS presence and the progress fields of `metrics.json`, with no
+  loss values.
