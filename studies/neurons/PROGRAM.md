@@ -18,6 +18,8 @@ Do single MLP neurons of open language models compute one thing, and when a neur
 8. **instruments, 3 to 4 November.** Tested the program's three instruments: the written value, the attribution ranking and the clusterer's partition (`studies/instruments/results/RESULTS.md`); E6b, unblinded on 5 November, awaits its read.
 9. **mechanics, 4 November.** Screened every OLMo-3 neuron's response to repeated random-token sequences for computations that are not about the text's meaning (`studies/mechanics/results/RESULTS.md`).
 
+Replications and checks of other people's published claims (EVILQWEN, ALWAYSON, INSTRUMENTS E2, NEURONSHOW's re-runs of posted recipes, field notes) are kept apart from this chain in `studies/reproductions/` (`studies/reproductions/README.md`); ALWAYSON keeps its place above by date.
+
 ## Standing results
 
 **already-clean** (artifact: `S3:results/neurons/w5/verdict/metrics.json`, sha256 a95bfa57…; not on local disk)
