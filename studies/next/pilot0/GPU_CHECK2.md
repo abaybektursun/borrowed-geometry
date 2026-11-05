@@ -1,5 +1,12 @@
 # pilot0 GPU loss check 2 (J8): two new steps, pad targets excluded
 
+**State, 2026-11-05T22:05Z: both steps are in the pass branch under the frozen rule.** Step 61,001 from b1 (below).
+Step 100,001 from rerun b2: N = 1.9779166 on 512 rows, |N − W| = 0.0483 > |S − W| = 0.0094 (section "Rerun b2
+result" at the end). The known number holds: max |diff| 0 on 32 rows. The b1 result below is kept as written. Its
+does not count branch for step 100,001 is replaced by b2's pass branch. The verdict is Fable's.
+
+**Head's verdict (Fable, 2026-11-05 22:05Z):** the second data-order check is closed. Step 61,001 (b1) and step 100,001 (S from b1, N from b2) are both in the pass branch under the frozen pad-excluded rule, and the known-number gate holds (max |diff| 0 on 32 rows against 1e-4). The head recounted N = 1.9779166 from the per-row sums over 4,169,956 non-pad positions, |S − W| = 0.0093759, |N − W| = 0.0483056 and the known-number gate from the S3 files at 21:49Z, before this record was written, and agrees with every number in it; that recount is the different-model read. The open items listed under "What stays open" stay open. J8 cost at most 1.164 GPU-hours against the deviation ceiling of 1.70.
+
 ## Result (written 2026-11-05T16:50Z, after the run)
 
 **Step 61,001 is in the pass branch.** `batch_61001/` forwarded through `stage1-step61000` gives 2.1252322 nats per
@@ -439,3 +446,177 @@ Ready for the next attempt:
   - a wrong `tokens.npy` raises.
 - `$SP/j8/b2/poll.sh` prints instance state, STATUS presence and the progress fields of `metrics.json`, with no
   loss values.
+
+### Rerun b2 result, 2026-11-05 (written 2026-11-05T22:05Z, after the run)
+
+**Step 100,001 is in the pass branch.** `batch_100000/` on all 512 rows under `stage1-step100000` gives
+N = 1.9779166 nats per token with pad targets excluded. The target from b1 is S = 2.0355981 on 512 rows. Against
+W = 2.0262222: |S − W| = 0.0093759 ≤ 0.0124, and |N − W| = 0.0483056 > |S − W|. **The known number holds.** The 32
+rows of `batch_60001/` reproduce the banked pilot-0 `per_row_mean_ce` exactly: max |diff| 0.00e+00 against the bound
+1e-4. The branch is the output of the frozen `branch()` (`scripts/rule.py`, a byte-for-byte copy of
+`$SP/j8/scripts/rule.py`), called by `scripts/recompute.py` at 21:55:12Z. Output: `scripts/recompute_b2_output.txt`.
+The verdict is Fable's.
+
+#### Step 100,001 under the frozen rule
+
+Units: nats per token, pad targets excluded, token-weighted.
+
+| s | checkpoint | S (target) | rows | N (neighbour) | rows | W (log at s) | S − W | N − W | branch |
+|---|---|---|---|---|---|---|---|---|---|
+| 100,001 | `stage1-step100000` | 2.0355981 (b1) | 512 | 1.9779166 (b2) | 512 | 2.0262222 | +0.0093759 | −0.0483056 | pass |
+
+Both readings of "also" give the same branch, because dN = 0.0483 > 0.0124.
+
+N two ways:
+- file field `pad.mean_ce_excluding_pad_targets`: 1.9779166304530469.
+- recount: the sum of `per_row_ce_sum_excluding_pad_targets` over 512 rows, divided by the sum of
+  `per_row_nonpad_target_positions` (4,169,956): 1.9779166. |diff| 0.0e+00.
+
+The per-row non-pad target counts, and the pad-target total 23,836, equal the counts taken from
+`batch_100000/tokens.npy`. Those are asserts in `recompute.py`.
+
+The file field was first printed before 21:50Z, in a listing of the file's fields, before `recompute.py` ran. The
+rule, its code, S and W were fixed before the launch and did not change.
+
+#### Files
+
+| quantity | repo file | S3 key under `s3://pg-lineage-769063704696/` | sha256 |
+|---|---|---|---|
+| N | `batch_100000/loss_check_sdpa.json` (512 rows, `complete` true) | `results/next_pilot0/2026-11-05_b2/out/batch_100000/loss_check_sdpa.json` | `3d927cec…7896` |
+| known number | `batch_60001/loss_check_sdpa_rows32.json` (32 rows) | `results/next_pilot0/2026-11-05_b2/out/batch_60001/loss_check_sdpa_rows32.json` | `6bf0a4e8…5726` |
+| job metrics | `batch_100000/b2_metrics.json` | `results/next_pilot0/2026-11-05_b2/out/metrics.json` | `271ac5b1…7b2e` |
+| S | `batch_100001/loss_check_sdpa.json` (b1, unchanged) | `results/next_pilot0/2026-11-05_b1/` | — |
+| W | `batch_100001/wandb_zckrmllo_steps_99000_101002.json`, `_step` 100,001 | — | — |
+
+Each repo file is the S3 object, downloaded again before 21:51Z. Its sha256 equals that of the earlier scratchpad
+copy. b1's 320-row file is renamed `batch_100000/loss_check_sdpa_b1_320rows.json` (`git mv`; sha256
+`27dcab74…7b90`, unchanged; `rows_done` 320, `complete` false, pad-excluded 1.9455010). The b1 sections above call
+it `batch_100000/loss_check_sdpa.json`. That name now holds the 512-row b2 file.
+
+`token_bytes_sha256` in both new files equals `meta.json` of the same batch: `d8ebbc0b…63de` (`batch_100000/`) and
+`c389cebe…b80e` (`batch_60001/`). `loss_check.py` asserts the tokens' hash against `meta.json` before it scores. The
+two `meta.json` files under `results/next_pilot0/2026-11-05_b2/inputs/` equal the repo's byte for byte. The S3 ETags
+of the two `tokens.npy` inputs equal the 8 MiB multipart MD5 of the repo files.
+
+#### Three readings, `batch_100000/`
+
+| file | rows | pad targets excluded | every position | rows without pad (n) | pad targets | top-1 |
+|---|---|---|---|---|---|---|
+| `batch_100000/loss_check_sdpa.json` (b2) | 512 | 1.9779166 | 2.0627823 | 1.9806015 (506) | 23,836 | 0.56114 |
+| `batch_100000/loss_check_sdpa_b1_320rows.json` (b1) | 320 | 1.9455010 | 2.0572999 | 1.9486520 (316) | 18,625 | 0.56798 |
+
+The full batch lies 0.0324 above b1's 320-row partial. The partial was not the logged quantity, as the b1 section
+said. The standard error of the batch mean over the 506 rows without pad is 0.0240 (sd of `per_row_mean_ce` ÷ √n).
+
+Spread of the per-row loss, pad targets excluded (`per_row_mean_ce_excluding_pad_targets`), b2, 512 rows: [0, 0.5) 7;
+[0.5, 1.0) 28; [1.0, 1.5) 48; [1.5, 2.0) 145; [2.0, 2.5) 215; [2.5, 3.0) 65; [3.0, 4.0) 2; ≥ 4.0 0; no non-pad
+target 2. The largest row is row 271, 3.9870, the OCR row already listed in the b1 table above. Output:
+`scripts/recompute_b2_output.txt`, last block.
+
+The first 320 rows of b2 are bit-identical to b1's 320 rows. `per_row_mean_ce`, `per_row_ce_sum_excluding_pad_targets`
+and `row0_first32` are all equal, and the max |diff| of `per_row_mean_ce` is 0 over 320 rows (`scripts/known_gate.py`,
+the last `known_gate.py` block of `scripts/recompute_b2_output.txt`). This comparison is exploratory, not a registered gate.
+
+Banked samples, `batch_100000/loss_check_sdpa.json`, row 0 (`row0_first32`):
+
+| position | last context token | target, p(target) | top-1, p(top-1) | scored |
+|---|---|---|---|---|
+| 8 | `Ġused` | `Ġhis`, 0.2942 | `Ġhis`, 0.2942 | right |
+| 0 | `146` | `0`, 0.0447 | `.`, 0.0737 | wrong |
+
+#### Known-number gate
+
+The registered gate is max over rows 0–31 of |new − banked| ≤ 1e-4, on the field `per_row_mean_ce`
+(`scripts/known_gate.py`). That field counts every position, pad targets included. New:
+`batch_60001/loss_check_sdpa_rows32.json` (b2, `stage1-step60000`, sdpa). Banked: `batch_60001/loss_check_sdpa.json`
+(pilot 0).
+
+| field | rows | max \|diff\| | outcome |
+|---|---|---|---|
+| `per_row_mean_ce` (the registered gate) | 32 | 0.00e+00 | holds |
+| pad-excluded row mean | 31 rows with no pad target | 0.00e+00 | beside the gate |
+
+All 32 values are bit-identical, including row 29 (3,794 pad targets, 11.1903605). `per_row_top1` and
+`row0_first32` are identical too. The banked pilot-0 file has no per-row pad-excluded field. On a row with no pad
+target, the pad-excluded row mean is the same number as `per_row_mean_ce`, so the pad-excluded comparison exists only
+on the 31 rows without pad. Row 29 has no banked pad-excluded value (b2 gives 2.4833021 over 4,397 non-pad targets).
+`recompute.py` and `known_gate.py` give the same result. The prediction (within 0.001 per row) also holds.
+
+The gate's failing input and identity pair were rerun from the repo copies (`scripts/test_recompute.sh`, output
+`scripts/test_output.txt`). Eager rows as the new run fail at 7.39e-3 (row 29). The identity pair gives 0 and holds.
+A wrong `tokens.npy` raises. b1's 320-row file gives N = 1.9455010 and the does not count branch (rows). The numbers
+equal the scratchpad run's.
+`scripts/rule.py` and `scripts/known_gate.py` are unchanged copies of the scratchpad files. `scripts/recompute.py`
+differs from `$SP/j8/b2/recompute.py` in three places: it loads `rule.py` from its own directory, it prints the
+pad-excluded comparison beside the gate, and it prints the stack fields of each file.
+
+#### Stack on both sides
+
+| file | GPU | instance | torch | transformers | parameters | attention |
+|---|---|---|---|---|---|---|
+| b2: `batch_100000/loss_check_sdpa.json`, `batch_60001/loss_check_sdpa_rows32.json` | NVIDIA L40S | g6e.4xlarge | 2.12.0+cu130 | 5.9.0 | bfloat16 | sdpa |
+| b1: `batch_100001/loss_check_sdpa.json` (S) | NVIDIA L40S | g6e.2xlarge | 2.12.0+cu130 | 5.9.0 | bfloat16 | sdpa |
+| pilot 0: `batch_60001/loss_check_sdpa.json` (banked known number) | NVIDIA L40S | g6e.2xlarge | 2.12.0+cu130 | 5.9.0 | bfloat16 | sdpa |
+
+Fields `gpu`, `instance_type`, `torch`, `transformers`, `dtype.parameters`, `attn_implementation`. Both instance types
+carry one L40S; g6e.4xlarge has more vCPU and host memory. On these inputs the change of instance type did not
+change the forward: the known number and b1's 320 rows came out bit-identical. So S (b1, g6e.2xlarge) and N
+(b2, g6e.4xlarge) are compared across instance types with no measured difference from the hardware.
+
+#### Against the prediction (written 18:37:54Z, before the launch)
+
+| quantity | predicted | measured |
+|---|---|---|
+| N, 512 rows | about [1.936, 1.986] | 1.9779166, inside |
+| dN | about 0.04–0.09 | 0.0483056 |
+| step 100,001 | pass branch | pass branch |
+| known number, per row | within 0.001 (gate 1e-4) | 0 on all 32 rows |
+
+The first prediction, written before b1 ("N about 1.98 for step 100,001, dN about 0.05"), also landed.
+
+#### HF above the log: every residual so far
+
+A target batch is scored at the checkpoint before the update that trains on it. So HF − log on a target is the gap
+between the HF forward and the training forward on the same weights. A neighbour batch is scored at the checkpoint
+right after the update that trained on it. `stage1-step100000` holds the weights after update 100,000, and that update
+consumed `batch_100000/`. W(100,000) was logged by the same step, before its update.
+
+| batch | role | checkpoint | HF, pad targets excluded | its own log | HF − log | from |
+|---|---|---|---|---|---|---|
+| `batch_60001/` | target of 60,001 | `stage1-step60000` | 2.1294733 | W(60,001) 2.1240015 | +0.0055 | pilot 0 |
+| `batch_61001/` | target of 61,001 | `stage1-step61000` | 2.1252322 | W(61,001) 2.1173441 | +0.0079 | b1 |
+| `batch_100001/` | target of 100,001 | `stage1-step100000` | 2.0355981 | W(100,001) 2.0262222 | +0.0094 | b1 |
+| `batch_60000/` | neighbour of 60,001 | `stage1-step60000` | 2.0447261 | W(60,000) 2.0835855 | −0.0389 | pilot 0 |
+| `batch_61000/` | neighbour of 61,001 | `stage1-step61000` | 2.0350325 | W(61,000) 2.0699108 | −0.0349 | b1 |
+| `batch_100000/` | neighbour of 100,001 | `stage1-step100000` | 1.9779166 | W(100,000) 2.0171299 | **−0.0392** | b2 |
+
+W(100,000) = 2.017129898071289 (`batch_100001/wandb_zckrmllo_steps_99000_101002.json`, `_step` 100,000); W(61,000)
+from `batch_61001/wandb_zckrmllo_steps_60999_61002.json`; W(60,000) from `GPU_CHECK.md` line 28.
+
+This run's residual is −0.0392: the neighbour lies 0.0392 below its own log. That is the effect of update 100,000,
+which trained on this batch, on the loss of this batch. The HF-above-log gap of the same checkpoint is mixed into
+it, and was +0.0094 on the target batch. These data do not separate the two. The three neighbour residuals lie
+in [−0.0392, −0.0349]. The three target residuals are all positive, +0.0055 to +0.0094.
+
+#### The second data-order check as a whole
+
+| step | S, rows | N, rows | W | dS | dN | branch | from |
+|---|---|---|---|---|---|---|---|
+| 61,001 | 2.1252322, 512 | 2.0350325, 512 | 2.1173441 | 0.0078880 | 0.0823116 | pass | b1 |
+| 100,001 | 2.0355981, 512 | 1.9779166, 512 | 2.0262222 | 0.0093759 | 0.0483056 | pass | S from b1, N from b2 |
+
+Under the frozen rule, neither step is in the fail branch, and both are in the pass branch. The known-number gate
+holds: max |diff| 0 on 32 rows, against 1e-4. The verdict is Fable's.
+
+What stays open:
+- The cause of the positive HF-above-log gap on the targets (+0.0055, +0.0079, +0.0094) was not measured. The
+  largest leaves 0.0030 of room below the 0.0124 band edge.
+- The two exclusion readings (whole pad rows dropped, pad targets dropped) differ by 0.0013–0.0017 at the targets.
+  Both lie inside the band, so these data do not separate them.
+- Step 100,001 has less power than step 61,001. 27.5 % of other steps' logs land within ±0.0124 of its W, against
+  16.2 % at 61,001 (room check above).
+- The known number covers 32 rows. The plan's J8 card asked for 64.
+- No different model has read these artifacts yet.
+
+J8 used at most 1.164 GPU-hours (b1 0.851, b2 at most 0.313), against the registered 1.0 and the deviation ceiling
+1.70. Lifecycle and cost: `infra/aws_pg/operations/2026-11-05_next_j8_loss_check2_b2_run.md`.
