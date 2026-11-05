@@ -1,6 +1,6 @@
 # already-clean (D1): are a neuron's later-born clusters related to its oldest one?
 
-Asked, on OLMo-3, Qwen3-4B-Base and gemma-3-4b-pt, how many neurons have one cluster under explanations that pass a blind test, and whether late-born clusters are related to the oldest one.
+Asked, on OLMo-3, Qwen3-4B-Base and gemma-3-4b-pt, how many neurons have one job under explanations that pass a blind test, and whether late-born clusters are related to the oldest one.
 
 Status: closed 2026-10-25 (the W5 unblind of 2026-10-24 and its acceptance check). A mixed outcome: the parent test reads H_SP on the unrelated share and the main-oldest form of H_RG on birth order.
 

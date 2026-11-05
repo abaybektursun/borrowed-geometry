@@ -1,6 +1,6 @@
 # What changes when we push one neuron?
 
-[Read the minimal illustrated presentation](push_a_neuron.html)
+[Read the minimal illustrated presentation](archive/push_a_neuron.html)
 
 [External projects, people, computational papers, and replication priorities](../reproductions/field_notes/FIELD_TRACKER.md)
 
@@ -17,7 +17,7 @@ This is a separate model and recipe from Session 2 below.
 
 We asked five small mechanistic questions, read every generated continuation, and used the answers to choose the next probe. The most useful results concern **when a push repeats a word** and **why two interventions do not have fixed, additive meanings**. We have not established scientific novelty or a complete circuit explanation.
 
-[Chronological notebook and predictions](SESSION2.md) · [Every probe and generated sample](TRANSCRIPT2.md) · [Independent artifact review](ARTIFACT_REVIEW2.md) · [Infrastructure and cost](../../infra/vast/operations/probe_session_20261027/README.md)
+[Chronological notebook and predictions](archive/SESSION2.md) · [Every probe and generated sample](archive/TRANSCRIPT2.md) · [Independent artifact review](archive/ARTIFACT_REVIEW2.md) · [Infrastructure and cost](../../infra/vast/operations/probe_session_20261027/README.md)
 
 ## 1. One push creates a laboratory; repeated pushes prevent the sentence from continuing
 
@@ -71,7 +71,7 @@ This also happened at the closely related prefix ending `feel`, and at half dose
 
 The comparison uses log odds of two actual single tokens, so probability mass assigned to other words cannot by itself explain the sign reversal. Still, these are whole-prefix interventions on one question, not a localized two-neuron circuit. There is no evidence here that the second neuron suppresses refusals. The full results also show why quoting just P(worse) can mislead: at the prefix ending `feel`, the pair raises P(worse) while lowering worse/better odds.
 
-Evidence: [positive](../reproductions/neuronshow_recipes/probes/2026-10-27_s2/q4_07_exact_even_positive.response.json), [negative](../reproductions/neuronshow_recipes/probes/2026-10-27_s2/q4_07_exact_even_negative.response.json), [pair](../reproductions/neuronshow_recipes/probes/2026-10-27_s2/q4_07_exact_even_pair.response.json), [corrected generation components](TRANSCRIPT2.md#q4_06_exact_clean), [audit arithmetic](ARTIFACT_REVIEW2.md).
+Evidence: [positive](../reproductions/neuronshow_recipes/probes/2026-10-27_s2/q4_07_exact_even_positive.response.json), [negative](../reproductions/neuronshow_recipes/probes/2026-10-27_s2/q4_07_exact_even_negative.response.json), [pair](../reproductions/neuronshow_recipes/probes/2026-10-27_s2/q4_07_exact_even_pair.response.json), [corrected generation components](TRANSCRIPT2.md#q4_06_exact_clean), [audit arithmetic](archive/ARTIFACT_REVIEW2.md).
 
 ## 3. Imports can appear later even when import becomes less likely now
 

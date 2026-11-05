@@ -4,7 +4,7 @@
 
 Numbers from `bank/w5/verdict/metrics.json` (sha256 a95bfa57bfe65246b00950d094f9fee5e87743ec2945296d1337b59a1e717e16, unblind 2026-10-24T04:06:05.084615Z). Blanks marked ____ are written by hand; nothing below is re-derived.
 
-Finding: On O7 (the 600-pole audit set S) the parent test labels H_SP. The unrelated share of late-born clusters is p_u = 0.265 [0.211, 0.321], lower bound above the 0.20 rule, from A = 0.812 over 1,238 late-born clusters against a_ctrl = 0.924 on S's own 600 controls (judge anthropic/claude-sonnet-5-5, prompt 11b5fd81…, validity gate pass); with clusters born at the device boundaries T_7 or T_15 left out it is 0.275 [0.220, 0.332] (labelled sensitivity, checker F2). Birth order supports the main-cluster-is-oldest form of H_RG: b = 0.476 [0.436, 0.517], above the permutation band (null 97.5th percentile 0.449, p = 0.0005, Holm 0.0010), with a drift share of 0.524; the same sensitivity gives 0.486 [0.443, 0.527] against a band of 0.465. Vestigial is not supported (v = 0.035 [0.026, 0.044]). H_MIG: 17 poles (2.8% of S). The hard-decoy row is not measurable (control accuracy 0.798, below 0.80). Q1: under explanations that pass §6.1, one-cluster fractions are 0.597 (Q4B), 0.563 (G4) and 0.518 (O7), with UNK 0.32–0.41 and UNREL at most 0.013; cross-model label kappa 0.07–0.18. Center birth curve (exploratory, per-checkpoint probe run): the blind maximum reaches 0.3 of its T_15 score at a median of T_3 over 598 poles (ONE T_4, TWO-REL T_6, UNK T_1); the population's median ratio curve rises from 0.08 at T_0 to 1 at T_15 while only 1% of per-pole curves are non-decreasing, and ONE poles are not earlier than UNK poles at the medians. A mixed outcome under §6.7: H_SP on p_u beside main-oldest on b, reported as such.
+Finding: On O7 (the 600-pole audit set S) the parent test labels H_SP. The unrelated share of late-born clusters is p_u = 0.265 [0.211, 0.321], lower bound above the 0.20 rule, from A = 0.812 over 1,238 late-born clusters against a_ctrl = 0.924 on S's own 600 controls (judge anthropic/claude-sonnet-5-5, prompt 11b5fd81…, validity gate pass); with clusters born at the device boundaries T_7 or T_15 left out it is 0.275 [0.220, 0.332] (labelled sensitivity, checker F2). Birth order supports the main-cluster-is-oldest form of H_RG: b = 0.476 [0.436, 0.517], above the permutation band (null 97.5th percentile 0.449, p = 0.0005, Holm 0.0010), with a drift share of 0.524; the same sensitivity gives 0.486 [0.443, 0.527] against a band of 0.465. Vestigial is not supported (v = 0.035 [0.026, 0.044]). H_MIG: 17 poles (2.8% of S). The hard-decoy row is not measurable (control accuracy 0.798, below 0.80). Q1: under explanations that pass §6.1, one-job fractions are 0.597 (Q4B), 0.563 (G4) and 0.518 (O7), with UNK 0.32–0.41 and UNREL at most 0.013; cross-model label kappa 0.07–0.18. Center birth curve (exploratory, per-checkpoint probe run): the blind maximum reaches 0.3 of its T_15 score at a median of T_3 over 598 poles (ONE T_4, TWO-REL T_6, UNK T_1); the population's median ratio curve rises from 0.08 at T_0 to 1 at T_15 while only 1% of per-pole curves are non-decreasing, and ONE poles are not earlier than UNK poles at the medians. A mixed outcome under §6.7: H_SP on p_u beside main-oldest on b, reported as such.
 
 ## Q1 audit (§6.2)
 
@@ -12,7 +12,7 @@ Finding: On O7 (the 600-pole audit set S) the parent test labels H_SP. The unrel
 
 ### G4
 
-On model G4, 56.3% of poles (52.3–60.2%, Wilson 95%) have one cluster under explanations that pass §6.1 (n = 600).
+On model G4, 56.3% of poles (52.3–60.2%, Wilson 95%) have one job under explanations that pass §6.1 (n = 600).
 
 Poles: every pole of the explain directory (no list given).
 
@@ -33,7 +33,7 @@ Declined: 4 poles (explainer or writer; UNK-N), 1 second-reader answers.
 
 ### O7
 
-On model O7, 51.8% of poles (47.8–55.8%, Wilson 95%) have one cluster under explanations that pass §6.1 (n = 600).
+On model O7, 51.8% of poles (47.8–55.8%, Wilson 95%) have one job under explanations that pass §6.1 (n = 600).
 
 Poles: the 600 listed in `bank/w1/o7_split/audit_poles.json` (sha256 4ba604d504b9f8c6); 40 poles of the explain directory left out by the list: L00N450+, L00N450-, L01N30+, L01N30-, L02N311+, L02N311-, L05N4410+, L05N4410-, L08N10442+, L08N10442-, L09N10171+, L09N10171-, L15N9012+, L15N9012-, L15N9330+, L15N9330-, L17N10744+, L17N10744-, L17N3455+, L17N3455-, L19N523+, L19N523-, L19N9466+, L19N9466-, L20N2135+, L20N2135-, L20N3373+, L20N3373-, L23N3048+, L23N3048-, L25N2814+, L25N2814-, L25N475+, L25N475-, L28N1238+, L28N1238-, L29N3405+, L29N3405-, L30N1033+, L30N1033-.
 
@@ -54,7 +54,7 @@ Declined: 1 poles (explainer or writer; UNK-N), 0 second-reader answers.
 
 ### Q4B
 
-On model Q4B, 59.7% of poles (55.7–63.5%, Wilson 95%) have one cluster under explanations that pass §6.1 (n = 600).
+On model Q4B, 59.7% of poles (55.7–63.5%, Wilson 95%) have one job under explanations that pass §6.1 (n = 600).
 
 Poles: every pole of the explain directory (no list given).
 

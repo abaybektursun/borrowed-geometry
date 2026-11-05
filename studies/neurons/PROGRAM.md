@@ -23,7 +23,7 @@ Replications and checks of other people's published claims (EVILQWEN, ALWAYSON, 
 ## Standing results
 
 **already-clean** (artifact: `S3:results/neurons/w5/verdict/metrics.json`, sha256 a95bfa57…; not on local disk)
-- Frozen: "Q1: under explanations that pass §6.1, one-cluster fractions are 0.597 (Q4B), 0.563 (G4) and 0.518 (O7), with UNK 0.32–0.41 and UNREL at most 0.013; cross-model label kappa 0.07–0.18."
+- Frozen: "Q1: under explanations that pass §6.1, one-job fractions are 0.597 (Q4B), 0.563 (G4) and 0.518 (O7), with UNK 0.32–0.41 and UNREL at most 0.013; cross-model label kappa 0.07–0.18."
 - Frozen: "The unrelated share of late-born clusters is p_u = 0.265 [0.211, 0.321], lower bound above the 0.20 rule, from A = 0.812 over 1,238 late-born clusters against a_ctrl = 0.924 on S's own 600 controls (judge anthropic/claude-sonnet-5-5, prompt 11b5fd81…, validity gate pass); with clusters born at the device boundaries T_7 or T_15 left out it is 0.275 [0.220, 0.332] (labelled sensitivity, checker F2)."
 
 **unite** (artifact: `studies/unite/results/j4/verdict_gradient.json`; awaiting a different model's review)

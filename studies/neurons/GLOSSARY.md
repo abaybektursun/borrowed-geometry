@@ -61,3 +61,7 @@ Written 2026-11-04 (consolidation phase 0). One name per object. The live docume
 ## Words that keep another meaning
 
 The rename of 2026-11-04 left these words where they mean something else: "job" for a compute job (an AWS job, job wall time, a sniper or probe job); "planted" for a value or sequence injected as a positive control (a planted 2.0, a planted repeated sequence, planted drift curves); "ceiling" for a budget cap or an agreement upper bound (the $36 ceiling, the clusterer's self-agreement ceiling); "role" for the reader's question about a marked token's role; "dating" for the procedure that finds a birth; "replacement" for the operation of replacing a neuron's activation (mean replacement). Symbols in formulas (I, B_t, D′, s, q999, E, J, O*) stay.
+
+## Exception, recorded 2026-11-04 20:10 CST
+
+The word "job" is kept where it is the essay's own word or the audit's class label: "one job", "two related jobs", "unrelated jobs" and "not understood" are the audit's classes of a pole's explanation and are not the clusterer's groups; the walkthrough page keeps "job" before its own switch to "cluster", which it explains in place. A regex rename on 2026-11-04 had changed these; they were restored.
