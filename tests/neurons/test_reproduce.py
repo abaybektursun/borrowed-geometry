@@ -7,9 +7,9 @@ Committed verdicts are read from this worktree; banks by absolute path, read onl
   reuse SPEC4 birth         R1c, R1c15     studies/reuse/results/birth/verdict_birth.json; falls/*.npz in the clean-neurons worktree (not in main)
   reuse SPEC10 sharedinputs X1, X1f        studies/reuse/results/sharedinputs/verdict_sharedinputs.json
   reuse SPEC11 sharedbirth  Y1, Y1f        studies/reuse/results/sharedbirth/verdict_sharedbirth.json
-  instruments E1            A1, R1, R1m    studies/instruments/results/e1/verdict_e1.json; bank in main
-  instruments E3            R1, R2         studies/instruments/results/e3/verdict_e3.json; bank in main
-  instruments E4            R1             studies/instruments/results/e4/verdict_e4.json; bank in main
+  instruments E1            A1, R1, R1m    studies/instruments/results/e1/verdict_e1.json; bank in the clean-neurons worktree
+  instruments E3            R1, R2         studies/instruments/results/e3/verdict_e3.json; bank in the clean-neurons worktree
+  instruments E4            R1             studies/instruments/results/e4/verdict_e4.json; bank in the clean-neurons worktree
   mechanics screen run 1    R1, R2, R3     studies/mechanics/results/screen/1/verdict_mechanics.json; npz bank in the clean-neurons worktree
 Each line: name, recomputed, committed (at the printed digits), the largest absolute difference at full precision, MATCH or DIFF. A DIFF is a
 finding to report with its difference; the test fails on it and is never loosened to pass.
@@ -30,7 +30,6 @@ from infra.neurons import rules as R  # noqa: E402
 from infra.neurons import sets as S  # noqa: E402
 from infra.neurons import write as Wr  # noqa: E402
 
-MAIN = pathlib.Path("/Users/abaybektursun/projects/interp_research")
 CENTRAL = pathlib.Path("/Users/abaybektursun/projects/interp_research-clean-neurons")
 DIGITS = 3
 
@@ -198,7 +197,7 @@ def instruments_e1() -> list:
     ter = {p["unit"]: p["tercile"] for p in items["planted"]}
     per = {}
     for p in items["planted"]:
-        with np.load(MAIN / "studies/instruments/results/e1/1/t15/e1/pairs" / f"{p['unit']}.npz") as z:
+        with np.load(CENTRAL / "studies/instruments/results/e1/1/t15/e1/pairs" / f"{p['unit']}.npz") as z:
             per[p["unit"]] = e1_pair_I(z)
     I = {k: {u: per[u][k] for u in per} for k in ((v, e) for v in E1_VALUES for e in "ue")}
     finite = lambda *ms: sorted(u for u in ms[0] if all(np.isfinite(m[u]) for m in ms))
@@ -249,7 +248,7 @@ def instruments_e3() -> list:
     for p in [p for p in items["poles"] if not parts[p["pole"]]["excluded"]]:
         C = e3_labels(p["C"])
         K = np.unique([c["token_string"] for c in p["contexts"]], return_inverse=True)[1].ravel()
-        with np.load(MAIN / "studies/instruments/results/e3/1/t15/e3" / f"{p['pole']}.npz") as z:
+        with np.load(CENTRAL / "studies/instruments/results/e3/1/t15/e3" / f"{p['pole']}.npz") as z:
             X = (z["A_U"].astype(np.float64) * z["A_U_scale"].astype(np.float64)[:, None])[:, ~z["U_in_B"].astype(bool)]
         D.append(F.ari(F.average_cut(X, len(p["C"])), C) - F.ari(K, C))
         d, t = e3_heldout(X, C, K, len(p["C"]))
@@ -268,7 +267,7 @@ def instruments_e4() -> list:
     V = B.read_json(REPO / "studies/instruments/results/e4/verdict_e4.json")
     rows = []
     for c in items["cases"]:
-        with np.load(MAIN / "studies/instruments/results/e4/1/t15/e4" / f"{c['pole']}.npz") as z:
+        with np.load(CENTRAL / "studies/instruments/results/e4/1/t15/e4" / f"{c['pole']}.npz") as z:
             b, A = z["a_before"].astype(np.float64), z["a_after"].astype(np.float64)
             f = {str(n): B.fall_stats(b, A[i])["mean"] for i, n in enumerate(z["arms"])}
             S = lambda k: {(int(l), int(n)) for l, n in zip(z[f"set_{k}_layer"], z[f"set_{k}_neuron"])}
