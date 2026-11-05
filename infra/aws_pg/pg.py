@@ -24,6 +24,7 @@ import os
 import pathlib
 import subprocess
 import sys
+import tempfile
 import time
 
 import boto3
@@ -59,7 +60,9 @@ def _now():
 # ---- code packaging (handles uncommitted working-tree code) -------------------------------
 def package_code():
     """tar the working-tree infra/ (+ configs/, scripts/, preflight references), content-hash it, upload to s3://BUCKET/code/<hash>.tgz."""
-    tgz = pathlib.Path("/tmp/pg_code.tgz")
+    # 2026-11-05: one fixed path let two sessions launching at once overwrite each other's tarball between
+    # the hash and the upload (an IncompleteBody upload during the N13 R0 relaunches). One directory per launch.
+    tgz = pathlib.Path(tempfile.mkdtemp(prefix="pg_code_")) / "pg_code.tgz"
     # MENDELEEV (2026-09-03): jobs read configs/matrix_recipes.json, scripts/, and the banked preflight
     # references; a tarball of infra/ alone made the first smoke fail at the preflight stage.
     # noether_sweep reads broca_metrics.json at start-up (BROCA_ARTIFACT) and asserts its own baselines
