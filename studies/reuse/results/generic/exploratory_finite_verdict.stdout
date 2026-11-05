@@ -1,0 +1,31 @@
+Cases 150: live 113 (cancelled 1 free, 38 held); ceiling splits 129; planted pairs 56 (33 with B_t members in the unexcluded cross set); W1 rows 113.
+GATE known_number: value 0; failing input 0.1949; identity 0 -> pass
+GATE completeness: value 0.001031; failing input 0.3238; identity null -> pass
+GATE identity: value 0; failing input 1464; identity 0 -> pass
+GATE held_identity: value 0; failing input 0.2092; identity 0 -> pass
+GATE held_completeness: value 0; failing input 0.7947; identity 0 -> pass
+GATE known_a: value 0.003605; failing input 0.1568; identity 0 -> pass
+GATE known_b: value 0.001321; failing input 0.1203; identity 0 -> pass
+GATE known_c: value 0; failing input 0.09637; identity 0 -> pass
+GATE positive_control: value 0.5851; failing input 0.01463; identity 0 -> pass
+GATE room: value -0.7225; failing input -50.32; identity null -> FAIL (value fails)
+GATE cancel: value 0.006667; failing input 1; identity null -> pass
+GATE exclusion: value 0; failing input 264; identity 0 -> pass
+GATE memory: reported: 20.95
+RULE N1: not read: gates failed room
+RULE N2: not read: gates failed room
+RULE N3: not read: gates failed room
+RULE N4: not read: gates failed room
+RULE W1: not read: gates failed room
+PREDICTION | Δ_held, unexcluded null (N1) | 0.06 [0.03, 0.09] | outside [0.00, 0.15] | observed -0.079 [-0.246, -0.015] -> refuted
+PREDICTION | Δ_held, 1%-excluded null | 0.01 [0.00, 0.03] | outside [−0.02, 0.06] | observed -0.045 [-0.480, -0.009] -> refuted
+PREDICTION | Δ_cut (N2) | 0.015 [0.00, 0.03] | outside [−0.02, 0.06] | observed 0.029 [0.001, 0.053] -> landed
+PREDICTION | null′_perlayer_free − null′_1%_free (N3) | 0.00 [−0.02, 0.02] | outside [−0.05, 0.05] | observed -0.042 [-0.082, -0.016] -> landed
+PREDICTION | own′_held | 0.50 [0.42, 0.56] | outside [0.25, 0.70] | observed 0.585 -> landed
+PREDICTION | I′_held (N4) | 0.27 [0.20, 0.33] | outside [0.10, 0.45] | observed 0.353 [0.293, 0.458] -> landed
+PREDICTION | null′_1%_held | 0.05 [0.03, 0.08] | outside [0.00, 0.12] | observed 0.068 [0.027, 0.139] -> landed
+PREDICTION | members-alone fall, free; norm share 1 − held/free | 0.08; 0.6 | outside [0.02, 0.20]; outside [0.2, 0.9] | observed 0.086; -0.606 -> refuted
+PREDICTION | W1 weights-only overlap at T_15 | 0.08 [0.05, 0.11] | outside [0.00, 0.25] | observed 0.140 [0.120, 0.160] -> landed
+PREDICTION | proxy overlap at T_15 (reported) | 0.60 [0.5, 0.7] | outside [0.3, 0.9] | observed 0.700 [0.680, 0.720] -> landed
+PREDICTION | GPU hours (one load) | 1.0 [0.7, 1.5] | over 2.5 | observed job wall 0.27 h (billed time is the launcher's record) -> not read here
+VERDICT_GENERIC_GATES_FAILED: room
