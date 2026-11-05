@@ -51,7 +51,7 @@ def fig_b(V: dict, out: pathlib.Path):
     ax_a.set_ylabel("N = cross fall / own fall (side J, unexcluded, mean value)", fontsize=8.5, color=F5.INK)
     ax_a.set_title("a  the generic term on OLMo-2 beside the earlier models", loc="left", fontsize=9.5, color=F5.INK)
     ax_a.text(0.0, -0.22, f"reading: {R['reading']}", transform=ax_a.transAxes, fontsize=8, color=F5.INK, wrap=True)
-    for (mk, lab), c in zip((("o2", "OLMo-2-1124-7B"), ("o7_e5_t4", "Olmo-3-1025-7B (E5 T4)")), (F5.SERIES[0], F5.SERIES[1])):
+    for (mk, lab), c in zip((("o2", "OLMo-2-1124-7B"), ("o7_e5_t4", "Olmo-3-1025-7B stage1-step1413814 (E5 T4)")), (F5.SERIES[0], F5.SERIES[1])):
         p = rp["abar_profile"][mk]
         L = np.arange(p["n_layers"])
         ax_b.plot(L, p["median_abs"], color=c, lw=1.8, label=f"{lab}: median |ā|")
