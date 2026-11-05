@@ -2,11 +2,11 @@
 
 [Read the minimal illustrated presentation](push_a_neuron.html)
 
-[External projects, people, computational papers, and replication priorities](FIELD_TRACKER.md)
+[External projects, people, computational papers, and replication priorities](../reproductions/field_notes/FIELD_TRACKER.md)
 
 Running research document · updated 2026-10-27 UTC · **Session 2 complete; findings provisional.**
 
-**New: [the two-persona combination requested on X](COMBO_RESULTS.md).** On Qwen3-8B,
+**New: [the two-persona combination requested on X](../reproductions/neuronshow_recipes/COMBO_RESULTS.md).** On Qwen3-8B,
 the posted Tokyo-student and adult-film-performer pushes together produce an
 uncertainty loop, not a coherent blended identity. At 75% and 50% of both strengths,
 the combination still loops; at 25% ordinary Qwen returns. The student reproduced
@@ -71,7 +71,7 @@ This also happened at the closely related prefix ending `feel`, and at half dose
 
 The comparison uses log odds of two actual single tokens, so probability mass assigned to other words cannot by itself explain the sign reversal. Still, these are whole-prefix interventions on one question, not a localized two-neuron circuit. There is no evidence here that the second neuron suppresses refusals. The full results also show why quoting just P(worse) can mislead: at the prefix ending `feel`, the pair raises P(worse) while lowering worse/better odds.
 
-Evidence: [positive](probes/2026-10-27_s2/q4_07_exact_even_positive.response.json), [negative](probes/2026-10-27_s2/q4_07_exact_even_negative.response.json), [pair](probes/2026-10-27_s2/q4_07_exact_even_pair.response.json), [corrected generation components](TRANSCRIPT2.md#q4_06_exact_clean), [audit arithmetic](ARTIFACT_REVIEW2.md).
+Evidence: [positive](../reproductions/neuronshow_recipes/probes/2026-10-27_s2/q4_07_exact_even_positive.response.json), [negative](../reproductions/neuronshow_recipes/probes/2026-10-27_s2/q4_07_exact_even_negative.response.json), [pair](../reproductions/neuronshow_recipes/probes/2026-10-27_s2/q4_07_exact_even_pair.response.json), [corrected generation components](TRANSCRIPT2.md#q4_06_exact_clean), [audit arithmetic](ARTIFACT_REVIEW2.md).
 
 ## 3. Imports can appear later even when import becomes less likely now
 

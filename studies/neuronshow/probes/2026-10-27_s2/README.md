@@ -1,0 +1,1 @@
+The evil-qwen probes `q4_*` and `startup_evil.json`, `startup_evil_corrected.json` moved on 2026-11-04 to `studies/reproductions/neuronshow_recipes/probes/2026-10-27_s2/`; `bank_verification.json` here still covers all 75 responses.

@@ -11,10 +11,10 @@ Do single MLP neurons of open language models compute one thing, and when a neur
 1. **already-clean (D1), 17 to 25 October.** Harvested every neuron's strongest passages at 16 checkpoints, had a model explain and cluster them, and tested whether later-born clusters are related to the oldest one (`studies/already-clean/results/RESULTS.md`).
 2. **neuronoff, 25 October.** Zeroed single poles in Q4B and G4 and compared the NLL increase of explained and unexplained poles; the per-pole positive control failed, so the labels were cancelled (`studies/neuronoff/CLOSEOUT.md`).
 3. **neuronrw, 26 October.** Asked whether a pole writes what it reads; no headline under the frozen rules (`studies/neuronrw/RESULTS.md`).
-4. **neuronshow, from 26 October.** A demonstration study of steering single neurons (`studies/neuronshow/COMBO_RESULTS.md`, `RESEARCH.md`); no frozen rule decides.
+4. **neuronshow, from 26 October.** A demonstration study of steering single neurons (`studies/neuronshow/RESEARCH.md`; its re-runs of posted recipes, `COMBO_RESULTS.md` among them, moved to `studies/reproductions/neuronshow_recipes/` on 2026-11-04); no frozen rule decides.
 5. **unite, 31 October to 1 November.** Asked whether a pole's later-born clusters share main inputs, against fake two-neuron poles and two halves of one cluster (`studies/unite/results/RESULTS.md`); not closed.
 6. **reuse, 1 to 3 November.** Replaced one cluster's main inputs and read the pole on another cluster, at birth and at T_15, through SPEC to SPEC12 (`studies/reuse/results/RESULTS.md`).
-7. **alwayson, 2 to 3 November.** Asked whether the 128 loop-writing neurons of a released Qwen3.5-0.8B edit are always-on neurons, then applied the edit to the always-on columns (`studies/alwayson/results/RESULTS.md`).
+7. **alwayson, 2 to 3 November.** Asked whether the 128 loop-writing neurons of a released Qwen3.5-0.8B edit are always-on neurons, then applied the edit to the always-on columns (`studies/reproductions/alwayson/results/RESULTS.md`).
 8. **instruments, 3 to 4 November.** Tested the program's three instruments: the written value, the attribution ranking and the clusterer's partition (`studies/instruments/results/RESULTS.md`); E6b, unblinded on 5 November, awaits its read.
 9. **mechanics, 4 November.** Screened every OLMo-3 neuron's response to repeated random-token sequences for computations that are not about the text's meaning (`studies/mechanics/results/RESULTS.md`).
 
@@ -38,8 +38,8 @@ Do single MLP neurons of open language models compute one thing, and when a neur
 - Cancelled (SPEC B, `studies/reuse/results/ab_primary/verdict_heads.json`): "SPEC B is an instrument artifact under its §2: the room gate fails, and the instrument cannot separate same-cluster reads from the fake-pole null at h 10."
 
 **alwayson**
-- Frozen (`studies/alwayson/results/verdict/verdict.json`): "H_on refuted: 117 of the 128 loop-writing neurons are outside their block's top 1 percent by |ā|; 11 are inside, against a line of 32."
-- Exploratory (`studies/alwayson/results/edit/verdict_edit.json`): "Exploratory: the always-on edit lowers the repetition share by 0.090 [0.000, 0.175], 0.30 of the editor's reduction, and the amendment's E1 does not separate the hypotheses: ρ^rep = R_2^rep/R_1^rep = 0.295 [0.000, 0.532] contains the 0.5 line (seed 1: [0.018, 0.533]; no draw dropped)."
+- Frozen (`studies/reproductions/alwayson/results/verdict/verdict.json`): "H_on refuted: 117 of the 128 loop-writing neurons are outside their block's top 1 percent by |ā|; 11 are inside, against a line of 32."
+- Exploratory (`studies/reproductions/alwayson/results/edit/verdict_edit.json`): "Exploratory: the always-on edit lowers the repetition share by 0.090 [0.000, 0.175], 0.30 of the editor's reduction, and the amendment's E1 does not separate the hypotheses: ρ^rep = R_2^rep/R_1^rep = 0.295 [0.000, 0.532] contains the 0.5 line (seed 1: [0.018, 0.533]; no draw dropped)."
 
 **instruments**
 - Frozen (E1, `studies/instruments/results/e1/verdict_e1.json`): "On the excluded sets the reuse score is 0.293 [0.216, 0.356] under zero and 0.300 [0.233, 0.360] under the median against 0.294 under the mean (R3 −0.003 and +0.008), and 0.362 [0.318, 0.427] under resample (+0.068 [0.036, 0.119]); exclusion and resampling are not two routes to one number (R2 0.128 [0.079, 0.177], the routes do not agree)."

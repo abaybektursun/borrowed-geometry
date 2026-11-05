@@ -67,7 +67,9 @@ def package_code():
     # touched. Added 2026-09-03 when the NOETHER W1 queue entry was made launchable.
     extra = ["configs", "scripts", "studies/lineage/cross-lineage/results/carrel_metrics.json",
              "studies/lineage/cross-lineage/results/carrel_tail_metrics.json",
-             "studies/lineage/cross-lineage/results/broca_metrics.json"]
+             "studies/lineage/cross-lineage/results/broca_metrics.json",
+             # 2026-11-04: the replications' job and library modules live under studies/reproductions/<claim>/code/
+             "studies/reproductions/evilqwen/code", "studies/reproductions/alwayson/code"]
     subprocess.run(["tar", "czf", str(tgz), "-C", str(REPO), "infra"] + [e for e in extra if (REPO / e).exists()], check=True)
     digest = hashlib.sha256(tgz.read_bytes()).hexdigest()[:12]
     key = f"code/{digest}.tgz"

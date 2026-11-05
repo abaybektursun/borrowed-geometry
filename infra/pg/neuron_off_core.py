@@ -10,7 +10,7 @@ casts it back to the model dtype. Modes:
             where-and-cast path runs exactly as for pole. Must reproduce the unhooked logits.
   floor     the pole path with an empty mask: a_i := a_i everywhere. Must give delta NLL exactly 0.
   mlp_zero  the whole down_proj input := 0, so the layer's MLP output is 0 (down_proj has no bias). Positive control.
-  add       a_i := a_i + delta at every editable position (studies/x/evilqwen): the residual stream gains
+  add       a_i := a_i + delta at every editable position (studies/reproductions/evilqwen): the residual stream gains
             delta * W_down[:, i]. delta 0 must reproduce the unhooked logits.
 Positions below `exclude_first` (sequence positions, counted across the forwards of one `with` block, so a cached
 generation step at position 200 is position 200) are never edited: the job passes BOS + window position 0, the

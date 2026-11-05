@@ -65,9 +65,9 @@ import time
 
 import numpy as np
 
-from infra.aws_pg.jobs import alwayson_edit as JE
-from infra.pg import alwayson as A
-from infra.pg import alwayson_edit as E
+from studies.reproductions.alwayson.code.jobs import alwayson_edit as JE
+from studies.reproductions.alwayson.code.pg import alwayson as A
+from studies.reproductions.alwayson.code.pg import alwayson_edit as E
 from infra.pg import instruments_e2 as IE
 from infra.pg import neurons_harvest as NH
 
@@ -688,7 +688,7 @@ def main():
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
     os.environ["USE_HUB_KERNELS"] = "0"
-    from infra.aws_pg.jobs.alwayson_qwen import linear_attention_path, load
+    from studies.reproductions.alwayson.code.jobs.alwayson_qwen import linear_attention_path, load
     installed = JE.ensure_transformers(JE.TRANSFORMERS_PIN)
     import datasets
     import torch

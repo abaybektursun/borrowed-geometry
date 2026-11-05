@@ -61,8 +61,8 @@ import numpy as np
 
 REPO = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
-from infra.pg import alwayson as A  # noqa: E402
-from infra.pg import alwayson_edit as E  # noqa: E402
+from studies.reproductions.alwayson.code.pg import alwayson as A  # noqa: E402
+from studies.reproductions.alwayson.code.pg import alwayson_edit as E  # noqa: E402
 from infra.pg import instruments_e2 as IE  # noqa: E402
 
 SPEC = REPO / "studies/instruments/SPEC_instruments.md"

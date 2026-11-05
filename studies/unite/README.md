@@ -9,3 +9,5 @@ Results: `results/RESULTS.md`. Frozen plan: `PREREG.md` (tags `unite-freeze-1`, 
 The program's page is `studies/neurons/PROGRAM.md`; names follow `studies/neurons/GLOSSARY.md`; banks are indexed in `studies/neurons/BANKS.md`.
 
 Moved on 2026-11-04 (consolidation phase 1, `studies/neurons/CONSOLIDATION_2026-11-04.md`): `CRITIC_2026-10-31.md`, `GPU_QUEUE_2026-10-31.md`, `INVENTORY.md`, `PROPOSAL.md`, `route_sim.py` to `archive/`; `reports/` to `archive/reports/`; `research_notes/` to `archive/research_notes/`.
+
+Moved on 2026-11-04 (`studies/reproductions/README.md`): `archive/reports/Recent independent AI research projects.md` and `archive/research_notes/Recent independent AI research projects/` to `studies/reproductions/field_notes/`.

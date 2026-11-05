@@ -19,7 +19,7 @@ import argparse, json, pathlib, re, sys
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 DEFAULT = [f"studies/{s}/results/RESULTS.md" for s in
-           ("already-clean", "unite", "reuse", "alwayson", "instruments", "mechanics")]
+           ("already-clean", "unite", "reuse", "reproductions/alwayson", "instruments", "mechanics")]
 NUM = r"[−+-]?\d[\d,]*(?:\.\d+)?"
 REF = re.compile(r"(?P<tok>\[\s*(?P<lo>" + NUM + r")\s*,\s*(?P<hi>" + NUM + r")\s*\]|(?P<num>" + NUM + r"))?"
                  r"(?P<gap>[^\S\n]*(?:percent|%|times|h|s)?[^\S\n]*)<!--\s*ref:\s*(?P<body>.*?)\s*-->")

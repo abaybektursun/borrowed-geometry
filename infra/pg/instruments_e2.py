@@ -43,8 +43,8 @@ from fractions import Fraction
 
 import numpy as np
 
-from infra.pg import alwayson as A
-from infra.pg import alwayson_edit as E
+from studies.reproductions.alwayson.code.pg import alwayson as A
+from studies.reproductions.alwayson.code.pg import alwayson_edit as E
 
 PENALTY = 1.5
 KS = {"P16": 16, "P64": 64, "P256": 256}
