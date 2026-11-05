@@ -1,6 +1,6 @@
 # Claims register of the clean-neuron line
 
-Merged on 2026-11-04 (consolidation phase 1) from the three study registers, whose rows are copied unchanged except for the id. Every id carries a study prefix: R- for REUSE, A- for the ALWAYSON rows that REUSE's register held, I- for INSTRUMENTS, K- for MECHANICS; D1- (already-clean) and U- (unite) are reserved, as those studies kept no register. The part after the prefix is the old id, so a citation such as "I23" or "R13" resolves to I-I23 or R-R13. Each section keeps its register's own status tags and header. Names follow `GLOSSARY.md`.
+Merged on 2026-11-04 (consolidation phase 1) from the three study registers, whose rows are copied unchanged except for the id. Every id carries a study prefix: R- for REUSE, A- for the ALWAYSON rows that REUSE's register held, I- for INSTRUMENTS, K- for MECHANICS; D1- (already-clean) and U- (unite) are reserved, as those studies kept no register; the D1 section at the end was opened on 2026-11-05 for the retag of the already-clean birth-order claim. The part after the prefix is the old id, so a citation such as "I23" or "R13" resolves to I-I23 or R-R13. Each section keeps its register's own status tags and header. Names follow `GLOSSARY.md`.
 
 ## REUSE and ALWAYSON (from `studies/reuse/results/CLAIMS.md`)
 
@@ -163,3 +163,11 @@ Every row names the artifact key the claim resolves to. Prose in RESULTS.md, POS
 | K-K11 | The offset neurons' strongest passages are incoherent text (19 of 24 against 4 of 72 by labels made knowing R; blind reader sentences 16 of 54 against 1 of 60 between families, 5 of 15 against 8 of 42 within the induction family) | EXPLORATORY (not separated within the family) | discovery pattern 2; sanity S-e; outsider O-e |
 | K-K12 | Layer-0 token detectors detect a class of tokens | EXPLORATORY | discovery pattern 8 |
 | K-K13 | The 18 window-start neurons track distance from the window start | EXPLORATORY | discovery pattern 5; sanity S-g |
+
+## ALREADY-CLEAN (D1; no study register, opened here 2026-11-05)
+
+### ALREADY-CLEAN: claims register (one line per load-bearing claim; status tags as in INSTRUMENTS, plus RETAGGED with its date; the ID's suffix is the row of the §11 prediction grid in `studies/already-clean/results/RESULTS.md`)
+
+| id | claim | status | artifact |
+|---|---|---|---|
+| D1-b | Birth order does not support "the main job is the oldest" (§6.4, grid row `b`): the main cluster is earliest-born (ties included) in 0.476 [0.436, 0.516] of 574 poles, which is above the within-pole permutation band (97.5th percentile 0.449) but below the 0.530 [0.495, 0.568] given by random same-size groups of the same pole's exemplars with main's group holding the top exemplar. Still holds: the birth dates follow the registered rule on 2,454 of 2,454 clusters, and 153 of 2,428 clusters are born later than chance (random same-size groups, one-sided 0.05) against 22.4 expected. | RETAGGED 2026-11-05, not supported | `studies/next/06_CRITIC.md` Part 0 Finding 0.2; `studies/next/06b_VERIFY_BIRTHS.md` §5; `studies/next/10_RECOUNT2.md` with `studies/next/10_recount2/out/04_b.json` and `05_chance.json` → `summary.R1t` (still holds: `03_compare.json` → `birth_pct_equal`; `05_chance.json` → `summary.R1t.all`); `studies/already-clean/results/RESULTS.md` Retag |

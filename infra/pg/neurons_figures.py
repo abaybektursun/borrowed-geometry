@@ -2,6 +2,8 @@
 and nothing else. matplotlib is not in the pinned stack (pyproject.toml), so the SVG is written by hand.
 Each figure's title states the finding from the numbers, its footer names the source file (with its
 SHA-256) and the keys read, and a missing or PENDING input is refused, naming the file and the key.
+Since 2026-11-05 f4 refuses: F4 is drawn by studies/already-clean/runbook/f4_births.py, so this command stops
+with that error and writes no figure.
 
     python -m infra.pg.neurons_figures --unblind bank/w5 --out bank/w5/figures
 """
@@ -236,29 +238,13 @@ def median_index(counts):
 
 
 def f4(metrics: dict, source: Path) -> str:
-    births = need(metrics, source, "q2", "births")
-    svg = Svg(900, 560)
-    x0, width = 80, 780
-    x, step = grid_x(x0, width)
-    hi = max(1, max(max(births[k]["counts"]) for k in ("main", "non_main")))
-    for i, (key, top) in enumerate((("main", 70), ("non_main", 280))):
-        b = births[key]
-        y = y_axis(svg, x0, x0 + width, top, 160, 0, hi, sorted({0, hi // 2, hi}), fmt="{:.0f}",
-                   label=f"{key.replace('_', '-')} clusters born (n = {b['n']}, never present {b['never_born']})")
-        for t, c in enumerate(b["counts"]):
-            svg.rect(x(t) - step * 0.35, y(c), step * 0.7, y(0) - y(c), SERIES[i], value=c)
-    grid_ticks(svg, x, 450, step)
-    m, nm = median_index(births["main"]["counts"]), median_index(births["non_main"]["counts"])
-    title = (f"Main clusters are born at median {GRID_LABELS[m] if m is not None else 'none'}, non-main clusters at "
-             f"median {GRID_LABELS[nm] if nm is not None else 'none'}")
-    svg.text(x0, 510, "birth: first grid point where the median exemplar reaches the pole's own q99.9 and stays there "
-                      "(percentile reading); echo clusters left out", size=9, fill=NULL)
-    bo = need(metrics, source, "q2", "birth_order")        # the null for the birth-order question these births feed (§6.4)
-    svg.text(x0, 524, f"null (§6.4 permutation band on b, main oldest): mean {bo['null_mean']:.3f}, 97.5th {bo['null_97_5']:.3f}; "
-                      f"observed b = {bo['b']:.3f} [{bo['ci95'][0]:.3f}, {bo['ci95'][1]:.3f}] over {bo['n_poles']} poles, "
-                      f"{'above' if bo['supports_main_oldest'] else 'inside'} the band", size=9, fill=NULL)
-    frame(svg, title, source, "q2.births, q2.birth_order")
-    return svg.render()
+    # 2026-11-05: the birth-order claim this F4 stated ("main oldest", above the §6.4 band) is retagged, not supported
+    # (studies/already-clean/results/RESULTS.md, Retag). F4 now needs the chance level of random same-size groups,
+    # which is not in metrics.json; it is drawn by the runbook script. build() draws every figure before writing any,
+    # so this refusal writes nothing.
+    raise RuntimeError("F4 is drawn by studies/already-clean/runbook/f4_births.py since the 2026-11-05 retag "
+                       "(results/RESULTS.md, Retag); this f4 drew the old verdict without the chance level. "
+                       "No figure was written.")
 
 
 def f5(metrics: dict, source: Path) -> str:

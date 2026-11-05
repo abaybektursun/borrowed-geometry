@@ -7,7 +7,7 @@ Fable, 2026-11-05 02:00 CST. One page. Everything below has a file behind it in 
 Run **what RL wrote** first: transplant the k most-changed MLP neurons from OLMo-3 RL-Zero-Math into the
 base model and score MATH-500 against a DARE-rescaled random subset, an energy-matched random set and an
 attention-only arm. It is the one study on the list with a benchmark before/after, matched controls in the
-same chart, and no dependence on the birth dates the critic weakened. About 20–25 GPU-hours. The
+same chart, and no dependence on the birth dates the critic weakened. About 25.5–37.7 GPU-hours against the registered 35-hour ceiling (corrected 2026-11-05 from the spec). The
 pre-registration is `07_PICKS/N13_SPEC.md`.
 
 Run **the three stage-2 mixes** second: AI2 mid-trained OLMo-3 7B from one released checkpoint on mixes
@@ -44,7 +44,7 @@ computation across training, and the edit-by-age rule, in that order.
 ## Decisions for the user
 
 - Retag the D1 birth-order claim, or ask for a second independent recount first.
-- Approve the N13 run (17–24 GPU-h, ceiling 35) and the M1 run (8–11 GPU-h). For N13, say which task the report's Table 3 MATH 40.0 is (Minerva MATH or MATH-500), or let an agent settle it from the OLMo-Eval task list.
+- Approve the N13 run (25.5–37.7 GPU-h against the ceiling 35, with the park order; corrected 2026-11-05) and the M1 run (8–11 GPU-h). For N13, say which task the report's Table 3 MATH 40.0 is (Minerva MATH or MATH-500), or let an agent settle it from the OLMo-Eval task list.
 - The robot program waits behind a 4.6 GPU-h grounding gate (does MolmoAct2-LIBERO follow the words at all);
   say if that gate should run.
 - Approve the second data-order check (about 0.3 GPU-h, pad-excluded rule frozen first) if the data order is to be

@@ -1,11 +1,14 @@
 """F4 of SPEC_D1 §10, redrawn on 2026-11-05 after the retag of the §6.4 birth-order claim (results/RESULTS.md, Retag).
 
-The two panels are those of f4 in infra/pg/neurons_figures.py (unchanged; its helpers are imported): cluster births
-per grid point, main and non-main, from bank/w5/verdict/metrics.json q2.births. Added on each bar: the chance level,
+The two panels are those the old f4 of infra/pg/neurons_figures.py drew (its helpers are imported; since the follow-ups of
+2026-11-05 that f4 refuses and names this script): cluster births per grid point, main and non-main, from
+bank/w5/verdict/metrics.json q2.births. Added on each bar: the chance level,
 the mean count of random same-size groups born at that point over 300 random regroupings of every pole's non-echo
 top-50 exemplars (studies/next/06b_verify_births/out/s03_histogram_tv.json, main_random_mean and non_main_random_mean;
 the random group in main's slot has main's size). The birth-order line now states b against the random-group reference
-of the third recount (studies/next/10_recount2/out/05_chance.json, summary.R1t) beside the registered permutation band.
+of the third recount (studies/next/10_recount2/out/05_chance.json, summary.R1t) beside the registered permutation band,
+with b's interval from the same recount (04_b.json, b_ci95_bootstrap_poles), as in the Retag of results/RESULTS.md; the
+instrument's own interval (metrics.json, seed 0) is one pole wider at the top (follow-ups of 2026-11-05, item 4).
 Writes F4_births.svg; the PDF and PNG are made from it with headless Chrome and sips (JOURNAL 2026-11-05).
 
     python3 -I studies/already-clean/runbook/f4_births.py --out studies/already-clean/results/figures
@@ -25,6 +28,7 @@ from infra.pg.neurons_verdict import file_sha256  # noqa: E402
 METRICS = Path("/Users/abaybektursun/projects/interp_research_banks/neurons/w5/verdict/metrics.json")  # local copy
 METRICS_SHA16 = "a95bfa57bfe65246"            # the seventh unblind run (RESULTS.md, REGISTRY.md)
 CHANCE = REPO / "studies/next/10_recount2/out/05_chance.json"
+BOOT = REPO / "studies/next/10_recount2/out/04_b.json"
 HIST = REPO / "studies/next/06b_verify_births/out/s03_histogram_tv.json"
 
 
@@ -37,11 +41,14 @@ def main():
     births = need(m, METRICS, "q2", "births")
     bo = need(m, METRICS, "q2", "birth_order")
     r1t = json.loads(CHANCE.read_text())["summary"]["R1t"]
+    boot = json.loads(BOOT.read_text())
     h = json.loads(HIST.read_text())
     chance = {"main": h["main_random_mean"], "non_main": h["non_main_random_mean"]}
     # the chance file must describe the same clusters and the same b as the metrics
     assert h["main_real"] == births["main"]["counts"] and h["non_main_real"] == births["non_main"]["counts"], "births"
     assert abs(r1t["b_real"] - bo["b"]) < 1e-12, (r1t["b_real"], bo["b"])
+    assert abs(boot["b"] - bo["b"]) < 1e-12 and boot["n_poles_m_ge_2"] == bo["n_poles"], (boot["b"], boot["n_poles_m_ge_2"])
+    blo, bhi = boot["b_ci95_bootstrap_poles"]
 
     x0, width = 80, 780
     x, step = grid_x(x0, width)
@@ -55,8 +62,8 @@ def main():
         *wrap("chance level (black line on each bar): each pole's non-echo top-50 exemplars shuffled into groups of "
               f"the real sizes and dated by the same rule; mean of {h['n_draws']} regroupings "
               "(studies/next/06b_VERIFY_BIRTHS.md §3)", 150),
-        *wrap(f"birth order (§6.4): b = {bo['b']:.3f} [{bo['ci95'][0]:.3f}, {bo['ci95'][1]:.3f}] over {bo['n_poles']} "
-              f"poles; random same-size groups with main's group holding the top exemplar give {ref:.3f} "
+        *wrap(f"birth order (§6.4): b = {bo['b']:.3f} [{blo:.3f}, {bhi:.3f}] over {bo['n_poles']} "
+              f"poles (recount bootstrap, 04_b.json); random same-size groups with main's group holding the top exemplar give {ref:.3f} "
               f"[{rlo:.3f}, {rhi:.3f}] (studies/next/10_RECOUNT2.md §7), so b is {where} chance. The §6.4 permutation "
               f"band (mean {bo['null_mean']:.3f}, 97.5th {bo['null_97_5']:.3f}) keeps the real clusters' ties and is "
               "not a chance level for size and rank; 'main oldest' retagged 2026-11-05 (results/RESULTS.md, Retag).",
@@ -64,9 +71,10 @@ def main():
     ]
     sources = (f"source: bank/w5/verdict/metrics.json (sha256 {file_sha256(METRICS)[:16]}); "
                f"studies/next/10_recount2/out/05_chance.json (sha256 {file_sha256(CHANCE)[:16]}); "
+               f"studies/next/10_recount2/out/04_b.json (sha256 {file_sha256(BOOT)[:16]}); "
                f"studies/next/06b_verify_births/out/s03_histogram_tv.json (sha256 {file_sha256(HIST)[:16]})")
-    footer = wrap(sources, 160) + ["read: q2.births, q2.birth_order; summary.R1t; main_random_mean, non_main_random_mean; "
-                                   "drawn by studies/already-clean/runbook/f4_births.py"]
+    footer = wrap(sources, 160) + ["read: q2.births, q2.birth_order; summary.R1t; b_ci95_bootstrap_poles; main_random_mean, "
+                                   "non_main_random_mean; drawn by studies/already-clean/runbook/f4_births.py"]
     cap_top = 510
     height = cap_top + 14 * len(caption) + 10 + 12 * len(footer) + 6
     svg = Svg(900, height)
