@@ -325,10 +325,12 @@ def coefficient(ad: Adapter, cap: dict, unit: dict, A: torch.Tensor) -> tuple:
 def completeness(ad: Adapter, cap: dict, L: int, n: int, shift: int = 0) -> dict:
     """|r_L G'.(embedding + attention + MLP terms) - g| and the same for u, each over the pole's max |g| or |u| at these contexts."""
     G, U = ad.inputs(L, n)
-    terms = [cap["emb"]] + [cap["attn"][l] for l in range(L + 1)]
-    g_hat, u_hat = sum(v @ G for v in terms), sum(v @ U for v in terms)
+    g_m = torch.zeros(cap["emb"].shape[0], device=cap["emb"].device)
+    u_m = g_m.clone()
     for l, (lg, lu) in enumerate(ad.loads(L, n, shift)):
-        g_hat, u_hat = g_hat + cap["s"][l] * (cap["a"][l] @ lg), u_hat + cap["s"][l] * (cap["a"][l] @ lu)
+        g_m, u_m = g_m + cap["s"][l] * (cap["a"][l] @ lg), u_m + cap["s"][l] * (cap["a"][l] @ lu)
+    g_hat = g_m + sum(cap["attn"][l] @ G for l in range(L + 1)) + cap["emb"] @ G
+    u_hat = u_m + sum(cap["attn"][l] @ U for l in range(L + 1)) + cap["emb"] @ U
     r, g, u = cap["r"][L], cap["g"][L][:, n], cap["u"][L][:, n]
     return {"err_g": ((r * g_hat - g).abs() / g.abs().max()).cpu().numpy(), "err_u": ((r * u_hat - u).abs() / u.abs().max()).cpu().numpy()}
 

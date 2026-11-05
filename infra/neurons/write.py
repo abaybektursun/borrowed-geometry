@@ -59,8 +59,9 @@ def tables(X: torch.Tensor, abar: torch.Tensor, seeds=SEEDS) -> tuple:
 def mean_check(X: torch.Tensor, abar: torch.Tensor) -> dict:
     """X.mean(0) against ā to 1e-5 (1 + |ā|); failing input: the mean over the first half of the positions."""
     close = lambda x: bool(((x - abar).abs() <= MEAN_TOL * (1 + abar.abs())).all())
+    half = X[: X.shape[0] // 2].mean(0)
     return {"pass": close(X.mean(0)), "max_abs": float((X.mean(0) - abar).abs().max()), "failing_input": "the mean over the first half of the positions",
-            "failing_input_failed": not close(X[: X.shape[0] // 2].mean(0)), "tol": MEAN_TOL}
+            "failing_input_max_abs": float((half - abar).abs().max()), "failing_input_failed": not close(half), "tol": MEAN_TOL}
 
 
 def written(S: list, value: str, tab: dict, L: int, device, identity: bool = False) -> dict:
@@ -102,11 +103,11 @@ def replaced(layers, write: dict, start: int | None = None, pos: torch.Tensor | 
                 a[rows[:, None], pos[:, None], idx[None, :]] = val.to(a.dtype)[None, :]
             return a
 
-        def pre(m, args, l=l):
+        def pre(m, args, l=l, put=put):
             orig[l] = args[0]
             return (put(args[0]), *args[1:])
 
-        def post(m, args, out, l=l):
+        def post(m, args, out, l=l, put=put):
             assert torch.equal(args[0], put(orig.pop(l))), "down_proj did not receive the written input"
             rec["calls"] += 1
         hs += [layers[l].mlp.down_proj.register_forward_pre_hook(pre), layers[l].mlp.down_proj.register_forward_hook(post)]
@@ -247,6 +248,11 @@ def selfcheck() -> dict:
     with C.upto_layer(model.model, 3), replaced(layers, written(S, "zero", tab, L, "cpu"), pos=mark) as rec:
         C.forward(model, x, False)
     assert rec["calls"] == 3
+    wr, seen = written(S, "res2", tab, L, "cpu"), {}
+    with replaced(layers, wr, start=1), C.mlp_tap(layers, lambda l, a: seen.__setitem__(l, a.float())):
+        C.forward(model, x, False)
+    assert all(torch.equal(seen[l][:, 1:, ix], val[None, None].expand(len(pos), seen[l].shape[1] - 1, -1)) for l, (ix, val) in wr.items()), \
+        "a layer received another layer's values"
     with C.upto_layer(model.model, 3), added(layers, 0, 1, 5.0):
         C.forward(model, x, False)
     out["write"] = "identity arm leaves a_P exactly; every-position and marked-token writes move it, differently; the post-hook saw every write"

@@ -94,6 +94,21 @@ def load_corpus(corpus_dir, tokname: str) -> dict:
     return {"tokname": tokname, "manifest": man, "tokens": tokens, "doc_offsets": offsets, "tokens_sha256": got, "tokenizer_dir": str(d / "tok" / tokname / "tokenizer")}
 
 
+def sampling_ids(special_ids, n_vocab: int, corpus_tokens, n_top: int) -> tuple:
+    """(V, record): the ids below n_vocab that are not special, have a non-zero corpus count and are not among the corpus's n_top most frequent
+    ids (stable order): the random-sequence vocabulary of the screens (mechanics.sampling_ids with the special ids given)."""
+    special = {int(i) for i in special_ids}
+    V0 = np.array([i for i in range(n_vocab) if i not in special], np.int64)
+    t = np.asarray(corpus_tokens)
+    assert t.min() >= 0 and t.max() < n_vocab, (t.min(), t.max(), n_vocab)
+    cnt = np.bincount(t, minlength=n_vocab)
+    top = np.argsort(-cnt, kind="stable")[:n_top]
+    zero, intop = cnt[V0] == 0, np.isin(V0, top)
+    V = V0[~zero & ~intop]
+    return V, {"n_nonspecial": int(V0.size), "n_zero_count": int(zero.sum()), "n_top_excluded": int((intop & ~zero).sum()), "n_top": int(n_top),
+               "n_sampling": int(V.size)}
+
+
 def window_ids(tokens, t: int, hw: int, length: int) -> np.ndarray:
     """The `length` corpus tokens ending at global token t, never before t's harvest window start."""
     t = int(t)
@@ -194,6 +209,8 @@ def selfcheck() -> dict:
     assert window_ids(np.arange(100), 37, 16, 8).tolist() == [32, 33, 34, 35, 36, 37]
     assert repeat_flag([1, 2, 3, 9, 1, 2, 3]) and not repeat_flag([1, 2, 3, 9, 1, 2, 4])
     assert np.isnan(scale_from_q999([[0.0, 0.0], [np.nan, 1.0]])).all() and scale_from_q999([[1.0, 3.0]])[0] == 3.0
+    V, rec = sampling_ids([0, 1], 10, np.array([2, 2, 2, 3, 3, 4, 5, 9]), 1)
+    assert V.tolist() == [3, 4, 5, 9] and rec["n_zero_count"] == 3
     out["corpus"] = "contexts stay inside the document; windows stay inside the harvest window; the repeat flag reads the 3-gram"
     d = pathlib.Path(tempfile.mkdtemp())
     np.savez(d / "f.npz", arm=np.array(["identity", "own_direct_m50", "cross_direct_m50"]), a_before=np.array([1.0, 2.0, -1.0]),
