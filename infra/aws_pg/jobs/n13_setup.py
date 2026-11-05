@@ -37,6 +37,10 @@ OLMES_PY = OLMES_VENV + "/bin/python"
 PINS_N13 = {"vllm": "0.32.0", "math-verify": "0.9.0"}
 OLMES_REPO, OLMES_COMMIT = "https://github.com/allenai/olmes", "5a51f502d463b8cdc4a2dcad7d7096c41ff1197e"
 PINS_OLMES = {"vllm": "0.11.0", "lm_eval": "0.4.3", "antlr4-python3-runtime": "4.11"}
+# olmes leaves pyarrow unpinned and pins numpy<2. pyarrow 26.0.0 (2026-10-09) added an import-time check for NumPy >= 2
+# (python/pyarrow/lib.pyx at apache-arrow-26.0.0; absent at 25.0.1), so `import datasets` failed in s2setup-04. 23.0.1 is the last
+# pyarrow release before the olmes commit (2026-03-24).
+OLMES_EXTRA = ("pyarrow==23.0.1",)
 MODELS = {
     "base": ("allenai/Olmo-3-1025-7B", "a81bae42db3975be1671e27b9c9a56da1a9f980f"),
     "stage2": ("allenai/Olmo-3-1025-7B", "c3c800dc900f3fecc112e8cd6b2a13edabc096e1"),
@@ -109,14 +113,21 @@ def venv_olmes(out: pathlib.Path) -> dict:
     assert head == OLMES_COMMIT, head
     sh(["python3", "-m", "venv", OLMES_VENV])
     py = OLMES_PY
-    sh([py, "-m", "pip", "install", "--no-cache-dir", "-e", f"{OLMES_DIR}[gpu]"])
+    # olmes needs pytrec_eval, which has no wheel and compiles a C extension; the AMI has no Python.h (s2setup-01 failed here).
+    sh(["bash", "-lc", "apt-get update -y && DEBIAN_FRONTEND=noninteractive apt-get install -y python3.12-dev"])
+    inc = subprocess.run(["python3", "-c", "import sysconfig; print(sysconfig.get_paths()['include'])"], check=True, capture_output=True,
+                         text=True).stdout.strip()
+    assert pathlib.Path(inc, "Python.h").exists(), ("no Python.h after installing python3.12-dev", inc)
+    sh([py, "-m", "pip", "install", "--no-cache-dir", "-e", f"{OLMES_DIR}[gpu]", *OLMES_EXTRA])
     pins, text = freeze(py)
     (out / "pip_freeze_olmes.txt").write_text(text)
+    from infra.aws_pg.jobs import n13_known as K
     for k, v in PINS_OLMES.items():
-        assert pins.get(canon(k)) == v, (k, pins.get(canon(k)), v)
+        assert K.release(pins[canon(k)]) == K.release(v), (k, pins.get(canon(k)), v)
+    assert pins[canon("pyarrow")] == OLMES_EXTRA[0].split("==")[1], pins[canon("pyarrow")]
+    sh([py, "-c", "import oe_eval.run_eval"])     # the module olmes' launcher runs: every import it needs, before the GPU step
     cfg = json.loads(subprocess.run([py, "-m", "infra.aws_pg.jobs.n13_known", "--print-olmes-config"], check=True, capture_output=True,
                                     text=True, cwd="/opt/pg/repo").stdout)
-    from infra.aws_pg.jobs import n13_known as K
     chk = K.check_config(cfg)
     assert chk["pass"], chk
     return {"commit": head, "pins": {k: pins.get(canon(k)) for k in ("vllm", "lm_eval", "antlr4-python3-runtime", "torch", "transformers")},

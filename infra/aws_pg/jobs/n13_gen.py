@@ -427,7 +427,9 @@ def main():
         argv = fetch_inputs(a, sys.argv[1:])
         built = pathlib.Path(a.arm_root) / a.arm
         assert not built.exists(), f"{built} exists before the build"
-        subprocess.run([N13_PY, "-m", "infra.aws_pg.jobs.n13_gen", *argv, "--inner"], check=True, env=os.environ.copy())
+        env = os.environ.copy()
+        env["PATH"] = f"{pathlib.Path(N13_PY).parent}:{env['PATH']}"   # the venv first on PATH, as for olmes (s2setup-03)
+        subprocess.run([N13_PY, "-m", "infra.aws_pg.jobs.n13_gen", *argv, "--inner"], check=True, env=env)
         if built.exists():
             shutil.rmtree(built)          # 14.6 GB per arm; the audit and the hashes are in build.json
         return

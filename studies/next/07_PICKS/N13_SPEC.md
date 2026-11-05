@@ -1114,3 +1114,325 @@ the published RL-Zero numbers are from `studies/next/07_PICKS/N13_MATH_TASK.md`,
 https://github.com/allenai/olmes at `5a51f502d463b8cdc4a2dcad7d7096c41ff1197e` and the W&B project
 `ai2-llm/Olmo-3-7B-RL-Zero`. Packages: https://pypi.org/project/vllm/0.32.0/,
 https://pypi.org/project/math-verify/0.9.0/.
+
+---
+
+## Amendments before freeze 1, 2026-11-05
+
+Written 2026-11-05 by the N13 executor, from the 17 spec issues of `studies/next/07_PICKS/N13_OFFLINE_GATE.md`
+§"Spec issues". The text above this section is not edited. Line numbers are those of this file before this section
+was appended (1,116 lines). Where a row amends the text, its new text below replaces the cited lines from freeze 1
+on; the old text stays above for the record. Rows marked **head** change a registered rule or tolerance, or settle
+an open decision, and wait for the head's approval. Until it is given, the registered text stands, except rows A1
+and A2, which the head has already decided to amend.
+
+### Summary
+
+| row | issue | spec lines | decision | needs the head | code |
+|---|---|---|---|---|---|
+| A1 | the grading rule parses the gold without delimiters | 337–339 | amend | decided by the head (rule change) | in code: `n13_score.GRADE_RULE = "dollar_both"` |
+| A2 | PC-ART has no room on realistic weights and no failing input | 566, 581–583, 721, 750 | amend: replace the PC-ART rule | **head**: replaces the rule J_round(synthetic) < 0.4 | after approval: `n13_rank.py` stage 5, `verdict_n13.py` H_artifact, `n13_dryrun.py` |
+| A3 | G-KNOWN runs at olmes' default context length | 631–634 | accept as a threat; name the relaunch fix now | no | in code: R0 counts contexts over 1,024 tokens |
+| A4 | the DARE kept-count tolerance fails on chance | 432 | amend: four binomial standard deviations | **head**: changes an asserted tolerance | after approval: `n13_arms.build_arm` |
+| A5 | REUSED paths moved | 865–867, 881–883 | amend | no | in code |
+| A6 | signed zeros in the builder | 380, 389–391 | amend | no | in code |
+| A7 | PC-RANK's failing input is undefined | 565 | amend | no (the bound 0.05 is unchanged) | in code |
+| A8 | random-number conventions | 428–430, 581 | amend | no | in code |
+| A9 | MATH-500 `test.jsonl` is not an LFS file | 535–536 | amend | no | in code |
+| A10 | an `Answer:` line with nothing after it | 334–336 | amend: skip empty answer lines | **head**: changes the extraction rule | after approval: `n13_score.extract` |
+| A11 | GSM8K label missing for one case | 726–729 | amend | no | in code |
+| A12 | G-HASH has no failing input for `zero` | 567, 614 | amend | no | in code |
+| A13 | G-TEMPLATE missing from the cancel list | 686 | amend | no (adds a cancel condition, no threshold) | in code |
+| A14 | R1's time is not stated; where R1 runs | 931–933, 1001 | amend: R1 in the S3 launch | **head**: the open decision of `STATE.md` | in code: `n13_plan.manifest("s3gate")` |
+| A15 | facts for §0.2 and §0.3 item 9 | 84, 87, 92, 525 | amend (facts) | no | — |
+| A16 | S-BAND rounded inward by 0.04 | 574, 648–651 | accept: no reachable L' is judged differently | no | — |
+| A17 | C is frozen before `thresholds.json` exists | 324–325, 665–667 | amend | no (the rule for C is unchanged) | in code: `--cap` in the S3 manifest |
+| A18 | the registered olmes vLLM command cannot run on olmes' own pins (found at R0, after the 17 gate issues) | 612, 630–634; §0.3 item 1 | decide: the registered `--model-type hf` branch, or an engine amendment | **head**: changes the G-KNOWN command or its engine | none yet; R0 is not relaunched |
+
+### A1. The grading rule (§2.4 item 3, lines 337–339). Amend.
+
+Evidence. As written, the gold is parsed as stored. On the 500 MATH-500 golds this rule judges 108 golds unequal to
+themselves (392 of 500 equal), and 51 golds parse to nothing. It misses 12 of 24 planted equivalent pairs:
+`[1,3)`/`[1, 3)`, `(-\infty, 2]`/`(-\infty,2]`, `2\sqrt{3}`/`\sqrt{12}`, `\frac{\sqrt{2}}{2}`/`\frac{1}{\sqrt{2}}`,
+`\frac{\pi}{2}`/`\pi/2`, `(x+1)^2`/`x^2+2x+1`, `(2,3)`/`(2, 3)`, `\{1,2,3\}`/`\{3,2,1\}`, `1,2,3`/`1, 2, 3`,
+`\text{(C)}`/`C`, `2^{10}`/`1024`, `\$36`/`36`. It fails G-GRADER. The amended rule passes G-GRADER: 500 of 500 golds
+equal to themselves, 24 of 24 planted equivalent pairs, 16 of 16 non-equivalent pairs, a derangement rate of 0.006
+against the bound 0.016. Its failing input, the derangement scored as the identity, gives 3 of 500 and fails, as it
+must. A `\boxed{}` wrap of both sides also gives 500 of 500, but judges `45°` unequal to `45^\circ` (23 of 24).
+Paths: `studies/next/n13/offline_gate/evidence/G-GRADER.json`; recount with the 51 empty parses,
+`studies/next/n13/amendments/grader_recount.json` (script `grader_recount.py` beside it).
+
+New text of item 3:
+
+> 3. Score: `math_verify.verify(math_verify.parse(wrap(gold)), math_verify.parse(wrap(extracted)))` with default
+>    configurations, `math-verify` 0.9.0. `wrap(x)` returns x unchanged when x holds a `$` that is not preceded by
+>    `\`, or holds `\boxed`; otherwise it returns `$x$`. The same wrap is applied to the gold and to the extracted
+>    string. An escaped `\$` (a currency sign in some MATH-500 golds) is not a delimiter. Code:
+>    `infra/pg/n13_score.py`, `wrap(x, "dollar_both", side)`, `GRADE_RULE = "dollar_both"`.
+
+### A2. PC-ART (§5 line 566, lines 581–583, §6.3 line 721, §6.4 line 750). Amend: replace the rule.
+
+Evidence. The registered rule is J_round(synthetic, k1) < 0.4. Each redraw adds a uniform value of width one spacing
+to each entry, so a ranking set by the spacing survives the redraws. Lines 582–583 assert the opposite. With a
+neuron-dependent weight scale (log-normal, sd 0.5) the rule fails on the stand-in: J_round(synthetic, k1) = 0.718
+against 0.4. On iid stand-ins it gives 0.234 and 0.388 (`studies/next/n13/offline_gate/evidence/PC-ART_power.json`,
+`N13_OFFLINE_GATE.md` gate table). At 3,072 entries per neuron (closer to the real 12,288), the log-normal stand-in
+gives 0.903 (`studies/next/n13/amendments/pcart_room.json`). Real neuron norms vary, so the registered rule would
+CANCEL H_artifact at R1. It also has no registered failing input ("the real change: reported, not a gate").
+
+The amended control runs the whole H_artifact rule, J_floor and J_round together, on two registered changes of the
+real base. Room check, offline, weight-free, at 4,096 neurons of 3,072 entries
+(`studies/next/n13/amendments/pcart_room.json`, script `pcart_room.py` beside it):
+
+| stand-in | change | J_floor(k1) | J_round(k1) | J_sp(k1) | rule |
+|---|---|---|---|---|---|
+| iid | P+ | 0.000 | 0.342 | 0.065 | SUPPORTED |
+| iid | P− | 1.000 | 1.000 | 0.000 | REFUTED |
+| log-normal neuron scale, sd 0.5 | P+ | 0.000 | 0.903 | 0.783 | SUPPORTED |
+| log-normal neuron scale, sd 0.5 | P− | 1.000 | 1.000 | 0.000 | REFUTED |
+
+New §5 row (replaces line 566):
+
+> | PC-ART: the H_artifact rule on two registered changes of the real base | positive control of the H_artifact
+> instrument | H_artifact verdict | the rule returns SUPPORTED on P+, the synthetic rounding-only change | P−, the
+> same change with 3,523 planted neurons moved 8 bf16 steps on every entry: the rule must return REFUTED |
+
+New construction text (replaces lines 581–583):
+
+> PC-ART construction. **P+**: a synthetic change on the real base weights. Each MLP entry moves one bf16 step,
+> with random sign, with probability 0.3, independent of its neuron (NumPy `default_rng([40, 1, layer, w])`, w = 0,
+> 1, 2 for gate, up, down). **P−**: P+ with 3,523 neurons (k_n at 1%, drawn uniformly over all 352,256 with
+> `default_rng(41)`) replaced: every entry of each planted neuron's gate row, up row and down column moves 8 bf16
+> steps from its base value, with random sign (`default_rng(42)`). J_floor, J_round (20 redraws, seeds 60 to 79)
+> and J_sp are computed on P+ and on P− exactly as on the real change. PC-ART passes when the H_artifact rule
+> returns SUPPORTED on P+ and REFUTED on P−. J_round(P+) is the reference value of J_round on this base; it is
+> printed beside J_round of the real change. A redraw does not scramble a ranking that is set by the spacing,
+> because the redraw width is the spacing itself; J_floor carries the separation of P+ from P−.
+>
+> J_sp(k) = Jaccard(S_k by s, S_k by sp_n), where sp_n² is the sum of sp(w_before)² over the neuron's 12,288
+> entries: a ranking computed from the base weights alone. Reported for the real change and for P+ at all four k.
+> Exploratory; it decides nothing.
+
+New H_artifact block of §6.3 (replaces lines 720–724):
+
+```
+H_artifact (weight-only, k = 1%; reported at all four k):
+    rule(x)       = REFUTED if J_floor(x) >= 0.7 and J_round(x) >= 0.7
+                    SUPPORTED elif J_floor(x) < 0.4 or J_round(x) < 0.4
+                    INDETERMINATE otherwise
+    CANCELLED     if rule(P+) != SUPPORTED or rule(P-) != REFUTED   # PC-ART: the instrument does not separate the two
+    otherwise     rule(the real change)
+```
+
+New §6.4 row (replaces line 750):
+
+> | H_artifact both ways | PC-ART at R1: SUPPORTED on P+ and REFUTED on P−. Offline at 3,072 entries per
+> neuron: SUPPORTED (J_floor 0.000) and REFUTED (J_floor 1.000, J_round 1.000) under iid and under log-normal
+> neuron scale (`studies/next/n13/amendments/pcart_room.json`) |
+
+What H_artifact's verdict means under the amended control.
+
+- **SUPPORTED**: the top-1% set is not kept when the one-step entries are dropped (J_floor < 0.4), or when the
+  sub-floor part of the change is redrawn (J_round < 0.4). P+ shows that the rule gives this on a change made only
+  of one-step entries.
+- **REFUTED**: the top-1% set is carried by entries that moved two or more bf16 steps (J_floor ≥ 0.7), and it is
+  kept under the redraws (J_round ≥ 0.7). P− shows that the rule gives this on a planted multi-step change.
+- **What REFUTED does not show.** It does not show that the ranking is independent of the base weights' scale. On a
+  rounding-only change with neuron-dependent scale, J_round is high (0.718 and 0.903 on the stand-ins above). So
+  J_round ≥ 0.7 alone does not separate a ranking set by the spacing from a real one; J_floor does. J_sp(real) and
+  J_round(P+) are printed beside the verdict, so a reader sees how far the real ranking follows the base weight
+  scale.
+- **CANCELLED**: P+ is not SUPPORTED or P− is not REFUTED. The instrument is defective; no claim about which
+  neurons RL changed is made from J_floor or J_round.
+
+Cost: one more synthetic change and 20 more redraws on the real base at R1, about the cost of the registered P+
+part again (R1 is projected at 75 min in A14). Code after approval: `infra/aws_pg/jobs/n13_rank.py` stage 5 (build
+P−, the rule on both, J_sp), `studies/next/n13/scripts/verdict_n13.py` (the CANCELLED line reads both rule values),
+`infra/aws_pg/jobs/n13_dryrun.py` (the check reads the new pass and failing-input fields), then the offline gate is
+rerun.
+
+### A3. G-KNOWN context length (lines 631–634). Accept as a threat.
+
+The command passes no `--model-args`. olmes then uses `max_length` 2,048 (`oe_eval/default_configs.py` line 9 at
+`5a51f502`). Its vLLM path keeps only the last 2,048 − 1,024 = 1,024 context tokens
+(`oe_eval/models/eleuther_vllm_causallms.py` lines 199–204). The `max_length` behind Table 3 is not public. The
+registered command stays as it is; it is the olmes default. Added after line 634:
+
+> R0 counts the 4-shot contexts longer than 1,024 tokens (`out/r0_known/rescore.json` → `context_tokens.over_1024`).
+> On a G-KNOWN miss with that count above 0, the one relaunch of §6.5 adds
+> `--model-args '{"max_length": 4096}'` and changes nothing else. The tolerance is unchanged.
+
+### A4. DARE kept-count tolerance (line 432). Amend. **Head.**
+
+The registered assertion "within 0.1% of P_k" is 2.08 binomial standard deviations at k = 0.1% (P_k = 4,325,376,
+sd 2,078.7). One draw then fails by chance with probability 0.037. The seeds are fixed (30 + j, 130 + j), so a draw
+that fails fails at every relaunch, and `n13_gen` asserts the tolerance before the engine starts
+(`infra/aws_pg/jobs/n13_gen.py` lines 308–309). The arm could then never run. At 0.3%, 1% and 3% the same tolerance
+is 3.6, 6.6 and 11.6 sd. New text (replaces "asserted within 0.1% of P_k" on line 432):
+
+> asserted |K − P_k| ≤ 4·sqrt(P_k·(1 − q_k)), four binomial standard deviations, where K is the realized kept
+> count and P_k = q_k × 4,328,521,728 = k_n × 12,288 the expected one (tolerances 8,315, 14,394, 26,186 and 44,893
+> entries at k = 0.1%, 0.3%, 1%, 3%)
+
+A draw then fails by chance with probability 6.3e-5. A kept rate off by 1% of q_k is still caught at every k (20.8
+sd at k = 0.1%).
+
+### A5. Moved REUSED paths (lines 865–867, 881–883). Amend.
+
+Commit `97085e7d8` moved the files. New paths for the three rows of §9.2:
+
+> | problem hashing | `studies/reproductions/alwayson/code/pg/alwayson_edit.row_sha256` | `problems.json` |
+> | last balanced box | `studies/reproductions/alwayson/code/pg/alwayson_edit.boxed_last` | extraction fallback |
+> | in-job pinned install pattern | `studies/reproductions/alwayson/code/jobs/alwayson_edit.ensure_transformers` | pattern for the vLLM venv install |
+
+New text of lines 881–883:
+
+> The offline gate prints one line per check and `N13_DRYRUN_OK` only when all hold. Its command and its local venv
+> (Python 3.12.12, `math-verify` 0.9.0, NumPy, transformers 5.19.0, no torch) are in
+> `studies/next/07_PICKS/N13_OFFLINE_GATE.md` §"How to rerun".
+
+### A6. Signed zeros in the builder (lines 380, 389–391). Amend.
+
+New text of lines 389–391:
+
+> For c = 1 arms the builder copies the after tensor's bits where M = 1 and the before tensor's bits where M = 0.
+> Wherever M = 1 and Δ ≠ 0 it asserts that the formula above gives the same bits. The formula alone maps a pair of
+> zeros of opposite sign (Δ = 0) to +0, so `id` would not be bitwise RL. R1 counts these signed-zero swaps per family
+> (`weight_stats.json`). For c ≠ 1 the formula is applied where M = 1 and Δ ≠ 0, and the before bits are kept
+> elsewhere.
+
+### A7. PC-RANK failing input (line 565). Amend.
+
+New failing-input cell of line 565:
+
+> each planted neuron n's factor f_n applied to row (n mod 4,096) of the `down_proj` change only, gate and up rows
+> left as they are: recovery ≤ 0.05 (chance at the real ratios: 4,523 / 352,256 = 0.013)
+
+The stand-in at the real ratios gives recovery 1.0 on the registered input and 0.0 on this one
+(`studies/next/n13/offline_gate/evidence/PC-RANK_real_ratio.json`).
+
+### A8. Random-number conventions (lines 428–430, 581). Amend.
+
+New text of lines 428–430:
+
+> **Seeds of the draws** (NumPy `default_rng`): neuron sets draw from `default_rng(seed)` over the whole tail;
+> DARE masks draw one stream per tensor, `default_rng([seed, layer, w])` with w = 0, 1, 2 for gate, up, down, so a
+> mask does not depend on the order in which tensors are visited. Seeds: rndE 10 + j, rndT 20 + j, DARE 30 + j,
+> rnd0 50, second draws rndT 120 + j and DARE 130 + j, with j = 0, 1, 2, 3 for k = 0.1%, 0.3%, 1%, 3%. Planted
+> control 40. Sub-floor redraws 60 to 79, one stream per tensor, `default_rng([seed, layer, w])`. PC-ART: P+
+> `default_rng([40, 1, layer, w])`; P− neurons `default_rng(41)`, signs `default_rng(42)` (A2).
+
+### A9. MATH-500 is not an LFS file (lines 535–536). Amend.
+
+New text:
+
+> Every downloaded weight file's sha256 is checked against the HF tree API's LFS oid at the pinned commit. MATH-500
+> `test.jsonl` is not an LFS file; its git blob sha1 is checked against the tree oid (`2376b9a1…`). GSM8K's parquet
+> is checked by its LFS sha256. A mismatch stops the job.
+
+### A10. An empty `Answer:` line (lines 334–336). Amend. **Head.**
+
+As written, an `Answer:` line with nothing after it gives an empty extraction, scored wrong, and the boxed fallback
+is skipped. The prompt asks for the answer "on its own line after "Answer:"", so a model may write `Answer:` and put
+the answer below it. Skipping such lines and falling back to the last box applies to every arm the same way. The 40
+smoke answers of R0 are counted for this pattern before freeze 1 (`N13_OFFLINE_GATE.md`, R0 record). New text of
+item 2:
+
+> 2. Extraction mode `answer_line`: the text after `Answer:` on the last line that begins with `Answer:` (leading
+>    spaces allowed) and has a non-empty remainder after stripping, up to the end of that line. An `Answer:` line
+>    with nothing after it is skipped. If no line qualifies, mode `boxed`: `boxed_last(text)`. If none, mode `none`
+>    (scored wrong).
+
+Code after approval: `infra/pg/n13_score.extract` records a hit only when `raw.strip()` is non-empty; one planted
+answer (`Answer:` empty, then `\boxed{5}`) is added to the offline gate's scoring check.
+
+### A11. GSM8K labels (lines 726–729). Amend.
+
+Added after line 729:
+
+```
+    UNDEFINED    opposite sign, CI includes 0        # no claim either way
+```
+
+### A12. G-HASH failing input for `zero` (lines 567, 614). Amend.
+
+New failing-input cells of lines 567 and 614:
+
+> `id` with neuron (0, 0) reverted to the base, and `zero` with neuron (0, 0) taken from RL: each a hash mismatch
+
+### A13. G-TEMPLATE in the cancel list (line 686). Amend.
+
+New line 686:
+
+```
+for gate in [G-GRADER, G-INIT, G-PARTITION, PC-RANK, G-KNOWN, G-TEMPLATE, G-HASH, G-MASK, G-COMPLETE]:
+```
+
+### A14. R1's time and where it runs (lines 931–933, 1001). Amend. **Head.**
+
+The S2 row's 3.8 and 5.0 GPU-h less the R0 launch's 2.52 and 3.58 leave 1.25 GPU-h for R1 at either throughput, so
+R1 is projected at 75 min. A laptop timing of one 11,008 × 4,096 tensor gives about 50 min of compute. R1 is not in
+the R0 launch (`s2setup-01` holds setup, R0 and the smoke). The code puts it first in the S3 launch. New text after
+line 933:
+
+> R1 runs at the start of the S3 launch: `setup --models base,rl,stage2`, then `r1_rank --delete-stage2`, then the
+> four gate arms. A failure of G-INIT, G-PARTITION or PC-RANK stops that launch before any gate arm. R1 is projected
+> at 75 min (1.25 GPU-h).
+
+New S2 and S3 rows of the §9.7 table (replace line 1001 and the S3 row; totals unchanged at 25.5 and 37.5):
+
+> | R0 launch: setup, R0, smoke | 1 instance; R0 (one olmes load), 2 smoke loads | 20,000 R0 generations; 40 smoke | 5.0 M (R0); smoke small | 2.52 | 3.58 |
+> | S3: setup, R1, gate | 4 loads | 2,000 MATH-500 + 5,276 GSM8K | 5.0 M + 5.0 M | 5.37 | 7.45 |
+
+The figures are from `n13_plan.project_total` (`studies/next/n13/offline_gate/evidence/manifests_and_budget.json`)
+and are replaced by the projection from the measured smoke (R0 record).
+
+### A15. Facts for §0.2 and §0.3 item 9 (lines 84, 87, 92, 525). Amend (facts).
+
+Read 2026-11-05 through the HF API (`studies/next/n13/offline_gate/evidence/hf_fetched.json`,
+`rl31_main_vs_steps.json`, `G-PARTITION_offline.json`):
+
+> - 3.1 `main` (`364820b0…`) shard LFS oids: `c2cc7984cd63…`, `bc03dcc0a929…`, `cad83510bc38…`. They equal those of
+>   branch `step_2800` and of no other `step_*` branch. So 3.1 `main` is `step_2800`.
+> - The 3.1 `config.json` equals the base's in every shape field. It differs in `transformers_version` (4.57.1
+>   against 4.57.0) and `use_cache` (false against true).
+> - The 3.1 `tokenizer.json` blob is `5fe172127988…`, the base's blob.
+
+### A16. S-BAND rounding (lines 574, 648–651). Accept.
+
+The exact band is [81.46, 96.74]; the registered [81.5, 96.7] is rounded inward by 0.04 on each side. L' is a
+multiple of 0.2 points (n = 500), and no multiple of 0.2 lies in [81.46, 81.5) or (96.7, 96.74]. Both bands judge
+every reachable L' the same way. No change.
+
+### A17. When C is frozen (lines 324–325 against 665–667). Amend.
+
+New text of lines 324–325 (from "Frozen in"):
+
+> Decided from the 20 RL smoke answers of the R0 launch by the rule above, written into `STATE.md` and the journal,
+> passed to every generation step of the S3 and S4 manifests as `--cap C`, and recorded again in
+> `thresholds.json` at freeze 2. The same C for every arm and both benchmarks.
+
+### A18. The registered olmes vLLM command cannot run (lines 612, 630–634; §0.3 item 1). Decide. **Head.**
+
+Found at R0 attempt `s2setup-05` (`infra/aws_pg/operations/2026-11-05_next_n13_r0.md` incident 7;
+`studies/next/n13/r0/s2setup-05/r0_known/metrics.json` → `olmes_returncode` 1). Two defects of olmes `5a51f502` on its
+own pins (vllm 0.11.0, lm_eval 0.4.3):
+
+1. Observed. olmes passes its default `trust_remote_code` None to vLLM (no olmes model config names
+   `allenai/Olmo-3-1025-7B`). vLLM 0.11.0's `ModelConfig` declares `trust_remote_code: bool = False` in a pydantic
+   dataclass and rejects None (`ValidationError`, olmes exit 1).
+2. Read from source, not yet observed. lm_eval 0.4.3 calls `LLM.generate(prompt_token_ids=requests, ...)`
+   (`lm_eval/models/vllm_causallms.py` lines 252, 268, 275 of the PyPI wheel). vLLM 0.11.0's `LLM.generate` has no
+   `prompt_token_ids` parameter (`vllm/entrypoints/llm.py` line 335 at `v0.11.0`). Generation would raise `TypeError`.
+
+§0.3 item 1 registers a branch for this: "if vLLM 0.11.0 cannot load the base, R0 runs the same task with olmes
+`--model-type hf`; the tolerance is unchanged and the artifact names the engine." The choice:
+
+| option | what changes | R0 cost (estimate, not measured) | status |
+|---|---|---|---|
+| (a) the registered branch | `--model-type hf` in the `r0_known` args; olmes' HF path, batch 16 (`oe_eval/launch.py` line 339) | about 5 to 9 GPU-h for 20,000 samples: a batch decodes until its longest sample stops, at about 50 ms per step on one L40S. Above the R0 launch's `--budget-min 280`, so it needs a larger budget, and the N13 total rises by the same amount | registered |
+| (b) an engine amendment | vLLM 0.11.0 and lm_eval 0.4.3 kept. olmes gets `--model-args '{"trust_remote_code": false}'` (False is what None means for a model with no remote code). A compatibility wrapper maps lm_eval's `generate(prompt_token_ids=ids)` to `generate([TokensPrompt(prompt_token_ids=x) for x in ids])`, the conversion vLLM itself made for that argument through v0.10.1 (`LLM._convert_v1_inputs`, `vllm/entrypoints/llm.py` line 1589 at `v0.10.1`; removed at `v0.10.2`). Same model, task, prompts, sampling and scorer | about 0.5 to 1 GPU-h for R0, plus setup and the smoke as registered | not registered; needs this amendment |
+
+The executor's recommendation is (b), because (a) costs more than the whole registered R0 launch for the same number.
+The tolerance (1.6 points) and the read (`primary_score`) are unchanged under either option. Under either, the artifact
+names the engine and the change. A third defect of the same kind on either path would stop R0 again.

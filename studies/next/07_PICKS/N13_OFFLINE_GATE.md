@@ -333,3 +333,54 @@ All paths are in `/Users/abaybektursun/projects/interp_research-n13/` unless mar
   figure), `stub/` (fake-engine banks), `dryrun_log.txt`.
 - `studies/next/07_PICKS/N13_OFFLINE_GATE.md`: this file.
 - Scratch: `$SP/n13_venv/`, `$SP/n13_gate_hf/`, `$SP/n13_dry/`, `$SP/n13_dry_log.txt`, `$SP/n13_venv_freeze.txt`.
+
+## R0 record, 2026-11-05
+
+**R0 has no known number yet.** Five attempts, 1.222 GPU-h, none reached olmes generation. G-KNOWN was not
+evaluated, and no smoke ran. So there are no raw examples, no measured throughput and no re-projection. Instances,
+times and cost are in `infra/aws_pg/operations/2026-11-05_next_n13_r0.md`. Small result files are copied to
+`studies/next/n13/r0/s2setup-0{1..5}/`.
+
+| attempt | where it stopped | cause | change made |
+|---|---|---|---|
+| `s2setup-01` | setup, olmes install | `pytrec_eval` builds a C extension; the AMI has no `Python.h` | `n13_setup.venv_olmes` installs `python3.12-dev` and asserts `Python.h` |
+| `s2setup-02` | setup, olmes pin check | `antlr4-python3-runtime` 4.11.0 against the pin 4.11, compared as strings | `n13_known.release`: versions compared as release tuples, in `venv_olmes` and `check_config` |
+| `s2setup-03` | R0, olmes start | olmes' launcher runs `python -m oe_eval.run_eval` through `/bin/sh`; no `python` on PATH (exit 127) | the olmes venv's `bin` first on PATH for olmes; the same for the `n13_gen` child with `/opt/n13/bin` |
+| `s2setup-04` | R0, olmes import | pyarrow 26.0.1 (unpinned by olmes) requires NumPy ≥ 2; olmes pins NumPy < 2 | `pyarrow==23.0.1` (the last release before the olmes commit); `import oe_eval.run_eval` checked in setup |
+| `s2setup-05` | R0, vLLM engine construction | olmes passes `trust_remote_code` None; vLLM 0.11.0 requires a bool. Behind it: lm_eval 0.4.3 calls `LLM.generate(prompt_token_ids=...)`, which vLLM 0.11.0 no longer accepts | none; the choice is spec amendment A18, for the head |
+
+The offline gate passed after every change: `N13_DRYRUN_OK`, 74 of 74
+(`/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/5fa97882-3e2c-4d6c-9dab-49b9a1604fdb/scratchpad/n13_dry_r0fix3_log.txt`).
+
+**What attempt 5 did show on the instance.** These are the setup gates, from
+`studies/next/n13/r0/s2setup-05/setup/metrics.json`:
+
+- **G-GRADER.**
+  - The registered rule gives 12/24 planted equivalent pairs, 16/16 non-equivalent pairs and 392/500 golds equal to
+    themselves. It fails.
+  - `dollar_both` gives 24/24, 16/16 and 500/500, with derangement rate 0.006 against a bound of 0.016. It passes.
+  - `boxed` gives 23/24. It fails.
+  - These values equal the laptop values (`offline_gate/evidence/G-GRADER.json`).
+- **Weights.** All 3 base shards and all 3 RL shards match their sha256 hashes, with 0 retries.
+- **G-INIT (a).** It passes on all 3 shards. Its failing input fails.
+- **G-TEMPLATE.**
+  - 500/500 prompts render as specified. No prompt starts with BOS.
+  - The template sha256 is `4380e622…`, and the prompt ids sha256 is `ff88a606…`.
+  - Its failing input fails.
+- **Environments.**
+  - `/opt/n13`: vllm 0.32.0, math-verify 0.9.0, torch 2.13.0, transformers 5.19.0.
+  - `/opt/olmes-venv`: vllm 0.11.0, lm_eval 0.4.3, antlr4-python3-runtime 4.11.0, torch 2.8.0, transformers 4.57.6,
+    pyarrow 23.0.1.
+  - The olmes config check passed.
+
+**Not done, and why.**
+- **G-KNOWN, `primary_score` against 40.0 ± 1.6.** olmes never generated.
+- **Context lengths over 1,024 tokens (A3).** These are counted after olmes runs.
+- **The ten raw examples.** They need the smoke.
+- **The empty `Answer:` count (A10).** It needs the smoke.
+- **The cap C.** It needs the RL smoke.
+- **Throughput and the projection at the measured rate.** They need the smoke. Until then the registered projection
+  stands: 25.5 GPU-h at 800 output tokens per second and 37.5 at 500, against the 35 ceiling (§"Projected
+  GPU-hours"). The 1.222 GPU-h spent here come on top.
+- R0's remaining cost depends on A18: about 0.5 to 1 GPU-h under option (b), and about 5 to 9 under option (a). Setup
+  (about 0.3 GPU-h) and the smoke come on top of either.

@@ -59,6 +59,15 @@ def command(out_dir, model_type: str = "vllm") -> list:
             "--output-dir", str(out_dir)]
 
 
+def release(v: str) -> tuple:
+    """A numeric version's release tuple with trailing zeros dropped, so "4.11" equals "4.11.0" (PEP 440). olmes pins
+    antlr4-python3-runtime==4.11 and pip installs 4.11.0 (s2setup-02 stopped on the string comparison)."""
+    t = [int(x) for x in v.split(".")]
+    while t and t[-1] == 0:
+        t.pop()
+    return tuple(t)
+
+
 def tolerance() -> dict:
     """One reading's sampling SE bound: p(1-p) <= 1/4 per sample, 4 samples, subject weights 1/7; the difference of two readings; x3."""
     var = sum(1 / (16 * n) for n in SUBJECT_SIZES.values()) / 49
@@ -143,7 +152,7 @@ def check_config(cfg: dict) -> dict:
     rows["math_task_types"] = cfg["math_task_types"] == EXPECTED["math_task_types"]
     if "dataset_path" in cfg:
         rows["dataset_path"] = cfg["dataset_path"] == EXPECTED["dataset_path"]
-    rows["pins"] = cfg["pins"] == EXPECTED["pins"]
+    rows["pins"] = set(cfg["pins"]) == set(EXPECTED["pins"]) and all(release(cfg["pins"][k]) == release(v) for k, v in EXPECTED["pins"].items())
     rows["model_defaults"] = cfg["model_defaults"] == EXPECTED["model_defaults"]
     if "all_subtasks_equal" in cfg:
         rows["all_subtasks_equal"] = cfg["all_subtasks_equal"]
@@ -222,7 +231,10 @@ def run(a, olmes_cmd=None, rescore_py=None) -> int:
     m["command"] = cmd
     write(out, m)
     t0 = time.time()
-    p = subprocess.Popen(cmd, env=os.environ.copy())
+    env = os.environ.copy()
+    # olmes' launcher runs "python -m oe_eval.run_eval" through /bin/sh; the AMI has no "python" on PATH (s2setup-03: exit 127).
+    env["PATH"] = f"{pathlib.Path(OLMES_BIN).parent}:{env['PATH']}"
+    p = subprocess.Popen(cmd, env=env)
     while p.poll() is None:
         m["elapsed_s"] = round(time.time() - t0, 1)
         m["olmes_files"] = sorted(x.name for x in od.glob("*")) if od.exists() else []
