@@ -9,3 +9,7 @@ One line per event, UTC. Spec: `studies/next/07_PICKS/M1_SPEC.md`. Infrastructur
 - 2026-11-05T16:33:05Z References step done: six count files, `gates_pass` true; t15 has 2 poles with fewer than 50 filled slots (7 and 2). No cm_share computed.
 - 2026-11-05T16:33:09Z STATUS `exit=0`. Stop rule at the measured 3,337.75 tokens/s and 76.0 MB/s: 10.02 GPU-h in all, below 11.7.
 - 2026-11-05T16:44:06Z Freeze 2: `python -m infra.pg.m1 freeze` printed `M1_FREEZE_OK` (run from 16:43:13Z, 53 s). τ = 0.0082, 0.0066, 0.0023, 0.0035; ε_dev ≤ 2.8e-5; κ = 0.183, 0.177, 0.192, 0.202; bar before identity = τ. On the 30 ordered reference pairs, SUPPORTED fired 26 times and REFUTED 85 times, both in every band. `thresholds.json` sha256 `4bb56ded…` (`07_PICKS/M1_OFFLINE_GATE.md` §Freeze 2).
+- 2026-11-05T16:48:47Z Freeze 2 committed, `e76b318aa502`, tag `m1-freeze-2`.
+- 2026-11-05T16:57:40Z L2 `mix-a-01` launched (start_a, M, R), `i-01ca98670df35bb1c`, g6e.2xlarge (L40S), from `m1-freeze-2`. `mix-b-01` (start_b, G) not yet launched: no g6e.2xlarge capacity (`infra/aws_pg/operations/2026-11-05_next_m1_harvests.md`).
+- 2026-11-05T17:09:06Z start_a's download ran at 25.3 MB/s (K0: 76.0). Projection at that rate: 10.87 GPU-h in all, below the stop rule's 11.7. `mix-a-01` would end about 6 min before its 390-min kill.
+- 2026-11-05T17:14:18Z L2 `mix-b-01` launched (start_b, G), `i-0bcf8476da3757298`, g6e.2xlarge (L40S), from `m1-freeze-2`. Both L2 instances are one instance type, so the identity pair shares it. The g6e.4xlarge fallback was not needed.
