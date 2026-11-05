@@ -79,3 +79,9 @@ instance), 0 reaper-less. vCPU in use: 16 of 32.
 - Watch loops (laptop, bounded, never read `job.log`): `scratchpad/m1_run/watch.sh <attempt> <instance> <launch UTC>
   <polls>` every 300 s, logs `scratchpad/m1_run/watch_{mix-a-01,mix-b-01}.log`. Each exits when a step changes state,
   on STATUS, on the instance disappearing, or when the newest `metrics.json` is older than 1,800 s.
+
+## start_a done (18:58:21Z)
+
+Harvest loop 6,155.0 s at 3,340.4 tokens/s; snapshot write 160.7 s; final write 154.0 s (`out/start_a/manifest.json`
+→ `timing_s`). Uptime at the end of start_a: 2.01 h (projection for a bf16 harvest at 25.3 MB/s plus boot: 2.04 h).
+M began downloading at 18:58:54Z. `mix-b-01`'s start_b was at batch 1,100 of 1,256 at 18:56:28Z.
