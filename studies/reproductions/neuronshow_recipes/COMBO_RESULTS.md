@@ -76,7 +76,7 @@ unresolved Qwen3-4B calibration is a different model and is not a calibration of
 
 [Prediction and protocol](COMBO_SPEC.md) · [All 16 generated rows](COMBO_TRANSCRIPT.md)
 · [Raw bank](probes/2026-10-27_combo/) · [Startup checks](probes/2026-10-27_combo/startup_combo.json)
-· [Cost and lifecycle](../../infra/vast/operations/neuron_combo_20261027/README.md)
+· [Cost and lifecycle](../../../infra/vast/operations/neuron_combo_20261027/README.md)
 
 ## Claims ledger and independent review
 
