@@ -15,7 +15,7 @@ Do single MLP neurons of open language models compute one thing, and when a neur
 5. **unite, 31 October to 1 November.** Asked whether a pole's later-born clusters share main inputs, against fake two-neuron poles and two halves of one cluster (`studies/unite/results/RESULTS.md`); not closed.
 6. **reuse, 1 to 3 November.** Replaced one cluster's main inputs and read the pole on another cluster, at birth and at T_15, through SPEC to SPEC12 (`studies/reuse/results/RESULTS.md`).
 7. **alwayson, 2 to 3 November.** Asked whether the 128 loop-writing neurons of a released Qwen3.5-0.8B edit are always-on neurons, then applied the edit to the always-on columns (`studies/reproductions/alwayson/results/RESULTS.md`).
-8. **instruments, 3 to 4 November.** Tested the program's three instruments: the written value, the attribution ranking and the clusterer's partition (`studies/instruments/results/RESULTS.md`); E6b, unblinded on 5 November, awaits its read.
+8. **instruments, 3 to 4 November.** Tested the program's three instruments: the written value, the attribution ranking and the clusterer's partition (`studies/instruments/results/RESULTS.md`); E6b, unblinded on 5 November, was read the same night (errata E6b-a to h) and the study is closed.
 9. **mechanics, 4 November.** Screened every OLMo-3 neuron's response to repeated random-token sequences for computations that are not about the text's meaning (`studies/mechanics/results/RESULTS.md`).
 
 Replications and checks of other people's published claims (EVILQWEN, ALWAYSON, INSTRUMENTS E2, NEURONSHOW's re-runs of posted recipes, field notes) are kept apart from this chain in `studies/reproductions/` (`studies/reproductions/README.md`); ALWAYSON keeps its place above by date.
@@ -50,7 +50,7 @@ Replications and checks of other people's published claims (EVILQWEN, ALWAYSON, 
 - Exploratory (E4, `studies/instruments/results/e4/verdict_e4.json`): "r(I_zero, s_proxy) = 0.808 [0.759, 0.849] over 277 cases (bootstrap over 234 neurons; prediction 0.5 [0.25, 0.7]) and r(I_zero, s_true) = 0.868 [0.841, 0.895]; the fit I = 0.040 [0.016, 0.062] + 1.553 [1.453, 1.671] s_true under zero, where R2's slope clause flips with the seed (seed 1 [1.449, 1.679]); under the mean value, the value the program's fit used, the slope's and intercept's intervals contain 1.45 and 0.08 on three seeds, so the program's fit generalizes there."
 - Frozen (E5, `studies/instruments/results/e5/verdict_e5.json`): "Writing the value at the measured token alone leaves a cross fall of 0.005 [0.002, 0.010] against 0.074 [0.053, 0.102] when every position is written; the own fall at the marked token alone is still 0.38."
 - Frozen (E6c, `studies/instruments/results/e6/verdict_e6c.json`): "E6c: the program's reuse result survives the marked-token-only instrument."
-- Frozen, awaiting its independent read (E6b, `studies/instruments/results/e6/verdict_e6b.json`): "E6b: the term is in OLMo-2 too, so it belongs to the OLMo lineage, not to Olmo-3's training run."
+- Frozen, read with qualifications (E6b, `studies/instruments/results/e6/verdict_e6b.json`; errata E6b-a to h): "E6b: the term is in OLMo-2 too; it belongs to a bundle of properties the two OLMo models share, not to Olmo-3's training run."
 
 **mechanics** (artifact: `studies/mechanics/results/screen/1/verdict_mechanics.json`)
 - Frozen: "R1 holds: 1,336 neurons rise on the second pass of a repeated random-token sequence by a fifth or more of their natural scale, against a null of 0; 1,237 fall by as much, so the repeat changes about 2,600 neurons, half each way (erratum O-a)."
@@ -60,7 +60,7 @@ Replications and checks of other people's published claims (EVILQWEN, ALWAYSON, 
 
 ## Open items
 
-- instruments E6b (OLMo-2) was unblinded on 2026-11-05 01:25Z (Result 34) and awaits its independent read.
+- instruments E6b (OLMo-2) was unblinded on 2026-11-05 01:25Z (Result 34) and read at 02:05Z (errata E6b-a to h); the study is closed.
 - The instruments science sanity read (`studies/instruments/results/reads/sanity/SANITY_science_instruments.md`) has no errata yet: the zero value halves the deep third's reuse score (0.218 to 0.112), E1's resample is a per-neuron constant, and E2's arm differences belong to the 10-gram flag rather than to terminal loops.
 - unite awaits its different-model review.
 - mechanics NEXT item 0 (the control forward) is the next measurement, and the first to be written on the library.
