@@ -625,12 +625,14 @@ synced.
 | item | rule or prior | observed | verdict |
 |---|---|---|---|
 | K0 | §6 rules | `k0-01`, 2026-11-05: 1,535 of 1,535 values bit-identical (median and p99 relative difference 0.0); subset 1.000; failing inputs 0.3144 / 1.5021 and 0.1355; corpus NLL first 120k 2.675372037760417 = bank (`M1_OFFLINE_GATE.md` §K0 record) | PASS |
-| τ, ε_dev, κ | frozen at freeze 2 | | |
-| G-ID | ≤ τ_min / 4 (prior: exactly 0) | | |
-| PC_NLL | §3.5 (prior: Δcm < −0.05 nats) | | |
-| Δ_MG(b), 4 bands | > bar(b) (prior +0.01 to +0.06) | | |
-| Δ_RG(b), Δ_MR(b) | > bar(b) (prior λ near 0.6) | | |
-| H_specific | §1.3 | | |
+| τ, ε_dev, κ | frozen at freeze 2 | τ 0.0082, 0.0066, 0.0023, 0.0035; ε_dev ≤ 2.8e-5; κ 0.183, 0.177, 0.192, 0.202 (`thresholds.json` `4bb56ded…`) | frozen |
+| G-ID | ≤ τ_min / 4 (prior: exactly 0) | I = 0, 0, 0, 0; changed-pole share 0.0 (start_a and start_b `counts.npz` byte-identical); line 0.000563; failing input (start_a against t15) fails | PASS |
+| PC_NLL | §3.5 (prior: Δcm < −0.05 nats) | Δcm = −0.148 [−0.204, −0.098] nats per token; Δcm − Δweb = −0.240 [−0.296, −0.187]; identity NLL difference 0.0, floor 0.01; failing input (G and M swapped) fails | FIRES |
+| Δ_MG(b), 4 bands | > bar(b) (prior +0.01 to +0.06) | +0.0109 [0.0104, 0.0114], +0.0100 [0.0095, 0.0105], +0.0174 [0.0170, 0.0178], +0.0196 [0.0192, 0.0200]; bar 0.0082, 0.0066, 0.0023, 0.0035; ceiling 0.183 to 0.202 | SUPPORTED in every band; H_lead SUPPORTED. At the low end of the prior. |
+| Δ_RG(b), Δ_MR(b) | > bar(b) (prior λ near 0.6) | Δ_RG +0.0077, +0.0068, +0.0115, +0.0150; Δ_MR +0.0032 [0.0028, 0.0037], +0.0032 [0.0028, 0.0035], +0.0059 [0.0057, 0.0062], +0.0046 [0.0044, 0.0049]; λ = Δ_RG / Δ_MG 0.70, 0.68, 0.66, 0.76 | bands 2–3 SUPPORTED; bands 0–1 UNDECIDED (Δ_MR is positive but its lower bound is below the bar); H_order UNDECIDED |
+| H_specific | §1.3 | code+math Δ_MG 0.0109, 0.0100, 0.0174, 0.0196 against the 99th percentile of \|Δ_MG\| over 1,000 random 5-directory sets: 0.0031, 0.0034, 0.0051, 0.0068 | SUPPORTED in every band |
+
+Filled 2026-11-05 from `studies/next/m1/verdict_m1.json` (sha256 `a329ce9c…`), the single verdict run. Every harvest's gates passed and no step was parked. The independent read (`studies/next/m1/READ_m1.md`) is pending. The picture: `studies/next/m1/figures/fig_m1.png`, rendered by `figures/fig_m1.py` from `verdict_m1.json` only.
 
 The picture is one chart, x = layer band, y = C in fractions of top-50 slots (absolute, not normalized). Each
 band shows the start (start_a), G, R and M as points with 95 % intervals. The shaded band is start ± bar(b).
