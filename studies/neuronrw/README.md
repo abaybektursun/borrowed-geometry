@@ -4,7 +4,7 @@ Asked whether a pole's input label also describes its own output tokens and what
 
 Status: closed 2026-10-26. Under the frozen rules there is no headline (H_write MIXED with one counted model, H_suff CANCELLED); the amended readings are exploratory.
 
-Results: `RESULTS.md`. Frozen plan: `SPEC.md` (tag `neuronrw-freeze-1`, amendments A20 to A28). Journal: `JOURNAL.md`. Verdicts and grid: `results/` (`SCHEMA.md` describes the files). Closeout and reviews: `results/reads/`.
+Results: `RESULTS.md`. Frozen plan: `SPEC.md` (tag `neuronrw-freeze-1`, amendments A20 to A28). Journal: `JOURNAL.md`. Verdicts and grid: `results/` (`SCHEMA.md` describes the files). Closeout and reviews: `results/reads/`. Side experiment REALPROMPT (pushing a pole from domain prompts): `side_realprompt/`, moved from `studies/x/realprompt/` on 2026-11-04.
 
 The program's page is `studies/neurons/PROGRAM.md`; names follow `studies/neurons/GLOSSARY.md`; banks are indexed in `studies/neurons/BANKS.md`.
 
