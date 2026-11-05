@@ -85,3 +85,14 @@ instance), 0 reaper-less. vCPU in use: 16 of 32.
 Harvest loop 6,155.0 s at 3,340.4 tokens/s; snapshot write 160.7 s; final write 154.0 s (`out/start_a/manifest.json`
 → `timing_s`). Uptime at the end of start_a: 2.01 h (projection for a bf16 harvest at 25.3 MB/s plus boot: 2.04 h).
 M began downloading at 18:58:54Z. `mix-b-01`'s start_b was at batch 1,100 of 1,256 at 18:56:28Z.
+
+## start_b done (about 19:11Z)
+
+Download 14,605,764,269 B in 230.1 s = 63.5 MB/s; harvest loop 6,127.1 s at 3,355.6 tokens/s; snapshot write 160.5 s;
+final write 151.5 s (`out/start_b/manifest.json`, `m1/download.json`). G began downloading after it.
+
+**Watch-loop bug (laptop tool, not the job).** At 19:06:38Z `watch.sh` for `mix-b-01` exited with "NO metrics.json
+1800 s after launch" although `out/start_b/metrics.json` had been written at 19:06:34Z and `pg liveness` read
+COMPUTING. One S3 listing came back empty, and the rule treated that as "never written". Fixed in
+`scratchpad/m1_run/watch2.sh`: the rule fires only if no `metrics.json` has ever been seen; an empty listing after one
+was seen is logged as a failed read. Both loops were restarted on `watch2.sh` at 19:07Z. No instance was touched.
