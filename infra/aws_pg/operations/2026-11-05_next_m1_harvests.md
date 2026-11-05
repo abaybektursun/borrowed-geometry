@@ -69,3 +69,13 @@ launches (an M1 journal edit was held back until after B's launch for that reaso
 
 `pg audit` at about 17:15Z: 2 running, 3 reapers, 1 orphan reaper (`pg-reap-i-0b9bdaf961cc7a0ac`, not an M1
 instance), 0 reaper-less. vCPU in use: 16 of 32.
+
+## Liveness at 17:18Z (artifacts)
+
+- `mix-a-01`: `out/start_a/metrics.json` batch 50 of 1,256 at 3,271.0 tokens/s, `G0_pass` true, `updated_utc`
+  17:14:16Z.
+- `mix-b-01`: `out/pipeline_status.json` step `start_b` running; `out/start_b/m1/metrics.json` phase `download` since
+  17:16:32Z.
+- Watch loops (laptop, bounded, never read `job.log`): `scratchpad/m1_run/watch.sh <attempt> <instance> <launch UTC>
+  <polls>` every 300 s, logs `scratchpad/m1_run/watch_{mix-a-01,mix-b-01}.log`. Each exits when a step changes state,
+  on STATUS, on the instance disappearing, or when the newest `metrics.json` is older than 1,800 s.
