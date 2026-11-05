@@ -67,6 +67,14 @@ Replications and checks of other people's published claims (EVILQWEN, ALWAYSON, 
 - The already-clean numbers resolve only to a bank on S3; they cannot be checked offline.
 - No instruments GPU run carries a dollar figure.
 
+## Where the work lives (added 2026-11-05)
+
+- The program's main line is the branch `clean-neurons`, worktree `/Users/abaybektursun/projects/interp_research-clean-neurons`, created 2026-11-05 from `main` at `cd031af32`. Its first four commits merge every clean-neuron branch open at that time: `consolidation/docs` (which already carried `docs/consolidation`, `docs/walkthrough-2026-11-02`, `fix/instruments-results-errata`, `research/inst-sanity`, `research/mechanics` and `research/mechanics-sanity`), `consolidation/lib`, `science/public-check` and `walkthrough-slider`. The older clean-neuron branches (`research/reuse`, `research/sharedbirth`, `science/realizednull`, `neurons/explore`, `neurons/show`, `drafts/already-clean`, `research/neuronlineage`, `loopanswer`, `whichcols`, `neuronslider`) were already inside `main`.
+- New clean-neuron work branches from `clean-neurons` in its own worktree and merges back into `clean-neurons`, not into `main`. When `main` moves, `clean-neurons` merges `main`.
+- At the first commit of this line, every check passes: `tools/check_results.py` on the six results files (1,167 references, 0 disagreements), `tests/neurons/test_reproduce.py` (40 of 40 lines match), the four job dry runs (`neurons_capture`, `neurons_ablation`, `neurons_screen`, `neurons_edit`) and the control-forward dry run (`NEXT0_DRYRUN_OK`).
+- The public copy of the audit is the separate repository `/Users/abaybektursun/projects/already-clean-audit-public` (GitHub `abaybektursun/already-clean-audit`). `scripts/check_neuron_public.py` and `infra/aws_pg/jobs/check_neuron_public.py` test its public checker on the real OLMo 3 checkpoints (branch `science/public-check`, not yet launched).
+- Banks that are not in git stay where `BANKS.md` says; nothing was copied.
+
 ## Costs by study
 
 | study | GPU | API | source |
