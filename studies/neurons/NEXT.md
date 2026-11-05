@@ -41,6 +41,8 @@ Instrument follow-ups, no compute: the tercile-weighted 95th percentile sits on 
 
 Not queued: another LLM relatedness reader; a larger E1 pair set on Olmo (the 56 reproduce SPEC4 and SPEC6 to 0.003); resample ablation on this readout (the worst value in E1).
 
+**Update after E6 (2026-11-05 01:25Z).** The term's cause is narrowed to the OLMo lineage (Result 34 and the decision on the cause). The cheapest next test is the pre-MLP norm: run E1b's construction on a post-norm model outside the OLMo family or on an OLMo-2 variant with a pre-MLP norm inserted and the weights otherwise unchanged (0.3 GPU-h per model once the bank exists); a null near 0.1 on the first or near zero on the second names the norm.
+
 ## REUSE (from `studies/reuse/NEXT.md`)
 
 ### After REUSE: the three next steps, in order

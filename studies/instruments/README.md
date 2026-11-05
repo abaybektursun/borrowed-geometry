@@ -2,7 +2,7 @@
 
 Read the program's three instruments against a ground truth or a matched null: E1 and E1b the written value, E2 the attribution ranking against a released weight edit, E3 and E4 the partition by main inputs; E5 and E6 the cause of OLMo-3's generic term.
 
-Status: open on E6b only (2026-11-04 15:30 CST); every other stage was read by a different model and corrected. GPU about 18 h against a 12 h cap (12.1 for the original stages, E5 0.6, E6c 0.2, E6b about 5 projected); API $5.19.
+Status: E6b unblinded 2026-11-05 01:25Z and awaiting its independent read; every earlier stage was read by a different model and corrected. After E6 the term's cause is narrowed to the OLMo lineage (Result 34). GPU about 18.0 h against a 12 h cap (12.1 for the original stages, E5 0.6, E6c 0.2, E6b 5.0); API $5.19.
 
 Results: `results/RESULTS.md`. Frozen plan: `SPEC_instruments.md` (the frozen rules, then the post-unblinding records and errata). Journal: `JOURNAL.md`. Reads: `results/<stage>/reads/`, the sanity checks in `results/reads/sanity/`. Claims, queue, literature: `studies/neurons/CLAIMS.md` (I-), `NEXT.md`, `LITERATURE.md`.
 
