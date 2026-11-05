@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="neuron_across_training/slider.css">
 <style>
 /* Layout: one left-aligned reading column (prose at most 66ch), figures up to the page width, hairlines between sections, no cards. */
 :root {
@@ -88,6 +89,9 @@ section { border-top: 1px solid var(--rule); padding-top: 2rem; margin-top: 2.5r
   color: var(--muted);
   white-space: nowrap;
   letter-spacing: 0.01em;
+}
+@media (max-width: 640px) {
+  .src { white-space: normal; }
 }
 .src::before { content: "["; }
 .src::after { content: "]"; }
@@ -274,7 +278,7 @@ sub { font-size: 0.7em; }
   <p class="eyebrow">Interpretability study D1 · walkthrough</p>
   <h1>Does “already clean” hold, and did it grow that way?</h1>
   <p class="lede">An independent test of one essay’s claims about the neurons inside language models.</p>
-  <p class="status"><strong>Status, 21 Oct 2026, 17:30Z.</strong> All 16 OLMo checkpoints are harvested. Clustering began on the 40 tuning poles at 16:57Z, and the clustering model is still being chosen there <span class="src">journal 21 Oct 17:15Z</span>. The audit and developmental results are not yet unblinded. Every number on this page comes from the discovery set or from the runs’ logs. A grey note such as <span class="src">journal 20 Oct 18:40Z</span> names the study record entry that a number comes from. <strong>Update, 2 Nov 2026.</strong> The results are in. The section <a href="#after">“What happened next”</a> at the end of the page covers the scoring of 24 October and the studies that followed. Everything above it is left as written on 21 October, except “What each result would mean”, which was expanded on 4 November with real neurons from the data. <strong>Update, 3 Nov 2026.</strong> The fourth study finished, and nine further studies ran on 2 and 3 November. The same section now runs to 3 November. <strong>Update, 4 Nov 2026.</strong> A study of the measuring tools themselves ran on 3 and 4 November; it is the part <a href="#tools">“Checking the tools themselves”</a>, and <a href="#stands">“Where the question stands”</a> gives the current answer. The findings are summarized first, in <a href="#found">“What we found”</a>.</p>
+  <p class="status"><strong>Status, 21 Oct 2026, 17:30Z.</strong> All 16 OLMo checkpoints are harvested. Clustering began on the 40 tuning poles at 16:57Z, and the clustering model is still being chosen there <span class="src">journal 21 Oct 17:15Z</span>. The audit and developmental results are not yet unblinded. Every number on this page comes from the discovery set or from the runs’ logs. A grey note such as <span class="src">journal 20 Oct 18:40Z</span> names the study record entry that a number comes from. <strong>Update, 2 Nov 2026.</strong> The results are in. The section <a href="#after">“What happened next”</a> at the end of the page covers the scoring of 24 October and the studies that followed. Everything above it is left as written on 21 October, except “What each result would mean”, which was expanded on 4 November with real neurons from the data, and <a href="#across">“One neuron across training”</a>, added on 4 November, where one neuron’s strongest contexts can be dragged through all 16 checkpoints. <strong>Update, 3 Nov 2026.</strong> The fourth study finished, and nine further studies ran on 2 and 3 November. The same section now runs to 3 November. <strong>Update, 4 Nov 2026.</strong> A study of the measuring tools themselves ran on 3 and 4 November; it is the part <a href="#tools">“Checking the tools themselves”</a>, and <a href="#stands">“Where the question stands”</a> gives the current answer. The findings are summarized first, in <a href="#found">“What we found”</a>.</p>
 </header>
 
 <section id="found">
@@ -669,6 +673,12 @@ sub { font-size: 0.7em; }
   <p>In the audit, a not-understood pole says something about the explainer and the test, never about packing <span class="src">spec §0b</span>. The models have 4 to 7 billion parameters, and the corpus is 200 times smaller than the essay’s 10 billion tokens. The study predicts it will not reach the essay’s 90 / 7 / 2–4, and it will examine any gap on the observer’s side first <span class="src">journal 20 Oct 02:58Z</span>.</p>
 </section>
 
+<section id="across">
+  <h2>One neuron across training</h2>
+  <p>Added on 4 November. This is the raw record behind the lithium story above: one pole’s 20 strongest contexts at each of the 16 checkpoints, with the token it fired on marked. It comes straight from the harvest; no clustering model or judge touched it. It opens on the lithium neuron, L03N6372+. The token “ lithium” holds at most 1 of the top 20 through step 20,000, 11 at step 35,000, all 20 at step 60,000 and still 19 at step 320,000; at the end of training it is not in the top 50. The colored count is of one token string, not of a job as the clustering model defined it. The menu also holds the other 16 of the 17 poles whose final main job the judge could not link to their past, and 24 poles drawn at random from the rest of the 600. The chart plays through once when it comes into view; any key, or a click on it, stops it <span class="src">neurons W3 grid, contexts.jsonl at 16 steps; W5 verdict metrics.json, q2.H_MIG.poles</span>.</p>
+  <div id="nat"></div>
+</section>
+
 <section id="next">
   <h2>What happens next</h2>
   <ol class="next">
@@ -917,3 +927,5 @@ sub { font-size: 0.7em; }
 </section>
 
 </main>
+<script src="neuron_across_training/data.js"></script>
+<script src="neuron_across_training/slider.js"></script>
