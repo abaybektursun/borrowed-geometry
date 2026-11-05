@@ -1,0 +1,4 @@
+mean__u: verdict p95 0.438001, exact inverted-CDF p95 0.438001, equal True
+mean__e: verdict p95 0.451582, exact inverted-CDF p95 0.451582, equal True
+zero__u: verdict p95 0.675142, exact inverted-CDF p95 0.675142, equal True
+zero__e: verdict p95 0.324980, exact inverted-CDF p95 0.324980, equal True

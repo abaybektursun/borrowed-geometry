@@ -1,0 +1,42 @@
+===== o2_e6b: n 56 by tercile [18, 20, 18] layers 1..31 (29); falls checked 5807, max dev 0.00e+00; npz tercile mismatches []
+  mean__u  wq 0.1233 [0.0873, 0.1685]  np 0.1305 [0.0956, 0.1786]  plain 0.1496 [0.1004, 0.1991]  p95w 0.438  >0.10 0.625  terciles wq [0.0341, 0.2014, 0.1342]
+  mean__e  wq 0.0671 [0.0216, 0.1017]  np 0.0683 [0.0282, 0.1103]  plain 0.0424 [0.0303, 0.1105]  p95w 0.452  >0.10 0.375  terciles wq [0.0341, 0.1296, 0.0377]
+  zero__u  wq 0.0525 [0.0241, 0.1581]  np 0.0639 [0.0293, 0.1696]  plain 0.0494 [0.0229, 0.0744]  p95w 0.675  >0.10 0.339  terciles wq [0.0205, 0.1065, 0.0304]
+  zero__e  wq 0.0266 [0.0073, 0.0476]  np 0.0282 [0.0096, 0.0546]  plain 0.0134 [0.0049, 0.0322]  p95w 0.325  >0.10 0.196  terciles wq [0.0438, 0.0313, 0.0046]
+  side O mean__u 0.0895 [0.0512, 0.1495]; both sides 0.1040
+  own_u fall median 0.473; random/own median 0.0458; |B_t| 3412
+  cross_u B_t members {'median': 1.5, 'mean': 2.9464285714285716, 'share_pairs_with_any': 0.6428571428571429, 'by_tercile_median': [0.0, 3.0, 2.5]}; own/cross shared {'median': 1.0, 'mean': 1.0535714285714286, 'share_pairs_with_any': 0.5357142857142857, 'shared_in_B_mean': 0.7321428571428571, 'share_pairs_with_shared_B': 0.4107142857142857}; cross_u(J)==own_u(O) in 56 pairs
+===== o7_e5t4: n 56 by tercile [18, 20, 18] layers 1..31 (29); falls checked 5779, max dev 0.00e+00; npz tercile mismatches []
+  mean__u  wq 0.1276 [0.0858, 0.2204]  np 0.1511 [0.0996, 0.2347]  plain 0.1582 [0.0925, 0.2334]  p95w 0.505  >0.10 0.589  terciles wq [0.1117, 0.0951, 0.1759]
+  mean__e  wq 0.0541 [0.0167, 0.0976]  np 0.0569 [0.0222, 0.1085]  plain 0.0350 [0.0162, 0.0587]  p95w 0.417  >0.10 0.321  terciles wq [0.1117, 0.0363, 0.0144]
+  zero__u  wq 0.0489 [0.0207, 0.1337]  np 0.0598 [0.0264, 0.1500]  plain 0.0481 [0.0238, 0.0860]  p95w 0.594  >0.10 0.357  terciles wq [0.0399, 0.0778, 0.0291]
+  zero__e  wq 0.0162 [0.0025, 0.0577]  np 0.0178 [0.0039, 0.0615]  plain 0.0092 [0.0029, 0.0220]  p95w 0.349  >0.10 0.161  terciles wq [0.0366, 0.0098, 0.0022]
+  side O mean__u 0.1621 [0.0915, 0.1964]; both sides 0.1666
+  own_u fall median 0.456; random/own median 0.0396; |B_t| 3412
+  cross_u B_t members {'median': 2.0, 'mean': 2.482142857142857, 'share_pairs_with_any': 0.6428571428571429, 'by_tercile_median': [0.0, 2.5, 4.0]}; own/cross shared {'median': 0.0, 'mean': 0.875, 'share_pairs_with_any': 0.42857142857142855, 'shared_in_B_mean': 0.35714285714285715, 'share_pairs_with_shared_B': 0.23214285714285715}; cross_u(J)==own_u(O) in 56 pairs
+===== g4_e1b: n 56 by tercile [18, 20, 18] layers 1..33 (32); falls checked 6083, max dev 0.00e+00; npz tercile mismatches []
+  mean__u  wq 0.0042 [-0.0257, 0.0414]  np 0.0121 [-0.0181, 0.0443]  plain 0.0030 [-0.0294, 0.0175]  p95w 0.235  >0.10 0.179  terciles wq [-0.0084, -0.0294, 0.0504]
+  mean__e  wq -0.0008 [-0.0034, 0.0049]  np -0.0005 [-0.0030, 0.0054]  plain 0.0015 [-0.0042, 0.0050]  p95w 0.060  >0.10 0.018  terciles wq [0.0024, 0.0007, -0.0054]
+  zero__u  wq -0.0897 [-0.2619, 0.0111]  np -0.0623 [-0.2282, 0.0197]  plain -0.0461 [-0.1804, 0.0174]  p95w 0.711  >0.10 0.196  terciles wq [-0.1722, -0.0276, -0.0693]
+  zero__e  wq -0.0014 [-0.0044, 0.0044]  np -0.0002 [-0.0035, 0.0061]  plain -0.0004 [-0.0027, 0.0033]  p95w 0.065  >0.10 0.018  terciles wq [-0.0007, -0.0024, -0.0012]
+  side O mean__u 0.0035 [-0.0247, 0.0401]; both sides 0.0050
+  own_u fall median 0.528; random/own median 0.0176; |B_t| 3379
+  cross_u B_t members {'median': 6.0, 'mean': 6.535714285714286, 'share_pairs_with_any': 0.9821428571428571, 'by_tercile_median': [6.0, 5.0, 9.5]}; own/cross shared {'median': 1.0, 'mean': 1.4642857142857142, 'share_pairs_with_any': 0.625, 'shared_in_B_mean': 1.4107142857142858, 'share_pairs_with_shared_B': 0.6071428571428571}; cross_u(J)==own_u(O) in 56 pairs
+===== q4b_e1b: n 56 by tercile [18, 20, 18] layers 1..35 (31); falls checked 5530, max dev 0.00e+00; npz tercile mismatches []
+  mean__u  wq 0.0033 [-0.0008, 0.0079]  np 0.0041 [-0.0002, 0.0101]  plain 0.0043 [0.0013, 0.0062]  p95w 0.158  >0.10 0.054  terciles wq [0.0046, 0.0029, 0.0023]
+  mean__e  wq 0.0009 [-0.0023, 0.0061]  np 0.0019 [-0.0015, 0.0080]  plain 0.0026 [-0.0004, 0.0052]  p95w 0.158  >0.10 0.054  terciles wq [0.0046, -0.0014, -0.0004]
+  zero__u  wq -0.0014 [-0.0042, 0.0050]  np -0.0002 [-0.0033, 0.0059]  plain 0.0014 [-0.0040, 0.0055]  p95w 0.161  >0.10 0.054  terciles wq [0.0038, -0.0079, 0.0]
+  zero__e  wq -0.0015 [-0.0043, 0.0044]  np -0.0006 [-0.0035, 0.0053]  plain 0.0012 [-0.0045, 0.0048]  p95w 0.161  >0.10 0.054  terciles wq [0.0038, -0.0079, -0.0003]
+  side O mean__u -0.0018 [-0.0039, 0.0060]; both sides 0.0011
+  own_u fall median 0.663; random/own median 0.0028; |B_t| 3405
+  cross_u B_t members {'median': 0.0, 'mean': 1.1785714285714286, 'share_pairs_with_any': 0.2857142857142857, 'by_tercile_median': [0.0, 0.0, 2.0]}; own/cross shared {'median': 0.0, 'mean': 0.39285714285714285, 'share_pairs_with_any': 0.17857142857142858, 'shared_in_B_mean': 0.0, 'share_pairs_with_shared_B': 0.0}; cross_u(J)==own_u(O) in 56 pairs
+===== o7_e1: n 56 by tercile [18, 20, 18] layers 5..26 (3); falls checked 5753, max dev 0.00e+00; npz tercile mismatches []
+  mean__u  wq 0.1630 [0.1094, 0.2200]  np 0.1768 [0.1185, 0.2250]  plain 0.1298 [0.1024, 0.2149]  p95w 0.468  >0.10 0.661  terciles wq [0.0387, 0.247, 0.2032]
+  mean__e  wq 0.0666 [0.0338, 0.0885]  np 0.0697 [0.0410, 0.0948]  plain 0.0633 [0.0407, 0.1008]  p95w 0.384  >0.10 0.393  terciles wq [0.0387, 0.1003, 0.0607]
+  zero__u  wq 0.0937 [0.0402, 0.1835]  np 0.0985 [0.0613, 0.1874]  plain 0.0440 [0.0103, 0.1045]  p95w 0.661  >0.10 0.393  terciles wq [-0.0035, 0.226, 0.0586]
+  zero__e  wq 0.0074 [-0.0019, 0.0321]  np 0.0146 [0.0002, 0.0358]  plain 0.0085 [0.0033, 0.0215]  p95w 0.210  >0.10 0.161  terciles wq [-0.0035, 0.0215, 0.0043]
+  side O mean__u 0.1462 [0.1080, 0.1827]; both sides 0.1362
+  own_u fall median 0.474; random/own median 0.0494; |B_t| 3412
+  cross_u B_t members {'median': 1.0, 'mean': 2.4107142857142856, 'share_pairs_with_any': 0.5892857142857143, 'by_tercile_median': [0.0, 4.0, 3.5]}; own/cross shared {'median': 0.5, 'mean': 1.2857142857142858, 'share_pairs_with_any': 0.5, 'shared_in_B_mean': 0.5535714285714286, 'share_pairs_with_shared_B': 0.23214285714285715}; cross_u(J)==own_u(O) in 56 pairs
+o2 leave-one-tercile-out (wq): {'without_tercile_0': 0.16783295717876326, 'without_tercile_1': 0.08418026359294674, 'without_tercile_2': 0.11778108398601035}
+verdict reading: {'value': 0.12326476825257343, 'lo': 0.0872831817685625, 'hi': 0.16851650655413403, 'n': 56}
