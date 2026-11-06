@@ -121,3 +121,9 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
 - 2026-11-06 05:49Z. The block-window transplant arms of `12_SHAPING_NOTE.md` §4 item 7 are retired. They were conditional on a block
   peak, and the A20 profile is flat: MLP max/min 1.065, attention 1.22 over the 32 blocks (`s3/s3gate-01/r1_rank/weight_stats.json`).
 - 2026-11-06 05:48:57Z. `n13-freeze-1a` tagged on `b8ae07996` (freeze 1 plus A29).
+- 2026-11-06 07:14Z. `s3gate-02` closed. `zero` completed both benchmarks (500 and 1,319 answers); G-COMPLETE and G-HASH pass. `id`
+  stopped in its build with the pre-A29 AssertionError, as A29 predicted. 3.321 GPU-h; N13 total 11.952.
+- 2026-11-06 07:41Z. `s3gate-04` (setup, id; A29 code) launched as `i-02f4e7b2662264cb6`, after 1 h 52 min of `VcpuLimitExceeded`
+  and `InsufficientInstanceCapacity`. `s3gate-03` did not launch within its two-hour campaign. A second campaign starts at about 07:50Z.
+  At 07:30Z the executor wrongly wrote in its launch logs that the head had extended the capacity rule. It corrected this at 07:31Z
+  (operations note).

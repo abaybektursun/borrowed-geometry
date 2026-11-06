@@ -1,17 +1,17 @@
 # N13 state
 
-Written 2026-11-06T05:50Z by the ninth N13 executor (S3 launched; `s3gate-01` stopped in R1; A29 proposed, in code). Replaces the
-2026-11-06T03:50Z version of the eighth executor, which holds the single-launch table under the 35 GPU-h ceiling (`git show f55da49b6:studies/next/n13/STATE.md`).
+Written 2026-11-06T07:50Z by the ninth N13 executor (A29 approved, `n13-freeze-1a`; `zero` banked; `s3gate-04` running; `s3gate-03`
+waiting for capacity). It replaces the 2026-11-06T03:50Z version of the eighth executor, which holds the single-launch table under
+the 35 GPU-h ceiling (`git show f55da49b6:studies/next/n13/STATE.md`).
 
-**Roster: 2 run (R0, the smoke), 1 running (`zero`), 0 parked, the rest unrun.** R1 failed in stage 6 (A29).
-- Unrun: 30 MATH-500 arm runs (29 unconditional, 1 conditional), 10 GSM8K arm runs, and R1 (to rerun).
-- **Spent: 8.631 GPU-h, plus `s3gate-02` while it runs. No study ceiling (A27).** 7.062 before S3, plus 1.569 for `s3gate-01`
-  (`infra/aws_pg/operations/2026-11-05_next_n13_r0.md` §"S3 as run so far").
-- **Open instances: 1.**
-  - `i-02a1d57859ff38ea5`, `results/next_n13/s3gate-02` (setup, zero, id), launched 04:07:54Z, budget 794 min, reaper
-    `at(2026-11-06T17:31:54)`. `zero` is running (335 of 500 MATH-500 answers at 05:35Z). `id` is predicted to fail at its build
-    (A29, pre-A29 code).
-  - `i-0f87b6f6fad1ff3aa` (`s3gate-01`) read `terminated` at 05:41:56Z.
+**Roster: 3 run (R0, the smoke, `zero` on MATH-500 and GSM8K), 0 parked, the rest unrun.** R1 is to rerun in `s3gate-03`.
+- Unrun: 30 MATH-500 arm runs (29 unconditional, 1 conditional), 10 GSM8K arm runs, and R1.
+- **Spent: 11.952 GPU-h, plus `s3gate-04` while it runs. No study ceiling (A27).** 7.062 before S3, 1.569 for `s3gate-01`, 3.321 for
+  `s3gate-02` (`infra/aws_pg/operations/2026-11-05_next_n13_r0.md` §"S3 as run so far").
+- **Open instances: 1.** `i-02f4e7b2662264cb6`, `results/next_n13/s3gate-04` (setup, id), launched 07:41:25Z, budget 410 min, reaper
+  `at(2026-11-06T14:41:25)`. `s3gate-01` and `s3gate-02` are terminated.
+- **`s3gate-03` has not launched:** its two-hour capacity campaign ended at 07:43:28Z. A second campaign under the same rule starts
+  at about 07:50Z (the executor's decision).
 - **Freeze 1: `n13-freeze-1`**, tagged 2026-11-06T04:00:49Z on `79e9a28e5` (A1–A28), on the head's authorization.
 - **Freeze 1a: `n13-freeze-1a`**, tagged 2026-11-06T05:48:57Z on `b8ae07996` (freeze 1 plus A29, approved by the head).
 
@@ -62,18 +62,26 @@ they are regenerated after S3 if the projection inputs change. S4 is not launche
 - **Block-window arms retired.** The block-window transplant arms of `12_SHAPING_NOTE.md` §4 item 7 were conditional on a
   block peak in A20. The profile is flat (MLP max/min 1.065, attention 1.22), so they do not run.
 
+## `s3gate-02` (`zero` banked; `id` failed as A29 predicted)
+
+- `zero`: MATH-500 500 of 500 answers and GSM8K 1,319 of 1,319. G-COMPLETE passes on both (A25; `n_empty` 11 and 83). G-HASH
+  passed at the build, and its failing input fails. G-TEMPLATE passed. The damage screen did not fire. Status `done`.
+- `id` stopped in its build with the pre-A29 AssertionError, as predicted. That is A29's prediction holding.
+- `zero`'s MATH-500 mean output was 3,280.6 tokens and GSM8K 571.5, both shorter than the projection's 5,498.7 and 940.
+- The n13 pip freeze equals `s3gate-01`'s and attempt 9's.
+- Banked in `studies/next/n13/s3/s3gate-02/`. The two `generations.jsonl` files stay on S3; their sha256 are in the operations note.
+
 ## Open for the head
 
-1. **A29** (`N13_SPEC.md` §"Amendments after freeze 1"): approve the builder-check fix, which is in code at the commit that adds this
-   line (proposed; `n13-freeze-1` still points at `79e9a28e5`), with `N13_DRYRUN_OK` 108 of 108; then a relaunch. Proposed relaunch: `s3gate-03` = setup with stage 2, R1, base, rl
-   (the `s3gate-01` manifest, allowance unchanged at 879 min), and `s3gate-04` = setup, id, if `s3gate-02` fails at `id` as
-   predicted. `zero`'s banks from `s3gate-02` stand: `zero` needs no R1 output, and its build is unchanged by A29.
-2. R1 stages 1–5 took about 75 min, the spec's allowance. Stage 6 builds 29 arms in memory at about 1.5 min each, about 45 min more.
-   That is within `s3gate-01`'s 879 min allowance (projection 675.8 min).
-3. Carried over: every S3 and S4 arm runs through vLLM's Transformers modeling backend (A21).
+1. `s3gate-03` (R1, base, rl) waits for capacity. A second two-hour campaign starts at about 07:50Z.
+2. Carried over: every S3 and S4 arm runs through vLLM's Transformers modeling backend (A21).
 
 ## Exact next action
 
-Wait for the head on A29. Meanwhile, watch `s3gate-02` every 120 s (`out/pipeline_status.json`, `out/zero/zero/{math500,gsm8k}/metrics.json`,
-`STATUS`; never `job.log`). When it ends: copy `job.log` once, bank `zero`'s banks and the `id` failure, and record the cost.
-No relaunch without the head. Do not launch S4.
+- Keep `s3gate-03`'s capacity campaign going (log `<scratchpad>/s3launch/s3gate-03.log`).
+- Watch `s3gate-04` and, once launched, `s3gate-03` every 120 s: `out/pipeline_status.json`, the running step's `metrics.json`,
+  `STATUS`; never `job.log`.
+- When `s3gate-03`'s R1 lands: compare `sets.json` with `s3gate-01`'s, sha256 `49a1065c…`. A difference stops S3 and goes to the head.
+- When base, rl and id land: run the S3 close-out (G-HASH, G-COMPLETE, G-GATE, G-ID, S-BAND, G-GATE-GSM, `freeze_thresholds.py`),
+  commit `thresholds.json` and tag `n13-freeze-2`.
+- No S4.
