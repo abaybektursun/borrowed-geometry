@@ -29,7 +29,7 @@ manifest); Hugging Face (the refs of `allenai/Olmo-3-1025-7B`, the `config.json`
 |---|---|
 | status | FROZEN at freeze 1. The head's review (2026-11-06 15:20Z) accepted the draft as written, nothing changed. The dry run was rerun on the tagged code 15:17:53Z–15:22:46Z: `N22_DRYRUN_OK`, 100 checks, 0 failed (`studies/next/n22/offline_gate/dryrun_freeze1.log`); `dryrun_summary.json` equal as JSON to the draft's; four CHECK lines differ only in values drawn without a seed or in elapsed seconds, all PASS. |
 | freeze 1 | an annotated tag `n22-freeze-1` holding this spec, `infra/pg/n22.py`, `infra/aws_pg/jobs/n22_score.py`, `infra/aws_pg/jobs/n22_dryrun.py`, the step files, `studies/next/n22/items.json` (sha256 `dbf0b225…`, registered as `n22_score.ITEMS_SHA`), `studies/next/n22/offline_gate/gate_sides.py`, `studies/next/n22/samples/raw_examples.py`. **Made**: tag `n22-freeze-1` (tag object `a877b3390`) on commit `76fde0751db99a00fd0ad2a96142dab19ee93695`, 2026-11-06T15:23:29Z. |
-| freeze 2 | after L1, from the freeze half only (§6.1): `studies/next/n22/thresholds.json`, tag `n22-freeze-2`. |
+| freeze 2 | after L1, from the freeze half only (§6.1): `studies/next/n22/thresholds.json`, tag `n22-freeze-2`. **Made**: tag `n22-freeze-2` (tag object `8da8b5881`) on commit `a083b357fe550793904e85347365bd2df3dd2144`, 2026-11-06T18:00:44Z. Go/no-go **NO-GO**: 7 of 1,200 answered at T_15 (needs 100), the interchange control not run (needs 50 answered per half). The T_15 verdict ran once at 18:00:50Z (`studies/next/n22/verdict_n22_t15.json`). L2 and L3 are not launched; the study ends here (§3.3). |
 | freeze 3 | after L3, from the freeze halves of the L3 points (§6.1): `studies/next/n22/thresholds_stage2.json`, tag `n22-freeze-3`. |
 | parents | `studies/next/09_PLAN.md` card J10; `studies/next/03_IDEAS.md` N22, N25; `studies/next/01_JLENS.md` §1, §5, §7 Seeds 1, 5, 6; `studies/next/06_CRITIC.md` Part 3; `studies/next/05_SCORING.md` rows N22, N25 and the revision; `studies/next/12_SHAPING_NOTE.md` §4 items 4–6 |
 | method | repo `CLAUDE.md`; the `research-spec` skill; the format of `N12_SPEC.md` and `M1_SPEC.md`; M2's amendment A5 for the offline gate; the six lessons of the head's brief (§0.2) |
@@ -751,23 +751,25 @@ opens this file before any number (S3).
 
 ## 12. Prediction grid (filled at unblinding, whatever the result)
 
+T_15 filled 2026-11-06T18:01Z from `studies/next/n22/verdict_n22_t15.json` (the verdict run once after tag `n22-freeze-2`); where the verdict holds no value the row names the file that does or says why none exists.
+
 | row | quantity | prior | value (T_15) | label | later points |
 |---|---|---|---|---|---|
-| 1 | answered at T_15 (of 1,200); freeze, test | ≥ 100 at 0.80 | | | per point from L2 |
-| 2 | the interchange control at the embedding (freeze): I_IC − I_RAND_IC, I_IC − I_IC,x | fires 0.75 | | GO / NO-GO | |
-| 3 | delta_read; ℓ1, ℓ2, ℓm; the matched net readout | — | | matched / no matched layer | |
-| 4 | readout s1, s2 at ℓ1, ℓ2 (test): net share | PRESENT 0.50, 0.35 | | | |
-| 5 | READOUT_SINK s1, s2 | 0.30 | | | |
-| 6 | LENS_M: I, I − RAND_M, I − shuffle | SLOT_DEPENDENT 0.20 | | H_slot | |
-| 7 | LENS_M − ANS_M | — | | above answer substitution? | |
-| 8 | LENS_U: I and both differences | 0.25 | | | |
-| 9 | DOM_M: I and both differences; the DoM guard | 0.35 | | | |
-| 10 | PC-ANS freeze, test | fires | | | |
-| 11 | the ceiling: test-half I_IC at the embedding | — | | | |
-| 12 | double flips, top-1 = v, exact-target margin per arm | — | | | |
-| 13 | H_order | see §1.4 | — | | the interval |
-| 14 | N25: H_arch, H_sink, H_form per statistic; the massive formation point | LEARNED 0.70 | | | |
-| 15 | the probes: MLP gain over linear, against the permuted gain, at ℓ1, ℓ2, ℓm | — | | | |
+| 1 | answered at T_15 (of 1,200); freeze, test | ≥ 100 at 0.80 | 7 of 1,200: freeze 2, test 5 (`verdict_n22_t15.json` → `15.n_answered`) | below 100 and below N_MIN 50 per half | L2 not launched (NO-GO) |
+| 2 | the interchange control at the embedding (freeze): I_IC − I_RAND_IC, I_IC − I_IC,x | fires 0.75 | not in the verdict; not run (fewer than 50 answered per half); the go/no-go is `thresholds.json` → `points.15.go_nogo.go` = false | NO-GO | — |
+| 3 | delta_read; ℓ1, ℓ2, ℓm; the matched net readout | — | delta_read 0.5, ℓ1 = 0, ℓ2 = 25 (`verdict_n22_t15.json` → `15.readout.*.delta`, `.layer`; set by 2 answered freeze items); ℓm = 0 and matched net readout 0.0 are in `thresholds.json`, not the verdict | no matched layer (`thresholds.json`) | — |
+| 4 | readout s1, s2 at ℓ1, ℓ2 (test): net share | PRESENT 0.50, 0.35 | s1 at block 0: hit 0.0, partner 0.0, net 0.0 (n 5); s2 at block 25: hit 0.2, partner 0.0, net 0.2 (n 5) (`verdict_n22_t15.json` → `15.readout`) | s1 NOT_PRESENT, s2 NOT_PRESENT | — |
+| 5 | READOUT_SINK s1, s2 | 0.30 | projected-lens net: s1 0.0, s2 0.2 (equal to the full lens's) | s1 READOUT_SURVIVES, s2 READOUT_SURVIVES (on 5 items, delta_read 0.5) | — |
+| 6 | LENS_M: I, I − RAND_M, I − shuffle | SLOT_DEPENDENT 0.20 | NOT_RUN: no edits at this point (`verdict_n22_t15.json` → `15.slot`) | H_slot not labelled | — |
+| 7 | LENS_M − ANS_M | — | NOT_RUN: no edits at this point (`verdict_n22_t15.json` → `15.slot`) | — | — |
+| 8 | LENS_U: I and both differences | 0.25 | NOT_RUN: no edits at this point (`verdict_n22_t15.json` → `15.slot`) | not labelled | — |
+| 9 | DOM_M: I and both differences; the DoM guard | 0.35 | NOT_RUN: no edits at this point (`verdict_n22_t15.json` → `15.slot`); the DoM guard (`thresholds.json`): answer not readable at ℓm (net 0.0) | not labelled | — |
+| 10 | PC-ANS freeze, test | fires | not computed: no edit records on either half | — | — |
+| 11 | the ceiling: test-half I_IC at the embedding | — | not computed: no interchange records | — | — |
+| 12 | double flips, top-1 = v, exact-target margin per arm | — | NOT_RUN: no edits at this point (`verdict_n22_t15.json` → `15.slot`) | — | — |
+| 13 | H_order | see §1.4 | — | NOT_RUN (no dating arm: no arm was scored at T_15) | L3 not launched |
+| 14 | N25: H_arch, H_sink, H_form per statistic; the massive formation point | LEARNED 0.70 | not in the verdict: the N25 labels need T_0's lens (L3), not launched; T_15's statistics are reported in `banks/l1-01/n22/t15/n25.json` | not labelled | — |
+| 15 | the probes: MLP gain over linear, against the permuted gain, at ℓ1, ℓ2, ℓm | — | not in the verdict; reported in `banks/l1-01/n22/t15/probes.json` | — | — |
 
 ---
 

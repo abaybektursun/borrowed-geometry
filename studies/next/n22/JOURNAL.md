@@ -100,3 +100,21 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n22_score.md`.
   (0.0 ≤ 0.5). DoM guard: answer net readout at ℓm 0.0, not readable. PC-ANS and the interchange control: not
   computed (no edit records). **Go/no-go: NO-GO** — 7 answered of 1,200 (needs 100) and the interchange control did not
   run (needs 50 answered per half). L2 and L3 are not launched (spec §3.3).
+- 2026-11-06T18:00:44Z Commit `a083b357f` (banks, `thresholds.json`, raw examples, this journal, the operations note);
+  annotated tag `n22-freeze-2` (tag object `8da8b5881`) on it. The test-half rows are opened only after this.
+- 2026-11-06T18:00:50Z **The T_15 verdict, run once** (`n22 verdict` → `verdict_n22_t15.json`; the brief's file name,
+  where spec §9.5 S3 wrote `verdict_t15.json`): on the 5 answered test items, readout s1 at block 0 hit 0.0 against
+  the partner's 0.0 (net 0.0), s2 at block 25 hit 0.2 against 0.0 (net 0.2), both **NOT_PRESENT** under delta_read 0.5;
+  the projected lens gives the same nets, so both **READOUT_SURVIVES**. **Slot labels: "NOT_RUN: no edits at this
+  point"**: H_slot (LENS_M), the depth reading (LENS_U), DOM_M, H_answer, H_inject, H_outside, PC-ANS and the ceiling
+  have no records to score. H_order NOT_RUN. N25's labels need T_0 (L3) and are not computed. Spec §12's T_15 rows
+  filled from the verdict, naming `thresholds.json` where the verdict holds no value.
+- 2026-11-06T18:01Z Reading, plain: OLMo-3 7B at the last stage-1 checkpoint answers 7 of 1,200 three-step expressions
+  "(a + b) * c + d =" without chain of thought (0.58 %), against a prior of 0.80 for at least 100. The registered
+  NO-GO branch fires: the slot test had no answered items to edit. The study ends at T_15 as §3.3 says; L2 and L3 are
+  the head's decision only if the card is changed (for example a simpler expression or chain of thought), which this
+  run does not decide.
+- Not verified, said plainly: no fp32 identity pair ran (I-FWD, I-EDIT, G-IC-ID all sit after the N_MIN check), so
+  the fp32 forward's noise floor at T_15 is not measured; the interchange control never ran, so whether this harness
+  moves the answer was not shown; the lens top-10 at the bands for the raw examples needs residuals the job does not
+  bank; the GPU memory peak was not recorded.
