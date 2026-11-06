@@ -64,7 +64,7 @@ def cute_tsv(dest: pathlib.Path) -> None:
     dest.mkdir()
     for path in sorted((repo / "data").glob("*.tsv")):
         shutil.copyfile(path, dest / path.name)
-    assert len(list(dest.iterdir())) == 22, "CUTE TSV count"
+    assert len(list(dest.iterdir())) == 21, "CUTE TSV count"
 
 
 def hub_inputs(a) -> dict:
