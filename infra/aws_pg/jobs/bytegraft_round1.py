@@ -56,13 +56,28 @@ def published_reads(job) -> dict:
     """Item 1: `fold` and `decode` on published words for S and F, on the same 12 tasks."""
     folder = job.round_file("published")
     items = I.load_set(job.bank_dir / "published.jsonl")
-    out = {"rows": {}}
-    for name, key, state in (("S", "stage1_1b", job.s), ("F", "final_1b", job.f)):
-        rows, totals = job.read(items, state, f"published_{name}", folder)
-        out["rows"][name] = rows
+    out = {}
+    for name, state in (("S", job.s), ("F", job.f)):
+        _, totals = job.read(items, state, f"published_{name}", folder)
         out[f"decode_{name}"] = totals["C"]
-        out[f"fold_{name}"] = job.fold_published(key, folder / f"fold_{name}")
+        rows_ffold, totals_ffold = Z.score_set(lib._use(state), job.tok, items, Z.ffold)
+        rows_fold = job.reader().published()
+        J.write_rows(rows_fold, folder / f"items_fold_{name}.parquet")
+        out[f"fold_{name}"] = float(np.mean([100.0 * np.mean([r["correct"] for r in rows_fold if r["task"] == t]) for t in sorted({r["task"] for r in rows_fold})]))
+        out[f"ffold_{name}"] = totals_ffold["C"]
+        out[f"fold_agree_{name}"] = fold_agreement(rows_fold, rows_ffold)
     return out
+
+
+def fold_agreement(fold: list, ffold: list) -> float:
+    """Share of items where OLMES and our own folded read agree, matched by order within each task (NOTES_core's open check)."""
+    same, total = 0, 0
+    for t in sorted({r["task"] for r in ffold}):
+        left, right = [r for r in fold if r["task"] == t], [r for r in ffold if r["task"] == t]
+        assert len(left) == len(right), f"{t}: {len(left)} OLMES documents against {len(right)} items"
+        same += sum(bool(a["correct"]) == bool(b["correct"]) for a, b in zip(left, right))
+        total += len(left)
+    return same / total
 
 
 def swap_cand(job, name: str, state: dict) -> Cand:
@@ -103,7 +118,9 @@ def alpha_line(job, name: str, parts) -> dict:
 
 def scalar(job) -> dict:
     """§3.5: every candidate on `dev`, the best read on `check`. Its gain prints beside every entry."""
-    lib._use(job.s)
+    done = job.existing("R1.scalar")
+    if done:
+        return done
     reads = []
     for c in A.scalar_candidates(job.s, job.dev):
         reads.append({**{k: c[k] for k in ("tensor", "flat", "sign", "dose")}, "C_dev": job.dev_score(c["patch"]), "patch": c["patch"]})
@@ -115,11 +132,17 @@ def scalar(job) -> dict:
 
 def row_reference(job) -> dict:
     """§3.5 `row`, one fit on the rows of the four bytes together."""
+    done = job.existing("R1.row")
+    if done:
+        return done
     patch, record = A.reset_fit(A.row_support(job.shapes), job.fit_cfg())
     return job.bank(Cand("R1.row", ["row", "fit"], ["gradient"], "gradient:row", patch=patch, cap=patch.size(), record=record, config={"bytes": A.ROW_BYTES.decode()}))
 
 
 def gains_reference(job, cap: int, name: str, cfg: dict) -> dict:
+    done = job.existing(f"R1.gains.{name}")
+    if done:
+        return done
     patch, record = A.gains_only(job.shapes, cap, job.dev, cfg)
     return job.bank(Cand(f"R1.gains.{name}", ["gains", "fit"], ["gradient"], "gradient:gains", patch=patch, cap=cap, record=record))
 
@@ -232,6 +255,7 @@ def stage_a(job) -> None:
     gap = f["G_check"]
     pair = Z.bootstrap_pair(job.rows_check["R1.F"], job.rows_check["R1.S"], R.BOOT_DRAWS, R.BOOT_SEED)
     pub = published_reads(job)
+    job.dump(published=pub)
     gap_p = pub["decode_F"] - pub["decode_S"]
     route = R.gap_route(gap_p, gap, pair["se"])
     job.dump(gap=route)
@@ -260,7 +284,7 @@ def stage_a(job) -> None:
     identity = swap["rows"]["empty"]["G_check"]
     three = {"S": s["C_check"], "F": f["C_check"], "positive_control": gap > 2 * pair["se"], "identity": identity}
     verdict = "OK" if three["positive_control"] and identity == 0 else "CANCELLED"
-    out = {"gap": route, "pair": pair, "drift": drift, "published": {k: v for k, v in pub.items() if k != "rows"}, "parts": parts, "alpha_all": line_all, "alpha_body": line_body,
+    out = {"gap": route, "pair": pair, "drift": drift, "published": pub, "parts": parts, "alpha_all": line_all, "alpha_body": line_body,
            "scalar": scalar_row["G_check"], "row": row_row["G_check"], "gains": gains_row["G_check"], "forced": forced, "disagreement": d, "s50": read,
            "extended": extended, "skipped": skipped, "table": table, "rates": rates(job), "kl_line": kl_line(job), "readout": {**three, "verdict": verdict},
            "stage_b_rungs": R.stage_b_rungs(read["S50"], job.ladder)}
@@ -288,6 +312,10 @@ def fit_rows(job, rung: int, rank: A.Rankings, cfg: dict) -> dict:
     """Reset on each selector, and the masked fit with no Δ, at one rung."""
     out = {}
     for selector in A.SELECTORS:
+        entry = f"R1.reset.{selector}.{rung}"
+        if job.existing(entry):
+            out[selector] = job.existing(entry)
+            continue
         if selector == "svd":
             begin = rank.keep("svd", rung)
             if begin is None:
@@ -298,9 +326,11 @@ def fit_rows(job, rung: int, rank: A.Rankings, cfg: dict) -> dict:
             if support is None:
                 continue
             patch, record = A.reset_fit(support, cfg)
-        out[selector] = job.bank(Cand(f"R1.reset.{selector}.{rung}", [FIT_CHAIN[selector], "reset", "fit"], ["gradient"], f"gradient:{selector}", patch=patch, cap=rung, record=record))
+        out[selector] = job.bank(Cand(entry, [FIT_CHAIN[selector], "reset", "fit"], ["gradient"], f"gradient:{selector}", patch=patch, cap=rung, record=record))
     support = rank.support("gnorm", rung)
-    if support is not None:
+    if job.existing(f"R1.nodelta.{rung}"):
+        out["gnorm"] = job.existing(f"R1.nodelta.{rung}")
+    elif support is not None:
         patch, record = A.reset_fit(support, cfg)
         out["gnorm"] = job.bank(Cand(f"R1.nodelta.{rung}", ["rank:gnorm", "fit"], ["gradient"], "gradient:gnorm", patch=patch, cap=rung, record=record))
     return out
@@ -316,7 +346,7 @@ def fprime(job, rungs: list) -> dict:
     record = A.dense_fit(model, lib._fit_rows("d_c", B.cute_style_row), {"seed": job.a.seed, **job.overrides})
     state = M.state_of(model)
     lib._loaded = None
-    save_file({k: v.contiguous() for k, v in state.items()}, job.round_file("fprime.safetensors"))
+    save_file({k: v.contiguous() for k, v in state.items()}, job.out / "fprime.safetensors")
     row = job.bank(Cand("R1.fprime", ["fprime"], ["gradient"], "gradient:fprime", state=state, N=A.all_entries(job.s), record=record))
     rows = lib.rank_delta("norm", job.rungs[-1] // A.neuron_size(job.shapes), donor=state)
     out = {"state": row}

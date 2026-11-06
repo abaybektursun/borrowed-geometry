@@ -69,7 +69,7 @@ def add_run(job, r: dict) -> dict:
     tools = sorted({*patch.op_tools()})
     fields = {"round": r.get("entry_round", job.round), "kernel_s": meter["seconds"], "tokens": meter.get("turns", 0), "dollars": meter.get("dollars", 0.0),
               "block": r.get("block"), "from_s": r.get("from_s", False), "hinted": r.get("hinted", False), "side": r.get("side")}
-    script = folder.parent / "run.json"
+    script = folder / "run.json"
     if script.exists():         # a class N run: its recipe's hash decides its class
         meta = json.loads(script.read_text())
         fields.update(recipe_method=meta["method"], recipe_blob=meta["recipe_blob"], kernel_s=None)

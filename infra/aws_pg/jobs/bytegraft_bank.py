@@ -121,7 +121,7 @@ class Job:
         self.ladder = sorted(set(LADDER) | set(self.rungs)) if a.rungs else LADDER
         self.pull()
         self.boot()
-        self.memo: dict = {}       # state root to board row, so a repeated state is one read
+        self.memo = {r["state_root"]: r for r in W.entries(self.root) if r["round"] == round_k}    # a repeated state is one read
         self.units: dict = {}
         self.rows_check: dict = {}
         self.base = None           # S's reads, once banked
@@ -188,12 +188,22 @@ class Job:
         gpu = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
         return {"python": platform.python_version(), "versions": versions, "gpu": gpu, "arms_blob": self.blob, "season": self.a.season}
 
-    def patch_of(self, entry: str) -> M.Patch:
-        """A parent's patch from the board. Only that entry's folder comes down."""
+    def folder_of(self, entry: str) -> pathlib.Path:
+        """An entry's folder. Only entries a job needs come down from the board."""
         folder = self.root / "archive" / entry
-        if self.a.board_s3 and not (folder / "patch.json").exists():
+        if self.a.board_s3 and not folder.exists():
             s3("sync", f"{self.a.board_s3.rstrip('/')}/archive/{entry}/", str(folder))
-        return M.Patch.read(folder)
+        return folder
+
+    def patch_of(self, entry: str) -> M.Patch:
+        return M.Patch.read(self.folder_of(entry))
+
+    def existing(self, entry: str):
+        """The board row of an entry an earlier attempt read, with its rows, or None. A relaunch skips the fit too."""
+        row = self.board_rows().get(entry)
+        if row:
+            self.ensure_rows(entry)
+        return row
 
     # --- reads -------------------------------------------------------------------------------------------------------
     def count(self, label: str, n: int, t0: float) -> None:
@@ -260,26 +270,22 @@ class Job:
     def board_rows(self) -> dict:
         return {r["id"]: r for r in W.entries(self.root)}
 
-    def units_of(self) -> dict:
-        """D_c ids to the quoted strings of each document, for `in_fit`."""
+    def fit_units(self, ids: set) -> set:
+        """The quoted strings of the D_c documents in `ids`, for `in_fit`, each also with its spaces out."""
         if not self.units:
-            for line in pathlib.Path(lib.cfg["d_c"]).read_text(encoding="utf-8").splitlines():
-                row = json.loads(line)
-                found = re.findall(r'" (.*?) "', row["text"])
-                self.units[row["id"]] = set(found) | {x.replace(" ", "") for x in found}
-        return self.units
+            self.units = {r["id"]: r["ids"] for r in lib._fit_rows("d_c", B.cute_style_row)}
+        out: set = set()
+        for i in ids & self.units.keys():
+            text = bytes(x - Z.OFFSET for x in self.units[i][1:]).decode("utf-8", errors="ignore")
+            found = re.findall(r'" (.*?) "', text)
+            out |= set(found) | {x.replace(" ", "") for x in found}
+        return out
 
     def ensure_rows(self, *ids) -> None:
         """Item-level `check` rows of entries banked in an earlier stage."""
         for i in ids:
             if i not in self.rows_check:
-                self.rows_check[i] = load_rows(self.root / "archive" / i / "items_check.parquet")
-
-    def fold_published(self, key: str, out_dir) -> float:
-        """Percent correct on published CUTE by the OLMES path, in its own subprocess."""
-        if self.a.core != "real":
-            return lib.core.fold_published(key)
-        return 100.0 * Z.fold_published(key, ["cute"], out_dir)["cute"]["greedy_acc"]
+                self.rows_check[i] = load_rows(self.folder_of(i) / "items_check.parquet")
 
     def lineage_ids(self, c: Cand) -> set:
         ids = set(c.record.get("data_ids", []))
@@ -290,19 +296,17 @@ class Job:
         return ids
 
     def flag_in_fit(self, rows: list, ids: set) -> None:
-        units = self.units_of()
-        seen = set().union(*[units.get(i, set()) for i in ids]) if ids else set()
+        seen = self.fit_units(ids) if ids else set()
         for r in rows:
             r["in_fit"] = int(str(r["unit"]) in seen)
 
     def bank(self, c: Cand, reread: bool = False) -> dict:
         """Reads one candidate and writes every level of §6 inside the loop. A repeated state returns the row that holds it, and a
         board row from an earlier attempt is reused, so a relaunch costs no read."""
-        done = self.board_rows()
-        if c.id in done:
-            self.rows_check[c.id] = load_rows(self.root / "archive" / c.id / "items_check.parquet")
-            self.base = self.base or base_of(done[c.id])
-            return done[c.id]
+        done = self.existing(c.id)
+        if done:
+            self.base = self.base or base_of(done)
+            return done
         t0 = time.time()
         state = c.state if c.state is not None else M.apply(self.s, c.patch)
         root = M.state_root(state)
@@ -312,7 +316,7 @@ class Job:
         folder.mkdir(parents=True, exist_ok=True)
         n = c.N
         if c.patch is not None:
-            n = M.validate(c.patch, self.shapes, max(c.cap or 0, c.patch.size()))
+            n = M.validate(c.patch, self.shapes, c.patch.size() if c.cap is None else c.cap)
             c.patch.write(folder)
         ids = self.lineage_ids(c)
         rows_dev, dev = self.read(self.dev, state, "dev", folder)
@@ -484,7 +488,7 @@ def neuron_means(model, items: list, path) -> None:
 
     def hook(name):
         def fn(_, args):
-            x = args[0][0].detach().float()
+            x = args[0].detach().float().reshape(-1, args[0].shape[-1])     # local layers batch by patch, the body does not
             mean, absolute = x.mean(0).cpu().numpy(), x.abs().mean(0).cpu().numpy()
             if name not in sums:
                 sums[name] = (np.zeros((len(groups), mean.size), np.float32), np.zeros((len(groups), mean.size), np.float32))

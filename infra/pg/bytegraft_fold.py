@@ -15,8 +15,12 @@ Fail loud: no try/except, no fallback.
 """
 from __future__ import annotations
 
+import collections
 import copy
 
+from infra.pg.bytegraft_items import TASKS
+
+CUTE = "cute"
 RETAINED = ("arc:rc::olmes:full", "mmlu:rc::olmes", "hellaswag:rc::olmes:full", "lambada")
 UNCOND_OFFSET = 1_000_000     # OLMES's `uncond_docid_offset`: a doc id above it is the unconditioned copy of a request
 
@@ -87,15 +91,36 @@ def load_docs(name: str, revisions: dict) -> list:
 
 
 class FoldReader:
-    """`read(name, doc_ids)` scores those documents of a retained task on whatever `model` holds. Batch 1."""
+    """`read(name, doc_ids)` scores those documents of an OLMES task on whatever `model` holds, batch 1. OLMES's requests take a minute
+    to build, so a task's documents load at its first read."""
 
     def __init__(self, model, tokenizer, revisions: dict):
         from oe_eval.models.eleuther_huggingface_bolmo import HFLM_Bolmo_Verbose
         self.lm = HFLM_Bolmo_Verbose(pretrained=model, tokenizer=tokenizer, batch_size=1, add_bos_token=True, max_length=16384)
-        self.docs = {name: load_docs(name, revisions) for name in RETAINED}
+        self.revisions = revisions
+        self.docs: dict = {}
+
+    def docs_of(self, name: str) -> list:
+        if name not in self.docs:
+            self.docs[name] = load_docs(name, self.revisions)
+        return self.docs[name]
+
+    def published(self) -> list:
+        """`fold` on published CUTE, the 12 tasks of the score. `orth` and `sem` go. `unit` counts a task's documents, so a row meets the
+        same word's item by order within its task."""
+        docs = self.docs_of(CUTE)
+        tasks = [cute_task(d["group"][0].native_id) for d in docs]
+        keep = [i for i, t in enumerate(tasks) if t is not None]
+        rows, seen = [], collections.Counter()
+        for row, i in zip(self.read(CUTE, keep), keep):
+            task = tasks[i]
+            rows.append({**row, "task": task, "unit": str(seen[task]), "id": f"fold:{task}:{seen[task]:06d}"})
+            seen[task] += 1
+        return rows
 
     def read(self, name: str, doc_ids: list) -> list:
-        chosen = [self.docs[name][i] for i in doc_ids]
+        docs = self.docs_of(name)
+        chosen = [docs[i] for i in doc_ids]
         requests = [ins.request for doc in chosen for ins in doc["group"]]
         outputs = self.lm.loglikelihood_verbose(requests=requests, disable_tqdm=True)
         assert len(outputs) == len(requests), name
@@ -105,6 +130,15 @@ class FoldReader:
             rows.append(doc_row(name, i, doc, outputs[at:at + n]))
             at += n
         return rows
+
+
+def cute_task(native_id: str):
+    """One of the 12 tasks from OLMES's `native_id`, `<task>_<split>_<index>`, or None for `orth`, `sem` and what else OLMES holds.
+    Longest name first, since `spell` is a prefix of `spell_inverse`."""
+    for task in sorted(TASKS, key=len, reverse=True):
+        if native_id.startswith(task + "_"):
+            return task
+    return None
 
 
 def subtasks(docs: list) -> list:

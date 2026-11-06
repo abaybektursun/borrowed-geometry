@@ -35,7 +35,7 @@ def cand(p0_id: str, cap: int, name: str, patch: M.Patch, record: dict, twin: bo
     tools = sorted({*patch.op_tools()})
     chain = ["P0", name] + (["shuffled_support"] if twin else [])
     over = patch.size() > cap
-    return Cand(f"R2.{cap}.{name}{'.twin' if twin else ''}", chain, tools, f"{'+'.join(tools)}:{name}", patch=patch, cap=cap, parents=[p0_id], record=record, config=config,
+    return Cand(f"R2.{cap}.{name}{'.twin' if twin else ''}", chain, tools, f"{'+'.join(tools)}:{name}", patch=patch, cap=max(cap, patch.size()), parents=[p0_id], record=record, config=config,
                 fields={"over_cap": over, "twin": twin, "arm": name, "cap": cap}, pick=not twin)
 
 
@@ -44,6 +44,10 @@ def arm_rows(job, p0_id: str, p0: M.Patch, cap: int, begin: M.Patch, cfg: dict, 
     rows, skipped = {}, []
     for name in A.ARMS:
         if name == DEFAULT_ARM and not twin:
+            continue
+        done = job.existing(f"R2.{cap}.{name}{'.twin' if twin else ''}")
+        if done:
+            rows[name] = done
             continue
         out = A.run_arm(name, begin, job.s, job.shapes, cfg, job.a.device)
         if out is None:
@@ -63,9 +67,13 @@ def one_cap(job, cap: int, p0_id: str, kl_line: float) -> dict:
     cfg = job.fit_cfg(kl_line=kl_line)
     grid = {}
     for lr in B.LR_GRID:
+        entry = f"R2.{cap}.{DEFAULT_ARM}.lr{lr:g}"
+        grid[lr] = job.existing(entry)
+        if grid[lr]:
+            continue
         patch, record = A.arm_fit(p0, {**cfg, "lr": lr})
         tools = sorted({*patch.op_tools()})
-        grid[lr] = job.bank(Cand(f"R2.{cap}.{DEFAULT_ARM}.lr{lr:g}", ["P0", DEFAULT_ARM, f"lr:{lr:g}"], tools, f"{'+'.join(tools)}:{DEFAULT_ARM}", patch=patch, cap=cap,
+        grid[lr] = job.bank(Cand(entry, ["P0", DEFAULT_ARM, f"lr:{lr:g}"], tools, f"{'+'.join(tools)}:{DEFAULT_ARM}", patch=patch, cap=max(cap, patch.size()),
                                  parents=[p0_id], record=record, config={"lr": lr}, fields={"arm": DEFAULT_ARM, "cap": cap, "twin": False, "over_cap": False}), reread=True)
     best_lr = max(grid, key=lambda lr: (grid[lr]["G_dev"], -lr))
     cfg = {**cfg, "lr": best_lr}

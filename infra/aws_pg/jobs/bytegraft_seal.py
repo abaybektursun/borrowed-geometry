@@ -42,6 +42,14 @@ RETAINED_LINE, GENERATION_LINE, PARSE_LINE = 3.0, 3.0, 3.0
 DRIFT_FLOOR = 0.999
 GUARD_FOR = ("S", "F", "L")     # §10's rows read the L pick against S and F; the budget has no room for the other picks
 BOOT = 2000
+NEXT = {"beats_search": "read which family the N pick came from, and aim next round's editors at what it missed",
+        "broad": "read per-task gains, and give the next round's editors the tasks that stayed flat",
+        "specific": "the mask adds nothing at this size: move budget to selection, or to a smaller size until twin and real part",
+        "retained": "raise the anchor, or move the support off the entries the retained tasks lean on",
+        "generation": "read Lambada by `decode` and the parse, and keep head boundary classes out of the support",
+        "llm_adds": "read what the editor did that the frozen chain did not, and test it as a recipe",
+        "replays": "read the record of the failing commit before anything else",
+        "size": "prune to the cap with `reduce`"}
 
 
 def season_level(season: int) -> float:
@@ -359,8 +367,8 @@ def season_md(a, verdict: dict, caps: list, stamps: dict, grid: list) -> str:
             lines.append("No contrast at this cap: a side has no pick.\n")
             continue
         lines.append(f"D = {c['pair']['d']:.2f} [{c['pair']['lo']:.2f}, {c['pair']['hi']:.2f}], p = {c['pair']['p']:.4f}. W1 {'holds' if c['W1'] else 'does not hold'}.\n")
-        lines += ["| row | holds | what it taught |", "|---|---|---|"]
-        lines += [f"| {k} | {'n/a' if r['holds'] is None else r['holds']} | {r['lesson']} |" for k, r in c["rows"].items()]
+        lines += ["| row | holds | what it taught | next, if it has not held |", "|---|---|---|---|"]
+        lines += [f"| {k} | {'n/a' if r['holds'] is None else r['holds']} | {r['lesson']} | {NEXT[k]} |" for k, r in c["rows"].items()]
         lines.append(f"\nSelection noise review: {c['selection_noise']}. SKILL {c['stamps']['SKILL']['holds']}. HINTED {c['stamps']['HINTED']}. R-BAR {c['stamps'].get('R-BAR', {}).get('holds', 'no R pick')}.\n")
         lines += ["| dropped | G on check | dependent |", "|---|---|---|"]
         lines += [f"| {'+'.join(r['dropped']) or 'none'} | {r['G_check']:.2f} | {r['dependent']} |" for r in c["stamps"]["TOOLS"]["rows"]]

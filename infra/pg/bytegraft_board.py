@@ -38,6 +38,7 @@ SIZE_FIELDS = ("changed_entries", "norm", "carry")
 COST_FIELDS = ("gpu_s", "tokens", "dollars")
 LINE_FIELDS = ("tried", "happened", "taught", "next")   # §0: the four lines of every entry
 PROMOTE_Z = 2.6
+SCALAR_LINE = 3.0         # points, RESEARCH_methods.md round 1
 TASK_STEP = 5.0
 MAX_CHALLENGERS = 3
 LESSON_FIELDS = {"id", "round", "entries", "cause_tag", "evidence", "claim", "predicted_effect", "test_entry", "status"}
@@ -278,11 +279,22 @@ def round_log(root, rows: list) -> str:
     return "\n".join(lines) + "\n"
 
 
+def format_route(root):
+    """§8: when `scalar` reaches its line, that route's gain prints beside every entry."""
+    path = pathlib.Path(root) / "freeze2.json"
+    gain = json.loads(path.read_text()).get("scalar_gain") if path.exists() else None
+    return gain if gain is not None and gain > SCALAR_LINE else None
+
+
 def board_md(root) -> str:
     """BOARD.md, generated in full from `board.jsonl`, never edited by hand."""
     rows = entries(root)
     fields = ["id", "round", "parents", "class", "chain", "tools", "family", "N", *SIZE_FIELDS, *SCORE_FIELDS, *GUARD_FIELDS,
               *COST_FIELDS, *LINE_FIELDS]
+    route = format_route(root)
+    if route is not None:
+        fields.insert(fields.index("G_check") + 1, "format_route")
+        rows = [{**r, "format_route": route} for r in rows]
     text = "# BOARD\n\n" + table(rows, fields) + round_log(root, rows)
     (pathlib.Path(root) / "BOARD.md").write_text(text)
     return text

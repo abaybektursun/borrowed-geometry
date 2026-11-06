@@ -77,12 +77,12 @@ def p0_at(rows: list, cap: int):
 
 def s50_read(rows: list, gap: float, rungs: list, ladder: list, extended: bool = False) -> dict:
     """§3.7. `rows` are class N entries with a patch. A rung's best is the best entry at or under it. `extended` says the rungs
-    under the first were already read, so the extension runs once."""
+    under the first were already read, so the extension runs once. A gap at or under 0 has no half to reach."""
     by_rung = {}
     for r in rungs:
         best = p0_at(rows, r)
-        by_rung[r] = None if best is None else {"id": best["id"], "G": best["G_check"], "fraction": best["G_check"] / gap}
-    reached = [r for r in rungs if by_rung[r] is not None and by_rung[r]["G"] >= HALF * gap]
+        by_rung[r] = None if best is None else {"id": best["id"], "G": best["G_check"], "fraction": best["G_check"] / gap if gap > 0 else 0.0}
+    reached = [r for r in rungs if gap > 0 and by_rung[r] is not None and by_rung[r]["G"] >= HALF * gap]
     out = {"gap": gap, "by_rung": {str(k): v for k, v in by_rung.items()}}
     if not reached:
         top = rungs[-1]

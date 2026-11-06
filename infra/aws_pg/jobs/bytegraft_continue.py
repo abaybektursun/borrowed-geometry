@@ -41,6 +41,7 @@ ITERATIVE = ("fit_swap", "drop_grow")
 METHODS = (*ITERATIVE, "default_replay", "prune_ddmin", "prune_gates", "reduce")
 REPLAY_GPU_H = 3.0          # §10, × f, per cap
 COMMIT_ROOM = 3.5           # a commit's replay takes a fresh load and a full `dev`, against one search read
+STOP_MARGIN_MIN = 15        # as `bytegraft_editor --stop-margin-min`
 
 
 class Run:
@@ -60,7 +61,7 @@ class Run:
         config = private / "config.json"
         cfg = ED.run_config(run=a.run, attempt=1, out=out, private=private / "scorer", outbox=self.outbox, config_path=config, goal={}, cap=cap, core=a.core,
                             backend="script", dev=str(job.bank_dir / "dev.jsonl"), start_patch=str(start_dir), check={"file": str(check)}, kernel={},
-                            python=[sys.executable], env=dict(os.environ), deadline_epoch=time.time() + 60 * a.budget_min, f=a.f, eta=a.eta,
+                            python=[sys.executable], env=dict(os.environ), deadline_epoch=time.time() + 60 * (a.budget_min - STOP_MARGIN_MIN), f=a.f, eta=a.eta,
                             ladder_best=a.ladder_best, device=a.device, gpu_sampler=False)
         cfg["limits"]["seconds"] = seconds
         config.write_text(json.dumps(cfg))
@@ -92,13 +93,16 @@ class Run:
         return self.call("final", reason=reason)["result"]
 
 
-def search_score(job, items: list, cache: dict):
+def search_score(job, items: list):
+    """C on the search items. One patch is read once, since `fit_swap` and the loop both ask for it."""
+    last = {"patch": None, "value": None}
+
     def score(patch) -> float:
-        if id(patch) not in cache:
+        if last["patch"] is not patch:
             t0 = time.time()
-            cache[id(patch)] = lib.score_dev(patch, items)["totals"]["C"]
+            last.update(patch=patch, value=lib.score_dev(patch, items)["totals"]["C"])
             job.count("dev_search", len(items), t0)
-        return cache[id(patch)]
+        return last["value"]
     return score
 
 
@@ -115,7 +119,7 @@ def iterate(run: Run, stream, score, base: float) -> list:
             f.write(json.dumps(out[-1]) + "\n")
         step_s = time.time() - run.t
         run.charge()
-        if run.left() < step_s + COMMIT_ROOM * run.search_s:
+        if run.left() < step_s + COMMIT_ROOM * run.search_s or time.time() >= run.cfg["deadline_epoch"]:
             break
     return sorted(out, key=lambda c: (-c["score"], c["N"], c["name"]))
 
@@ -145,8 +149,7 @@ def run_method(job, run: Run, a, begin: M.Patch, cap: int) -> dict:
     cfg = {**job.fit_cfg(), "lr": a.lr, "read_dev": None}
     if a.kl_line is not None:
         cfg["kl_line"] = a.kl_line
-    cache: dict = {}
-    score = search_score(job, items, cache)
+    score = search_score(job, items)
     base = score(begin)
     if a.method in ITERATIVE:
         stream = A.drop_grow(begin, job.s, cfg, a.run_seed) if a.method == "drop_grow" else A.fit_swap(begin, job.s, cfg, a.run_seed, score)
@@ -187,7 +190,7 @@ def main() -> None:
     A.start(job.start_patch)
     leader = run_method(job, run, a, job.start_patch, a.cap)
     result = run.finish("recipe")
-    (pathlib.Path(a.out) / "run.json").write_text(json.dumps({"run": a.run, "method": a.method, "seed": a.run_seed, "cap": a.cap, "start": a.start_entry, "seconds": seconds,
+    (run.out / "run.json").write_text(json.dumps({"run": a.run, "method": a.method, "seed": a.run_seed, "cap": a.cap, "start": a.start_entry, "seconds": seconds,
                                                               "recipe_blob": job.blob, "leader": leader, "result": result}, indent=1, default=str))
     job.dump(status="finished", run=a.run, committed=leader["name"], meter=run.scorer.meter)
     print("BYTEGRAFT_CONTINUE_OK", a.method)

@@ -26,7 +26,6 @@ import subprocess
 from infra.aws_pg.jobs import bytegraft_bank as J
 from infra.pg import bytegraft_fold as O
 from infra.pg import bytegraft_items as I
-from infra.pg import bytegraft_models as M
 from infra.pg import bytegraft_score as Z
 
 SEED_PARAM = "/pg-lineage/bytegraft/season-seed"
@@ -74,10 +73,10 @@ def hub_inputs(a) -> dict:
 
     cute = load_dataset("leukas/cute", revision=Z.CUTE_REVISION)
     published = [{"split": split, "prompt": r["prompt"], "answer": r["answer"]} for split in cute for r in cute[split]]
-    english = load_dataset(EXECUTE[0], "eng", revision=EXECUTE[1], split="test")
+    english = load_dataset(EXECUTE[0], "eng", revision=EXECUTE[1])
     stories = load_dataset("roneneldan/TinyStories", revision=a.stories_revision, split=f"train[:{STORIES}]")
     pins = json.loads(a.dataset_pins)
-    return {"published": published, "execute": [dict(r) for r in english], "stories": [r["text"] for r in stories], "d_c": jsonl_zst(D_C_FILE), "d_o": jsonl_zst(a.d_o_file),
+    return {"published": published, "execute": [dict(r) for split in english for r in english[split]], "stories": [r["text"] for r in stories], "d_c": jsonl_zst(D_C_FILE), "d_o": jsonl_zst(a.d_o_file),
             "retained": {name: O.load_docs(name, pins) for name in O.RETAINED}, "pins": pins}
 
 
@@ -176,9 +175,10 @@ def build(a, seed: str) -> dict:
     named = sources_of(sources)
     pool = I.build_pool(named, inputs["stories"])
     counts = pool["counts"]
+    pool["execute"] = inputs["execute"]
     pool = probe_for(a, seed, pool, inputs, work)
     pool = spend_all(pool, a.season, a.sealed_target, work)
-    pool.update(execute=inputs["execute"], published=inputs["published"], guard_docs={name: O.subtasks(d) for name, d in inputs["retained"].items()})
+    pool.update(published=inputs["published"], guard_docs={name: O.subtasks(d) for name, d in inputs["retained"].items()})
     built = I.build_season(a.season, seed, pool, work)
     guard_sets(work, inputs["retained"])
     (work / "bank" / "guard_proxy.json").unlink()

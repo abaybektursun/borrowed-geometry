@@ -93,17 +93,21 @@ def all_entries(s: dict, parts=M.PARTS) -> int:
 
 
 def shuffled_start(patch: M.Patch, s: dict, seed: int) -> M.Patch:
-    """The shuffled-support twin's start: same tensors, same count per op, random entries, with the realized change moved there.
-    A `lowrank` op keeps its tensor and has its U and V entries shuffled within each column, as §3.5."""
+    """The shuffled-support twin's start, with the realized change moved there, so count and energy match (CLAUDE.md Instruments 3).
+    A body `mlp` tensor keeps its structure: one random permutation of neurons per layer moves rows and columns together. Other sparse
+    ops take random entries of the same tensor. A `lowrank` op keeps its tensor and has its U and V entries shuffled within each
+    column, as §3.5."""
     gen = torch.Generator().manual_seed(seed)
-    ops, arrays, rest = [], {}, []
+    ops, arrays, rest, perms = [], {}, [], {}
     for op in patch.ops:
         if op["op"] != "sparse":
             rest.append(op)
             continue
         t = s[op["tensor"]].double().view(-1)
         old = torch.as_tensor(patch.arrays[op["idx"]].astype(np.int64))
-        new = torch.randperm(t.numel(), generator=gen)[:old.numel()]
+        new = moved_neurons(old, op["tensor"], s, perms, gen)
+        if new is None:
+            new = torch.randperm(t.numel(), generator=gen)[:old.numel()]
         moved = torch.as_tensor(patch.arrays[op["values"]]).double() - t[old]
         arrays[op["idx"]], arrays[op["values"]] = new.numpy().astype(np.int64), (t[new] + moved).float().numpy()
         ops.append(op)
@@ -113,6 +117,17 @@ def shuffled_start(patch: M.Patch, s: dict, seed: int) -> M.Patch:
     tail = M._twin_rest(rest, patch.arrays, s, gen)
     tail.tools = [t for op, t in zip(patch.ops, patch.op_tools()) if op["op"] != "sparse"]
     return join(sparse, tail)
+
+
+def moved_neurons(idx: torch.Tensor, name: str, s: dict, perms: dict, gen: torch.Generator):
+    """Flat indices of `name` under its layer's neuron permutation, or None for a tensor outside the body's `mlp`."""
+    m = M.NEURON_KEY.match(name)
+    if m is None:
+        return None
+    rows, cols = s[name].shape
+    down = m.group(2) == "down_proj"
+    perm = perms.setdefault(m.group(1), torch.randperm(cols if down else rows, generator=gen))
+    return idx // cols * cols + perm[idx % cols] if down else perm[idx // cols] * cols + idx % cols
 
 
 def touched_layers(patch: M.Patch) -> list:
@@ -164,6 +179,7 @@ class Rankings:
         if k < 1:
             return None
         if selector not in self.rows:
+            start()         # the gradient selectors read S, whatever an earlier fit left in the working state
             self.rows[selector] = lib.rank_delta(selector, max(self.top_k, k), items=self.items, seed=self.seed)
         return self.rows[selector][:k]
 
@@ -244,6 +260,13 @@ def write_factors(params: dict, s_gpu: dict, ops: list, factors: dict):
             params[op["tensor"]].copy_(s_gpu[op["tensor"]] + factors[op["U"]] @ factors[op["V"]].T)
 
 
+def shaken(factors: dict, sigma: float, gen: torch.Generator) -> dict:
+    """A10 on factors: noise at gradient time only, a share of each factor's rms. The stored factors never hold it."""
+    if not sigma:
+        return factors
+    return {k: v + sigma * v.detach().pow(2).mean().sqrt() * torch.randn(v.shape, generator=gen).to(v.device) for k, v in factors.items()}
+
+
 def factor_fit(patch: M.Patch, cfg=None) -> tuple:
     """The default coherence step on the factors of a `lowrank` patch (A2). Size stays (m + n)·r. The whole-tensor gradient G comes
     from the one gradient path, and the chain rule gives ∂L/∂U = G V and ∂L/∂V = Gᵀ U."""
@@ -267,7 +290,7 @@ def factor_fit(patch: M.Patch, cfg=None) -> tuple:
     for step in range(cfg["steps"]):
         rows_c = B.next_rows(d_c, order_c, step * cfg["batch_c"], cfg["batch_c"])
         rows_o = B.next_rows(d_o, order_o, step * cfg["batch_o"], cfg["batch_o"]) if cfg["w_anchor"] else []
-        write_factors(params, s_gpu, ops, factors)
+        write_factors(params, s_gpu, ops, shaken(factors, cfg["noise"], gen))
         grads, terms = B.step_grads(model, names, rows_c, rows_o, teacher, cfg)
         for op in ops:
             g = grads[op["tensor"]]
@@ -338,6 +361,7 @@ def one_entry(name: str, flat: int, value: float) -> M.Patch:
 def scalar_candidates(s: dict, items: list) -> list:
     """§3.5 `scalar`: the top 20 entries of `lm_head` and `model.norm` by gradient on `dev`, 3 doses per sign, N = 1 each."""
     names = [HEAD, NORM]
+    start()
     grads = lib.gradient(items, names=names)
     rows = []
     for name in names:
@@ -348,7 +372,8 @@ def scalar_candidates(s: dict, items: list) -> list:
     out = []
     for _, name, flat in rows[:SCALAR_TOP]:
         value, std = float(s[name].view(-1)[flat]), float(s[name].float().std())
-        out += [{"patch": one_entry(name, flat, value + sign * dose * std), "tensor": name, "flat": flat, "sign": sign, "dose": dose}
+        unit = std or abs(value)        # a tensor of equal values has no spread to take a dose from
+        out += [{"patch": one_entry(name, flat, value + sign * dose * unit), "tensor": name, "flat": flat, "sign": sign, "dose": dose}
                 for sign in (1, -1) for dose in SCALAR_DOSES]
     return out
 
@@ -447,8 +472,8 @@ def linear_io(model, rows: list, name: str, masks: list) -> tuple:
     keys, values = [], []
 
     def hook(_, args, output):
-        keys.append(args[0][0].detach().float().cpu())
-        values.append(output[0].detach().float().cpu())
+        keys.append(args[0].detach().float().cpu().reshape(-1, args[0].shape[-1]))
+        values.append(output.detach().float().cpu().reshape(-1, output.shape[-1]))
 
     handle = module.register_forward_hook(hook)
     with torch.no_grad():
