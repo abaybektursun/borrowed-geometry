@@ -1004,6 +1004,30 @@ def a29_checks(ev):
           and w.returncode != 0 and "AssertionError" in msg and "does not return theta_a" in msg, {k: r[k] for k in ("built_equals_after", "old_assertion_holds", "formula_off_entries")} | {"raised": msg})
 
 
+def a30_checks(ev):
+    """A30: the planted all-one-step arm at c = 1.3 (n13_arms.a30_planted). Deterministic rounding realizes 1 / 1.69 of the intended
+    energy; with energy_match it still fails after three builds (the registered wrong input, run in a subprocess); stochastic rounding
+    with energy_match ends within 5 %. The stochastic cast is unbiased in value on a planted array, and its streams are per tensor."""
+    q = A.a30_planted()
+    code = ("from infra.pg import n13_arms as A; once, spec, _ = A.a30_tensor('deterministic'); A.energy_match(once, spec)")
+    w = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(REPO)})
+    last = w.stderr.strip().splitlines()[-1] if w.returncode != 0 and w.stderr.strip() else ""
+    x = np.full(200_000, 1.0 + 0.3 * 2 ** -7, np.float32)              # 0.3 of the way from 1 to its bf16 neighbour above
+    r = A.f32(A.bf16_stochastic(x, np.random.default_rng(0))).astype(np.float64)
+    share_up = float((r > 1.0).mean())
+    q["deterministic_with_energy_match"] = {"returncode": w.returncode, "last_stderr_line": last}
+    q["stochastic_cast_share_up_at_0.3"] = share_up
+    save(ev, "A30_energy.json", q)
+    check("A30: an arm of one-step changes at c = 1.3 realizes 0.592 of its intended energy under deterministic rounding (outside 5 %), "
+          "and energy_match cannot fix it in three builds (AssertionError); stochastic rounding with energy_match ends within 5 % "
+          "(pass 1 at 1.12, the variance of the rounding; pass 2 after c x sqrt(intended / realized)); the stochastic cast rounds up 0.3 "
+          "of the time at 0.3 of a step (within 0.005)",
+          abs(q["deterministic_ratio_at_1.3"] - 1 / 1.69) < 1e-9 and w.returncode != 0 and "AssertionError" in last
+          and "not within 0.05" in last and abs(q["stochastic_final_ratio"] - 1) <= 0.05 and abs(share_up - 0.3) < 0.005,
+          {"det": q["deterministic_ratio_at_1.3"], "passes": [round(p["ratio"], 4) for p in q["stochastic_passes"]], "share_up": share_up,
+           "det_loop": last[-120:]})
+
+
 def a22_plant(d, steps):
     """A planted smoke: steps = [(n, dt, run, tok, unf, ctx), ...] per model, written through n13_gen.StepLog; a throughput.json from
     the same rows (300 answers, load 60 s)."""
@@ -1613,6 +1637,7 @@ def main():
     t0 = time.time()
     check("selfchecks: n13_arms, n13_score", A.selfcheck() and S.selfcheck())
     a29_checks(ev)
+    a30_checks(ev)
     real_gates(a, ev)
     cfg, snap, planted_n, total = weights_gates(a, ev, root / "e2e")
     V, vrc = e2e(ev, root / "e2e", a, snap, cfg, planted_n, total)

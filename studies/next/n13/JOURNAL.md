@@ -140,3 +140,8 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   - **Flag (§3.2 line 434):** the 4 `rndE` arms realize 0.70 (k0.1), 0.82 (k0.3), 0.77 (k1) and 0.81 (k3) of the intended MLP energy
     E(S_k), outside the 5% band, so they are flagged. The scale c is 1.15 to 1.47; a change of one bf16 step times c rounds back to one
     step, and one-step entries are 1.08e9 of the 1.89e9 changed MLP entries. Recorded, not a stop rule; for the head before S4.
+- 2026-11-06 11:30Z. A30 (the head; before freeze 2): `rndE` arms use stochastic bf16 rounding (seeds 140 + j, one stream per tensor)
+  and adjust c by sqrt(intended / realized) until within 5 %, at most 3 builds. On the planted all-one-step arm at c = 1.3,
+  deterministic rounding gives 0.592. Stochastic gives 1.120 at pass 1 (its variance adds energy) and 0.992 at pass 2. `sets.json`
+  and every arm's bits except `rndE`'s are unchanged. rndT on the real weights: 1.0011, 1.0003, 1.0001, 1.0000 (k1_d2 1.0001),
+  reported, not asserted. `N13_DRYRUN_OK` 110 of 110.

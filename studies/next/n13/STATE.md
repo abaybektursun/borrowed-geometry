@@ -70,8 +70,9 @@ they are regenerated after S3 if the projection inputs change. S4 is not launche
 - R1's gates pass, each with its failing input failing: G-PARTITION, G-INIT, PC-RANK 1.0, PC-ART, G-HASH (zero, id), G-MASK (20 arms).
   The DARE kept counts are within tolerance.
 - R1 took 145.1 min. The stage-2 deletion left base `main`.
-- **Flag:** the `rndE` arms realize 0.70 to 0.82 of their intended energy (§3.2's 5% band), because the bf16 floor absorbs c × one
-  step. For the head before S4.
+- **Flag → A30** (the head; in code, `N13_DRYRUN_OK` 110 of 110): the `rndE` arms realized 0.70 to 0.82 of their intended energy.
+  From freeze 2 on they use stochastic bf16 rounding plus at most three c adjustments to land within 5 %. Only the `rndE` arm
+  hashes change. rndT realizes 1.0000 to 1.0011 of E(S_k) (reported).
 
 ## `s3gate-02` (`zero` banked; `id` failed as A29 predicted)
 

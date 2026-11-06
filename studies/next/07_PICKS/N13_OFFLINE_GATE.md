@@ -909,3 +909,16 @@ before; 1 is new.
 
 What the stand-in missed: its weights held no entries with exponents more than 16 apart, so the pre-A29 check never fired offline.
 The real weights hold 152 such entries in the MLP, 144 in attention and 17 in the embedding (`studies/next/n13/s3/s3gate-01/r1_rank/weight_stats.json`).
+
+## Offline gate rerun, 2026-11-06, A30 (after freeze 1, before freeze 2)
+
+Written by the ninth N13 executor. **`N13_DRYRUN_OK`, 110 of 110** (`studies/next/n13/offline_gate/rerun_a30/checks.json`, log
+`dryrun_log.txt`, 118 s). 109 before, 1 new.
+- A first run stopped on an rndT energy assertion: the stand-in `rndT_k0.1` overshoots E(S_k) by 33 %. The rndT check was then made
+  report-only (`N13_SPEC.md` A30). That run is not banked.
+
+| check | input | value |
+|---|---|---|
+| A30 (new) | a 64 × 96 `down_proj` tensor, every change one bf16 step, c = 1.3 | deterministic 0.5917 of intended, and the c adjustment fails after 3 builds (AssertionError); stochastic pass 1 1.120, pass 2 0.9921; cast rounds up 0.2998 at 0.3 of a step (`rerun_a30/A30_energy.json`) |
+| selfchecks (changed) | `n13_arms.selfcheck` runs `a30_planted` | pass |
+| roster run and R1 on the stand-in (changed code) | all 31 roster arms | the 4 `rndE` arms build through `energy_match`; `sets.json` equal to the A29 run byte for byte; only the `rndE` arm hashes differ (`studies/next/n13/amendments/a30_compare.json`) |

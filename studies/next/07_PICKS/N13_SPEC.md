@@ -2413,3 +2413,66 @@ pass on the real weights. They did not run.
 - Relaunch check (`n13_dryrun.a27_a28_checks`, `rerun_a29b/A29_relaunch_manifests.json`): on the fake smoke, `--r1-min 100` gives a
   first manifest of setup with stage 2, R1, `base` and `rl`, at round(1.3 × (its projection with R1 at 100 min)). The second holds setup
   without stage 2 and `id` only, at round(1.3 × (20 + F + 5 + (500 L + 1,319 × 940) / r / 60)).
+
+### A30. The rndE arms realize their intended MLP change energy within 5 % (§3.2 line 434; §3.1). Amend. **Head.**
+
+**Decided by the head, 2026-11-06**, after R1 at `s3gate-03`. It is the second amendment after freeze 1 and comes before freeze 2. It
+touches no S3 arm (`base`, `rl`, `zero`, `id`), so freeze 1 is not re-tagged. Written by the ninth N13 executor.
+
+**Found.** R1's arm audits on the real weights (`studies/next/n13/s3/s3gate-03/r1_rank/reproduce_s3gate01.json`) show the four `rndE`
+arms realizing 0.700 (k0.1), 0.822 (k0.3), 0.774 (k1) and 0.811 (k3) of their intended MLP energy c² E(R) = E(S_k). That is outside
+§3.2's 5 %, so the arms were flagged. **Cause:** c lies in [1.15, 1.47], and a change of one bf16 step times c rounds back to one step
+under round-to-nearest. One-step entries are 1.08e9 of the 1.89e9 changed MLP entries (R1 `weight_stats.json`: one_step 1,079,297,769,
+above_floor 813,964,493).
+
+**The rule, from freeze 2 on** (added to §3.2's "Realized, not intended"):
+
+> For `rndE_k` the builder rounds θ_b + c·Δ to bf16 stochastically on the entries of the mask with Δ ≠ 0. It goes to the upper
+> neighbouring bf16 value (away from zero) with probability equal to the value's fractional position between its two neighbours, and to
+> the lower one (toward zero) otherwise. One random stream per tensor, `default_rng([140 + j, layer, w])` with j = 0, 1, 2, 3 for
+> k = 0.1 %, 0.3 %, 1 %, 3 % and w = 0, 1, 2 for gate, up, down (A8's convention; seed 140 + j is new). After a build the realized
+> MLP energy is computed. If it is not within 5 % of c₀² E(R) (c₀ from `sets.json`), c is multiplied by sqrt(intended / realized)
+> and the arm is built again, at most three builds. Otherwise the build fails loud. The c that built the arm is recorded
+> (`c_built`, `energy_passes`).
+
+The factor is the square root of the energy ratio because energy scales as c². "Adjust c once by the ratio" in the head's text is read
+that way.
+
+**Not changed.**
+- `sets.json` is unchanged: R1 stages 1–5 write it (`n13_arms.select_sets`, `rnd_e`, `rnd_t`, `weight_stats`), and none of them calls
+  the builder.
+- The bits of the `top`, `comp`, `rnd0`, `topF`, `rndT`, `mlp`, `attn`, `zero` and `id` arms are unchanged: they are c = 1 arms, and
+  stochastic rounding applies only where the spec says `rounding: stochastic`, which only `arm_spec("rndE_*")` sets.
+- The bits of the `dare` arms are unchanged. They are c ≠ 1 but keep round-to-nearest: c = 1/q is 33 to 1,000, so the realized energy
+  is within 0.7 % already (R1: 0.0002 to 0.0065).
+- Only the four `rndE` arm hashes change.
+- Checked on the offline gate's stand-in (`studies/next/n13/amendments/a30_compare.py`, `a30_compare.json`): against the A29 dry
+  run, `sets.json` is equal byte for byte, and of the 29 arm hashes only the four `rndE` ones differ.
+
+**rndT, checked and reported, not asserted.** `arm_spec("rndT_*")` now carries the intended energy E(S_k), and the audit records the
+ratio and its flag. It is not asserted. An `rndT` arm is c = 1 and is defined as the shortest tail prefix with E ≥ E(S_k), so its
+overshoot is bounded by one neuron's energy, not by 5 %. On the stand-in the overshoot is 33 % at k0.1, where few tail neurons carry
+much energy, and the short branch fires at k0.3, k1 and k3. On the real weights (R1 at `s3gate-03`, bit copies) realized / E(S_k) is:
+- k0.1: 1.0011 (765 neurons);
+- k0.3: 1.0003 (1,861);
+- k1: 1.0001 (5,221);
+- k3: 1.0000 (13,910);
+- `rndT_k1_d2`: 1.0001 (5,203).
+None is short.
+
+**Planted check** (`n13_arms.a30_planted`, `n13_dryrun.a30_checks`; `studies/next/n13/offline_gate/rerun_a30/A30_energy.json`). The
+planted arm is one 64 × 96 `down_proj` tensor whose every change is one bf16 step up, all columns in the set, c = 1.3 and intended
+energy 1.69 E_R.
+- Deterministic rounding realizes 0.5917 = 1/1.69 of the intended. With the c adjustment it still fails after three builds
+  (AssertionError, run in a subprocess as the registered wrong input).
+- Stochastic rounding: pass 1 at c = 1.3 realizes **1.120**, also outside 5 %. Stochastic rounding is unbiased in value, so its
+  variance adds f(1 − f) step² per entry to the energy. Pass 2, at c = 1.2284, realizes 0.9921, inside the band.
+- So the stochastic rule meets 5 % through the c adjustment, not at c₀. On the real `rndE` arms (one-step entries 57 % of the changed
+  ones) pass 1 is expected above 1 by a few percent, and pass 2 within the band.
+- The stochastic cast rounds up 0.2998 of the time at 0.3 of a step (200,000 draws).
+
+**Offline gate after A30:** `N13_DRYRUN_OK`, 110 of 110 (`studies/next/n13/offline_gate/rerun_a30/checks.json`). The stand-in `rndE`
+arms build in one pass each (ratios 0.9995 to 1.0004; their changes are not one-step dominated).
+
+**Where it acts.** The S4 `rndE` arms (P1 `rndE_k1`, P3 `rndE_k3`, P4 `rndE_k0.3` and `rndE_k0.1`) and R1's stage-6 hashes when R1
+runs again. Each `rndE` build takes up to three in-memory builds plus the written one, about 1.5 min each.

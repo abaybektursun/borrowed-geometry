@@ -185,7 +185,8 @@ def run(a) -> dict:
         aud = A.build_arm(base, rl, cfg, A.arm_spec(arm, sets), kept_sd=a.kept_sd)
         hashes[arm] = {"sha256": aud["sha256"], "mask_pass": aud["mask"].get("pass"), "kept_rel_err": aud.get("kept_rel_err"),
                        "kept_sd_units": aud.get("kept_sd_units"), "kept_pass": aud.get("kept_pass"),
-                       "energy_rel_err": aud.get("energy_rel_err"), "families": aud["families"]}
+                       "energy_rel_err": aud.get("energy_rel_err"), "energy_passes": aud.get("energy_passes"), "c_built": aud.get("c_built"),
+                       "families": aud["families"]}
     dump(out / "arm_hashes.json", hashes)
     gh = {}
     if "zero" in hashes and "id" in hashes:

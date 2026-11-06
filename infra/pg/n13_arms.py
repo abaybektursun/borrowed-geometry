@@ -32,7 +32,9 @@ FAMILIES = ("mlp", "attn", "norm", "embed")
 K_FRACTIONS = (0.001, 0.003, 0.01, 0.03)
 K_TAGS = ("k0.1", "k0.3", "k1", "k3")
 PRIMARY = 2                                   # k = 1%
-SEED = {"rndE": 10, "rndT": 20, "dare": 30, "plant": 40, "rnd0": 50, "redraw": 60, "rndT_d2": 120, "dare_d2": 130}
+SEED = {"rndE": 10, "rndT": 20, "dare": 30, "plant": 40, "rnd0": 50, "redraw": 60, "rndT_d2": 120, "dare_d2": 130,
+        "rndE_round": 140}                             # A30: the rndE stochastic-rounding streams, default_rng([140 + j, layer, w])
+ENERGY_PASSES = 3                                      # A30: at most three builds to bring a rescaled arm within the energy band
 N_REDRAW = 20
 COPY_FILES = ("config.json", "generation_config.json", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json",
               "chat_template.jinja")
@@ -161,6 +163,19 @@ def write_safetensors(path, names: list, shapes: dict, produce):
 # ------------------------------------------------------------------------------------------------ bf16 arithmetic
 def f32(u16) -> np.ndarray:
     return (np.asarray(u16).astype(np.uint32) << 16).view(np.float32)
+
+
+def bf16_stochastic(x, rng) -> np.ndarray:
+    """A30: x (float32) to bf16, to the neighbour away from zero with probability equal to x's fractional position between its two
+    bf16 neighbours (the low 16 bits / 2^16), to the neighbour toward zero otherwise; exact bf16 values are kept. Unbiased in value."""
+    x = np.ascontiguousarray(x, dtype=np.float32)
+    assert np.isfinite(x).all(), "non-finite value before the bf16 cast"
+    u = x.view(np.uint32)
+    p = (u & np.uint32(0xFFFF)).astype(np.float64) / 65536.0
+    up = rng.random(x.shape) < p
+    out = ((u >> 16) + up.astype(np.uint32)).astype(np.uint16)
+    assert np.isfinite(f32(out)).all(), "non-finite value after the stochastic bf16 cast"
+    return out
 
 
 def bf16(x) -> np.ndarray:
@@ -488,7 +503,9 @@ def arm_spec(name: str, sets: dict) -> dict:
     if name == "topF_k1":
         return {"name": name, "kind": "neurons", "neurons": sets["topF"], "c": 1.0, "non_mlp": "before"}
     if name == "rndT_k1_d2":
-        return {"name": name, "kind": "neurons", "neurons": sets["rndT_d2"]["neurons"], "c": 1.0, "non_mlp": "before"}
+        r = sets["rndT_d2"]
+        return {"name": name, "kind": "neurons", "neurons": r["neurons"], "c": 1.0, "non_mlp": "before",
+                "intended_mlp_energy": r["E_S"], "energy_short": bool(r["short"])}              # A30
     if name.startswith("top_"):
         return {"name": name, "kind": "neurons", "neurons": sets["top"][tag], "c": 1.0, "non_mlp": "before"}
     if name.startswith("comp_"):
@@ -496,9 +513,12 @@ def arm_spec(name: str, sets: dict) -> dict:
     if name.startswith("rndE_"):
         r = sets["rndE"][tag]
         return {"name": name, "kind": "neurons", "neurons": r["neurons"], "c": r["c"], "non_mlp": "before",
-                "intended_mlp_energy": r["c"] ** 2 * r["E_R"]}
+                "intended_mlp_energy": r["c"] ** 2 * r["E_R"], "rounding": "stochastic",
+                "round_seed": SEED["rndE_round"] + K_TAGS.index(tag)}                          # A30
     if name.startswith("rndT_"):
-        return {"name": name, "kind": "neurons", "neurons": sets["rndT"][tag]["neurons"], "c": 1.0, "non_mlp": "before"}
+        r = sets["rndT"][tag]
+        return {"name": name, "kind": "neurons", "neurons": r["neurons"], "c": 1.0, "non_mlp": "before",
+                "intended_mlp_energy": r["E_S"], "energy_short": bool(r["short"])}              # A30: the energy ratio, reported
     if name.startswith("dare_"):
         j = K_TAGS.index(tag)
         seed = SEED["dare_d2"] + j if name.endswith("_d2") else SEED["dare"] + j
@@ -553,12 +573,52 @@ def build_tensor(name, b16, a16, spec, W, down_axis="columns") -> tuple:
         return T, M
     D = delta(b16, a16)
     nz = M & (D != 0)
-    T = np.where(nz, bf16(f32(b16) + np.float32(c) * D), b16).astype(np.uint16)
+    x = f32(b16) + np.float32(c) * D
+    if spec.get("rounding") == "stochastic":         # A30: one stream per tensor, independent of the order tensors are visited
+        r = bf16_stochastic(x, np.random.default_rng([spec["round_seed"], l, w]))
+    else:
+        r = bf16(x)
+    T = np.where(nz, r, b16).astype(np.uint16)
     return T, M
+
+
+def energy_match(build_once, spec: dict, energy_tol=0.05, passes=ENERGY_PASSES) -> tuple:
+    """A30: build_once(c) -> (audit, realized MLP energy). Builds at the spec's c; if the realized energy is outside energy_tol of the
+    intended, c is multiplied by sqrt(intended / realized) and the arm is built again, at most `passes` builds; else AssertionError."""
+    ie, c, rec = spec["intended_mlp_energy"], float(spec["c"]), []
+    for _ in range(passes):
+        audit, re_ = build_once(c)
+        rec.append({"c": c, "realized": re_, "ratio": re_ / ie})
+        if abs(re_ / ie - 1) <= energy_tol:
+            return audit, c, rec
+        c *= float(np.sqrt(ie / re_))
+    raise AssertionError(f"{spec['name']}: realized MLP energy not within {energy_tol} of the intended after {passes} builds: {rec}")
 
 
 def build_arm(before: Weights, after: Weights, cfg: dict, spec: dict, out_dir=None, down_axis="columns", kept_sd=4.0,
               energy_tol=0.05) -> dict:
+    """§3.1 and §3.4. A30: an arm with stochastic rounding (rndE) is brought within energy_tol of its intended MLP energy by
+    energy_match (in memory), then written at the c found; every other arm is built once. An arm with an intended energy (rndE, rndT)
+    must end within energy_tol of it; an rndT arm (c = 1, the shortest tail prefix with E >= E(S_k), §3.2) has its ratio recorded and
+    flagged, not asserted: its overshoot is bounded by one neuron's energy, not by the 5 % of rescaled arms."""
+    if spec.get("rounding") == "stochastic":
+        def once(c):
+            a = _build_arm(before, after, cfg, dict(spec, c=c), None, down_axis, kept_sd, energy_tol)
+            return a, a["families"]["mlp"]["realized_sq"]
+        audit, c, rec = energy_match(once, spec, energy_tol)
+        if out_dir is not None:
+            audit = _build_arm(before, after, cfg, dict(spec, c=c), out_dir, down_axis, kept_sd, energy_tol)
+            assert audit["families"]["mlp"]["realized_sq"] == rec[-1]["realized"], "A30: the written arm differs from the matched build"
+        audit["energy_passes"], audit["c_built"] = rec, c
+    else:
+        audit = _build_arm(before, after, cfg, spec, out_dir, down_axis, kept_sd, energy_tol)
+    if spec.get("rounding") == "stochastic":
+        assert not audit["energy_flag"], (f"A30: {spec['name']} realized MLP energy off by {audit['energy_rel_err']:.4f}", energy_tol)
+    return audit
+
+
+def _build_arm(before: Weights, after: Weights, cfg: dict, spec: dict, out_dir=None, down_axis="columns", kept_sd=4.0,
+               energy_tol=0.05) -> dict:
     """Build one arm tensor by tensor; audit it (§3.4); write it when out_dir is given (shards as the after snapshot's).
     DARE kept count (N13_SPEC.md A4): |K - P_k| <= kept_sd * sqrt(P_k (1 - q_k)), four binomial standard deviations."""
     W = cfg["intermediate_size"]
@@ -682,7 +742,35 @@ def a29_planted() -> dict:
             "formula_off_entries": int((formula != a16)[old_nz].sum()), "inexact_entries": inexact_count(b16, a16)}
 
 
+def a30_tensor(rounding, n=64, w=96, seed=7):
+    """A30's planted arm: one down_proj tensor whose every change is one bf16 step up (b in [0.01, 0.02)), all its columns in the set,
+    c = 1.3, intended energy 1.69 E_R. Returns (build_once(c) for energy_match, spec, E_R)."""
+    b16 = bf16(np.random.default_rng(seed).uniform(0.01, 0.02, (n, w)).astype(np.float32))
+    a16 = (b16 + 1).astype(np.uint16)
+    E_R = float(np.square(delta(b16, a16), dtype=np.float64).sum())
+    spec = {"name": f"a30_{rounding}", "kind": "neurons", "neurons": list(range(w)), "c": 1.3, "non_mlp": "before",
+            "intended_mlp_energy": 1.69 * E_R, **({"rounding": "stochastic", "round_seed": SEED["rndE_round"]} if rounding == "stochastic" else {})}
+
+    def once(c):
+        T, _ = build_tensor("model.layers.0.mlp.down_proj.weight", b16, a16, dict(spec, c=c), w)
+        return None, float(np.square(f32(T).astype(np.float64) - f32(b16)).sum())
+    return once, spec, E_R
+
+
+def a30_planted() -> dict:
+    """A30: deterministic rounding at c = 1.3 realizes E_R, 1 / 1.69 of the intended (outside 5 %); stochastic rounding with energy_match
+    ends within 5 %."""
+    det_once, det_spec, E_R = a30_tensor("deterministic")
+    det = det_once(1.3)[1] / det_spec["intended_mlp_energy"]
+    st_once, st_spec, _ = a30_tensor("stochastic")
+    _, c, rec = energy_match(st_once, st_spec)
+    return {"E_R": E_R, "intended": st_spec["intended_mlp_energy"], "deterministic_ratio_at_1.3": det,
+            "stochastic_passes": rec, "stochastic_c_final": c, "stochastic_final_ratio": rec[-1]["ratio"]}
+
+
 def selfcheck():
+    q = a30_planted()
+    assert abs(q["deterministic_ratio_at_1.3"] - 1 / 1.69) < 1e-9 and abs(q["stochastic_final_ratio"] - 1) <= 0.05, q
     r = a29_planted()
     assert r["built_equals_after"] and not r["old_assertion_holds"] and r["formula_off_entries"] == 3 and r["inexact_entries"] == 3, r
     x = np.array([0.0, -0.0, 1.0, -1.5, 3.14159, 1e-30, -2.0 ** -130, 65504.0, 1.0 + 2 ** -8, 1.0 + 3 * 2 ** -8], np.float32)

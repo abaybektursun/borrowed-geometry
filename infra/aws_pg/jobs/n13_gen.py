@@ -407,7 +407,8 @@ def run(a, engine_factory=None, clock=time.time) -> dict:
     if "kept_pass" in audit:
         assert audit["kept_pass"], ("DARE kept count outside tolerance (A4)", audit["kept_sd_units"], audit["kept_tol_entries"])
     for b in benches:
-        ms[b]["build"] = {k: audit.get(k) for k in ("arm", "from", "G-HASH", "kept_rel_err", "kept_sd_units", "energy_rel_err", "energy_flag", "build_seconds")}
+        ms[b]["build"] = {k: audit.get(k) for k in ("arm", "from", "G-HASH", "kept_rel_err", "kept_sd_units", "energy_rel_err", "energy_flag",
+                                                    "energy_passes", "c_built", "build_seconds")}
         ms[b]["build"]["G-MASK"] = audit.get("mask", {}).get("pass")
     write_all()
 
