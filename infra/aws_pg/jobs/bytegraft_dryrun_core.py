@@ -192,6 +192,7 @@ class FakeBolmo(nn.Module):
         with torch.no_grad():
             self.lm_head.weight[SPECIAL_CLASSES] = -1.0  # hidden states are positive, so the default output is bytes, not stops
         self.script = None
+        self.shift = 1.0
         self.tok = self.model.tokenizer
         self.eval()
 
@@ -219,7 +220,7 @@ class FakeBolmo(nn.Module):
             expanded = torch.tensor([self.tok.expand_byte_ids(r) for r in input_ids.tolist()])
             boundary_mask = self.model.prefill_boundary_prediction_forward(input_ids, expanded_input_ids=expanded)
         counts = boundary_mask.sum(1)
-        shift = (counts.max() - counts).float().view(-1, 1, 1)  # stands in for the patches that unequal counts shift (`modeling_bolmo.py:1107-1111`)
+        shift = self.shift * (counts.max() - counts).float().view(-1, 1, 1)  # in place of the patches that unequal counts shift (`modeling_bolmo.py:1107-1111`)
         return SimpleNamespace(logits=self.lm_head(self.hidden(input_ids, boundary_mask) + shift))
 
     def step_logits(self, prompt: list, folded: list, step: int):
@@ -618,6 +619,9 @@ def test_season(tmp: pathlib.Path):
     held_out = json.loads((out / "scorer" / "guards.json").read_text())["lambada"]
     proxy = json.loads((out / "bank" / "guard_proxy.json").read_text())["lambada"]
     check("guards: editors see the proxy only", len(proxy) == 100 and not set(proxy) & set(held_out["sealed"]) and len(guard_files) == 2)
+    drawn = I.draw_rand(50, random.Random(0), set())
+    redrawn = I.draw_rand(50, random.Random(0), set(drawn[:10]))
+    check("_rand refuses excluded strings", not set(redrawn) & set(drawn[:10]) and set(drawn[10:]) <= set(redrawn))
     probe_sha = I.build_probe(9, pool, [f"An ordinary passage number {i}." for i in range(24)], tmp / "probe")
     probe = I.load_set(tmp / "probe" / "bank" / "probe.jsonl")
     check("probe holds 96 items", len(probe) == 96 and sum(x["task"] == "ordinary" for x in probe) == 24 and all(sum(x["task"] == t for x in probe) == 6 for t in I.TASKS))
@@ -791,7 +795,8 @@ def test_head_patches(tmp: pathlib.Path):
         check(f"a head patch forcing class {k} scores wrong with no raise", tot["C"] == 0.0 and tot["stops"] == {stop: 4}, tot["stops"])
     echo = Z.EchoProgram(FakeBolmo(2))
     _, tot = Z.score_set(echo, FakeTok(), x, Z.decode)
-    check("a program that echoes the prompt scores 0", tot["C"] == 0.0 and tot["stops"] == {"L": 4})
+    check("a program that echoes the prompt scores 0", tot["C"] == 0.0 and tot["stops"] == {"L": 4} and E.echo_read(FakeBolmo(2), FakeTok(), x) == 0.0)
+    raises("the echo gate fails on an item the echo gets right", AssertionError, lambda: E.echo_read(FakeBolmo(2), FakeTok(), [item(CTX, CTX[:6])]))
 
 
 def test_token_decode():
@@ -953,6 +958,8 @@ def test_padding():
     check("unequal patch counts move the logits in the fake", not torch.equal(model(ids, boundary_mask=mask).logits[1:], model(ids, boundary_mask=unequal).logits[1:]))
     report = E.batch_check(model, rows)
     check("T10: an equal-patch batch equals batch 1", report["passed"] and report["equal_patches_gap"] < 1e-5, report)
+    model.shift = 0.0
+    check("T10: a batch check whose failing input moves nothing does not pass", not E.batch_check(model, rows)["passed"])
     check("equal_patches reports no room", B.equal_patches(torch.tensor([[1, 1, 1, 1], [1, 0, 0, 0]], dtype=torch.bool), [4, 1]) is not None
           and B.equal_patches(torch.tensor([[1, 1, 1, 1], [1, 0, 0, 0]], dtype=torch.bool), [4, 4]) is None)
 
@@ -1115,6 +1122,14 @@ def test_carry():
     fitted[idx] = torch.randn(400, generator=gen)
     n = W.carry(base, {"a": fitted}, big, n_null=200, seed=1)
     check("a fit with no Δ reads at the null", n["reads"] == "adds" and n["carry"] < max(n["null_q95"] * 3, 0.02), n)
+    partial = torch.zeros(4000)
+    partial[:1000] = big["a"][:1000] + 1.5 * torch.randn(1000, generator=gen)
+    r = W.carry(base, {"a": partial}, big, n_null=100, seed=2)
+    check("above the null and under 0.5 reads adds", r["null_q95"] < r["carry"] < 0.5 and r["reads"] == "adds", r)
+    one = torch.zeros(4000)
+    one[7] = 1.0
+    r = W.carry(base, {"a": one}, big, n_null=100, seed=2)
+    check("above 0.5 and at the null reads adds", r["carry"] > 0.5 and r["carry"] <= r["null_q95"] and r["reads"] == "adds", r)
     u, v = torch.randn(8, 1), torch.randn(4, 1)
     lifted = {**s, name: (s[name].double() + u.double() @ v.double().T).float()}
     target = {**s, name: lifted[name]}

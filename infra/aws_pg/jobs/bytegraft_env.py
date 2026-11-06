@@ -266,6 +266,13 @@ def forced_read(ctx: Ctx, key: str, k: int, u: torch.Tensor) -> dict:
     return {"C": tot["C"], "stops": tot["stops"]}
 
 
+def echo_read(model, tok, items: list) -> float:
+    """A program that echoes the prompt must score 0."""
+    _, tot = Z.score_set(Z.EchoProgram(model), tok, items, Z.decode)
+    assert tot["C"] == 0.0, f"a program that echoes the prompt scored {tot['C']}"
+    return tot["C"]
+
+
 def step_decode(ctx: Ctx) -> dict:
     out = {}
     for key, name in (("stage1_1b", "S"), ("final_1b", "F")):
@@ -283,10 +290,7 @@ def step_decode(ctx: Ctx) -> dict:
     out["force_class_1"] = forced_read(ctx, "final_1b", 1, u)
     assert "special:3" in out["force_class_3"]["stops"], f"class 3 patch never fired: {out['force_class_3']['stops']}"
     assert "eos" in out["force_class_1"]["stops"], f"class 1 patch never fired: {out['force_class_1']['stops']}"
-    echo = Z.EchoProgram(ctx.models["final_1b"])
-    _, tot = Z.score_set(echo, ctx.toks["final_1b"], ctx.items, Z.decode)
-    assert tot["C"] == 0.0, f"a program that echoes the prompt scored {tot['C']}"
-    out["echo_C"] = tot["C"]
+    out["echo_C"] = echo_read(ctx.models["final_1b"], ctx.toks["final_1b"], ctx.items)
     out["G_DECODE"] = {"passed": True}
     return out
 
