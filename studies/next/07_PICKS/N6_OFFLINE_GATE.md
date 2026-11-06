@@ -1,0 +1,110 @@
+# N6 offline gate (J11, edit the young)
+
+**Answer.** The offline gate is green. The weight-free dry run printed `N6_DRYRUN_OK`, 78 checks, 0 failed
+(`studies/next/n6/offline_gate/dryrun.log`, `dryrun_summary.json`). Every gate whose quantity the banks hold was evaluated on both sides
+at T_15, the one point N6 edits, and passed on its pass side and failed on its registered failing input
+(`studies/next/n6/offline_gate/gate_sides.json`, `GATE_SIDES_OK`). The gates the banks cannot hold (every forward-dependent gate) were
+shown on both sides in a tiny trained OLMo 3 on the CPU; that checks the code path, not the science.
+
+Written 2026-11-06 by the N6 spec writer, worktree `interp_research-n6`, branch `n6`. Method: M2's amendment A5 (both sides of every
+gate at every point where it is applied, from the banked files, before a freeze); N12's `gate_sides.py` as the pattern; M2's
+`bank_scan.json` reused for the degenerate poles at T_15.
+
+## 1. What was run
+
+```
+PYTHONPATH=. python3 -m infra.pg.n6 pairs --out studies/next/n6/pairs.json
+PYTHONPATH=. python3 -m infra.pg.n6 e1 --out studies/next/n6/inputs/e1_known.json
+PYTHONPATH=. python3 -m infra.pg.n6 projection --pairs studies/next/n6/pairs.json --out studies/next/n6/projection.json
+PYTHONPATH=. python3 studies/next/n6/offline_gate/gate_sides.py --out studies/next/n6/offline_gate/gate_sides.json   # log gate_sides.log
+PYTHONPATH=. python3 studies/next/n6/samples/raw_examples.py
+PYTHONPATH=. $SP/m1_venv/bin/python -m infra.aws_pg.jobs.n6_dryrun --out $SP/n6/dry/final3                       # log dryrun.log
+```
+`$SP` is the session scratchpad; the venv has torch 2.12.0, transformers 5.9.0, numpy 1.26.4 (the AMI's torch and transformers).
+pyflakes is clean on `n6.py`, `n6_edit.py`, `n6_dryrun.py`, `gate_sides.py`, `raw_examples.py`. The tiny run's `metrics.json` (L1 and
+L2) and raw examples are copied to `offline_gate/dryrun_tiny_{L1,L2}_metrics.json` and `dryrun_tiny_raw_examples.jsonl`.
+
+## 2. Both sides of the bank-held gates, at T_15
+
+| gate | pass side (banks) | registered failing input (banks) | power |
+|---|---|---|---|
+| G-BAL, stage 1 | 74 pairs: ρ_pair(age, ln max\|a\|) +0.027, SMD +0.005; ρ_pair(age, ln density) +0.027, SMD −0.004 (bounds 0.10) | 176 unmatched pairs: ρ_pair −0.739, SMD +1.488; +0.659, −1.135 | fails by 7× the bound |
+| K1 (E1's zero value) | banked job_fall 0.6742178218025651 equals the mean of the 12 banked per-context falls exactly; E1 ran on an L40S with torch 2.12.0+cu130, transformers 5.9.0 | the cross arm's banked −0.0023431 | 677× the tolerance 1e-3 |
+| K2 (corpus NLL, 120,000 targets) | two independent T_15 harvests (grid `w3`, 50M `w1`) both 2.675372037760417 | T_14's 2.714761865234375 | 39× the tolerance 1e-3 |
+| G-REV | banked T_15 manifest revision = 373bad25… | forty zeros | fails |
+| G-SAME | the T_15 harvest and E1's run: torch 2.12.0+cu130, transformers 5.9.0, NVIDIA L40S = the registered versions | a prefixed version string | fails |
+| G-POLE | the banked T_15 exemplar activations in `arrays.npz` equal those of `contexts.jsonl` for all 197 graph poles (difference 0.0) | the T_14 values at the same positions: smallest max relative difference 0.150, median 0.662 (tolerance 0.01; no pole at or below it) | 15× at the worst pole |
+| degenerate poles | none at T_15 in any of the 32 layer files (`bank_scan.json` → `points.15`); the scan's own control equal 640 of 640 | — | — |
+| eval windows | 96 windows, indices 10,045–24,525, wholly in band 3, outside the grid's 10,044 | — | — |
+
+No gate reads a Blackwell-harvested point (T_7–T_14). The ages come from J1's recount of all 16 points, as inputs; they are not gated.
+
+## 3. The dry run (78 checks)
+
+**Part A, the real banks (15 checks).** The critic's within-layer Spearman reproduced (−0.5915 against −0.592; +0.5018 against +0.502);
+`pairs.json` rebuilt equal to the committed file; the balance gate on both sides; every pair in one layer, different neurons,
+\|Δ age\| ≥ 3, inside the calipers, each pole once; the L1 inputs' sha256 equal to `n6_edit.INPUT_SHA["L1"]`; Wilson against known
+values; the eval windows; the pair-stratified Spearman equals 1 − 2f. Stage 2 on **planted** L1 arrays (a simulation: column norms
+lognormal sd 0.15, E⁺ from the bank statistics with noise sd 0.3) kept 67 pairs, balanced on all four quantities (SMD ln ‖w‖ −0.079,
+ln E⁺ +0.016); a planted age-dependent column norm left no balanced point and stopped with "L2 does not launch".
+
+**Part B, the tiny world (46 checks).** A 6-layer OLMo 3 (hidden 32, vocabulary 256, 2,049-token windows, sliding window 64 so that
+the layer types matter), trained 500 Adam steps (final loss 1.93) so that its losses carry signal. L1 on the stage-1 pairs, then the
+stage-2 pairs from L1's arrays, then L2:
+
+| check | result |
+|---|---|
+| G-SAME, G-REV, K1, K2, G-POLE, G-FP32, K3, G-INST, G-ID, G-CACHE, G-EPS, G-ZN, G-NORM, G-SAMPLES | pass side passes, failing input fails, each |
+| K2 against a second implementation (one window at a time) | equal (2.22086) |
+| G-EPS | fp32 probes at most 1.9e-8 nats per token; bf16 probes −1.5e-4 and 4.7e-6 (both sides of the 1e-6 bound) |
+| K3's failing input (targets one position off) | 7.98 against 2.22 |
+| the progression from layer 0 against the model's forward | bitwise equal; skipping layer 0 differs by 16.2 in a logit |
+| col at κ = 1 against zero written into the pole's own-sign inputs (E1's operator restricted to the sign) | max logit difference 4.8e-6 (fp32) |
+| E⁺ against an independent loop; column norms | equal (rel 1e-5); equal |
+| c = min of the two column norms, equal within a pair; κ = c / ‖w‖, κ = 1 on the smaller-norm member | yes |
+| zero edit bitwise equal to base, ΔL exactly 0; every col edit differs | yes |
+| the hook's E⁺ against pass 1's | rel error at most 1.1e-7; the neighbouring neuron's 71 against 849 |
+| planted failures: wrong torch version, wrong snapshot, wrong E1 value, E1 failing input equal to the target, wrong K2 target, the bank at 0.7 × a, column norms 1.1 × L1's, a stage-1 pairs file given to L2 | each stops the job with the gate's message |
+| stop rule | a budget of 0.55 × the full run's time parks the remaining edits; the job ends normally |
+| L1 against L2 on the same edits | bit for bit |
+| G-PC / G-DOSE logic | col > rand everywhere passes and its swap fails; col > rand in 16 of 32 fails |
+
+The tiny model's own G-PC count (3 of 6) is reported only: a tiny model need not have a positive control that fires.
+
+**Part C, freeze and verdict (17 checks).** Every label branch from planted records: SUPPORTED, SUPPORTED_UNSPECIFIC, REVERSED, FLAT,
+UNDECIDED_NO_POWER, UNDECIDED, ABOVE_CEILING; DOES NOT COUNT from a failed gate and from a failing input that passed, with the realized
+label kept; G-RES fails at a planted floor of 5e-5; the room at 35 test pairs (Wilson at 0.5: [0.343, 0.657]; 24 wins lift the lower
+bound above 0.5); one parked pair listed, eight parked → G-PARK; H_eff reads collateral per unit efficacy; the practical saving equals
+D/2 against a random pick; freeze reads only the freeze half.
+
+## 4. What the banks cannot check, said plainly
+
+- The pass side of K1, K2 and G-POLE on this job's forward. They assume same-device, same-version bit-identity, which E1 showed
+  (a_ours equal to a_bank in `known_number.json`) and the two T_15 harvests show (K2 equal to the last digit).
+- K3, G-FP32, G-ID, G-ZN, G-CACHE: no fp32 forward of O7 is banked.
+- G-EPS on both sides: no forward with a rounding probe is banked. The evidence for the failing side is N12's measured bf16 noise of a
+  window-summed loss (median 0.65 nats, `n12/READ_n12.md` §6). Whether the fp32 floor lies below 1e-6 nats per token on the 7B model is
+  measured first by L1.
+- G-NORM, G-INST and stage 2 of the pairing: the column norms and the energies on the eval windows are not banked. L1 banks them; the
+  stage-2 count of pairs is unknown until then (a simulation gave 67).
+- G-PC and G-DOSE: no edit's corpus loss is banked. Whether the layer's highest-energy pole beats a random direction of the same norm
+  in 24 of 32 layers is the first thing L2 shows; a massive-activation pole may make both edits catastrophic in some layers.
+- G-POLE's neighbour-neuron failing input on the real model: neuron n + 1 is not a grid pole.
+- The fp32 rate on an L40S (25–60 TFLOP/s assumed) and the memory of 29.2 GB of weights plus 6.4 GB of kept residuals at batch 4.
+
+## 5. Files
+
+| file | what |
+|---|---|
+| `studies/next/07_PICKS/N6_SPEC.md` | the pre-registration |
+| `studies/next/07_PICKS/N6_OFFLINE_GATE.md` | this record |
+| `infra/pg/n6.py` | the pure logic and CLI |
+| `infra/aws_pg/jobs/n6_edit.py` | the job |
+| `infra/aws_pg/jobs/n6_dryrun.py` | the dry run |
+| `infra/aws_pg/steps/next_n6_L1.json`, `next_n6_L2.json` | the step lists (L2's budget reset at freeze 1b) |
+| `studies/next/n6/pairs.json` | stage-1 pairs, balance, the failing input, the poles' exemplars, the eval windows |
+| `studies/next/n6/inputs/e1_known.json` | K1's banked value, its inputs and its failing input |
+| `studies/next/n6/projection.json` | GPU-hours of L1 and L2 at three rates |
+| `studies/next/n6/offline_gate/{gate_sides.py, gate_sides.json, gate_sides.log}` | both sides of the bank-held gates |
+| `studies/next/n6/offline_gate/{dryrun.log, dryrun_summary.json, dryrun_tiny_L1_metrics.json, dryrun_tiny_L2_metrics.json, dryrun_tiny_raw_examples.jsonl}` | the dry run |
+| `studies/next/n6/samples/{raw_examples.py, raw_examples_zero_gpu.json, raw_examples_zero_gpu.md}` | the ten raw examples, zero-GPU part |

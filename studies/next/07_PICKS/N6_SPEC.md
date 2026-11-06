@@ -1,0 +1,585 @@
+# N6 (J11): edit the young. Pre-registration
+
+**Answer.** Two launches on one L40S answer the card's question, projected at 3.34–7.95 GPU-h in all ($7.48–17.81 at $2.24 per
+hour; `studies/next/n6/projection.json`). The matching the card asks for is done and shown from the banked arrays: 74 pairs in one
+layer each, the two members at least three grid points apart in main-cluster birth, matched on ln max|a| (caliper 0.10) and ln
+density (caliper 0.50). On these pairs the critic's statistic, with each pair as its own stratum, is ρ(age, ln max|a|) = +0.027
+(bound 0.10; unmatched within-layer value −0.592) and the standardized mean difference of ln max|a| is +0.005 (bound 0.10)
+(`studies/next/n6/pairs.json` → `balance`). The column norms and the activation energies on the eval text are not banked; L1 (0.29–0.67
+GPU-h) measures them with the known numbers and the ten raw examples, and the final pairs are matched on them offline before L2
+(3.05–7.28 GPU-h) spends. Every corpus loss is read from an fp32 forward, so the rounding floor is measured, not assumed. The weight-free
+dry run printed `N6_DRYRUN_OK` (78 checks, 0 failed), and every gate whose quantity the banks hold passes on its pass side and fails
+on its registered failing input (`N6_OFFLINE_GATE.md`).
+
+Written 2026-11-06 by an Opus worker in worktree `interp_research-n6`, branch `n6` (from `clean-neurons` at `3b6e1d34d`). No
+model was run, no weights were downloaded, nothing was launched. Network reads: S3 read-only (six small JSON files and one zip
+directory read by byte range, §0.2); three web searches and one full-text read (§1.5).
+
+---
+
+## 0. Status and provenance
+
+| field | value |
+|---|---|
+| status | DRAFT for the head's review. Not frozen. No GPU number exists. |
+| freeze 1 (planned) | annotated tag `n6-freeze-1` on the commit that holds this spec, `infra/pg/n6.py`, `infra/aws_pg/jobs/n6_edit.py`, `infra/aws_pg/jobs/n6_dryrun.py`, `infra/aws_pg/steps/next_n6_L1.json`, `studies/next/n6/pairs.json` (sha256 registered in `n6_edit.INPUT_SHA["L1"]`), `studies/next/n6/inputs/e1_known.json` (same), the offline-gate files. Gates L1. |
+| freeze 1b (planned) | after L1 and the head's read of the ten raw examples: `studies/next/n6/pairs_L2.json` from `n6 final` on L1's banked column norms and energies, its sha256 in `INPUT_SHA["L2"]`, `infra/aws_pg/steps/next_n6_L2.json` with the budget from L1's measured rate. Gates L2. |
+| freeze 2 (planned) | `studies/next/n6/thresholds.json` from the freeze half of L2 only (§6.2). |
+| parents | `studies/next/09_PLAN.md` card J11; `studies/next/06_CRITIC.md` N6 (lines 642–684); `studies/next/03_IDEAS.md` N6 (line 116); `studies/next/05_SCORING.md` line 133; `studies/next/10_RECOUNT2.md` (J1); `studies/next/12_SHAPING_NOTE.md` §4 item 4 |
+| method | repo `CLAUDE.md`; the `research-spec` skill; the house style of `M1_SPEC.md`, `M2_SPEC.md`, `N12_SPEC.md`; M2's amendment A5 for the offline gate |
+| vocabulary | `studies/next/README.md`. A run whose gate fails is labelled **DOES NOT COUNT**. |
+
+### 0.1 The brief's requirements and where each sits
+
+| requirement (head's brief, 2026-11-06) | where |
+|---|---|
+| at equal edit size and matched energy, does an early-born pole cost more corpus loss than a late-born one | §1 |
+| pairs in one layer matched on max\|a\|, density and column norm; \|ρ(age, ln max\|a\|)\| below a frozen value, shown from the banks | §2.3; `pairs.json`; §9.3 |
+| edits of equal Frobenius norm, realized after rounding, asserted within a tolerance | §2.2 (G-NORM, G-EPS) |
+| positive control: each layer's highest-energy pole beats the random-direction edit | §3.3 (G-PC) |
+| random-direction edit of the same norm as the floor | §2.2, §3.4 |
+| efficacy readout on the pole's own exemplars | §2.2, §5 (H_eff) |
+| known number: E1's banked zero-replacement value reproduced first | §3.1 (K1) |
+| the identity pair and a zero-norm edit | §3.2 (G-ID, G-ZN) |
+| hypotheses with refuting observations; H_0 | §1.3 |
+| thresholds frozen on control data; freeze half and test half | §6 |
+| floors, ceiling, does-not-count branches | §5, §6 |
+| the ten raw examples first, at zero GPU where the banks allow | §10; `studies/next/n6/samples/` |
+| lessons (1)–(5) of the brief | §2.2 (fp32, the floor), §2.2 (the written direction), §8 (no Blackwell point), §9.3 (power at T_15), §2.2 (realized norm) |
+| budget, run counts, park order, stop rule | §9.6 |
+| the three dimensions | §11 |
+
+### 0.2 Facts read for this draft
+
+| fact | value | source |
+|---|---|---|
+| model, point | `allenai/Olmo-3-1025-7B`, `stage1-step1413814` (T_15), snapshot `373bad25…`; 32 layers, width 11,008, hidden 4,096, vocabulary 100,278; post-feedforward RMSNorm | `studies/next/m2/offline_gate/hf/config_stage1-step1413814.json`; S3 T_15 grid `manifest.json` |
+| dated poles | 600 (sample 0), 16–20 per layer; main-cluster birth T_1…T_15; dates equal to the banked ones on 2,454 of 2,454 clusters | `studies/next/10_recount2/out/births_all.csv`, `02_counts.json`, `03_compare.json` |
+| the random-group reference | R1t mean date per cluster; real date against it Pearson 0.797 | `05_per_cluster_R1t.csv`, `06_predictability.json` |
+| age against T_15 statistics | within-layer Spearman with ln max\|a\| −0.592, ln density +0.502 (the critic's); recomputed here −0.5915, +0.5018 | `06_CRITIC.md` N6; dry run A1, A2 |
+| adjusted age (age − R1t reference) against ln max\|a\| | within-layer Spearman +0.00003 (574 poles with a reference), against age +0.452 | `pairs.json` → `adjusted_age` |
+| T_15 corpus NLL, first 120,000 targets | 2.675372037760417 in the grid harvest and in the 50M harvest (two runs, equal to the last digit); T_14 2.714761865234375 | S3 `w3/grid/1/out/t15_step1413814/controls.json`, `w1/o7_t15/1/out/o7_t15/controls.json`, `w3/grid/1b/out/t14_step1000000/controls.json` |
+| E1's zero-replacement value | planted unit PL05_00, side J, the own set's 50 upstream neurons written to 0 at every window position: job_fall 0.6742178218025651 over 12 contexts; the cross arm −0.0023430985169776305 | `studies/instruments/results/e1/1/t15/samples/e1.jsonl` (sha256 `3967eda5…`); `studies/next/n6/inputs/e1_known.json` |
+| E1's run | L40S, torch 2.12.0+cu130, transformers 5.9.0, bf16, git `f676b7a6767c`; 28.7M tokens forwarded in 1,958 s after load | `studies/instruments/results/e1/1/t15/metrics.json` |
+| degenerate poles at T_15 | none in the 32 layer files (every pole has tokens of its own sign) | `studies/next/m2/offline_gate/bank_scan.json` → `points.15` |
+| bf16 rounding noise of a window-summed loss | median \|ΔL\| 0.65 nats against a first-order 0.022; grows with the number of later loss terms | `studies/next/n12/READ_n12.md` §6 |
+| corpus bands | band 3 = OLMo-3 tokens 20,570,743 – 50,540,791 (documents 14,106–34,789), ordered by directory; the grid harvest scored windows 0–10,043 | S3 corpus `manifest.json` → `bands`; T_15 `manifest.json` → `n_windows` |
+| download, load | 14.61 GB in 157 s on E1's run; load 125 s | E1 `metrics.json` → `download`, `load_s` |
+
+### 0.3 Facts to verify at run time
+
+| # | fact | verified by | rule if it differs |
+|---|---|---|---|
+| 1 | the AMI has torch 2.12.0+cu130 and transformers 5.9.0; the GPU is an L40S | G-SAME | the job stops in seconds |
+| 2 | the bf16 forward reproduces E1's value and the harvest's NLL | K1, K2 | the job stops |
+| 3 | the model in fp32 (29.2 GB) and two kept residuals (6.4 GB) fit in 46 GB with batches of 4 windows | L1 | out of memory is not caught; L1 is rerun with `--batch 2` (a dated note, no rule change) |
+| 4 | the fp32 rate is 25–60 TFLOP/s | L1 `measured.sec_per_edit_layer_unit` | L2's budget is set from it at freeze 1b |
+| 5 | the fp32 forward is bitwise repeatable on the instance | G-ID, G-CACHE, G-ZN | the labels do not count |
+| 6 | the bf16 rounding probe moves the corpus loss by more than 1e-6 nats per token | G-EPS's failing input | the labels do not count (the floor has no measured failing side) |
+
+### 0.4 Already-done audit
+
+| cell | prior measurement | path | what it gives N6 |
+|---|---|---|---|
+| the birth dates and their reference | J1: dates reproduce; b below the random-group reference; 153 later than chance | `studies/next/10_RECOUNT2.md` | the age (main-cluster birth) and the adjusted age |
+| age against activation statistics | ρ −0.592 (ln max\|a\|), +0.502 (ln density) on 600 poles | `06_CRITIC.md` N6, `crit06/age_energy_out.txt` (scratchpad) | the reason for matching; reproduced by the dry run |
+| removal cost and energy | wdd-descendants e733: a Fisher price that is "nearly the activation energy" (0.94–0.97 over 4,096 rows), Pythia-410m | `04_LITERATURE.md` N6 (REPO-DOC) | energy is the matched quantity |
+| single-neuron loss collateral | NEURONOFF: Arm A cancelled (the positive control failed on 37–42 % of poles); under the cancelled label median D −0.0001 nats (Q4B, n 26) | `studies/neuronoff/results/RESULTS.md` | single-pole effects sit near the noise of a bf16 per-prompt readout; N6 reads corpus loss in fp32 over 196,608 targets |
+| the zero-replacement operator | E1: zero written into a set's down-projection inputs at every window position, BOS left; the zero arm's two-neuron chance level 0.0074 | `studies/instruments/results/e1/verdict_e1.json` → `reported.A1.zero__e` | the operator N6 restricts to one pole's sign; K1 |
+| bf16 loss resolution | N12 G-VAL: a window-summed bf16 loss cannot resolve a 0.02-nat effect | `studies/next/n12/READ_n12.md` §6, `READ_head.md` addendum | fp32 forward; the rounding probe |
+| the carrier and competition | M2, N12: a pole's late cluster is often contested by other poles; the carrier wins by its own rise | `m2/READ_head.md`, `n12/READ_head.md` | no direct bearing on collateral; stated as context only |
+
+Nothing in the repository has measured a corpus-loss change of a single-pole edit on O7 at T_15.
+
+### 0.5 Objects, defined once
+
+- **Pole** (l, n, s): sign s of neuron n in layer l; its activation a_n(x) = silu(g_n(x)) u_n(x) at token x; the pole fires at x when
+  s a_n(x) > 0.
+- **Age** of a dated pole: the birth index k of its main cluster (T_k, k = 1…15) under the D1 percentile reading, from J1's recount
+  (`births_all.csv`, sample 0). Main = the non-echo cluster with the largest max\|a\| at T_15. Early-born = smaller k.
+- **Adjusted age**: age minus the R1t reference mean date of the main cluster (random same-size groups of the pole's exemplars holding
+  the top exemplar, J1 §7); 0 for the 26 one-cluster poles. It removes the part of the date that the pole's activation profile sets.
+- **Column** w = W_down[:, n] (fp32 from the bf16 checkpoint, exact). ‖w‖ its Euclidean norm.
+- **Edit** of pole (l, n, s) with vector δ ∈ R^4096: at every eval position x ≥ 1 (BOS left, as E1 leaves it) where s a_n(x) > 0, the
+  down projection's output gains a_n(x) δ; nowhere else. This is a rank-one change of column n applied on the pole's own tokens. Its
+  edit size is c = ‖δ‖ (the Frobenius norm of the rank-one change). A whole-column weight edit would also change the neuron's other
+  pole, whose age differs; restricting the change to the pole's sign keeps the edited object equal to the dated object.
+  - **col**: δ = −(c/‖w‖) w, the written direction (12_SHAPING_NOTE §4 item 4). κ = c/‖w‖ is the fraction of the pole's write removed.
+    At κ = 1 it equals E1's zero replacement restricted to the pole's sign (dry run, max logit difference 4.8e-6 in fp32).
+  - **rand**: δ = c r, r a unit vector drawn by a seed from the edit's name.
+  - **col_half** (positive control only): δ = −0.5 w.
+  - **probe**: rand's δ added and then subtracted in the same hook; zero effect in exact arithmetic, so its measured loss change is the
+    rounding floor.
+  - **zero**: δ = 0.
+- **Pair edit size**: c = min(‖w_early‖, ‖w_late‖), the same for all four edits of a pair. The smaller-norm member is removed fully
+  (κ = 1), the other by κ = c/‖w‖ < 1.
+- **E⁺** of a pole: Σ_x (s a_n(x))₊² over the eval positions x ≥ 1, fp32. Under an equal-size edit the energy added to the down
+  projection's output is c² E⁺, so E⁺ is the energy the card asks to match.
+- **Eval set**: 96 harvest-aligned windows of 2,048 corpus tokens wholly in band 3, spread evenly over it (window indices 10,045 +
+  ⌊i · 14,633 / 96⌋), each with BOS first: 196,608 targets. Band 3 is outside the 20M corpus on which the ages, max\|a\| and density were
+  measured.
+- **Corpus loss change** ΔL(edit) = (1/196,608) Σ [ℓ_edit(x) − ℓ_base(x)], ℓ the next-token cross-entropy, fp32 forward, fp32 logits and
+  loss, nats per token. Per-window values are banked for the window bootstrap.
+- **Eval exemplars** of a pole: its 50 eval positions (1 ≤ j ≤ 2,047) with the largest s a_n.
+- **Efficacy** KL_eff: mean over the 50 eval exemplars of KL(p_base ‖ p_edit) of the next-token distribution at the exemplar, nats.
+- **Pair contrast**: D_col = ΔL_col(early) − ΔL_col(late); D_rand the same for rand; Q = ΔL_col / KL_eff per pole.
+- **Positive-control pole** of layer l: the pole with the largest E⁺ among the layer's 22,016, chosen in base pass 1 before any edit.
+
+---
+
+## 1. Question, decision, hypotheses
+
+### 1.1 The question
+
+At equal edit size and matched activation energy, does an edit along an early-born pole's written direction cost more corpus loss
+than the same-size edit along a late-born pole's, within one layer?
+
+### 1.2 The decision this run makes
+
+| outcome | what is done next |
+|---|---|
+| H_age SUPPORTED (the cost is in the written direction) | age enters the editor's rule (§11, practical); N28 (forgetting from weights) gets a unit-level predictor to test; the birth dates gain a use beyond description |
+| SUPPORTED_UNSPECIFIC | the early poles' tokens are where any perturbation costs more; the follow-up is about token placement, not readers; the age rule is a proxy for it |
+| FLAT (with power) | age carries no information about collateral beyond max\|a\|, density, norm and energy; N6 closes and the "readers accumulate with age" premise is set aside for editing |
+| REVERSED | late-born poles cost more; the premise is wrong in sign and the editor's rule reads "edit the old" |
+| UNDECIDED / no power | a larger eval set or more pairs (a second sample of dated poles) is the only next step; no claim |
+
+### 1.3 Hypotheses and the observation that refutes each
+
+| hypothesis | claim | refuting observation (test half) |
+|---|---|---|
+| **H_age** (the card) | the early-born member's column edit costs more corpus loss: p_col > 0.5 | the Wilson 95% interval of p_col lies inside [0.30, 0.70] with half the test pairs resolved (FLAT), or below 0.5 (REVERSED) |
+| **H_0** (the boring one) | age carries no information beyond the matched quantities: p_col = 0.5 | the interval of p_col lies wholly above or wholly below 0.5 |
+| **H_dir** (the written direction) | the early-born cost is specific to the direction the pole writes | p_col − p_rand has its bootstrap interval at or below 0 while p_col's lower bound is above 0.5 (label SUPPORTED_UNSPECIFIC) |
+| **H_less** (the young costs less because it does less) | the early pole's edit also does more on its own exemplars, so its collateral per unit efficacy is not larger | refuted if H_eff is SUPPORTED: the early member's Q = ΔL_col / KL_eff is larger in a share of pairs whose lower bound exceeds 0.5 |
+| **H_adj** (age beyond the reference) | the same as H_age on the pairs whose adjusted ages differ in the same direction by at least 1 grid point | as H_age, on those pairs |
+| **energy** (the critic's confound) | a residual energy difference orders the cost | the balance gates (§4) bound it before L2; D_rand measures it on the same tokens |
+
+p_col is the share of test pairs with D_col > τ_eps, ties (|D_col| ≤ τ_eps) counted one half. H_age and H_0 predict opposite outcomes on
+this one readout.
+
+### 1.4 The author's prior, logged before any N6 number exists (2026-11-06)
+
+H_age SUPPORTED 0.25; SUPPORTED_UNSPECIFIC 0.15; FLAT 0.25; REVERSED 0.05; UNDECIDED (including no power) 0.30. H_eff SUPPORTED
+given H_age SUPPORTED: 0.35. Reasons: the energy confound is matched away, and the literature gives no measured age effect at a fixed
+checkpoint; the 35 test pairs give a Wilson half-width of about 0.16, so only p_col ≥ 0.69 reads SUPPORTED.
+
+### 1.5 Literature (query terms recorded)
+
+Searched 2026-11-06 under the field's names for the object (MLP neuron, down-projection column), the method (ablation, rank-one
+edit, matched random direction) and the effect (collateral, perplexity, by training time):
+
+1. `ablation cost of neurons by time of emergence during pretraining "early-learned" features more important language model checkpoints`
+2. `single neuron ablation loss increase predicted by activation energy versus training step neuron formed OLMo Pythia "ablation" "checkpoints" 2026`
+3. `"rank-one" edit down projection column equal Frobenius norm random direction control collateral perplexity MLP neuron editing`
+4. The seven queries of `04_LITERATURE.md` N6 (verdict OPEN) are not repeated.
+
+Read in full for the specific claim: "Negative pre-activations differentiate syntax"
+(https://arxiv.org/abs/2509.24198, HTML v1): the checkpoint ablations follow one cohort selected at the final checkpoint and relate the
+cohort's mean Wasserstein distance to grammatical error ("as Wasserstein neurons' distributions become more non-Gaussian, ablation
+yields larger grammatical damage", §6); its controls are matched by perplexity impact and rank, not by activation statistics, energy
+or norms; it assigns no per-neuron age. Seen in search results only, not read, no claim taken: arXiv 2311.00863 (contextual n-grams in
+Pythia), 2508.00903 (universal neurons in GPT-2), 2509.17196 (concept evolution in Pythia). Verdict unchanged: OPEN. No work found
+conditions a unit's edit or ablation cost on that unit's training age at a fixed checkpoint, matched on activation statistics.
+
+---
+
+## 2. The measurement and the instrument
+
+### 2.1 In plain words
+
+For each matched pair, edit the early pole and, separately, the late pole by the same amount along the direction each writes, and
+measure how much the mean next-token loss on 196,608 held-out corpus tokens rises, in nats per token. Do the same with a random
+direction of the same size. Read, over the 35 test pairs, how often the early pole's edit costs more.
+
+### 2.2 The instrument, exactly
+
+- **Forward.** The checkpoint loaded as E1 and the harvest loaded it (`neurons_harvest.load_model`, bf16, sdpa); the bf16 phase runs
+  K1, K2, G-POLE and the bf16 rounding probes; then `model.float()`, `torch.set_float32_matmul_precision("highest")`, TF32 off (G-FP32).
+  Every corpus loss after that is an fp32 forward with fp32 logits and fp32 cross-entropy. Lesson (1): the bf16 window-summed loss is
+  rounding noise at the 0.5-nat level (N12); the fp32 forward's floor is measured by the probes (G-EPS) and must lie below 0.01 of the
+  10th percentile of \|ΔL_col\| over the freeze half (G-RES).
+- **The progression** (`n6_edit.Job.progression`). The 96 windows' residual h_l (fp32, 3.2 GB) is kept. At layer l, h_(l+1) = layer_l(h_l)
+  is computed once; each edit of layer l runs layer l with the hook on `layers[l].mlp.down_proj`, then layers l+1…31, the final norm
+  and the head, from h_l. The pieces are called as `Olmo3Model.forward` calls them (the masks by `config.layer_types[i]`, the rotary
+  embedding from the residual); from layer 0 this equals the model's forward bit for bit (dry run), and at the end the base losses
+  recomputed from h_32 must equal base pass 1 bitwise (G-CACHE).
+- **The hook** (`n6_edit.Edit`): forward hook on the down projection; out + 1[s a_n > 0, position ≥ 1] a_n δ, the addition in fp32. It
+  records Σ coef² (the pole's E⁺ as it sees it) and Σ ‖added‖².
+- **Realized size** (lesson 5). ‖δ‖ is asserted within 1e-6 of c when the edit is built; the hook's E⁺ must equal base pass 1's E⁺ of
+  the pole within 1e-4 (G-NORM: the change landed on the pole's own neuron, sign and tokens); the realized change of the residual
+  after layer l, R = ‖h_(l+1),edit − h_(l+1),base‖_F, is banked per edit. In fp32 a scaled change does not round back (N13 A30 is a
+  bf16 effect); stochastic rounding is not needed.
+- **Read on the input side separately** (lesson 2). The edit acts on the output column only; which tokens are the pole's is read from
+  its own activation (the input side), which the edit does not change at layer l. G-POLE checks the pole's identity on the input side
+  against the bank.
+- **Efficacy.** KL_eff at the pole's 50 eval exemplars, from the base log-probabilities banked in base pass 2 and the edited logits of
+  the same forward; Δℓ at those exemplars banked beside it.
+- **Per edit record** (`edits.jsonl`): edit, layer, role, kind, pole, n, sign, c, ‖w‖, κ, ‖δ‖, ΔL, the 96 per-window ΔL, R, E⁺ (hook and
+  pass 1), KL_eff, Δℓ at the exemplars, the five tokens with the largest \|Δℓ\| (window, target position, Δℓ, base loss), bitwise
+  equality with base, seconds.
+
+### 2.3 The pairing (frozen; `n6.build_pairs`, `n6.final_pairs`)
+
+- **Candidates**: two dated poles of the same layer and different neurons whose main-cluster births differ by at least 3 grid points.
+- **Stage 1 (now, banks only).** Calipers on \|Δ ln max\|a\|\| from {0.05, 0.10, 0.15, 0.20, 0.25, 0.30} and \|Δ ln density\| from
+  {0.1, …, 0.5}; greedy matching by d = Σ \|Δx\| / caliper_x, each pole in at most one pair; the grid point with the most pairs whose
+  matched set is balanced: \|ρ_pair(age, x)\| ≤ 0.10 and \|SMD_x\| ≤ 0.10 for x = ln max\|a\|, ln density; ties to the smaller calipers.
+  Chosen: 0.10 and 0.50, **74 pairs** (39 freeze, 35 test; 29 layers). These are L1's pairs.
+- **Stage 2 (after L1, before L2).** The stage-1 calipers stay; calipers on \|Δ ln ‖w‖\| from {0.05, 0.10, 0.15, 0.20, 0.30} and on
+  \|Δ ln E⁺\| from {0.25, 0.50, 0.75, 1.00} (L1's arrays) are added and chosen by the same rule; balance also needs \|SMD\| ≤ 0.10 on
+  ln ‖w‖ and ln E⁺. All candidates are matched again. If no grid point is balanced, or fewer than 40 pairs result, **L2 does not
+  launch** (§9.5). On a planted set of L1 arrays (a simulation, not data: column norms lognormal with sd 0.15, E⁺ a function of the
+  bank statistics with noise sd 0.3) stage 2 kept 67 pairs (dry run A13); a planted age-dependent column norm left no balanced point
+  and stopped (A14).
+- **ρ_pair** is the critic's within-layer Spearman with each pair as its stratum: ranks within the pair, centred, pooled. It equals
+  1 − 2f, f the share of pairs whose earlier member has the larger value. The bound 0.10 means age explains at most 1 % of the
+  within-pair rank variance of ln max\|a\| (ρ² ≤ 0.01). **SMD** = mean over pairs of (early − late) / the within-layer sd over all 600
+  dated poles.
+- **The pooled within-layer Spearman** on the 148 matched poles is −0.261 (reported, not gated): pairs at a high max\|a\| have both
+  members earlier than pairs at a low one, and the paired contrast does not use variation between pairs.
+- **The split**: freeze when the early member's neuron index is even.
+
+| balance of the stage-1 set (`pairs.json` → `balance`) | ln max\|a\| | ln density |
+|---|---|---|
+| ρ_pair (bound 0.10) | +0.027 | +0.027 |
+| SMD (bound 0.10) | +0.005 | −0.004 |
+| mean \|Δ\| within pairs | 0.041 | 0.108 |
+| within-layer Spearman, 600 unmatched poles | −0.592 | +0.502 |
+| failing input: 176 unmatched pairs (same layer, \|Δ age\| ≥ 3, no caliper), ρ_pair and SMD | −0.739, +1.488 (fails) | +0.659, −1.135 (fails) |
+
+Ages in the stage-1 set: the early member is 4.62 grid points earlier on average (3 to 11; from `pairs.json` → `pairs`); its adjusted
+age is 2.09 points lower (`balance.adj_difference`); 47 of 74 pairs (23 of 35 test) are concordant on the adjusted age by at least 1 point.
+
+### 2.4 Settings identical to the banked runs
+
+Model loader, dtype (bf16), sdpa, BOS 100257, harvest window 2,048, 120,000-target NLL rule, windows in corpus order: as the harvest
+(K2). E1's readout (`reuse_ablate.readout`, length 256, batch 32, `ablation_dict(..., "zero")`): unchanged (K1). The fp32 phase has
+no banked counterpart; K3 compares it with K2 on the same targets.
+
+### 2.5 What runs at zero GPU
+
+The ages, the matching quantities from the bank, the pairs, the balance, the split, the eval windows, the edit plan, the projection,
+the zero-GPU half of the raw examples, both sides of the bank-held gates. Not at zero GPU: the column norms, E⁺, every loss, every edit.
+They are L1, the first GPU step.
+
+---
+
+## 3. Controls and references
+
+### 3.1 The known numbers
+
+- **K1** (the card's): E1's banked zero-replacement value. The planted unit PL05_00 (layer 5, neurons 3025 and 5757, λ 7.9326), side J,
+  zero written into the own set's 50 upstream neurons at every window position, BOS left; job_fall = mean over the 12 contexts of
+  (a_before − a_after)/a_before. Pass: \|value − 0.6742178218025651\| ≤ 1e-3. Failing input: the banked cross-arm value −0.0023431 as the
+  value (677 times the tolerance away). Same device class, torch and transformers as E1's run (G-SAME), so bit-identity is expected.
+- **K2**: corpus NLL on the first 120,000 targets, bf16, the harvest's rule: \|value − 2.675372037760417\| ≤ 1e-3 (two banked harvests
+  give this value to the last digit). Failing input: T_14's 2.714761865234375 (39 times the tolerance away).
+- **K3**: the same targets in fp32: \|K3 − K2\| ≤ 0.02. Failing input: the fp32 NLL with targets one position off (input j predicting
+  j + 2), which must lie more than 0.02 away (tiny world: 7.98 against 2.22).
+
+### 3.2 The identity pair and the zero-norm edit
+
+- **G-ID**: base pass 1 and base pass 2 (the same weights scored twice, the same code path) give bitwise equal per-token losses.
+  Failing input: the first column edit's losses compared the same way (must differ).
+- **G-ZN**: the zero-norm edit (δ = 0, the hook installed and run) gives losses bitwise equal to base, ΔL exactly 0. Failing input: the
+  first column edit (must differ).
+- **G-CACHE**: the progression's final residual gives the base losses bitwise. Failing input (dry run): a forward that skips layer 0.
+
+### 3.3 The positive control
+
+G-PC: the layer's highest-E⁺ pole, col at κ = 1 against rand at the same c: ΔL_col > ΔL_rand + τ_eps in at least 24 of 32 layers
+(P(X ≥ 24 \| p = 0.5) = 0.0035). G-DOSE: col at κ = 1 against col_half: the full edit costs more in at least 24 of 32. Failing inputs:
+the labels swapped (the count of the reverse ordering must stay below 24). The PC is also the ceiling of H_age (§5).
+
+### 3.4 The floors
+
+- **Rounding floor** F_eps = max \|ΔL_probe\| over four fp32 probes (two pair poles, the positive controls of layers 0 and 31). Bound
+  1e-6 nats per token (G-EPS). Failing input: the same two pair-pole probes in the bf16 model before the cast must exceed 1e-6. The tie
+  margin is τ_eps = 10 F_eps.
+- **G-RES** (at freeze 2): F_eps ≤ min(1e-6, 0.01 × the 10th percentile of \|ΔL_col\| over the freeze half's pair edits).
+- **The matched floor of the contrast**: the random-direction edit of the same pole, same c, same tokens. p_rand is the age statistic
+  computed on it. Under H_0 and balance both p_col and p_rand sit at 0.5; a p_rand away from 0.5 is a residual imbalance in where and how
+  strongly the poles fire.
+- **The exact floor of p_col**: 0.5, from the within-pair exchangeability of the early and late labels under H_0.
+
+### 3.5 Monitoring level and the read/edit rule
+
+The edit is along the written direction (the down-projection column); detection of the pole's tokens is by its own activation. This
+follows `12_SHAPING_NOTE.md` §4 item 4, whose mapping to MLP neurons is ours, not the paper's.
+
+---
+
+## 4. Gates
+
+| gate | where | passes when | registered failing input | identity |
+|---|---|---|---|---|
+| G-SAME | job, first | torch 2.12.0+cu130, transformers 5.9.0, NVIDIA L40S | each version string with a prefix | — |
+| G-REV | job | snapshot 373bad25… | forty zeros | — |
+| K1 | job, bf16 | §3.1 | the cross arm's banked value | — |
+| K2 | job, bf16 | §3.1 | T_14's banked value | — |
+| G-POLE | job, bf16 | every edited dated pole's first 10 banked T_15 exemplar activations recomputed (full harvest-window prefixes, a = act(g) u in fp32) within 1e-2 of max\|a\| | neuron n + 1 at the same positions, same forward; offline the T_14 values (min 0.150, 15 times the tolerance, over 197 poles) | — |
+| G-FP32 | job | every parameter fp32, precision "highest", TF32 off | — (dry run plants a bf16 parameter) | — |
+| K3 | job, fp32 | §3.1 | targets one position off | — |
+| G-BAL (bank) | offline, freeze 1 | §2.3 | 176 unmatched pairs | — |
+| G-BAL (stage 2) | offline, freeze 1b | §2.3 on four quantities, ≥ 40 pairs | a planted age-dependent column norm (A14) | — |
+| G-INST | job, L2 | this instance's ‖w‖ and E⁺ of every paired pole equal L1's (the values in `pairs_L2.json`) within 1e-5 | each pole against its partner's values | — |
+| G-ID, G-ZN, G-CACHE | job | §3.2 | §3.2 | the identity pair itself |
+| G-NORM | job, every edit | ‖δ‖ within 1e-6 of c; the hook's E⁺ within 1e-4 of pass 1's | the neighbouring neuron's E⁺ (dry run: 71 against 849) | the zero edit (E⁺ read, nothing added) |
+| G-EPS | job | §3.4 | the bf16 probes | the probe is itself an identity in exact arithmetic |
+| G-PC, G-DOSE | job, L2 | §3.3 | labels swapped | — |
+| G-SAMPLES | job | the ten raw examples written | — | — |
+| G-RES | freeze 2 | §3.4 | (dry run: F_eps 5e-5 fails) | — |
+| G-PARK | verdict | parked test pairs ≤ 0.2 of the test half | (dry run: 8 of 35 fails) | — |
+
+A gate the job runs before the edits stops the job when it fails or when its failing input passes (`Job.gate`). Gates evaluated after
+the edits (G-ID's failing side, G-ZN, G-CACHE, G-EPS, G-NORM, G-PC, G-DOSE) are written to `metrics.json` and read by the verdict: any
+failure, or a failing input that passed, makes every label DOES NOT COUNT, with the realized label kept beside it.
+
+---
+
+## 5. Labels and the verdict, as the script runs it (`n6.verdict`)
+
+On the test half, with τ_eps and τ_s from `thresholds.json`, ceiling = the upper Wilson bound of the share of the 32 PC layers in which
+col beat rand:
+
+1. p_col = (wins + ½ ties)/n over test pairs, D_col against τ_eps; Wilson 95% [lo, hi]. p_rand likewise on D_rand. Δp = p_col − p_rand
+   with a percentile bootstrap over pairs (10,000, seed 0). R = share of test pairs with \|D_col\| > 2 τ_s.
+2. **H_age**: lo > ceiling → ABOVE_CEILING (an age ordering more reliable than the instrument's ordering of a known pair of edits is
+   read as a defect until inspected); else lo > 0.5 and lo(Δp) > 0 → SUPPORTED; lo > 0.5 and lo(Δp) ≤ 0 → SUPPORTED_UNSPECIFIC;
+   hi < 0.5 → REVERSED; lo ≥ 0.30 and hi ≤ 0.70 → FLAT if R ≥ 0.5, else UNDECIDED_NO_POWER; otherwise UNDECIDED.
+3. **H_adj**: the same rule on the concordant test pairs (adjusted age at least 1 point lower for the early member), without the Δp
+   condition.
+4. **H_eff**: the same rule on Q_early − Q_late (ties at 0; pairs with KL_eff = 0 left out and counted); R is not applied.
+5. **Practical**: the cost saved by editing the later-born member of each pair, against a random pick (mean D_col / 2) and against the
+   energy rule (edit the member with the smaller E⁺), means over test pairs with bootstrap intervals.
+6. Any failed gate, failing input that passed, G-RES failed, or parked test pairs above 0.2 of the half: every label DOES NOT COUNT.
+7. Headline: `H_age <label>; H_adj <label>; H_eff <label>`.
+
+Every branch was planted in the dry run (C checks): SUPPORTED, SUPPORTED_UNSPECIFIC, REVERSED, FLAT, UNDECIDED_NO_POWER, UNDECIDED,
+ABOVE_CEILING, DOES NOT COUNT from a failed gate and from a failing input that passed, G-RES, parking.
+
+---
+
+## 6. The split, freeze 2 and room
+
+### 6.1 The split
+
+Freeze half: pairs whose early member has an even neuron index (39 in stage 1). Test half: odd (35). The same rule on the stage-2
+pairs. The verdict script reads only test pairs; `n6.freeze` reads only freeze pairs (dry run C: a planted test-half effect does not move
+the freeze median).
+
+### 6.2 Freeze 2 (`n6.freeze`, from the freeze half and the gates only)
+
+- τ_eps = 10 F_eps (control data: the probes).
+- τ_s = the median over freeze pairs of the window-bootstrap sd of D_col (1,000 resamples of the 96 windows): the eval-set sampling
+  noise of one pair's contrast. Used only in R (the power of FLAT).
+- G-RES's bound from the freeze half's \|ΔL_col\|.
+- DISCOVERY numbers written beside them (p_col, p_rand, R, median D_col on the freeze half) and the prediction for the test half,
+  copied into `studies/next/n6/JOURNAL.md` before the verdict runs.
+
+### 6.3 Room (each rule can fire at the realized n)
+
+At 35 test pairs: p_col = 0.5 gives Wilson [0.343, 0.657], inside the FLAT band; 24 wins lift the lower bound above 0.5 (dry run C).
+REVERSED needs at most 11 wins. The PC rule (24 of 32) can fail (planted 16 of 32 fails). G-RES can fail (planted). The stage-2 rule
+can stop L2 (planted). If stage 2 leaves fewer than 35 test pairs the room is recomputed by `n6.freeze` and written at freeze 2; the
+FLAT band does not change.
+
+---
+
+## 7. Unblinding order
+
+1. L1 complete; the head reads `samples/raw_examples.jsonl` (§10) and the L1 gates; `studies/next/n6/JOURNAL.md` records the answers to
+   the three sample questions (input as specified; output in the expected format; the scored quantity what the model produced).
+2. `n6 final` → `pairs_L2.json`; freeze 1b.
+3. L2 complete; open the freeze half's raw rows (`edits.jsonl` filtered to freeze pairs) and the PC rows; `n6 freeze`; freeze 2.
+4. The prediction for the test half in the journal; `n6 verdict` once; fill §12.
+5. A fresh Opus recount with its own code from `edits.jsonl`, and the head's read.
+
+---
+
+## 8. Threats to validity
+
+| threat | effect | mitigation |
+|---|---|---|
+| age is collinear with activation statistics (ρ −0.592) | the age contrast measures energy | matched pairs (§2.3); E⁺ matched at stage 2; D_rand on the same tokens |
+| the birth rule dates heavy-tailed poles early by construction | age is partly the activation profile | H_adj on the adjusted age (uncorrelated with ln max\|a\|: +0.00003) |
+| column norms differ within a pair | unequal fractions removed | equal c; ‖w‖ matched at stage 2; κ banked per edit |
+| a whole-column edit would touch the other pole | the dated object is not the edited one | the edit is restricted to the pole's sign (§0.5) |
+| bf16 rounding noise | ΔL is noise (N12) | fp32 forward; G-EPS with a bf16 failing side; G-RES |
+| eval-set sampling | D's sign varies with the windows | 96 windows across band 3; τ_s; R for FLAT; bootstrap over pairs |
+| the eval text overlaps the exemplars | collateral read on the pole's own contexts | band 3 is outside the 20M corpus of the dates and statistics |
+| few pairs (35 test) | wide intervals | stated; UNDECIDED is a registered outcome; the room table |
+| the positive-control pole is a massive-activation neuron | col and rand both catastrophic; G-PC fails without a defect | 24 of 32 leaves room for eight such layers; ΔL banked per layer |
+| cross-device banks | gate on a residual of hardware | no gate reads a Blackwell-harvested point (T_7–T_14): the ages are inputs, G-POLE and K2 read T_15 (L40S) |
+| one checkpoint, one model, one sample of dated poles | scope | stated in §11; no claim beyond O7 T_15 |
+| the PC is not matched to the pairs | its ordering is easier than the pairs' | it is the instrument's ceiling, not a floor of the contrast |
+
+---
+
+## 9. Runbook
+
+### 9.1 Checklist before L1
+
+`N6_DRYRUN_OK`; `gate_sides.py` prints `GATE_SIDES_OK`; the head's review; commit; tag `n6-freeze-1`; `./infra/aws_pg/pg ps` and
+`audit` show no stray instance; `aws s3 ls s3://pg-lineage-769063704696/results/next_n6/ --profile fuelos --region us-east-1` lists
+nothing.
+
+### 9.2 Code (NEW or REUSED, checked against the tree at `3b6e1d34d`)
+
+| file / function | status | what |
+|---|---|---|
+| `infra/pg/n6.py` | NEW | dated poles, matching, balance, split, eval windows, plan, projection, freeze, verdict; CLI `pairs`, `final`, `e1`, `projection`, `freeze`, `verdict` |
+| `infra/aws_pg/jobs/n6_edit.py` | NEW | the job (`Model`, `Edit`, `Job`, `pc_gates`) |
+| `infra/aws_pg/jobs/n6_dryrun.py` | NEW | the offline gate's dry run |
+| `infra/aws_pg/steps/next_n6_L1.json`, `next_n6_L2.json` | NEW | step lists for `jobs.pipeline` |
+| `infra/pg/reuse_ablate.readout`, `ablation_dict`, `replaced` | REUSED unchanged | K1 and G-POLE |
+| `infra/pg/unite_route.planted_unit`, `pack`, `upto_layer` | REUSED unchanged | K1, G-POLE |
+| `infra/pg/neurons_harvest.load_model`, `text_tower`, `decoder` | REUSED unchanged | load, tower, decoding |
+| `infra/aws_pg/jobs/neurons_harvest.download`, `fetch`, `fetch_corpus`; `infra/pg/neurons_corpus.load_tok` | REUSED unchanged | download, inputs, corpus |
+| `transformers.masking_utils.create_causal_mask`, `create_sliding_window_causal_mask` (5.9.0) | REUSED | the progression's masks, as `Olmo3Model.forward` builds them |
+
+### 9.3 The offline gate
+
+`N6_OFFLINE_GATE.md`. Run on the laptop:
+```
+PYTHONPATH=. python3 -m infra.pg.n6 pairs --out studies/next/n6/pairs.json
+PYTHONPATH=. python3 -m infra.pg.n6 e1 --out studies/next/n6/inputs/e1_known.json
+PYTHONPATH=. python3 -m infra.pg.n6 projection --pairs studies/next/n6/pairs.json --out studies/next/n6/projection.json
+PYTHONPATH=. python3 studies/next/n6/offline_gate/gate_sides.py --out studies/next/n6/offline_gate/gate_sides.json
+PYTHONPATH=. <venv>/bin/python -m infra.aws_pg.jobs.n6_dryrun --out <scratch>       # torch 2.12.0, transformers 5.9.0, CPU
+```
+
+### 9.4 S3 layout
+
+```
+results/next_n6/inputs/{pairs.json, e1_known.json}                     (L1; sha256 in n6_edit.INPUT_SHA["L1"])
+results/next_n6/inputs_L2/{pairs_L2.json, e1_known.json}               (L2; sha256 set at freeze 1b)
+results/next_n6/<attempt>/steps.json  STATUS  job.log  heartbeat.jsonl
+results/next_n6/<attempt>/out/edit/n6/{metrics.json, edits.jsonl, colnorms.npy, energies.npy}
+results/next_n6/<attempt>/out/edit/n6/samples/raw_examples.jsonl
+```
+Attempts: `L1-01`, `L2-01`; a relaunch takes the next number, the old prefix kept.
+
+### 9.5 Sessions
+
+```
+B=s3://pg-lineage-769063704696
+```
+**S1. Freeze 1 (laptop).** §9.1. Upload:
+```
+aws s3 cp studies/next/n6/pairs.json $B/results/next_n6/inputs/pairs.json --profile fuelos --region us-east-1
+aws s3 cp studies/next/n6/inputs/e1_known.json $B/results/next_n6/inputs/e1_known.json --profile fuelos --region us-east-1
+aws s3 cp infra/aws_pg/steps/next_n6_L1.json $B/results/next_n6/L1-01/steps.json --profile fuelos --region us-east-1
+```
+**S2. L1 (0.29–0.67 GPU-h; job stop rule at 0.9 × 47 min; hard kill 53 min).**
+```
+./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 $B/results/next_n6/L1-01/steps.json" \
+    --no-weights --type g6e.2xlarge,g6e.4xlarge --s3-prefix results/next_n6/L1-01 --budget-min 53 --json --detach
+./infra/aws_pg/pg watch results/next_n6/L1-01
+```
+The first gates to read are G-SAME, K1, K2. Then the ten raw examples, the bf16 probe values, `measured.sec_per_edit_layer_unit`.
+**S3. Freeze 1b (laptop).** Pull `colnorms.npy`, `energies.npy`, `metrics.json`, `edits.jsonl`, `samples/` to
+`studies/next/n6/banks/L1-01/`. Read the raw examples (§7 step 1). `PYTHONPATH=. python3 -m infra.pg.n6 final --pairs
+studies/next/n6/pairs.json --l1 studies/next/n6/banks/L1-01 --out studies/next/n6/pairs_L2.json`. If it stops (no balanced point,
+or fewer than 40 pairs): **L2 does not launch**; the record goes to the journal with the banked arrays, and the head decides. Else
+register the sha256 in `INPUT_SHA["L2"]`, recompute `projection.json` at L1's measured rate (center: the measured rate; high: 1.25 ×
+it), write the L2 budget into `next_n6_L2.json` (job `--budget-min` = 0.9 × the hard kill, hard kill = 1.3 × the high projection),
+rerun the dry run, commit, tag `n6-freeze-1b`, upload to `inputs_L2/`.
+**S4. L2** (the same commands with `L2-01` and the L2 budget). **S5. Freeze 2** (§6.2, §7 step 3). **S6. Unblind** (§7 step 4).
+**S7. The recount and the head's read.**
+
+### 9.6 Budget, stop rule, park order
+
+From FLOP counts (`n6.projection`): per token per layer 2(4·4096² + 3·4096·11,008) for the matmuls plus 4·1,024·4,096 for attention at
+a mean context of 1,024, the head 2·4,096·100,278; an edit at layer l costs (32 − l) layers plus the head over 196,704 positions; fixed
+cost (download 14.6 GB, load, cast, records) 420 / 600 / 900 s; the bf16 terms (K2, G-POLE on 197 poles × 10 prefixes,
+the bf16 base pass and two probes) at four times the fp32 rate; K3 and its failing input in fp32. Rates: 60 / 40 / 25 TFLOP/s sustained fp32 (no TF32)
+on one L40S; no fp32 rate is banked, L1 measures it.
+
+| launch | contents | runs | GPU-h low / center / high |
+|---|---|---|---|
+| L1 | K1, K2, G-POLE (197 poles), bf16 probes, cast, K3, two base passes over 96 windows, column norms and E⁺ of every pole, 10 raw column edits, 2 probes, 1 zero edit | 13 edits | 0.29 / 0.43 / 0.67 |
+| L2 | the same preamble; 96 positive-control edits (32 layers × col, rand, col_half), 4 probes, 1 zero edit, 296 pair edits (74 pairs × 2 members × col, rand) | 397 edits | 3.05 / 4.56 / 7.28 |
+| total | | 2 launches | **3.34 / 4.99 / 7.95** ($7.48 / $11.18 / $17.81 at $2.24 per hour; on g6e.4xlarge at $3.00424: $10.03 / $14.99 / $23.88) |
+
+The card's range is 4–8 GPU-h. **Hard kills**: L1 53 min (1.3 × 0.67 h); L2 568 min on today's projection, reset at freeze 1b from
+L1's rate. **Stop rule, in the job**: before each layer the job projects the remaining edits from its measured seconds per edit-layer
+unit; if the elapsed time plus the projection exceeds 0.9 × `--budget-min`, every remaining edit is PARKED, the job writes its records
+and ends normally (planted in the dry run). **Park order**: the progression runs layer 0 to 31, so parking removes the highest layers
+first. If parked test pairs exceed 0.2 of the half, the verdict is DOES NOT COUNT (G-PARK); a second launch for the parked layers
+(starting the progression at the first parked layer) is the head's decision. Before L2, if the measured rate makes the high projection
+exceed 12 GPU-h, the head chooses among: drop col_half (−32 edits, −8 %), or 64 eval windows instead of 96 (−33 %), recorded as a
+dated amendment before freeze 1b.
+
+### 9.7 Artifacts
+
+`studies/next/n6/`: `pairs.json`, `pairs_L2.json`, `projection.json`, `inputs/e1_known.json`, `offline_gate/`, `samples/`,
+`banks/<attempt>/`, `thresholds.json`, `verdict_n6.json`, `JOURNAL.md`, `figures/fig_n6.png` (D_col by pair with the rand floor and the
+PC per layer drawn), `READ_n6.md` (the recount).
+
+---
+
+## 10. The ten raw examples
+
+The five freeze pairs `n6.raw_example_pairs` picks (the first freeze pair of the layers nearest 0, 8, 15, 22, 30 that hold one), both
+members' column edits: pole, partner, Frobenius norm c, corpus loss change in nats per token, the five tokens whose loss changed most
+with 32 tokens of context, and (L2) the random-direction twin's ΔL. Zero-GPU part: `studies/next/n6/samples/raw_examples_zero_gpu.{md,json}`
+(pole, partner, layer, ages, adjusted age, max\|a\|, density, the three strongest T_15 contexts). The GPU part is the first GPU step
+(L1, `samples/raw_examples.jsonl`).
+
+What the zero-GPU part shows. The pairs are L03N6372− / L03N7574− (layer 3, ages T_5 / T_12), L08N9190− / L08N5063− (T_8 / T_13),
+L15N10390− / L15N6531− (T_6 / T_10), L22N7990− / L22N10231+ (T_9 / T_12), L30N6280+ / L30N7717− (T_10 / T_13). Within each pair
+max\|a\| agrees within 10 % (0.254 / 0.254; 1.108 / 1.071; 3.371 / 3.560; 5.616 / 5.536; 18.86 / 17.23) and density within a factor 1.65, as the calipers require. The contexts are
+what a reader would expect of poles with different jobs at matched strength: L03N6372− fires on "PROC**EDURE**" in SQL `CREATE
+PROCEDURE` (three of three top contexts; this is the neuron the critic calls the lithium neuron), its partner L03N7574− on unrelated
+mid-word pieces (" unab|ated", "O|XY", "O|xy"); L15N10390− on the subject noun after "The" in business news (" consortium", " scheme",
+" owner"), its partner on sentence punctuation. The edit size, ΔL and the five tokens are PENDING until L1.
+
+---
+
+## 11. The three dimensions
+
+- **Predictive**: a pre-registered paired sign test frozen before any edit's loss exists, with its floor (0.5 and p_rand), ceiling (the
+  PC ordering) and room shown; the prediction for the test half is written after the freeze half. A FLAT or REVERSED result counts the
+  same as SUPPORTED.
+- **Novel**: no work found conditions edit collateral on a unit's training age at a fixed checkpoint with energy-matched pairs (§1.5;
+  `04_LITERATURE.md` N6 OPEN). Novel if any label other than UNDECIDED lands; a FLAT result is new as a measured negative.
+- **Practical**: defined here as a measured win against a baseline: the corpus loss saved by the rule "edit the later-born of two
+  matched candidates" against a random pick and against the energy rule, in nats per token with intervals (§5 item 5). A win counts only
+  if its lower bound against the energy rule is above 0. Without it the practical dimension is empty, and the spec says so.
+
+---
+
+## 12. Prediction grid (filled at unblinding, whatever the result)
+
+| quantity | prediction | realized | label |
+|---|---|---|---|
+| K1 job_fall | 0.6742 (bit-identical) | | |
+| K2, K3 | 2.67537; K3 − K2 within ±0.005 | | |
+| F_eps fp32; bf16 probe | ≤ 1e-8; 1e-5 – 1e-3 | | |
+| G-PC col > rand | 28–32 of 32 | | |
+| stage-2 pairs | 50–74 | | |
+| median \|ΔL_col\| of a pair edit | 1e-5 – 1e-3 nats per token | | |
+| p_col (test) | 0.60 [0.43, 0.75] | | |
+| p_rand (test) | 0.52 | | |
+| H_age | prior §1.4 | | |
+| H_adj | as H_age, wider | | |
+| H_eff | FLAT or UNDECIDED | | |
+| practical gain vs energy rule | interval containing 0 | | |
+| GPU-h | 3.34–7.95 | | |
+
+---
+
+## 13. References
+
+- `studies/next/09_PLAN.md` J11; `studies/next/06_CRITIC.md` N6; `studies/next/03_IDEAS.md` N6; `studies/next/05_SCORING.md` line 133;
+  `studies/next/10_RECOUNT2.md`; `studies/next/12_SHAPING_NOTE.md` §4; `studies/next/04_LITERATURE.md` N6.
+- `studies/instruments/SPEC_instruments.md` §3; `studies/instruments/results/e1/verdict_e1.json`; `.../1/t15/samples/e1.jsonl`.
+- `studies/next/n12/READ_n12.md` §6 and `READ_head.md` addendum; `studies/next/m2/READ_head.md`; `studies/next/07_PICKS/M2_OFFLINE_GATE.md`
+  amendment A5.
+- arXiv 2509.24198, read in full for the claim in §1.5.
+
+## 14. Amendments
+
+None.
