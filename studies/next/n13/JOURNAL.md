@@ -154,3 +154,9 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   - Every failing input fails. The laptop regrade of all 7,276 answers gives 0 mismatches.
   - `thresholds.json` committed; `n13-freeze-2`. S3 18.982 GPU-h; N13 total 26.044. Open: the head's read before S4.
 - 2026-11-06 18:09:51Z. `n13-freeze-2` tagged on `ad8a3da39` (`thresholds.json`).
+- 2026-11-06 18:17Z. S4 launching (the tenth executor, after the head's read of the S3 gate), from `9cf5e73c6` (code of
+  `n13-freeze-2`). The inputs (`sets.json` `49a1065c…`, `thresholds.json` of `n13-freeze-2`, `controls.json` of `s3gate-03`) and the
+  four committed manifests are in their prefixes, read back equal. `s4armsA2-01` launched as `i-01d5767e8f71ced3f` (g6e.4xlarge). A1,
+  B1 and B2 wait for G-family vCPU (quota 32, shared with the user's other agent); three S4 launches at a time is accepted by the head.
+  J_floor(1 %) = 0.642 < 0.9, so `topF_k1` runs (weight-only, from R1). Blind protocol in force: status fields and samples only. Open:
+  A1, B1, B2 launches; the first finished `samples.jsonl` of each instance.

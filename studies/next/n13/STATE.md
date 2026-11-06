@@ -1,17 +1,34 @@
 # N13 state
 
-Written 2026-11-06T18:10Z by the ninth N13 executor (S3 closed; every gate passes; `thresholds.json` frozen, `n13-freeze-2`). It
-replaces the 2026-11-06T03:50Z version of the eighth executor (`git show f55da49b6:studies/next/n13/STATE.md`).
+Written 2026-11-06T18:30Z by the tenth N13 executor (S4 launching). It replaces the 2026-11-06T18:10Z version of the ninth executor
+(`git show 9cf5e73c6:studies/next/n13/STATE.md`).
 
 **Roster: 6 run (R0, R1, the smoke, `base`, `rl`, `zero`, `id`; the four gate arms each on MATH-500 and GSM8K), 0 parked, the rest
-unrun.**
-- Unrun: 27 MATH-500 arm runs (26 unconditional, 1 conditional) and 7 GSM8K arm runs, all S4.
-- **Spent: 26.044 GPU-h. No study ceiling (A27).** 7.062 before S3; S3 18.982 (`s3gate-01` 1.569, `-02` 3.321, `-03` 9.818, `-04`
-  4.274).
-- **Open instances: none.**
+unrun.** S4 running: `s4armsA2-01` (7 arms); `s4armsA1-01`, `s4armsB1-01`, `s4armsB2-01` waiting for G-family vCPU.
+- Unrun: 27 MATH-500 arm runs (26 unconditional, 1 conditional; J_floor(1 %) = 0.642 < 0.9, so `topF_k1` runs) and 7 GSM8K arm runs,
+  all S4.
+- **Spent: 26.044 GPU-h before S4. No study ceiling (A27).** S4 instance time accrues from 18:17:35Z (A2).
+- **Open instances: `i-01d5767e8f71ced3f`** (`results/next_n13/s4armsA2-01`, g6e.4xlarge, us-east-1b, launched 18:17:35Z, reaper
+  `at(2026-11-08T06:13:35)`).
 - **Freeze 1: `n13-freeze-1`**, tagged 2026-11-06T04:00:49Z on `79e9a28e5` (A1–A28), on the head's authorization.
 - **Freeze 2: `n13-freeze-2`**, tagged 2026-11-06T18:09:51Z on `ad8a3da39` (`studies/next/n13/thresholds.json`).
 - **Freeze 1a: `n13-freeze-1a`**, tagged 2026-11-06T05:48:57Z on `b8ae07996` (freeze 1 plus A29, approved by the head).
+
+## S4 (2026-11-06, tenth N13 executor)
+
+- The head read the S3 gate and directed S4. Launched from `9cf5e73c6` (code equal to `n13-freeze-2`), tracked tree clean.
+- Inputs in every prefix's `inputs/`, read back equal: `sets.json` `49a1065c…`, `thresholds.json` `60bf6d4e…` (= `n13-freeze-2`),
+  `controls.json` `f98c30e4…` (`s3gate-03`). steps.json = the committed manifest in each prefix.
+- `s4armsA2-01` runs (`i-01d5767e8f71ced3f`). A1, B1 and B2 retry under the head's capacity rule (180 s for six tries, then 600 s, no
+  time limit; `VcpuLimitExceeded` and `RequestLimitExceeded` retried; tries of the three loops at least 60 s apart). The G quota is
+  32 vCPU, shared with the user's other agent (16 in use there); three S4 launches at a time is accepted by the head, and the fourth
+  launches when a slot frees. Operations: `infra/aws_pg/operations/2026-11-06_next_n13_s4.md`.
+- Blind protocol (§9.5): during S4 the executor reads samples and `metrics.json` status fields, not accuracies or arm comparisons.
+- Banking: each finished step is copied from S3 and its record written to `studies/next/n13/s4/<prefix>/<step>/` (`arm_record.json`:
+  gates, G-COMPLETE recount, mask, DARE counts, rndE energy passes and `c_built`, hashes against R1 stage 6, cap hits, lengths, no
+  accuracy). Files of 1 MB or more stay on S3 and are named with sha256 in `on_s3.json`.
+- For S5: the R0 G-KNOWN record is `studies/next/n13/r0/s2setup-07/r0_known/metrics.json` (G-KNOWN 39.96, pass; failing input 1.12,
+  fails).
 
 ## Where things stand
 
@@ -43,7 +60,7 @@ Source: `studies/next/n13/r0/s2smoke-09/projection.json` → `launches`. Manifes
 S3: 21.44 GPU-h, wall clock about 11.3 h (the longer launch). S4: 105.14 GPU-h, wall clock about 27.5 h. Cumulative 28.50 GPU-h
 after S3, 133.65 after S4. S4 through P1 across the four launches: 21.03 GPU-h; through P2: 30.87 (`s4_by_priority_four_launches`).
 The S4 manifests read `sets.json`, `controls.json` and `thresholds.json` from `s3://pg-lineage-769063704696/results/next_n13/<kind>-01/inputs/`;
-they are regenerated after S3 if the projection inputs change. S4 is not launched: the head reads the S3 gate first.
+they were not regenerated: S4 launched with the committed manifests (the head, after its read of the S3 gate).
 
 ## `s3gate-01` (R1 stopped in stage 6)
 
@@ -127,12 +144,18 @@ their recorded mode, extracted string and score: 0 mismatches. Every recount equ
 
 ## Open for the head
 
-1. The S3 gate, read by the head before any S4 launch. S4 manifests: `infra/aws_pg/steps/n13_s4arms{A1,A2,B1,B2}-01.json` (A28). Their
-   inputs (`sets.json`, `controls.json`, `thresholds.json`) are uploaded to `results/next_n13/<kind>-01/inputs/` at launch. A30
-   applies to the `rndE` arms. The projection could be redone from S3's measured lengths: zero MATH-500 3,280.6, GSM8K 571.5; rl
-   MATH-500 4,500.2, GSM8K 1,986.6 output tokens per answer.
-2. Carried over: every S3 and S4 arm runs through vLLM's Transformers modeling backend (A21).
+1. Carried over: every S3 and S4 arm runs through vLLM's Transformers modeling backend (A21).
 
 ## Exact next action
 
-None without the head: S4 waits for the head's read of the S3 gate.
+Keep the A1, B1 and B2 launch loops running; on each launch check the instance and its code tarball and start its watch. As steps land,
+bank them, write `arm_record.json`, open the first finished `samples.jsonl` of each instance and record (a), (b), (c) in the journal.
+After the last S4 step: S5 (`verdict_n13.py` once on one banks tree holding every arm and benchmark once).
+
+## Resume steps
+
+- Launch loops: `$SP/s4launch/launch_s4b.sh <prefix> <budget min> $SP/s4launch/<prefix>.log <next try number>` ($SP is this session's
+  scratchpad); the logs in `$SP/s4launch/` hold every try. Budgets: A1, A2, B1 2146; B2 1762.
+- Watch: `python3 -I $SP/s4launch/watch_s4.py <log> <max polls> <prefix> <instance id>`.
+- Bank: `python3 -I $SP/s4tools/bank_s4.py <prefix> <step>`; record: `PYTHONPATH=<worktree> $SP/n13_venv/bin/python
+  $SP/s4tools/arm_record.py <prefix> <step>`.
