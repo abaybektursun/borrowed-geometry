@@ -19,7 +19,7 @@ unrun.** S4 running: `s4armsA2-01` (7 arms); `s4armsA1-01`, `s4armsB1-01`, `s4ar
 - The head read the S3 gate and directed S4. Launched from `9cf5e73c6` (code equal to `n13-freeze-2`), tracked tree clean.
 - Inputs in every prefix's `inputs/`, read back equal: `sets.json` `49a1065c…`, `thresholds.json` `60bf6d4e…` (= `n13-freeze-2`),
   `controls.json` `f98c30e4…` (`s3gate-03`). steps.json = the committed manifest in each prefix.
-- `s4armsA2-01` runs (`i-01d5767e8f71ced3f`). A1, B1 and B2 retry under the head's capacity rule (180 s for six tries, then 600 s, no
+- `s4armsA2-01` runs (`i-01d5767e8f71ced3f`). A1, B1 and B2 retry with `--type g6e.2xlarge` only (the head, option 2) under its capacity rule (180 s for six tries, then 600 s, no
   time limit; `VcpuLimitExceeded` and `RequestLimitExceeded` retried; tries of the three loops at least 60 s apart). The G quota is
   32 vCPU, shared with the user's other agent (16 in use there); three S4 launches at a time is accepted by the head, and the fourth
   launches when a slot frees. Operations: `infra/aws_pg/operations/2026-11-06_next_n13_s4.md`.
@@ -154,7 +154,7 @@ After the last S4 step: S5 (`verdict_n13.py` once on one banks tree holding ever
 
 ## Resume steps
 
-- Launch loops: `$SP/s4launch/launch_s4b.sh <prefix> <budget min> $SP/s4launch/<prefix>.log <next try number>` ($SP is this session's
+- Launch loops: `$SP/s4launch/launch_s4c.sh <prefix> <budget min> $SP/s4launch/<prefix>.log <next try number>` ($SP is this session's
   scratchpad); the logs in `$SP/s4launch/` hold every try. Budgets: A1, A2, B1 2146; B2 1762.
 - Watch: `python3 -I $SP/s4launch/watch_s4.py <log> <max polls> <prefix> <instance id>`.
 - Bank: `python3 -I $SP/s4tools/bank_s4.py <prefix> <step>`; record: `PYTHONPATH=<worktree> $SP/n13_venv/bin/python
