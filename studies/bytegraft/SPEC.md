@@ -7,7 +7,7 @@ repeat on a second skill, and bring in H-Net's dynamic boundaries.
 **How we get there.** A fixed scoreboard, open methods, and rounds. Any method may enter and any two may chain. Weight-space programming will most likely fall short
 at first, and that is the plan: every round teaches us why, and the next round tests that answer. We try until it works.
 
-Nothing here has run. Season 1 is rounds 0 to 5: about 70 GPU-h × `f` plus 20 to 32 hours of LLM thinking time on billed instances, and 12 LLM runs. `f` is the L40S slowdown against H100 rates, measured in round 0. It may be near 2.4, by the repo's
+No round has run. Season 1 is rounds 0 to 5: about 159 L40S GPU-h at rates measured on 2026-11-06, plus 20 to 32 hours of LLM thinking time on billed instances, and 12 LLM runs (§16).
 guess. Round 1 uses no LLM tokens.
 
 ---
@@ -528,7 +528,7 @@ Fit data: D_c is `data/cute_style_character/shard_00000000.jsonl.zst` of `bolmo_
 
 ### 9.3 Budget per run
 
-7,200 × `f` kernel seconds, charged on every cell by wall clock, 250 turns, $25 of tokens, wall of 3 h + 7,200 × `f` s. `commit` replay and scoring are charged by clock. `check` charges one of 3 and no seconds. Non-LLM continuations run on the same clock. A line prints every turn: `[budget: seconds 1,240/7,200; check 1/3; $3.10/25; turn 41/250]`. At the limit 5 turns remain with no compute, for a last commit and notes. With no commit the result is the start patch.
+7,200 × `f` kernel seconds, 10,800 at `f` = 1.5 (§16), charged on every cell by wall clock, 250 turns, $25 of tokens, wall of 3 h + 7,200 × `f` s. `commit` replay and scoring are charged by clock. `check` charges one of 3 and no seconds. Non-LLM continuations run on the same clock. A line prints every turn: `[budget: seconds 1,240/7,200; check 1/3; $3.10/25; turn 41/250]`. At the limit 5 turns remain with no compute, for a last commit and notes. With no commit the result is the start patch.
 
 ### 9.4 Editor
 
@@ -771,26 +771,32 @@ Written before any data. These are estimates, and each will teach us something.
 
 ## 16. Budget
 
-H100-rate estimates from `RESEARCH_methods.md`, multiplied by `f` from J0b. g6e.2xlarge is $2.24 per hour. An LLM run is about $14 at 180 turns and about $19 at 250, at Opus 5.5 list prices, computed from HomoHabilis v2 in `RESEARCH_harness.md` D. An instance also bills while the LLM thinks, about 1.8 to 2.9 hours per run.
+Rates measured on one L40S, g6e.2xlarge, 2026-11-06. The H100 rates in `RESEARCH_methods.md` do not scale by one factor, so the budget uses each rate directly. Artifacts: `results/bytegraft/smoke/rate/`, `results/look_1/`.
 
-| stage | GPU-h × f | LLM runs | LLM $ |
+| work | plan at H100 rates | measured on L40S | ratio |
 |---|---|---|---|
-| round 0 | 2 | 0 | 0 |
-| look, with one scout run | 1 | 1 | 14 to 19 |
-| round 1 | 10 | 0 | 0 |
-| `hnetroom` | 1.5 | 0 | 0 |
-| round 2 | 7 | 0 | 0 |
-| round 3 | 20 | 5 | 70 to 95 |
-| round 4 | 14 | 3 | 42 to 57 |
-| round 5, including 3 of sealed reserve | 15 | 3 | 42 to 57 |
-| **season 1** | **70.5** | **12** | **168 to 228** |
+| gradient step, BF16, 32 rows of 256 bytes | 166 KB/s | 20 KB/s, 19 GB peak | 8.3 |
+| gradient step, F32, same rows | 166 KB/s | 8.7 KB/s | 19 |
+| forward, F32 | 69 KB/s | 16 KB/s | 4.3 |
+| forward, BF16 | 69 KB/s | 45 KB/s | 1.5 |
+| `decode`, batch 1, one process | 0.06 s per item | about 0.25 s per item, from L1 on 12 tasks | 4.2 |
+| default fit, 2,000 steps | 0.05 GPU-h | about 0.43 GPU-h, computed from the rows above, not yet timed end to end | 8.6 |
 
-| `f` | GPU-h | billed hours, with 20 to 32 h of LLM turns | GPU $ |
-|---|---|---|---|
-| 1 | 70.5 | 91 to 103 | $205 to $230 |
-| 1.5 | 106 | 126 to 138 | $280 to $310 |
-| 2 | 141 | 161 to 173 | $360 to $390 |
-| 2.4 | 169 | 189 to 201 | $425 to $450 |
+Row length barely changes the gradient rate: 14 to 20 KB/s from 256 to 24,512 bytes per row under BF16. BF16 gradients have cosine 0.998 and norm ratio 0.994 against F32 on the whole body, on the same batch. Scores read F32. An entry costs 0.25 GPU-h for `dev` and `check`, and 0.16 more with guards.
+
+| stage | L40S GPU-h | LLM runs | LLM $ | what it holds |
+|---|---|---|---|---|
+| round 0 and look | 3, done | 1 short scout | 0.15, measured | |
+| round 1, stage A | 35 | 0 | 0 | 77 entries with `--guards picks`, 120 `dev` for `scalar`, published reads |
+| round 1, stage B | 13 | 0 | 0 | 15 entries, 12 fits, F′ |
+| `hnetroom` | 5 | 0 | 0 | |
+| round 2 | 34 | 0 | 0 | 46 entries, 32 fits |
+| round 3 | 28 | 5 | 70 to 95 | 15 h of editors, 9 h of class `N`, reads |
+| round 4 | 21 | 3 | 42 to 57 | 9 h of editors, 9 h of class `N`, reads |
+| round 5, with the sealed reserve | 20 | 3 | 42 to 57 | |
+| **season 1** | **159** | **12** | **154 to 209** | |
+
+Here `f` is 1.5 for every clock in this file: an editor run holds 10,800 kernel seconds, a `dev` read of 1,200 items takes about 300 s, and a default fit about 1,560 s. An instance also bills while the LLM thinks, about 1.8 to 2.9 hours per run, so season 1 is 179 to 191 billed hours at $2.24 per hour, about $400 to $430. Two levers give back room if a round runs long: `decode` across 4 processes, not yet built, which would save about 30 GPU-h, and `scalar` on 400 items in place of 1,200, which saves about 7. Round 1 stage A's `rates` replace these numbers.
 
 Keep 10% of billed hours as a rerun reserve. **Season 1 ceiling, confirmed by the user 2026-11-05: 200 billed instance-hours and $225 of tokens, about $675.** The user's caveat: whatever can run on the L40S allocated runs there, since AWS credits cover it, and a higher or bigger GPU is used only where it is most efficient. The user reports three API keys holding $600, with $200 more after the reset. `keys.env` holds two Anthropic keys, both of which answered Opus 5.5 on 2026-11-05, and one DeepInfra key. The sealed reserve is set aside first. It is computed after J0b at measured rates, and any excess over 3 is written in round 3's `PLAN.md`, with what it cuts. Key 2's status is unconfirmed.
 
