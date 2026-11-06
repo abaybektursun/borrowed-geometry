@@ -208,6 +208,19 @@ above, written to the scratchpad and copied here with the progress bars removed:
 The job (`m2_score.py`) does not read `PRIMARY`; its identity pair names B explicitly. The record file writes the
 top-10 lists and the matched ranks for both A and B, whichever is primary.
 
+## After `score-01` (2026-11-06): a gap in this gate
+
+The launch stopped at `t14_G_EX`: p99 relative difference 0.2563 against the cross-device tolerance 0.0444
+(`studies/next/m2/JOURNAL.md`, 02:01:34Z). This gate tested only one side of G-EX at the Blackwell-banked points T_7–T_14:
+the failing input (the neighbouring point's bank) fails. It never tested the pass side, a correct L40S forward against
+a Blackwell bank on the entries G-EX actually reads. That test was possible offline. The one L40S repeat on S3 (T_14,
+`results/neurons/w3/grid/1c/out/t14_step1000000/poles/exemplar_a.npz`, 221 KB) against the Blackwell bank, on the 477
+entries of the plan at T_14, gives p99 0.2563, the job's value to every digit (`studies/next/m2/diag/score01_t14_gex.py`,
+`score01_t14_gex.json`). The tolerance was calibrated on all 32,000 exemplar entries (median |a| 1.95); the entries G-EX
+reads at T_14 are pre-birth and birth-point exemplars (median |a| 0.31, 2.5 % below 0.01). Any change to the gate is the
+head's decision and needs a new freeze before a relaunch; it should come with this pass-side check, run offline, and
+the failing input still failing.
+
 ## Not verified here, said plainly
 
 - No GPU number exists yet. The K0 bit-identity on an L40S, the forward rate, the download rate on this lane and the
