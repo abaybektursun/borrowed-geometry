@@ -80,3 +80,32 @@ carrier's rise is the next object (N1, with the onsets located first), and the g
 check before any further use. The abstract carries: the carrier wins by its own rise (about a decade of rank beyond the
 field's move), the leaders keep their rank, token repetition explains the earlier twin gap, and the local gradient does not
 predict single-neuron ablation at a neuron's strongest positions.
+
+## Addendum after the independent read (head, 2026-11-06 14:10Z)
+
+The reader (`READ_n12.md`, branch n12-read, merged) reproduces every label and all but two of 90 fields to 4e-16 (the two
+differ by a tie-break and a bootstrap seed), matches the job's activations to M2's banked vectors bit for bit on 40 million
+values, and recomputes B with its own percentile code. Two findings sharpen the reading above.
+
+1. OWN_RISE is close to forced by the dating rule. In all 442 units of every kind B rises from T_(k−1) to T_k, so r_c ≤ r0
+   follows from the rule, and F > 0 then needs only r_o ≥ r0, which holds in 77–91 % of units by kind; F's size follows
+   the starting rank (Spearman 0.89–0.94), and at a matched starting rank real − dt is +0.017 [−0.098, +0.129]. The spec's
+   §1.3 sentence "its sign is not forced by the dating rule" is contradicted by the records. So the label OWN_RISE says
+   what the rule makes any dated pole do, and the informative realized findings are the other two: the leaders of real
+   births keep their rank (the drop against M2's twins is mostly token repetition, −0.387 on repeated-token births against
+   −0.047 on varied ones, pooled; a remainder against the distinct-token twins survives pooled, −0.179 [−0.306, −0.056],
+   exploratory, while the test half alone is AT_SELECTION), and token repetition explains M2's gap (H_dt).
+2. G-VAL measured the ablation's resolution, not the gradient's validity. The measured loss change behaves like the bf16
+   forward's rounding noise: it is unrelated to the predicted size (Spearman 0.01) and to the activation removed (−0.02),
+   grows with the number of loss terms after the ablated positions (0.24), and its ratio to the prediction falls as the
+   activation grows (−0.29), the opposite of a large-perturbation failure. With the measured noise, ρ could not reach 0.7
+   even for effects ten times larger. So the sentence above, "the first-order approximation does not hold for removing a
+   neuron at its strongest positions", is withdrawn: the window-summed loss in bf16 cannot resolve a 0.02-nat effect, and
+   a small-scale finite-difference check in the same forward would fail for the same reason. The next instrument, before
+   any gradient readout counts: the ablation's loss change measured in fp32 (and on the exemplar's own next-token loss as a
+   second readout), about 0.3–0.5 GPU-h, registered as a J12 follow-up. Read as exploratory, the gradient readouts would be
+   H_signal REFUTED (u_S 0.527 at or above the bar), the selection contrasts AT, and H_bridge UNDECIDED.
+
+The blind protocol was broken before the reader computed anything (a commit subject on the branch names every label),
+disclosed. The reader also lists six code–spec differences, none changing a label; the §1.3 sentence is corrected in the
+record by this addendum.
