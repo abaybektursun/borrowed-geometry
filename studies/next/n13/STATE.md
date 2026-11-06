@@ -1,17 +1,14 @@
 # N13 state
 
-Written 2026-11-06T11:00Z by the ninth N13 executor (R1 reproduced at `s3gate-03`; `base` running there; `id` running at `s3gate-04`). It replaces the 2026-11-06T03:50Z version of the eighth executor, which holds the single-launch table under
-the 35 GPU-h ceiling (`git show f55da49b6:studies/next/n13/STATE.md`).
+Written 2026-11-06T18:15Z by the ninth N13 executor (S3 closed; every gate passes; `thresholds.json` frozen, `n13-freeze-2`). It
+replaces the 2026-11-06T03:50Z version of the eighth executor (`git show f55da49b6:studies/next/n13/STATE.md`).
 
-**Roster: 5 run (R0, R1, the smoke, `zero` and `id` on MATH-500 and GSM8K), 1 running (`base`, then `rl`), 0 parked, the rest
+**Roster: 6 run (R0, R1, the smoke, `base`, `rl`, `zero`, `id`; the four gate arms each on MATH-500 and GSM8K), 0 parked, the rest
 unrun.**
-- Unrun: 28 MATH-500 arm runs (27 unconditional, 1 conditional), 8 GSM8K arm runs.
-- **Spent: 16.226 GPU-h, plus `s3gate-03` while it runs. No study ceiling (A27).** 7.062 before S3, 1.569 for `s3gate-01`, 3.321 for
-  `s3gate-02`, 4.274 for `s3gate-04` (`infra/aws_pg/operations/2026-11-05_next_n13_r0.md` §"S3 as run so far").
-- **Open instances: 1.**
-  - `i-024d55ad5aef03233`, `results/next_n13/s3gate-03` (setup with stage 2, R1, base, rl), launched 08:19:32Z, budget 946 min, reaper
-    `at(2026-11-07T00:15:33)`.
-  - `s3gate-01`, `s3gate-02` and `s3gate-04` are terminated.
+- Unrun: 27 MATH-500 arm runs (26 unconditional, 1 conditional) and 7 GSM8K arm runs, all S4.
+- **Spent: 26.044 GPU-h. No study ceiling (A27).** 7.062 before S3; S3 18.982 (`s3gate-01` 1.569, `-02` 3.321, `-03` 9.818, `-04`
+  4.274).
+- **Open instances: none.**
 - **Freeze 1: `n13-freeze-1`**, tagged 2026-11-06T04:00:49Z on `79e9a28e5` (A1–A28), on the head's authorization.
 - **Freeze 1a: `n13-freeze-1a`**, tagged 2026-11-06T05:48:57Z on `b8ae07996` (freeze 1 plus A29, approved by the head).
 
@@ -62,6 +59,46 @@ they are regenerated after S3 if the projection inputs change. S4 is not launche
 - **Block-window arms retired.** The block-window transplant arms of `12_SHAPING_NOTE.md` §4 item 7 were conditional on a
   block peak in A20. The profile is flat (MLP max/min 1.065, attention 1.22), so they do not run.
 
+## S3 close-out (2026-11-06 18:10Z): every gate passes
+
+Inputs are the four gate banks on MATH-500 and GSM8K: `base`-A and `rl`-A from `s3gate-03`, `zero`-B from `s3gate-02`, `id`-B from
+`s3gate-04`. `studies/next/n13/thresholds.json` is written by `freeze_thresholds.py --cap 16384 --pair pair1`; bank sha256 are in it.
+
+**Laptop regrade** (`studies/next/n13/s3/regrade.py`, `regrade.json`). All 7,276 answers of the eight banks re-extract and re-grade to
+their recorded mode, extracted string and score: 0 mismatches. Every recount equals its `metrics.json`.
+
+| gate | value | bound | failing input | result |
+|---|---|---|---|---|
+| G-GRADER | 500/500, 24/24, 16/16, derangement 0.006 (each setup) | ≤ 0.016 | derangement as identity: fails | pass |
+| G-TEMPLATE | 500/500 and 1,319/1,319 per arm, no BOS | — | `add_generation_prompt=False` differs | pass |
+| G-INIT, G-PARTITION, PC-RANK, PC-ART, G-MASK | R1 (`s3gate-03`; `sets.json` = `s3gate-01`'s) | as registered | each fails | pass |
+| G-HASH | `zero` = base and `id` = RL, every tensor (at build; R1 too) | — | neuron (0, 0) changed: fails | pass |
+| G-COMPLETE (A25) | 8 banks, every index once, seeded, n_generated ≥ 1; `n_empty`: base 7 / 71, rl 0 / 0, zero 11 / 83, id 0 / 0 (MATH-500 / GSM8K) | — | one answer removed: fails | pass |
+| G-GATE (MATH-500) | G = L − B = 92.0 − 57.2 = 34.8; G' = L' − B' = 91.2 − 55.4 = 35.8; McNemar (rl-A vs base-A) p = 1.1e-45 | G, G' ≥ 5√2σ = 13.60; p < 0.001 | (rl-A, id-B) as the pair: G 0.8, fails | pass |
+| G-ID (MATH-500) | \|L − L'\| = 0.8; \|B − B'\| = 1.8 | ≤ 3√2σ = 8.16 | (base-A, rl-A) as identity: −34.8, fails | pass |
+| S-BAND | L' = 91.2 | [81.5, 96.7] | id-B against deranged golds: 0.8, fails | pass |
+| room | G = 34.8 | ≥ 2.5δ = 13.60 | — | pass |
+| G-GATE-GSM | G = 92.34 − 63.61 = 28.73; G' = 92.04 − 64.22 = 27.82; p = 2.9e-82 | ≥ 5√2σ_gsm = 8.73 | (rl-A, id-B): 0.30, fails | pass |
+| G-ID (GSM8K) | \|L − L'\| = 0.30; \|B − B'\| = 0.61 | ≤ 5.24 | (base-A, rl-A): fails | pass |
+
+**Frozen numbers (MATH-500, points):**
+- σ_base 1.924 and σ_rl 0.693, so σ = 1.924 and δ = 2√2σ = 5.441;
+- B 57.2, L 92.0, G 34.8; B' 55.4, L' 91.2, G' 35.8;
+- H = B + G/2 = 74.6; Q = B + G/4 = 65.9;
+- C = 16,384.
+
+**GSM8K:** σ 1.234, δ 3.491, B 63.61, L 92.34, G 28.73, H 77.98, Q 70.79. No ceiling or floor stamp: L < 98 and B > 2.
+
+**Same engine on every launch (A28).** Every launch ran vLLM 0.32.0 with max_num_seqs 128, 12,817 GPU blocks, max_num_batched_tokens
+2,048, FLASH_ATTN and the FlashInfer sampler off. The n13 pip freezes of `s3gate-01` to `-04` are equal line for line.
+
+**One right and one wrong per arm (MATH-500, from `samples.jsonl`):**
+- `base`: problem 0, extracted `(3, π/2)` in mode answer_line (A26), right, answer probability 0.397. Problem 2, boxed `-1` against
+  gold `\frac{14}{3}`, wrong, probability 0.995.
+- `rl`: problem 0, `(3, \frac{\pi}{2})`, right, 0.450. Problem 9, cut at the 16,384 cap, no answer, wrong.
+- `zero`: problem 1, `p - q`, right, 1.000. Problem 0, no answer (mode none), wrong.
+- `id`: problem 0, `\left(3, \frac{\pi}{2}\right)`, right, 0.375. Problem 9, boxed `2` against gold `4`, wrong, 1.000.
+
 ## `s3gate-03` R1 (done 10:53Z)
 
 - `sets.json` reproduces `s3gate-01`'s bit for bit (sha256 `49a1065c…`); so do `weight_stats.json` and `ranking.npz`
@@ -89,14 +126,12 @@ they are regenerated after S3 if the projection inputs change. S4 is not launche
 
 ## Open for the head
 
-1. `s3gate-03` launched at 08:19:32Z. Its R1 must reproduce `sets.json` sha256 `49a1065c…`.
+1. The S3 gate, read by the head before any S4 launch. S4 manifests: `infra/aws_pg/steps/n13_s4arms{A1,A2,B1,B2}-01.json` (A28). Their
+   inputs (`sets.json`, `controls.json`, `thresholds.json`) are uploaded to `results/next_n13/<kind>-01/inputs/` at launch. A30
+   applies to the `rndE` arms. The projection could be redone from S3's measured lengths: zero MATH-500 3,280.6, GSM8K 571.5; rl
+   MATH-500 4,500.2, GSM8K 1,986.6 output tokens per answer.
 2. Carried over: every S3 and S4 arm runs through vLLM's Transformers modeling backend (A21).
 
 ## Exact next action
 
-- Watch `s3gate-03` and `s3gate-04` every 120 s: `out/pipeline_status.json`, the running step's `metrics.json`,
-  `STATUS`; never `job.log`.
-- When `s3gate-03`'s R1 lands: compare `sets.json` with `s3gate-01`'s, sha256 `49a1065c…`. A difference stops S3 and goes to the head.
-- When base, rl and id land: run the S3 close-out (G-HASH, G-COMPLETE, G-GATE, G-ID, S-BAND, G-GATE-GSM, `freeze_thresholds.py`),
-  commit `thresholds.json` and tag `n13-freeze-2`.
-- No S4.
+None without the head: S4 waits for the head's read of the S3 gate.

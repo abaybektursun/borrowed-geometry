@@ -147,3 +147,9 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   reported, not asserted. `N13_DRYRUN_OK` 110 of 110.
 - 2026-11-06 11:52Z. `s3gate-04` closed, STATUS `exit=0`. `id` completed both benchmarks (500 and 1,319 answers); G-COMPLETE and
   G-HASH pass. 4.274 GPU-h; N13 total 16.226. Open: `base` and `rl` at `s3gate-03`, then the S3 close-out.
+- 2026-11-06 18:10Z. **S3 closed; every gate passes.**
+  - MATH-500: B 57.2, L 92.0, G 34.8; B' 55.4, L' 91.2, G' 35.8; σ 1.924 (base), δ 5.441.
+  - G-GATE: G and G' ≥ 13.60, McNemar p 1.1e-45. G-ID: 0.8 and 1.8 ≤ 8.16. S-BAND: 91.2 in [81.5, 96.7]. Room: 34.8 ≥ 13.60.
+  - GSM8K: G 28.73, G' 27.82 ≥ 8.73; G-ID 0.30 and 0.61 ≤ 5.24.
+  - Every failing input fails. The laptop regrade of all 7,276 answers gives 0 mismatches.
+  - `thresholds.json` committed; `n13-freeze-2`. S3 18.982 GPU-h; N13 total 26.044. Open: the head's read before S4.
