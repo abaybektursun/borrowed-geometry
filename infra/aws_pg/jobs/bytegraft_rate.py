@@ -107,10 +107,12 @@ def main():
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
+    if a.cell == "agree":
+        return agree(out)
     if a.cell:
         r, n, dtype, ckpt = a.cell.split(",")
         return cell(int(r), int(n), dtype, int(ckpt), out)
-    agree(out)
+    subprocess.run([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_rate", "--out", a.out, "--cell", "agree"], check=True)
     failed = []
     for r, n, dtype, ckpt in CELLS:
         done = subprocess.run([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_rate", "--out", a.out, "--cell", f"{r},{n},{dtype},{ckpt}"])
