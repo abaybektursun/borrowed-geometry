@@ -235,7 +235,7 @@ def step_load(ctx: Ctx) -> dict:
 
 
 def hidden_direction(model, tok, items: list) -> torch.Tensor:
-    """The mean of the head's input over a few items, unit length. Used to write a head row that fires."""
+    """The mean of the head's input over a few items, unit length. Used to write a head row that wins the argmax."""
     seen = []
     hook = model.model.norm.register_forward_hook(lambda module, args, output: seen.append(output.detach().mean((0, 1))))
     for item in items:
@@ -288,8 +288,8 @@ def step_decode(ctx: Ctx) -> dict:
     u = hidden_direction(ctx.models["final_1b"], ctx.toks["final_1b"], ctx.items[:4])
     out["force_class_3"] = forced_read(ctx, "final_1b", 3, u)
     out["force_class_1"] = forced_read(ctx, "final_1b", 1, u)
-    assert "special:3" in out["force_class_3"]["stops"], f"class 3 patch never fired: {out['force_class_3']['stops']}"
-    assert "eos" in out["force_class_1"]["stops"], f"class 1 patch never fired: {out['force_class_1']['stops']}"
+    assert "special:3" in out["force_class_3"]["stops"], f"class 3 patch never won the argmax: {out['force_class_3']['stops']}"
+    assert "eos" in out["force_class_1"]["stops"], f"class 1 patch never won the argmax: {out['force_class_1']['stops']}"
     out["echo_C"] = echo_read(ctx.models["final_1b"], ctx.toks["final_1b"], ctx.items)
     out["G_DECODE"] = {"passed": True}
     return out

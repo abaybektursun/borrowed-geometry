@@ -220,6 +220,24 @@ def read_stop(reads: list, cfg: dict, kl_mean: float):
     return None
 
 
+def move_values(params: dict, values: dict, support: dict, optim, grads: dict, names: list, lr: float, clip: float) -> dict:
+    """One clipped optimizer step on the support values, written back into the model. Returns its norms."""
+    missing = set(names) - set(grads)
+    assert not missing, f"no gradient reaches {sorted(missing)}: a fit there would do nothing"
+    old = {n: v.detach().clone() for n, v in values.items()}
+    for n in names:
+        values[n].grad = grads[n].view(-1)[support[n]]
+    grad_norm = float(torch.nn.utils.clip_grad_norm_(list(values.values()), clip))
+    for group in optim.param_groups:
+        group["lr"] = lr
+    optim.step()
+    with torch.no_grad():
+        for n in names:
+            params[n].view(-1)[support[n]] = values[n]
+    update = sum(float(((values[n].detach() - old[n]).double() ** 2).sum()) for n in names) ** 0.5
+    return {"grad_norm": grad_norm, "update_norm": update, "grad_norm_tensor": {n: float(grads[n].norm()) for n in names}}
+
+
 def fit(model, support: dict, teacher: dict, d_c: list, d_o: list, cfg: dict) -> dict:
     """The default coherence step on `support` (tensor name to flat indices). `teacher` holds {"F": donor, "S": anchor}. The
     model starts at S + P and ends at the fitted values. Returns the record for `fit.parquet` and the patch."""
@@ -245,25 +263,12 @@ def fit(model, support: dict, teacher: dict, d_c: list, d_o: list, cfg: dict) ->
         rows_c = next_rows(d_c, order_c, step * cfg["batch_c"], cfg["batch_c"])
         rows_o = next_rows(d_o, order_o, step * cfg["batch_o"], cfg["batch_o"]) if cfg["w_anchor"] else []
         grads, terms = step_grads(model, names, rows_c, rows_o, teacher, cfg)
-        missing = set(names) - set(grads)
-        assert not missing, f"no gradient reaches {sorted(missing)}: a fit there would do nothing"
-        old = {n: v.detach().clone() for n, v in values.items()}
-        for n in names:
-            values[n].grad = grads[n].view(-1)[support[n]]
-        grad_norm = float(torch.nn.utils.clip_grad_norm_(list(values.values()), cfg["clip"]))
         lr = schedule(step, cfg["steps"], cfg["lr"], cfg["warmup"])
-        for group in optim.param_groups:
-            group["lr"] = lr
-        optim.step()
-        with torch.no_grad():
-            for n in names:
-                params[n].view(-1)[support[n]] = values[n]
-        update = sum(float(((values[n].detach() - old[n]).double() ** 2).sum()) for n in names) ** 0.5
+        row = move_values(params, values, support, optim, grads, names, lr, cfg["clip"])
         ids = [r["id"] for r in rows_c + rows_o]
         record["data_ids"] += ids
         record["bytes"] += step_bytes(rows_c, rows_o, cfg)
-        record["rows"].append({"step": step, "lr": lr, **terms, "grad_norm": grad_norm, "update_norm": update, "data_ids": ids,
-                               "grad_norm_tensor": {n: float(grads[n].norm()) for n in names}})
+        record["rows"].append({"step": step, "lr": lr, **terms, **row, "data_ids": ids})
         anchors.append(terms.get("anchor", 0.0))
         if step + 1 in points and cfg["read_dev"] is not None:
             record["reads"].append({"step": step + 1, "dev": cfg["read_dev"](model), "kl_s": sum(anchors) / len(anchors)})

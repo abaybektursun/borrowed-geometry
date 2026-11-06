@@ -18,6 +18,7 @@ train_sentences.txt, cute_data/*.tsv), and adds the pool counts and the publishe
 from __future__ import annotations
 
 import argparse
+import collections
 import copy
 import hashlib
 import json
@@ -619,6 +620,13 @@ def test_season(tmp: pathlib.Path):
     held_out = json.loads((out / "scorer" / "guards.json").read_text())["lambada"]
     proxy = json.loads((out / "bank" / "guard_proxy.json").read_text())["lambada"]
     check("guards: editors see the proxy only", len(proxy) == 100 and not set(proxy) & set(held_out["sealed"]) and len(guard_files) == 2)
+    published_set = I.load_set(out / "bank" / "published.jsonl")
+    memorizer = FakeBolmo()
+    memorizer.script = collections.defaultdict(lambda: [Z.OFFSET + ord("x")])
+    for x in published_set:
+        memorizer.script[tuple(Z.prompt_ids(FakeTok(), x["context"]))] = ids_of(x["gold"])
+    check("a memorizer scores 100 on the published set", Z.score_set(memorizer, FakeTok(), published_set, Z.decode)[1]["C"] == 100.0)
+    check("a memorizer scores its base value on fresh items", Z.score_set(memorizer, FakeTok(), dev[::50], Z.decode)[1]["C"] == 0.0)
     drawn = I.draw_rand(50, random.Random(0), set())
     redrawn = I.draw_rand(50, random.Random(0), set(drawn[:10]))
     check("_rand refuses excluded strings", not set(redrawn) & set(drawn[:10]) and set(drawn[10:]) <= set(redrawn))
@@ -668,6 +676,7 @@ def test_sources(sources: pathlib.Path):
     check("fresh sentences drop training sentences and failed filters", pool["sentences"] == ["It flew over the old barn and home again!", "Tom saw a red kite today."], pool["sentences"])
     check("inserted words stay in CUTE's top 1,000", len(pool["vocab"]) == 1000 and "the" in pool["vocab"])
     words = {w for w, _ in pool["words"]}
+    check("no published test word is in the pool", not words & I.test_words(I.read_unigram(paths["unigram"]), paths["cute_data"]))
     check("smoke words sit outside the pool", not words & set(I.SMOKE_WORDS))
     train = set((sources / "train_sentences.txt").read_text().split("\n"))
     check("smoke sentences are training sentences", set(I.SMOKE_SENTENCES) <= train)
