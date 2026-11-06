@@ -178,6 +178,21 @@ def decode_strict(model, tok, item: dict) -> dict:
     return run_decode(model, tok, item, (item["gold"] + closing(item)).encode("utf-8"))
 
 
+def decode_both(model, tok, item: dict) -> dict:
+    """`decode` and `decode_strict` from one generate, since the first L bytes of a greedy run do not depend on the stop. The row is
+    `decode`'s, plus `strict_correct` and `strict_stop`. The dry run asserts it equals `decode` field by field."""
+    row = decode_strict(model, tok, item)
+    gold = item["gold"].encode("utf-8")
+    L = len(gold)
+    head, stop = row["generated"][:L], row["stop"]
+    if len(head) == L:
+        stop = "L"
+    end = 1 + len(row["prompt"]) + L
+    return {**row, "generated": head, "gold": gold, "stop": stop, "boundaries": [b for b in row["boundaries"] if b < end],
+            "gold_prob": row["gold_prob"][:L], "gold_rank": row["gold_rank"][:L], "gen_prob": row["gen_prob"][:L + (stop != "L")],
+            "first_error": first_error(head, gold), "correct": head == gold, "strict_correct": row["correct"], "strict_stop": row["stop"]}
+
+
 # ------------------------------------------------------------------------------------------------ token decoder
 _BYTE_MAPS: dict = {}
 

@@ -31,6 +31,7 @@ DEFAULTS = {
     "read_dev": None,     # callable(model) -> float, read at 25%, 50%, 100%
     "kl_line": None,      # frozen line on KL(S ‖ θ)
     "flat": 0.0,          # two reads closer than this are flat
+    "noise": 0.0,         # A10: Gaussian noise on the support at gradient time, this share of each tensor's value rms, never stored
 }
 READ_POINTS = (0.25, 0.5, 1.0)
 
@@ -220,6 +221,15 @@ def read_stop(reads: list, cfg: dict, kl_mean: float):
     return None
 
 
+def shake(params: dict, values: dict, support: dict, names: list, sigma: float, gen: torch.Generator):
+    """The support at values + noise, for one gradient. `move_values` writes the real values back, so nothing noisy is stored."""
+    with torch.no_grad():
+        for n in names:
+            v = values[n].detach()
+            noise = torch.randn(v.shape, generator=gen).to(v.device)
+            params[n].view(-1)[support[n]] = v + sigma * v.pow(2).mean().sqrt() * noise
+
+
 def move_values(params: dict, values: dict, support: dict, optim, grads: dict, names: list, lr: float, clip: float) -> dict:
     """One clipped optimizer step on the support values, written back into the model. Returns its norms."""
     missing = set(names) - set(grads)
@@ -262,6 +272,8 @@ def fit(model, support: dict, teacher: dict, d_c: list, d_o: list, cfg: dict) ->
     for step in range(cfg["steps"]):
         rows_c = next_rows(d_c, order_c, step * cfg["batch_c"], cfg["batch_c"])
         rows_o = next_rows(d_o, order_o, step * cfg["batch_o"], cfg["batch_o"]) if cfg["w_anchor"] else []
+        if cfg["noise"]:
+            shake(params, values, support, names, cfg["noise"], gen)
         grads, terms = step_grads(model, names, rows_c, rows_o, teacher, cfg)
         lr = schedule(step, cfg["steps"], cfg["lr"], cfg["warmup"])
         row = move_values(params, values, support, optim, grads, names, lr, cfg["clip"])

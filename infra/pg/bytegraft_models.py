@@ -25,6 +25,7 @@ PINS = {
     "final_1b": {"repo": "allenai/Bolmo-1B", "revision": "452690a8cfab1dd1ec27b74f2667632f17a21b46"},
     "token_1b": {"repo": "allenai/OLMo-2-0425-1B", "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf"},
 }
+ROOM_PINS = {"stage1_7b": {"repo": "allenai/Bolmo-7B-Stage1", "revision": "36da4529"}}     # `hnetroom` only, §3.1
 TOKENIZER_PIN = {"repo": "allenai/dolma2-tokenizer", "revision": "5292e5d6c0f40b67cc765fe41bec991cf4345b5c"}
 N_KEYS_BOLMO = 263
 N_KEYS_BODY = 176
@@ -52,7 +53,7 @@ def snapshot_path(pin: dict) -> pathlib.Path:
 def load(key: str, device: str = "cuda", dtype=torch.float32):
     """The pinned model in eval(), `sdpa`. Bolmo's inner tokenizer reads the pinned local dolma2 snapshot."""
     from transformers import AutoConfig, AutoModelForCausalLM
-    path = snapshot_path(PINS[key])
+    path = snapshot_path({**PINS, **ROOM_PINS}[key])
     config = AutoConfig.from_pretrained(path, trust_remote_code=True)
     if key != "token_1b":
         config.tokenizer_config["original_identifier"] = str(snapshot_path(TOKENIZER_PIN))

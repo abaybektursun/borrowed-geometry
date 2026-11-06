@@ -4,7 +4,7 @@ Working state: the kernel starts with P0 loaded. `reset()` returns to S and `loa
 A helper that takes `patch=None` reads the working state. Models come from `state("S")`, `state("F")`,
 `state("O")` for CPU tensors and `model("S")`, `model("F")`, `model("O")`, `work_model()` on the GPU.
 
-    rank_delta(selector, k)         rank F - S: "norm", "svd", "grad", "random"
+    rank_delta(selector, k)         rank F - S: "norm", "svd", "grad", "random"; "gnorm" ranks by gradient alone
     fit(support, fit_cfg)           the default coherence step on a named support
     gains(layers, method)           RMSNorm gains: "repair" (statistics) or "fit" (gradient)
     solve(tensor, columns, keys, targets, ridge)   closed-form re-solve inside a support
@@ -115,20 +115,12 @@ def _bare_model():
 
 
 def _use(patch):
-    """The working model loaded with S + patch, or with the working state when patch is None."""
+    """The working model loaded with S + patch, with a whole state dict, or with the working state when patch is None."""
     global _loaded
     want = _start_state() if patch is None else patch
     if _loaded is not want:
-        core.models.load_state(_bare_model(), _start_state() if patch is None else core.models.apply(state("S"), patch))
+        core.models.load_state(_bare_model(), want if isinstance(want, dict) else core.models.apply(state("S"), patch))
         _loaded = want
-    return _models["work"]
-
-
-def use_state(state: dict):
-    """The working model holding `state`, for scripted jobs that read a whole state and not a patch."""
-    global _loaded
-    core.models.load_state(_bare_model(), state)
-    _loaded = state
     return _models["work"]
 
 
@@ -274,11 +266,11 @@ def _neuron_scores(fn) -> dict:
     return out
 
 
-def rank_delta(selector: str = "norm", k: int = 100, items=None, seed: int = 0) -> list:
-    """Rank Δ = F − S. "norm": top ‖Δ(n)‖ per neuron. "grad": top −g·Δ per neuron, on 64 dev items unless `items`
-    is given. "random": a random k neurons. "svd": top singular components by σ² per stored number."""
-    s, f = state("S"), state("F")
-    delta = core.models.delta(s, f)
+def rank_delta(selector: str = "norm", k: int = 100, items=None, seed: int = 0, donor=None) -> list:
+    """Rank Δ = F − S, or `donor` − S for a state of your own. "norm": top ‖Δ(n)‖ per neuron. "grad": top −g·Δ per neuron, on
+    64 dev items unless `items` is given. "gnorm": top ‖g(n)‖ with no Δ. "random": a random k neurons. "svd": top singular components by σ² per stored number."""
+    s = state("S")
+    delta = core.models.delta(s, state("F") if donor is None else donor)
     if selector == "svd":
         return _rank_svd(delta, k)
     if selector == "norm":
@@ -287,6 +279,10 @@ def rank_delta(selector: str = "norm", k: int = 100, items=None, seed: int = 0) 
         names = [n for n in s if BODY.match(n) and n.endswith(NEURON_ROW + (NEURON_COL,))]
         g = gradient(items if items is not None else _stratified(64), names=names)
         scores = _neuron_scores(lambda n: -g[n].float() * delta[n].float())
+    elif selector == "gnorm":
+        names = [n for n in s if BODY.match(n) and n.endswith(NEURON_ROW + (NEURON_COL,))]
+        g = gradient(items if items is not None else _stratified(64), names=names)
+        scores = _neuron_scores(lambda n: g[n].float() ** 2)
     elif selector == "random":
         rng = torch.Generator().manual_seed(seed)
         scores = {i: torch.rand(len(v), generator=rng) for i, v in
@@ -436,8 +432,10 @@ def gen_items(task: str, words: list) -> list:
 # --- sizes and meters ---------------------------------------------------------------------------------------
 
 def size(patch) -> dict:
-    """Stored numbers and what they changed, counted after the cast."""
+    """Stored numbers and what they changed, counted after the cast. A whole state has no stored numbers to count."""
     s = state("S")
+    if isinstance(patch, dict):
+        return {"N": None, "bits": None, **core.models.realized(s, patch)}
     return {"N": patch.size(), "bits": patch.bits(), **core.models.realized(s, core.models.apply(s, patch))}
 
 

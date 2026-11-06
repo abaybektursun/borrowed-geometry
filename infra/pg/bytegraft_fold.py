@@ -1,0 +1,120 @@
+"""BYTEGRAFT `fold` on a subset of an OLMES task (SPEC §3.6, NOTES_core P5).
+
+The OLMES CLI has no filter by document index, only `limit` with `random_subsample_seed`, and the guards need the first 300 and the
+first 2,000 of a fixed permutation. So this reader builds OLMES's own request instances once, keeps the documents asked for, and calls
+OLMES's own `loglikelihood_verbose`. Contexts, few-shot blocks and the folded score are OLMES's. What it leaves out is the second copy
+of each request with the unconditioned prompt, which only `acc_uncond` reads and no retained task uses as its primary metric.
+
+A retained task's document index runs across its subtasks in suite order, so `mmlu:rc::olmes` is one list of all 57 subjects, and
+`limit` is dropped, since the permutation covers all documents.
+
+`pretrained` is the live working model, so a read takes whatever state that model holds and no second copy goes on the GPU.
+Row fields are those of `items_fold.parquet` (§6), plus `unit` and `task`, so `bootstrap_pair` reads them. `oe_eval` is imported inside
+the functions that need it, since it is only on an instance.
+Fail loud: no try/except, no fallback.
+"""
+from __future__ import annotations
+
+import copy
+
+RETAINED = ("arc:rc::olmes:full", "mmlu:rc::olmes", "hellaswag:rc::olmes:full", "lambada")
+UNCOND_OFFSET = 1_000_000     # OLMES's `uncond_docid_offset`: a doc id above it is the unconditioned copy of a request
+
+
+def group_requests(instances: list, offset: int = UNCOND_OFFSET) -> list:
+    """OLMES request instances to one group per document, in doc id order. The unconditioned copies go."""
+    docs: dict = {}
+    for ins in instances:
+        if ins.doc_id < offset:
+            docs.setdefault(ins.doc_id, []).append(ins)
+    assert sorted(docs) == list(range(len(docs))), "OLMES doc ids have a hole"
+    return [sorted(docs[d], key=lambda x: x.idx) for d in sorted(docs)]
+
+
+def per_char(continuation: str, sum_logits: float) -> float:
+    return sum_logits / max(len(continuation), 1)
+
+
+def choice_scores(group: list, outputs: list, primary: str) -> list:
+    """The per-choice score the task's primary metric picks by, from `metrics_metric.py` `MCAccuracy.process_one_doc`."""
+    assert primary in ("acc_raw", "acc_per_char", "greedy_acc"), primary
+    if primary == "acc_per_char":
+        return [per_char(ins.request.continuation, out["sum_logits"]) for ins, out in zip(group, outputs)]
+    return [out["sum_logits"] for out in outputs]
+
+
+def doc_row(name: str, index: int, doc: dict, outputs: list) -> dict:
+    """One `items_fold` row. `greedy_acc` reads whether the gold bytes are the greedy path, and the rest pick the best choice."""
+    group, primary = doc["group"], doc["primary"]
+    scores = choice_scores(group, outputs, primary)
+    if primary == "greedy_acc":
+        assert len(group) == 1, name
+        chosen, gold, correct = 0, 0, bool(outputs[0]["is_greedy"])
+    else:
+        chosen = group[scores.index(max(scores))].idx
+        gold = group[0].label
+        correct = chosen == gold
+    return {"id": f"{name}:{index:05d}", "task": name, "unit": str(index), "subtask": doc["subtask"], "scores": scores,
+            "chosen": chosen, "gold": gold, "correct": correct}
+
+
+def task_config(alias: str, revisions: dict) -> dict:
+    from oe_eval.configs.tasks import TASK_CONFIGS
+    config = copy.deepcopy(TASK_CONFIGS[alias])
+    config.pop("limit", None)
+    config.setdefault("metadata", {})["alias"] = alias
+    if alias in revisions:
+        config["revision"] = revisions[alias]
+    return config
+
+
+def aliases(name: str) -> list:
+    from oe_eval.configs.task_suites import TASK_SUITE_CONFIGS
+    return list(TASK_SUITE_CONFIGS[name]["tasks"]) if name in TASK_SUITE_CONFIGS else [name]
+
+
+def load_docs(name: str, revisions: dict) -> list:
+    """All documents of a retained task, each {"subtask", "primary", "group"}, in suite order."""
+    from oe_eval.run_eval import load_task
+    docs = []
+    for alias in aliases(name):
+        task = load_task(task_config(alias, revisions))
+        task.download()
+        task.build_all_requests()
+        primary = task.task_config["primary_metric"]
+        docs += [{"subtask": alias, "primary": primary, "group": g} for g in group_requests(task._instances)]
+    return docs
+
+
+class FoldReader:
+    """`read(name, doc_ids)` scores those documents of a retained task on whatever `model` holds. Batch 1."""
+
+    def __init__(self, model, tokenizer, revisions: dict):
+        from oe_eval.models.eleuther_huggingface_bolmo import HFLM_Bolmo_Verbose
+        self.lm = HFLM_Bolmo_Verbose(pretrained=model, tokenizer=tokenizer, batch_size=1, add_bos_token=True, max_length=16384)
+        self.docs = {name: load_docs(name, revisions) for name in RETAINED}
+
+    def read(self, name: str, doc_ids: list) -> list:
+        chosen = [self.docs[name][i] for i in doc_ids]
+        requests = [ins.request for doc in chosen for ins in doc["group"]]
+        outputs = self.lm.loglikelihood_verbose(requests=requests, disable_tqdm=True)
+        assert len(outputs) == len(requests), name
+        rows, at = [], 0
+        for i, doc in zip(doc_ids, chosen):
+            n = len(doc["group"])
+            rows.append(doc_row(name, i, doc, outputs[at:at + n]))
+            at += n
+        return rows
+
+
+def subtasks(docs: list) -> list:
+    """The subtask of each document, for `bytegraft_items.guard_permutation`."""
+    return [d["subtask"] for d in docs]
+
+
+def as_item(name: str, index: int, doc: dict, stratum: str) -> dict:
+    """A document as a set item, gold choice as gold, for `guard_proxy` and Lambada by `decode`."""
+    group = doc["group"]
+    gold = group[0] if doc["primary"] == "greedy_acc" else next(x for x in group if x.idx == group[0].label)
+    return {"id": f"{stratum}:{name}:{index:05d}", "task": name, "word_or_sentence": str(index), "context": gold.request.context,
+            "gold": gold.request.continuation, "word_rank": None, "stratum": stratum}
