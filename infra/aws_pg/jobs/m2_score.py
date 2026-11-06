@@ -16,7 +16,8 @@ Per checkpoint t, in the plan's order T_15, T_14, ..., T_5 (`m2.plan`):
      exemplar_a at T_15 (failing input: T_14's banked values at the same entries).
   5. G-EX: every grid pole forwarded at t against the banked exemplar_a at t (failing input: the neighbouring point's
      banked values). G-TOPK: every captured position that is in some pole's banked top-50 at t (failing input: the
-     neuron axis shifted by one).
+     neuron axis shifted by one). K0, G-EX, G-TOPK and I-ID use the statistic of amendment A1 (`m2.values_gate`:
+     the 99th percentile of |new - bank| / (0.05 + |bank|) within `m2.tol_for`).
   6. Records: `m2.scores` and `m2.record` for every (unit, role) at t, appended to out/m2/ranks_freeze.jsonl or
      out/m2/ranks_test.jsonl by the unit's half; the activations to out/m2/vectors/tNN/<unit>_<role>.npz.
   7. At T_13 (`m2.IDENTITY_T`), I-ID: the pre-role windows again in reversed order; the activations must agree with
@@ -170,7 +171,7 @@ def ex_gate(entries: list, bank: np.ndarray, fail_bank: np.ndarray, tol: dict, m
     new = np.array([x[2] for x in entries])
     g = m2.values_gate(new, bank[rows, cols], tol, min_poles, len(set(rows.tolist())))
     g["failing_input"] = m2.values_gate(new, fail_bank[rows, cols], tol, min_poles, len(set(rows.tolist())))
-    i = int(np.argmax(m2.rel_diff(new, bank[rows, cols])))
+    i = int(np.argmax(m2.mixed_diff(new, bank[rows, cols])))
     g["farthest"] = {"row": int(rows[i]), "slot": int(cols[i]), "a_bank": float(bank[rows[i], cols[i]]),
                      "a_new": float(new[i])}
     return g

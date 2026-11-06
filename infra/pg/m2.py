@@ -57,10 +57,19 @@ SEED_PB = 20261105
 PB_DRAWS = 2000
 N_MIN = 50                                       # usable births per half, else DOES NOT COUNT
 CTRL_MIN = 0.90                                  # construction control at T_15
-# Known-number tolerance on the relative difference |x - y| / max(|x|, |y|) (the device check's definition,
-# s3 results/neurons/w3/device_check/t14_1b_vs_1c.json: Blackwell bank against an L40S repeat, 32,000 exemplar
-# entries, median 0.00431, p99 0.02216). Same device type as the bank: those values. Other device type: twice them.
-TOL = {"same": {"median": 0.0043, "p99": 0.0222}, "cross": {"median": 0.0086, "p99": 0.0444}}
+# Known-number statistic, amendment A1 (head's decision 2026-11-05 20:15 CST, before freeze 1b; M2_SPEC.md §3.8).
+# Per entry |new - bank| / (ATOL + |bank|), the mixed tolerance of numpy.isclose, with ATOL = 0.05 in units of a: bf16
+# noise in act(g) * u is absolute, about the size seen on the device pair, and a relative difference has no meaning near
+# zero (score-01 stopped on it at T_14). A gate passes when the 99th percentile over the compared entries is within
+# tolerance. The tolerance is frozen on control data: the banked device pair at T_14 (Blackwell bank against the L40S
+# repeat REPEAT_T14), the 99th percentile of the statistic over all 32,000 entries (0.019737) and over the 12,231 with
+# |a_bank| < 1 (0.021159). CTRL_P99 is the larger. Other device type than the bank: twice it (the head's rule). Same
+# device type: once (the two tiers of §3.1 kept).
+ATOL = 0.05
+CTRL_P99 = 0.021158761373165365     # m2.control_p99(bank T_14, REPEAT_T14)["below_1"]["p99"]
+TOL = {"same": {"p99": CTRL_P99}, "cross": {"p99": 2 * CTRL_P99}}
+REPEAT_T14 = {"s3": "results/neurons/w3/grid/1c/out/t14_step1000000/poles/exemplar_a.npz",
+              "sha256": "e9cdf8658615bc7a6e2d03d0b5c3e67e0237a40d048c83ac5e569e603ac7e771"}
 SCORES = ["A", "B", "ratio", "maxabs", "density", "colnorm"]
 PRIMARY, REFERENCE = "B", "A"          # head's decision, 2026-11-05, before freeze 1 (M2_SPEC.md §2.3)
 
@@ -395,14 +404,31 @@ def rel_diff(x: np.ndarray, y: np.ndarray) -> np.ndarray:
     return np.where(den > 0, np.abs(x - y) / np.where(den > 0, den, 1.0), 0.0)
 
 
+def mixed_diff(new: np.ndarray, bank: np.ndarray) -> np.ndarray:
+    """The gate statistic of amendment A1: |new - bank| / (ATOL + |bank|)."""
+    new, bank = np.asarray(new, np.float64), np.asarray(bank, np.float64)
+    return np.abs(new - bank) / (ATOL + np.abs(bank))
+
+
+def control_p99(bank: np.ndarray, repeat: np.ndarray) -> dict:
+    """A1's control: the statistic of the L40S repeat (new) against the Blackwell bank at T_14, its 99th percentile over
+    all entries and over the entries with |a_bank| < 1; the tolerance is set from the larger."""
+    d = mixed_diff(repeat.ravel(), bank.ravel())
+    small = np.abs(bank.ravel()) < 1
+    return {"all": {"n": int(d.size), "median": float(np.median(d)), "p99": float(np.quantile(d, 0.99))},
+            "below_1": {"n": int(small.sum()), "median": float(np.median(d[small])),
+                        "p99": float(np.quantile(d[small], 0.99))}}
+
+
 def values_gate(new, bank, tol: dict, min_poles: int = 1, n_poles: int | None = None) -> dict:
-    """G-EX, G-TOPK and I-ID: median and 99th percentile of the relative difference within tolerance."""
-    r = rel_diff(new, bank)
+    """K0, G-EX, G-TOPK and I-ID: the 99th percentile of the A1 statistic within tolerance (median and max reported)."""
+    r = mixed_diff(new, bank)
     assert r.size > 0, "nothing compared"
     med, p99 = float(np.median(r)), float(np.quantile(r, 0.99))
-    ok = med <= tol["median"] and p99 <= tol["p99"] and (n_poles is None or n_poles >= min_poles)
-    return {"pass": bool(ok), "n": int(r.size), "n_poles": n_poles, "median_rel": med, "p99_rel": p99,
-            "max_rel": float(r.max()), "exact_share": float((np.asarray(new) == np.asarray(bank)).mean()), "tol": tol}
+    ok = p99 <= tol["p99"] and (n_poles is None or n_poles >= min_poles)
+    return {"pass": bool(ok), "n": int(r.size), "n_poles": n_poles, "statistic": f"|new - bank| / ({ATOL} + |bank|)",
+            "median": med, "p99": p99, "max": float(r.max()),
+            "exact_share": float((np.asarray(new) == np.asarray(bank)).mean()), "tol": tol}
 
 
 def tol_for(t: int, device: str) -> dict:
@@ -581,8 +607,8 @@ def verdict(banks, th: dict) -> dict:
         v["headline"] = "DOES NOT COUNT until inspected (ABOVE_CEILING)"
     else:
         L = v["labels"]
-        v["headline"] = (f"H_A {L['H_A']['label']}; H_B {L['H_B']['label']}; H_AB {L['H_AB']['label']}; "
-                         f"H_sel_B {L['H_sel_B']['label']}")
+        v["headline"] = (f"H_B {L['H_B']['label']}; H_sel_B {L['H_sel_B']['label']}; H_A {L['H_A']['label']}; "
+                         f"H_AB {L['H_AB']['label']}")        # A1 item 3: the primary first (cosmetic)
     return v
 
 

@@ -1,4 +1,4 @@
-# M2: name the carrier before the birth. Pre-registration, frozen at `m2-freeze-1`
+# M2: name the carrier before the birth. Pre-registration, frozen at `m2-freeze-1`, amended (A1) and re-frozen at `m2-freeze-1b`
 
 **Answer.** The pre-check passed: 153 births pass J1's recount, against the 100 the plan requires
 (`studies/next/m2/births.json` → `n_births`; the rule is p_late ≤ 0.05 under R1t, 153 against 22.4 expected at chance,
@@ -11,6 +11,10 @@ pole's 50 top positions at T_(k−1), read from the banked harvest at zero GPU. 
 half 82, split by neuron parity. The weight-free dry run printed `M2_DRYRUN_OK` after 78
 checks, 0 failed (`studies/next/m2/offline_gate/dryrun.log`), and again after the head's swap of the primary score
 (`offline_gate/dryrun_2026-11-05_primary_B.log`, 78 checks, 0 failed). No gradient is needed: no score uses one.
+The first launch, `score-01`, stopped on its own G-EX gate at T_14 and does not count. Amendment A1 (§3.8, head's
+decision 2026-11-05 20:15 CST) replaced the known-number statistic with |a_new − a_bank| / (0.05 + |a_bank|) and froze
+its tolerance on the banked T_14 device pair: 0.042318 across devices, 0.021159 on the same device. The dry run then
+printed `M2_DRYRUN_OK`, 83 checks, 0 failed (`offline_gate/dryrun_2026-11-05_A1.log`).
 
 Written 2026-11-05 by an Opus worker in worktree `interp_research-m2`, branch `m2` (from `clean-neurons` at
 `d604f8f13`). No model was run, no weights were downloaded, nothing was launched. Network reads: the 16 banked grid
@@ -26,7 +30,10 @@ Written 2026-11-05 by an Opus worker in worktree `interp_research-m2`, branch `m
 |---|---|
 | status | **Frozen at freeze 1.** The head reviewed the draft and chose the primary score (§2.3) before the tag. |
 | freeze 1 | `m2-freeze-1`: this spec, `infra/pg/m2.py`, `infra/pg/m2_examples.py`, `infra/aws_pg/jobs/m2_score.py`, `infra/aws_pg/jobs/m2_dryrun.py`, `infra/aws_pg/steps/next_m2_score-01.json`, `studies/next/m2/births.json` (sha256 `fdca794b…`, registered as `m2_score.BIRTHS_SHA`). The offline gate must print `M2_DRYRUN_OK` first. Tagged by the executor on the head's instruction of 2026-11-05: annotated tag `m2-freeze-1` (tag object `4027440cbea0`) on commit `35ff9d7ce6f8c33853e95cc7a2208fa6ff9aa649`, made 2026-11-06T01:42:35Z. The dry run before it printed `M2_DRYRUN_OK`, 78 checks, 0 failed (`offline_gate/dryrun_2026-11-05_primary_B.log`). |
-| attempt `score-01` | 2026-11-06: launched on `m2-freeze-1`; K0 bit-identical; stopped at `t14_G_EX` (p99 0.2563 against 0.0444). **DOES NOT COUNT: gates.** No freeze 2, no verdict. Cause and record: `studies/next/m2/JOURNAL.md`, `studies/next/m2/diag/`. A relaunch waits for the head's decision on the gate. |
+| attempt `score-01` | 2026-11-06: launched on `m2-freeze-1`; K0 bit-identical; stopped at `t14_G_EX` (p99 0.2563 against 0.0444). **DOES NOT COUNT: gates.** No freeze 2, no verdict. Cause and record: `studies/next/m2/JOURNAL.md`, `studies/next/m2/diag/`. The head's decision on the gate: amendment A1 (§3.8). |
+| amendment A1 | 2026-11-05 (head's decision 20:15 CST), before freeze 1b: the statistic of K0, G-EX, G-TOPK and I-ID becomes \|a_new − a_bank\| / (0.05 + \|a_bank\|); the tolerance on its p99 is frozen on the banked T_14 device pair (0.021159 same device, 0.042318 across devices); the pass side across devices enters the offline gate; the headline lists H_B first. §3.8. |
+| freeze 1b | `m2-freeze-1b`: the files of freeze 1 with A1 applied. Recorded below after tagging. |
+| attempt `score-02` | §3.8, launch; recorded after the run. |
 | freeze 2 | `m2-freeze-2`: `studies/next/m2/thresholds.json`, written by `python -m infra.pg.m2 freeze` from the job's gates and the freeze half only, before the test half's records are opened. |
 | parents | `studies/next/09_PLAN.md` §3 card J9; `studies/next/06_CRITIC.md` M2 (lines 852–881) and line 929; `studies/next/10_RECOUNT2.md`; `studies/next/05_SCORING.md` line 126; `studies/next/03_IDEAS.md` N12; `studies/next/12_SHAPING_NOTE.md` §4 items 3–5 |
 | method | repo `CLAUDE.md`; the `research-spec` skill; the format of `07_PICKS/M1_SPEC.md` |
@@ -265,6 +272,11 @@ at every point), a positive control that fired (the construction control, §3.5)
 
 ### 3.1 The known number K0
 
+**Amended by A1 (§3.8) from freeze 1b on.** The statistic is \|a_new − a_bank\| / (0.05 + \|a_bank\|), and a gate
+passes when its 99th percentile is at most 0.021159 (bank on the same device type) or 0.042318 (bank on the other).
+The rest of this subsection is the freeze-1 rule, kept for the record; its relative difference and its tolerances no
+longer decide.
+
 At T_15, before anything else is computed, the windows of the first 10 carrier poles (real units sorted by id:
 L00N2968−, L00N3387+, L00N5623−, L00N828+, L00N9356−, L01N369+, L01N4337+, L01N4337−, L01N6100+, L01N7380−) run
 first. Their 63 activations at their own exemplar positions must equal the banked T_15 `exemplar_a.npz` (an L40S bank,
@@ -340,6 +352,94 @@ from the gate and up rows) and makes no edit. The column norm, an exploratory sc
 Any later edit of a named carrier (J11, J12) edits along the down-projection column and keeps the two sides as
 separate quantities.
 
+### 3.8 Amendment A1 (2026-11-05, before freeze 1b): the known-number statistic
+
+The head's decision of 2026-11-05 20:15 CST, after `score-01` stopped and before a second freeze. Written by the second
+executor on branch `m2`. Every number below names its file.
+
+**Cause.** `score-01` stopped at `t14_G_EX`: on 477 entries of 62 grid poles, p99 relative difference 0.2563 against the
+tolerance 0.0444 (`studies/next/m2/banks/score-01/metrics.json`). The one L40S repeat banked on S3,
+`results/neurons/w3/grid/1c/out/t14_step1000000/poles/exemplar_a.npz` (sha256 `e9cdf865…`, `m2.REPEAT_T14`), against
+the Blackwell bank on the same 477 entries gives the job's median, p99, max and exact share to every digit
+(`studies/next/m2/diag/score01_t14_gex.json`; recomputed by the second executor from the file fetched again from S3).
+So the job's forward reproduced the banked L40S harvest, and the rule was wrong for these entries. Its tolerance came
+from all 32,000 exemplar entries (median \|a\| 1.95). G-EX at T_14 reads the pre-birth and birth-point exemplars
+(median \|a\| 0.31); 12 of the 477 lie below \|a\| = 0.01, where the relative difference reaches 1.86. A relative
+difference has no meaning near zero.
+
+**The new statistic.** Per entry, d = \|a_new − a_bank\| / (atol + \|a_bank\|), the mixed tolerance of
+`numpy.isclose`, with atol = 0.05 in units of a (`m2.ATOL`, `m2.mixed_diff`). The reason for atol (the head's): bf16
+noise in act(g)·u is absolute, about the size seen on the device pair, and a relative statistic has no meaning near
+zero. On the pair the absolute difference has p99 0.0023 to 0.0132 in the bins of \|a_bank\| below 0.1
+(`studies/next/m2/diag/a1_risk.json` → `by_abs_bank_bin`). A gate passes when the 99th percentile of d over its
+entries is at most the tolerance. The median and the max are reported, not tested: the head's rule names one threshold.
+The statistic is not symmetric: a_new is the forward and a_bank the bank it is compared with, as the job calls it.
+
+**The tolerance, frozen on control data** (`m2.control_p99`: a_new = the L40S repeat, a_bank = the Blackwell bank, T_14):
+
+| set | entries | median d | p99 d |
+|---|---|---|---|
+| all | 32,000 | 0.004119 | **0.019737** |
+| \|a_bank\| < 1 | 12,231 | 0.002978 | **0.021159** |
+
+The larger p99 is 0.021159 (`m2.CTRL_P99` = 0.021158761373165365). Across devices (bank on the Blackwell, T_7–T_14):
+twice it, **0.042318**, the head's rule. Same device type (T_5, T_6, T_15; K0 and I-ID): once, **0.021159**. The second
+value is the executor's reading: §3.1 had two tiers (the device check's values on the same device, twice them across
+devices), and A1 keeps them. On the same device every gate of `score-01` was bit-identical (K0, T_15 G-EX, T_15 G-TOPK,
+exact share 1.000), so the stricter tier costs nothing on the pass side.
+
+**The pass side across devices** (new in the offline gate; `offline_gate/dryrun_2026-11-05_A1.log`, REAL A1):
+- the L40S repeat against the Blackwell bank, all 32,000 entries: median 0.00412, p99 0.01974, max 0.3852. Pass.
+- the same on the plan's 477 entries at T_14, the ones `score-01` read: median 0.00427, p99 0.04034, max 0.3852. Pass,
+  0.0020 below the tolerance. score-01 showed the forward reproduces the repeat there, so T_14 passes in score-02.
+
+**The registered failing inputs under the new statistic** (banked arrays, the same log):
+- K0: T_14's banked values in place of T_15's at the 63 entries of the first 10 carriers: median 0.3354, p99 3.7936,
+  against 0.021159. Fails.
+- G-EX: the neighbouring point's bank at each of the 11 points (point, entries, median, p99): (15, 2295, 0.264, 3.787),
+  (14, 477, 0.343, 1.046), (13, 717, 0.422, 3.908), (12, 717, 0.390, 2.250), (11, 643, 0.416, 3.347),
+  (10, 397, 0.450, 10.295), (9, 243, 1.157, 14.177), (8, 147, 1.840, 7.876), (7, 116, 0.855, 3.896), (6, 5, 1.019,
+  1.211), (5, 10, 0.651, 0.988). Fails at all 11.
+- T_13's values in T_14's place (the dry run's planted G-EX input), against the L40S repeat as the forward: p99 11.157
+  on the 477 entries, 4.506 on all 32,000. Fails.
+- G-TOPK (the neuron axis shifted by one) and I-ID (T_14's birth-role activations in place of the second pass) need
+  the forward's activations of all 11,008 neurons, which no bank holds; `score-01`'s T_15 vectors stay unopened. In the
+  dry run's tiny world they fail under the new statistic (G-TOPK p99 0.95–1.11 at four points, I-ID p99 2.35, against
+  0.021159), and the job asserts every failing input: one that passes stops the job.
+
+**Scope.** `m2.values_gate` is the one function behind K0, G-EX, G-TOPK and I-ID, so all four move to the new statistic.
+The head named K0, G-EX and G-TOPK; I-ID uses the same statistic, so it moves too, at the same-device tier.
+
+**Risk, measured offline; not a rule** (`studies/next/m2/diag/a1_risk.py`, `a1_risk.json`). No cross-device repeat
+exists at T_7–T_13. If each G-EX entry draws its d from the T_14 pair's entries in the same \|a_bank\| bin, the share of
+2,000 draws whose p99 exceeds 0.042318 is 0.161 at T_13, 0.151 at T_11, 0.032 at T_8 and at most 0.011 at T_7, T_9,
+T_10 and T_12; all seven pass in 0.68 of draws. The model understates T_14 itself (actual p99 0.0403 against a model
+median 0.0286). So `score-02` may stop again on G-EX, with a probability of about one in three or more. The frozen rule
+decides; a stop is reported and not relaunched without the head.
+
+**Headline order (A1 item 3, cosmetic).** §5 step 10 lists H_B first, then H_sel_B, H_A, H_AB, as the primary is B.
+No label and no rule changes.
+
+**The blind protocol.** From `score-01` the executors read only `metrics.json`, `STATUS`, `pipeline_status.json`,
+`heartbeat.jsonl`, `dmon.log`, `job.log` (once, after the end) and the G-EX diagnostic. Its rank files
+(`ranks_freeze.jsonl`, `ranks_test.jsonl`), its raw-example files and its `vectors/t15/` stay unopened on S3. A1 was
+written without them.
+
+**Files changed** (from `m2-freeze-1`): `infra/pg/m2.py` (`ATOL`, `CTRL_P99`, `TOL`, `REPEAT_T14`, `mixed_diff`,
+`control_p99`, `values_gate`, the headline order); `infra/aws_pg/jobs/m2_score.py` (the farthest entry by the new
+statistic; docstring); `infra/aws_pg/jobs/m2_dryrun.py` (`--repeat`, five A1 checks, the job's (new, bank) order in the
+offline K0 and G-EX failing inputs, the new key names). `births.json`, the inputs and the step list are unchanged. The
+`score-01` diagnostic (`diag/score01_t14_gex.py`) calls the freeze-1 `values_gate`; it reproduces its record at tag
+`m2-freeze-1`.
+
+**Dry run.** `M2_DRYRUN_OK`, 83 checks, 0 failed (`offline_gate/dryrun_2026-11-05_A1.log`): the 78 of freeze 1 and
+five new ones. The command (§9.3) takes `--repeat`.
+
+**Launch and banks.** `score-02` is §9.5 S2 with the prefix `results/next_m2/score-02/`, the same 17 inputs (sha256
+checked again), the same step list (`infra/aws_pg/steps/next_m2_score-01.json`, which names no attempt),
+`--type g6e.2xlarge,g6e.4xlarge`, `--budget-min 165`. The banks are pulled to `studies/next/m2/banks/score-02/m2/`, and
+freeze and verdict take `--banks studies/next/m2/banks/score-02`.
+
 ---
 
 ## 4. Gates
@@ -386,7 +486,8 @@ again (`m2.gates_ok`).
    BELOW_SELECTION. NOT_RUN if fewer than 50 twins.
 9. Exploratory: precision at 10 under ratio, max_abs, density and the column norm. No label.
 10. Headline: DOES NOT COUNT (reasons), or "DOES NOT COUNT until inspected (ABOVE_CEILING)", or
-    `H_A …; H_B …; H_AB …; H_sel_B …`. Every value is written to `verdict_m2.json` whatever the headline.
+    `H_B …; H_sel_B …; H_A …; H_AB …` (the order of A1 item 3, cosmetic; freeze 1 listed H_A first). Every value is
+    written to `verdict_m2.json` whatever the headline.
 
 The dry run produced every branch on planted records (`offline_gate/dryrun.log`, section VERDICT). The cases are a
 satisfying case; A never hitting (REFUTED); A equal to B (TIES); A above B (BEATS); twins like the carriers
@@ -492,8 +593,10 @@ moderate differences in either direction.
 ```
 SP=/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/5fa97882-3e2c-4d6c-9dab-49b9a1604fdb/scratchpad
 cd /Users/abaybektursun/projects/interp_research-m2
+aws s3 cp s3://pg-lineage-769063704696/results/neurons/w3/grid/1c/out/t14_step1000000/poles/exemplar_a.npz \
+    $SP/m2b/s3_1c/exemplar_a.npz --profile fuelos --region us-east-1          # A1: the T_14 L40S repeat, 221 KB
 PYTHONPATH=. $SP/m1_venv/bin/python -m infra.aws_pg.jobs.m2_dryrun --bank /Users/abaybektursun/projects/interp_research_banks/neurons \
-    --hf $SP/m2/hf --births studies/next/m2/births.json --out $SP/m2/dry
+    --hf $SP/m2/hf --births studies/next/m2/births.json --repeat $SP/m2b/s3_1c/exemplar_a.npz --out $SP/m2b/dry
 ```
 It must end with `M2_DRYRUN_OK`. The record is `M2_OFFLINE_GATE.md`.
 

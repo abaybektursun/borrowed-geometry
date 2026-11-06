@@ -1,5 +1,10 @@
 # M2 offline gate
 
+**Update 2026-11-05, amendment A1 (before freeze 1b): go for `score-02`.** `score-01` stopped on G-EX at T_14 and does
+not count. A1 changed the known-number statistic (`M2_SPEC.md` §3.8). The dry run printed `M2_DRYRUN_OK` after 83
+checks, 0 failed (`studies/next/m2/offline_gate/dryrun_2026-11-05_A1.log`), including the pass side across devices
+that this gate lacked. The section "Amendment A1" at the end is the record. The text up to it is the freeze-1 record.
+
 **Go for the one GPU launch (`score-01`, 1.56–1.72 GPU-h projected on one L40S) once the head has reviewed and three
 laptop steps are done.** The weight-free dry run printed `M2_DRYRUN_OK` after 78 checks, 0 failed
 (`studies/next/m2/offline_gate/dryrun.log`, 2026-11-05). It ran the job from its entry point on a tiny model whose banks
@@ -221,6 +226,57 @@ reads at T_14 are pre-birth and birth-point exemplars (median |a| 0.31, 2.5 % be
 head's decision and needs a new freeze before a relaunch; it should come with this pass-side check, run offline, and
 the failing input still failing.
 
+## Amendment A1 (2026-11-05, before freeze 1b)
+
+The head's decision of 2026-11-05 20:15 CST (`M2_SPEC.md` §3.8). Per entry the gates compare
+d = |a_new − a_bank| / (0.05 + |a_bank|), and pass when the 99th percentile of d is at most the tolerance: 0.042318
+across devices, 0.021159 on the same device type. The tolerance is frozen on the banked T_14 device pair.
+
+What was run (the same environment as above):
+```
+aws s3 cp s3://pg-lineage-769063704696/results/neurons/w3/grid/1c/out/t14_step1000000/poles/exemplar_a.npz \
+    $SP/m2b/s3_1c/exemplar_a.npz --profile fuelos --region us-east-1
+PYTHONPATH=. $SP/m1_venv/bin/python -m infra.aws_pg.jobs.m2_dryrun --bank $BANK --hf $SP/m2/hf \
+    --births studies/next/m2/births.json --repeat $SP/m2b/s3_1c/exemplar_a.npz --out $SP/m2b/dry
+PYTHONPATH=. $SP/m1_venv/bin/python studies/next/m2/diag/a1_risk.py $SP/m2b/s3_1c/exemplar_a.npz \
+    studies/next/m2/diag/a1_risk.json $SP/m2b/topk_t14/layer_02.npz $SP/m2b/topk_t14/layer_14.npz
+```
+- The repeat file fetched from S3 has sha256 `e9cdf8658615bc7a…`, equal to the copy the first executor used and
+  registered as `m2.REPEAT_T14`. The two T_14 topk files (11 MB each, S3 `1b/out/t14_step1000000/topk/`) feed the
+  exploratory G-TOPK magnitude check only.
+- Dry run: 83 checks, 0 failed, wall time 35 s. Log with the progress bars removed:
+  `offline_gate/dryrun_2026-11-05_A1.log`; values: `dryrun_2026-11-05_A1_summary.json`.
+- pyflakes is clean on `m2.py`, `m2_score.py`, `m2_dryrun.py`.
+
+The five new checks (REAL A1):
+
+| check | value |
+|---|---|
+| the repeat has its registered sha256 | `e9cdf8658615bc7a` |
+| the tolerance recomputes from the pair | p99 over all 32,000: 0.019737; over the 12,231 with \|a_bank\| < 1: 0.021159; same-device 0.021159, across devices 0.042318 |
+| pass side across devices, all 32,000 | median 0.00412, p99 0.01974, max 0.3852: pass |
+| pass side across devices, the plan's 477 entries at T_14 (score-01's) | 62 poles; median 0.00427, p99 0.04034, max 0.3852: pass |
+| T_13's values in T_14's place | p99 11.157 (477 entries), 4.506 (32,000): fails |
+
+Two existing checks changed their values. Both now pass (new, bank) in the job's order, because d is not symmetric:
+- K0 offline, T_14's values at the 63 entries: median 0.3354, p99 3.7936, against 0.021159. Fails, as registered.
+- G-EX offline, the neighbour's bank at the 11 points: p99 from 0.988 (T_5) to 14.177 (T_9). Fails at all 11.
+
+In the tiny world (JOB, FAIL) every gate passed bit-identically and every failing input failed under the new statistic.
+- K0's failing input: p99 0.085.
+- G-EX's: p99 1.30–5.54.
+- G-TOPK's: p99 0.95–1.11.
+- I-ID's: p99 2.35.
+- The planted K0, T_13-in-T_14 and shifted-position runs exited non-zero, naming their gate.
+
+The tiny model's activations are small, so its K0 failing input (p99 0.085) has the least margin, four times the
+tolerance. G-TOPK's and I-ID's failing inputs need all-neuron activations, which no bank holds; they are shown failing
+only in the tiny world, and the job asserts them on the instance.
+
+Exploratory, not a gate (`diag/a1_risk.json`). The chance that G-EX stops `score-02` at T_7–T_13 is about 0.32 under a
+resampling model, which understates T_14. The G-TOPK entries at T_14 in layers 2 and 14 have \|a_bank\| ≥ 0.18, a
+range where the pair's p99 is 0.021 or below.
+
 ## Not verified here, said plainly
 
 - No GPU number exists yet. The K0 bit-identity on an L40S, the forward rate, the download rate on this lane and the
@@ -249,3 +305,4 @@ the failing input still failing.
 | `studies/next/m2/projection.json` | GPU-hours per point |
 | `studies/next/m2/samples/raw_examples_zero_gpu.{md,json}` | the ten raw examples, zero-GPU part |
 | `studies/next/m2/offline_gate/{dryrun.log, dryrun_summary.json, device_check_t14_1b_vs_1c.json, hf/}` | the gate's log and inputs |
+| `studies/next/m2/offline_gate/dryrun_2026-11-05_A1{.log,_summary.json}`, `studies/next/m2/diag/a1_risk.{py,json,log}` | amendment A1: the dry run after the change; the exploratory risk of a G-EX stop |

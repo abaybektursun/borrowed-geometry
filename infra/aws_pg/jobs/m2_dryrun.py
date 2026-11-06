@@ -2,14 +2,16 @@
 call. CPU torch 2.12.0 and transformers 5.9.0 (the versions of the banked grid harvest).
 
     python -m infra.aws_pg.jobs.m2_dryrun --bank <BANK/neurons> --hf <HF text reads> --births studies/next/m2/births.json \
-        --out <scratch dir>
+        --repeat <the T_14 L40S repeat exemplar_a.npz, m2.REPEAT_T14> --out <scratch dir>
 
 --hf: a directory with tok/ (the OLMo 3 tokenizer files), config_stage1-step476838.json and the HF reads of the 11
 branches the plan loads (config_stage1-stepN.json, index_stage1-stepN.json).
 Sections, one CHECK line per check:
   REAL     the laptop banks: sha256 of every input; the dating rule reproduces every banked date; J1's failing input
            moves a date; the pre-check count; the split; the pseudo-birth twins; births.json is reproducible and
-           registered; the example selection; the 11 branch configs pass G-CFG and fail on its failing input.
+           registered; the example selection; the 11 branch configs pass G-CFG and fail on its failing input;
+           amendment A1: the tolerance recomputed from the T_14 device pair, the pass side across devices, and every
+           failing input of the known-number gates failing under the new statistic.
   SCORE    the pure functions on small arrays with known answers (percentile, ranks with ties, matched poles,
            overlap, the pole sign, Wilson, the paired interval).
   JOB      a tiny random Olmo 3 (4 layers, hidden 64, MLP width 96, the real tokenizer) at four planted checkpoints;
@@ -49,7 +51,7 @@ def sha(p):
 
 
 # ------------------------------------------------------------------------------------------------------- REAL
-def real(bank: pathlib.Path, hf: pathlib.Path, births_path: pathlib.Path):
+def real(bank: pathlib.Path, hf: pathlib.Path, births_path: pathlib.Path, repeat: pathlib.Path):
     from infra.pg import m1, m2
     from infra.aws_pg.jobs import m2_score as J
     B = m2.load_bank(bank)
@@ -133,11 +135,12 @@ def real(bank: pathlib.Path, hf: pathlib.Path, births_path: pathlib.Path):
             break
     rows = np.array([u["row"] for u in k0 for _ in u["ranks"]])
     cols = np.array([r for u in k0 for r in u["ranks"]])
+    # (new, bank) in the job's order: new = the forward (here the bank of the point itself), bank = the compared bank
     gi = m2.values_gate(ex[15][rows, cols], ex[15][rows, cols], m2.TOL["same"], 10, len(set(rows.tolist())))
-    gf = m2.values_gate(ex[14][rows, cols], ex[15][rows, cols], m2.TOL["same"], 10, len(set(rows.tolist())))
+    gf = m2.values_gate(ex[15][rows, cols], ex[14][rows, cols], m2.TOL["same"], 10, len(set(rows.tolist())))
     check("REAL K0 offline: the T_15 bank against itself passes", gi["pass"], f"{gi['n']} entries, {gi['n_poles']} poles")
     check("REAL K0 offline: T_14's values at the same entries fail", not gf["pass"],
-          f"median {gf['median_rel']:.4f}, p99 {gf['p99_rel']:.4f} against 0.0043, 0.0222")
+          f"median {gf['median']:.4f}, p99 {gf['p99']:.4f} against {m2.TOL['same']['p99']:.4f}")
     pl = m2.plan(bj["births"])
     um = {u["unit"]: u for u in pl["units"]}
     worst = []
@@ -145,11 +148,33 @@ def real(bank: pathlib.Path, hf: pathlib.Path, births_path: pathlib.Path):
         ent = sorted({(um[uid]["row"], r) for uid, _ in p["roles"] for r in um[uid]["ranks"]})
         rr, cc = np.array([x[0] for x in ent]), np.array([x[1] for x in ent])
         nb = t + 1 if t < 15 else t - 1
-        tol = m2.TOL["same"] if m2.POINTS[t][4] == m2.L40S else m2.TOL["cross"]
-        f = m2.values_gate(ex[nb][rr, cc], ex[t][rr, cc], tol)
-        worst.append((t, len(ent), round(f["median_rel"], 3), f["pass"]))
-    check("REAL G-EX offline: the neighbour point's values fail at all 11 points", not any(w[3] for w in worst),
-          [(w[0], w[1], w[2]) for w in worst])
+        f = m2.values_gate(ex[t][rr, cc], ex[nb][rr, cc], m2.tol_for(t, m2.L40S))
+        worst.append((t, len(ent), round(f["median"], 3), round(f["p99"], 3), f["pass"]))
+    check("REAL G-EX offline: the neighbour point's values fail at all 11 points", not any(w[4] for w in worst),
+          [(w[0], w[1], w[2], w[3]) for w in worst])
+    # Amendment A1 (2026-11-05): the tolerance recomputes from the banked device pair at T_14; the pass side across
+    # devices (the L40S repeat against the Blackwell bank) passes on all entries and on the plan's entries at T_14;
+    # T_13's values in T_14's place fail.
+    check("REAL A1 the T_14 L40S repeat has its registered sha256", m2.sha256_file(repeat) == m2.REPEAT_T14["sha256"],
+          m2.sha256_file(repeat)[:16])
+    rep = np.load(repeat)["a"]
+    cp = m2.control_p99(ex[14], rep)
+    check("REAL A1 control p99 recomputes to the registered tolerance", m2.CTRL_P99 == max(cp["all"]["p99"],
+          cp["below_1"]["p99"]) and m2.TOL["cross"]["p99"] == 2 * m2.CTRL_P99,
+          f"all {cp['all']['n']}: p99 {cp['all']['p99']:.6f}; |a_bank| < 1, {cp['below_1']['n']}: p99 "
+          f"{cp['below_1']['p99']:.6f}; same {m2.TOL['same']['p99']:.6f}, cross {m2.TOL['cross']['p99']:.6f}")
+    ga = m2.values_gate(rep.ravel(), ex[14].ravel(), m2.tol_for(14, m2.L40S))
+    check("REAL A1 pass side across devices: L40S repeat against the Blackwell bank, all 32,000", ga["pass"],
+          f"median {ga['median']:.5f}, p99 {ga['p99']:.5f}, max {ga['max']:.4f}")
+    e14 = sorted({(um[uid]["row"], r) for uid, _ in pl["points"][14]["roles"] for r in um[uid]["ranks"]})
+    r14, c14 = np.array([x[0] for x in e14]), np.array([x[1] for x in e14])
+    gp = m2.values_gate(rep[r14, c14], ex[14][r14, c14], m2.tol_for(14, m2.L40S), 1, len(set(r14.tolist())))
+    check("REAL A1 pass side across devices: the plan's entries at T_14 (score-01's 477)", gp["pass"] and gp["n"] == 477,
+          f"{gp['n']} entries, {gp['n_poles']} poles: median {gp['median']:.5f}, p99 {gp['p99']:.5f}, max {gp['max']:.4f}")
+    g13 = m2.values_gate(rep[r14, c14], ex[13][r14, c14], m2.tol_for(14, m2.L40S))
+    g13a = m2.values_gate(rep.ravel(), ex[13].ravel(), m2.tol_for(14, m2.L40S))
+    check("REAL A1 failing input: T_13's values in T_14's place fail (plan's 477; all 32,000)",
+          not g13["pass"] and not g13a["pass"], f"p99 {g13['p99']:.4f}; {g13a['p99']:.4f}")
     return bj
 
 
@@ -393,15 +418,16 @@ def job(hf: pathlib.Path, scratch: pathlib.Path) -> pathlib.Path:
           f"{len(fi)} failing inputs")
     k0 = jm["gates"]["K0"]
     check("JOB K0: known number on >= 10 poles before any score", k0["n_poles"] >= 10 and k0["pass"],
-          f"poles {k0['n_poles']}, exact share {k0['exact_share']:.3f}, median {k0['median_rel']:.2e}")
+          f"poles {k0['n_poles']}, exact share {k0['exact_share']:.3f}, median {k0['median']:.2e}")
     check("JOB K0 failing input (T_14's banked values) fails", not k0["failing_input"]["pass"],
-          f"median {k0['failing_input']['median_rel']:.3f}")
+          f"median {k0['failing_input']['median']:.3f}, p99 {k0['failing_input']['p99']:.3f}")
     tk = [g for n, g in jm["gates"].items() if n.endswith("G_TOPK")]
     check("JOB G-TOPK compared banked top-50 entries at every point", all(g["n"] > 0 for g in tk), [g["n"] for g in tk])
     iid = jm["gates"]["I_ID"]
     check("JOB I-ID passes with 0 carrier flips; its failing input fails",
           iid["pass"] and iid["carrier_top10_flips_B"] == 0 and not iid["failing_input"]["pass"],
-          f"median {iid['median_rel']:.2e}; failing median {iid['failing_input']['median_rel']:.3f}")
+          f"median {iid['median']:.2e}; failing median {iid['failing_input']['median']:.3f}, "
+          f"p99 {iid['failing_input']['p99']:.3f}")
     keys = json.dumps(jm)
     check("JOB metrics.json carries no hit rate or rank", '"rank' not in keys and "hit" not in keys)
     recs = {h: m2.read_jsonl(out / "m2" / f"ranks_{h}.jsonl") for h in ("freeze", "test")}
@@ -629,6 +655,7 @@ def main():
     ap.add_argument("--bank", required=True)
     ap.add_argument("--hf", required=True)
     ap.add_argument("--births", required=True)
+    ap.add_argument("--repeat", required=True)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     scratch = pathlib.Path(a.out)
@@ -638,7 +665,7 @@ def main():
     os.environ.update(HF_TOKEN="dryrun-no-network", HF_HUB_CACHE=str(scratch / "hf_cache"),
                       HF_HUB_DISABLE_TELEMETRY="1")
     print("== REAL")
-    bj = real(pathlib.Path(a.bank), pathlib.Path(a.hf), pathlib.Path(a.births))
+    bj = real(pathlib.Path(a.bank), pathlib.Path(a.hf), pathlib.Path(a.births), pathlib.Path(a.repeat))
     print("== SCORE")
     score_checks()
     print("== JOB")
