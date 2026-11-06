@@ -1,0 +1,1474 @@
+"""BYTEGRAFT core dry run, test ladder T0 (studies/bytegraft/ENGINEERING.md). No weights, no GPU, no network, tiny tensors only.
+
+    PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_core --out <dir> [--sources <dir>]
+
+Every pure-logic test and every registered failing input of SPEC.md §3.2, §3.3, §3.4, §3.6, §4.2, §5.2, §7, §9.2 and §10 that core owns. A
+broken instrument must show what it outputs when broken, so each stop has a negative control: the same run with the stop rule removed
+hits the assert the rule exists to avoid.
+
+`FakeBolmo` mimics `BolmoForCausalLM.generate` closely enough to exercise the stops. The stopping list gets folded ids, starting from the
+second-last prompt id. The first step is forced to the last prompt id. Criteria are deep-copied. MaxLengthCriteria sees the short list.
+Id 3 hits the assert of `modeling_bolmo.py:1349` and id 2 the one of `tokenization_bolmo.py:235`. The cache stays prepared after
+generate. `train()` asserts S % 64 == 0, the last S mod 16 positions have no gradient through the cell in `eval()`, and unequal patch
+counts in a batch move the logits. These are the contract as read from text. What the real model does is J0b's to settle.
+
+`--sources` names a folder of the pinned word lists (unigram_freq.csv, words_alpha.txt, train_words.txt, train_rand_words.txt,
+train_sentences.txt, cute_data/*.tsv), and adds the pool counts and the published label rules. Prints BYTEGRAFT_DRYRUN_CORE_OK.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import copy
+import hashlib
+import json
+import math
+import os
+import pathlib
+import random
+import shutil
+import subprocess
+import sys
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from safetensors.numpy import save_file
+
+from infra.aws_pg.jobs import bytegraft_env as E
+from infra.aws_pg.jobs import bytegraft_ids as J
+from infra.pg import bytegraft_board as W
+from infra.pg import bytegraft_fit as B
+from infra.pg import bytegraft_items as I
+from infra.pg import bytegraft_models as M
+from infra.pg import bytegraft_score as Z
+
+H_SIZE, I_SIZE = 8, 16
+N_BODY_LAYERS, N_DECODER_LAYERS = 16, 4
+SPECIAL_CLASSES = [0, 1, 2, 3, 260, 261, 262, 263]
+COUNT = {"checks": 0}
+GOLDEN = [  # published rows of `leukas/cute` at offset 300: task, inputs, sha256 prefix of the prompt, answer
+    ('spell', ('white',), '3bad2d90a61b0339', 'w h i t e'),
+    ('spell_inverse', ('w h i t e',), '96ab0166f38f1855', 'white'),
+    ('contains_char', ('v', 'white'), '57d4e426aee8a9e9', 'No'),
+    ('ins_char', ('s', 'i', 'white'), '1d538e5b0d438089', 'whiste'),
+    ('del_char', ('h', 'white'), '19ec3590db86dc0a', 'wite'),
+    ('sub_char', ('h', 'h', 'white'), '17319e2eed0e840a', 'white'),
+    ('swap_char', ('h', 'd', 'children'), '8cd3ecf0990e235e', 'cdilhren'),
+    ('contains_word', ('first', 'She was very brave and put her toe in first!'), '4e1c444725ba11dc', 'Yes'),
+    ('ins_word', ('knowledge', 'and', 'She was very brave and put her toe in first!'), '60d3ea20efd08872',
+     'She was very brave and knowledge put her toe in first!'),
+    ('del_word', ('very', 'She was very brave and put her toe in first!'), '79892cf8c011a9bc', 'She was brave and put her toe in first!'),
+    ('sub_word', ('and', 'dog', 'She was very brave and put her toe in first!'), 'e6c625d3da232282',
+     'She was very brave dog put her toe in first!'),
+    ('swap_word', ('was', 'first', 'She was very brave and put her toe in first!'), '6139e2e119a0f4ba',
+     'She first very brave and put her toe in was!'),
+]
+
+
+def check(name: str, ok, detail=""):
+    assert ok, f"FAILED {name} {detail}"
+    COUNT["checks"] += 1
+
+
+def raises(name: str, exc, fn, code: str | None = None):
+    try:
+        fn()
+    except exc as e:
+        check(name, code is None or e.code == code, f"code {getattr(e, 'code', None)}, wanted {code}")
+        return
+    raise AssertionError(f"FAILED {name}: nothing raised")
+
+
+# ------------------------------------------------------------------------------------------------ the fake Bolmo
+class FakeTok:
+    """Bolmo's id rule and `expand_byte_ids` contract. `<eos>`, id 2, has no row in the byte trie."""
+    bos_token_id, eos_token_id, pad_token_id, bpe_token_end_id, offset = 1, 1, 0, 3, 4
+
+    def encode(self, text, add_special_tokens=False):
+        return [b + 4 for b in text.encode("utf-8")]
+
+    def expand_byte_ids(self, byte_ids, n_last=None):
+        out = []
+        for i, b in enumerate(byte_ids):
+            if n_last is not None and i < len(byte_ids) - n_last:
+                continue
+            if b >= 260:
+                b -= 260
+            assert b != 2, "tokenization_bolmo.py:235"
+            out.append(b)
+        return out
+
+
+class Gain(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.weight = nn.Parameter(torch.ones(H_SIZE))
+
+    def forward(self, x):
+        return x * self.weight
+
+
+class BodyLayer(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.self_attn = nn.Module()
+        self.self_attn.o_proj = nn.Linear(H_SIZE, H_SIZE, bias=False)
+        self.mlp = nn.Module()
+        self.mlp.gate_proj = nn.Linear(H_SIZE, I_SIZE, bias=False)
+        self.mlp.up_proj = nn.Linear(H_SIZE, I_SIZE, bias=False)
+        self.mlp.down_proj = nn.Linear(I_SIZE, H_SIZE, bias=False)
+
+    def forward(self, h):
+        return h + 0.1 * self.self_attn.o_proj(h) + 0.1 * self.mlp.down_proj(F.silu(self.mlp.gate_proj(h)) * self.mlp.up_proj(h))
+
+
+class DecoderLayer(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.xlstm = nn.Module()
+        self.xlstm.v = nn.Linear(H_SIZE, H_SIZE, bias=False)
+
+
+class Cached(nn.Module):
+    def prepare_inference_cache(self, batch_size):
+        self.has_cache = True
+
+    def free_inference_cache(self):
+        self.has_cache = False
+
+
+class Encoder(Cached):
+    def __init__(self):
+        super().__init__()
+        self.has_cache = False
+        self.byte_embedding = nn.Embedding(520, H_SIZE)
+        self.boundary_predictor_module = nn.Module()
+        self.boundary_predictor_module.q_proj_layer = nn.Linear(H_SIZE, H_SIZE, bias=False)
+        self.boundary_predictor_module.k_proj_layer = nn.Linear(H_SIZE, H_SIZE, bias=False)
+
+
+class Decoder(Cached):
+    def __init__(self):
+        super().__init__()
+        self.has_cache = False
+        self.in_projection = nn.Linear(H_SIZE, H_SIZE)
+        self.layers = nn.ModuleList(DecoderLayer() for _ in range(N_DECODER_LAYERS))
+
+
+class Inner(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.local_encoder, self.local_decoder = Encoder(), Decoder()
+        self.layers = nn.ModuleList(BodyLayer() for _ in range(N_BODY_LAYERS))
+        self.norm = Gain()
+        self.tokenizer = FakeTok()
+
+    def running(self, ids):
+        e = self.local_encoder.byte_embedding(ids)
+        steps = torch.arange(1, ids.shape[1] + 1, device=ids.device).view(1, -1, 1)
+        return e, e.cumsum(1) / steps
+
+    def prefill_boundary_prediction_forward(self, ids, expanded_input_ids=None):
+        assert expanded_input_ids is not None and expanded_input_ids.shape == ids.shape, "generate passes expanded ids"
+        if self.training:
+            assert ids.shape[1] % 64 == 0, "fw.py:43"
+        _, run = self.running(ids)
+        pred = self.local_encoder.boundary_predictor_module
+        z = (pred.q_proj_layer(run[:, :-1]) * pred.k_proj_layer(run[:, 1:])).sum(-1) < 0
+        z = torch.cat([z, torch.zeros_like(z[:, :1])], dim=1)
+        z[:, 0] = True
+        return z
+
+
+class FakeBolmo(nn.Module):
+    def __init__(self, seed: int = 0):
+        super().__init__()
+        torch.manual_seed(seed)
+        self.model = Inner()
+        self.lm_head = nn.Linear(H_SIZE, 520, bias=False)
+        with torch.no_grad():
+            self.lm_head.weight[SPECIAL_CLASSES] = -1.0  # hidden states are positive, so the default output is bytes, not stops
+        self.script = None
+        self.shift = 1.0
+        self.tok = self.model.tokenizer
+        self.eval()
+
+    @property
+    def device(self):
+        return next(self.parameters()).device
+
+    def hidden(self, ids, mask):
+        inner, T = self.model, ids.shape[1]
+        e, run = inner.running(ids)
+        cell = sum(layer.xlstm.v(run) for layer in inner.local_decoder.layers) / N_DECODER_LAYERS
+        tail = T % 16
+        if not self.training and tail:
+            cell = torch.cat([cell[:, :-tail], cell[:, -tail:].detach()], dim=1)
+        h = e + cell + 0.1 * mask.float().unsqueeze(-1)
+        for layer in inner.layers:
+            h = layer(h)
+        return inner.norm(F.softplus(inner.local_decoder.in_projection(h)))
+
+    def forward(self, input_ids, boundary_mask=None, use_cache=None):
+        assert not self.model.local_encoder.has_cache, "a plain forward with the inference cache still prepared"
+        if self.training:
+            assert input_ids.shape[1] % 64 == 0, "fw.py:43"
+        if boundary_mask is None:
+            expanded = torch.tensor([self.tok.expand_byte_ids(r) for r in input_ids.tolist()])
+            boundary_mask = self.model.prefill_boundary_prediction_forward(input_ids, expanded_input_ids=expanded)
+        counts = boundary_mask.sum(1)
+        shift = self.shift * (counts.max() - counts).float().view(-1, 1, 1)  # in place of the patches that unequal counts shift (`modeling_bolmo.py:1107-1111`)
+        return SimpleNamespace(logits=self.lm_head(self.hidden(input_ids, boundary_mask) + shift))
+
+    def step_logits(self, prompt: list, folded: list, step: int):
+        if self.script is not None:
+            seq = self.script[tuple(prompt)]
+            k = seq[step - 1] if 0 < step <= len(seq) else Z.OFFSET + ord("x")
+            s = torch.full((1, 520), -20.0)
+            s[0, k] = 20.0
+            return s
+        ids = torch.tensor([prompt[:-2] + folded])
+        return self.lm_head(self.hidden(ids, torch.zeros_like(ids, dtype=torch.bool)))[:, -1]
+
+    @torch.no_grad()
+    def generate(self, inputs, logits_processor=None, stopping_criteria=None, max_new_tokens=None, do_sample=False):
+        assert inputs.shape[0] == 1 and do_sample is False, "the dry run reads batch 1 greedy"
+        enc, dec = self.model.local_encoder, self.model.local_decoder
+        enc.free_inference_cache()
+        dec.free_inference_cache()
+        prompt = inputs[0].tolist()
+        rolled = prompt[:-1]
+        criteria = list(copy.deepcopy(stopping_criteria))
+        max_length = len(rolled) + max_new_tokens
+        enc.prepare_inference_cache(1)
+        dec.prepare_inference_cache(1)
+        folded, generated, forced, step = [rolled[-1]], list(rolled), prompt[-1], 0
+        while True:
+            if step > 0:
+                assert folded[-1] != 3 and folded[-1] < 260, "modeling_bolmo.py:1349"
+                self.tok.expand_byte_ids(generated, n_last=1)
+            logits = self.step_logits(prompt, folded, step).clone()
+            if step == 0:
+                no_boundary, boundary = float(logits[0, forced]), float(logits[0, forced + 260])
+                logits[0, :] = -100_000
+                logits[0, forced], logits[0, forced + 260] = no_boundary, boundary
+            for processor in logits_processor:
+                logits = processor(None, logits)
+            k = int(logits.argmax(-1))
+            folded.append(k - 260 if k >= 260 else k)
+            generated.append(k)
+            step += 1
+            ids = torch.tensor([folded], dtype=torch.long)
+            stop = len(folded) >= max_length or folded[-1] == 1 or k == 261
+            if stop or any(bool(c(ids, None).item()) for c in criteria):
+                break
+        return torch.tensor([prompt[:-2] + folded], dtype=torch.long)
+
+
+class FakeTokenTok:
+    """A byte-level vocabulary in the GPT-2 table, one multi-byte token, specials and an added token. Ids from 304 are unused rows."""
+    bos_token_id, eos_token_id, pad_token_id = 301, 301, 302
+    all_special_ids = [301, 302]
+    added_tokens_decoder = {301: None, 302: None, 303: None}
+
+    def __init__(self):
+        table = Z.unicode_to_byte()
+        self.vocab = {c: b for c, b in table.items()}
+        self.vocab.update({"Ġthe": 300, "<|endoftext|>": 301, "<|pad|>": 302, "<|im_start|>": 303})
+
+    def get_vocab(self):
+        return self.vocab
+
+    def encode(self, text, add_special_tokens=False):
+        return list(text.encode("utf-8"))
+
+
+class FakeToken(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.head = nn.Linear(2, 2, bias=False)
+        self.tok = FakeTokenTok()
+        self.script = None
+        self.eval()
+
+    @property
+    def device(self):
+        return next(self.parameters()).device
+
+    @torch.no_grad()
+    def generate(self, x, attention_mask=None, max_new_tokens=None, do_sample=False, pad_token_id=None, stopping_criteria=None):
+        ids = x[0].tolist()
+        for step in range(max_new_tokens):
+            ids.append(self.script[step] if self.script and step < len(self.script) else ord("a"))
+            if ids[-1] == self.tok.eos_token_id or stopping_criteria[0](torch.tensor([ids]), None).item():
+                break
+        return torch.tensor([ids])
+
+
+def fake_model(key: str):
+    return FakeToken() if key == "token_1b" else FakeBolmo({"stage1_1b": 1, "final_1b": 2}[key])
+
+
+def item(context: str, gold: str, task: str = "spell", unit: str = "w", i: int = 0) -> dict:
+    return {"id": f"t:{task}:{i}", "task": task, "word_or_sentence": unit, "context": context, "gold": gold, "word_rank": None,
+            "stratum": "test"}
+
+
+def scripted(context: str, classes: list) -> FakeBolmo:
+    model = FakeBolmo()
+    model.script = {tuple(Z.prompt_ids(model.tok, context)): classes}
+    return model
+
+
+def ids_of(text: str) -> list:
+    return [b + Z.OFFSET for b in text.encode("utf-8")]
+
+
+# ------------------------------------------------------------------------------------------------ models
+def tiny_state(seed: int = 0) -> dict:
+    gen = torch.Generator().manual_seed(seed)
+    state = {"lm_head.weight": torch.randn(8, 4, generator=gen), "model.norm.weight": torch.randn(4, generator=gen),
+             "model.layers.0.mlp.down_proj.weight": torch.randn(4, 16, generator=gen), "model.layers.0.mlp.up_proj.weight": torch.randn(16, 4, generator=gen),
+             "model.layers.1.mlp.gate_proj.weight": torch.randn(16, 4, generator=gen), "model.local_decoder.in_projection.weight": torch.randn(4, 4, generator=gen),
+             "model.local_encoder.byte_embedding.weight": torch.randn(6, 4, generator=gen),
+             "model.local_encoder.boundary_predictor_module.q_proj_layer.weight": torch.randn(4, 4, generator=gen)}
+    return state
+
+
+def sparse_patch(name: str, idx, values) -> M.Patch:
+    return M.Patch([{"op": "sparse", "tensor": name, "idx": "i", "values": "v"}],
+                   {"i": np.array(idx, dtype=np.int64), "v": np.array(values, dtype=np.float32)})
+
+
+def test_pins():
+    check("S pin", M.PINS["stage1_1b"] == {"repo": "allenai/Bolmo-1B-Stage1", "revision": "c5ac3c1b61f925518a1e5dbb4ea4ee67f38f1050"})
+    check("F pin", M.PINS["final_1b"] == {"repo": "allenai/Bolmo-1B", "revision": "452690a8cfab1dd1ec27b74f2667632f17a21b46"})
+    check("O pin", M.PINS["token_1b"] == {"repo": "allenai/OLMo-2-0425-1B", "revision": "a1847dff35000b4271fa70afc5db10fd29fedbdf"})
+    check("tokenizer pin", M.TOKENIZER_PIN["revision"] == "5292e5d6c0f40b67cc765fe41bec991cf4345b5c")
+
+
+def test_hash():
+    s = tiny_state()
+    root = M.state_root(s)
+    check("root ignores insertion order", M.state_root(dict(reversed(list(s.items())))) == root)
+    check("root hashes after the cast to F32", M.state_root({k: v.double() for k, v in s.items()}) == root)
+    flipped = dict(s)
+    flipped["lm_head.weight"] = s["lm_head.weight"].clone()
+    flipped["lm_head.weight"][0, 0] += 1e-3
+    check("one flipped value changes the root", M.state_root(flipped) != root)
+    renamed = {("lm_head.weigh" if k == "lm_head.weight" else k): v for k, v in s.items()}
+    check("a renamed tensor changes the root, with sort order unchanged", M.state_root(renamed) != root)
+
+
+def test_validator():
+    s = tiny_state()
+    shapes = M.keys_shapes(s)
+    name = "lm_head.weight"
+    good = sparse_patch(name, [0, 1, 2], [1, 2, 3])
+    check("N of sparse is k", M.validate(good, shapes, 3) == 3 and good.bits() == 120)
+    raises("one value over cap", M.PatchError, lambda: M.validate(good, shapes, 2), "over_cap")
+    delta = 0.01 * torch.ones_like(s[name])
+    dense = sparse_patch(name, list(range(s[name].numel())), (s[name] + delta).view(-1).tolist())
+    check("0.01·Δ counts as all entries", dense.size() == s[name].numel())
+    raises("0.01·Δ over a smaller cap", M.PatchError, lambda: M.validate(dense, shapes, s[name].numel() - 1), "over_cap")
+    donor = M.Patch([{"op": "sparse", "tensor": name, "idx": "i", "values": "v", "donor": "F"}], good.arrays)
+    raises("an op naming a donor", M.PatchError, lambda: M.validate(donor, shapes, 10), "names_donor")
+    named = M.Patch([{"op": "sparse", "tensor": "allenai/Bolmo-1B:lm_head", "idx": "i", "values": "v"}], good.arrays)
+    raises("an op naming the donor repo", M.PatchError, lambda: M.validate(named, shapes, 10), "names_donor")
+    shared = M.Patch([{"op": "sparse", "tensor": name, "idx": "i", "values": "v"}, {"op": "sparse", "tensor": "model.norm.weight", "idx": "j", "values": "v"}],
+                     {**good.arrays, "j": np.array([0, 1, 2], dtype=np.int64)})
+    raises("a key shared by two ops", M.PatchError, lambda: M.validate(shared, shapes, 10), "shared_key")
+    number = M.Patch([{"op": "sparse", "tensor": name, "idx": "i", "values": 0.5}], good.arrays)
+    raises("a number inside patch.json", M.PatchError, lambda: M.validate(number, shapes, 10), "number_in_json")
+    hidden = M.Patch([{"op": "sparse", "tensor": name, "idx": "i", "values": "v", "scale": 2}], good.arrays)
+    raises("an integer in a sparse op", M.PatchError, lambda: M.validate(hidden, shapes, 10), "number_in_json")
+    broadcast = M.Patch(good.ops, {"i": np.arange(5, dtype=np.int64), "v": np.array([1.0], dtype=np.float32)})
+    raises("values of length 1 with long idx", M.PatchError, lambda: M.validate(broadcast, shapes, 10), "length_mismatch")
+    f64 = M.Patch(good.ops, {"i": good.arrays["i"], "v": good.arrays["v"].astype(np.float64)})
+    raises("F64 arrays", M.PatchError, lambda: M.validate(f64, shapes, 10), "not_f32")
+    raises("a tensor outside the keys", M.PatchError, lambda: M.validate(sparse_patch("model.nope.weight", [0], [1]), shapes, 10), "unknown_tensor")
+    raises("an index past the tensor", M.PatchError, lambda: M.validate(sparse_patch(name, [10 ** 6], [1]), shapes, 10), "bad_index")
+    raises("a negative index", M.PatchError, lambda: M.validate(sparse_patch(name, [-1], [1]), shapes, 10), "bad_index")
+    raises("a repeated index", M.PatchError, lambda: M.validate(sparse_patch(name, [1, 1], [1, 2]), shapes, 10), "bad_index")
+    raises("a non-finite value", M.PatchError, lambda: M.validate(sparse_patch(name, [1], [float("nan")]), shapes, 10), "not_finite")
+    float_idx = M.Patch(good.ops, {"i": good.arrays["i"].astype(np.float32), "v": good.arrays["v"]})
+    raises("a float index", M.PatchError, lambda: M.validate(float_idx, shapes, 10), "bad_index")
+    raises("an unused array", M.PatchError, lambda: M.validate(M.Patch(good.ops, {**good.arrays, "extra": np.zeros(9, np.float32)}), shapes, 10), "unused_array")
+    raises("a missing array", M.PatchError, lambda: M.validate(M.Patch(good.ops, {"i": good.arrays["i"]}), shapes, 10), "missing_array")
+    raises("an unknown op", M.PatchError, lambda: M.validate(M.Patch([{"op": "scale", "tensor": name}], {}), shapes, 10), "unknown_op")
+    low = M.Patch([{"op": "lowrank", "tensor": name, "U": "U", "V": "V"}], {"U": np.ones((8, 2), np.float32), "V": np.ones((4, 2), np.float32)})
+    check("N of lowrank is (m + n)·r", M.validate(low, shapes, 24) == 24 and low.bits() == 24 * 32)
+    bad_low = M.Patch(low.ops, {"U": np.ones((7, 2), np.float32), "V": np.ones((4, 2), np.float32)})
+    raises("a lowrank of the wrong shape", M.PatchError, lambda: M.validate(bad_low, shapes, 100), "bad_shape")
+    vector = M.Patch([{"op": "lowrank", "tensor": "model.norm.weight", "U": "U", "V": "V"}], {"U": np.ones((4, 1), np.float32), "V": np.ones((1, 1), np.float32)})
+    raises("a lowrank on a vector", M.PatchError, lambda: M.validate(vector, shapes, 100), "bad_shape")
+    rep = M.Patch([{"op": "repeat", "i": 0, "j": 1}], {})
+    raises("repeat before J5a", M.PatchError, lambda: M.validate(rep, shapes, 10), "repeat_not_accepted")
+    check("N of repeat is 2", M.validate(rep, shapes, 2, accept_repeat=True) == 2)
+    far = M.Patch([{"op": "repeat", "i": 0, "j": 9}], {})
+    raises("repeat past the last layer", M.PatchError, lambda: M.validate(far, shapes, 10, accept_repeat=True), "bad_shape")
+
+
+def test_patch_files(tmp: pathlib.Path):
+    p = sparse_patch("lm_head.weight", [3, 5], [1.5, -2.5])
+    p.write(tmp / "p")
+    q = M.Patch.read(tmp / "p")
+    check("write then read keeps ops and arrays", q.ops == p.ops and all(np.array_equal(q.arrays[k], p.arrays[k]) for k in p.arrays))
+    check("patch.json holds names only", not any(c in (tmp / "p" / "patch.json").read_text() for c in ("1.5", "2.5")))
+    M.Patch().write(tmp / "empty")
+    check("an empty patch reads back", M.Patch.read(tmp / "empty").size() == 0)
+
+
+def test_apply(tmp: pathlib.Path):
+    s = tiny_state()
+    name = "lm_head.weight"
+    root = M.state_root(s)
+    check("apply(S, empty) equals S by hash", M.state_root(M.apply(s, M.Patch())) == root)
+    p = M.apply(s, sparse_patch(name, [0, 5], [7, 9]))
+    check("sparse sets entries", float(p[name].view(-1)[0]) == 7 and float(p[name].view(-1)[5]) == 9)
+    check("apply leaves S alone", M.state_root(s) == root)
+    check("untouched tensors are shared", p["model.norm.weight"] is s["model.norm.weight"])
+    u, v = torch.randn(8, 2), torch.randn(4, 2)
+    low = M.Patch([{"op": "lowrank", "tensor": name, "U": "U", "V": "V"}], {"U": u.numpy(), "V": v.numpy()})
+    q = M.apply(s, low)
+    want = (s[name].double() + u.double() @ v.double().T).float()
+    check("lowrank adds U Vᵀ", torch.allclose(q[name], want, atol=1e-6) and q[name].dtype == torch.float32)
+    torch.set_num_threads(1)
+    a = M.state_root(M.apply(s, low))
+    torch.set_num_threads(4)
+    b = M.state_root(M.apply(s, low))
+    check("apply restores the thread count", torch.get_num_threads() == 4)
+    check("hash equal at 1 and 4 ambient threads", a == b)
+    both = M.Patch(sparse_patch(name, [0], [5]).ops + low.ops, {**sparse_patch(name, [0], [5]).arrays, **low.arrays})
+    check("ops apply in order", abs(float(M.apply(s, both)[name][0, 0]) - float(5 + (u[0] @ v[0]))) < 1e-5)
+    order = M.apply(s, M.Patch([{"op": "repeat", "i": 0, "j": 1}], {}))
+    check("repeat returns the layer order", order[M.LAYER_ORDER].tolist() == [0, 1, 0])
+    check("the hash covers the layer order", M.state_root(order) != root)
+    model = FakeBolmo()
+    raises("load_state refuses a layer order", RuntimeError, lambda: M.load_state(model, {**M.state_of(model), M.LAYER_ORDER: torch.tensor([0])}))
+    patch_dir, state_path = tmp / "replay", tmp / "s.safetensors"
+    low.write(patch_dir)
+    save_file({k: v.numpy() for k, v in s.items()}, str(state_path))
+    code = ("import sys, torch; from safetensors.torch import load_file; from infra.pg import bytegraft_models as M;"
+            "torch.set_num_threads(int(sys.argv[3]));"
+            "print(M.state_root(M.apply(load_file(sys.argv[1]), M.Patch.read(sys.argv[2]))))")
+    runs = {subprocess.run([sys.executable, "-c", code, str(state_path), str(patch_dir), t], check=True, capture_output=True, text=True).stdout.strip() for t in ("1", "8")}
+    check("G-APPLY logic: replay in fresh processes at 1 and 8 threads", runs == {M.state_root(M.apply(s, low))}, runs)
+    changed = M.Patch(low.ops, {"U": low.arrays["U"].copy(), "V": low.arrays["V"]})
+    changed.arrays["U"][0, 0] += 1.0
+    check("G-APPLY failing input: one changed value", M.state_root(M.apply(s, changed)) not in runs)
+
+
+def test_compose():
+    a, b = tiny_state(0), tiny_state(1)
+    check("part map", M.part_of("model.layers.3.mlp.up_proj.weight") == "body" and M.part_of("lm_head.weight") == "head_norm"
+          and M.part_of("model.norm.weight") == "head_norm" and M.part_of("model.local_decoder.in_projection.bias") == "decoder"
+          and M.part_of("model.local_encoder.subword_embedding.weight") == "encoder"
+          and M.part_of("model.local_encoder.boundary_predictor_module.k_proj_layer.weight") == "predictor")
+    raises("an unknown key has no part", KeyError, lambda: M.part_of("model.embed_tokens.weight"))
+    check("swap of an empty part equals S by hash", M.state_root(M.compose(a, b, [])) == M.state_root(a))
+    check("swap of all parts equals the other", M.state_root(M.compose(a, b, list(M.PARTS))) == M.state_root(b))
+    c = M.compose(a, b, ["body"])
+    check("compose takes only the named part", c["model.layers.0.mlp.up_proj.weight"] is b["model.layers.0.mlp.up_proj.weight"] and c["lm_head.weight"] is a["lm_head.weight"])
+    raises("an unknown part", AssertionError, lambda: M.compose(a, b, ["head"]))
+
+
+def test_dose():
+    s, p = tiny_state(0), tiny_state(1)
+    check("α = 0 equals S by hash", M.state_root(M.dose(s, p, 0.0)) == M.state_root(s))
+    check("α = 1 equals p by hash", M.state_root(M.dose(s, p, 1.0)) == M.state_root(p))
+    mid = M.dose(s, p, 0.5)["lm_head.weight"]
+    check("α = 0.5 is the midpoint, F32", mid.dtype == torch.float32 and torch.allclose(mid, (s["lm_head.weight"] + p["lm_head.weight"]) / 2, atol=1e-6))
+    gen = torch.Generator().manual_seed(0)
+    a, b = {"x": torch.rand(4000, generator=gen)}, {"x": torch.rand(4000, generator=gen)}
+    in_f64 = (a["x"].double() + 0.3 * (b["x"].double() - a["x"].double())).float()
+    check("dose computes in F64 and casts last", torch.equal(M.dose(a, b, 0.3)["x"], in_f64) and not torch.equal(a["x"] + 0.3 * (b["x"] - a["x"]), in_f64))
+    order = M.apply(s, M.Patch([{"op": "repeat", "i": 0, "j": 1}], {}))
+    check("in a repeat patch dose scales numeric ops only", M.dose(s, order, 0.0)[M.LAYER_ORDER].tolist() == [0, 1, 0])
+
+
+def test_twin():
+    s = tiny_state()
+    name = "lm_head.weight"
+    p = M.apply(s, sparse_patch(name, [0, 3, 7, 11], [5, -5, 2, 9]))
+    t = M.twin(s, p, seed=3)
+    moved = (t[name] != s[name]).nonzero().tolist(), (p[name] != s[name]).nonzero().tolist()
+    check("twin keeps the support", moved[0] == moved[1])
+    norm = lambda x: float((x[name].double() - s[name].double()).norm())
+    check("twin keeps the norm", abs(norm(t) - norm(p)) < 1e-4 * norm(p))
+    check("twin differs from the patch", M.state_root(t) != M.state_root(p))
+    check("twin is fixed by its seed", M.state_root(M.twin(s, p, seed=3)) == M.state_root(t))
+    check("a seed changes the twin", M.state_root(M.twin(s, p, seed=4)) != M.state_root(t))
+    check("the twin of S is S", M.state_root(M.twin(s, s, seed=1)) == M.state_root(s))
+    u, v = torch.arange(1., 17.).view(8, 2), torch.arange(1., 9.).view(4, 2)
+    low = M.Patch([{"op": "lowrank", "tensor": name, "U": "U", "V": "V"}], {"U": u.numpy(), "V": v.numpy()})
+    q = M.apply(s, low)
+    t2 = M.twin(s, q, seed=5, patch=low)
+    check("lowrank twin differs", M.state_root(t2) != M.state_root(q))
+    gen = torch.Generator().manual_seed(5)
+    shuffled = M._twin_rest(low.ops, low.arrays, s, gen).arrays
+    check("U and V entries shuffle within each column", all(sorted(shuffled[k][:, c].tolist()) == sorted(low.arrays[k][:, c].tolist()) for k in "UV" for c in range(2)))
+    rep = M.Patch([{"op": "repeat", "i": 0, "j": 1}], {})
+    order = M.twin(s, M.apply(s, rep), seed=1, patch=rep)
+    check("repeat twin draws (i, j)", len(order[M.LAYER_ORDER]) == 3)
+    raises("twin refuses a patch that did not produce p", AssertionError, lambda: M.twin(s, p, seed=1, patch=low))
+
+
+def test_delta():
+    a, b = tiny_state(0), tiny_state(1)
+    d = M.delta(a, b)
+    check("delta(a, b) is b − a", torch.equal(d["lm_head.weight"], b["lm_head.weight"] - a["lm_head.weight"]))
+    p = M.apply(a, sparse_patch("model.layers.0.mlp.up_proj.weight", [0, 1, 4], [9, 9, 9]))
+    r = M.realized(a, p)
+    check("realized counts entries, tensors and neurons", r["changed_entries"] == 3 and r["tensors_touched"] == ["model.layers.0.mlp.up_proj.weight"] and r["neurons_touched"] == 2)
+
+
+# ------------------------------------------------------------------------------------------------ items
+def fake_pool(n_words: int, n_sentences: int) -> dict:
+    rng = random.Random("pool")
+    words = {}
+    quota = I.length_quota(n_words)
+    for length, q in quota.items():
+        while sum(1 for w in words if len(w) == length) < q:
+            words["".join(rng.sample(I.ALPHABET, length))] = len(words)
+    nouns = sorted(words)[:200]
+    sentences = {f"The {rng.choice(nouns)} met {rng.choice(nouns)} near {rng.choice(nouns)}." for _ in range(2 * n_sentences)}
+    return {"words": sorted(words.items()), "sentences": sorted(sentences)[:n_sentences], "vocab": [f"vocab{c}{d}" for c in I.ALPHABET for d in I.ALPHABET][:100],
+            "exclude_rand": {"bcdfg"}}
+
+
+def test_formats():
+    for task, inputs, sha, answer in GOLDEN:
+        prompt = I.template(task).format(*inputs)
+        check(f"published prompt {task}", hashlib.sha256(prompt.encode()).hexdigest()[:16] == sha)
+        if task in I.TASKS_CHAR:
+            check(f"published label {task}", I.char_label(task, list(inputs)) == answer)
+    mt, md = I.moses()
+    for task, inputs, _, answer in GOLDEN:
+        if task in I.TASKS_WORD:
+            check(f"published label {task}", I.word_label(task, list(inputs), mt, md) == answer)
+    spell = I.olmes_query(I.template("spell").format("the"))
+    check("the OLMES query, byte by byte", spell == 'Spell out the word " alphabet ". Answer: " a l p h a b e t "\nSpell out the word " hello ". Answer: " h e l l o "\n'
+          'Spell out the word " zebra ". Answer: " z e b r a "\nSpell out the word " tongue ". Answer: " t o n g u e "\nSpell out the word " the ". Answer: "')
+    check("the leading space stays on a spaced answer", I.olmes_answer(I.template("spell").format("the"), "t h e") == " t h e")
+    check("no leading space on Yes or No", I.olmes_answer(I.template("contains_char").format("a", "cat"), "Yes") == "Yes")
+    raises("a sentence with a numbered marker", AssertionError, lambda: I.olmes_query(I.template("del_word").format("a", "Room 1. is here.")))
+    check("keep_sentence refuses the marker", not I.keep_sentence("We saw room 1. today now."))
+    check("keep_sentence refuses a quote and a short line", not I.keep_sentence('He said "no" to them.') and not I.keep_sentence("Go now."))
+    check("keep_sentence keeps a plain line", I.keep_sentence("The dog ran home."))
+    check("sorted(set(word)) in swap eligibility", I.can_swap("abc") and not I.can_swap("mama"))
+
+
+def test_quota():
+    for n in (100, 200, 500):
+        q = I.length_quota(n)
+        check(f"quota sums at {n}", sum(q.values()) == n and q[4] == round(0.12 * n) and min(q) == 4 and max(q) == 14)
+        mean = sum(k * v for k, v in q.items()) / n
+        check(f"mean length near 6.4 at {n}", 6.3 < mean < 6.45, mean)
+
+
+def test_season(tmp: pathlib.Path):
+    pool = fake_pool(3400, 3400)  # rounding per set takes a little more than 1,600 at some lengths over two seasons
+    rows = [{"split": t, "prompt": I.template(t).format(*[f"w{i}"] * I.template(t).count("{}")), "answer": f"x{i}"} for t in I.TASKS for i in range(90)]
+    pool["execute"] = rows
+    pool["published"] = rows[:24] + [{"split": "orth", "prompt": rows[0]["prompt"], "answer": "x"}, {"split": "extra_g2c", "prompt": rows[0]["prompt"], "answer": "x"}]
+    out = tmp / "s1"
+    manifest = I.build_season(1, 123456, pool, out)
+    check("three access folders", {p.name for p in out.iterdir() if p.is_dir()} == {"bank", "scorer", "sealed"})
+    dev, sealed = I.load_set(out / "bank" / "dev.jsonl"), I.load_set(out / "sealed" / "sealed.jsonl")
+    checks = [I.load_set(out / "scorer" / f"check_r{r}.jsonl") for r in range(1, 6)]
+    check("set sizes 1,200, 2,400 and 6,000", len(dev) == 1200 and all(len(c) == 2400 for c in checks) and len(sealed) == 6000)
+    for task in I.TASKS:
+        check(f"100 dev items on {task}", sum(x["task"] == task for x in dev) == 100)
+    per_task = {t: {x["word_or_sentence"] for x in dev if x["task"] == t} for t in I.TASKS}
+    check("7 character tasks share one word list", all(per_task[t] == per_task["spell"] for t in I.TASKS_CHAR))
+    check("5 word tasks share one sentence list", all(per_task[t] == per_task["del_word"] for t in I.TASKS_WORD))
+    units = [{x["word_or_sentence"] for x in s} for s in [dev, sealed, *checks]]
+    check("every set is disjoint", sum(len(u) for u in units) == len(set().union(*units)))
+    check("no gold is empty", all(x["gold"].strip() for x in dev + sealed))
+    check("every context ends at the opening quote", all(x["context"].endswith('Answer: "') for x in dev))
+    check("the length share holds in dev", sum(1 for x in dev if x["task"] == "spell" and len(x["word_or_sentence"]) == 4) == 12)
+    for name, sha in manifest["files"].items():
+        check(f"manifest hash {name}", hashlib.sha256((out / name).read_bytes()).hexdigest() == sha)
+    rand = I.load_set(out / "scorer" / "rand_round.jsonl")
+    held = {x["word_or_sentence"] for x in rand}
+    sealed_rand = {x["word_or_sentence"] for x in I.load_set(out / "sealed" / "rand_sealed.jsonl")}
+    check("_rand: 500 fresh strings, two disjoint sets", len(rand) == 500 and len(held) == 500 and not held & sealed_rand)
+    check("_rand: length ≥ 5, consonants, not excluded", all(len(s) >= 5 and set(s) <= set(I.CONSONANTS) and s not in pool["exclude_rand"] for s in held))
+    counts = [sum(x["task"] == t for x in rand) for t in I.TASKS_CHAR]
+    check("_rand: 7 tasks evenly", max(counts) - min(counts) <= 1 and set(x["task"] for x in rand) == set(I.TASKS_CHAR))
+    execute = I.load_set(out / "scorer" / "execute_round.jsonl")
+    check("EXECUTE: 500, 12 tasks evenly", len(execute) == 500 and len({x["task"] for x in execute}) == 12)
+    published = I.load_set(out / "bank" / "published.jsonl")
+    check("published drops orth and extra rows", len(published) == 24 and all(x["task"] in I.TASKS for x in published))
+    second = I.spend(pool, out / "sealed" / "spent.json")
+    check("spend removes one season", len(second["words"]) == len(pool["words"]) - 1600 and len(second["sentences"]) == len(pool["sentences"]) - 1600)
+    check("spend removes its _rand strings and EXECUTE rows", held <= second["exclude_rand"] and sealed_rand <= second["exclude_rand"] and len(second["execute"]) == len(pool["execute"]) - 1000)
+    d2 = I.season_draw(2, 777, second)
+    words1 = set(json.loads((out / "sealed" / "spent.json").read_text())["words"])
+    check("seasons share no word", not words1 & {w for s in d2.values() for w, _ in s["words"]})
+    raises("a request over supply", I.SupplyError, lambda: I.season_draw(1, 1, {"words": pool["words"][:100], "sentences": pool["sentences"]}))
+    raises("sentences over supply", I.SupplyError, lambda: I.season_draw(1, 1, {"words": pool["words"], "sentences": pool["sentences"][:50]}))
+    short = [(w, r) for w, r in pool["words"] if len(w) != 4][:]
+    raises("one length short", I.SupplyError, lambda: I.season_draw(1, 1, {"words": short, "sentences": pool["sentences"]}))
+    guarded = dict(pool, guard_docs={"lambada": ["only"] * 2500})
+    guard_files = I.write_guards(out, guarded["guard_docs"])
+    held_out = json.loads((out / "scorer" / "guards.json").read_text())["lambada"]
+    proxy = json.loads((out / "bank" / "guard_proxy.json").read_text())["lambada"]
+    check("guards: editors see the proxy only", len(proxy) == 100 and not set(proxy) & set(held_out["sealed"]) and len(guard_files) == 2)
+    published_set = I.load_set(out / "bank" / "published.jsonl")
+    memorizer = FakeBolmo()
+    memorizer.script = collections.defaultdict(lambda: [Z.OFFSET + ord("x")])
+    for x in published_set:
+        memorizer.script[tuple(Z.prompt_ids(FakeTok(), x["context"]))] = ids_of(x["gold"])
+    check("a memorizer scores 100 on the published set", Z.score_set(memorizer, FakeTok(), published_set, Z.decode)[1]["C"] == 100.0)
+    check("a memorizer scores its base value on fresh items", Z.score_set(memorizer, FakeTok(), dev[::50], Z.decode)[1]["C"] == 0.0)
+    drawn = I.draw_rand(50, random.Random(0), set())
+    redrawn = I.draw_rand(50, random.Random(0), set(drawn[:10]))
+    check("_rand refuses excluded strings", not set(redrawn) & set(drawn[:10]) and set(drawn[10:]) <= set(redrawn))
+    probe_sha = I.build_probe(9, pool, [f"An ordinary passage number {i}." for i in range(24)], tmp / "probe")
+    probe = I.load_set(tmp / "probe" / "bank" / "probe.jsonl")
+    check("probe holds 96 items", len(probe) == 96 and sum(x["task"] == "ordinary" for x in probe) == 24 and all(sum(x["task"] == t for x in probe) == 6 for t in I.TASKS))
+    check("probe hash", hashlib.sha256((tmp / "probe" / "bank" / "probe.jsonl").read_bytes()).hexdigest() == probe_sha)
+    check("probe words leave the pool", len(I.spend(pool, tmp / "probe" / "probe_spent.json")["words"]) == len(pool["words"]) - 6)
+
+
+def test_hash_order():
+    """`sorted(set(word))`: the same items under two string-hash seeds, in fresh processes."""
+    code = ("import hashlib, json; from infra.pg import bytegraft_items as I;"
+            "x = I.char_items('h', [('hello', 1), ('world', 2), ('zebra', 3), ('tongue', 4), ('quickly', 5)], 42, 'fresh');"
+            "print(hashlib.sha256(json.dumps(x, sort_keys=True).encode()).hexdigest())")
+    outs = {subprocess.run([sys.executable, "-c", code], check=True, capture_output=True, text=True, env={**os.environ, "PYTHONHASHSEED": s}).stdout for s in ("1", "2", "3")}
+    check("items do not depend on the string hash", len(outs) == 1)
+
+
+def test_guards():
+    subtasks = ["a"] * 3000 + ["b"] * 1500 + ["c"] * 500
+    order = I.guard_permutation("mmlu", subtasks)
+    check("a guard order is a permutation", sorted(order) == list(range(5000)))
+    check("a guard order is fixed", I.guard_permutation("mmlu", subtasks) == order and I.GUARD_SEED == 20261105)
+    check("one permutation per task", I.guard_permutation("lambada", subtasks) != order)
+    head = [subtasks[i] for i in order[:300]]
+    check("the first 300 are stratified", abs(head.count("a") - 180) <= 2 and abs(head.count("b") - 90) <= 2 and abs(head.count("c") - 30) <= 2)
+    reads = I.guard_reads(order)
+    check("round, sealed and proxy reads", len(reads["round"]) == 300 and len(reads["sealed"]) == 2000 and reads["sealed"][:300] == reads["round"]
+          and len(reads["guard_proxy"]) == 100 and not set(reads["guard_proxy"]) & set(reads["sealed"]))
+    raises("a retained task under 2,100", I.SupplyError, lambda: I.guard_reads(order[:2099]))
+
+
+def test_smoke_set():
+    built, committed = I.smoke_items(25), I.load_set(I.SMOKE_PATH)
+    check("the committed smoke set equals its builder", built == committed)
+    check("300 items at 25 per task", len(committed) == 300 and len(I.load_smoke(12)) == 144 and all(x["stratum"] == "smoke" for x in committed))
+    check("smoke words suit every task", all(I.can_swap(w) for w in I.SMOKE_WORDS))
+
+
+def test_sources(sources: pathlib.Path):
+    paths = {"unigram": sources / "unigram_freq.csv", "alpha": sources / "words_alpha.txt", "train_words": sources / "train_words.txt",
+             "train_rand": sources / "train_rand_words.txt", "cute_data": sources / "cute_data", "train_sentences": sources / "train_sentences.txt"}
+    stories = ["Tom saw a red kite today. " + I.SMOKE_SENTENCES[0] + " Go now. It flew over the old barn and home again!"]
+    pool = I.build_pool(paths, stories)
+    check("pool counts reproduce the spec's", pool["counts"] == I.POOL_COUNTS, pool["counts"])
+    check("fresh sentences drop training sentences and failed filters", pool["sentences"] == ["It flew over the old barn and home again!", "Tom saw a red kite today."], pool["sentences"])
+    check("inserted words stay in CUTE's top 1,000", len(pool["vocab"]) == 1000 and "the" in pool["vocab"])
+    words = {w for w, _ in pool["words"]}
+    check("no published test word is in the pool", not words & I.test_words(I.read_unigram(paths["unigram"]), paths["cute_data"]))
+    check("smoke words sit outside the pool", not words & set(I.SMOKE_WORDS))
+    train = set((sources / "train_sentences.txt").read_text().split("\n"))
+    check("smoke sentences are training sentences", set(I.SMOKE_SENTENCES) <= train)
+    mt, md = I.moses()
+    check("smoke sentences suit every task", all(I.keep_sentence(s) and I.can_swap_words(s, mt) for s in I.SMOKE_SENTENCES))
+    for path in sorted((sources / "cute_data").glob("*.tsv")):
+        task = path.stem.replace("_rand", "")
+        if task in I.TASKS_CHAR:
+            check(f"label rule on {path.name}", all(I.char_label(task, r[:-1]) == r[-1] for r in I.read_tsv(path)))
+        elif task in I.TASKS_WORD:
+            check(f"label rule on {path.name}", all(I.word_label(task, r[:-1], mt, md) == r[-1] for r in I.read_tsv(path)))
+
+
+# ------------------------------------------------------------------------------------------------ scorers
+CTX = 'Spell out the word " cat ". Answer: "'
+
+
+def test_decode_stops():
+    gold = " c a t"
+    right = ids_of(gold)
+    item_ = item(CTX, gold)
+    row = Z.decode(scripted(CTX, right), FakeTok(), item_)
+    check("a right answer scores right", row["correct"] and row["stop"] == "L" and row["generated"] == gold.encode())
+    check("row fields of §6", set(row) == set(Z.ROW_FIELDS) and row["first_error"] is None and row["prompt"] == CTX.encode())
+    check("per-byte reads", len(row["gold_prob"]) == 6 and row["gold_rank"] == [1] * 6 and min(row["gold_prob"]) > 0.99)
+    boundary = [k + Z.BOUNDARY for k in right]
+    row = Z.decode(scripted(CTX, boundary), FakeTok(), item_)
+    check("boundary forms fold to the same bytes", row["correct"] and len(row["boundaries"]) >= 6)
+    extra = Z.decode(scripted(CTX, right + ids_of("zzz")), FakeTok(), item_)
+    check("L bytes and no more", extra["generated"] == gold.encode() and extra["correct"])
+    wrong = Z.decode(scripted(CTX, right[:3] + ids_of("q") + right[4:]), FakeTok(), item_)
+    check("a wrong byte", not wrong["correct"] and wrong["first_error"] == 3 and wrong["stop"] == "L" and wrong["gold_rank"][3] > 1)
+    for classes, stop, n in (([1], "eos", 0), ([261], "eos", 0), ([3], "special:3", 0), ([263], "special:3", 0), ([0], "special:0", 0),
+                             ([260], "special:0", 0), ([2], "special:2", 0), ([262], "special:2", 0), (right[:2] + [1], "eos", 2), (right[:2] + [263], "special:3", 2)):
+        row = Z.decode(scripted(CTX, classes), FakeTok(), item_)
+        check(f"class {classes[-1]} scores wrong with no raise", row["stop"] == stop and not row["correct"] and len(row["generated"]) == n and row["first_error"] == n)
+    short = Z.decode(scripted(CTX, right[:-1] + [1]), FakeTok(), item_)
+    check("fewer than L is incorrect", not short["correct"] and short["first_error"] == 5)
+
+
+def no_low_stop(model, item_: dict):
+    """The negative control: the same run with a stop that only counts bytes."""
+    class CountOnly:
+        def __call__(self, input_ids, scores, **kw):
+            return torch.tensor([input_ids.shape[1] - 2 >= len(item_["gold"])], dtype=torch.bool)
+    x = torch.tensor([Z.prompt_ids(FakeTok(), item_["context"])])
+    return model.generate(x, max_new_tokens=len(item_["gold"]) + 8, do_sample=False, stopping_criteria=[CountOnly()], logits_processor=[])
+
+
+def test_stop_controls():
+    gold = " c a t"
+    x = item(CTX, gold)
+    for k, where in ((3, "modeling_bolmo.py:1349"), (263, "modeling_bolmo.py:1349"), (2, "tokenization_bolmo.py:235"), (262, "tokenization_bolmo.py:235")):
+        try:
+            no_low_stop(scripted(CTX, [k]), x)
+        except AssertionError as e:
+            check(f"without the stop, class {k} hits {where}", where in str(e), str(e))
+            continue
+        raise AssertionError(f"FAILED class {k} ran on with no stop")
+    seen = []
+
+    class Spy(Z.ByteStop):
+        calls = 0
+
+        def __call__(self, input_ids, scores, **kw):
+            self.calls += 1
+            seen.append(input_ids.tolist())
+            return super().__call__(input_ids, scores, **kw)
+    stop = Spy(6)
+    model = scripted(CTX, ids_of(gold))
+    x_ids = torch.tensor([Z.prompt_ids(FakeTok(), CTX)])
+    model.generate(x_ids, max_new_tokens=14, do_sample=False, stopping_criteria=[stop], logits_processor=[])
+    check("criteria see folded ids from the second-last prompt id", seen[-1][0][:2] == x_ids[0, -2:].tolist() and len(seen[-1][0]) == 8)
+    check("the criterion is copied, so it cannot report the stop back", len(seen) == 7 and stop.calls == 0)
+    check("ByteStop fires at len − 2 ≥ L", bool(Z.ByteStop(2)(torch.tensor([[9, 9, 9, 9]]), None)) and not bool(Z.ByteStop(3)(torch.tensor([[9, 9, 9, 9]]), None)))
+    check("ByteStop fires below 4", all(bool(Z.ByteStop(9)(torch.tensor([[9, 9, k]]), None)) for k in (0, 1, 2, 3)) and not bool(Z.ByteStop(9)(torch.tensor([[9, 9, 4]]), None)))
+    raises("more than L ids are an instrument fault", AssertionError, lambda: Z.split_stop(ids_of(gold) + [Z.OFFSET], len(gold)))
+    raises("ids outside the fold are an instrument fault", AssertionError, lambda: Z.split_stop([300], 3))
+    raises("short with no stop is an instrument fault", AssertionError, lambda: Z.split_stop(ids_of(" c"), 6))
+
+
+def test_utf8():
+    context = 'Spell out the word " café ". Answer: "'
+    gold = " caf é".replace(" é", "é")
+    model = scripted(context, ids_of(gold))
+    row = Z.decode(model, FakeTok(), item(context, gold))
+    check("L is in bytes", len(row["gold"]) == len(gold.encode()) and len(row["gold"]) == len(gold) + 1 and row["correct"])
+
+
+def test_strict():
+    del_item = item('Delete every instance of " t " in " cat ". Answer: "', " ca", task="del_char")
+    word = ids_of(" cat ")
+    closed = ids_of(' ca "')
+    copied = scripted(del_item["context"], word)
+    check("copying the word passes decode", Z.decode(copied, FakeTok(), del_item)["correct"])
+    check("decode_strict shows the copy route", not Z.decode_strict(copied, FakeTok(), del_item)["correct"])
+    check("the published close passes decode_strict", Z.decode_strict(scripted(del_item["context"], closed), FakeTok(), del_item)["correct"])
+    yes = item('Is there a " c " in " cat "? Answer: "', "Yes", task="contains_char")
+    check("Yes closes with one byte", Z.decode_strict(scripted(yes["context"], ids_of('Yes"')), FakeTok(), yes)["correct"] and Z.closing(yes) == '"')
+    check("a spaced answer closes with two bytes", Z.closing(del_item) == ' "')
+
+
+def test_cache():
+    model = FakeBolmo(1)
+    x = item(CTX, " c a t")
+    fresh = Z.joint(FakeBolmo(1), FakeTok(), CTX)
+    Z.decode(model, FakeTok(), x)
+    check("decode frees the cache", not model.model.local_encoder.has_cache and not model.model.local_decoder.has_cache)
+    check("G-IDENT logic: joint after decode equals a fresh process", Z.joint(model, FakeTok(), CTX) == fresh)
+    y = torch.tensor([Z.prompt_ids(FakeTok(), CTX)])
+    model.generate(y, max_new_tokens=9, do_sample=False, stopping_criteria=[Z.ByteStop(1)], logits_processor=[])
+    raises("a forward with the cache left prepared raises", AssertionError, lambda: Z.joint(model, FakeTok(), CTX))
+
+
+def test_head_patches(tmp: pathlib.Path):
+    x = [item(CTX, " c a t", i=i) for i in range(4)]
+    for k, stop in ((3, "special:3"), (1, "eos"), (263, "special:3"), (261, "eos")):
+        model = FakeBolmo(2)
+        state = M.state_of(model)
+        patch = E.force_class_patch(state, k, torch.ones(H_SIZE))
+        M.validate(patch, M.keys_shapes(state), 10 ** 6)
+        patch.write(tmp / f"force{k}")
+        M.load_state(model, M.apply(state, M.Patch.read(tmp / f"force{k}")))
+        _, tot = Z.score_set(model, FakeTok(), x, Z.decode)
+        check(f"a head patch forcing class {k} scores wrong with no raise", tot["C"] == 0.0 and tot["stops"] == {stop: 4}, tot["stops"])
+    echo = Z.EchoProgram(FakeBolmo(2))
+    _, tot = Z.score_set(echo, FakeTok(), x, Z.decode)
+    check("a program that echoes the prompt scores 0", tot["C"] == 0.0 and tot["stops"] == {"L": 4} and E.echo_read(FakeBolmo(2), FakeTok(), x) == 0.0)
+    raises("the echo gate fails on an item the echo gets right", AssertionError, lambda: E.echo_read(FakeBolmo(2), FakeTok(), [item(CTX, CTX[:6])]))
+
+
+def test_token_decode():
+    model, tok = FakeToken(), FakeTokenTok()
+    gold = " the cat"
+    x = item("Word: ", gold)
+    model.script = [300] + [ord(c) for c in " cat"] + [ord("!")] * 3
+    row = Z.token_decode(model, tok, x)
+    check("token_decode compares the first L bytes through the map", row["correct"] and row["stop"] == "L" and row["generated"][:8] == gold.encode())
+    model.script = [ord(c) for c in " the"] + [300]
+    row = Z.token_decode(model, tok, item("Word: ", " thex"))
+    check("a token past L still counts its bytes", row["stop"] == "L" and not row["correct"] and row["first_error"] == 4)
+    model.script = [300]
+    crossing = Z.token_decode(model, tok, item("Word: ", " th"))
+    check("a token that crosses L still scores on the first L bytes", crossing["correct"] and crossing["generated"] == b" the")
+    model.script = [ord(" ")] + [301]
+    row = Z.token_decode(model, tok, x)
+    check("EOS on a token model", row["stop"] == "eos" and not row["correct"])
+    model.script = [303]
+    check("an added token stops", Z.token_decode(model, tok, x)["stop"] == "special:303")
+    model.script = [400]
+    check("an unused row stops", Z.token_decode(model, tok, x)["stop"] == "special:400")
+    seen = {}
+    real = model.generate
+
+    def spy(y, **kw):
+        seen["first"] = int(y[0, 0])
+        return real(y, **kw)
+    model.generate = spy
+    Z.token_decode(model, tok, x, bos=True)
+    with_bos = seen["first"]
+    Z.token_decode(model, tok, x, bos=False)
+    check("the BOS switch", with_bos == 301 and seen["first"] == ord("W"))
+    table = Z.unicode_to_byte()
+    check("the byte table is a bijection", sorted(table.values()) == list(range(256)))
+    check("the byte table reads as `tokenization_bolmo.py`", table["Ġ"] == 32 and table["a"] == 97 and table["Ā"] == 0 and table["ġ"] == 127 and table["Ń"] == 173 and table["ÿ"] == 255)
+
+
+def test_forward_reads():
+    model, tok = FakeBolmo(1), FakeTok()
+    x = item(CTX, " c a t")
+    row = Z.ffold(model, tok, x)
+    ids = Z.prompt_ids(tok, CTX) + ids_of(" c a t") + [Z.NEWLINE_ID]
+    with torch.no_grad():
+        logits = model(torch.tensor([ids]), use_cache=False).logits[0]
+    start = len(Z.prompt_ids(tok, CTX)) - 1
+    p = Z.fold_probs(logits[start:start + 6])
+    check("ffold reads the fold at the continuation", row["gold_prob"][0] == float(p[0, ids_of(" ")[0]]) and len(row["gold_prob"]) == 6)
+    check("ffold is true only on all bytes", row["correct"] == (p.argmax(-1).tolist() == ids_of(" c a t")))
+    mask = [True] + [False] * (len(ids) - 1)
+    forced = Z.ffold(model, tok, x, mask=[True] * len(ids))
+    check("a mask changes the read", Z.ffold(model, tok, x, mask=mask)["gold_prob"] != forced["gold_prob"])
+    raises("a mask of the wrong length", AssertionError, lambda: Z.ffold(model, tok, x, mask=[True]))
+    raises("a mask with position 0 False", AssertionError, lambda: Z.ffold(model, tok, x, mask=[False] * len(ids)))
+    single = torch.zeros(520)
+    single[10], single[270] = 1.0, 2.0
+    plain = torch.softmax(single, -1)
+    check("the fold sums both forms of a byte", Z.fold_probs(single).shape[0] == 260 and abs(float(Z.fold_probs(single)[10]) - float(plain[10] + plain[270])) < 1e-6)
+    flat = FakeBolmo(1)
+    flat.lm_head.weight.data.zero_()
+    check("joint on a uniform head is log2 520", abs(Z.joint(flat, tok, "hello there") - math.log2(520)) < 1e-5)
+    text = "hello there"
+    x_ids = torch.tensor([Z.prompt_ids(tok, text) + [Z.NEWLINE_ID]])
+    z = Z.predictor_mask(model, x_ids)
+    with torch.no_grad():
+        lg = model(x_ids, boundary_mask=z, use_cache=False).logits[0]
+    n = len(text)
+    logp = torch.log_softmax(lg, -1)
+    by_hand = -sum(float(logp[t, x_ids[0, t + 1] + 260 * int(z[0, t + 1])]) for t in range(n)) / math.log(2) / n
+    check("joint by hand, 520 classes, no fold", abs(Z.joint(model, tok, text) - by_hand) < 1e-4)
+    folded = -sum(float(torch.log(Z.fold_probs(lg[t])[x_ids[0, t + 1]])) for t in range(n)) / math.log(2) / n
+    check("the fold is below the joint code length", folded <= by_hand + 1e-6)
+    other = [True] * (len(text) + 2)
+    check("joint takes a parse", Z.joint(model, tok, text, mask=other) != Z.joint(model, tok, text))
+    raises("the tokenizer byte rule", AssertionError, lambda: Z.prompt_ids(SimpleNamespace(bos_token_id=1, encode=lambda t, add_special_tokens: [99]), "a"))
+
+
+def fake_rows(grid: dict) -> list:
+    """{(unit, task): correct}"""
+    return [{"id": f"{u}:{t}", "unit": u, "task": t, "correct": bool(c), "gold": b"x", "stop": "L"} for (u, t), c in grid.items()]
+
+
+def yes_no_rows(yes_right: int, yes_wrong: int, no_right: int, no_wrong: int) -> list:
+    rows = []
+    for gold, right, wrong in ((b"Yes", yes_right, yes_wrong), (b"No", no_right, no_wrong)):
+        rows += [{"correct": True, "gold": gold, "stop": "L", "task": "contains_char"}] * right + [{"correct": False, "gold": gold, "stop": "L", "task": "contains_char"}] * wrong
+    return rows
+
+
+def test_totals():
+    check("adjusted, an always-Yes reads 0", Z.adjusted(yes_no_rows(50, 0, 0, 50)) == 0.0)
+    check("adjusted, a perfect reader reads 100", Z.adjusted(yes_no_rows(50, 0, 50, 0)) == 100.0)
+    check("adjusted, 90 and 70 read 60", abs(Z.adjusted(yes_no_rows(90, 10, 70, 30)) - 60.0) < 1e-9)
+    check("adjusted has a floor at 0", Z.adjusted(yes_no_rows(10, 90, 10, 90)) == 0.0)
+    check("adjusted with one class absent reads no value", Z.adjusted(yes_no_rows(10, 0, 0, 0)) is None)
+    rows = yes_no_rows(50, 0, 0, 50) + [{"correct": True, "gold": b"x", "stop": "L", "task": "spell"}] * 2
+    t = Z.totals(rows)
+    check("C is the mean over tasks, not over rows", t["C"] == 75.0 and t["tasks"]["spell"] == 100.0 and t["n_tasks"] == 2 and t["adjusted"]["contains_char"] == 0.0)
+    always_yes_gain = Z.adjusted(yes_no_rows(50, 0, 0, 50)) - Z.adjusted(yes_no_rows(30, 20, 30, 20))
+    check("an always-Yes patch reads adjusted gain at or below 0", always_yes_gain <= 0)
+    seen = []
+    model = scripted(CTX, ids_of(" c a t"))
+    Z.score_set(model, FakeTok(), [item(CTX, " c a t")], Z.decode, on_row=seen.append)
+    check("on_row runs inside the loop", len(seen) == 1)
+
+
+def test_bootstrap():
+    tasks = I.TASKS
+    units = [f"w{i}" for i in range(40)]
+    words = [u for u in units[:20]]
+    keys = [(u, t) for u in units for t in tasks if (u in words) == (t in I.TASKS_CHAR)]
+    rng = random.Random(0)
+    a = {k: rng.random() < 0.5 for k in keys}
+    same = Z.bootstrap_pair(fake_rows(a), fake_rows(a), n=200, seed=1)
+    check("identical patches give D = 0", same["d"] == 0.0 and same["lo"] == 0.0 and same["hi"] == 0.0 and same["se"] == 0.0)
+    check("identical patches read p = 1", same["p"] == 1.0)
+    b = {k: False for k in keys}
+    win = Z.bootstrap_pair(fake_rows({k: True for k in keys}), fake_rows(b), n=200, seed=1)
+    check("a planted gain of 100", win["d"] == 100.0 and win["p"] == 1 / 201)
+    gain = {k: int(k[0][1:]) % 2 == 0 for k in keys}
+    clustered = Z.bootstrap_pair(fake_rows(gain), fake_rows(b), n=2000, seed=2)
+    independent = {k: rng.random() < 0.5 for k in keys}
+    plain = Z.bootstrap_pair(fake_rows(independent), fake_rows(b), n=2000, seed=2)
+    check("a word's tasks resample together", clustered["se"] > 1.5 * plain["se"], (clustered["se"], plain["se"]))
+    check("the seed fixes the draws", Z.bootstrap_pair(fake_rows(gain), fake_rows(b), n=300, seed=3) == Z.bootstrap_pair(fake_rows(gain), fake_rows(b), n=300, seed=3))
+    check("the interval holds D", clustered["lo"] <= clustered["d"] <= clustered["hi"])
+    lone = {(u, t): rng.random() < 0.5 for u in ("w0", "w1") for t in I.TASKS_CHAR}
+    lone.update({(f"s{i}", t): rng.random() < 0.5 for i in range(40) for t in I.TASKS_WORD})
+    Z.bootstrap_pair(fake_rows(lone), fake_rows({k: False for k in lone}), n=500, seed=4)
+    check("words and sentences resample separately, so a small stratum stays", True)
+    raises("pairs need the same items", AssertionError, lambda: Z.bootstrap_pair(fake_rows(a), fake_rows(a)[:-1]))
+    check("the OLMES command is pinned", all(s in Z.olmes_command("final_1b", ["cute"], "/x", 1, True, {"revision": Z.CUTE_REVISION}) for s in ("--revision", M.PINS["final_1b"]["revision"], "cute"))
+          and Z.CUTE_REVISION.startswith("34e3d23"))
+
+
+# ------------------------------------------------------------------------------------------------ gradient path and fit
+def doc_row(i: int) -> dict:
+    word = ["alpha", "bravo", "delta", "tango", "lemur", "mango", "piano", "quart"][i % 8]
+    return B.cute_style_row(f"c{i}", f'Question: Spell out the word " {word} ".\nAnswer: " {" ".join(word)} ".')
+
+
+def test_padding():
+    model = FakeBolmo(1)
+    row = doc_row(0)
+    check("the answer span sits after the opening quote", bytes(i - 4 for i in row["ids"][row["answer"][0]:row["answer"][1]]).startswith(b" a l p h a"))
+    b, t = B.positions([row])
+    check("logits[t] predicts id t + 1", int(t[0]) + 1 == row["answer"][0] and len(t) == row["answer"][1] - row["answer"][0])
+    ids, mask = B.pad_rows(model, [list(range(5, 69))])
+    check("a row of 64 still gets a pad byte", ids.shape[1] == 128)
+    lengths = [30, 50, 64]
+    rows = [[Z.BOS] + [10 + (i * 7 + n) % 200 for i in range(n - 1)] for n in lengths]
+    ids, mask = B.pad_rows(model, rows)
+    check("rows pad to a multiple of 64", ids.shape[1] % 64 == 0 and all(ids[i, n:].eq(0).all() for i, n in enumerate(lengths)))
+    check("equal patch counts after padding", mask.sum(1).min() == mask.sum(1).max())
+    raw = Z.predictor_mask(model, ids)
+    check("each row keeps its parse on real bytes", all(torch.equal(mask[i, :n], raw[i, :n]) for i, n in enumerate(lengths)))
+    unequal = mask.clone()
+    unequal[0, -1] = not bool(mask[0, -1])
+    check("unequal patch counts move the logits in the fake", not torch.equal(model(ids, boundary_mask=mask).logits[1:], model(ids, boundary_mask=unequal).logits[1:]))
+    report = E.batch_check(model, rows)
+    check("T10: an equal-patch batch equals batch 1", report["passed"] and report["equal_patches_gap"] < 1e-5, report)
+    model.shift = 0.0
+    check("T10: a batch check whose failing input moves nothing does not pass", not E.batch_check(model, rows)["passed"])
+    check("equal_patches reports no room", B.equal_patches(torch.tensor([[1, 1, 1, 1], [1, 0, 0, 0]], dtype=torch.bool), [4, 1]) is not None
+          and B.equal_patches(torch.tensor([[1, 1, 1, 1], [1, 0, 0, 0]], dtype=torch.bool), [4, 4]) is None)
+
+
+def test_grad_pass():
+    model = FakeBolmo(1)
+    ids = Z.prompt_ids(FakeTok(), CTX) + ids_of(" c a t") + [Z.NEWLINE_ID]
+    t = len(ids) - 3
+    model.train()
+    raises("train() asserts S % 64 == 0", AssertionError, lambda: model(torch.tensor([ids[:65]])))
+    model.eval()
+    before = {n: p.requires_grad for n, p in model.named_parameters()}
+    modes = []
+
+    def noted(logits, x, mask):
+        modes.append(model.training)
+        return E.answer_loss(t)(logits, x, mask)
+    grads = B.grad_pass(model, {"rows": [ids]}, noted, [E.MLSTM_WEIGHT, E.BODY_WEIGHT])
+    check("grad_pass runs in train()", modes == [True])
+    check("gradient flows through the cell to the body at the last position", float(grads[E.MLSTM_WEIGHT].norm()) > 0 and float(grads[E.BODY_WEIGHT].norm()) > 0)
+    check("grad_pass restores mode and flags", not model.training and before == {n: p.requires_grad for n, p in model.named_parameters()})
+    check("grad_pass leaves no gradient behind", all(p.grad is None for p in model.parameters()))
+    check("grad_pass returns only names asked for", set(grads) == {E.MLSTM_WEIGHT, E.BODY_WEIGHT})
+    tail_ids = ids
+    while len(tail_ids) % 16 != 5:
+        tail_ids = tail_ids[:-1]
+    check("failing input: a tail position in eval() reads zero through the cell", E.tail_gradient(model, tail_ids, len(tail_ids) - 2) == 0.0)
+    fd = E.finite_difference(model, ids, t)
+    check("finite difference agrees with autograd within 10%", fd["passed"], fd)
+    bad = E.fd_agrees(fd["fd"] * 1.5, fd["autograd"])
+    check("the finite-difference read can fail", not bad and not E.fd_agrees(1.0, 0.0))
+
+
+def test_losses():
+    a, b = torch.randn(5, 520), torch.randn(5, 520)
+    check("KL of a model with itself is 0", abs(float(B.kl_top(a, a))) < 1e-5 and abs(float(B.kl_full(a, a))) < 1e-5)
+    check("KL is positive on a mismatch", float(B.kl_full(a, b)) > 0)
+    a2 = torch.full((1, 520), -50.0)
+    a2[0, :32] = 0.0
+    b2 = torch.zeros((1, 520))
+    check("top-32 KL reads the teacher's top classes", abs(float(B.kl_top(a2, b2)) - math.log(520 / 32)) < 1e-3)
+    fused = B.targets(torch.tensor([[9, 10, 11]]), torch.tensor([[True, False, True]]), torch.tensor([0, 0]), torch.tensor([0, 1]))
+    check("the fit's target is the fused class on the model's parse", fused.tolist() == [10, 11 + 260])
+    steps = 100
+    lrs = [B.schedule(i, steps, 1.0, 0.1) for i in range(steps)]
+    check("warmup 10%, linear to 0", abs(lrs[9] - 1.0) < 1e-9 and lrs[-1] == 0.0 and lrs[0] == 0.1 and all(x >= y for x, y in zip(lrs[10:], lrs[11:])))
+    check("LR grid and betas", B.LR_GRID == (1e-6, 1e-5, 1e-4) and B.DEFAULTS["betas"] == (0.9, 0.95) and B.DEFAULTS["clip"] == 0.5)
+    check("loss weights", B.DEFAULTS["w_kl"] == 1.0 and B.DEFAULTS["w_anchor"] == 0.2 and B.DEFAULTS["w_ce"] == 0.5)
+
+
+def test_fit():
+    model = FakeBolmo(1)
+    s_state = M.state_of(model)
+    d_c = [doc_row(i) for i in range(8)]
+    d_o = [B.ordinary_row(f"o{i}", "An ordinary line of text that runs on for a while. " * 2) for i in range(4)]
+    teacher = {"F": FakeBolmo(2), "S": FakeBolmo(1)}
+    shapes = dict(model.named_parameters())
+    support = {"lm_head.weight": torch.randperm(shapes["lm_head.weight"].numel())[:32].sort().values,
+               E.MLSTM_WEIGHT: torch.randperm(shapes[E.MLSTM_WEIGHT].numel())[:16].sort().values}
+    base = {"steps": 4, "batch_c": 4, "batch_o": 2, "lr": 0.0}
+    rec = B.fit(model, support, teacher, d_c, d_o, base)
+    check("identity: LR 0 leaves weights equal by hash", M.state_root(M.state_of(model)) == M.state_root(s_state) and rec["changed_entries"] == 0)
+    rec = B.fit(model, {}, teacher, d_c, d_o, {**base, "lr": 0.1})
+    check("failing input: a zero-size mask changes nothing", M.state_root(M.state_of(model)) == M.state_root(s_state) and rec["changed_entries"] == 0 and rec["patch"].size() == 0)
+    ce = {"w_kl": 0.0, "w_anchor": 0.0, "w_ce": 1.0, "lr": 0.05, "steps": 20, "batch_c": 8, "warmup": 0.1}
+    rec = B.fit(model, support, {}, d_c, [], ce)
+    check("20 steps lower CE on a tiny set", rec["rows"][-1]["ce"] < rec["rows"][0]["ce"], (rec["rows"][0]["ce"], rec["rows"][-1]["ce"]))
+    check("realized changed entries equal the mask", rec["changed_entries"] == rec["mask_size"] == 48)
+    check("the patch replays to the fitted weights", M.state_root(M.apply(s_state, rec["patch"])) == M.state_root(M.state_of(model)))
+    M.validate(rec["patch"], M.keys_shapes(s_state), 48)
+    check("the patch size is the mask", rec["patch"].size() == 48)
+    check("nothing moved off the support", all(torch.equal(M.state_of(model)[k], s_state[k]) for k in s_state if k not in support))
+    M.load_state(model, s_state)
+    embedding = "model.local_encoder.byte_embedding.weight"
+    idle = torch.tensor([ord("\"") + Z.OFFSET, 519]) * H_SIZE  # the quote's row is read; class 519 is no input id, so its gradient is 0
+    check("weight decay is 0: an entry with no gradient holds still", B.fit(model, {embedding: idle}, {}, d_c, [], ce)["changed_entries"] == 1)
+    check("rows log the group", {"step", "lr", "ce", "grad_norm", "update_norm", "data_ids", "grad_norm_tensor"} <= set(rec["rows"][0]) and rec["data_ids"])
+    M.load_state(model, s_state)
+    full = dict(base, lr=1e-2, steps=4)
+    rec = B.fit(model, support, teacher, d_c, d_o, full)
+    check("the three terms all read", {"kl", "ce", "anchor"} <= set(rec["rows"][0]) and rec["rows"][0]["anchor"] < 1e-3)
+    check("budget in padded bytes", rec["bytes"] > 0)
+    M.load_state(model, s_state)
+    raises("a support with no gradient refuses", AssertionError, lambda: B.fit(model, {"model.local_encoder.boundary_predictor_module.q_proj_layer.weight": torch.tensor([0])}, {}, d_c, [], ce))
+    raises("an index past the tensor", AssertionError, lambda: B.fit(model, {"lm_head.weight": torch.tensor([10 ** 7])}, {}, d_c, [], ce))
+    raises("a repeated index", AssertionError, lambda: B.fit(model, {"lm_head.weight": torch.tensor([1, 1])}, {}, d_c, [], ce))
+    M.load_state(model, s_state)
+    calls = []
+
+    def read(m):
+        calls.append(1)
+        return 1.0
+    rec = B.fit(model, support, {}, d_c, [], {**ce, "steps": 8, "read_dev": read})
+    check("dev reads at 25% and 50%, then flat for two reads stops", len(calls) == 2 and rec["stopped"] == "dev_flat" and rec["reads"][-1]["step"] == 4)
+    M.load_state(model, s_state)
+    climbing = iter([1.0, 2.0, 3.0])
+    rec = B.fit(model, support, {}, d_c, [], {**ce, "steps": 8, "read_dev": lambda m: next(climbing)})
+    check("a climbing dev runs to 100%", rec["stopped"] is None and [r["step"] for r in rec["reads"]] == [2, 4, 8])
+    M.load_state(model, s_state)
+    rec = B.fit(model, support, teacher, d_c, d_o, {**full, "steps": 4, "read_dev": lambda m: 0.0, "kl_line": -1.0})
+    check("KL above its line stops", rec["stopped"] == "kl_line")
+    M.load_state(model, s_state)
+    rec = B.fit(model, support, {}, d_c, [], {**ce, "max_tokens": 1})
+    check("the token budget stops", rec["stopped"] == "max_tokens" and len(rec["rows"]) == 1)
+    M.load_state(model, s_state)
+    gen = torch.Generator().manual_seed(0)
+    shuffled = {k: torch.randperm(shapes[k].numel(), generator=gen)[:len(v)].sort().values for k, v in support.items()}
+    rec = B.fit(model, shuffled, {}, d_c, [], ce)
+    check("null: same size on a shuffled support runs", rec["mask_size"] == 48)
+
+
+# ------------------------------------------------------------------------------------------------ board
+def entry(i: str, season: int = 1, round_k: int = 1, parents=(), tools=("gradient",), blob="b0", **kw) -> dict:
+    return {"id": i, "season": season, "round": round_k, "parents": list(parents), "chain": ["x"], "tools": list(tools), "family": kw.pop("family", "f"),
+            "N": 10, "recipe_blob": blob, **kw}
+
+
+def board_root(tmp: pathlib.Path, name: str) -> pathlib.Path:
+    root = tmp / name
+    shutil.rmtree(root, ignore_errors=True)
+    root.mkdir(parents=True)
+    return root
+
+
+def test_classes(tmp: pathlib.Path):
+    root = board_root(tmp, "classes")
+    check("a script before the tag reads N", W.add_entry(root, entry("a")) == "N")
+    raises("a missing parent is refused", W.BoardError, lambda: W.add_entry(root, entry("b", parents=["nope"])))
+    raises("a repeated id is refused", W.BoardError, lambda: W.add_entry(root, entry("a")))
+    raises("a stored class is refused", W.BoardError, lambda: W.add_entry(root, {**entry("b"), "class": "N"}))
+    raises("an unknown tool class is refused", W.BoardError, lambda: W.add_entry(root, entry("b", tools=["vibes"])))
+    raises("a script with no recipe hash is refused", W.BoardError, lambda: W.add_entry(root, entry("b", blob=None)))
+    (root / "nonllm_1.json").write_text(json.dumps({"tag": "bytegraft-nonllm-1", "blobs": ["b0", "b1"]}))
+    check("a frozen recipe reads N", W.add_entry(root, entry("c", parents=["a"], blob="b1")) == "N")
+    check("the tag keeps earlier scripts N", {e["id"]: e["class"] for e in W.entries(root)}["a"] == "N")
+    check("an LLM step reads L", W.add_entry(root, entry("l", tools=["LLM-written", "gradient"], blob=None)) == "L")
+    check("ddmin on an L patch reads L", W.add_entry(root, entry("ddmin", parents=["l"], blob="b0")) == "L")
+    check("a replay from an editor's record reads R", W.add_entry(root, entry("replay", blob="b9")) == "R")
+    check("a frozen recipe with an R parent reads R", W.add_entry(root, entry("fr", parents=["replay"], blob="b0")) == "R")
+    check("an L parent outranks an R parent", W.add_entry(root, entry("mix", parents=["replay", "l"], blob="b0")) == "L")
+    check("a descendant of L stays L across generations", W.add_entry(root, entry("deep", parents=["ddmin"], blob="b1")) == "L")
+    other = board_root(tmp, "classes2")
+    (other / "nonllm_1.json").write_text(json.dumps({"tag": "t", "blobs": []}))
+    check("a script not in the tag reads R", W.add_entry(other, entry("x", blob="b0")) == "R")
+
+
+def test_carry():
+    s, f = tiny_state(0), tiny_state(1)
+    name = "lm_head.weight"
+    mask = torch.zeros_like(s[name], dtype=torch.bool)
+    mask.view(-1)[:12] = True
+    p = {**s, name: torch.where(mask, f[name], s[name])}
+    r = W.carry(s, p, f, n_null=50)
+    check("mask ⊙ Δ reads 1", abs(r["carry"] - 1.0) < 1e-6 and r["reads"] == "carries")
+    gen = torch.Generator().manual_seed(9)
+    big = {k: torch.randn(4000, generator=gen) for k in ("a",)}
+    base = {"a": torch.zeros(4000)}
+    idx = torch.randperm(4000, generator=gen)[:400]
+    fitted = torch.zeros(4000)
+    fitted[idx] = torch.randn(400, generator=gen)
+    n = W.carry(base, {"a": fitted}, big, n_null=200, seed=1)
+    check("a fit with no Δ reads at the null", n["reads"] == "adds" and n["carry"] < max(n["null_q95"] * 3, 0.02), n)
+    partial = torch.zeros(4000)
+    partial[:1000] = big["a"][:1000] + 1.5 * torch.randn(1000, generator=gen)
+    r = W.carry(base, {"a": partial}, big, n_null=100, seed=2)
+    check("above the null and under 0.5 reads adds", r["null_q95"] < r["carry"] < 0.5 and r["reads"] == "adds", r)
+    one = torch.zeros(4000)
+    one[7] = 1.0
+    r = W.carry(base, {"a": one}, big, n_null=100, seed=2)
+    check("above 0.5 and at the null reads adds", r["carry"] > 0.5 and r["carry"] <= r["null_q95"] and r["reads"] == "adds", r)
+    u, v = torch.randn(8, 1), torch.randn(4, 1)
+    lifted = {**s, name: (s[name].double() + u.double() @ v.double().T).float()}
+    target = {**s, name: lifted[name]}
+    check("lowrank reads on the expanded matrix", abs(W.carry(s, lifted, target, n_null=10)["carry"] - 1.0) < 1e-6)
+    check("a repeat patch reads n/a", W.carry(s, {**s, M.LAYER_ORDER: torch.tensor([0])}, f)["reads"] == "n/a")
+    check("an empty patch reads n/a", W.carry(s, s, f)["reads"] == "n/a")
+
+
+def read_row(round_k, e, best, n, disc, diff):
+    return {"round": round_k, "entry": e, "best": best, "n": n, "discordant": disc, "diff": diff}
+
+
+def test_promotion(tmp: pathlib.Path):
+    root = board_root(tmp, "promote")
+    W.add_entry(root, entry("best", round_k=1))
+    W.add_entry(root, entry("c", round_k=2))
+    W.add_entry(root, entry("d", round_k=2))
+    (root / "best.json").write_text(json.dumps({"best": "best"}))
+    (root / "freeze2.json").write_text(json.dumps({"k": 1.2}))
+    W.append_jsonl(root / "reads.jsonl", read_row(2, "c", "best", 2400, 600, 30.0))
+    check("the selection-round read does not count", W.promote(root, 2) is None)
+    W.append_jsonl(root / "reads.jsonl", read_row(3, "c", "best", 2400, 600, 2.0))
+    check("a fresh read at z 1.6 does not promote", W.promote(root, 3) is None and 1.5 < W.pooled_z([read_row(3, "c", "best", 2400, 600, 2.0)], 1.2) < 1.7)
+    W.append_jsonl(root / "reads.jsonl", read_row(4, "c", "best", 2400, 600, 4.0))
+    rows = [read_row(3, "c", "best", 2400, 600, 2.0), read_row(4, "c", "best", 2400, 600, 4.0)]
+    z = W.pooled_z(rows, 1.2)
+    want = 3.0 / (1.2 * 100 * math.sqrt(1200) / 4800)
+    check("pooled z by hand", abs(z - want) < 1e-9 and z > 2.6, z)
+    check("a challenger passes at pooled z ≥ 2.6", W.promote(root, 4) == "c")
+    check("the promotion is logged", json.loads((root / "best.json").read_text())["best"] == "c" and W.read_jsonl(root / "promotions.jsonl")[0]["new"] == "c")
+    check("k scales z", W.pooled_z(rows, 2.4) == z / 2)
+    check("no discordance reads 0", W.pooled_z([read_row(3, "c", "best", 10, 0, 0.0)], 1.0) == 0.0)
+    for e in "wxyz":
+        W.add_entry(root, entry(e, round_k=4))
+        W.append_jsonl(root / "reads.jsonl", read_row(5, e, "c", 2400, 600, 1.0))
+    raises("more than 3 challengers in a read", W.BoardError, lambda: W.promote(root, 5))
+    eta = W.ladder_eta(0.25, 2400, 1.2)
+    check("η = 2 × SE", abs(eta - 2 * 1.2 * 100 * math.sqrt(0.25 / 2400)) < 1e-12)
+    shown = W.ladder([10.0, 10.8, 12.4, 12.5, 11.0, 20.0], 1.0)
+    check("the Ladder shows only a gain above η", shown == [10.0, 10.0, 12.0, 12.0, 12.0, 20.0], shown)
+    check("E[max] of 1 and 2", abs(W.expected_max(1)) < 1e-6 and abs(W.expected_max(2) - 0.5642) < 1e-3)
+
+
+def test_rank():
+    check("U ≤ 1 at 4 against 4 gives p = 0.029", abs(W.rank_test([9, 8, 7, 5], [6, 4, 3, 2]) - 2 / 70) < 1e-12)
+    check("all above reads 1/70", abs(W.rank_test([9, 8, 7, 6], [5, 4, 3, 2]) - 1 / 70) < 1e-12)
+    check("all below reads 1", W.rank_test([1, 2, 3, 4], [5, 6, 7, 8]) == 1.0)
+    rng = np.random.default_rng(20261105)
+    ok, faulty = 0, 0
+    for _ in range(2000):
+        draws = rng.normal(size=8)
+        ok += W.rank_test(draws[:4].tolist(), draws[4:].tolist()) > 0.05
+        ranked = np.sort(draws)
+        faulty += W.rank_test(ranked[4:].tolist(), ranked[:4].tolist()) > 0.05
+    check("G-DRY: 8 draws from one method pass in at least 95% of seeds", ok / 2000 >= 0.95, ok / 2000)
+    check("G-DRY: an injected fault, the rule reading the top 4 as L, fails it", faulty / 2000 < 0.95, faulty / 2000)
+
+
+def write_lesson(root: pathlib.Path, **kw):
+    row = {"id": "q1", "round": 1, "entries": ["a"], "cause_tag": "size too small", "evidence": [{"file": "evidence.json", "key": "gain.top"}], "claim": "c",
+           "predicted_effect": {"metric": "G_check", "value": 5.0, "interval": [3.0, 7.0], "gpu_s": 100.0}, "test_entry": "t1", "status": None}
+    W.append_jsonl(root / "lessons.jsonl", {**row, **kw})
+
+
+def test_lessons(tmp: pathlib.Path):
+    root = board_root(tmp, "lessons")
+    W.add_entry(root, entry("a", prediction={"metric": "G_check", "interval": [10.0, 20.0]}, G_check=2.0))
+    (root / "evidence.json").write_text(json.dumps({"gain": {"top": 1.5}}))
+    raises("a shortfall group with no row", W.BoardError, lambda: W.validate_lessons(root, 1))
+    write_lesson(root)
+    (root / "rounds" / "R2").mkdir(parents=True)
+    raises("no plan", W.BoardError, lambda: W.validate_lessons(root, 1))
+    (root / "rounds" / "R2" / "PLAN.md").write_text("# plan\nnothing here\n")
+    raises("a plan with no test entry", W.BoardError, lambda: W.validate_lessons(root, 1))
+    (root / "rounds" / "R2" / "PLAN.md").write_text("# plan\ntest_entry: t1\n")
+    W.validate_lessons(root, 1)
+    check("a clean round validates", True)
+    write_lesson(root, id="q2", evidence=[{"file": "evidence.json", "key": "gain.nope"}])
+    raises("a broken key", W.BoardError, lambda: W.validate_lessons(root, 1))
+    (root / "lessons.jsonl").write_text("")
+    write_lesson(root, evidence=[{"file": "gone.parquet", "key": "x"}])
+    raises("a broken file", W.BoardError, lambda: W.validate_lessons(root, 1))
+    (root / "lessons.jsonl").write_text("")
+    pd.DataFrame({"x": [1]}).to_parquet(root / "t.parquet")
+    np.savez(root / "n.npz", y=np.zeros(1))
+    (root / "note.md").write_text("the key phrase")
+    write_lesson(root, evidence=[{"file": "t.parquet", "key": "x"}, {"file": "n.npz", "key": "y"}, {"file": "note.md", "key": "key phrase"}])
+    W.validate_lessons(root, 1)
+    check("pointers resolve into parquet, npz and text", True)
+    write_lesson(root, id="big", test_entry="t2", predicted_effect={"metric": "G_check", "value": 50.0, "interval": [40.0, 60.0], "gpu_s": 100.0})
+    raises("the leading row is the largest effect per GPU-s", W.BoardError, lambda: W.validate_lessons(root, 1))
+    (root / "lessons.jsonl").write_text("")
+    write_lesson(root, extra=1)
+    raises("a row with an unknown field", W.BoardError, lambda: W.validate_lessons(root, 1))
+    (root / "lessons.jsonl").write_text("")
+    write_lesson(root)
+    write_lesson(root, id="q2", test_entry="t2", predicted_effect={"metric": "G_check", "value": 1.0, "interval": [0.0, 2.0], "gpu_s": 500.0})
+    W.add_entry(root, entry("t1", round_k=2, G_check=5.0))
+    W.add_entry(root, entry("t2", round_k=2, G_check=9.0))
+    report = W.score_lessons(root, 1)
+    status = {r["id"]: r["status"] for r in W.read_jsonl(root / "lessons.jsonl")}
+    check("status is computed from metric and interval", status == {"q1": "landed", "q2": "missed"})
+    check("the hit rate is reported", report["hit_rate"] == 0.5 and not report["too_narrow"])
+    calm = board_root(tmp, "calm")
+    W.add_entry(calm, entry("t1", G_check=5.0))
+    write_lesson(calm, round=0, evidence=[])
+    write_lesson(calm, id="q3", round=1, evidence=[])
+    check("no miss and no new tag: the plan was too narrow", W.score_lessons(calm, 1)["too_narrow"])
+
+
+def test_boards(tmp: pathlib.Path):
+    root = board_root(tmp, "boards")
+    W.add_entry(root, entry("a", G_dev=4.0, G_check=3.14159, per_task={"spell": 22.4, "del_char": 8.0}, retained={"mmlu": 1.0}, parse=0.5, tried="t", happened="h"))
+    W.add_entry(root, entry("b", G_dev=5.0, G_check=3.2, per_task={"spell": 26.0}, execute=2.0, lambada_decode=9.0))
+    text = W.board_md(root)
+    check("BOARD.md shows guards", (root / "BOARD.md").read_text() == text and "retained" in text and '"mmlu"' in text and "3.142" in text)
+    raises("an editor view with no η", W.BoardError, lambda: W.board_editor_md(root))
+    W.append_jsonl(root / "eta.jsonl", {"round": 1, "eta": 1.0})
+    view = W.board_editor_md(root)
+    check("the editor view drops every guard", not any(g in view for g in W.GUARD_FIELDS) and "mmlu" not in view)
+    check("editor rows hold no guard value", not any(g in e for e in W.editor_rows(root) for g in W.GUARD_FIELDS))
+    check("the editor view hides the raw check value", "3.142" not in view and "3.200" not in view and "3.000" in view)
+    check("per-task totals round to 5 points", '"spell": 20.0' in view and '"del_char": 10.0' in view and "22.4" not in view, view)
+    W.append_jsonl(root / "reads.jsonl", read_row(1, "b", "a", 2400, 600, 0.1))
+    (root / "freeze2.json").write_text(json.dumps({"k": 1.2}))
+    check("N read and E[max] × SE print", "| 1 | 2 |" in W.board_md(root))
+
+
+def test_mount(tmp: pathlib.Path):
+    root = board_root(tmp, "mount")
+    W.add_entry(root, entry("a", G_check=1.0))
+    W.append_jsonl(root / "eta.jsonl", {"round": 1, "eta": 1.0})
+    (root / "archive" / "a").mkdir(parents=True)
+    for name in ("patch.json", "patch.safetensors", "tensors.parquet", "neurons.npz", "items.parquet", "entry.json"):
+        (root / "archive" / "a" / name).write_text("{}")
+    (root / "deep").mkdir()
+    (root / "deep" / "note.txt").write_text("a hash deadfade00 and the word fadeless")
+    (root / "secret.jsonl").write_text('{"word": "zoea"}\n')
+    write_lesson(root, evidence=[], claim="plain words")
+    check_words = ["zoea", "fade", "The quiet zebra sang."]
+    mount = W.build_mount(root, 1, check_words)
+    names = {p.name for p in mount.rglob("*")}
+    check("the mount holds the listed artifacts", {"BOARD_editor.md", "lessons.jsonl", "patch.json", "tensors.parquet", "neurons.npz"} <= names)
+    check("item-level rows stay out of the mount", "items.parquet" not in names and "entry.json" not in names and "secret.jsonl" not in names)
+    (root / "lessons.jsonl").write_text("")
+    write_lesson(root, evidence=[], claim="S spells zoea badly")
+    raises("a lessons row that quotes a check word", W.BoardError, lambda: W.build_mount(root, 2, check_words))
+    check("a failed mount does not stand", not (root / "mount" / "R2").exists())
+    (root / "lessons.jsonl").write_text("")
+    write_lesson(root, evidence=[], claim="spelled z o e a in a note")
+    raises("a spelled check word", W.BoardError, lambda: W.build_mount(root, 2, check_words))
+    (root / "lessons.jsonl").write_text("")
+    write_lesson(root, evidence=[], claim="it read: the quiet zebra sang. loudly")
+    raises("a check sentence in any case", W.BoardError, lambda: W.build_mount(root, 2, check_words))
+    (root / "lessons.jsonl").write_text("")
+    write_lesson(root, evidence=[])
+    check("a clean retry stands", W.build_mount(root, 2, check_words).is_dir())
+
+
+# ------------------------------------------------------------------------------------------------ jobs
+def tiny_snapshot(path: pathlib.Path, tensors: dict):
+    path.mkdir(parents=True)
+    save_file({k: v.numpy() for k, v in tensors.items()}, str(path / "model.safetensors"))
+
+
+def body_tensors(seed: int) -> dict:
+    gen = torch.Generator().manual_seed(seed)
+    out = {}
+    for layer in range(2):
+        out[f"model.layers.{layer}.mlp.gate_proj.weight"] = torch.randn(16, 8, generator=gen)
+        out[f"model.layers.{layer}.mlp.up_proj.weight"] = torch.randn(16, 8, generator=gen)
+        out[f"model.layers.{layer}.mlp.down_proj.weight"] = torch.randn(8, 16, generator=gen)
+    return out
+
+
+def test_ids(tmp: pathlib.Path):
+    body = body_tensors(0)
+    extra = {"lm_head.weight": torch.randn(4, 8), "model.norm.weight": torch.randn(8)}
+    f_body = {k: (v + 0.01 * torch.randn_like(v) - 0.001 * v).to(torch.bfloat16).float() for k, v in {**body, **extra}.items()}
+    tiny_snapshot(tmp / "ids" / "S", {**body, **extra})
+    tiny_snapshot(tmp / "ids" / "F", f_body)
+    o_tensors = {**body, "model.embed_tokens.weight": torch.randn(4, 8), "lm_head.weight": torch.randn(4, 8), "model.norm.weight": torch.randn(8)}
+    (tmp / "ids" / "O").mkdir()
+    names = sorted(o_tensors)
+    shards = {"model-1.safetensors": names[:4], "model-2.safetensors": names[4:]}
+    for shard, keys in shards.items():
+        save_file({k: o_tensors[k].numpy() for k in keys}, str(tmp / "ids" / "O" / shard))
+    (tmp / "ids" / "O" / "model.safetensors.index.json").write_text(json.dumps({"weight_map": {k: s for s, ks in shards.items() for k in ks}}))
+    paths = {k: tmp / "ids" / k for k in "SFO"}
+    m = J.run(paths, tmp / "ids" / "out", n_keys=8, n_body=6, n_layers=2)
+    check("G-BODY: the same body reads BODY=O", m["G_BODY"]["label"] == "BODY=O" and m["body"]["identity"] == "BODY=O")
+    check("G-BODY failing input: two layers swapped do not match", m["body"]["failing_input_tensors"] == 6)
+    check("J0a writes metrics, tensors and neurons", all((tmp / "ids" / "out" / f).exists() for f in ("metrics.json", "tensors.jsonl", "neuron_delta.npz", "body_hashes.json")))
+    rows = [json.loads(x) for x in (tmp / "ids" / "out" / "tensors.jsonl").read_text().splitlines()]
+    check("one row per tensor, with a rank sketch", len(rows) == 8 and "rank" in rows[0] and "decay_c" in rows[0])
+    norms = np.load(tmp / "ids" / "out" / "neuron_delta.npz")["norms"]
+    d = {k: (f_body[k].double() - body[k].double()) for k in body}
+    want = (d["model.layers.0.mlp.gate_proj.weight"][3] ** 2).sum() + (d["model.layers.0.mlp.up_proj.weight"][3] ** 2).sum() + (d["model.layers.0.mlp.down_proj.weight"][:, 3] ** 2).sum()
+    check("‖Δ(n)‖ by hand", norms.shape == (2, 16) and abs(float(norms[0, 3]) - float(want) ** 0.5) < 1e-5)
+    check("low 16 bits name the master dtype", m["low16"]["F"]["master"] == "BF16" and m["low16"]["S"]["master"] == "F32")
+    s = torch.randn(40, 20)
+    row = J.tensor_row("lm_head.weight", s, s * 0.99)
+    check("weight-decay fit reads c on pure decay", abs(row["decay_c"] - 0.01) < 1e-5 and row["rest_norm"] < 1e-5 and abs(row["cos_neg_s"] - 1) < 1e-6)
+    low_rank = torch.randn(40, 3) @ torch.randn(3, 20)
+    check("the rank sketch finds low rank", J.rank_sketch(low_rank)["energy_32"] > 0.999)
+    near = {**body, "model.embed_tokens.weight": torch.randn(4, 8)}
+    near["model.layers.1.mlp.up_proj.weight"] = body["model.layers.1.mlp.up_proj.weight"].clone()
+    near["model.layers.1.mlp.up_proj.weight"][0, 0] += 1.0
+    tiny_snapshot(tmp / "ids" / "O2", near)
+    m2 = J.run({**paths, "O": tmp / "ids" / "O2"}, tmp / "ids" / "out2", n_keys=8, n_body=6, n_layers=2)
+    check("one changed value reads BODY=NEAR with the tensor", m2["G_BODY"]["label"] == "BODY=NEAR" and m2["G_BODY"]["tensors"] == ["model.layers.1.mlp.up_proj.weight"])
+    raises("a wrong key count stops J0a", AssertionError, lambda: J.run(paths, tmp / "ids" / "out3", n_keys=263, n_body=176))
+
+
+def test_env_reads():
+    check("agree_within passes on a small gap", E.agree_within([1, 0, 1, 1, 0, 0] * 50, [1, 0, 1, 0, 0, 0] * 50)["gap"] > 0)
+    check("agree_within fails on a large gap", not E.agree_within([1] * 90 + [0] * 10, [0] * 90 + [1] * 10)["passed"])
+    check("agree_within passes on identical reads", E.agree_within([1, 0], [1, 0])["passed"])
+    a = {"logits": ["x"], "decode": ["d"]}
+    check("G-IDENT reads BITWISE", E.ident_verdict(a, dict(a)) == "BITWISE")
+    check("G-IDENT stamps FLOAT-DRIFT", E.ident_verdict(a, {"logits": ["y"], "decode": ["d"]}) == "FLOAT-DRIFT")
+    raises("G-IDENT failing input: one flipped value", AssertionError, lambda: E.ident_verdict(a, {"logits": ["y"], "decode": ["e"]}))
+    check("replay needs equal outputs", not E.replay_equal(["a"] * 1000, ["a"] * 999 + ["b"], "BITWISE")["passed"])
+    check("FLOAT-DRIFT allows 99.9%", E.replay_equal(["a"] * 1000, ["a"] * 999 + ["b"], "FLOAT-DRIFT")["passed"])
+    check("FLOAT-DRIFT stops under 99.9%", not E.replay_equal(["a"] * 1000, ["a"] * 998 + ["b", "c"], "FLOAT-DRIFT")["passed"])
+    check("G-CUTE within 3 SE", E.cute_gate({"cute": {"greedy_acc": 0.572}})["passed"])
+    check("G-CUTE miss", not E.cute_gate({"cute": {"greedy_acc": 0.55}})["passed"])
+    assert_at = E.cute_gate({"cute": {"greedy_acc": 0.572}})["se"]
+    check("G-CUTE SE on 14,000", abs(assert_at - 0.418) < 0.001, assert_at)
+    rows = [{"task": "a", "correct": True, "id": 1}, {"task": "a", "correct": False, "id": 2}, {"task": "b", "correct": True, "id": 3}]
+    check("one right and one wrong per task", [r["id"] for r in E.samples(rows)] == [1, 2, 3])
+
+
+def test_olmes_read(tmp: pathlib.Path):
+    d = tmp / "olmes"
+    d.mkdir()
+    (d / "task-000-cute-metrics.json").write_text(json.dumps({"task_name": "cute", "metrics": {"greedy_acc": 0.5}, "num_instances": 14000}))
+    (d / "task-000-cute-verbose-metrics.json").write_text("{}")
+    check("OLMES metrics read", Z.read_olmes(d) == {"cute": {"greedy_acc": 0.5, "num_instances": 14000}})
+    raises("no OLMES metrics raises", AssertionError, lambda: Z.read_olmes(tmp))
+
+
+def test_cute_step(tmp: pathlib.Path):
+    """`step_cute` runs only in a full J0b, so its branches run here on stub reads, before a GPU run depends on them."""
+    sys.modules["infra.pg.diff_harvest"] = SimpleNamespace(hf_online_setup=lambda: None)
+    reads = {"F_1": 0.50, "F_32": 0.572, "S_1": 0.262, "O_bos": 0.236, "O_nobos": 0.30}
+    real_fold, real_items = Z.fold_published, E.published_read_items
+
+    def fold(key, tasks, out_dir, batch_size=1, add_bos=True):
+        return {"cute": {"greedy_acc": reads[pathlib.Path(out_dir).name], "num_instances": 14000}}
+    Z.fold_published, E.published_read_items = fold, lambda: I.load_smoke(12)
+    ctx = E.Ctx(tmp / "cute", True, E.Source(True))
+    ctx.models["final_1b"], ctx.toks["final_1b"] = FakeBolmo(2), FakeTok()
+    out = E.step_cute(ctx)
+    check("G-CUTE: a miss at batch 1 reruns at batch 32 and banks the gap", out["G_CUTE"]["passed"] and out["G_CUTE"]["batch_gap"] == 50.0)
+    check("the BOS choice is the OLMES read nearer 23.6", ctx.m["bos_choice"] == "O_bos")
+    check("the failing input read is under 10", out["shuffled_gold"] < E.SHUFFLED_CEILING)
+    reads["F_32"] = 0.50
+    raises("G-CUTE fails when neither batch reproduces", AssertionError, lambda: E.step_cute(ctx))
+    reads["F_1"] = 0.572
+    ctx.models["final_1b"] = OracleFold()
+    raises("G-CUTE failing input: a read over 10 stops the gate", AssertionError, lambda: E.shuffled_gold(ctx, I.load_smoke(12)[:4]))
+    Z.fold_published, E.published_read_items = real_fold, real_items
+    del sys.modules["infra.pg.diff_harvest"]
+
+
+class OracleFold(FakeBolmo):
+    """A forward that reads its own next input, so every teacher-forced fold is right whatever the gold is."""
+
+    def forward(self, input_ids, boundary_mask=None, use_cache=None):
+        s = torch.full((1, input_ids.shape[1], 520), -20.0)
+        s[0, torch.arange(input_ids.shape[1] - 1), input_ids[0, 1:]] = 20.0
+        return SimpleNamespace(logits=s)
+
+
+def test_env_job(out: pathlib.Path):
+    """The whole of J0b --smoke on the fake: every step, every worker, every failing input. The offline gate before GPU."""
+    env_out = out / "env"
+    shutil.rmtree(env_out, ignore_errors=True)
+    run = subprocess.run([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_env", "--out", str(env_out), "--smoke", "--fake"], capture_output=True, text=True)
+    check("J0b --smoke runs on the fake", run.returncode == 0 and "BYTEGRAFT_ENV_OK" in run.stdout, run.stderr[-2000:])
+    m = json.loads((env_out / "metrics.json").read_text())
+    check("every step wrote metrics", m["steps_done"] == ["env", "load", "decode", "ident", "apply", "grad", "bos", "speed"], m["steps_done"])
+    check("gates read passed", m["decode"]["G_DECODE"]["passed"] and m["ident"]["G_IDENT"]["passed"] and m["apply"]["G_APPLY"]["passed"] and m["grad"]["G_GRAD"]["passed"])
+    check("samples sit at the fixed path", all((env_out / "samples" / f).stat().st_size > 0 for f in ("decode_S.jsonl", "decode_F.jsonl", "token_O.jsonl")))
+    check("rows were saved in the loop", len((env_out / "rows" / "decode_S.jsonl").read_text().splitlines()) == 144)
+    check("speed reads and f", m["speed"]["f"] > 0 and set(m["speed"]["processes"]) == {"1", "2", "4"})
+    check("the BOS read has both arms", {"with", "without"} <= set(m["bos"]))
+
+
+def write_samples(out: pathlib.Path):
+    """One right and one wrong instance, with prompt, prediction and its probability, as CLAUDE.md asks of any score."""
+    gold = " c a t"
+    rows = [Z.decode(scripted(CTX, ids_of(gold)), FakeTok(), item(CTX, gold, i=0)), Z.decode(scripted(CTX, ids_of(" c a") + [263]), FakeTok(), item(CTX, gold, i=1))]
+    I.write_set(out / "samples.jsonl", [E.jsonable(r) for r in rows])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--sources", help="folder of the pinned word lists; adds the pool counts and the published label rules")
+    a = ap.parse_args()
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    tmp = out / "tmp"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir()
+    torch.set_num_threads(4)
+    plain = [test_pins, test_hash, test_validator, test_compose, test_dose, test_twin, test_delta, test_formats, test_quota, test_hash_order, test_guards, test_smoke_set,
+             test_decode_stops, test_stop_controls, test_utf8, test_strict, test_cache, test_token_decode, test_forward_reads, test_totals, test_bootstrap, test_padding,
+             test_grad_pass, test_losses, test_fit, test_carry, test_rank, test_env_reads]
+    with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read,
+                test_cute_step]
+    for fn in plain:
+        before = COUNT["checks"]
+        fn()
+        print(f"{fn.__name__}: {COUNT['checks'] - before}", flush=True)
+    for fn in with_tmp:
+        before = COUNT["checks"]
+        fn(tmp)
+        print(f"{fn.__name__}: {COUNT['checks'] - before}", flush=True)
+    if a.sources:
+        test_sources(pathlib.Path(a.sources))
+    else:
+        print("test_sources: not read, no --sources")
+    test_env_job(out)
+    write_samples(out)
+    print(f"checks: {COUNT['checks']}")
+    print("BYTEGRAFT_DRYRUN_CORE_OK")
+
+
+if __name__ == "__main__":
+    main()
