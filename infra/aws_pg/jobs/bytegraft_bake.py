@@ -19,10 +19,12 @@ TARBALL = "s3://pg-lineage-769063704696/bake/bytegraft-venv-v1.tgz"
 OLMES = "git+https://github.com/bminixhofer/olmes@b501f11170b8dff82ce96761be05d16fdf87b993"
 PKGS = ["transformers==4.57.3", "xlstm==2.0.5", "mlstm-kernels==2.0.2", "numpy<2", "datasets>=3,<4", "lm_eval==0.4.3",
         "safetensors", "accelerate", "pandas", "pyarrow", "scipy", "scikit-learn", "optuna", "anthropic", "boto3",
-        "sentencepiece", "protobuf", "tiktoken", "huggingface_hub"]
+        "sentencepiece", "protobuf", "tiktoken", "huggingface_hub", "sacremoses", "sentence_splitter", "zstandard"]
 
 CHECK = r'''
-import json, os, sys, time, torch, transformers, xlstm, mlstm_kernels, triton, numpy, datasets, anthropic
+import json, os, sys, time
+os.environ["CUDA_HOME"] = "/opt/pg/venv-bg"   # xlstm's unused sLSTM extension reads it at import
+import torch, transformers, xlstm, mlstm_kernels, triton, numpy, datasets, anthropic
 out = {"python": sys.version.split()[0], "torch": torch.__version__, "transformers": transformers.__version__,
        "numpy": numpy.__version__, "datasets": datasets.__version__, "triton": triton.__version__,
        "anthropic": anthropic.__version__, "cuda": torch.cuda.is_available(), "gpu": torch.cuda.get_device_name(0),

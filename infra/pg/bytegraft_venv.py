@@ -22,4 +22,5 @@ def ensure() -> None:
     if not pathlib.Path(VENV, "bin", "python").exists():
         subprocess.run(f"aws s3 cp {TARBALL} - --region us-east-1 | tar xzf - -C /opt/pg", shell=True, check=True)
     assert pathlib.Path(VENV, "bin", "python").exists(), f"{TARBALL} did not unpack to {VENV}"
+    os.environ["CUDA_HOME"] = VENV  # xlstm's unused sLSTM extension reads it at import
     os.execv(f"{VENV}/bin/python", [f"{VENV}/bin/python", "-m", sys.modules["__main__"].__spec__.name, *sys.argv[1:]])
