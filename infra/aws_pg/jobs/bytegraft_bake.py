@@ -16,6 +16,7 @@ import time
 
 VENV = "/opt/pg/venv-bg"
 TARBALL = "s3://pg-lineage-769063704696/bake/bytegraft-venv-v1.tgz"
+HEADERS = "apt-get install -y -q -o DPkg::Lock::Timeout=180 python3.12-dev"   # Triton compiles cuda_utils.c against Python.h
 OLMES = "git+https://github.com/bminixhofer/olmes@b501f11170b8dff82ce96761be05d16fdf87b993"
 PKGS = ["transformers==4.57.3", "xlstm==2.0.5", "mlstm-kernels==2.0.2", "numpy<2", "datasets>=3,<4", "lm_eval==0.4.3",
         "safetensors", "accelerate", "pandas==2.2.3", "pyarrow==19.0.1", "scipy==1.14.1", "scikit-learn==1.6.1", "optuna", "anthropic", "boto3",
@@ -81,6 +82,7 @@ def main():
     step(m, path, "olmes", f"{pip} install -q --no-deps '{OLMES}'")
     freeze = step(m, path, "freeze", f"{pip} freeze")
     (out / "pip_freeze.txt").write_text(freeze)
+    step(m, path, "headers", HEADERS)
     (out / "check.py").write_text(CHECK)
     text = step(m, path, "check", f"{VENV}/bin/python {out}/check.py")
     m["check"] = json.loads(text.split("BAKE_CHECK ")[1].splitlines()[0])
