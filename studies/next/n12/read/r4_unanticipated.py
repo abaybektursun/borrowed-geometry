@@ -116,3 +116,25 @@ for half in ("freeze", "test", "both"):
     B[half] = h
 (here / "r4_unanticipated.json").write_text(json.dumps(out, indent=1))
 print(json.dumps(out, indent=1)[:12000])
+
+# (a2) where the competitors sit, by token repetition of the unit's own positions (d / size < 0.67)
+A2 = {}
+for half in ("test", "both"):
+    for kind in ("real", "pb", "dt"):
+        for lab_, f in (("repeated", lambda u: u["d"] / u["size"] < 0.67), ("varied", lambda u: u["d"] / u["size"] >= 0.67)):
+            X = [u for u in U(kind, half).values() if f(u)]
+            if not X:
+                continue
+            A2[f"{half}_{kind}_{lab_}"] = {
+                "n": len(X), "median_B_birth": float(np.median([u["B_birth"] for u in X])),
+                "median_Cmax_B_pre": float(np.median([u["Cmax_B_pre"] for u in X])),
+                "median_Cmin_B_pre": float(np.median([u["Cmin_B_pre"] for u in X])),
+                "share_Cmin_B_pre_ge_0.9999": float(np.mean([u["Cmin_B_pre"] >= 0.9999 for u in X])),
+                "share_pole_birth_above_all_C_pre": float(np.mean([u["pole_birth_above_allC_pre"] for u in X])),
+                "share_r_o_ge_r0": float(np.mean([u["r_o"] >= u["r0"] for u in X])),
+                "F": boot([u["F"] for u in X]), "median_r0": float(np.median([u["r0"] for u in X]))}
+out["a2_where_the_competitors_sit"] = A2
+(here / "r4_unanticipated.json").write_text(json.dumps(out, indent=1))
+for k, v in A2.items():
+    print(k, {a: (round(b, 5) if isinstance(b, float) else b) for a, b in v.items() if a != "F"},
+          "F", round(v["F"]["mean"], 3), [round(v["F"]["lo"], 3), round(v["F"]["hi"], 3)])

@@ -129,3 +129,24 @@ for h in ("freeze", "test", "both"):
 (here / "r2_gval.json").write_text(json.dumps(out, indent=1))
 print(json.dumps(sim, indent=1))
 print({h: out[h]["rho_ratio_hsumabs"] for h in ("freeze", "test", "both")})
+
+# ---- the same model, the sign agreement it implies (overall and in the top decile of |dLhat|), against the observed
+rng = np.random.default_rng(SEED)
+top = np.abs(dh) >= np.quantile(np.abs(dh), 0.9)
+for beta in (0.0, 1.0):
+    sa, st, rr = [], [], []
+    for _ in range(1000):
+        eps = rng.choice(z, dL.size) * rng.choice([-1, 1], dL.size) * np.sqrt(down)
+        y = beta * dh + eps
+        sa.append(np.mean(np.sign(y) == np.sign(dh)))
+        st.append(np.mean(np.sign(y[top]) == np.sign(dh[top])))
+        rr.append(sp(dh, y))
+    sim[f"beta_{beta:g}"] = {"sign_agree_median": float(np.median(sa)), "sign_agree_top_decile_median": float(np.median(st)),
+                             "sign_agree_top_decile_q025_q975": [float(np.quantile(st, 0.025)), float(np.quantile(st, 0.975))],
+                             "rho_median": float(np.median(rr)), "rho_q025_q975": [float(np.quantile(rr, 0.025)),
+                                                                                   float(np.quantile(rr, 0.975))]}
+sim["observed_both_halves"] = {"rho": out["both"]["rho"], "sign_agree": out["both"]["sign_agreement"],
+                               "sign_agree_top_decile": out["both"]["top_decile_abs_dLhat"]["sign_agree"]}
+out["power_simulation"] = sim
+(here / "r2_gval.json").write_text(json.dumps(out, indent=1))
+print(json.dumps({k: sim[k] for k in ("beta_0", "beta_1", "observed_both_halves")}, indent=1))
