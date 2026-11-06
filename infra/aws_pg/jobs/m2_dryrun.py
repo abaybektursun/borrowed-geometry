@@ -18,7 +18,8 @@ Sections, one CHECK line per check:
   JOB      a tiny random Olmo 3 (4 layers, hidden 64, MLP width 96, the real tokenizer) at four planted checkpoints;
            its banks written by neurons_harvest.run itself (topk/, stats/, poles/exemplar_a.npz); then
            m2_score.main from its entry point in a child process; every gate passes and every failing input fails.
-           A2: one more run with T_14's bank marked as another device, so the job's cross-device G-EX path runs.
+           A2/A3: one more run with T_14's bank marked as another device, so the job's cross-device G-EX path runs
+           (A3: reported, not gated) while G-TOPK stays a gate.
   FAIL     each instance gate on a planted failing input, in a child process: the job must exit non-zero naming it.
   VERDICT  freeze and verdict on the tiny job's records; then on synthetic records, one case per branch.
   PROJECT  GPU-hours of the launch from the real window plan.
@@ -340,16 +341,16 @@ def last_error(rc) -> str:
     return lines[-1][:160] if lines else ""
 
 
-def launch(world: dict, name: str, reg_over=None, inputs_dir=None, budget: float = 60.0, cross_t=None):
-    """m2_score.main in a child process on the tiny world, with an optional planted registry or inputs directory.
-    cross_t (A2): that point's bank is marked as made on another device, so its G-EX takes the cross-device path."""
+def launch(world: dict, name: str, reg_over=None, inputs_dir=None, budget: float = 60.0, cross_t=None, grid_dir=None):
+    """m2_score.main in a child process on the tiny world, with an optional planted registry, inputs or grid directory.
+    cross_t (A2, A3): that point's bank is marked as made on another device, so its G-EX takes the cross-device path."""
     scratch = world["scratch"]
     rp = scratch / f"registry_{name}.json"
     rp.write_text(json.dumps(dict(world["reg"], **(reg_over or {}))))
     out = scratch / f"out_{name}"
     e = dict(world["env"], HF_HUB_CACHE=str(scratch / f"hf_cache_{name}"))
     argv = ["--out", str(out), "--inputs", str(inputs_dir or world["inputs"]), "--corpus", str(world["corpus"]),
-            "--grid", str(world["grid"]), "--budget-min", str(budget), "--registry", str(rp), "--device", "cpu"]
+            "--grid", str(grid_dir or world["grid"]), "--budget-min", str(budget), "--registry", str(rp), "--device", "cpu"]
     spec = dict(world["spec"], argv=argv)
     if cross_t is not None:
         spec["points"] = [p[:4] + ["other-device"] if p[0] == cross_t else p for p in spec["points"]]
@@ -485,17 +486,20 @@ def job(hf: pathlib.Path, scratch: pathlib.Path) -> pathlib.Path:
     n, s = u0["carrier"]
     check("JOB a record recomputes from the banked activations and the grid arrays",
           int(m2.ranks(sc["B"])[n, s]) == r0["rank"]["B"] and int(m2.ranks(sc["A"])[n, s]) == r0["rank"]["A"])
-    # A2: the job's cross-device G-EX path (T_14's bank marked as made on another device)
+    # A2/A3: the job's cross-device G-EX path (T_14's bank marked as made on another device): reported, not gated
     rcx, outx = launch(world, "cross14", cross_t=14)
-    gx = json.loads((outx / "m2" / "metrics.json").read_text())["gates"]
-    g14 = gx.get("t14_G_EX", {})
-    check("JOB A2 cross-device G-EX path: exits 0; t14_G_EX gates |a_bank| >= 0.1 and passes; T_13, T_15 same tier",
-          rcx.returncode == 0 and g14.get("tol") == m2.TOL["ex_cross"] and g14["pass"] and 0 < g14["n_gated"] <= g14["n"]
-          and "below_abs_min" in g14 and gx["t13_G_EX"]["tol"] == m2.TOL["same"] and gx["t14_G_TOPK"]["tol"] ==
-          m2.TOL["cross"] and not g14["failing_input"]["pass"],
-          f"exit {rcx.returncode}; gated {g14.get('n_gated')} of {g14.get('n')}, p99 {g14.get('p99')}; failing input p99 "
-          f"{g14.get('failing_input', {}).get('p99')}")
-    world["cross14_gated"] = g14.get("n_gated")
+    jx = json.loads((outx / "m2" / "metrics.json").read_text())
+    gx, rx = jx["gates"], jx.get("reports", {})
+    g14 = rx.get("t14_G_EX", {})
+    check("JOB A3 cross-device G-EX at T_14 is reported, not gated (A2 statistic); G-TOPK there a gate; T_13 G-EX a gate",
+          rcx.returncode == 0 and "t14_G_EX" not in gx and g14.get("tol") == m2.TOL["ex_cross"] and g14["pass"] and
+          0 < g14["n_gated"] <= g14["n"] and "below_abs_min" in g14 and g14["n_above_tol"] == len(g14["above"]) == 0
+          and gx["t13_G_EX"]["tol"] == m2.TOL["same"] and gx["t14_G_TOPK"]["tol"] == m2.TOL["cross"]
+          and not g14["failing_input"]["pass"] and jx["complete"] is True,
+          f"exit {rcx.returncode}; read {g14.get('n_gated')} of {g14.get('n')}, p99 {g14.get('p99')}, above "
+          f"{g14.get('n_above_tol')}; failing input p99 {g14.get('failing_input', {}).get('p99')}")
+    check("JOB A3 the verdict's line: no reported point over the tolerance", m2.cross_device_gex(jx)["points_over"] == [],
+          m2.cross_device_gex(jx)["line"])
     return world, out
 
 
@@ -535,14 +539,33 @@ def fails(world: dict):
         rc, _ = launch(world, f"fail_{gate}_{len(RESULTS)}", over, d)
         err = last_error(rc)
         check(f"FAIL {gate} on its planted input: exit non-zero, gate named", rc.returncode != 0 and gate in err, err)
-    # A2: T_13's file in T_14's place on the cross-device path
-    d, over = planted_inputs("gex14x", lambda d: shutil.copy(d / "exemplar_a_t13.npz", d / "exemplar_a_t14.npz"))
-    rc, outf = launch(world, "fail_t14_G_EX_cross", over, d, cross_t=14)
+    # A3: a planted excess at a cross-device point is written and does not stop the job (T_13's bank scaled by 1.2,
+    # T_13 marked as made on another device)
+    def scale13(d):
+        z = dict(np.load(d / "exemplar_a_t13.npz"))
+        z["a"] = (z["a"] * 1.2).astype(z["a"].dtype)
+        np.savez(d / "exemplar_a_t13.npz", **z)
+    d, over = planted_inputs("gex13x", scale13)
+    rc, outf = launch(world, "a3_excess_t13", over, d, cross_t=13)
+    jf = json.loads((outf / "m2" / "metrics.json").read_text())
+    rf = jf.get("reports", {}).get("t13_G_EX", {})
+    check("FAIL A3 a planted G-EX excess at a cross-device point (T_13 x 1.2) is written and does not stop the job",
+          rc.returncode == 0 and "M2_JOB_OK" in rc.stdout and jf["complete"] is True and "t13_G_EX" not in jf["gates"]
+          and rf.get("pass") is False and rf["n_above_tol"] > 0 and len(rf["above"]) == rf["n_above_tol"] and
+          m2.cross_device_gex(jf)["points_over"] == [13],
+          f"exit {rc.returncode}; p99 {rf.get('p99')}, {rf.get('n_above_tol')} of {rf.get('n_gated')} read entries above; "
+          f"{m2.cross_device_gex(jf)['line'][:70]}")
+    # A3: a planted G-TOPK excess still stops the job (T_14's banked top-50 values scaled by 1.1, T_14 cross-device)
+    gd = scratch / "grid_topk14"
+    shutil.copytree(world["grid"], gd)
+    for f in (gd / "1b" / "out" / "t14" / "topk").glob("layer_*.npz"):
+        z = dict(np.load(f))
+        z["a"] = (z["a"] * 1.1).astype(z["a"].dtype)
+        np.savez(f, **z)
+    rc, _ = launch(world, "fail_t14_G_TOPK_cross", cross_t=14, grid_dir=gd)
     err = last_error(rc)
-    gf = json.loads((outf / "m2" / "metrics.json").read_text())["gates"]["t14_G_EX"]
-    check("FAIL A2 t14_G_EX on the cross-device path, T_13 in T_14's place: exit non-zero, gate named",
-          rc.returncode != 0 and "t14_G_EX" in err and gf["tol"] == m2.TOL["ex_cross"] and not gf["pass"],
-          f"{err[:90]}; gated {gf['n_gated']}, p99 {gf['p99']:.4f}")
+    check("FAIL A3 a planted G-TOPK excess (T_14 top-50 x 1.1, cross-device) stops the job, gate named",
+          rc.returncode != 0 and "t14_G_TOPK" in err, err)
     rc, out = launch(world, "park", budget=0.01)
     jm = json.loads((out / "m2" / "metrics.json").read_text())
     check("FAIL stop rule: a 0.6 s budget parks every point after T_15", rc.returncode == 0 and jm["parked"] == [14, 13, 12]
@@ -599,6 +622,17 @@ def verdict_cases(scratch: pathlib.Path, tiny_out: pathlib.Path):
 
     v, th, root = run("good", good)
     L = v["labels"]
+    # A3: a reported cross-device G-EX over the tolerance is written in the verdict's line and never changes the headline
+    mp = root / "m2" / "metrics.json"
+    jm = json.loads(mp.read_text())
+    jm["reports"] = {"t13_G_EX": {"pass": False, "n": 717, "n_gated": 591, "median": 0.0047, "p99": 0.0519, "max": 0.0766,
+                                  "n_above_tol": 7}, "t12_G_EX": {"pass": True, "n": 717, "n_gated": 650, "median": 0.004,
+                                                                  "p99": 0.02, "max": 0.05, "n_above_tol": 2}}
+    mp.write_text(json.dumps(jm))
+    v2 = m2.verdict(root, th)
+    check("VERDICT A3 the cross-device G-EX line names the points over the tolerance; the headline is unchanged",
+          v2["headline"] == v["headline"] and v2["cross_device_gex"]["points_over"] == [13] and
+          v["cross_device_gex"]["points_over"] == [], v2["cross_device_gex"]["line"])
     check("VERDICT satisfying case: H_A SUPPORTED, H_B SUPPORTED, H_AB LOSES, H_sel_B ABOVE",
           (L["H_A"]["label"], L["H_B"]["label"], L["H_AB"]["label"], L["H_sel_B"]["label"]) ==
           ("SUPPORTED", "SUPPORTED", "LOSES", "ABOVE_SELECTION"), v["headline"])

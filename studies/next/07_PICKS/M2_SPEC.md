@@ -1,4 +1,4 @@
-# M2: name the carrier before the birth. Pre-registration, frozen at `m2-freeze-1`, amended (A1, its revision, A2) and re-frozen at `m2-freeze-1d`
+# M2: name the carrier before the birth. Pre-registration, frozen at `m2-freeze-1`, amended (A1, its revision, A2, A3) and re-frozen at `m2-freeze-1e`
 
 **Answer.** The pre-check passed: 153 births pass J1's recount, against the 100 the plan requires
 (`studies/next/m2/births.json` → `n_births`; the rule is p_late ≤ 0.05 under R1t, 153 against 22.4 expected at chance,
@@ -20,7 +20,12 @@ same-device tier stays 0.021159. The dry run printed `M2_DRYRUN_OK`, 83 checks, 
 (`offline_gate/dryrun_2026-11-05_A1rev.log`). The second launch, `score-02`, stopped on G-EX at T_13 (p99 0.05433
 against 0.044273) and does not count. Amendment A2 (§3.8, head's decision 2026-11-06 03:45Z) gates the cross-device
 G-EX on the entries with |a_bank| ≥ 0.1 only, at twice the control pair's p99 on that subset: 0.038718. The dry run
-printed `M2_DRYRUN_OK`, 86 checks, 0 failed (`offline_gate/dryrun_2026-11-06_A2.log`).
+printed `M2_DRYRUN_OK`, 86 checks, 0 failed (`offline_gate/dryrun_2026-11-06_A2.log`). The third launch, `score-03`,
+stopped on G-EX at T_13 under A2 (591 gated entries, p99 0.05191 against 0.038718) and does not count. **M2 has no
+verdict** yet: all three launches stopped on the known-number gate at a Blackwell-banked point, before any test record
+was opened. Amendment A3 (§3.8, head's decision 2026-11-06 04:20Z) makes G-EX at the Blackwell-banked points T_7–T_14 a
+reported readout, not a gate; G-TOPK, K0, I-ID and G-EX at the same-device points stay gates. The dry run printed
+`M2_DRYRUN_OK`, 89 checks, 0 failed (`offline_gate/dryrun_2026-11-06_A3.log`). `score-04` is the last attempt.
 
 Written 2026-11-05 by an Opus worker in worktree `interp_research-m2`, branch `m2` (from `clean-neurons` at
 `d604f8f13`). No model was run, no weights were downloaded, nothing was launched. Network reads: the 16 banked grid
@@ -45,6 +50,9 @@ Written 2026-11-05 by an Opus worker in worktree `interp_research-m2`, branch `m
 | attempt `score-02` (freeze 1c) | 2026-11-06, on `m2-freeze-1c`, `i-0a72805bc626c095d` (g6e.4xlarge, us-east-1a), launched 03:09:05Z on try 4 of the capacity rule. K0, T_15 G-EX and G-TOPK bit-identical; T_14 G-EX passed (p99 0.040338 against 0.044273); **stopped at `t13_G_EX`** (717 entries, p99 0.05433 against 0.044273, median 0.00431, max 0.222). **DOES NOT COUNT: gates.** About 0.43–0.45 GPU-h. No freeze 2, no verdict. Record: `studies/next/m2/JOURNAL.md`, `diag/score02_t13_gex.json`, the operations note. The head's decision on the gate: amendment A2 (§3.8). |
 | amendment A2 | 2026-11-06 03:45Z (head's decision), before freeze 1d: the cross-device G-EX gates the entries with \|a_bank\| ≥ 0.1 only (those below reported, not gated), at twice the control pair's p99 of d on the same subset (0.019359), so 0.038718. G-TOPK (0.044273), K0, I-ID and the same-device G-EX (0.021159) unchanged. §3.8 "A2". |
 | freeze 1d | `m2-freeze-1d`: the files of freeze 1c with A2 applied. The dry run before it printed `M2_DRYRUN_OK`, 86 checks, 0 failed (`offline_gate/dryrun_2026-11-06_A2.log`). Annotated tag `m2-freeze-1d` (tag object `a97fc9102ea6`) on commit `b37c0b9dfc1f4cf625ca93d5e91fd8afe19b8eca`, made 2026-11-06T03:48:59Z by the third executor on the head's instruction. |
+| attempt `score-03` (freeze 1d) | 2026-11-06, on `m2-freeze-1d`, `i-0c403790a9756a0b7` (g6e.2xlarge, us-east-1d), launched 03:49:45Z on the first try. K0, T_15 G-EX and G-TOPK bit-identical; T_14 G-EX under A2 passed (406 gated, p99 0.028857, the repeat's value, against 0.038718); **stopped at `t13_G_EX`** (591 gated of 717, p99 0.05191 against 0.038718, max 0.0766; below 0.1: 126, p99 0.0637). **DOES NOT COUNT: gates.** No freeze 2, no verdict; no fourth attempt without the head. Record: `studies/next/m2/JOURNAL.md`, `diag/score03_t13_gex.json`, the operations note. |
+| amendment A3 | 2026-11-06 04:20Z (head's decision), before freeze 1e: at the points banked on the other device (T_7–T_14) G-EX is reported, not gated (the A2 statistic, the count of read entries above 0.038718 and their list, in `metrics.json` → `reports`); the job continues. G-EX at T_5, T_6, T_15 (same device), G-TOPK at every point, K0 and I-ID stay gates. The verdict carries the line "cross-device G-EX exceeded the A2 tolerance at points …". If any gate stops `score-04`, M2 stops for good. §3.8 "A3". |
+| freeze 1e | `m2-freeze-1e`: the files of freeze 1d with A3 applied. The dry run before it printed `M2_DRYRUN_OK`, 89 checks, 0 failed (`offline_gate/dryrun_2026-11-06_A3.log`). FREEZE_1E_RECORD |
 | freeze 2 | `m2-freeze-2`: `studies/next/m2/thresholds.json`, written by `python -m infra.pg.m2 freeze` from the job's gates and the freeze half only, before the test half's records are opened. |
 | parents | `studies/next/09_PLAN.md` §3 card J9; `studies/next/06_CRITIC.md` M2 (lines 852–881) and line 929; `studies/next/10_RECOUNT2.md`; `studies/next/05_SCORING.md` line 126; `studies/next/03_IDEAS.md` N12; `studies/next/12_SHAPING_NOTE.md` §4 items 3–5 |
 | method | repo `CLAUDE.md`; the `research-spec` skill; the format of `07_PICKS/M1_SPEC.md` |
@@ -611,6 +619,77 @@ score02_t13_gex}.py`. `births.json`, the 17 inputs and the step list are unchang
 until 2 h after the first). The banks are pulled to `studies/next/m2/banks/score-03/m2/`; freeze and verdict take
 `--banks studies/next/m2/banks/score-03`. If a gate stops it, no fourth attempt without the head.
 
+**Amendment A3 (the head's decision of 2026-11-06 04:20Z, before freeze 1e).** Written by the third executor on branch
+`m2`. Every number below names its file.
+
+*The three stops.*
+
+| attempt | freeze | stopped at | entries read | p99 of the gate | tolerance | median | max |
+|---|---|---|---|---|---|---|---|
+| `score-01` | 1 | `t14_G_EX` | 477 | 0.2563 (relative difference) | 0.0444 | 0.00524 | 1.953 |
+| `score-02` | 1c | `t13_G_EX` | 717 | 0.05433 (d, all entries) | 0.044273 | 0.00431 | 0.222 |
+| `score-03` | 1d | `t13_G_EX` | 591 of 717 (\|a_bank\| ≥ 0.1) | 0.05191 (d) | 0.038718 | 0.00474 | 0.0766 |
+
+(`studies/next/m2/banks/score-0{1,2,3}/metrics.json`.) In every attempt K0, T_15 G-EX and T_15 G-TOPK were
+bit-identical, and at T_14 the job reproduced the banked L40S repeat to every printed digit (score-02 p99 0.040338 under
+freeze 1c, score-03 0.028857 under A2).
+
+*Reason, in plain words (the head's).* On the same statistic and the same kind of entries, T_13's cross-device tail is
+twice T_14's (0.0519 against 0.0289 on the entries with \|a_bank\| ≥ 0.1), while its median is the same (0.0047 against
+0.0044). So the deviation between the bank harvested on the Blackwell and an L40S forward varies by checkpoint. A
+tolerance frozen on the one T_14 pair cannot bound the other Blackwell-banked points. A gate whose threshold cannot be
+frozen on control data is not a gate; it is a measurement. The purpose of G-EX, that the forward reproduces the banked
+harvest, is served at the same-device points by K0 and T_15 (bit-identical in all three attempts), and at T_14 by the
+exact match against the banked L40S repeat. The cross-device residual at T_7–T_13 is a property of the device the bank
+was harvested on, not of this job. B's ranks compare poles under one forward, so the residual enters all poles alike.
+
+*The rule.*
+1. At the points whose bank was made on the other device (T_7–T_14), G-EX is **reported, not gated**. The job computes
+   the A2 statistic (d over the entries with \|a_bank\| ≥ 0.1, against 0.038718), writes p99, max, the count of read
+   entries above the tolerance and their list (row, pole, slot, a_bank, a_new, d; `metrics.json` → `reports` →
+   `tNN_G_EX`), and continues. The failing input (the neighbouring point's bank) is computed and written beside it.
+   Neither stops the job.
+2. At the points whose bank was made on the forward's device type (T_5, T_6, T_15; `m2.ex_is_gate`), G-EX stays a gate
+   at the same-device tier (0.021159, all entries). The head named T_15; T_5 and T_6 are L40S-banked too, so the rule
+   by device keeps them gates (executor's reading).
+3. G-TOPK stays a gate at every point, unchanged from freeze 1d: 0.044273 at the Blackwell-banked points, 0.021159 at
+   the L40S-banked ones (executor's reading of "the A2 cross-device tier": A2 left G-TOPK's tier unchanged). Its
+   entries are the poles' own top-50 values, large by construction; at T_14 it passed at p99 0.0142 in both score-02 and
+   score-03. K0 and I-ID unchanged.
+4. If G-TOPK or any other gate stops `score-04`, M2 stops for good and is reported DOES NOT COUNT with the cause. No
+   fifth attempt.
+5. The verdict carries the line "cross-device G-EX exceeded the A2 tolerance at points …" (`m2.cross_device_gex`, §5
+   step 9b), filled from the job's reports, with each point's p99, max and count. §12 has a row for it. It is never a
+   reason for DOES NOT COUNT. The result document, when written, states it as a limitation.
+
+*What the dry run shows* (`offline_gate/dryrun_2026-11-06_A3.log`, values `dryrun_2026-11-06_A3_summary.json`): 89 checks,
+0 failed.
+- The informational path: T_13's bank scaled by 1.2 and marked as made on another device. The job completes
+  (`M2_JOB_OK`, `complete` true). `t13_G_EX` is absent from the gates and present in the reports, with p99 0.142, 15 of 15
+  read entries above the tolerance and a list of 15. The verdict's line reads "… at points T_13".
+- The cross-device path with no excess (T_14 marked as another device): `t14_G_EX` reported, 12 of 157 entries read,
+  0 above; its failing input p99 1.393; G-TOPK at T_14 a gate at 0.044273; G-EX at T_13 a gate at 0.021159.
+- A planted G-TOPK excess still stops the job: T_14's banked top-50 values scaled by 1.1, T_14 cross-device, exit
+  non-zero naming `t14_G_TOPK` (873 entries, p99 0.0822 against 0.044273).
+- A reported point over the tolerance never changes the headline: the satisfying synthetic case with a planted
+  `t13_G_EX` report over the tolerance keeps its headline, and the line names T_13.
+- The same-device G-EX failing input (T_13's file in T_14's place, all points one device) still stops the job at
+  `t14_G_EX`. K0's failing inputs still stop it. The REAL section is unchanged from A2.
+
+*The blind protocol.* From `score-01`, `score-02` and `score-03` the executors read only `metrics.json`, `STATUS`,
+`pipeline_status.json`, `heartbeat.jsonl`, `dmon.log`, `job.log` (once, after the end) and the diagnostics in
+`studies/next/m2/diag/`. Their rank files, raw-example files and vectors stay unopened on S3. A3 was written without
+them.
+
+*Files changed* (from `m2-freeze-1d`): `infra/pg/m2.py` (`ex_is_gate`, `cross_device_gex`, the verdict's
+`cross_device_gex` and its printed line); `infra/aws_pg/jobs/m2_score.py` (`Run.report`; `ex_gate` writes the count and
+list above the tolerance; G-EX gated or reported by `m2.ex_is_gate`); `infra/aws_pg/jobs/m2_dryrun.py` (the A3 cases).
+`births.json`, the 17 inputs and the step list are unchanged.
+
+*Launch.* `score-04` on `m2-freeze-1e`, the fresh prefix `results/next_m2/score-04/`, the same 17 inputs and step list,
+`--type g6e.2xlarge,g6e.4xlarge`, `--budget-min 165`, the head's capacity rule. The banks are pulled to
+`studies/next/m2/banks/score-04/m2/`; freeze and verdict take `--banks studies/next/m2/banks/score-04`.
+
 ---
 
 ## 4. Gates
@@ -656,6 +735,9 @@ again (`m2.gates_ok`).
 8. H_sel_B and H_sel_A: paired hit_real − hit_twin over births with a twin; ABOVE_SELECTION, AT_SELECTION,
    BELOW_SELECTION. NOT_RUN if fewer than 50 twins.
 9. Exploratory: precision at 10 under ratio, max_abs, density and the column norm. No label.
+9b. (A3) The line "cross-device G-EX exceeded the A2 tolerance at points …" from the job's `reports`
+    (`m2.cross_device_gex`), with each reported point's p99, max and count above the tolerance. It is never a reason for
+    DOES NOT COUNT; the result document states it as a limitation.
 10. Headline: DOES NOT COUNT (reasons), or "DOES NOT COUNT until inspected (ABOVE_CEILING)", or
     `H_B …; H_sel_B …; H_A …; H_AB …` (the order of A1 item 3, cosmetic; freeze 1 listed H_A first). Every value is
     written to `verdict_m2.json` whatever the headline.
@@ -856,6 +938,12 @@ which this job does not do, so the forward is likely faster than projected; that
 **Ceiling: 3.0 GPU-h for M2**, which allows one relaunch after an infrastructure failure. The launcher's kill limit is
 165 min.
 
+**Note 2026-11-05 21:42 CST (2026-11-06 03:42Z): the ceiling is lifted.** The user removed the per-study GPU-hour
+ceilings: "Remove the GPU limits" (the user's words, relayed by the head to the third executor). M2's 3.0 GPU-h ceiling
+no longer applies. The per-launch hard kill stays as protection against a runaway job: `--budget-min 165` for the
+launcher, 150 min in the job's stop rule. Spent when the note was recorded: 0.690–0.738 GPU-h over `score-01` and
+`score-02`.
+
 **Stop rule, in the job.** After T_15 the job measures its fixed cost per point and its seconds per window. Before each
 later point it projects the rest. If the elapsed time plus that projection exceeds 0.9 × 150 min, this point and every
 later one are PARKED. The job then ends normally with `parked` listed. The dry run planted a 0.6 s budget, which parked
@@ -946,7 +1034,8 @@ Row order: B first, then the boundary H_sel_B, then the reference A (head's deci
 | H_AB, test | prior LOSES 0.85 | | |
 | birth-point precision, A and B | measured | | |
 | exploratory: ratio, max_abs, density, column norm | job-free ones near chance by the pole draw | | |
-| GPU-h | 1.56–1.72 projected; ceiling 3.0 | | |
+| cross-device G-EX at T_7–T_14 (A3, reported; `verdict_m2.json` → `cross_device_gex`) | the A2 statistic against 0.038718; score-02 and score-03 exceeded it at T_13 | | |
+| GPU-h | 1.56–1.72 projected; ceiling 3.0, lifted 2026-11-05 21:42 CST (§9.6) | | |
 
 ## 13. References
 

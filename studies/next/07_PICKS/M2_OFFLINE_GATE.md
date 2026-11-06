@@ -1,5 +1,11 @@
 # M2 offline gate
 
+**Update 2026-11-06, amendment A3 (head's decision 04:20Z, before freeze 1e): go for `score-04`, the last attempt.**
+`score-03` stopped on G-EX at T_13 under A2 (591 read entries, p99 0.05191 against 0.038718) and does not count. A3
+makes G-EX at the Blackwell-banked points T_7–T_14 a reported readout, not a gate; G-TOPK, K0, I-ID and G-EX at the
+same-device points stay gates. The dry run printed `M2_DRYRUN_OK` after 89 checks, 0 failed
+(`studies/next/m2/offline_gate/dryrun_2026-11-06_A3.log`). The section "Amendment A3" near the end is the record.
+
 **Update 2026-11-06, amendment A2 (head's decision 03:45Z, before freeze 1d): go for `score-03`.** `score-02` stopped on
 G-EX at T_13 (p99 0.05433 against 0.044273) and does not count. A2 gates the cross-device G-EX on the entries with
 |a_bank| ≥ 0.1 only, at 0.038718 (twice the control pair's p99 on that subset). The dry run printed `M2_DRYRUN_OK`
@@ -362,6 +368,31 @@ Said plainly: A2 passes its registered checks, and the pass side at T_14 has one
 entries at T_14 lie above the tolerance at 9 times the control's rate (4 of 406 against 35 of 31,635), so the
 control subset still does not represent the entries the gate reads. Neither risk model is calibrated at T_13.
 
+## Amendment A3 (2026-11-06, before freeze 1e)
+
+The head's decision of 2026-11-06 04:20Z (`M2_SPEC.md` §3.8, "Amendment A3"). At T_7–T_14 G-EX is reported: the job
+writes the A2 statistic, the count of read entries above 0.038718 and their list, and continues. At T_5, T_6, T_15
+G-EX stays a gate; G-TOPK (unchanged tiers), K0 and I-ID stay gates.
+
+What was run (third executor; output dir `$SP/m2c/dry_a3`; 04:17:51Z to 04:18:38Z): the command of A2 with
+`--out $SP/m2c/dry_a3`. 89 checks, 0 failed. Log with the progress bars removed: `offline_gate/dryrun_2026-11-06_A3.log`;
+values `dryrun_2026-11-06_A3_summary.json`. pyflakes is clean on `m2.py`, `m2_score.py`, `m2_dryrun.py`.
+
+Against the A2 log, three checks changed and three were added:
+
+| check | result |
+|---|---|
+| JOB A3: T_14 marked as another device; G-EX there reported, not gated | exit 0; `t14_G_EX` absent from the gates, in the reports: 12 of 157 entries read, p99 0, 0 above; failing input p99 1.393; G-TOPK at T_14 a gate at 0.044273; G-EX at T_13 a gate at 0.021159 |
+| JOB A3: the verdict's line on that run | "… at points none (of 1 reported …)" |
+| FAIL A3: a planted G-EX excess at a cross-device point (T_13's bank × 1.2, T_13 another device) | the job completes (`M2_JOB_OK`, `complete` true); the report has p99 0.142, 15 of 15 read entries above the tolerance and a list of 15; the line names T_13 |
+| FAIL A3: a planted G-TOPK excess (T_14's banked top-50 values × 1.1, T_14 another device) | exit non-zero naming `t14_G_TOPK` (873 entries, p99 0.0822 against 0.044273) |
+| VERDICT A3: a reported point over the tolerance planted in the satisfying synthetic case | the headline is unchanged; the line names T_13 |
+| removed: FAIL A2 (T_13 in T_14's place on the cross-device path stops the job) | replaced by the two FAIL A3 cases; the same-device version (all points one device) still stops the job at `t14_G_EX` |
+
+Said plainly: the cross-device G-EX can no longer stop the job, so a wrong forward at T_7–T_14 would be caught only by
+G-TOPK, G0, G-REV and G-CFG there, and would show in the report (the neighbouring point's bank, a stand-in for a wrong
+forward, gives a median d of 0.34–1.83 at T_7–T_14, against 0.0043–0.0047 measured at T_13 and T_14). That is the cost of A3, accepted by the head.
+
 ## Not verified here, said plainly
 
 - No GPU number exists yet. The K0 bit-identity on an L40S, the forward rate, the download rate on this lane and the
@@ -393,3 +424,4 @@ control subset still does not represent the entries the gate reads. Neither risk
 | `studies/next/m2/offline_gate/dryrun_2026-11-05_A1{.log,_summary.json}`, `studies/next/m2/diag/a1_risk.{py,json,log}` | amendment A1: the dry run after the change; the exploratory risk of a G-EX stop |
 | `studies/next/m2/offline_gate/dryrun_2026-11-05_A1rev{.log,_summary.json}`, `studies/next/m2/diag/a1_risk_rev.{json,log}` | the revision of A1: the dry run after it; the risk model rerun at the new tolerance |
 | `studies/next/m2/offline_gate/dryrun_2026-11-06_A2{.log,_summary.json}`, `studies/next/m2/diag/{a2_risk,risk_calibration,score02_t13_gex}.{py,json,log}` | amendment A2: the dry run after it; the risk models and their calibration; the score-02 stop diagnostic |
+| `studies/next/m2/offline_gate/dryrun_2026-11-06_A3{.log,_summary.json}`, `studies/next/m2/diag/score03_t13_gex.{py,json,log}` | amendment A3: the dry run after it; the score-03 stop diagnostic |

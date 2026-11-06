@@ -81,6 +81,11 @@ EX_ABS_MIN = 0.1
 CTRL_P99_EX = 0.019359100495742992  # m2.control_p99(bank T_14, REPEAT_T14)["ge_0.1"]["p99"]
 TOL = {"same": {"p99": CTRL_P99}, "cross": {"p99": 2 * CTRL_P99_X},
        "ex_cross": {"p99": 2 * CTRL_P99_EX, "abs_min": EX_ABS_MIN}}
+# Amendment A3 (head's decision 2026-11-06 04:20Z, before freeze 1e; M2_SPEC.md §3.8 "A3"): at a point whose bank was
+# made on another device (T_7-T_14) G-EX is reported, not gated: the job writes the A2 statistic, the count of gated
+# entries above TOL["ex_cross"] and their list, and continues. At the same-device points (T_5, T_6, T_15) G-EX stays a
+# gate. The deviation between the Blackwell bank and an L40S forward varies by checkpoint (T_13's tail is twice T_14's
+# with the same median), so no tolerance frozen on the one T_14 pair bounds the other Blackwell points.
 REPEAT_T14 = {"s3": "results/neurons/w3/grid/1c/out/t14_step1000000/poles/exemplar_a.npz",
               "sha256": "e9cdf8658615bc7a6e2d03d0b5c3e67e0237a40d048c83ac5e569e603ac7e771"}
 SCORES = ["A", "B", "ratio", "maxabs", "density", "colnorm"]
@@ -473,6 +478,22 @@ def tol_ex(t: int, device: str) -> dict:
     return TOL["same"] if POINTS[t][4] == device else TOL["ex_cross"]
 
 
+def ex_is_gate(t: int, device: str) -> bool:
+    """A3: G-EX is a gate only where the bank was made on the forward's device type; elsewhere it is reported."""
+    return POINTS[t][4] == device
+
+
+def cross_device_gex(job_metrics: dict) -> dict:
+    """A3: the verdict's line on the reported cross-device G-EX (the job's metrics.json -> reports)."""
+    rep = {k: v for k, v in job_metrics.get("reports", {}).items() if k.endswith("_G_EX")}
+    over = sorted((int(k[1:3]) for k, v in rep.items() if not v["pass"]), reverse=True)
+    pts = {k: {x: v[x] for x in ("n", "n_gated", "median", "p99", "max", "n_above_tol")} for k, v in sorted(rep.items())}
+    return {"line": "cross-device G-EX exceeded the A2 tolerance at points " +
+                    (", ".join(f"T_{t}" for t in over) if over else "none") +
+                    f" (of {len(rep)} reported; tolerance {TOL['ex_cross']['p99']:.6f} on |a_bank| >= {EX_ABS_MIN})",
+            "points_over": over, "points": pts}
+
+
 # ----------------------------------------------------------------------------------------------------- statistics
 def wilson(h: int, n: int, z: float = 1.959964) -> tuple:
     assert n > 0
@@ -639,6 +660,7 @@ def verdict(banks, th: dict) -> dict:
                                       {"label": label_pair(pr, ("ABOVE_SELECTION", "AT_SELECTION", "BELOW_SELECTION")),
                                        **pr})
     v["exploratory"] = {sc: s[f"pre_{sc}"] for sc in SCORES if sc not in (PRIMARY, REFERENCE)}
+    v["cross_device_gex"] = cross_device_gex(jm)             # A3: reported, never a reason
     if reasons:
         v["headline"] = "DOES NOT COUNT: " + "; ".join(reasons)
     elif any(v["labels"][f"H_{sc}"]["label"] == "ABOVE_CEILING" for sc in (PRIMARY, REFERENCE)):
@@ -709,6 +731,7 @@ def main(argv=None):
         v = verdict(a.banks, th)
         pathlib.Path(a.out).write_text(json.dumps(v, indent=1))
         print(v["headline"])
+        print(v["cross_device_gex"]["line"])
 
 
 if __name__ == "__main__":

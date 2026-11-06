@@ -18,7 +18,10 @@ Per checkpoint t, in the plan's order T_15, T_14, ..., T_5 (`m2.plan`):
      banked values). G-TOPK: every captured position that is in some pole's banked top-50 at t (failing input: the
      neuron axis shifted by one). K0, G-EX, G-TOPK and I-ID use the statistic of amendment A1 (`m2.values_gate`:
      the 99th percentile of |new - bank| / (0.05 + |bank|)); K0 and G-TOPK within `m2.tol_for`, G-EX within
-     `m2.tol_ex` (amendment A2: across devices only the entries with |bank| >= 0.1 are gated, the rest reported).
+     `m2.tol_ex` (amendment A2: across devices only the entries with |bank| >= 0.1 are read, the rest reported).
+     Amendment A3: at a point banked on another device (T_7-T_14) G-EX is REPORTED, not gated (metrics.json ->
+     reports: the statistic, the count of read entries above the tolerance and their list); the job continues.
+     At a same-device point it stays a gate. G-TOPK stays a gate everywhere.
   6. Records: `m2.scores` and `m2.record` for every (unit, role) at t, appended to out/m2/ranks_freeze.jsonl or
      out/m2/ranks_test.jsonl by the unit's half; the activations to out/m2/vectors/tNN/<unit>_<role>.npz.
   7. At T_13 (`m2.IDENTITY_T`), I-ID: the pre-role windows again in reversed order; the activations must agree with
@@ -73,6 +76,11 @@ class Run:
         self.save(f"gate {name}")
         assert g["pass"], f"{name} failed: {json.dumps(g)[:1500]}"
         assert "failing_input" not in g or not g["failing_input"]["pass"], f"{name}: its failing input passed"
+
+    def report(self, name: str, g: dict):
+        """A3: a readout written to metrics.json -> reports; it never stops the job."""
+        self.rec.setdefault("reports", {})[name] = g
+        self.save(f"report {name}")
 
     def save(self, phase: str):
         self.rec["phase"], self.rec["updated_utc"] = phase, utc()
@@ -166,7 +174,8 @@ def ex_entries(us: list, cap: dict) -> list:
     return [(row, r, v) for (row, r), v in sorted(seen.items())]
 
 
-def ex_gate(entries: list, bank: np.ndarray, fail_bank: np.ndarray, tol: dict, min_poles: int = 1) -> dict:
+def ex_gate(entries: list, bank: np.ndarray, fail_bank: np.ndarray, tol: dict, min_poles: int = 1,
+            names: dict | None = None) -> dict:
     rows = np.array([x[0] for x in entries])
     cols = np.array([x[1] for x in entries])
     new = np.array([x[2] for x in entries])
@@ -176,6 +185,11 @@ def ex_gate(entries: list, bank: np.ndarray, fail_bank: np.ndarray, tol: dict, m
     i = int(np.argmax(d))                       # the farthest gated entry
     g["farthest"] = {"row": int(rows[i]), "slot": int(cols[i]), "a_bank": float(bank[rows[i], cols[i]]),
                      "a_new": float(new[i])}
+    above = np.flatnonzero(d > tol["p99"])      # A3: every read entry above the tolerance, largest first
+    above = above[np.argsort(-d[above], kind="stable")]
+    g["n_above_tol"] = int(above.size)
+    g["above"] = [{"row": int(rows[j]), "pole": (names or {}).get(int(rows[j])), "slot": int(cols[j]),
+                   "a_bank": float(bank[rows[j], cols[j]]), "a_new": float(new[j]), "d": float(d[j])} for j in above]
     return g
 
 
@@ -304,7 +318,12 @@ def run(a, reg: dict, out: pathlib.Path):
         fwd += forward_capture(model, tap, acts, corpus["tokens"], p["need"], ws, reg, a.device, cap)
         pt["forward_s"] = round(fwd, 1)
         nb = t + 1 if t < 15 else t - 1
-        R.gate(f"t{t:02d}_G_EX", ex_gate(ex_entries(here, cap), exa[t], exa[nb], m2.tol_ex(t, a.device_name)))
+        gex = ex_gate(ex_entries(here, cap), exa[t], exa[nb], m2.tol_ex(t, a.device_name),
+                      names={u["row"]: u["pole"] for u in units.values()})
+        if m2.ex_is_gate(t, a.device_name):
+            R.gate(f"t{t:02d}_G_EX", gex)
+        else:
+            R.report(f"t{t:02d}_G_EX", gex)    # A3: reported at a point banked on another device; never stops
         R.gate(f"t{t:02d}_G_TOPK", topk_gate(cap, files, tol))
         vec_dir = out / "m2" / "vectors" / f"t{t:02d}"
         vec_dir.mkdir(parents=True, exist_ok=True)

@@ -178,3 +178,73 @@ job runs.
   rose to 227 s per point; forward 9,555 tokens per second. A full run of the plan would take about 675 s + 3,003 s of
   job time plus boot, about 1.05–1.1 GPU-h at these download rates.
 - The orphan reaper `pg-reap-i-0a72805bc626c095d` (deadline 06:04:05Z) remains, as for score-01. Not removed.
+
+# 2026-11-06 — M2 GPU-hour ceiling lifted
+
+**2026-11-05 21:42 CST (2026-11-06 03:42Z).** The user removed the per-study GPU-hour ceilings: "Remove the GPU limits"
+(the user's words, relayed by the head). M2's 3.0 GPU-h ceiling (`M2_SPEC.md` §9.6) no longer applies. The per-launch
+hard kill stays as runaway protection: `--budget-min 165` (reaper at budget + 10 min) and the job's 150-minute stop
+rule. Spent at that time: 0.690–0.738 GPU-h, $2.07–2.22.
+
+# 2026-11-06 — M2 score, attempt `results/next_m2/score-03` on `m2-freeze-1d`: launched
+
+Third executor. Worktree `interp_research-m2`, branch `m2`, HEAD `24ade6c69` (the freeze-1d record; tag `m2-freeze-1d` on
+`b37c0b9df`; `git diff m2-freeze-1d HEAD -- infra/` is empty). The only uncommitted change at launch was one journal
+line, outside what `pg` packages.
+
+## Before the launch
+
+| field | value |
+|---|---|
+| `pg ps` / `pg audit` (03:49Z) | no pg-lineage instance running; 4 reapers, 4 orphans, 0 reaper-less |
+| prefix | `results/next_m2/score-03/`: no object version, no delete marker (fresh) |
+| inputs | the 17 files of `results/next_m2/inputs/` downloaded to the scratchpad (`m2c/inputs_check04/`): 17 of 17 sha256 equal to the registry |
+| steps file | `infra/aws_pg/steps/next_m2_score-01.json` uploaded to `score-03/steps.json`; downloaded back, byte-equal |
+| launch command | `./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 s3://pg-lineage-769063704696/results/next_m2/score-03/steps.json" --no-weights --type g6e.2xlarge,g6e.4xlarge --s3-prefix results/next_m2/score-03 --budget-min 165 --json --detach` |
+| capacity rule | the head's: 180 s apart for 12 tries, then 600 s, until 2 h after the first (scratchpad `m2d/launch/tries.sh`, log `m2d/launch/tries.log`) |
+
+## Launch
+
+| field | value |
+|---|---|
+| tries | 1 (03:49:39Z to 03:49:45Z, exit 0); the launcher's JSON lists `tried: [g6e.2xlarge, g6e.4xlarge]` and took g6e.2xlarge |
+| instance | `i-0c403790a9756a0b7` |
+| type, AZ, AMI | g6e.2xlarge (1x L40S), us-east-1d, `ami-0cee78ee4b1c24614` (`pg-env-v1`), on-demand, $2.24 per hour (`09_PLAN.md`) |
+| launch UTC (EC2 `LaunchTime`) | 2026-11-06T03:49:45Z |
+| reaper deadline | 2026-11-06T06:44:45Z (`pg-reap-i-0c403790a9756a0b7`) |
+| `pg audit` after launch | 1 running, 5 reapers, 4 orphans, 0 reaper-less |
+
+## Watch
+
+The same loop as score-02 (`scratchpad/m2d/poll.sh`, `m2d/poll/poll.log`, `events.log`), every 120 s; never `job.log`.
+
+| UTC | event (artifact) |
+|---|---|
+| 03:49:45 | `LaunchTime` |
+| 03:52:54 | job started (`metrics.json` → `started_utc`) |
+| 03:53:10 | G_SAME, INPUTS, G_CORPUS pass; each failing input failed |
+| 03:53–03:57 | T_15 download, 14.61 GB in 77.8 s (187.8 MB/s); load 10.1 s |
+| 03:57:14 | K0 pass |
+| 04:03:57 | T_15 done (elapsed 664 s); measured fixed cost 195.5 s per point, 0.2173 s per window, 9,452.9 tokens per second |
+| 04:05:37 | T_14 G-REV, G-CFG, G0 pass; download 279.8 MB/s; projection at T_14: 664 s elapsed, 2693 s remaining, budget 9,000 s |
+| 04:07:06 | T_14 done: `t14_G_EX` (A2) passes (p99 0.02886 against 0.038718), G-TOPK passes |
+| 04:08:54 | T_13 G-REV, G-CFG, G0 pass |
+| 04:10:58 | `t13_G_EX` (A2) failed (591 read entries, p99 0.05191 against 0.038718); the step exited 1 |
+| 04:11:34 | `STATUS` `exit=1` (S3 `LastModified`); `out/pipeline_status.json` → `failed` |
+| 04:12:26 | EC2 `shutting-down` (first poll after 04:10:23, when it was `running`) |
+| 04:17:44 | EC2 `terminated` (first seen; polled every 20 s) |
+
+## End
+
+- Result: the job stopped on its own gate at T_13 (`t13_G_EX` under A2). The run DOES NOT COUNT: gates. Science record
+  and cause: `studies/next/m2/JOURNAL.md`, `studies/next/m2/diag/score03_t13_gex.*`. The head decided amendment A3 and a
+  last attempt (`score-04`).
+- `job.log` copied once after the end, with `STATUS`, `pipeline_status.json`, `heartbeat.jsonl`, `dmon.log` and
+  `metrics.json`, to `studies/next/m2/banks/score-03/`. Rank files, raw-example files and vectors stay on S3 unopened.
+- Uptime billed: 03:49:45Z to `shutting-down`, which began between 04:11:34Z and 04:12:26Z: 0.364 to 0.378 h. Cost at
+  $2.24 per hour (g6e.2xlarge): $0.81 to $0.85.
+- **M2 total over three attempts: 1.054 to 1.116 GPU-hours, $2.89 to $3.06** (score-01 0.264–0.287 on g6e.4xlarge,
+  score-02 0.426–0.451 on g6e.4xlarge, score-03 0.364–0.378 on g6e.2xlarge). The ceiling is lifted (note above).
+- Rates: download 187.8 MB/s at T_15 and 279.8 MB/s at T_14; forward 9,453 tokens per second. Projection at T_14: 664 s
+  elapsed, 2,693 s remaining.
+- The orphan reaper `pg-reap-i-0c403790a9756a0b7` (deadline 06:44:45Z) remains. Not removed.
