@@ -90,3 +90,9 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   Vast-lane agent). Fixed, with a planted check; `N13_DRYRUN_OK` 103 of 103. A25 (G-COMPLETE and the base's empty answers) is
   proposed and not in code. Open for the head: A24's reading, A25, the format finding of (c), and whether S3 runs when S4 cannot
   reach its first tier under 35 GPU-h.
+- 2026-11-06. A25 and A26 in code (the ninth executor, under the head's decisions of 03:50Z). A26: the `Answer:` label may sit inside
+  one markdown emphasis pair. On the smoke's real records the base reads 177 of 300 right instead of 153 (24 wrong to right: problems
+  0, 8, 16, 37, 44, 71, 117, 158, 180, 185, 199, 206, 215, 229, 231, 241, 249, 251, 257, 259, 261, 262, 269, 297; none right to wrong);
+  RL is unchanged, 131 of 142 (`studies/next/n13/amendments/a26_rescore.json`). The old code reproduces all 442 recorded scores on the
+  laptop. A25: G-COMPLETE gates n_generated ≥ 1 and a finish_reason, and counts empty text; the base smoke passes with `n_empty` 7.
+  `N13_DRYRUN_OK` 105 of 105 (`offline_gate/rerun_a26/`). Open: the lane and ceiling (the head).

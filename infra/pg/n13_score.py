@@ -74,18 +74,23 @@ def boxed_last(text: str):
     return last
 
 
+# A26: the label at the start of a line after optional spaces, alone or inside one markdown emphasis pair.
+ANSWER_LABEL = re.compile(r" *(?:(\*\*|\*|__)Answer:\1|Answer:)")
+
+
 def extract(text: str) -> tuple:
-    """(mode, extracted string, char span) by §2.4 item 2 as amended (N13_SPEC.md A10): an "Answer:" line with nothing after it is
-    skipped, so the last non-empty one counts, and with none the last box does."""
+    """(mode, extracted string, char span) by §2.4 item 2 as amended (N13_SPEC.md A10, A26). A label line begins, after optional
+    spaces, with "Answer:", "**Answer:**", "*Answer:*" or "__Answer:__" (A26). A label line with nothing after it is skipped (A10),
+    so the last non-empty one counts, and with none the last box does."""
     pos, hit = 0, None
     for line in text.split("\n"):
-        s = line.lstrip(" ")
-        if s.startswith("Answer:"):
-            start = pos + (len(line) - len(s)) + len("Answer:")
-            raw = line[len(line) - len(s) + len("Answer:"):]
+        m = ANSWER_LABEL.match(line)
+        if m:
+            raw = line[m.end():]
             lead = len(raw) - len(raw.lstrip())
             if raw.strip():
-                hit = (raw.strip(), (start + lead, start + lead + len(raw.strip())))
+                start = pos + m.end() + lead
+                hit = (raw.strip(), (start, start + len(raw.strip())))
         pos += len(line) + 1
     if hit is not None:
         return "answer_line", hit[0], hit[1]
@@ -273,10 +278,14 @@ def damage_screen(recs: list) -> dict:
 
 
 def g_complete(recs: list, n: int, seed_set: str) -> dict:
+    """§6.1 G-COMPLETE as amended by A25: every problem has one record, seeded as registered, with n_generated >= 1 and a
+    finish_reason. Empty text (the stop token alone) is the model's output: counted in n_empty and reported, not gated."""
     idx = sorted(r["problem_index"] for r in recs)
     v = {"n": len(recs), "distinct": len(set(idx)), "covers": idx == list(range(n)),
-         "seeded": all(r["seed"] == SEED_BASE[seed_set] + r["problem_index"] for r in recs), "empty": sum(r["text"] == "" for r in recs)}
-    v["pass"] = bool(v["n"] == n and v["distinct"] == n and v["covers"] and v["seeded"] and v["empty"] == 0)
+         "seeded": all(r["seed"] == SEED_BASE[seed_set] + r["problem_index"] for r in recs),
+         "generated": all(r["n_generated"] >= 1 for r in recs), "finish_reason": all(bool(r["finish_reason"]) for r in recs),
+         "n_empty": sum(r["text"] == "" for r in recs)}
+    v["pass"] = bool(v["n"] == n and v["distinct"] == n and v["covers"] and v["seeded"] and v["generated"] and v["finish_reason"])
     return v
 
 
@@ -290,6 +299,14 @@ def selfcheck():
     assert extract("so \\boxed{\\frac{1}{2}} and \\boxed{5}")[:2] == ("boxed", "5")
     assert extract("no answer here")[0] == "none"
     assert extract("Answer:\n\\boxed{5}")[:2] == ("boxed", "5") and extract("Answer: 3\nAnswer:  \nmore")[:2] == ("answer_line", "3")   # A10
+    assert extract("x\n**Answer:** 42")[:2] == ("answer_line", "42") and extract("**Answer:**\n\\boxed{5}")[:2] == ("boxed", "5")   # A26
+    assert extract("*Answer:* 7")[:2] == ("answer_line", "7") and extract("  __Answer:__ 8")[:2] == ("answer_line", "8")         # A26
+    assert extract("Answer: 3\n**Answer:** 4")[:2] == ("answer_line", "4") and extract("**Answer:*\n\\boxed{2}")[:2] == ("boxed", "2")
+    for t in ("**Answer**: 9", "**Final Answer:** 9", "answer: 9", "ANSWER: 9", "***Answer:*** 9", "### Answer: 9"):           # A26: unchanged
+        assert extract(t)[0] == "none", t
+    t = "a\n  **Answer:**  (3, \\pi)  \n"
+    m, x, sp = extract(t)
+    assert t[sp[0]:sp[1]] == x == "(3, \\pi)"
     t = "ab\nAnswer: 42\n"
     m, x, sp = extract(t)
     assert t[sp[0]:sp[1]] == x == "42"

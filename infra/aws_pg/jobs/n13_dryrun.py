@@ -12,8 +12,8 @@ Prints one line per check and N13_DRYRUN_OK only when all hold. Writes every gat
      setup (local), R1 (n13_rank.run), every arm built and audited; PC-RANK at real ratios on a wide stand-in; PC-ART on a stand-in with
      neuron-dependent weight scale; the rndT short branch; A20's per-block weight-change profile (recount, a planted scaled block, the
      identity pair).
-  D. Scoring path: 13 fabricated problems through the generation loop with a fake engine (one with an empty Answer: line, A10); the damage
-     screen; G-COMPLETE; parking.
+  D. Scoring path: 16 fabricated problems through the generation loop with a fake engine (one with an empty Answer: line, A10; two with
+     the label inside an emphasis pair, A26; one empty answer, A25); the damage screen; G-COMPLETE and its A25 failing inputs; parking.
   E. The whole job from its entry points: R0 on fabricated olmes directories (the --limit 100 path check, its failing input, the A18
      shim environment and count; A19: the early batch-size-1 stop inside the path check and the end-of-check assertion, each with its
      batch-size-1 failing input, the subject-weighted projection gate on the s2setup-06 numbers, on planted --limit 100 rates and end to
@@ -439,7 +439,12 @@ FAB = [  # (problem, gold, canned answer, expected score, expected mode)
     ("Temperature in degrees? (°)", "45^\\circ", "Answer: 45°", 1, "answer_line"),
     ("What is 2^{10}?", "1024", "Answer: 1000", 0, "answer_line"),
     ("Compute 2+3.", "5", "Work.\nAnswer:\n\\boxed{5}", 1, "boxed"),          # A10: an empty Answer: line is skipped
+    ("What is 6 times 7?", "42", "Work.\n**Answer:** 42", 1, "answer_line"),    # A26: the label inside an emphasis pair
+    ("Compute 1+4.", "5", "Work.\n**Answer:**\n\\boxed{5}", 1, "boxed"),    # A26 with A10: an empty emphasised label is skipped
+    ("Say nothing.", "1", "", 0, "none"),                                     # A25: the stop token alone (empty text, n_generated 1)
 ]
+A26_ROWS = {13: "42", 14: "5"}
+A25_EMPTY = 15
 
 
 def derived_setup(src, dst, math_rows):
@@ -482,7 +487,14 @@ def scoring_checks(ev, root, a, setup_src):
     got = {r["problem_index"]: (r["score"], r["mode"]) for r in recs}
     exp = {i: (s, m) for i, (_p, _g, _c, s, m) in enumerate(FAB)}
     save(ev, "scoring_fabricated.json", {"expected": exp, "got": got, "records": recs})
-    check(f"scoring path: {len(FAB)} fabricated answers scored and moded as expected (one empty Answer: line, A10)", got == exp, {i: (got[i], exp[i]) for i in got if got[i] != exp[i]})
+    check(f"scoring path: {len(FAB)} fabricated answers scored and moded as expected (one empty Answer: line, A10; two emphasised "
+          "labels, A26; one empty answer, A25)", got == exp, {i: (got[i], exp[i]) for i in got if got[i] != exp[i]})
+    by = {r["problem_index"]: r for r in recs}
+    a26 = {i: {"text": by[i]["text"], "mode": by[i]["mode"], "extracted": by[i]["extracted"], "score": by[i]["score"],
+               "answer_tokens": by[i]["answer_tokens"]} for i in A26_ROWS}
+    check("A26 planted: '**Answer:** 42' extracts '42' (answer_line, right); '**Answer:**' with nothing after it falls to the box (A10)",
+          all(by[i]["extracted"] == x for i, x in A26_ROWS.items()) and by[13]["mode"] == "answer_line" and by[14]["mode"] == "boxed"
+          and by[13]["answer_tokens"] >= 1, a26)
     cap_rec = next(r for r in recs if r["problem_index"] == 4)
     check("cap hit recorded (n_new = C, finish_reason length)", cap_rec["cap_hit"] and cap_rec["n_new"] == 64 and cap_rec["finish_reason"] == "length")
     sm = [json.loads(l) for l in (d / "samples.jsonl").read_text().splitlines()]
@@ -493,6 +505,20 @@ def scoring_checks(ev, root, a, setup_src):
     check("metrics.json rewritten at least three times inside the loop", m["n_metrics_writes"] >= 3, m["n_metrics_writes"])
     check("answer-line log-probability banked beside every extracted answer", all(r["answer_logprob"] is not None for r in recs if r["mode"] != "none"))
     check("G-COMPLETE passes on the bank and fails with one answer removed", m["G-COMPLETE"]["pass"] and not S.g_complete(recs[:-1], len(FAB), "A")["pass"])
+    e = by[A25_EMPTY]
+    bank_a25 = {"empty_record": {k: e[k] for k in ("text", "n_new", "n_generated", "finish_reason", "mode", "score")}}
+    missing = [r for r in recs if r["problem_index"] != 3]
+    gen0 = [dict(r, n_generated=0) if r["problem_index"] == 3 else r for r in recs]
+    nofin = [dict(r, finish_reason=None) if r["problem_index"] == 3 else r for r in recs]
+    bank_a25 |= {"bank": m["G-COMPLETE"], "missing_record": S.g_complete(missing, len(FAB), "A"),
+                 "n_generated_0": S.g_complete(gen0, len(FAB), "A"), "finish_reason_none": S.g_complete(nofin, len(FAB), "A"),
+                 "last_removed": S.g_complete(recs[:-1], len(FAB), "A")}
+    save(ev, "A25_g_complete.json", bank_a25)
+    check("A25 G-COMPLETE: the bank with one empty answer (n_generated 1, finish_reason stop) passes with n_empty 1; a missing record, "
+          "a record with n_generated 0 and a record with no finish_reason each fail",
+          e["text"] == "" and e["n_generated"] == 1 and e["finish_reason"] == "stop" and m["G-COMPLETE"]["pass"]
+          and m["G-COMPLETE"]["n_empty"] == 1 and not any(bank_a25[k]["pass"] for k in ("missing_record", "n_generated_0", "finish_reason_none")),
+          {k: v["pass"] for k, v in bank_a25.items() if k != "empty_record"})
     big = root / "screen"
     ss = derived_setup(setup_src, big / "out/setup", fab_rows(40))
     canned20 = {f"math500:{i}": ("CAP" if i < 16 else "Answer: nothing") for i in range(40)}
@@ -1344,7 +1370,8 @@ def write_bank(root, arm, bench, correct: set, n, seed_set, status="done", scree
         ok = i in correct
         cap = bool(screened_n and i < 16)
         rows.append({"problem_index": i, "score": int(ok), "seed": S.SEED_BASE[seed_set] + i, "text": "x", "cap_hit": cap,
-                     "mode": "answer_line", "n_new": 100, "extracted": str(i) if ok else "-1", "gold": str(i), "unique_id": f"p/{i}"})
+                     "mode": "answer_line", "n_new": 100, "n_generated": 101, "finish_reason": "stop", "extracted": str(i) if ok else "-1",
+                     "gold": str(i), "unique_id": f"p/{i}"})
     (d / "generations.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     (d / "metrics.json").write_text(json.dumps({"status": status}))
 

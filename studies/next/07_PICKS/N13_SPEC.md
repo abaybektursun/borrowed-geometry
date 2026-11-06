@@ -1159,7 +1159,8 @@ row below. The code of A2, A4, A10 and A18 is in; the offline gate was rerun aft
 | A22 | a smoke of 20 requests measures a latency-bound rate: the engine runs far below its concurrency limit and waits for its longest answer, while a gate arm sends 1,819 requests at once (found by the sixth executor before attempt 8) | §9.4 S2 step 4, §9.7 | amend: the smoke runs MATH-500 problems 0:300 per model; an engine-step log; `throughput.json` gains r_full, r_all, tail_s, load_s, lengths and the cap count; the S3 and S4 projection uses r_full, the measured MATH-500 length and load_s + tail_s per engine load | directed by the head, 2026-11-05 18:50 CST | in code: `n13_gen.StepLog`, `n13_gen.VllmEngine.step`, `n13_gen.throughput`, `n13_plan.step_rates`, `n13_plan.project_smoke`, `n13_plan.main`, `n13_plan.arm_load`, `n13_plan.SMOKE_PROBLEMS_A22`, `n13_plan.CONC_FULL`, `n13_dryrun.a22_*`; attempt 8 manifest `n13_plan.manifest("s2smoke", 8, allowance_min=110)` |
 | A23 | R1's `--delete-stage2` removed the whole `models--allenai--Olmo-3-1025-7B` cache folder, base `main` with it, before the S3 arms `base`, `zero` and `id` read it (found by the Vast-lane agent, 2026-11-06) | §9.4 S2 step 3; A14 | amend (job-file fix): delete only the stage-2 snapshot, its refs entries and the blobs no other revision links to | directed by the head, 2026-11-06 | in code: `n13_rank.delete_snapshot`, `n13_rank.links`, `n13_rank.run` (`stage2_deleted` in metrics.json), `n13_dryrun.plant_cache`, `n13_dryrun.cache_state`, `n13_dryrun.a23_cache_checks` |
 | A24 | the projection needs a `throughput.json` per smoke, and attempt 9's RL smoke was cut by the hard kill (142 of 300 answers) | §9.7; A22 item 4 | amend: `--killed`: the other smoke's rate and tail (flagged); L over the admitted prefix with the cut answers at C (reading `prefix`), or every unfinished answer at C (`all`) | directed by the head, 2026-11-06; the `prefix` reading waits for the head | in code: `n13_plan.killed_smoke`, `n13_plan.KILLED_READINGS`, `n13_plan.project_smoke`, `n13_plan.main`, `n13_dryrun.a24_killed_checks` |
-| A25 | G-COMPLETE's "no empty text" fails on the base's real output (7 of 300 smoke answers are the stop token alone) | §6.1 line 616; §6.3 line 686 | proposed: the emptiness condition becomes n_generated ≥ 1 | waits for the head | not in code |
+| A25 | G-COMPLETE's "no empty text" fails on the base's real output (7 of 300 smoke answers are the stop token alone) | §6.1 line 616; §6.3 line 686 | amend: every problem has a record with n_generated ≥ 1 and a finish_reason; empty text is counted per arm (`n_empty`), not gated | decided by the head, 2026-11-06 03:50Z | in code: `n13_score.g_complete`, `verdict_n13.gather_gates` (`n_empty` per arm), `n13_dryrun.scoring_checks` (FAB row 15 and the three failing inputs) |
+| A26 | mode `answer_line` misses `**Answer:** …`: right base answers scored wrong (smoke reading (c)) | §2.4 item 2 (lines 334–336, as amended by A10) | amend: the label may sit inside one markdown emphasis pair (`**Answer:**`, `*Answer:*`, `__Answer:__`) as well as alone (`Answer:`); nothing else changes | decided by the head, 2026-11-06 03:50Z | in code: `n13_score.ANSWER_LABEL`, `n13_score.extract`, `n13_score.selfcheck`, `n13_dryrun.FAB` rows 13 and 14; re-score of the smoke `studies/next/n13/amendments/a26_rescore.py` |
 
 ### A1. The grading rule (§2.4 item 3, lines 337–339). Amend.
 
@@ -2136,10 +2137,11 @@ at problems 0–219 except the 20 with index mod 11 = 5, out of 300, with a load
 - Both take the base's rate (501.59) and tail (2.0 s), and S3 equals the hand computation (380.95 and 643.29 min).
 - `--killed` on an uncut smoke exits non-zero, and so does the cut smoke without `--killed`.
 
-### A25. G-COMPLETE fails on the base's real output: empty answers (§6.1 G-COMPLETE, line 616; §6.3 line 686). Proposed. **Head.**
+### A25. G-COMPLETE fails on the base's real output: empty answers (§6.1 G-COMPLETE, line 616; §6.3 line 686). Amend. **Head.**
 
-Found by the eighth N13 executor at the attempt-9 smoke reading. **Not in code**: this changes a registered gate, so it waits for
-the head.
+Found by the eighth N13 executor at the attempt-9 smoke reading and proposed by it (the text down to "The decision" is that
+proposal, kept for the record). **Decided by the head, 2026-11-06 03:50Z**, before freeze 1. Written into the code by the ninth N13
+executor.
 
 **Found.** 7 of the base's 300 smoke answers are the stop token alone (n_new 0, n_generated 1, finish_reason `stop`; problems 67,
 113, 141, 165, 167, 178, 274; `smoke_base/lengths.json`). G-COMPLETE requires "no empty text"
@@ -2153,3 +2155,83 @@ answer that is the stop token alone is the model's output. It is extracted as mo
 G-COMPLETE's `empty` field. The failing input is unchanged: a bank with one answer removed. A second failing input would be a record
 with n_generated 0.
 
+**The decision (the head, 2026-11-06 03:50Z).** The base did produce an answer in each of the 7 cases: an empty one, scored wrong. As
+registered, those 7 would cancel the verdict. New text of the G-COMPLETE row of §6.1, from freeze 1 on:
+
+> | G-COMPLETE | every arm | every problem (500, or 1,319) has exactly one record, every index once, seeds as registered, and every
+> record has n_generated ≥ 1 and a finish_reason. Empty text (the stop token alone) is counted and reported per arm (`n_empty`), not
+> gated: it is extracted as mode `none` and scored wrong | (1) a bank with one problem's record removed; (2) a record with n_generated 0;
+> (3) a record with no finish_reason | the arm is re-run under a new attempt |
+
+The cancel list of §6.3 is unchanged: G-COMPLETE still cancels when it fails.
+
+**Code** (`infra/pg/n13_score.g_complete`). The record of G-COMPLETE holds `n`, `distinct`, `covers`, `seeded`, `generated` (every
+n_generated ≥ 1), `finish_reason` (every finish_reason a non-empty string) and `n_empty`. `pass` reads the first six; `n_empty` is
+reported only. `n13_gen` writes this record into each arm's `metrics.json` (the call is unchanged). `verdict_n13.gather_gates` adds
+`n_empty` per arm × benchmark beside the pass values. The planted banks of the verdict check carry `n_generated` 101 and
+`finish_reason` `stop`.
+
+**Registered failing inputs and the planted check** (`n13_dryrun.scoring_checks`; `studies/next/n13/offline_gate/rerun_a26/A25_g_complete.json`).
+The fabricated bank of 16 answers goes through the generation loop with the fake engine and the real tokenizer. Its row 15 is the
+stop token alone: text "", n_new 0, n_generated 1, finish_reason `stop`, mode `none`, score 0, like the 7 smoke answers.
+- The bank passes, with `n_empty` 1. Under the registered rule it would fail.
+- A missing record (problem 3's record removed): fails.
+- A record with n_generated 0 (problem 3): fails.
+- A record with finish_reason None (problem 3; added to give the second half of the condition its own failing input): fails.
+- The registered failing input, the bank with its last answer removed: fails.
+
+**On the smoke's real records** (`studies/next/n13/amendments/a26_rescore.json` → `G-COMPLETE_on_300_submitted`):
+- base, 300 records: the registered rule fails (`empty` 7); the amended rule passes, with `n_empty` 7.
+- RL, 142 of 300 records (cut by the kill): both rules fail on `covers`, as they must; `n_empty` 0.
+
+### A26. The `Answer:` label inside markdown emphasis (§2.4 item 2, lines 334–336, as amended by A10). Amend. **Head.**
+
+**Decided by the head, 2026-11-06 03:50Z**, before freeze 1, from the eighth executor's smoke reading (`studies/next/n13/JOURNAL.md`,
+2026-11-06 03:40Z, (c)). Written by the ninth N13 executor. This is a format variant decided from the smoke reading before freeze 1.
+Its effect on the smoke scores is recorded below. No gate, threshold, prompt, sampling field, cap or grading rule changes.
+
+**Found.** Mode `answer_line` requires a line to begin with `Answer:` after optional spaces. The base writes `**Answer:** …` on 45
+lines of its 300 smoke answers (a laptop survey of lines that begin with a label; plain `Answer:` lines: 102). Those lines are missed.
+Read answers 0 and 8 are right answers scored wrong for this reason (`**Answer:** (3, π/2)` and `**Answer:** $3\sqrt{13}$`). No
+smoke answer writes `*Answer:*`, `__Answer:__`, `**Answer**:` or `***Answer:***`.
+
+**New text of item 2** (replaces A10's text from freeze 1 on):
+
+> 2. Extraction mode `answer_line`: a label line is a line that begins, after optional spaces, with one of `Answer:`, `**Answer:**`,
+>    `*Answer:*` or `__Answer:__` (the label alone or inside one markdown emphasis pair, case as written). The extracted string is the
+>    text after the label on the last label line whose remainder is non-empty after stripping, up to the end of that line. A label
+>    line with nothing after it is skipped (A10). If no line qualifies, mode `boxed`: `boxed_last(text)`. If none, mode `none` (scored
+>    wrong).
+
+Not accepted, as before: `**Answer**:`, `**Final Answer:**`, `Final Answer:`, `### Answer:`, `answer:`, `ANSWER:`, `***Answer:***`, and
+mismatched pairs such as `**Answer:*`. Emphasis around the answer text itself (`**Answer:** **42**`) is not removed.
+
+**Code** (`infra/pg/n13_score.py`). `ANSWER_LABEL = re.compile(r" *(?:(\*\*|\*|__)Answer:\1|Answer:)")`, matched at the start of
+each line; the backreference requires the closing marker to equal the opening one. `extract` takes the text after the match. For a
+line that begins with plain `Answer:`, the match ends where `len("Answer:")` ended before, so every extraction the old code made from
+such a line is unchanged. A new label line can still be the last label line, and so replace an earlier plain one.
+
+**Planted check** (`n13_score.selfcheck`; `n13_dryrun.FAB` rows 13 and 14, through the generation loop):
+- `**Answer:** 42` extracts `42` in mode `answer_line`, scored right, with its answer-line log-probability over 1 token.
+- `**Answer:**` with nothing after it, then `\boxed{5}`, falls to the box: mode `boxed`, `5` (A10's rule on the new label).
+- Selfcheck: `*Answer:* 7` and `  __Answer:__ 8` extract; the last label line wins over an earlier plain one; the span of
+  `  **Answer:**  (3, \pi)  ` is exactly `(3, \pi)`; the 6 forms listed as not accepted give mode `none`.
+
+**Grading checks of A1 and A10, rerun** (the grading rule is unchanged; `studies/next/n13/offline_gate/rerun_a26/G-GRADER.json`,
+`scoring_fabricated.json`): 500 of 500 golds equal to themselves; 24 of 24 planted equivalent pairs true; 16 of 16 non-equivalent pairs
+false; derangement rate 0.006 against the bound 0.016; the derangement scored as the identity gives 3 of 500 and fails, as it must.
+A10's planted row 12 (`Answer:` empty, then `\boxed{5}`) is scored 1 in mode `boxed`.
+
+**Effect on the smoke** (`studies/next/n13/amendments/a26_rescore.py`, output `a26_rescore.json`; inputs the two S3
+`generations.jsonl` files, sha256 `4ab1220b…` (base) and `a01c3965…` (RL)). The code before A26 (`f55da49b6`), re-run on the laptop,
+reproduces the recorded mode, extracted string and score of all 300 base and all 142 RL records.
+- **Base: 153 → 177 of 300 right (0.510 → 0.590).** 24 answers change from wrong to right: problems 0, 8, 16, 37, 44, 71, 117, 158, 180,
+  185, 199, 206, 215, 229, 231, 241, 249, 251, 257, 259, 261, 262, 269, 297. None changes from right to wrong.
+- 17 more base answers change their extraction but not their score: 15 right answers move from mode `boxed` to `answer_line`
+  (problems 14, 22, 61, 69, 80, 92, 95, 106, 112, 190, 202, 220, 247, 256, 273), and 2 wrong ones from `none` to `answer_line`
+  (20: `$117 + 41i$` against `6+9i`; 50: `$Answer: 256$` against `203`).
+- Base modes: `answer_line` 97 → 138, `boxed` 102 → 87, `none` 101 → 75.
+- **RL: 131 of 142 right, unchanged.** No RL record changes: RL writes no label line (modes `boxed` 139, `none` 3).
+
+This change raises the base's MATH-500 accuracy and so lowers G (§8 threat 5: format against mathematics). On the smoke the
+lowering is 24 answers of 300, 8.0 points.

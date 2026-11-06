@@ -69,7 +69,7 @@ def gather_gates(a, T, banks) -> dict:
     if "gsm8k" in T:
         gg = T["gsm8k"]["G-GATE-GSM"]
         g["G-GATE-GSM"] = {"pass": gg["pass"], "failed": gg["failing_input"]["failed"], "value": gg["G"]}
-    comp, comp_fi = {}, True
+    comp, comp_fi, empty = {}, True, {}
     for r in P.roster():
         for b in ("math500",) + (("gsm8k",) if r["gsm8k"] else ()):
             if not present(banks, r["arm"], b):
@@ -83,8 +83,9 @@ def gather_gates(a, T, banks) -> dict:
                 continue
             v = S.g_complete(recs, n, r["seed_set"])
             comp[f"{r['arm']}/{b}"] = v["pass"]
+            empty[f"{r['arm']}/{b}"] = v["n_empty"]          # A25: reported, not gated
             comp_fi &= not S.g_complete(recs[:-1], n, r["seed_set"])["pass"]
-    g["G-COMPLETE"] = {"pass": all(comp.values()) and bool(comp), "failed": comp_fi, "value": comp}
+    g["G-COMPLETE"] = {"pass": all(comp.values()) and bool(comp), "failed": comp_fi, "value": comp, "n_empty": empty}
     return g
 
 

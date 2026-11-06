@@ -857,3 +857,23 @@ reading (`$SP/n13_dry_a23try`), and one before a docstring edit in `n13_plan.kil
 
 What the gate cannot show: the deletion on the instance's real cache (`/opt/hf-cache/hf/hub`). R1 records it in `metrics.json` →
 `stage2_deleted`, and S3's `base` step is the first reader of `main` after it.
+
+## Offline gate rerun, 2026-11-06, A25 and A26
+
+Written by the ninth N13 executor. **`N13_DRYRUN_OK`, 105 of 105** (`studies/next/n13/offline_gate/rerun_a26/checks.json`, log
+`dryrun_log.txt`, 121 s; `--out $SP/n13_dry_a26`). 103 before, 2 new. A first run stopped in the new A25 check, which read
+`metrics.json` before the line that loads it (a bug in the check, fixed by moving it; not banked).
+
+| check | input | value |
+|---|---|---|
+| scoring path (changed) | 16 fabricated answers through the generation loop: the 13 before, `Work.\n**Answer:** 42`, `Work.\n**Answer:**\n\boxed{5}`, and the stop token alone | every (score, mode) as expected (`rerun_a26/scoring_fabricated.json`) |
+| A26 (new) | rows 13 and 14 | `42`, mode `answer_line`, right, answer log-probability over 1 token; `5`, mode `boxed` (A10 on the new label) |
+| A25 (new) | the 16-answer bank, row 15 empty (n_new 0, n_generated 1, finish_reason `stop`) | the bank passes with `n_empty` 1; problem 3's record removed: fails; problem 3 at n_generated 0: fails; problem 3 with finish_reason None: fails; last answer removed: fails (`rerun_a26/A25_g_complete.json`) |
+| selfchecks (changed) | `n13_score.selfcheck` | A26 forms `**Answer:**`, `*Answer:*`, `__Answer:__` extract; 6 forms not accepted give `none`; the span is exact |
+| G-GRADER (rerun, unchanged rule) | 500 MATH-500 golds, 24 + 16 planted pairs, derangement seed 0 | 500/500, 24/24, 16/16, 0.006 against 0.016; failing input 3 of 500, fails (`rerun_a26/G-GRADER.json`) |
+| verdict on planted banks (changed input) | `write_bank` rows carry `n_generated` 101 and `finish_reason` `stop` | the 13 failing inputs give their registered effects, as before |
+
+**On the smoke's real records** (`studies/next/n13/amendments/a26_rescore.json`, laptop, from the two S3 `generations.jsonl` files):
+the code before A26 reproduces all 442 recorded (mode, extracted, score); after A26 the base reads 177 of 300 right against 153 (24 wrong
+to right, none right to wrong), RL 131 of 142, unchanged. G-COMPLETE on the base's 300: fails as registered (7 empty), passes as amended
+(`n_empty` 7). Spec: `N13_SPEC.md` A25, A26.

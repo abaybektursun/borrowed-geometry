@@ -1,6 +1,6 @@
 # N13 state
 
-Written 2026-11-06T03:50Z by the eighth N13 executor. Replaces the 2026-11-06T01:35Z version.
+Written 2026-11-06 by the ninth N13 executor (A25 and A26 in code). Replaces the 2026-11-06T03:50Z version of the eighth executor.
 
 **Roster: 2 run (R0, the smoke), 0 parked, the rest unrun.**
 - Unrun: 31 MATH-500 arm runs (30 unconditional, 1 conditional), 11 GSM8K arm runs, and R1.
@@ -8,7 +8,8 @@ Written 2026-11-06T03:50Z by the eighth N13 executor. Replaces the 2026-11-06T01
 - **Spent: 7.062 GPU-h of the 35 GPU-h ceiling.** That is 5.099 for attempts 1 to 8 plus 1.963 for attempt 9, launch to the
   `terminated` read (`infra/aws_pg/operations/2026-11-05_next_n13_r0.md` §"Attempt 9 as run").
 - **Open instances: none.** `i-05bc3bb26bd3188fd` (attempt 9) read `terminated` at about 03:28:11Z.
-- Freeze 1 is not tagged.
+- Freeze 1 is not tagged: freeze 1 pending the head's lane and ceiling decision; code at the commit that adds this
+  line (`git log -1 -- studies/next/n13/STATE.md`).
 
 ## Where things stand
 
@@ -26,7 +27,11 @@ Written 2026-11-06T03:50Z by the eighth N13 executor. Replaces the 2026-11-06T01
 - **A23 in code** (`N13_SPEC.md` A23): R1's `--delete-stage2` no longer removes base `main`. `N13_DRYRUN_OK` 103 of 103
   (`studies/next/n13/offline_gate/rerun_a23/`).
 - **A24 in code** (`--killed rl`): the RL smoke's rate is the base's (flagged).
-- **A25 proposed, not in code:** G-COMPLETE fails on the base's empty answers.
+- **A25 in code** (`N13_SPEC.md` A25, decided by the head 2026-11-06 03:50Z): G-COMPLETE needs a record with n_generated ≥ 1 and a
+  finish_reason for every problem; empty text is counted (`n_empty`), not gated. The base smoke passes with `n_empty` 7.
+- **A26 in code** (`N13_SPEC.md` A26, decided by the head 2026-11-06 03:50Z): the `Answer:` label may sit inside one markdown emphasis
+  pair. On the smoke: base 153 → 177 of 300 right (24 wrong to right, none right to wrong); RL unchanged, 131 of 142
+  (`studies/next/n13/amendments/a26_rescore.json`). `N13_DRYRUN_OK` 105 of 105 (`studies/next/n13/offline_gate/rerun_a26/`).
 
 ## Projection at C = 16,384 (GPU-h; rate 236.6 tokens/s; L_GSM 940 flagged, not measured; build 5 min per built arm, from the spec)
 
@@ -65,11 +70,10 @@ One arm takes 295.4 min with GSM8K and 208.0 without.
    20.4 GPU-h, and 6.8 to 10.4 would remain. Decode runs 14 to 18 sequences at once, bound by KV-cache reads (KV pool 87,790 tokens).
 2. **A24's reading:** `prefix`, the code's default and the manifest's basis, or the brief's literal `all`, under which the stop rule
    refuses S3.
-3. **A25:** G-COMPLETE's "no empty text" against the base's empty answers. As registered, the verdict would be CANCELLED(G-COMPLETE).
-4. **The format finding** (journal, (c)). The base writes `**Answer:**` lines, which mode `answer_line` misses. About 24 right base
-   answers of 300 are scored wrong this way (a loose count; it decides nothing). This is §8 threat 5.
-5. Freeze 1 is not tagged.
-6. Carried over: every S3 and S4 arm runs through vLLM's Transformers modeling backend (A21). The n13 venv differs from attempt 5's in
+3. A25 and A26 are decided and in code (see above). The smoke's base accuracy under A26 is 0.590, not 0.51; the projection does not
+   read accuracy, so it is unchanged.
+4. Freeze 1 is not tagged.
+5. Carried over: every S3 and S4 arm runs through vLLM's Transformers modeling backend (A21). The n13 venv differs from attempt 5's in
    3 unpinned packages; attempt 9's freeze equals attempts 7 and 8.
 
 ## Exact next action (the head's: tag freeze 1, then launch S3)
@@ -113,5 +117,5 @@ PYTHONPATH=$PWD python3 -m infra.pg.n13_plan --smoke-dir <scratch>/s2smoke-09 --
    `STATUS`. Never poll `job.log`.
 3. After `r1_rank`, check `metrics.json` → `stage2_deleted`: `other_snapshots` should list `a81bae42…`, and `refs_removed` is
    expected to be empty, because setup downloads by commit. Check that the `base` step loads.
-4. On the laptop after S3: G-HASH, G-COMPLETE (A25 decides how empty answers count), G-GATE, G-ID, S-BAND, G-GATE-GSM;
+4. On the laptop after S3: G-HASH, G-COMPLETE (as amended by A25), G-GATE, G-ID, S-BAND, G-GATE-GSM;
    `freeze_thresholds.py`; `thresholds.json`; tag `n13-freeze-2`.
