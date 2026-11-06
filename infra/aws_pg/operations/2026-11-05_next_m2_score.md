@@ -99,3 +99,82 @@ All six failed on capacity, so the executor stopped and reported to the head, as
 - GPU-hours 0, cost $0. M2 total: about 0.28 GPU-h (score-01) against the 3.0 ceiling; 2.7 remain.
 - The error is `InsufficientInstanceCapacity` (AWS capacity), not a vCPU quota: the one running G instance holds 8
   of the 32 G-family vCPUs.
+
+# 2026-11-06 — M2 score, attempt `results/next_m2/score-02` on `m2-freeze-1c`: launched
+
+Third executor. Worktree `interp_research-m2`, branch `m2`, HEAD `589909cc8` (the freeze-1c record; tag `m2-freeze-1c`
+on `6fa5c46dd`, whose `infra/` is identical; `git diff m2-freeze-1c HEAD -- infra/` is empty). The only uncommitted
+change at launch was one journal line, outside what `pg` packages (`infra/`, `configs/`, `scripts/`), so the code
+tarball equals the tag's.
+
+## Before the launch
+
+| field | value |
+|---|---|
+| `pg ps` / `pg audit` (02:56Z) | one instance running, `i-05bc3bb26bd3188fd` (g6e.2xlarge, N13, not M2, with a reaper); 4 reapers, 3 orphans, 0 reaper-less |
+| prefix | reused with the head's permission: `results/next_m2/score-02/` held one object version, `steps.json` of 02:27:28Z, no delete marker; no job had written there |
+| steps file | `score-02/steps.json` downloaded back, byte-equal to `infra/aws_pg/steps/next_m2_score-01.json` |
+| inputs | the 17 files of `results/next_m2/inputs/` downloaded to the scratchpad (`m2c/inputs_check03/`): 17 of 17 sha256 equal to the registry |
+| launch command | as for the first score-02 attempt (`--type g6e.2xlarge,g6e.4xlarge --budget-min 165 --json --detach`) |
+
+## Tries (the head's capacity rule: 180 s apart for 12 tries, then 600 s, until 2 h after the first)
+
+Scratchpad `m2c/launch/tries.sh`, log `m2c/launch/tries.log`, outputs `m2c/launch/try1.out` … `try4.out`.
+
+| try | start (UTC) | end (UTC) | exit | result |
+|---|---|---|---|---|
+| 1 | 02:57:52 | 03:00:09 | 1 | `InsufficientInstanceCapacity` in every AZ (last g6e.4xlarge) |
+| 2 | 03:00:52 | 03:02:57 | 1 | the same |
+| 3 | 03:03:52 | 03:06:21 | 1 | the same |
+| 4 | 03:06:52 | 03:09:06 | 0 | launched |
+
+## Launch
+
+| field | value |
+|---|---|
+| instance | `i-0a72805bc626c095d` |
+| type, AZ, AMI | g6e.4xlarge (1x L40S), us-east-1a, `ami-0cee78ee4b1c24614` (`pg-env-v1`), on-demand |
+| tries | the launcher's JSON lists `tried: [g6e.2xlarge, g6e.4xlarge]` and took g6e.4xlarge |
+| launch UTC (EC2 `LaunchTime`) | 2026-11-06T03:09:05Z |
+| reaper deadline | 2026-11-06T06:04:05Z (`pg-reap-i-0a72805bc626c095d`) |
+| `pg audit` after launch (03:09Z) | 3 running: this one, the N13 instance `i-05bc3bb26bd3188fd` and `i-01d42a998e607b1d3` (m7g.medium, no job tag, not from M2); 6 reapers, 3 orphans, 0 reaper-less |
+
+## Watch
+
+A laptop loop (`scratchpad/m2c/poll.sh`) copies `out/score/m2/metrics.json`, reads `STATUS`, the S3 time of
+`heartbeat.jsonl` and the EC2 state every 120 s (`m2c/poll/poll.log`, `events.log`). It never reads `job.log` while the
+job runs.
+
+| UTC | event (artifact) |
+|---|---|
+| 03:09:05 | `LaunchTime` |
+| 03:11:58 | job started (`metrics.json` → `started_utc`) |
+| 03:12:15 | G_SAME (torch 2.12.0+cu130, transformers 5.9.0), INPUTS, G_CORPUS pass; each failing input failed |
+| 03:12–03:16 | T_15 download, 14.61 GB in 109.6 s (133.3 MB/s; score-01 had 346.8); load 9.8 s |
+| 03:16:34 | K0 pass |
+| 03:23:13 | T_15 done (elapsed 675 s); measured fixed cost 227.3 s per point (the slower download), 0.2149 s per window, 9,555 tokens per second |
+| 03:26:27 | T_14 G-REV, G-CFG, G0 pass; download 100.2 MB/s; projection at T_14: 3,003 s remaining, budget 9,000 s (no parking) |
+| 03:27:55 | T_14 done: `t14_G_EX` passes (p99 0.04034 against 0.044273), G-TOPK passes |
+| 03:32:12 | T_13 G-REV, G-CFG, G0 pass |
+| 03:34:15 | `t13_G_EX` failed (p99 0.05433 against 0.044273); the step exited 1 |
+| 03:34:37 | `STATUS` `exit=1` (S3 `LastModified`); `out/pipeline_status.json` → `failed` |
+| 03:36:08 | EC2 `shutting-down` (first poll after 03:34:05, when it was `running`); reason `Client.InstanceInitiatedShutdown` |
+| 03:41:12 | EC2 `terminated` (first seen; polled every 20 s from 03:37) |
+
+## End
+
+- Result: the job stopped on its own gate at T_13 (`t13_G_EX`). The run DOES NOT COUNT: gates. The science record and
+  the cause are in `studies/next/m2/JOURNAL.md` and `studies/next/m2/diag/score02_t13_gex.*`. No relaunch on freeze 1c;
+  the head decided amendment A2 and one more attempt (`score-03`).
+- `job.log` copied once after the end, with `STATUS`, `pipeline_status.json`, `heartbeat.jsonl`, `dmon.log` and
+  `metrics.json`, to `studies/next/m2/banks/score-02/`. The rank files written at T_15 and T_14, the raw-example files
+  and `vectors/t15/`, `vectors/t14/` stay on S3 unopened.
+- Uptime billed: 03:09:05Z to `shutting-down`, which began between 03:34:37Z and 03:36:08Z: 0.426 to 0.451 h. Cost at
+  $3.00424 per hour: $1.28 to $1.35.
+- **M2 total so far: 0.690 to 0.738 GPU-hours** (score-01 0.264–0.287, score-02 0.426–0.451), $2.07 to $2.22, against
+  the 3.0 ceiling: 2.26 to 2.31 remain. The bounds come from the 120 s poll; EC2 gives no time for an instance-initiated
+  shutdown.
+- Rates on this lane: download 133.3 MB/s at T_15 and 100.2 MB/s at T_14 (score-01 had 333.8–346.8), so the fixed cost
+  rose to 227 s per point; forward 9,555 tokens per second. A full run of the plan would take about 675 s + 3,003 s of
+  job time plus boot, about 1.05–1.1 GPU-h at these download rates.
+- The orphan reaper `pg-reap-i-0a72805bc626c095d` (deadline 06:04:05Z) remains, as for score-01. Not removed.

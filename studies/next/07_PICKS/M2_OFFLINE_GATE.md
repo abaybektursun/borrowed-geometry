@@ -1,5 +1,11 @@
 # M2 offline gate
 
+**Update 2026-11-06, amendment A2 (head's decision 03:45Z, before freeze 1d): go for `score-03`.** `score-02` stopped on
+G-EX at T_13 (p99 0.05433 against 0.044273) and does not count. A2 gates the cross-device G-EX on the entries with
+|a_bank| ≥ 0.1 only, at 0.038718 (twice the control pair's p99 on that subset). The dry run printed `M2_DRYRUN_OK`
+after 86 checks, 0 failed (`studies/next/m2/offline_gate/dryrun_2026-11-06_A2.log`). The section "Amendment A2" near
+the end is the record. The risk of another G-EX stop is high and not well estimated (`M2_SPEC.md` §3.8 "A2").
+
 **Update 2026-11-05, the head's revision of A1 (20:50 CST, before freeze 1c): go for `score-02`.** The cross-device
 tolerance is now twice the T_14 pair's p99 of d over the entries with |a_bank| < 0.5: 0.044273 (was 0.042318). The
 same-device tier stays 0.021159. The dry run printed `M2_DRYRUN_OK` after 83 checks, 0 failed
@@ -317,6 +323,45 @@ small entries than G-EX reads (4.9 % below |a_bank| = 0.1, against 14.9 % of the
 stays small. The same-device tier is unchanged; on one device type the forward was bit-identical in score-01, so its
 pass side has the whole tolerance as room (`M2_SPEC.md` §3.8).
 
+## Amendment A2 (2026-11-06, before freeze 1d)
+
+The head's decision of 2026-11-06 03:45Z (`M2_SPEC.md` §3.8, "Amendment A2"). The cross-device G-EX reads only the
+entries with |a_bank| ≥ 0.1; those below are reported, not gated. Tolerance: twice the T_14 pair's p99 of d on the
+same subset. G-TOPK, K0, I-ID and the same-device G-EX are unchanged.
+
+What was run (third executor; output dir `$SP/m2c/dry_a2`; 03:45:16Z to 03:45:59Z):
+```
+PYTHONPATH=. $SP/m1_venv/bin/python -m infra.aws_pg.jobs.m2_dryrun --bank $BANK --hf $SP/m2/hf \
+    --births studies/next/m2/births.json --repeat $SP/m2b/s3_1c/exemplar_a.npz --out $SP/m2c/dry_a2
+PYTHONPATH=. $SP/m1_venv/bin/python studies/next/m2/diag/a2_risk.py $SP/m2b/s3_1c/exemplar_a.npz studies/next/m2/diag/a2_risk.json
+PYTHONPATH=. $SP/m1_venv/bin/python studies/next/m2/diag/risk_calibration.py $SP/m2b/s3_1c/exemplar_a.npz \
+    studies/next/m2/diag/risk_calibration.json
+```
+- Dry run: 86 checks, 0 failed. Log with the progress bars removed: `offline_gate/dryrun_2026-11-06_A2.log`; values
+  `dryrun_2026-11-06_A2_summary.json`. Against the freeze-1c log: three A1 checks moved to A2 (pass side on all
+  entries, pass side on the plan's T_14 entries, T_13 in T_14's place) and three new checks (the A2 tolerance, the
+  job's cross-device path in the tiny world, its failing input).
+- The tiny world marks every point as made on one device, so before A2 the job's cross-device path never ran offline.
+  The new JOB run marks T_14's bank as another device.
+- pyflakes is clean on `m2.py`, `m2_score.py`, `m2_dryrun.py` and the three new diagnostics.
+
+| quantity | value |
+|---|---|
+| control p99 of d, \|a_bank\| ≥ 0.1 (31,635) / < 0.1 (365, reported) | **0.019359** / 0.108214 |
+| tolerance, cross-device G-EX (new) / G-TOPK across devices / same device | **0.038718** / 0.044273 / 0.021159 |
+| pass side, all 32,000 (gated 31,635) | p99 0.01936: pass |
+| pass side, the plan's 477 entries at T_14 (gated 406) | p99 0.02886: pass; 4 gated entries above the tolerance, a fifth would stop it |
+| G-EX failing input (neighbour's bank) at T_7–T_14, gated | p99 1.046–14.301: fails (27 to 369 times) |
+| T_13's values in T_14's place | p99 7.516 (354 gated), 2.541 (30,661 gated): fails |
+| K0's failing input (unchanged) | p99 3.7936: fails |
+| tiny world, cross-device path at T_14 | 12 of 157 gated, pass; failing input p99 1.393; T_13 in T_14's place stops the job (p99 0.821) |
+| risk, bin model restricted to ≥ 0.1: pass at all of T_7–T_13 | 0.9975, but T_14's known value sits at its 98.3rd percentile |
+| risk, plan-pool model: pass at all of T_7–T_13 | 0.085, but it never reaches T_13's observed freeze-1c value |
+
+Said plainly: A2 passes its registered checks, and the pass side at T_14 has one entry of room. The plan's gated
+entries at T_14 lie above the tolerance at 9 times the control's rate (4 of 406 against 35 of 31,635), so the
+control subset still does not represent the entries the gate reads. Neither risk model is calibrated at T_13.
+
 ## Not verified here, said plainly
 
 - No GPU number exists yet. The K0 bit-identity on an L40S, the forward rate, the download rate on this lane and the
@@ -347,3 +392,4 @@ pass side has the whole tolerance as room (`M2_SPEC.md` §3.8).
 | `studies/next/m2/offline_gate/{dryrun.log, dryrun_summary.json, device_check_t14_1b_vs_1c.json, hf/}` | the gate's log and inputs |
 | `studies/next/m2/offline_gate/dryrun_2026-11-05_A1{.log,_summary.json}`, `studies/next/m2/diag/a1_risk.{py,json,log}` | amendment A1: the dry run after the change; the exploratory risk of a G-EX stop |
 | `studies/next/m2/offline_gate/dryrun_2026-11-05_A1rev{.log,_summary.json}`, `studies/next/m2/diag/a1_risk_rev.{json,log}` | the revision of A1: the dry run after it; the risk model rerun at the new tolerance |
+| `studies/next/m2/offline_gate/dryrun_2026-11-06_A2{.log,_summary.json}`, `studies/next/m2/diag/{a2_risk,risk_calibration,score02_t13_gex}.{py,json,log}` | amendment A2: the dry run after it; the risk models and their calibration; the score-02 stop diagnostic |

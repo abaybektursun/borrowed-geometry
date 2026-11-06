@@ -10,13 +10,15 @@ Sections, one CHECK line per check:
   REAL     the laptop banks: sha256 of every input; the dating rule reproduces every banked date; J1's failing input
            moves a date; the pre-check count; the split; the pseudo-birth twins; births.json is reproducible and
            registered; the example selection; the 11 branch configs pass G-CFG and fail on its failing input;
-           amendment A1 and its revision: the tolerance recomputed from the T_14 device pair, the pass side across
-           devices, and every failing input of the known-number gates failing under the new statistic.
+           amendment A1, its revision and A2: the tolerances recomputed from the T_14 device pair, the pass side
+           across devices (A2: the cross-device G-EX gates |a_bank| >= 0.1 only), and every failing input of the
+           known-number gates failing under the statistic in force.
   SCORE    the pure functions on small arrays with known answers (percentile, ranks with ties, matched poles,
            overlap, the pole sign, Wilson, the paired interval).
   JOB      a tiny random Olmo 3 (4 layers, hidden 64, MLP width 96, the real tokenizer) at four planted checkpoints;
            its banks written by neurons_harvest.run itself (topk/, stats/, poles/exemplar_a.npz); then
            m2_score.main from its entry point in a child process; every gate passes and every failing input fails.
+           A2: one more run with T_14's bank marked as another device, so the job's cross-device G-EX path runs.
   FAIL     each instance gate on a planted failing input, in a child process: the job must exit non-zero naming it.
   VERDICT  freeze and verdict on the tiny job's records; then on synthetic records, one case per branch.
   PROJECT  GPU-hours of the launch from the real window plan.
@@ -148,7 +150,7 @@ def real(bank: pathlib.Path, hf: pathlib.Path, births_path: pathlib.Path, repeat
         ent = sorted({(um[uid]["row"], r) for uid, _ in p["roles"] for r in um[uid]["ranks"]})
         rr, cc = np.array([x[0] for x in ent]), np.array([x[1] for x in ent])
         nb = t + 1 if t < 15 else t - 1
-        f = m2.values_gate(ex[t][rr, cc], ex[nb][rr, cc], m2.tol_for(t, m2.L40S))
+        f = m2.values_gate(ex[t][rr, cc], ex[nb][rr, cc], m2.tol_ex(t, m2.L40S))
         worst.append((t, len(ent), round(f["median"], 3), round(f["p99"], 3), f["pass"]))
     check("REAL G-EX offline: the neighbour point's values fail at all 11 points", not any(w[4] for w in worst),
           [(w[0], w[1], w[2], w[3]) for w in worst])
@@ -167,18 +169,29 @@ def real(bank: pathlib.Path, hf: pathlib.Path, births_path: pathlib.Path, repeat
           f"{cp['below_1']['p99']:.6f}; < 0.5, {cp['below_0.5']['n']}: p99 {cp['below_0.5']['p99']:.6f}; < 0.25, "
           f"{cp['below_0.25']['n']}: p99 {cp['below_0.25']['p99']:.6f} (reported); same {m2.TOL['same']['p99']:.6f}, "
           f"cross {m2.TOL['cross']['p99']:.6f}")
-    ga = m2.values_gate(rep.ravel(), ex[14].ravel(), m2.tol_for(14, m2.L40S))
-    check("REAL A1 pass side across devices: L40S repeat against the Blackwell bank, all 32,000", ga["pass"],
-          f"median {ga['median']:.5f}, p99 {ga['p99']:.5f}, max {ga['max']:.4f}")
+    # Amendment A2 (head, 2026-11-06 03:45Z): the cross-device G-EX reads |a_bank| >= 0.1 only; its tolerance is twice
+    # the pair's p99 of d on that subset. G-TOPK keeps "cross"; K0 and I-ID keep "same".
+    ge = cp[f"ge_{m2.EX_ABS_MIN}"]
+    check("REAL A2 control p99 over |a_bank| >= 0.1 recomputes to the registered tolerance",
+          m2.CTRL_P99_EX == ge["p99"] and m2.TOL["ex_cross"] == {"p99": 2 * m2.CTRL_P99_EX, "abs_min": 0.1} and
+          m2.tol_ex(14, m2.L40S) is m2.TOL["ex_cross"] and m2.tol_ex(15, m2.L40S) is m2.TOL["same"] and
+          m2.tol_for(14, m2.L40S) is m2.TOL["cross"],
+          f"{ge['n']} entries: median {ge['median']:.6f}, p99 {ge['p99']:.6f}; G-EX cross {m2.TOL['ex_cross']['p99']:.6f}")
+    ga = m2.values_gate(rep.ravel(), ex[14].ravel(), m2.tol_ex(14, m2.L40S))
+    check("REAL A2 pass side across devices: L40S repeat against the Blackwell bank, all 32,000", ga["pass"],
+          f"gated {ga['n_gated']}: median {ga['median']:.5f}, p99 {ga['p99']:.5f}, max {ga['max']:.4f}; below 0.1 "
+          f"{ga['below_abs_min']['n']}: p99 {ga['below_abs_min']['p99']:.5f}")
     e14 = sorted({(um[uid]["row"], r) for uid, _ in pl["points"][14]["roles"] for r in um[uid]["ranks"]})
     r14, c14 = np.array([x[0] for x in e14]), np.array([x[1] for x in e14])
-    gp = m2.values_gate(rep[r14, c14], ex[14][r14, c14], m2.tol_for(14, m2.L40S), 1, len(set(r14.tolist())))
-    check("REAL A1 pass side across devices: the plan's entries at T_14 (score-01's 477)", gp["pass"] and gp["n"] == 477,
-          f"{gp['n']} entries, {gp['n_poles']} poles: median {gp['median']:.5f}, p99 {gp['p99']:.5f}, max {gp['max']:.4f}")
-    g13 = m2.values_gate(rep[r14, c14], ex[13][r14, c14], m2.tol_for(14, m2.L40S))
-    g13a = m2.values_gate(rep.ravel(), ex[13].ravel(), m2.tol_for(14, m2.L40S))
-    check("REAL A1 failing input: T_13's values in T_14's place fail (plan's 477; all 32,000)",
-          not g13["pass"] and not g13a["pass"], f"p99 {g13['p99']:.4f}; {g13a['p99']:.4f}")
+    gp = m2.values_gate(rep[r14, c14], ex[14][r14, c14], m2.tol_ex(14, m2.L40S), 1, len(set(r14.tolist())))
+    check("REAL A2 pass side across devices: the plan's entries at T_14 (score-01's 477)", gp["pass"] and gp["n"] == 477,
+          f"{gp['n']} entries, {gp['n_poles']} poles, gated {gp['n_gated']}: median {gp['median']:.5f}, p99 "
+          f"{gp['p99']:.5f}, max {gp['max']:.4f}; below 0.1 {gp['below_abs_min']['n']}: p99 {gp['below_abs_min']['p99']:.5f}")
+    g13 = m2.values_gate(rep[r14, c14], ex[13][r14, c14], m2.tol_ex(14, m2.L40S))
+    g13a = m2.values_gate(rep.ravel(), ex[13].ravel(), m2.tol_ex(14, m2.L40S))
+    check("REAL A2 failing input: T_13's values in T_14's place fail (plan's 477; all 32,000)",
+          not g13["pass"] and not g13a["pass"], f"p99 {g13['p99']:.4f} (gated {g13['n_gated']}); {g13a['p99']:.4f} "
+          f"(gated {g13a['n_gated']})")
     return bj
 
 
@@ -327,8 +340,9 @@ def last_error(rc) -> str:
     return lines[-1][:160] if lines else ""
 
 
-def launch(world: dict, name: str, reg_over=None, inputs_dir=None, budget: float = 60.0):
-    """m2_score.main in a child process on the tiny world, with an optional planted registry or inputs directory."""
+def launch(world: dict, name: str, reg_over=None, inputs_dir=None, budget: float = 60.0, cross_t=None):
+    """m2_score.main in a child process on the tiny world, with an optional planted registry or inputs directory.
+    cross_t (A2): that point's bank is marked as made on another device, so its G-EX takes the cross-device path."""
     scratch = world["scratch"]
     rp = scratch / f"registry_{name}.json"
     rp.write_text(json.dumps(dict(world["reg"], **(reg_over or {}))))
@@ -336,7 +350,10 @@ def launch(world: dict, name: str, reg_over=None, inputs_dir=None, budget: float
     e = dict(world["env"], HF_HUB_CACHE=str(scratch / f"hf_cache_{name}"))
     argv = ["--out", str(out), "--inputs", str(inputs_dir or world["inputs"]), "--corpus", str(world["corpus"]),
             "--grid", str(world["grid"]), "--budget-min", str(budget), "--registry", str(rp), "--device", "cpu"]
-    return run_child(scratch, name, dict(world["spec"], argv=argv), e), out
+    spec = dict(world["spec"], argv=argv)
+    if cross_t is not None:
+        spec["points"] = [p[:4] + ["other-device"] if p[0] == cross_t else p for p in spec["points"]]
+    return run_child(scratch, name, spec, e), out
 
 
 def tiny_births(poles: list, pos15: np.ndarray) -> dict:
@@ -468,6 +485,17 @@ def job(hf: pathlib.Path, scratch: pathlib.Path) -> pathlib.Path:
     n, s = u0["carrier"]
     check("JOB a record recomputes from the banked activations and the grid arrays",
           int(m2.ranks(sc["B"])[n, s]) == r0["rank"]["B"] and int(m2.ranks(sc["A"])[n, s]) == r0["rank"]["A"])
+    # A2: the job's cross-device G-EX path (T_14's bank marked as made on another device)
+    rcx, outx = launch(world, "cross14", cross_t=14)
+    gx = json.loads((outx / "m2" / "metrics.json").read_text())["gates"]
+    g14 = gx.get("t14_G_EX", {})
+    check("JOB A2 cross-device G-EX path: exits 0; t14_G_EX gates |a_bank| >= 0.1 and passes; T_13, T_15 same tier",
+          rcx.returncode == 0 and g14.get("tol") == m2.TOL["ex_cross"] and g14["pass"] and 0 < g14["n_gated"] <= g14["n"]
+          and "below_abs_min" in g14 and gx["t13_G_EX"]["tol"] == m2.TOL["same"] and gx["t14_G_TOPK"]["tol"] ==
+          m2.TOL["cross"] and not g14["failing_input"]["pass"],
+          f"exit {rcx.returncode}; gated {g14.get('n_gated')} of {g14.get('n')}, p99 {g14.get('p99')}; failing input p99 "
+          f"{g14.get('failing_input', {}).get('p99')}")
+    world["cross14_gated"] = g14.get("n_gated")
     return world, out
 
 
@@ -507,6 +535,14 @@ def fails(world: dict):
         rc, _ = launch(world, f"fail_{gate}_{len(RESULTS)}", over, d)
         err = last_error(rc)
         check(f"FAIL {gate} on its planted input: exit non-zero, gate named", rc.returncode != 0 and gate in err, err)
+    # A2: T_13's file in T_14's place on the cross-device path
+    d, over = planted_inputs("gex14x", lambda d: shutil.copy(d / "exemplar_a_t13.npz", d / "exemplar_a_t14.npz"))
+    rc, outf = launch(world, "fail_t14_G_EX_cross", over, d, cross_t=14)
+    err = last_error(rc)
+    gf = json.loads((outf / "m2" / "metrics.json").read_text())["gates"]["t14_G_EX"]
+    check("FAIL A2 t14_G_EX on the cross-device path, T_13 in T_14's place: exit non-zero, gate named",
+          rc.returncode != 0 and "t14_G_EX" in err and gf["tol"] == m2.TOL["ex_cross"] and not gf["pass"],
+          f"{err[:90]}; gated {gf['n_gated']}, p99 {gf['p99']:.4f}")
     rc, out = launch(world, "park", budget=0.01)
     jm = json.loads((out / "m2" / "metrics.json").read_text())
     check("FAIL stop rule: a 0.6 s budget parks every point after T_15", rc.returncode == 0 and jm["parked"] == [14, 13, 12]

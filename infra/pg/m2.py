@@ -72,7 +72,15 @@ CTRL_MIN = 0.90                                  # construction control at T_15
 ATOL = 0.05
 CTRL_P99 = 0.021158761373165365     # m2.control_p99(bank T_14, REPEAT_T14)["below_1"]["p99"]
 CTRL_P99_X = 0.022136643261325667   # m2.control_p99(bank T_14, REPEAT_T14)["below_0.5"]["p99"]
-TOL = {"same": {"p99": CTRL_P99}, "cross": {"p99": 2 * CTRL_P99_X}}
+# Amendment A2 (head's decision 2026-11-06 03:45Z, before freeze 1d; M2_SPEC.md §3.8 "A2"): the cross-device G-EX gate
+# reads only the entries with |a_bank| >= EX_ABS_MIN; those below are reported, not gated. Pre-birth exemplar entries
+# are small by construction, and on small activations the device difference is noise that carries no signal about the
+# forward. The tolerance is twice the control pair's p99 of the same statistic on the same subset (CTRL_P99_EX).
+# G-TOPK keeps "cross" (its entries are large by construction); K0, I-ID and the same-device G-EX keep "same".
+EX_ABS_MIN = 0.1
+CTRL_P99_EX = 0.019359100495742992  # m2.control_p99(bank T_14, REPEAT_T14)["ge_0.1"]["p99"]
+TOL = {"same": {"p99": CTRL_P99}, "cross": {"p99": 2 * CTRL_P99_X},
+       "ex_cross": {"p99": 2 * CTRL_P99_EX, "abs_min": EX_ABS_MIN}}
 REPEAT_T14 = {"s3": "results/neurons/w3/grid/1c/out/t14_step1000000/poles/exemplar_a.npz",
               "sha256": "e9cdf8658615bc7a6e2d03d0b5c3e67e0237a40d048c83ac5e569e603ac7e771"}
 SCORES = ["A", "B", "ratio", "maxabs", "density", "colnorm"]
@@ -424,22 +432,45 @@ def control_p99(bank: np.ndarray, repeat: np.ndarray) -> dict:
     for c in (1, 0.5, 0.25):
         m = np.abs(bank.ravel()) < c
         out[f"below_{c}"] = {"n": int(m.sum()), "median": float(np.median(d[m])), "p99": float(np.quantile(d[m], 0.99))}
+    m = np.abs(bank.ravel()) >= EX_ABS_MIN          # A2: the cross-device G-EX tolerance is twice this p99
+    out[f"ge_{EX_ABS_MIN}"] = {"n": int(m.sum()), "median": float(np.median(d[m])), "p99": float(np.quantile(d[m], 0.99))}
     return out
 
 
+def gate_mask(bank, tol: dict) -> np.ndarray:
+    """The entries a gate reads: all, or (A2, tol["abs_min"]) those with |bank| >= abs_min."""
+    bank = np.asarray(bank, np.float64)
+    return np.abs(bank) >= tol["abs_min"] if "abs_min" in tol else np.ones(bank.shape, bool)
+
+
 def values_gate(new, bank, tol: dict, min_poles: int = 1, n_poles: int | None = None) -> dict:
-    """K0, G-EX, G-TOPK and I-ID: the 99th percentile of the A1 statistic within tolerance (median and max reported)."""
-    r = mixed_diff(new, bank)
+    """K0, G-EX, G-TOPK and I-ID: the 99th percentile of the A1 statistic within tolerance (median and max reported).
+    With tol["abs_min"] (A2, the cross-device G-EX) it is taken over the entries with |bank| >= abs_min; the entries
+    below are reported (count, median, p99) and not gated. n and exact_share count every compared entry."""
+    r_all = mixed_diff(new, bank)
+    keep = gate_mask(bank, tol)
+    r = r_all[keep]
     assert r.size > 0, "nothing compared"
     med, p99 = float(np.median(r)), float(np.quantile(r, 0.99))
     ok = p99 <= tol["p99"] and (n_poles is None or n_poles >= min_poles)
-    return {"pass": bool(ok), "n": int(r.size), "n_poles": n_poles, "statistic": f"|new - bank| / ({ATOL} + |bank|)",
-            "median": med, "p99": p99, "max": float(r.max()),
-            "exact_share": float((np.asarray(new) == np.asarray(bank)).mean()), "tol": tol}
+    out = {"pass": bool(ok), "n": int(r_all.size), "n_gated": int(r.size), "n_poles": n_poles,
+           "statistic": f"|new - bank| / ({ATOL} + |bank|)", "median": med, "p99": p99, "max": float(r.max()),
+           "exact_share": float((np.asarray(new) == np.asarray(bank)).mean()), "tol": tol}
+    if "abs_min" in tol:
+        lo = r_all[~keep]
+        out["below_abs_min"] = {"n": int(lo.size), "median": float(np.median(lo)) if lo.size else None,
+                                "p99": float(np.quantile(lo, 0.99)) if lo.size else None}
+    return out
 
 
 def tol_for(t: int, device: str) -> dict:
+    """K0 and G-TOPK (and the freeze-1c G-EX): the same-device or the cross-device tier."""
     return TOL["same"] if POINTS[t][4] == device else TOL["cross"]
+
+
+def tol_ex(t: int, device: str) -> dict:
+    """G-EX from A2 on: the same-device tier, or across devices the A2 statistic over |a_bank| >= EX_ABS_MIN."""
+    return TOL["same"] if POINTS[t][4] == device else TOL["ex_cross"]
 
 
 # ----------------------------------------------------------------------------------------------------- statistics
