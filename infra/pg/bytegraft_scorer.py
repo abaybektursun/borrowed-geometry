@@ -1,0 +1,460 @@
+"""BYTEGRAFT scorer: the write gate, the meter and the record of one editor run (SPEC 6, 9.1 to 9.3).
+
+One process, JSON lines on stdin and stdout. Only the loop talks to it, and no socket reaches the kernel.
+    {"op": "check", "patch": "<name in outbox>"}                     rounded totals, 3 calls per run
+    {"op": "commit", "patch": "...", "forecast": x, "reason": "..."} validate, replay fresh, score dev
+    {"op": "charge", "seconds": s}                                   kernel seconds
+    {"op": "usage", "row": {...}}                                    one API reply: its usage row, a turn, dollars
+    {"op": "record", "file": "...", "row": ...}                      one record row or file
+    {"op": "meter"}, {"op": "resume"}, {"op": "final", "reason": r}, {"op": "close"}
+Every reply carries "ok". A refusal is {"ok": false, "error": <fixed code>, "detail": ...}.
+
+`check` items live only in this process's memory and item-level results only under the job's out directory,
+which the kernel cannot see. `commit` writes nothing the kernel can reach except the copy it restores on resume.
+
+A replay is a fresh process: `python -m infra.pg.bytegraft_scorer --replay ...`. It applies the patch to S on
+CPU, hashes, and scores `dev`. What it prints is what stands; the kernel's memory plays no part.
+
+The top of this file imports only the standard library, because the loop imports `first_limit` and
+`budget_line` from here and has no torch.
+"""
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+from infra.pg.bytegraft_kernel import Refused, load_core, open_under
+
+MIN_GPU_GB = 10            # SPEC 9.1
+MAX_JSON_BYTES = 1 << 20
+TASK_ROUND = 5             # per-task totals are rounded to 5 points, SPEC 5.4
+REPO = Path(__file__).resolve().parents[2]
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def prices() -> dict:
+    """PRICES of the file the spend rule reads, so the meter and `analyze.py usage` use one table."""
+    path = REPO / "infra" / "operations" / "anthropic-direct" / "analyze.py"
+    spec = importlib.util.spec_from_file_location("bytegraft_analyze", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.PRICES
+
+
+def row_dollars(row: dict, table: dict) -> float:
+    """List price of one usage row, the formula of analyze.py usage_summary. A refusal before any output in an
+    unbilled category is counted too, so the meter can stand above the bill, never below it."""
+    p = table[row["model"]]
+    return (row["prompt_tokens"] * p["input"] + row["cache_creation_input_tokens"] * p["cache_write"]
+            + row["cache_read_input_tokens"] * p["cache_read"] + row["completion_tokens"] * p["output"]) / 1e6
+
+
+def first_limit(meter: dict, limits: dict):
+    """Name of the first limit reached, or None."""
+    for name, used in (("seconds", meter["seconds"]), ("turns", meter["turns"]), ("dollars", meter["dollars"]),
+                       ("wall", meter["wall_s"])):
+        if used >= limits[name]:
+            return name
+    return None
+
+
+def budget_line(meter: dict, limits: dict) -> str:
+    return (f"[budget: seconds {meter['seconds']:,.0f}/{limits['seconds']:,.0f}; check {meter['checks']}/{limits['checks']}; "
+            f"${meter['dollars']:.2f}/{limits['dollars']:g}; turn {meter['turns']}/{limits['turns']}]")
+
+
+def ladder(score: float, best, eta: float) -> float:
+    """Ladder rule (1502.04585), SPEC 5.4: a new number only when it beats the last shown by eta, on eta's grid."""
+    if best is not None and score < best + eta:
+        return best
+    return round(score / eta) * eta
+
+
+def rounded_tasks(tasks: dict) -> dict:
+    return {t: TASK_ROUND * round(v / TASK_ROUND) for t, v in tasks.items()}
+
+
+# --- the handoff --------------------------------------------------------------------------------------------
+
+def check_ops(path: Path) -> None:
+    """patch.json is a list of objects holding names and integers only (SPEC 3.2)."""
+    try:
+        ops = json.loads(path.read_bytes().decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as e:
+        raise Refused("bad_json", "patch.json does not parse") from e
+    if not isinstance(ops, list) or not all(isinstance(op, dict) for op in ops):
+        raise Refused("bad_json", "patch.json is not a list of objects")
+    for op in ops:
+        for key, value in op.items():
+            if not (isinstance(value, str) or (isinstance(value, int) and not isinstance(value, bool))):
+                raise Refused("numbers_in_json", f"field {key!r} holds {type(value).__name__}")
+
+
+def check_safetensors(path: Path) -> None:
+    """The file is one header and dense arrays that cover it exactly, before any library parses it."""
+    size = path.stat().st_size
+    with open(path, "rb") as f:
+        head = f.read(8)
+        if len(head) != 8:
+            raise Refused("bad_safetensors", "shorter than its length field")
+        n = struct.unpack("<Q", head)[0]
+        if n > min(size - 8, 100 << 20):
+            raise Refused("bad_safetensors", "header length out of range")
+        raw = f.read(n)
+    try:
+        header = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as e:
+        raise Refused("bad_safetensors", "header does not parse") from e
+    if not isinstance(header, dict):
+        raise Refused("bad_safetensors", "header is not an object")
+    spans = sorted(tuple(v["data_offsets"]) for k, v in header.items() if k != "__metadata__"
+                   and isinstance(v, dict) and isinstance(v.get("data_offsets"), list) and len(v["data_offsets"]) == 2)
+    if len(spans) != sum(k != "__metadata__" for k in header):
+        raise Refused("bad_safetensors", "an entry has no offsets")
+    at = 0
+    for lo, hi in spans:
+        if lo != at or hi < lo:
+            raise Refused("bad_safetensors", "arrays are not dense")
+        at = hi
+    if at != size - 8 - n:
+        raise Refused("bad_safetensors", "arrays do not cover the file")
+
+
+def take_patch(outbox, name: str, dest: Path, cap: int) -> Path:
+    """Copy one patch out of the outbox under the path rule and the size cap, and check its formats.
+    A value takes 4 bytes and its index at most 8, so 12 bytes per stored number plus 1 MiB of header."""
+    limits = {"patch.json": MAX_JSON_BYTES, "patch.safetensors": 12 * cap + MAX_JSON_BYTES}
+    dest.mkdir(parents=True)
+    for file, limit in limits.items():
+        fd = open_under(outbox, f"{name}/{file}")
+        with os.fdopen(fd, "rb") as src:
+            if os.fstat(src.fileno()).st_size > limit:
+                raise Refused("too_large", f"{file} is over {limit:,} bytes")
+            with open(dest / file, "wb") as out:
+                shutil.copyfileobj(src, out, 1 << 20)
+    check_ops(dest / "patch.json")
+    check_safetensors(dest / "patch.safetensors")
+    return dest
+
+
+# --- scoring ------------------------------------------------------------------------------------------------
+
+def row_dict(row) -> dict:
+    return dict(row) if isinstance(row, dict) else dict(vars(row))
+
+
+def write_rows(rows: list, path: Path) -> None:
+    import pandas as pd
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame([row_dict(r) for r in rows]).to_parquet(path)
+
+
+def score_state(core, cfg: dict, state: dict, items: list) -> tuple[list, dict]:
+    """One read at batch 1 by `decode` on a fresh model. GPU memory goes back before this returns."""
+    model = core.models.load(cfg["s_key"], device=cfg["device"])
+    model.load_state_dict(state)
+    rows, totals = core.score.score_set(model, core.tokenizer(cfg["s_key"]), items, core.score.decode)
+    del model
+    core.free_gpu()
+    return rows, totals
+
+
+def replay_main(a) -> None:
+    """Fresh process: apply on CPU with 1 thread, hash, then score `dev` if asked."""
+    import torch
+    with open(a.config) as f:
+        cfg = json.load(f)
+    core = load_core(cfg["core"])
+    torch.set_num_threads(1)
+    s_state = core.models.state_of(core.models.load(cfg["s_key"], device="cpu"))
+    patch = core.models.Patch.read(a.patch)
+    state = core.models.apply(s_state, patch)
+    out = {"state_root": core.models.state_root(state), "N": patch.size()}
+    torch.set_num_threads(cfg["threads"])
+    if a.score:
+        rows, totals = score_state(core, cfg, state, core.items.load_set(cfg["dev"]))
+        write_rows(rows, Path(a.result).with_suffix(".parquet"))
+        out["dev"] = totals
+    Path(a.result).write_text(json.dumps(out))
+
+
+class Scorer:
+    def __init__(self, cfg: dict):
+        self.cfg = cfg
+        self.core = load_core(cfg["core"])
+        self.out = Path(cfg["out"])
+        self.private = Path(cfg["private"])       # root only, off S3: patches on their way in
+        self.outbox = Path(cfg["outbox"])
+        self.limits = cfg["limits"]
+        self.table = prices()
+        self.t0 = time.monotonic()
+        self.private.mkdir(parents=True, exist_ok=True)
+        self.out.mkdir(parents=True, exist_ok=True)
+        self.meter = {"seconds": 0.0, "checks": 0, "dollars": 0.0, "turns": 0, "wall_s": 0.0, "commits": 0,
+                      "attempt": cfg["attempt"], "ladder": cfg.get("ladder_best")}
+        self.wall_base = 0.0
+        s = self.core.models.state_of(self.core.models.load(cfg["s_key"], device="cpu"))
+        self.keys_shapes = {k: tuple(v.shape) for k, v in s.items()}
+        self.s_state = s
+        self.check_items = self._load_check()     # in this process's memory and nowhere else on the instance
+        self.staged = 0
+
+    def _load_check(self) -> list:
+        source = self.cfg["check"]
+        if "file" in source:
+            return self.core.items.load_set(source["file"])
+        seed = subprocess.run(["aws", "ssm", "get-parameter", "--name", source["seed_param"], "--with-decryption",
+                               "--query", "Parameter.Value", "--output", "text", "--region", "us-east-1"],
+                              check=True, capture_output=True, text=True).stdout.strip()
+        if not seed:
+            raise RuntimeError(f"empty seed from SSM {source['seed_param']}")
+        private = self.private / "items"
+        self.core.items.build_season(source["season"], seed, source["pool"], private)
+        items = self.core.items.load_set(private / source["set"])
+        shutil.rmtree(private)
+        return items
+
+    # --- the record ---------------------------------------------------------------------------------------
+
+    def stamp(self, row: dict) -> dict:
+        return {"run": self.cfg["run"], "attempt": self.cfg["attempt"], "goal_sha256": self.cfg["goal_sha256"],
+                "utc": utc_now(), **row}
+
+    def append(self, file: str, row: dict) -> None:
+        path = self.out / file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(self.stamp(row), ensure_ascii=False) + "\n")
+
+    def write(self, file: str, body: str) -> None:
+        path = self.out / file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(body, encoding="utf-8")
+        tmp.replace(path)
+
+    def save_meter(self) -> None:
+        self.meter["wall_s"] = self.wall_base + time.monotonic() - self.t0
+        self.write("meter.json", json.dumps(self.meter, indent=1))
+
+    def reply(self, **kw) -> dict:
+        self.save_meter()
+        return {"ok": True, "meter": self.meter, **kw}
+
+    # --- ops ----------------------------------------------------------------------------------------------
+
+    def stage(self, name: str):
+        """Take a patch from the outbox into private space, read it and validate it. Costs nothing."""
+        self.staged += 1
+        dest = take_patch(self.outbox, name, self.private / f"staged_{self.staged}", self.cfg["cap"])
+        patch = self.core.models.Patch.read(dest)
+        self.core.models.validate(patch, self.keys_shapes, self.cfg["cap"])
+        return dest, patch
+
+    def gpu_room(self) -> None:
+        free = self.core.free_gpu_gb()
+        if free < MIN_GPU_GB:
+            raise Refused("free_gpu_memory", f"{free:.1f} GB free, {MIN_GPU_GB} needed; free memory in the kernel")
+
+    def op_check(self, req: dict) -> dict:
+        if self.meter["checks"] >= self.limits["checks"]:
+            raise Refused("check_limit", f"{self.limits['checks']} calls per run")
+        _, patch = self.stage(req["patch"])
+        self.gpu_room()
+        self.meter["checks"] += 1                 # charged first: a lost read stays counted
+        self.save_meter()
+        n = self.meter["checks"]
+        t0 = time.monotonic()
+        state = self.core.models.apply(self.s_state, patch)
+        rows, totals = score_state(self.core, self.cfg, state, self.check_items)
+        write_rows(rows, self.out / "check" / str(n) / "items.parquet")
+        shown = ladder(totals["overall"], self.meter["ladder"], self.cfg["eta"])
+        self.meter["ladder"] = shown
+        self.write(f"check/{n}/totals.json", json.dumps({"totals": totals, "shown": shown,
+                                                         "state_root": self.core.models.state_root(state)}))
+        self.append("manifest.jsonl", {"kind": "check", "n": n, "patch": req["patch"]})
+        return self.reply(totals={"overall": shown, "tasks": rounded_tasks(totals["tasks"])}, checks_left=
+                          self.limits["checks"] - n, seconds=time.monotonic() - t0)
+
+    def replay(self, patch_dir: Path, tag: str, score: bool) -> dict:
+        """Fresh process. A crash there is the editor's to read, with its log in the record."""
+        result = self.private / f"replay_{tag}.json"
+        argv = [*self.cfg["python"], "-m", "infra.pg.bytegraft_scorer", "--replay", "--config", self.cfg["config"],
+                "--patch", str(patch_dir), "--result", str(result)] + (["--score"] if score else [])
+        log = self.out / "replay" / f"{tag}.log"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with open(log, "wb") as f:
+            done = subprocess.run(argv, stdout=f, stderr=subprocess.STDOUT, cwd=self.cfg["repo"], env=self.cfg["env"])
+        if done.returncode != 0:
+            raise Refused("replay_failed", f"replay exited with code {done.returncode}")
+        return json.loads(result.read_text())
+
+    def op_commit(self, req: dict) -> dict:
+        t0 = time.monotonic()
+        staged, patch = self.stage(req["patch"])
+        self.gpu_room()
+        n = self.meter["commits"] + 1
+        dest = self.out / "commits" / str(n)
+        shutil.copytree(staged, dest)
+        self.append("commits.jsonl", {"event": "intent", "n": n, "patch": req["patch"], "forecast": req["forecast"],
+                                      "reason": req["reason"], "seconds_at_call": self.meter["seconds"]})
+        try:
+            res = self.replay(dest, f"commit_{n}", score=True)
+        except Refused:
+            self.meter["seconds"] += time.monotonic() - t0
+            self.save_meter()
+            shutil.rmtree(dest)
+            raise
+        items = self.private / f"replay_commit_{n}.parquet"
+        shutil.move(items, dest / "items.parquet")
+        seconds = time.monotonic() - t0
+        self.meter["commits"] = n
+        self.meter["seconds"] += seconds
+        row = {"kind": "commit", "n": n, "patch": req["patch"], "state_root": res["state_root"], "N": res["N"],
+               "dev": res["dev"], "forecast": req["forecast"], "reason": req["reason"], "seconds": seconds,
+               "seconds_cum": self.meter["seconds"], "dollars_cum": self.meter["dollars"]}
+        self.append("manifest.jsonl", row)
+        self.append("commits.jsonl", {"event": "result", **row})
+        return self.reply(commit=n, N=res["N"], dev=res["dev"], state_root=res["state_root"], seconds=seconds)
+
+    def op_charge(self, req: dict) -> dict:
+        self.meter["seconds"] += req["seconds"]
+        return self.reply()
+
+    def op_usage(self, req: dict) -> dict:
+        row = req["row"]
+        self.append(f"explain/responses/{self.cfg['run']}.usage.jsonl", row)
+        self.meter["turns"] += 1
+        self.meter["dollars"] += row_dollars(row, self.table)
+        return self.reply()
+
+    def op_record(self, req: dict) -> dict:
+        if isinstance(req["row"], str):
+            self.write(req["file"], req["row"])
+        elif req["file"].endswith(".jsonl"):
+            self.append(req["file"], req["row"])
+        else:
+            self.write(req["file"], json.dumps(self.stamp(req["row"]), ensure_ascii=False, indent=1))
+        return {"ok": True}
+
+    def op_meter(self, req: dict) -> dict:
+        return self.reply()
+
+    def commits(self) -> list[dict]:
+        path = self.out / "manifest.jsonl"
+        if not path.exists():
+            return []
+        rows = [json.loads(x) for x in path.read_text().splitlines()]
+        return [r for r in rows if r["kind"] == "commit"]
+
+    def op_commits(self, req: dict) -> dict:
+        return {"ok": True, "commits": [{k: c[k] for k in ("n", "N", "dev", "patch")} for c in self.commits()]}
+
+    def op_resume(self, req: dict) -> dict:
+        """attempt_2 and later: take the record of the last attempt, replay the manifest, restore the counters.
+        A hash or `dev` result that differs raises: a run does not go on from a record it cannot reproduce."""
+        old = Path(self.cfg["resume_from"])
+        shutil.copytree(old, self.out, dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("status.json", "metrics.json", "job.log"))
+        prior = json.loads((old / "meter.json").read_text())
+        self.meter.update({k: prior[k] for k in ("seconds", "checks", "dollars", "turns", "commits", "ladder")})
+        self.wall_base = prior["wall_s"]
+        self.t0 = time.monotonic()
+        commits = self.commits()
+        replayed = []
+        for c in commits:
+            last = c is commits[-1]
+            patch_dir = self.out / "commits" / str(c["n"])
+            res = self.replay(patch_dir, f"resume{self.cfg['attempt']}_{c['n']}", score=last)
+            if res["state_root"] != c["state_root"]:
+                raise RuntimeError(f"replay of commit {c['n']}: hash {res['state_root']} != {c['state_root']}")
+            if last:
+                self.same_dev(c, patch_dir, res)
+            restored = self.outbox / f"commit_{c['n']}"
+            restored.mkdir(parents=True)
+            for file in ("patch.json", "patch.safetensors"):
+                shutil.copyfile(patch_dir / file, restored / file)
+            replayed.append(c["n"])
+        self.append("manifest.jsonl", {"kind": "resume", "replayed": replayed})
+        return self.reply(replayed=replayed)
+
+    def same_dev(self, commit: dict, patch_dir: Path, res: dict) -> None:
+        """Replay equality on `dev`: the same results item by item, or under FLOAT-DRIFT at least 99.9% of them."""
+        import pandas as pd
+        a = pd.read_parquet(patch_dir / "items.parquet").set_index("id")
+        tag = f"resume{self.cfg['attempt']}_{commit['n']}"
+        b = pd.read_parquet(self.private / f"replay_{tag}.parquet").set_index("id").reindex(a.index)
+        same = float(((a["generated"] == b["generated"]) & (a["correct"] == b["correct"])).mean())
+        need = 0.999 if self.cfg["float_drift"] else 1.0
+        if same < need or (not self.cfg["float_drift"] and res["dev"] != commit["dev"]):
+            raise RuntimeError(f"replay of commit {commit['n']}: {same:.4%} of dev items equal, {need:.1%} needed")
+        self.append("replay.jsonl", {"commit": commit["n"], "state_root": res["state_root"], "dev_items_equal": same})
+
+    def op_final(self, req: dict) -> dict:
+        """The last commit stands. With no commit the result is the start patch (SPEC 9.3)."""
+        commits = self.commits()
+        result = {"reason": req["reason"], "commits": len(commits), "meter": self.meter}
+        if commits:
+            last = commits[-1]
+            result.update(patch=f"commits/{last['n']}", state_root=last["state_root"], N=last["N"], dev=last["dev"])
+        else:
+            start = self.core.models.apply(self.s_state, self.core.models.Patch.read(self.cfg["start_patch"]))
+            result.update(patch="start", state_root=self.core.models.state_root(start))
+        self.close_tables()
+        self.write("result.json", json.dumps(self.stamp(result), indent=1))
+        return self.reply(result=result)
+
+    def op_close(self, req: dict) -> dict:
+        self.close_tables()
+        return self.reply()
+
+    def close_tables(self) -> None:
+        import pandas as pd
+        cells = self.out / "cells.jsonl"
+        if cells.exists():
+            pd.read_json(cells, lines=True).to_parquet(self.out / "cells.parquet")
+
+    def handle(self, req: dict) -> dict:
+        try:
+            return getattr(self, f"op_{req['op']}")(req)
+        except (Refused, self.core.models.PatchError) as e:
+            code = e.code
+            detail = e.detail if isinstance(e, Refused) else str(e)
+            return {"ok": False, "error": code, "detail": detail, "meter": self.meter}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--config", required=True)
+    ap.add_argument("--replay", action="store_true")
+    ap.add_argument("--patch")
+    ap.add_argument("--result")
+    ap.add_argument("--score", action="store_true")
+    a = ap.parse_args()
+    if a.replay:
+        replay_main(a)
+        return
+    proto = os.fdopen(os.dup(1), "w", buffering=1, encoding="utf-8")
+    os.dup2(2, 1)
+    with open(a.config) as f:
+        cfg = json.load(f)
+    scorer = Scorer(cfg)
+    proto.write(json.dumps({"ok": True, "ready": True}) + "\n")
+    for line in sys.stdin:
+        proto.write(json.dumps(scorer.handle(json.loads(line))) + "\n")
+
+
+if __name__ == "__main__":
+    main()
