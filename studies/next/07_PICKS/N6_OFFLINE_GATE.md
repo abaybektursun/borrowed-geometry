@@ -2,8 +2,8 @@
 
 **Answer.** The offline gate is green. The weight-free dry run printed `N6_DRYRUN_OK`, 78 checks, 0 failed
 (`studies/next/n6/offline_gate/dryrun.log`); after amendment A1 (§6), 83 checks, 0 failed (`dryrun_freeze1a.log`); after
-amendments A2 and A3 (§7), 99 checks, 0 failed (`dryrun_A2A3.log`); after amendment A4 (§8), 117 checks, 0 failed (`dryrun_A4.log`,
-`dryrun_summary.json`). Every gate whose quantity the banks hold was evaluated on both sides
+amendments A2 and A3 (§7), 99 checks, 0 failed (`dryrun_A2A3.log`); after amendment A4 (§8), 117 checks, 0 failed (`dryrun_A4.log`);
+after amendment A5 (§9), 136 checks, 0 failed (`dryrun_A5.log`, `dryrun_summary.json`). Every gate whose quantity the banks hold was evaluated on both sides
 at T_15, the one point N6 edits, and passed on its pass side and failed on its registered failing input
 (`studies/next/n6/offline_gate/gate_sides.json`, `GATE_SIDES_OK`). The gates the banks cannot hold (every forward-dependent gate) were
 shown on both sides in a tiny trained OLMo 3 on the CPU; that checks the code path, not the science.
@@ -105,7 +105,7 @@ D/2 against a random pick; freeze reads only the freeze half.
 | `infra/aws_pg/jobs/n6_edit.py` | the job |
 | `infra/aws_pg/jobs/n6_dryrun.py` | the dry run |
 | `studies/next/n6/diag/L1-01/{cause.md, A1_g_pole_197.tsv, metrics.json}` | L1-01's stop at G-POLE and the 197 values behind amendment A1 |
-| `infra/aws_pg/steps/next_n6_L1.json`, `next_n6_L2.json` | the step lists (L2's budget reset at freeze 1b) |
+| `infra/aws_pg/steps/next_n6_L1.json`, `next_n6_L2a.json`, `next_n6_L2b.json` | the step lists (A5: L2a, the freeze half, and L2b, the test half, replace `next_n6_L2.json`) |
 | `studies/next/n6/pairs.json` | stage-1 pairs, balance, the failing input, the poles' exemplars, the eval windows |
 | `studies/next/n6/inputs/e1_known.json` | K1's banked value, its inputs and its failing input |
 | `studies/next/n6/projection.json` | GPU-hours of L1 and L2 at three rates |
@@ -190,3 +190,29 @@ the host-device copy rate (projected in `projection_L1.json`; the job records `p
 Seven of the 99 earlier CHECK lines changed (A17's sha256, the peak-memory phases with `inst`, G-PC on the positive-control layers, the
 tiny plan's 59 edits, the stop rule's counts, two lines' wording); the other 92 are identical. `gate_sides.py` prints `GATE_SIDES_OK`,
 output equal to the committed `gate_sides.json`. pyflakes is clean on the changed files.
+
+## 9. Amendment A5 (2026-11-06, before freeze 1c)
+
+**A5 runs L2 as two launches** (spec §14 A5): L2a reads the freeze half and runs every gate; freeze 2 and G-POWER read its bank alone.
+L2b reads the test half, after freeze 2 is tagged with G-POWER passed. The split is one argument of the job (`--half freeze|test`) on one
+pairs file (`pairs_L2.json`, sha256 unchanged); `n6.plan(half=)` selects the roster. L2b checks L2a's `metrics.json` (`--against`)
+before its first gate: stage L2, half freeze, complete with nothing parked, and the same eval windows, eval tokens and pairs content
+(sha256). The banks are two directories, `banks/L2a-01/` and `banks/L2b-01/`; `n6 freeze --bank L2a` and `n6 verdict --bank L2a --bank
+L2b` read them (`n6.read_banks`), L2b's gates under the prefix `L2b:`.
+
+Both sides of every new rule, in the dry run on the amended code (`N6_DRYRUN_OK`, 136 checks, 0 failed,
+`studies/next/n6/offline_gate/dryrun_A5.log`):
+
+| rule | pass side | failing side |
+|---|---|---|
+| the split (real plan) | L2a 113 edits, L2b 99; in both only the two pair probes and the zero edit; together the 209-edit plan in its order | — |
+| the split (tiny world) | every L2a and L2b record equals the one-launch record of that edit, field by field; L2b's 13 gates pass, each failing input fails; L2a's G-PC, G-DOSE, G-SAMPLES equal the one launch's | — |
+| L2b identity | L2b against the tiny L2a passes and records L2a's four values | an L2b with another eval set stops before G-SAME (no gate, no record); an L2b against an L2a that parked stops |
+| freeze 2 on L2a | `n6 freeze --bank L2a` equals freeze on the one launch | `n6 freeze` given L2b's bank stops |
+| the verdict on both banks | `n6 verdict --bank L2a --bank L2b` (G-POWER planted to pass) equals the one launch's verdict in every field, 6 of 6 test pairs read | an L2b bank with another eval set stops; G-POWER passed with L2a alone stops; a planted failure of L2b's K3 makes every label DOES NOT COUNT |
+| G-POWER failed | the verdict on L2a alone: UNDECIDED_NO_POWER, no test pair read | — |
+| the job's CLI | both manifests pass the job's argument checks (`--half freeze`; `--half test --against` L2a-01's `metrics.json`), `--budget-min` equal to `projection_L1.json`'s job stop rules | stage L2 without `--half` stops; `--half test` without `--against` stops |
+
+The 117 earlier CHECK lines are identical. `gate_sides.py` prints `GATE_SIDES_OK`, output equal to the committed `gate_sides.json`.
+pyflakes is clean on the changed files. What the dry run cannot show: whether two L40S instances give bitwise-equal records (the three
+edits that run in both launches show it on the GPU; K1 and K2 were exact across instances before).

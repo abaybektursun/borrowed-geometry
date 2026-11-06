@@ -1,7 +1,12 @@
 """N6 job (J11, edit the young; studies/next/07_PICKS/N6_SPEC.md section 9). One O7 load at T_15 per launch.
 
-    python -m infra.aws_pg.jobs.n6_edit --stage L1|L2 --inputs <s3 prefix or dir: pairs.json, e1_known.json> --corpus <s3> \
-        --budget-min <job stop rule> --out <dir>
+    python -m infra.aws_pg.jobs.n6_edit --stage L1|L2 [--half freeze|test] [--against <L2a's metrics.json>] \
+        --inputs <s3 prefix or dir: pairs.json, e1_known.json> --corpus <s3> --budget-min <job stop rule> --out <dir>
+
+Amendment A5: L2 runs as two launches on the same pairs file. L2a (--half freeze): the positive control, its probes, the freeze pairs'
+edits, the pair probes and the zero edit, and every gate. L2b (--half test, after freeze 2 with G-POWER passed): the test pairs' edits
+and the same pair probes and zero edit; before its first gate it asserts that L2a's metrics.json (--against) is a complete freeze-half
+launch with the same pairs content, eval windows and eval tokens (sha256). The edit records are the same in both.
 
 Order (every number is written to metrics.json as it exists; a gate whose failure would make later numbers meaningless asserts):
   1. bf16, the model as E1 and the harvest loaded it: G-SAME, G-REV; K1 (E1's banked zero-replacement value, reuse_ablate.readout
@@ -212,8 +217,9 @@ class Job:
         (out / "samples").mkdir(parents=True, exist_ok=True)
         self.rec_path = out / "edits.jsonl"
         self.rec_path.write_text("")
-        self.m = {"stage": a.stage, "started_utc": utc(), "pg_git_sha": os.environ.get("PG_GIT_SHA"), "gates": {}, "measured": {},
-                  "n_done": 0, "parked": [], "complete": False, "w_eval": len(self.win), "batch": self.B, "chunk": self.C,
+        self.m = {"stage": a.stage, "half": a.half, "started_utc": utc(), "pg_git_sha": os.environ.get("PG_GIT_SHA"), "gates": {},
+                  "measured": {}, "n_done": 0, "parked": [], "complete": False, "w_eval": len(self.win), "batch": self.B, "chunk": self.C,
+                  "pairs_sha256": hashlib.sha256(json.dumps(pairs, sort_keys=True).encode()).hexdigest(),     # A5: the pairs content
                   "eval_windows_sha256": hashlib.sha256(json.dumps(self.win).encode()).hexdigest(),
                   "eval_tokens_sha256": hashlib.sha256(np.stack([tokens[w * n6.HW:(w + 1) * n6.HW].astype(np.int64)
                                                                  for w in self.win]).tobytes()).hexdigest(),
@@ -319,7 +325,7 @@ class Job:
 
     def plan_edits(self, norms, pc: dict | None):
         """The edits of this stage with delta, c and kappa; pc maps layer -> (neuron, sign) (None in L1 and in the bf16 phase)."""
-        rows = n6.plan(self.P, self.L)
+        rows = n6.plan(self.P, self.L, self.a.half)
         if self.a.stage == "L1":
             raw = set(n6.raw_example_pairs(self.P))
             rows = [r for r in rows if (r["role"] == "pair" and r["pair"] in raw and r["kind"] == "col") or
@@ -555,9 +561,23 @@ class Job:
         return recs, (torch.stack(lo), torch.stack(other))
 
     # -------------------------------------------------------------------------------------- the run
+    def same_comparison(self):
+        """Amendment A5, L2b only, before the first gate: L2a's metrics.json (--against) must be a complete freeze-half launch of
+        stage L2 with nothing parked, reading the same eval windows, eval tokens and pairs content (sha256) as this launch."""
+        prior = json.loads(pathlib.Path(self.a.against).read_text())
+        for k in n6.SAME_KEYS:
+            assert prior[k] == self.m[k], f"A5: L2b's {k} {self.m[k]} is not L2a's {prior[k]}: the two launches are not one comparison"
+        assert prior["stage"] == "L2" and prior["half"] == "freeze", f"A5: --against is stage {prior['stage']} half {prior['half']}"
+        assert prior["complete"] and not prior["parked"], f"A5: L2a is not complete ({len(prior['parked'])} edits parked): L2b does not run"
+        self.m["against"] = {"path": str(self.a.against), "pg_git_sha": prior["pg_git_sha"], "finished_utc": prior["finished_utc"],
+                             **{k: prior[k] for k in n6.SAME_KEYS}}
+        self.write()
+
     def run(self, versions: dict, snapshot: str):
         torch = self.torch
         assert self.P.get("stage") == self.a.stage, f"pairs file of stage {self.P.get('stage')} given to stage {self.a.stage}"
+        if self.a.half == "test":
+            self.same_comparison()
         want = self.reg["versions"]
         g = side(all(versions[k] == want[k] for k in want), all(versions[k] == "x" + want[k] for k in want), got=versions, want=want)
         self.gate("G_SAME", g)
@@ -664,9 +684,10 @@ class Job:
         bad = [v["edit"] for v in recs if v["kind"] != "zero" and (v["realized_rel_err"] > REAL_TOL or v["E_rel_err"] > REAL_TOL)]
         self.m["gates"]["G_NORM"] = side(not bad, False, n_edits=len(recs), bad=bad,
                                          max_E_rel_err=max(v["E_rel_err"] for v in recs if v["kind"] != "zero"))
-        if self.a.stage == "L2" and not self.m["parked"]:
+        if self.a.stage == "L2" and self.a.half != "test" and not self.m["parked"]:      # A5: the positive control is L2a's
             self.m["gates"]["G_PC"], self.m["gates"]["G_DOSE"] = pc_gates(by, self.L, n6.TIE_MULT * F)
-        self.raw_examples(by)
+        if self.a.half != "test":                                                          # A5: the raw examples are freeze pairs
+            self.raw_examples(by)
         self.m["complete"] = not self.m["parked"]
         self.m["finished_utc"] = utc()
         self.write()
@@ -744,11 +765,20 @@ def parser():
     ap.add_argument("--budget-min", type=float, required=True)
     ap.add_argument("--batch", type=int, default=4)
     ap.add_argument("--chunk", type=int, default=CHUNK)
+    ap.add_argument("--half", choices=["freeze", "test"], help="amendment A5, stage L2: freeze (L2a) or test (L2b)")
+    ap.add_argument("--against", help="A5, L2b only: L2a's metrics.json (s3 or local)")
     return ap
+
+
+def check_args(a):
+    """Amendment A5: stage L2 runs as L2a (--half freeze) and L2b (--half test --against <L2a's metrics.json>); L1 has no half."""
+    assert (a.stage == "L2") == (a.half is not None), f"stage {a.stage}, half {a.half}: L2 runs as L2a (freeze) and L2b (test), A5"
+    assert (a.half == "test") == (a.against is not None), "A5: --against (L2a's metrics.json) is given to L2b and only to L2b"
 
 
 def main(argv=None):
     a = parser().parse_args(argv)
+    check_args(a)
     out = pathlib.Path(a.out) / "n6"
     out.mkdir(parents=True, exist_ok=True)
     from infra.pg.diff_harvest import hf_online_setup
@@ -756,11 +786,13 @@ def main(argv=None):
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
     import torch
     assert torch.cuda.is_available(), "no CUDA on this instance"
-    from infra.aws_pg.jobs.neurons_harvest import download, fetch_corpus
+    from infra.aws_pg.jobs.neurons_harvest import download, fetch, fetch_corpus
     from infra.pg import neurons_corpus as NC
     from infra.pg import neurons_harvest as NH
     reg = registry()
     pairs, e1 = fetch_inputs(a.inputs, reg["input_sha"][a.stage])
+    if a.against is not None:
+        a.against = str(fetch(a.against, "n6_inputs/L2a_metrics.json"))
     need = len(pairs["eval_windows"]) * (n6.HW + 1) * n6.HIDDEN * 4 + HOST_MARGIN     # amendment A4: the kept residual, fp32
     avail = host_mem_available()
     assert avail >= need, f"host memory: {avail / 2 ** 30:.1f} GiB available, the kept residual needs {need / 2 ** 30:.1f} GiB"
@@ -777,7 +809,8 @@ def main(argv=None):
     job.m.update(download=rec, load_s=round(time.time() - t0, 1), versions=versions,
                  host_mem={"available_gib_at_start": round(avail / 2 ** 30, 2), "needed_gib": round(need / 2 ** 30, 2)})
     job.run(versions, sha)
-    print("N6_JOB_OK", json.dumps({"stage": a.stage, "n_done": job.m["n_done"], "parked": len(job.m["parked"])}), flush=True)
+    print("N6_JOB_OK", json.dumps({"stage": a.stage, "half": a.half, "n_done": job.m["n_done"], "parked": len(job.m["parked"])}),
+          flush=True)
 
 
 if __name__ == "__main__":

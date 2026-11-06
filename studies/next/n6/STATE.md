@@ -1,61 +1,98 @@
-# N6 state, 2026-11-06T17:30Z
+# N6 state, 2026-11-06T18:00Z
 
-**A4 is written, the dry run is green (`N6_DRYRUN_OK`, 117 checks), freeze 1b is tagged (`n6-freeze-1b` on `eba7035cb`), and L2 is
-not launched: the head launches it after N13's S4 is on the GPUs.** L2 is now projected at 35.20 GPU-h center and 44.01 high
-($78.86 / $98.57 at $2.24 per hour), 7.9 times A3's 4.47 GPU-h, because 1,024 eval windows multiply every edit's cost by 10.67
-(`projection_L1.json`). §9.6's rule (high above 12 GPU-h) fires; A4 is the head's decision under it, and this cost is for the launch call.
+**A5 is written, the dry run is green (`N6_DRYRUN_OK`, 136 checks), freeze 1c is the tag `n6-freeze-1c`, and nothing is launched: the
+head launches L2a when a GPU slot is free after N13's S4.** L2 now runs as two launches. L2a (the freeze half and every gate) projects
+at 19.05 GPU-h center and 23.82 high ($42.68 / $53.35 at $2.24 per hour); its records decide freeze 2 and G-POWER. L2b (the test half)
+projects at 18.24 / 22.80 GPU-h ($40.86 / $51.07) and is launched only after `n6-freeze-2` with G-POWER passed. If G-POWER fails, the
+study ends as UNDECIDED_NO_POWER at L2a's cost (`projection_L1.json` → `L2a`, `L2b`, `A5_sum`; spec §14 A5).
 
 | item | state |
 |---|---|
-| freeze 1, 1a, 1b | `n6-freeze-1` on `743d22324`; `n6-freeze-1a` on `e5c5f21f2`; `n6-freeze-1b` (tag object `4cc2251e0`) on `eba7035cb` (`eba7035cbfd874c433274f09b720ea0b4ff6989a`), 2026-11-06T17:28:17Z |
+| freeze 1, 1a, 1b | `n6-freeze-1` on `743d22324`; `n6-freeze-1a` on `e5c5f21f2`; `n6-freeze-1b` on `eba7035cb` |
+| freeze 1c | `n6-freeze-1c`, after A5 (tag, commit and time in spec §0) |
 | L1-01, L1-02 | L1-01 DOES NOT COUNT (G-POLE at the old bar); L1-02 complete, banks in `banks/L1-02/` |
-| A2, A3 | G-ZN, G-CACHE tolerances; the split 24 test / 21 freeze (spec §14) |
-| A4 part 1 | G-RES passes when F_eps ≤ min(1e-6, q10 / 50); L1-02 preview passes at 50 (F_eps / bound 0.568), failed at 100 (1.136); set after the preview, said so; a floor at 0.05 × q10 fails (planted) |
-| A4 part 2 | 1,024 eval windows (`n6.eval_windows(1024)`, 10,045–24,663, list sha256 `5822191…`); G-POWER at freeze 2 (τ_s ≤ 0.5 × median \|D_col\| over the freeze pairs, else UNDECIDED_NO_POWER, test half unread); positive control in layers 0, 4, …, 28, G-PC and G-DOSE at 6 of 8 (chance 0.145) |
-| A4 consequences in the job | G-INST's E⁺ from its own pass over L1's 96 windows; the kept residual (34.4 GB) in host memory, chunks of 96 windows on the GPU; host memory asserted at start (≥ 40.0 GiB) |
-| G-POWER room | L1 preview 1.42 at 96 windows (fails); 0.435 at 1,024 if \|D_col\| held (passes; optimistic) (`diag/L1-02/a4_preview.json`) |
-| dry run | `N6_DRYRUN_OK` 117 checks, 0 failed (`offline_gate/dryrun_A4.log`); rerun on `eba7035cb` before the tag, CHECK lines identical |
-| L2 inputs | `INPUT_SHA["L2"]`: `pairs_L2.json` `7e3a9948…` (only the eval set changed from A3's `2d206ffc…`), `e1_known.json` `79da230c…` |
-| L2 manifest | `infra/aws_pg/steps/next_n6_L2.json`, job stop rule `--budget-min 3089`; hard kill `--budget-min 3433` |
-| S3 | nothing uploaded for L2; `results/next_n6/inputs_L2/` and `L2-01/` not written |
+| A2, A3, A4 | G-ZN, G-CACHE tolerances; the split 24 test / 21 freeze; G-RES at the factor 50, 1,024 eval windows, G-POWER at freeze 2, the positive control in 8 layers (spec §14) |
+| A5 | L2 as two launches: `--half freeze` (L2a) and `--half test` (L2b) on one pairs file; L2b checks L2a's `metrics.json` (`--against`) before its first gate: stage L2, half freeze, complete with nothing parked, same eval windows, eval tokens and pairs content (sha256) |
+| banks | `banks/L2a-01/`, `banks/L2b-01/`, each as the job writes it; `n6 freeze --bank L2a`; `n6 verdict --bank L2a --bank L2b` (`n6.read_banks`; L2b's gates under `L2b:`) |
+| dry run | `N6_DRYRUN_OK` 136 checks, 0 failed (`offline_gate/dryrun_A5.log`); the 117 A4 CHECK lines identical; 19 added |
+| L2 inputs | unchanged: `INPUT_SHA["L2"]`, `pairs_L2.json` `7e3a9948…`, `e1_known.json` `79da230c…` |
+| L2a manifest | `infra/aws_pg/steps/next_n6_L2a.json`, job stop rule `--budget-min 1672`; hard kill `--budget-min 1858` |
+| L2b manifest | `infra/aws_pg/steps/next_n6_L2b.json`, `--against` L2a-01's `metrics.json`, job stop rule `--budget-min 1601`; hard kill `--budget-min 1779` |
+| A4's one-launch manifest | `next_n6_L2.json` removed (kept at `n6-freeze-1b`) |
+| S3 | nothing uploaded for L2; `results/next_n6/inputs_L2/`, `L2a-01/`, `L2b-01/` not written |
 
-## The L2 projection (`projection_L1.json`)
+## The two launches (`projection_L1.json`, A4's model at L1-02's 29.01 TFLOP/s)
 
-- 209 edits: 24 positive control (8 layers × col, rand, col_half), 2 positive-control probes (layers 0, 31), 180 pair edits (45 pairs ×
-  early, late × col, rand), 2 pair probes, 1 zero edit.
-- Seconds: edits 121,345 (FLOPs at L1-02's 29.01 TFLOP/s); window-dependent non-edit 4,290 (L1's 402 × 10.67); fixed 604; G-INST pass 113;
-  host-device copies 384 (2,303 GB at an assumed 6 GB/s). **Center 35.20 GPU-h, high 44.01 GPU-h; $78.86 / $98.57; hard kill 3,433 min
-  (57.2 h); job stop rule 3,089 min.**
-- GPU peak per phase (GiB, projected at L1-02's measured): load_K1 13.94, K2 18.195, G_POLE 15.384, bf16_probes 16.664, cast 27.96, K3
-  31.023, pass1 31.024, inst 31.024, pass2 31.024, progression ≤ 36.201 (38.9 GB of 48 GB). Host: 36.3 GiB of 64 GiB (g6e.2xlarge).
-- Other eval-set sizes, same model and roster (center / high GPU-h; G-POWER preview ratio with \|D_col\| held, bar 0.5): 256 windows
-  8.95 / 11.19 (0.87); 512 17.70 / 22.13 (0.615); 774 26.66 / 33.32 (0.500); 1,024 35.20 / 44.01 (0.435).
+| launch | edits | center GPU-h | high GPU-h | $ at $2.24 (center / high) | high at $3.00424 (g6e.4xlarge) | hard kill | job stop rule |
+|---|---|---|---|---|---|---|---|
+| L2a (freeze) | 113: PC 24, PC probes 2, freeze pairs 84, pair probes 2, zero 1 | 19.054 | 23.818 | 42.68 / 53.35 | 71.56 | 1,858 min | 1,672 min |
+| L2b (test) | 99: test pairs 96, the same pair probes 2 and zero 1 | 18.239 | 22.799 | 40.86 / 51.07 | 68.49 | 1,779 min | 1,601 min |
+| sum | 212 | 37.293 | 46.617 | 83.54 / 104.42 | — | — | — |
+
+- The sum is A4's one launch (35.204 / 44.005) plus one more setup (1.498 GPU-h center: fixed 604 s, window part 4,290 s, G-INST pass
+  113 s, residual copies 384 s) plus the three edits that run in both launches (0.591 GPU-h center: `P005_late_probe`, `P005_late_zero`
+  at layer 1, `P015_late_probe` at layer 30). They run in L2b because the head listed G-EPS and G-ZN among L2b's gates, and those gates
+  read the fp32 pair probes and the zero edit. Dropping them from L2b saves 0.591 / 0.739 GPU-h and drops those two gates from L2b; the
+  head's call, not taken.
+- GPU and host memory per phase as A4 projected (each launch runs the same phases; L2b edits fewer poles, so its exemplar log-probabilities
+  take less host memory).
 
 ## Not verified (said plainly)
 
-- The host-device copy rate (6 GB/s assumed); MemAvailable at start on the instance (the job asserts ≥ 40.0 GiB and stops in seconds if
-  not); the chunked progression's GPU peak (projected ≤ 36.201 GiB; the job records it).
-- Base pass 2's time (taken equal to pass 1) and the bf16 probe passes (FLOPs at 4 × the edit rate); both scale by 10.67.
-- G-POWER at 1,024 windows: the 0.435 preview holds \|D_col\| at its noisy 96-window value; smaller true contrasts would raise the ratio.
+- From A4: the host-device copy rate (6 GB/s assumed); MemAvailable at start (the job asserts ≥ 40.0 GiB); the chunked progression's GPU
+  peak (projected ≤ 36.201 GiB); base pass 2's time and the bf16 probe passes (both scaled by 10.67); G-POWER at 1,024 windows (the 0.435
+  preview holds \|D_col\| at its 96-window value).
+- New with A5: whether two L40S instances give bitwise-equal records (the three edits in both launches show it on the GPU; K1 and K2 were
+  exact across instances before). L2b's budget is projected from L1-02's rate; L2a measures the rate at 1,024 windows first. L2b's
+  launch condition (freeze 2 tagged with G-POWER passed) is a runbook step, not a check in the job.
 
-## L2 launch (the head's; not run)
+## L2a launch now (the head's; not run)
 
 ```
 B=s3://pg-lineage-769063704696
 P="--profile fuelos --region us-east-1"
-# 1. both prefixes hold no object version and no delete marker
+# 1. the three prefixes hold no object version and no delete marker
 aws s3api list-object-versions --bucket pg-lineage-769063704696 --prefix results/next_n6/inputs_L2/ $P
-aws s3api list-object-versions --bucket pg-lineage-769063704696 --prefix results/next_n6/L2-01/ $P
-# 2. upload (from the worktree at n6-freeze-1b or a later commit with the same three files)
+aws s3api list-object-versions --bucket pg-lineage-769063704696 --prefix results/next_n6/L2a-01/ $P
+aws s3api list-object-versions --bucket pg-lineage-769063704696 --prefix results/next_n6/L2b-01/ $P
+# 2. upload (from the worktree at n6-freeze-1c or a later commit with the same files)
 aws s3 cp studies/next/n6/pairs_L2.json $B/results/next_n6/inputs_L2/pairs_L2.json $P
 aws s3 cp studies/next/n6/inputs/e1_known.json $B/results/next_n6/inputs_L2/e1_known.json $P
-aws s3 cp infra/aws_pg/steps/next_n6_L2.json $B/results/next_n6/L2-01/steps.json $P
-# 3. download back; sha256 must be 7e3a99480b3a2b939ca6eb0a8ae6fe43ee0e8bad22bee302c1a37ca1e4e1755b (pairs_L2.json) and
-#    79da230cc099e6981dad1df00bee7c46dfd3b6e890cb9ca7e9a174937e27db61 (e1_known.json); steps.json byte-equal to next_n6_L2.json
-# 4. launch: hard kill 3,433 min; the job's stop rule (in steps.json) 3,089 min
-./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 $B/results/next_n6/L2-01/steps.json" \
-    --no-weights --type g6e.2xlarge,g6e.4xlarge --s3-prefix results/next_n6/L2-01 --budget-min 3433 --json --detach
+aws s3 cp infra/aws_pg/steps/next_n6_L2a.json $B/results/next_n6/L2a-01/steps.json $P
+# 3. download back and compare
+aws s3 cp $B/results/next_n6/inputs_L2/pairs_L2.json - $P | shasum -a 256    # 7e3a99480b3a2b939ca6eb0a8ae6fe43ee0e8bad22bee302c1a37ca1e4e1755b
+aws s3 cp $B/results/next_n6/inputs_L2/e1_known.json - $P | shasum -a 256    # 79da230cc099e6981dad1df00bee7c46dfd3b6e890cb9ca7e9a174937e27db61
+aws s3 cp $B/results/next_n6/L2a-01/steps.json - $P | cmp - infra/aws_pg/steps/next_n6_L2a.json
+# 4. launch: hard kill 1,858 min; the job's stop rule (in steps.json) 1,672 min
+./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 $B/results/next_n6/L2a-01/steps.json" \
+    --no-weights --type g6e.2xlarge,g6e.4xlarge --s3-prefix results/next_n6/L2a-01 --budget-min 1858 --json --detach
 ```
 The capacity rule (every 180 s for six tries, then every 600 s); watch `metrics.json`, `pipeline_status.json`, `STATUS` every 120 s.
-First reads: G-SAME, K1, K2, G-POLE, `host_mem`, `w_eval` 1,024, `eval_windows_sha256` = `5822191…`, G-INST, `peak_mem_gib`, then
-`measured.sec_per_edit_layer_unit` (projected about 34 s at 1,024 windows). After L2: freeze 2 reads G-POWER and G-RES before any test pair.
+First reads: `half` freeze, G-SAME, K1, K2, G-POLE, `host_mem`, `w_eval` 1,024, `eval_windows_sha256` = `5822191…`, `pairs_sha256`, G-INST,
+`peak_mem_gib`, then `measured.sec_per_edit_layer_unit` (projected about 34 s at 1,024 windows).
+
+After L2a: pull `metrics.json`, `edits.jsonl`, `colnorms.npy`, `energies.npy`, `g_pole.npz`, `samples/` from
+`$B/results/next_n6/L2a-01/out/edit/n6/` to `studies/next/n6/banks/L2a-01/`; open the freeze pairs' raw rows and the PC rows; then
+```
+PYTHONPATH=. python3 -m infra.pg.n6 freeze --bank studies/next/n6/banks/L2a-01 --pairs studies/next/n6/pairs_L2.json \
+    --out studies/next/n6/thresholds.json
+```
+The DISCOVERY numbers and the prediction for the test half go in the journal; commit; tag `n6-freeze-2`. If `G_POWER.pass` is false, L2b
+is not launched and the verdict runs on L2a alone (`n6 verdict --bank studies/next/n6/banks/L2a-01 ...`: UNDECIDED_NO_POWER).
+
+## L2b launch after `n6-freeze-2` with G-POWER passed (the head's; not run)
+
+```
+aws s3api list-object-versions --bucket pg-lineage-769063704696 --prefix results/next_n6/L2b-01/ $P    # empty
+aws s3 cp infra/aws_pg/steps/next_n6_L2b.json $B/results/next_n6/L2b-01/steps.json $P
+aws s3 cp $B/results/next_n6/L2b-01/steps.json - $P | cmp - infra/aws_pg/steps/next_n6_L2b.json
+# L2a's record must be at $B/results/next_n6/L2a-01/out/edit/n6/metrics.json with complete true; the job reads it (--against)
+./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 $B/results/next_n6/L2b-01/steps.json" \
+    --no-weights --type g6e.2xlarge,g6e.4xlarge --s3-prefix results/next_n6/L2b-01 --budget-min 1779 --json --detach
+```
+First reads: `against` (L2a's four values, equal to L2b's), `half` test, then the gates as for L2a. After L2b: pull to
+`studies/next/n6/banks/L2b-01/`, then
+```
+PYTHONPATH=. python3 -m infra.pg.n6 verdict --bank studies/next/n6/banks/L2a-01 --bank studies/next/n6/banks/L2b-01 \
+    --pairs studies/next/n6/pairs_L2.json --thresholds studies/next/n6/thresholds.json --out studies/next/n6/verdict_n6.json
+```

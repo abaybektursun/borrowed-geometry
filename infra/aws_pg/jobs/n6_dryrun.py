@@ -17,6 +17,7 @@ import hashlib
 import json
 import math
 import pathlib
+import shlex
 import types
 
 import numpy as np
@@ -156,6 +157,20 @@ def part_a(pairs_path: pathlib.Path):
     p6 = sum(math.comb(8, k_) for k_ in range(6, 9)) / 2 ** 8
     check("A21 A4: G-PC needs 6 of 8 layers; P(X >= 6 | n = 8, p = 0.5) = 37/256 = 0.1445", n6.PC_MIN == 6 and
           len(n6.pc_layers()) == 8 and abs(p6 - 37 / 256) < 1e-15 and round(p6, 3) == 0.145, p6)
+    pa, pb = n6.plan(committed, half="freeze"), n6.plan(committed, half="test")
+    na, nb = [e["edit"] for e in pa], [e["edit"] for e in pb]
+    ra = {r_: sum(e["role"] == r_ for e in pa) for r_ in ("pc", "probe_pc", "pair", "probe_pair", "zero")}
+    rb = {r_: sum(e["role"] == r_ for e in pb) for r_ in ("pc", "probe_pc", "pair", "probe_pair", "zero")}
+    both = sorted(set(na) & set(nb))
+    check("A22 A5: the L2 plan split by half. L2a (freeze) 113 edits: the positive control 24, its probes 2, the 21 freeze pairs' col "
+          "and rand 84, the two pair probes and the zero edit; L2b (test) 99 edits: the 24 test pairs' col and rand 96 and the same "
+          "pair probes and zero edit; together the 209-edit plan in its order; in both only those 3; every test-pair edit in L2b only",
+          len(pa) == 113 and len(pb) == 99 and ra == {"pc": 24, "probe_pc": 2, "pair": 84, "probe_pair": 2, "zero": 1} and
+          rb == {"pc": 0, "probe_pc": 0, "pair": 96, "probe_pair": 2, "zero": 1} and set(na) | set(nb) == {e["edit"] for e in pl} and
+          [e["edit"] for e in pl if e["edit"] in set(na) | set(nb)] == [e["edit"] for e in pl] and
+          both == sorted(e["edit"] for e in pl if e["role"] in ("probe_pair", "zero")) and
+          all((e["half"] == "test") == (e["edit"] in nb) for e in pl if e["role"] == "pair") and
+          [e for e in pa if e["edit"] in both] == [e for e in pb if e["edit"] in both], (len(pa), len(pb), both))
     s = np.array([0, 1, 0, 1])
     check("A12 pair-stratified Spearman = 1 - 2f (f = share of pairs whose earlier member has the larger value)",
           abs(n6.stratified_spearman([1, 5, 2, 9], [3.0, 1.0, 2.0, 4.0], s) - 0.0) < 1e-12 and
@@ -314,9 +329,9 @@ def plant_pole(P, v):
     return Pv
 
 
-def make_job(out, model, tokens, P, e1, reg, stage="L2", budget=1e9, chunk=2):
+def make_job(out, model, tokens, P, e1, reg, stage="L2", budget=1e9, chunk=2, half=None, against=None):
     from infra.aws_pg.jobs import n6_edit as J
-    a = types.SimpleNamespace(stage=stage, budget_min=budget, batch=2, chunk=chunk)
+    a = types.SimpleNamespace(stage=stage, budget_min=budget, batch=2, chunk=chunk, half=half, against=against)
     return J.Job(a, model, None, tokens, P, e1, out, "cpu", lambda ids: " ".join(str(int(i)) for i in ids), reg)
 
 
@@ -551,7 +566,126 @@ def part_b(out: pathlib.Path):
               gp3["need"] == 6 and not gp3["failing_input"]["pass"], (gp3["n_col_gt_rand"], gp3["failing_input_swapped"]))
         check(f"B A4 G_DOSE planted: full > half in {k_ok} of 8 {'passes' if ok else 'fails'}",
               gd3["pass"] == ok and gd3["n_full_gt_half"] == k_ok, gd3["n_full_gt_half"])
+    split_a5(out, model0, tokens, P, e1, reg, vers, recs, m)
     return P, recs, m
+
+
+def split_a5(out, model0, tokens, P, e1, reg, vers, recs, m):
+    """Amendment A5: L2 as two launches. A tiny L2a (half freeze), freeze 2 from its bank alone, a tiny L2b (half test) checked
+    against L2a's metrics.json, the verdict reading both banks through the CLI; each against the single launch (`full`, the same
+    chunk and batch); then the planted failures: an L2b with another eval set, an incomplete L2a, the wrong banks."""
+    import shutil
+    from infra.aws_pg.jobs import n6_edit as J
+    keys = ("dL", "dL_win", "R", "E_plus", "realized_sq", "kl_eff", "dl_eff", "top5", "bitwise_equal_base", "hook_calls", "n_ex", "c",
+            "kappa", "delta_norm", "E_plus_pass1")
+    full = {r["edit"]: r for r in recs}
+    ja = make_job(out / "L2a", copy.deepcopy(model0), tokens, P, e1, reg, half="freeze")
+    ja.run(vers, "tiny")
+    jb = make_job(out / "L2b", copy.deepcopy(model0), tokens, P, e1, reg, half="test", against=str(out / "L2a" / "metrics.json"))
+    jb.run(vers, "tiny")
+    ma, mb = (json.loads((out / x / "metrics.json").read_text()) for x in ("L2a", "L2b"))
+    ra, rb = ([json.loads(x) for x in open(out / d / "edits.jsonl")] for d in ("L2a", "L2b"))
+    check("B A5 L2a and L2b run their halves of the plan (n6.plan with half), in plan order; together every edit of the single launch",
+          [r["edit"] for r in ra] == [e["edit"] for e in n6.plan(P, 6, "freeze")] and
+          [r["edit"] for r in rb] == [e["edit"] for e in n6.plan(P, 6, "test")] and
+          {r["edit"] for r in ra} | {r["edit"] for r in rb} == set(full) and ma["complete"] and mb["complete"], (len(ra), len(rb), len(full)))
+    check("B A5 every L2a and L2b record equals the single launch's record of the same edit, field by field (dL, per-window dL, R, E+, "
+          "KL, top-5 tokens, c, kappa, the bitwise flag, hook calls); the record format is unchanged (same keys)",
+          all(r[k] == full[r["edit"]][k] for r in ra + rb for k in keys) and all(sorted(r) == sorted(full[r["edit"]]) for r in ra + rb),
+          len(ra) + len(rb))
+    ga, gb = ma["gates"], mb["gates"]
+    l2b_gates = ("G_SAME", "G_REV", "K1", "K2", "G_POLE", "G_FP32", "K3", "G_INST", "G_ID", "G_CACHE", "G_EPS", "G_ZN", "G_NORM")
+    check("B A5 L2b re-runs the 13 gates that do not depend on the half, each passes and its failing input fails; G-EPS reads the two "
+          "pair probes; no G-PC, G-DOSE, G-SAMPLES, no positive-control or freeze-pair record in L2b",
+          sorted(gb) == sorted(l2b_gates) and all(gb[k]["pass"] and not gb[k]["failing_input"]["pass"] for k in l2b_gates) and
+          len(gb["G_EPS"]["fp32"]) == 2 and not [r for r in rb if r["role"] in ("pc", "probe_pc") or r.get("half") == "freeze"
+                                                 and r["role"] == "pair"], sorted(gb))
+    check("B A5 L2a holds every gate of L2, G-PC, G-DOSE and G-SAMPLES equal to the single launch's; G-EPS reads the four probes",
+          sorted(ga) == sorted(m["gates"]) and all(ga[k] == m["gates"][k] for k in ("G_PC", "G_DOSE", "G_SAMPLES")) and
+          len(ga["G_EPS"]["fp32"]) == 4 and (out / "L2a" / "samples" / "raw_examples.jsonl").read_text() ==
+          (out / "full" / "samples" / "raw_examples.jsonl").read_text(), sorted(ga))
+    check("B A5 L2b's metrics record L2a's eval windows, eval tokens and pairs content (sha256) beside its own, equal; halves recorded",
+          ma["half"] == "freeze" and mb["half"] == "test" and all(mb["against"][k] == ma[k] == mb[k] for k in n6.SAME_KEYS) and
+          mb["against"]["path"] == str(out / "L2a" / "metrics.json"), {k: str(mb[k])[:12] for k in n6.SAME_KEYS})
+    # ---- freeze 2 from L2a alone, then the verdict on both banks, through the CLI the head runs
+    pp = out / "pairs_tiny.json"
+    pp.write_text(json.dumps(P))
+    n6.main(["freeze", "--bank", str(out / "L2a"), "--pairs", str(pp), "--out", str(out / "th.json")])
+    th = json.loads((out / "th.json").read_text())
+    th_full = n6.freeze(P, recs, m["gates"])
+    check("B A5 freeze 2 from L2a's bank alone (n6 freeze --bank L2a) equals freeze on the single launch's records and gates",
+          json.dumps(th, sort_keys=True) == json.dumps(json.loads(json.dumps(th_full)), sort_keys=True),
+          (th["tau_eps"], th["tau_s"], th["G_POWER"]["ratio"]))
+    thp = {**th, "G_POWER": {**th["G_POWER"], "pass": True}}            # planted pass, so that the test half is read
+    (out / "th_pass.json").write_text(json.dumps(thp))
+    n6.main(["verdict", "--bank", str(out / "L2a"), "--bank", str(out / "L2b"), "--pairs", str(pp), "--thresholds",
+             str(out / "th_pass.json"), "--out", str(out / "v.json")])
+    v = json.loads((out / "v.json").read_text())
+    v_full = json.loads(json.dumps(n6.verdict(P, recs, m["gates"], thp)))
+    n_test = sum(q["half"] == "test" for q in P["pairs"])
+    check("B A5 the verdict on both banks (n6 verdict --bank L2a --bank L2b, G-POWER planted to pass) reads every test pair and equals "
+          "the single launch's verdict, every field", v == v_full and v["n_test_read"] == n_test and not v["parked"],
+          (v["headline"], v["n_test_read"], v["failed_gates"]))
+    rec2, g2 = n6.read_banks([out / "L2a", out / "L2b"], ("freeze", "test"))
+    g2["L2b:K3"] = {**g2["L2b:K3"], "pass": False}
+    v2 = n6.verdict(P, rec2, g2, thp)
+    check("B A5 the verdict reads L2b's gates: a planted failure of L2b's K3 makes every label DOES NOT COUNT ('L2b:K3' listed)",
+          "L2b:K3" in v2["failed_gates"] and all(v2[h]["label"] == "DOES NOT COUNT" for h in ("H_age", "H_adj", "H_eff")), v2["failed_gates"])
+    thf = {**th, "G_POWER": {**th["G_POWER"], "pass": False}}
+    (out / "th_fail.json").write_text(json.dumps(thf))
+    n6.main(["verdict", "--bank", str(out / "L2a"), "--pairs", str(pp), "--thresholds", str(out / "th_fail.json"), "--out",
+             str(out / "v_fail.json")])
+    vf = json.loads((out / "v_fail.json").read_text())
+    check("B A5 G-POWER failed: the verdict on L2a alone is UNDECIDED_NO_POWER with no test pair read (L2b is never launched)",
+          all(vf[h].get("realized", vf[h]["label"]) == "UNDECIDED_NO_POWER" for h in ("H_age", "H_adj", "H_eff")) and
+          vf["n_test_read"] == 0,
+          vf["headline"])
+    # ---- planted failures
+    Palt = {**copy.deepcopy(P), "eval_windows": [40, 44, 48, 54]}
+    expect_assert("B A5 planted: an L2b whose eval set differs from L2a's (window 52 replaced by 54) stops before its first gate",
+                  lambda: make_job(out / "L2b_alt", copy.deepcopy(model0), tokens, Palt, e1, reg, half="test",
+                                   against=str(out / "L2a" / "metrics.json")).run(vers, "tiny"), "not one comparison")
+    check("B A5 planted: that L2b wrote no gate and no record (it stopped before G-SAME)",
+          not (out / "L2b_alt" / "metrics.json").exists() and (out / "L2b_alt" / "edits.jsonl").read_text() == "")
+    shutil.copytree(out / "L2b", out / "L2b_planted")
+    mp = json.loads((out / "L2b_planted" / "metrics.json").read_text())
+    mp["eval_windows_sha256"] = hashlib.sha256(json.dumps(Palt["eval_windows"]).encode()).hexdigest()
+    (out / "L2b_planted" / "metrics.json").write_text(json.dumps(mp))
+    expect_assert("B A5 planted: the verdict given an L2b bank whose eval windows differ from L2a's stops",
+                  lambda: n6.main(["verdict", "--bank", str(out / "L2a"), "--bank", str(out / "L2b_planted"), "--pairs", str(pp),
+                                   "--thresholds", str(out / "th_pass.json"), "--out", str(out / "v_planted.json")]), "not one comparison")
+    mi = {**ma, "complete": False, "parked": ["P011_early_col"]}
+    (out / "L2a_incomplete.json").write_text(json.dumps(mi))
+    expect_assert("B A5 planted: an L2b against an L2a that parked edits stops", lambda: make_job(
+        out / "L2b_inc", copy.deepcopy(model0), tokens, P, e1, reg, half="test", against=str(out / "L2a_incomplete.json")).run(vers, "tiny"),
+        "L2b does not run")
+    expect_assert("B A5 planted: n6 freeze given L2b's bank stops (freeze reads L2a only)",
+                  lambda: n6.main(["freeze", "--bank", str(out / "L2a"), "--bank", str(out / "L2b"), "--pairs", str(pp), "--out",
+                                   str(out / "th_x.json")]), "this step reads ['freeze']")
+    expect_assert("B A5 planted: the verdict with G-POWER passed and L2a alone stops (L2b's bank is needed)",
+                  lambda: n6.main(["verdict", "--bank", str(out / "L2a"), "--pairs", str(pp), "--thresholds", str(out / "th_pass.json"),
+                                   "--out", str(out / "v_x.json")]), "this step reads ['freeze', 'test']")
+    proj = json.loads(pathlib.Path("studies/next/n6/projection_L1.json").read_text())
+    want = {"next_n6_L2a.json": ("freeze", None, proj["L2a"]["job_budget_min"]),
+            "next_n6_L2b.json": ("test", "s3://pg-lineage-769063704696/results/next_n6/L2a-01/out/edit/n6/metrics.json",
+                                 proj["L2b"]["job_budget_min"])}
+    got = {}
+    for f in want:
+        st = json.loads((pathlib.Path("infra/aws_pg/steps") / f).read_text())
+        a_ = J.parser().parse_args(shlex.split(st[0]["args"]) + ["--out", "x"])
+        J.check_args(a_)
+        got[f] = (a_.half, a_.against, a_.budget_min)
+        assert len(st) == 1 and st[0]["module"] == "infra.aws_pg.jobs.n6_edit" and a_.stage == "L2" and \
+            a_.inputs == "s3://pg-lineage-769063704696/results/next_n6/inputs_L2", st
+    check("B A5 the manifests pass the job's argument checks: next_n6_L2a.json --half freeze, no --against, --budget-min = "
+          "projection_L1.json L2a's job stop rule; next_n6_L2b.json --half test, --against L2a-01's metrics.json, L2b's job stop rule; "
+          "both stage L2 on inputs_L2", got == want, got)
+    expect_assert("B A5 planted: the job's CLI refuses stage L2 without --half",
+                  lambda: (J.main(["--out", str(out / "cli"), "--stage", "L2", "--inputs", "x", "--corpus", "x", "--budget-min", "1"])),
+                  "L2 runs as L2a (freeze) and L2b (test)")
+    expect_assert("B A5 planted: the job's CLI refuses --half test without --against",
+                  lambda: (J.main(["--out", str(out / "cli"), "--stage", "L2", "--half", "test", "--inputs", "x", "--corpus", "x",
+                                   "--budget-min", "1"])), "given to L2b and only to L2b")
 
 
 # ------------------------------------------------------------------------------------------ part C: freeze and verdict

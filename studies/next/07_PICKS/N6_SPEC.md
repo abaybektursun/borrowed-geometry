@@ -8,9 +8,11 @@ density (caliper 0.50). On these pairs the critic's statistic, with each pair as
 (`studies/next/n6/pairs.json` → `balance`). The column norms and the activation energies on the eval text are not banked; L1 (0.29–0.67
 GPU-h) measures them with the known numbers and the ten raw examples, and the final pairs are matched on them offline before L2
 (3.05–7.28 GPU-h) spends. Every corpus loss is read from an fp32 forward, so the rounding floor is measured, not assumed. The weight-free
-dry run printed `N6_DRYRUN_OK` (78 checks, 0 failed; 83 after amendment A1, 99 after A2 and A3, 117 after A4, §14), and every gate whose quantity the banks hold passes on its pass side and fails
+dry run printed `N6_DRYRUN_OK` (78 checks, 0 failed; 83 after amendment A1, 99 after A2 and A3, 117 after A4, 136 after A5, §14), and every gate whose quantity the banks hold passes on its pass side and fails
 on its registered failing input (`N6_OFFLINE_GATE.md`). After amendment A4 (1,024 eval windows, the positive control in 8 layers) L2 is
-projected at 35.20 GPU-h center and 44.01 high from L1-02's measured rate (`studies/next/n6/projection_L1.json`; §14 A4).
+projected at 35.20 GPU-h center and 44.01 high from L1-02's measured rate (`studies/next/n6/projection_L1.json`; §14 A4). After
+amendment A5 L2 runs as two launches: L2a on the freeze half with every gate (19.05 / 23.82 GPU-h), whose records decide freeze 2 and
+the power gate, and L2b on the test half (18.24 / 22.80 GPU-h), launched only if the power gate passes (§14 A5).
 
 Written 2026-11-06 by an Opus worker in worktree `interp_research-n6`, branch `n6` (from `clean-neurons` at `3b6e1d34d`). No
 model was run, no weights were downloaded, nothing was launched. Network reads: S3 read-only (six small JSON files and one zip
@@ -22,7 +24,7 @@ directory read by byte range, §0.2); three web searches and one full-text read 
 
 | field | value |
 |---|---|
-| status | FROZEN at freeze 1. The head's review (2026-11-06 15:10Z) accepted the four design calls as written; nothing in the draft changed. No GPU number exists at the tag. L1-01 stopped at G-POLE and does not count; amendment A1 (§14) and freeze 1a followed. L1-02 completed; amendments A2 (G-ZN and G-CACHE tolerances), A3 (the stage-2 split) and A4 (G-RES at the factor 50; 1,024 eval windows, G-POWER at freeze 2, the positive control in 8 layers) are written (§14). |
+| status | FROZEN at freeze 1. The head's review (2026-11-06 15:10Z) accepted the four design calls as written; nothing in the draft changed. No GPU number exists at the tag. L1-01 stopped at G-POLE and does not count; amendment A1 (§14) and freeze 1a followed. L1-02 completed; amendments A2 (G-ZN and G-CACHE tolerances), A3 (the stage-2 split) and A4 (G-RES at the factor 50; 1,024 eval windows, G-POWER at freeze 2, the positive control in 8 layers) are written (§14). Amendment A5 (L2 as two launches, L2a on the freeze half, L2b on the test half after freeze 2 with G-POWER passed) is written (§14). |
 | freeze 1 | annotated tag `n6-freeze-1` (tag object `9f9c3b040`) on `743d22324` (`743d223244a2ca93cdd13faaa5495b9356fef2ce`), 2026-11-06T15:13:49Z. Before the tag the dry run was rerun on that commit: `N6_DRYRUN_OK`, 78 checks, 0 failed, every CHECK line equal to the draft's run, `dryrun_summary.json` equal (`studies/next/n6/offline_gate/dryrun_freeze1.log`); `gate_sides.py` printed `GATE_SIDES_OK`, output equal to the committed `gate_sides.json`. |
 | freeze 1a | annotated tag `n6-freeze-1a` (tag object `ba2674cc5`) on `e5c5f21f2` (`e5c5f21f23bebd49bbb94a14db50b3b03e0ce0cd`), 2026-11-06T15:48:33Z, after amendment A1 (§14: G-POLE's tolerance 0.05; `g_pole.npz`; peak memory per phase; the stage-2 file `pairs_L2.json`). Dry run on that tree: `N6_DRYRUN_OK`, 83 checks, 0 failed (`studies/next/n6/offline_gate/dryrun_freeze1a.log`); `gate_sides.py` `GATE_SIDES_OK`. `INPUT_SHA["L1"]` and `next_n6_L1.json` unchanged. Gates L1-02. |
 | freeze 1b | annotated tag `n6-freeze-1b` (tag object `4cc2251e0`) on `eba7035cb` (`eba7035cbfd874c433274f09b720ea0b4ff6989a`), 2026-11-06T17:28:17Z, after amendments A2, A3 and A4 (§14). `INPUT_SHA["L2"]`: `pairs_L2.json` `7e3a99480b3a2b939ca6eb0a8ae6fe43ee0e8bad22bee302c1a37ca1e4e1755b`, `e1_known.json` `79da230c…`; `next_n6_L2.json` `--budget-min 3089`; hard kill 3,433 min; L2 projected at 35.20 / 44.01 GPU-h (`projection_L1.json`). Before the tag the dry run was rerun on that commit: `N6_DRYRUN_OK`, 117 checks, CHECK lines and `dryrun_summary.json` equal to `offline_gate/dryrun_A4.log`'s run. Gates L2. |
@@ -339,20 +341,23 @@ follows `12_SHAPING_NOTE.md` §4 item 4, whose mapping to MLP neurons is ours, n
 | K3 | job, fp32 | §3.1 | targets one position off | — |
 | G-BAL (bank) | offline, freeze 1 | §2.3 | 176 unmatched pairs | — |
 | G-BAL (stage 2) | offline, freeze 1b | §2.3 on four quantities, ≥ 40 pairs | a planted age-dependent column norm (A14) | — |
-| G-INST | job, L2 | this instance's ‖w‖ and E⁺ of every paired pole equal L1's (the values in `pairs_L2.json`) within 1e-5; E⁺ from a pass over L1's 96 windows (`inst_windows`, amendment A4) | each pole against its partner's values (dry run A4: E⁺ read on L2's eval set stops the job) | — |
+| G-INST | job, L2a and L2b | this instance's ‖w‖ and E⁺ of every paired pole equal L1's (the values in `pairs_L2.json`) within 1e-5; E⁺ from a pass over L1's 96 windows (`inst_windows`, amendment A4) | each pole against its partner's values (dry run A4: E⁺ read on L2's eval set stops the job) | — |
 | G-ID, G-ZN, G-CACHE | job | §3.2 | §3.2 | the identity pair itself |
 | G-NORM | job, every edit | ‖δ‖ within 1e-6 of c; the hook's E⁺ within 1e-4 of pass 1's | the neighbouring neuron's E⁺ (dry run: 71 against 849) | the zero edit (E⁺ read, nothing added) |
 | G-EPS | job | §3.4 | the bf16 probes | the probe is itself an identity in exact arithmetic |
-| G-PC, G-DOSE | job, L2 | §3.3 | labels swapped | — |
-| G-SAMPLES | job | the ten raw examples written | — | — |
+| G-PC, G-DOSE | job, L2a (A5) | §3.3 | labels swapped | — |
+| G-SAMPLES | job, L1 and L2a | the ten raw examples written | — | — |
+| L2b identity (A5) | job L2b, before its first gate; `n6.read_banks` | L2a's `metrics.json` is a complete freeze-half launch with nothing parked and the same eval windows, eval tokens and pairs content (sha256) | (dry run: an L2b whose eval set differs stops before G-SAME; the verdict given such a bank stops; an L2b against an L2a that parked stops) | — |
 | G-RES | freeze 2 | §3.4 (factor 50, A4) | (dry run: F_eps 5e-5 fails; A4: a floor at 0.05 × q10 fails, 0.015 × q10 passes) | — |
-| G-POWER | freeze 2 (A4) | §6.2: τ_s ≤ 0.5 × median \|D_col\| over the freeze pairs | (dry run: sd at 0.6 × median \|D_col\| fails; 0.4 passes) | — |
+| G-POWER | freeze 2 (A4), from L2a | §6.2: τ_s ≤ 0.5 × median \|D_col\| over the freeze pairs | (dry run: sd at 0.6 × median \|D_col\| fails; 0.4 passes) | — |
 | G-PARK | verdict | parked test pairs ≤ 0.2 of the test half | (dry run: 8 of 35 fails) | — |
 
 A gate the job runs before the edits stops the job when it fails or when its failing input passes (`Job.gate`). Gates evaluated after
 the edits (G-ID's failing side, G-ZN, G-CACHE, G-EPS, G-NORM, G-PC, G-DOSE) are written to `metrics.json` and read by the verdict: any
 failure, or a failing input that passed, makes every label DOES NOT COUNT, with the realized label kept beside it. G-POWER failing
-(amendment A4) makes every label UNDECIDED_NO_POWER without reading the test half (§5).
+(amendment A4) makes every label UNDECIDED_NO_POWER without reading the test half (§5). After amendment A5 the verdict reads the gates of
+both launches, L2b's under the prefix `L2b:`; L2b re-runs every gate that does not depend on the half (G-SAME, G-REV, K1, K2, G-POLE,
+G-FP32, K3, G-INST, G-ID, G-ZN, G-CACHE, G-EPS on its two pair probes, G-NORM); G-PC, G-DOSE and G-SAMPLES are L2a's.
 
 ---
 
@@ -373,7 +378,8 @@ Otherwise, on the test half, with τ_eps and τ_s from `thresholds.json`, ceilin
 4. **H_eff**: the same rule on Q_early − Q_late (ties at 0; pairs with KL_eff = 0 left out and counted); R is not applied.
 5. **Practical**: the cost saved by editing the later-born member of each pair, against a random pick (mean D_col / 2) and against the
    energy rule (edit the member with the smaller E⁺), means over test pairs with bootstrap intervals.
-6. Any failed gate, failing input that passed, G-RES failed, or parked test pairs above 0.2 of the half: every label DOES NOT COUNT.
+6. Any failed gate, failing input that passed (in L2a or L2b, amendment A5), G-RES failed, or parked test pairs above 0.2 of the
+   half: every label DOES NOT COUNT.
 7. Headline: `H_age <label>; H_adj <label>; H_eff <label>`.
 
 Every branch was planted in the dry run (C checks): SUPPORTED, SUPPORTED_UNSPECIFIC, REVERSED, FLAT, UNDECIDED_NO_POWER, UNDECIDED,
@@ -393,6 +399,8 @@ pairs. The verdict script reads only test pairs; `n6.freeze` reads only freeze p
 the freeze median).
 
 ### 6.2 Freeze 2 (`n6.freeze`, from the freeze half and the gates only)
+
+Amendment A5: freeze 2 reads L2a's bank alone (`n6 freeze --bank studies/next/n6/banks/L2a-01`); L2b does not exist yet.
 
 - τ_eps = 10 F_eps (control data: the probes).
 - τ_s = the median over freeze pairs of the window-bootstrap sd of D_col (1,000 resamples of the eval windows; 1,024 at L2, amendment
@@ -424,9 +432,14 @@ FLAT band does not change.
 1. L1 complete; the head reads `samples/raw_examples.jsonl` (§10) and the L1 gates; `studies/next/n6/JOURNAL.md` records the answers to
    the three sample questions (input as specified; output in the expected format; the scored quantity what the model produced).
 2. `n6 final` → `pairs_L2.json`; freeze 1b.
-3. L2 complete; open the freeze half's raw rows (`edits.jsonl` filtered to freeze pairs) and the PC rows; `n6 freeze`; freeze 2.
-4. The prediction for the test half in the journal; `n6 verdict` once; fill §12.
-5. A fresh Opus recount with its own code from `edits.jsonl`, and the head's read.
+3. L2a complete (amendment A5: the freeze half, the positive control, every gate); open its freeze pairs' raw rows and the PC rows;
+   `n6 freeze --bank studies/next/n6/banks/L2a-01`; freeze 2 (`thresholds.json`, tag `n6-freeze-2`). If G-POWER failed, L2b is not
+   launched: `n6 verdict --bank studies/next/n6/banks/L2a-01` writes UNDECIDED_NO_POWER for H_age, H_adj and H_eff, no test pair is
+   read, and the study ends at L2a's cost.
+4. G-POWER passed: the prediction for the test half in the journal; L2b launched (the test half; the same pairs file and eval set,
+   checked against L2a's `metrics.json`); L2b complete; `n6 verdict --bank studies/next/n6/banks/L2a-01 --bank
+   studies/next/n6/banks/L2b-01` once; fill §12.
+5. A fresh Opus recount with its own code from both launches' `edits.jsonl`, and the head's read.
 
 ---
 
@@ -446,6 +459,7 @@ FLAT band does not change.
 | cross-device banks | gate on a residual of hardware | no gate reads a Blackwell-harvested point (T_7–T_14): the ages are inputs, G-POLE and K2 read T_15 (L40S) |
 | one checkpoint, one model, one sample of dated poles | scope | stated in §11; no claim beyond O7 T_15 |
 | the PC is not matched to the pairs | its ordering is easier than the pairs' | it is the instrument's ceiling, not a floor of the contrast |
+| two launches (A5) | L2b runs on another instance; τ_eps, τ_s and the ceiling come from L2a | each pair's contrast lies within one launch; L2b re-runs K1, K2, K3, G-POLE, G-SAME at the same tolerances, asserts L2a's eval set and pairs content (sha256), and repeats L2a's two pair probes and zero edit (their values in both launches' G-EPS and G-ZN records) |
 
 ---
 
@@ -464,7 +478,7 @@ nothing.
 | `infra/pg/n6.py` | NEW | dated poles, matching, balance, split, eval windows, plan, projection, freeze, verdict; CLI `pairs`, `final`, `e1`, `projection`, `freeze`, `verdict` |
 | `infra/aws_pg/jobs/n6_edit.py` | NEW | the job (`Model`, `Edit`, `Job`, `pc_gates`) |
 | `infra/aws_pg/jobs/n6_dryrun.py` | NEW | the offline gate's dry run |
-| `infra/aws_pg/steps/next_n6_L1.json`, `next_n6_L2.json` | NEW | step lists for `jobs.pipeline` |
+| `infra/aws_pg/steps/next_n6_L1.json`, `next_n6_L2.json` | NEW | step lists for `jobs.pipeline` (amendment A5: `next_n6_L2a.json`, `next_n6_L2b.json` replace `next_n6_L2.json`) |
 | `infra/pg/reuse_ablate.readout`, `ablation_dict`, `replaced` | REUSED unchanged | K1 and G-POLE |
 | `infra/pg/unite_route.planted_unit`, `pack`, `upto_layer` | REUSED unchanged | K1, G-POLE |
 | `infra/pg/neurons_harvest.load_model`, `text_tower`, `decoder` | REUSED unchanged | load, tower, decoding |
@@ -492,7 +506,9 @@ results/next_n6/<attempt>/out/edit/n6/{metrics.json, edits.jsonl, colnorms.npy, 
 results/next_n6/<attempt>/out/edit/n6/samples/raw_examples.jsonl
 ```
 Attempts: `L1-01`, `L2-01`; a relaunch takes the next number, the old prefix kept. `L1-01` stopped at G-POLE and does not count
-(amendment A1); L1's attempt on `n6-freeze-1a` is `L1-02`.
+(amendment A1); L1's attempt on `n6-freeze-1a` is `L1-02`. Amendment A5: L2's attempts are `L2a-01` (the freeze half) and `L2b-01` (the
+test half); both read `inputs_L2/`; L2b reads `results/next_n6/L2a-01/out/edit/n6/metrics.json` (`--against`). A relaunch of L2a takes
+`L2a-02`, and L2b's `--against` names it (a dated record).
 
 ### 9.5 Sessions
 
@@ -522,9 +538,16 @@ or fewer than 40 pairs): **L2 does not launch**; the record goes to the journal 
 register the sha256 in `INPUT_SHA["L2"]`, recompute `projection.json` at L1's measured rate (center: the measured rate; high: 1.25 ×
 it), write the L2 budget into `next_n6_L2.json` (job `--budget-min` = 0.9 × the hard kill, hard kill = 1.3 × the high projection),
 rerun the dry run, commit, tag `n6-freeze-1b`, upload to `inputs_L2/`.
-**S4. L2** (the same commands with `L2-01` and the L2 budget; amendment A4: job stop rule `--budget-min 3089`, hard kill 3,433 min;
-the exact commands in `studies/next/n6/STATE.md`). **S5. Freeze 2** (§6.2, §7 step 3). **S6. Unblind** (§7 step 4).
-**S7. The recount and the head's read.**
+**S4. L2a** (amendment A5: the freeze half and every gate; `next_n6_L2a.json`, attempt `L2a-01`; job stop rule `--budget-min 1672`,
+hard kill 1,858 min; the exact commands in `studies/next/n6/STATE.md`). Pull `metrics.json`, `edits.jsonl`, `colnorms.npy`,
+`energies.npy`, `g_pole.npz`, `samples/` to `studies/next/n6/banks/L2a-01/`. **S5. Freeze 2** (§6.2, §7 step 3): `PYTHONPATH=. python3
+-m infra.pg.n6 freeze --bank studies/next/n6/banks/L2a-01 --pairs studies/next/n6/pairs_L2.json --out studies/next/n6/thresholds.json`;
+the DISCOVERY numbers and the prediction in the journal; commit; tag `n6-freeze-2`. If G-POWER failed: the verdict on L2a alone
+(UNDECIDED_NO_POWER) and stop. **S6. L2b**, only after `n6-freeze-2` with G-POWER passed (`next_n6_L2b.json`, attempt `L2b-01`,
+`--against` L2a-01's `metrics.json`; job stop rule `--budget-min 1601`, hard kill 1,779 min); pull to `banks/L2b-01/`. **S7. Unblind**
+(§7 step 4): `PYTHONPATH=. python3 -m infra.pg.n6 verdict --bank studies/next/n6/banks/L2a-01 --bank studies/next/n6/banks/L2b-01
+--pairs studies/next/n6/pairs_L2.json --thresholds studies/next/n6/thresholds.json --out studies/next/n6/verdict_n6.json`.
+**S8. The recount and the head's read.** (Before A5, at A4: one launch `L2-01`, job stop rule 3,089 min, hard kill 3,433 min.)
 
 ### 9.6 Budget, stop rule, park order
 
@@ -541,13 +564,18 @@ on one L40S; no fp32 rate is banked, L1 measures it.
 | L2 | the same preamble; 96 positive-control edits (32 layers × col, rand, col_half), 4 probes, 1 zero edit, 296 pair edits (74 pairs × 2 members × col, rand) | 397 edits | 3.05 / 4.56 / 7.28 |
 | total | | 2 launches | **3.34 / 4.99 / 7.95** ($7.48 / $11.18 / $17.81 at $2.24 per hour; on g6e.4xlarge at $3.00424: $10.03 / $14.99 / $23.88) |
 | L2 after A4 (L1-02's rate) | the same preamble with 1,024 eval windows; G-INST's pass over L1's 96 windows; 24 positive-control edits (8 layers × col, rand, col_half), 4 probes, 1 zero edit, 180 pair edits (45 pairs × 2 members × col, rand) | 209 edits | — / 35.20 / 44.01 ($78.86 / $98.57 at $2.24 per hour; `projection_L1.json`) |
+| L2a after A5 (L1-02's rate) | the same preamble; 24 positive-control edits, 2 PC probes, 84 freeze-pair edits (21 pairs × 2 members × col, rand), 2 pair probes, 1 zero edit | 113 edits | — / 19.05 / 23.82 ($42.68 / $53.35) |
+| L2b after A5 (L1-02's rate) | the same preamble; 96 test-pair edits (24 pairs × 2 members × col, rand), the same 2 pair probes and zero edit | 99 edits | — / 18.24 / 22.80 ($40.86 / $51.07) |
+| L2a + L2b | A4's one launch, one more setup (1.50 GPU-h center), the 3 edits run in both (0.59 GPU-h center) | 212 edits | — / 37.29 / 46.62 ($83.54 / $104.42; L2a alone if G-POWER fails) |
 
 The card's range is 4–8 GPU-h. **Hard kills**: L1 53 min (1.3 × 0.67 h); L2 568 min on today's projection, reset at freeze 1b from
-L1's rate: 436 min at A3 (96 windows), 3,433 min after A4 (1.3 × 44.01 h; job stop rule 3,089 min). **Stop rule, in the job**: before each layer the job projects the remaining edits from its measured seconds per edit-layer
+L1's rate: 436 min at A3 (96 windows), 3,433 min after A4 (1.3 × 44.01 h; job stop rule 3,089 min); after A5, L2a 1,858 min
+(1.3 × 23.82 h; job stop rule 1,672 min) and L2b 1,779 min (1.3 × 22.80 h; job stop rule 1,601 min). **Stop rule, in the job**: before each layer the job projects the remaining edits from its measured seconds per edit-layer
 unit; if the elapsed time plus the projection exceeds 0.9 × `--budget-min`, every remaining edit is PARKED, the job writes its records
 and ends normally (planted in the dry run). **Park order**: the progression runs layer 0 to 31, so parking removes the highest layers
 first. If parked test pairs exceed 0.2 of the half, the verdict is DOES NOT COUNT (G-PARK); a second launch for the parked layers
-(starting the progression at the first parked layer) is the head's decision. Before L2, if the measured rate makes the high projection
+(starting the progression at the first parked layer) is the head's decision. After A5, an L2a that parks any edit has no G-PC record
+and L2b refuses it (`Job.same_comparison`); a relaunch is the head's decision. Before L2, if the measured rate makes the high projection
 exceed 12 GPU-h, the head chooses among: drop col_half (−32 edits, −8 %), or 64 eval windows instead of 96 (−33 %), recorded as a
 dated amendment before freeze 1b. After A4 the high projection is 44.01 GPU-h, above 12; A4 is the head's dated amendment, and its cost
 is stated in §14 A4 for the launch decision.
@@ -846,3 +874,73 @@ G-INST pass; `INPUT_SHA["L2"]`.
   line's wording. The other 92 are identical. `gate_sides.py` prints `GATE_SIDES_OK`, output equal.
 - **Unchanged.** The pairs, the halves, the calipers and the balance; `e1_known.json`; L1's inputs; every other gate, threshold and label;
   the tie margin; the FLAT band and R.
+
+### A5 (2026-11-06, the head's decision at 17:35Z; before freeze 1c): L2 runs as two launches, the freeze half first
+
+**L2 is split by half into two launches. L2a reads the freeze half and runs every gate; its records decide freeze 2: τ_eps, τ_s,
+G-POWER, G-RES and the positive control. L2b reads the test half and is launched only after freeze 2 is tagged with G-POWER passed. If
+G-POWER fails, the study ends as UNDECIDED_NO_POWER at L2a's cost.** No L2 launch has run, so no outcome of any pair exists. Code:
+`n6.plan(half=)`, `n6.SAME_KEYS`, `n6.read_banks`, the `freeze` and `verdict` CLI (`--bank`); `n6_edit` `--half`, `--against`,
+`Job.same_comparison`, `half` and `pairs_sha256` in `metrics.json`; `projection_l1.py` (`L2a`, `L2b`, `A5_sum`).
+
+- **Reason.** G-POWER is a check on the freeze half made before the test half is read, so it is paid for first. At 1,024 windows one L2
+  launch projects to 35.20 / 44.01 GPU-h, and the power gate may still fail: the preview's 0.435 holds \|D_col\| at its 96-window size
+  (A4). Split, the check costs L2a's 19.05 / 23.82 GPU-h.
+- **The mechanism: one argument, one pairs file.** The job takes `--half freeze` (L2a) or `--half test` (L2b) at stage L2; stage L2
+  without `--half` stops, and so does stage L1 with it. `n6.plan(pairs, half=...)` selects the roster from the same `pairs_L2.json`
+  (sha256 `7e3a9948…`; `INPUT_SHA["L2"]` unchanged). Not taken: two pairs files (two new sha256 to register, the eval set written twice).
+  - L2a, 113 edits: the positive control in the 8 layers (24), its two probes (layers 0 and 31), the 21 freeze pairs' col and rand (84),
+    the two pair probes and the zero edit (both on freeze poles, as `n6.probes` chooses them). The raw-example edits are freeze-pair col
+    edits, so they are in L2a. Gates: all of L2's (G-SAME, G-REV, K1, K2, G-POLE, G-FP32, K3, G-INST, G-ID, G-ZN, G-CACHE, G-EPS on four
+    probes, G-NORM, G-PC, G-DOSE, G-SAMPLES).
+  - L2b, 99 edits: the 24 test pairs' col and rand (96) and the same two pair probes and zero edit (3). Gates: the 13 that do not depend
+    on the half; G-EPS reads its two pair probes; no G-PC, G-DOSE or G-SAMPLES.
+  - The three edits in both launches. The head listed G-EPS and G-ZN among L2b's gates; G-EPS reads fp32 probe edits and G-ZN the zero
+    edit, so L2b runs them. They are L2a's own edits, so their values in the two launches can be compared directly (both launches' G-EPS
+    and G-ZN records). They cost 2,129 s, 0.591 GPU-h center (`P005_late_probe` and `P005_late_zero` at layer 1, `P015_late_probe` at
+    layer 30). Dropping them would drop G-EPS and G-ZN from L2b; that is the head's call and is not taken here.
+- **One comparison.** Each launch records `half` and `pairs_sha256` (the sha256 of the pairs content as canonical JSON) beside A4's
+  `eval_windows_sha256` and `eval_tokens_sha256`. Before its first gate L2b reads L2a's `metrics.json` (`--against
+  s3://pg-lineage-769063704696/results/next_n6/L2a-01/out/edit/n6/metrics.json`) and stops unless it is stage L2, half freeze, complete
+  with nothing parked, and equal on `eval_windows_sha256`, `eval_tokens_sha256`, `pairs_sha256` and `w_eval` (`Job.same_comparison`;
+  L2b records them under `against`). An L2a that parked any edit has no G-PC record, so the verdict would read DOES NOT COUNT; L2b
+  refuses it so that the money is not spent.
+- **The bank.** Two directories, `studies/next/n6/banks/L2a-01/` and `banks/L2b-01/`, each as the job writes it. The record formats are
+  unchanged (dry run: every L2a and L2b record has the keys and the values of the one-launch record of that edit). `n6 freeze --bank
+  banks/L2a-01` reads L2a alone; given L2b's bank it stops. `n6 verdict --bank banks/L2a-01 --bank banks/L2b-01` reads both through
+  `n6.read_banks`: it asserts the halves, stage L2 and the four keys equal; it takes every record of L2a and the test-pair records of
+  L2b (L2b's probe and zero records are read by its own G-EPS and G-ZN); it reads L2a's gates under their names and L2b's under
+  `L2b:<name>`, so a failed gate in either launch makes every label DOES NOT COUNT. With G-POWER failed the verdict takes L2a's bank
+  alone (given L2b's it stops); with G-POWER passed it needs both (L2a alone stops).
+- **Projection** (`studies/next/n6/projection_L1.json` → `L2a`, `L2b`, `A5_sum`, from `projection_l1.py`: A4's model at L1-02's rate,
+  29.01 TFLOP/s). Each launch pays the whole setup: the fixed part 604 s, the window part 4,290 s, the G-INST pass 113 s, the residual
+  copies 384 s; 5,391 s (1.498 GPU-h). A4's `L2` block is unchanged by the rerun.
+
+  | launch | edits | edit s | center GPU-h | high GPU-h | $ center / high at $2.24 | hard kill (1.3 × high) | job stop rule (0.9 × hard kill) |
+  |---|---|---|---|---|---|---|---|
+  | L2a (freeze) | 113 | 63,205 | 19.054 | 23.818 | 42.68 / 53.35 | 1,858 min | 1,672 min |
+  | L2b (test) | 99 | 60,269 | 18.239 | 22.799 | 40.86 / 51.07 | 1,779 min | 1,601 min |
+  | L2a + L2b | 212 | 123,474 | 37.293 | 46.617 | 83.54 / 104.42 | — | — |
+  | A4, one launch | 209 | 121,345 | 35.204 | 44.005 | 78.86 / 98.57 | 3,433 min | 3,089 min |
+
+  The sum is A4's one launch plus one more setup (1.498 GPU-h) plus the three edits in both launches (0.591 GPU-h): 35.204 + 1.498 +
+  0.591 = 37.293 GPU-h center (the script asserts it). If G-POWER fails, the study spends L2a only.
+- **Manifests.** `infra/aws_pg/steps/next_n6_L2a.json` (`--stage L2 --half freeze`, `--budget-min 1672`) and `next_n6_L2b.json`
+  (`--stage L2 --half test --against …/L2a-01/out/edit/n6/metrics.json`, `--budget-min 1601`). A4's `next_n6_L2.json` is removed (it
+  stays at `n6-freeze-1b`). A relaunch of L2a (`L2a-02`) changes L2b's `--against`, recorded with a date.
+- **Said plainly.** L2b's budget is projected from L1-02's rate, as the head asked; L2a measures the rate at 1,024 windows
+  (`measured.sec_per_edit_layer_unit`) before L2b is launched. L2b's launch condition (freeze 2 tagged, G-POWER passed) is a runbook
+  step, not a check in the job: the job reads L2a's record, not `thresholds.json`.
+- **Dry run.** `N6_DRYRUN_OK`, 136 checks, 0 failed (`studies/next/n6/offline_gate/dryrun_A5.log`); the 117 earlier CHECK lines are
+  identical. Added (19): A22, the split of the real plan (113 + 99; the 3 edits in both; together the 209-edit plan in its order); in the
+  tiny world an L2a and then an L2b, each record equal field by field to the one-launch record of that edit; L2b's 13 gates on both sides;
+  L2a's gates, G-PC, G-DOSE, G-SAMPLES and raw examples equal to the one launch's; the sha256 record; freeze 2 through `n6 freeze --bank
+  L2a` equal to freeze on the one launch; the verdict through `n6 verdict --bank L2a --bank L2b` (G-POWER planted to pass) equal to the
+  one launch's in every field, all 6 test pairs read; a planted failure of L2b's K3 gives DOES NOT COUNT; G-POWER failed, the verdict on
+  L2a alone is UNDECIDED_NO_POWER with no test pair read; the two manifests pass the job's argument checks, their `--budget-min` equal
+  to the projection's job stop rules. Planted, each stops: an L2b whose eval set differs from L2a's (before G-SAME;
+  no gate or record written); the verdict given an L2b bank with another eval set; an L2b against an L2a that parked; `n6 freeze` given
+  L2b's bank; the verdict with G-POWER passed and L2a alone; the job at stage L2 without `--half`; `--half test` without `--against`.
+  `gate_sides.py` prints `GATE_SIDES_OK`, output equal. pyflakes clean on the changed files.
+- **Unchanged.** The pairs, the halves, the eval set, `pairs_L2.json`, `INPUT_SHA["L2"]`, `e1_known.json`; every gate, threshold,
+  tolerance and label; the edit record; G-POWER's rule and its place before the test half.

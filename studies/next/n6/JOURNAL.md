@@ -150,3 +150,27 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n6_edit.md`.
   `dryrun_summary.json` equal to the 17:15Z run. 2026-11-06T17:28:17Z annotated tag `n6-freeze-1b` (tag object `4cc2251e0`) on
   `eba7035cb`; recorded in spec §0. The L2 upload and launch commands (hard kill `--budget-min 3433`; job stop rule 3,089 min in
   `next_n6_L2.json`) are in `STATE.md`. Nothing uploaded to S3; L2 not launched (the head's, after N13's S4 is on the GPUs).
+- 2026-11-06T17:35Z The head's decision A5 (fifth executor from here). L2 at 1,024 windows projects to 35.20–44.01 GPU-h and G-POWER may
+  still fail (the preview's 0.435 holds \|D_col\| at its 96-window size). G-POWER is a check on the freeze half, so it is paid for first:
+  L2a (the freeze half, the positive control, the probes, the raw-example edits, every gate; its records decide freeze 2) and L2b (the
+  test half, the gates that do not depend on the half re-run, L2a's eval set and pairs file asserted by sha256), launched only after
+  freeze 2 is tagged with G-POWER passed. Smallest change; record formats kept; both manifests and projections; dry run with the split;
+  tag `n6-freeze-1c`. No launch: the head launches L2a when a GPU slot is free after N13's S4.
+- 2026-11-06T17:36Z–17:52Z A5 written (spec §14 A5). One argument, one pairs file: `n6_edit --half freeze|test` at stage L2,
+  `n6.plan(half=)`; `pairs_L2.json` and `INPUT_SHA["L2"]` unchanged. L2a 113 edits (PC 24, PC probes 2, freeze pairs 84, pair probes 2,
+  zero 1), L2b 99 (test pairs 96 and the same 2 pair probes and zero edit, which L2b's G-EPS and G-ZN read; the head listed both gates
+  for L2b). L2b reads L2a's `metrics.json` (`--against`) before its first gate and stops unless it is a complete freeze-half launch with
+  nothing parked and the same eval windows, eval tokens and pairs content (`pairs_sha256`, new in `metrics.json`). Banks
+  `banks/L2a-01/`, `banks/L2b-01/`; `n6 freeze --bank`, `n6 verdict --bank --bank` through `n6.read_banks` (L2b's gates under `L2b:`).
+  Projection (`projection_L1.json` → `L2a`, `L2b`, `A5_sum`; A4's `L2` block unchanged by the rerun): L2a 19.054 / 23.818 GPU-h ($42.68 /
+  $53.35), hard kill 1,858 min, job stop rule 1,672 min; L2b 18.239 / 22.799 ($40.86 / $51.07), 1,779 / 1,601 min; sum 37.293 / 46.617 =
+  A4's 35.204 + one setup 1.498 + the 3 edits in both 0.591 (asserted in the script). Manifests `next_n6_L2a.json`, `next_n6_L2b.json`;
+  `next_n6_L2.json` removed (kept at `n6-freeze-1b`).
+- 2026-11-06T17:38:44Z–17:48:47Z Dry run. First run `N6_DRYRUN_OK`, 135 checks, 0 failed. The offline-gate record then said the two
+  manifests parse in the dry run, which was only a manual check; a check was added (`n6_edit.check_args`, the manifests' `--budget-min`
+  equal to the projection's job stop rules). Second run 17:46:00Z–17:48:47Z: `N6_DRYRUN_OK`, 136 checks, 0 failed, 2 min 48 s
+  (`offline_gate/dryrun_A5.log`); the 117 A4 CHECK lines identical, 19 added. Planted, each stops: an L2b with another eval set (before
+  G-SAME, nothing written), the verdict given such a bank, an L2b against an L2a that parked, `n6 freeze` given L2b's bank, the verdict
+  with G-POWER passed and L2a alone, stage L2 without `--half`, `--half test` without `--against`. The tiny L2a and L2b records equal the
+  one-launch records field by field; freeze on L2a and the verdict on both equal the one launch's. `gate_sides.py` `GATE_SIDES_OK`,
+  output equal. pyflakes clean.

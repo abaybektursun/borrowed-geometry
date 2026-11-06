@@ -1,5 +1,5 @@
 {
- "n_checks": 117,
+ "n_checks": 136,
  "n_failed": 0,
  "checks": [
   {
@@ -111,6 +111,11 @@
    "check": "A21 A4: G-PC needs 6 of 8 layers; P(X >= 6 | n = 8, p = 0.5) = 37/256 = 0.1445",
    "ok": true,
    "detail": "0.14453125"
+  },
+  {
+   "check": "A22 A5: the L2 plan split by half. L2a (freeze) 113 edits: the positive control 24, its probes 2, the 21 freeze pairs' col and rand 84, the two pair probes and the zero edit; L2b (test) 99 edits: the 24 test pairs' col and rand 96 and the same pair probes and zero edit; together the 209-edit plan in its order; in both only those 3; every test-pair edit in L2b only",
+   "ok": true,
+   "detail": "(113, 99, ['P005_late_probe', 'P005_late_zero', 'P015_late_probe'])"
   },
   {
    "check": "A12 pair-stratified Spearman = 1 - 2f (f = share of pairs whose earlier member has the larger value)",
@@ -446,6 +451,96 @@
    "check": "B A4 G_DOSE planted: full > half in 5 of 8 fails",
    "ok": true,
    "detail": "5"
+  },
+  {
+   "check": "B A5 L2a and L2b run their halves of the plan (n6.plan with half), in plan order; together every edit of the single launch",
+   "ok": true,
+   "detail": "(35, 27, 59)"
+  },
+  {
+   "check": "B A5 every L2a and L2b record equals the single launch's record of the same edit, field by field (dL, per-window dL, R, E+, KL, top-5 tokens, c, kappa, the bitwise flag, hook calls); the record format is unchanged (same keys)",
+   "ok": true,
+   "detail": "62"
+  },
+  {
+   "check": "B A5 L2b re-runs the 13 gates that do not depend on the half, each passes and its failing input fails; G-EPS reads the two pair probes; no G-PC, G-DOSE, G-SAMPLES, no positive-control or freeze-pair record in L2b",
+   "ok": true,
+   "detail": "['G_CACHE', 'G_EPS', 'G_FP32', 'G_ID', 'G_INST', 'G_NORM', 'G_POLE', 'G_REV', 'G_SAME', 'G_ZN', 'K1', 'K2', 'K3']"
+  },
+  {
+   "check": "B A5 L2a holds every gate of L2, G-PC, G-DOSE and G-SAMPLES equal to the single launch's; G-EPS reads the four probes",
+   "ok": true,
+   "detail": "['G_CACHE', 'G_DOSE', 'G_EPS', 'G_FP32', 'G_ID', 'G_INST', 'G_NORM', 'G_PC', 'G_POLE', 'G_REV', 'G_SAME', 'G_SAMPLES', 'G_ZN', 'K1', 'K2', 'K3']"
+  },
+  {
+   "check": "B A5 L2b's metrics record L2a's eval windows, eval tokens and pairs content (sha256) beside its own, equal; halves recorded",
+   "ok": true,
+   "detail": "{'eval_windows_sha256': 'a608262cc8f7', 'eval_tokens_sha256': '1ffacf378c9c', 'pairs_sha256': 'eb6b26adda67', 'w_eval': '4'}"
+  },
+  {
+   "check": "B A5 freeze 2 from L2a's bank alone (n6 freeze --bank L2a) equals freeze on the single launch's records and gates",
+   "ok": true,
+   "detail": "(1.895841705845669e-07, 0.0008129841631896757, 0.6735915731811083)"
+  },
+  {
+   "check": "B A5 the verdict on both banks (n6 verdict --bank L2a --bank L2b, G-POWER planted to pass) reads every test pair and equals the single launch's verdict, every field",
+   "ok": true,
+   "detail": "('H_age UNDECIDED; H_adj UNDECIDED; H_eff UNDECIDED', 6, [])"
+  },
+  {
+   "check": "B A5 the verdict reads L2b's gates: a planted failure of L2b's K3 makes every label DOES NOT COUNT ('L2b:K3' listed)",
+   "ok": true,
+   "detail": "['L2b:K3']"
+  },
+  {
+   "check": "B A5 G-POWER failed: the verdict on L2a alone is UNDECIDED_NO_POWER with no test pair read (L2b is never launched)",
+   "ok": true,
+   "detail": "H_age UNDECIDED_NO_POWER; H_adj UNDECIDED_NO_POWER; H_eff UNDECIDED_NO_POWER"
+  },
+  {
+   "check": "B A5 planted: an L2b whose eval set differs from L2a's (window 52 replaced by 54) stops before its first gate",
+   "ok": true,
+   "detail": "A5: L2b's eval_windows_sha256 95734590027697162cdeb0796b44c1fc6dcdcaf68cdfe7ffd1b211ef0af81971 is not L2a's a608262cc8f7e34bef84c506d172e240a61be140415cd3f218ad"
+  },
+  {
+   "check": "B A5 planted: that L2b wrote no gate and no record (it stopped before G-SAME)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B A5 planted: the verdict given an L2b bank whose eval windows differ from L2a's stops",
+   "ok": true,
+   "detail": "A5: the test launch's eval_windows_sha256 95734590027697162cdeb0796b44c1fc6dcdcaf68cdfe7ffd1b211ef0af81971 is not the freeze launch's a608262cc8f7e34bef84c506d1"
+  },
+  {
+   "check": "B A5 planted: an L2b against an L2a that parked edits stops",
+   "ok": true,
+   "detail": "A5: L2a is not complete (1 edits parked): L2b does not run"
+  },
+  {
+   "check": "B A5 planted: n6 freeze given L2b's bank stops (freeze reads L2a only)",
+   "ok": true,
+   "detail": "banks of halves ['freeze', 'test'], this step reads ['freeze'] (amendment A5)"
+  },
+  {
+   "check": "B A5 planted: the verdict with G-POWER passed and L2a alone stops (L2b's bank is needed)",
+   "ok": true,
+   "detail": "banks of halves ['freeze'], this step reads ['freeze', 'test'] (amendment A5)"
+  },
+  {
+   "check": "B A5 the manifests pass the job's argument checks: next_n6_L2a.json --half freeze, no --against, --budget-min = projection_L1.json L2a's job stop rule; next_n6_L2b.json --half test, --against L2a-01's metrics.json, L2b's job stop rule; both stage L2 on inputs_L2",
+   "ok": true,
+   "detail": "{'next_n6_L2a.json': ('freeze', None, 1672.0), 'next_n6_L2b.json': ('test', 's3://pg-lineage-769063704696/results/next_n6/L2a-01/out/edit/n6/metrics.json', 1601.0)}"
+  },
+  {
+   "check": "B A5 planted: the job's CLI refuses stage L2 without --half",
+   "ok": true,
+   "detail": "stage L2, half None: L2 runs as L2a (freeze) and L2b (test), A5"
+  },
+  {
+   "check": "B A5 planted: the job's CLI refuses --half test without --against",
+   "ok": true,
+   "detail": "A5: --against (L2a's metrics.json) is given to L2b and only to L2b"
   },
   {
    "check": "C label branch SUPPORTED",

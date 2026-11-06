@@ -121,6 +121,68 @@
    ]
   }
  },
+ "L2a": {
+  "half": "freeze",
+  "n_edits": 113,
+  "by_role": {
+   "pc": 24,
+   "probe_pc": 2,
+   "pair": 84,
+   "probe_pair": 2,
+   "zero": 1
+  },
+  "edit_layer_units": 2079,
+  "edit_s_center": 63204.61015780345,
+  "setup_s": 5391.295043249693,
+  "center_s": 68595.90520105314,
+  "high_s": 85744.88150131643,
+  "center_gpu_h": 19.054,
+  "high_gpu_h": 23.818,
+  "usd_center_at_2.24": 42.68,
+  "usd_high_at_2.24": 53.35,
+  "usd_high_at_3.00424": 71.56,
+  "hard_kill_min": 1858,
+  "job_budget_min": 1672
+ },
+ "L2b": {
+  "half": "test",
+  "n_edits": 99,
+  "by_role": {
+   "probe_pair": 2,
+   "zero": 1,
+   "pair": 96
+  },
+  "edit_layer_units": 1982,
+  "edit_s_center": 60269.29000790818,
+  "setup_s": 5391.295043249693,
+  "center_s": 65660.58505115788,
+  "high_s": 82075.73131394734,
+  "center_gpu_h": 18.239,
+  "high_gpu_h": 22.799,
+  "usd_center_at_2.24": 40.86,
+  "usd_high_at_2.24": 51.07,
+  "usd_high_at_3.00424": 68.49,
+  "hard_kill_min": 1779,
+  "job_budget_min": 1601
+ },
+ "A5_sum": {
+  "center_s": 134256.49025221102,
+  "high_s": 167820.61281526377,
+  "center_gpu_h": 37.293,
+  "high_gpu_h": 46.617,
+  "usd_center_at_2.24": 83.54,
+  "usd_high_at_2.24": 104.42,
+  "A4_one_launch_center_s": 126735.8380423616,
+  "extra_setup_s": 5391.295043249693,
+  "edits_in_both": [
+   "P005_late_probe",
+   "P005_late_zero",
+   "P015_late_probe"
+  ],
+  "edits_in_both_s": 2129.357166599713,
+  "rule": "L2a + L2b = A4's one launch + one more setup + the edits that run in both (the two pair probes and the zero edit, which L2b's G-EPS and G-ZN read)",
+  "rule_holds": true
+ },
  "memory": {
   "gpu_peak_gib_L1_02_measured": {
    "load_K1": 13.94,

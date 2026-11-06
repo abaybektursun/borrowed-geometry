@@ -4,11 +4,13 @@
     projection  GPU-hours of L1 and L2 from FLOP counts at three fp32 rates -> projection.json
     freeze      thresholds from the freeze half of the job's records -> thresholds.json            (freeze 2)
     verdict     the test half, read once with thresholds.json -> verdict_n6.json
+    (amendment A5: L2 runs as two launches, L2a on the freeze half and L2b on the test half; freeze reads L2a's bank, the verdict
+    reads L2a's and L2b's banks as one, read_banks)
 
     PYTHONPATH=. python3 -m infra.pg.n6 pairs --out studies/next/n6/pairs.json
     PYTHONPATH=. python3 -m infra.pg.n6 projection --pairs studies/next/n6/pairs.json --out studies/next/n6/projection.json
-    PYTHONPATH=. python3 -m infra.pg.n6 freeze --records <edits.jsonl> --gates <metrics.json> --pairs <pairs.json> --out <thresholds.json>
-    PYTHONPATH=. python3 -m infra.pg.n6 verdict --records <edits.jsonl> --gates <metrics.json> --pairs <pairs.json> --thresholds <t.json> --out <v.json>
+    PYTHONPATH=. python3 -m infra.pg.n6 freeze --bank <L2a's out/n6 dir> --pairs <pairs.json> --out <thresholds.json>
+    PYTHONPATH=. python3 -m infra.pg.n6 verdict --bank <L2a's dir> [--bank <L2b's dir>] --pairs <pairs.json> --thresholds <t.json> --out <v.json>
 
 Objects (spec section 0.5). A pole is (layer l, neuron n, sign s). Its age is the birth index of its main cluster under the D1 percentile
 reading (J1's recount, births_all.csv, sample 0). Its adjusted age is the age minus the R1t reference mean date of the main cluster
@@ -428,10 +430,14 @@ def e1_known() -> dict:
 
 
 # ------------------------------------------------------------------------------------------ the edit plan (the job reads this)
-def plan(pairs: dict, n_layers: int = N_LAYERS) -> list:
+def plan(pairs: dict, n_layers: int = N_LAYERS, half: str | None = None) -> list:
     """Every edit of L2 in the order the job runs it: by layer; within a layer the positive control's three edits (amendment A4:
     in the layers of pc_layers only), then the rounding probes, then the pair edits (freeze pairs first). The pair edit size c is set
-    on the instance (min of the two column norms); the positive control's pole is chosen on the instance (largest E+ in its layer)."""
+    on the instance (min of the two column norms); the positive control's pole is chosen on the instance (largest E+ in its layer).
+    Amendment A5, the launch's half: None, every edit; "freeze" (L2a), the positive control, its probes and every edit on a freeze
+    pair (the pair probes and the zero edit sit on freeze poles); "test" (L2b), the test pairs' col and rand edits and the same two
+    pair probes and zero edit, which L2b's own G-EPS and G-ZN read."""
+    assert half in (None, "freeze", "test"), half
     out = []
     probe_poles = probes(pairs)
     for lyr in range(n_layers):
@@ -450,6 +456,10 @@ def plan(pairs: dict, n_layers: int = N_LAYERS) -> list:
                 if pr[m] == probe_poles[0]:
                     out.append({"edit": f"{pr['pair']}_{m}_zero", "layer": lyr, "role": "zero", "pair": pr["pair"],
                                 "member": m, "pole": pr[m], "kind": "zero", "half": pr["half"]})
+    if half == "freeze":
+        out = [e for e in out if e["role"] in ("pc", "probe_pc") or e.get("half") == "freeze"]
+    elif half == "test":
+        out = [e for e in out if e["role"] in ("probe_pair", "zero") or e.get("half") == "test"]
     return out
 
 
@@ -689,16 +699,48 @@ def read_jsonl(p) -> list:
     return [json.loads(x) for x in open(p) if x.strip()]
 
 
-def main():
+SAME_KEYS = ("eval_windows_sha256", "eval_tokens_sha256", "pairs_sha256", "w_eval")    # A5: what makes L2a and L2b one comparison
+
+
+def read_banks(dirs: list, want: tuple) -> tuple[list, dict]:
+    """Amendment A5: L2 ran as two launches, L2a (half freeze) and L2b (half test). `dirs` are their out/n6 directories (metrics.json,
+    edits.jsonl); their halves must be `want` (freeze: ("freeze",); the verdict: ("freeze", "test"), or ("freeze",) when G-POWER failed
+    and L2b was never launched). Every bank is stage L2 and reads the same eval windows, eval tokens and pairs content (sha256). The
+    records: every record of L2a (the positive control, the probes, the zero edit, the freeze pairs) and the test-pair records of L2b
+    (L2b's own probe and zero records are read by its G-EPS and G-ZN, in its metrics.json). The gates: L2a's under their names, L2b's
+    under 'L2b:<name>', so a failed gate or a failing input that passed in either launch is read by the verdict."""
+    banks = [(json.loads((pathlib.Path(d) / "metrics.json").read_text()), read_jsonl(pathlib.Path(d) / "edits.jsonl")) for d in dirs]
+    halves = sorted(m["half"] for m, _ in banks)
+    assert halves == sorted(want), f"banks of halves {halves}, this step reads {sorted(want)} (amendment A5)"
+    m0 = banks[0][0]
+    for m, _ in banks:
+        assert m["stage"] == "L2", f"a bank of stage {m['stage']}"
+        for k in SAME_KEYS:
+            assert m[k] == m0[k], f"A5: the {m['half']} launch's {k} {m[k]} is not the {m0['half']} launch's {m0[k]}: the two launches " \
+                                  "are not one comparison"
+    records, gates = [], {}
+    for m, recs in banks:
+        if m["half"] == "freeze":
+            assert not [r for r in recs if r["role"] == "pair" and r["half"] != "freeze"], "L2a holds a test-pair record"
+            records += recs
+            gates.update(m["gates"])
+        else:
+            assert all(r["role"] in ("pair", "probe_pair", "zero") for r in recs), "L2b holds a positive-control record"
+            assert not [r for r in recs if r["role"] == "pair" and r["half"] != "test"], "L2b holds a freeze-pair record"
+            records += [r for r in recs if r["role"] == "pair"]
+            gates.update({f"L2b:{k}": v for k, v in m["gates"].items()})
+    return records, gates
+
+
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["pairs", "final", "e1", "projection", "freeze", "verdict"])
     ap.add_argument("--l1", help="final: L1's out/n6 directory (colnorms.npy, energies.npy, edits.jsonl)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--pairs")
-    ap.add_argument("--records")
-    ap.add_argument("--gates")
+    ap.add_argument("--bank", action="append", help="freeze, verdict: an L2 launch's out/n6 directory (A5: L2a; the verdict also L2b)")
     ap.add_argument("--thresholds")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     if a.cmd == "pairs":
         res = build_pairs()
     elif a.cmd == "final":
@@ -712,12 +754,11 @@ def main():
         res = projection(json.loads(pathlib.Path(a.pairs).read_text()))
     else:
         pairs = json.loads(pathlib.Path(a.pairs).read_text())
-        gates = json.loads(pathlib.Path(a.gates).read_text())["gates"]
-        records = read_jsonl(a.records)
         if a.cmd == "freeze":
-            res = freeze(pairs, records, gates)
+            res = freeze(pairs, *read_banks(a.bank, ("freeze",)))
         else:
-            res = verdict(pairs, records, gates, json.loads(pathlib.Path(a.thresholds).read_text()))
+            th = json.loads(pathlib.Path(a.thresholds).read_text())
+            res = verdict(pairs, *read_banks(a.bank, ("freeze", "test") if th["G_POWER"]["pass"] else ("freeze",)), th)
     pathlib.Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     pathlib.Path(a.out).write_text(json.dumps(res, indent=1))
     print(a.cmd, "written", a.out, json.dumps({k: res[k] for k in res if k in ("n_pairs", "n_freeze", "n_test", "headline")}))
