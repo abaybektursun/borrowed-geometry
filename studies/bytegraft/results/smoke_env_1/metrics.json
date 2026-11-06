@@ -1,0 +1,355 @@
+{
+ "apply": {
+  "G_APPLY": {
+   "passed": true
+  },
+  "N": 4104,
+  "replay": {
+   "passed": true,
+   "share_equal": 1.0
+  },
+  "root": "868e05763469bc1c4f2b5e438a7ecd22940479bdb1096f2eab1d79179c646854",
+  "threads_seen": [
+   1,
+   8
+  ]
+ },
+ "bos": {
+  "choice": null,
+  "with": {
+   "C": 20.13888888888889,
+   "adjusted": {
+    "contains_char": 0.0,
+    "contains_word": 28.571428571428584
+   },
+   "n": 144,
+   "n_tasks": 12,
+   "stops": {
+    "L": 144
+   },
+   "tasks": {
+    "contains_char": 41.666666666666664,
+    "contains_word": 58.333333333333336,
+    "del_char": 8.333333333333334,
+    "del_word": 0.0,
+    "ins_char": 8.333333333333334,
+    "ins_word": 25.0,
+    "spell": 50.0,
+    "spell_inverse": 8.333333333333334,
+    "sub_char": 8.333333333333334,
+    "sub_word": 33.333333333333336,
+    "swap_char": 0.0,
+    "swap_word": 0.0
+   }
+  },
+  "without": {
+   "C": 20.833333333333332,
+   "adjusted": {
+    "contains_char": 28.571428571428584,
+    "contains_word": 22.85714285714286
+   },
+   "n": 144,
+   "n_tasks": 12,
+   "stops": {
+    "L": 141,
+    "eos": 3
+   },
+   "tasks": {
+    "contains_char": 58.333333333333336,
+    "contains_word": 58.333333333333336,
+    "del_char": 8.333333333333334,
+    "del_word": 0.0,
+    "ins_char": 8.333333333333334,
+    "ins_word": 25.0,
+    "spell": 50.0,
+    "spell_inverse": 8.333333333333334,
+    "sub_char": 8.333333333333334,
+    "sub_word": 25.0,
+    "swap_char": 0.0,
+    "swap_word": 0.0
+   }
+  }
+ },
+ "decode": {
+  "F": {
+   "decode": {
+    "C": 49.30555555555555,
+    "adjusted": {
+     "contains_char": 0.0,
+     "contains_word": 100.0
+    },
+    "n": 144,
+    "n_tasks": 12,
+    "stops": {
+     "L": 144
+    },
+    "tasks": {
+     "contains_char": 41.666666666666664,
+     "contains_word": 100.0,
+     "del_char": 16.666666666666668,
+     "del_word": 75.0,
+     "ins_char": 8.333333333333334,
+     "ins_word": 83.33333333333333,
+     "spell": 58.333333333333336,
+     "spell_inverse": 25.0,
+     "sub_char": 33.333333333333336,
+     "sub_word": 91.66666666666667,
+     "swap_char": 0.0,
+     "swap_word": 58.333333333333336
+    }
+   },
+   "strict": {
+    "C": 48.611111111111114,
+    "adjusted": {
+     "contains_char": null,
+     "contains_word": null
+    },
+    "n": 144,
+    "n_tasks": 12,
+    "stops": {
+     "L": 144
+    },
+    "tasks": {
+     "contains_char": 41.666666666666664,
+     "contains_word": 100.0,
+     "del_char": 8.333333333333334,
+     "del_word": 75.0,
+     "ins_char": 8.333333333333334,
+     "ins_word": 83.33333333333333,
+     "spell": 58.333333333333336,
+     "spell_inverse": 25.0,
+     "sub_char": 33.333333333333336,
+     "sub_word": 91.66666666666667,
+     "swap_char": 0.0,
+     "swap_word": 58.333333333333336
+    }
+   }
+  },
+  "G_DECODE": {
+   "passed": true
+  },
+  "O": {
+   "token_decode": {
+    "C": 20.13888888888889,
+    "adjusted": {
+     "contains_char": 0.0,
+     "contains_word": 28.571428571428584
+    },
+    "n": 144,
+    "n_tasks": 12,
+    "stops": {
+     "L": 144
+    },
+    "tasks": {
+     "contains_char": 41.666666666666664,
+     "contains_word": 58.333333333333336,
+     "del_char": 8.333333333333334,
+     "del_word": 0.0,
+     "ins_char": 8.333333333333334,
+     "ins_word": 25.0,
+     "spell": 50.0,
+     "spell_inverse": 8.333333333333334,
+     "sub_char": 8.333333333333334,
+     "sub_word": 33.333333333333336,
+     "swap_char": 0.0,
+     "swap_word": 0.0
+    }
+   }
+  },
+  "S": {
+   "decode": {
+    "C": 11.111111111111112,
+    "adjusted": {
+     "contains_char": 0.0,
+     "contains_word": 0.0
+    },
+    "n": 144,
+    "n_tasks": 12,
+    "stops": {
+     "L": 144
+    },
+    "tasks": {
+     "contains_char": 41.666666666666664,
+     "contains_word": 41.666666666666664,
+     "del_char": 8.333333333333334,
+     "del_word": 0.0,
+     "ins_char": 0.0,
+     "ins_word": 16.666666666666668,
+     "spell": 8.333333333333334,
+     "spell_inverse": 8.333333333333334,
+     "sub_char": 0.0,
+     "sub_word": 8.333333333333334,
+     "swap_char": 0.0,
+     "swap_word": 0.0
+    }
+   },
+   "strict": {
+    "C": 10.416666666666666,
+    "adjusted": {
+     "contains_char": null,
+     "contains_word": null
+    },
+    "n": 144,
+    "n_tasks": 12,
+    "stops": {
+     "L": 144
+    },
+    "tasks": {
+     "contains_char": 41.666666666666664,
+     "contains_word": 41.666666666666664,
+     "del_char": 0.0,
+     "del_word": 0.0,
+     "ins_char": 0.0,
+     "ins_word": 16.666666666666668,
+     "spell": 8.333333333333334,
+     "spell_inverse": 8.333333333333334,
+     "sub_char": 0.0,
+     "sub_word": 8.333333333333334,
+     "swap_char": 0.0,
+     "swap_word": 0.0
+    }
+   }
+  },
+  "echo_C": 0.0,
+  "force_class_1": {
+   "C": 0.0,
+   "stops": {
+    "eos": 12
+   }
+  },
+  "force_class_3": {
+   "C": 0.0,
+   "stops": {
+    "special:3": 12
+   }
+  }
+ },
+ "env": {
+  "gpu": {
+   "bytes": 47667740672,
+   "name": "NVIDIA L40S"
+  },
+  "numpy": "1.26.4",
+  "python": "3.12.3",
+  "torch": "2.8.0+cu128",
+  "versions": {
+   "datasets": "3.6.0",
+   "lm_eval": "0.4.3",
+   "mlstm_kernels": "2.0.2",
+   "transformers": "4.57.3",
+   "xlstm": "2.0.5"
+  }
+ },
+ "fake": false,
+ "grad": {
+  "G_GRAD": {
+   "passed": true
+  },
+  "batch": {
+   "equal_patches_gap": 0.0018973350524902344,
+   "passed": true,
+   "patches": 28,
+   "raw_parse_gap": 14.680665969848633
+  },
+  "ce_first": 1.101370096206665,
+  "ce_last": 1.0869839191436768,
+  "changed_entries": 8192,
+  "eval_tail_gradient": 0.0,
+  "finite_difference": {
+   "autograd": -0.23865115642547607,
+   "eps": 0.001,
+   "fd": -0.26006996631622314,
+   "index": 3257082,
+   "passed": true
+  },
+  "flow": {
+   "model.layers.15.mlp.down_proj.weight": 7.672646999359131,
+   "model.local_decoder.layers.3.xlstm.v.weight": 2.846748113632202
+  },
+  "mask_size": 8192,
+  "train_vs_eval": {
+   "gap": 0.0,
+   "passed": true,
+   "se": 0.0
+  }
+ },
+ "ident": {
+  "G_IDENT": {
+   "passed": true,
+   "verdict": "BITWISE"
+  },
+  "joint_after_decode": 1.0101889857524025,
+  "joint_fresh": 1.0101889857524025
+ },
+ "ident_verdict": "BITWISE",
+ "job": "J0b env",
+ "load": {
+  "final_1b": {
+   "keys": 263,
+   "seconds": 12.03016185760498,
+   "state_root": "99f7542a51c0a8c2a1742e27028a070a906146601fa8d4e9d0c88cf8afb6f496"
+  },
+  "stage1_1b": {
+   "keys": 263,
+   "seconds": 17.424847841262817,
+   "state_root": "a7bcb59698e2d490806bddd7268b66a988f952fe1c33094f6f5680447726fb17"
+  },
+  "token_1b": {
+   "keys": 179,
+   "seconds": 10.109835147857666,
+   "state_root": "852922ea80706a00dafdaf15b855fef825dfb7bf1f7e3c1a0dda82f885b2cef8"
+  }
+ },
+ "n_items": 144,
+ "seconds": {
+  "apply": 141.00278043746948,
+  "bos": 23.449562549591064,
+  "decode": 174.61906242370605,
+  "env": 0.5011444091796875,
+  "grad": 63.96636939048767,
+  "ident": 297.1628339290619,
+  "load": 39.91814422607422,
+  "speed": 251.41755890846252
+ },
+ "smoke": true,
+ "speed": {
+  "decode_bytes_s": 80.48299663704661,
+  "f": 31.05453858973787,
+  "forward_bytes_s": 8921.771604610538,
+  "processes": {
+   "1": {
+    "per_process": [
+     78.37076244645284
+    ],
+    "total": 78.37076244645284
+   },
+   "2": {
+    "per_process": [
+     61.90350148932215,
+     59.95778867497757
+    ],
+    "total": 121.86129016429973
+   },
+   "4": {
+    "per_process": [
+     32.68441183562087,
+     32.552129745669845,
+     32.67294962138546,
+     32.558244775493094
+    ],
+    "total": 130.4677359781693
+   }
+  },
+  "train_bytes_s": 5351.874719366194
+ },
+ "steps_done": [
+  "env",
+  "load",
+  "decode",
+  "ident",
+  "apply",
+  "grad",
+  "bos",
+  "speed"
+ ]
+}

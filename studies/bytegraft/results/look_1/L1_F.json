@@ -1,0 +1,1922 @@
+[
+ {
+  "task": "contains_char",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "lo \"? Answer: \"Yes\"\nIs there a \" h \" in \" links \"? Answer: \""
+ },
+ {
+  "task": "contains_char",
+  "gold": "Yes",
+  "generated": "No\"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "lo \"? Answer: \"Yes\"\nIs there a \" s \" in \" james \"? Answer: \""
+ },
+ {
+  "task": "contains_char",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "ello \"? Answer: \"Yes\"\nIs there a \" w \" in \" due \"? Answer: \""
+ },
+ {
+  "task": "contains_char",
+  "gold": "Yes",
+  "generated": "No\"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "o \"? Answer: \"Yes\"\nIs there a \" g \" in \" though \"? Answer: \""
+ },
+ {
+  "task": "contains_char",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " \"? Answer: \"Yes\"\nIs there a \" g \" in \" january \"? Answer: \""
+ },
+ {
+  "task": "contains_char",
+  "gold": "Yes",
+  "generated": "No\"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "llo \"? Answer: \"Yes\"\nIs there a \" p \" in \" step \"? Answer: \""
+ },
+ {
+  "task": "contains_char",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " \"? Answer: \"Yes\"\nIs there a \" w \" in \" reports \"? Answer: \""
+ },
+ {
+  "task": "contains_char",
+  "gold": "Yes",
+  "generated": "No\"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": " \"? Answer: \"Yes\"\nIs there a \" o \" in \" product \"? Answer: \""
+ },
+ {
+  "task": "contains_char",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "lo \"? Answer: \"Yes\"\nIs there a \" w \" in \" start \"? Answer: \""
+ },
+ {
+  "task": "contains_char",
+  "gold": "Yes",
+  "generated": "No\"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "lo \"? Answer: \"Yes\"\nIs there a \" o \" in \" radio \"? Answer: \""
+ },
+ {
+  "task": "contains_char",
+  "gold": "Yes",
+  "generated": "No\"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "o \"? Answer: \"Yes\"\nIs there a \" o \" in \" months \"? Answer: \""
+ },
+ {
+  "task": "contains_char",
+  "gold": "Yes",
+  "generated": "No\"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "swer: \"Yes\"\nIs there a \" i \" in \" international \"? Answer: \""
+ },
+ {
+  "task": "contains_char",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "Answer: \"Yes\"\nIs there a \" y \" in \" accessories \"? Answer: \""
+ },
+ {
+  "task": "contains_char",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "\"? Answer: \"Yes\"\nIs there a \" w \" in \" response \"? Answer: \""
+ },
+ {
+  "task": "contains_char",
+  "gold": "Yes",
+  "generated": "No\"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "llo \"? Answer: \"Yes\"\nIs there a \" e \" in \" rate \"? Answer: \""
+ },
+ {
+  "task": "contains_char",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "o \"? Answer: \"Yes\"\nIs there a \" w \" in \" center \"? Answer: \""
+ },
+ {
+  "task": "contains_char",
+  "gold": "Yes",
+  "generated": "No\"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "o \"? Answer: \"Yes\"\nIs there a \" e \" in \" engine \"? Answer: \""
+ },
+ {
+  "task": "contains_char",
+  "gold": "Yes",
+  "generated": "No\"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "o \"? Answer: \"Yes\"\nIs there a \" n \" in \" living \"? Answer: \""
+ },
+ {
+  "task": "contains_char",
+  "gold": "Yes",
+  "generated": "No\"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "llo \"? Answer: \"Yes\"\nIs there a \" l \" in \" else \"? Answer: \""
+ },
+ {
+  "task": "contains_char",
+  "gold": "Yes",
+  "generated": "No\"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "llo \"? Answer: \"Yes\"\nIs there a \" e \" in \" true \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " held Lily and Ben's hands and closed her eyes. \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "Is there a \" even \" in \" She pulled and pulled. \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "Yes",
+  "generated": "Yes",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "\"Yes\"\nIs there a \" hugged \" in \" He hugged her. \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "den \" in \" But then something magical happened! \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "\"Yes\"\nIs there a \" from \" in \" Lily smiled too. \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "Yes\"\nIs there a \" step \" in \" That is my diary! \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " there a \" made \" in \" Please put me in my box. \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "\" would \" in \" The boat stopped in front of it. \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "Yes\"\nIs there a \" really \" in \" He walked away. \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "Yes",
+  "generated": "Yes",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "their \" in \" They called it their secret place. \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "ce \" in \" Lisa giggled and took out her camera. \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "He walked to the armchair and peeked behind it. \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "Yes",
+  "generated": "Yes",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "n \" in \" He held the magnet near a metal spoon. \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " market \" in \" He would pass by lots of houses. \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "Yes",
+  "generated": "Yes",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "cked their bags and went on a camping vacation. \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "Yes",
+  "generated": "Yes",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "t \" in \" She wishes she did not have that idea. \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "standards \" in \" Maybe she is hiding somewhere. \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "\nIs there a \" computer \" in \" It was so pretty! \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": ": \"Yes\"\nIs there a \" list \" in \" It was a lion! \"? Answer: \""
+ },
+ {
+  "task": "contains_word",
+  "gold": "No",
+  "generated": "No",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " \"Yes\"\nIs there a \" tell \" in \" But it did not. \"? Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " peple",
+  "generated": " peop ",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "ge \"\nDelete every instance of \" o \" in \" people \". Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " ast",
+  "generated": " las",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "onge \"\nDelete every instance of \" l \" in \" last \". Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " yaoo",
+  "generated": " yah ",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "nge \"\nDelete every instance of \" h \" in \" yahoo \". Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " ontat",
+  "generated": " ontct",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "e \"\nDelete every instance of \" c \" in \" contact \". Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " lans",
+  "generated": " lons",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "nge \"\nDelete every instance of \" o \" in \" loans \". Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " versin",
+  "generated": " venis ",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "e \"\nDelete every instance of \" o \" in \" version \". Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " sad",
+  "generated": " sad",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "onge \"\nDelete every instance of \" i \" in \" said \". Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " ate",
+  "generated": " ate",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "onge \"\nDelete every instance of \" d \" in \" date \". Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " caifornia",
+  "generated": " californ ",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "\nDelete every instance of \" l \" in \" california \". Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " hile",
+  "generated": " whil",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "nge \"\nDelete every instance of \" w \" in \" while \". Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " le",
+  "generated": " le",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "onge \"\nDelete every instance of \" s \" in \" less \". Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " descrpton",
+  "generated": " descripti",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "Delete every instance of \" i \" in \" description \". Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " hrough",
+  "generated": " throu ",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "e \"\nDelete every instance of \" t \" in \" through \". Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " juy",
+  "generated": " jul",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "onge \"\nDelete every instance of \" l \" in \" july \". Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " wite",
+  "generated": " wite",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "nge \"\nDelete every instance of \" h \" in \" white \". Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " busiess",
+  "generated": " busine ",
+  "correct": false,
+  "stop": "L",
+  "context_tail": " \"\nDelete every instance of \" n \" in \" business \". Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " wde",
+  "generated": " wad",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "onge \"\nDelete every instance of \" i \" in \" wide \". Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " ner",
+  "generated": " ner",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "onge \"\nDelete every instance of \" a \" in \" near \". Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " nam",
+  "generated": " nam",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "onge \"\nDelete every instance of \" e \" in \" name \". Answer: \""
+ },
+ {
+  "task": "del_char",
+  "gold": " eed",
+  "generated": " ede",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "onge \"\nDelete every instance of \" n \" in \" need \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " Tom scared.",
+  "generated": " Tom scared.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " every instance of \" was \" in \" Tom was scared. \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " reached down and found a gold hook!",
+  "generated": " reached down and found a gold hook!",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "e \" in \" He reached down and found a gold hook! \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " She covers her with her hand.",
+  "generated": " She covers her hand with her ",
+  "correct": false,
+  "stop": "L",
+  "context_tail": " nose \" in \" She covers her nose with her hand. \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " it was too hard.",
+  "generated": " it was too hard.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "y instance of \" But \" in \" But it was too hard. \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " Tim wanted to help Sue feel.",
+  "generated": " Tim wanted to help Sue feel.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "tter \" in \" Tim wanted to help Sue feel better. \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " Tim to play catch with his red ball.",
+  "generated": " Tim play catch with his red ball. \"\n",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "in \" Tim loved to play catch with his red ball. \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " I thought it was cheese.",
+  "generated": " I thought it was cheese.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " of \" good \" in \" I thought it was good cheese. \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " He goes the slide and sees the big box.",
+  "generated": " He goes slide big box. \"\nDelete every i",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "in \" He goes to the slide and sees the big box. \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " Tim went back to house, tired but happy.",
+  "generated": " Tim went back to house, tired but happy.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " \" Tim went back to his house, tired but happy. \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " She said bear was bad and dangerous.",
+  "generated": " She said bear was bad and dangerous.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "\" in \" She said the bear was bad and dangerous. \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " Bobo was always ready to play have fun.",
+  "generated": " Bobo was always ready to play have fun.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "n \" Bobo was always ready to play and have fun. \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " He started by gathering shiny, thick rail to make.",
+  "generated": " He started by gathering shiny, thick rail to make.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "rted by gathering shiny, thick rail to make it. \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " He wanted to the best more than anyone else.",
+  "generated": " He wanted to be the best more than anyone el",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "He wanted to be the best more than anyone else. \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " They played with copper pot all day long.",
+  "generated": " They played with copper pot all day long.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "\" They played with the copper pot all day long. \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " Anna liked learn new things.",
+  "generated": " Anna liked learn new things.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " of \" to \" in \" Anna liked to learn new things. \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " She them their room.",
+  "generated": " She them their room.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " of \" showed \" in \" She showed them their room. \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " and Ben were curious.",
+  "generated": " and Ben were curious.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "nce of \" Lily \" in \" Lily and Ben were curious. \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " She when she saw him.",
+  "generated": " She saw when she saw ",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "of \" smiled \" in \" She smiled when she saw him. \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " One day, children went on safari.",
+  "generated": " One day, children went on safari.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " \" a \" in \" One day, children went on a safari. \". Answer: \""
+ },
+ {
+  "task": "del_word",
+  "gold": " he was too scared.",
+  "generated": " he was too scared.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "instance of \" But \" in \" But he was too scared. \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " adsdsress",
+  "generated": " addresss ",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "e \"\nAdd an \" s \" after every \" d \" in \" address \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " trrade",
+  "generated": " trade ",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "ufe \"\nAdd an \" r \" after every \" t \" in \" trade \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " licensle",
+  "generated": " licensel",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "e \"\nAdd an \" l \" after every \" s \" in \" license \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " editionr",
+  "generated": " editionn",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "e \"\nAdd an \" r \" after every \" n \" in \" edition \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " fbor",
+  "generated": " forb",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "ngufe \"\nAdd an \" b \" after every \" f \" in \" for \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " bhasic",
+  "generated": " basich",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "ufe \"\nAdd an \" h \" after every \" b \" in \" basic \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " imnfo",
+  "generated": " imfo ",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "gufe \"\nAdd an \" m \" after every \" i \" in \" info \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " envergy",
+  "generated": " enervat",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "fe \"\nAdd an \" v \" after every \" n \" in \" energy \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " cqost",
+  "generated": " costq",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "gufe \"\nAdd an \" q \" after every \" c \" in \" cost \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " cyar",
+  "generated": " cary",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "ngufe \"\nAdd an \" y \" after every \" c \" in \" car \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " linez",
+  "generated": " linez",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "gufe \"\nAdd an \" z \" after every \" e \" in \" line \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " quarlity",
+  "generated": " qualityr",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "e \"\nAdd an \" r \" after every \" a \" in \" quality \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " serviyces",
+  "generated": " servisy \"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": " \"\nAdd an \" y \" after every \" i \" in \" services \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " salegs",
+  "generated": " salesg",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "ufe \"\nAdd an \" g \" after every \" e \" in \" sales \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " czontaczt",
+  "generated": " contactz ",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "e \"\nAdd an \" z \" after every \" c \" in \" contact \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " impogrtant",
+  "generated": " oguimporta",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "\"\nAdd an \" g \" after every \" o \" in \" important \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " agaivnst",
+  "generated": " againstv",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "e \"\nAdd an \" v \" after every \" i \" in \" against \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " ozwn",
+  "generated": " ownz",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "ngufe \"\nAdd an \" z \" after every \" o \" in \" own \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " emrror",
+  "generated": " ermor ",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "ufe \"\nAdd an \" m \" after every \" e \" in \" error \". Answer: \""
+ },
+ {
+  "task": "ins_char",
+  "gold": " detaikls",
+  "generated": " detailsk",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "e \"\nAdd an \" k \" after every \" i \" in \" details \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " The sure cat was safe and Max's owner was very happy.",
+  "generated": " The sure cat was safe and Max's owner was very happy.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "he cat was safe and Max's owner was very happy. \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " Tim loved among to play outside with his toys.",
+  "generated": " Tim loved among to play outside with his toys.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "\" in \" Tim loved to play outside with his toys. \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " She was so happy through.",
+  "generated": " She was so happy through.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " \" after every \" happy \" in \" She was so happy. \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " Lily sings articles loud and fast.",
+  "generated": " Lily sings articles loud and fast.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " every \" sings \" in \" Lily sings loud and fast. \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " She loved to play outside in the things park.",
+  "generated": " She loved to play outside in the things park.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "e \" in \" She loved to play outside in the park. \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " It is called a potato policy.",
+  "generated": " It is called a potato policy.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "er every \" potato \" in \" It is called a potato. \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " Spot barks and wags his pay tail.",
+  "generated": " Spot barks and wags his pay tail.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "very \" his \" in \" Spot barks and wags his tail. \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " Molly and Sarah ran back subject inside.",
+  "generated": " Molly and Sarah ran back subject inside.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " \" back \" in \" Molly and Sarah ran back inside. \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " One day, she pro met a little boy named Jack.",
+  "generated": " One day, she met a little boy named Jack. pro",
+  "correct": false,
+  "stop": "L",
+  "context_tail": " in \" One day, she met a little boy named Jack. \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " That now is a nice book.",
+  "generated": " That now is a nice book.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " after every \" That \" in \" That is a nice book. \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " John life sadly returned to his house, all alone.",
+  "generated": " life sadly returned to his house, all alone. \"\nAd",
+  "correct": false,
+  "stop": "L",
+  "context_tail": " \" John sadly returned to his house, all alone. \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " She loved horses very council much.",
+  "generated": " She loved horses very council much.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "every \" very \" in \" She loved horses very much. \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " Her parents hugged each reserved other and her brother giggled.",
+  "generated": " Her parents hugged each reserved other and her brother giggled.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "ents hugged each other and her brother giggled. \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " She pulled it and pushed it, laughing stock and shouting.",
+  "generated": " She pulled it and pushed it, stock and shouting. \"\nAdd \" ",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "pulled it and pushed it, laughing and shouting. \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " The bear was friendly and smiled at her discount.",
+  "generated": " The bear was friendly and smiled at her discount.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "\" in \" The bear was friendly and smiled at her. \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " He was downloads proud.",
+  "generated": " He was downloads proud.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "nloads \" after every \" was \" in \" He was proud. \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " My dad has one like become that.",
+  "generated": " My dad has one like become that.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "r every \" like \" in \" My dad has one like that. \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " Everyone was happy and they all lived happily ever after did.",
+  "generated": " Everyone was happy and they all did did live happily ever aft",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "as happy and they all lived happily ever after. \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " It was white and blue and had flowers figure on it.",
+  "generated": " It was white and blue and had figure on it. \"\nAdd \"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": " \" It was white and blue and had flowers on it. \". Answer: \""
+ },
+ {
+  "task": "ins_word",
+  "gold": " Spot and Whiskers smiled, proud day of their hard work.",
+  "generated": " Spot and Whiskers smiled, proud of their hard work day.",
+  "correct": false,
+  "stop": "L",
+  "context_tail": " and Whiskers smiled, proud of their hard work. \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " m u s t",
+  "generated": " m u s t",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "swer: \" t o n g u e \"\nSpell out the word \" must \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " b e e n",
+  "generated": " b e n \"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "swer: \" t o n g u e \"\nSpell out the word \" been \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " c o l o r",
+  "generated": " c o l o r",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "wer: \" t o n g u e \"\nSpell out the word \" color \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " a n y",
+  "generated": " a n y",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "nswer: \" t o n g u e \"\nSpell out the word \" any \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " m u s i c",
+  "generated": " m u s i c",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "wer: \" t o n g u e \"\nSpell out the word \" music \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " d e a t h",
+  "generated": " d e a t h",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "wer: \" t o n g u e \"\nSpell out the word \" death \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " t e x t",
+  "generated": " t e x t",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "swer: \" t o n g u e \"\nSpell out the word \" text \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " w o r l d",
+  "generated": " w o r l d",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "wer: \" t o n g u e \"\nSpell out the word \" world \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " c h o o s e",
+  "generated": " c h o o s e",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "er: \" t o n g u e \"\nSpell out the word \" choose \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " l o g i n",
+  "generated": " l o g i n",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "wer: \" t o n g u e \"\nSpell out the word \" login \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " o t h e r",
+  "generated": " o t h e r",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "wer: \" t o n g u e \"\nSpell out the word \" other \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " r e d",
+  "generated": " r e d",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "nswer: \" t o n g u e \"\nSpell out the word \" red \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " t h e r e",
+  "generated": " t h e a r",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "wer: \" t o n g u e \"\nSpell out the word \" there \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " d e c",
+  "generated": " d e c",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "nswer: \" t o n g u e \"\nSpell out the word \" dec \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " m a i n",
+  "generated": " m a i n",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "swer: \" t o n g u e \"\nSpell out the word \" main \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " e n e r g y",
+  "generated": " e n e r g y",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "er: \" t o n g u e \"\nSpell out the word \" energy \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " a p p l i c a t i o n s",
+  "generated": " a p p l i c a t i o n s",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "t o n g u e \"\nSpell out the word \" applications \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " s t o r i e s",
+  "generated": " s t o r i e s",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "r: \" t o n g u e \"\nSpell out the word \" stories \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " u n i v e r s i t y",
+  "generated": " u n i v e r s i t y",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "\" t o n g u e \"\nSpell out the word \" university \". Answer: \""
+ },
+ {
+  "task": "spell",
+  "gold": " e i t h e r",
+  "generated": " e i t h e r",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "er: \" t o n g u e \"\nSpell out the word \" either \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " feedback",
+  "generated": " feedback",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "er: \" tongue \"\nWrite the word \" f e e d b a c k \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " company",
+  "generated": " company",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "swer: \" tongue \"\nWrite the word \" c o m p a n y \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " html",
+  "generated": " html",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " \". Answer: \" tongue \"\nWrite the word \" h t m l \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " cell",
+  "generated": " cell",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " \". Answer: \" tongue \"\nWrite the word \" c e l l \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " statement",
+  "generated": " statement",
+  "correct": true,
+  "stop": "L",
+  "context_tail": ": \" tongue \"\nWrite the word \" s t a t e m e n t \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " url",
+  "generated": " url",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " e \". Answer: \" tongue \"\nWrite the word \" u r l \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " bit",
+  "generated": " bit",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " e \". Answer: \" tongue \"\nWrite the word \" b i t \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " music",
+  "generated": " music",
+  "correct": true,
+  "stop": "L",
+  "context_tail": ". Answer: \" tongue \"\nWrite the word \" m u s i c \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " network",
+  "generated": " network",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "swer: \" tongue \"\nWrite the word \" n e t w o r k \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " getting",
+  "generated": " getting",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "swer: \" tongue \"\nWrite the word \" g e t t i n g \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " press",
+  "generated": " press",
+  "correct": true,
+  "stop": "L",
+  "context_tail": ". Answer: \" tongue \"\nWrite the word \" p r e s s \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " call",
+  "generated": " call",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " \". Answer: \" tongue \"\nWrite the word \" c a l l \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " writing",
+  "generated": " writing",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "swer: \" tongue \"\nWrite the word \" w r i t i n g \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " browse",
+  "generated": " brown ",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "Answer: \" tongue \"\nWrite the word \" b r o w s e \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " gifts",
+  "generated": " gifts",
+  "correct": true,
+  "stop": "L",
+  "context_tail": ". Answer: \" tongue \"\nWrite the word \" g i f t s \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " search",
+  "generated": " search",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "Answer: \" tongue \"\nWrite the word \" s e a r c h \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " case",
+  "generated": " case",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " \". Answer: \" tongue \"\nWrite the word \" c a s e \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " phone",
+  "generated": " phone",
+  "correct": true,
+  "stop": "L",
+  "context_tail": ". Answer: \" tongue \"\nWrite the word \" p h o n e \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " purchase",
+  "generated": " purse \"\n",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "er: \" tongue \"\nWrite the word \" p u r c h a s e \". Answer: \""
+ },
+ {
+  "task": "spell_inverse",
+  "gold": " sports",
+  "generated": " sports",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "Answer: \" tongue \"\nWrite the word \" s p o r t s \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " alwayl",
+  "generated": " allway",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "ongee \"\nSubstitute \" s \" with \" l \" in \" always \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " amerija",
+  "generated": " amerija",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "ngee \"\nSubstitute \" c \" with \" j \" in \" america \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " poijts",
+  "generated": " points",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "ongee \"\nSubstitute \" n \" with \" j \" in \" points \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " boozs",
+  "generated": " books",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "tongee \"\nSubstitute \" k \" with \" z \" in \" books \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " qsing",
+  "generated": " qeesi",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "tongee \"\nSubstitute \" u \" with \" q \" in \" using \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " positioh",
+  "generated": " posion \"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "gee \"\nSubstitute \" n \" with \" h \" in \" position \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " novembed",
+  "generated": " nodvembe",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "gee \"\nSubstitute \" r \" with \" d \" in \" november \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " baaed",
+  "generated": " based",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "tongee \"\nSubstitute \" s \" with \" a \" in \" based \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " live",
+  "generated": " live",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " tongee \"\nSubstitute \" i \" with \" i \" in \" live \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " pxrty",
+  "generated": " party",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "tongee \"\nSubstitute \" a \" with \" x \" in \" party \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " thrpp",
+  "generated": " three",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "tongee \"\nSubstitute \" e \" with \" p \" in \" three \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " uroblem",
+  "generated": " uromp \"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "ngee \"\nSubstitute \" p \" with \" u \" in \" problem \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " eqst",
+  "generated": " east",
+  "correct": false,
+  "stop": "L",
+  "context_tail": " tongee \"\nSubstitute \" a \" with \" q \" in \" east \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " sjhools",
+  "generated": " sjools ",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "ngee \"\nSubstitute \" c \" with \" j \" in \" schools \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " undez",
+  "generated": " under",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "tongee \"\nSubstitute \" r \" with \" z \" in \" under \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " marmet",
+  "generated": " market",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "ongee \"\nSubstitute \" k \" with \" m \" in \" market \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " tofic",
+  "generated": " fotpi",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "tongee \"\nSubstitute \" p \" with \" f \" in \" topic \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " genebal",
+  "generated": " general",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "ngee \"\nSubstitute \" r \" with \" b \" in \" general \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " importint",
+  "generated": " importnie",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "ee \"\nSubstitute \" a \" with \" i \" in \" important \". Answer: \""
+ },
+ {
+  "task": "sub_char",
+  "gold": " nane",
+  "generated": " name",
+  "correct": false,
+  "stop": "L",
+  "context_tail": " tongee \"\nSubstitute \" m \" with \" n \" in \" name \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " united let's try to nap again.",
+  "generated": " united let's try to nap again.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "ith \" united \" in \" Now let's try to nap again. \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " Lily was so select and amazed by the magic.",
+  "generated": " Lily was so select and amazed by the magic.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "in \" Lily was so happy and amazed by the magic. \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " Bob was list to help.",
+  "generated": " Bob was list to help.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "ppy \" with \" list \" in \" Bob was happy to help. \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " But Lily programs care.",
+  "generated": " But Lily programs cared",
+  "correct": false,
+  "stop": "L",
+  "context_tail": " \" with \" programs \" in \" But Lily didn't care. \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " The dog got scared regional bit Timmy.",
+  "generated": " The dog got scared regional bit Timmy.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "gional \" in \" The dog got scared and bit Timmy. \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " Milo article up, and saw Lily crying.",
+  "generated": " Milo article up, and saw Lily crying.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "ticle \" in \" Milo woke up, and saw Lily crying. \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " She cried memory her bed.",
+  "generated": " She cried memory her bed.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "on \" with \" memory \" in \" She cried on her bed. \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " One day, magazine see a big dog in the park.",
+  "generated": " One day, they see a big dog in the park. \"\nS",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "\" in \" One day, they see a big dog in the park. \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " She loved sales very much.",
+  "generated": " She loved sales very much.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "with \" sales \" in \" She loved horses very much. \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " security dog is big and strong.",
+  "generated": " security dog is big and strong.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "th \" security \" in \" The dog is big and strong. \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " He thread deaf and roared at her.",
+  "generated": " He thread deaf and roared at her.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " \" thread \" in \" He was deaf and roared at her. \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " She was very gentle death cared for him.",
+  "generated": " She was very gentle death cared for him.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "h \" in \" She was very gentle and cared for him. \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " Jane action and smiled.",
+  "generated": " Jane action and smiled.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " \" with \" action \" in \" Jane nodded and smiled. \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " video he looked around for something else.",
+  "generated": " video he looked around for something else.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " \" in \" So he looked around for something else. \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " She bent down and tried original open the oyster.",
+  "generated": " She bent down and tried original open the oyster.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "n \" She bent down and tried to open the oyster. \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " You can help us easy being good and easy praying.",
+  "generated": " You can help us easy being good and by praying. \"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "\" You can help us by being good and by praying. \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " He put on his hat and coat and terms outside.",
+  "generated": " He put on his hat and coat and terms outside.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "n \" He put on his hat and coat and ran outside. \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " This is microsoft of their favorite stories about Rudolph!",
+  "generated": " This is microsoft of their favorite stories about Rudolph!",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "is one of their favorite stories about Rudolph! \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " They all regional running and were very excited.",
+  "generated": " They all regional running and were very excited.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " \" They all came running and were very excited. \". Answer: \""
+ },
+ {
+  "task": "sub_word",
+  "gold": " Dolly february dough friend got warm and started to change.",
+  "generated": " Dolly the february friend got warm and started to change. \"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "he dough friend got warm and started to change. \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " thigns",
+  "generated": " thingg",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "er: \" tongeu \"\nSwap \" g \" and \" n \" in \" things \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " hwo",
+  "generated": " how",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "nswer: \" tongeu \"\nSwap \" w \" and \" o \" in \" how \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " ghippins",
+  "generated": " shipping",
+  "correct": false,
+  "stop": "L",
+  "context_tail": ": \" tongeu \"\nSwap \" g \" and \" s \" in \" shipping \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " arp",
+  "generated": " arp",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "nswer: \" tongeu \"\nSwap \" p \" and \" r \" in \" apr \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " rtaes",
+  "generated": " rates",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "wer: \" tongeu \"\nSwap \" a \" and \" t \" in \" rates \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " anme",
+  "generated": " name",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "swer: \" tongeu \"\nSwap \" n \" and \" a \" in \" name \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " majes",
+  "generated": " jamme",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "wer: \" tongeu \"\nSwap \" m \" and \" j \" in \" james \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " erchiva",
+  "generated": " arecap ",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "r: \" tongeu \"\nSwap \" a \" and \" e \" in \" archive \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " becah",
+  "generated": " beach",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "wer: \" tongeu \"\nSwap \" a \" and \" c \" in \" beach \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " cahs",
+  "generated": " cash",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "swer: \" tongeu \"\nSwap \" s \" and \" h \" in \" cash \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " sleape",
+  "generated": " plesis",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "er: \" tongeu \"\nSwap \" p \" and \" s \" in \" please \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " eoursc",
+  "generated": " course",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "er: \" tongeu \"\nSwap \" e \" and \" c \" in \" course \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " chruch",
+  "generated": " church",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "er: \" tongeu \"\nSwap \" r \" and \" u \" in \" church \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " rnu",
+  "generated": " run",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "nswer: \" tongeu \"\nSwap \" n \" and \" u \" in \" run \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " rtseet",
+  "generated": " street",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "er: \" tongeu \"\nSwap \" s \" and \" r \" in \" street \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " leagl",
+  "generated": " legal",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "wer: \" tongeu \"\nSwap \" g \" and \" a \" in \" legal \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " aer",
+  "generated": " are",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "nswer: \" tongeu \"\nSwap \" r \" and \" e \" in \" are \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " ihs",
+  "generated": " his",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "nswer: \" tongeu \"\nSwap \" i \" and \" h \" in \" his \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " irsk",
+  "generated": " risk",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "swer: \" tongeu \"\nSwap \" i \" and \" r \" in \" risk \". Answer: \""
+ },
+ {
+  "task": "swap_char",
+  "gold": " pesron",
+  "generated": " persro",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "er: \" tongeu \"\nSwap \" s \" and \" r \" in \" person \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " They are and happy full.",
+  "generated": " They are and happy. \"\nSw",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "ppy \" and \" and \" in \" They are happy and full. \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " She felt sorry and sad.",
+  "generated": " She felt sorry and sad.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "ad \" and \" sorry \" in \" She felt sad and sorry. \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " She him helps rebuild his tower.",
+  "generated": " She him helps rebuild his tower.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "d \" him \" in \" She helps him rebuild his tower. \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " a day, Anna decided to make One tunnel cake.",
+  "generated": " a day, Anna decided to make One tunnel cake.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " \" One day, Anna decided to make a tunnel cake. \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " The gone was bird.",
+  "generated": " The gone was bird.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "p \" gone \" and \" bird \" in \" The bird was gone. \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " to was happy Bob help.",
+  "generated": " to was happy Bob help.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " \" to \" and \" Bob \" in \" Bob was happy to help. \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " it couldn't believe how wonderful He smelled.",
+  "generated": " it couldn't believe how wonderful He smelled.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "\" He couldn't believe how wonderful it smelled. \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " She stayed and strong brave.",
+  "generated": " She stayed and strong brave.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "nd \" strong \" in \" She stayed strong and brave. \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " They pat the their with dirt hands.",
+  "generated": " They pat the hands with the dirt. \"",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "dirt \" in \" They pat the dirt with their hands. \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " John slowly turned head his and saw a large bird.",
+  "generated": " John slowly turned his head and saw a large bird.",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "hn slowly turned his head and saw a large bird. \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " Once upon a time, there was a four of family.",
+  "generated": " Once upon a time, there was a family of four.",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "\" Once upon a time, there was a family of four. \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " Timmy and his house went back to their mom.",
+  "generated": " Timmy and his house went back to their mom.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "n \" Timmy and his mom went back to their house. \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " Once, little was a there bird.",
+  "generated": " Once, little was a there bird.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "d \" there \" in \" Once, there was a little bird. \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " wonderful felt It.",
+  "generated": " wonderful felt It.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": " It \" and \" wonderful \" in \" It felt wonderful. \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " She him and hugged smiled tight.",
+  "generated": " She him and hugged smiled tight.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "d \" him \" in \" She smiled and hugged him tight. \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " So, to decided he make a costume.",
+  "generated": " So, to decided he made a costume.",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "d \" to \" in \" So, he decided to make a costume. \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " They not sad and wished they had felt traded.",
+  "generated": " They not felt sad and wished they had traded.",
+  "correct": false,
+  "stop": "L",
+  "context_tail": "\" They felt sad and wished they had not traded. \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " She very was scared and didn't know what to do.",
+  "generated": " She very was scared and didn't know what to do.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "She was very scared and didn't know what to do. \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " Bow was could he happy help his new friend.",
+  "generated": " Bow was could he happy help his new friend.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "n \" Bow was happy he could help his new friend. \". Answer: \""
+ },
+ {
+  "task": "swap_word",
+  "gold": " was Lily very careful not to touch it.",
+  "generated": " was Lily very careful not to touch it.",
+  "correct": true,
+  "stop": "L",
+  "context_tail": "s \" in \" Lily was very careful not to touch it. \". Answer: \""
+ }
+]
