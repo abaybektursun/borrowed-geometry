@@ -804,6 +804,9 @@ def test_token_decode():
     model.script = [ord(c) for c in " the"] + [300]
     row = Z.token_decode(model, tok, item("Word: ", " thex"))
     check("a token past L still counts its bytes", row["stop"] == "L" and not row["correct"] and row["first_error"] == 4)
+    model.script = [300]
+    crossing = Z.token_decode(model, tok, item("Word: ", " th"))
+    check("a token that crosses L still scores on the first L bytes", crossing["correct"] and crossing["generated"] == b" the")
     model.script = [ord(" ")] + [301]
     row = Z.token_decode(model, tok, x)
     check("EOS on a token model", row["stop"] == "eos" and not row["correct"])
@@ -843,6 +846,10 @@ def test_forward_reads():
     check("a mask changes the read", Z.ffold(model, tok, x, mask=mask)["gold_prob"] != forced["gold_prob"])
     raises("a mask of the wrong length", AssertionError, lambda: Z.ffold(model, tok, x, mask=[True]))
     raises("a mask with position 0 False", AssertionError, lambda: Z.ffold(model, tok, x, mask=[False] * len(ids)))
+    single = torch.zeros(520)
+    single[10], single[270] = 1.0, 2.0
+    plain = torch.softmax(single, -1)
+    check("the fold sums both forms of a byte", Z.fold_probs(single).shape[0] == 260 and abs(float(Z.fold_probs(single)[10]) - float(plain[10] + plain[270])) < 1e-6)
     flat = FakeBolmo(1)
     flat.lm_head.weight.data.zero_()
     check("joint on a uniform head is log2 520", abs(Z.joint(flat, tok, "hello there") - math.log2(520)) < 1e-5)
@@ -880,9 +887,9 @@ def test_totals():
     check("adjusted, 90 and 70 read 60", abs(Z.adjusted(yes_no_rows(90, 10, 70, 30)) - 60.0) < 1e-9)
     check("adjusted has a floor at 0", Z.adjusted(yes_no_rows(10, 90, 10, 90)) == 0.0)
     check("adjusted with one class absent reads no value", Z.adjusted(yes_no_rows(10, 0, 0, 0)) is None)
-    rows = yes_no_rows(50, 0, 0, 50) + [{"correct": c, "gold": b"x", "stop": "L", "task": "spell"} for c in (True, False)]
+    rows = yes_no_rows(50, 0, 0, 50) + [{"correct": True, "gold": b"x", "stop": "L", "task": "spell"}] * 2
     t = Z.totals(rows)
-    check("C is the mean over tasks", t["C"] == 50.0 and t["tasks"]["spell"] == 50.0 and t["n_tasks"] == 2 and t["adjusted"]["contains_char"] == 0.0)
+    check("C is the mean over tasks, not over rows", t["C"] == 75.0 and t["tasks"]["spell"] == 100.0 and t["n_tasks"] == 2 and t["adjusted"]["contains_char"] == 0.0)
     always_yes_gain = Z.adjusted(yes_no_rows(50, 0, 0, 50)) - Z.adjusted(yes_no_rows(30, 20, 30, 20))
     check("an always-Yes patch reads adjusted gain at or below 0", always_yes_gain <= 0)
     seen = []
@@ -958,7 +965,13 @@ def test_grad_pass():
     raises("train() asserts S % 64 == 0", AssertionError, lambda: model(torch.tensor([ids[:65]])))
     model.eval()
     before = {n: p.requires_grad for n, p in model.named_parameters()}
-    grads = B.grad_pass(model, {"rows": [ids]}, E.answer_loss(t), [E.MLSTM_WEIGHT, E.BODY_WEIGHT])
+    modes = []
+
+    def noted(logits, x, mask):
+        modes.append(model.training)
+        return E.answer_loss(t)(logits, x, mask)
+    grads = B.grad_pass(model, {"rows": [ids]}, noted, [E.MLSTM_WEIGHT, E.BODY_WEIGHT])
+    check("grad_pass runs in train()", modes == [True])
     check("gradient flows through the cell to the body at the last position", float(grads[E.MLSTM_WEIGHT].norm()) > 0 and float(grads[E.BODY_WEIGHT].norm()) > 0)
     check("grad_pass restores mode and flags", not model.training and before == {n: p.requires_grad for n, p in model.named_parameters()})
     check("grad_pass leaves no gradient behind", all(p.grad is None for p in model.parameters()))
@@ -981,6 +994,8 @@ def test_losses():
     a2[0, :32] = 0.0
     b2 = torch.zeros((1, 520))
     check("top-32 KL reads the teacher's top classes", abs(float(B.kl_top(a2, b2)) - math.log(520 / 32)) < 1e-3)
+    fused = B.targets(torch.tensor([[9, 10, 11]]), torch.tensor([[True, False, True]]), torch.tensor([0, 0]), torch.tensor([0, 1]))
+    check("the fit's target is the fused class on the model's parse", fused.tolist() == [10, 11 + 260])
     steps = 100
     lrs = [B.schedule(i, steps, 1.0, 0.1) for i in range(steps)]
     check("warmup 10%, linear to 0", abs(lrs[9] - 1.0) < 1e-9 and lrs[-1] == 0.0 and lrs[0] == 0.1 and all(x >= y for x, y in zip(lrs[10:], lrs[11:])))
@@ -1010,6 +1025,10 @@ def test_fit():
     M.validate(rec["patch"], M.keys_shapes(s_state), 48)
     check("the patch size is the mask", rec["patch"].size() == 48)
     check("nothing moved off the support", all(torch.equal(M.state_of(model)[k], s_state[k]) for k in s_state if k not in support))
+    M.load_state(model, s_state)
+    embedding = "model.local_encoder.byte_embedding.weight"
+    idle = torch.tensor([ord("\"") + Z.OFFSET, 519]) * H_SIZE  # the quote's row is read; class 519 is no input id, so its gradient is 0
+    check("weight decay is 0: an entry with no gradient holds still", B.fit(model, {embedding: idle}, {}, d_c, [], ce)["changed_entries"] == 1)
     check("rows log the group", {"step", "lr", "ce", "grad_norm", "update_norm", "data_ids", "grad_norm_tensor"} <= set(rec["rows"][0]) and rec["data_ids"])
     M.load_state(model, s_state)
     full = dict(base, lr=1e-2, steps=4)
@@ -1117,10 +1136,10 @@ def test_promotion(tmp: pathlib.Path):
     (root / "freeze2.json").write_text(json.dumps({"k": 1.2}))
     W.append_jsonl(root / "reads.jsonl", read_row(2, "c", "best", 2400, 600, 30.0))
     check("the selection-round read does not count", W.promote(root, 2) is None)
-    W.append_jsonl(root / "reads.jsonl", read_row(3, "c", "best", 2400, 600, 1.0))
-    check("one fresh read under 2.6 does not promote", W.promote(root, 3) is None)
-    W.append_jsonl(root / "reads.jsonl", read_row(4, "c", "best", 2400, 600, 5.0))
-    rows = [read_row(3, "c", "best", 2400, 600, 1.0), read_row(4, "c", "best", 2400, 600, 5.0)]
+    W.append_jsonl(root / "reads.jsonl", read_row(3, "c", "best", 2400, 600, 2.0))
+    check("a fresh read at z 1.6 does not promote", W.promote(root, 3) is None and 1.5 < W.pooled_z([read_row(3, "c", "best", 2400, 600, 2.0)], 1.2) < 1.7)
+    W.append_jsonl(root / "reads.jsonl", read_row(4, "c", "best", 2400, 600, 4.0))
+    rows = [read_row(3, "c", "best", 2400, 600, 2.0), read_row(4, "c", "best", 2400, 600, 4.0)]
     z = W.pooled_z(rows, 1.2)
     want = 3.0 / (1.2 * 100 * math.sqrt(1200) / 4800)
     check("pooled z by hand", abs(z - want) < 1e-9 and z > 2.6, z)
@@ -1134,7 +1153,7 @@ def test_promotion(tmp: pathlib.Path):
     raises("more than 3 challengers in a read", W.BoardError, lambda: W.promote(root, 5))
     eta = W.ladder_eta(0.25, 2400, 1.2)
     check("η = 2 × SE", abs(eta - 2 * 1.2 * 100 * math.sqrt(0.25 / 2400)) < 1e-12)
-    shown = W.ladder([10.0, 10.5, 12.4, 12.5, 11.0, 20.0], 1.0)
+    shown = W.ladder([10.0, 10.8, 12.4, 12.5, 11.0, 20.0], 1.0)
     check("the Ladder shows only a gain above η", shown == [10.0, 10.0, 12.0, 12.0, 12.0, 20.0], shown)
     check("E[max] of 1 and 2", abs(W.expected_max(1)) < 1e-6 and abs(W.expected_max(2) - 0.5642) < 1e-3)
 
@@ -1216,6 +1235,7 @@ def test_boards(tmp: pathlib.Path):
     W.append_jsonl(root / "eta.jsonl", {"round": 1, "eta": 1.0})
     view = W.board_editor_md(root)
     check("the editor view drops every guard", not any(g in view for g in W.GUARD_FIELDS) and "mmlu" not in view)
+    check("editor rows hold no guard value", not any(g in e for e in W.editor_rows(root) for g in W.GUARD_FIELDS))
     check("the editor view hides the raw check value", "3.142" not in view and "3.200" not in view and "3.000" in view)
     check("per-task totals round to 5 points", '"spell": 20.0' in view and '"del_char": 10.0' in view and "22.4" not in view, view)
     W.append_jsonl(root / "reads.jsonl", read_row(1, "b", "a", 2400, 600, 0.1))
@@ -1337,6 +1357,39 @@ def test_olmes_read(tmp: pathlib.Path):
     raises("no OLMES metrics raises", AssertionError, lambda: Z.read_olmes(tmp))
 
 
+def test_cute_step(tmp: pathlib.Path):
+    """`step_cute` runs only in a full J0b, so its branches run here on stub reads, before a GPU run depends on them."""
+    sys.modules["infra.pg.diff_harvest"] = SimpleNamespace(hf_online_setup=lambda: None)
+    reads = {"F_1": 0.50, "F_32": 0.572, "S_1": 0.262, "O_bos": 0.236, "O_nobos": 0.30}
+    real_fold, real_items = Z.fold_published, E.published_read_items
+
+    def fold(key, tasks, out_dir, batch_size=1, add_bos=True):
+        return {"cute": {"greedy_acc": reads[pathlib.Path(out_dir).name], "num_instances": 14000}}
+    Z.fold_published, E.published_read_items = fold, lambda: I.load_smoke(12)
+    ctx = E.Ctx(tmp / "cute", True, E.Source(True))
+    ctx.models["final_1b"], ctx.toks["final_1b"] = FakeBolmo(2), FakeTok()
+    out = E.step_cute(ctx)
+    check("G-CUTE: a miss at batch 1 reruns at batch 32 and banks the gap", out["G_CUTE"]["passed"] and out["G_CUTE"]["batch_gap"] == 50.0)
+    check("the BOS choice is the OLMES read nearer 23.6", ctx.m["bos_choice"] == "O_bos")
+    check("the failing input read is under 10", out["shuffled_gold"] < E.SHUFFLED_CEILING)
+    reads["F_32"] = 0.50
+    raises("G-CUTE fails when neither batch reproduces", AssertionError, lambda: E.step_cute(ctx))
+    reads["F_1"] = 0.572
+    ctx.models["final_1b"] = OracleFold()
+    raises("G-CUTE failing input: a read over 10 stops the gate", AssertionError, lambda: E.shuffled_gold(ctx, I.load_smoke(12)[:4]))
+    Z.fold_published, E.published_read_items = real_fold, real_items
+    del sys.modules["infra.pg.diff_harvest"]
+
+
+class OracleFold(FakeBolmo):
+    """A forward that reads its own next input, so every teacher-forced fold is right whatever the gold is."""
+
+    def forward(self, input_ids, boundary_mask=None, use_cache=None):
+        s = torch.full((1, input_ids.shape[1], 520), -20.0)
+        s[0, torch.arange(input_ids.shape[1] - 1), input_ids[0, 1:]] = 20.0
+        return SimpleNamespace(logits=s)
+
+
 def test_env_job(out: pathlib.Path):
     """The whole of J0b --smoke on the fake: every step, every worker, every failing input. The offline gate before GPU."""
     env_out = out / "env"
@@ -1373,7 +1426,8 @@ def main():
     plain = [test_pins, test_hash, test_validator, test_compose, test_dose, test_twin, test_delta, test_formats, test_quota, test_hash_order, test_guards, test_smoke_set,
              test_decode_stops, test_stop_controls, test_utf8, test_strict, test_cache, test_token_decode, test_forward_reads, test_totals, test_bootstrap, test_padding,
              test_grad_pass, test_losses, test_fit, test_carry, test_rank, test_env_reads]
-    with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read]
+    with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read,
+                test_cute_step]
     for fn in plain:
         before = COUNT["checks"]
         fn()

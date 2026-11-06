@@ -513,10 +513,11 @@ def batch_check(model, rows: list) -> dict:
 
 
 def fit_checks(ctx: Ctx, model) -> dict:
-    """20 steps lower CE; realized entries equal the mask; a zero-size mask changes nothing. S is restored after each."""
+    """20 steps lower CE on one fixed set of 4 rows, so the first and last losses read the same data; realized entries equal the
+    mask; a zero-size mask changes nothing. S is restored after each."""
     state = ctx.s_state
-    d_c = doc_rows(ctx.items[:ctx.n_per_task])
-    support = {HEAD: support_of(state, HEAD, 64, 0), MLSTM_WEIGHT: support_of(state, MLSTM_WEIGHT, 64, 1)}
+    d_c = doc_rows(ctx.items[:4])
+    support = {HEAD: support_of(state, HEAD, 4096, 0), MLSTM_WEIGHT: support_of(state, MLSTM_WEIGHT, 4096, 1)}
     cfg = {"w_kl": 0.0, "w_anchor": 0.0, "w_ce": 1.0, "lr": 1e-3, "steps": FIT_STEPS["ce"], "batch_c": 4}
     rec = B.fit(model, support, {}, d_c, [], cfg)
     first, last = rec["rows"][0]["ce"], rec["rows"][-1]["ce"]
