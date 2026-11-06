@@ -1,0 +1,33 @@
+[
+ {
+  "python": "import json\nt = score_dev(items=dev_items()[:48])['totals']\nprint(json.dumps({k: t[k] for k in ('C','n')}))"
+ },
+ {
+  "python": "# hyp: t3a\nimport numpy as np, torch\nr = rank_delta(\"norm\", k=4)\nprint(r[:2])\ns, f = state(\"S\"), state(\"F\")\nname = \"model.layers.15.mlp.down_proj.weight\"\nd = (f[name] - s[name]).flatten()\nidx = torch.topk(d.abs(), 2000).indices.numpy()\np = sparse_patch({name: (idx, f[name].flatten()[torch.as_tensor(idx)].numpy())}, tool=\"llm_written\")\nprint(save_patch(p, \"p1\"), size(p))\n"
+ },
+ {
+  "check": "p1"
+ },
+ {
+  "commit": {
+   "patch": "p1",
+   "forecast": 0.5,
+   "evidence": "top 2000 entries of one down_proj delta"
+  }
+ },
+ {
+  "python": "load_patch(core.models.Patch.read(cfg['outbox'] + '/p1'))\nt = meters(core.models.Patch.read(cfg['outbox'] + '/p1'))\nprint(str(t)[:800])"
+ },
+ {
+  "python": "print(str(guard_proxy()['totals'])[:300])\nprint(str(disagree(dev_items()[:4]))[:300])"
+ },
+ {
+  "python": "# hyp: t3b\nimport torch\nname='model.layers.15.mlp.down_proj.weight'\nsupport={name: torch.arange(2000).numpy()}\nrec=fit(support, {'steps': 6, 'lr': 1e-5})\nprint({k: rec[k] for k in rec if k in ('reads','steps','seconds')})"
+ },
+ {
+  "python": "print(score_dev(items=dev_items()[:24])['totals']['C'])"
+ },
+ {
+  "text": "Notes: script run for the coordination test."
+ }
+]

@@ -57,6 +57,11 @@ class Paths:
     venvs: tuple          # read-only: Python environments
 
 
+def scrubbed_env() -> dict:
+    """bwrap's pid 1 keeps its parent's environment at /proc/1/environ (J0c, 2026-11-06), so bwrap itself starts from this."""
+    return {"PATH": "/usr/bin:/bin"}
+
+
 def sandbox_env() -> list[str]:
     """--clearenv keeps nothing, so this is the kernel's whole environment."""
     env = {"HOME": "/work/scratch", "PATH": "/usr/bin:/bin", "PYTHONPATH": "/work/lib", "LANG": "C.UTF-8",
@@ -239,7 +244,7 @@ torch.cuda.empty_cache()
 print("freed", flush=True)
 sys.stdin.readline()
 """
-TRITON_CODE = """
+TRITON_FILE = """
 import os, torch, triton, triton.language as tl
 @triton.jit
 def add(a, b, c, n, BLOCK: tl.constexpr):
@@ -249,9 +254,14 @@ a = torch.ones(1024, device="cuda"); c = torch.zeros(1024, device="cuda")
 add[(1,)](a, a, c, 1024, BLOCK=1024)
 print(float(c.sum()), sorted(os.listdir(os.environ["TRITON_CACHE_DIR"]))[:3])
 """
+TRITON_CODE = f"""
+import runpy
+open("/work/scratch/triton_probe.py", "w").write({TRITON_FILE!r})
+runpy.run_path("/work/scratch/triton_probe.py")
+"""  # Triton reads a kernel's source lines, so it needs a real file
 TOKEN_CODE = """
 from transformers import AutoTokenizer
-tok = AutoTokenizer.from_pretrained({repo!r}, revision={rev!r}, local_files_only=True, trust_remote_code=True)
+tok = AutoTokenizer.from_pretrained({repo!r}, revision={rev!r}, local_files_only=True)
 print(len(tok.encode("spell")))
 """
 
@@ -275,11 +285,11 @@ class Probes:
         argv = bwrap_argv(route or self.route, self.p, [self.a.python, "-c", textwrap.dedent(code)], gpu=gpu)
         if cgroup is not None:
             argv = in_cgroup(cgroup, argv)
-        return subprocess.run(argv, capture_output=True, text=True, timeout=timeout, env={**os.environ, CANARY: "1"})
+        return subprocess.run(argv, capture_output=True, text=True, timeout=timeout, env=scrubbed_env())
 
     def start_inside(self, code: str, cgroup) -> subprocess.Popen:
         argv = in_cgroup(cgroup, bwrap_argv(self.route, self.p, [self.a.python, "-c", textwrap.dedent(code)]))
-        return subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.PIPE, text=True)
+        return subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.PIPE, text=True, env=scrubbed_env())
 
     def pick_route(self) -> None:
         ensure_bwrap()
@@ -312,8 +322,8 @@ class Probes:
         self.note("nonroot", got["uid"] != 0, "uid is not 0", got["uid"], "root outside")
         self.note("no_capabilities", int(got["cap_eff"], 16) == 0, "CapEff 0", got["cap_eff"])
         self.note("clear_env", not leaked and CANARY not in got["env"], "no AWS, ANTHROPIC or PG_ names", got["env"])
-        self.note("pid1_env", CANARY not in got["pid1_env"], "a variable of bwrap's parent is not readable at /proc/1/environ",
-                  got["pid1_env"][:300], "if it is, only a scrubbed env is safe, and bytegraft_editor passes one")
+        self.note("pid1_env", CANARY not in got["pid1_env"] and "PG_" not in got["pid1_env"], "bwrap starts from a scrubbed env, so no job variable is at /proc/1/environ",
+                  got["pid1_env"][:300], "the unscrubbed form exposed PG_ names on 2026-11-06")
         self.note("no_network", not got["net"], "1.1.1.1:443 unreachable", got["net"], {"host_https_status": host_net})
         self.note("no_imds", not got["imds"], "169.254.169.254 unreachable", got["imds"], {"host_status": host_imds})
         self.note("no_repo", not got["repo"], "/opt/pg/repo absent", got["repo"], Path("/opt/pg/repo").exists())
@@ -473,8 +483,8 @@ def main() -> None:
     ap.add_argument("--python", default="/opt/pg/venv/bin/python", help="the kernel's interpreter")
     ap.add_argument("--venvs", default="/opt/pg/venv", help="comma list, bound read-only")
     ap.add_argument("--hf", default="/opt/hf-cache/hf")
-    ap.add_argument("--tokenizer-repo", default="allenai/Bolmo-1B-Stage1")
-    ap.add_argument("--tokenizer-revision", default="c5ac3c1b61f925518a1e5dbb4ea4ee67f38f1050")
+    ap.add_argument("--tokenizer-repo", default="allenai/dolma2-tokenizer")
+    ap.add_argument("--tokenizer-revision", default="5292e5d6c0f40b67cc765fe41bec991cf4345b5c")
     ap.add_argument("--sealed-bucket", default=None)
     ap.add_argument("--sealed-expect", choices=("refused", "reads"), default="refused")
     ap.add_argument("--plan", action="store_true")

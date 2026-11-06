@@ -188,7 +188,7 @@ def main() -> None:
     # bwrap's pid 1 inside the sandbox may keep its parent's environment, so the parent gets no key either
     scorer_env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC")}
     kernel = {"argv": sandbox.in_cgroup(cgroup, sandbox.bwrap_argv(a.route, paths, worker)), "capture_dir": str(scratch),
-              "control": {"kind": "cgroup", "path": str(cgroup)}, "env": scorer_env, "cwd": None, "stderr": str(out / "kernel.stderr.log")}
+              "control": {"kind": "cgroup", "path": str(cgroup)}, "env": sandbox.scrubbed_env(), "cwd": None, "stderr": str(out / "kernel.stderr.log")}
 
     bank_note = "" if a.notes_withheld else "Bank, read-only, at /work/bank: BOARD_editor.md, lessons.jsonl, archive patches, tensors.parquet, neurons.npz, swap map, SVDs of the delta, deep/."
     config_path = private / "config.json"
