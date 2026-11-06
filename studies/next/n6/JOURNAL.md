@@ -33,3 +33,4 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n6_edit.md`.
   banked prefix-path known numbers (E1, E4) report a median. Nothing after G-POLE ran: no norm, energy, fp32 number or
   edit. Cause in `diag/L1-01/cause.md`; `job.log` copied once to `diag/L1-01/`. No relaunch without the head.
 - 2026-11-06T15:29:36Z EC2 `shutting-down` (instance-initiated). Uptime 0.176–0.179 h, $0.39–0.40 on g6e.2xlarge.
+- 2026-11-06T15:35:31Z EC2 `terminated`. `pg ps` 15:35:37Z: 2 running, none from N6; `pg audit` 0 reaper-less.
