@@ -93,7 +93,7 @@
   "pass_side_max": 0.0,
   "failing_input_T14_min": 0.1498446402483789,
   "failing_input_T14_median": 0.6620457412894079,
-  "tol": 0.01,
+  "tol": 0.05,
   "failing_fails_for_every_pole": true,
   "n_poles_failing_input_at_or_below_tol": 0
  },

@@ -28,7 +28,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--launch", required=True)
     ap.add_argument("--end", required=True)
-    ap.add_argument("--bank", default=str(HERE / "banks/L1-01"))
+    ap.add_argument("--bank", default=str(HERE / "banks/L1-02"))
     ap.add_argument("--out", default=str(HERE / "projection_L1.json"))
     a = ap.parse_args()
     BANK = pathlib.Path(a.bank)

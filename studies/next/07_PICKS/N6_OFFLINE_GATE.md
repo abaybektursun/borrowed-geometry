@@ -1,7 +1,8 @@
 # N6 offline gate (J11, edit the young)
 
 **Answer.** The offline gate is green. The weight-free dry run printed `N6_DRYRUN_OK`, 78 checks, 0 failed
-(`studies/next/n6/offline_gate/dryrun.log`, `dryrun_summary.json`). Every gate whose quantity the banks hold was evaluated on both sides
+(`studies/next/n6/offline_gate/dryrun.log`); after amendment A1 (§6), 83 checks, 0 failed (`dryrun_freeze1a.log`,
+`dryrun_summary.json`). Every gate whose quantity the banks hold was evaluated on both sides
 at T_15, the one point N6 edits, and passed on its pass side and failed on its registered failing input
 (`studies/next/n6/offline_gate/gate_sides.json`, `GATE_SIDES_OK`). The gates the banks cannot hold (every forward-dependent gate) were
 shown on both sides in a tiny trained OLMo 3 on the CPU; that checks the code path, not the science.
@@ -33,13 +34,13 @@ L2) and raw examples are copied to `offline_gate/dryrun_tiny_{L1,L2}_metrics.jso
 | K2 (corpus NLL, 120,000 targets) | two independent T_15 harvests (grid `w3`, 50M `w1`) both 2.675372037760417 | T_14's 2.714761865234375 | 39× the tolerance 1e-3 |
 | G-REV | banked T_15 manifest revision = 373bad25… | forty zeros | fails |
 | G-SAME | the T_15 harvest and E1's run: torch 2.12.0+cu130, transformers 5.9.0, NVIDIA L40S = the registered versions | a prefixed version string | fails |
-| G-POLE | the banked T_15 exemplar activations in `arrays.npz` equal those of `contexts.jsonl` for all 197 graph poles (difference 0.0) | the T_14 values at the same positions: smallest max relative difference 0.150, median 0.662 (tolerance 0.01; no pole at or below it) | 15× at the worst pole |
+| G-POLE | the banked T_15 exemplar activations in `arrays.npz` equal those of `contexts.jsonl` for all 197 graph poles (difference 0.0). This compared the bank with itself, not the job's recompute path with the bank (§6) | the T_14 values at the same positions: smallest max relative difference 0.150, median 0.662 (tolerance 0.05 by amendment A1, 0.01 at freeze 1; no pole at or below either) | 3.0× at the worst pole (15× at freeze 1) |
 | degenerate poles | none at T_15 in any of the 32 layer files (`bank_scan.json` → `points.15`); the scan's own control equal 640 of 640 | — | — |
 | eval windows | 96 windows, indices 10,045–24,525, wholly in band 3, outside the grid's 10,044 | — | — |
 
 No gate reads a Blackwell-harvested point (T_7–T_14). The ages come from J1's recount of all 16 points, as inputs; they are not gated.
 
-## 3. The dry run (78 checks)
+## 3. The dry run (78 checks at freeze 1; five more after amendment A1, §6)
 
 **Part A, the real banks (15 checks).** The critic's within-layer Spearman reproduced (−0.5915 against −0.592; +0.5018 against +0.502);
 `pairs.json` rebuilt equal to the committed file; the balance gate on both sides; every pair in one layer, different neurons,
@@ -101,10 +102,39 @@ D/2 against a random pick; freeze reads only the freeze half.
 | `infra/pg/n6.py` | the pure logic and CLI |
 | `infra/aws_pg/jobs/n6_edit.py` | the job |
 | `infra/aws_pg/jobs/n6_dryrun.py` | the dry run |
+| `studies/next/n6/diag/L1-01/{cause.md, A1_g_pole_197.tsv, metrics.json}` | L1-01's stop at G-POLE and the 197 values behind amendment A1 |
 | `infra/aws_pg/steps/next_n6_L1.json`, `next_n6_L2.json` | the step lists (L2's budget reset at freeze 1b) |
 | `studies/next/n6/pairs.json` | stage-1 pairs, balance, the failing input, the poles' exemplars, the eval windows |
 | `studies/next/n6/inputs/e1_known.json` | K1's banked value, its inputs and its failing input |
 | `studies/next/n6/projection.json` | GPU-hours of L1 and L2 at three rates |
 | `studies/next/n6/offline_gate/{gate_sides.py, gate_sides.json, gate_sides.log}` | both sides of the bank-held gates |
-| `studies/next/n6/offline_gate/{dryrun.log, dryrun_summary.json, dryrun_tiny_L1_metrics.json, dryrun_tiny_L2_metrics.json, dryrun_tiny_raw_examples.jsonl}` | the dry run |
+| `studies/next/n6/offline_gate/{dryrun.log, dryrun_summary.json, dryrun_tiny_L1_metrics.json, dryrun_tiny_L2_metrics.json, dryrun_tiny_raw_examples.jsonl}` | the dry run (summary and tiny metrics from the freeze-1a run; `dryrun.log` the draft's, `dryrun_freeze1.log`, `dryrun_freeze1a.log` the reruns) |
 | `studies/next/n6/samples/{raw_examples.py, raw_examples_zero_gpu.json, raw_examples_zero_gpu.md}` | the ten raw examples, zero-GPU part |
+
+## 6. Amendment A1 (2026-11-06): the gap G-POLE found, and the rule
+
+**The offline gate missed a gate whose two sides compare two computation paths.** G-POLE compares the bank (the harvest's full
+2,049-token windows in batches of 8, bf16) with a recompute on another path (right-padded prefixes cut at each exemplar, sorted by
+position, batches of 8, bf16; `reuse_ablate.readout`). Its pass side here was the bank against itself, 0.0 by construction (§2), so
+it could not show the kernel rounding between the two paths. L1-01 measured that rounding: 0 to 0.01506 over 197 poles, 6 poles
+above the freeze-1 tolerance 0.01; the job stopped (`studies/next/n6/diag/L1-01/cause.md`). The failing input sat at 0.923 or more.
+
+**The rule, for every later gate of this kind:** a gate that compares two computation paths needs its tolerance frozen from a
+control pair measured on those two paths, or it is reported rather than gated.
+
+G-POLE does not meet the rule. By the head's decision it stays a gate, at 0.05 on the same statistic (spec §14 A1): 3.3 times the
+worst pass-side value of L1-01, 18 times below the smallest failing-input value, 3.0 times below the offline T_14 failing input.
+That bar was set after seeing the pass side of one run. All 197 values are in `studies/next/n6/diag/L1-01/A1_g_pole_197.tsv`.
+The job now writes the recomputed g, u and a per pole and exemplar beside the bank's a (`g_pole.npz`) and the peak GPU memory per
+phase (`metrics.json` → `measured.peak_mem_gib`).
+
+The dry run on the amended code: `N6_DRYRUN_OK`, 83 checks, 0 failed (`studies/next/n6/offline_gate/dryrun_freeze1a.log`,
+`dryrun_summary.json`). The five added checks: `g_pole.npz` has the shapes, positions and bank values of the pairs file, a =
+act(g) u, and its statistic equals `per_pole`; the peak memory is recorded for each of the nine phases (None on the CPU); a planted
+G-POLE value of 0.03 passes at 0.05; a planted 0.06 stops the job with "G_POLE FAILED" and its recorded value is 0.06. Other gates
+of N6 that compare two paths: K1 and K2 compare this job's forward with banked forwards on the same paths (E1's readout, the
+harvest's windows), and both were exact in L1-01. K3 compares fp32 with bf16 on the same windows at a tolerance of 0.02, set
+before any fp32 number existed and not from a control pair. G-ZN and G-CACHE compare the progression (layers called one by one,
+the head applied to one window at a time) with the model's own forward (the head applied to a batch of 4 windows) at a bitwise
+bar; on the CPU they were bitwise equal, and L1-02 is their first measurement on the GPU. These three fall under the rule's gap
+and are named here; none is changed by A1.

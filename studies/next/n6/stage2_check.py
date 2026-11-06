@@ -3,9 +3,11 @@ column norms and energies, and writes the balance numbers per quantity, the coun
 and the registered failing input of the stage-2 balance gate (dry run A14: the dated poles' column norms planted as exp(-0.2 age))
 evaluated on the real L1 arrays, where it must stop with "L2 does not launch".
 
-    PYTHONPATH=. python3 -m infra.pg.n6 final --pairs studies/next/n6/pairs.json --l1 studies/next/n6/banks/L1-01 \
-        --out studies/next/n6/pairs_final.json
-    PYTHONPATH=. python3 studies/next/n6/stage2_check.py [bank dir] [pairs_final.json] [out]
+    PYTHONPATH=. python3 -m infra.pg.n6 final --pairs studies/next/n6/pairs.json --l1 studies/next/n6/banks/L1-02 \
+        --out studies/next/n6/pairs_L2.json
+    PYTHONPATH=. python3 studies/next/n6/stage2_check.py [bank dir] [pairs_L2.json] [out]
+
+The file name pairs_L2.json is the one the L2 job fetches from results/next_n6/inputs_L2/ (n6_edit.INPUT_SHA["L2"]).
 """
 import json
 import math
@@ -18,8 +20,8 @@ sys.path.insert(0, str(pathlib.Path.cwd()))
 from infra.pg import n6  # noqa: E402
 
 HERE = pathlib.Path("studies/next/n6")
-BANK = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "banks/L1-01"
-FINAL = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else HERE / "pairs_final.json"
+BANK = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "banks/L1-02"
+FINAL = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else HERE / "pairs_L2.json"
 OUT = pathlib.Path(sys.argv[3]) if len(sys.argv) > 3 else HERE / "stage2_check.json"
 
 
@@ -50,7 +52,7 @@ def main():
     s1_set = {(p["early"], p["late"]) for p in s1["pairs"]}
     fin_set = {(p["early"], p["late"]) for p in fin["pairs"]}
     out = {"what": "N6 stage 2 record (spec section 2.3): the final pairs from L1's banked arrays, balance, halves, failing input",
-           "inputs": {"pairs_final.json": n6.sha256_file(FINAL), "colnorms.npy": n6.sha256_file(BANK / "colnorms.npy"),
+           "inputs": {"pairs_L2.json": n6.sha256_file(FINAL), "colnorms.npy": n6.sha256_file(BANK / "colnorms.npy"),
                       "energies.npy": n6.sha256_file(BANK / "energies.npy"), "pairs.json (stage 1)": n6.sha256_file(HERE / "pairs.json")},
            "chosen_calipers": fin["caliper_scan"]["chosen"],
            "n_pairs": fin["n_pairs"], "n_freeze": fin["n_freeze"], "n_test": fin["n_test"],

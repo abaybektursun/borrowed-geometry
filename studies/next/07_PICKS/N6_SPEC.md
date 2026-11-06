@@ -8,7 +8,7 @@ density (caliper 0.50). On these pairs the critic's statistic, with each pair as
 (`studies/next/n6/pairs.json` → `balance`). The column norms and the activation energies on the eval text are not banked; L1 (0.29–0.67
 GPU-h) measures them with the known numbers and the ten raw examples, and the final pairs are matched on them offline before L2
 (3.05–7.28 GPU-h) spends. Every corpus loss is read from an fp32 forward, so the rounding floor is measured, not assumed. The weight-free
-dry run printed `N6_DRYRUN_OK` (78 checks, 0 failed), and every gate whose quantity the banks hold passes on its pass side and fails
+dry run printed `N6_DRYRUN_OK` (78 checks, 0 failed; 83 after amendment A1, §14), and every gate whose quantity the banks hold passes on its pass side and fails
 on its registered failing input (`N6_OFFLINE_GATE.md`).
 
 Written 2026-11-06 by an Opus worker in worktree `interp_research-n6`, branch `n6` (from `clean-neurons` at `3b6e1d34d`). No
@@ -319,7 +319,7 @@ follows `12_SHAPING_NOTE.md` §4 item 4, whose mapping to MLP neurons is ours, n
 | G-REV | job | snapshot 373bad25… | forty zeros | — |
 | K1 | job, bf16 | §3.1 | the cross arm's banked value | — |
 | K2 | job, bf16 | §3.1 | T_14's banked value | — |
-| G-POLE | job, bf16 | every edited dated pole's first 10 banked T_15 exemplar activations recomputed (full harvest-window prefixes, a = act(g) u in fp32) within 1e-2 of max\|a\| | neuron n + 1 at the same positions, same forward; offline the T_14 values (min 0.150, 15 times the tolerance, over 197 poles) | — |
+| G-POLE | job, bf16 | every edited dated pole's first 10 banked T_15 exemplar activations recomputed (full harvest-window prefixes, a = act(g) u in fp32) within 5e-2 of max\|a\| (amendment A1, §14; 1e-2 at freeze 1); g, u and a per exemplar written to `g_pole.npz` | neuron n + 1 at the same positions, same forward (L1-01: smallest 0.923); offline the T_14 values (min 0.150, 3.0 times the tolerance 0.05, over 197 poles) | — |
 | G-FP32 | job | every parameter fp32, precision "highest", TF32 off | — (dry run plants a bf16 parameter) | — |
 | K3 | job, fp32 | §3.1 | targets one position off | — |
 | G-BAL (bank) | offline, freeze 1 | §2.3 | 176 unmatched pairs | — |
@@ -457,10 +457,11 @@ PYTHONPATH=. <venv>/bin/python -m infra.aws_pg.jobs.n6_dryrun --out <scratch>   
 results/next_n6/inputs/{pairs.json, e1_known.json}                     (L1; sha256 in n6_edit.INPUT_SHA["L1"])
 results/next_n6/inputs_L2/{pairs_L2.json, e1_known.json}               (L2; sha256 set at freeze 1b)
 results/next_n6/<attempt>/steps.json  STATUS  job.log  heartbeat.jsonl
-results/next_n6/<attempt>/out/edit/n6/{metrics.json, edits.jsonl, colnorms.npy, energies.npy}
+results/next_n6/<attempt>/out/edit/n6/{metrics.json, edits.jsonl, colnorms.npy, energies.npy, g_pole.npz}
 results/next_n6/<attempt>/out/edit/n6/samples/raw_examples.jsonl
 ```
-Attempts: `L1-01`, `L2-01`; a relaunch takes the next number, the old prefix kept.
+Attempts: `L1-01`, `L2-01`; a relaunch takes the next number, the old prefix kept. `L1-01` stopped at G-POLE and does not count
+(amendment A1); L1's attempt on `n6-freeze-1a` is `L1-02`.
 
 ### 9.5 Sessions
 
@@ -473,16 +474,19 @@ aws s3 cp studies/next/n6/pairs.json $B/results/next_n6/inputs/pairs.json --prof
 aws s3 cp studies/next/n6/inputs/e1_known.json $B/results/next_n6/inputs/e1_known.json --profile fuelos --region us-east-1
 aws s3 cp infra/aws_pg/steps/next_n6_L1.json $B/results/next_n6/L1-01/steps.json --profile fuelos --region us-east-1
 ```
-**S2. L1 (0.29–0.67 GPU-h; job stop rule at 0.9 × 47 min; hard kill 53 min).**
+**S2. L1 (0.29–0.67 GPU-h; job stop rule at 0.9 × 47 min; hard kill 53 min).** Attempt `L1-02` on `n6-freeze-1a` (A1); the
+steps file is uploaded to `$B/results/next_n6/L1-02/steps.json` as in S1.
 ```
-./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 $B/results/next_n6/L1-01/steps.json" \
-    --no-weights --type g6e.2xlarge,g6e.4xlarge --s3-prefix results/next_n6/L1-01 --budget-min 53 --json --detach
-./infra/aws_pg/pg watch results/next_n6/L1-01
+./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 $B/results/next_n6/L1-02/steps.json" \
+    --no-weights --type g6e.2xlarge,g6e.4xlarge --s3-prefix results/next_n6/L1-02 --budget-min 53 --json --detach
+./infra/aws_pg/pg watch results/next_n6/L1-02
 ```
 The first gates to read are G-SAME, K1, K2. Then the ten raw examples, the bf16 probe values, `measured.sec_per_edit_layer_unit`.
-**S3. Freeze 1b (laptop).** Pull `colnorms.npy`, `energies.npy`, `metrics.json`, `edits.jsonl`, `samples/` to
-`studies/next/n6/banks/L1-01/`. Read the raw examples (§7 step 1). `PYTHONPATH=. python3 -m infra.pg.n6 final --pairs
-studies/next/n6/pairs.json --l1 studies/next/n6/banks/L1-01 --out studies/next/n6/pairs_L2.json`. If it stops (no balanced point,
+**S3. Freeze 1b (laptop).** Pull `colnorms.npy`, `energies.npy`, `g_pole.npz`, `metrics.json`, `edits.jsonl`, `samples/` to
+`studies/next/n6/banks/L1-02/`. Read the raw examples (§7 step 1). `PYTHONPATH=. python3 -m infra.pg.n6 final --pairs
+studies/next/n6/pairs.json --l1 studies/next/n6/banks/L1-02 --out studies/next/n6/pairs_L2.json` (the stage-2 file is
+`pairs_L2.json`, the name the L2 job fetches from `inputs_L2/`; A1), then `PYTHONPATH=. python3 studies/next/n6/stage2_check.py
+studies/next/n6/banks/L1-02 studies/next/n6/pairs_L2.json studies/next/n6/stage2_check.json`. If it stops (no balanced point,
 or fewer than 40 pairs): **L2 does not launch**; the record goes to the journal with the banked arrays, and the head decides. Else
 register the sha256 in `INPUT_SHA["L2"]`, recompute `projection.json` at L1's measured rate (center: the measured rate; high: 1.25 ×
 it), write the L2 budget into `next_n6_L2.json` (job `--budget-min` = 0.9 × the hard kill, hard kill = 1.3 × the high projection),
@@ -583,4 +587,54 @@ mid-word pieces (" unab|ated", "O|XY", "O|xy"); L15N10390− on the subject noun
 
 ## 14. Amendments
 
-None.
+### A1 (2026-11-06, the head's decision at 15:40Z; before freeze 1a): G-POLE's tolerance 0.05
+
+**G-POLE's tolerance goes from 1e-2 to 5e-2 on the same statistic; nothing else in the gate changes.** The statistic stays the
+maximum over the poles of the maximum over the first 10 banked T_15 exemplars of \|a_new − a_bank\| / max\|a_bank\|. The failing
+input (neuron n + 1 at the same positions, read in the same forward) and the stop on failure are unchanged. Code:
+`n6_edit.POLE_TOL`.
+
+- **Cause.** L1-01 (`i-075cff985f3d39f3e`) stopped at G-POLE: the worst pole was 0.01506 (L08N3846+) against 0.01, and 6 of 197
+  poles were above 0.01. K1 and K2 had passed (`studies/next/n6/diag/L1-01/cause.md`, `metrics.json` → `gates`).
+- **Reasoning.** The statistic compares two computation paths in bf16. The bank came from full 2,049-token windows in batches
+  of 8 (the harvest). The recompute runs right-padded prefixes cut at each exemplar, sorted by position, in batches of 8
+  (`reuse_ablate.readout`). Different matrix shapes can select GPU kernels that round bf16 differently, so the pass side carries
+  kernel rounding of a few bf16 steps (one step is 0.39–0.78 % of a value). Measured in L1-01: 0 to 0.0151 over 197 poles. The
+  failing input sits at 0.92 or more. At 0.05 the pass side has room of 3.3 times (0.05 / 0.01506) and the failing side 18 times
+  (0.9234 / 0.05); the offline failing input, the T_14 values at the same positions (smallest 0.150), is 3.0 times above. The
+  gate's purpose, that the pole edited is the pole the bank describes, is served at that bar.
+- **Said plainly.** The bar was set after seeing the pass-side values of one run (L1-01). It was not frozen from a control pair
+  measured before the run.
+- **Evidence: all 197 values of L1-01** in `studies/next/n6/diag/L1-01/A1_g_pole_197.tsv` (pole, layer, value, failing input,
+  pair, member, half; copied at full precision from `diag/L1-01/metrics.json` → `gates.G_POLE.per_pole`, file sha256
+  `830928793e55c051532d99bfff38543a2281ea89521a320ce1aabebb658a7aeb`). Their distribution:
+
+  | value | poles |
+  |---|---|
+  | exactly 0 | 111 |
+  | (0, 1e-6] | 45 |
+  | (1e-6, 1e-4] | 0 |
+  | (1e-4, 1e-3] | 1 |
+  | (1e-3, 5e-3] | 15 |
+  | (5e-3, 1e-2] | 19 |
+  | (1e-2, 5e-2] | 6: L08N3846+ 0.01506, L31N3149− 0.01197, L18N2982+ 0.01152, L25N10599− 0.01100, L26N10050− 0.01029, L15N6531− 0.01026 |
+  | above 5e-2 | 0 |
+  | median; 90th percentile; maximum | 0.0; 0.00592; 0.01506 |
+  | failing input (neuron n + 1): smallest; median | 0.9234; 1.0015 |
+
+- **What the job now records** (the head's item 2). `out/edit/n6/g_pole.npz`, written before the gate reads it: per pole
+  (sorted by name) the layer, the neuron, neuron n + 1, the 10 bank positions, the bank's a, and the recomputed g, u and a of the
+  neuron (column 0) and of neuron n + 1 (column 1). The job's input holds the bank's a only; the harvest's bf16 g and u at the same
+  positions are in the T_15 `contexts.jsonl` and are joined offline. `metrics.json` → `measured.peak_mem_gib`: the peak of
+  `torch.cuda.max_memory_allocated` in GiB for each phase (load_K1, K2, G_POLE, bf16_probes, cast, K3, pass1, pass2,
+  progression), the counter reset after each.
+- **The rule for every later gate of this kind** (written into `N6_OFFLINE_GATE.md` §6 as the gap this run found): a gate that
+  compares two computation paths needs its tolerance frozen from a control pair measured on those two paths, or it is reported
+  rather than gated. G-POLE at 0.05 does not meet the rule; it is gated at 0.05 by the head's decision, on the reasoning above.
+- **Dry run.** `N6_DRYRUN_OK`, 83 checks, 0 failed (78 before; five added: `g_pole.npz` holds what it should and its statistic
+  equals `per_pole`; the peak memory is recorded per phase; a planted G-POLE value of 0.03 passes; a planted 0.06 stops the job,
+  and its value is 0.06). Log `studies/next/n6/offline_gate/dryrun_freeze1a.log`.
+- **The stage-2 file name** is `studies/next/n6/pairs_L2.json`, the name the L2 job fetches from `inputs_L2/` (§9.4, §9.5);
+  `stage2_check.py`'s default changed from `pairs_final.json`.
+- **Unchanged.** `pairs.json` and `e1_known.json` and their sha256 in `INPUT_SHA["L1"]`; `next_n6_L1.json` (job stop rule 47 min);
+  the hard kill 53 min; every other gate, threshold and label. The next L1 attempt is `L1-02` on `n6-freeze-1a`.

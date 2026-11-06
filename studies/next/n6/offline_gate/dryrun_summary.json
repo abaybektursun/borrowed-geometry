@@ -1,5 +1,5 @@
 {
- "n_checks": 78,
+ "n_checks": 83,
  "n_failed": 0,
  "checks": [
   {
@@ -153,6 +153,31 @@
    "detail": "{'n': 10}"
   },
   {
+   "check": "B A1 g_pole.npz: per pole the recomputed g, u, a of the neuron and of n + 1 beside the bank's a at the 10 positions; a = act(g) u; the bank's a and positions equal the pairs file; the statistic from the file equals metrics' per_pole",
+   "ok": true,
+   "detail": "((24, 10, 2), 0.0)"
+  },
+  {
+   "check": "B A1 peak GPU memory recorded per phase in metrics.json (None on the CPU)",
+   "ok": true,
+   "detail": "{'load_K1': None, 'K2': None, 'G_POLE': None, 'bf16_probes': None, 'cast': None, 'K3': None, 'pass1': None, 'pass2': None, 'progression': None}"
+  },
+  {
+   "check": "B A1 G_POLE planted 0.03 of max|a|: value 0.03, passes at the tolerance 0.05",
+   "ok": true,
+   "detail": "(0.030000000000000006, True)"
+  },
+  {
+   "check": "B A1 G_POLE planted 0.06 of max|a| stops the job (tolerance 0.05)",
+   "ok": true,
+   "detail": "G_POLE FAILED: {\"pass\": false, \"failing_input\": {\"pass\": false}, \"value\": 0.060000000000000005, \"tol\": 0.05, \"n_poles\": 24, \"n_exemplars\": 10, \"failing_input_mi"
+  },
+  {
+   "check": "B A1 G_POLE planted 0.06 of max|a|: value 0.06, fails at the tolerance 0.05",
+   "ok": true,
+   "detail": "(0.060000000000000005, False)"
+  },
+  {
    "check": "B K2: the job's corpus NLL equals a second implementation (one window at a time)",
    "ok": true,
    "detail": "(2.2208583374023436, 2.2208583374023436)"
@@ -265,7 +290,7 @@
   {
    "check": "B G_POLE planted wrong bank (0.7 x a, the T_14 analog) stops",
    "ok": true,
-   "detail": "G_POLE FAILED: {\"pass\": false, \"failing_input\": {\"pass\": false}, \"value\": 0.42857142857142877, \"tol\": 0.01, \"n_poles\": 24, \"n_exemplars\": 10, \"failing_input_min"
+   "detail": "G_POLE FAILED: {\"pass\": false, \"failing_input\": {\"pass\": false}, \"value\": 0.42857142857142877, \"tol\": 0.05, \"n_poles\": 24, \"n_exemplars\": 10, \"failing_input_min"
   },
   {
    "check": "B G_INST planted: column norms 1.1 x L1's stop L2",

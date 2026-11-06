@@ -241,6 +241,20 @@ def independent_nll(model, tokens, n_tok=120_000):
     return s / n
 
 
+def plant_pole(P, v):
+    """Amendment A1's planted G-POLE value: a pairs file whose bank differs, for every pole, at the exemplar of smallest |a| by v of
+    the pole's largest |a| (moved toward zero, so the largest |a| is unchanged). In the tiny world the recompute equals the bank
+    (G-POLE 0.0), so the job's statistic on this file is v."""
+    Pv = copy.deepcopy(P)
+    for q in Pv["poles"].values():
+        a = np.array(q["a15"])
+        M = np.abs(a[:10]).max()
+        j = int(np.argmin(np.abs(a[:10])))
+        a[j] -= (np.sign(a[j]) or 1.0) * v * M
+        q["a15"] = a.tolist()
+    return Pv
+
+
 def make_job(out, model, tokens, P, e1, reg, stage="L2", budget=1e9):
     from infra.aws_pg.jobs import n6_edit as J
     a = types.SimpleNamespace(stage=stage, budget_min=budget, batch=2)
@@ -277,6 +291,29 @@ def part_b(out: pathlib.Path):
         check(f"B {name}: pass side passes and its failing input fails", g[name]["pass"] and not g[name]["failing_input"]["pass"],
               {k: v for k, v in g[name].items() if k in ("value", "target", "value_max_abs", "n", "failing_input_min", "bf16",
                                                            "failing_value_off_by_one", "max_E_rel_err")})
+    z = np.load(out / "full" / "g_pole.npz")
+    names = [str(x) for x in z["poles"]]
+    act = J.Model(model0).layers[0].mlp.act_fn
+    stat = [float(np.abs(z["a"][i, :, 0] - z["a_bank"][i]).max() / np.abs(z["a_bank"][i]).max()) for i in range(len(names))]
+    check("B A1 g_pole.npz: per pole the recomputed g, u, a of the neuron and of n + 1 beside the bank's a at the 10 positions; "
+          "a = act(g) u; the bank's a and positions equal the pairs file; the statistic from the file equals metrics' per_pole",
+          z["g"].shape == z["u"].shape == z["a"].shape == (len(names), J.POLE_EX, 2) and names == sorted(P["poles"]) and
+          all(z["tok"][i].tolist() == P["poles"][p]["tok15"][:J.POLE_EX] and np.array_equal(z["a_bank"][i], P["poles"][p]["a15"][:J.POLE_EX])
+              and z["neuron"][i] == P["poles"][p]["neuron"] and z["neighbour"][i] == P["poles"][p]["neuron"] + 1 for i, p in enumerate(names))
+          and all(np.array_equal(z["a"][i], (act(torch.from_numpy(z["g"][i])) * torch.from_numpy(z["u"][i])).numpy()) for i in range(len(names)))
+          and stat == [r[1] for r in g["G_POLE"]["per_pole"]], (z["g"].shape, max(stat)))
+    phases = ["load_K1", "K2", "G_POLE", "bf16_probes", "cast", "K3", "pass1", "pass2", "progression"]
+    check("B A1 peak GPU memory recorded per phase in metrics.json (None on the CPU)", list(m["measured"]["peak_mem_gib"]) == phases,
+          m["measured"]["peak_mem_gib"])
+    for v, ok in ((0.03, True), (0.06, False)):
+        jv = make_job(out / f"pole_{v}", copy.deepcopy(model0), tokens, plant_pole(P, v), e1, reg)
+        if ok:
+            jv.pole_check()
+        else:
+            expect_assert(f"B A1 G_POLE planted {v} of max|a| stops the job (tolerance {J.POLE_TOL})", jv.pole_check, "G_POLE FAILED")
+        gv = jv.m["gates"]["G_POLE"]
+        check(f"B A1 G_POLE planted {v} of max|a|: value {v}, {'passes' if ok else 'fails'} at the tolerance {J.POLE_TOL}",
+              gv["pass"] == ok and abs(gv["value"] - v) < 1e-6 and not gv["failing_input"]["pass"], (gv["value"], gv["pass"]))
     check("B K2: the job's corpus NLL equals a second implementation (one window at a time)", abs(g["K2"]["value"] - k2) < 1e-4,
           (g["K2"]["value"], k2))
     check("B G_EPS: the bf16 probe moves the loss by more than the bound, the fp32 probe by less (the floor is the precision's)",

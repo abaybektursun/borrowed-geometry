@@ -1,6 +1,6 @@
 {
  "stage": "L1",
- "started_utc": "2026-11-06T15:07:24Z",
+ "started_utc": "2026-11-06T15:45:20Z",
  "pg_git_sha": null,
  "gates": {
   "G_SAME": {
@@ -83,7 +83,7 @@
     "pass": false
    },
    "value": 0.0,
-   "tol": 0.01,
+   "tol": 0.05,
    "n_poles": 24,
    "n_exemplars": 10,
    "failing_input_min": 0.9614127803566935,
@@ -285,13 +285,24 @@
   }
  },
  "measured": {
+  "peak_mem_gib": {
+   "load_K1": null,
+   "K2": null,
+   "G_POLE": null,
+   "bf16_probes": null,
+   "cast": null,
+   "K3": null,
+   "pass1": null,
+   "pass2": null,
+   "progression": null
+  },
   "bf16_probe_dL": {
    "P000_late_probe": -0.0001491478037678462,
    "P010_late_probe": 4.686885858973255e-06
   },
   "pass_s": 0.1,
   "base_mean_loss": 2.6900554241890404,
-  "sec_per_edit_layer_unit": 0.009405816396077474,
+  "sec_per_edit_layer_unit": 0.011201839447021484,
   "projection_remaining_s": 0.1
  },
  "n_done": 13,
@@ -300,8 +311,8 @@
  "w_eval": 4,
  "batch": 2,
  "rule": "dL = mean over the W_EVAL x 2,048 eval targets of (loss edited - loss base), fp32 forward, nats per token",
- "updated_utc": "2026-11-06T15:07:37Z",
- "elapsed_s": 13.5,
+ "updated_utc": "2026-11-06T15:45:32Z",
+ "elapsed_s": 12.1,
  "pc": {
   "0": "L00N4-",
   "1": "L01N38+",
@@ -310,5 +321,5 @@
   "4": "L04N43+",
   "5": "L05N10-"
  },
- "finished_utc": "2026-11-06T15:07:37Z"
+ "finished_utc": "2026-11-06T15:45:32Z"
 }

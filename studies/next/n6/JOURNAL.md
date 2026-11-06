@@ -34,3 +34,16 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n6_edit.md`.
   edit. Cause in `diag/L1-01/cause.md`; `job.log` copied once to `diag/L1-01/`. No relaunch without the head.
 - 2026-11-06T15:29:36Z EC2 `shutting-down` (instance-initiated). Uptime 0.176–0.179 h, $0.39–0.40 on g6e.2xlarge.
 - 2026-11-06T15:35:31Z EC2 `terminated`. `pg ps` 15:35:37Z: 2 running, none from N6; `pg audit` 0 reaper-less.
+- 2026-11-06T15:40Z The head's decision on L1-01 (second executor from here): amendment A1, G-POLE's tolerance 0.05 on the
+  same statistic (3.3 times room over L1-01's worst pass-side value 0.01506, 18 times below the failing input's 0.9234; the bar
+  set after seeing one run's pass side, said so); the job records g, u and a per pole and exemplar beside the bank's a
+  (`g_pole.npz`) and the peak GPU memory per phase; the stage-2 file is `pairs_L2.json`; the rule for gates that compare two
+  computation paths goes into `N6_OFFLINE_GATE.md` §6; then freeze 1a and L1-02. L2 only on the head's word.
+- 2026-11-06T15:41Z–15:47Z A1 written: `n6_edit.POLE_TOL` 5e-2; `g_pole.npz` and `measured.peak_mem_gib` (nine phases) in the
+  job; five dry-run checks added. All 197 L1-01 values copied to `diag/L1-01/A1_g_pole_197.tsv` (111 exactly 0, 45 in (0, 1e-6],
+  1 in (1e-4, 1e-3], 15 in (1e-3, 5e-3], 19 in (5e-3, 1e-2], 6 in (1e-2, 0.0151], none above 0.05). Dry run 15:44:51Z–15:46:39Z:
+  `N6_DRYRUN_OK`, 83 checks, 0 failed; the 78 earlier CHECK lines equal to freeze 1's apart from the tolerance printed in
+  G_POLE's 0.7 × a line; planted G-POLE 0.030000 passes, 0.060000 stops the job (`offline_gate/dryrun_freeze1a.log`).
+  `gate_sides.py`: `GATE_SIDES_OK`, `gate_sides.json` differs from freeze 1's only in G_POLE's `tol` (0.05). Spec §4, §9.4,
+  §9.5, §14; offline gate §2, §3, §6. The amendment also names K3, G-ZN and G-CACHE as gates that compare two paths without a
+  control pair (unchanged by A1; L1-02 is G-ZN's and G-CACHE's first GPU measurement).

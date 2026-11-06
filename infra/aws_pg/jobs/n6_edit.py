@@ -6,7 +6,8 @@
 Order (every number is written to metrics.json as it exists; a gate whose failure would make later numbers meaningless asserts):
   1. bf16, the model as E1 and the harvest loaded it: G-SAME, G-REV; K1 (E1's banked zero-replacement value, reuse_ablate.readout
      unchanged); K2 (corpus NLL on the first 120,000 targets against the harvest's 2.675372); G-POLE (the first 10 banked T_15
-     exemplar activations of every pole in the pairs file, recomputed on full harvest-window prefixes); the bf16 rounding probes (G-EPS's failing input).
+     exemplar activations of every pole in the pairs file, recomputed on full harvest-window prefixes; tolerance 0.05 by amendment
+     A1; g, u and a per exemplar written to g_pole.npz); the bf16 rounding probes (G-EPS's failing input).
   2. fp32: the cast (G-FP32); K3 (the same 120,000 targets in fp32, against K2 and the off-by-one failing input); base pass 1 over
      the W_EVAL band-3 windows (per-token losses, every pole's E+ and its top-50 eval positions), the column norms, the positive
      control of each layer, G-INST (L2: the values the final pairs were matched on); base pass 2 (the identity pair, and the base
@@ -14,6 +15,7 @@ Order (every number is written to metrics.json as it exists; a gate whose failur
   3. The progression: the residual h_l of every eval window is kept; at each layer every edit of that layer runs layers l..31, the
      final norm and the head from h_l with the edit hook on layers[l].mlp.down_proj; h_(l+1) is advanced once. G-CACHE at the end.
   4. G-EPS, G-ID, G-ZN, G-NORM, G-PC, G-DOSE; the raw examples; metrics.json complete.
+The peak GPU memory of each phase (torch.cuda.max_memory_allocated, reset after each phase) is in metrics.json measured.peak_mem_gib.
 
 The edit of pole (l, n, s) with vector delta: at every eval position x >= 1 where s a_n(x) > 0 the down projection's output gains
 a_n(x) delta, nowhere else (a rank-one change of column n restricted to the pole's own tokens; delta = -kappa w is the column edit,
@@ -43,7 +45,7 @@ BOS = 100257
 K1_TOL = 1e-3
 K2_TARGET, K2_TOL, K2_FAIL = 2.675372037760417, 1e-3, 2.714761865234375    # T_15 harvest (twice, w1 and w3); T_14 the failing input
 K3_TOL = 0.02
-POLE_TOL = 1e-2
+POLE_TOL = 5e-2     # amendment A1 (2026-11-06, spec section 14): 1e-2 at freeze 1; L1-01's pass side reached 0.0151 (diag/L1-01)
 NORM_TOL, REAL_TOL = 1e-6, 1e-4
 INST_TOL = 1e-5
 HARVEST_BATCH = 8
@@ -187,6 +189,16 @@ class Job:
         self.m["elapsed_s"] = round(time.time() - self.t0, 1)
         dump(self.out / "metrics.json", self.m)
 
+    def peak(self, phase):
+        """The peak GPU memory of the phase that ends here (torch.cuda.max_memory_allocated, GiB); the counter is then reset. On the
+        CPU (the dry run) there is no GPU memory and the value is None."""
+        v = None
+        if self.device == "cuda":
+            v = round(self.torch.cuda.max_memory_allocated() / 2 ** 30, 3)
+            self.torch.cuda.reset_peak_memory_stats()
+        self.m["measured"].setdefault("peak_mem_gib", {})[phase] = v
+        self.write()
+
     def gate(self, name, rec, stop=True):
         self.m["gates"][name] = rec
         self.write()
@@ -212,6 +224,7 @@ class Job:
                    max_abs_diff_before=float(np.abs(before - np.array(e["a_before"])).max()),
                    max_abs_diff_after=float(np.abs(after - np.array(e["a_after"])).max()))
         rec["failing_input"]["value"] = e["failing_input_cross_job_fall"]
+        self.peak("load_K1")
         self.gate("K1", rec)
 
     def corpus_nll(self, shift: int = 1, batch: int = HARVEST_BATCH):
@@ -237,9 +250,11 @@ class Job:
     def pole_check(self):
         """G-POLE: every edited dated pole's first POLE_EX banked T_15 exemplar activations, recomputed on full harvest-window
         prefixes as the harvest computed a (act(g) u in fp32 from the model's g and u); failing input: neuron n + 1 at the same
-        positions, read in the same forward."""
+        positions, read in the same forward. g_pole.npz holds, per pole and exemplar, the recomputed g, u and a of the neuron
+        (column 0) and of neuron n + 1 (column 1) beside the bank's a and the positions; it is written before the gate reads."""
         from infra.pg import reuse_ablate as RA
         worst, worst_fail, rows = 0.0, math.inf, []
+        keep = {k: [] for k in ("layer", "neuron", "neighbour", "tok", "a_bank", "g", "u", "a")}
         kw = dict(tokens=self.tokens, length=None, bos=self.bos, batch=HARVEST_BATCH, hw=n6.HW, device=self.device)
         for p, q in sorted(self.P["poles"].items()):
             nb = (q["neuron"] + 1) % self.W
@@ -253,6 +268,11 @@ class Job:
             e, ef = float(np.abs(a[:, 0] - want).max() / scale), float(np.abs(a[:, 1] - want).max() / scale)
             worst, worst_fail = max(worst, e), min(worst_fail, ef)
             rows.append([p, e, ef])
+            for k, v in (("layer", q["layer"]), ("neuron", q["neuron"]), ("neighbour", nb), ("tok", q["tok15"][:POLE_EX]),
+                         ("a_bank", want), ("g", r["g"]), ("u", r["u"]), ("a", a)):
+                keep[k].append(v)
+        np.savez(self.out / "g_pole.npz", poles=np.array([r[0] for r in rows]), **{k: np.array(v) for k, v in keep.items()})
+        self.peak("G_POLE")
         self.gate("G_POLE", side(worst <= POLE_TOL, worst_fail <= POLE_TOL, value=worst, tol=POLE_TOL, n_poles=len(rows),
                                  n_exemplars=POLE_EX, failing_input_min=worst_fail, per_pole=rows))
 
@@ -489,6 +509,7 @@ class Job:
         assert next(self.model.parameters()).dtype == torch.bfloat16, "the bf16 phase needs the model as loaded"
         self.k1()
         k2 = self.corpus_nll()
+        self.peak("K2")
         kt, kf = self.reg["k2_target"], self.reg["k2_fail"]
         self.gate("K2", side(abs(k2 - kt) <= K2_TOL, abs(kf - kt) <= K2_TOL, value=k2, target=kt, tol=K2_TOL, failing_value_T14=kf))
         self.pole_check()
@@ -497,20 +518,23 @@ class Job:
         bf_edits = self.plan_edits(norms, None)
         F_bf16 = self.bf16_probes(bf_edits)
         self.m["measured"]["bf16_probe_dL"] = F_bf16
-        self.write()
+        self.peak("bf16_probes")
         # ---- fp32
         self.model.float()
         torch.set_float32_matmul_precision("highest")
+        self.peak("cast")
         dts = {str(p.dtype) for p in self.model.parameters()}
         self.gate("G_FP32", side(dts == {"torch.float32"} and torch.get_float32_matmul_precision() == "highest"
                                  and not torch.backends.cuda.matmul.allow_tf32, False, dtypes=sorted(dts)))
         k3 = self.corpus_nll(batch=self.B)
         k3f = self.corpus_nll(shift=2, batch=self.B)
+        self.peak("K3")
         self.gate("K3", side(abs(k3 - k2) <= K3_TOL, abs(k3f - k2) <= K3_TOL, value=k3, bf16=k2, tol=K3_TOL,
                              failing_value_off_by_one=k3f))
         t = time.time()
         base1, tr = self.pass1()
         self.m["measured"]["pass_s"] = round(time.time() - t, 1)
+        self.peak("pass1")
         E = {}
         Eall = tr["E"].numpy()
         np.save(self.out / "energies.npy", Eall)
@@ -530,12 +554,14 @@ class Job:
             ex_pos[e["pole"]] = tr["topp"][lyr][n, si].numpy()
             assert (ex_pos[e["pole"]] >= 0).all() and (tr["topv"][lyr][n, si] > 0).all(), f"{e['pole']}: fewer than 50 eval tokens"
         base2, logp = self.exemplar_logp(ex_pos)
+        self.peak("pass2")
         self.gate("G_ID", side(torch.equal(base1, base2), False, value_max_abs=float((base1 - base2).abs().max())), stop=False)
         ex = {p: {"pos": ex_pos[p], "logp": logp[p]} for p in ex_pos}
         self.m["measured"]["base_mean_loss"] = float(base1.double().mean())
         self.write()
         self.t_prog = time.time()
         recs, final = self.progression(edits, base1, ex, E)
+        self.peak("progression")
         self.finish(recs, final, base1, edits, F_bf16)
 
     def instance_check(self, norms, Eall):

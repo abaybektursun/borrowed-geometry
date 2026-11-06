@@ -1,5 +1,5 @@
 """N6's ten raw examples with L1's numbers (spec section 10): the zero-GPU part (raw_examples_zero_gpu.json) with its PENDING
-fields filled from L1's records (banks/L1-01/samples/raw_examples.jsonl and banks/L1-01/edits.jsonl): the Frobenius norm c of the
+fields filled from L1's records (banks/<attempt>/samples/raw_examples.jsonl and banks/<attempt>/edits.jsonl): the Frobenius norm c of the
 edit, kappa, the corpus loss change in nats per token, E+, the efficacy KL at the pole's 50 eval exemplars, the realized residual
 change R, and the five tokens whose loss changed most with 32 tokens of context. The random-direction twin is L2's.
 
@@ -10,7 +10,7 @@ import pathlib
 import sys
 
 HERE = pathlib.Path("studies/next/n6/samples")
-BANK = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "studies/next/n6/banks/L1-01")
+BANK = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "studies/next/n6/banks/L1-02")
 
 
 def main():
@@ -31,7 +31,7 @@ def main():
     (HERE / "raw_examples_L1.json").write_text(json.dumps(rows, indent=1))
     lines = ["# N6 raw examples with L1's numbers", "",
              "Written by `studies/next/n6/samples/raw_examples_l1.py` from `raw_examples_zero_gpu.json` and L1's records "
-             "(`banks/L1-01/samples/raw_examples.jsonl`, `banks/L1-01/edits.jsonl`). Age is the main cluster's birth index T_k. "
+             f"(`{BANK}/samples/raw_examples.jsonl`, `{BANK}/edits.jsonl`). Age is the main cluster's birth index T_k. "
              "c is the Frobenius norm of the rank-one edit (c = min of the two column norms of the pair), kappa = c / ||w||. "
              "dL is the mean change of next-token loss over the 196,608 eval targets, fp32, nats per token. KL_eff is the mean "
              "KL(base || edited) at the pole's 50 eval exemplars, nats. The random-direction twin is L2's.", ""]
