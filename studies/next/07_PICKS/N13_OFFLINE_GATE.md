@@ -895,3 +895,17 @@ Written by the ninth N13 executor. **`N13_DRYRUN_OK`, 107 of 107** (`studies/nex
 On the banked smoke (`studies/next/n13/r0/s2smoke-09/projection.json`, written by `n13_plan --manifest-dir infra/aws_pg/steps`): the six
 manifests `infra/aws_pg/steps/n13_s3gate-01.json`, `n13_s3gate-02.json`, `n13_s4armsA1-01.json`, `n13_s4armsA2-01.json`,
 `n13_s4armsB1-01.json`, `n13_s4armsB2-01.json`; projections and allowances in `N13_SPEC.md` A28.
+
+## Offline gate rerun, 2026-11-06, A29 (after freeze 1)
+
+Written by the ninth N13 executor after R1 stopped at `s3gate-01` (`N13_SPEC.md` A29). **`N13_DRYRUN_OK`, 108 of 108**
+(`studies/next/n13/offline_gate/rerun_a29/checks.json`, log `dryrun_log.txt`, 150 s; `--out $SP/n13_dry_a29`). There were 107 checks
+before; 1 is new.
+
+| check | input | value |
+|---|---|---|
+| A29 (new) | 7 planted bf16 pairs in one `down_proj` tensor: 3 exact, 3 with exponents more than 16 apart, 1 after value of −0 | the c = 1 builder writes the after bits on all 7; the pre-A29 check (bits on every Δ ≠ 0) fails, with 3 entries off; with `delta()` scaled by 1 + 2^-6 the A29 check raises (`rerun_a29/A29_builder_check.json`) |
+| selfchecks (changed) | `n13_arms.selfcheck` runs `a29_planted` | pass |
+
+What the stand-in missed: its weights held no entries with exponents more than 16 apart, so the pre-A29 check never fired offline.
+The real weights hold 152 such entries in the MLP, 144 in attention and 17 in the embedding (`studies/next/n13/s3/s3gate-01/r1_rank/weight_stats.json`).

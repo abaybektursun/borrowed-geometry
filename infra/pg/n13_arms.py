@@ -197,10 +197,14 @@ def delta(b16, a16) -> np.ndarray:
     return f32(a16) - f32(b16)
 
 
-def inexact_count(b16, a16) -> int:
+def inexact(b16, a16) -> np.ndarray:
     """Entries whose float32 difference is not exact: both non-zero and exponents more than 16 apart (§0.5)."""
     nz = ((np.asarray(b16) & 0x7FFF) != 0) & ((np.asarray(a16) & 0x7FFF) != 0)
-    return int((nz & (np.abs(exponent(a16) - exponent(b16)) > 16)).sum())
+    return nz & (np.abs(exponent(a16) - exponent(b16)) > 16)
+
+
+def inexact_count(b16, a16) -> int:
+    return int(inexact(b16, a16).sum())
 
 
 def signed_zero_swaps(b16, a16) -> int:
@@ -542,8 +546,10 @@ def build_tensor(name, b16, a16, spec, W, down_axis="columns") -> tuple:
     if c == 1.0:
         T = np.where(M, a16, b16).astype(np.uint16)
         D = delta(b16, a16)
-        nz = M & (D != 0)
-        assert np.array_equal(bf16(f32(b16) + D)[nz], np.asarray(a16)[nz]), f"{name}: the formula does not return theta_a"
+        # A29 (N13_SPEC.md): the check holds where §3.1 says it holds, on entries whose float32 difference is exact (§0.5), as
+        # values (+0 equals -0, A6). T copies the after bits everywhere M = 1, so the arm does not depend on this check.
+        nz = M & (D != 0) & ~inexact(b16, a16)
+        assert np.array_equal(f32(bf16(f32(b16) + D))[nz], f32(a16)[nz]), f"{name}: the formula does not return theta_a"
         return T, M
     D = delta(b16, a16)
     nz = M & (D != 0)
@@ -656,7 +662,29 @@ def g_init_share(share_main: float, share_other: float, margin: float = 0.10) ->
 
 
 # ------------------------------------------------------------------------------------------------ selfcheck
+A29_PLANTED = [(0.0123, 0.0125, "exact"), (0.0123, 1.3e-8, "inexact, big to tiny"), (1.3e-8, 0.0123, "inexact, tiny to big"),
+               (0.0123, -0.0, "to -0"), (0.5, 2.9e-6, "inexact, gap 18"), (0.0, 0.25, "from +0"), (-0.75, -0.7, "exact, negative")]
+
+
+def a29_planted() -> dict:
+    """A29: a 1 x 7 down_proj tensor of planted (before, after) pairs. The c = 1 arm built from it must equal the after bits; the
+    pre-A29 assertion (bits on every entry with Delta != 0) must fail on it, as it failed on the real weights at s3gate-01."""
+    b16 = bf16(np.array([[x[0] for x in A29_PLANTED]], np.float32))
+    a16 = bf16(np.array([[x[1] for x in A29_PLANTED]], np.float32))
+    T, M = build_tensor("model.layers.0.mlp.down_proj.weight", b16, a16, {"kind": "all", "c": 1.0, "non_mlp": "after"}, 7)
+    D = delta(b16, a16)
+    old_nz = M & (D != 0)
+    formula = bf16(f32(b16) + D)
+    return {"cases": [{"case": x[2], "before": hex(int(b)), "after": hex(int(a)), "formula": hex(int(f)), "built": hex(int(t)),
+                       "inexact": bool(i)} for x, b, a, f, t, i in zip(A29_PLANTED, b16[0], a16[0], formula[0], T[0], inexact(b16, a16)[0])],
+            "built_equals_after": bool(np.array_equal(T, a16)),
+            "old_assertion_holds": bool(np.array_equal(formula[old_nz], np.asarray(a16)[old_nz])),
+            "formula_off_entries": int((formula != a16)[old_nz].sum()), "inexact_entries": inexact_count(b16, a16)}
+
+
 def selfcheck():
+    r = a29_planted()
+    assert r["built_equals_after"] and not r["old_assertion_holds"] and r["formula_off_entries"] == 3 and r["inexact_entries"] == 3, r
     x = np.array([0.0, -0.0, 1.0, -1.5, 3.14159, 1e-30, -2.0 ** -130, 65504.0, 1.0 + 2 ** -8, 1.0 + 3 * 2 ** -8], np.float32)
     u = bf16(x)
     assert np.array_equal(bf16(f32(u)), u), "bf16(f32(u)) != u"

@@ -967,6 +967,25 @@ def a27_a28_checks(ev, smoke_root):
           "equals the hand computation", ok_al, {k: [pj["launches"][k]["min"], pj["launches"][k]["allowance_min"]] for k in P.LAUNCHES} | {"hand": hand})
 
 
+def a29_checks(ev):
+    """A29: the c = 1 builder check on the planted pairs of n13_arms.a29_planted (inexact entries and an after value of -0, the cases
+    that stopped R1 at s3gate-01). The built tensor equals the after bits; the pre-A29 check fails on the same input. Registered wrong
+    input for the A29 check itself: a delta() off by a factor 1 + 2^-6 on every entry must make build_tensor raise its assertion."""
+    r = A.a29_planted()
+    code = ("import numpy as np; from infra.pg import n13_arms as A; "
+            "A.delta = lambda b, a: (A.f32(a) - A.f32(b)) * np.float32(1 + 2 ** -6); "
+            "b = A.bf16(np.array([[x[0] for x in A.A29_PLANTED]], np.float32)); a = A.bf16(np.array([[x[1] for x in A.A29_PLANTED]], np.float32)); "
+            "A.build_tensor('model.layers.0.mlp.down_proj.weight', b, a, {'kind': 'all', 'c': 1.0, 'non_mlp': 'after'}, 7)")
+    w = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(REPO)})
+    msg = w.stderr.strip().splitlines()[-1] if w.returncode != 0 and w.stderr.strip() else ""
+    r["wrong_input_delta_scaled"] = {"returncode": w.returncode, "last_stderr_line": msg}
+    save(ev, "A29_builder_check.json", r)
+    check("A29: on planted bf16 pairs (3 inexact, 1 after = -0, 3 exact) the c = 1 builder writes the after bits; the pre-A29 check "
+          "(bits on every entry with Delta != 0) fails on them (3 entries off), as on the real weights at s3gate-01; a delta() scaled by "
+          "1 + 2^-6 makes the A29 check raise", r["built_equals_after"] and not r["old_assertion_holds"] and r["formula_off_entries"] == 3
+          and w.returncode != 0 and "AssertionError" in msg and "does not return theta_a" in msg, {k: r[k] for k in ("built_equals_after", "old_assertion_holds", "formula_off_entries")} | {"raised": msg})
+
+
 def a22_plant(d, steps):
     """A planted smoke: steps = [(n, dt, run, tok, unf, ctx), ...] per model, written through n13_gen.StepLog; a throughput.json from
     the same rows (300 answers, load 60 s)."""
@@ -1575,6 +1594,7 @@ def main():
     os.environ["PYTHONPATH"] = str(REPO)
     t0 = time.time()
     check("selfchecks: n13_arms, n13_score", A.selfcheck() and S.selfcheck())
+    a29_checks(ev)
     real_gates(a, ev)
     cfg, snap, planted_n, total = weights_gates(a, ev, root / "e2e")
     V, vrc = e2e(ev, root / "e2e", a, snap, cfg, planted_n, total)

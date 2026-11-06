@@ -1,18 +1,17 @@
 # N13 state
 
-Written 2026-11-06T04:10Z by the ninth N13 executor (A25 to A28 in code; freeze 1 tagged; S3 launched). Replaces the
+Written 2026-11-06T05:50Z by the ninth N13 executor (S3 launched; `s3gate-01` stopped in R1; A29 proposed, in code). Replaces the
 2026-11-06T03:50Z version of the eighth executor, which holds the single-launch table under the 35 GPU-h ceiling (`git show f55da49b6:studies/next/n13/STATE.md`).
 
-**Roster: 2 run (R0, the smoke), 0 parked, the rest unrun.**
-- Unrun: 31 MATH-500 arm runs (30 unconditional, 1 conditional), 11 GSM8K arm runs, and R1.
-- **Spent: 7.062 GPU-h. No study ceiling (A27).** 5.099 for attempts 1 to 8 plus 1.963 for attempt 9
-  (`infra/aws_pg/operations/2026-11-05_next_n13_r0.md` §"Attempt 9 as run").
-- **Open instances: 2** (S3, both g6e.2xlarge, launched from `d8dddd07e`):
-  - `i-0f87b6f6fad1ff3aa`, `results/next_n13/s3gate-01` (setup with stage 2, R1, base, rl), launched 04:07:46Z, budget 879 min,
-    reaper `at(2026-11-06T18:56:47)`;
+**Roster: 2 run (R0, the smoke), 1 running (`zero`), 0 parked, the rest unrun.** R1 failed in stage 6 (A29).
+- Unrun: 30 MATH-500 arm runs (29 unconditional, 1 conditional), 10 GSM8K arm runs, and R1 (to rerun).
+- **Spent: 8.631 GPU-h, plus `s3gate-02` while it runs. No study ceiling (A27).** 7.062 before S3, plus 1.569 for `s3gate-01`
+  (`infra/aws_pg/operations/2026-11-05_next_n13_r0.md` §"S3 as run so far").
+- **Open instances: 1.**
   - `i-02a1d57859ff38ea5`, `results/next_n13/s3gate-02` (setup, zero, id), launched 04:07:54Z, budget 794 min, reaper
-    `at(2026-11-06T17:31:54)`.
-  Operations note §"S3, `s3gate-01` and `s3gate-02`".
+    `at(2026-11-06T17:31:54)`. `zero` is running (335 of 500 MATH-500 answers at 05:35Z). `id` is predicted to fail at its build
+    (A29, pre-A29 code).
+  - `i-0f87b6f6fad1ff3aa` (`s3gate-01`) read `terminated` at 05:41:56Z.
 - **Freeze 1: `n13-freeze-1`**, tagged 2026-11-06T04:00:49Z on `79e9a28e5` (A1–A28), on the head's authorization.
 
 ## Where things stand
@@ -47,16 +46,31 @@ after S3, 133.65 after S4. S4 through P1 across the four launches: 21.03 GPU-h; 
 The S4 manifests read `sets.json`, `controls.json` and `thresholds.json` from `s3://pg-lineage-769063704696/results/next_n13/<kind>-01/inputs/`;
 they are regenerated after S3 if the projection inputs change. S4 is not launched: the head reads the S3 gate first.
 
+## `s3gate-01` (R1 stopped in stage 6)
+
+- Setup passed: G-GRADER, G-INIT (a) and G-TEMPLATE. R1 stages 1–5 passed:
+  - G-PARTITION;
+  - G-INIT (b): unchanged MLP share 0.5626 for base `main` against 0.0055 for stage 2, difference 0.557 against the margin 0.10;
+  - PC-RANK: recovery 1.0, failing input 0.0;
+  - PC-ART: P+ SUPPORTED, P− REFUTED.
+- `sets.json` was written. Stage 6 (arm hashes) stopped on `id`: the c = 1 builder check meets inexact Δ entries. R1 counts 152 in
+  the MLP, 144 in attention and 17 in the embedding. The arms themselves are bit copies and were never wrong. Proposed fix A29.
+- A20 block profile (`r1_rank/weight_stats.json` → `block_profile`): flat. MLP ‖Δθ‖/‖θ_b‖ is 0.00223 to 0.00238 per block (max/min
+  1.065); attention is 0.00242 to 0.00296 (max/min 1.22), highest in block 0 and blocks 28–31.
+- Banked in `studies/next/n13/s3/s3gate-01/`. `ranking.npz` stays on S3.
+
 ## Open for the head
 
-1. The S3 gate, when it lands.
-2. Carried over: every S3 and S4 arm runs through vLLM's Transformers modeling backend (A21).
+1. **A29** (`N13_SPEC.md` §"Amendments after freeze 1"): approve the builder-check fix, which is in code at the commit that adds this
+   line (proposed; `n13-freeze-1` still points at `79e9a28e5`), with `N13_DRYRUN_OK` 108 of 108; then a relaunch. Proposed relaunch: `s3gate-03` = setup with stage 2, R1, base, rl
+   (the `s3gate-01` manifest, allowance unchanged at 879 min), and `s3gate-04` = setup, id, if `s3gate-02` fails at `id` as
+   predicted. `zero`'s banks from `s3gate-02` stand: `zero` needs no R1 output, and its build is unchanged by A29.
+2. R1 stages 1–5 took about 75 min, the spec's allowance. Stage 6 builds 29 arms in memory at about 1.5 min each, about 45 min more.
+   That is within `s3gate-01`'s 879 min allowance (projection 675.8 min).
+3. Carried over: every S3 and S4 arm runs through vLLM's Transformers modeling backend (A21).
 
 ## Exact next action
 
-Watch both launches every 120 s: `out/pipeline_status.json`, `out/r1_rank/metrics.json`,
-`out/<arm>/<arm>/{math500,gsm8k}/metrics.json`, `STATUS`; never `job.log`. When R1 lands: bank `sets.json` and `block_profile` (A20);
-check `stage2_deleted` (A23) and that `base` loads. When all four gate arms land: copy both `out/` dirs, compare the two pip freezes and
-engine blocks (A28), run G-HASH, G-COMPLETE (A25), G-GATE, G-ID, S-BAND, G-GATE-GSM and `freeze_thresholds.py`, commit
-`studies/next/n13/thresholds.json`, tag `n13-freeze-2`. Do not launch S4: the head reads the S3 gate first. On a failed step: copy
-`job.log` once, bank the cause, report; no relaunch without the head.
+Wait for the head on A29. Meanwhile, watch `s3gate-02` every 120 s (`out/pipeline_status.json`, `out/zero/zero/{math500,gsm8k}/metrics.json`,
+`STATUS`; never `job.log`). When it ends: copy `job.log` once, bank `zero`'s banks and the `id` failure, and record the cost.
+No relaunch without the head. Do not launch S4.

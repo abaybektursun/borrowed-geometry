@@ -105,3 +105,12 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
 - 2026-11-06 04:08Z. S3 launched from `d8dddd07e` (code of `n13-freeze-1`), each on its second try (the first found no capacity):
   `s3gate-01` `i-0f87b6f6fad1ff3aa` (setup with stage 2, R1, base, rl; budget 879 min) and `s3gate-02` `i-02a1d57859ff38ea5`
   (setup, zero, id; budget 794 min). Open: R1, the four gate banks, freeze 2.
+- 2026-11-06 05:35Z. `s3gate-01` stopped in R1 stage 6 (STATUS `exit=1` at 05:33:52Z). It had built `zero` in memory and failed on
+  `id`'s first MLP tensor: "model.layers.0.mlp.down_proj.weight: the formula does not return theta_a". Cause: the c = 1 builder check
+  asserts bf16(θ_b + Δ) = θ_a on every entry with Δ ≠ 0, but Δ is inexact where the exponents differ by more than 16. R1 counts 152
+  such MLP entries. The check also fails where θ_a = −0. The built arms copy the after bits and were never wrong. Proposed A29 (in
+  code, `N13_DRYRUN_OK` 108 of 108): check only the exact entries, comparing values. R1 stages 1–5 had passed: G-PARTITION; G-INIT
+  (a) and (b) (unchanged MLP share 0.5626 for base `main` against 0.0055 for stage 2, difference 0.557 against the margin 0.10);
+  PC-RANK 1.0; PC-ART (P+ SUPPORTED, P− REFUTED). A20 block profile: ‖Δθ‖/‖θ_b‖ is flat over the 32 blocks. MLP 0.00223 to 0.00238
+  (max/min 1.065, CV 0.017); attention 0.00242 to 0.00296 (max/min 1.22, CV 0.053), highest in block 0 and blocks 28–31; embedding
+  9.7e-5; LM head 0.0016. Prediction: `s3gate-02`'s `id` fails the same way. Open: the head's decision on A29 and the relaunch.

@@ -2333,3 +2333,58 @@ first two arms, the union the roster's 27 S4 arms); every roster arm once across
 passed without `--sets`.
 
 **Offline gate after A27 and A28:** `N13_DRYRUN_OK`, 107 of 107 (105 before, 2 new), `studies/next/n13/offline_gate/rerun_a27/checks.json`.
+
+## Amendments after freeze 1
+
+### A29. The c = 1 builder check on entries whose float32 difference is not exact (§3.1 lines 389–391 as amended by A6; §0.5). Proposed, in code. **Head.**
+
+Found by the ninth N13 executor on 2026-11-06 at 05:35Z, when R1 stopped at `s3gate-01`. Dated after freeze 1 (`n13-freeze-1`,
+2026-11-06T04:00:49Z). Proposed: the code is in this worktree and the offline gate is green, but nothing is relaunched until the head
+decides. No gate, threshold, arm, set, prompt, sampling field or cap changes, and no bit of any built arm changes.
+
+**Found.** `s3gate-01` (`i-0f87b6f6fad1ff3aa`) passed setup and R1 stages 1 to 5. These are G-PARTITION, G-INIT (a) and (b), the
+weight statistics, PC-RANK, PC-ART, J_floor, J_round and `sets.json`. Stage 6 builds every roster arm in memory for its hashes. It built
+`zero`, then stopped on the first MLP tensor of `id`:
+`AssertionError: model.layers.0.mlp.down_proj.weight: the formula does not return theta_a` (job.log lines 1030–1048, banked in
+`studies/next/n13/s3/s3gate-01/job_log_lines_1027-1050.txt`). STATUS `exit=1` at 05:33:52Z. `base` and `rl` did not run.
+
+**Cause.** For c = 1 arms `n13_arms.build_tensor` writes the after bits where M = 1 (`T = np.where(M, a16, b16)`). It then asserts
+that bf16(float32(θ_b) + Δ) gives those bits on every entry with Δ ≠ 0 (A6's text). §3.1 claims this only "when the float32
+difference is exact (§0.5)", and §0.5 says the difference is exact only when the two exponents differ by at most 16. The real weights
+hold such entries: R1's `weight_stats.json` counts 152 inexact MLP entries, 144 in attention and 17 in the embedding. Where
+|θ_b| ≫ |θ_a|, the rounded Δ leaves the sum one or more bf16 steps from θ_a. A second case also breaks the check: θ_a = −0 with
+θ_b ≠ 0, where the sum is +0. R1 does not count that case. Planted pairs reproduce both (`studies/next/n13/offline_gate/rerun_a29/A29_builder_check.json`):
+- before 0.0123 (`0x3c4a`), after 1.3e-8 (`0x325f`): the formula gives `0x3260`;
+- before 0.5, after 2.9e-6 (exponents 18 apart): the formula gives `0x3644` against `0x3643`;
+- before 0.0123, after −0: the formula gives `0x0000` against `0x8000`.
+The offline gate's stand-in weights had none of these entries, so the check never fired there.
+
+**The built arms were never wrong.** T copies the after bits wherever M = 1. G-HASH, which compares every tensor's sha256 with the
+RL snapshot, is the gate on `id`. The check that stopped R1 only tests the formula.
+
+**Proposed new text of §3.1 lines 389–391** (replacing A6's text):
+
+> For c = 1 arms the builder copies the after tensor's bits where M = 1 and the before tensor's bits where M = 0. Wherever M = 1,
+> Δ ≠ 0 and the float32 difference is exact (§0.5), it asserts that the formula above gives the same value (+0 and −0 equal). The
+> other entries (inexact Δ, counted by R1 per family in `weight_stats.json`; an after value of −0) are written from the after bits
+> and are not checked by the formula. R1 counts signed-zero swaps per family. For c ≠ 1 the formula is applied where M = 1 and Δ ≠ 0,
+> and the before bits are kept elsewhere.
+
+**Code** (`infra/pg/n13_arms.py`). `inexact(b16, a16)` returns the mask that `inexact_count` already summed. The c = 1 branch of
+`build_tensor` asserts on `M & (Δ ≠ 0) & ~inexact`, comparing values (float32 of the bf16 bits) rather than bit patterns.
+`a29_planted` holds the planted check, which `selfcheck` runs. The c ≠ 1 path is unchanged.
+
+**Registered inputs** (`n13_dryrun.a29_checks`).
+- The 7 planted pairs: 3 exact, 3 inexact, and 1 after value of −0. The c = 1 builder writes the after bits on all 7. The pre-A29
+  check fails on them, with 3 entries off, as it failed on the real weights.
+- Wrong input for the A29 check itself: `delta()` scaled by 1 + 2^-6 on every entry. `build_tensor` must raise its assertion, and it
+  does.
+
+**Offline gate after A29:** `N13_DRYRUN_OK`, 108 of 108 (`studies/next/n13/offline_gate/rerun_a29/checks.json`).
+
+**Prediction, logged before `s3gate-02` reaches `id`.** `s3gate-02` runs the pre-A29 code. After `zero` finishes, its `id` step will
+stop in the build with the same AssertionError on `model.layers.0.mlp.down_proj.weight`, before the engine loads. Refuted if `id`
+builds.
+
+**What the gate cannot show.** Whether R1 stage 6 and the later R1 stages (G-HASH, G-MASK, the DARE kept counts, the energy check)
+pass on the real weights. They did not run.
