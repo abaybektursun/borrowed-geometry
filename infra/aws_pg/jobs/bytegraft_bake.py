@@ -15,12 +15,18 @@ import subprocess
 import time
 
 VENV = "/opt/pg/venv-bg"
-TARBALL = "s3://pg-lineage-769063704696/bake/bytegraft-venv-v1.tgz"
+TARBALL = "s3://pg-lineage-769063704696/bake/bytegraft-venv-v2.tgz"
 HEADERS = "apt-get update -q -o DPkg::Lock::Timeout=180 && apt-get install -y -q -o DPkg::Lock::Timeout=180 python3.12-dev"   # Triton compiles cuda_utils.c against Python.h
 OLMES = "git+https://github.com/bminixhofer/olmes@b501f11170b8dff82ce96761be05d16fdf87b993"
 PKGS = ["transformers==4.57.3", "xlstm==2.0.5", "mlstm-kernels==2.0.2", "numpy<2", "datasets>=3,<4", "lm_eval==0.4.3",
         "safetensors", "accelerate", "pandas==2.2.3", "pyarrow==19.0.1", "scipy==1.14.1", "scikit-learn==1.6.1", "optuna", "anthropic", "boto3",
-        "sentencepiece", "protobuf", "tiktoken", "huggingface_hub", "sacremoses", "sentence_splitter", "zstandard"]
+        "sentencepiece", "protobuf", "tiktoken", "huggingface_hub", "sacremoses", "sentence_splitter", "zstandard",
+        # what OLMES's task registry imports, found by bytegraft_deps at results/bytegraft/smoke/deps/4
+        "httpx", "git+https://github.com/tatsu-lab/alpaca_eval.git@cd543a149df89434d8a54582c0151c0b945c3d20", "gradio-client", "tenacity",
+        "tree-sitter==0.25.0", "tree-sitter-python", "litellm", "pytrec_eval"]
+
+OLMES_CHECK = ("from infra.pg.bytegraft_fold import no_judges; no_judges(); from oe_eval.tasks.oe_eval_tasks import TASK_REGISTRY; "
+               "from oe_eval.models.eleuther_huggingface_bolmo import HFLM_Bolmo_Verbose; print(len(TASK_REGISTRY))")
 
 CHECK = r'''
 import json, os, sys, time
@@ -86,7 +92,7 @@ def main():
     (out / "check.py").write_text(CHECK)
     text = step(m, path, "check", f"{VENV}/bin/python {out}/check.py")
     m["check"] = json.loads(text.split("BAKE_CHECK ")[1].splitlines()[0])
-    m["imports_olmes"] = step(m, path, "olmes_import", f"{VENV}/bin/python -c 'import oe_eval; print(oe_eval.__file__)'").strip()
+    m["imports_olmes"] = step(m, path, "olmes_import", f"cd /opt/pg/repo && {VENV}/bin/python -c '{OLMES_CHECK}'").strip()
     step(m, path, "tar", f"tar czf /work/bytegraft-venv.tgz -C /opt/pg venv-bg && aws s3 cp /work/bytegraft-venv.tgz {TARBALL} --region us-east-1")
     m["status"] = "ok"
     path.write_text(json.dumps(m, indent=1))

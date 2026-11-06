@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 VENV = "/opt/pg/venv-bg"
-TARBALL = "s3://pg-lineage-769063704696/bake/bytegraft-venv-v1.tgz"
+TARBALL = "s3://pg-lineage-769063704696/bake/bytegraft-venv-v2.tgz"
 
 
 def ensure() -> None:
