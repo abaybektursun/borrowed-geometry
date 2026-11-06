@@ -10,7 +10,7 @@ Run: `PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_core --out <di
 
 A green dry run says little unless the dry run can fail. So each of its rules was broken on purpose, in a scratch copy, one at a time. 78 of 79 faults made it fail. The one survivor is an equivalent change: `re.sub("\n+", ...)` in `olmes_query` has no effect after the line before it, and it stays because it mirrors OLMES. Earlier passes left 18 survivors, and 17 of them were real gaps in the tests, among them the fold's boundary term, weight decay 0, `grad_pass` entering `train()`, and the promotion bar. Each now has a test that fails when the rule breaks. The script is `/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/a9cc7caa-2b50-4aac-a13f-263acd1bbf87/scratchpad/bg_core_scripts/mutate.py`, not committed.
 
-Templates and rules against published data, read locally: 2,412 published prompts rebuilt exactly, and every label of 15 published files, 15,000 rows, recomputed exactly, Moses included. The pool counts reproduce the five figures above.
+Templates and rules against published data, read locally: 2,412 published prompts rebuilt exactly, and every label of 15 published files, 15,000 rows, recomputed exactly, Moses included. The pool counts reproduce the five figures in `POOL_COUNTS`.
 
 ## Spec problems
 
