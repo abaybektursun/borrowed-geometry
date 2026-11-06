@@ -145,3 +145,5 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   deterministic rounding gives 0.592. Stochastic gives 1.120 at pass 1 (its variance adds energy) and 0.992 at pass 2. `sets.json`
   and every arm's bits except `rndE`'s are unchanged. rndT on the real weights: 1.0011, 1.0003, 1.0001, 1.0000 (k1_d2 1.0001),
   reported, not asserted. `N13_DRYRUN_OK` 110 of 110.
+- 2026-11-06 11:52Z. `s3gate-04` closed, STATUS `exit=0`. `id` completed both benchmarks (500 and 1,319 answers); G-COMPLETE and
+  G-HASH pass. 4.274 GPU-h; N13 total 16.226. Open: `base` and `rl` at `s3gate-03`, then the S3 close-out.

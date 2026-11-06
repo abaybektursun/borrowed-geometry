@@ -3,16 +3,15 @@
 Written 2026-11-06T11:00Z by the ninth N13 executor (R1 reproduced at `s3gate-03`; `base` running there; `id` running at `s3gate-04`). It replaces the 2026-11-06T03:50Z version of the eighth executor, which holds the single-launch table under
 the 35 GPU-h ceiling (`git show f55da49b6:studies/next/n13/STATE.md`).
 
-**Roster: 4 run (R0, R1, the smoke, `zero` on MATH-500 and GSM8K), 2 running (`base`, `id`), 0 parked, the rest unrun.**
+**Roster: 5 run (R0, R1, the smoke, `zero` and `id` on MATH-500 and GSM8K), 1 running (`base`, then `rl`), 0 parked, the rest
+unrun.**
 - Unrun: 28 MATH-500 arm runs (27 unconditional, 1 conditional), 8 GSM8K arm runs.
-- **Spent: 11.952 GPU-h, plus `s3gate-04` while it runs. No study ceiling (A27).** 7.062 before S3, 1.569 for `s3gate-01`, 3.321 for
-  `s3gate-02` (`infra/aws_pg/operations/2026-11-05_next_n13_r0.md` §"S3 as run so far").
-- **Open instances: 2.**
-  - `i-02f4e7b2662264cb6`, `results/next_n13/s3gate-04` (setup, id), launched 07:41:25Z, budget 410 min, reaper
-    `at(2026-11-06T14:41:25)`. `id` was built with A29 and passed G-HASH; it is generating.
+- **Spent: 16.226 GPU-h, plus `s3gate-03` while it runs. No study ceiling (A27).** 7.062 before S3, 1.569 for `s3gate-01`, 3.321 for
+  `s3gate-02`, 4.274 for `s3gate-04` (`infra/aws_pg/operations/2026-11-05_next_n13_r0.md` §"S3 as run so far").
+- **Open instances: 1.**
   - `i-024d55ad5aef03233`, `results/next_n13/s3gate-03` (setup with stage 2, R1, base, rl), launched 08:19:32Z, budget 946 min, reaper
     `at(2026-11-07T00:15:33)`.
-  - `s3gate-01` and `s3gate-02` are terminated.
+  - `s3gate-01`, `s3gate-02` and `s3gate-04` are terminated.
 - **Freeze 1: `n13-freeze-1`**, tagged 2026-11-06T04:00:49Z on `79e9a28e5` (A1–A28), on the head's authorization.
 - **Freeze 1a: `n13-freeze-1a`**, tagged 2026-11-06T05:48:57Z on `b8ae07996` (freeze 1 plus A29, approved by the head).
 
@@ -73,6 +72,11 @@ they are regenerated after S3 if the projection inputs change. S4 is not launche
 - **Flag → A30** (the head; in code, `N13_DRYRUN_OK` 110 of 110): the `rndE` arms realized 0.70 to 0.82 of their intended energy.
   From freeze 2 on they use stochastic bf16 rounding plus at most three c adjustments to land within 5 %. Only the `rndE` arm
   hashes change. rndT realizes 1.0000 to 1.0011 of E(S_k) (reported).
+
+## `s3gate-04` (`id` banked)
+
+- `id`: MATH-500 500 of 500 answers, GSM8K 1,319 of 1,319. G-COMPLETE passes on both (`n_empty` 0). G-HASH passed at the build (A29
+  code) and its failing input fails. The damage screen did not fire. Banked in `studies/next/n13/s3/s3gate-04/`.
 
 ## `s3gate-02` (`zero` banked; `id` failed as A29 predicted)
 
