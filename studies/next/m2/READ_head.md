@@ -81,3 +81,21 @@ Closed as the verdict states, pending the reader's recount. Next under the spec'
 in J12; J12 budgets one forward per scored point. The abstract carries: the carrier is nameable before birth from current
 usage (0.59 against 0.0005 chance), but a selection baseline names its pole more often (0.76), so the pre-birth signal is not
 specific to coherent jobs and points to competition among poles for the same contexts.
+
+## Addendum after the independent read (head, 2026-11-06 08:40Z)
+
+The reader (`READ_m2.md`, branch m2-read, merged) reproduces every count, rate, bound and label, recomputed A for all 757
+records from the banked top-50 arrays and B for 155 records from the job's vectors and the banked histograms (largest
+difference 1.1e-16), and reproduced the births, the split, the twin seeds and the raw examples' tokens. Blindness was partly
+broken (commit subjects on the branch name the labels), disclosed.
+
+Its exploratory finding sharpens the competition reading above. About half the real births are clusters whose exemplars
+repeat one or a few tokens (" CHARSET", " Copyright"); the twin construction almost never produces such a group (16 of 149
+twins against 78 of 149 births). On varied-token births carriers and twins hit alike (57 against 58 of 71, difference
+−0.014 [−0.113, +0.085]); on repeated-token births the carrier loses (22 against 53 of 78, −0.397 [−0.513, −0.282]). Giving
+a carrier its twin's competitors raises its hits from 41 to 49, and lateness does not explain the gap (twins as late as the
+median real birth still hit 29 of 36). So the contested contexts are the repeated-token ones: many poles respond to a
+repeated token, and the eventual carrier does not yet lead among them one checkpoint before. The split was chosen after
+looking at the data, so it is not a registered result; the frozen label BELOW_SELECTION stands, and the registered follow-up
+is a twin matched on the number of distinct tokens (one forward per point, about 0.7 GPU-h, to be specified with J12). One
+measure of coherence (the W4 judge's accuracy on the cluster's label) points the other way, unexplained; stated as open.
