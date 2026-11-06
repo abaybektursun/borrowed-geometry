@@ -248,3 +248,77 @@ The same loop as score-02 (`scratchpad/m2d/poll.sh`, `m2d/poll/poll.log`, `event
 - Rates: download 187.8 MB/s at T_15 and 279.8 MB/s at T_14; forward 9,453 tokens per second. Projection at T_14: 664 s
   elapsed, 2,693 s remaining.
 - The orphan reaper `pg-reap-i-0c403790a9756a0b7` (deadline 06:44:45Z) remains. Not removed.
+
+# 2026-11-06 — M2 score, attempt `results/next_m2/score-04` on `m2-freeze-1e` (the last): launched
+
+Third executor. Worktree `interp_research-m2`, branch `m2`, HEAD `7592eb2f6` (the freeze-1e record; tag `m2-freeze-1e` on
+`ae2a6a43f`; `git diff m2-freeze-1e HEAD -- infra/` is empty). Uncommitted at launch: journal lines only.
+
+## Before the launch
+
+| field | value |
+|---|---|
+| `pg ps` / `pg audit` (04:20Z) | two N13 instances running (`i-02a1d57859ff38ea5` on `results/next_n13/s3gate-02`, `i-0f87b6f6fad1ff3aa` on `s3gate-01`, g6e.2xlarge, launched 04:07:5xZ); 0 reaper-less |
+| prefix | `results/next_m2/score-04/`: no object version, no delete marker (fresh) |
+| inputs | 17 of 17 sha256 equal to the registry (downloaded back to the scratchpad `m2e/inputs_check/`) |
+| steps file | `infra/aws_pg/steps/next_m2_score-01.json` uploaded to `score-04/steps.json` at 04:20:54Z; downloaded back, byte-equal |
+| launch command | as score-03 with `--s3-prefix results/next_m2/score-04` and the steps of `score-04` |
+
+## Tries
+
+| try | start (UTC) | end (UTC) | exit | result |
+|---|---|---|---|---|
+| 1 | 04:21:15 | 04:23:26 | 1 | `InsufficientInstanceCapacity` in every AZ (last g6e.4xlarge) |
+| 2 | 04:24:15 | 04:25:52 | 1 | last error `VcpuLimitExceeded` on g6e.4xlarge: three other g6e.2xlarge held 24 of the 32 G-family vCPUs (the two N13 instances and `i-07d92ab4fda3a9812`, `results/bytegraft/bake/3`, launched 04:25:39Z). The first loop (`m2e/launch/tries.sh`) stopped on it by its own rule. |
+| 3 | 04:27:15 | 04:27:52 | 0 | launched (resumed loop `m2e/launch/tries2.sh`, same two-hour window from 04:21:15Z, retrying on both errors) |
+
+## Launch
+
+| field | value |
+|---|---|
+| instance | `i-0cfccda25b48ab347` |
+| type, AZ, AMI | g6e.2xlarge (1x L40S), us-east-1c, `ami-0cee78ee4b1c24614` (`pg-env-v1`), on-demand, $2.24 per hour |
+| launch UTC (EC2 `LaunchTime`) | 2026-11-06T04:27:51Z |
+| reaper deadline | 2026-11-06T07:22:51Z (`pg-reap-i-0cfccda25b48ab347`) |
+| `pg audit` after launch | 4 running (this one, the two N13 instances, the bytegraft bake), 10 reapers, 6 orphans, 0 reaper-less |
+
+## Watch
+
+`scratchpad/m2e/poll.sh` (every 120 s; `m2e/poll/poll.log`, `events.log`); never `job.log`.
+
+| UTC | event (artifact) |
+|---|---|
+| 04:27:51 | `LaunchTime` |
+| 04:29:26 | job started (`metrics.json` → `started_utc`) |
+| 04:29:43 | G_SAME, INPUTS, G_CORPUS pass; each failing input failed |
+| 04:29–04:32 | T_15 download, 14.61 GB in 71.1 s (205.5 MB/s); load 7.2 s |
+| 04:32:47 | K0 pass |
+| 04:39:30 | T_15 done (elapsed 604 s); measured fixed cost 180.3 s per point, 0.2171 s per window, 9,458.2 tokens per second |
+| 04:41:44 | T_14 G-REV, G-CFG, G0 pass; download 166.8 MB/s; projection at T_14: 604 s elapsed, 2541 s remaining, budget 9,000 s |
+| 04:43:13 | T_14 done: G-EX reported (p99 0.02886, 4 above), G-TOPK passes |
+| 04:48:25 | T_13 G-EX reported (p99 0.05191, 11 above); the job continues |
+| 04:50:04 | T_13 done: G-TOPK and I-ID pass |
+| 05:01:32 | T_12 done (download 29.8 MB/s): G-EX reported (p99 0.03246, 3 above); G-TOPK passes |
+| 05:14:01 | T_11 done (download 24.9 MB/s): G-EX reported (p99 0.06398, 8 above); G-TOPK passes |
+| 05:20:40 | T_10 G-REV, G-CFG, G0 pass; G-EX reported (p99 0.04298, 4 above) |
+| 05:21:50 | `t10_G_TOPK` passes; then `m2.percentile` raises `AssertionError: a pole with no token of its sign` while scoring; the step exited 1 |
+| 05:22:02 | `STATUS` `exit=1` (S3 `LastModified`); `out/pipeline_status.json` → `failed` |
+| 05:23:26 | EC2 `shutting-down` (first poll after 05:21:23, when it was `running`) |
+| 05:28:16 | EC2 `terminated` (first seen) |
+
+## End
+
+- Result: the job crashed in the scoring code at T_10 (not a gate). Every gate passed. The run DOES NOT COUNT
+  (incomplete). Cause: two banked poles with no token of their own sign (L24N9826+ at T_10, L07N640− at T_8;
+  `studies/next/m2/diag/score04_empty_poles.json`). No relaunch: the head's rule ends M2 on any stop of score-04.
+- Weight downloads were slow on this attempt: 205.5 MB/s at T_15, then 166.8, 111.3, 29.8 (T_12), 24.9 (T_11) MB/s and
+  about 6 min at T_10 (`job.log`). The stop rule's projection never came near its limit (at T_11: 1,926 s elapsed,
+  1,534 s remaining, against 8,100 s).
+- `job.log` copied once after the end, with `STATUS`, `pipeline_status.json`, `heartbeat.jsonl`, `dmon.log` and
+  `metrics.json`, to `studies/next/m2/banks/score-04/`. The rank files (records of T_15–T_11), raw-example files and
+  vectors stay on S3 unopened.
+- Uptime billed: 04:27:51Z to `shutting-down`, which began between 05:22:02Z and 05:23:26Z: 0.903 to 0.926 h. Cost at
+  $2.24 per hour: $2.02 to $2.08.
+- **M2 total over four attempts: 1.957 to 2.042 GPU-hours, $4.91 to $5.14** (score-01 0.264–0.287 and score-02
+  0.426–0.451 on g6e.4xlarge at $3.00424; score-03 0.364–0.378 and score-04 0.903–0.926 on g6e.2xlarge at $2.24).
+- The orphan reaper `pg-reap-i-0cfccda25b48ab347` (deadline 07:22:51Z) remains. Not removed.

@@ -1,5 +1,7 @@
 # M2 offline gate
 
+**Update 2026-11-06, after `score-04`: M2 ended without a verdict.** `score-04` passed every gate through T_10 and crashed in the scoring code there on a banked pole with no token of its sign, a case this gate never planted (section "After `score-04`").
+
 **Update 2026-11-06, amendment A3 (head's decision 04:20Z, before freeze 1e): go for `score-04`, the last attempt.**
 `score-03` stopped on G-EX at T_13 under A2 (591 read entries, p99 0.05191 against 0.038718) and does not count. A3
 makes G-EX at the Blackwell-banked points T_7–T_14 a reported readout, not a gate; G-TOPK, K0, I-ID and G-EX at the
@@ -393,6 +395,17 @@ Said plainly: the cross-device G-EX can no longer stop the job, so a wrong forwa
 G-TOPK, G0, G-REV and G-CFG there, and would show in the report (the neighbouring point's bank, a stand-in for a wrong
 forward, gives a median d of 0.34–1.83 at T_7–T_14, against 0.0043–0.0047 measured at T_13 and T_14). That is the cost of A3, accepted by the head.
 
+## After `score-04` (2026-11-06): a second gap in this gate
+
+`score-04` passed every gate through T_10, then crashed while scoring T_10: `m2.percentile` asserts that every pole of
+the layer has a token of its own sign in the banked histogram, and L24N9826+ has none at T_10 (`n_pole_tokens` 0,
+`max_abs` 0). L07N640− at T_8 is the same; no other pole in the 40 layer files scored at T_5–T_10
+(`studies/next/m2/diag/score04_empty_poles.json`). `m2.matched` makes the same assumption (`max_abs > 0` over the layer).
+The REAL section read the laptop banks of the 640 grid poles only, and the tiny world's random model has no empty
+pole, so no check exercised the case. It was checkable offline by the same range reads of the banked stats files. Any
+fix (for instance B = 0 for a pole with no token of its sign, and such a pole left out of the matched set) changes the
+frozen score code and is the head's decision; it should come with a planted empty pole in the tiny world.
+
 ## Not verified here, said plainly
 
 - No GPU number exists yet. The K0 bit-identity on an L40S, the forward rate, the download rate on this lane and the
@@ -425,3 +438,4 @@ forward, gives a median d of 0.34–1.83 at T_7–T_14, against 0.0043–0.0047 
 | `studies/next/m2/offline_gate/dryrun_2026-11-05_A1rev{.log,_summary.json}`, `studies/next/m2/diag/a1_risk_rev.{json,log}` | the revision of A1: the dry run after it; the risk model rerun at the new tolerance |
 | `studies/next/m2/offline_gate/dryrun_2026-11-06_A2{.log,_summary.json}`, `studies/next/m2/diag/{a2_risk,risk_calibration,score02_t13_gex}.{py,json,log}` | amendment A2: the dry run after it; the risk models and their calibration; the score-02 stop diagnostic |
 | `studies/next/m2/offline_gate/dryrun_2026-11-06_A3{.log,_summary.json}`, `studies/next/m2/diag/score03_t13_gex.{py,json,log}` | amendment A3: the dry run after it; the score-03 stop diagnostic |
+| `studies/next/m2/diag/score04_empty_poles.{py,json,log}` | after score-04: the poles with no token of their sign at T_5–T_10 |
