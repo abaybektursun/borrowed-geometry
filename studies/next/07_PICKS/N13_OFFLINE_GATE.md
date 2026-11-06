@@ -726,3 +726,23 @@ and one changed:
 What the gate cannot show: the engine start on the instance. The fix's registered failing input (the start without the variable,
 which raised "Could not find nvcc" in `s2setup-07`) cannot run without vLLM and a GPU. The smoke of attempt 8 is its first run. The
 source lines behind A21: `rerun_a20/sources_a21.txt`.
+
+## Offline gate rerun, 2026-11-06, A22
+
+Written by the seventh N13 executor. **`N13_DRYRUN_OK`, 97 of 97 checks** (`studies/next/n13/offline_gate/rerun_a22/checks.json`, log
+`dryrun_log.txt` beside it, 132 s). The command and venv are those of §"How to rerun", with `--out $SP/n13_dry_a22b`. A first run
+(`$SP/n13_dry_a22`, not banked) gave 96 of 97: the fake smoke's tail was 2.099998 s against 2.1 at a bound of 1e-6 s. The fake clock
+counts from `time.time()`, so relative step times carry float error of about 2e-6 s; the bound is now 1e-4 s. No code under test
+changed between the two runs. Four checks are new and one replaced:
+
+| check | input | value |
+|---|---|---|
+| A22 smoke log (new) | fake engine, MATH-500 problems 0:300 per model, 3 answers per step, at most 128 running, 0.05 s per step | 10 lines for 100 steps; recount equals `throughput.json`; log tokens equal the answers' `n_generated` (base 2,321, rl 2,944); 58 steps at 128 running (2.9 s); tail 2.1 s; `metrics.json` holds `engine.load_s` (`rerun_a22/A22_smoke_fake.json`) |
+| A22 projection command (replaces the check of `project_from_smoke`) | `python -m infra.pg.n13_plan` on the fake smoke, cap 16,384, 4.843 GPU-h spent | exit 0; the S3 manifest's 4 gate steps parse with `n13_gen`'s parser and carry `--cap 16384`, the allowance round(1.3 × S3), `--proj-tok-s` = the rate, `--proj-load-min` F (base, rl) or F + 5 (zero, id) |
+| A22 failing input (new) | planted log: 2,000 steps at 100 running | exit 1, "A22: the base smoke's r_full is undefined: no engine step had at least 128 running sequences (largest running count 100); the projection refuses"; no manifest |
+| A22 planted input and the stop rule (new) | 1,005 steps of 0.1 s at 300 running and 300 tokens, then 200 steps of 0.05 s at 10 running and 10 tokens; 300 answers; load 60 s | r_full 3,000.0, tail_s 10.0, r_all 2,746.61, S3 148.46 min as computed by hand; with 34.5 GPU-h spent: exit 1, "stop rule (§9.7): spent 34.500 + S3 2.474 GPU-h exceeds 35.0; no manifest written" (`rerun_a22/A22_planted.json`) |
+| A22 manifest (new) | the committed `infra/aws_pg/steps/n13_s2smoke-08.json` | equals `n13_plan.manifest("s2smoke", 8, allowance_min=110)`: setup, `smoke_base`, `smoke_rl`, problems 0:300, `--allowance-min 110` |
+
+What the gate cannot show: vLLM's real `step()` outputs and running counts (the fake engine finishes answers in one step), and the
+engine's load time. Attempt 8 is the first run of both. The vLLM source lines behind A22: `rerun_a22/sources_a22.txt`. The
+prediction on where the 128-running steps fall: `N13_SPEC.md` A22, "Expected from source".

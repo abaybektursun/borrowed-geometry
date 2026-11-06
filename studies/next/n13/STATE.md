@@ -1,11 +1,18 @@
 # N13 state
 
-Written 2026-11-06T00:45Z by the sixth N13 executor. Replaces the 2026-11-05T22:10Z version.
+Written 2026-11-06 by the seventh N13 executor, before the attempt-8 launch. Replaces the 2026-11-06T00:45Z version.
 
 **Roster: 1 run (R0), 0 parked, the rest unrun.** Unrun: 31 MATH-500 arm runs (30 unconditional, 1 conditional), 11 GSM8K arm runs,
-R1 and the smoke. **Spent: 4.843 GPU-h of the 35 GPU-h ceiling** (2.906 for attempts 1 to 6 + 1.937 for attempt 7, launch to the
-`terminated` read; 4.689 at the launch-to-STATUS convention; `infra/aws_pg/operations/2026-11-05_next_n13_r0.md` §"Attempt 7").
-**Open instances: none.** `i-06445d4b72697db2d` (attempt 7) read `terminated` at 00:33:03Z. Freeze 1 is not tagged.
+R1 and the smoke. **Spent: 4.843 GPU-h of the 35 GPU-h ceiling** (attempts 1 to 7; `infra/aws_pg/operations/2026-11-05_next_n13_r0.md`).
+**Open instances: none before attempt 8.** Freeze 1 is not tagged.
+
+**A22 is in code** (`N13_SPEC.md` A22, directed by the head 2026-11-05 18:50 CST): the smoke runs MATH-500 problems 0:300 per model;
+`n13_gen` writes an engine-step log (`<out>/steps.jsonl`, per 10 steps) and r_full, r_all, tail_s, load_s into `throughput.json`; the
+S3 and S4 projection is `python -m infra.pg.n13_plan` (r_full, the measured MATH-500 length, load_s + tail_s per engine load). Offline
+gate `N13_DRYRUN_OK`, 97 of 97 (`studies/next/n13/offline_gate/rerun_a22/`). Attempt 8 manifest `infra/aws_pg/steps/n13_s2smoke-08.json`
+(`n13_plan.manifest("s2smoke", 8, allowance_min=110)`), launched by this executor with `--budget-min 110` (the head's brief).
+If this file still reads "before the attempt-8 launch", the executor ended before closing attempt 8: see the operations note's
+attempt-8 table for the instance id, poll `results/next_n13/s2smoke-08/` as in "Resume steps", and close it.
 
 ## Where things stand
 
@@ -24,9 +31,10 @@ R1 and the smoke. **Spent: 4.843 GPU-h of the 35 GPU-h ceiling** (2.906 for atte
   draw changes. Its registered failing input (the engine start without it) cannot run on the laptop. The first run is attempt 8.
 - **A20 is in code** (`N13_SPEC.md` A20): R1 writes `block_profile`, the relative weight change per block (attention, MLP), the
   embedding and the head, into `out/r1_rank/metrics.json` and `sets.json`. No rule reads it.
-- **Offline gate: `N13_DRYRUN_OK`, 93 of 93** (`studies/next/n13/offline_gate/rerun_a20/`), after A20, A21 and the `s2smoke` manifest.
-- **Attempt 8 manifest** `infra/aws_pg/steps/n13_s2smoke-08.json` (`n13_plan.manifest("s2smoke", 8, allowance_min=90)`): setup without
-  the olmes venv, `smoke_base`, `smoke_rl`. Estimate 16 to 52 min, 0.27 to 0.87 GPU-h; at most 1.67 GPU-h with the budget and the reaper.
+- **Offline gate: `N13_DRYRUN_OK`, 97 of 97** (`studies/next/n13/offline_gate/rerun_a22/`), after A22 (93 of 93 after A20 and A21).
+- **Attempt 8 manifest** `infra/aws_pg/steps/n13_s2smoke-08.json` (`n13_plan.manifest("s2smoke", 8, allowance_min=110)`, A22): setup
+  without the olmes venv, `smoke_base`, `smoke_rl` on problems 0:300. Estimate (the head's) 0.5 to 1.2 GPU-h; at most about 2.0 GPU-h
+  with the 110 min budget and the reaper.
 - **S3 manifest, provisional** `infra/aws_pg/steps/n13_s3gate-01.json` (`n13_plan.manifest("s3gate", 1, allowance_min=581,
   cap=16384)`): setup with stage 2, `r1_rank --delete-stage2` (A14), then base, rl, zero, id on MATH-500 and GSM8K. Its cap and its
   allowance rest on assumptions until the smoke runs: regenerate it after the smoke (below).
@@ -58,8 +66,7 @@ parking.
 
 ## Exact next action
 
-The head launches attempt 8 from the commit that holds A21 (`pg` packages the worktree). The commands (not run by this executor;
-`s2smoke-08` listed nothing at 00:40:29Z):
+This executor launches attempt 8 (authorized in the head's brief), from the commit that holds A22:
 
 ```
 cd /Users/abaybektursun/projects/interp_research-n13
@@ -67,40 +74,24 @@ aws s3 ls s3://pg-lineage-769063704696/results/next_n13/s2smoke-08/ --profile fu
 aws s3 cp infra/aws_pg/steps/n13_s2smoke-08.json s3://pg-lineage-769063704696/results/next_n13/s2smoke-08/steps.json \
     --profile fuelos --region us-east-1
 ./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 s3://pg-lineage-769063704696/results/next_n13/s2smoke-08/steps.json" \
-    --no-weights --type g6e.2xlarge,g6e.4xlarge --s3-prefix results/next_n13/s2smoke-08 --budget-min 90 --json --detach
+    --no-weights --type g6e.2xlarge,g6e.4xlarge --s3-prefix results/next_n13/s2smoke-08 --budget-min 110 --json --detach
 ```
 
-After attempt 8, and only after the smoke reading (§9.4: the three answers for 10 answers per model in `JOURNAL.md`; C by §2.3 as
-amended by A17), regenerate the S3 manifest with C and the measured rate and lengths, check spent + projection ≤ 35, then launch S3
-(`s3gate-01` listed nothing at 00:40:29Z):
+After attempt 8 and the smoke reading (§9.4 in `JOURNAL.md`; C by §2.3 as amended by A17, on problems 0–19 of the RL smoke, A22
+item 1), the S3 manifest is regenerated by the A22 projection command (it refuses when r_full is undefined or spent + S3 > 35):
 
 ```
 cd /Users/abaybektursun/projects/interp_research-n13
-C=<8192 or 16384, from the 20 RL smoke answers>
-PYTHONPATH=$PWD python3 -c "
-import json, sys; from infra.pg import n13_plan as P
-tp = [json.load(open(f'studies/next/n13/r0/s2smoke-08/smoke_{a}/throughput.json')) for a in ('base', 'rl')]
-pj = P.project_from_smoke(tp); B, R = pj['assumptions'], pj['measured_tok_s']
-proj = P.project_launch('s3gate_r1', R, B); A = P.budget_min(proj)
-open('infra/aws_pg/steps/n13_s3gate-01.json', 'w').write(json.dumps(P.manifest('s3gate', 1, B, allowance_min=A, tok_s=R,
-    mean_math=B['mean_math'], cap=int(sys.argv[1])), indent=1) + '\n')
-print('tok/s', R, 'mean_math', B['mean_math'], 'S3 min', proj, 'allowance', A, 'S4 GPU-h', (P.project_launch('s4armsA', R, B) + P.project_launch('s4armsB', R, B)) / 60)" $C
-aws s3 ls s3://pg-lineage-769063704696/results/next_n13/s3gate-01/ --profile fuelos --region us-east-1   # must list nothing
-aws s3 cp infra/aws_pg/steps/n13_s3gate-01.json s3://pg-lineage-769063704696/results/next_n13/s3gate-01/steps.json \
-    --profile fuelos --region us-east-1
-./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 s3://pg-lineage-769063704696/results/next_n13/s3gate-01/steps.json" \
-    --no-weights --type g6e.2xlarge,g6e.4xlarge --s3-prefix results/next_n13/s3gate-01 --budget-min <A> --json --detach
+PYTHONPATH=$PWD python3 -m infra.pg.n13_plan --smoke-dir studies/next/n13/r0/s2smoke-08 --cap <C> --spent <GPU-h> \
+    --out studies/next/n13/r0/s2smoke-08/projection.json --manifest infra/aws_pg/steps/n13_s3gate-01.json
 ```
-
-With the provisional manifest as committed, `<A>` is 581.
 
 ## Resume steps
 
-1. Read `N13_SPEC.md` A20 and A21, and `N13_OFFLINE_GATE.md` §"R0 attempt 7".
-2. After the attempt-8 launch, poll `out/pipeline_status.json`, `out/smoke_base/base/math500/metrics.json`,
-   `out/smoke_rl/rl/math500/metrics.json` and `STATUS`, never `job.log`. In each smoke's `metrics.json`, `engine.env` must read
-   `VLLM_USE_FLASHINFER_SAMPLER` "0" and `engine.attention_backend` "FLASH_ATTN".
-3. When both smoke steps are terminal: copy `out/smoke_*/` (`throughput.json`, `metrics.json`, `samples.jsonl`, `generations.jsonl`)
-   to `studies/next/n13/r0/s2smoke-08/`. Read 10 answers per model in full. Answer (a), (b) and (c) of §9.4 in `JOURNAL.md`. Decide C
-   (8,192 if at most 1 of the 20 RL answers is longer than 8,192 tokens, else 16,384). Record tokens per second, mean and maximum
-   lengths, peak RSS and free disk. Then regenerate the S3 manifest (above) and redo the projection table.
+1. Read `N13_SPEC.md` A21 and A22.
+2. During attempt 8, poll `out/pipeline_status.json`, `out/smoke_base/base/math500/metrics.json`, `out/smoke_rl/rl/math500/metrics.json`
+   and `STATUS`, never `job.log`. In each smoke's `metrics.json`, `engine.env` must read `VLLM_USE_FLASHINFER_SAMPLER` "0",
+   `engine.attention_backend` "FLASH_ATTN", and `engine.load_s` a number.
+3. When both smoke steps are terminal: copy `out/smoke_*/throughput.json`, `steps.jsonl`, `*/math500/metrics.json`, `samples.jsonl` to
+   `studies/next/n13/r0/s2smoke-08/` (files under 1 MB); `generations.jsonl` stays on S3, with a small per-answer lengths file and the
+   ten read answers banked. Answer (a), (b) and (c) of §9.4 in `JOURNAL.md`. Decide C. Run the projection command above.

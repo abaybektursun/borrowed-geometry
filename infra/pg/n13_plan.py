@@ -3,10 +3,19 @@ with its priority and instance, the seed sets, the S3 attempt prefixes, the mani
 
 Arm names: the spec's "top_1%" is "top_k1" here (k tags k0.1, k0.3, k1, k3), "rnd0_1%" is "rnd0_k1", "top_1%_B" is "top_k1_B",
 "rndT_1%_d2" is "rndT_k1_d2", "dare_1%_d2" is "dare_k1_d2", "topF_1%" is "topF_k1".
+
+A22 (N13_SPEC.md): the S3 and S4 projection from the smoke's engine-step logs (step_rates, project_smoke), run on the laptop as
+
+    python -m infra.pg.n13_plan --smoke-dir <dir with smoke_base/ and smoke_rl/> --cap C --spent <GPU-h> [--rate r_full]
+        [--out projection.json] [--manifest infra/aws_pg/steps/n13_s3gate-01.json]
+
+It exits non-zero with a message when the rate is undefined (no engine step at the concurrency the rate needs) or when spent plus
+the S3 projection exceeds the 35 GPU-h ceiling; the manifest is written only when both hold.
 Fail-loud: no try/except, no fallback.
 """
 from __future__ import annotations
 
+import argparse
 import calendar
 import json
 import pathlib
@@ -69,13 +78,27 @@ def check_fresh(listing: list, pfx: str) -> None:
 # ------------------------------------------------------------------------------------------------ budget (§9.7)
 ASSUME = {"tok_s": (800.0, 500.0), "mean_math": 2500.0, "mean_gsm": 940.0, "load_min": 5.0, "setup_min": 20.0,
           "olmes_venv_min": 10.0, "olmes_load_min": 5.0, "r0_tokens": 5.0e6, "r1_min": 75.0, "smoke_problems": 20}
+# A22: the smoke of the s2smoke launch runs MATH-500 problems 0:300, so that more requests are in the engine than it runs at once.
+# (ASSUME["smoke_problems"] stays the spec's 20: it is the §9.7 R0-launch row, reproduced by the offline gate.)
+SMOKE_PROBLEMS_A22 = 300
+# A22: r_full counts the engine steps with at least CONC_FULL running sequences. 128 is the n13 engine's own limit: LLMEngine.from_engine_args
+# uses UsageContext.ENGINE_CONTEXT, which is not in vLLM 0.32.0's default table, so max_num_seqs = SchedulerConfig.DEFAULT_MAX_NUM_SEQS = 128
+# (vllm/engine/arg_utils.py lines 3123-3127, vllm/config/scheduler.py line 43, at v0.32.0). n13_gen records the effective value.
+CONC_FULL = 128
+CAPS = (8192, 16384)                                   # the two values of C (§2.3)
 
 
 def gen_minutes(n_math: int, n_gsm: int, tok_s: float, mean_math: float, mean_gsm: float, load_min: float) -> float:
     return load_min + (n_math * mean_math + n_gsm * mean_gsm) / tok_s / 60.0
 
 
-def project_launch(kind: str, tok_s: float, A: dict = ASSUME, smoke_mean=None) -> float:
+def arm_load(arm: str, A: dict) -> float:
+    """Fixed minutes per engine load. A22: built arms (every arm but base and rl) add A["build_min"] for building and writing the
+    14.6 GB arm, which no smoke measures (absent from ASSUME, so the §9.7 rows are unchanged)."""
+    return A["load_min"] + (0.0 if arm in ("base", "rl") else A.get("build_min", 0.0))
+
+
+def project_launch(kind: str, tok_s: float, A: dict = ASSUME, smoke_mean=None, max_priority: int = 99) -> float:
     """Projected minutes of one launch (instance uptime), from the throughput and the mean lengths."""
     mm, mg, ld = A["mean_math"], A["mean_gsm"], A["load_min"]
     if kind == "r0":                                   # setup, R0 (olmes), smoke (base and rl, 20 problems each)
@@ -85,12 +108,12 @@ def project_launch(kind: str, tok_s: float, A: dict = ASSUME, smoke_mean=None) -
     if kind == "s2":                                   # the spec's S2: the r0 launch plus R1
         return project_launch("r0", tok_s, A, smoke_mean) + A["r1_min"]
     if kind == "s3gate":
-        return A["setup_min"] + sum(gen_minutes(N_MATH, N_GSM, tok_s, mm, mg, ld) for _ in GATE)
+        return A["setup_min"] + sum(gen_minutes(N_MATH, N_GSM, tok_s, mm, mg, arm_load(a, A)) for a, _, _ in GATE)
     if kind == "s3gate_r1":                            # the S3 launch when R1 moved out of the R0 launch
         return project_launch("s3gate", tok_s, A) + A["r1_min"]
     if kind in ("s4armsA", "s4armsB"):
-        arms = S4[kind[-1]]
-        return A["setup_min"] + sum(gen_minutes(N_MATH, N_GSM if g else 0, tok_s, mm, mg, ld) for _, _, g in arms)
+        arms = [x for x in S4[kind[-1]] if x[1] <= max_priority]
+        return A["setup_min"] + sum(gen_minutes(N_MATH, N_GSM if g else 0, tok_s, mm, mg, arm_load(a, A)) for a, _, g in arms)
     raise ValueError(kind)
 
 
@@ -100,15 +123,73 @@ def project_total(tok_s: float, A: dict = ASSUME, first: str = "s2") -> dict:
     return {"gpu_h": parts, "total_gpu_h": sum(parts.values()), "tok_s": tok_s}
 
 
-def project_from_smoke(throughput: list, A: dict = ASSUME) -> dict:
-    """The S2 recomputation: measured tokens per second and the RL mean length replace the assumptions."""
-    tok_s = min(t["output_tokens_per_s"] for t in throughput)
-    rl = [t for t in throughput if t["arm"] == "rl"]
-    B = dict(A)
-    if rl:
-        B["mean_math"] = rl[0]["mean_new_tokens"]
-        B["mean_gsm"] = A["mean_gsm"] * rl[0]["mean_new_tokens"] / A["mean_math"]
-    return {"assumptions": B, "measured_tok_s": tok_s, **project_total(tok_s, B, first="s2")}
+# ------------------------------------------------------------------------------------------------ A22: rates from the engine-step log
+def step_rates(rows: list) -> dict:
+    """Sums over n13_gen's steps.jsonl rows (one row per block of engine steps; each block carries its sums over the steps with at
+    least CONC_FULL running sequences, "full", and over the steps with requests waiting, "wait": unfinished > running).
+    r_full = output tokens of the full steps / their wall seconds; tail_s = generation end - end of the last full step;
+    r_all = all output tokens / generation wall seconds. r_wait and tail_wait_s are the same over the waiting steps (informational).
+    A rate with no step in its class is None."""
+    gen_s = rows[-1]["t"] if rows else 0.0
+    dt, tok = sum(r["dt"] for r in rows), sum(r["tok"] for r in rows)
+
+    def part(key):
+        xs = [r[key] for r in rows if r[key] is not None]
+        s, k = sum(x[0] for x in xs), sum(x[1] for x in xs)
+        return (k / s if s > 0 else None), s, k, (gen_s - max(x[2] for x in xs) if xs else None)
+
+    r_full, full_s, full_tok, tail_s = part("full")
+    r_wait, wait_s, wait_tok, tail_wait_s = part("wait")
+    return {"conc_full": CONC_FULL, "steps": sum(r["n"] for r in rows), "rows": len(rows), "gen_s": gen_s, "dt_sum": dt,
+            "output_tokens": tok, "r_all": tok / dt if dt > 0 else None, "r_full": r_full, "full_s": full_s, "full_tokens": full_tok,
+            "tail_s": tail_s, "r_wait": r_wait, "wait_s": wait_s, "wait_tokens": wait_tok, "tail_wait_s": tail_wait_s,
+            "run_max": max((r["run"][1] for r in rows), default=None),
+            "run_mean_time_weighted": sum(r["run_dt"] for r in rows) / dt if dt > 0 else None}
+
+
+def read_jsonl(path) -> list:
+    return [json.loads(x) for x in pathlib.Path(path).read_text().splitlines() if x.strip()]
+
+
+TAIL_OF = {"r_full": "tail_s", "r_wait": "tail_wait_s"}
+
+
+def project_smoke(smokes: dict, cap: int, A: dict = ASSUME, rate: str = "r_full") -> dict:
+    """A22: the S3 and S4 projection from the two smokes. smokes = {"base": (throughput.json, steps rows), "rl": (...)}.
+    Per smoke m: r_m = its rate (r_full, A22), L_m = its mean output tokens per MATH-500 answer at the cap C (each answer's
+    n_generated clipped at C), F_m = load_s + tail_s (seconds per engine load). The smoke with the larger L_m / r_m (seconds per
+    answer at the engine's limit) sets r, L_math and F for every arm. L_gsm stays §9.7's 940 (not measured). Built arms add §9.7's
+    5 min for the build (not measured). Then the §9.7 arithmetic: launch minutes = setup + [R1] + sum over arms of
+    (F/60 [+ 5] + (500 L_math + n_gsm L_gsm) / r / 60). Refuses (SystemExit, a message) when a rate is undefined."""
+    assert rate in TAIL_OF, rate
+    per = {}
+    for m in ("base", "rl"):
+        tp, rows = smokes[m]
+        sr = step_rates(rows)
+        assert sr == tp["steps"], f"A22: the {m} steps log does not recount to its throughput.json"
+        assert sr["output_tokens"] == tp["output_tokens"], (f"A22: {m}: steps-log tokens differ from the answers' tokens",
+                                                           sr["output_tokens"], tp["output_tokens"])
+        assert tp["steps"]["conc_full"] == CONC_FULL, tp["steps"]["conc_full"]
+        if sr[rate] is None:
+            raise SystemExit(f"A22: the {m} smoke's {rate} is undefined: no engine step had "
+                             + (f"at least {CONC_FULL} running sequences" if rate == "r_full" else "requests waiting")
+                             + f" (largest running count {sr['run_max']}); the projection refuses")
+        L = tp["mean_output_tokens_at"][str(cap)]
+        per[m] = {"rate": sr[rate], "mean_math": L, "load_s": tp["load_s"], "tail_s": sr[TAIL_OF[rate]], "s_per_answer": L / sr[rate],
+                  "r_full": sr["r_full"], "r_wait": sr["r_wait"], "r_all": sr["r_all"]}
+    ms = max(per, key=lambda m: per[m]["s_per_answer"])
+    p = per[ms]
+    B = dict(A, mean_math=p["mean_math"], load_min=(p["load_s"] + p["tail_s"]) / 60.0, build_min=A["load_min"])
+    r = p["rate"]
+    s3 = project_launch("s3gate_r1", r, B)
+    s4 = {k: project_launch(k, r, B) for k in ("s4armsA", "s4armsB")}
+    by_p = [{"through_priority": q, "gpu_h": sum(project_launch(k, r, B, max_priority=q) for k in ("s4armsA", "s4armsB")) / 60.0}
+            for q in range(1, 8)]
+    return {"amendment": "N13_SPEC.md A22", "rate": rate, "cap": cap, "per_smoke": per, "sets_the_rate": ms, "tok_s": r, "assumptions": B,
+            "flags": ["mean_gsm is the spec's 940 (not measured)", "build_min is the spec's 5 min per built arm (not measured)",
+                      "setup_min 20 and r1_min 75 are the spec's (A14)"],
+            "s3_min": s3, "s3_gpu_h": s3 / 60.0, "s3_allowance_min": budget_min(s3), "s4_gpu_h": {k: v / 60.0 for k, v in s4.items()},
+            "s4_by_priority": by_p}
 
 
 def budget_min(projected_min: float) -> int:
@@ -151,31 +232,35 @@ def manifest(kind: str, nn: int, A: dict = ASSUME, allowance_min=None, tok_s=Non
     tok_s = tok_s or A["tok_s"][1]
     mm = mean_math or A["mean_math"]
     al = f" --allowance-min {allowance_min}" if allowance_min is not None else ""
-    pr = f" --proj-tok-s {tok_s} --proj-mean-math {mm} --proj-mean-gsm {A['mean_gsm']} --proj-load-min {A['load_min']}"
-    smoke = [{"name": f"smoke_{arm}", "module": "infra.aws_pg.jobs.n13_gen",
-              "args": f"--arm {arm} --bench math500 --problems 0:20 --cap 16384 --smoke --setup-dir {W}/setup{al}{pr}"} for arm in ("base", "rl")]
+
+    def pr(arm):                                       # the step's own park projection (§9.7); A22: built arms add build_min
+        return f" --proj-tok-s {tok_s} --proj-mean-math {mm} --proj-mean-gsm {A['mean_gsm']} --proj-load-min {arm_load(arm, A)}"
+
+    def smoke(n):
+        return [{"name": f"smoke_{arm}", "module": "infra.aws_pg.jobs.n13_gen",
+                 "args": f"--arm {arm} --bench math500 --problems 0:{n} --cap 16384 --smoke --setup-dir {W}/setup{al}{pr(arm)}"}
+                for arm in ("base", "rl")]
     if kind == "s2setup":
         return [
             {"name": "setup", "module": "infra.aws_pg.jobs.n13_setup", "args": "--pair pair1 --models base,rl --olmes"},
             {"name": "r0_known", "module": "infra.aws_pg.jobs.n13_known", "args": f"--setup-dir {W}/setup{al}"},   # A19: measured gate
-        ] + smoke
+        ] + smoke(A["smoke_problems"])
     if kind == "s2smoke":                              # R0 is banked (s2setup-07, G-KNOWN passed): setup without the olmes venv, the smoke
-        return [{"name": "setup", "module": "infra.aws_pg.jobs.n13_setup", "args": "--pair pair1 --models base,rl"}] + smoke
+        return [{"name": "setup", "module": "infra.aws_pg.jobs.n13_setup", "args": "--pair pair1 --models base,rl"}] + smoke(SMOKE_PROBLEMS_A22)
     inputs = f"s3://{BUCKET}/{prefix(kind, nn)}/inputs"
-    common = f"--setup-dir {W}/setup --cap-from {inputs}/thresholds.json{al}{pr}"
     if kind == "s3gate":                               # R1 runs here (the R0 launch holds only setup, R0 and the smoke); C is
         steps = [{"name": "setup", "module": "infra.aws_pg.jobs.n13_setup", "args": "--pair pair1 --models base,rl,stage2"},
                  {"name": "r1_rank", "module": "infra.aws_pg.jobs.n13_rank", "args": f"--setup-dir {W}/setup --delete-stage2"}]
-        g = f"--setup-dir {W}/setup --cap {cap} --sets {W}/r1_rank/sets.json{al}{pr}"   # decided from the smoke (§2.3), passed here
-        return steps + [{"name": a, "module": "infra.aws_pg.jobs.n13_gen", "args": f"--arm {a} --bench math500,gsm8k --problems 0:500 {g}"}
-                        for a, _, _ in GATE]
+        g = f"--setup-dir {W}/setup --cap {cap} --sets {W}/r1_rank/sets.json{al}"   # decided from the smoke (§2.3), passed here
+        return steps + [{"name": a, "module": "infra.aws_pg.jobs.n13_gen",
+                         "args": f"--arm {a} --bench math500,gsm8k --problems 0:500 {g}{pr(a)}"} for a, _, _ in GATE]
     if kind in ("s4armsA", "s4armsB"):
         steps = [{"name": "setup", "module": "infra.aws_pg.jobs.n13_setup", "args": "--pair pair1 --models base,rl"}]
         for a, _, g in S4[kind[-1]]:
             b = "math500,gsm8k" if g else "math500"
             cond = f" --only-if {inputs}/controls.json" if a in CONDITIONAL else ""
-            steps.append({"name": a, "module": "infra.aws_pg.jobs.n13_gen",
-                          "args": f"--arm {a} --bench {b} --problems 0:500 --sets {inputs}/sets.json {common}{cond}"})
+            steps.append({"name": a, "module": "infra.aws_pg.jobs.n13_gen", "args": f"--arm {a} --bench {b} --problems 0:500 --sets "
+                          f"{inputs}/sets.json --setup-dir {W}/setup --cap-from {inputs}/thresholds.json{al}{pr(a)}{cond}"})
         return steps
     raise ValueError(kind)
 
@@ -187,3 +272,37 @@ def check_manifest(steps: list) -> dict:
         assert {"name", "module"} <= set(s), s
     names = [s["name"] for s in steps]
     return {"n": len(steps), "names": names, "distinct": len(set(names)) == len(names), "modules": sorted({s["module"] for s in steps})}
+
+
+# ------------------------------------------------------------------------------------------------ A22: the laptop projection command
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="A22: the S3 and S4 projection from the smoke; writes the S3 manifest when it fits")
+    ap.add_argument("--smoke-dir", required=True, help="holds smoke_base/ and smoke_rl/, each with throughput.json and steps.jsonl")
+    ap.add_argument("--cap", type=int, required=True, choices=CAPS)
+    ap.add_argument("--spent", type=float, required=True, help="GPU-h spent by N13 before S3 (the operations note)")
+    ap.add_argument("--rate", default="r_full", choices=sorted(TAIL_OF), help="A22's rule is r_full; r_wait is informational")
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--manifest", default=None)
+    a = ap.parse_args(argv)
+    d = pathlib.Path(a.smoke_dir)
+    smokes = {m: (json.loads((d / f"smoke_{m}" / "throughput.json").read_text()), read_jsonl(d / f"smoke_{m}" / "steps.jsonl"))
+              for m in ("base", "rl")}
+    pj = project_smoke(smokes, a.cap, rate=a.rate)
+    left = CEILING_GPU_H - a.spent - pj["s3_gpu_h"]
+    pj.update({"spent_gpu_h": a.spent, "ceiling_gpu_h": CEILING_GPU_H, "left_for_s4_gpu_h": left, "s3_fits": left >= 0,
+               "s4_fits_through_priority": max([x["through_priority"] for x in pj["s4_by_priority"] if x["gpu_h"] <= left], default=0)})
+    if a.out:
+        pathlib.Path(a.out).write_text(json.dumps(pj, indent=1) + "\n")
+    print(json.dumps({k: pj[k] for k in ("rate", "cap", "sets_the_rate", "tok_s", "s3_min", "s3_gpu_h", "s3_allowance_min", "s4_gpu_h",
+                                         "spent_gpu_h", "left_for_s4_gpu_h", "s4_fits_through_priority")}, indent=1))
+    if not pj["s3_fits"]:
+        raise SystemExit(f"stop rule (§9.7): spent {a.spent:.3f} + S3 {pj['s3_gpu_h']:.3f} GPU-h exceeds {CEILING_GPU_H}; no manifest written")
+    if a.manifest:
+        B = pj["assumptions"]
+        steps = manifest("s3gate", 1, B, allowance_min=pj["s3_allowance_min"], tok_s=pj["tok_s"], mean_math=B["mean_math"], cap=a.cap)
+        pathlib.Path(a.manifest).write_text(json.dumps(steps, indent=1) + "\n")
+        print(f"wrote {a.manifest}: {len(steps)} steps, cap {a.cap}, allowance {pj['s3_allowance_min']} min")
+
+
+if __name__ == "__main__":
+    main()

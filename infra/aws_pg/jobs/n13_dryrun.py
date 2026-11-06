@@ -22,10 +22,13 @@ Prints one line per check and N13_DRYRUN_OK only when all hold. Writes every gat
      environment (VLLM_USE_FLASHINFER_SAMPLER=0 in the --inner child; VllmEngine stops without it), the 4
      gate arms and the 27 S4 arms on the stand-in with a fake engine (500 real MATH-500 problems, 60 fabricated GSM8K rows),
      freeze_thresholds, verdict_n13 (the verdict table), figure_n13, samples_coverage, recount_n13; the smoke's throughput record and
-     the budget projection from it.
+     the budget projection from it. A22: the smoke at 300 problems writes the engine-step log (recounted, its tokens equal to the
+     answers'), the laptop projection command (n13_plan main) writes an S3 manifest from it; planted step logs: concurrency that never
+     reaches 128 (the projection refuses), concurrency 300 with a known token count and wall time (the expected r_full, tail_s and
+     S3 minutes), and the stop rule (spent + S3 over 35 GPU-h: no manifest).
   F. freeze_thresholds room true and false; verdict_n13 on planted banks: each hypothesis branch, each gate's failing input, the exit
      when a failing input does not fail.
-  G. Manifests: parse with each module's own parser; each arm once; the R0 manifest written to infra/aws_pg/steps/.
+  G. Manifests: parse with each module's own parser; each arm once; the committed s2smoke-08 manifest equals n13_plan's (A22).
 Fail-loud: no try/except; a check that cannot run stops the dry run.
 """
 from __future__ import annotations
@@ -843,6 +846,109 @@ def engine_env_checks(ev):
           and runs["set"]["returncode"] != 0 and "No module named 'vllm'" in runs["set"]["last_line"], runs)
 
 
+def a22_cli(smoke_dir, cap, spent, out_json, manifest):
+    r = subprocess.run([sys.executable, "-m", "infra.pg.n13_plan", "--smoke-dir", str(smoke_dir), "--cap", str(cap), "--spent", str(spent),
+                        "--out", str(out_json), "--manifest", str(manifest)], capture_output=True, text=True)
+    return {"returncode": r.returncode, "stdout": r.stdout, "last_stderr_line": r.stderr.strip().splitlines()[-1] if r.stderr.strip() else ""}
+
+
+def a22_parse(steps: list) -> dict:
+    """The S3 manifest's gate steps, parsed with n13_gen's own parser."""
+    return {s["name"]: G.parser().parse_args(shlex.split(s["args"]) + ["--out", "/work/out/" + s["name"]]) for s in steps
+            if s["module"].endswith("n13_gen")}
+
+
+def a22_smoke_checks(ev, smoke_root, tp):
+    """A22 on the fake smoke (300 problems, 3 answers per step, at most 128 running, 0.05 s per step): the steps log is written per
+    10 steps, recounts to throughput.json, and holds the answers' tokens; the projection command writes an S3 manifest from it.
+    The fake clock counts from time.time() (about 1.7e9 s), so step times relative to the generation start carry float error of
+    about 2e-6 s; the time bounds are 1e-4 s."""
+    rec = {}
+    for t in tp:
+        so = smoke_root / f"smoke_{t['arm']}"
+        rows = P.read_jsonl(so / "steps.jsonl")
+        gens = [json.loads(x) for x in (so / t["arm"] / "math500/generations.jsonl").read_text().splitlines()]
+        m = jl(so / t["arm"] / "math500/metrics.json")
+        rec[t["arm"]] = {"rows": len(rows), "blocks": sorted({r["n"] for r in rows}), "recount_equal": P.step_rates(rows) == t["steps"],
+                         "step_tokens": sum(r["tok"] for r in rows), "answer_tokens": sum(g["n_generated"] for g in gens), "steps": t["steps"],
+                         "load_s_in_metrics": m["engine"].get("load_s"), "fields": {k: t.get(k) for k in ("r_full", "r_all", "tail_s", "load_s",
+                         "mean_new_tokens", "median_new_tokens", "max_new_tokens", "n_cap_hits", "mean_output_tokens_at")}}
+    ok = all(v["rows"] == 10 and v["blocks"] == [10] and v["recount_equal"] and v["step_tokens"] == v["answer_tokens"]
+             and v["steps"]["steps"] == 100 and abs(v["steps"]["full_s"] - 58 * 0.05) < 1e-4 and abs(v["steps"]["tail_s"] - 42 * 0.05) < 1e-4
+             and v["steps"]["run_max"] == 128 and v["load_s_in_metrics"] is not None
+             and all(v["fields"][k] is not None for k in v["fields"]) for v in rec.values())
+    pj_path, man = smoke_root / "projection.json", smoke_root / "n13_s3gate-01.json"
+    cli = a22_cli(smoke_root, 16384, 4.843, pj_path, man)
+    pj = jl(pj_path) if cli["returncode"] == 0 else {}
+    parsed = a22_parse(jl(man)) if man.exists() else {}
+    F = pj.get("assumptions", {}).get("load_min", -1)
+    man_ok = bool(parsed) and sorted(parsed) == ["base", "id", "rl", "zero"] and all(
+        x.cap == 16384 and x.allowance_min == pj["s3_allowance_min"] and x.proj_tok_s == pj["tok_s"] and x.problems == "0:500"
+        and abs(x.proj_load_min - (F + (0.0 if n in ("base", "rl") else 5.0))) < 1e-9 for n, x in parsed.items())
+    save(ev, "A22_smoke_fake.json", {"smokes": rec, "cli": cli, "projection": pj})
+    check("A22 smoke (fake engine, 300 problems, at most 128 running): steps.jsonl written per 10 steps (10 lines for 100 steps), its "
+          "recount equals throughput.json, its tokens equal the answers' n_generated; 58 steps at 128 running (2.9 s), tail 2.1 s; "
+          "throughput.json carries r_full, r_all, tail_s, load_s, mean, median and maximum length and the cap count; metrics.json "
+          "carries engine.load_s", ok, {k: {"rows": v["rows"], "tokens": [v["step_tokens"], v["answer_tokens"]], "r_full": v["fields"]["r_full"],
+                                            "tail_s": v["fields"]["tail_s"]} for k, v in rec.items()})
+    check("A22 projection command (python -m infra.pg.n13_plan) on the fake smoke: exit 0, writes projection.json and an S3 manifest whose "
+          "4 gate steps parse with n13_gen's parser and carry --cap 16384, the allowance round(1.3 x S3 minutes), --proj-tok-s = the rate "
+          "and --proj-load-min = F (base, rl) or F + 5 (zero, id)", cli["returncode"] == 0 and man_ok,
+          {"exit": cli["returncode"], "s3_min": pj.get("s3_min"), "allowance": pj.get("s3_allowance_min"), "tok_s": pj.get("tok_s"),
+           "stderr": cli["last_stderr_line"]})
+
+
+def a22_plant(d, steps):
+    """A planted smoke: steps = [(n, dt, run, tok, unf), ...] per model, written through n13_gen.StepLog; a throughput.json from the
+    same rows (300 answers, load 60 s)."""
+    for m in ("base", "rl"):
+        so = d / f"smoke_{m}"
+        so.mkdir(parents=True)
+        log, t = G.StepLog(so / "steps.jsonl"), 0.0
+        for n, dt, run, tok, unf in steps:
+            for _ in range(n):
+                t += dt
+                log.add(t, dt, run, tok, unf)
+        rows = log.close()
+        sr = P.step_rates(rows)
+        L = sr["output_tokens"] / 300
+        (so / "throughput.json").write_text(json.dumps({"arm": m, "n_answers": 300, "output_tokens": sr["output_tokens"], "load_s": 60.0,
+                                                        "mean_output_tokens_at": {"8192": L, "16384": L}, "steps": sr}))
+
+
+def a22_planted_checks(ev, root):
+    """A22's registered inputs. (1) Concurrency that never reaches 128: the projection refuses. (2) Concurrency 300 with a known token
+    count and wall time: the expected r_full, tail_s, r_all and S3 minutes. (3) The stop rule: spent + S3 > 35 GPU-h writes no manifest."""
+    never, c300 = root / "never128", root / "conc300"
+    a22_plant(never, [(2000, 0.1, 100, 100, 300)])
+    a22_plant(c300, [(1005, 0.1, 300, 300, 300), (200, 0.05, 10, 10, 10)])       # 1,005 steps: block 100 holds 5 of each
+    r_never = a22_cli(never, 16384, 4.843, never / "projection.json", never / "manifest.json")
+    r_300 = a22_cli(c300, 16384, 4.843, c300 / "projection.json", c300 / "manifest.json")
+    r_stop = a22_cli(c300, 16384, 34.5, c300 / "projection_stop.json", c300 / "manifest_stop.json")
+    pj = jl(c300 / "projection.json")
+    L, F = 301500 * 1.0 / 300 + 2000 / 300, (60.0 + 10.0) / 60
+    arm = F + (500 * L + 1319 * 940) / 3000.0 / 60
+    s3_want = 20 + 75 + 4 * arm + 2 * 5.0
+    rl = pj["per_smoke"]["rl"]
+    rec = {"never128": r_never, "conc300": r_300, "stop_rule": r_stop, "projection": pj, "s3_want_min": s3_want,
+           "r_full_want": 3000.0, "tail_s_want": 10.0, "r_all_want": 303500 / 110.5}
+    save(ev, "A22_planted.json", rec)
+    check("A22 failing input: a planted steps log whose concurrency never reaches 128 (2,000 steps at 100 running) makes the projection "
+          "command refuse: exit non-zero, the message names r_full, no manifest written",
+          r_never["returncode"] != 0 and "r_full is undefined" in r_never["last_stderr_line"] and not (never / "manifest.json").exists(),
+          r_never["last_stderr_line"])
+    check("A22 planted input: concurrency 300 for 1,005 steps of 0.1 s and 300 tokens, then 200 steps of 0.05 s at 10 running: r_full = "
+          "301,500 / 100.5 s = 3,000 tokens/s, tail_s = 10 s, r_all = 303,500 / 110.5 s; the S3 projection equals 20 + 75 + 4 x (F + "
+          "(500 L + 1,319 x 940) / r / 60) + 2 x 5 min with F = (60 + 10) / 60 min; the manifest is written. Stop rule: with 34.5 GPU-h "
+          "spent the command exits non-zero and writes no manifest",
+          r_300["returncode"] == 0 and abs(rl["r_full"] - 3000.0) < 1e-6 and abs(rl["tail_s"] - 10.0) < 1e-6
+          and abs(rl["r_all"] - 303500 / 110.5) < 1e-6 and abs(pj["s3_min"] - s3_want) < 1e-6 and pj["s3_allowance_min"] == int(round(1.3 * s3_want))
+          and (c300 / "manifest.json").exists() and r_stop["returncode"] != 0 and "stop rule" in r_stop["last_stderr_line"]
+          and not (c300 / "manifest_stop.json").exists(),
+          {"r_full": rl["r_full"], "tail_s": rl["tail_s"], "r_all": rl["r_all"], "s3_min": pj["s3_min"], "s3_want": s3_want,
+           "stop": r_stop["last_stderr_line"]})
+
+
 def e2e(ev, root, a, snap, cfg, planted, total):
     hf = pathlib.Path(a.hf)
     out = root / "out"
@@ -962,20 +1068,21 @@ def e2e(ev, root, a, snap, cfg, planted, total):
     # R1
     C, sets = rank_checks(ev, out / "r1_rank", out / "setup", cfg, snap, planted, total)
     block_profile_checks(ev, out / "r1_rank", cfg, snap)
-    # smoke and every arm
+    # smoke (A22: problems 0:300, the s2smoke manifest's) and every arm
     probs = jl(out / "setup/problems.json")
+    smoke_root = root / "s2smoke_out"                      # the smoke is its own attempt (s2smoke), not in the gate banks
     tp = []
     for arm in ("base", "rl"):
         clock = G.Clock()
-        so = root / "s2setup_out" / f"smoke_{arm}"          # the smoke is its own attempt (s2setup), not in the gate banks
-        ms = G.run(gen_ns(so, arm, out / "setup", problems="0:20", cap=16384, smoke=True),
-                   engine_factory=fake_factory(canned_for(arm, probs["math500"], probs["gsm8k"], "A"), clock), clock=clock)
+        so = smoke_root / f"smoke_{arm}"
+        G.run(gen_ns(so, arm, out / "setup", problems=f"0:{P.SMOKE_PROBLEMS_A22}", cap=16384, smoke=True),
+              engine_factory=fake_factory(canned_for(arm, probs["math500"], probs["gsm8k"], "A"), clock, dt=0.05), clock=clock)
         tp.append(jl(so / "throughput.json"))
     save(ev, "smoke_throughput_fake.json", tp)
     check("smoke writes the throughput record (tokens/s, s/problem, histogram, memory, RSS, disk)", all(
         {"output_tokens_per_s", "seconds_per_problem", "histogram_counts", "host_peak_rss_kb", "free_disk_gb"} <= set(t) for t in tp))
-    pj = P.project_from_smoke(tp)
-    check("budget projection returns a number for the measured smoke rates", isinstance(pj["total_gpu_h"], float), round(pj["total_gpu_h"], 2))
+    a22_smoke_checks(ev, smoke_root, tp)
+    a22_planted_checks(ev, root / "a22")
     for r in P.roster():
         arm = r["arm"]
         bench = "math500,gsm8k" if r["gsm8k"] else "math500"
@@ -1131,7 +1238,7 @@ def manifest_checks(ev, a):
     out = {}
     arms = []
     for kind in ("s2setup", "s2smoke", "s3gate", "s4armsA", "s4armsB"):
-        steps = P.manifest(kind, 1, allowance_min={"s2setup": 279, "s2smoke": 90}.get(kind, 600))
+        steps = P.manifest(kind, 1, allowance_min={"s2setup": 279, "s2smoke": 110}.get(kind, 600))
         c = P.check_manifest(steps)
         mods = {"infra.aws_pg.jobs.n13_setup": SU.parser(), "infra.aws_pg.jobs.n13_known": K.parser(), "infra.aws_pg.jobs.n13_gen": G.parser(),
                 "infra.aws_pg.jobs.n13_rank": R.parser()}
@@ -1144,6 +1251,12 @@ def manifest_checks(ev, a):
           {k: v["check"]["n"] for k, v in out.items()})
     check("each roster arm appears once across s3gate, s4armsA, s4armsB (31 = 30 + 1 conditional; 11 GSM8K)", sorted(arms) == sorted(r["arm"] for r in P.roster())
           and len(arms) == len(set(arms)) and rc["pass"], rc)
+    committed = jl(REPO / "infra/aws_pg/steps/n13_s2smoke-08.json")
+    check("A22: the committed attempt-8 manifest infra/aws_pg/steps/n13_s2smoke-08.json equals n13_plan.manifest('s2smoke', 8, "
+          "allowance_min=110): setup, then smoke_base and smoke_rl on MATH-500 problems 0:300 with --allowance-min 110",
+          committed == P.manifest("s2smoke", 8, allowance_min=110) and [s["name"] for s in committed] == ["setup", "smoke_base", "smoke_rl"]
+          and all("--problems 0:300 " in s["args"] and "--allowance-min 110 " in s["args"] for s in committed[1:]),
+          [s["args"][:60] for s in committed[1:]])
     proj = {"r0": [P.project_launch("r0", t) / 60 for t in P.ASSUME["tok_s"]], "full_s2_first": [P.project_total(t)["total_gpu_h"] for t in P.ASSUME["tok_s"]],
             "full_r0_first_r1_in_s3": [P.project_total(t, first="r0")["total_gpu_h"] for t in P.ASSUME["tok_s"]],
             "parts_800": P.project_total(800.0)["gpu_h"], "parts_500": P.project_total(500.0)["gpu_h"]}

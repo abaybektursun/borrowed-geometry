@@ -1156,6 +1156,7 @@ row below. The code of A2, A4, A10 and A18 is in; the offline gate was rerun aft
 | A19 | R0 ran at olmes' batch size 1 (found at R0 attempt 6), and the R0 park projection assumed batching | 630–634, 996–997, 1016–1022; A18 | amend: `--batch-size auto`; a batched-call assertion in the path check; a measured projection gate before the full task; revised 2026-11-05: projected = F + T / r from the shim's per-call times and tokens, elapsed from the job's start on the instance; second revision 2026-11-05: the path check at `--limit 100` (400 prompts per subject call), an early stop at batch size 1 inside the path check, T weighted by subject size | directed by the head, 2026-11-05 (briefs to the third, fourth and fifth N13 executors) | in code: `n13_known.command`, `n13_known.PATH_LIMIT`, `n13_known.project`, `n13_known.shim_calls`, `n13_known.first_call`, `n13_known.run_olmes`, `n13_known.run`, `n13_olmes_shim/sitecustomize.py`, `n13_plan.launch_t0`, `infra/aws_pg/jobs/pipeline.py` (`started_utc`), `n13_plan.manifest("s2setup")`, `n13_dryrun.py` |
 | A20 | the per-block relative weight change ‖θ_RL − θ_base‖ / ‖θ_base‖ (attention and MLP per block, embedding, head), after Fel et al. 2026 (`studies/next/12_SHAPING_NOTE.md` §4 item 2) | §9.4 S2 step 3 (R1 outputs) | add, informational: no rule reads it | decided by the head, 2026-11-05 | in code: `n13_arms.weight_stats`, `n13_arms.block_profile`, `n13_rank.run` (`block_profile` in metrics.json and sets.json), `n13_dryrun.block_profile_checks` |
 | A21 | the n13 engine (vLLM 0.32.0) stops at start-up: its sampler warmup JIT-compiles FlashInfer's sampling module and the AMI has no `nvcc` (found at the smoke of R0 attempt 7) | §2.3, §9.2 | amend: `VLLM_USE_FLASHINFER_SAMPLER=0` in the engine's environment; `attention_backend` pinned to FLASH_ATTN (vLLM's default on SM 8.9); no change to any n13 draw | directed by the head, 2026-11-05 (00:26Z on 2026-11-06) | in code: `n13_gen.ENGINE_ENV`, `n13_gen.ATTENTION_BACKEND`, `n13_gen.child_env`, `n13_gen.VllmEngine`, `n13_dryrun.engine_env_checks`; attempt 8 manifest `n13_plan.manifest("s2smoke")` |
+| A22 | a smoke of 20 requests measures a latency-bound rate: the engine runs far below its concurrency limit and waits for its longest answer, while a gate arm sends 1,819 requests at once (found by the sixth executor before attempt 8) | §9.4 S2 step 4, §9.7 | amend: the smoke runs MATH-500 problems 0:300 per model; an engine-step log; `throughput.json` gains r_full, r_all, tail_s, load_s, lengths and the cap count; the S3 and S4 projection uses r_full, the measured MATH-500 length and load_s + tail_s per engine load | directed by the head, 2026-11-05 18:50 CST | in code: `n13_gen.StepLog`, `n13_gen.VllmEngine.step`, `n13_gen.throughput`, `n13_plan.step_rates`, `n13_plan.project_smoke`, `n13_plan.main`, `n13_plan.arm_load`, `n13_plan.SMOKE_PROBLEMS_A22`, `n13_plan.CONC_FULL`, `n13_dryrun.a22_*`; attempt 8 manifest `n13_plan.manifest("s2smoke", 8, allowance_min=110)` |
 
 ### A1. The grading rule (§2.4 item 3, lines 337–339). Amend.
 
@@ -1885,3 +1886,92 @@ rerun.
 
 Offline gate after A20 and A21: `N13_DRYRUN_OK`, 93 of 93 (89 before, 2 new for A20, 2 new for A21; the manifest check now also parses
 the `s2smoke` manifest), `studies/next/n13/offline_gate/rerun_a20/checks.json`.
+
+### A22. The smoke measures a latency-bound rate (§9.4 S2 step 4; §9.7; found before attempt 8). Amend. **Head.**
+
+Directed by the head on 2026-11-05 at 18:50 CST (brief to the seventh N13 executor). Written by the seventh N13 executor,
+2026-11-06. No gate, threshold, prompt, sampling field or cap rule changes.
+
+**Reason** (the sixth executor's finding; the head agrees). A smoke of 20 requests runs the engine far below its concurrency limit
+and then waits for the longest answer. A gate arm sends 1,819 requests at once. A projection from the 20-request rate would
+overstate S3 and S4 by several times and park arms wrongly. R0 had the same defect; A19 fixed it by measuring at the engine's limit.
+
+1. **The smoke runs MATH-500 problems 0:300** for `base` and for `rl`: seed set A, per-problem seeds unchanged (`n13_score.SEED_BASE["A"]
+   + index`), cap 16,384. So 300 requests are in the engine at once. The reading of §9.4 is unchanged: 10 answers per model, read in
+   full. The rule for C (§2.3, A17) reads "the 20 RL smoke answers". It is applied to problems 0–19, the registered 20, unchanged. The
+   count over all 300 is recorded beside it and decides nothing.
+2. **The engine-step log** (`n13_gen.StepLog`). At every engine step, `n13_gen` logs the step's wall time, the number of running
+   sequences, the number of unfinished requests and the output tokens the step produced. A step's wall time runs from the end of the
+   previous `step()` call to the end of this one, so the step times sum to the generation's wall time. Running sequences are the
+   requests that received new tokens in the step. vLLM 0.32.0's default output kind is cumulative, so `step()` returns every request
+   with new tokens (`vllm/v1/engine/output_processor.py` lines 307–323, 440–441); vLLM's own running count also counts requests in
+   prefill. Unfinished requests are the output processor's count (lines 526–527). The file is `<out>/steps.jsonl`, **aggregated per
+   10 steps**: one line per step would pass 1 MB in a gate arm (about 10^5 steps). Each line holds the block's first step, step count,
+   end time, wall seconds, tokens, [min, max] running and unfinished, and two sums that keep the rates exact: over the steps with at
+   least 128 running (`full`) and over the steps with requests waiting, unfinished > running (`wait`), each as [seconds, tokens, end
+   time of the last such step]. Each line is flushed when written, so a step killed by the budget leaves its log on S3.
+3. **The throughput record** (`throughput.json` for the smoke; `metrics.json` → `throughput` in every arm), from the log by
+   `n13_plan.step_rates`:
+   - r_full = output tokens of the steps with at least 128 running / the wall seconds of those steps;
+   - r_all = all output tokens / the generation's wall seconds;
+   - tail_s = the wall seconds from the end of the last step with at least 128 running to the end of generation;
+   - load_s = engine construction plus weight load (`VllmEngine(...)`), also written into `metrics.json` → `engine.load_s` before the
+     first request;
+   - the mean, median and maximum output length (`n_new`), the count at the cap, and the mean output tokens per answer with each
+     answer clipped at 8,192 and at 16,384 (for the projection at either C);
+   - informational, decides nothing: r_wait and tail_wait_s, the same quantities over the steps with requests waiting; the
+     time-weighted mean running count.
+   The engine block also records `max_num_seqs`, `max_num_batched_tokens` and `num_gpu_blocks` as vLLM resolved them.
+4. **The projection** (`python -m infra.pg.n13_plan`, `n13_plan.project_smoke`; the command in `STATE.md`). For each smoke m:
+   r_m = its r_full; L_m = its mean output tokens per MATH-500 answer at C; F_m = load_s + tail_s, seconds per engine load. It first
+   recounts each `steps.jsonl` and asserts that the recount equals `throughput.json` and that the log's tokens equal the answers'. The
+   smoke with the larger L_m / r_m (seconds per answer at the engine's limit) sets r, L_math and F for every arm. Then the §9.7
+   arithmetic:
+   - arm minutes = F / 60 + B + (500 × L_math + n_GSM × L_GSM) / r / 60, with n_GSM = 1,319 for the arms that carry GSM8K and 0
+     otherwise;
+   - B = 5 min for every arm built from the sets (`zero`, `id` and all S4 arms): §9.7's per-arm overhead, kept for the build and the
+     14.6 GB write, which no smoke measures; B = 0 for `base` and `rl`;
+   - L_GSM = 940, §9.7's assumption, **flagged**: no GSM8K length is measured before S3;
+   - S3 minutes = 20 (setup, §9.7) + 75 (R1, A14) + the four gate arms; S4 minutes per instance = 20 + its arms;
+   - S3 allowance = round(1.3 × S3 minutes) (`n13_plan.budget_min`).
+   The command exits non-zero with a message when r_full is undefined for a smoke (no step with at least 128 running), and when
+   spent + the S3 projection exceeds 35 GPU-h (§9.7's stop rule). It writes the S3 manifest only when both hold, with `--cap C`, the
+   allowance, `--proj-tok-s r`, `--proj-mean-math L_math` and `--proj-load-min` F / 60 (+ 5 for built arms) on every gate step.
+5. **Registered failing input** (`n13_dryrun.a22_planted_checks`, `studies/next/n13/offline_gate/rerun_a22/A22_planted.json`): a
+   planted log of 2,000 steps at 100 running. The projection command exits 1: "A22: the base smoke's r_full is undefined: no engine
+   step had at least 128 running sequences (largest running count 100); the projection refuses". No manifest is written. **Planted
+   input with a known answer:** 1,005 steps of 0.1 s at 300 running and 300 tokens each, then 200 steps of 0.05 s at 10 running and 10
+   tokens (block 100 holds 5 steps of each). It gives r_full 3,000.0 tokens/s (301,500 / 100.5 s), tail_s 10.0 s, r_all 2,746.61
+   (303,500 / 110.5 s), and S3 148.46 min, equal to 20 + 75 + 4 × (70/60 + (500 × 1,011.67 + 1,319 × 940) / 3,000 / 60) + 2 × 5. The
+   stop rule: the same input with 34.5 GPU-h spent exits 1 and writes no manifest. On the fake engine, the 300-problem smoke (3 answers
+   per step, at most 128 running, 0.05 s per step) writes 10 lines for 100 steps; its recount equals `throughput.json`; its tokens
+   equal the answers' `n_generated` (2,321 and 2,944); 58 steps ran at 128 (2.9 s), and the tail is 2.1 s.
+6. **The attempt-8 manifest** `infra/aws_pg/steps/n13_s2smoke-08.json` = `n13_plan.manifest("s2smoke", 8, allowance_min=110)`: setup
+   without the olmes venv, then `smoke_base` and `smoke_rl` on problems 0:300 with `--allowance-min 110`. Launched with
+   `--budget-min 110`.
+
+**Expected from source, before the run (the executor's prediction, not a measurement).** 128 is the n13 engine's own limit.
+`LLMEngine.from_engine_args` uses `UsageContext.ENGINE_CONTEXT`, which is not in vLLM 0.32.0's default table, so `max_num_seqs` =
+`SchedulerConfig.DEFAULT_MAX_NUM_SEQS` = 128 (`vllm/engine/arg_utils.py` lines 3123–3127; `vllm/config/scheduler.py` line 43). The KV
+cache may bind first. Attempt 7's engine start logged 25.03 GiB of KV memory in 4 groups of 8 layers, "87,790 tokens, maximum
+concurrency for 18,432 tokens per request: 4.76x" (`studies/next/n13/r0/s2setup-07/smoke_base/job_log_lines_11883-12185.txt` lines
+51–54). The model has 32 key-value heads of 128 and 24 of its 32 layers use a 4,096-token sliding window (`config.json`). So one token
+costs 16 KiB per layer, 128 KiB per group, and the pool holds 205,046 token slots. A sequence with context c ≤ 4,096 takes 4c of them.
+So 128 sequences fit only while their mean context (prompt plus answer so far) is at most about 400 tokens. **Prediction:** in each
+smoke the steps with 128 running are the first few hundred, about 275 decode steps after the prompts (the prompts of problems 0:300
+average 125.1 tokens, counted on the laptop with the RL tokenizer; maximum 755). r_full therefore measures short
+contexts, and it lies above the rate of the rest of the run. After that the running count falls to about 51,000 / mean context, about
+20 to 50 sequences for answers of 1,000 to 3,000 tokens. **Refutation:** the RL smoke's steps with 128 running hold more than half of
+its generation time (`steps.full_s` / `steps.gen_s` > 0.5), or r_full / r_wait < 1.5. If the prediction holds, a projection at r_full
+understates S3 and S4. r_wait is the rate over the steps with requests waiting, which is a gate arm's state for most of its run. It is
+recorded for the head, and `--rate r_wait` gives that projection. The frozen choice stays r_full until the head decides.
+
+**Cost** (the head's estimate). About 300 × 2,500 tokens per model at a few hundred to about 1,500 tokens per second: 6 to 25 min per
+model, plus setup. That is 0.5 to 1.2 GPU-h, against the arms it sizes, 21 to 34 GPU-h. A risk, not an estimate: if the RL answers
+average far above 2,500 tokens (3.1's training rollouts ended at a mean of 12,756 on training prompts, §0.2), `smoke_rl` can reach the
+110 min hard kill. The steps log, `generations.jsonl` and `metrics.json` are written during the run, so a killed step leaves them.
+
+**Offline gate after A22:** `N13_DRYRUN_OK`, 97 of 97 (93 before; 4 new: the fake 300-problem smoke's log, the failing input, the
+planted input with the stop rule, the committed manifest's equality; 1 replaced: the projection command on the fake smoke replaces the
+check of the removed `project_from_smoke`), `studies/next/n13/offline_gate/rerun_a22/checks.json`.
+The source lines behind A22, with each file's sha256: `studies/next/n13/offline_gate/rerun_a22/sources_a22.txt`.
