@@ -40,46 +40,12 @@ def main():
     def save():
         (out / "metrics.json").write_text(json.dumps(m, indent=1))
 
-    with torch.no_grad():
-        model(ids[0])
-        pr = cProfile.Profile()
-        t0 = time.time(); pr.enable()
-        for x in ids:
-            model(x)
-        pr.disable(); dt = time.time() - t0
-        m["forward"] = {"bytes": n_bytes, "seconds": dt, "bytes_s": n_bytes / dt, "top": top(pr)}
-        save()
-
-        t0 = time.time()
-        exp = [model.model.expand_byte_ids(x) if hasattr(model.model, "expand_byte_ids") else None for x in ids]
-        m["expand_direct_s"] = time.time() - t0
-        save()
-
-        pr = cProfile.Profile()
-        t0 = time.time(); pr.enable()
-        rows = [Z.decode(model, tok, x) for x in items[:24]]
-        pr.disable(); dt = time.time() - t0
-        n_gen = sum(len(r["generated"]) for r in rows)
-        m["decode"] = {"items": 24, "generated": n_gen, "seconds": dt, "bytes_s": n_gen / dt, "top": top(pr)}
-        save()
-
-        for b in (1, 4, 16, 64):
-            long_ids = torch.cat([ids[0]] * 8, dim=1)
-            batch = long_ids.repeat(b, 1)
-            torch.cuda.synchronize()
-            t0 = time.time()
-            for _ in range(3):
-                model(batch)
-            torch.cuda.synchronize()
-            dt = (time.time() - t0) / 3
-            m[f"forward_batch_{b}"] = {"bytes": int(batch.numel()), "seconds": dt, "bytes_s": batch.numel() / dt}
-            save()
     # Long rows, as Stage 2 trained: forward and one masked-free train step, F32 and BF16 autocast.
     text = "\n".join(x["context"] + x["gold"] for x in items) * 12
     row = torch.tensor([Z.prompt_ids(tok, text)[:24576]]).cuda()
     m["row_len"] = int(row.shape[1])
     save()
-    for b in (1, 4, 8, 16):
+    for b in (1,):
         batch = row.repeat(b, 1)
         with torch.no_grad():
             model(batch)
@@ -94,7 +60,7 @@ def main():
     model.train()
     opt = torch.optim.AdamW([p for p in model.parameters()], lr=1e-6)
     for dtype in (torch.float32, torch.bfloat16):
-        for b in (4, 8, 16):
+        for b in (1, 2, 4):
             batch = row.repeat(b, 1)[:, :24512]    # a multiple of 64
             torch.cuda.reset_peak_memory_stats()
             ts = []
@@ -111,6 +77,8 @@ def main():
             m[f"long_train_{dtype}_{b}"] = {"bytes": int(batch.numel()), "seconds": dt, "bytes_s": batch.numel() / dt,
                                             "peak_gb": torch.cuda.max_memory_allocated() / 1e9}
             save()
+            del logits, loss
+            torch.cuda.empty_cache()
     print("BYTEGRAFT_PROFILE_OK", flush=True)
 
 
