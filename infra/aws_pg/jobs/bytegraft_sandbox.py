@@ -88,7 +88,7 @@ def bwrap_argv(route: str, p: Paths, command: list[str], gpu: bool = True) -> li
     else:
         raise ValueError(f"unknown route {route!r}")
     system = ["--ro-bind", "/usr", "/usr", "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
-              "--symlink", "usr/bin", "/bin", "--ro-bind", "/etc/ld.so.cache", "/etc/ld.so.cache",
+              "--symlink", "usr/bin", "/bin", "--symlink", "usr/sbin", "/sbin", "--ro-bind", "/etc/ld.so.cache", "/etc/ld.so.cache",
               "--ro-bind", "/etc/passwd", "/etc/passwd", "--ro-bind", "/sys", "/sys",
               "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/dev/shm", "--tmpfs", "/tmp"]
     work = ["--bind", p.scratch, "/work/scratch", "--bind", p.outbox, "/work/outbox", "--ro-bind", p.inputs, "/work/in",
@@ -261,7 +261,7 @@ runpy.run_path("/work/scratch/triton_probe.py")
 """  # Triton reads a kernel's source lines, so it needs a real file
 TOKEN_CODE = """
 from transformers import AutoTokenizer
-tok = AutoTokenizer.from_pretrained({repo!r}, revision={rev!r}, local_files_only=True)
+tok = AutoTokenizer.from_pretrained("/work/hf/hub/models--" + {repo!r}.replace("/", "--") + "/snapshots/" + {rev!r})
 print(len(tok.encode("spell")))
 """
 
