@@ -182,3 +182,6 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   in `N13_SPEC.md` §9.4 S4 (restored, not an amendment); (3) every arm's engine block and library versions are compared with S3's
   as it lands (`engine_check.py`); any difference stops that arm and is reported to the head. `dare_k1` passed it. Open: A1, B1, B2
   launches; `dare_k1`'s samples.
+- 2026-11-06 18:37Z. The head (message received 18:37Z): on an engine difference, report at once and let the instance run; the
+  executor never terminates an instance; the head decides. An arm with a differing engine does not count, whatever its output.
+  Head's note in `N13_SPEC.md` §9.4 S4, item 2, updated to say so.

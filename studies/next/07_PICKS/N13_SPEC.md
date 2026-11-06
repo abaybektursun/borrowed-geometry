@@ -970,7 +970,9 @@ rule.
 >    difference. click, typer and jiter are not on the LLMEngine generation path.
 > 2. Every arm's engine block is compared with S3's as it lands: vllm, torch, triton, transformers and tokenizers versions,
 >    `max_num_seqs`, `max_num_batched_tokens`, `num_gpu_blocks`, attention backend, sampler environment, and the `engine_args` (every
->    key but `model`, the weights path, which differs by arm by design). Any difference is a stop of that arm and a report to the head.
+>    key but `model`, the weights path, which differs by arm by design). Any difference is reported to the head at once, and the
+>    instance keeps running: the executor never terminates an instance; the head decides whether to terminate it. An arm with a
+>    differing engine does not count, whatever its output (the head, message received 18:37Z).
 >    The check is `studies/next/n13/s4/tools/engine_check.py` (reference: `s3gate-03` base). It flags a planted difference
 >    (`num_gpu_blocks` 12,816, seed 1, torch 2.13.1; exit 1) and passes the S3 identity pair (`zero` against `base`; exit 0). Each
 >    comparison is in `studies/next/n13/s4/<launch>/<arm>/engine_check.json`. Operations: `infra/aws_pg/operations/2026-11-06_next_n13_s4.md`.
