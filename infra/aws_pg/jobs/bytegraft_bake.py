@@ -18,7 +18,7 @@ VENV = "/opt/pg/venv-bg"
 TARBALL = "s3://pg-lineage-769063704696/bake/bytegraft-venv-v1.tgz"
 OLMES = "git+https://github.com/bminixhofer/olmes@b501f11170b8dff82ce96761be05d16fdf87b993"
 PKGS = ["transformers==4.57.3", "xlstm==2.0.5", "mlstm-kernels==2.0.2", "numpy<2", "datasets>=3,<4", "lm_eval==0.4.3",
-        "safetensors", "accelerate", "pandas", "pyarrow", "scipy", "scikit-learn", "optuna", "anthropic", "boto3",
+        "safetensors", "accelerate", "pandas==2.2.3", "pyarrow==19.0.1", "scipy==1.14.1", "scikit-learn==1.6.1", "optuna", "anthropic", "boto3",
         "sentencepiece", "protobuf", "tiktoken", "huggingface_hub", "sacremoses", "sentence_splitter", "zstandard"]
 
 CHECK = r'''
