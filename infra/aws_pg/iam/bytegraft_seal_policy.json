@@ -21,7 +21,8 @@
         "ssm:GetParameter"
       ],
       "Resource": [
-        "arn:aws:ssm:us-east-1:769063704696:parameter/pg-lineage/bytegraft/season-seed"
+        "arn:aws:ssm:us-east-1:769063704696:parameter/pg-lineage/bytegraft/season-seed",
+        "arn:aws:ssm:us-east-1:769063704696:parameter/pg-lineage/bytegraft/season-seed-smoke"
       ]
     }
   ]
