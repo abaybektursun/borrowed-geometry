@@ -88,3 +88,5 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n6_edit.md`.
   hard kill 436 min, job `--budget-min` 392 (`projection_L1.json`). Room at 17 test pairs: FLAT unreachable (Wilson at 0.5
   [0.285, 0.715]); SUPPORTED needs 13 wins. G-RES preview on the ten L1 edits: bound 1.075e-8 against F_eps 1.221e-8 (fails by
   1.14). L2 not launched; the head decides G-ZN/G-CACHE, room and G-RES before freeze 1b. L2 commands in `STATE.md`.
+- 2026-11-06T16:25:32Z EC2 `terminated` first seen (still `shutting-down` at 16:24:57Z). `pg ps` lists 2 running, none from N6;
+  `pg audit` 0 reaper-less.
