@@ -785,7 +785,7 @@ def write_file(path: pathlib.Path, data: bytes) -> pathlib.Path:
 
 def unit_job(root: pathlib.Path, bank: pathlib.Path):
     a = SimpleNamespace(out=str(root / "unit" / "out"), work=str(root / "unit" / "work"), season=1, bank=str(bank), bank_s3=None, board=None, board_s3=None, core=CORE, device="cpu",
-                        guards="all", seed=1, rungs=RUNGS, fit_json=FIT)
+                        guards="all", seed=1, rungs=RUNGS, fit_json=FIT, fit_steps=None, fit_tokens=None)
     return J.Job(a, "unit", 1)
 
 

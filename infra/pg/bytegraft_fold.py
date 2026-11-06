@@ -37,15 +37,28 @@ def group_requests(instances: list, offset: int = UNCOND_OFFSET) -> list:
     return [sorted(docs[d], key=lambda x: x.idx) for d in sorted(docs)]
 
 
+def uncond_requests(instances: list, offset: int = UNCOND_OFFSET) -> dict:
+    """The unconditioned copies, {doc id: instances in idx order}, for a task whose primary metric is `acc_uncond`."""
+    docs: dict = {}
+    for ins in instances:
+        if ins.doc_id >= offset:
+            docs.setdefault(ins.doc_id - offset, []).append(ins)
+    return {d: sorted(group, key=lambda x: x.idx) for d, group in docs.items()}
+
+
 def per_char(continuation: str, sum_logits: float) -> float:
     return sum_logits / max(len(continuation), 1)
 
 
 def choice_scores(group: list, outputs: list, primary: str) -> list:
     """The per-choice score the task's primary metric picks by, from `metrics_metric.py` `MCAccuracy.process_one_doc`."""
-    assert primary in ("acc_raw", "acc_per_char", "greedy_acc"), primary
+    assert primary in ("acc_raw", "acc_per_char", "greedy_acc", "acc_uncond"), primary
     if primary == "acc_per_char":
         return [per_char(ins.request.continuation, out["sum_logits"]) for ins, out in zip(group, outputs)]
+    if primary == "acc_uncond":      # `outputs` holds the group, then its unconditioned copies
+        n = len(group)
+        assert len(outputs) == 2 * n, (len(outputs), n)
+        return [c["sum_logits"] - u["sum_logits"] for c, u in zip(outputs[:n], outputs[n:])]
     return [out["sum_logits"] for out in outputs]
 
 
@@ -112,7 +125,8 @@ def load_docs(name: str, revisions: dict) -> list:
         task.download()
         task.build_all_requests()
         primary = task.task_config["primary_metric"]
-        docs += [{"subtask": alias, "primary": primary, "group": g} for g in group_requests(task._instances)]
+        uncond = uncond_requests(task._instances)
+        docs += [{"subtask": alias, "primary": primary, "group": g, "uncond": uncond.get(i, [])} for i, g in enumerate(group_requests(task._instances))]
     return docs
 
 
@@ -148,14 +162,14 @@ class FoldReader:
     def read(self, name: str, doc_ids: list) -> list:
         docs = self.docs_of(name)
         chosen = [docs[i] for i in doc_ids]
-        requests = [ins.request for doc in chosen for ins in doc["group"]]
+        sets = [doc["group"] + doc["uncond"] if doc["primary"] == "acc_uncond" else doc["group"] for doc in chosen]
+        requests = [ins.request for group in sets for ins in group]
         outputs = self.lm.loglikelihood_verbose(requests=requests, disable_tqdm=True)
         assert len(outputs) == len(requests), name
         rows, at = [], 0
-        for i, doc in zip(doc_ids, chosen):
-            n = len(doc["group"])
-            rows.append(doc_row(name, i, doc, outputs[at:at + n]))
-            at += n
+        for i, doc, group in zip(doc_ids, chosen, sets):
+            rows.append(doc_row(name, i, doc, outputs[at:at + len(group)]))
+            at += len(group)
         return rows
 
 
