@@ -31,6 +31,9 @@ reads; listings of `results/next_m2/`); four web searches (§1.5).
 | score-01 | `results/next_n12/score-01` on `n12-freeze-1`, 2026-11-06 09:53–10:34Z: every gate passed at T_14, T_15, T_13 until I-GRAD at T_13 (Spearman 0.999642, 4 of 98 u_S changed; rule 0). **DOES NOT COUNT.** `studies/next/n12/diag/score-01/`. |
 | amendment A1 | the head's decision 2026-11-06 10:45Z: the gradient pass with deterministic algorithms and the sdpa math kernel (with bf16 reductions, the executor's addition for memory); I-GRAD's rule unchanged; flip records; the u_S resolution report; projection 1.83–2.42 GPU-h, hard kill 189 min. §14 A1. |
 | freeze 1a | annotated tag `n12-freeze-1a` (tag object `936ce18ed`) on commit `8bde645942f2b2ab3b153fd15e73f418c3d368eb`, 2026-11-06T11:29:07Z. It holds A1 (§14) on top of freeze 1: `n12_score.py` (`grad_mode`, the I-GRAD records, the memory record), `n12.py` (`u_resolution`, `order_ranks`, the projection options), `n12_dryrun.py` (6 new checks), `infra/aws_pg/steps/next_n12_score-02.json`, `studies/next/n12/projection_a1.json`, `offline_gate/a1_memory.{py,json}`. The dry run printed `N12_DRYRUN_OK`, 100 checks, 0 failed, on `1791c3cfa`, whose code the tagged commit holds unchanged (`offline_gate/dryrun_a1.log`). |
+| score-02 | `results/next_n12/score-02` on `n12-freeze-1a`, `i-0057dc2e305a57a3b` (g6e.2xlarge), 2026-11-06 11:36:05Z–13:25:52Z: complete, 73 gates pass with every failing input failing, I-GRAD bit-identical, nothing parked; 1.824–1.829 GPU-h. Banks `studies/next/n12/banks/score-02/`. |
+| freeze 2 | annotated tag `n12-freeze-2` (tag object `328078daf`) on commit `709464e3aab480b73516c5b055f2c572c077b53e`, 2026-11-06T13:28:55Z: `studies/next/n12/thresholds.json` (sha256 `85726798…`), from the freeze half only. G-VAL failed on the freeze half (ρ 0.0996). |
+| verdict | run once 2026-11-06T13:29:28Z: `studies/next/n12/verdict_n12.json`. Headline `H_cf OWN_RISE; H_away_sel_pb BELOW_SELECTION; H_signal DOES NOT COUNT; H_bridge DOES NOT COUNT; H_dt SUPPORTED` (§12). Not yet read by a different model (§7 step 5). |
 | parents | `studies/next/09_PLAN.md` §3 card J12; `studies/next/07_PICKS/M2_SPEC.md` §1.2 (row "H_B SUPPORTED, H_sel_B BELOW_SELECTION": N12 moves up), §3.3, §3.8; `studies/next/m2/READ_head.md` (with the addendum); `studies/next/m2/READ_m2.md` §5; `studies/next/06_CRITIC.md` N2, N12, Part 6; `studies/next/03_IDEAS.md` N12; `studies/next/12_SHAPING_NOTE.md` §4 items 3–5 |
 | method | repo `CLAUDE.md`; the `research-spec` skill; the format of `M2_SPEC.md` and `M1_SPEC.md`; M2's amendment A5 for the offline gate |
 | vocabulary | `studies/next/README.md`. A run whose gate fails is labelled **DOES NOT COUNT**. |
@@ -749,25 +752,33 @@ its 20 competitors with their B, ranks and pull, so any instance can be shown.
 
 ## 12. Prediction grid (filled at unblinding, whatever the result)
 
+Filled 2026-11-06 after the verdict's one run, from `studies/next/n12/verdict_n12.json` (labels and test-half values)
+and the two files it reads: `thresholds.json` (freeze half, frozen at `n12-freeze-2`) and the job's `metrics.json`
+(gates). Headline: `H_cf OWN_RISE; H_away_sel_pb BELOW_SELECTION; H_signal DOES NOT COUNT; H_bridge DOES NOT COUNT;
+H_dt SUPPORTED`. H_0 (every real − twin contrast at selection) is refuted for the pb twin (the drop, BELOW; the hits,
+−0.171) and holds for the dt twin on both labelled contrasts (AT, AT). u_S resolution (A1): noise 0 (I-GRAD's
+largest |ΔS|), 0 of 82 freeze and 0 of 71 test real units within it; smallest gaps 4.5e-06 and 2.9e-06, medians
+4.9e-04 and 6.2e-04; at score-01's nondeterministic noise the limit is stated from its count only (4 of 98).
+
 | item | rule or prior | observed | verdict |
 |---|---|---|---|
-| K0 | §3.1 (prior bit-identical 0.9) | | |
-| G-M2V at 11 points | §3.1 | | |
-| G-EX, G-TOPK at 11 points | M2's A3 | | |
-| G-ABL-ID | §3.5 | | |
-| I-ID, I-GRAD | §3.2 (I-GRAD bit-identical 0.6) | | |
-| G-VAL, freeze and test | ρ ≥ 0.7 (head's decision, 2026-11-06, before freeze 1; the prior pass 0.6 of §1.4 was logged for the draft's ρ ≥ 0.5) | | |
-| movement control, both halves | lower bound > 0 | | |
-| floor of u, both halves | §3.4 | | |
-| H_cf, test | OWN_RISE 0.75 | | |
-| H_away_sel_pb, test | AT 0.45, ABOVE 0.35, BELOW 0.20 | | |
-| H_away_sel_dt, test | (reported with its label) | | |
-| H_signal, test | SUPPORTED 0.35, UNDECIDED 0.35, REFUTED 0.30 | | |
-| H_sel_signal_pb, test | (no prior) | | |
-| H_bridge, test | FORETELLS 0.30 | | |
-| H_dt, test (H_sel_dt, H_dt_pb) | SUPPORTED 0.50, UNDECIDED 0.30, REFUTED 0.20 | | |
-| dt construction control | ≥ 0.90 | | |
-| GPU-h | 1.64–2.33; kill 182 min (score-01); A1: 1.83–2.42, kill 189 min (score-02) | | |
+| K0 | §3.1 (prior bit-identical 0.9) | max \|ΔB\| 0.0 over 10 carriers, 39 activations exact; failing input 8.995e-04 (`metrics.json` → `gates.K0`) | pass, bit-identical |
+| G-M2V at 11 points | §3.1 | p99 0, exact share 1.000 at every point; failing input p99 6.93–2,851 (`metrics.json`) | pass at 11 of 11 |
+| G-EX, G-TOPK at 11 points | M2's A3 | G-EX gated and exact at T_15, T_6, T_5; reported at T_7–T_14, over the 0.038718 tolerance at T_13, T_11, T_10, T_9, T_8, T_7 (`verdict_n12.json` → `cross_device_gex`); G-TOPK p99 0–0.0153, failing inputs 1.02–1.80 | G-EX pass where gated, reported elsewhere; G-TOPK pass at 11 of 11 |
+| G-ABL-ID | §3.5 | 0.0 nats at the 9 points with ablations (153 clean rows); failing input 2.17–1,054 nats | pass |
+| I-ID, I-GRAD | §3.2 (I-GRAD bit-identical 0.6; A1's prior 0.9) | score-01 (default kernels): I-GRAD 4 of 98 u_S changed, DOES NOT COUNT. score-02 (A1): I-ID exact (8,035,840; failing input 3.381); I-GRAD exact share 1.000 of 7,419,392, 0 u_S changes, \|ΔS\| 0.0; failing input ρ 0.000393 | pass, both bit-identical (score-02) |
+| G-VAL, freeze and test | ρ ≥ 0.7 (head's decision, 2026-11-06, before freeze 1; the prior pass 0.6 of §1.4 was logged for the draft's ρ ≥ 0.5) | freeze ρ 0.0996 [−0.0276, 0.2146], 328 pairs, shuffle q975 0.1103, slope 0.489 (`thresholds.json`); test ρ 0.0425 [−0.0594, 0.1411], 284 pairs, shuffle q975 0.1159, slope 0.326 (`verdict_n12.json` → `test.validation`); sign-flipped inputs fail | **fails on both halves**: every gradient label DOES NOT COUNT |
+| movement control, both halves | lower bound > 0 | freeze 1.056 [0.840, 1.286]; test 0.854 [0.645, 1.074] decades | pass |
+| floor of u, both halves | §3.4 | q025 freeze 0.4457, test 0.4225; the bar would be 0.4225 | frozen; not used (G-VAL) |
+| H_cf, test | OWN_RISE 0.75 | mean F 0.951 [0.738, 1.180], 71 units; components: own move 0.879 [0.667, 1.106], others' move −0.072 [−0.117, −0.029] decades; F of pb 0.765, dt 0.942 | **OWN_RISE** |
+| H_away_sel_pb, test | AT 0.45, ABOVE 0.35, BELOW 0.20 | drop real 0.939, pb 1.164 decades; paired real − pb −0.226 [−0.408, −0.056], 70 pairs | **BELOW_SELECTION** |
+| H_away_sel_dt, test | (reported with its label) | drop dt 1.062; paired real − dt −0.113 [−0.295, +0.065], 67 pairs | AT_SELECTION |
+| H_signal, test | SUPPORTED 0.35, UNDECIDED 0.35, REFUTED 0.30 | exploratory: mean u_S 0.527 [0.451, 0.600] against the bar 0.4225; u_gain 0.063 [0.041, 0.088]; u_P 0.497, u_P′ 0.456 | **DOES NOT COUNT** (G-VAL) |
+| H_sel_signal_pb, test | (no prior) | exploratory: paired u_pb − u_real −0.039 [−0.134, +0.057]; dt −0.020 [−0.124, +0.084] | DOES NOT COUNT (G-VAL) |
+| H_bridge, test | FORETELLS 0.30 | exploratory: mean Spearman(S, gain) −0.013 [−0.072, +0.046]; Spearman(S, B at T_(k−1)) 0.009 | DOES NOT COUNT (G-VAL) |
+| H_dt, test (H_sel_dt, H_dt_pb) | SUPPORTED 0.50, UNDECIDED 0.30, REFUTED 0.20 | hits at T_(k−1): real 42 of 71, dt 41 of 67, pb 53 of 70; real − dt −0.030 [−0.149, +0.090] (AT); dt − pb −0.134 [−0.254, −0.015] (LOWER); real − pb −0.171 [−0.286, −0.057]; median bar real 0.9961, dt 0.9897, pb 0.9836 | **SUPPORTED** |
+| dt construction control | ≥ 0.90 | 66 of 67 dt poles in their layer's top 10 at T_15 (0.985 [0.920, 0.997]); opposite pole 0 | pass |
+| GPU-h | 1.64–2.33; kill 182 min (score-01); A1: 1.83–2.42, kill 189 min (score-02) | score-01 0.659–0.691 h; score-02 1.824–1.829 h (job 6,454.5 s; gradient 0.564 s per window, peak 36.04 GB); N12 2.483–2.520 h, $5.56–5.64 (operations note) | within the projection |
 
 ---
 

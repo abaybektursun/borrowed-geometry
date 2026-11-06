@@ -175,3 +175,22 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n12_score.md`.
   annotated tag `n12-freeze-2` (tag object `328078daf`) on it. Correction in the next commit: three journal lines of
   that commit carried estimated times (13:35Z, 13:40Z, 13:27Z); the file times are 13:26Z (bank), 13:27:46Z
   (`thresholds.json`).
+- 2026-11-06T13:29Z Test half pulled after the tag (`ranks_test.jsonl`, `n12_test.jsonl`, `igrad_changed_test.jsonl`
+  (empty), `samples/raw_examples_test.jsonl`); `n12_freeze.jsonl` sha256 still `30f31cb1…`.
+- 2026-11-06T13:29:28Z **The verdict, run once** (`verdict_n12.json`): `H_cf OWN_RISE; H_away_sel_pb BELOW_SELECTION;
+  H_signal DOES NOT COUNT; H_bridge DOES NOT COUNT; H_dt SUPPORTED`. Gates 0 problems, complete.
+  - H_cf OWN_RISE: mean F 0.951 [0.738, 1.180] over 71 real test units (own move 0.879, others' move −0.072 decades).
+  - H_away_sel_pb BELOW_SELECTION: the competitors' drop real 0.939, pb 1.164 decades; paired −0.226 [−0.408, −0.056]
+    over 70 pairs. H_away_sel_dt AT_SELECTION: −0.113 [−0.295, +0.065] over 67.
+  - G-VAL test ρ 0.0425 [−0.0594, 0.1411] over 284 pairs (shuffle q975 0.1159, slope 0.326); with the freeze half's
+    0.0996 it fails on both halves, so H_signal, H_sel_signal_pb, H_sel_signal_dt and H_bridge read DOES NOT COUNT.
+    Exploratory values: mean u_S 0.527 [0.451, 0.600] against a bar of 0.4225 (min of 0.5, 0.4457, 0.4225); u_gain
+    0.063; u_pb − u_real −0.039 [−0.134, +0.057]; Spearman(S, gain) −0.013 [−0.072, +0.046].
+  - Part B, H_dt SUPPORTED: hits at T_(k−1) real 42 of 71, dt 41 of 67, pb 53 of 70; real − dt −0.030 [−0.149,
+    +0.090] (AT_SELECTION); dt − pb −0.134 [−0.254, −0.015] (LOWER); real − pb −0.171 [−0.286, −0.057] (M2's gap
+    again). dt construction control 66 of 67, opposite pole 0.
+  - H_0 refuted for the pb twin (drop BELOW, hits −0.171), not for the dt twin (AT, AT).
+  - u_S resolution at noise 0: 0 of 82 freeze and 0 of 71 test real units; smallest gaps 4.5e-06 and 2.9e-06.
+  Priors (§1.4): H_cf OWN_RISE 0.75 (landed); H_away_sel_pb BELOW 0.20 (landed); H_dt SUPPORTED 0.50 (landed); G-VAL
+  passing 0.6 (did not). §12 filled from the verdict file and its two inputs. No result document; not merged; the
+  different-model read (§7 step 5) is open.
