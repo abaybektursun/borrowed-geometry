@@ -2,7 +2,8 @@
 call. CPU torch 2.12.0 and transformers 5.9.0 (the versions of the banked grid harvest).
 
     python -m infra.aws_pg.jobs.m2_dryrun --bank <BANK/neurons> --hf <HF text reads> --births studies/next/m2/births.json \
-        --repeat <the T_14 L40S repeat exemplar_a.npz, m2.REPEAT_T14> --out <scratch dir>
+        --repeat <the T_14 L40S repeat exemplar_a.npz, m2.REPEAT_T14> --scan studies/next/m2/offline_gate/bank_scan.json \
+        --out <scratch dir>
 
 --hf: a directory with tok/ (the OLMo 3 tokenizer files), config_stage1-step476838.json and the HF reads of the 11
 branches the plan loads (config_stage1-stepN.json, index_stage1-stepN.json).
@@ -12,14 +13,16 @@ Sections, one CHECK line per check:
            registered; the example selection; the 11 branch configs pass G-CFG and fail on its failing input;
            amendment A1, its revision and A2: the tolerances recomputed from the T_14 device pair, the pass side
            across devices (A2: the cross-device G-EX gates |a_bank| >= 0.1 only), and every failing input of the
-           known-number gates failing under the statistic in force.
+           known-number gates failing under the statistic in force. A4: the bank scan's facts (members, shapes,
+           edges, every pole with no token of its sign, q999 on the others, no scored unit's own pole degenerate).
   SCORE    the pure functions on small arrays with known answers (percentile, ranks with ties, matched poles,
            overlap, the pole sign, Wilson, the paired interval).
   JOB      a tiny random Olmo 3 (4 layers, hidden 64, MLP width 96, the real tokenizer) at four planted checkpoints;
            its banks written by neurons_harvest.run itself (topk/, stats/, poles/exemplar_a.npz); then
            m2_score.main from its entry point in a child process; every gate passes and every failing input fails.
            A2/A3: one more run with T_14's bank marked as another device, so the job's cross-device G-EX path runs
-           (A3: reported, not gated) while G-TOPK stays a gate.
+           (A3: reported, not gated) while G-TOPK stays a gate. A4: one more run with a competitor of a birth planted
+           at T_13 as a pole with no token of its sign: the job completes, B = 0, ranked last, out of the matched set.
   FAIL     each instance gate on a planted failing input, in a child process: the job must exit non-zero naming it.
   VERDICT  freeze and verdict on the tiny job's records; then on synthetic records, one case per branch.
   PROJECT  GPU-hours of the launch from the real window plan.
@@ -54,7 +57,7 @@ def sha(p):
 
 
 # ------------------------------------------------------------------------------------------------------- REAL
-def real(bank: pathlib.Path, hf: pathlib.Path, births_path: pathlib.Path, repeat: pathlib.Path):
+def real(bank: pathlib.Path, hf: pathlib.Path, births_path: pathlib.Path, repeat: pathlib.Path, scan: pathlib.Path):
     from infra.pg import m1, m2
     from infra.aws_pg.jobs import m2_score as J
     B = m2.load_bank(bank)
@@ -193,7 +196,67 @@ def real(bank: pathlib.Path, hf: pathlib.Path, births_path: pathlib.Path, repeat
     check("REAL A2 failing input: T_13's values in T_14's place fail (plan's 477; all 32,000)",
           not g13["pass"] and not g13a["pass"], f"p99 {g13['p99']:.4f} (gated {g13['n_gated']}); {g13a['p99']:.4f} "
           f"(gated {g13a['n_gated']})")
+    # values_gate asserts "nothing compared": G-EX reads a non-empty subset at every point, on the bank's side too
+    gs = {}
+    for t, p in pl["points"].items():
+        ent = sorted({(um[uid]["row"], r) for uid, _ in p["roles"] for r in um[uid]["ranks"]})
+        rr, cc = np.array([x[0] for x in ent]), np.array([x[1] for x in ent])
+        gs[t] = m2.values_gate(ex[t][rr, cc], ex[t][rr, cc], m2.tol_ex(t, m2.L40S))["n_gated"]
+    check("REAL G-EX offline: the bank against itself passes at all 11 points (read subset non-empty)", min(gs.values()) > 0,
+          gs)
+    a4_scan(scan, bj, pl, um)
     return bj
+
+
+def a4_scan(scan_path: pathlib.Path, bj: dict, pl: dict, um: dict):
+    """Amendment A4: the facts of the banked layer files that the scoring path assumes, from the bank scan
+    (studies/next/m2/offline_gate/bank_scan.py: small members and .npy headers of all 352 stats and 352 topk files
+    at T_5-T_15, read by byte ranges from S3)."""
+    from infra.pg import m2
+    sc = json.loads(scan_path.read_text())
+    F = sc["files"]
+    want = {f"t{t:02d}_L{lyr:02d}" for t in range(5, 16) for lyr in range(m2.N_LAYERS)}
+    N2 = [m2.N_NEURONS, 2]
+    shapes_ok = all(
+        set(("hist", "hist_edges", "q999", "max_abs", "density", "n_pole_tokens")) <= set(f["stats"]["members"]) and
+        {"tok", "a"} <= set(f["topk"]["members"]) and f["stats"]["edges_equal"] and
+        all(f["stats"]["shapes"][k]["shape"] == N2 for k in ("max_abs", "n_pole_tokens", "q999", "density")) and
+        f["stats"]["shapes"]["hist_edges"]["shape"] == [m2.HIST_B + 1] and
+        f["stats"]["headers"]["hist"]["shape"] == N2 + [m2.HIST_B] and
+        f["topk"]["headers"]["tok"]["shape"] == f["topk"]["headers"]["a"]["shape"] == N2 + [m2.K_TOP]
+        for f in F.values())
+    check("REAL A4 scan: 352 stats and 352 topk files at T_5-T_15; members, shapes and histogram edges as the job reads",
+          set(F) == want and shapes_ok, f"{len(F)} layer files, {sc['n_calls']} S3 calls")
+    c = sc["control"]
+    check("REAL A4 scan positive control: the 640 grid poles' max_abs and q999 equal the laptop bank at all 11 points",
+          all(c[t][k]["equal"] == c[t][k]["n"] == 640 for t in c for k in ("max_abs", "q999")))
+    check("REAL A4 scan failing input: against the neighbouring point's laptop values they differ",
+          all(c[t]["max_abs"]["equal_to_neighbour"] == 0 and c[t]["q999"]["equal_to_neighbour"] < 64 for t in c),
+          {t: (c[t]["max_abs"]["equal_to_neighbour"], c[t]["q999"]["equal_to_neighbour"]) for t in c})
+    deg = [(k, d) for k, f in sorted(F.items()) for d in f["stats"]["degenerate"]]
+    check("REAL A4 scan finds the two poles score-04's read found (L24N9826+ at T_10, L07N640- at T_8)",
+          ("t10_L24", "L24N9826+") in {(k, d["pole"]) for k, d in deg} and
+          ("t08_L07", "L07N640-") in {(k, d["pole"]) for k, d in deg})
+    check("REAL A4 every degenerate pole: empty histogram, max_abs 0, q999 NaN, density 0 (consistent)",
+          all(d["n_pole_tokens"] == 0 and d["max_abs"] == 0 and d["q999"] is None and d["density"] == 0 for _, d in deg)
+          and all(f["stats"]["n_empty"] == f["stats"]["n_dead"] for f in F.values()),
+          [f"{k[:3]} {d['pole']}" for k, d in deg])
+    check("REAL A4 every other pole: q999 finite and positive, max_abs finite (ratio and ranks need no other rule)",
+          all(f["stats"]["other_q999_not_finite_positive"] == 0 and f["stats"]["other_max_abs_not_finite"] == 0
+              for f in F.values()))
+    own, cand, scored = [], [], {}
+    for t, p in pl["points"].items():
+        layers = sorted({lyr for w in p["need"].values() for lyr, _, _ in w})
+        dset = {d["pole"] for lyr in layers for d in F[f"t{t:02d}_L{lyr:02d}"]["stats"]["degenerate"]}
+        own += [(t, uid, role) for uid, role in p["roles"] if um[uid]["pole"] in dset]
+        cand.append(min(F[f"t{t:02d}_L{lyr:02d}"]["stats"]["n_other"] for lyr in layers) - 2)
+        scored[t] = sorted(dset)
+        assert layers == sc["points"][str(t)]["scored_layers"], (t, layers)
+    check("REAL A4 no scored unit's own pole is degenerate at its point; every scored layer has >= K_MATCH candidates",
+          own == [] and min(cand) >= m2.K_MATCH, f"own-pole cases {own}; fewest candidates {min(cand)}")
+    check("REAL A4 degenerate poles in the scored layers (the job's expected metrics.json counts)",
+          {t: v for t, v in scored.items() if v} == {10: ["L24N9826+"], 8: ["L07N640-"]},
+          {f"T_{t}": len(v) for t, v in scored.items()})
 
 
 # ------------------------------------------------------------------------------------------------------ SCORE
@@ -231,11 +294,52 @@ def score_checks():
     tk[2, 1, 0] = 7
     sc = m2.scores(np.array([[1.0, -2.0, 0.5], [3.0, -1.0, 0.0]]), tk,
                    {"hist": np.ones((3, 2, 400)), "hist_edges": edges, "q999": np.ones((3, 2)),
-                    "max_abs": np.ones((3, 2)), "density": np.ones((3, 2))}, np.ones(3), [5, 7])
+                    "max_abs": np.ones((3, 2)), "density": np.ones((3, 2)), "n_pole_tokens": np.full((3, 2), 400)},
+                   np.ones(3), [5, 7])
     check("SCORE overlap counts exemplar positions, ignores -1 slots", sc["A"].tolist() == [[2, 0], [0, 0], [0, 1]],
           sc["A"].tolist())
     check("SCORE ratio uses a+ = max(a, 0) for + and max(-a, 0) for -",
           np.allclose(sc["ratio"], [[2.0, 0.0], [0.0, 1.5], [0.25, 0.0]]), sc["ratio"].tolist())
+    # Amendment A4: a degenerate pole (no token of its sign: empty histogram, max_abs 0, q999 NaN, top-50 slots empty).
+    # Neuron 1's - pole has a+ = 2 and 1 at the two positions (v = 1.5 > 0), so the rule, not v, sets its B to 0.
+    a4 = np.array([[1.0, -2.0, 0.5], [3.0, -1.0, 0.0]])
+    hd = np.ones((3, 2, 400))
+    hd[1, 1] = 0
+    st = {"hist": hd, "hist_edges": edges, "q999": np.where(hd.sum(-1) > 0, 1.0, np.nan),
+          "max_abs": np.where(hd.sum(-1) > 0, 1.0, 0.0), "density": np.ones((3, 2)), "n_pole_tokens": hd.sum(-1)}
+    tk4 = tk.copy()
+    tk4[1, 1] = -1
+    s4 = m2.scores(a4, tk4, st, np.ones(3), [5, 7])
+    s0 = m2.scores(a4, tk4, {**st, "hist": np.ones((3, 2, 400)), "n_pole_tokens": np.full((3, 2), 400),
+                             "q999": np.ones((3, 2)), "max_abs": np.ones((3, 2))}, np.ones(3), [5, 7])
+    others = np.ones((3, 2), bool)
+    others[1, 1] = False
+    check("SCORE A4 a degenerate pole with v > 0: B = 0, ratio = 0, A = 0, ranked last under B and ratio",
+          s4["B"][1, 1] == 0 and s4["ratio"][1, 1] == 0 and s4["A"][1, 1] == 0 and s0["B"][1, 1] > 0 and
+          m2.ranks(s4["B"])[1, 1] == 6 and m2.ranks(s4["ratio"])[1, 1] == 6 and
+          not any(np.isnan(v).any() for v in s4.values()),
+          f"B {s4['B'][1, 1]} (non-degenerate {s0['B'][1, 1]:.3f}), ranks B {m2.ranks(s4['B'])[1, 1]} of 6")
+    check("SCORE A4 the other poles' scores are unchanged by the rule",
+          all(np.array_equal(s4[k][others], s0[k][others]) for k in ("A", "B", "ratio")))
+    ma4 = np.exp(np.linspace(0, 3, 400)).reshape(200, 2)
+    d_old = np.abs(np.log(ma4) - np.log(ma4[50, 0]))
+    d_old[50, :] = np.inf
+    old_order = [[int(i // 2), int(i % 2)] for i in np.argsort(d_old.ravel(), kind="stable")]
+    ma4[49, 1] = 0.0
+    m4 = m2.matched(ma4, 50, 0, k=20)
+    check("SCORE A4 matched: a max_abs 0 pole is not a candidate; the others keep the freeze-1e order",
+          [49, 1] in old_order[:20] and [49, 1] not in m4 and m4 == [x for x in old_order if x != [49, 1]][:20],
+          f"freeze-1e nearest {old_order[:2]}, A4 nearest {m4[:2]}")
+    for name, code, msg in (
+            ("degenerate: an empty histogram with max_abs > 0 stops",
+             "m2.degenerate({'n_pole_tokens': np.array([[0, 5]]), 'max_abs': np.array([[1.0, 1.0]])})", "disagree"),
+            ("matched: a carrier with max_abs 0 stops",
+             "m2.matched(np.r_[[[0.0, 1.0]], np.ones((200, 2))], 0, 0, k=20)", "the carrier has no token"),
+            ("matched: fewer than K candidates stops",
+             "m2.matched(np.r_[np.ones((5, 2)), np.zeros((200, 2))], 0, 0, k=20)", "candidate poles")):
+        rc = subprocess.run([sys.executable, "-c", "import numpy as np; from infra.pg import m2; " + code], cwd=REPO_ROOT,
+                            env=dict(os.environ, PYTHONPATH=str(REPO_ROOT)), capture_output=True, text=True)
+        check(f"SCORE A4 {name}", rc.returncode != 0 and msg in rc.stderr, last_error(rc))
     w = m2.wilson(0, 71)
     check("SCORE Wilson 0 of 71: upper bound 0.0513", abs(w[2] - 0.0513) < 5e-4, w)
     pr = m2.paired(np.array([1] * 30 + [0] * 41), np.array([0] * 71))
@@ -486,6 +590,7 @@ def job(hf: pathlib.Path, scratch: pathlib.Path) -> pathlib.Path:
     n, s = u0["carrier"]
     check("JOB a record recomputes from the banked activations and the grid arrays",
           int(m2.ranks(sc["B"])[n, s]) == r0["rank"]["B"] and int(m2.ranks(sc["A"])[n, s]) == r0["rank"]["A"])
+    a4_job(world, out, recs, plan, points)
     # A2/A3: the job's cross-device G-EX path (T_14's bank marked as made on another device): reported, not gated
     rcx, outx = launch(world, "cross14", cross_t=14)
     jx = json.loads((outx / "m2" / "metrics.json").read_text())
@@ -501,6 +606,91 @@ def job(hf: pathlib.Path, scratch: pathlib.Path) -> pathlib.Path:
     check("JOB A3 the verdict's line: no reported point over the tolerance", m2.cross_device_gex(jx)["points_over"] == [],
           m2.cross_device_gex(jx)["line"])
     return world, out
+
+
+def plant_degenerate(grid: pathlib.Path, dst: pathlib.Path, d: str, layer: int, n: int, s: int, topk: bool = True,
+                     stats: bool = True):
+    """A copy of the tiny world's grid with pole (layer, n, s) at the bank directory d made a pole with no token of its
+    sign, as the harvest writes one (empty histogram, max_abs 0, q99/q999/q9999 NaN, density 0, top-50 slots empty).
+    stats=False keeps max_abs, q999 and density (an empty histogram with max_abs > 0: the inconsistent case)."""
+    shutil.copytree(grid, dst)
+    st_p, tk_p = dst / d / "stats" / f"layer_{layer:02d}.npz", dst / d / "topk" / f"layer_{layer:02d}.npz"
+    z = dict(np.load(st_p))
+    z["hist"][n, s] = 0
+    z["n_pole_tokens"][n, s] = 0
+    if stats:
+        z["max_abs"][n, s], z["density"][n, s] = 0, 0
+        for q in ("q99", "q999", "q9999"):
+            z[q][n, s] = np.nan
+    np.savez_compressed(st_p, **z)
+    if topk:
+        z = dict(np.load(tk_p))
+        z["tok"][n, s] = -1
+        for k in ("a", "g", "u"):
+            z[k][n, s] = np.nan
+        np.savez_compressed(tk_p, **z)
+    return dst
+
+
+def a4_job(world: dict, out: pathlib.Path, recs: dict, plan: dict, points: list):
+    """Amendment A4 in the tiny world: one competitor of a birth at T_13 (a pre point, and the identity pair's point)
+    planted as a pole with no token of its sign. The job must complete; that pole gets B = 0 and ratio = 0, ranks
+    last, leaves the matched set, and every other pole's scores are unchanged."""
+    from infra.pg import m2
+    grid_neurons = {u["carrier"][0] for u in plan["units"]}
+    um = {u["unit"]: u for u in plan["units"]}
+    r = next(x for h in ("freeze", "test") for x in recs[h] if x["t"] == 13 and x["role"] == "pre" and x["kind"] == "real")
+    u = um[r["unit"]]
+    d = points[13][1]
+    st0 = np.load(world["grid"] / d / "stats" / f"layer_{u['layer']:02d}.npz")
+    tk0 = np.load(world["grid"] / d / "topk" / f"layer_{u['layer']:02d}.npz")
+    vec = f"{r['unit'].replace(':', '_')}_pre.npz"
+    am0 = np.load(out / "m2" / "vectors" / "t13" / vec)["a"]
+    sc0 = m2.scores(am0, tk0["tok"], {k: st0[k] for k in st0.files}, np.ones(96), u["tok"])
+    pid = next(p for p in r["matched"] if m2.parse_pole(p)[1] not in grid_neurons
+               and sc0["B"][m2.parse_pole(p)[1], m2.parse_pole(p)[2]] > 0)
+    _, n, s = m2.parse_pole(pid)
+    gd = plant_degenerate(world["grid"], world["scratch"] / "grid_a4", d, u["layer"], n, s)
+    rc, outd = launch(world, "a4_degenerate", grid_dir=gd)
+    jd = json.loads((outd / "m2" / "metrics.json").read_text())
+    gates_ok = all(g["pass"] for g in jd["gates"].values()) and not any(
+        g["failing_input"]["pass"] for g in jd["gates"].values() if "failing_input" in g)
+    degs = {t: (p["n_degenerate_poles"], p["degenerate_poles"]) for t, p in jd["points"].items()}
+    check("JOB A4 a planted degenerate competitor at T_13: the job completes, every gate passes, every failing input fails",
+          rc.returncode == 0 and "M2_JOB_OK" in rc.stdout and jd["complete"] is True and gates_ok,
+          f"exit {rc.returncode}; {last_error(rc) if rc.returncode else 'complete'}")
+    if rc.returncode != 0:
+        print(rc.stderr[-4000:])
+        raise SystemExit(1)
+    check("JOB A4 metrics.json lists the planted pole at T_13 and none elsewhere",
+          degs == {k: ((1, [pid]) if k == "13" else (0, [])) for k in degs}, degs)
+    rd = next(x for h in ("freeze", "test") for x in m2.read_jsonl(outd / "m2" / f"ranks_{h}.jsonl")
+              if x["unit"] == r["unit"] and x["role"] == "pre")
+    st1 = np.load(gd / d / "stats" / f"layer_{u['layer']:02d}.npz")
+    tk1 = np.load(gd / d / "topk" / f"layer_{u['layer']:02d}.npz")
+    am1 = np.load(outd / "m2" / "vectors" / "t13" / vec)["a"]
+    sc1 = m2.scores(am1, tk1["tok"], {k: st1[k] for k in st1.files}, np.ones(96), u["tok"])
+    nc, scs = u["carrier"]
+    oth = np.ones((96, 2), bool)
+    oth[n, s] = False
+    check("JOB A4 the planted pole: B = 0 and ratio = 0 (B was > 0), ranked last of 192 under both",
+          sc1["B"][n, s] == 0 and sc1["ratio"][n, s] == 0 and sc0["B"][n, s] > 0 and
+          m2.ranks(sc1["B"])[n, s] == 192 and m2.ranks(sc1["ratio"])[n, s] == 192,
+          f"{pid}: B {sc0['B'][n, s]:.4f} -> {sc1['B'][n, s]}, rank under B {m2.ranks(sc0['B'])[n, s]} -> "
+          f"{m2.ranks(sc1['B'])[n, s]}")
+    check("JOB A4 the planted pole leaves the matched set; the other 99 keep their order",
+          pid in r["matched"] and pid not in rd["matched"] and
+          rd["matched"][:m2.K_MATCH - 1] == [p for p in r["matched"] if p != pid],
+          f"was matched place {r['matched'].index(pid) + 1}; new 100th {rd['matched'][-1]}")
+    check("JOB A4 same forward; every other pole's A, B and ratio unchanged; the record recomputes",
+          np.array_equal(am0, am1) and all(np.array_equal(sc1[k][oth], sc0[k][oth]) for k in ("A", "B", "ratio")) and
+          rd["rank"]["B"] == int(m2.ranks(sc1["B"])[nc, scs]) and rd["rank"]["A"] == int(m2.ranks(sc1["A"])[nc, scs]) and
+          not any(p == pid for p, _ in rd["top10"]["B"]),
+          f"carrier {u['pole']} rank under B {r['rank']['B']} -> {rd['rank']['B']}, under A {r['rank']['A']} -> "
+          f"{rd['rank']['A']}")
+    check("JOB A4 the verdict's degenerate-pole line reads the job's count", m2.degenerate_counts(jd)["points"]["13"]["n"]
+          == 1 and m2.degenerate_counts(jd)["points"]["15"]["n"] == 0, m2.degenerate_counts(jd)["line"])
+    world["a4"] = {"layer": u["layer"], "pole": (n, s), "carrier": (nc, scs), "dir": d, "unit": r["unit"]}
 
 
 def fails(world: dict):
@@ -566,6 +756,20 @@ def fails(world: dict):
     err = last_error(rc)
     check("FAIL A3 a planted G-TOPK excess (T_14 top-50 x 1.1, cross-device) stops the job, gate named",
           rc.returncode != 0 and "t14_G_TOPK" in err, err)
+    # A4: fail loud for anything else unexpected. (1) A pole whose histogram is empty while max_abs > 0 stops the job.
+    # (2) A carrier with no token of its sign at its pre point stops it (matched has no rule for it; the bank scan
+    # shows no scored unit's own pole is degenerate).
+    a4 = world["a4"]
+    gd = plant_degenerate(world["grid"], scratch / "grid_a4_mixed", a4["dir"], a4["layer"], *a4["pole"], topk=False,
+                          stats=False)
+    rc, _ = launch(world, "fail_a4_mixed", grid_dir=gd)
+    err = last_error(rc)
+    check("FAIL A4 an empty histogram with max_abs > 0 stops the job", rc.returncode != 0 and "disagree" in err, err)
+    gd = plant_degenerate(world["grid"], scratch / "grid_a4_carrier", a4["dir"], a4["layer"], *a4["carrier"])
+    rc, _ = launch(world, "fail_a4_carrier", grid_dir=gd)
+    err = last_error(rc)
+    check("FAIL A4 a carrier with no token of its sign at its pre point stops the job",
+          rc.returncode != 0 and "the carrier has no token" in err, err)
     rc, out = launch(world, "park", budget=0.01)
     jm = json.loads((out / "m2" / "metrics.json").read_text())
     check("FAIL stop rule: a 0.6 s budget parks every point after T_15", rc.returncode == 0 and jm["parked"] == [14, 13, 12]
@@ -604,7 +808,8 @@ def synth(root: pathlib.Path, n: dict, spec: dict, seed: int = 0, gates_fail: bo
         (root / "m2" / f"ranks_{h}.jsonl").write_text("\n".join(json.dumps(x) for x in lines) + "\n")
     gates = {"K0": {"pass": True, "failing_input": {"pass": False}}, "I_ID": {"pass": True,
              "failing_input": {"pass": gates_fail}}}
-    (root / "m2" / "metrics.json").write_text(json.dumps({"complete": True, "gates": gates, "parked": []}))
+    (root / "m2" / "metrics.json").write_text(json.dumps({"complete": True, "gates": gates, "parked": [], "points": {
+        str(t): {"n_degenerate_poles": 0, "degenerate_poles": []} for t in (15, 13, 12)}}))
     return root
 
 
@@ -730,6 +935,7 @@ def main():
     ap.add_argument("--hf", required=True)
     ap.add_argument("--births", required=True)
     ap.add_argument("--repeat", required=True)
+    ap.add_argument("--scan", required=True, help="A4: studies/next/m2/offline_gate/bank_scan.json")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     scratch = pathlib.Path(a.out)
@@ -739,7 +945,8 @@ def main():
     os.environ.update(HF_TOKEN="dryrun-no-network", HF_HUB_CACHE=str(scratch / "hf_cache"),
                       HF_HUB_DISABLE_TELEMETRY="1")
     print("== REAL")
-    bj = real(pathlib.Path(a.bank), pathlib.Path(a.hf), pathlib.Path(a.births), pathlib.Path(a.repeat))
+    bj = real(pathlib.Path(a.bank), pathlib.Path(a.hf), pathlib.Path(a.births), pathlib.Path(a.repeat),
+              pathlib.Path(a.scan))
     print("== SCORE")
     score_checks()
     print("== JOB")

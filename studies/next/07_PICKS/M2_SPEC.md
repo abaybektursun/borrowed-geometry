@@ -1,4 +1,4 @@
-# M2: name the carrier before the birth. Pre-registration, frozen at `m2-freeze-1`, amended (A1, its revision, A2, A3) and re-frozen at `m2-freeze-1e`
+# M2: name the carrier before the birth. Pre-registration, frozen at `m2-freeze-1`, amended (A1, its revision, A2, A3, A4) and re-frozen at `m2-freeze-1f`
 
 **Answer.** The pre-check passed: 153 births pass J1's recount, against the 100 the plan requires
 (`studies/next/m2/births.json` → `n_births`; the rule is p_late ≤ 0.05 under R1t, 153 against 22.4 expected at chance,
@@ -28,7 +28,11 @@ reported readout, not a gate; G-TOPK, K0, I-ID and G-EX at the same-device point
 `M2_DRYRUN_OK`, 89 checks, 0 failed (`offline_gate/dryrun_2026-11-06_A3.log`). `score-04` is the last attempt.
 `score-04` passed every gate through T_10 and then crashed in the scoring code at T_10: a banked pole there
 (L24N9826+) has no token of its own sign, which `m2.percentile` asserts never happens. It does not count, and by the
-head's rule M2 ends without a verdict. Spent: 1.957–2.042 GPU-h over four attempts.
+head's rule M2 ends without a verdict. Spent: 1.957–2.042 GPU-h over four attempts. The head then decided amendment A4
+(§3.8, 2026-11-06 05:35Z) and one last relaunch: a pole with no token of its sign at a point gets B = 0 (and ratio 0),
+ranks last and is not a matched-pole candidate. A scan of all 352 banked stats files at T_5–T_15 found 7 such entries
+(5 poles), 2 in layers the run scores (L07N640− at T_8, L24N9826+ at T_10). The dry run printed `M2_DRYRUN_OK`, 112
+checks, 0 failed (`offline_gate/dryrun_2026-11-06_A4.log`).
 
 Written 2026-11-05 by an Opus worker in worktree `interp_research-m2`, branch `m2` (from `clean-neurons` at
 `d604f8f13`). No model was run, no weights were downloaded, nothing was launched. Network reads: the 16 banked grid
@@ -42,7 +46,7 @@ Written 2026-11-05 by an Opus worker in worktree `interp_research-m2`, branch `m
 
 | field | value |
 |---|---|
-| status | **Ended without a verdict (2026-11-06).** Frozen at freeze 1 (the head reviewed the draft and chose the primary score, §2.3, before the tag), then at 1b, 1c, 1d and 1e. Four launches; none completed: three stopped on G-EX at a Blackwell-banked point, the fourth crashed in the scoring code at T_10 (an empty pole). No test record was opened. |
+| status | **Amended (A4) and re-frozen at 1f for one last launch, `score-05` (2026-11-06).** Frozen at freeze 1 (the head reviewed the draft and chose the primary score, §2.3, before the tag), then at 1b, 1c, 1d, 1e and 1f. Four launches; none completed: three stopped on G-EX at a Blackwell-banked point, the fourth crashed in the scoring code at T_10 (an empty pole). No test record was opened. |
 | freeze 1 | `m2-freeze-1`: this spec, `infra/pg/m2.py`, `infra/pg/m2_examples.py`, `infra/aws_pg/jobs/m2_score.py`, `infra/aws_pg/jobs/m2_dryrun.py`, `infra/aws_pg/steps/next_m2_score-01.json`, `studies/next/m2/births.json` (sha256 `fdca794b…`, registered as `m2_score.BIRTHS_SHA`). The offline gate must print `M2_DRYRUN_OK` first. Tagged by the executor on the head's instruction of 2026-11-05: annotated tag `m2-freeze-1` (tag object `4027440cbea0`) on commit `35ff9d7ce6f8c33853e95cc7a2208fa6ff9aa649`, made 2026-11-06T01:42:35Z. The dry run before it printed `M2_DRYRUN_OK`, 78 checks, 0 failed (`offline_gate/dryrun_2026-11-05_primary_B.log`). |
 | attempt `score-01` | 2026-11-06: launched on `m2-freeze-1`; K0 bit-identical; stopped at `t14_G_EX` (p99 0.2563 against 0.0444). **DOES NOT COUNT: gates.** No freeze 2, no verdict. Cause and record: `studies/next/m2/JOURNAL.md`, `studies/next/m2/diag/`. The head's decision on the gate: amendment A1 (§3.8). |
 | amendment A1 | 2026-11-05 (head's decision 20:15 CST), before freeze 1b: the statistic of K0, G-EX, G-TOPK and I-ID becomes \|a_new − a_bank\| / (0.05 + \|a_bank\|); the tolerance on its p99 is frozen on the banked T_14 device pair (0.021159 same device, 0.042318 across devices); the pass side across devices enters the offline gate; the headline lists H_B first. §3.8. |
@@ -57,6 +61,8 @@ Written 2026-11-05 by an Opus worker in worktree `interp_research-m2`, branch `m
 | amendment A3 | 2026-11-06 04:20Z (head's decision), before freeze 1e: at the points banked on the other device (T_7–T_14) G-EX is reported, not gated (the A2 statistic, the count of read entries above 0.038718 and their list, in `metrics.json` → `reports`); the job continues. G-EX at T_5, T_6, T_15 (same device), G-TOPK at every point, K0 and I-ID stay gates. The verdict carries the line "cross-device G-EX exceeded the A2 tolerance at points …". If any gate stops `score-04`, M2 stops for good. §3.8 "A3". |
 | freeze 1e | `m2-freeze-1e`: the files of freeze 1d with A3 applied. The dry run before it printed `M2_DRYRUN_OK`, 89 checks, 0 failed (`offline_gate/dryrun_2026-11-06_A3.log`). Annotated tag `m2-freeze-1e` (tag object `a75762d13b7f`) on commit `ae2a6a43f9c4bbe0e1dc3fe759fa9bed88b7a36f`, made 2026-11-06T04:20:35Z by the third executor on the head's instruction. |
 | attempt `score-04` (freeze 1e) | 2026-11-06, on `m2-freeze-1e`, `i-0cfccda25b48ab347` (g6e.2xlarge, us-east-1c), launched 04:27:51Z on try 3. Every gate passed and every failing input failed through T_10 (K0 bit-identical; I-ID bit-identical, 0 flips; G-TOPK at T_15–T_10 p99 0–0.0158). G-EX reported (A3): p99 0.0289 (T_14), 0.0519 (T_13), 0.0325 (T_12), 0.0640 (T_11), 0.0430 (T_10). **Crashed in the scoring code at T_10**: `m2.percentile` asserts every pole has a token of its sign, and L24N9826+ has none in the banked T_10 histogram (also L07N640− at T_8; `diag/score04_empty_poles.json`). **DOES NOT COUNT: incomplete.** No freeze 2, no verdict; no relaunch (the head's rule). 0.903–0.926 GPU-h. |
+| amendment A4 | 2026-11-06 05:35Z (head's decision), before freeze 1f: a pole with no token of its own sign at a point (empty histogram, max_abs 0) gets B = 0 and ratio = 0 there, ranks last and is not a matched-pole candidate; A unaffected; the count per point in `metrics.json` and the verdict. The offline gate scans all 352 banked stats and topk files at T_5–T_15 (`offline_gate/bank_scan.json`) and plants such a pole in the tiny world. §3.8 "A4". |
+| freeze 1f | `m2-freeze-1f`: the files of freeze 1e with A4 applied, and `studies/next/m2/offline_gate/bank_scan.py`. The dry run before it printed `M2_DRYRUN_OK`, 112 checks, 0 failed (`offline_gate/dryrun_2026-11-06_A4.log`). |
 | freeze 2 | `m2-freeze-2`: `studies/next/m2/thresholds.json`, written by `python -m infra.pg.m2 freeze` from the job's gates and the freeze half only, before the test half's records are opened. |
 | parents | `studies/next/09_PLAN.md` §3 card J9; `studies/next/06_CRITIC.md` M2 (lines 852–881) and line 929; `studies/next/10_RECOUNT2.md`; `studies/next/05_SCORING.md` line 126; `studies/next/03_IDEAS.md` N12; `studies/next/12_SHAPING_NOTE.md` §4 items 3–5 |
 | method | repo `CLAUDE.md`; the `research-spec` skill; the format of `07_PICKS/M1_SPEC.md` |
@@ -694,6 +700,113 @@ list above the tolerance; G-EX gated or reported by `m2.ex_is_gate`); `infra/aws
 `--type g6e.2xlarge,g6e.4xlarge`, `--budget-min 165`, the head's capacity rule. The banks are pulled to
 `studies/next/m2/banks/score-04/m2/`; freeze and verdict take `--banks studies/next/m2/banks/score-04`.
 
+**Amendment A4 (the head's decision of 2026-11-06 05:35Z, before freeze 1f).** Written by the fourth executor on branch
+`m2`. Every number below names its file.
+
+*Cause.* `score-04` (freeze 1e) passed every gate through T_10 and then crashed while scoring T_10: `m2.percentile`
+asserted that every pole of the layer has a token of its own sign in the banked histogram, and L24N9826+ has none
+there (`studies/next/m2/banks/score-04/job.log` lines 167–183; `studies/next/m2/diag/score04_empty_poles.json`).
+`m2.matched` made the same assumption (`max_abs > 0` over the layer). The offline gate never planted the case: the
+REAL section read the laptop banks of the 640 grid poles only, and the tiny world's random model has no such pole. The
+scan below found a third assumption of the same kind: such a pole's banked q999 is NaN (the harvest's
+`hist_quantile_edge` writes NaN for an empty histogram), so the exploratory ratio v / q999 would have been NaN and
+`m2.ranks` would have stopped on "a NaN score" right after.
+
+*The rule.*
+1. A pole with no token of its own sign in the banked harvest at a point (`m2.degenerate`: n_pole_tokens 0, so an
+   empty own-sign histogram, and max_abs 0) gets **B = 0** there. It ranks last under B; ties count against the
+   carrier, as registered. **A** is unaffected: its banked top-50 slots are empty (`tok` −1), so its overlap is 0.
+2. Such a pole is **not a candidate of the matched-pole floor set**: it has no log max_abs, so it cannot be "nearest in
+   log max_abs". The other candidates keep the freeze-1e order (`m2.matched`).
+3. The ratio score gets **ratio = 0** for such a pole (its q999 is NaN), the same reading as B (item 3 of the head's
+   decision: an assumption the scan contradicts, fixed under A4).
+4. The job writes the count and the ids of such poles in the layers each point scores (`metrics.json` → `points` →
+   `tNN` → `n_degenerate_poles`, `degenerate_poles`). The verdict carries them (`verdict_m2.json` →
+   `degenerate_poles`, §5 step 9c). Never a reason for DOES NOT COUNT.
+5. Fail loud for anything else: a pole whose histogram is empty while max_abs > 0, or the reverse, stops the job
+   (`m2.degenerate`); a carrier with no token of its sign at its pre point stops it; so does a layer with fewer than
+   K_MATCH candidates (`m2.matched`).
+
+*The scan of the banks* (`studies/next/m2/offline_gate/bank_scan.py`, output `bank_scan.json` sha256 `8f0a41ba…`, log
+`bank_scan.log`; 2026-11-06 05:37–05:40Z). All 32 layers at all 11 points T_5–T_15: 352 stats files and 352 topk files
+on S3, read by 2,112 byte-range or list calls. It read only the small members of each stats file (max_abs, hist_edges,
+n_pole_tokens, q999, density) and the .npy headers of the large members (stats `hist`; topk `tok`, `a`). Positive
+control: its max_abs and q999 for the 640 grid poles equal the laptop bank (`arrays.npz`, registered sha256) at all 11
+points, 640 of 640, max difference 0; against the neighbouring point's laptop values max_abs matches 0 of 640 and q999
+0 to 40 of 640 (q999 is a bin edge), so a wrong file or a wrong index would show.
+
+| point | poles with no token of their sign, all 32 layers | in the layers the point scores (the job's expected count) |
+|---|---|---|
+| T_15, T_14, T_13, T_12, T_11 | 0 | 0 |
+| T_10 | 1: L24N9826+ | **1**: L24N9826+ (layer 24 is scored; the crash) |
+| T_9 | 2: L07N640−, L19N726+ | 0 (layers 7 and 19 are not scored at T_9) |
+| T_8 | 2: L07N640−, L31N3935− | **1**: L07N640− (layer 7 is scored) |
+| T_7 | 2: L08N8160−, L31N3935− | 0 (layers 8 and 31 are not scored at T_7) |
+| T_6, T_5 | 0 | 0 |
+
+Every one of the 7 has n_pole_tokens 0, max_abs 0, q999 NaN and density 0; in every file the empty and the max_abs-0
+poles coincide. Every other pole has q999 finite and positive and max_abs finite. No scored unit's own pole (carrier
+or twin) is among them at any point it is scored; the fewest candidates in any scored layer is 22,013 (K_MATCH 100). So
+the rule touches 2 poles at 2 points of the run, both competitors, and changes nothing at T_11–T_15.
+
+*Every assertion in the scoring path* (`grep -n assert` in `infra/pg/m2.py` and `infra/aws_pg/jobs/m2_score.py`; no
+`raise` in either file). The banked quantity each assumes, and whether the scan now checks it against the banks:
+
+| where (line) | assertion | banked quantity it assumes | checked against the banks |
+|---|---|---|---|
+| `m2.percentile` (freeze 1e, line 346) | every pole has a token of its sign | `stats/hist` sums > 0 | **contradicted** (2 scored poles); replaced by rule 1 |
+| `m2.matched` (freeze 1e, line 387) | max_abs > 0 over the layer | `stats/max_abs` | **contradicted**; replaced by rule 2 |
+| `m2.ranks` 396 | no NaN score | `stats/q999` finite (ratio), `max_abs`, `density` finite | **contradicted** for q999 on the same poles; rule 3; the scan shows q999 finite and > 0 on every other pole |
+| `m2.degenerate` 354 (new) | empty histogram ⇔ max_abs 0 | `n_pole_tokens`, `max_abs` | yes: they coincide in all 352 files |
+| `m2.matched` 407 (new) | the carrier has a token of its sign at its pre point | `max_abs` of the carrier | yes: no scored unit's own pole is degenerate at a point where it is scored (`bank_scan.json` → `points` → `units_whose_own_pole_is_degenerate`, empty at all 11) |
+| `m2.matched` 410 (new) | ≥ K_MATCH candidates | `max_abs` | yes: at least 22,013 |
+| `m2.scores` 383 | a has one column per neuron of the topk file | `topk/tok` shape [11008, 2, 50] | yes: headers of all 352 topk files |
+| `m2_score.layer_files` 131 | `hist.sum(-1)` = `n_pole_tokens` | `stats/hist` | not by the scan (needs the large member); true by construction (`neurons_harvest.finalize_layer` writes n_pole_tokens = hist.sum(-1)); the job asserts it at load; it held for every layer loaded at T_15–T_10 in score-04 |
+| `m2.values_gate` 481 | something compared | `exemplar_a` (laptop) at each point | yes, in REAL: at all 11 points the read subset is non-empty on the bank's side (5 to 2,295 entries) and on the failing side |
+| `m2_score.Run.gate` 80, 81 | gates pass; failing inputs fail | the gates' banks | the gates themselves (§4) |
+| `m2_score` 261, 374, 434, 436; `m2.parse_pole` 185 | plan order, I-ID's T_14 birth records, registry, CUDA, pole-id format | none (plan and environment) | not banked; the dry run runs each path |
+| `m2.py` 219–293, 529–759 | sha256 of the laptop banks, dating rule, Wilson n > 0, freeze and verdict refusals | laptop banks and records | the REAL and VERDICT sections (unchanged) |
+
+Implicit assumptions without an assert, now checked by the scan: every stats file holds the six members the job loads
+(`hist`, `hist_edges`, `q999`, `max_abs`, `density`, `n_pole_tokens`) and every topk file `tok` and `a`; shapes
+[11008, 2] and [11008, 2, 400]; `hist_edges` equals the constants `percentile` uses (10^linspace(−6, 4, 401) as
+float32), 352 of 352. Not checked: that the banked top-50 `a` is finite where `tok` ≥ 0 (needs the large member); a
+NaN there would make G-TOPK's p99 NaN, and the gate fails loud.
+
+*What the dry run shows* (`offline_gate/dryrun_2026-11-06_A4.log`, values `dryrun_2026-11-06_A4_summary.json`): 112
+checks, 0 failed (the 89 of freeze 1e and 23 new).
+- REAL: the scan's facts above (8 checks) and the non-empty G-EX subset at all 11 points.
+- SCORE: a degenerate pole with v = 1.5 gets B = 0 (0.618 without the rule), ratio 0, A 0, rank 6 of 6; the other
+  poles' A, B and ratio are unchanged; `matched` drops a max_abs-0 pole and keeps the freeze-1e order for the rest;
+  each new assertion stops on its planted input.
+- JOB: in the tiny world the matched pole nearest the carrier L00N40+ in log max_abs, L00N82− (B 0.2545, rank 109 of
+  192), is planted at T_13 as the harvest writes a pole with no token of its sign. The job completes, every gate passes
+  and every failing input fails; `metrics.json` lists L00N82− at T_13 and nothing elsewhere; its B and ratio are 0,
+  rank 192 of 192 under both; it leaves the matched set and the other 99 keep their order; the forward is identical
+  and every other pole's A, B and ratio are unchanged; the carrier's ranks (B 42, A 192) are unchanged.
+- FAIL: an empty histogram with max_abs > 0 stops the job ("1 poles whose histogram and max_abs disagree"); the carrier
+  planted the same way at its pre point stops it ("the carrier has no token of its sign").
+- The failing input of the whole fix: the same planted world on the freeze-1e code crashes as score-04 did,
+  `AssertionError: a pole with no token of its sign` at `m2.py` line 346 via `m2_score.py` line 334
+  (`offline_gate/a4_planted_on_freeze_1e.log`).
+
+*The blind protocol.* From `score-01` to `score-04` the executors read only `metrics.json`, `STATUS`,
+`pipeline_status.json`, `heartbeat.jsonl`, `dmon.log`, `job.log` (once, after the end), the diagnostics in
+`studies/next/m2/diag/` and, for the banked grid harvest, the small members and .npy headers named above. Their rank
+files, raw-example files and vectors stay unopened on S3. A4 was written without them.
+
+*Files changed* (from `m2-freeze-1e`): `infra/pg/m2.py` (`degenerate`; `percentile` returns 0 for an empty histogram;
+`scores` ratio 0 for a degenerate pole; `matched` excludes max_abs-0 poles; `degenerate_counts` and the verdict's
+`degenerate_poles`); `infra/aws_pg/jobs/m2_score.py` (the per-point count and ids); `infra/aws_pg/jobs/m2_dryrun.py`
+(`--scan`, the A4 checks, `plant_degenerate`, `a4_job`); new `studies/next/m2/offline_gate/bank_scan.py`. `births.json`,
+the 17 inputs and the step list are unchanged.
+
+*Launch.* `score-05` on `m2-freeze-1f`, the fresh prefix `results/next_m2/score-05/`, the same 17 inputs and step list,
+`--type g6e.2xlarge,g6e.4xlarge`, `--budget-min 165`, the head's capacity rule (every 180 s for six tries, then every
+600 s until two hours after the first; `VcpuLimitExceeded` retried the same way). The banks are pulled to
+`studies/next/m2/banks/score-05/m2/`; freeze and verdict take `--banks studies/next/m2/banks/score-05`. On a failure:
+`job.log` once, the cause banked, no relaunch.
+
 ---
 
 ## 4. Gates
@@ -742,6 +855,8 @@ again (`m2.gates_ok`).
 9b. (A3) The line "cross-device G-EX exceeded the A2 tolerance at points …" from the job's `reports`
     (`m2.cross_device_gex`), with each reported point's p99, max and count above the tolerance. It is never a reason for
     DOES NOT COUNT; the result document states it as a limitation.
+9c. (A4) The line "poles with no token of their sign in the scored layers …" from the job's `points`
+    (`m2.degenerate_counts`), with the count and the ids per point. Never a reason for DOES NOT COUNT.
 10. Headline: DOES NOT COUNT (reasons), or "DOES NOT COUNT until inspected (ABOVE_CEILING)", or
     `H_B …; H_sel_B …; H_A …; H_AB …` (the order of A1 item 3, cosmetic; freeze 1 listed H_A first). Every value is
     written to `verdict_m2.json` whatever the headline.
@@ -853,8 +968,11 @@ cd /Users/abaybektursun/projects/interp_research-m2
 aws s3 cp s3://pg-lineage-769063704696/results/neurons/w3/grid/1c/out/t14_step1000000/poles/exemplar_a.npz \
     $SP/m2b/s3_1c/exemplar_a.npz --profile fuelos --region us-east-1          # A1: the T_14 L40S repeat, 221 KB
 PYTHONPATH=. $SP/m1_venv/bin/python -m infra.aws_pg.jobs.m2_dryrun --bank /Users/abaybektursun/projects/interp_research_banks/neurons \
-    --hf $SP/m2/hf --births studies/next/m2/births.json --repeat $SP/m2b/s3_1c/exemplar_a.npz --out $SP/m2b/dry
+    --hf $SP/m2/hf --births studies/next/m2/births.json --repeat $SP/m2b/s3_1c/exemplar_a.npz \
+    --scan studies/next/m2/offline_gate/bank_scan.json --out $SP/m2b/dry                    # --scan: A4
 ```
+A4: `bank_scan.json` is written by `PYTHONPATH=. $SP/m1_venv/bin/python studies/next/m2/offline_gate/bank_scan.py --bank
+$BANK --births studies/next/m2/births.json --out studies/next/m2/offline_gate/bank_scan.json` (byte-range reads on S3).
 It must end with `M2_DRYRUN_OK`. The record is `M2_OFFLINE_GATE.md`.
 
 ### 9.4 S3 layout
@@ -1039,6 +1157,7 @@ Row order: B first, then the boundary H_sel_B, then the reference A (head's deci
 | birth-point precision, A and B | measured | | |
 | exploratory: ratio, max_abs, density, column norm | job-free ones near chance by the pole draw | | |
 | cross-device G-EX at T_7–T_14 (A3, reported; `verdict_m2.json` → `cross_device_gex`) | the A2 statistic against 0.038718; score-02 and score-03 exceeded it at T_13 | | |
+| poles with no token of their sign in the scored layers (A4; `verdict_m2.json` → `degenerate_poles`) | the bank scan: T_8 1 (L07N640−), T_10 1 (L24N9826+), 0 elsewhere | | |
 | GPU-h | 1.56–1.72 projected; ceiling 3.0, lifted 2026-11-05 21:42 CST (§9.6) | | |
 
 ## 13. References

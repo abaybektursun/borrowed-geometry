@@ -24,6 +24,9 @@ Per checkpoint t, in the plan's order T_15, T_14, ..., T_5 (`m2.plan`):
      At a same-device point it stays a gate. G-TOPK stays a gate everywhere.
   6. Records: `m2.scores` and `m2.record` for every (unit, role) at t, appended to out/m2/ranks_freeze.jsonl or
      out/m2/ranks_test.jsonl by the unit's half; the activations to out/m2/vectors/tNN/<unit>_<role>.npz.
+     Amendment A4: a pole with no token of its sign in the banked layer files at t (`m2.degenerate`) gets B = 0 and
+     ratio = 0 and is not a matched-pole candidate; metrics.json -> points -> tNN lists them (n_degenerate_poles,
+     degenerate_poles) for the layers t scores.
   7. At T_13 (`m2.IDENTITY_T`), I-ID: the pre-role windows again in reversed order; the activations must agree with
      the first pass at the same-device tolerance and no carrier may change its top-10 membership under B; failing
      input: the same births' birth-role activations at T_14.
@@ -276,6 +279,8 @@ def run(a, reg: dict, out: pathlib.Path):
         t_fix = time.time()
         layers = sorted({lyr for w in p["need"].values() for lyr, _, _ in w})
         files = layer_files(a.grid, t, layers, reg)
+        deg = [m2.pole_id(lyr, int(i), int(s)) for lyr in layers for i, s in np.argwhere(m2.degenerate(files[lyr][1]))]
+        pt["n_degenerate_poles"], pt["degenerate_poles"] = len(deg), deg      # A4: B = 0, ratio = 0, not matched
         local, pt["download"] = download(reg["points"][t][2], reg["points"][t][3])
         R.gate(f"t{t:02d}_G_REV", pt["download"].pop("G_REV"))
         cfg = json.loads((local / "config.json").read_text())

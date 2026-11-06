@@ -86,6 +86,12 @@ TOL = {"same": {"p99": CTRL_P99}, "cross": {"p99": 2 * CTRL_P99_X},
 # entries above TOL["ex_cross"] and their list, and continues. At the same-device points (T_5, T_6, T_15) G-EX stays a
 # gate. The deviation between the Blackwell bank and an L40S forward varies by checkpoint (T_13's tail is twice T_14's
 # with the same median), so no tolerance frozen on the one T_14 pair bounds the other Blackwell points.
+# Amendment A4 (head's decision 2026-11-06 05:35Z, before freeze 1f; M2_SPEC.md §3.8 "A4"): a pole with no token of its
+# own sign in the banked harvest at a point (n_pole_tokens 0, an empty histogram, and max_abs 0; `degenerate`) gets
+# B = 0 and ratio = 0 there, so it ranks last (ties count against the carrier, as registered), and it is not a
+# candidate of the matched-pole floor set. A is unaffected (its banked top-50 slots are empty). score-04 crashed on
+# such a pole (L24N9826+ at T_10). Anything else unexpected still stops the job: a pole whose histogram and max_abs
+# disagree, a carrier with no token of its sign at its pre point, fewer than K_MATCH candidates.
 REPEAT_T14 = {"s3": "results/neurons/w3/grid/1c/out/t14_step1000000/poles/exemplar_a.npz",
               "sha256": "e9cdf8658615bc7a6e2d03d0b5c3e67e0237a40d048c83ac5e569e603ac7e771"}
 SCORES = ["A", "B", "ratio", "maxabs", "density", "colnorm"]
@@ -339,11 +345,21 @@ def plan(births: list) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------------- scores
+def degenerate(stats: dict) -> np.ndarray:
+    """A4: [N, 2] True for a pole with no token of its own sign in the banked harvest at this point. The harvest counts
+    every a != 0 in both the histogram and the top-K, so an empty histogram (n_pole_tokens 0) and max_abs 0 must
+    coincide; a pole with one and not the other stops the job."""
+    empty = np.asarray(stats["n_pole_tokens"]) == 0
+    dead = ~(np.asarray(stats["max_abs"]) > 0)
+    assert (empty == dead).all(), f"{int((empty != dead).sum())} poles whose histogram and max_abs disagree"
+    return empty
+
+
 def percentile(v: np.ndarray, hist: np.ndarray, edges: np.ndarray) -> np.ndarray:
     """Fraction of each pole's own-sign tokens with |a| below v: v [N, 2], hist [N, 2, 400] (counts of |a| per pole and
-    sign, a == 0 dropped), edges [401]. Bins below v's bin count whole; v's own bin counts the log-linear share below v."""
+    sign, a == 0 dropped), edges [401]. Bins below v's bin count whole; v's own bin counts the log-linear share below v.
+    0 when v = 0, and (A4) 0 for a pole with an empty histogram (no token of its sign at this point)."""
     n = hist.sum(-1).astype(np.float64)
-    assert (n > 0).all(), "a pole with no token of its sign"
     lv = np.log10(np.where(v > 0, v, 1.0))
     b = np.clip(np.floor((lv - HIST_LO) * HIST_B / (HIST_HI - HIST_LO)), 0, HIST_B - 1).astype(np.int64)
     cum = np.concatenate([np.zeros(hist.shape[:-1] + (1,)), np.cumsum(hist, -1, dtype=np.float64)], -1)
@@ -351,7 +367,7 @@ def percentile(v: np.ndarray, hist: np.ndarray, edges: np.ndarray) -> np.ndarray
     inbin = np.take_along_axis(hist, b[..., None], -1)[..., 0].astype(np.float64)
     le = np.log10(edges.astype(np.float64))
     frac = np.clip((lv - le[b]) / (le[b + 1] - le[b]), 0.0, 1.0)
-    return np.where(v > 0, (below + frac * inbin) / n, 0.0)
+    return np.where((v > 0) & (n > 0), (below + frac * inbin) / np.maximum(n, 1.0), 0.0)
 
 
 def median_a_plus(a: np.ndarray) -> np.ndarray:
@@ -362,12 +378,14 @@ def median_a_plus(a: np.ndarray) -> np.ndarray:
 
 def scores(a: np.ndarray, topk_tok: np.ndarray, stats: dict, colnorm: np.ndarray, tok: list) -> dict:
     """Every score [N, 2] for one unit at one checkpoint. a [m, N]; topk_tok [N, 2, 50]; stats: hist, hist_edges, q999,
-    max_abs, density of the layer at that checkpoint; colnorm [N]; tok = the unit's m exemplar positions."""
+    max_abs, density, n_pole_tokens of the layer at that checkpoint; colnorm [N]; tok = the unit's m exemplar positions.
+    A4: a degenerate pole (no token of its sign; its banked q999 is NaN) gets B = 0 and ratio = 0."""
     assert a.shape == (len(tok), topk_tok.shape[0]), (a.shape, len(tok))
+    deg = degenerate(stats)
     v = median_a_plus(a)
     return {"A": np.isin(topk_tok, np.asarray(tok, np.int64)).sum(-1).astype(np.float64),
             "B": percentile(v, stats["hist"], stats["hist_edges"]),
-            "ratio": v / stats["q999"].astype(np.float64),
+            "ratio": np.divide(v, stats["q999"].astype(np.float64), out=np.zeros_like(v), where=~deg),
             "maxabs": stats["max_abs"].astype(np.float64),
             "density": stats["density"].astype(np.float64),
             "colnorm": np.repeat(colnorm.astype(np.float64)[:, None], 2, 1)}
@@ -383,10 +401,15 @@ def ranks(score: np.ndarray) -> np.ndarray:
 
 def matched(max_abs: np.ndarray, n: int, s: int, k: int = K_MATCH) -> list:
     """The k poles of the layer nearest the carrier in log max_abs at the scoring checkpoint, the carrier's neuron
-    (both poles) excluded; stable order."""
-    assert (max_abs > 0).all(), "a dead pole"
-    d = np.abs(np.log(max_abs.astype(np.float64)) - np.log(float(max_abs[n, s])))
-    d[n, :] = np.inf
+    (both poles) excluded; stable order. A4: a pole with max_abs 0 (no token of its sign) is not a candidate; the
+    carrier must have a token of its sign, and the layer at least k candidates."""
+    ma = max_abs.astype(np.float64)
+    assert ma[n, s] > 0, "the carrier has no token of its sign at the scoring checkpoint"
+    ok = ma > 0
+    ok[n, :] = False
+    assert ok.sum() >= k, f"{int(ok.sum())} candidate poles < {k}"
+    d = np.full(ma.shape, np.inf)
+    d[ok] = np.abs(np.log(ma[ok]) - np.log(ma[n, s]))
     idx = np.argsort(d.ravel(), kind="stable")[:k]
     return [[int(i // 2), int(i % 2)] for i in idx]
 
@@ -492,6 +515,13 @@ def cross_device_gex(job_metrics: dict) -> dict:
                     (", ".join(f"T_{t}" for t in over) if over else "none") +
                     f" (of {len(rep)} reported; tolerance {TOL['ex_cross']['p99']:.6f} on |a_bank| >= {EX_ABS_MIN})",
             "points_over": over, "points": pts}
+
+
+def degenerate_counts(job_metrics: dict) -> dict:
+    """A4: the poles with no token of their sign in the layers each point scored (the job's metrics.json -> points)."""
+    pts = {t: {"n": p["n_degenerate_poles"], "poles": p["degenerate_poles"]} for t, p in job_metrics["points"].items()}
+    return {"line": "poles with no token of their sign in the scored layers (B = 0, ratio = 0, not matched): " +
+                    ", ".join(f"T_{t} {v['n']}" for t, v in pts.items()), "points": pts}
 
 
 # ----------------------------------------------------------------------------------------------------- statistics
@@ -661,6 +691,7 @@ def verdict(banks, th: dict) -> dict:
                                        **pr})
     v["exploratory"] = {sc: s[f"pre_{sc}"] for sc in SCORES if sc not in (PRIMARY, REFERENCE)}
     v["cross_device_gex"] = cross_device_gex(jm)             # A3: reported, never a reason
+    v["degenerate_poles"] = degenerate_counts(jm)            # A4: reported, never a reason
     if reasons:
         v["headline"] = "DOES NOT COUNT: " + "; ".join(reasons)
     elif any(v["labels"][f"H_{sc}"]["label"] == "ABOVE_CEILING" for sc in (PRIMARY, REFERENCE)):
@@ -732,6 +763,7 @@ def main(argv=None):
         pathlib.Path(a.out).write_text(json.dumps(v, indent=1))
         print(v["headline"])
         print(v["cross_device_gex"]["line"])
+        print(v["degenerate_poles"]["line"])
 
 
 if __name__ == "__main__":
