@@ -2,9 +2,11 @@
 # N13 image gate: runs INSIDE the built image (build_image.sh GATE=n13, before the push). Inputs at /gate_in:
 # expected_freeze.txt (studies/next/n13/r0/s2setup-07/setup/pip_freeze_n13.txt, the venv that ran on AWS) and the
 # offline gate's small files (n13_gate_hf/, mathtask_olmes/olmes/, mathtask_wandb/). N13_MODELS = the baked repo@commit list.
+# CODE = the code tree the offline gate runs (default /app, the image's code layer; launch_preflight.sh mounts the current commit).
 # Prints N13_IMAGE_GATE_OK only when every check holds. Fail-loud: set -e, no fallback.
 set -euo pipefail
 V=/opt/n13/bin/python
+CODE="${CODE:-/app}"
 
 echo "-- 1. the n13 venv holds exactly the AWS freeze"
 $V -m pip freeze > /tmp/freeze_image.txt
@@ -35,10 +37,10 @@ done
 echo "-- 5. the N13 offline gate under the venv's interpreter (matplotlib, for figure_n13 only, in an overlay dir)"
 $V -m pip install -q --no-deps --target /tmp/gate_extra matplotlib==3.11.2 contourpy==1.4.0 cycler==0.12.1 \
   fonttools==4.68.0 kiwisolver==1.5.1 pyparsing==3.3.3 python-dateutil==4.0.0
-cd /app
+cd "$CODE"
 # the dry run exits 1 on any failed check; its record (evidence/checks.json) is judged below, so its exit code is not
 set +e
-PYTHONPATH=/app:/tmp/gate_extra $V -m infra.aws_pg.jobs.n13_dryrun --out /tmp/n13_dry --hf /gate_in/n13_gate_hf \
+PYTHONPATH="$CODE:/tmp/gate_extra" $V -m infra.aws_pg.jobs.n13_dryrun --out /tmp/n13_dry --hf /gate_in/n13_gate_hf \
   --olmes /gate_in/mathtask_olmes/olmes --wandb /gate_in/mathtask_wandb \
   --task-doc studies/next/07_PICKS/N13_MATH_TASK.md > /tmp/n13_dry.log 2>&1
 set -e

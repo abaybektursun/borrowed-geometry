@@ -1,7 +1,8 @@
 """One Vast cell = one N13 launch: infra.aws_pg.jobs.pipeline on a steps.json, with the AWS lane's out/ layout and S3 prefix.
 
 Manifest cell: {"id": "n13", "module": "infra.vast.cells.n13_pipeline", "attempt": "s2smoke-01v",
-                "steps_s3": "s3://pg-lineage-769063704696/results/next_n13/s2smoke-01v/steps.json", "budget_min": 60}
+                "steps_s3": "s3://pg-lineage-769063704696/results/next_n13/s2smoke-01v/steps.json", "budget_min": 60,
+                "upload_probe_gb": 1}   (written by infra/vast/n13_manifest.py; upload_probe_gb > 0 times an S3 upload first)
 
 It does on the box what infra/aws_pg/run_job.sh does on EC2, so the laptop reads a Vast attempt exactly as an AWS one:
   out dir /work/out (the steps name /work/out/setup and /work/out/r1_rank), cwd = the code root;
@@ -58,6 +59,17 @@ def run(cell, out_dir):
     env.update({"HF_HOME": HF, "HF_HUB_CACHE": f"{HF}/hub", "HF_HUB_OFFLINE": "1", "PYTHONUNBUFFERED": "1",
                 "PYTHONPATH": "/app", "TORCHINDUCTOR_CACHE_DIR": "/work/jit", "PG_S3_PREFIX": f"results/next_n13/{attempt}"})
     rec = {"attempt": attempt, "s3": s3, "steps_s3": cell["steps_s3"], "budget_min": cell["budget_min"], "started_utc": utc()}
+    if cell.get("upload_probe_gb"):
+        # the lane's reliability check: an S3 upload of N GB from this host, timed, into the lane's own prefix (not the attempt's)
+        n = int(cell["upload_probe_gb"])
+        subprocess.run(["head", "-c", str(n << 30), "/dev/urandom"], stdout=open("/workspace/upload_probe.bin", "wb"), check=True)
+        dst = f"{os.environ['S3_BASE']}/{os.environ['PROGRAM']}_{os.environ['RENTAL']}/upload_probe.bin"
+        t0 = time.time()
+        subprocess.run(["aws", "s3", "cp", "/workspace/upload_probe.bin", dst, "--only-show-errors"], check=True)
+        dt = time.time() - t0
+        rec["upload_probe"] = {"bytes": n << 30, "seconds": round(dt, 2), "MB_per_s": round((n << 30) / 1e6 / dt, 1), "dst": dst}
+        os.remove("/workspace/upload_probe.bin")
+        print(f"[n13_pipeline] upload probe: {rec['upload_probe']}", flush=True)
     print(f"[n13_pipeline] {attempt}: out {OUT} -> {s3}/out/", flush=True)
 
     dmon = subprocess.Popen(["nvidia-smi", "dmon", "-s", "u", "-d", "30"], stdout=open(f"{OUT}/dmon.log", "w"),

@@ -20,7 +20,7 @@ TIER="${TIER:-3}"
 SHA=$(git -C "$ROOT" rev-parse --short HEAD)
 DIRTY=$(git -C "$ROOT" status --porcelain -- infra | head -1)
 [ -z "$DIRTY" ] || { echo "BLOCKED: infra/ has uncommitted changes — preflight stamps a SHA, so commit first"; exit 3; }
-git -C "$ROOT" archive --format=tar.gz HEAD infra > "/tmp/repo_${SHA}.tar.gz"
+git -C "$ROOT" archive --format=tar.gz HEAD infra ${CODE_PATHS:-} > "/tmp/repo_${SHA}.tar.gz"
 "${AWS[@]}" s3 cp "/tmp/repo_${SHA}.tar.gz" "$S3_CODE/repo_${SHA}.tar.gz" >/dev/null
 
 AKID=$(aws configure get aws_access_key_id --profile fuelos)
@@ -68,6 +68,16 @@ cd infra/vast
 # the real image may be one of ours (N13: shackleton:n13-v1 in ECR): log in before preflight pulls BASE
 aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 769063704696.dkr.ecr.us-east-1.amazonaws.com
 PF_SHA=$SHA BASE="$BASE" TIER=$TIER bash preflight.sh && STATUS=pass || STATUS=fail
+# N13 (N13_GATE_S3 set, BASE = the n13 image): the image gate (infra/vast/n13_gate.sh) on THIS commit's code, mounted over the
+# image's code layer: the venv's freeze against the AWS freeze, Python.h, the baked revisions, the N13 offline gate.
+if [ -n "${N13_GATE_S3:-}" ] && [ "\$STATUS" = pass ]; then
+  mkdir -p /gate_in && aws s3 sync "${N13_GATE_S3:-}" /gate_in --only-show-errors
+  cp /pf/${N13_FREEZE:-} /gate_in/expected_freeze.txt
+  docker run --rm -v /pf:/code -v /gate_in:/gate_in:ro -e CODE=/code -e N13_MODELS="${N13_MODELS:-}" --entrypoint bash "$BASE" \
+    /code/infra/vast/n13_gate.sh > /var/log/n13_gate.log 2>&1 || STATUS=fail
+  grep -q '^N13_IMAGE_GATE_OK' /var/log/n13_gate.log || STATUS=fail
+  aws s3 cp /var/log/n13_gate.log "$S3_CODE/preflight_logs/${SHA}_n13_gate.log"
+fi
 if [ "\$STATUS" = pass ]; then aws s3 cp .preflight_pass "$S3_CODE/preflight_logs/${SHA}.pass"; fi
 aws s3 cp /var/log/amundsen_preflight.log "$S3_CODE/preflight_logs/${SHA}_\$STATUS.log"
 shutdown -h now
