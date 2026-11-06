@@ -24,9 +24,9 @@ unrun.** S4 running: `s4armsA2-01` (7 arms); `s4armsA1-01`, `s4armsB1-01`, `s4ar
   32 vCPU, shared with the user's other agent (16 in use there); three S4 launches at a time is accepted by the head, and the fourth
   launches when a slot frees. Operations: `infra/aws_pg/operations/2026-11-06_next_n13_s4.md`.
 - Blind protocol (§9.5): during S4 the executor reads samples and `metrics.json` status fields, not accuracies or arm comparisons.
-- Open with the head: the n13 pip freeze of `s4armsA2-01` differs from S3's in three unpinned packages (click, jiter, typer); the
-  executor asked whether to leave it or pin. Until the head decides, each arm's engine block and library versions are compared
-  with S3's at engine load (`engine_check.py`) and any difference is reported.
+- The head (received 18:35Z; `N13_SPEC.md` §9.4 S4 head's note): the n13 pip freeze of `s4armsA2-01` differs from S3's in three
+  unpinned packages (click, jiter, typer) and stays as it is. Every arm's engine block and library versions are compared with
+  S3's as it lands (`engine_check.py`); any difference stops that arm and is reported to the head.
 - Banking: each finished step is copied from S3 and its record written to `studies/next/n13/s4/<prefix>/<step>/` (`arm_record.json`:
   gates, G-COMPLETE recount, mask, DARE counts, rndE energy passes and `c_built`, hashes against R1 stage 6, cap hits, lengths, no
   accuracy). Files of 1 MB or more stay on S3 and are named with sha256 in `on_s3.json`.
@@ -160,6 +160,6 @@ After the last S4 step: S5 (`verdict_n13.py` once on one banks tree holding ever
 - Launch loops: `$SP/s4launch/launch_s4c.sh <prefix> <budget min> $SP/s4launch/<prefix>.log <next try number>` ($SP is this session's
   scratchpad); the logs in `$SP/s4launch/` hold every try. Budgets: A1, A2, B1 2146; B2 1762.
 - Watch: `python3 -I $SP/s4launch/watch_s4.py <log> <max polls> <prefix> <instance id>`.
-- The tools are also in `studies/next/n13/s4/tools/`. Engine check at each engine load: `python3 -I $SP/s4tools/engine_check.py <prefix> <step>` (the executor's own check; any difference is reported to the head, which decides).
+- The tools are also in `studies/next/n13/s4/tools/`. Engine check at each engine load: `python3 -I $SP/s4tools/engine_check.py <prefix> <step>` (the head's rule: any difference stops that arm and is reported to the head).
 - Bank: `python3 -I $SP/s4tools/bank_s4.py <prefix> <step>`; record: `PYTHONPATH=<worktree> $SP/n13_venv/bin/python
   $SP/s4tools/arm_record.py <prefix> <step>`.
