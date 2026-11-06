@@ -160,3 +160,11 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   B1 and B2 wait for G-family vCPU (quota 32, shared with the user's other agent); three S4 launches at a time is accepted by the head.
   J_floor(1 %) = 0.642 < 0.9, so `topF_k1` runs (weight-only, from R1). Blind protocol in force: status fields and samples only. Open:
   A1, B1, B2 launches; the first finished `samples.jsonl` of each instance.
+- 2026-11-06 18:27Z. `s4armsA2-01` setup done; G-GRADER and G-TEMPLATE pass. Its n13 pip freeze is not S3's: click 8.5.1, jiter 0.19.0,
+  typer 0.28.0 (S3: 8.5.0, 0.18.0, 0.27.3); vLLM, torch, triton, transformers, tokenizers, numpy and math-verify are equal. Only vLLM
+  and math-verify are pinned. Recorded and sent to the head; no registered rule reads it. Open: the head's decision; each arm's engine
+  block against S3's.
+- 2026-11-06 18:33Z. The head left the three packages as they are and set an S4 rule: each arm's engine block and its launch's vllm,
+  torch, triton, transformers and tokenizers versions are compared with S3's at engine load; any difference is a stop (dated note in
+  `N13_SPEC.md` §9.4 S4, not an amendment). `dare_k1` (P1) built bit for bit as at R1 stage 6 (355 of 355 tensors), DARE kept count
+  −0.27 sd; its engine block and libraries equal S3's. Generation runs. Open: A1, B1, B2 launches; `dare_k1`'s samples.

@@ -962,6 +962,17 @@ Instance A has 14 steps; instance B has 12, or 13 with the conditional arm. Whil
 `samples.jsonl` of each instance and records the three answers of S2 in the journal. This does not change any
 rule.
 
+> **Note, 2026-11-06 (the head; recorded by the tenth N13 executor; not an amendment: no rule changes).** S4 runs in the four launches
+> of A28 from commit `9cf5e73c6` (code of `n13-freeze-2`). The n13 environment of `s4armsA2-01` differs from S3's in three transitive
+> packages that `n13_setup` does not pin: click 8.5.0 → 8.5.1, jiter 0.18.0 → 0.19.0, typer 0.27.3 → 0.28.0. The other three launches
+> may install the same. The head left it as is: pinning the full S3 environment now would make the later launches run a different code
+> commit than `s4armsA2-01`, and the three packages are not on the LLMEngine generation path. The head's rule for S4: every arm's
+> engine block (vllm, `max_num_seqs`, `max_num_batched_tokens`, `num_gpu_blocks`, attention backend, sampler environment, and every
+> `engine_args` key but the weights path) and its launch's vllm, torch, triton, transformers and tokenizers versions are compared
+> with S3's as the arm's engine loads; any difference is a stop and a report to the head. Each comparison is in
+> `studies/next/n13/s4/<launch>/<arm>/engine_check.json`; the instrument flags a planted difference (`num_gpu_blocks` 12,816, seed 1,
+> torch 2.13.1) and passes the S3 identity pair (`zero` against `base`). Operations: `infra/aws_pg/operations/2026-11-06_next_n13_s4.md`.
+
 **S5 — unblind once, close (laptop).** Run `verdict_n13.py` once on the complete banks (or on the banks at the
 stop rule, with parked arms listed). Run `figure_n13.py`, `samples_coverage.py`. Write the claims record and
 the registry. Then an independent reader, a model other than the executor (repo Provenance rule 3), recounts

@@ -157,5 +157,6 @@ After the last S4 step: S5 (`verdict_n13.py` once on one banks tree holding ever
 - Launch loops: `$SP/s4launch/launch_s4c.sh <prefix> <budget min> $SP/s4launch/<prefix>.log <next try number>` ($SP is this session's
   scratchpad); the logs in `$SP/s4launch/` hold every try. Budgets: A1, A2, B1 2146; B2 1762.
 - Watch: `python3 -I $SP/s4launch/watch_s4.py <log> <max polls> <prefix> <instance id>`.
+- The tools are also in `studies/next/n13/s4/tools/`. Engine check at each engine load: `python3 -I $SP/s4tools/engine_check.py <prefix> <step>` (the head's rule: any difference is a stop and a report).
 - Bank: `python3 -I $SP/s4tools/bank_s4.py <prefix> <step>`; record: `PYTHONPATH=<worktree> $SP/n13_venv/bin/python
   $SP/s4tools/arm_record.py <prefix> <step>`.
