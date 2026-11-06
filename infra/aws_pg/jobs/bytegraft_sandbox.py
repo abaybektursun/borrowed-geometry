@@ -158,9 +158,12 @@ def reach(host, port):
     except OSError:
         return False
 caps = [x for x in open("/proc/self/status") if x.startswith("CapEff")][0].split()[1]
-pid1 = pathlib.Path("/proc/1/environ")
+try:
+    pid1_env = pathlib.Path("/proc/1/environ").read_bytes().decode("latin-1")
+except PermissionError:
+    pid1_env = "unreadable"
 print(json.dumps({"uid": os.getuid(), "cap_eff": caps, "env": sorted(os.environ), "net": reach("1.1.1.1", 443),
-                  "pid1_env": pid1.read_bytes().decode("latin-1") if os.access(pid1, os.R_OK) else "unreadable",
+                  "pid1_env": pid1_env,
                   "imds": reach("169.254.169.254", 80), "repo": pathlib.Path("/opt/pg/repo").exists(),
                   "out": pathlib.Path("/work/out").exists(), "shm": sorted(os.listdir("/dev/shm"))}))
 pathlib.Path("/dev/shm/inside_only").write_text("x")
