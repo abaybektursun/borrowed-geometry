@@ -2416,7 +2416,9 @@ pass on the real weights. They did not run.
 
 ### A30. The rndE arms realize their intended MLP change energy within 5 % (§3.2 line 434; §3.1). Amend. **Head.**
 
-**Decided by the head, 2026-11-06**, after R1 at `s3gate-03`. It is the second amendment after freeze 1 and comes before freeze 2. It
+**Decided by the head, 2026-11-06**, after R1 at `s3gate-03`. It is the second amendment after freeze 1 and comes before freeze 2. **Accepted as built by
+the head, 2026-11-06**: the square-root adjustment is the right reading, the pass-1 overshoot and the second pass inside the band are
+recorded, and rndT stays report-only. It
 touches no S3 arm (`base`, `rl`, `zero`, `id`), so freeze 1 is not re-tagged. Written by the ninth N13 executor.
 
 **Found.** R1's arm audits on the real weights (`studies/next/n13/s3/s3gate-03/r1_rank/reproduce_s3gate01.json`) show the four `rndE`
