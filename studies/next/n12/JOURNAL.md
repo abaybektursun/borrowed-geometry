@@ -130,11 +130,11 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n12_score.md`.
   window), peak memory 34.23–36.04 GB. The T_11 download ran at 39.6 MB/s (368.5 s). Nothing parked.
 - 2026-11-06T13:25:34Z **STATUS `exit=0`, the job complete** (job 11:37:36Z–13:25:11Z, 6,454.5 s); unit records
   234 freeze, 208 test. EC2 shutting down (instance-initiated) by 13:25:52Z.
-- 2026-11-06T13:27Z Banked (freeze half only): `banks/score-02/` (`STATUS`, `job.log` copied once after the end,
+- 2026-11-06T13:26Z Banked (freeze half only): `banks/score-02/` (`STATUS`, `job.log` copied once after the end,
   `heartbeat.jsonl`, `dmon.log`, `pipeline_status.json`) and `banks/score-02/n12/` (`metrics.json`,
   `ranks_freeze.jsonl`, `n12_freeze.jsonl`, `igrad_changed_freeze.jsonl` (empty), `samples/raw_examples_freeze.jsonl`).
   No test-half file was downloaded.
-- 2026-11-06T13:35Z **Freeze-half raw examples, the sample questions of §9.5 S3** (`samples/read_examples.py`). Of
+- 2026-11-06T13:27Z **Freeze-half raw examples, the sample questions of §9.5 S3** (`samples/read_examples.py`). Of
   the ten example births, four score right under H_signal (u_S ≤ 0.25), three wrong (u_S ≥ 0.75), three between.
   - Scored right: **L03N7746+ c0 (C corp)**, u_S 0.25 (S +0.00089; u_P 0.55, u_P′ 0.75). The five exemplars decode
     to " corp" or "orpor" at the end of "taxed as a C corp" or "form as a C-c[orpor]ation": the cluster's name. The
@@ -155,7 +155,7 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n12_score.md`.
     10 (ratio 0.6 to 8,000; NPR −1.128 against −0.00014). Among the six competitor rows of the two units above, two
     have opposite signs (L03N5771− ΔL̂ −0.110, ΔL +0.827; L20N1814+ −0.219, +0.247). G-VAL is a rank agreement over
     the half, computed next by the freeze.
-- 2026-11-06T13:40Z **Freeze 2** (`n12 freeze --banks studies/next/n12/banks/score-02`, freeze half only):
+- 2026-11-06T13:27:46Z **Freeze 2** (`n12 freeze --banks studies/next/n12/banks/score-02`, freeze half only):
   `N12_FREEZE_OK`, `thresholds.json` sha256 `85726798…`. Gates 73 of 73, the freeze half's 82 real units, the
   movement control 1.056 [0.840, 1.286] decades, the identity on every record, room: all pass. Frozen: the matched
   floor of u, q025 **0.4457** (mean 0.4993); `sha256_n12_freeze` `30f31cb1…`; `sha256_job_metrics` `53178f8d…`.
@@ -164,10 +164,14 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n12_score.md`.
   the origin 0.489; failing input (sign flipped) −0.0996, fails. By §3.5 every gradient label (H_signal,
   H_sel_signal_*, H_bridge) will read DOES NOT COUNT at the verdict and is reported as exploratory; the realized labels
   and part B stand. Prior for G-VAL passing on both halves was 0.6 (logged for the draft's 0.5 bar).
-- 2026-11-06T13:40Z Freeze half, DISCOVERY (not a test; `thresholds.json` → `discovery`): mean F 1.167 [0.949, 1.397]
+- 2026-11-06T13:27:46Z Freeze half, DISCOVERY (not a test; `thresholds.json` → `discovery`): mean F 1.167 [0.949, 1.397]
   (own rise); the competitors' drop real 1.039, pb 1.278, dt 1.307 decades; paired real − pb −0.225 [−0.394, −0.060],
   real − dt −0.240 [−0.411, −0.065] (the leaders of real births fall less than a selected top 20 of the twins); mean u_S
   0.509 [0.443, 0.576], u_gain 0.052; Spearman(S, gain) 0.004 [−0.041, 0.048]; part B: hit real − dt 0.000
   [−0.110, 0.110], dt − pb −0.205 [−0.329, −0.082]; the dt construction control 73 of 73 at T_15, opposite pole 0.
   u_S resolution at noise 0 (I-GRAD's |ΔS|): 0 of 82 real units within it; the smallest carrier-to-nearest-competitor
   gap in S is 4.5e-06, the median 4.9e-04.
+- 2026-11-06T13:28:55Z Commit `709464e3a` (the run, the freeze half's banks, `thresholds.json`, the sample answers);
+  annotated tag `n12-freeze-2` (tag object `328078daf`) on it. Correction in the next commit: three journal lines of
+  that commit carried estimated times (13:35Z, 13:40Z, 13:27Z); the file times are 13:26Z (bank), 13:27:46Z
+  (`thresholds.json`).
