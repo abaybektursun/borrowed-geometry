@@ -102,3 +102,6 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   675.8 min, allowance 879) and `s3gate-02` (setup, zero, id; 610.8 min, allowance 794). S4: four manifests split by turns, 1,651.0,
   1,651.0, 1,651.0 and 1,355.6 min. `N13_DRYRUN_OK` 107 of 107 (`offline_gate/rerun_a27/`). Open: tag freeze 1, launch S3.
 - 2026-11-06 04:00:49Z. `n13-freeze-1` tagged on `79e9a28e5` (A1–A28, `N13_DRYRUN_OK` 107 of 107), on the head's authorization.
+- 2026-11-06 04:08Z. S3 launched from `d8dddd07e` (code of `n13-freeze-1`), each on its second try (the first found no capacity):
+  `s3gate-01` `i-0f87b6f6fad1ff3aa` (setup with stage 2, R1, base, rl; budget 879 min) and `s3gate-02` `i-02a1d57859ff38ea5`
+  (setup, zero, id; budget 794 min). Open: R1, the four gate banks, freeze 2.

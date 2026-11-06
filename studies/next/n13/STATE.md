@@ -1,13 +1,18 @@
 # N13 state
 
-Written 2026-11-06 by the ninth N13 executor (A25 to A28 in code; before the freeze-1 tag and the S3 launch). Replaces the
+Written 2026-11-06T04:10Z by the ninth N13 executor (A25 to A28 in code; freeze 1 tagged; S3 launched). Replaces the
 2026-11-06T03:50Z version of the eighth executor, which holds the single-launch table under the 35 GPU-h ceiling (`git show f55da49b6:studies/next/n13/STATE.md`).
 
 **Roster: 2 run (R0, the smoke), 0 parked, the rest unrun.**
 - Unrun: 31 MATH-500 arm runs (30 unconditional, 1 conditional), 11 GSM8K arm runs, and R1.
 - **Spent: 7.062 GPU-h. No study ceiling (A27).** 5.099 for attempts 1 to 8 plus 1.963 for attempt 9
   (`infra/aws_pg/operations/2026-11-05_next_n13_r0.md` §"Attempt 9 as run").
-- **Open instances: none.** `i-05bc3bb26bd3188fd` (attempt 9) read `terminated` at about 03:28:11Z.
+- **Open instances: 2** (S3, both g6e.2xlarge, launched from `d8dddd07e`):
+  - `i-0f87b6f6fad1ff3aa`, `results/next_n13/s3gate-01` (setup with stage 2, R1, base, rl), launched 04:07:46Z, budget 879 min,
+    reaper `at(2026-11-06T18:56:47)`;
+  - `i-02a1d57859ff38ea5`, `results/next_n13/s3gate-02` (setup, zero, id), launched 04:07:54Z, budget 794 min, reaper
+    `at(2026-11-06T17:31:54)`.
+  Operations note §"S3, `s3gate-01` and `s3gate-02`".
 - **Freeze 1: `n13-freeze-1`**, tagged 2026-11-06T04:00:49Z on `79e9a28e5` (A1–A28), on the head's authorization.
 
 ## Where things stand
@@ -49,4 +54,9 @@ they are regenerated after S3 if the projection inputs change. S4 is not launche
 
 ## Exact next action
 
-Launch `s3gate-01` and `s3gate-02` (the capacity rule of the head's brief).
+Watch both launches every 120 s: `out/pipeline_status.json`, `out/r1_rank/metrics.json`,
+`out/<arm>/<arm>/{math500,gsm8k}/metrics.json`, `STATUS`; never `job.log`. When R1 lands: bank `sets.json` and `block_profile` (A20);
+check `stage2_deleted` (A23) and that `base` loads. When all four gate arms land: copy both `out/` dirs, compare the two pip freezes and
+engine blocks (A28), run G-HASH, G-COMPLETE (A25), G-GATE, G-ID, S-BAND, G-GATE-GSM and `freeze_thresholds.py`, commit
+`studies/next/n13/thresholds.json`, tag `n13-freeze-2`. Do not launch S4: the head reads the S3 gate first. On a failed step: copy
+`job.log` once, bank the cause, report; no relaunch without the head.
