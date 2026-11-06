@@ -27,8 +27,8 @@ manifest); Hugging Face (the refs of `allenai/Olmo-3-1025-7B`, the `config.json`
 
 | field | value |
 |---|---|
-| status | DRAFT for the head's review. Not frozen. The dry run passed on this code (`N22_OFFLINE_GATE.md`). |
-| freeze 1 | to be made after the head's review: an annotated tag `n22-freeze-1` holding this spec, `infra/pg/n22.py`, `infra/aws_pg/jobs/n22_score.py`, `infra/aws_pg/jobs/n22_dryrun.py`, the step files, `studies/next/n22/items.json` (sha256 `dbf0b225…`, registered as `n22_score.ITEMS_SHA`), `studies/next/n22/offline_gate/gate_sides.py`, `studies/next/n22/samples/raw_examples.py`. Tag, SHA and UTC are written here at freeze. |
+| status | FROZEN at freeze 1. The head's review (2026-11-06 15:20Z) accepted the draft as written, nothing changed. The dry run was rerun on the tagged code 15:17:53Z–15:22:46Z: `N22_DRYRUN_OK`, 100 checks, 0 failed (`studies/next/n22/offline_gate/dryrun_freeze1.log`); `dryrun_summary.json` equal as JSON to the draft's; four CHECK lines differ only in values drawn without a seed or in elapsed seconds, all PASS. |
+| freeze 1 | an annotated tag `n22-freeze-1` holding this spec, `infra/pg/n22.py`, `infra/aws_pg/jobs/n22_score.py`, `infra/aws_pg/jobs/n22_dryrun.py`, the step files, `studies/next/n22/items.json` (sha256 `dbf0b225…`, registered as `n22_score.ITEMS_SHA`), `studies/next/n22/offline_gate/gate_sides.py`, `studies/next/n22/samples/raw_examples.py`. **Made**: tag `n22-freeze-1` (tag object `a877b3390`) on commit `76fde0751db99a00fd0ad2a96142dab19ee93695`, 2026-11-06T15:23:29Z. |
 | freeze 2 | after L1, from the freeze half only (§6.1): `studies/next/n22/thresholds.json`, tag `n22-freeze-2`. |
 | freeze 3 | after L3, from the freeze halves of the L3 points (§6.1): `studies/next/n22/thresholds_stage2.json`, tag `n22-freeze-3`. |
 | parents | `studies/next/09_PLAN.md` card J10; `studies/next/03_IDEAS.md` N22, N25; `studies/next/01_JLENS.md` §1, §5, §7 Seeds 1, 5, 6; `studies/next/06_CRITIC.md` Part 3; `studies/next/05_SCORING.md` rows N22, N25 and the revision; `studies/next/12_SHAPING_NOTE.md` §4 items 4–6 |
