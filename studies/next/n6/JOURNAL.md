@@ -1,0 +1,35 @@
+# N6 journal
+
+One line per event, UTC. Spec: `studies/next/07_PICKS/N6_SPEC.md`. Offline gate: `studies/next/07_PICKS/N6_OFFLINE_GATE.md`.
+Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n6_edit.md`.
+
+- 2026-11-06T15:10Z The head's review: the four design calls accepted as written (the sign-restricted functional edit that
+  equals E1's zero replacement at κ = 1; the fp32 forward throughout; the two-stage pairing with L1 banking the column
+  norms and energies; the weak ceiling, stated). Nothing in the draft changes. L1 authorized as §9.5 writes it.
+- 2026-11-06T15:11Z–15:13Z Dry run rerun on `743d22324`: `N6_DRYRUN_OK`, 78 checks, 0 failed, 1 min 41 s; every CHECK
+  line equal to the draft's run and `dryrun_summary.json` equal (`offline_gate/dryrun_freeze1.log`). `gate_sides.py`:
+  `GATE_SIDES_OK`, output equal to the committed `gate_sides.json`.
+- 2026-11-06T15:13:49Z Annotated tag `n6-freeze-1` (tag object `9f9c3b040`) on `743d22324`. Commit `e05b11ccc` records it
+  in spec §0 and adds the rerun log; `git diff n6-freeze-1 HEAD -- infra/` is empty.
+- 2026-11-06T15:11Z–15:14Z Pre-launch checks of §9.1: `pg ps` lists two instances not from N6 (g6e.2xlarge `pipeline`,
+  g6e.4xlarge `bytegraft_round1`); `pg audit` 0 reaper-less. `results/next_n6/` held no object version and no delete
+  marker. Inputs uploaded 15:14:17Z–15:14:20Z and downloaded back: `pairs.json` `adeca764…` and `e1_known.json`
+  `79da230c…` equal to `n6_edit.INPUT_SHA["L1"]` before and after (2 of 2); `L1-01/steps.json` byte-equal to
+  `infra/aws_pg/steps/next_n6_L1.json` (job stop rule `--budget-min 47`).
+- 2026-11-06T15:18:53Z L1 `L1-01` launched on `n6-freeze-1`, try 2 (try 1 at 15:14:50Z failed on `VcpuLimitExceeded`):
+  `i-075cff985f3d39f3e`, g6e.2xlarge (one L40S), us-east-1a; hard kill `--budget-min 53`, reaper deadline 16:21:53Z.
+  Watch every 120 s on `metrics.json`, `pipeline_status.json` and `STATUS`, never `job.log`.
+- 2026-11-06T15:26:27Z G_SAME (torch 2.12.0+cu130, transformers 5.9.0, NVIDIA L40S) and G_REV (`373bad25…`) pass. **K1
+  PASS**: job_fall 0.6742177606 against E1's 0.6742178218 (difference 6.1e-8); the 12 activations before and after
+  equal E1's banked values (max difference 0.0). Failing input (the cross arm −0.0023431) fails. **K2 PASS, equal to
+  the last digit**: 2.675372037760417; failing input (T_14's 2.714762) fails. Download 14.61 GB at 58.0 MB/s.
+- 2026-11-06T15:29:08Z **G-POLE FAILED; the job stopped (STATUS exit=1 at 15:29:25Z).** Worst pole L08N3846+ 0.01506
+  of its largest banked activation, tolerance 0.01; 6 of 197 poles above it. The values fall in two groups: 156 poles at
+  ≤ 1e-6 (g and u equal to the bank's), 41 at 1e-4 to 0.015 (bf16 level). Failing input (neuron n + 1) smallest 0.923,
+  fails. K2 on full harvest-shaped windows is exact; G-POLE forwards right-padded prefixes cut at each exemplar
+  (`reuse_ablate.readout`); the likely cause is that these shapes select GPU kernels that round bf16 differently
+  (hypothesis; g, u and a per exemplar are not recorded). The 1e-2 tolerance assumed bit-identity. **L1-01 DOES NOT
+  COUNT.** Not checkable from banked data: the offline pass side was bank against bank (0.0 by construction), and the
+  banked prefix-path known numbers (E1, E4) report a median. Nothing after G-POLE ran: no norm, energy, fp32 number or
+  edit. Cause in `diag/L1-01/cause.md`; `job.log` copied once to `diag/L1-01/`. No relaunch without the head.
+- 2026-11-06T15:29:36Z EC2 `shutting-down` (instance-initiated). Uptime 0.176–0.179 h, $0.39–0.40 on g6e.2xlarge.
