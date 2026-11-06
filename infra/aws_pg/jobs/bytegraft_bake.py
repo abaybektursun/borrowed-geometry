@@ -30,28 +30,27 @@ out = {"python": sys.version.split()[0], "torch": torch.__version__, "transforme
        "anthropic": anthropic.__version__, "cuda": torch.cuda.is_available(), "gpu": torch.cuda.get_device_name(0),
        "gpu_gb": round(torch.cuda.get_device_properties(0).total_memory / 1e9, 1)}
 assert out["cuda"], "no GPU"
-from transformers import AutoModelForCausalLM, AutoTokenizer
-for name, rev in [("allenai/Bolmo-1B", "452690a8cfab1dd1ec27b74f2667632f17a21b46"),
-                  ("allenai/Bolmo-1B-Stage1", "c5ac3c1b61f925518a1e5dbb4ea4ee67f38f1050")]:
+from infra.pg import bytegraft_models as M
+prompt = ["Spell out the word \" zebra \". Answer: \""]
+for key in ("final_1b", "stage1_1b"):
     t0 = time.time()
-    tok = AutoTokenizer.from_pretrained(name, revision=rev, trust_remote_code=True)
-    m = AutoModelForCausalLM.from_pretrained(name, revision=rev, trust_remote_code=True, dtype=torch.float32).cuda().eval()
-    ids = tok(["Spell out the word \" zebra \". Answer: \""], return_tensors="pt")["input_ids"].cuda()
+    m = M.load(key)
+    tok = M.tokenizer_for(key, m)
+    ids = tok(prompt, return_tensors="pt")["input_ids"].cuda()
     with torch.no_grad():
         t1 = time.time(); lg = m(ids).logits; t2 = time.time()
         gen = m.generate(ids, do_sample=False, max_new_tokens=24); t3 = time.time()
     assert lg.shape[-1] == 520 and torch.isfinite(lg).all()
-    out[name] = {"load_s": round(t1 - t0, 1), "forward_s": round(t2 - t1, 4), "generate_s": round(t3 - t2, 3),
-                 "input_len": int(ids.shape[1]), "output_len": int(gen.shape[1]),
-                 "output_text": tok.decode(gen[0], skip_special_tokens=True)[-60:]}
+    out[key] = {"load_s": round(t1 - t0, 1), "forward_s": round(t2 - t1, 4), "generate_s": round(t3 - t2, 3),
+                "input_len": int(ids.shape[1]), "output_len": int(gen.shape[1]),
+                "output_text": tok.decode(gen[0], skip_special_tokens=True)[-60:]}
     del m; torch.cuda.empty_cache()
-name = "allenai/OLMo-2-0425-1B"; rev = "a1847dff35000b4271fa70afc5db10fd29fedbdf"
-tok = AutoTokenizer.from_pretrained(name, revision=rev)
-m = AutoModelForCausalLM.from_pretrained(name, revision=rev, dtype=torch.float32).cuda().eval()
-ids = tok(["Spell out the word \" zebra \". Answer: \""], return_tensors="pt")["input_ids"].cuda()
+m = M.load("token_1b")
+tok = M.tokenizer_for("token_1b", m)
+ids = tok(prompt, return_tensors="pt")["input_ids"].cuda()
 with torch.no_grad():
     gen = m.generate(ids, do_sample=False, max_new_tokens=16)
-out[name] = {"output_text": tok.decode(gen[0], skip_special_tokens=True)[-60:]}
+out["token_1b"] = {"output_text": tok.decode(gen[0], skip_special_tokens=True)[-60:]}
 print("BAKE_CHECK " + json.dumps(out), flush=True)
 '''
 
