@@ -185,10 +185,29 @@ class AnthropicBackend(Backend):
                 "stop_details": details}, usage
 
 
+def check_history(messages: list) -> None:
+    """What the API refuses with a 400, so that a script run fails where a real run would."""
+    if messages[0]["role"] != "user" or messages[-1]["role"] != "user":
+        raise ValueError("a history starts and ends with a user message")
+    for i, m in enumerate(messages):
+        blocks = m["content"] if isinstance(m["content"], list) else [{"type": "text", "text": m["content"]}]
+        if not blocks:
+            raise ValueError(f"message {i} has empty content")
+        for b in blocks:
+            if (b["type"] == "text" and not b["text"]) or (b["type"] == "tool_result" and not b["content"]):
+                raise ValueError(f"message {i} holds an empty {b['type']} block")
+        calls = [b["id"] for b in blocks if b["type"] == "tool_use"]
+        if calls:
+            after = messages[i + 1]["content"]
+            answers = [b["tool_use_id"] for b in after if b["type"] == "tool_result"] if isinstance(after, list) else []
+            if answers != calls or after[0]["type"] != "tool_result":
+                raise ValueError(f"message {i}: tool_use {calls} is not answered first by the next message")
+
+
 class ScriptBackend(Backend):
     """Replays steps with no network. A step is one of:
         {"python": code}, {"check": name}, {"commit": {"patch", "forecast", "reason"}}, {"reset": true}: one tool call
-        {"text": "..."}: end_turn with that text
+        {"text": "..."}: end_turn with that text; {"empty": true}: end_turn with no content at all
         {"refusal": category}: a refusal with empty content
         {"cut": true}: stop_reason max_tokens, with a tool call the loop must not run
         {"error": 429, "times": n}: n failed attempts of the next call, or {"error": "spend_cap"}
@@ -202,6 +221,7 @@ class ScriptBackend(Backend):
         self.failures = 0
 
     def call(self, req: dict):
+        check_history(req["messages"])
         step = self.steps[self.at] if self.at < len(self.steps) else {"text": ""}
         if "error" in step:
             if step["error"] == "spend_cap":
@@ -233,8 +253,11 @@ class ScriptBackend(Backend):
             tool, args = calls[name]
             reply = {"content": [thinking, {"type": "tool_use", "id": f"toolu_{self.at}", "name": tool, "input": args(step[name])}],
                      "stop_reason": "tool_use", "stop_details": None}
+        elif "empty" in step:
+            reply = {"content": [], "stop_reason": "end_turn", "stop_details": None}
         else:
-            reply = {"content": [thinking, {"type": "text", "text": step["text"]}], "stop_reason": "end_turn", "stop_details": None}
+            text = [{"type": "text", "text": step["text"]}] if step["text"] else []
+            reply = {"content": [thinking] + text, "stop_reason": "end_turn", "stop_details": None}
         usage["finish_reason"] = reply["stop_reason"]
         return {"id": rid, "model": self.model, **reply}, usage
 
@@ -395,7 +418,7 @@ class Run:
                                  "code_sha256": hashlib.sha256(code.encode("utf-8")).hexdigest() if code else None})
         out, is_error = getattr(self, f"tool_{name}")(seq, args)
         self.rec("calls.jsonl", {"event": "result", "seq": seq, "tool": name, "ok": not is_error, "output": out})
-        return {"type": "tool_result", "tool_use_id": block["id"], "content": out, "is_error": is_error}
+        return {"type": "tool_result", "tool_use_id": block["id"], "content": out or "[no output]", "is_error": is_error}
 
     def in_final(self) -> bool:
         return self.final_left is not None
@@ -527,7 +550,8 @@ class Run:
                              "shorter reply.]")
         else:
             self.refusals = 0
-            self.messages.append({"role": "assistant", "content": reply["content"]})
+            if reply["content"]:              # the API refuses a message with empty content
+                self.messages.append({"role": "assistant", "content": reply["content"]})
             self.sent = len(self.messages)
             self.acted(reply)
 

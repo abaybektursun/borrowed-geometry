@@ -174,6 +174,7 @@ def main() -> None:
         resume_from = private / "resume_from"
         s3_get(a.resume_from.rstrip("/") + "/", resume_from)
 
+    sandbox.ensure_bwrap()
     sandbox.set_apparmor()
     if a.route == "rootns":
         sandbox.egress_rule()

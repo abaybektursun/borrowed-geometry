@@ -117,6 +117,14 @@ def mount_quota(image: Path, mountpoint: Path, gb: int) -> None:
     subprocess.run(["mount", "-o", "loop", str(image), str(mountpoint)], check=True)
 
 
+def ensure_bwrap() -> None:
+    """The AMI's bake log shows no bubblewrap (RESEARCH_harness, Not established)."""
+    if shutil.which("bwrap") is None:
+        env = {**os.environ, "DEBIAN_FRONTEND": "noninteractive"}
+        subprocess.run(["apt-get", "update", "-q"], check=True, env=env)
+        subprocess.run(["apt-get", "install", "-y", "-q", "bubblewrap"], check=True, env=env)
+
+
 def set_apparmor() -> None:
     """9.1: the sysctl that lets a user namespace with mounts run on Ubuntu 24.04."""
     subprocess.run(["sysctl", "-w", "kernel.apparmor_restrict_unprivileged_userns=0"], check=True, capture_output=True)
@@ -271,6 +279,8 @@ class Probes:
         return subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.PIPE, text=True)
 
     def pick_route(self) -> None:
+        ensure_bwrap()
+        self.metrics["bwrap"] = subprocess.run(["bwrap", "--version"], capture_output=True, text=True, check=True).stdout.strip()
         set_apparmor()
         self.metrics["apparmor_sysctl"] = Path("/proc/sys/kernel/apparmor_restrict_unprivileged_userns").read_text().strip()
         for route in ROUTES:

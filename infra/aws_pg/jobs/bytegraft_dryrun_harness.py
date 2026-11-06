@@ -20,6 +20,8 @@ import tempfile
 import time
 from pathlib import Path
 
+import numpy as np
+
 from infra.aws_pg.jobs import bytegraft_fakecore as fc
 from infra.aws_pg.jobs import bytegraft_sandbox as sandbox
 from infra.aws_pg.jobs.bytegraft_editor import CAPTURE_NAME, kernel_startup, run_config
@@ -43,7 +45,7 @@ def patch_cell(name: str, n: int) -> str:
 
 
 def make(name: str, steps: list, attempt: int = 1, resume_from=None, env=None, earlier_notes: str = "",
-         bank_paths: str = "", withheld: bool = False, **over) -> dict:
+         bank_paths: str = "", withheld: bool = False, start_entries=(), **over) -> dict:
     """One run's directories, data and config, shaped as bytegraft_editor shapes them."""
     base = WORK / name / f"attempt_{attempt}"
     out, private, inputs, scratch, outbox = (base / x for x in ("out", "private", "in", "scratch", "outbox"))
@@ -63,7 +65,8 @@ def make(name: str, steps: list, attempt: int = 1, resume_from=None, env=None, e
     (inputs / "vocab.txt").write_text("apple\n")
     start = inputs / "start"
     start.mkdir()
-    fc.Patch([], {}).write(start)
+    fc.Patch([{"op": "sparse", "tensor": "lm_head.weight", "idx": "i", "values": "v"}] if start_entries else [],
+             {"i": np.array(start_entries, np.int64), "v": np.full(len(start_entries), 7.0, np.float32)} if start_entries else {}).write(start)
     kernel_json = inputs / "kernel.json"
     kernel_json.write_text(json.dumps({**{k: str(inputs / f"{k}.jsonl") for k in ("dev", "probe", "guard_proxy", "d_c", "d_o")},
                                        **{k: str(inputs / f"{k}.txt") for k in ("train_words", "train_rand_words", "vocab")},
@@ -160,6 +163,7 @@ def full_run() -> None:
              {"python": patch_cell("p2", 30)},
              {"commit": {"patch": "p2", "forecast": 5.0, "reason": "thirty table entries set"}},
              {"python": "import infra.pg.bytegraft_lib as L\nprint(json_dump := score_dev(L.core.models.Patch.read(cfg['outbox'] + '/p2'))['totals']['C'])"},
+             {"python": "load_patch(core.models.Patch.read(cfg['outbox'] + '/p2'))\nprint(bool((work_model().lm_head.weight == model('S').lm_head.weight).all()))"},
              {"reset": True},
              {"python": "print(bool((work_model().lm_head.weight == model('S').lm_head.weight).all()))"},
              {"text": "I stopped by mistake"}, {"python": "1 + 1"},
@@ -172,7 +176,7 @@ def full_run() -> None:
     assert outputs(cfg)[1] == "42", outputs(cfg)[1]
     kernel_dev = float(outputs(cfg)[7].split()[-1])
     assert abs(kernel_dev - res["dev"]["C"]) < 1e-9, "the kernel's read and the fresh-process read of one patch differ"
-    assert outputs(cfg)[-1] == "2" and outputs(cfg)[9] == "True", outputs(cfg)[9]
+    assert outputs(cfg)[-1] == "2" and outputs(cfg)[8] == "False" and outputs(cfg)[10] == "True", outputs(cfg)[8:11]
 
     s = fc.state_of(fc.load("stage1_1b"))
     want = fc.state_root(fc.apply(s, fc.Patch.read(out / "commits" / "2")))
@@ -189,7 +193,7 @@ def full_run() -> None:
     assert [r["event"] for r in calls[:2]] == ["intent", "result"] and calls[0]["args"]["code"] == "x = 41"
     import pandas as pd
     cells = pd.read_parquet(out / "cells.parquet")
-    assert len(cells) == 8 and cells["hypothesis"].dropna().tolist() == ["h1"], cells
+    assert len(cells) == 9 and cells["hypothesis"].dropna().tolist() == ["h1"], cells
     assert set(cells.columns) >= {"cell", "seconds", "cpu_util", "gpu_util", "kind", "hypothesis", "outcome", "calls_backward"}
     assert pd.read_parquet(out / "commits" / "2" / "items.parquet").shape[0] == 60
     assert (out / "notes" / "final.md").read_text() == "Final notes: table entries work."
@@ -387,6 +391,52 @@ shutil.copy(box / "real" / "patch.safetensors", box / "badjson" / "patch.safeten
     assert [x.get("error") for x in r] == list(want.values()), r
     assert all(set(x) == {"ok", "error", "detail"} for x in r), "a refusal left the fixed error schema"
     assert load(cfg, "result.json")["patch"] == "start"
+
+
+def cell_error() -> None:
+    """A cell that fails is the editor's to read. The kernel lives on with its variables."""
+    steps = [{"python": "x = 5\nprint('partial')\nraise ValueError('boom')"}, {"python": "print(x)"},
+             {"python": "import sys\nsys.exit(3)"}, {"python": "print(x + 1)"}, {"python": "1 +"}, {"python": "print(x + 2)"},
+             {"text": ""}, {"text": ""}]
+    cfg = make("cell_error", steps)
+    assert run(cfg) == 0
+    o = outputs(cfg)
+    assert "partial" in o[0] and "ValueError: boom" in o[0] and not results(cfg)[0]["ok"], o[0]
+    assert o[1] == "5" and "SystemExit" in o[2] and o[3] == "6" and "SyntaxError" in o[4] and o[5] == "7", o
+    cells = rows(cfg, "cells.jsonl")
+    assert [c["outcome"] for c in cells] == ["error", "ok", "error", "ok", "error", "ok"], cells
+
+
+def start_patch() -> None:
+    """P0 is loaded at the start, reset() leaves it, and with no commit P0 is the result."""
+    steps = [{"python": "print(float(work_model().lm_head.weight.detach().reshape(-1)[3]))"}, {"reset": True},
+             {"python": "print(float(work_model().lm_head.weight.detach().reshape(-1)[3]) == float(state('S')['lm_head.weight'].reshape(-1)[3]))"},
+             {"text": ""}, {"text": ""}]
+    cfg = make("start_patch", steps, start_entries=[3, 4])
+    assert run(cfg) == 0
+    o = outputs(cfg)
+    assert o[0] == "7.0" and o[2] == "True", o
+    res = load(cfg, "result.json")
+    s = fc.state_of(fc.load("stage1_1b"))
+    want = fc.state_root(fc.apply(s, fc.Patch.read(cfg["start_patch"])))
+    assert res["patch"] == "start" and res["state_root"] == want != fc.state_root(s), res
+
+
+def history_rules() -> None:
+    """A silent cell and an empty reply must leave a history the API accepts. check_history stands in for its 400."""
+    cfg = make("history_rules", [{"python": "x = 1"}, {"empty": True}, {"python": "print(x)"}, {"text": ""}, {"text": ""}])
+    assert run(cfg) == 0
+    assert outputs(cfg)[1] == "1", outputs(cfg)
+    for bad in ([{"role": "user", "content": "a"}, {"role": "assistant", "content": []}, {"role": "user", "content": "b"}],
+                [{"role": "user", "content": "a"}, {"role": "assistant", "content": [{"type": "text", "text": "x"}]}],
+                [{"role": "user", "content": "a"}, {"role": "assistant", "content": [{"type": "tool_use", "id": "t1"}]}, {"role": "user", "content": "b"}],
+                [{"role": "user", "content": "a"}, {"role": "assistant", "content": [{"type": "tool_use", "id": "t1"}]},
+                 {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t1", "content": ""}]}]):
+        try:
+            bl.check_history(bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"check_history let this pass: {bad}")
 
 
 def kernel_crash() -> None:
@@ -840,7 +890,8 @@ def sandbox_plan() -> None:
     assert "--unshare-all" not in argv["rootns"] and "--unshare-user" not in argv["rootns"]
 
 
-SCENARIOS = (goal_text, ladder_rule, prices, full_run, helpers, check_over_limit, commit_over_cap, commit_symlink, kernel_crash, cell_timeout, output_cap,
+SCENARIOS = (goal_text, ladder_rule, prices, full_run, helpers, start_patch, history_rules, check_over_limit, commit_over_cap, commit_symlink, cell_error,
+             kernel_crash, cell_timeout, output_cap,
              budget_exhausted, other_limits, no_commit, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
              notes_withheld, free_gpu_memory, freeze, wire, sandbox_plan)
 
