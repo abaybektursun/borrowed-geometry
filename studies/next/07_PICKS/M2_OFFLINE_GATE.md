@@ -1,5 +1,10 @@
 # M2 offline gate
 
+**Update 2026-11-05, the head's revision of A1 (20:50 CST, before freeze 1c): go for `score-02`.** The cross-device
+tolerance is now twice the T_14 pair's p99 of d over the entries with |a_bank| < 0.5: 0.044273 (was 0.042318). The
+same-device tier stays 0.021159. The dry run printed `M2_DRYRUN_OK` after 83 checks, 0 failed
+(`studies/next/m2/offline_gate/dryrun_2026-11-05_A1rev.log`). The section "Revision of A1" near the end is the record.
+
 **Update 2026-11-05, amendment A1 (before freeze 1b): go for `score-02`.** `score-01` stopped on G-EX at T_14 and does
 not count. A1 changed the known-number statistic (`M2_SPEC.md` §3.8). The dry run printed `M2_DRYRUN_OK` after 83
 checks, 0 failed (`studies/next/m2/offline_gate/dryrun_2026-11-05_A1.log`), including the pass side across devices
@@ -277,6 +282,41 @@ Exploratory, not a gate (`diag/a1_risk.json`). The chance that G-EX stops `score
 resampling model, which understates T_14. The G-TOPK entries at T_14 in layers 2 and 14 have \|a_bank\| ≥ 0.18, a
 range where the pair's p99 is 0.021 or below.
 
+## Revision of A1 (2026-11-05, before freeze 1c)
+
+The head's decision of 2026-11-05 20:50 CST (`M2_SPEC.md` §3.8, "Revision of A1"). Reason: the A1 tolerance came from
+the pair's entries with |a_bank| < 1, while G-EX reads pre-birth entries of median |a_bank| 0.31, and on score-01's 477
+entries the pair passed by only 0.002. The cross-device tolerance is now twice the pair's p99 of d over |a_bank| < 0.5.
+
+What was run (the same environment and command as A1, third executor; output dir `$SP/m2c/dry`):
+```
+PYTHONPATH=. $SP/m1_venv/bin/python -m infra.aws_pg.jobs.m2_dryrun --bank $BANK --hf $SP/m2/hf \
+    --births studies/next/m2/births.json --repeat $SP/m2b/s3_1c/exemplar_a.npz --out $SP/m2c/dry
+PYTHONPATH=. $SP/m1_venv/bin/python studies/next/m2/diag/a1_risk.py $SP/m2b/s3_1c/exemplar_a.npz \
+    studies/next/m2/diag/a1_risk_rev.json $SP/m2b/topk_t14/layer_02.npz $SP/m2b/topk_t14/layer_14.npz
+```
+- The repeat file has sha256 `e9cdf8658615bc7a…` (`m2.REPEAT_T14`), checked again.
+- Dry run: 83 checks, 0 failed, wall time 34 s (02:52:42Z to 02:53:16Z). Log with the progress bars removed:
+  `offline_gate/dryrun_2026-11-05_A1rev.log`; values: `dryrun_2026-11-05_A1rev_summary.json`. Against
+  `dryrun_2026-11-05_A1.log` only one line differs, the tolerance check.
+- pyflakes is clean on `m2.py`, `m2_score.py`, `m2_dryrun.py`, `diag/a1_risk.py`.
+
+| quantity | value |
+|---|---|
+| control p99 of d, all 32,000 / \|a_bank\| < 1 (12,231) / < 0.5 (7,424) / < 0.25 (2,726) | 0.019737 / 0.021159 / **0.022137** / 0.034947 |
+| tolerance, same device type (unchanged) / across devices (new) | 0.021159 / **0.044273** (was 0.042318) |
+| pass side, all 32,000, across devices | p99 0.01974: pass |
+| pass side, the plan's 477 entries at T_14 (score-01's) | p99 0.04034 against 0.044273: pass by 0.0039 |
+| K0's failing input (T_14's values, same-device tier) | p99 3.7936: fails (179 times) |
+| G-EX's failing input (neighbour's bank) at the 11 points | p99 0.988–14.177: fails at all 11 (24 to 320 times) |
+| T_13's values in T_14's place | p99 11.157 (477), 4.506 (32,000): fails |
+| risk model: draws passing at all of T_7–T_13 | 0.7125 (was 0.679); T_13 0.156 and T_11 0.122 above the tolerance |
+
+Said plainly: the revision moves the cross-device tolerance by 0.00196 (4.6 %). The < 0.5 subset still holds fewer
+small entries than G-EX reads (4.9 % below |a_bank| = 0.1, against 14.9 % of the 477), so the room on the pass side
+stays small. The same-device tier is unchanged; on one device type the forward was bit-identical in score-01, so its
+pass side has the whole tolerance as room (`M2_SPEC.md` §3.8).
+
 ## Not verified here, said plainly
 
 - No GPU number exists yet. The K0 bit-identity on an L40S, the forward rate, the download rate on this lane and the
@@ -306,3 +346,4 @@ range where the pair's p99 is 0.021 or below.
 | `studies/next/m2/samples/raw_examples_zero_gpu.{md,json}` | the ten raw examples, zero-GPU part |
 | `studies/next/m2/offline_gate/{dryrun.log, dryrun_summary.json, device_check_t14_1b_vs_1c.json, hf/}` | the gate's log and inputs |
 | `studies/next/m2/offline_gate/dryrun_2026-11-05_A1{.log,_summary.json}`, `studies/next/m2/diag/a1_risk.{py,json,log}` | amendment A1: the dry run after the change; the exploratory risk of a G-EX stop |
+| `studies/next/m2/offline_gate/dryrun_2026-11-05_A1rev{.log,_summary.json}`, `studies/next/m2/diag/a1_risk_rev.{json,log}` | the revision of A1: the dry run after it; the risk model rerun at the new tolerance |

@@ -10,8 +10,8 @@ Sections, one CHECK line per check:
   REAL     the laptop banks: sha256 of every input; the dating rule reproduces every banked date; J1's failing input
            moves a date; the pre-check count; the split; the pseudo-birth twins; births.json is reproducible and
            registered; the example selection; the 11 branch configs pass G-CFG and fail on its failing input;
-           amendment A1: the tolerance recomputed from the T_14 device pair, the pass side across devices, and every
-           failing input of the known-number gates failing under the new statistic.
+           amendment A1 and its revision: the tolerance recomputed from the T_14 device pair, the pass side across
+           devices, and every failing input of the known-number gates failing under the new statistic.
   SCORE    the pure functions on small arrays with known answers (percentile, ranks with ties, matched poles,
            overlap, the pole sign, Wilson, the paired interval).
   JOB      a tiny random Olmo 3 (4 layers, hidden 64, MLP width 96, the real tokenizer) at four planted checkpoints;
@@ -159,10 +159,14 @@ def real(bank: pathlib.Path, hf: pathlib.Path, births_path: pathlib.Path, repeat
           m2.sha256_file(repeat)[:16])
     rep = np.load(repeat)["a"]
     cp = m2.control_p99(ex[14], rep)
+    # The revision of A1 (head, 2026-11-05 20:50 CST): across devices twice the p99 over |a_bank| < 0.5; same device as A1.
     check("REAL A1 control p99 recomputes to the registered tolerance", m2.CTRL_P99 == max(cp["all"]["p99"],
-          cp["below_1"]["p99"]) and m2.TOL["cross"]["p99"] == 2 * m2.CTRL_P99,
+          cp["below_1"]["p99"]) and m2.CTRL_P99_X == cp["below_0.5"]["p99"] and
+          m2.TOL["same"]["p99"] == m2.CTRL_P99 and m2.TOL["cross"]["p99"] == 2 * m2.CTRL_P99_X,
           f"all {cp['all']['n']}: p99 {cp['all']['p99']:.6f}; |a_bank| < 1, {cp['below_1']['n']}: p99 "
-          f"{cp['below_1']['p99']:.6f}; same {m2.TOL['same']['p99']:.6f}, cross {m2.TOL['cross']['p99']:.6f}")
+          f"{cp['below_1']['p99']:.6f}; < 0.5, {cp['below_0.5']['n']}: p99 {cp['below_0.5']['p99']:.6f}; < 0.25, "
+          f"{cp['below_0.25']['n']}: p99 {cp['below_0.25']['p99']:.6f} (reported); same {m2.TOL['same']['p99']:.6f}, "
+          f"cross {m2.TOL['cross']['p99']:.6f}")
     ga = m2.values_gate(rep.ravel(), ex[14].ravel(), m2.tol_for(14, m2.L40S))
     check("REAL A1 pass side across devices: L40S repeat against the Blackwell bank, all 32,000", ga["pass"],
           f"median {ga['median']:.5f}, p99 {ga['p99']:.5f}, max {ga['max']:.4f}")

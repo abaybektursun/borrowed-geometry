@@ -1,4 +1,4 @@
-# M2: name the carrier before the birth. Pre-registration, frozen at `m2-freeze-1`, amended (A1) and re-frozen at `m2-freeze-1b`
+# M2: name the carrier before the birth. Pre-registration, frozen at `m2-freeze-1`, amended (A1, then its revision) and re-frozen at `m2-freeze-1c`
 
 **Answer.** The pre-check passed: 153 births pass J1's recount, against the 100 the plan requires
 (`studies/next/m2/births.json` → `n_births`; the rule is p_late ≤ 0.05 under R1t, 153 against 22.4 expected at chance,
@@ -14,7 +14,10 @@ checks, 0 failed (`studies/next/m2/offline_gate/dryrun.log`), and again after th
 The first launch, `score-01`, stopped on its own G-EX gate at T_14 and does not count. Amendment A1 (§3.8, head's
 decision 2026-11-05 20:15 CST) replaced the known-number statistic with |a_new − a_bank| / (0.05 + |a_bank|) and froze
 its tolerance on the banked T_14 device pair: 0.042318 across devices, 0.021159 on the same device. The dry run then
-printed `M2_DRYRUN_OK`, 83 checks, 0 failed (`offline_gate/dryrun_2026-11-05_A1.log`).
+printed `M2_DRYRUN_OK`, 83 checks, 0 failed (`offline_gate/dryrun_2026-11-05_A1.log`). The head's revision of A1
+(2026-11-05 20:50 CST, §3.8) sets the cross-device tolerance from the pair's entries with |a_bank| < 0.5: 0.044273. The
+same-device tier stays 0.021159. The dry run printed `M2_DRYRUN_OK`, 83 checks, 0 failed
+(`offline_gate/dryrun_2026-11-05_A1rev.log`).
 
 Written 2026-11-05 by an Opus worker in worktree `interp_research-m2`, branch `m2` (from `clean-neurons` at
 `d604f8f13`). No model was run, no weights were downloaded, nothing was launched. Network reads: the 16 banked grid
@@ -34,6 +37,8 @@ Written 2026-11-05 by an Opus worker in worktree `interp_research-m2`, branch `m
 | amendment A1 | 2026-11-05 (head's decision 20:15 CST), before freeze 1b: the statistic of K0, G-EX, G-TOPK and I-ID becomes \|a_new − a_bank\| / (0.05 + \|a_bank\|); the tolerance on its p99 is frozen on the banked T_14 device pair (0.021159 same device, 0.042318 across devices); the pass side across devices enters the offline gate; the headline lists H_B first. §3.8. |
 | freeze 1b | `m2-freeze-1b`: the files of freeze 1 with A1 applied (§3.8). Annotated tag `m2-freeze-1b` (tag object `b78c1c5d0652`) on commit `1584962e0bf0a9d736c817fc73b4682a8d7c972b`, made 2026-11-06T02:26:59Z by the second executor on the head's instruction. The dry run before it printed `M2_DRYRUN_OK`, 83 checks, 0 failed (`offline_gate/dryrun_2026-11-05_A1.log`). |
 | attempt `score-02` | 2026-11-06 02:27–02:45Z, on `m2-freeze-1b`: **not launched**. Six tries 180 s apart on `--type g6e.2xlarge,g6e.4xlarge` each failed on `InsufficientInstanceCapacity` in every AZ; by the capacity rule the executor stopped and reported to the head. No instance, 0 GPU-h. The prefix holds only `steps.json`. Record: `infra/aws_pg/operations/2026-11-05_next_m2_score.md`. No freeze 2, no verdict. |
+| revision of A1 | 2026-11-05 (head's decision 20:50 CST), before freeze 1c: the cross-device tolerance becomes twice the pair's p99 of d over the entries with \|a_bank\| < 0.5 (0.022137), so 0.044273; the same-device tier stays 0.021159. §3.8, "Revision of A1". |
+| freeze 1c | `m2-freeze-1c`: the files of freeze 1b with the revision applied. The dry run before it printed `M2_DRYRUN_OK`, 83 checks, 0 failed (`offline_gate/dryrun_2026-11-05_A1rev.log`). Tagged by the third executor on the head's instruction; the tag object, commit and UTC are recorded here in the commit after the tag. |
 | freeze 2 | `m2-freeze-2`: `studies/next/m2/thresholds.json`, written by `python -m infra.pg.m2 freeze` from the job's gates and the freeze half only, before the test half's records are opened. |
 | parents | `studies/next/09_PLAN.md` §3 card J9; `studies/next/06_CRITIC.md` M2 (lines 852–881) and line 929; `studies/next/10_RECOUNT2.md`; `studies/next/05_SCORING.md` line 126; `studies/next/03_IDEAS.md` N12; `studies/next/12_SHAPING_NOTE.md` §4 items 3–5 |
 | method | repo `CLAUDE.md`; the `research-spec` skill; the format of `07_PICKS/M1_SPEC.md` |
@@ -273,7 +278,8 @@ at every point), a positive control that fired (the construction control, §3.5)
 ### 3.1 The known number K0
 
 **Amended by A1 (§3.8) from freeze 1b on.** The statistic is \|a_new − a_bank\| / (0.05 + \|a_bank\|), and a gate
-passes when its 99th percentile is at most 0.021159 (bank on the same device type) or 0.042318 (bank on the other).
+passes when its 99th percentile is at most 0.021159 (bank on the same device type) or 0.044273 (bank on the other;
+the revision of A1 in §3.8; 0.042318 at freeze 1b).
 The rest of this subsection is the freeze-1 rule, kept for the record; its relative difference and its tolerances no
 longer decide.
 
@@ -439,6 +445,76 @@ five new ones. The command (§9.3) takes `--repeat`.
 checked again), the same step list (`infra/aws_pg/steps/next_m2_score-01.json`, which names no attempt),
 `--type g6e.2xlarge,g6e.4xlarge`, `--budget-min 165`. The banks are pulled to `studies/next/m2/banks/score-02/m2/`, and
 freeze and verdict take `--banks studies/next/m2/banks/score-02`.
+
+**Revision of A1 (the head's decision of 2026-11-05 20:50 CST, before freeze 1c).** Written by the third executor on
+branch `m2`. Every number below names its file.
+
+*Reason, in plain words.* A1 set the cross-device tolerance at twice the p99 of d over the control pair's entries with
+\|a_bank\| < 1 (0.021159, so 0.042318). The entries G-EX reads before a birth are smaller: their median \|a_bank\| is
+0.31. On the 477 entries `score-01` read at T_14, the control pair itself gives p99 0.04034, 0.002 under the tolerance. A
+gate whose own control passes by 0.002 has no room. The second executor's risk model put the chance of a stop at T_13 or
+T_11 at about one in three. So the control subset has to cover the range of the entries the gate reads.
+
+*The rule.* Across devices (bank on the Blackwell, T_7–T_14): twice the p99 of d over the control pair's entries with
+\|a_bank\| < 0.5. The pair is the T_14 Blackwell bank against the L40S repeat, as in A1. Same device type (T_5, T_6,
+T_15; K0 and I-ID): unchanged, 0.021159.
+
+| set (`m2.control_p99`, the repeat as new, the Blackwell bank as bank) | entries | median d | p99 d |
+|---|---|---|---|
+| all | 32,000 | 0.004119 | 0.019737 |
+| \|a_bank\| < 1 (the same-device tier, unchanged) | 12,231 | 0.002978 | **0.021159** |
+| \|a_bank\| < 0.5 (`m2.CTRL_P99_X` = 0.022136643261325667) | 7,424 | 0.001510 | **0.022137** |
+| \|a_bank\| < 0.25 (reported, not used) | 2,726 | 0.002259 | 0.034947 |
+
+Tolerance across devices: 2 × 0.022137 = **0.044273** (`m2.TOL["cross"]`; at freeze 1b 0.042318, so +0.00196 or
+4.6 %). Same device type: **0.021159** (`m2.TOL["same"]`).
+
+*What it changes, said plainly: little.* The p99 over \|a_bank\| < 0.5 is close to the one over < 1. Of the subset's
+7,424 entries, 365 (4.9 %) lie below \|a_bank\| = 0.1, the bins where the pair's p99 of d is 0.045 to 0.149
+(`diag/a1_risk.json` → `by_abs_bank_bin`); of the 477 entries G-EX read at T_14, 14.9 % do
+(`diag/a1_risk_rev.json` → `points.14.share_abs_below_0.1`). So the subset still has fewer small entries than the gate
+reads. On the 477 entries the pair gives p99 0.04034 against 0.044273: a pass by 0.0039 (0.91 of the tolerance). For
+information, twice the p99 over \|a_bank\| < 0.25 would be 0.0699; it is not the rule.
+
+*Same-device tier and I-ID: unchanged, because the reasoning does not apply.* The cross-device tier lacked room because
+the device difference itself comes near the tolerance on small entries. On one device type the difference measured so
+far is zero. In `score-01` K0 (63 entries), T_15 G-EX (2,295) and T_15 G-TOPK (5,675 entries of all neurons' top-50
+lists) were bit-identical to the L40S bank (exact share 1.000, `banks/score-01/metrics.json`), although the job formed
+batches the harvest never formed. In the tiny world I-ID was bit-identical (8,832 entries, exact share 1.000; median 0 in
+`offline_gate/dryrun_2026-11-05_A1rev.log`, JOB). I-ID compares two passes of one job on one device that differ only in batch order. Its pass side therefore has the
+whole tolerance as room, whatever the range of its entries (all 11,008 neurons at the pre-role positions, mostly near
+zero). If the L40S were not bit-identical in the job, I-ID would stop it; that would be a finding about the device, and
+the rule would not be changed after it.
+
+*The registered failing inputs under the new tolerance* (`offline_gate/dryrun_2026-11-05_A1rev.log`). The statistic is
+unchanged, so every value equals A1's; only the threshold moved.
+- K0 (same-device tier): T_14's values at the 63 entries, p99 3.7936 against 0.021159 (179 times). Fails.
+- G-EX, the neighbouring point's bank: at T_7–T_14, p99 1.046 (T_14) to 14.177 (T_9) against 0.044273 (24 to 320
+  times); at T_5, T_6, T_15, p99 0.988, 1.211 and 3.787 against 0.021159 (47 to 179 times). Fails at all 11.
+- T_13's values in T_14's place: p99 11.157 on the 477 entries (252 times), 4.506 on all 32,000 (102 times). Fails.
+- G-TOPK and I-ID: their failing inputs need all-neuron activations; in the tiny world they fail as before (G-TOPK p99
+  0.95–1.11, I-ID 2.35, against the same-device 0.021159), and the job asserts both.
+
+*Risk, rerun; not a rule* (`diag/a1_risk.py`, output `diag/a1_risk_rev.json`, log `diag/a1_risk_rev.log`). The same
+model as A1 with the new tolerance. Share of 2,000 draws whose p99 exceeds 0.044273: T_13 0.1555, T_11 0.122, T_8 0.029,
+T_12 0.009, T_10 0.002, T_7 and T_9 0.0005. Share of draws passing at all seven points T_7–T_13, counted draw by draw:
+**0.7125** (product of the per-point shares 0.711), against 0.679 at 0.042318. The rerun gives every freeze-1b share at
+0.042318 exactly (`share_above_tol_freeze_1b`), so the instrument reproduces its own record. The model understates T_14
+(actual p99 0.0403, model median 0.0286), so the real chance of a stop is likely above 0.29. The frozen rule decides; a
+stop is reported and not relaunched without the head.
+
+*Files changed* (from `m2-freeze-1b`): `infra/pg/m2.py` (`CTRL_P99_X`, `TOL["cross"]`, `control_p99` reports < 1, < 0.5,
+< 0.25); `infra/aws_pg/jobs/m2_dryrun.py` (the tolerance check names both tiers and prints the four subsets);
+`studies/next/m2/diag/a1_risk.py` (the share at the freeze-1b tolerance beside the new one; the draw-by-draw share).
+`infra/aws_pg/jobs/m2_score.py`, `births.json`, the 17 inputs and the step list are unchanged.
+
+*Dry run.* `M2_DRYRUN_OK`, 83 checks, 0 failed (`offline_gate/dryrun_2026-11-05_A1rev.log`, values
+`dryrun_2026-11-05_A1rev_summary.json`). Against the freeze-1b log only the tolerance line differs.
+
+*Launch.* `score-02` as above, on `m2-freeze-1c`. The prefix `results/next_m2/score-02/` is reused: it holds only
+`steps.json` from the capacity-failed tries of 02:27–02:44Z, and no job ever wrote there (no STATUS, no `metrics.json`),
+so no stale artifact can be read (the head's permission, 2026-11-05). Capacity rule for this launch (the head's):
+`--type g6e.2xlarge,g6e.4xlarge` every 180 s for 12 tries, then every 600 s until 2 hours after the first try.
 
 ---
 

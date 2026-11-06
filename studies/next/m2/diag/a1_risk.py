@@ -6,6 +6,10 @@ p99 0.0403 under A1, against the tolerance 0.0423: a pass known in advance. At T
 the statistic of an entry depends on |a_bank| only; each G-EX entry of point t draws its statistic from the T_14 pair's
 32,000 entries in the same |a_bank| bin; 2,000 draws per point give the distribution of the p99 and the share above the
 tolerance. A crude model (one checkpoint's device noise reused at the others); it decides nothing.
+Revision of A1 (head, 2026-11-05 20:50 CST): the cross-device tolerance is m2.TOL["cross"] (twice the pair's p99 over
+|a_bank| < 0.5, 0.044273); each point also reports the share above the freeze-1b tolerance (2 * m2.CTRL_P99, 0.042318),
+and the share of draws passing at all seven points T_7 ... T_13 is counted draw by draw (the draws are independent
+across points, so it matches the product of the per-point shares within sampling error).
 Optional: topk layer files of T_14 (S3 1b/out/t14_step1000000/topk/layer_LL.npz) give the |a| of the banked top-50
 entries G-TOPK compares at the plan's captured positions.
 
@@ -46,6 +50,8 @@ def main():
     rng = np.random.default_rng(0)
     pools = [s[bins == i] for i in range(len(EDGES) - 1)]
     p_pass_all = 1.0
+    tol_1b = 2 * m2.CTRL_P99
+    pass_draws = np.ones(2000, bool)
     for t in range(7, 15):
         e = sorted({(um[uid]["row"], r) for uid, _ in pl["points"][t]["roles"] for r in um[uid]["ranks"]})
         rr, cc = np.array([x[0] for x in e]), np.array([x[1] for x in e])
@@ -54,13 +60,16 @@ def main():
                                                     range(len(EDGES) - 1)]), 0.99) for _ in range(2000)])
         row = {"entries": len(e), "share_abs_below_0.1": float((np.abs(ex[t][rr, cc]) < 0.1).mean()),
                "p99_model_median": float(np.median(p99)), "p99_model_q90": float(np.quantile(p99, 0.9)),
-               "share_above_tol": float((p99 > tol).mean())}
+               "share_above_tol": float((p99 > tol).mean()),
+               "share_above_tol_freeze_1b": float((p99 > tol_1b).mean())}
         if t == 14:
             row["p99_actual_repeat"] = m2.values_gate(rep[rr, cc], ex[14][rr, cc], m2.TOL["cross"])["p99"]
         else:
             p_pass_all *= 1 - row["share_above_tol"]
+            pass_draws &= p99 <= tol
         res["points"][t] = row
     res["model_pass_all_T7_to_T13"] = p_pass_all
+    res["share_draws_pass_all_T7_to_T13"] = float(pass_draws.mean())
     topk = {}
     for f in sys.argv[3:]:
         lyr = int(pathlib.Path(f).stem.split("_")[1])
@@ -73,6 +82,7 @@ def main():
     pathlib.Path(out).write_text(json.dumps(res, indent=1))
     print(json.dumps({"points": {t: {k: round(v, 4) if isinstance(v, float) else v for k, v in r.items()}
                                  for t, r in res["points"].items()}, "pass_all_T7_T13": round(p_pass_all, 3),
+                      "draws_pass_all_T7_T13": res["share_draws_pass_all_T7_to_T13"], "tol_cross": tol,
                       "topk": topk}, indent=1))
 
 

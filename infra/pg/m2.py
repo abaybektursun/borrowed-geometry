@@ -65,9 +65,14 @@ CTRL_MIN = 0.90                                  # construction control at T_15
 # repeat REPEAT_T14), the 99th percentile of the statistic over all 32,000 entries (0.019737) and over the 12,231 with
 # |a_bank| < 1 (0.021159). CTRL_P99 is the larger. Other device type than the bank: twice it (the head's rule). Same
 # device type: once (the two tiers of §3.1 kept).
+# Revision of A1 (head's decision 2026-11-05 20:50 CST, before freeze 1c): the entries G-EX reads before the birth have
+# median |a_bank| 0.31, and the plan's 477 entries at T_14 gave p99 0.04034 on the pair, 0.002 under 2 * CTRL_P99. So the
+# control subset is matched to that range: across devices the tolerance is twice the pair's p99 over the entries with
+# |a_bank| < 0.5 (CTRL_P99_X). The same-device tier stays CTRL_P99: on one device type the forward was bit-identical.
 ATOL = 0.05
 CTRL_P99 = 0.021158761373165365     # m2.control_p99(bank T_14, REPEAT_T14)["below_1"]["p99"]
-TOL = {"same": {"p99": CTRL_P99}, "cross": {"p99": 2 * CTRL_P99}}
+CTRL_P99_X = 0.022136643261325667   # m2.control_p99(bank T_14, REPEAT_T14)["below_0.5"]["p99"]
+TOL = {"same": {"p99": CTRL_P99}, "cross": {"p99": 2 * CTRL_P99_X}}
 REPEAT_T14 = {"s3": "results/neurons/w3/grid/1c/out/t14_step1000000/poles/exemplar_a.npz",
               "sha256": "e9cdf8658615bc7a6e2d03d0b5c3e67e0237a40d048c83ac5e569e603ac7e771"}
 SCORES = ["A", "B", "ratio", "maxabs", "density", "colnorm"]
@@ -412,12 +417,14 @@ def mixed_diff(new: np.ndarray, bank: np.ndarray) -> np.ndarray:
 
 def control_p99(bank: np.ndarray, repeat: np.ndarray) -> dict:
     """A1's control: the statistic of the L40S repeat (new) against the Blackwell bank at T_14, its 99th percentile over
-    all entries and over the entries with |a_bank| < 1; the tolerance is set from the larger."""
+    all entries and over the entries with |a_bank| below 1, 0.5 and 0.25. The same-device tolerance is the larger of
+    "all" and "below_1"; the cross-device one is twice "below_0.5" (the revision of A1); "below_0.25" is reported."""
     d = mixed_diff(repeat.ravel(), bank.ravel())
-    small = np.abs(bank.ravel()) < 1
-    return {"all": {"n": int(d.size), "median": float(np.median(d)), "p99": float(np.quantile(d, 0.99))},
-            "below_1": {"n": int(small.sum()), "median": float(np.median(d[small])),
-                        "p99": float(np.quantile(d[small], 0.99))}}
+    out = {"all": {"n": int(d.size), "median": float(np.median(d)), "p99": float(np.quantile(d, 0.99))}}
+    for c in (1, 0.5, 0.25):
+        m = np.abs(bank.ravel()) < c
+        out[f"below_{c}"] = {"n": int(m.sum()), "median": float(np.median(d[m])), "p99": float(np.quantile(d[m], 0.99))}
+    return out
 
 
 def values_gate(new, bank, tol: dict, min_poles: int = 1, n_poles: int | None = None) -> dict:
