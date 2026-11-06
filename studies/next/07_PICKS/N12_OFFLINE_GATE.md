@@ -178,13 +178,23 @@ usable-units gate's failing input on a real job output; its freeze half summariz
 2. **F depends on the starting rank.** A twin starts at rank 1 in 40 of 79 freeze births (the carrier in 21 of 82), so
    a real − twin contrast on F would compare different rooms to rise. The twin contrast is made on the competitors'
    drop instead; every competitor starts at a layer rank of 1–21 for every unit.
-3. **G-VAL's minimum has no control data.** No ablation of this model was ever banked; ρ ≥ 0.5 is registered a priori,
-   with the shuffle floor as the data-driven part. The head may set it before freeze 1.
+3. **G-VAL's minimum has no control data.** No ablation of this model was ever banked; ρ ≥ 0.5 was registered a
+   priori in the draft, with the shuffle floor as the data-driven part. **Head's decision, 2026-11-06, before freeze
+   1: ρ ≥ 0.7** (`n12.VAL_RHO_MIN`); the lower bound above the shuffle's 97.5th percentile, the ceiling 0.999 and the
+   sign-flip failing input are unchanged. The dry run was run again after the change (section "Rerun at freeze 1").
 4. **`loss_matched` read its constants at definition time** in the first draft, so the tiny world's smaller settings
    did not reach it. The JOB section's first run stopped on the 16-candidate assertion in a 128-token window; the
    function now reads the constants at call time. The real plan's windows keep at least 1,826 candidates (REAL).
 5. **The first draft compared F between real units and twins**; replaced by the drop before the final dry run (item 2).
    The dry run of the first draft also printed `N12_DRYRUN_OK` (94 checks); the banked log is the final code's.
+
+## Rerun at freeze 1 (2026-11-06)
+
+After the head's decision (G-VAL's bar ρ ≥ 0.7, item 3 above) the dry run was run again with the same command and
+inputs (output `$SP/n12/dry_f1`): **`N12_DRYRUN_OK`, 94 checks, 0 failed**, wall time 6 min 37 s. Every CHECK line
+equals the draft's run, and `dryrun_summary.json` is equal as JSON: no check reads a G-VAL value between 0.5 and
+0.7 (INSTR's zero ablation gives 0.990; the planted G-VAL failure gives 0.023 and 0.101). `dryrun.log` is the
+rerun's log.
 
 ## Not verified here, said plainly
 

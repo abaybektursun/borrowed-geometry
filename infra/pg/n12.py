@@ -46,7 +46,8 @@ EXCL = 8                    # no loss-matched position within EXCL tokens of any
 SEED_DT = 20261106
 DT_DRAWS = 2000
 N_MIN = 50                  # usable units per half and kind, else DOES NOT COUNT (real) or NOT_RUN (twins)
-VAL_RHO_MIN = 0.5           # G-VAL: Spearman of the first-order prediction against the ablation, registered a priori
+VAL_RHO_MIN = 0.7           # G-VAL: Spearman of the first-order prediction against the ablation, registered a priori
+                            # (head's decision, 2026-11-06, before freeze 1: raised from 0.5)
 VAL_RHO_CEIL = 0.999        # above it: DOES NOT COUNT until inspected (the ablation would equal its prediction)
 ABL_ID_TOL = 1e-3           # G-ABL-ID: |clean row - main pass| per window, nats
 IGRAD_RHO_MIN = 0.999       # I-GRAD: Spearman of the two gradient passes over every captured entry

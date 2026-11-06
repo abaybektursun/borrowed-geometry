@@ -1,4 +1,4 @@
-# N12: competition at birth, with M2's registered follow-up (the distinct-token twin). Pre-registration, DRAFT for the head's review, not frozen
+# N12: competition at birth, with M2's registered follow-up (the distinct-token twin). Pre-registration
 
 **Answer.** One launch on one L40S answers both questions, projected at 1.64–2.33 GPU-h ($3.67–5.22 on g6e.2xlarge;
 `studies/next/n12/projection.json`), hard kill 182 min (1.3 × the high projection). The competitor set of a birth is
@@ -26,7 +26,7 @@ reads; listings of `results/next_m2/`); four web searches (§1.5).
 
 | field | value |
 |---|---|
-| status | DRAFT. Not frozen. The head reviews before any money. The weight-free dry run printed `N12_DRYRUN_OK`, 94 checks, 0 failed (`studies/next/n12/offline_gate/dryrun.log`; record `N12_OFFLINE_GATE.md`). The freeze-half raw examples (§10) were read before this draft; nothing of the test half's N12 quantities was computed. |
+| status | Reviewed by the head 2026-11-06: one decision before freeze 1 (G-VAL's bar ρ ≥ 0.7, §3.5); everything else accepted as written. The weight-free dry run printed `N12_DRYRUN_OK`, 94 checks, 0 failed, before and after the decision (`studies/next/n12/offline_gate/dryrun.log`; record `N12_OFFLINE_GATE.md`). The freeze-half raw examples (§10) were read before this draft; nothing of the test half's N12 quantities was computed. |
 | freeze 1 (to do) | `n12-freeze-1`: this spec; `infra/pg/n12.py`; `infra/aws_pg/jobs/n12_score.py`; `infra/aws_pg/jobs/n12_dryrun.py`; `infra/aws_pg/steps/next_n12_score-01.json`; `studies/next/n12/units.json` (sha256 `c223dfee…`, registered as `n12_score.UNITS_SHA`); `studies/next/n12/offline_gate/gate_sides.py`; `studies/next/n12/samples/raw_examples.py`. The dry run must print `N12_DRYRUN_OK` first. |
 | parents | `studies/next/09_PLAN.md` §3 card J12; `studies/next/07_PICKS/M2_SPEC.md` §1.2 (row "H_B SUPPORTED, H_sel_B BELOW_SELECTION": N12 moves up), §3.3, §3.8; `studies/next/m2/READ_head.md` (with the addendum); `studies/next/m2/READ_m2.md` §5; `studies/next/06_CRITIC.md` N2, N12, Part 6; `studies/next/03_IDEAS.md` N12; `studies/next/12_SHAPING_NOTE.md` §4 items 3–5 |
 | method | repo `CLAUDE.md`; the `research-spec` skill; the format of `M2_SPEC.md` and `M1_SPEC.md`; M2's amendment A5 for the offline gate |
@@ -379,11 +379,14 @@ B = 0 on E_c almost always (`READ_m2.md` §3, floors) and carry no realized info
 ### 3.5 The instrument's validation G-VAL (the positive control of the gradient readouts)
 
 Over the (real unit, pole) pairs of a half (the carrier and its top 3 competitors: up to 328 freeze and 284 test pairs),
-the Spearman ρ between ΔL̂ and the measured ΔL. Pass: ρ ≥ 0.5 (registered a priori) and its bootstrap lower bound over
-units above the 97.5th percentile of ρ under 1,000 shuffles of ΔL̂. Failing input: ΔL̂ with its sign flipped. Ceiling:
-ρ > 0.999 reads DOES NOT COUNT until inspected (the ablation would equal its own prediction). It must pass on the freeze
-half before freeze 2 records it and on the test half at the verdict; otherwise every gradient label DOES NOT COUNT and
-the realized labels stand. The slope of ΔL on ΔL̂ through the origin is reported. Offline: fp64 tiny model, autograd
+the Spearman ρ between ΔL̂ and the measured ΔL. Pass: ρ ≥ 0.7 (registered a priori; head's decision, 2026-11-06, before
+freeze 1: raised from the draft's 0.5) and its bootstrap lower bound over units above the 97.5th percentile of ρ under
+1,000 shuffles of ΔL̂. Failing input: ΔL̂ with its sign flipped. Ceiling: ρ > 0.999 reads DOES NOT COUNT until inspected
+(the ablation would equal its own prediction). It must pass on the freeze half before freeze 2 records it and on the
+test half at the verdict; otherwise every gradient label DOES NOT COUNT, is reported as exploratory, and the realized
+labels stand. The head's reason for 0.7: a first-order instrument whose rank agreement with the ablation it predicts is
+below 0.7 explains too little of the realized ordering to carry H_signal or H_bridge. The slope of ΔL on ΔL̂ through
+the origin is reported. Offline: fp64 tiny model, autograd
 against central finite differences (largest relative error 1.3e-03; the neighbouring neuron 0.26 at least) and zero
 ablation against ΔL̂ (Spearman 0.990 on 24 pairs).
 
@@ -444,7 +447,7 @@ gate's failing-input value is written to `out/score/n12/metrics.json`; the verdi
 | G-ABL-ID | each point with ablations | §3.5 | another window's loss; the clean row ablating the whole MLP (dry run) | stop |
 | I-ID | T_13 | §3.2 | M2's birth-role vectors at T_14; the second forward × 1.1 (dry run) | stop |
 | I-GRAD | T_13 | §3.2 | the rolled neuron axis; a noisy second pass (dry run) | stop |
-| G-VAL | freeze, verdict, per half | §3.5 | the sign-flipped prediction; an unrelated prediction (dry run) | gradient labels DOES NOT COUNT |
+| G-VAL | freeze, verdict, per half | §3.5: ρ ≥ 0.7 (head's decision, 2026-11-06, before freeze 1), lower bound above the shuffle's 97.5th percentile, ceiling 0.999 | the sign-flipped prediction; an unrelated prediction (dry run) | gradient labels DOES NOT COUNT (reported as exploratory) |
 | usable units | freeze, verdict | ≥ 50 real units per half with both roles | 30 test units (dry run); the tiny job's 20 (dry run) | DOES NOT COUNT (missing); twins below 50: their labels NOT_RUN |
 | movement | freeze, verdict | §3.6 | the identity | DOES NOT COUNT |
 | the decomposition's identity | freeze, verdict | §3.2 | a planted broken record (dry run) | DOES NOT COUNT |
@@ -502,9 +505,9 @@ floor of u (H_signal's bar), the freeze half's G-VAL, the sha256 of `n12_freeze.
 u (its 2.5th percentile enters the bar), G-VAL's freeze-half pass. Frozen on banked control data before this spec:
 K0's tolerance on B (1e-6, with the failing input 900 times above it and two L40S runs bit-identical), the same-device
 tolerance of G-M2V, G-EX, I-ID (M2's A1, frozen on the T_14 device pair). Registered a priori, with the reason: G-VAL's
-ρ ≥ 0.5 and ceiling 0.999 (no ablation of this model exists to freeze them on; the shuffle floor is the data-driven
-part); I-GRAD's 0.999; G-ABL-ID's 1e-3 nats (expected 0 exactly); every paired label's 0. The head may set G-VAL's
-minimum differently before freeze 1.
+ρ ≥ 0.7 (head's decision, 2026-11-06, before freeze 1; the draft had 0.5) and ceiling 0.999 (no ablation of this model
+exists to freeze them on; the shuffle floor is the data-driven part); I-GRAD's 0.999; G-ABL-ID's 1e-3 nats (expected 0
+exactly); every paired label's 0.
 
 **Room.** On planted outcomes at n = 71 every label reaches each of its branches (`n12.room_check`). With 71 units a
 mean u resolves about ±0.03 at a per-unit spread of 0.13, and a paired hit difference about ±0.11 (M2's intervals), so
@@ -742,7 +745,7 @@ its 20 competitors with their B, ranks and pull, so any instance can be shown.
 | G-EX, G-TOPK at 11 points | M2's A3 | | |
 | G-ABL-ID | §3.5 | | |
 | I-ID, I-GRAD | §3.2 (I-GRAD bit-identical 0.6) | | |
-| G-VAL, freeze and test | ρ ≥ 0.5 (prior pass 0.6) | | |
+| G-VAL, freeze and test | ρ ≥ 0.7 (head's decision, 2026-11-06, before freeze 1; the prior pass 0.6 of §1.4 was logged for the draft's ρ ≥ 0.5) | | |
 | movement control, both halves | lower bound > 0 | | |
 | floor of u, both halves | §3.4 | | |
 | H_cf, test | OWN_RISE 0.75 | | |
