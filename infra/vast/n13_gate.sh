@@ -25,6 +25,23 @@ test "${VLLM_USE_FLASHINFER_SAMPLER:-}" = "0"
 $V -c "import vllm, math_verify, torch, transformers; print('GATE vllm', vllm.__version__, 'torch', torch.__version__, 'cuda', torch.version.cuda, 'transformers', transformers.__version__)"
 python3 -c "import torch, numpy, huggingface_hub, pyarrow; print('GATE parent python', torch.__version__, numpy.__version__, huggingface_hub.__version__, pyarrow.__version__)"
 
+echo "-- 3b. GPU code compiled into the engine stack: Ada (L40S, sm_89; sm_80/86 code runs there) and Hopper (H100, sm_90/90a)"
+$V -c "import torch; f = torch._C._cuda_getArchFlags(); print('GATE torch arch', f); assert 'sm_90' in f and any(a in f for a in ('sm_80', 'sm_86', 'sm_89')), f"
+CUOBJ=$($V -c "import os, triton; print(os.path.join(os.path.dirname(triton.__file__), 'backends', 'nvidia', 'bin', 'cuobjdump'))")
+test -x "$CUOBJ"
+$V - "$CUOBJ" <<'PY'
+import glob, os, re, subprocess, sys
+import vllm
+root = os.path.dirname(vllm.__file__)
+libs = [p for p in sorted(glob.glob(os.path.join(root, "**", "*.so"), recursive=True)) if re.search(r"(^|/)_C\.abi3\.so$|_fa\d_C", p)]
+assert any(p.endswith("vllm/_C.abi3.so") for p in libs), libs
+for p in libs:
+    r = subprocess.run([sys.argv[1], "--list-elf", p], capture_output=True, text=True)
+    arch = sorted(set(re.findall(r"sm_\d+a?", r.stdout)))
+    print("GATE", os.path.relpath(p, os.path.dirname(root)), "rc", r.returncode, arch, r.stderr.strip()[:120])
+    if p.endswith("vllm/_C.abi3.so"):
+        assert r.returncode == 0 and any(a.startswith("sm_90") for a in arch) and any(a in arch for a in ("sm_80", "sm_86", "sm_89")), arch
+PY
 echo "-- 4. the baked revisions (n13_setup.MODELS) sit where snapshot_download(repo, revision=commit) looks"
 for m in ${N13_MODELS:?}; do
   repo=${m%@*}; rev=${m#*@}
