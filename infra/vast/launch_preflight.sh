@@ -14,6 +14,7 @@ AWS=(aws --profile fuelos --region us-east-1)
 S3_CODE="s3://pg-lineage-769063704696/code/shackleton"
 ITYPE="${ITYPE:-g6e.2xlarge}"      # L40S 48GB — the house GPU class
 DISK_GB="${DISK_GB:-200}"
+# gp3 at 1,000 MB/s: at the 125 MB/s default the 42 GB n13 image took about 20 min to pull and unpack before T2 could start
 BASE="${BASE:-pytorch/pytorch:2.11.0-cuda12.8-cudnn9-runtime}"   # our images' real base
 TIER="${TIER:-3}"
 
@@ -92,7 +93,7 @@ for T in $ITYPE ${FALLBACK_TYPES:-g6.2xlarge g5.2xlarge g4dn.2xlarge}; do
   IID=$("${AWS[@]}" ec2 run-instances \
     --image-id "$AMI" --instance-type "$T" \
     --instance-initiated-shutdown-behavior terminate \
-    --block-device-mappings "[{\"DeviceName\":\"/dev/sda1\",\"Ebs\":{\"VolumeSize\":$DISK_GB,\"VolumeType\":\"gp3\",\"DeleteOnTermination\":true}}]" \
+    --block-device-mappings "[{\"DeviceName\":\"/dev/sda1\",\"Ebs\":{\"VolumeSize\":$DISK_GB,\"VolumeType\":\"gp3\",\"Throughput\":1000,\"Iops\":6000,\"DeleteOnTermination\":true}}]" \
     --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=amundsen-preflight-$SHA}]" \
     --user-data "$UD" --query 'Instances[0].InstanceId' --output text 2>/dev/null) && \
     { ITYPE="$T"; break; } || { echo "[preflight] $T unavailable, trying the next type"; IID=""; }

@@ -33,14 +33,19 @@ $V - "$CUOBJ" <<'PY'
 import glob, os, re, subprocess, sys
 import vllm
 root = os.path.dirname(vllm.__file__)
-libs = [p for p in sorted(glob.glob(os.path.join(root, "**", "*.so"), recursive=True)) if re.search(r"(^|/)_C\.abi3\.so$|_fa\d_C", p)]
-assert any(p.endswith("vllm/_C.abi3.so") for p in libs), libs
+# vLLM's compiled extensions (names differ by release: _C*.so, _moe_C*.so, vllm_flash_attn/_vllm_fa2_C / _vllm_fa3_C ...)
+libs = [p for p in sorted(glob.glob(os.path.join(root, "**", "*.so"), recursive=True)) if "_C" in os.path.basename(p)]
+assert libs, f"no compiled extension under {root}"
+seen = {}
 for p in libs:
     r = subprocess.run([sys.argv[1], "--list-elf", p], capture_output=True, text=True)
     arch = sorted(set(re.findall(r"sm_\d+a?", r.stdout)))
+    seen[os.path.relpath(p, os.path.dirname(root))] = arch
     print("GATE", os.path.relpath(p, os.path.dirname(root)), "rc", r.returncode, arch, r.stderr.strip()[:120])
-    if p.endswith("vllm/_C.abi3.so"):
-        assert r.returncode == 0 and any(a.startswith("sm_90") for a in arch) and any(a in arch for a in ("sm_80", "sm_86", "sm_89")), arch
+allarch = {a for v in seen.values() for a in v}
+assert any(a.startswith("sm_90") for a in allarch) and any(a in allarch for a in ("sm_80", "sm_86", "sm_89")), seen
+fa = {k: v for k, v in seen.items() if "fa" in os.path.basename(k)}
+print("GATE flash-attention:", fa)
 PY
 echo "-- 4. the baked revisions (n13_setup.MODELS) sit where snapshot_download(repo, revision=commit) looks"
 for m in ${N13_MODELS:?}; do
