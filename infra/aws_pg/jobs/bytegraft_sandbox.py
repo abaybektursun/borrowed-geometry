@@ -60,7 +60,7 @@ class Paths:
 def sandbox_env() -> list[str]:
     """--clearenv keeps nothing, so this is the kernel's whole environment."""
     env = {"HOME": "/work/scratch", "PATH": "/usr/bin:/bin", "PYTHONPATH": "/work/lib", "LANG": "C.UTF-8",
-           "TRITON_CACHE_DIR": "/work/scratch/.triton", "HF_HOME": "/work/hf", "HF_HUB_CACHE": "/work/hf/hub",
+           "CUDA_HOME": "/opt/pg/venv-bg", "TRITON_CACHE_DIR": "/work/scratch/.triton", "HF_HOME": "/work/hf", "HF_HUB_CACHE": "/work/hf/hub",
            "HF_MODULES_CACHE": "/work/scratch/.hf_modules", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
            "HF_DATASETS_OFFLINE": "1", "LD_LIBRARY_PATH": "/usr/lib/x86_64-linux-gnu"}
     return [x for k, v in env.items() for x in ("--setenv", k, v)]
