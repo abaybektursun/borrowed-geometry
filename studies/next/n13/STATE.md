@@ -82,7 +82,7 @@ The manifest is `infra/aws_pg/steps/n13_s3gate-01.json`: 1,625 bytes, sha256
 - `base`, `rl`, `zero`, `id`, each with `--bench math500,gsm8k --problems 0:500 --cap 16384 --allowance-min 1647 --proj-tok-s
   236.577 --proj-mean-math 5498.67 --proj-mean-gsm 940.0`, and `--proj-load-min` 9.353 (base, rl) or 14.353 (zero, id).
 
-`pg` packages the worktree, so launch from the commit that holds A23. `s3gate-01` listed nothing (exit 1) at 03:29:33Z.
+`pg` packages the worktree, so launch from the commit that holds A23 (`b0927d338` or later). `s3gate-01` listed nothing (exit 1) at 03:29:33Z.
 
 ```
 cd /Users/abaybektursun/projects/interp_research-n13
