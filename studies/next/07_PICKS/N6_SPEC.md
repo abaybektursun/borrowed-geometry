@@ -21,8 +21,9 @@ directory read by byte range, §0.2); three web searches and one full-text read 
 
 | field | value |
 |---|---|
-| status | DRAFT for the head's review. Not frozen. No GPU number exists. |
-| freeze 1 (planned) | annotated tag `n6-freeze-1` on the commit that holds this spec, `infra/pg/n6.py`, `infra/aws_pg/jobs/n6_edit.py`, `infra/aws_pg/jobs/n6_dryrun.py`, `infra/aws_pg/steps/next_n6_L1.json`, `studies/next/n6/pairs.json` (sha256 registered in `n6_edit.INPUT_SHA["L1"]`), `studies/next/n6/inputs/e1_known.json` (same), the offline-gate files. Gates L1. |
+| status | FROZEN at freeze 1. The head's review (2026-11-06 15:10Z) accepted the four design calls as written; nothing in the draft changed. No GPU number exists at the tag. |
+| freeze 1 | annotated tag `n6-freeze-1` (tag object `9f9c3b040`) on `743d22324` (`743d223244a2ca93cdd13faaa5495b9356fef2ce`), 2026-11-06T15:13:49Z. Before the tag the dry run was rerun on that commit: `N6_DRYRUN_OK`, 78 checks, 0 failed, every CHECK line equal to the draft's run, `dryrun_summary.json` equal (`studies/next/n6/offline_gate/dryrun_freeze1.log`); `gate_sides.py` printed `GATE_SIDES_OK`, output equal to the committed `gate_sides.json`. |
+| freeze 1 (as planned) | annotated tag `n6-freeze-1` on the commit that holds this spec, `infra/pg/n6.py`, `infra/aws_pg/jobs/n6_edit.py`, `infra/aws_pg/jobs/n6_dryrun.py`, `infra/aws_pg/steps/next_n6_L1.json`, `studies/next/n6/pairs.json` (sha256 registered in `n6_edit.INPUT_SHA["L1"]`), `studies/next/n6/inputs/e1_known.json` (same), the offline-gate files. Gates L1. |
 | freeze 1b (planned) | after L1 and the head's read of the ten raw examples: `studies/next/n6/pairs_L2.json` from `n6 final` on L1's banked column norms and energies, its sha256 in `INPUT_SHA["L2"]`, `infra/aws_pg/steps/next_n6_L2.json` with the budget from L1's measured rate. Gates L2. |
 | freeze 2 (planned) | `studies/next/n6/thresholds.json` from the freeze half of L2 only (§6.2). |
 | parents | `studies/next/09_PLAN.md` card J11; `studies/next/06_CRITIC.md` N6 (lines 642–684); `studies/next/03_IDEAS.md` N6 (line 116); `studies/next/05_SCORING.md` line 133; `studies/next/10_RECOUNT2.md` (J1); `studies/next/12_SHAPING_NOTE.md` §4 item 4 |
