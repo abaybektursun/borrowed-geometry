@@ -13,6 +13,7 @@ Written 2026-11-06T05:50Z by the ninth N13 executor (S3 launched; `s3gate-01` st
     (A29, pre-A29 code).
   - `i-0f87b6f6fad1ff3aa` (`s3gate-01`) read `terminated` at 05:41:56Z.
 - **Freeze 1: `n13-freeze-1`**, tagged 2026-11-06T04:00:49Z on `79e9a28e5` (A1–A28), on the head's authorization.
+- **Freeze 1a: `n13-freeze-1a`**, tagged 2026-11-06T05:48:57Z on `b8ae07996` (freeze 1 plus A29, approved by the head).
 
 ## Where things stand
 

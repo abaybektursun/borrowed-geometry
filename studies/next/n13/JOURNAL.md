@@ -114,9 +114,10 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   PC-RANK 1.0; PC-ART (P+ SUPPORTED, P− REFUTED). A20 block profile: ‖Δθ‖/‖θ_b‖ is flat over the 32 blocks. MLP 0.00223 to 0.00238
   (max/min 1.065, CV 0.017); attention 0.00242 to 0.00296 (max/min 1.22, CV 0.053), highest in block 0 and blocks 28–31; embedding
   9.7e-5; LM head 0.0016. Prediction: `s3gate-02`'s `id` fails the same way. Open: the head's decision on A29 and the relaunch.
-- 2026-11-06 06:00Z. The head approved A29 as built. It is the first amendment after freeze 1; no bit of any arm changes (scale-1 arms
+- 2026-11-06 05:49Z. The head approved A29 as built. It is the first amendment after freeze 1; no bit of any arm changes (scale-1 arms
   copy the RL bits, and G-HASH is the gate). Relaunch: `s3gate-03` (setup with stage 2, R1, base, rl; 728.0 min, allowance 946, with
   R1 at 127.2 min including stage 6) and `s3gate-04` (setup, id; 315.4 min, allowance 410). The R1 rerun must reproduce `sets.json`
   sha256 `49a1065c…` bit for bit. `zero` from `s3gate-02` stands if G-HASH and G-COMPLETE pass. `N13_DRYRUN_OK` 109 of 109 (`rerun_a29b/`).
-- 2026-11-06 06:00Z. The block-window transplant arms of `12_SHAPING_NOTE.md` §4 item 7 are retired. They were conditional on a block
+- 2026-11-06 05:49Z. The block-window transplant arms of `12_SHAPING_NOTE.md` §4 item 7 are retired. They were conditional on a block
   peak, and the A20 profile is flat: MLP max/min 1.065, attention 1.22 over the 32 blocks (`s3/s3gate-01/r1_rank/weight_stats.json`).
+- 2026-11-06 05:48:57Z. `n13-freeze-1a` tagged on `b8ae07996` (freeze 1 plus A29).

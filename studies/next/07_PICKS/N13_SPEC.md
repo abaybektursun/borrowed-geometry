@@ -39,6 +39,7 @@ with a ceiling of 35 GPU-h; above the ceiling the stop rule parks the lowest-pri
 |---|---|
 | status | **Frozen at freeze 1** (2026-11-06T04:00:49Z, `n13-freeze-1`). Written 2026-11-05; amended A1–A28 before the tag. |
 | freeze 1 | `n13-freeze-1`: this spec, the code, the offline gate green. **Tagged 2026-11-06T04:00:49Z** on commit `79e9a28e580fad161272d66647277ec9d475027e` (annotated tag object `d200535394e7318aad2d24ef844cb48aa01dfdc3`), with amendments A1–A28 and `N13_DRYRUN_OK` 107 of 107 (`studies/next/n13/offline_gate/rerun_a27/`). Authorized by the head, 2026-11-06. |
+| freeze 1a | `n13-freeze-1a`: freeze 1 plus A29, the first amendment after freeze 1 (approved by the head, 2026-11-06). **Tagged 2026-11-06T05:48:57Z** on commit `b8ae07996134b94cdd4e126a987bfbff1e4641cd` (annotated tag object `711449f4b38263bf8422db2d33021543db44b2fe`), `N13_DRYRUN_OK` 109 of 109 (`studies/next/n13/offline_gate/rerun_a29b/`). The frozen rules of freeze 1 are unchanged. |
 | freeze 2 | `n13-freeze-2`: `studies/next/n13/thresholds.json`, written from the gate runs and before any arm runs (§6.2). |
 | method | `~/.claude/skills/research-spec/SKILL.md`; repo `CLAUDE.md` ("Before any compute", "Instruments and controls", "Provenance") |
 | parents | `studies/next/03_IDEAS.md` N13; `studies/next/06_CRITIC.md` Part 2 N13 (lines 567–612) and Part 6 (verdict "RUN WITH CHANGES"); `studies/next/04_PRACTICAL.md` §1(d) R1 and §5 item 2; `studies/next/04_LITERATURE.md` N13; `studies/next/04_RECENT.md` §6; `studies/next/00_ASSETS.md` §2, §4 |
