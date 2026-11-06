@@ -146,3 +146,7 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n6_edit.md`.
   UNDECIDED_NO_POWER and no test pair read; G-PC 6 of 8 passes, 5 fails; G-RES 0.015 × q10 passes, 0.05 × q10 fails; one chunk and two
   chunks give equal records; G-INST read on L2's eval set stops the job. 92 of the 99 earlier CHECK lines identical, 7 changed (listed in
   spec §14 A4). `gate_sides.py` `GATE_SIDES_OK`, output equal. pyflakes clean.
+- 2026-11-06T17:24Z–17:28Z Dry run rerun on the committed tree (`eba7035cb`): `N6_DRYRUN_OK`, 117 checks; every CHECK line and
+  `dryrun_summary.json` equal to the 17:15Z run. 2026-11-06T17:28:17Z annotated tag `n6-freeze-1b` (tag object `4cc2251e0`) on
+  `eba7035cb`; recorded in spec §0. The L2 upload and launch commands (hard kill `--budget-min 3433`; job stop rule 3,089 min in
+  `next_n6_L2.json`) are in `STATE.md`. Nothing uploaded to S3; L2 not launched (the head's, after N13's S4 is on the GPUs).
