@@ -56,3 +56,46 @@ every 120 s (`scratchpad/m2/poll/poll.log`). It never read `job.log` while the j
   second on the L40S, 2.8 times the banked harvest rate the projection used (3,215–3,334), because this job does no
   all-pole top-K bookkeeping. A relaunch of the same plan would take about 607 s + 2,282 s of job time plus boot
   (`metrics.json` → `projection`), about 0.85–0.9 GPU-h.
+
+# 2026-11-06 — M2 score, attempt `results/next_m2/score-02`: not launched (capacity)
+
+Second executor. Worktree `interp_research-m2`, branch `m2`, HEAD `a7832a82e` (the freeze-1b record; tag
+`m2-freeze-1b` on `1584962e0`, whose `infra/` is identical), working tree clean, so the code tarball `pg` packages
+equals that commit.
+
+## Before the launch
+
+| field | value |
+|---|---|
+| `pg ps` / `pg audit` (02:26Z) | one instance running, `i-05bc3bb26bd3188fd` (g6e.2xlarge, N13, not M2, with a reaper); 4 reapers, 3 orphans (including `pg-reap-i-0666dc626f797d452` of score-01), 0 reaper-less |
+| prefix | `results/next_m2/` listed `inputs/` and `score-01/` only; `score-02/` was empty |
+| inputs | the 17 files of `results/next_m2/inputs/` downloaded to the scratchpad (`m2b/inputs_check02/`): 17 of 17 sha256 equal to `m2_score.BIRTHS_SHA` and `m2.EXEMPLAR_SHA` |
+| steps file | `infra/aws_pg/steps/next_m2_score-01.json` (names no attempt) uploaded to `results/next_m2/score-02/steps.json` at 02:27:28Z; downloaded back, byte-equal |
+| launch command | `./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 s3://pg-lineage-769063704696/results/next_m2/score-02/steps.json" --no-weights --type g6e.2xlarge,g6e.4xlarge --s3-prefix results/next_m2/score-02 --budget-min 165 --json --detach` |
+
+## The six tries (the user's capacity rule of 2026-11-05)
+
+Each try is one `pg run`. The launcher tries g6e.2xlarge, then g6e.4xlarge, each in the five subnets and then in an
+EC2-chosen AZ (12 `run_instances` calls), and skips capacity errors. Starts were 180 s apart (scratchpad
+`m2b/launch/tries.sh`, log `m2b/launch/tries.log`, outputs `m2b/launch/try1.out` … `try6.out`).
+
+| try | start (UTC) | end (UTC) | exit | last error |
+|---|---|---|---|---|
+| 1 | 02:27:34 | 02:29:37 | 1 | `none of ['g6e.2xlarge', 'g6e.4xlarge'] launchable in any AZ`; last `('g6e.4xlarge', 'InsufficientInstanceCapacity')` |
+| 2 | 02:30:34 | 02:32:41 | 1 | the same |
+| 3 | 02:33:34 | 02:35:47 | 1 | the same |
+| 4 | 02:36:34 | 02:38:58 | 1 | the same |
+| 5 | 02:39:34 | 02:41:40 | 1 | the same |
+| 6 | 02:42:34 | 02:44:39 | 1 | the same |
+
+All six failed on capacity, so the executor stopped and reported to the head, as the rule says.
+
+## After
+
+- `pg ps` and `pg audit` at 02:45Z: the same N13 instance only; 4 reapers, 3 orphans, 0 reaper-less. No reaper was
+  created for M2.
+- No EC2 instance carries the tag `s3prefix = results/next_m2/score-02`.
+- `results/next_m2/score-02/` holds only `steps.json`. No job wrote there: no STATUS, no metrics.json.
+- GPU-hours 0, cost $0. M2 total: about 0.28 GPU-h (score-01) against the 3.0 ceiling; 2.7 remain.
+- The error is `InsufficientInstanceCapacity` (AWS capacity), not a vCPU quota: the one running G instance holds 8
+  of the 32 G-family vCPUs.
