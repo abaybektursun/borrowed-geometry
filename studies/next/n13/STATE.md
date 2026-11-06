@@ -8,7 +8,7 @@ Written 2026-11-06 by the ninth N13 executor (A25 to A28 in code; before the fre
 - **Spent: 7.062 GPU-h. No study ceiling (A27).** 5.099 for attempts 1 to 8 plus 1.963 for attempt 9
   (`infra/aws_pg/operations/2026-11-05_next_n13_r0.md` §"Attempt 9 as run").
 - **Open instances: none.** `i-05bc3bb26bd3188fd` (attempt 9) read `terminated` at about 03:28:11Z.
-- Freeze 1: not yet tagged; the head authorized the tag on the commit that holds A19–A28.
+- **Freeze 1: `n13-freeze-1`**, tagged 2026-11-06T04:00:49Z on `79e9a28e5` (A1–A28), on the head's authorization.
 
 ## Where things stand
 
@@ -49,4 +49,4 @@ they are regenerated after S3 if the projection inputs change. S4 is not launche
 
 ## Exact next action
 
-Tag `n13-freeze-1`, record it in `N13_SPEC.md` §0, then launch `s3gate-01` and `s3gate-02` (the capacity rule of the head's brief).
+Launch `s3gate-01` and `s3gate-02` (the capacity rule of the head's brief).
