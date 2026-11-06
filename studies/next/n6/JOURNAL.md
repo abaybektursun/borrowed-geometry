@@ -174,3 +174,9 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n6_edit.md`.
   with G-POWER passed and L2a alone, stage L2 without `--half`, `--half test` without `--against`. The tiny L2a and L2b records equal the
   one-launch records field by field; freeze on L2a and the verdict on both equal the one launch's. `gate_sides.py` `GATE_SIDES_OK`,
   output equal. pyflakes clean.
+- 2026-11-06T17:50:54Z–17:54:17Z Dry run rerun on the committed tree (`b94dbd8e1`): `N6_DRYRUN_OK`, 136 checks; every CHECK line and
+  `dryrun_summary.json` equal to the 17:46Z run; `gate_sides.py` output equal to the committed `gate_sides.json`. 2026-11-06T17:54:17Z
+  annotated tag `n6-freeze-1c` (tag object `843f66877`) on `b94dbd8e1`; recorded in spec §0. The L2a upload and launch commands (hard
+  kill `--budget-min 1858`; job stop rule 1,672 min in `next_n6_L2a.json`) and L2b's (after `n6-freeze-2` with G-POWER passed; hard kill
+  1,779 min, job stop rule 1,601 min) are in `STATE.md`. Nothing uploaded to S3; nothing launched (the head's, when a GPU slot is free
+  after N13's S4).

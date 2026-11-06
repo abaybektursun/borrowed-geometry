@@ -1,6 +1,6 @@
-# N6 state, 2026-11-06T18:00Z
+# N6 state, 2026-11-06T17:56Z
 
-**A5 is written, the dry run is green (`N6_DRYRUN_OK`, 136 checks), freeze 1c is the tag `n6-freeze-1c`, and nothing is launched: the
+**A5 is written, the dry run is green (`N6_DRYRUN_OK`, 136 checks), freeze 1c is tagged (`n6-freeze-1c` on `b94dbd8e1`), and nothing is launched: the
 head launches L2a when a GPU slot is free after N13's S4.** L2 now runs as two launches. L2a (the freeze half and every gate) projects
 at 19.05 GPU-h center and 23.82 high ($42.68 / $53.35 at $2.24 per hour); its records decide freeze 2 and G-POWER. L2b (the test half)
 projects at 18.24 / 22.80 GPU-h ($40.86 / $51.07) and is launched only after `n6-freeze-2` with G-POWER passed. If G-POWER fails, the
@@ -9,7 +9,7 @@ study ends as UNDECIDED_NO_POWER at L2a's cost (`projection_L1.json` → `L2a`, 
 | item | state |
 |---|---|
 | freeze 1, 1a, 1b | `n6-freeze-1` on `743d22324`; `n6-freeze-1a` on `e5c5f21f2`; `n6-freeze-1b` on `eba7035cb` |
-| freeze 1c | `n6-freeze-1c`, after A5 (tag, commit and time in spec §0) |
+| freeze 1c | `n6-freeze-1c` (tag object `843f66877`) on `b94dbd8e1` (`b94dbd8e1d405af3c5e8760696774e4ba9cf3989`), 2026-11-06T17:54:17Z; dry run rerun on that commit before the tag, 136 checks, CHECK lines and summary equal |
 | L1-01, L1-02 | L1-01 DOES NOT COUNT (G-POLE at the old bar); L1-02 complete, banks in `banks/L1-02/` |
 | A2, A3, A4 | G-ZN, G-CACHE tolerances; the split 24 test / 21 freeze; G-RES at the factor 50, 1,024 eval windows, G-POWER at freeze 2, the positive control in 8 layers (spec §14) |
 | A5 | L2 as two launches: `--half freeze` (L2a) and `--half test` (L2b) on one pairs file; L2b checks L2a's `metrics.json` (`--against`) before its first gate: stage L2, half freeze, complete with nothing parked, same eval windows, eval tokens and pairs content (sha256) |
