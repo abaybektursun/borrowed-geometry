@@ -2336,11 +2336,16 @@ passed without `--sets`.
 
 ## Amendments after freeze 1
 
-### A29. The c = 1 builder check on entries whose float32 difference is not exact (§3.1 lines 389–391 as amended by A6; §0.5). Proposed, in code. **Head.**
+### A29. The c = 1 builder check on entries whose float32 difference is not exact (§3.1 lines 389–391 as amended by A6; §0.5). Amend. **Head.**
 
-Found by the ninth N13 executor on 2026-11-06 at 05:35Z, when R1 stopped at `s3gate-01`. Dated after freeze 1 (`n13-freeze-1`,
-2026-11-06T04:00:49Z). Proposed: the code is in this worktree and the offline gate is green, but nothing is relaunched until the head
-decides. No gate, threshold, arm, set, prompt, sampling field or cap changes, and no bit of any built arm changes.
+**Approved by the head on 2026-11-06 as built.** It is the first amendment after freeze 1 (`n13-freeze-1`, 2026-11-06T04:00:49Z). The
+code is tagged `n13-freeze-1a` (§0). The frozen rules of freeze 1 are unchanged: no gate, threshold, arm, set, prompt, sampling field
+or cap changes. **No bit of any built arm changes.** Scale-1 arms copy the RL bits wherever M = 1, and the formula was only a check on
+them. G-HASH is the gate on that (`id` against the RL snapshot, `zero` against the base snapshot, every tensor by sha256).
+
+Found by the ninth N13 executor on 2026-11-06 at 05:35Z, when R1 stopped at `s3gate-01`. **Cause, in one line:** the offline gate's
+stand-in weights had no entries with an inexact Δ, and R1's own statistics count 152 in the MLP, 144 in attention and 17 in the
+embedding on the real weights.
 
 **Found.** `s3gate-01` (`i-0f87b6f6fad1ff3aa`) passed setup and R1 stages 1 to 5. These are G-PARTITION, G-INIT (a) and (b), the
 weight statistics, PC-RANK, PC-ART, J_floor, J_round and `sets.json`. Stage 6 builds every roster arm in memory for its hashes. It built
@@ -2362,7 +2367,7 @@ The offline gate's stand-in weights had none of these entries, so the check neve
 **The built arms were never wrong.** T copies the after bits wherever M = 1. G-HASH, which compares every tensor's sha256 with the
 RL snapshot, is the gate on `id`. The check that stopped R1 only tests the formula.
 
-**Proposed new text of §3.1 lines 389–391** (replacing A6's text):
+**New text of §3.1 lines 389–391** (replacing A6's text):
 
 > For c = 1 arms the builder copies the after tensor's bits where M = 1 and the before tensor's bits where M = 0. Wherever M = 1,
 > Δ ≠ 0 and the float32 difference is exact (§0.5), it asserts that the formula above gives the same value (+0 and −0 equal). The
@@ -2380,7 +2385,8 @@ RL snapshot, is the gate on `id`. The check that stopped R1 only tests the formu
 - Wrong input for the A29 check itself: `delta()` scaled by 1 + 2^-6 on every entry. `build_tensor` must raise its assertion, and it
   does.
 
-**Offline gate after A29:** `N13_DRYRUN_OK`, 108 of 108 (`studies/next/n13/offline_gate/rerun_a29/checks.json`).
+**Offline gate after A29:** `N13_DRYRUN_OK`, 108 of 108 (`studies/next/n13/offline_gate/rerun_a29/checks.json`). With the relaunch
+manifests' check below: 109 of 109 (`rerun_a29b/`).
 
 **Prediction, logged before `s3gate-02` reaches `id`.** `s3gate-02` runs the pre-A29 code. After `zero` finishes, its `id` step will
 stop in the build with the same AssertionError on `model.layers.0.mlp.down_proj.weight`, before the engine loads. Refuted if `id`
@@ -2388,3 +2394,21 @@ builds.
 
 **What the gate cannot show.** Whether R1 stage 6 and the later R1 stages (G-HASH, G-MASK, the DARE kept counts, the energy check)
 pass on the real weights. They did not run.
+
+**The relaunch (the head, 2026-11-06).** There are two launches with fresh prefixes. Each allowance is round(1.3 × its projection)
+(A27). The rate is 236.6 tokens per second, L_math 5,498.7 and F 9.35 min, as in A28. The manifests come from
+`n13_plan --r1-min 127.2 --relaunch s3gate1=n13_s3gate-03.json s3gate2=n13_s3gate-04.json:id` (projection
+`studies/next/n13/s3/relaunch_projection.json`).
+- `s3gate-03` = setup with stage 2, R1, `base`, `rl`, each with GSM8K. Projection 728.0 min, allowance 946 min. R1 is projected at
+  127.2 min, not the spec's 75. That is 75.7 min measured at `s3gate-01` (setup's end at 04:18:10Z to STATUS at 05:33:52Z: stages 1–5,
+  `zero`'s in-memory build, the start of `id`), plus the rest of stage 6. The rest is 32 builds or snapshot hashes (29 roster arms, the
+  G-HASH and G-MASK failing inputs, the two snapshot hashes, less `zero`), each at `zero`'s measured build time of 96.6 s.
+- `s3gate-04` = setup without stage 2, then `id` with GSM8K. Projection 315.4 min, allowance 410 min.
+- `zero` from `s3gate-02` stands if it completes with G-HASH and G-COMPLETE passing (G-HASH passed at its build). `s3gate-02`'s `id`
+  step is left to fail on its own and is recorded.
+- **R1 reproducibility.** The R1 rerun in `s3gate-03` must reproduce `s3gate-01`'s `sets.json` bit for bit: sha256
+  `49a1065c57050f9a0069a7a9a08a3aa2a846c5e26463664a7381d9339ee61557`, 740,846 bytes (`studies/next/n13/s3/s3gate-01/r1_rank/sets.json`).
+  A29 touches no code that writes it. A difference stops S3 and goes to the head.
+- Relaunch check (`n13_dryrun.a27_a28_checks`, `rerun_a29b/A29_relaunch_manifests.json`): on the fake smoke, `--r1-min 100` gives a
+  first manifest of setup with stage 2, R1, `base` and `rl`, at round(1.3 × (its projection with R1 at 100 min)). The second holds setup
+  without stage 2 and `id` only, at round(1.3 × (20 + F + 5 + (500 L + 1,319 × 940) / r / 60)).

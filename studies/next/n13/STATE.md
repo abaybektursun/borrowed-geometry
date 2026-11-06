@@ -58,6 +58,8 @@ they are regenerated after S3 if the projection inputs change. S4 is not launche
 - A20 block profile (`r1_rank/weight_stats.json` → `block_profile`): flat. MLP ‖Δθ‖/‖θ_b‖ is 0.00223 to 0.00238 per block (max/min
   1.065); attention is 0.00242 to 0.00296 (max/min 1.22), highest in block 0 and blocks 28–31.
 - Banked in `studies/next/n13/s3/s3gate-01/`. `ranking.npz` stays on S3.
+- **Block-window arms retired.** The block-window transplant arms of `12_SHAPING_NOTE.md` §4 item 7 were conditional on a
+  block peak in A20. The profile is flat (MLP max/min 1.065, attention 1.22), so they do not run.
 
 ## Open for the head
 

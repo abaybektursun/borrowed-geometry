@@ -965,6 +965,24 @@ def a27_a28_checks(ev, smoke_root):
           ok_s3 and ok_s4, {"arms": arms, "priorities": s4})
     check("A27: every launch's allowance is round(1.3 x its own projection), in each gen step's --allowance-min; s3gate2's projection "
           "equals the hand computation", ok_al, {k: [pj["launches"][k]["min"], pj["launches"][k]["allowance_min"]] for k in P.LAUNCHES} | {"hand": hand})
+    # A29 relaunch: --r1-min and --relaunch on the same fake smoke (s3gate1 whole with R1 at 100 min; s3gate2 with id only)
+    rd = smoke_root / "relaunch"
+    rd.mkdir()
+    r = subprocess.run([sys.executable, "-m", "infra.pg.n13_plan", "--smoke-dir", str(smoke_root), "--cap", "16384", "--spent", "8.0",
+                        "--r1-min", "100", "--out", str(rd / "projection.json"), "--manifest-dir", str(rd), "--relaunch",
+                        "s3gate1=g3.json", "s3gate2=g4.json:id"], capture_output=True, text=True)
+    g3, g4 = (jl(rd / f) if (rd / f).exists() else [] for f in ("g3.json", "g4.json"))
+    id_min = 20 + B["load_min"] + 5.0 + (500 * B["mean_math"] + 1319 * 940) / pj["tok_s"] / 60
+    s3_min = pj["launches"]["s3gate1"]["min"] + 25.0
+    al = lambda st: {G.parser().parse_args(shlex.split(x["args"]) + ["--out", "/x"]).allowance_min for x in st if x["module"].endswith("n13_gen")}
+    ok_rl = r.returncode == 0 and [x["name"] for x in g3] == ["setup", "r1_rank", "base", "rl"] and [x["name"] for x in g4] == ["setup", "id"] \
+        and "stage2" not in g4[0]["args"] and al(g3) == {int(round(1.3 * s3_min))} and al(g4) == {int(round(1.3 * id_min))}
+    save(ev, "A29_relaunch_manifests.json", {"returncode": r.returncode, "stderr": r.stderr[-400:], "g3": g3, "g4": g4, "id_min_hand": id_min,
+                                             "s3gate1_min_hand": s3_min})
+    check("A29 relaunch manifests (n13_plan --r1-min 100 --relaunch s3gate1=... s3gate2=...:id): the first is setup with stage 2, R1, base, "
+          "rl at allowance round(1.3 x (its projection with R1 at 100 min)); the second is setup without stage 2 and id only, at allowance "
+          "round(1.3 x (20 + F + 5 + (500 L + 1,319 x 940) / r / 60))", ok_rl, {"g3": [x["name"] for x in g3], "g4": [x["name"] for x in g4],
+                                                                                "allow": [sorted(al(g3)), sorted(al(g4))], "hand": [s3_min, id_min]})
 
 
 def a29_checks(ev):

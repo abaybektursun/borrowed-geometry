@@ -113,7 +113,7 @@ def arm_load(arm: str, A: dict) -> float:
     return A["load_min"] + (0.0 if arm in ("base", "rl") else A.get("build_min", 0.0))
 
 
-def project_launch(kind: str, tok_s: float, A: dict = ASSUME, smoke_mean=None, max_priority: int = 99) -> float:
+def project_launch(kind: str, tok_s: float, A: dict = ASSUME, smoke_mean=None, max_priority: int = 99, only=None) -> float:
     """Projected minutes of one launch (instance uptime), from the throughput and the mean lengths."""
     mm, mg, ld = A["mean_math"], A["mean_gsm"], A["load_min"]
     if kind == "r0":                                   # setup, R0 (olmes), smoke (base and rl, 20 problems each)
@@ -131,7 +131,7 @@ def project_launch(kind: str, tok_s: float, A: dict = ASSUME, smoke_mean=None, m
         return A["setup_min"] + sum(gen_minutes(N_MATH, N_GSM if g else 0, tok_s, mm, mg, arm_load(a, A)) for a, _, g in arms)
     if kind in S3_SPLIT:                               # A28: setup (+ R1 on s3gate1) and two gate arms, each with GSM8K
         return A["setup_min"] + (A["r1_min"] if kind == "s3gate1" else 0.0) + sum(
-            gen_minutes(N_MATH, N_GSM, tok_s, mm, mg, arm_load(a, A)) for a, _, _ in S3_SPLIT[kind])
+            gen_minutes(N_MATH, N_GSM, tok_s, mm, mg, arm_load(a, A)) for a, _, _ in S3_SPLIT[kind] if only is None or a in only)
     if kind in S4_SPLIT:                               # A28
         arms = [x for x in S4_SPLIT[kind] if x[1] <= max_priority]
         return A["setup_min"] + sum(gen_minutes(N_MATH, N_GSM if g else 0, tok_s, mm, mg, arm_load(a, A)) for a, _, g in arms)
@@ -380,7 +380,7 @@ def park_check(out_dir, allowance_min, projected_min: float, now=None) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------ manifests
-def manifest(kind: str, nn: int, A: dict = ASSUME, allowance_min=None, tok_s=None, mean_math=None, cap: int = 16384) -> list:
+def manifest(kind: str, nn: int, A: dict = ASSUME, allowance_min=None, tok_s=None, mean_math=None, cap: int = 16384, only=None) -> list:
     """steps.json for one launch: a list of {name, module, args} that infra/aws_pg/jobs/pipeline.py runs in order."""
     W = "/work/out"
     tok_s = tok_s or A["tok_s"][1]
@@ -408,7 +408,8 @@ def manifest(kind: str, nn: int, A: dict = ASSUME, allowance_min=None, tok_s=Non
             if kind == "s3gate1" else [{"name": "setup", "module": "infra.aws_pg.jobs.n13_setup", "args": "--pair pair1 --models base,rl"}]
         g = f"--setup-dir {W}/setup --cap {cap}{al}"   # the smoke (§2.3) and passed here; no gate arm reads sets.json (A28)
         return steps + [{"name": a, "module": "infra.aws_pg.jobs.n13_gen",
-                         "args": f"--arm {a} --bench math500,gsm8k --problems 0:500 {g}{pr(a)}"} for a, _, _ in S3_SPLIT[kind]]
+                         "args": f"--arm {a} --bench math500,gsm8k --problems 0:500 {g}{pr(a)}"} for a, _, _ in S3_SPLIT[kind]
+                        if only is None or a in only]
     if kind in S4_SPLIT:
         steps = [{"name": "setup", "module": "infra.aws_pg.jobs.n13_setup", "args": "--pair pair1 --models base,rl"}]
         for a, _, g in S4_SPLIT[kind]:
@@ -448,6 +449,11 @@ def main(argv=None):
                     "lengths.json holds its finished answers and n_submitted; load_s from its metrics.json)")
     ap.add_argument("--killed-reading", default="prefix", choices=KILLED_READINGS, help="A24: the cut smoke's L over its admitted prefix "
                     "(the rule) or with every unfinished answer at C")
+    ap.add_argument("--r1-min", type=float, default=ASSUME["r1_min"], help="R1's minutes in the s3gate1 projection (the spec's 75; the "
+                    "relaunch after A29 adds stage 6, measured at s3gate-01)")
+    ap.add_argument("--relaunch", nargs="*", default=None, help="S3 relaunch manifests instead of the six of --manifest-dir: entries "
+                    "kind=file or kind=file:arm,arm (only those gate arms), e.g. s3gate1=n13_s3gate-03.json s3gate2=n13_s3gate-04.json:id; "
+                    "each at allowance round(1.3 x its own projection) (A27)")
     a = ap.parse_args(argv)
     d = pathlib.Path(a.smoke_dir)
     smokes = {}
@@ -465,7 +471,7 @@ def main(argv=None):
             smokes[m] = (None, read_jsonl(so / "steps.jsonl"), answers, L["n_submitted"], load_s)
             continue
         smokes[m] = (json.loads((so / "throughput.json").read_text()), read_jsonl(so / "steps.jsonl"), answers)
-    pj = project_smoke(smokes, a.cap, rate=a.rate, killed_reading=a.killed_reading)
+    pj = project_smoke(smokes, a.cap, A=dict(ASSUME, r1_min=a.r1_min), rate=a.rate, killed_reading=a.killed_reading)
     for t in [pj] + [v for v in pj["by_rate"].values() if v is not None]:
         t["cumulative_after_s3_gpu_h"] = a.spent + t["s3_two_launches_gpu_h"]
         t["cumulative_after_s4_gpu_h"] = a.spent + t["s3_two_launches_gpu_h"] + t["s4_four_launches_gpu_h"]
@@ -476,7 +482,22 @@ def main(argv=None):
     print(json.dumps({"rule": a.rate, "cap": a.cap, "spent_gpu_h": a.spent, "per_smoke": {m: {k: v[k] for k in ("r_full", "r_sat", "r_all",
                       "sat_run_mean", "sat_ctx_mean", "mean_math")} for m, v in pj["per_smoke"].items()},
                       "by_rate": {r: (None if t is None else {k: t[k] for k in keys}) for r, t in pj["by_rate"].items()}}, indent=1))
-    if a.manifest_dir:
+    if a.relaunch is not None:
+        assert a.manifest_dir, "--relaunch writes into --manifest-dir"
+        B, pj["relaunch"] = pj["assumptions"], {}
+        for e in a.relaunch:
+            k, f = e.split("=")
+            f, only = (f.split(":")[0], tuple(f.split(":")[1].split(","))) if ":" in f else (f, None)
+            assert k in S3_SPLIT and (only is None or set(only) <= {x[0] for x in S3_SPLIT[k]}), e
+            mn = project_launch(k, pj["tok_s"], B, only=only)
+            steps = manifest(k, 1, B, allowance_min=budget_min(mn), tok_s=pj["tok_s"], mean_math=B["mean_math"], cap=a.cap, only=only)
+            (pathlib.Path(a.manifest_dir) / f).write_text(json.dumps(steps, indent=1) + "\n")
+            pj["relaunch"][f] = {"kind": k, "only": only, "min": mn, "gpu_h": mn / 60.0, "allowance_min": budget_min(mn),
+                                 "r1_min": B["r1_min"] if k == "s3gate1" else None, "steps": [x["name"] for x in steps]}
+            print(f"wrote {f}: {[x['name'] for x in steps]}, projection {mn:.1f} min, allowance {budget_min(mn)} min")
+        if a.out:
+            pathlib.Path(a.out).write_text(json.dumps(pj, indent=1) + "\n")
+    elif a.manifest_dir:
         B = pj["assumptions"]
         for k, v in pj["launches"].items():
             steps = manifest(k, 1, B, allowance_min=v["allowance_min"], tok_s=pj["tok_s"], mean_math=B["mean_math"], cap=a.cap)
