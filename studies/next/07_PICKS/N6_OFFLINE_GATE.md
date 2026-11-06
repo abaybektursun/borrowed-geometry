@@ -1,8 +1,8 @@
 # N6 offline gate (J11, edit the young)
 
 **Answer.** The offline gate is green. The weight-free dry run printed `N6_DRYRUN_OK`, 78 checks, 0 failed
-(`studies/next/n6/offline_gate/dryrun.log`); after amendment A1 (§6), 83 checks, 0 failed (`dryrun_freeze1a.log`,
-`dryrun_summary.json`). Every gate whose quantity the banks hold was evaluated on both sides
+(`studies/next/n6/offline_gate/dryrun.log`); after amendment A1 (§6), 83 checks, 0 failed (`dryrun_freeze1a.log`); after
+amendments A2 and A3 (§7), 99 checks, 0 failed (`dryrun_A2A3.log`, `dryrun_summary.json`). Every gate whose quantity the banks hold was evaluated on both sides
 at T_15, the one point N6 edits, and passed on its pass side and failed on its registered failing input
 (`studies/next/n6/offline_gate/gate_sides.json`, `GATE_SIDES_OK`). The gates the banks cannot hold (every forward-dependent gate) were
 shown on both sides in a tiny trained OLMo 3 on the CPU; that checks the code path, not the science.
@@ -108,7 +108,8 @@ D/2 against a random pick; freeze reads only the freeze half.
 | `studies/next/n6/inputs/e1_known.json` | K1's banked value, its inputs and its failing input |
 | `studies/next/n6/projection.json` | GPU-hours of L1 and L2 at three rates |
 | `studies/next/n6/offline_gate/{gate_sides.py, gate_sides.json, gate_sides.log}` | both sides of the bank-held gates |
-| `studies/next/n6/offline_gate/{dryrun.log, dryrun_summary.json, dryrun_tiny_L1_metrics.json, dryrun_tiny_L2_metrics.json, dryrun_tiny_raw_examples.jsonl}` | the dry run (summary and tiny metrics from the freeze-1a run; `dryrun.log` the draft's, `dryrun_freeze1.log`, `dryrun_freeze1a.log` the reruns) |
+| `studies/next/n6/offline_gate/{dryrun.log, dryrun_summary.json, dryrun_tiny_L1_metrics.json, dryrun_tiny_L2_metrics.json, dryrun_tiny_raw_examples.jsonl}` | the dry run (summary and tiny metrics from the A2/A3 run; `dryrun.log` the draft's, `dryrun_freeze1.log`, `dryrun_freeze1a.log`, `dryrun_A2A3.log` the reruns) |
+| `studies/next/n6/diag/{g_res_preview.py, L1-02/g_res_preview.json}` | G-RES's preview on L1-02's ten column edits, its path check and the eval-set noise of each L1 pair's contrast |
 | `studies/next/n6/samples/{raw_examples.py, raw_examples_zero_gpu.json, raw_examples_zero_gpu.md}` | the ten raw examples, zero-GPU part |
 
 ## 6. Amendment A1 (2026-11-06): the gap G-POLE found, and the rule
@@ -138,3 +139,23 @@ before any fp32 number existed and not from a control pair. G-ZN and G-CACHE com
 the head applied to one window at a time) with the model's own forward (the head applied to a batch of 4 windows) at a bitwise
 bar; on the CPU they were bitwise equal, and L1-02 is their first measurement on the GPU. These three fall under the rule's gap
 and are named here; none is changed by A1.
+
+## 7. Amendments A2 and A3 (2026-11-06, before freeze 1b)
+
+**A2 applies the two-path rule to G-ZN and G-CACHE.** L1-02 is their first measurement on the GPU and their control on the two paths:
+the zero edit (δ = 0) read on the progression's path (head per window) against base pass 1 (the model's forward, head on a batch of
+4) gave ΔL −3.015e-11 and a largest per-token difference of 9.537e-7 nats. The bars are now \|ΔL\| ≤ 1.221e-7 (G-ZN) and \|mean\| ≤
+1.221e-7 with largest ≤ 1e-5 (G-CACHE), set after seeing those values (spec §14 A2). Both failing inputs are planted and fail: the first
+column edit's ΔL; each window scored from another window's final residual (computed in the job). The job records the head's input
+shapes per phase, so the two paths' shapes are measured, not assumed.
+
+**A3 changes the stage-2 split** (spec §14 A3): 24 test pairs, 21 freeze pairs; the four pairs whose outcome L1 banked stay in the
+freeze half.
+
+The dry run on the amended code: `N6_DRYRUN_OK`, 99 checks, 0 failed (`studies/next/n6/offline_gate/dryrun_A2A3.log`); the 83 earlier
+CHECK lines are unchanged. `gate_sides.py` prints `GATE_SIDES_OK` with output equal to the committed `gate_sides.json`.
+
+**G-RES is not changed.** It compares the fp32 floor F_eps with the 10th percentile of \|ΔL_col\|. It is not a two-path gate: the
+probe and the zero edit run the same path, and the zero edit's ΔL (the path offset) is 0.25 % of F_eps
+(`studies/next/n6/diag/L1-02/g_res_preview.json`). Its preview on L1-02 fails by 1.14 because the column edits are small (median
+\|ΔL_col\| 2.2e-6 nats per token), not because of a defect; the decision is the head's.

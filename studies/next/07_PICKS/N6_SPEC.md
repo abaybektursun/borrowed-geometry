@@ -21,11 +21,11 @@ directory read by byte range, §0.2); three web searches and one full-text read 
 
 | field | value |
 |---|---|
-| status | FROZEN at freeze 1. The head's review (2026-11-06 15:10Z) accepted the four design calls as written; nothing in the draft changed. No GPU number exists at the tag. L1-01 stopped at G-POLE and does not count; amendment A1 (§14) and freeze 1a followed. |
+| status | FROZEN at freeze 1. The head's review (2026-11-06 15:10Z) accepted the four design calls as written; nothing in the draft changed. No GPU number exists at the tag. L1-01 stopped at G-POLE and does not count; amendment A1 (§14) and freeze 1a followed. L1-02 completed; amendments A2 (G-ZN and G-CACHE tolerances) and A3 (the stage-2 split) are written (§14); freeze 1b waits for the head's decision on G-RES, whose preview on L1-02 fails (`studies/next/n6/diag/L1-02/g_res_preview.json`; no A4 written). |
 | freeze 1 | annotated tag `n6-freeze-1` (tag object `9f9c3b040`) on `743d22324` (`743d223244a2ca93cdd13faaa5495b9356fef2ce`), 2026-11-06T15:13:49Z. Before the tag the dry run was rerun on that commit: `N6_DRYRUN_OK`, 78 checks, 0 failed, every CHECK line equal to the draft's run, `dryrun_summary.json` equal (`studies/next/n6/offline_gate/dryrun_freeze1.log`); `gate_sides.py` printed `GATE_SIDES_OK`, output equal to the committed `gate_sides.json`. |
 | freeze 1a | annotated tag `n6-freeze-1a` (tag object `ba2674cc5`) on `e5c5f21f2` (`e5c5f21f23bebd49bbb94a14db50b3b03e0ce0cd`), 2026-11-06T15:48:33Z, after amendment A1 (§14: G-POLE's tolerance 0.05; `g_pole.npz`; peak memory per phase; the stage-2 file `pairs_L2.json`). Dry run on that tree: `N6_DRYRUN_OK`, 83 checks, 0 failed (`studies/next/n6/offline_gate/dryrun_freeze1a.log`); `gate_sides.py` `GATE_SIDES_OK`. `INPUT_SHA["L1"]` and `next_n6_L1.json` unchanged. Gates L1-02. |
 | freeze 1 (as planned) | annotated tag `n6-freeze-1` on the commit that holds this spec, `infra/pg/n6.py`, `infra/aws_pg/jobs/n6_edit.py`, `infra/aws_pg/jobs/n6_dryrun.py`, `infra/aws_pg/steps/next_n6_L1.json`, `studies/next/n6/pairs.json` (sha256 registered in `n6_edit.INPUT_SHA["L1"]`), `studies/next/n6/inputs/e1_known.json` (same), the offline-gate files. Gates L1. |
-| freeze 1b (planned) | after L1 and the head's read of the ten raw examples: `studies/next/n6/pairs_L2.json` from `n6 final` on L1's banked column norms and energies, its sha256 in `INPUT_SHA["L2"]`, `infra/aws_pg/steps/next_n6_L2.json` with the budget from L1's measured rate. Gates L2. |
+| freeze 1b (planned) | after L1 and the head's read of the ten raw examples: `studies/next/n6/pairs_L2.json` from `n6 final` on L1's banked column norms and energies, its sha256 in `INPUT_SHA["L2"]`, `infra/aws_pg/steps/next_n6_L2.json` with the budget from L1's measured rate. Gates L2. Prepared with A2 and A3: `pairs_L2.json` sha256 `2d206ffc…` in `INPUT_SHA["L2"]` (24 test, 21 freeze), `next_n6_L2.json` `--budget-min 392`, hard kill 436 min (`projection_L1.json`); dry run `N6_DRYRUN_OK` 99 checks (`offline_gate/dryrun_A2A3.log`). Not tagged. |
 | freeze 2 (planned) | `studies/next/n6/thresholds.json` from the freeze half of L2 only (§6.2). |
 | parents | `studies/next/09_PLAN.md` card J11; `studies/next/06_CRITIC.md` N6 (lines 642–684); `studies/next/03_IDEAS.md` N6 (line 116); `studies/next/05_SCORING.md` line 133; `studies/next/10_RECOUNT2.md` (J1); `studies/next/12_SHAPING_NOTE.md` §4 item 4 |
 | method | repo `CLAUDE.md`; the `research-spec` skill; the house style of `M1_SPEC.md`, `M2_SPEC.md`, `N12_SPEC.md`; M2's amendment A5 for the offline gate |
@@ -76,7 +76,7 @@ directory read by byte range, §0.2); three web searches and one full-text read 
 | 2 | the bf16 forward reproduces E1's value and the harvest's NLL | K1, K2 | the job stops |
 | 3 | the model in fp32 (29.2 GB) and two kept residuals (6.4 GB) fit in 46 GB with batches of 4 windows | L1 | out of memory is not caught; L1 is rerun with `--batch 2` (a dated note, no rule change) |
 | 4 | the fp32 rate is 25–60 TFLOP/s | L1 `measured.sec_per_edit_layer_unit` | L2's budget is set from it at freeze 1b |
-| 5 | the fp32 forward is bitwise repeatable on the instance | G-ID, G-CACHE, G-ZN | the labels do not count |
+| 5 | the fp32 forward is bitwise repeatable on the instance (G-ID, one path twice); G-ZN and G-CACHE compare two paths and read the tolerances of amendment A2 | G-ID, G-CACHE, G-ZN | the labels do not count |
 | 6 | the bf16 rounding probe moves the corpus loss by more than 1e-6 nats per token | G-EPS's failing input | the labels do not count (the floor has no measured failing side) |
 
 ### 0.4 Already-done audit
@@ -284,9 +284,11 @@ They are L1, the first GPU step.
 
 - **G-ID**: base pass 1 and base pass 2 (the same weights scored twice, the same code path) give bitwise equal per-token losses.
   Failing input: the first column edit's losses compared the same way (must differ).
-- **G-ZN**: the zero-norm edit (δ = 0, the hook installed and run) gives losses bitwise equal to base, ΔL exactly 0. Failing input: the
+- **G-ZN** (amended by A2, §14: \|ΔL\| ≤ 1.221e-7 nats per token, the two-path tolerance; bitwise at freeze 1): the zero-norm edit (δ = 0, the hook installed and run) gives losses bitwise equal to base, ΔL exactly 0. Failing input: the
   first column edit (must differ).
 - **G-CACHE**: the progression's final residual gives the base losses bitwise. Failing input (dry run): a forward that skips layer 0.
+  Amended by A2 (§14): \|mean per-token difference\| ≤ 1.221e-7 and largest per-token difference ≤ 1e-5 nats; failing input in the job:
+  each window scored from another window's final residual.
 
 ### 3.3 The positive control
 
@@ -367,6 +369,8 @@ ABOVE_CEILING, DOES NOT COUNT from a failed gate and from a failing input that p
 
 ### 6.1 The split
 
+Stage 2 by amendment A3 (§14): the halves are swapped (test when the early member's neuron index is even) and the four pairs whose
+outcome L1 banked stay in the freeze half: 24 test pairs, 21 freeze pairs. As registered at freeze 1:
 Freeze half: pairs whose early member has an even neuron index (39 in stage 1). Test half: odd (35). The same rule on the stage-2
 pairs. The verdict script reads only test pairs; `n6.freeze` reads only freeze pairs (dry run C: a planted test-half effect does not move
 the freeze median).
@@ -384,7 +388,9 @@ the freeze median).
 
 At 35 test pairs: p_col = 0.5 gives Wilson [0.343, 0.657], inside the FLAT band; 24 wins lift the lower bound above 0.5 (dry run C).
 REVERSED needs at most 11 wins. The PC rule (24 of 32) can fail (planted 16 of 32 fails). G-RES can fail (planted). The stage-2 rule
-can stop L2 (planted). If stage 2 leaves fewer than 35 test pairs the room is recomputed by `n6.freeze` and written at freeze 2; the
+can stop L2 (planted). At the A3 split (24 test pairs, §14) Wilson at 0.5 is [0.314, 0.686], so FLAT can fire only at exactly 12 wins
+(ties as halves); SUPPORTED needs 17, REVERSED at most 7; H_adj has 16 concordant test pairs (FLAT cannot fire; SUPPORTED needs 12,
+REVERSED at most 4). If stage 2 leaves fewer than 35 test pairs the room is recomputed by `n6.freeze` and written at freeze 2; the
 FLAT band does not change.
 
 ---
@@ -640,3 +646,78 @@ input (neuron n + 1 at the same positions, read in the same forward) and the sto
   `stage2_check.py`'s default changed from `pairs_final.json`.
 - **Unchanged.** `pairs.json` and `e1_known.json` and their sha256 in `INPUT_SHA["L1"]`; `next_n6_L1.json` (job stop rule 47 min);
   the hard kill 53 min; every other gate, threshold and label. The next L1 attempt is `L1-02` on `n6-freeze-1a`.
+
+### A2 (2026-11-06, the head's decision at 16:30Z; before freeze 1b): G-ZN and G-CACHE get tolerances frozen from L1-02
+
+**G-ZN passes when every zero-norm edit's \|ΔL\| ≤ 1.221e-7 nats per token. G-CACHE passes when the mean per-token loss difference
+is at most 1.221e-7 in absolute value and the largest per-token difference is at most 1e-5 nats.** 1.221e-7 is the registered tie
+margin τ_eps at L1-02 (10 × F_eps, F_eps = 1.2210622426951182e-8, `banks/L1-02/metrics.json` → `gates.G_EPS.value`). Code:
+`n6_edit.TAU_EPS_L1`, `CACHE_MAX_TOL`, `zn_gate`, `cache_gate`. G-ID is unchanged (one path scored twice, bitwise; 0.0 at L1-02).
+
+- **Cause.** L1-02 failed both gates at their bitwise bar (`studies/next/n6/diag/L1-02/record.md`). Both compare two computation
+  paths: the progression applies the final norm and the head to one window at a time (`Model.window_logits`, input [1, 2,049, 4,096]);
+  base pass 1 is the model's own forward, which applies them to a batch of 4 windows ([4, 2,049, 4,096]). They were registered
+  bitwise without a control pair on those two paths: the gap the two-path rule names (`N6_OFFLINE_GATE.md` §6).
+- **Reasoning.** L1-02's zero edit is the control on these two paths: δ = 0, the hook installed, the progression's path read against
+  base pass 1. Its values set the bars. G-ZN's bar is 4,000 times the observed value; G-CACHE's largest-difference bar is 10 times the
+  observed value; the mean bar is the tie margin the verdict already uses, so an offset under it cannot move a counted sign.
+- **Said plainly.** The tolerances were set after seeing L1-02's values. They were not frozen from a control pair measured before the
+  run.
+- **Evidence (L1-02).** G_ZN `value_max_abs` 3.015144210694043e-11 (P002_late_zero, L03N7574−). G_CACHE `value_max_abs`
+  9.5367431640625e-07 (2^-20, one fp32 step of a per-token loss between 8 and 16 nats). The zero edit's five largest per-token
+  differences are 9.537e-7 each, at base losses 8.7–13.2 (windows 93 and 91; `edits.jsonl` → `top5`), equal to G_CACHE's largest:
+  the zero edit and G-CACHE read the same path. G-CACHE's mean was not recorded in L1-02; the zero edit's ΔL on the same path is
+  −3.0e-11. G-ZN's failing input, the first column edit (P002_early_col), had \|ΔL\| 4.43e-6, 36 times the new bar. G-ID 0.0.
+- **Failing inputs.** G-ZN: the first column edit's ΔL must exceed the bar (unchanged in kind). G-CACHE: each window scored from the
+  next window's final residual, computed in the job beside the pass side; it must exceed a bar.
+- **What the job now records.** G_CACHE: `value_mean`, `value_max_abs`, `value_mean_abs`, `bitwise_equal`, the failing input's mean
+  and largest difference. G_ZN: `n_bitwise_equal_base`, `failing_input.value`. The head's input shapes seen in each phase
+  (`measured.head_input_shapes`, from a forward pre-hook on `lm_head`), and in both gate records the shapes of the two paths.
+- **Dry run.** `N6_DRYRUN_OK`, 99 checks, 0 failed (`studies/next/n6/offline_gate/dryrun_A2A3.log`); the 83 earlier CHECK lines are
+  unchanged. Added for A2: a planted zero edit at 5e-8 passes and at 5e-7 fails; a planted largest per-token difference of 5e-6 passes
+  and of 5e-5 fails (the failing input fails in each); a uniform offset of 2e-7 fails on the mean condition; a first column edit planted
+  at 5e-8 makes the failing side pass, so it registers; the shapes recorded on the CPU are [2, 2,049, 32] for base pass 1 (the dry
+  run's batch 2) and [1, 2,049, 32] for the progression.
+
+### A3 (2026-11-06, the head's decision at 16:30Z; before freeze 1b): the stage-2 split swapped; pairs with an L1 outcome stay in the freeze half
+
+**At stage 2 the test half is the pairs whose early member has an even neuron index, the freeze half those with an odd one, and a pair
+holding a pole that L1 edited stays in the freeze half. On the 45 stage-2 pairs this gives 24 test pairs and 21 freeze pairs.** Code:
+`n6.half_of`, `n6.final_pairs(..., l1_edited)`; `n6 final` reads the edited poles from L1's `edits.jsonl`. Stage 1 (`pairs.json`) is
+unchanged.
+
+- **Cause.** Under §6.1 stage 2 gave 28 freeze pairs and 17 test pairs. At 17 test pairs FLAT cannot fire: Wilson at p = 0.5 is
+  [0.285, 0.715], outside the band [0.30, 0.70]. The head's decision: before any outcome of these pairs exists, the test half becomes
+  the 28-pair half; the pairs L1's edits touched stay in the freeze half.
+- **What L1 touched.** L1-02 edited ten poles: the column edits of five stage-1 freeze pairs, and the probes and the zero edit on two
+  of those poles. Four of the 45 stage-2 pairs are the same two poles as an L1 pair, with the same c (the smaller of the same two column
+  norms), so both members' ΔL_col and the pair's D_col were banked by L1-02: P003 (L03N6372− / L03N7574−; stage-1 P002), P008
+  (L22N7990− / L22N10231+; P020), P025 (L15N10390− / L15N6531−; P039), P039 (L30N6280+ / L30N7717−; P069). Each has an even early
+  neuron, so the swap alone would have put all four in the test half; they stay in the freeze half. The fifth L1 pair (L08N9190− /
+  L08N5063−, stage-1 P037) is not a stage-2 pair. No other stage-2 pair holds an L1-edited pole, so no edit outcome of the 24 test
+  pairs exists.
+- **The realized split is 24 / 21, not 28 / 17.** The 28-pair half less the four pairs above.
+- **Room** (`n6.wilson`, the rules of §5):
+
+  | test pairs | Wilson at p = 0.5 | FLAT fires at (wins, ties as halves) | SUPPORTED needs | REVERSED at most |
+  |---|---|---|---|---|
+  | 24 (A3, realized) | [0.314, 0.686] | 12.0 only | 17 | 7 |
+  | 28 (the head's count) | [0.326, 0.674] | 13.5 to 14.5 | 20 (19.5 with a tie) | 8 (8.5 with a tie) |
+  | 17 (§6.1) | [0.285, 0.715] | never | 13 | 4 |
+
+  H_adj reads the 16 concordant test pairs: FLAT cannot fire; SUPPORTED needs 12; REVERSED at most 4. FLAT also needs R ≥ 0.5.
+- **The freeze half's uses, from the code.** `n6.freeze` reads only freeze pairs: τ_eps comes from the gates (the fp32 probes), not
+  from a half; τ_s is the median over the 21 freeze pairs of `n6.boot_sd_win`; G-RES's q10 is over their 42 column edits; the discovery
+  numbers. The positive control does not depend on the halves: `n6_edit.pc_gates` counts the 32 positive-control layers (each layer's
+  highest-E⁺ pole, not a pair pole); `n6.freeze` does not read it; `n6.verdict` reads `gates.G_PC` for the ceiling. The freeze half
+  also supplies the two probe poles (`n6.probes`: L01N8975−, L30N9731+) and the ten raw examples (`n6.raw_example_pairs`: P005, P035,
+  P025, P008, P015; the freeze half spans 15 layers).
+- **The file.** `pairs_L2.json` regenerated by `n6 final` (sha256 `2d206ffcce0acccf08d26da71192d5958896a0d8a17ce7e976a5a6e9ad8da496`;
+  under §6.1 it was `466278270944e73f831f6bee6fbdb23f0e7503e7d7cda2ae7266c81f04603849`). The pairs, calipers and balance are unchanged;
+  only `half`, `rule.split`, `n_freeze`, `n_test` and the new `l1_edited` differ. `stage2_check.json` and `projection_L1.json` were rerun
+  on it; the projection is unchanged (281 edits, 4.466 / 5.582 GPU-h, hard kill 436 min, job `--budget-min` 392).
+- **Dry run.** Added for A3: `pairs_L2.json` rebuilt from L1-02's banks equals the committed file (floats within 1e-6: written under
+  numpy 2.4.3, the dry-run venv has 1.26.4); 24 test, 21 freeze, the four pairs in the freeze half and every other pair placed by its
+  parity; probes and raw examples drawn from the freeze half; `INPUT_SHA["L2"]` equals the committed files; a planted L1-edited pole
+  moves its pair, and only it, to the freeze half; the room at 24, 28 and 17 test pairs as tabled, with `n6.freeze` computing τ_s and
+  q10 from 21, 17 and 28 freeze pairs.

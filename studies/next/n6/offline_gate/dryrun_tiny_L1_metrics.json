@@ -1,6 +1,6 @@
 {
  "stage": "L1",
- "started_utc": "2026-11-06T15:45:20Z",
+ "started_utc": "2026-11-06T16:44:47Z",
  "pg_git_sha": null,
  "gates": {
   "G_SAME": {
@@ -239,9 +239,32 @@
   "G_CACHE": {
    "pass": true,
    "failing_input": {
-    "pass": false
+    "pass": false,
+    "value_mean": 5.9924231875845635,
+    "value_max_abs": 16.85328884422779
    },
-   "value_max_abs": 0.0
+   "value_mean": 0.0,
+   "value_max_abs": 0.0,
+   "value_mean_abs": 0.0,
+   "tol_mean": 1.2210622426951182e-07,
+   "tol_max": 1e-05,
+   "bitwise_equal": true,
+   "head_input_shapes": {
+    "base_pass1 (model forward)": [
+     [
+      2,
+      2049,
+      32
+     ]
+    ],
+    "progression (head per window)": [
+     [
+      1,
+      2049,
+      32
+     ]
+    ]
+   }
   },
   "G_EPS": {
    "pass": true,
@@ -262,10 +285,30 @@
   "G_ZN": {
    "pass": true,
    "failing_input": {
-    "pass": false
+    "pass": false,
+    "value": 0.007312222970085713
    },
+   "value_max_abs": 0.0,
+   "tol": 1.2210622426951182e-07,
    "n_zero": 1,
-   "value_max_abs": 0.0
+   "failing_input_edit": "P000_early_col",
+   "n_bitwise_equal_base": 1,
+   "head_input_shapes": {
+    "base_pass1 (model forward)": [
+     [
+      2,
+      2049,
+      32
+     ]
+    ],
+    "progression (head per window)": [
+     [
+      1,
+      2049,
+      32
+     ]
+    ]
+   }
   },
   "G_NORM": {
    "pass": true,
@@ -302,8 +345,65 @@
   },
   "pass_s": 0.1,
   "base_mean_loss": 2.6900554241890404,
-  "sec_per_edit_layer_unit": 0.011201839447021484,
-  "projection_remaining_s": 0.1
+  "sec_per_edit_layer_unit": 0.008472026189168294,
+  "projection_remaining_s": 0.1,
+  "head_input_shapes": {
+   "bf16": [
+    [
+     2,
+     1,
+     32
+    ],
+    [
+     2,
+     2049,
+     32
+    ],
+    [
+     8,
+     1,
+     32
+    ],
+    [
+     8,
+     2049,
+     32
+    ],
+    [
+     12,
+     1,
+     32
+    ]
+   ],
+   "K3": [
+    [
+     2,
+     2049,
+     32
+    ]
+   ],
+   "pass1": [
+    [
+     2,
+     2049,
+     32
+    ]
+   ],
+   "pass2": [
+    [
+     2,
+     2049,
+     32
+    ]
+   ],
+   "progression": [
+    [
+     1,
+     2049,
+     32
+    ]
+   ]
+  }
  },
  "n_done": 13,
  "parked": [],
@@ -311,8 +411,8 @@
  "w_eval": 4,
  "batch": 2,
  "rule": "dL = mean over the W_EVAL x 2,048 eval targets of (loss edited - loss base), fp32 forward, nats per token",
- "updated_utc": "2026-11-06T15:45:32Z",
- "elapsed_s": 12.1,
+ "updated_utc": "2026-11-06T16:45:00Z",
+ "elapsed_s": 12.7,
  "pc": {
   "0": "L00N4-",
   "1": "L01N38+",
@@ -321,5 +421,5 @@
   "4": "L04N43+",
   "5": "L05N10-"
  },
- "finished_utc": "2026-11-06T15:45:32Z"
+ "finished_utc": "2026-11-06T16:45:00Z"
 }

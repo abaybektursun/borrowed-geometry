@@ -2,7 +2,7 @@
  "what": "N6 L2 projection at L1's measured fp32 rate (spec section 9.5 S3)",
  "pairs": {
   "path": "studies/next/n6/pairs_L2.json",
-  "sha256": "466278270944e73f831f6bee6fbdb23f0e7503e7d7cda2ae7266c81f04603849",
+  "sha256": "2d206ffcce0acccf08d26da71192d5958896a0d8a17ce7e976a5a6e9ad8da496",
   "n_pairs": 45
  },
  "L1": {

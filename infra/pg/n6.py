@@ -300,14 +300,27 @@ GRID_INST = {"ln_colnorm": (0.05, 0.10, 0.15, 0.20, 0.30), "ln_E_plus": (0.25, 0
 MIN_PAIRS_L2 = 40
 
 
-def pairs_doc(poles, pr, cov, scan, stage, extra=None) -> dict:
+SPLIT_L1 = "freeze when the early member's neuron index is even"
+SPLIT_L2 = ("amendment A3: test when the early member's neuron index is even, freeze when odd; a pair holding a pole that L1 edited "
+            "is freeze")
+
+
+def half_of(pe: dict, pl: dict, l1_edited) -> str:
+    """The split (spec section 6.1). Stage 1 (l1_edited None): freeze when the early member's neuron index is even. Stage 2,
+    amendment A3: the halves swapped (test when even), and a pair holding a pole that L1 edited stays in the freeze half."""
+    if l1_edited is None:
+        return "freeze" if pe["neuron"] % 2 == 0 else "test"
+    return "freeze" if pe["neuron"] % 2 == 1 or {pe["pole"], pl["pole"]} & set(l1_edited) else "test"
+
+
+def pairs_doc(poles, pr, cov, scan, stage, extra=None, l1_edited=None) -> dict:
     bal = balance(poles, pr, cov)
     assert balanced(bal), bal
     un = unmatched_pairs(poles)
     pairs = []
     for k, (e, l_) in enumerate(pr):
         pe, pl = poles[e], poles[l_]
-        pairs.append({"pair": f"P{k:03d}", "layer": pe["layer"], "half": "freeze" if pe["neuron"] % 2 == 0 else "test",
+        pairs.append({"pair": f"P{k:03d}", "layer": pe["layer"], "half": half_of(pe, pl, l1_edited),
                       "early": pe["pole"], "late": pl["pole"], "age_early": pe["age"], "age_late": pl["age"],
                       "adj_early": pe["adj"], "adj_late": pl["adj"], "concordant_adj": bool(pe["adj"] <= pl["adj"] - 1.0)})
     lay = np.array([p["layer"] for p in poles])
@@ -325,7 +338,7 @@ def pairs_doc(poles, pr, cov, scan, stage, extra=None) -> dict:
                                            "tok15", "a15")} for i, p in enumerate(poles) if i in graph}
     return {"what": f"N6 pairs, stage {stage}: studies/next/07_PICKS/N6_SPEC.md section 2.3", "stage": stage, "inputs": check_inputs(),
             "rule": {"dmin_age": DMIN_AGE, "grid_bank": GRID_BANK, "grid_inst": GRID_INST, "rho_max": RHO_MAX, "smd_max": SMD_MAX,
-                     "split": "freeze when the early member's neuron index is even"},
+                     "split": SPLIT_L1 if l1_edited is None else SPLIT_L2},
             "caliper_scan": scan, "adjusted_age": adjusted, "balance": {**bal, "adj_difference": float(np.mean([p["adj_early"] - p["adj_late"] for p in pairs]))},
             "failing_input_unmatched": {"n_pairs": len(un), "balance": balance(poles, un, cov),
                                         "balanced": balanced(balance(poles, un, cov))},
@@ -356,9 +369,10 @@ def build_pairs() -> dict:
     return pairs_doc(poles, match(poles, scan["chosen"], cov), cov, scan, "L1")
 
 
-def final_pairs(stage1: dict, colnorms: np.ndarray, energies: np.ndarray) -> dict:
+def final_pairs(stage1: dict, colnorms: np.ndarray, energies: np.ndarray, l1_edited=()) -> dict:
     """Stage 2 (after L1, before L2): the bank calipers stay as chosen; the instance calipers on ln ||w|| and ln E+ (L1's arrays) are
-    chosen over GRID_INST by the same rule, and the whole set is matched again. Fewer than MIN_PAIRS_L2 pairs: L2 does not launch."""
+    chosen over GRID_INST by the same rule, and the whole set is matched again. Fewer than MIN_PAIRS_L2 pairs: L2 does not launch.
+    l1_edited: the poles L1 edited (its edits.jsonl); a pair holding one is kept in the freeze half (amendment A3)."""
     poles = load_dated()
     inst = {"colnorms": colnorms, "energies": energies}
     cov = covariates(poles, inst)
@@ -366,7 +380,8 @@ def final_pairs(stage1: dict, colnorms: np.ndarray, energies: np.ndarray) -> dic
     assert scan["chosen"] is not None, "no instance grid point gives a balanced matched set: L2 does not launch (spec section 9.5)"
     pr = match(poles, scan["chosen"], cov)
     assert len(pr) >= MIN_PAIRS_L2, f"{len(pr)} pairs, fewer than {MIN_PAIRS_L2}: L2 does not launch (spec section 9.5)"
-    doc = pairs_doc(poles, pr, cov, scan, "L2")
+    doc = pairs_doc(poles, pr, cov, scan, "L2", l1_edited=sorted(set(l1_edited)))
+    doc["l1_edited"] = sorted(set(l1_edited))
     doc["instance"] = {q: {"colnorm": float(colnorms[v["layer"], v["neuron"]]),
                            "E_plus": float(energies[v["layer"], v["neuron"], 0 if v["sign"] > 0 else 1])} for q, v in doc["poles"].items()}
     return doc
@@ -643,7 +658,7 @@ def read_jsonl(p) -> list:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["pairs", "final", "e1", "projection", "freeze", "verdict"])
-    ap.add_argument("--l1", help="final: L1's out/n6 directory (colnorms.npy, energies.npy)")
+    ap.add_argument("--l1", help="final: L1's out/n6 directory (colnorms.npy, energies.npy, edits.jsonl)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--pairs")
     ap.add_argument("--records")
@@ -654,7 +669,9 @@ def main():
         res = build_pairs()
     elif a.cmd == "final":
         d = pathlib.Path(a.l1)
-        res = final_pairs(json.loads(pathlib.Path(a.pairs).read_text()), np.load(d / "colnorms.npy"), np.load(d / "energies.npy"))
+        edited = {json.loads(x)["pole"] for x in open(d / "edits.jsonl") if x.strip()}
+        res = final_pairs(json.loads(pathlib.Path(a.pairs).read_text()), np.load(d / "colnorms.npy"), np.load(d / "energies.npy"),
+                          edited)
     elif a.cmd == "e1":
         res = e1_known()
     elif a.cmd == "projection":

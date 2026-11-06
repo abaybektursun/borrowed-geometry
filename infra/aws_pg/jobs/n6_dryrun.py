@@ -26,6 +26,17 @@ CHECKS = []
 HF_CFG = pathlib.Path("studies/next/m2/offline_gate/hf/config_stage1-step1413814.json")
 
 
+def same_json(a, b, rel=1e-6) -> bool:
+    """Two JSON objects equal, floats within rel (strings, ints and the structure exact)."""
+    if isinstance(a, dict):
+        return isinstance(b, dict) and sorted(a) == sorted(b) and all(same_json(a[k], b[k], rel) for k in a)
+    if isinstance(a, list):
+        return isinstance(b, list) and len(a) == len(b) and all(same_json(x, y, rel) for x, y in zip(a, b))
+    if isinstance(a, float) or isinstance(b, float):
+        return math.isclose(a, b, rel_tol=rel, abs_tol=1e-12)
+    return a == b
+
+
 def check(name, ok, detail=""):
     CHECKS.append({"check": name, "ok": bool(ok), "detail": str(detail)[:400]})
     print(("PASS " if ok else "FAIL ") + name + (f"  [{str(detail)[:200]}]" if detail != "" else ""), flush=True)
@@ -94,6 +105,31 @@ def part_a(pairs_path: pathlib.Path):
         cn2[p["layer"], p["neuron"]] = math.exp(-0.2 * p["age"])          # planted: column norm set by age
     expect_assert("A14 stage 2 planted: column norm a function of age leaves no balanced point, L2 does not launch",
                   lambda: n6.final_pairs(built, cn2, en), "L2 does not launch")
+    # ---- amendment A3: the stage-2 split on the real L1 banks, and a planted L1-edited pole
+    l1 = pathlib.Path("studies/next/n6/banks/L1-02")
+    edited = {json.loads(x)["pole"] for x in open(l1 / "edits.jsonl") if x.strip()}
+    fr = n6.final_pairs(banked, np.load(l1 / "colnorms.npy"), np.load(l1 / "energies.npy"), edited)
+    committed = json.loads(pathlib.Path("studies/next/n6/pairs_L2.json").read_text())
+    check("A16 A3: pairs_L2.json rebuilt from L1-02's banks equals the committed file (floats within rel 1e-6: the file was written "
+          "under numpy 2.4.3, this venv has 1.26.4, and float32 sums differ in the 8th digit; every string and integer exact)",
+          same_json(json.loads(json.dumps(fr)), committed), (fr["n_pairs"], fr["n_freeze"], fr["n_test"]))
+    touched = [q["pair"] for q in fr["pairs"] if {q["early"], q["late"]} & edited]
+    check("A16 A3: 45 pairs, 24 test and 21 freeze; the pairs holding an L1-edited pole are freeze; every other pair is test iff "
+          "its early member's neuron index is even",
+          fr["n_pairs"] == 45 and fr["n_test"] == 24 and fr["n_freeze"] == 21 and len(touched) == 4 and
+          all(q["half"] == ("freeze" if q["pair"] in touched else ("test" if n6.parse_pole(q["early"])[1] % 2 == 0 else "freeze"))
+              for q in fr["pairs"]), touched)
+    check("A16 A3: the freeze half still holds the probes and the ten raw examples (>= 5 layers, two probe poles)",
+          len(n6.raw_example_pairs(fr)) == 5 and len(set(n6.probes(fr))) == 2, (n6.probes(fr), n6.raw_example_pairs(fr)))
+    reg2 = J.INPUT_SHA["L2"]
+    check("A17 the L2 inputs' sha256 registered in the job equal the committed files",
+          reg2["pairs_L2.json"] == n6.sha256_file("studies/next/n6/pairs_L2.json") and
+          reg2["e1_known.json"] == n6.sha256_file("studies/next/n6/inputs/e1_known.json"), reg2)
+    ev_pair = next(q for q in fr["pairs"] if q["half"] == "test")
+    fr2 = n6.final_pairs(banked, np.load(l1 / "colnorms.npy"), np.load(l1 / "energies.npy"), edited | {ev_pair["late"]})
+    check("A18 A3 planted: marking a test pair's late pole as L1-edited moves that pair, and only it, to the freeze half",
+          [q["pair"] for q in fr2["pairs"] if q["half"] != next(r for r in fr["pairs"] if r["pair"] == q["pair"])["half"]] == [ev_pair["pair"]]
+          and fr2["n_test"] == 23, ev_pair["pair"])
     w = n6.eval_windows()
     check("A11 eval windows: 96 distinct, wholly in band 3", len(set(w)) == 96 and w[0] * 2048 >= n6.BAND3_TOK[0] and
           (w[-1] + 1) * 2048 <= n6.BAND3_TOK[1], (w[0], w[-1]))
@@ -314,6 +350,34 @@ def part_b(out: pathlib.Path):
         gv = jv.m["gates"]["G_POLE"]
         check(f"B A1 G_POLE planted {v} of max|a|: value {v}, {'passes' if ok else 'fails'} at the tolerance {J.POLE_TOL}",
               gv["pass"] == ok and abs(gv["value"] - v) < 1e-6 and not gv["failing_input"]["pass"], (gv["value"], gv["pass"]))
+    # ---- amendment A2: G-ZN and G-CACHE at the tolerances frozen from L1-02, planted values on both sides
+    first = next(r for r in map(json.loads, open(out / "full" / "edits.jsonl")) if r["kind"] == "col")
+    for v, ok in ((5e-8, True), (5e-7, False)):
+        zg = J.zn_gate([v], first["dL"])
+        check(f"B A2 G_ZN planted zero edit dL {v:g}: {'passes' if ok else 'fails'} at {J.TAU_EPS_L1:.4g}; failing input (first col "
+              f"edit dL {first['dL']:.3g}) fails", zg["pass"] == ok and not zg["failing_input"]["pass"], (zg["value_max_abs"], zg["pass"]))
+    zf = J.zn_gate([0.0], 5e-8)
+    check("B A2 G_ZN planted failing input: a first column edit at 5e-8 passes the bar, so the failing side registers it",
+          zf["failing_input"]["pass"])
+    rng = np.random.default_rng(7)
+    base = torch.from_numpy(rng.uniform(1, 10, (4, 2048)).astype(np.float32))
+    other = base + 1.0
+    for v, ok in ((5e-6, True), (5e-5, False)):
+        fin = base.clone()
+        fin[1, 100] += v
+        cg = J.cache_gate(fin, base, other)
+        check(f"B A2 G_CACHE planted largest per-token difference {v:g}: {'passes' if ok else 'fails'} at {J.CACHE_MAX_TOL:g}; "
+              "failing input fails", cg["pass"] == ok and not cg["failing_input"]["pass"], (cg["value_max_abs"], cg["value_mean"]))
+    cg = J.cache_gate(base.double() + 2e-7, base, other)
+    check("B A2 G_CACHE planted uniform offset 2e-7 (largest 2e-7, under 1e-5): the mean condition fails it", not cg["pass"],
+          (cg["value_mean"], cg["value_max_abs"]))
+    hs = g["G_CACHE"]["head_input_shapes"]
+    check("B A2 the head's input shapes of the two paths are recorded: base pass 1 a batch, the progression one window",
+          hs["base_pass1 (model forward)"] == [[2, 2049, 32]] and hs["progression (head per window)"] == [[1, 2049, 32]] and
+          g["G_ZN"]["head_input_shapes"] == hs, hs)
+    check("B A2 G_CACHE records the mean and the largest per-token difference and its failing input's values",
+          all(k in g["G_CACHE"] for k in ("value_mean", "value_max_abs", "value_mean_abs")) and
+          g["G_CACHE"]["failing_input"]["value_max_abs"] > J.CACHE_MAX_TOL, {k: g["G_CACHE"][k] for k in ("value_mean", "value_max_abs")})
     check("B K2: the job's corpus NLL equals a second implementation (one window at a time)", abs(g["K2"]["value"] - k2) < 1e-4,
           (g["K2"]["value"], k2))
     check("B G_EPS: the bf16 probe moves the loss by more than the bound, the fp32 probe by less (the floor is the precision's)",
@@ -501,6 +565,14 @@ def part_c():
     check("C room: at 35 test pairs the FLAT band is reachable and 24 wins lift the lower bound above 0.5",
           th["room"]["flat_reachable"] and th["room"]["wins_needed_for_lower_bound_above_half"] is not None,
           (th["room"]["wilson_at_half"], th["room"]["wins_needed_for_lower_bound_above_half"]))
+    for nf, nt, flat, sup, rev in ((21, 24, True, 17, 7), (17, 28, True, 20, 8), (28, 17, False, 13, 4)):
+        Pr, rr = synth(n_freeze=nf, n_test=nt)
+        tr = n6.freeze(Pr, rr, good_gates())
+        rv = max(w_ for w_ in range(nt + 1) if n6.wilson(w_, nt)[1] < 0.5)
+        check(f"C A3 room at {nt} test pairs ({nf} freeze): FLAT {'reachable' if flat else 'unreachable'}, SUPPORTED needs {sup} wins, "
+              f"REVERSED at most {rev}; freeze reads {nf} pairs (tau_s and G-RES's q10 from {2 * nf} column edits)",
+              tr["room"]["flat_reachable"] == flat and tr["room"]["wins_needed_for_lower_bound_above_half"] == sup and rv == rev and
+              tr["discovery"]["n"] == nf and tr["tau_s"] > 0, (tr["room"]["wilson_at_half"], tr["tau_s"]))
     rec2 = [r for r in recs if not r["edit"].startswith("P070")]
     v = n6.verdict(P, rec2, good_gates(), th)
     check("C one parked test pair is listed; the label still reads (1 of 35 <= 0.2)", v["parked"] == ["P070"] and "G_PARK" not in v["failed_gates"])

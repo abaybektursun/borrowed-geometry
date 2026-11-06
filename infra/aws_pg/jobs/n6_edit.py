@@ -15,6 +15,8 @@ Order (every number is written to metrics.json as it exists; a gate whose failur
   3. The progression: the residual h_l of every eval window is kept; at each layer every edit of that layer runs layers l..31, the
      final norm and the head from h_l with the edit hook on layers[l].mlp.down_proj; h_(l+1) is advanced once. G-CACHE at the end.
   4. G-EPS, G-ID, G-ZN, G-NORM, G-PC, G-DOSE; the raw examples; metrics.json complete.
+G-ZN and G-CACHE compare two computation paths (the progression applies the head to one window, the model's forward to a batch);
+amendment A2 gives them tolerances frozen from L1-02's measured values, and the job records the head's input shapes per phase.
 The peak GPU memory of each phase (torch.cuda.max_memory_allocated, reset after each phase) is in metrics.json measured.peak_mem_gib.
 
 The edit of pole (l, n, s) with vector delta: at every eval position x >= 1 where s a_n(x) > 0 the down projection's output gains
@@ -40,7 +42,8 @@ from infra.pg import n6
 VERSIONS = {"torch": "2.12.0+cu130", "transformers": "5.9.0", "device": "NVIDIA L40S"}
 INPUT_SHA = {"L1": {"pairs.json": "adeca76494aa60f70747e64ce981c2119a874f80147c25474d38e79f75b52617",
                     "e1_known.json": "79da230cc099e6981dad1df00bee7c46dfd3b6e890cb9ca7e9a174937e27db61"},
-             "L2": {"pairs_L2.json": None, "e1_known.json": None}}  # set at freeze 1b, after L1 (spec section 9.5)
+             "L2": {"pairs_L2.json": "2d206ffcce0acccf08d26da71192d5958896a0d8a17ce7e976a5a6e9ad8da496",   # amendment A3's split
+                    "e1_known.json": "79da230cc099e6981dad1df00bee7c46dfd3b6e890cb9ca7e9a174937e27db61"}}
 BOS = 100257
 K1_TOL = 1e-3
 K2_TARGET, K2_TOL, K2_FAIL = 2.675372037760417, 1e-3, 2.714761865234375    # T_15 harvest (twice, w1 and w3); T_14 the failing input
@@ -48,6 +51,8 @@ K3_TOL = 0.02
 POLE_TOL = 5e-2     # amendment A1 (2026-11-06, spec section 14): 1e-2 at freeze 1; L1-01's pass side reached 0.0151 (diag/L1-01)
 NORM_TOL, REAL_TOL = 1e-6, 1e-4
 INST_TOL = 1e-5
+TAU_EPS_L1 = 10 * 1.2210622426951182e-08    # amendment A2: the tie margin 10 F_eps at L1-02 (metrics.json gates.G_EPS.value), nats
+CACHE_MAX_TOL = 1e-5                         # amendment A2: 10 x L1-02's largest per-token difference 9.537e-7 nats (G_CACHE)
 HARVEST_BATCH = 8
 TOPK = 50
 POLE_EX = 10
@@ -73,6 +78,29 @@ def dump(path, obj):
 def side(passed: bool, failing_passed: bool, **kw) -> dict:
     """A gate record: the pass side and its registered failing input. The job stops if the gate fails or its failing input passes."""
     return {"pass": bool(passed), "failing_input": {"pass": bool(failing_passed)}, **kw}
+
+
+def zn_gate(zero_dL: list, first_col_dL: float) -> dict:
+    """G-ZN (amendment A2): every zero-norm edit's |dL| <= TAU_EPS_L1. Failing input: the first column edit's dL."""
+    v = max(abs(x) for x in zero_dL)
+    rec = side(v <= TAU_EPS_L1, abs(first_col_dL) <= TAU_EPS_L1, value_max_abs=v, tol=TAU_EPS_L1, n_zero=len(zero_dL))
+    rec["failing_input"]["value"] = first_col_dL
+    return rec
+
+
+def cache_gate(final, base, planted) -> dict:
+    """G-CACHE (amendment A2): the per-token losses from the progression's final residual (head per window) against base pass 1
+    (the model's forward, head on a batch): |mean difference| <= TAU_EPS_L1 and largest |difference| <= CACHE_MAX_TOL, nats.
+    Failing input: the same with each window scored from another window's final residual (`planted`)."""
+    def q(lo):
+        d = lo.double() - base.double()
+        return float(d.mean()), float(d.abs().max()), float(d.abs().mean())
+    m, mx, ma = q(final)
+    fm, fmx, _ = q(planted)
+    rec = side(abs(m) <= TAU_EPS_L1 and mx <= CACHE_MAX_TOL, abs(fm) <= TAU_EPS_L1 and fmx <= CACHE_MAX_TOL, value_mean=m,
+               value_max_abs=mx, value_mean_abs=ma, tol_mean=TAU_EPS_L1, tol_max=CACHE_MAX_TOL)
+    rec["failing_input"].update(value_mean=fm, value_max_abs=fmx)
+    return rec
 
 
 def rand_unit(d: int, key: str):
@@ -183,6 +211,8 @@ class Job:
                   "n_done": 0, "parked": [], "complete": False, "w_eval": len(self.win), "batch": self.B,
                   "rule": "dL = mean over the W_EVAL x 2,048 eval targets of (loss edited - loss base), fp32 forward, nats per token"}
         self.torch = torch
+        self.phase, self.head_shapes = "bf16", {}           # amendment A2: the head's input shapes seen in each phase
+        model.lm_head.register_forward_pre_hook(lambda m, args: self.head_shapes.setdefault(self.phase, set()).add(tuple(args[0].shape)))
 
     def write(self):
         self.m["updated_utc"] = utc()
@@ -490,12 +520,13 @@ class Job:
                 self.write()
             h = h_next
         with torch.inference_mode():
-            lo = []
+            lo, other = [], []                              # other: G-CACHE's failing input, another window's final residual
             for b0 in range(0, len(self.win), self.B):
                 x = windows(self.tokens, self.win[b0:b0 + self.B], self.bos, self.device)
                 for i in range(x.shape[0]):
                     lo.append(token_loss(self.M.window_logits(h[b0 + i]), x[i]).cpu())
-        return recs, torch.stack(lo)
+                    other.append(token_loss(self.M.window_logits(h[(b0 + i + 1) % len(self.win)]), x[i]).cpu())
+        return recs, (torch.stack(lo), torch.stack(other))
 
     # -------------------------------------------------------------------------------------- the run
     def run(self, versions: dict, snapshot: str):
@@ -526,12 +557,14 @@ class Job:
         dts = {str(p.dtype) for p in self.model.parameters()}
         self.gate("G_FP32", side(dts == {"torch.float32"} and torch.get_float32_matmul_precision() == "highest"
                                  and not torch.backends.cuda.matmul.allow_tf32, False, dtypes=sorted(dts)))
+        self.phase = "K3"
         k3 = self.corpus_nll(batch=self.B)
         k3f = self.corpus_nll(shift=2, batch=self.B)
         self.peak("K3")
         self.gate("K3", side(abs(k3 - k2) <= K3_TOL, abs(k3f - k2) <= K3_TOL, value=k3, bf16=k2, tol=K3_TOL,
                              failing_value_off_by_one=k3f))
         t = time.time()
+        self.phase = "pass1"
         base1, tr = self.pass1()
         self.m["measured"]["pass_s"] = round(time.time() - t, 1)
         self.peak("pass1")
@@ -553,6 +586,7 @@ class Job:
             E[e["pole"]] = float(Eall[lyr, n, si])
             ex_pos[e["pole"]] = tr["topp"][lyr][n, si].numpy()
             assert (ex_pos[e["pole"]] >= 0).all() and (tr["topv"][lyr][n, si] > 0).all(), f"{e['pole']}: fewer than 50 eval tokens"
+        self.phase = "pass2"
         base2, logp = self.exemplar_logp(ex_pos)
         self.peak("pass2")
         self.gate("G_ID", side(torch.equal(base1, base2), False, value_max_abs=float((base1 - base2).abs().max())), stop=False)
@@ -560,6 +594,7 @@ class Job:
         self.m["measured"]["base_mean_loss"] = float(base1.double().mean())
         self.write()
         self.t_prog = time.time()
+        self.phase = "progression"
         recs, final = self.progression(edits, base1, ex, E)
         self.peak("progression")
         self.finish(recs, final, base1, edits, F_bf16)
@@ -580,8 +615,12 @@ class Job:
     def finish(self, recs, final, base, edits, F_bf16):
         torch = self.torch
         by = {r["edit"]: r for r in recs}
+        shapes = {k: sorted(v) for k, v in self.head_shapes.items()}
+        self.m["measured"]["head_input_shapes"] = shapes
+        paths = {"base_pass1 (model forward)": shapes.get("pass1"), "progression (head per window)": shapes.get("progression")}
         if final is not None:
-            self.gate("G_CACHE", side(torch.equal(final, base), False, value_max_abs=float((final - base).abs().max())), stop=False)
+            self.gate("G_CACHE", {**cache_gate(final[0], base, final[1]), "bitwise_equal": bool(torch.equal(final[0], base)),
+                                  "head_input_shapes": paths}, stop=False)
         probes = {k: v["dL"] for k, v in by.items() if v["kind"] == "probe"}
         F = max(abs(v) for v in probes.values())
         Fb = max(abs(v) for v in F_bf16.values())
@@ -589,8 +628,8 @@ class Job:
                                     "bf16": F_bf16}
         zero = [v for v in by.values() if v["kind"] == "zero"]
         first_col = next(v for v in recs if v["kind"] == "col")
-        self.m["gates"]["G_ZN"] = side(all(v["bitwise_equal_base"] for v in zero), first_col["bitwise_equal_base"],
-                                       n_zero=len(zero), value_max_abs=max(abs(v["dL"]) for v in zero))
+        self.m["gates"]["G_ZN"] = {**zn_gate([v["dL"] for v in zero], first_col["dL"]), "failing_input_edit": first_col["edit"],
+                                   "n_bitwise_equal_base": sum(v["bitwise_equal_base"] for v in zero), "head_input_shapes": paths}
         self.m["gates"]["G_ID"]["failing_input"]["pass"] = bool(first_col["bitwise_equal_base"])
         bad = [v["edit"] for v in recs if v["kind"] != "zero" and (v["realized_rel_err"] > REAL_TOL or v["E_rel_err"] > REAL_TOL)]
         self.m["gates"]["G_NORM"] = side(not bad, False, n_edits=len(recs), bad=bad,

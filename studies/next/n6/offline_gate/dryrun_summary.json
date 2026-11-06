@@ -1,5 +1,5 @@
 {
- "n_checks": 83,
+ "n_checks": 99,
  "n_failed": 0,
  "checks": [
   {
@@ -66,6 +66,31 @@
    "check": "A14 stage 2 planted: column norm a function of age leaves no balanced point, L2 does not launch",
    "ok": true,
    "detail": "no instance grid point gives a balanced matched set: L2 does not launch (spec section 9.5)"
+  },
+  {
+   "check": "A16 A3: pairs_L2.json rebuilt from L1-02's banks equals the committed file (floats within rel 1e-6: the file was written under numpy 2.4.3, this venv has 1.26.4, and float32 sums differ in the 8th digit; every string and integer exact)",
+   "ok": true,
+   "detail": "(45, 21, 24)"
+  },
+  {
+   "check": "A16 A3: 45 pairs, 24 test and 21 freeze; the pairs holding an L1-edited pole are freeze; every other pair is test iff its early member's neuron index is even",
+   "ok": true,
+   "detail": "['P003', 'P008', 'P025', 'P039']"
+  },
+  {
+   "check": "A16 A3: the freeze half still holds the probes and the ten raw examples (>= 5 layers, two probe poles)",
+   "ok": true,
+   "detail": "(['L01N8975-', 'L30N9731+'], ['P005', 'P035', 'P025', 'P008', 'P015'])"
+  },
+  {
+   "check": "A17 the L2 inputs' sha256 registered in the job equal the committed files",
+   "ok": true,
+   "detail": "{'pairs_L2.json': '2d206ffcce0acccf08d26da71192d5958896a0d8a17ce7e976a5a6e9ad8da496', 'e1_known.json': '79da230cc099e6981dad1df00bee7c46dfd3b6e890cb9ca7e9a174937e27db61'}"
+  },
+  {
+   "check": "A18 A3 planted: marking a test pair's late pole as L1-edited moves that pair, and only it, to the freeze half",
+   "ok": true,
+   "detail": "P000"
   },
   {
    "check": "A11 eval windows: 96 distinct, wholly in band 3",
@@ -176,6 +201,46 @@
    "check": "B A1 G_POLE planted 0.06 of max|a|: value 0.06, fails at the tolerance 0.05",
    "ok": true,
    "detail": "(0.060000000000000005, False)"
+  },
+  {
+   "check": "B A2 G_ZN planted zero edit dL 5e-08: passes at 1.221e-07; failing input (first col edit dL 0.0204) fails",
+   "ok": true,
+   "detail": "(5e-08, True)"
+  },
+  {
+   "check": "B A2 G_ZN planted zero edit dL 5e-07: fails at 1.221e-07; failing input (first col edit dL 0.0204) fails",
+   "ok": true,
+   "detail": "(5e-07, False)"
+  },
+  {
+   "check": "B A2 G_ZN planted failing input: a first column edit at 5e-8 passes the bar, so the failing side registers it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B A2 G_CACHE planted largest per-token difference 5e-06: passes at 1e-05; failing input fails",
+   "ok": true,
+   "detail": "(4.76837158203125e-06, 5.820766091346741e-10)"
+  },
+  {
+   "check": "B A2 G_CACHE planted largest per-token difference 5e-05: fails at 1e-05; failing input fails",
+   "ok": true,
+   "detail": "(5.0067901611328125e-05, 6.111804395914078e-09)"
+  },
+  {
+   "check": "B A2 G_CACHE planted uniform offset 2e-7 (largest 2e-7, under 1e-5): the mean condition fails it",
+   "ok": true,
+   "detail": "(1.99999999995912e-07, 2.0000000056086265e-07)"
+  },
+  {
+   "check": "B A2 the head's input shapes of the two paths are recorded: base pass 1 a batch, the progression one window",
+   "ok": true,
+   "detail": "{'base_pass1 (model forward)': [[2, 2049, 32]], 'progression (head per window)': [[1, 2049, 32]]}"
+  },
+  {
+   "check": "B A2 G_CACHE records the mean and the largest per-token difference and its failing input's values",
+   "ok": true,
+   "detail": "{'value_mean': 0.0, 'value_max_abs': 0.0}"
   },
   {
    "check": "B K2: the job's corpus NLL equals a second implementation (one window at a time)",
@@ -386,6 +451,21 @@
    "check": "C room: at 35 test pairs the FLAT band is reachable and 24 wins lift the lower bound above 0.5",
    "ok": true,
    "detail": "([0.34275735921480777, 0.6572426407851922], 24)"
+  },
+  {
+   "check": "C A3 room at 24 test pairs (21 freeze): FLAT reachable, SUPPORTED needs 17 wins, REVERSED at most 7; freeze reads 21 pairs (tau_s and G-RES's q10 from 42 column edits)",
+   "ok": true,
+   "detail": "([0.3142742581957335, 0.6857257418042665], 2.0225248395655517e-06)"
+  },
+  {
+   "check": "C A3 room at 28 test pairs (17 freeze): FLAT reachable, SUPPORTED needs 20 wins, REVERSED at most 8; freeze reads 17 pairs (tau_s and G-RES's q10 from 34 column edits)",
+   "ok": true,
+   "detail": "([0.32633127457293465, 0.6736687254270654], 1.9964303062405384e-06)"
+  },
+  {
+   "check": "C A3 room at 17 test pairs (28 freeze): FLAT unreachable, SUPPORTED needs 13 wins, REVERSED at most 4; freeze reads 28 pairs (tau_s and G-RES's q10 from 56 column edits)",
+   "ok": true,
+   "detail": "([0.28533856016458625, 0.7146614398354137], 2.0127675358239404e-06)"
   },
   {
    "check": "C one parked test pair is listed; the label still reads (1 of 35 <= 0.2)",

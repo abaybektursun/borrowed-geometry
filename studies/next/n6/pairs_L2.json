@@ -63,7 +63,7 @@
   },
   "rho_max": 0.1,
   "smd_max": 0.1,
-  "split": "freeze when the early member's neuron index is even"
+  "split": "amendment A3: test when the early member's neuron index is even, freeze when odd; a pair holding a pole that L1 edited is freeze"
  },
  "caliper_scan": {
   "grid": [
@@ -515,13 +515,13 @@
   "balanced": false
  },
  "n_pairs": 45,
- "n_freeze": 28,
- "n_test": 17,
+ "n_freeze": 21,
+ "n_test": 24,
  "pairs": [
   {
    "pair": "P000",
    "layer": 4,
-   "half": "freeze",
+   "half": "test",
    "early": "L04N3542+",
    "late": "L04N6289-",
    "age_early": 5,
@@ -533,7 +533,7 @@
   {
    "pair": "P001",
    "layer": 4,
-   "half": "freeze",
+   "half": "test",
    "early": "L04N6542-",
    "late": "L04N2801+",
    "age_early": 8,
@@ -545,7 +545,7 @@
   {
    "pair": "P002",
    "layer": 28,
-   "half": "freeze",
+   "half": "test",
    "early": "L28N4478-",
    "late": "L28N1930+",
    "age_early": 10,
@@ -569,7 +569,7 @@
   {
    "pair": "P004",
    "layer": 9,
-   "half": "freeze",
+   "half": "test",
    "early": "L09N8024-",
    "late": "L09N10255+",
    "age_early": 9,
@@ -581,7 +581,7 @@
   {
    "pair": "P005",
    "layer": 1,
-   "half": "test",
+   "half": "freeze",
    "early": "L01N4337-",
    "late": "L01N8975-",
    "age_early": 3,
@@ -593,7 +593,7 @@
   {
    "pair": "P006",
    "layer": 28,
-   "half": "freeze",
+   "half": "test",
    "early": "L28N8194+",
    "late": "L28N3+",
    "age_early": 4,
@@ -605,7 +605,7 @@
   {
    "pair": "P007",
    "layer": 2,
-   "half": "test",
+   "half": "freeze",
    "early": "L02N4649-",
    "late": "L02N5291+",
    "age_early": 10,
@@ -629,7 +629,7 @@
   {
    "pair": "P009",
    "layer": 27,
-   "half": "freeze",
+   "half": "test",
    "early": "L27N7794+",
    "late": "L27N10663+",
    "age_early": 5,
@@ -641,7 +641,7 @@
   {
    "pair": "P010",
    "layer": 6,
-   "half": "freeze",
+   "half": "test",
    "early": "L06N10970-",
    "late": "L06N2185-",
    "age_early": 6,
@@ -653,7 +653,7 @@
   {
    "pair": "P011",
    "layer": 12,
-   "half": "test",
+   "half": "freeze",
    "early": "L12N9261-",
    "late": "L12N5641+",
    "age_early": 6,
@@ -665,7 +665,7 @@
   {
    "pair": "P012",
    "layer": 18,
-   "half": "test",
+   "half": "freeze",
    "early": "L18N2993+",
    "late": "L18N10944+",
    "age_early": 9,
@@ -677,7 +677,7 @@
   {
    "pair": "P013",
    "layer": 3,
-   "half": "test",
+   "half": "freeze",
    "early": "L03N9631+",
    "late": "L03N10451-",
    "age_early": 10,
@@ -689,7 +689,7 @@
   {
    "pair": "P014",
    "layer": 26,
-   "half": "freeze",
+   "half": "test",
    "early": "L26N10050+",
    "late": "L26N4202-",
    "age_early": 3,
@@ -701,7 +701,7 @@
   {
    "pair": "P015",
    "layer": 30,
-   "half": "test",
+   "half": "freeze",
    "early": "L30N6507-",
    "late": "L30N9731+",
    "age_early": 10,
@@ -713,7 +713,7 @@
   {
    "pair": "P016",
    "layer": 4,
-   "half": "freeze",
+   "half": "test",
    "early": "L04N7402+",
    "late": "L04N802-",
    "age_early": 7,
@@ -725,7 +725,7 @@
   {
    "pair": "P017",
    "layer": 29,
-   "half": "freeze",
+   "half": "test",
    "early": "L29N4666+",
    "late": "L29N10799+",
    "age_early": 8,
@@ -737,7 +737,7 @@
   {
    "pair": "P018",
    "layer": 26,
-   "half": "freeze",
+   "half": "test",
    "early": "L26N10050-",
    "late": "L26N718-",
    "age_early": 4,
@@ -749,7 +749,7 @@
   {
    "pair": "P019",
    "layer": 13,
-   "half": "freeze",
+   "half": "test",
    "early": "L13N2306-",
    "late": "L13N9773-",
    "age_early": 8,
@@ -761,7 +761,7 @@
   {
    "pair": "P020",
    "layer": 21,
-   "half": "test",
+   "half": "freeze",
    "early": "L21N6487-",
    "late": "L21N6379-",
    "age_early": 4,
@@ -773,7 +773,7 @@
   {
    "pair": "P021",
    "layer": 7,
-   "half": "freeze",
+   "half": "test",
    "early": "L07N10364-",
    "late": "L07N534+",
    "age_early": 7,
@@ -785,7 +785,7 @@
   {
    "pair": "P022",
    "layer": 24,
-   "half": "freeze",
+   "half": "test",
    "early": "L24N5066-",
    "late": "L24N7822-",
    "age_early": 6,
@@ -797,7 +797,7 @@
   {
    "pair": "P023",
    "layer": 17,
-   "half": "test",
+   "half": "freeze",
    "early": "L17N5377-",
    "late": "L17N88-",
    "age_early": 9,
@@ -809,7 +809,7 @@
   {
    "pair": "P024",
    "layer": 22,
-   "half": "freeze",
+   "half": "test",
    "early": "L22N7806+",
    "late": "L22N692-",
    "age_early": 5,
@@ -833,7 +833,7 @@
   {
    "pair": "P026",
    "layer": 4,
-   "half": "freeze",
+   "half": "test",
    "early": "L04N10274+",
    "late": "L04N3936+",
    "age_early": 7,
@@ -845,7 +845,7 @@
   {
    "pair": "P027",
    "layer": 25,
-   "half": "freeze",
+   "half": "test",
    "early": "L25N5542-",
    "late": "L25N10599-",
    "age_early": 8,
@@ -857,7 +857,7 @@
   {
    "pair": "P028",
    "layer": 2,
-   "half": "test",
+   "half": "freeze",
    "early": "L02N5785-",
    "late": "L02N7380+",
    "age_early": 9,
@@ -869,7 +869,7 @@
   {
    "pair": "P029",
    "layer": 1,
-   "half": "freeze",
+   "half": "test",
    "early": "L01N6100+",
    "late": "L01N7380+",
    "age_early": 3,
@@ -881,7 +881,7 @@
   {
    "pair": "P030",
    "layer": 6,
-   "half": "freeze",
+   "half": "test",
    "early": "L06N10970+",
    "late": "L06N9844-",
    "age_early": 10,
@@ -893,7 +893,7 @@
   {
    "pair": "P031",
    "layer": 29,
-   "half": "test",
+   "half": "freeze",
    "early": "L29N10781+",
    "late": "L29N10799-",
    "age_early": 8,
@@ -905,7 +905,7 @@
   {
    "pair": "P032",
    "layer": 3,
-   "half": "test",
+   "half": "freeze",
    "early": "L03N9631-",
    "late": "L03N9245-",
    "age_early": 8,
@@ -917,7 +917,7 @@
   {
    "pair": "P033",
    "layer": 24,
-   "half": "test",
+   "half": "freeze",
    "early": "L24N8193+",
    "late": "L24N269-",
    "age_early": 10,
@@ -929,7 +929,7 @@
   {
    "pair": "P034",
    "layer": 5,
-   "half": "freeze",
+   "half": "test",
    "early": "L05N8714-",
    "late": "L05N2634-",
    "age_early": 5,
@@ -941,7 +941,7 @@
   {
    "pair": "P035",
    "layer": 11,
-   "half": "test",
+   "half": "freeze",
    "early": "L11N10245-",
    "late": "L11N5928-",
    "age_early": 8,
@@ -953,7 +953,7 @@
   {
    "pair": "P036",
    "layer": 27,
-   "half": "test",
+   "half": "freeze",
    "early": "L27N10591+",
    "late": "L27N3309-",
    "age_early": 6,
@@ -965,7 +965,7 @@
   {
    "pair": "P037",
    "layer": 12,
-   "half": "freeze",
+   "half": "test",
    "early": "L12N1642+",
    "late": "L12N10223-",
    "age_early": 11,
@@ -977,7 +977,7 @@
   {
    "pair": "P038",
    "layer": 19,
-   "half": "freeze",
+   "half": "test",
    "early": "L19N7374-",
    "late": "L19N9036-",
    "age_early": 8,
@@ -1001,7 +1001,7 @@
   {
    "pair": "P040",
    "layer": 5,
-   "half": "freeze",
+   "half": "test",
    "early": "L05N6854-",
    "late": "L05N534+",
    "age_early": 11,
@@ -1013,7 +1013,7 @@
   {
    "pair": "P041",
    "layer": 21,
-   "half": "test",
+   "half": "freeze",
    "early": "L21N8785-",
    "late": "L21N2147-",
    "age_early": 5,
@@ -1025,7 +1025,7 @@
   {
    "pair": "P042",
    "layer": 30,
-   "half": "test",
+   "half": "freeze",
    "early": "L30N3071-",
    "late": "L30N1510+",
    "age_early": 7,
@@ -1037,7 +1037,7 @@
   {
    "pair": "P043",
    "layer": 4,
-   "half": "freeze",
+   "half": "test",
    "early": "L04N802+",
    "late": "L04N7919+",
    "age_early": 6,
@@ -1049,7 +1049,7 @@
   {
    "pair": "P044",
    "layer": 20,
-   "half": "test",
+   "half": "freeze",
    "early": "L20N8203-",
    "late": "L20N5759-",
    "age_early": 7,
@@ -14385,6 +14385,18 @@
   24525
  ],
  "w_eval": 96,
+ "l1_edited": [
+  "L03N6372-",
+  "L03N7574-",
+  "L08N5063-",
+  "L08N9190-",
+  "L15N10390-",
+  "L15N6531-",
+  "L22N10231+",
+  "L22N7990-",
+  "L30N6280+",
+  "L30N7717-"
+ ],
  "instance": {
   "L01N4337-": {
    "colnorm": 0.9625231623649597,

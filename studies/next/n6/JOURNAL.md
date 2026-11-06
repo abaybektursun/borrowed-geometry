@@ -90,3 +90,29 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n6_edit.md`.
   1.14). L2 not launched; the head decides G-ZN/G-CACHE, room and G-RES before freeze 1b. L2 commands in `STATE.md`.
 - 2026-11-06T16:25:32Z EC2 `terminated` first seen (still `shutting-down` at 16:24:57Z). `pg ps` lists 2 running, none from N6;
   `pg audit` 0 reaper-less.
+- 2026-11-06T16:30Z The head's decisions (third executor from here): A2, G-ZN and G-CACHE get tolerances frozen from L1-02's values
+  under the two-path rule (G-ZN \|ΔL\| ≤ τ_eps 1.22e-7; G-CACHE mean ≤ τ_eps and largest ≤ 1e-5), failing inputs kept, the job to
+  record both quantities and the two paths' batch shapes; A3, the test half becomes the 28-pair half before any outcome exists, the
+  pairs L1's edits touched kept in the freeze half; A4, read G-RES, compute its preview, state the cause, fix it under the two-path
+  rule or another stated reason, or stop before freeze 1b and report. L2 authorized if A2–A4 resolve as described and the dry run passes.
+- 2026-11-06T16:35Z–16:47Z A3 written (`n6.half_of`, `final_pairs(..., l1_edited)`). Four stage-2 pairs are L1 pairs with the same two
+  poles and c, so their D_col is banked: P003, P008, P025, P039 (stage-1 P002, P020, P039, P069); all have even early neurons, so the
+  swap alone would put them in the test half. Kept in freeze: **24 test, 21 freeze**, not 28 / 17. `pairs_L2.json` regenerated (sha256
+  `2d206ffc…`; was `46627827…`), pairs and balance unchanged; `stage2_check.json`, `projection_L1.json` rerun (projection unchanged).
+  Room at 24: FLAT only at exactly 12 wins, SUPPORTED 17, REVERSED at most 7; H_adj 16 concordant test pairs. A2 written (`zn_gate`,
+  `cache_gate`, `TAU_EPS_L1` 1.2210622e-7, `CACHE_MAX_TOL` 1e-5; G-CACHE's failing input scores each window from the next window's
+  final residual; a pre-hook on `lm_head` records the input shapes per phase). `INPUT_SHA["L2"]` registered; `next_n6_L2.json`
+  `--budget-min 392`.
+- 2026-11-06T16:38Z–16:46Z Dry run: first two runs failed one check each (A16 compared floats bitwise across numpy 2.4.3, which wrote
+  `pairs_L2.json`, and the venv's 1.26.4, 8th digit; a planted 2e-7 offset was rounded away in fp32); both checks fixed in the dry run,
+  not in the job. Third run `N6_DRYRUN_OK`, 99 checks, 0 failed, 1 min 55 s (`offline_gate/dryrun_A2A3.log`); the 83 earlier CHECK
+  lines identical to freeze 1a's. Planted: zero edit 5e-8 passes, 5e-7 fails; largest difference 5e-6 passes, 5e-5 fails; a uniform
+  2e-7 offset fails on the mean. `gate_sides.py` `GATE_SIDES_OK`, output equal. pyflakes clean.
+- 2026-11-06T16:40Z–16:50Z G-RES (A4) read and previewed (`diag/g_res_preview.py` → `diag/L1-02/g_res_preview.json`): q10 of the ten
+  L1 \|ΔL_col\| 1.0753e-6, bound 1.0753e-8, F_eps 1.2211e-8, fails by 1.136 (q10 / F_eps 88.1, the rule needs 100). Cause: small edits
+  (median \|ΔL_col\| 2.2e-6 against the spec's predicted 1e-5 to 1e-3), not two paths (the zero edit runs the probe's path; its ΔL
+  −3.0e-11 is 0.25 % of F_eps). No defect, so no fix under the two-path rule; changing the bar would set it after seeing it fail.
+  Eval-set noise on the five L1 pairs: window-bootstrap sd of D_col 3.5e-6 to 1.16e-5 (median 6.6e-6) against \|D_col\| 2.1e-6 to
+  6.0e-6; none resolved at 2 sd; 9 of 10 single edits within one sd of zero. **Stopped before freeze 1b**; A2 and A3 committed without
+  the tag; the definition, numbers, options and proposal (report G-RES rather than gate it, the power preview stated) in `STATE.md`.
+  L2 not launched; nothing uploaded to S3.
