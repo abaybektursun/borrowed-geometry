@@ -13,7 +13,8 @@ import re
 import subprocess
 import sys
 
-IMPORTS = ("import oe_eval.run_eval\n"
+IMPORTS = ("from oe_eval.tasks.oe_eval_tasks import TASK_REGISTRY\n"
+           "from oe_eval.tasks.eleuther_task import EleutherTask\n"
            "from oe_eval.configs.task_suites import TASK_SUITE_CONFIGS\n"
            "from oe_eval.models.eleuther_huggingface_bolmo import HFLM_Bolmo_Verbose\n")
 PIP = {"olmo_core": "ai2-olmo-core", "hf_olmo": "git+https://github.com/allenai/OLMo.git@main", "smart_open": "smart-open", "yaml": "pyyaml",

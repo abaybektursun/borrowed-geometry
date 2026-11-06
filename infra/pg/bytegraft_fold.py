@@ -77,9 +77,22 @@ def aliases(name: str) -> list:
     return list(TASK_SUITE_CONFIGS[name]["tasks"]) if name in TASK_SUITE_CONFIGS else [name]
 
 
+def load_task(config: dict):
+    """OLMES `run_eval.load_task` at the pin, on the task registry. `run_eval` itself imports every model backend, none of them used here."""
+    from oe_eval.default_configs import TASK_DEFAULTS
+    from oe_eval.tasks.eleuther_task import EleutherTask
+    from oe_eval.tasks.oe_eval_tasks import TASK_REGISTRY
+    from oe_eval.utils import hash_dict
+    args = copy.deepcopy(config)
+    name = args.pop("task_name")
+    task = (TASK_REGISTRY[name] if name in TASK_REGISTRY else EleutherTask)(task_name=name, task_config=args)
+    task._task_hash = hash_dict(task.task_config, TASK_DEFAULTS)
+    task._output_dir = None
+    return task
+
+
 def load_docs(name: str, revisions: dict) -> list:
     """All documents of a retained task, each {"subtask", "primary", "group"}, in suite order."""
-    from oe_eval.run_eval import load_task
     docs = []
     for alias in aliases(name):
         task = load_task(task_config(alias, revisions))
