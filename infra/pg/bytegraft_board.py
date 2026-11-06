@@ -216,6 +216,18 @@ def rank_test(l_scores: list, n_scores: list) -> float:
     return low / len(splits)
 
 
+def rollback_subsets(tools: list) -> list:
+    """§10 `TOOLS`: the 2^c subsets of the c tool classes on a patch's ops, each with the op positions that stay. A closed-form
+    step that stays while a class it was solved on goes is flagged `dependent`, since its values assumed those ops."""
+    classes = sorted(set(tools))
+    out = []
+    for r in range(len(classes) + 1):
+        for dropped in itertools.combinations(classes, r):
+            out.append({"dropped": list(dropped), "keep": [i for i, t in enumerate(tools) if t not in dropped],
+                        "dependent": "closed-form" in classes and "closed-form" not in dropped and bool(dropped)})
+    return out
+
+
 def expected_max(n: int) -> float:
     """E[max] of n standard normals, by numeric integration: the selection bar printed beside each new best."""
     x = np.linspace(-10, 10, 20001)

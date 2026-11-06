@@ -50,6 +50,7 @@ BODY = re.compile(r"^model\.layers\.(\d+)\.")
 NEURON_ROW = ("mlp.gate_proj.weight", "mlp.up_proj.weight")      # row n belongs to neuron n
 NEURON_COL = "mlp.down_proj.weight"                              # column n belongs to neuron n
 GAIN_MODULES = ("post_attention_layernorm", "post_feedforward_layernorm")
+MAX_BLOCKS = 4096                                                # atoms in one ddmin, past which they go in runs
 
 cfg: dict = {}
 core = None
@@ -123,6 +124,14 @@ def _use(patch):
     return _models["work"]
 
 
+def use_state(state: dict):
+    """The working model holding `state`, for scripted jobs that read a whole state and not a patch."""
+    global _loaded
+    core.models.load_state(_bare_model(), state)
+    _loaded = state
+    return _models["work"]
+
+
 def reset() -> None:
     """Return the working state to S."""
     global _work, _work_patch
@@ -146,8 +155,8 @@ def save_patch(patch, name: str) -> str:
     return name
 
 
-def sparse_patch(entries: dict):
-    """A patch of `sparse` ops from {tensor: (flat indices, new values)}."""
+def sparse_patch(entries: dict, tool: str | None = None):
+    """A patch of `sparse` ops from {tensor: (flat indices, new values)}. `tool` labels its ops in patch_meta.json."""
     ops, arrays = [], {}
     for i, (name, (idx, values)) in enumerate(entries.items()):
         idx, values = np.asarray(idx, dtype=np.int64), np.asarray(values, dtype=np.float32)
@@ -155,7 +164,7 @@ def sparse_patch(entries: dict):
             raise ValueError(f"{name}: idx {idx.shape} and values {values.shape} differ")
         arrays[f"i{i}"], arrays[f"v{i}"] = idx, values
         ops.append({"op": "sparse", "tensor": name, "idx": f"i{i}", "values": f"v{i}"})
-    return core.models.Patch(ops=ops, arrays=arrays)
+    return core.models.Patch(ops=ops, arrays=arrays, tools=[tool] * len(ops) if tool else [])
 
 
 def dev_items() -> list:
@@ -269,7 +278,7 @@ def rank_delta(selector: str = "norm", k: int = 100, items=None, seed: int = 0) 
     """Rank Δ = F − S. "norm": top ‖Δ(n)‖ per neuron. "grad": top −g·Δ per neuron, on 64 dev items unless `items`
     is given. "random": a random k neurons. "svd": top singular components by σ² per stored number."""
     s, f = state("S"), state("F")
-    delta = core.models.delta(f, s)
+    delta = core.models.delta(s, f)
     if selector == "svd":
         return _rank_svd(delta, k)
     if selector == "norm":
@@ -364,6 +373,7 @@ def disagree(items: list) -> list:
             for n, lp in logp.items():
                 row[n] = {"top": int(lp[t].argmax()), "gold_rank": int((lp[t] > lp[t, gold]).sum()),
                           "entropy": float(-(lp[t].exp() * lp[t]).sum() / math.log(2))}
+            row["F_rank_in_S"] = int((logp["S"][t] > logp["S"][t, row["F"]["top"]]).sum()) + 1
             rows.append(row)
         out.append({"id": item["id"], "positions": rows, "differ_at": [r["position"] for r in rows if r["S"]["top"] != r["F"]["top"]]})
     return out
@@ -498,7 +508,7 @@ def gains(layers=None, method: str = "repair", target: str = "F", fit_cfg=None):
             raise ValueError(f"{n}: a coordinate has zero spread on the working state")
         g = current[f"{n}.weight"].float()
         entries[f"{n}.weight"] = (np.arange(g.numel()), (g * sigma_want / sigma_work).numpy())
-    return sparse_patch(entries)
+    return sparse_patch(entries, "closed-form")
 
 
 def solve(tensor: str, columns, keys: torch.Tensor, targets: torch.Tensor, ridge: float = 1e-3):
@@ -519,38 +529,47 @@ def solve(tensor: str, columns, keys: torch.Tensor, targets: torch.Tensor, ridge
     rows = torch.arange(w.shape[0]).repeat_interleave(len(columns))
     cols = columns.repeat(w.shape[0])
     flat = rows * w.shape[1] + cols
-    return sparse_patch({tensor: (flat.numpy(), new.reshape(-1).numpy())})
+    return sparse_patch({tensor: (flat.numpy(), new.reshape(-1).numpy())}, "closed-form")
+
+
+def _atom_count(op: dict, patch) -> int:
+    if op["op"] == "sparse":
+        return len(patch.arrays[op["values"]])
+    return patch.arrays[op["U"]].shape[1] if op["op"] == "lowrank" else 1
 
 
 def _atoms(patch) -> list:
-    """One (op index, j) per sparse entry or lowrank component; a repeat op is one atom."""
-    out = []
-    for i, op in enumerate(patch.ops):
-        if op["op"] == "sparse":
-            out += [(i, j) for j in range(len(patch.arrays[op["values"]]))]
-        elif op["op"] == "lowrank":
-            out += [(i, j) for j in range(patch.arrays[op["U"]].shape[1])]
-        else:
-            out.append((i, 0))
-    return out
+    """(op index, first, last + 1) of each sparse entry, lowrank component or repeat op. A patch of more than MAX_BLOCKS atoms
+    gets runs of neighbours in place of single atoms, so a search of at most 40 reads stays cheap at any size."""
+    counts = [_atom_count(op, patch) for op in patch.ops]
+    width = max(1, sum(counts) // MAX_BLOCKS)
+    return [(i, lo, min(lo + width, n)) for i, n in enumerate(counts) for lo in range(0, n, width)]
 
 
-def _take(patch, atoms: list):
-    """The sub-patch that holds `atoms`."""
-    ops, arrays, by_op = [], {}, {}
-    for i, j in atoms:
-        by_op.setdefault(i, []).append(j)
+def _take_positions(patch, by_op: dict):
+    """The sub-patch of `by_op`, op index to the positions it keeps."""
+    ops, arrays, tools = [], {}, []
+    labels = patch.op_tools() if patch.tools else []
     for i, op in enumerate(patch.ops):
         if i not in by_op:
             continue
         ops.append(op)
+        tools += labels[i:i + 1]
         if op["op"] == "sparse":
             arrays[op["idx"]] = patch.arrays[op["idx"]][by_op[i]]
             arrays[op["values"]] = patch.arrays[op["values"]][by_op[i]]
         elif op["op"] == "lowrank":
             arrays[op["U"]] = patch.arrays[op["U"]][:, by_op[i]]
             arrays[op["V"]] = patch.arrays[op["V"]][:, by_op[i]]
-    return core.models.Patch(ops=ops, arrays=arrays)
+    return core.models.Patch(ops=ops, arrays=arrays, tools=tools)
+
+
+def _take(patch, atoms: list):
+    """The sub-patch that holds `atoms`."""
+    by_op: dict = {}
+    for i, lo, hi in atoms:
+        by_op.setdefault(i, []).append(np.arange(lo, hi))
+    return _take_positions(patch, {i: np.concatenate(v) for i, v in by_op.items()})
 
 
 def _ddmin(atoms: list, ok, max_tests: int) -> tuple:
@@ -618,8 +637,9 @@ def _gates(patch, items: list, steps: int, penalty: float, lr: float, keep: floa
         opt.step()
         losses.append(float(sum(torch.sigmoid(v).sum() for v in w.values())))
     _loaded = None
-    atoms = [(i, j) for i, j in _atoms(patch) if i not in w or float(torch.sigmoid(w[i][j])) > keep]
-    return atoms, losses
+    kept = {i: (torch.sigmoid(w[i]) > keep).nonzero().squeeze(1).numpy() if i in w else np.arange(_atom_count(op, patch))
+            for i, op in enumerate(patch.ops)}
+    return {i: v for i, v in kept.items() if len(v)}, losses
 
 
 def prune(patch, method: str = "ddmin", items=None, tol: float = 0.0, max_tests: int = 40, steps: int = 50,
@@ -633,7 +653,9 @@ def prune(patch, method: str = "ddmin", items=None, tol: float = 0.0, max_tests:
         raise ValueError("empty patch")
     if method == "gates":
         kept, losses = _gates(patch, items, steps, penalty, lr, keep)
-        return _take(patch, kept), {"method": method, "atoms": len(atoms), "kept": len(kept), "open_gates": losses}
+        n_atoms = sum(_atom_count(op, patch) for op in patch.ops)
+        return _take_positions(patch, kept), {"method": method, "atoms": n_atoms, "kept": sum(len(v) for v in kept.values()),
+                                              "open_gates": losses}
     if method != "ddmin":
         raise ValueError(f"unknown method {method!r}")
     base = score_dev(patch, items)["totals"]["C"]

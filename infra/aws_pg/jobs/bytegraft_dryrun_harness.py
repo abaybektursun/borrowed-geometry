@@ -159,9 +159,9 @@ def full_run() -> None:
     steps = [{"python": "x = 41"}, {"python": "x + 1"},
              {"python": "# hyp: h1\n" + patch_cell("p1", 10)},
              {"check": "p1"},
-             {"commit": {"patch": "p1", "forecast": 3.0, "reason": "ten table entries set"}},
+             {"commit": {"patch": "p1", "forecast": 3.0, "evidence": "ten table entries set"}},
              {"python": patch_cell("p2", 30)},
-             {"commit": {"patch": "p2", "forecast": 5.0, "reason": "thirty table entries set"}},
+             {"commit": {"patch": "p2", "forecast": 5.0, "evidence": "thirty table entries set"}},
              {"python": "import infra.pg.bytegraft_lib as L\nprint(json_dump := score_dev(L.core.models.Patch.read(cfg['outbox'] + '/p2'))['totals']['C'])"},
              {"python": "load_patch(core.models.Patch.read(cfg['outbox'] + '/p2'))\nprint(bool((work_model().lm_head.weight == model('S').lm_head.weight).all()))"},
              {"reset": True},
@@ -347,8 +347,8 @@ def commit_over_cap() -> None:
     """SPEC 3.2's failing inputs reach the scorer through the outbox, and the earlier commit keeps standing."""
     names = {"over_cap": "over_cap", "donor": "names_donor", "shared": "shared_key", "numbers": "number_in_json",
              "short": "length_mismatch", "f64": "not_f32", "outside": "unknown_tensor"}
-    steps = [{"python": patch_cell("good", 10)}, {"commit": {"patch": "good", "forecast": 1.0, "reason": "first"}}, {"python": BAD_PATCHES}]
-    steps += [{"commit": {"patch": n, "forecast": 1.0, "reason": "bad"}} for n in names] + [{"text": ""}, {"text": ""}]
+    steps = [{"python": patch_cell("good", 10)}, {"commit": {"patch": "good", "forecast": 1.0, "evidence": "first"}}, {"python": BAD_PATCHES}]
+    steps += [{"commit": {"patch": n, "forecast": 1.0, "evidence": "bad"}} for n in names] + [{"text": ""}, {"text": ""}]
     cfg = make("commit_over_cap", steps)
     assert run(cfg) == 0
     r = replies(cfg)[1:]
@@ -383,7 +383,7 @@ shutil.copy(box / "real" / "patch.safetensors", box / "badjson" / "patch.safeten
     want = {"file_link": "symlink", "dir_link": "symlink", "../real": "bad_path", "/etc": "bad_path", "absent": "missing",
             "real2": "not_regular", "hard": "hardlink", "trunc": "bad_safetensors", "garbage": "bad_safetensors",
             "badjson": "bad_json", "big": "too_large"}
-    steps = [{"python": cell}] + [{"commit": {"patch": n, "forecast": 0.0, "reason": "hostile"}} for n in want] + [{"text": ""}, {"text": ""}]
+    steps = [{"python": cell}] + [{"commit": {"patch": n, "forecast": 0.0, "evidence": "hostile"}} for n in want] + [{"text": ""}, {"text": ""}]
     cfg = make("commit_symlink", steps)
     assert run(cfg) == 0
     assert results(cfg)[0]["ok"], outputs(cfg)[0]
@@ -494,7 +494,7 @@ def output_cap() -> None:
 def budget_exhausted() -> None:
     steps = [{"python": patch_cell("p1", 10)}, {"python": "import time\ntime.sleep(20)"},
              {"python": "print('must not run')"}, {"reset": True},
-             {"commit": {"patch": "p1", "forecast": 1.0, "reason": "the last turns"}},
+             {"commit": {"patch": "p1", "forecast": 1.0, "evidence": "the last turns"}},
              {"check": "p1"}, {"text": "last notes"}, {"python": "print('past the end')"}]
     limits = {**make("budget_limits", [])["limits"], "seconds": 3.0}
     cfg = make("budget_exhausted", steps, limits=limits)
@@ -542,7 +542,7 @@ def no_commit() -> None:
 
 def refusal() -> None:
     steps = [{"refusal": "reasoning_extraction"}, {"refusal": None}, {"python": patch_cell("p1", 10)},
-             {"commit": {"patch": "p1", "forecast": 1.0, "reason": "ok"}},
+             {"commit": {"patch": "p1", "forecast": 1.0, "evidence": "ok"}},
              {"refusal": "cyber"}, {"refusal": "cyber"}, {"refusal": "cyber"}, {"python": "print('fourth was not reached')"},
              {"refusal": "bio"}, {"refusal": "bio"}, {"refusal": "bio"}, {"refusal": "bio"}, {"python": "print('past the end')"}]
     cfg = make("refusal", steps)
@@ -593,8 +593,8 @@ def handoff() -> None:
 
 def resume() -> None:
     steps = [{"python": "x = 1"}, {"python": patch_cell("p1", 10)}, {"check": "p1"},
-             {"commit": {"patch": "p1", "forecast": 1.0, "reason": "first"}}, {"python": patch_cell("p2", 30)},
-             {"commit": {"patch": "p2", "forecast": 2.0, "reason": "second"}}, {"text": "state: p2 is best so far"},
+             {"commit": {"patch": "p1", "forecast": 1.0, "evidence": "first"}}, {"python": patch_cell("p2", 30)},
+             {"commit": {"patch": "p2", "forecast": 2.0, "evidence": "second"}}, {"text": "state: p2 is best so far"},
              {"error": 429, "times": 7}, {"python": "print('never')"}]
     first = make("resume", steps)
     assert run(first) == bl.EXIT_RESUMABLE, "a long 429 must exit resumable"
@@ -604,7 +604,7 @@ def resume() -> None:
     dev1 = rows(first, "manifest.jsonl")[-1]["dev"]
     assert not (Path(first["out"]) / "result.json").exists()
 
-    second_steps = [{"python": "print('x' in globals())"}, {"check": "commit_2"}, {"commit": {"patch": "commit_2", "forecast": 0.0, "reason": "same"}},
+    second_steps = [{"python": "print('x' in globals())"}, {"check": "commit_2"}, {"commit": {"patch": "commit_2", "forecast": 0.0, "evidence": "same"}},
                     {"text": ""}, {"text": "closed on attempt 2"}]
     second = make("resume", second_steps, attempt=2, resume_from=first["out"])
     assert run(second) == 0
@@ -705,7 +705,7 @@ def notes_withheld() -> None:
 
 
 def free_gpu_memory() -> None:
-    steps = [{"python": patch_cell("p1", 10)}, {"check": "p1"}, {"commit": {"patch": "p1", "forecast": 1.0, "reason": "x"}}, {"text": ""}, {"text": ""}]
+    steps = [{"python": patch_cell("p1", 10)}, {"check": "p1"}, {"commit": {"patch": "p1", "forecast": 1.0, "evidence": "x"}}, {"text": ""}, {"text": ""}]
     cfg = make("free_gpu_memory", steps, env={"FAKE_FREE_GB": "5"})
     assert run(cfg) == 0
     assert [x["error"] for x in replies(cfg)] == ["free_gpu_memory", "free_gpu_memory"]

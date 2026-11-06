@@ -37,8 +37,11 @@ class PatchError(Exception):
 
 
 class Patch:
-    def __init__(self, ops: list, arrays: dict):
-        self.ops, self.arrays = ops, arrays
+    def __init__(self, ops: list, arrays: dict, tools=None):
+        self.ops, self.arrays, self.tools = ops, arrays, tools or []
+
+    def op_tools(self) -> list:
+        return (list(self.tools) + ["LLM-written"] * len(self.ops))[:len(self.ops)]
 
     def size(self) -> int:
         n = 0
@@ -59,11 +62,14 @@ class Patch:
         path = Path(path)
         (path / "patch.json").write_text(json.dumps(self.ops))
         save_file(self.arrays, str(path / "patch.safetensors"))
+        if self.tools:
+            (path / "patch_meta.json").write_text(json.dumps({"tools": self.tools}))
 
     @classmethod
     def read(cls, path):
         path = Path(path)
-        return cls(json.loads((path / "patch.json").read_text()), load_file(str(path / "patch.safetensors")))
+        tools = json.loads((path / "patch_meta.json").read_text())["tools"] if (path / "patch_meta.json").exists() else []
+        return cls(json.loads((path / "patch.json").read_text()), load_file(str(path / "patch.safetensors")), tools)
 
 
 def validate(patch: Patch, shapes: dict, cap: int, accept_repeat: bool = False) -> int:
@@ -135,7 +141,7 @@ def apply(state: dict, patch: Patch) -> dict:
 
 
 def delta(a: dict, b: dict) -> dict:
-    return {k: a[k] - b[k] for k in a}
+    return {k: b[k] - a[k] for k in a}
 
 
 def state_of(model) -> dict:

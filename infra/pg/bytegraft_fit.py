@@ -292,4 +292,5 @@ def finish(record: dict, model, params: dict, names: list, support: dict, before
     record["changed_entries"] = changed
     record["seconds"] = time.time() - t0
     record["patch"] = M.patch_from_support({n: support[n].cpu() for n in names}, {n: params[n].detach().cpu() for n in names})
+    record["patch"].tools = ["gradient"] * len(record["patch"].ops)
     return record
