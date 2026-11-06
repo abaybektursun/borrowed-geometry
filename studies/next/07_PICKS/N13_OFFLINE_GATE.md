@@ -607,3 +607,122 @@ What the gate cannot show: that olmes on the instance runs the subjects in suite
 of olmes' process group reaches vLLM's engine process (no vLLM here; the fake shows it reaches a child process); and how fast a
 400-prompt call runs. The path check writes `path_check.batched`, `path_check.early_stop` when it fires, and `projection.per_subject`
 into `out/r0_known/metrics.json` before the full task.
+
+## R0 attempt 7, 2026-11-05
+
+Written by the sixth N13 executor. Instance, times and cost: `infra/aws_pg/operations/2026-11-05_next_n13_r0.md` §"Attempt 7". Small
+result files, copied from `s3://pg-lineage-769063704696/results/next_n13/s2setup-07/` (under `out/` unless named otherwise):
+`studies/next/n13/r0/s2setup-07/` (paths below are relative to it unless they start with `studies/` or `infra/`). Every number below
+comes from these files; the S3 key is `results/next_n13/s2setup-07/out/<path>`.
+
+**G-KNOWN passes: 100 × `primary_score` = 39.96, 0.04 points from 40.0, inside the 1.6-point tolerance with 1.56 points to spare.**
+`r0_known/metrics.json` → `read.primary_score` 0.3996393456454165 (the macro over the 7 subjects, equal to `primary_score_macro`;
+`n_total` 5,000, `sizes_match` true) and `G-KNOWN` `value` 39.963934564541645, `pass` true. The step's status is `done` and it exited 0
+(`pipeline_status.json`). `pass_at_1_micro` 0.43065 is recorded and not read.
+
+| subject | primary_score | test problems |
+|---|---|---|
+| algebra | 0.5996 | 1,187 |
+| counting_and_probability | 0.3718 | 474 |
+| geometry | 0.3497 | 479 |
+| intermediate_algebra | 0.2375 | 903 |
+| number_theory | 0.3319 | 540 |
+| prealgebra | 0.6427 | 871 |
+| precalculus | 0.2642 | 546 |
+| **macro** | **0.3996** | 5,000 |
+
+Source: `r0_known/metrics.json` → `read.per_subject`, `read.num_instances`.
+
+**The rescore block** (`r0_known/rescore.json`; olmes' own Minerva scorer, seed 0, run under the olmes venv):
+
+- Identity pair: the same rescorer with the true golds gives the macro 0.3996393456454165, and `identity_docs_equal` true: every one of
+  the 5,000 documents' `pass_at_1` equals olmes'.
+- Failing input: the same predictions against a derangement of the golds within each subject give the macro 0.011171 (1.12 points),
+  below 10.0, so `G-KNOWN.failing_input.failed` is true. Per subject 0.0042 to 0.0278 (`per_subject_deranged`).
+- Contexts over 1,024 tokens (the A3 threat): 36 of 5,000, the longest 1,884 (`context_tokens`, counted with the base tokenizer).
+  olmes truncates those to their last 1,024 tokens (A19 item 2). In the path check: 5 of 700, the longest 1,494
+  (`r0_known/rescore_limit100.json`).
+- The grading rule's checks at setup (`setup/metrics.json` → `G-GRADER`): the active rule `dollar_both` passes, 24 of 24 equivalent
+  pairs true, 16 of 16 non-equivalent false, 500 of 500 golds equal to themselves, derangement rate 0.006 (bound 0.016 in the offline
+  gate). G-TEMPLATE 500 of 500 equal, its failing input fails; G-INIT (a) passes, its failing input fails.
+
+**Generation lengths.** 1,915 of the 20,000 full-task generations reached olmes' 1,024-token cap; mean 248.65, maximum 1,024. Path
+check: 267 of 2,800, mean 252.03 (`num_tokens` summed over `olmes/task-*-predictions.jsonl` and `olmes_limit100/...`; those files are
+1.5 to 4.3 MB each and stay on S3 under `out/r0_known/olmes/` and `out/r0_known/olmes_limit100/`, with the `requests` and
+`recorded-inputs` files).
+
+**The shim counts** (`r0_known/shim_calls_limit100.jsonl`, `r0_known/shim_calls.jsonl`; summed in `r0_known/metrics.json` →
+`path_check.shim` and `shim`):
+
+| run | calls | prompts | largest call | output tokens | generation s | tokens per s |
+|---|---|---|---|---|---|---|
+| path check (`--limit 100`) | 7 | 2,800 | 400 | 705,692 | 506.5 | 1,393.2 |
+| full task | 7 | 20,000 | 4,748 | 4,972,904 | 2,761.8 | 1,800.6 |
+
+Per subject the full task ran at 1,614 (intermediate_algebra) to 2,226 (algebra) tokens per second. For both runs and every subject,
+the shim's `output_tokens` equals the sum of olmes' `num_tokens` in that subject's predictions file, and call i is subject i in suite
+order (the check of A19 second revision item 7). Every olmes `task-*-metrics.json` reads `compute_config.batch_size` "auto".
+
+**The projection block, as written** (`r0_known/metrics.json` → `projection`): path-check wall 780.0 s, generation 506.53 s, F =
+273.47 s; T = 4,939,093.42 tokens; r = 1,393.19 tokens per second; projected 63.64 min; allowance 280, elapsed 28.09 min, left
+251.91, fits 214.12; `parked` false. The full task's olmes wall time was then 3,600.0 s (`elapsed_s`), with 2,761.8 s of generation.
+Both wall times are multiples of the 60 s poll (780 = 13 × 60, 3,600 = 60 × 60): `run_olmes` reads the time at the first poll after
+olmes exits, so each is up to 60 s late, and F was overstated by up to 60 s. The projection was above the outcome (63.6 against at
+most 60.0 min): T was 0.7 % below the real 4,972,904 tokens, and r was 23 % below the full task's 1,800.6 tokens per second, as A19's
+second revision expected (the drain at the end of each 400-prompt call).
+
+**The ten raw examples** (`r0_known/samples.jsonl`, 36,876 bytes: the prompt as the model saw it, the four continuations, olmes'
+extracted answers, the gold). The step takes the first 5 right and the first 5 wrong in subject order, so all ten are algebra.
+
+- Right: documents 0, 1, 4, 10, 12 (gold 2, 10, 4, \frac{x+2}{7}, 10; all four answers equal the gold). Document 0, "How many vertical
+  asymptotes does the graph of $y=\frac{2}{x^2+x-6}$ have?": the first continuation ends "Thus, the graph has $\boxed{2}$ vertical
+  asymptotes.\nFinal Answer: The final answer is $2$. I hope it is correct."
+- Wrong: documents 2, 6, 8, 11, 20. Document 8 (gold label `461415`): answers `Nosolution`, `191019`,
+  `1234`, `191019`; the first continuation argues "there is no solution to this problem". Document 6 (gold `x\in[-2,7]`): all four
+  continuations end "The final answer is $[-2,7]$", and olmes' scorer scores them wrong, because the gold keeps the `x\in` prefix.
+  That is olmes' scorer, the one behind the reported 40.0; it is recorded, not changed.
+- The prompt is the 4-shot Minerva context (1,849 to 2,050 characters for these ten), ending "Problem:\n<problem>\n\nSolution:".
+
+**The engine block** (`r0_known/metrics.json` → `engine`): vllm 0.11.0, lm_eval 0.4.3, olmes `5a51f502d463b8cdc4a2dcad7d7096c41ff1197e`,
+model args `{"trust_remote_code": false}`, batch size `auto`, shim `/opt/pg/repo/infra/aws_pg/jobs/n13_olmes_shim/sitecustomize.py`
+with sha256 `1f6ccee39a8b916dec2ce0f3b950903bc5acad049a55e2f157e3b8c5596526d6` (the expected file), amendments A18 (b) and A19. The
+olmes venv pins as installed: vllm 0.11.0, lm_eval 0.4.3, antlr4-python3-runtime 4.11.0, torch 2.8.0, transformers 4.57.6
+(`setup/metrics.json` → `venv_olmes.pins`; `setup/pip_freeze_olmes.txt`).
+
+**Then the smoke failed, and nothing of the smoke is scored.** `smoke_base` started at 00:22:49Z and exited 1 at 00:23:41Z; the
+pipeline stopped before `smoke_rl` (`pipeline_status.json`: setup ok, r0_known ok, smoke_base failed with return code 1; `STATUS`
+`exit=1`). The step wrote only `smoke_base/base/build.json` (the base HF snapshot) and `smoke_base/base/math500/metrics.json` (status
+`running`; `park` 104.86 min elapsed + 6.67 projected against 280, not parked; `template.pass` true, 20 prompts, no BOS). Cause: vLLM
+0.32.0's engine core died at start-up in FlashInfer's JIT, `RuntimeError: Could not find nvcc and default cuda_home='/usr/local/cuda'
+doesn't exist`, raised while its sampler warmup built FlashInfer's sampling module. The log lines (job.log lines 11883 to 12185, copied
+once after the job ended, not polled; job.log sha256 `46db440f62e14534c4db1676a92e62965b0918e93e79779d46ffb36cd8b919c9`, 12,186 lines):
+`smoke_base/job_log_lines_11883-12185.txt`. The cause from source and the fix: `N13_SPEC.md` A21. So C is not decided, and the S3
+projection still rests on the spec's assumed rates.
+
+**Also seen.**
+
+- The n13 venv is not fully pinned: its pip freeze differs from attempt 5's in three packages (anthropic 2.6.0 against 2.5.0,
+  cachetools 7.3.0 against 7.2.8, cuda-pathfinder 1.8.6 against 1.8.5; `setup/pip_freeze_n13.txt` against
+  `studies/next/n13/r0/s2setup-05/setup/pip_freeze_n13.txt`). vllm 0.32.0, torch 2.13.0, transformers 5.19.0 and math-verify 0.9.0
+  are the same. Reported, not changed.
+- The n13 venv holds `nvidia-cuda-nvcc` 13.5.37 as a pip package, but FlashInfer looks for nvcc only under CUDA_HOME, CUDA_PATH, PATH
+  and `/usr/local/cuda` (`vllm/utils/flashinfer.py` lines 61–73 mirror it), so it did not find it.
+
+## Offline gate rerun, 2026-11-05, A20 A21
+
+Written by the sixth N13 executor. **`N13_DRYRUN_OK`, 93 of 93 checks** (`studies/next/n13/offline_gate/rerun_a20/checks.json`, log
+`dryrun_log.txt` beside it, 122 s). The command and venv are those of §"How to rerun", with `--out $SP/n13_dry_a20a21b`. An earlier run
+of the same code before the `s2smoke` manifest was added gave 93 of 93 too (`$SP/n13_dry_a20a21`, not banked). Four checks are new
+and one changed:
+
+| check | what it shows | value |
+|---|---|---|
+| A20 profile (new) | R1 writes `block_profile` into `metrics.json` and `sets.json`, equal in both, 4 blocks; a separate float64 recount from the stand-in snapshots | largest relative difference 0.0; stand-in attn 0.099 to 0.100, mlp 0.239 to 0.438, embed and head 0 (`rerun_a20/A20_block_profile.json`) |
+| A20 planted input (new) | block 2's attention and MLP tensors scaled by 2 | attn [0, 0, 1, 0], mlp [0, 0, 1, 0], embed 0, head 0, largest error 0.0; the identity pair gives 0 everywhere and the planted expectation fails on it |
+| A21 environment (new) | `n13_gen.child_env` sets `VLLM_USE_FLASHINFER_SAMPLER=0`, keeps the venv first on PATH and every other variable; `main` uses it; `ATTENTION_BACKEND` is FLASH_ATTN | `rerun_a20/A21_engine_env.json` |
+| A21 failing input (new) | `VllmEngine` with the variable unset, or at 1, stops on the A21 assertion before importing vllm; at 0 it reaches the vllm import | unset and 1: `AssertionError: A21 ...`; 0: `ModuleNotFoundError: No module named 'vllm'` (no vLLM on the laptop) |
+| manifests (changed) | the new `s2smoke` manifest parses with `pipeline.py`'s checks and each module's parser | `s2smoke` 3 steps (`rerun_a20/manifests_and_budget.json`) |
+
+What the gate cannot show: the engine start on the instance. The fix's registered failing input (the start without the variable,
+which raised "Could not find nvcc" in `s2setup-07`) cannot run without vLLM and a GPU. The smoke of attempt 8 is its first run. The
+source lines behind A21: `rerun_a20/sources_a21.txt`.

@@ -8,7 +8,8 @@ Order (metrics.json rewritten after every stage):
      configs equal.
   2. G-INIT: (a) from the setup step's shard hashes; (b) the unchanged MLP share base main vs RL against stage2 vs RL, margin 0.10
      (failing input: the two candidates swapped).
-  3. Weight statistics, s and s' per neuron (ranking.npz), the sets of §3.2 (sets.json), J_floor at all k.
+  3. Weight statistics, s and s' per neuron (ranking.npz), the sets of §3.2 (sets.json), J_floor at all k; the per-block relative
+     weight change (A20: block_profile in metrics.json and sets.json; informational, no rule reads it).
   4. PC-RANK (n_plant planted below the median, k_ref = k at 1%) and its failing input (rows of down_proj only).
   5. PC-ART (N13_SPEC.md A2): the H_artifact rule on P+ (a synthetic one-step change of the base) must return SUPPORTED and on P-
      (P+ with 1% of neurons moved 8 bf16 steps) REFUTED; J_round and J_sp of the real change at all k (J_sp exploratory).
@@ -82,6 +83,7 @@ def run(a) -> dict:
     ks = a.ks or A.k_grid(nn)
     np.savez(out / "ranking.npz", s2=s2, s2f=s2f, order=A.order(s2), order_floor=A.order(s2f))
     sets = A.make_sets(s2, s2f, ks, nn)
+    sets["block_profile"] = m["block_profile"] = stats["block_profile"]      # A20: informational, no rule reads it
     dump(out / "sets.json", sets)
     dump(out / "weight_stats.json", {**stats, "ks": ks, "n_neurons": nn, "J_floor": sets["J_floor"],
                                      "rndT_m": {t: sets["rndT"][t]["m"] for t in A.K_TAGS}, "rndT_short": {t: sets["rndT"][t]["short"] for t in A.K_TAGS},

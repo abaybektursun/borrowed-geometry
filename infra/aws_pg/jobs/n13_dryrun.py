@@ -10,14 +10,16 @@ Prints one line per check and N13_DRYRUN_OK only when all hold. Writes every gat
      source read by ast, N13_MATH_TASK.md lines, the tolerance), S-BAND (the band from the 15 logged readings), 3.1 main vs step branches.
   C. Stand-in weights (4 layers, hidden 64, MLP width 96, 4 heads, 4 key-value heads, vocabulary 512, bf16, the real parameter names):
      setup (local), R1 (n13_rank.run), every arm built and audited; PC-RANK at real ratios on a wide stand-in; PC-ART on a stand-in with
-     neuron-dependent weight scale; the rndT short branch.
+     neuron-dependent weight scale; the rndT short branch; A20's per-block weight-change profile (recount, a planted scaled block, the
+     identity pair).
   D. Scoring path: 13 fabricated problems through the generation loop with a fake engine (one with an empty Answer: line, A10); the damage
      screen; G-COMPLETE; parking.
   E. The whole job from its entry points: R0 on fabricated olmes directories (the --limit 100 path check, its failing input, the A18
      shim environment and count; A19: the early batch-size-1 stop inside the path check and the end-of-check assertion, each with its
      batch-size-1 failing input, the subject-weighted projection gate on the s2setup-06 numbers, on planted --limit 100 rates and end to
      end; the elapsed clock from the pipeline's started_utc), the A18 shim on a fake LLM
-     with vLLM 0.11.0's generate signature and return type (and the same call without the shim, which must raise TypeError), the 4
+     with vLLM 0.11.0's generate signature and return type (and the same call without the shim, which must raise TypeError), A21's engine
+     environment (VLLM_USE_FLASHINFER_SAMPLER=0 in the --inner child; VllmEngine stops without it), the 4
      gate arms and the 27 S4 arms on the stand-in with a fake engine (500 real MATH-500 problems, 60 fabricated GSM8K rows),
      freeze_thresholds, verdict_n13 (the verdict table), figure_n13, samples_coverage, recount_n13; the smoke's throughput record and
      the budget projection from it.
@@ -768,6 +770,79 @@ def clock_checks(ev, root):
                                                                                  "launch_t0_minus_launch_s")} | {"started_utc": ps["started_utc"]})
 
 
+def block_profile_checks(ev, out_r1, cfg, snap):
+    """A20: R1 writes block_profile into metrics.json and sets.json (informational; no rule reads it). Three readings: the stand-in RL
+    change recounted from the snapshots by a separate float64 sum; a planted input (block PB's attention and MLP tensors scaled by 2, so
+    each of its two groups changes by exactly ||2w - w|| / ||w|| = 1 and every other group by 0); the identity pair (base against itself,
+    0 everywhere), on which the planted expectation fails."""
+    base, rl = A.Weights(snap["base"]), A.Weights(snap["rl"])
+    out_r1 = pathlib.Path(out_r1)
+    bp_m, bp_s = jl(out_r1 / "metrics.json")["block_profile"], jl(out_r1 / "sets.json")["block_profile"]
+    L = cfg["num_hidden_layers"]
+    groups = {g: [[f"model.layers.{l}.{k}.weight" for k in keys] for l in range(L)] for g, keys in (("attn", A.ATTN), ("mlp", A.MLP))}
+
+    def rel(after, names):
+        d = sum(float(np.sum((A.f32(after.get(n)).astype(np.float64) - A.f32(base.get(n)).astype(np.float64)) ** 2)) for n in names)
+        b = sum(float(np.sum(A.f32(base.get(n)).astype(np.float64) ** 2)) for n in names)
+        return float(np.sqrt(d / b))
+
+    def flat(bp):
+        return bp["attn"] + bp["mlp"] + [bp["embed"], bp["lm_head"]]
+
+    rc = {g: [rel(rl, names) for names in groups[g]] for g in groups} | {"embed": rel(rl, ["model.embed_tokens.weight"]),
+                                                                        "lm_head": rel(rl, ["lm_head.weight"])}
+    diff = max(abs(x - y) / max(abs(y), 1e-30) for x, y in zip(flat(bp_m), flat(rc)))
+    check("A20: R1 writes block_profile (attention and MLP per block, embedding, head) into metrics.json and sets.json, equal in both, "
+          f"{L} blocks; a separate float64 recount from the stand-in snapshots matches (largest relative difference < 1e-9)",
+          bp_m == bp_s and bp_m["n_blocks"] == L and len(bp_m["attn"]) == len(bp_m["mlp"]) == L and diff < 1e-9,
+          {"attn": [round(x, 5) for x in bp_m["attn"]], "mlp": [round(x, 5) for x in bp_m["mlp"]], "embed": bp_m["embed"],
+           "lm_head": bp_m["lm_head"], "max_rel_diff": diff})
+    PB, FAC = 2, 2.0
+    over = A.Overlay(base, {n: A.bf16(FAC * A.f32(base.get(n))) for g in groups for n in groups[g][PB]})
+    pl = A.weight_stats(base, over, cfg)[2]["block_profile"]
+    idp = A.weight_stats(base, base, cfg)[2]["block_profile"]
+    want = [abs(FAC - 1) if l == PB else 0.0 for l in range(L)]
+    err = max(abs(x - y) for x, y in zip(flat(pl), want + want + [0.0, 0.0]))
+    fails_on_identity = max(abs(x - y) for x, y in zip(flat(idp), want + want + [0.0, 0.0])) > 0.5
+    save(ev, "A20_block_profile.json", {"standin_rl": bp_m, "recount": rc, "max_rel_diff": diff, "planted": {"block": PB, "factor": FAC,
+                                        "profile": pl, "expected_attn_mlp": want, "max_abs_err": err}, "identity": idp,
+                                        "planted_expectation_fails_on_identity": fails_on_identity})
+    check(f"A20 planted input: block {PB}'s attention and MLP tensors scaled by {FAC:g} give attn[{PB}] = mlp[{PB}] = {abs(FAC - 1):g} and 0 at "
+          "every other block, the embedding and the head (largest error < 1e-12); the identity pair (base against itself) gives 0 everywhere, "
+          "so the planted expectation fails on it", err < 1e-12 and all(x == 0.0 for x in flat(idp)) and fails_on_identity,
+          {"planted_attn": pl["attn"], "planted_mlp": pl["mlp"], "max_abs_err": err})
+
+
+ENGINE_PROBE = "from infra.aws_pg.jobs import n13_gen as G; G.VllmEngine('model', 'tokenizer', 16)"
+
+
+def engine_env_checks(ev):
+    """A21: the --inner child's environment sets VLLM_USE_FLASHINFER_SAMPLER=0, and VllmEngine refuses to start without it (checked before
+    vllm is imported). The engine start itself, which on the instance raises "Could not find nvcc" without the variable, cannot run here
+    (no vLLM, no GPU): this check is on the environment only."""
+    env = G.child_env({"PATH": "/usr/bin", "OTHER": "1"})
+    main_src = __import__("inspect").getsource(G.main)
+    runs = {}
+    for name, val in (("set", "0"), ("unset", None), ("set_to_1", "1")):
+        e = dict(os.environ)
+        e.pop("VLLM_USE_FLASHINFER_SAMPLER", None)
+        if val is not None:
+            e["VLLM_USE_FLASHINFER_SAMPLER"] = val
+        r = subprocess.run([sys.executable, "-c", ENGINE_PROBE], capture_output=True, text=True, env=e)
+        runs[name] = {"returncode": r.returncode, "last_line": r.stderr.strip().splitlines()[-1] if r.stderr.strip() else ""}
+    save(ev, "A21_engine_env.json", {"ENGINE_ENV": G.ENGINE_ENV, "ATTENTION_BACKEND": G.ATTENTION_BACKEND, "child_env_sample": env,
+                                     "main_uses_child_env": "env=child_env(os.environ)" in main_src, "probe": runs})
+    check("A21: the --inner child's environment (n13_gen.child_env, used by main) sets VLLM_USE_FLASHINFER_SAMPLER=0, keeps the venv first "
+          "on PATH and every other variable; the engine pins attention_backend FLASH_ATTN", G.ENGINE_ENV == {"VLLM_USE_FLASHINFER_SAMPLER": "0"}
+          and env["VLLM_USE_FLASHINFER_SAMPLER"] == "0" and env["PATH"] == f"{pathlib.Path(G.N13_PY).parent}:/usr/bin" and env["OTHER"] == "1"
+          and "env=child_env(os.environ)" in main_src and G.ATTENTION_BACKEND == "FLASH_ATTN", {k: env[k] for k in ("VLLM_USE_FLASHINFER_SAMPLER", "PATH")})
+    check("A21 failing input: VllmEngine without VLLM_USE_FLASHINFER_SAMPLER, or with it at 1, stops on the A21 assertion before importing "
+          "vllm; with it at 0 it passes the assertion and reaches the vllm import (no vLLM on the laptop: ModuleNotFoundError). The engine "
+          "start without the variable, which raises 'Could not find nvcc' on the instance, cannot run here",
+          all(runs[k]["returncode"] != 0 and "AssertionError: A21" in runs[k]["last_line"] for k in ("unset", "set_to_1"))
+          and runs["set"]["returncode"] != 0 and "No module named 'vllm'" in runs["set"]["last_line"], runs)
+
+
 def e2e(ev, root, a, snap, cfg, planted, total):
     hf = pathlib.Path(a.hf)
     out = root / "out"
@@ -883,8 +958,10 @@ def e2e(ev, root, a, snap, cfg, planted, total):
                    rescore_py=sys.executable)
     check("G-KNOWN fails (exit 3, the stop rule) on a fabricated base score of 30.0", rc_off == 3)
     shim_checks(ev)
+    engine_env_checks(ev)
     # R1
     C, sets = rank_checks(ev, out / "r1_rank", out / "setup", cfg, snap, planted, total)
+    block_profile_checks(ev, out / "r1_rank", cfg, snap)
     # smoke and every arm
     probs = jl(out / "setup/problems.json")
     tp = []
@@ -1053,8 +1130,8 @@ def verdict_checks(ev, root):
 def manifest_checks(ev, a):
     out = {}
     arms = []
-    for kind in ("s2setup", "s3gate", "s4armsA", "s4armsB"):
-        steps = P.manifest(kind, 1, allowance_min=279 if kind == "s2setup" else 600)
+    for kind in ("s2setup", "s2smoke", "s3gate", "s4armsA", "s4armsB"):
+        steps = P.manifest(kind, 1, allowance_min={"s2setup": 279, "s2smoke": 90}.get(kind, 600))
         c = P.check_manifest(steps)
         mods = {"infra.aws_pg.jobs.n13_setup": SU.parser(), "infra.aws_pg.jobs.n13_known": K.parser(), "infra.aws_pg.jobs.n13_gen": G.parser(),
                 "infra.aws_pg.jobs.n13_rank": R.parser()}

@@ -1,93 +1,106 @@
 # N13 state
 
-Written 2026-11-05T22:10Z by the fifth N13 executor. Replaces the 21:55Z version.
+Written 2026-11-06T00:45Z by the sixth N13 executor. Replaces the 2026-11-05T22:10Z version.
 
-**Roster: 0 run, 0 parked, all unrun.** That is 31 MATH-500 arm runs (30 unconditional, 1 conditional), 11 GSM8K arm runs,
-R0, R1 and the smoke. Nothing is scored. Spent: 2.906 GPU-h of the 35 GPU-h ceiling
-(`infra/aws_pg/operations/2026-11-05_next_n13_r0.md`). Attempt 6's instance `i-0332664b342a35308` was terminated by the head at
-21:03:45Z; this executor did not read its state or `pg audit`.
+**Roster: 1 run (R0), 0 parked, the rest unrun.** Unrun: 31 MATH-500 arm runs (30 unconditional, 1 conditional), 11 GSM8K arm runs,
+R1 and the smoke. **Spent: 4.843 GPU-h of the 35 GPU-h ceiling** (2.906 for attempts 1 to 6 + 1.937 for attempt 7, launch to the
+`terminated` read; 4.689 at the launch-to-STATUS convention; `infra/aws_pg/operations/2026-11-05_next_n13_r0.md` §"Attempt 7").
+**Open instances: none.** `i-06445d4b72697db2d` (attempt 7) read `terminated` at 00:33:03Z. Freeze 1 is not tagged.
 
 ## Where things stand
 
-- **R0, attempts 1 to 5** (`results/next_n13/s2setup-01` to `-05`): none reached olmes generation. Causes and fixes:
-  `studies/next/07_PICKS/N13_OFFLINE_GATE.md` §"R0 record, 2026-11-05". Attempt 5 passed every setup gate on the instance.
-- **A18 (b)** was approved by the head at 13:00 CST and is in code at `f9e93e903`: `trust_remote_code` false through
-  `--model-args`, the generate shim (sha256 `f39d888a…` then; `1f6ccee3…` since the A19 revision, which changed only its log
-  line), the `--limit 20` path check.
-- **R0, attempt 6** (`s2setup-06`): the A18 engine works on the instance. The path check passed: exit 0, 20 scored rows per
-  subject, primary_score 0.3339 at n = 140 (not read against 40.0), deranged 0.0018, identity equal
-  (`studies/next/n13/r0/s2setup-06/r0_known/metrics.json`). But olmes ran at batch size 1: 560 shim calls of 1 prompt, 3,120 s for
-  560 generations, 45.3 tokens per second (`studies/next/n13/r0/s2setup-06/path_check_tokens.json`). The full task would have taken
-  about 31 hours against a 280-minute allowance. The job's park projection (171.67 min) assumed batching and did not park. The head
-  terminated the instance. Record: `N13_OFFLINE_GATE.md` §"R0 attempt 6".
-- **A19** (`N13_SPEC.md` §"A19", directed by the head on 2026-11-05) is in code on branch `n13`, in the commit after `f9e93e903`
-  whose title starts "n13: A19":
-  - `--batch-size auto` in the G-KNOWN command and the path check;
-  - the path check also requires a shim call with `n_prompts` ≥ 2 (failing input: batch size 1, exit 4);
-  - a projection gate before the full task: path-check wall s / 560 × 20,000 must fit in 0.85 × (allowance − elapsed), else the
-    step parks (failing input: the attempt-6 numbers park);
-  - `--proj-tok-s` is gone from `r0_known`; the manifest `infra/aws_pg/steps/n13_s2setup-01.json` is regenerated (810 bytes).
-- Offline gate after A19: `N13_DRYRUN_OK`, 85 of 85 (`studies/next/n13/offline_gate/rerun_batch/`).
-- **A19 revision** (`N13_SPEC.md` A19 §"Revision, 2026-11-05", the head's brief to the fourth executor) is in code on branch `n13`,
-  in the commit after `5c13b1439` whose title starts "n13: A19 revision":
-  - projected = F + T / r: T = 20,000 × path-check output tokens / 560, r = output tokens / generation seconds (the summed time
-    inside vLLM's `generate`, timed by the shim), F = path-check wall − generation seconds. T / r = 35.7 × generation seconds, so
-    the change from the first form is that F is no longer multiplied by 35.7;
-  - the shim logs `t_start`, `t_end` and `output_tokens` per call (sha256 `1f6ccee39a8b916dec2ce0f3b950903bc5acad049a55e2f157e3b8c5596526d6`);
-  - the elapsed clock reads `started_utc` from `out/pipeline_status.json`, which `pipeline.py` now writes from its own start (the
-    `timeout` kill's clock); the `steps.json` upload time no longer counts;
-  - registered failing input: the attempt-6 path check parks (1,805.1 min against 238.0 with nothing elapsed); planted 500
-    tokens/s goes (165.8 against 218.1; the first form gave 242.1 and parked); 300 tokens/s parks. The slowest path check that
-    goes at F = 132 s: 360.7 s of generation, 380.9 tokens/s (`studies/next/n13/offline_gate/rerun_batch2/A19_projection.json`).
-- Offline gate after the revision: `N13_DRYRUN_OK`, 87 of 87 (`studies/next/n13/offline_gate/rerun_batch2/`). The R0 manifest is
-  unchanged.
-- **A19 second revision** (`N13_SPEC.md` A19 §"Second revision, 2026-11-05", the head's brief to the fifth executor) is in code on
-  branch `n13`, in the commit after `c8234d852` whose title starts "n13: A19 second revision":
-  - the path check runs at `--limit 100` (`n13_known.PATH_LIMIT`): one call of 400 prompts per subject, above vLLM's 256 running
-    sequences, 2,800 generations; 100 scored rows per subject; directory `out/r0_known/olmes_limit100`;
-  - an early stop: during the path check every poll reads the shim log's first line, and a first call with `n_prompts` < 2 kills
-    olmes' process group, records `path_check.early_stop` and `path_check.reason`, and exits 4 (failing input: batch size 1, seen
-    0.048 s after the call at a 0.05 s poll in the offline gate); the end assertion (a call with ≥ 2 prompts, 2,800 prompts) is kept;
-  - T = Σ_s 4 × size_s × tokens_s / n_s, calls mapped to subjects in olmes' task order, exactly 7 calls asserted;
-  - registered failing input: the `s2setup-06` path check parks (1,708.5 min against 238.0). Planted at `--limit 100` with
-    `s2setup-06`'s per-subject lengths: 300 tokens/s parks (260.2 against 187.2), 500 goes (157.0 against 200.2), 1,000 goes (79.6
-    against 209.9); the slowest rate that goes is 400.7 tokens/s (`studies/next/n13/offline_gate/rerun_batch3/A19_projection.json`).
-- Offline gate after the second revision: `N13_DRYRUN_OK`, 89 of 89 (`studies/next/n13/offline_gate/rerun_batch3/`). The R0
-  manifest and the shim (sha256 `1f6ccee3…`) are unchanged.
-- Freeze 1 is not tagged.
+- **R0 passed (attempt 7, `results/next_n13/s2setup-07`).** G-KNOWN: 100 × `primary_score` = 39.96 against 40.0 ± 1.6, so 0.04 from
+  the target with 1.56 to spare. Its failing input (the derangement rescore) gives 1.12 < 10.0. The identity rescore reproduces all
+  5,000 documents. 36 of 5,000 contexts are over 1,024 tokens. Full task: 7 shim calls, 20,000 prompts, 4,972,904 output tokens in
+  2,761.8 s of generation, 1,800.6 tokens/s. Record: `studies/next/07_PICKS/N13_OFFLINE_GATE.md` §"R0 attempt 7"; files:
+  `studies/next/n13/r0/s2setup-07/` (the ten raw examples are `r0_known/samples.jsonl`).
+- **The smoke failed in the same launch.** `smoke_base` exited 1 at 00:23:41Z: vLLM 0.32.0's engine died at start-up in FlashInfer's
+  sampling JIT ("Could not find nvcc"). `smoke_rl` did not run. So nothing of the smoke is measured. C is not decided, and the S3
+  projection still rests on the spec's assumed rates (500 and 800 tokens/s, 2,500 tokens per MATH-500 answer).
+- **A21 is in code** (`N13_SPEC.md` A21): `VLLM_USE_FLASHINFER_SAMPLER=0` in the n13 engine's environment (`n13_gen.ENGINE_ENV`,
+  set by `n13_gen.child_env` for the `--inner` child; `VllmEngine` asserts it before importing vllm), and `attention_backend="FLASH_ATTN"`
+  pinned (vLLM's default on SM 8.9). Both are recorded in each generation step's `metrics.json` → `engine`. From vLLM v0.32.0's source,
+  the variable sends the sampler to its Triton path. Every n13 request is seeded, and seeded requests take that path anyway, so no n13
+  draw changes. Its registered failing input (the engine start without it) cannot run on the laptop. The first run is attempt 8.
+- **A20 is in code** (`N13_SPEC.md` A20): R1 writes `block_profile`, the relative weight change per block (attention, MLP), the
+  embedding and the head, into `out/r1_rank/metrics.json` and `sets.json`. No rule reads it.
+- **Offline gate: `N13_DRYRUN_OK`, 93 of 93** (`studies/next/n13/offline_gate/rerun_a20/`), after A20, A21 and the `s2smoke` manifest.
+- **Attempt 8 manifest** `infra/aws_pg/steps/n13_s2smoke-08.json` (`n13_plan.manifest("s2smoke", 8, allowance_min=90)`): setup without
+  the olmes venv, `smoke_base`, `smoke_rl`. Estimate 16 to 52 min, 0.27 to 0.87 GPU-h; at most 1.67 GPU-h with the budget and the reaper.
+- **S3 manifest, provisional** `infra/aws_pg/steps/n13_s3gate-01.json` (`n13_plan.manifest("s3gate", 1, allowance_min=581,
+  cap=16384)`): setup with stage 2, `r1_rank --delete-stage2` (A14), then base, rl, zero, id on MATH-500 and GSM8K. Its cap and its
+  allowance rest on assumptions until the smoke runs: regenerate it after the smoke (below).
+
+## S3 and S4 projection (the spec's assumed rates; `n13_plan.project_launch`; not measured)
+
+| rate | S3 (setup, R1, 4 gate arms) | S3 allowance (1.3 ×) | S4 (A + B) | left for S4 after attempt 8 (≤ 1.67) and S3 | S4 short by |
+|---|---|---|---|---|---|
+| 800 tokens/s | 322.5 min, 5.375 GPU-h | 419 min | 17.649 GPU-h | 23.116 GPU-h | 0 |
+| 500 tokens/s | 447.0 min, 7.450 GPU-h | 581 min | 26.488 GPU-h | 21.041 GPU-h | 5.448 GPU-h (the stop rule parks the lowest priorities) |
+
+Left = 35 − 4.843 − 1.667 − S3's projection. S3 costs about $16.1 to $22.4 at the g6e.4xlarge rate ($3.00424 per hour) and $12.0
+to $16.7 on a g6e.2xlarge ($2.24 per hour). The provisional manifest uses the 500 tokens/s row.
+One point for the head: `n13_plan.project_from_smoke` takes the smaller of the two smokes' tokens per second. A smoke runs 20 requests
+at once and a gate arm runs 1,819. So the smoke's rate is likely below the gate's, and the recomputed projection will err toward
+parking.
 
 ## Open for the head
 
-1. **The larger path check costs time.** Its generation is about 686,930 tokens / r: 22.9 min at 500 tokens/s, 8.8 min at 1,300
-   (an estimate from `s2setup-06`'s lengths). The gate parks below about 401 tokens/s, where the full task would leave about 34 min
-   of the 280 for the full rescore and the smoke. These use F = 132 s and a 3.5 min rescore, both estimates.
-2. **A18 condition 5** said one attempt, then the cause goes to the head. Attempt 7 is the head's decision.
-3. **`pg audit`** for attempt 6's reaper schedule `pg-reap-i-0332664b342a35308`.
+1. **Launch attempt 8** (the exact next action below). The A21 fix runs for the first time there.
+2. **Freeze 1** is not tagged.
+3. vLLM 0.32.0 serves `Olmo3ForCausalLM` only through its Transformers modeling backend (`vllm/model_executor/models/registry.py`
+   line 724). Every S3 and S4 arm runs this way. Recorded in A21, not changed.
+4. The n13 venv is not fully pinned: 3 packages differ from attempt 5's freeze (anthropic, cachetools, cuda-pathfinder). vllm, torch,
+   transformers and math-verify are the same.
+5. `studies/next/n13/JOURNAL.md` does not exist yet, although §9.6 says it starts at the first launch. The smoke reading of §9.4 goes
+   there, and §1.5's prior is copied into it before S3.
+6. `pg audit` was not run for attempt 7's reaper schedule (the head's brief: not needed).
 
 ## Exact next action
 
-The head launches attempt 7. The prepared command, unchanged by both revisions (not run by this executor):
+The head launches attempt 8 from the commit that holds A21 (`pg` packages the worktree). The commands (not run by this executor;
+`s2smoke-08` listed nothing at 00:40:29Z):
 
 ```
 cd /Users/abaybektursun/projects/interp_research-n13
-aws s3 ls s3://pg-lineage-769063704696/results/next_n13/s2setup-07/ --profile fuelos --region us-east-1   # must list nothing
-aws s3 cp infra/aws_pg/steps/n13_s2setup-01.json s3://pg-lineage-769063704696/results/next_n13/s2setup-07/steps.json \
+aws s3 ls s3://pg-lineage-769063704696/results/next_n13/s2smoke-08/ --profile fuelos --region us-east-1   # must list nothing
+aws s3 cp infra/aws_pg/steps/n13_s2smoke-08.json s3://pg-lineage-769063704696/results/next_n13/s2smoke-08/steps.json \
     --profile fuelos --region us-east-1
-./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 s3://pg-lineage-769063704696/results/next_n13/s2setup-07/steps.json" \
-    --no-weights --type g6e.2xlarge,g6e.4xlarge --s3-prefix results/next_n13/s2setup-07 --budget-min 280 --json --detach
+./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 s3://pg-lineage-769063704696/results/next_n13/s2smoke-08/steps.json" \
+    --no-weights --type g6e.2xlarge,g6e.4xlarge --s3-prefix results/next_n13/s2smoke-08 --budget-min 90 --json --detach
 ```
+
+After attempt 8, and only after the smoke reading (§9.4: the three answers for 10 answers per model in `JOURNAL.md`; C by §2.3 as
+amended by A17), regenerate the S3 manifest with C and the measured rate and lengths, check spent + projection ≤ 35, then launch S3
+(`s3gate-01` listed nothing at 00:40:29Z):
+
+```
+cd /Users/abaybektursun/projects/interp_research-n13
+C=<8192 or 16384, from the 20 RL smoke answers>
+PYTHONPATH=$PWD python3 -c "
+import json, sys; from infra.pg import n13_plan as P
+tp = [json.load(open(f'studies/next/n13/r0/s2smoke-08/smoke_{a}/throughput.json')) for a in ('base', 'rl')]
+pj = P.project_from_smoke(tp); B, R = pj['assumptions'], pj['measured_tok_s']
+proj = P.project_launch('s3gate_r1', R, B); A = P.budget_min(proj)
+open('infra/aws_pg/steps/n13_s3gate-01.json', 'w').write(json.dumps(P.manifest('s3gate', 1, B, allowance_min=A, tok_s=R,
+    mean_math=B['mean_math'], cap=int(sys.argv[1])), indent=1) + '\n')
+print('tok/s', R, 'mean_math', B['mean_math'], 'S3 min', proj, 'allowance', A, 'S4 GPU-h', (P.project_launch('s4armsA', R, B) + P.project_launch('s4armsB', R, B)) / 60)" $C
+aws s3 ls s3://pg-lineage-769063704696/results/next_n13/s3gate-01/ --profile fuelos --region us-east-1   # must list nothing
+aws s3 cp infra/aws_pg/steps/n13_s3gate-01.json s3://pg-lineage-769063704696/results/next_n13/s3gate-01/steps.json \
+    --profile fuelos --region us-east-1
+./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 s3://pg-lineage-769063704696/results/next_n13/s3gate-01/steps.json" \
+    --no-weights --type g6e.2xlarge,g6e.4xlarge --s3-prefix results/next_n13/s3gate-01 --budget-min <A> --json --detach
+```
+
+With the provisional manifest as committed, `<A>` is 581.
 
 ## Resume steps
 
-1. Read `N13_OFFLINE_GATE.md` §"R0 attempt 6" and `N13_SPEC.md` A19.
-2. After a launch, check the uploaded code tarball's hash and its `infra/` against the worktree. Poll
-   `out/r0_known/metrics.json` only, never `job.log`.
-3. In `out/r0_known/metrics.json`, read `path_check.batched` (first and largest shim call; both must be 400),
-   `path_check.early_stop` and `path_check.reason` if present, `path_check.elapsed_s`, `path_check.shim` (`generate_s`,
-   `output_tokens`), `projection` (`per_subject`, `T_full_output_tokens`, `F_fixed_s`, `r_tokens_per_s`, `projected_full_min`,
-   `elapsed_min`, `fits_min`, `parked`), then `G-KNOWN` (`value`, `pass`, `failing_input`). Check each subject's
-   `projection.per_subject.*.output_tokens` against the sum of `num_tokens` in `olmes_limit100/task-*-predictions.jsonl`. `out/pipeline_status.json` →
-   `started_utc` is the clock the elapsed time counts from. The code tarball's shim must have sha256 `1f6ccee3…`.
-4. Then the smoke: throughput, cap C, ten raw examples, the A10 count, the projection with the park order. The read script is
-   `/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/5fa97882-3e2c-4d6c-9dab-49b9a1604fdb/scratchpad/n13_r0_poll/r0_read.py`,
-   checked on the dry-run tree before A19.
+1. Read `N13_SPEC.md` A20 and A21, and `N13_OFFLINE_GATE.md` §"R0 attempt 7".
+2. After the attempt-8 launch, poll `out/pipeline_status.json`, `out/smoke_base/base/math500/metrics.json`,
+   `out/smoke_rl/rl/math500/metrics.json` and `STATUS`, never `job.log`. In each smoke's `metrics.json`, `engine.env` must read
+   `VLLM_USE_FLASHINFER_SAMPLER` "0" and `engine.attention_backend` "FLASH_ATTN".
+3. When both smoke steps are terminal: copy `out/smoke_*/` (`throughput.json`, `metrics.json`, `samples.jsonl`, `generations.jsonl`)
+   to `studies/next/n13/r0/s2smoke-08/`. Read 10 answers per model in full. Answer (a), (b) and (c) of §9.4 in `JOURNAL.md`. Decide C
+   (8,192 if at most 1 of the 20 RL answers is longer than 8,192 tokens, else 16,384). Record tokens per second, mean and maximum
+   lengths, peak RSS and free disk. Then regenerate the S3 manifest (above) and redo the projection table.

@@ -14,7 +14,7 @@ import time
 
 BUCKET = "pg-lineage-769063704696"
 ROOT = "results/next_n13"
-ATTEMPT_KINDS = ("s2setup", "s3gate", "s4armsA", "s4armsB", "s5pair2")
+ATTEMPT_KINDS = ("s2setup", "s2smoke", "s3gate", "s4armsA", "s4armsB", "s5pair2")
 N_MATH, N_GSM = 500, 1319
 CEILING_GPU_H = 35.0
 TARGET_GPU_H = (20.0, 25.0)
@@ -152,15 +152,15 @@ def manifest(kind: str, nn: int, A: dict = ASSUME, allowance_min=None, tok_s=Non
     mm = mean_math or A["mean_math"]
     al = f" --allowance-min {allowance_min}" if allowance_min is not None else ""
     pr = f" --proj-tok-s {tok_s} --proj-mean-math {mm} --proj-mean-gsm {A['mean_gsm']} --proj-load-min {A['load_min']}"
+    smoke = [{"name": f"smoke_{arm}", "module": "infra.aws_pg.jobs.n13_gen",
+              "args": f"--arm {arm} --bench math500 --problems 0:20 --cap 16384 --smoke --setup-dir {W}/setup{al}{pr}"} for arm in ("base", "rl")]
     if kind == "s2setup":
         return [
             {"name": "setup", "module": "infra.aws_pg.jobs.n13_setup", "args": "--pair pair1 --models base,rl --olmes"},
             {"name": "r0_known", "module": "infra.aws_pg.jobs.n13_known", "args": f"--setup-dir {W}/setup{al}"},   # A19: measured gate
-            {"name": "smoke_base", "module": "infra.aws_pg.jobs.n13_gen",
-             "args": f"--arm base --bench math500 --problems 0:20 --cap 16384 --smoke --setup-dir {W}/setup{al}{pr}"},
-            {"name": "smoke_rl", "module": "infra.aws_pg.jobs.n13_gen",
-             "args": f"--arm rl --bench math500 --problems 0:20 --cap 16384 --smoke --setup-dir {W}/setup{al}{pr}"},
-        ]
+        ] + smoke
+    if kind == "s2smoke":                              # R0 is banked (s2setup-07, G-KNOWN passed): setup without the olmes venv, the smoke
+        return [{"name": "setup", "module": "infra.aws_pg.jobs.n13_setup", "args": "--pair pair1 --models base,rl"}] + smoke
     inputs = f"s3://{BUCKET}/{prefix(kind, nn)}/inputs"
     common = f"--setup-dir {W}/setup --cap-from {inputs}/thresholds.json{al}{pr}"
     if kind == "s3gate":                               # R1 runs here (the R0 launch holds only setup, R0 and the smoke); C is

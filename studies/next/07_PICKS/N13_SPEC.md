@@ -1154,6 +1154,8 @@ row below. The code of A2, A4, A10 and A18 is in; the offline gate was rerun aft
 | A17 | C is frozen before `thresholds.json` exists | 324–325, 665–667 | amend | no (the rule for C is unchanged) | in code: `--cap` in the S3 manifest |
 | A18 | the registered olmes vLLM command cannot run on olmes' own pins (found at R0, after the 17 gate issues) | 612, 630–634; §0.3 item 1 | option (b), an engine amendment, under five conditions | approved by the head, 2026-11-05 13:00 CST | in code: `n13_known.command`, `n13_known.run` (path check), `infra/aws_pg/jobs/n13_olmes_shim/sitecustomize.py` |
 | A19 | R0 ran at olmes' batch size 1 (found at R0 attempt 6), and the R0 park projection assumed batching | 630–634, 996–997, 1016–1022; A18 | amend: `--batch-size auto`; a batched-call assertion in the path check; a measured projection gate before the full task; revised 2026-11-05: projected = F + T / r from the shim's per-call times and tokens, elapsed from the job's start on the instance; second revision 2026-11-05: the path check at `--limit 100` (400 prompts per subject call), an early stop at batch size 1 inside the path check, T weighted by subject size | directed by the head, 2026-11-05 (briefs to the third, fourth and fifth N13 executors) | in code: `n13_known.command`, `n13_known.PATH_LIMIT`, `n13_known.project`, `n13_known.shim_calls`, `n13_known.first_call`, `n13_known.run_olmes`, `n13_known.run`, `n13_olmes_shim/sitecustomize.py`, `n13_plan.launch_t0`, `infra/aws_pg/jobs/pipeline.py` (`started_utc`), `n13_plan.manifest("s2setup")`, `n13_dryrun.py` |
+| A20 | the per-block relative weight change ‖θ_RL − θ_base‖ / ‖θ_base‖ (attention and MLP per block, embedding, head), after Fel et al. 2026 (`studies/next/12_SHAPING_NOTE.md` §4 item 2) | §9.4 S2 step 3 (R1 outputs) | add, informational: no rule reads it | decided by the head, 2026-11-05 | in code: `n13_arms.weight_stats`, `n13_arms.block_profile`, `n13_rank.run` (`block_profile` in metrics.json and sets.json), `n13_dryrun.block_profile_checks` |
+| A21 | the n13 engine (vLLM 0.32.0) stops at start-up: its sampler warmup JIT-compiles FlashInfer's sampling module and the AMI has no `nvcc` (found at the smoke of R0 attempt 7) | §2.3, §9.2 | amend: `VLLM_USE_FLASHINFER_SAMPLER=0` in the engine's environment; `attention_backend` pinned to FLASH_ATTN (vLLM's default on SM 8.9); no change to any n13 draw | directed by the head, 2026-11-05 (00:26Z on 2026-11-06) | in code: `n13_gen.ENGINE_ENV`, `n13_gen.ATTENTION_BACKEND`, `n13_gen.child_env`, `n13_gen.VllmEngine`, `n13_dryrun.engine_env_checks`; attempt 8 manifest `n13_plan.manifest("s2smoke")` |
 
 ### A1. The grading rule (§2.4 item 3, lines 337–339). Amend.
 
@@ -1768,3 +1770,118 @@ one. The pre-check has to measure the quantity the projection needs: the output 
 The R0 manifest `infra/aws_pg/steps/n13_s2setup-01.json` is unchanged: the path check's limit lives in `n13_known.PATH_LIMIT`, not in
 the step arguments, and the file equals `n13_plan.manifest("s2setup", 1, allowance_min=280)`. Offline gate after the second
 revision: `N13_DRYRUN_OK`, 89 of 89 (`studies/next/n13/offline_gate/rerun_batch3/checks.json`).
+
+### A20. The per-block weight-change profile in R1 (§9.4 S2 step 3; R1's outputs). Add; informational. **Head.**
+
+Decided by the head on 2026-11-05 after reading Fel et al. 2026 ("Shaping & Monitoring Models through their Internal
+Representations", Goodfire preprint), summarized in `studies/next/12_SHAPING_NOTE.md` §4 item 2 (commit `52ade986b`, on branches
+`clean-neurons` and `m1x`, not on `n13`). Written by the sixth N13 executor, 2026-11-05.
+
+**Reason.** In that preprint, five consecutive OLMo-3-7B blocks copied from one DPO run into another recovered most of a behaviour
+difference, and they were the blocks whose weights differed most between the runs (pp. 60–61, as read in the note). Whether the
+RL-Zero-Math change has a block-level peak or is flat informs a later decision on block-window arms (note §4 item 7). R1 already
+reads every tensor, so the profile costs no GPU run.
+
+**What R1 now writes.** `n13_arms.weight_stats` keeps, per tensor, the sum of squared change and the sum of squared before-weights
+(float64), and `n13_arms.block_profile` groups them. For each block l in 0–31: `attn[l]` = ‖θ_RL − θ_base‖ / ‖θ_base‖ over the q, k, v
+and o projections (the Frobenius norm over the four tensors), `mlp[l]` the same over gate, up and down. `embed` and `lm_head` are the
+same quantity for `model.embed_tokens.weight` and `lm_head.weight`. The norm weights (q_norm, k_norm, the two block layer norms, the
+final norm) are in no group. `n13_rank` writes the result as `block_profile` into `out/r1_rank/metrics.json` and `sets.json` (and,
+through the weight statistics, `weight_stats.json`), with the sums for a recount (`attn_sq`, `mlp_sq`, `embed_sq`, `lm_head_sq`, each
+`delta` and `before`).
+
+**No rule reads it.** It is not a gate. It has no threshold and changes no arm, set, cap or verdict.
+
+**Offline gate** (`studies/next/n13/offline_gate/rerun_a20/A20_block_profile.json`). On the 4-block stand-in, R1's profile is equal in
+`metrics.json` and `sets.json` and equals a separate float64 recount from the snapshots (largest relative difference 0.0). Planted
+input: block 2's attention and MLP tensors scaled by 2 (exact in bf16) give `attn[2]` = `mlp[2]` = 1.0 and 0 at every other block, the
+embedding and the head (largest error 0.0). Identity pair: base against itself gives 0 everywhere, so the planted expectation fails on
+it.
+
+**Cost.** One more float64 sum of squares over each base tensor in each `weight_stats` call (three calls in R1: the real change, P+
+and P−). Not timed.
+
+### A21. The n13 engine stops at start-up in FlashInfer's sampling JIT (§2.3; §9.2; found at the smoke of R0 attempt 7). Amend. **Head.**
+
+Directed by the head on 2026-11-05 (message of 00:26Z on 2026-11-06). Written by the sixth N13 executor. No gate, threshold, prompt,
+sampling field or cap changes.
+
+**Found at `s2setup-07`, step `smoke_base`**, the first start of the n13 venv's vLLM 0.32.0 on an instance (the earlier attempts
+stopped before it). The engine core died during start-up with `RuntimeError: Could not find nvcc and default
+cuda_home='/usr/local/cuda' doesn't exist`, raised by `flashinfer/jit/cpp_ext.py` `get_cuda_path` while building FlashInfer's sampling
+module (`gen_sampling_module().build_and_load()`). `n13_gen` exited 1 at 00:23:41Z and the pipeline stopped before `smoke_rl`. The
+step wrote only `base/build.json` and `base/math500/metrics.json` (status `running`, `template.pass` true). The log lines are banked:
+`studies/next/n13/r0/s2setup-07/smoke_base/job_log_lines_11883-12185.txt` (job.log copied once after the job ended, sha256
+`46db440f…`). The olmes venv's vLLM 0.11.0 ran R0 on the same instance. The AMI has no CUDA toolkit (no `nvcc`, no `/usr/local/cuda`;
+attempt 1 found no `Python.h`).
+
+**Cause, read from source.** vLLM at tag `v0.32.0` and flashinfer-python 0.7.0.post1 (the venv's versions,
+`studies/next/n13/r0/s2setup-07/setup/pip_freeze_n13.txt`). Every quoted line, with each file's sha256:
+`studies/next/n13/offline_gate/rerun_a20/sources_a21.txt`. The fetched files match the traceback at every line it names.
+
+1. The engine ran the V2 model runner (job.log: "Using V2 Model Runner"). Its sampler sets
+   `use_flashinfer = not return_sampling_mask and flashinfer_sampler_supported()` (`vllm/v1/worker/gpu/sample/sampler.py` lines 88–90).
+2. `flashinfer_sampler_supported` returns True on CUDA when `VLLM_USE_FLASHINFER_SAMPLER` is not 0, the compute capability is
+   supported, the GPU has more than 16 SMs, and FlashInfer's `check_cuda_arch` passes (`vllm/v1/sample/ops/topk_topp_sampler.py`
+   lines 93–125). It does not ask whether `nvcc` exists. vLLM's own `has_flashinfer()` does ask (`vllm/utils/flashinfer.py` lines
+   87–105), and it returned False on the instance: job.log shows its warning (line 99), "FlashInfer kernels are disabled:
+   flashinfer-cubin is not installed and nvcc ... is missing". The sampler does not consult it. The log then shows "Using FlashInfer for
+   top-p & top-k sampling" (`topk_topp_sampler.py` line 124).
+3. Start-up warms the sampler with `SamplingParams.for_sampler_warmup()` (`vllm/v1/worker/gpu/warmup.py` lines 324 and 381;
+   `vllm/sampling_params.py` lines 1474–1490: top-p 0.9, top-k 50, no seed). With top-k or top-p set and no seed, the fused sampler is
+   eligible (`sampler.py` lines 307–315), so `_sample_random` calls `flashinfer_sample` (lines 337–341). FlashInfer then JIT-compiles its
+   sampling module, and with no CUDA toolkit `get_cuda_path` raises.
+
+**The head's three questions.**
+
+- (a) **`VLLM_USE_FLASHINFER_SAMPLER=0` avoids the call.** `vllm/envs.py` lines 878–882 parse it to False, and
+  `flashinfer_sampler_supported` returns False at `topk_topp_sampler.py` lines 95–100. That is before the JIT check and before the raise
+  at lines 126–130, which fires only when the variable is set and FlashInfer is unavailable, and is not reached at 0. With
+  `use_flashinfer` False, `_sample_random` takes `apply_top_k_top_p` (Triton when available, lines 460–470) and `gumbel_sample`
+  (`sampler.py` lines 344–355). No other file of `vllm/v1/worker/gpu/sample/` (19 files) and not `vllm/v1/worker/gpu/warmup.py` calls
+  FlashInfer. **It changes no n13 draw.** Every n13 request carries a seed (`n13_score.SEED_BASE[set] + index`). Any request with an
+  explicit seed makes the fused sampler ineligible (`sampler.py` lines 307–312), so the n13 requests take `apply_top_k_top_p` and
+  `gumbel_sample` with or without the variable. The variable changes only the kernel that samples the warmup's unseeded requests.
+- (b) **Attention.** On an L40S (SM 8.9), for a model without MLA, vLLM's priority list is FLASH_ATTN, FLASHINFER, TRITON_ATTN,
+  FLEX_ATTENTION, TURBOQUANT (`vllm/platforms/cuda.py` lines 168–179). On the instance it chose FLASH_ATTN with FlashAttention version
+  2 (job.log), and start-up then passed model load, torch.compile, CUDA-graph capture and KV-cache profiling. So this backend needed no
+  JIT there. vLLM 0.32.0 has no `VLLM_ATTENTION_BACKEND` variable (not in `vllm/envs.py`). The backend is pinned by the engine argument
+  `attention_backend` (`vllm/engine/arg_utils.py` line 791; lines 2686–2695 move it into `attention_config.backend`). A pinned
+  backend that is not valid raises `ValueError` (`cuda.py` lines 428–444) instead of falling down the list to FLASHINFER, which would
+  JIT-compile. `n13_gen` now pins `attention_backend="FLASH_ATTN"`: the same backend as the default, now fail-loud.
+- (c) **Other FlashInfer entries on `n13_gen`'s path.** Every start-up stage before the sampler warmup ran on the instance (job.log
+  lines 11884–11937): model load, torch.compile, CUDA graphs, a KV cache of 87,790 tokens at `max_model_len` 18,432 (= 2,048 +
+  16,384), and vLLM's "JIT kernel warmup finished in 0.00s". After the sampler warmup come the warmup's decode steps and the loop.
+  These use the same sampler and attention backend. Sampling at temperature 0.6, top-p 0.95, top-k off, with seeds, is the Triton path
+  of (a). `n13_gen` sets no stop strings, only `stop_token_ids` (`n13_gen.SAMPLING`; `NEUTRAL` asserts `stop` is None or empty).
+  The cap of 16,384 sets only `max_tokens` and `max_model_len`. The logprob code (`sample/logprob.py`) calls no FlashInfer. What is
+  not shown offline: the remaining warmup steps and the loop on the instance. The smoke (attempt 8) shows them.
+
+Also recorded, not changed: vLLM 0.32.0 serves `Olmo3ForCausalLM` only through its Transformers modeling backend
+(`vllm/model_executor/models/registry.py` line 724, in `_TRANSFORMERS_SUPPORTED_MODELS`; job.log: "Using Transformers modeling
+backend"). Every S3 and S4 arm runs on this engine path.
+
+**Amendment (code, `infra/aws_pg/jobs/n13_gen.py`).**
+
+1. `ENGINE_ENV = {"VLLM_USE_FLASHINFER_SAMPLER": "0"}`. `child_env` puts it into the `--inner` child's environment, with the venv
+   first on PATH as before. `main` starts the child with it, and vLLM's engine-core process inherits it.
+2. `VllmEngine` asserts that `os.environ` holds `ENGINE_ENV` before it imports vllm. It passes `attention_backend="FLASH_ATTN"`
+   (`ATTENTION_BACKEND`) to `EngineArgs`. It records `env`, `attention_backend` and `amendment` in the `engine` block of every
+   generation step's `metrics.json`, beside the engine arguments.
+
+**Registered failing input:** the engine start without the variable, which raises "Could not find nvcc" on the instance
+(`s2setup-07`). It cannot run on the laptop (no vLLM, no GPU). So the offline gate checks the environment only. `child_env` sets the
+variable and keeps PATH and every other variable. `main` uses `child_env`. `VllmEngine` stops on the A21 assertion when the variable is
+unset or 1. At 0 it passes the assertion and reaches the vllm import, which fails on the laptop because vLLM is absent
+(`studies/next/n13/offline_gate/rerun_a20/A21_engine_env.json`). The first run of the fix is the smoke of attempt 8.
+
+**Alternative, not taken.** Install FlashInfer's precompiled kernels instead: vLLM looks for `flashinfer-cubin`
+(`vllm/utils/flashinfer.py` lines 76–84) and names `flashinfer-jit-cache`, published for CUDA 12.9 and later (lines 115–121); both must
+match flashinfer-python 0.7.0.post1. The source shows the variable is enough, and it adds no package.
+
+**Attempt 8** (`results/next_n13/s2smoke-08`): `n13_plan.manifest("s2smoke", 8, allowance_min=90)`, written to
+`infra/aws_pg/steps/n13_s2smoke-08.json`: setup without the olmes venv, then `smoke_base` and `smoke_rl`. R0 is banked and is not
+rerun.
+
+Offline gate after A20 and A21: `N13_DRYRUN_OK`, 93 of 93 (89 before, 2 new for A20, 2 new for A21; the manifest check now also parses
+the `s2smoke` manifest), `studies/next/n13/offline_gate/rerun_a20/checks.json`.

@@ -37,6 +37,16 @@ from infra.pg import n13_plan as P
 from infra.pg import n13_score as S
 
 N13_PY = "/opt/n13/bin/python"
+# A21 (N13_SPEC.md): vLLM 0.32.0's V2 sampler takes FlashInfer's top-k/top-p kernel whenever flashinfer-python imports, without checking
+# for nvcc (vllm/v1/sample/ops/topk_topp_sampler.py lines 93-125 at v0.32.0); the sampler warmup's unseeded requests then JIT-compile it,
+# and the AMI has no CUDA toolkit (s2setup-07 smoke_base: "Could not find nvcc"). "0" returns False at lines 95-100, so the sampler takes
+# apply_top_k_top_p + gumbel_sample (vllm/v1/worker/gpu/sample/sampler.py lines 344-355), the path every seeded request takes anyway
+# (lines 307-312: any explicit seed makes the fused sampler ineligible).
+ENGINE_ENV = {"VLLM_USE_FLASHINFER_SAMPLER": "0"}
+# A21: vLLM's default on SM 8.9 (vllm/platforms/cuda.py line 174), pinned so that an invalid FLASH_ATTN raises (cuda.py lines 428-444)
+# instead of falling back to FLASHINFER, which would JIT-compile. vLLM 0.32.0 has no VLLM_ATTENTION_BACKEND variable (vllm/envs.py);
+# the pin is the engine argument (vllm/engine/arg_utils.py lines 791, 2686-2695).
+ATTENTION_BACKEND = "FLASH_ATTN"
 BENCHES = ("math500", "gsm8k")
 ENDPOINTS = ("base", "rl", "zero", "id")
 HIST_EDGES = [0, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768]
@@ -68,13 +78,17 @@ class VllmEngine:
     """The four engine calls the loop uses, on vLLM's LLMEngine (§0.3 item 4: verified at the S2 smoke, its first run)."""
 
     def __init__(self, model_dir, tokenizer_dir, cap):
+        wrong = {k: os.environ.get(k) for k, v in ENGINE_ENV.items() if os.environ.get(k) != v}
+        assert not wrong, f"A21: the engine environment differs from {ENGINE_ENV}: {wrong}"     # checked before vllm is imported
         import vllm
         from vllm import EngineArgs, LLMEngine, SamplingParams
         self.SP, self.cap = SamplingParams, cap
         args = EngineArgs(model=str(model_dir), tokenizer=str(tokenizer_dir), dtype="bfloat16", tensor_parallel_size=1,
-                          max_model_len=2048 + cap, gpu_memory_utilization=0.90, enable_prefix_caching=True, generation_config="vllm", seed=0)
+                          max_model_len=2048 + cap, gpu_memory_utilization=0.90, enable_prefix_caching=True, generation_config="vllm", seed=0,
+                          attention_backend=ATTENTION_BACKEND)
         self.engine = LLMEngine.from_engine_args(args)
-        self.info = {"vllm": vllm.__version__, "engine_args": {k: str(v) for k, v in vars(args).items()}}
+        self.info = {"vllm": vllm.__version__, "engine_args": {k: str(v) for k, v in vars(args).items()},
+                     "env": {k: os.environ[k] for k in ENGINE_ENV}, "attention_backend": ATTENTION_BACKEND, "amendment": "N13_SPEC.md A21"}
 
     def params(self, seed):
         sp = self.SP(**SAMPLING, max_tokens=self.cap, seed=seed)
@@ -419,6 +433,15 @@ def fetch_inputs(a, argv: list) -> list:
     return new
 
 
+def child_env(environ) -> dict:
+    """The --inner child's environment, which vLLM's engine process inherits: the venv first on PATH, as for olmes (s2setup-03), and
+    ENGINE_ENV (A21)."""
+    env = dict(environ)
+    env["PATH"] = f"{pathlib.Path(N13_PY).parent}:{env['PATH']}"
+    env.update(ENGINE_ENV)
+    return env
+
+
 def main():
     a = parser().parse_args()
     if not a.inner:
@@ -427,9 +450,7 @@ def main():
         argv = fetch_inputs(a, sys.argv[1:])
         built = pathlib.Path(a.arm_root) / a.arm
         assert not built.exists(), f"{built} exists before the build"
-        env = os.environ.copy()
-        env["PATH"] = f"{pathlib.Path(N13_PY).parent}:{env['PATH']}"   # the venv first on PATH, as for olmes (s2setup-03)
-        subprocess.run([N13_PY, "-m", "infra.aws_pg.jobs.n13_gen", *argv, "--inner"], check=True, env=env)
+        subprocess.run([N13_PY, "-m", "infra.aws_pg.jobs.n13_gen", *argv, "--inner"], check=True, env=child_env(os.environ))
         if built.exists():
             shutil.rmtree(built)          # 14.6 GB per arm; the audit and the hashes are in build.json
         return

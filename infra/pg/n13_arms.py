@@ -227,6 +227,7 @@ def weight_stats(before: Weights, after: Weights, cfg: dict) -> tuple:
     s2, s2f = np.zeros((L, W)), np.zeros((L, W))
     fam = {f: {"entries": 0, "unchanged": 0, "one_step": 0, "above_floor": 0, "energy": 0.0, "inexact": 0, "signed_zero_swaps": 0}
            for f in FAMILIES}
+    sq = {}
     for name in before.names():
         b, a = before.get(name), after.get(name)
         d = bit_distance(b, a)
@@ -236,7 +237,8 @@ def weight_stats(before: Weights, after: Weights, cfg: dict) -> tuple:
         r["unchanged"] += int((d == 0).sum())
         r["one_step"] += int((d == 1).sum())
         r["above_floor"] += int((d >= 2).sum())
-        r["energy"] += float(np.square(D, dtype=np.float64).sum())
+        sq[name] = (float(np.square(D, dtype=np.float64).sum()), float(np.square(f32(b), dtype=np.float64).sum()))
+        r["energy"] += sq[name][0]
         r["inexact"] += inexact_count(b, a)
         r["signed_zero_swaps"] += signed_zero_swaps(b, a)
     for l in range(L):
@@ -248,8 +250,30 @@ def weight_stats(before: Weights, after: Weights, cfg: dict) -> tuple:
     m = fam["mlp"]
     total_e = sum(r["energy"] for r in fam.values())
     stats = {"families": fam, "mlp_unchanged_share": m["unchanged"] / m["entries"],
-             "energy_share": {f: (r["energy"] / total_e if total_e else None) for f, r in fam.items()}}
+             "energy_share": {f: (r["energy"] / total_e if total_e else None) for f, r in fam.items()},
+             "block_profile": block_profile(sq, cfg)}
     return s2, s2f, stats
+
+
+def block_profile(sq: dict, cfg: dict) -> dict:
+    """N13_SPEC.md A20 (informational; no rule reads it): the relative weight change ||after - before|| / ||before|| (Frobenius norm
+    over the group's tensors, float64 sums of squares) per transformer block 0..L-1, for the attention projections (q, k, v, o) and the
+    MLP (gate, up, down) separately, and for the embedding and the output head. sq[name] = (sum of squared change, sum of squared
+    before-weights). The norm weights (q_norm, k_norm, the two block layer norms, the final norm) are in no group."""
+    L = cfg["num_hidden_layers"]
+    groups = {"attn": [[f"model.layers.{l}.{k}.weight" for k in ATTN] for l in range(L)],
+              "mlp": [[f"model.layers.{l}.{k}.weight" for k in MLP] for l in range(L)]}
+    out = {"what": "||theta_after - theta_before|| / ||theta_before|| per group (N13_SPEC.md A20); attn = q, k, v, o projections, "
+                   "mlp = gate, up, down; norms in no group", "n_blocks": L}
+    for g, blocks in groups.items():
+        d = [sum(sq[n][0] for n in names) for names in blocks]
+        b = [sum(sq[n][1] for n in names) for names in blocks]
+        out[g] = [float(np.sqrt(x / y)) for x, y in zip(d, b)]
+        out[g + "_sq"] = {"delta": d, "before": b}
+    for g, n in (("embed", "model.embed_tokens.weight"), ("lm_head", "lm_head.weight")):
+        out[g] = float(np.sqrt(sq[n][0] / sq[n][1]))
+        out[g + "_sq"] = {"delta": sq[n][0], "before": sq[n][1]}
+    return out
 
 
 def unchanged_mlp_share(before: Weights, after: Weights, cfg: dict) -> float:
