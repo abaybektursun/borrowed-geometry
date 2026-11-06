@@ -137,6 +137,9 @@ def main() -> None:
     ap.add_argument("--key-name", default="key 1", help="for the spend-log row")
     ap.add_argument("--resume-from", default=None, help="S3 URI of the last attempt's out/")
     ap.add_argument("--work", default="/work/job")
+    ap.add_argument("--limit-seconds", type=float, default=None, help="coordination tests only: kernel seconds")
+    ap.add_argument("--limit-turns", type=int, default=None, help="coordination tests only")
+    ap.add_argument("--limit-dollars", type=float, default=None, help="coordination tests only")
     a = ap.parse_args()
 
     boot = time.time() - float(Path("/proc/uptime").read_text().split()[0])
@@ -199,6 +202,9 @@ def main() -> None:
                      notes_withheld=a.notes_withheld, eta=a.eta, ladder_best=a.ladder_best,
                      resume_from=str(resume_from) if resume_from else None, deadline_epoch=deadline,
                      float_drift=a.float_drift, key_name=a.key_name)
+    for key, value in (("seconds", a.limit_seconds), ("turns", a.limit_turns), ("dollars", a.limit_dollars)):
+        if value is not None:
+            cfg["limits"][key] = value
     config_path.write_text(json.dumps(cfg))
     public = {**{k: v for k, v in cfg.items() if k != "env"}, "kernel": {k: v for k, v in kernel.items() if k != "env"}}
     (out / "config.json").write_text(json.dumps(public, indent=1))
