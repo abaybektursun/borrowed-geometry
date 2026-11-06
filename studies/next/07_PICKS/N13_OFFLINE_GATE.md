@@ -877,3 +877,21 @@ Written by the ninth N13 executor. **`N13_DRYRUN_OK`, 105 of 105** (`studies/nex
 the code before A26 reproduces all 442 recorded (mode, extracted, score); after A26 the base reads 177 of 300 right against 153 (24 wrong
 to right, none right to wrong), RL 131 of 142, unchanged. G-COMPLETE on the base's 300: fails as registered (7 empty), passes as amended
 (`n_empty` 7). Spec: `N13_SPEC.md` A25, A26.
+
+## Offline gate rerun, 2026-11-06, A27 and A28
+
+Written by the ninth N13 executor. **`N13_DRYRUN_OK`, 107 of 107** (`studies/next/n13/offline_gate/rerun_a27/checks.json`, log
+`dryrun_log.txt`, 130 s; `--out $SP/n13_dry_a27`). 105 before, 2 new.
+
+| check | input | value |
+|---|---|---|
+| A27 (changed) | the planted stop-rule input: 34.5 GPU-h spent, S3 over 35 | exit 0 and all six manifests written (before A27: exit non-zero, no manifest) (`rerun_a27/A22_planted.json`) |
+| A27 (new) | the fake smoke's projection and six manifests | every gen step's `--allowance-min` equals its launch's round(1.3 × projection); s3gate2 120.75 min, equal to the hand computation (`rerun_a27/A27_A28_manifests.json`) |
+| A28 (new) | the same six manifests | s3gate-01: setup with stage 2, r1_rank, base, rl; s3gate-02: setup without stage 2, zero, id; the four S4 manifests in priority order from P1, every P1 and P2 arm among the first two arms, the union the 27 S4 arms |
+| A22 projection command (changed) | the fake smoke | both S3 manifests parse with n13_gen's parser, carry `--cap 16384`, no `--sets`, and their launch's allowance |
+| roster run (changed) | the 31 roster arms on the stand-in, fake engine | `zero` and `id` built without `--sets`; G-HASH passes for both, its failing input fails |
+| manifests (changed) | `s2setup`, `s2smoke` and the six A28 kinds | each parses; each roster arm appears once across the six launches |
+
+On the banked smoke (`studies/next/n13/r0/s2smoke-09/projection.json`, written by `n13_plan --manifest-dir infra/aws_pg/steps`): the six
+manifests `infra/aws_pg/steps/n13_s3gate-01.json`, `n13_s3gate-02.json`, `n13_s4armsA1-01.json`, `n13_s4armsA2-01.json`,
+`n13_s4armsB1-01.json`, `n13_s4armsB2-01.json`; projections and allowances in `N13_SPEC.md` A28.

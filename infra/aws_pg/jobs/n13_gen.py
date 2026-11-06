@@ -380,7 +380,7 @@ def run(a, engine_factory=None, clock=time.time) -> dict:
     if a.arm in ("base", "rl"):
         model_dir, audit = snaps[a.arm], {"arm": a.arm, "from": "HF snapshot", "dir": snaps[a.arm]}
     else:
-        sets = json.loads(pathlib.Path(a.sets).read_text())
+        sets = None if a.arm in ("zero", "id") else json.loads(pathlib.Path(a.sets).read_text())   # A28: zero and id read no R1 set
         cfg = json.loads((pathlib.Path(snaps["rl"]) / "config.json").read_text())
         before, after = A.Weights(snaps["base"]), A.Weights(snaps["rl"])
         model_dir = pathlib.Path(a.arm_root) / a.arm

@@ -34,6 +34,8 @@ Prints one line per check and N13_DRYRUN_OK only when all hold. Writes every gat
      --killed-reading all, every unfinished answer at C), the other smoke's rate.
   A23: R1's stage-2 deletion on a planted Hugging Face cache with two revisions under one models-- folder: main stays whole; the old
      code path (rmtree of the repo folder) is the registered wrong input and must remove main.
+  A27, A28: no study ceiling (spent 34.5 GPU-h still writes the manifests); six launches (two S3, four S4) with allowance 1.3 x each
+     launch's projection; zero and id are built without R1's sets.json.
 Fail-loud: no try/except; a check that cannot run stops the dry run.
 """
 from __future__ import annotations
@@ -877,9 +879,11 @@ def engine_env_checks(ev):
           and runs["set"]["returncode"] != 0 and "No module named 'vllm'" in runs["set"]["last_line"], runs)
 
 
-def a22_cli(smoke_dir, cap, spent, out_json, manifest, rate="min"):
+def a22_cli(smoke_dir, cap, spent, out_json, manifest_dir, rate="min"):
+    """manifest_dir: created here; A28: the command writes six manifests into it (MANIFEST_FILE)."""
+    pathlib.Path(manifest_dir).mkdir(parents=True)
     r = subprocess.run([sys.executable, "-m", "infra.pg.n13_plan", "--smoke-dir", str(smoke_dir), "--cap", str(cap), "--spent", str(spent),
-                        "--out", str(out_json), "--manifest", str(manifest), "--rate", rate], capture_output=True, text=True)
+                        "--out", str(out_json), "--manifest-dir", str(manifest_dir), "--rate", rate], capture_output=True, text=True)
     return {"returncode": r.returncode, "stdout": r.stdout, "last_stderr_line": r.stderr.strip().splitlines()[-1] if r.stderr.strip() else ""}
 
 
@@ -909,14 +913,15 @@ def a22_smoke_checks(ev, smoke_root, tp):
              and v["steps"]["steps"] == 100 and abs(v["steps"]["full_s"] - 58 * 0.05) < 1e-4 and abs(v["steps"]["tail_s"] - 42 * 0.05) < 1e-4
              and v["steps"]["run_max"] == 128 and v["load_s_in_metrics"] is not None and abs(v["steps"]["sat_s"] - 57 * 0.05) < 1e-4
              and all(v["fields"][k] is not None for k in v["fields"]) for v in rec.values())
-    pj_path, man = smoke_root / "projection.json", smoke_root / "n13_s3gate-01.json"
-    cli = a22_cli(smoke_root, 16384, 4.843, pj_path, man)
+    pj_path, mdir = smoke_root / "projection.json", smoke_root / "manifests"
+    cli = a22_cli(smoke_root, 16384, 4.843, pj_path, mdir)
     pj = jl(pj_path) if cli["returncode"] == 0 else {}
-    parsed = a22_parse(jl(man)) if man.exists() else {}
+    parsed = {k: a22_parse(jl(mdir / P.MANIFEST_FILE[k])) for k in P.S3_SPLIT if (mdir / P.MANIFEST_FILE[k]).exists()}
     F = pj.get("assumptions", {}).get("load_min", -1)
-    man_ok = bool(parsed) and sorted(parsed) == ["base", "id", "rl", "zero"] and all(
-        x.cap == 16384 and x.allowance_min == pj["s3_allowance_min"] and x.proj_tok_s == pj["tok_s"] and x.problems == "0:500"
-        and abs(x.proj_load_min - (F + (0.0 if n in ("base", "rl") else 5.0))) < 1e-9 for n, x in parsed.items())
+    man_ok = sorted(parsed) == ["s3gate1", "s3gate2"] and sorted(parsed["s3gate1"]) == ["base", "rl"] and sorted(parsed["s3gate2"]) == ["id", "zero"] \
+        and all(x.cap == 16384 and x.allowance_min == pj["launches"][k]["allowance_min"] and x.proj_tok_s == pj["tok_s"] and x.problems == "0:500"
+                and x.sets is None and abs(x.proj_load_min - (F + (0.0 if n in ("base", "rl") else 5.0))) < 1e-9
+                for k in parsed for n, x in parsed[k].items())
     save(ev, "A22_smoke_fake.json", {"smokes": rec, "cli": cli, "projection": pj})
     check("A22 smoke (fake engine, 300 problems, at most 128 running): steps.jsonl written per 10 steps (10 lines for 100 steps), its "
           "recount equals throughput.json, its tokens equal the answers' n_generated; 58 steps at 128 running (2.9 s), tail 2.1 s; "
@@ -924,11 +929,42 @@ def a22_smoke_checks(ev, smoke_root, tp):
           "saturated phase's mean running and context, mean, median and maximum length and the cap count; metrics.json carries "
           "engine.load_s", ok, {k: {"rows": v["rows"], "tokens": [v["step_tokens"], v["answer_tokens"]], "r_full": v["fields"]["r_full"],
                                             "tail_s": v["fields"]["tail_s"]} for k, v in rec.items()})
-    check("A22 projection command (python -m infra.pg.n13_plan, rule min(r_full, r_sat)) on the fake smoke: exit 0, writes projection.json and an S3 manifest whose "
-          "4 gate steps parse with n13_gen's parser and carry --cap 16384, the allowance round(1.3 x S3 minutes), --proj-tok-s = the rate "
-          "and --proj-load-min = F (base, rl) or F + 5 (zero, id)", cli["returncode"] == 0 and man_ok,
-          {"exit": cli["returncode"], "s3_min": pj.get("s3_min"), "allowance": pj.get("s3_allowance_min"), "tok_s": pj.get("tok_s"),
+    check("A22 projection command (python -m infra.pg.n13_plan, rule min(r_full, r_sat)) on the fake smoke: exit 0, writes projection.json and "
+          "the two S3 manifests (A28: base and rl in s3gate-01, zero and id in s3gate-02) whose gate steps parse with n13_gen's parser and "
+          "carry --cap 16384, no --sets, their launch's allowance round(1.3 x its minutes) (A27), --proj-tok-s = the rate and --proj-load-min "
+          "= F (base, rl) or F + 5 (zero, id)", cli["returncode"] == 0 and man_ok,
+          {"exit": cli["returncode"], "launches": {k: v["allowance_min"] for k, v in pj.get("launches", {}).items()}, "tok_s": pj.get("tok_s"),
            "stderr": cli["last_stderr_line"]})
+
+
+def a27_a28_checks(ev, smoke_root):
+    """A27 and A28 on the fake smoke's projection and the six manifests written by a22_smoke_checks. A28: the S3 split (base and rl with
+    setup with stage 2 and R1; zero and id with setup only), the S4 split by turns (each manifest in priority order, the first arm P1,
+    every P1 and P2 arm among the first two arms of its manifest, the union equal to the roster's S4 arms). A27: every manifest's
+    allowance is round(1.3 x its projection), and the s3gate2 projection equals 20 + 2 x (F + 5 + (500 L + 1,319 x 940) / r / 60) by hand."""
+    pj, mdir = jl(smoke_root / "projection.json"), smoke_root / "manifests"
+    man = {k: jl(mdir / P.MANIFEST_FILE[k]) for k in P.LAUNCHES}
+    pri = {a: q for inst in P.S4.values() for a, q, _ in inst}
+    arms = {k: [x["name"] for x in v if x["module"].endswith("n13_gen")] for k, v in man.items()}
+    s4 = {k: [pri[a] for a in arms[k]] for k in P.S4_SPLIT}
+    B = pj["assumptions"]
+    hand = 20 + 2 * (B["load_min"] + 5.0 + (500 * B["mean_math"] + 1319 * 940) / pj["tok_s"] / 60)
+    allow = {k: [G.parser().parse_args(shlex.split(x["args"]) + ["--out", "/x"]).allowance_min for x in v if x["module"].endswith("n13_gen")]
+             for k, v in man.items()}
+    rec = {"arms": arms, "priorities": s4, "allowance": allow, "launches": pj["launches"], "s3gate2_hand_min": hand,
+           "setup_args": {k: v[0]["args"] for k, v in man.items()}}
+    save(ev, "A27_A28_manifests.json", rec)
+    ok_s3 = arms["s3gate1"] == ["base", "rl"] and arms["s3gate2"] == ["zero", "id"] and [x["name"] for x in man["s3gate1"][:2]] == ["setup", "r1_rank"] \
+        and "stage2" in man["s3gate1"][0]["args"] and "stage2" not in man["s3gate2"][0]["args"] and man["s3gate2"][1]["name"] == "zero"
+    ok_s4 = all(q == sorted(q) and q[0] == 1 for q in s4.values()) and all(arms[k].index(a) < 2 for k in P.S4_SPLIT for a in arms[k] if pri[a] <= 2) \
+        and sorted(a for k in P.S4_SPLIT for a in arms[k]) == sorted(a for inst in P.S4.values() for a, _, _ in inst)
+    ok_al = all(set(allow[k]) == {pj["launches"][k]["allowance_min"]} and pj["launches"][k]["allowance_min"] == int(round(1.3 * pj["launches"][k]["min"]))
+                for k in P.LAUNCHES) and abs(pj["launches"]["s3gate2"]["min"] - hand) < 1e-6
+    check("A28: S3 in two launches (s3gate-01: setup with stage 2, R1, base, rl; s3gate-02: setup, zero, id) and S4 in four, split by turns: "
+          "each in priority order starting at P1, every P1 and P2 arm among the first two arms of its launch, the union the roster's 27 S4 arms",
+          ok_s3 and ok_s4, {"arms": arms, "priorities": s4})
+    check("A27: every launch's allowance is round(1.3 x its own projection), in each gen step's --allowance-min; s3gate2's projection "
+          "equals the hand computation", ok_al, {k: [pj["launches"][k]["min"], pj["launches"][k]["allowance_min"]] for k in P.LAUNCHES} | {"hand": hand})
 
 
 def a22_plant(d, steps):
@@ -978,11 +1014,11 @@ def a22_planted_checks(ev, root):
     a22_plant(never, [(2000, 0.1, 100, 100, 300, 100 * 500)])
     a22_plant(c300, [(1005, 0.1, 300, 300, 300, 300 * 200), (200, 0.05, 10, 10, 10, 10 * 900)])   # 1,005 steps: block 100 holds 5 of each
     a22_plant(sat24, [(20, 0.04, 128, 128, 300, 128 * 200), (2000, 0.05, 24, 24, 200, 24 * 1500), (100, 0.02, 10, 10, 10, 10 * 3000)])
-    r_never = a22_cli(never, 16384, 4.843, never / "projection.json", never / "manifest.json")
-    r_300 = a22_cli(c300, 16384, 4.843, c300 / "projection.json", c300 / "manifest.json", rate="r_full")
-    r_300min = a22_cli(c300, 16384, 4.843, c300 / "projection_min.json", c300 / "manifest_min.json")
-    r_stop = a22_cli(c300, 16384, 34.5, c300 / "projection_stop.json", c300 / "manifest_stop.json", rate="r_full")
-    r_24 = a22_cli(sat24, 16384, 4.843, sat24 / "projection.json", sat24 / "manifest.json")
+    r_never = a22_cli(never, 16384, 4.843, never / "projection.json", never / "manifest")
+    r_300 = a22_cli(c300, 16384, 4.843, c300 / "projection.json", c300 / "manifest", rate="r_full")
+    r_300min = a22_cli(c300, 16384, 4.843, c300 / "projection_min.json", c300 / "manifest_min")
+    r_stop = a22_cli(c300, 16384, 34.5, c300 / "projection_stop.json", c300 / "manifest_stop", rate="r_full")
+    r_24 = a22_cli(sat24, 16384, 4.843, sat24 / "projection.json", sat24 / "manifest")
     pj = jl(c300 / "projection.json")
     L, F = 301500 * 1.0 / 300 + 2000 / 300, (60.0 + 10.0) / 60
     arm = F + (500 * L + 1319 * 940) / 3000.0 / 60
@@ -1002,18 +1038,18 @@ def a22_planted_checks(ev, root):
            "sat24_want": {"r_sat": sat_tok / sat_s, "r_full": 3200.0, "sat_run_mean": run_mean, "sat_ctx_mean": ctx_mean, "s3_min": s3_24}}
     check("A22 failing input: a planted steps log whose concurrency never reaches 128 (2,000 steps at 100 running) makes the projection "
           "command refuse: exit non-zero, the message names r_full, no manifest written",
-          r_never["returncode"] != 0 and "r_full is undefined" in r_never["last_stderr_line"] and not (never / "manifest.json").exists(),
+          r_never["returncode"] != 0 and "r_full is undefined" in r_never["last_stderr_line"] and not any((never / "manifest").iterdir()),
           r_never["last_stderr_line"])
     check("A22 planted input: concurrency 300 for 1,005 steps of 0.1 s and 300 tokens, then 200 steps of 0.05 s at 10 running: at --rate "
           "r_full, r_full = 301,500 / 100.5 s = 3,000 tokens/s, tail_s = 10 s, r_all = 303,500 / 110.5 s; the S3 projection equals 20 + 75 "
           "+ 4 x (F + (500 L + 1,319 x 940) / r / 60) + 2 x 5 min with F = (60 + 10) / 60 min; the manifest is written. No request waits "
-          "(unfinished = running), so the rule min(r_full, r_sat) refuses (r_sat undefined) and writes no manifest. Stop rule: with 34.5 "
-          "GPU-h spent the command exits non-zero and writes no manifest",
+          "(unfinished = running), so the rule min(r_full, r_sat) refuses (r_sat undefined) and writes no manifest. A27 (no study ceiling): "
+          "with 34.5 GPU-h spent the command exits 0 and writes the six manifests, as with 4.843",
           r_300["returncode"] == 0 and abs(rl["r_full"] - 3000.0) < 1e-6 and abs(rl["tail_s"] - 10.0) < 1e-6
           and abs(rl["r_all"] - 303500 / 110.5) < 1e-6 and abs(pj["s3_min"] - s3_want) < 1e-6 and pj["s3_allowance_min"] == int(round(1.3 * s3_want))
-          and (c300 / "manifest.json").exists() and r_300min["returncode"] != 0 and "r_sat is undefined" in r_300min["last_stderr_line"]
-          and not (c300 / "manifest_min.json").exists() and r_stop["returncode"] != 0 and "stop rule" in r_stop["last_stderr_line"]
-          and not (c300 / "manifest_stop.json").exists(),
+          and len(list((c300 / "manifest").iterdir())) == 6 and r_300min["returncode"] != 0 and "r_sat is undefined" in r_300min["last_stderr_line"]
+          and not any((c300 / "manifest_min").iterdir()) and r_stop["returncode"] == 0
+          and sorted(x.name for x in (c300 / "manifest_stop").iterdir()) == sorted(P.MANIFEST_FILE.values()),
           {"r_full": rl["r_full"], "tail_s": rl["tail_s"], "r_all": rl["r_all"], "s3_min": pj["s3_min"], "s3_want": s3_want,
            "min_rule": r_300min["last_stderr_line"], "stop": r_stop["last_stderr_line"]})
     w = rec["sat24_want"]
@@ -1025,7 +1061,7 @@ def a22_planted_checks(ev, root):
           r_24["returncode"] == 0 and abs(q.get("r_sat", 0) - w["r_sat"]) < 1e-6 and abs(q.get("r_full", 0) - 3200.0) < 1e-6
           and abs(q.get("sat_run_mean", 0) - run_mean) < 1e-6 and abs(q.get("sat_ctx_mean", 0) - ctx_mean) < 1e-4
           and p24.get("rate_from") == "r_sat" and abs(p24.get("tok_s", 0) - w["r_sat"]) < 1e-6 and abs(p24.get("s3_min", 0) - s3_24) < 1e-6
-          and p24["by_rate"]["r_full"]["s3_min"] < p24["by_rate"]["r_sat"]["s3_min"] == p24["s3_min"] and (sat24 / "manifest.json").exists(),
+          and p24["by_rate"]["r_full"]["s3_min"] < p24["by_rate"]["r_sat"]["s3_min"] == p24["s3_min"] and (sat24 / "manifest" / P.MANIFEST_FILE["s3gate1"]).exists(),
           {"r_sat": q.get("r_sat"), "want": w["r_sat"], "run_mean": q.get("sat_run_mean"), "ctx_mean": q.get("sat_ctx_mean"),
            "s3_min": p24.get("s3_min"), "s3_want": s3_24, "s3_at_r_full": (p24.get("by_rate") or {}).get("r_full", {}).get("s3_min"),
            "stderr": r_24["last_stderr_line"]})
@@ -1333,13 +1369,15 @@ def e2e(ev, root, a, snap, cfg, planted, total):
     check("smoke writes the throughput record (tokens/s, s/problem, histogram, memory, RSS, disk)", all(
         {"output_tokens_per_s", "seconds_per_problem", "histogram_counts", "host_peak_rss_kb", "free_disk_gb"} <= set(t) for t in tp))
     a22_smoke_checks(ev, smoke_root, tp)
+    a27_a28_checks(ev, smoke_root)
     a22_planted_checks(ev, root / "a22")
     a24_killed_checks(ev, root / "a24")
     for r in P.roster():
         arm = r["arm"]
         bench = "math500,gsm8k" if r["gsm8k"] else "math500"
         clock = G.Clock()
-        G.run(gen_ns(out / arm, arm, out / "setup", bench=bench, problems="0:500", cap=256, sets=str(out / "r1_rank/sets.json")),
+        sets = None if arm in ("zero", "id") else str(out / "r1_rank/sets.json")      # A28: as in the s3gate2 manifest
+        G.run(gen_ns(out / arm, arm, out / "setup", bench=bench, problems="0:500", cap=256, sets=sets),
               engine_factory=fake_factory(canned_for(arm, probs["math500"], probs["gsm8k"], r["seed_set"]), clock, per_step=25), clock=clock)
         if (out / "arms" / arm).exists():
             shutil.rmtree(out / "arms" / arm)
@@ -1490,7 +1528,7 @@ def verdict_checks(ev, root):
 def manifest_checks(ev, a):
     out = {}
     arms = []
-    for kind in ("s2setup", "s2smoke", "s3gate", "s4armsA", "s4armsB"):
+    for kind in ("s2setup", "s2smoke", *P.LAUNCHES):
         steps = P.manifest(kind, 1, allowance_min={"s2setup": 279, "s2smoke": 110}.get(kind, 600))
         c = P.check_manifest(steps)
         mods = {"infra.aws_pg.jobs.n13_setup": SU.parser(), "infra.aws_pg.jobs.n13_known": K.parser(), "infra.aws_pg.jobs.n13_gen": G.parser(),
@@ -1502,7 +1540,7 @@ def manifest_checks(ev, a):
     rc = P.check_roster()
     check("manifests parse with pipeline.py's checks and each module's own argparse parser", all(v["check"]["distinct"] for v in out.values()),
           {k: v["check"]["n"] for k, v in out.items()})
-    check("each roster arm appears once across s3gate, s4armsA, s4armsB (31 = 30 + 1 conditional; 11 GSM8K)", sorted(arms) == sorted(r["arm"] for r in P.roster())
+    check("each roster arm appears once across the six launches of A28, s3gate1, s3gate2, s4armsA1, A2, B1, B2 (31 = 30 + 1 conditional; 11 GSM8K)", sorted(arms) == sorted(r["arm"] for r in P.roster())
           and len(arms) == len(set(arms)) and rc["pass"], rc)
     committed = jl(REPO / "infra/aws_pg/steps/n13_s2smoke-08.json")
     c9 = jl(REPO / "infra/aws_pg/steps/n13_s2smoke-09.json")

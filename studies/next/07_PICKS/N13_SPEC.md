@@ -1161,6 +1161,8 @@ row below. The code of A2, A4, A10 and A18 is in; the offline gate was rerun aft
 | A24 | the projection needs a `throughput.json` per smoke, and attempt 9's RL smoke was cut by the hard kill (142 of 300 answers) | §9.7; A22 item 4 | amend: `--killed`: the other smoke's rate and tail (flagged); L over the admitted prefix with the cut answers at C (reading `prefix`), or every unfinished answer at C (`all`) | directed by the head, 2026-11-06; the `prefix` reading waits for the head | in code: `n13_plan.killed_smoke`, `n13_plan.KILLED_READINGS`, `n13_plan.project_smoke`, `n13_plan.main`, `n13_dryrun.a24_killed_checks` |
 | A25 | G-COMPLETE's "no empty text" fails on the base's real output (7 of 300 smoke answers are the stop token alone) | §6.1 line 616; §6.3 line 686 | amend: every problem has a record with n_generated ≥ 1 and a finish_reason; empty text is counted per arm (`n_empty`), not gated | decided by the head, 2026-11-06 03:50Z | in code: `n13_score.g_complete`, `verdict_n13.gather_gates` (`n_empty` per arm), `n13_dryrun.scoring_checks` (FAB row 15 and the three failing inputs) |
 | A26 | mode `answer_line` misses `**Answer:** …`: right base answers scored wrong (smoke reading (c)) | §2.4 item 2 (lines 334–336, as amended by A10) | amend: the label may sit inside one markdown emphasis pair (`**Answer:**`, `*Answer:*`, `__Answer:__`) as well as alone (`Answer:`); nothing else changes | decided by the head, 2026-11-06 03:50Z | in code: `n13_score.ANSWER_LABEL`, `n13_score.extract`, `n13_score.selfcheck`, `n13_dryrun.FAB` rows 13 and 14; re-score of the smoke `studies/next/n13/amendments/a26_rescore.py` |
+| A27 | the 35 GPU-h ceiling leaves no S4 tier after S3 at the measured rate | §9.7 (target, ceiling, stop rule, pair 2) | amend: no study ceiling; each launch's allowance (manifest and `--budget-min`) is 1.3 × its projection; the park order applies only to that allowance; the spent + projection ≤ 35 check removed | decided by the user, 2026-11-05 21:42 CST ("Remove the GPU limits."), passed on by the head | in code: `n13_plan` (`CEILING_GPU_H` removed, `main`, `launch_table` → `launches`), `n13_dryrun.a22_planted_checks`, `a27_a28_checks` |
+| A28 | S3 as one launch and S4 as two take longer than the quota requires | §9.4 S3 and S4; §3.3; A14 | amend (layout): S3 in two launches (`s3gate-01`: setup with stage 2, R1, base, rl; `s3gate-02`: setup, zero, id), S4 in four (`s4armsA1`, `A2`, `B1`, `B2`, split by turns in priority order) | directed by the head, 2026-11-06 | in code: `n13_plan.S3_SPLIT`, `S4_SPLIT`, `LAUNCHES`, `MANIFEST_FILE`, `roster`, `project_launch`, `manifest`, `main` (`--manifest-dir`); `n13_gen.run` (zero and id read no sets file); `n13_dryrun` |
 
 ### A1. The grading rule (§2.4 item 3, lines 337–339). Amend.
 
@@ -2235,3 +2237,99 @@ reproduces the recorded mode, extracted string and score of all 300 base and all
 
 This change raises the base's MATH-500 accuracy and so lowers G (§8 threat 5: format against mathematics). On the smoke the
 lowering is 24 answers of 300, 8.0 points.
+
+### A27. No study ceiling; each launch's allowance is 1.3 times its projection (§9.7). Amend. **Head.**
+
+**Decided by the user, 2026-11-05 21:42 CST (2026-11-06 03:42Z), in the words "Remove the GPU limits."**, passed on by the head
+(extension of the brief to the ninth N13 executor, 2026-11-06). Written by the ninth N13 executor, before freeze 1.
+
+**Why.** At the measured rate (236.6 output tokens per second, A22 and A24), S3 alone takes 21.1 GPU-h and S4's first priority tier
+20 to 21 GPU-h. Under the 35 GPU-h ceiling no S4 tier could follow S3 (`STATE.md` of 2026-11-06 03:50Z).
+
+**The rule, from freeze 1 on** (replaces the "Target", "Ceiling" and "Stop rule" paragraphs of §9.7 and its last paragraph on pair 2):
+1. There is no study ceiling. The full roster runs, on AWS L40S instances (`g6e.2xlarge`, `g6e.4xlarge`). Vast stays reserved for the
+   user's other agent.
+2. Each launch keeps a hard kill as runaway protection. Its allowance is 1.3 times its own projection at the measured rate:
+   `n13_plan.budget_min(projected_min) = round(1.3 × projected_min)`, the same factor the eighth executor's table used. The allowance
+   is written into every gen step of the manifest (`--allowance-min`) and passed to pg as `--budget-min`.
+3. The park check inside a launch is unchanged and reads only that allowance: before each gen step, the launch's elapsed time plus
+   the step's projection is compared with the allowance; a step that would exceed it is PARKED, with every later step of that
+   manifest. A comparison whose arms are parked is INDETERMINATE and listed.
+4. The check "spent GPU-h plus the launch's projection ≤ 35" is removed. `n13_plan` no longer has `CEILING_GPU_H`, and its projection
+   command no longer refuses or withholds a manifest for it. It records `--spent` and the cumulative GPU-h after S3 and S4.
+5. Pair 2, if it runs, is projected and launched the same way.
+
+**Code.** `infra/pg/n13_plan.py`: `CEILING_GPU_H` removed; `main` writes the manifests whenever the rule's rate is defined;
+`projection.json` gains `ceiling: "none (A27)"`, `cumulative_after_s3_gpu_h`, `cumulative_after_s4_gpu_h` and, per launch,
+`launches.<kind>.{min, gpu_h, allowance_min, arms}`; it loses `left_for_s4_gpu_h`, `s3_fits` and `s4_fits_through_priority`.
+
+**Registered input and checks** (`n13_dryrun.a22_planted_checks`, `a27_a28_checks`; `studies/next/n13/offline_gate/rerun_a27/`).
+- The planted input that tested the stop rule (34.5 GPU-h spent, S3 over 35) now must exit 0 and write all six manifests. Before A27
+  it had to exit non-zero and write none.
+- Every launch's allowance equals round(1.3 × its projection), in every gen step's `--allowance-min`.
+- The s3gate2 projection equals the hand computation 20 + 2 × (F + 5 + (500 L + 1,319 × 940) / r / 60).
+
+### A28. S3 in two launches, S4 in four (§9.4 S3 and S4; §3.3; A14). Amend (layout). **Head.**
+
+Directed by the head, 2026-11-06 (the same extension as A27), so that S3 takes about half the wall clock and S4 uses the four g6e
+instances the AWS quota allows at once. Written by the ninth N13 executor, before freeze 1. No gate, threshold, prompt, sampling field,
+cap, arm, seed set or priority changes.
+
+**Can `zero` and `id` be built without R1's output?** Yes, as read from the code at `e897d9b53`:
+- `n13_arms.arm_spec("zero", sets)` returns `{"kind": "none", "non_mlp": "before"}` and `arm_spec("id", sets)` returns
+  `{"kind": "all", "non_mlp": "after"}`; neither reads `sets`.
+- `n13_arms.build_arm` builds them from the base and RL snapshots alone (§3.1: M = 0 or M = 1), and G-HASH compares them with the
+  same snapshots.
+- The only use of R1's output was that `n13_gen.run` read the `--sets` file for every built arm before calling `arm_spec`. It now
+  reads it only for arms other than `zero` and `id`. The S3 manifests pass no `--sets`; `base` and `rl` never read it.
+- Setup needs only base `main` and RL `main` for them (`--models base,rl`); stage 2 is needed only by R1.
+
+**The layout.**
+- S3: `s3gate-01` = setup with stage 2 (`--models base,rl,stage2`), `r1_rank --delete-stage2`, `base`, `rl`; `s3gate-02` = setup
+  (`--models base,rl`), `zero`, `id`. Each gate arm on MATH-500 and GSM8K (§3.3). Code kinds `s3gate1` and `s3gate2`
+  (`n13_plan.S3_SPLIT`); the launch prefixes are the head's, `results/next_n13/s3gate-01` and `s3gate-02` (`n13_plan.MANIFEST_FILE`).
+  A relaunch of either takes the next free number.
+- S4: `s4armsA1`, `s4armsA2`, `s4armsB1`, `s4armsB2` (`n13_plan.S4_SPLIT`). Each instance's priority-ordered list of §9.4 is split by
+  turns: its 1st, 3rd, 5th … arm to manifest 1, its 2nd, 4th … to manifest 2. Every manifest starts with a P1 arm, keeps priority
+  order, and holds its P1 and P2 arms among its first two arms; with four instances at once, the four P1 arms run first, then the
+  two P2 arms beside two P3 arms.
+
+| launch | arms in order (priority) |
+|---|---|
+| s4armsA1 | `top_k1` (1, +GSM8K), `mlp` (2, +GSM8K), `top_k0.3` (3), `dare_k3` (4), `dare_k0.1` (4), `comp_k3` (5), `top_k1_B` (6) |
+| s4armsA2 | `dare_k1` (1, +GSM8K), `top_k3` (3), `top_k0.1` (3), `dare_k0.3` (4), `comp_k1` (5, +GSM8K), `rnd0_k1` (6), `dare_k1_d2` (6) |
+| s4armsB1 | `rndE_k1` (1, +GSM8K), `attn` (2, +GSM8K), `rndT_k3` (3), `rndT_k0.3` (4), `rndT_k0.1` (4), `comp_k0.1` (5), `topF_k1` (7, conditional) |
+| s4armsB2 | `rndT_k1` (1, +GSM8K), `rndE_k3` (3), `rndE_k0.3` (4), `rndE_k0.1` (4), `comp_k0.3` (5), `rndT_k1_d2` (6) |
+
+**Projection per launch** (`n13_plan` on the banked smoke, A24 `prefix`, rate r_sat 236.6, L_math 5,498.7, L_gsm 940 flagged, F 9.35 min
+per load, build 5 min per built arm; `studies/next/n13/r0/s2smoke-09/projection.json` → `launches`):
+
+| launch | projection, min | GPU-h | allowance, min (1.3 ×) |
+|---|---|---|---|
+| s3gate-01 (setup 20, R1 75, base, rl) | 675.8 | 11.26 | 879 |
+| s3gate-02 (setup 20, zero, id) | 610.8 | 10.18 | 794 |
+| s4armsA1 | 1,651.0 | 27.52 | 2,146 |
+| s4armsA2 | 1,651.0 | 27.52 | 2,146 |
+| s4armsB1 (with the conditional arm) | 1,651.0 | 27.52 | 2,146 |
+| s4armsB2 | 1,355.6 | 22.59 | 1,762 |
+
+S3 in two launches is 21.44 GPU-h (one setup more than the single launch's 21.11). S4 in four is 105.14 GPU-h. With the 7.062 spent,
+the cumulative is 28.50 after S3 and 133.65 after S4.
+
+**What the split adds, stated.** The seed-set-B gate arms (`zero`, `id`) now run on a different instance than `base` and `rl`. σ is
+read from base-A against zero-B (§0.5), so any instance-to-instance difference in the engine enters σ. S4 already compares arms on other
+instances with base and rl, so this kind of comparison is in the design. Both launches use the same AMI and the same setup step; each
+banks its pip freeze and its engine block (`metrics.json` → `engine`), and the two are compared before freeze 2.
+
+**Code.** `infra/pg/n13_plan.py`: `S3_SPLIT`, `S4_SPLIT`, `LAUNCHES`, `MANIFEST_FILE`; `roster` names each arm's launch;
+`project_launch` and `manifest` take the six kinds (the single-launch kinds stay in `project_launch` only, to reproduce §9.7's table);
+`--manifest-dir` replaces `--manifest`. `infra/aws_pg/jobs/n13_gen.py`: `zero` and `id` read no sets file.
+`infra/aws_pg/jobs/n13_dryrun.py`: the roster run builds `zero` and `id` without `--sets`; `a27_a28_checks`; `manifest_checks` over the
+six kinds.
+
+**Checks** (`studies/next/n13/offline_gate/rerun_a27/A27_A28_manifests.json`): the S3 split (base and rl after setup with stage 2 and
+R1; zero and id after setup without stage 2); the S4 split (each manifest in priority order from P1, every P1 and P2 arm among the
+first two arms, the union the roster's 27 S4 arms); every roster arm once across the six launches; `zero` and `id` built and G-HASH
+passed without `--sets`.
+
+**Offline gate after A27 and A28:** `N13_DRYRUN_OK`, 107 of 107 (105 before, 2 new), `studies/next/n13/offline_gate/rerun_a27/checks.json`.

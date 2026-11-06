@@ -8,14 +8,18 @@ A22 (N13_SPEC.md): the S3 and S4 projection from the smoke's engine-step logs (s
 laptop as
 
     python -m infra.pg.n13_plan --smoke-dir <dir with smoke_base/ and smoke_rl/> --cap C --spent <GPU-h> [--rate min]
-        [--killed rl [--killed-reading prefix|all]] [--out projection.json] [--manifest infra/aws_pg/steps/n13_s3gate-01.json]
+        [--killed rl [--killed-reading prefix|all]] [--out projection.json] [--manifest-dir infra/aws_pg/steps]
 
 A24 (2026-11-06): --killed names a smoke cut by the hard kill (no throughput.json); its L comes from its finished answers over the
 admitted prefix with the cut answers at C, its rate and tail from the other smoke (killed_smoke).
 
 The rate is min(r_full, r_sat) (A22 addition, 2026-11-06); the S3 and S4 table is also given at r_full and at r_sat alone. It exits
-non-zero with a message when the rule's rate is undefined (no engine step in the class the rate needs) or when spent plus the S3
-projection exceeds the 35 GPU-h ceiling; the manifest is written only when both hold.
+non-zero with a message when the rule's rate is undefined (no engine step in the class the rate needs); no manifest is written then.
+A27 (2026-11-06, the user: "Remove the GPU limits."): no study ceiling; the stop rule's check of spent plus projection against 35 GPU-h
+is removed. Each launch's allowance (the manifest's --allowance-min and pg's --budget-min) is 1.3 times its own projection.
+A28 (2026-11-06, the head): S3 runs as two launches, s3gate1 (setup with stage 2, R1, base, rl) and s3gate2 (setup, zero, id); zero
+and id read no R1 output. S4 runs as four launches, each instance's priority-ordered list split by turns (S4_SPLIT), so that the
+first steps of all four are the highest priorities. --manifest-dir writes the six manifests.
 Fail-loud: no try/except, no fallback.
 """
 from __future__ import annotations
@@ -28,9 +32,9 @@ import time
 
 BUCKET = "pg-lineage-769063704696"
 ROOT = "results/next_n13"
-ATTEMPT_KINDS = ("s2setup", "s2smoke", "s3gate", "s4armsA", "s4armsB", "s5pair2")
+ATTEMPT_KINDS = ("s2setup", "s2smoke", "s3gate", "s4armsA", "s4armsB", "s5pair2",
+                 "s3gate1", "s3gate2", "s4armsA1", "s4armsA2", "s4armsB1", "s4armsB2")          # A28: the last six
 N_MATH, N_GSM = 500, 1319
-CEILING_GPU_H = 35.0
 TARGET_GPU_H = (20.0, 25.0)
 
 # (arm, seed set, carries GSM8K, priority, instance, conditional)
@@ -44,6 +48,11 @@ S4 = {
           ("comp_k0.1", 5, False), ("rndT_k1_d2", 6, False), ("topF_k1", 7, False)],
 }
 CONDITIONAL = {"topF_k1": "J_floor(k1) < 0.9"}
+# A28: four S4 launches. Each instance's list (priority order) is split by turns: the 1st, 3rd, 5th ... arm to manifest 1, the 2nd, 4th
+# ... to manifest 2, so every manifest starts with its instance's highest priorities and the four together run P1 first.
+S4_SPLIT = {f"s4arms{i}{h + 1}": S4[i][h::2] for i in ("A", "B") for h in (0, 1)}
+S3_SPLIT = {"s3gate1": GATE[:2], "s3gate2": GATE[2:]}   # A28: base and rl with R1; zero and id (built from base and rl, no R1 input)
+LAUNCHES = (*S3_SPLIT, *S4_SPLIT)
 
 
 def seed_set(arm: str) -> str:
@@ -52,9 +61,10 @@ def seed_set(arm: str) -> str:
 
 def roster() -> list:
     """Every arm run of the full roster: 31 MATH-500 runs (30 unconditional, 1 conditional), 11 GSM8K runs."""
-    rows = [{"arm": a, "seed_set": s, "gsm8k": g, "priority": 0, "launch": "s3gate", "conditional": False} for a, s, g in GATE]
-    for inst, arms in S4.items():
-        rows += [{"arm": a, "seed_set": seed_set(a), "gsm8k": g, "priority": p, "launch": f"s4arms{inst}", "conditional": a in CONDITIONAL}
+    rows = [{"arm": a, "seed_set": s, "gsm8k": g, "priority": 0, "launch": k, "conditional": False} for k, arms in S3_SPLIT.items()
+            for a, s, g in arms]
+    for k, arms in S4_SPLIT.items():
+        rows += [{"arm": a, "seed_set": seed_set(a), "gsm8k": g, "priority": p, "launch": k, "conditional": a in CONDITIONAL}
                  for a, p, g in arms]
     return rows
 
@@ -118,6 +128,12 @@ def project_launch(kind: str, tok_s: float, A: dict = ASSUME, smoke_mean=None, m
         return project_launch("s3gate", tok_s, A) + A["r1_min"]
     if kind in ("s4armsA", "s4armsB"):
         arms = [x for x in S4[kind[-1]] if x[1] <= max_priority]
+        return A["setup_min"] + sum(gen_minutes(N_MATH, N_GSM if g else 0, tok_s, mm, mg, arm_load(a, A)) for a, _, g in arms)
+    if kind in S3_SPLIT:                               # A28: setup (+ R1 on s3gate1) and two gate arms, each with GSM8K
+        return A["setup_min"] + (A["r1_min"] if kind == "s3gate1" else 0.0) + sum(
+            gen_minutes(N_MATH, N_GSM, tok_s, mm, mg, arm_load(a, A)) for a, _, _ in S3_SPLIT[kind])
+    if kind in S4_SPLIT:                               # A28
+        arms = [x for x in S4_SPLIT[kind] if x[1] <= max_priority]
         return A["setup_min"] + sum(gen_minutes(N_MATH, N_GSM if g else 0, tok_s, mm, mg, arm_load(a, A)) for a, _, g in arms)
     raise ValueError(kind)
 
@@ -236,9 +252,13 @@ def launch_table(per: dict, cap: int, A: dict) -> dict:
     s3 = project_launch("s3gate_r1", r, B)
     by_p = [{"through_priority": q, "gpu_h": sum(project_launch(k, r, B, max_priority=q) for k in ("s4armsA", "s4armsB")) / 60.0}
             for q in range(1, 8)]
+    launches = {k: {"min": project_launch(k, r, B), "gpu_h": project_launch(k, r, B) / 60.0, "allowance_min": budget_min(project_launch(k, r, B)),
+                    "arms": [x[0] for x in (S3_SPLIT.get(k) or S4_SPLIT[k])]} for k in LAUNCHES}
+    by_p4 = [{"through_priority": q, "gpu_h": sum(project_launch(k, r, B, max_priority=q) for k in S4_SPLIT) / 60.0} for q in range(1, 8)]
     return {"sets_the_rate": ms, "rate_from": p["from"], "tok_s": r, "assumptions": B, "s3_min": s3, "s3_gpu_h": s3 / 60.0,
             "s3_allowance_min": budget_min(s3), "s4_gpu_h": {k: project_launch(k, r, B) / 60.0 for k in ("s4armsA", "s4armsB")},
-            "s4_by_priority": by_p}
+            "s4_by_priority": by_p, "launches": launches, "s4_by_priority_four_launches": by_p4,
+            "s3_two_launches_gpu_h": sum(launches[k]["gpu_h"] for k in S3_SPLIT), "s4_four_launches_gpu_h": sum(launches[k]["gpu_h"] for k in S4_SPLIT)}
 
 
 KILLED_READINGS = ("prefix", "all")
@@ -382,21 +402,26 @@ def manifest(kind: str, nn: int, A: dict = ASSUME, allowance_min=None, tok_s=Non
     if kind == "s2smoke":                              # R0 is banked (s2setup-07, G-KNOWN passed): setup without the olmes venv, the smoke
         return [{"name": "setup", "module": "infra.aws_pg.jobs.n13_setup", "args": "--pair pair1 --models base,rl"}] + smoke(SMOKE_PROBLEMS_A22)
     inputs = f"s3://{BUCKET}/{prefix(kind, nn)}/inputs"
-    if kind == "s3gate":                               # R1 runs here (the R0 launch holds only setup, R0 and the smoke); C is
+    if kind in S3_SPLIT:                               # A28: s3gate1 holds R1 (A14), s3gate2 the built gate arms; C is decided from
         steps = [{"name": "setup", "module": "infra.aws_pg.jobs.n13_setup", "args": "--pair pair1 --models base,rl,stage2"},
-                 {"name": "r1_rank", "module": "infra.aws_pg.jobs.n13_rank", "args": f"--setup-dir {W}/setup --delete-stage2"}]
-        g = f"--setup-dir {W}/setup --cap {cap} --sets {W}/r1_rank/sets.json{al}"   # decided from the smoke (§2.3), passed here
+                 {"name": "r1_rank", "module": "infra.aws_pg.jobs.n13_rank", "args": f"--setup-dir {W}/setup --delete-stage2"}] \
+            if kind == "s3gate1" else [{"name": "setup", "module": "infra.aws_pg.jobs.n13_setup", "args": "--pair pair1 --models base,rl"}]
+        g = f"--setup-dir {W}/setup --cap {cap}{al}"   # the smoke (§2.3) and passed here; no gate arm reads sets.json (A28)
         return steps + [{"name": a, "module": "infra.aws_pg.jobs.n13_gen",
-                         "args": f"--arm {a} --bench math500,gsm8k --problems 0:500 {g}{pr(a)}"} for a, _, _ in GATE]
-    if kind in ("s4armsA", "s4armsB"):
+                         "args": f"--arm {a} --bench math500,gsm8k --problems 0:500 {g}{pr(a)}"} for a, _, _ in S3_SPLIT[kind]]
+    if kind in S4_SPLIT:
         steps = [{"name": "setup", "module": "infra.aws_pg.jobs.n13_setup", "args": "--pair pair1 --models base,rl"}]
-        for a, _, g in S4[kind[-1]]:
+        for a, _, g in S4_SPLIT[kind]:
             b = "math500,gsm8k" if g else "math500"
             cond = f" --only-if {inputs}/controls.json" if a in CONDITIONAL else ""
             steps.append({"name": a, "module": "infra.aws_pg.jobs.n13_gen", "args": f"--arm {a} --bench {b} --problems 0:500 --sets "
                           f"{inputs}/sets.json --setup-dir {W}/setup --cap-from {inputs}/thresholds.json{al}{pr(a)}{cond}"})
         return steps
     raise ValueError(kind)
+
+
+# A28: the S3 launches keep the head's prefixes (results/next_n13/s3gate-01 and s3gate-02); the S4 launches take prefix(kind, 1).
+MANIFEST_FILE = {"s3gate1": "n13_s3gate-01.json", "s3gate2": "n13_s3gate-02.json", **{k: f"n13_{k}-01.json" for k in S4_SPLIT}}
 
 
 def check_manifest(steps: list) -> dict:
@@ -414,10 +439,11 @@ def main(argv=None):
     ap.add_argument("--smoke-dir", required=True, help="holds smoke_base/ and smoke_rl/, each with throughput.json and steps.jsonl "
                     "(and lengths.json, the answers in finish order, for a log without per-class run_dt and ctx_dt)")
     ap.add_argument("--cap", type=int, required=True, choices=CAPS)
-    ap.add_argument("--spent", type=float, required=True, help="GPU-h spent by N13 before S3 (the operations note)")
+    ap.add_argument("--spent", type=float, required=True, help="GPU-h spent by N13 before S3 (the operations note; recorded, no ceiling: A27)")
     ap.add_argument("--rate", default="min", choices=RATES, help="the rule is min(r_full, r_sat) (A22 addition); the others are shown")
     ap.add_argument("--out", default=None)
-    ap.add_argument("--manifest", default=None)
+    ap.add_argument("--manifest-dir", default=None, help="A28: writes n13_s3gate-01.json (s3gate1), n13_s3gate-02.json (s3gate2) and "
+                    "n13_<kind>-01.json for the four S4 launches, each at allowance 1.3 x its projection (A27)")
     ap.add_argument("--killed", default=None, choices=("base", "rl"), help="A24: this smoke was cut by the hard kill (no throughput.json; "
                     "lengths.json holds its finished answers and n_submitted; load_s from its metrics.json)")
     ap.add_argument("--killed-reading", default="prefix", choices=KILLED_READINGS, help="A24: the cut smoke's L over its admitted prefix "
@@ -441,25 +467,23 @@ def main(argv=None):
         smokes[m] = (json.loads((so / "throughput.json").read_text()), read_jsonl(so / "steps.jsonl"), answers)
     pj = project_smoke(smokes, a.cap, rate=a.rate, killed_reading=a.killed_reading)
     for t in [pj] + [v for v in pj["by_rate"].values() if v is not None]:
-        left = CEILING_GPU_H - a.spent - t["s3_gpu_h"]
-        t.update({"left_for_s4_gpu_h": left, "s3_fits": left >= 0,
-                  "s4_fits_through_priority": max([x["through_priority"] for x in t["s4_by_priority"] if x["gpu_h"] <= left], default=0)})
-    pj.update({"spent_gpu_h": a.spent, "ceiling_gpu_h": CEILING_GPU_H})
+        t["cumulative_after_s3_gpu_h"] = a.spent + t["s3_two_launches_gpu_h"]
+        t["cumulative_after_s4_gpu_h"] = a.spent + t["s3_two_launches_gpu_h"] + t["s4_four_launches_gpu_h"]
+    pj.update({"spent_gpu_h": a.spent, "ceiling_gpu_h": None, "ceiling": "none (A27)"})
     if a.out:
         pathlib.Path(a.out).write_text(json.dumps(pj, indent=1) + "\n")
-    keys = ("rate_from", "sets_the_rate", "tok_s", "s3_min", "s3_gpu_h", "s3_allowance_min", "s4_gpu_h", "left_for_s4_gpu_h",
-            "s4_fits_through_priority")
+    keys = ("rate_from", "sets_the_rate", "tok_s", "s3_two_launches_gpu_h", "s4_four_launches_gpu_h", "cumulative_after_s4_gpu_h", "launches")
     print(json.dumps({"rule": a.rate, "cap": a.cap, "spent_gpu_h": a.spent, "per_smoke": {m: {k: v[k] for k in ("r_full", "r_sat", "r_all",
                       "sat_run_mean", "sat_ctx_mean", "mean_math")} for m, v in pj["per_smoke"].items()},
                       "by_rate": {r: (None if t is None else {k: t[k] for k in keys}) for r, t in pj["by_rate"].items()}}, indent=1))
-    if not pj["s3_fits"]:
-        raise SystemExit(f"stop rule (§9.7): spent {a.spent:.3f} + S3 {pj['s3_gpu_h']:.3f} GPU-h exceeds {CEILING_GPU_H}; no manifest written")
-    if a.manifest:
+    if a.manifest_dir:
         B = pj["assumptions"]
-        steps = manifest("s3gate", 1, B, allowance_min=pj["s3_allowance_min"], tok_s=pj["tok_s"], mean_math=B["mean_math"], cap=a.cap)
-        pathlib.Path(a.manifest).write_text(json.dumps(steps, indent=1) + "\n")
-        print(f"wrote {a.manifest}: {len(steps)} steps, cap {a.cap}, allowance {pj['s3_allowance_min']} min, rate {pj['tok_s']:.1f} "
-              f"({pj['rate_from']}, smoke {pj['sets_the_rate']})")
+        for k, v in pj["launches"].items():
+            steps = manifest(k, 1, B, allowance_min=v["allowance_min"], tok_s=pj["tok_s"], mean_math=B["mean_math"], cap=a.cap)
+            f = pathlib.Path(a.manifest_dir) / MANIFEST_FILE[k]
+            f.write_text(json.dumps(steps, indent=1) + "\n")
+            print(f"wrote {f}: {len(steps)} steps, cap {a.cap}, projection {v['min']:.1f} min, allowance {v['allowance_min']} min, rate "
+                  f"{pj['tok_s']:.1f} ({pj['rate_from']}, smoke {pj['sets_the_rate']})")
 
 
 if __name__ == "__main__":

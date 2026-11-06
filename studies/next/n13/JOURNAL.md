@@ -96,3 +96,8 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   RL is unchanged, 131 of 142 (`studies/next/n13/amendments/a26_rescore.json`). The old code reproduces all 442 recorded scores on the
   laptop. A25: G-COMPLETE gates n_generated ≥ 1 and a finish_reason, and counts empty text; the base smoke passes with `n_empty` 7.
   `N13_DRYRUN_OK` 105 of 105 (`offline_gate/rerun_a26/`). Open: the lane and ceiling (the head).
+- 2026-11-06 04:05Z. The user's decision (21:42 CST): "Remove the GPU limits." The head's extension: A27 (no study ceiling; each launch's
+  allowance 1.3 × its projection) and A28 (S3 in two launches, S4 in four). `zero` and `id` read nothing of R1's output (`arm_spec`
+  ignores the sets; `n13_gen` read the file anyway, now it does not), so S3 splits: `s3gate-01` (setup with stage 2, R1, base, rl;
+  675.8 min, allowance 879) and `s3gate-02` (setup, zero, id; 610.8 min, allowance 794). S4: four manifests split by turns, 1,651.0,
+  1,651.0, 1,651.0 and 1,355.6 min. `N13_DRYRUN_OK` 107 of 107 (`offline_gate/rerun_a27/`). Open: tag freeze 1, launch S3.
