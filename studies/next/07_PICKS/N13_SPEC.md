@@ -37,9 +37,10 @@ with a ceiling of 35 GPU-h; above the ceiling the stop rule parks the lowest-pri
 
 | field | value |
 |---|---|
-| status | **DRAFT, not frozen.** Written 2026-11-05. No model was run for it. The tag, SHA and UTC are set at freeze 1 (§9.4, S1). |
-| freeze 1 | `n13-freeze-1`: this spec, the code, the offline gate green. Tag, SHA and UTC to be recorded here at freeze. |
-| freeze 2 | `n13-freeze-2`: `studies/next/n13/thresholds.json`, written from the gate runs and before any arm runs (§6.2). |
+| status | **Frozen at freeze 1** (2026-11-06T04:00:49Z, `n13-freeze-1`). Written 2026-11-05; amended A1–A28 before the tag. |
+| freeze 1 | `n13-freeze-1`: this spec, the code, the offline gate green. **Tagged 2026-11-06T04:00:49Z** on commit `79e9a28e580fad161272d66647277ec9d475027e` (annotated tag object `d200535394e7318aad2d24ef844cb48aa01dfdc3`), with amendments A1–A28 and `N13_DRYRUN_OK` 107 of 107 (`studies/next/n13/offline_gate/rerun_a27/`). Authorized by the head, 2026-11-06. |
+| freeze 1a | `n13-freeze-1a`: freeze 1 plus A29, the first amendment after freeze 1 (approved by the head, 2026-11-06). **Tagged 2026-11-06T05:48:57Z** on commit `b8ae07996134b94cdd4e126a987bfbff1e4641cd` (annotated tag object `711449f4b38263bf8422db2d33021543db44b2fe`), `N13_DRYRUN_OK` 109 of 109 (`studies/next/n13/offline_gate/rerun_a29b/`). The frozen rules of freeze 1 are unchanged. |
+| freeze 2 | `n13-freeze-2`: `studies/next/n13/thresholds.json`, written from the gate runs and before any arm runs (§6.2). **Tagged 2026-11-06T18:09:51Z** on commit `ad8a3da392acb30e9e0465180a0036066ed88d24` (annotated tag object `31a432346c504b713fb764930cc73c68e3598151`). C 16,384; σ 1.924, δ 5.441, B 57.2, L 92.0, G 34.8, H 74.6, Q 65.9 (MATH-500). Every S3 gate passes. A30 is in code. No S4 arm has run. |
 | method | `~/.claude/skills/research-spec/SKILL.md`; repo `CLAUDE.md` ("Before any compute", "Instruments and controls", "Provenance") |
 | parents | `studies/next/03_IDEAS.md` N13; `studies/next/06_CRITIC.md` Part 2 N13 (lines 567–612) and Part 6 (verdict "RUN WITH CHANGES"); `studies/next/04_PRACTICAL.md` §1(d) R1 and §5 item 2; `studies/next/04_LITERATURE.md` N13; `studies/next/04_RECENT.md` §6; `studies/next/00_ASSETS.md` §2, §4 |
 | scope | one stage pair (pair 1: base `main` → `Olmo-3.1-7B-RL-Zero-Math` `main`), its fallback (pair 1b: base `main` → `Olmo-3-7B-RL-Zero-Math` `main`, §3.8), one fallback pair for the noise gate (pair 2, §3.7), MLP neurons, two benchmarks. The neuron job labels of the card's demo are not in this run (§3.6). |
@@ -1114,3 +1115,1366 @@ the published RL-Zero numbers are from `studies/next/07_PICKS/N13_MATH_TASK.md`,
 https://github.com/allenai/olmes at `5a51f502d463b8cdc4a2dcad7d7096c41ff1197e` and the W&B project
 `ai2-llm/Olmo-3-7B-RL-Zero`. Packages: https://pypi.org/project/vllm/0.32.0/,
 https://pypi.org/project/math-verify/0.9.0/.
+
+---
+
+## Amendments before freeze 1, 2026-11-05
+
+Written 2026-11-05 by the N13 executor, from the 17 spec issues of `studies/next/07_PICKS/N13_OFFLINE_GATE.md`
+§"Spec issues". The text above this section is not edited. Line numbers are those of this file before this section
+was appended (1,116 lines). Where a row amends the text, its new text below replaces the cited lines from freeze 1
+on; the old text stays above for the record. Rows marked **head** change a registered rule or tolerance, or settle
+an open decision, and wait for the head's approval. Until it is given, the registered text stands, except rows A1
+and A2, which the head has already decided to amend.
+
+**The head's decisions, 2026-11-05 13:00 CST** (recorded by the second N13 executor). A1, A2, A4, A10 and A14 are approved as
+written. A3, A5 to A9, A11 to A13 and A15 to A17 are accepted. A18 is decided for option (b), under five conditions, in its
+row below. The code of A2, A4, A10 and A18 is in; the offline gate was rerun after it (`N13_DRYRUN_OK`, 79 of 79;
+`studies/next/07_PICKS/N13_OFFLINE_GATE.md` §"Offline gate rerun, 2026-11-05, A2 A4 A10 A18"). No row is open.
+
+### Summary
+
+| row | issue | spec lines | decision | needs the head | code |
+|---|---|---|---|---|---|
+| A1 | the grading rule parses the gold without delimiters | 337–339 | amend | approved by the head, 2026-11-05 13:00 CST | in code: `n13_score.GRADE_RULE = "dollar_both"` |
+| A2 | PC-ART has no room on realistic weights and no failing input | 566, 581–583, 721, 750 | amend: replace the PC-ART rule | approved by the head, 2026-11-05 13:00 CST | in code: `n13_rank.py` stage 5, `n13_arms.plant_multistep`, `verdict_n13.py` H_artifact, `n13_dryrun.py` |
+| A3 | G-KNOWN runs at olmes' default context length | 631–634 | accept as a threat; name the relaunch fix now | no | in code: R0 counts contexts over 1,024 tokens |
+| A4 | the DARE kept-count tolerance fails on chance | 432 | amend: four binomial standard deviations | approved by the head, 2026-11-05 13:00 CST | in code: `n13_arms.build_arm` (`kept_sd=4.0`) |
+| A5 | REUSED paths moved | 865–867, 881–883 | amend | no | in code |
+| A6 | signed zeros in the builder | 380, 389–391 | amend | no | in code |
+| A7 | PC-RANK's failing input is undefined | 565 | amend | no (the bound 0.05 is unchanged) | in code |
+| A8 | random-number conventions | 428–430, 581 | amend | no | in code |
+| A9 | MATH-500 `test.jsonl` is not an LFS file | 535–536 | amend | no | in code |
+| A10 | an `Answer:` line with nothing after it | 334–336 | amend: skip empty answer lines | approved by the head, 2026-11-05 13:00 CST | in code: `n13_score.extract` |
+| A11 | GSM8K label missing for one case | 726–729 | amend | no | in code |
+| A12 | G-HASH has no failing input for `zero` | 567, 614 | amend | no | in code |
+| A13 | G-TEMPLATE missing from the cancel list | 686 | amend | no (adds a cancel condition, no threshold) | in code |
+| A14 | R1's time is not stated; where R1 runs | 931–933, 1001 | amend: R1 in the S3 launch | approved by the head, 2026-11-05 13:00 CST | in code: `n13_plan.manifest("s3gate")` |
+| A15 | facts for §0.2 and §0.3 item 9 | 84, 87, 92, 525 | amend (facts) | no | — |
+| A16 | S-BAND rounded inward by 0.04 | 574, 648–651 | accept: no reachable L' is judged differently | no | — |
+| A17 | C is frozen before `thresholds.json` exists | 324–325, 665–667 | amend | no (the rule for C is unchanged) | in code: `--cap` in the S3 manifest |
+| A18 | the registered olmes vLLM command cannot run on olmes' own pins (found at R0, after the 17 gate issues) | 612, 630–634; §0.3 item 1 | option (b), an engine amendment, under five conditions | approved by the head, 2026-11-05 13:00 CST | in code: `n13_known.command`, `n13_known.run` (path check), `infra/aws_pg/jobs/n13_olmes_shim/sitecustomize.py` |
+| A19 | R0 ran at olmes' batch size 1 (found at R0 attempt 6), and the R0 park projection assumed batching | 630–634, 996–997, 1016–1022; A18 | amend: `--batch-size auto`; a batched-call assertion in the path check; a measured projection gate before the full task; revised 2026-11-05: projected = F + T / r from the shim's per-call times and tokens, elapsed from the job's start on the instance; second revision 2026-11-05: the path check at `--limit 100` (400 prompts per subject call), an early stop at batch size 1 inside the path check, T weighted by subject size | directed by the head, 2026-11-05 (briefs to the third, fourth and fifth N13 executors) | in code: `n13_known.command`, `n13_known.PATH_LIMIT`, `n13_known.project`, `n13_known.shim_calls`, `n13_known.first_call`, `n13_known.run_olmes`, `n13_known.run`, `n13_olmes_shim/sitecustomize.py`, `n13_plan.launch_t0`, `infra/aws_pg/jobs/pipeline.py` (`started_utc`), `n13_plan.manifest("s2setup")`, `n13_dryrun.py` |
+| A20 | the per-block relative weight change ‖θ_RL − θ_base‖ / ‖θ_base‖ (attention and MLP per block, embedding, head), after Fel et al. 2026 (`studies/next/12_SHAPING_NOTE.md` §4 item 2) | §9.4 S2 step 3 (R1 outputs) | add, informational: no rule reads it | decided by the head, 2026-11-05 | in code: `n13_arms.weight_stats`, `n13_arms.block_profile`, `n13_rank.run` (`block_profile` in metrics.json and sets.json), `n13_dryrun.block_profile_checks` |
+| A21 | the n13 engine (vLLM 0.32.0) stops at start-up: its sampler warmup JIT-compiles FlashInfer's sampling module and the AMI has no `nvcc` (found at the smoke of R0 attempt 7) | §2.3, §9.2 | amend: `VLLM_USE_FLASHINFER_SAMPLER=0` in the engine's environment; `attention_backend` pinned to FLASH_ATTN (vLLM's default on SM 8.9); no change to any n13 draw | directed by the head, 2026-11-05 (00:26Z on 2026-11-06) | in code: `n13_gen.ENGINE_ENV`, `n13_gen.ATTENTION_BACKEND`, `n13_gen.child_env`, `n13_gen.VllmEngine`, `n13_dryrun.engine_env_checks`; attempt 8 manifest `n13_plan.manifest("s2smoke")` |
+| A22 | a smoke of 20 requests measures a latency-bound rate: the engine runs far below its concurrency limit and waits for its longest answer, while a gate arm sends 1,819 requests at once (found by the sixth executor before attempt 8) | §9.4 S2 step 4, §9.7 | amend: the smoke runs MATH-500 problems 0:300 per model; an engine-step log; `throughput.json` gains r_full, r_all, tail_s, load_s, lengths and the cap count; the S3 and S4 projection uses r_full, the measured MATH-500 length and load_s + tail_s per engine load | directed by the head, 2026-11-05 18:50 CST | in code: `n13_gen.StepLog`, `n13_gen.VllmEngine.step`, `n13_gen.throughput`, `n13_plan.step_rates`, `n13_plan.project_smoke`, `n13_plan.main`, `n13_plan.arm_load`, `n13_plan.SMOKE_PROBLEMS_A22`, `n13_plan.CONC_FULL`, `n13_dryrun.a22_*`; attempt 8 manifest `n13_plan.manifest("s2smoke", 8, allowance_min=110)` |
+| A23 | R1's `--delete-stage2` removed the whole `models--allenai--Olmo-3-1025-7B` cache folder, base `main` with it, before the S3 arms `base`, `zero` and `id` read it (found by the Vast-lane agent, 2026-11-06) | §9.4 S2 step 3; A14 | amend (job-file fix): delete only the stage-2 snapshot, its refs entries and the blobs no other revision links to | directed by the head, 2026-11-06 | in code: `n13_rank.delete_snapshot`, `n13_rank.links`, `n13_rank.run` (`stage2_deleted` in metrics.json), `n13_dryrun.plant_cache`, `n13_dryrun.cache_state`, `n13_dryrun.a23_cache_checks` |
+| A24 | the projection needs a `throughput.json` per smoke, and attempt 9's RL smoke was cut by the hard kill (142 of 300 answers) | §9.7; A22 item 4 | amend: `--killed`: the other smoke's rate and tail (flagged); L over the admitted prefix with the cut answers at C (reading `prefix`), or every unfinished answer at C (`all`) | directed by the head, 2026-11-06; the `prefix` reading waits for the head | in code: `n13_plan.killed_smoke`, `n13_plan.KILLED_READINGS`, `n13_plan.project_smoke`, `n13_plan.main`, `n13_dryrun.a24_killed_checks` |
+| A25 | G-COMPLETE's "no empty text" fails on the base's real output (7 of 300 smoke answers are the stop token alone) | §6.1 line 616; §6.3 line 686 | amend: every problem has a record with n_generated ≥ 1 and a finish_reason; empty text is counted per arm (`n_empty`), not gated | decided by the head, 2026-11-06 03:50Z | in code: `n13_score.g_complete`, `verdict_n13.gather_gates` (`n_empty` per arm), `n13_dryrun.scoring_checks` (FAB row 15 and the three failing inputs) |
+| A26 | mode `answer_line` misses `**Answer:** …`: right base answers scored wrong (smoke reading (c)) | §2.4 item 2 (lines 334–336, as amended by A10) | amend: the label may sit inside one markdown emphasis pair (`**Answer:**`, `*Answer:*`, `__Answer:__`) as well as alone (`Answer:`); nothing else changes | decided by the head, 2026-11-06 03:50Z | in code: `n13_score.ANSWER_LABEL`, `n13_score.extract`, `n13_score.selfcheck`, `n13_dryrun.FAB` rows 13 and 14; re-score of the smoke `studies/next/n13/amendments/a26_rescore.py` |
+| A27 | the 35 GPU-h ceiling leaves no S4 tier after S3 at the measured rate | §9.7 (target, ceiling, stop rule, pair 2) | amend: no study ceiling; each launch's allowance (manifest and `--budget-min`) is 1.3 × its projection; the park order applies only to that allowance; the spent + projection ≤ 35 check removed | decided by the user, 2026-11-05 21:42 CST ("Remove the GPU limits."), passed on by the head | in code: `n13_plan` (`CEILING_GPU_H` removed, `main`, `launch_table` → `launches`), `n13_dryrun.a22_planted_checks`, `a27_a28_checks` |
+| A28 | S3 as one launch and S4 as two take longer than the quota requires | §9.4 S3 and S4; §3.3; A14 | amend (layout): S3 in two launches (`s3gate-01`: setup with stage 2, R1, base, rl; `s3gate-02`: setup, zero, id), S4 in four (`s4armsA1`, `A2`, `B1`, `B2`, split by turns in priority order) | directed by the head, 2026-11-06 | in code: `n13_plan.S3_SPLIT`, `S4_SPLIT`, `LAUNCHES`, `MANIFEST_FILE`, `roster`, `project_launch`, `manifest`, `main` (`--manifest-dir`); `n13_gen.run` (zero and id read no sets file); `n13_dryrun` |
+
+### A1. The grading rule (§2.4 item 3, lines 337–339). Amend.
+
+**Approved by the head, 2026-11-05 13:00 CST.**
+
+Evidence. As written, the gold is parsed as stored. On the 500 MATH-500 golds this rule judges 108 golds unequal to
+themselves (392 of 500 equal), and 51 golds parse to nothing. It misses 12 of 24 planted equivalent pairs:
+`[1,3)`/`[1, 3)`, `(-\infty, 2]`/`(-\infty,2]`, `2\sqrt{3}`/`\sqrt{12}`, `\frac{\sqrt{2}}{2}`/`\frac{1}{\sqrt{2}}`,
+`\frac{\pi}{2}`/`\pi/2`, `(x+1)^2`/`x^2+2x+1`, `(2,3)`/`(2, 3)`, `\{1,2,3\}`/`\{3,2,1\}`, `1,2,3`/`1, 2, 3`,
+`\text{(C)}`/`C`, `2^{10}`/`1024`, `\$36`/`36`. It fails G-GRADER. The amended rule passes G-GRADER: 500 of 500 golds
+equal to themselves, 24 of 24 planted equivalent pairs, 16 of 16 non-equivalent pairs, a derangement rate of 0.006
+against the bound 0.016. Its failing input, the derangement scored as the identity, gives 3 of 500 and fails, as it
+must. A `\boxed{}` wrap of both sides also gives 500 of 500, but judges `45°` unequal to `45^\circ` (23 of 24).
+Paths: `studies/next/n13/offline_gate/evidence/G-GRADER.json`; recount with the 51 empty parses,
+`studies/next/n13/amendments/grader_recount.json` (script `grader_recount.py` beside it).
+
+New text of item 3:
+
+> 3. Score: `math_verify.verify(math_verify.parse(wrap(gold)), math_verify.parse(wrap(extracted)))` with default
+>    configurations, `math-verify` 0.9.0. `wrap(x)` returns x unchanged when x holds a `$` that is not preceded by
+>    `\`, or holds `\boxed`; otherwise it returns `$x$`. The same wrap is applied to the gold and to the extracted
+>    string. An escaped `\$` (a currency sign in some MATH-500 golds) is not a delimiter. Code:
+>    `infra/pg/n13_score.py`, `wrap(x, "dollar_both", side)`, `GRADE_RULE = "dollar_both"`.
+
+### A2. PC-ART (§5 line 566, lines 581–583, §6.3 line 721, §6.4 line 750). Amend: replace the rule.
+
+**Approved by the head, 2026-11-05 13:00 CST.** Code: `infra/aws_pg/jobs/n13_rank.py` stage 5 builds P− from P+ in place (`n13_arms.plant_multistep`) and runs
+the rule on both (`n13_arms.artifact_rule`); `studies/next/n13/scripts/verdict_n13.py` reads `rule_P_plus` and `rule_P_minus`;
+`infra/aws_pg/jobs/n13_dryrun.py` checks the new pass and failing-input fields, and that the verdict returns CANCELLED when rule(P−) is not
+REFUTED.
+
+Evidence. The registered rule is J_round(synthetic, k1) < 0.4. Each redraw adds a uniform value of width one spacing
+to each entry, so a ranking set by the spacing survives the redraws. Lines 582–583 assert the opposite. With a
+neuron-dependent weight scale (log-normal, sd 0.5) the rule fails on the stand-in: J_round(synthetic, k1) = 0.718
+against 0.4. On iid stand-ins it gives 0.234 and 0.388 (`studies/next/n13/offline_gate/evidence/PC-ART_power.json`,
+`N13_OFFLINE_GATE.md` gate table). At 3,072 entries per neuron (closer to the real 12,288), the log-normal stand-in
+gives 0.903 (`studies/next/n13/amendments/pcart_room.json`). Real neuron norms vary, so the registered rule would
+CANCEL H_artifact at R1. It also has no registered failing input ("the real change: reported, not a gate").
+
+The amended control runs the whole H_artifact rule, J_floor and J_round together, on two registered changes of the
+real base. Room check, offline, weight-free, at 4,096 neurons of 3,072 entries
+(`studies/next/n13/amendments/pcart_room.json`, script `pcart_room.py` beside it):
+
+| stand-in | change | J_floor(k1) | J_round(k1) | J_sp(k1) | rule |
+|---|---|---|---|---|---|
+| iid | P+ | 0.000 | 0.342 | 0.065 | SUPPORTED |
+| iid | P− | 1.000 | 1.000 | 0.000 | REFUTED |
+| log-normal neuron scale, sd 0.5 | P+ | 0.000 | 0.903 | 0.783 | SUPPORTED |
+| log-normal neuron scale, sd 0.5 | P− | 1.000 | 1.000 | 0.000 | REFUTED |
+
+New §5 row (replaces line 566):
+
+> | PC-ART: the H_artifact rule on two registered changes of the real base | positive control of the H_artifact
+> instrument | H_artifact verdict | the rule returns SUPPORTED on P+, the synthetic rounding-only change | P−, the
+> same change with 3,523 planted neurons moved 8 bf16 steps on every entry: the rule must return REFUTED |
+
+New construction text (replaces lines 581–583):
+
+> PC-ART construction. **P+**: a synthetic change on the real base weights. Each MLP entry moves one bf16 step,
+> with random sign, with probability 0.3, independent of its neuron (NumPy `default_rng([40, 1, layer, w])`, w = 0,
+> 1, 2 for gate, up, down). **P−**: P+ with 3,523 neurons (k_n at 1%, drawn uniformly over all 352,256 with
+> `default_rng(41)`) replaced: every entry of each planted neuron's gate row, up row and down column moves 8 bf16
+> steps from its base value, with random sign (`default_rng(42)`). J_floor, J_round (20 redraws, seeds 60 to 79)
+> and J_sp are computed on P+ and on P− exactly as on the real change. PC-ART passes when the H_artifact rule
+> returns SUPPORTED on P+ and REFUTED on P−. J_round(P+) is the reference value of J_round on this base; it is
+> printed beside J_round of the real change. A redraw does not scramble a ranking that is set by the spacing,
+> because the redraw width is the spacing itself; J_floor carries the separation of P+ from P−.
+>
+> J_sp(k) = Jaccard(S_k by s, S_k by sp_n), where sp_n² is the sum of sp(w_before)² over the neuron's 12,288
+> entries: a ranking computed from the base weights alone. Reported for the real change and for P+ at all four k.
+> Exploratory; it decides nothing.
+
+New H_artifact block of §6.3 (replaces lines 720–724):
+
+```
+H_artifact (weight-only, k = 1%; reported at all four k):
+    rule(x)       = REFUTED if J_floor(x) >= 0.7 and J_round(x) >= 0.7
+                    SUPPORTED elif J_floor(x) < 0.4 or J_round(x) < 0.4
+                    INDETERMINATE otherwise
+    CANCELLED     if rule(P+) != SUPPORTED or rule(P-) != REFUTED   # PC-ART: the instrument does not separate the two
+    otherwise     rule(the real change)
+```
+
+New §6.4 row (replaces line 750):
+
+> | H_artifact both ways | PC-ART at R1: SUPPORTED on P+ and REFUTED on P−. Offline at 3,072 entries per
+> neuron: SUPPORTED (J_floor 0.000) and REFUTED (J_floor 1.000, J_round 1.000) under iid and under log-normal
+> neuron scale (`studies/next/n13/amendments/pcart_room.json`) |
+
+What H_artifact's verdict means under the amended control.
+
+- **SUPPORTED**: the top-1% set is not kept when the one-step entries are dropped (J_floor < 0.4), or when the
+  sub-floor part of the change is redrawn (J_round < 0.4). P+ shows that the rule gives this on a change made only
+  of one-step entries.
+- **REFUTED**: the top-1% set is carried by entries that moved two or more bf16 steps (J_floor ≥ 0.7), and it is
+  kept under the redraws (J_round ≥ 0.7). P− shows that the rule gives this on a planted multi-step change.
+- **What REFUTED does not show.** It does not show that the ranking is independent of the base weights' scale. On a
+  rounding-only change with neuron-dependent scale, J_round is high (0.718 and 0.903 on the stand-ins above). So
+  J_round ≥ 0.7 alone does not separate a ranking set by the spacing from a real one; J_floor does. J_sp(real) and
+  J_round(P+) are printed beside the verdict, so a reader sees how far the real ranking follows the base weight
+  scale.
+- **CANCELLED**: P+ is not SUPPORTED or P− is not REFUTED. The instrument is defective; no claim about which
+  neurons RL changed is made from J_floor or J_round.
+
+Cost: one more synthetic change and 20 more redraws on the real base at R1, about the cost of the registered P+
+part again (R1 is projected at 75 min in A14). Code after approval: `infra/aws_pg/jobs/n13_rank.py` stage 5 (build
+P−, the rule on both, J_sp), `studies/next/n13/scripts/verdict_n13.py` (the CANCELLED line reads both rule values),
+`infra/aws_pg/jobs/n13_dryrun.py` (the check reads the new pass and failing-input fields), then the offline gate is
+rerun.
+
+### A3. G-KNOWN context length (lines 631–634). Accept as a threat.
+
+The command passes no `--model-args`. olmes then uses `max_length` 2,048 (`oe_eval/default_configs.py` line 9 at
+`5a51f502`). Its vLLM path keeps only the last 2,048 − 1,024 = 1,024 context tokens
+(`oe_eval/models/eleuther_vllm_causallms.py` lines 199–204). The `max_length` behind Table 3 is not public. The
+registered command stays as it is; it is the olmes default. Added after line 634:
+
+> R0 counts the 4-shot contexts longer than 1,024 tokens (`out/r0_known/rescore.json` → `context_tokens.over_1024`).
+> On a G-KNOWN miss with that count above 0, the one relaunch of §6.5 adds
+> `--model-args '{"max_length": 4096}'` and changes nothing else. The tolerance is unchanged.
+
+### A4. DARE kept-count tolerance (line 432). Amend. **Head.**
+
+**Approved by the head, 2026-11-05 13:00 CST.** Code: `infra/pg/n13_arms.build_arm(..., kept_sd=4.0)`; `n13_gen --kept-sd` and `n13_rank --kept-sd`, default 4.
+
+The registered assertion "within 0.1% of P_k" is 2.08 binomial standard deviations at k = 0.1% (P_k = 4,325,376,
+sd 2,078.7). One draw then fails by chance with probability 0.037. The seeds are fixed (30 + j, 130 + j), so a draw
+that fails fails at every relaunch, and `n13_gen` asserts the tolerance before the engine starts
+(`infra/aws_pg/jobs/n13_gen.py` lines 308–309). The arm could then never run. At 0.3%, 1% and 3% the same tolerance
+is 3.6, 6.6 and 11.6 sd. New text (replaces "asserted within 0.1% of P_k" on line 432):
+
+> asserted |K − P_k| ≤ 4·sqrt(P_k·(1 − q_k)), four binomial standard deviations, where K is the realized kept
+> count and P_k = q_k × 4,328,521,728 = k_n × 12,288 the expected one (tolerances 8,315, 14,394, 26,186 and 44,893
+> entries at k = 0.1%, 0.3%, 1%, 3%)
+
+A draw then fails by chance with probability 6.3e-5. A kept rate off by 1% of q_k is still caught at every k (20.8
+sd at k = 0.1%).
+
+### A5. Moved REUSED paths (lines 865–867, 881–883). Amend.
+
+Commit `97085e7d8` moved the files. New paths for the three rows of §9.2:
+
+> | problem hashing | `studies/reproductions/alwayson/code/pg/alwayson_edit.row_sha256` | `problems.json` |
+> | last balanced box | `studies/reproductions/alwayson/code/pg/alwayson_edit.boxed_last` | extraction fallback |
+> | in-job pinned install pattern | `studies/reproductions/alwayson/code/jobs/alwayson_edit.ensure_transformers` | pattern for the vLLM venv install |
+
+New text of lines 881–883:
+
+> The offline gate prints one line per check and `N13_DRYRUN_OK` only when all hold. Its command and its local venv
+> (Python 3.12.12, `math-verify` 0.9.0, NumPy, transformers 5.19.0, no torch) are in
+> `studies/next/07_PICKS/N13_OFFLINE_GATE.md` §"How to rerun".
+
+### A6. Signed zeros in the builder (lines 380, 389–391). Amend.
+
+New text of lines 389–391:
+
+> For c = 1 arms the builder copies the after tensor's bits where M = 1 and the before tensor's bits where M = 0.
+> Wherever M = 1 and Δ ≠ 0 it asserts that the formula above gives the same bits. The formula alone maps a pair of
+> zeros of opposite sign (Δ = 0) to +0, so `id` would not be bitwise RL. R1 counts these signed-zero swaps per family
+> (`weight_stats.json`). For c ≠ 1 the formula is applied where M = 1 and Δ ≠ 0, and the before bits are kept
+> elsewhere.
+
+### A7. PC-RANK failing input (line 565). Amend.
+
+New failing-input cell of line 565:
+
+> each planted neuron n's factor f_n applied to row (n mod 4,096) of the `down_proj` change only, gate and up rows
+> left as they are: recovery ≤ 0.05 (chance at the real ratios: 4,523 / 352,256 = 0.013)
+
+The stand-in at the real ratios gives recovery 1.0 on the registered input and 0.0 on this one
+(`studies/next/n13/offline_gate/evidence/PC-RANK_real_ratio.json`).
+
+### A8. Random-number conventions (lines 428–430, 581). Amend.
+
+New text of lines 428–430:
+
+> **Seeds of the draws** (NumPy `default_rng`): neuron sets draw from `default_rng(seed)` over the whole tail;
+> DARE masks draw one stream per tensor, `default_rng([seed, layer, w])` with w = 0, 1, 2 for gate, up, down, so a
+> mask does not depend on the order in which tensors are visited. Seeds: rndE 10 + j, rndT 20 + j, DARE 30 + j,
+> rnd0 50, second draws rndT 120 + j and DARE 130 + j, with j = 0, 1, 2, 3 for k = 0.1%, 0.3%, 1%, 3%. Planted
+> control 40. Sub-floor redraws 60 to 79, one stream per tensor, `default_rng([seed, layer, w])`. PC-ART: P+
+> `default_rng([40, 1, layer, w])`; P− neurons `default_rng(41)`, signs `default_rng(42)` (A2).
+
+### A9. MATH-500 is not an LFS file (lines 535–536). Amend.
+
+New text:
+
+> Every downloaded weight file's sha256 is checked against the HF tree API's LFS oid at the pinned commit. MATH-500
+> `test.jsonl` is not an LFS file; its git blob sha1 is checked against the tree oid (`2376b9a1…`). GSM8K's parquet
+> is checked by its LFS sha256. A mismatch stops the job.
+
+### A10. An empty `Answer:` line (lines 334–336). Amend. **Head.**
+
+**Approved by the head, 2026-11-05 13:00 CST.** Code: `infra/pg/n13_score.extract`; the planted answer `Answer:` (empty), then `\boxed{5}`, is in the offline gate's
+scoring check (`FAB` row 12, counted from 0; scored 1 in mode `boxed`).
+
+As written, an `Answer:` line with nothing after it gives an empty extraction, scored wrong, and the boxed fallback
+is skipped. The prompt asks for the answer "on its own line after "Answer:"", so a model may write `Answer:` and put
+the answer below it. Skipping such lines and falling back to the last box applies to every arm the same way. The 40
+smoke answers of R0 are counted for this pattern before freeze 1 (`N13_OFFLINE_GATE.md`, R0 record). New text of
+item 2:
+
+> 2. Extraction mode `answer_line`: the text after `Answer:` on the last line that begins with `Answer:` (leading
+>    spaces allowed) and has a non-empty remainder after stripping, up to the end of that line. An `Answer:` line
+>    with nothing after it is skipped. If no line qualifies, mode `boxed`: `boxed_last(text)`. If none, mode `none`
+>    (scored wrong).
+
+Code after approval: `infra/pg/n13_score.extract` records a hit only when `raw.strip()` is non-empty; one planted
+answer (`Answer:` empty, then `\boxed{5}`) is added to the offline gate's scoring check.
+
+### A11. GSM8K labels (lines 726–729). Amend.
+
+Added after line 729:
+
+```
+    UNDEFINED    opposite sign, CI includes 0        # no claim either way
+```
+
+### A12. G-HASH failing input for `zero` (lines 567, 614). Amend.
+
+New failing-input cells of lines 567 and 614:
+
+> `id` with neuron (0, 0) reverted to the base, and `zero` with neuron (0, 0) taken from RL: each a hash mismatch
+
+### A13. G-TEMPLATE in the cancel list (line 686). Amend.
+
+New line 686:
+
+```
+for gate in [G-GRADER, G-INIT, G-PARTITION, PC-RANK, G-KNOWN, G-TEMPLATE, G-HASH, G-MASK, G-COMPLETE]:
+```
+
+### A14. R1's time and where it runs (lines 931–933, 1001). Amend. **Head.**
+
+**Approved by the head, 2026-11-05 13:00 CST.**
+
+The S2 row's 3.8 and 5.0 GPU-h less the R0 launch's 2.52 and 3.58 leave 1.25 GPU-h for R1 at either throughput, so
+R1 is projected at 75 min. A laptop timing of one 11,008 × 4,096 tensor gives about 50 min of compute. R1 is not in
+the R0 launch (`s2setup-01` holds setup, R0 and the smoke). The code puts it first in the S3 launch. New text after
+line 933:
+
+> R1 runs at the start of the S3 launch: `setup --models base,rl,stage2`, then `r1_rank --delete-stage2`, then the
+> four gate arms. A failure of G-INIT, G-PARTITION or PC-RANK stops that launch before any gate arm. R1 is projected
+> at 75 min (1.25 GPU-h).
+
+New S2 and S3 rows of the §9.7 table (replace line 1001 and the S3 row; totals unchanged at 25.5 and 37.5):
+
+> | R0 launch: setup, R0, smoke | 1 instance; R0 (one olmes load), 2 smoke loads | 20,000 R0 generations; 40 smoke | 5.0 M (R0); smoke small | 2.52 | 3.58 |
+> | S3: setup, R1, gate | 4 loads | 2,000 MATH-500 + 5,276 GSM8K | 5.0 M + 5.0 M | 5.37 | 7.45 |
+
+The figures are from `n13_plan.project_total` (`studies/next/n13/offline_gate/evidence/manifests_and_budget.json`)
+and are replaced by the projection from the measured smoke (R0 record).
+
+### A15. Facts for §0.2 and §0.3 item 9 (lines 84, 87, 92, 525). Amend (facts).
+
+Read 2026-11-05 through the HF API (`studies/next/n13/offline_gate/evidence/hf_fetched.json`,
+`rl31_main_vs_steps.json`, `G-PARTITION_offline.json`):
+
+> - 3.1 `main` (`364820b0…`) shard LFS oids: `c2cc7984cd63…`, `bc03dcc0a929…`, `cad83510bc38…`. They equal those of
+>   branch `step_2800` and of no other `step_*` branch. So 3.1 `main` is `step_2800`.
+> - The 3.1 `config.json` equals the base's in every shape field. It differs in `transformers_version` (4.57.1
+>   against 4.57.0) and `use_cache` (false against true).
+> - The 3.1 `tokenizer.json` blob is `5fe172127988…`, the base's blob.
+
+### A16. S-BAND rounding (lines 574, 648–651). Accept.
+
+The exact band is [81.46, 96.74]; the registered [81.5, 96.7] is rounded inward by 0.04 on each side. L' is a
+multiple of 0.2 points (n = 500), and no multiple of 0.2 lies in [81.46, 81.5) or (96.7, 96.74]. Both bands judge
+every reachable L' the same way. No change.
+
+### A17. When C is frozen (lines 324–325 against 665–667). Amend.
+
+New text of lines 324–325 (from "Frozen in"):
+
+> Decided from the 20 RL smoke answers of the R0 launch by the rule above, written into `STATE.md` and the journal,
+> passed to every generation step of the S3 and S4 manifests as `--cap C`, and recorded again in
+> `thresholds.json` at freeze 2. The same C for every arm and both benchmarks.
+
+### A18. The registered olmes vLLM command cannot run (lines 612, 630–634; §0.3 item 1). Decided: option (b). **Head.**
+
+Found at R0 attempt `s2setup-05` (`infra/aws_pg/operations/2026-11-05_next_n13_r0.md` incident 7;
+`studies/next/n13/r0/s2setup-05/r0_known/metrics.json` → `olmes_returncode` 1). Two defects of olmes `5a51f502` on its
+own pins (vllm 0.11.0, lm_eval 0.4.3):
+
+1. Observed. olmes passes its default `trust_remote_code` None to vLLM (no olmes model config names
+   `allenai/Olmo-3-1025-7B`). vLLM 0.11.0's `ModelConfig` declares `trust_remote_code: bool = False` in a pydantic
+   dataclass and rejects None (`ValidationError`, olmes exit 1).
+2. Read from source, not yet observed. lm_eval 0.4.3 calls `LLM.generate(prompt_token_ids=requests, ...)`
+   (`lm_eval/models/vllm_causallms.py` lines 252, 268, 275 of the PyPI wheel). vLLM 0.11.0's `LLM.generate` has no
+   `prompt_token_ids` parameter (`vllm/entrypoints/llm.py` line 335 at `v0.11.0`). Generation would raise `TypeError`.
+
+§0.3 item 1 registers a branch for this: "if vLLM 0.11.0 cannot load the base, R0 runs the same task with olmes
+`--model-type hf`; the tolerance is unchanged and the artifact names the engine." The choice:
+
+| option | what changes | R0 cost (estimate, not measured) | status |
+|---|---|---|---|
+| (a) the registered branch | `--model-type hf` in the `r0_known` args; olmes' HF path, batch 16 (`oe_eval/launch.py` line 339) | about 5 to 9 GPU-h for 20,000 samples: a batch decodes until its longest sample stops, at about 50 ms per step on one L40S. Above the R0 launch's `--budget-min 280`, so it needs a larger budget, and the N13 total rises by the same amount | registered |
+| (b) an engine amendment | vLLM 0.11.0 and lm_eval 0.4.3 kept. olmes gets `--model-args '{"trust_remote_code": false}'` (False is what None means for a model with no remote code). A compatibility wrapper maps lm_eval's `generate(prompt_token_ids=ids)` to `generate([TokensPrompt(prompt_token_ids=x) for x in ids])`, the conversion vLLM itself made for that argument through v0.10.1 (`LLM._convert_v1_inputs`, `vllm/entrypoints/llm.py` line 1589 at `v0.10.1`; removed at `v0.10.2`). Same model, task, prompts, sampling and scorer | about 0.5 to 1 GPU-h for R0, plus setup and the smoke as registered | not registered; needs this amendment |
+
+The executor's recommendation is (b), because (a) costs more than the whole registered R0 launch for the same number.
+The tolerance (1.6 points) and the read (`primary_score`) are unchanged under either option. Under either, the artifact
+names the engine and the change. A third defect of the same kind on either path would stop R0 again.
+
+**Decision: option (b). Approved by the head, 2026-11-05 13:00 CST, under five conditions.** What was done:
+
+1. **Engine and shim.** `trust_remote_code` goes to vLLM through olmes' own `--model-args` as false. No olmes or lm_eval file
+   is edited. The new G-KNOWN command (replaces lines 631–633):
+
+   > ```
+   > olmes --model allenai/Olmo-3-1025-7B --revision a81bae42db3975be1671e27b9c9a56da1a9f980f --model-type vllm \
+   >       --model-args '{"trust_remote_code": false}' --task minerva_math::olmes:n4:v2 --gpus 1 --output-dir out/r0_known/olmes
+   > ```
+
+   The compatibility shim is `infra/aws_pg/jobs/n13_olmes_shim/sitecustomize.py` (2,103 bytes, sha256
+   `f39d888a3c4e688464cc6df26dd17bc42d46d00008dc25a5e17bd4011415d148`). `n13_known` puts its directory first on PYTHONPATH and
+   sets `N13_VLLM_SHIM_LOG` only for the olmes subprocess. Python imports `sitecustomize` at start-up, so each olmes process
+   imports vllm and replaces `LLM.generate` by a wrapper. The wrapper turns `generate(prompt_token_ids=ids, ...)` into
+   `generate([TokensPrompt(prompt_token_ids=x) for x in ids], ...)` and passes every other argument through unchanged; a call
+   without `prompt_token_ids` is not touched. It prints one line when installed and logs one line per converted call.
+   `out/r0_known/metrics.json` holds `engine` (vllm 0.11.0, lm_eval 0.4.3, olmes `5a51f502…`, the model args, the shim path and
+   sha256) and `shim.calls`, the number of converted calls, for the path check and for the full run. A directory first on
+   PYTHONPATH comes before the standard library on `sys.path`, so a system `sitecustomize`, if the AMI's Python has one, does not
+   shadow this one.
+   **2026-11-05, A19 revision:** the shim now writes its log line after vLLM returns and adds the call's wall times and output
+   tokens. The conversion is unchanged. The file is 2,738 bytes, sha256
+   `1f6ccee39a8b916dec2ce0f3b950903bc5acad049a55e2f157e3b8c5596526d6` (A19 §"Revision, 2026-11-05", item 2). Attempts up to
+   `s2setup-06` ran the `f39d888a…` file.
+2. **Offline gate.** A fake LLM class whose `generate` accepts only vLLM 0.11.0's signature: with the shim, a two-prompt call
+   `generate(prompt_token_ids=[[100257, 5, 6], [7]], sampling_params=sp, use_tqdm=False)` reaches it as two `TokensPrompt`s, with
+   the same `sp` object and `use_tqdm` false, and one converted call is logged; a call in the new signature is untouched. The
+   registered failing input, the same call without the shim, raises `TypeError` ("unexpected keyword argument
+   'prompt_token_ids'"). `N13_DRYRUN_OK`, 79 of 79 (`N13_OFFLINE_GATE.md` §"Offline gate rerun, 2026-11-05, A2 A4 A10 A18").
+3. **Path check before the full task.** The `r0_known` step first runs the same command with `--limit 20` (olmes applies it per
+   subject: 20 problems in each of the 7, 140 in all, 560 generations) into `out/r0_known/olmes_limit20`. It must exit 0 and give 20
+   scored rows per subject; the reader and the rescorer must run on it. It is a path check, not a gate: its score is recorded
+   (`path_check.read`) and not read against 40.0. If it fails, the step stops with exit 4 and the full task does not run. Its
+   failing input in the offline gate (19 rows per subject) stops the step. [A19 second revision, 2026-11-05: `--limit 100`, 100 rows
+   per subject, 2,800 generations, into `out/r0_known/olmes_limit100`; the failing input is 99 rows per subject.]
+4. **The gate is unchanged:** `primary_score` within 1.6 of 40.0; `--budget-min 280`; the 35 GPU-h ceiling covers all of N13,
+   including the 1.222 GPU-h of attempts 1 to 5; the park order as registered.
+5. **One attempt.** If attempt 6 (`results/next_n13/s2setup-06`) fails for any reason, R0 stops and the cause goes to the head;
+   no fix and relaunch.
+
+The A3 relaunch, if it is ever run, puts its `max_length` into the same `--model-args` object as `trust_remote_code`.
+
+### A19. R0 runs at olmes' batch size 1, and its park projection assumed batching (lines 630–634, 996–997, 1016–1022; A18). Amend. **Head.**
+
+Directed by the head on 2026-11-05 (brief to the third N13 executor). Written by the third N13 executor, 2026-11-05. The frozen
+gate is unchanged: `primary_score` within 1.6 of 40.0.
+
+**Found at R0 attempt `s2setup-06`** (`studies/next/07_PICKS/N13_OFFLINE_GATE.md` §"R0 attempt 6"; files copied to
+`studies/next/n13/r0/s2setup-06/`). The A18 path check passed: exit 0, 20 scored rows per subject, primary_score 0.3339 at
+n = 140, derangement 0.0018, identity rescore equal (`r0_known/metrics.json` → `path_check`). But it took 3,120 s for 560
+generations. All 560 lines of `r0_known/shim_calls_limit20.jsonl` read `n_prompts` 1, and every
+`r0_known/olmes_limit20/task-*-metrics.json` reads `compute_config.batch_size` 1. The path check generated 137,386 tokens at
+45.3 tokens per second (`studies/next/n13/r0/s2setup-06/path_check_tokens.json`). At that rate the full task (20,000
+generations) takes about 31 hours. The job's park check had projected 171.67 minutes and did not park
+(`r0_known/metrics.json` → `park`). The full task started; the head terminated the instance.
+
+**Cause, read from source** (quoted lines and file hashes: `studies/next/n13/offline_gate/rerun_batch/sources_batching.txt`):
+
+1. olmes' launcher defines `--batch-size` with default None (`oe_eval/launch.py` line 109 at `5a51f502`).
+   `args_dict.get("batch_size", 16)` (line 339) returns None, because the key exists. `make_cli_command` drops None values
+   (`oe_eval/utils.py` lines 266–267), so `run_eval` gets no `--batch-size` and uses its own default, 1 (`oe_eval/run_eval.py`
+   lines 138–142).
+2. `run_eval` passes the batch size into the model config (`run_eval.py` lines 337, 651) and on to `VLLM_Verbose`
+   (`oe_eval/utilities/model_utils.py` lines 89–101), which passes it to lm_eval's `VLLM` (`oe_eval/models/eleuther_vllm_causallms.py`
+   line 85). lm_eval keeps the string `"auto"` (`lm_eval/models/vllm_causallms.py` lines 97–101 at `v0.4.3`).
+3. olmes' `generate_until_verbose` groups the requests by generation arguments and cuts them into chunks of
+   `int(self.batch_size)`, or of 0 when the batch size is `"auto"` (`eleuther_vllm_causallms.py` lines 152–155). Chunk size 0
+   yields the whole group as one chunk (`lm_eval/models/utils.py` lines 612–621: `len(arr) == 0` never holds after an append).
+   olmes calls `generate_until_verbose` once per subject with all of that subject's requests (`run_eval.py` lines 252–254), and
+   the 4 repeats are 4 separate requests per problem (`oe_eval/tasks/base_task.py` lines 251, 307).
+4. Each chunk is one `_model_generate` call, so one `LLM.generate(prompt_token_ids=chunk, ...)` (`vllm_causallms.py` lines 267–278),
+   which the A18 shim turns into one `LLM.generate([TokensPrompt × n], ...)`. vLLM 0.11.0 adds every prompt of the call to its
+   engine and steps until all finish (`vllm/entrypoints/llm.py` lines 393–401, 1502–1523, 1599–1600 at `v0.11.0`), up to 256
+   sequences at a time on a GPU with less than 70 GiB (`vllm/engine/arg_utils.py` lines 1605, 1617–1624), with prefix caching on
+   by default (lines 1560–1561).
+
+So at batch size 1 every `generate` call holds one prompt and vLLM decodes one sequence at a time. The registered projection
+(§9.7, line 996: 5.0 M tokens at 500 to 800 output tokens per second) assumed batched decoding. The token count was close (the
+path check's mean length gives about 4.64 M tokens, `path_check_tokens.json`); the rate was 11 times lower (45.3 against 500).
+
+**Amendment.**
+
+1. **The batch size.** The G-KNOWN command (replaces A18's command, which replaced lines 631–633):
+
+   > ```
+   > olmes --model allenai/Olmo-3-1025-7B --revision a81bae42db3975be1671e27b9c9a56da1a9f980f --model-type vllm \
+   >       --model-args '{"trust_remote_code": false}' --task minerva_math::olmes:n4:v2 --gpus 1 --batch-size auto \
+   >       --output-dir out/r0_known/olmes
+   > ```
+
+   The path check adds only `--limit 20` [`--limit 100` since the second revision below: 400 prompts per call]. With `"auto"`, each subject is one `generate` call: 80 prompts in the path check, 4 × the
+   subject size in the full task (4,748 for algebra). `"auto"` is chosen over an integer because olmes passes the string through
+   (`launch.py` lines 109, 351; `run_eval.py` line 140, `type=str`), and one call per subject leaves the scheduling to vLLM. A
+   fixed chunk such as 256 would wait for the longest sample of each chunk before the next one starts. The S3 and S4 arm runners do
+   not build an olmes command: `n13_gen.py` submits every request of a step to one vLLM 0.32.0 `LLMEngine` before stepping it
+   (lines 322–324, 345–346). The shim is not changed (sha256 `f39d888a…`); it already accepts a list of token lists. [The revision
+   below changes the shim's log line, not the conversion: sha256 `1f6ccee3…`.]
+2. **What batching does and does not change.** The sampling parameters are built per chunk from the same generation arguments:
+   temperature 0.6, top-p 0.6, `max_tokens` 1,024, stop sequences `Problem:`, a blank line and the EOS text, `logprobs` 1
+   (`eleuther_vllm_causallms.py` lines 186–190, 233, 243–249; `vllm_causallms.py` lines 234–235, 527–540). The context is
+   truncated per request to its last 2,048 − 1,024 = 1,024 tokens, whatever the batch (`truncate_context` defaults to True and the
+   Minerva config does not set it: lines 196, 200–202, 231; `oe_eval/configs/tasks.py` lines 4696–4714). The 4 repeats stay 4
+   requests. What changes: no request carries a seed (the task sets no `generation_seeds`; lm_eval seeds only the engine, 1234,
+   `vllm_causallms.py` line 94), so the individual draws depend on which requests share a step, and batched kernels round
+   differently. The sampled distribution is the same. The batch-1 path-check score (0.3339) is not expected to repeat exactly;
+   it is not a gate.
+3. **The path-check assertion.** The path check now also requires at least one logged shim call with `n_prompts` ≥ 2
+   (`path_check.batched` in `out/r0_known/metrics.json`). If it fails, the step stops with exit 4 before the full task. After a
+   passing path check the step also asserts that the logged prompts equal 7 × 20 × 4 = 560, the projection's denominator (an
+   assertion: the step stops with exit 1). **Registered failing input: batch size 1**, 560 shim calls of one
+   prompt each, as in `s2setup-06`. In the offline gate it stops the step with exit 4. [Second revision below: the path check also
+   stops early, within one poll interval, when its first logged call has one prompt; the end assertion is 7 × 100 × 4 = 2,800.]
+4. **The projection gate.** After the path check passes, and before the full task:
+   projected full-task seconds = (path-check wall seconds / path-check generations) × full-task generations.
+   Full-task generations = 20,000: the test-split sizes of the 7 subjects (algebra 1,187, counting_and_probability 474, geometry
+   479, intermediate_algebra 903, number_theory 540, prealgebra 871, precalculus 546; sum 5,000; line 639, `N13_MATH_TASK.md`
+   lines 131–133, and the Hugging Face datasets-server record banked as
+   `studies/next/n13/offline_gate/rerun_batch/hf_math_test_sizes.json`) times the 4 repeats. The step parks when the projection
+   exceeds 85 % of the minutes left, where minutes left = the allowance (`--allowance-min`, 280) minus the launch's elapsed time
+   (`n13_plan.launch_t0`). A parked step writes `projection` and status `parked` to `out/r0_known/metrics.json`, writes the
+   `PARKED` marker (so the smoke steps park), exits 0 and does not start the full task. **Registered failing input: the
+   `s2setup-06` numbers** (560 generations in 3,120 s; 20,000; allowance 280 min; 42 min elapsed) give 1,857.1 min against
+   0.85 × 238 = 202.3 min and park. A planted batched rate (560 generations in 300 s) gives 178.6 min and goes. The old
+   projection (olmes load 5 min + 5.0 M tokens at `--proj-tok-s`) is removed, with `--proj-tok-s` from the `r0_known` arguments;
+   the R0 manifest `infra/aws_pg/steps/n13_s2setup-01.json` is regenerated from `n13_plan.manifest("s2setup", 1,
+   allowance_min=280)`. [Replaced by the revision of 2026-11-05 below: projected = F + T / r, and elapsed from the job's start on
+   the instance.]
+5. **Unchanged:** the gate (`primary_score` within 1.6 of 40.0) and its failing input and identity pair; the read; the shim
+   [its log line changed in the revision below]; `--budget-min 280`; the 35 GPU-h ceiling; the park order. The §9.7 projector (`n13_plan.project_launch`) is not changed.
+6. **Room to pass, for the head.** The rule scales the path check's fixed costs by 20,000 / 560 = 35.7: the olmes start-up (90 s
+   in `s2setup-06`, `path_check_tokens.json` → `startup_s`), the per-subject set-up, and the per-subject wait for the longest sample
+   at only 80 prompts. At 42 min elapsed the largest path-check wall time that goes is 339.9 s
+   (`rerun_batch/A19_projection.json`). The executor's estimate of a healthy batched path check is about 400 s (an estimate from
+   source and the batch-1 rate, not a measurement; `N13_OFFLINE_GATE.md` §"R0 attempt 6"), against a bound of about 365 s at the
+   24.5 min elapsed that estimate implies. So the rule may park a run whose full task would fit. [The head accepted this; the
+   revision below replaces the rule.]
+   `run_olmes` now records `started_utc`, so the start-up can be read after the run (olmes' `task-000-…-metrics.json` →
+   `current_date`).
+
+Offline gate after the change: `N13_DRYRUN_OK`, 85 of 85 (`studies/next/n13/offline_gate/rerun_batch/checks.json`).
+
+#### Revision, 2026-11-05: the projection from measured throughput, and the elapsed clock. **Head.**
+
+Directed by the head on 2026-11-05 (brief to the fourth N13 executor). Written by the fourth N13 executor. The frozen gate is
+unchanged: `primary_score` within 1.6 of 40.0. Nothing else in A19 changes: `--batch-size auto`, the batched-call assertion and
+its failing input, the 560 assertion, the margin 0.85, the allowance 280 and the park behaviour stay as above.
+
+**Reason.** The first form would have parked a healthy batched run. It multiplied the whole path-check wall time by
+20,000 / 560 = 35.7, so the olmes start-up and the per-subject set-up were scaled as if they recurred per generation. On a planted
+batched path check (500 output tokens per second, F = 132 s, 406.8 s wall, 23.4 min elapsed) the first form projects 242.1 min
+against 218.1 min allowed and parks; the revised form projects 165.8 min and goes (`studies/next/n13/offline_gate/rerun_batch2/
+A19_projection.json` → `batched_500_tok_s`).
+
+1. **The projection** (`n13_known.project`, called from `n13_known.run` after the path check passes):
+   - T = 20,000 × (path-check output tokens / 560): the full task's output tokens at the path check's mean length.
+   - r = path-check output tokens / path-check generation seconds.
+   - F = path-check wall seconds − generation seconds: the olmes start-up and the 7 subjects' set-up and scoring, carried over
+     unchanged.
+   - projected = F + T / r. The step parks when projected > 0.85 × (allowance − elapsed).
+   [Replaced by the second revision below: T is weighted by subject size, and the path check runs at `--limit 100`.]
+
+   Sources. Output tokens and generation seconds: the shim log `out/r0_known/shim_calls_limit20.jsonl`, summed by
+   `n13_known.shim_calls` (`output_tokens`, `generate_s`). Wall seconds: `path_check.elapsed_s` (`n13_known.run_olmes`, the olmes
+   subprocess from start to exit). 560: the logged prompts, asserted equal to 7 × 20 × 4. 20,000: `n13_known.FULL_GENERATIONS`.
+   Elapsed: `n13_plan.launch_t0` (item 3).
+
+   The denominator of r, generation seconds, is the sum over the shim's calls of t_end − t_start: the wall time inside vLLM's own
+   `LLM.generate` (request intake, prefill, decode, detokenization, collecting the outputs). It excludes the olmes start-up, the vLLM
+   engine construction (model load, cache profiling, graph capture), each subject's data loading, prompt building and tokenization,
+   and olmes' scoring and file writes; those are in F. The option chosen is (a) of the brief, the shim's own timer, because it is
+   per call and needs no olmes file timestamps.
+
+   T / r equals 35.7 × generation seconds: the token count cancels. The decision reads generation seconds and F; T and r are
+   recorded in `projection` for the reader. So the one change from the first form is that F is not multiplied by 35.7. T follows
+   the brief's formula, the unweighted mean length; the subject-weighted estimate of `path_check_tokens.py` gives 4.64 M for
+   `s2setup-06` against 4.91 M unweighted.
+
+   r is measured at 80 prompts per call, and each call waits for its longest sample. The full task sends 1,896 to 4,748 prompts per
+   call (4 × the subject size), up to 256 running at once. So r is below the full task's rate and the projection errs toward
+   parking.
+   `n13_known.project` stops (assertion) unless 0 < generation seconds ≤ wall seconds.
+2. **The shim** (`infra/aws_pg/jobs/n13_olmes_shim/sitecustomize.py`) writes one line per converted call after vLLM returns:
+   `n_prompts`, `t_start`, `t_end` and `output_tokens`, the sum of `len(token_ids)` over every completion of every returned
+   `RequestOutput`. vLLM 0.11.0's `LLM.generate` returns `list[RequestOutput]` (`vllm/entrypoints/llm.py` line 344);
+   `RequestOutput.outputs` is a list of `CompletionOutput`, each with `token_ids` (`vllm/outputs.py` lines 22, 42, 79, 109 and 131
+   at `v0.11.0`, fetched raw from GitHub, sha256 `ee60aa7563b7db029c5cc352fcdbd63015575e2d5f898933dba294fb69afd389`). olmes counts
+   each generation's `num_tokens` the same way, `len(completion_output.token_ids)` of `outputs[0]`
+   (`oe_eval/models/eleuther_vllm_causallms.py` lines 253 and 258 at `5a51f502`, sha256 `1f96bb32…`). Quoted lines:
+   `studies/next/n13/offline_gate/rerun_batch2/sources_shim.txt`. The return value is passed back unchanged. The conversion is unchanged. New file: 2,738
+   bytes, sha256 `1f6ccee39a8b916dec2ce0f3b950903bc5acad049a55e2f157e3b8c5596526d6` (was `f39d888a…`).
+3. **The elapsed clock.** `n13_plan.launch_t0` now reads `started_utc` from `out/pipeline_status.json`.
+   `infra/aws_pg/jobs/pipeline.py` takes that time when its process starts (whole seconds, UTC) and writes it at its first write,
+   before any step runs. `run_job.sh` starts the pipeline under `timeout --signal=KILL <budget>s` (line 275), the hard kill. So the
+   marker sits after the kill clock's start by the interpreter's start-up (0.05 s for the pipeline's imports on the laptop; not
+   measured on the instance) and before it by up to 1 s of truncation. The launcher's EventBridge reaper is armed at the launch call
+   plus the budget plus 600 s (`infra/aws_pg/pg.py` `_arm_deadline`); with 69 s from the launch to the setup start in `s2setup-06`
+   it fires about 9 min after the timeout. Before: `launch_t0` read the mtime of `out/steps.json`, which `aws s3 cp` sets to the
+   object's upload time. That was 9.0 min before the launch in `s2setup-06` (upload 19:13:43Z, launch 19:22:44Z) and grows with
+   every launch retry. At `s2setup-06`'s decision point (about 20:32:28Z) the new clock would have read 68.6 to 69.0 min (the
+   pipeline started between the first heartbeat at 19:23:27Z and the setup start at 19:23:53Z) instead of 78.8. The smoke steps'
+   park check (`n13_plan.park_check`) uses the same clock. Outside the pipeline (the offline gate) the step's out-directory mtime
+   is used, as before.
+4. **Registered failing input: the `s2setup-06` path check.** 137,386 output tokens in 3,030 s of generation (45.3 tokens per
+   second), wall 3,120 s, so F = 90 s (`studies/next/n13/r0/s2setup-06/path_check_tokens.json`), allowance 280 min, nothing elapsed:
+   projected 1,805.1 min against 238.0 allowed. It parks. With the brief's figures (T = 4.64 M at 45.3 tokens per second, F 90 s):
+   1,708.5 min. It parks. Nothing elapsed is the most permissive case.
+5. **Planted passing input: a batched rate.** The same tokens at 500 tokens per second, F = 132 s (90 s start-up + 7 × 6 s set-up,
+   the third executor's estimate), elapsed 15.9 min setup + the path-check wall + 0.7 min rescore: projected 165.8 min against
+   218.1. It goes.
+
+| input | wall s | generation s | F s | r tokens/s | elapsed min | projected min | allowed min | revised | first form |
+|---|---|---|---|---|---|---|---|---|---|
+| `s2setup-06` replay | 3,120.0 | 3,030.0 | 90.0 | 45.3 | 0 | 1,805.1 | 238.0 | parks | 1,857.1, parks |
+| `s2setup-06`, the brief's figures (T 4.64 M) | 2,957.8 | 2,867.8 | 90.0 | 45.3 | 0 | 1,708.5 | 238.0 | parks | 1,760.6, parks |
+| planted, 300 tokens/s | 590.0 | 458.0 | 132.0 | 300 | 26.4 | 274.8 | 215.5 | parks | 351.2, parks |
+| planted, 500 tokens/s | 406.8 | 274.8 | 132.0 | 500 | 23.4 | 165.8 | 218.1 | goes | 242.1, parks |
+| planted, 800 tokens/s | 303.7 | 171.7 | 132.0 | 800 | 21.7 | 104.4 | 219.6 | goes | 180.8, goes |
+
+   Source: `studies/next/n13/offline_gate/rerun_batch2/A19_projection.json` (`n13_dryrun.projection_table`). T is 4,906,643
+   tokens in every row but the second.
+6. **Room to pass.** At F = 132 s and 16.6 min of setup and rescore, the largest generation time that goes is 360.7 s, 51.5 s per
+   subject, which is r ≥ 380.9 tokens per second for 137,386 tokens (`A19_projection.json` → `boundary_at_F_132_s`). A path check
+   below about 381 tokens per second parks. The third executor's estimate of a batched path check is about 37 s per subject (an
+   estimate, not a measurement; `N13_OFFLINE_GATE.md` §"R0 attempt 6").
+
+Offline gate after the revision: `N13_DRYRUN_OK`, 87 of 87 (`studies/next/n13/offline_gate/rerun_batch2/checks.json`).
+
+#### Second revision, 2026-11-05: a path check at the engine's concurrency limit, an early stop at batch size 1, and the subject-weighted projection. **Head.**
+
+Directed by the head on 2026-11-05 (brief to the fifth N13 executor). Written by the fifth N13 executor. The frozen gate is
+unchanged: `primary_score` within 1.6 of 40.0. Also unchanged from the revision above: `--batch-size auto`, the margin 0.85, the
+allowance 280, r = output tokens / generation seconds, F = path-check wall − generation seconds, the elapsed clock
+(`started_utc`), the park behaviour, and the shim (sha256 `1f6ccee39a8b916dec2ce0f3b950903bc5acad049a55e2f157e3b8c5596526d6`).
+
+**Reason.** In the revision above, T / r = (20,000 / 560) × generation seconds. The token count cancels. So a batched
+`--limit 20` path check went only if its 7 calls generated for at most about 361 s in all, about 51 s per subject. A call of 80
+prompts does not keep vLLM full. Most of its samples stop after a few hundred tokens. The call then waits for its longest sample
+with few sequences running. So its mean rate is below the full task's rate. The full task's calls hold 1,896 to 4,748 prompts and
+keep the engine at its concurrency limit. The head put the gap at a factor of about two to three (not measured) and put a batched
+80-prompt call at 40 to 60 s per subject (an estimate). At those numbers the gate parks a healthy run about as often as it passes
+one. The pre-check has to measure the quantity the projection needs: the output rate with the engine at its concurrency limit.
+
+1. **The path check runs at `--limit 100`** (`n13_known.PATH_LIMIT`). 100 problems × 4 repeats is one call of 400 prompts per
+   subject, 2,800 generations in all (`n13_known.PATH_PROMPTS`). 400 is above vLLM 0.11.0's limit of 256 running sequences on a
+   GPU with less than 70 GiB (`vllm/engine/arg_utils.py` lines 1605, 1617–1624, quoted in
+   `studies/next/n13/offline_gate/rerun_batch/sources_batching.txt`). The KV cache may bind first: about 50,000 cached tokens on
+   the L40S (§9.1; an estimate, not measured). Either way 400 prompts exceed the limit, so the engine runs at its limit for most of
+   each call and only the end of each call drains. Every subject has at least 474 test problems. The path check must give 100
+   scored rows per subject. Its directory is `out/r0_known/olmes_limit100` and its log `out/r0_known/shim_calls_limit100.jsonl`.
+   The end assertion on the logged prompts is 7 × 100 × 4 = 2,800.
+2. **An early stop at batch size 1** (`n13_known.run_olmes`, `n13_known.first_call`). At 2,800 generations a batch-size-1 path
+   check would run about 4.3 hours at `s2setup-06`'s 5.57 s per generation before the end assertion could fire. So during the
+   path check every poll (`--poll-s`, 60 s on the instance) reads the shim log's first line. If the first logged call has
+   `n_prompts` < 2, the step kills olmes' process group with SIGKILL. For the path check olmes is started in its own session, so the
+   kill reaches olmes' launcher, the `run_eval` it starts through `/bin/sh` and vLLM's engine process. The step then records
+   `path_check.early_stop` (the call, when it was seen, the lag after the call returned) and `path_check.reason`, sets status
+   `failed_path_check` and exits 4. With batching the first line appears when the first subject's 400-prompt call returns. At batch
+   size 1 it appears after the first generation, a few seconds after olmes' start-up (90 s in `s2setup-06`). So a batch-size-1 run
+   stops within about 2.5 min of the path check's start, at most one poll interval after its first call. The end assertion is kept:
+   at least one call with `n_prompts` ≥ 2, then 2,800 prompts. The full run is started as before, in the pipeline's process group.
+   **Registered failing input: batch size 1** (2,800 calls of one prompt; the first has `n_prompts` 1). In the offline gate the
+   first call is seen 0.048 s after it returned (poll interval 0.05 s), the step exits 4 after 0.31 s against at least 28 s
+   unstopped, and the log stops growing at 4 lines, so the child process died too (`rerun_batch3/A19_batch1_early.json`). A second
+   failing input exercises the kept end assertion: a batch-size-1 run that exits before any poll sees its log fails at the end
+   (exit 4, no early stop; `rerun_batch3/A19_batch1_end.json`).
+3. **The subject-weighted projection** (`n13_known.project`). The path check takes 100 problems from each subject. The full task
+   weights the subjects by size. The shim logs one call per subject, in olmes' task order. That order is the suite's: algebra,
+   counting_and_probability, geometry, intermediate_algebra, number_theory, prealgebra, precalculus. In `s2setup-06` the files
+   task-000 to task-006 began in this order (`studies/next/n13/r0/s2setup-06/path_check_tokens.json` → `began_utc`). `project`
+   asserts exactly 7 calls (else the step stops, exit 1) and maps call i to subject i. For subject s, tokens_s and n_s are its
+   call's output tokens and prompts.
+   - T = Σ_s 4 × size_s × tokens_s / n_s: the full task's output tokens at each subject's own mean length.
+   - r = Σ_s tokens_s / Σ_s generation seconds_s.
+   - F = path-check wall seconds − Σ_s generation seconds_s.
+   - projected = F + T / r. The step parks when projected > 0.85 × (allowance − elapsed).
+   `projection.per_subject` records each subject's `n_prompts`, `output_tokens`, `generate_s`, `mean_tokens` and `T_s`. On
+   `s2setup-06`'s lengths the weighted T is 4,643,970 tokens and the unweighted T 4,906,643 (5.4 % lower). The largest subject,
+   algebra (1,187 problems), has the shortest samples (138.4 tokens on average). The longest, precalculus (394.9), has 546 problems.
+4. **Registered failing input of the projection: the `s2setup-06` path check.** Its 560 one-prompt calls are summed into one call
+   per subject: the subject's tokens, 80 prompts, and its generation phase as the call's seconds (`path_check_tokens.json`). T is
+   4,643,969.85 tokens, equal to `path_check_tokens.py`'s own full-task estimate. r is 45.3 tokens per second and F 90 s. With
+   nothing elapsed it projects 1,708.5 min against 238.0 allowed. It parks.
+5. **Planted inputs at `--limit 100`.** 400 prompts per subject at `s2setup-06`'s per-subject mean lengths, 686,930 output tokens
+   in all; F = 132 s (90 s start-up + 7 × 6 s set-up, the third executor's estimate); elapsed = 15.9 min setup (`s2setup-06`) +
+   the path-check wall + 3.5 min rescore (`s2setup-06`'s 0.7 min for 140 documents, times 5 for 700; an estimate).
+
+| input | wall s | generation s | r tokens/s | elapsed min | projected min | allowed min | decision | unweighted T (revision above) |
+|---|---|---|---|---|---|---|---|---|
+| `s2setup-06`, one call per subject | 3,120.0 | 3,030.0 | 45.3 | 0 | 1,708.5 | 238.0 | parks | 1,805.1, parks |
+| planted, 300 tokens/s | 2,421.8 | 2,289.8 | 300 | 59.8 | 260.2 | 187.2 | parks | 274.8, parks |
+| planted, 500 tokens/s | 1,505.9 | 1,373.9 | 500 | 44.5 | 157.0 | 200.2 | goes | 165.8, goes |
+| planted, 1,000 tokens/s | 818.9 | 686.9 | 1,000 | 33.0 | 79.6 | 209.9 | goes | 84.0, goes |
+
+   Source: `studies/next/n13/offline_gate/rerun_batch3/A19_projection.json` (`n13_dryrun.projection_table`). At these planted
+   inputs the slowest rate that goes is 400.7 tokens per second (`boundary_at_F_132_s`). With the path check at the engine's limit,
+   r measures the full task's rate except for the drain at the end of each call. So the boundary sits near the rate at which the
+   full task stops fitting: at 400.7 tokens per second the decision comes at 50.2 min elapsed with 195.4 min projected, which leaves
+   about 34 min of the 280 for the full rescore and the smoke.
+6. **The larger path check's time** (an estimate from `s2setup-06`'s lengths, not a measurement). Its generation takes 686,930
+   tokens / r: 38.2 min at 300, 22.9 min at 500, 11.4 min at 1,000 and 8.8 min at 1,300 tokens per second. The 80-prompt check
+   was estimated at 40 to 60 s per subject, 4.7 to 7.0 min. The difference, about 2 to 18 min at 1,300 to 500 tokens per second,
+   plus about 2.8 more min of rescore, counts in the elapsed time, so the projection accounts for it. GPU-hours and cost are in
+   `infra/aws_pg/operations/2026-11-05_next_n13_r0.md`.
+7. **What the offline gate cannot show.** That olmes really runs the subjects in suite order on the instance (read from
+   `s2setup-06`, not checked inside the step), and how fast a 400-prompt call runs. The path check writes both into
+   `out/r0_known/metrics.json` → `projection.per_subject` before the full task. Each subject's `output_tokens` can be checked after
+   the run against the sum of `num_tokens` in that subject's `olmes_limit100/task-*-predictions.jsonl`.
+
+The R0 manifest `infra/aws_pg/steps/n13_s2setup-01.json` is unchanged: the path check's limit lives in `n13_known.PATH_LIMIT`, not in
+the step arguments, and the file equals `n13_plan.manifest("s2setup", 1, allowance_min=280)`. Offline gate after the second
+revision: `N13_DRYRUN_OK`, 89 of 89 (`studies/next/n13/offline_gate/rerun_batch3/checks.json`).
+
+### A20. The per-block weight-change profile in R1 (§9.4 S2 step 3; R1's outputs). Add; informational. **Head.**
+
+Decided by the head on 2026-11-05 after reading Fel et al. 2026 ("Shaping & Monitoring Models through their Internal
+Representations", Goodfire preprint), summarized in `studies/next/12_SHAPING_NOTE.md` §4 item 2 (commit `52ade986b`, on branches
+`clean-neurons` and `m1x`, not on `n13`). Written by the sixth N13 executor, 2026-11-05.
+
+**Reason.** In that preprint, five consecutive OLMo-3-7B blocks copied from one DPO run into another recovered most of a behaviour
+difference, and they were the blocks whose weights differed most between the runs (pp. 60–61, as read in the note). Whether the
+RL-Zero-Math change has a block-level peak or is flat informs a later decision on block-window arms (note §4 item 7). R1 already
+reads every tensor, so the profile costs no GPU run.
+
+**What R1 now writes.** `n13_arms.weight_stats` keeps, per tensor, the sum of squared change and the sum of squared before-weights
+(float64), and `n13_arms.block_profile` groups them. For each block l in 0–31: `attn[l]` = ‖θ_RL − θ_base‖ / ‖θ_base‖ over the q, k, v
+and o projections (the Frobenius norm over the four tensors), `mlp[l]` the same over gate, up and down. `embed` and `lm_head` are the
+same quantity for `model.embed_tokens.weight` and `lm_head.weight`. The norm weights (q_norm, k_norm, the two block layer norms, the
+final norm) are in no group. `n13_rank` writes the result as `block_profile` into `out/r1_rank/metrics.json` and `sets.json` (and,
+through the weight statistics, `weight_stats.json`), with the sums for a recount (`attn_sq`, `mlp_sq`, `embed_sq`, `lm_head_sq`, each
+`delta` and `before`).
+
+**No rule reads it.** It is not a gate. It has no threshold and changes no arm, set, cap or verdict.
+
+**Offline gate** (`studies/next/n13/offline_gate/rerun_a20/A20_block_profile.json`). On the 4-block stand-in, R1's profile is equal in
+`metrics.json` and `sets.json` and equals a separate float64 recount from the snapshots (largest relative difference 0.0). Planted
+input: block 2's attention and MLP tensors scaled by 2 (exact in bf16) give `attn[2]` = `mlp[2]` = 1.0 and 0 at every other block, the
+embedding and the head (largest error 0.0). Identity pair: base against itself gives 0 everywhere, so the planted expectation fails on
+it.
+
+**Cost.** One more float64 sum of squares over each base tensor in each `weight_stats` call (three calls in R1: the real change, P+
+and P−). Not timed.
+
+### A21. The n13 engine stops at start-up in FlashInfer's sampling JIT (§2.3; §9.2; found at the smoke of R0 attempt 7). Amend. **Head.**
+
+Directed by the head on 2026-11-05 (message of 00:26Z on 2026-11-06). Written by the sixth N13 executor. No gate, threshold, prompt,
+sampling field or cap changes.
+
+**Found at `s2setup-07`, step `smoke_base`**, the first start of the n13 venv's vLLM 0.32.0 on an instance (the earlier attempts
+stopped before it). The engine core died during start-up with `RuntimeError: Could not find nvcc and default
+cuda_home='/usr/local/cuda' doesn't exist`, raised by `flashinfer/jit/cpp_ext.py` `get_cuda_path` while building FlashInfer's sampling
+module (`gen_sampling_module().build_and_load()`). `n13_gen` exited 1 at 00:23:41Z and the pipeline stopped before `smoke_rl`. The
+step wrote only `base/build.json` and `base/math500/metrics.json` (status `running`, `template.pass` true). The log lines are banked:
+`studies/next/n13/r0/s2setup-07/smoke_base/job_log_lines_11883-12185.txt` (job.log copied once after the job ended, sha256
+`46db440f…`). The olmes venv's vLLM 0.11.0 ran R0 on the same instance. The AMI has no CUDA toolkit (no `nvcc`, no `/usr/local/cuda`;
+attempt 1 found no `Python.h`).
+
+**Cause, read from source.** vLLM at tag `v0.32.0` and flashinfer-python 0.7.0.post1 (the venv's versions,
+`studies/next/n13/r0/s2setup-07/setup/pip_freeze_n13.txt`). Every quoted line, with each file's sha256:
+`studies/next/n13/offline_gate/rerun_a20/sources_a21.txt`. The fetched files match the traceback at every line it names.
+
+1. The engine ran the V2 model runner (job.log: "Using V2 Model Runner"). Its sampler sets
+   `use_flashinfer = not return_sampling_mask and flashinfer_sampler_supported()` (`vllm/v1/worker/gpu/sample/sampler.py` lines 88–90).
+2. `flashinfer_sampler_supported` returns True on CUDA when `VLLM_USE_FLASHINFER_SAMPLER` is not 0, the compute capability is
+   supported, the GPU has more than 16 SMs, and FlashInfer's `check_cuda_arch` passes (`vllm/v1/sample/ops/topk_topp_sampler.py`
+   lines 93–125). It does not ask whether `nvcc` exists. vLLM's own `has_flashinfer()` does ask (`vllm/utils/flashinfer.py` lines
+   87–105), and it returned False on the instance: job.log shows its warning (line 99), "FlashInfer kernels are disabled:
+   flashinfer-cubin is not installed and nvcc ... is missing". The sampler does not consult it. The log then shows "Using FlashInfer for
+   top-p & top-k sampling" (`topk_topp_sampler.py` line 124).
+3. Start-up warms the sampler with `SamplingParams.for_sampler_warmup()` (`vllm/v1/worker/gpu/warmup.py` lines 324 and 381;
+   `vllm/sampling_params.py` lines 1474–1490: top-p 0.9, top-k 50, no seed). With top-k or top-p set and no seed, the fused sampler is
+   eligible (`sampler.py` lines 307–315), so `_sample_random` calls `flashinfer_sample` (lines 337–341). FlashInfer then JIT-compiles its
+   sampling module, and with no CUDA toolkit `get_cuda_path` raises.
+
+**The head's three questions.**
+
+- (a) **`VLLM_USE_FLASHINFER_SAMPLER=0` avoids the call.** `vllm/envs.py` lines 878–882 parse it to False, and
+  `flashinfer_sampler_supported` returns False at `topk_topp_sampler.py` lines 95–100. That is before the JIT check and before the raise
+  at lines 126–130, which fires only when the variable is set and FlashInfer is unavailable, and is not reached at 0. With
+  `use_flashinfer` False, `_sample_random` takes `apply_top_k_top_p` (Triton when available, lines 460–470) and `gumbel_sample`
+  (`sampler.py` lines 344–355). No other file of `vllm/v1/worker/gpu/sample/` (19 files) and not `vllm/v1/worker/gpu/warmup.py` calls
+  FlashInfer. **It changes no n13 draw.** Every n13 request carries a seed (`n13_score.SEED_BASE[set] + index`). Any request with an
+  explicit seed makes the fused sampler ineligible (`sampler.py` lines 307–312), so the n13 requests take `apply_top_k_top_p` and
+  `gumbel_sample` with or without the variable. The variable changes only the kernel that samples the warmup's unseeded requests.
+- (b) **Attention.** On an L40S (SM 8.9), for a model without MLA, vLLM's priority list is FLASH_ATTN, FLASHINFER, TRITON_ATTN,
+  FLEX_ATTENTION, TURBOQUANT (`vllm/platforms/cuda.py` lines 168–179). On the instance it chose FLASH_ATTN with FlashAttention version
+  2 (job.log), and start-up then passed model load, torch.compile, CUDA-graph capture and KV-cache profiling. So this backend needed no
+  JIT there. vLLM 0.32.0 has no `VLLM_ATTENTION_BACKEND` variable (not in `vllm/envs.py`). The backend is pinned by the engine argument
+  `attention_backend` (`vllm/engine/arg_utils.py` line 791; lines 2686–2695 move it into `attention_config.backend`). A pinned
+  backend that is not valid raises `ValueError` (`cuda.py` lines 428–444) instead of falling down the list to FLASHINFER, which would
+  JIT-compile. `n13_gen` now pins `attention_backend="FLASH_ATTN"`: the same backend as the default, now fail-loud.
+- (c) **Other FlashInfer entries on `n13_gen`'s path.** Every start-up stage before the sampler warmup ran on the instance (job.log
+  lines 11884–11937): model load, torch.compile, CUDA graphs, a KV cache of 87,790 tokens at `max_model_len` 18,432 (= 2,048 +
+  16,384), and vLLM's "JIT kernel warmup finished in 0.00s". After the sampler warmup come the warmup's decode steps and the loop.
+  These use the same sampler and attention backend. Sampling at temperature 0.6, top-p 0.95, top-k off, with seeds, is the Triton path
+  of (a). `n13_gen` sets no stop strings, only `stop_token_ids` (`n13_gen.SAMPLING`; `NEUTRAL` asserts `stop` is None or empty).
+  The cap of 16,384 sets only `max_tokens` and `max_model_len`. The logprob code (`sample/logprob.py`) calls no FlashInfer. What is
+  not shown offline: the remaining warmup steps and the loop on the instance. The smoke (attempt 8) shows them.
+
+Also recorded, not changed: vLLM 0.32.0 serves `Olmo3ForCausalLM` only through its Transformers modeling backend
+(`vllm/model_executor/models/registry.py` line 724, in `_TRANSFORMERS_SUPPORTED_MODELS`; job.log: "Using Transformers modeling
+backend"). Every S3 and S4 arm runs on this engine path.
+
+**Amendment (code, `infra/aws_pg/jobs/n13_gen.py`).**
+
+1. `ENGINE_ENV = {"VLLM_USE_FLASHINFER_SAMPLER": "0"}`. `child_env` puts it into the `--inner` child's environment, with the venv
+   first on PATH as before. `main` starts the child with it, and vLLM's engine-core process inherits it.
+2. `VllmEngine` asserts that `os.environ` holds `ENGINE_ENV` before it imports vllm. It passes `attention_backend="FLASH_ATTN"`
+   (`ATTENTION_BACKEND`) to `EngineArgs`. It records `env`, `attention_backend` and `amendment` in the `engine` block of every
+   generation step's `metrics.json`, beside the engine arguments.
+
+**Registered failing input:** the engine start without the variable, which raises "Could not find nvcc" on the instance
+(`s2setup-07`). It cannot run on the laptop (no vLLM, no GPU). So the offline gate checks the environment only. `child_env` sets the
+variable and keeps PATH and every other variable. `main` uses `child_env`. `VllmEngine` stops on the A21 assertion when the variable is
+unset or 1. At 0 it passes the assertion and reaches the vllm import, which fails on the laptop because vLLM is absent
+(`studies/next/n13/offline_gate/rerun_a20/A21_engine_env.json`). The first run of the fix is the smoke of attempt 8.
+
+**Alternative, not taken.** Install FlashInfer's precompiled kernels instead: vLLM looks for `flashinfer-cubin`
+(`vllm/utils/flashinfer.py` lines 76–84) and names `flashinfer-jit-cache`, published for CUDA 12.9 and later (lines 115–121); both must
+match flashinfer-python 0.7.0.post1. The source shows the variable is enough, and it adds no package.
+
+**Attempt 8** (`results/next_n13/s2smoke-08`): `n13_plan.manifest("s2smoke", 8, allowance_min=90)`, written to
+`infra/aws_pg/steps/n13_s2smoke-08.json`: setup without the olmes venv, then `smoke_base` and `smoke_rl`. R0 is banked and is not
+rerun.
+
+Offline gate after A20 and A21: `N13_DRYRUN_OK`, 93 of 93 (89 before, 2 new for A20, 2 new for A21; the manifest check now also parses
+the `s2smoke` manifest), `studies/next/n13/offline_gate/rerun_a20/checks.json`.
+
+### A22. The smoke measures a latency-bound rate (§9.4 S2 step 4; §9.7; found before attempt 8). Amend. **Head.**
+
+Directed by the head on 2026-11-05 at 18:50 CST (brief to the seventh N13 executor). Written by the seventh N13 executor,
+2026-11-06. No gate, threshold, prompt, sampling field or cap rule changes.
+
+**Reason** (the sixth executor's finding; the head agrees). A smoke of 20 requests runs the engine far below its concurrency limit
+and then waits for the longest answer. A gate arm sends 1,819 requests at once. A projection from the 20-request rate would
+overstate S3 and S4 by several times and park arms wrongly. R0 had the same defect; A19 fixed it by measuring at the engine's limit.
+
+1. **The smoke runs MATH-500 problems 0:300** for `base` and for `rl`: seed set A, per-problem seeds unchanged (`n13_score.SEED_BASE["A"]
+   + index`), cap 16,384. So 300 requests are in the engine at once. The reading of §9.4 is unchanged: 10 answers per model, read in
+   full. The rule for C (§2.3, A17) reads "the 20 RL smoke answers". It is applied to problems 0–19, the registered 20, unchanged. The
+   count over all 300 is recorded beside it and decides nothing.
+2. **The engine-step log** (`n13_gen.StepLog`). At every engine step, `n13_gen` logs the step's wall time, the number of running
+   sequences, the number of unfinished requests and the output tokens the step produced. A step's wall time runs from the end of the
+   previous `step()` call to the end of this one, so the step times sum to the generation's wall time. Running sequences are the
+   requests that received new tokens in the step. vLLM 0.32.0's default output kind is cumulative, so `step()` returns every request
+   with new tokens (`vllm/v1/engine/output_processor.py` lines 307–323, 440–441); vLLM's own running count also counts requests in
+   prefill. Unfinished requests are the output processor's count (lines 526–527). The file is `<out>/steps.jsonl`, **aggregated per
+   10 steps**: one line per step would pass 1 MB in a gate arm (about 10^5 steps). Each line holds the block's first step, step count,
+   end time, wall seconds, tokens, [min, max] running and unfinished, and two sums that keep the rates exact: over the steps with at
+   least 128 running (`full`) and over the steps with requests waiting, unfinished > running (`wait`), each as [seconds, tokens, end
+   time of the last such step]. Each line is flushed when written, so a step killed by the budget leaves its log on S3.
+3. **The throughput record** (`throughput.json` for the smoke; `metrics.json` → `throughput` in every arm), from the log by
+   `n13_plan.step_rates`:
+   - r_full = output tokens of the steps with at least 128 running / the wall seconds of those steps;
+   - r_all = all output tokens / the generation's wall seconds;
+   - tail_s = the wall seconds from the end of the last step with at least 128 running to the end of generation;
+   - load_s = engine construction plus weight load (`VllmEngine(...)`), also written into `metrics.json` → `engine.load_s` before the
+     first request;
+   - the mean, median and maximum output length (`n_new`), the count at the cap, and the mean output tokens per answer with each
+     answer clipped at 8,192 and at 16,384 (for the projection at either C);
+   - informational, decides nothing: r_wait and tail_wait_s, the same quantities over the steps with requests waiting; the
+     time-weighted mean running count.
+   The engine block also records `max_num_seqs`, `max_num_batched_tokens` and `num_gpu_blocks` as vLLM resolved them.
+4. **The projection** (`python -m infra.pg.n13_plan`, `n13_plan.project_smoke`; the command in `STATE.md`). For each smoke m:
+   r_m = its r_full; L_m = its mean output tokens per MATH-500 answer at C; F_m = load_s + tail_s, seconds per engine load. It first
+   recounts each `steps.jsonl` and asserts that the recount equals `throughput.json` and that the log's tokens equal the answers'. The
+   smoke with the larger L_m / r_m (seconds per answer at the engine's limit) sets r, L_math and F for every arm. Then the §9.7
+   arithmetic:
+   - arm minutes = F / 60 + B + (500 × L_math + n_GSM × L_GSM) / r / 60, with n_GSM = 1,319 for the arms that carry GSM8K and 0
+     otherwise;
+   - B = 5 min for every arm built from the sets (`zero`, `id` and all S4 arms): §9.7's per-arm overhead, kept for the build and the
+     14.6 GB write, which no smoke measures; B = 0 for `base` and `rl`;
+   - L_GSM = 940, §9.7's assumption, **flagged**: no GSM8K length is measured before S3;
+   - S3 minutes = 20 (setup, §9.7) + 75 (R1, A14) + the four gate arms; S4 minutes per instance = 20 + its arms;
+   - S3 allowance = round(1.3 × S3 minutes) (`n13_plan.budget_min`).
+   The command exits non-zero with a message when r_full is undefined for a smoke (no step with at least 128 running), and when
+   spent + the S3 projection exceeds 35 GPU-h (§9.7's stop rule). It writes the S3 manifest only when both hold, with `--cap C`, the
+   allowance, `--proj-tok-s r`, `--proj-mean-math L_math` and `--proj-load-min` F / 60 (+ 5 for built arms) on every gate step.
+5. **Registered failing input** (`n13_dryrun.a22_planted_checks`, `studies/next/n13/offline_gate/rerun_a22/A22_planted.json`): a
+   planted log of 2,000 steps at 100 running. The projection command exits 1: "A22: the base smoke's r_full is undefined: no engine
+   step had at least 128 running sequences (largest running count 100); the projection refuses". No manifest is written. **Planted
+   input with a known answer:** 1,005 steps of 0.1 s at 300 running and 300 tokens each, then 200 steps of 0.05 s at 10 running and 10
+   tokens (block 100 holds 5 steps of each). It gives r_full 3,000.0 tokens/s (301,500 / 100.5 s), tail_s 10.0 s, r_all 2,746.61
+   (303,500 / 110.5 s), and S3 148.46 min, equal to 20 + 75 + 4 × (70/60 + (500 × 1,011.67 + 1,319 × 940) / 3,000 / 60) + 2 × 5. The
+   stop rule: the same input with 34.5 GPU-h spent exits 1 and writes no manifest. On the fake engine, the 300-problem smoke (3 answers
+   per step, at most 128 running, 0.05 s per step) writes 10 lines for 100 steps; its recount equals `throughput.json`; its tokens
+   equal the answers' `n_generated` (2,321 and 2,944); 58 steps ran at 128 (2.9 s), and the tail is 2.1 s.
+6. **The attempt-8 manifest** `infra/aws_pg/steps/n13_s2smoke-08.json` = `n13_plan.manifest("s2smoke", 8, allowance_min=110)`: setup
+   without the olmes venv, then `smoke_base` and `smoke_rl` on problems 0:300 with `--allowance-min 110`. Launched with
+   `--budget-min 110`.
+
+**Expected from source, before the run (the executor's prediction, not a measurement).** 128 is the n13 engine's own limit.
+`LLMEngine.from_engine_args` uses `UsageContext.ENGINE_CONTEXT`, which is not in vLLM 0.32.0's default table, so `max_num_seqs` =
+`SchedulerConfig.DEFAULT_MAX_NUM_SEQS` = 128 (`vllm/engine/arg_utils.py` lines 3123–3127; `vllm/config/scheduler.py` line 43). The KV
+cache may bind first. Attempt 7's engine start logged 25.03 GiB of KV memory in 4 groups of 8 layers, "87,790 tokens, maximum
+concurrency for 18,432 tokens per request: 4.76x" (`studies/next/n13/r0/s2setup-07/smoke_base/job_log_lines_11883-12185.txt` lines
+51–54). The model has 32 key-value heads of 128 and 24 of its 32 layers use a 4,096-token sliding window (`config.json`). So one token
+costs 16 KiB per layer, 128 KiB per group, and the pool holds 205,046 token slots. A sequence with context c ≤ 4,096 takes 4c of them.
+So 128 sequences fit only while their mean context (prompt plus answer so far) is at most about 400 tokens. **Prediction:** in each
+smoke the steps with 128 running are the first few hundred, about 275 decode steps after the prompts (the prompts of problems 0:300
+average 125.1 tokens, counted on the laptop with the RL tokenizer; maximum 755). r_full therefore measures short
+contexts, and it lies above the rate of the rest of the run. After that the running count falls to about 51,000 / mean context, about
+20 to 50 sequences for answers of 1,000 to 3,000 tokens. **Refutation:** the RL smoke's steps with 128 running hold more than half of
+its generation time (`steps.full_s` / `steps.gen_s` > 0.5), or r_full / r_wait < 1.5. If the prediction holds, a projection at r_full
+understates S3 and S4. r_wait is the rate over the steps with requests waiting, which is a gate arm's state for most of its run. It is
+recorded for the head, and `--rate r_wait` gives that projection. The frozen choice stays r_full until the head decides.
+
+**Cost** (the head's estimate). About 300 × 2,500 tokens per model at a few hundred to about 1,500 tokens per second: 6 to 25 min per
+model, plus setup. That is 0.5 to 1.2 GPU-h, against the arms it sizes, 21 to 34 GPU-h. A risk, not an estimate: if the RL answers
+average far above 2,500 tokens (3.1's training rollouts ended at a mean of 12,756 on training prompts, §0.2), `smoke_rl` can reach the
+110 min hard kill. The steps log, `generations.jsonl` and `metrics.json` are written during the run, so a killed step leaves them.
+
+**Offline gate after A22:** `N13_DRYRUN_OK`, 97 of 97 (93 before; 4 new: the fake 300-problem smoke's log, the failing input, the
+planted input with the stop rule, the committed manifest's equality; 1 replaced: the projection command on the fake smoke replaces the
+check of the removed `project_from_smoke`), `studies/next/n13/offline_gate/rerun_a22/checks.json`.
+The source lines behind A22, with each file's sha256: `studies/next/n13/offline_gate/rerun_a22/sources_a22.txt`.
+
+#### A22, addition after the head's read of the prediction, 2026-11-06. **Head.**
+
+Directed by the head on 2026-11-06, while attempt 8 ran (no change to the running job). Written by the seventh N13 executor before any
+attempt-8 smoke data was read.
+
+**Reason** (the head's). The prediction above follows from the source. With answers of thousands of tokens, the KV pool bounds the
+running count, not `max_num_seqs`. So the steps with 128 running are only the opening of a run. A gate arm with 1,819 requests
+spends almost all of its time bound by the KV pool, at a few dozen running sequences. So r_full overstates the sustained rate and
+makes S3 and S4 look cheaper than they are.
+
+1. **r_sat** = output tokens / wall seconds over the saturated steps. A step is saturated when requests are still waiting to be
+   admitted: waiting = (submitted − finished so far) − running > 0. **How "finished so far" is derived.** It is the engine's own
+   count, read after every step: `LLMEngine.get_num_unfinished_requests()` = the number of request states in vLLM's output
+   processor (`vllm/v1/engine/output_processor.py` lines 526–527). A request leaves that set when its final output is returned or
+   when it is aborted, and the endpoint arms never abort. So unfinished = submitted − finished so far, and the log's `unf` is that
+   count. This is the log's class `wait` (unfinished > running) of item 2 above, so r_sat is exact from the log as written,
+   attempt 8 included. Attempt 8's `throughput.json` names it `steps.r_wait`; `n13_plan.OLD_NAMES` maps the old names.
+   **Limitations.** (a) "Running" is the count of requests that received tokens in the step. A request in the middle of a chunked
+   prefill, or preempted, gets no token, so it counts as waiting. That matches the head's definition. (b) The count is read after
+   the step, so a request that finished in the step counts as running but no longer as unfinished. At the end of the saturated
+   phase, a step with no more waiting requests than finishers is classed as not saturated. This affects only the boundary.
+2. **Recorded beside r_full and r_all**, with the mean running count and the mean context in the saturated phase. Mean running =
+   Σ running × dt / Σ dt over the saturated steps. Mean context = Σ context × dt / Σ running × dt, where a running sequence's context
+   is its prompt plus the tokens generated through the step. That is the time-weighted mean context per running sequence. **From the
+   next run on**, `n13_gen` computes both in the job. `VllmEngine.step` sums prompt + tokens so far over the running sequences.
+   `StepLog` keeps, per class, [seconds, tokens, end of the last such step, Σ running × dt, Σ context × dt]. `throughput.json` and
+   `metrics.json` → `throughput` gain `r_sat`, `tail_sat_s`, `sat_run_mean` and `sat_ctx_mean`. **Attempt 8's log lacks the
+   context sum** (it ran the code of commit `95bc1a775`). Its two means are reconstructed by `n13_plan.sat_phase` from the per-block
+   unfinished counts and the answers in finish order (`generations.jsonl` line order, banked as `lengths.json`):
+   - finished by the end of block b = 300 − the block's smallest unfinished count;
+   - the answers at finish positions [fin(b−1), fin(b)) finished in block b and are placed at its last step;
+   - the admission step is f − n_generated + 1 (one token per running sequence per step);
+   - the context and the saturation flag then follow per step.
+   **Its limitations:** the finish step is known only to within the block (10 steps). A preempted request's residency is longer than
+   n_generated steps, and the reconstruction does not see it. The cross-checks it reports show both: the share of steps whose
+   reconstructed running count lies within the block's logged [min, max], the reconstructed against the logged saturated seconds, and
+   the time-weighted mean running count.
+3. **The projection** (`n13_plan.project_smoke`, `python -m infra.pg.n13_plan`):
+   - The rate for each smoke is min(r_full, r_sat), with the chosen rate's own tail: tail_s or tail_sat_s, the seconds after the
+     last step of that class. So F = load_s + that tail.
+   - The rest of item 4 above is unchanged: the smoke with the larger L / r sets the rate, L_GSM is 940 and flagged, B is 5 min.
+   - The command also gives the S3 and S4 table at r_full alone and at r_sat alone (`by_rate`), so the difference is visible.
+   - It refuses when the rule's rate is undefined for a smoke, which covers both "no step with 128 running" and "no step with a
+     request waiting".
+   - The registered A22 inputs keep their answers at `--rate r_full`. The 300-running input has no waiting step, so the rule refuses
+     on it: "r_sat is undefined".
+4. **Planted input** (the head's; `n13_dryrun.a22_planted_checks`, `studies/next/n13/offline_gate/rerun_a22add/A22_planted.json`). The
+   planted log runs in three phases:
+   - 20 opening steps of 0.04 s at 128 running, with 300 unfinished and 128 tokens per step;
+   - 2,000 steps of 0.05 s at 24 running, with 200 unfinished (176 waiting) and 24 tokens per step;
+   - 100 steps of 0.02 s at 10 running, with none waiting.
+
+   The result:
+   - r_sat = 50,560 / 100.8 s = 501.59 tokens/s; r_full = 2,560 / 0.8 s = 3,200;
+   - mean running in the saturated phase 24.83, mean context 1,446.8 tokens (planted context 200 and 1,500 per sequence);
+   - the rule takes r_sat, with a tail of 2.0 s;
+   - S3 is 285.35 min, equal to the hand computation. At r_full alone S3 would be 143.42 min.
+
+   **Reconstruction check:** an exact first-come-first-served engine (300 requests, at most 40 running, lengths 50 to 1,500, prompts
+   60 to 300, one token per step), with its log's per-class sums stripped to attempt 8's format. Logged once per step, the
+   reconstruction equals the log's own saturated seconds (154.83), mean running (40.0) and mean context (653.77). Logged per 10 steps,
+   it is within 1 %.
+5. **Offline gate after the addition** (and after the `s2smoke-08` setup fix, a job-file fix recorded in `N13_OFFLINE_GATE.md`
+   §"R0 attempt 8"): `N13_DRYRUN_OK`, 100 of 100.
+   - 97 before.
+   - 2 new: the head's planted input and the reconstruction check.
+   - 1 new for the setup fix.
+   - Changed: the fake smoke's log check also asserts 57 waiting steps (2.85 s); the A22 planted check runs at `--rate r_full` and
+     asserts that the rule refuses on it; the manifest check also covers `n13_s2smoke-09.json`.
+
+   Record: `studies/next/n13/offline_gate/rerun_a22add/checks.json`.
+6. **Attempt 8 gave no smoke data** (`s2smoke-08`: the engine stopped in torch.compile for want of `Python.h`; `N13_OFFLINE_GATE.md`
+   §"R0 attempt 8"). So items 1 and 2 are in code and checked offline, but r_sat, the saturated phase's means and the table under both
+   rates have not been computed on a real log. The prediction above is not yet tested.
+
+### A23. R1's stage-2 deletion removed base `main` (§9.4 S2 step 3; A14; found before S3). Amend (job-file fix). **Head.**
+
+Found on 2026-11-06 by the agent on the Vast lane and passed on by the head (brief to the eighth N13 executor). Written by the eighth N13
+executor. No gate, threshold, prompt, sampling field or cap changes.
+
+**The defect.** `infra/aws_pg/jobs/n13_rank.py` line 169 at `7fb507bd3` ran `shutil.rmtree(pathlib.Path(sn["stage2"]).parents[1])`
+under `--delete-stage2`. The setup step downloads with `snapshot_download`, which lays a repo out as
+`models--<org>--<name>/{blobs/<hash>, snapshots/<commit>/<file> -> ../../blobs/<hash>, refs/<branch>}`. Attempt 9's setup recorded
+`/opt/hf-cache/hf/hub/models--allenai--Olmo-3-1025-7B/snapshots/a81bae42…` for base `main`
+(`studies/next/n13/r0/s2smoke-09/setup/setup.json`). Stage 2 (`c3c800dc…`) is a second snapshot of the same repo, so `parents[1]` of
+its snapshot is the shared `models--allenai--Olmo-3-1025-7B` folder. The line removed base `main` with it. In the S3 manifest R1 runs
+before `base`, `zero` and `id` (A14), and all three read base `main`. S3 would have failed at its first gate arm, after setup and R1
+(about 95 min).
+
+**The offline gate's miss.** The dry run ran R1 with `delete_stage2=False`, on stand-in snapshots in three separate folders
+(`n13_dryrun.rank_checks`). So it never ran the deletion, and its layout could not show a shared repo folder. The line came in with
+the offline gate's first commit (`017d3c88b`).
+
+**Amendment (code).**
+
+1. `n13_rank.delete_snapshot(snap)` removes one revision and nothing of another: `snapshots/<commit>`, the `refs` entries that name the
+   commit, and the blobs that no other snapshot of the repo links to. Blobs shared with another revision stay (`config.json` and
+   `tokenizer.json` can have equal content in base `main` and stage 2). It asserts the snapshot path has the cache layout, that every
+   link resolves into the repo's `blobs/`, and that every other snapshot's links still resolve afterwards. `snapshot_download` writes a
+   `refs` entry only for a branch or tag (`huggingface_hub.file_download._cache_commit_hash_for_specific_revision`), and the setup step
+   passes commits, so on the instance the refs list is expected empty.
+2. `run` calls `delete_snapshot(sn["stage2"])` and records its result in `metrics.json` → `stage2_deleted` (refs removed, blobs
+   removed and kept, bytes freed).
+
+**Registered wrong input and the check** (`n13_dryrun.a23_cache_checks`; `studies/next/n13/offline_gate/rerun_a23/A23_cache.json`).
+A planted cache with relative symlinks as `snapshot_download` makes them: base `main` and stage 2 under one
+`models--allenai--Olmo-3-1025-7B` folder, 5 files each, sharing 2 of their blobs (8 blobs in all), `refs/main` and
+`refs/stage2-step47684`, and the RL repo beside it. After `delete_snapshot` on stage 2: base `main`'s 5 files read their planted bytes,
+stage 2's snapshot, its refs entry and its 3 shard blobs are gone, the 2 shared blobs stay (5 blobs), the RL repo is whole, and
+`huggingface_hub.scan_cache_dir` lists `main` only. The old code path on a fresh copy of the same cache removes base `main`. The check
+also reads `run`'s source: it calls `delete_snapshot(sn["stage2"])` and has no `parents[1]`.
+
+**Offline gate after A23 and A24:** `N13_DRYRUN_OK`, 103 of 103 (100 before; 2 new for A23, 1 new for A24),
+`studies/next/n13/offline_gate/rerun_a23/checks.json`.
+
+### A24. The projection from a smoke cut by the hard kill (§9.7; A22 item 4; found at attempt 9). Amend. **Head.**
+
+Directed by the head on 2026-11-06 (brief to the eighth N13 executor, task 4: the rate from the base smoke when the RL smoke has no
+`throughput.json`, flagged; the RL lengths with the cut answers at C). Written by the eighth N13 executor, who adds one reading for the
+head's decision (item 3). No gate, threshold, prompt, sampling field or cap changes.
+
+**Found at attempt 9** (`studies/next/n13/r0/s2smoke-09/`). The 110 min hard kill cut `smoke_rl` (STATUS `exit=137`, 03:21:26Z)
+after 2,111.5 s of generation. 142 of 300 answers had finished; there is no `throughput.json`. A22 item 4 needs one per smoke.
+Requests go in in problem order and the scheduler is first-come first-served, so every problem up to the largest finished index (161)
+was admitted. Of the 158 unfinished answers, 20 lie in problems 0–161: 14 running and 6 waiting at the kill (vLLM's own log line
+at 03:21:21Z: "Running: 14 reqs, Waiting: 144 reqs"; `smoke_rl/job_log_lines_1760-1772.txt`). The other 138 are problems 162–299,
+all waiting at the kill. The step log counts 79,193 output tokens for all 158 together (log tokens 642,298 minus the finished
+answers' 563,105; `smoke_analysis.json`).
+
+**Amendment (code, `infra/pg/n13_plan.py`).**
+
+1. `--killed rl` names a smoke cut by the kill. It must have no `throughput.json` and a `lengths.json` with its finished answers and
+   `n_submitted`. Its `load_s` is read from its `metrics.json` → `engine.load_s`.
+2. Its rate and tail are the other smoke's (flagged in `flags`). The cut log has no tail. Its own rates over the cut log are recorded
+   beside (`killed.own_steps`).
+3. Its L at C (`killed_smoke`), in two readings:
+   - `prefix` (the default, proposed as the rule): the mean over the admitted prefix, problems 0 to the largest finished index. Each
+     finished answer counts at min(n_generated, C), each cut answer at C (it had not stopped, and C bounds it). The problems after the
+     prefix are left out. Attempt 9: (563,105 + 20 × 16,384) / 162 = 5,498.7, an upper bound. If every one of the 79,193 partial
+     tokens belongs to the 20 cut answers, the lower bound is 3,964.8.
+   - `all` (`--killed-reading all`; the brief's words read literally): every one of the 158 unfinished answers at C, over 300:
+     10,505.9. This counts 138 answers about which the run gives almost no information (they hold at most 79,193 tokens among all
+     158) as 16,384 tokens each.
+   The prefix is a fair sample of MATH-500 only if the problem order is unrelated to answer length. On the base smoke, which
+   finished all 300: mean 2,990.7 over problems 0–161, 2,786.0 over 162–299, 2,896.6 over all (`smoke_base/lengths.json`).
+4. The S3 projection at C = 16,384, 7.062 GPU-h spent (`projection.json`, `projection_all.json`):
+   - `prefix`: S3 21.11 GPU-h, allowance 1,647 min; it fits (7.062 + 21.11 ≤ 35). The command writes the S3 manifest.
+   - `all`: S3 32.87 GPU-h; 7.062 + 32.87 > 35, so the stop rule refuses and no manifest is written.
+
+**Registered wrong inputs and the planted check** (`n13_dryrun.a24_killed_checks`; `studies/next/n13/offline_gate/rerun_a23/A24_killed.json`).
+Both smokes carry the head's sat24 log. Then the RL smoke loses its `throughput.json` and holds 200 answers of 100 tokens, finished
+at problems 0–219 except the 20 with index mod 11 = 5, out of 300, with a load of 90 s. Results:
+- `prefix`: L = (20,000 + 20 × 16,384) / 220 = 1,580.36.
+- `all`: L = 5,528.0.
+- Both take the base's rate (501.59) and tail (2.0 s), and S3 equals the hand computation (380.95 and 643.29 min).
+- `--killed` on an uncut smoke exits non-zero, and so does the cut smoke without `--killed`.
+
+### A25. G-COMPLETE fails on the base's real output: empty answers (§6.1 G-COMPLETE, line 616; §6.3 line 686). Amend. **Head.**
+
+Found by the eighth N13 executor at the attempt-9 smoke reading and proposed by it (the text down to "The decision" is that
+proposal, kept for the record). **Decided by the head, 2026-11-06 03:50Z**, before freeze 1. Written into the code by the ninth N13
+executor.
+
+**Found.** 7 of the base's 300 smoke answers are the stop token alone (n_new 0, n_generated 1, finish_reason `stop`; problems 67,
+113, 141, 165, 167, 178, 274; `smoke_base/lengths.json`). G-COMPLETE requires "no empty text"
+(`n13_score.g_complete`: `empty == 0`). It reads `pass: false` in the smoke's `metrics.json`. The RL smoke has no empty answer among
+its 142 finished ones. A gate arm on base (500 + 1,319 answers) will very likely have some. `verdict_n13.py` then returns
+CANCELLED(G-COMPLETE) (`GATES_PASS`). The registered response, "the arm is re-run under a new attempt", uses the same per-problem
+seeds. A rerun is expected to reproduce the empty answers, though this has not been checked across engine loads.
+
+**Proposed, the smallest change.** The emptiness condition reads "every answer holds at least one generated id (n_generated ≥ 1)". An
+answer that is the stop token alone is the model's output. It is extracted as mode `none`, scored wrong, and still counted in
+G-COMPLETE's `empty` field. The failing input is unchanged: a bank with one answer removed. A second failing input would be a record
+with n_generated 0.
+
+**The decision (the head, 2026-11-06 03:50Z).** The base did produce an answer in each of the 7 cases: an empty one, scored wrong. As
+registered, those 7 would cancel the verdict. New text of the G-COMPLETE row of §6.1, from freeze 1 on:
+
+> | G-COMPLETE | every arm | every problem (500, or 1,319) has exactly one record, every index once, seeds as registered, and every
+> record has n_generated ≥ 1 and a finish_reason. Empty text (the stop token alone) is counted and reported per arm (`n_empty`), not
+> gated: it is extracted as mode `none` and scored wrong | (1) a bank with one problem's record removed; (2) a record with n_generated 0;
+> (3) a record with no finish_reason | the arm is re-run under a new attempt |
+
+The cancel list of §6.3 is unchanged: G-COMPLETE still cancels when it fails.
+
+**Code** (`infra/pg/n13_score.g_complete`). The record of G-COMPLETE holds `n`, `distinct`, `covers`, `seeded`, `generated` (every
+n_generated ≥ 1), `finish_reason` (every finish_reason a non-empty string) and `n_empty`. `pass` reads the first six; `n_empty` is
+reported only. `n13_gen` writes this record into each arm's `metrics.json` (the call is unchanged). `verdict_n13.gather_gates` adds
+`n_empty` per arm × benchmark beside the pass values. The planted banks of the verdict check carry `n_generated` 101 and
+`finish_reason` `stop`.
+
+**Registered failing inputs and the planted check** (`n13_dryrun.scoring_checks`; `studies/next/n13/offline_gate/rerun_a26/A25_g_complete.json`).
+The fabricated bank of 16 answers goes through the generation loop with the fake engine and the real tokenizer. Its row 15 is the
+stop token alone: text "", n_new 0, n_generated 1, finish_reason `stop`, mode `none`, score 0, like the 7 smoke answers.
+- The bank passes, with `n_empty` 1. Under the registered rule it would fail.
+- A missing record (problem 3's record removed): fails.
+- A record with n_generated 0 (problem 3): fails.
+- A record with finish_reason None (problem 3; added to give the second half of the condition its own failing input): fails.
+- The registered failing input, the bank with its last answer removed: fails.
+
+**On the smoke's real records** (`studies/next/n13/amendments/a26_rescore.json` → `G-COMPLETE_on_300_submitted`):
+- base, 300 records: the registered rule fails (`empty` 7); the amended rule passes, with `n_empty` 7.
+- RL, 142 of 300 records (cut by the kill): both rules fail on `covers`, as they must; `n_empty` 0.
+
+### A26. The `Answer:` label inside markdown emphasis (§2.4 item 2, lines 334–336, as amended by A10). Amend. **Head.**
+
+**Decided by the head, 2026-11-06 03:50Z**, before freeze 1, from the eighth executor's smoke reading (`studies/next/n13/JOURNAL.md`,
+2026-11-06 03:40Z, (c)). Written by the ninth N13 executor. This is a format variant decided from the smoke reading before freeze 1.
+Its effect on the smoke scores is recorded below. No gate, threshold, prompt, sampling field, cap or grading rule changes.
+
+**Found.** Mode `answer_line` requires a line to begin with `Answer:` after optional spaces. The base writes `**Answer:** …` on 45
+lines of its 300 smoke answers (a laptop survey of lines that begin with a label; plain `Answer:` lines: 102). Those lines are missed.
+Read answers 0 and 8 are right answers scored wrong for this reason (`**Answer:** (3, π/2)` and `**Answer:** $3\sqrt{13}$`). No
+smoke answer writes `*Answer:*`, `__Answer:__`, `**Answer**:` or `***Answer:***`.
+
+**New text of item 2** (replaces A10's text from freeze 1 on):
+
+> 2. Extraction mode `answer_line`: a label line is a line that begins, after optional spaces, with one of `Answer:`, `**Answer:**`,
+>    `*Answer:*` or `__Answer:__` (the label alone or inside one markdown emphasis pair, case as written). The extracted string is the
+>    text after the label on the last label line whose remainder is non-empty after stripping, up to the end of that line. A label
+>    line with nothing after it is skipped (A10). If no line qualifies, mode `boxed`: `boxed_last(text)`. If none, mode `none` (scored
+>    wrong).
+
+Not accepted, as before: `**Answer**:`, `**Final Answer:**`, `Final Answer:`, `### Answer:`, `answer:`, `ANSWER:`, `***Answer:***`, and
+mismatched pairs such as `**Answer:*`. Emphasis around the answer text itself (`**Answer:** **42**`) is not removed.
+
+**Code** (`infra/pg/n13_score.py`). `ANSWER_LABEL = re.compile(r" *(?:(\*\*|\*|__)Answer:\1|Answer:)")`, matched at the start of
+each line; the backreference requires the closing marker to equal the opening one. `extract` takes the text after the match. For a
+line that begins with plain `Answer:`, the match ends where `len("Answer:")` ended before, so every extraction the old code made from
+such a line is unchanged. A new label line can still be the last label line, and so replace an earlier plain one.
+
+**Planted check** (`n13_score.selfcheck`; `n13_dryrun.FAB` rows 13 and 14, through the generation loop):
+- `**Answer:** 42` extracts `42` in mode `answer_line`, scored right, with its answer-line log-probability over 1 token.
+- `**Answer:**` with nothing after it, then `\boxed{5}`, falls to the box: mode `boxed`, `5` (A10's rule on the new label).
+- Selfcheck: `*Answer:* 7` and `  __Answer:__ 8` extract; the last label line wins over an earlier plain one; the span of
+  `  **Answer:**  (3, \pi)  ` is exactly `(3, \pi)`; the 6 forms listed as not accepted give mode `none`.
+
+**Grading checks of A1 and A10, rerun** (the grading rule is unchanged; `studies/next/n13/offline_gate/rerun_a26/G-GRADER.json`,
+`scoring_fabricated.json`): 500 of 500 golds equal to themselves; 24 of 24 planted equivalent pairs true; 16 of 16 non-equivalent pairs
+false; derangement rate 0.006 against the bound 0.016; the derangement scored as the identity gives 3 of 500 and fails, as it must.
+A10's planted row 12 (`Answer:` empty, then `\boxed{5}`) is scored 1 in mode `boxed`.
+
+**Effect on the smoke** (`studies/next/n13/amendments/a26_rescore.py`, output `a26_rescore.json`; inputs the two S3
+`generations.jsonl` files, sha256 `4ab1220b…` (base) and `a01c3965…` (RL)). The code before A26 (`f55da49b6`), re-run on the laptop,
+reproduces the recorded mode, extracted string and score of all 300 base and all 142 RL records.
+- **Base: 153 → 177 of 300 right (0.510 → 0.590).** 24 answers change from wrong to right: problems 0, 8, 16, 37, 44, 71, 117, 158, 180,
+  185, 199, 206, 215, 229, 231, 241, 249, 251, 257, 259, 261, 262, 269, 297. None changes from right to wrong.
+- 17 more base answers change their extraction but not their score: 15 right answers move from mode `boxed` to `answer_line`
+  (problems 14, 22, 61, 69, 80, 92, 95, 106, 112, 190, 202, 220, 247, 256, 273), and 2 wrong ones from `none` to `answer_line`
+  (20: `$117 + 41i$` against `6+9i`; 50: `$Answer: 256$` against `203`).
+- Base modes: `answer_line` 97 → 138, `boxed` 102 → 87, `none` 101 → 75.
+- **RL: 131 of 142 right, unchanged.** No RL record changes: RL writes no label line (modes `boxed` 139, `none` 3).
+
+This change raises the base's MATH-500 accuracy and so lowers G (§8 threat 5: format against mathematics). On the smoke the
+lowering is 24 answers of 300, 8.0 points.
+
+### A27. No study ceiling; each launch's allowance is 1.3 times its projection (§9.7). Amend. **Head.**
+
+**Decided by the user, 2026-11-05 21:42 CST (2026-11-06 03:42Z), in the words "Remove the GPU limits."**, passed on by the head
+(extension of the brief to the ninth N13 executor, 2026-11-06). Written by the ninth N13 executor, before freeze 1.
+
+**Why.** At the measured rate (236.6 output tokens per second, A22 and A24), S3 alone takes 21.1 GPU-h and S4's first priority tier
+20 to 21 GPU-h. Under the 35 GPU-h ceiling no S4 tier could follow S3 (`STATE.md` of 2026-11-06 03:50Z).
+
+**The rule, from freeze 1 on** (replaces the "Target", "Ceiling" and "Stop rule" paragraphs of §9.7 and its last paragraph on pair 2):
+1. There is no study ceiling. The full roster runs, on AWS L40S instances (`g6e.2xlarge`, `g6e.4xlarge`). Vast stays reserved for the
+   user's other agent.
+2. Each launch keeps a hard kill as runaway protection. Its allowance is 1.3 times its own projection at the measured rate:
+   `n13_plan.budget_min(projected_min) = round(1.3 × projected_min)`, the same factor the eighth executor's table used. The allowance
+   is written into every gen step of the manifest (`--allowance-min`) and passed to pg as `--budget-min`.
+3. The park check inside a launch is unchanged and reads only that allowance: before each gen step, the launch's elapsed time plus
+   the step's projection is compared with the allowance; a step that would exceed it is PARKED, with every later step of that
+   manifest. A comparison whose arms are parked is INDETERMINATE and listed.
+4. The check "spent GPU-h plus the launch's projection ≤ 35" is removed. `n13_plan` no longer has `CEILING_GPU_H`, and its projection
+   command no longer refuses or withholds a manifest for it. It records `--spent` and the cumulative GPU-h after S3 and S4.
+5. Pair 2, if it runs, is projected and launched the same way.
+
+**Code.** `infra/pg/n13_plan.py`: `CEILING_GPU_H` removed; `main` writes the manifests whenever the rule's rate is defined;
+`projection.json` gains `ceiling: "none (A27)"`, `cumulative_after_s3_gpu_h`, `cumulative_after_s4_gpu_h` and, per launch,
+`launches.<kind>.{min, gpu_h, allowance_min, arms}`; it loses `left_for_s4_gpu_h`, `s3_fits` and `s4_fits_through_priority`.
+
+**Registered input and checks** (`n13_dryrun.a22_planted_checks`, `a27_a28_checks`; `studies/next/n13/offline_gate/rerun_a27/`).
+- The planted input that tested the stop rule (34.5 GPU-h spent, S3 over 35) now must exit 0 and write all six manifests. Before A27
+  it had to exit non-zero and write none.
+- Every launch's allowance equals round(1.3 × its projection), in every gen step's `--allowance-min`.
+- The s3gate2 projection equals the hand computation 20 + 2 × (F + 5 + (500 L + 1,319 × 940) / r / 60).
+
+### A28. S3 in two launches, S4 in four (§9.4 S3 and S4; §3.3; A14). Amend (layout). **Head.**
+
+Directed by the head, 2026-11-06 (the same extension as A27), so that S3 takes about half the wall clock and S4 uses the four g6e
+instances the AWS quota allows at once. Written by the ninth N13 executor, before freeze 1. No gate, threshold, prompt, sampling field,
+cap, arm, seed set or priority changes.
+
+**Can `zero` and `id` be built without R1's output?** Yes, as read from the code at `e897d9b53`:
+- `n13_arms.arm_spec("zero", sets)` returns `{"kind": "none", "non_mlp": "before"}` and `arm_spec("id", sets)` returns
+  `{"kind": "all", "non_mlp": "after"}`; neither reads `sets`.
+- `n13_arms.build_arm` builds them from the base and RL snapshots alone (§3.1: M = 0 or M = 1), and G-HASH compares them with the
+  same snapshots.
+- The only use of R1's output was that `n13_gen.run` read the `--sets` file for every built arm before calling `arm_spec`. It now
+  reads it only for arms other than `zero` and `id`. The S3 manifests pass no `--sets`; `base` and `rl` never read it.
+- Setup needs only base `main` and RL `main` for them (`--models base,rl`); stage 2 is needed only by R1.
+
+**The layout.**
+- S3: `s3gate-01` = setup with stage 2 (`--models base,rl,stage2`), `r1_rank --delete-stage2`, `base`, `rl`; `s3gate-02` = setup
+  (`--models base,rl`), `zero`, `id`. Each gate arm on MATH-500 and GSM8K (§3.3). Code kinds `s3gate1` and `s3gate2`
+  (`n13_plan.S3_SPLIT`); the launch prefixes are the head's, `results/next_n13/s3gate-01` and `s3gate-02` (`n13_plan.MANIFEST_FILE`).
+  A relaunch of either takes the next free number.
+- S4: `s4armsA1`, `s4armsA2`, `s4armsB1`, `s4armsB2` (`n13_plan.S4_SPLIT`). Each instance's priority-ordered list of §9.4 is split by
+  turns: its 1st, 3rd, 5th … arm to manifest 1, its 2nd, 4th … to manifest 2. Every manifest starts with a P1 arm, keeps priority
+  order, and holds its P1 and P2 arms among its first two arms; with four instances at once, the four P1 arms run first, then the
+  two P2 arms beside two P3 arms.
+
+| launch | arms in order (priority) |
+|---|---|
+| s4armsA1 | `top_k1` (1, +GSM8K), `mlp` (2, +GSM8K), `top_k0.3` (3), `dare_k3` (4), `dare_k0.1` (4), `comp_k3` (5), `top_k1_B` (6) |
+| s4armsA2 | `dare_k1` (1, +GSM8K), `top_k3` (3), `top_k0.1` (3), `dare_k0.3` (4), `comp_k1` (5, +GSM8K), `rnd0_k1` (6), `dare_k1_d2` (6) |
+| s4armsB1 | `rndE_k1` (1, +GSM8K), `attn` (2, +GSM8K), `rndT_k3` (3), `rndT_k0.3` (4), `rndT_k0.1` (4), `comp_k0.1` (5), `topF_k1` (7, conditional) |
+| s4armsB2 | `rndT_k1` (1, +GSM8K), `rndE_k3` (3), `rndE_k0.3` (4), `rndE_k0.1` (4), `comp_k0.3` (5), `rndT_k1_d2` (6) |
+
+**Projection per launch** (`n13_plan` on the banked smoke, A24 `prefix`, rate r_sat 236.6, L_math 5,498.7, L_gsm 940 flagged, F 9.35 min
+per load, build 5 min per built arm; `studies/next/n13/r0/s2smoke-09/projection.json` → `launches`):
+
+| launch | projection, min | GPU-h | allowance, min (1.3 ×) |
+|---|---|---|---|
+| s3gate-01 (setup 20, R1 75, base, rl) | 675.8 | 11.26 | 879 |
+| s3gate-02 (setup 20, zero, id) | 610.8 | 10.18 | 794 |
+| s4armsA1 | 1,651.0 | 27.52 | 2,146 |
+| s4armsA2 | 1,651.0 | 27.52 | 2,146 |
+| s4armsB1 (with the conditional arm) | 1,651.0 | 27.52 | 2,146 |
+| s4armsB2 | 1,355.6 | 22.59 | 1,762 |
+
+S3 in two launches is 21.44 GPU-h (one setup more than the single launch's 21.11). S4 in four is 105.14 GPU-h. With the 7.062 spent,
+the cumulative is 28.50 after S3 and 133.65 after S4.
+
+**What the split adds, stated.** The seed-set-B gate arms (`zero`, `id`) now run on a different instance than `base` and `rl`. σ is
+read from base-A against zero-B (§0.5), so any instance-to-instance difference in the engine enters σ. S4 already compares arms on other
+instances with base and rl, so this kind of comparison is in the design. Both launches use the same AMI and the same setup step; each
+banks its pip freeze and its engine block (`metrics.json` → `engine`), and the two are compared before freeze 2.
+
+**Code.** `infra/pg/n13_plan.py`: `S3_SPLIT`, `S4_SPLIT`, `LAUNCHES`, `MANIFEST_FILE`; `roster` names each arm's launch;
+`project_launch` and `manifest` take the six kinds (the single-launch kinds stay in `project_launch` only, to reproduce §9.7's table);
+`--manifest-dir` replaces `--manifest`. `infra/aws_pg/jobs/n13_gen.py`: `zero` and `id` read no sets file.
+`infra/aws_pg/jobs/n13_dryrun.py`: the roster run builds `zero` and `id` without `--sets`; `a27_a28_checks`; `manifest_checks` over the
+six kinds.
+
+**Checks** (`studies/next/n13/offline_gate/rerun_a27/A27_A28_manifests.json`): the S3 split (base and rl after setup with stage 2 and
+R1; zero and id after setup without stage 2); the S4 split (each manifest in priority order from P1, every P1 and P2 arm among the
+first two arms, the union the roster's 27 S4 arms); every roster arm once across the six launches; `zero` and `id` built and G-HASH
+passed without `--sets`.
+
+**Offline gate after A27 and A28:** `N13_DRYRUN_OK`, 107 of 107 (105 before, 2 new), `studies/next/n13/offline_gate/rerun_a27/checks.json`.
+
+## Amendments after freeze 1
+
+### A29. The c = 1 builder check on entries whose float32 difference is not exact (§3.1 lines 389–391 as amended by A6; §0.5). Amend. **Head.**
+
+**Approved by the head on 2026-11-06 as built.** It is the first amendment after freeze 1 (`n13-freeze-1`, 2026-11-06T04:00:49Z). The
+code is tagged `n13-freeze-1a` (§0). The frozen rules of freeze 1 are unchanged: no gate, threshold, arm, set, prompt, sampling field
+or cap changes. **No bit of any built arm changes.** Scale-1 arms copy the RL bits wherever M = 1, and the formula was only a check on
+them. G-HASH is the gate on that (`id` against the RL snapshot, `zero` against the base snapshot, every tensor by sha256).
+
+Found by the ninth N13 executor on 2026-11-06 at 05:35Z, when R1 stopped at `s3gate-01`. **Cause, in one line:** the offline gate's
+stand-in weights had no entries with an inexact Δ, and R1's own statistics count 152 in the MLP, 144 in attention and 17 in the
+embedding on the real weights.
+
+**Found.** `s3gate-01` (`i-0f87b6f6fad1ff3aa`) passed setup and R1 stages 1 to 5. These are G-PARTITION, G-INIT (a) and (b), the
+weight statistics, PC-RANK, PC-ART, J_floor, J_round and `sets.json`. Stage 6 builds every roster arm in memory for its hashes. It built
+`zero`, then stopped on the first MLP tensor of `id`:
+`AssertionError: model.layers.0.mlp.down_proj.weight: the formula does not return theta_a` (job.log lines 1030–1048, banked in
+`studies/next/n13/s3/s3gate-01/job_log_lines_1027-1050.txt`). STATUS `exit=1` at 05:33:52Z. `base` and `rl` did not run.
+
+**Cause.** For c = 1 arms `n13_arms.build_tensor` writes the after bits where M = 1 (`T = np.where(M, a16, b16)`). It then asserts
+that bf16(float32(θ_b) + Δ) gives those bits on every entry with Δ ≠ 0 (A6's text). §3.1 claims this only "when the float32
+difference is exact (§0.5)", and §0.5 says the difference is exact only when the two exponents differ by at most 16. The real weights
+hold such entries: R1's `weight_stats.json` counts 152 inexact MLP entries, 144 in attention and 17 in the embedding. Where
+|θ_b| ≫ |θ_a|, the rounded Δ leaves the sum one or more bf16 steps from θ_a. A second case also breaks the check: θ_a = −0 with
+θ_b ≠ 0, where the sum is +0. R1 does not count that case. Planted pairs reproduce both (`studies/next/n13/offline_gate/rerun_a29/A29_builder_check.json`):
+- before 0.0123 (`0x3c4a`), after 1.3e-8 (`0x325f`): the formula gives `0x3260`;
+- before 0.5, after 2.9e-6 (exponents 18 apart): the formula gives `0x3644` against `0x3643`;
+- before 0.0123, after −0: the formula gives `0x0000` against `0x8000`.
+The offline gate's stand-in weights had none of these entries, so the check never fired there.
+
+**The built arms were never wrong.** T copies the after bits wherever M = 1. G-HASH, which compares every tensor's sha256 with the
+RL snapshot, is the gate on `id`. The check that stopped R1 only tests the formula.
+
+**New text of §3.1 lines 389–391** (replacing A6's text):
+
+> For c = 1 arms the builder copies the after tensor's bits where M = 1 and the before tensor's bits where M = 0. Wherever M = 1,
+> Δ ≠ 0 and the float32 difference is exact (§0.5), it asserts that the formula above gives the same value (+0 and −0 equal). The
+> other entries (inexact Δ, counted by R1 per family in `weight_stats.json`; an after value of −0) are written from the after bits
+> and are not checked by the formula. R1 counts signed-zero swaps per family. For c ≠ 1 the formula is applied where M = 1 and Δ ≠ 0,
+> and the before bits are kept elsewhere.
+
+**Code** (`infra/pg/n13_arms.py`). `inexact(b16, a16)` returns the mask that `inexact_count` already summed. The c = 1 branch of
+`build_tensor` asserts on `M & (Δ ≠ 0) & ~inexact`, comparing values (float32 of the bf16 bits) rather than bit patterns.
+`a29_planted` holds the planted check, which `selfcheck` runs. The c ≠ 1 path is unchanged.
+
+**Registered inputs** (`n13_dryrun.a29_checks`).
+- The 7 planted pairs: 3 exact, 3 inexact, and 1 after value of −0. The c = 1 builder writes the after bits on all 7. The pre-A29
+  check fails on them, with 3 entries off, as it failed on the real weights.
+- Wrong input for the A29 check itself: `delta()` scaled by 1 + 2^-6 on every entry. `build_tensor` must raise its assertion, and it
+  does.
+
+**Offline gate after A29:** `N13_DRYRUN_OK`, 108 of 108 (`studies/next/n13/offline_gate/rerun_a29/checks.json`). With the relaunch
+manifests' check below: 109 of 109 (`rerun_a29b/`).
+
+**Prediction, logged before `s3gate-02` reaches `id`.** `s3gate-02` runs the pre-A29 code. After `zero` finishes, its `id` step will
+stop in the build with the same AssertionError on `model.layers.0.mlp.down_proj.weight`, before the engine loads. Refuted if `id`
+builds.
+
+**What the gate cannot show.** Whether R1 stage 6 and the later R1 stages (G-HASH, G-MASK, the DARE kept counts, the energy check)
+pass on the real weights. They did not run.
+
+**The relaunch (the head, 2026-11-06).** There are two launches with fresh prefixes. Each allowance is round(1.3 × its projection)
+(A27). The rate is 236.6 tokens per second, L_math 5,498.7 and F 9.35 min, as in A28. The manifests come from
+`n13_plan --r1-min 127.2 --relaunch s3gate1=n13_s3gate-03.json s3gate2=n13_s3gate-04.json:id` (projection
+`studies/next/n13/s3/relaunch_projection.json`).
+- `s3gate-03` = setup with stage 2, R1, `base`, `rl`, each with GSM8K. Projection 728.0 min, allowance 946 min. R1 is projected at
+  127.2 min, not the spec's 75. That is 75.7 min measured at `s3gate-01` (setup's end at 04:18:10Z to STATUS at 05:33:52Z: stages 1–5,
+  `zero`'s in-memory build, the start of `id`), plus the rest of stage 6. The rest is 32 builds or snapshot hashes (29 roster arms, the
+  G-HASH and G-MASK failing inputs, the two snapshot hashes, less `zero`), each at `zero`'s measured build time of 96.6 s.
+- `s3gate-04` = setup without stage 2, then `id` with GSM8K. Projection 315.4 min, allowance 410 min.
+- `zero` from `s3gate-02` stands if it completes with G-HASH and G-COMPLETE passing (G-HASH passed at its build). `s3gate-02`'s `id`
+  step is left to fail on its own and is recorded.
+- **R1 reproducibility.** The R1 rerun in `s3gate-03` must reproduce `s3gate-01`'s `sets.json` bit for bit: sha256
+  `49a1065c57050f9a0069a7a9a08a3aa2a846c5e26463664a7381d9339ee61557`, 740,846 bytes (`studies/next/n13/s3/s3gate-01/r1_rank/sets.json`).
+  A29 touches no code that writes it. A difference stops S3 and goes to the head.
+- Relaunch check (`n13_dryrun.a27_a28_checks`, `rerun_a29b/A29_relaunch_manifests.json`): on the fake smoke, `--r1-min 100` gives a
+  first manifest of setup with stage 2, R1, `base` and `rl`, at round(1.3 × (its projection with R1 at 100 min)). The second holds setup
+  without stage 2 and `id` only, at round(1.3 × (20 + F + 5 + (500 L + 1,319 × 940) / r / 60)).
+
+### A30. The rndE arms realize their intended MLP change energy within 5 % (§3.2 line 434; §3.1). Amend. **Head.**
+
+**Decided by the head, 2026-11-06**, after R1 at `s3gate-03`. It is the second amendment after freeze 1 and comes before freeze 2. **Accepted as built by
+the head, 2026-11-06**: the square-root adjustment is the right reading, the pass-1 overshoot and the second pass inside the band are
+recorded, and rndT stays report-only. It
+touches no S3 arm (`base`, `rl`, `zero`, `id`), so freeze 1 is not re-tagged. Written by the ninth N13 executor.
+
+**Found.** R1's arm audits on the real weights (`studies/next/n13/s3/s3gate-03/r1_rank/reproduce_s3gate01.json`) show the four `rndE`
+arms realizing 0.700 (k0.1), 0.822 (k0.3), 0.774 (k1) and 0.811 (k3) of their intended MLP energy c² E(R) = E(S_k). That is outside
+§3.2's 5 %, so the arms were flagged. **Cause:** c lies in [1.15, 1.47], and a change of one bf16 step times c rounds back to one step
+under round-to-nearest. One-step entries are 1.08e9 of the 1.89e9 changed MLP entries (R1 `weight_stats.json`: one_step 1,079,297,769,
+above_floor 813,964,493).
+
+**The rule, from freeze 2 on** (added to §3.2's "Realized, not intended"):
+
+> For `rndE_k` the builder rounds θ_b + c·Δ to bf16 stochastically on the entries of the mask with Δ ≠ 0. It goes to the upper
+> neighbouring bf16 value (away from zero) with probability equal to the value's fractional position between its two neighbours, and to
+> the lower one (toward zero) otherwise. One random stream per tensor, `default_rng([140 + j, layer, w])` with j = 0, 1, 2, 3 for
+> k = 0.1 %, 0.3 %, 1 %, 3 % and w = 0, 1, 2 for gate, up, down (A8's convention; seed 140 + j is new). After a build the realized
+> MLP energy is computed. If it is not within 5 % of c₀² E(R) (c₀ from `sets.json`), c is multiplied by sqrt(intended / realized)
+> and the arm is built again, at most three builds. Otherwise the build fails loud. The c that built the arm is recorded
+> (`c_built`, `energy_passes`).
+
+The factor is the square root of the energy ratio because energy scales as c². "Adjust c once by the ratio" in the head's text is read
+that way.
+
+**Not changed.**
+- `sets.json` is unchanged: R1 stages 1–5 write it (`n13_arms.select_sets`, `rnd_e`, `rnd_t`, `weight_stats`), and none of them calls
+  the builder.
+- The bits of the `top`, `comp`, `rnd0`, `topF`, `rndT`, `mlp`, `attn`, `zero` and `id` arms are unchanged: they are c = 1 arms, and
+  stochastic rounding applies only where the spec says `rounding: stochastic`, which only `arm_spec("rndE_*")` sets.
+- The bits of the `dare` arms are unchanged. They are c ≠ 1 but keep round-to-nearest: c = 1/q is 33 to 1,000, so the realized energy
+  is within 0.7 % already (R1: 0.0002 to 0.0065).
+- Only the four `rndE` arm hashes change.
+- Checked on the offline gate's stand-in (`studies/next/n13/amendments/a30_compare.py`, `a30_compare.json`): against the A29 dry
+  run, `sets.json` is equal byte for byte, and of the 29 arm hashes only the four `rndE` ones differ.
+
+**rndT, checked and reported, not asserted.** `arm_spec("rndT_*")` now carries the intended energy E(S_k), and the audit records the
+ratio and its flag. It is not asserted. An `rndT` arm is c = 1 and is defined as the shortest tail prefix with E ≥ E(S_k), so its
+overshoot is bounded by one neuron's energy, not by 5 %. On the stand-in the overshoot is 33 % at k0.1, where few tail neurons carry
+much energy, and the short branch fires at k0.3, k1 and k3. On the real weights (R1 at `s3gate-03`, bit copies) realized / E(S_k) is:
+- k0.1: 1.0011 (765 neurons);
+- k0.3: 1.0003 (1,861);
+- k1: 1.0001 (5,221);
+- k3: 1.0000 (13,910);
+- `rndT_k1_d2`: 1.0001 (5,203).
+None is short.
+
+**Planted check** (`n13_arms.a30_planted`, `n13_dryrun.a30_checks`; `studies/next/n13/offline_gate/rerun_a30/A30_energy.json`). The
+planted arm is one 64 × 96 `down_proj` tensor whose every change is one bf16 step up, all columns in the set, c = 1.3 and intended
+energy 1.69 E_R.
+- Deterministic rounding realizes 0.5917 = 1/1.69 of the intended. With the c adjustment it still fails after three builds
+  (AssertionError, run in a subprocess as the registered wrong input).
+- Stochastic rounding: pass 1 at c = 1.3 realizes **1.120**, also outside 5 %. Stochastic rounding is unbiased in value, so its
+  variance adds f(1 − f) step² per entry to the energy. Pass 2, at c = 1.2284, realizes 0.9921, inside the band.
+- So the stochastic rule meets 5 % through the c adjustment, not at c₀. On the real `rndE` arms (one-step entries 57 % of the changed
+  ones) pass 1 is expected above 1 by a few percent, and pass 2 within the band.
+- The stochastic cast rounds up 0.2998 of the time at 0.3 of a step (200,000 draws).
+
+**Offline gate after A30:** `N13_DRYRUN_OK`, 110 of 110 (`studies/next/n13/offline_gate/rerun_a30/checks.json`). The stand-in `rndE`
+arms build in one pass each (ratios 0.9995 to 1.0004; their changes are not one-step dominated).
+
+**Where it acts.** The S4 `rndE` arms (P1 `rndE_k1`, P3 `rndE_k3`, P4 `rndE_k0.3` and `rndE_k0.1`) and R1's stage-6 hashes when R1
+runs again. Each `rndE` build takes up to three in-memory builds plus the written one, about 1.5 min each.
