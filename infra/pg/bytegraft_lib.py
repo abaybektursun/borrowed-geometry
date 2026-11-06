@@ -19,7 +19,8 @@ A helper that takes `patch=None` reads the working state. Models come from `stat
     ablate(patch, groups)           the score with each group of ops taken out
     gen_items(task, words)          fresh items; only train_words, train_rand_words and dev words are allowed
     guard_proxy(patch)              the sample of the retained battery
-    sparse_patch(entries), save_patch(patch, name), load_patch(patch), grad_pass(batch, loss_fn, patch)
+    sparse_patch(entries), save_patch(patch, name), load_patch(patch), tokenizer()
+    grad_pass(batch, loss_fn, patch, names), gradient(items, patch, names)
 
 Gradients: grad_pass is the one path. It pads to a multiple of 64 in train(). In eval() the last S mod 16
 positions run a forward-only Triton step, so an unpadded backward() in eval() returns a partial gradient at
@@ -42,7 +43,7 @@ from infra.pg.bytegraft_kernel import load_core
 __all__ = ["reset", "load_patch", "save_patch", "state", "model", "work_model", "dev_items", "probe_items",
            "rank_delta", "fit", "gains", "solve", "contrast", "disagree", "prune", "meters", "size", "score_dev",
            "score_many", "capture", "trace", "ablate", "gen_items", "guard_proxy", "grad_pass", "gradient",
-           "sparse_patch", "cfg", "core", "tok"]
+           "sparse_patch", "tokenizer", "cfg", "core"]
 
 KEYS = {"S": "stage1_1b", "F": "final_1b", "O": "token_1b"}
 BODY = re.compile(r"^model\.layers\.(\d+)\.")
@@ -52,7 +53,7 @@ GAIN_MODULES = ("post_attention_layernorm", "post_feedforward_layernorm")
 
 cfg: dict = {}
 core = None
-tok = None
+_tok = None
 _states: dict = {}
 _models: dict = {}
 _sets: dict = {}
@@ -63,10 +64,9 @@ _loaded = None            # what the working model holds
 
 def boot(path: str) -> None:
     """Called once at kernel start. Weights load on first use, so a restart is fast and a cell pays for its reads."""
-    global core, tok
+    global core
     cfg.update(json.loads(Path(path).read_text()))
     core = load_core(cfg["core"])
-    tok = core.tokenizer(KEYS["S"])
     torch.manual_seed(cfg["seed"])
 
 
@@ -85,6 +85,14 @@ def model(name: str):
     return _models[name]
 
 
+def tokenizer():
+    """Bolmo's tokenizer is the model's own, so this loads the working model on first use."""
+    global _tok
+    if _tok is None:
+        _tok = core.models.tokenizer_for(KEYS["S"], _bare_model())    # must not change what the model holds
+    return _tok
+
+
 def _start_state() -> dict:
     global _work, _work_patch
     if _work is None:
@@ -98,14 +106,19 @@ def work_model():
     return _use(None)
 
 
+def _bare_model():
+    """The one working model object, with whatever it holds."""
+    if "work" not in _models:
+        _models["work"] = core.models.load(KEYS["S"], device=cfg["device"])
+    return _models["work"]
+
+
 def _use(patch):
     """The working model loaded with S + patch, or with the working state when patch is None."""
     global _loaded
-    if "work" not in _models:
-        _models["work"] = core.models.load(KEYS["S"], device=cfg["device"])
     want = _start_state() if patch is None else patch
     if _loaded is not want:
-        _models["work"].load_state_dict(_start_state() if patch is None else core.models.apply(state("S"), patch))
+        core.models.load_state(_bare_model(), _start_state() if patch is None else core.models.apply(state("S"), patch))
         _loaded = want
     return _models["work"]
 
@@ -180,12 +193,12 @@ def _ids(x) -> torch.Tensor:
     if torch.is_tensor(x):
         return x.to(cfg["device"])
     text = x["context"] if isinstance(x, dict) else x
-    return torch.tensor([[tok.bos_token_id] + tok.encode(text, add_special_tokens=False)], device=cfg["device"])
+    return torch.tensor([core.score.prompt_ids(tokenizer(), text)], device=cfg["device"])
 
 
 def _logits(m, x) -> torch.Tensor:
     with torch.no_grad():
-        return m(input_ids=_ids(x)).logits[0].float()
+        return m(_ids(x), use_cache=False).logits[0].float()
 
 
 def _fold(logits: torch.Tensor) -> torch.Tensor:
@@ -198,32 +211,37 @@ def _fold(logits: torch.Tensor) -> torch.Tensor:
 
 # --- gradients ----------------------------------------------------------------------------------------------
 
-def _answer_batch(item: dict) -> dict:
-    prompt = _ids(item)
-    gold = torch.tensor([tok.encode(item["gold"], add_special_tokens=False)], device=cfg["device"])
-    return {"input_ids": torch.cat([prompt, gold], dim=1), "answer_from": prompt.shape[1]}
+def _answer_row(item: dict) -> dict:
+    """A row of core fit: ids of prompt plus gold bytes, and the span of the gold bytes."""
+    prompt = core.score.prompt_ids(tokenizer(), item["context"])
+    gold = [b + core.score.OFFSET for b in item["gold"].encode("utf-8")]
+    return {"id": item["id"], "ids": prompt + gold, "answer": (len(prompt), len(prompt) + len(gold))}
 
 
-def _answer_loss(logits: torch.Tensor, batch: dict) -> torch.Tensor:
-    """Mean cross entropy on the gold bytes, folded over the boundary class."""
-    at, end = batch["answer_from"], batch["answer_end"]
-    return torch.nn.functional.nll_loss(_fold(logits[0, at - 1: end - 1].float()), batch["input_ids"][0, at: end])
+def _answer_loss(rows: list):
+    """Mean cross entropy on the gold bytes, folded over the boundary class. Reads real positions only."""
+    b, t = core.fit.positions(rows)
+
+    def loss(logits: torch.Tensor, ids: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        at, row = t.to(ids.device), b.to(ids.device)
+        return torch.nn.functional.nll_loss(_fold(logits[row, at].float()), ids[row, at + 1])
+    return loss
 
 
-def grad_pass(batch: dict, loss_fn, patch=None) -> dict:
-    """core grad_pass on the working model, or on S + patch. The one gradient path."""
-    return core.fit.grad_pass(_use(patch), batch, loss_fn)
+def grad_pass(batch: dict, loss_fn, patch=None, names=None) -> dict:
+    """core grad_pass on the working model, or on S + patch. The one gradient path. batch["rows"] is a list of id
+    lists; loss_fn(logits, ids, mask) returns a scalar and must read real positions only, since core pads."""
+    return core.fit.grad_pass(_use(patch), batch, loss_fn, names)
 
 
-def gradient(items: list, patch=None) -> dict:
-    """Mean gradient of cross entropy on the gold bytes of `items`, per tensor, on CPU."""
+def gradient(items: list, patch=None, names=None) -> dict:
+    """Mean gradient of cross entropy on the gold bytes of `items`, per tensor, on CPU, one item at a time."""
     if not items:
         raise ValueError("no items")
     total: dict = {}
     for item in items:
-        batch = _answer_batch(item)
-        batch["answer_end"] = batch["input_ids"].shape[1]        # grad_pass pads after this
-        for name, g in grad_pass(batch, _answer_loss, patch).items():
+        row = _answer_row(item)
+        for name, g in grad_pass({"rows": [row["ids"]]}, _answer_loss([row]), patch, names).items():
             total[name] = total.get(name, 0) + g.detach().cpu() / len(items)
     return total
 
@@ -257,7 +275,8 @@ def rank_delta(selector: str = "norm", k: int = 100, items=None, seed: int = 0) 
     if selector == "norm":
         scores = _neuron_scores(lambda n: delta[n].float() ** 2)
     elif selector == "grad":
-        g = gradient(items if items is not None else _stratified(64))
+        names = [n for n in s if BODY.match(n) and n.endswith(NEURON_ROW + (NEURON_COL,))]
+        g = gradient(items if items is not None else _stratified(64), names=names)
         scores = _neuron_scores(lambda n: -g[n].float() * delta[n].float())
     elif selector == "random":
         rng = torch.Generator().manual_seed(seed)
@@ -335,11 +354,11 @@ def disagree(items: list) -> list:
     """Per item, teacher forced on the gold bytes: top class, gold rank and entropy (bits) of S and F by position."""
     out = []
     for item in items:
-        batch = _answer_batch(item)
-        ids, at = batch["input_ids"], batch["answer_from"]
+        row = _answer_row(item)
+        ids, (at, end) = torch.tensor([row["ids"]], device=cfg["device"]), row["answer"]
         rows = []
-        logp = {n: _fold(_logits(model(n), ids)[at - 1: ids.shape[1] - 1]) for n in ("S", "F")}
-        for t in range(ids.shape[1] - at):
+        logp = {n: _fold(_logits(model(n), ids)[at - 1: end - 1]) for n in ("S", "F")}
+        for t in range(end - at):
             gold = ids[0, at + t]
             row = {"position": t, "gold": int(gold)}
             for n, lp in logp.items():
@@ -352,7 +371,8 @@ def disagree(items: list) -> list:
 
 def score_dev(patch=None, items=None) -> dict:
     """`decode` on `dev`, or on `items`. Returns {"totals", "rows"}."""
-    rows, totals = core.score.score_set(_use(patch), tok, items if items is not None else dev_items(), core.score.decode)
+    m = _use(patch)
+    rows, totals = core.score.score_set(m, tokenizer(), items if items is not None else dev_items(), core.score.decode)
     return {"totals": totals, "rows": rows}
 
 
@@ -366,7 +386,8 @@ def score_many(patches, items=None) -> dict:
 
 def guard_proxy(patch=None) -> dict:
     """The sample of the retained battery, by a folded read. The held-out guards stay held out."""
-    rows, totals = core.score.score_set(_use(patch), tok, _set("guard_proxy"), lambda m, t, it: core.score.ffold(m, t, it, None))
+    m = _use(patch)
+    rows, totals = core.score.score_set(m, tokenizer(), _set("guard_proxy"), core.score.ffold)
     return {"totals": totals, "rows": rows}
 
 
@@ -382,7 +403,8 @@ def trace(item: dict, patch=None) -> dict:
     layers = _layers()
     a, b = capture([item], layers, name="S"), capture([item], layers, patch)
     gap = {x: float((a[x][0] - b[x][0]).norm()) for x in layers}
-    return {"S": core.score.decode(model("S"), tok, item), "patch": core.score.decode(_use(patch), tok, item), "layer_gap": gap}
+    return {"S": core.score.decode(model("S"), tokenizer(), item), "patch": core.score.decode(_use(patch), tokenizer(), item),
+            "layer_gap": gap}
 
 
 def gen_items(task: str, words: list) -> list:
@@ -392,7 +414,13 @@ def gen_items(task: str, words: list) -> list:
     refused = [w for w in words if w not in allowed]
     if refused:
         raise ValueError(f"{len(refused)} of {len(words)} words are outside train_words, train_rand_words and dev")
-    return core.items.make_items(task, words)
+    if task in core.items.TASKS_CHAR:
+        return core.items.char_items("gen", [(w, None) for w in words], cfg["seed"], "gen", tasks=(task,))
+    if task not in core.items.TASKS_WORD:
+        raise ValueError(f"unknown task {task!r}")
+    vocab = Path(cfg["vocab"]).read_text().split()
+    mt, md = core.items.moses()
+    return [x for x in core.items.word_items("gen", words, cfg["seed"], "gen", vocab, mt, md) if x["task"] == task]
 
 
 # --- sizes and meters ---------------------------------------------------------------------------------------
@@ -400,23 +428,7 @@ def gen_items(task: str, words: list) -> list:
 def size(patch) -> dict:
     """Stored numbers and what they changed, counted after the cast."""
     s = state("S")
-    p = core.models.apply(s, patch)
-    changed, frob, tensors, neurons = 0, 0.0, 0, set()
-    for name in s:
-        d = p[name] != s[name]
-        n = int(d.sum())
-        if n == 0:
-            continue
-        changed += n
-        tensors += 1
-        frob += float(((p[name] - s[name]).float() ** 2).sum())
-        m = BODY.match(name)
-        if m and name.endswith(NEURON_ROW):
-            neurons |= {(int(m.group(1)), int(i)) for i in d.any(dim=1).nonzero().flatten()}
-        elif m and name.endswith(NEURON_COL):
-            neurons |= {(int(m.group(1)), int(i)) for i in d.any(dim=0).nonzero().flatten()}
-    return {"N": patch.size(), "bits": patch.bits(), "changed_entries": changed, "frobenius": math.sqrt(frob),
-            "neurons_touched": len(neurons), "tensors_touched": tensors}
+    return {"N": patch.size(), "bits": patch.bits(), **core.models.realized(s, core.models.apply(s, patch))}
 
 
 def meters(patch) -> dict:
@@ -443,12 +455,22 @@ def meters(patch) -> dict:
 
 # --- writes -------------------------------------------------------------------------------------------------
 
-def fit(support, fit_cfg=None, teacher: str = "F") -> dict:
-    """The default coherence step. The working state takes the result, and the data ids go to fit_log.jsonl."""
+def _fit_rows(name: str, make) -> list:
+    """D_c or D_o as rows of core fit. The bank holds them as JSON lines of {"id", "text"}."""
+    if name not in _sets:
+        lines = Path(cfg[name]).read_text(encoding="utf-8").splitlines()
+        _sets[name] = [make(r["id"], r["text"]) for r in map(json.loads, lines)]
+    return _sets[name]
+
+
+def fit(support: dict, fit_cfg=None) -> dict:
+    """The default coherence step on {tensor: flat indices}. The working state takes the result, the record holds the
+    patch of those values, and the data ids go to fit_log.jsonl."""
     global _work, _loaded
     m = _use(None)
-    record = core.fit.fit(m, support, model(teacher), cfg["d_c"], cfg["d_o"], fit_cfg or {})
-    _work = {k: v.detach().cpu() for k, v in core.models.state_of(m).items()}
+    record = core.fit.fit(m, support, {"F": model("F"), "S": model("S")}, _fit_rows("d_c", core.fit.cute_style_row),
+                          _fit_rows("d_o", core.fit.ordinary_row), fit_cfg or {})
+    _work = core.models.state_of(m)
     _loaded = _work
     with open(Path(cfg["scratch"]) / "fit_log.jsonl", "a") as f:
         f.write(json.dumps({"data_ids": record["data_ids"]}) + "\n")
@@ -462,7 +484,8 @@ def gains(layers=None, method: str = "repair", target: str = "F", fit_cfg=None):
     chosen = all_layers if layers is None else [all_layers[i] for i in layers]
     names = [f"{x}.{g}" for x in chosen for g in GAIN_MODULES]
     if method == "fit":
-        return fit({f"{n}.weight": None for n in names}, fit_cfg)
+        current = _start_state()
+        return fit({f"{n}.weight": torch.arange(current[f"{n}.weight"].numel()) for n in names}, fit_cfg)
     if method != "repair":
         raise ValueError(f"unknown method {method!r}")
     texts = _ordinary()
@@ -577,10 +600,8 @@ def _gates(patch, items: list, steps: int, penalty: float, lr: float, keep: floa
             else:
                 t += (arrays[op["U"]] * g) @ arrays[op["V"]].T
         m.load_state_dict(theta, strict=False)
-        item = items[step % len(items)]
-        batch = _answer_batch(item)
-        batch["answer_end"] = batch["input_ids"].shape[1]
-        grads = core.fit.grad_pass(m, batch, _answer_loss)
+        row = _answer_row(items[step % len(items)])
+        grads = core.fit.grad_pass(m, {"rows": [row["ids"]]}, _answer_loss([row]), sorted(theta))
         opt.zero_grad()
         for i, op in enumerate(patch.ops):
             if i not in w:
@@ -615,8 +636,8 @@ def prune(patch, method: str = "ddmin", items=None, tol: float = 0.0, max_tests:
         return _take(patch, kept), {"method": method, "atoms": len(atoms), "kept": len(kept), "open_gates": losses}
     if method != "ddmin":
         raise ValueError(f"unknown method {method!r}")
-    base = score_dev(patch, items)["totals"]["overall"]
-    kept, tests = _ddmin(atoms, lambda a: score_dev(_take(patch, a), items)["totals"]["overall"] >= base - tol, max_tests)
+    base = score_dev(patch, items)["totals"]["C"]
+    kept, tests = _ddmin(atoms, lambda a: score_dev(_take(patch, a), items)["totals"]["C"] >= base - tol, max_tests)
     return _take(patch, kept), {"method": method, "atoms": len(atoms), "kept": len(kept), "base": base, "reads": tests}
 
 

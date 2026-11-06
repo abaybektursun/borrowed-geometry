@@ -50,21 +50,23 @@ def make(name: str, steps: list, attempt: int = 1, resume_from=None, env=None, e
     for d in (out, private, inputs, scratch, outbox):
         d.mkdir(parents=True)
     words = [f"word{i}" for i in range(20)]
-    (inputs / "dev.json").write_text(json.dumps(fc.build_set("dev", 5)))
-    (inputs / "check.json").write_text(json.dumps(fc.build_set("chk", 10)))
-    ordinary = [{"id": f"ord{i}", "task": "ordinary", "context": f"An ordinary passage number {i} of text.", "gold": ""} for i in range(4)]
-    (inputs / "probe.json").write_text(json.dumps(fc.build_set("prb", 1) + ordinary))
-    (inputs / "guard_proxy.json").write_text(json.dumps(fc.build_set("grd", 1)))
-    (inputs / "d_c.json").write_text(json.dumps(fc.build_set("dc", 1)))
-    (inputs / "d_o.json").write_text(json.dumps(ordinary))
+    fc.write_set(inputs / "dev.jsonl", fc.build_set("dev", 5))
+    fc.write_set(inputs / "check.jsonl", fc.build_set("chk", 10))
+    ordinary = [{"id": f"probe:ordinary:{i:04d}", "task": "ordinary", "word_or_sentence": None, "context": f"An ordinary passage number {i} of text.",
+                 "gold": None, "word_rank": None, "stratum": "probe"} for i in range(4)]
+    fc.write_set(inputs / "probe.jsonl", fc.build_set("prb", 1) + ordinary)
+    fc.write_set(inputs / "guard_proxy.jsonl", fc.build_set("grd", 1))
+    (inputs / "d_c.jsonl").write_text("".join(json.dumps({"id": f"dc{i}", "text": f"Question: spell\nAnswer: \"word{i}\"."}) + "\n" for i in range(3)))
+    (inputs / "d_o.jsonl").write_text("".join(json.dumps({"id": f"do{i}", "text": f"Ordinary text {i}."}) + "\n" for i in range(3)))
     (inputs / "train_words.txt").write_text("\n".join(words))
     (inputs / "train_rand_words.txt").write_text("xkcdq\n")
+    (inputs / "vocab.txt").write_text("apple\n")
     start = inputs / "start"
     start.mkdir()
     fc.Patch([], {}).write(start)
     kernel_json = inputs / "kernel.json"
-    kernel_json.write_text(json.dumps({**{k: str(inputs / f"{k}.json") for k in ("dev", "probe", "guard_proxy", "d_c", "d_o")},
-                                       "train_words": str(inputs / "train_words.txt"), "train_rand_words": str(inputs / "train_rand_words.txt"),
+    kernel_json.write_text(json.dumps({**{k: str(inputs / f"{k}.jsonl") for k in ("dev", "probe", "guard_proxy", "d_c", "d_o")},
+                                       **{k: str(inputs / f"{k}.txt") for k in ("train_words", "train_rand_words", "vocab")},
                                        "core": CORE, "seed": 1, "device": "cpu", "outbox": str(outbox), "scratch": str(scratch),
                                        "start_patch": str(start)}))
     (base / "script.json").write_text(json.dumps(steps))
@@ -75,8 +77,8 @@ def make(name: str, steps: list, attempt: int = 1, resume_from=None, env=None, e
               "stderr": str(out / "kernel.stderr.log")}
     goal = {"cap": CAP, "C_F": 57.2, "C_S": 26.2, "chain": "scripted top neurons", "C_P0": 30.1, "t_dev": 120, "t_fit": 900}
     cfg = run_config(run=name, attempt=attempt, out=out, private=private, outbox=outbox, config_path=base / "config.json",
-                     goal=goal, cap=CAP, core=CORE, backend="script", script=str(base / "script.json"), dev=str(inputs / "dev.json"),
-                     start_patch=str(start), check={"file": str(inputs / "check.json")}, kernel=kernel, python=[sys.executable],
+                     goal=goal, cap=CAP, core=CORE, backend="script", script=str(base / "script.json"), dev=str(inputs / "dev.jsonl"),
+                     start_patch=str(start), check={"file": str(inputs / "check.jsonl")}, kernel=kernel, python=[sys.executable],
                      env=child_env, earlier_notes=earlier_notes, bank_paths=bank_paths, notes_withheld=withheld, eta=2.0,
                      resume_from=str(resume_from) if resume_from else None, deadline_epoch=time.time() + 3600, device="cpu",
                      threads=1, gpu_sampler=False, key_name="dry run")
@@ -137,6 +139,15 @@ def goal_text() -> None:
     assert line == "[budget: seconds 1,240/7,200; check 1/3; $3.10/25; turn 41/250]", line
 
 
+def ladder_rule() -> None:
+    """SPEC 5.4: a number moves only when it beats the last shown by eta, and it lands on eta's grid."""
+    assert bs.ladder(50.7, None, 2.0) == 50.0 and bs.ladder(51.1, None, 2.0) == 52.0
+    assert bs.ladder(51.9, 50.0, 2.0) == 50.0, "under best + eta holds the last number"
+    assert bs.ladder(47.0, 50.0, 2.0) == 50.0, "a worse read holds the last number"
+    assert bs.ladder(52.0, 50.0, 2.0) == 52.0 and bs.ladder(56.9, 50.0, 2.0) == 56.0
+    assert bs.rounded_tasks({"a": 12.4, "b": 13.0, "c": 99.0}) == {"a": 10, "b": 15, "c": 100}
+
+
 def prices() -> None:
     assert bs.prices()["claude-opus-5-5"] == {"input": 4.0, "output": 20.0, "cache_write": 8.0, "cache_read": 0.2}
 
@@ -148,7 +159,7 @@ def full_run() -> None:
              {"commit": {"patch": "p1", "forecast": 3.0, "reason": "ten table entries set"}},
              {"python": patch_cell("p2", 30)},
              {"commit": {"patch": "p2", "forecast": 5.0, "reason": "thirty table entries set"}},
-             {"python": "import infra.pg.bytegraft_lib as L\nprint(json_dump := score_dev(L.core.models.Patch.read(cfg['outbox'] + '/p2'))['totals']['overall'])"},
+             {"python": "import infra.pg.bytegraft_lib as L\nprint(json_dump := score_dev(L.core.models.Patch.read(cfg['outbox'] + '/p2'))['totals']['C'])"},
              {"reset": True},
              {"python": "print(bool((work_model().lm_head.weight == model('S').lm_head.weight).all()))"},
              {"text": "I stopped by mistake"}, {"python": "1 + 1"},
@@ -160,17 +171,18 @@ def full_run() -> None:
     assert res["patch"] == "commits/2" and res["reason"] == "editor_finished", res
     assert outputs(cfg)[1] == "42", outputs(cfg)[1]
     kernel_dev = float(outputs(cfg)[7].split()[-1])
-    assert abs(kernel_dev - res["dev"]["overall"]) < 1e-9, "the kernel's read and the fresh-process read of one patch differ"
+    assert abs(kernel_dev - res["dev"]["C"]) < 1e-9, "the kernel's read and the fresh-process read of one patch differ"
     assert outputs(cfg)[-1] == "2" and outputs(cfg)[9] == "True", outputs(cfg)[9]
 
     s = fc.state_of(fc.load("stage1_1b"))
     want = fc.state_root(fc.apply(s, fc.Patch.read(out / "commits" / "2")))
     assert res["state_root"] == want, "state root of the commit differs from one computed here"
-    assert res["dev"]["overall"] > replies(cfg)[1]["dev"]["overall"], "a larger patch of positive entries must score higher"
+    assert res["dev"]["C"] > replies(cfg)[1]["dev"]["C"], "a larger patch of positive entries must score higher"
 
     turns = turn_files(cfg)
     assert len(turns) == len(steps) and all(t["goal_sha256"] == bl.GOAL_SHA256 for t in turns)
     assert any(b["type"] == "thinking" and b["thinking"] for b in turns[0]["response"]["content"]), "thinking not recorded"
+    assert all("[budget: seconds" in json.dumps(t["new_messages"]) for t in turns), "a turn went out with no budget line"
     for file in ("calls.jsonl", "cells.jsonl", "manifest.jsonl", "commits.jsonl"):
         assert rows(cfg, file) and all(r["goal_sha256"] == bl.GOAL_SHA256 for r in rows(cfg, file)), file
     calls = rows(cfg, "calls.jsonl")
@@ -184,6 +196,12 @@ def full_run() -> None:
     assert "scripted top neurons" in (out / "conversations" / "1.json").read_text()
 
     usage = rows(cfg, f"explain/responses/{cfg['run']}.usage.jsonl")
+    meter = load(cfg, "meter.json")
+    cell_s = sum(c["seconds"] for c in rows(cfg, "cells.jsonl"))
+    commit_s = sum(r["seconds"] for r in rows(cfg, "manifest.jsonl") if r["kind"] == "commit")
+    assert commit_s > 0 and abs(meter["seconds"] - cell_s - commit_s) < 1e-6, "seconds are cells plus commits"
+    assert meter["checks"] == 1 and meter["commits"] == 2 and meter["turns"] == len(steps)
+
     assert len(usage) == len(steps) and {"prompt_tokens", "completion_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"} <= set(usage[0])
     done = subprocess.run([sys.executable, "infra/operations/anthropic-direct/analyze.py", "usage", "--explain", str(out / "explain"),
                            "--batches", cfg["run"]], cwd=REPO, capture_output=True, text=True, check=True)
@@ -212,10 +230,10 @@ r = rank_delta("norm", 3); assert len(r) == 3 and r[0]["score"] >= r[1]["score"]
 assert len(rank_delta("grad", 3, items=items)) == 3 and len(rank_delta("random", 3)) == 3 and len(rank_delta("svd", 3)) == 3
 assert raises(lambda: rank_delta("nope", 3), ValueError)
 
-record = fit({"lm_head.weight": None}, {"steps": 2})
-assert record["steps"] == 2 and record["data_ids"]
+record = fit({"lm_head.weight": [0, 1, 2]}, {"steps": 2})
+assert record["data_ids"] and record["patch"].size() == 3
 reset()
-assert size(p)["N"] == 5 and size(p)["changed_entries"] == 5 and size(p)["tensors_touched"] == 2 and size(p)["neurons_touched"] == 2
+assert size(p)["N"] == 5 and size(p)["changed_entries"] == 5 and len(size(p)["tensors_touched"]) == 2 and size(p)["neurons_touched"] == 2
 assert size(lr)["N"] == (520 + 8) * 2
 
 g = gains([0])
@@ -247,13 +265,13 @@ t = trace(items[0], p)
 assert set(t) == {"S", "patch", "layer_gap"} and len(t["layer_gap"]) == 2
 a = ablate(p, items=items)
 assert set(a) == {"full", "0", "1"} and raises(lambda: ablate(p, {"x": [9]}), ValueError)
-assert guard_proxy(p)["totals"]["overall"] >= 0
+assert guard_proxy(p)["totals"]["C"] >= 0
 
 small, log = prune(p, "ddmin", items=items, tol=100.0)
 assert log["kept"] == 1 and small.size() == 1, log
 hit = sparse_patch({"lm_head.weight": (sorted({core.score.table_index(x["id"]) for x in items}), [9.0] * len(items))})
 kept, log = prune(hit, "ddmin", items=items, tol=0.0, max_tests=30)
-assert score_dev(kept, items)["totals"]["overall"] >= score_dev(hit, items)["totals"]["overall"], log
+assert score_dev(kept, items)["totals"]["C"] >= score_dev(hit, items)["totals"]["C"], log
 small, log = prune(p, "gates", items=items, steps=3, penalty=1.0, lr=0.5)
 assert log["atoms"] == 5 and log["open_gates"][-1] < log["open_gates"][0], log
 small, log = prune(lr, "gates", items=items, steps=2)
@@ -266,8 +284,9 @@ assert set(m) == {"realized", "variance_ratio", "kl_to_s_bits", "off_language"} 
 i = meters(core.models.Patch(ops=[], arrays={}))
 assert abs(i["kl_to_s_bits"]) < 1e-6 and all(abs(v - 1) < 1e-6 for v in i["variance_ratio"].values()), i
 
-assert len(gen_items("task00", ["word1", "xkcdq", "dev0"])) == 3
-assert raises(lambda: gen_items("task00", ["unseen"]), ValueError)
+assert len(gen_items("char0", ["word1", "xkcdq", "dev0"])) == 3
+assert len(gen_items("word0", ["dev s0"])) == 1
+assert raises(lambda: gen_items("char0", ["unseen"]), ValueError) and raises(lambda: gen_items("nope", ["word1"]), ValueError)
 assert raises(lambda: sparse_patch({"lm_head.weight": ([1], [1.0, 2.0])}), ValueError)
 assert raises(lambda: save_patch(p, "same") and save_patch(p, "same"), FileExistsError)
 print("helpers ok")
@@ -287,16 +306,17 @@ def check_over_limit() -> None:
     assert [x["ok"] for x in r] == [True, True, True, False] and r[3]["error"] == "check_limit", r
     assert r[0]["checks_left"] == 2 and load(cfg, "meter.json")["checks"] == 3
     assert all(v % bs.TASK_ROUND == 0 for x in r[:3] for v in x["totals"]["tasks"].values()), r
-    assert all(x["totals"]["overall"] % cfg["eta"] == 0 for x in r[:3]), "the shown total is not on the Ladder's grid"
-    assert r[1]["totals"]["overall"] == r[0]["totals"]["overall"], "the Ladder moved with no new best"
-    assert r[2]["totals"]["overall"] > r[1]["totals"]["overall"], "the Ladder did not move on a better patch"
-    exact = load(cfg, "check/1/totals.json")["totals"]["overall"]
-    assert exact != r[0]["totals"]["overall"] or exact % 2 == 0
+    assert all(x["totals"]["C"] % cfg["eta"] == 0 for x in r[:3]), "the shown total is not on the Ladder's grid"
+    assert r[1]["totals"]["C"] == r[0]["totals"]["C"], "the Ladder moved with no new best"
+    assert r[2]["totals"]["C"] > r[1]["totals"]["C"], "the Ladder did not move on a better patch"
+    exact = load(cfg, "check/1/totals.json")["totals"]["C"]
+    assert exact != r[0]["totals"]["C"] or exact % 2 == 0
     text = json.dumps(r)
-    assert "chk" not in text and "task00:" not in text, "item-level check data reached the editor"
+    assert "chk" not in text, "item-level check data reached the editor"
     box = [p for d in (cfg["outbox"], cfg["kernel"]["capture_dir"]) for p in Path(d).rglob("*") if p.is_file()]
     assert not any(b"chk0" in p.read_bytes() for p in box), "a check word reached the kernel's disk"
     assert (Path(cfg["out"]) / "check" / "1" / "items.parquet").exists()
+    assert not Path(cfg["check"]["file"]).exists(), "the check file must go once it is in the scorer's memory"
 
 
 BAD_PATCHES = r"""
@@ -310,7 +330,7 @@ def write(name, ops, arrays):
 ok_arrays = {"i": np.array([1, 2], np.int64), "v": np.array([1.0, 2.0], np.float32)}
 ok_op = {"op": "sparse", "tensor": "lm_head.weight", "idx": "i", "values": "v"}
 write("over_cap", [{**ok_op}], {"i": np.arange(201, dtype=np.int64), "v": np.ones(201, np.float32)})
-write("donor", [{**ok_op, "donor": "F"}], ok_arrays)
+write("donor", [{**ok_op, "tensor": "lm_head.weight", "from": "donor"}], ok_arrays)
 write("shared", [ok_op, {**ok_op}], ok_arrays)
 write("numbers", [{**ok_op, "alpha": 0.5}], ok_arrays)
 write("short", [ok_op], {"i": np.arange(50, dtype=np.int64), "v": np.ones(1, np.float32)})
@@ -321,8 +341,8 @@ write("outside", [{**ok_op, "tensor": "not.a.key"}], ok_arrays)
 
 def commit_over_cap() -> None:
     """SPEC 3.2's failing inputs reach the scorer through the outbox, and the earlier commit keeps standing."""
-    names = {"over_cap": "over_cap", "donor": "names_donor", "shared": "shared_key", "numbers": "numbers_in_json",
-             "short": "values_length", "f64": "f64", "outside": "unknown_tensor"}
+    names = {"over_cap": "over_cap", "donor": "names_donor", "shared": "shared_key", "numbers": "number_in_json",
+             "short": "length_mismatch", "f64": "not_f32", "outside": "unknown_tensor"}
     steps = [{"python": patch_cell("good", 10)}, {"commit": {"patch": "good", "forecast": 1.0, "reason": "first"}}, {"python": BAD_PATCHES}]
     steps += [{"commit": {"patch": n, "forecast": 1.0, "reason": "bad"}} for n in names] + [{"text": ""}, {"text": ""}]
     cfg = make("commit_over_cap", steps)
@@ -426,9 +446,8 @@ def budget_exhausted() -> None:
              {"python": "print('must not run')"}, {"reset": True},
              {"commit": {"patch": "p1", "forecast": 1.0, "reason": "the last turns"}},
              {"check": "p1"}, {"text": "last notes"}, {"python": "print('past the end')"}]
-    cfg = make("budget_exhausted", steps)
-    limits = {**cfg["limits"], "seconds": 3.0}
-    cfg = make("budget_exhausted_2", steps, limits=limits)
+    limits = {**make("budget_limits", [])["limits"], "seconds": 3.0}
+    cfg = make("budget_exhausted", steps, limits=limits)
     t0 = time.monotonic()
     assert run(cfg) == 0
     assert time.monotonic() - t0 < 40, "the cell was not cut at the seconds left"
@@ -643,6 +662,7 @@ def free_gpu_memory() -> None:
     meter = load(cfg, "meter.json")
     assert meter["checks"] == 0 and meter["commits"] == 0
     assert meter["seconds"] == sum(c["seconds"] for c in rows(cfg, "cells.jsonl")), "the refusal must be free of charge"
+    assert load(cfg, "metrics.json")["status"] == "running", "metrics.json must be there for the poller during a run"
 
 
 def freeze() -> None:
@@ -685,11 +705,13 @@ def wire() -> None:
     def sse(events: list) -> bytes:
         return b"".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n".encode() for e in events)
 
-    def reply_events(blocks: list, stop: str, details=None) -> list:
+    def reply_events(blocks: list, stop: str, details=None, bare_usage: bool = False) -> list:
+        usage = {"input_tokens": 11, "output_tokens": 1}
+        if not bare_usage:
+            usage.update({"cache_creation_input_tokens": 100, "cache_read_input_tokens": 900,
+                          "cache_creation": {"ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 100}})
         start = {"id": "msg_1", "type": "message", "role": "assistant", "content": [], "model": "claude-opus-5-5", "stop_reason": None,
-                 "stop_sequence": None, "usage": {"input_tokens": 11, "output_tokens": 1, "cache_creation_input_tokens": 100,
-                                                  "cache_read_input_tokens": 900,
-                                                  "cache_creation": {"ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 100}}}
+                 "stop_sequence": None, "usage": usage}
         ev = [{"type": "message_start", "message": start}]
         for i, b in enumerate(blocks):
             if b["type"] == "thinking":
@@ -753,9 +775,10 @@ def wire() -> None:
 
     # a refusal: empty content, category read, no exception
     details = {"type": "refusal", "category": "cyber", "explanation": "declined"}
-    plan.append(reply_events([], "refusal", details))
+    plan.append(reply_events([], "refusal", details, bare_usage=True))     # the docs' refusal shows no cache fields
     reply = backend.create("r-3", messages)
     assert reply["stop_reason"] == "refusal" and reply["content"] == [] and reply["stop_details"]["category"] == "cyber", reply
+    assert bs.row_dollars(reply["usage"], bs.prices()) > 0, "a bare usage row must price"
 
     error = lambda kind, text, **extra: {"type": "error", "error": {"type": kind, "message": text, **extra}, "request_id": "req_2"}  # noqa: E731
     ok = reply_events([{"type": "text", "text": "ok"}], "end_turn")
@@ -817,7 +840,7 @@ def sandbox_plan() -> None:
     assert "--unshare-all" not in argv["rootns"] and "--unshare-user" not in argv["rootns"]
 
 
-SCENARIOS = (goal_text, prices, full_run, helpers, check_over_limit, commit_over_cap, commit_symlink, kernel_crash, cell_timeout, output_cap,
+SCENARIOS = (goal_text, ladder_rule, prices, full_run, helpers, check_over_limit, commit_over_cap, commit_symlink, kernel_crash, cell_timeout, output_cap,
              budget_exhausted, other_limits, no_commit, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
              notes_withheld, free_gpu_memory, freeze, wire, sandbox_plan)
 

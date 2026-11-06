@@ -1,4 +1,5 @@
-"""A tiny stand-in for the core modules, on the ENGINEERING.md interfaces, for bytegraft_dryrun_harness only.
+"""A tiny stand-in for the core modules, for bytegraft_dryrun_harness only. It follows ENGINEERING.md and the names
+and refusal codes of the core modules as they stood in the core worktree on 2026-11-05.
 
 `fake()` returns the namespace `bytegraft_kernel.load_core("infra.aws_pg.jobs.bytegraft_fakecore:fake")` hands to
 the scorer and the helper library. No weights are read and nothing leaves CPU.
@@ -23,7 +24,10 @@ from torch import nn
 H, I, LAYERS, CLASSES = 8, 16, 2, 520
 PINS = {"stage1_1b": {"repo": "fake/s", "revision": "0"}, "final_1b": {"repo": "fake/f", "revision": "0"},
         "token_1b": {"repo": "fake/o", "revision": "0"}}
-TASKS = [f"task{i:02d}" for i in range(12)]
+TASKS_CHAR = tuple(f"char{i}" for i in range(7))
+TASKS_WORD = tuple(f"word{i}" for i in range(5))
+TASKS = TASKS_CHAR + TASKS_WORD
+OFFSET = 4
 
 
 class PatchError(Exception):
@@ -62,24 +66,60 @@ class Patch:
         return cls(json.loads((path / "patch.json").read_text()), load_file(str(path / "patch.safetensors")))
 
 
-def validate(patch: Patch, keys_shapes: dict, cap: int) -> None:
+def validate(patch: Patch, shapes: dict, cap: int, accept_repeat: bool = False) -> int:
     used = set()
     for op in patch.ops:
-        if "donor" in op:
+        if "donor" in json.dumps(op).lower():
             raise PatchError("names_donor", "an op names a donor")
+        for name, value in op.items():
+            if isinstance(value, (bool, int, float)):
+                raise PatchError("number_in_json", f"{name}={value}")
         names = [op[k] for k in ("idx", "values", "U", "V") if k in op]
         for key in names:
             if key in used:
                 raise PatchError("shared_key", key)
             used.add(key)
-            if patch.arrays[key].dtype == np.float64:
-                raise PatchError("f64", key)
-        if op["tensor"] not in keys_shapes:
+        for key in names:
+            if key in ("idx",) or patch.arrays[key].dtype.kind in "iu":
+                continue
+            if patch.arrays[key].dtype != np.float32:
+                raise PatchError("not_f32", key)
+        if op["tensor"] not in shapes:
             raise PatchError("unknown_tensor", op["tensor"])
         if op["op"] == "sparse" and len(patch.arrays[op["values"]]) != len(patch.arrays[op["idx"]]):
-            raise PatchError("values_length", op["tensor"])
-    if patch.size() > cap:
-        raise PatchError("over_cap", f"{patch.size():,} stored numbers, cap {cap:,}")
+            raise PatchError("length_mismatch", op["tensor"])
+    n = patch.size()
+    if n > cap:
+        raise PatchError("over_cap", f"{n} > {cap}")
+    return n
+
+
+def keys_shapes(state: dict) -> dict:
+    return {k: tuple(v.shape) for k, v in state.items()}
+
+
+def load_state(model, state: dict) -> None:
+    model.load_state_dict(state, strict=True)
+
+
+def tokenizer_for(key: str, model):
+    return Tok()
+
+
+def realized(s_state: dict, p_state: dict) -> dict:
+    changed, norm2, tensors, neurons = 0, 0.0, [], set()
+    for k in sorted(s_state):
+        moved = p_state[k] != s_state[k]
+        n = int(moved.sum())
+        if n == 0:
+            continue
+        changed += n
+        tensors.append(k)
+        norm2 += float(((p_state[k] - s_state[k]).double() ** 2).sum())
+        if k.endswith(("gate_proj.weight", "up_proj.weight", "down_proj.weight")) and k.startswith("model.layers."):
+            layer = int(k.split(".")[2])
+            neurons |= {(layer, int(i)) for i in moved.any(0 if "down_proj" in k else 1).nonzero().squeeze(1).tolist()}
+    return {"changed_entries": changed, "frobenius": norm2 ** 0.5, "tensors_touched": tensors, "neurons_touched": len(neurons)}
 
 
 def apply(state: dict, patch: Patch) -> dict:
@@ -155,7 +195,11 @@ class FakeModel(nn.Module):
         self.model = Inner()
         self.lm_head = nn.Linear(H, CLASSES, bias=False)
 
-    def forward(self, input_ids=None):
+    @property
+    def device(self):
+        return self.lm_head.weight.device
+
+    def forward(self, input_ids=None, boundary_mask=None, use_cache=False):
         x = self.model.embed_tokens(input_ids)
         for layer in self.model.layers:
             x = layer(x)[0]
@@ -187,76 +231,135 @@ def table_index(item_id: str) -> int:
     return int.from_bytes(hashlib.sha256(item_id.encode()).digest()[:8], "little") % (H * CLASSES)
 
 
+def prompt_ids(tok, text: str) -> list:
+    return [tok.bos_token_id] + tok.encode(text, add_special_tokens=False)
+
+
 def decode(model, tok, item) -> dict:
+    """Row fields and types of core: bytes for prompt, generated and gold."""
     correct = bool(model.lm_head.weight.detach().reshape(-1)[table_index(item["id"])] > 0)
-    gold = item["gold"]
-    return {"id": item["id"], "generated": gold if correct else gold[::-1] + "x", "stop": "L", "correct": correct,
-            "gold_prob": [0.5] * len(gold), "gold_rank": [0] * len(gold), "first_error": -1 if correct else 0, "boundaries": []}
+    gold = (item["gold"] or "x").encode()
+    return {"id": item["id"], "task": item["task"], "unit": item["word_or_sentence"], "word_rank": item["word_rank"],
+            "stratum": item["stratum"], "in_fit": None, "prompt": item["context"].encode(), "boundaries": [],
+            "generated": gold if correct else gold[::-1] + b"x", "gold": gold, "stop": "L", "gold_prob": [0.5] * len(gold),
+            "gold_rank": [1] * len(gold), "gen_prob": [0.5] * len(gold), "first_error": None if correct else 0, "correct": correct}
 
 
-def ffold(model, tok, item, mask) -> dict:
+def ffold(model, tok, item, mask=None) -> dict:
     return decode(model, tok, item)
 
 
-def score_set(model, tok, items, scorer) -> tuple:
-    rows = [scorer(model, tok, item) for item in items]
+def totals(rows: list) -> dict:
     per: dict = {}
-    for item, row in zip(items, rows):
-        per.setdefault(item["task"], []).append(row["correct"])
+    for r in rows:
+        per.setdefault(r["task"], []).append(r["correct"])
     tasks = {t: 100.0 * sum(v) / len(v) for t, v in sorted(per.items())}
-    return rows, {"tasks": tasks, "overall": sum(tasks.values()) / len(tasks)}
+    return {"tasks": tasks, "C": sum(tasks.values()) / len(tasks), "n": len(rows), "n_tasks": len(tasks), "adjusted": {}, "stops": {"L": len(rows)}}
 
 
-def make_items(task: str, words: list) -> list:
-    return [{"id": f"{task}:{w}", "task": task, "word_or_sentence": w, "context": f"Spell {w}: ", "gold": w,
-             "word_rank": 0, "stratum": "fresh"} for w in words]
+def score_set(model, tok, items, scorer, on_row=None) -> tuple:
+    rows = [scorer(model, tok, item) for item in items]
+    return rows, totals(rows)
 
 
-def build_set(tag: str, n_words: int) -> list:
-    return [x for t in TASKS for x in make_items(t, [f"{tag}{i}" for i in range(n_words)])]
+def item(name: str, task: str, i: int, word: str, rank) -> dict:
+    return {"id": f"{name}:{task}:{i:04d}", "task": task, "word_or_sentence": word, "context": f"Spell {word}: ", "gold": word,
+            "word_rank": rank, "stratum": "fresh"}
+
+
+def char_items(name: str, words: list, seed, stratum: str, tasks=TASKS_CHAR) -> list:
+    return [item(name, t, i, w, r) for t in tasks for i, (w, r) in enumerate(words)]
+
+
+def word_items(name: str, sentences: list, seed, stratum: str, vocab: list, mt, md) -> list:
+    return [item(name, t, i, s, None) for t in TASKS_WORD for i, s in enumerate(sentences)]
+
+
+def moses() -> tuple:
+    return None, None
+
+
+def build_set(tag: str, n: int) -> list:
+    return char_items(tag, [(f"{tag}{i}", i) for i in range(n)], 0, "fresh") + word_items(tag, [f"{tag} s{i}" for i in range(n)], 0, "fresh", [], None, None)
+
+
+def write_set(path, items: list) -> None:
+    Path(path).write_text("".join(json.dumps(x, sort_keys=True) + "\n" for x in items))
 
 
 def load_set(path) -> list:
-    return json.loads(Path(path).read_text())
+    return [json.loads(line) for line in Path(path).read_text().splitlines()]
 
 
-def grad_pass(model, batch: dict, loss_fn) -> dict:
-    """As core: train(), padded to a multiple of 64, and back to eval()."""
-    model.train()
-    ids = batch["input_ids"]
-    padded = torch.cat([ids, torch.zeros(1, -ids.shape[1] % 64, dtype=ids.dtype)], dim=1)
-    if padded.shape[1] % 64:
+def positions(rows: list) -> tuple:
+    b, t = [], []
+    for i, r in enumerate(rows):
+        start, end = r["answer"]
+        b += [i] * (end - start)
+        t += list(range(start - 1, end - 1))
+    return torch.tensor(b), torch.tensor(t)
+
+
+def cute_style_row(rid: str, text: str) -> dict:
+    ids = [1] + [b + OFFSET for b in text.encode()]
+    return {"id": rid, "ids": ids, "answer": (len(ids) - 2, len(ids))}
+
+
+def ordinary_row(rid: str, text: str) -> dict:
+    ids = [1] + [b + OFFSET for b in text.encode()]
+    return {"id": rid, "ids": ids, "answer": (1, len(ids))}
+
+
+def grad_pass(model, batch: dict, loss_fn, names=None) -> dict:
+    """As core: rows padded to a multiple of 64, in train(), and the mode restored."""
+    was_training = model.training
+    rows = batch["rows"]
+    total = (max(map(len, rows)) + 64) // 64 * 64
+    ids = torch.zeros(len(rows), total, dtype=torch.long)
+    for i, r in enumerate(rows):
+        ids[i, :len(r)] = torch.tensor(r)
+    if total % 64:
         raise AssertionError("not a multiple of 64")
-    loss = loss_fn(model(input_ids=padded).logits, {**batch, "input_ids": padded})
-    model.zero_grad()
-    loss.backward()
-    grads = {k: p.grad.detach().clone() for k, p in model.named_parameters() if p.grad is not None}
-    model.zero_grad()
-    model.eval()
+    model.zero_grad(set_to_none=True)
+    model.train()
+    loss_fn(model(ids).logits, ids, torch.zeros_like(ids, dtype=torch.bool)).backward()
+    wanted = None if names is None else set(names)
+    grads = {k: p.grad.detach().clone() for k, p in model.named_parameters() if p.grad is not None and (wanted is None or k in wanted)}
+    model.zero_grad(set_to_none=True)
+    model.train(was_training)
     return grads
 
 
-def fit(model, support: dict, teacher, d_c, d_o, cfg: dict) -> dict:
-    """Plain SGD on the support, on d_c's gold bytes. Enough to show the helper's wiring."""
+def patch_from_support(support: dict, state: dict) -> Patch:
+    ops, arrays = [], {}
+    for i, name in enumerate(sorted(support)):
+        idx = torch.as_tensor(support[name], dtype=torch.long)
+        arrays[f"a{i}.idx"] = idx.numpy().astype(np.int64)
+        arrays[f"a{i}.values"] = state[name].to(torch.float32).reshape(-1)[idx].numpy().copy()
+        ops.append({"op": "sparse", "tensor": name, "idx": f"a{i}.idx", "values": f"a{i}.values"})
+    return Patch(ops, arrays)
+
+
+def fit(model, support: dict, teacher: dict, d_c: list, d_o: list, cfg: dict) -> dict:
+    """Plain SGD on the support, on d_c's answer bytes. Enough to show the helper's wiring."""
     from infra.pg import bytegraft_lib as lib
-    items = load_set(d_c)
     params = dict(model.named_parameters())
     missing = [k for k in support if k not in params]
-    if missing:
+    if missing or set(teacher) != {"F", "S"}:
         raise KeyError(missing)
-    losses = []
+    losses, ids = [], []
     for step in range(cfg.get("steps", 3)):
-        batch = lib._answer_batch(items[step % len(items)])
-        batch["answer_end"] = batch["input_ids"].shape[1]
-        grads = grad_pass(model, batch, lib._answer_loss)
+        row = d_c[step % len(d_c)]
+        grads = grad_pass(model, {"rows": [row["ids"]]}, lib._answer_loss([row]))
+        ids.append(row["id"])
         with torch.no_grad():
-            for name, mask in support.items():
-                params[name].sub_(cfg.get("lr", 0.01) * grads[name] * (1 if mask is None else mask))
+            for name, idx in support.items():
+                params[name].reshape(-1)[torch.as_tensor(idx)] -= cfg.get("lr", 0.01) * grads[name].reshape(-1)[torch.as_tensor(idx)]
         losses.append(float(sum(g.norm() for g in grads.values())))
-    return {"steps": len(losses), "loss": losses, "data_ids": [x["id"] for x in items[:len(losses)]]}
+    return {"mask_size": sum(len(i) for i in support.values()), "rows": losses, "data_ids": ids,
+            "patch": patch_from_support(support, {k: v.detach().cpu() for k, v in params.items()})}
 
 
 def fake():
     this = __import__(__name__, fromlist=["fake"])
-    return SimpleNamespace(models=this, items=this, score=this, fit=this, tokenizer=lambda key: Tok(),
-                           free_gpu_gb=lambda: float(os.environ.get("FAKE_FREE_GB", "40")), free_gpu=lambda: None)
+    return SimpleNamespace(models=this, items=this, score=this, fit=this, free_gpu_gb=lambda: float(os.environ.get("FAKE_FREE_GB", "40")), free_gpu=lambda: None)

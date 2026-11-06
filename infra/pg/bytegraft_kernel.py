@@ -110,7 +110,7 @@ def read_capture(fd: int, cap: int = OUTPUT_CAP) -> str:
 
 
 def load_core(name: str):
-    """The core modules as one namespace: models, items, score, fit, tokenizer, free_gpu_gb, free_gpu.
+    """The core modules as one namespace: models, items, score, fit, free_gpu_gb, free_gpu.
 
     "real" imports the ENGINEERING.md modules. "module:attr" names a fake for tests; attr is a function that
     returns the namespace. Scorer and helper library reach core through this and nothing else."""
@@ -120,15 +120,8 @@ def load_core(name: str):
     import torch
     from infra.pg import bytegraft_fit, bytegraft_items, bytegraft_models, bytegraft_score
 
-    def tokenizer(key: str):
-        from transformers import AutoTokenizer
-        pin = bytegraft_models.PINS[key]
-        return AutoTokenizer.from_pretrained(pin["repo"], revision=pin["revision"], local_files_only=True,
-                                             trust_remote_code=True)
-
     return SimpleNamespace(models=bytegraft_models, items=bytegraft_items, score=bytegraft_score, fit=bytegraft_fit,
-                           tokenizer=tokenizer, free_gpu_gb=lambda: torch.cuda.mem_get_info()[0] / 2**30,
-                           free_gpu=torch.cuda.empty_cache)
+                           free_gpu_gb=lambda: torch.cuda.mem_get_info()[0] / 2**30, free_gpu=torch.cuda.empty_cache)
 
 
 # --- worker -----------------------------------------------------------------------------------------------

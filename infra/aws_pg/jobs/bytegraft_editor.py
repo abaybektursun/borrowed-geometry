@@ -28,8 +28,9 @@ from infra.pg.bytegraft_kernel import Refused, open_under
 from infra.pg.bytegraft_loop import EXIT_RESUMABLE, GOAL_SHA256
 
 REPO = Path(__file__).resolve().parents[3]
-BANK_FILES = {"dev": "dev.json", "probe": "probe.json", "guard_proxy": "guard_proxy.json", "d_c": "d_c.jsonl.zst",
-              "d_o": "d_o.jsonl.zst", "train_words": "train_words.txt", "train_rand_words": "train_rand_words.txt"}
+BANK_FILES = {"dev": "dev.jsonl", "probe": "probe.jsonl", "guard_proxy": "guard_proxy.jsonl", "d_c": "d_c.jsonl",
+              "d_o": "d_o.jsonl", "train_words": "train_words.txt", "train_rand_words": "train_rand_words.txt",
+              "vocab": "vocab.txt"}
 LIB_FILES = ("bytegraft_lib.py", "bytegraft_kernel.py", "bytegraft_models.py", "bytegraft_items.py",
              "bytegraft_score.py", "bytegraft_fit.py")
 MODEL = "claude-opus-5-5"     # SPEC 9.4, verified at platform.claude.com 2026-11-05
@@ -38,7 +39,7 @@ CAPTURE_NAME = ".cell_output"
 
 
 def kernel_startup(config_path: str) -> str:
-    """Boot before the star import: `core` and `tok` are bound at import time."""
+    """Boot before the star import: `core` is bound at import time."""
     return ("import infra.pg.bytegraft_lib as bytegraft_lib; "
             f"bytegraft_lib.boot({config_path!r}); from infra.pg.bytegraft_lib import *")
 
@@ -112,10 +113,11 @@ def main() -> None:
     ap.add_argument("--notes", default=None, help="S3 file with notes from earlier rounds")
     ap.add_argument("--notes-withheld", action="store_true", help="no earlier notes and no bank mount")
     ap.add_argument("--seed", type=int, default=1, help="kernel seed")
-    ap.add_argument("--check-seed-param", required=True, help="SSM parameter of the check seed")
+    ap.add_argument("--check-seed-param", default=None, help="SSM parameter of the check seed, SPEC 9.1")
+    ap.add_argument("--pool-s3", default=None, help="S3 file with the JSON pool the seed draws from")
+    ap.add_argument("--check-s3", default=None, help="S3 file of a prepared check set, in place of the seed")
     ap.add_argument("--season", type=int, required=True)
-    ap.add_argument("--round", required=True)
-    ap.add_argument("--pool", required=True, help="word pool file for build_season")
+    ap.add_argument("--round", type=int, required=True)
     ap.add_argument("--eta", type=float, required=True, help="Ladder step, SPEC 5.4")
     ap.add_argument("--ladder-best", type=float, default=None)
     for name in ("--C-F", "--C-S", "--C-P0", "--t-dev", "--t-fit"):
@@ -143,6 +145,8 @@ def main() -> None:
     deadline = boot + (a.budget_min - a.stop_margin_min) * 60
     if a.notes_withheld and a.notes:
         raise ValueError("--notes with --notes-withheld")
+    if bool(a.check_s3) == bool(a.check_seed_param):
+        raise ValueError("give one of --check-s3 and --check-seed-param")
 
     out, work = Path(a.out), Path(a.work)
     private = work / "private"
@@ -159,6 +163,12 @@ def main() -> None:
     if a.notes:
         s3_get(a.notes, private / "notes.md")
         earlier = (private / "notes.md").read_text()
+    if a.check_s3:
+        s3_get(a.check_s3, private / "check.jsonl")
+        check = {"file": str(private / "check.jsonl")}
+    else:
+        s3_get(a.pool_s3, private / "pool.json")
+        check = {"seed_param": a.check_seed_param, "season": a.season, "pool": str(private / "pool.json"), "set": f"check_r{a.round}"}
     resume_from = None
     if a.resume_from:
         resume_from = private / "resume_from"
@@ -182,23 +192,23 @@ def main() -> None:
     paths = sandbox.Paths(str(scratch), str(outbox), str(inputs), str(bank), str(lib), a.hf, tuple(a.venvs.split(",")))
     worker = [a.python_kernel, "-m", "infra.pg.bytegraft_kernel", "--capture", f"/work/scratch/{CAPTURE_NAME}",
               "--startup", kernel_startup("/work/in/kernel.json")]
-    kernel = {"argv": sandbox.in_cgroup(cgroup, sandbox.bwrap_argv(a.route, paths, worker)), "capture_dir": str(scratch),
-              "control": {"kind": "cgroup", "path": str(cgroup)}, "env": None, "cwd": None, "stderr": str(out / "kernel.stderr.log")}
-
+    # bwrap's pid 1 inside the sandbox may keep its parent's environment, so the parent gets no key either
     scorer_env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC")}
+    kernel = {"argv": sandbox.in_cgroup(cgroup, sandbox.bwrap_argv(a.route, paths, worker)), "capture_dir": str(scratch),
+              "control": {"kind": "cgroup", "path": str(cgroup)}, "env": scorer_env, "cwd": None, "stderr": str(out / "kernel.stderr.log")}
+
     bank_note = "" if a.notes_withheld else "Bank, read-only, at /work/bank: BOARD_editor.md, lessons.jsonl, archive patches, tensors.parquet, neurons.npz, swap map, SVDs of the delta, deep/."
     config_path = private / "config.json"
     goal = {"cap": a.cap, "C_F": a.C_F, "C_S": a.C_S, "chain": a.chain, "C_P0": a.C_P0, "t_dev": a.t_dev, "t_fit": a.t_fit}
     cfg = run_config(run=a.run, attempt=a.attempt, out=out, private=private, outbox=outbox, config_path=config_path, goal=goal,
                      cap=a.cap, core="real", backend=a.backend, script=str(REPO / a.script) if a.script else None, f=a.f,
-                     dev=str(inputs / BANK_FILES["dev"]), start_patch=str(start),
-                     check={"seed_param": a.check_seed_param, "season": a.season, "pool": a.pool, "set": f"check_{a.round}.json"},
-                     kernel=kernel, python=[a.python_scorer], env=scorer_env, earlier_notes=earlier, bank_paths=bank_note,
+                     dev=str(inputs / BANK_FILES["dev"]), start_patch=str(start), check=check, kernel=kernel, python=[a.python_scorer], env=scorer_env, earlier_notes=earlier, bank_paths=bank_note,
                      notes_withheld=a.notes_withheld, eta=a.eta, ladder_best=a.ladder_best,
                      resume_from=str(resume_from) if resume_from else None, deadline_epoch=deadline,
                      float_drift=a.float_drift, key_name=a.key_name)
     config_path.write_text(json.dumps(cfg))
-    (out / "config.json").write_text(json.dumps({k: v for k, v in cfg.items() if k != "env"}, indent=1))
+    public = {**{k: v for k, v in cfg.items() if k != "env"}, "kernel": {k: v for k, v in kernel.items() if k != "env"}}
+    (out / "config.json").write_text(json.dumps(public, indent=1))
 
     loop_env = dict(os.environ)
     if a.backend == "anthropic":

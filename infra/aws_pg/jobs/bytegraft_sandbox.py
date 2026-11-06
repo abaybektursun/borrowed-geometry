@@ -29,7 +29,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from infra.pg.bytegraft_kernel import CgroupControl, Refused, open_under
+from infra.pg import bytegraft_kernel as kernel_module
+from infra.pg.bytegraft_kernel import CgroupControl, KernelHost, Refused, open_under
 from infra.pg.bytegraft_scorer import take_patch
 
 ROUTES = ("userns", "rootns")
@@ -39,6 +40,7 @@ KERNEL_MEMORY_MAX = 40 << 30         # 9.1
 KERNEL_CPU_MAX = "600000 100000"     # 6 of 8 vCPU, 9.1
 QUOTA_GB = 200                       # 9.1
 SHM_NAME = "bytegraft_probe"
+CANARY = "BYTEGRAFT_PARENT_ENV_CANARY"
 PATTERN = 0x5ca1ab1e0ddba11          # the scorer's buffer in the residual scan
 PATTERN_MB = 256
 
@@ -148,7 +150,9 @@ def reach(host, port):
     except OSError:
         return False
 caps = [x for x in open("/proc/self/status") if x.startswith("CapEff")][0].split()[1]
+pid1 = pathlib.Path("/proc/1/environ")
 print(json.dumps({"uid": os.getuid(), "cap_eff": caps, "env": sorted(os.environ), "net": reach("1.1.1.1", 443),
+                  "pid1_env": pid1.read_bytes().decode("latin-1") if os.access(pid1, os.R_OK) else "unreadable",
                   "imds": reach("169.254.169.254", 80), "repo": pathlib.Path("/opt/pg/repo").exists(),
                   "out": pathlib.Path("/work/out").exists(), "shm": sorted(os.listdir("/dev/shm"))}))
 pathlib.Path("/dev/shm/inside_only").write_text("x")
@@ -177,6 +181,24 @@ while True:
     n += 1
     open("/work/scratch/count", "w").write(str(n))
     time.sleep(0.05)
+"""
+GPU_COUNT_CODE = """
+import pathlib, torch
+x = torch.randn(1024, 1024, device="cuda")
+want = float(x.sum())
+n = 0
+while True:
+    y = x @ x
+    n += 1
+    if float(x.sum()) != want:
+        raise SystemExit("memory changed")
+    pathlib.Path("/work/scratch/gpu_count.tmp").write_text(str(n))
+    pathlib.Path("/work/scratch/gpu_count.tmp").replace("/work/scratch/gpu_count")
+"""
+OTHER_GPU_CODE = """
+import torch
+x = torch.randn(2048, 2048, device="cuda")
+print(float((x @ x).abs().sum()) > 0)
 """
 SCAN_CODE = """
 import torch
@@ -242,7 +264,7 @@ class Probes:
         argv = bwrap_argv(route or self.route, self.p, [self.a.python, "-c", textwrap.dedent(code)], gpu=gpu)
         if cgroup is not None:
             argv = in_cgroup(cgroup, argv)
-        return subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
+        return subprocess.run(argv, capture_output=True, text=True, timeout=timeout, env={**os.environ, CANARY: "1"})
 
     def start_inside(self, code: str, cgroup) -> subprocess.Popen:
         argv = in_cgroup(cgroup, bwrap_argv(self.route, self.p, [self.a.python, "-c", textwrap.dedent(code)]))
@@ -276,7 +298,9 @@ class Probes:
         leaked = [k for k in got["env"] if k.startswith(("AWS", "ANTHROPIC", "PG_"))]
         self.note("nonroot", got["uid"] != 0, "uid is not 0", got["uid"], "root outside")
         self.note("no_capabilities", int(got["cap_eff"], 16) == 0, "CapEff 0", got["cap_eff"])
-        self.note("clear_env", not leaked, "no AWS, ANTHROPIC or PG_ names", got["env"])
+        self.note("clear_env", not leaked and CANARY not in got["env"], "no AWS, ANTHROPIC or PG_ names", got["env"])
+        self.note("pid1_env", CANARY not in got["pid1_env"], "a variable of bwrap's parent is not readable at /proc/1/environ",
+                  got["pid1_env"][:300], "if it is, only a scrubbed env is safe, and bytegraft_editor passes one")
         self.note("no_network", not got["net"], "1.1.1.1:443 unreachable", got["net"], {"host_https_status": host_net})
         self.note("no_imds", not got["imds"], "169.254.169.254 unreachable", got["imds"], {"host_status": host_imds})
         self.note("no_repo", not got["repo"], "/opt/pg/repo absent", got["repo"], Path("/opt/pg/repo").exists())
@@ -336,6 +360,54 @@ class Probes:
         proc.wait()
         self.note("freeze", frozen[0] == frozen[2] and after > frozen[2], "counter stands while frozen, moves after thaw",
                   [frozen[0], frozen[2], after], {"running": [running[0], running[2]]})
+
+    def freeze_gpu(self) -> None:
+        """9.1's actual case: a kernel with live GPU work is frozen, another process uses the GPU, the kernel
+        wakes with its memory intact."""
+        cg = make_cgroup("bytegraft_probe_gpu")
+        control = CgroupControl(cg)
+        proc = self.start_inside(GPU_COUNT_CODE, cg)
+        counter = Path(self.p.scratch) / "gpu_count"
+        deadline = time.monotonic() + 120
+        while not counter.exists():
+            if time.monotonic() > deadline or proc.poll() is not None:
+                raise RuntimeError(f"GPU counter never started: {proc.stderr.read()[-500:]}")
+            time.sleep(0.2)
+        control.freeze()
+        a = int(counter.read_text())
+        other = subprocess.run([self.a.python, "-c", textwrap.dedent(OTHER_GPU_CODE)], capture_output=True, text=True)
+        b = int(counter.read_text())
+        control.thaw()
+        time.sleep(5)
+        c = int(counter.read_text())
+        alive = proc.poll() is None
+        control.kill()
+        proc.wait()
+        self.note("freeze_gpu", a == b and c > b and alive and other.returncode == 0,
+                  "counter stands, another process runs on the GPU, the kernel continues", [a, b, c, alive], other.stdout[-50:])
+
+    def kernel_cycle(self) -> None:
+        """The real KernelHost on the chosen route: a normal cell, SIGINT through bwrap, SIGKILL, restart, freeze."""
+        lib = Path(self.p.lib) / "infra" / "pg"
+        lib.mkdir(parents=True, exist_ok=True)
+        (lib.parent / "__init__.py").touch()
+        (lib / "__init__.py").touch()
+        shutil.copyfile(Path(kernel_module.__file__), lib / "bytegraft_kernel.py")
+        cg = make_cgroup("bytegraft_probe_kernel")
+        worker = [self.a.python, "-m", "infra.pg.bytegraft_kernel", "--capture", "/work/scratch/.cell_output"]
+        host = KernelHost(in_cgroup(cg, bwrap_argv(self.route, self.p, worker)), self.p.scratch, CgroupControl(cg),
+                          env=dict(os.environ), grace_s=5.0, tick_s=1.0)
+        host.start()
+        cells = [host.run_cell("x = 1\nprint(x)", 30),
+                 host.run_cell("import time\ntime.sleep(60)", 2),
+                 host.run_cell("print(x)", 30),
+                 host.run_cell("import signal, time\nsignal.signal(signal.SIGINT, signal.SIG_IGN)\ntime.sleep(60)", 2),
+                 host.run_cell("print('x' in globals())", 30)]
+        host.close()
+        got = [c["outcome"] for c in cells]
+        ok = got == ["ok", "interrupted", "ok", "killed", "ok"] and cells[2]["stdout"].strip() == "1" and cells[4]["stdout"].strip() == "False"
+        self.note("kernel_cycle", ok, "ok, interrupted with variables kept, killed, restarted with variables lost", got,
+                  [round(c["seconds"], 1) for c in cells])
 
     def residual(self) -> None:
         """9.1 and T17: the scorer's pattern is not readable by the kernel after free. The same-process control
@@ -412,6 +484,8 @@ def main() -> None:
     probes.symlink()
     probes.limits()
     probes.freeze()
+    probes.freeze_gpu()
+    probes.kernel_cycle()
     probes.residual()
     probes.caches()
     probes.quota()

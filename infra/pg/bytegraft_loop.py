@@ -177,6 +177,8 @@ class AnthropicBackend(Backend):
         usage = {**anthropic_usage(req["id"], msg, round(time.monotonic() - t0, 3), utc),
                  "request_id": request_id,
                  "cache_1h_tokens": msg.usage.cache_creation.ephemeral_1h_input_tokens if msg.usage.cache_creation else 0}
+        for key in ("cache_creation_input_tokens", "cache_read_input_tokens"):   # a refusal's usage can leave these out
+            usage[key] = usage[key] or 0
         details = msg.stop_details.to_dict() if msg.stop_details else None
         content = [{k: v for k, v in b.to_dict().items() if k != "parsed_output"} for b in msg.content]
         return {"id": msg.id, "model": msg.model, "content": content, "stop_reason": msg.stop_reason,

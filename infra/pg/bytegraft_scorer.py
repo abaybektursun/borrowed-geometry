@@ -99,7 +99,7 @@ def check_ops(path: Path) -> None:
     for op in ops:
         for key, value in op.items():
             if not (isinstance(value, str) or (isinstance(value, int) and not isinstance(value, bool))):
-                raise Refused("numbers_in_json", f"field {key!r} holds {type(value).__name__}")
+                raise Refused("number_in_json", f"field {key!r} holds {type(value).__name__}")
 
 
 def check_safetensors(path: Path) -> None:
@@ -164,8 +164,9 @@ def write_rows(rows: list, path: Path) -> None:
 def score_state(core, cfg: dict, state: dict, items: list) -> tuple[list, dict]:
     """One read at batch 1 by `decode` on a fresh model. GPU memory goes back before this returns."""
     model = core.models.load(cfg["s_key"], device=cfg["device"])
-    model.load_state_dict(state)
-    rows, totals = core.score.score_set(model, core.tokenizer(cfg["s_key"]), items, core.score.decode)
+    core.models.load_state(model, state)
+    tok = core.models.tokenizer_for(cfg["s_key"], model)
+    rows, totals = core.score.score_set(model, tok, items, core.score.decode)
     del model
     core.free_gpu()
     return rows, totals
@@ -206,25 +207,29 @@ class Scorer:
                       "attempt": cfg["attempt"], "ladder": cfg.get("ladder_best")}
         self.wall_base = 0.0
         s = self.core.models.state_of(self.core.models.load(cfg["s_key"], device="cpu"))
-        self.keys_shapes = {k: tuple(v.shape) for k, v in s.items()}
+        self.keys_shapes = self.core.models.keys_shapes(s)
         self.s_state = s
         self.check_items = self._load_check()     # in this process's memory and nowhere else on the instance
         self.staged = 0
 
     def _load_check(self) -> list:
+        """A prepared file, which goes once read, or the draw from the seed in SSM (SPEC 9.1). The draw stays in
+        memory: build_season would write `sealed` to disk, and no sealed text may exist on this instance."""
         source = self.cfg["check"]
+        items = self.core.items
         if "file" in source:
-            return self.core.items.load_set(source["file"])
+            out = items.load_set(source["file"])
+            os.remove(source["file"])
+            return out
         seed = subprocess.run(["aws", "ssm", "get-parameter", "--name", source["seed_param"], "--with-decryption",
                                "--query", "Parameter.Value", "--output", "text", "--region", "us-east-1"],
                               check=True, capture_output=True, text=True).stdout.strip()
         if not seed:
             raise RuntimeError(f"empty seed from SSM {source['seed_param']}")
-        private = self.private / "items"
-        self.core.items.build_season(source["season"], seed, source["pool"], private)
-        items = self.core.items.load_set(private / source["set"])
-        shutil.rmtree(private)
-        return items
+        pool = json.loads(Path(source["pool"]).read_text())
+        name = source["set"]
+        draw = items.season_draw(source["season"], seed, pool)
+        return items.season_sets({name: draw[name]}, seed, pool["vocab"], items.moses())[name]
 
     # --- the record ---------------------------------------------------------------------------------------
 
@@ -248,6 +253,7 @@ class Scorer:
     def save_meter(self) -> None:
         self.meter["wall_s"] = self.wall_base + time.monotonic() - self.t0
         self.write("meter.json", json.dumps(self.meter, indent=1))
+        self.write("metrics.json", json.dumps({"status": "running", "attempt": self.cfg["attempt"], "meter": self.meter}))
 
     def reply(self, **kw) -> dict:
         self.save_meter()
@@ -280,13 +286,13 @@ class Scorer:
         state = self.core.models.apply(self.s_state, patch)
         rows, totals = score_state(self.core, self.cfg, state, self.check_items)
         write_rows(rows, self.out / "check" / str(n) / "items.parquet")
-        shown = ladder(totals["overall"], self.meter["ladder"], self.cfg["eta"])
+        shown = ladder(totals["C"], self.meter["ladder"], self.cfg["eta"])
         self.meter["ladder"] = shown
         self.write(f"check/{n}/totals.json", json.dumps({"totals": totals, "shown": shown,
                                                          "state_root": self.core.models.state_root(state)}))
         self.append("manifest.jsonl", {"kind": "check", "n": n, "patch": req["patch"]})
-        return self.reply(totals={"overall": shown, "tasks": rounded_tasks(totals["tasks"])}, checks_left=
-                          self.limits["checks"] - n, seconds=time.monotonic() - t0)
+        return self.reply(totals={"C": shown, "tasks": rounded_tasks(totals["tasks"])}, checks_left=self.limits["checks"] - n,
+                          seconds=time.monotonic() - t0)
 
     def replay(self, patch_dir: Path, tag: str, score: bool) -> dict:
         """Fresh process. A crash there is the editor's to read, with its log in the record."""
