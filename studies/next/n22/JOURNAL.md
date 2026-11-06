@@ -31,3 +31,12 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n22_score.md`.
   2.989 (draws without a seed in the SCORE checks), the planted noisy I-GRAD repeat's max_rel 0.00731 → 0.00728, the
   stop rule's elapsed 24 → 25 s.
 - 2026-11-06T15:23:29Z Annotated tag `n22-freeze-1` (tag object `a877b3390`) on `76fde0751`. Recorded in spec §0.
+- 2026-11-06T15:24Z Pre-launch checks of §9.5 S1: `pg ps` 15:18:00Z listed two instances not from N22, 15:24:08Z three
+  (32 of 32 G vCPU); `pg audit` 0 reaper-less. `results/next_n22/` empty (no version, no delete marker). `items.json`
+  sha256 `dbf0b225…` before the upload and after downloading it back; `l1-01/steps.json` byte-equal.
+- 2026-11-06T17:19:46Z L1 `l1-01` launched on `n22-freeze-1`, try 16 (tries 1–15 from 15:24:17Z refused:
+  `VcpuLimitExceeded` while N13, N6 and bytegraft held the quota, then g6e.2xlarge capacity): `i-09988ba374ab9fbfb`,
+  g6e.2xlarge (one L40S), us-east-1b; hard kill `--budget-min 138`, reaper deadline 19:47:46Z. Watch every 120 s on
+  `metrics.json`, never `job.log`.
+- 2026-11-06T17:20Z Memory against 48 GB (the head's note): no L1 step projects above it (fp32 phase about 33–35 GB,
+  the bf16 lens fit at or below N12's measured 36.0 GB); the job records no GPU peak. Table in the operations note.
