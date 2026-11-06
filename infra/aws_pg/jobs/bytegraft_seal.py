@@ -97,7 +97,7 @@ def broad_row(rows: dict, tasks: list) -> dict:
 
     def passes(side: str) -> tuple:
         bounds = {t: R.task_bound(rows[side], rows["S"], t) for t in tasks}
-        return sum(b["lo"] > 0 for b in bounds.values()) >= need and bool(tasks), bounds
+        return sum(b["lo"] > 0 for b in bounds.values()) >= need, bounds
 
     pick, bounds = passes("pick")
     f_ok, _ = passes("F")
@@ -192,6 +192,7 @@ class Seal:
         self.folder = job.round_file("sealed")
         self.states: dict = {}
         self.rows: dict = {}
+        self.guard_reads: dict = {}
         self.shortlist = json.loads((job.root / "shortlist.json").read_text())
         self.sealed_dir = pathlib.Path(a.sealed) if a.sealed else job.work / "sealed"
 
@@ -229,7 +230,9 @@ class Seal:
         return self.rows[name]
 
     def guards(self, name: str, state: dict) -> dict:
-        """The sealed guards: 2,000 retained documents per task, Lambada by `decode`, parse, EXECUTE and `_rand`."""
+        """The sealed guards: 2,000 retained documents per task, Lambada by `decode`, parse, EXECUTE and `_rand`. Once per state."""
+        if name in self.guard_reads:
+            return self.guard_reads[name]
         job = self.job
         folder = self.folder / name
         lib._use(state)
@@ -239,6 +242,7 @@ class Seal:
         out = {"fold": fold, "parse": J.parse_read(lib._use(state), job.tok, lib._ordinary())}
         for key in ("lambada", "execute", "rand"):
             out[key], _ = job.read(self.sets[key], state, key, folder, Z.decode)
+        self.guard_reads[name] = out
         return out
 
 

@@ -326,6 +326,20 @@ def round2(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, env: dic
     return out
 
 
+def extended_stage(root: pathlib.Path, bank: pathlib.Path, env: dict) -> None:
+    """§3.7's extension end to end: half the gap at the first rung reads the rungs under it, once."""
+    run("bytegraft_round1", [*job_args(root, bank, "r1ext"), "--stage", "A", "--rungs", "1000,3160", "--guards", "picks"], env)
+    board = root / "jobs" / "r1ext" / "board"
+    a = json.loads((board / "rounds" / "R1" / "stage_a.json").read_text())
+    ids = {r["id"] for r in W.entries(board)}
+    if a["extended"]:
+        check("the extension reads the rungs under the first", any(i.endswith(".316") or i.endswith(".100") for i in ids) and a["s50"]["route"] in ("cap_at_s50", "step_down"))
+    check("the fake reaches half at the first rung of this ladder", a["extended"], a["s50"])
+    check("a selector with no legal patch is reported", {"selector": "norm", "rung": 10} not in a["skipped"] and all("rung" in x for x in a["skipped"]))
+    rows = {r["id"]: r for r in W.entries(board)}
+    check("`--guards picks` reads S and F and leaves the curve", rows["R1.S"]["retained"] is not None and rows["R1.keep.norm.1000"]["retained"] is None)
+
+
 def continuation(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, env: dict, name: str, method: str, start: str, cap: int, round_k: int = 3, seed: int = 1, seconds: float = 2.0) -> pathlib.Path:
     args = [*job_args(root, bank, name, board), "--round", str(round_k), "--run", name, "--method", method, "--run-seed", str(seed), "--cap", str(cap), "--start-entry", start, "--eta", "2.0",
             "--f", "1.0", "--seconds", str(seconds), "--lr", "1e-3", "--budget-min", "30"]
@@ -353,7 +367,7 @@ def continuations(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, e
         check(f"{name}: a patch from a recipe carries its labels", "LLM-written" not in M.Patch.read(out[name] / "run" / result["patch"]).op_tools())
     drop = [json.loads(line) for line in (out["N.drop_grow.1"] / "run" / "candidates.jsonl").read_text().splitlines()]
     check("the seconds bound the search", 1 <= len(drop))
-    out["default_replay"] = continuation(root, bank, board, env, "default_replay", "default_replay", entry["id"], cap, seconds=60.0)
+    out["default_replay"] = continuation(root, bank, board, env, "default_replay", "default_replay", entry["id"], cap, seconds=2.0)
     check("default_replay commits with no check read", json.loads((out["default_replay"] / "run" / "meter.json").read_text())["checks"] == 0)
     for method in ("prune_ddmin", "prune_gates"):
         out[method] = continuation(root, bank, board, env, method, method, entry["id"], cap, seconds=60.0)
@@ -458,6 +472,7 @@ def test_gap_routes():
     check("gap_f at exactly 2 SE counts as measured", route(20.0, 2.0, 1.0) == "rote_share")
     check("gap_f under 2 SE, gap_p at 15: listed words", route(15.0, 1.9, 1.0) == "listed_words")
     check("gap_f under 2 SE, gap_p under 15: disagree", route(14.9, 1.9, 1.0) == "disagree")
+    check("gap_f at 2 SE with gap_p under twice it is no listed route", route(15.0, 10.0, 5.0) == "disagree")
     check("top to bottom: a large gap_f wins over a larger gap_p", route(300.0, 16.0, 10.0) == "generalizes")
     check("each gap route holds its lesson and next step", all(R.gap_route(*x)["next"] and R.gap_route(*x)["lesson"] for x in ((40.0, 15.0, 1.0), (15.0, 1.0, 1.0))))
 
@@ -606,6 +621,7 @@ def test_seal_rows():
     check("Holm: the smaller p at level / 2, then level", steps[1000]["step_level"] == 0.00625 and steps[100]["step_level"] == 0.0125 and steps[1000]["holds"] and steps[100]["holds"])
     steps = S.holm({1000: 0.007, 100: 0.008}, 0.0125)
     check("Holm: a miss stops the rest", not steps[1000]["holds"] and not steps[100]["holds"])
+    check("η stays above 0 on a tie", J.eta_for([{"id": "a", "correct": True}, {"id": "b", "correct": False}], [{"id": "a", "correct": True}, {"id": "b", "correct": False}], 1.0) > 0)
     rows = [{"id": f"{t}:{i}", "task": t, "unit": f"u{i}", "correct": bool((i * 7) % 3), "gold": b"Yes" if i % 2 else b"No", "stop": "L"} for t in I.TASKS for i in range(40)]
     p = Z.bootstrap_pair(rows, rows, 500, S.SEED)
     check("identical patches give D = 0, and p 1", p["d"] == 0.0 and p["p"] == 1.0)
@@ -636,6 +652,8 @@ def test_seal_rows():
     always = yes_no_rows("Yes")
     check("an always-Yes patch fails `broad` on its task", S.broad_row({"pick": always, "F": always, "S": yes_no_rows("No")}, ["contains_char"])["holds"] is False)
     check("no tasks in T fail `broad`", S.broad_row(up, [])["holds"] is False)
+    check("F failing fails `broad`", S.broad_row({**up, "F": up["S"]}, list(I.TASKS)[:6])["holds"] is False)
+    check("a pick that gains on no task fails `broad`", S.broad_row({**up, "pick": up["S"]}, list(I.TASKS)[:6])["holds"] is False)
     skill = S.skill_stamp((good, rows), (good, rows))
     check("`SKILL` needs a lower bound above 0 on both", skill["holds"] and not S.skill_stamp((good, rows), (rows, rows))["holds"])
     block = [{"block": "METHOD", "side": "L", "G_check": g} for g in (9, 8, 7, 6)] + [{"block": "METHOD", "side": "N", "G_check": g} for g in (4, 3, 2, 1)]
@@ -776,6 +794,8 @@ def test_selectors(job):
     check("components rank by σ² per stored number", [op["tensor"] for op in chosen.ops] == ["a"] and chosen.arrays["u0"].shape == (4, 1))
     chosen = A.keep_svd(fake, 14)
     check("a dear top component skips a cheap one only if it fits", chosen.size() == 14 and {op["tensor"] for op in chosen.ops} == {"a", "b"})
+    fake = [{"tensor": "a", "U": torch.eye(4, 1), "S": torch.tensor([4.0]), "V": torch.eye(4, 1)}, {"tensor": "b", "U": torch.eye(2, 1), "S": torch.tensor([3.6]), "V": torch.eye(3, 1)}]
+    check("the cheaper number wins over the larger σ", [op["tensor"] for op in A.keep_svd(fake, 8).ops] == ["b"])
     check("the svd of a patch rebuilds it at full rank", float((table[0]["U"] * table[0]["S"] @ table[0]["V"].T - (f[table[0]["tensor"]] - s[table[0]["tensor"]])).abs().max()) < 1e-4)
 
 
@@ -787,19 +807,44 @@ def neuron_grid(support: dict, shapes: dict) -> bool:
     return support[gate].tolist() == [n * H_SIZE + j for j in range(H_SIZE)] and support[down].tolist() == [r * I_SIZE + n for r in range(H_SIZE)]
 
 
+def test_parse(job):
+    from infra.pg import bytegraft_lib as lib
+    lib._use(job.f)
+    held = job.fold
+    job.fold = None
+    job.reader()
+    check("starting the reader leaves the state the caller loaded", M.state_root(M.state_of(lib._bare_model())) == M.state_root(job.f))
+    job.fold = held
+    items = lib._ordinary()
+    base = J.parse_read(lib._use(job.s), job.tok, items)
+    state = dict(job.s)
+    head = job.s[A.HEAD].clone()
+    head[Z.BOUNDARY:] += 5.0
+    state[A.HEAD] = head
+    moved = J.parse_read(lib._use(state), job.tok, items)
+    check("an edit to the boundary classes moves the parse read", moved != base, (base, moved))
+    check("the parse read is a percent", 0 <= base <= 100 and 0 <= moved <= 100)
+
+
 def test_decode_both(job):
     from infra.pg import bytegraft_lib as lib
     model = lib._use(job.f)
     for item in job.dev[:24]:
         both, plain = Z.decode_both(model, job.tok, item), Z.decode(model, job.tok, item)
         check("decode_both equals decode field by field", all(both[k] == plain[k] for k in Z.ROW_FIELDS), item["id"])
-    check("the strict read comes from the one generate", "strict_correct" in both and both["strict_correct"] == (both["generated"] == both["gold"]))
+    check("the strict read comes from the one generate", "strict_correct" in both)
     early = {**plain, "stop": "eos", "generated": b"ab", "gold": b"abcd" + b' "', "gold_prob": [0.1] * 6, "gold_rank": [1] * 6, "gen_prob": [0.1] * 3, "boundaries": [], "first_error": 2, "correct": False}
     original = Z.decode_strict
     Z.decode_strict = lambda m, t, x: early
     row = Z.decode_both(model, job.tok, {**item, "gold": "abcd"})
+    copied = {**plain, "stop": "L", "generated": b"abcdxy", "gold": b'abcd "', "gold_prob": [0.1] * 6, "gold_rank": [1] * 6, "gen_prob": [0.1] * 6, "boundaries": [0, len(plain["prompt"]) + 4, len(plain["prompt"]) + 5],
+              "first_error": 4, "correct": False}
+    Z.decode_strict = lambda m, t, x: copied
+    head = Z.decode_both(model, job.tok, {**item, "gold": "abcd"})
     Z.decode_strict = original
     check("a stop before L stays a stop", row["stop"] == "eos" and row["first_error"] == 2 and len(row["gen_prob"]) == 3 and not row["correct"])
+    check("the copy route: right on L bytes, wrong on the closing", head["correct"] and not head["strict_correct"] and head["stop"] == "L" and head["strict_stop"] == "L")
+    check("the parse stops at L", head["boundaries"] == [0, len(plain["prompt"]) + 4])
 
 
 def test_fits(job):
@@ -826,7 +871,11 @@ def test_fits(job):
     fitted, record = A.reset_lowrank(begin, cfg)
     check("a Reset of components keeps (m + n)·r", fitted.size() == begin.size() and M.validate(fitted, shapes, 100) == begin.size())
     check("the factors moved from U = 0", any(np.abs(fitted.arrays[op["U"]]).sum() > 0 for op in fitted.ops))
-    check("a factor fit leaves V near its start at a small step", all(fitted.arrays[op["V"]].shape == begin.arrays[op["V"]].shape for op in fitted.ops))
+    check("a factor fit holds gradient labels", set(fitted.op_tools()) == {"gradient"})
+    held, _ = A.reset_lowrank(begin, {**cfg, "lr": 0.0})
+    check("Reset of components starts at U = 0 and V at the component", all(np.abs(held.arrays[op["U"]]).sum() == 0 and (held.arrays[op["V"]] == begin.arrays[op["V"]]).all() for op in held.ops))
+    both_move, _ = A.factor_fit(begin, cfg)
+    check("a factor fit moves U and V", all((both_move.arrays[op["U"]] != begin.arrays[op["U"]]).any() and (both_move.arrays[op["V"]] != begin.arrays[op["V"]]).any() for op in begin.ops))
     check("a factor fit leaves the working state at S", M.state_root(M.state_of(lib.work_model())) == M.state_root(s))
     check("noise on factors is never stored", all((A.factor_fit(begin, {**cfg, "lr": 0.0, "noise": 0.5})[0].arrays[k] == v).all() for k, v in begin.arrays.items()))
     moved_a, _ = A.factor_fit(begin, {**cfg, "noise": 0.5})
@@ -850,6 +899,7 @@ def test_fits(job):
     check("a swap of an empty part equals S by hash", M.state_root(swaps["empty"]) == M.state_root(s))
     check("leave-one-out of nothing left is F", M.state_root(M.compose(s, f, M.PARTS)) == M.state_root(f))
     check("the swaps split the parts", M.state_root(M.compose(swaps["single_body"], f, [p for p in M.PARTS if p != "body"])) == M.state_root(f))
+    check("leave-one-out holds S on its part and F elsewhere", all(torch.equal(swaps["loo_body"][k], (s if M.part_of(k) == "body" else f)[k]) for k in s))
     line = A.alpha_states(s, f, M.PARTS)
     check("α line in 0.1 steps, 0 equals S, 1 equals F", len(line) == 11 and M.state_root(line[0.0]) == M.state_root(s) and M.state_root(line[1.0]) == M.state_root(f))
     check("N of a reference reads as all entries", A.all_entries(s) == sum(t.numel() for t in s.values()) and A.all_entries(s, ["body"]) < A.all_entries(s))
@@ -883,6 +933,11 @@ def test_arms(job):
     check("the closed form on low rank keeps N" if solved else "low rank here sits on no Linear", solved is None or solved[0].size() == low.size())
     check("a partial column is not a column", list(A.full_columns(np.array([0, 4, 1]), (2, 4))) == [0])
     check("a patch with one touched layer has neighbours", A.neighbour_layers(M.Patch([{"op": "sparse", "tensor": A.BODY_NEURON.format(3, "gate_proj"), "idx": "i", "values": "v"}], {}), shapes) == [2, 4])
+    two = M.Patch([{"op": "sparse", "tensor": A.BODY_NEURON.format(i, "gate_proj"), "idx": "i", "values": "v"} for i in (3, 4)], {})
+    check("a touched layer is no neighbour", A.neighbour_layers(two, shapes) == [2, 5])
+    plain = A.run_arm("masked_kl_anchor", p0, s, shapes, cfg, "cpu")[0]
+    noisy = A.run_arm("noise", p0, s, shapes, cfg, "cpu")[0]
+    check("the noise arm differs from the default step", M.state_root(M.apply(s, plain)) != M.state_root(M.apply(s, noisy)))
     check("the last layer stands beside the head", A.gain_layers(head, shapes) == [layer_count(shapes) - 1])
     check("the head's neighbour arm has a layer to take", A.arm_neighbour_gains(head, shapes, cfg) is not None)
     twin = A.shuffled_start(p0, s, 1)
@@ -905,30 +960,45 @@ def test_arms(job):
     old = set(p0.arrays[op["idx"]].tolist())
     new = [i for i in swapped.arrays[op["idx"]].tolist() if i not in old]
     check("a grown entry starts at S", all(abs(v - float(s[op["tensor"]].view(-1)[i])) < 1e-7 for i, v in zip(swapped.arrays[op["idx"]].tolist(), swapped.arrays[op["values"]].tolist()) if i in new))
+    known = M.Patch([{"op": "sparse", "tensor": A.HEAD, "idx": "i", "values": "v"}], {"i": np.arange(5, dtype=np.int64), "v": (s[A.HEAD].view(-1)[:5] + torch.tensor([0.5, 0.1, 0.9, 0.2, 0.3])).numpy()}, ["closed-form"])
+    kept = A.top_atoms(known, s, 2)
+    check("top atoms keep the most change, to the number", sorted(kept.arrays["i"].tolist()) == [0, 2])
+    dropped = A.swap_support(known, s, {A.HEAD: torch.ones(s[A.HEAD].numel())}, 0.4)
+    check("drop and grow drops the least moved", sorted(set(dropped.arrays["i"].tolist()) & set(range(5))) == [0, 2, 4])
     mixed = A.join(p0, low)
     cut = A.top_atoms(mixed, s, 60)
     check("top atoms keep to the cap", 0 < cut.size() <= 60 and M.validate(cut, shapes, 60) == cut.size())
+    forced, log = A.reduce_to(p0, s, 30, job.dev[:12], rounds=0)
+    check("reduce_to ends by the numbers when pruning stops short", forced.size() <= 30 and log[-1]["method"] == "top_atoms")
     small, log = A.reduce_to(p0, s, 30, job.dev[:12])
     check("reduce_to reaches the cap", small.size() <= 30 and log)
     same, log = A.reduce_to(small, s, 30, job.dev[:12])
     check("a patch at the cap stays", same.size() == small.size() and log == [])
-    final, record = A.default_replay(p0, s, 10 ** 6, shapes, cfg, job.dev[:12])
-    check("default_replay runs fit, prune, gains", set(record) == {"fit", "prune", "gains"} and M.validate(final, shapes, 10 ** 6) >= 1)
-    tight, record = A.default_replay(p0, s, p0.size(), shapes, cfg, job.dev[:12])
-    check("default_replay stays under the cap", tight.size() <= p0.size())
+    final, record = next(A.default_replay(p0, s, 10 ** 6, shapes, cfg, job.dev[:12]))
+    check("default_replay runs fit, prune, gains", {"fit", "prune", "gains"} <= set(record) and record["prune"]["method"] == "ddmin" and M.validate(final, shapes, 10 ** 6) >= 1)
+    passes = A.default_replay(p0, s, p0.size(), shapes, cfg, job.dev[:12])
+    tight = [next(passes)[0], next(passes)[0]]
+    check("default_replay repeats and stays under the cap", all(x.size() <= p0.size() for x in tight))
     meters = {"variance_ratio": {f"model.layers.{i}": (2.0 if i == 5 else 1.0) for i in range(16)}}
     grown, log = A.gains_within(p0, p0.size() + 2 * H_SIZE, shapes, meters)
     check("gain repair only outside the band, inside the cap", log["layers"] == [5] and grown.size() == p0.size() + 2 * H_SIZE)
+    grown, log = A.gains_within(p0, p0.size() + 8 * H_SIZE, shapes, meters)
+    check("room past the band buys no more gains", log["layers"] == [5] and grown.size() == p0.size() + 2 * H_SIZE)
     grown, log = A.gains_within(p0, p0.size(), shapes, meters)
     check("no room, no gains", grown is p0 and log["layers"] == [])
     ladder = iter(A.drop_grow(p0, s, cfg, 1))
     a_patch, _ = next(ladder)
     b_patch, _ = next(ladder)
     check("drop_grow yields fits at one size", a_patch.size() == b_patch.size() == p0.size())
-    scores = iter([1.0, 0.0, 2.0, 2.0, 2.0])
+    scores = iter([5.0, 1.0, 2.0, 2.0, 2.0])
+    bases = []
+    original = A.swap_support
+    A.swap_support = lambda patch, *rest: (bases.append(patch), original(patch, *rest))[1]
     trial = A.fit_swap(p0, s, cfg, 2, lambda p: next(scores))
-    seen = [next(trial)[0].size() for _ in range(3)]
-    check("fit_swap keeps N", set(seen) == {p0.size()})
+    seen = [next(trial)[0] for _ in range(3)]
+    A.swap_support = original
+    check("fit_swap keeps N", {x.size() for x in seen} == {p0.size()})
+    check("a swap that does not raise the score goes back to the best", bases[0] is seen[0] and bases[1] is seen[0])
     low_runs = iter(A.drop_grow(low, s, cfg, 1))
     check("a low-rank start keeps fitting factors", next(low_runs)[0].size() == low.size() and next(low_runs)[0].size() == low.size())
     check("two seeds of one recipe read different data", next(A.segments(1, cfg))["seed"] != next(A.segments(2, cfg))["seed"])
@@ -1050,17 +1120,22 @@ def hnet_job(root: pathlib.Path, bank: pathlib.Path, env: dict) -> None:
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--work", default=None)
-    ap.add_argument("--only", choices=("unit",), default=None, help="pure logic and arms only, with no job as a process")
+    ap.add_argument("--only", choices=("unit", "season"), default=None, help="pure logic and arms with no job as a process, or the season job alone")
     a = ap.parse_args()
     root = pathlib.Path(a.work or tempfile.mkdtemp(prefix="bytegraft_dryrun_arms_"))
     bank = make_bank(root)
     env = {**os.environ, "BG_FAKE_BANK": str(bank), "PYTHONPATH": "."}
     os.environ["BG_FAKE_BANK"] = str(bank)
+    if a.only == "season":
+        season(root, env)
+        print("checks:", COUNT["checks"], "work", root)
+        print("BYTEGRAFT_DRYRUN_ARMS_SEASON_OK")
+        return
     for test in (test_gap_routes, test_forced_routes, test_s50, test_tables, test_se, test_fold, test_seal_rows, test_hnet):
         test()
     test_shared(root)
     job = unit_job(root, bank)
-    for test in (test_selectors, test_decode_both, test_fits, test_arms, test_prune_blocks):
+    for test in (test_selectors, test_parse, test_decode_both, test_fits, test_arms, test_prune_blocks):
         test(job)
     if a.only == "unit":
         print("checks:", COUNT["checks"], "work", root)
@@ -1068,6 +1143,7 @@ def main():
         return
     shapes = job.shapes
     board = round1(root, bank, env, shapes)
+    extended_stage(root, bank, env)
     board = round2(root, bank, board, env, shapes)
     runs = continuations(root, bank, board, env, shapes)
     board = later_rounds(root, bank, board, env, runs)

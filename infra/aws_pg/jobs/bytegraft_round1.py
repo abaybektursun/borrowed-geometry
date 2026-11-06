@@ -46,7 +46,7 @@ def refs(job) -> tuple:
     closed = ["closed-form"]
     s = job.bank(Cand("R1.S", ["reference:S"], closed, "reference:S", state=job.s, N=0))
     f = job.bank(Cand("R1.F", ["reference:F"], closed, "reference:F", state=job.f, N=A.all_entries(job.s)))
-    again = job.bank(Cand("R1.F2", ["reference:F", "repeat"], closed, "reference:F", state=dict(job.f), N=A.all_entries(job.s)), reread=True)
+    again = job.bank(Cand("R1.F2", ["reference:F", "repeat"], closed, "reference:F", state=dict(job.f), N=A.all_entries(job.s), pick=False), reread=True)
     rows_f, rows_f2 = job.rows_check["R1.F"], job.rows_check["R1.F2"]
     same = sum(a["generated"] == b["generated"] for a, b in zip(rows_f, rows_f2)) / len(rows_f)
     return s, f, {"C_first": f["C_check"], "C_second": again["C_check"], "items_equal": same}
@@ -236,7 +236,7 @@ def keep_curve(job, rank: A.Rankings, rungs: list) -> list:
             if patch is None:
                 skipped.append({"selector": selector, "rung": rung})
                 continue
-            job.bank(Cand(f"R1.keep.{selector}.{rung}", [FIT_CHAIN[selector], "keep"], ["closed-form"], f"closed-form:{selector}", patch=patch, cap=rung))
+            job.bank(Cand(f"R1.keep.{selector}.{rung}", [FIT_CHAIN[selector], "keep"], ["closed-form"], f"closed-form:{selector}", patch=patch, cap=rung, pick=False))
         job.dump(curve_rung=rung)
     return skipped
 

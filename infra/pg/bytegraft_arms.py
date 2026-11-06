@@ -313,7 +313,6 @@ def factor_fit(patch: M.Patch, cfg=None) -> tuple:
             record["stopped"] = "max_tokens"
         if record["stopped"]:
             break
-    write_factors(params, s_gpu, ops, factors)
     out = {k: v.detach().cpu().numpy().astype(np.float32) for k, v in factors.items()}
     start()
     return M.Patch(ops, out, ["gradient"] * len(ops)), record
@@ -729,9 +728,14 @@ def gains_within(patch: M.Patch, cap: int, shapes: dict, meters: dict) -> tuple:
     return join(patch, lib.gains(layers, "repair")), {"layers": layers, "outside": outside}
 
 
-def default_replay(begin: M.Patch, s: dict, cap: int, shapes: dict, cfg: dict, items: list, tol: float = 0.0) -> tuple:
-    """§10: `fit` with defaults on P0's support, then `prune`, then `gains`. A fixed chain, so it is defined for any lineage."""
-    fitted, record = arm_fit(begin, cfg)
-    pruned, log = lib.prune(fitted, "ddmin", items=items, tol=tol)
-    final, gain_log = gains_within(pruned, cap, shapes, lib.meters(pruned))
-    return final, {"fit": record, "prune": log, "gains": gain_log}
+def default_replay(begin: M.Patch, s: dict, cap: int, shapes: dict, cfg: dict, items: list, tol: float = 0.0):
+    """§10: `fit` with defaults on P0's support, then `prune`, then `gains`. A fixed chain, so it is defined for any lineage. One pass
+    takes under a tenth of the row's 3 × f GPU-h, so the chain repeats from its last result, a new seed each pass, while the
+    job's seconds last. Yields (patch, record)."""
+    patch, k = begin, 0
+    while True:
+        fitted, record = arm_fit(patch, {**cfg, "seed": cfg.get("seed", 0) + k})
+        pruned, log = lib.prune(fitted, "ddmin", items=items, tol=tol)
+        patch, gain_log = gains_within(pruned, cap, shapes, lib.meters(pruned))
+        yield patch, {"fit": record, "prune": log, "gains": gain_log, "stopped": record.get("stopped")}
+        k += 1

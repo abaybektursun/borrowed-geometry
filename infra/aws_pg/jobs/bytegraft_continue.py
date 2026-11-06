@@ -147,17 +147,17 @@ def commit_only(run: Run, patch: M.Patch, base: float, score) -> dict:
 def run_method(job, run: Run, a, begin: M.Patch, cap: int) -> dict:
     items = lib._stratified(SEARCH_ITEMS)
     cfg = {**job.fit_cfg(), "lr": a.lr, "read_dev": None}
-    if a.kl_line is not None:
-        cfg["kl_line"] = a.kl_line
     score = search_score(job, items)
     base = score(begin)
     if a.method in ITERATIVE:
         stream = A.drop_grow(begin, job.s, cfg, a.run_seed) if a.method == "drop_grow" else A.fit_swap(begin, job.s, cfg, a.run_seed, score)
         return read_and_commit(run, iterate(run, stream, score, base), base)
     if a.method == "default_replay":
-        patch, record = A.default_replay(begin, job.s, cap, job.shapes, cfg, items)
-        (run.out / "replay.json").write_text(json.dumps({k: v for k, v in record.items() if k != "fit"}, default=str))
-    elif a.method == "reduce":
+        leader = iterate(run, A.default_replay(begin, job.s, cap, job.shapes, cfg, items), score, base)[0]
+        run.t = time.time()
+        run.call("commit", patch=leader["name"], forecast=leader["score"] - base, evidence="recipe default_replay")
+        return leader
+    if a.method == "reduce":
         patch, log = A.reduce_to(begin, job.s, cap, items)
         (run.out / "reduce.json").write_text(json.dumps(log, default=str))
     else:
@@ -180,7 +180,6 @@ def main() -> None:
     ap.add_argument("--f", type=float, required=True, help="L40S slowdown from J0b")
     ap.add_argument("--seconds", type=float, default=None, help="kernel seconds; default 7200 × f, or 3 h × f for default_replay")
     ap.add_argument("--lr", type=float, default=1e-5, help="round 2's best LR at this cap")
-    ap.add_argument("--kl-line", type=float, default=None)
     ap.add_argument("--budget-min", type=float, required=True, help="the same value given to pg run")
     a = ap.parse_args()
     seconds = a.seconds or (REPLAY_GPU_H * 3600 * a.f if a.method == "default_replay" else 7200.0 * a.f)

@@ -270,7 +270,8 @@ def b_terms(a, paths: dict, terms: pathlib.Path) -> None:
             if key == "stage1_7b":
                 from huggingface_hub import snapshot_download
                 pin = M.ROOM_PINS[key]
-                snapshot_download(pin["repo"], revision=pin["revision"], cache_dir=os.environ["HF_HUB_CACHE"])
+                local = snapshot_download(pin["repo"], revision=pin["revision"], cache_dir=os.environ["HF_HUB_CACHE"])
+                pin["revision"] = pathlib.Path(local).name      # §3.1 pins it short, and the cache names it in full
             model = core.models.load(key, device=a.device)
         for cls, path in paths.items():
             log_x, log_z = bolmo_terms(model, np.load(path))

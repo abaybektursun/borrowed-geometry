@@ -169,14 +169,14 @@ class Job:
         self.fold_revisions = json.loads(revisions.read_text()) if revisions.exists() else {}
 
     def reader(self):
-        """OLMES's request instances take a minute to build, so the reader starts at the first guard read."""
+        """The one working model, whatever it holds: a read takes the state the caller put there."""
         if self.fold is None:
             if self.a.core != "real":
-                self.fold = lib.core.fold_reader(lib.work_model(), self.fold_revisions)
+                self.fold = lib.core.fold_reader(lib._bare_model(), self.fold_revisions)
             else:
                 from transformers import AutoTokenizer
                 tok = AutoTokenizer.from_pretrained(M.snapshot_path(M.PINS["stage1_1b"]), trust_remote_code=True)
-                self.fold = O.FoldReader(lib.work_model(), tok, self.fold_revisions)
+                self.fold = O.FoldReader(lib._bare_model(), tok, self.fold_revisions)
         return self.fold
 
     def environment(self) -> dict:
