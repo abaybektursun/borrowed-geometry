@@ -1,0 +1,638 @@
+"""BYTEGRAFT editor loop: one LLM run against one kernel and one scorer (SPEC 9.2 to 9.6).
+
+This process holds the API key and both pipes, and it has no GPU, no weights and no torch. It starts the
+scorer and the kernel as separate processes. Backends: `anthropic` for real runs, `script` for tests, which
+replays a JSON list of steps with no network, so every path can run in a dry run.
+
+One turn is one API reply. Before acting on a reply the loop has written it to the record, and before running
+a tool it has written the intent, so an instance lost mid-turn leaves a record with a lost intent, which resume
+reports to the editor.
+
+Exit codes: 0, the run closed and `result.json` holds its result. 75, resumable: an outage, or a spend limit.
+Relaunch on attempt_2 with resume_from set. Anything else is a failure with a traceback.
+
+The history is append-only: refusals and cut replies are dropped from it before they enter, nothing is edited
+afterwards, and a handoff is a new conversation. Prompt caching and preserved thinking both need this.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from infra.pg.bytegraft_kernel import KernelHost, cut, make_control
+from infra.pg.bytegraft_scorer import budget_line, first_limit, utc_now
+from infra.pg import neurons_llm
+from infra.pg.neurons_llm import Retryable, anthropic_usage, call_with_retry
+
+EXIT_RESUMABLE = 75
+API_ROUND_SLEEP_S = 60      # between rounds of call_with_retry, while the outage window lasts
+
+# SPEC 9.5, version 1. The dry run compares this with the spec byte by byte. A new version gets a new name.
+GOAL_V1 = """You are a surgeon on a language model. Your goal: give model S a character skill it lacks.
+Score: mean percent correct on 12 tasks, on fresh words, with your patch at or under {cap} stored numbers. Fewer numbers break ties.
+Model F has the skill: it scores {C_F} on these tasks, and S scores {C_S}.
+You start from patch P0 ({chain}, {C_P0}), already loaded. reset() returns to S. A patch applies to S alone.
+
+Every tool is open. Read weights, run the model, take gradients, write values, fit, solve, search, chain them.
+Fresh words and 12 tasks mean a format habit will not carry. Other skills are read at the end and count too; guard_proxy shows a sample.
+One dev read takes about {t_dev} s, and a 5M-token fit about {t_fit} s, so plan each read to teach you something.
+check is a fresh set you may read 3 times. It returns rounded totals.
+
+This is exploration, and work of this kind has rarely been tried. Many attempts will fall short at first, and each one teaches something, so write down why.
+Be curious, try bold ideas, test both signs and two doses, and check realized against intended effect.
+
+Before each commit, state what you expect the score to change by, and why.
+Commit whenever you have something better. The last commit stands.
+Leave notes for the next surgeon: what worked, what fell short and why, what you would try next.
+{notes and bank paths from earlier rounds}
+{budget line}
+"""
+GOAL_SHA256 = hashlib.sha256(GOAL_V1.encode("utf-8")).hexdigest()
+
+NO_ARGS = {"type": "object", "properties": {}, "required": [], "additionalProperties": False}
+TOOLS = [
+    {"name": "python", "strict": True,
+     "description": "Run one cell in your persistent Python kernel, on the GPU, with S, F and O on disk. Variables stay "
+                    "between cells. The helper library is already imported: rank_delta, fit, gains, solve, contrast, disagree, "
+                    "prune, meters, size, score_dev, capture, trace, score_many, ablate, gen_items, guard_proxy, grad_pass, "
+                    "load_patch, save_patch. help(bytegraft_lib) lists them. save_patch(patch, name) writes outbox/<name>/ for "
+                    "check and commit. Output is cut at 10,000 characters. A cell stops at 55 minutes: SIGINT, SIGKILL 30 s "
+                    "later, then a restart with variables lost. Every cell is charged by wall clock. An unpadded backward() "
+                    "in eval() returns a partial gradient at the tail, so take gradients through grad_pass. Start a cell with "
+                    "the comment `# hyp: <id>` to tie it to a hypothesis.",
+     "input_schema": {"type": "object", "properties": {"code": {"type": "string", "description": "Python source"}},
+                      "required": ["code"], "additionalProperties": False}},
+    {"name": "check", "strict": True,
+     "description": "Score the patch at outbox/<patch>/ on the fresh check set. Returns rounded totals per task. 3 calls per "
+                    "run, and no seconds are charged.",
+     "input_schema": {"type": "object", "properties": {"patch": {"type": "string", "description": "name under outbox/"}},
+                      "required": ["patch"], "additionalProperties": False}},
+    {"name": "commit", "strict": True,
+     "description": "Validate the patch at outbox/<patch>/, replay it on S in a fresh process and score dev. The last commit "
+                    "stands. Replay and scoring are charged by clock.",
+     "input_schema": {"type": "object", "additionalProperties": False, "required": ["patch", "forecast", "reason"],
+                      "properties": {"patch": {"type": "string", "description": "name under outbox/"},
+                                     "forecast": {"type": "number", "description": "expected change of the score, in points"},
+                                     "reason": {"type": "string",
+                                                "description": "one or two sentences: what the patch changes and the evidence"}}}},
+    {"name": "reset", "strict": True, "description": "Return the kernel's working state to S.", "input_schema": NO_ARGS},
+]
+
+KINDS = (("fit", r"\b(fit|gains)\("), ("solve", r"\bsolve\("), ("prune", r"\bprune\("),
+         ("score", r"\b(score_dev|score_many|ablate|guard_proxy|trace)\("),
+         ("read", r"\b(rank_delta|contrast|disagree|capture|meters|size)\("))
+BACKWARD = re.compile(r"\.backward\(|autograd\.grad\(")
+HYPOTHESIS = re.compile(r"^#\s*hyp:\s*(\S+)", re.MULTILINE)
+
+
+class Resumable(Exception):
+    """The run stops here and a later attempt can go on: an outage or a spend limit."""
+
+
+def cell_kind(code: str) -> str:
+    return next((name for name, pattern in KINDS if re.search(pattern, code)), "other")
+
+
+def spend_stop(e) -> str | None:
+    """Spend limits are stop conditions, never retries: rate-limits.md, "Reaching your spend cap" and "Setting your
+    own spend limit". The 400 has no code, so its documented message prefix is the only mark."""
+    if e.error_code == "enforced_spend_limit_reached":
+        return "spend_cap"
+    if e.status_code == 400 and str(e.api_message or "").startswith("You have reached your specified"):
+        return "spend_limit"
+    if e.status_code == 402:
+        return "billing"
+    return None
+
+
+def retryable_status(e) -> bool:
+    """A mid-stream error event arrives as an APIStatusError on a 200 response, so its type is read too."""
+    return (e.status_code in (408, 429) or e.status_code >= 500
+            or e.type in ("overloaded_error", "api_error", "timeout_error", "rate_limit_error"))
+
+
+class Backend:
+    """Shared bounded wait: rounds of neurons_llm.call_with_retry until `api_wait_s` has passed, then Resumable."""
+
+    def __init__(self, cfg: dict):
+        self.wait_s = cfg["api_wait_s"]
+        neurons_llm.RETRY_BASE_S = cfg["retry_base_s"]
+
+    def create(self, rid: str, messages: list) -> dict:
+        deadline = time.monotonic() + self.wait_s
+        while True:
+            try:
+                reply, usage = call_with_retry(self.call, {"id": rid, "messages": messages})
+            except RuntimeError as e:
+                if not isinstance(e.__cause__, Retryable):
+                    raise
+                if time.monotonic() >= deadline:
+                    raise Resumable(f"api_outage: {e}") from e
+                time.sleep(min(API_ROUND_SLEEP_S, self.wait_s))
+                continue
+            return {**reply, "usage": usage}
+
+
+class AnthropicBackend(Backend):
+    def __init__(self, cfg: dict, client=None):
+        super().__init__(cfg)
+        import anthropic
+        self.model, self.effort, self.max_tokens = cfg["model"], cfg["effort"], cfg["max_tokens"]
+        # SDK retries off: call_with_retry is the one retry path. Timeouts cover a long silent tool input.
+        self.client = client or anthropic.Anthropic(max_retries=0, timeout=anthropic.Timeout(1800.0, connect=30.0))
+
+    def request(self, messages: list) -> dict:
+        """No `fallbacks`, since a model change would alter the run (SPEC 9.4). One call per turn keeps every
+        gap under the 55-minute cell cap, so the 1-hour cache holds. Forced tool choice is a 400 on this model."""
+        return {"model": self.model, "max_tokens": self.max_tokens, "messages": messages, "tools": TOOLS,
+                "tool_choice": {"type": "auto", "disable_parallel_tool_use": True},
+                "thinking": {"type": "adaptive", "display": "summarized"},
+                "output_config": {"effort": self.effort},
+                "cache_control": {"type": "ephemeral", "ttl": "1h"}}
+
+    def call(self, req: dict):
+        import anthropic
+        import httpx2
+        t0 = time.monotonic()
+        try:
+            with self.client.messages.stream(**self.request(req["messages"])) as stream:
+                msg = stream.get_final_message()
+                request_id = stream.request_id
+        except (anthropic.APIConnectionError, httpx2.TransportError) as e:
+            raise Retryable(f"{req['id']}: {type(e).__name__}: {e}") from e
+        except anthropic.APIStatusError as e:
+            stop = spend_stop(e)
+            if stop:
+                raise Resumable(f"{stop}: {e.api_message}") from e
+            if retryable_status(e):
+                raise Retryable(f"{req['id']}: {e.status_code} {e.type}: {e.api_message}") from e
+            raise
+        utc = utc_now()
+        usage = {**anthropic_usage(req["id"], msg, round(time.monotonic() - t0, 3), utc),
+                 "request_id": request_id,
+                 "cache_1h_tokens": msg.usage.cache_creation.ephemeral_1h_input_tokens if msg.usage.cache_creation else 0}
+        for key in ("cache_creation_input_tokens", "cache_read_input_tokens"):   # a refusal's usage can leave these out
+            usage[key] = usage[key] or 0
+        details = msg.stop_details.to_dict() if msg.stop_details else None
+        content = [{k: v for k, v in b.to_dict().items() if k != "parsed_output"} for b in msg.content]
+        return {"id": msg.id, "model": msg.model, "content": content, "stop_reason": msg.stop_reason,
+                "stop_details": details}, usage
+
+
+def check_history(messages: list) -> None:
+    """What the API refuses with a 400, so that a script run fails where a real run would."""
+    if messages[0]["role"] != "user" or messages[-1]["role"] != "user":
+        raise ValueError("a history starts and ends with a user message")
+    for i, m in enumerate(messages):
+        blocks = m["content"] if isinstance(m["content"], list) else [{"type": "text", "text": m["content"]}]
+        if not blocks:
+            raise ValueError(f"message {i} has empty content")
+        for b in blocks:
+            if (b["type"] == "text" and not b["text"]) or (b["type"] == "tool_result" and not b["content"]):
+                raise ValueError(f"message {i} holds an empty {b['type']} block")
+        calls = [b["id"] for b in blocks if b["type"] == "tool_use"]
+        if calls:
+            after = messages[i + 1]["content"]
+            answers = [b["tool_use_id"] for b in after if b["type"] == "tool_result"] if isinstance(after, list) else []
+            if answers != calls or after[0]["type"] != "tool_result":
+                raise ValueError(f"message {i}: tool_use {calls} is not answered first by the next message")
+
+
+class ScriptBackend(Backend):
+    """Replays steps with no network. A step is one of:
+        {"python": code}, {"check": name}, {"commit": {"patch", "forecast", "reason"}}, {"reset": true}: one tool call
+        {"text": "..."}: end_turn with that text; {"empty": true}: end_turn with no content at all
+        {"refusal": category}: a refusal with empty content
+        {"cut": true}: stop_reason max_tokens, with a tool call the loop must not run
+        {"error": 429, "times": n}: n failed attempts of the next call, or {"error": "spend_cap"}
+    Any step may carry "usage": {"input_tokens", "output_tokens", "cache_creation", "cache_read"}."""
+
+    def __init__(self, cfg: dict):
+        super().__init__(cfg)
+        self.model = cfg["model"]
+        self.steps = json.loads(Path(cfg["script"]).read_text())
+        self.at = 0
+        self.failures = 0
+
+    def call(self, req: dict):
+        check_history(req["messages"])
+        step = self.steps[self.at] if self.at < len(self.steps) else {"text": ""}
+        if "error" in step:
+            if step["error"] == "spend_cap":
+                raise Resumable("spend_cap: scripted")
+            self.failures += 1
+            if self.failures >= step["times"]:
+                self.at += 1
+                self.failures = 0
+            raise Retryable(f"{req['id']}: scripted {step['error']}")
+        self.at += 1
+        u = step.get("usage", {})
+        rid = f"msg_script_{self.at}"
+        usage = {"id": req["id"], "model": self.model, "message_id": rid, "latency_s": 0.0, "finish_reason": None,
+                 "prompt_tokens": u.get("input_tokens", 50), "completion_tokens": u.get("output_tokens", 40),
+                 "cache_creation_input_tokens": u.get("cache_creation", 100), "cache_read_input_tokens": u.get("cache_read", 1000),
+                 "utc": utc_now(), "request_id": None, "cache_1h_tokens": u.get("cache_creation", 100)}
+        thinking = {"type": "thinking", "thinking": f"summary of step {self.at}", "signature": f"sig{self.at}"}
+        calls = {"python": ("python", lambda v: {"code": v}), "check": ("check", lambda v: {"patch": v}),
+                 "commit": ("commit", lambda v: v), "reset": ("reset", lambda v: {})}
+        name = next((k for k in step if k in calls), None)
+        if "refusal" in step:
+            reply = {"content": [], "stop_reason": "refusal",
+                     "stop_details": {"type": "refusal", "category": step["refusal"], "explanation": "scripted"}}
+        elif "cut" in step:
+            reply = {"content": [thinking, {"type": "tool_use", "id": f"toolu_{self.at}", "name": "python",
+                                            "input": {"code": "raise SystemExit('a cut reply must not run')"}}],
+                     "stop_reason": "max_tokens", "stop_details": None}
+        elif name:
+            tool, args = calls[name]
+            reply = {"content": [thinking, {"type": "tool_use", "id": f"toolu_{self.at}", "name": tool, "input": args(step[name])}],
+                     "stop_reason": "tool_use", "stop_details": None}
+        elif "empty" in step:
+            reply = {"content": [], "stop_reason": "end_turn", "stop_details": None}
+        else:
+            text = [{"type": "text", "text": step["text"]}] if step["text"] else []
+            reply = {"content": [thinking] + text, "stop_reason": "end_turn", "stop_details": None}
+        usage["finish_reason"] = reply["stop_reason"]
+        return {"id": rid, "model": self.model, **reply}, usage
+
+
+class ScorerPipe:
+    def __init__(self, cfg: dict):
+        self.proc = subprocess.Popen([*cfg["python"], "-m", "infra.pg.bytegraft_scorer", "--config", cfg["config"]],
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, cwd=cfg["repo"], env=cfg["env"], text=True)
+        self.read()
+
+    def read(self) -> dict:
+        line = self.proc.stdout.readline()
+        if not line:
+            raise RuntimeError(f"scorer ended with code {self.proc.wait()}")
+        return json.loads(line)
+
+    def call(self, op: str, **kw) -> dict:
+        self.proc.stdin.write(json.dumps({"op": op, **kw}) + "\n")
+        self.proc.stdin.flush()
+        return self.read()
+
+    def close(self) -> None:
+        self.proc.stdin.close()
+        self.proc.wait()
+
+
+class GpuSampler:
+    """Mean GPU utilization over one cell, one `nvidia-smi` read per tick. Off in the dry run."""
+
+    def __init__(self, on: bool):
+        self.on = on
+        self.samples: list[float] = []
+
+    def tick(self) -> None:
+        if self.on:
+            out = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"],
+                                 check=True, capture_output=True, text=True).stdout
+            self.samples.append(float(out.split()[0]))
+
+    def take(self):
+        out = sum(self.samples) / len(self.samples) if self.samples else None
+        self.samples = []
+        return out
+
+
+class Run:
+    def __init__(self, cfg: dict):
+        self.cfg = cfg
+        self.limits = cfg["limits"]
+        self.conversation = 1
+        self.messages: list = []
+        self.sent = 0                 # messages already written to the record
+        self.seq = 0
+        self.refusals = 0
+        self.idle = False             # the last reply ended with no tool call
+        self.final_left = None        # turns left once a limit is reached
+        self.handoff_left = None      # turns left for the notes once a handoff is asked for
+        self.last_text = ""
+        self.run_notes = ""
+        self.done = None
+        self.meter = None
+        self.scorer = None
+        self.kernel = None
+        self.sampler = GpuSampler(cfg["gpu_sampler"])
+        self.backend = AnthropicBackend(cfg) if cfg["backend"] == "anthropic" else ScriptBackend(cfg)
+
+    # --- setup --------------------------------------------------------------------------------------------
+
+    def start(self) -> None:
+        cfg = self.cfg
+        self.scorer = ScorerPipe(cfg)
+        lines = []
+        if cfg["resume_from"]:
+            self.meter = self.scorer.call("resume")["meter"]
+            lines = self.restore()
+        else:
+            self.meter = self.scorer.call("meter")["meter"]
+        k = cfg["kernel"]
+        self.kernel = KernelHost(k["argv"], k["capture_dir"], make_control(k["control"]), env=k["env"], cwd=k["cwd"],
+                                 stderr_path=k["stderr"], grace_s=cfg["grace_s"], tick_s=cfg["tick_s"])
+        self.kernel.start()
+        self.open_conversation(lines)
+
+    def restore(self) -> list[str]:
+        """Counters are back from the scorer. Lost intents and earlier notes come from the record."""
+        old = Path(self.cfg["resume_from"])
+        rows = [json.loads(x) for x in (old / "calls.jsonl").read_text().splitlines()] if (old / "calls.jsonl").exists() else []
+        self.seq = max((r["seq"] for r in rows), default=0)
+        answered = {r["seq"] for r in rows if r["event"] == "result"}
+        lost = [r for r in rows if r["event"] == "intent" and r["seq"] not in answered]
+        lines = [f"[The run moved to attempt {self.cfg['attempt']}. The kernel was restarted: variables and scratch files are "
+                 "gone. Committed patches are in outbox/commit_<n>/. Meter and check count carry over.]"]
+        live = old / "live.json"
+        for r in lost:
+            lines.append(f"[Lost: {r['tool']} call {r['seq']} has no recorded result. Its effect, if any, is unknown.]")
+            if r["tool"] == "python" and live.exists():
+                state = json.loads(live.read_text())
+                if state["seq"] == r["seq"]:
+                    self.meter = self.scorer.call("charge", seconds=state["elapsed"])["meter"]
+        notes = sorted((old / "notes").glob("conversation_*.md")) if (old / "notes").exists() else []
+        if notes:
+            self.run_notes = notes[-1].read_text()
+        self.conversation = len(list((old / "conversations").glob("*.json"))) + 1
+        return lines
+
+    def goal_text(self, extra: list[str]) -> str:
+        g, parts = self.cfg["goal"], []
+        if not self.cfg["notes_withheld"]:
+            parts += [x for x in (self.cfg["earlier_notes"], self.cfg["bank_paths"]) if x]
+        if self.run_notes:
+            parts.append("Notes from the earlier part of this run:\n" + self.run_notes)
+        commits = self.scorer.call("commits")["commits"]
+        if commits:
+            parts.append("Commits so far: " + json.dumps(commits))
+        parts += extra
+        values = {"{cap}": f"{g['cap']:,}", "{C_F}": str(g["C_F"]), "{C_S}": str(g["C_S"]), "{chain}": g["chain"],
+                  "{C_P0}": str(g["C_P0"]), "{t_dev}": str(g["t_dev"]), "{t_fit}": str(g["t_fit"]),
+                  "{notes and bank paths from earlier rounds}": "\n\n".join(parts),
+                  "{budget line}": budget_line(self.meter, self.limits)}
+        text = GOAL_V1
+        for key, value in values.items():
+            if key not in text:
+                raise RuntimeError(f"goal template lost {key}")
+            text = text.replace(key, value)
+        return text
+
+    def open_conversation(self, extra: list[str]) -> None:
+        text = self.goal_text(extra)
+        self.messages = [{"role": "user", "content": text}]
+        self.sent = 0
+        self.handoff_left = None
+        self.idle = False
+        self.scorer.call("record", file=f"conversations/{self.conversation}.json",
+                         row={"conversation": self.conversation, "text": text,
+                              "text_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                              "notes_withheld": self.cfg["notes_withheld"]})
+
+    # --- the record ---------------------------------------------------------------------------------------
+
+    def rec(self, file: str, row) -> None:
+        self.scorer.call("record", file=file, row=row)
+
+    def record_turn(self, reply: dict) -> None:
+        turn = self.meter["turns"]
+        self.rec(f"turns/c{self.conversation:02d}_t{turn:04d}.json",
+                 {"conversation": self.conversation, "turn": turn, "new_messages": self.messages[self.sent:],
+                  "response": {k: reply[k] for k in ("id", "model", "stop_reason", "stop_details", "content")},
+                  "usage": reply["usage"]})
+        self.sent = len(self.messages)
+
+    # --- tools --------------------------------------------------------------------------------------------
+
+    def run_tool(self, block: dict) -> dict:
+        self.seq += 1
+        seq, name, args = self.seq, block["name"], block["input"]
+        code = args.get("code", "") if name == "python" else ""
+        self.rec("calls.jsonl", {"event": "intent", "seq": seq, "turn": self.meter["turns"], "tool": name, "args": args,
+                                 "code_sha256": hashlib.sha256(code.encode("utf-8")).hexdigest() if code else None})
+        out, is_error = getattr(self, f"tool_{name}")(seq, args)
+        self.rec("calls.jsonl", {"event": "result", "seq": seq, "tool": name, "ok": not is_error, "output": out})
+        return {"type": "tool_result", "tool_use_id": block["id"], "content": out or "[no output]", "is_error": is_error}
+
+    def in_final(self) -> bool:
+        return self.final_left is not None
+
+    def run_cell(self, seq: int, code: str) -> tuple[str, bool]:
+        if self.in_final():
+            return json.dumps({"ok": False, "error": "budget_exhausted", "detail": "no compute remains"}), True
+        left = min(self.cfg["cell_limit_s"], self.limits["seconds"] - self.meter["seconds"],
+                   self.cfg["deadline_epoch"] - time.time())
+        cpu0 = self.kernel.control.cpu_seconds()
+        t0 = time.monotonic()
+
+        def tick():
+            self.sampler.tick()
+            self.rec("live.json", {"seq": seq, "elapsed": time.monotonic() - t0})
+
+        out = self.kernel.run_cell(code, max(left, 0.1), tick)
+        self.sampler.tick()
+        self.meter = self.scorer.call("charge", seconds=out["seconds"])["meter"]
+        cpu1 = self.kernel.control.cpu_seconds()
+        hyp = HYPOTHESIS.search(code)
+        self.rec("cells.jsonl", {"cell": out["cell"], "seq": seq, "turn": self.meter["turns"], "seconds": out["seconds"],
+                                 "cpu_util": None if cpu0 is None else (cpu1 - cpu0) / out["seconds"],
+                                 "gpu_util": self.sampler.take(), "kind": cell_kind(code),
+                                 "calls_backward": bool(BACKWARD.search(code)), "hypothesis": hyp.group(1) if hyp else None,
+                                 "outcome": out["outcome"], "chars_out": len(out["stdout"])})
+        text = out["stdout"]
+        if out["error"]:
+            text = f"{text}\n{out['error']}".strip()
+        if out["outcome"] == "interrupted":
+            text = f"{text}\n[The cell passed its limit and stopped on SIGINT. Variables are kept. {out['seconds']:.0f} s charged.]"
+        if out["restarted"]:
+            text = f"{text}\n[The kernel was restarted: variables are lost, files in scratch and outbox stay. {out['seconds']:.0f} s charged.]"
+        return cut(text.strip(), self.cfg["output_cap"]), out["outcome"] != "ok"
+
+    def tool_python(self, seq: int, args: dict) -> tuple[str, bool]:
+        return self.run_cell(seq, args["code"])
+
+    def tool_reset(self, seq: int, args: dict) -> tuple[str, bool]:
+        out = self.run_cell(seq, "import infra.pg.bytegraft_lib as _bg; _bg.reset()")
+        self.rec("manifest.jsonl", {"kind": "reset", "seq": seq, "ok": not out[1]})
+        return out
+
+    def scorer_tool(self, op: str, **kw) -> tuple[str, bool]:
+        reply = self.scorer.call(op, **kw)
+        self.meter = reply["meter"]
+        return json.dumps({k: v for k, v in reply.items() if k != "meter"}), not reply["ok"]
+
+    def tool_check(self, seq: int, args: dict) -> tuple[str, bool]:
+        return self.scorer_tool("check", patch=args["patch"])
+
+    def tool_commit(self, seq: int, args: dict) -> tuple[str, bool]:
+        return self.scorer_tool("commit", patch=args["patch"], forecast=args["forecast"], reason=args["reason"])
+
+    # --- turns --------------------------------------------------------------------------------------------
+
+    def notices(self, reply: dict) -> list[str]:
+        """The lines that follow a reply. Sets the final window and the handoff once each."""
+        out = []
+        limit = first_limit(self.meter, self.limits)
+        if self.in_final():
+            self.final_left -= 1
+            if self.final_left <= 0:
+                self.done = "budget"
+        elif limit:
+            self.final_left = self.cfg["final_turns"]
+            out.append(f"[The {limit} limit is reached. {self.final_left} turns remain with no compute: python and reset are "
+                       "closed. Commit if a patch in outbox is better than your last commit. End with a message with no tool "
+                       "call that holds your notes for the next surgeon.]")
+        u = reply["usage"]
+        context = (u["prompt_tokens"] + u["cache_creation_input_tokens"] + u["cache_read_input_tokens"]
+                   + u["completion_tokens"])
+        if context >= self.cfg["handoff_tokens"] and self.handoff_left is None and not self.in_final():
+            self.handoff_left = self.cfg["handoff_turns"]
+            out.append(f"[Your context holds {context:,} tokens. A new conversation starts soon, with the same kernel. Write your "
+                       f"notes for the surgeon who continues, in a message with no tool call: at most {self.cfg['notes_chars']:,} "
+                       "characters on what worked, what fell short and why, what to try next, and where your files are.]")
+        return out
+
+    def take_notes(self, text: str) -> str:
+        cap = self.cfg["notes_chars"]
+        return text if len(text) <= cap else text[:cap] + f"\n[notes cut at {cap:,} characters]"
+
+    def save_notes(self) -> None:
+        self.run_notes = self.take_notes(self.last_text)
+        self.rec(f"notes/conversation_{self.conversation:02d}.md", self.run_notes)
+
+    def handoff(self, notices: list[str], pending: str = "") -> None:
+        self.save_notes()
+        self.conversation += 1
+        self.open_conversation(["[A new conversation. The kernel is the same one, with its variables.]"]
+                               + ([f"Result of your last call:\n{pending}"] if pending else []) + notices)
+
+    def reply_refused(self, reply: dict) -> None:
+        """Partial output is discarded, as the docs ask. The history stays append-only."""
+        self.refusals += 1
+        details = reply["stop_details"] or {}
+        self.rec("refusals.jsonl", {"turn": self.meter["turns"], "n": self.refusals, "details": details})
+        if self.refusals >= self.cfg["refusal_limit"]:
+            self.done = "refusals"
+            return
+        self.tell(reply, f"[Your last reply was declined by a safety classifier, category {details.get('category')}, and was "
+                         f"discarded. That is {self.refusals} of {self.cfg['refusal_limit']} in a row; "
+                         f"{self.cfg['refusal_limit']} in a row end the run with the last commit standing. Go on with another "
+                         "approach.]")
+
+    def tell(self, reply: dict, line: str) -> None:
+        """A user message after a reply that left no tool results to answer."""
+        lines = self.notices(reply) + [line, budget_line(self.meter, self.limits)]
+        self.messages.append({"role": "user", "content": "\n".join(lines)})
+
+    def turn(self) -> None:
+        if time.time() >= self.cfg["deadline_epoch"]:
+            self.done = "deadline"
+            return
+        rid = f"{self.cfg['run']}-a{self.cfg['attempt']}-t{self.meter['turns'] + 1}"
+        reply = self.backend.create(rid, self.messages)
+        self.meter = self.scorer.call("usage", row=reply["usage"])["meter"]
+        self.record_turn(reply)
+
+        stop = reply["stop_reason"]
+        if stop not in ("tool_use", "end_turn", "refusal", "max_tokens"):
+            raise RuntimeError(f"{rid}: stop_reason {stop!r} is not handled")
+        if stop == "refusal":
+            self.reply_refused(reply)
+        elif stop == "max_tokens":
+            self.refusals = 0
+            self.tell(reply, "[Your last reply reached the output token limit and was discarded, so no tool ran. Send a "
+                             "shorter reply.]")
+        else:
+            self.refusals = 0
+            if reply["content"]:              # the API refuses a message with empty content
+                self.messages.append({"role": "assistant", "content": reply["content"]})
+            self.sent = len(self.messages)
+            self.acted(reply)
+
+    def acted(self, reply: dict) -> None:
+        text = "\n".join(b["text"] for b in reply["content"] if b["type"] == "text")
+        if text:
+            self.last_text = text
+        calls = [b for b in reply["content"] if b["type"] == "tool_use"]
+        if not calls:
+            self.no_tool_call(reply)
+            return
+        self.idle = False
+        results = [self.run_tool(b) for b in calls]
+        notices = self.notices(reply)
+        if self.handoff_left is not None:
+            self.handoff_left -= 1
+            if self.handoff_left <= 0:
+                self.handoff(notices, "\n".join(r["content"] for r in results))
+                return
+        line = "\n".join(notices + [budget_line(self.meter, self.limits)])
+        self.messages.append({"role": "user", "content": results + [{"type": "text", "text": line}]})
+
+    def no_tool_call(self, reply: dict) -> None:
+        """A message with no tool call. In the final window it ends the run, during a handoff it closes the
+        conversation, and otherwise a second one in a row ends the run, in case the first was an accident."""
+        if self.in_final():
+            self.done = "budget"
+        elif self.handoff_left is not None:
+            self.handoff(self.notices(reply))
+        elif self.idle:
+            self.done = "editor_finished"
+        else:
+            self.idle = True
+            self.tell(reply, "[No tool was called. Call a tool to go on. A second message with no tool call ends the run, and "
+                             "its text becomes your notes for the next surgeon.]")
+
+    # --- close --------------------------------------------------------------------------------------------
+
+    def finish(self) -> None:
+        notes = self.take_notes(self.last_text)
+        self.rec("notes/final.md", notes)
+        result = self.scorer.call("final", reason=self.done)["result"]
+        m = result["meter"]
+        self.rec("spend_row.md", f"| {utc_now()} | {self.cfg['key_name']} | BYTEGRAFT editor {self.cfg['run']} attempt "
+                                 f"{self.cfg['attempt']}, {self.cfg['model']} effort {self.cfg['effort']}, {m['turns']} turns "
+                                 f"(usage log `explain/responses/{self.cfg['run']}.usage.jsonl`) | **{m['dollars']:.3f}** "
+                                 "(list prices) | fill in |\n")
+        self.rec("status.json", {"status": "finished", "reason": self.done, "patch": result["patch"]})
+
+    def execute(self) -> int:
+        self.start()
+        try:
+            while self.done is None:
+                self.turn()
+        except Resumable as e:
+            if self.last_text:
+                self.save_notes()
+            self.scorer.call("close")
+            self.rec("status.json", {"status": "resumable", "reason": str(e)})
+            return EXIT_RESUMABLE
+        self.finish()
+        return 0
+
+    def close(self) -> None:
+        if self.kernel is not None:
+            self.kernel.close()
+        if self.scorer is not None:
+            self.scorer.close()
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--config", required=True)
+    a = ap.parse_args()
+    run = Run(json.loads(Path(a.config).read_text()))
+    try:
+        code = run.execute()
+    finally:
+        run.close()
+    sys.exit(code)
+
+
+if __name__ == "__main__":
+    main()
