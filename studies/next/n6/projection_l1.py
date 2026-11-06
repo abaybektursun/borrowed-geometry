@@ -5,7 +5,10 @@ The rate is the FLOP count of L1's edits (n6.flops_from, the spec's FLOP model) 
 L1's preamble (download, load, the bf16 phase, the cast, K3, two base passes, the progression's layer advance) and L2's edits, so
 the center is L1's measured uptime minus L1's edit seconds plus L2's edit FLOPs at the measured rate.
 
-    PYTHONPATH=. python3 studies/next/n6/projection_l1.py --launch <EC2 LaunchTime> --end <STATUS time> [--bank studies/next/n6/banks/<attempt>] [--out <json>]
+    PYTHONPATH=. python3 studies/next/n6/projection_l1.py --launch <EC2 LaunchTime> --end <STATUS time> [--bank studies/next/n6/banks/<attempt>]
+        [--pairs studies/next/n6/pairs_L2.json] [--out <json>]
+
+L2's edits are planned on the stage-2 pairs (--pairs, default pairs_L2.json), the file the L2 job runs on.
 """
 import argparse
 import datetime as dt
@@ -29,12 +32,13 @@ def main():
     ap.add_argument("--launch", required=True)
     ap.add_argument("--end", required=True)
     ap.add_argument("--bank", default=str(HERE / "banks/L1-02"))
+    ap.add_argument("--pairs", default=str(HERE / "pairs_L2.json"))
     ap.add_argument("--out", default=str(HERE / "projection_L1.json"))
     a = ap.parse_args()
     BANK = pathlib.Path(a.bank)
     m = json.loads((BANK / "metrics.json").read_text())
     recs = [json.loads(x) for x in open(BANK / "edits.jsonl") if x.strip()]
-    pairs = json.loads((HERE / "pairs.json").read_text())
+    pairs = json.loads(pathlib.Path(a.pairs).read_text())
     tok = n6.W_EVAL * (n6.HW + 1)
     fl = sum(n6.flops_from(r["layer"], tok) for r in recs)
     sec = sum(r["seconds"] for r in recs)
@@ -46,7 +50,8 @@ def main():
     center = up - sec + fl2 / rate
     high = 1.25 * center
     kill = math.ceil(1.3 * high / 60)
-    out = {"what": "N6 L2 projection at L1's measured fp32 rate (spec section 9.5 S3)",
+    out = {"what": "N6 L2 projection at L1's measured fp32 rate (spec section 9.5 S3)", "pairs": {"path": a.pairs,
+           "sha256": n6.sha256_file(a.pairs), "n_pairs": len(pairs["pairs"])},
            "L1": {"launch_utc": a.launch, "end_utc": a.end, "uptime_s": up, "n_edits": len(recs), "edit_seconds": sec,
                   "edit_flop": fl, "non_edit_s": up - sec, "pass_s": m["measured"]["pass_s"],
                   "sec_per_edit_layer_unit_job": m["measured"]["sec_per_edit_layer_unit"]},

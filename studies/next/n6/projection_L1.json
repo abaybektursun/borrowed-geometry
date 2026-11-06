@@ -1,0 +1,45 @@
+{
+ "what": "N6 L2 projection at L1's measured fp32 rate (spec section 9.5 S3)",
+ "pairs": {
+  "path": "studies/next/n6/pairs_L2.json",
+  "sha256": "466278270944e73f831f6bee6fbdb23f0e7503e7d7cda2ae7266c81f04603849",
+  "n_pairs": 45
+ },
+ "L1": {
+  "launch_utc": "2026-11-06T15:50:41Z",
+  "end_utc": "2026-11-06T16:19:20Z",
+  "uptime_s": 1719.0,
+  "n_edits": 13,
+  "edit_seconds": 712.62,
+  "edit_flop": 20673861366841344,
+  "non_edit_s": 1006.38,
+  "pass_s": 113.4,
+  "sec_per_edit_layer_unit_job": 3.200983986854553
+ },
+ "rate_fp32_flop_per_s": {
+  "edits": 29011059704809.496,
+  "base_pass_1_with_trackers": 24822794220495.24,
+  "spec_assumed": {
+   "low": 60000000000000.0,
+   "center": 40000000000000.0,
+   "high": 25000000000000.0
+  }
+ },
+ "L2": {
+  "n_edits": 281,
+  "edit_flop": 437185031057178624,
+  "edit_s_center": 15069.598818711936,
+  "center_s": 16075.978818711936,
+  "high_s": 20094.97352338992,
+  "center_gpu_h": 4.466,
+  "high_gpu_h": 5.582,
+  "usd_center_at_2.24": 10.0,
+  "usd_high_at_2.24": 12.5,
+  "usd_high_at_3.00424": 16.77,
+  "hard_kill_min": 436,
+  "job_budget_min": 392,
+  "freeze1_projection_gpu_h": 4.561,
+  "above_12_gpu_h_rule": false
+ },
+ "rule": "center = L1 uptime - L1 edit seconds + L2 edit FLOPs / L1 edit rate; high = 1.25 x center; hard kill = ceil(1.3 x high); job --budget-min = floor(0.9 x hard kill)"
+}

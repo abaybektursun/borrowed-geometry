@@ -52,3 +52,39 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n6_edit.md`.
   `i-02e60cfd0669e2669` g6e.4xlarge bytegraft_round1); `pg audit` 7 reapers, 5 orphans, 0 reaper-less.
   `results/next_n6/L1-02/` held no object version and no delete marker. The L1 inputs on S3 re-downloaded: sha256 equal to
   `INPUT_SHA["L1"]` (2 of 2). `L1-02/steps.json` uploaded 15:48:54Z and downloaded back, byte-equal to `next_n6_L1.json`.
+- 2026-11-06T15:50:41Z L1 `L1-02` launched on `n6-freeze-1a` (HEAD `4de9b40eb`), try 1 (15:49:28Z–15:50:42Z):
+  `i-04e9ceb7f4c8973f2`, g6e.2xlarge (one L40S), us-east-1d; hard kill `--budget-min 53`, reaper deadline 16:53:41Z. Watch every
+  120 s on `metrics.json`, `pipeline_status.json` and `STATUS`, never `job.log`.
+- 2026-11-06T16:00Z Head note received during L1-02 (the user's rule of 2026-11-06 10:00 CST): if the fp32 forward with the kept
+  residuals does not fit the L40S's 48 GB at the registered batch, or any step's peak memory exceeds it, precision and the
+  registered settings are not changed to fit; the shortfall is recorded with its numbers and reported to the head as a lane
+  decision (such a step can run on a Vast H100 with more memory). This replaces spec §0.3 item 3's "rerun with `--batch 2`".
+- 2026-11-06T15:58:49Z L1-02 bf16 phase: G_SAME, G_REV pass; K1 0.6742177605628967 (as L1-01; a_before, a_after equal to E1's,
+  max difference 0.0); K2 2.675372037760417 (exact); **G_POLE PASS at 0.05**: value 0.015059128128922768, 6 poles above 0.01,
+  failing input smallest 0.9234; all 197 per-pole values equal to L1-01's bit for bit (a second instance, us-east-1d). Download
+  14.61 GB at 95.9 MB/s, load 209.0 s. Peak memory so far (GiB): load_K1 13.94, K2 18.195, G_POLE 15.384.
+- 2026-11-06T16:01:57Z–16:05:28Z L1-02 fp32 phase: G_FP32 pass; **K3 PASS** 2.675162242635091 against bf16 2.675372037760417
+  (difference −2.1e-4; failing input, targets one position off, 10.093); base pass 1 113.4 s; **G_ID PASS** (0.0); base mean
+  loss on the 96 band-3 windows 2.0958845506. Peak memory (GiB): bf16_probes 16.664, cast 27.96, K3 31.023, pass1 31.024,
+  pass2 31.024. The bf16 probes moved the loss by 3.886e-5 and 5.781e-6 nats per token.
+- 2026-11-06T16:08Z–16:18:57Z The progression: 13 of 13 edits, nothing parked; 3.20 s per edit-layer unit; peak memory 36.201
+  GiB (no step above the 48 GB of the L40S; the head's memory note did not apply). **G_EPS PASS**: fp32 probes 1.221e-8 and
+  5.653e-9 nats per token (bound 1e-6; bf16 side above it, fails as required). **G_NORM PASS** (largest E⁺ relative error
+  1.9e-8). **G_SAMPLES PASS** (10). **G_ZN FAILED**: the zero edit's ΔL −3.015e-11, not bitwise equal to base. **G_CACHE
+  FAILED**: largest per-token difference 9.537e-7 nats. Both are post-edit gates (the job does not stop on them); `STATUS` exit=0
+  at 16:19:20Z, `N6_JOB_OK`. Likely cause: the progression applies the head to one window, the base pass to a batch of 4
+  (hypothesis; `diag/L1-02/record.md`). Not checkable from banked data before L1-02 (no GPU fp32 forward banked; CPU bitwise).
+- 2026-11-06T16:19:51Z EC2 `shutting-down` (instance-initiated). Uptime 0.478–0.486 h, $1.07–1.09 on g6e.2xlarge.
+- 2026-11-06T16:20Z–16:30Z Closing offline. Banks pulled to `banks/L1-02/`; `job.log` copied once with the run's records to
+  `diag/L1-02/`. G-POLE join (`diag/g_pole_join.py` → `diag/L1-02/g_pole_join.json`): the 41 poles above 1e-6 are exactly the
+  poles whose recomputed g or u differs from the harvest's bf16 value, by 1–2 bf16 steps; the 156 others have g and u equal.
+  Raw examples filled (`samples/raw_examples_L1.{json,md}`): ΔL of the ten column edits −4.87e-6 to +9.76e-6 nats per token.
+  **Stage 2** (`n6 final` → `pairs_L2.json`, `stage2_check.py` → `stage2_check.json`): 45 pairs (28 freeze, 17 test, 25
+  layers), calipers ln max|a| 0.10, ln density 0.50, ln ‖w‖ 0.10, ln E⁺ 0.25; ρ_pair +0.022 / −0.067 (ln max|a|, ln density),
+  SMD +0.002 / +0.015 / +0.061 / −0.034 (with ln ‖w‖, ln E⁺); balanced, at least 40. Failing inputs: the 176 unmatched pairs
+  fail; the planted age-dependent column norm stops with "L2 does not launch". 27 of the 74 stage-1 pairs kept. Not gated:
+  ρ_pair(age, ln ‖w‖) +0.111. The L1-edited poles in `pairs_L2.json` are all in freeze pairs. `projection_l1.py` now plans L2 on
+  `pairs_L2.json` (it read the stage-1 `pairs.json`): measured rate 29.0 TFLOP/s; L2 281 edits, center 4.466 GPU-h, high 5.582,
+  hard kill 436 min, job `--budget-min` 392 (`projection_L1.json`). Room at 17 test pairs: FLAT unreachable (Wilson at 0.5
+  [0.285, 0.715]); SUPPORTED needs 13 wins. G-RES preview on the ten L1 edits: bound 1.075e-8 against F_eps 1.221e-8 (fails by
+  1.14). L2 not launched; the head decides G-ZN/G-CACHE, room and G-RES before freeze 1b. L2 commands in `STATE.md`.

@@ -540,7 +540,8 @@ max\|a\| agrees within 10 % (0.254 / 0.254; 1.108 / 1.071; 3.371 / 3.560; 5.616 
 what a reader would expect of poles with different jobs at matched strength: L03N6372− fires on "PROC**EDURE**" in SQL `CREATE
 PROCEDURE` (three of three top contexts; this is the neuron the critic calls the lithium neuron), its partner L03N7574− on unrelated
 mid-word pieces (" unab|ated", "O|XY", "O|xy"); L15N10390− on the subject noun after "The" in business news (" consortium", " scheme",
-" owner"), its partner on sentence punctuation. The edit size, ΔL and the five tokens are PENDING until L1.
+" owner"), its partner on sentence punctuation. The edit size, ΔL and the five tokens are filled from L1-02 in
+`studies/next/n6/samples/raw_examples_L1.{json,md}` (ΔL of the ten column edits −4.87e-6 to +9.76e-6 nats per token).
 
 ---
 
