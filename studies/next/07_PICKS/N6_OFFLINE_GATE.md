@@ -2,7 +2,8 @@
 
 **Answer.** The offline gate is green. The weight-free dry run printed `N6_DRYRUN_OK`, 78 checks, 0 failed
 (`studies/next/n6/offline_gate/dryrun.log`); after amendment A1 (§6), 83 checks, 0 failed (`dryrun_freeze1a.log`); after
-amendments A2 and A3 (§7), 99 checks, 0 failed (`dryrun_A2A3.log`, `dryrun_summary.json`). Every gate whose quantity the banks hold was evaluated on both sides
+amendments A2 and A3 (§7), 99 checks, 0 failed (`dryrun_A2A3.log`); after amendment A4 (§8), 117 checks, 0 failed (`dryrun_A4.log`,
+`dryrun_summary.json`). Every gate whose quantity the banks hold was evaluated on both sides
 at T_15, the one point N6 edits, and passed on its pass side and failed on its registered failing input
 (`studies/next/n6/offline_gate/gate_sides.json`, `GATE_SIDES_OK`). The gates the banks cannot hold (every forward-dependent gate) were
 shown on both sides in a tiny trained OLMo 3 on the CPU; that checks the code path, not the science.
@@ -37,6 +38,7 @@ L2) and raw examples are copied to `offline_gate/dryrun_tiny_{L1,L2}_metrics.jso
 | G-POLE | the banked T_15 exemplar activations in `arrays.npz` equal those of `contexts.jsonl` for all 197 graph poles (difference 0.0). This compared the bank with itself, not the job's recompute path with the bank (§6) | the T_14 values at the same positions: smallest max relative difference 0.150, median 0.662 (tolerance 0.05 by amendment A1, 0.01 at freeze 1; no pole at or below either) | 3.0× at the worst pole (15× at freeze 1) |
 | degenerate poles | none at T_15 in any of the 32 layer files (`bank_scan.json` → `points.15`); the scan's own control equal 640 of 640 | — | — |
 | eval windows | 96 windows, indices 10,045–24,525, wholly in band 3, outside the grid's 10,044 | — | — |
+| eval windows, L2 (A4) | 1,024 windows, indices 10,045–24,663 (`n6.eval_windows(1024)`, list sha256 `58221917…`), wholly in band 3, outside the grid's 10,044 (dry run A19) | — | — |
 
 No gate reads a Blackwell-harvested point (T_7–T_14). The ages come from J1's recount of all 16 points, as inputs; they are not gated.
 
@@ -110,6 +112,8 @@ D/2 against a random pick; freeze reads only the freeze half.
 | `studies/next/n6/offline_gate/{gate_sides.py, gate_sides.json, gate_sides.log}` | both sides of the bank-held gates |
 | `studies/next/n6/offline_gate/{dryrun.log, dryrun_summary.json, dryrun_tiny_L1_metrics.json, dryrun_tiny_L2_metrics.json, dryrun_tiny_raw_examples.jsonl}` | the dry run (summary and tiny metrics from the A2/A3 run; `dryrun.log` the draft's, `dryrun_freeze1.log`, `dryrun_freeze1a.log`, `dryrun_A2A3.log` the reruns) |
 | `studies/next/n6/diag/{g_res_preview.py, L1-02/g_res_preview.json}` | G-RES's preview on L1-02's ten column edits, its path check and the eval-set noise of each L1 pair's contrast |
+| `studies/next/n6/diag/{a4_preview.py, L1-02/a4_preview.json}` | amendment A4's two rules on L1-02's banks: G-RES at the factor 50; G-POWER at 96 windows and scaled to 1,024 |
+| `studies/next/n6/projection_l1.py`, `projection_L1.json` | L2's projection at L1-02's rate on A4's eval set and roster, the GPU and host memory per phase |
 | `studies/next/n6/samples/{raw_examples.py, raw_examples_zero_gpu.json, raw_examples_zero_gpu.md}` | the ten raw examples, zero-GPU part |
 
 ## 6. Amendment A1 (2026-11-06): the gap G-POLE found, and the rule
@@ -159,3 +163,30 @@ CHECK lines are unchanged. `gate_sides.py` prints `GATE_SIDES_OK` with output eq
 probe and the zero edit run the same path, and the zero edit's ΔL (the path offset) is 0.25 % of F_eps
 (`studies/next/n6/diag/L1-02/g_res_preview.json`). Its preview on L1-02 fails by 1.14 because the column edits are small (median
 \|ΔL_col\| 2.2e-6 nats per token), not because of a defect; the decision is the head's.
+
+## 8. Amendment A4 (2026-11-06, before freeze 1b)
+
+**A4 changes G-RES's factor from 100 to 50 and changes L2's design for power** (spec §14 A4): 1,024 eval windows instead of 96; G-POWER
+at freeze 2 (τ_s ≤ 0.5 × the median \|D_col\| over the freeze pairs, else UNDECIDED_NO_POWER before the test half is read); the positive
+control in the 8 layers 0, 4, …, 28 with G-PC and G-DOSE at 6 of 8. Two consequences in the code: the kept residual of 1,024 windows
+(34.4 GB) lives in host memory and goes to the GPU in chunks of 96 windows; G-INST reads its E⁺ in its own pass over L1's 96 windows.
+
+Both sides of every new or changed rule, in the dry run on the amended code (`N6_DRYRUN_OK`, 117 checks, 0 failed,
+`studies/next/n6/offline_gate/dryrun_A4.log`):
+
+| rule | pass side | failing side |
+|---|---|---|
+| G-RES, factor 50 | a floor at 0.015 × q10 passes (it would fail at the factor 100) | 0.05 × q10 fails; F_eps 5e-5 fails |
+| G-POWER | sd at 0.4 × median \|D_col\| passes and the verdict reads the test half | 0.6 fails: UNDECIDED_NO_POWER for H_age, H_adj, H_eff, no test pair read (the same with every test record removed); with a failed gate, DOES NOT COUNT |
+| G-PC, G-DOSE at 6 of 8 | 6 of 8 passes | 5 of 8 fails; the swapped labels fail |
+| chunks | one chunk of 4 windows and two chunks of 2 give equal records, field by field | — |
+| G-INST on L1's windows | an 8-window L2 eval set: G-INST reads L1's 4 windows and passes | G-INST read on L2's eval set stops the job |
+
+On L1-02's banks (`studies/next/n6/diag/L1-02/a4_preview.json`): G-RES at the factor 50 passes (F_eps / bound 0.568); G-POWER reads 1.42
+at 96 windows (fails) and 0.435 when τ_s is scaled to 1,024 independent windows with \|D_col\| held (passes), so the rule has room on both
+sides. What the banks cannot show: the realized τ_s and \|D_col\| at 1,024 windows; the GPU and host memory of the chunked progression and
+the host-device copy rate (projected in `projection_L1.json`; the job records `peak_mem_gib` per phase and `host_mem`).
+
+Seven of the 99 earlier CHECK lines changed (A17's sha256, the peak-memory phases with `inst`, G-PC on the positive-control layers, the
+tiny plan's 59 edits, the stop rule's counts, two lines' wording); the other 92 are identical. `gate_sides.py` prints `GATE_SIDES_OK`,
+output equal to the committed `gate_sides.json`. pyflakes is clean on the changed files.

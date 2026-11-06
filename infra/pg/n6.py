@@ -59,16 +59,19 @@ SMD_MAX = 0.10                                       # |standardized mean differ
 # ------------------------------------------------------------------------------------------ the eval set (spec section 2.2)
 HW = 2048
 BAND3_TOK = (20_570_743, 50_540_791)                 # corpus manifest bands["3"]["tok_start"/"tok_end"]["olmo3"]
-W_EVAL = 96
+W_EVAL = 96                                          # stage 1 and L1 (freeze 1); G-INST's windows at L2
+W_EVAL_L2 = 1024                                     # amendment A4: L2's eval set, the same rule (eval_windows) at 1,024 windows
 KNOWN_NLL_TOKENS = 120_000
 
 # ------------------------------------------------------------------------------------------ rules (spec section 6)
-PC_MIN_LAYERS = 24                                   # of 32: P(X >= 24 | p = 0.5) = 0.0035
+PC_LAYER_STEP = 4                                    # amendment A4: the positive control in every fourth layer, 0, 4, ..., 28
+PC_MIN = 6                                           # A4: of 8, P(X >= 6 | n = 8, p = 0.5) = 37/256 = 0.145 (24 of 32 at freeze 1)
 FLAT_M = 0.20                                        # FLAT band [0.30, 0.70]
 R_MIN = 0.50                                         # FLAT needs half the test pairs resolved at 2 tau_s
 TIE_MULT = 10.0                                      # tau_eps = 10 x F_eps
 EPS_ABS = 1e-6                                       # nats per token
-EPS_REL = 0.01                                       # F_eps <= 0.01 x q10 |dL_col| over the freeze half's pair edits
+EPS_REL = 0.02                                       # A4: F_eps <= q10 / 50 of |dL_col| over the freeze half's pair edits (q10 / 100 at freeze 1)
+POWER_MAX = 0.5                                      # A4: tau_s <= 0.5 x median |D_col| over the freeze pairs, or UNDECIDED_NO_POWER
 PARK_MAX = 0.20
 N_BOOT = 10_000
 N_BOOT_WIN = 1_000
@@ -286,7 +289,7 @@ def unmatched_pairs(poles: list) -> list:
 
 
 def eval_windows(w_eval: int = W_EVAL) -> list:
-    """W_EVAL harvest-aligned windows lying wholly in band 3, spread evenly over it (band 3 is ordered by directory)."""
+    """w_eval harvest-aligned windows lying wholly in band 3, spread evenly over it (band 3 is ordered by directory), ascending."""
     w0 = -(-BAND3_TOK[0] // HW)
     w1 = BAND3_TOK[1] // HW                           # exclusive: windows w0 .. w1 - 1 are full
     n = w1 - w0
@@ -344,7 +347,20 @@ def pairs_doc(poles, pr, cov, scan, stage, extra=None, l1_edited=None) -> dict:
                                         "balanced": balanced(balance(poles, un, cov))},
             "n_pairs": len(pairs), "n_freeze": sum(p["half"] == "freeze" for p in pairs),
             "n_test": sum(p["half"] == "test" for p in pairs), "pairs": pairs, "poles": keep,
-            "eval_windows": eval_windows(), "w_eval": W_EVAL, **(extra or {})}
+            **eval_set(stage), **(extra or {})}
+
+
+def eval_set(stage: str) -> dict:
+    """The eval windows of a stage. L1: W_EVAL. L2 (amendment A4): W_EVAL_L2 windows by the same rule, and G-INST's windows, the
+    W_EVAL windows L1 read (the values the final pairs were matched on)."""
+    if stage == "L1":
+        return {"eval_windows": eval_windows(W_EVAL), "w_eval": W_EVAL}
+    return {"eval_windows": eval_windows(W_EVAL_L2), "w_eval": W_EVAL_L2, "inst_windows": eval_windows(W_EVAL)}
+
+
+def pc_layers(n_layers: int = N_LAYERS) -> list:
+    """The positive-control layers (amendment A4): every PC_LAYER_STEP-th layer from 0."""
+    return list(range(0, n_layers, PC_LAYER_STEP))
 
 
 def match_graph_poles(poles, cal, cov) -> set:
@@ -413,13 +429,14 @@ def e1_known() -> dict:
 
 # ------------------------------------------------------------------------------------------ the edit plan (the job reads this)
 def plan(pairs: dict, n_layers: int = N_LAYERS) -> list:
-    """Every edit of L2 in the order the job runs it: by layer; within a layer the positive control's three edits, then the
-    rounding probes, then the pair edits (freeze pairs first). The pair edit size c is set on the instance (min of the two column
-    norms); the positive control's pole is chosen on the instance (largest E+ in its layer)."""
+    """Every edit of L2 in the order the job runs it: by layer; within a layer the positive control's three edits (amendment A4:
+    in the layers of pc_layers only), then the rounding probes, then the pair edits (freeze pairs first). The pair edit size c is set
+    on the instance (min of the two column norms); the positive control's pole is chosen on the instance (largest E+ in its layer)."""
     out = []
     probe_poles = probes(pairs)
     for lyr in range(n_layers):
-        out += [{"edit": f"PC{lyr:02d}_{k}", "layer": lyr, "role": "pc", "kind": k} for k in ("col", "rand", "col_half")]
+        if lyr in pc_layers(n_layers):
+            out += [{"edit": f"PC{lyr:02d}_{k}", "layer": lyr, "role": "pc", "kind": k} for k in ("col", "rand", "col_half")]
         if lyr in (0, n_layers - 1):
             out += [{"edit": f"PC{lyr:02d}_probe", "layer": lyr, "role": "probe_pc", "kind": "probe"}]
         for pr in sorted([p for p in pairs["pairs"] if p["layer"] == lyr], key=lambda p: (p["half"] != "freeze", p["pair"])):
@@ -553,13 +570,18 @@ def freeze(pairs: dict, records: list, gates: dict) -> dict:
     Dr = np.array([r["D_rand"] for r in rows])
     k, n = win_share(D, fl["tau_eps"])
     kr, _ = win_share(Dr, fl["tau_eps"])
+    med_abs = float(np.median(np.abs(D)))
     n_test = sum(p["half"] == "test" for p in pairs["pairs"])
     lo5, hi5 = wilson(0.5 * n_test, n_test)
     need = next((w for w in range(n_test + 1) if wilson(w, n_test)[0] > 0.5), None)
     return {"what": "N6 freeze 2: thresholds from the freeze half only (spec section 6.2)", **fl, "tau_s": tau_s,
-            "tau_s_rule": "median over freeze pairs of the window-bootstrap sd of D_col (1,000 resamples of the 96 windows)",
+            "tau_s_rule": "median over freeze pairs of the window-bootstrap sd of D_col (1,000 resamples of the eval windows)",
             "q10_abs_dL_col_freeze": q10, "G_RES": {"value": fl["F_eps"], "bound": min(EPS_ABS, EPS_REL * q10),
                                                    "pass": bool(fl["F_eps"] <= min(EPS_ABS, EPS_REL * q10))},
+            "G_POWER": {"value": tau_s, "median_abs_D_col": med_abs, "bound": POWER_MAX * med_abs,
+                        "ratio": tau_s / med_abs if med_abs > 0 else math.inf, "pass": bool(tau_s <= POWER_MAX * med_abs),
+                        "rule": "amendment A4: tau_s <= 0.5 x median |D_col| over the freeze pairs; if not, the verdict reads "
+                                "UNDECIDED_NO_POWER before the test half is read"},
             "discovery": {"n": n, "p_col": k / n, "p_col_ci": wilson(k, n), "p_rand": kr / n, "p_rand_ci": wilson(kr, n),
                           "R": float(np.mean(np.abs(D) > 2 * tau_s)), "median_D_col": float(np.median(D)),
                           "parked": t["parked"]},
@@ -596,20 +618,32 @@ def instrument_gates(gates: dict) -> list:
     return failed
 
 
+def no_power(failed: list, th: dict) -> dict:
+    """Amendment A4: the power gate failed at freeze 2, so the test half is not read and no test label is issued. A failed
+    instrument gate still makes every label DOES NOT COUNT, with UNDECIDED_NO_POWER kept as the realized label."""
+    lab = "UNDECIDED_NO_POWER"
+    out = {"what": "N6 verdict: G-POWER failed at freeze 2 (amendment A4); the test half was not read", "failed_gates": failed,
+           "G_POWER": th["G_POWER"], "n_test_read": 0}
+    for h in ("H_age", "H_adj", "H_eff"):
+        out[h] = {"label": "DOES NOT COUNT", "realized": lab} if failed else {"label": lab}
+    out["headline"] = "; ".join(f"{h} {out[h]['label']}" for h in ("H_age", "H_adj", "H_eff"))
+    return out
+
+
 def verdict(pairs: dict, records: list, gates: dict, th: dict) -> dict:
-    rec = index(records)
-    t = pair_table(pairs, rec, "test")
-    rows = t["rows"]
     failed = instrument_gates(gates) + ([] if th["G_RES"]["pass"] else ["G_RES"])
-    if len(t["parked"]) > PARK_MAX * t["n_all"]:
-        failed.append("G_PARK")
-    tau, tau_s = th["tau_eps"], th["tau_s"]
     pc = gates.get("G_PC")
     if pc is None:                                        # parked before the positive controls were all read
         failed.append("G_PC_missing")
-        ceil_hi = 1.0
-    else:
-        ceil_hi = wilson(pc["n_col_gt_rand"], pc["n_layers"])[1]
+    if not th["G_POWER"]["pass"]:
+        return no_power(failed, th)
+    rec = index(records)
+    t = pair_table(pairs, rec, "test")
+    rows = t["rows"]
+    if len(t["parked"]) > PARK_MAX * t["n_all"]:
+        failed.append("G_PARK")
+    tau, tau_s = th["tau_eps"], th["tau_s"]
+    ceil_hi = 1.0 if pc is None else wilson(pc["n_col_gt_rand"], pc["n_layers"])[1]
     D = np.array([r["D_col"] for r in rows])
     Dr = np.array([r["D_rand"] for r in rows])
     n = len(rows)

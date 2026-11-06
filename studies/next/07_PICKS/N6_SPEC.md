@@ -8,8 +8,9 @@ density (caliper 0.50). On these pairs the critic's statistic, with each pair as
 (`studies/next/n6/pairs.json` → `balance`). The column norms and the activation energies on the eval text are not banked; L1 (0.29–0.67
 GPU-h) measures them with the known numbers and the ten raw examples, and the final pairs are matched on them offline before L2
 (3.05–7.28 GPU-h) spends. Every corpus loss is read from an fp32 forward, so the rounding floor is measured, not assumed. The weight-free
-dry run printed `N6_DRYRUN_OK` (78 checks, 0 failed; 83 after amendment A1, §14), and every gate whose quantity the banks hold passes on its pass side and fails
-on its registered failing input (`N6_OFFLINE_GATE.md`).
+dry run printed `N6_DRYRUN_OK` (78 checks, 0 failed; 83 after amendment A1, 99 after A2 and A3, 117 after A4, §14), and every gate whose quantity the banks hold passes on its pass side and fails
+on its registered failing input (`N6_OFFLINE_GATE.md`). After amendment A4 (1,024 eval windows, the positive control in 8 layers) L2 is
+projected at 35.20 GPU-h center and 44.01 high from L1-02's measured rate (`studies/next/n6/projection_L1.json`; §14 A4).
 
 Written 2026-11-06 by an Opus worker in worktree `interp_research-n6`, branch `n6` (from `clean-neurons` at `3b6e1d34d`). No
 model was run, no weights were downloaded, nothing was launched. Network reads: S3 read-only (six small JSON files and one zip
@@ -21,11 +22,11 @@ directory read by byte range, §0.2); three web searches and one full-text read 
 
 | field | value |
 |---|---|
-| status | FROZEN at freeze 1. The head's review (2026-11-06 15:10Z) accepted the four design calls as written; nothing in the draft changed. No GPU number exists at the tag. L1-01 stopped at G-POLE and does not count; amendment A1 (§14) and freeze 1a followed. L1-02 completed; amendments A2 (G-ZN and G-CACHE tolerances) and A3 (the stage-2 split) are written (§14); freeze 1b waits for the head's decision on G-RES, whose preview on L1-02 fails (`studies/next/n6/diag/L1-02/g_res_preview.json`; no A4 written). |
+| status | FROZEN at freeze 1. The head's review (2026-11-06 15:10Z) accepted the four design calls as written; nothing in the draft changed. No GPU number exists at the tag. L1-01 stopped at G-POLE and does not count; amendment A1 (§14) and freeze 1a followed. L1-02 completed; amendments A2 (G-ZN and G-CACHE tolerances), A3 (the stage-2 split) and A4 (G-RES at the factor 50; 1,024 eval windows, G-POWER at freeze 2, the positive control in 8 layers) are written (§14). |
 | freeze 1 | annotated tag `n6-freeze-1` (tag object `9f9c3b040`) on `743d22324` (`743d223244a2ca93cdd13faaa5495b9356fef2ce`), 2026-11-06T15:13:49Z. Before the tag the dry run was rerun on that commit: `N6_DRYRUN_OK`, 78 checks, 0 failed, every CHECK line equal to the draft's run, `dryrun_summary.json` equal (`studies/next/n6/offline_gate/dryrun_freeze1.log`); `gate_sides.py` printed `GATE_SIDES_OK`, output equal to the committed `gate_sides.json`. |
 | freeze 1a | annotated tag `n6-freeze-1a` (tag object `ba2674cc5`) on `e5c5f21f2` (`e5c5f21f23bebd49bbb94a14db50b3b03e0ce0cd`), 2026-11-06T15:48:33Z, after amendment A1 (§14: G-POLE's tolerance 0.05; `g_pole.npz`; peak memory per phase; the stage-2 file `pairs_L2.json`). Dry run on that tree: `N6_DRYRUN_OK`, 83 checks, 0 failed (`studies/next/n6/offline_gate/dryrun_freeze1a.log`); `gate_sides.py` `GATE_SIDES_OK`. `INPUT_SHA["L1"]` and `next_n6_L1.json` unchanged. Gates L1-02. |
 | freeze 1 (as planned) | annotated tag `n6-freeze-1` on the commit that holds this spec, `infra/pg/n6.py`, `infra/aws_pg/jobs/n6_edit.py`, `infra/aws_pg/jobs/n6_dryrun.py`, `infra/aws_pg/steps/next_n6_L1.json`, `studies/next/n6/pairs.json` (sha256 registered in `n6_edit.INPUT_SHA["L1"]`), `studies/next/n6/inputs/e1_known.json` (same), the offline-gate files. Gates L1. |
-| freeze 1b (planned) | after L1 and the head's read of the ten raw examples: `studies/next/n6/pairs_L2.json` from `n6 final` on L1's banked column norms and energies, its sha256 in `INPUT_SHA["L2"]`, `infra/aws_pg/steps/next_n6_L2.json` with the budget from L1's measured rate. Gates L2. Prepared with A2 and A3: `pairs_L2.json` sha256 `2d206ffc…` in `INPUT_SHA["L2"]` (24 test, 21 freeze), `next_n6_L2.json` `--budget-min 392`, hard kill 436 min (`projection_L1.json`); dry run `N6_DRYRUN_OK` 99 checks (`offline_gate/dryrun_A2A3.log`). Not tagged. |
+| freeze 1b (planned) | after L1 and the head's read of the ten raw examples: `studies/next/n6/pairs_L2.json` from `n6 final` on L1's banked column norms and energies, its sha256 in `INPUT_SHA["L2"]`, `infra/aws_pg/steps/next_n6_L2.json` with the budget from L1's measured rate. Gates L2. Prepared with A2, A3 and A4: `pairs_L2.json` sha256 `7e3a9948…` in `INPUT_SHA["L2"]` (24 test, 21 freeze; 1,024 eval windows; was `2d206ffc…` with 96), `next_n6_L2.json` `--budget-min 3089`, hard kill 3,433 min (`projection_L1.json`); dry run `N6_DRYRUN_OK` 117 checks (`offline_gate/dryrun_A4.log`). |
 | freeze 2 (planned) | `studies/next/n6/thresholds.json` from the freeze half of L2 only (§6.2). |
 | parents | `studies/next/09_PLAN.md` card J11; `studies/next/06_CRITIC.md` N6 (lines 642–684); `studies/next/03_IDEAS.md` N6 (line 116); `studies/next/05_SCORING.md` line 133; `studies/next/10_RECOUNT2.md` (J1); `studies/next/12_SHAPING_NOTE.md` §4 item 4 |
 | method | repo `CLAUDE.md`; the `research-spec` skill; the house style of `M1_SPEC.md`, `M2_SPEC.md`, `N12_SPEC.md`; M2's amendment A5 for the offline gate |
@@ -74,7 +75,7 @@ directory read by byte range, §0.2); three web searches and one full-text read 
 |---|---|---|---|
 | 1 | the AMI has torch 2.12.0+cu130 and transformers 5.9.0; the GPU is an L40S | G-SAME | the job stops in seconds |
 | 2 | the bf16 forward reproduces E1's value and the harvest's NLL | K1, K2 | the job stops |
-| 3 | the model in fp32 (29.2 GB) and two kept residuals (6.4 GB) fit in 46 GB with batches of 4 windows | L1 | out of memory is not caught; L1 is rerun with `--batch 2` (a dated note, no rule change) |
+| 3 | the model in fp32 (29.2 GB) and two kept residuals (6.4 GB) fit in 46 GB with batches of 4 windows (A4: at L2 the kept residual of 1,024 windows, 34.4 GB, is in host memory and the GPU holds two residuals of at most 96 windows; the job checks host memory at start) | L1 (peak 36.201 GiB); L2's `measured.peak_mem_gib`, `host_mem` | out of memory is not caught; precision and settings are not changed to fit; the shortfall goes to the head as a lane decision (the head's note of 16:00Z, journal) |
 | 4 | the fp32 rate is 25–60 TFLOP/s | L1 `measured.sec_per_edit_layer_unit` | L2's budget is set from it at freeze 1b |
 | 5 | the fp32 forward is bitwise repeatable on the instance (G-ID, one path twice); G-ZN and G-CACHE compare two paths and read the tolerances of amendment A2 | G-ID, G-CACHE, G-ZN | the labels do not count |
 | 6 | the bf16 rounding probe moves the corpus loss by more than 1e-6 nats per token | G-EPS's failing input | the labels do not count (the floor has no measured failing side) |
@@ -117,15 +118,18 @@ Nothing in the repository has measured a corpus-loss change of a single-pole edi
   (κ = 1), the other by κ = c/‖w‖ < 1.
 - **E⁺** of a pole: Σ_x (s a_n(x))₊² over the eval positions x ≥ 1, fp32. Under an equal-size edit the energy added to the down
   projection's output is c² E⁺, so E⁺ is the energy the card asks to match.
-- **Eval set**: 96 harvest-aligned windows of 2,048 corpus tokens wholly in band 3, spread evenly over it (window indices 10,045 +
-  ⌊i · 14,633 / 96⌋), each with BOS first: 196,608 targets. Band 3 is outside the 20M corpus on which the ages, max\|a\| and density were
-  measured.
-- **Corpus loss change** ΔL(edit) = (1/196,608) Σ [ℓ_edit(x) − ℓ_base(x)], ℓ the next-token cross-entropy, fp32 forward, fp32 logits and
+- **Eval set**: W harvest-aligned windows of 2,048 corpus tokens wholly in band 3, spread evenly over it (window indices 10,045 +
+  ⌊i · 14,633 / W⌋, i = 0 … W − 1, ascending), each with BOS first. L1: W = 96, 196,608 targets. L2 (amendment A4, §14): W = 1,024,
+  2,097,152 targets, windows 10,045 to 24,663 (`n6.eval_windows(1024)`; sha256 of the JSON index list
+  `5822191728d49aba45817f8479058c266bcaaa057dc1037fa0d5509507d1b223`); 32 of L1's 96 windows are among them. Band 3 is outside the 20M
+  corpus on which the ages, max\|a\| and density were measured.
+- **Corpus loss change** ΔL(edit) = (1/(2,048 W)) Σ [ℓ_edit(x) − ℓ_base(x)] over the eval targets, ℓ the next-token cross-entropy, fp32 forward, fp32 logits and
   loss, nats per token. Per-window values are banked for the window bootstrap.
 - **Eval exemplars** of a pole: its 50 eval positions (1 ≤ j ≤ 2,047) with the largest s a_n.
 - **Efficacy** KL_eff: mean over the 50 eval exemplars of KL(p_base ‖ p_edit) of the next-token distribution at the exemplar, nats.
 - **Pair contrast**: D_col = ΔL_col(early) − ΔL_col(late); D_rand the same for rand; Q = ΔL_col / KL_eff per pole.
 - **Positive-control pole** of layer l: the pole with the largest E⁺ among the layer's 22,016, chosen in base pass 1 before any edit.
+  Amendment A4: the positive-control edits run in the 8 layers 0, 4, …, 28; the poles of layers 0 and 31 also carry two rounding probes.
 
 ---
 
@@ -191,19 +195,22 @@ conditions a unit's edit or ablation cost on that unit's training age at a fixed
 ### 2.1 In plain words
 
 For each matched pair, edit the early pole and, separately, the late pole by the same amount along the direction each writes, and
-measure how much the mean next-token loss on 196,608 held-out corpus tokens rises, in nats per token. Do the same with a random
-direction of the same size. Read, over the 35 test pairs, how often the early pole's edit costs more.
+measure how much the mean next-token loss on 2,097,152 held-out corpus tokens (1,024 windows, amendment A4) rises, in nats per token.
+Do the same with a random direction of the same size. Read, over the test pairs (24 after amendment A3), how often the early pole's
+edit costs more.
 
 ### 2.2 The instrument, exactly
 
 - **Forward.** The checkpoint loaded as E1 and the harvest loaded it (`neurons_harvest.load_model`, bf16, sdpa); the bf16 phase runs
   K1, K2, G-POLE and the bf16 rounding probes; then `model.float()`, `torch.set_float32_matmul_precision("highest")`, TF32 off (G-FP32).
   Every corpus loss after that is an fp32 forward with fp32 logits and fp32 cross-entropy. Lesson (1): the bf16 window-summed loss is
-  rounding noise at the 0.5-nat level (N12); the fp32 forward's floor is measured by the probes (G-EPS) and must lie below 0.01 of the
-  10th percentile of \|ΔL_col\| over the freeze half (G-RES).
-- **The progression** (`n6_edit.Job.progression`). The 96 windows' residual h_l (fp32, 3.2 GB) is kept. At layer l, h_(l+1) = layer_l(h_l)
-  is computed once; each edit of layer l runs layer l with the hook on `layers[l].mlp.down_proj`, then layers l+1…31, the final norm
-  and the head, from h_l. The pieces are called as `Olmo3Model.forward` calls them (the masks by `config.layer_types[i]`, the rotary
+  rounding noise at the 0.5-nat level (N12); the fp32 forward's floor is measured by the probes (G-EPS) and must lie below 1/50 of the
+  10th percentile of \|ΔL_col\| over the freeze half (G-RES; 1/100 at freeze 1, amendment A4).
+- **The progression** (`n6_edit.Job.progression`). The eval windows' residual h_l (fp32) is kept in host memory: 3.2 GB for L1's 96
+  windows, 34.4 GB for L2's 1,024 (amendment A4). At layer l the windows go to the GPU in chunks of 96 (`--chunk 96`); for each chunk
+  h_(l+1) = layer_l(h_l) is computed once; each edit of layer l runs layer l with the hook on `layers[l].mlp.down_proj`, then layers
+  l+1…31, the final norm and the head, from the chunk's h_l; then the chunk's h_(l+1) replaces its h_l in host memory. Every window is
+  computed in the same batches of 4 as without chunks, so a record does not depend on the chunk size (dry run B A4). The pieces are called as `Olmo3Model.forward` calls them (the masks by `config.layer_types[i]`, the rotary
   embedding from the residual); from layer 0 this equals the model's forward bit for bit (dry run), and at the end the base losses
   recomputed from h_32 must equal base pass 1 bitwise (G-CACHE).
 - **The hook** (`n6_edit.Edit`): forward hook on the down projection; out + 1[s a_n > 0, position ≥ 1] a_n δ, the addition in fp32. It
@@ -217,7 +224,7 @@ direction of the same size. Read, over the 35 test pairs, how often the early po
   against the bank.
 - **Efficacy.** KL_eff at the pole's 50 eval exemplars, from the base log-probabilities banked in base pass 2 and the edited logits of
   the same forward; Δℓ at those exemplars banked beside it.
-- **Per edit record** (`edits.jsonl`): edit, layer, role, kind, pole, n, sign, c, ‖w‖, κ, ‖δ‖, ΔL, the 96 per-window ΔL, R, E⁺ (hook and
+- **Per edit record** (`edits.jsonl`): edit, layer, role, kind, pole, n, sign, c, ‖w‖, κ, ‖δ‖, ΔL, the per-window ΔL (96 in L1, 1,024 in L2), R, E⁺ (hook and
   pass 1), KL_eff, Δℓ at the exemplars, the five tokens with the largest \|Δℓ\| (window, target position, Δℓ, base loss), bitwise
   equality with base, seconds.
 
@@ -292,16 +299,20 @@ They are L1, the first GPU step.
 
 ### 3.3 The positive control
 
-G-PC: the layer's highest-E⁺ pole, col at κ = 1 against rand at the same c: ΔL_col > ΔL_rand + τ_eps in at least 24 of 32 layers
-(P(X ≥ 24 \| p = 0.5) = 0.0035). G-DOSE: col at κ = 1 against col_half: the full edit costs more in at least 24 of 32. Failing inputs:
-the labels swapped (the count of the reverse ordering must stay below 24). The PC is also the ceiling of H_age (§5).
+G-PC (amendment A4, §14): in the 8 positive-control layers 0, 4, …, 28, the layer's highest-E⁺ pole, col at κ = 1 against rand at the
+same c: ΔL_col > ΔL_rand + τ_eps in at least 6 of 8 (P(X ≥ 6 \| n = 8, p = 0.5) = 37/256 = 0.145). G-DOSE: col at κ = 1 against
+col_half: the full edit costs more in at least 6 of 8. Failing inputs: the labels swapped (the count of the reverse ordering must stay
+below 6). At freeze 1: all 32 layers, 24 of 32 (0.0035). The PC is also the ceiling of H_age (§5).
 
 ### 3.4 The floors
 
 - **Rounding floor** F_eps = max \|ΔL_probe\| over four fp32 probes (two pair poles, the positive controls of layers 0 and 31). Bound
   1e-6 nats per token (G-EPS). Failing input: the same two pair-pole probes in the bf16 model before the cast must exceed 1e-6. The tie
   margin is τ_eps = 10 F_eps.
-- **G-RES** (at freeze 2): F_eps ≤ min(1e-6, 0.01 × the 10th percentile of \|ΔL_col\| over the freeze half's pair edits).
+- **G-RES** (at freeze 2): F_eps ≤ min(1e-6, 0.02 × the 10th percentile of \|ΔL_col\| over the freeze half's pair edits): the factor
+  50, set by amendment A4 after L1-02's preview (0.01, the factor 100, at freeze 1).
+- **G-POWER** (at freeze 2, amendment A4): τ_s ≤ 0.5 × the median \|D_col\| over the freeze pairs (§6.2); if not, UNDECIDED_NO_POWER
+  before the test half is read (§5).
 - **The matched floor of the contrast**: the random-direction edit of the same pole, same c, same tokens. p_rand is the age statistic
   computed on it. Under H_0 and balance both p_col and p_rand sit at 0.5; a p_rand away from 0.5 is a residual imbalance in where and how
   strongly the poles fire.
@@ -327,25 +338,29 @@ follows `12_SHAPING_NOTE.md` §4 item 4, whose mapping to MLP neurons is ours, n
 | K3 | job, fp32 | §3.1 | targets one position off | — |
 | G-BAL (bank) | offline, freeze 1 | §2.3 | 176 unmatched pairs | — |
 | G-BAL (stage 2) | offline, freeze 1b | §2.3 on four quantities, ≥ 40 pairs | a planted age-dependent column norm (A14) | — |
-| G-INST | job, L2 | this instance's ‖w‖ and E⁺ of every paired pole equal L1's (the values in `pairs_L2.json`) within 1e-5 | each pole against its partner's values | — |
+| G-INST | job, L2 | this instance's ‖w‖ and E⁺ of every paired pole equal L1's (the values in `pairs_L2.json`) within 1e-5; E⁺ from a pass over L1's 96 windows (`inst_windows`, amendment A4) | each pole against its partner's values (dry run A4: E⁺ read on L2's eval set stops the job) | — |
 | G-ID, G-ZN, G-CACHE | job | §3.2 | §3.2 | the identity pair itself |
 | G-NORM | job, every edit | ‖δ‖ within 1e-6 of c; the hook's E⁺ within 1e-4 of pass 1's | the neighbouring neuron's E⁺ (dry run: 71 against 849) | the zero edit (E⁺ read, nothing added) |
 | G-EPS | job | §3.4 | the bf16 probes | the probe is itself an identity in exact arithmetic |
 | G-PC, G-DOSE | job, L2 | §3.3 | labels swapped | — |
 | G-SAMPLES | job | the ten raw examples written | — | — |
-| G-RES | freeze 2 | §3.4 | (dry run: F_eps 5e-5 fails) | — |
+| G-RES | freeze 2 | §3.4 (factor 50, A4) | (dry run: F_eps 5e-5 fails; A4: a floor at 0.05 × q10 fails, 0.015 × q10 passes) | — |
+| G-POWER | freeze 2 (A4) | §6.2: τ_s ≤ 0.5 × median \|D_col\| over the freeze pairs | (dry run: sd at 0.6 × median \|D_col\| fails; 0.4 passes) | — |
 | G-PARK | verdict | parked test pairs ≤ 0.2 of the test half | (dry run: 8 of 35 fails) | — |
 
 A gate the job runs before the edits stops the job when it fails or when its failing input passes (`Job.gate`). Gates evaluated after
 the edits (G-ID's failing side, G-ZN, G-CACHE, G-EPS, G-NORM, G-PC, G-DOSE) are written to `metrics.json` and read by the verdict: any
-failure, or a failing input that passed, makes every label DOES NOT COUNT, with the realized label kept beside it.
+failure, or a failing input that passed, makes every label DOES NOT COUNT, with the realized label kept beside it. G-POWER failing
+(amendment A4) makes every label UNDECIDED_NO_POWER without reading the test half (§5).
 
 ---
 
 ## 5. Labels and the verdict, as the script runs it (`n6.verdict`)
 
-On the test half, with τ_eps and τ_s from `thresholds.json`, ceiling = the upper Wilson bound of the share of the 32 PC layers in which
-col beat rand:
+First (amendment A4): if `thresholds.json` → `G_POWER` failed, the script writes H_age, H_adj and H_eff as UNDECIDED_NO_POWER (DOES NOT
+COUNT, with UNDECIDED_NO_POWER kept as the realized label, if a gate also failed), reads no test pair and stops; no test label is issued.
+Otherwise, on the test half, with τ_eps and τ_s from `thresholds.json`, ceiling = the upper Wilson bound of the share of the 8 PC layers
+(amendment A4; 32 at freeze 1) in which col beat rand:
 
 1. p_col = (wins + ½ ties)/n over test pairs, D_col against τ_eps; Wilson 95% [lo, hi]. p_rand likewise on D_rand. Δp = p_col − p_rand
    with a percentile bootstrap over pairs (10,000, seed 0). R = share of test pairs with \|D_col\| > 2 τ_s.
@@ -361,7 +376,8 @@ col beat rand:
 7. Headline: `H_age <label>; H_adj <label>; H_eff <label>`.
 
 Every branch was planted in the dry run (C checks): SUPPORTED, SUPPORTED_UNSPECIFIC, REVERSED, FLAT, UNDECIDED_NO_POWER, UNDECIDED,
-ABOVE_CEILING, DOES NOT COUNT from a failed gate and from a failing input that passed, G-RES, parking.
+ABOVE_CEILING, DOES NOT COUNT from a failed gate and from a failing input that passed, G-RES, parking; after A4, G-POWER on both
+sides (0.4 passes and the test half is read; 0.6 gives UNDECIDED_NO_POWER with no test pair read, also with every test record removed).
 
 ---
 
@@ -378,8 +394,12 @@ the freeze median).
 ### 6.2 Freeze 2 (`n6.freeze`, from the freeze half and the gates only)
 
 - τ_eps = 10 F_eps (control data: the probes).
-- τ_s = the median over freeze pairs of the window-bootstrap sd of D_col (1,000 resamples of the 96 windows): the eval-set sampling
-  noise of one pair's contrast. Used only in R (the power of FLAT).
+- τ_s = the median over freeze pairs of the window-bootstrap sd of D_col (1,000 resamples of the eval windows; 1,024 at L2, amendment
+  A4): the eval-set sampling noise of one pair's contrast. Used in R (the power of FLAT) and in G-POWER.
+- **G-POWER** (amendment A4): τ_s ≤ 0.5 × the median over the freeze pairs of \|D_col\|. If not, the verdict declares
+  UNDECIDED_NO_POWER before the test half is read, and no test label is issued (§5). Planted in the dry run: 0.4 passes, 0.6 fails. On
+  L1-02's five pairs at 96 windows the ratio is 1.42 (fails); scaled by √(96/1,024) with \|D_col\| held at its 96-window value, 0.43
+  (`studies/next/n6/diag/L1-02/a4_preview.json`).
 - G-RES's bound from the freeze half's \|ΔL_col\|.
 - DISCOVERY numbers written beside them (p_col, p_rand, R, median D_col on the freeze half) and the prediction for the test half,
   copied into `studies/next/n6/JOURNAL.md` before the verdict runs.
@@ -387,7 +407,10 @@ the freeze median).
 ### 6.3 Room (each rule can fire at the realized n)
 
 At 35 test pairs: p_col = 0.5 gives Wilson [0.343, 0.657], inside the FLAT band; 24 wins lift the lower bound above 0.5 (dry run C).
-REVERSED needs at most 11 wins. The PC rule (24 of 32) can fail (planted 16 of 32 fails). G-RES can fail (planted). The stage-2 rule
+REVERSED needs at most 11 wins. The PC rule (24 of 32) can fail (planted 16 of 32 fails); after A4, 6 of 8 (planted 6 passes, 5
+fails). G-RES can fail (planted; after A4 a floor at 0.05 × q10 fails). G-POWER can fire both ways (planted 0.4 and 0.6; the L1 preview
+reads 1.42 at 96 windows and 0.43 projected at 1,024). With 8 PC layers the ceiling is 0.929, 0.978 or 1.0 at 6, 7 or 8 of 8; at 24
+test pairs the largest lower bound is 0.862 (24 wins), so ABOVE_CEILING cannot fire while G-PC passes, as at 24 of 32 (0.867). The stage-2 rule
 can stop L2 (planted). At the A3 split (24 test pairs, §14) Wilson at 0.5 is [0.314, 0.686], so FLAT can fire only at exactly 12 wins
 (ties as halves); SUPPORTED needs 17, REVERSED at most 7; H_adj has 16 concordant test pairs (FLAT cannot fire; SUPPORTED needs 12,
 REVERSED at most 4). If stage 2 leaves fewer than 35 test pairs the room is recomputed by `n6.freeze` and written at freeze 2; the
@@ -415,10 +438,10 @@ FLAT band does not change.
 | column norms differ within a pair | unequal fractions removed | equal c; ‖w‖ matched at stage 2; κ banked per edit |
 | a whole-column edit would touch the other pole | the dated object is not the edited one | the edit is restricted to the pole's sign (§0.5) |
 | bf16 rounding noise | ΔL is noise (N12) | fp32 forward; G-EPS with a bf16 failing side; G-RES |
-| eval-set sampling | D's sign varies with the windows | 96 windows across band 3; τ_s; R for FLAT; bootstrap over pairs |
+| eval-set sampling | D's sign varies with the windows | 1,024 windows across band 3 at L2 (A4; 96 in L1); τ_s; G-POWER; R for FLAT; bootstrap over pairs |
 | the eval text overlaps the exemplars | collateral read on the pole's own contexts | band 3 is outside the 20M corpus of the dates and statistics |
 | few pairs (35 test) | wide intervals | stated; UNDECIDED is a registered outcome; the room table |
-| the positive-control pole is a massive-activation neuron | col and rand both catastrophic; G-PC fails without a defect | 24 of 32 leaves room for eight such layers; ΔL banked per layer |
+| the positive-control pole is a massive-activation neuron | col and rand both catastrophic; G-PC fails without a defect | 6 of 8 leaves room for two such layers (A4; 24 of 32 left eight); ΔL banked per layer |
 | cross-device banks | gate on a residual of hardware | no gate reads a Blackwell-harvested point (T_7–T_14): the ages are inputs, G-POLE and K2 read T_15 (L40S) |
 | one checkpoint, one model, one sample of dated poles | scope | stated in §11; no claim beyond O7 T_15 |
 | the PC is not matched to the pairs | its ordering is easier than the pairs' | it is the instrument's ceiling, not a floor of the contrast |
@@ -498,13 +521,15 @@ or fewer than 40 pairs): **L2 does not launch**; the record goes to the journal 
 register the sha256 in `INPUT_SHA["L2"]`, recompute `projection.json` at L1's measured rate (center: the measured rate; high: 1.25 ×
 it), write the L2 budget into `next_n6_L2.json` (job `--budget-min` = 0.9 × the hard kill, hard kill = 1.3 × the high projection),
 rerun the dry run, commit, tag `n6-freeze-1b`, upload to `inputs_L2/`.
-**S4. L2** (the same commands with `L2-01` and the L2 budget). **S5. Freeze 2** (§6.2, §7 step 3). **S6. Unblind** (§7 step 4).
+**S4. L2** (the same commands with `L2-01` and the L2 budget; amendment A4: job stop rule `--budget-min 3089`, hard kill 3,433 min;
+the exact commands in `studies/next/n6/STATE.md`). **S5. Freeze 2** (§6.2, §7 step 3). **S6. Unblind** (§7 step 4).
 **S7. The recount and the head's read.**
 
 ### 9.6 Budget, stop rule, park order
 
 From FLOP counts (`n6.projection`): per token per layer 2(4·4096² + 3·4096·11,008) for the matmuls plus 4·1,024·4,096 for attention at
-a mean context of 1,024, the head 2·4,096·100,278; an edit at layer l costs (32 − l) layers plus the head over 196,704 positions; fixed
+a mean context of 1,024, the head 2·4,096·100,278; an edit at layer l costs (32 − l) layers plus the head over W × 2,049 positions (196,704 for L1's 96 windows; 2,098,176 for L2's 1,024,
+amendment A4); fixed
 cost (download 14.6 GB, load, cast, records) 420 / 600 / 900 s; the bf16 terms (K2, G-POLE on 197 poles × 10 prefixes,
 the bf16 base pass and two probes) at four times the fp32 rate; K3 and its failing input in fp32. Rates: 60 / 40 / 25 TFLOP/s sustained fp32 (no TF32)
 on one L40S; no fp32 rate is banked, L1 measures it.
@@ -514,15 +539,17 @@ on one L40S; no fp32 rate is banked, L1 measures it.
 | L1 | K1, K2, G-POLE (197 poles), bf16 probes, cast, K3, two base passes over 96 windows, column norms and E⁺ of every pole, 10 raw column edits, 2 probes, 1 zero edit | 13 edits | 0.29 / 0.43 / 0.67 |
 | L2 | the same preamble; 96 positive-control edits (32 layers × col, rand, col_half), 4 probes, 1 zero edit, 296 pair edits (74 pairs × 2 members × col, rand) | 397 edits | 3.05 / 4.56 / 7.28 |
 | total | | 2 launches | **3.34 / 4.99 / 7.95** ($7.48 / $11.18 / $17.81 at $2.24 per hour; on g6e.4xlarge at $3.00424: $10.03 / $14.99 / $23.88) |
+| L2 after A4 (L1-02's rate) | the same preamble with 1,024 eval windows; G-INST's pass over L1's 96 windows; 24 positive-control edits (8 layers × col, rand, col_half), 4 probes, 1 zero edit, 180 pair edits (45 pairs × 2 members × col, rand) | 209 edits | — / 35.20 / 44.01 ($78.86 / $98.57 at $2.24 per hour; `projection_L1.json`) |
 
 The card's range is 4–8 GPU-h. **Hard kills**: L1 53 min (1.3 × 0.67 h); L2 568 min on today's projection, reset at freeze 1b from
-L1's rate. **Stop rule, in the job**: before each layer the job projects the remaining edits from its measured seconds per edit-layer
+L1's rate: 436 min at A3 (96 windows), 3,433 min after A4 (1.3 × 44.01 h; job stop rule 3,089 min). **Stop rule, in the job**: before each layer the job projects the remaining edits from its measured seconds per edit-layer
 unit; if the elapsed time plus the projection exceeds 0.9 × `--budget-min`, every remaining edit is PARKED, the job writes its records
 and ends normally (planted in the dry run). **Park order**: the progression runs layer 0 to 31, so parking removes the highest layers
 first. If parked test pairs exceed 0.2 of the half, the verdict is DOES NOT COUNT (G-PARK); a second launch for the parked layers
 (starting the progression at the first parked layer) is the head's decision. Before L2, if the measured rate makes the high projection
 exceed 12 GPU-h, the head chooses among: drop col_half (−32 edits, −8 %), or 64 eval windows instead of 96 (−33 %), recorded as a
-dated amendment before freeze 1b.
+dated amendment before freeze 1b. After A4 the high projection is 44.01 GPU-h, above 12; A4 is the head's dated amendment, and its cost
+is stated in §14 A4 for the launch decision.
 
 ### 9.7 Artifacts
 
@@ -721,3 +748,100 @@ unchanged.
   parity; probes and raw examples drawn from the freeze half; `INPUT_SHA["L2"]` equals the committed files; a planted L1-edited pole
   moves its pair, and only it, to the freeze half; the room at 24, 28 and 17 test pairs as tabled, with `n6.freeze` computing τ_s and
   q10 from 21, 17 and 28 freeze pairs.
+
+### A4 (2026-11-06, the head's decision at 17:00Z; before freeze 1b): G-RES at the factor 50; the design changed for power
+
+**Part 1: G-RES passes when F_eps ≤ min(1e-6, q10 / 50); it was q10 / 100. Part 2: L2 reads 1,024 eval windows instead of 96; a power
+gate, G-POWER, is registered at freeze 2 (τ_s ≤ 0.5 × the median \|D_col\| over the freeze pairs, else UNDECIDED_NO_POWER before the test
+half is read); the positive control runs in 8 layers (0, 4, …, 28), and G-PC and G-DOSE need 6 of 8.** L2 has not run, so no outcome of
+any test pair exists. Code: `n6.EPS_REL` 0.02, `W_EVAL_L2`, `eval_set`, `pc_layers`, `PC_MIN`, `POWER_MAX`, `freeze` → `G_POWER`,
+`no_power`, `verdict`; `n6_edit.CHUNK`, `progression`, `edit_acc`, `run_edit`, `edit_record`, `pc_gates`, `host_mem_available`, the
+G-INST pass; `INPUT_SHA["L2"]`.
+
+**Part 1, G-RES.**
+
+- **Cause.** On L1-02's ten column edits q10 = 1.0753e-6 and F_eps = 1.2211e-8 (P002_late_probe), so q10 / F_eps = 88.06 where the rule
+  asked 100; the preview failed by 1.136 (`studies/next/n6/diag/L1-02/g_res_preview.json`). It is not a path effect: the probe runs the
+  zero edit's path, whose ΔL is −3.0e-11, 0.25 % of F_eps. The edits are small: median \|ΔL_col\| 2.237e-6 nats per token, against the
+  1e-5 to 1e-3 predicted in §12.
+- **Reasoning.** The gate's purpose is that the edits' effects sit far above the fp32 rounding floor. At 88 times that is met. The factor
+  becomes 50.
+- **Said plainly.** The factor was set after seeing the preview. It was not frozen from control data before L1-02.
+- **Evidence.** At the factor 50 the preview's bound is 2.1505e-8 and F_eps / bound is 0.568: it passes
+  (`studies/next/n6/diag/L1-02/a4_preview.json`, from `diag/a4_preview.py`). `diag/g_res_preview.py` now fixes its factor at freeze 1's
+  0.01 (`EPS_REL_FREEZE1`); rerun, it writes the committed JSON byte for byte.
+- **Failing inputs.** F_eps 5e-5 still fails (the absolute bound). Added: a floor at 0.05 × q10 fails; 0.015 × q10 passes (it would
+  fail at the factor 100).
+
+**Part 2, power.**
+
+- **Cause.** The window-bootstrap sd of D_col on the five L1 pairs is 3.47e-6 to 1.156e-5 (median 6.63e-6) against \|D_col\| of 2.15e-6
+  to 5.99e-6 (`g_res_preview.json` → `eval_set_noise`). No pair's sign is resolved at 2 sd, and 9 of the 10 single edits lie within one sd
+  of zero. At 96 windows the sign test would read noise.
+- **(a) The eval set.** L2 reads the registered rule of §0.5 at W = 1,024: `n6.eval_windows(1024)`, windows 10,045 + ⌊i · 14,633 /
+  1,024⌋ for i = 0 … 1,023, that is 10,045 to 24,663, ascending, distinct, wholly in band 3, BOS first; 2,097,152 targets. sha256 of the
+  JSON list: `5822191728d49aba45817f8479058c266bcaaa057dc1037fa0d5509507d1b223`. 32 of L1's 96 windows are among them. The corpus file is
+  the same (`tokens.npy` sha256 `2aca80ca6537f46b8f60a550b4a3f2f13be2d18c5402be8f1af5c00caa86f531`, which the job checks against the
+  corpus manifest); the job also writes the sha256 of the window list and of the eval token array (int64, 1,024 × 2,048, without BOS)
+  to `metrics.json` (`eval_windows_sha256`, `eval_tokens_sha256`). For independent windows the sampling sd falls by √(1,024 / 96) = 3.27.
+  - The reading of "the first 1,024 windows of the registered order": the registered order is the rule's ascending list at W = 1,024.
+    The other reading, the first 1,024 consecutive band-3 windows (10,045 to 11,068), holds 2.1M of band 3's 30M tokens and about 3.5 of
+    its 50 source directories (band 3 is ordered by directory, `neurons_corpus`). It would not be the text the 96 windows sample, so it
+    was not taken.
+  - `pairs_L2.json` carries the list (`eval_windows`, `w_eval` 1,024) and G-INST's windows (`inst_windows`, L1's 96). Nothing else in the
+    file changed: the pairs, the halves and the balance are A3's. sha256 `7e3a99480b3a2b939ca6eb0a8ae6fe43ee0e8bad22bee302c1a37ca1e4e1755b`
+    (A3's: `2d206ffc…`). `stage2_check.json` rerun: only its record of this sha256 changed.
+  - **G-INST follows.** L1's E⁺ is a sum over its 96 windows. Over 1,024 windows E⁺ differs, and the registered comparison (rel 1e-5)
+    would fail without a defect. The L2 job reads G-INST's E⁺ in its own pass over L1's 96 windows (`inst_windows`, the same batches as
+    L1), at the cost of one 96-window pass (113 s). Its failing input is unchanged; a dry-run failing input is added: G-INST read on L2's
+    eval set stops the job.
+- **(b) G-POWER**, at freeze 2 (`n6.freeze` → `thresholds.json` → `G_POWER`): τ_s, the median over the freeze pairs of the window-bootstrap
+  sd of D_col, must be at most 0.5 × the median \|D_col\| over the freeze pairs. If not, `n6.verdict` reads it before anything else and
+  writes UNDECIDED_NO_POWER for H_age, H_adj and H_eff; no test pair is read and no test label is issued (with a failed gate as well, DOES
+  NOT COUNT, UNDECIDED_NO_POWER kept as the realized label).
+  - Room. On the five L1 pairs with freeze's seeds: τ_s 6.356e-6, median \|D_col\| 4.474e-6, ratio 1.42, so it fails at 96 windows.
+    Scaled by √(96 / 1,024) with \|D_col\| held at its 96-window value: 0.435, so it passes at 1,024 (`a4_preview.json`). The ratio reaches
+    0.5 at 774 windows under the same assumption.
+  - Said plainly. Holding \|D_col\| is optimistic: at 96 windows each \|D_col\| carries the same window noise. If the true contrasts are
+    smaller than the five 96-window values, the ratio at 1,024 windows is higher and G-POWER fails.
+- **(c) The roster.** The positive control runs in the 8 layers 0, 4, …, 28 instead of 32: 24 edits instead of 96. G-PC needs at least 6
+  of 8 (the chance of 6 or more of 8 under a fair coin is 37/256 = 0.145; 24 of 32 had 0.0035). G-DOSE reads the same 8 layers' edits, so
+  it needs 6 of 8 too. The ceiling of §5 is the upper Wilson bound over the 8 layers. The probes are unchanged: two pair poles and the
+  positive-control poles of layers 0 and 31 (layer 31's pole is still chosen in base pass 1; no positive-control edit runs there). The
+  random-direction edits stay for every pair in both halves (H_dir needs them); the raw-example edits stay. L2: 209 edits (24 positive
+  control, 2 positive-control probes, 180 pair edits, 2 pair probes, 1 zero edit); A3's roster was 281.
+- **Memory; the kept residual in chunks.** At 1,024 windows h_l is 34.4 GB (32.02 GiB). h_l and h_(l+1) on the GPU would be 64 GiB beside
+  the 27.2 GiB model, so the residual does not fit. The job keeps h_l of every window in host memory (fp32). At each layer the windows go
+  to the GPU in chunks of 96 (10 chunks of 96 and one of 64): the chunk's h_(l+1) is computed once, every edit of the layer runs on the
+  chunk, and h_(l+1) is copied back over h_l. Each window is computed in the same batches of 4 as without chunks, so the records do not
+  depend on the chunk size (dry run: one chunk and two chunks give equal records, field by field). A record is written when its layer's
+  chunks are all done; the stop rule still parks whole layers.
+  - GPU peak per phase, projected (GiB): every phase but the progression runs L1-02's batch shapes, so L1-02's measured values hold:
+    load_K1 13.94, K2 18.195, G_POLE 15.384, bf16_probes 16.664, cast 27.96, K3 31.023, pass1 31.024, inst 31.024 (new: pass 1's forward on
+    96 windows), pass2 31.024. The progression holds h_l and h_(l+1) of at most 96 windows, as L1-02 did, without L1-02's concatenation
+    copy: at most 36.201 (38.9 GB). The L40S has 48 GB (44.7 GiB). No step is projected above it, so there is no lane decision on memory.
+  - Host memory, projected: the residual 32.02 GiB, the exemplar log-probabilities 1.85 GiB (99 edited poles × 50 × 100,278 × 4 bytes),
+    L1-02's largest RSS 2.41 GiB: 36.3 GiB of the g6e.2xlarge's 64 GiB (128 on g6e.4xlarge). The job asserts at start that MemAvailable is
+    at least 40.0 GiB (the residual plus 8 GiB) and records it (`host_mem`). Precision and the batch are unchanged.
+- **Projection** (`studies/next/n6/projection_L1.json`, `projection_l1.py`). L1-02's edit rate is 29.01 TFLOP/s. L2's edits: 121,345 s
+  (FLOPs at that rate; the job's 3.20 s per edit-layer unit scaled by 1,024 / 96 gives 136,268 s, since its unit time also holds the layer
+  advance). L1's window-dependent seconds outside the edits, 402 s (base pass 1 measured, base pass 2 taken equal, the three bf16 probe
+  passes, the layer advance, G-CACHE), scaled by 10.67: 4,290 s. Fixed: 604 s. Added: the G-INST pass 113 s; the host-device copies 384 s
+  (2,303 GB at an assumed 6 GB/s, not measured). **Center 126,736 s = 35.20 GPU-h; high (1.25 ×) 44.01 GPU-h; $78.86 and $98.57 at $2.24
+  per hour; hard kill ⌈1.3 × 44.01 h⌉ = 3,433 min; job stop rule ⌊0.9 × 3,433⌋ = 3,089 min** (`next_n6_L2.json`). A3's projection at 96
+  windows was 4.466 / 5.582 GPU-h, 436 / 392 min.
+  - Said plainly. The trim pays for 72 of 281 edits (1,296 of 5,287 edit-layer units, 24.5 % of the roster at 96 windows). The eval set
+    multiplies every edit's cost by 10.67. The net is 7.9 times A3's center. The §9.6 rule fires (high above 12 GPU-h); A4 is the head's
+    decision under it, and the cost is for the launch decision. The same model at other sizes, with A4's roster (center / high GPU-h; the
+    preview's G-POWER ratio with \|D_col\| held): 256 windows 8.95 / 11.19 (0.87); 512 17.70 / 22.13 (0.615); 774 26.66 / 33.32 (0.500);
+    1,024 35.20 / 44.01 (0.435) (`projection_L1.json` → `L2.by_window_count`).
+- **Dry run.** `N6_DRYRUN_OK`, 117 checks, 0 failed (`studies/next/n6/offline_gate/dryrun_A4.log`). Added (18): the eval set and its
+  sha256, G-INST's windows; the 209-edit plan; 37/256; one chunk against two chunks, field by field; an 8-window L2 eval set where G-INST
+  reads L1's 4 windows and passes; G-INST read on L2's eval set stops the job; G-PC planted 6 of 8 passes and 5 fails (G-DOSE the same; the
+  swapped labels fail each time); G-RES planted 0.015 × q10 passes and 0.05 × q10 fails; G-POWER planted 0.4 passes and the test half is
+  read, 0.6 fails with UNDECIDED_NO_POWER and no test pair read, the same with every test record removed, and DOES NOT COUNT with a failed
+  gate. Changed (7 of the 99 earlier lines): A17 (the new sha256), the peak-memory phases (with `inst`), G-PC computed on the
+  positive-control layers, the tiny plan's edit count (59, was 71), the stop rule's counts, the planted G-PC line's wording, the G-RES
+  line's wording. The other 92 are identical. `gate_sides.py` prints `GATE_SIDES_OK`, output equal.
+- **Unchanged.** The pairs, the halves, the calipers and the balance; `e1_known.json`; L1's inputs; every other gate, threshold and label;
+  the tie margin; the FLAT band and R.

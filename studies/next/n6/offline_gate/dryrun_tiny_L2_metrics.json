@@ -1,6 +1,6 @@
 {
  "stage": "L2",
- "started_utc": "2026-11-06T16:45:00Z",
+ "started_utc": "2026-11-06T17:16:26Z",
  "pg_git_sha": null,
  "gates": {
   "G_SAME": {
@@ -326,29 +326,37 @@
    "failing_input": {
     "pass": false
    },
-   "n_edits": 71,
+   "n_edits": 59,
    "bad": [],
    "max_E_rel_err": 1.077274215835295e-07
   },
   "G_PC": {
-   "pass": false,
+   "pass": true,
    "failing_input": {
     "pass": false
    },
-   "n_col_gt_rand": 3,
-   "n_layers": 6,
-   "need": 4,
+   "n_col_gt_rand": 2,
+   "n_layers": 2,
+   "layers": [
+    0,
+    4
+   ],
+   "need": 1,
    "tau": 1.895841705845669e-07,
-   "failing_input_swapped": 3
+   "failing_input_swapped": 0
   },
   "G_DOSE": {
    "pass": true,
    "failing_input": {
     "pass": false
    },
-   "n_full_gt_half": 6,
-   "n_layers": 6,
-   "need": 4,
+   "n_full_gt_half": 2,
+   "n_layers": 2,
+   "layers": [
+    0,
+    4
+   ],
+   "need": 1,
    "tau": 1.895841705845669e-07,
    "failing_input_swapped": 0
   },
@@ -369,6 +377,7 @@
    "cast": null,
    "K3": null,
    "pass1": null,
+   "inst": null,
    "pass2": null,
    "progression": null
   },
@@ -378,8 +387,8 @@
   },
   "pass_s": 0.1,
   "base_mean_loss": 2.6900554241890404,
-  "sec_per_edit_layer_unit": 0.00756990636578043,
-  "projection_remaining_s": 0.3,
+  "sec_per_edit_layer_unit": 0.007161735765861743,
+  "projection_remaining_s": 0.2,
   "head_input_shapes": {
    "bf16": [
     [
@@ -422,6 +431,13 @@
      32
     ]
    ],
+   "inst": [
+    [
+     2,
+     2049,
+     32
+    ]
+   ],
    "pass2": [
     [
      2,
@@ -438,14 +454,17 @@
    ]
   }
  },
- "n_done": 71,
+ "n_done": 59,
  "parked": [],
  "complete": true,
  "w_eval": 4,
  "batch": 2,
+ "chunk": 2,
+ "eval_windows_sha256": "a608262cc8f7e34bef84c506d172e240a61be140415cd3f218ad0cfa527d2929",
+ "eval_tokens_sha256": "1ffacf378c9c26b04d78e48faceea34ebaa7a91ee0bee26e8222336c6500696b",
  "rule": "dL = mean over the W_EVAL x 2,048 eval targets of (loss edited - loss base), fp32 forward, nats per token",
- "updated_utc": "2026-11-06T16:45:14Z",
- "elapsed_s": 14.5,
+ "updated_utc": "2026-11-06T17:16:40Z",
+ "elapsed_s": 14.0,
  "pc": {
   "0": "L00N4-",
   "1": "L01N38+",
@@ -454,5 +473,5 @@
   "4": "L04N43+",
   "5": "L05N10-"
  },
- "finished_utc": "2026-11-06T16:45:14Z"
+ "finished_utc": "2026-11-06T17:16:40Z"
 }

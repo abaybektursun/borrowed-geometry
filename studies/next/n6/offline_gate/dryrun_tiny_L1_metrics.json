@@ -1,6 +1,6 @@
 {
  "stage": "L1",
- "started_utc": "2026-11-06T16:44:47Z",
+ "started_utc": "2026-11-06T17:16:14Z",
  "pg_git_sha": null,
  "gates": {
   "G_SAME": {
@@ -345,7 +345,7 @@
   },
   "pass_s": 0.1,
   "base_mean_loss": 2.6900554241890404,
-  "sec_per_edit_layer_unit": 0.008472026189168294,
+  "sec_per_edit_layer_unit": 0.008230609893798828,
   "projection_remaining_s": 0.1,
   "head_input_shapes": {
    "bf16": [
@@ -410,9 +410,12 @@
  "complete": true,
  "w_eval": 4,
  "batch": 2,
+ "chunk": 4,
+ "eval_windows_sha256": "a608262cc8f7e34bef84c506d172e240a61be140415cd3f218ad0cfa527d2929",
+ "eval_tokens_sha256": "1ffacf378c9c26b04d78e48faceea34ebaa7a91ee0bee26e8222336c6500696b",
  "rule": "dL = mean over the W_EVAL x 2,048 eval targets of (loss edited - loss base), fp32 forward, nats per token",
- "updated_utc": "2026-11-06T16:45:00Z",
- "elapsed_s": 12.7,
+ "updated_utc": "2026-11-06T17:16:26Z",
+ "elapsed_s": 12.1,
  "pc": {
   "0": "L00N4-",
   "1": "L01N38+",
@@ -421,5 +424,5 @@
   "4": "L04N43+",
   "5": "L05N10-"
  },
- "finished_utc": "2026-11-06T16:45:00Z"
+ "finished_utc": "2026-11-06T17:16:26Z"
 }

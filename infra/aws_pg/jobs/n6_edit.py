@@ -9,11 +9,13 @@ Order (every number is written to metrics.json as it exists; a gate whose failur
      exemplar activations of every pole in the pairs file, recomputed on full harvest-window prefixes; tolerance 0.05 by amendment
      A1; g, u and a per exemplar written to g_pole.npz); the bf16 rounding probes (G-EPS's failing input).
   2. fp32: the cast (G-FP32); K3 (the same 120,000 targets in fp32, against K2 and the off-by-one failing input); base pass 1 over
-     the W_EVAL band-3 windows (per-token losses, every pole's E+ and its top-50 eval positions), the column norms, the positive
-     control of each layer, G-INST (L2: the values the final pairs were matched on); base pass 2 (the identity pair, and the base
-     log-probabilities at every edited pole's 50 eval exemplars).
-  3. The progression: the residual h_l of every eval window is kept; at each layer every edit of that layer runs layers l..31, the
-     final norm and the head from h_l with the edit hook on layers[l].mlp.down_proj; h_(l+1) is advanced once. G-CACHE at the end.
+     the band-3 eval windows (96 in L1; 1,024 in L2 by amendment A4) (per-token losses, every pole's E+ and its top-50 eval
+     positions), the column norms, the positive control of each layer; G-INST (L2: a pass over L1's 96 windows, the values the final
+     pairs were matched on); base pass 2 (the identity pair, and the base log-probabilities at every edited pole's 50 eval exemplars).
+  3. The progression: the residual h_l of every eval window is kept in host memory (amendment A4); at each layer the windows are
+     taken in chunks of --chunk windows: the chunk's h_l goes to the GPU, its h_(l+1) is computed once, every edit of that layer runs
+     layers l..31, the final norm and the head from the chunk's h_l with the edit hook on layers[l].mlp.down_proj, and h_(l+1)
+     replaces h_l in host memory. A record is written when every chunk of its layer is done. G-CACHE at the end.
   4. G-EPS, G-ID, G-ZN, G-NORM, G-PC, G-DOSE; the raw examples; metrics.json complete.
 G-ZN and G-CACHE compare two computation paths (the progression applies the head to one window, the model's forward to a batch);
 amendment A2 gives them tolerances frozen from L1-02's measured values, and the job records the head's input shapes per phase.
@@ -42,7 +44,7 @@ from infra.pg import n6
 VERSIONS = {"torch": "2.12.0+cu130", "transformers": "5.9.0", "device": "NVIDIA L40S"}
 INPUT_SHA = {"L1": {"pairs.json": "adeca76494aa60f70747e64ce981c2119a874f80147c25474d38e79f75b52617",
                     "e1_known.json": "79da230cc099e6981dad1df00bee7c46dfd3b6e890cb9ca7e9a174937e27db61"},
-             "L2": {"pairs_L2.json": "2d206ffcce0acccf08d26da71192d5958896a0d8a17ce7e976a5a6e9ad8da496",   # amendment A3's split
+             "L2": {"pairs_L2.json": "7e3a99480b3a2b939ca6eb0a8ae6fe43ee0e8bad22bee302c1a37ca1e4e1755b",   # A3's split, A4's 1,024 eval windows
                     "e1_known.json": "79da230cc099e6981dad1df00bee7c46dfd3b6e890cb9ca7e9a174937e27db61"}}
 BOS = 100257
 K1_TOL = 1e-3
@@ -56,6 +58,8 @@ CACHE_MAX_TOL = 1e-5                         # amendment A2: 10 x L1-02's larges
 HARVEST_BATCH = 8
 TOPK = 50
 POLE_EX = 10
+CHUNK = 96          # amendment A4: windows per chunk of the progression (the GPU holds h_l and h_(l+1) of 96 windows, as in L1-02)
+HOST_MARGIN = 8 * 2 ** 30   # A4: host memory needed beyond the kept residual, bytes (L1-02's largest RSS 2.41 GiB; exemplar logits)
 
 
 def registry() -> dict:
@@ -202,13 +206,17 @@ class Job:
         self.L, self.d, self.W = self.M.L, int(self.M.layers[0].mlp.down_proj.weight.shape[0]), \
             int(self.M.layers[0].mlp.down_proj.weight.shape[1])
         self.win = pairs["eval_windows"]
-        self.B = a.batch
+        self.B, self.C = a.batch, a.chunk
+        assert self.C % self.B == 0, f"chunk {self.C} is not a multiple of the batch {self.B}"
         self.t0 = time.time()
         (out / "samples").mkdir(parents=True, exist_ok=True)
         self.rec_path = out / "edits.jsonl"
         self.rec_path.write_text("")
         self.m = {"stage": a.stage, "started_utc": utc(), "pg_git_sha": os.environ.get("PG_GIT_SHA"), "gates": {}, "measured": {},
-                  "n_done": 0, "parked": [], "complete": False, "w_eval": len(self.win), "batch": self.B,
+                  "n_done": 0, "parked": [], "complete": False, "w_eval": len(self.win), "batch": self.B, "chunk": self.C,
+                  "eval_windows_sha256": hashlib.sha256(json.dumps(self.win).encode()).hexdigest(),
+                  "eval_tokens_sha256": hashlib.sha256(np.stack([tokens[w * n6.HW:(w + 1) * n6.HW].astype(np.int64)
+                                                                 for w in self.win]).tobytes()).hexdigest(),
                   "rule": "dL = mean over the W_EVAL x 2,048 eval targets of (loss edited - loss base), fp32 forward, nats per token"}
         self.torch = torch
         self.phase, self.head_shapes = "bf16", {}           # amendment A2: the head's input shapes seen in each phase
@@ -359,18 +367,19 @@ class Job:
         return out
 
     # -------------------------------------------------------------------------------------- 2. fp32 base passes
-    def full_pass(self, track):
-        """Per-token losses [W, 2048] from ordinary model forwards in batches of B. track: None, or a dict that a pre-hook on every
-        down_proj fills (pass 1: E+ and E- of every pole, the top-50 eval positions of every pole; pass 2: nothing)."""
+    def full_pass(self, track, win=None):
+        """Per-token losses [W, 2048] from ordinary model forwards in batches of B over the eval windows (or `win`). track: None, or
+        a dict that a pre-hook on every down_proj fills (pass 1: E+ and E- of every pole, the top-50 eval positions of every pole)."""
         torch = self.torch
+        win = self.win if win is None else win
         losses = []
         hs = []
         if track is not None:
             for li, lay in enumerate(self.M.layers):
                 hs.append(lay.mlp.down_proj.register_forward_pre_hook(self._tracker(li, track)))
         with torch.inference_mode():
-            for b0 in range(0, len(self.win), self.B):
-                x = windows(self.tokens, self.win[b0:b0 + self.B], self.bos, self.device)
+            for b0 in range(0, len(win), self.B):
+                x = windows(self.tokens, win[b0:b0 + self.B], self.bos, self.device)
                 track_b0 = b0
                 if track is not None:
                     track["b0"] = track_b0
@@ -402,12 +411,12 @@ class Job:
                 track["topp"][li][:, si] = torch.gather(p, 0, ti).T.cpu()
         return pre
 
-    def pass1(self):
+    def pass1(self, win=None):
         torch = self.torch
         tr = {"E": torch.zeros(self.L, self.W, 2, dtype=torch.float64),
               "topv": [torch.full((self.W, 2, TOPK), -math.inf) for _ in range(self.L)],
               "topp": [torch.full((self.W, 2, TOPK), -1, dtype=torch.long) for _ in range(self.L)], "b0": 0}
-        lo = self.full_pass(tr)
+        lo = self.full_pass(tr, win)
         return lo, tr
 
     def exemplar_logp(self, poles: dict):
@@ -432,70 +441,76 @@ class Job:
         return torch.stack(losses).cpu(), out
 
     # -------------------------------------------------------------------------------------- 3. the progression
-    def run_edit(self, e, h, h_next, base, ex_pos, ex_logp):
-        torch = self.torch
+    def edit_acc(self, e, ex_pos) -> dict:
+        """The running sums of one edit over the chunks of its layer (amendment A4)."""
         S = n6.HW + 1
-        ed = Edit(self.M.layers[e["layer"]].mlp.down_proj, e["n"], e["sign"], e["delta"], "probe" if e["kind"] == "probe" else "add")
-        win_sum = torch.zeros(len(self.win), dtype=torch.float64)
-        R2 = 0.0
-        top = []
-        kl, dl_ex = [], []
         pos_by_w = {}
         for k, g in enumerate(ex_pos):
             pos_by_w.setdefault(int(g) // S, []).append((k, int(g) % S))
-        losses = []
+        ed = Edit(self.M.layers[e["layer"]].mlp.down_proj, e["n"], e["sign"], e["delta"], "probe" if e["kind"] == "probe" else "add")
+        return {"ed": ed, "win_sum": self.torch.zeros(len(self.win), dtype=self.torch.float64), "R2": 0.0, "top": [], "kl": [],
+                "dl_ex": [], "pos_by_w": pos_by_w, "n_tok": 0, "equal": True, "sec": 0.0}
+
+    def run_edit(self, e, acc, hc, hn, c0, base, ex_logp):
+        """One edit on one chunk: hc and hn are the chunk's h_l and h_(l+1) on the GPU, c0 the index of its first window."""
+        torch = self.torch
         t = time.time()
-        with torch.inference_mode(), ed:
-            for b0 in range(0, len(self.win), self.B):
-                hb = h[b0:b0 + self.B]
+        with torch.inference_mode(), acc["ed"]:
+            for b0 in range(0, hc.shape[0], self.B):
+                hb = hc[b0:b0 + self.B]
                 pr = self.M.prep(hb)
                 y = self.M.run(hb, e["layer"], e["layer"] + 1, pr)
-                R2 += float(((y.double() - h_next[b0:b0 + self.B].double()) ** 2).sum())
+                acc["R2"] += float(((y.double() - hn[b0:b0 + self.B].double()) ** 2).sum())
                 y = self.M.run(y, e["layer"] + 1, self.L, pr)
-                x = windows(self.tokens, self.win[b0:b0 + self.B], self.bos, self.device)
+                x = windows(self.tokens, self.win[c0 + b0:c0 + b0 + self.B], self.bos, self.device)
                 for i in range(y.shape[0]):
-                    w = b0 + i
+                    w = c0 + b0 + i
                     lg = self.M.window_logits(y[i])
                     lo = token_loss(lg, x[i]).cpu()
-                    losses.append(lo)
+                    acc["n_tok"] += lo.numel()
+                    acc["equal"] = acc["equal"] and bool(torch.equal(lo, base[w]))
                     dlt = (lo.double() - base[w].double())
-                    win_sum[w] = dlt.sum()
+                    acc["win_sum"][w] = dlt.sum()
                     v, j = dlt.abs().topk(5)
-                    top += [(float(v[q]), w, int(j[q]) + 1, float(dlt[j[q]]), float(base[w][j[q]])) for q in range(5)]
-                    for k, jj in pos_by_w.get(w, []):
+                    acc["top"] += [(float(v[q]), w, int(j[q]) + 1, float(dlt[j[q]]), float(base[w][j[q]])) for q in range(5)]
+                    for k, jj in acc["pos_by_w"].get(w, []):
                         lp = torch.log_softmax(lg[jj].float(), -1).cpu()
                         b = ex_logp[k]
-                        kl.append(float((b.exp() * (b - lp)).sum()))
-                        dl_ex.append(float(dlt[jj]))
+                        acc["kl"].append(float((b.exp() * (b - lp)).sum()))
+                        acc["dl_ex"].append(float(dlt[jj]))
                     del lg
-        top = sorted(top, reverse=True)[:5]
-        lo = torch.stack(losses)
-        n_tok = lo.numel()
-        dL = float(win_sum.sum() / n_tok)
+        acc["sec"] += time.time() - t
+
+    def edit_record(self, e, acc, ex_pos) -> dict:
+        ed, kl = acc["ed"], acc["kl"]
+        top = sorted(acc["top"], reverse=True)[:5]
         rec = {k: e[k] for k in ("edit", "layer", "role", "kind", "pole", "n", "sign", "c", "norm_w", "kappa", "delta_norm")}
         rec.update({k: e[k] for k in ("pair", "member", "half") if k in e})
-        rec.update(dL=dL, dL_win=(win_sum / lo.shape[1]).tolist(), R=math.sqrt(R2), E_plus=ed.E, realized_sq=ed.sq,
-                   realized_rel_err=abs(ed.sq - e["c"] ** 2 * ed.E) / max(e["c"] ** 2 * ed.E, 1e-300),
-                   kl_eff=float(np.mean(kl)), dl_eff=float(np.mean(dl_ex)), n_ex=len(kl), hook_calls=ed.calls,
-                   bitwise_equal_base=bool(torch.equal(lo, base)),
+        rec.update(dL=float(acc["win_sum"].sum() / acc["n_tok"]), dL_win=(acc["win_sum"] / n6.HW).tolist(), R=math.sqrt(acc["R2"]),
+                   E_plus=ed.E, realized_sq=ed.sq, realized_rel_err=abs(ed.sq - e["c"] ** 2 * ed.E) / max(e["c"] ** 2 * ed.E, 1e-300),
+                   kl_eff=float(np.mean(kl)), dl_eff=float(np.mean(acc["dl_ex"])), n_ex=len(kl), hook_calls=ed.calls,
+                   bitwise_equal_base=acc["equal"],
                    top5=[{"abs": v, "window": w, "target_pos": j, "dl": d, "base_loss": bl} for v, w, j, d, bl in top],
-                   seconds=round(time.time() - t, 2))
+                   seconds=round(acc["sec"], 2))
+        assert acc["n_tok"] == len(self.win) * n6.HW, f"{e['edit']}: {acc['n_tok']} targets read"
         assert ed.calls == math.ceil(len(self.win) / self.B), f"{e['edit']}: the hook ran {ed.calls} times"
         assert len(kl) == len(ex_pos), f"{e['edit']}: {len(kl)} of {len(ex_pos)} exemplars read"
         return rec
 
     def progression(self, edits, base, ex, E):
-        """Layer by layer from the embeddings; returns the records and the base losses recomputed from h_L (G-CACHE)."""
+        """Layer by layer from the embeddings; returns the records and the base losses recomputed from h_L (G-CACHE). Amendment A4:
+        h_l of every window is kept in host memory (fp32); at each layer the windows go to the GPU in chunks of C, and each chunk's
+        h_(l+1) is computed once, read by every edit of the layer, and written back over h_l. Every window is computed in the same
+        batches of B as without chunks, so the records do not depend on C."""
         torch = self.torch
+        W, B, C = len(self.win), self.B, self.C
         with torch.inference_mode():
-            h = torch.cat([self.M.embed(windows(self.tokens, self.win[b0:b0 + self.B], self.bos, self.device))
-                           for b0 in range(0, len(self.win), self.B)])
+            h = torch.empty((W, n6.HW + 1, self.d), dtype=torch.float32)
+            for b0 in range(0, W, B):
+                h[b0:b0 + B].copy_(self.M.embed(windows(self.tokens, self.win[b0:b0 + B], self.bos, self.device)))
         recs, sec_per_unit = [], None
         for lyr in range(self.L):
             todo = [e for e in edits if e["layer"] == lyr]
-            with torch.inference_mode():
-                h_next = torch.cat([self.M.run(h[b0:b0 + self.B], lyr, lyr + 1, self.M.prep(h[b0:b0 + self.B]))
-                                    for b0 in range(0, len(self.win), self.B)])
             remaining = [e for e in edits if e["layer"] >= lyr]
             if sec_per_unit is not None:
                 proj = sec_per_unit * sum(self.L - e["layer"] + 2 for e in remaining)
@@ -504,28 +519,39 @@ class Job:
                     self.m["parked"] = [e["edit"] for e in remaining]
                     self.write()
                     return recs, None
-            for e in todo:
-                exp = ex[e["pole"]]
-                r = self.run_edit(e, h, h_next, base, exp["pos"], exp["logp"])
+            acc = [self.edit_acc(e, ex[e["pole"]]["pos"]) for e in todo]
+            with torch.inference_mode():
+                for c0 in range(0, W, C):
+                    hc = h[c0:c0 + C].to(self.device)
+                    hn = torch.empty_like(hc)
+                    for b0 in range(0, hc.shape[0], B):
+                        hn[b0:b0 + B] = self.M.run(hc[b0:b0 + B], lyr, lyr + 1, self.M.prep(hc[b0:b0 + B]))
+                    for e, a in zip(todo, acc):
+                        self.run_edit(e, a, hc, hn, c0, base, ex[e["pole"]]["logp"])
+                    h[c0:c0 + C].copy_(hn)
+                    del hc, hn
+            for e, a in zip(todo, acc):
+                r = self.edit_record(e, a, ex[e["pole"]]["pos"])
                 expect = float(E[e["pole"]])
                 r["E_plus_pass1"] = expect
                 r["E_rel_err"] = abs(r["E_plus"] - expect) / max(expect, 1e-300)
                 recs.append(r)
                 with open(self.rec_path, "a") as f:
                     f.write(json.dumps(r) + "\n")
-                units = sum(self.L - x["layer"] + 2 for x in [q for q in edits if q["edit"] in {y["edit"] for y in recs}])
+            if todo:
+                done = {y["edit"] for y in recs}
+                units = sum(self.L - x["layer"] + 2 for x in edits if x["edit"] in done)
                 sec_per_unit = (time.time() - self.t_prog) / max(units, 1)
                 self.m["n_done"] = len(recs)
                 self.m["measured"]["sec_per_edit_layer_unit"] = sec_per_unit
                 self.write()
-            h = h_next
         with torch.inference_mode():
             lo, other = [], []                              # other: G-CACHE's failing input, another window's final residual
-            for b0 in range(0, len(self.win), self.B):
-                x = windows(self.tokens, self.win[b0:b0 + self.B], self.bos, self.device)
+            for b0 in range(0, W, B):
+                x = windows(self.tokens, self.win[b0:b0 + B], self.bos, self.device)
                 for i in range(x.shape[0]):
-                    lo.append(token_loss(self.M.window_logits(h[b0 + i]), x[i]).cpu())
-                    other.append(token_loss(self.M.window_logits(h[(b0 + i + 1) % len(self.win)]), x[i]).cpu())
+                    lo.append(token_loss(self.M.window_logits(h[b0 + i].to(self.device)), x[i]).cpu())
+                    other.append(token_loss(self.M.window_logits(h[(b0 + i + 1) % W].to(self.device)), x[i]).cpu())
         return recs, (torch.stack(lo), torch.stack(other))
 
     # -------------------------------------------------------------------------------------- the run
@@ -577,7 +603,10 @@ class Job:
             pc[lyr] = (int(i), 1 if si == 0 else -1)
         self.m["pc"] = {lyr: n6.pole_id(lyr, *pc[lyr]) for lyr in pc}
         if self.a.stage == "L2":
-            self.instance_check(norms, Eall)
+            self.phase = "inst"
+            _, tri = self.pass1(self.P["inst_windows"])
+            self.peak("inst")
+            self.instance_check(norms, tri["E"].numpy())
         edits = self.plan_edits(norms, pc if self.a.stage == "L2" else None)
         ex_pos = {}
         for e in edits:
@@ -601,7 +630,8 @@ class Job:
 
     def instance_check(self, norms, Eall):
         """G-INST (L2): the final pairs were matched offline on L1's column norms and E+ (n6.final_pairs); this instance must see the
-        same values (rel 1e-5). Failing input: each pole compared with its partner's values."""
+        same values (rel 1e-5). Eall is E+ over L1's 96 windows (the pairs file's inst_windows, amendment A4), not over L2's eval set.
+        Failing input: each pole compared with its partner's values."""
         worst, worst_fail = 0.0, math.inf
         for p in self.P["pairs"]:
             for m, o in (("early", "late"), ("late", "early")):
@@ -668,19 +698,28 @@ class Job:
 
 
 def pc_gates(by: dict, L: int, tau: float) -> tuple[dict, dict]:
-    """G-PC: the layer's highest-energy pole's column edit costs more than its random-direction edit of the same norm (by more than
-    tau) in at least PC_MIN_LAYERS of 32 layers; G-DOSE: the full column edit more than the half one. Failing input: the labels
-    swapped."""
-    need = n6.PC_MIN_LAYERS * L // 32
-    d = {k: [by[f"PC{l:02d}_{k}"]["dL"] for l in range(L)] for k in ("col", "rand", "col_half")}
+    """G-PC (amendment A4): in the positive-control layers (n6.pc_layers: 0, 4, ..., 28) the layer's highest-energy pole's column
+    edit costs more than its random-direction edit of the same norm (by more than tau) in at least PC_MIN of 8; G-DOSE: the full
+    column edit more than the half one, at the same count. Failing input: the labels swapped."""
+    layers = n6.pc_layers(L)
+    need = n6.PC_MIN * len(layers) // 8
+    d = {k: [by[f"PC{l:02d}_{k}"]["dL"] for l in layers] for k in ("col", "rand", "col_half")}
     n_col = sum(c > r + tau for c, r in zip(d["col"], d["rand"]))
     n_rev = sum(r > c + tau for c, r in zip(d["col"], d["rand"]))
     n_dose = sum(c > h + tau for c, h in zip(d["col"], d["col_half"]))
     n_dose_rev = sum(h > c + tau for c, h in zip(d["col"], d["col_half"]))
-    return ({**side(n_col >= need, n_rev >= need, n_col_gt_rand=int(n_col), n_layers=L, need=need, tau=tau),
+    return ({**side(n_col >= need, n_rev >= need, n_col_gt_rand=int(n_col), n_layers=len(layers), layers=layers, need=need, tau=tau),
              "failing_input_swapped": int(n_rev)},
-            {**side(n_dose >= need, n_dose_rev >= need, n_full_gt_half=int(n_dose), n_layers=L, need=need, tau=tau),
-             "failing_input_swapped": int(n_dose_rev)})
+            {**side(n_dose >= need, n_dose_rev >= need, n_full_gt_half=int(n_dose), n_layers=len(layers), layers=layers, need=need,
+                    tau=tau), "failing_input_swapped": int(n_dose_rev)})
+
+
+def host_mem_available() -> int:
+    """MemAvailable of /proc/meminfo, bytes (the instance's host memory a new allocation can take)."""
+    for line in open("/proc/meminfo"):
+        if line.startswith("MemAvailable:"):
+            return int(line.split()[1]) * 1024
+    raise AssertionError("no MemAvailable line in /proc/meminfo")
 
 
 def fetch_inputs(src: str, reg: dict) -> tuple[dict, dict]:
@@ -704,6 +743,7 @@ def parser():
     ap.add_argument("--corpus", required=True)
     ap.add_argument("--budget-min", type=float, required=True)
     ap.add_argument("--batch", type=int, default=4)
+    ap.add_argument("--chunk", type=int, default=CHUNK)
     return ap
 
 
@@ -721,6 +761,9 @@ def main(argv=None):
     from infra.pg import neurons_harvest as NH
     reg = registry()
     pairs, e1 = fetch_inputs(a.inputs, reg["input_sha"][a.stage])
+    need = len(pairs["eval_windows"]) * (n6.HW + 1) * n6.HIDDEN * 4 + HOST_MARGIN     # amendment A4: the kept residual, fp32
+    avail = host_mem_available()
+    assert avail >= need, f"host memory: {avail / 2 ** 30:.1f} GiB available, the kept residual needs {need / 2 ** 30:.1f} GiB"
     corpus = NC.load_tok(fetch_corpus(a.corpus, "olmo3"), "olmo3")
     assert corpus["band_end"][3] == n6.BAND3_TOK[1], corpus["band_end"]
     t0 = time.time()
@@ -731,7 +774,8 @@ def main(argv=None):
     versions = {"torch": torch.__version__, "transformers": __import__("transformers").__version__,
                 "device": torch.cuda.get_device_name(0)}
     job = Job(a, model, tok, corpus["tokens"], pairs, e1, out, "cuda", NH.decoder(tok), reg)
-    job.m.update(download=rec, load_s=round(time.time() - t0, 1), versions=versions)
+    job.m.update(download=rec, load_s=round(time.time() - t0, 1), versions=versions,
+                 host_mem={"available_gib_at_start": round(avail / 2 ** 30, 2), "needed_gib": round(need / 2 ** 30, 2)})
     job.run(versions, sha)
     print("N6_JOB_OK", json.dumps({"stage": a.stage, "n_done": job.m["n_done"], "parked": len(job.m["parked"])}), flush=True)
 

@@ -1,5 +1,5 @@
 {
- "n_checks": 99,
+ "n_checks": 117,
  "n_failed": 0,
  "checks": [
   {
@@ -85,7 +85,7 @@
   {
    "check": "A17 the L2 inputs' sha256 registered in the job equal the committed files",
    "ok": true,
-   "detail": "{'pairs_L2.json': '2d206ffcce0acccf08d26da71192d5958896a0d8a17ce7e976a5a6e9ad8da496', 'e1_known.json': '79da230cc099e6981dad1df00bee7c46dfd3b6e890cb9ca7e9a174937e27db61'}"
+   "detail": "{'pairs_L2.json': '7e3a99480b3a2b939ca6eb0a8ae6fe43ee0e8bad22bee302c1a37ca1e4e1755b', 'e1_known.json': '79da230cc099e6981dad1df00bee7c46dfd3b6e890cb9ca7e9a174937e27db61'}"
   },
   {
    "check": "A18 A3 planted: marking a test pair's late pole as L1-edited moves that pair, and only it, to the freeze half",
@@ -96,6 +96,21 @@
    "check": "A11 eval windows: 96 distinct, wholly in band 3",
    "ok": true,
    "detail": "(10045, 24525)"
+  },
+  {
+   "check": "A19 A4: pairs_L2.json's eval set is the registered rule at 1,024 windows (n6.eval_windows(1024)): distinct, ascending, wholly in band 3, after the grid harvest's windows 0-10,043; the list's sha256 is the registered one; inst_windows (G-INST) are pairs.json's 96 windows",
+   "ok": true,
+   "detail": "(10045, 24663, '5822191728d4', 32)"
+  },
+  {
+   "check": "A20 A4: the L2 plan holds 209 edits: the positive control (col, rand, col_half) in the 8 layers 0, 4, ..., 28; the probes on the positive controls of layers 0 and 31 and on two pair poles; the zero edit; col and rand of both members of all 45 pairs in both halves",
+   "ok": true,
+   "detail": "{'pc': 24, 'probe_pc': 2, 'pair': 180, 'probe_pair': 2, 'zero': 1}"
+  },
+  {
+   "check": "A21 A4: G-PC needs 6 of 8 layers; P(X >= 6 | n = 8, p = 0.5) = 37/256 = 0.1445",
+   "ok": true,
+   "detail": "0.14453125"
   },
   {
    "check": "A12 pair-stratified Spearman = 1 - 2f (f = share of pairs whose earlier member has the larger value)",
@@ -185,7 +200,7 @@
   {
    "check": "B A1 peak GPU memory recorded per phase in metrics.json (None on the CPU)",
    "ok": true,
-   "detail": "{'load_K1': None, 'K2': None, 'G_POLE': None, 'bf16_probes': None, 'cast': None, 'K3': None, 'pass1': None, 'pass2': None, 'progression': None}"
+   "detail": "{'load_K1': None, 'K2': None, 'G_POLE': None, 'bf16_probes': None, 'cast': None, 'K3': None, 'pass1': None, 'inst': None, 'pass2': None, 'progression': None}"
   },
   {
    "check": "B A1 G_POLE planted 0.03 of max|a|: value 0.03, passes at the tolerance 0.05",
@@ -253,14 +268,14 @@
    "detail": "({'P000_late_probe': -0.0001491478037678462, 'P010_late_probe': 4.686885858973255e-06}, {'PC00_probe': 1.0838903108378872e-08, 'P000_late_probe': 1.895841705845669e-08, 'PC05_probe': -1.0550138540565968e-10, 'P010_late_probe': 1.3360477169044316e-09})"
   },
   {
-   "check": "B G_PC and G_DOSE computed on all 6 layers (values only; a random tiny model need not pass)",
+   "check": "B G_PC and G_DOSE computed on the positive-control layers (A4: every fourth, layers 0 and 4 of 6; values only; a tiny model need not pass)",
    "ok": true,
-   "detail": "(3, 6)"
+   "detail": "(2, 2)"
   },
   {
    "check": "B every planned edit has one record, in plan order",
    "ok": true,
-   "detail": "71"
+   "detail": "59"
   },
   {
    "check": "B m['complete'] and nothing parked",
@@ -375,7 +390,7 @@
   {
    "check": "B stop rule: a short budget parks the remaining edits and the job ends normally",
    "ok": true,
-   "detail": "(57, 14)"
+   "detail": "(45, 14)"
   },
   {
    "check": "B L1 runs the 10 raw column edits, 2 probes and the zero edit; the ten raw examples written",
@@ -388,14 +403,49 @@
    "detail": ""
   },
   {
+   "check": "B A4 chunks: L1 (one chunk of 4 windows) and L2 (two chunks of 2) give equal records for the same edits, field by field (dL, per-window dL, R, E+, KL, top-5 tokens, bitwise flag, hook calls)",
+   "ok": true,
+   "detail": "13"
+  },
+  {
+   "check": "B A4 an L2 eval set of 8 windows (two chunks of 4) beside L1's 4: G-INST reads L1's 4 windows (inst_windows) and passes, its failing input fails; every record has 8 per-window values; pass 1's E+ is over the 8 windows (differs from L1's)",
+   "ok": true,
+   "detail": "(0.0, 59)"
+  },
+  {
+   "check": "B A4 G-INST planted on L2's eval set (8 windows) instead of L1's 4 stops the job",
+   "ok": true,
+   "detail": "G_INST FAILED: {\"pass\": false, \"failing_input\": {\"pass\": false}, \"value\": 1.171513534739729, \"tol\": 1e-05, \"failing_input_min\": 0.6734081284776428}"
+  },
+  {
    "check": "B G_PC / G_DOSE planted: col > rand everywhere passes, its swapped labels fail",
    "ok": true,
    "detail": ""
   },
   {
-   "check": "B G_PC planted: col > rand in half the layers fails (16 < 24)",
+   "check": "B G_PC planted: col > rand only in the odd layers, none of the 8 positive-control layers (A4), fails",
    "ok": true,
-   "detail": "16"
+   "detail": "0"
+  },
+  {
+   "check": "B A4 G_PC planted: col > rand in 6 of the 8 positive-control layers passes (need 6); the swapped labels fail",
+   "ok": true,
+   "detail": "(6, 2)"
+  },
+  {
+   "check": "B A4 G_DOSE planted: full > half in 6 of 8 passes",
+   "ok": true,
+   "detail": "6"
+  },
+  {
+   "check": "B A4 G_PC planted: col > rand in 5 of the 8 positive-control layers fails (need 6); the swapped labels fail",
+   "ok": true,
+   "detail": "(5, 3)"
+  },
+  {
+   "check": "B A4 G_DOSE planted: full > half in 5 of 8 fails",
+   "ok": true,
+   "detail": "5"
   },
   {
    "check": "C label branch SUPPORTED",
@@ -443,9 +493,19 @@
    "detail": ""
   },
   {
-   "check": "C G_RES fails when the rounding floor exceeds 0.01 x q10 |dL_col| of the freeze half",
+   "check": "C G_RES fails when the rounding floor exceeds min(1e-6, 0.02 x q10 |dL_col|) of the freeze half (A4: the factor 50)",
    "ok": true,
    "detail": "(5e-05, 1e-06)"
+  },
+  {
+   "check": "C A4 G_RES planted floor 0.015 x q10 (q10 1.02e-06): passes at q10 / 50 (it would fail at freeze 1's q10 / 100)",
+   "ok": true,
+   "detail": "(1.5365226250323473e-08, 2.048696833376463e-08)"
+  },
+  {
+   "check": "C A4 G_RES planted floor 0.05 x q10 (q10 1.02e-06): fails at q10 / 50 (the registered failing input)",
+   "ok": true,
+   "detail": "(5.1217420834411583e-08, 2.048696833376463e-08)"
   },
   {
    "check": "C room: at 35 test pairs the FLAT band is reachable and 24 wins lift the lower bound above 0.5",
@@ -496,6 +556,36 @@
    "check": "C freeze reads only the freeze half (test D planted at +3e-4 does not move the freeze median)",
    "ok": true,
    "detail": "3.012921765535581e-05"
+  },
+  {
+   "check": "C A4 G_POWER planted: window-bootstrap sd of D_col at 0.4 x the median |D_col| over the 21 freeze pairs passes (bar 0.5)",
+   "ok": true,
+   "detail": "(3.2578746424601766e-05, 8.14468660615044e-05, 0.4)"
+  },
+  {
+   "check": "C A4 G_POWER passes: the verdict reads the test half (planted SUPPORTED)",
+   "ok": true,
+   "detail": "H_age SUPPORTED; H_adj SUPPORTED; H_eff SUPPORTED"
+  },
+  {
+   "check": "C A4 G_POWER planted: window-bootstrap sd of D_col at 0.6 x the median |D_col| over the 21 freeze pairs fails (bar 0.5)",
+   "ok": true,
+   "detail": "(4.886811963690264e-05, 8.14468660615044e-05, 0.6)"
+  },
+  {
+   "check": "C A4 G_POWER fails: H_age, H_adj and H_eff read UNDECIDED_NO_POWER and no test pair is read",
+   "ok": true,
+   "detail": "H_age UNDECIDED_NO_POWER; H_adj UNDECIDED_NO_POWER; H_eff UNDECIDED_NO_POWER"
+  },
+  {
+   "check": "C A4 G_POWER fails: with every test record removed the verdict is the same (the test half is not read; no G_PARK)",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "C A4 G_POWER fails and a gate failed: DOES NOT COUNT, UNDECIDED_NO_POWER kept as the realized label",
+   "ok": true,
+   "detail": ""
   }
  ]
 }

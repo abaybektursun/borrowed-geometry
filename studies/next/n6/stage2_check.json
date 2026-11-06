@@ -1,7 +1,7 @@
 {
  "what": "N6 stage 2 record (spec section 2.3): the final pairs from L1's banked arrays, balance, halves, failing input",
  "inputs": {
-  "pairs_L2.json": "2d206ffcce0acccf08d26da71192d5958896a0d8a17ce7e976a5a6e9ad8da496",
+  "pairs_L2.json": "7e3a99480b3a2b939ca6eb0a8ae6fe43ee0e8bad22bee302c1a37ca1e4e1755b",
   "colnorms.npy": "dff570e3d32059eeb5edb6036fa4abf40a60a6dfeffecc92cf9e8036ffe5beb1",
   "energies.npy": "453a29257ded7e34c528bdf73376d65c197fbcb9a093febdeff150202afd80f5",
   "pairs.json (stage 1)": "adeca76494aa60f70747e64ce981c2119a874f80147c25474d38e79f75b52617"

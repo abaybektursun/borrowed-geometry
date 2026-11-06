@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import json
 import math
 import pathlib
@@ -23,6 +24,7 @@ import numpy as np
 from infra.pg import n6
 
 CHECKS = []
+A4_WINDOWS_SHA = "5822191728d49aba45817f8479058c266bcaaa057dc1037fa0d5509507d1b223"    # sha256 of json.dumps(n6.eval_windows(1024))
 HF_CFG = pathlib.Path("studies/next/m2/offline_gate/hf/config_stage1-step1413814.json")
 
 
@@ -133,6 +135,27 @@ def part_a(pairs_path: pathlib.Path):
     w = n6.eval_windows()
     check("A11 eval windows: 96 distinct, wholly in band 3", len(set(w)) == 96 and w[0] * 2048 >= n6.BAND3_TOK[0] and
           (w[-1] + 1) * 2048 <= n6.BAND3_TOK[1], (w[0], w[-1]))
+    # ---- amendment A4: L2's eval set and roster
+    w2 = committed["eval_windows"]
+    sha_w2 = hashlib.sha256(json.dumps(w2).encode()).hexdigest()
+    check("A19 A4: pairs_L2.json's eval set is the registered rule at 1,024 windows (n6.eval_windows(1024)): distinct, ascending, wholly "
+          "in band 3, after the grid harvest's windows 0-10,043; the list's sha256 is the registered one; inst_windows (G-INST) are "
+          "pairs.json's 96 windows",
+          w2 == n6.eval_windows(1024) == sorted(set(w2)) and len(w2) == committed["w_eval"] == 1024 and w2[0] >= 10_044 and
+          w2[0] * 2048 >= n6.BAND3_TOK[0] and (w2[-1] + 1) * 2048 <= n6.BAND3_TOK[1] and sha_w2 == A4_WINDOWS_SHA and
+          committed["inst_windows"] == banked["eval_windows"] == w, (w2[0], w2[-1], sha_w2[:12], len(set(w2) & set(w))))
+    pl = n6.plan(committed)
+    roles = {r_: sum(e["role"] == r_ for e in pl) for r_ in ("pc", "probe_pc", "pair", "probe_pair", "zero")}
+    pc_l = sorted({e["layer"] for e in pl if e["role"] == "pc"})
+    rand_ok = all(f"{q['pair']}_{m}_{k}" in {e["edit"] for e in pl} for q in committed["pairs"] for m in ("early", "late")
+                  for k in ("col", "rand"))
+    check("A20 A4: the L2 plan holds 209 edits: the positive control (col, rand, col_half) in the 8 layers 0, 4, ..., 28; the probes on "
+          "the positive controls of layers 0 and 31 and on two pair poles; the zero edit; col and rand of both members of all 45 pairs "
+          "in both halves", len(pl) == 209 and roles == {"pc": 24, "probe_pc": 2, "pair": 180, "probe_pair": 2, "zero": 1} and
+          pc_l == list(range(0, 32, 4)) and sorted(e["layer"] for e in pl if e["role"] == "probe_pc") == [0, 31] and rand_ok, roles)
+    p6 = sum(math.comb(8, k_) for k_ in range(6, 9)) / 2 ** 8
+    check("A21 A4: G-PC needs 6 of 8 layers; P(X >= 6 | n = 8, p = 0.5) = 37/256 = 0.1445", n6.PC_MIN == 6 and
+          len(n6.pc_layers()) == 8 and abs(p6 - 37 / 256) < 1e-15 and round(p6, 3) == 0.145, p6)
     s = np.array([0, 1, 0, 1])
     check("A12 pair-stratified Spearman = 1 - 2f (f = share of pairs whose earlier member has the larger value)",
           abs(n6.stratified_spearman([1, 5, 2, 9], [3.0, 1.0, 2.0, 4.0], s) - 0.0) < 1e-12 and
@@ -291,9 +314,9 @@ def plant_pole(P, v):
     return Pv
 
 
-def make_job(out, model, tokens, P, e1, reg, stage="L2", budget=1e9):
+def make_job(out, model, tokens, P, e1, reg, stage="L2", budget=1e9, chunk=2):
     from infra.aws_pg.jobs import n6_edit as J
-    a = types.SimpleNamespace(stage=stage, budget_min=budget, batch=2)
+    a = types.SimpleNamespace(stage=stage, budget_min=budget, batch=2, chunk=chunk)
     return J.Job(a, model, None, tokens, P, e1, out, "cpu", lambda ids: " ".join(str(int(i)) for i in ids), reg)
 
 
@@ -310,13 +333,13 @@ def part_b(out: pathlib.Path):
            "k2_fail": k2 + 0.04, "input_sha": {}}
     vers = dict(reg["versions"])
     # ---- L1 on the stage-1 pairs, then the stage-2 pairs from L1's arrays, then L2
-    j1 = make_job(out / "L1", copy.deepcopy(model0), tokens, P, e1, reg, stage="L1")
+    j1 = make_job(out / "L1", copy.deepcopy(model0), tokens, P, e1, reg, stage="L1", chunk=4)      # one chunk; L2 below: two
     j1.run(vers, "tiny")
     cn, en1 = np.load(out / "L1" / "colnorms.npy"), np.load(out / "L1" / "energies.npy")
     P1 = P
     P = {**copy.deepcopy(P1), "stage": "L2", "instance": {q: {"colnorm": float(cn[v["layer"], v["neuron"]]),
                                                                "E_plus": float(en1[v["layer"], v["neuron"], 0 if v["sign"] > 0 else 1])}
-                                                           for q, v in P1["poles"].items()}}
+                                                           for q, v in P1["poles"].items()}, "inst_windows": P1["eval_windows"]}
     model = copy.deepcopy(model0)
     job = make_job(out / "full", model, tokens, P, e1, reg)
     job.run(vers, "tiny")
@@ -338,7 +361,7 @@ def part_b(out: pathlib.Path):
               and z["neuron"][i] == P["poles"][p]["neuron"] and z["neighbour"][i] == P["poles"][p]["neuron"] + 1 for i, p in enumerate(names))
           and all(np.array_equal(z["a"][i], (act(torch.from_numpy(z["g"][i])) * torch.from_numpy(z["u"][i])).numpy()) for i in range(len(names)))
           and stat == [r[1] for r in g["G_POLE"]["per_pole"]], (z["g"].shape, max(stat)))
-    phases = ["load_K1", "K2", "G_POLE", "bf16_probes", "cast", "K3", "pass1", "pass2", "progression"]
+    phases = ["load_K1", "K2", "G_POLE", "bf16_probes", "cast", "K3", "pass1", "inst", "pass2", "progression"]   # inst: A4's G-INST pass
     check("B A1 peak GPU memory recorded per phase in metrics.json (None on the CPU)", list(m["measured"]["peak_mem_gib"]) == phases,
           m["measured"]["peak_mem_gib"])
     for v, ok in ((0.03, True), (0.06, False)):
@@ -383,8 +406,9 @@ def part_b(out: pathlib.Path):
     check("B G_EPS: the bf16 probe moves the loss by more than the bound, the fp32 probe by less (the floor is the precision's)",
           max(abs(v) for v in g["G_EPS"]["bf16"].values()) > n6.EPS_ABS >= max(abs(v) for v in g["G_EPS"]["fp32"].values()),
           (g["G_EPS"]["bf16"], g["G_EPS"]["fp32"]))
-    check("B G_PC and G_DOSE computed on all 6 layers (values only; a random tiny model need not pass)",
-          g["G_PC"]["n_layers"] == 6 and "failing_input_swapped" in g["G_DOSE"], (g["G_PC"]["n_col_gt_rand"], g["G_DOSE"]["n_full_gt_half"]))
+    check("B G_PC and G_DOSE computed on the positive-control layers (A4: every fourth, layers 0 and 4 of 6; values only; a tiny model "
+          "need not pass)", g["G_PC"]["n_layers"] == 2 and g["G_PC"]["layers"] == [0, 4] and "failing_input_swapped" in g["G_DOSE"],
+          (g["G_PC"]["n_col_gt_rand"], g["G_DOSE"]["n_full_gt_half"]))
     recs = [json.loads(x) for x in open(out / "full" / "edits.jsonl")]
     plan = n6.plan(P, 6)
     check("B every planned edit has one record, in plan order", [r["edit"] for r in recs] == [e["edit"] for e in plan], len(recs))
@@ -485,6 +509,28 @@ def part_b(out: pathlib.Path):
           len(open(out / "L1" / "samples" / "raw_examples.jsonl").read().splitlines()) == 10, len(r1))
     same = {r["edit"]: r["dL"] for r in r1}
     check("B L1 and L2 give the same dL for the same edits (bit for bit)", all(same[r["edit"]] == r["dL"] for r in recs if r["edit"] in same))
+    keys = ("dL", "dL_win", "R", "E_plus", "realized_sq", "kl_eff", "dl_eff", "top5", "bitwise_equal_base", "hook_calls", "n_ex")
+    by1 = {r["edit"]: r for r in r1}
+    common = [r for r in recs if r["edit"] in by1]
+    check("B A4 chunks: L1 (one chunk of 4 windows) and L2 (two chunks of 2) give equal records for the same edits, field by field "
+          "(dL, per-window dL, R, E+, KL, top-5 tokens, bitwise flag, hook calls)", len(common) == len(r1) and m["chunk"] == 2 and
+          json.loads((out / "L1" / "metrics.json").read_text())["chunk"] == 4 and
+          all(r[k] == by1[r["edit"]][k] for r in common for k in keys), len(common))
+    # ---- amendment A4: an L2 eval set larger than L1's; G-INST reads L1's windows
+    P8 = {**copy.deepcopy(P), "eval_windows": list(range(40, 56, 2)), "w_eval": 8}
+    j8 = make_job(out / "w8", copy.deepcopy(model0), tokens, P8, e1, reg, chunk=4)
+    j8.run(vers, "tiny")
+    m8 = json.loads((out / "w8" / "metrics.json").read_text())
+    r8 = [json.loads(x) for x in open(out / "w8" / "edits.jsonl")]
+    e8 = np.load(out / "w8" / "energies.npy")
+    check("B A4 an L2 eval set of 8 windows (two chunks of 4) beside L1's 4: G-INST reads L1's 4 windows (inst_windows) and passes, its "
+          "failing input fails; every record has 8 per-window values; pass 1's E+ is over the 8 windows (differs from L1's)",
+          m8["gates"]["G_INST"]["pass"] and not m8["gates"]["G_INST"]["failing_input"]["pass"] and m8["w_eval"] == 8 and
+          all(len(r["dL_win"]) == 8 for r in r8) and m8["complete"] and not np.allclose(e8, en1, rtol=1e-3),
+          (m8["gates"]["G_INST"]["value"], len(r8)))
+    P8b = {**copy.deepcopy(P8), "inst_windows": P8["eval_windows"]}
+    expect_assert("B A4 G-INST planted on L2's eval set (8 windows) instead of L1's 4 stops the job",
+                  lambda: make_job(out / "w8b", copy.deepcopy(model0), tokens, P8b, e1, reg, chunk=4).run(vers, "tiny"), "G_INST FAILED")
     # ---- the PC gate's logic on planted records
     by = {f"PC{l_:02d}_{k}": {"dL": v} for l_ in range(32) for k, v in (("col", 2e-3), ("rand", 1e-4), ("col_half", 1e-3))}
     gp, gd = J.pc_gates(by, 32, 1e-8)
@@ -493,7 +539,18 @@ def part_b(out: pathlib.Path):
     by2 = {f"PC{l_:02d}_{k}": {"dL": v * (1 if l_ % 2 else -1)} for l_ in range(32) for k, v in (("col", 2e-3), ("rand", 1e-4),
                                                                                                    ("col_half", 1e-3))}
     gp2, _ = J.pc_gates(by2, 32, 1e-8)
-    check("B G_PC planted: col > rand in half the layers fails (16 < 24)", not gp2["pass"], gp2["n_col_gt_rand"])
+    check("B G_PC planted: col > rand only in the odd layers, none of the 8 positive-control layers (A4), fails", not gp2["pass"],
+          gp2["n_col_gt_rand"])
+    for k_ok, ok in ((6, True), (5, False)):
+        win_l = set(n6.pc_layers()[:k_ok])
+        by3 = {f"PC{l_:02d}_{k}": {"dL": (v if l_ in win_l else {"col": 1e-4, "rand": 2e-3, "col_half": 1e-3}[k])} for l_ in range(32)
+               for k, v in (("col", 2e-3), ("rand", 1e-4), ("col_half", 1e-3))}
+        gp3, gd3 = J.pc_gates(by3, 32, 1e-8)
+        check(f"B A4 G_PC planted: col > rand in {k_ok} of the 8 positive-control layers {'passes' if ok else 'fails'} (need 6); "
+              "the swapped labels fail", gp3["pass"] == ok and gp3["n_col_gt_rand"] == k_ok and gp3["n_layers"] == 8 and
+              gp3["need"] == 6 and not gp3["failing_input"]["pass"], (gp3["n_col_gt_rand"], gp3["failing_input_swapped"]))
+        check(f"B A4 G_DOSE planted: full > half in {k_ok} of 8 {'passes' if ok else 'fails'}",
+              gd3["pass"] == ok and gd3["n_full_gt_half"] == k_ok, gd3["n_full_gt_half"])
     return P, recs, m
 
 
@@ -559,8 +616,17 @@ def part_c():
     g = good_gates()
     g["G_EPS"] = {**g["G_EPS"], "fp32": {"a": 5e-5}}
     th = n6.freeze(P, recs, g)
-    check("C G_RES fails when the rounding floor exceeds 0.01 x q10 |dL_col| of the freeze half", not th["G_RES"]["pass"],
-          (th["G_RES"]["value"], th["G_RES"]["bound"]))
+    check("C G_RES fails when the rounding floor exceeds min(1e-6, 0.02 x q10 |dL_col|) of the freeze half (A4: the factor 50)",
+          not th["G_RES"]["pass"], (th["G_RES"]["value"], th["G_RES"]["bound"]))
+    small = [{**r, "dL": r["dL"] * 1e-3, "dL_win": [x * 1e-3 for x in r["dL_win"]]} for r in recs]     # |dL_col| near 1e-6
+    q10 = n6.freeze(P, small, good_gates())["q10_abs_dL_col_freeze"]
+    for f_, ok in ((0.015, True), (0.05, False)):
+        g = good_gates()
+        g["G_EPS"] = {**g["G_EPS"], "fp32": {"a": f_ * q10}}
+        th_ = n6.freeze(P, small, g)
+        check(f"C A4 G_RES planted floor {f_} x q10 (q10 {q10:.3g}): {'passes' if ok else 'fails'} at q10 / 50"
+              + (" (it would fail at freeze 1's q10 / 100)" if ok else " (the registered failing input)"),
+              th_["G_RES"]["pass"] == ok and th_["G_RES"]["bound"] < n6.EPS_ABS, (th_["G_RES"]["value"], th_["G_RES"]["bound"]))
     th = n6.freeze(P, recs, good_gates())
     check("C room: at 35 test pairs the FLAT band is reachable and 24 wins lift the lower bound above 0.5",
           th["room"]["flat_reachable"] and th["room"]["wins_needed_for_lower_bound_above_half"] is not None,
@@ -593,6 +659,47 @@ def part_c():
     th = n6.freeze(P, recs, good_gates())
     check("C freeze reads only the freeze half (test D planted at +3e-4 does not move the freeze median)",
           abs(th["discovery"]["median_D_col"]) < 1e-4 and th["discovery"]["n"] == 39, th["discovery"]["median_D_col"])
+    # ---- amendment A4: the power gate at freeze 2
+    P, recs = synth(n_freeze=21, n_test=24, d_test=np.full(24, 3e-4), d_rand=np.zeros(24))
+    for ratio, ok in ((0.4, True), (0.6, False)):
+        rp = plant_power(P, recs, ratio)
+        th = n6.freeze(P, rp, good_gates())
+        gp = th["G_POWER"]
+        check(f"C A4 G_POWER planted: window-bootstrap sd of D_col at {ratio} x the median |D_col| over the 21 freeze pairs "
+              f"{'passes' if ok else 'fails'} (bar 0.5)", gp["pass"] == ok and abs(gp["ratio"] - ratio) < 1e-9,
+              (gp["value"], gp["median_abs_D_col"], gp["ratio"]))
+        v = n6.verdict(P, rp, good_gates(), th)
+        if ok:
+            check("C A4 G_POWER passes: the verdict reads the test half (planted SUPPORTED)", v["H_age"]["label"] == "SUPPORTED" and
+                  v["n_test_read"] == 24, v["headline"])
+        else:
+            check("C A4 G_POWER fails: H_age, H_adj and H_eff read UNDECIDED_NO_POWER and no test pair is read",
+                  all(v[h]["label"] == "UNDECIDED_NO_POWER" for h in ("H_age", "H_adj", "H_eff")) and v["n_test_read"] == 0, v["headline"])
+            fz = [r for r in rp if next(q for q in P["pairs"] if q["pair"] == r["edit"][:4])["half"] == "freeze"]
+            v2 = n6.verdict(P, fz, good_gates(), th)
+            check("C A4 G_POWER fails: with every test record removed the verdict is the same (the test half is not read; no G_PARK)",
+                  v2["headline"] == v["headline"] and "G_PARK" not in v2["failed_gates"], v2["failed_gates"])
+            g = good_gates()
+            g["K1"] = {"pass": False, "failing_input": {"pass": False}}
+            v3 = n6.verdict(P, rp, g, th)
+            check("C A4 G_POWER fails and a gate failed: DOES NOT COUNT, UNDECIDED_NO_POWER kept as the realized label",
+                  v3["H_age"]["label"] == "DOES NOT COUNT" and v3["H_age"]["realized"] == "UNDECIDED_NO_POWER" and "K1" in v3["failed_gates"])
+
+
+def plant_power(P, recs, ratio):
+    """Amendment A4's planted power gate: the freeze pairs' per-window D_col rescaled about its mean so that each pair's
+    window-bootstrap sd (n6.boot_sd_win with freeze's seed) is `ratio` x the median |D_col| over the freeze pairs; D_col unchanged."""
+    out = copy.deepcopy(recs)
+    ix = n6.index(out)
+    rows = [p for p in P["pairs"] if p["half"] == "freeze"]
+    D = [ix[f"{p['pair']}_early_col"]["dL"] - ix[f"{p['pair']}_late_col"]["dL"] for p in rows]
+    target = ratio * float(np.median(np.abs(D)))
+    for i, p in enumerate(rows):
+        e, l_ = ix[f"{p['pair']}_early_col"], ix[f"{p['pair']}_late_col"]
+        dw = np.array(e["dL_win"]) - np.array(l_["dL_win"])
+        z = dw - dw.mean()
+        e["dL_win"] = (np.array(l_["dL_win"]) + dw.mean() + z * (target / n6.boot_sd_win(z, n6.SEED + i))).tolist()
+    return out
 
 
 def main():

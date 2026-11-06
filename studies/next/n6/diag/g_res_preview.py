@@ -3,7 +3,8 @@
 G-RES passes when F_eps <= min(1e-6, 0.01 x q10), F_eps = the largest |dL| of the fp32 rounding probes, q10 = the 10th percentile
 (numpy, linear) of |dL_col| over both members' column edits of the freeze pairs. The registered gate reads L2's freeze half at freeze
 2; this is a preview on L1-02's banks, not the gate. Also written: the path check (the probe against the zero edit, which runs the
-same path) and the eval-set noise of each L1 pair's contrast (n6.boot_sd_win, the per-pair input of tau_s).
+same path) and the eval-set noise of each L1 pair's contrast (n6.boot_sd_win, the per-pair input of tau_s). The rule previewed is
+freeze 1's (factor 100, EPS_REL_FREEZE1); amendment A4 set the factor to 50 after this preview (diag/a4_preview.py).
 
     PYTHONPATH=. python3 studies/next/n6/diag/g_res_preview.py
 """
@@ -18,6 +19,7 @@ from infra.pg import n6  # noqa: E402
 
 BANK = pathlib.Path("studies/next/n6/banks/L1-02")
 OUT = pathlib.Path("studies/next/n6/diag/L1-02/g_res_preview.json")
+EPS_REL_FREEZE1 = 0.01      # the factor this preview read (n6.EPS_REL is 0.02 after amendment A4)
 
 
 def main():
@@ -27,7 +29,7 @@ def main():
     dl = np.array([abs(r["dL"]) for r in cols])
     q10 = float(np.percentile(dl, 10))
     F = max(abs(v) for v in m["gates"]["G_EPS"]["fp32"].values())
-    bound = min(n6.EPS_ABS, n6.EPS_REL * q10)
+    bound = min(n6.EPS_ABS, EPS_REL_FREEZE1 * q10)
     zero = rec["P002_late_zero"]
     probe = rec["P002_late_probe"]
     pairs = []
