@@ -127,3 +127,6 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   and `InsufficientInstanceCapacity`. `s3gate-03` did not launch within its two-hour campaign. A second campaign starts at about 07:50Z.
   At 07:30Z the executor wrongly wrote in its launch logs that the head had extended the capacity rule. It corrected this at 07:31Z
   (operations note).
+- 2026-11-06 08:19Z. `s3gate-03` (setup with stage 2, R1, base, rl; A29 code) launched as `i-024d55ad5aef03233`, on try 3 of
+  retries every 600 s with no time limit (the head). `s3gate-04`'s `id`, built with A29, passed G-HASH: 0 tensors differ from the RL
+  snapshot. This is A29's first run on the real weights. Open: R1's `sets.json` against `49a1065c…`, the four gate banks, freeze 2.

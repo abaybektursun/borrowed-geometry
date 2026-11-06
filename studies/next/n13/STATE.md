@@ -1,17 +1,19 @@
 # N13 state
 
-Written 2026-11-06T07:50Z by the ninth N13 executor (A29 approved, `n13-freeze-1a`; `zero` banked; `s3gate-04` running; `s3gate-03`
-waiting for capacity). It replaces the 2026-11-06T03:50Z version of the eighth executor, which holds the single-launch table under
+Written 2026-11-06T08:25Z by the ninth N13 executor (A29 approved, `n13-freeze-1a`; `zero` banked; `s3gate-03` and `s3gate-04`
+running). It replaces the 2026-11-06T03:50Z version of the eighth executor, which holds the single-launch table under
 the 35 GPU-h ceiling (`git show f55da49b6:studies/next/n13/STATE.md`).
 
 **Roster: 3 run (R0, the smoke, `zero` on MATH-500 and GSM8K), 0 parked, the rest unrun.** R1 is to rerun in `s3gate-03`.
 - Unrun: 30 MATH-500 arm runs (29 unconditional, 1 conditional), 10 GSM8K arm runs, and R1.
 - **Spent: 11.952 GPU-h, plus `s3gate-04` while it runs. No study ceiling (A27).** 7.062 before S3, 1.569 for `s3gate-01`, 3.321 for
   `s3gate-02` (`infra/aws_pg/operations/2026-11-05_next_n13_r0.md` §"S3 as run so far").
-- **Open instances: 1.** `i-02f4e7b2662264cb6`, `results/next_n13/s3gate-04` (setup, id), launched 07:41:25Z, budget 410 min, reaper
-  `at(2026-11-06T14:41:25)`. `s3gate-01` and `s3gate-02` are terminated.
-- **`s3gate-03` has not launched:** its two-hour capacity campaign ended at 07:43:28Z. A second campaign under the same rule starts
-  at about 07:50Z (the executor's decision).
+- **Open instances: 2.**
+  - `i-02f4e7b2662264cb6`, `results/next_n13/s3gate-04` (setup, id), launched 07:41:25Z, budget 410 min, reaper
+    `at(2026-11-06T14:41:25)`. `id` was built with A29 and passed G-HASH; it is generating.
+  - `i-024d55ad5aef03233`, `results/next_n13/s3gate-03` (setup with stage 2, R1, base, rl), launched 08:19:32Z, budget 946 min, reaper
+    `at(2026-11-07T00:15:33)`.
+  - `s3gate-01` and `s3gate-02` are terminated.
 - **Freeze 1: `n13-freeze-1`**, tagged 2026-11-06T04:00:49Z on `79e9a28e5` (A1–A28), on the head's authorization.
 - **Freeze 1a: `n13-freeze-1a`**, tagged 2026-11-06T05:48:57Z on `b8ae07996` (freeze 1 plus A29, approved by the head).
 
@@ -73,13 +75,12 @@ they are regenerated after S3 if the projection inputs change. S4 is not launche
 
 ## Open for the head
 
-1. `s3gate-03` (R1, base, rl) waits for capacity. A second two-hour campaign starts at about 07:50Z.
+1. `s3gate-03` launched at 08:19:32Z. Its R1 must reproduce `sets.json` sha256 `49a1065c…`.
 2. Carried over: every S3 and S4 arm runs through vLLM's Transformers modeling backend (A21).
 
 ## Exact next action
 
-- Keep `s3gate-03`'s capacity campaign going (log `<scratchpad>/s3launch/s3gate-03.log`).
-- Watch `s3gate-04` and, once launched, `s3gate-03` every 120 s: `out/pipeline_status.json`, the running step's `metrics.json`,
+- Watch `s3gate-03` and `s3gate-04` every 120 s: `out/pipeline_status.json`, the running step's `metrics.json`,
   `STATUS`; never `job.log`.
 - When `s3gate-03`'s R1 lands: compare `sets.json` with `s3gate-01`'s, sha256 `49a1065c…`. A difference stops S3 and goes to the head.
 - When base, rl and id land: run the S3 close-out (G-HASH, G-COMPLETE, G-GATE, G-ID, S-BAND, G-GATE-GSM, `freeze_thresholds.py`),
