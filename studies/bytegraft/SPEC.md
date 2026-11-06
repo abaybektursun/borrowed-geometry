@@ -779,10 +779,11 @@ Rates measured on one L40S, g6e.2xlarge, 2026-11-06. The H100 rates in `RESEARCH
 | gradient step, F32, same rows | 166 KB/s | 8.7 KB/s | 19 |
 | forward, F32 | 69 KB/s | 16 KB/s | 4.3 |
 | forward, BF16 | 69 KB/s | 45 KB/s | 1.5 |
-| `decode`, batch 1, one process | 0.06 s per item | about 0.25 s per item, from L1 on 12 tasks | 4.2 |
+| `decode`, batch 1, one process | 0.06 s per item | 0.23 s per item, on 12,000 published items and every read of the rehearsal | 3.8 |
+| `fold`, batch 1 | 0.05 s per document | 0.26 s per document | 5.2 |
 | default fit, 2,000 steps | 0.05 GPU-h | about 0.43 GPU-h, computed from the rows above, not yet timed end to end | 8.6 |
 
-Row length barely changes the gradient rate: 14 to 20 KB/s from 256 to 24,512 bytes per row under BF16. BF16 gradients have cosine 0.998 and norm ratio 0.994 against F32 on the whole body, on the same batch. Scores read F32. An entry costs 0.25 GPU-h for `dev` and `check`, and 0.16 more with guards.
+Row length barely changes the gradient rate: 14 to 20 KB/s from 256 to 24,512 bytes per row under BF16. BF16 gradients have cosine 0.998 and norm ratio 0.994 against F32 on the whole body, on the same batch. Scores read F32. An entry costs 0.23 GPU-h for `dev` and `check`, and 0.14 more with guards, plus about 170 s of apply, sync and bookkeeping.
 
 | stage | L40S GPU-h | LLM runs | LLM $ | what it holds |
 |---|---|---|---|---|
@@ -796,7 +797,7 @@ Row length barely changes the gradient rate: 14 to 20 KB/s from 256 to 24,512 by
 | round 5, with the sealed reserve | 20 | 3 | 42 to 57 | |
 | **season 1** | **159** | **12** | **154 to 209** | |
 
-Here `f` is 1.5 for every clock in this file: an editor run holds 10,800 kernel seconds, a `dev` read of 1,200 items takes about 300 s, and a default fit about 1,560 s. An instance also bills while the LLM thinks, about 1.8 to 2.9 hours per run, so season 1 is 179 to 191 billed hours at $2.24 per hour, about $400 to $430. Two levers give back room if a round runs long: `decode` across 4 processes, not yet built, which would save about 30 GPU-h, and `scalar` on 400 items in place of 1,200, which saves about 7. Round 1 stage A's `rates` replace these numbers.
+Here `f` is 1.5 for every clock in this file: an editor run holds 10,800 kernel seconds, a `dev` read of 1,200 items takes about 300 s, and a default fit about 1,560 s. An instance also bills while the LLM thinks, about 1.8 to 2.9 hours per run, so season 1 is 179 to 191 billed hours at $2.24 per hour, about $400 to $430. Two levers give back room if a round runs long: `decode` across 4 processes, not yet built, which would save about 30 GPU-h, and and fewer `check` reads on the Keep curve, which would save about 6. `scalar` already reads 400 `dev` items in place of 1,200, which saved 6. Round 1 stage A's `rates` replace these numbers.
 
 Keep 10% of billed hours as a rerun reserve. **Season 1 ceiling, confirmed by the user 2026-11-05: 200 billed instance-hours and $225 of tokens, about $675.** The user's caveat: whatever can run on the L40S allocated runs there, since AWS credits cover it, and a higher or bigger GPU is used only where it is most efficient. The user reports three API keys holding $600, with $200 more after the reset. `keys.env` holds two Anthropic keys, both of which answered Opus 5.5 on 2026-11-05, and one DeepInfra key. The sealed reserve is set aside first. It is computed after J0b at measured rates, and any excess over 3 is written in round 3's `PLAN.md`, with what it cuts. Key 2's status is unconfirmed.
 

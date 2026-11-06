@@ -232,11 +232,12 @@ class Job:
         self.count(label, len(items), t0)
         return rows, totals
 
-    def dev_score(self, patch) -> float:
-        """C on `dev`, with nothing banked, for a search."""
+    def dev_score(self, patch, items=None) -> float:
+        """C on `dev` or a part of it, with nothing banked, for a search."""
+        items = self.dev if items is None else items
         t0 = time.time()
-        _, totals = Z.score_set(lib._use(patch), self.tok, self.dev, Z.decode)
-        self.count("dev_search", len(self.dev), t0)
+        _, totals = Z.score_set(lib._use(patch), self.tok, items, Z.decode)
+        self.count("dev_search", len(items), t0)
         return totals["C"]
 
     def read_dev(self, model) -> float:
@@ -397,6 +398,16 @@ class Job:
 
     def round_file(self, name: str):
         return self.root / "rounds" / f"R{self.round}" / name
+
+    def once(self, name: str, read):
+        """A read with no board row. Its result stays in the round's folder, so a relaunch takes it and does not repeat it."""
+        path = self.round_file(f"{name}.json")
+        if path.exists():
+            return json.loads(path.read_text())
+        out = read()
+        path.write_text(json.dumps(out, indent=1, sort_keys=True, default=str))
+        self.push()
+        return out
 
     def write_json(self, name: str, value) -> pathlib.Path:
         path = self.round_file(name)

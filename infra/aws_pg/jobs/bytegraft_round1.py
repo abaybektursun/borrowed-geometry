@@ -1,6 +1,6 @@
 """BYTEGRAFT round 1: measure and map (SPEC.md §8, §3.5, §3.7; RESEARCH_methods.md round 1). No LLM.
 
-    ./infra/aws_pg/pg run infra.aws_pg.jobs.bytegraft_round1 --type g6e.2xlarge --budget-min 900 \
+    ./infra/aws_pg/pg run infra.aws_pg.jobs.bytegraft_round1 --type g6e.2xlarge --budget-min 2400 \
         --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--dolma2-tokenizer \
         --s3-prefix results/bytegraft/R1/stageA/1 --json --detach \
         --args " --stage A --out /work/out --season 1 --bank-s3 s3://pg-lineage-769063704696/results/bytegraft/bank/season_1/ \
@@ -35,6 +35,7 @@ from infra.pg import bytegraft_routes as R
 from infra.pg import bytegraft_score as Z
 
 ROUND = 1
+SCALAR_ITEMS = 400         # 120 candidates; 1,200 items each would take 8.8 h on an L40S
 QUOTE_ID = ord('"') + Z.OFFSET
 SAMPLE_PER_TASK = 50
 KL_ROWS = 32
@@ -121,9 +122,10 @@ def scalar(job) -> dict:
     done = job.existing("R1.scalar")
     if done:
         return done
+    items = lib._stratified(SCALAR_ITEMS)
     reads = []
-    for c in A.scalar_candidates(job.s, job.dev):
-        reads.append({**{k: c[k] for k in ("tensor", "flat", "sign", "dose")}, "C_dev": job.dev_score(c["patch"]), "patch": c["patch"]})
+    for c in A.scalar_candidates(job.s, items):
+        reads.append({**{k: c[k] for k in ("tensor", "flat", "sign", "dose")}, "C_dev": job.dev_score(c["patch"], items), "patch": c["patch"]})
     best = max(reads, key=lambda r: (r["C_dev"], r["tensor"], r["flat"], r["sign"], r["dose"]))
     job.write_json("scalar_reads.json", [{k: v for k, v in r.items() if k != "patch"} for r in reads])
     return job.bank(Cand("R1.scalar", ["scalar"], ["gradient"], "gradient:scalar", patch=best["patch"], cap=1,
@@ -254,7 +256,7 @@ def stage_a(job) -> None:
     s, f, drift = refs(job)
     gap = f["G_check"]
     pair = Z.bootstrap_pair(job.rows_check["R1.F"], job.rows_check["R1.S"], R.BOOT_DRAWS, R.BOOT_SEED)
-    pub = published_reads(job)
+    pub = job.once("published_reads", lambda: published_reads(job))
     job.dump(published=pub)
     gap_p = pub["decode_F"] - pub["decode_S"]
     route = R.gap_route(gap_p, gap, pair["se"])
@@ -265,7 +267,7 @@ def stage_a(job) -> None:
     scalar_row = scalar(job)
     row_row = row_reference(job)
     gains_row = gains_reference(job, 10 ** 12, "all", job.fit_cfg())
-    forced = forced_read(job, I.load_set(job.bank_dir / "published.jsonl"))
+    forced = job.once("forced_reads", lambda: forced_read(job, I.load_set(job.bank_dir / "published.jsonl")))
     rank = A.Rankings(job.s, job.f, job.rungs[-1], a.device, seed=a.seed, items=None)
     skipped = keep_curve(job, rank, job.rungs)
     read = R.s50_read(class_n(job), gap, job.rungs, job.ladder)
