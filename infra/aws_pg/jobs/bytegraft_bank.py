@@ -75,6 +75,8 @@ def add_args(ap) -> None:
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--rungs", default=None, help="comma list in place of the ladder, for a tiny model")
     ap.add_argument("--fit-json", default="{}", help="overrides on every fit's settings, for a dry run")
+    ap.add_argument("--fit-steps", type=int, default=None, help="rehearsal only: steps of every fit")
+    ap.add_argument("--fit-tokens", type=int, default=None, help="rehearsal only: tokens of every fit")
 
 
 def s3(*args) -> None:
@@ -116,6 +118,10 @@ class Job:
         for d in (self.out, self.work, self.root / "archive", self.root / "rounds" / f"R{round_k}", self.out / "samples"):
             d.mkdir(parents=True, exist_ok=True)
         self.overrides = json.loads(a.fit_json)
+        if a.fit_steps:
+            self.overrides["steps"] = a.fit_steps
+        if a.fit_tokens:
+            self.overrides["max_tokens"] = a.fit_tokens
         self.rungs = [int(x) for x in a.rungs.split(",")] if a.rungs else RUNGS
         self.ladder = sorted(set(LADDER) | set(self.rungs)) if a.rungs else LADDER
         self.pull()
