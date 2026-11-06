@@ -19,9 +19,11 @@ from __future__ import annotations
 
 import collections
 import json
+import os
 import pathlib
 import subprocess
 import sys
+import tempfile
 
 import numpy as np
 import torch
@@ -356,14 +358,14 @@ def bootstrap_pair(rows_a: list, rows_b: list, n: int = 10000, seed: int = 20261
 
 
 # ------------------------------------------------------------------------------------------------ the OLMES path
-def olmes_command(model_key: str, tasks: list, out_dir, batch_size: int, add_bos: bool) -> list:
+def olmes_command(model_key: str, tasks: list, out_dir, batch_size: int, add_bos: bool, task_args: dict) -> list:
     pin = M.PINS[model_key]
     args = {"max_length": 16384, "trust_remote_code": "true", "model_type": "hf_bolmo", "add_bos_token": "true"}
     if model_key == "token_1b":
         args = {"trust_remote_code": "true", "model_type": "hf", "add_bos_token": "true" if add_bos else "false"}
     return [sys.executable, "-m", "oe_eval.launch", "--model", pin["repo"], "--revision", pin["revision"], "--model-args",
-            json.dumps(args), "--task", *tasks, "--task-args", json.dumps({"revision": CUTE_REVISION}), "--batch-size",
-            str(batch_size), "--output-dir", str(out_dir)]
+            json.dumps(args), "--task", *tasks, "--task-args", json.dumps(task_args), "--batch-size", str(batch_size),
+            "--output-dir", str(out_dir)]
 
 
 def read_olmes(out_dir) -> dict:
@@ -378,10 +380,15 @@ def read_olmes(out_dir) -> dict:
     return out
 
 
-def fold_published(model_key: str, tasks: list, out_dir, batch_size: int = 1, add_bos: bool = True) -> dict:
-    """OLMES at the pinned fork, published metric, in its own subprocess. The fork must be installed in this venv."""
-    subprocess.run(olmes_command(model_key, tasks, out_dir, batch_size, add_bos), check=True)
-    return read_olmes(out_dir)
+def fold_published(model_key: str, tasks: list, out_dir=None, batch_size: int = 1, add_bos: bool = True, task_args: dict | None = None) -> dict:
+    """OLMES at the pinned fork, published metric, in its own subprocess. The fork must be installed in this venv. OLMES starts
+    `python -m oe_eval.run_eval` through a shell, so this venv's bin goes first on PATH. `task_args` defaults to CUTE's dataset
+    pin; pass the pins of other tasks, since OLMES does not pin dataset revisions itself."""
+    out = tempfile.mkdtemp(prefix="olmes_") if out_dir is None else out_dir
+    args = {"revision": CUTE_REVISION} if task_args is None else task_args
+    env = {**os.environ, "PATH": f"{pathlib.Path(sys.executable).parent}{os.pathsep}{os.environ['PATH']}"}
+    subprocess.run(olmes_command(model_key, tasks, out, batch_size, add_bos, args), check=True, env=env)
+    return read_olmes(out)
 
 
 class EchoProgram:

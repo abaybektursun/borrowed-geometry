@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import gc
 import hashlib
 import importlib.metadata
 import json
@@ -49,6 +50,7 @@ LOWRANK_TENSOR = "model.layers.0.self_attn.o_proj.weight"
 FD_LIMIT = 0.10
 DRIFT_FLOOR = 0.999
 SHUFFLED_CEILING = 10.0
+BATCH_LIMIT = 1e-2              # largest logit gap between a row in an equal-patch batch and the row alone
 FIT_STEPS = {"ce": 20, "speed": 10}
 PROCESS_COUNTS = (1, 2, 4)
 
@@ -489,9 +491,25 @@ def step_grad(ctx: Ctx) -> dict:
     model.eval()
     out["train_vs_eval"] = agree_within(in_train, in_eval)
     assert out["train_vs_eval"]["passed"], f"G-GRAD: {out['train_vs_eval']}"
+    out["batch"] = batch_check(model, [r["ids"] for r in doc_rows(ctx.items[::ctx.n_per_task + 7][:6])])
+    assert out["batch"]["passed"], f"T10: {out['batch']}"
     out.update(fit_checks(ctx, model))
     out["G_GRAD"] = {"passed": True}
     return out
+
+
+def batch_check(model, rows: list) -> dict:
+    """T10: on real bytes, a row's logits in an equal-patch batch equal its logits alone. Failing input: the raw parses, whose
+    patch counts differ, must shift patches and move the logits."""
+    with torch.no_grad():
+        logits, ids, mask = B.forward(model, rows)
+        alone = [B.forward(model, [r])[0] for r in rows]
+        gap = max(float((logits[i, :len(r)] - alone[i][0, :len(r)]).abs().max()) for i, r in enumerate(rows))
+        raw = Z.predictor_mask(model, ids)
+        assert int(raw.sum(1).min()) != int(raw.sum(1).max()), "the failing input needs unequal patch counts"
+        shifted = model(ids, boundary_mask=raw, use_cache=False).logits
+        shift = max(float((shifted[i, :len(r)] - alone[i][0, :len(r)]).abs().max()) for i, r in enumerate(rows))
+    return {"equal_patches_gap": gap, "raw_parse_gap": shift, "patches": int(mask[0].sum()), "passed": gap <= BATCH_LIMIT < shift}
 
 
 def fit_checks(ctx: Ctx, model) -> dict:
@@ -592,7 +610,9 @@ def step_speed(ctx: Ctx) -> dict:
     M.load_state(s, ctx.s_state)
     out["train_bytes_s"] = rec["bytes"] / rec["seconds"]
     out["f"] = H100_TRAIN_BYTES_S / out["train_bytes_s"]
+    del s, f
     ctx.models.clear()
+    gc.collect()
     if not ctx.source.fake:
         torch.cuda.empty_cache()
     out["processes"] = {}

@@ -368,12 +368,15 @@ def build_pool(sources: dict, stories) -> dict:
 
 
 def spend(pool: dict, spent_path) -> dict:
-    """The pool minus what an earlier season or the probe drew. Seasons never share a word or a sentence."""
+    """The pool minus what an earlier season or the probe drew. Seasons share no word, sentence, `_rand` string or EXECUTE row."""
     spent = json.loads(pathlib.Path(spent_path).read_text())
-    words, sentences = set(spent["words"]), set(spent["sentences"])
+    words, sentences, execute = set(spent["words"]), set(spent["sentences"]), set(spent.get("execute", []))
     out = dict(pool)
     out["words"] = [(w, r) for w, r in pool["words"] if w not in words]
     out["sentences"] = [s for s in pool["sentences"] if s not in sentences]
+    out["exclude_rand"] = pool["exclude_rand"] | set(spent.get("rand", []))
+    if pool.get("execute"):
+        out["execute"] = [r for r in pool["execute"] if r["prompt"] not in execute]
     return out
 
 
@@ -564,15 +567,17 @@ def build_season(season: int, seed, pool: dict, out_dir) -> dict:
     strings = draw_rand(2 * RAND_N, rng, pool["exclude_rand"])
     files["scorer/rand_round.jsonl"] = write_set(out / "scorer" / "rand_round.jsonl", rand_items("rand_round", strings[:RAND_N], seed))
     files["sealed/rand_sealed.jsonl"] = write_set(out / "sealed" / "rand_sealed.jsonl", rand_items("rand_sealed", strings[RAND_N:], seed))
+    spent = {"words": [w for d in draw.values() for w, _ in d["words"]], "sentences": [s for d in draw.values() for s in d["sentences"]],
+             "rand": strings, "execute": []}
     if pool.get("execute"):
         split = execute_split(pool["execute"], seed)
+        spent["execute"] = [r["prompt"] for r in split["round"] + split["sealed"]]
         files["scorer/execute_round.jsonl"] = write_set(out / "scorer" / "execute_round.jsonl", published_items(split["round"], "execute_round"))
         files["sealed/execute_sealed.jsonl"] = write_set(out / "sealed" / "execute_sealed.jsonl", published_items(split["sealed"], "execute_sealed"))
     if pool.get("published"):
         files["bank/published.jsonl"] = write_set(out / "bank" / "published.jsonl", published_items(pool["published"]))
     if pool.get("guard_docs"):
         files.update(write_guards(out, pool["guard_docs"]))
-    spent = {"words": [w for d in draw.values() for w, _ in d["words"]], "sentences": [s for d in draw.values() for s in d["sentences"]]}
     assert len(set(spent["words"])) == len(spent["words"]) and len(set(spent["sentences"])) == len(spent["sentences"]), "sets overlap"
     (out / "sealed" / "spent.json").write_text(json.dumps(spent))
     manifest = {"season": season, "files": files, "pool_size": {"words": len(pool["words"]), "sentences": len(pool["sentences"])}}
