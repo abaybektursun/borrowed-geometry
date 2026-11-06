@@ -76,11 +76,11 @@ TOOLS = [
     {"name": "commit", "strict": True,
      "description": "Validate the patch at outbox/<patch>/, replay it on S in a fresh process and score dev. The last commit "
                     "stands. Replay and scoring are charged by clock.",
-     "input_schema": {"type": "object", "additionalProperties": False, "required": ["patch", "forecast", "reason"],
+     "input_schema": {"type": "object", "additionalProperties": False, "required": ["patch", "forecast", "evidence"],
                       "properties": {"patch": {"type": "string", "description": "name under outbox/"},
                                      "forecast": {"type": "number", "description": "expected change of the score, in points"},
-                                     "reason": {"type": "string",
-                                                "description": "one or two sentences: what the patch changes and the evidence"}}}},
+                                     "evidence": {"type": "string",
+                                                  "description": "one or two sentences: what the patch changes and the evidence"}}}},
     {"name": "reset", "strict": True, "description": "Return the kernel's working state to S.", "input_schema": NO_ARGS},
 ]
 
@@ -206,7 +206,7 @@ def check_history(messages: list) -> None:
 
 class ScriptBackend(Backend):
     """Replays steps with no network. A step is one of:
-        {"python": code}, {"check": name}, {"commit": {"patch", "forecast", "reason"}}, {"reset": true}: one tool call
+        {"python": code}, {"check": name}, {"commit": {"patch", "forecast", "evidence"}}, {"reset": true}: one tool call
         {"text": "..."}: end_turn with that text; {"empty": true}: end_turn with no content at all
         {"refusal": category}: a refusal with empty content
         {"cut": true}: stop_reason max_tokens, with a tool call the loop must not run
@@ -471,7 +471,7 @@ class Run:
         return self.scorer_tool("check", patch=args["patch"])
 
     def tool_commit(self, seq: int, args: dict) -> tuple[str, bool]:
-        return self.scorer_tool("commit", patch=args["patch"], forecast=args["forecast"], reason=args["reason"])
+        return self.scorer_tool("commit", patch=args["patch"], forecast=args["forecast"], evidence=args["evidence"])
 
     # --- turns --------------------------------------------------------------------------------------------
 

@@ -16,8 +16,9 @@ TARBALL = "s3://pg-lineage-769063704696/bake/bytegraft-venv-v1.tgz"
 
 
 def ensure() -> None:
-    """Call first in a job's main. Returns only inside the study venv."""
-    if sys.prefix == VENV:
+    """Call first in a job's main. Returns only inside the study venv, or at once on a machine with no /opt/pg, which is a
+    laptop dry run: nothing there may reach AWS."""
+    if sys.prefix == VENV or not pathlib.Path("/opt/pg").is_dir():
         return
     if not pathlib.Path(VENV, "bin", "python").exists():
         subprocess.run(f"aws s3 cp {TARBALL} - --region us-east-1 | tar xzf - -C /opt/pg", shell=True, check=True)

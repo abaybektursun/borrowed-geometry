@@ -36,7 +36,9 @@ SCORE_FIELDS = ("G_dev", "G_check", "drop", "per_task")
 GUARD_FIELDS = ("retained", "lambada_decode", "execute", "rand", "parse", "meters")
 SIZE_FIELDS = ("changed_entries", "norm", "carry")
 COST_FIELDS = ("gpu_s", "tokens", "dollars")
+LINE_FIELDS = ("tried", "happened", "taught", "next")   # §0: the four lines of every entry
 PROMOTE_Z = 2.6
+SCALAR_LINE = 3.0         # points, RESEARCH_methods.md round 1
 TASK_STEP = 5.0
 MAX_CHALLENGERS = 3
 LESSON_FIELDS = {"id", "round", "entries", "cause_tag", "evidence", "claim", "predicted_effect", "test_entry", "status"}
@@ -216,6 +218,28 @@ def rank_test(l_scores: list, n_scores: list) -> float:
     return low / len(splits)
 
 
+def rollback_subsets(tools: list) -> list:
+    """§10 `TOOLS`: the 2^c subsets of the c tool classes on a patch's ops, each with the op positions that stay. A closed-form
+    step that stays while a class it was solved on goes is flagged `dependent`, since its values assumed those ops."""
+    classes = sorted(set(tools))
+    out = []
+    for r in range(len(classes) + 1):
+        for dropped in itertools.combinations(classes, r):
+            out.append({"dropped": list(dropped), "keep": [i for i, t in enumerate(tools) if t not in dropped],
+                        "dependent": "closed-form" in classes and "closed-form" not in dropped and bool(dropped)})
+    return out
+
+
+def n_seconds(root) -> dict:
+    """§8: class N seconds from round 3 on equal the kernel seconds of the P0-lineage editors, split 8 : 6.5 : 5.5 by round, and
+    half at each cap in rounds 4 and 5. The exploratory run from S is outside this count."""
+    rows = [e for e in entries(root) if e["class"] == "L" and e.get("kernel_s") is not None and not e.get("from_s")]
+    total = sum(e["kernel_s"] for e in rows)
+    shares = {3: 8.0, 4: 6.5, 5: 5.5}
+    return {"editors": len(rows), "kernel_s": total, "per_round": {r: total * s / sum(shares.values()) for r, s in shares.items()},
+            "per_cap": {r: total * s / sum(shares.values()) / (1 if r == 3 else 2) for r, s in shares.items()}}
+
+
 def expected_max(n: int) -> float:
     """E[max] of n standard normals, by numeric integration: the selection bar printed beside each new best."""
     x = np.linspace(-10, 10, 20001)
@@ -255,11 +279,22 @@ def round_log(root, rows: list) -> str:
     return "\n".join(lines) + "\n"
 
 
+def format_route(root):
+    """§8: when `scalar` reaches its line, that route's gain prints beside every entry."""
+    path = pathlib.Path(root) / "freeze2.json"
+    gain = json.loads(path.read_text()).get("scalar_gain") if path.exists() else None
+    return gain if gain is not None and gain > SCALAR_LINE else None
+
+
 def board_md(root) -> str:
     """BOARD.md, generated in full from `board.jsonl`, never edited by hand."""
     rows = entries(root)
     fields = ["id", "round", "parents", "class", "chain", "tools", "family", "N", *SIZE_FIELDS, *SCORE_FIELDS, *GUARD_FIELDS,
-              *COST_FIELDS, "tried", "happened"]
+              *COST_FIELDS, *LINE_FIELDS]
+    route = format_route(root)
+    if route is not None:
+        fields.insert(fields.index("G_check") + 1, "format_route")
+        rows = [{**r, "format_route": route} for r in rows]
     text = "# BOARD\n\n" + table(rows, fields) + round_log(root, rows)
     (pathlib.Path(root) / "BOARD.md").write_text(text)
     return text
@@ -287,8 +322,7 @@ def editor_rows(root) -> list:
 
 def board_editor_md(root) -> str:
     """BOARD_editor.md: `check` rounded by §5.4, guards dropped."""
-    fields = ["id", "round", "parents", "class", "chain", "tools", "family", "N", *SIZE_FIELDS, *SCORE_FIELDS, *COST_FIELDS, "tried",
-              "happened"]
+    fields = ["id", "round", "parents", "class", "chain", "tools", "family", "N", *SIZE_FIELDS, *SCORE_FIELDS, *COST_FIELDS, *LINE_FIELDS]
     text = "# BOARD for editors\n\n" + table(editor_rows(root), fields)
     (pathlib.Path(root) / "BOARD_editor.md").write_text(text)
     return text

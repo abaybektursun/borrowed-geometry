@@ -2,7 +2,7 @@
 
 One process, JSON lines on stdin and stdout. Only the loop talks to it, and no socket reaches the kernel.
     {"op": "check", "patch": "<name in outbox>"}                     rounded totals, 3 calls per run
-    {"op": "commit", "patch": "...", "forecast": x, "reason": "..."} validate, replay fresh, score dev
+    {"op": "commit", "patch": "...", "forecast": x, "evidence": "..."} validate, replay fresh, score dev
     {"op": "charge", "seconds": s}                                   kernel seconds
     {"op": "usage", "row": {...}}                                    one API reply: its usage row, a turn, dollars
     {"op": "record", "file": "...", "row": ...}                      one record row or file
@@ -36,6 +36,8 @@ from infra.pg.bytegraft_kernel import Refused, load_core, open_under
 
 MIN_GPU_GB = 10            # SPEC 9.1
 MAX_JSON_BYTES = 1 << 20
+META_FILE = "patch_meta.json"
+TOOL_LABELS = {"LLM-written", "LLM-selected", "closed-form", "gradient", "structure"}
 TASK_ROUND = 5             # per-task totals are rounded to 5 points, SPEC 5.4
 REPO = Path(__file__).resolve().parents[2]
 
@@ -132,20 +134,42 @@ def check_safetensors(path: Path) -> None:
         raise Refused("bad_safetensors", "arrays do not cover the file")
 
 
+def copy_under(outbox, rel: str, dest: Path, limit: int) -> None:
+    fd = open_under(outbox, rel)
+    with os.fdopen(fd, "rb") as src:
+        if os.fstat(src.fileno()).st_size > limit:
+            raise Refused("too_large", f"{dest.name} is over {limit:,} bytes")
+        with open(dest, "wb") as out:
+            shutil.copyfileobj(src, out, 1 << 20)
+
+
+def check_meta(path: Path, n_ops: int) -> None:
+    """patch_meta.json holds one known tool class or null per op. It labels ops for the TOOLS rollback and no more."""
+    try:
+        meta = json.loads(path.read_bytes().decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as e:
+        raise Refused("bad_json", f"{META_FILE} does not parse") from e
+    tools = meta.get("tools") if isinstance(meta, dict) else None
+    if not isinstance(tools, list) or len(tools) != n_ops or not all(t is None or t in TOOL_LABELS for t in tools):
+        raise Refused("bad_meta", f"{META_FILE} needs one known tool class per op")
+
+
 def take_patch(outbox, name: str, dest: Path, cap: int) -> Path:
     """Copy one patch out of the outbox under the path rule and the size cap, and check its formats.
-    A value takes 4 bytes and its index at most 8, so 12 bytes per stored number plus 1 MiB of header."""
-    limits = {"patch.json": MAX_JSON_BYTES, "patch.safetensors": 12 * cap + MAX_JSON_BYTES}
+    A value takes 4 bytes and its index at most 8, so 12 bytes per stored number plus 1 MiB of header.
+    `patch_meta.json` is optional, and when present it passes the same path rule."""
     dest.mkdir(parents=True)
-    for file, limit in limits.items():
-        fd = open_under(outbox, f"{name}/{file}")
-        with os.fdopen(fd, "rb") as src:
-            if os.fstat(src.fileno()).st_size > limit:
-                raise Refused("too_large", f"{file} is over {limit:,} bytes")
-            with open(dest / file, "wb") as out:
-                shutil.copyfileobj(src, out, 1 << 20)
+    copy_under(outbox, f"{name}/patch.json", dest / "patch.json", MAX_JSON_BYTES)
+    copy_under(outbox, f"{name}/patch.safetensors", dest / "patch.safetensors", 12 * cap + MAX_JSON_BYTES)
     check_ops(dest / "patch.json")
     check_safetensors(dest / "patch.safetensors")
+    try:
+        copy_under(outbox, f"{name}/{META_FILE}", dest / META_FILE, MAX_JSON_BYTES)
+    except Refused as e:
+        if e.code != "missing":
+            raise
+    else:
+        check_meta(dest / META_FILE, len(json.loads((dest / "patch.json").read_text())))
     return dest
 
 
@@ -213,23 +237,12 @@ class Scorer:
         self.staged = 0
 
     def _load_check(self) -> list:
-        """A prepared file, which goes once read, or the draw from the seed in SSM (SPEC 9.1). The draw stays in
-        memory: build_season would write `sealed` to disk, and no sealed text may exist on this instance."""
-        source = self.cfg["check"]
-        items = self.core.items
-        if "file" in source:
-            out = items.load_set(source["file"])
-            os.remove(source["file"])
-            return out
-        seed = subprocess.run(["aws", "ssm", "get-parameter", "--name", source["seed_param"], "--with-decryption",
-                               "--query", "Parameter.Value", "--output", "text", "--region", "us-east-1"],
-                              check=True, capture_output=True, text=True).stdout.strip()
-        if not seed:
-            raise RuntimeError(f"empty seed from SSM {source['seed_param']}")
-        pool = json.loads(Path(source["pool"]).read_text())
-        name = source["set"]
-        draw = items.season_draw(source["season"], seed, pool)
-        return items.season_sets({name: draw[name]}, seed, pool["vocab"], items.moses())[name]
+        """The season job's prepared `check` file, which goes once read. No seed reaches this instance, so it has no way to
+        derive sealed words (NOTES_harness S1)."""
+        path = self.cfg["check"]["file"]
+        out = self.core.items.load_set(path)
+        os.remove(path)
+        return out
 
     # --- the record ---------------------------------------------------------------------------------------
 
@@ -315,7 +328,7 @@ class Scorer:
         dest = self.out / "commits" / str(n)
         shutil.copytree(staged, dest)
         self.append("commits.jsonl", {"event": "intent", "n": n, "patch": req["patch"], "forecast": req["forecast"],
-                                      "reason": req["reason"], "seconds_at_call": self.meter["seconds"]})
+                                      "evidence": req["evidence"], "seconds_at_call": self.meter["seconds"]})
         try:
             res = self.replay(dest, f"commit_{n}", score=True)
         except Refused:
@@ -329,7 +342,7 @@ class Scorer:
         self.meter["commits"] = n
         self.meter["seconds"] += seconds
         row = {"kind": "commit", "n": n, "patch": req["patch"], "state_root": res["state_root"], "N": res["N"],
-               "dev": res["dev"], "forecast": req["forecast"], "reason": req["reason"], "seconds": seconds,
+               "dev": res["dev"], "forecast": req["forecast"], "evidence": req["evidence"], "seconds": seconds,
                "seconds_cum": self.meter["seconds"], "dollars_cum": self.meter["dollars"]}
         self.append("manifest.jsonl", row)
         self.append("commits.jsonl", {"event": "result", **row})
