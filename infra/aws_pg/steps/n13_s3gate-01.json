@@ -12,21 +12,21 @@
  {
   "name": "base",
   "module": "infra.aws_pg.jobs.n13_gen",
-  "args": "--arm base --bench math500,gsm8k --problems 0:500 --setup-dir /work/out/setup --cap 16384 --sets /work/out/r1_rank/sets.json --allowance-min 581 --proj-tok-s 500.0 --proj-mean-math 2500.0 --proj-mean-gsm 940.0 --proj-load-min 5.0"
+  "args": "--arm base --bench math500,gsm8k --problems 0:500 --setup-dir /work/out/setup --cap 16384 --sets /work/out/r1_rank/sets.json --allowance-min 1647 --proj-tok-s 236.5774019149508 --proj-mean-math 5498.672839506173 --proj-mean-gsm 940.0 --proj-load-min 9.352775791059367"
  },
  {
   "name": "rl",
   "module": "infra.aws_pg.jobs.n13_gen",
-  "args": "--arm rl --bench math500,gsm8k --problems 0:500 --setup-dir /work/out/setup --cap 16384 --sets /work/out/r1_rank/sets.json --allowance-min 581 --proj-tok-s 500.0 --proj-mean-math 2500.0 --proj-mean-gsm 940.0 --proj-load-min 5.0"
+  "args": "--arm rl --bench math500,gsm8k --problems 0:500 --setup-dir /work/out/setup --cap 16384 --sets /work/out/r1_rank/sets.json --allowance-min 1647 --proj-tok-s 236.5774019149508 --proj-mean-math 5498.672839506173 --proj-mean-gsm 940.0 --proj-load-min 9.352775791059367"
  },
  {
   "name": "zero",
   "module": "infra.aws_pg.jobs.n13_gen",
-  "args": "--arm zero --bench math500,gsm8k --problems 0:500 --setup-dir /work/out/setup --cap 16384 --sets /work/out/r1_rank/sets.json --allowance-min 581 --proj-tok-s 500.0 --proj-mean-math 2500.0 --proj-mean-gsm 940.0 --proj-load-min 5.0"
+  "args": "--arm zero --bench math500,gsm8k --problems 0:500 --setup-dir /work/out/setup --cap 16384 --sets /work/out/r1_rank/sets.json --allowance-min 1647 --proj-tok-s 236.5774019149508 --proj-mean-math 5498.672839506173 --proj-mean-gsm 940.0 --proj-load-min 14.352775791059367"
  },
  {
   "name": "id",
   "module": "infra.aws_pg.jobs.n13_gen",
-  "args": "--arm id --bench math500,gsm8k --problems 0:500 --setup-dir /work/out/setup --cap 16384 --sets /work/out/r1_rank/sets.json --allowance-min 581 --proj-tok-s 500.0 --proj-mean-math 2500.0 --proj-mean-gsm 940.0 --proj-load-min 5.0"
+  "args": "--arm id --bench math500,gsm8k --problems 0:500 --setup-dir /work/out/setup --cap 16384 --sets /work/out/r1_rank/sets.json --allowance-min 1647 --proj-tok-s 236.5774019149508 --proj-mean-math 5498.672839506173 --proj-mean-gsm 940.0 --proj-load-min 14.352775791059367"
  }
 ]

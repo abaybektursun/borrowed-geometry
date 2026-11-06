@@ -789,3 +789,71 @@ Written by the seventh N13 executor. **No smoke answer was generated.** Files: `
 | A22 smoke log (changed) | fake 300-problem smoke | also 57 waiting steps, 2.85 s; `throughput.json` carries `r_sat`, `tail_sat_s`, `sat_run_mean`, `sat_ctx_mean` |
 | setup fix (new) | `n13_setup` source | `venv_n13` calls `python_headers()` before building the venv; `python_headers` installs `python3.12-dev` and asserts `Python.h`; `venv_olmes` has no `apt-get`; `run` calls `venv_n13` before `venv_olmes` |
 | manifests (changed) | `n13_s2smoke-08.json`, `n13_s2smoke-09.json` | both equal `n13_plan.manifest("s2smoke", nn, allowance_min=110)` |
+
+## R0 attempt 9 (`s2smoke-09`), 2026-11-06: the smoke ran; the RL smoke was cut by the hard kill
+
+Written by the eighth N13 executor. **The base smoke finished all 300 answers. The RL smoke finished 142 of 300 before the 110 min
+hard kill** (STATUS `exit=137`, 03:21:26Z). Files: `studies/next/n13/r0/s2smoke-09/` (cost and timeline: the operations note,
+§"Attempt 9 as run"). The smoke reading, C and the projection are in `studies/next/n13/JOURNAL.md` (2026-11-06 03:40Z).
+
+**A21 worked on the instance.**
+- Both smokes' `metrics.json` → `engine` read `env` `VLLM_USE_FLASHINFER_SAMPLER` "0" and `attention_backend` "FLASH_ATTN".
+- job.log: "FlashInfer top-p/top-k sampling disabled via VLLM_USE_FLASHINFER_SAMPLER=0" and "Using AttentionBackendEnum.FLASH_ATTN
+  backend" (`smoke_base/job_log_lines_1028-1102.txt`).
+- The sampler warmup passed, and the loop ran: 442 answers.
+
+**The attempt-8 setup fix worked.** `setup/metrics.json` → `venv_n13.python_include` is `/usr/include/python3.12`, and torch.compile
+finished in 26.55 s. The n13 venv's pip freeze equals attempt 8's line for line.
+
+**A22 and its addition worked on the instance.**
+- `steps.jsonl` is written per 10 steps: base 6,828 lines for 68,274 steps, RL 3,546 lines for 35,460 steps.
+- The base log recounts to its `throughput.json`. This is asserted twice, by `analysis.py` and by `n13_plan`.
+- The log's tokens equal the answers' tokens: 868,966 for the base. For RL, the log holds 642,298 tokens against the finished
+  answers' 563,105; the 79,193 difference is the cut answers'.
+- `engine.load_s` is in `metrics.json` before the first request: 76.8 s and 60.2 s.
+- `engine.max_num_seqs` is 128, as predicted from source; `max_num_batched_tokens` is 2,048 and `num_gpu_blocks` 12,817. vLLM logged
+  "GPU KV cache size: 87,790 tokens".
+- The per-class sums carry run_dt and ctx_dt, so r_sat, the saturated phase's mean running count and its mean context come from the
+  job itself.
+- The attempt-8 reconstruction (`n13_plan.sat_phase`) checked against this real log: mean running 14.51 against 14.27, mean context
+  5,379.8 against 5,512.8. Only 0.28 of its steps fall inside the block's logged running range: vLLM preempts (the waiting count rose
+  while no request was added), and the reconstruction does not see preemption.
+
+**The A22 prediction holds** (not refuted). The steps with 128 running are the opening ones:
+- RL: 304 of them, 14.3 s of 2,111.5 s (bound 0.5);
+- base: 315 of them, 15.0 s of 3,883.1 s;
+- r_full / r_sat: RL 2,715.6 / 304.2 = 8.93, base 2,687.0 / 236.6 = 11.36 (bound 1.5).
+- In the saturated phase the running count was 14.3 (base, mean context 5,513) and 18.1 (RL, mean context 3,731, over the cut run).
+  The prediction gave 20 to 50 for contexts of 1,000 to 3,000 tokens.
+
+**What the smoke found that the gate had not.**
+- The RL model writes no `Answer:` line. It ends in `\boxed{}`, which the registered fallback extracts (journal, (b)).
+- The base sometimes writes `**Answer:**`, which mode `answer_line` misses. Read answers 0 and 8 are right answers scored wrong for
+  this reason (journal, (c)).
+- 7 base answers are empty, and G-COMPLETE fails on them (`N13_SPEC.md` A25, proposed).
+- The RL smoke was cut, and the projection needs a reading for that (A24).
+
+**Kept on S3, not banked** (each over 1 MB, or not needed):
+- `out/smoke_base/base/math500/generations.jsonl` (2,896,862 bytes, sha256 `4ab1220b…`);
+- `out/smoke_rl/rl/math500/generations.jsonl` (1,951,097 bytes, sha256 `a01c3965…`);
+- `out/smoke_base/steps.jsonl` (1,272,538 bytes, sha256 `84ad938d…`; banked gzipped as `smoke_base/steps.jsonl.gz`, which
+  decompresses to the same bytes);
+- `job.log` (sha256 `0cfe64f8…`; lines 1028–1102, 1491–1500 and 1760–1772 banked);
+- `heartbeat.jsonl`, `out/setup/problems.json`, `out/setup/prompt_ids.json`.
+
+The banked `lengths.json` (per smoke) and `read_answers.json` hold what the reading and the projection use.
+
+## Offline gate rerun, 2026-11-06, A23 and A24
+
+**`N13_DRYRUN_OK`, 103 of 103** (`studies/next/n13/offline_gate/rerun_a23/checks.json`, log `dryrun_log.txt`, 114 s;
+`--out $SP/n13_dry_a23b`, on the committed code). Two earlier runs also gave 103 of 103, neither banked: one before A24's `prefix`
+reading (`$SP/n13_dry_a23try`), and one before a docstring edit in `n13_plan.killed_smoke` (`$SP/n13_dry_a23`).
+
+| check | input | value |
+|---|---|---|
+| A23 (new) | planted cache: base `main` and `stage2-step47684` under one `models--allenai--Olmo-3-1025-7B` folder, 5 files each, 2 shared blobs (8 blobs), `refs/main` and `refs/stage2-step47684`, and the RL repo | `delete_snapshot` on stage 2: main's 5 files read their bytes, stage 2's snapshot, refs entry and 3 shard blobs are gone, 5 blobs stay, the RL repo is whole, `huggingface_hub.scan_cache_dir` lists main only; `run` calls `delete_snapshot(sn["stage2"])` (`rerun_a23/A23_cache.json`) |
+| A23 wrong input (new) | the old code path on a fresh copy of the same cache | base `main` is removed |
+| A24 (new) | the sat24 log for both smokes; the RL smoke cut: 200 of 300 answers finished at 100 tokens over problems 0–219, 20 of them cut, no `throughput.json`, load 90 s | `prefix`: L 1,580.36, S3 380.95 min; `all`: L 5,528.0, S3 643.29 min; both at the base's rate 501.59 and tail 2.0 s, equal to the hand computation; `--killed` on an uncut smoke and the cut smoke without it exit non-zero (`rerun_a23/A24_killed.json`) |
+
+What the gate cannot show: the deletion on the instance's real cache (`/opt/hf-cache/hf/hub`). R1 records it in `metrics.json` →
+`stage2_deleted`, and S3's `base` step is the first reader of `main` after it.

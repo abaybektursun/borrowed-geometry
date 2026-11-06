@@ -8,7 +8,10 @@ A22 (N13_SPEC.md): the S3 and S4 projection from the smoke's engine-step logs (s
 laptop as
 
     python -m infra.pg.n13_plan --smoke-dir <dir with smoke_base/ and smoke_rl/> --cap C --spent <GPU-h> [--rate min]
-        [--out projection.json] [--manifest infra/aws_pg/steps/n13_s3gate-01.json]
+        [--killed rl [--killed-reading prefix|all]] [--out projection.json] [--manifest infra/aws_pg/steps/n13_s3gate-01.json]
+
+A24 (2026-11-06): --killed names a smoke cut by the hard kill (no throughput.json); its L comes from its finished answers over the
+admitted prefix with the cut answers at C, its rate and tail from the other smoke (killed_smoke).
 
 The rate is min(r_full, r_sat) (A22 addition, 2026-11-06); the S3 and S4 table is also given at r_full and at r_sat alone. It exits
 non-zero with a message when the rule's rate is undefined (no engine step in the class the rate needs) or when spent plus the S3
@@ -238,7 +241,36 @@ def launch_table(per: dict, cap: int, A: dict) -> dict:
             "s4_by_priority": by_p}
 
 
-def project_smoke(smokes: dict, cap: int, A: dict = ASSUME, rate: str = "min") -> dict:
+KILLED_READINGS = ("prefix", "all")
+
+
+def killed_smoke(rows: list, answers: list, n: int, load_s: float, cap: int, other: dict, reading: str = "prefix") -> dict:
+    """A24 (N13_SPEC.md; the head's brief of 2026-11-06): a smoke cut by the hard kill has no throughput.json. Its step log (flushed
+    per line) and its finished answers (generations.jsonl, finish order) are real; the rest did not finish. Requests are submitted in
+    problem order and the scheduler admits first-come first-served, so every problem up to the largest finished index was admitted.
+    reading "prefix" (the rule): L at C is the mean over that admitted prefix, each finished answer at min(n_generated, C) and each
+    prefix answer cut by the kill at C (it had not stopped, and C bounds it: an upper bound); the problems after the prefix are left
+    out. reading "all": every unfinished answer of the n at C, also those waiting at the kill (the brief's words read literally; an
+    upper bound that counts answers with few or no tokens at C). The rate and its tails are the other smoke's (flagged): the cut log has no
+    tail. The cut log's own rates are recorded beside (own_steps)."""
+    assert reading in KILLED_READINGS, reading
+    sr = step_rates(rows)
+    fin = sum(x["n_generated"] for x in answers)
+    assert len(answers) < n and sr["output_tokens"] >= fin, ("A24: not a cut smoke", len(answers), n, sr["output_tokens"], fin)
+    clip = sum(min(x["n_generated"], cap) for x in answers)
+    n_pre = max(x["problem_index"] for x in answers) + 1
+    u_pre, u = n_pre - len(answers), n - len(answers)
+    means = {"prefix": (clip + u_pre * cap) / n_pre, "all": (clip + u * cap) / n}
+    return {"steps": other["steps"], "mean_math": means[reading], "load_s": load_s, "sat_phase": {**{k: other["sat_phase"][k] for k in
+            ("sat_run_mean", "sat_ctx_mean")}, "from": "the other smoke (A24)"}, "sat_phase_reconstructed": None,
+            "killed": {"reading": reading, "n_submitted": n, "n_finished": len(answers), "n_unfinished": u, "prefix_n": n_pre,
+                       "prefix_unfinished": u_pre, "mean_at_cap": means, "finished_tokens": fin,
+                       "partial_tokens_of_unfinished": sr["output_tokens"] - fin,
+                       "prefix_mean_if_every_partial_token_is_in_the_prefix": (clip + sr["output_tokens"] - fin) / n_pre,
+                       "own_steps": sr}}
+
+
+def project_smoke(smokes: dict, cap: int, A: dict = ASSUME, rate: str = "min", killed_reading: str = "prefix") -> dict:
     """A22: the S3 and S4 projection from the two smokes. smokes = {"base": (throughput.json, steps rows, answers or None), "rl": ...}.
     Per smoke m: its rate (the rule: min(r_full, r_sat), A22 addition), L_m = its mean output tokens per MATH-500 answer at the cap C
     (each answer's n_generated clipped at C), F_m = load_s + the chosen rate's tail (seconds per engine load). The smoke with the larger
@@ -248,7 +280,9 @@ def project_smoke(smokes: dict, cap: int, A: dict = ASSUME, rate: str = "min") -
     assert rate in RATES, rate
     per = {}
     for m in ("base", "rl"):
-        tp, rows, answers = smokes[m]
+        tp, rows, answers = smokes[m][:3]
+        if tp is None:                                 # A24: cut by the hard kill; built from the other smoke below
+            continue
         sr = step_rates(rows)
         diff = {k: (v, sr[OLD_NAMES.get(k, k)]) for k, v in tp["steps"].items() if sr[OLD_NAMES.get(k, k)] != v}
         assert not diff, f"A22: the {m} steps log does not recount to its throughput.json: {diff}"
@@ -263,6 +297,10 @@ def project_smoke(smokes: dict, cap: int, A: dict = ASSUME, rate: str = "min") -
             sat = {"sat_run_mean": rec["sat_run_mean"], "sat_ctx_mean": rec["sat_ctx_mean"], "from": rec["method"]}
         per[m] = {"steps": sr, "mean_math": tp["mean_output_tokens_at"][str(cap)], "load_s": tp["load_s"], "sat_phase": sat,
                   "sat_phase_reconstructed": rec}
+    for m in ("base", "rl"):
+        if smokes[m][0] is None:
+            other = next(x for x in per if x != m)
+            per[m] = killed_smoke(smokes[m][1], smokes[m][2], smokes[m][3], smokes[m][4], cap, per[other], killed_reading)
     tables = {}
     for rt in RATES:
         picks = {m: pick(per[m]["steps"], rt) for m in per}
@@ -278,9 +316,13 @@ def project_smoke(smokes: dict, cap: int, A: dict = ASSUME, rate: str = "min") -
                               "tail_s": v["steps"]["tail_s"], "tail_sat_s": v["steps"]["tail_sat_s"], "full_s": v["steps"]["full_s"],
                               "sat_s": v["steps"]["sat_s"], "gen_s": v["steps"]["gen_s"], "mean_math": v["mean_math"], "load_s": v["load_s"],
                               **{k: v["sat_phase"][k] for k in ("sat_run_mean", "sat_ctx_mean")}, "sat_phase_from": v["sat_phase"]["from"],
-                              "sat_phase_reconstructed": v["sat_phase_reconstructed"]} for m, v in per.items()},
+                              "sat_phase_reconstructed": v["sat_phase_reconstructed"], "killed": v.get("killed")} for m, v in per.items()},
             "flags": ["mean_gsm is the spec's 940 (not measured)", "build_min is the spec's 5 min per built arm (not measured)",
-                      "setup_min 20 and r1_min 75 are the spec's (A14)"],
+                      "setup_min 20 and r1_min 75 are the spec's (A14)"]
+            + [f"A24: the {m} smoke was cut by the hard kill: its rate and tails are the other smoke's; its L is read '{v['killed']['reading']}' "
+               f"({v['killed']['prefix_unfinished'] if v['killed']['reading'] == 'prefix' else v['killed']['n_unfinished']} unfinished "
+               f"answers at C over {v['killed']['prefix_n'] if v['killed']['reading'] == 'prefix' else v['killed']['n_submitted']})"
+               for m, v in per.items() if v.get("killed")],
             **tables[rate], "by_rate": tables}
 
 
@@ -376,6 +418,10 @@ def main(argv=None):
     ap.add_argument("--rate", default="min", choices=RATES, help="the rule is min(r_full, r_sat) (A22 addition); the others are shown")
     ap.add_argument("--out", default=None)
     ap.add_argument("--manifest", default=None)
+    ap.add_argument("--killed", default=None, choices=("base", "rl"), help="A24: this smoke was cut by the hard kill (no throughput.json; "
+                    "lengths.json holds its finished answers and n_submitted; load_s from its metrics.json)")
+    ap.add_argument("--killed-reading", default="prefix", choices=KILLED_READINGS, help="A24: the cut smoke's L over its admitted prefix "
+                    "(the rule) or with every unfinished answer at C")
     a = ap.parse_args(argv)
     d = pathlib.Path(a.smoke_dir)
     smokes = {}
@@ -387,8 +433,13 @@ def main(argv=None):
             L = json.loads(ln.read_text())
             assert L["order"] == "finish", f"{ln}: the answers must be in finish order (generations.jsonl line order)"
             answers = L["answers"]
+        if m == a.killed:
+            assert not (so / "throughput.json").exists() and answers is not None, f"A24: {so} is not a cut smoke with lengths.json"
+            load_s = json.loads((so / m / "math500/metrics.json").read_text())["engine"]["load_s"]
+            smokes[m] = (None, read_jsonl(so / "steps.jsonl"), answers, L["n_submitted"], load_s)
+            continue
         smokes[m] = (json.loads((so / "throughput.json").read_text()), read_jsonl(so / "steps.jsonl"), answers)
-    pj = project_smoke(smokes, a.cap, rate=a.rate)
+    pj = project_smoke(smokes, a.cap, rate=a.rate, killed_reading=a.killed_reading)
     for t in [pj] + [v for v in pj["by_rate"].values() if v is not None]:
         left = CEILING_GPU_H - a.spent - t["s3_gpu_h"]
         t.update({"left_for_s4_gpu_h": left, "s3_fits": left >= 0,

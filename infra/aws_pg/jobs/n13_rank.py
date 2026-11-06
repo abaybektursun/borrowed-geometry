@@ -14,7 +14,8 @@ Order (metrics.json rewritten after every stage):
   5. PC-ART (N13_SPEC.md A2): the H_artifact rule on P+ (a synthetic one-step change of the base) must return SUPPORTED and on P-
      (P+ with 1% of neurons moved 8 bf16 steps) REFUTED; J_round and J_sp of the real change at all k (J_sp exploratory).
   6. The per-tensor sha256 of every arm of the roster (built in memory, not written) and G-HASH of zero and id.
-controls.json holds every gate with its failing input. Then stage2 is deleted from disk.
+controls.json holds every gate with its failing input. Then stage2 is deleted from disk: its snapshot, its refs entries and the blobs no
+other revision links to (delete_snapshot, A23; until A23 the whole models-- folder went, base main with it).
 Fail-loud: no try/except, no fallback.
 """
 from __future__ import annotations
@@ -41,6 +42,44 @@ def dump(path, obj):
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(obj, indent=1))
     os.replace(tmp, path)
+
+
+def links(d: pathlib.Path, blobs: pathlib.Path) -> dict:
+    """The snapshot's files that are symlinks, each with the blob it resolves to (asserted inside the repo's blobs/)."""
+    out = {}
+    for p in d.rglob("*"):
+        if p.is_symlink():
+            t = p.resolve()
+            assert t.parent == blobs, (f"A23: {p} links outside {blobs}", t)
+            out[p] = t
+    return out
+
+
+def delete_snapshot(snap) -> dict:
+    """A23 (N13_SPEC.md): remove one revision from the Hugging Face cache and nothing of another revision. The setup step's
+    snapshot_download lays a repo out as models--<org>--<name>/ with blobs/<hash> (the bytes), snapshots/<commit>/<file> (symlinks
+    ../../blobs/<hash>) and refs/<branch> (a commit; written only for a branch or tag, not for a commit revision). Base main and
+    stage2-step47684 are two snapshots of one repo folder, and files of equal content share a blob. Removed: snapshots/<commit>, the
+    refs entries that name the commit, and the blobs no other snapshot links to. Every other snapshot's links must still resolve."""
+    snap = pathlib.Path(snap)
+    repo, rev = snap.parents[1], snap.name
+    assert snap.parent.name == "snapshots" and repo.name.startswith("models--") and snap.is_dir(), f"A23: not a cache snapshot: {snap}"
+    blobs = (repo / "blobs").resolve()
+    others = [d for d in (repo / "snapshots").iterdir() if d.name != rev]
+    mine = set(links(snap, blobs).values())
+    kept = set().union(*[links(d, blobs).values() for d in others])
+    refs = [r for r in (repo / "refs").rglob("*") if r.is_file() and r.read_text().strip() == rev] if (repo / "refs").exists() else []
+    gone = sorted(mine - kept)
+    freed = sum(b.stat().st_size for b in gone)
+    shutil.rmtree(snap)
+    for r in refs:
+        r.unlink()
+    for b in gone:
+        b.unlink()
+    broken = [str(p) for d in others for p, t in links(d, blobs).items() if not t.exists()]
+    assert not broken, ("A23: a link of another revision no longer resolves", broken[:5])
+    return {"snapshot": str(snap), "refs_removed": [str(r) for r in refs], "blobs_removed": len(gone), "blobs_shared_kept": len(mine & kept),
+            "bytes_freed": freed, "other_snapshots": sorted(d.name for d in others), "amendment": "N13_SPEC.md A23"}
 
 
 def run(a) -> dict:
@@ -166,7 +205,7 @@ def run(a) -> dict:
                 "J_round": jr["J_round"], "J_round_per_redraw": jr["per_redraw"], "J_sp": j_sp}
     dump(out / "controls.json", controls)
     if a.delete_stage2:
-        shutil.rmtree(pathlib.Path(sn["stage2"]).parents[1])
+        m["stage2_deleted"] = delete_snapshot(sn["stage2"])
     m["status"] = "done"
     m["seconds"] = round(time.time() - t0, 1)
     w()

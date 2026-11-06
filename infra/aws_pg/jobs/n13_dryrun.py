@@ -30,6 +30,10 @@ Prints one line per check and N13_DRYRUN_OK only when all hold. Writes every gat
   F. freeze_thresholds room true and false; verdict_n13 on planted banks: each hypothesis branch, each gate's failing input, the exit
      when a failing input does not fail.
   G. Manifests: parse with each module's own parser; each arm once; the committed s2smoke-08 manifest equals n13_plan's (A22).
+  A24: the projection command on a smoke cut by the hard kill (--killed): L over the admitted prefix with the cut answers at C (or,
+     --killed-reading all, every unfinished answer at C), the other smoke's rate.
+  A23: R1's stage-2 deletion on a planted Hugging Face cache with two revisions under one models-- folder: main stays whole; the old
+     code path (rmtree of the repo folder) is the registered wrong input and must remove main.
 Fail-loud: no try/except; a check that cannot run stops the dry run.
 """
 from __future__ import annotations
@@ -1031,6 +1035,51 @@ def a22_planted_checks(ev, root):
                ("sat_s", "sat_run_mean", "sat_ctx_mean")}} for b in rr})
 
 
+def a24_killed_checks(ev, root):
+    """A24: a smoke cut by the hard kill (no throughput.json; lengths.json holds its finished answers and n_submitted). Planted: the
+    head's sat24 log for both models; the rl smoke then loses its throughput.json and holds 200 finished answers of 100 tokens out of
+    300 submitted, at problems 0-219 except the 20 with index mod 11 = 5 (cut), load 90 s. With --killed rl (reading "prefix"): the
+    admitted prefix is problems 0-219, L at C = (200 x 100 + 20 x C) / 220; with --killed-reading all: L = (200 x 100 + 100 x C) / 300.
+    Either way the rate and tail are the base's (r_sat 501.59, 2.0 s), F = (90 + 2.0) / 60 min, and S3 is the hand computation.
+    Wrong inputs: --killed on the unchanged smoke (it has throughput.json) and the cut smoke without --killed both exit non-zero."""
+    d, ok_dir = root / "cut", root / "uncut"
+    steps = [(20, 0.04, 128, 128, 300, 128 * 200), (2000, 0.05, 24, 24, 200, 24 * 1500), (100, 0.02, 10, 10, 10, 10 * 3000)]
+    a22_plant(d, steps)
+    a22_plant(ok_dir, steps)
+    so = d / "smoke_rl"
+    (so / "throughput.json").unlink()
+    done = [i for i in range(220) if i % 11 != 5]
+    (so / "lengths.json").write_text(json.dumps({"order": "finish", "n_submitted": 300, "answers": [
+        {"problem_index": i, "n_generated": 100, "prompt_n_tokens": 50} for i in done]}))
+    (so / "rl/math500").mkdir(parents=True)
+    (so / "rl/math500/metrics.json").write_text(json.dumps({"engine": {"load_s": 90.0}}))
+
+    def cli(sd, extra, tag):
+        r = subprocess.run([sys.executable, "-m", "infra.pg.n13_plan", "--smoke-dir", str(sd), "--cap", "16384", "--spent", "4.843",
+                            "--out", str(sd / f"projection_{tag}.json"), *extra], capture_output=True, text=True)
+        return {"returncode": r.returncode, "last_stderr_line": r.stderr.strip().splitlines()[-1] if r.stderr.strip() else ""}
+    runs = {"prefix": cli(d, ["--killed", "rl"], "prefix"), "all": cli(d, ["--killed", "rl", "--killed-reading", "all"], "all"),
+            "wrong_uncut": cli(ok_dir, ["--killed", "rl"], "uncut"), "wrong_flagless": cli(d, [], "flagless")}
+    r = (20 * 128 + 2000 * 24) / (20 * 0.04 + 2000 * 0.05)
+    F = (90.0 + 2.0) / 60
+    want = {}
+    for tag, L in (("prefix", (200 * 100 + 20 * 16384) / 220), ("all", (200 * 100 + 100 * 16384) / 300)):
+        want[tag] = {"L": L, "s3_min": 20 + 75 + 4 * (F + (500 * L + 1319 * 940) / r / 60) + 2 * 5.0}
+    pj = {t: jl(d / f"projection_{t}.json") if runs[t]["returncode"] == 0 else {} for t in ("prefix", "all")}
+    save(ev, "A24_killed.json", {"runs": runs, "want": want, "r": r, "F_min": F, "projection": pj, "done": len(done)})
+    ok = all(runs[t]["returncode"] == 0 and abs(pj[t]["per_smoke"]["rl"]["mean_math"] - want[t]["L"]) < 1e-9
+             and abs(pj[t]["tok_s"] - r) < 1e-9 and pj[t]["sets_the_rate"] == "rl" and abs(pj[t]["assumptions"]["load_min"] - F) < 1e-9
+             and abs(pj[t]["s3_min"] - want[t]["s3_min"]) < 1e-6 and pj[t]["per_smoke"]["rl"]["killed"]["prefix_n"] == 220
+             and pj[t]["per_smoke"]["rl"]["killed"]["prefix_unfinished"] == 20 for t in ("prefix", "all"))
+    check("A24: a smoke cut by the hard kill (planted: 200 of 300 answers finished at 100 tokens over problems 0-219, 20 of them cut, "
+          "no throughput.json, load 90 s): --killed rl gives L over the admitted prefix (200 x 100 + 20 x 16,384) / 220 = 1,580.36 and "
+          "--killed-reading all gives (200 x 100 + 100 x 16,384) / 300 = 5,528.0; the rate and tail are the base's (r_sat 501.59, 2.0 s) "
+          "and S3 equals the hand computation for both; --killed on an uncut smoke and the cut smoke without --killed both exit non-zero",
+          ok and runs["wrong_uncut"]["returncode"] != 0 and runs["wrong_flagless"]["returncode"] != 0,
+          {t: {"L": pj[t].get("per_smoke", {}).get("rl", {}).get("mean_math"), "s3_min": pj[t].get("s3_min"), "want": want[t]}
+           for t in ("prefix", "all")})
+
+
 def headers_checks(ev):
     """s2smoke-08: the n13 engine's torch.compile builds Triton's CUDA driver stub with gcc and needs Python.h; the install lived in the
     olmes stage only. Source check (apt-get cannot run here): venv_n13 installs and asserts the headers before it builds the venv, and
@@ -1046,6 +1095,81 @@ def headers_checks(ev):
     check("s2smoke-08 job-file fix: venv_n13 installs python3.12-dev and asserts Python.h before building the n13 venv (the engine's "
           "torch.compile needs it); setup runs venv_n13 before venv_olmes, which only asserts it now", all(v for k, v in rec.items()
                                                                                                               if k != "failing_input"), rec)
+
+
+def plant_cache(hub: pathlib.Path) -> dict:
+    """A23: a Hugging Face cache as the setup step's snapshot_download lays it out (relative symlinks snapshots/<commit>/<file> ->
+    ../../blobs/<hash>; refs/<branch> holds a commit): two revisions of allenai/Olmo-3-1025-7B, base main and stage2-step47684, that
+    share the blobs of config.json and tokenizer.json and differ in the three shards, and one revision of the RL repo."""
+    revs = {"base": SU.MODELS["base"], "stage2": SU.MODELS["stage2"], "rl": SU.MODELS["rl"]}
+    files = {}
+    for k, (repo_id, rev) in revs.items():
+        repo = hub / ("models--" + repo_id.replace("/", "--"))
+        fs = {f"model-0000{i}-of-00003.safetensors": f"{k} shard {i}".encode() for i in (1, 2, 3)}
+        fs |= {"config.json": f"config of {repo_id}".encode(), "tokenizer.json": f"tokenizer of {repo_id}".encode()}
+        for name, data in fs.items():
+            b = repo / "blobs" / hashlib.sha256(data).hexdigest()
+            b.parent.mkdir(parents=True, exist_ok=True)
+            b.write_bytes(data)
+            ln = repo / "snapshots" / rev / name
+            ln.parent.mkdir(parents=True, exist_ok=True)
+            os.symlink(os.path.relpath(b, ln.parent), ln)
+        files[k] = {"snap": repo / "snapshots" / rev, "files": fs}
+    refs = hub / "models--allenai--Olmo-3-1025-7B" / "refs"
+    refs.mkdir()
+    (refs / "main").write_text(SU.MODELS["base"][1])
+    (refs / "stage2-step47684").write_text(SU.MODELS["stage2"][1])
+    return files
+
+
+def cache_state(hub: pathlib.Path, files: dict) -> dict:
+    """Per planted revision: every file present and equal to its planted bytes; the refs entries; the blob count; the library's own
+    reading of the cache (huggingface_hub.scan_cache_dir) as revisions per repo."""
+    from huggingface_hub import scan_cache_dir
+    repo = hub / "models--allenai--Olmo-3-1025-7B"
+    intact = {k: v["snap"].is_dir() and all((v["snap"] / n).exists() and (v["snap"] / n).read_bytes() == d for n, d in v["files"].items())
+              for k, v in files.items()}
+    scan = {r.repo_id: sorted(x.commit_hash for x in r.revisions) for r in scan_cache_dir(hub).repos} if any(hub.iterdir()) else {}
+    return {"intact": intact, "stage2_snapshot_exists": files["stage2"]["snap"].exists(),
+            "refs": sorted(r.name for r in (repo / "refs").iterdir()) if (repo / "refs").exists() else None,
+            "base_repo_blobs": len(list((repo / "blobs").iterdir())) if (repo / "blobs").exists() else 0, "scan_cache_dir": scan}
+
+
+def a23_cache_checks(ev, root):
+    """A23: R1's --delete-stage2 removed the whole models--allenai--Olmo-3-1025-7B folder (shutil.rmtree of the stage-2 snapshot's
+    parents[1]), base main with it, which the S3 steps base, zero and id read afterwards. The offline gate ran R1 with
+    delete_stage2=False on stand-in snapshots in separate folders, so it never ran the deletion. Planted: two revisions under one
+    models-- folder (plant_cache). n13_rank.delete_snapshot must leave base main and the RL repo whole and remove stage 2's snapshot,
+    its refs entry and its three shard blobs, keeping the two blobs it shares with main. The registered wrong input, the old code path
+    on a fresh copy, must remove main."""
+    import inspect
+    hub = root / "hub_fixed" / "hub"
+    hub.mkdir(parents=True)
+    files = plant_cache(hub)
+    before = cache_state(hub, files)
+    rec = R.delete_snapshot(files["stage2"]["snap"])
+    after = cache_state(hub, files)
+    hub_old = root / "hub_old" / "hub"
+    hub_old.mkdir(parents=True)
+    files_old = plant_cache(hub_old)
+    shutil.rmtree(pathlib.Path(files_old["stage2"]["snap"]).parents[1])          # the code before A23 (n13_rank.py line 169 at 7fb507bd3)
+    old = cache_state(hub_old, files_old)
+    src = inspect.getsource(R.run)
+    out = {"before": before, "delete_snapshot": rec, "after": after, "old_code_path": old,
+           "run_calls_delete_snapshot": 'delete_snapshot(sn["stage2"])' in src and "parents[1]" not in src}
+    save(ev, "A23_cache.json", out)
+    b1, b2 = SU.MODELS["base"][1], SU.MODELS["stage2"][1]
+    ok_before = before["intact"] == {"base": True, "stage2": True, "rl": True} and before["base_repo_blobs"] == 8 \
+        and before["scan_cache_dir"]["allenai/Olmo-3-1025-7B"] == sorted([b1, b2])
+    ok_fixed = after["intact"] == {"base": True, "stage2": False, "rl": True} and not after["stage2_snapshot_exists"] \
+        and after["refs"] == ["main"] and after["base_repo_blobs"] == 5 and rec["blobs_removed"] == 3 and rec["blobs_shared_kept"] == 2 \
+        and after["scan_cache_dir"] == {"allenai/Olmo-3-1025-7B": [b1], "allenai/Olmo-3.1-7B-RL-Zero-Math": [SU.MODELS["rl"][1]]}
+    check("A23: on a planted cache with base main and stage2-step47684 under one models-- folder (sharing 2 of 5 blobs), "
+          "n13_rank.delete_snapshot removes stage 2's snapshot, its refs entry and its 3 shard blobs, and leaves base main (5 files, "
+          "same bytes) and the RL repo whole; huggingface_hub.scan_cache_dir then lists main only; R1's run calls it",
+          ok_before and ok_fixed and out["run_calls_delete_snapshot"], {"after": after, "removed": rec["blobs_removed"]})
+    check("A23 registered wrong input: the old code path (rmtree of the stage-2 snapshot's parents[1]) on the same planted cache removes "
+          "base main", old["intact"]["base"] is False and old["intact"]["rl"] is True, old["intact"])
 
 
 def e2e(ev, root, a, snap, cfg, planted, total):
@@ -1165,6 +1289,7 @@ def e2e(ev, root, a, snap, cfg, planted, total):
     shim_checks(ev)
     engine_env_checks(ev)
     headers_checks(ev)
+    a23_cache_checks(ev, root / "a23")
     # R1
     C, sets = rank_checks(ev, out / "r1_rank", out / "setup", cfg, snap, planted, total)
     block_profile_checks(ev, out / "r1_rank", cfg, snap)
@@ -1183,6 +1308,7 @@ def e2e(ev, root, a, snap, cfg, planted, total):
         {"output_tokens_per_s", "seconds_per_problem", "histogram_counts", "host_peak_rss_kb", "free_disk_gb"} <= set(t) for t in tp))
     a22_smoke_checks(ev, smoke_root, tp)
     a22_planted_checks(ev, root / "a22")
+    a24_killed_checks(ev, root / "a24")
     for r in P.roster():
         arm = r["arm"]
         bench = "math500,gsm8k" if r["gsm8k"] else "math500"

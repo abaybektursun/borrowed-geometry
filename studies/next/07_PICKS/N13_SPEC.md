@@ -1157,6 +1157,9 @@ row below. The code of A2, A4, A10 and A18 is in; the offline gate was rerun aft
 | A20 | the per-block relative weight change ‖θ_RL − θ_base‖ / ‖θ_base‖ (attention and MLP per block, embedding, head), after Fel et al. 2026 (`studies/next/12_SHAPING_NOTE.md` §4 item 2) | §9.4 S2 step 3 (R1 outputs) | add, informational: no rule reads it | decided by the head, 2026-11-05 | in code: `n13_arms.weight_stats`, `n13_arms.block_profile`, `n13_rank.run` (`block_profile` in metrics.json and sets.json), `n13_dryrun.block_profile_checks` |
 | A21 | the n13 engine (vLLM 0.32.0) stops at start-up: its sampler warmup JIT-compiles FlashInfer's sampling module and the AMI has no `nvcc` (found at the smoke of R0 attempt 7) | §2.3, §9.2 | amend: `VLLM_USE_FLASHINFER_SAMPLER=0` in the engine's environment; `attention_backend` pinned to FLASH_ATTN (vLLM's default on SM 8.9); no change to any n13 draw | directed by the head, 2026-11-05 (00:26Z on 2026-11-06) | in code: `n13_gen.ENGINE_ENV`, `n13_gen.ATTENTION_BACKEND`, `n13_gen.child_env`, `n13_gen.VllmEngine`, `n13_dryrun.engine_env_checks`; attempt 8 manifest `n13_plan.manifest("s2smoke")` |
 | A22 | a smoke of 20 requests measures a latency-bound rate: the engine runs far below its concurrency limit and waits for its longest answer, while a gate arm sends 1,819 requests at once (found by the sixth executor before attempt 8) | §9.4 S2 step 4, §9.7 | amend: the smoke runs MATH-500 problems 0:300 per model; an engine-step log; `throughput.json` gains r_full, r_all, tail_s, load_s, lengths and the cap count; the S3 and S4 projection uses r_full, the measured MATH-500 length and load_s + tail_s per engine load | directed by the head, 2026-11-05 18:50 CST | in code: `n13_gen.StepLog`, `n13_gen.VllmEngine.step`, `n13_gen.throughput`, `n13_plan.step_rates`, `n13_plan.project_smoke`, `n13_plan.main`, `n13_plan.arm_load`, `n13_plan.SMOKE_PROBLEMS_A22`, `n13_plan.CONC_FULL`, `n13_dryrun.a22_*`; attempt 8 manifest `n13_plan.manifest("s2smoke", 8, allowance_min=110)` |
+| A23 | R1's `--delete-stage2` removed the whole `models--allenai--Olmo-3-1025-7B` cache folder, base `main` with it, before the S3 arms `base`, `zero` and `id` read it (found by the Vast-lane agent, 2026-11-06) | §9.4 S2 step 3; A14 | amend (job-file fix): delete only the stage-2 snapshot, its refs entries and the blobs no other revision links to | directed by the head, 2026-11-06 | in code: `n13_rank.delete_snapshot`, `n13_rank.links`, `n13_rank.run` (`stage2_deleted` in metrics.json), `n13_dryrun.plant_cache`, `n13_dryrun.cache_state`, `n13_dryrun.a23_cache_checks` |
+| A24 | the projection needs a `throughput.json` per smoke, and attempt 9's RL smoke was cut by the hard kill (142 of 300 answers) | §9.7; A22 item 4 | amend: `--killed`: the other smoke's rate and tail (flagged); L over the admitted prefix with the cut answers at C (reading `prefix`), or every unfinished answer at C (`all`) | directed by the head, 2026-11-06; the `prefix` reading waits for the head | in code: `n13_plan.killed_smoke`, `n13_plan.KILLED_READINGS`, `n13_plan.project_smoke`, `n13_plan.main`, `n13_dryrun.a24_killed_checks` |
+| A25 | G-COMPLETE's "no empty text" fails on the base's real output (7 of 300 smoke answers are the stop token alone) | §6.1 line 616; §6.3 line 686 | proposed: the emptiness condition becomes n_generated ≥ 1 | waits for the head | not in code |
 
 ### A1. The grading rule (§2.4 item 3, lines 337–339). Amend.
 
@@ -2050,3 +2053,103 @@ makes S3 and S4 look cheaper than they are.
 6. **Attempt 8 gave no smoke data** (`s2smoke-08`: the engine stopped in torch.compile for want of `Python.h`; `N13_OFFLINE_GATE.md`
    §"R0 attempt 8"). So items 1 and 2 are in code and checked offline, but r_sat, the saturated phase's means and the table under both
    rates have not been computed on a real log. The prediction above is not yet tested.
+
+### A23. R1's stage-2 deletion removed base `main` (§9.4 S2 step 3; A14; found before S3). Amend (job-file fix). **Head.**
+
+Found on 2026-11-06 by the agent on the Vast lane and passed on by the head (brief to the eighth N13 executor). Written by the eighth N13
+executor. No gate, threshold, prompt, sampling field or cap changes.
+
+**The defect.** `infra/aws_pg/jobs/n13_rank.py` line 169 at `7fb507bd3` ran `shutil.rmtree(pathlib.Path(sn["stage2"]).parents[1])`
+under `--delete-stage2`. The setup step downloads with `snapshot_download`, which lays a repo out as
+`models--<org>--<name>/{blobs/<hash>, snapshots/<commit>/<file> -> ../../blobs/<hash>, refs/<branch>}`. Attempt 9's setup recorded
+`/opt/hf-cache/hf/hub/models--allenai--Olmo-3-1025-7B/snapshots/a81bae42…` for base `main`
+(`studies/next/n13/r0/s2smoke-09/setup/setup.json`). Stage 2 (`c3c800dc…`) is a second snapshot of the same repo, so `parents[1]` of
+its snapshot is the shared `models--allenai--Olmo-3-1025-7B` folder. The line removed base `main` with it. In the S3 manifest R1 runs
+before `base`, `zero` and `id` (A14), and all three read base `main`. S3 would have failed at its first gate arm, after setup and R1
+(about 95 min).
+
+**The offline gate's miss.** The dry run ran R1 with `delete_stage2=False`, on stand-in snapshots in three separate folders
+(`n13_dryrun.rank_checks`). So it never ran the deletion, and its layout could not show a shared repo folder. The line came in with
+the offline gate's first commit (`017d3c88b`).
+
+**Amendment (code).**
+
+1. `n13_rank.delete_snapshot(snap)` removes one revision and nothing of another: `snapshots/<commit>`, the `refs` entries that name the
+   commit, and the blobs that no other snapshot of the repo links to. Blobs shared with another revision stay (`config.json` and
+   `tokenizer.json` can have equal content in base `main` and stage 2). It asserts the snapshot path has the cache layout, that every
+   link resolves into the repo's `blobs/`, and that every other snapshot's links still resolve afterwards. `snapshot_download` writes a
+   `refs` entry only for a branch or tag (`huggingface_hub.file_download._cache_commit_hash_for_specific_revision`), and the setup step
+   passes commits, so on the instance the refs list is expected empty.
+2. `run` calls `delete_snapshot(sn["stage2"])` and records its result in `metrics.json` → `stage2_deleted` (refs removed, blobs
+   removed and kept, bytes freed).
+
+**Registered wrong input and the check** (`n13_dryrun.a23_cache_checks`; `studies/next/n13/offline_gate/rerun_a23/A23_cache.json`).
+A planted cache with relative symlinks as `snapshot_download` makes them: base `main` and stage 2 under one
+`models--allenai--Olmo-3-1025-7B` folder, 5 files each, sharing 2 of their blobs (8 blobs in all), `refs/main` and
+`refs/stage2-step47684`, and the RL repo beside it. After `delete_snapshot` on stage 2: base `main`'s 5 files read their planted bytes,
+stage 2's snapshot, its refs entry and its 3 shard blobs are gone, the 2 shared blobs stay (5 blobs), the RL repo is whole, and
+`huggingface_hub.scan_cache_dir` lists `main` only. The old code path on a fresh copy of the same cache removes base `main`. The check
+also reads `run`'s source: it calls `delete_snapshot(sn["stage2"])` and has no `parents[1]`.
+
+**Offline gate after A23 and A24:** `N13_DRYRUN_OK`, 103 of 103 (100 before; 2 new for A23, 1 new for A24),
+`studies/next/n13/offline_gate/rerun_a23/checks.json`.
+
+### A24. The projection from a smoke cut by the hard kill (§9.7; A22 item 4; found at attempt 9). Amend. **Head.**
+
+Directed by the head on 2026-11-06 (brief to the eighth N13 executor, task 4: the rate from the base smoke when the RL smoke has no
+`throughput.json`, flagged; the RL lengths with the cut answers at C). Written by the eighth N13 executor, who adds one reading for the
+head's decision (item 3). No gate, threshold, prompt, sampling field or cap changes.
+
+**Found at attempt 9** (`studies/next/n13/r0/s2smoke-09/`). The 110 min hard kill cut `smoke_rl` (STATUS `exit=137`, 03:21:26Z)
+after 2,111.5 s of generation. 142 of 300 answers had finished; there is no `throughput.json`. A22 item 4 needs one per smoke.
+Requests go in in problem order and the scheduler is first-come first-served, so every problem up to the largest finished index (161)
+was admitted. Of the 158 unfinished answers, 20 lie in problems 0–161: 14 running and 6 waiting at the kill (vLLM's own log line
+at 03:21:21Z: "Running: 14 reqs, Waiting: 144 reqs"; `smoke_rl/job_log_lines_1760-1772.txt`). The other 138 are problems 162–299,
+all waiting at the kill. The step log counts 79,193 output tokens for all 158 together (log tokens 642,298 minus the finished
+answers' 563,105; `smoke_analysis.json`).
+
+**Amendment (code, `infra/pg/n13_plan.py`).**
+
+1. `--killed rl` names a smoke cut by the kill. It must have no `throughput.json` and a `lengths.json` with its finished answers and
+   `n_submitted`. Its `load_s` is read from its `metrics.json` → `engine.load_s`.
+2. Its rate and tail are the other smoke's (flagged in `flags`). The cut log has no tail. Its own rates over the cut log are recorded
+   beside (`killed.own_steps`).
+3. Its L at C (`killed_smoke`), in two readings:
+   - `prefix` (the default, proposed as the rule): the mean over the admitted prefix, problems 0 to the largest finished index. Each
+     finished answer counts at min(n_generated, C), each cut answer at C (it had not stopped, and C bounds it). The problems after the
+     prefix are left out. Attempt 9: (563,105 + 20 × 16,384) / 162 = 5,498.7, an upper bound. If every one of the 79,193 partial
+     tokens belongs to the 20 cut answers, the lower bound is 3,964.8.
+   - `all` (`--killed-reading all`; the brief's words read literally): every one of the 158 unfinished answers at C, over 300:
+     10,505.9. This counts 138 answers about which the run gives almost no information (they hold at most 79,193 tokens among all
+     158) as 16,384 tokens each.
+   The prefix is a fair sample of MATH-500 only if the problem order is unrelated to answer length. On the base smoke, which
+   finished all 300: mean 2,990.7 over problems 0–161, 2,786.0 over 162–299, 2,896.6 over all (`smoke_base/lengths.json`).
+4. The S3 projection at C = 16,384, 7.062 GPU-h spent (`projection.json`, `projection_all.json`):
+   - `prefix`: S3 21.11 GPU-h, allowance 1,647 min; it fits (7.062 + 21.11 ≤ 35). The command writes the S3 manifest.
+   - `all`: S3 32.87 GPU-h; 7.062 + 32.87 > 35, so the stop rule refuses and no manifest is written.
+
+**Registered wrong inputs and the planted check** (`n13_dryrun.a24_killed_checks`; `studies/next/n13/offline_gate/rerun_a23/A24_killed.json`).
+Both smokes carry the head's sat24 log. Then the RL smoke loses its `throughput.json` and holds 200 answers of 100 tokens, finished
+at problems 0–219 except the 20 with index mod 11 = 5, out of 300, with a load of 90 s. Results:
+- `prefix`: L = (20,000 + 20 × 16,384) / 220 = 1,580.36.
+- `all`: L = 5,528.0.
+- Both take the base's rate (501.59) and tail (2.0 s), and S3 equals the hand computation (380.95 and 643.29 min).
+- `--killed` on an uncut smoke exits non-zero, and so does the cut smoke without `--killed`.
+
+### A25. G-COMPLETE fails on the base's real output: empty answers (§6.1 G-COMPLETE, line 616; §6.3 line 686). Proposed. **Head.**
+
+Found by the eighth N13 executor at the attempt-9 smoke reading. **Not in code**: this changes a registered gate, so it waits for
+the head.
+
+**Found.** 7 of the base's 300 smoke answers are the stop token alone (n_new 0, n_generated 1, finish_reason `stop`; problems 67,
+113, 141, 165, 167, 178, 274; `smoke_base/lengths.json`). G-COMPLETE requires "no empty text"
+(`n13_score.g_complete`: `empty == 0`). It reads `pass: false` in the smoke's `metrics.json`. The RL smoke has no empty answer among
+its 142 finished ones. A gate arm on base (500 + 1,319 answers) will very likely have some. `verdict_n13.py` then returns
+CANCELLED(G-COMPLETE) (`GATES_PASS`). The registered response, "the arm is re-run under a new attempt", uses the same per-problem
+seeds. A rerun is expected to reproduce the empty answers, though this has not been checked across engine loads.
+
+**Proposed, the smallest change.** The emptiness condition reads "every answer holds at least one generated id (n_generated ≥ 1)". An
+answer that is the stop token alone is the model's output. It is extracted as mode `none`, scored wrong, and still counted in
+G-COMPLETE's `empty` field. The failing input is unchanged: a bank with one answer removed. A second failing input would be a record
+with n_generated 0.
+

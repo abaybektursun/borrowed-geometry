@@ -17,3 +17,76 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
 - 2026-11-06 01:18Z. Attempt 8 ended with no smoke data. A21 took effect (FlashInfer sampler off, FLASH_ATTN). The engine then
   stopped in torch.compile: Triton's C stub needs `Python.h`, and the headers were installed only in the olmes stage, which this
   launch skipped. Fix in `n13_setup` (headers in `venv_n13`). 0.256 GPU-h. Open: attempt 9 (prepared, not launched, for the head).
+- 2026-11-06 01:30Z. Attempt 9 (`results/next_n13/s2smoke-09`) launched by the head from commit `7fb507bd3`. Instance
+  `i-05bc3bb26bd3188fd` (g6e.2xlarge, us-east-1c). The manifest is `n13_s2smoke-09.json`, and the banked `steps.json` equals it byte
+  for byte. Open: the smoke, C, the projection.
+- 2026-11-06 02:45Z. `smoke_base` finished all 300 answers. Score 153 of 300 (0.51). Lengths: mean 2,896.6 output tokens, median
+  675.5 (n_new), 33 at the 16,384 cap. Rates: r_sat 236.6 tokens/s, r_full 2,687.0, r_all 223.8; mean running 14.3 at mean
+  context 5,513 in the saturated phase (`studies/next/n13/r0/s2smoke-09/smoke_base/throughput.json`).
+- 2026-11-06 03:21Z. The 110 min hard kill cut `smoke_rl` (STATUS `exit=137` at 03:21:26Z) after 2,111.5 s of generation. 142 of 300
+  answers had finished: 131 right (0.923 of the finished), 5 at the cap. Problems 0–161 were admitted; 20 of them were cut. Problems
+  162–299 were all waiting at the kill (`smoke_rl/lengths.json`, `smoke_analysis.json`). The finished answers are the shorter ones of
+  those admitted, so their mean (3,965.5) understates the RL length.
+- 2026-11-06 03:40Z. The author's prior (`N13_SPEC.md` §1.5), copied before S3 as §9.6 requires:
+  G (pair 1) 15 to 35 points; L (pair 1, 3.1) 80 to 92; share of MLP entries unchanged 0.4 to 0.9; H_artifact refuted (J ≥ 0.7)
+  probability 0.6; top_3% reaches H 0.6; top_1% reaches H 0.35; dare_3% reaches H and within δ of top_3% 0.5; dare_0.1% DAMAGED 0.7;
+  rndT within δ of top at k_rec 0.5; `mlp` reaches H 0.7; `attn` reaches H 0.3; pair 2 passes G-GATE on MATH-500 0.2.
+- 2026-11-06 03:40Z. **The smoke reading (§9.4).** I read 10 answers per model in full. For the base: problems 0–9. For RL: problems
+  0–8 and 11. RL's problems 0–9 were all scored right, so problem 9 was replaced by the lowest-index answer scored wrong.
+  The texts are banked in `studies/next/n13/r0/s2smoke-09/read_answers.json`.
+  For all 20, re-extracting and re-grading on the laptop (`n13_score.extract`, `grade`, math-verify 0.9.0) gives the recorded mode,
+  extracted string and score. The recorded prompt equals the §2.2 template with the problem.
+  - (a) **The input is what §2.2 says.** The job asserted the rendered bytes for all 300 prompts per model, and the prompt ids against
+    the setup step's (`metrics.json` → `template`: pass, n 300). The first id is not 100257 (no BOS).
+  - (b) **The output is not in the registered format for either model.** The registered format is a last line `Answer: …`.
+    - RL writes no `Answer:` line at all (0 of 142 finished). Every RL text starts with " line!", continuing the prompt's last
+      sentence, and ends in `\boxed{…}` (139 of 142). The registered fallback (§2.4 item 2, mode `boxed`) extracts it.
+    - The base: answer_line 97, boxed 102, none 101 of 300. The none count holds 33 cap hits and 7 empty answers (the stop token
+      alone; A25).
+    - Some base answers write `**Answer:** …`, which mode `answer_line` does not match: the line must begin with `Answer:`.
+  - (c) **The scored quantity is what the model produced in 18 of the 20 read answers.** The other 2 are base problems 0 and 8. Each
+    has a right final answer on a bold line, scored wrong in mode none:
+    - problem 0: `**Answer:** (3, π/2)`, gold `\left( 3, \frac{\pi}{2} \right)`;
+    - problem 8: `**Answer:** $3\sqrt{13}$`, gold `3\sqrt{13}`.
+    A loose count on the laptop finds 29 base answers in mode none (neither cap hits nor empty) with an answer-like line, and 24 of
+    them would grade right. The regex is not registered, so this decides nothing. It is §8 threat 5 (format against mathematics), and
+    it lowers the base's MATH-500 accuracy and so raises G. Not changed: the head's decision.
+    One grader miss outside the read set: RL problem 99, `\left( -\dfrac{1}{3}, \dfrac{2}{3}, \dfrac{5}{3} \right)` against gold
+    `\begin{pmatrix} -1/3 \\ 2/3 \\ 5/3 \end{pmatrix}`, scored wrong.
+  - Right and wrong, one each per model, as extraction against gold:
+    - base, right: problem 1, extracted `p - q` (mode boxed), gold `p - q`;
+    - base, wrong: problem 3, extracted `6` (boxed), gold `9`;
+    - RL, right: problem 7, extracted `90` (boxed), gold `90^\circ`;
+    - RL, wrong: problem 11, extracted `\frac{1}{9}` (boxed), gold `\frac{3}{56}`. The model takes a degree-7 polynomial with six
+      known roots to be a constant times their product, so it misses the linear factor.
+  - The other read answers:
+    - base: 2 `-1` against `\frac{14}{3}` (wrong; a made-up code output); 4 none against `\text{Evelyn}` (no final answer);
+      5 `42` = `42` (answer_line); 6 `27` = `27` (answer_line); 7 `90` against `90^\circ` (right, from "Final Answer: … \boxed{90}");
+      9 `16` against `4` (wrong);
+    - RL, all right: 0 `(3, \frac{\pi}{2})`; 1 `p - q`; 2 `\frac{14}{3}`; 3 `9`; 4 `Evelyn` against `\text{Evelyn}`; 5 `42`;
+      6 `27`; 8 `3\sqrt{13}`.
+- 2026-11-06 03:40Z. **C = 16,384**, by §2.3 as amended by A17, on the 20 registered RL answers (problems 0–19, A22 item 1). All 20
+  finished before the kill, so no answer the rule reads is cut. 4 of the 20 are longer than 8,192 tokens: problem 9 at 12,389,
+  problems 10 and 17 at the 16,384 cap, problem 18 at 8,946. The rule allows at most 1 for C = 8,192.
+  Over all 300 (recorded, decides nothing): at least 21 longer than 8,192 (the finished ones), at most 179 (with every unfinished
+  answer counted). Either way the count is above 15, the 1-in-20 rate.
+- 2026-11-06 03:40Z. **The A22 prediction holds** (not refuted). The steps with 128 running are the opening ones:
+  - RL: 304 steps, 14.3 s of 2,111.5 s (0.0068, against the refutation bound of 0.5); the last of them ended 21.8 s into the run.
+  - Base: 315 steps, 15.0 s of 3,883.1 s (0.0039).
+  - r_full / r_sat: 8.93 (RL) and 11.36 (base), against the bound of 1.5.
+  - Saturated phase: 14.3 running at mean context 5,513 (base) and 18.1 at 3,731 (RL, over the cut run). The prediction said 20 to
+    50 running, for contexts of 1,000 to 3,000 tokens. The measured contexts were larger.
+  So r_full overstates the sustained rate by 9 to 11 times, and the rule's rate is r_sat.
+- 2026-11-06 03:40Z. **The projection** (`python -m infra.pg.n13_plan`, A24; `studies/next/n13/r0/s2smoke-09/projection.json`):
+  - The rate is the base's r_sat, 236.6 tokens/s. The RL smoke has no `throughput.json`, so its rate comes from the base (flagged).
+    Its own cut log gives r_sat 304.2 at mean context 3,731.
+  - L at C = 16,384 is 5,498.7 for RL (the admitted prefix, the 20 cut answers at C; lower bound 3,964.8) and 2,896.6 for the base.
+  - S3: 21.11 GPU-h (17.51 at the lower bound, an estimate). With 7.062 GPU-h spent, 6.83 are left for S4.
+  - S4 P1 alone costs 20.36 GPU-h, so the park order cuts at P1.
+  - With the brief's words read literally (every unfinished answer at C, L 10,505.9), S3 is 32.87 GPU-h. 7.062 + 32.87 > 35, so the
+    stop rule refuses.
+  - The decode rate here is bound by KV-cache reads, at 14 to 18 sequences at once.
+- 2026-11-06 03:40Z. A23: R1's stage-2 deletion would have removed base `main` before S3's `base`, `zero` and `id` (found by the
+  Vast-lane agent). Fixed, with a planted check; `N13_DRYRUN_OK` 103 of 103. A25 (G-COMPLETE and the base's empty answers) is
+  proposed and not in code. Open for the head: A24's reading, A25, the format finding of (c), and whether S3 runs when S4 cannot
+  reach its first tier under 35 GPU-h.
