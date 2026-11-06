@@ -4,7 +4,7 @@ The smallest weight patch that gives a language model a skill it lacks, written 
 
 | file | status |
 |---|---|
-| `SPEC.md` | live, DRAFT v2.3, not frozen. Start here |
+| `SPEC.md` | live, DRAFT v2.4, not frozen. Start here |
 | `IDEAS.md` | live idea list, newest on top |
 | `RESEARCH_methods.md` | method catalog; its first five rounds are adopted by `SPEC.md` §8 |
 | `RESEARCH_bolmo.md`, `RESEARCH_harness.md`, `RESEARCH_repair.md` | exact facts for the spec |

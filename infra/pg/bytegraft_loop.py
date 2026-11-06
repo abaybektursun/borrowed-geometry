@@ -34,7 +34,7 @@ EXIT_RESUMABLE = 75
 API_ROUND_SLEEP_S = 60      # between rounds of call_with_retry, while the outage window lasts
 
 # SPEC 9.5, version 1. The dry run compares this with the spec byte by byte. A new version gets a new name.
-GOAL_V1 = """You are a surgeon on a language model. Your goal: give model S a character skill it lacks.
+GOAL_V1 = """You are a surgeon on a language model. Your goal: give model S a text-editing skill it lacks: following a literal instruction to edit the words or letters of a text.
 Score: mean percent correct on 12 tasks, on fresh words, with your patch at or under {cap} stored numbers. Fewer numbers break ties.
 Model F has the skill: it scores {C_F} on these tasks, and S scores {C_S}.
 You start from patch P0 ({chain}, {C_P0}), already loaded. reset() returns to S. A patch applies to S alone.

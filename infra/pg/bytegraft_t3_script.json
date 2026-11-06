@@ -3,7 +3,7 @@
   "python": "import json\nt = score_dev(items=dev_items()[:48])['totals']\nprint(json.dumps({k: t[k] for k in ('C','n')}))"
  },
  {
-  "python": "# hyp: t3a\nimport numpy as np, torch\nr = rank_delta(\"norm\", k=4)\nprint(r[:2])\ns, f = state(\"S\"), state(\"F\")\nname = \"model.layers.15.mlp.down_proj.weight\"\nd = (f[name] - s[name]).flatten()\nidx = torch.topk(d.abs(), 2000).indices.numpy()\np = sparse_patch({name: (idx, f[name].flatten()[torch.as_tensor(idx)].numpy())}, tool=\"llm_written\")\nprint(save_patch(p, \"p1\"), size(p))\n"
+  "python": "# hyp: t3a\nimport numpy as np, torch\nr = rank_delta(\"norm\", k=4)\nprint(r[:2])\ns, f = state(\"S\"), state(\"F\")\nname = \"model.layers.15.mlp.down_proj.weight\"\nd = (f[name] - s[name]).flatten()\nidx = torch.topk(d.abs(), 2000).indices.numpy()\np = sparse_patch({name: (idx, f[name].flatten()[torch.as_tensor(idx)].numpy())})\nprint(save_patch(p, \"p1\"), size(p))\n"
  },
  {
   "check": "p1"

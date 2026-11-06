@@ -1,4 +1,4 @@
-# BYTEGRAFT — program spec (DRAFT v2.3, not frozen)
+# BYTEGRAFT — program spec (DRAFT v2.4, not frozen)
 
 **The goal.** Find the smallest weight patch that gives a language model a skill it lacks, written by an LLM surgeon working with every tool we have. First
 skill: Bolmo's character understanding, CUTE, a published gap of 31 points between `Bolmo-1B-Stage1` and `Bolmo-1B`. Then carry that patch into a token decoder,
@@ -38,7 +38,7 @@ Instruments stay strict for the same reason. A broken scorer would teach us some
 
 | item | value |
 |---|---|
-| status | DRAFT v2.3. Benchmark and confirmation rules are pre-registered once frozen. Rounds are exploration, labelled so |
+| status | DRAFT v2.4. Benchmark and confirmation rules are pre-registered once frozen. Rounds are exploration, labelled so |
 | freezes, none made | `bytegraft-freeze-1`: formulas, before any candidate reads `check`, with the sha256 of `RESEARCH_methods.md`. `bytegraft-freeze-2`, after round 1, filled mechanically: S50, T, k, `check` size, η's first value and the KL line. KL line: the smallest KL(S ‖ θ) on D_o among round 1 entries whose mean retained score falls more than 3 points below S. If none does, KL(S ‖ F) on D_o. `bytegraft-nonllm-<season>`: non-LLM recipes, before the season's first editor turn |
 | worktree | `/Users/abaybektursun/projects/interp_research-bytegraft`, branch `research/bytegraft`, from `cd031af32` |
 | parents | `FRAME.md`, `IDEAS.md`, `LIT_bytes.md`, `LIT_surgery.md`, `BRAINSTORM_design.md`, `BRAINSTORM_attack.md`, `RESEARCH_bolmo.md`, `RESEARCH_harness.md`, `RESEARCH_repair.md`, `RESEARCH_methods.md`, `review_2026-11-05_critic_v1.md`, `review_2026-11-05_verify_v1.md`, `review_2026-11-05_critic_v2.md`, `review_2026-11-05_verify_v2.md`, `review_2026-11-05_closure_v2_1.md`, `review_2026-11-05_common_sense.md`, `NOTES_core.md`, `NOTES_harness.md`, `ENGINEERING.md` |
@@ -78,6 +78,8 @@ Bolmo, H-Net and CUTE have no prior measurement in this repo. `allenai/OLMo-2-04
 
 ## 2. Goal and win ladder
 
+**First look, 2026-11-06, exploratory, 60 published items per task (`results/look_1/`, `JOURNAL.md`).** The instruments reproduce published scores: `ffold` S 26.1, F 57.9 against 26.2, 57.2. The gain is mostly a text-editing skill. By `decode`, word tasks read S 18.7, F 77.7, O 18.3, and character tasks read S 29.3, F 38.8, O 26.0. S and O copy the sentence, and F performs the edit. It is a procedure: F spells words just outside its training list as well as words just inside, 68.0 and 68.0. Word edits need no bytes, and S's body equals O's by hash, so W2 looks far more reachable than this spec first assumed.
+
 ### 2.1 Win ladder
 
 | step | win | how it is read |
@@ -88,11 +90,11 @@ Bolmo, H-Net and CUTE have no prior measurement in this repo. `allenai/OLMo-2-04
 | W3 | The method works on a second skill, IFEval | §11.2 |
 | W4 | H-Net's dynamic boundaries enter through the same route | §11.3 |
 
-Along the way every step of the frontier is a result: the smallest patch known for a character skill, what coherence adds, and where the skill lives. A headline says "skill" only with the `SKILL` stamp of §10.
+Along the way every step of the frontier is a result: the smallest patch known for this skill, what coherence adds, and where the skill lives. A headline says "skill" only with the `SKILL` stamp of §10.
 
 ### 2.2 What is new, and what is known
 
-Searches found no patch of this kind for a character skill, no benchmark for the smallest edit that adds a skill, and no LLM edit with weight access that moves a skill between models. Finding none in searches is not proof. These are the closest works.
+Searches found no patch of this kind for a text-editing or character skill, no benchmark for the smallest edit that adds a skill, and no LLM edit with weight access that moves a skill between models. Finding none in searches is not proof. These are the closest works.
 
 | work | what it shows | what we take from it |
 |---|---|---|
@@ -537,7 +539,7 @@ Usage rows go to `explain/responses/<run>.usage.jsonl`, `claude-opus-5-5` joins 
 ### 9.5 Goal text v1
 
 ```
-You are a surgeon on a language model. Your goal: give model S a character skill it lacks.
+You are a surgeon on a language model. Your goal: give model S a text-editing skill it lacks: following a literal instruction to edit the words or letters of a text.
 Score: mean percent correct on 12 tasks, on fresh words, with your patch at or under {cap} stored numbers. Fewer numbers break ties.
 Model F has the skill: it scores {C_F} on these tasks, and S scores {C_S}.
 You start from patch P0 ({chain}, {C_P0}), already loaded. reset() returns to S. A patch applies to S alone.

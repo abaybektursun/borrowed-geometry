@@ -21,7 +21,10 @@ dev = [x for x in items if idx(x) < 12]
 check = [x for x in items if idx(x) >= 12]
 probe = [x for x in dev if idx(x) < 3]
 I.write_set(out / "dev.jsonl", dev)
-I.write_set(out / "probe.jsonl", probe)
+stories = (src / "train_sentences.txt").read_text().split("\n")
+ordinary = [{"id": f"smoke:ordinary:{i:04d}", "task": "ordinary", "word_or_sentence": "", "context": " ".join(stories[900 + 8 * i:908 + 8 * i]),
+             "gold": "", "word_rank": None, "stratum": "ordinary"} for i in range(8)]
+I.write_set(out / "probe.jsonl", probe + ordinary)
 I.write_set(out / "guard_proxy.jsonl", [x for x in dev if idx(x) < 2])
 I.write_set(out / "scorer" / "check_r0.jsonl", check)
 text = zstandard.ZstdDecompressor().stream_reader(io.BytesIO((src / "head.zst").read_bytes())).read(400000).decode("utf-8", "ignore")
