@@ -30,7 +30,7 @@ from infra.pg import bytegraft_score as Z
 
 SEED_PARAM = "/pg-lineage/bytegraft/season-seed"
 STORIES = 40_000            # stories read from TinyStories `train`; 4 seasons use 6,400 sentences (NOTES_core item 9)
-D_O_WINDOW = 2048           # bytes per D_o row, so one long page cannot fill a batch; EBFT used 1,024 tokens
+D_O_WINDOW = 512            # bytes per D_o row, so one long page cannot fill a batch. 8 rows of 2,048 would not fit beside the teachers on an L40S
 D_O_ROWS = 20_000
 BOLMO_MIX = "allenai/bolmo_mix"
 BOLMO_MIX_REV = "5ce37de09e1e755396e720eec16a8c7d3820e2ad"

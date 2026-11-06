@@ -3,6 +3,9 @@
 `grad_pass` is the only gradient path. In `eval()` the last S mod 16 positions run a forward-only kernel step with no autograd, and
 in `train()` the kernel asserts S % 64 == 0. So every gradient read pads right to a multiple of 64 and runs in `train()`.
 
+Gradients and teachers run under BF16 autocast, as Stage 2 trained: 20 KB/s against 8.7 KB/s in F32 on an L40S, with cosine 0.998 to the
+F32 gradient on the whole body (`results/bytegraft/smoke/rate/`). Weights stay F32, and every score reads F32.
+
 A batch of more than one row shifts patches unless all rows hold the same patch count (`RESEARCH_bolmo.md` Q5). Each row keeps its
 own parse on its real bytes, and pad positions take the extra boundaries that bring every row to the same count. Later patches
 cannot reach earlier ones, so the real bytes do not see them.
@@ -71,7 +74,8 @@ def pad_rows(model, rows: list) -> tuple:
 def forward(model, rows: list) -> tuple:
     """Logits on padded rows, in the model's current mode, plus the ids and mask they were run on."""
     ids, mask = pad_rows(model, rows)
-    return model(ids, boundary_mask=mask, use_cache=False).logits, ids, mask
+    with torch.autocast("cuda", dtype=torch.bfloat16, enabled=ids.is_cuda):
+        return model(ids, boundary_mask=mask, use_cache=False).logits, ids, mask
 
 
 def grad_pass(model, batch: dict, loss_fn, names=None) -> dict:

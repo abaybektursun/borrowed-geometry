@@ -243,8 +243,8 @@ def gradient(items: list, patch=None, names=None) -> dict:
     for item in items:
         row = _answer_row(item)
         for name, g in grad_pass({"rows": [row["ids"]]}, _answer_loss([row]), patch, names).items():
-            total[name] = total.get(name, 0) + g.detach().cpu() / len(items)
-    return total
+            total[name] = total.get(name, 0) + g.detach() / len(items)
+    return {name: g.cpu() for name, g in total.items()}
 
 
 # --- reads --------------------------------------------------------------------------------------------------
