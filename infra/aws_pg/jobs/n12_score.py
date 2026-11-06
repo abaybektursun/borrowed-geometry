@@ -19,12 +19,17 @@ Per point t, in the order n12.ORDER (T_14, T_15, T_13, ..., T_5):
   6. The gradient pass at pre roles (batch 1, every window holding a pre-role position): the summed next-token loss
      L of the window, autograd from the lowest needed layer's down-projection input; G = dL/dh and h at every exemplar
      position, and G averaged over the M_LM loss-matched positions of each exemplar (n12.loss_matched). The pull P,
-     P' (n12.pull) into the arrays.
+     P' (n12.pull) into the arrays. Amendment A1 (2026-11-06): this pass, and its I-GRAD re-run, runs under
+     grad_mode(): torch.use_deterministic_algorithms(True) and the sdpa math kernel only, with bf16 reductions;
+     CUBLAS_WORKSPACE_CONFIG is set to CUBLAS_CFG by main() before CUDA starts. Every other step keeps the harvest's
+     kernels. The peak memory of the pass is written per point (grad_max_mem_gb).
   7. Ablation at real pre roles (batches of 8 rows): per window of the unit, the carrier and its top N_ABL competitors
      zeroed (the neuron's down-projection input) at the unit's positions; one clean row per unit (G-ABL-ID: equal to
      the forward's loss of that window within ABL_ID_TOL; failing input: another window's loss).
   8. At T_13 (m2.IDENTITY_T): I-ID (the forward again, reversed; failing input: M2's birth-role vectors at T_14) and
-     I-GRAD (the gradient pass again, reversed; failing input: the neuron axis rolled).
+     I-GRAD (the gradient pass again, reversed; failing input: the neuron axis rolled). A1: I-GRAD also writes the
+     largest |dG| and |dS| between the passes to metrics.json, the count of changed units per half, and every unit
+     whose u_S or S ranks (carrier and competitors) differ to igrad_changed_<half>.jsonl (unit, half, both values).
 After the last point: one record per unit with pre and birth arrays (n12_<half>.jsonl, n12.unit_record) and the raw
 examples (samples/raw_examples_<half>.jsonl). out/n12/metrics.json is rewritten after every phase and never carries
 a rank, a hit or a label.
@@ -37,6 +42,7 @@ Fail-loud: no try/except, no fallback, no retry.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import pathlib
@@ -52,6 +58,28 @@ from infra.pg import m2, n12
 UNITS_SHA = "c223dfee261c3f6019ad46d08cccc23859143e6f59698aa0ef24de769f95508a"   # studies/next/n12/units.json
 M2_RANKS_SHA = {"freeze": "864fd0dd7cf84cebfcc99d0f1a166f67908ed4c9bcabc68e65c37156f9ad6000",
                 "test": "dc247ea35089dc0aead2777e55a6f43bd4faf9db3a9f9a58fc27a10e9406d0c5"}   # studies/next/m2/banks/score-06/m2/ranks_*.jsonl
+CUBLAS_CFG = ":4096:8"      # A1 (head's decision): in torch 2.12 it sets the cuBLAS workspace to 32 MiB (SPEC section 14)
+
+
+@contextlib.contextmanager
+def grad_mode():
+    """A1 (2026-11-06): the gradient pass with torch.use_deterministic_algorithms(True) and scaled-dot-product attention
+    on the math kernel only, its reductions kept in bf16 (allow_fp16_bf16_reduction_math_sdp): the math kernel's
+    default fp32 upcast saves 0.959 GB per layer at 2,049 tokens against 0.640 GB, a peak of about 46 GB of the L40S's
+    48 GB for a window whose lowest needed layer is 0 (SPEC section 14, A1). score-01's batch-1 backward on the L40S
+    was not bit-deterministic (I-GRAD: 4 of 98 u_S changed). The forward, G0, K0, G-M2V, G-EX, G-TOPK and the ablation
+    rows run outside it, on the harvest's kernels."""
+    import torch
+    from torch.nn.attention import SDPBackend, sdpa_kernel
+    assert os.environ.get("CUBLAS_WORKSPACE_CONFIG") == CUBLAS_CFG, "CUBLAS_WORKSPACE_CONFIG not set before CUDA started"
+    assert not torch.are_deterministic_algorithms_enabled(), "deterministic mode is on outside the gradient pass"
+    assert not torch.backends.cuda.fp16_bf16_reduction_math_sdp_allowed(), "bf16 math reduction on outside the pass"
+    torch.use_deterministic_algorithms(True)
+    torch.backends.cuda.allow_fp16_bf16_reduction_math_sdp(True)
+    with sdpa_kernel([SDPBackend.MATH]):
+        yield
+    torch.backends.cuda.allow_fp16_bf16_reduction_math_sdp(False)
+    torch.use_deterministic_algorithms(False)
 
 
 class Run(M.Run):
@@ -97,11 +125,17 @@ def forward_loss(model, tap, acts, tokens, need: dict, ws: list, reg: dict, devi
 def grad_capture(model, tower, tokens, need_g: dict, ws: list, excl: dict, reg: dict, device: str, into: dict) -> float:
     """Batch 1 per window: L = summed next-token loss; autograd from the lowest needed layer's down-projection input
     (a detached leaf; higher needed layers keep their grad). For each (layer, input index, position) of need_g[w]:
-    G and h at the exemplar, the mean G over its loss-matched positions, the losses."""
+    G and h at the exemplar, the mean G over its loss-matched positions, the losses. Runs under grad_mode() (A1)."""
     import torch
     import torch.nn.functional as F
     from infra.pg.neurons_harvest import forward
     t0 = time.time()
+    with grad_mode():
+        _grad_windows(model, tower, tokens, need_g, ws, excl, reg, device, into, torch, F, forward)
+    return time.time() - t0
+
+
+def _grad_windows(model, tower, tokens, need_g, ws, excl, reg, device, into, torch, F, forward):
     for w in ws:
         x, _ = M.windows_tensor(tokens, [w], reg["window"], reg["bos"], 1)
         x = x.to(device)
@@ -136,7 +170,6 @@ def grad_capture(model, tower, tokens, need_g: dict, ws: list, excl: dict, reg: 
                               "valid": bool(valid), "lm": lm, "ell": float(ell[idx]) if valid else None,
                               "dell": float(np.mean(np.abs(ell[lm] - ell[idx]))) if lm else None, "w": w}
         del logits, ce
-    return time.time() - t0
 
 
 def ablate(model, tower, tokens, rows: list, reg: dict, device: str) -> list:
@@ -210,6 +243,9 @@ def run(a, reg: dict, out: pathlib.Path):
     from infra.pg import neurons_corpus as NC
     from infra.pg import neurons_harvest as NH
     R = Run(out, a.budget_min * 60)
+    R.rec["grad_pass_settings"] = {"amendment": "A1", "CUBLAS_WORKSPACE_CONFIG": os.environ.get("CUBLAS_WORKSPACE_CONFIG"),
+                                   "use_deterministic_algorithms": True, "sdpa_backends": ["MATH"],
+                                   "allow_fp16_bf16_reduction_math_sdp": True}
     v = {"torch": torch.__version__, "transformers": transformers.__version__}
     R.gate("G_SAME", {"pass": v == reg["versions"], "versions": v, "registered": reg["versions"],
                       "failing_input": {"pass": {**v, "transformers": "0.0.0"} == reg["versions"]}})
@@ -365,8 +401,12 @@ def run(a, reg: dict, out: pathlib.Path):
         pre = [u for u, role in roles if role == "pre"]
         gc = {}
         if pre:
+            if a.device == "cuda":
+                torch.cuda.reset_peak_memory_stats()
             pt["grad_s"] = round(grad_capture(model, tower, corpus["tokens"], p["grad"], p["grad_windows"],
                                               pl["excl"], reg, a.device, gc), 1)
+            if a.device == "cuda":
+                pt["grad_max_mem_gb"] = round(torch.cuda.max_memory_allocated() / 1e9, 2)
             for u in pre:
                 st = files[u["layer"]][1]
                 pu = unit_pull(u, gc, st["q999"])
@@ -473,17 +513,32 @@ def run(a, reg: dict, out: pathlib.Path):
             k1 = sorted(gc)
             g1 = np.concatenate([gc[k]["G"] for k in k1])
             g2 = np.concatenate([gc2[k]["G"] for k in k1])
-            flips = 0
+            flips, dS, changed = 0, 0.0, {"freeze": [], "test": []}
             for u in pre:
                 st = files[u["layer"]][1]
                 p1, p2 = unit_pull(u, gc, st["q999"]), unit_pull(u, gc2, st["q999"])
                 c = comp[u["unit"]]
-                flips += int(n12.u_share(p1["P"] - p1["Pp"], c, u["carrier"]) !=
-                             n12.u_share(p2["P"] - p2["Pp"], c, u["carrier"]))
+                S1, S2 = p1["P"] - p1["Pp"], p2["P"] - p2["Pp"]
+                u1, u2 = n12.u_share(S1, c, u["carrier"]), n12.u_share(S2, c, u["carrier"])
+                q = [list(u["carrier"])] + [x for x in c if x != list(u["carrier"])]
+                v1, v2 = np.array([S1[x, y] for x, y in q]), np.array([S2[x, y] for x, y in q])
+                r1, r2 = n12.order_ranks(v1), n12.order_ranks(v2)
+                dS = max(dS, float(np.abs(v1 - v2).max()))
+                flips += int(u1 != u2)
+                if u1 != u2 or r1 != r2:
+                    changed[u["half"]].append({"unit": u["unit"], "half": u["half"], "kind": u["kind"],
+                                               "u_S": [u1, u2], "S_order": [r1, r2],
+                                               "poles": [m2.pole_id(u["layer"], x, y) for x, y in q]})
+            for h, rows in changed.items():
+                with open(out / "n12" / f"igrad_changed_{h}.jsonl", "w") as f:
+                    f.writelines(json.dumps(r) + "\n" for r in rows)
             rho = n12.spearman(g1, g2)
             rho_f = n12.spearman(g1, np.concatenate([np.roll(gc2[k]["G"], 1) for k in k1]))
             R.gate("I_GRAD", {"pass": bool(rho >= n12.IGRAD_RHO_MIN and flips == 0), "rho": rho,
                               "exact_share": float((g1 == g2).mean()), "u_S_flips": flips, "n": int(g1.size),
+                              "n_units": len(pre), "changed_units": {h: len(r) for h, r in changed.items()},
+                              "max_abs_dG": float(np.abs(g1 - g2).max()), "max_abs_G": float(np.abs(g1).max()),
+                              "max_abs_dS": dS,
                               "failing_input": {"what": "the neuron axis rolled by one", "rho": rho_f,
                                                 "pass": bool(rho_f >= n12.IGRAD_RHO_MIN)}})
         del model
@@ -570,6 +625,7 @@ def parser():
 
 def main(argv=None):
     a = parser().parse_args(argv)
+    os.environ["CUBLAS_WORKSPACE_CONFIG"] = CUBLAS_CFG          # A1: before CUDA starts
     out = pathlib.Path(a.out)
     (out / "n12").mkdir(parents=True, exist_ok=True)
     if a.registry is None:
@@ -582,6 +638,7 @@ def main(argv=None):
     assert reg["units_sha"] and reg["m2_ranks_sha"]["freeze"] and reg["m2_ranks_sha"]["test"], \
         "units.json and the M2 ranks files are not registered (freeze 1 sets them)"
     if a.device == "cuda":
+        assert not torch.cuda.is_initialized(), "CUDA started before CUBLAS_WORKSPACE_CONFIG was set"
         assert torch.cuda.is_available(), "no CUDA on this instance"
         a.device_name = torch.cuda.get_device_name(0)
     else:

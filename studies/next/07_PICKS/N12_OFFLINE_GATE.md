@@ -1,7 +1,8 @@
 # N12 offline gate (the record)
 
 **Answer.** The weight-free dry run printed `N12_DRYRUN_OK`: **94 checks, 0 failed**
-(`studies/next/n12/offline_gate/dryrun.log`; values in `dryrun_summary.json`). Every gate whose quantity the banks
+(`studies/next/n12/offline_gate/dryrun.log`; values in `dryrun_summary.json`). After amendment A1 (2026-11-06):
+**100 checks, 0 failed** (`dryrun_a1.log`, `dryrun_summary_a1.json`; section "Amendment A1" below). Every gate whose quantity the banks
 hold was evaluated on both sides at every point where it is applied, from the banked files, before any launch (the
 method of M2's amendment A5): 12 gate families, pass side passing and registered failing input failing at every
 point the bank covers (`offline_gate/gate_sides.json`, log `gate_sides.log`). Three gates have no bank at all, because
@@ -195,6 +196,44 @@ inputs (output `$SP/n12/dry_f1`): **`N12_DRYRUN_OK`, 94 checks, 0 failed**, wall
 equals the draft's run, and `dryrun_summary.json` is equal as JSON: no check reads a G-VAL value between 0.5 and
 0.7 (INSTR's zero ablation gives 0.990; the planted G-VAL failure gives 0.023 and 0.101). `dryrun.log` is the
 rerun's log.
+
+## Amendment A1 (2026-11-06): the deterministic backward
+
+score-01 stopped at I-GRAD at T_13 (Spearman 0.999642, 4 of 98 u_S changed; rule 0). `N12_SPEC.md` §14 holds the
+amendment, its sources and its cost.
+
+**The gap in this gate, named.** The dry run's backward runs on the CPU, where two passes are bit-identical. Its only
+planted second pass for I-GRAD was noisy (Spearman 0.696, 29 flips), far from the 0.9996 the L40S produced. No planted
+input had a nearly exact second pass, so the "no u_S change" clause was never shown to act on one, and nothing here
+could show whether the GPU backward is deterministic. The JOB section's "I-GRAD exact" says only that the code
+compares the right arrays.
+
+**Planted now, and the other A1 checks** (`infra/aws_pg/jobs/n12_dryrun.py`; 6 new checks, 100 in all):
+
+| section | check | result (`offline_gate/dryrun_a1.log`) |
+|---|---|---|
+| SCORE | `grad_mode` turns on deterministic algorithms and the bf16 math reduction and turns both off after; without `CUBLAS_WORKSPACE_CONFIG` it refuses (failing input) | pass; the refusal names the variable |
+| SCORE | `n12.u_resolution` on planted gaps: noise 0 counts exact ties only (1 of 2), noise 0.25 counts both; `order_ranks` | pass |
+| INSTR | the attention operations the gradient pass dispatches (tiny fp32 model): under `grad_mode` the math kernel's `_safe_softmax` and `_softmax_backward_data`, no fused kernel; with `grad_mode` replaced by a null context the fused `_scaled_dot_product_flash_attention_for_cpu` and its backward (failing input) | pass |
+| JOB | the tiny job records `grad_pass_settings` (`:4096:8`, deterministic, MATH); I-GRAD's largest \|ΔG\| and \|ΔS\| are 0 and both changed-unit files are empty (36 units, 9,984 entries) | pass |
+| FAIL | **the near-exact second pass**: one entry of the reversed pass moved by 1e6, at the carrier neuron of the first T_13 unit with u_S below 1 (`L00N3-:c0`), in the direction that lowers its pull. Spearman over the 9,984 entries 0.999995 (the 0.999 clause passes), u_S changed in 1 unit, that unit, and every changed unit reads the moved entry; largest \|ΔG\| 1e6; the job exits non-zero naming I_GRAD | pass: the zero-change clause fails a pass that the Spearman clause lets through |
+| VERDICT | the verdict writes `u_S_resolution` for both halves with the noise from I-GRAD's \|ΔS\| (synthetic banks: 71 real units, 0 within noise 0) | pass |
+
+The INSTR finite-difference check now runs under `grad_mode` (the fp64 math kernel): largest relative error 1.28e-03,
+as before. Every other CHECK line equals the freeze-1 run.
+
+**What still cannot be checked here.** Whether the math kernel's backward is bit-deterministic on the L40S, whether any
+operation raises in deterministic mode on CUDA, the time cost and the memory on the GPU, and whether the 32 MiB cuBLAS
+workspace changes the forward's bits. score-02 measures each: I-GRAD at T_13, the first gradient pass at T_14,
+`measured.per_grad_s` and `points.<t>.grad_max_mem_gb`, and K0 at T_14.
+
+**Memory, measured on the CPU** (`offline_gate/a1_memory.py`, `a1_memory.json`; `N12_SPEC.md` §14 "Cost"): saved for
+the backward per full-width layer 0.388 GB (default kernel), 0.959 GB (math, fp32 upcast), 0.640 GB (math, bf16
+reductions); estimated peak for a window whose lowest needed layer is 0: 28.7, 46.4 and 36.5 GB against the L40S's
+48.3 GB. transformers 5.9 calls sdpa with no mask and `is_causal=True`.
+
+**Run** (same command and inputs as above, output `$SP/n12/dry_a1`, on the committed A1 code): `N12_DRYRUN_OK`, 100
+checks, 0 failed.
 
 ## Not verified here, said plainly
 

@@ -58,3 +58,25 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n12_score.md`.
   record of either half was opened; G-VAL was never computed. No relaunch without the head.
 - 2026-11-06T10:34:28Z EC2 `shutting-down` (instance-initiated); `terminated` first seen 10:38:52Z. Uptime 0.659–0.691 h,
   $1.48–1.55 on g6e.2xlarge.
+- 2026-11-06T10:45Z **Head's decision, amendment A1**: the gradient pass and its I-GRAD re-run with
+  `torch.use_deterministic_algorithms(True)`, `CUBLAS_WORKSPACE_CONFIG=:4096:8` before CUDA starts, and sdpa on the
+  math kernel, for that pass only; I-GRAD's rule unchanged; flip records; the u_S resolution reported; re-freeze as
+  `n12-freeze-1a`; then score-02. A second executor took the card from the first one's record.
+- 2026-11-06T10:50Z–11:05Z Sources for A1, torch 2.12.0: the `use_deterministic_algorithms` docstring (CPU wheel) and
+  the source at tag `v2.12.0` (flash and memory-efficient backwards nondeterministic by default; math kernel
+  composite, fp32 upcast of bf16 by default; cuBLAS workspace 8.125 MiB by default, 32 MiB with `:4096:8`; the
+  deterministic-mode check of the variable present at `v2.5.0`, absent at `v2.12.0`). transformers 5.9 calls sdpa with
+  no mask and `is_causal=True` on these windows, so score-01's backward was most likely flash's (not verified on the
+  GPU). Spec §14.
+- 2026-11-06T11:13Z **Memory measured on the CPU** (`offline_gate/a1_memory.json`, one-eighth width, scaled by 8):
+  saved per layer in the graph 0.388 GB (default), 0.959 GB (math, fp32 upcast), 0.640 GB (math, bf16 reductions).
+  Estimated peak for a window whose lowest needed layer is 0 (64 of 2,801 gradient windows, at T_14 and T_13): 28.7,
+  **46.4** and 36.5 GB against the L40S's 48.3 GB. The fp32 upcast would very likely stop the job out of memory at
+  T_14. **Executor's addition, stated in §14**: the math kernel runs with bf16 reductions
+  (`allow_fp16_bf16_reduction_math_sdp(True)` inside `grad_mode`). On the CPU its gradient differs from the fused
+  kernel's by a relative L2 of 0.010–0.012, against 0.009–0.011 for the fp32 upcast.
+- 2026-11-06T11:15Z Projection A1 (`projection_a1.json`, score-01's measured 0.2367 s per row and 116.5 s fixed cost,
+  gradient 0.65 s center and 1.1 s high, estimated): 1.83–2.42 GPU-h; hard kill 189 min; job budget 175 min.
+- 2026-11-06T11:11Z–11:19Z Dry run on the A1 code: `N12_DRYRUN_OK`, 100 checks, 0 failed (6 new). The planted
+  near-exact second pass (one entry moved by 1e6): Spearman 0.999995 over 9,984 entries, 1 unit's u_S changed (the one
+  reading the entry), I-GRAD fails. `N12_OFFLINE_GATE.md` "Amendment A1".

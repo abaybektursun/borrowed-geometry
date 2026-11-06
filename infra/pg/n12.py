@@ -239,6 +239,28 @@ def u_share(score: np.ndarray, comp: list, pole: list) -> float:
     return float(np.mean([score[a, b] >= score[n, s] for a, b in others]))
 
 
+def order_ranks(v) -> list:
+    """Rank of each entry, 1 = the highest value; ties by position (stable). A1: I-GRAD's S order of a unit."""
+    o = np.argsort(-np.asarray(v, np.float64), kind="stable")
+    r = np.empty(o.size, np.int64)
+    r[o] = np.arange(1, o.size + 1)
+    return r.tolist()
+
+
+def u_resolution(recs: list, noise: float) -> dict:
+    """A1: u_S does not resolve a carrier whose specific pull S lies within the backward's noise of its nearest
+    competitor's. Reported, not a gate: of the real units with a pull record, how many have that gap <= noise."""
+    R = [r for r in recs if r["kind"] == "real" and "pull" in r]
+    gap = np.array([min(abs(c["S"] - r["pull"]["S"]) for c in r["comp"]) for r in R])
+    return {"noise_max_abs_dS": float(noise), "n_real": len(R), "n_within_noise": int((gap <= noise).sum()),
+            "min_gap": float(gap.min()), "median_gap": float(np.median(gap))}
+
+
+SCORE01_IGRAD = ("score-01, nondeterministic backward at T_13: 4 of 98 pre-role units changed u_S, Spearman 0.999642, "
+                 "exact share 0.2129; the size of the change was not recorded and its second pass was not banked "
+                 "(studies/next/n12/diag/score-01/metrics.json -> gates.I_GRAD)")
+
+
 def spearman(x, y) -> float | None:
     x, y = np.asarray(x, np.float64), np.asarray(y, np.float64)
     if x.size < 3 or np.ptp(x) == 0 or np.ptp(y) == 0:
@@ -481,6 +503,7 @@ def freeze(banks) -> dict:
     assert identity_ok(fz)["pass"], "the decomposition's identity failed on the freeze half"
     rc = room_check()
     assert rc["pass"], f"room check failed: {rc}"
+    s["u_S_resolution"] = {**u_resolution(fz, jm["gates"]["I_GRAD"]["max_abs_dS"]), "score01": SCORE01_IGRAD}
     return {"created_from": str(banks / "n12" / "n12_freeze.jsonl"),
             "sha256_n12_freeze": m2.sha256_file(banks / "n12" / "n12_freeze.jsonl"),
             "sha256_job_metrics": m2.sha256_file(banks / "n12" / "metrics.json"),
@@ -546,6 +569,9 @@ def verdict(banks, th: dict) -> dict:
                                                        else "UNDECIDED")}
         if s["dt_end_hits"] is None or s["dt_end_hits"][0] < m2.CTRL_MIN or s["dt_end_opposite_hits"][0] >= m2.CTRL_MIN:
             L["H_dt"] = {"label": "DOES NOT COUNT", "reason": f"dt construction control {s['dt_end_hits']}"}
+    noise = jm["gates"]["I_GRAD"]["max_abs_dS"]
+    v["u_S_resolution"] = {"freeze": u_resolution(m2.read_jsonl(banks / "n12" / "n12_freeze.jsonl"), noise),
+                           "test": u_resolution(te, noise), "score01": SCORE01_IGRAD}
     v["cross_device_gex"] = m2.cross_device_gex(jm)
     v["degenerate_poles"] = m2.degenerate_counts(jm)
     if reasons:
@@ -599,6 +625,9 @@ def main(argv=None):
     ap.add_argument("--banks", default=None)
     ap.add_argument("--thresholds", default=None)
     ap.add_argument("--out", required=False)
+    ap.add_argument("--per-window", type=float, nargs=2, default=None, help="project: center, high s per forward row")
+    ap.add_argument("--grad-window", type=float, nargs=2, default=None, help="project: center, high s per gradient window")
+    ap.add_argument("--fixed", type=float, nargs=2, default=None, help="project: center, high fixed s per point")
     a = ap.parse_args(argv)
     if a.cmd == "units":
         bj = json.loads(pathlib.Path(a.births).read_text())
@@ -607,7 +636,11 @@ def main(argv=None):
         pathlib.Path(a.out).write_text(json.dumps(r, indent=1))
         print("N12_UNITS_OK", json.dumps(r["n_units"]), "dt missing", len(r["dt_missing"]))
     elif a.cmd == "project":
-        r = project(json.loads(pathlib.Path(a.units).read_text())["units"])
+        kw = {k: tuple(v) for k, v in (("per_window", a.per_window), ("grad_window", a.grad_window),
+                                         ("fixed", a.fixed)) if v is not None}
+        r = project(json.loads(pathlib.Path(a.units).read_text())["units"], **kw)
+        r["rates"] = {"per_window": kw.get("per_window", (0.2156, 0.25)), "grad_window": kw.get("grad_window", (0.54, 1.0)),
+                      "fixed": kw.get("fixed", (110.0, 160.0))}
         print(json.dumps(r, indent=1))
     elif a.cmd == "freeze":
         assert not pathlib.Path(a.out).exists(), f"{a.out} exists; a freeze is written once"

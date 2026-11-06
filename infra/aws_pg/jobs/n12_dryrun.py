@@ -12,11 +12,13 @@ Sections, one CHECK line per check:
   SCORE    the pure functions of infra/pg/n12.py on small arrays with known answers.
   INSTR    the gradient instrument on a tiny fp32 Olmo 3: n12_score.grad_capture against central finite differences
            (positive control) and against the neighbouring neuron (failing input); zero ablation against the
-           first-order prediction.
+           first-order prediction. A1: the gradient pass dispatches the math attention kernel, not the fused one.
   JOB      the tiny world of M2's dry run (4 layers, hidden 64, MLP width 96, the real tokenizer, 4 checkpoints): M2's
            job writes its banks (ranks, vectors), then n12_score.main runs from its entry point in a child process;
            every gate passes, every failing input fails, the records and the raw examples are written.
   FAIL     each instance gate on a planted failing input, in a child process: the job exits non-zero naming it.
+           A1: a second gradient pass with one perturbed entry keeps Spearman >= 0.999, changes u_S only in units
+           whose rows hold that entry, and fails I-GRAD.
   VERDICT  freeze and verdict on synthetic records, one case per branch; the tiny job's records summarized.
   PROJECT  GPU-hours of the launch from the real plan.
 Ends with N12_DRYRUN_OK when every check holds.
@@ -190,6 +192,24 @@ def score_checks():
     check("SCORE bootstrap interval brackets the mean", b["lo"] < 0.5 < b["hi"] and b["mean"] == 0.5, b)
     fu = n12.floor_u(np.full((10, 5), 0.4))
     check("SCORE matched floor of a constant u is that constant", np.isclose(fu["q025"], 0.4) and np.isclose(fu["mean"], 0.4))
+    from infra.aws_pg.jobs import n12_score as J
+    env = os.environ.pop("CUBLAS_WORKSPACE_CONFIG")
+    rc = subprocess.run([sys.executable, "-c", "from infra.aws_pg.jobs import n12_score as J\nwith J.grad_mode(): pass"],
+                        capture_output=True, text=True, cwd=REPO_ROOT, env=dict(os.environ, PYTHONPATH=str(REPO_ROOT)))
+    os.environ["CUBLAS_WORKSPACE_CONFIG"] = env
+    import torch
+    with J.grad_mode():
+        on = (torch.are_deterministic_algorithms_enabled(), torch.backends.cuda.fp16_bf16_reduction_math_sdp_allowed())
+    off = (torch.are_deterministic_algorithms_enabled(), torch.backends.cuda.fp16_bf16_reduction_math_sdp_allowed())
+    check("SCORE A1 grad_mode: deterministic and bf16 math inside, off after; refuses without CUBLAS_WORKSPACE_CONFIG",
+          on == (True, True) and off == (False, False) and rc.returncode != 0 and
+          "CUBLAS_WORKSPACE_CONFIG" in rc.stderr, MD.last_error(rc))
+    rr = [{"kind": "real", "pull": {"S": 0.5}, "comp": [{"S": 0.2}, {"S": 0.5}, {"S": 0.9}]},
+          {"kind": "real", "pull": {"S": 0.5}, "comp": [{"S": 0.1}, {"S": 0.7}]}]
+    r0, r1 = n12.u_resolution(rr, 0.0), n12.u_resolution(rr, 0.25)
+    check("SCORE A1 u_S resolution: noise 0 counts exact ties only; a larger noise counts every gap below it",
+          r0["n_within_noise"] == 1 and r1["n_within_noise"] == 2 and n12.order_ranks([0.1, 0.9, 0.1]) == [2, 1, 3],
+          (r0, r1))
 
 
 # ------------------------------------------------------------------------------------------------------- INSTR
@@ -251,6 +271,33 @@ def instr(hf: pathlib.Path):
           rho >= n12.VAL_RHO_MIN, f"rho {rho:.3f}")
     ell_ok = gc[(1, W + 9)]["valid"] and len(gc[(1, W + 9)]["lm"]) == n12.M_LM and 10 not in gc[(1, W + 9)]["lm"]
     check("INSTR loss-matched positions captured beside each exemplar", ell_ok, gc[(1, W + 9)]["lm"][:5])
+    # A1: which attention kernel the gradient pass dispatches (the fp32 tiny model; CPU's fused kernel is flash)
+    import contextlib
+    from torch.utils._python_dispatch import TorchDispatchMode
+
+    class Ops(TorchDispatchMode):
+        def __init__(self):
+            super().__init__()
+            self.names = set()
+
+        def __torch_dispatch__(self, func, types, args=(), kwargs=None):
+            self.names.add(str(func))
+            return func(*args, **(kwargs or {}))
+    m32 = MD.tiny_model(cfg, 15)
+    for p in m32.parameters():
+        p.requires_grad_(False)
+    seen = {}
+    for name, mode in (("a1", J.grad_mode), ("default", contextlib.nullcontext)):
+        og = J.grad_mode
+        J.grad_mode = mode
+        with Ops() as o:
+            J.grad_capture(m32, NH.text_tower(m32), tokens, need, [1], {1: [10, 30]}, reg, "cpu", {})
+        J.grad_mode = og
+        seen[name] = sorted(x for x in o.names if "attention" in x or "softmax" in x)
+    fused = [x for x in seen["a1"] if "scaled_dot_product" in x]
+    check("INSTR A1: the gradient pass dispatches the math kernel; without grad_mode the fused kernel (failing input)",
+          not fused and any("_safe_softmax" in x for x in seen["a1"]) and
+          any("scaled_dot_product" in x for x in seen["default"]), seen)
 
 
 # ------------------------------------------------------------------------------------------------------- JOB
@@ -276,7 +323,7 @@ def child(spec_path: str):
                     for w, lyr, ix, n in rows]
             return orig(model, tower, tokens, rows, reg, device)
         J.ablate = ablate
-    if plant in ("grad_second_noisy", "fwd_second_scaled"):
+    if plant in ("grad_second_noisy", "fwd_second_scaled", "grad_second_one_entry"):
         og, of = J.grad_capture, J.forward_loss
 
         def grad_capture(model, tower, tokens, need_g, ws, excl, reg, device, into):
@@ -284,6 +331,9 @@ def child(spec_path: str):
             if plant == "grad_second_noisy" and len(ws) > 1 and ws[0] > ws[-1]:
                 for v in into.values():
                     v["G"] = v["G"] + np.random.default_rng(0).normal(size=v["G"].shape).astype(np.float32)
+            if plant == "grad_second_one_entry" and len(ws) > 1 and ws[0] > ws[-1]:
+                lyr, e, n, delta = spec["one_entry"]
+                into[(lyr, e)]["G"][n] += np.float32(delta)
             return r
 
         def forward_loss(model, tap, acts, tokens, need, ws, reg, device, cap, loss):
@@ -422,6 +472,13 @@ def job(hf: pathlib.Path, scratch: pathlib.Path):
     check("JOB I-GRAD: the reversed gradient pass reproduces G; the rolled axis fails",
           ig["pass"] and ig["u_S_flips"] == 0 and not ig["failing_input"]["pass"],
           f"rho {ig['rho']:.6f}, exact {ig['exact_share']:.3f}, failing rho {ig['failing_input']['rho']:.3f}")
+    gs = jm["grad_pass_settings"]
+    chg = {h: (out / "n12" / f"igrad_changed_{h}.jsonl").read_text() for h in ("freeze", "test")}
+    check("JOB A1: settings recorded; I-GRAD writes |dG|, |dS| (0 here) and empty changed-unit files",
+          gs["CUBLAS_WORKSPACE_CONFIG"] == ":4096:8" and gs["use_deterministic_algorithms"] and
+          gs["sdpa_backends"] == ["MATH"] and ig["max_abs_dG"] == 0.0 and ig["max_abs_dS"] == 0.0 and
+          ig["changed_units"] == {"freeze": 0, "test": 0} and chg == {"freeze": "", "test": ""},
+          f"n_units {ig['n_units']}, n {ig['n']}")
     ii = jm["gates"]["I_ID"]
     check("JOB I-ID: the reversed forward reproduces a, 0 flips; M2's birth-role vectors fail",
           ii["pass"] and ii["carrier_top10_flips_B"] == 0 and not ii["failing_input"]["pass"])
@@ -458,7 +515,7 @@ def job(hf: pathlib.Path, scratch: pathlib.Path):
 
 
 def launch(nw: dict, name: str, reg_over=None, inputs_dir=None, m2_dir=None, exemplars=None, plant=None,
-           budget: float = 60.0):
+           budget: float = 60.0, one_entry=None):
     scratch = nw["scratch"]
     rp = scratch / f"n12registry_{name}.json"
     rp.write_text(json.dumps(dict(nw["nreg"], **(reg_over or {}))))
@@ -467,7 +524,7 @@ def launch(nw: dict, name: str, reg_over=None, inputs_dir=None, m2_dir=None, exe
     argv = ["--out", str(out), "--inputs", str(inputs_dir or nw["n_inputs"]), "--exemplars",
             str(exemplars or nw["inputs"]), "--m2", str(m2_dir or (nw["m2out"] / "m2")), "--corpus", str(nw["corpus"]),
             "--grid", str(nw["grid"]), "--budget-min", str(budget), "--registry", str(rp), "--device", "cpu"]
-    spec = dict(nw["spec"], argv=argv, excl=EXCL_TINY, m_lm=M_LM_TINY, plant=plant)
+    spec = dict(nw["spec"], argv=argv, excl=EXCL_TINY, m_lm=M_LM_TINY, plant=plant, one_entry=one_entry)
     return run_child(scratch, name, spec, e), out
 
 
@@ -514,10 +571,41 @@ def fails(nw: dict):
         rc, _ = launch(nw, f"fail_{gate}", over, **kw)
         err = MD.last_error(rc)
         check(f"FAIL {gate} on its planted input: exit non-zero, gate named", rc.returncode != 0 and gate in err, err)
+    one_entry(nw)
     rc, out = launch(nw, "park", budget=0.02)
     jm = json.loads((out / "n12" / "metrics.json").read_text())
     check("FAIL stop rule: a tiny budget parks the later points and the job ends normally",
           rc.returncode == 0 and jm["parked"] and jm["complete"] is True, jm.get("parked"))
+
+
+def one_entry(nw: dict):
+    """A1, the planted near-exact second pass: one gradient entry of the reversed pass moved, at the carrier neuron of
+    a T_13 unit whose u_S is below 1, by 1e6 in the direction that lowers its pull (to u_S = 1). Spearman over every
+    entry stays >= 0.999 (one entry moved), u_S changes only in units whose rows hold the entry, I-GRAD fails."""
+    from infra.pg import m2
+    main_out = nw["scratch"] / "n12out_main"
+    recs = [r for h in ("freeze", "test") for r in m2.read_jsonl(main_out / "n12" / f"n12_{h}.jsonl")]
+    U = {u["unit"]: u for u in json.loads((nw["n_inputs"] / "units.json").read_text())["units"]}
+    r = sorted((r for r in recs if r["t_pre"] == m2.IDENTITY_T and "pull" in r and r["pull"]["u_S"] < 1.0),
+               key=lambda r: r["unit"])[0]
+    u = U[r["unit"]]
+    pz = np.load(main_out / "n12" / "arrays" / f"t{m2.IDENTITY_T:02d}" / f"{u['unit'].replace(':', '_')}_pull.npz")
+    e = [x for x, ok in zip(u["tok"], pz["valid"]) if ok][0]
+    n, sgn = u["carrier"]
+    delta = 1e6 if sgn == 0 else -1e6
+    rc, out = launch(nw, "fail_I_GRAD_one_entry", plant="grad_second_one_entry", one_entry=[u["layer"], e, n, delta])
+    ig = json.loads((out / "n12" / "metrics.json").read_text())["gates"]["I_GRAD"]
+    changed = [json.loads(x) for h in ("freeze", "test")
+               for x in (out / "n12" / f"igrad_changed_{h}.jsonl").read_text().splitlines()]
+    touched = {x["unit"] for x in U.values() if x["roles"].get("pre") == m2.IDENTITY_T and x["layer"] == u["layer"]
+               and e in x["tok"]}
+    flipped = {x["unit"] for x in changed if x["u_S"][0] != x["u_S"][1]}
+    check("FAIL A1 I_GRAD, one perturbed entry: rho >= 0.999, u_S changes only where the entry is read, gate fails",
+          rc.returncode != 0 and "I_GRAD" in MD.last_error(rc) and ig["rho"] >= 0.999 and ig["u_S_flips"] >= 1 and
+          u["unit"] in flipped and flipped <= touched and {x["unit"] for x in changed} <= touched and
+          abs(ig["max_abs_dG"] - abs(delta)) < 1.0,
+          f"rho {ig['rho']:.6f} over {ig['n']} entries, {ig['u_S_flips']} flips {sorted(flipped)}, "
+          f"{len(touched)} units read the entry, max |dG| {ig['max_abs_dG']:.0f}")
 
 
 # ------------------------------------------------------------------------------------------------------- VERDICT
@@ -531,7 +619,8 @@ def synth_rec(kind, half, i, F, u_S, rho, hit0, val_noise, rng, abl=True, dt_end
            "drop": float(drop + 0.05 * rng.normal())}
     u = float(np.clip(u_S + u_sd * rng.normal(), 0, 1))
     rec["pull"] = {"u_S": u, "u_P": u, "u_Pp": 0.5, "u_gain": 0.0, "u_matched": list(rng.uniform(0.4, 0.6, 100)),
-                   "rho_S_gain": float(rho + 0.1 * rng.normal()), "rho_S_Bpre": 0.0, "dell": 0.01}
+                   "rho_S_gain": float(rho + 0.1 * rng.normal()), "rho_S_Bpre": 0.0, "dell": 0.01, "S": 0.0}
+    rec["comp"] = [{"S": 0.1 * (j + 1)} for j in range(3)]
     if abl and kind == "real":
         x = rng.normal(size=4)
         rec["abl"] = [[f"p{j}", float(x[j]), float(x[j] + val_noise * rng.normal())] for j in range(4)]
@@ -542,7 +631,8 @@ def synth_rec(kind, half, i, F, u_S, rho, hit0, val_noise, rng, abl=True, dt_end
 
 def write_banks(root: pathlib.Path, recs: dict, gates_pass=True):
     (root / "n12").mkdir(parents=True, exist_ok=True)
-    g = {"K0": {"pass": gates_pass, "failing_input": {"pass": False}}}
+    g = {"K0": {"pass": gates_pass, "failing_input": {"pass": False}},
+         "I_GRAD": {"pass": True, "max_abs_dS": 0.0, "failing_input": {"pass": False}}}
     (root / "n12" / "metrics.json").write_text(json.dumps({"gates": g, "complete": True, "reports": {},
                                                            "points": {}}))
     for h, rs in recs.items():
@@ -584,6 +674,10 @@ def verdict_cases(scratch: pathlib.Path, tiny_out: pathlib.Path):
             write_banks(root, recs, False)
         return n12.verdict(root, th)
     v = run_case("base", synth())
+    res = v["u_S_resolution"]
+    check("VERDICT A1: the u_S resolution is reported per half (noise from I-GRAD's |dS|)",
+          res["freeze"]["n_real"] == 71 and res["test"]["n_within_noise"] == 0 and "score-01" in res["score01"],
+          res["test"])
     L = v["labels"]
     check("VERDICT base: OWN_RISE, H_away_sel ABOVE, H_signal SUPPORTED, FORETELLS, H_dt SUPPORTED",
           L["H_cf"]["label"] == "OWN_RISE" and L["H_away_sel_pb"]["label"] == "ABOVE_SELECTION" and
@@ -684,7 +778,7 @@ def main():
         shutil.rmtree(scratch)
     scratch.mkdir(parents=True)
     os.environ.update(HF_TOKEN="dryrun-no-network", HF_HUB_CACHE=str(scratch / "hf_cache"),
-                      HF_HUB_DISABLE_TELEMETRY="1")
+                      HF_HUB_DISABLE_TELEMETRY="1", CUBLAS_WORKSPACE_CONFIG=":4096:8")   # A1: as the job's main()
     print("== REAL")
     real(pathlib.Path(a.bank), pathlib.Path(a.sides), pathlib.Path(a.examples), scratch)
     print("== SCORE")

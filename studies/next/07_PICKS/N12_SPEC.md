@@ -26,8 +26,10 @@ reads; listings of `results/next_m2/`); four web searches (§1.5).
 
 | field | value |
 |---|---|
-| status | Reviewed by the head 2026-11-06: one decision before freeze 1 (G-VAL's bar ρ ≥ 0.7, §3.5); everything else accepted as written. The weight-free dry run printed `N12_DRYRUN_OK`, 94 checks, 0 failed, before and after the decision (`studies/next/n12/offline_gate/dryrun.log`; record `N12_OFFLINE_GATE.md`). The freeze-half raw examples (§10) were read before this draft; nothing of the test half's N12 quantities was computed. |
+| status | Reviewed by the head 2026-11-06: one decision before freeze 1 (G-VAL's bar ρ ≥ 0.7, §3.5); everything else accepted as written. Amended once after score-01 (A1, §14). The weight-free dry run printed `N12_DRYRUN_OK`, 94 checks, 0 failed, before and after the decision (`studies/next/n12/offline_gate/dryrun.log`; record `N12_OFFLINE_GATE.md`). The freeze-half raw examples (§10) were read before this draft; nothing of the test half's N12 quantities was computed. |
 | freeze 1 | annotated tag `n12-freeze-1` (tag object `8a7dc51a5`) on commit `f60249949607b2e48182b8a6fe2bccbceb61ab45`, 2026-11-06T09:49:08Z. It holds this spec; `infra/pg/n12.py`; `infra/aws_pg/jobs/n12_score.py`; `infra/aws_pg/jobs/n12_dryrun.py`; `infra/aws_pg/steps/next_n12_score-01.json`; `studies/next/n12/units.json` (sha256 `c223dfee…`, registered as `n12_score.UNITS_SHA`); `studies/next/n12/offline_gate/gate_sides.py`; `studies/next/n12/samples/raw_examples.py`. The dry run printed `N12_DRYRUN_OK` (94 checks, 0 failed) on that code. |
+| score-01 | `results/next_n12/score-01` on `n12-freeze-1`, 2026-11-06 09:53–10:34Z: every gate passed at T_14, T_15, T_13 until I-GRAD at T_13 (Spearman 0.999642, 4 of 98 u_S changed; rule 0). **DOES NOT COUNT.** `studies/next/n12/diag/score-01/`. |
+| amendment A1 | the head's decision 2026-11-06 10:45Z: the gradient pass with deterministic algorithms and the sdpa math kernel (with bf16 reductions, the executor's addition for memory); I-GRAD's rule unchanged; flip records; the u_S resolution report; projection 1.83–2.42 GPU-h, hard kill 189 min. §14 A1. |
 | parents | `studies/next/09_PLAN.md` §3 card J12; `studies/next/07_PICKS/M2_SPEC.md` §1.2 (row "H_B SUPPORTED, H_sel_B BELOW_SELECTION": N12 moves up), §3.3, §3.8; `studies/next/m2/READ_head.md` (with the addendum); `studies/next/m2/READ_m2.md` §5; `studies/next/06_CRITIC.md` N2, N12, Part 6; `studies/next/03_IDEAS.md` N12; `studies/next/12_SHAPING_NOTE.md` §4 items 3–5 |
 | method | repo `CLAUDE.md`; the `research-spec` skill; the format of `M2_SPEC.md` and `M1_SPEC.md`; M2's amendment A5 for the offline gate |
 | vocabulary | `studies/next/README.md`. A run whose gate fails is labelled **DOES NOT COUNT**. |
@@ -74,7 +76,7 @@ reads; listings of `results/next_m2/`); four web searches (§1.5).
 |---|---|---|---|
 | 1 | the AMI has torch 2.12.0+cu130, transformers 5.9.0 | G-SAME | the job stops in seconds |
 | 2 | the L40S forward reproduces M2's banked B for 10 carriers at T_14 and M2's vectors at every point | K0, G-M2V | the job stops |
-| 3 | the gradient pass is deterministic on the L40S | I-GRAD at T_13 | the job stops |
+| 3 | the gradient pass is deterministic on the L40S | I-GRAD at T_13 | the job stops (score-01: not with the default kernels; A1, §14) |
 | 4 | an ablation batch's clean row equals the forward's loss of that window | G-ABL-ID at every point with ablations | the job stops |
 | 5 | the backward of one 2,049-token window fits in 48 GB from the lowest needed layer | the first point | the job stops (out of memory is not caught) |
 | 6 | the gradient rate (0.54 s per window assumed, 1.0 s in the high case) | `measured.per_grad_s` at T_14 | the stop rule (§9.6) |
@@ -202,7 +204,7 @@ dry run SCORE).
 | H_bridge | FORETELLS 0.30, UNDECIDED 0.55, CONTRARY 0.15 | 2609.01170: a gradient advantage did not reach the updates |
 | H_dt | SUPPORTED 0.50, UNDECIDED 0.30, REFUTED 0.20 | the reader's post-hoc split, logged as the prior: varied-token births real − twin −0.014 [−0.113, +0.085]; repeated-token −0.397 [−0.513, −0.282] (`m2/read/r5b_token_share.json`, both halves, chosen after the data) |
 | K0 bit-identical | 0.9 | 10 of 10 carriers bit-identical between score-05 and score-06 (gate sides) |
-| I-GRAD bit-identical | 0.6; within its rule 0.95 | the sdpa backward on the L40S is not shown deterministic anywhere in the repo |
+| I-GRAD bit-identical | 0.6; within its rule 0.95 | the sdpa backward on the L40S is not shown deterministic anywhere in the repo. score-01: not bit-identical, outside the rule (4 of 98). A1's prior is in §14 |
 
 ### 1.5 Literature (query terms recorded)
 
@@ -263,6 +265,7 @@ checkpoints 2025 2026 arXiv`. Earlier record: `studies/next/04_LITERATURE.md` N1
    cross-entropy; the down-projection input of the window's lowest needed layer becomes a detached leaf that requires a
    gradient, higher needed layers keep theirs; one backward. G and h at each exemplar index, the mean G over its 16
    loss-matched indices, and ℓ (`grad_capture`). P and P′ to `arrays/tNN/<unit>_pull.npz` with the gradient rows.
+   A1 (§14): this pass runs with deterministic algorithms and the sdpa math kernel (bf16 reductions).
 7. Ablation at real pre units: per window of the unit, one row per pole (the carrier and its top 3 competitors under
    B), the neuron's down-projection input zeroed at the unit's indices in that window; one clean row per unit; batches
    of 8 rows (`ablate`). ΔL against the forward's loss of the same window; ΔL̂ from step 6.
@@ -337,7 +340,9 @@ Offline: score-05 (and score-04) against score-06 exact at T_7–T_15; the faili
 - **I-GRAD**: at T_13 the gradient pass runs a second time in reversed order. Pass: Spearman between the two passes'
   G over every captured entry ≥ 0.999 and no unit's u_S changes. Failing input: the second pass with the neuron axis
   rolled by one. No gradient was ever banked, so both sides are shown only in the dry run (tiny world: exact; the rolled
-  axis −0.006; a planted noisy second pass stops the job).
+  axis −0.006; a planted noisy second pass stops the job). A1 (§14): both passes deterministic; the job also records
+  the largest |ΔG| and |ΔS| and every unit whose u_S or S order changed; a planted second pass with one moved entry
+  (Spearman ≥ 0.999) must fail the gate.
 - **The decomposition's identity**: every record carries r_c, r_o and F computed with T_k replaced by T_(k−1); they must
   be r0, r0 and 0 (freeze refuses and the verdict reads DOES NOT COUNT otherwise). Shown on the ten raw examples' real
   arrays and in the dry run.
@@ -518,7 +523,8 @@ H_dt can separate the reader's repeated-token gap (−0.4) from 0.
 ## 7. Unblinding order
 
 1. Freeze 1: `N12_DRYRUN_OK`; the head reviews; commit; tag `n12-freeze-1`.
-2. L1 (`score-01`), the one launch. During the run only `n12/metrics.json` is read.
+2. L1 (`score-01`), the one launch. During the run only `n12/metrics.json` is read. After A1 (§14): `score-02` on
+   `n12-freeze-1a`; banks under `studies/next/n12/banks/score-02/`.
 3. Pull `n12/metrics.json`, `n12/n12_freeze.jsonl` and `n12/samples/raw_examples_freeze.jsonl`. Open the freeze
    examples (§10) and answer the sample questions in `studies/next/n12/JOURNAL.md`. Run `n12 freeze`, commit
    `thresholds.json`, tag `n12-freeze-2`.
@@ -628,7 +634,9 @@ aws s3 cp infra/aws_pg/steps/next_n12_score-01.json $B/results/next_n12/score-01
 ./infra/aws_pg/pg watch results/next_n12/score-01
 ```
 The capacity rule of M2 (every 180 s for six tries, then every 600 s until two hours after the first). The first gate
-to read is K0; then `measured.per_grad_s` and `projection`.
+to read is K0; then `measured.per_grad_s` and `projection`. **score-02 (A1, §14)**: the same commands with `score-02`,
+the step file `infra/aws_pg/steps/next_n12_score-02.json` (job `--budget-min 175`) and `--budget-min 189`; the capacity
+rule of the head's J12 brief (every 180 s for six tries, then every 600 s with no time limit).
 
 **S3. Freeze 2 (laptop, freeze half only).** Pull `metrics.json`, `n12_freeze.jsonl`, `samples/raw_examples_freeze.jsonl`
 to `studies/next/n12/banks/n12/`. Open the freeze examples: for one real unit scored right and one wrong under H_signal
@@ -648,6 +656,7 @@ head's read.
 | launch | contents | GPU-h, center | GPU-h, high |
 |---|---|---|---|
 | L1 `score-01` | boot, corpus, M2's vectors, 11 points: 6,208 window forwards, 2,801 gradient windows, 4,105 ablation rows, the identity re-runs at T_13, the final records | 1.64 | 2.33 |
+| L1 `score-02` (A1, §14) | the same, the gradient pass deterministic on the math kernel; rates from score-01's measurements and the A1 estimate (`projection_a1.json`) | 1.83 | 2.42 |
 
 From M2's measured rates (`n12.project`; `studies/next/n12/projection.json`): forward rows at 0.2156 s (center) and
 0.25 s (high) per window; the gradient pass at 0.54 s per window (center: 2.5 × the forward rate, an estimate from the
@@ -655,7 +664,8 @@ forward-plus-backward cost from the lowest needed layer at batch 1) and 1.0 s (h
 160 s (M2 measured 61–130 s with the download); boot 164 s, corpus 60 s, M2's vectors 60 s, records 120 s. The
 gradient rate is the only unmeasured one. At $2.24 per hour: $3.67–5.22; on g6e.4xlarge ($3.00424): $4.93–7.00.
 
-**Hard kill: 182 min** (1.3 × 2.33 h), the launcher's `--budget-min`. **Stop rule, in the job**: after the first point
+**Hard kill: 182 min** (1.3 × 2.33 h), the launcher's `--budget-min`; for `score-02` **189 min** (1.3 × 2.42 h), the
+job's stop rule at 0.9 × 175 min (A1, §14). **Stop rule, in the job**: after the first point
 (T_14) it measures its fixed cost, its seconds per forward or ablation row and per gradient window; before each later
 point it projects the rest; if the elapsed time plus that projection exceeds 0.9 × 168 min (151 min), this point and
 every later one are PARKED and the job ends normally. Parking was planted in the dry run.
@@ -756,7 +766,7 @@ its 20 competitors with their B, ranks and pull, so any instance can be shown.
 | H_bridge, test | FORETELLS 0.30 | | |
 | H_dt, test (H_sel_dt, H_dt_pb) | SUPPORTED 0.50, UNDECIDED 0.30, REFUTED 0.20 | | |
 | dt construction control | ≥ 0.90 | | |
-| GPU-h | 1.64–2.33; kill 182 min | | |
+| GPU-h | 1.64–2.33; kill 182 min (score-01); A1: 1.83–2.42, kill 189 min (score-02) | | |
 
 ---
 
@@ -765,3 +775,125 @@ its 20 competitors with their B, ranks and pull, so any instance can be shown.
 `06_CRITIC.md` N2, N12, M2, Part 6; `03_IDEAS.md` N12; `05_SCORING.md` (N12 row: 720; M2 adopted as the surviving
 form of N12); `09_PLAN.md` J12; `M2_SPEC.md`; `m2/READ_head.md`; `m2/READ_m2.md`; `04_LITERATURE.md` N12 (2609.01170
 and wdd e589 numbers, at that record's read levels); `12_SHAPING_NOTE.md` §4. No other citation carries a number here.
+
+---
+
+## 14. Amendments
+
+### A1 (2026-11-06): a deterministic backward for the gradient pass
+
+**Decision.** The head's, 2026-11-06 10:45Z, after `score-01` stopped at I-GRAD and before any record of either half
+was opened. Written and frozen as `n12-freeze-1a` (§0) before `score-02`.
+
+**Cause.** `score-01` (`results/next_n12/score-01`, on `n12-freeze-1`) passed every gate at T_14, T_15 and T_13 and
+stopped at I-GRAD at T_13: Spearman of the two gradient passes 0.999642 (bar 0.999, passes), exact share 0.2129 of
+7,419,392 entries, and 4 of 98 pre-role units' u_S changed (the rule allows 0). I-ID at the same point was exact, so
+the batch-1 backward on the L40S is not bit-deterministic and the forward is
+(`studies/next/n12/diag/score-01/metrics.json` → `gates.I_GRAD`, `gates.I_ID`; `diag/score-01/cause.md`). The run
+DOES NOT COUNT.
+
+**What changes** (`infra/aws_pg/jobs/n12_score.py`):
+1. The gradient pass (§2.2 step 6) and its I-GRAD re-run (§3.2) run inside `grad_mode()`, entered at the start of each
+   pass and left at its end: `torch.use_deterministic_algorithms(True)`; scaled-dot-product attention on the math
+   kernel only (`torch.nn.attention.sdpa_kernel([SDPBackend.MATH])`); and the math kernel's reductions kept in bf16
+   (`torch.backends.cuda.allow_fp16_bf16_reduction_math_sdp(True)`). The last setting is the executor's, not the
+   head's; the reason is the memory estimate below. `grad_mode` asserts that none of the three is on outside it.
+2. `CUBLAS_WORKSPACE_CONFIG=:4096:8` is set by `n12_score.main` before CUDA starts (the job asserts
+   `torch.cuda.is_initialized()` is false at that point); `grad_mode` refuses without it.
+3. Unchanged and outside `grad_mode`, with deterministic mode off and the harvest's sdpa kernel: the batch-8 forward
+   (§2.2 step 4), G0, K0, G-M2V, G-EX, G-TOPK, the ablation rows (step 7), I-ID. Their equality gates are as
+   registered.
+4. I-GRAD's rule is unchanged: Spearman ≥ 0.999 over every captured entry and no change of u_S; failing input the
+   neuron axis rolled by one. Recorded beside it in `metrics.json`: the largest |ΔG| and |G|, the largest |ΔS| over
+   every unit's carrier and 20 competitors (the noise level of item "Resolution" below), and the count of changed units
+   per half. Every unit whose u_S or S order (the carrier and its competitors ranked by S) differs between the passes
+   is written to `n12/igrad_changed_<half>.jsonl` with its unit id, half, kind, both u_S values and both orders. The
+   values go to these files, not to `metrics.json`, so that the only file read during the run carries no u_S; the test
+   half's file is opened with the test records, after freeze 2.
+5. The peak GPU memory of each point's gradient pass is written (`points.<t>.grad_max_mem_gb`), and the settings
+   (`grad_pass_settings`).
+
+**Determinism facts and their sources.** Torch is pinned to the harvest's 2.12.0+cu130 (G-SAME). Read for this
+amendment: the docstring of `torch.use_deterministic_algorithms` in the CPU wheel torch 2.12.0, and the source at tag
+`v2.12.0` of github.com/pytorch/pytorch (fetched 2026-11-06).
+- The fused attention backwards are nondeterministic by default. `aten/src/ATen/native/transformers/cuda/attention_backward.cu`
+  lines 120–129: the flash backward is called with `deterministic = false` unless deterministic mode is on (its warning
+  reads "Flash Attention defaults to a non-deterministic algorithm"); lines 898–908: the memory-efficient backward may
+  split the keys (`num_splits_key > 1`), which deterministic mode forces to 1; lines 210–214: the same warning for cuDNN
+  attention, which `sdp_utils.cpp` (`check_cudnn_deterministic`, line 725) does not select in deterministic mode.
+- Which kernel ran in score-01. On compute capability 8.9 the default order is flash, memory-efficient, math, cuDNN
+  (`sdp_utils.cpp` lines 74–115: cuDNN goes first only on major 9 or 10). transformers 5.9 calls sdpa on these windows
+  with no mask and `is_causal=True` (measured on the CPU, `offline_gate/a1_memory.json` → `sdpa_call_forms`), which
+  flash accepts. So score-01's backward was most likely flash's nondeterministic one. Not verified on the L40S.
+- The math kernel (`aten/src/ATen/native/transformers/attention.cpp` lines 826–913) is a composite of matmul, add,
+  `_safe_softmax` and matmul, so its backward is autograd over those operations. It upcasts bf16 q, k and v to fp32
+  unless `allow_fp16_bf16_reduction_math_sdp` is set (lines 842–859).
+- `torch.use_deterministic_algorithms` (docstring): operations with a deterministic alternative switch to it (on this
+  path: `torch.gather` on a CUDA tensor that requires grad, `index_select`, `index_add`, `scatter_add_`); operations
+  without one raise `RuntimeError`; new tensors are filled (NaN) while `fill_uninitialized_memory` is on, a time cost.
+  Among the listed raising operations only `torch.nn.NLLLoss` is near this path, and its check sits in
+  `aten/src/ATen/native/cuda/NLLLoss2d.cu` lines 241–245 (the 2-D loss with a reduction); the job's cross-entropy is
+  1-D with `reduction="none"`, and `aten/src/ATen/native/cuda/Loss.cu` has no such check. An operation that raises
+  would stop the job at T_14's gradient pass.
+- cuBLAS (`aten/src/ATen/cuda/CublasHandlePool.cpp` lines 158–199, 204–226): on compute capability 8.9 torch's default
+  cuBLAS workspace is `:4096:2:16:8` (8.125 MiB); `:4096:8` gives 32 MiB, and the cuBLASLt workspace follows it
+  (unified by default). Torch 2.5 refused cuBLAS calls in deterministic mode unless the variable was `:4096:8` or
+  `:16:8` (`aten/src/ATen/Context.cpp` lines 172–195 at tag `v2.5.0`); at `v2.12.0` that check is gone from
+  `Context.cpp`, and the handle pool gives each (handle, stream) pair its own workspace (`CublasHandlePool.cpp` lines
+  276–301). So in 2.12 the only effect of the setting found in the source is the workspace size; it is set because the
+  head's decision names it, and `grad_mode` checks it. The setting is process-wide, so the forward's matrix products
+  also run with the larger workspace, which the banked harvest did not use. If cuBLAS then chooses another algorithm for some shape, the forward's bits change. K0 at T_14 (B within 1e-6
+  and activations within the same-device tolerance, against M2's banks) is the first gate after the change and stops
+  the job within about 4 minutes if so.
+
+**Cost** (`studies/next/n12/offline_gate/a1_memory.py`, `a1_memory.json`: OLMo-3-7B's layer at one eighth of its
+width, random bf16 weights, one 2,049-token window, CPU; every saved tensor scales with the width, so a full-width layer
+saves 8 times as much).
+- Memory saved for the backward per layer in the graph: 0.388 GB with the default kernel, 0.959 GB with the math
+  kernel's default fp32 upcast (a 2,049 × 2,049 fp32 attention matrix for each of 32 heads, 0.537 GB, beside fp32
+  q, k, v), 0.640 GB with bf16 reductions. A window whose lowest needed layer is 0 (64 of the 2,801 gradient windows,
+  at T_14 and T_13) has 31 layers in the graph. With the 14.6 GB of weights and the logits' fp32 log-softmax and
+  gradient, the estimated peak is 28.7 GB (default; score-01 fitted), **46.4 GB (math, fp32 upcast)** and **36.5 GB
+  (math, bf16 reductions)**, before the transient of one attention layer (about 1–2 GB). The L40S reports 46,068 MiB
+  (48.3 GB) less the CUDA context. The fp32 upcast leaves about 1 GB, so the job would likely stop out of memory at
+  T_14; the bf16 reductions leave about 11 GB. This is why the executor added the third setting.
+- Precision of the bf16 reductions, on the same CPU model: the gradient at layer 0 differs from the fused kernel's by
+  a relative L2 of 0.0098 (2 layers) and 0.0124 (3 layers), against 0.0088 and 0.0112 for the fp32 upcast; the two
+  math variants differ from each other by 0.0097 and 0.0123 (`a1_memory.json` → `grad`). At bf16 model precision the
+  three kernels give gradients about 1 % apart, and neither math variant is closer to the fused one.
+- Time, estimated (not measured): the math kernel moves the attention matrix through memory several times per layer
+  in the forward (32 layers) and in the backward (31 − lowest layer, 16.7 on average), about 4–5 ms per layer at the
+  L40S's 864 GB/s in bf16, plus the deterministic fill of new tensors. Estimate: +0.2–0.3 s per window over score-01's
+  measured 0.371 s (T_14) and 0.385 s (T_13), so 0.65 s per window at the center and 1.1 s in the high case. The job
+  measures it at T_14 (`measured.per_grad_s`), and the stop rule uses the measured value.
+- Projection (`n12 project --per-window 0.2367 0.25 --grad-window 0.65 1.1 --fixed 116.5 160`, from score-01's
+  measured 0.2367 s per forward or ablation row and 105.7–116.5 s fixed cost per point;
+  `studies/next/n12/projection_a1.json`): **1.83–2.42 GPU-h, $4.10–5.42 on g6e.2xlarge. Hard kill 189 min** (1.3 ×
+  2.42 h). The job's stop rule uses `--budget-min 175` (stop at 0.9 × 175 = 157.5 min; the step file
+  `infra/aws_pg/steps/next_n12_score-02.json`), 14 minutes below the hard kill as in score-01 (168 against 182).
+
+**Resolution of u_S.** In score-01's two nondeterministic passes 4 of 98 units' u_S changed. The instrument does not
+resolve a difference in S between a carrier and a competitor that is smaller than the backward's noise. That noise
+cannot be measured from score-01: the job banks the first pass's G only (the second pass of I-GRAD is never written),
+so no |ΔS| between score-01's passes exists in any file, for either half. Nothing of score-01 was opened beyond its
+gates and diagnostics (`metrics.json`, `STATUS`, `pipeline_status.json`, `heartbeat.jsonl`, `dmon.log`, `job.log`,
+copied once after the end): no array, no ranks file, no record. The noise level is therefore score-02's own identity
+pair, I-GRAD's largest |ΔS|, which reads 0 if the deterministic backward works. Freeze 2 (freeze half) and the verdict
+(both halves) report `u_S_resolution`: the number of real units whose carrier's S lies within that noise of its
+nearest competitor's (`n12.u_resolution`). With a noise of 0 this counts exact ties only, and the limit at the
+nondeterministic noise level is stated from score-01's count alone (4 of 98, size not recorded). It is reported, not a
+gate.
+
+**The offline gate.** The gap: the dry run's backward runs on the CPU, where it is exact, and its only planted second
+pass was noisy (Spearman 0.696, 29 flips); no planted input had a nearly exact second pass, so the zero-flip clause
+was never shown against one. Planted now (`n12_dryrun.one_entry`): in the tiny world, the reversed second pass with
+one gradient entry moved by 1e6 at the carrier neuron of a T_13 unit. It must keep Spearman ≥ 0.999, change u_S only
+in units whose rows read that entry (and at least the chosen one), and fail I-GRAD. Also new: `grad_mode` on and off,
+and its refusal without `CUBLAS_WORKSPACE_CONFIG`; the dispatched attention operations of the gradient pass (the math
+kernel's `_safe_softmax`, no fused kernel; without `grad_mode` the fused kernel, the failing input); the I-GRAD records
+in the tiny job; the resolution count on planted gaps and in the verdict. Record: `N12_OFFLINE_GATE.md`, section
+"Amendment A1".
+
+**Prior, logged before score-02** (executor, 2026-11-06): I-GRAD bit-identical with A1 0.9; K0 still bit-identical
+with the 32 MiB cuBLAS workspace 0.85; the gradient pass fits in memory 0.95; measured gradient rate within 0.5–1.1 s
+per window 0.8.
