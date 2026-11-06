@@ -47,3 +47,8 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n6_edit.md`.
   `gate_sides.py`: `GATE_SIDES_OK`, `gate_sides.json` differs from freeze 1's only in G_POLE's `tol` (0.05). Spec §4, §9.4,
   §9.5, §14; offline gate §2, §3, §6. The amendment also names K3, G-ZN and G-CACHE as gates that compare two paths without a
   control pair (unchanged by A1; L1-02 is G-ZN's and G-CACHE's first GPU measurement).
+- 2026-11-06T15:48:33Z Annotated tag `n6-freeze-1a` (tag object `ba2674cc5`) on `e5c5f21f2`. Recorded in spec §0.
+- 2026-11-06T15:48Z Pre-launch checks: `pg ps` 2 running, none from N6 (`i-024d55ad5aef03233` g6e.2xlarge pipeline,
+  `i-02e60cfd0669e2669` g6e.4xlarge bytegraft_round1); `pg audit` 7 reapers, 5 orphans, 0 reaper-less.
+  `results/next_n6/L1-02/` held no object version and no delete marker. The L1 inputs on S3 re-downloaded: sha256 equal to
+  `INPUT_SHA["L1"]` (2 of 2). `L1-02/steps.json` uploaded 15:48:54Z and downloaded back, byte-equal to `next_n6_L1.json`.
