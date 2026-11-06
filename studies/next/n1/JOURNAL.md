@@ -1,0 +1,12 @@
+# N1 journal
+
+One line per event, UTC. Spec: `studies/next/07_PICKS/N1_SPEC.md`. Offline gate: `studies/next/07_PICKS/N1_OFFLINE_GATE.md`.
+Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n1.md`.
+
+- 2026-11-06T19:25Z Head's decisions before freeze 1 applied (spec §0.6): K-B reported, not gated (no control pair for
+  an L40S fp32 path against a CPU fp64 path); its values and its failing input's still recorded. The onset finding
+  (93 of 153 births hold less of the rise in the dated bracket than in the two before; median ratio 0.84 of the
+  threshold one checkpoint before birth) is the registered readout's basis and is stated in §8 row 10; the
+  intermediate-checkpoint onset location (2.7–3.2 GPU-h) is not registered.
+- 2026-11-06T19:22:29Z–19:23:12Z Dry run on the changed code (`$SP/bio2/n1_dry_f1`): `N1_DRYRUN_OK`, 44 checks, 0
+  failed; three CHECK lines differ from the draft's run, all from the K-B change (`N1_OFFLINE_GATE.md`, "Freeze 1").

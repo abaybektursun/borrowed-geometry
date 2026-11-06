@@ -19,8 +19,8 @@ CHECK SCORE label_sign on paired intervals                             PASS
 == JOB
 CHECK JOB n1_weights.main exits 0 and prints N1_JOB_OK                 PASS exit 0 
 CHECK JOB every gate passed                                            PASS ['G_SAME', 'INPUTS', 'I_ID', 't00_G_REV', 't00_G_SHAPE', 't01_G_REV']
-CHECK JOB every registered failing input failed                        PASS 58 failing inputs
-CHECK JOB K-B at every banked point: fp64 norms within the bound of the fp32 bank; the neighbour fails PASS {'t07_K_B': '7.7e-08', 't08_K_B': '9.5e-08', 't09_K_B': '4.3e-08'}
+CHECK JOB every registered failing input failed                        PASS 49 failing inputs
+CHECK JOB K-B reported (not a gate) at every banked point: fp64 norms within the bound of the fp32 bank; the neighbour fails PASS {'t07_K_B': '7.7e-08', 't08_K_B': '9.5e-08', 't09_K_B': '4.3e-08'}
 CHECK JOB PC at brackets 2-15: planted q99-size changes land above q95; size 0 does not PASS 
 CHECK JOB I-ID at T_15: norms bitwise on a second read; self change 0; T_14 against T_15 is not PASS 
 CHECK JOB statistics equal an independent numpy recount from the safetensors (fp64) PASS max 0.0e+00
@@ -33,8 +33,8 @@ CHECK FAIL versions: the job stops at G_SAME                           PASS Asse
 CHECK FAIL units_sha: the job stops at INPUTS                          PASS AssertionError: INPUTS failed: {"pass": false, "mismatch": ["units"], "failing_input": {"pass": false}}
 CHECK FAIL revision: the job stops at t02_G_REV                        PASS AssertionError: t02_G_REV failed: {"pass": false, "commit": "8851ad885ba53e98e690a0a060f9fb8aef4d8a12", "regis
 CHECK FAIL transposed: the job stops at t03_G_SHAPE                    PASS AssertionError: t03_G_SHAPE failed: {"pass": false, "bad_layers": [0], "n_layers": 4, "failing_input": {"what"
-CHECK FAIL kb_off: the job stops at K_B                                PASS AssertionError: t07_K_B failed: {"pass": false, "n": 3, "max_rel": 0.0009989979286290952, "n_exact_fp32": 0, "
 CHECK FAIL iid_second: the job stops at I_ID                           PASS AssertionError: I_ID failed: {"pass": false, "norms_bitwise": false, "self_change_zero": false, "failing_input
+CHECK FAIL kb_off: the bank moved by 0.1 %: K-B reports a failure at every banked point; the job completes (K-B is reported, not gated) PASS exit 0; 9 reports; min max_rel 1.0e-03
 == VERDICT
 CHECK VERDICT rows: ROWS_FIRST                                         PASS ROWS_FIRST: in ABOVE_SELECTION (ABOVE_FLOOR), out AT_SELECTION (NOT_ABOVE_FLOOR)
 CHECK VERDICT col: COLUMN_FIRST                                        PASS COLUMN_FIRST: in AT_SELECTION (NOT_ABOVE_FLOOR), out ABOVE_SELECTION (ABOVE_FLOOR)

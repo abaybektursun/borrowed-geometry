@@ -9,7 +9,9 @@ Per checkpoint T_j, j = 0..15:
      two (diff, dot [15, 32, 11,008, 3]).
   3. K-B where the banks hold a column norm of this checkpoint (N12's and M2's records at T_5..T_15, N6's whole T_15
      array): |ours - bank| / bank <= n1.KB_TOL (the fp32 rounding bound of a 4,096-term norm in any order); failing
-     input: our column norms of T_(j-1) against the bank's T_j values. The fp32 norm of the same column on this CPU
+     input: our column norms of T_(j-1) against the bank's T_j values. REPORTED, not gated (the head's decision of
+     2026-11-06 19:25Z: no control pair exists for an L40S fp32 path against a CPU fp64 path, the two-path rule); its
+     values and its failing input's are written to metrics.json -> reports -> tNN_K_B. The fp32 norm of the same column on this CPU
      (torch, the bank's operation) is reported beside it. TRI (reported, not a gate: its failing input has no power,
      the offline gate showed it): for every banked neuron with values at T_(j-1) and T_j, our relative column change
      is at least the banked relative norm change (the triangle inequality) less 2 n1.KB_TOL.
@@ -174,7 +176,7 @@ def run(a, reg: dict, out: pathlib.Path):
                 fr = np.abs(fo - bv) / bv
                 g["failing_input"] = {"what": "our column norms of T_(t-1) against the bank's T_t values",
                                       "pass": bool(fr.max() <= n1.KB_TOL), "max_rel": float(fr.max())}
-            R.gate(f"t{t:02d}_K_B", g)
+            R.report(f"t{t:02d}_K_B", g)
         pairs = [(x, y) for x in kb if x[2] == t - 1 for y in kb if y[2] == t and y[:2] == x[:2]]
         if pairs:
             ro = np.array([diff[t - 1, x[0], x[1], 2] / norms[t - 1, x[0], x[1], 2] for x, _ in pairs])

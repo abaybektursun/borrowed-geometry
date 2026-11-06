@@ -28,7 +28,7 @@ arrays), N12's and M2's banked records, N6's banked column norms (branch `n6`, g
 
 | field | value |
 |---|---|
-| status | DRAFT for the head's review. Not frozen. `N1_DRYRUN_OK`, 44 checks, 0 failed (`studies/next/n1/offline_gate/dryrun.log`; record `N1_OFFLINE_GATE.md`). The zero-GPU onset pre-check (§2.1) and the ten raw examples' banked part (§10) were read before this draft, on both halves for the onsets (they are dates, not the measured quantity) and on the freeze half for the one weight look (§0.4) |
+| status | ACCEPTED by the head (2026-11-06 19:25Z) with one change before freeze 1 (§0.6): K-B is reported, not gated. Dry run on the changed code: `N1_DRYRUN_OK`, 44 checks, 0 failed (`studies/next/n1/offline_gate/dryrun.log`; record `N1_OFFLINE_GATE.md`, section "Freeze 1"). The zero-GPU onset pre-check (§2.1) and the ten raw examples' banked part (§10) were read before this draft, on both halves for the onsets (they are dates, not the measured quantity) and on the freeze half for the one weight look (§0.4) |
 | freeze 1 | after the head's review: tag `n1-freeze-1` on the commit holding this spec, `infra/pg/n1.py`, `infra/aws_pg/jobs/n1_weights.py`, `infra/aws_pg/jobs/n1_dryrun.py`, `infra/aws_pg/steps/next_n1_weights-01.json`, `studies/next/n1/{units.json, kb_bank.json, inputs/n6_colnorms_t15.npy}`, `studies/next/n1/onsets/onsets.py`, `studies/next/n1/offline_gate/gate_sides.py`, `studies/next/n1/samples/raw_examples.py` |
 | freeze 2 | `studies/next/n1/thresholds.json` from the freeze half only (`n1 freeze`), tag `n1-freeze-2` |
 | parents | `studies/next/09_PLAN.md` §3 card J12 ("N1 first locates onsets inside their brackets"); `studies/next/06_CRITIC.md` N1 and Part 6; `studies/next/03_IDEAS.md` N1; `studies/next/05_SCORING.md` N1 row ("ours must use both definitions"); `studies/next/n12/READ_head.md` (the decision table: "the weight change behind the rise is the next object (N1, with the onsets located first)"); `studies/already-clean/SPEC_D1.md` §2.4 (births); `studies/next/12_SHAPING_NOTE.md` §4 items 3–6 |
@@ -66,7 +66,7 @@ arrays), N12's and M2's banked records, N6's banked column norms (branch `n6`, g
 |---|---|---|---|
 | 1 | torch 2.12.0 imports on the CPU instance from the AMI's venv | G-SAME | stop |
 | 2 | each checkpoint is the registered revision, with the 96 MLP tensors at the registered shapes and dtype | G-REV, G-SHAPE | stop |
-| 3 | the job's column norms equal the banked ones within the fp32 bound | K-B at T_5–T_15 | stop |
+| 3 | the job's column norms equal the banked ones within the fp32 bound | K-B at T_5–T_15 | reported, not gated (§0.6) |
 | 4 | reading a checkpoint twice gives bitwise the same statistics | I-ID at T_15 | stop |
 | 5 | the rate (download 90–150 s, compute 60–180 s per checkpoint) | `points.<t>.seconds` | the job asserts it is under 0.95 of its budget after each checkpoint (fail loud; no parking: every bracket is needed) |
 
@@ -93,6 +93,18 @@ arrays), N12's and M2's banked records, N6's banked column norms (branch `n6`, g
   brackets** {2, …, k−3} of the same neuron: the excess over the neuron's own history, which removes a lasting scale such
   as a small norm. Bracket 1 (initialization to step 1,000) is excluded. **e_k**: the same with the birth bracket alone.
 - **cos_M(n, j)**: the cosine between M_n(T_(j−1)) and M_n(T_j) (reported; the J12 card's raw examples ask for it).
+
+### 0.6 The head's decisions before freeze 1 (2026-11-06 19:25Z)
+
+1. **K-B is reported, not gated.** No control pair exists for an L40S fp32 reduction against a CPU fp64 one (the two-path
+   rule). The job writes K-B's values and its failing input's to `metrics.json` → `reports` → `tNN_K_B`; a K-B failure no
+   longer stops the job. `infra/aws_pg/jobs/n1_weights.py` (`R.report` in place of `R.gate`) and the dry run's two K-B
+   checks changed; nothing else in the code.
+2. **The onset finding is the basis of the registered readout** and is a stated limitation (§8 row 10): births are
+   gradual rises; 93 of 153 births hold less of the rise in the dated bracket than in the two brackets before it; the
+   median ratio of the cluster's activation to the pole's threshold one checkpoint before birth is 0.84 (0.838 on each
+   half, `onsets.json`). The intermediate-checkpoint onset location (§2.1, 2.7–3.2 GPU-h) is **not registered**.
+3. Everything else in the draft is accepted as written.
 
 ---
 
@@ -141,7 +153,7 @@ window.
 | TOGETHER | 0.1 | |
 | COLUMN_FIRST | 0.1 | wdd on Pythia (the output vector moves) |
 | a BELOW label on either side | 0.1 | real births are later than chance for their pole (M2 §3.3), so their neurons may change less |
-| K-B passes at all 11 points | 0.95 | the bound is 1,000 times typical fp32 rounding |
+| K-B passes at all 11 points (reported, §0.6) | 0.95 | the bound is 1,000 times typical fp32 rounding |
 | PC passes at every bracket | 0.97 | tiny world 1.0 at every bracket |
 
 ### 1.5 Literature (query terms recorded)
@@ -205,7 +217,7 @@ same checkpoints cost only CPU time (about 2.5 minutes each). Not registered her
    (`norms [16, 32, 11008, 3]`); for j ≥ 1 the norm of each vector's change since T_(j−1) and the dot product of the two
    vectors (`diff, dot [15, 32, 11008, 3]`). The previous checkpoint's MLP tensors are held in memory (bf16, 8.7 GB); one
    checkpoint on disk at a time.
-3. K-B where the bank holds a value (§3.1); TRI reported.
+3. K-B where the bank holds a value (§3.1), reported, not gated (§0.6); TRI reported.
 4. PC at j ≥ 2 (§3.4).
 5. At T_15, I-ID (§3.2).
 6. After the last checkpoint: `stats.npz` (about 390 MB uncompressed); `n1.records` → `n1_<half>.jsonl`, one line per unit
@@ -247,11 +259,12 @@ bank's computation, not a fitted value: the bank sums 4,096 squares in fp32, who
 rounding. Ours is fp64, exact to about 1e-15. **Two paths** (an L40S's fp32 reduction against a CPU's fp64): the two-path
 rule asks for a tolerance from a control pair on those paths or a report. No CPU-fp64 norm of these columns is banked, so
 no control pair exists; the bound holds for every order of an fp32 sum, which is what a control pair would bound. The head
-may prefer K-B reported, not gated; the job also reports the CPU fp32 norm beside it (`max_rel_fp32_cpu`, `n_exact_fp32`).
+chose K-B reported, not gated (§0.6); the job also reports the CPU fp32 norm beside it (`max_rel_fp32_cpu`, `n_exact_fp32`).
 The bank's own path is reproducible bitwise (three L40S runs, §0.2). **Failing input**: our T_(j−1) column norms against
 the bank's T_j values; offline the banked neighbouring-point change of the same neuron is at least 0.00155 relative over
 419 adjacent pairs (median 0.14), 12 times the tolerance (`gate_sides.json` → `K_B`). In the dry run's tiny world K-B passes
-at 9 of 9 banked points (largest 1.9e-7; the neighbouring point 0.0017–0.0084) and a bank moved by 0.1 % stops the job.
+at 9 of 9 banked points (largest 1.9e-7; the neighbouring point 0.0017–0.0084) and a bank moved by 0.1 % is reported failing
+at 9 of 9 points while the job completes.
 
 ### 3.2 The identity pair I-ID
 
@@ -307,7 +320,7 @@ NEITHER says nothing about a direction spread over neurons.
 | INPUTS | start | `units.json` `ada35f38…`, `kb_bank.json` `401c6134…`, `n6_colnorms_t15.npy` `dff570e3…` | a zero sha256 (dry run) | stop |
 | G-REV | each checkpoint | the snapshot's commit is the registered revision | a zero revision (dry run: stops at `t02_G_REV`) | stop |
 | G-SHAPE | each checkpoint | 96 tensors, `[N, H], [N, H], [H, N]`, bf16 | the down tensor transposed (in job; dry run: a transposed file stops at `t03_G_SHAPE`) | stop |
-| K-B | T_5 … T_15 | §3.1 | §3.1 (offline, every banked neuron; dry run) | stop |
+| K-B | T_5 … T_15 | §3.1 | §3.1 (offline, every banked neuron; dry run) | reported, not gated (§0.6): the values and the failing input's are recorded |
 | PC | brackets 2 … 15 | §3.4 | planted size 0 (in job, every bracket) | stop |
 | I-ID | T_15 | §3.2 | §3.2 (dry run) | stop |
 | TRI | brackets with banked pairs | reported, not a gate: our relative column change ≥ the banked relative norm change (the triangle inequality); the dry run showed its failing input (other neurons' norm changes) has no power | — | — |
@@ -377,8 +390,9 @@ resolved. The spread itself is unknown until the weights are read.
 | 5 | real births are later than chance; twins are not | lateness, not coherence | stated (M2 §3.3); dt matches tokens, not lateness |
 | 6 | matched neurons are matched on activation size at T_(k−1), not on norm | the floor differs in norm | e removes a neuron's lasting scale |
 | 7 | 153 births on 140 carriers; one neuron's two births share its weights | dependence | stated; halves share no neuron |
-| 8 | K-B compares two paths | a false stop | the bound holds for every fp32 order |
+| 8 | K-B compares two paths | a false stop | K-B is reported, not gated (§0.6); the bound holds for every fp32 order |
 | 9 | one model, one run | no replicate | stated |
+| 10 | births are gradual rises, not steps at the grid's resolution: 93 of 153 births hold less of the rise in the dated bracket than in the two before it; one checkpoint before birth the median ratio to the threshold is 0.84 (§2.1) | the birth bracket alone would miss most of the rise; a weight change that precedes the activation's rise by more than two brackets falls in the reference | the registered readout is the window k−2 … k against brackets 2 … k−3; e_k and the profile k−2 … k+1 are reported; the onset inside a bracket is not located (§2.1, not registered) |
 
 ---
 
@@ -446,7 +460,7 @@ aws s3 cp infra/aws_pg/steps/next_n1_weights-01.json $B/results/next_n1/weights-
     --no-weights --type r7i.2xlarge,r6i.2xlarge,m7i.2xlarge --s3-prefix results/next_n1/weights-01 --budget-min 134 --json
 ./infra/aws_pg/pg watch results/next_n1/weights-01
 ```
-The first gates to read: `t00_G_REV`, `t00_G_SHAPE`, then `t05_K_B`, `t02_PC`, `points.<t>.seconds`.
+The first gates to read: `t00_G_REV`, `t00_G_SHAPE`, then `t02_PC`, `points.<t>.seconds`; K-B under `reports` → `t05_K_B`.
 
 **S3. Freeze 2**, **S4. Unblind**, **S5. The reader and the head**: §7.
 
@@ -504,7 +518,7 @@ What they show:
 | item | rule or prior | observed | verdict |
 |---|---|---|---|
 | G-REV, G-SHAPE at 16 checkpoints | (0.97) | | |
-| K-B at 11 points | ≤ 1.3e-4 (0.95) | | |
+| K-B at 11 points (reported) | ≤ 1.3e-4 (0.95) | | |
 | PC at 14 brackets | ≥ 0.9 (0.97) | | |
 | I-ID | bitwise | | |
 | sel_in (test) | ROWS_FIRST 0.25 | | |

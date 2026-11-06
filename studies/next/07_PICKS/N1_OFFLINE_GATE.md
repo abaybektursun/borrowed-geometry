@@ -56,3 +56,25 @@ Commands: `N1_SPEC.md` §9.3.
    control pair on these two paths (none exists). The head may prefer it reported.
 3. The CPU instance's rate (read and compute 60–180 s per checkpoint) is estimated, and its price is not banked.
 4. Whether the AMI's torch imports on an r7i instance is assumed from earlier CPU jobs on the same AMI, not checked here.
+
+## Freeze 1 (the head's decision of 2026-11-06 19:25Z)
+
+K-B is reported, not gated: no control pair exists for an L40S fp32 reduction against a CPU fp64 one. The job now writes
+K-B to `metrics.json` → `reports` → `tNN_K_B` (`R.report` in place of `R.gate` in `infra/aws_pg/jobs/n1_weights.py`).
+Two dry-run checks changed with it: the JOB check reads K-B from `reports` and also asserts that no gate is named K_B
+and that every K-B failing input failed; the FAIL case `kb_off` (the bank moved by 0.1 %) now asserts that the job
+completes and that K-B reports a failure at every banked point.
+
+Dry run again on the changed code, 2026-11-06T19:22:29Z–19:23:12Z (`$SP/bio2/n1_dry_f1`): `N1_DRYRUN_OK`, 44 checks,
+0 failed (`studies/next/n1/offline_gate/dryrun.log`, `dryrun_summary.json`). Against the draft's run, three CHECK lines
+differ and every other line is equal:
+
+| check | draft | freeze 1 |
+|---|---|---|
+| JOB every registered failing input failed | 58 failing inputs (gates) | 49 (the 9 K-B failing inputs moved to `reports`) |
+| JOB K-B | gated; t07 7.7e-08, t08 9.5e-08, t09 4.3e-08 | reported; the same values; every K-B failing input failed |
+| FAIL kb_off | the job stops at `t07_K_B` | the job completes (exit 0); K-B reports a failure at 9 of 9 banked points, smallest max_rel 1.0e-03 |
+
+The onset finding (93 of 153 births hold less of the rise in the dated bracket than in the two before it; median ratio
+0.84 of the threshold one checkpoint before birth) is accepted as the basis of the registered readout and is stated in
+`N1_SPEC.md` §8 row 10. The intermediate-checkpoint onset location is not registered.

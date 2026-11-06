@@ -13,6 +13,8 @@ Sections, one CHECK line per check:
            from its entry point in a child process; every gate passes, every failing input fails; the statistics equal
            an independent numpy recount from the safetensors; the planted neuron reads high on the input side only.
   FAIL     each instance gate on a planted failing input, in a child process: the job exits non-zero naming it.
+           K-B is reported, not gated (the head, 2026-11-06): a bank moved by 0.1 % is reported failing at every
+           banked point and the job completes.
   VERDICT  freeze and verdict on synthetic records, one case per branch.
   PROJECT  instance-hours of the launch.
 Ends with N1_DRYRUN_OK when every check holds.
@@ -240,10 +242,14 @@ def job(hf: pathlib.Path, scratch: pathlib.Path) -> dict:
     fi = [k for k, g in jm["gates"].items() if "failing_input" in g]
     check("JOB every registered failing input failed", all(not jm["gates"][k]["failing_input"]["pass"] for k in fi),
           f"{len(fi)} failing inputs")
-    kbs = {k: g for k, g in jm["gates"].items() if k.endswith("K_B")}
+    kbs = {k: g for k, g in jm.get("reports", {}).items() if k.endswith("K_B")}
     kb_pts = {x[2] for x in json.loads((w["inputs"] / "kb_bank.json").read_text())["values"]} | {15}
-    check("JOB K-B at every banked point: fp64 norms within the bound of the fp32 bank; the neighbour fails",
-          sorted(kbs) == sorted(f"t{t:02d}_K_B" for t in kb_pts) and all(g["max_rel"] <= 1.3e-4 for g in kbs.values()),
+    check("JOB K-B reported (not a gate) at every banked point: fp64 norms within the bound of the fp32 bank; "
+          "the neighbour fails",
+          sorted(kbs) == sorted(f"t{t:02d}_K_B" for t in kb_pts) and all(g["max_rel"] <= 1.3e-4 and g["pass"]
+                                                                         for g in kbs.values()) and
+          all(not g["failing_input"]["pass"] for g in kbs.values() if "failing_input" in g) and
+          not any(k.endswith("K_B") for k in jm["gates"]),
           {k: f"{g['max_rel']:.1e}" for k, g in list(kbs.items())[:3]})
     pcs = {k: g for k, g in jm["gates"].items() if k.endswith("_PC")}
     check("JOB PC at brackets 2-15: planted q99-size changes land above q95; size 0 does not",
@@ -304,12 +310,19 @@ def fails(w: dict):
              ("units_sha", {"units_sha": "0" * 64}, None, None, "INPUTS"),
              ("revision", {"points": {i: p for i, p in enumerate(pts_bad)}}, None, None, "t02_G_REV"),
              ("transposed", None, None, "transposed", "t03_G_SHAPE"),
-             ("kb_off", {"kb_sha": m2.sha256_file(kb_in / "kb_bank.json")}, kb_in, None, "K_B"),
              ("iid_second", None, None, "iid_second", "I_ID")]
     for name, ro, inp, plant, gate in cases:
         rc, _ = launch(w, name, reg_over=ro, inputs=inp, plant=plant)
         err = MD.last_error(rc)
         check(f"FAIL {name}: the job stops at {gate}", rc.returncode != 0 and gate in err, err[:110])
+    rc, out = launch(w, "kb_off", reg_over={"kb_sha": m2.sha256_file(kb_in / "kb_bank.json")}, inputs=kb_in)
+    rep = json.loads((out / "n1" / "metrics.json").read_text()).get("reports", {}) if rc.returncode == 0 else {}
+    kbr = {k: g for k, g in rep.items() if k.endswith("K_B")}
+    n_pts = len({x[2] for x in kb["values"]} | {15})
+    check("FAIL kb_off: the bank moved by 0.1 %: K-B reports a failure at every banked point; the job "
+          "completes (K-B is reported, not gated)", rc.returncode == 0 and len(kbr) == n_pts and
+          all(not g["pass"] for g in kbr.values()), f"exit {rc.returncode}; {len(kbr)} reports; "
+          f"min max_rel {min((g['max_rel'] for g in kbr.values()), default=0):.1e}")
 
 
 # ------------------------------------------------------------------------------------------------------- VERDICT
