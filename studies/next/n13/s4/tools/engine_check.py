@@ -1,5 +1,5 @@
-"""The head's S4 engine rule (2026-11-06): every arm's engine block and its launch's library versions are compared with S3's; any
-difference is a stop and a report. Reference: S3 (s3gate-03 base, MATH-500; the four S3 arms agree on every field below, and every
+"""The executor's S4 engine check (2026-11-06; not a rule of the head): every arm's engine block and its launch's library versions are
+compared with S3's; any difference is reported to the head, which decides. Reference: S3 (s3gate-03 base, MATH-500; the four S3 arms agree on every field below, and every
 engine_args key but `model` agrees across them). Compared:
   - from the arm's metrics.json -> engine: vllm, max_num_seqs, max_num_batched_tokens, num_gpu_blocks, attention_backend, env (the
     sampler environment), and every engine_args key except `model` (the weights path, which differs by arm by design);

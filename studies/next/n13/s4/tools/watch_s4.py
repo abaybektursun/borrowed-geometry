@@ -1,7 +1,7 @@
 """S4 poller, one per prefix, every 120 s: out/pipeline_status.json, STATUS, the EC2 instance state, and the running gen step's
 metrics.json status fields (status, finished, cap hits, screen fired; never the correct count or the accuracy: blind protocol, spec
 9.5). Never job.log. One line per poll into <log>. Exits when a step's state changes, STATUS appears, the instance leaves 'running',
-the screen fires, or a step's engine block first appears (the head's engine rule), so the executor wakes; else after <max> polls.
+the screen fires, or a step's engine block first appears (for the executor's engine check), so the executor wakes; else after <max> polls.
 usage: python3 -I watch_s4.py <log> <max polls> <prefix> <instance id>"""
 import json, subprocess, sys, time
 B = "s3://pg-lineage-769063704696/results/next_n13"
