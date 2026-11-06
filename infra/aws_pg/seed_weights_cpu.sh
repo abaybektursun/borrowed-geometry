@@ -60,8 +60,12 @@ IGNORE = ["*.gguf", "*.bin", "*.pth", "*.h5", "*.msgpack", "*.onnx", "*.onnx_dat
 # max_workers=1: the default (8) pulls every shard at once, and Molmo2-4B is 4 x 4.85 GB -- more
 # concurrent buffer than a 4 GiB box has, which is exactly how the first attempt died. This is a
 # 1-vCPU instance whose bottleneck is the network, so serialising costs almost nothing.
-print("downloading", sys.argv[1], "->",
-      snapshot_download(sys.argv[1], ignore_patterns=IGNORE, max_workers=1))
+# BYTEGRAFT (2026-11-05): a repo may be given as repo@revision, so a seed follows the study's pin
+# and not main. olmo_core/ is a training checkpoint in the Bolmo repos, 3x the safetensors; `*.py`
+# stays, since Bolmo loads by trust_remote_code.
+repo, _, rev = sys.argv[1].partition("@")
+print("downloading", repo, rev or "main", "->",
+      snapshot_download(repo, revision=rev or None, ignore_patterns=IGNORE + ["olmo_core/*"], max_workers=1))
 PY
 
 # Wave 2 (2026-09-04): the Molmo2 family. Row 3b (Qwen3-4B-Instruct -> Molmo2-4B) is the only

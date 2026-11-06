@@ -101,7 +101,7 @@ bash /opt/pg/repo/{RUN_JOB_SH} "{job_module}" "{job_args}" "{s3_prefix}" "{budge
 
 # ---- launch --------------------------------------------------------------------------------
 def _launch(job_module, job_args, s3_prefix, budget_sec, instance_types, attach_weights,
-            weights_include=""):
+            weights_include="", instance_profile=None):
     """Try each instance TYPE in preference order, each across all AZs (then EC2-chosen-AZ),
     taking the FIRST that launches. Capacity/quota/unsupported attempts are skipped instantly —
     never waited on. Returns (instance_id, launched_type). Fails loud only when every type is
@@ -114,7 +114,7 @@ def _launch(job_module, job_args, s3_prefix, budget_sec, instance_types, attach_
     base = dict(
         ImageId=C.AMI_ID,
         MinCount=1, MaxCount=1,
-        IamInstanceProfile={"Name": C.INSTANCE_PROFILE},
+        IamInstanceProfile={"Name": instance_profile or C.INSTANCE_PROFILE},
         SecurityGroupIds=[C.SECURITY_GROUP],
         InstanceInitiatedShutdownBehavior="terminate",
         UserData=base64.b64encode(ud.encode()).decode(),
@@ -195,7 +195,7 @@ def _arm_deadline(instance_id, budget_sec):
 
 
 def run(job_module, job_args="", budget_min=240, instance_type=None, attach_weights=True,
-        s3_prefix=None, as_json=False, detach=False, weights=None):
+        s3_prefix=None, as_json=False, detach=False, weights=None, instance_profile=None):
     """Launch one ephemeral GPU job. By default WATCHES the launched instance until STATUS
     appears or any anomaly fires (terminated-without-STATUS, stopped, deadline+grace). Pass
     `detach=True` to return immediately after launch (the run_job.sh trap + EventBridge
@@ -213,7 +213,7 @@ def run(job_module, job_args="", budget_min=240, instance_type=None, attach_weig
     s3_prefix = s3_prefix or f"results/{short}"
     budget_sec = int(budget_min * 60)
     iid, launched_type = _launch(job_module, job_args, s3_prefix, budget_sec, types, attach_weights,
-                                 weights or "")
+                                 weights or "", instance_profile)
     expr, deadline = _arm_deadline(iid, budget_sec)
     _register(s3_prefix, iid, deadline)        # durable registry → reconciler can never miss it
     out = {"instance_id": iid, "type": launched_type, "tried": types, "s3_prefix": s3_prefix,
@@ -682,6 +682,8 @@ def main():
                         "selectively from S3; default = full weights sync; absent models download "
                         "from the hub in-job")
     r.add_argument("--s3-prefix", default=None)
+    r.add_argument("--profile", default=None,
+                   help="EC2 instance profile for this job; default config INSTANCE_PROFILE")
     r.add_argument("--json", action="store_true", help="emit single-line JSON for parsing")
     r.add_argument("--detach", action="store_true",
                    help="opt OUT of watching; return after launch (instance still self-terminates)")
@@ -745,7 +747,8 @@ def main():
     a = p.parse_args()
     if a.cmd == "run":
         result = run(a.job_module, a.args, a.budget_min, a.type, not a.no_weights,
-                     a.s3_prefix, as_json=a.json, detach=a.detach, weights=a.weights)
+                     a.s3_prefix, as_json=a.json, detach=a.detach, weights=a.weights,
+                     instance_profile=a.profile)
         if not a.detach:
             sys.exit(result)
     elif a.cmd == "map":
