@@ -14,7 +14,7 @@ One entry per milestone. Never backfilled. Numbers point to their artifact. Ever
 
 **First look, `results/bytegraft/smoke/look/2`, `results/look_1/`, 60 items per task on published words.** Reproduction: `ffold` S 26.1, F 57.9 against published 26.2, 57.2 (14 tasks). `decode` S 24.9, F 55.0, O 22.8.
 
-The gain is not where the name says. Word tasks: S 18.5, F 77.7, O 18.1. Character tasks: S 30.2, F 39.9, O 25.9. `contains_char`, `ins_char` and `swap_char` show no gain. Samples opened and matched across S, F, O: S and O copy the sentence, F performs the edit. `Tom was scared.` delete `was`: S ` Tom was sca`, O ` Tom was scared`, F ` Tom scared.`
+The gain is not where the name says. Word tasks: S 18.7, F 77.7, O 18.3. Character tasks: S 29.3, F 38.8, O 26.0. `contains_char`, `ins_char` and `swap_char` show no gain. Samples opened and matched across S, F, O: S and O copy the sentence, F performs the edit. `Tom was scared.` delete `was`: S ` Tom was sca`, O ` Tom was scared`, F ` Tom scared.`
 
 **Lesson.** The skill is following a literal edit instruction on text. Calling it a character skill was wrong. It is a procedure: F spells words just outside its training list as well as words just inside, 68.0 and 68.0 (L3). Stage 1's 26 is close to O's 23, so the interface is not what S lacks.
 
