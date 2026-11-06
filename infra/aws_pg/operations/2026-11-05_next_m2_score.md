@@ -322,3 +322,78 @@ Third executor. Worktree `interp_research-m2`, branch `m2`, HEAD `7592eb2f6` (th
 - **M2 total over four attempts: 1.957 to 2.042 GPU-hours, $4.91 to $5.14** (score-01 0.264–0.287 and score-02
   0.426–0.451 on g6e.4xlarge at $3.00424; score-03 0.364–0.378 and score-04 0.903–0.926 on g6e.2xlarge at $2.24).
 - The orphan reaper `pg-reap-i-0cfccda25b48ab347` (deadline 07:22:51Z) remains. Not removed.
+
+# 2026-11-06 — M2 score, attempt `results/next_m2/score-05` on `m2-freeze-1f` (amendment A4, the last relaunch)
+
+Fourth executor. Worktree `interp_research-m2`, branch `m2`, HEAD `8efeba809` (the freeze-1f record; tag `m2-freeze-1f` on
+`8599e3261`; `git diff m2-freeze-1f HEAD -- infra/ configs/ scripts/` is empty), working tree clean at launch.
+
+## Before the launch
+
+| field | value |
+|---|---|
+| `pg ps` / `pg audit` (05:45Z) | 4 running, none from M2: `i-0410dc8e9176b354d` (g6e.4xlarge, bytegraft_look), `i-08af333d381f921c4` (r7i.xlarge, bytegraft_ids), `i-02a1d57859ff38ea5` (g6e.2xlarge, pipeline, N13 `s3gate-02`), `i-024d99f0a61db28fb` (g6e.xlarge, bytegraft_env); 14 reapers, 10 orphans, 0 reaper-less. The three G instances hold 28 of the 32 G-family vCPUs |
+| prefix | `results/next_m2/score-05/`: no object version, no delete marker (fresh) |
+| inputs | the 17 files of `results/next_m2/inputs/` downloaded to the scratchpad (`m2f/inputs_check/`): 17 of 17 sha256 equal to the registry |
+| steps file | `infra/aws_pg/steps/next_m2_score-01.json` uploaded to `score-05/steps.json` (05:46Z); downloaded back, byte-equal |
+| launch command | `./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 s3://pg-lineage-769063704696/results/next_m2/score-05/steps.json" --no-weights --type g6e.2xlarge,g6e.4xlarge --s3-prefix results/next_m2/score-05 --budget-min 165 --json --detach` |
+| capacity rule | every 180 s for six tries, then every 600 s until 2 h after the first; `InsufficientInstanceCapacity` and `VcpuLimitExceeded` retried; any other error stops (scratchpad `m2f/launch/tries.sh`, log `m2f/launch/tries.log`) |
+
+## Tries
+
+| try | start (UTC) | end (UTC) | exit | result |
+|---|---|---|---|---|
+| 1 | 05:46:37 | 05:46:56 | 1 | last error `VcpuLimitExceeded` on g6e.4xlarge (other jobs' G instances held 28 of the 32 G-family vCPUs) |
+| 2 | 05:49:37 | 05:49:57 | 1 | the same |
+| 3 | 05:52:37 | 05:52:56 | 1 | the same |
+| 4 | 05:55:37 | 05:57:25 | 0 | launched (by 05:53:56Z two G instances, 12 vCPUs, were left) |
+
+## Launch
+
+| field | value |
+|---|---|
+| instance | `i-03bf9bcd82f6f7005` |
+| type, AZ, AMI | g6e.4xlarge (1x L40S), us-east-1a, `ami-0cee78ee4b1c24614` (`pg-env-v1`), on-demand, $3.00424 per hour |
+| tries | the launcher's JSON lists `tried: [g6e.2xlarge, g6e.4xlarge]` and took g6e.4xlarge |
+| launch UTC (EC2 `LaunchTime`) | 2026-11-06T05:57:24Z |
+| reaper deadline | 2026-11-06T08:52:24Z (`pg-reap-i-03bf9bcd82f6f7005`) |
+| `pg audit` after launch | 3 running, 14 reapers, 11 orphans, 0 reaper-less |
+
+## Watch
+
+`scratchpad/m2f/poll.sh` (every 120 s: `metrics.json`, `STATUS`, heartbeat time, EC2 state; `m2f/poll/poll.log`,
+`events.log`); never `job.log`.
+
+| UTC | event (artifact) |
+|---|---|
+| 05:57:24 | `LaunchTime` |
+| 05:58:59 | job started (`metrics.json` → `started_utc`) |
+| 05:59:15 | G_SAME, INPUTS, G_CORPUS pass; each failing input failed |
+| 05:59–06:05 | T_15 download, 14.61 GB in 233.5 s (62.5 MB/s) |
+| 06:05:13 | K0 pass |
+| 06:12:02 | T_15 done (elapsed 783 s); measured fixed cost 343.8 s per point, 0.2209 s per window, 9,296.3 tokens per second |
+| 06:15:43 | T_14 done (download 180.3 MB/s) |
+| 06:21:40 | T_13 done, with I-ID (download 202.6 MB/s) |
+| 06:27–06:39 | T_12, T_11, T_10, T_9, T_8, T_7 done (downloads 155.8–311.3 MB/s); projection at T_6: 2,429 s elapsed, 691 s remaining, budget 9,000 s |
+| 06:40:27 | `t06_G0`: the gate passed, its failing input passed too; `Run.gate` asserted; the step exited 1 |
+| 06:40:58 | `STATUS` `exit=1` (S3 `LastModified`); `out/pipeline_status.json` → `failed` |
+| 06:42:46 | EC2 `shutting-down` (first poll after 06:40:43, when it was `running`); reason `Client.InstanceInitiatedShutdown` |
+| 06:48:06 | EC2 `terminated` (first seen; polled every 15 s from 06:45); `pg audit` then: 2 running, 10 reapers, 8 orphans, 0 reaper-less |
+
+## End
+
+- Result: the job stopped on its own gate at T_6: `t06_G0`'s failing input (the activation swap) passed, max ratio
+  0.00970 under G0_TOL 0.01. Every other gate passed through T_7. The run DOES NOT COUNT: gates. The science record and
+  the cause are in `studies/next/m2/JOURNAL.md` and `studies/next/m2/diag/score05_g0_fail.*`. No relaunch: the head's
+  rule for the last relaunch.
+- Weight downloads were fast after T_15 (155.8–311.3 MB/s; T_15 62.5 MB/s). The stop rule's projection never came near
+  its limit.
+- `job.log` copied once after the end, with `STATUS`, `pipeline_status.json`, `heartbeat.jsonl` and `metrics.json`, to
+  `studies/next/m2/banks/score-05/` (no `dmon.log` was written on S3). The rank files (records of T_15–T_7), the
+  raw-example files and `vectors/` stay on S3 unopened.
+- Uptime billed: 05:57:24Z to `shutting-down`, which began between 06:40:58Z and 06:42:46Z: **0.726 to 0.756 h**. Cost
+  at $3.00424 per hour (g6e.4xlarge): **$2.18 to $2.27**.
+- **M2 total over five attempts: 2.683 to 2.798 GPU-hours, $7.09 to $7.41** (score-01 0.264–0.287, score-02
+  0.426–0.451 and score-05 0.726–0.756 on g6e.4xlarge at $3.00424; score-03 0.364–0.378 and score-04 0.903–0.926 on
+  g6e.2xlarge at $2.24). The ceiling is lifted (§9.6 note).
+- The orphan reaper `pg-reap-i-03bf9bcd82f6f7005` (deadline 08:52:24Z) will remain after termination. Not removed.

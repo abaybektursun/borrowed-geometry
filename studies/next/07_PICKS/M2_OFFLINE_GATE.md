@@ -1,5 +1,9 @@
 # M2 offline gate
 
+**Update 2026-11-06, after `score-05`: M2 ended without a verdict.** `score-05` passed every gate through T_7 and wrote
+the degenerate-pole counts this gate predicted, then stopped at T_6 because G0's failing input passed, a third gap in
+this gate (section "After `score-05`").
+
 **Update 2026-11-06, amendment A4 (head's decision 05:35Z, before freeze 1f): go for `score-05`, the last relaunch.**
 A pole with no token of its own sign at a point gets B = 0 and ratio = 0, ranks last and is not a matched-pole
 candidate. This gate now scans all 352 banked stats files and 352 topk files at T_5–T_15 (small members and .npy
@@ -487,6 +491,22 @@ The new checks:
 Said plainly: the rule touches 2 poles at 2 points of the real run, both competitors. At T_11–T_15 no layer holds such
 a pole, so the scores there are computed exactly as under freeze 1e.
 
+## After `score-05` (2026-11-06): a third gap in this gate
+
+`score-05` stopped at `t06_G0`. The gate passed (max ratio 0.00352 against G0_TOL 0.01), but its registered failing
+input, the activation swapped (silu → gelu_tanh), passed too: 0.00970. The swap's power falls with the checkpoint. The
+job's failing-input max ratio was 0.637 at T_15, 0.066 at T_10, 0.018 at T_7 and 0.0097 at T_6. The banked harvest's own
+G0 controls give 0.0113 at T_6 and 0.0062 at T_5, a pass (`studies/next/m2/diag/score05_g0_fail.json`). So T_5 would have
+stopped the job too. The harvest also registered a second G0 failing input, u scaled by 1.1, whose power does not depend
+on |g|: 0.103–0.105 at every point T_5–T_15. M2's job registered only the swap.
+
+The gap: this gate never read the banked `controls.json` files (3 KB each on S3), which showed it. In the tiny world the
+swap's max ratio was 0.150–0.278 at all four points (`offline_gate/dryrun_2026-11-06_A4_tiny_metrics.json`), so no case
+had a failing input without power. The A4 assertion list covered banked quantities in the scoring path, not the power
+of each gate's failing input at every point. A check of that class, before a launch, is: every registered failing input
+of every gate, computed on the banked values where they exist, fails at every point where the gate is applied. Any
+change to G0 is the head's decision.
+
 ## Not verified here, said plainly
 
 - No GPU number exists yet. The K0 bit-identity on an L40S, the forward rate, the download rate on this lane and the
@@ -520,4 +540,5 @@ a pole, so the scores there are computed exactly as under freeze 1e.
 | `studies/next/m2/offline_gate/dryrun_2026-11-06_A2{.log,_summary.json}`, `studies/next/m2/diag/{a2_risk,risk_calibration,score02_t13_gex}.{py,json,log}` | amendment A2: the dry run after it; the risk models and their calibration; the score-02 stop diagnostic |
 | `studies/next/m2/offline_gate/dryrun_2026-11-06_A3{.log,_summary.json}`, `studies/next/m2/diag/score03_t13_gex.{py,json,log}` | amendment A3: the dry run after it; the score-03 stop diagnostic |
 | `studies/next/m2/diag/score04_empty_poles.{py,json,log}` | after score-04: the poles with no token of their sign at T_5–T_10 |
-| `studies/next/m2/offline_gate/bank_scan.{py,json,log}`, `studies/next/m2/offline_gate/dryrun_2026-11-06_A4{.log,_summary.json}`, `studies/next/m2/offline_gate/a4_planted_on_freeze_1e.log` | amendment A4: the scan of the banked layer files; the dry run after it; the planted pole on the freeze-1e code |
+| `studies/next/m2/offline_gate/bank_scan.{py,json,log}`, `studies/next/m2/offline_gate/dryrun_2026-11-06_A4{.log,_summary.json,_tiny_metrics.json}`, `studies/next/m2/offline_gate/a4_planted_on_freeze_1e.log` | amendment A4: the scan of the banked layer files; the dry run after it (with the tiny job's metrics.json); the planted pole on the freeze-1e code |
+| `studies/next/m2/diag/score05_g0_fail.{py,json,log}` | after score-05: G0's failing input per point in the five attempts and in the banked harvest's controls |
