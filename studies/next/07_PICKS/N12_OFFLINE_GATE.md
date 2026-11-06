@@ -220,7 +220,11 @@ compares the right arrays.
 | VERDICT | the verdict writes `u_S_resolution` for both halves with the noise from I-GRAD's \|ΔS\| (synthetic banks: 71 real units, 0 within noise 0) | pass |
 
 The INSTR finite-difference check now runs under `grad_mode` (the fp64 math kernel): largest relative error 1.28e-03,
-as before. Every other CHECK line equals the freeze-1 run.
+as before. Every other CHECK line equals the freeze-1 run except two values that move with the gradient pass's
+attention kernel (the tiny world is bf16): the planted noisy pass's Spearman 0.6960 → 0.6957, and the tiny job's
+freeze-half mean u_S 0.531 → 0.559 over its 16 real units (G-VAL ρ 0.916 → 0.917). So on the tiny model a change of
+attention kernel alone, at bf16 precision, moves mean u_S by 0.03; the u_S resolution report (§14) is about this
+scale of effect.
 
 **What still cannot be checked here.** Whether the math kernel's backward is bit-deterministic on the L40S, whether any
 operation raises in deterministic mode on CUDA, the time cost and the memory on the GPU, and whether the 32 MiB cuBLAS
@@ -232,8 +236,9 @@ the backward per full-width layer 0.388 GB (default kernel), 0.959 GB (math, fp3
 reductions); estimated peak for a window whose lowest needed layer is 0: 28.7, 46.4 and 36.5 GB against the L40S's
 48.3 GB. transformers 5.9 calls sdpa with no mask and `is_causal=True`.
 
-**Run** (same command and inputs as above, output `$SP/n12/dry_a1`, on the committed A1 code): `N12_DRYRUN_OK`, 100
-checks, 0 failed.
+**Run** (same command and inputs as above, output `$SP/n12/dry_a1`, on commit `1791c3cfa` with a clean tree,
+2026-11-06 11:20:59–11:28:42Z, 7 min 43 s): `N12_DRYRUN_OK`, 100 checks, 0 failed. Every CHECK line equals the run of
+11:11:51Z on the same code before its commit. `dryrun_a1.log` keeps every CHECK line and drops the progress bars.
 
 ## Not verified here, said plainly
 
