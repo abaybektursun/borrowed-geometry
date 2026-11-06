@@ -86,10 +86,10 @@ def hub_inputs(a) -> dict:
 
     cute = load_dataset("leukas/cute", revision=Z.CUTE_REVISION)
     published = [{"split": split, "prompt": r["prompt"], "answer": r["answer"]} for split in cute for r in cute[split]]
-    english = load_dataset(EXECUTE[0], "eng", revision=EXECUTE[1])
+    english = load_dataset(EXECUTE[0], split="eng", revision=EXECUTE[1])
     stories = load_dataset("roneneldan/TinyStories", revision=a.stories_revision, split=f"train[:{STORIES}]")
     pins = json.loads(a.dataset_pins)
-    return {"published": published, "execute": [dict(r) for split in english for r in english[split]], "stories": [r["text"] for r in stories], "d_c": jsonl_zst(D_C_FILE), "d_o": jsonl_zst(a.d_o_file),
+    return {"published": published, "execute": [dict(r) for r in english], "stories": [r["text"] for r in stories], "d_c": jsonl_zst(D_C_FILE), "d_o": jsonl_zst(a.d_o_file),
             "retained": {name: O.load_docs(name, pins) for name in O.RETAINED}, "pins": pins}
 
 
