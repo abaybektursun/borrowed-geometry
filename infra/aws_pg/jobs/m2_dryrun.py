@@ -3,7 +3,7 @@ call. CPU torch 2.12.0 and transformers 5.9.0 (the versions of the banked grid h
 
     python -m infra.aws_pg.jobs.m2_dryrun --bank <BANK/neurons> --hf <HF text reads> --births studies/next/m2/births.json \
         --repeat <the T_14 L40S repeat exemplar_a.npz, m2.REPEAT_T14> --scan studies/next/m2/offline_gate/bank_scan.json \
-        --out <scratch dir>
+        --a5 studies/next/m2/offline_gate/a5_gate_sides.json --out <scratch dir>
 
 --hf: a directory with tok/ (the OLMo 3 tokenizer files), config_stage1-step476838.json and the HF reads of the 11
 branches the plan loads (config_stage1-stepN.json, index_stage1-stepN.json).
@@ -15,6 +15,8 @@ Sections, one CHECK line per check:
            across devices (A2: the cross-device G-EX gates |a_bank| >= 0.1 only), and every failing input of the
            known-number gates failing under the statistic in force. A4: the bank scan's facts (members, shapes,
            edges, every pole with no token of its sign, q999 on the others, no scored unit's own pole degenerate).
+           A5: both sides of every gate at every point from the banked files (a5_gate_sides.py): G0 with u x 1.1 as its
+           failing input, G-REV, G-CFG, K0, G-EX, G-TOPK, I-ID, the construction control under A (freeze half).
   SCORE    the pure functions on small arrays with known answers (percentile, ranks with ties, matched poles,
            overlap, the pole sign, Wilson, the paired interval).
   JOB      a tiny random Olmo 3 (4 layers, hidden 64, MLP width 96, the real tokenizer) at four planted checkpoints;
@@ -23,6 +25,7 @@ Sections, one CHECK line per check:
            A2/A3: one more run with T_14's bank marked as another device, so the job's cross-device G-EX path runs
            (A3: reported, not gated) while G-TOPK stays a gate. A4: one more run with a competitor of a birth planted
            at T_13 as a pole with no token of its sign: the job completes, B = 0, ranked last, out of the matched set.
+           A5: every G0 gate's failing input is u x 1.1 and fails; the activation swap is reported at every point.
   FAIL     each instance gate on a planted failing input, in a child process: the job must exit non-zero naming it.
   VERDICT  freeze and verdict on the tiny job's records; then on synthetic records, one case per branch.
   PROJECT  GPU-hours of the launch from the real window plan.
@@ -57,7 +60,8 @@ def sha(p):
 
 
 # ------------------------------------------------------------------------------------------------------- REAL
-def real(bank: pathlib.Path, hf: pathlib.Path, births_path: pathlib.Path, repeat: pathlib.Path, scan: pathlib.Path):
+def real(bank: pathlib.Path, hf: pathlib.Path, births_path: pathlib.Path, repeat: pathlib.Path, scan: pathlib.Path,
+         a5: pathlib.Path):
     from infra.pg import m1, m2
     from infra.aws_pg.jobs import m2_score as J
     B = m2.load_bank(bank)
@@ -205,7 +209,76 @@ def real(bank: pathlib.Path, hf: pathlib.Path, births_path: pathlib.Path, repeat
     check("REAL G-EX offline: the bank against itself passes at all 11 points (read subset non-empty)", min(gs.values()) > 0,
           gs)
     a4_scan(scan, bj, pl, um)
+    a5_real(a5)
     return bj
+
+
+def a5_real(path: pathlib.Path):
+    """Amendment A5: both sides of every gate the job runs, at every point, from the banked files
+    (studies/next/m2/offline_gate/a5_gate_sides.py). A gate goes to the instance only if its failing input fails and
+    its pass side passes wherever the bank holds the quantity it reads."""
+    from infra.pg import m2
+    from infra.pg.neurons_harvest import G0_TOL
+    from infra.aws_pg.jobs import m2_score as J
+    r = json.loads(path.read_text())
+    g0 = r["G0"]
+    pts = [str(t) for t in range(5, 16)]
+    check("REAL A5 the 11 harvest controls.json carry their registered sha256", sorted(g0) == sorted(pts) and all(
+        len(g0[t]["controls_sha256"]) == 64 for t in pts), "asserted by a5_gate_sides.py against diag/score05_g0_fail.json")
+    check("REAL A5 G0 pass side: harvest (windows 0-7) at 11 points, score-05 (the plan's windows) at T_15-T_6",
+          all(g0[t]["pass_side_harvest"]["pass"] for t in pts) and
+          all(g0[t]["jobs"]["score-05"]["pass"] for t in pts if t != "5"),
+          {t: round(g0[t]["pass_side_harvest"]["max_ratio"], 5) for t in pts})
+    check("REAL A5 G0 failing input u x 1.1 fails on every layer at all 11 points (harvest)",
+          all(g0[t]["u1.1_harvest"]["fails_every_layer"] and g0[t]["u1.1_harvest"]["min_ratio"] > G0_TOL for t in pts),
+          {t: round(g0[t]["u1.1_harvest"]["min_ratio"], 4) for t in pts})
+    check("REAL A5 u x 1.1 within 0.1 +- 1.1 x the gate's ratio on every layer (so it fails wherever G0 passes)",
+          all(g0[t]["u1.1_bound"]["n_within"] == g0[t]["u1.1_bound"]["n_layers"] == 32 for t in pts),
+          f"{sum(g0[t]['u1.1_bound']['n_within'] for t in pts)} of 352 layer-points")
+    check("REAL A5 the activation swap has no power at early points (passes at T_5 harvest, T_6 score-05): reported",
+          g0["5"]["act_swap_harvest"]["would_pass"] and g0["6"]["jobs"]["score-05"]["act_swap_would_pass"] and
+          not any(g0[t]["act_swap_harvest"]["would_pass"] for t in pts if t != "5"),
+          f"T_5 {g0['5']['act_swap_harvest']['max_ratio']:.5f}, T_6 {g0['6']['jobs']['score-05']['act_swap_max_ratio']:.5f}")
+    rc = r["rev_cfg"]["points"]
+    check("REAL A5 G-REV registered = banked manifest = HF ref today, failing input fails; G-CFG both sides (11 points)",
+          all(rc[t]["G_REV"]["pass"] and rc[t]["G_REV"]["failing_input_fails"] and rc[t]["G_CFG"]["pass"] and
+              rc[t]["G_CFG"]["failing_input_fails"] and rc[t]["G_REV"]["registered"] == m2.POINTS[int(t)][3]
+              for t in pts), r["rev_cfg"]["hf_refs"]["sha256"][:16])
+    same = [rc[t]["manifest"] for t in ("5", "6", "15")]
+    check("REAL A5 the same-device points T_5, T_6, T_15 were banked by one harvest run (device, versions, code)",
+          all(m["device_name"] == m2.L40S and {"torch": m["torch"], "transformers": m["transformers"]} == J.VERSIONS and
+              m["pg_git_sha"] == same[0]["pg_git_sha"] and m["out"].startswith("/workspace/out/grid_a/") for m in same),
+          f"{same[0]['pg_git_sha']}, {[m['out'].split('/')[-1] for m in same]}")
+    ex = r["G_EX"]
+    check("REAL A5 G-EX gated at T_15, T_6, T_5: failing input fails; T_15 pass side exact in score-02 to score-05",
+          [t for t in pts if ex[t]["gated"]] == ["5", "6", "15"] and all(ex[t]["failing_input"]["fails"] for t in pts) and
+          all(v["p99"] == 0.0 and v["exact_share"] == 1.0 for v in ex["15"]["jobs"].values()),
+          {t: f"{ex[t]['failing_input']['times_tol']:.0f}x" for t in ("15", "6", "5")})
+    tk, tj = r["G_TOPK"]["offline"], r["G_TOPK"]["jobs"]
+    check("REAL A5 G-TOPK: the offline count reproduces score-05 at T_7; its failing bound lies below the job's values",
+          tk["7"]["n_entries"] == tj["7"]["score-05"]["n"] and
+          tk["7"]["failing_lower_bound"]["p99"] <= tj["7"]["score-05"]["failing_p99"] and
+          tk["7"]["failing_lower_bound"]["median"] <= tj["7"]["score-05"]["failing_median"],
+          f"{tk['7']['n_entries']} entries; bound p99 {tk['7']['failing_lower_bound']['p99']:.3f} <= "
+          f"{tj['7']['score-05']['failing_p99']:.3f}")
+    check("REAL A5 G-TOPK at T_6 and T_5: entries exist and the failing input fails for certain (lower bound)",
+          all(tk[t]["n_entries"] > 0 and tk[t]["failing_lower_bound"]["fails_for_certain"] for t in ("6", "5")),
+          {t: (tk[t]["n_entries"], round(tk[t]["failing_lower_bound"]["p99"], 3)) for t in ("6", "5")})
+    check("REAL A5 G-TOPK at T_15-T_7 in score-05: pass side passes, failing input fails at every point",
+          all(tj[t]["score-05"]["pass"] and tj[t]["score-05"]["failing_pass"] is False for t in pts if t not in ("5", "6")))
+    ii = r["I_ID"]
+    check("REAL A5 I-ID both sides (score-04, score-05): bit-identical, 0 flips; failing input fails",
+          all(v["pass"] and v["p99"] == 0.0 and v["carrier_top10_flips_B"] == 0 and not v["failing_pass"]
+              for v in ii.values()) and len(ii) == 2)
+    c = r["construction_A_freeze"]
+    check("REAL A5 construction control under A at T_15, freeze half: >= 0.90; opposite pole below",
+          c["pass"] and c["failing_input_fails"] and c["carrier_A_equals_size"] == c["n"] == 82 and
+          c["precision_at_10"] >= m2.CTRL_MIN,
+          f"precision {c['precision_at_10']:.3f} ({c['n_rank_1']} rank 1, {c['n_rank_2_10']} tied 2-10, max rank "
+          f"{c['max_rank']}); opposite {c['opposite_precision_at_10']:.3f}")
+    us = r["usable"]
+    check("REAL A5 usable births and twins >= N_MIN per half when nothing is parked",
+          all(us[h]["usable_if_nothing_parked"] >= m2.N_MIN and us[h]["twins"] >= m2.N_MIN for h in us), us)
 
 
 def a4_scan(scan_path: pathlib.Path, bj: dict, pl: dict, um: dict):
@@ -429,6 +502,12 @@ def child(spec_path: str):
     m2.WINDOW, m2.N_WINDOWS = WINDOW, spec["n_windows"]
     m2.N_WINDOWED = WINDOW * spec["n_windows"]
     m2.POINTS = [tuple(p) for p in spec["points"]]
+    from infra.pg import neurons_harvest as NH
+    if spec.get("plant_swap_noop"):              # A5: the activation swap made the identity (no power anywhere)
+        import torch.nn.functional as F
+        NH.WRONG_ACT = {"silu": F.silu, "gelu_tanh": lambda x: F.gelu(x, approximate="tanh")}
+    if "plant_u_scale" in spec:                  # A5: u x 1.0 in place of u x 1.1 (the failing input is the gate)
+        NH.WRONG_U_SCALE = spec["plant_u_scale"]
     J.HUB = fake_hub(spec["remotes"], spec["commits"], pathlib.Path(os.environ["HF_HUB_CACHE"]))
     J.main(spec["argv"])
 
@@ -445,7 +524,8 @@ def last_error(rc) -> str:
     return lines[-1][:160] if lines else ""
 
 
-def launch(world: dict, name: str, reg_over=None, inputs_dir=None, budget: float = 60.0, cross_t=None, grid_dir=None):
+def launch(world: dict, name: str, reg_over=None, inputs_dir=None, budget: float = 60.0, cross_t=None, grid_dir=None,
+           spec_over=None):
     """m2_score.main in a child process on the tiny world, with an optional planted registry, inputs or grid directory.
     cross_t (A2, A3): that point's bank is marked as made on another device, so its G-EX takes the cross-device path."""
     scratch = world["scratch"]
@@ -455,7 +535,7 @@ def launch(world: dict, name: str, reg_over=None, inputs_dir=None, budget: float
     e = dict(world["env"], HF_HUB_CACHE=str(scratch / f"hf_cache_{name}"))
     argv = ["--out", str(out), "--inputs", str(inputs_dir or world["inputs"]), "--corpus", str(world["corpus"]),
             "--grid", str(grid_dir or world["grid"]), "--budget-min", str(budget), "--registry", str(rp), "--device", "cpu"]
-    spec = dict(world["spec"], argv=argv)
+    spec = dict(world["spec"], argv=argv, **(spec_over or {}))
     if cross_t is not None:
         spec["points"] = [p[:4] + ["other-device"] if p[0] == cross_t else p for p in spec["points"]]
     return run_child(scratch, name, spec, e), out
@@ -554,6 +634,17 @@ def job(hf: pathlib.Path, scratch: pathlib.Path) -> pathlib.Path:
           iid["pass"] and iid["carrier_top10_flips_B"] == 0 and not iid["failing_input"]["pass"],
           f"median {iid['median']:.2e}; failing median {iid['failing_input']['median']:.3f}, "
           f"p99 {iid['failing_input']['p99']:.3f}")
+    from infra.pg.neurons_harvest import G0_TOL
+    g0 = {n: g for n, g in jm["gates"].items() if n.endswith("_G0")}
+    check("JOB A5 every G0 gate's failing input is u x 1.1 and fails on every layer, within the bound",
+          len(g0) == 4 and all(g["failing_input"]["u_scale"] == 1.1 and not g["failing_input"]["pass"] and
+                               g["failing_input"]["min_ratio"] > G0_TOL and
+                               g["failing_input"]["min_ratio"] >= 0.1 - 1.1 * g["max_ratio"] - 1e-5 for g in g0.values()),
+          {n: (round(g["max_ratio"], 5), round(g["failing_input"]["min_ratio"], 4)) for n, g in g0.items()})
+    sw = {n: g for n, g in jm.get("reports", {}).items() if n.endswith("_G0_act_swap")}
+    check("JOB A5 the activation swap is reported at every point, not gated",
+          sorted(sw) == sorted(n + "_act_swap" for n in g0) and all("max_ratio" in g for g in sw.values()) and
+          not any(n.endswith("act_swap") for n in jm["gates"]), {n: round(g["max_ratio"], 4) for n, g in sw.items()})
     keys = json.dumps(jm)
     check("JOB metrics.json carries no hit rate or rank", '"rank' not in keys and "hit" not in keys)
     recs = {h: m2.read_jsonl(out / "m2" / f"ranks_{h}.jsonl") for h in ("freeze", "test")}
@@ -770,6 +861,21 @@ def fails(world: dict):
     err = last_error(rc)
     check("FAIL A4 a carrier with no token of its sign at its pre point stops the job",
           rc.returncode != 0 and "the carrier has no token" in err, err)
+    # A5: (1) the activation swap planted as the identity (no power at any point, as at T_5 and T_6 of the real run):
+    # the job completes, the swap is reported under the tolerance, G0's failing input u x 1.1 still fails. (2) u x 1.0
+    # planted in place of u x 1.1: the failing input is the gate itself and passes, so the job stops at t15_G0.
+    rc, outs = launch(world, "a5_swap_noop", spec_over={"plant_swap_noop": True})
+    js = json.loads((outs / "m2" / "metrics.json").read_text())
+    sw = {n: g for n, g in js.get("reports", {}).items() if n.endswith("_G0_act_swap")}
+    check("FAIL A5 a swap with no power is reported and does not stop the job; u x 1.1 still fails",
+          rc.returncode == 0 and "M2_JOB_OK" in rc.stdout and js["complete"] is True and len(sw) == 4 and
+          all(g["under_tol"] for g in sw.values()) and
+          all(g["pass"] and not g["failing_input"]["pass"] for n, g in js["gates"].items() if n.endswith("_G0")),
+          f"exit {rc.returncode}; swap max {max(g['max_ratio'] for g in sw.values()):.5f}")
+    rc, _ = launch(world, "a5_u_scale_1", spec_over={"plant_u_scale": 1.0})
+    err = last_error(rc)
+    check("FAIL A5 u x 1.0 in place of u x 1.1 stops the job at t15_G0 (its failing input passed)",
+          rc.returncode != 0 and "t15_G0: its failing input passed" in err, err)
     rc, out = launch(world, "park", budget=0.01)
     jm = json.loads((out / "m2" / "metrics.json").read_text())
     check("FAIL stop rule: a 0.6 s budget parks every point after T_15", rc.returncode == 0 and jm["parked"] == [14, 13, 12]
@@ -936,6 +1042,7 @@ def main():
     ap.add_argument("--births", required=True)
     ap.add_argument("--repeat", required=True)
     ap.add_argument("--scan", required=True, help="A4: studies/next/m2/offline_gate/bank_scan.json")
+    ap.add_argument("--a5", required=True, help="A5: studies/next/m2/offline_gate/a5_gate_sides.json")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     scratch = pathlib.Path(a.out)
@@ -946,7 +1053,7 @@ def main():
                       HF_HUB_DISABLE_TELEMETRY="1")
     print("== REAL")
     bj = real(pathlib.Path(a.bank), pathlib.Path(a.hf), pathlib.Path(a.births), pathlib.Path(a.repeat),
-              pathlib.Path(a.scan))
+              pathlib.Path(a.scan), pathlib.Path(a.a5))
     print("== SCORE")
     score_checks()
     print("== JOB")

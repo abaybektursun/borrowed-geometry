@@ -1,4 +1,4 @@
-# M2: name the carrier before the birth. Pre-registration, frozen at `m2-freeze-1`, amended (A1, its revision, A2, A3, A4) and re-frozen at `m2-freeze-1f`
+# M2: name the carrier before the birth. Pre-registration, frozen at `m2-freeze-1`, amended (A1, its revision, A2, A3, A4, A5) and re-frozen at `m2-freeze-1g`
 
 **Answer.** The pre-check passed: 153 births pass J1's recount, against the 100 the plan requires
 (`studies/next/m2/births.json` → `n_births`; the rule is p_late ≤ 0.05 under R1t, 153 against 22.4 expected at chance,
@@ -36,6 +36,11 @@ checks, 0 failed (`offline_gate/dryrun_2026-11-06_A4.log`). `score-05` passed ev
 predicted degenerate-pole counts, then stopped at T_6: G0's registered failing input (the activation swapped) has no
 power at early checkpoints, max ratio 0.0097 under the 0.01 bar (0.0062 at T_5 in the banked harvest's own controls).
 It does not count, and by the head's rule M2 ends without a verdict. Spent: 2.683–2.798 GPU-h over five attempts.
+The head then decided amendment A5 (§3.8, 2026-11-06 06:50Z) and one last attempt: G0's failing input becomes u scaled
+by 1.1, which gives at least 0.089 on every layer wherever the gate passes (0.0944–0.1052 in the banked controls at all
+11 points); the swap is run and reported, not gated. Both sides of every gate the job runs were evaluated offline at
+every point from the banked files (`offline_gate/a5_gate_sides.json`). The dry run printed `M2_DRYRUN_OK`, 130 checks,
+0 failed (`offline_gate/dryrun_2026-11-06_A5.log`). `score-06` is the last attempt.
 
 Written 2026-11-05 by an Opus worker in worktree `interp_research-m2`, branch `m2` (from `clean-neurons` at
 `d604f8f13`). No model was run, no weights were downloaded, nothing was launched. Network reads: the 16 banked grid
@@ -49,7 +54,7 @@ Written 2026-11-05 by an Opus worker in worktree `interp_research-m2`, branch `m
 
 | field | value |
 |---|---|
-| status | **Ended without a verdict (2026-11-06), after the last relaunch.** Frozen at freeze 1 (the head reviewed the draft and chose the primary score, §2.3, before the tag), then at 1b, 1c, 1d, 1e and 1f. Five launches; none completed: three stopped on G-EX at a Blackwell-banked point, the fourth crashed in the scoring code at T_10 (an empty pole), the fifth stopped at T_6 because G0's failing input passed. No test record was opened. |
+| status | **Re-frozen at 1g (amendment A5, 2026-11-06) for `score-06`, the last attempt.** Frozen at freeze 1 (the head reviewed the draft and chose the primary score, §2.3, before the tag), then at 1b, 1c, 1d, 1e, 1f and 1g. Five launches before it; none completed: three stopped on G-EX at a Blackwell-banked point, the fourth crashed in the scoring code at T_10 (an empty pole), the fifth stopped at T_6 because G0's failing input passed. No test record was opened. |
 | freeze 1 | `m2-freeze-1`: this spec, `infra/pg/m2.py`, `infra/pg/m2_examples.py`, `infra/aws_pg/jobs/m2_score.py`, `infra/aws_pg/jobs/m2_dryrun.py`, `infra/aws_pg/steps/next_m2_score-01.json`, `studies/next/m2/births.json` (sha256 `fdca794b…`, registered as `m2_score.BIRTHS_SHA`). The offline gate must print `M2_DRYRUN_OK` first. Tagged by the executor on the head's instruction of 2026-11-05: annotated tag `m2-freeze-1` (tag object `4027440cbea0`) on commit `35ff9d7ce6f8c33853e95cc7a2208fa6ff9aa649`, made 2026-11-06T01:42:35Z. The dry run before it printed `M2_DRYRUN_OK`, 78 checks, 0 failed (`offline_gate/dryrun_2026-11-05_primary_B.log`). |
 | attempt `score-01` | 2026-11-06: launched on `m2-freeze-1`; K0 bit-identical; stopped at `t14_G_EX` (p99 0.2563 against 0.0444). **DOES NOT COUNT: gates.** No freeze 2, no verdict. Cause and record: `studies/next/m2/JOURNAL.md`, `studies/next/m2/diag/`. The head's decision on the gate: amendment A1 (§3.8). |
 | amendment A1 | 2026-11-05 (head's decision 20:15 CST), before freeze 1b: the statistic of K0, G-EX, G-TOPK and I-ID becomes \|a_new − a_bank\| / (0.05 + \|a_bank\|); the tolerance on its p99 is frozen on the banked T_14 device pair (0.021159 same device, 0.042318 across devices); the pass side across devices enters the offline gate; the headline lists H_B first. §3.8. |
@@ -67,6 +72,8 @@ Written 2026-11-05 by an Opus worker in worktree `interp_research-m2`, branch `m
 | amendment A4 | 2026-11-06 05:35Z (head's decision), before freeze 1f: a pole with no token of its own sign at a point (empty histogram, max_abs 0) gets B = 0 and ratio = 0 there, ranks last and is not a matched-pole candidate; A unaffected; the count per point in `metrics.json` and the verdict. The offline gate scans all 352 banked stats and topk files at T_5–T_15 (`offline_gate/bank_scan.json`) and plants such a pole in the tiny world. §3.8 "A4". |
 | freeze 1f | `m2-freeze-1f`: the files of freeze 1e with A4 applied, and `studies/next/m2/offline_gate/bank_scan.py`. The dry run before it printed `M2_DRYRUN_OK`, 112 checks, 0 failed (`offline_gate/dryrun_2026-11-06_A4.log`). Annotated tag `m2-freeze-1f` (tag object `0c3d5aa08989`) on commit `8599e326176902fe88fd4e55824535ec2103f6b3`, made 2026-11-06T05:45:28Z by the fourth executor on the head's instruction. |
 | attempt `score-05` (freeze 1f) | 2026-11-06, on `m2-freeze-1f`, `i-03bf9bcd82f6f7005` (g6e.4xlarge, us-east-1a), launched 05:57:24Z on try 4 (tries 1–3 `VcpuLimitExceeded`). Every gate passed and every failing input failed through T_7 (K0 and I-ID bit-identical, 0 flips; G-TOPK at T_15–T_7 p99 0–0.0158; T_15 G-EX bit-identical); degenerate poles as the scan predicted (T_10 L24N9826+, T_8 L07N640−, 0 elsewhere). G-EX reported over 0.038718 at T_13, T_11, T_10, T_9, T_7. **Stopped at `t06_G0`**: the gate passed (0.00352), but its failing input, the activation swap, passed too (0.00970 under 0.01), as the banked harvest's own controls show at T_5 (0.0062); `diag/score05_g0_fail.json`. **DOES NOT COUNT: gates.** No freeze 2, no verdict, no relaunch (the head's rule). 0.726–0.756 GPU-h; M2 total 2.683–2.798 GPU-h. |
+| amendment A5 | 2026-11-06 06:50Z (head's decision), before freeze 1g: G0's registered failing input becomes u scaled by 1.1 (the banked harvest's second input; at least 0.089 on every layer wherever the gate passes, by the triangle inequality); the activation swap is run and reported (`reports` → `tNN_G0_act_swap`), not gated. Both sides of every gate the job runs, and of the verdict's gates where the bank holds them, evaluated offline at every point (`offline_gate/a5_gate_sides.{py,json,log}`). §3.8 "A5". |
+| freeze 1g | `m2-freeze-1g`: the files of freeze 1f with A5 applied, and `studies/next/m2/offline_gate/a5_gate_sides.py`. The dry run before it printed `M2_DRYRUN_OK`, 130 checks, 0 failed (`offline_gate/dryrun_2026-11-06_A5.log`). The tag, its commit and its time are recorded in the commit after the tag. |
 | freeze 2 | `m2-freeze-2`: `studies/next/m2/thresholds.json`, written by `python -m infra.pg.m2 freeze` from the job's gates and the freeze half only, before the test half's records are opened. |
 | parents | `studies/next/09_PLAN.md` §3 card J9; `studies/next/06_CRITIC.md` M2 (lines 852–881) and line 929; `studies/next/10_RECOUNT2.md`; `studies/next/05_SCORING.md` line 126; `studies/next/03_IDEAS.md` N12; `studies/next/12_SHAPING_NOTE.md` §4 items 3–5 |
 | method | repo `CLAUDE.md`; the `research-spec` skill; the format of `07_PICKS/M1_SPEC.md` |
@@ -811,6 +818,131 @@ the 17 inputs and the step list are unchanged.
 `studies/next/m2/banks/score-05/m2/`; freeze and verdict take `--banks studies/next/m2/banks/score-05`. On a failure:
 `job.log` once, the cause banked, no relaunch.
 
+**Amendment A5 (the head's decision of 2026-11-06 06:50Z, before freeze 1g).** Written by the fifth executor on branch
+`m2`. Every number below names its file.
+
+*Cause.* `score-05` (freeze 1f) stopped at `t06_G0`. The gate passed (max ratio 0.00352 against G0_TOL 0.01), and its
+registered failing input, the activation swapped (silu → gelu_tanh), passed too: 0.00970
+(`studies/next/m2/banks/score-05/metrics.json`). The swap's power depends on |g|: at early checkpoints silu and
+gelu_tanh nearly agree on the small gate values. The banked harvest's own controls give 0.0113 at T_6 and 0.0062 at
+T_5 (`studies/next/m2/diag/score05_g0_fail.json`). The offline gate never read those `controls.json` files. That is the
+third gap: a failing input with no power where it is applied.
+
+*The rule.*
+1. G0's registered failing input is **u scaled by 1.1** (`neurons_harvest.WRONG_U_SCALE`, the banked harvest's
+   `failing_input_2`), computed on the gate's own first batch at every point. `Run.gate` asserts that it fails, as
+   before.
+2. The activation swap is still run. It is **reported, not gated**: `metrics.json` → `reports` → `tNN_G0_act_swap`
+   (max ratio, layers over 0.01, `under_tol`). It is never a reason for DOES NOT COUNT.
+3. Before the freeze, both sides of every gate the job runs are evaluated at every point from the banked files
+   (`studies/next/m2/offline_gate/a5_gate_sides.py`, output `a5_gate_sides.json` sha256 `717bde0d…`, log
+   `a5_gate_sides.log`), and the dry run checks them (REAL A5). The pass side is what a correct run gives; the failing
+   side is the gate's registered failing input.
+
+*Why u × 1.1 has power at every point.* For any input and any layer, act(g)·(1.1 u) − a = 1.1 (act(g)·u − a) + 0.1 a.
+By the triangle inequality the failing input's ratio lies within 0.1 ± 1.1 r0, where r0 is the gate's own ratio on the
+same layer and windows. The gate passes only if r0 ≤ 0.01 on every layer. So wherever the gate passes, u × 1.1 gives at
+least 0.1 − 0.011 = 0.089 on every layer, nine times the bar. This holds for any checkpoint, any windows and any |g|.
+The banked controls satisfy the bound on 352 of 352 (point, layer) pairs.
+
+*G0, both sides at every point* (`a5_gate_sides.json` → `G0`; harvest: S3 `results/neurons/w3/grid/<dir>/controls.json`,
+first batch, windows 0–7, sha256 as registered in `diag/score05_g0_fail.json`; score-05: the plan's first 8 windows):
+
+| point | pass side: harvest max / score-05 max | u × 1.1 (A5), harvest: min–max over 32 layers (layers over 0.01) | bound 0.1 ± 1.1 r0 holds | u × 1.1 lower bound from score-05's r0 | activation swap (reported): harvest max / score-05 max |
+|---|---|---|---|---|---|
+| T_15 | 0.00511 / 0.00607 | 0.0944–0.1044 (32) | 32 of 32 | 0.0933 | 0.67612 / 0.63734 |
+| T_14 | 0.00539 / 0.00503 | 0.0950–0.1042 (32) | 32 of 32 | 0.0945 | 0.71205 / 0.57245 |
+| T_13 | 0.00428 / 0.00476 | 0.0956–0.1038 (32) | 32 of 32 | 0.0948 | 0.38101 / 0.45446 |
+| T_12 | 0.00617 / 0.00521 | 0.0958–0.1046 (32) | 32 of 32 | 0.0943 | 0.29941 / 0.36822 |
+| T_11 | 0.00591 / 0.00465 | 0.0972–0.1047 (32) | 32 of 32 | 0.0949 | 0.13885 / 0.12976 |
+| T_10 | 0.00474 / 0.00501 | 0.0950–0.1052 (32) | 32 of 32 | 0.0945 | 0.08044 / 0.06621 |
+| T_9 | 0.00435 / 0.00425 | 0.0957–0.1037 (32) | 32 of 32 | 0.0953 | 0.05192 / 0.05393 |
+| T_8 | 0.00362 / 0.00371 | 0.0978–0.1036 (32) | 32 of 32 | 0.0959 | 0.02669 / 0.03174 |
+| T_7 | 0.00311 / 0.00347 | 0.0978–0.1026 (32) | 32 of 32 | 0.0962 | 0.01769 / 0.01766 |
+| T_6 | 0.00349 / 0.00352 | 0.0965–0.1035 (32) | 32 of 32 | 0.0961 | 0.01126 / **0.00970 (passes)** |
+| T_5 | 0.00334 / not reached | 0.0965–0.1032 (32) | 32 of 32 | – | **0.00622 (passes)** / not reached |
+
+Pass side: passes at all 11 points (harvest) and at T_15–T_6 (score-05). Failing side under A5: fails on every layer at
+all 11 points. The swap would have stopped the job at T_6 and at T_5; from A5 on it is a readout.
+
+*Every other gate the job runs, both sides* (`a5_gate_sides.json`; the jobs' values from `banks/score-0N/metrics.json`;
+score-01 ran the freeze-1 statistic, so its known-number values are not listed):
+
+| gate | where applied | pass side (value, source) | failing side (value, source) | result |
+|---|---|---|---|---|
+| G_SAME, INPUTS, G_CORPUS | job start | passed in all five attempts (`metrics.json`) | a registered value that a real one never equals (transformers 0.0.0; a zero sha256) | both sides as registered |
+| G-REV | each point | registered revision = banked `manifest.json` revision = HF ref today, at 11 of 11 (`rev_cfg`; refs response sha256 `511db444…`, 2026-11-06); the snapshot commit equalled it at T_15–T_6 in score-05 | the commit forty zeros; no registered revision equals it | pass, fail at 11 of 11 |
+| G-CFG | each point | the 11 committed branch configs (`offline_gate/hf/`) equal `m1.REF_CONFIG`, no differing key | model_type renamed: fails on 11 of 11 | pass, fail at 11 of 11 |
+| G0 | each point | the table above | u × 1.1: the table above | pass, fail at 11 of 11 |
+| K0 | T_15 | bit-identical in score-02 to score-05 (p99 0, exact share 1.000; 63 entries) | T_14's banked values at the 63 entries: median 0.3354, p99 3.7936 against 0.021159 (179 times) | pass, fail |
+| G-EX, gated (same device, 0.021159, all entries) | T_15, T_6, T_5 | T_15: bit-identical in score-02 to score-05 (2,295 entries). T_6 (5 entries, one pole) and T_5 (10 entries, two poles): not banked, see below | the neighbouring point's bank: T_15 p99 3.787 (179 times), T_6 1.211 (57 times), T_5 0.988 (47 times) | pass at T_15; fail at all three |
+| G-EX, reported (A3) | T_14–T_7 | score-05: p99 0.0289, 0.0519, 0.0325, 0.0640, 0.0430, 0.0981, 0.0270, 0.0864; at T_14 the banked L40S repeat gives 0.028857 on the same 406 entries | neighbour's bank, p99 over the read subset: 1.046–14.301 (27 to 369 times 0.038718) | a readout, not a gate |
+| G-TOPK | each point | score-05 at T_15–T_7: p99 0 (T_15) and 0.0068–0.0158 (T_14–T_7) against 0.044273 (0.021159 at T_15). T_6, T_5: not banked, see below | neuron axis shifted by one: score-05 p99 1.016–1.403 at T_15–T_7. T_6, T_5: lower bound from the banked top-50 (table below) | pass at T_15–T_7; fail at all 11 |
+| I-ID | T_13 | score-04 and score-05: 5,415,936 activations bit-identical, 0 carrier flips | T_14's birth-role activations: p99 3.3811 against 0.021159 | pass, fail |
+
+*G-TOPK at the points no job reached* (`a5_gate_sides.json` → `G_TOPK`; byte-range reads of the banked `topk/layer_LL.npz`
+members `tok` and `a`; aggregates only, the quantities the job writes to `metrics.json`). The count is the number of
+(pole, slot) entries whose banked top-50 position is a position the plan captures at that point. The failing input
+compares the forward's neuron n − 1 at that position with the bank's neuron n. The bank does not hold that value; it
+holds a lower bound: the value itself where the position is in neuron n − 1's own top-50, otherwise the distance from
+the bank value to the interval that neuron n − 1's top-50 thresholds allow. The p99 of the lower bounds cannot exceed
+the p99 of the true values.
+
+| point | layers | positions captured | entries (offline) | entries (score-05) | failing input, lower bound: median, p99 | tolerance | failing input fails |
+|---|---|---|---|---|---|---|---|
+| T_7 (positive control) | 5 | 116 | 10 | 10 | 0.273, 0.620 (the job measured 1.000, 1.016) | 0.044273 | yes (the job's value) |
+| T_6 | 1 (layer 3) | 5 | 4 | not reached | 0.375, 0.623 | 0.021159 | yes, for certain |
+| T_5 | 1 (layer 3) | 10 | 4 | not reached | 0.092, 0.218 | 0.021159 | yes, for certain |
+
+*The verdict's gates* (`a5_gate_sides.json` → `construction_A_freeze`, `usable`):
+
+| gate | pass side | failing side | what the bank cannot check |
+|---|---|---|---|
+| construction control under A at T_15 (≥ 0.90) | freeze half: 82 of 82 in the top 10 (precision 1.000): 74 at rank 1, 8 tied at ranks 2–10, the largest rank 10. The carrier's A equals \|E_c\| for 82 of 82, so the S3 top-50 holds every exemplar position (the read's own positive control) | the opposite pole: 0 of 82 in the top 10 (every rank 22,016; its a⁺ is 0 at every E_c position, so A = 0 and B = 0 by construction) | the test half is computable from the same files, but it is the verdict's and stays blind |
+| construction control under B at T_15 | needs every pole's activation at E_c at T_15; the bank holds the carrier's own values and every pole's histogram only | B = 0 for the opposite pole by construction (v = 0) | the pass side under B, on both halves |
+| usable births ≥ 50 per half | 82 and 71 if nothing is parked; twins 79 and 70 (H_sel not NOT_RUN) | 30 test births (dry run) | parking: the projection never came near its limit (score-05 at T_6: 2,429 s elapsed + 691 s remaining against 8,100 s) |
+| room; freeze records unchanged | pure functions; the dry run | planted in the dry run | none |
+
+*What the bank cannot check, said plainly.*
+- The pass side of K0, G-EX and G-TOPK at T_6 and T_5 needs the forward on the L40S. No attempt reached the forward
+  there. The gates assume the L40S forward reproduces an L40S bank bit for bit. The evidence: at T_15, K0 (63 entries),
+  G-EX (2,295) and G-TOPK (5,675) were bit-identical in all five attempts, and T_5, T_6 and T_15 were banked by one
+  harvest run (`/workspace/out/grid_a/`, code `17057bd0`, NVIDIA L40S, torch 2.12.0+cu130, transformers 5.9.0, bf16,
+  sdpa, batch 8; the three `manifest.json`). If the forward were not bit-identical there, G-EX at T_6 or T_5 would stop
+  the job. That would be a finding about the device, and the rule would not be changed after it.
+- The value of u × 1.1 on the job's own windows is not banked. The bound above guarantees at least 0.089 wherever the
+  gate passes.
+- G-TOPK's failing value is banked only as a lower bound.
+- I-ID needs all-neuron activations, which no bank holds. Both its sides come from score-04 and score-05 at T_13, the
+  one point where it applies.
+
+*The blind protocol.* From `score-01` to `score-05` the executors read only `metrics.json`, `STATUS`,
+`pipeline_status.json`, `heartbeat.jsonl`, `dmon.log`, `job.log` (once each, after the end) and the diagnostics in
+`studies/next/m2/diag/`. Of the banked grid harvest A5 read the 11 `controls.json` and 11 `manifest.json` files, and by
+byte-range reads the members `tok` and `a` of layer 3 at T_5 and T_6 and of the five layers T_7 scores, and `tok` of
+the 26 layers that hold freeze-half births at T_15. G-TOPK is written as aggregates only; no per-pole value of a
+test-half unit was computed. The rank files, raw-example files and vectors of every attempt stay unopened on S3. A5 was
+written without them.
+
+*Files changed* (from `m2-freeze-1f`): `infra/aws_pg/jobs/m2_score.py` (G0's failing input u × 1.1; the swap reported;
+docstring); `infra/aws_pg/jobs/m2_dryrun.py` (`--a5`; REAL A5, 14 checks; JOB A5, 2; FAIL A5, 2; two plants in the
+child: the swap made the identity, u × 1.0); new `studies/next/m2/offline_gate/a5_gate_sides.py`. `infra/pg/m2.py`,
+`births.json`, the 17 inputs and the step list are unchanged.
+
+*Dry run.* `M2_DRYRUN_OK`, 130 checks, 0 failed (`offline_gate/dryrun_2026-11-06_A5.log`, values
+`dryrun_2026-11-06_A5_summary.json`, the tiny job's `metrics.json` `dryrun_2026-11-06_A5_tiny_metrics.json`): the 112 of
+freeze 1f and 18 new. In the tiny world u × 1.1 gives 0.0955–0.0995 at the four points (min over layers) and the swap
+0.150–0.278. A swap planted with no power (the identity) is reported under the tolerance and the job completes; u × 1.0
+planted in place of u × 1.1 stops the job at `t15_G0` ("its failing input passed"). The failing input of the fix: the
+no-power swap planted on the freeze-1f code (`git archive m2-freeze-1f infra`) stops the job at `t15_G0` with
+`AssertionError: t15_G0: its failing input passed`, score-05's stop (`offline_gate/a5_planted_on_freeze_1f.log`).
+
+*Launch.* `score-06` on `m2-freeze-1g`, the last attempt: the fresh prefix `results/next_m2/score-06/`, the same 17
+inputs and step list, `--type g6e.2xlarge,g6e.4xlarge`, `--budget-min 165`, the head's capacity rule (every 180 s for
+six tries, then every 600 s until two hours after the first; `VcpuLimitExceeded` retried the same way). The banks are
+pulled to `studies/next/m2/banks/score-06/m2/`; freeze and verdict take `--banks studies/next/m2/banks/score-06`. On a
+failure: `job.log` once, the cause banked, no relaunch; M2 then ends DOES NOT COUNT with the six-attempt record.
+
 ---
 
 ## 4. Gates
@@ -826,7 +958,7 @@ again (`m2.gates_ok`).
 | G-CORPUS | after the corpus fetch | tokens sha256 `2aca80ca…` | a wrong sha256 | stop |
 | G-REV | after each download | snapshot commit = registered revision | a wrong revision | stop |
 | G-CFG | before each load | config = `m1.REF_CONFIG`, no differing key | model_type renamed (in-job); width changed (dry run) | stop |
-| G0 | first batch of each point | recomputed a equals the down-projection input within 1e-2 | the wrong activation function (in-job) | stop |
+| G0 | first batch of each point | recomputed a equals the down-projection input within 1e-2 | u scaled by 1.1 (in-job, from A5; at least 0.089 wherever the gate passes); the wrong activation function is run and reported, not gated (freeze 1f's input, §3.8 "A5") | stop |
 | K0 | T_15, before any score | §3.1 | T_14's banked values (in-job); T_14's file in T_15's place; positions + 1 (dry run) | stop |
 | G-EX | each point | §3.1 | the neighbouring point's values (in-job); T_13's file in T_14's place (dry run) | stop |
 | G-TOPK | each point | §3.1 | the neuron axis shifted by one (in-job) | stop |
@@ -977,6 +1109,10 @@ PYTHONPATH=. $SP/m1_venv/bin/python -m infra.aws_pg.jobs.m2_dryrun --bank /Users
 ```
 A4: `bank_scan.json` is written by `PYTHONPATH=. $SP/m1_venv/bin/python studies/next/m2/offline_gate/bank_scan.py --bank
 $BANK --births studies/next/m2/births.json --out studies/next/m2/offline_gate/bank_scan.json` (byte-range reads on S3).
+A5: `a5_gate_sides.json` is written by `PYTHONPATH=. $SP/m1_venv/bin/python studies/next/m2/offline_gate/a5_gate_sides.py
+--bank $BANK --births studies/next/m2/births.json --repeat $SP/m2b/s3_1c/exemplar_a.npz --out
+studies/next/m2/offline_gate/a5_gate_sides.json` (S3 reads of controls, manifests and topk members; one HF refs read),
+and the dry run takes `--a5 studies/next/m2/offline_gate/a5_gate_sides.json`.
 It must end with `M2_DRYRUN_OK`. The record is `M2_OFFLINE_GATE.md`.
 
 ### 9.4 S3 layout
@@ -1161,6 +1297,7 @@ Row order: B first, then the boundary H_sel_B, then the reference A (head's deci
 | birth-point precision, A and B | measured | | |
 | exploratory: ratio, max_abs, density, column norm | job-free ones near chance by the pole draw | | |
 | cross-device G-EX at T_7–T_14 (A3, reported; `verdict_m2.json` → `cross_device_gex`) | the A2 statistic against 0.038718; score-02 and score-03 exceeded it at T_13 | | |
+| G0 at 11 points (A5): the gate, its failing input u × 1.1, the reported activation swap (`metrics.json` → `gates` → `tNN_G0`, `reports` → `tNN_G0_act_swap`) | gate ≤ 0.01; u × 1.1 at least 0.089; the swap passes at T_6 and T_5 (banked) | | |
 | poles with no token of their sign in the scored layers (A4; `verdict_m2.json` → `degenerate_poles`) | the bank scan: T_8 1 (L07N640−), T_10 1 (L24N9826+), 0 elsewhere | | |
 | GPU-h | 1.56–1.72 projected; ceiling 3.0, lifted 2026-11-05 21:42 CST (§9.6) | | |
 

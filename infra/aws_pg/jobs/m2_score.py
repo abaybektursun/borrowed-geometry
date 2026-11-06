@@ -8,7 +8,10 @@ Per checkpoint t, in the plan's order T_15, T_14, ..., T_5 (`m2.plan`):
   3. Download the branch (the banked harvest's own allow patterns), G-REV (the snapshot commit is the registered
      revision; failing input: a zero commit), G-CFG (config = the registered stage-1 config; failing input: the
      model type renamed), load through `neurons_harvest.load_model` (bf16, sdpa), G0 on the first batch
-     (`neurons_harvest.g0_ratios`; failing input: the wrong activation).
+     (`neurons_harvest.g0_ratios`). Amendment A5: G0's failing input is u scaled by 1.1 (`WRONG_U_SCALE`, the banked
+     harvest's second registered input), whose ratio lies within 0.1 +- 1.1 x the gate's own ratio on every layer at
+     every point; the wrong activation (the failing input to freeze 1f, without power at early points) is still run
+     and REPORTED (metrics.json -> reports -> tNN_G0_act_swap), never gated.
   4. Forward the plan's harvest windows (BOS + 2,048 corpus tokens; batches of exactly 8, the last one padded with
      its own last window) and capture a = act(g) * u in fp32 for all neurons of each needed layer at each needed
      position, through `neurons_harvest.MLPTap`. At T_15 the windows of the first K0_POLES carriers run first and K0,
@@ -299,8 +302,12 @@ def run(a, reg: dict, out: pathlib.Path):
         with torch.inference_mode():
             r0 = NH.g0_ratios(model, tap, acts, x0.to(a.device))
             r1 = NH.g0_ratios(model, tap, [NH.WRONG_ACT[act]] * len(acts), x0.to(a.device))
-        R.gate(f"t{t:02d}_G0", {"pass": NH.g0_pass(r0), "max_ratio": max(r0), "failing_input": {"pass": NH.g0_pass(r1),
-                                "max_ratio": max(r1)}})
+            r2 = NH.g0_ratios(model, tap, acts, x0.to(a.device), u_scale=NH.WRONG_U_SCALE)
+        R.report(f"t{t:02d}_G0_act_swap", {"act": {"silu": "gelu_tanh", "gelu_tanh": "silu"}[act], "max_ratio": max(r1),
+                                           "n_layers_over_tol": sum(r > NH.G0_TOL for r in r1),
+                                           "under_tol": NH.g0_pass(r1)})   # A5: reported, never gated
+        R.gate(f"t{t:02d}_G0", {"pass": NH.g0_pass(r0), "max_ratio": max(r0), "failing_input": {
+            "u_scale": NH.WRONG_U_SCALE, "pass": NH.g0_pass(r2), "max_ratio": max(r2), "min_ratio": min(r2)}})
         colnorm = {lyr: tower.layers[lyr].mlp.down_proj.weight.detach().float().norm(dim=0).cpu().numpy() for lyr in layers}
         fixed_s = time.time() - t_fix
         cap = {}
