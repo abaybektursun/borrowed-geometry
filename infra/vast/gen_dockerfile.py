@@ -24,6 +24,13 @@ def main():
                    help="pip packages baked into the image")
     p.add_argument("--pip-extra", default="",
                    help="extra pip args line, e.g. CPU torch for rehearsal")
+    p.add_argument("--apt", default="",
+                   help="apt packages baked into the image (N13: gcc and the Python headers Triton compiles against)")
+    p.add_argument("--venv", default="",
+                   help="DIR=FREEZE: a venv at DIR holding exactly the pins of FREEZE (a pip freeze INSIDE the build context)")
+    p.add_argument("--hf-cache-dest", default="",
+                   help="bake build/hf_home/hub/<repo dir> to DEST/hub/<repo dir>, one layer per repo (HF cache layout, symlinks kept)")
+    p.add_argument("--env", action="append", default=[], help="K=V baked as docker ENV (repeatable)")
     args = p.parse_args()
 
     lines = [f"FROM {args.base}",
@@ -33,7 +40,18 @@ def main():
              "ENV PIP_BREAK_SYSTEM_PACKAGES=1"]
     if args.pip_extra:
         lines.append(f"RUN pip install --no-cache-dir {args.pip_extra}")
-    lines.append(f"RUN pip install --no-cache-dir {args.pip}")
+    if args.pip:
+        lines.append(f"RUN pip install --no-cache-dir {args.pip}")
+    if args.apt:
+        lines.append("RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "
+                     f"{args.apt} && rm -rf /var/lib/apt/lists/*")
+    if args.venv:
+        # --no-deps installs exactly the frozen versions (no re-resolution, so no drift); pip check then proves the
+        # frozen set is self-consistent, so a later `pip install <pinned pkg>` inside the venv is a no-op
+        vdir, freeze = args.venv.split("=", 1)
+        lines.append(f"COPY {freeze} /tmp/venv_freeze.txt")
+        lines.append(f"RUN python3 -m venv {vdir} && {vdir}/bin/pip install --no-cache-dir --no-deps -r /tmp/venv_freeze.txt "
+                     f"&& {vdir}/bin/pip check")
 
     root = args.models_dir
     for model in sorted(os.listdir(root)):
@@ -67,7 +85,13 @@ def main():
 
     # HF-cache bake (V2 path): one layer, internal symlinks preserved;
     # blobs for PG1+gemma total ~17GB, under registry layer caps
-    if os.path.isdir(os.path.join(os.path.dirname(args.models_dir) or ".", "hf_home")):
+    hf_home = os.path.join(os.path.dirname(args.models_dir) or ".", "hf_home")
+    if args.hf_cache_dest:
+        # one layer per repo dir: N13 bakes 3 revisions of 2 repos (29.2 GB + 14.6 GB), each layer under the 40 GB group cap
+        for repo in sorted(r for r in os.listdir(os.path.join(hf_home, "hub")) if r.startswith("models--")):
+            lines.append(f"COPY hf_home/hub/{repo} {args.hf_cache_dest}/hub/{repo}")
+        lines.append(f"ENV HF_HOME={args.hf_cache_dest} HF_HUB_CACHE={args.hf_cache_dest}/hub")
+    elif os.path.isdir(hf_home):
         lines.append("COPY hf_home /hf_home")
         lines.append("ENV HF_HOME=/hf_home")
     lines.append(f"ADD {args.code_tar} /app/")
@@ -78,6 +102,9 @@ def main():
     lines.append("RUN pip freeze > /app/pip_freeze.txt")
     lines.append("ENV PYTHONPATH=/app HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 "
                  "HF_HUB_DISABLE_XET=1 PYTHONUNBUFFERED=1")
+    for kv in args.env:
+        assert "=" in kv and " " not in kv, kv
+        lines.append(f"ENV {kv}")
     lines.append("WORKDIR /app")
     print("\n".join(lines))
 

@@ -65,6 +65,8 @@ chmod +x /tmp/gpuvenv/bin/python3
 mkdir -p /pf && cd /pf
 aws s3 cp "$S3_CODE/repo_${SHA}.tar.gz" repo.tar.gz && tar xzf repo.tar.gz
 cd infra/vast
+# the real image may be one of ours (N13: shackleton:n13-v1 in ECR): log in before preflight pulls BASE
+aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 769063704696.dkr.ecr.us-east-1.amazonaws.com
 PF_SHA=$SHA BASE="$BASE" TIER=$TIER bash preflight.sh && STATUS=pass || STATUS=fail
 if [ "\$STATUS" = pass ]; then aws s3 cp .preflight_pass "$S3_CODE/preflight_logs/${SHA}.pass"; fi
 aws s3 cp /var/log/amundsen_preflight.log "$S3_CODE/preflight_logs/${SHA}_\$STATUS.log"
