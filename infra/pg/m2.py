@@ -19,11 +19,12 @@ Objects (SPEC §0.5). A birth is a non-echo cluster c of a grid pole p = (layer 
 k under the already-clean rule is later than chance in J1's recount: p_late <= 0.05 under R1t
 (`studies/next/10_recount2/out/05_per_cluster_R1t.csv`). E_c is the cluster's exemplar set: the global token indices
 of p's T_15 top-50 at the cluster's ranks. At checkpoint t, for every pole q = (n', s') of layer l (22,016 poles):
-  A  (primary)   top-K overlap: the number of E_c positions among q's 50 top positions at t (banked topk/ `tok`).
-  B  (reference) the pole's own current percentile: the fraction of q's own-sign tokens at t whose |a| lies below
+  A  (reference) top-K overlap: the number of E_c positions among q's 50 top positions at t (banked topk/ `tok`).
+  B  (primary)   the pole's own current percentile: the fraction of q's own-sign tokens at t whose |a| lies below
                  v = median over E_c of a+_q (a+ = max(sign * a, 0)), read from q's banked 400-bin histogram
                  (stats/ `hist`), log-linear inside the bin holding v; 0 when v = 0.
   exploratory    ratio v / q999; max_abs; density; the down-projection column norm (job-free, the last three).
+Primary B, reference A: the head's decision, 2026-11-05, before freeze 1 (SPEC §2.3).
 The rank of pole x under a score is the number of the layer's 22,016 poles whose score is >= x's score: ties count
 against x. A hit is rank <= 10.
 
@@ -61,7 +62,7 @@ CTRL_MIN = 0.90                                  # construction control at T_15
 # entries, median 0.00431, p99 0.02216). Same device type as the bank: those values. Other device type: twice them.
 TOL = {"same": {"median": 0.0043, "p99": 0.0222}, "cross": {"median": 0.0086, "p99": 0.0444}}
 SCORES = ["A", "B", "ratio", "maxabs", "density", "colnorm"]
-PRIMARY, REFERENCE = "A", "B"
+PRIMARY, REFERENCE = "B", "A"          # head's decision, 2026-11-05, before freeze 1 (M2_SPEC.md §2.3)
 
 L40S, BW = "NVIDIA L40S", "NVIDIA RTX PRO 5000 Blackwell"
 # index, banked directory under the grid root, HF branch, revision (= the banked manifest's `revision` and the HF refs
@@ -487,7 +488,9 @@ def half_summary(recs: list, half: str) -> dict:
         out[f"end_opposite_{sc}"] = wilson(int(ho.sum()), len(ids)) + (int(ho.sum()),)
         mh = np.array([[r <= TOP for r in pre[i]["matched_rank"][sc]] for i in ids])
         out[f"floor_{sc}"] = floor_reps(mh)
-    out["pair_A_B"] = paired(hits(pre, ids, PRIMARY), hits(pre, ids, REFERENCE))
+    # H_AB is hit_A - hit_B as written (SPEC §1.3, §5 step 7), whichever score is primary: the names are explicit
+    # (head's decision, 2026-11-05, before freeze 1; with PRIMARY = B the constants would flip its sign).
+    out["pair_A_B"] = paired(hits(pre, ids, "A"), hits(pre, ids, "B"))
     tw = [i for i in ids if i in pbp]
     out["n_pb"] = len(tw)
     for sc in (PRIMARY, REFERENCE):

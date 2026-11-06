@@ -191,6 +191,23 @@ The top-10 lists under A and B need the job. It writes them for the same ten bir
 6. **The selection of E_c from the carrier's own future top-50** was not named as a confound in the plan or the critic's
    M2. M2 adds the pseudo-birth twins (§3.3) to bound it.
 
+## Rerun after the head's decision (2026-11-05, before freeze 1)
+
+The head chose B as the primary score and A as the reference (`M2_SPEC.md` §2.3). Two runs of the same command as
+above, written to the scratchpad and copied here with the progress bars removed:
+
+1. **The swap alone** (`m2.PRIMARY, m2.REFERENCE = "B", "A"`): 78 checks, 2 failed
+   (`studies/next/m2/offline_gate/dryrun_2026-11-05_swap_only_fails.log`). The failures were "satisfying case: H_AB
+   LOSES" (it read BEATS) and "A above B: H_AB BEATS". The cause: `m2.half_summary` computed the H_AB contrast as
+   hit_PRIMARY − hit_REFERENCE, so the swap reversed its sign. The spec defines H_AB as hit_A − hit_B (§1.3, §5 step 7).
+2. **After naming the scores in that line** (`paired(hits(pre, ids, "A"), hits(pre, ids, "B"))`): 78 checks, 0 failed,
+   `M2_DRYRUN_OK` (`dryrun_2026-11-05_primary_B.log`, `dryrun_2026-11-05_primary_B_summary.json`). Against the first
+   log, two lines differ, and only in the order of the score names: the bar dictionary lists B first, and the refused
+   freeze names "construction control B" first. Every value is the same.
+
+The job (`m2_score.py`) does not read `PRIMARY`; its identity pair names B explicitly. The record file writes the
+top-10 lists and the matched ranks for both A and B, whichever is primary.
+
 ## Not verified here, said plainly
 
 - No GPU number exists yet. The K0 bit-identity on an L40S, the forward rate, the download rate on this lane and the
