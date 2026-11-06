@@ -1,6 +1,6 @@
 # N13 state
 
-Written 2026-11-06T18:15Z by the ninth N13 executor (S3 closed; every gate passes; `thresholds.json` frozen, `n13-freeze-2`). It
+Written 2026-11-06T18:10Z by the ninth N13 executor (S3 closed; every gate passes; `thresholds.json` frozen, `n13-freeze-2`). It
 replaces the 2026-11-06T03:50Z version of the eighth executor (`git show f55da49b6:studies/next/n13/STATE.md`).
 
 **Roster: 6 run (R0, R1, the smoke, `base`, `rl`, `zero`, `id`; the four gate arms each on MATH-500 and GSM8K), 0 parked, the rest
@@ -10,6 +10,7 @@ unrun.**
   4.274).
 - **Open instances: none.**
 - **Freeze 1: `n13-freeze-1`**, tagged 2026-11-06T04:00:49Z on `79e9a28e5` (A1–A28), on the head's authorization.
+- **Freeze 2: `n13-freeze-2`**, tagged 2026-11-06T18:09:51Z on `ad8a3da39` (`studies/next/n13/thresholds.json`).
 - **Freeze 1a: `n13-freeze-1a`**, tagged 2026-11-06T05:48:57Z on `b8ae07996` (freeze 1 plus A29, approved by the head).
 
 ## Where things stand

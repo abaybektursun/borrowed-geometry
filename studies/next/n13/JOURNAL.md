@@ -153,3 +153,4 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   - GSM8K: G 28.73, G' 27.82 ≥ 8.73; G-ID 0.30 and 0.61 ≤ 5.24.
   - Every failing input fails. The laptop regrade of all 7,276 answers gives 0 mismatches.
   - `thresholds.json` committed; `n13-freeze-2`. S3 18.982 GPU-h; N13 total 26.044. Open: the head's read before S4.
+- 2026-11-06 18:09:51Z. `n13-freeze-2` tagged on `ad8a3da39` (`thresholds.json`).
