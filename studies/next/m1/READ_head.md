@@ -70,3 +70,24 @@ spec's "about 10 %" code+math token share is 11.64 %.
 Closed as the verdict states. Under spec §1.2 the next step for this outcome is to report, not to run the per-pole
 analysis. The program's abstract carries the plain statement above, with the caveats on direction (G moves, M holds) and
 on content (mostly code; a token-level feature's strongest instances).
+
+## Qualification after the two exploratory checks (head, 2026-11-05 18:20 CST)
+
+Two zero-GPU checks on the banked data (`EXPLORATORY_turnover.md`, `EXPLORATORY_reading_control.md`, branch m1x) change
+two sentences above.
+
+- "Mostly G moving away" is a loss at fixed pole identity, not a move between poles. Of the poles in the top tenth of
+  code+math share at the start (threshold frozen on stage-1 references), 0.29 to 0.40 fall below it under G by band,
+  while only 0.085 to 0.165 of the others rise above it: the lowest arrival fraction of the nine pairs that span
+  training, and 0.07 to 0.20 below M's in every band (paired intervals exclude zero). Poles below the threshold lose
+  code and math under G too. The check cannot see a move out of the neuron basis or into ranks below 50. The
+  frozen label ("loss at fixed identity" in layers 8–31) is not specific on its own: a planted long stage-1 span
+  (start to T_15) earns the same label, so the arrival fractions, not the label, carry the reading.
+- The clause "which a mix can change without changing what the feature responds to" is too strong. For L04N3542−
+  the two token families persist, but their order changes under M: divergence word-pieces fall from 37 of the top 50
+  at the start to 27 under G and 6 under M, while vector-product operations in code rise from 11 to 22 to 40, and at
+  fixed positions the response to `erg` in "φ-divergences" relative to `.cross(` goes from 1.22 to 1.08 to 0.44. The
+  mix changes which of the feature's token families dominates its strongest instances, and with it which documents
+  hold them. The token list picks out the pole (none of five matched random layer-4 poles shares it); the phrase
+  "a token-level feature spanning document types" does not (three of the five fit it). Write-ups use the token list
+  and the three counts, not the phrase.
