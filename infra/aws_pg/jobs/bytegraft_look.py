@@ -78,14 +78,14 @@ def show(rows: list, n: int = PRINT_N) -> list:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--per-task", type=int, default=100)
-    ap.add_argument("--side", type=int, default=300)
+    ap.add_argument("--per-task", type=int, default=60)
+    ap.add_argument("--side", type=int, default=150)
     a = ap.parse_args()
-    from infra.aws_pg.jobs import bytegraft_env as E
+    from infra.pg.diff_harvest import hf_online_setup
+    hf_online_setup()  # before anything imports datasets, which reads the offline flag at import
     from infra.pg import bytegraft_items as I
     from infra.pg import bytegraft_models as M
     from infra.pg import bytegraft_score as Z
-    from infra.pg.diff_harvest import hf_online_setup
 
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -105,7 +105,6 @@ def main():
     toks = {k: M.tokenizer_for(k, models[k]) for k in M.PINS}
     save("load", {"keys": list(models)}, t0)
 
-    hf_online_setup()
     from datasets import load_dataset
     data = load_dataset("leukas/cute", revision=Z.CUTE_REVISION)
     pub = I.published_items([{"split": s, "prompt": r["prompt"], "answer": r["answer"]} for s in data for r in data[s]])
