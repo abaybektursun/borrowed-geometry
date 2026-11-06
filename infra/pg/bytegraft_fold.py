@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import collections
 import copy
+import sys
+import types
 
 from infra.pg.bytegraft_items import TASKS
 
@@ -77,8 +79,19 @@ def aliases(name: str) -> list:
     return list(TASK_SUITE_CONFIGS[name]["tasks"]) if name in TASK_SUITE_CONFIGS else [name]
 
 
+def no_judges() -> None:
+    """`oe_eval.metrics.model_judge` imports every model backend for LLM judge metrics, which no task here uses. Call before any `oe_eval`
+    task import. A judge call raises."""
+    def load_judge_model(*args, **kwargs):
+        raise RuntimeError("BYTEGRAFT has no judge models")
+    stub = types.ModuleType("oe_eval.utilities.model_utils")
+    stub.load_judge_model = load_judge_model
+    sys.modules["oe_eval.utilities.model_utils"] = stub
+
+
 def load_task(config: dict):
     """OLMES `run_eval.load_task` at the pin, on the task registry. `run_eval` itself imports every model backend, none of them used here."""
+    no_judges()
     from oe_eval.default_configs import TASK_DEFAULTS
     from oe_eval.tasks.eleuther_task import EleutherTask
     from oe_eval.tasks.oe_eval_tasks import TASK_REGISTRY
@@ -108,6 +121,7 @@ class FoldReader:
     to build, so a task's documents load at its first read."""
 
     def __init__(self, model, tokenizer, revisions: dict):
+        no_judges()
         from oe_eval.models.eleuther_huggingface_bolmo import HFLM_Bolmo_Verbose
         self.lm = HFLM_Bolmo_Verbose(pretrained=model, tokenizer=tokenizer, batch_size=1, add_bos_token=True, max_length=16384)
         self.revisions = revisions
