@@ -3,7 +3,7 @@ that holds the season seed and writes the sealed bucket.
 
     ./infra/aws_pg/pg run infra.aws_pg.jobs.bytegraft_season --type r7i.xlarge --budget-min 120 --profile pg-bytegraft-seal-profile \
         --s3-prefix results/bytegraft/season_build/1/1 --json --detach \
-        --args " --out /work/out --season 1 --sources-s3 s3://pg-lineage-769063704696/results/bytegraft/sources/ \
+        --args " --out /work/out --season 1 --sources-s3 s3://pg-lineage-769063704696/results/bytegraft/bank/sources/ \
                  --bank-target s3://pg-lineage-769063704696/results/bytegraft/bank/season_1/ \
                  --sealed-target s3://pg-bytegraft-sealed-769063704696/season_1/ --dataset-pins <json> --stories-revision <sha> --d-o-file <path>"
 
@@ -36,6 +36,8 @@ BOLMO_MIX = "allenai/bolmo_mix"
 BOLMO_MIX_REV = "5ce37de09e1e755396e720eec16a8c7d3820e2ad"
 D_C_FILE = "data/cute_style_character/shard_00000000.jsonl.zst"
 EXECUTE = ("benjamin/execute", "8b1170d")
+CUTE_REPO = "https://github.com/Leukas/CUTE"
+CUTE_COMMIT = "4238eaa301abb698d8850f42297564362d4e9032"
 ANSWER = 'Answer: "'
 
 
@@ -52,6 +54,17 @@ def read_seed(a) -> str:
 def sources_of(folder: pathlib.Path) -> dict:
     return {"unigram": folder / "unigram_freq.csv", "alpha": folder / "words_alpha.txt", "train_words": folder / "train_words.txt",
             "train_rand": folder / "train_rand_words.txt", "cute_data": folder / "cute_data", "train_sentences": folder / "train_sentences.txt"}
+
+
+def cute_tsv(dest: pathlib.Path) -> None:
+    """The generators' TSV files at the pin, into `cute_data/`."""
+    repo = dest.parent / "cute_repo"
+    subprocess.run(["git", "clone", "--quiet", "--no-checkout", CUTE_REPO, str(repo)], check=True)
+    subprocess.run(["git", "-C", str(repo), "checkout", "--quiet", CUTE_COMMIT, "--", "data"], check=True)
+    dest.mkdir()
+    for path in sorted((repo / "data").glob("*.tsv")):
+        shutil.copyfile(path, dest / path.name)
+    assert len(list(dest.iterdir())) == 22, "CUTE TSV count"
 
 
 def hub_inputs(a) -> dict:
@@ -171,6 +184,8 @@ def build(a, seed: str) -> dict:
         J.s3("sync", a.sources_s3.rstrip("/") + "/", str(sources))
     else:
         shutil.copytree(a.sources, sources, dirs_exist_ok=True)
+    if not a.fake:
+        cute_tsv(sources / "cute_data")
     inputs = fake_inputs(sources / "fake_inputs.json") if a.fake else hub_inputs(a)
     named = sources_of(sources)
     pool = I.build_pool(named, inputs["stories"])
