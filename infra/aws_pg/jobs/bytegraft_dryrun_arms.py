@@ -311,6 +311,9 @@ def round2(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, env: dic
     check("the LR grid", len(first["grid"]) == 3 and first["best_lr"] in B.LR_GRID)
     used = {json.loads((out / "archive" / f"R2.{first['cap']}.{a}" / "entry.json").read_text())["config"]["lr"] for a in ("masked_ce", "masked_kl", "noise", "gain_fit.twin")}
     check("every arm runs at the best LR", used == {first["best_lr"]}, used)
+    by_id = {r["id"]: r for r in rows}
+    none, twin = by_id[first["arms"]["none"]["id"]], by_id[first["twins"]["none"]["id"]]
+    check("a twin starts from a shuffled support, same N", none["state_root"] != twin["state_root"] and none["N"] == twin["N"])
     check("a winner per cap", all(c["winner"] for c in summary["caps"]))
     check("round 2's table has 9 rows", len(first["table"]) == 9)
     check("gain arms flag a size past the cap", next(r for r in rows if r.get("arm") == "gain_fit" and not r.get("twin"))["over_cap"] is not None)
@@ -364,7 +367,8 @@ def continuations(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, e
         out[name] = continuation(root, bank, board, env, name, method, entry["id"], cap, seed=seed)
         meter = json.loads((out[name] / "run" / "meter.json").read_text())
         result = json.loads((out[name] / "run" / "result.json").read_text())
-        check(f"{name}: same meter, 3 check reads at most", 1 <= meter["checks"] <= 3 and meter["commits"] == 1 and meter["seconds"] > 0)
+        check(f"{name}: same meter, 3 check reads at most", 1 <= meter["checks"] <= 3 and meter["commits"] == 1)
+        check(f"{name}: each step is charged, so the seconds run out", meter["seconds"] >= 1.0, meter)
         check(f"{name}: the patch stands at the cap", result["N"] <= cap and result["patch"] == "commits/1")
         check(f"{name}: rounded reads only leave the scorer", (out[name] / "run" / "check" / "1" / "totals.json").is_file())
         check(f"{name}: a patch from a recipe carries its labels", "LLM-written" not in M.Patch.read(out[name] / "run" / result["patch"]).op_tools())
@@ -472,6 +476,7 @@ def seal(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, env: dict,
     check("every stamp is read", set(data["caps"][0]["stamps"]) >= {"SKILL", "HINTED", "TOOLS"} and "METHOD" in data["stamps"] and data["stamps"]["METHOD"]["read"])
     check("the rollback has 2^c rows", len(data["caps"][0]["stamps"]["TOOLS"]["rows"]) == 2 ** len({*M.Patch.read(root / "jobs" / "seal" / "board" / "archive" / data["caps"][0]["picks"]["L"]).op_tools()}))
     check("level and draws of season 1", data["verdict"]["level"] == 0.0125 and data["verdict"]["draws"] == 10_000)
+    check("the twin has a sealed read of its own", (out / "sealed" / f"twin_{data['caps'][0]['picks']['L']}" / "items_sealed.parquet").is_file())
     (sealed / "shortlist_changed").write_text("")
     changed = root / "changed_board"
     shutil.copytree(root / "jobs" / "seal" / "board", changed)
@@ -646,7 +651,7 @@ def test_seal_rows():
     p = Z.bootstrap_pair(rows, rows, 500, S.SEED)
     check("identical patches give D = 0, and p 1", p["d"] == 0.0 and p["p"] == 1.0)
     check("an LLM run that only calls fit fails `LLM adds`", S.adds_row(rows, rows)["holds"] is False)
-    check("no replay at a cap reads n/a", S.adds_row(rows, None)["holds"] is None)
+    check("no replay at a cap is no pass", S.adds_row(rows, None)["holds"] is False)
     check("the twin itself fails `specific`", S.specific_row(rows, rows, False)["holds"] is False)
     check("P4: a twin equal to the patch reads n/a", S.specific_row(rows, rows, True)["holds"] is None)
     good = [{**r, "correct": True} for r in rows]
@@ -679,6 +684,15 @@ def test_seal_rows():
     block = [{"block": "METHOD", "side": "L", "G_check": g} for g in (9, 8, 7, 6)] + [{"block": "METHOD", "side": "N", "G_check": g} for g in (4, 3, 2, 1)]
     check("`METHOD` at U = 0 of 4 against 4", S.method_stamp(block)["holds"] and abs(S.method_stamp(block)["p"] - 1 / 70) < 1e-9)
     check("`METHOD` with no block reads unread", S.method_stamp([])["read"] is False)
+    cap_read = lambda cap, p, rows: {"cap": cap, "pair": {"p": p, "d": 5.0, "lo": 1.0, "hi": 9.0}, "rows": rows, "stamps": {"R-BAR": {"p": 0.001}}}     # noqa: E731
+    season = SimpleNamespace(season=1)
+    good_row, no_row, na_row = S.row(True, "x"), S.row(False, "x"), S.row(None, "x")
+    caps = [cap_read(1000, 0.001, {"broad": good_row, "specific": na_row}), cap_read(100, 0.001, {"broad": no_row})]
+    verdict = S.settle(caps, season)
+    check("W1 reads every row, and n/a does not fail it", caps[0]["W1"] is True and caps[1]["W1"] is False and verdict["W1"] is True)
+    check("W1 needs `beats search`", S.settle([cap_read(1000, 0.5, {"broad": good_row})], season)["W1"] is False)
+    check("no contrast at a cap: no W1 there", S.settle([{"cap": 10, "pair": None, "rows": {}}], season)["W1"] is False)
+    check("`R-BAR` holds at the cap's Holm step", caps[0]["stamps"]["R-BAR"]["holds"] is True)
     check("a stamp walks the lineage", S.lineage("c", {"a": {"parents": []}, "b": {"parents": ["a"]}, "c": {"parents": ["b"]}}) == ["c", "b", "a"])
 
 
@@ -1063,6 +1077,12 @@ def layer_count(shapes: dict) -> int:
     return A.layer_count(shapes)
 
 
+def test_leader():
+    C = importlib.import_module("infra.aws_pg.jobs.bytegraft_continue")
+    rows = [{"name": "a", "shown": 4.0, "score": 9.0}, {"name": "b", "shown": 6.0, "score": 1.0}, {"name": "c", "shown": 6.0, "score": 2.0}]
+    check("the recipe commits the leader on `check`, ties by `dev`", C.leader_of(rows)["name"] == "c")
+
+
 def test_in_fit(job):
     doc = json.loads((job.bank_dir / "d_c.jsonl").read_text().splitlines()[0])
     word = next(x for x in __import__("re").findall(r'" (.*?) "', doc["text"]) if " " not in x)
@@ -1186,7 +1206,7 @@ def main():
         print("checks:", COUNT["checks"], "work", root)
         print("BYTEGRAFT_DRYRUN_ARMS_SEASON_OK")
         return
-    for test in (test_gap_routes, test_forced_routes, test_s50, test_tables, test_se, test_fold, test_seal_rows, test_hnet):
+    for test in (test_gap_routes, test_forced_routes, test_s50, test_tables, test_se, test_fold, test_seal_rows, test_hnet, test_leader):
         test()
     test_shared(root)
     job = unit_job(root, bank)

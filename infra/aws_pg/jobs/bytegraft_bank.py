@@ -39,7 +39,6 @@ from infra.pg import bytegraft_board as W
 from infra.pg import bytegraft_fit as B
 from infra.pg import bytegraft_fold as O
 from infra.pg import bytegraft_items as I
-from infra.pg import bytegraft_kernel as K
 from infra.pg import bytegraft_lib as lib
 from infra.pg import bytegraft_models as M
 from infra.pg import bytegraft_routes as R
@@ -133,7 +132,7 @@ class Job:
         if a.board:
             shutil.copytree(a.board, self.root, dirs_exist_ok=True)
         if a.board_s3:
-            s3("sync", a.board_s3.rstrip("/") + "/", str(self.root), "--exclude", "archive/*")
+            s3("sync", a.board_s3.rstrip("/") + "/", str(self.root), "--exclude", "archive/*", "--exclude", "mount/*")
         if a.bank_s3:
             prefix = a.bank_s3.rstrip("/") + "/"
             s3("sync", prefix, str(self.bank_dir), "--exclude", "*", *[x for f in SET_FILES.values() for x in ("--include", f)],

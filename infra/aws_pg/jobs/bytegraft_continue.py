@@ -124,13 +124,17 @@ def iterate(run: Run, stream, score, base: float) -> list:
     return sorted(out, key=lambda c: (-c["score"], c["N"], c["name"]))
 
 
+def leader_of(shown: list) -> dict:
+    return max(shown, key=lambda c: (c["shown"], c["score"]))
+
+
 def read_and_commit(run: Run, candidates: list, base: float) -> dict:
     """§8: the top 3 by `dev` through 3 `check` calls, then a commit of the leader. Ties go to the `dev` read."""
     shown = []
     for c in candidates[:run.cfg["limits"]["checks"]]:
         reply = run.call("check", patch=c["name"])
         shown.append({**c, "shown": reply["totals"]["C"]})
-    leader = max(shown, key=lambda c: (c["shown"], c["score"]))
+    leader = leader_of(shown)
     run.t = time.time()
     run.call("commit", patch=leader["name"], forecast=leader["score"] - base, evidence=f"recipe {run.a.method}, seed {run.a.run_seed}, leader of {len(shown)} check reads")
     return leader

@@ -139,9 +139,10 @@ def generation_row(pick: list, f: list, s: list, parse: dict) -> dict:
 
 
 def adds_row(pick: list, replay: list) -> dict:
-    """The pick beats `default_replay` at its cap by 2 paired SE, both on sealed. Identical patches fail it."""
+    """The pick beats `default_replay` at its cap by 2 paired SE, both on sealed. Identical patches fail it, and a row with no
+    replay to read has not held."""
     if replay is None:
-        return row(None, "no default_replay at this cap")
+        return row(False, "no default_replay at this cap, so this row has no read")
     p = Z.bootstrap_pair(pick, replay, BOOT, SEED)
     holds = beats(p)
     return row(holds, "the LLM added to the frozen chain" if holds else "the frozen chain reaches the same place", d=p["d"], se=p["se"])

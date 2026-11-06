@@ -596,11 +596,6 @@ def run_arm(name: str, p0: M.Patch, s: dict, shapes: dict, cfg: dict, device: st
 
 ARMS = ("none", "gain_repair", "gain_fit", "masked_ce", "masked_kl", "masked_kl_anchor", "closed_form", "lowrank_fit", "noise",
         "neighbour_gains")
-ARM_TOOL = {"none": [], "gain_repair": ["closed-form"], "closed_form": ["closed-form"]}
-
-
-def arm_tools(name: str) -> list:
-    return ARM_TOOL.get(name, ["gradient"])
 
 
 # ------------------------------------------------------------------------------------------------ continuations

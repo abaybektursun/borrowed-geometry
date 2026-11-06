@@ -187,7 +187,7 @@ def build(a, seed: str) -> dict:
     (work / "bank" / "vocab.txt").write_text("\n".join(pool["vocab"]) + "\n")
     shutil.copyfile(named["train_words"], work / "bank" / "train_words.txt")
     shutil.copyfile(named["train_rand"], work / "bank" / "train_rand_words.txt")
-    (work / "scorer" / "revisions.json").write_text(json.dumps(inputs["pins"], sort_keys=True))
+    (work / "scorer" / "revisions.json").write_text(json.dumps({O.CUTE: Z.CUTE_REVISION, **inputs["pins"]}, sort_keys=True))
     shutil.move(work / "sealed" / "spent.json", work / "spent.json")
     return {"work": work, "counts": counts, "manifest": built}
 

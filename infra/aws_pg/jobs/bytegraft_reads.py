@@ -76,7 +76,7 @@ def add_run(job, r: dict) -> dict:
     script = folder / "run.json"
     if script.exists():         # a class N run: its recipe's hash decides its class
         meta = json.loads(script.read_text())
-        fields.update(recipe_method=meta["method"], recipe_blob=meta["recipe_blob"], kernel_s=None)
+        fields.update(recipe_method=meta["method"], recipe_blob=meta["recipe_blob"])
         tools = [t for t in tools if t != M.UNLABELLED] or ["closed-form"]
     else:
         tools = sorted({*tools, M.UNLABELLED})
