@@ -74,6 +74,43 @@ def main():
             dt = (time.time() - t0) / 3
             m[f"forward_batch_{b}"] = {"bytes": int(batch.numel()), "seconds": dt, "bytes_s": batch.numel() / dt}
             save()
+    # Long rows, as Stage 2 trained: forward and one masked-free train step, F32 and BF16 autocast.
+    text = "\n".join(x["context"] + x["gold"] for x in items) * 12
+    row = torch.tensor([Z.prompt_ids(tok, text)[:24576]]).cuda()
+    m["row_len"] = int(row.shape[1])
+    save()
+    for b in (1, 4, 8, 16):
+        batch = row.repeat(b, 1)
+        with torch.no_grad():
+            model(batch)
+            torch.cuda.synchronize()
+            t0 = time.time()
+            for _ in range(2):
+                model(batch)
+            torch.cuda.synchronize()
+            dt = (time.time() - t0) / 2
+        m[f"long_forward_{b}"] = {"bytes": int(batch.numel()), "seconds": dt, "bytes_s": batch.numel() / dt}
+        save()
+    model.train()
+    opt = torch.optim.AdamW([p for p in model.parameters()], lr=1e-6)
+    for dtype in (torch.float32, torch.bfloat16):
+        for b in (4, 8, 16):
+            batch = row.repeat(b, 1)[:, :24512]    # a multiple of 64
+            torch.cuda.reset_peak_memory_stats()
+            ts = []
+            for i in range(3):
+                t0 = time.time()
+                with torch.autocast("cuda", dtype=dtype, enabled=dtype != torch.float32):
+                    logits = model(batch).logits
+                    loss = torch.nn.functional.cross_entropy(logits[:, :-1].reshape(-1, logits.shape[-1]), batch[:, 1:].reshape(-1))
+                loss.backward()
+                opt.step(); opt.zero_grad(set_to_none=True)
+                torch.cuda.synchronize()
+                ts.append(time.time() - t0)
+            dt = min(ts[1:])
+            m[f"long_train_{dtype}_{b}"] = {"bytes": int(batch.numel()), "seconds": dt, "bytes_s": batch.numel() / dt,
+                                            "peak_gb": torch.cuda.max_memory_allocated() / 1e9}
+            save()
     print("BYTEGRAFT_PROFILE_OK", flush=True)
 
 
