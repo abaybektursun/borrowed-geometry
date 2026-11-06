@@ -71,12 +71,12 @@ def hub_inputs(a) -> dict:
     """Published rows, EXECUTE rows, TinyStories texts, D_c, D_o and the retained documents, all at their pins."""
     import io
 
+    from infra.pg.diff_harvest import hf_online_setup
+    hf_online_setup()    # before anything imports datasets, which reads the offline flag at import
+
     import zstandard
     from datasets import load_dataset
     from huggingface_hub import hf_hub_download
-
-    from infra.pg.diff_harvest import hf_online_setup
-    hf_online_setup()
 
     def jsonl_zst(path: str) -> list:
         local = hf_hub_download(BOLMO_MIX, path, repo_type="dataset", revision=BOLMO_MIX_REV)
