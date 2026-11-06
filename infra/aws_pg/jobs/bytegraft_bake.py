@@ -82,13 +82,13 @@ def main():
     m = {"status": "running"}
     pip = f"{VENV}/bin/pip"
     step(m, path, "venv", f"/usr/bin/python3 -m venv {VENV} && {pip} install -q --upgrade pip")
+    step(m, path, "headers", HEADERS)    # pytrec_eval builds against them too
     step(m, path, "torch", f"{pip} install -q 'torch==2.8.0' --index-url https://download.pytorch.org/whl/cu128")
     quoted = " ".join(f"'{p}'" for p in PKGS)
     step(m, path, "pkgs", f"{pip} install -q {quoted}")
     step(m, path, "olmes", f"{pip} install -q --no-deps '{OLMES}'")
     freeze = step(m, path, "freeze", f"{pip} freeze")
     (out / "pip_freeze.txt").write_text(freeze)
-    step(m, path, "headers", HEADERS)
     (out / "check.py").write_text(CHECK)
     text = step(m, path, "check", f"{VENV}/bin/python {out}/check.py")
     m["check"] = json.loads(text.split("BAKE_CHECK ")[1].splitlines()[0])
