@@ -1,6 +1,15 @@
 # M2: name the carrier before the birth. Pre-registration, frozen at `m2-freeze-1`, amended (A1, its revision, A2, A3, A4, A5) and re-frozen at `m2-freeze-1g`
 
-**Answer.** The pre-check passed: 153 births pass J1's recount, against the 100 the plan requires
+**Answer.** **The verdict of 2026-11-06 (`score-06`, the test half's 71 births, rules frozen at `m2-freeze-2`):
+`H_B SUPPORTED; H_sel_B BELOW_SELECTION; H_A SUPPORTED; H_AB LOSES`** (`studies/next/m2/verdict_m2.json`). One
+checkpoint before the birth, the carrier is in its layer's top 10 of 22,016 poles under B for 42 of 71 births
+(0.592, Wilson 95 % [0.475, 0.698]; bar 0.0122, the matched-pole floor). A random group of another grid pole's own
+future top contexts, of the same size and dated to the same point, puts its pole in the top 10 more often: 53 of 70
+(0.757); the paired difference is −0.171 [−0.286, −0.057]. Under A the carrier is named for 13 of 71 (0.183
+[0.110, 0.288]), and A loses to B by −0.408 [−0.521, −0.296]. Every gate passed and every failing input failed (52
+gates). The rest of this paragraph is the record before the verdict.
+
+The pre-check passed: 153 births pass J1's recount, against the 100 the plan requires
 (`studies/next/m2/births.json` → `n_births`; the rule is p_late ≤ 0.05 under R1t, 153 against 22.4 expected at chance,
 `studies/next/10_recount2/out/05_chance.json` → `summary.R1t.all`). M2 needs one GPU launch, projected at
 1.56–1.72 GPU-hours on one L40S (`studies/next/m2/projection.json`), against the plan's 5–8. The primary score is
@@ -41,6 +50,9 @@ by 1.1, which gives at least 0.089 on every layer wherever the gate passes (0.09
 11 points); the swap is run and reported, not gated. Both sides of every gate the job runs were evaluated offline at
 every point from the banked files (`offline_gate/a5_gate_sides.json`). The dry run printed `M2_DRYRUN_OK`, 130 checks,
 0 failed (`offline_gate/dryrun_2026-11-06_A5.log`). `score-06` is the last attempt.
+`score-06` completed on `m2-freeze-1g`: 52 gates passed, every failing input failed, nothing was parked. Freeze 2 was
+written from the freeze half and tagged `m2-freeze-2`; the verdict ran once (§12). Spent: 0.641–0.669 GPU-h for
+`score-06`, 3.324–3.467 GPU-h over six attempts.
 
 Written 2026-11-05 by an Opus worker in worktree `interp_research-m2`, branch `m2` (from `clean-neurons` at
 `d604f8f13`). No model was run, no weights were downloaded, nothing was launched. Network reads: the 16 banked grid
@@ -54,7 +66,7 @@ Written 2026-11-05 by an Opus worker in worktree `interp_research-m2`, branch `m
 
 | field | value |
 |---|---|
-| status | **Re-frozen at 1g (amendment A5, 2026-11-06) for `score-06`, the last attempt.** Frozen at freeze 1 (the head reviewed the draft and chose the primary score, §2.3, before the tag), then at 1b, 1c, 1d, 1e, 1f and 1g. Five launches before it; none completed: three stopped on G-EX at a Blackwell-banked point, the fourth crashed in the scoring code at T_10 (an empty pole), the fifth stopped at T_6 because G0's failing input passed. No test record was opened. |
+| status | **Verdict run once (2026-11-06T07:55Z): `H_B SUPPORTED; H_sel_B BELOW_SELECTION; H_A SUPPORTED; H_AB LOSES`** (`studies/next/m2/verdict_m2.json`, §12). Frozen at freeze 1 (the head reviewed the draft and chose the primary score, §2.3, before the tag), then at 1b, 1c, 1d, 1e, 1f and 1g; freeze 2 at `m2-freeze-2`. Six launches: three stopped on G-EX at a Blackwell-banked point, the fourth crashed in the scoring code at T_10 (an empty pole), the fifth stopped at T_6 because G0's failing input passed, the sixth (`score-06`, freeze 1g) completed. No test record was opened before freeze 2 was tagged. The independent recount and the different-model read (§7 step 5) are not done. |
 | freeze 1 | `m2-freeze-1`: this spec, `infra/pg/m2.py`, `infra/pg/m2_examples.py`, `infra/aws_pg/jobs/m2_score.py`, `infra/aws_pg/jobs/m2_dryrun.py`, `infra/aws_pg/steps/next_m2_score-01.json`, `studies/next/m2/births.json` (sha256 `fdca794b…`, registered as `m2_score.BIRTHS_SHA`). The offline gate must print `M2_DRYRUN_OK` first. Tagged by the executor on the head's instruction of 2026-11-05: annotated tag `m2-freeze-1` (tag object `4027440cbea0`) on commit `35ff9d7ce6f8c33853e95cc7a2208fa6ff9aa649`, made 2026-11-06T01:42:35Z. The dry run before it printed `M2_DRYRUN_OK`, 78 checks, 0 failed (`offline_gate/dryrun_2026-11-05_primary_B.log`). |
 | attempt `score-01` | 2026-11-06: launched on `m2-freeze-1`; K0 bit-identical; stopped at `t14_G_EX` (p99 0.2563 against 0.0444). **DOES NOT COUNT: gates.** No freeze 2, no verdict. Cause and record: `studies/next/m2/JOURNAL.md`, `studies/next/m2/diag/`. The head's decision on the gate: amendment A1 (§3.8). |
 | amendment A1 | 2026-11-05 (head's decision 20:15 CST), before freeze 1b: the statistic of K0, G-EX, G-TOPK and I-ID becomes \|a_new − a_bank\| / (0.05 + \|a_bank\|); the tolerance on its p99 is frozen on the banked T_14 device pair (0.021159 same device, 0.042318 across devices); the pass side across devices enters the offline gate; the headline lists H_B first. §3.8. |
@@ -74,7 +86,9 @@ Written 2026-11-05 by an Opus worker in worktree `interp_research-m2`, branch `m
 | attempt `score-05` (freeze 1f) | 2026-11-06, on `m2-freeze-1f`, `i-03bf9bcd82f6f7005` (g6e.4xlarge, us-east-1a), launched 05:57:24Z on try 4 (tries 1–3 `VcpuLimitExceeded`). Every gate passed and every failing input failed through T_7 (K0 and I-ID bit-identical, 0 flips; G-TOPK at T_15–T_7 p99 0–0.0158; T_15 G-EX bit-identical); degenerate poles as the scan predicted (T_10 L24N9826+, T_8 L07N640−, 0 elsewhere). G-EX reported over 0.038718 at T_13, T_11, T_10, T_9, T_7. **Stopped at `t06_G0`**: the gate passed (0.00352), but its failing input, the activation swap, passed too (0.00970 under 0.01), as the banked harvest's own controls show at T_5 (0.0062); `diag/score05_g0_fail.json`. **DOES NOT COUNT: gates.** No freeze 2, no verdict, no relaunch (the head's rule). 0.726–0.756 GPU-h; M2 total 2.683–2.798 GPU-h. |
 | amendment A5 | 2026-11-06 06:50Z (head's decision), before freeze 1g: G0's registered failing input becomes u scaled by 1.1 (the banked harvest's second input; at least 0.089 on every layer wherever the gate passes, by the triangle inequality); the activation swap is run and reported (`reports` → `tNN_G0_act_swap`), not gated. Both sides of every gate the job runs, and of the verdict's gates where the bank holds them, evaluated offline at every point (`offline_gate/a5_gate_sides.{py,json,log}`). §3.8 "A5". |
 | freeze 1g | `m2-freeze-1g`: the files of freeze 1f with A5 applied, and `studies/next/m2/offline_gate/a5_gate_sides.py`. The dry run before it printed `M2_DRYRUN_OK`, 130 checks, 0 failed (`offline_gate/dryrun_2026-11-06_A5.log`). Annotated tag `m2-freeze-1g` (tag object `52679a40ba14`) on commit `9a8e1a6a1ab6c18134e49623650ea8f225f8a737`, made 2026-11-06T07:07:36Z by the fifth executor on the head's instruction. |
-| freeze 2 | `m2-freeze-2`: `studies/next/m2/thresholds.json`, written by `python -m infra.pg.m2 freeze` from the job's gates and the freeze half only, before the test half's records are opened. |
+| attempt `score-06` (freeze 1g) | 2026-11-06, on `m2-freeze-1g`, `i-00e24f621cc4be70c` (g6e.2xlarge, us-east-1d), launched 07:12:17Z on try 2 (try 1 `VcpuLimitExceeded`). **Complete** (STATUS `exit=0` at 07:50:44Z): 52 gates passed and every failing input failed; nothing parked. G0's failing input u × 1.1 0.094–0.105 at all 11 points; the swap reported, under 0.01 at T_6 and T_5. T_15–T_7 equal to score-05's to every digit; T_6 and T_5 G-EX and G-TOPK bit-identical. Degenerate poles as the scan predicted. 0.641–0.669 GPU-h. Banks: `studies/next/m2/banks/score-06/`. |
+| freeze 2 | `m2-freeze-2`: `studies/next/m2/thresholds.json` (sha256 `dce658c5…`), written by `python -m infra.pg.m2 freeze` from the job's gates and the freeze half only, before the test half's records were opened. Annotated tag `m2-freeze-2` (tag object `53e39ed89090`) on commit `8fb4318071c7abb5f41eb6a7172d170054638081`, made 2026-11-06T07:54:47Z. The freeze-half raw examples were opened and answered first (`studies/next/m2/JOURNAL.md`, 07:53Z). |
+| verdict | 2026-11-06T07:54:59Z–07:55:00Z, once: `python -m infra.pg.m2 verdict --banks studies/next/m2/banks/score-06 --thresholds studies/next/m2/thresholds.json --out studies/next/m2/verdict_m2.json` (sha256 `d2800d8a…`); headline `H_B SUPPORTED; H_sel_B BELOW_SELECTION; H_A SUPPORTED; H_AB LOSES`. §12 is filled from it, from `thresholds.json` and from the job's `metrics.json` (its sha256 frozen in `thresholds.json`). |
 | parents | `studies/next/09_PLAN.md` §3 card J9; `studies/next/06_CRITIC.md` M2 (lines 852–881) and line 929; `studies/next/10_RECOUNT2.md`; `studies/next/05_SCORING.md` line 126; `studies/next/03_IDEAS.md` N12; `studies/next/12_SHAPING_NOTE.md` §4 items 3–5 |
 | method | repo `CLAUDE.md`; the `research-spec` skill; the format of `07_PICKS/M1_SPEC.md` |
 | vocabulary | `studies/next/README.md`. A run whose gate fails is labelled **DOES NOT COUNT**. |
@@ -1283,23 +1297,31 @@ Row order: B first, then the boundary H_sel_B, then the reference A (head's deci
 
 | item | rule or prior | observed | verdict |
 |---|---|---|---|
-| K0 | §3.1 (prior: bit-identical 0.7) | | |
-| G-EX, G-TOPK at 11 points | §3.1 | | |
-| I-ID | §3.2 (prior: zero flips 0.9) | | |
-| construction control, A and B, both halves | ≥ 0.90 (prior 0.95) | | |
-| floors, A and B, both halves | §3.4 | | |
-| precision at 10 under B, freeze (DISCOVERY) | 0.3–0.7 | | |
-| precision at 10 under A, freeze (DISCOVERY) | ≤ 0.122 (A_own bound) | | |
-| H_B, test (primary, the headline; head's decision, 2026-11-05, before freeze 1) | prior SUPPORTED 0.97, at 0.3–0.7 | | |
-| H_sel_B, test (the boundary of the claim) | prior AT 0.45, ABOVE 0.30, BELOW 0.25 | | |
-| H_A, test (reference) | prior SUPPORTED 0.9, at 0.04–0.12 | | |
-| H_AB, test | prior LOSES 0.85 | | |
-| birth-point precision, A and B | measured | | |
-| exploratory: ratio, max_abs, density, column norm | job-free ones near chance by the pole draw | | |
-| cross-device G-EX at T_7–T_14 (A3, reported; `verdict_m2.json` → `cross_device_gex`) | the A2 statistic against 0.038718; score-02 and score-03 exceeded it at T_13 | | |
-| G0 at 11 points (A5): the gate, its failing input u × 1.1, the reported activation swap (`metrics.json` → `gates` → `tNN_G0`, `reports` → `tNN_G0_act_swap`) | gate ≤ 0.01; u × 1.1 at least 0.089; the swap passes at T_6 and T_5 (banked) | | |
-| poles with no token of their sign in the scored layers (A4; `verdict_m2.json` → `degenerate_poles`) | the bank scan: T_8 1 (L07N640−), T_10 1 (L24N9826+), 0 elsewhere | | |
-| GPU-h | 1.56–1.72 projected; ceiling 3.0, lifted 2026-11-05 21:42 CST (§9.6) | | |
+| K0 | §3.1 (prior: bit-identical 0.7) | 63 entries on 10 poles, p99 0, exact share 1.000; failing input (T_14's values) p99 3.7936 against 0.021159 (`metrics.json` → `gates` → `K0`; `verdict_m2.json` → `gates` pass) | pass; bit-identical, as the prior's 0.7 favoured |
+| G-EX, G-TOPK at 11 points | §3.1 | G-EX gated at T_15, T_6, T_5: bit-identical (2,295, 5, 10 entries); failing input p99 3.787, 1.211, 0.988 against 0.021159. G-EX at T_14–T_7 reported (A3), row below. G-TOPK at all 11 points: p99 0 at T_15, T_6, T_5 (5,675, 4, 4 entries; exact share 1.000) and 0.0068–0.0158 at T_14–T_7 (934 to 10 entries) against 0.044273; failing input p99 0.998–1.403 (`metrics.json` → `gates`) | pass at every point; every failing input fails |
+| I-ID | §3.2 (prior: zero flips 0.9) | 66 units, 5,415,936 activations, p99 0, exact share 1.000, 0 carrier flips under B; failing input p99 3.3811 (`metrics.json` → `gates` → `I_ID`) | pass; zero flips, as the prior favoured |
+| construction control, A and B, both halves | ≥ 0.90 (prior 0.95) | test: B 71/71, A 71/71; freeze: B 81/82 = 0.988, A 82/82 (as `a5_gate_sides.json` gave from the bank); opposite pole 0 of 71 and 0 of 82 under both (`verdict_m2.json` → `test` → `end_*`; `thresholds.json` → `discovery`) | fired on both halves; failing input below |
+| floors, A and B, both halves | §3.4 | 97.5th percentile of 1,000 matched-pole replicates: freeze 0.0122 under A and B (1 of 82); test 0.0 under both (max 0.0141); bar = max(chance 0.000454, the two floors) = 0.0122 under A and B (`verdict_m2.json` → `bars`) | measured |
+| precision at 10 under B, freeze (DISCOVERY) | 0.3–0.7 | 39/82 = 0.476 [0.371, 0.582] (`thresholds.json` → `discovery` → `pre_B`) | inside the prior range |
+| precision at 10 under A, freeze (DISCOVERY) | ≤ 0.122 (A_own bound) | 7/82 = 0.085 [0.042, 0.166] (`discovery` → `pre_A`) | inside the bound |
+| H_B, test (primary, the headline; head's decision, 2026-11-05, before freeze 1) | prior SUPPORTED 0.97, at 0.3–0.7 | 42/71 = 0.592, Wilson 95 % [0.475, 0.698], bar 0.0122 (`verdict_m2.json` → `labels` → `H_B`) | **SUPPORTED**; the value inside the prior range |
+| H_sel_B, test (the boundary of the claim) | prior AT 0.45, ABOVE 0.30, BELOW 0.25 | twins 53/70 = 0.757 [0.645, 0.842] at the pre role under B; hit_real − hit_twin −0.171 [−0.286, −0.057] over 70 pairs (carrier only 3, twin only 15) (`labels` → `H_sel_B`, `test` → `pb_pre_B`). Under A (reported): twins 14/70, difference −0.029 [−0.157, 0.100], AT_SELECTION | **BELOW_SELECTION**, the branch the prior rated least likely |
+| H_A, test (reference) | prior SUPPORTED 0.9, at 0.04–0.12 | 13/71 = 0.183, Wilson 95 % [0.110, 0.288], bar 0.0122 (`labels` → `H_A`) | **SUPPORTED**; the value above the prior range |
+| H_AB, test | prior LOSES 0.85 | hit_A − hit_B −0.408 [−0.521, −0.296] over 71 births (A only 0, B only 29) (`labels` → `H_AB`) | **LOSES**, as the prior favoured |
+| birth-point precision, A and B | measured | test: B 65/71 = 0.915 [0.828, 0.961], A 31/71 = 0.437 [0.327, 0.552]; freeze: B 71/82 = 0.866, A 34/82 = 0.415 (`test` → `birth_*`; `discovery`). The pre-role lower bounds (B 0.475, A 0.110) lie below the birth-role upper bounds (0.961, 0.552) | the ceiling; no ABOVE_CEILING |
+| exploratory: ratio, max_abs, density, column norm | job-free ones near chance by the pole draw | test: ratio 41/71 = 0.577 [0.462, 0.685]; max_abs, density, column norm 0/71 (upper bound 0.051) (`verdict_m2.json` → `exploratory`) | the job-free three at 0, as predicted; no label |
+| cross-device G-EX at T_7–T_14 (A3, reported; `verdict_m2.json` → `cross_device_gex`) | the A2 statistic against 0.038718; score-02 and score-03 exceeded it at T_13 | over the tolerance at T_13 (p99 0.0519, 11 of 591 read entries above), T_11 (0.0640, 8 of 538), T_10 (0.0430, 4 of 378), T_9 (0.0981, 8 of 240), T_7 (0.0864, 4 of 114); under it at T_14 (0.0289, 4 of 406), T_12 (0.0325, 3 of 650), T_8 (0.0270, 0 of 137); median d 0.0044–0.0055 at every point; the score-05 values to every digit | a limitation, stated; never a reason for DOES NOT COUNT |
+| G0 at 11 points (A5): the gate, its failing input u × 1.1, the reported activation swap (`metrics.json` → `gates` → `tNN_G0`, `reports` → `tNN_G0_act_swap`) | gate ≤ 0.01; u × 1.1 at least 0.089; the swap passes at T_6 and T_5 (banked) | gate max 0.00335–0.00607; u × 1.1 min over layers 0.0943–0.0980, max 0.1034–0.1051, fails at all 11; the swap 0.637 (T_15) down to 0.0177 (T_7), under 0.01 at T_6 (0.00970) and T_5 (0.00729) | as predicted at every point |
+| poles with no token of their sign in the scored layers (A4; `verdict_m2.json` → `degenerate_poles`) | the bank scan: T_8 1 (L07N640−), T_10 1 (L24N9826+), 0 elsewhere | T_10 1 (L24N9826+), T_8 1 (L07N640−), 0 at the other 9 points | as the scan predicted |
+| GPU-h | 1.56–1.72 projected; ceiling 3.0, lifted 2026-11-05 21:42 CST (§9.6) | score-06: 0.641–0.669 GPU-h ($1.44–1.50, g6e.2xlarge), job time 2,214 s; M2 over six attempts 3.324–3.467 GPU-h, $8.53–8.91 (`infra/aws_pg/operations/2026-11-05_next_m2_score.md`) | the completed launch inside the projection; the total above the lifted ceiling |
+
+**Raw examples at unblinding** (`studies/next/m2/banks/score-06/m2/samples/raw_examples_{freeze,test}.jsonl`; the
+answers in `studies/next/m2/JOURNAL.md`, 07:53Z for the freeze half before freeze 2, 07:57Z for the test half). Test
+half, one hit and one miss per score:
+- B hit, A miss: L24N8193− c1 (`is [[ of]] paramount importance`, pre T_7): rank 2 under B (0.9989); A 0, rank 22,016.
+- B miss: L02N4649+ c3 (`DEFAULT [[ CHARSET]]=utf8`, pre T_14): B 0.9991 but rank 597; under A two other poles of
+  layer 2 hold 4 and 3 of the exemplar positions in their top-50, the carrier 0.
+- A hit: L01N369+ c0 (`Boyfriend, [[ Husband]]`, pre T_11): 3 exemplar positions in its top-50, rank 1 under A, 3 under B.
 
 ## 13. References
 

@@ -1,5 +1,10 @@
 # M2 offline gate
 
+**Update 2026-11-06, after `score-06`: the run completed on `m2-freeze-1g`** (52 gates pass, every failing input
+fails). What this gate predicted for the points no attempt had reached held: G0's failing input u × 1.1 failed at all
+11 points (min over layers 0.0943–0.0980); the swap fell under 0.01 at T_6 and T_5; G-EX and G-TOPK at T_6 and T_5 were
+bit-identical, with the 4 G-TOPK entries per point counted offline. The verdict is in `M2_SPEC.md` §12.
+
 **Update 2026-11-06, amendment A5 (head's decision 06:50Z, before freeze 1g): go for `score-06`, the last attempt.**
 G0's failing input becomes u scaled by 1.1, which gives at least 0.089 on every layer wherever the gate passes; the
 activation swap is reported, not gated. This gate now evaluates both sides of every gate the job runs at every point
