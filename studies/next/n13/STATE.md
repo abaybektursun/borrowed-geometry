@@ -1,11 +1,10 @@
 # N13 state
 
-Written 2026-11-06T08:25Z by the ninth N13 executor (A29 approved, `n13-freeze-1a`; `zero` banked; `s3gate-03` and `s3gate-04`
-running). It replaces the 2026-11-06T03:50Z version of the eighth executor, which holds the single-launch table under
+Written 2026-11-06T11:00Z by the ninth N13 executor (R1 reproduced at `s3gate-03`; `base` running there; `id` running at `s3gate-04`). It replaces the 2026-11-06T03:50Z version of the eighth executor, which holds the single-launch table under
 the 35 GPU-h ceiling (`git show f55da49b6:studies/next/n13/STATE.md`).
 
-**Roster: 3 run (R0, the smoke, `zero` on MATH-500 and GSM8K), 0 parked, the rest unrun.** R1 is to rerun in `s3gate-03`.
-- Unrun: 30 MATH-500 arm runs (29 unconditional, 1 conditional), 10 GSM8K arm runs, and R1.
+**Roster: 4 run (R0, R1, the smoke, `zero` on MATH-500 and GSM8K), 2 running (`base`, `id`), 0 parked, the rest unrun.**
+- Unrun: 28 MATH-500 arm runs (27 unconditional, 1 conditional), 8 GSM8K arm runs.
 - **Spent: 11.952 GPU-h, plus `s3gate-04` while it runs. No study ceiling (A27).** 7.062 before S3, 1.569 for `s3gate-01`, 3.321 for
   `s3gate-02` (`infra/aws_pg/operations/2026-11-05_next_n13_r0.md` §"S3 as run so far").
 - **Open instances: 2.**
@@ -63,6 +62,16 @@ they are regenerated after S3 if the projection inputs change. S4 is not launche
 - Banked in `studies/next/n13/s3/s3gate-01/`. `ranking.npz` stays on S3.
 - **Block-window arms retired.** The block-window transplant arms of `12_SHAPING_NOTE.md` §4 item 7 were conditional on a
   block peak in A20. The profile is flat (MLP max/min 1.065, attention 1.22), so they do not run.
+
+## `s3gate-03` R1 (done 10:53Z)
+
+- `sets.json` reproduces `s3gate-01`'s bit for bit (sha256 `49a1065c…`); so do `weight_stats.json` and `ranking.npz`
+  (`studies/next/n13/s3/s3gate-03/r1_rank/reproduce_s3gate01.json`).
+- R1's gates pass, each with its failing input failing: G-PARTITION, G-INIT, PC-RANK 1.0, PC-ART, G-HASH (zero, id), G-MASK (20 arms).
+  The DARE kept counts are within tolerance.
+- R1 took 145.1 min. The stage-2 deletion left base `main`.
+- **Flag:** the `rndE` arms realize 0.70 to 0.82 of their intended energy (§3.2's 5% band), because the bf16 floor absorbs c × one
+  step. For the head before S4.
 
 ## `s3gate-02` (`zero` banked; `id` failed as A29 predicted)
 

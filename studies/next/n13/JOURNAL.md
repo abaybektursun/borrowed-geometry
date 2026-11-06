@@ -130,3 +130,13 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
 - 2026-11-06 08:19Z. `s3gate-03` (setup with stage 2, R1, base, rl; A29 code) launched as `i-024d55ad5aef03233`, on try 3 of
   retries every 600 s with no time limit (the head). `s3gate-04`'s `id`, built with A29, passed G-HASH: 0 tensors differ from the RL
   snapshot. This is A29's first run on the real weights. Open: R1's `sets.json` against `49a1065c…`, the four gate banks, freeze 2.
+- 2026-11-06 10:54Z. R1 landed at `s3gate-03` (status done, 8,707.4 s = 145.1 min, against the 127.2 projected).
+  - **`sets.json` equals `s3gate-01`'s bit for bit**: sha256 `49a1065c…`, 740,846 bytes. `weight_stats.json` and `ranking.npz` are
+    also equal (`studies/next/n13/s3/s3gate-03/r1_rank/reproduce_s3gate01.json`).
+  - R1 gates: G-PARTITION, G-INIT, PC-RANK (1.0), PC-ART, G-HASH (zero and id) and G-MASK (20 mask arms) pass, each with its failing
+    input failing. All 29 built arms pass their mask and DARE kept-count checks.
+  - Stage-2 deletion (A23): 7 blobs removed (14.6 GB), 4 shared kept, base `main` (`a81bae42…`) remains, no refs removed; `base` started
+    at 10:53:44Z.
+  - **Flag (§3.2 line 434):** the 4 `rndE` arms realize 0.70 (k0.1), 0.82 (k0.3), 0.77 (k1) and 0.81 (k3) of the intended MLP energy
+    E(S_k), outside the 5% band, so they are flagged. The scale c is 1.15 to 1.47; a change of one bf16 step times c rounds back to one
+    step, and one-step entries are 1.08e9 of the 1.89e9 changed MLP entries. Recorded, not a stop rule; for the head before S4.
