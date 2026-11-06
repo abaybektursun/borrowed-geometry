@@ -56,10 +56,11 @@ print("BAKE_CHECK " + json.dumps(out), flush=True)
 
 def step(metrics, path, name, cmd, env=None):
     t0 = time.time()
-    r = subprocess.run(cmd, shell=True, check=True, capture_output=True, text=True, env=env)
-    metrics[name] = {"seconds": round(time.time() - t0, 1)}
+    r = subprocess.run(cmd, shell=True, capture_output=True, text=True, env=env)
+    metrics[name] = {"seconds": round(time.time() - t0, 1), "rc": r.returncode}
     path.write_text(json.dumps(metrics, indent=1))
-    print(r.stdout[-2000:], r.stderr[-1000:], flush=True)
+    print(r.stdout[-4000:], r.stderr[-6000:], flush=True)
+    assert r.returncode == 0, f"step {name} exit {r.returncode}"
     return r.stdout
 
 
