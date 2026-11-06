@@ -40,7 +40,7 @@ CAPTURE_NAME = ".cell_output"
 
 def kernel_startup(config_path: str) -> str:
     """Boot before the star import: `core` is bound at import time."""
-    return ("import infra.pg.bytegraft_lib as bytegraft_lib; "
+    return ("import sys, infra.pg.bytegraft_lib as bytegraft_lib; sys.modules['bytegraft_lib'] = bytegraft_lib; "
             f"bytegraft_lib.boot({config_path!r}); from infra.pg.bytegraft_lib import *")
 
 
