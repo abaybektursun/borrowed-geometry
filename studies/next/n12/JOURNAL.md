@@ -84,3 +84,5 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n12_score.md`.
   0 failed; CHECK lines equal to the run before the commit (`offline_gate/dryrun_a1.log`). Two values moved against
   the freeze-1 run with the gradient pass's kernel (bf16 tiny world): the noisy plant's Spearman 0.6960 → 0.6957 and
   the tiny job's freeze-half mean u_S 0.531 → 0.559.
+- 2026-11-06T11:29:07Z Commit `8bde64594` (dry-run record); annotated tag `n12-freeze-1a` (tag object `936ce18ed`) on
+  it. Its code equals `1791c3cfa` (`git diff` of `infra/` between them: the operations note only). Recorded in spec §0.
