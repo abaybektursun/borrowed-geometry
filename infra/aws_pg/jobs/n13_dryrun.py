@@ -25,7 +25,8 @@ Prints one line per check and N13_DRYRUN_OK only when all hold. Writes every gat
      the budget projection from it. A22: the smoke at 300 problems writes the engine-step log (recounted, its tokens equal to the
      answers'), the laptop projection command (n13_plan main) writes an S3 manifest from it; planted step logs: concurrency that never
      reaches 128 (the projection refuses), concurrency 300 with a known token count and wall time (the expected r_full, tail_s and
-     S3 minutes), and the stop rule (spent + S3 over 35 GPU-h: no manifest).
+     S3 minutes), and the stop rule (spent + S3 over 35 GPU-h: no manifest). A22 addition: waiting at 24 running (the known r_sat,
+     the rule min(r_full, r_sat)), and the attempt-8 reconstruction of the saturated phase on an exact FCFS engine.
   F. freeze_thresholds room true and false; verdict_n13 on planted banks: each hypothesis branch, each gate's failing input, the exit
      when a failing input does not fail.
   G. Manifests: parse with each module's own parser; each arm once; the committed s2smoke-08 manifest equals n13_plan's (A22).
@@ -846,9 +847,9 @@ def engine_env_checks(ev):
           and runs["set"]["returncode"] != 0 and "No module named 'vllm'" in runs["set"]["last_line"], runs)
 
 
-def a22_cli(smoke_dir, cap, spent, out_json, manifest):
+def a22_cli(smoke_dir, cap, spent, out_json, manifest, rate="min"):
     r = subprocess.run([sys.executable, "-m", "infra.pg.n13_plan", "--smoke-dir", str(smoke_dir), "--cap", str(cap), "--spent", str(spent),
-                        "--out", str(out_json), "--manifest", str(manifest)], capture_output=True, text=True)
+                        "--out", str(out_json), "--manifest", str(manifest), "--rate", rate], capture_output=True, text=True)
     return {"returncode": r.returncode, "stdout": r.stdout, "last_stderr_line": r.stderr.strip().splitlines()[-1] if r.stderr.strip() else ""}
 
 
@@ -872,10 +873,11 @@ def a22_smoke_checks(ev, smoke_root, tp):
         rec[t["arm"]] = {"rows": len(rows), "blocks": sorted({r["n"] for r in rows}), "recount_equal": P.step_rates(rows) == t["steps"],
                          "step_tokens": sum(r["tok"] for r in rows), "answer_tokens": sum(g["n_generated"] for g in gens), "steps": t["steps"],
                          "load_s_in_metrics": m["engine"].get("load_s"), "fields": {k: t.get(k) for k in ("r_full", "r_all", "tail_s", "load_s",
-                         "mean_new_tokens", "median_new_tokens", "max_new_tokens", "n_cap_hits", "mean_output_tokens_at")}}
+                         "mean_new_tokens", "median_new_tokens", "max_new_tokens", "n_cap_hits", "mean_output_tokens_at", "r_sat", "tail_sat_s",
+                         "sat_run_mean", "sat_ctx_mean")}}
     ok = all(v["rows"] == 10 and v["blocks"] == [10] and v["recount_equal"] and v["step_tokens"] == v["answer_tokens"]
              and v["steps"]["steps"] == 100 and abs(v["steps"]["full_s"] - 58 * 0.05) < 1e-4 and abs(v["steps"]["tail_s"] - 42 * 0.05) < 1e-4
-             and v["steps"]["run_max"] == 128 and v["load_s_in_metrics"] is not None
+             and v["steps"]["run_max"] == 128 and v["load_s_in_metrics"] is not None and abs(v["steps"]["sat_s"] - 57 * 0.05) < 1e-4
              and all(v["fields"][k] is not None for k in v["fields"]) for v in rec.values())
     pj_path, man = smoke_root / "projection.json", smoke_root / "n13_s3gate-01.json"
     cli = a22_cli(smoke_root, 16384, 4.843, pj_path, man)
@@ -888,10 +890,11 @@ def a22_smoke_checks(ev, smoke_root, tp):
     save(ev, "A22_smoke_fake.json", {"smokes": rec, "cli": cli, "projection": pj})
     check("A22 smoke (fake engine, 300 problems, at most 128 running): steps.jsonl written per 10 steps (10 lines for 100 steps), its "
           "recount equals throughput.json, its tokens equal the answers' n_generated; 58 steps at 128 running (2.9 s), tail 2.1 s; "
-          "throughput.json carries r_full, r_all, tail_s, load_s, mean, median and maximum length and the cap count; metrics.json "
-          "carries engine.load_s", ok, {k: {"rows": v["rows"], "tokens": [v["step_tokens"], v["answer_tokens"]], "r_full": v["fields"]["r_full"],
+          "57 steps with requests waiting (2.85 s; A22 addition); throughput.json carries r_full, r_sat, r_all, tail_s, load_s, the "
+          "saturated phase's mean running and context, mean, median and maximum length and the cap count; metrics.json carries "
+          "engine.load_s", ok, {k: {"rows": v["rows"], "tokens": [v["step_tokens"], v["answer_tokens"]], "r_full": v["fields"]["r_full"],
                                             "tail_s": v["fields"]["tail_s"]} for k, v in rec.items()})
-    check("A22 projection command (python -m infra.pg.n13_plan) on the fake smoke: exit 0, writes projection.json and an S3 manifest whose "
+    check("A22 projection command (python -m infra.pg.n13_plan, rule min(r_full, r_sat)) on the fake smoke: exit 0, writes projection.json and an S3 manifest whose "
           "4 gate steps parse with n13_gen's parser and carry --cap 16384, the allowance round(1.3 x S3 minutes), --proj-tok-s = the rate "
           "and --proj-load-min = F (base, rl) or F + 5 (zero, id)", cli["returncode"] == 0 and man_ok,
           {"exit": cli["returncode"], "s3_min": pj.get("s3_min"), "allowance": pj.get("s3_allowance_min"), "tok_s": pj.get("tok_s"),
@@ -899,16 +902,16 @@ def a22_smoke_checks(ev, smoke_root, tp):
 
 
 def a22_plant(d, steps):
-    """A planted smoke: steps = [(n, dt, run, tok, unf), ...] per model, written through n13_gen.StepLog; a throughput.json from the
-    same rows (300 answers, load 60 s)."""
+    """A planted smoke: steps = [(n, dt, run, tok, unf, ctx), ...] per model, written through n13_gen.StepLog; a throughput.json from
+    the same rows (300 answers, load 60 s)."""
     for m in ("base", "rl"):
         so = d / f"smoke_{m}"
         so.mkdir(parents=True)
         log, t = G.StepLog(so / "steps.jsonl"), 0.0
-        for n, dt, run, tok, unf in steps:
+        for n, dt, run, tok, unf, ctx in steps:
             for _ in range(n):
                 t += dt
-                log.add(t, dt, run, tok, unf)
+                log.add(t, dt, run, tok, unf, ctx)
         rows = log.close()
         sr = P.step_rates(rows)
         L = sr["output_tokens"] / 300
@@ -916,37 +919,133 @@ def a22_plant(d, steps):
                                                         "mean_output_tokens_at": {"8192": L, "16384": L}, "steps": sr}))
 
 
+def fcfs_engine(prompts, lengths, conc, dt):
+    """A22 addition: an exact FCFS engine for the reconstruction check. Requests in order; at each step the waiting ones are admitted
+    while fewer than conc run; every running request gets one token (the first at its admission step) and finishes after its length.
+    Returns the per-step (run, tok, unf, ctx) and the answers in finish order."""
+    n, q, running, done, steps = len(prompts), list(range(len(prompts))), {}, [], []
+    while q or running:
+        while q and len(running) < conc:
+            running[q.pop(0)] = 0
+        for i in running:
+            running[i] += 1
+        ctx = sum(prompts[i] + k for i, k in running.items())
+        fin = [i for i, k in running.items() if k == lengths[i]]
+        steps.append((len(running), len(running), n - len(done) - len(fin), ctx))
+        for i in fin:
+            del running[i]
+            done.append({"problem_index": i, "prompt_n_tokens": prompts[i], "n_generated": lengths[i]})
+    return steps, done
+
+
 def a22_planted_checks(ev, root):
     """A22's registered inputs. (1) Concurrency that never reaches 128: the projection refuses. (2) Concurrency 300 with a known token
-    count and wall time: the expected r_full, tail_s, r_all and S3 minutes. (3) The stop rule: spent + S3 > 35 GPU-h writes no manifest."""
-    never, c300 = root / "never128", root / "conc300"
-    a22_plant(never, [(2000, 0.1, 100, 100, 300)])
-    a22_plant(c300, [(1005, 0.1, 300, 300, 300), (200, 0.05, 10, 10, 10)])       # 1,005 steps: block 100 holds 5 of each
+    count and wall time, no request waiting: at --rate r_full the expected r_full, tail_s, r_all and S3 minutes; at the rule
+    min(r_full, r_sat) it refuses (r_sat undefined). (3) The stop rule: spent + S3 > 35 GPU-h writes no manifest. A22 addition:
+    (4) waiting stays positive at 24 running with a known token count: the known r_sat, mean running and mean context, and the rule
+    takes r_sat; (5) the attempt-8 reconstruction (n13_plan.sat_phase) on an exact FCFS engine's log equals the log's own means."""
+    never, c300, sat24 = root / "never128", root / "conc300", root / "sat24"
+    a22_plant(never, [(2000, 0.1, 100, 100, 300, 100 * 500)])
+    a22_plant(c300, [(1005, 0.1, 300, 300, 300, 300 * 200), (200, 0.05, 10, 10, 10, 10 * 900)])   # 1,005 steps: block 100 holds 5 of each
+    a22_plant(sat24, [(20, 0.04, 128, 128, 300, 128 * 200), (2000, 0.05, 24, 24, 200, 24 * 1500), (100, 0.02, 10, 10, 10, 10 * 3000)])
     r_never = a22_cli(never, 16384, 4.843, never / "projection.json", never / "manifest.json")
-    r_300 = a22_cli(c300, 16384, 4.843, c300 / "projection.json", c300 / "manifest.json")
-    r_stop = a22_cli(c300, 16384, 34.5, c300 / "projection_stop.json", c300 / "manifest_stop.json")
+    r_300 = a22_cli(c300, 16384, 4.843, c300 / "projection.json", c300 / "manifest.json", rate="r_full")
+    r_300min = a22_cli(c300, 16384, 4.843, c300 / "projection_min.json", c300 / "manifest_min.json")
+    r_stop = a22_cli(c300, 16384, 34.5, c300 / "projection_stop.json", c300 / "manifest_stop.json", rate="r_full")
+    r_24 = a22_cli(sat24, 16384, 4.843, sat24 / "projection.json", sat24 / "manifest.json")
     pj = jl(c300 / "projection.json")
     L, F = 301500 * 1.0 / 300 + 2000 / 300, (60.0 + 10.0) / 60
     arm = F + (500 * L + 1319 * 940) / 3000.0 / 60
     s3_want = 20 + 75 + 4 * arm + 2 * 5.0
     rl = pj["per_smoke"]["rl"]
-    rec = {"never128": r_never, "conc300": r_300, "stop_rule": r_stop, "projection": pj, "s3_want_min": s3_want,
-           "r_full_want": 3000.0, "tail_s_want": 10.0, "r_all_want": 303500 / 110.5}
-    save(ev, "A22_planted.json", rec)
+    # (4): waiting in the 20 opening steps (300 unfinished, 128 running) and the 2,000 steps at 24 running (200 unfinished)
+    sat_tok, sat_s = 20 * 128 + 2000 * 24, 20 * 0.04 + 2000 * 0.05
+    run_mean = (128 * 0.8 + 24 * 100.0) / sat_s
+    ctx_mean = (128 * 200 * 0.8 + 24 * 1500 * 100.0) / (128 * 0.8 + 24 * 100.0)
+    L24 = (sat_tok + 100 * 10) / 300
+    F24 = (60.0 + 100 * 0.02) / 60
+    s3_24 = 20 + 75 + 4 * (F24 + (500 * L24 + 1319 * 940) / (sat_tok / sat_s) / 60) + 2 * 5.0
+    p24 = jl(sat24 / "projection.json") if r_24["returncode"] == 0 else {}
+    q = p24.get("per_smoke", {}).get("rl", {})
+    rec = {"never128": r_never, "conc300": r_300, "conc300_min": r_300min, "stop_rule": r_stop, "sat24": r_24, "projection": pj,
+           "projection_sat24": p24, "s3_want_min": s3_want, "r_full_want": 3000.0, "tail_s_want": 10.0, "r_all_want": 303500 / 110.5,
+           "sat24_want": {"r_sat": sat_tok / sat_s, "r_full": 3200.0, "sat_run_mean": run_mean, "sat_ctx_mean": ctx_mean, "s3_min": s3_24}}
     check("A22 failing input: a planted steps log whose concurrency never reaches 128 (2,000 steps at 100 running) makes the projection "
           "command refuse: exit non-zero, the message names r_full, no manifest written",
           r_never["returncode"] != 0 and "r_full is undefined" in r_never["last_stderr_line"] and not (never / "manifest.json").exists(),
           r_never["last_stderr_line"])
-    check("A22 planted input: concurrency 300 for 1,005 steps of 0.1 s and 300 tokens, then 200 steps of 0.05 s at 10 running: r_full = "
-          "301,500 / 100.5 s = 3,000 tokens/s, tail_s = 10 s, r_all = 303,500 / 110.5 s; the S3 projection equals 20 + 75 + 4 x (F + "
-          "(500 L + 1,319 x 940) / r / 60) + 2 x 5 min with F = (60 + 10) / 60 min; the manifest is written. Stop rule: with 34.5 GPU-h "
-          "spent the command exits non-zero and writes no manifest",
+    check("A22 planted input: concurrency 300 for 1,005 steps of 0.1 s and 300 tokens, then 200 steps of 0.05 s at 10 running: at --rate "
+          "r_full, r_full = 301,500 / 100.5 s = 3,000 tokens/s, tail_s = 10 s, r_all = 303,500 / 110.5 s; the S3 projection equals 20 + 75 "
+          "+ 4 x (F + (500 L + 1,319 x 940) / r / 60) + 2 x 5 min with F = (60 + 10) / 60 min; the manifest is written. No request waits "
+          "(unfinished = running), so the rule min(r_full, r_sat) refuses (r_sat undefined) and writes no manifest. Stop rule: with 34.5 "
+          "GPU-h spent the command exits non-zero and writes no manifest",
           r_300["returncode"] == 0 and abs(rl["r_full"] - 3000.0) < 1e-6 and abs(rl["tail_s"] - 10.0) < 1e-6
           and abs(rl["r_all"] - 303500 / 110.5) < 1e-6 and abs(pj["s3_min"] - s3_want) < 1e-6 and pj["s3_allowance_min"] == int(round(1.3 * s3_want))
-          and (c300 / "manifest.json").exists() and r_stop["returncode"] != 0 and "stop rule" in r_stop["last_stderr_line"]
+          and (c300 / "manifest.json").exists() and r_300min["returncode"] != 0 and "r_sat is undefined" in r_300min["last_stderr_line"]
+          and not (c300 / "manifest_min.json").exists() and r_stop["returncode"] != 0 and "stop rule" in r_stop["last_stderr_line"]
           and not (c300 / "manifest_stop.json").exists(),
           {"r_full": rl["r_full"], "tail_s": rl["tail_s"], "r_all": rl["r_all"], "s3_min": pj["s3_min"], "s3_want": s3_want,
-           "stop": r_stop["last_stderr_line"]})
+           "min_rule": r_300min["last_stderr_line"], "stop": r_stop["last_stderr_line"]})
+    w = rec["sat24_want"]
+    check("A22 addition, planted input (the head's): 20 opening steps of 0.04 s at 128 running with 300 unfinished, then 2,000 steps of 0.05 s "
+          "at 24 running with 200 unfinished (waiting 176), then 100 steps of 0.02 s at 10 running with none waiting: r_sat = 50,560 / "
+          "100.8 s = 501.59 tokens/s, r_full = 2,560 / 0.8 s = 3,200; saturated-phase mean running 24.83 and mean context 1,446.8 "
+          "tokens; the rule takes r_sat (the smaller), its tail 2.0 s, and gives the S3 minutes computed by hand; the S3 table is also "
+          "given at r_full (smaller S3)",
+          r_24["returncode"] == 0 and abs(q.get("r_sat", 0) - w["r_sat"]) < 1e-6 and abs(q.get("r_full", 0) - 3200.0) < 1e-6
+          and abs(q.get("sat_run_mean", 0) - run_mean) < 1e-6 and abs(q.get("sat_ctx_mean", 0) - ctx_mean) < 1e-4
+          and p24.get("rate_from") == "r_sat" and abs(p24.get("tok_s", 0) - w["r_sat"]) < 1e-6 and abs(p24.get("s3_min", 0) - s3_24) < 1e-6
+          and p24["by_rate"]["r_full"]["s3_min"] < p24["by_rate"]["r_sat"]["s3_min"] == p24["s3_min"] and (sat24 / "manifest.json").exists(),
+          {"r_sat": q.get("r_sat"), "want": w["r_sat"], "run_mean": q.get("sat_run_mean"), "ctx_mean": q.get("sat_ctx_mean"),
+           "s3_min": p24.get("s3_min"), "s3_want": s3_24, "s3_at_r_full": (p24.get("by_rate") or {}).get("r_full", {}).get("s3_min"),
+           "stderr": r_24["last_stderr_line"]})
+    # (5) the reconstruction for a log without per-class run_dt and ctx_dt (attempt 8): an exact FCFS engine, 300 requests, at most 40
+    # running, lengths 50 to 1,500, prompts 60 to 300; logged once per step (block 1, exact) and per 10 steps (the attempt-8 block)
+    rng = np.random.default_rng(22)
+    prompts, lengths = rng.integers(60, 301, 300).tolist(), rng.integers(50, 1501, 300).tolist()
+    steps, done = fcfs_engine(prompts, lengths, 40, 0.03)
+    rr = {}
+    for blk in (1, 10):
+        f = root / f"fcfs_block{blk}.jsonl"
+        log, t = G.StepLog(f, block=blk), 0.0
+        for run, tok, unf, ctx in steps:
+            t += 0.03
+            log.add(t, 0.03, run, tok, unf, ctx)
+        rows = log.close()
+        sr = P.step_rates(rows)
+        old = [{**r, **{k: (r[k][:3] if r[k] is not None else None) for k in ("full", "wait")}} for r in rows]   # attempt-8 format
+        rc = P.sat_phase(old, done, 300)
+        rr[blk] = {"log": {k: sr[k] for k in ("sat_s", "sat_run_mean", "sat_ctx_mean", "r_sat")}, "reconstructed": rc}
+    save(ev, "A22_planted.json", {**rec, "fcfs": {"conc": 40, "steps": len(steps), "by_block": rr}})
+    e1, e10 = rr[1], rr[10]
+    check("A22 addition, reconstruction (n13_plan.sat_phase, for attempt 8's log): on an exact FCFS engine (300 requests, at most 40 "
+          "running, one token per step) logged per step, the means rebuilt from the finish order and the unfinished counts equal the "
+          "log's own saturated seconds, mean running and mean context; logged per 10 steps, within 1 % (the finish step is known to "
+          "within the block)",
+          abs(e1["reconstructed"]["sat_s"] - e1["log"]["sat_s"]) < 1e-6 and abs(e1["reconstructed"]["sat_run_mean"] - e1["log"]["sat_run_mean"]) < 1e-6
+          and abs(e1["reconstructed"]["sat_ctx_mean"] - e1["log"]["sat_ctx_mean"]) < 1e-3
+          and e1["reconstructed"]["check"]["share_of_steps_running_within_block_range"] == 1.0
+          and abs(e10["reconstructed"]["sat_run_mean"] / e10["log"]["sat_run_mean"] - 1) < 0.01
+          and abs(e10["reconstructed"]["sat_ctx_mean"] / e10["log"]["sat_ctx_mean"] - 1) < 0.01,
+          {b: {"log": {k: round(v, 3) for k, v in rr[b]["log"].items()}, "rec": {k: round(rr[b]["reconstructed"][k], 3) for k in
+               ("sat_s", "sat_run_mean", "sat_ctx_mean")}} for b in rr})
+
+
+def headers_checks(ev):
+    """s2smoke-08: the n13 engine's torch.compile builds Triton's CUDA driver stub with gcc and needs Python.h; the install lived in the
+    olmes stage only. Source check (apt-get cannot run here): venv_n13 installs and asserts the headers before it builds the venv, and
+    setup runs venv_n13 before venv_olmes. Its failing input is the instance run without the headers (s2smoke-08, banked log lines)."""
+    import inspect
+    src_n13, src_run, src_hdr = inspect.getsource(SU.venv_n13), inspect.getsource(SU.run), inspect.getsource(SU.python_headers)
+    rec = {"venv_n13_calls_python_headers_first": src_n13.index("python_headers()") < src_n13.index('"venv", "/opt/n13"'),
+           "python_headers_installs_and_asserts": "python3.12-dev" in src_hdr and 'Path(inc, "Python.h").exists()' in src_hdr,
+           "venv_olmes_no_longer_installs": "apt-get" not in inspect.getsource(SU.venv_olmes),
+           "run_order_n13_before_olmes": src_run.index("venv_n13(out)") < src_run.index("venv_olmes(out)"),
+           "failing_input": "studies/next/n13/r0/s2smoke-08/smoke_base/job_log_lines_900-1414.txt"}
+    save(ev, "headers_setup.json", rec)
+    check("s2smoke-08 job-file fix: venv_n13 installs python3.12-dev and asserts Python.h before building the n13 venv (the engine's "
+          "torch.compile needs it); setup runs venv_n13 before venv_olmes, which only asserts it now", all(v for k, v in rec.items()
+                                                                                                              if k != "failing_input"), rec)
 
 
 def e2e(ev, root, a, snap, cfg, planted, total):
@@ -1065,6 +1164,7 @@ def e2e(ev, root, a, snap, cfg, planted, total):
     check("G-KNOWN fails (exit 3, the stop rule) on a fabricated base score of 30.0", rc_off == 3)
     shim_checks(ev)
     engine_env_checks(ev)
+    headers_checks(ev)
     # R1
     C, sets = rank_checks(ev, out / "r1_rank", out / "setup", cfg, snap, planted, total)
     block_profile_checks(ev, out / "r1_rank", cfg, snap)
@@ -1252,9 +1352,11 @@ def manifest_checks(ev, a):
     check("each roster arm appears once across s3gate, s4armsA, s4armsB (31 = 30 + 1 conditional; 11 GSM8K)", sorted(arms) == sorted(r["arm"] for r in P.roster())
           and len(arms) == len(set(arms)) and rc["pass"], rc)
     committed = jl(REPO / "infra/aws_pg/steps/n13_s2smoke-08.json")
-    check("A22: the committed attempt-8 manifest infra/aws_pg/steps/n13_s2smoke-08.json equals n13_plan.manifest('s2smoke', 8, "
-          "allowance_min=110): setup, then smoke_base and smoke_rl on MATH-500 problems 0:300 with --allowance-min 110",
-          committed == P.manifest("s2smoke", 8, allowance_min=110) and [s["name"] for s in committed] == ["setup", "smoke_base", "smoke_rl"]
+    c9 = jl(REPO / "infra/aws_pg/steps/n13_s2smoke-09.json")
+    check("A22: the committed attempt-8 and attempt-9 manifests infra/aws_pg/steps/n13_s2smoke-08.json and -09.json equal "
+          "n13_plan.manifest('s2smoke', nn, allowance_min=110): setup, then smoke_base and smoke_rl on MATH-500 problems 0:300 with "
+          "--allowance-min 110", committed == P.manifest("s2smoke", 8, allowance_min=110) == c9 == P.manifest("s2smoke", 9, allowance_min=110)
+          and [s["name"] for s in committed] == ["setup", "smoke_base", "smoke_rl"]
           and all("--problems 0:300 " in s["args"] and "--allowance-min 110 " in s["args"] for s in committed[1:]),
           [s["args"][:60] for s in committed[1:]])
     proj = {"r0": [P.project_launch("r0", t) / 60 for t in P.ASSUME["tok_s"]], "full_s2_first": [P.project_total(t)["total_gpu_h"] for t in P.ASSUME["tok_s"]],

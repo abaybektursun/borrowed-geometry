@@ -746,3 +746,46 @@ changed between the two runs. Four checks are new and one replaced:
 What the gate cannot show: vLLM's real `step()` outputs and running counts (the fake engine finishes answers in one step), and the
 engine's load time. Attempt 8 is the first run of both. The vLLM source lines behind A22: `rerun_a22/sources_a22.txt`. The
 prediction on where the 128-running steps fall: `N13_SPEC.md` A22, "Expected from source".
+
+## R0 attempt 8 (`s2smoke-08`), 2026-11-06: the engine started past A21's sampler and stopped in torch.compile
+
+Written by the seventh N13 executor. **No smoke answer was generated.** Files: `studies/next/n13/r0/s2smoke-08/`.
+
+- Launch: 01:08:59Z, `i-05e4d5bdfadce9f86`, g6e.2xlarge, manifest `n13_s2smoke-08.json` (the banked `steps.json` equals it byte for
+  byte). The pipeline started at 01:10:17Z.
+- `setup` passed every stage, 01:10:22Z to 01:17:06Z: venv_n13, data, G-GRADER, weights, G-INIT (a), G-TEMPLATE
+  (`setup/metrics.json`). The n13 venv's pip freeze equals attempt 7's line for line.
+- `smoke_base` started at about 01:17:07Z. Its park check: 6.85 min elapsed + 30.0 projected against 110, not parked. It wrote
+  `base/build.json` and `base/math500/metrics.json` (status `running`, no `engine` block). It exited 1. STATUS `exit=1` was written
+  at 01:17:52Z, and `smoke_rl` did not run.
+- **What the log shows** (job.log copied once after STATUS; 1,415 lines, sha256
+  `17cbbd137455151461bbc1b6c142161a8ba6f9056bd746cdc9a8072225725d66`; lines 900–1414 banked as
+  `smoke_base/job_log_lines_900-1414.txt`):
+  - A21 took effect: "FlashInfer top-p/top-k sampling disabled via VLLM_USE_FLASHINFER_SAMPLER=0" (line 934), and "Using
+    AttentionBackendEnum.FLASH_ATTN backend" (lines 920, 922).
+  - The V2 model runner and the Transformers modeling backend loaded the model, 13.59 GiB in 4.80 s (line 933).
+  - torch.compile started (line 937), and Dynamo finished in 7.31 s (line 940).
+  - Then inductor's Triton backend compiled its CUDA driver stub, and gcc stopped: `/tmp/tmpxomu3iqh/cuda_utils.c:9:10: fatal error:
+    Python.h: No such file or directory` (line 941). The engine core died with `InductorError: CalledProcessError` (lines 946–1152).
+- **Cause.** The AMI has no Python 3.12 headers. `n13_setup` installed `python3.12-dev` only inside `venv_olmes` (the attempt-1
+  fix). Attempt 7 ran `--olmes`, so its smoke found the headers and got past this stage, to the sampler warmup. Attempt 8's setup had
+  no `--olmes` (R0 was banked), so the headers were missing.
+- **Fix (a job-file fix; no rule changes).** `n13_setup.python_headers()` installs `python3.12-dev` and asserts `Python.h`.
+  `venv_n13` calls it first, and `venv_olmes` now only asserts the headers (setup runs `venv_n13` before it). Offline check (source;
+  `apt-get` cannot run on the laptop): `studies/next/n13/offline_gate/rerun_a22add/headers_setup.json`. Its failing input is this run.
+- What still has not run on the instance: the sampler warmup with A21 (the log stops before it), the loop, A22's step log and
+  `load_s`.
+
+## Offline gate rerun, 2026-11-06, A22 addition and the attempt-8 setup fix
+
+**`N13_DRYRUN_OK`, 100 of 100** (`studies/next/n13/offline_gate/rerun_a22add/checks.json`, log `dryrun_log.txt`, 120 s;
+`--out $SP/n13_dry_a22add3`). An earlier run of the A22 addition alone gave 99 of 99 (`$SP/n13_dry_a22add`, not banked).
+
+| check | input | value |
+|---|---|---|
+| A22 addition, the head's planted input (new) | 20 steps of 0.04 s at 128 running (300 unfinished), 2,000 steps of 0.05 s at 24 running (200 unfinished), 100 steps of 0.02 s at 10 running (none waiting); contexts 200, 1,500, 3,000 per sequence | r_sat 501.587 (50,560 / 100.8 s), r_full 3,200.0, mean running 24.825, mean context 1,446.80; the rule takes r_sat; S3 285.35 min (hand: 285.35); at r_full S3 would be 143.42 min |
+| A22 addition, reconstruction (new) | exact FCFS engine, 300 requests, at most 40 running, lengths 50–1,500, prompts 60–300; log stripped to the attempt-8 format | per step: saturated 154.83 s, mean running 40.0, mean context 653.765, equal to the log's; per 10 steps: 155.1 s, 40.0, 653.767 |
+| A22 planted (changed) | the 300-running input | at `--rate r_full` as before (3,000.0, 10.0 s, 148.46 min); the rule min(r_full, r_sat) refuses: "the base smoke's r_sat is undefined: no engine step had requests waiting (unfinished > running)" |
+| A22 smoke log (changed) | fake 300-problem smoke | also 57 waiting steps, 2.85 s; `throughput.json` carries `r_sat`, `tail_sat_s`, `sat_run_mean`, `sat_ctx_mean` |
+| setup fix (new) | `n13_setup` source | `venv_n13` calls `python_headers()` before building the venv; `python_headers` installs `python3.12-dev` and asserts `Python.h`; `venv_olmes` has no `apt-get`; `run` calls `venv_n13` before `venv_olmes` |
+| manifests (changed) | `n13_s2smoke-08.json`, `n13_s2smoke-09.json` | both equal `n13_plan.manifest("s2smoke", nn, allowance_min=110)` |

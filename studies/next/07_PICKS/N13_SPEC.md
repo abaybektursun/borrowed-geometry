@@ -1975,3 +1975,78 @@ average far above 2,500 tokens (3.1's training rollouts ended at a mean of 12,75
 planted input with the stop rule, the committed manifest's equality; 1 replaced: the projection command on the fake smoke replaces the
 check of the removed `project_from_smoke`), `studies/next/n13/offline_gate/rerun_a22/checks.json`.
 The source lines behind A22, with each file's sha256: `studies/next/n13/offline_gate/rerun_a22/sources_a22.txt`.
+
+#### A22, addition after the head's read of the prediction, 2026-11-06. **Head.**
+
+Directed by the head on 2026-11-06, while attempt 8 ran (no change to the running job). Written by the seventh N13 executor before any
+attempt-8 smoke data was read.
+
+**Reason** (the head's). The prediction above follows from the source. With answers of thousands of tokens, the KV pool bounds the
+running count, not `max_num_seqs`. So the steps with 128 running are only the opening of a run. A gate arm with 1,819 requests
+spends almost all of its time bound by the KV pool, at a few dozen running sequences. So r_full overstates the sustained rate and
+makes S3 and S4 look cheaper than they are.
+
+1. **r_sat** = output tokens / wall seconds over the saturated steps. A step is saturated when requests are still waiting to be
+   admitted: waiting = (submitted − finished so far) − running > 0. **How "finished so far" is derived.** It is the engine's own
+   count, read after every step: `LLMEngine.get_num_unfinished_requests()` = the number of request states in vLLM's output
+   processor (`vllm/v1/engine/output_processor.py` lines 526–527). A request leaves that set when its final output is returned or
+   when it is aborted, and the endpoint arms never abort. So unfinished = submitted − finished so far, and the log's `unf` is that
+   count. This is the log's class `wait` (unfinished > running) of item 2 above, so r_sat is exact from the log as written,
+   attempt 8 included. Attempt 8's `throughput.json` names it `steps.r_wait`; `n13_plan.OLD_NAMES` maps the old names.
+   **Limitations.** (a) "Running" is the count of requests that received tokens in the step. A request in the middle of a chunked
+   prefill, or preempted, gets no token, so it counts as waiting. That matches the head's definition. (b) The count is read after
+   the step, so a request that finished in the step counts as running but no longer as unfinished. At the end of the saturated
+   phase, a step with no more waiting requests than finishers is classed as not saturated. This affects only the boundary.
+2. **Recorded beside r_full and r_all**, with the mean running count and the mean context in the saturated phase. Mean running =
+   Σ running × dt / Σ dt over the saturated steps. Mean context = Σ context × dt / Σ running × dt, where a running sequence's context
+   is its prompt plus the tokens generated through the step. That is the time-weighted mean context per running sequence. **From the
+   next run on**, `n13_gen` computes both in the job. `VllmEngine.step` sums prompt + tokens so far over the running sequences.
+   `StepLog` keeps, per class, [seconds, tokens, end of the last such step, Σ running × dt, Σ context × dt]. `throughput.json` and
+   `metrics.json` → `throughput` gain `r_sat`, `tail_sat_s`, `sat_run_mean` and `sat_ctx_mean`. **Attempt 8's log lacks the
+   context sum** (it ran the code of commit `95bc1a775`). Its two means are reconstructed by `n13_plan.sat_phase` from the per-block
+   unfinished counts and the answers in finish order (`generations.jsonl` line order, banked as `lengths.json`):
+   - finished by the end of block b = 300 − the block's smallest unfinished count;
+   - the answers at finish positions [fin(b−1), fin(b)) finished in block b and are placed at its last step;
+   - the admission step is f − n_generated + 1 (one token per running sequence per step);
+   - the context and the saturation flag then follow per step.
+   **Its limitations:** the finish step is known only to within the block (10 steps). A preempted request's residency is longer than
+   n_generated steps, and the reconstruction does not see it. The cross-checks it reports show both: the share of steps whose
+   reconstructed running count lies within the block's logged [min, max], the reconstructed against the logged saturated seconds, and
+   the time-weighted mean running count.
+3. **The projection** (`n13_plan.project_smoke`, `python -m infra.pg.n13_plan`):
+   - The rate for each smoke is min(r_full, r_sat), with the chosen rate's own tail: tail_s or tail_sat_s, the seconds after the
+     last step of that class. So F = load_s + that tail.
+   - The rest of item 4 above is unchanged: the smoke with the larger L / r sets the rate, L_GSM is 940 and flagged, B is 5 min.
+   - The command also gives the S3 and S4 table at r_full alone and at r_sat alone (`by_rate`), so the difference is visible.
+   - It refuses when the rule's rate is undefined for a smoke, which covers both "no step with 128 running" and "no step with a
+     request waiting".
+   - The registered A22 inputs keep their answers at `--rate r_full`. The 300-running input has no waiting step, so the rule refuses
+     on it: "r_sat is undefined".
+4. **Planted input** (the head's; `n13_dryrun.a22_planted_checks`, `studies/next/n13/offline_gate/rerun_a22add/A22_planted.json`). The
+   planted log runs in three phases:
+   - 20 opening steps of 0.04 s at 128 running, with 300 unfinished and 128 tokens per step;
+   - 2,000 steps of 0.05 s at 24 running, with 200 unfinished (176 waiting) and 24 tokens per step;
+   - 100 steps of 0.02 s at 10 running, with none waiting.
+
+   The result:
+   - r_sat = 50,560 / 100.8 s = 501.59 tokens/s; r_full = 2,560 / 0.8 s = 3,200;
+   - mean running in the saturated phase 24.83, mean context 1,446.8 tokens (planted context 200 and 1,500 per sequence);
+   - the rule takes r_sat, with a tail of 2.0 s;
+   - S3 is 285.35 min, equal to the hand computation. At r_full alone S3 would be 143.42 min.
+
+   **Reconstruction check:** an exact first-come-first-served engine (300 requests, at most 40 running, lengths 50 to 1,500, prompts
+   60 to 300, one token per step), with its log's per-class sums stripped to attempt 8's format. Logged once per step, the
+   reconstruction equals the log's own saturated seconds (154.83), mean running (40.0) and mean context (653.77). Logged per 10 steps,
+   it is within 1 %.
+5. **Offline gate after the addition** (and after the `s2smoke-08` setup fix, a job-file fix recorded in `N13_OFFLINE_GATE.md`
+   §"R0 attempt 8"): `N13_DRYRUN_OK`, 100 of 100.
+   - 97 before.
+   - 2 new: the head's planted input and the reconstruction check.
+   - 1 new for the setup fix.
+   - Changed: the fake smoke's log check also asserts 57 waiting steps (2.85 s); the A22 planted check runs at `--rate r_full` and
+     asserts that the rule refuses on it; the manifest check also covers `n13_s2smoke-09.json`.
+
+   Record: `studies/next/n13/offline_gate/rerun_a22add/checks.json`.
+6. **Attempt 8 gave no smoke data** (`s2smoke-08`: the engine stopped in torch.compile for want of `Python.h`; `N13_OFFLINE_GATE.md`
+   §"R0 attempt 8"). So items 1 and 2 are in code and checked offline, but r_sat, the saturated phase's means and the table under both
+   rates have not been computed on a real log. The prediction above is not yet tested.

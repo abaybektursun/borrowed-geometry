@@ -4,13 +4,15 @@ with its priority and instance, the seed sets, the S3 attempt prefixes, the mani
 Arm names: the spec's "top_1%" is "top_k1" here (k tags k0.1, k0.3, k1, k3), "rnd0_1%" is "rnd0_k1", "top_1%_B" is "top_k1_B",
 "rndT_1%_d2" is "rndT_k1_d2", "dare_1%_d2" is "dare_k1_d2", "topF_1%" is "topF_k1".
 
-A22 (N13_SPEC.md): the S3 and S4 projection from the smoke's engine-step logs (step_rates, project_smoke), run on the laptop as
+A22 (N13_SPEC.md): the S3 and S4 projection from the smoke's engine-step logs (step_rates, sat_phase, project_smoke), run on the
+laptop as
 
-    python -m infra.pg.n13_plan --smoke-dir <dir with smoke_base/ and smoke_rl/> --cap C --spent <GPU-h> [--rate r_full]
+    python -m infra.pg.n13_plan --smoke-dir <dir with smoke_base/ and smoke_rl/> --cap C --spent <GPU-h> [--rate min]
         [--out projection.json] [--manifest infra/aws_pg/steps/n13_s3gate-01.json]
 
-It exits non-zero with a message when the rate is undefined (no engine step at the concurrency the rate needs) or when spent plus
-the S3 projection exceeds the 35 GPU-h ceiling; the manifest is written only when both hold.
+The rate is min(r_full, r_sat) (A22 addition, 2026-11-06); the S3 and S4 table is also given at r_full and at r_sat alone. It exits
+non-zero with a message when the rule's rate is undefined (no engine step in the class the rate needs) or when spent plus the S3
+projection exceeds the 35 GPU-h ceiling; the manifest is written only when both hold.
 Fail-loud: no try/except, no fallback.
 """
 from __future__ import annotations
@@ -124,72 +126,162 @@ def project_total(tok_s: float, A: dict = ASSUME, first: str = "s2") -> dict:
 
 
 # ------------------------------------------------------------------------------------------------ A22: rates from the engine-step log
+# The log's class "wait" (unfinished > running) is the head's saturated phase (A22 addition, 2026-11-06): requests still waiting to be
+# admitted (or preempted), waiting = (submitted - finished so far) - running > 0. Its rate is r_sat. Logs written before the addition
+# (attempt 8) hold [seconds, tokens, t_last] per class; later logs add [run_dt, ctx_dt]. OLD_NAMES maps the attempt-8 throughput.json keys.
+OLD_NAMES = {"r_wait": "r_sat", "wait_s": "sat_s", "wait_tokens": "sat_tokens", "tail_wait_s": "tail_sat_s"}
+TAIL_OF = {"r_full": "tail_s", "r_sat": "tail_sat_s"}
+WHY_UNDEFINED = {"r_full": f"no engine step had at least {CONC_FULL} running sequences",
+                 "r_sat": "no engine step had requests waiting (unfinished > running)"}
+RATES = ("min", "r_full", "r_sat")                     # "min" = min(r_full, r_sat), the rule (A22 addition)
+
+
 def step_rates(rows: list) -> dict:
     """Sums over n13_gen's steps.jsonl rows (one row per block of engine steps; each block carries its sums over the steps with at
     least CONC_FULL running sequences, "full", and over the steps with requests waiting, "wait": unfinished > running).
     r_full = output tokens of the full steps / their wall seconds; tail_s = generation end - end of the last full step;
-    r_all = all output tokens / generation wall seconds. r_wait and tail_wait_s are the same over the waiting steps (informational).
-    A rate with no step in its class is None."""
+    r_all = all output tokens / generation wall seconds; r_sat and tail_sat_s are the same over the waiting steps. When the log holds
+    run_dt and ctx_dt per class: <class>_run_mean = sum(running x dt) / seconds, <class>_ctx_mean = sum(context x dt) / sum(running x dt)
+    (the time-weighted mean context per running sequence). A quantity with no step in its class is None."""
     gen_s = rows[-1]["t"] if rows else 0.0
     dt, tok = sum(r["dt"] for r in rows), sum(r["tok"] for r in rows)
 
     def part(key):
         xs = [r[key] for r in rows if r[key] is not None]
+        widths = {len(x) for x in xs}
+        assert widths <= {3} or widths == {5}, f"A22: mixed {key} formats in one log: {widths}"
         s, k = sum(x[0] for x in xs), sum(x[1] for x in xs)
-        return (k / s if s > 0 else None), s, k, (gen_s - max(x[2] for x in xs) if xs else None)
+        rd = sum(x[3] for x in xs) if widths == {5} else None
+        cd = sum(x[4] for x in xs) if widths == {5} else None
+        return ((k / s if s > 0 else None), s, k, (gen_s - max(x[2] for x in xs) if xs else None),
+                (rd / s if rd is not None and s > 0 else None), (cd / rd if cd is not None and rd > 0 else None))
 
-    r_full, full_s, full_tok, tail_s = part("full")
-    r_wait, wait_s, wait_tok, tail_wait_s = part("wait")
+    r_full, full_s, full_tok, tail_s, full_run, full_ctx = part("full")
+    r_sat, sat_s, sat_tok, tail_sat_s, sat_run, sat_ctx = part("wait")
     return {"conc_full": CONC_FULL, "steps": sum(r["n"] for r in rows), "rows": len(rows), "gen_s": gen_s, "dt_sum": dt,
             "output_tokens": tok, "r_all": tok / dt if dt > 0 else None, "r_full": r_full, "full_s": full_s, "full_tokens": full_tok,
-            "tail_s": tail_s, "r_wait": r_wait, "wait_s": wait_s, "wait_tokens": wait_tok, "tail_wait_s": tail_wait_s,
+            "tail_s": tail_s, "full_run_mean": full_run, "full_ctx_mean": full_ctx, "r_sat": r_sat, "sat_s": sat_s, "sat_tokens": sat_tok,
+            "tail_sat_s": tail_sat_s, "sat_run_mean": sat_run, "sat_ctx_mean": sat_ctx,
             "run_max": max((r["run"][1] for r in rows), default=None),
             "run_mean_time_weighted": sum(r["run_dt"] for r in rows) / dt if dt > 0 else None}
+
+
+def sat_phase(rows: list, answers: list, n: int) -> dict:
+    """A22 addition: the saturated phase's mean running count and mean context, reconstructed for a log without run_dt and ctx_dt per
+    class (attempt 8). answers: the n answers in finish order (generations.jsonl line order), each with prompt_n_tokens and n_generated.
+    Finished so far at the end of block b = n - the block's smallest unfinished count (no request is added after the start, so the
+    count only falls); the answers at finish-order positions [fin(b-1), fin(b)) finished in block b and are placed at its last step.
+    Admission step a = f - n_generated + 1: one token per running sequence per step, the first at the prefill step. Context of a running
+    sequence at step s = prompt + tokens generated through s. A step is saturated when (n - finished through s) - running(s) > 0. Steps
+    in a block share its wall seconds equally. Limits: the finish step is known to within the block (10 steps); a preempted request's
+    residency is longer than n_generated steps, which this does not see (the running-count cross-check below shows it)."""
+    import numpy as np
+    assert len(answers) == n, (len(answers), n)
+    ends = np.array([r["i"] + r["n"] - 1 for r in rows])
+    fin = n - np.array([r["unf"][0] for r in rows])
+    assert fin[-1] == n and np.all(np.diff(fin) >= 0) and fin[0] >= 0, "A22: the unfinished counts do not fall from n to 0"
+    f = ends[np.searchsorted(fin, np.arange(n), side="right")]
+    L = np.array([x["n_generated"] for x in answers])
+    Pl = np.array([x["prompt_n_tokens"] for x in answers])
+    a = f - L + 1
+    assert a.min() >= 0, "A22: an admission step before the first step (more than one token per step for some request)"
+    S = int(ends[-1]) + 1
+    cnt, base, fcnt = np.zeros(S + 1), np.zeros(S + 1), np.zeros(S + 1)
+    np.add.at(cnt, a, 1)
+    np.add.at(cnt, f + 1, -1)
+    np.add.at(base, a, Pl - a + 1)
+    np.add.at(base, f + 1, -(Pl - a + 1))
+    np.add.at(fcnt, f, 1)
+    s_idx = np.arange(S)
+    R = np.cumsum(cnt)[:S]
+    C = np.cumsum(base)[:S] + s_idx * R
+    unf = n - np.cumsum(fcnt)[:S]
+    sat = (unf - R) > 0
+    dts = np.concatenate([np.full(r["n"], r["dt"] / r["n"]) for r in rows])
+    blk = np.concatenate([np.full(r["n"], j) for j, r in enumerate(rows)])
+    assert len(dts) == S
+    lo, hi = np.array([r["run"][0] for r in rows])[blk], np.array([r["run"][1] for r in rows])[blk]
+    sat_s = float(dts[sat].sum())
+    log_sat_s = sum(r["wait"][0] for r in rows if r["wait"] is not None)
+    return {"method": "reconstructed from the finish order and the per-block unfinished counts (n13_plan.sat_phase)",
+            "sat_s": sat_s, "sat_run_mean": float((dts * R)[sat].sum() / sat_s) if sat_s > 0 else None,
+            "sat_ctx_mean": float((dts * C)[sat].sum() / (dts * R)[sat].sum()) if sat_s > 0 else None,
+            "check": {"log_sat_s": log_sat_s, "share_of_steps_running_within_block_range": float(np.mean((R >= lo) & (R <= hi))),
+                      "run_mean_time_weighted": float((dts * R).sum() / dts.sum()),
+                      "log_run_mean_time_weighted": sum(r["run_dt"] for r in rows) / sum(r["dt"] for r in rows),
+                      "tokens": int(L.sum()), "log_tokens": sum(r["tok"] for r in rows)}}
 
 
 def read_jsonl(path) -> list:
     return [json.loads(x) for x in pathlib.Path(path).read_text().splitlines() if x.strip()]
 
 
-TAIL_OF = {"r_full": "tail_s", "r_wait": "tail_wait_s"}
+def pick(sr: dict, rate: str):
+    """The rate and its tail for one smoke; None when undefined. "min" takes the smaller of r_full and r_sat with its own tail."""
+    k = (("r_sat" if sr["r_sat"] <= sr["r_full"] else "r_full") if sr["r_full"] is not None and sr["r_sat"] is not None else None) \
+        if rate == "min" else rate
+    return None if k is None or sr[k] is None else {"rate": sr[k], "from": k, "tail_s": sr[TAIL_OF[k]]}
 
 
-def project_smoke(smokes: dict, cap: int, A: dict = ASSUME, rate: str = "r_full") -> dict:
-    """A22: the S3 and S4 projection from the two smokes. smokes = {"base": (throughput.json, steps rows), "rl": (...)}.
-    Per smoke m: r_m = its rate (r_full, A22), L_m = its mean output tokens per MATH-500 answer at the cap C (each answer's
-    n_generated clipped at C), F_m = load_s + tail_s (seconds per engine load). The smoke with the larger L_m / r_m (seconds per
-    answer at the engine's limit) sets r, L_math and F for every arm. L_gsm stays §9.7's 940 (not measured). Built arms add §9.7's
-    5 min for the build (not measured). Then the §9.7 arithmetic: launch minutes = setup + [R1] + sum over arms of
-    (F/60 [+ 5] + (500 L_math + n_gsm L_gsm) / r / 60). Refuses (SystemExit, a message) when a rate is undefined."""
-    assert rate in TAIL_OF, rate
-    per = {}
-    for m in ("base", "rl"):
-        tp, rows = smokes[m]
-        sr = step_rates(rows)
-        assert sr == tp["steps"], f"A22: the {m} steps log does not recount to its throughput.json"
-        assert sr["output_tokens"] == tp["output_tokens"], (f"A22: {m}: steps-log tokens differ from the answers' tokens",
-                                                           sr["output_tokens"], tp["output_tokens"])
-        assert tp["steps"]["conc_full"] == CONC_FULL, tp["steps"]["conc_full"]
-        if sr[rate] is None:
-            raise SystemExit(f"A22: the {m} smoke's {rate} is undefined: no engine step had "
-                             + (f"at least {CONC_FULL} running sequences" if rate == "r_full" else "requests waiting")
-                             + f" (largest running count {sr['run_max']}); the projection refuses")
-        L = tp["mean_output_tokens_at"][str(cap)]
-        per[m] = {"rate": sr[rate], "mean_math": L, "load_s": tp["load_s"], "tail_s": sr[TAIL_OF[rate]], "s_per_answer": L / sr[rate],
-                  "r_full": sr["r_full"], "r_wait": sr["r_wait"], "r_all": sr["r_all"]}
-    ms = max(per, key=lambda m: per[m]["s_per_answer"])
+def launch_table(per: dict, cap: int, A: dict) -> dict:
+    """The §9.7 arithmetic for S3 and S4 at one rate. per = {m: {rate, tail_s, mean_math, load_s}}; the smoke with the larger
+    mean_math / rate sets r, L_math and F = load_s + tail_s for every arm."""
+    ms = max(per, key=lambda m: per[m]["mean_math"] / per[m]["rate"])
     p = per[ms]
     B = dict(A, mean_math=p["mean_math"], load_min=(p["load_s"] + p["tail_s"]) / 60.0, build_min=A["load_min"])
     r = p["rate"]
     s3 = project_launch("s3gate_r1", r, B)
-    s4 = {k: project_launch(k, r, B) for k in ("s4armsA", "s4armsB")}
     by_p = [{"through_priority": q, "gpu_h": sum(project_launch(k, r, B, max_priority=q) for k in ("s4armsA", "s4armsB")) / 60.0}
             for q in range(1, 8)]
-    return {"amendment": "N13_SPEC.md A22", "rate": rate, "cap": cap, "per_smoke": per, "sets_the_rate": ms, "tok_s": r, "assumptions": B,
+    return {"sets_the_rate": ms, "rate_from": p["from"], "tok_s": r, "assumptions": B, "s3_min": s3, "s3_gpu_h": s3 / 60.0,
+            "s3_allowance_min": budget_min(s3), "s4_gpu_h": {k: project_launch(k, r, B) / 60.0 for k in ("s4armsA", "s4armsB")},
+            "s4_by_priority": by_p}
+
+
+def project_smoke(smokes: dict, cap: int, A: dict = ASSUME, rate: str = "min") -> dict:
+    """A22: the S3 and S4 projection from the two smokes. smokes = {"base": (throughput.json, steps rows, answers or None), "rl": ...}.
+    Per smoke m: its rate (the rule: min(r_full, r_sat), A22 addition), L_m = its mean output tokens per MATH-500 answer at the cap C
+    (each answer's n_generated clipped at C), F_m = load_s + the chosen rate's tail (seconds per engine load). The smoke with the larger
+    L_m / r_m sets r, L_math and F for every arm. L_gsm stays §9.7's 940 (not measured). Built arms add §9.7's 5 min for the build (not
+    measured). Then the §9.7 arithmetic (launch_table), at the rule's rate and at r_full and r_sat alone (by_rate). Refuses
+    (SystemExit, a message) when the rule's rate is undefined for a smoke."""
+    assert rate in RATES, rate
+    per = {}
+    for m in ("base", "rl"):
+        tp, rows, answers = smokes[m]
+        sr = step_rates(rows)
+        diff = {k: (v, sr[OLD_NAMES.get(k, k)]) for k, v in tp["steps"].items() if sr[OLD_NAMES.get(k, k)] != v}
+        assert not diff, f"A22: the {m} steps log does not recount to its throughput.json: {diff}"
+        assert sr["output_tokens"] == tp["output_tokens"], (f"A22: {m}: steps-log tokens differ from the answers' tokens",
+                                                           sr["output_tokens"], tp["output_tokens"])
+        assert tp["steps"]["conc_full"] == CONC_FULL, tp["steps"]["conc_full"]
+        rec = sat_phase(rows, answers, tp["n_answers"]) if answers is not None else None
+        sat = {"sat_run_mean": sr["sat_run_mean"], "sat_ctx_mean": sr["sat_ctx_mean"], "from": "the step log"} \
+            if sr["sat_run_mean"] is not None or sr["sat_s"] == 0 else None
+        if sat is None:
+            assert rec is not None, f"A22 addition: the {m} log has no run_dt or ctx_dt per class; the saturated-phase means need {m}'s answers"
+            sat = {"sat_run_mean": rec["sat_run_mean"], "sat_ctx_mean": rec["sat_ctx_mean"], "from": rec["method"]}
+        per[m] = {"steps": sr, "mean_math": tp["mean_output_tokens_at"][str(cap)], "load_s": tp["load_s"], "sat_phase": sat,
+                  "sat_phase_reconstructed": rec}
+    tables = {}
+    for rt in RATES:
+        picks = {m: pick(per[m]["steps"], rt) for m in per}
+        tables[rt] = None if any(v is None for v in picks.values()) else launch_table(
+            {m: {**picks[m], "mean_math": per[m]["mean_math"], "load_s": per[m]["load_s"]} for m in per}, cap, A)
+    if tables[rate] is None:
+        need = ("r_full", "r_sat") if rate == "min" else (rate,)
+        m, k = next((m, k) for m in per for k in need if per[m]["steps"][k] is None)
+        raise SystemExit(f"A22: the {m} smoke's {k} is undefined: {WHY_UNDEFINED[k]} (largest running count "
+                         f"{per[m]['steps']['run_max']}); the projection refuses")
+    return {"amendment": "N13_SPEC.md A22 and its addition of 2026-11-06", "rate": rate, "cap": cap,
+            "per_smoke": {m: {"r_full": v["steps"]["r_full"], "r_sat": v["steps"]["r_sat"], "r_all": v["steps"]["r_all"],
+                              "tail_s": v["steps"]["tail_s"], "tail_sat_s": v["steps"]["tail_sat_s"], "full_s": v["steps"]["full_s"],
+                              "sat_s": v["steps"]["sat_s"], "gen_s": v["steps"]["gen_s"], "mean_math": v["mean_math"], "load_s": v["load_s"],
+                              **{k: v["sat_phase"][k] for k in ("sat_run_mean", "sat_ctx_mean")}, "sat_phase_from": v["sat_phase"]["from"],
+                              "sat_phase_reconstructed": v["sat_phase_reconstructed"]} for m, v in per.items()},
             "flags": ["mean_gsm is the spec's 940 (not measured)", "build_min is the spec's 5 min per built arm (not measured)",
                       "setup_min 20 and r1_min 75 are the spec's (A14)"],
-            "s3_min": s3, "s3_gpu_h": s3 / 60.0, "s3_allowance_min": budget_min(s3), "s4_gpu_h": {k: v / 60.0 for k, v in s4.items()},
-            "s4_by_priority": by_p}
+            **tables[rate], "by_rate": tables}
 
 
 def budget_min(projected_min: float) -> int:
@@ -277,31 +369,46 @@ def check_manifest(steps: list) -> dict:
 # ------------------------------------------------------------------------------------------------ A22: the laptop projection command
 def main(argv=None):
     ap = argparse.ArgumentParser(description="A22: the S3 and S4 projection from the smoke; writes the S3 manifest when it fits")
-    ap.add_argument("--smoke-dir", required=True, help="holds smoke_base/ and smoke_rl/, each with throughput.json and steps.jsonl")
+    ap.add_argument("--smoke-dir", required=True, help="holds smoke_base/ and smoke_rl/, each with throughput.json and steps.jsonl "
+                    "(and lengths.json, the answers in finish order, for a log without per-class run_dt and ctx_dt)")
     ap.add_argument("--cap", type=int, required=True, choices=CAPS)
     ap.add_argument("--spent", type=float, required=True, help="GPU-h spent by N13 before S3 (the operations note)")
-    ap.add_argument("--rate", default="r_full", choices=sorted(TAIL_OF), help="A22's rule is r_full; r_wait is informational")
+    ap.add_argument("--rate", default="min", choices=RATES, help="the rule is min(r_full, r_sat) (A22 addition); the others are shown")
     ap.add_argument("--out", default=None)
     ap.add_argument("--manifest", default=None)
     a = ap.parse_args(argv)
     d = pathlib.Path(a.smoke_dir)
-    smokes = {m: (json.loads((d / f"smoke_{m}" / "throughput.json").read_text()), read_jsonl(d / f"smoke_{m}" / "steps.jsonl"))
-              for m in ("base", "rl")}
+    smokes = {}
+    for m in ("base", "rl"):
+        so = d / f"smoke_{m}"
+        ln = so / "lengths.json"
+        answers = None
+        if ln.exists():
+            L = json.loads(ln.read_text())
+            assert L["order"] == "finish", f"{ln}: the answers must be in finish order (generations.jsonl line order)"
+            answers = L["answers"]
+        smokes[m] = (json.loads((so / "throughput.json").read_text()), read_jsonl(so / "steps.jsonl"), answers)
     pj = project_smoke(smokes, a.cap, rate=a.rate)
-    left = CEILING_GPU_H - a.spent - pj["s3_gpu_h"]
-    pj.update({"spent_gpu_h": a.spent, "ceiling_gpu_h": CEILING_GPU_H, "left_for_s4_gpu_h": left, "s3_fits": left >= 0,
-               "s4_fits_through_priority": max([x["through_priority"] for x in pj["s4_by_priority"] if x["gpu_h"] <= left], default=0)})
+    for t in [pj] + [v for v in pj["by_rate"].values() if v is not None]:
+        left = CEILING_GPU_H - a.spent - t["s3_gpu_h"]
+        t.update({"left_for_s4_gpu_h": left, "s3_fits": left >= 0,
+                  "s4_fits_through_priority": max([x["through_priority"] for x in t["s4_by_priority"] if x["gpu_h"] <= left], default=0)})
+    pj.update({"spent_gpu_h": a.spent, "ceiling_gpu_h": CEILING_GPU_H})
     if a.out:
         pathlib.Path(a.out).write_text(json.dumps(pj, indent=1) + "\n")
-    print(json.dumps({k: pj[k] for k in ("rate", "cap", "sets_the_rate", "tok_s", "s3_min", "s3_gpu_h", "s3_allowance_min", "s4_gpu_h",
-                                         "spent_gpu_h", "left_for_s4_gpu_h", "s4_fits_through_priority")}, indent=1))
+    keys = ("rate_from", "sets_the_rate", "tok_s", "s3_min", "s3_gpu_h", "s3_allowance_min", "s4_gpu_h", "left_for_s4_gpu_h",
+            "s4_fits_through_priority")
+    print(json.dumps({"rule": a.rate, "cap": a.cap, "spent_gpu_h": a.spent, "per_smoke": {m: {k: v[k] for k in ("r_full", "r_sat", "r_all",
+                      "sat_run_mean", "sat_ctx_mean", "mean_math")} for m, v in pj["per_smoke"].items()},
+                      "by_rate": {r: (None if t is None else {k: t[k] for k in keys}) for r, t in pj["by_rate"].items()}}, indent=1))
     if not pj["s3_fits"]:
         raise SystemExit(f"stop rule (§9.7): spent {a.spent:.3f} + S3 {pj['s3_gpu_h']:.3f} GPU-h exceeds {CEILING_GPU_H}; no manifest written")
     if a.manifest:
         B = pj["assumptions"]
         steps = manifest("s3gate", 1, B, allowance_min=pj["s3_allowance_min"], tok_s=pj["tok_s"], mean_math=B["mean_math"], cap=a.cap)
         pathlib.Path(a.manifest).write_text(json.dumps(steps, indent=1) + "\n")
-        print(f"wrote {a.manifest}: {len(steps)} steps, cap {a.cap}, allowance {pj['s3_allowance_min']} min")
+        print(f"wrote {a.manifest}: {len(steps)} steps, cap {a.cap}, allowance {pj['s3_allowance_min']} min, rate {pj['tok_s']:.1f} "
+              f"({pj['rate_from']}, smoke {pj['sets_the_rate']})")
 
 
 if __name__ == "__main__":

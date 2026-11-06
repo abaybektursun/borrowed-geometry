@@ -19,7 +19,9 @@ The pg venv parent fetches the S3 inputs, then re-executes this module under /op
   A22 (N13_SPEC.md): every engine step's wall time, running sequences, unfinished requests and output tokens go into <out>/steps.jsonl,
      aggregated per STEP_BLOCK steps with the sums that keep r_full, r_all and tail_s exact (n13_plan.step_rates); the engine's load
      time (construction plus weight load) is written into metrics.json -> engine.load_s before the first request; the throughput
-     record adds r_full, r_all, tail_s, load_s, the mean, median and maximum output length and the count at the cap.
+     record adds r_full, r_all, tail_s, load_s, the mean, median and maximum output length and the count at the cap. A22 addition
+     (2026-11-06): r_sat over the steps with requests waiting (unfinished > running), and, per class, the time-weighted running count and
+     context per running sequence (prompt + tokens so far), from the engine's per-step context sum.
 Fail-loud: no try/except, no fallback.
 """
 from __future__ import annotations
@@ -97,7 +99,7 @@ class VllmEngine:
                      "env": {k: os.environ[k] for k in ENGINE_ENV}, "attention_backend": ATTENTION_BACKEND, "amendment": "N13_SPEC.md A21",
                      "max_num_seqs": sc.max_num_seqs, "max_num_batched_tokens": sc.max_num_batched_tokens,     # A22: the concurrency limit
                      "num_gpu_blocks": getattr(self.engine.vllm_config.cache_config, "num_gpu_blocks", None)}
-        self.seen, self.last = {}, None
+        self.seen, self.plen, self.last = {}, {}, None
 
     def params(self, seed):
         sp = self.SP(**SAMPLING, max_tokens=self.cap, seed=seed)
@@ -111,25 +113,29 @@ class VllmEngine:
                 ((k, getattr(sp, k)) for k in dir(sp) if not k.startswith("_") and not callable(getattr(sp, k)))}
 
     def add(self, rid, ids, seed):
+        self.plen[rid] = len(ids)
         self.engine.add_request(rid, {"prompt_token_ids": ids}, self.params(seed))
 
     def step(self):
         """The finished answers. A22: self.last = this step's running sequences (requests that got new tokens; the default output kind
-        is cumulative, vllm/v1/engine/output_processor.py lines 307-373 and 428-441 at v0.32.0), output tokens and unfinished requests."""
-        res, run, tok = [], 0, 0
+        is cumulative, vllm/v1/engine/output_processor.py lines 307-373 and 428-441 at v0.32.0), output tokens, unfinished requests and
+        (A22 addition) ctx, the sum over the running sequences of prompt + tokens so far."""
+        res, run, tok, ctx = [], 0, 0, 0
         for o in self.engine.step():
             c = o.outputs[0]
             n = len(c.token_ids)
             new = n - self.seen.get(o.request_id, 0)
             run += new > 0
             tok += new
+            ctx += (self.plen[o.request_id] + n) if new > 0 else 0
             if o.finished:
                 self.seen.pop(o.request_id, None)
+                self.plen.pop(o.request_id)
                 tids = list(c.token_ids)
                 res.append(Out(o.request_id, True, tids, [lp[t].logprob for lp, t in zip(c.logprobs, tids)], c.finish_reason))
             else:
                 self.seen[o.request_id] = n
-        self.last = {"run": run, "tok": tok, "unf": self.engine.get_num_unfinished_requests()}
+        self.last = {"run": run, "tok": tok, "unf": self.engine.get_num_unfinished_requests(), "ctx": ctx}
         return res
 
     def has_unfinished(self):
@@ -158,14 +164,15 @@ class FakeEngine:
         return {**SAMPLING, "max_tokens": self.cap, "seed": seed}
 
     def add(self, rid, ids, seed):
-        self.queue.append((rid, seed))
+        self.queue.append((rid, seed, len(ids)))
 
     def step(self):
         self.clock.advance(self.dt)
         run = min(len(self.queue), self.conc)
+        ctx = sum(q[2] for q in self.queue[:run])       # the fake's running sequences hold their prompts only
         done, self.queue = self.queue[: self.per_step], self.queue[self.per_step:]
         res = []
-        for rid, seed in done:
+        for rid, seed, _ in done:
             c = self.canned[rid]
             if c == "CAP":
                 ids = (self.tok("step ", add_special_tokens=False)["input_ids"] * self.cap)[: self.cap]
@@ -173,7 +180,7 @@ class FakeEngine:
             else:
                 ids = self.tok(c, add_special_tokens=False)["input_ids"][: self.cap] + [S.STOP_ID]
                 res.append(Out(rid, True, ids, list(self.rng.uniform(-2, 0, len(ids))), "stop"))
-        self.last = {"run": run, "tok": sum(len(o.token_ids) for o in res), "unf": len(self.queue)}
+        self.last = {"run": run, "tok": sum(len(o.token_ids) for o in res), "unf": len(self.queue), "ctx": ctx}
         return res
 
     def has_unfinished(self):
@@ -202,15 +209,16 @@ class StepLog:
     """A22: the engine-step log. One line per STEP_BLOCK steps: i (first step), n (steps), t (seconds from the generation start to the end
     of the block's last step), dt (the block's wall seconds; a step's wall time runs from the end of the previous step to the end of
     this one), tok (output tokens), run and unf ([min, max] running sequences and unfinished requests), run_dt (sum of running x dt),
-    full and wait ([seconds, tokens, end time of the last such step] over the steps with at least n13_plan.CONC_FULL running, and
-    over the steps with unfinished > running; None when the block has none). Each line is flushed when written."""
+    full and wait ([seconds, tokens, end time of the last such step, sum of running x dt, sum of ctx x dt] over the steps with at
+    least n13_plan.CONC_FULL running, and over the steps with unfinished > running; None when the block has none; the last two from
+    the A22 addition, absent in attempt 8's log). Each line is flushed when written."""
 
     def __init__(self, path, block=STEP_BLOCK, conc=P.CONC_FULL):
         path = pathlib.Path(path)
         assert not path.exists(), f"{path} exists: one fresh steps log per run"
         self.f, self.block, self.conc, self.rows, self.cur, self.i = open(path, "w"), block, conc, [], None, 0
 
-    def add(self, t, dt, run, tok, unf):
+    def add(self, t, dt, run, tok, unf, ctx):
         b = self.cur or {"i": self.i, "n": 0, "t": 0.0, "dt": 0.0, "tok": 0, "run": [run, run], "unf": [unf, unf], "run_dt": 0.0,
                          "full": None, "wait": None}
         b["n"] += 1
@@ -222,8 +230,8 @@ class StepLog:
         b["run_dt"] = round(b["run_dt"] + run * dt, 6)
         for key, cond in (("full", run >= self.conc), ("wait", unf > run)):
             if cond:
-                x = b[key] or [0.0, 0, None]
-                b[key] = [round(x[0] + dt, 6), x[1] + tok, b["t"]]
+                x = b[key] or [0.0, 0, None, 0.0, 0.0]
+                b[key] = [round(x[0] + dt, 6), x[1] + tok, b["t"], round(x[3] + run * dt, 6), round(x[4] + ctx * dt, 6)]
         self.i += 1
         self.cur = b
         if b["n"] == self.block:
@@ -292,6 +300,7 @@ def throughput(arm, recs_all: list, t_gen0: float, t_last: float, engine, rows: 
             "free_disk_gb": shutil.disk_usage("/").free / 1e9,
             # A22 (N13_SPEC.md)
             "amendment": "N13_SPEC.md A22", "r_full": sr["r_full"], "r_all": sr["r_all"], "tail_s": sr["tail_s"], "load_s": load_s,
+            "r_sat": sr["r_sat"], "tail_sat_s": sr["tail_sat_s"], "sat_run_mean": sr["sat_run_mean"], "sat_ctx_mean": sr["sat_ctx_mean"],
             "step_s": step_s, "median_new_tokens": float(np.median(n_new)) if n_new else None, "cap": cap,
             "n_cap_hits": sum(r["cap_hit"] for r in recs_all), "mean_output_tokens": toks / len(recs_all) if recs_all else None,
             "mean_output_tokens_at": {str(c): float(np.mean([min(x, c) for x in n_gen])) if n_gen else None for c in P.CAPS},
@@ -476,7 +485,7 @@ def run(a, engine_factory=None, clock=time.time) -> dict:
     if a.smoke:
         dump(out / "throughput.json", tp)
     print(f"ARM {a.arm}: " + ", ".join(f"{b} {ms[b]['counts']['correct']}/{ms[b]['counts']['finished']} ({ms[b]['status']})" for b in benches)
-          + f"; {tp['output_tokens_per_s']:.0f} output tok/s; A22 r_full {tp['r_full']}, r_all {tp['r_all']}, tail_s {tp['tail_s']}, "
+          + f"; {tp['output_tokens_per_s']:.0f} output tok/s; A22 r_full {tp['r_full']}, r_sat {tp['r_sat']}, r_all {tp['r_all']}, tail_s {tp['tail_s']}, "
           f"load_s {load_s:.1f}", flush=True)
     return ms
 

@@ -96,14 +96,28 @@ def freeze(py: str) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------ stages
+def python_headers() -> str:
+    """The Python 3.12 headers. The AMI has none. olmes' pytrec_eval build needs them (s2setup-01), and so does the n13 engine: at
+    start-up torch inductor's Triton backend compiles its CUDA driver stub (cuda_utils.c, #include <Python.h>) with gcc (s2smoke-08
+    smoke_base: "fatal error: Python.h: No such file or directory"; s2setup-07 passed this stage only because the olmes stage had
+    installed the headers first)."""
+    sh(["bash", "-lc", "apt-get update -y && DEBIAN_FRONTEND=noninteractive apt-get install -y python3.12-dev"])
+    inc = subprocess.run(["python3", "-c", "import sysconfig; print(sysconfig.get_paths()['include'])"], check=True, capture_output=True,
+                         text=True).stdout.strip()
+    assert pathlib.Path(inc, "Python.h").exists(), ("no Python.h after installing python3.12-dev", inc)
+    return inc
+
+
 def venv_n13(out: pathlib.Path) -> dict:
+    inc = python_headers()                         # before the engine's first start (s2smoke-08)
     sh(["python3", "-m", "venv", "/opt/n13"])
     sh([N13_PY, "-m", "pip", "install", "--no-cache-dir", *[f"{k}=={v}" for k, v in PINS_N13.items()]])
     pins, text = freeze(N13_PY)
     (out / "pip_freeze_n13.txt").write_text(text)
     for k, v in PINS_N13.items():
         assert pins.get(canon(k)) == v, (k, pins.get(canon(k)), v)
-    return {k: pins.get(canon(k)) for k in ("vllm", "math-verify", "torch", "transformers", "latex2sympy2_extended", "antlr4-python3-runtime", "sympy")}
+    return {**{k: pins.get(canon(k)) for k in ("vllm", "math-verify", "torch", "transformers", "latex2sympy2_extended", "antlr4-python3-runtime",
+                                                "sympy")}, "python_include": inc}
 
 
 def venv_olmes(out: pathlib.Path) -> dict:
@@ -114,10 +128,10 @@ def venv_olmes(out: pathlib.Path) -> dict:
     sh(["python3", "-m", "venv", OLMES_VENV])
     py = OLMES_PY
     # olmes needs pytrec_eval, which has no wheel and compiles a C extension; the AMI has no Python.h (s2setup-01 failed here).
-    sh(["bash", "-lc", "apt-get update -y && DEBIAN_FRONTEND=noninteractive apt-get install -y python3.12-dev"])
+    # venv_n13 runs first and installs the headers (python_headers); checked again here.
     inc = subprocess.run(["python3", "-c", "import sysconfig; print(sysconfig.get_paths()['include'])"], check=True, capture_output=True,
                          text=True).stdout.strip()
-    assert pathlib.Path(inc, "Python.h").exists(), ("no Python.h after installing python3.12-dev", inc)
+    assert pathlib.Path(inc, "Python.h").exists(), ("no Python.h: venv_n13 must run before venv_olmes", inc)
     sh([py, "-m", "pip", "install", "--no-cache-dir", "-e", f"{OLMES_DIR}[gpu]", *OLMES_EXTRA])
     pins, text = freeze(py)
     (out / "pip_freeze_olmes.txt").write_text(text)
