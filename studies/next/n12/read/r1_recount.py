@@ -147,7 +147,7 @@ def unit_values(u, root, stats_dir):
         dd[okm] = np.abs(np.log(ma[okm]) - np.log(ma[n, s]))
         mi = np.argsort(dd.ravel(), kind="stable")[:100]
         v["u_matched"] = [float(np.mean(S[C] >= S[m])) for m in mi]
-        v["matched"] = [int(m) for m in mi]
+        v["matched_in_C"] = [j for j, m in enumerate(mi) if int(m) in set(int(c) for c in C)]
     return v
 
 

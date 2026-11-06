@@ -108,8 +108,8 @@ for half in ("freeze", "test", "both"):
             ub = []
             for u in U:
                 row = []
-                for m, x in zip(u["matched"], u["u_matched"]):
-                    row.append((x * 20 - 1) / 19 if m in u["C"] else x)
+                for j, x in enumerate(u["u_matched"]):
+                    row.append((x * 20 - 1) / 19 if j in u["matched_in_C"] else x)
                 ub.append(row)
             k["floor_matched_all20"] = floor(ua)
             k["floor_matched_job_rule"] = floor(ub)
