@@ -1,0 +1,663 @@
+# M2: name the carrier before the birth. Pre-registration draft
+
+**Answer.** The pre-check passed: 153 births pass J1's recount, against the 100 the plan requires
+(`studies/next/m2/births.json` → `n_births`; the rule is p_late ≤ 0.05 under R1t, 153 against 22.4 expected at chance,
+`studies/next/10_recount2/out/05_chance.json` → `summary.R1t.all`). M2 needs one GPU launch, projected at
+1.56–1.72 GPU-hours on one L40S (`studies/next/m2/projection.json`), against the plan's 5–8. The primary score is
+**A, top-K overlap**: the number of the job's exemplar positions among a pole's 50 top positions at T_(k−1), read from the
+banked harvest at zero GPU. The reference is **B, the pole's own current percentile** of the job's median exemplar
+activation at T_(k−1). B needs one forward pass over the job's harvest windows, and that pass is the GPU cost. The test
+half is 71 births, the freeze half 82, split by neuron parity. The weight-free dry run printed `M2_DRYRUN_OK` after 78
+checks, 0 failed (`studies/next/m2/offline_gate/dryrun.log`). No gradient is needed: no score uses one.
+
+Written 2026-11-05 by an Opus worker in worktree `interp_research-m2`, branch `m2` (from `clean-neurons` at
+`d604f8f13`). No model was run, no weights were downloaded, nothing was launched. Network reads: the 16 banked grid
+`manifest.json` files and the device-check JSON from S3 (small files); two 4 KB range reads of zip directories on S3;
+`config.json` and `model.safetensors.index.json` of 11 branches from Hugging Face; four web searches and one page read
+(§1.5).
+
+---
+
+## 0. Status and provenance
+
+| field | value |
+|---|---|
+| status | **DRAFT, not frozen.** The head reviews before any money is spent. |
+| freeze 1 | `m2-freeze-1`: this spec, `infra/pg/m2.py`, `infra/pg/m2_examples.py`, `infra/aws_pg/jobs/m2_score.py`, `infra/aws_pg/jobs/m2_dryrun.py`, `infra/aws_pg/steps/next_m2_score-01.json`, `studies/next/m2/births.json` (sha256 `fdca794b…`, registered as `m2_score.BIRTHS_SHA`). The offline gate must print `M2_DRYRUN_OK` first. Not made; tagging is the head's step. |
+| freeze 2 | `m2-freeze-2`: `studies/next/m2/thresholds.json`, written by `python -m infra.pg.m2 freeze` from the job's gates and the freeze half only, before the test half's records are opened. |
+| parents | `studies/next/09_PLAN.md` §3 card J9; `studies/next/06_CRITIC.md` M2 (lines 852–881) and line 929; `studies/next/10_RECOUNT2.md`; `studies/next/05_SCORING.md` line 126; `studies/next/03_IDEAS.md` N12; `studies/next/12_SHAPING_NOTE.md` §4 items 3–5 |
+| method | repo `CLAUDE.md`; the `research-spec` skill; the format of `07_PICKS/M1_SPEC.md` |
+| vocabulary | `studies/next/README.md`. A run whose gate fails is labelled **DOES NOT COUNT**. |
+
+### 0.1 The brief's requirements and where each sits
+
+| requirement (head's brief, 2026-11-05) | where |
+|---|---|
+| pre-check: at least 100 births pass J1's recount, else stop | §0.4; passed, 153 |
+| the question: does a score from the harvest at T_(k−1) rank the carrier in its layer's top 10 among 22,016 poles | §1.1, §2 |
+| one primary score from the four candidates, frozen; the rest exploratory | §2.3: A primary; the other three are job-free and bounded at chance by the pole draw |
+| against chance 10/11,008 per sign and against "the pole's own current percentile" | §0.5 (chance), §1.3 (H_A, H_AB), §2.2 (B) |
+| thresholds frozen on control data; a split of the births | §6: neuron parity, not checkpoint parity (reason stated) |
+| floor from layer- and activation-matched random poles; ceiling from the positive control at the birth point; a does-not-count branch | §3.4, §3.5, §5 |
+| known number: banked `exemplar_a.npz` reproduced for 10 poles at one checkpoint before any new number | §3.1, K0 |
+| identity pair: the same checkpoint scored twice | §3.2, I-ID |
+| ten raw examples first, at zero GPU where possible, with a matched random-pole reading | §10; `studies/next/m2/samples/raw_examples_zero_gpu.md` |
+| budget, park order, stop rule; gradients only if needed | §9.6 |
+| decision table; the three dimensions scored | §1.2, §11 |
+
+### 0.2 Facts read for this draft
+
+| fact | value | source |
+|---|---|---|
+| model | `allenai/Olmo-3-1025-7B`, 32 layers, MLP width 11,008, so 22,016 poles per layer | `00_ASSETS.md` §1.1 |
+| the 16 grid points | T_0 … T_15 = steps 0, 1k, 2k, 3k, 5k, 8k, 12k, 20k, 35k, 60k, 100k, 180k, 320k, 560k, 1M, 1,413,814; revisions equal the banked manifests and the HF refs read of 2026-11-05 (16 of 16) | `m2.POINTS`; S3 `results/neurons/w3/grid/{1,1b}/out/<dir>/manifest.json`; scratchpad `m1_gate/hf/refs.json` |
+| banked device per point | L40S for T_0–T_6 and T_15; RTX PRO 5000 Blackwell for T_7–T_14 | the same manifests, `device_name` |
+| harvest settings | windows of 2,048 corpus tokens with BOS prepended, batch 8, bf16, sdpa; window position 0 excluded; 10,044 windows | `infra/pg/neurons_harvest.py` `run`; `m1.SAME` |
+| banked arrays per point (S3) | `topk/layer_LL.npz` (`tok`, `a`, `g`, `u`, [11,008, 2, 50]) and `stats/layer_LL.npz` (`hist` [11,008, 2, 400], `hist_edges`, `n_pole_tokens`, `q999`, `max_abs`, `density`, …), 32 layers each; present for all 11 points M2 reads | `aws s3 ls` 2026-11-05: 32 and 32 at each of T_5 … T_15; zip directory of `1b/out/t10_step100000/{stats,topk}/layer_10.npz` read by a 4 KB range request |
+| file sizes | about 11 MB per topk file and 15 MB per stats file (T_13 layers 0–2) | `aws s3 ls` |
+| laptop banks | the 640 grid poles' `exemplar_a.npz` and `samples/contexts.jsonl` at all 16 points; `next/recount2/{arrays.npz,births.jsonl}` | sha256 registered in `m2.EXEMPLAR_SHA`, `m2.CONTEXTS_SHA`, `m2.BANK_SHA` |
+| branch configs and shards | the 11 branches T_5 … T_15: `config.json` equals `m1.REF_CONFIG` (no differing key); the index names three bf16 shards, 14,596,022,272 bytes | `studies/next/m2/offline_gate/hf/` (HF resolve URLs, 2026-11-05); dry run REAL |
+| cross-device repeat of T_14 | 32,000 exemplar entries, relative difference \|x−y\|/max(\|x\|,\|y\|): median 0.00431, p99 0.02216 | S3 `results/neurons/w3/device_check/t14_1b_vs_1c.json`, copy at `studies/next/m2/offline_gate/device_check_t14_1b_vs_1c.json` |
+| rates | L40S harvest 3,215–3,334 tokens per second; T_15 download 14.61 GB at 234 MB/s | `00_ASSETS.md` §1.1; `M1_SPEC.md` §0.2 |
+| prices | g6e.2xlarge $2.24 per hour, g6e.4xlarge $3.00424 per hour (one L40S each) | `09_PLAN.md` lines 13–14 |
+
+### 0.3 Facts to verify at run time
+
+| # | fact | verified by | rule if it differs |
+|---|---|---|---|
+| 1 | the AMI has torch 2.12.0+cu130 and transformers 5.9.0 | G-SAME at job start | the job stops in seconds |
+| 2 | the bf16 forward on an L40S reproduces the banked T_15 exemplar values for the first 10 carriers | K0 | the job stops before any score |
+| 3 | the forward of an arbitrary window subset in batches of exactly 8 equals the banked full-pass values (same shape, same kernels) | K0, G-EX and G-TOPK at every point; the CPU dry run gave exact equality (exact share 1.000) | the gate stops the job |
+| 4 | the measured forward rate | the job's `measured.tokens_per_s` after T_15 | the stop rule (§9.6) acts on it |
+
+### 0.4 Already-done audit and the pre-check
+
+| cell | prior measurement | path | what it gives M2 |
+|---|---|---|---|
+| the births | three recounts of the already-clean dates agree: 0 mismatches over 2,454 clusters; 153 of 2,428 clusters (on the 574 poles with m ≥ 2) born later than random same-size groups at one-sided 0.05, against 22.4 expected | `studies/next/10_RECOUNT2.md` §4, §8; `10_recount2/out/05_per_cluster_R1t.csv` (column `p_late`) | **the unit**: the 153 passing births |
+| the pre-check | 153 ≥ 100, so M2 proceeds; `M2_PRECHECK.md` is not written | `studies/next/m2/births.json` → `n_births`; dry run REAL ("pre-check", "the count equals …") | go |
+| naming the carrier, D1 parent test | a judge shown 10 exemplars of a late-born cluster and two pole records at t_before (the true pole's top-20 and a random same-layer pole's, nearby contexts removed) picks the true one with accuracy A = 0.812 over 1,238 late-born clusters, against 0.924 on controls | `studies/already-clean/results/RESULTS.md` line 18 (numbers from S3 `w5/verdict/metrics.json`, not re-read) | a two-way choice by reading; M2 is a 1-of-22,016 ranking by activation |
+| the same question at 410M | wdd e587: the eventual row ranks first among 53,248 rows "by its ratio over the class" two checkpoints before recruitment for 0.52 of words, in the top ten for 0.84; five before 0.72, eight before 0.62; no random-row control reported for e587 | `studies/next/04_WDD.md` line 73; https://github.com/sunmoonron/wdd-descendants/blob/main/docs/atlas/39_migration.md (read 2026-11-05) | the prior for B; the class there is row-free (k-means), here the job comes from the carrier's own T_15 top-50 (§8 threat 1) |
+| current usage as the forecast to beat | wdd e588: the row's own current usage forecasts recruitment at AUC 0.964 and 0.968, above the class-side forecast 0.927 | `04_WDD.md` lines 74–75, 384–387 | why B is the reference |
+| the carriers' own pre-birth values (freeze half only) | the carrier's median a⁺ over E_c divided by its q999 at T_(k−1): quantiles 0, 0.303, 0.581, 0.838, 0.921, 0.964, 0.998 (min, 10 %, 25 %, 50 %, 75 %, 90 %, max; 82 births). A_own ≥ 1 (an exemplar position in the carrier's own T_(k−1) top-50) for 10 of 82 | `births.json` → `freeze_look`, `examples.freeze_counts` | the only birth data read before this spec; no competitor was read, so no rank and no hit is known (§6) |
+
+### 0.5 Objects, defined once
+
+- **Pole** q = (layer l, neuron n, sign s); s = 0 is the a > 0 pole, s = 1 the a < 0 pole. A layer has 22,016 poles.
+- **Birth**: a non-echo cluster c of a grid pole p (the **carrier**) whose birth index k (the already-clean rule:
+  the first grid point where the median exemplar a⁺ reaches p's own q999 there and at the next point) passes J1:
+  p_late ≤ 0.05 under R1t. k is recomputed from the banked arrays for all 153 (dry run REAL).
+- **E_c**: the cluster's exemplar positions, the global token indices of p's T_15 top-50 at the cluster's ranks
+  (`births.json` → `tok`). 153 births, 140 carriers, 1,234 positions.
+- **a⁺_q,t(e)** = max(±a, 0) in the pole's own direction, a = act(g)·u recomputed in fp32 from the bf16 projections.
+- **Roles** of a birth: **pre** = T_(k−1), the prediction point; **birth** = T_k; **end** = T_15.
+- **Score A (primary), top-K overlap**: A_q(t) = |E_c ∩ top50_q(t)|, from the banked `topk/layer_LL.npz` → `tok`.
+- **Score B (reference), the pole's own current percentile**: v_q = median over E_c of a⁺_q,t (numpy median; mean of
+  the two middle values, as the dating rule); B_q(t) = the fraction of q's own-sign tokens at t whose |a| lies below v_q,
+  from q's banked 400-bin histogram, bins below v's bin counted whole and v's bin by the log-linear share below v;
+  B = 0 when v = 0 (`m2.percentile`).
+- **Exploratory scores**: ratio = v_q / q999_q(t); max_abs; density; the down-projection column norm ‖W_down[:, n]‖₂.
+  The last three do not depend on the job.
+- **Rank** of pole x under a score = the number of the layer's 22,016 poles whose score is ≥ x's. Ties count against x.
+  A **hit** is rank ≤ 10. **Precision at 10** of a set of births = their share of hits.
+- **Chance** = 10 / 22,016 = 0.00045. The brief's per-sign figure, 10 / 11,008 = 0.00091, would apply to a ranking
+  within one sign; it is reported, and the bar never falls below the larger of chance and the two floors (§5).
+- **Pseudo-birth twin** (§3.3) and **matched poles** (§3.4) are defined where they are used.
+
+---
+
+## 1. Question, decision, hypotheses
+
+### 1.1 The question
+
+For a cluster born at T_k, does a score computed only from the model at T_(k−1) put the eventual carrier among the
+10 best of its layer's 22,016 poles?
+
+### 1.2 The decision this run makes
+
+| outcome (test half) | reading | next |
+|---|---|---|
+| H_B SUPPORTED, H_sel_B AT_SELECTION | The carrier already leads its layer on the job's contexts one point before the birth, at the rate a random same-size group of a pole's own future top contexts, dated to the same point, gives. Naming is what the selection of E_c gives (persistence of tuning), not something specific to jobs. | J12 takes B's top 20 at T_(k−1) as N12's competitor set, with the twins as its control. No claim that jobs are special. |
+| H_B SUPPORTED, H_sel_B ABOVE_SELECTION | Coherent late jobs are more nameable than the selection alone gives: a pre-birth signal specific to jobs. | The candidate result. Before any write-up: the same score at T_(k−2) (an exploratory amendment, one more forward per point) and the fresh recount. |
+| H_B SUPPORTED, H_sel_B BELOW_SELECTION | Coherent late jobs land in poles that lead less than the selection predicts: other poles held the job's contexts first. | N12 (competition) moves up; its instrument (gradient per unit activation, validated against ablation, `06_CRITIC.md` N2) is specified next. |
+| H_B REFUTED or UNDECIDED | Current usage does not name the carrier. | The persistence reading fails at 7B for these births; the gradient score of `06_CRITIC.md` M2 becomes the next spec. |
+| H_AB TIES or BEATS | The zero-GPU score names carriers as well as the forward does. | J12 builds its competitor sets from the banks at 0 GPU-h. |
+| H_AB LOSES | Naming needs the forward pass. | J12 budgets one forward per scored point. |
+| DOES NOT COUNT | No claim. The failed gate and its value are reported. | fix, fresh attempt prefix |
+
+### 1.3 Hypotheses and the observation that refutes each
+
+All on the 71 test births, at the pre role, with the bars frozen as in §5.
+
+| id | hypothesis | predicts | refuted by |
+|---|---|---|---|
+| **H_A** (primary) | The carrier is predictable before birth from the banked harvest: top-K overlap puts it in its layer's top 10. | Wilson 95 % lower bound of precision at 10 under A above the bar. | precision at 10 under A at or below the bar (with a bar near chance: no test birth named). |
+| **H_AB** (primary contrast) | The free score is at least as good as the pole's own current percentile. | the paired difference hit_A − hit_B has a 95 % interval that contains 0 or lies above it. | its interval lies below 0 (LOSES). |
+| **H_B** (reference, reported with its own label) | Current usage names the carrier. | lower bound of precision at 10 under B above the bar. | precision at 10 under B at or below the bar. |
+| **H_sel_B** (the boundary of the claim) | The carrier of a job is more nameable than the carrier of a same-size, same-date random group of a pole's own future top contexts. | the paired difference hit_real − hit_twin under B has its interval above 0. | its interval contains 0 (AT_SELECTION: the selection explains it) or lies below 0. |
+| **H_0** (the boring one) | The score carries no information about the carrier. | precision at the floor of activation-matched random poles. | H_A or H_B SUPPORTED. |
+
+What these labels can and cannot show. Chance is 0.00045, so with 71 births a single hit puts the Wilson lower bound
+(0.0025) above it: H_A and H_B test existence, and their room is "zero hits against at least one". The magnitude is read
+from the absolute precision with its interval and from the two paired contrasts, whose intervals can fall on either
+side of 0 (room shown in §6).
+
+### 1.4 The author's prior, logged before any rank exists (2026-11-05)
+
+| quantity | prior | basis |
+|---|---|---|
+| precision at 10 under A, test half | 0.04–0.12; H_A SUPPORTED with probability 0.9 | A_own ≥ 1 for 10 of 82 freeze births, an upper bound on A's hits there (`births.json` → `examples.freeze_counts`) |
+| precision at 10 under B, test half | 0.3–0.7; H_B SUPPORTED with probability 0.97 | wdd e587 top ten 0.84 two checkpoints before; the carriers' median ratio 0.84 at T_(k−1) on the freeze half; 22,016 competitors |
+| H_AB | LOSES with probability 0.85 | A is near 0 for most births |
+| H_sel_B | AT_SELECTION 0.45, ABOVE 0.30, BELOW 0.25 | in the ten freeze examples the twin's own ratio at T_(k−1) is higher than the carrier's for 7 of 9 (§10); its rank is not known |
+| construction control fires (both scores ≥ 0.90 at T_15) | 0.95 | E_c is the carrier's T_15 top-50 by definition |
+| K0 bit-identical on the L40S | 0.7; within tolerance 0.97 | the M1 K0 was bit-identical on the same lane (`M1_SPEC.md` §10) |
+| I-ID: zero top-10 flips | 0.9 | same weights, same shapes |
+
+### 1.5 Literature (query terms recorded)
+
+Searches run 2026-11-05, WebSearch: (1) `predict which neuron will learn a feature before it emerges during language
+model pretraining checkpoints`; (2) `"feature emergence" forecast "before" training checkpoints neuron recruitment
+language model 2026 arXiv`; (3) `"Features have life history" Stecher carriers predicted onset firing Pythia`;
+(4) `which MLP neuron will specialize predicted from earlier checkpoint activations "rich get richer" neuron feature
+assignment language model training dynamics`. Earlier records: `04_LITERATURE.md` (N12, queries listed there),
+`04_RECENT.md` §4, `04_WDD.md`.
+
+- Closest: wdd e587 (above), a repository page read for the e587 numbers only.
+- Stecher et al., https://arxiv.org/abs/2605.18789: SAE "carrier" features in Pythia-160M/410M forecast from early
+  firing. Read at abstract and search-summary level only; not cited for any number here.
+- Crosscoder and SAE tracking across checkpoints (https://arxiv.org/abs/2509.17196 and others found by query 2) tracks
+  features after the fact and does not forecast the carrier. Seen in search summaries only.
+- Not found: a forecast of which single MLP neuron of a 7B model will carry a dated job, ranked among all neurons of
+  its layer, against matched controls. "Not found in four searches" is not a hole in the literature.
+
+---
+
+## 2. The measurement and the instrument
+
+### 2.1 In plain words
+
+- **Quantity.** The carrier's rank among the 22,016 poles of its layer under A and under B at T_(k−1).
+- **Items.** The 153 passing births; the headline is on the 71 test-half births.
+- **Model.** `allenai/Olmo-3-1025-7B` at the 11 stage-1 branches T_5 … T_15 (commits in `m2.POINTS`).
+- **Pairing.** A, B and the exploratory scores are computed on the same births at the same point; the twin is paired
+  with its birth.
+- **Summary.** Precision at 10, with a Wilson 95 % interval; paired differences of hits with a percentile bootstrap
+  95 % interval over births (10,000 resamples, numpy `default_rng(0)`).
+- **Also recorded, no rule.** The same ranks at T_k and T_15; ranks under the ratio, max_abs, density and the column
+  norm; the twins under A.
+
+### 2.2 The instrument, exactly
+
+`infra/aws_pg/jobs/m2_score.py` runs one launch. For each point t of the plan, in the order T_15, T_14, …, T_5:
+1. it reads `topk/` and `stats/` of the needed layers from S3 `results/neurons/w3/grid/<dir>/`;
+2. downloads the branch with the banked harvest's own allow patterns (`matrix_models.HF_ALLOW`), checks the commit
+   (G-REV) and the config (G-CFG), loads it with `neurons_harvest.load_model` (bf16, sdpa), runs G0;
+3. runs the plan's harvest windows: window w is BOS followed by corpus tokens [2,048 w, 2,048 (w+1)), exactly as in the
+   banked harvest; batches of exactly 8, the last one padded with its own last window, so every forward has the
+   banked shape 8 × 2,049;
+4. captures, with `neurons_harvest.MLPTap`, a = act(g)·u in fp32 for all 11,008 neurons of each needed layer at each
+   needed position (input index 1 + token mod 2,048);
+5. writes one record per (unit, role) through `m2.scores` and `m2.record`: the carrier's rank and value under every
+   score, the top-10 lists under A and B, and for the pre role the ranks of the 100 matched poles.
+
+The plan has 4,551 window forwards over the 11 points (`projection.json` → `window_forwards`), 1,732 of them at T_15.
+
+### 2.3 Why A is the primary score
+
+The brief lists four candidates. Three of them (the pole's percentile of max|a| in its layer, its density, its column
+norm) do not depend on the job: each puts the same ten poles first for every birth of a layer. The 300 audit neurons
+were drawn uniformly at random within layers (`00_ASSETS.md` §1.4), so a carrier is a uniform random pole of its layer
+with respect to any job-free score. Its chance of a top-10 place is 10/22,016 whatever the score. About 600 × 10/22,016
+= 0.27 of the 600 audit poles are expected in their layer's top 10 under any one such score, so their precision at 10
+cannot exceed a few births in 153. They stay exploratory and are computed at no extra cost.
+
+A is the only job-specific candidate. It is computed from the banked harvest alone, which is the question's wording.
+The reference B is the quantity that defines a birth (the median exemplar's place in the pole's own distribution),
+read one point early. It is the analogue of the wdd "current usage" forecast that beat the class-side forecast. The
+critic's version of M2 made B the baseline for a gradient score. No gradient score is run here, because a gradient is
+not an update under Adam and the instrument is not validated (`06_CRITIC.md` lines 536–545); it belongs to J12.
+
+The head may prefer B as the headline. The run, the records and every rule are the same either way; only the line
+that names the primary changes (`m2.PRIMARY`, `m2.REFERENCE`). That choice is the head's, before freeze 1.
+
+### 2.4 Settings identical to the banked harvest
+
+| setting | banked grid | M2 |
+|---|---|---|
+| weights | the branch at the banked revision | the same revision, asserted (G-REV) |
+| corpus | tokens sha256 `2aca80ca…` | the same, asserted (G-CORPUS) |
+| windows | 10,044 windows of 2,048, BOS prepended, window position 0 excluded | the same windows, a subset of them |
+| batch and shape | 8 × 2,049 | 8 × 2,049, padded |
+| dtype, attention | bf16, sdpa | the same (`neurons_harvest.load_model`) |
+| a | act(g)·u in fp32 from the hooked bf16 projections | the same formula through the same `MLPTap` |
+| versions | torch 2.12.0+cu130, transformers 5.9.0 | asserted (G-SAME) |
+| GPU | L40S (T_0–T_6, T_15) and RTX PRO 5000 Blackwell (T_7–T_14) | one L40S for every point; the cross-device tolerance applies at T_7–T_14 (§3.1) |
+
+### 2.5 Does it run at zero GPU on banked arrays?
+
+Only A does. Its inputs, `topk/layer_LL.npz` at T_(k−1), are banked for every pole, but only on S3 (11 MB per file,
+up to 32 files per point), so it runs on the instance, not on the laptop. B needs every pole's activation at the
+job's positions. The banks hold that only for the 640 grid poles at their own positions (`exemplar_a.npz`) and for
+each pole's own top-50. So B, K0, G-EX, G-TOPK and I-ID need the forward pass. Gradients: none.
+
+---
+
+## 3. Controls and references
+
+Rule 4 of "Instruments and controls" asks for three numbers before unblinding. They are fit on both sides (K0 and G-EX
+at every point), a positive control that fired (the construction control, §3.5) and the identity-pair value (I-ID).
+
+### 3.1 The known number K0
+
+At T_15, before anything else is computed, the windows of the first 10 carrier poles (real units sorted by id:
+L00N2968−, L00N3387+, L00N5623−, L00N828+, L00N9356−, L01N369+, L01N4337+, L01N4337−, L01N6100+, L01N7380−) run
+first. Their 63 activations at their own exemplar positions must equal the banked T_15 `exemplar_a.npz` (an L40S bank,
+the same device type as the lane). The rule is median relative difference ≤ 0.0043 and p99 ≤ 0.0222, the device
+check's measured values (§0.2), over at least 10 poles. The failing input is T_14's banked values at the same entries.
+Offline that gives median 0.3884 and p99 0.9991, about 90 times the tolerance (dry run REAL). If K0 fails, the job
+stops: no score is computed.
+
+**G-EX** repeats this at every point for every grid pole the point forwards. At an L40S-banked point (T_5, T_6, T_15)
+the tolerance is the same. At a Blackwell-banked point (T_7–T_14) it is twice the device check's values (median
+0.0086, p99 0.0444), because the measured cross-device values are the expected difference, not a bound. The failing
+input is the neighbouring point's banked values; offline its median is 0.27–0.67 at the 11 points (dry run REAL).
+**G-TOPK** checks every captured position that lies in any pole's banked top-50 at that point against the banked
+top-50 value. That covers non-grid poles. Its failing input is the neuron axis shifted by one.
+
+### 3.2 The identity pair I-ID
+
+At T_13 (`m2.IDENTITY_T`), the pre-role windows (the 33 births with k = 14) run a second time in reversed order, so
+the batches differ. Pass requires two things. The activations of the two passes agree within the same-device tolerance.
+No carrier changes its top-10 membership under B. The failing input is the same births' birth-role activations at
+T_14, which must fail. A has no identity question: it is a read of the same banked file.
+
+### 3.3 The structured control: pseudo-birth twins (the boundary of the claim)
+
+E_c is chosen from the carrier's own T_15 top-50. A pole's tuning persists, so the carrier has an edge on E_c at every
+earlier point that a pole with no relation to E_c lacks. That edge comes from how the job is defined, not from the
+job. Each birth therefore gets a twin built by the same operator, with nothing specific to a job. The twin is a random
+group of another grid pole's own T_15 top-50 (non-echo ranks), of the birth's size, in the birth's layer, dated to
+the birth's k by the same rule. The candidate poles come in a seeded random order (`default_rng([20261105, l, n, s,
+c])`), with up to 2,000 draws each, and the first group dated k is taken (`m2.pseudo_birth`). Twins exist for 79 of
+82 freeze births and 70 of 71 test births. Every twin is re-dated in the dry run: 149 of 149 have the same layer,
+another neuron, the same size and date k.
+
+The twin's pole is ranked among its layer at T_(k−1) on the twin's positions, exactly as the carrier is. H_sel is
+the paired difference of hits. A twin matches its birth on layer, size, birth point and the selection operator. It
+differs in two ways: the group is not a coherent cluster, and its date is typical for its pole rather than later than
+chance.
+
+### 3.4 The floor: layer- and activation-matched random poles
+
+For each birth, the 100 poles of the layer nearest the carrier in log max_abs at T_(k−1) (the carrier's neuron excluded,
+`m2.matched`) are ranked on the same E_c under the same score. One replicate draws one matched pole per birth and takes
+its precision at 10. Over 1,000 replicates (seed 0) the floor is the 97.5th percentile (`m2.floor_reps`). It answers
+whether the score puts any active pole first on these contexts. It is computed for A and B on each half.
+
+### 3.5 The ceiling and the positive control
+
+- **Construction control (end role, T_15).** At T_15, E_c lies in the carrier's top-50 by definition. Under A the
+  carrier scores the maximum, |E_c|. Under B its median sits among its own top 50 values out of about 10⁷ tokens. It
+  is not rank 1 by construction: a pole holding the same positions ties it, and ties count against it. The tiny world
+  of the dry run gave ranks 2 and 3 for that reason (`offline_gate/dryrun.log`, JOB). The gate is precision at 10 ≥ 0.90 under A and under B on each half;
+  below that, DOES NOT COUNT. The failing input is the carrier's opposite pole (same neuron, other sign) at the end
+  role, which must stay below 0.90.
+- **Birth point (birth role, T_k).** The brief calls the birth point's top-10 place "by construction". It is not. At T_k
+  the carrier's median reaches its own q999, which says nothing about the other 22,015 poles. So the birth-point
+  precision is measured, not assumed. It is the ceiling of the pre-birth prediction: if the pre-role lower bound
+  exceeds the birth-role upper bound, the label is ABOVE_CEILING and the headline reads "DOES NOT COUNT until
+  inspected".
+
+### 3.6 The matched random-pole reading (12_SHAPING_NOTE.md §4 item 3)
+
+Beside each raw example the three other grid poles of the layer nearest the carrier in log max|a| at T_(k−1) are shown
+with their top-3 contexts and their A on E_c (zero GPU, §10). In the job's examples, the first matched pole's top-3
+contexts are shown beside each top-10 list. The reader checks that the carrier's contexts are read as specific to the
+carrier, not as what any strongly active pole of that layer looks like.
+
+### 3.7 Monitoring level and the read/edit rule (12_SHAPING_NOTE.md §4 items 4–5)
+
+Every M2 score reads one pole at a fixed identity in one layer: the L1 type of the monitorability hierarchy. A job that
+is carried before birth by a direction spread over several neurons, or by another layer, is invisible to it. A REFUTED
+H_B says "no single pole of this layer leads", not "the job is absent". M2 reads the input side only (a = act(g)·u comes
+from the gate and up rows) and makes no edit. The column norm, an exploratory score, is a property of the output side.
+Any later edit of a named carrier (J11, J12) edits along the down-projection column and keeps the two sides as
+separate quantities.
+
+---
+
+## 4. Gates
+
+Every instance gate is asserted in the job. The step exits non-zero, `pipeline.py` aborts the launch, and STATUS shows
+`exit≠0`. Each gate's failing-input value is written to `out/score/m2/metrics.json`, and the verdict reads every gate
+again (`m2.gates_ok`).
+
+| gate | where | pass | registered failing input (shown failing in the dry run) | if it fails |
+|---|---|---|---|---|
+| G-SAME | job start | torch, transformers = 2.12.0+cu130, 5.9.0 | transformers registered as 0.0.0 | stop |
+| INPUTS | job start | `births.json` and the 16 `exemplar_a_tNN.npz` have their registered sha256 | a zero sha256 | stop |
+| G-CORPUS | after the corpus fetch | tokens sha256 `2aca80ca…` | a wrong sha256 | stop |
+| G-REV | after each download | snapshot commit = registered revision | a wrong revision | stop |
+| G-CFG | before each load | config = `m1.REF_CONFIG`, no differing key | model_type renamed (in-job); width changed (dry run) | stop |
+| G0 | first batch of each point | recomputed a equals the down-projection input within 1e-2 | the wrong activation function (in-job) | stop |
+| K0 | T_15, before any score | §3.1 | T_14's banked values (in-job); T_14's file in T_15's place; positions + 1 (dry run) | stop |
+| G-EX | each point | §3.1 | the neighbouring point's values (in-job); T_13's file in T_14's place (dry run) | stop |
+| G-TOPK | each point | §3.1 | the neuron axis shifted by one (in-job) | stop |
+| I-ID | T_13 | §3.2 | T_14's birth-role activations (in-job) | stop |
+| construction control | freeze, verdict | precision at 10 at T_15 ≥ 0.90 under A and B | the opposite pole | DOES NOT COUNT |
+| usable births | freeze, verdict | ≥ 50 per half with pre and end records | 30 test births (dry run) | DOES NOT COUNT (missing) |
+| room | freeze | each label branch reachable at the test size | (the CLI asserts) | no freeze |
+| freeze records unchanged | verdict | sha256 of `ranks_freeze.jsonl` = the frozen one | one byte appended (dry run) | the verdict refuses |
+
+---
+
+## 5. Labels and the verdict, as the script runs it
+
+`python -m infra.pg.m2 verdict --banks studies/next/m2/banks --thresholds studies/next/m2/thresholds.json --out studies/next/m2/verdict_m2.json`
+
+1. The frozen freeze records' sha256 must match (`thresholds.json` → `sha256_ranks_freeze`).
+2. Gates: every instance gate passed and every failing input failed, and the job reached its end (`complete`).
+   Otherwise **DOES NOT COUNT: gates**.
+3. Usable test births (pre and end records present) ≥ 50, else **DOES NOT COUNT: missing**. A parked point removes its
+   births.
+4. The construction control on the test half ≥ 0.90 under A and B, and its failing input below. Otherwise **DOES NOT
+   COUNT**.
+5. bar(score) = max(chance 0.00045, the freeze floor's 97.5th percentile, the test floor's 97.5th percentile).
+6. H_A and H_B: SUPPORTED if the Wilson lower bound > bar; REFUTED if the point value ≤ bar; UNDECIDED otherwise. Then
+   ABOVE_CEILING replaces the label if the pre-role lower bound exceeds the birth-role upper bound.
+7. H_AB: paired hit_A − hit_B, bootstrap interval; BEATS (lower > 0), LOSES (upper < 0), TIES.
+8. H_sel_B and H_sel_A: paired hit_real − hit_twin over births with a twin; ABOVE_SELECTION, AT_SELECTION,
+   BELOW_SELECTION. NOT_RUN if fewer than 50 twins.
+9. Exploratory: precision at 10 under ratio, max_abs, density and the column norm. No label.
+10. Headline: DOES NOT COUNT (reasons), or "DOES NOT COUNT until inspected (ABOVE_CEILING)", or
+    `H_A …; H_B …; H_AB …; H_sel_B …`. Every value is written to `verdict_m2.json` whatever the headline.
+
+The dry run produced every branch on planted records (`offline_gate/dryrun.log`, section VERDICT). The cases are a
+satisfying case; A never hitting (REFUTED); A equal to B (TIES); A above B (BEATS); twins like the carriers
+(AT_SELECTION) and above them (BELOW_SELECTION); too few twins (NOT_RUN); a high floor; ABOVE_CEILING; a failing
+construction control; its failing input passing; a failed gate; a failing input that passed; 30 test births; and the
+freeze records changed after the freeze.
+
+---
+
+## 6. The split, freeze 2 and room
+
+**The split, fixed before any birth was read**: even neuron index → freeze (82 births), odd → test (71). Both poles of
+a neuron fall in the same half, so the halves share no pole. By birth point: freeze T_8 2, T_10 3, T_11 5, T_12 18,
+T_13 18, T_14 20, T_15 16; test T_6 1, T_8 4, T_9 4, T_10 5, T_11 12, T_12 13, T_13 12, T_14 13, T_15 7
+(`births.json` → `by_k`). The brief suggested odd and even checkpoints. That split was not used, for two reasons. All
+of one half's scoring points would be absent from the other, so no frozen threshold could be checked on the points it
+is applied to. And it would put all 23 T_15-born births, a special case of the rule (present at T_15 only), in one
+half.
+
+**What was read before this spec**, freeze half only: the carrier's own ratio at T_(k−1) and A_own (§0.4). No
+competitor, so no rank and no hit.
+
+**Freeze 2** (`m2.freeze`) refuses unless:
+- the gates pass;
+- the freeze half has ≥ 50 usable births;
+- the construction control fires under A and B with its failing input below;
+- the room check passes.
+
+It writes `thresholds.json` with:
+- the freeze floors;
+- the sha256 of `ranks_freeze.jsonl` and of the job's `metrics.json`;
+- the freeze half's full summary, labelled DISCOVERY: every precision, both contrasts, the twins.
+
+**Room.** On planted outcomes at the test size (71), the frozen labels reach SUPPORTED (all hits) and REFUTED (none),
+and the paired labels reach BEATS, LOSES and TIES (`m2.room_check`, dry run). With 71 births a paired difference of
+0.15 is about the interval's half-width (the dry run's tie case gave [−0.18, +0.13]). So H_AB and H_sel can resolve
+moderate differences in either direction.
+
+---
+
+## 7. Unblinding order
+
+1. Freeze 1: `M2_DRYRUN_OK`; the head reviews; commit; tag `m2-freeze-1`.
+2. L1 (`score-01`): the one launch. During the run the executor reads only `m2/metrics.json` (phases, gates,
+   timings). No rank file and no vector file is opened.
+3. Pull only `m2/metrics.json`, `m2/ranks_freeze.jsonl` and `m2/samples/raw_examples_freeze.jsonl`. Open the freeze
+   examples (§10) and answer the sample questions in the M2 journal. Then run `m2 freeze`, commit `thresholds.json` and
+   tag `m2-freeze-2`.
+4. Pull `m2/ranks_test.jsonl` and `m2/samples/raw_examples_test.jsonl`. Run the verdict once. A rule found wrong
+   afterwards gets a dated exploratory deviation; the frozen rule still decides the headline.
+5. A fresh Opus agent, blind to this code, recomputes the headline numbers from `m2/vectors/` and the S3 grid arrays,
+   on an instance, and writes `studies/next/m2/READ_m2.md`. Fable's read is the different-model read. The result
+   document comes after both.
+
+---
+
+## 8. Threats to validity
+
+| # | threat | effect | mitigation |
+|---|---|---|---|
+| 1 | E_c is selected from the carrier's own T_15 top-50 | raises the carrier's pre-birth ranks through persistence alone | the twins (§3.3) give the selection-only rate; the claim is worded by H_sel |
+| 2 | birth dates are mostly set by cluster size and rank (`10_RECOUNT2.md` §8) | a "birth" may be a size effect | only the 153 births later than chance; the twins match size and date |
+| 3 | most poles score 0 under A | ties | ties count against the carrier and every matched pole |
+| 4 | B is read at histogram resolution (bins of 5.9 %, log-linear inside) | small ordering noise between poles in one bin | the dry run bounds the error by one bin's share; the ratio score (exact numerator) is recorded beside it |
+| 5 | activations from an L40S forward, histograms from a Blackwell harvest at T_7–T_14 | B mixes two devices | G-EX at the cross-device tolerance; relative activation differences of 0.4 % move a percentile far less than the gaps between leading poles; the ratio uses the same mix |
+| 6 | 153 births on 140 carriers | births of one pole are not independent | stated; the halves share no pole |
+| 7 | the clusters come from an LLM clusterer | an incoherent cluster behaves like a random group | biases H_sel toward AT_SELECTION; stated |
+| 8 | only one layer, one basis (L1 type) | a job carried by a spread direction is invisible | stated (§3.7); REFUTED means "no single pole leads" |
+| 9 | G-EX covers grid poles only | an indexing error on other neurons | G-TOPK covers non-grid poles at their banked top-50 positions |
+| 10 | one model, one seed of training | no replicate run | stated as a limit |
+| 11 | the wrong weights or windows | wrong activations | G-REV, G-CFG, K0, G-EX, G-TOPK |
+
+---
+
+## 9. Runbook
+
+### 9.1 Checklist before the launch
+
+- Read `.claude/skills/aws-pg/SKILL.md` and the docstrings of `infra/aws_pg/jobs/pipeline.py` and
+  `infra/aws_pg/jobs/m2_score.py`. Profile `fuelos`, region `us-east-1`, written explicitly on every call.
+- Worktree `../interp_research-m2`, branch `m2`. Commit named files only.
+- Liveness: an instance id from `./infra/aws_pg/pg ps`, or the `updated_utc` of `out/score/m2/metrics.json` (rewritten
+  after every gate and every point). Never poll `job.log`.
+- Cost and incidents go to `infra/aws_pg/operations/2026-11-<dd>_next_m2.md`; the science goes to
+  `studies/next/m2/JOURNAL.md`.
+
+### 9.2 Code (NEW or REUSED, each checked against the tree at `d604f8f13`)
+
+| file | status | role |
+|---|---|---|
+| `infra/pg/m2.py` | NEW | births, plan, scores, ranks, floors, labels, freeze, verdict, projection (numpy) |
+| `infra/pg/m2_examples.py` | NEW | the example selection and the zero-GPU raw examples |
+| `infra/aws_pg/jobs/m2_score.py` | NEW | the job |
+| `infra/aws_pg/jobs/m2_dryrun.py` | NEW | the offline gate |
+| `infra/aws_pg/steps/next_m2_score-01.json` | NEW | the step list |
+| `infra/pg/neurons_harvest.py` (`load_model`, `MLPTap`, `forward`, `g0_ratios`, `g0_pass`, `act_name`, `WRONG_ACT`, `text_tower`, `decoder`, `context`, `dump`) | REUSED, unchanged | the banked harvest's model path |
+| `infra/aws_pg/jobs/neurons_harvest.py` (`fetch`, `fetch_corpus`, `FETCH`) | REUSED, unchanged | S3 inputs |
+| `infra/pg/neurons_corpus.py` (`load_tok`), `infra/pg/m1.py` (`config_gate`, `REF_CONFIG`), `infra/pg/diff_harvest.py` (`hf_online_setup`), `infra/aws_pg/jobs/pipeline.py` | REUSED, unchanged | corpus, config gate, HF login, step runner |
+| `studies/next/10_recount2/common.py` `births_matrix` | REUSED as a copy in `m2.births_matrix` | the dating rule; reproduces 2,454 of 2,454 banked dates (dry run REAL) |
+
+### 9.3 The offline gate
+
+```
+SP=/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/5fa97882-3e2c-4d6c-9dab-49b9a1604fdb/scratchpad
+cd /Users/abaybektursun/projects/interp_research-m2
+PYTHONPATH=. $SP/m1_venv/bin/python -m infra.aws_pg.jobs.m2_dryrun --bank /Users/abaybektursun/projects/interp_research_banks/neurons \
+    --hf $SP/m2/hf --births studies/next/m2/births.json --out $SP/m2/dry
+```
+It must end with `M2_DRYRUN_OK`. The record is `M2_OFFLINE_GATE.md`.
+
+### 9.4 S3 layout
+
+One attempt id per launch, never reused: `s3://pg-lineage-769063704696/results/next_m2/<attempt>/`, `<attempt>` =
+`score-NN`. The prefix `results/next_m2/` was empty on 2026-11-05.
+
+```
+results/next_m2/inputs/{births.json, exemplar_a_t00.npz … exemplar_a_t15.npz}
+results/next_m2/score-NN/steps.json  STATUS  job.log  heartbeat.jsonl
+results/next_m2/score-NN/out/pipeline_status.json
+results/next_m2/score-NN/out/score/m2/{metrics.json, ranks_freeze.jsonl, ranks_test.jsonl}
+results/next_m2/score-NN/out/score/m2/samples/{raw_examples_freeze.jsonl, raw_examples_test.jsonl}
+results/next_m2/score-NN/out/score/m2/vectors/tNN/<unit>_<role>.npz      (a [m, 11008] fp32, tok [m]; about 270 MB)
+```
+
+### 9.5 Sessions
+
+```
+B=s3://pg-lineage-769063704696
+BANK=/Users/abaybektursun/projects/interp_research_banks/neurons/w3/grid
+```
+
+**S1. Freeze 1 and pre-launch (laptop).**
+1. §9.3 to `M2_DRYRUN_OK`. Commit, tag `m2-freeze-1`, and record the tag, SHA and UTC in §0.
+2. `./infra/aws_pg/pg ps` and `./infra/aws_pg/pg audit`: no stray instance.
+3. `aws s3 ls $B/results/next_m2/ --profile fuelos --region us-east-1` lists nothing.
+4. Upload the inputs:
+   ```
+   aws s3 cp studies/next/m2/births.json $B/results/next_m2/inputs/births.json --profile fuelos --region us-east-1
+   for d in 1/out/t00_step0 1/out/t01_step1000 1/out/t02_step2000 1/out/t03_step3000 1/out/t04_step5000 1/out/t05_step8000 \
+            1/out/t06_step12000 1b/out/t07_step20000 1b/out/t08_step35000 1b/out/t09_step60000 1b/out/t10_step100000 \
+            1b/out/t11_step180000 1b/out/t12_step320000 1b/out/t13_step560000 1b/out/t14_step1000000 1/out/t15_step1413814; do
+     t=$(basename $d | cut -c2-3)
+     aws s3 cp $BANK/$d/poles/exemplar_a.npz $B/results/next_m2/inputs/exemplar_a_t$t.npz --profile fuelos --region us-east-1
+   done
+   ```
+
+**S2. L1, the one launch (`score-01`; 1.56–1.72 GPU-h projected; job budget 150 min; launcher budget 165 min).**
+```
+aws s3 cp infra/aws_pg/steps/next_m2_score-01.json $B/results/next_m2/score-01/steps.json --profile fuelos --region us-east-1
+./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 $B/results/next_m2/score-01/steps.json" \
+    --no-weights --type g6e.2xlarge --s3-prefix results/next_m2/score-01 --budget-min 165 --json
+./infra/aws_pg/pg watch results/next_m2/score-01
+```
+On a capacity error, retry on `g6e.4xlarge` (the same L40S). The first gate to read is K0 in `m2/metrics.json`. Then
+`measured.tokens_per_s` and `projection`.
+
+**S3. Freeze 2 (laptop, freeze half only).**
+```
+mkdir -p studies/next/m2/banks/m2/samples
+for f in metrics.json ranks_freeze.jsonl samples/raw_examples_freeze.jsonl; do
+  aws s3 cp $B/results/next_m2/score-01/out/score/m2/$f studies/next/m2/banks/m2/$f --profile fuelos --region us-east-1; done
+PYTHONPATH=. python3 -m infra.pg.m2 freeze --banks studies/next/m2/banks --out studies/next/m2/thresholds.json
+```
+Before the freeze, open `raw_examples_freeze.jsonl`. For one birth scored right and one scored wrong under each of A
+and B, check three things and answer them in `studies/next/m2/JOURNAL.md`: the exemplars decode to the cluster's name;
+the top-10 poles' contexts are what their scores claim; the matched pole's contexts read as generic. Then commit
+`thresholds.json` and tag `m2-freeze-2`.
+
+**S4. Unblind (laptop).**
+```
+for f in ranks_test.jsonl samples/raw_examples_test.jsonl; do
+  aws s3 cp $B/results/next_m2/score-01/out/score/m2/$f studies/next/m2/banks/m2/$f --profile fuelos --region us-east-1; done
+PYTHONPATH=. python3 -m infra.pg.m2 verdict --banks studies/next/m2/banks --thresholds studies/next/m2/thresholds.json \
+    --out studies/next/m2/verdict_m2.json
+```
+Run once, then fill §12.
+
+**S5. The independent recount** (a fresh Opus agent, its own code, on a CPU or GPU instance reading `vectors/` and the
+grid arrays; about 0.1 instance-hours) and Fable's read.
+
+### 9.6 Budget, stop rule, park order
+
+| launch | contents | GPU-h at the lowest banked rates (3,215 tokens per second, 143 MB/s) | at the measured T_15 rates (3,334, 234) |
+|---|---|---|---|
+| L1 `score-01` | boot, corpus, 11 points (S3 reads, download, load, gates, 4,551 window forwards), identity re-run | 1.72 | 1.56 |
+
+Per point (`projection.json`): the weight download (14.61 GB); 90 s for load and gates; 30 s of S3 reads; the windows
+at the banked harvest rate; 30 s of writes. T_15 holds 1,732 of the 4,551 windows (about 21–23 min). At $2.24 per hour
+the launch is about $3.5–3.9. On g6e.4xlarge ($3.00424) it is $4.7–5.2. The plan's 5–8 GPU-h (12 with gradients) is not
+needed: there are 11 loads, not about 30, and no gradients. The harvest rate includes the all-pole top-K bookkeeping,
+which this job does not do, so the forward is likely faster than projected; that is not measured.
+
+**Ceiling: 3.0 GPU-h for M2**, which allows one relaunch after an infrastructure failure. The launcher's kill limit is
+165 min.
+
+**Stop rule, in the job.** After T_15 the job measures its fixed cost per point and its seconds per window. Before each
+later point it projects the rest. If the elapsed time plus that projection exceeds 0.9 × 150 min, this point and every
+later one are PARKED. The job then ends normally with `parked` listed. The dry run planted a 0.6 s budget, which parked
+T_14, T_13 and T_12 and left those births without a pre record.
+
+**Park order.** The plan runs T_15 first (K0 and every end role), then T_14 down to T_5. Parking therefore removes the
+lowest points first, which hold the fewest births (test half: 1 birth at T_6, 4 at T_8, 4 at T_9). The identity pair
+(T_13) comes third and is not parked in any realistic case. If parking leaves fewer than 50 usable test births, the
+verdict is DOES NOT COUNT (missing), and a second launch for the parked points is the user's decision.
+
+### 9.7 Artifacts
+
+- On S3 (§9.4): the gates with their failing-input values, the records, the activations, the examples.
+- On the laptop: `studies/next/m2/{births.json, projection.json, samples/raw_examples_zero_gpu.{md,json},
+  offline_gate/, banks/, thresholds.json, verdict_m2.json, JOURNAL.md, READ_m2.md}`.
+- Operations: `infra/aws_pg/operations/2026-11-<dd>_next_m2.md` (instance id, type, launch and STATUS UTC, billed hours
+  against the projection).
+
+---
+
+## 10. The ten raw examples
+
+**Zero-GPU part, written now** (`studies/next/m2/samples/raw_examples_zero_gpu.md` and `.json`, by
+`python -m infra.pg.m2 examples`). The selection rule is frozen in `m2_examples.select`. It draws ten freeze-half
+births: five with A_own ≥ 1 and five with A_own = 0. Each record shows:
+- the birth and its exemplar contexts at T_15;
+- the carrier at T_(k−1): its median a⁺, q99, q999, q9999, the percentile bracket they give, A_own and its rank under A
+  among the layer's 20 grid poles, and its own top-5 contexts;
+- the carrier at T_k;
+- the twin;
+- the matched random-pole reading.
+
+What they show:
+- In all ten births the carrier at T_(k−1) is below its own threshold. The ratio runs from 0.07 (L10N9052+ c2, the NPR
+  transcript credit) to 0.96 (L24N5066− c1). Seven of ten sit in the [0.99, 0.999) percentile bracket.
+- The five A_own = 0 births are scored wrong under A for certain: rank 22,016.
+- The five A_own ≥ 1 births are first among the 20 grid poles of their layer under A. Their rank among 22,016 needs S3
+  topk and is PENDING.
+- At T_(k−1) the carriers' own top-5 contexts do not show the job. For example, L03N7746+ c0 ("C corp") has "Bitstamp",
+  "Tapfiliate" and "Invalidate" at T_14, while two of its five C-corp exemplars are already in its top-50.
+- Every matched grid pole has A = 0 on the exemplars, and each reads as its own unrelated token family.
+- In seven of nine births with a twin, the twin's ratio at T_(k−1) (0.78–0.999) is higher than the carrier's. In three
+  the twin's own A_own (2–3) exceeds the carrier's. This is the observation behind the H_sel prior.
+
+**GPU part, written by the job**:
+- `m2/samples/raw_examples_freeze.jsonl` holds the same ten births. Each record has the full top-10 lists under A and
+  B, each listed pole's top-3 contexts at T_(k−1), the carrier's rank and value, the decoded exemplars, and the first
+  matched pole's top-3 contexts.
+- `raw_examples_test.jsonl` holds ten test births drawn by `default_rng(1)` without reading their data. It is opened at
+  unblinding.
+- Beside each score, every record in `ranks_*.jsonl` carries the top-10 lists. The verdict cites one hit and one miss
+  per score.
+
+---
+
+## 11. The three dimensions
+
+- **Predictive.** This is a held-out prediction made before the measurement. Each score is computed at T_(k−1) from that
+  point's weights and banked arrays only. The test half's carriers are scored once, under rules frozen on the other
+  half. The prediction lands if H_A or H_B is SUPPORTED on the test half. Whether it lands for a reason beyond the
+  selection is H_sel.
+- **Novel.** Moderate. The question has been asked at 410M (wdd e587, top-ten 0.84 two checkpoints before) and for SAE
+  features in Pythia (2605.18789, not read in full). Two things are open as far as the searches went: a ranking of the
+  eventual carrier among all 22,016 poles of a 7B layer before a dated birth, and the selection control (the twins).
+  If H_sel_B is AT_SELECTION, the novel part is the negative: the 410M-style forecast at 7B is explained by how jobs
+  are defined.
+- **Practical.** Small and stated as such. The measured win would be H_AB TIES or BEATS: competitor sets for J12 from
+  the banks at 0 GPU-h instead of one forward per point. No engineer's measure moves.
+
+---
+
+## 12. Prediction grid (filled at unblinding, whatever the result)
+
+| item | rule or prior | observed | verdict |
+|---|---|---|---|
+| K0 | §3.1 (prior: bit-identical 0.7) | | |
+| G-EX, G-TOPK at 11 points | §3.1 | | |
+| I-ID | §3.2 (prior: zero flips 0.9) | | |
+| construction control, A and B, both halves | ≥ 0.90 (prior 0.95) | | |
+| floors, A and B, both halves | §3.4 | | |
+| precision at 10 under A, freeze (DISCOVERY) | ≤ 0.122 (A_own bound) | | |
+| precision at 10 under B, freeze (DISCOVERY) | 0.3–0.7 | | |
+| H_A, test | prior SUPPORTED 0.9, at 0.04–0.12 | | |
+| H_B, test | prior SUPPORTED 0.97, at 0.3–0.7 | | |
+| H_AB, test | prior LOSES 0.85 | | |
+| H_sel_B, test | prior AT 0.45, ABOVE 0.30, BELOW 0.25 | | |
+| birth-point precision, A and B | measured | | |
+| exploratory: ratio, max_abs, density, column norm | job-free ones near chance by the pole draw | | |
+| GPU-h | 1.56–1.72 projected; ceiling 3.0 | | |
+
+## 13. References
+
+`06_CRITIC.md` M2; `09_PLAN.md` J9; `10_RECOUNT2.md`; `04_WDD.md` and wdd-descendants atlas 39 (e587 numbers only);
+`12_SHAPING_NOTE.md` §4; `M1_SPEC.md` (format, K0 practice). No other citation carries a number here.

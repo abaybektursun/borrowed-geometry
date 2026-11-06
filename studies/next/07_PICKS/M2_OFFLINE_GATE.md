@@ -1,0 +1,221 @@
+# M2 offline gate
+
+**Go for the one GPU launch (`score-01`, 1.56–1.72 GPU-h projected on one L40S) once the head has reviewed and three
+laptop steps are done.** The weight-free dry run printed `M2_DRYRUN_OK` after 78 checks, 0 failed
+(`studies/next/m2/offline_gate/dryrun.log`, 2026-11-05). It ran the job from its entry point on a tiny model whose banks
+were written by the banked harvest's own code, showed every registered failing input failing, and produced every
+verdict branch. The three laptop steps are:
+1. freeze 1 (commit and tag `m2-freeze-1`);
+2. the `pg ps` / `pg audit` check;
+3. the upload of the 17 input files (`M2_SPEC.md` §9.5 S1).
+
+The pre-check passed: 153 births pass J1's recount, against the 100 required (`studies/next/m2/births.json`).
+
+`SP` below means
+`/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/5fa97882-3e2c-4d6c-9dab-49b9a1604fdb/scratchpad`.
+`BANK` means `/Users/abaybektursun/projects/interp_research_banks/neurons`.
+
+## What was run
+
+```
+cd /Users/abaybektursun/projects/interp_research-m2
+PYTHONPATH=. $SP/m1_venv/bin/python -m infra.pg.m2 births   --out studies/next/m2/births.json
+PYTHONPATH=. $SP/m1_venv/bin/python -m infra.pg.m2 examples --births studies/next/m2/births.json --out studies/next/m2/samples
+PYTHONPATH=. $SP/m1_venv/bin/python -m infra.pg.m2 project  --births studies/next/m2/births.json > studies/next/m2/projection.json
+PYTHONPATH=. $SP/m1_venv/bin/python -m infra.aws_pg.jobs.m2_dryrun --bank $BANK --hf $SP/m2/hf \
+    --births studies/next/m2/births.json --out $SP/m2/dry
+```
+
+- Environment: the scratchpad venv `m1_venv` (Python 3.12, CPU only, torch 2.12.0, transformers 5.9.0, numpy 1.26.4,
+  safetensors, huggingface_hub, pyflakes), the one the M1 gate used. pyflakes is clean on the four new modules.
+- Wall time of the dry run: 36 s. The log, with the progress bars removed, is `studies/next/m2/offline_gate/dryrun.log`;
+  the check values are in `dryrun_summary.json` beside it.
+- `$SP/m2/hf` holds three things: `tok/` (the OLMo 3 tokenizer files from the M1 asset reads, `$SP/m1_gate/hf/tok`),
+  `config_stage1-step476838.json` (same source), and the 22 files committed at `studies/next/m2/offline_gate/hf/`.
+- No weights were downloaded. The tiny models are random tensors made on the laptop.
+
+## Fetched (small files only)
+
+- S3, read-only:
+  - the 16 banked grid `manifest.json` files (`results/neurons/w3/grid/{1,1b}/out/<dir>/manifest.json`, about 3 KB
+    each), giving the revisions and devices in `m2.POINTS`;
+  - `results/neurons/w3/device_check/t14_1b_vs_1c.json` (1,996 B, copy committed);
+  - `aws s3 ls` listings: 32 topk and 32 stats files at each of T_5 … T_15, the corpus prefix, and an empty
+    `results/next_m2/`;
+  - two 4 KB range reads of the zip directories of `1b/out/t10_step100000/{stats,topk}/layer_10.npz`. They list
+    `hist`, `hist_edges`, `n_pole_tokens`, `q999`, `max_abs`, `density` and `tok`, `a`, `g`, `u`.
+- Hugging Face: `config.json` and `model.safetensors.index.json` of the 11 branches T_5 … T_15 (22 files, committed at
+  `studies/next/m2/offline_gate/hf/`).
+- Web: four searches and the wdd atlas 39 page (`M2_SPEC.md` §1.5).
+
+## Results by section
+
+Each line of the log is one `CHECK`. All passed.
+
+### REAL: the laptop banks (21 checks)
+
+- Inputs: `arrays.npz` and `births.jsonl` carry their registered sha256. The 16 `exemplar_a.npz` and 16 `contexts.jsonl`
+  carry theirs. `arrays.npz` `a[t]` equals point t's `exemplar_a.npz` for 16 of 16 points.
+- **The dating rule** (`m2.births_matrix`, a copy of the recount's) reproduces 2,454 of 2,454 banked dates of sample 0.
+  **J1's failing input**: setting a birth's exemplars to zero at its birth point moves the date later for 153 of 153.
+- **Pre-check**: 153 passing births (p_late ≤ 0.05, R1t), equal to `10_RECOUNT2.md` §8. Halves: freeze 82, test 71,
+  both at or above N_MIN = 50. Every birth's half is its neuron parity.
+- **Twins**: 149 of 149 have the birth's layer, another neuron, the same size and date k by the rule. Every exemplar
+  position equals the carrier's T_15 top-50 position.
+- `births.json` rebuilds byte-identical from the banks. Its sha256 `fdca794bc98a78ec…` is registered as
+  `m2_score.BIRTHS_SHA`.
+- Examples: 10 freeze ids (5 with A_own ≥ 1, 5 with A_own = 0) and 10 test ids.
+- G-CFG passes on the 11 real branch configs with no differing key. Its failing input (model type renamed) fails on all
+  11. The 11 indexes name exactly three bf16 shards.
+- **K0 offline**: the 63 entries of the first 10 carriers at T_15 pass against the bank itself. T_14's banked values at
+  the same entries fail with median relative difference 0.3884 and p99 0.9991, against a tolerance of 0.0043 and 0.0222.
+- **G-EX offline**: at each of the 11 points the neighbouring point's banked values fail. Medians, as (point, entries,
+  median): (15, 2295, 0.269), (14, 477, 0.335), (13, 717, 0.418), (12, 717, 0.372), (11, 643, 0.39), (10, 397, 0.354),
+  (9, 243, 0.558), (8, 147, 0.669), (7, 116, 0.493), (6, 5, 0.506), (5, 10, 0.393).
+
+### SCORE: the pure functions (10 checks)
+
+- Percentile on a planted histogram:
+  - a value at a bin's lower edge counts only the bins below;
+  - a value halfway through a bin (log scale) counts half of it (0.125000);
+  - a value above every token gives 1.
+- Percentile against the empirical fraction on 200,000 log-normal draws: the largest difference is 0.00029, within one
+  bin's share.
+- Ranks with ties counted against: (3, 3, 1, 0.5) → (2, 2, 3, 4). Matched poles: K of them, the carrier's neuron
+  excluded, nearest first.
+- Overlap counts exemplar positions and ignores −1 slots. The ratio uses max(a, 0) for + and max(−a, 0) for −.
+- Wilson 0 of 71: upper bound 0.0513. The paired interval excludes 0 for 30 of 71 against 0.
+
+### JOB: the job from its entry point, tiny model, CPU (17 checks)
+
+The tiny world:
+- a random Olmo 3 with 4 layers, hidden 64 and MLP width 96, at four planted checkpoints (T_12–T_15);
+- a 64-window corpus of 128 tokens per window with the real tokenizer;
+- 40 grid poles;
+- banks written by `neurons_harvest.run` itself (topk/, stats/, poles/exemplar_a.npz, T_15's positions for the
+  earlier points);
+- 40 synthetic births with k ∈ {13, 14, 15} and 32 twins;
+- a local stand-in hub.
+
+`m2_score.main` ran in a child process with a planted registry.
+- It exited 0 with `M2_JOB_OK`, `complete` true, nothing parked.
+- All 25 gates passed and all 25 registered failing inputs failed.
+- **K0**: 10 poles, exact share 1.000, median 0. Its failing input, T_14's values, has median 0.465. G-EX, G-TOPK and
+  I-ID were also bit-identical (exact share 1.000) although the windows ran in batches the harvest never formed.
+- G-TOPK compared 1,595, 873, 657 and 343 banked top-50 entries at the four points.
+- **I-ID**: 0 carrier flips. Its failing input (T_14's birth-role activations) has median 0.984.
+- `metrics.json` carries no rank and no hit. There is one record per planned (unit, role), 184 in all, each in its
+  unit's half.
+- The construction control at T_15: every carrier is in the top 10 under A, with ranks 1, 2 and 3. A rank above 1 is a
+  tie with a pole holding the same positions: the top-10 place is not rank 1 by construction. Under B the carriers are
+  in the top 10 at 1.0. The opposite pole stays out.
+- The activations are banked per (unit, role). The raw-example files hold the selected ids with top-10 lists and
+  decoded contexts.
+- A record recomputes exactly from the banked activations plus the grid arrays. That is the path the independent
+  reader will take.
+
+### FAIL: each instance gate on a planted input (10 checks)
+
+Each run below is a child process that exited non-zero with the gate named in its last error line.
+- G_SAME: transformers registered as 0.0.0.
+- INPUTS: a zero births sha256.
+- G_CORPUS: a wrong tokens sha256.
+- t15_G_REV: a wrong revision.
+- t15_G_CFG: width 97 in the registered config.
+- K0: T_14's exemplar file in T_15's place (median 0.465).
+- t14_G_EX: T_13's file in T_14's place (median 0.789). K0 passed first in this run.
+- K0: every exemplar position shifted by +1 (median 0.881).
+
+The stop rule, given a 0.6 s budget, parked T_14, T_13 and T_12 after T_15. The job still ended with `complete` true,
+and the parked births have no pre record, so they are not usable.
+
+### VERDICT: freeze and verdict (19 checks)
+
+On planted records of the real half sizes (82 and 71):
+- the satisfying case gives `H_A SUPPORTED; H_B SUPPORTED; H_AB LOSES; H_sel_B ABOVE_SELECTION`;
+- the bar is the largest of chance and the two floors;
+- A never hitting gives H_A REFUTED;
+- A drawn like B gives TIES (interval [−0.18, +0.13]); A above B gives BEATS;
+- twins drawn like the carriers give AT_SELECTION ([−0.23, +0.07]); twins above them give BELOW_SELECTION;
+- half the twins missing gives NOT_RUN;
+- matched poles hitting at 0.6 give REFUTED at a bar of 0.707;
+- pre-role hits at 0.9 against birth-role hits at 0.2 give "DOES NOT COUNT until inspected".
+
+Refusals and does-not-count branches:
+- A construction control at 0.5 makes freeze refuse.
+- A construction control failing on the test half gives DOES NOT COUNT, and so does its failing input passing.
+- A failed I-ID gives DOES NOT COUNT: gates.
+- A failing input that passed makes freeze refuse.
+- 30 test births give DOES NOT COUNT: missing.
+- A freeze record file changed after the freeze makes the verdict refuse.
+
+The room check reaches SUPPORTED, REFUTED, BEATS, LOSES and TIES at n = 71. Finally, freeze and verdict ran on the tiny
+job's own records, with N_MIN lowered to 5 for that world only.
+
+### PROJECT (1 check)
+
+The launch costs 1.72 GPU-h at the lowest banked rates (3,215 tokens per second, 143 MB/s) and 1.56 at the measured
+T_15 rates (`studies/next/m2/projection.json`, 4,551 window forwards over 11 points). Both are within 0.9 of the job's
+150-minute budget.
+
+## The ten raw examples, zero-GPU part
+
+Written to `studies/next/m2/samples/raw_examples_zero_gpu.md` (and `.json`) from the laptop banks, freeze half only.
+- In all ten births the carrier at T_(k−1) is below its own threshold. Its median-to-q999 ratio runs from 0.07 to 0.96,
+  and seven of ten sit in the [0.99, 0.999) percentile bracket.
+- The five births with A_own = 0 are scored wrong under A for certain: rank 22,016.
+- The five with A_own ≥ 1 rank first among their layer's 20 grid poles. Their rank among 22,016 is PENDING, because it
+  needs S3 topk.
+- The carriers' own top-5 contexts at T_(k−1) do not show the job.
+- Each of the three matched grid poles per birth has A = 0 on the exemplars and reads as its own token family.
+- In 7 of 9 births with a twin, the twin's ratio at T_(k−1) is higher than the carrier's.
+
+The top-10 lists under A and B need the job. It writes them for the same ten births to `m2/samples/raw_examples_freeze.jsonl`.
+
+## Spec issues (gaps in the brief, the plan and the critic; resolved in `M2_SPEC.md` as stated)
+
+1. **"At the birth point itself the carrier ranks in the top 10 by construction"** (J9 card, brief). It does not. At T_k
+   the carrier's median reaches its own q999, which says nothing about the other 22,015 poles. Even at T_15, where E_c
+   is the carrier's own top-50, ties with poles holding the same positions push it to rank 2 or 3 (tiny world). M2
+   therefore measures the birth-point value as the ceiling and puts the construction gate (≥ 0.90) at T_15.
+2. **Three of the four candidate scores do not depend on the job.** Under a uniform pole draw they cannot beat chance
+   by more than a few births (`M2_SPEC.md` §2.3). A is the only job-specific candidate.
+3. **The reference needs GPU.** "The pole's own current percentile" on the job's contexts needs every pole's activation
+   at E_c, which the banks hold only for the 640 grid poles at their own positions. So the measurement is not zero-GPU,
+   though A alone is.
+4. **Chance at 22,016 poles leaves the existence labels almost no way to fail.** One hit in 71 clears it. The spec says
+   so and reads magnitude from the absolute precision and the two paired contrasts.
+5. **Counts across documents.** The critic's M2 says 148 jobs and 11,008 poles per layer. The unit here is 153 (R1t over
+   all 2,428 clusters; 150 under R1 on the 1,238 late_primary clusters) and 22,016 poles (both signs). The brief's
+   chance level per sign, 0.00091, is reported beside 10/22,016 = 0.00045.
+6. **The selection of E_c from the carrier's own future top-50** was not named as a confound in the plan or the critic's
+   M2. M2 adds the pseudo-birth twins (§3.3) to bound it.
+
+## Not verified here, said plainly
+
+- No GPU number exists yet. The K0 bit-identity on an L40S, the forward rate, the download rate on this lane and the
+  stop rule's behaviour at real scale are measured by the launch itself.
+- The tiny world checks the code path, the position mapping and every gate. It is not a test of the science: its births
+  are synthetic.
+- The prior for B (wdd e587) comes from one repository page, read for those numbers only. Stecher et al. (2605.18789)
+  was not read in full.
+- The D1 parent-test numbers (A = 0.812, a_ctrl 0.924) are quoted from `studies/already-clean/results/RESULTS.md`, whose
+  source `metrics.json` is on S3 and was not re-read.
+- The windows per point and the cost estimates assume the harvest's banked tokens-per-second rate. That rate includes
+  bookkeeping this job does not do.
+
+## Files created
+
+| file | what |
+|---|---|
+| `studies/next/07_PICKS/M2_SPEC.md` | the pre-registration |
+| `studies/next/07_PICKS/M2_OFFLINE_GATE.md` | this record |
+| `infra/pg/m2.py` | births, plan, scores, ranks, floors, labels, freeze, verdict, projection; CLI |
+| `infra/pg/m2_examples.py` | the example selection and the zero-GPU raw examples |
+| `infra/aws_pg/jobs/m2_score.py` | the job |
+| `infra/aws_pg/jobs/m2_dryrun.py` | the offline gate |
+| `infra/aws_pg/steps/next_m2_score-01.json` | the step list of L1 |
+| `studies/next/m2/births.json` | the 153 births, the split, the twins, the example selection, the freeze-half look |
+| `studies/next/m2/projection.json` | GPU-hours per point |
+| `studies/next/m2/samples/raw_examples_zero_gpu.{md,json}` | the ten raw examples, zero-GPU part |
+| `studies/next/m2/offline_gate/{dryrun.log, dryrun_summary.json, device_check_t14_1b_vs_1c.json, hf/}` | the gate's log and inputs |
