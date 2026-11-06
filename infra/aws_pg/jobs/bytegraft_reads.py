@@ -6,6 +6,8 @@ run's 3 calls, and nothing item-level goes to an editor.
     --mode value --pairs <json>  §8: the chain's value, each chained run's gain over its start against a fresh P0 run's
     --mode rescore               §5.4: S, F, the best and the top 3 challengers on `check`, then η and promotion
     --mode closing --caps a,b    §5.5: the top 3 per class at each cap on the last `check`, then `shortlist.json`
+    --mode references --top 5    §3.5: the top entries per family: shuffled twin, random-mask fit, dose line on `dev`
+    --mode mount                 §9.2: the round's bank mount, searched for every drawn `check` word
     --mode deep --entry <id>     §6: `deep/<id>/`, next-byte distributions, hidden states, both parses
     --mode budget                §8: class N seconds, from the board, with no model
 
@@ -26,6 +28,7 @@ from infra.aws_pg.jobs import bytegraft_bank as J
 from infra.aws_pg.jobs.bytegraft_bank import Cand
 from infra.pg import bytegraft_arms as A
 from infra.pg import bytegraft_board as W
+from infra.pg import bytegraft_items as I
 from infra.pg import bytegraft_lib as lib
 from infra.pg import bytegraft_models as M
 from infra.pg import bytegraft_routes as R
@@ -35,6 +38,7 @@ CHALLENGERS = 3
 PER_CLASS = 3
 CLASSES = ("L", "N", "R")
 DEEP_ITEMS = 8
+DOSES = (0.25, 0.5, 0.75)   # §3.5, and α = 0 and 1 are S and the entry
 
 
 def run_folder(job, r: dict) -> pathlib.Path:
@@ -189,6 +193,52 @@ def mode_closing(job, a) -> dict:
     return {"shortlist": out["caps"]}
 
 
+def top_per_family(rows: list, top: int) -> list:
+    families: dict = {}
+    for r in rows:
+        families.setdefault(r["family"], []).append(r)
+    return [r for group in families.values() for r in sorted(group, key=lambda r: (-r["G_check"], r["N"], r["id"]))[:top]]
+
+
+def mode_references(job, a) -> dict:
+    """§3.5 on the top entries of each family: the shuffled twin and a random-mask fit on `check`, and the dose line on `dev`. Reads
+    land in `references.json`, with no new board row. A `lowrank` patch has no mask to redraw, so its random-mask read is empty."""
+    s = base_read(job)
+    rows = [r for r in W.entries(job.root) if not r["reference"] and not r.get("twin") and r["N"] > 0]
+    out = {}
+    for r in top_per_family(rows, a.top):
+        patch = job.patch_of(r["id"])
+        state = M.apply(job.s, patch)
+        folder = job.round_file("references") / r["id"]
+        _, twin = job.read(job.check, M.twin(job.s, state, a.seed, patch), "check", folder / "twin")
+        read = {"G": r["G_check"], "family": r["family"], "twin_G": twin["C"] - s["C_check"], "random_fit_G": None, "dose": {}}
+        support = A.support_of(A.shuffled_start(patch, job.s, a.seed))
+        if support:
+            fitted, _ = A.reset_fit(support, job.fit_cfg())
+            _, random_fit = job.read(job.check, M.apply(job.s, fitted), "check", folder / "random_fit")
+            read["random_fit_G"] = random_fit["C"] - s["C_check"]
+        for alpha in DOSES:
+            read["dose"][alpha] = job.dev_score(M.dose(job.s, state, alpha))
+        out[r["id"]] = read
+        job.write_json("references.json", out)
+    return {"references": len(out)}
+
+
+def mode_mount(job, a) -> dict:
+    """§9.2: builds `mount/R<k>` from the listed artifacts, and a hit on any drawn `check` word raises. Every round's file is read, so
+    a word of a later round cannot reach an editor. The words stay in this process."""
+    words: set = set()
+    for k in range(1, I.ROUNDS + 1):
+        path = job.bank_dir / "scorer" / f"check_r{k}.jsonl"
+        if a.bank_s3 and not path.exists():
+            J.s3("cp", f"{a.bank_s3.rstrip('/')}/scorer/check_r{k}.jsonl", str(path))
+        words |= {x["word_or_sentence"] for x in I.load_set(path)}
+    mount = W.build_mount(job.root, job.round, sorted(words))
+    if a.board_s3:
+        J.s3("sync", str(mount), f"{a.board_s3.rstrip('/')}/mount/R{job.round}/")
+    return {"mount": str(mount)}
+
+
 def mode_deep(job, a) -> dict:
     """§6, on demand: next-byte distributions on `dev`, hidden states on 8 `probe` items at all layers, both parses on `probe`."""
     entry = a.entry
@@ -219,7 +269,8 @@ def mode_deep(job, a) -> dict:
     return {"deep": entry}
 
 
-MODES = {"run": mode_run, "chain": mode_chain, "value": mode_value, "rescore": mode_rescore, "closing": mode_closing, "deep": mode_deep}
+MODES = {"run": mode_run, "chain": mode_chain, "value": mode_value, "rescore": mode_rescore, "closing": mode_closing, "references": mode_references,
+         "mount": mode_mount, "deep": mode_deep}
 
 
 def main() -> None:
@@ -231,6 +282,7 @@ def main() -> None:
     ap.add_argument("--pairs", default=None)
     ap.add_argument("--caps", default=None)
     ap.add_argument("--entry", default=None)
+    ap.add_argument("--top", type=int, default=5, help="entries per family for --mode references")
     a = ap.parse_args()
     if a.mode == "budget":
         print(json.dumps(W.n_seconds(a.board), indent=1))

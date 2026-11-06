@@ -75,7 +75,7 @@ def one_cap(job, cap: int, p0_id: str, kl_line: float) -> dict:
         tools = sorted({*patch.op_tools()})
         grid[lr] = job.bank(Cand(entry, ["P0", DEFAULT_ARM, f"lr:{lr:g}"], tools, f"{'+'.join(tools)}:{DEFAULT_ARM}", patch=patch, cap=max(cap, patch.size()),
                                  parents=[p0_id], record=record, config={"lr": lr}, fields={"arm": DEFAULT_ARM, "cap": cap, "twin": False, "over_cap": False}), reread=True)
-    best_lr = max(grid, key=lambda lr: (grid[lr]["G_dev"], -lr))
+    best_lr = R.best_lr({lr: g["G_dev"] for lr, g in grid.items()})
     cfg = {**cfg, "lr": best_lr}
     rows, skipped = arm_rows(job, p0_id, p0, cap, p0, cfg, False)
     rows[DEFAULT_ARM] = grid[best_lr]

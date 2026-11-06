@@ -358,7 +358,7 @@ def grid_rows(root: pathlib.Path, verdict: dict, caps: list, method: dict, seaso
             ("Y13", "W1 in season 1", verdict["W1"] if season == 1 else None),
             ("Y14", "W1 within three seasons", True if verdict["W1"] else (False if season >= 3 else None)),
             ("Y15", "`SKILL` stamp on the best patch", any(c["stamps"]["SKILL"]["holds"] for c in picks) if picks else None),
-            ("Y16", "H-Net adds on Chinese", None if room is None else room["classes"]["chinese"]["adds"])]
+            ("Y16", "H-Net adds on Chinese", None if room is None else room["S"]["chinese"]["adds"])]
     return [{"id": i, "read": text, "result": "not read" if v is None else ("yes" if v else "no")} for i, text, v in rows]
 
 

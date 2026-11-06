@@ -111,6 +111,11 @@ def stage_b_rungs(s50, ladder: list) -> list:
     return ladder[max(0, i - 1):i + 1]
 
 
+def best_lr(grid: dict) -> float:
+    """Round 2: the LR with the best `dev`. A tie goes to the smaller step."""
+    return max(grid, key=lambda lr: (grid[lr], -lr))
+
+
 def caps_of(cap: int, ladder: list) -> list:
     """W1's two caps: the cap and the cap over 10, which is two rungs down."""
     i = ladder.index(cap)

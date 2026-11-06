@@ -276,6 +276,7 @@ def round1(root: pathlib.Path, bank: pathlib.Path, env: dict, shapes: dict) -> p
     a = json.loads((board / "rounds" / "R1" / "stage_a.json").read_text())
     check("a gap route was read", a["gap"]["route"] in R.GAP_TABLE and a["forced"]["route"]["route"] in R.FORCED_TABLE)
     check("the three numbers of the readout", a["readout"]["verdict"] == "OK" and a["readout"]["identity"] == 0)
+    check("the paired read sits on `check`", abs(a["pair"]["d"] - a["gap"]["gap_f"]) < 1e-9)
     check("F twice is the same read on a fake", a["drift"]["items_equal"] == 1.0)
     check("the fake's skill sits in body and decoder", a["parts"]["body"] > 0 and a["parts"]["decoder"] > 0 and a["parts"]["encoder"] == 0)
     check("the stage's samples are banked", (jobs / "r1a" / "samples" / "R1.F.jsonl").is_file())
@@ -308,6 +309,8 @@ def round2(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, env: dic
     check("round 2 reads every arm", set(first["arms"]) | set(first["skipped"]) == set(A.ARMS), first["skipped"])
     check("each arm has a twin", set(first["twins"]) | set(first["twin_skipped"]) == set(A.ARMS))
     check("the LR grid", len(first["grid"]) == 3 and first["best_lr"] in B.LR_GRID)
+    used = {json.loads((out / "archive" / f"R2.{first['cap']}.{a}" / "entry.json").read_text())["config"]["lr"] for a in ("masked_ce", "masked_kl", "noise", "gain_fit.twin")}
+    check("every arm runs at the best LR", used == {first["best_lr"]}, used)
     check("a winner per cap", all(c["winner"] for c in summary["caps"]))
     check("round 2's table has 9 rows", len(first["table"]) == 9)
     check("gain arms flag a size past the cap", next(r for r in rows if r.get("arm") == "gain_fit" and not r.get("twin"))["over_cap"] is not None)
@@ -425,6 +428,21 @@ def later_rounds(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, en
     now = root / "jobs" / "closing" / "board"
     short = json.loads((now / "shortlist.json").read_text())["caps"][str(c["cap"])]
     check("the shortlist holds the best L, the best N and default_replay", short["L"] and short["N"] and short["default_replay"] == "default_replay", short)
+    run("bytegraft_reads", [*job_args(root, bank, "refs", now), "--mode", "references", "--round", "5", "--top", "1"], env)
+    refs = json.loads((root / "jobs" / "refs" / "board" / "rounds" / "R5" / "references.json").read_text())
+    check("references read one entry per family", len(refs) == len({r["family"] for r in W.entries(now) if not r["reference"] and not r.get("twin") and r["N"] > 0}))
+    check("references read twin, fit and dose", all(set(r["dose"]) == {"0.25", "0.5", "0.75"} and r["twin_G"] is not None for r in refs.values()) and any(r["random_fit_G"] is not None for r in refs.values()))
+    for k in (3, 5):      # a round's rescore writes its η, and this dry run skips those two
+        W.append_jsonl(now / "eta.jsonl", {"round": k, "eta": 2.0})
+    run("bytegraft_reads", [*job_args(root, bank, "mount", now), "--mode", "mount", "--round", "5"], env)
+    mount = root / "jobs" / "mount" / "board" / "mount" / "R5"
+    check("the mount holds the editor's board and no item rows", (mount / "BOARD_editor.md").is_file() and not list(mount.rglob("items_*")))
+    leaky = root / "leaky_board"
+    shutil.copytree(now, leaky)
+    word = I.load_set(bank / "scorer" / "check_r5.jsonl")[0]["word_or_sentence"]
+    (leaky / "lessons.jsonl").write_text(json.dumps({"id": "x", "claim": f"read the word {word}"}) + "\n")
+    done = subprocess.run([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_reads", *job_args(root, bank, "mount2", leaky), "--mode", "mount", "--round", "5"], env=env, capture_output=True, text=True)
+    check("a lesson that quotes a check word stops the mount", done.returncode != 0 and "quotes a check item" in done.stderr)
     run("bytegraft_reads", [*job_args(root, bank, "deep", now), "--mode", "deep", "--round", "5", "--entry", c["start"]], env)
     deep = root / "jobs" / "deep" / "board" / "deep" / c["start"]
     check("deep banks three files", all((deep / f).is_file() for f in ("next_byte.npz", "hidden.npz", "parses.json")))
@@ -450,6 +468,7 @@ def seal(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, env: dict,
     check("the season table reads each row", all(k in text for k in ("beats_search", "broad", "specific", "retained", "generation", "llm_adds", "replays", "size")))
     data = json.loads((out / "seal.json").read_text())
     check("the grid has 16 rows", len(data["grid"]) == 16 and "Y16" in (out / "GRID.md").read_text())
+    check("every read of the grid that has its file is read", not [r["id"] for r in data["grid"] if r["result"] == "not read" and r["id"] != "Y14"], data["grid"])
     check("every stamp is read", set(data["caps"][0]["stamps"]) >= {"SKILL", "HINTED", "TOOLS"} and "METHOD" in data["stamps"] and data["stamps"]["METHOD"]["read"])
     check("the rollback has 2^c rows", len(data["caps"][0]["stamps"]["TOOLS"]["rows"]) == 2 ** len({*M.Patch.read(root / "jobs" / "seal" / "board" / "archive" / data["caps"][0]["picks"]["L"]).op_tools()}))
     check("level and draws of season 1", data["verdict"]["level"] == 0.0125 and data["verdict"]["draws"] == 10_000)
@@ -512,6 +531,7 @@ def test_s50():
     check("caps: S50 and S50/10", R.caps_of(10_000_000, ladder) == [10_000_000, 1_000_000] and R.caps_of(31_600, ladder) == [31_600, 3160])
     check("stage B: the rung below and S50", R.stage_b_rungs(10_000, ladder) == [3160, 10_000])
     check("stage B with no S50: 3.16 × 10⁷ and 10⁸", R.stage_b_rungs(None, ladder) == [31_600_000, 100_000_000])
+    check("the best LR by dev, and the smaller on a tie", R.best_lr({1e-6: 1.0, 1e-5: 3.0, 1e-4: 2.0}) == 1e-5 and R.best_lr({1e-6: 3.0, 1e-5: 3.0}) == 1e-6)
     check("a ladder has 11 rungs from 10³ to 10⁸", J.RUNGS[0] == 1000 and J.RUNGS[-1] == 10 ** 8 and len(J.RUNGS) == 11 and 3160 in J.RUNGS)
 
 
@@ -807,6 +827,31 @@ def neuron_grid(support: dict, shapes: dict) -> bool:
     return support[gate].tolist() == [n * H_SIZE + j for j in range(H_SIZE)] and support[down].tolist() == [r * I_SIZE + n for r in range(H_SIZE)]
 
 
+def test_forced_mask(job):
+    from infra.pg import bytegraft_lib as lib
+    round1 = importlib.import_module("infra.aws_pg.jobs.bytegraft_round1")
+    item = next(x for x in job.dev if x["task"] == "del_char")
+    model = lib._use(job.s)
+    ids = Z.prompt_ids(job.tok, item["context"]) + [b + Z.OFFSET for b in item["gold"].encode("utf-8")] + [Z.NEWLINE_ID]
+    original = Z.predictor_mask
+    first_only = torch.zeros((1, len(ids)), dtype=torch.bool)      # the fake's own predictor marks nearly every byte
+    first_only[0, 0] = True
+    Z.predictor_mask = lambda m, x: first_only
+    plain = first_only[0].tolist()
+    forced = round1.forced_mask(model, job.tok, item)
+    Z.predictor_mask = original
+    inside, want = False, []
+    for i, x in enumerate(ids):
+        inside = (not inside) if x == round1.QUOTE_ID else inside
+        want.append(plain[i] or (inside and x != round1.QUOTE_ID))
+    check("the forced parse covers each byte inside quotes", forced == want and sum(forced) > sum(plain))
+    text = bytes(i - Z.OFFSET for i in ids[1:-1])
+    last = text.rindex(b'Answer: "') + len(b'Answer: "') + 1
+    check("the forced parse covers the answer", all(forced[last:len(ids) - 1]))
+    text = item["context"] + item["gold"]
+    check("a read takes the mask", Z.joint(model, job.tok, text, forced) != Z.joint(model, job.tok, text, plain))
+
+
 def test_parse(job):
     from infra.pg import bytegraft_lib as lib
     lib._use(job.f)
@@ -1018,6 +1063,16 @@ def layer_count(shapes: dict) -> int:
     return A.layer_count(shapes)
 
 
+def test_in_fit(job):
+    doc = json.loads((job.bank_dir / "d_c.jsonl").read_text().splitlines()[0])
+    word = next(x for x in __import__("re").findall(r'" (.*?) "', doc["text"]) if " " not in x)
+    rows = [{"unit": word}, {"unit": "zzz"}, {"unit": 7}]
+    job.flag_in_fit(rows, {doc["id"]})
+    check("`in_fit` reads the words of the lineage's fit documents", [r["in_fit"] for r in rows] == [1, 0, 0])
+    job.flag_in_fit(rows, set())
+    check("`in_fit` with no fit reads 0", [r["in_fit"] for r in rows] == [0, 0, 0])
+
+
 def test_prune_blocks(job):
     from infra.pg import bytegraft_lib as lib
     big = DC.sparse_patch("model.layers.0.mlp.gate_proj.weight", list(range(10)), [0.0] * 10)
@@ -1135,7 +1190,7 @@ def main():
         test()
     test_shared(root)
     job = unit_job(root, bank)
-    for test in (test_selectors, test_parse, test_decode_both, test_fits, test_arms, test_prune_blocks):
+    for test in (test_selectors, test_forced_mask, test_parse, test_decode_both, test_fits, test_arms, test_in_fit, test_prune_blocks):
         test(job)
     if a.only == "unit":
         print("checks:", COUNT["checks"], "work", root)
@@ -1147,8 +1202,10 @@ def main():
     board = round2(root, bank, board, env, shapes)
     runs = continuations(root, bank, board, env, shapes)
     board = later_rounds(root, bank, board, env, runs)
-    seal(root, bank, board, env, shapes)
     hnet_job(root, bank, env)
+    (board / "rounds" / "R1").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(root / "jobs" / "hnet" / "hnetroom.json", board / "rounds" / "R1" / "hnetroom.json")
+    seal(root, bank, board, env, shapes)
     season(root, env)
     print("checks:", COUNT["checks"], "work", root)
     print("BYTEGRAFT_DRYRUN_ARMS_OK")
