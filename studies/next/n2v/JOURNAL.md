@@ -20,3 +20,10 @@ State and launch commands: `studies/next/n2v/STATE.md`.
   budget).
 - 2026-11-07T16:06:06Z Freeze 1a tagged `n2v-freeze-1a` on `cd628c8a8` (tag object `baa19e63f`).
 - 2026-11-07T16:06:49Z score-01 launched on `n2v-freeze-1a` (`i-03754787362f997e8`, g6e.2xlarge, first try). Operations: `infra/aws_pg/operations/2026-11-07_next_n2v.md`.
+- 2026-11-07T16:44:52Z score-01 stopped at `t14_G_CAUSAL` (STATUS `exit=1`, job elapsed 2,148.9 s). 428 of 963 changed
+  rows (zero, fd, probe) equal their unit window's clean row bitwise before i0; 535 differ somewhere before i0. The
+  failing input failed as registered: 2 zero rows equal through i0. Passed before it: G_SAME, INPUTS, G_CORPUS,
+  t14_G_REV, t14_G_CFG, K_A (40 of 40 pairs exact), t14_G_FP32. Forward mode was not reached. No freeze or test record
+  was written. G-CAUSAL is a stop gate (spec §3.2, §6), so score-01 does not count and nothing is unblinded. The job
+  records only the count, not which rows differ or by how much, so the cause is not identified. The next attempt is the
+  coordinator's decision. Diagnostics: `studies/next/n2v/diag/score-01/`.

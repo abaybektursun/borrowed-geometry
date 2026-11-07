@@ -13,7 +13,9 @@ Spec: `studies/next/07_PICKS/N2V_SPEC.md`. Offline gate: `studies/next/07_PICKS/
   rows and 3,948 forward-mode rows; hard kill 763 min (1.3 × 9.78 h); the job's stop rule parks at 0.9 × 700 min.
 - Inputs: `results/next_n2v/inputs/{units.json, n12_freeze.jsonl, n12_test.jsonl}` uploaded 2026-11-07T15:30Z and
   read back: 3 of 3 sha256 equal to `n2v_score.UNITS_SHA` and `N12_SHA`. `results/next_n2v/score-01/` holds nothing.
-- Launch ordered by the coordinator on 2026-11-07 under the capacity rule below.
+- score-01 (`i-03754787362f997e8`, launched 16:06:49Z on `n2v-freeze-1a`) stopped at `t14_G_CAUSAL`, STATUS `exit=1`
+  at 16:44:52Z: 428 of 963 changed rows equal the clean row bitwise before i0. The attempt does not count. Nothing is
+  unblinded. The next step is the coordinator's decision (see the handoff below).
 
 ## The launch, exactly (run from `/Users/abaybektursun/projects/interp_research-bio2` on tag `n2v-freeze-1` or a later
 ## commit whose `git diff n2v-freeze-1 -- infra/` is empty)
@@ -59,3 +61,99 @@ The first values to read: `gates.G_SAME`, `gates.INPUTS`, `gates.G_CORPUS`, `gat
 
 After `STATUS`: spec §7 steps 3–5 (freeze half first; `n2v freeze`; tag `n2v-freeze-2`; then the test half and the
 verdict once).
+
+## Handoff 2026-11-07
+
+Written 2026-11-07T17:58Z before a terminal restart. The session that wrote it cannot be resumed. `SP` is the old
+scratchpad, which stays on disk:
+`SP=/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/5fa97882-3e2c-4d6c-9dab-49b9a1604fdb/scratchpad`.
+
+### score-01 (ended: stopped at t14_G_CAUSAL)
+
+| field | value |
+|---|---|
+| instance | `i-03754787362f997e8`, g6e.2xlarge (1× L40S), us-east-1d, `ami-0cee78ee4b1c24614`, on-demand, $2.24 per hour; `LaunchTime` 2026-11-07T16:06:49Z, first try |
+| prefix | `s3://pg-lineage-769063704696/results/next_n2v/score-01/`; outputs under `out/score/n2v/` |
+| code | tag `n2v-freeze-1a` (tag object `baa19e63f`) on `cd628c8a8`; manifest `--parts core,fd,jvp --budget-min 700` |
+| hard kill | `pg run --budget-min 763`; reaper deadline 2026-11-08T04:59:49Z. It did not fire: the job stopped itself. `pg audit` at 17:55:35Z lists `pg-reap-i-03754787362f997e8` as an orphan reaper (schedule for a terminated instance) |
+| end | job start 16:08:39Z (`started_utc`); last `updated_utc` 16:44:28Z, elapsed 2,148.9 s; `STATUS` = `exit=1` (S3 time 16:44:52Z); EC2 `shutting-down` at the 16:46:12Z poll; the instance was no longer listed at 17:53Z |
+| progress | T_14 only. Download 935.4 s at 15.6 MB/s (14.6 GB); `fixed_s` 1,001.6; 1,070 plain rows in 1,089.3 s (`plain_s`); forward-mode rows not reached |
+| gates passed | `G_SAME` (torch 2.12.0+cu130, transformers 5.9.0, L40S), `INPUTS`, `G_CORPUS`, `t14_G_REV`, `t14_G_CFG`, `K_A` (40 of 40 pairs exact, max abs diff 0.0), `t14_G_FP32` (parameters float32; failing input bfloat16 fails) |
+| gate failed | `t14_G_CAUSAL`: `n_rows` 963, `n_bitwise_before_i0` 428. The failing input failed as registered: 2 of the zero rows equal the clean row through i0 |
+| not measured | `points.14.jvp_max_mem_gb` (forward mode not reached); `measured` null; `complete` false; no `n2v_freeze.jsonl`, `n2v_test.jsonl` or samples written |
+| stop | `m2_score.Run.gate` asserts `pass`, `AssertionError: t14_G_CAUSAL failed`; `[pipeline] ABORT — step score failed rc=1` |
+| diagnostics | `studies/next/n2v/diag/score-01/` (metrics.json, pipeline_status.json, heartbeat.jsonl, dmon.log, STATUS) |
+| instance-hours, cost | at most 0.66 h (16:06:49Z to the 16:46:12Z poll that saw `shutting-down`), at most $1.47; 0.66 GPU-h |
+
+What the spec says: G-CAUSAL is a stop gate (§3.2, §6; §0 assumption 4: "a row's loss does not depend on its batch
+companions (same shape, same kernel)", prior 0.9). The dry run passed it in the tiny world on CPU. On the L40S in fp32,
+535 of 963 changed rows (zero, fd and probe) differ from their unit window's clean row somewhere before i0.
+
+What is not known: the job banks only the count. It does not record which rows differ, by how much, or in which batch
+they sat. The candidate causes are untested and none is preferred:
+- the clean row and its changed rows sat in batches of different shape, so cuBLAS or SDPA chose a different kernel;
+- a kernel splits its reduction depending on the companions;
+- TF32 or another matmul precision setting is on.
+
+Telling them apart needs per-row max |ℓ_changed(j) − ℓ_clean(j)| over j < i0, plus each row's batch index and batch
+size. That is a code change (a freeze 1b) and a fresh prefix (`score-02`). Both are the coordinator's decision. Nothing
+is relaunched without it.
+
+### The watch (for the next attempt, `score-NN`)
+
+The old watch `$SP/bio2/n2vl/poll.sh <instance-id>` has the prefix `score-01` written into it. Copy it and change `B`
+for a new attempt. It polls every 120 s, logs `poll.log` and `events.log` and saves each new gate to `gates/`. One poll
+by hand (never `job.log`):
+
+```
+B=s3://pg-lineage-769063704696/results/next_n2v/score-NN
+aws s3 cp $B/out/score/n2v/metrics.json - --profile fuelos --region us-east-1 | python3 -c "import json,sys; m=json.load(sys.stdin); g=m['gates']; print(m['phase'], m['elapsed_s'], len(g), [k for k,v in g.items() if not v['pass'] or v.get('failing_input',{}).get('pass')], m.get('parked'), m['complete'], m.get('measured'), m['updated_utc'])"
+aws s3 cp $B/out/pipeline_status.json - --profile fuelos --region us-east-1
+aws s3 cp $B/STATUS - --profile fuelos --region us-east-1
+aws ec2 describe-instances --instance-ids <instance-id> --profile fuelos --region us-east-1 --query 'Reservations[].Instances[].State.Name' --output text
+```
+
+Gates to read, in this order:
+1. `gates.G_SAME`, `gates.INPUTS`, `gates.G_CORPUS`, `gates.K_A` (40 pairs within 1e-6 nats).
+2. `gates.t14_G_FP32` (parameter dtypes float32).
+3. `gates.t14_G_CAUSAL` (every changed row bitwise equal to the clean row before i0; the failing input must differ).
+4. `points.14.jvp_max_mem_gb` (forward-mode memory at T_14 on the 48 GB L40S).
+5. `measured` (seconds per plain row; 1.18 center, 1.40 high) and `projection`.
+6. Then each later point's gates and `parked`.
+
+### Unblinding order (spec §7 steps 3–5), as it will be run
+
+Step 3 runs only after STATUS `exit=0`, `complete` true, every gate passing and no failing input passing. Commands run
+from the worktree root, with `<attempt>` being the attempt's name:
+
+```
+B=s3://pg-lineage-769063704696/results/next_n2v/<attempt>/out/score/n2v
+D=studies/next/n2v/banks/<attempt>/n2v
+mkdir -p $D/samples
+aws s3 cp $B/metrics.json $D/metrics.json --profile fuelos --region us-east-1
+aws s3 cp $B/n2v_freeze.jsonl $D/n2v_freeze.jsonl --profile fuelos --region us-east-1
+aws s3 cp $B/samples/raw_examples_freeze.jsonl $D/samples/raw_examples_freeze.jsonl --profile fuelos --region us-east-1
+```
+
+- Open the freeze examples and answer in `studies/next/n2v/JOURNAL.md`:
+  1. The decoded exemplars are N12's.
+  2. The rows' losses before i0 equal the clean row's.
+  3. The carrier's five largest per-position changes sit at or after the zeroed indices.
+  4. The probe is at the fp32 floor.
+  5. Give one pair with |ΔL − pred| small and one with it large, with their tokens.
+- Freeze 2: `PYTHONPATH=. $SP/m1_venv/bin/python -m infra.pg.n2v freeze --bank studies/next/n2v/banks/<attempt> --out studies/next/n2v/thresholds.json`.
+- Commit by name, with a subject that names no label. Tag `git tag -a n2v-freeze-2 -m "N2V freeze 2: thresholds from <attempt>'s freeze half"`.
+  Record the tag object, commit and UTC in a following commit.
+
+Step 4: pull `n2v_test.jsonl` and `samples/raw_examples_test.jsonl` into `$D`, then run the verdict once:
+
+```
+PYTHONPATH=. $SP/m1_venv/bin/python -m infra.pg.n2v verdict --bank studies/next/n2v/banks/<attempt> --thresholds studies/next/n2v/thresholds.json --out studies/next/n2v/verdict_n2v.json
+```
+
+The verdict refuses if the sha256 of the freeze records changed. It reads the gates through `m2.gates_ok`.
+
+Step 5: a fresh Opus reader (`model: "opus"`; at most two agents at once) works in a worktree made from the
+`n2v-freeze-2` commit. It recomputes every pair's ΔL from `losses/tNN.npz`, the four validations and G-ROOM with its
+own code, and on branch A it reruns the re-reading. The head's read is the different-model read. The result document
+comes after.
