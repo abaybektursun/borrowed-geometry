@@ -63,7 +63,8 @@ These are binding on the spec, the editor prompt, notes and reports.
 | season build | passes with the throwaway seed `/pg-lineage/bytegraft/season-seed-smoke`. Pool 25,795 words, 292,517 sentences. OLMES documents: CUTE 14,000, ARC 3,548, MMLU 14,042, HellaSwag 10,042, Lambada 5,153 | `results/bytegraft/smoke/season_build/7`, bank `results/bytegraft/bank/smoke_7/season_1/` |
 | miniature bank | 8 items per task cut from `smoke_7`, for rehearsals | `results/bytegraft/bank/mini_7/season_1/`, sealed `s3://pg-bytegraft-sealed-769063704696/mini_7/season_1/` |
 | rehearsal | round 1 stage A on real models, 47 board entries, killed twice by the time budget while healthy | `results/bytegraft/smoke/rehearsal_1/` |
-| dry runs | core 397 checks, harness 29 scenarios, arms 1,277 checks, all pass on `635bc3a3f` | §9 |
+| dry runs | core 411 checks, harness 29 scenarios, arms 1,313 checks, all pass on `4549da086`; look2 twin and fits parts on the fake core | §9 |
+| the lease | `sleep` ended 20 min after its last progress, `compute` ran 25 min past a 10-min budget to `exit=0`, `killloop` ended at its last lease 17.8 min after the kill | `results/bytegraft/lease/1/`, `JOURNAL.md` 2026-11-07 |
 
 ## 5. Measured numbers
 
@@ -86,6 +87,7 @@ Lesson already in the spec: the gain is mostly a text-editing skill. The editor'
 ## 6. What has not happened
 
 - No freeze tag exists. `bytegraft-freeze-1` comes after the look reads.
+- Step 1 is done (`4549da086`). The look2 twin job waits on G capacity (`scripts/launch_look2.sh 1 twin`); then `fits` with the scorer G-TWIN chose, then R1 (`scripts/launch_r1.sh`), then step 2's rehearsal.
 - The real season seed `/pg-lineage/bytegraft/season-seed` has never been read. No `bank/season_1/`, no season-1 `check`, no season-1 `sealed`.
 - L4, L5 and L6 have no job yet. `bytegraft_look.py` runs L1 to L3, R5 and R10 only.
 - The default fit has not been timed end to end. 1,560 s is computed from the rate table.
@@ -96,6 +98,8 @@ Lesson already in the spec: the gain is mostly a text-editing skill. The editor'
 **v2.5, 2026-11-07.** `review_2026-11-07_lenses.md` and `SPEC.md` v2.5 (§1.1 C19 to C25) revise the order below. Step 1 stands, with one correction: network counters alone are not progress, since the streamer's own uploads move them every 30 s (`review` F10). Step 2 stands. Step 3 becomes: the look job L4 to L8 with G-TWIN, the control run R1 as the scout, freeze 1, the season build, the neuron map, stage A with the layer map and slice Keep, reader run R-A, stage B, R-B, the tag `bytegraft-nonllm-1`, round 3 editors on one instance with round 2 on another, R-3, the interim W0 read, then rounds 4 and 5.
 
 ### Step 1. The renewal lease: no fixed budget, health checks at intervals
+
+**Done 2026-11-07, commit `4549da086`, tested (`JOURNAL.md`).** `pg run` arms the reaper at launch + 25 min and `run_job.sh` renews it to now + 20 min every 5 min on progress; `--no-lease` keeps the old deadline. The text below is the plan as written before the build.
 
 Today every job has a fixed limit, in four places:
 
@@ -171,12 +175,15 @@ bash studies/bytegraft/scripts/rehearse.sh <a log folder outside the repo> r1a_5
 
 ## 9. Laptop dry runs
 
-The session's local test venv lived in a temporary folder and is gone. Recreate one with Python 3.12 or later and `torch safetensors anthropic sacremoses zstandard numpy pandas pyarrow datasets scipy sentence-splitter`, then from the worktree:
+The session's local test venv lived in a temporary folder and is gone. Recreate one with Python 3.13 (`/opt/homebrew/bin/python3.13 -m venv <dir>`; torch has no 3.14 wheel yet) and `torch safetensors anthropic sacremoses zstandard numpy pandas pyarrow datasets scipy sentence-splitter`, then from the worktree:
 
 ```bash
-PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_core --out <dir>      # BYTEGRAFT_DRYRUN_CORE_OK, 397 checks
-PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_harness               # BYTEGRAFT_DRYRUN_HARNESS_OK
-PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_arms --work <dir>     # BYTEGRAFT_DRYRUN_ARMS_OK, 1,277 checks
+PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_core --out <dir>      # BYTEGRAFT_DRYRUN_CORE_OK, 411 checks
+PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_harness               # BYTEGRAFT_DRYRUN_HARNESS_OK, 29 scenarios
+PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_arms --work <dir>     # BYTEGRAFT_DRYRUN_ARMS_OK, 1,313 checks
+# look2's offline gate, on the arms dry run's bank (copy <dir>/bank aside first; the fake core reads BG_FAKE_BANK):
+BG_FAKE_BANK=<bank> PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_look2 --part twin --core infra.aws_pg.jobs.bytegraft_dryrun_arms:fake_core --bank <bank> --out <o> --work <w> --per-task 2
+BG_FAKE_BANK=<bank> PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_look2 --part fits --core infra.aws_pg.jobs.bytegraft_dryrun_arms:fake_core --bank <bank> --out <o> --work <w> --per-task 2 --tokens-scale 1e-4
 ```
 
 ## 10. For the user
