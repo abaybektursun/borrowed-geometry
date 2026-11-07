@@ -91,3 +91,7 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n1.md`.
 - 2026-11-07T19:53Z `stats.npz` stays on S3 (`results/next_n1/weights-03/out/weights/n1/stats.npz`, 342,541,143 B):
   sha256 `36b5ce46e801b627a02ab3e7252dba21f228c6e720965d7e7b1c115474937a33`, hashed from an S3 stream without saving or
   opening the file. Step 5's reader checks it before reading.
+- 2026-11-07T20:53Z Step 5 merged: branch `n1read` (from tag `n1-freeze-2`) merged into `bio2` as `6f22dac0a`
+  (`git merge --no-ff n1read`). The reader (`READ_n1.md`, `read_n1/`): the label stands; its recount from `stats.npz`
+  reproduces every record to 2.5e-14; the input-side upper bound is −0.045 to −0.062 under seven interval methods; the
+  margin is two births (removing the two most negative reads AT, −0.302 [−0.649, +0.041]). The head's read: `READ_head.md`.
