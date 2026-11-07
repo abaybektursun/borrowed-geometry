@@ -32,7 +32,7 @@ arrays), N12's and M2's banked records, N6's banked column norms (branch `n6`, g
 | freeze 1 | after the head's review: tag `n1-freeze-1` on the commit holding this spec, `infra/pg/n1.py`, `infra/aws_pg/jobs/n1_weights.py`, `infra/aws_pg/jobs/n1_dryrun.py`, `infra/aws_pg/steps/next_n1_weights-01.json`, `studies/next/n1/{units.json, kb_bank.json, inputs/n6_colnorms_t15.npy}`, `studies/next/n1/onsets/onsets.py`, `studies/next/n1/offline_gate/gate_sides.py`, `studies/next/n1/samples/raw_examples.py` |
 | freeze 1a | A1 (§14, 2026-11-07): the raw-examples writer reads the example births from the job's registry (`n1.EXAMPLES`), not from `units.json`; weights-01 DOES NOT COUNT (it stopped at its last step with `KeyError: 'examples'`); dry run `N1_DRYRUN_OK`, 46 checks, 0 failed (`studies/next/n1/offline_gate/dryrun_a1.log`); tag `n1-freeze-1a`; the launch is `weights-02` (`infra/aws_pg/steps/next_n1_weights-02.json`). No rule changed |
 | freeze 1b | A2 (§14, 2026-11-07): the job budget 120 → 300 min and the hard kill 134 → 320 min (HF downloads at 24–36 MB/s); weights-02 killed after T_2, DOES NOT COUNT; tag `n1-freeze-1b`; the launch is `weights-03` (`infra/aws_pg/steps/next_n1_weights-03.json`). No code or rule changed |
-| freeze 2 | `studies/next/n1/thresholds.json` from the freeze half only (`n1 freeze`), tag `n1-freeze-2` |
+| freeze 2 | `studies/next/n1/thresholds.json` from the freeze half only (`n1 freeze`, sha256 `fad4fe71…`, 2026-11-07T19:34:22Z, weights-03); **Tagged** `n1-freeze-2` (annotated, tag object `88517fc7d`) on commit `6709f754e`, 2026-11-07T19:34:42Z. The verdict ran once at 19:35:10Z (`studies/next/n1/verdict_n1.json`) |
 | parents | `studies/next/09_PLAN.md` §3 card J12 ("N1 first locates onsets inside their brackets"); `studies/next/06_CRITIC.md` N1 and Part 6; `studies/next/03_IDEAS.md` N1; `studies/next/05_SCORING.md` N1 row ("ours must use both definitions"); `studies/next/n12/READ_head.md` (the decision table: "the weight change behind the rise is the next object (N1, with the onsets located first)"); `studies/already-clean/SPEC_D1.md` §2.4 (births); `studies/next/12_SHAPING_NOTE.md` §4 items 3–6 |
 | method | repo `CLAUDE.md`; the `research-spec` skill; N12's spec format; M2 A5 (both sides of every gate on the banks) |
 
@@ -517,18 +517,20 @@ What they show:
 
 ## 12. Prediction grid (filled at unblinding, whatever the result)
 
+Filled 2026-11-07 from `studies/next/n1/verdict_n1.json` (labels, test values) and `banks/weights-03/n1/metrics.json` (gates, K-B, PC, I-ID).
+
 | item | rule or prior | observed | verdict |
 |---|---|---|---|
-| G-REV, G-SHAPE at 16 checkpoints | (0.97) | | |
-| K-B at 11 points (reported) | ≤ 1.3e-4 (0.95) | | |
-| PC at 14 brackets | ≥ 0.9 (0.97) | | |
-| I-ID | bitwise | | |
-| sel_in (test) | ROWS_FIRST 0.25 | | |
-| sel_out (test) | COLUMN_FIRST 0.1 | | |
-| hypothesis | NEITHER 0.45 | | |
-| floors | reported | | |
-| real − pb, gate and up alone, e_k, profiles | reported | | |
-| instance-h | 0.82–1.71; kill 134 min | | |
+| G-REV, G-SHAPE at 16 checkpoints | (0.97) | 16 of 16 and 16 of 16 pass; failing inputs fail (`metrics.json`) | as predicted |
+| K-B at 11 points (reported) | ≤ 1.3e-4 (0.95) | 11 of 11 pass; largest max_rel 1.49e-07 (t15, 352,464 columns); failing input 0.0618–0.793 (`metrics.json` → `reports`) | as predicted |
+| PC at 14 brackets | ≥ 0.9 (0.97) | 14 of 14 pass; planted share 1.00 at every bracket; size-0 share 0.038–0.068 | as predicted |
+| I-ID | bitwise | norms bitwise True, self-change 0 True; failing input fails | as predicted |
+| sel_in (test) | ROWS_FIRST 0.25 | BELOW_SELECTION: real − dt -0.432 [-0.817, -0.059], 67 pairs | H_rows refuted; a BELOW label (prior 0.1 for either side) |
+| sel_out (test) | COLUMN_FIRST 0.1 | AT_SELECTION: real − dt -0.258 [-0.654, 0.130], 67 pairs | H_col refuted |
+| hypothesis | NEITHER 0.45 | `NEITHER: in BELOW_SELECTION (NOT_ABOVE_FLOOR), out AT_SELECTION (NOT_ABOVE_FLOOR)` | NEITHER, but not H_0: H_sel is refuted by the input side's BELOW |
+| floors | reported | in: real -0.297 [-0.550, -0.059] against the bar -0.053 → NOT_ABOVE_FLOOR; out: real -0.039 [-0.276, 0.202] against 0.147 → NOT_ABOVE_FLOOR; ceilings in 2.402, out 2.026 | reported |
+| real − pb, gate and up alone, e_k, profiles | reported | real − pb in -0.500 [-0.839, -0.180], out -0.209 [-0.509, 0.086]; real − dt gate -0.387 [-0.721, -0.056], up -0.374 [-0.761, -0.001]; e_k real − dt in -0.488 [-0.955, -0.028], out -0.410 [-0.905, 0.064]; real e_in by bracket k−2, k−1, k, k+1: -0.183, -0.296, -0.412, -0.589; e_out: 0.093, -0.062, -0.148, -0.240 | reported |
+| instance-h | 0.82–1.71; kill 134 min | weights-03 at most 3.59 instance-h ($1.90); N1 in all at most 4.68 ($2.48) with weights-01 0.57 and weights-02 0.52; 0 GPU-h; kill raised to 320 min under A2 | over the projection: Hugging Face downloads at 10.8–142 MB/s against 98–294 |
 
 ---
 

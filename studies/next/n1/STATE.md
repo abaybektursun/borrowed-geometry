@@ -6,8 +6,12 @@ Spec: `studies/next/07_PICKS/N1_SPEC.md`. Offline gate: `studies/next/07_PICKS/N
 ## weights-03 ended; freeze 2 (third J12 executor, 2026-11-07)
 
 weights-03 ended 19:31:55Z with STATUS `exit=0`, `complete` true, 49 gates passing (journal). Freeze-half files banked
-under `banks/weights-03/n1/`; `read/freeze_read.json`; `thresholds.json` (sha256 `fad4fe71…`). Next: tag
-`n1-freeze-2`, then the verdict once. `stats.npz` stays on S3.
+under `banks/weights-03/n1/`; `read/freeze_read.json`; `thresholds.json` (sha256 `fad4fe71…`); tag `n1-freeze-2`
+(tag object `88517fc7d`, commit `6709f754e`, 19:34:42Z). The verdict ran once at 19:35:10Z: `verdict_n1.json`,
+headline `NEITHER: in BELOW_SELECTION (NOT_ABOVE_FLOOR), out AT_SELECTION (NOT_ABOVE_FLOOR)`; §12 filled. Test files
+banked. `stats.npz` stays on S3 (sha256 in the journal). Open: spec §7 step 5, the fresh Opus reader in a worktree made
+from `n1-freeze-2` (`git worktree add ../interp_research-n1read n1-freeze-2`), recomputing r, z, e and the labels from
+`s3://pg-lineage-769063704696/results/next_n1/weights-03/out/weights/n1/stats.npz`; the head spawns it.
 
 ## Handoff 2026-11-07
 

@@ -44,7 +44,7 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n1.md`.
   (t15, 352,464 columns; t05-t14 2.0e-8 to 1.1e-7 over 2-125 columns) against 1.3e-4; the CPU fp32 norm 1.5e-6 to
   4.1e-6; its failing input (T_(t-1) against the bank's T_t) 0.062-0.79. TRI holds at t06-t15. Records: 234 freeze, 208
   test. Seconds per checkpoint 116.3-1,389.9 (T_14 385.8, T_15 728.2).
-- 2026-11-07T19:35Z Spec §7 step 3 (freeze half only; `n1_test.jsonl`, `raw_examples_test.jsonl` and `stats.npz` not
+- 2026-11-07T19:33:59Z Spec §7 step 3 (freeze half only; `n1_test.jsonl`, `raw_examples_test.jsonl` and `stats.npz` not
   opened). Banked `banks/weights-03/n1/{metrics.json, n1_freeze.jsonl, samples/raw_examples_freeze.jsonl}`.
   `read/freeze_read.py` ran on the real records with no key error (the record schema is the one it assumed; two fixes
   before the run: tied ranks averaged in the Spearman, a missing twin in the zero-GPU file read as None; one label fix
@@ -60,10 +60,31 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n1.md`.
      -1.05, e_out -0.16, its dt twin 0.41 and 0.12; exemplar "... St[[ochastic]] generation of biologically accurate
      brain networks". Across the ten, real e_in runs -1.05 to 0.79 and dt e_in -3.40 to 1.55: the twins spread as wide
      as the carriers.
-- 2026-11-07T19:38Z Freeze 2 (`n1 freeze`, freeze half only): `N1_FREEZE_OK`, `thresholds.json` sha256 `fad4fe71…`;
+- 2026-11-07T19:34:22Z Freeze 2 (`n1 freeze`, freeze half only): `N1_FREEZE_OK`, `thresholds.json` sha256 `fad4fe71…`;
   gates pass, room check passes; freeze records sha256 `f00f65d7…`. The matched floors' tops (q975 over 1,000 replicates):
   in -0.053, out 0.147. Freeze-half summary (DISCOVERY, 82 real, 73 dt, 79 pb): paired real - dt on e over the window,
   in -0.217 [-0.638, 0.204], out -0.189 [-0.665, 0.228]; gate -0.287 [-0.678, 0.088], up -0.141 [-0.531, 0.238];
   real - pb in 0.071 [-0.365, 0.541], out 0.021 [-0.552, 0.643]; real e in -0.337 [-0.656, -0.064], out 0.005
   [-0.289, 0.303]; dt in -0.093, out 0.118; ceilings in 1.96, out 1.70. The profile of the real e_in by bracket
   k-2, k-1, k, k+1: -0.45, -0.32, -0.24, -0.21; e_out: -0.13, 0.00, 0.15, 0.07.
+- 2026-11-07T19:34:42Z Tagged `n1-freeze-2` (tag object `88517fc7d`) on `6709f754e`, whose subject names no label.
+  (Times in the two entries above corrected in this commit from the files' modification times: the read 19:33:59Z, the
+  freeze 19:34:22Z.)
+- 2026-11-07T19:35:10Z Spec §7 step 4, the verdict once (`verdict_n1.json`, thresholds sha256 `fad4fe71…`, gates pass):
+  **NEITHER: in BELOW_SELECTION (NOT_ABOVE_FLOOR), out AT_SELECTION (NOT_ABOVE_FLOOR)**. Test half 71 real, 67 dt pairs, 70 pb.
+  Input rows: real - dt on e over the window -0.432 [-0.817, -0.059] (23 births with real above, 44 below); the
+  carriers' input rows change less, relative to their own earlier brackets and their layer, than their distinct-token
+  twins' during the rise. Output column: -0.258 [-0.654, 0.130], at selection. Against the matched floor: real e_in
+  -0.297 [-0.550, -0.059] below the bar -0.053; e_out -0.039 [-0.276, 0.202] below 0.147. Ceilings in 2.40, out 2.03,
+  far above. Positive control: PC planted share 1.0 at 14 of 14 brackets. Reported: gate -0.387 [-0.721, -0.056] and up
+  -0.374 [-0.761, -0.001] each below the twin; real - pb in -0.500 [-0.839, -0.180], out -0.209 [-0.509, 0.086]; e_k
+  real - dt in -0.488 [-0.955, -0.028], out -0.410 [-0.905, 0.064]; the real e_in profile falls through the window and
+  after it (k-2 -0.18, k-1 -0.30, k -0.41, k+1 -0.59). H_rows, H_col and H_together are refuted; H_sel is refuted too,
+  by the input side's BELOW (prior for a BELOW label 0.1). The freeze half read the input side AT (-0.217 [-0.638,
+  0.204]); the test half's interval clears zero by 0.059.
+  Raw examples (`banks/weights-03/n1/samples/raw_examples_test.jsonl`, ten births with their twins): L22N7483-:c5 (k
+  13) real e_in -2.37 against its dt twin 0.48 (r_in in bracket 13 0.653, cos 0.764), in the direction of the label;
+  L03N9631+:c3 (k 13) real e_in 0.46 against its dt twin 0.42, against it. 9 of the 10 test examples have real e_in
+  below their dt twin's.
+  Step 5 (the fresh Opus reader in a worktree made from `n1-freeze-2`, recomputing from `stats.npz`) is not run by this
+  executor (never delegate); it is the head's.
