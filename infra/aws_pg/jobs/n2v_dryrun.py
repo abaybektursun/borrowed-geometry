@@ -55,6 +55,10 @@ def real(sides: pathlib.Path):
     for h in ("freeze", "test"):
         check(f"REAL N12 n12_{h}.jsonl sha256 registered", m2.sha256_file(nb / f"n12_{h}.jsonl") == J.N12_SHA[h],
               J.N12_SHA[h][:12])
+    st = json.loads((REPO_ROOT / "infra/aws_pg/steps/next_n2v_score-01.json").read_text())
+    check("REAL the manifest runs the registered parts and job budget (core,fd,jvp; 700 min; freeze 1a)",
+          len(st) == 1 and st[0]["module"] == "infra.aws_pg.jobs.n2v_score" and
+          "--parts core,fd,jvp --budget-min 700" in st[0]["args"], st[0]["args"][-40:])
     g = json.loads(sides.read_text())
     check("REAL gate_sides.json was computed from the registered N12 records",
           g["inputs"]["n12_freeze"] == J.N12_SHA["freeze"] and g["inputs"]["n12_test"] == J.N12_SHA["test"])
@@ -343,12 +347,13 @@ def job(hf: pathlib.Path, scratch: pathlib.Path):
                                        for e in exs[h]) for h in exs))
     check("JOB metrics.json carries no Spearman, room or label", "rho" not in json.dumps(jm).replace("throughput", "")
           and "PASS" not in json.dumps(jm))
-    # the parts the head chose before freeze 1 (2026-11-06): core and the finite difference, no forward-mode rows
+    # parts core and the finite difference alone (freeze 1's choice, replaced on 2026-11-07 by core,fd,jvp): still a
+    # supported path of the job, kept as a check
     rc2, out2 = launch(w, "core_fd", parts="core,fd")
     jm2 = json.loads((out2 / "n2v" / "metrics.json").read_text()) if rc2.returncode == 0 else {}
     p2 = [p for h in ("freeze", "test") for p in m2.read_jsonl(out2 / "n2v" / f"n2v_{h}.jsonl")] if rc2.returncode == 0 else []
     pm = {(p["unit"], p["pole"]): p for p in allp}
-    check("JOB parts core,fd (the head's choice): exits 0, every gate passes, every failing input fails, no I-JVP, "
+    check("JOB parts core,fd (a supported path): exits 0, every gate passes, every failing input fails, no I-JVP, "
           "no forward-mode value; dL, dL_own, dL_fd equal the full run's bitwise",
           rc2.returncode == 0 and jm2["complete"] and jm2["parked"] == [] and jm2["parts"] == ["core", "fd"] and
           all(g["pass"] for g in jm2["gates"].values()) and
@@ -453,7 +458,7 @@ def verdict_cases(scratch: pathlib.Path):
     jvp_keys = ("pred_jvp", "pred_jvp_own")
     _, va = run("coreA", lambda pr, g: {k: x for k, x in good(pr, g).items() if k not in jvp_keys})
     _, vb = run("coreB", lambda pr, g: {k: x for k, x in noise(pr, g).items() if k not in jvp_keys})
-    check("VERDICT parts core,fd (the head's choice): own and window_jvp read NOT_RUN; branches A and B reachable",
+    check("VERDICT parts core,fd (a supported path): own and window_jvp read NOT_RUN; branches A and B reachable",
           all(v["labels"]["own"] == "NOT_RUN" and v["labels"]["window_jvp"] == "NOT_RUN" for v in (va, vb)) and
           va["decision"]["branch"] == "A" and vb["decision"]["branch"] == "B" and vb["labels"]["fd"] == "PASS",
           f"{va['headline'][:90]} | {vb['headline']}")

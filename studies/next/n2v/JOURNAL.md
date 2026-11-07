@@ -14,3 +14,7 @@ State and launch commands: `studies/next/n2v/STATE.md`.
 - 2026-11-07T15:30:31Z Freeze 1 tagged `n2v-freeze-1` on `f977f93a3` (tag object `76840b83d`). Inputs uploaded to
   `results/next_n2v/inputs/` and read back, 3 of 3 sha256 equal to the registry. Not launched: the GPU quota is held by
   N13's S4; the head gives the word. The launch commands are in `STATE.md`.
+- 2026-11-07T16:06Z The coordinator's decision (spec §0.6 item 8): add the forward-mode part so the own readout has its
+  prediction; the full 6.53–9.78 GPU-h approved; launch now under the capacity rule. Manifest `--parts core,fd,jvp
+  --budget-min 700`, hard kill 763 min. Dry run `N2V_DRYRUN_OK`, 76 checks, 0 failed (one new: the manifest's parts and
+  budget).

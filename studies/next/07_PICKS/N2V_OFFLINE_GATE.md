@@ -79,3 +79,17 @@ value column of three JOB lines.
 | REAL the keys the job reads from `units.json` exist in the registered file | N1 A1's lesson (a dry run's planted input carried a key the real file lacks): N12's `units.json` has `units` and `examples`, 10 per half, each a real unit of its half | keys `births_sha256, dt_missing, examples, n_units, rule, units` |
 | JOB parts core,fd | the job from its entry point with `--parts core,fd`: exits 0, every gate passes, every failing input fails, no I-JVP and no forward-mode value; I-FWD runs; dL, dL_own, dL_fd, dL_fd_own and the probe equal the full run's bitwise | 160 pairs, 17 gates |
 | VERDICT parts core,fd | synthetic banks without forward-mode values: own and window_jvp NOT_RUN; branch A on a tracking measurement, branch B on a noisy window with a passing finite difference | A; B |
+
+## Freeze 1a (the coordinator's decision of 2026-11-07)
+
+The forward-mode part is added so the own-next-token-loss readout has its prediction (spec §0.6 item 8). The manifest
+reads `--parts core,fd,jvp --budget-min 700`; the launch's hard kill is 763 min (1.3 × 9.78 h). The full-parts
+projection regenerates byte-equal to `studies/next/n2v/projection.json` (6.53–9.78 GPU-h).
+
+Dry run on the freeze-1a code, 2026-11-07T16:01:27Z–16:05:19Z (`$SP/bio2/n2v_dry_f1a`): `N2V_DRYRUN_OK`, 76 checks, 0
+failed (`studies/next/n2v/offline_gate/dryrun_f1a.log`, `dryrun_f1a_summary.json`). Against freeze 1's run: one check is
+new (`REAL the manifest runs the registered parts and job budget`: `--parts core,fd,jvp --budget-min 700`); the two
+core,fd checks are renamed from "the head's choice" to "a supported path", with the same values; every other CHECK line
+is equal apart from the loading-speed text. The JOB section's main launch has always run parts core,fd,jvp: K-A, G-FP32,
+G-CAUSAL, I-FWD and I-JVP pass and fail on their planted inputs, and the fp32 zero ablation tracks the forward-mode
+prediction (ρ 0.959 over 160 pairs) in the tiny world.
