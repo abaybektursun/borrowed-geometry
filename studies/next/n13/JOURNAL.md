@@ -263,3 +263,7 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   all three; `rndE_k3` differs from both on problem 1. So the arms are not one model loaded twice; their builds also differ (1,057 and
   3,523 neurons, 5,673,114 and 18,907,758 changed MLP entries). The reading is that small changes to the weights leave many sampled
   token sequences unchanged under the same seed, which makes many McNemar pairs concordant. No rule or arm changes.
+- 2026-11-07 20:42Z. B2-02 `rndE_k0.1` engine loaded, equal to S3's. A31 record: written 0.024242007496425737, matched
+  0.024242007496425733, relative 1.43e-16 (tolerance 1e-12), 0 of 355 tensors differ, pass. Realized MLP energy 1.0044 of the intended
+  0.0241364 (`energy_flag` false); passes c 1.4735 → 1.0653 of the intended, c 1.4276 → 1.0044; `c_built` 1.4276. 352 neurons; only MLP
+  tensors change (1,894,137 entries in a mask of 4,325,376). This is the last `rndE` arm of the roster.
