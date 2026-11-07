@@ -191,3 +191,16 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n6_edit.md`.
   `--budget-min 1858`, reaper 2026-11-09T03:14:42Z. `PG_GIT_SHA` `d5554e2ad921` = HEAD; the code tarball `4f431c1c67b1` holds HEAD's
   tracked files unchanged (2,079 equal, 0 differ). Watch every 120 s on `metrics.json`, `pipeline_status.json` and `STATUS`, never
   `job.log`; gate records banked at first sight in `banks/L2a-01/live/`.
+- 2026-11-07T20:11:01Z–20:14:17Z L2a-01 bf16 phase (`banks/L2a-01/live/`): `half` freeze, `w_eval` 1,024, `eval_windows_sha256`
+  `5822191728d4…` (registered), `pairs_sha256` `c837fe89…` (recomputed locally from `pairs_L2.json`: equal), host MemAvailable 59.67 GiB
+  (needs 40.02). G_SAME, G_REV pass; **K1 PASS** 0.6742177605628967 (as L1-02; a_before, a_after equal to E1's, max difference 0.0);
+  **K2 PASS** 2.675372037760417 (exact); **G_POLE PASS** 0.010999 (L25N10599−; 3 of 115 poles above 0.01; failing input smallest 0.9234);
+  all 115 per-pole values bit-equal to L1-02's (a third instance). Download 112.9 MB/s, load 188.7 s.
+- 2026-11-07T20:27:06Z–21:07:43Z L2a-01 fp32 phase: bf16 probes −3.054e-6 and +6.891e-6 nats per token (G-EPS's failing side above 1e-6);
+  G_FP32 pass; **K3 PASS** 2.675162242635091 (as L1-02; off by one 10.093 fails); base pass 1 over 1,024 windows 1,213.5 s; **G_INST
+  PASS** value 0.0 (failing input smallest 0.00547); the positive-control poles at 1,024 windows L00N4051−, L04N4791+, L08N3661−, L12N5682+,
+  L16N6351+, L20N9155−, L24N7030−, L28N223+ (layer 8's differs from L1's 96-window choice L08N1033−); **G_ID PASS** (0.0); base mean loss
+  2.0989741734. Peak memory at most 31.031 GiB.
+- 2026-11-07T22:15:53Z L2a-01 layer 0's 4 edits written: 30.849 s per edit-layer unit (brief: about 34 s; `projection_L1.json` L2a edit
+  seconds per unit 30.40). Projected end about 2026-11-08T14:55Z, about 18.8 GPU-h from launch; the job's stop rule (elapsed + projected
+  > 90,288 s) has 22,856 s of room. Nothing parked.
