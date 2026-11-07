@@ -16,6 +16,39 @@ Spec: `studies/next/07_PICKS/N2V_SPEC.md`. Offline gate: `studies/next/07_PICKS/
 - score-01 (`i-03754787362f997e8`, launched 16:06:49Z on `n2v-freeze-1a`) stopped at `t14_G_CAUSAL`, STATUS `exit=1`
   at 16:44:52Z: 428 of 963 changed rows equal the clean row bitwise before i0. The attempt does not count. Nothing is
   unblinded. The next step is the coordinator's decision (see the handoff below).
+- A1 and `n2v-freeze-1b` (2026-11-07, third J12 executor): the cause and the fix; the relaunch is score-02 (below).
+
+## score-02 on `n2v-freeze-1b` (A1), the launch exactly (third J12 executor, 2026-11-07)
+
+A1 (spec §14): score-01's G-CAUSAL failed because the fp32 loss read each row's logits in place, at a 16-byte alignment
+that alternates with the batch slot's parity; `ce_pos` now copies each row first; G-CAUSAL records per-row differences;
+report `slot_control` at T_14. Dry run `N2V_DRYRUN_OK`, 83 checks (`offline_gate/dryrun_a1.log`). Manifest
+`infra/aws_pg/steps/next_n2v_score-02.json` (parts core,fd,jvp, job budget 700 min); hard kill 763 min; projection
+6.53-9.78 GPU-h ($14.63-21.91). `SP` is the scratchpad named in the handoff below.
+
+Before: `./infra/aws_pg/pg ps`, `./infra/aws_pg/pg audit`; `results/next_n2v/score-02/` has no object version
+(`aws s3api list-object-versions --bucket pg-lineage-769063704696 --prefix results/next_n2v/score-02 --profile fuelos --region us-east-1`);
+`git status --porcelain --untracked-files=no` prints nothing under `infra/`; HEAD's `infra/` equals `n2v-freeze-1b`'s.
+
+```
+cd /Users/abaybektursun/projects/interp_research-bio2
+aws s3 cp infra/aws_pg/steps/next_n2v_score-02.json s3://pg-lineage-769063704696/results/next_n2v/score-02/steps.json --profile fuelos --region us-east-1
+aws s3 cp s3://pg-lineage-769063704696/results/next_n2v/score-02/steps.json - --profile fuelos --region us-east-1 | cmp - infra/aws_pg/steps/next_n2v_score-02.json
+nohup $SP/bio2/n2vl2/launch/tries.sh > $SP/bio2/n2vl2/launch/loop.out 2>&1 &
+```
+
+`tries.sh` runs, every 180 s for six tries and then every 600 s with no time limit (VcpuLimitExceeded and
+RequestLimitExceeded retried; any other error stops the loop with OTHER in `tries.log`):
+
+```
+./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 s3://pg-lineage-769063704696/results/next_n2v/score-02/steps.json" \
+    --no-weights --type g6e.2xlarge --s3-prefix results/next_n2v/score-02 --budget-min 763 --json --detach
+```
+
+On launch: `nohup $SP/bio2/n2vl2/poll.sh <instance-id> > /dev/null 2>&1 &` (every 120 s; `$SP/bio2/n2vl2/poll/poll.log`,
+`events.log`, each new gate and report saved to `gates/`). Read first: `reports.slot_control` (predicted: logits and
+copy 0 at every slot; view 0 at slot 2, above 0 at slots 1 and 3; offsets 0, 8, 0, 8), then `t14_G_CAUSAL` with its
+per-row record, `points.14.jvp_max_mem_gb`, `measured`.
 
 ## The launch, exactly (run from `/Users/abaybektursun/projects/interp_research-bio2` on tag `n2v-freeze-1` or a later
 ## commit whose `git diff n2v-freeze-1 -- infra/` is empty)

@@ -27,3 +27,17 @@ State and launch commands: `studies/next/n2v/STATE.md`.
   was written. G-CAUSAL is a stop gate (spec §3.2, §6), so score-01 does not count and nothing is unblinded. The job
   records only the count, not which rows differ or by how much, so the cause is not identified. The next attempt is the
   coordinator's decision. Diagnostics: `studies/next/n2v/diag/score-01/`.
+- 2026-11-07T18:40Z (third J12 executor) The cause of score-01's G-CAUSAL failure, from the code: the 428 bitwise rows
+  are exactly the changed rows at an even slot distance from their clean row (10 rows per unit window in batches of 4;
+  zero 1, zero 3, fd 1, fd 3 always even; 4 x 107 = 428 at T_14; `diag/score-01/slot_count.json`). The fp32 loss read
+  each row's logits in place (`.float()` is a no-op in fp32); 100,278 fp32 logits are 8 bytes past a multiple of 16, so
+  position j of slot b starts 16-byte aligned when b * 2049 + j is even and 8 bytes off when odd, and the CUDA
+  log-softmax sums a misaligned row in another order. In bf16 `.float()` copied the row, which is why N12 and K-A were
+  bitwise. Not run on a GPU; poles 1 and 3 are the same rows as the even slot distances in this design, and the
+  instance's slot control separates the two readings.
+- 2026-11-07T18:47Z A1 (spec §14): `ce_pos` copies each row's logits before the loss; G-CAUSAL records per-row
+  differences; report `slot_control` at the first point (predicted: logits and copy 0 at every slot, view 0 at slot 2
+  and above 0 at slots 1 and 3); I-FWD and I-JVP record their largest difference. Pass rules unchanged. Dry run
+  `N2V_DRYRUN_OK`, 83 checks, 0 failed (`offline_gate/dryrun_a1.log`); the planted early hook still stops the job and
+  its record shows 126 of 288 rows over, largest 0.0812. Manifest `next_n2v_score-02.json`, projection unchanged
+  (6.53-9.78 GPU-h, hard kill 763 min).

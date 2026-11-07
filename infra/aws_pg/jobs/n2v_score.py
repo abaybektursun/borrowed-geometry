@@ -15,6 +15,10 @@ Per point t, in the order n2v.ORDER (T_14, T_13, T_12, ..., T_7, T_5):
      zero q, fd q (q = carrier and its top 3 competitors, N12's abl order) and probe; every row's per-position loss
      l(j) in fp32. G-CAUSAL: every changed row equals its clean row bitwise at input indices j < i0 (the first changed
      index of that window); failing input: the comparison through j = i0 for the zero rows, which must differ.
+     A1 (2026-11-07, SPEC section 14): the loss reads each row's logits from a copy of their own (ce_pos), so row j's
+     log-softmax starts at the same 16-byte alignment in every batch slot; G-CAUSAL records every changed row's largest
+     difference before i0 with its batch and slot; at the first point the report slot_control runs one window's clean
+     row in all four slots through the copy and through the row view (score-01's path).
   6. Forward-mode rows (part "jvp"; batches of 2; deterministic algorithms, the sdpa math kernel): the tangent of every
      l(j) along the zero-ablation direction of pole q (tangent -h at the unit's entries).
   7. At T_13: I-FWD (the clean rows again, reversed, in batches of clean rows only; bitwise; failing input: each clean
@@ -76,9 +80,38 @@ class Run(M.Run):
 
 
 def ce_pos(logits, x):
-    """Per-position next-token cross-entropy of each row: [B, W] fp32 (input j predicts input j + 1)."""
+    """Per-position next-token cross-entropy of each row: [B, W] fp32 (input j predicts input j + 1).
+    A1: each row's logits are copied into a buffer of their own before the log-softmax. The vocabulary's 100,278 fp32
+    values are 401,112 bytes per position, 8 bytes past a multiple of 16, so in the row view logits[b, :-1] of an fp32
+    batch the start of position j moves between two 16-byte alignments with the parity of b * 2049 + j, and the
+    vectorized log-softmax sums a row in an order set by that alignment. In a fresh buffer position j's alignment
+    depends on j alone. score-01 used the view (in bf16, .float() had always made the copy)."""
+    import torch
     import torch.nn.functional as F
-    return [F.cross_entropy(logits[b, :-1].float(), x[b, 1:], reduction="none") for b in range(x.shape[0])]
+    return [F.cross_entropy(logits[b, :-1].to(torch.float32, copy=True), x[b, 1:], reduction="none")
+            for b in range(x.shape[0])]
+
+
+def slot_control(model, tokens, w: int, reg: dict, device: str) -> dict:
+    """A1, a report: window w's clean row in every slot of one batch. Per slot, the largest |difference| against slot 0
+    of the logits, of the loss through ce_pos (the copy) and of the loss through the row view (score-01's path).
+    The diagnosis predicts on the L40S: logits 0 at every slot; copy 0 at every slot; view 0 at slot 2 and above 0 at
+    slots 1 and 3. A view at 0 in every slot refutes it."""
+    import torch
+    import torch.nn.functional as F
+    from infra.pg.neurons_harvest import forward
+    B = reg["batch"]
+    x, _ = M.windows_tensor(tokens, [w] * B, reg["window"], reg["bos"], B)
+    x = x.to(device)
+    with torch.inference_mode():
+        lg = forward(model, x, True).logits
+        cp = [v.cpu().numpy().astype(np.float64) for v in ce_pos(lg, x)]
+        vw = [F.cross_entropy(lg[b, :-1], x[b, 1:], reduction="none").cpu().numpy().astype(np.float64) for b in range(B)]
+        return {"window": int(w), "dtype": str(lg.dtype), "vocab": int(lg.shape[-1]),
+                "view_offset_mod16_bytes": [int(lg[b, :-1].data_ptr() % 16) for b in range(B)],
+                "logits_max_abs_vs_slot0": [float((lg[b] - lg[0]).abs().max()) for b in range(B)],
+                "copy_max_abs_vs_slot0": [float(np.abs(c - cp[0]).max()) for c in cp],
+                "view_max_abs_vs_slot0": [float(np.abs(c - vw[0]).max()) for c in vw]}
 
 
 def plain_rows(model, tower, tokens, specs: list, reg: dict, device: str, hcap: dict | None = None) -> list:
@@ -281,6 +314,8 @@ def run(a, reg: dict, out: pathlib.Path):
                                     "failing_input": {"what": "the parameter dtypes before the cast", "dtypes": pre_dts,
                                                       "pass": pre_dts == ["torch.float32"]}})
         pt["fixed_s"] = round(time.time() - t_fix, 1)
+        if t == order[0]:
+            R.report("slot_control", slot_control(model, corpus["tokens"], items[0]["uw"][0][0], reg, a.device))
         # plain rows
         kinds = [("clean", None)] + [("zero", q) for q in range(n2v.N_POLES)] + \
             ([("fd", q) for q in range(n2v.N_POLES)] if "fd" in parts else []) + [("probe", 0)]
@@ -295,16 +330,31 @@ def run(a, reg: dict, out: pathlib.Path):
         ls = plain_rows(model, tower, corpus["tokens"], specs, reg, a.device, hcap)
         pt["plain_s"] = round(time.time() - t0, 1)
         L = {k: v for k, v in zip(keyz, ls)}
-        ok, fail_eq = [], []
+        pos = {k: i for i, k in enumerate(keyz)}
+        B = reg["batch"]
+        ok, fail_eq, crow = [], [], []
         for (ii, w, kind, q), v in L.items():
             if kind == "clean":
                 continue
-            i0 = min(dict(items[ii]["uw"])[w])
-            p_, f_ = n2v.causal_ok(L[(ii, w, "clean", None)], v, i0)
+            i0 = int(min(dict(items[ii]["uw"])[w]))
+            lc = L[(ii, w, "clean", None)]
+            p_, f_ = n2v.causal_ok(lc, v, i0)
             ok.append(p_)
             if kind == "zero":
                 fail_eq.append(f_)
+            d = np.abs(v[:i0].astype(np.float64) - lc[:i0].astype(np.float64))
+            r, c = pos[(ii, w, kind, q)], pos[(ii, w, "clean", None)]
+            crow.append({"unit": items[ii]["unit"], "window": int(w), "kind": kind, "q": q, "i0": i0, "bitwise": p_,
+                         "max_abs": float(d.max()), "n_positions_differ": int((d != 0).sum()),
+                         "batch": r // B, "slot": r % B, "clean_batch": c // B, "clean_slot": c % B})
+        diff = [x for x in crow if not x["bitwise"]]
         R.gate(f"t{t:02d}_G_CAUSAL", {"pass": all(ok), "n_rows": len(ok), "n_bitwise_before_i0": int(sum(ok)),
+                                      "tol": 0.0, "max_abs_before_i0": max(x["max_abs"] for x in crow),
+                                      "n_over_tol": len(diff),
+                                      "n_over_tol_by_slot_parity": {
+                                          "same_as_clean": sum((x["slot"] - x["clean_slot"]) % 2 == 0 for x in diff),
+                                          "other": sum((x["slot"] - x["clean_slot"]) % 2 == 1 for x in diff)},
+                                      "worst10": sorted(crow, key=lambda x: -x["max_abs"])[:10],
                                       "failing_input": {"what": "zero rows compared through j = i0",
                                                         "pass": all(fail_eq), "n_equal": int(sum(fail_eq))}})
         # forward-mode rows
@@ -332,6 +382,8 @@ def run(a, reg: dict, out: pathlib.Path):
             eq = [np.array_equal(L[(ii, w, "clean", None)], v) for (ii, w), v in zip(cs, again)]
             fe = [np.array_equal(L[(ii, w, "zero", 0)], v) for (ii, w), v in zip(cs, again)]
             R.gate("I_FWD", {"pass": all(eq), "n": len(eq), "n_bitwise": int(sum(eq)),
+                             "max_abs_diff": float(max(np.abs(L[(ii, w, "clean", None)].astype(np.float64) - v).max()
+                                                       for (ii, w), v in zip(cs, again))),
                              "failing_input": {"what": "each clean row against its window's first zero row",
                                                "pass": all(fe)}})
             if "jvp" in parts:
@@ -341,6 +393,8 @@ def run(a, reg: dict, out: pathlib.Path):
                 eq = [np.array_equal(T[k], v) for k, v in zip(sub, again)]
                 fe = [np.array_equal(T[(ii, w, "jvp", 0)], T[(ii, w, "jvp", 1)]) for ii, w, _, q in sub if q == 0]
                 R.gate("I_JVP", {"pass": all(eq), "n": len(eq), "n_bitwise": int(sum(eq)),
+                                 "max_abs_diff": float(max(np.abs(T[k].astype(np.float64) - v).max()
+                                                           for k, v in zip(sub, again))),
                                  "failing_input": {"what": "pole 1's tangent against pole 0's", "pass": all(fe)}})
         # per-pair values
         arr = {}

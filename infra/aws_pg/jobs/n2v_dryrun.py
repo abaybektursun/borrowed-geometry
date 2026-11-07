@@ -55,8 +55,8 @@ def real(sides: pathlib.Path):
     for h in ("freeze", "test"):
         check(f"REAL N12 n12_{h}.jsonl sha256 registered", m2.sha256_file(nb / f"n12_{h}.jsonl") == J.N12_SHA[h],
               J.N12_SHA[h][:12])
-    st = json.loads((REPO_ROOT / "infra/aws_pg/steps/next_n2v_score-01.json").read_text())
-    check("REAL the manifest runs the registered parts and job budget (core,fd,jvp; 700 min; freeze 1a)",
+    st = json.loads((REPO_ROOT / "infra/aws_pg/steps/next_n2v_score-02.json").read_text())
+    check("REAL the manifest runs the registered parts and job budget (core,fd,jvp; 700 min; score-02, freeze 1b)",
           len(st) == 1 and st[0]["module"] == "infra.aws_pg.jobs.n2v_score" and
           "--parts core,fd,jvp --budget-min 700" in st[0]["args"], st[0]["args"][-40:])
     g = json.loads(sides.read_text())
@@ -223,6 +223,27 @@ def instr(hf: pathlib.Path):
           abs(dp) < 1e-3 * abs(d0), f"probe {dp:.2e} zero {d0:.4f}")
     check("INSTR own-loss tangent: the per-position derivative is 0 before i0 (causal)",
           float(np.abs(T[0][:i0]).max()) == 0.0)
+    # A1: the alignment that made score-01's G-CAUSAL fail (the arithmetic only: CPU kernels do not reproduce the
+    # L40S log-softmax's alignment-dependent order)
+    x4, _ = J.M.windows_tensor(tokens, [1] * 4, W, 100257, 4)
+    with torch.inference_mode():
+        lg = NH.forward(model, x4, True).logits
+        offs = [int(lg[b, :-1].data_ptr() % 16) for b in range(4)]
+        copies = [lg[b, :-1].to(torch.float32, copy=True) for b in range(4)]
+        coffs = [int(c.data_ptr() % 16) for c in copies]
+        ce_new = J.ce_pos(lg, x4)
+        ce_view = [F.cross_entropy(lg[b, :-1], x4[b, 1:], reduction="none") for b in range(4)]
+    check("INSTR A1 alignment: the vocabulary's fp32 row is 8 bytes past a multiple of 16; the row view's start "
+          "alternates with the slot; each copy starts 16-byte aligned",
+          lg.shape[-1] * 4 % 16 == 8 and offs[0] == offs[2] and offs[1] == offs[3] and offs[0] != offs[1] and
+          all(o == 0 for o in coffs), f"vocab {lg.shape[-1]}; view {offs}; copy {coffs}")
+    check("INSTR A1 ce_pos (the copy) equals the cross-entropy of the row view bitwise on the CPU",
+          all(torch.equal(a, b) for a, b in zip(ce_new, ce_view)))
+    sc = J.slot_control(model, tokens, 1, reg, "cpu")
+    check("INSTR A1 slot_control runs and reports four slots per path (CPU: every path 0)",
+          all(len(sc[k]) == 4 and max(sc[k]) == 0.0 for k in ("logits_max_abs_vs_slot0", "copy_max_abs_vs_slot0",
+                                                                  "view_max_abs_vs_slot0")),
+          json.dumps({k: sc[k] for k in ("view_offset_mod16_bytes", "copy_max_abs_vs_slot0")}))
     os.environ.pop("CUBLAS_WORKSPACE_CONFIG")
 
 
@@ -315,6 +336,21 @@ def job(hf: pathlib.Path, scratch: pathlib.Path):
           ka["pass"] and ka["max_abs_diff"] <= 1e-6 and not ka["failing_input"]["pass"],
           f"{ka['n_pairs']} pairs, {ka['n_exact']} bitwise, max {ka['max_abs_diff']:.2g}; "
           f"failing min {ka['failing_input']['min_abs_diff']:.3g}")
+    gc = [g for k, g in jm["gates"].items() if k.endswith("_G_CAUSAL")]
+    check("JOB A1 G-CAUSAL records per-row differences at every point: tolerance 0, largest 0, none over, the ten "
+          "worst rows with batch and slot",
+          len(gc) >= 3 and all(g["tol"] == 0.0 and g["max_abs_before_i0"] == 0.0 and g["n_over_tol"] == 0 and
+                               g["n_over_tol_by_slot_parity"] == {"same_as_clean": 0, "other": 0} and
+                               0 < len(g["worst10"]) <= 10 and
+                               {"unit", "window", "kind", "q", "i0", "max_abs", "batch", "slot", "clean_batch",
+                                "clean_slot"} <= set(g["worst10"][0]) for g in gc),
+          f"{len(gc)} points; rows {[g['n_rows'] for g in gc]}")
+    sc = jm["reports"]["slot_control"]
+    check("JOB A1 slot_control reported at the first point (CPU: copy and view 0 at every slot)",
+          sc["copy_max_abs_vs_slot0"] == [0.0] * 4 and sc["view_max_abs_vs_slot0"] == [0.0] * 4,
+          json.dumps(sc["view_offset_mod16_bytes"]))
+    check("JOB A1 I-FWD and I-JVP record their largest difference (0)",
+          jm["gates"]["I_FWD"]["max_abs_diff"] == 0.0 and jm["gates"]["I_JVP"]["max_abs_diff"] == 0.0)
     names = list(jm["gates"])
     check("JOB order: K-A before the fp32 cast at T_14; G-CAUSAL at every point; I-FWD and I-JVP at T_13",
           names.index("K_A") < names.index("t14_G_FP32") and all(f"t{t:02d}_G_CAUSAL" in names for t in (12, 13, 14))
@@ -388,9 +424,18 @@ def fails(w: dict):
     cases.append(("ka_off", {"n12_sha": {h: m2.sha256_file(ka_in / f"n12_{h}.jsonl") for h in ("freeze", "test")}},
                   ka_in, None, "K_A"))
     for name, ro, inp, plant, gate in cases:
-        rc, _ = launch(w, name, reg_over=ro, inputs=inp, plant=plant)
+        rc, out = launch(w, name, reg_over=ro, inputs=inp, plant=plant)
         err = MD.last_error(rc)
         check(f"FAIL {name}: the job stops at {gate}", rc.returncode != 0 and gate in err, err[:110])
+        if name == "causal_early":
+            g = json.loads((out / "n2v" / "metrics.json").read_text())["gates"]["t14_G_CAUSAL"]
+            wr = g["worst10"]
+            check("FAIL causal_early: G-CAUSAL's per-row record shows the planted rows (count over tolerance, the "
+                  "largest difference, the worst rows are zero rows)",
+                  g["n_over_tol"] == g["n_rows"] - g["n_bitwise_before_i0"] > 0 and g["max_abs_before_i0"] > 0 and
+                  wr[0]["max_abs"] == g["max_abs_before_i0"] and all(x["kind"] == "zero" for x in wr if x["max_abs"] > 0),
+                  f"{g['n_over_tol']} of {g['n_rows']} over; max {g['max_abs_before_i0']:.3g}; "
+                  f"worst {wr[0]['kind']} batch {wr[0]['batch']} slot {wr[0]['slot']}")
     rc, out = launch(w, "park", budget=0.05)
     jm = json.loads((out / "n2v" / "metrics.json").read_text())
     check("FAIL a tiny budget parks the later points and the job ends normally", rc.returncode == 0 and jm["parked"],

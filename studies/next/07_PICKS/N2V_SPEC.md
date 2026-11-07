@@ -37,6 +37,7 @@ searches (§1.5).
 | status | ACCEPTED by the head (2026-11-06 19:25Z) with the decisions of §0.6, applied 2026-11-07 by the second J12 executor; the coordinator's decision of 2026-11-07 (§0.6 item 8) adds the forward-mode part and orders the launch. Dry run on the freeze-1a code: `N2V_DRYRUN_OK` (`studies/next/n2v/offline_gate/dryrun_f1a.log`; record `N2V_OFFLINE_GATE.md`, section "Freeze 1a"). Nothing of N2V's own measurement exists. N12's test half was unblinded on 2026-11-06 and its exploratory gradient labels are printed in `n12/READ_n12.md` §5; §1.2 says what that means for the re-reading. |
 | freeze 1 | an annotated tag `n2v-freeze-1` on the commit holding this spec, `infra/pg/n2v.py`, `infra/aws_pg/jobs/n2v_score.py`, `infra/aws_pg/jobs/n2v_dryrun.py`, `infra/aws_pg/steps/next_n2v_score-01.json` (parts core,fd; job budget 360 min), `studies/next/n2v/offline_gate/{gate_sides.py, mem_fp32.py}`, `studies/next/n2v/samples/raw_examples.py`, `studies/next/n2v/projection_core_fd.json`. **Tagged** `n2v-freeze-1` 2026-11-07T15:30:31Z on commit `f977f93a3` (tag object `76840b83d`). Inputs uploaded to `results/next_n2v/inputs/` and read back 15:30:48Z: 3 of 3 sha256 equal to the registry (`c223dfee…`, `30f31cb1…`, `877926da…`) |
 | freeze 1a | the coordinator's decision of 2026-11-07 (§0.6 item 8): `--parts core,fd,jvp --budget-min 700` in `infra/aws_pg/steps/next_n2v_score-01.json`, hard kill 763 min; the dry run's check names updated; **Tagged** `n2v-freeze-1a` (annotated, tag object `baa19e63f`) on commit `cd628c8a8`, 2026-11-07T16:06:06Z |
+| freeze 1b | A1 (§14, 2026-11-07): score-01 stopped at `t14_G_CAUSAL` (428 of 963 rows bitwise before i0) because the fp32 loss read each row's logits in place, at a 16-byte alignment that alternates with the batch slot's parity; `ce_pos` now copies each row first; G-CAUSAL records per-row differences; report `slot_control`; I-FWD and I-JVP record their largest difference; manifest `infra/aws_pg/steps/next_n2v_score-02.json` (same parts and budgets); dry run `N2V_DRYRUN_OK`, 83 checks, 0 failed (`studies/next/n2v/offline_gate/dryrun_a1.log`); tag `n2v-freeze-1b`; the launch is `score-02`. No rule changed |
 | freeze 2 | `studies/next/n2v/thresholds.json` from the freeze half only (`n2v freeze`), tag `n2v-freeze-2` |
 | parents | `studies/next/09_PLAN.md` §3 card J12; `studies/next/07_PICKS/N12_SPEC.md` §0.5, §1, §2, §3.5, §14 (A1); `studies/next/n12/READ_head.md` and its addendum (the registered follow-up); `studies/next/n12/READ_n12.md` §6; `studies/next/06_CRITIC.md` N2 (validate first-order scores against ablation); `studies/next/03_IDEAS.md` N2; N6's §2 on branch `n6` (the fp32 forward and its rounding-floor probes); `studies/next/12_SHAPING_NOTE.md` §4 items 3–6 |
 | method | repo `CLAUDE.md`; the `research-spec` skill; N12's spec format; M2 A5 for the offline gate (both sides of every gate on the banked files) |
@@ -646,4 +647,67 @@ only; no number of theirs enters a rule.
 
 ## 14. Amendments
 
-None.
+### A1 (2026-11-07): G-CAUSAL failed on the loss's memory alignment; score-01 does not count
+
+**What happened.** score-01 (`i-03754787362f997e8`, g6e.2xlarge, launched 2026-11-07T16:06:49Z on `n2v-freeze-1a`)
+passed G_SAME, INPUTS, G_CORPUS, t14_G_REV, t14_G_CFG, K_A (40 of 40 pairs exact) and t14_G_FP32, then stopped at
+`t14_G_CAUSAL`: 428 of 963 changed rows equal their clean row bitwise before i0; the failing input failed as registered
+(2 zero rows equal through i0). STATUS `exit=1` at 16:44:52Z. The job recorded only the count
+(`studies/next/n2v/diag/score-01/metrics.json`). Nothing was unblinded.
+
+**The cause, read from the code.** The 428 are exactly the rows whose batch slot has the same parity as their clean
+row's slot. Each unit window adds 10 plain rows (clean, zero 0–3, fd 0–3, probe) to one list cut into batches of 4, so
+every clean row sits in slot 0 or 2, and zero 1, zero 3, fd 1 and fd 3 always sit an even number of slots from it:
+4 × 107 unit windows = 428 at T_14; the other five kinds, 535 rows, sit an odd number of slots away
+(`studies/next/n2v/diag/score-01/slot_count.py` rebuilds the job's row order from the real plan →
+`slot_count.json`). The one step of the forward whose result can depend on that parity is the loss. `ce_pos` computed
+`F.cross_entropy(logits[b, :-1].float(), …)`. In fp32 `.float()` returns the same memory, so the log-softmax read a row
+view of the [4, 2,049, 100,278] logits. One position's logits are 100,278 × 4 = 401,112 bytes, 8 bytes past a multiple
+of 16, so position j of slot b starts on a 16-byte boundary when b · 2,049 + j is even and 8 bytes off it when it is
+odd. PyTorch's CUDA log-softmax reads a row with 16-byte vector loads and handles a misaligned start by shifting which
+thread sums which element, so the sum of exponentials is added in another order and rounds differently. Every other
+row in the forward (4,096, 11,008 or 128 fp32 values) is a multiple of 16 bytes. In bf16 (N12's job, and K-A here)
+`.float()` copies the row into a fresh buffer, where position j's alignment depends on j alone; that is why N12's
+G-ABL-ID and this run's K-A were bitwise and the fp32 rows were not. The same cause would have failed I-FWD (clean rows
+re-run in reversed order change slots) and I-JVP (reversal in batches of 2 swaps slots 0 and 1) at T_13. Not verified:
+the CUDA kernel's order dependence was not run (the laptop has no GPU); the count and the alignment arithmetic are
+checked. In this design the rows at an even slot distance are also exactly the rows of poles 1 and 3, so slot parity and
+pole parity are the same set; the slot control below separates them on the instance.
+
+**The change (code only; no rule).**
+1. `ce_pos` copies each row's logits into a buffer of their own before the cross-entropy
+   (`logits[b, :-1].to(torch.float32, copy=True)`), so bitwise equality before i0 is expected again. In bf16 this is the
+   same single copy `.float()` made before.
+2. G-CAUSAL records, per changed row, the largest |ℓ_changed(j) − ℓ_clean(j)| over j < i0, the number of positions that
+   differ, and the batch and slot of the row and of its clean row; over the rows, the tolerance (0), the largest
+   difference, the count over the tolerance, that count by slot parity, and the ten worst rows. The pass rule (every
+   changed row bitwise equal to its clean row before i0) and the failing input (the zero rows through i0 must differ)
+   are unchanged.
+3. A report, `slot_control`, at the first point (T_14), before the plain rows: one unit window's clean row in all four
+   slots of one batch; per slot, the largest difference against slot 0 of the logits, of the loss through the copy and
+   of the loss through the row view (score-01's path), and the view's start offset mod 16 bytes. Predicted on the L40S:
+   logits 0 and copy 0 at every slot; view 0 at slot 2 and above 0 at slots 1 and 3; offsets 0, 8, 0, 8. A view at 0
+   in every slot refutes the diagnosis; G-CAUSAL's per-row record is then what is read.
+4. I-FWD and I-JVP also record their largest difference (rules unchanged).
+
+**Dry run.** 2026-11-07T18:42:47Z–18:46:56Z (`$SP/bio2/n2v_dry_a1`): `N2V_DRYRUN_OK`, 83 checks, 0 failed
+(`studies/next/n2v/offline_gate/dryrun_a1.log`, `dryrun_a1_summary.json`). Seven checks are new. INSTR, on the tiny
+Olmo 3 with the real 100,278-token vocabulary: the row view's start sits at 0, 8, 0, 8 bytes mod 16 in slots 0–3 and
+every copy at 0; the copy's loss equals the view's bitwise on the CPU; `slot_control` runs. JOB: G-CAUSAL's per-row
+record at 3 points with 0 rows over the tolerance; `slot_control` reported; I-FWD and I-JVP record 0. FAIL: the planted
+early hook still stops the job at `t14_G_CAUSAL` (162 of 288 rows bitwise), and its record shows 126 rows over the
+tolerance, largest 0.0812, the worst a zero row in batch 28, slot 1. The manifest check reads score-02's file. Every
+other CHECK line equals freeze 1a's, values included (the tiny world's ρ, the dL recount), apart from the
+loading-speed text. CPU kernels do not reproduce the L40S's alignment-dependent order, so the dry run cannot show the
+fix working on the GPU; `slot_control` is that check, on the instance.
+
+**score-01 DOES NOT COUNT.** The relaunch is `score-02` on tag `n2v-freeze-1b`, manifest
+`infra/aws_pg/steps/next_n2v_score-02.json` (the same parts core,fd,jvp and job budget 700 min as score-01's), hard
+kill 763 min, fresh prefix `results/next_n2v/score-02/`. The projection is unchanged (`n2v project` regenerates
+`studies/next/n2v/projection.json` byte-equal; 6.53–9.78 GPU-h): the slot control is one batch of 4 rows, and the copy
+is one 0.82 GB device copy per row. The copy adds one row's logits and tangent, about 1.6 GB, to the forward-mode rows'
+peak; `points.14.jvp_max_mem_gb` measures it. Not changed and noted: score-01's T_14 download ran at 15.6 MB/s (935 s)
+against the projection's 200–420 s fixed cost per point; at that rate the job's own stop rule may park the last points
+(T_5, T_7 first).
+
+§7 and §9.5 read `score-02` wherever they name `score-01`.

@@ -93,3 +93,33 @@ core,fd checks are renamed from "the head's choice" to "a supported path", with 
 is equal apart from the loading-speed text. The JOB section's main launch has always run parts core,fd,jvp: K-A, G-FP32,
 G-CAUSAL, I-FWD and I-JVP pass and fail on their planted inputs, and the fp32 zero ablation tracks the forward-mode
 prediction (ρ 0.959 over 160 pairs) in the tiny world.
+
+## Freeze 1b (A1, 2026-11-07): the loss's alignment
+
+score-01 stopped at `t14_G_CAUSAL` with 428 of 963 changed rows bitwise before i0. The 428 are exactly the rows at an
+even slot distance from their clean row in the batches of 4 (`studies/next/n2v/diag/score-01/slot_count.json`, rebuilt
+from the real plan). The fp32 loss read each row's logits in place; a position's 100,278 fp32 logits are 8 bytes past a
+multiple of 16, so the row view's alignment alternates with the slot and the CUDA log-softmax sums in another order.
+A1 (`N2V_SPEC.md` §14): `ce_pos` copies each row's logits before the cross-entropy; G-CAUSAL records per-row
+differences (largest difference before i0, positions that differ, batch and slot of the row and its clean row, count
+over the tolerance 0 by slot parity, the ten worst rows); the report `slot_control` runs one window's clean row in all
+four slots through the copy and the row view at the first point; I-FWD and I-JVP record their largest difference. The
+manifest is `infra/aws_pg/steps/next_n2v_score-02.json`, equal in content to score-01's. The projection regenerates
+byte-equal (6.53–9.78 GPU-h, hard kill 763 min).
+
+Dry run on the A1 code, 2026-11-07T18:42:47Z–18:46:56Z (`$SP/bio2/n2v_dry_a1`): `N2V_DRYRUN_OK`, 83 checks, 0 failed
+(`studies/next/n2v/offline_gate/dryrun_a1.log`, `dryrun_a1_summary.json`). Against freeze 1a's run:
+
+| new check | what it shows | value |
+|---|---|---|
+| INSTR A1 alignment | the tiny Olmo 3 has the real vocabulary; the row view's start mod 16 bytes alternates with the slot; each copy starts aligned | vocab 100278; view 0, 8, 0, 8; copy 0, 0, 0, 0 |
+| INSTR A1 ce_pos | the copy does not change the loss on the CPU: bitwise equal to the row view's | equal |
+| INSTR A1 slot_control | runs; four slots per path; every path 0 on the CPU | 0 |
+| JOB A1 G-CAUSAL record | at every point: tolerance 0, largest 0, none over, ten worst rows with batch and slot | 3 points; 288, 297, 243 rows |
+| JOB A1 slot_control | reported at the first point | copy and view 0 |
+| JOB A1 I-FWD, I-JVP | record their largest difference | 0, 0 |
+| FAIL causal_early record | the planted early hook still stops the job at `t14_G_CAUSAL`; the record shows the planted rows | 126 of 288 over; largest 0.0812; worst a zero row, batch 28, slot 1 |
+
+The manifest check now names score-02. Every other CHECK line is equal to freeze 1a's, values included, apart from the
+loading-speed text. Gap, said plainly: CPU kernels read misaligned rows in the same order, so no laptop check can show
+the GPU difference or its removal; the instance's `slot_control` report is that check.
