@@ -238,3 +238,10 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   Its A31 record (`build.json` → `a31`): written 0.058904975675104894, matched 0.05890497567510489, relative 1.18e-16 (tolerance
   1e-12), 0 of 355 tensors differ, pass. Realized MLP energy 0.04 % over the intended 0.0588819 (`energy_flag` false); passes c 1.3253
   → 1.0755 of the intended, c 1.2780 → 1.0004; `c_built` 1.2780. Only MLP tensors change (5,673,114 entries in a mask of 12,988,416).
+- 2026-11-07 19:15Z. B1-02 `rndE_k1` banked (MATH-500 and GSM8K in one engine load, done 19:10:09Z, 205.9 min against 295.4). A31
+  record: written 0.16391162291697847, matched 0.1639116229169783, relative 1.016e-15 (tolerance 1e-12), 0 of 355 tensors differ, pass;
+  realized MLP energy 0.9951 of the intended (`c_built` 1.1752). 259 of 355 tensors equal R1 stage 6; the other 96 are the MLP tensors
+  A30's stochastic rounding changed (R1 ran before A30). G-MASK passes. G-COMPLETE passes on both benchmarks, job and recount
+  (`n_empty` 8 on MATH-500, 71 on GSM8K), each failing input fails. Cap hits 67 (MATH-500) and 43 (GSM8K); mean 3,323.6 and 837.2
+  tokens; modes MATH-500 answer_line 212 / boxed 164 / none 124, GSM8K 941 / 88 / 290; screen not fired (3 cap hits on problems
+  0-19). Engine equal to S3's. B1-02 `attn` engine loaded 19:13Z, equal to S3's. Format only; no accuracy read.
