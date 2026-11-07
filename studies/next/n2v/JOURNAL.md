@@ -63,3 +63,6 @@ State and launch commands: `studies/next/n2v/STATE.md`.
   order with other companions (largest 0.0; failing input fails); `I_JVP` 32 of 32 forward-mode rows bitwise reversed
   (largest 0.0; failing input fails). Forward-mode memory 36.62 GB again. The job's projection at T_13: 21,150 s
   remaining after 2,570 s, under the 0.9 x 700 min park line (37,800 s). `banks/score-02/live/`.
+- 2026-11-07T23:08Z score-02 T_12 and T_11 done (elapsed 15,324 s at T_10's start): `t12_G_CAUSAL` 1,827 of 1,827 and
+  `t11_G_CAUSAL` 1,782 of 1,782 bitwise before i0 (largest 0.0; failing inputs fail, 6 and 8 zero rows equal through
+  i0). The job's projection at T_11: 12,081 s remaining after 11,191 s; end expected near 01:20Z.
