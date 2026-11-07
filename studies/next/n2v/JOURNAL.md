@@ -58,3 +58,8 @@ State and launch commands: `studies/next/n2v/STATE.md`.
   the 48 GB L40S at batch 2 (registered prior: at most 45 GiB, 0.85); `measured` 1.0166 s per plain row (projection 1.18
   center, 1.40 high), 2.6241 s per forward-mode row (2.6 times a plain row; projection 2-3 times), fixed 326.1 s per
   point. `banks/score-02/live/metrics_after_T14.json`.
+- 2026-11-07T20:49Z score-02 T_13 done (elapsed 7,021.2 s): `t13_G_CAUSAL` 1,683 of 1,683 changed rows bitwise before i0
+  (largest 0.0; failing input fails, 20 zero rows equal through i0); `I_FWD` 187 of 187 clean rows bitwise in reversed
+  order with other companions (largest 0.0; failing input fails); `I_JVP` 32 of 32 forward-mode rows bitwise reversed
+  (largest 0.0; failing input fails). Forward-mode memory 36.62 GB again. The job's projection at T_13: 21,150 s
+  remaining after 2,570 s, under the 0.9 x 700 min park line (37,800 s). `banks/score-02/live/`.
