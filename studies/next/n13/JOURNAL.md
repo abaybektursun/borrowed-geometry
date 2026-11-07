@@ -245,3 +245,8 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   (`n_empty` 8 on MATH-500, 71 on GSM8K), each failing input fails. Cap hits 67 (MATH-500) and 43 (GSM8K); mean 3,323.6 and 837.2
   tokens; modes MATH-500 answer_line 212 / boxed 164 / none 124, GSM8K 941 / 88 / 290; screen not fired (3 cap hits on problems
   0-19). Engine equal to S3's. B1-02 `attn` engine loaded 19:13Z, equal to S3's. Format only; no accuracy read.
+- 2026-11-07 19:57Z. `s4armsA1-01` ended: 8 of 8 steps, STATUS `exit=0` at 19:38:55Z, 20.647 GPU-h launch to STATUS. `top_k1_B` banked
+  (seed set B, done 19:38:47Z, 141.9 min against 208.0): 355 tensors equal R1 stage 6; G-MASK passes; G-COMPLETE passes, job and
+  recount (`n_empty` 11), failing input fails; 76 cap hits; mean 3,652.9 tokens; modes answer_line 207 / boxed 146 / none 147; screen
+  not fired (1 cap hit on problems 0-19); seeds 2,000,000 + index (set B); engine equal to S3's. Format only; no accuracy read. Open:
+  B1-02 (`attn` and five steps after it), B2-02 (`rndE_k0.3` and three after it); then S5.

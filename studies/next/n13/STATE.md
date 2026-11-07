@@ -9,7 +9,20 @@ an account limit at about 19:28Z on the 6th.
 Written 2026-11-07T18:00Z by the eleventh N13 executor before a terminal restart (this session cannot be resumed). Read this section
 first; the rest of the file is the record it points into.
 
-**Open launches** (every one g6e.2xlarge, `ami-0cee78ee4b1c24614`; the progress is from the 17:46Z poll):
+**Update by the twelfth N13 executor (started 18:35Z), latest first.** The commands below are in use unchanged; the tools in `$SP`
+survived the restart (sha256 equal to the repo copies).
+- 19:57Z. **`s4armsA1-01` ended**: 8 of 8 steps, STATUS `exit=0` at 19:38:55Z, terminated by itself about 19:44Z; 20.647 GPU-h launch
+  to STATUS ($46.25). `top_k1_B` banked (seed set B; 355 tensors equal R1 stage 6; G-MASK and G-COMPLETE pass, `n_empty` 11; 76 cap
+  hits; engine equal). Prefix files banked. Open launches now: B1-02 (`attn` running, then `rndT_k3`, `rndT_k0.3`, `rndT_k0.1`,
+  `comp_k0.1`, `topF_k1`) and B2-02 (`rndE_k0.3` running, then `rndE_k0.1`, `comp_k0.3`, `rndT_k1_d2`). Poller:
+  `python3 -I $SP/s4launch/watch_all.py 400 s4armsB1-02=i-014ec0255a75645f3 s4armsB2-02=i-0e4fa2873c2468e5f`.
+  GPU-h at 19:57Z: S4 54.43 ($138.35), N13 80.47.
+- 19:15Z. B1-02 `rndE_k1` banked (A31 relative 1.016e-15, 0 of 355 tensors differ; G-COMPLETE pass on both benchmarks). B1-02 `attn`
+  engine equal.
+- 18:35Z. B2-02 `rndE_k0.3` engine equal; A31 written 0.058904975675104894, matched 0.05890497567510489, relative 1.18e-16, 0 of 355
+  tensors differ, pass.
+
+**Open launches at 18:00Z** (every one g6e.2xlarge, `ami-0cee78ee4b1c24614`; the progress is from the 17:46Z poll):
 
 | prefix (`results/next_n13/…`) | instance | launched | step now | progress | job hard kill (`timeout -s KILL`, about launch + `--budget-min`) | reaper (EventBridge, terminates the instance) |
 |---|---|---|---|---|---|---|
@@ -127,8 +140,8 @@ N13 so far: 26.044 GPU-h before S4 plus 48.88 = 74.93 GPU-h. No study ceiling (A
 
 
 **Roster (31 MATH-500 arm runs, 30 unconditional and 1 conditional; 11 GSM8K arm runs; R0, R1, the smoke): run R0, R1, the smoke,
-18 MATH-500 arm runs (4 gate arms, 14 S4) and 9 GSM8K arm runs (4 gate, 5 S4); running 3 (`top_k1_B` at A1, `rndE_k1` with GSM8K at
-B1-02, `rndE_k3` at B2-02); 0 parked; unrun 10 MATH-500 (1 conditional, `topF_k1`) and 1 GSM8K (`attn`).** (18:00Z)
+21 MATH-500 arm runs (4 gate arms, 17 S4) and 10 GSM8K arm runs (4 gate, 6 S4); running 2 (`attn` with GSM8K at B1-02, `rndE_k0.3`
+at B2-02); 0 parked; unrun 8 MATH-500 (1 conditional, `topF_k1`) and 0 GSM8K.** (19:57Z)
 - **Spent: 26.044 GPU-h before S4.** S4 so far (launch to STATUS): `s4armsA2-01` 21.482 h (g6e.4xlarge, done, all 8 steps),
   `s4armsB2-01` 3.705 h, `s4armsB1-01` 0.265 h; A1, B1-02 and B2-02 accrue (19.00, 2.42 and 2.01 h at 18:00Z; table in the handoff).
   N13 so far 74.93 GPU-h at 18:00Z.

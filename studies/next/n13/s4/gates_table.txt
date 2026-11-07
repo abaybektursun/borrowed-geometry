@@ -7,6 +7,7 @@ s4armsA1-01	mlp	gsm8k	done	355/355	None	None	None	None	True	0	True	1319	73	1883.
 s4armsA1-01	top_k0.3	math500	done	355/355	True	None	None	None	True	7	True	500	67	3347.3	False	128.9	208.0	158	equal
 s4armsA1-01	top_k1	math500	done	355/355	True	None	None	None	True	9	True	500	79	3715.3	False	217.4	295.4	159	equal
 s4armsA1-01	top_k1	gsm8k	done	355/355	True	None	None	None	True	72	True	1319	43	857.4	False	217.4	295.4	159	equal
+s4armsA1-01	top_k1_B	math500	done	355/355	True	None	None	None	True	11	True	500	76	3652.9	False	141.9	208.0	159	equal
 s4armsA2-01	comp_k1	math500	done	355/355	True	None	None	None	True	0	True	500	24	4523.3	False	253.6	295.4	195	equal
 s4armsA2-01	comp_k1	gsm8k	done	355/355	True	None	None	None	True	0	True	1319	25	2002.4	False	253.6	295.4	195	equal
 s4armsA2-01	dare_k0.3	math500	done	355/355	None	-0.59	True	1.0002	True	0	True	500	49	4569.1	False	155.1	208.0	156	equal
