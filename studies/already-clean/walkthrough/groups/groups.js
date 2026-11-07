@@ -21,8 +21,8 @@
       <button class="btn" id="ngroups-random" type="button">Random neuron</button>
     </div>
     <div class="seg" role="group" aria-label="Which sorting">
-      <button type="button" data-s="0" aria-pressed="true">First sorting</button>
-      <button type="button" data-s="1" aria-pressed="false">Second sorting</button>
+      <button type="button" data-s="0" aria-pressed="true">First (used)</button>
+      <button type="button" data-s="1" aria-pressed="false">Second (repeat)</button>
     </div>
   </div>
   <p class="who" id="ngroups-who"></p>
