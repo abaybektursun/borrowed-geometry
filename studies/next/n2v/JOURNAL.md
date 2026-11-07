@@ -41,3 +41,6 @@ State and launch commands: `studies/next/n2v/STATE.md`.
   `N2V_DRYRUN_OK`, 83 checks, 0 failed (`offline_gate/dryrun_a1.log`); the planted early hook still stops the job and
   its record shows 126 of 288 rows over, largest 0.0812. Manifest `next_n2v_score-02.json`, projection unchanged
   (6.53-9.78 GPU-h, hard kill 763 min).
+- 2026-11-07T18:48:14Z Freeze 1b tagged `n2v-freeze-1b` on `d0745eb81` (tag object `4accda02c`).
+- 2026-11-07T18:49:33Z score-02 launched on `n2v-freeze-1b` (`i-0537218438154119c`, g6e.2xlarge, first try). Operations:
+  `infra/aws_pg/operations/2026-11-07_next_n2v.md`.
