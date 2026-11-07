@@ -29,3 +29,12 @@ The gain is not where the name says. Word tasks: S 18.7, F 77.7, O 18.3. Charact
 **Rates, `results/bytegraft/smoke/rate/{1,3}`.** A row at 49 KB/s with gradient checkpointing looked too good, since training matched forward. It was false: reentrant checkpointing dropped the gradient, so backward never ran. The rerun asserts 176 of 176 tensors receive a gradient, and gradient agreement against F32 is 1.0 for non-reentrant checkpointing and 0.998 for BF16. True rates: BF16 20 KB/s, F32 8.7 KB/s, row length barely matters. `fit` and teachers now run under BF16, D_o windows are 512 bytes, and §16 is rebuilt from measured rates. One `f` could not hold this: reads run 4.2 times slower than planned, and fits 8.6 times.
 
 **Data path.** The season build had never met real hub data. Six things surfaced: the launcher syncs the whole weight cache with no `--weights`; `datasets` read the offline flag at import; `benjamin/execute` holds English as a split, not a config; `oe_eval.run_eval` imports every model backend; OLMES needs eight packages `--no-deps` left out; `pytrec_eval` needs Python headers before it builds. All five OLMES task sets build at `results/bytegraft/smoke/deps/4`: CUTE 14,000, ARC 3,548, MMLU 14,042, HellaSwag 10,042, Lambada 5,153.
+
+## 2026-11-07, rehearsal and the no-limits rule
+
+**Rehearsal of round 1 stage A on real models, `results/bytegraft/smoke/rehearsal_1/`, miniature bank, throwaway seed.** Published CUTE through OLMES reads `fold` F 58.05 and S 25.76, against 57.2 and 26.2 published, and OLMES agrees with our own reader on 100% of items. ARC needed `acc_uncond`, now in `bytegraft_fold`. The job was killed at its 7-hour budget and again at 200 minutes, both times healthy. The forced-parse read alone takes 4,740 s for 48,384 items. Published and forced reads now survive a relaunch, and `scalar` searches on 400 `dev` items.
+
+**User rule, 2026-11-06:** "Setting limits is a lazy and bad design choice. It's significantly better to have no limits, but instead interval checks that make sure the jobs are healthy and working properly." The two kills above show why. The renewal lease that replaces fixed budgets is step 1 of `HANDOFF.md`.
+
+**Handoff.** This session ran with transcript saving off. `HANDOFF.md` holds the state, the next steps and the lessons.
+
