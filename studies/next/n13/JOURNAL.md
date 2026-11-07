@@ -224,3 +224,8 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   First real A31 reading, B1-02 `rndE_k1`: the written and matched MLP energies differ by 1.016e-15 relative with 0 of 355 tensors
   differing, so A31 passes where A30's exact check would have stopped the launch again. `c_built` 1.1752 after two energy passes
   (1.0733, 0.9951 of the intended). Open: `rndE_k1` generation, A1 `comp_k3`, B2-02 setup.
+- 2026-11-07 18:00Z. B2-02 setup passes (G-GRADER, G-TEMPLATE; prompt ids as S3). B2-02 `rndE_k3` A31: written and matched MLP
+  energies differ by 3.8e-16 relative, 0 of 355 tensors differ, pass; realized energy 0.8 % under the intended (`c_built` 1.1134).
+  A1 `comp_k3` banked: 355 tensors as R1 stage 6, G-MASK and G-COMPLETE pass, 27 cap hits, engine equal. A1 `top_k1_B` engine equal.
+  Handoff written into `STATE.md` ("Handoff 2026-11-07") before a terminal restart. Open: `top_k1_B` (A1), `rndE_k1` (B1-02), `rndE_k3`
+  (B2-02) and the nine steps after them; then S5.

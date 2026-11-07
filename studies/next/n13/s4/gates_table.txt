@@ -1,4 +1,5 @@
 prefix	step	bench	status	hash=R1	G-MASK	kept_sd	kept_ok	E/E_int	G-COMPL	n_empty	FI_fails	n	cap	mean_tok	screen	wall_min	proj_min	build_s	engine
+s4armsA1-01	comp_k3	math500	done	355/355	True	None	None	None	True	0	True	500	27	4498.6	False	143.9	208.0	193	equal
 s4armsA1-01	dare_k0.1	math500	done	355/355	None	0.0	True	0.9998	True	0	True	500	48	4606.7	False	156.9	208.0	152	equal
 s4armsA1-01	dare_k3	math500	done	355/355	None	-0.74	True	0.9935	True	0	True	500	43	4456.1	False	150.1	208.0	154	equal
 s4armsA1-01	mlp	math500	done	355/355	None	None	None	None	True	0	True	500	42	4468.7	False	289.6	295.4	179	equal
