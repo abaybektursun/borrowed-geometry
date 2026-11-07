@@ -88,3 +88,6 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n1.md`.
   below their dt twin's.
   Step 5 (the fresh Opus reader in a worktree made from `n1-freeze-2`, recomputing from `stats.npz`) is not run by this
   executor (never delegate); it is the head's.
+- 2026-11-07T19:53Z `stats.npz` stays on S3 (`results/next_n1/weights-03/out/weights/n1/stats.npz`, 342,541,143 B):
+  sha256 `36b5ce46e801b627a02ab3e7252dba21f228c6e720965d7e7b1c115474937a33`, hashed from an S3 stream without saving or
+  opening the file. Step 5's reader checks it before reading.
