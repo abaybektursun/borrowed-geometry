@@ -267,3 +267,9 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   0.024242007496425733, relative 1.43e-16 (tolerance 1e-12), 0 of 355 tensors differ, pass. Realized MLP energy 1.0044 of the intended
   0.0241364 (`energy_flag` false); passes c 1.4735 → 1.0653 of the intended, c 1.4276 → 1.0044; `c_built` 1.4276. 352 neurons; only MLP
   tensors change (1,894,137 entries in a mask of 4,325,376). This is the last `rndE` arm of the roster.
+- 2026-11-07 22:40Z. B2-02 `rndE_k0.1` banked (done 22:35:26Z, 124.2 min against 208.0). A31 record as read at 20:42Z: written
+  0.024242007496425737, matched 0.024242007496425733, relative 1.43e-16, 0 of 355 tensors differ, pass; realized MLP energy 1.0044 of
+  the intended (`c_built` 1.4276). 259 of 355 tensors equal R1 stage 6; the other 96 are the MLP tensors A30's stochastic rounding
+  changed. G-MASK passes; G-COMPLETE passes, job and recount (`n_empty` 7), failing input fails; 62 cap hits; mean 3,148.4 tokens; modes
+  answer_line 228 / boxed 148 / none 124; screen not fired (3 cap hits on problems 0-19); engine equal to S3's. Format only. Open: B2-02
+  `comp_k0.3` (started 22:35Z) and `rndT_k1_d2`; B1-02 `attn` (MATH-500 done, GSM8K 798/1,319 at 22:36Z) and five steps after it.
