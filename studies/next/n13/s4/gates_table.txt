@@ -18,3 +18,4 @@ s4armsA2-01	top_k0.1	math500	done	355/355	True	None	None	None	True	8	True	500	75
 s4armsA2-01	top_k3	math500	done	355/355	True	None	None	None	True	9	True	500	83	4003.9	False	156.9	208.0	165	equal
 s4armsB2-01	rndT_k1	math500	done	355/355	True	None	None	1.0001	True	9	True	500	71	3438.0	False	206.8	295.4	162	equal
 s4armsB2-01	rndT_k1	gsm8k	done	355/355	True	None	None	1.0001	True	73	True	1319	45	861.3	False	206.8	295.4	162	equal
+s4armsB2-02	rndE_k3	math500	done	259/355	True	None	None	0.9919	True	7	True	500	64	3362.9	False	131.3	208.0	424	equal

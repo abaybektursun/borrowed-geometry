@@ -229,3 +229,7 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   A1 `comp_k3` banked: 355 tensors as R1 stage 6, G-MASK and G-COMPLETE pass, 27 cap hits, engine equal. A1 `top_k1_B` engine equal.
   Handoff written into `STATE.md` ("Handoff 2026-11-07") before a terminal restart. Open: `top_k1_B` (A1), `rndE_k1` (B1-02), `rndE_k3`
   (B2-02) and the nine steps after them; then S5.
+- 2026-11-07 18:25Z. B2-02 `rndE_k3` banked (done 18:19:33Z, 131.3 min against 208.0): A31 pass as read at 16:17Z; 259 of 355 tensors
+  equal R1 stage 6, the other 96 are the MLP tensors A30's stochastic rounding changed (R1 ran before A30); G-MASK and G-COMPLETE pass
+  (`n_empty` 7, failing input fails); 64 cap hits; mean 3,362.9 tokens, median 912; answer modes answer_line 213, boxed 167, none 120
+  (the other banked arms are mostly boxed); screen not fired (3 cap hits on problems 0-19). Format only; no accuracy read.
