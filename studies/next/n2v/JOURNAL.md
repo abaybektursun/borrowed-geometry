@@ -50,3 +50,11 @@ State and launch commands: `studies/next/n2v/STATE.md`.
   logits 0.0 at every slot against slot 0; the copy's loss 0.0 at every slot; the row view's loss 0.0 at slot 2 and
   9.54e-7 nats (one fp32 step at a loss near 8-16) at slots 1 and 3. The alignment diagnosis holds on the instance; the
   pole-parity reading is out (no ablation in this control). Gates as landed: `banks/score-02/live/`.
+- 2026-11-07T19:16Z score-02 `t14_G_CAUSAL` passes: 963 of 963 changed rows bitwise equal to their clean row before i0,
+  largest difference 0.0, 0 over the tolerance; the failing input fails (10 of 428 zero rows equal through i0; in
+  score-01, 2, when only the 214 zero rows at an even slot distance could be equal before i0 at all; a zero row equal at
+  i0 is one whose ablation does not change the loss at i0 in fp32, not read further). Plain rows 1,070.
+- 2026-11-07T19:35Z score-02 T_14 done (elapsed 2,570.4 s): forward-mode memory `points.14.jvp_max_mem_gb` 36.62 GB on
+  the 48 GB L40S at batch 2 (registered prior: at most 45 GiB, 0.85); `measured` 1.0166 s per plain row (projection 1.18
+  center, 1.40 high), 2.6241 s per forward-mode row (2.6 times a plain row; projection 2-3 times), fixed 326.1 s per
+  point. `banks/score-02/live/metrics_after_T14.json`.
