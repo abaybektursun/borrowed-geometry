@@ -44,3 +44,9 @@ State and launch commands: `studies/next/n2v/STATE.md`.
 - 2026-11-07T18:48:14Z Freeze 1b tagged `n2v-freeze-1b` on `d0745eb81` (tag object `4accda02c`).
 - 2026-11-07T18:49:33Z score-02 launched on `n2v-freeze-1b` (`i-0537218438154119c`, g6e.2xlarge, first try). Operations:
   `infra/aws_pg/operations/2026-11-07_next_n2v.md`.
+- 2026-11-07T18:55Z score-02 at T_14 (elapsed 358.5 s): G_SAME, INPUTS, G_CORPUS, t14_G_REV, t14_G_CFG, K_A (40 of 40
+  pairs exact, max abs diff 0.0) and t14_G_FP32 pass; T_14 download 230.4 s at 63.4 MB/s. The report `slot_control`
+  (window 4441, fp32, vocabulary 100,278) landed as A1 predicted: the view's start offsets 0, 8, 0, 8 bytes mod 16; the
+  logits 0.0 at every slot against slot 0; the copy's loss 0.0 at every slot; the row view's loss 0.0 at slot 2 and
+  9.54e-7 nats (one fp32 step at a loss near 8-16) at slots 1 and 3. The alignment diagnosis holds on the instance; the
+  pole-parity reading is out (no ablation in this control). Gates as landed: `banks/score-02/live/`.
