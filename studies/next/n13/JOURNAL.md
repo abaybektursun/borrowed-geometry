@@ -233,3 +233,8 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   equal R1 stage 6, the other 96 are the MLP tensors A30's stochastic rounding changed (R1 ran before A30); G-MASK and G-COMPLETE pass
   (`n_empty` 7, failing input fails); 64 cap hits; mean 3,362.9 tokens, median 912; answer modes answer_line 213, boxed 167, none 120
   (the other banked arms are mostly boxed); screen not fired (3 cap hits on problems 0-19). Format only; no accuracy read.
+- 2026-11-07 18:35Z. The twelfth N13 executor (the eleventh stopped for a terminal restart at 18:22Z). Poller restarted on A1, B1-02,
+  B2-02. Nothing landed between 18:20Z and 18:34Z beyond the `rndE_k3` bank above. B2-02 `rndE_k0.3` engine loaded: equal to S3's.
+  Its A31 record (`build.json` → `a31`): written 0.058904975675104894, matched 0.05890497567510489, relative 1.18e-16 (tolerance
+  1e-12), 0 of 355 tensors differ, pass. Realized MLP energy 0.04 % over the intended 0.0588819 (`energy_flag` false); passes c 1.3253
+  → 1.0755 of the intended, c 1.2780 → 1.0004; `c_built` 1.2780. Only MLP tensors change (5,673,114 entries in a mask of 12,988,416).
