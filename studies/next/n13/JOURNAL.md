@@ -273,3 +273,9 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   changed. G-MASK passes; G-COMPLETE passes, job and recount (`n_empty` 7), failing input fails; 62 cap hits; mean 3,148.4 tokens; modes
   answer_line 228 / boxed 148 / none 124; screen not fired (3 cap hits on problems 0-19); engine equal to S3's. Format only. Open: B2-02
   `comp_k0.3` (started 22:35Z) and `rndT_k1_d2`; B1-02 `attn` (MATH-500 done, GSM8K 798/1,319 at 22:36Z) and five steps after it.
+- 2026-11-07 23:50Z. B1-02 `attn` banked (MATH-500 and GSM8K in one engine load, done 23:45:38Z, 275.4 min against 295.4). 355 tensors
+  equal R1 stage 6; the build changes attention and norm tensors only (1,127,448,251 attention entries, 10,130 norm entries; MLP and
+  embeddings unchanged). G-COMPLETE passes on both benchmarks, job and recount (`n_empty` 0 on MATH-500, 3 on GSM8K), each failing
+  input fails. Cap hits 60 (MATH-500) and 64 (GSM8K); mean 4,428.2 and 1,570.8 tokens; modes MATH-500 answer_line 22 / boxed 421 / none
+  57, GSM8K 792 / 451 / 76; screen not fired (3 cap hits on problems 0-19). Engine equal to S3's. Format only. Open: B1-02 `rndT_k3`
+  (started 23:45Z), `rndT_k0.3`, `rndT_k0.1`, `comp_k0.1`, `topF_k1`; B2-02 `comp_k0.3` (244/500 at 23:46Z), `rndT_k1_d2`.
