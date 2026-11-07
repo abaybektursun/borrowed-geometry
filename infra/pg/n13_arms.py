@@ -35,6 +35,8 @@ PRIMARY = 2                                   # k = 1%
 SEED = {"rndE": 10, "rndT": 20, "dare": 30, "plant": 40, "rnd0": 50, "redraw": 60, "rndT_d2": 120, "dare_d2": 130,
         "rndE_round": 140}                             # A30: the rndE stochastic-rounding streams, default_rng([140 + j, layer, w])
 ENERGY_PASSES = 3                                      # A30: at most three builds to bring a rescaled arm within the energy band
+A31_REL_TOL = 1e-12                                    # A31: written against matched MLP energy, relative; the float64 bound for
+                                                       # two orders of 96 non-negative terms is 2 x 95 x 2^-53 = 2.1e-14
 N_REDRAW = 20
 COPY_FILES = ("config.json", "generation_config.json", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json",
               "chat_template.jinja")
@@ -595,20 +597,35 @@ def energy_match(build_once, spec: dict, energy_tol=0.05, passes=ENERGY_PASSES) 
     raise AssertionError(f"{spec['name']}: realized MLP energy not within {energy_tol} of the intended after {passes} builds: {rec}")
 
 
+def a31_compare(written: dict, matched: dict, tol: float = A31_REL_TOL) -> dict:
+    """A31 (N13_SPEC.md): the written arm against the in-memory build that met the energy band (A30). Every tensor must be equal bit for
+    bit (per-tensor sha256). The MLP energy is summed over the tensors in sorted-name order in memory and shard by shard when written, so
+    the two float64 sums can differ in their last bits; they must agree within tol, relative. Both sums are recorded."""
+    w, m = written["families"]["mlp"]["realized_sq"], matched["families"]["mlp"]["realized_sq"]
+    names = sorted(set(written["sha256"]) | set(matched["sha256"]))
+    differ = [n for n in names if written["sha256"].get(n) != matched["sha256"].get(n)]
+    rel = abs(w - m) / m
+    return {"written_sq": w, "matched_sq": m, "rel_diff": rel, "tol": tol, "energy_pass": bool(rel <= tol), "n_tensors": len(names),
+            "n_tensors_differ": len(differ), "tensors_differ": differ[:10], "pass": bool(rel <= tol and not differ)}
+
+
 def build_arm(before: Weights, after: Weights, cfg: dict, spec: dict, out_dir=None, down_axis="columns", kept_sd=4.0,
               energy_tol=0.05) -> dict:
     """§3.1 and §3.4. A30: an arm with stochastic rounding (rndE) is brought within energy_tol of its intended MLP energy by
     energy_match (in memory), then written at the c found; every other arm is built once. An arm with an intended energy (rndE, rndT)
     must end within energy_tol of it; an rndT arm (c = 1, the shortest tail prefix with E >= E(S_k), §3.2) has its ratio recorded and
-    flagged, not asserted: its overshoot is bounded by one neuron's energy, not by the 5 % of rescaled arms."""
+    flagged, not asserted: its overshoot is bounded by one neuron's energy, not by the 5 % of rescaled arms.
+    A31: the written rndE arm is compared with the in-memory build that met the band (a31_compare)."""
     if spec.get("rounding") == "stochastic":
         def once(c):
             a = _build_arm(before, after, cfg, dict(spec, c=c), None, down_axis, kept_sd, energy_tol)
             return a, a["families"]["mlp"]["realized_sq"]
         audit, c, rec = energy_match(once, spec, energy_tol)
         if out_dir is not None:
+            matched = audit
             audit = _build_arm(before, after, cfg, dict(spec, c=c), out_dir, down_axis, kept_sd, energy_tol)
-            assert audit["families"]["mlp"]["realized_sq"] == rec[-1]["realized"], "A30: the written arm differs from the matched build"
+            audit["a31"] = a31_compare(audit, matched)
+            assert audit["a31"]["pass"], ("A31: the written arm differs from the matched build", audit["a31"])
         audit["energy_passes"], audit["c_built"] = rec, c
     else:
         audit = _build_arm(before, after, cfg, spec, out_dir, down_axis, kept_sd, energy_tol)

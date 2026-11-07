@@ -922,3 +922,18 @@ Written by the ninth N13 executor. **`N13_DRYRUN_OK`, 110 of 110** (`studies/nex
 | A30 (new) | a 64 × 96 `down_proj` tensor, every change one bf16 step, c = 1.3 | deterministic 0.5917 of intended, and the c adjustment fails after 3 builds (AssertionError); stochastic pass 1 1.120, pass 2 0.9921; cast rounds up 0.2998 at 0.3 of a step (`rerun_a30/A30_energy.json`) |
 | selfchecks (changed) | `n13_arms.selfcheck` runs `a30_planted` | pass |
 | roster run and R1 on the stand-in (changed code) | all 31 roster arms | the 4 `rndE` arms build through `energy_match`; `sets.json` equal to the A29 run byte for byte; only the `rndE` arm hashes differ (`studies/next/n13/amendments/a30_compare.json`) |
+
+## Offline gate rerun, 2026-11-07, A31 (after freeze 2)
+
+Written by the eleventh N13 executor after `s4armsB2-01` and `s4armsB1-01` stopped at A30's exact energy check (`N13_SPEC.md` A31).
+**`N13_DRYRUN_OK`, 111 of 111** (`studies/next/n13/offline_gate/rerun_a31/checks.json`, log `dryrun_log.txt`, 125 s;
+`--out $SP/n13_dry_a31`). 110 before, 1 new.
+
+| check | input | value |
+|---|---|---|
+| A31 (new) | a 32-layer stand-in, MLP magnitudes over 30 binades, 3 shards with the names dealt round-robin; one stochastic-rounding arm (192 neurons, c = 1.3, seed 142) | pre-A31: matched 1.1252463099126716e-05 against written 1.1252463099126724e-05, not equal, every tensor equal (sha256 and re-read); A31 passes (7.5e-16 ≤ 1e-12, 0 of 355 tensors differ); one written entry of `model.layers.0.mlp.gate_proj.weight` one bf16 step up: `build_arm` raises the A31 assertion, 1 tensor differing, the energy part alone passing (`rerun_a31/A31_written_vs_matched.json`) |
+| roster run on the stand-in (changed code) | the 4 `rndE` arms | built and written through A31, pass |
+
+What the stand-in missed: with MLP magnitudes within a few binades every float64 sum of squares is exact, so the visiting order of the
+tensors cannot change the energy. A probe with 4, 16 and 32 layers at the old magnitudes gave equal sums; a spread of 20 or 30 binades
+gave relative differences of 1.3e-16 to 7.5e-16 with every tensor equal.

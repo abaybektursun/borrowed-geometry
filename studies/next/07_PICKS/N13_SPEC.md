@@ -2493,3 +2493,77 @@ arms build in one pass each (ratios 0.9995 to 1.0004; their changes are not one-
 
 **Where it acts.** The S4 `rndE` arms (P1 `rndE_k1`, P3 `rndE_k3`, P4 `rndE_k0.3` and `rndE_k0.1`) and R1's stage-6 hashes when R1
 runs again. Each `rndE` build takes up to three in-memory builds plus the written one, about 1.5 min each.
+
+## Amendments after freeze 2
+
+### A31. The written `rndE` arm against its matched build: every tensor bit for bit, the MLP energy within 1e-12 relative (A30's check; §3.2 "Realized, not intended"). Amend. **Head.**
+
+**Decided by the head on 2026-11-07** (its brief to the eleventh N13 executor: compare the two energies within a registered relative
+tolerance, both sides recorded; an arm whose written tensors differ by one bf16 step in one entry must still fail). It is the first
+amendment after freeze 2 and the third after freeze 1. No gate, threshold, arm, set, prompt, sampling field or cap changes. **No bit of
+any arm changes:** A31 replaces a check, not a build. Written by the eleventh N13 executor.
+
+**Found.** Two S4 launches stopped in their first `rndE` build, at A30's check
+`assert audit["families"]["mlp"]["realized_sq"] == rec[-1]["realized"], "A30: the written arm differs from the matched build"`
+(`infra/pg/n13_arms.py` line 611 at `628f61b2b`):
+- `s4armsB2-01` (`i-0acc7de3158361b23`) at `rndE_k3`, STATUS `exit=1` at 2026-11-07T02:44:04Z, after `rndT_k1` (with GSM8K) had
+  completed. job.log lines 2319–2347 are in `studies/next/n13/s4/s4armsB2-01/job_log_lines_2319-2347.txt`.
+- `s4armsB1-01` (`i-07f12939f48abecc4`) at `rndE_k1`, its first arm, STATUS `exit=1` at 2026-11-07T03:46:52Z. job.log lines 1028–1056
+  are in `studies/next/n13/s4/s4armsB1-01/job_log_lines_1028-1056.txt`.
+- **What it cost:** the two launches, 3.705 h and 0.265 h from launch to STATUS on g6e.2xlarge, 3.970 GPU-h, about $8.89 at $2.24 per
+  hour. `rndT_k1` from `s4armsB2-01` is kept; it is not rerun.
+
+**Cause.** The two energies are float64 sums over the same 96 MLP tensors taken in different orders. `_build_arm` adds each tensor's
+sum of squares to `families["mlp"]["realized_sq"]` as it visits the tensor. The in-memory build that `energy_match` runs (no `out_dir`)
+visits the tensors in sorted-name order (`Weights.names()`). The written build visits them shard by shard (`sorted(by_shard.items())`),
+and the three shards of the real snapshot do not hold the tensors in sorted-name order. Each tensor's bits and its own sum are the same
+in both builds: the stochastic rounding stream is `default_rng([140 + j, layer, w])`, one per tensor, independent of the visiting
+order. On the real weights each tensor's sum has rounded mantissa bits (tens of millions of squares over a wide range of magnitudes),
+so the two orders round differently in the last bits, and the exact comparison fails. The offline gate missed it. On its stand-in (4
+layers, MLP magnitudes within a few binades) every float64 sum of squares is exact, so the order cannot matter; 32 layers alone stay
+exact. With MLP magnitudes spread over 20 or 30 binades the two sums differ by 1.3e-16 to 7.5e-16 relative while every tensor is equal.
+Neither side was written on the instances before the assertion, so the size of the difference on the real weights is not known. It is
+reasoned from the code and reproduced on the stand-in.
+
+**The bound.** A float64 recursive sum of n non-negative terms is within (n − 1) · 2^-53 of the exact sum, relative. Two orders of the
+96 MLP tensors therefore differ by at most 2 × 95 × 2^-53 = 2.1e-14, relative.
+
+**The rule, from A31 on** (replacing A30's exact comparison). The written `rndE` arm passes when:
+1. every tensor's sha256 equals the matched in-memory build's; and
+2. the two MLP energies agree within **1e-12, relative** (`A31_REL_TOL`, about 50 times the bound).
+
+Otherwise the build fails loud. Both energies, their relative difference, the tolerance and the count of differing tensors are
+recorded in `build.json` → `a31` and in each benchmark's `metrics.json` → `build.a31`.
+
+**Why the tensors are compared too.** An energy comparison alone cannot make the one-step input fail. A one-step change in a small
+entry moves the energy by less than the summation noise. On the planted input below it moves it by nothing visible: the relative
+difference is 7.5e-16 with the bump and without it. The sha256 comparison catches any changed bit, and it costs nothing: both builds
+already hash every tensor (§3.4). The tolerance 1e-6 (the head's figure for a summation difference) would leave the energy part as
+blind as 1e-12 here, and blind to larger changes as well; 1e-12 is what the bound supports.
+
+**Code.** `infra/pg/n13_arms.py`: `A31_REL_TOL = 1e-12`; `a31_compare(written, matched)`; `build_arm` keeps the matched build's audit,
+records `audit["a31"]` and asserts its `pass`. `infra/aws_pg/jobs/n13_gen.py` copies `a31` into the `metrics.json` build block.
+
+**Registered inputs** (`n13_dryrun.a31_checks`; `studies/next/n13/offline_gate/rerun_a31/A31_written_vs_matched.json`). A 32-layer
+stand-in (96 MLP tensors, as the real model) whose MLP magnitudes are spread over 30 binades, written in 3 shards with the names dealt
+round-robin; one stochastic-rounding arm (192 neurons, c = 1.3, seed 142):
+- The pre-A31 check: matched 1.1252463099126716e-05, written 1.1252463099126724e-05, not equal, while every tensor is equal (sha256,
+  and the written shards re-read). It fails, as on the two instances.
+- A31: passes; relative difference 7.5e-16 ≤ 1e-12; 0 of 355 tensors differ.
+- Wrong input: in the written build only, the first changed entry of `model.layers.0.mlp.gate_proj.weight` one bf16 step up.
+  `build_arm` raises the A31 assertion with 1 tensor differing. The energy part alone passes it (relative difference 7.5e-16).
+
+**Offline gate after A31:** `N13_DRYRUN_OK`, 111 of 111 (`studies/next/n13/offline_gate/rerun_a31/checks.json`). The four stand-in
+`rndE` arms of the roster run pass A31.
+
+**What the gate cannot show.** The size of the summation difference on the real weights. The first `rndE` build after A31 records both
+sums.
+
+**The relaunch (the head's brief).** `s4armsB1-02`: B1-01's seven arms (`rndE_k1` and `attn` with GSM8K, `rndT_k3`, `rndT_k0.3`,
+`rndT_k0.1`, `comp_k0.1`, `topF_k1` under its `--only-if`); projection 1,651.0 min, allowance 2,146. `s4armsB2-02`: `rndE_k3`,
+`rndE_k0.3`, `rndE_k0.1`, `comp_k0.3`, `rndT_k1_d2`; projection 1,060.2 min, allowance 1,378. Allowance round(1.3 × projection) (A27);
+projection with the assumptions of `studies/next/n13/r0/s2smoke-09/projection.json`. Fresh prefixes; inputs equal to the -01
+launches' (`sets.json` `49a1065c…`, `thresholds.json` `60bf6d4e…`, `controls.json` `f98c30e4…`). Manifests
+`infra/aws_pg/steps/n13_s4armsB1-02.json` and `n13_s4armsB2-02.json`, written by `studies/next/n13/s4/tools/manifests_02.py`
+(`n13_plan.manifest(kind, 2, …)`; it first checks that `manifest(kind, 1, …)` reproduces the committed -01 manifests). No freeze tag is
+made for A31.

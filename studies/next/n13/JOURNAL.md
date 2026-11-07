@@ -185,3 +185,10 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
 - 2026-11-06 18:37Z. The head (message received 18:37Z): on an engine difference, report at once and let the instance run; the
   executor never terminates an instance; the head decides. An arm with a differing engine does not count, whatever its output.
   Head's note in `N13_SPEC.md` §9.4 S4, item 2, updated to say so.
+- 2026-11-07 15:45Z. The eleventh N13 executor (the tenth was cut off by an account limit at about 19:28Z on the 6th). `s4armsB2-01`
+  (at `rndE_k3`, 02:44:04Z, after `rndT_k1` completed) and `s4armsB1-01` (at `rndE_k1`, its first arm, 03:46:52Z) stopped at A30's exact
+  check that the written arm's MLP energy equals the matched in-memory build's. Cause: the two are float64 sums over the 96 MLP tensors
+  in two orders (sorted names in memory, shard by shard when written); the tensors are the same. The stand-in hid it: its sums of
+  squares are exact. A31 (the head's brief): every tensor's sha256 equal and the energies within 1e-12 relative (bound 2.1e-14); a
+  written entry one bf16 step up still fails. `N13_DRYRUN_OK` 111 of 111. Cost of the two launches 3.970 GPU-h. Open: the relaunches
+  `s4armsB1-02` and `s4armsB2-02`; banking A1 and A2.
