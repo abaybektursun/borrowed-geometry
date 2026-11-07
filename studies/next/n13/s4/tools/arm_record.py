@@ -40,7 +40,7 @@ if bj.exists():
                   "kept": b.get("kept"), "kept_expected": b.get("kept_expected"), "kept_rel_err": b.get("kept_rel_err"),
                   "kept_sd_units": b.get("kept_sd_units"), "kept_pass": b.get("kept_pass"),
                   "intended_mlp_energy": b.get("intended_mlp_energy"), "energy_rel_err": b.get("energy_rel_err"),
-                  "energy_flag": b.get("energy_flag"), "energy_passes": b.get("energy_passes"), "c_built": b.get("c_built"),
+                  "energy_flag": b.get("energy_flag"), "energy_passes": b.get("energy_passes"), "c_built": b.get("c_built"), "a31": b.get("a31"),
                   "hashes_vs_R1_stage6": eq, "R1_stage6_note": "rndE hashes changed by A30 (stochastic rounding); R1 at s3gate-03 ran before A30"
                   if arm.startswith("rndE") else None}
 R["bench"] = {}

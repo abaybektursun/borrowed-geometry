@@ -185,10 +185,33 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
 - 2026-11-06 18:37Z. The head (message received 18:37Z): on an engine difference, report at once and let the instance run; the
   executor never terminates an instance; the head decides. An arm with a differing engine does not count, whatever its output.
   Head's note in `N13_SPEC.md` §9.4 S4, item 2, updated to say so.
-- 2026-11-07 15:45Z. The eleventh N13 executor (the tenth was cut off by an account limit at about 19:28Z on the 6th). `s4armsB2-01`
+- 2026-11-07 15:33Z. The eleventh N13 executor (the tenth was cut off by an account limit at about 19:28Z on the 6th). `s4armsB2-01`
   (at `rndE_k3`, 02:44:04Z, after `rndT_k1` completed) and `s4armsB1-01` (at `rndE_k1`, its first arm, 03:46:52Z) stopped at A30's exact
   check that the written arm's MLP energy equals the matched in-memory build's. Cause: the two are float64 sums over the 96 MLP tensors
   in two orders (sorted names in memory, shard by shard when written); the tensors are the same. The stand-in hid it: its sums of
   squares are exact. A31 (the head's brief): every tensor's sha256 equal and the energies within 1e-12 relative (bound 2.1e-14); a
   written entry one bf16 step up still fails. `N13_DRYRUN_OK` 111 of 111. Cost of the two launches 3.970 GPU-h. Open: the relaunches
   `s4armsB1-02` and `s4armsB2-02`; banking A1 and A2.
+- 2026-11-07 15:34Z. (Correction of the line above: its stamp was first written as 15:45Z without reading the clock; the commit
+  `e69f2b2b7` is 15:33:42Z.) `s4armsB1-02` launched from `e69f2b2b7` as `i-014ec0255a75645f3` (g6e.2xlarge) on its first try;
+  `s4armsB2-02` waits for G-family vCPU (`VcpuLimitExceeded`).
+- 2026-11-07 15:45Z. Banked, blind (gates, counts, lengths, engine; no accuracy), the 12 landed S4 steps: A2 `dare_k1`, `top_k3`,
+  `top_k0.1`, `dare_k0.3`, `comp_k1`, `rnd0_k1`; A1 `top_k1`, `mlp`, `top_k0.3`, `dare_k3`, `dare_k0.1`; B2-01 `rndT_k1`
+  (`studies/next/n13/s4/<prefix>/<step>/arm_record.json`, table `studies/next/n13/s4/gates_table.txt`). Every built arm's 355 tensor
+  sha256 equal R1 stage 6's; G-MASK passes on every mask arm; DARE kept counts −0.74 to 0.00 sd; rndT_k1 realizes 1.0001 of E(S_1%);
+  G-COMPLETE passes on all 17 arm × benchmark banks, each failing input fails; no damage screen fired; every engine block equals S3's.
+  Setups of A1, A2, B1-01, B2-01: G-GRADER and G-TEMPLATE pass, prompt ids equal S3's. Open: `dare_k1_d2` (A2), `comp_k3` and
+  `top_k1_B` (A1), the B relaunches.
+- 2026-11-07 15:45Z. The three questions of §9.4 S2 on the first finished `samples.jsonl` of A2 (`dare_k1`, MATH-500, 4 rows) and of
+  A1 (`top_k1`, MATH-500, 4 rows).
+  (a) The input is what §2.2 says. Every row's prompt is the registered text with the problem in place (it opens "Solve the following
+  problem step by step." and closes `Remember to put your answer on its own line after "Answer:"`). The first id is 50, not the BOS
+  100257. The last ids are the same in every row. The seeds are 1,000,000 + index (seed set A). G-TEMPLATE passed at both setups.
+  (b) The output is in the expected format. Both arms continue the prompt's last line (`dare_k1` opens " line!", `top_k1` opens ".")
+  and then reason in English. Most answers end in `\boxed{…}` (mode `boxed`). `top_k1` problem 0 ends `**Answer:** $\boxed{…}$` (mode
+  `answer_line`, A26). The cap hits (`dare_k1` problem 4, `top_k1` problem 10) stop at 16,384 tokens inside a repeated check, with no
+  answer (mode `none`).
+  (c) The scored quantity is what the model produced. `dare_k1` problem 0: boxed `\left(3, \frac{\pi}{2}\right)` parses to
+  `(3, pi/2)`, as the gold does; right; answer probability 0.995. `top_k1` problem 2: the text runs a Python block, writes an invented
+  output "-1.0" and boxes `-1`; the gold is `\frac{14}{3}` (2 + 5/3 + 1); wrong; probability 0.996. The cap-hit rows are scored wrong
+  with no extraction, as registered.

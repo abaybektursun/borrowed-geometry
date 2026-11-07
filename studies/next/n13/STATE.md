@@ -1,35 +1,60 @@
 # N13 state
 
-Written 2026-11-06T18:30Z by the tenth N13 executor (S4 launching). It replaces the 2026-11-06T18:10Z version of the ninth executor
-(`git show 9cf5e73c6:studies/next/n13/STATE.md`).
+Written 2026-11-07T15:50Z by the eleventh N13 executor (S4 running). It replaces the 2026-11-06T18:30Z version of the tenth executor
+(`git show 628f61b2b:studies/next/n13/STATE.md`). The tenth executor was cut off by an account limit at about 19:28Z on the 6th.
 
-**Roster: 6 run (R0, R1, the smoke, `base`, `rl`, `zero`, `id`; the four gate arms each on MATH-500 and GSM8K), 0 parked, the rest
-unrun.** S4 running: `s4armsA2-01` (7 arms); `s4armsA1-01`, `s4armsB1-01`, `s4armsB2-01` waiting for G-family vCPU.
-- Unrun: 27 MATH-500 arm runs (26 unconditional, 1 conditional; J_floor(1 %) = 0.642 < 0.9, so `topF_k1` runs) and 7 GSM8K arm runs,
-  all S4.
-- **Spent: 26.044 GPU-h before S4. No study ceiling (A27).** S4 instance time accrues from 18:17:35Z (A2).
-- **Open instances: `i-01d5767e8f71ced3f`** (`results/next_n13/s4armsA2-01`, g6e.4xlarge, us-east-1b, launched 18:17:35Z, reaper
-  `at(2026-11-08T06:13:35)`).
+**Roster (31 MATH-500 arm runs, 30 unconditional and 1 conditional; 11 GSM8K arm runs; R0, R1, the smoke): run R0, R1, the smoke,
+16 MATH-500 arm runs (4 gate arms, 12 S4) and 9 GSM8K arm runs (4 gate, 5 S4); running 2 (`dare_k1_d2` at A2, `comp_k3` at A1);
+0 parked; unrun 13 MATH-500 (1 conditional, `topF_k1`) and 2 GSM8K (`rndE_k1`, `attn`).**
+- **Spent: 26.044 GPU-h before S4.** S4 so far: `s4armsB2-01` 3.705 h, `s4armsB1-01` 0.265 h (both ended); A2, A1 and B1-02 accrue.
+  No study ceiling (A27).
+- **Open instances:**
+  - `i-01d5767e8f71ced3f`: `results/next_n13/s4armsA2-01`, g6e.4xlarge, launched 2026-11-06T18:17:35Z, reaper `at(2026-11-08T06:13:35)`.
+  - `i-01f83b1bee1fcce84`: `results/next_n13/s4armsA1-01`, g6e.2xlarge, launched 2026-11-06T23:00:07Z, reaper `at(2026-11-08T10:56:07)`.
+  - `i-014ec0255a75645f3`: `results/next_n13/s4armsB1-02`, g6e.2xlarge, launched 2026-11-07T15:34:48Z, reaper `at(2026-11-09T03:30:48)`.
+  - `s4armsB2-02` waits for G-family vCPU (launch loop running).
 - **Freeze 1: `n13-freeze-1`**, tagged 2026-11-06T04:00:49Z on `79e9a28e5` (A1–A28), on the head's authorization.
-- **Freeze 2: `n13-freeze-2`**, tagged 2026-11-06T18:09:51Z on `ad8a3da39` (`studies/next/n13/thresholds.json`).
 - **Freeze 1a: `n13-freeze-1a`**, tagged 2026-11-06T05:48:57Z on `b8ae07996` (freeze 1 plus A29, approved by the head).
+- **Freeze 2: `n13-freeze-2`**, tagged 2026-11-06T18:09:51Z on `ad8a3da39` (`studies/next/n13/thresholds.json`).
+- **A31** (the head's brief, 2026-11-07; first amendment after freeze 2): commit `e69f2b2b7`, no tag. `N13_DRYRUN_OK` 111 of 111.
 
-## S4 (2026-11-06, tenth N13 executor)
+## S4 (2026-11-06 and 07)
 
-- The head read the S3 gate and directed S4. Launched from `9cf5e73c6` (code equal to `n13-freeze-2`), tracked tree clean.
-- Inputs in every prefix's `inputs/`, read back equal: `sets.json` `49a1065c…`, `thresholds.json` `60bf6d4e…` (= `n13-freeze-2`),
-  `controls.json` `f98c30e4…` (`s3gate-03`). steps.json = the committed manifest in each prefix.
-- `s4armsA2-01` runs (`i-01d5767e8f71ced3f`). A1, B1 and B2 retry with `--type g6e.2xlarge` only (the head, option 2) under its capacity rule (180 s for six tries, then 600 s, no
-  time limit; `VcpuLimitExceeded` and `RequestLimitExceeded` retried; tries of the three loops at least 60 s apart). The G quota is
-  32 vCPU, shared with the user's other agent (16 in use there); three S4 launches at a time is accepted by the head, and the fourth
-  launches when a slot frees. Operations: `infra/aws_pg/operations/2026-11-06_next_n13_s4.md`.
-- Blind protocol (§9.5): during S4 the executor reads samples and `metrics.json` status fields, not accuracies or arm comparisons.
-- The head (received 18:35Z; `N13_SPEC.md` §9.4 S4 head's note): the n13 pip freeze of `s4armsA2-01` differs from S3's in three
-  unpinned packages (click, jiter, typer) and stays as it is. Every arm's engine block and library versions are compared with
-  S3's as it lands (`engine_check.py`); any difference is reported to the head at once and the instance keeps running; the head decides whether to terminate it; an arm with a differing engine does not count, whatever its output (the head, 18:37Z).
-- Banking: each finished step is copied from S3 and its record written to `studies/next/n13/s4/<prefix>/<step>/` (`arm_record.json`:
-  gates, G-COMPLETE recount, mask, DARE counts, rndE energy passes and `c_built`, hashes against R1 stage 6, cap hits, lengths, no
-  accuracy). Files of 1 MB or more stay on S3 and are named with sha256 in `on_s3.json`.
+- Four launches (A28). A2 from `9cf5e73c6`; A1, B1-01 and B2-01 from `628f61b2b` (same `infra/` code); B1-02 and B2-02 from
+  `e69f2b2b7` (A31). Inputs in every prefix's `inputs/`, read back equal: `sets.json` `49a1065c…`, `thresholds.json` `60bf6d4e…`
+  (= `n13-freeze-2`), `controls.json` `f98c30e4…` (`s3gate-03`). Operations: `infra/aws_pg/operations/2026-11-06_next_n13_s4.md`.
+- **B1-01 and B2-01 stopped at A30's exact energy check** (B2-01 at `rndE_k3` after `rndT_k1` completed, 02:44:04Z; B1-01 at
+  `rndE_k1`, 03:46:52Z). Cause: two float64 sums over the 96 MLP tensors in two orders; the tensors are equal. **A31**: every tensor's
+  sha256 equal and the energies within 1e-12 relative (bound 2.1e-14); a written entry one bf16 step up still fails (`N13_SPEC.md` A31).
+  Relaunched as `s4armsB1-02` (B1-01's seven arms, allowance 2,146 min) and `s4armsB2-02` (`rndE_k3`, `rndE_k0.3`, `rndE_k0.1`,
+  `comp_k0.3`, `rndT_k1_d2`; allowance 1,378). `rndT_k1` is banked from B2-01.
+- **The head's engine rule** (`N13_SPEC.md` §9.4 S4 head's note): every arm's engine block and the five libraries are compared with
+  S3's as it lands (`engine_check.py`); a difference is reported to the head at once, the instance runs on, the executor never
+  terminates it, and the arm does not count. Every landed and running step so far is equal. Outside the five libraries the n13 pip
+  freezes differ from S3's in click, jiter, typer (all S4 launches), regex (A1, B1-01, B2-01) and cbor2 (B1-01); reported.
+- **Blind protocol (§9.5):** gates, G-COMPLETE counts, engine blocks, lengths and the samples only; no accuracy is read before S5.
+- **Banked, blind** (`studies/next/n13/s4/<prefix>/<step>/`: the files under 1 MB, `arm_record.json`, `engine_check.json`, `on_s3.json`
+  naming the larger files by sha256; full copies in `$SP/s4banks/<prefix>/<step>/`). Table: `studies/next/n13/s4/gates_table.txt`.
+
+| launch | step | benches | 355 tensors = R1 stage 6 | G-MASK | DARE kept (sd) | E / E(S_k) | G-COMPLETE (n_empty) | cap hits | mean tokens | wall / projection, min |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A2 | `dare_k1` | MATH-500, GSM8K | yes | — | −0.27 | — | pass (0, 0) | 52, 60 | 4,666.7, 1,746.3 | 285.0 / 295.4 |
+| A2 | `top_k3` | MATH-500 | yes | pass | — | — | pass (9) | 83 | 4,003.9 | 156.9 / 208.0 |
+| A2 | `top_k0.1` | MATH-500 | yes | pass | — | — | pass (8) | 75 | 3,545.4 | 140.1 / 208.0 |
+| A2 | `dare_k0.3` | MATH-500 | yes | — | −0.59 | — | pass (0) | 49 | 4,569.1 | 155.1 / 208.0 |
+| A2 | `comp_k1` | MATH-500, GSM8K | yes | pass | — | — | pass (0, 0) | 24, 25 | 4,523.3, 2,002.4 | 253.6 / 295.4 |
+| A2 | `rnd0_k1` | MATH-500 | yes | pass | — | — | pass (8) | 74 | 3,481.8 | 137.8 / 208.0 |
+| A1 | `top_k1` | MATH-500, GSM8K | yes | pass | — | — | pass (9, 72) | 79, 43 | 3,715.3, 857.4 | 217.4 / 295.4 |
+| A1 | `mlp` | MATH-500, GSM8K | yes | — | — | — | pass (0, 0) | 42, 73 | 4,468.7, 1,883.3 | 289.6 / 295.4 |
+| A1 | `top_k0.3` | MATH-500 | yes | pass | — | — | pass (7) | 67 | 3,347.3 | 128.9 / 208.0 |
+| A1 | `dare_k3` | MATH-500 | yes | — | −0.74 | — | pass (0) | 43 | 4,456.1 | 150.1 / 208.0 |
+| A1 | `dare_k0.1` | MATH-500 | yes | — | 0.00 | — | pass (0) | 48 | 4,606.7 | 156.9 / 208.0 |
+| B2-01 | `rndT_k1` | MATH-500, GSM8K | yes | pass | — | 1.0001 | pass (9, 73) | 71, 45 | 3,438.0, 861.3 | 206.8 / 295.4 |
+
+Every G-COMPLETE failing input (the bank with its last answer removed) fails; no damage screen fired; every engine block equals S3's.
+Setups of A2, A1, B1-01 and B2-01: G-GRADER (500/500, 24/24, 16/16, derangement 0.006; failing input fails) and G-TEMPLATE pass; prompt
+ids sha256 `ff88a606d568…` as at S3. The three §9.4 S2 answers on `dare_k1` (A2) and `top_k1` (A1) are in `JOURNAL.md` (2026-11-07
+15:45Z). The R1 stage-6 reference is `s3gate-03` `out/r1_rank/arm_hashes.json` (1,190,854 bytes, sha256 `0d71e4923703…`).
 - For S5: the R0 G-KNOWN record is `studies/next/n13/r0/s2setup-07/r0_known/metrics.json` (G-KNOWN 39.96, pass; failing input 1.12,
   fails).
 
@@ -59,6 +84,8 @@ Source: `studies/next/n13/r0/s2smoke-09/projection.json` → `launches`. Manifes
 | S4 | `n13_s4armsA2-01.json` | dare_k1, top_k3, top_k0.1, dare_k0.3, comp_k1, rnd0_k1, dare_k1_d2 | 1,651.0 | 27.52 | 2,146 |
 | S4 | `n13_s4armsB1-01.json` | rndE_k1, attn, rndT_k3, rndT_k0.3, rndT_k0.1, comp_k0.1, topF_k1 (conditional) | 1,651.0 | 27.52 | 2,146 |
 | S4 | `n13_s4armsB2-01.json` | rndT_k1, rndE_k3, rndE_k0.3, rndE_k0.1, comp_k0.3, rndT_k1_d2 | 1,355.6 | 22.59 | 1,762 |
+| S4 (A31) | `n13_s4armsB1-02.json` | as B1-01 | 1,651.0 | 27.52 | 2,146 |
+| S4 (A31) | `n13_s4armsB2-02.json` | rndE_k3, rndE_k0.3, rndE_k0.1, comp_k0.3, rndT_k1_d2 | 1,060.2 | 17.67 | 1,378 |
 
 S3: 21.44 GPU-h, wall clock about 11.3 h (the longer launch). S4: 105.14 GPU-h, wall clock about 27.5 h. Cumulative 28.50 GPU-h
 after S3, 133.65 after S4. S4 through P1 across the four launches: 21.03 GPU-h; through P2: 30.87 (`s4_by_priority_four_launches`).
@@ -148,18 +175,21 @@ their recorded mode, extracted string and score: 0 mismatches. Every recount equ
 ## Open for the head
 
 1. Carried over: every S3 and S4 arm runs through vLLM's Transformers modeling backend (A21).
+2. A31 has no freeze tag (the brief asked for none).
 
 ## Exact next action
 
-Keep the A1, B1 and B2 launch loops running; on each launch check the instance and its code tarball and start its watch. As steps land,
-bank them, write `arm_record.json`, open the first finished `samples.jsonl` of each instance and record (a), (b), (c) in the journal.
-After the last S4 step: S5 (`verdict_n13.py` once on one banks tree holding every arm and benchmark once).
+Watch A2, A1, B1-02 (and B2-02 once it launches), one poller per prefix every 120 s. Engine-check each step when its engine block
+appears; bank each step as it lands (`bank_s4.py`, `arm_record.py`); check B1-02's first `rndE` build record (`build.a31`: both sums,
+0 tensors differing). Record each launch's GPU-hours at termination. After the last S4 step: S5 (`verdict_n13.py` once on one banks
+tree holding every arm and benchmark once).
 
 ## Resume steps
 
-- Launch loops: `$SP/s4launch/launch_s4c.sh <prefix> <budget min> $SP/s4launch/<prefix>.log <next try number>` ($SP is this session's
-  scratchpad); the logs in `$SP/s4launch/` hold every try. Budgets: A1, A2, B1 2146; B2 1762.
-- Watch: `python3 -I $SP/s4launch/watch_s4.py <log> <max polls> <prefix> <instance id>`.
-- The tools are also in `studies/next/n13/s4/tools/`. Engine check at each engine load: `python3 -I $SP/s4tools/engine_check.py <prefix> <step>` (the head's rule: any difference is reported to the head at once and the instance keeps running; the head decides whether to terminate it; an arm with a differing engine does not count, whatever its output).
-- Bank: `python3 -I $SP/s4tools/bank_s4.py <prefix> <step>`; record: `PYTHONPATH=<worktree> $SP/n13_venv/bin/python
-  $SP/s4tools/arm_record.py <prefix> <step>`.
+$SP = `/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/5fa97882-3e2c-4d6c-9dab-49b9a1604fdb/scratchpad`.
+- Launch loop (B2-02 only, if it is not running): `bash $SP/s4launch/launch_s4c.sh s4armsB2-02 1378 $SP/s4launch/s4armsB2-02.log <next try>`
+  from the worktree root, with `infra/` committed (the tarball takes the working tree's `infra/`). Check `ps` first: one loop only.
+- Watch: `python3 -I $SP/s4launch/watch_s4.py $SP/s4launch/w_<A2|A1|B1-02|B2-02>.log 400 <prefix> <instance id>` (exits on each event).
+- Engine check: `python3 -I $SP/s4tools/engine_check.py <prefix> <step>`. Bank: `python3 -I $SP/s4tools/bank_s4.py <prefix> <step>`;
+  record: `PYTHONPATH=<worktree> $SP/n13_venv/bin/python $SP/s4tools/arm_record.py <prefix> <step>`; table:
+  `python3 -I $SP/s4tools/table.py`. Copies of every tool in `studies/next/n13/s4/tools/`.
