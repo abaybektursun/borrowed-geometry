@@ -220,3 +220,7 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   differ from S3's pip freeze on some launches, are not imported by the scoring path. `s4armsA2-01` done: all 8 steps, STATUS
   `exit=0` at 15:46:31Z, 21.482 GPU-h. `dare_k1_d2` banked: 355 tensors as R1 stage 6, DARE kept 0.02 sd, G-COMPLETE passes (`n_empty`
   0), 45 cap hits, engine equal to S3's. Open: `rndE_k1` at B1-02 (the first real A31 reading), `comp_k3` and `top_k1_B` at A1, B2-02.
+- 2026-11-07 16:05Z. `s4armsB2-02` launched as `i-0e4fa2873c2468e5f` (try 7, 15:59:15Z) from `n13-freeze-2a`; its code equals B1-02's.
+  First real A31 reading, B1-02 `rndE_k1`: the written and matched MLP energies differ by 1.016e-15 relative with 0 of 355 tensors
+  differing, so A31 passes where A30's exact check would have stopped the launch again. `c_built` 1.1752 after two energy passes
+  (1.0733, 0.9951 of the intended). Open: `rndE_k1` generation, A1 `comp_k3`, B2-02 setup.

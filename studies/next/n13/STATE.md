@@ -12,8 +12,8 @@ B1-02); 0 parked; unrun 12 MATH-500 (1 conditional, `topF_k1`) and 1 GSM8K (`att
 - **Open instances:**
   - `i-01f83b1bee1fcce84`: `results/next_n13/s4armsA1-01`, g6e.2xlarge, launched 2026-11-06T23:00:07Z, reaper `at(2026-11-08T10:56:07)`.
   - `i-014ec0255a75645f3`: `results/next_n13/s4armsB1-02`, g6e.2xlarge, launched 2026-11-07T15:34:48Z, reaper `at(2026-11-09T03:30:48)`.
-  - `s4armsB2-02` waits for G-family vCPU; its loop runs from the detached worktree `/Users/abaybektursun/projects/interp_research-n13-launch`
-    at `n13-freeze-2a` (`launch_s4e.sh`), so that it launches from `e69f2b2b7` as B1-02 did (the head).
+  - `i-0e4fa2873c2468e5f`: `results/next_n13/s4armsB2-02`, g6e.2xlarge, launched 2026-11-07T15:59:15Z, reaper `at(2026-11-08T15:07:16)`;
+    from the detached worktree `/Users/abaybektursun/projects/interp_research-n13-launch` at `n13-freeze-2a` (`e69f2b2b7`, as B1-02).
 - **Freeze 1: `n13-freeze-1`**, tagged 2026-11-06T04:00:49Z on `79e9a28e5` (A1–A28), on the head's authorization.
 - **Freeze 1a: `n13-freeze-1a`**, tagged 2026-11-06T05:48:57Z on `b8ae07996` (freeze 1 plus A29, approved by the head).
 - **Freeze 2: `n13-freeze-2`**, tagged 2026-11-06T18:09:51Z on `ad8a3da39` (`studies/next/n13/thresholds.json`).
@@ -30,6 +30,8 @@ B1-02); 0 parked; unrun 12 MATH-500 (1 conditional, `topF_k1`) and 1 GSM8K (`att
   sha256 equal and the energies within 1e-12 relative (bound 2.1e-14); a written entry one bf16 step up still fails (`N13_SPEC.md` A31).
   Relaunched as `s4armsB1-02` (B1-01's seven arms, allowance 2,146 min) and `s4armsB2-02` (`rndE_k3`, `rndE_k0.3`, `rndE_k0.1`,
   `comp_k0.3`, `rndT_k1_d2`; allowance 1,378). `rndT_k1` is banked from B2-01.
+- **First real A31 reading** (B1-02 `rndE_k1`): written 0.16391162291697847, matched 0.1639116229169783, relative 1.016e-15, 0 of 355
+  tensors differ, pass; `c_built` 1.1752 (passes 1.0733, 0.9951 of the intended).
 - **The head's engine rule** (`N13_SPEC.md` §9.4 S4 head's note): every arm's engine block and the five libraries are compared with
   S3's as it lands (`engine_check.py`); a difference is reported to the head at once, the instance runs on, the executor never
   terminates it, and the arm does not count. Every landed and running step so far is equal. Outside the five libraries the n13 pip
@@ -182,7 +184,7 @@ their recorded mode, extracted string and score: 0 mismatches. Every recount equ
 
 ## Exact next action
 
-Watch A1, B1-02 (and B2-02 once it launches), one poller per prefix every 120 s. Engine-check each step when its engine block
+Watch A1, B1-02 and B2-02, one poller per prefix every 120 s. Engine-check each step when its engine block
 appears; bank each step as it lands (`bank_s4.py`, `arm_record.py`); check B1-02's first `rndE` build record (`build.a31`: both sums,
 0 tensors differing). Record each launch's GPU-hours at termination. After the last S4 step: S5 (`verdict_n13.py` once on one banks
 tree holding every arm and benchmark once).

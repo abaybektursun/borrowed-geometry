@@ -34,7 +34,9 @@ for n in range(mx):
             lg = os.path.join(D, f"{p}.log")
             txt = open(lg).read() if os.path.exists(lg) else ""
             tries = txt.count(" start ")
-            stop = "STOP " in txt
+            cur = txt[max(txt.rfind("loop restart"), 0):]          # only the running loop's lines
+            stop = "\nSTOP " in cur
+            txt = cur if "LAUNCHED" not in cur else txt
             if ("LAUNCHED" in txt or stop) and not s["launched"]:
                 s["launched"] = True
                 ev.append(f"{p}: launch loop {'STOPPED' if stop else 'LAUNCHED'}")
