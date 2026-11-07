@@ -103,7 +103,7 @@ Searches found no patch of this kind for a text-editing or character skill, no b
 | Diff Pruning 2012.07463, Guo et al. | learned gates 79.4, 80.6 against 75.5 for magnitude at 0.5%, on GLUE | gates pick support |
 | DARE 2311.03099, TSV 2412.00081, mergekit LoRA extraction | a delta holds much redundancy | scripted selection is strong, so it is the bar |
 | LaMDAgent, Self-Developing, AgentPatch | LLMs choose merges with no weight access | near neighbours on the LLM side |
-| Weight-Space Programming, Exp 8, HomoHabilis Exp 9 | LLM edits on one model. Exp 9 wrote 27 of 30 facts, one run, ridge-fitted | what LLMs do well: diagnose, design, check themselves |
+| Weight-Space Programming, Exp 8, HomoHabilis Exp 9 | LLM edits on one model. Exp 9 wrote 27 of 30 facts, one run, ridge-fitted. Follow-ups by 2026-11-07: the Qwen MATH-500 gain is mostly a loop fix, which our E2 measured (`LIT_surgery.md` §8) | what LLMs do well: diagnose, design, check themselves. Edits work on one localized failure; adding a skill is open, and W0 and W1 test it |
 | Bolmo §5.2 | full Task Arithmetic lifts IFEval 31.1 to 67.4 with no training | a skill can pass through weights across an interface |
 
 ### 2.3 Working routes

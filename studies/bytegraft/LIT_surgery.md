@@ -418,6 +418,22 @@ Reading the table.
 - nihilistau's estimate of about 300M tokens for Exps 6-8 does not match these logs. Unexplained.
 - Trial runs of earlier prompt versions are excluded from the release, so true search cost is higher than these figures.
 
+### Follow-ups seen 2026-11-07, and three papers on held-out gates
+
+Read levels: search summaries and a digest the user pasted, except rows marked FULLTEXT, which a subagent read in full.
+
+| claim | status | what it means here |
+|---|---|---|
+| The Qwen3.5-0.8B MATH-500 gain, 7.9 to 48.1, is mostly a fix for reasoning loops: about 93% of base answers hit the 32,768-token cap | several reports agree (search summaries). Our E2 measured the same on 2026-11-03 and 04: the edit lowers the looping share, and accuracy is censored by the cap (`studies/instruments/results/RESULTS.md`, Results 22 to 27) | weight edits work on one localized failure. Whether an edit can add a skill is the open question, and W0 and W1 test it |
+| A ranking by the weights alone recovers the effect once the direction is known | E2: \|u · W\| matches the released edit at 64 columns | W1, the LLM patch against the best non-LLM patch at equal size, is the comparison this debate lacks |
+| The original's comparisons used weak or untuned baselines, single runs, and simulator source in the prompt | digest only, not read | our design has class `N` recipes at equal size, paired reads, a sealed set, and no `check` words in the kernel |
+| The ability appears only in the newest frontier models (Krentsel) | not verified | an editor-model arm tests it on a skill (`IDEAS.md` R2) |
+| Models repair planted defects in small networks whose target functions are known (Trimm) | not verified | a planted-defect control gives the editor a known answer (`IDEAS.md` R1) |
+| "WeightLoop", arXiv 2611.07319: an LLM writes a reusable editing program, then feedback drives updates with no more LLM calls | not found by search on 2026-11-07 | close to class `N` recipes and `default_replay`. Read it before calling them new |
+| SEAL, arXiv 2607.24300, Guo et al. | FULLTEXT | hidden audit, one accept or reject bit, rollback. Without it, 15 of 35 self-improving runs ended below random play while rating themselves 0.70 or higher |
+| Gallego, arXiv 2608.08722 | FULLTEXT to Appendix C | 16 of 53 in-distribution wins in LLM kernel search failed on held-out configurations. One-bit feedback still leaks. Refreshing the probe between rounds is left open |
+| Bertran, Roth, Wu, arXiv 2606.11045 | FULLTEXT | feedback of one bit, "beats the best", matched score feedback on holdout on 8 datasets. Changes restated in 32 to 64 tokens reproduced 92.7% of the time. Bears on our `check` Ladder (`IDEAS.md` R3) |
+
 ---
 
 ## 4. Clean neuron hypothesis

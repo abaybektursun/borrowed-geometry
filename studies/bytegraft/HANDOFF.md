@@ -194,3 +194,14 @@ PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_arms --work <dir>   
 | word sources | `s3://pg-lineage-769063704696/results/bytegraft/bank/sources/`. CUTE TSVs come from `Leukas/CUTE` `4238eaa3` at build time |
 | banks | `bank/season_0/` (smoke words, coordination tests), `bank/smoke_7/season_1/` (throwaway seed, full size), `bank/mini_7/season_1/` (8 per task) |
 | spend | key 1 is at $189.25 by the usage log after the scout. Every run gets a row in `infra/operations/credits/ANTHROPIC_KEYS.md` |
+
+## 12. Added 2026-11-07, after the handoff
+
+- **The field moved.** Follow-ups to the weight-space programming post report that its Qwen3.5-0.8B MATH-500 gain is mostly a loop fix. Our E2 measured the same on 2026-11-03 and 04. The reported boundary: edits work on one localized failure, and adding a skill is open. BYTEGRAFT tests exactly that boundary, so say so when positioning results. Record: `LIT_surgery.md` §8, last subsection.
+- **Before freeze 1:**
+  - Read the primary sources behind those rows; most are read only as search summaries.
+  - Search again for "WeightLoop", arXiv 2611.07319, which may be close to class `N` recipes.
+  - Decide whether R1 (planted-defect control) and R2 (editor-model arm) from `IDEAS.md` enter round 1 or round 3.
+- **Still open:** the user's answer on whether the no-limits rule covers the editor's per-run allotment (§7, step 1).
+- **Unrelated to BYTEGRAFT:** a hackathon side project tested the SubQ API on 2026-11-07. Nothing here depends on it.
+

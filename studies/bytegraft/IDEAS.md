@@ -11,6 +11,15 @@ is prescribed to the editor. One writer: the coordinating session. Subagents rep
 
 ---
 
+## Ideas from the follow-ups seen 2026-11-07 (R1 to R3, `LIT_surgery.md` §8)
+
+| ID | Idea | Refuted by |
+|---|---|---|
+| R1 | **Planted-defect control.** Change a known small set of F's entries, for example 1,000 values of one MLP tensor, and ask the editor to restore F's score. The answer is known, so this checks the editor itself before it works on S | the editor's restore is no better than the class `N` recipe at the same size, over 3 runs |
+| R2 | **Editor-model arm.** The same goal, harness and allotment with an earlier model as the surgeon. Tests the reported claim that weight-space programming appears only in the newest frontier models, here on a skill | the earlier model's patches reach the same G on `check` at the same size, over 3 runs each |
+| R3 | **One-bit `check`.** `check` returns only whether the patch beats the run's best, in place of rounded totals (2606.11045) | sealed G with one bit is no higher than with rounded totals, over paired runs in 2 seasons |
+
+
 ## Ideas from `review_2026-11-05_critic_v2.md`, 2026-11-05 (Q1 to Q10)
 
 Renumbered from P1 to P10 in that file. Q1 and Q2 are in round 1 of `SPEC.md`.
