@@ -33,3 +33,4 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n1.md`.
   532.5 + 200 = 8,725 s > 6,840 s: kill. Every gate reached passed (9 gates, no failing input passed). weights-02 killed
   at 15:54:35Z (`pg kill --force`); DOES NOT COUNT. A2 (spec §14): job budget 300 min, hard kill 320 min; nothing else
   changed. Diagnostics: `studies/next/n1/diag/weights-02/` (no STATUS: the instance was terminated from outside).
+- 2026-11-07T15:56:51Z weights-03 launched on `n1-freeze-1b` (`i-02f721a58a0643922`, r7i.2xlarge); job budget 300 min, hard kill 320 min.
