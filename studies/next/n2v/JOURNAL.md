@@ -18,3 +18,4 @@ State and launch commands: `studies/next/n2v/STATE.md`.
   prediction; the full 6.53–9.78 GPU-h approved; launch now under the capacity rule. Manifest `--parts core,fd,jvp
   --budget-min 700`, hard kill 763 min. Dry run `N2V_DRYRUN_OK`, 76 checks, 0 failed (one new: the manifest's parts and
   budget).
+- 2026-11-07T16:06:06Z Freeze 1a tagged `n2v-freeze-1a` on `cd628c8a8` (tag object `baa19e63f`).

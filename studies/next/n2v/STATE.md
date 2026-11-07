@@ -7,7 +7,7 @@ Spec: `studies/next/07_PICKS/N2V_SPEC.md`. Offline gate: `studies/next/07_PICKS/
 
 - Freeze 1: tag `n2v-freeze-1` (annotated, tag object `76840b83d`) on commit `f977f93a3`, 2026-11-07T15:30:31Z; dry run
   `N2V_DRYRUN_OK`, 75 checks, 0 failed (`studies/next/n2v/offline_gate/dryrun_f1.log`).
-- Freeze 1a (the coordinator, 2026-11-07, spec §0.6 item 8): parts core,fd,jvp, so G-VAL own has its prediction; job
+- Freeze 1a: tag `n2v-freeze-1a` (tag object `baa19e63f`) on `cd628c8a8`, 2026-11-07T16:06:06Z (the coordinator, spec §0.6 item 8): parts core,fd,jvp, so G-VAL own has its prediction; job
   budget 700 min; hard kill 763 min. Dry run `N2V_DRYRUN_OK`, 76 checks (`studies/next/n2v/offline_gate/dryrun_f1a.log`).
 - Projection (`studies/next/n2v/projection.json`): 6.53–9.78 GPU-h on one g6e.2xlarge ($14.63–21.91), 9,870 fp32 plain
   rows and 3,948 forward-mode rows; hard kill 763 min (1.3 × 9.78 h); the job's stop rule parks at 0.9 × 700 min.
