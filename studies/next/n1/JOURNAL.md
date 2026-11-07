@@ -37,3 +37,33 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n1.md`.
 - 2026-11-07T16:05Z The coordinator ruled the kill of weights-02 a deviation from the brief (never kill an instance; the
   job's own budget would have stopped it). From now on a projection that a job cannot finish is reported and the job's
   hard kill fires, unless the coordinator authorizes a kill. A2 and `n1-freeze-1b` stand. Recorded in the operations note.
+- 2026-11-07T19:31:55Z weights-03 ended: STATUS `exit=0` (S3 19:32:17Z), `complete` true, elapsed 12,806.4 s, 49 gates, all
+  pass, no failing input passed: G_SAME, INPUTS, G_REV and G_SHAPE at 16 of 16 checkpoints, PC at 14 of 14 brackets
+  (planted share 1.0 on both sides at every bracket; size-0 share 0.038-0.068), I_ID (norms bitwise, self-change 0;
+  failing input T_14 against T_15 non-zero). K-B (reported) passes at all 11 points t05-t15: largest max_rel 1.49e-7
+  (t15, 352,464 columns; t05-t14 2.0e-8 to 1.1e-7 over 2-125 columns) against 1.3e-4; the CPU fp32 norm 1.5e-6 to
+  4.1e-6; its failing input (T_(t-1) against the bank's T_t) 0.062-0.79. TRI holds at t06-t15. Records: 234 freeze, 208
+  test. Seconds per checkpoint 116.3-1,389.9 (T_14 385.8, T_15 728.2).
+- 2026-11-07T19:35Z Spec §7 step 3 (freeze half only; `n1_test.jsonl`, `raw_examples_test.jsonl` and `stats.npz` not
+  opened). Banked `banks/weights-03/n1/{metrics.json, n1_freeze.jsonl, samples/raw_examples_freeze.jsonl}`.
+  `read/freeze_read.py` ran on the real records with no key error (the record schema is the one it assumed; two fixes
+  before the run: tied ranks averaged in the Spearman, a missing twin in the zero-GPU file read as None; one label fix
+  after it: the column-norm count is of unit-points). Answers, from `read/freeze_read.json`:
+  1. Column norms: all 28 example units (10 real, 9 dt, 9 pb) have banked values at T_(k-1) and T_k (56 of 56
+     unit-points), equal to the zero-GPU file's for 28 of 28; the job's norms match every banked value at those points
+     within K-B's max_rel, at most 1.49e-7 (bound 1.3e-4). Yes.
+  2. The profile of r over the 15 brackets follows the bracket lengths, for carriers and twins alike: median Spearman of
+     r against the bracket's step count, real 0.73 (in) and 0.72 (out), dt 0.73 and 0.68, pb 0.75 and 0.72. Yes.
+  3. PC: planted share 1.0 at all 14 brackets on both sides; size-0 share 0.038-0.068. Yes.
+  4. Largest input-side excess among the ten: L03N7746+:c0 (k 15), e_in 0.79, e_out 0.40, no twin; exemplar
+     "... an LLC being taxed as a C [[ corp]] and subject to double taxation". Smallest: L03N7574+:c6 (k 12), e_in
+     -1.05, e_out -0.16, its dt twin 0.41 and 0.12; exemplar "... St[[ochastic]] generation of biologically accurate
+     brain networks". Across the ten, real e_in runs -1.05 to 0.79 and dt e_in -3.40 to 1.55: the twins spread as wide
+     as the carriers.
+- 2026-11-07T19:38Z Freeze 2 (`n1 freeze`, freeze half only): `N1_FREEZE_OK`, `thresholds.json` sha256 `fad4fe71…`;
+  gates pass, room check passes; freeze records sha256 `f00f65d7…`. The matched floors' tops (q975 over 1,000 replicates):
+  in -0.053, out 0.147. Freeze-half summary (DISCOVERY, 82 real, 73 dt, 79 pb): paired real - dt on e over the window,
+  in -0.217 [-0.638, 0.204], out -0.189 [-0.665, 0.228]; gate -0.287 [-0.678, 0.088], up -0.141 [-0.531, 0.238];
+  real - pb in 0.071 [-0.365, 0.541], out 0.021 [-0.552, 0.643]; real e in -0.337 [-0.656, -0.064], out 0.005
+  [-0.289, 0.303]; dt in -0.093, out 0.118; ceilings in 1.96, out 1.70. The profile of the real e_in by bracket
+  k-2, k-1, k, k+1: -0.45, -0.32, -0.24, -0.21; e_out: -0.13, 0.00, 0.15, 0.07.

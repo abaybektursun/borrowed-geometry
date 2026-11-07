@@ -3,6 +3,12 @@
 Spec: `studies/next/07_PICKS/N1_SPEC.md`. Offline gate: `studies/next/07_PICKS/N1_OFFLINE_GATE.md`. Science:
 `studies/next/n1/JOURNAL.md`. Operations: `infra/aws_pg/operations/2026-11-06_next_n1.md`.
 
+## weights-03 ended; freeze 2 (third J12 executor, 2026-11-07)
+
+weights-03 ended 19:31:55Z with STATUS `exit=0`, `complete` true, 49 gates passing (journal). Freeze-half files banked
+under `banks/weights-03/n1/`; `read/freeze_read.json`; `thresholds.json` (sha256 `fad4fe71…`). Next: tag
+`n1-freeze-2`, then the verdict once. `stats.npz` stays on S3.
+
 ## Handoff 2026-11-07
 
 Written 2026-11-07T17:58Z before a terminal restart. The session that wrote it cannot be resumed. `SP` below is the old

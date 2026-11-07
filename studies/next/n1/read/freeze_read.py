@@ -87,7 +87,14 @@ def main():
                  "size0_min": min(min(v["in_size0"], v["out_size0"]) for v in pcs.values()),
                  "size0_max": max(max(v["in_size0"], v["out_size0"]) for v in pcs.values())}
     ok = [c for c in out["colnorm"] for t in ("pre", "birth") if c[f"bank_{t}"] is not None]
-    out["colnorm_summary"] = {"example_units": len(out["colnorm"]), "units_with_banked_values": len(ok),
+    zq = [c for c in out["colnorm"] if "zero_gpu_colnorm_pre_birth" in c]
+    out["colnorm_summary"] = {"example_units": len(out["colnorm"]), "unit_points": 2 * len(out["colnorm"]),
+                              "unit_points_with_banked_values": len(ok),
+                              "units_zero_gpu_file_equal_to_bank": sum(c["zero_gpu_colnorm_pre_birth"] ==
+                                                                       [c["bank_pre"], c["bank_birth"]] for c in zq),
+                              "units_in_zero_gpu_file": len(zq),
+                              "KB_max_rel_at_these_points": max(c[x]["max_rel"] for c in out["colnorm"] for x in c
+                                                                if x.startswith("KB_t") and c[x] is not None),
                               "KB_points_all_pass": all(c[x]["pass"] for c in out["colnorm"] for x in c
                                                         if x.startswith("KB_t") and c[x] is not None)}
     for kind in ("real", "dt", "pb"):
