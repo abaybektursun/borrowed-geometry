@@ -7,13 +7,15 @@
 # Teardown model: `shutdown -h now` + InstanceInitiatedShutdownBehavior=terminate is the
 # FAST PATH (clean jobs die in seconds). The per-instance EventBridge schedule armed by the
 # launcher is the OS-INDEPENDENT backstop that kills a wedged box regardless of this script.
+# Under the lease (arg 6 = 1, the default from `pg run` since 2026-11-07) that schedule is not a
+# deadline: THE LEASE below renews it while the job shows progress, and nothing kills on a budget.
 # The `|| true` on the teardown uploads is deliberate: a failed final upload must never block
 # shutdown (idle burn is worse); per-artifact syncs during the run are the real R3 guarantee.
 set -euo pipefail
 # -e: fail-fast on any step (weight sync, env exports, etc.); the EXIT trap below still runs.
 # `|| true` is intentionally retained on teardown uploads so a failed final upload never blocks
 # `shutdown -h now` (idle burn is worse).
-JOB_MODULE="$1"; JOB_ARGS="$2"; S3PREFIX="$3"; BUDGET="${4:-43200}"; WEIGHTS_S3="${5:-}"
+JOB_MODULE="$1"; JOB_ARGS="$2"; S3PREFIX="$3"; BUDGET="${4:-43200}"; WEIGHTS_S3="${5:-}"; LEASE="${6:-0}"
 B=pg-lineage-769063704696
 S3="s3://$B/$S3PREFIX"
 OUT=/work/out; mkdir -p "$OUT"
@@ -112,10 +114,85 @@ STREAMER=$!
 nvidia-smi dmon -s u -d 30 > "$OUT/dmon.log" 2>&1 &
 DMON=$!
 
+# ---------------------------------------------------------------------------------------------
+# THE LEASE (2026-11-07; the user's rule of 2026-11-06: no limits, interval health checks).
+# With LEASE=1 (arg 6, the default from `pg run`) the job runs with no `timeout`, and this loop
+# renews the EventBridge reaper `pg-reap-<id>` to now + LEASE_S every CHECK_S while the job shows
+# progress. Progress in a window is any of:
+#   cpu    CPU seconds of every process whose cmdline holds /opt/pg/venv moved: the job's own
+#          Pythons (plain jobs, the editor's loop, kernel and scorer). The streamer's `aws` calls
+#          are not matched, so they cannot count.
+#   gpu    an SM-active sample above 0 in out/dmon.log since the last check
+#   files  a file under out/ other than dmon.log changed since the last check (the editor loop
+#          touches out/loop_alive while it waits on the API)
+#   rx     net_rx_bytes grew by at least RX_MIN: a download
+# Network alone is not progress: the streamer's own uploads move the counters every 30 s. After
+# IDLE_MAX idle checks in a row the loop stops renewing, and the reaper ends the instance at the
+# last lease. If this loop dies, the same happens. The lease is the only clock on the job; what a
+# run may spend (SPEC 9.3) is measured by the job itself.
+LEASE_S=1200; CHECK_S=300; IDLE_MAX=3; RX_MIN=1048576
+lease_renew() {
+  local at
+  at=$(date -u -d "+${LEASE_S} seconds" +%Y-%m-%dT%H:%M:%S)
+  aws scheduler update-schedule --name "pg-reap-$IID" --schedule-expression "at($at)" \
+    --schedule-expression-timezone UTC --flexible-time-window Mode=OFF --action-after-completion DELETE \
+    --target "$(cat /tmp/pg_reap_target.json)" --region us-east-1 >/dev/null && echo "$at"
+}
+job_cpu() {
+  local t=0 p c
+  for p in $(pgrep -f '/opt/pg/venv' 2>/dev/null || true); do
+    c=$(awk '{print $14+$15}' "/proc/$p/stat" 2>/dev/null || echo 0)
+    t=$((t + ${c:-0}))
+  done
+  echo $((t / 100))
+}
+rx_bytes() { awk 'NR>2 {gsub(/:/," "); if ($1!="lo") r+=$2} END{printf "%d", r+0}' /proc/net/dev; }
+lease_loop() {
+  set +e
+  local n=0 idle=0 cpu0 cpu1 rx0 rx1 gpu files why at
+  cpu0=$(job_cpu); rx0=$(rx_bytes); touch /tmp/pg_lease_stamp
+  while true; do
+    sleep "$CHECK_S"
+    n=$((n + 1)); cpu1=$(job_cpu); rx1=$(rx_bytes)
+    gpu=$( (tail -n 12 "$OUT/dmon.log" 2>/dev/null || true) | awk '$1 !~ /^#/ && $2+0 > 0' | wc -l | tr -d ' ')
+    files=$( (find "$OUT" -type f -newer /tmp/pg_lease_stamp ! -name dmon.log 2>/dev/null || true) | wc -l | tr -d ' ')
+    touch /tmp/pg_lease_stamp
+    why=""
+    [ "$cpu1" -gt "$cpu0" ] && why="$why cpu+$((cpu1 - cpu0))s"
+    [ "$gpu" -gt 0 ] && why="$why gpu"
+    [ "$files" -gt 0 ] && why="$why files:$files"
+    [ $((rx1 - rx0)) -ge "$RX_MIN" ] && why="$why rx+$(( (rx1 - rx0) / 1048576 ))MB"
+    cpu0=$cpu1; rx0=$rx1
+    if [ -n "$why" ]; then
+      idle=0
+      if at=$(lease_renew); then echo "[lease] check $n: progress ($why) -> reaper at ${at}Z"
+      else echo "[lease] check $n: progress ($why) but the renewal FAILED; the reaper stands at its last time"; fi
+    else
+      idle=$((idle + 1))
+      echo "[lease] check $n: no progress, idle $idle/$IDLE_MAX"
+      [ "$idle" -ge "$IDLE_MAX" ] && echo "[lease] $IDLE_MAX idle checks: not renewing; the reaper ends the instance at its last time"
+    fi
+  done
+}
+if [ "$LEASE" = "1" ]; then
+  TOK=$(curl -s -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
+  IID=$(curl -s -H "X-aws-ec2-metadata-token: $TOK" http://169.254.169.254/latest/meta-data/instance-id)
+  for i in $(seq 1 18); do   # the launcher arms the reaper right after RunInstances returns; give it 3 minutes
+    aws scheduler get-schedule --name "pg-reap-$IID" --query Target --output json --region us-east-1 > /tmp/pg_reap_target.json && break
+    sleep 10
+  done
+  [ -s /tmp/pg_reap_target.json ] || { echo "[lease] no reaper pg-reap-$IID after 3 minutes; refusing to run without one"; exit 3; }
+  echo "[lease] instance $IID, reaper pg-reap-$IID read; renewing to now + ${LEASE_S}s every ${CHECK_S}s while the job shows progress"
+  lease_loop &
+  LEASER=$!
+  echo "$LEASER" > /tmp/pg_lease.pid
+fi
+
 finish() {
   code=$?
   kill "$STREAMER" 2>/dev/null || true
   kill "$DMON" 2>/dev/null || true
+  kill "${LEASER:-}" 2>/dev/null || true
   heartbeat || true
   aws s3 cp "$HB" "$S3/heartbeat.jsonl" --region us-east-1 || true
   aws s3 cp "$LOG" "$S3/job.log" --region us-east-1 || true
@@ -272,4 +349,8 @@ else:
     print("[deps] tokenizer deps present in the AMI", flush=True)
 PYDEPS
 # fail-loud: no try/except around the science; a crash exits non-zero and the trap tears down.
-timeout --signal=KILL "${BUDGET}s" /opt/pg/venv/bin/python -m "$JOB_MODULE" $JOB_ARGS --out "$OUT"
+if [ "$LEASE" = "1" ]; then
+  /opt/pg/venv/bin/python -m "$JOB_MODULE" $JOB_ARGS --out "$OUT"
+else
+  timeout --signal=KILL "${BUDGET}s" /opt/pg/venv/bin/python -m "$JOB_MODULE" $JOB_ARGS --out "$OUT"
+fi

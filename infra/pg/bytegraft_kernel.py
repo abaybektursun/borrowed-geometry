@@ -36,7 +36,6 @@ from pathlib import Path
 from types import SimpleNamespace
 
 OUTPUT_CAP = 10_000       # characters, SPEC 9.2
-CELL_LIMIT_S = 3300       # 55 minutes, SPEC 9.2
 GRACE_S = 30              # SIGINT to SIGKILL
 START_LIMIT_S = 600       # a kernel that is not ready by then raises
 MAX_LINE = 1 << 21        # a reply line over 2 MiB is a broken protocol
@@ -210,7 +209,12 @@ class ProcessControl:
         self._send(signal.SIGCONT)
 
     def cpu_seconds(self):
-        return None
+        """CPU seconds of the worker from `ps`, so a cell's progress can be read on the laptop too."""
+        out = subprocess.run(["ps", "-o", "cputime=", "-p", str(self.pgid)], capture_output=True, text=True).stdout.strip()
+        if not out:
+            return None
+        h, m, s = (["0", "0"] + out.replace("-", ":").split(":"))[-3:]
+        return int(h) * 3600 + int(m) * 60 + float(s)
 
 
 class CgroupControl:
@@ -286,7 +290,7 @@ class KernelHost:
         self.control.freeze()
 
     def _wait(self, cell, deadline: float, tick):
-        """("reply", dict), ("timeout", None) or ("dead", None)."""
+        """("reply", dict), ("timeout", None), ("idle", reason) when `tick` returns one, or ("dead", None)."""
         fd = self.proc.stdout.fileno()
         next_tick = time.monotonic() + self.tick_s
         while True:
@@ -311,7 +315,9 @@ class KernelHost:
                 if len(self.buffer) > MAX_LINE:
                     return "dead", None
             if tick is not None and time.monotonic() >= next_tick:
-                tick()
+                why = tick()
+                if why:
+                    return "idle", why
                 next_tick = time.monotonic() + self.tick_s
 
     def _send(self, req: dict) -> bool:
@@ -333,24 +339,27 @@ class KernelHost:
         return text
 
     def run_cell(self, code: str, limit_s: float, tick=None) -> dict:
-        """One cell, thawed for its length. Returns the wire reply plus `outcome` (ok, error, interrupted,
-        killed, crash) and `restarted`. `seconds` is the host's clock from send to the kernel frozen again."""
+        """One cell, thawed for its length. `limit_s` is what the allotment has left; `tick` runs every tick_s and may
+        return a reason to stop the cell (the health check). Returns the wire reply plus `outcome` (ok, error, interrupted,
+        killed, crash), `why` (what stopped it) and `restarted`. `seconds` is the host's clock from send to the kernel frozen
+        again."""
         self.cell += 1
         n = self.cell
         t0 = time.monotonic()
         self.control.thaw()
         sent = self._send({"cell": n, "code": code, "limit_s": limit_s})
         how, reply = self._wait(n, t0 + limit_s, tick) if sent else ("dead", None)
-        interrupted = how == "timeout"
+        why = reply if how == "idle" else (f"passed its limit, the {limit_s:.0f} s left of the allotment" if how == "timeout" else None)
+        interrupted = how in ("timeout", "idle")
         if interrupted:
             self.control.interrupt()
-            how, reply = self._wait(n, time.monotonic() + self.grace_s, tick)
+            how, reply = self._wait(n, time.monotonic() + self.grace_s, None)
 
         if how == "reply":
             self.control.freeze()
             outcome = "interrupted" if interrupted else ("error" if reply["error"] else "ok")
             return {"cell": n, "stdout": reply["stdout"], "error": reply["error"], "restarted": False,
-                    "outcome": outcome, "seconds": time.monotonic() - t0}
+                    "outcome": outcome, "why": why, "seconds": time.monotonic() - t0}
 
         killed = how == "timeout"
         self.control.kill()
@@ -359,9 +368,9 @@ class KernelHost:
         self.restarts += 1
         self.start()
         outcome = "killed" if killed else "crash"
-        error = (f"cell passed its limit of {limit_s:.0f} s and did not stop on SIGINT; killed" if killed
+        error = (f"cell {why} and did not stop on SIGINT; killed" if killed
                  else f"kernel exited with code {code_out}")
-        return {"cell": n, "stdout": stdout, "error": error, "restarted": True, "outcome": outcome,
+        return {"cell": n, "stdout": stdout, "error": error, "restarted": True, "outcome": outcome, "why": why,
                 "seconds": time.monotonic() - t0}
 
     def close(self) -> None:

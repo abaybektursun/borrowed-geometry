@@ -428,3 +428,51 @@ class EchoProgram:
         s = torch.full((1, VOCAB), -100.0)
         s[0, k] = 100.0
         return s
+
+
+@torch.no_grad()
+def decode_tf(model, tok, item: dict, bit_at: str = "same", passes: int = 3) -> dict:
+    """Teacher-forced twin of `decode` (SPEC §3.3, G-TWIN): one forward on context plus gold, on the parse `decode` would use.
+    Prompt positions take the predictor's mask with the last prompt position False, as a prefill with lookahead 1 has it. Gold
+    positions take the boundary bit of the head's own argmax class, written at the position the bit belongs to, iterated to a
+    fixed point in at most `passes` forwards. `bit_at` names the convention under test: "same", the class at position p carries
+    z_p (as `head_parse` reads it); "next", it carries z_{p+1} (as `joint` and `fit` read it). G-TWIN keeps the one that agrees
+    with `decode`. Correct when the folded argmax equals gold at every answer position; a stop class winning first reads as a
+    stop there, as under `decode`. After a first error the banked bytes are teacher-forced argmaxes, not what `decode` would
+    write next. Banks `tf_passes`, `tf_stable` and `tf_bit_at`."""
+    assert bit_at in ("same", "next"), bit_at
+    ctx = prompt_ids(tok, item["context"])
+    gold = item["gold"].encode("utf-8")
+    cont = [b + OFFSET for b in gold]
+    ids = ctx + cont + [NEWLINE_ID]
+    x = torch.tensor([ids], device=model.device, dtype=torch.long)
+    C, L = len(ctx), len(cont)
+    mask = predictor_mask(model, x).clone()
+    mask[0, C - 1] = False
+    shift = 0 if bit_at == "same" else 1
+    stable, n_pass = False, 0
+    while not stable and n_pass < passes:
+        n_pass += 1
+        logits = model(x, boundary_mask=mask, use_cache=False).logits[0, C - 1:C - 1 + L].float()
+        bits = logits.argmax(-1) >= BOUNDARY
+        new = mask.clone()
+        new[0, C - 1 + shift:C - 1 + shift + L] = bits
+        stable = bool(torch.equal(new, mask))
+        mask = new
+    p = fold_probs(logits).cpu()
+    greedy = p.argmax(-1).tolist()
+    stop, body = "L", greedy
+    for j, g in enumerate(greedy):
+        if g < OFFSET:
+            stop, body = ("eos" if g == BOS else f"special:{g}"), greedy[:j]
+            break
+    generated = bytes(g - OFFSET for g in body)
+    gold_prob = [float(p[j, c]) for j, c in enumerate(cont)]
+    gold_rank = [int((p[j] > p[j, c]).sum()) + 1 for j, c in enumerate(cont)]
+    gen_prob = [float(p[j, g]) for j, g in enumerate(greedy)]
+    return {"id": item["id"], "task": item["task"], "unit": item["word_or_sentence"], "word_rank": item["word_rank"],
+            "stratum": item["stratum"], "in_fit": None, "prompt": item["context"].encode("utf-8"),
+            "boundaries": mask[0].nonzero().squeeze(1).tolist(), "generated": generated, "gold": gold, "stop": stop,
+            "gold_prob": gold_prob, "gold_rank": gold_rank, "gen_prob": gen_prob, "first_error": first_error(generated, gold),
+            "correct": greedy == cont, "tf_passes": n_pass, "tf_stable": stable, "tf_bit_at": bit_at,
+            "bytes_only_correct": [int(torch.argmax(p[j, OFFSET:])) + OFFSET for j in range(L)] == cont}

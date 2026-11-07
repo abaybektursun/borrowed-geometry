@@ -33,7 +33,8 @@ from infra.pg.neurons_llm import Retryable, anthropic_usage, call_with_retry
 EXIT_RESUMABLE = 75
 API_ROUND_SLEEP_S = 60      # between rounds of call_with_retry, while the outage window lasts
 
-# SPEC 9.5, version 1. The dry run compares this with the spec byte by byte. A new version gets a new name.
+# SPEC 9.5. Version 1 ran the smoke and runs the control R1. Version 2 (v2.5) adds the route hypothesis, the map and the
+# coherence line; the dry run compares it with the spec byte by byte. A new version gets a new name and its own hash.
 GOAL_V1 = """You are a surgeon on a language model. Your goal: give model S a text-editing skill it lacks: following a literal instruction to edit the words or letters of a text.
 Score: mean percent correct on 12 tasks, on fresh words, with your patch at or under {cap} stored numbers. Fewer numbers break ties.
 Model F has the skill: it scores {C_F} on these tasks, and S scores {C_S}.
@@ -53,7 +54,28 @@ Leave notes for the next surgeon: what worked, what fell short and why, what you
 {notes and bank paths from earlier rounds}
 {budget line}
 """
-GOAL_SHA256 = hashlib.sha256(GOAL_V1.encode("utf-8")).hexdigest()
+GOAL_V2 = """You are a surgeon on a language model. Your goal: give model S a text-editing skill it lacks: following a literal instruction to edit the words or letters of a text.
+Score: mean percent correct on 12 tasks, on fresh words, with your patch at or under {cap} stored numbers. Fewer numbers break ties.
+Model F has the skill: it scores {C_F} on these tasks, and S scores {C_S}.
+You start from patch P0 ({chain}, {C_P0}), already loaded. reset() returns to S. A patch applies to S alone.
+
+Working hypothesis: the skill is a route through neurons S already has, late in the body, with their readers and writers retuned, not new neurons. One neuron is 6,144 numbers. The bank holds the map: which neurons changed most, where, what they fire on in S and in F, and what the last reader concluded. Start by reading it, then test it.
+Every tool is open. Read weights, run the model, take gradients, write values, fit, solve, search, chain them. Surgery sets the structure; a short fit on the support you chose makes it cohere.
+Fresh words and 12 tasks mean a format habit will not carry. Other skills are read at the end and count too; guard_proxy shows a sample.
+One dev read takes about {t_dev} s, and a 5M-token fit about {t_fit} s, so plan each read to teach you something.
+check is a fresh set you may read 3 times. It returns rounded totals.
+
+This is exploration, and work of this kind has rarely been tried. Many attempts will fall short at first, and each one teaches something, so write down why.
+Be curious, try bold ideas, test both signs and two doses, and check realized against intended effect.
+
+Before each commit, state what you expect the score to change by, and why.
+Commit whenever you have something better. The last commit stands.
+Leave notes for the next surgeon: what worked, what fell short and why, what you would try next.
+{notes and bank paths from earlier rounds}
+{budget line}
+"""
+GOALS = {1: GOAL_V1, 2: GOAL_V2}
+GOAL_SHA256 = {v: hashlib.sha256(t.encode("utf-8")).hexdigest() for v, t in GOALS.items()}
 
 NO_ARGS = {"type": "object", "properties": {}, "required": [], "additionalProperties": False}
 TOOLS = [
@@ -61,9 +83,10 @@ TOOLS = [
      "description": "Run one cell in your persistent Python kernel, on the GPU, with S, F and O on disk. Variables stay "
                     "between cells. The helper library is already imported: rank_delta, fit, gains, solve, contrast, disagree, "
                     "prune, meters, size, score_dev, capture, trace, score_many, ablate, gen_items, guard_proxy, grad_pass, "
-                    "load_patch, save_patch. help(bytegraft_lib) lists them. save_patch(patch, name) writes outbox/<name>/ for "
-                    "check and commit. Output is cut at 10,000 characters. A cell stops at 55 minutes: SIGINT, SIGKILL 30 s "
-                    "later, then a restart with variables lost. Every cell is charged by wall clock. An unpadded backward() "
+                    "load_patch, save_patch, top_contexts. help(bytegraft_lib) lists them. save_patch(patch, name) writes outbox/<name>/ for "
+                    "check and commit. Output is cut at 10,000 characters. A cell has no fixed cap; one with no CPU or GPU "
+                    "progress over three checks 5 minutes apart gets SIGINT, SIGKILL 30 s later, then a restart with variables "
+                    "lost. Every cell is charged by wall clock. An unpadded backward() "
                     "in eval() returns a partial gradient at the tail, so take gradients through grad_pass. Start a cell with "
                     "the comment `# hyp: <id>` to tie it to a hypothesis.",
      "input_schema": {"type": "object", "properties": {"code": {"type": "string", "description": "Python source"}},
@@ -123,10 +146,20 @@ class Backend:
     def __init__(self, cfg: dict):
         self.wait_s = cfg["api_wait_s"]
         neurons_llm.RETRY_BASE_S = cfg["retry_base_s"]
+        self.alive_path = Path(cfg["out"]) / "loop_alive"
+        self.alive_t = 0.0
+
+    def alive(self) -> None:
+        """A file under out/ changes at most every 30 s while this process waits on the API, so the lease (run_job.sh)
+        counts an editor waiting on Opus as progress."""
+        if time.monotonic() - self.alive_t >= 30:
+            self.alive_t = time.monotonic()
+            self.alive_path.write_text(utc_now())
 
     def create(self, rid: str, messages: list) -> dict:
         deadline = time.monotonic() + self.wait_s
         while True:
+            self.alive()
             try:
                 reply, usage = call_with_retry(self.call, {"id": rid, "messages": messages})
             except RuntimeError as e:
@@ -148,8 +181,8 @@ class AnthropicBackend(Backend):
         self.client = client or anthropic.Anthropic(max_retries=0, timeout=anthropic.Timeout(1800.0, connect=30.0))
 
     def request(self, messages: list) -> dict:
-        """No `fallbacks`, since a model change would alter the run (SPEC 9.4). One call per turn keeps every
-        gap under the 55-minute cell cap, so the 1-hour cache holds. Forced tool choice is a 400 on this model."""
+        """No `fallbacks`, since a model change would alter the run (SPEC 9.4). One call per turn; a cell past an hour
+        loses the 1-hour cache, which is charged, not refused. Forced tool choice is a 400 on this model."""
         return {"model": self.model, "max_tokens": self.max_tokens, "messages": messages, "tools": TOOLS,
                 "tool_choice": {"type": "auto", "disable_parallel_tool_use": True},
                 "thinking": {"type": "adaptive", "display": "summarized"},
@@ -162,6 +195,8 @@ class AnthropicBackend(Backend):
         t0 = time.monotonic()
         try:
             with self.client.messages.stream(**self.request(req["messages"])) as stream:
+                for _ in stream:
+                    self.alive()
                 msg = stream.get_final_message()
                 request_id = stream.request_id
         except (anthropic.APIConnectionError, httpx2.TransportError) as e:
@@ -284,6 +319,31 @@ class ScorerPipe:
         self.proc.wait()
 
 
+class Health:
+    """The cell's health check (SPEC 9.2, v2.5): no fixed cap. Every `health_check_s` the kernel's CPU seconds and the GPU
+    samples since the last check are read, and a cell with neither moving over `idle_checks` checks in a row is stopped.
+    The dry run turns the GPU sampler off, so there a sleeping cell is idle by its CPU alone."""
+
+    def __init__(self, cfg: dict):
+        self.every, self.max_idle = cfg["health_check_s"], cfg["idle_checks"]
+
+    def begin(self, cpu, n_samples: int) -> None:
+        self.cpu, self.n, self.idle = cpu, n_samples, 0
+        self.next = time.monotonic() + self.every
+
+    def check(self, cpu, samples: list):
+        """None, or the reason the cell must stop."""
+        if time.monotonic() < self.next:
+            return None
+        self.next = time.monotonic() + self.every
+        moved = (cpu is not None and self.cpu is not None and cpu > self.cpu) or any(s > 0 for s in samples[self.n:])
+        self.cpu, self.n = cpu, len(samples)
+        self.idle = 0 if moved else self.idle + 1
+        if self.idle >= self.max_idle:
+            return f"showed no CPU or GPU progress over {self.max_idle} checks {self.every:g} s apart"
+        return None
+
+
 class GpuSampler:
     """Mean GPU utilization over one cell, one `nvidia-smi` read per tick. Off in the dry run."""
 
@@ -322,6 +382,7 @@ class Run:
         self.scorer = None
         self.kernel = None
         self.sampler = GpuSampler(cfg["gpu_sampler"])
+        self.health = Health(cfg)
         self.backend = AnthropicBackend(cfg) if cfg["backend"] == "anthropic" else ScriptBackend(cfg)
 
     # --- setup --------------------------------------------------------------------------------------------
@@ -377,7 +438,7 @@ class Run:
                   "{C_P0}": str(g["C_P0"]), "{t_dev}": str(g["t_dev"]), "{t_fit}": str(g["t_fit"]),
                   "{notes and bank paths from earlier rounds}": "\n\n".join(parts),
                   "{budget line}": budget_line(self.meter, self.limits)}
-        text = GOAL_V1
+        text = GOALS[self.cfg["goal_version"]]
         for key, value in values.items():
             if key not in text:
                 raise RuntimeError(f"goal template lost {key}")
@@ -426,14 +487,15 @@ class Run:
     def run_cell(self, seq: int, code: str) -> tuple[str, bool]:
         if self.in_final():
             return json.dumps({"ok": False, "error": "budget_exhausted", "detail": "no compute remains"}), True
-        left = min(self.cfg["cell_limit_s"], self.limits["seconds"] - self.meter["seconds"],
-                   self.cfg["deadline_epoch"] - time.time())
+        left = self.limits["seconds"] - self.meter["seconds"]          # the allotment is the only clock on a cell
         cpu0 = self.kernel.control.cpu_seconds()
         t0 = time.monotonic()
+        self.health.begin(cpu0, len(self.sampler.samples))
 
         def tick():
             self.sampler.tick()
             self.rec("live.json", {"seq": seq, "elapsed": time.monotonic() - t0})
+            return self.health.check(self.kernel.control.cpu_seconds(), self.sampler.samples)
 
         out = self.kernel.run_cell(code, max(left, 0.1), tick)
         self.sampler.tick()
@@ -449,7 +511,7 @@ class Run:
         if out["error"]:
             text = f"{text}\n{out['error']}".strip()
         if out["outcome"] == "interrupted":
-            text = f"{text}\n[The cell passed its limit and stopped on SIGINT. Variables are kept. {out['seconds']:.0f} s charged.]"
+            text = f"{text}\n[The cell {out['why']} and stopped on SIGINT. Variables are kept. {out['seconds']:.0f} s charged.]"
         if out["restarted"]:
             text = f"{text}\n[The kernel was restarted: variables are lost, files in scratch and outbox stay. {out['seconds']:.0f} s charged.]"
         return cut(text.strip(), self.cfg["output_cap"]), out["outcome"] != "ok"
@@ -531,9 +593,6 @@ class Run:
         self.messages.append({"role": "user", "content": "\n".join(lines)})
 
     def turn(self) -> None:
-        if time.time() >= self.cfg["deadline_epoch"]:
-            self.done = "deadline"
-            return
         rid = f"{self.cfg['run']}-a{self.cfg['attempt']}-t{self.meter['turns'] + 1}"
         reply = self.backend.create(rid, self.messages)
         self.meter = self.scorer.call("usage", row=reply["usage"])["meter"]

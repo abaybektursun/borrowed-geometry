@@ -251,6 +251,91 @@ def rates(job) -> dict:
     return {k: job.items_read[k] / job.seconds[k] for k in job.seconds if job.seconds[k] > 0}
 
 
+def layer_map(job) -> dict:
+    """v2.5 item 9 (H2): body layers from F into S, single and last k, on `dev` by the job's dev scorer, no `check`, nothing banked
+    as an entry. Written to the board root for the bank mount."""
+    done = job.root / "layer_map.json"
+    if done.exists():
+        return json.loads(done.read_text())
+    n = A.layer_count(job.shapes)
+    s_dev = job.base["dev"]["C"]
+    out = {"n_layers": n, "S_dev": s_dev, "single": {}, "last_k": {}}
+    folder = job.out / "layer_map"
+    for i in range(n):
+        _, tot = job.read(job.dev, A.compose_layers(job.s, job.f, [i]), f"single_{i}", folder, job.dev_scorer)
+        out["single"][str(i)] = tot["C"] - s_dev
+    for k in range(1, n + 1):
+        _, tot = job.read(job.dev, A.compose_layers(job.s, job.f, range(n - k, n)), f"last_{k}", folder, job.dev_scorer)
+        out["last_k"][str(k)] = tot["C"] - s_dev
+    done.write_text(json.dumps(out, indent=1))
+    return out
+
+
+def slice_keep(job, rank: A.Rankings, s50) -> dict:
+    """v2.5 item 10 (H3): at S50 and one decade down, the same top-‖Δ(n)‖ neurons as gate rows only, up rows only, down columns only."""
+    if s50 is None:
+        return {"note": "no S50: slices wait for stage B", "rungs": []}
+    rungs = [s50] + [r for r in (max((x for x in job.ladder if x <= s50 / 10), default=None),) if r]
+    out = {"rungs": rungs}
+    for rung in rungs:
+        rows = rank.neurons("norm", rung)
+        if rows is None:
+            out[str(rung)] = None
+            continue
+        out[str(rung)] = {}
+        for part, short in (("gate_proj", "gate"), ("up_proj", "up"), ("down_proj", "down")):
+            patch = A.labelled(M.patch_from_support(A.slice_support(rows, job.shapes, part), job.f), "closed-form")
+            row = job.bank(Cand(f"R1.slice.{short}.{rung}", ["rank:norm", f"slice:{short}", "keep"], ["closed-form"], f"closed-form:slice_{short}",
+                                patch=patch, cap=rung, pick=False))
+            out[str(rung)][short] = {"G_dev": row["G_dev"], "G_check": row["G_check"], "N": row["N"]}
+    return out
+
+
+def o_reads(job) -> dict:
+    """v2.5 item 11, W2's ceiling: O, O with F's body, and the midpoint, by token_decode on `dev`."""
+    done = job.root / "o_reads.json"
+    if done.exists():
+        return json.loads(done.read_text())
+    o = lib.state("O")
+    if not any(M.BODY_KEY.match(k) for k in o):
+        out = {"note": "O holds no body tensors on this core, so there is nothing to graft (the dry run's fake); the real O has 16 body layers"}
+        done.write_text(json.dumps(out, indent=1))
+        return out
+    o_model = lib.model("O")
+    if job.a.core == "real":
+        otok, scorer = lib.core.models.tokenizer_for("token_1b", o_model), Z.token_decode
+        out = {}
+    else:
+        otok, scorer = lib.tokenizer(), Z.decode
+        out = {"note": "fake core: O is a Bolmo-shaped stand-in, read by decode; the real O is read by token_decode"}
+    grafted = M.graft_body(o, job.f)
+    folder = job.out / "o_reads"
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, state in (("O", o), ("O_with_F_body", grafted), ("O_with_F_body_alpha_0.5", M.dose(o, grafted, 0.5))):
+        t0 = time.time()
+        M.load_state(o_model, state)
+        rows, tot = Z.score_set(o_model, otok, job.dev, scorer)
+        J.write_rows(rows, folder / f"items_{name}.parquet")
+        job.count(f"o_{name}", len(job.dev), t0)
+        out[name] = tot["C"]
+    M.load_state(o_model, o)
+    done.write_text(json.dumps(out, indent=1))
+    return out
+
+
+def neuron_map(job) -> dict:
+    """v2.5 item 12: the strongest contexts per pole of the top neurons on S and F, for the bank mount (§9.2)."""
+    from infra.pg import bytegraft_neuronmap as NM
+    out_dir = job.root / "neurons_topk"
+    if (out_dir / "F.json").exists():
+        return json.loads((out_dir / "summary.json").read_text())
+    t0 = time.time()
+    summary = NM.build(lib, Z, out_dir)
+    summary["seconds"] = round(time.time() - t0, 1)
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=1))
+    return summary
+
+
 def stage_a(job) -> None:
     a = job.a
     s, f, drift = refs(job)
@@ -277,6 +362,10 @@ def stage_a(job) -> None:
         skipped += keep_curve(job, rank, lower)
         read = R.s50_read(class_n(job), gap, lower + job.rungs, job.ladder, extended=True)
     save_svd(job, rank)
+    layers = job.once("layer_map", lambda: layer_map(job))
+    slices = job.once("slice_keep", lambda: slice_keep(job, rank, read["S50"]))
+    o_read = job.once("o_reads", lambda: o_reads(job))
+    nmap = job.once("neuron_map", lambda: neuron_map(job))
     d = disagreement(job)
     parts = {p: swap["rows"][f"single_{p}"]["G_check"] for p in M.PARTS}
     table = R.round1_table({"gap_f": gap, "gap": gap, "best_part_share": max(parts.values()) / gap if gap else None, "scalar": scalar_row["G_check"],
@@ -289,6 +378,7 @@ def stage_a(job) -> None:
     out = {"gap": route, "pair": pair, "drift": drift, "published": pub, "parts": parts, "alpha_all": line_all, "alpha_body": line_body,
            "scalar": scalar_row["G_check"], "row": row_row["G_check"], "gains": gains_row["G_check"], "forced": forced, "disagreement": d, "s50": read,
            "extended": extended, "skipped": skipped, "table": table, "rates": rates(job), "kl_line": kl_line(job), "readout": {**three, "verdict": verdict},
+           "layer_map": layers, "slices": slices, "o_reads": o_read, "neuron_map": nmap,
            "stage_b_rungs": R.stage_b_rungs(read["S50"], job.ladder)}
     job.write_json("stage_a.json", out)
     (job.root / "swap_map.json").write_text(json.dumps({p: swap["rows"][f"single_{p}"]["G_dev"] for p in M.PARTS}, indent=1))

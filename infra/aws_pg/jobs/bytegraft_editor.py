@@ -1,6 +1,6 @@
 """One BYTEGRAFT editor run on one g6e.2xlarge (SPEC 9): fetch inputs, set up the sandbox, run the loop.
 
-    ./infra/aws_pg/pg run infra.aws_pg.jobs.bytegraft_editor --type g6e.2xlarge --budget-min <m> \
+    ./infra/aws_pg/pg run infra.aws_pg.jobs.bytegraft_editor --type g6e.2xlarge \
         --weights models--allenai--Bolmo-1B-Stage1,... --s3-prefix results/bytegraft/<round>/<run>/attempt_<n> \
         --args " --run <run> --backend anthropic --cap 1000000 --start-patch s3://... --notes s3://... --route userns \
                  --season 1 --round 3 --check-s3 s3://.../bank/season_1/scorer/check_r3.jsonl --seed 1 --C-F 57.2 --C-S 26.2 ..." --json --detach
@@ -8,8 +8,9 @@
 Everything the loop writes lands in --out, which run_job.sh syncs to S3 every 30 s. On a resumable exit (75)
 metrics.json says so, and the relaunch uses a fresh prefix attempt_<n+1> with --resume-from <old out prefix>.
 
-The job stops itself before --budget-min: the reaper counts from launch, and weight sync is inside that time,
-so the deadline is measured from boot, less --stop-margin-min.
+The job has no deadline (v2.5): the instance lives on the lease in run_job.sh, renewed while the loop, kernel or
+scorer shows progress, and the loop touches out/loop_alive while it waits on the API. The allotments of SPEC 9.3 are
+measured by the scorer.
 """
 from __future__ import annotations
 
@@ -32,7 +33,7 @@ BANK_FILES = {"dev": "dev.jsonl", "probe": "probe.jsonl", "guard_proxy": "guard_
               "d_o": "d_o.jsonl", "train_words": "train_words.txt", "train_rand_words": "train_rand_words.txt",
               "vocab": "vocab.txt"}
 LIB_FILES = ("bytegraft_lib.py", "bytegraft_kernel.py", "bytegraft_models.py", "bytegraft_items.py",
-             "bytegraft_score.py", "bytegraft_fit.py")
+             "bytegraft_score.py", "bytegraft_fit.py", "bytegraft_neuronmap.py")
 MODEL = "claude-opus-5-5"     # SPEC 9.4, verified at platform.claude.com 2026-11-05
 EFFORT = "high"
 CAPTURE_NAME = ".cell_output"
@@ -47,19 +48,21 @@ def kernel_startup(config_path: str) -> str:
 def run_config(*, run: str, attempt: int, out, private, outbox, config_path, goal: dict, cap: int, s_key: str = "stage1_1b",
                core: str, backend: str, script=None, f: float = 1.0, dev: str, start_patch: str, check: dict,
                kernel: dict, python: list, env, earlier_notes: str = "", bank_paths: str = "",
-               notes_withheld: bool = False, eta: float = 1.0, ladder_best=None, resume_from=None, deadline_epoch: float,
+               notes_withheld: bool = False, eta: float = 1.0, ladder_best=None, resume_from=None, goal_version: int = 2,
                device: str = "cuda", threads: int = 2, float_drift: bool = False, gpu_sampler: bool = True,
-               key_name: str = "unrecorded") -> dict:
+               key_name: str = "unrecorded", s_override=None) -> dict:
     """Every number here is SPEC 9.3 and 9.4. The dry run overrides single fields to reach each path quickly."""
     return {"run": run, "attempt": attempt, "out": str(out), "private": str(private), "outbox": str(outbox),
             "config": str(config_path), "repo": str(REPO), "python": python, "env": env, "core": core, "s_key": s_key,
+            "s_override": s_override,
             "device": device, "threads": threads, "backend": backend, "script": script, "model": MODEL, "effort": EFFORT,
-            "max_tokens": 64000, "goal": goal, "goal_sha256": GOAL_SHA256, "cap": cap, "dev": dev, "start_patch": start_patch,
+            "max_tokens": 64000, "goal": goal, "goal_version": goal_version, "goal_sha256": GOAL_SHA256[goal_version], "cap": cap,
+            "dev": dev, "start_patch": start_patch,
             "check": check, "eta": eta, "ladder_best": ladder_best, "float_drift": float_drift,
-            "limits": {"seconds": 7200.0 * f, "checks": 3, "dollars": 25.0, "turns": 250, "wall": 10800.0 + 7200.0 * f},
+            "limits": {"seconds": 7200.0 * f, "checks": 3, "dollars": 25.0, "turns": 250},
             "handoff_tokens": 300_000, "handoff_turns": 3, "notes_chars": 20_000, "final_turns": 5, "refusal_limit": 4,
-            "cell_limit_s": 3300.0, "grace_s": 30.0, "tick_s": 10.0, "output_cap": 10_000, "api_wait_s": 3600.0, "retry_base_s": 2.0,
-            "deadline_epoch": deadline_epoch, "kernel": kernel, "gpu_sampler": gpu_sampler, "key_name": key_name,
+            "health_check_s": 300.0, "idle_checks": 3, "grace_s": 30.0, "tick_s": 10.0, "output_cap": 10_000, "api_wait_s": 3600.0,
+            "retry_base_s": 2.0, "kernel": kernel, "gpu_sampler": gpu_sampler, "key_name": key_name,
             "earlier_notes": earlier_notes, "bank_paths": bank_paths, "notes_withheld": notes_withheld, "resume_from": resume_from}
 
 
@@ -123,8 +126,8 @@ def main() -> None:
     ap.add_argument("--chain", required=True, help="how P0 was made, for the goal text")
     ap.add_argument("--f", type=float, required=True, help="L40S slowdown from J0b")
     ap.add_argument("--float-drift", action="store_true", help="G-IDENT stamped FLOAT-DRIFT")
-    ap.add_argument("--budget-min", type=float, required=True, help="the same value given to pg run")
-    ap.add_argument("--stop-margin-min", type=float, default=15)
+    ap.add_argument("--goal-version", type=int, default=2, choices=(1, 2), help="SPEC 9.5 text; 1 for the control run R1")
+    ap.add_argument("--s-override", default=None, help="S3 URI of a safetensors state that stands in for S: the control run R1's defective F")
     ap.add_argument("--route", choices=sandbox.ROUTES, required=True, help="the route J0c chose")
     ap.add_argument("--python-kernel", required=True)
     ap.add_argument("--python-scorer", required=True)
@@ -142,8 +145,6 @@ def main() -> None:
     ap.add_argument("--limit-dollars", type=float, default=None, help="coordination tests only")
     a = ap.parse_args()
 
-    boot = time.time() - float(Path("/proc/uptime").read_text().split()[0])
-    deadline = boot + (a.budget_min - a.stop_margin_min) * 60
     if a.notes_withheld and a.notes:
         raise ValueError("--notes with --notes-withheld")
 
@@ -154,6 +155,10 @@ def main() -> None:
         d.mkdir(parents=True, exist_ok=True)
     os.chmod(private, 0o700)
     fetch_bank(a, inputs)
+    override = None
+    if a.s_override:
+        s3_get(a.s_override, inputs / "s_override.safetensors")
+        override = str(inputs / "s_override.safetensors")
     kernel_files(lib)
     start = start_patch(a, inputs)
     if a.mount_s3 and not a.notes_withheld:
@@ -184,7 +189,8 @@ def main() -> None:
     in_box = {k: f"/work/in/{v}" for k, v in BANK_FILES.items()}
     kernel_json = inputs / "kernel.json"
     kernel_json.write_text(json.dumps({**in_box, "core": "real", "seed": a.seed, "device": "cuda", "outbox": "/work/outbox",
-                                       "scratch": "/work/scratch", "start_patch": "/work/in/start"}))
+                                       "scratch": "/work/scratch", "start_patch": "/work/in/start",
+                                       **({"s_override": "/work/in/s_override.safetensors"} if override else {})}))
     paths = sandbox.Paths(str(scratch), str(outbox), str(inputs), str(bank), str(lib), a.hf, tuple(a.venvs.split(",")))
     worker = [a.python_kernel, "-m", "infra.pg.bytegraft_kernel", "--capture", f"/work/scratch/{CAPTURE_NAME}",
               "--startup", kernel_startup("/work/in/kernel.json")]
@@ -200,7 +206,7 @@ def main() -> None:
                      cap=a.cap, core="real", backend=a.backend, script=str(REPO / a.script) if a.script else None, f=a.f,
                      dev=str(inputs / BANK_FILES["dev"]), start_patch=str(start), check=check, kernel=kernel, python=[a.python_scorer], env=scorer_env, earlier_notes=earlier, bank_paths=bank_note,
                      notes_withheld=a.notes_withheld, eta=a.eta, ladder_best=a.ladder_best,
-                     resume_from=str(resume_from) if resume_from else None, deadline_epoch=deadline,
+                     resume_from=str(resume_from) if resume_from else None, goal_version=a.goal_version, s_override=override,
                      float_drift=a.float_drift, key_name=a.key_name)
     for key, value in (("seconds", a.limit_seconds), ("turns", a.limit_turns), ("dollars", a.limit_dollars)):
         if value is not None:
@@ -215,15 +221,8 @@ def main() -> None:
             ["aws", "ssm", "get-parameter", "--name", a.key_param, "--with-decryption", "--query", "Parameter.Value",
              "--output", "text", "--region", "us-east-1"], check=True, capture_output=True, text=True).stdout.strip()
     loop = subprocess.Popen([a.python_loop, "-m", "infra.pg.bytegraft_loop", "--config", str(config_path)], cwd=REPO, env=loop_env)
-    while loop.poll() is None and time.time() < deadline + 120:     # the loop stops at the deadline between turns
-        time.sleep(5)
-    if loop.poll() is None:
-        loop.kill()
-        loop.wait()
-        code, status = 1, "killed_at_deadline"
-    else:
-        code = loop.returncode
-        status = {0: "finished", EXIT_RESUMABLE: "resumable"}.get(code, "failed")
+    code = loop.wait()
+    status = {0: "finished", EXIT_RESUMABLE: "resumable"}.get(code, "failed")
 
     try:
         fd = open_under(scratch, "fit_log.jsonl")
@@ -235,7 +234,8 @@ def main() -> None:
         fit_log = "fit_log.jsonl"
     meter = json.loads((out / "meter.json").read_text())
     (out / "metrics.json").write_text(json.dumps({"status": status, "exit_code": code, "attempt": a.attempt, "meter": meter,
-                                                  "goal_sha256": GOAL_SHA256, "fit_log": fit_log}, indent=1))
+                                                  "goal_version": a.goal_version, "goal_sha256": GOAL_SHA256[a.goal_version],
+                                                  "fit_log": fit_log}, indent=1))
     sys.exit(code)
 
 

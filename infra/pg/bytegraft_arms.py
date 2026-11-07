@@ -163,6 +163,21 @@ def neuron_support(rows: list, shapes: dict) -> dict:
     return out
 
 
+def slice_support(rows: list, shapes: dict, part: str) -> dict:
+    """One slice of `neuron_support` (SPEC v2.5 §8 item 10, H3): "gate_proj" rows, "up_proj" rows or "down_proj" columns alone."""
+    full = neuron_support(rows, shapes)
+    assert part in ("gate_proj", "up_proj", "down_proj"), part
+    out = {name: idx for name, idx in full.items() if name.endswith(f"mlp.{part}.weight")}
+    assert out, part
+    return out
+
+
+def compose_layers(s: dict, f: dict, layers) -> dict:
+    """S with the body tensors of `layers` taken from F (the layer map, SPEC v2.5 §8 item 9, H2)."""
+    want = set(int(x) for x in layers)
+    return {k: (f[k] if (m := M.BODY_KEY.match(k)) and int(m.group(1)) in want else s[k]) for k in s}
+
+
 class Rankings:
     """One ranking per selector, read once at the top rung, so each rung is a prefix and every selector is a nested mask."""
 
@@ -322,12 +337,14 @@ def lib_cfg(cfg: dict) -> dict:
     return {k: v for k, v in cfg.items() if not callable(v)}
 
 
-def dense_fit(model, d_c: list, cfg: dict) -> dict:
+def dense_fit(model, d_c: list, cfg: dict, parts=None) -> dict:
     """F′ (§8, RESEARCH_methods.md A11, K15): every parameter from S, CE on the CUTE share alone, `TOKENS_FPRIME` by default. The
-    predictor sits behind a hard threshold and gets no gradient. Moves `model` and returns the record."""
+    predictor sits behind a hard threshold and gets no gradient. `parts` restricts the fit to those of M.PARTS (look L5). Moves
+    `model` and returns the record."""
     cfg = {**B.DEFAULTS, "w_kl": 0.0, "w_anchor": 0.0, "w_ce": 1.0, "max_tokens": TOKENS_FPRIME, **cfg}
     params = dict(model.named_parameters())
-    names = sorted(n for n in params if "boundary_predictor_module" not in n)
+    names = sorted(n for n in params if "boundary_predictor_module" not in n and (parts is None or M.part_of(n) in parts))
+    assert names, f"no parameters in {parts}"
     optim = torch.optim.AdamW([params[n] for n in names], lr=cfg["lr"], betas=cfg["betas"], weight_decay=0.0)
     gen = torch.Generator().manual_seed(cfg["seed"])
     order = torch.randperm(len(d_c), generator=gen)

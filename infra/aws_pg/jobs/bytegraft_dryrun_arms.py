@@ -348,7 +348,7 @@ def extended_stage(root: pathlib.Path, bank: pathlib.Path, env: dict) -> None:
 
 def continuation(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, env: dict, name: str, method: str, start: str, cap: int, round_k: int = 3, seed: int = 1, seconds: float = 2.0) -> pathlib.Path:
     args = [*job_args(root, bank, name, board), "--round", str(round_k), "--run", name, "--method", method, "--run-seed", str(seed), "--cap", str(cap), "--start-entry", start, "--eta", "2.0",
-            "--f", "1.0", "--seconds", str(seconds), "--lr", "1e-3", "--budget-min", "30"]
+            "--f", "1.0", "--seconds", str(seconds), "--lr", "1e-3"]
     say = run("bytegraft_continue", args, env)
     check(f"{method} ends", f"BYTEGRAFT_CONTINUE_OK {method}" in say)
     return root / "jobs" / name
@@ -785,7 +785,7 @@ def write_file(path: pathlib.Path, data: bytes) -> pathlib.Path:
 
 def unit_job(root: pathlib.Path, bank: pathlib.Path):
     a = SimpleNamespace(out=str(root / "unit" / "out"), work=str(root / "unit" / "work"), season=1, bank=str(bank), bank_s3=None, board=None, board_s3=None, core=CORE, device="cpu",
-                        guards="all", seed=1, rungs=RUNGS, fit_json=FIT, fit_steps=None, fit_tokens=None)
+                        guards="all", seed=1, rungs=RUNGS, fit_json=FIT, fit_steps=None, fit_tokens=None, dev_scorer="decode", bit_at="same")
     return J.Job(a, "unit", 1)
 
 

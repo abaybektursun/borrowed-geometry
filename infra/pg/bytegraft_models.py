@@ -331,6 +331,30 @@ def compose(a: dict, b: dict, parts) -> dict:
     return {k: (b[k] if part_of(k) in parts else a[k]) for k in a}
 
 
+def with_override(state: dict, path: str) -> dict:
+    """`state` replaced tensor by tensor from a safetensors file with the same keys and shapes: the control run R1's recipient,
+    F with a planted defect, standing in for S."""
+    from safetensors.torch import load_file
+    over = load_file(path)
+    assert set(over) == set(state), f"override keys differ: {sorted(set(over) ^ set(state))[:5]}"
+    for k, v in over.items():
+        assert v.shape == state[k].shape, k
+    return {k: over[k].to(state[k].dtype) for k in state}
+
+
+def graft_body(host: dict, donor: dict) -> dict:
+    """`host` with every body tensor taken from `donor` by name: the token decoder O with F's body (W2, SPEC §11.1, look L8).
+    The two models share the OLMo-2 body by name and shape; a shape mismatch raises."""
+    out, n = dict(host), 0
+    for k in host:
+        if BODY_KEY.match(k):
+            assert k in donor and donor[k].shape == host[k].shape, k
+            out[k] = donor[k]
+            n += 1
+    assert n, "no body tensors in the host"
+    return out
+
+
 def dose(s_state: dict, p_state: dict, alpha: float) -> dict:
     """θ(α) = S + α(p − S) in F64, cast last. `layer_order` is structure, so it stays: dose scales numeric ops only."""
     if alpha == 1:

@@ -844,6 +844,28 @@ def test_token_decode():
     check("the byte table reads as `tokenization_bolmo.py`", table["Ġ"] == 32 and table["a"] == 97 and table["Ā"] == 0 and table["ġ"] == 127 and table["Ń"] == 173 and table["ÿ"] == 255)
 
 
+def test_decode_tf():
+    """The teacher-forced twin (SPEC §3.3, v2.5): fields, pass counts, the stop rule and determinism. Agreement with `decode`
+    is G-TWIN's question on the real model; the fake's generate does not mirror its forward, so it is not asked here."""
+    x = item(CTX, " c a t")
+    n_prompt = len(Z.prompt_ids(FakeTok(), CTX))
+    for bit_at in ("same", "next"):
+        row = Z.decode_tf(FakeBolmo(1), FakeTok(), x, bit_at=bit_at)
+        check(f"decode_tf {bit_at}: row fields", set(Z.ROW_FIELDS) <= set(row) and {"tf_passes", "tf_stable", "tf_bit_at", "bytes_only_correct"} <= set(row))
+        check(f"decode_tf {bit_at}: passes and convention", 1 <= row["tf_passes"] <= 3 and row["tf_bit_at"] == bit_at and isinstance(row["tf_stable"], bool))
+        check(f"decode_tf {bit_at}: reads per byte", len(row["gold_prob"]) == 6 and len(row["gold_rank"]) == 6 and len(row["gen_prob"]) == 6)
+        check(f"decode_tf {bit_at}: correct is the whole answer", row["correct"] == (row["generated"] == row["gold"] and row["stop"] == "L"))
+        check(f"decode_tf {bit_at}: boundaries name positions", all(0 <= b < n_prompt + 7 for b in row["boundaries"]))
+    stopper = FakeBolmo(1)
+    with torch.no_grad():
+        stopper.lm_head.weight[1] = 100.0            # <eos> wins at every position
+    row = Z.decode_tf(stopper, FakeTok(), x)
+    check("decode_tf: a stop class winning first reads as a stop", row["stop"] == "eos" and row["generated"] == b"" and not row["correct"] and row["first_error"] == 0)
+    check("decode_tf: the failing input reads bytes only", isinstance(row["bytes_only_correct"], bool))
+    check("decode_tf: a fresh model agrees with itself", Z.decode_tf(FakeBolmo(1), FakeTok(), x)["gold_prob"] == Z.decode_tf(FakeBolmo(1), FakeTok(), x)["gold_prob"])
+    raises("decode_tf: an unknown convention", AssertionError, lambda: Z.decode_tf(FakeBolmo(1), FakeTok(), x, bit_at="other"))
+
+
 def test_forward_reads():
     model, tok = FakeBolmo(1), FakeTok()
     x = item(CTX, " c a t")
@@ -1448,7 +1470,7 @@ def main():
     tmp.mkdir()
     torch.set_num_threads(4)
     plain = [test_pins, test_hash, test_validator, test_compose, test_dose, test_twin, test_delta, test_formats, test_quota, test_hash_order, test_guards, test_smoke_set,
-             test_decode_stops, test_stop_controls, test_utf8, test_strict, test_cache, test_token_decode, test_forward_reads, test_totals, test_bootstrap, test_padding,
+             test_decode_stops, test_stop_controls, test_utf8, test_strict, test_cache, test_token_decode, test_decode_tf, test_forward_reads, test_totals, test_bootstrap, test_padding,
              test_grad_pass, test_losses, test_fit, test_carry, test_rank, test_env_reads]
     with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read,
                 test_cute_step]

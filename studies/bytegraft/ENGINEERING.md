@@ -13,6 +13,20 @@ Rules: simplest code that works, no try/except that hides an error, fail loud, n
 | arms | after core and harness merge | `infra/pg/bytegraft_arms.py`, `infra/aws_pg/jobs/bytegraft_round1.py`, `bytegraft_round2.py`, `bytegraft_seal.py`, `bytegraft_hnetroom.py` |
 | coordinator | `../interp_research-bytegraft`, `research/bytegraft` | `infra/aws_pg/` launcher, seeder, venv, IAM, SSM, sealed bucket, weights, cloud smoke, spec, merges |
 
+Added 2026-11-07 (v2.5), all on `research/bytegraft`:
+
+| file | what |
+|---|---|
+| `infra/aws_pg/run_job.sh`, `pg.py`, `iam/lease_policy.json`, `jobs/lease_test.py` | the lease: no `timeout`, a renewal loop on progress, `pg run --no-lease` for the old deadline, `pg watch` reads the schedule each poll; the inline policy `pg-lease` on the three instance roles; three tests (`sleep`, `compute`, `killloop`) |
+| `infra/pg/bytegraft_loop.py`, `bytegraft_kernel.py`, `bytegraft_scorer.py`, `jobs/bytegraft_editor.py`, `jobs/bytegraft_continue.py` | no wall deadline and no cell cap: `Health` stops a cell after 3 idle checks 5 min apart; the four allotments stay; `out/loop_alive` while the loop waits on the API; goal text v2 (`GOALS`, `GOAL_SHA256` by version, `--goal-version`); `--s-override` for the control run R1 |
+| `infra/pg/bytegraft_score.py` `decode_tf` | the teacher-forced twin, both bit conventions, G-TWIN decides |
+| `infra/pg/bytegraft_models.py` `graft_body`, `with_override`; `bytegraft_arms.py` `dense_fit(parts)`, `slice_support`, `compose_layers` | W2's early read, the R1 recipient, L5's restricted fits, slice Keep, the layer map |
+| `infra/pg/bytegraft_neuronmap.py`, `bytegraft_lib.top_contexts` | the neuron map in the bank mount and the surgeon's reader of it |
+| `infra/aws_pg/jobs/bytegraft_look2.py` | L4 to L8, G-TWIN, the throughput read, R1's defect; `--core module:attr --bank <dir>` is its offline gate |
+| `infra/aws_pg/jobs/bytegraft_round1.py` stage A items 9 to 12; `bytegraft_bank.py --dev-scorer` | layer map, slice Keep, O reads, neuron map; `dev` by the twin once G-TWIN passed |
+| `studies/bytegraft/scripts/launch_look2.sh`, `launch_r1.sh` | the look's second part and the control run |
+
+
 ## Interfaces
 
 ```python

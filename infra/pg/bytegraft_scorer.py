@@ -65,8 +65,7 @@ def row_dollars(row: dict, table: dict) -> float:
 
 def first_limit(meter: dict, limits: dict):
     """Name of the first limit reached, or None."""
-    for name, used in (("seconds", meter["seconds"]), ("turns", meter["turns"]), ("dollars", meter["dollars"]),
-                       ("wall", meter["wall_s"])):
+    for name, used in (("seconds", meter["seconds"]), ("turns", meter["turns"]), ("dollars", meter["dollars"])):
         if used >= limits[name]:
             return name
     return None
@@ -204,6 +203,8 @@ def replay_main(a) -> None:
     core = load_core(cfg["core"])
     torch.set_num_threads(1)
     s_state = core.models.state_of(core.models.load(cfg["s_key"], device="cpu"))
+    if cfg.get("s_override"):
+        s_state = core.models.with_override(s_state, cfg["s_override"])
     patch = core.models.Patch.read(a.patch)
     state = core.models.apply(s_state, patch)
     out = {"state_root": core.models.state_root(state), "N": patch.size()}
@@ -231,6 +232,8 @@ class Scorer:
                       "attempt": cfg["attempt"], "ladder": cfg.get("ladder_best")}
         self.wall_base = 0.0
         s = self.core.models.state_of(self.core.models.load(cfg["s_key"], device="cpu"))
+        if cfg.get("s_override"):
+            s = self.core.models.with_override(s, cfg["s_override"])
         self.keys_shapes = self.core.models.keys_shapes(s)
         self.s_state = s
         self.check_items = self._load_check()     # in this process's memory and nowhere else on the instance

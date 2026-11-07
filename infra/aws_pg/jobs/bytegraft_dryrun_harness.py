@@ -83,7 +83,7 @@ def make(name: str, steps: list, attempt: int = 1, resume_from=None, env=None, e
                      goal=goal, cap=CAP, core=CORE, backend="script", script=str(base / "script.json"), dev=str(inputs / "dev.jsonl"),
                      start_patch=str(start), check={"file": str(inputs / "check.jsonl")}, kernel=kernel, python=[sys.executable],
                      env=child_env, earlier_notes=earlier_notes, bank_paths=bank_paths, notes_withheld=withheld, eta=2.0,
-                     resume_from=str(resume_from) if resume_from else None, deadline_epoch=time.time() + 3600, device="cpu",
+                     resume_from=str(resume_from) if resume_from else None, device="cpu",
                      threads=1, gpu_sampler=False, key_name="dry run")
     cfg.update({"grace_s": 1.0, "tick_s": 0.2, "api_wait_s": 0.0, "retry_base_s": 0.0005, **over})
     (base / "config.json").write_text(json.dumps(cfg))
@@ -134,10 +134,11 @@ def last_user_text(cfg: dict, turn: int) -> str:
 def goal_text() -> None:
     """The template is SPEC 9.5 byte for byte, and the budget line is the spec's line."""
     spec = (REPO / "studies" / "bytegraft" / "SPEC.md").read_text()
-    block = re.search(r"### 9\.5 Goal text v1\n\n```\n(.*?)```", spec, re.S).group(1)
-    assert block == bl.GOAL_V1, "GOAL_V1 differs from SPEC 9.5"
+    block = re.search(r"### 9\.5 Goal text v2\n\n[^\n]*\n\n```\n(.*?)```", spec, re.S).group(1)
+    assert block == bl.GOAL_V2, "GOAL_V2 differs from SPEC 9.5"
+    assert bl.GOAL_V1 != bl.GOAL_V2 and bl.GOAL_SHA256[1] != bl.GOAL_SHA256[2], "two versions, two hashes"
     meter = {"seconds": 1240.4, "checks": 1, "dollars": 3.1, "turns": 41, "wall_s": 0.0}
-    limits = {"seconds": 7200.0, "checks": 3, "dollars": 25.0, "turns": 250, "wall": 18000.0}
+    limits = {"seconds": 7200.0, "checks": 3, "dollars": 25.0, "turns": 250}
     line = bs.budget_line(meter, limits)
     assert line == "[budget: seconds 1,240/7,200; check 1/3; $3.10/25; turn 41/250]", line
 
@@ -184,11 +185,11 @@ def full_run() -> None:
     assert res["dev"]["C"] > replies(cfg)[1]["dev"]["C"], "a larger patch of positive entries must score higher"
 
     turns = turn_files(cfg)
-    assert len(turns) == len(steps) and all(t["goal_sha256"] == bl.GOAL_SHA256 for t in turns)
+    assert len(turns) == len(steps) and all(t["goal_sha256"] == bl.GOAL_SHA256[2] for t in turns)
     assert any(b["type"] == "thinking" and b["thinking"] for b in turns[0]["response"]["content"]), "thinking not recorded"
     assert all("[budget: seconds" in json.dumps(t["new_messages"]) for t in turns), "a turn went out with no budget line"
     for file in ("calls.jsonl", "cells.jsonl", "manifest.jsonl", "commits.jsonl"):
-        assert rows(cfg, file) and all(r["goal_sha256"] == bl.GOAL_SHA256 for r in rows(cfg, file)), file
+        assert rows(cfg, file) and all(r["goal_sha256"] == bl.GOAL_SHA256[2] for r in rows(cfg, file)), file
     calls = rows(cfg, "calls.jsonl")
     assert [r["event"] for r in calls[:2]] == ["intent", "result"] and calls[0]["args"]["code"] == "x = 41"
     import pandas as pd
@@ -456,7 +457,9 @@ def kernel_crash() -> None:
     assert all(c["seconds"] > 0 for c in cells), "a crash went uncharged"
 
 
-def cell_timeout() -> None:
+def cell_idle() -> None:
+    """No fixed cap (v2.5): a cell with no CPU progress over 3 checks is interrupted, a deaf one killed, and a cell that
+    computes for longer than those checks runs to its end."""
     steps = [{"python": "x = 1\nimport time\nprint('working', flush=True)\ntime.sleep(100)"},
              {"python": "print(x)"},
              {"python": "import signal, time\nsignal.signal(signal.SIGINT, signal.SIG_IGN)\nprint('deaf', flush=True)\ntime.sleep(100)"},
@@ -464,20 +467,22 @@ def cell_timeout() -> None:
              {"python": "import os, time, pathlib\ns = pathlib.Path(cfg['scratch'])\n(s / 'secret').write_text('SECRET')\n"
                         "c = s / '.cell_output'\nc.unlink()\nc.symlink_to(s / 'secret')\nimport signal\n"
                         "signal.signal(signal.SIGINT, signal.SIG_IGN)\ntime.sleep(100)"},
+             {"python": "import time\nt = time.time()\nwhile time.time() - t < 1.5:\n    pass\nprint('busy done')"},
              {"text": ""}, {"text": ""}]
-    cfg = make("cell_timeout", steps, cell_limit_s=1.0)
+    cfg = make("cell_idle", steps, health_check_s=0.3, idle_checks=3)
     t0 = time.monotonic()
     assert run(cfg) == 0
-    assert time.monotonic() - t0 < 60, "a cell ran past its limit"
+    assert time.monotonic() - t0 < 60, "a cell ran past its idle checks"
     o = outputs(cfg)
     assert "working" in o[0] and "KeyboardInterrupt" in o[0] and "Variables are kept" in o[0], o[0]
     assert o[1] == "1", o[1]
     assert "deaf" in o[2] and "did not stop on SIGINT" in o[2] and "variables are lost" in o[2], o[2]
     assert o[3] == "False", o[3]
     assert "SECRET" not in o[4] and "output not read: symlink" in o[4], o[4]
+    assert o[5] == "busy done", o[5]
     cells = rows(cfg, "cells.jsonl")
-    assert [c["outcome"] for c in cells[:5]] == ["interrupted", "ok", "killed", "ok", "killed"], cells
-    assert 0.9 < cells[0]["seconds"] < 3 and 1.9 < cells[2]["seconds"], cells
+    assert [c["outcome"] for c in cells[:6]] == ["interrupted", "ok", "killed", "ok", "killed", "ok"], cells
+    assert 0.9 < cells[0]["seconds"] < 3 and 1.9 < cells[2]["seconds"] and cells[5]["seconds"] >= 1.5, cells
     assert load(cfg, "meter.json")["seconds"] >= sum(c["seconds"] for c in cells) - 1e-6, "time not charged"
 
 
@@ -522,14 +527,11 @@ def budget_exhausted() -> None:
 def other_limits() -> None:
     base = make("limit_base", [])["limits"]
     step = {"python": "1"}
-    for name, over in (("turns", {"turns": 2}), ("dollars", {"dollars": 0.0001}), ("wall", {"wall": 0.0})):
+    for name, over in (("turns", {"turns": 2}), ("dollars", {"dollars": 0.0001})):
         cfg = make(f"limit_{name}", [step] * 12, limits={**base, **over})
         assert run(cfg) == 0
         assert load(cfg, "result.json")["reason"] == "budget", name
         assert any(f"The {name} limit is reached" in json.dumps(t["new_messages"]) for t in turn_files(cfg)), name
-    cfg = make("limit_deadline", [step] * 12, deadline_epoch=time.time() - 1)
-    assert run(cfg) == 0
-    assert load(cfg, "result.json")["reason"] == "deadline" and not turn_files(cfg)
 
 
 def no_commit() -> None:
@@ -588,7 +590,7 @@ def handoff() -> None:
     assert [t["conversation"] for t in turns][:6] == [1, 1, 1, 2, 2, 2], [t["conversation"] for t in turns]
     assert [t["turn"] for t in turns] == list(range(1, len(steps) + 1)), "turn numbers restart at a handoff"
     assert len(turns[3]["new_messages"]) == 1, "a new conversation must not carry the old history"
-    assert all(t["goal_sha256"] == bl.GOAL_SHA256 for t in turns)
+    assert all(t["goal_sha256"] == bl.GOAL_SHA256[2] for t in turns)
 
 
 def resume() -> None:
@@ -701,7 +703,7 @@ def notes_withheld() -> None:
     assert run(held) == 0
     text = load(held, "conversations/1.json")
     assert notes not in text["text"] and bank not in text["text"] and text["notes_withheld"] is True
-    assert load(held, "result.json")["goal_sha256"] == load(shown, "result.json")["goal_sha256"] == bl.GOAL_SHA256
+    assert load(held, "result.json")["goal_sha256"] == load(shown, "result.json")["goal_sha256"] == bl.GOAL_SHA256[2]
 
 
 def free_gpu_memory() -> None:
@@ -792,7 +794,8 @@ def wire() -> None:
         return httpx2.Response(200, content=sse(step), headers={"content-type": "text/event-stream", "request-id": "req_1"})
 
     client = anthropic.Anthropic(api_key="dry-run-not-a-key", max_retries=0, http_client=anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(handler)))
-    cfg = {"api_wait_s": 0.0, "retry_base_s": 0.0005, "model": "claude-opus-5-5", "effort": "high", "max_tokens": 64000}
+    cfg = {"api_wait_s": 0.0, "retry_base_s": 0.0005, "model": "claude-opus-5-5", "effort": "high", "max_tokens": 64000,
+           "out": str(Path(tempfile.mkdtemp(prefix="bg_backend_")))}
     backend = bl.AnthropicBackend(cfg, client=client)
 
     blocks = [{"type": "thinking", "thinking": "a summary", "signature": "sig-abc"},
@@ -891,7 +894,7 @@ def sandbox_plan() -> None:
 
 
 SCENARIOS = (goal_text, ladder_rule, prices, full_run, helpers, start_patch, history_rules, check_over_limit, commit_over_cap, commit_symlink, cell_error,
-             kernel_crash, cell_timeout, output_cap,
+             kernel_crash, cell_idle, output_cap,
              budget_exhausted, other_limits, no_commit, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
              notes_withheld, free_gpu_memory, freeze, wire, sandbox_plan)
 

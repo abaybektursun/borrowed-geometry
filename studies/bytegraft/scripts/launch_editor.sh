@@ -17,9 +17,9 @@ COMMON="--cap 100000 --check-s3 $B/scorer/check_r0.jsonl --season 0 --round 0 --
 --chain none --f 1 --route userns --python-kernel /opt/pg/venv-bg/bin/python --python-scorer /opt/pg/venv-bg/bin/python \
 --python-loop /opt/pg/venv-bg/bin/python --venvs /opt/pg/venv-bg --bank-s3 $B/"
 if [ "$BACKEND" = script ]; then
-  ARGS=" --run $RUN --backend script --script infra/pg/bytegraft_t3_script.json --budget-min 60 $COMMON"
+  ARGS=" --run $RUN --backend script --script infra/pg/bytegraft_t3_script.json $COMMON"
 else
-  ARGS=" --run $RUN --backend anthropic --key-param /pg-lineage/bytegraft/anthropic-key-1 --key-name key1 --limit-turns 16 --limit-seconds 1200 --limit-dollars 3 --budget-min 75 $COMMON"
+  ARGS=" --run $RUN --backend anthropic --key-param /pg-lineage/bytegraft/anthropic-key-1 --key-name key1 --limit-turns 16 --limit-seconds 1200 --limit-dollars 3 $COMMON"
 fi
-bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_editor --args "$ARGS" --budget-min 75 --type g6e.2xlarge,g6e.4xlarge \
+bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_editor --args "$ARGS" --type g6e.2xlarge,g6e.4xlarge \
   --profile pg-bytegraft-editor-profile --weights $W --s3-prefix results/bytegraft/smoke/t3/$RUN

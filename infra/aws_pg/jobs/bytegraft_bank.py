@@ -61,7 +61,13 @@ def git_blob(path) -> str:
     return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
+DEV_SCORERS = ("decode", "tf")
+
+
 def add_args(ap) -> None:
+    ap.add_argument("--dev-scorer", choices=DEV_SCORERS, default="decode",
+                    help="v2.5: `dev` and search reads by decode_both, or by the teacher-forced twin once G-TWIN passed; check stays on decode")
+    ap.add_argument("--bit-at", choices=("same", "next"), default="same", help="the twin's bit convention G-TWIN chose")
     ap.add_argument("--out", required=True)
     ap.add_argument("--work", default="/work/job", help="off the job's S3 sync; check and guards sit here")
     ap.add_argument("--season", type=int, required=True)
@@ -131,6 +137,7 @@ class Job:
         self.rows_check: dict = {}
         self.base = None           # S's reads, once banked
         self.env = self.environment()
+        self.dev_scorer = Z.decode_both if a.dev_scorer == "decode" else (lambda m, t, it: Z.decode_tf(m, t, it, bit_at=a.bit_at))
 
     # --- inputs ------------------------------------------------------------------------------------------------------
     def pull(self) -> None:
@@ -236,14 +243,14 @@ class Job:
         """C on `dev` or a part of it, with nothing banked, for a search."""
         items = self.dev if items is None else items
         t0 = time.time()
-        _, totals = Z.score_set(lib._use(patch), self.tok, items, Z.decode)
+        _, totals = Z.score_set(lib._use(patch), self.tok, items, self.dev_scorer)
         self.count("dev_search", len(items), t0)
         return totals["C"]
 
     def read_dev(self, model) -> float:
         """`fit`'s reads at 25%, 50%, 100%."""
         t0 = time.time()
-        _, totals = Z.score_set(model, self.tok, self.dev, Z.decode)
+        _, totals = Z.score_set(model, self.tok, self.dev, self.dev_scorer)
         self.count("dev_fit", len(self.dev), t0)
         return totals["C"]
 
@@ -325,7 +332,7 @@ class Job:
             n = M.validate(c.patch, self.shapes, c.patch.size() if c.cap is None else c.cap)
             c.patch.write(folder)
         ids = self.lineage_ids(c)
-        rows_dev, dev = self.read(self.dev, state, "dev", folder)
+        rows_dev, dev = self.read(self.dev, state, "dev", folder, self.dev_scorer)
         self.flag_in_fit(rows_dev, ids)
         write_rows(rows_dev, folder / "items_dev.parquet")
         (self.out / "samples" / f"{c.id}.jsonl").write_text("".join(json.dumps(jsonable(r)) + "\n" for r in samples(rows_dev)))
@@ -335,7 +342,7 @@ class Job:
         self.rows_check[c.id] = rows_chk
         self.base = self.base or {"dev": dev, "check": chk}
         guards = self.guards(state, folder) if self.a.guards == "all" or c.pick else {}
-        strict = 100.0 * sum(r["strict_correct"] for r in rows_dev) / len(rows_dev)
+        strict = 100.0 * sum(r["strict_correct"] for r in rows_dev) / len(rows_dev) if "strict_correct" in rows_dev[0] else None
         row = self.entry_row(c, state, n, dev, chk, self.base, guards, root, time.time() - t0)
         row["strict_dev"] = strict
         self.write_levels(c, state, folder, row, ids)

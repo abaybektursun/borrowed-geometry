@@ -1,0 +1,342 @@
+"""BYTEGRAFT look, part 2 (SPEC v2.5 §8 L4 to L8, §7 G-TWIN, the control R1's defect). Published words only, kept out of
+`dev`, `check` and `sealed`; exploratory; no claim.
+
+    ./infra/aws_pg/pg run infra.aws_pg.jobs.bytegraft_look2 --type g6e.2xlarge --weights <S,F,O,tokenizer> \\
+        --s3-prefix results/bytegraft/look2/<n>/<part> --json --detach --args " --out /work/out --part twin \\
+        --bank-s3 s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/"
+
+  --part twin   G-TWIN: `decode_tf` against `decode` on S, F, the body swap, the decoder swap and α = 0.5, under both bit
+                conventions, with the failing input (bytes-only argmax, blind to stops) counted; `decode` with 1, 2 and 4
+                processes; L8: O with F's body at α = 1 and 0.5 by `token_decode`; R1: F_def, F with the down columns of its
+                top-‖Δ(n)‖ neurons in layers 12 to 15 zeroed, and its score; the per-layer count of the top 300 neurons by
+                ‖Δ(n)‖. About 1 GPU-h.
+  --part fits   L4: dense F′ from S at 0.1M, 1M, 5M and 17M tokens, and one 4-shot arm at 5M; L5: 5M restricted to the body,
+                to decoder plus head, to the encoder; L6: masked fit on top-gradient neurons at 10⁴, 10⁵, 10⁶, 10⁷. About
+                6 GPU-h. --scorer decode or tf, by what G-TWIN found.
+  --part worker internal: one process decoding --n-items published items, for the throughput read.
+
+Items: 100 published items per task from the bank's published.jsonl, seed 20261105, 1,200 in all. The bank is the throwaway
+seed's (smoke_7); only its published set, D_c and D_o are read here, and D_c is a fixed training shard.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pathlib
+import random
+import subprocess
+import sys
+import time
+
+SEED = 20261105
+PER_TASK = 100
+STATES_TWIN = ("S", "F", "swap_body", "swap_decoder", "alpha_0.5")
+DEFECT_LAYERS = (12, 13, 14, 15)
+TOKENS_L4 = (100_000, 1_000_000, 5_000_000, 17_000_000)
+TOKENS_L5 = 5_000_000
+PARTS_L5 = {"body": ("body",), "decoder_head": ("decoder", "head_norm"), "encoder": ("encoder",)}
+RUNGS_L6 = (10_000, 100_000, 1_000_000, 10_000_000)
+
+
+def s3_sync_bank(bank_s3: str, bank_dir: pathlib.Path) -> None:
+    from infra.aws_pg.jobs.bytegraft_bank import SET_FILES
+    includes = [x for f in list(SET_FILES.values()) + ["published.jsonl", "manifest.json"] for x in ("--include", f)]
+    subprocess.run(["aws", "s3", "sync", bank_s3.rstrip("/") + "/", str(bank_dir), "--exclude", "*", *includes, "--region", "us-east-1",
+                    "--only-show-errors"], check=True)
+
+
+def boot(a) -> tuple:
+    """The helper library on the bank, as a round job boots it. Returns (lib, A, M, Z, I, items). `--core module:attr` with a
+    local `--bank` is the offline gate: every path runs on the dry run's fake model, and no number from it is kept."""
+    if a.core == "real":
+        from infra.pg.diff_harvest import hf_online_setup
+        hf_online_setup()
+    from infra.pg import bytegraft_lib as lib
+    from infra.pg import bytegraft_arms as A
+    from infra.pg import bytegraft_items as I
+    from infra.pg import bytegraft_models as M
+    from infra.pg import bytegraft_score as Z
+    from infra.aws_pg.jobs.bytegraft_bank import SET_FILES
+    work = pathlib.Path(a.work)
+    bank = work / "bank"
+    for d in (work / "scratch", work / "outbox"):
+        d.mkdir(parents=True, exist_ok=True)
+    if a.bank:
+        bank = pathlib.Path(a.bank)
+    else:
+        bank.mkdir(parents=True, exist_ok=True)
+        s3_sync_bank(a.bank_s3, bank)
+    empty = work / "start"
+    M.Patch().write(empty)
+    cfg = {name: str(bank / f) for name, f in SET_FILES.items()}
+    cfg.update({"core": a.core, "seed": 0, "device": "cuda" if a.core == "real" else "cpu", "outbox": str(work / "outbox"),
+                "scratch": str(work / "scratch"), "start_patch": str(empty)})
+    (work / "lib.json").write_text(json.dumps(cfg))
+    lib.boot(str(work / "lib.json"))
+    pub = I.load_set(bank / "published.jsonl")
+    by: dict = {}
+    for x in pub:
+        by.setdefault(x["task"], []).append(x)
+    rng = random.Random(SEED)
+    items = [x for t in sorted(by) for x in rng.sample(by[t], min(a.per_task, len(by[t])))]
+    return lib, A, M, Z, I, items
+
+
+class Out:
+    def __init__(self, path: pathlib.Path, part: str):
+        self.path = path
+        self.m = {"job": "look2", "part": part, "steps": {}, "status": "running"}
+        path.mkdir(parents=True, exist_ok=True)
+
+    def save(self, name: str, value: dict, t0: float) -> None:
+        self.m["steps"][name] = {"seconds": round(time.time() - t0, 1), **value}
+        (self.path / "metrics.json").write_text(json.dumps(self.m, indent=1))
+        print(f"[{name}] {json.dumps(value)[:400]}", flush=True)
+
+    def rows(self, name: str, rows: list) -> None:
+        from infra.aws_pg.jobs.bytegraft_bank import write_rows
+        write_rows(rows, self.path / f"{name}.parquet")
+
+
+def states_for_twin(lib, M) -> dict:
+    s, f = lib.state("S"), lib.state("F")
+    return {"S": s, "F": f, "swap_body": M.compose(s, f, ("body",)), "swap_decoder": M.compose(s, f, ("decoder",)),
+            "alpha_0.5": M.dose(s, f, 0.5)}
+
+
+def agreement(rows_d: list, rows_t: list) -> dict:
+    by = {r["id"]: r for r in rows_t}
+    pairs = [(d, by[d["id"]]) for d in rows_d]
+    agree = sum(d["correct"] == t["correct"] for d, t in pairs)
+    d_only = [d for d, t in pairs if d["correct"] and not t["correct"]]
+    t_only = [d for d, t in pairs if t["correct"] and not d["correct"]]
+    stops = [d for d, t in pairs if d["stop"] != "L"]
+    broken_wrong = [d for d, t in pairs if d["stop"] != "L" and t["bytes_only_correct"] and not d["correct"]]
+    samples = [{"id": d["id"], "task": d["task"], "gold": t["gold"].decode("utf-8", "replace"),
+                "decode": d["generated"].decode("utf-8", "replace"), "decode_stop": d["stop"],
+                "tf": t["generated"].decode("utf-8", "replace"), "tf_stop": t["stop"], "tf_passes": t["tf_passes"], "tf_stable": t["tf_stable"]}
+               for d, t in pairs if d["correct"] != t["correct"]][:5]
+    return {"n": len(pairs), "agreement": agree / len(pairs), "decode_only_correct": len(d_only), "tf_only_correct": len(t_only),
+            "decode_stops": len(stops), "failing_input_fires": len(broken_wrong),
+            "tf_passes_mean": sum(t["tf_passes"] for _, t in pairs) / len(pairs), "tf_unstable": sum(not t["tf_stable"] for _, t in pairs),
+            "samples": samples}
+
+
+def part_twin(a, out: Out) -> None:
+    lib, A, M, Z, I, items = boot(a)
+    tok = lib.tokenizer()
+    states = states_for_twin(lib, M)
+    gate = {}
+    for name in STATES_TWIN:
+        t0 = time.time()
+        m = lib._use(states[name])
+        t1 = time.time()
+        rows_d, tot_d = Z.score_set(m, tok, items, Z.decode)
+        t_decode = (time.time() - t1) / len(items)
+        out.rows(f"twin_{name}_decode", rows_d)
+        row = {"C_decode": tot_d, "s_per_item_decode": round(t_decode, 4)}
+        for bit_at in ("same", "next"):
+            t1 = time.time()
+            rows_t, tot_t = Z.score_set(m, tok, items, lambda mm, tt, it: Z.decode_tf(mm, tt, it, bit_at=bit_at))
+            t_tf = (time.time() - t1) / len(items)
+            out.rows(f"twin_{name}_tf_{bit_at}", rows_t)
+            row[bit_at] = {"C_tf": tot_t, "s_per_item_tf": round(t_tf, 4), "speedup": round(t_decode / t_tf, 2), **agreement(rows_d, rows_t)}
+        gate[name] = row
+        out.save(f"twin_{name}", row, t0)
+    verdict = {}
+    for bit_at in ("same", "next"):
+        agree_min = min(gate[n][bit_at]["agreement"] for n in STATES_TWIN)
+        speed_min = min(gate[n][bit_at]["speedup"] for n in STATES_TWIN)
+        verdict[bit_at] = {"agreement_min": agree_min, "speedup_min": speed_min, "pass": agree_min >= 0.995 and speed_min >= 3.0}
+    chosen = [b for b in ("same", "next") if verdict[b]["pass"]]
+    out.save("G_TWIN", {"verdict": verdict, "chosen": chosen[0] if chosen else None, "pass": bool(chosen),
+                        "note": "pass needs agreement at least 0.995 and speedup at least 3 on every state; else CANCELLED and decode scores dev"}, time.time())
+
+    t0 = time.time()
+    n_items = 100
+    through = {}
+    for n in (1, 2, 4):
+        t1 = time.time()
+        bank_args = ["--bank", a.bank] if a.bank else ["--bank-s3", a.bank_s3]
+        procs = [subprocess.Popen([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_look2", "--part", "worker", "--out", str(out.path / f"worker_{n}_{k}"),
+                                   "--work", f"{a.work}_w{n}_{k}", *bank_args, "--core", a.core, "--n-items", str(n_items), "--per-task", str(a.per_task)],
+                                  cwd=pathlib.Path(__file__).resolve().parents[3], env={**os.environ, "PYTHONPATH": str(pathlib.Path(__file__).resolve().parents[3])})
+                 for k in range(n)]
+        codes = [p.wait() for p in procs]
+        wall = time.time() - t1
+        assert all(c == 0 for c in codes), codes
+        loads = [json.loads((out.path / f"worker_{n}_{k}" / "worker.json").read_text()) for k in range(n)]
+        through[str(n)] = {"wall_s": round(wall, 1), "items_per_s_total": round(n * n_items / wall, 3),
+                           "decode_s_per_item_in_worker": [l["s_per_item"] for l in loads], "load_s": [l["load_s"] for l in loads]}
+    out.save("throughput", through, t0)
+
+    t0 = time.time()
+    s, f = lib.state("S"), lib.state("F")
+    o = lib.state("O")
+    l8 = {}
+    if not any(M.BODY_KEY.match(k) for k in o):
+        l8["note"] = "O holds no body tensors on this core, so there is nothing to graft (the dry run's fake); the real O has 16 body layers"
+    else:
+        o_model = lib.model("O")
+        if a.core == "real":
+            otok, scorer = lib.core.models.tokenizer_for("token_1b", o_model), Z.token_decode
+        else:
+            otok, scorer = lib.tokenizer(), Z.decode
+            l8["note"] = "fake core: O is a Bolmo-shaped stand-in, read by decode; the real O is read by token_decode"
+        rows_o, l8["O"] = Z.score_set(o_model, otok, items, scorer)
+        out.rows("L8_O", rows_o)
+        grafted = M.graft_body(o, f)
+        for name, st in (("O_with_F_body", grafted), ("O_with_F_body_alpha_0.5", M.dose(o, grafted, 0.5))):
+            lib.core.models.load_state(o_model, st)
+            rows, l8[name] = Z.score_set(o_model, otok, items, scorer)
+            out.rows(f"L8_{name}", rows)
+        lib.core.models.load_state(o_model, o)
+    out.save("L8", l8, t0)
+
+    t0 = time.time()
+    import torch
+    norms = {}
+    for layer in range(A.layer_count(M.keys_shapes(s))):
+        g, u, d = (A.BODY_NEURON.format(layer, p) for p in ("gate_proj", "up_proj", "down_proj"))
+        sq = ((f[g].float() - s[g].float()) ** 2).sum(1) + ((f[u].float() - s[u].float()) ** 2).sum(1) + ((f[d].float() - s[d].float()) ** 2).sum(0)
+        norms[layer] = sq.sqrt()
+    flat = sorted(((float(v), layer, n) for layer, t in norms.items() for n, v in enumerate(t.tolist())), reverse=True)
+    top300 = flat[:300]
+    by_layer = {}
+    for _, layer, _ in top300:
+        by_layer[layer] = by_layer.get(layer, 0) + 1
+    out.save("delta_by_layer", {"top300_count_by_layer": {str(k): by_layer.get(k, 0) for k in sorted(norms)},
+                                "median_norm_by_layer": {str(k): float(t.median()) for k, t in norms.items()}}, t0)
+
+    t0 = time.time()
+    C_F = gate["F"]["C_decode"]["C"]
+    r1 = {}
+    for n_neurons in (100, 300):
+        cand = [(v, layer, n) for v, layer, n in flat if layer in DEFECT_LAYERS][:n_neurons]
+        if not cand:
+            r1[str(n_neurons)] = {"note": f"no neurons in layers {DEFECT_LAYERS} on this core (the dry run's fake has fewer layers)"}
+            continue
+        f_def = dict(f)
+        for _, layer, n in cand:
+            name = A.BODY_NEURON.format(layer, "down_proj")
+            if f_def[name] is f[name]:
+                f_def[name] = f[name].clone()
+            f_def[name][:, n] = 0
+        m = lib._use(f_def)
+        rows, tot = Z.score_set(m, tok, items, Z.decode)
+        out.rows(f"R1_fdef_{n_neurons}", rows)
+        drop = C_F - tot["C"]
+        r1[str(n_neurons)] = {"C_F": C_F, "C_Fdef": tot["C"], "drop": drop, "tasks": tot["tasks"], "neurons": [[layer, n] for _, layer, n in cand],
+                              "planted_N": n_neurons * f[A.BODY_NEURON.format(DEFECT_LAYERS[0], "down_proj")].shape[0]}
+        if drop >= 5:
+            from safetensors.torch import save_file
+            save_file({k: v.contiguous() for k, v in f_def.items()}, str(out.path / "f_def.safetensors"))
+            r1["chosen"] = n_neurons
+            break
+    if "chosen" not in r1:
+        r1["chosen"] = None
+        r1["note"] = "neither 100 nor 300 neurons drops C(F) by 5 points; the defect needs another placement before R1 runs"
+    out.save("R1_defect", r1, t0)
+    out.m["status"] = "finished"
+    (out.path / "metrics.json").write_text(json.dumps(out.m, indent=1))
+    print("BYTEGRAFT_LOOK2_TWIN_OK", flush=True)
+
+
+def part_worker(a) -> None:
+    lib, A, M, Z, I, items = boot(a)
+    t0 = time.time()
+    m = lib.work_model()
+    tok = lib.tokenizer()
+    load_s = time.time() - t0
+    t1 = time.time()
+    Z.score_set(m, tok, items[:a.n_items], Z.decode)
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "worker.json").write_text(json.dumps({"n": a.n_items, "load_s": round(load_s, 1), "s_per_item": round((time.time() - t1) / a.n_items, 4)}))
+
+
+def part_fits(a, out: Out) -> None:
+    lib, A, M, Z, I, items = boot(a)
+    from infra.pg import bytegraft_fit as B
+    tok = lib.tokenizer()
+    scorer = Z.decode if a.scorer == "decode" else (lambda mm, tt, it: Z.decode_tf(mm, tt, it, bit_at=a.bit_at))
+    d_c = lib._fit_rows("d_c", B.cute_style_row)
+    texts = [json.loads(line)["text"] for line in pathlib.Path(lib.cfg["d_c"]).read_text(encoding="utf-8").splitlines()]
+
+    def score(name: str, m) -> dict:
+        rows, tot = Z.score_set(m, tok, items, scorer)
+        out.rows(name, rows)
+        return tot
+
+    def fitted(name: str, rows: list, tokens: int, parts=None, save: bool = False) -> dict:
+        t0 = time.time()
+        lib.reset()
+        m = lib.work_model()
+        rec = A.dense_fit(m, rows, {"max_tokens": tokens}, parts)
+        fit_s = time.time() - t0
+        tot = score(name, m)
+        if save:
+            from safetensors.torch import save_file
+            save_file({k: v.detach().cpu().contiguous() for k, v in M.state_of(m).items()}, str(out.path / f"{name}.safetensors"))
+        value = {"tokens": tokens, "parts": parts, "steps": rec["steps"], "bytes": rec["bytes"], "fit_s": round(fit_s, 1),
+                 "loss_first": rec["rows"][0].get("ce"), "loss_last": rec["rows"][-1].get("ce"), "C": tot["C"], "tasks": tot["tasks"]}
+        out.save(name, value, t0)
+        return value
+
+    t0 = time.time()
+    lib.reset()
+    base = {"S": score("fits_S", lib.work_model())}
+    out.save("fits_base", base, t0)
+    scale = a.tokens_scale
+    for tokens in TOKENS_L4:
+        fitted(f"L4_fprime_{tokens // 1000}k", d_c, int(tokens * scale), save=tokens >= 5_000_000 and a.core == "real")
+    rows4 = [B.cute_style_row(f"4s{i}", "\n\n".join(texts[5 * i:5 * i + 5])) for i in range(len(texts) // 5)]
+    assert rows4, "D_c holds fewer than 5 documents"
+    fitted("L4_fprime_4shot_5000k", rows4, int(TOKENS_L5 * scale))
+    for name, parts in PARTS_L5.items():
+        fitted(f"L5_{name}_5000k", d_c, int(TOKENS_L5 * scale), parts=parts)
+    shapes = M.keys_shapes(lib.state("S"))
+    size = A.neuron_size(shapes)
+    for rung in RUNGS_L6:
+        t0 = time.time()
+        lib.reset()
+        k = max(1, rung // size)
+        rows = lib.rank_delta("gnorm", k)
+        support = A.neuron_support(rows, shapes)
+        rec = lib.fit(support, {"max_tokens": int(TOKENS_L5 * scale)})
+        tot = score(f"L6_masked_{rung}", lib.work_model())
+        out.save(f"L6_masked_{rung}", {"rung": rung, "neurons": k, "N": int(sum(v.numel() for v in support.values())), "bytes": rec["bytes"],
+                                        "stopped": rec["stopped"], "C": tot["C"], "tasks": tot["tasks"]}, t0)
+    out.m["status"] = "finished"
+    (out.path / "metrics.json").write_text(json.dumps(out.m, indent=1))
+    print("BYTEGRAFT_LOOK2_FITS_OK", flush=True)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--work", default="/work/look2")
+    ap.add_argument("--part", choices=("twin", "fits", "worker"), required=True)
+    ap.add_argument("--bank-s3", default=None)
+    ap.add_argument("--bank", default=None, help="a local bank folder in place of --bank-s3 (the offline gate)")
+    ap.add_argument("--core", default="real", help='"real", or "module:attr" naming a fake core (the offline gate)')
+    ap.add_argument("--per-task", type=int, default=PER_TASK)
+    ap.add_argument("--tokens-scale", type=float, default=1.0, help="multiplies every fit's token count; 1e-4 in the offline gate")
+    ap.add_argument("--scorer", choices=("decode", "tf"), default="decode")
+    ap.add_argument("--bit-at", choices=("same", "next"), default="same")
+    ap.add_argument("--n-items", type=int, default=100)
+    a = ap.parse_args()
+    assert (a.bank is None) != (a.bank_s3 is None), "one of --bank and --bank-s3"
+    if a.part == "worker":
+        part_worker(a)
+        return
+    out = Out(pathlib.Path(a.out), a.part)
+    (part_twin if a.part == "twin" else part_fits)(a, out)
+
+
+if __name__ == "__main__":
+    if "--core" not in sys.argv or sys.argv[sys.argv.index("--core") + 1] == "real":
+        from infra.pg import bytegraft_venv
+        bytegraft_venv.ensure()
+    main()

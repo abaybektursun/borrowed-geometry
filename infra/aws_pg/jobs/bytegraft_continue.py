@@ -1,6 +1,6 @@
 """BYTEGRAFT class N continuations and `default_replay` (SPEC.md §8, §10, §9.3).
 
-    ./infra/aws_pg/pg run infra.aws_pg.jobs.bytegraft_continue --type g6e.2xlarge --budget-min 300 --weights ... \
+    ./infra/aws_pg/pg run infra.aws_pg.jobs.bytegraft_continue --type g6e.2xlarge --weights ... \
         --s3-prefix results/bytegraft/R3/N.fit_swap.1/1 --json --detach \
         --args " --out /work/out --season 1 --bank-s3 s3://.../bank/season_1/ --board-s3 s3://.../board/ --round 3 --run N.fit_swap.1 \
                  --method fit_swap --run-seed 1 --cap 1000000 --start-entry R2.1000000.masked_kl_anchor --eta 1.4 --f 2.4"
@@ -41,7 +41,6 @@ ITERATIVE = ("fit_swap", "drop_grow")
 METHODS = (*ITERATIVE, "default_replay", "prune_ddmin", "prune_gates", "reduce")
 REPLAY_GPU_H = 3.0          # §10, × f, per cap
 COMMIT_ROOM = 3.5           # a commit's replay takes a fresh load and a full `dev`, against one search read
-STOP_MARGIN_MIN = 15        # as `bytegraft_editor --stop-margin-min`
 
 
 class Run:
@@ -61,7 +60,7 @@ class Run:
         config = private / "config.json"
         cfg = ED.run_config(run=a.run, attempt=1, out=out, private=private / "scorer", outbox=self.outbox, config_path=config, goal={}, cap=cap, core=a.core,
                             backend="script", dev=str(job.bank_dir / "dev.jsonl"), start_patch=str(start_dir), check={"file": str(check)}, kernel={},
-                            python=[sys.executable], env=dict(os.environ), deadline_epoch=time.time() + 60 * (a.budget_min - STOP_MARGIN_MIN), f=a.f, eta=a.eta,
+                            python=[sys.executable], env=dict(os.environ), f=a.f, eta=a.eta,
                             ladder_best=a.ladder_best, device=a.device, gpu_sampler=False)
         cfg["limits"]["seconds"] = seconds
         config.write_text(json.dumps(cfg))
@@ -119,7 +118,7 @@ def iterate(run: Run, stream, score, base: float) -> list:
             f.write(json.dumps(out[-1]) + "\n")
         step_s = time.time() - run.t
         run.charge()
-        if run.left() < step_s + COMMIT_ROOM * run.search_s or time.time() >= run.cfg["deadline_epoch"]:
+        if run.left() < step_s + COMMIT_ROOM * run.search_s:
             break
     return sorted(out, key=lambda c: (-c["score"], c["N"], c["name"]))
 
@@ -184,7 +183,6 @@ def main() -> None:
     ap.add_argument("--f", type=float, required=True, help="L40S slowdown from J0b")
     ap.add_argument("--seconds", type=float, default=None, help="kernel seconds; default 7200 × f, or 3 h × f for default_replay")
     ap.add_argument("--lr", type=float, default=1e-5, help="round 2's best LR at this cap")
-    ap.add_argument("--budget-min", type=float, required=True, help="the same value given to pg run")
     a = ap.parse_args()
     seconds = a.seconds or (REPLAY_GPU_H * 3600 * a.f if a.method == "default_replay" else 7200.0 * a.f)
     job = J.Job(a, f"continue_{a.method}", a.round)

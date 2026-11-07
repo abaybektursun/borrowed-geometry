@@ -43,7 +43,7 @@ from infra.pg.bytegraft_kernel import load_core
 __all__ = ["reset", "load_patch", "save_patch", "state", "model", "work_model", "dev_items", "probe_items",
            "rank_delta", "fit", "gains", "solve", "contrast", "disagree", "prune", "meters", "size", "score_dev",
            "score_many", "capture", "trace", "ablate", "gen_items", "guard_proxy", "grad_pass", "gradient",
-           "sparse_patch", "tokenizer", "cfg", "core"]
+           "sparse_patch", "tokenizer", "cfg", "core", "top_contexts"]
 
 KEYS = {"S": "stage1_1b", "F": "final_1b", "O": "token_1b"}
 BODY = re.compile(r"^model\.layers\.(\d+)\.")
@@ -63,6 +63,12 @@ _work_patch = None
 _loaded = None            # what the working model holds
 
 
+def top_contexts(layer: int, neuron: int, model: str = "S", k: int = 20, root: str = "/work/bank/neurons_topk") -> dict:
+    """The neuron map: the strongest contexts per pole of one body neuron on S or on F, from the bank mount (SPEC v2.5 §9.2)."""
+    from infra.pg.bytegraft_neuronmap import top_contexts as _top
+    return _top(layer, neuron, model, k, root)
+
+
 def boot(path: str) -> None:
     """Called once at kernel start. Weights load on first use, so a restart is fast and a cell pays for its reads."""
     global core
@@ -72,17 +78,21 @@ def boot(path: str) -> None:
 
 
 def state(name: str) -> dict:
-    """CPU state of S, F or O."""
+    """CPU state of S, F or O. With `s_override` in the config (the control run R1), S is that state in place of the pin."""
     if name not in _states:
         _states[name] = {k: v.detach().cpu() for k, v in core.models.state_of(
             core.models.load(KEYS[name], device="cpu")).items()}
+        if name == "S" and cfg.get("s_override"):
+            _states[name] = core.models.with_override(_states[name], cfg["s_override"])
     return _states[name]
 
 
 def model(name: str):
-    """S, F or O on the GPU, unchanged."""
+    """S, F or O on the GPU, unchanged. S carries `s_override` when the config names one."""
     if name not in _models:
         _models[name] = core.models.load(KEYS[name], device=cfg["device"])
+        if name == "S" and cfg.get("s_override"):
+            core.models.load_state(_models[name], state("S"))
     return _models[name]
 
 
