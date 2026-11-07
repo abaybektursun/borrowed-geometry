@@ -62,9 +62,16 @@ def real(sides: pathlib.Path):
     check("REAL plan: 153 real units, 987 unit windows, 9 pre points, 328 and 284 pairs",
           p["units"] == 153 and p["unit_windows"] == 987 and len(p["points"]) == 9 and p["pairs"] == {"freeze": 328, "test": 284},
           json.dumps(p["pairs"]))
-    U = json.loads(up.read_text())["units"]
+    uj = json.loads(up.read_text())
+    U = uj["units"]
     recs = m2.read_jsonl(nb / "n12_freeze.jsonl") + m2.read_jsonl(nb / "n12_test.jsonl")
     pl = n2v.plan(U, recs)
+    real_ids = {u["unit"]: u["half"] for u in U if u["kind"] == "real"}
+    check("REAL the keys the job reads from units.json exist in the registered file (N1 A1's lesson): examples of "
+          "both halves, each a real unit of its half",
+          {"units", "examples"} <= set(uj) and all(len(uj["examples"][h]) == 10 and
+                                                   all(real_ids.get(b) == h for b in uj["examples"][h])
+                                                   for h in ("freeze", "test")), sorted(uj))
     ok = all(it["poles"][0] == list(next(u for u in U if u["unit"] == it["unit"])["carrier"]) for t in pl for it in pl[t])
     check("REAL plan: every unit's first pole is its carrier; poles in N12's abl order", ok)
     k = g["K_A"]
@@ -259,14 +266,14 @@ def run_child(scratch: pathlib.Path, name: str, spec: dict, env: dict) -> subpro
                            "D.child(sys.argv[1])", str(p)], capture_output=True, text=True, env=env, cwd=REPO_ROOT)
 
 
-def launch(w: dict, name: str, reg_over=None, inputs=None, plant=None, budget: float = 60.0):
+def launch(w: dict, name: str, reg_over=None, inputs=None, plant=None, budget: float = 60.0, parts: str = "core,fd,jvp"):
     scratch = w["scratch"]
     rp = scratch / f"n2vregistry_{name}.json"
     rp.write_text(json.dumps(dict(w["reg"], **(reg_over or {}))))
     out = scratch / f"n2vout_{name}"
     e = dict(w["env"], HF_HUB_CACHE=str(scratch / f"n2vhf_{name}"))
     argv = ["--out", str(out), "--inputs", str(inputs or w["inputs"]), "--corpus", str(w["corpus"]),
-            "--budget-min", str(budget), "--registry", str(rp), "--device", "cpu", "--parts", "core,fd,jvp"]
+            "--budget-min", str(budget), "--registry", str(rp), "--device", "cpu", "--parts", parts]
     spec = dict(w["spec"], argv=argv, plant=plant)
     return run_child(scratch, name, spec, e), out
 
@@ -336,6 +343,22 @@ def job(hf: pathlib.Path, scratch: pathlib.Path):
                                        for e in exs[h]) for h in exs))
     check("JOB metrics.json carries no Spearman, room or label", "rho" not in json.dumps(jm).replace("throughput", "")
           and "PASS" not in json.dumps(jm))
+    # the parts the head chose before freeze 1 (2026-11-06): core and the finite difference, no forward-mode rows
+    rc2, out2 = launch(w, "core_fd", parts="core,fd")
+    jm2 = json.loads((out2 / "n2v" / "metrics.json").read_text()) if rc2.returncode == 0 else {}
+    p2 = [p for h in ("freeze", "test") for p in m2.read_jsonl(out2 / "n2v" / f"n2v_{h}.jsonl")] if rc2.returncode == 0 else []
+    pm = {(p["unit"], p["pole"]): p for p in allp}
+    check("JOB parts core,fd (the head's choice): exits 0, every gate passes, every failing input fails, no I-JVP, "
+          "no forward-mode value; dL, dL_own, dL_fd equal the full run's bitwise",
+          rc2.returncode == 0 and jm2["complete"] and jm2["parked"] == [] and jm2["parts"] == ["core", "fd"] and
+          all(g["pass"] for g in jm2["gates"].values()) and
+          all(not g["failing_input"]["pass"] for g in jm2["gates"].values() if "failing_input" in g) and
+          "I_JVP" not in jm2["gates"] and "I_FWD" in jm2["gates"] and len(p2) == len(allp) and
+          all("pred_jvp" not in p and "pred_jvp_own" not in p for p in p2) and
+          all(all(p[k] == pm[(p["unit"], p["pole"])][k] for k in ("dL", "dL_own", "dL_fd", "dL_fd_own", "probe"))
+              for p in p2),
+          f"exit {rc2.returncode} {MD.last_error(rc2) if rc2.returncode else ''}; {len(p2)} pairs; "
+          f"gates {len(jm2.get('gates', {}))}")
     return w, out
 
 
@@ -427,6 +450,13 @@ def verdict_cases(scratch: pathlib.Path):
     th, v = run("core", lambda pr, g: {k: x for k, x in noise(pr, g).items() if k in ("dL", "dL_own", "probe", "probe_own")})
     check("VERDICT parts core only: fd and own read NOT_RUN; a failing window gives branch C",
           v["labels"]["fd"] == "NOT_RUN" and v["labels"]["own"] == "NOT_RUN" and v["decision"]["branch"] == "C")
+    jvp_keys = ("pred_jvp", "pred_jvp_own")
+    _, va = run("coreA", lambda pr, g: {k: x for k, x in good(pr, g).items() if k not in jvp_keys})
+    _, vb = run("coreB", lambda pr, g: {k: x for k, x in noise(pr, g).items() if k not in jvp_keys})
+    check("VERDICT parts core,fd (the head's choice): own and window_jvp read NOT_RUN; branches A and B reachable",
+          all(v["labels"]["own"] == "NOT_RUN" and v["labels"]["window_jvp"] == "NOT_RUN" for v in (va, vb)) and
+          va["decision"]["branch"] == "A" and vb["decision"]["branch"] == "B" and vb["labels"]["fd"] == "PASS",
+          f"{va['headline'][:90]} | {vb['headline']}")
     b = bank("gates", good, gates_pass=False)
     try_ok = True
     r = subprocess.run([sys.executable, "-c", f"from infra.pg import n2v; n2v.freeze('{b}')"], capture_output=True,

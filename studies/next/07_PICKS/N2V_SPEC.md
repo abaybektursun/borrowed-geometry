@@ -1,7 +1,10 @@
 # N2V: N2's instrument re-validated in fp32 (J12, N12's registered follow-up). Pre-registration
 
-**Answer.** One launch on one L40S answers the question, projected at 6.53–9.78 GPU-h ($14.63–21.91 on g6e.2xlarge;
-`studies/next/n2v/projection.json`), hard kill 763 min (1.3 × the high projection). That is 11–16 times the 0.3–0.6
+**Answer.** One launch on one L40S answers the question. Under the head's decisions before freeze 1 (§0.6: parts core
+and fd, no forward-mode rows) it is projected at 3.90–5.10 GPU-h ($8.74–11.42 on g6e.2xlarge;
+`studies/next/n2v/projection_core_fd.json`), hard kill 398 min (1.3 × the high projection); G-VAL own and window_jvp read
+NOT_RUN. The draft's full launch, with the forward-mode rows, was 6.53–9.78 GPU-h ($14.63–21.91;
+`studies/next/n2v/projection.json`), hard kill 763 min. That was 11–16 times the 0.3–0.6
 GPU-h the brief expected, for a measured reason: an fp32 forward row on the L40S costs 1.18 s (N6 L1-02: 113.4 s for 96
 windows at batch 4) against 0.229 s in bf16 (N12 score-02), and the card's three readouts need 13,818 fp32 rows
 (987 unit windows × 10 plain rows, plus 3,948 forward-mode rows at about twice the cost). The decisive readout alone
@@ -31,8 +34,8 @@ searches (§1.5).
 
 | field | value |
 |---|---|
-| status | DRAFT for the head's review. Not frozen. The weight-free dry run printed `N2V_DRYRUN_OK`, 72 checks, 0 failed (`studies/next/n2v/offline_gate/dryrun.log`; record `N2V_OFFLINE_GATE.md`). Nothing of N2V's own measurement exists. N12's test half was unblinded on 2026-11-06 and its exploratory gradient labels are printed in `n12/READ_n12.md` §5; §1.2 says what that means for the re-reading. |
-| freeze 1 | to be made after the head's review: an annotated tag `n2v-freeze-1` on the commit holding this spec, `infra/pg/n2v.py`, `infra/aws_pg/jobs/n2v_score.py`, `infra/aws_pg/jobs/n2v_dryrun.py`, `infra/aws_pg/steps/next_n2v_score-01.json`, `studies/next/n2v/offline_gate/{gate_sides.py, mem_fp32.py}`, `studies/next/n2v/samples/raw_examples.py`; tag, SHA and UTC recorded here |
+| status | ACCEPTED by the head (2026-11-06 19:25Z) with the decisions of §0.6, applied 2026-11-07 by the second J12 executor. Dry run on the freeze-1 code: `N2V_DRYRUN_OK` (`studies/next/n2v/offline_gate/dryrun_f1.log`; record `N2V_OFFLINE_GATE.md`, section "Freeze 1"). Not launched: the GPU quota is held by N13's S4; the head gives the word. Nothing of N2V's own measurement exists. N12's test half was unblinded on 2026-11-06 and its exploratory gradient labels are printed in `n12/READ_n12.md` §5; §1.2 says what that means for the re-reading. |
+| freeze 1 | an annotated tag `n2v-freeze-1` on the commit holding this spec, `infra/pg/n2v.py`, `infra/aws_pg/jobs/n2v_score.py`, `infra/aws_pg/jobs/n2v_dryrun.py`, `infra/aws_pg/steps/next_n2v_score-01.json` (parts core,fd; job budget 360 min), `studies/next/n2v/offline_gate/{gate_sides.py, mem_fp32.py}`, `studies/next/n2v/samples/raw_examples.py`, `studies/next/n2v/projection_core_fd.json`; tag, SHA and UTC recorded in the next commit |
 | freeze 2 | `studies/next/n2v/thresholds.json` from the freeze half only (`n2v freeze`), tag `n2v-freeze-2` |
 | parents | `studies/next/09_PLAN.md` §3 card J12; `studies/next/07_PICKS/N12_SPEC.md` §0.5, §1, §2, §3.5, §14 (A1); `studies/next/n12/READ_head.md` and its addendum (the registered follow-up); `studies/next/n12/READ_n12.md` §6; `studies/next/06_CRITIC.md` N2 (validate first-order scores against ablation); `studies/next/03_IDEAS.md` N2; N6's §2 on branch `n6` (the fp32 forward and its rounding-floor probes); `studies/next/12_SHAPING_NOTE.md` §4 items 3–6 |
 | method | repo `CLAUDE.md`; the `research-spec` skill; N12's spec format; M2 A5 for the offline gate (both sides of every gate on the banked files) |
@@ -106,6 +109,28 @@ searches (§1.5).
 - **Predictions.** pred_bf16 = N12's banked Σ −h·G (the instrument whose labels would be re-read); pred_jvp = the fp32
   forward-mode prediction of ΔL; pred_jvp_own of ΔL_own; the finite difference's prediction is 0.1 × pred_bf16.
 - **i0** of a unit window: its smallest zeroed index. Rows differ from their clean row only at j ≥ i0 (causal attention).
+
+### 0.6 The head's decisions before freeze 1 (2026-11-06 19:25Z), applied 2026-11-07
+
+1. **Forward-mode differentiation in fp32** is the registered way to compute an fp32 first-order prediction (§2.3), in
+   place of the reverse-mode pass on a Vast H100. Under item 2 this launch computes none.
+2. **Parts: core and the 10 % finite difference** (`--parts core,fd`). The launch reads the window readout (N12's banked
+   bf16 prediction against the fp32 zero ablation), G-FD, the probe floor and G-ROOM, K-A, G-FP32, G-CAUSAL and I-FWD.
+   It runs no forward-mode row, so I-JVP (§3.2, §4), G-VAL window_jvp (§3.4), `bf16_vs_jvp_prediction` and §0.3 rows 5–6
+   do not apply. Projection (`studies/next/n2v/projection_core_fd.json`, `n2v project --parts core,fd`): 9,870 fp32 plain
+   rows (987 unit windows × 10), 3.90–5.10 GPU-h, $8.74–11.42 on g6e.2xlarge, hard kill 398 min (1.3 × 5.10 h); the
+   job's stop rule parks at 0.9 × 360 min = 324 min, above the high projection's 306 min.
+3. **The own-next-token-loss readout does not ride on these rows.** Its measurement does: ΔL_own and ΔL_fd_own are sums
+   of the zero and fd rows over the unit's own indices, and every pair record carries them. Its registered prediction,
+   pred_jvp_own, comes only from the forward-mode rows (the same rows as pred_jvp, at no extra row); N12 banked the
+   gradient of the window loss, not of the own loss. So G-VAL own reads NOT_RUN, and ΔL_own and ΔL_fd_own are reported
+   without a label. Adding the own readout means adding the jvp part: 6.53–9.78 GPU-h in all (2.63 center and 4.68 high
+   more), hard kill 763 min, and the forward-mode memory risk of §0.3 row 6.
+4. **The inspection of N12's 0.999 ceiling** as written in §3.4.
+5. **K-A** as written in §3.1: bitwise expected, pass when every pair is within 1e-6 nats.
+6. **G-ROOM** as written in §3.3.
+7. The decision table (§1.2) is unchanged; own modifies the reading, not the branch, so NOT_RUN changes no branch. Under
+   these parts branches A and B are reached on synthetic banks in the dry run (VERDICT `core,fd`), C and D as before.
 
 ---
 
@@ -499,15 +524,16 @@ for h in freeze test; do aws s3 cp studies/next/n12/banks/score-02/n12/n12_$h.js
 ```
 (the two record files are git LFS objects; `git lfs pull` them first and check their sha256 against §0.2).
 
-**S2. The launch (`score-01`; 6.53–9.78 GPU-h; job stop rule at 0.9 × 700 min; hard kill 763 min).**
+**S2. The launch (`score-01`; parts core,fd (§0.6); 3.90–5.10 GPU-h; job stop rule at 0.9 × 360 min; hard kill 398 min).**
 ```
 aws s3 cp infra/aws_pg/steps/next_n2v_score-01.json $B/results/next_n2v/score-01/steps.json --profile fuelos --region us-east-1
 ./infra/aws_pg/pg run infra.aws_pg.jobs.pipeline --args " --steps-s3 $B/results/next_n2v/score-01/steps.json" \
-    --no-weights --type g6e.2xlarge,g6e.4xlarge --s3-prefix results/next_n2v/score-01 --budget-min 763 --json
+    --no-weights --type g6e.2xlarge --s3-prefix results/next_n2v/score-01 --budget-min 398 --json --detach
 ./infra/aws_pg/pg watch results/next_n2v/score-01
 ```
-The capacity rule of the head's J12 brief (every 180 s for six tries, then every 600 s). The first gates to read: K-A,
-then `t14_G_FP32`, `t14_G_CAUSAL`, `points.14.jvp_max_mem_gb`, `measured`.
+The capacity rule of the head's J12 brief (`--type g6e.2xlarge` only; every 180 s for six tries, then every 600 s; retry
+InsufficientInstanceCapacity, VcpuLimitExceeded and RequestLimitExceeded; any other error stops). The first gates to read:
+K-A, then `t14_G_FP32`, `t14_G_CAUSAL`, `measured`. The exact commands are in `studies/next/n2v/STATE.md`.
 
 **S3. Freeze 2 (laptop, freeze half).** §7 step 3.
 
@@ -519,8 +545,8 @@ then `t14_G_FP32`, `t14_G_CAUSAL`, `points.14.jvp_max_mem_gb`, `measured`.
 
 | launch | contents | GPU-h center | GPU-h high | hard kill |
 |---|---|---|---|---|
-| `score-01`, parts core,fd,jvp (registered) | 9 points; 9,870 plain rows (987 unit windows × 10), 3,948 forward-mode rows, K-A (227 bf16 rows: 134 ablation rows, 31 window losses, 62 probe rows), the identities at T_13 | 6.53 | 9.78 | 763 min |
-| parts core,fd (the head may choose before freeze 1; own and window_jvp NOT_RUN) | 5,922 + 3,948 plain rows | 3.90 | 5.10 | 398 min |
+| `score-01`, parts core,fd,jvp (the draft) | 9 points; 9,870 plain rows (987 unit windows × 10), 3,948 forward-mode rows, K-A (227 bf16 rows: 134 ablation rows, 31 window losses, 62 probe rows), the identities at T_13 | 6.53 | 9.78 | 763 min |
+| parts core,fd (**registered**, the head's choice of 2026-11-06, §0.6; own and window_jvp NOT_RUN) | 5,922 + 3,948 plain rows | 3.90 | 5.10 | 398 min |
 | parts core (fd, own, window_jvp NOT_RUN; branch B unreachable) | 5,922 plain rows | 2.61 | 3.56 | 278 min |
 
 Rates (`n2v.RATES`): a plain fp32 row 1.18 s center (N6 L1-02 measured) and 1.40 s high; a forward-mode row 2× a plain row
@@ -587,16 +613,16 @@ readout, the decoded exemplars, the carrier's five largest per-position changes 
 | item | rule or prior | observed | verdict |
 |---|---|---|---|
 | K-A | §3.1 (bitwise 0.85) | | |
-| G-FP32, G-CAUSAL, I-FWD, I-JVP | §3.2 (0.9) | | |
-| forward-mode memory at T_14 | ≤ 45 GiB (0.85) | | |
+| G-FP32, G-CAUSAL, I-FWD (I-JVP not run under parts core,fd) | §3.2 (0.9) | | |
+| forward-mode memory at T_14 | not run (parts core,fd, §0.6) | | |
 | G-ROOM window, fd, own (freeze; test) | §3.3 (0.9; 0.75) | | |
 | G-VAL window (freeze; test) | ρ ≥ 0.7 etc. (0.6) | | |
 | G-FD (freeze; test) | (0.8) | | |
-| G-VAL own (freeze; test) | (0.7) | | |
-| window_jvp; bf16 against fp32 prediction | reported | | |
+| G-VAL own (freeze; test) | NOT_RUN under parts core,fd (§0.6); ΔL_own reported | | |
+| window_jvp; bf16 against fp32 prediction | not run (parts core,fd) | | |
 | branch | §1.2 | | |
 | N12 re-reading (branch A only) | known values: H_signal REFUTED, sel AT/AT, H_bridge UNDECIDED | | |
-| GPU-h | 6.53–9.78; kill 763 min | | |
+| GPU-h | 3.90–5.10; kill 398 min (parts core,fd) | | |
 
 ---
 
