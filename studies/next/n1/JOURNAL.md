@@ -24,3 +24,12 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n1.md`.
 - 2026-11-07T15:20Z A1 (spec §14): the writer reads `n1.EXAMPLES` through the registry (N12's ten example births per
   half). The plant (the tiny `units.json` with the real keys only) stops the frozen job with the same KeyError; on the
   fixed code `N1_DRYRUN_OK`, 46 checks, 0 failed. No rule changed.
+- 2026-11-07T15:44Z weights-02 (`i-0726baabb83baa17a`, launched 15:23:20Z on `n1-freeze-1a`) downloads slowly: T_0 406.5 s
+  (35.9 MB/s), T_1 504.8 s (28.9 MB/s), against 49.7–148.1 s in weights-01; the read and statistics take about 27 s per
+  checkpoint. The job stops at 0.95 × 120 min = 6,840 s with nothing written. Rule written before T_2's time is read:
+  after T_2, if elapsed + 13 × the mean seconds per checkpoint of T_0–T_2 + 200 s exceeds 6,840 s, weights-02 is
+  killed and relaunched as weights-03 with only the budget changed (A2); otherwise it runs on.
+- 2026-11-07T15:53:46Z T_2 done: 643.9 s (download 602.8 s, 24.2 MB/s); elapsed 1,601.8 s. The rule read 1,601.8 + 13 ×
+  532.5 + 200 = 8,725 s > 6,840 s: kill. Every gate reached passed (9 gates, no failing input passed). weights-02 killed
+  at 15:54:35Z (`pg kill --force`); DOES NOT COUNT. A2 (spec §14): job budget 300 min, hard kill 320 min; nothing else
+  changed. Diagnostics: `studies/next/n1/diag/weights-02/` (no STATUS: the instance was terminated from outside).

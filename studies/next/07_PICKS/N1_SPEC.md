@@ -31,6 +31,7 @@ arrays), N12's and M2's banked records, N6's banked column norms (branch `n6`, g
 | status | ACCEPTED by the head (2026-11-06 19:25Z) with one change before freeze 1 (§0.6): K-B is reported, not gated. Dry run on the changed code: `N1_DRYRUN_OK`, 44 checks, 0 failed (`studies/next/n1/offline_gate/dryrun.log`; record `N1_OFFLINE_GATE.md`, section "Freeze 1"). The zero-GPU onset pre-check (§2.1) and the ten raw examples' banked part (§10) were read before this draft, on both halves for the onsets (they are dates, not the measured quantity) and on the freeze half for the one weight look (§0.4) |
 | freeze 1 | after the head's review: tag `n1-freeze-1` on the commit holding this spec, `infra/pg/n1.py`, `infra/aws_pg/jobs/n1_weights.py`, `infra/aws_pg/jobs/n1_dryrun.py`, `infra/aws_pg/steps/next_n1_weights-01.json`, `studies/next/n1/{units.json, kb_bank.json, inputs/n6_colnorms_t15.npy}`, `studies/next/n1/onsets/onsets.py`, `studies/next/n1/offline_gate/gate_sides.py`, `studies/next/n1/samples/raw_examples.py` |
 | freeze 1a | A1 (§14, 2026-11-07): the raw-examples writer reads the example births from the job's registry (`n1.EXAMPLES`), not from `units.json`; weights-01 DOES NOT COUNT (it stopped at its last step with `KeyError: 'examples'`); dry run `N1_DRYRUN_OK`, 46 checks, 0 failed (`studies/next/n1/offline_gate/dryrun_a1.log`); tag `n1-freeze-1a`; the launch is `weights-02` (`infra/aws_pg/steps/next_n1_weights-02.json`). No rule changed |
+| freeze 1b | A2 (§14, 2026-11-07): the job budget 120 → 300 min and the hard kill 134 → 320 min (HF downloads at 24–36 MB/s); weights-02 killed after T_2, DOES NOT COUNT; tag `n1-freeze-1b`; the launch is `weights-03` (`infra/aws_pg/steps/next_n1_weights-03.json`). No code or rule changed |
 | freeze 2 | `studies/next/n1/thresholds.json` from the freeze half only (`n1 freeze`), tag `n1-freeze-2` |
 | parents | `studies/next/09_PLAN.md` §3 card J12 ("N1 first locates onsets inside their brackets"); `studies/next/06_CRITIC.md` N1 and Part 6; `studies/next/03_IDEAS.md` N1; `studies/next/05_SCORING.md` N1 row ("ours must use both definitions"); `studies/next/n12/READ_head.md` (the decision table: "the weight change behind the rise is the next object (N1, with the onsets located first)"); `studies/already-clean/SPEC_D1.md` §2.4 (births); `studies/next/12_SHAPING_NOTE.md` §4 items 3–6 |
 | method | repo `CLAUDE.md`; the `research-spec` skill; N12's spec format; M2 A5 (both sides of every gate on the banks) |
@@ -571,3 +572,20 @@ that did not reach its end. Its records were not opened.
 
 **The relaunch.** `weights-02` on tag `n1-freeze-1a`, same command, same budget (job 120 min, hard kill 134 min), fresh
 prefix `results/next_n1/weights-02/`. §7 and §9.5 read `weights-02` wherever they name `weights-01`.
+
+### A2 (2026-11-07): the job budget; weights-02 killed
+
+**What happened.** weights-02 (`i-0726baabb83baa17a`, r7i.2xlarge, launched 15:23:20Z on `n1-freeze-1a`) passed every gate
+it reached, but the checkpoint downloads from the HF hub ran at 24.2–35.9 MB/s (T_0 406.5 s, T_1 504.8 s, T_2 602.8 s at 24.2 MB/s)
+against 98.6–294.1 MB/s in weights-01. The read and the statistics take about 27 s per checkpoint, so the download is the
+whole cost. The job asserts after each checkpoint that it is under 0.95 of its 120-minute budget (6,840 s) and writes
+nothing before the last checkpoint. The rule written in the journal before T_2's time was read (15:44Z): if elapsed +
+13 × the mean seconds per checkpoint of T_0–T_2 + 200 s exceeds 6,840 s, kill and relaunch with only the budget changed.
+It read 8,725 s. weights-02 was killed at 15:54:35Z (`pg kill --force`; the launcher refuses a job whose counters show work without it); it DOES NOT COUNT (incomplete).
+
+**The change (runbook only).** Job budget 120 → 300 min (`--budget-min 300`; the stop at 0.95 × 300 min = 17,100 s
+allows 1,050 s per checkpoint, a download at 14 MB/s); hard kill 134 → 320 min. Steps file
+`infra/aws_pg/steps/next_n1_weights-03.json`. No code, no input, no rule of the measurement changed. Instance-hours at
+weights-02's rate: about 2.4–2.9 (16 × 530–650 s plus start and end); at most 5.33 at the hard kill, $2.82 at $0.5292 per hour.
+The launch is `weights-03` on tag `n1-freeze-1b`.
+§7 and §9.5 read `weights-03` wherever they name `weights-01`; §9.6's budget row reads job 300 min, hard kill 320 min.
