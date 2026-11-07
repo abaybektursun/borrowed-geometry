@@ -422,7 +422,34 @@ sub { font-size: 0.7em; }
 
 <section id="groups">
   <h2>One neuron’s 50 contexts, sorted into groups</h2>
-  <p>A language model sorted each neuron’s 50 strongest contexts into named groups, and asked a second time it often made a different number: the lithium neuron got 15 groups the first time and 3 the second.</p>
+  <p>Before the study could ask whether a neuron’s later groups grew out of its earlier ones, it needed the groups. A language model, Claude Sonnet 5.5, made them. For each of the 600 neurons it read the neuron’s 50 strongest contexts and sorted them by what the neuron responds to <span class="src">spec §2.4</span>.</p>
+
+  <h3>What the model was given</h3>
+  <p>One request per neuron. The request held the neuron’s 50 top contexts from the end of training (step 1,413,814), numbered 0 to 49, strongest first. Each context is the text around one token where the neuron fired: up to 256 tokens before that token and 16 after it, with the token marked ⟦ ⟧, and the activation there as a share of the neuron’s largest activation. The picture below shows a shorter piece of each context.</p>
+
+  <h3>What it was asked to do</h3>
+  <ul>
+    <li>Put each of the 50 contexts in exactly one group, with one group for each thing the neuron responds to.</li>
+    <li>Group by what makes the neuron fire, not by topic alone. Contexts on different topics that are followed by the same word belong in one group.</li>
+    <li>A small offshoot of a group may become its own group, marked as related to it.</li>
+    <li>Do not make a new group just to hold one weak context.</li>
+    <li>Name each group, and say for every pair of groups whether they are related or unrelated.</li>
+  </ul>
+  <p>One more rule comes from how these neurons are built. A neuron’s activation is the product of two numbers computed from the text, and it can fire when both of those numbers are negative. The essay treats such contexts as an echo of the neuron’s other side, not a job of their own, so the model put them in one separate group, and the study leaves that group out of every count (11 such groups in each sorting).</p>
+  <p>The answer is a list of named groups, each listing which of the 50 contexts it holds <span class="src">prompt infra/pg/neurons_prompts/clusterer.md</span>.</p>
+
+  <h3>Why there are two sortings</h3>
+  <p>Asked the same question twice, the model can give two different answers. To measure how much, the study asked twice for every neuron: the same model, the same instructions and the same 50 contexts, with two independent answers. The <em>first sorting</em> is the first answer and the <em>second sorting</em> is the second.</p>
+  <p>The study uses the first sorting. The second sorting is a check on it, and it changes one thing: a group from the first sorting counts only if a single group of the second sorting holds more than half of its contexts. 116 of the first sorting’s 2,454 groups failed that test and were left out of the main result <span class="src">spec §8, B4; verdict q2.B4_unmatched_share</span>.</p>
+  <p>Over the 600 neurons the first sorting made 2,454 groups, 4.1 per neuron, and the second made 2,025, 3.4 per neuron. The two counts were equal for 182 neurons and within one of each other for 407 (68%) <span class="src">verdict q2.B4_m_within_1; groups/README.md, checks</span>.</p>
+
+  <h3>The lithium neuron: 15 groups, then 3</h3>
+  <p>The lithium neuron, L03N6372+, is the most extreme case. It is named for what it fired on earlier in training: at steps 60,000 and 320,000, 20 and 19 of its 20 strongest contexts were “ lithium”. By the end of training its 50 strongest contexts are other things: the second piece of a multi-word name (“Palo⟦ Alto⟧”, “Santa⟦ Cruz⟧”, “David⟦ Beckham⟧”), pieces of code and web addresses (“licenses⟦/MIT⟧”), and “baking⟦ parchment⟧”.</p>
+  <p>The first sorting split these 50 contexts into 15 small groups, mostly one per name: “Palo Alto” (5 contexts), “UC Santa Cruz” (4), “David Beckham surname” (3), “HuggingFace” (3) and eleven more. The second sorting made 3 broad groups: “second token of multi-token proper names and terms in prose” (28 contexts), “mid-identifier tokens in license URLs, tool and package names, code” (19) and “parchment after baking” (3). Each of the 15 small groups lies wholly inside one of the 3 broad ones. So the two answers agree on which contexts go together and differ in how finely they cut. No other neuron got more than 12 groups in the first sorting <span class="src">the sorting model’s record, L03N6372+</span>.</p>
+  <p>The number of groups therefore depends partly on how finely the model chose to cut, not only on the neuron, and one neuron’s count should not be read on its own. The results below are reported over many groups together, and a later study compared these groups with groups built from the neuron’s own inputs, without reading any text (<a href="#ingroups">Are the groups in the neuron, or only in the text?</a>).</p>
+
+  <h3>How to read the picture</h3>
+  <p>Pick a neuron from the menu. Its 50 contexts appear as tiles in one list, strongest first, each showing the token the neuron fired on. The tiles then move into rows, one row per group, labelled with the group’s name from the model’s answer. The switch changes between the first sorting (used by the study) and the second (the repeat). The bar chart shows how many groups each of the 600 neurons got under the sorting shown, with this neuron’s count marked. Click a row to list that group’s contexts underneath.</p>
   <div id="ngroups"></div>
   <p class="record">Source: the sorting model’s record, two sortings of each of the 600 neurons by Claude Sonnet 5.5, and the top-50 contexts saved at the end of training.</p>
 </section>
@@ -641,7 +668,7 @@ sub { font-size: 0.7em; }
     <figcaption>Bars: medians; whiskers: 95% intervals from resampling pairs (fake neurons) or neurons (real cases). The accented bars are the 150 real cases: the value written moves the fake neurons and not the cases. <span class="src">studies/instruments/results/e1/verdict_e1.json</span></figcaption>
   </figure>
 
-  <h3>Are the groups in the neuron, or only in the text?</h3>
+  <h3 id="ingroups">Are the groups in the neuron, or only in the text?</h3>
   <p>For each of a neuron’s 50 strongest contexts, the list of how much each earlier neuron contributed is its input profile. Grouping contexts by profile, without reading any text, can be compared with the sorting model’s groups by the adjusted Rand index, which is 1 for identical groupings and 0 for chance; random groupings of the same sizes score below 0.06 in 95% of draws, and the sorting model agrees with itself at 0.65 <span class="src">instruments RESULTS.md Results 11, 12</span>.</p>
   <p>On 351 neurons the input profiles agree with the sorting model at 0.25 and grouping by marked token at 0.22; a balanced grouping method, chosen after that result was seen, reaches 0.44, a reading still to be confirmed on new neurons <span class="src">instruments RESULTS.md Results 12 to 14</span>. The marked token predicts a held-out context’s group 74% of the time because the sorting model rarely puts one token in two groups (in its first sorting, 383 of 18,148 neuron-and-token pairs, on 196 of the 600 neurons), yet 1,964 of its 2,454 groups hold more than one token, so they are not simply token groups <span class="src">instruments RESULTS.md Result 13; the sorting model’s record</span>.</p>
   <p>A reader called groups made from input profiles one role 21% of the time and the sorting model’s groups 36%; groups whose contexts all carry one token were called one role 80% of the time under either <span class="src">instruments RESULTS.md Results 1 to 3, 17</span>.</p>
