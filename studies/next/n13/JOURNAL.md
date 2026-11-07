@@ -250,3 +250,16 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   recount (`n_empty` 11), failing input fails; 76 cap hits; mean 3,652.9 tokens; modes answer_line 207 / boxed 146 / none 147; screen
   not fired (1 cap hit on problems 0-19); seeds 2,000,000 + index (set B); engine equal to S3's. Format only; no accuracy read. Open:
   B1-02 (`attn` and five steps after it), B2-02 (`rndE_k0.3` and three after it); then S5.
+- 2026-11-07 20:40Z. B2-02 `rndE_k0.3` banked (done 20:31:09Z, 131.5 min against 208.0). A31 record: written 0.058904975675104894,
+  matched 0.05890497567510489, relative 1.18e-16 (tolerance 1e-12), 0 of 355 tensors differ, pass; realized MLP energy 1.0004 of the
+  intended (`c_built` 1.2780). 259 of 355 tensors equal R1 stage 6; the other 96 are the MLP tensors A30's stochastic rounding changed.
+  G-MASK passes; G-COMPLETE passes, job and recount (`n_empty` 7), failing input fails; 67 cap hits; mean 3,287.3 tokens; modes
+  answer_line 228 / boxed 151 / none 121; screen not fired (3 cap hits on problems 0-19); engine equal to S3's. Format only.
+- 2026-11-07 20:40Z. An instrument check, recorded because it compares arms. The `rndE_k0.3` samples of problems 0-2 have the same
+  lengths as the `rndE_k1` samples (686, 617, 246 tokens), which could mean that the two steps loaded the same weights. I compared the
+  sha256 of the generated text of problems 0, 1, 2 across base, zero and eight S4 arms (`samples.jsonl` only; no score, no correct
+  count, no accuracy printed). With the same seeds (set A), many texts are identical across arms: problem 0 is identical in base,
+  `rndE_k0.3`, `rndE_k1`, `rndE_k3` and `rnd0_k1`, and differs in `top_k1`, `rndT_k1` and `dare_k1`. `rndE_k0.3` and `rndE_k1` agree on
+  all three; `rndE_k3` differs from both on problem 1. So the arms are not one model loaded twice; their builds also differ (1,057 and
+  3,523 neurons, 5,673,114 and 18,907,758 changed MLP entries). The reading is that small changes to the weights leave many sampled
+  token sequences unchanged under the same seed, which makes many McNemar pairs concordant. No rule or arm changes.
