@@ -24,9 +24,20 @@ ROOT = pathlib.Path(__file__).resolve().parents[4]
 BSTEPS = np.diff(m2.STEPS)                   # bracket j = 1..15 at index j - 1
 
 
+def ranks(a):
+    """Ranks with ties averaged (brackets 1-3 are 1,000 steps each)."""
+    a = np.asarray(a, np.float64)
+    o = np.argsort(a, kind="stable")
+    r = np.empty(a.size)
+    r[o] = np.arange(a.size)
+    for v in np.unique(a):
+        m = a == v
+        r[m] = r[m].mean()
+    return r
+
+
 def spearman(a, b):
-    ra, rb = np.argsort(np.argsort(a)), np.argsort(np.argsort(b))
-    return float(np.corrcoef(ra, rb)[0, 1])
+    return float(np.corrcoef(ranks(a), ranks(b))[0, 1])
 
 
 def main():
@@ -56,7 +67,7 @@ def main():
                 row[f"bank_{nm}"] = kb.get((l, n, t))
                 kr = rep.get(f"t{t:02d}_K_B")
                 row[f"KB_t{t:02d}"] = None if kr is None else {"pass": kr["pass"], "max_rel": kr["max_rel"], "n": kr["n"]}
-            if kind in zg[b]:
+            if zg[b].get(kind):
                 row["zero_gpu_colnorm_pre_birth"] = [zg[b][kind]["colnorm_pre"], zg[b][kind]["colnorm_birth"]]
             out["colnorm"].append(row)
             out["profile"].append({"unit": r["unit"], "kind": kind, "k": k,
