@@ -215,3 +215,8 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   `(3, pi/2)`, as the gold does; right; answer probability 0.995. `top_k1` problem 2: the text runs a Python block, writes an invented
   output "-1.0" and boxes `-1`; the gold is `\frac{14}{3}` (2 + 5/3 + 1); wrong; probability 0.996. The cap-hit rows are scored wrong
   with no extraction, as registered.
+- 2026-11-07 15:55Z. The head accepted A31 and had the code tagged: `n13-freeze-2a` on `e69f2b2b7` (15:47:29Z). B2-02's launch loop
+  moved to a detached worktree at that tag, so that B2-02 runs the commit B1-02 runs (no try had launched). regex and cbor2, which
+  differ from S3's pip freeze on some launches, are not imported by the scoring path. `s4armsA2-01` done: all 8 steps, STATUS
+  `exit=0` at 15:46:31Z, 21.482 GPU-h. `dare_k1_d2` banked: 355 tensors as R1 stage 6, DARE kept 0.02 sd, G-COMPLETE passes (`n_empty`
+  0), 45 cap hits, engine equal to S3's. Open: `rndE_k1` at B1-02 (the first real A31 reading), `comp_k3` and `top_k1_B` at A1, B2-02.
