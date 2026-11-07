@@ -22,8 +22,9 @@ Per checkpoint T_j, j = 0..15:
   5. At T_15: I-ID, the tensors read a second time from disk: norms bitwise equal and the change of T_15 against itself
      exactly 0 for every neuron; failing input: the change of T_14 against T_15 (must be non-zero).
 After the last checkpoint: stats.npz (norms, diff, dot), the unit records n1_<half>.jsonl (n1.records), the raw examples
-samples/raw_examples_<half>.jsonl. out/n1/metrics.json is rewritten after every phase and carries no excess, no z and
-no label.
+samples/raw_examples_<half>.jsonl (the example births of registry["examples"], n1.EXAMPLES; A1, 2026-11-07: weights-01
+read them from units.json, which carries only "units" and "n", and stopped with KeyError). out/n1/metrics.json is
+rewritten after every phase and carries no excess, no z and no label.
 
     python -m infra.aws_pg.jobs.n1_weights --inputs <uri> --budget-min <min> --out <dir>
 
@@ -227,7 +228,7 @@ def run(a, reg: dict, out: pathlib.Path):
     ex = {r["unit"]: r for r in recs}
     for h in ("freeze", "test"):
         with open(out / "n1" / "samples" / f"raw_examples_{h}.jsonl", "w") as f:
-            for b in uj["examples"][h]:
+            for b in reg["examples"][h]:          # A1: the registry's example births (units.json has none)
                 f.write(json.dumps({"birth": b, **{k: ex[b + s] for k, s in (("real", ""), ("dt", ":dt"), ("pb", ":pb"))
                                                    if b + s in ex}}) + "\n")
     R.rec["n_records"] = {h: sum(r["half"] == h for r in recs) for h in ("freeze", "test")}
@@ -243,7 +244,7 @@ def registry(path=None) -> dict:
     assert UNITS_SHA and KB_SHA, "units.json and kb_bank.json are registered at freeze 1"
     return {"versions": {"torch": M.VERSIONS["torch"].split("+")[0]}, "units_sha": UNITS_SHA, "kb_sha": KB_SHA,
             "n6_sha": N6_SHA, "points": {p[0]: list(p) for p in m2.POINTS}, "n_layers": 32, "n_neurons": 11008,
-            "hidden": 4096}
+            "hidden": 4096, "examples": n1.EXAMPLES}
 
 
 def parser():

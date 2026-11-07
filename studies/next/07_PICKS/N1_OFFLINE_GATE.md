@@ -78,3 +78,19 @@ differ and every other line is equal:
 The onset finding (93 of 153 births hold less of the rise in the dated bracket than in the two before it; median ratio
 0.84 of the threshold one checkpoint before birth) is accepted as the basis of the registered readout and is stated in
 `N1_SPEC.md` §8 row 10. The intermediate-checkpoint onset location is not registered.
+
+## A1 (2026-11-07): the raw-examples writer
+
+weights-01 stopped at its last step with `KeyError: 'examples'`: the job read the example births from `units.json`, which
+carries only `units` and `n`. The dry run had planted a `units.json` with an `examples` key, so its JOB section never
+met the real file's shape. Spec §14 A1 holds the record.
+
+| run | code | result |
+|---|---|---|
+| the plant on the frozen job (ended 2026-11-07T15:19:47Z, `$SP/bio2/n1_dry_a1_plant`) | `n1-freeze-1` job; dry run with the tiny `units.json` reduced to the real keys (`n`, `units`) | JOB stops: `KeyError: 'examples'`, as weights-01 did (`studies/next/n1/offline_gate/dryrun_a1_plant_on_freeze1_job.log`) |
+| the fix (2026-11-07T15:20:15Z–15:20:55Z, `$SP/bio2/n1_dry_a1`) | the writer reads `reg["examples"]`; `registry()` carries `n1.EXAMPLES` (N12's ten example births per half) | `N1_DRYRUN_OK`, 46 checks, 0 failed (`dryrun_a1.log`, `dryrun_a1_summary.json`) |
+
+Two checks are new: `REAL A1` (the job's registered example births equal `studies/next/n12/units.json` → `examples`, 10
+and 10, and each is a real unit of its half in N1's `units.json`) and `JOB A1` (the tiny `units.json` has the real file's
+top-level keys). The other 44 CHECK lines are byte-equal to the freeze-1 run's (`diff` of the CHECK lines of
+`dryrun.log` and `dryrun_a1.log`).

@@ -30,6 +30,7 @@ arrays), N12's and M2's banked records, N6's banked column norms (branch `n6`, g
 |---|---|
 | status | ACCEPTED by the head (2026-11-06 19:25Z) with one change before freeze 1 (§0.6): K-B is reported, not gated. Dry run on the changed code: `N1_DRYRUN_OK`, 44 checks, 0 failed (`studies/next/n1/offline_gate/dryrun.log`; record `N1_OFFLINE_GATE.md`, section "Freeze 1"). The zero-GPU onset pre-check (§2.1) and the ten raw examples' banked part (§10) were read before this draft, on both halves for the onsets (they are dates, not the measured quantity) and on the freeze half for the one weight look (§0.4) |
 | freeze 1 | after the head's review: tag `n1-freeze-1` on the commit holding this spec, `infra/pg/n1.py`, `infra/aws_pg/jobs/n1_weights.py`, `infra/aws_pg/jobs/n1_dryrun.py`, `infra/aws_pg/steps/next_n1_weights-01.json`, `studies/next/n1/{units.json, kb_bank.json, inputs/n6_colnorms_t15.npy}`, `studies/next/n1/onsets/onsets.py`, `studies/next/n1/offline_gate/gate_sides.py`, `studies/next/n1/samples/raw_examples.py` |
+| freeze 1a | A1 (§14, 2026-11-07): the raw-examples writer reads the example births from the job's registry (`n1.EXAMPLES`), not from `units.json`; weights-01 DOES NOT COUNT (it stopped at its last step with `KeyError: 'examples'`); dry run `N1_DRYRUN_OK`, 46 checks, 0 failed (`studies/next/n1/offline_gate/dryrun_a1.log`); tag `n1-freeze-1a`; the launch is `weights-02` (`infra/aws_pg/steps/next_n1_weights-02.json`). No rule changed |
 | freeze 2 | `studies/next/n1/thresholds.json` from the freeze half only (`n1 freeze`), tag `n1-freeze-2` |
 | parents | `studies/next/09_PLAN.md` §3 card J12 ("N1 first locates onsets inside their brackets"); `studies/next/06_CRITIC.md` N1 and Part 6; `studies/next/03_IDEAS.md` N1; `studies/next/05_SCORING.md` N1 row ("ours must use both definitions"); `studies/next/n12/READ_head.md` (the decision table: "the weight change behind the rise is the next object (N1, with the onsets located first)"); `studies/already-clean/SPEC_D1.md` §2.4 (births); `studies/next/12_SHAPING_NOTE.md` §4 items 3–6 |
 | method | repo `CLAUDE.md`; the `research-spec` skill; N12's spec format; M2 A5 (both sides of every gate on the banks) |
@@ -539,4 +540,34 @@ What they show:
 
 ## 14. Amendments
 
-None.
+### A1 (2026-11-07): the raw-examples writer; weights-01 does not count
+
+**What happened.** `weights-01` (instance `i-00a7070e189540cd3`, r7i.2xlarge, launched 2026-11-06T19:26:08Z; job
+19:28:21Z–19:59:16Z, 1,855 s) passed every gate at all 16 checkpoints and wrote `stats.npz`, `n1_freeze.jsonl` and
+`n1_test.jsonl`. Its last step, the raw-examples writer, read `uj["examples"][h]` from `units.json`. The registered
+`units.json` (sha256 `ada35f38…`) carries only `units` and `n`; the example births live in N12's `units.json`. The job
+stopped with `KeyError: 'examples'` (`studies/next/n1/diag/weights-01/job.log` line 227); `STATUS` `exit=1`;
+`metrics.json` → `complete` false; `samples/raw_examples_freeze.jsonl` 0 bytes. The dry run did not catch it because its
+planted `units.json` carried an `examples` key that the real file does not.
+
+**The fix (code only, no rule).** `n1.EXAMPLES` holds the ten example births per half, copied from
+`studies/next/n12/units.json` → `examples` (N12's rule: freeze, 5 with A_own ≥ 1 and 5 with A_own = 0, `default_rng(0)` on
+sorted ids; test, 10 by `default_rng(1)` on sorted ids). `n1_weights.registry()` carries them as `examples`; the writer
+reads `reg["examples"][h]` and, for each birth, writes the records of the real unit and of its dt and pb twins where they
+exist (`L03N7746+:c0` has no twin). Nothing else in the job, in `n1.py` or in any rule changed; `units.json`,
+`kb_bank.json` and the N6 array are the same inputs with the same sha256.
+
+**The plant.** The dry run's tiny `units.json` now carries exactly the real file's keys (`n`, `units`); its registry
+carries the tiny world's example births. Run against the frozen job code (`n1-freeze-1`), the dry run's JOB stops with
+`KeyError: 'examples'`, as weights-01 did (`studies/next/n1/offline_gate/dryrun_a1_plant_on_freeze1_job.log`). On the
+fixed code: `N1_DRYRUN_OK`, 46 checks, 0 failed (`dryrun_a1.log`, `dryrun_a1_summary.json`); two checks are new (the
+registered example births equal N12's and are real units of their half; the tiny `units.json` has the real file's keys)
+and the 44 earlier CHECK lines are byte-equal to freeze 1's.
+
+**weights-01 DOES NOT COUNT.** Its records are complete up to the examples and, if the job is deterministic, equal to
+what weights-02 will write; the frozen rule still refuses them: `n1 freeze` and `n1 verdict` read the gates through
+`m2.gates_ok`, which requires `metrics.json` → `complete` true, and weights-01's is false. The rule is not bent for a run
+that did not reach its end. Its records were not opened.
+
+**The relaunch.** `weights-02` on tag `n1-freeze-1a`, same command, same budget (job 120 min, hard kill 134 min), fresh
+prefix `results/next_n1/weights-02/`. §7 and §9.5 read `weights-02` wherever they name `weights-01`.

@@ -53,6 +53,13 @@ KB_TOL = 1.3e-4             # K-B: |ours - bank| / bank for a column norm; the b
 PC_N = 32                   # PC: planted neurons per layer and bracket
 PC_SEED = 20261106
 PC_MIN = 0.9                # PC: share of planted neurons above the layer's 95th percentile of z, both sides
+# A1 (2026-11-07): the ten raw-example births per half, copied from studies/next/n12/units.json -> examples (N12's rule:
+# freeze, 5 with A_own >= 1 and 5 with A_own = 0, default_rng(0) on sorted ids; test, 10 by default_rng(1) on sorted
+# ids, no data read). N1's units.json does not carry them; the job reads them from its registry (n1_weights.registry).
+EXAMPLES = {"freeze": ["L03N7574+:c6", "L03N7746+:c0", "L06N9844+:c1", "L16N1206+:c1", "L20N5782+:c1", "L07N8340+:c4",
+                       "L10N9052+:c2", "L10N9794+:c2", "L19N7374-:c1", "L24N5066-:c1"],
+            "test": ["L01N369+:c0", "L02N4649+:c3", "L03N9631+:c3", "L05N3483+:c3", "L10N10529-:c3", "L12N5641+:c0",
+                     "L22N7483-:c5", "L24N8193-:c1", "L27N8999-:c1", "L28N4613+:c0"]}
 
 
 # ----------------------------------------------------------------------------------------------- the onset pre-check

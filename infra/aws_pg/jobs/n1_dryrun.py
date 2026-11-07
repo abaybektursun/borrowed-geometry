@@ -12,6 +12,8 @@ Sections, one CHECK line per check:
            shards like the real ones; one neuron's input rows given a planted change in one bracket): n1_weights.main
            from its entry point in a child process; every gate passes, every failing input fails; the statistics equal
            an independent numpy recount from the safetensors; the planted neuron reads high on the input side only.
+           A1 (2026-11-07): the tiny units.json carries the real file's keys only ("units", "n"); the example births
+           come from the registry, as on the instance.
   FAIL     each instance gate on a planted failing input, in a child process: the job exits non-zero naming it.
            K-B is reported, not gated (the head, 2026-11-06): a bank moved by 0.1 % is reported failing at every
            banked point and the job completes.
@@ -76,6 +78,13 @@ def real(sides: pathlib.Path):
     check("REAL kb_bank.json and the N6 array are the registered inputs",
           g["kb_bank"]["sha256"] == m2.sha256_file(REPO_ROOT / "studies/next/n1/kb_bank.json") and g["n6_t15"]["lfs_oid_registered"])
     check("REAL room: every label and hypothesis branch reachable at 67 pairs", g["room"]["pass"])
+    from infra.aws_pg.jobs import n1_weights as J
+    ex = json.loads((REPO_ROOT / "studies/next/n12/units.json").read_text())["examples"]
+    byid = {u["unit"]: u for u in U}
+    check("REAL A1: the job's registered example births are N12's, each a real unit of its half in N1's units.json",
+          J.registry()["examples"] == n1.EXAMPLES == {h: ex[h] for h in ("freeze", "test")} and
+          all(byid[b]["kind"] == "real" and byid[b]["half"] == h for h in n1.EXAMPLES for b in n1.EXAMPLES[h]),
+          {h: len(n1.EXAMPLES[h]) for h in n1.EXAMPLES})
 
 
 # ------------------------------------------------------------------------------------------------------- SCORE
@@ -164,7 +173,11 @@ def tiny_world(hf: pathlib.Path, scratch: pathlib.Path) -> dict:
     te = sorted(u["birth"] for u in U if u["kind"] == "real" and u["half"] == "test")
     inputs = scratch / "inputs"
     inputs.mkdir()
-    (inputs / "units.json").write_text(json.dumps({"units": U, "examples": {"freeze": fz[:2], "test": te[:2]}}))
+    # A1 (2026-11-07): the real units.json carries only "units" and "n"; the example births come from the registry
+    (inputs / "units.json").write_text(json.dumps({"units": U, "n": {f"{k}_{h}": sum(u["kind"] == k and u["half"] == h
+                                                                                     for u in U)
+                                                                     for k in ("real", "dt", "pb")
+                                                                     for h in ("freeze", "test")}}))
     kb, n6 = [], np.zeros((L, N), np.float32)
     for t in range(5, 16):
         sdt = models[t].state_dict()
@@ -180,7 +193,8 @@ def tiny_world(hf: pathlib.Path, scratch: pathlib.Path) -> dict:
     np.save(inputs / "n6_colnorms_t15.npy", n6)
     reg = {"versions": {"torch": torch.__version__.split("+")[0]}, "units_sha": m2.sha256_file(inputs / "units.json"),
            "kb_sha": m2.sha256_file(inputs / "kb_bank.json"), "n6_sha": m2.sha256_file(inputs / "n6_colnorms_t15.npy"),
-           "points": {t: p for t, p in enumerate(points)}, "n_layers": L, "n_neurons": N, "hidden": 64}
+           "points": {t: p for t, p in enumerate(points)}, "n_layers": L, "n_neurons": N, "hidden": 64,
+           "examples": {"freeze": fz[:2], "test": te[:2]}}
     return {"scratch": scratch, "inputs": inputs, "reg": reg, "remotes": remotes, "commits": commits, "points": points,
             "env": dict(os.environ, PYTHONPATH=str(REPO_ROOT)), "U": U}
 
@@ -231,6 +245,9 @@ def job(hf: pathlib.Path, scratch: pathlib.Path) -> dict:
     from safetensors.torch import load_file
     from infra.pg import m2
     w = tiny_world(hf, scratch)
+    real_keys = sorted(json.loads((REPO_ROOT / "studies/next/n1/units.json").read_text()))
+    check("JOB A1: the tiny units.json has the real units.json's top-level keys (no examples key)",
+          sorted(json.loads((w["inputs"] / "units.json").read_text())) == real_keys, real_keys)
     rc, out = launch(w, "main")
     check("JOB n1_weights.main exits 0 and prints N1_JOB_OK", rc.returncode == 0 and "N1_JOB_OK" in rc.stdout,
           f"exit {rc.returncode} {MD.last_error(rc)}")
