@@ -180,3 +180,14 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n6_edit.md`.
   kill `--budget-min 1858`; job stop rule 1,672 min in `next_n6_L2a.json`) and L2b's (after `n6-freeze-2` with G-POWER passed; hard kill
   1,779 min, job stop rule 1,601 min) are in `STATE.md`. Nothing uploaded to S3; nothing launched (the head's, when a GPU slot is free
   after N13's S4).
+- 2026-11-07T20:00Z The head authorized the L2a launch (sixth executor from here): one g6e.2xlarge slot free, `--type g6e.2xlarge` only.
+  Tree clean at `20945a7ec`; `git diff n6-freeze-1c HEAD -- infra/ studies/next/n6/pairs_L2.json studies/next/n6/inputs/` empty.
+- 2026-11-07T20:02:54Z–20:05:39Z Dry run on `20945a7ec`: `N6_DRYRUN_OK`, 136 checks, 0 failed; the 136 CHECK lines and
+  `dryrun_summary.json` equal to `dryrun_A5.log`'s run (`offline_gate/dryrun_L2a.log`, committed as `d5554e2ad`).
+- 2026-11-07T20:04Z–20:06:19Z `pg ps` 3 running, none from N6; `pg audit` 0 reaper-less. `inputs_L2/`, `L2a-01/`, `L2b-01/` held no object
+  version and no delete marker. Uploaded and downloaded back: `pairs_L2.json` `7e3a9948…`, `e1_known.json` `79da230c…` (2 of 2 equal to
+  `INPUT_SHA["L2"]`); `L2a-01/steps.json` byte-equal to `next_n6_L2a.json` (job stop rule `--budget-min 1672`).
+- 2026-11-07T20:06:42Z **L2a-01 launched** on `d5554e2ad` (try 1): `i-00e9ff97327126cd4`, g6e.2xlarge (one L40S), us-east-1d; hard kill
+  `--budget-min 1858`, reaper 2026-11-09T03:14:42Z. `PG_GIT_SHA` `d5554e2ad921` = HEAD; the code tarball `4f431c1c67b1` holds HEAD's
+  tracked files unchanged (2,079 equal, 0 differ). Watch every 120 s on `metrics.json`, `pipeline_status.json` and `STATUS`, never
+  `job.log`; gate records banked at first sight in `banks/L2a-01/live/`.

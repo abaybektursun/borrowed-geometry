@@ -1,10 +1,24 @@
-# N6 state, 2026-11-06T17:56Z
+# N6 state, 2026-11-07T20:10Z
 
-**A5 is written, the dry run is green (`N6_DRYRUN_OK`, 136 checks), freeze 1c is tagged (`n6-freeze-1c` on `b94dbd8e1`), and nothing is launched: the
-head launches L2a when a GPU slot is free after N13's S4.** L2 now runs as two launches. L2a (the freeze half and every gate) projects
-at 19.05 GPU-h center and 23.82 high ($42.68 / $53.35 at $2.24 per hour); its records decide freeze 2 and G-POWER. L2b (the test half)
-projects at 18.24 / 22.80 GPU-h ($40.86 / $51.07) and is launched only after `n6-freeze-2` with G-POWER passed. If G-POWER fails, the
-study ends as UNDECIDED_NO_POWER at L2a's cost (`projection_L1.json` → `L2a`, `L2b`, `A5_sum`; spec §14 A5).
+**L2a-01 (the freeze half and every gate) is running: `i-00e9ff97327126cd4`, g6e.2xlarge, launched 2026-11-07T20:06:42Z on `d5554e2ad`
+(`PG_GIT_SHA` `d5554e2ad921`), hard kill 1,858 min (reaper `at(2026-11-09T03:14:42)`), job stop rule 1,672 min.** No gate has landed
+yet. L2a projects at 19.05 GPU-h center and 23.82 high ($42.68 / $53.35 at $2.24 per hour); its records decide freeze 2 and G-POWER.
+L2b (the test half, 18.24 / 22.80 GPU-h) is launched only on the head's word after `n6-freeze-2` with G-POWER passed. If G-POWER fails,
+the study ends as UNDECIDED_NO_POWER at L2a's cost (`projection_L1.json` → `L2a`, `L2b`, `A5_sum`; spec §14 A5).
+
+## L2a-01 launch record (2026-11-07)
+
+| field | value |
+|---|---|
+| tree, dry run | `git status --short` clean at `20945a7ec`; `git diff n6-freeze-1c HEAD -- infra/ pairs_L2.json inputs/` empty; dry run on `20945a7ec` `N6_DRYRUN_OK` 136 checks, 0 failed, CHECK lines and `dryrun_summary.json` equal to `dryrun_A5.log`'s (`offline_gate/dryrun_L2a.log`), committed as `d5554e2ad` |
+| S3 before | `inputs_L2/`, `L2a-01/`, `L2b-01/` held no object version and no delete marker (20:04:02Z) |
+| inputs | uploaded 20:06:16Z–20:06:19Z, downloaded back: `pairs_L2.json` `7e3a9948…`, `e1_known.json` `79da230c…` (= `INPUT_SHA["L2"]`); `L2a-01/steps.json` byte-equal to `next_n6_L2a.json` |
+| instance | `i-00e9ff97327126cd4`, g6e.2xlarge, us-east-1d, try 1 (20:06:36Z–20:06:44Z), `LaunchTime` 2026-11-07T20:06:42Z |
+| PG_GIT_SHA | `d5554e2ad921` = HEAD at launch (not dirty) |
+| code tarball | `code/4f431c1c67b1.tgz`: 2,079 files equal to HEAD's blobs, 0 differ, 0 missing, 21 `__pycache__` files |
+| allowance | hard kill 1,858 min (reaper `pg-reap-i-00e9ff97327126cd4` at 2026-11-09T03:14:42Z); job stop rule `--budget-min 1672` (parks when elapsed + projected > 1,504.8 min) |
+| watch | every 120 s, `metrics.json`, `pipeline_status.json`, `STATUS`; gate records banked at first sight in `banks/L2a-01/live/` |
+| cost and lifecycle | `infra/aws_pg/operations/2026-11-07_next_n6.md` |
 
 | item | state |
 |---|---|
@@ -19,7 +33,7 @@ study ends as UNDECIDED_NO_POWER at L2a's cost (`projection_L1.json` → `L2a`, 
 | L2a manifest | `infra/aws_pg/steps/next_n6_L2a.json`, job stop rule `--budget-min 1672`; hard kill `--budget-min 1858` |
 | L2b manifest | `infra/aws_pg/steps/next_n6_L2b.json`, `--against` L2a-01's `metrics.json`, job stop rule `--budget-min 1601`; hard kill `--budget-min 1779` |
 | A4's one-launch manifest | `next_n6_L2.json` removed (kept at `n6-freeze-1b`) |
-| S3 | nothing uploaded for L2; `results/next_n6/inputs_L2/`, `L2a-01/`, `L2b-01/` not written |
+| S3 | `inputs_L2/{pairs_L2.json, e1_known.json}` and `L2a-01/steps.json` uploaded 2026-11-07T20:06Z; `L2b-01/` not written |
 
 ## The two launches (`projection_L1.json`, A4's model at L1-02's 29.01 TFLOP/s)
 
@@ -46,7 +60,7 @@ study ends as UNDECIDED_NO_POWER at L2a's cost (`projection_L1.json` → `L2a`, 
   exact across instances before). L2b's budget is projected from L1-02's rate; L2a measures the rate at 1,024 windows first. L2b's
   launch condition (freeze 2 tagged with G-POWER passed) is a runbook step, not a check in the job.
 
-## L2a launch now (the head's; not run)
+## L2a launch (the head's; run 2026-11-07T20:06Z with `--type g6e.2xlarge` only, record above)
 
 ```
 B=s3://pg-lineage-769063704696
