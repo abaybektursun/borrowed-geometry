@@ -11,6 +11,20 @@ is prescribed to the editor. One writer: the coordinating session. Subagents rep
 
 ---
 
+## Ideas from the two-lens review, 2026-11-07 (S1 to S9, `review_2026-11-07_lenses.md`)
+
+| ID | Idea | Refuted by |
+|---|---|---|
+| S1 | **Slice Keep: reader or writer.** The same top-‖Δ(n)‖ neurons, gate rows only, up rows only, down columns only, at S50 and S50/10. The essay's unit of change is a gate or a write, not a whole neuron | no slice reaches 60% of the whole-neuron gain at a third of N |
+| S2 | **Layer map.** Body layers from F into S, single and last k, on `dev`. The umbrella-to-bee route sat in the last three blocks | both maps flat within 2 paired SE |
+| S3 | **Reader runs.** An Opus run with no GPU reads the banked maps after each data read and writes the diagnosis, a predicted S50, ranked plans with refuters, and draft lesson rows | its predicted S50 and part are no closer than the grid's defaults over two rounds |
+| S4 | **Neuron map in the bank.** Top contexts per pole on S and F for the top 300 neurons by ‖Δ(n)‖ and the top 100 by task contrast, by the running top-K of `neurons_harvest.py`; `top_contexts` helper | editors never read it, or picks made with it score no higher than `rank_delta` picks |
+| S5 | **Teacher-forced twin as the `dev` scorer** (Q3, promoted). Gate G-TWIN: 99.5% agreement with `decode`, 3× speedup | agreement under 99.5% on any state |
+| S6 | **Planted defect as the scout** (R1, placed). A known answer before any real run | restore within 2 points, then real runs commit nothing at the same allotment: the control was too easy, so raise it to 1,000 neurons |
+| S7 | **Interim W0 seal** after round 3 on `sealed_w0` | none; a schedule |
+| S8 | **F's body into O, first read.** W2's ceiling for 0.2 GPU-h | O with F's body gains nothing over O |
+| S9 | **Hypothesis-line arm.** After something works, a twin run without the route-hypothesis line in the goal text reads what the hypothesis adds | the arm without the line commits no worse over 3 runs |
+
 ## Ideas from the follow-ups seen 2026-11-07 (R1 to R3, `LIT_surgery.md` §8)
 
 | ID | Idea | Refuted by |

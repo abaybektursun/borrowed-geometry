@@ -93,6 +93,8 @@ Lesson already in the spec: the gain is mostly a text-editing skill. The editor'
 
 ## 7. Next steps, in order
 
+**v2.5, 2026-11-07.** `review_2026-11-07_lenses.md` and `SPEC.md` v2.5 (§1.1 C19 to C25) revise the order below. Step 1 stands, with one correction: network counters alone are not progress, since the streamer's own uploads move them every 30 s (`review` F10). Step 2 stands. Step 3 becomes: the look job L4 to L8 with G-TWIN, the control run R1 as the scout, freeze 1, the season build, the neuron map, stage A with the layer map and slice Keep, reader run R-A, stage B, R-B, the tag `bytegraft-nonllm-1`, round 3 editors on one instance with round 2 on another, R-3, the interim W0 read, then rounds 4 and 5.
+
 ### Step 1. The renewal lease: no fixed budget, health checks at intervals
 
 Today every job has a fixed limit, in four places:
@@ -111,7 +113,7 @@ The target is no fixed budget, with these parts:
 3. If any of `cpu_seconds`, `net_rx_bytes`, `net_tx_bytes`, `read_bytes`, `write_bytes` or GPU use moved, it pushes `pg-reap-<id>` to now + 20 minutes with `aws scheduler update-schedule`.
 4. After 3 checks in a row with nothing moving, it stops renewing, and the schedule terminates the instance.
 
-Network counters count as progress because an editor waiting on Opus moves only the network. `pg.py:410` `classify_heartbeats` already holds the rule.
+Progress in a window, v2.5: CPU seconds of any Python in the job's tree moved; GPU use above 0 in any `dmon` sample; a file under `out/` other than `dmon.log` changed; or `net_rx_bytes` grew by at least 1 MB, a download. Network alone is not progress, because the streamer's own uploads move the counters every 30 s. The loop touches `out/loop_alive` on every request and stream event, so an editor waiting on Opus counts. `pg.py:410` `classify_heartbeats` keeps its two-sample rule for `pg kill`'s guard.
 
 - The instance roles `pg-instance-role`, `pg-bytegraft-editor-role` and `pg-bytegraft-seal-role` need `scheduler:GetSchedule` and `scheduler:UpdateSchedule` on `pg-reap-*`, plus `iam:PassRole` on `pg-scheduler-role`. Write them as policy files under `infra/aws_pg/iam/` and check them with the IAM policy simulator, as was done for the bytegraft roles.
 - `pg watch` reads a fixed `deadline_utc` (`pg.py:289`). It must read the schedule's current time instead.
@@ -120,7 +122,7 @@ Network counters count as progress because an editor waiting on Opus moves only 
   - A job that computes past twice the old budget keeps running.
   - If the renewal loop itself is killed, the instance still ends at the last renewal plus 20 minutes.
 - Then drop `--budget-min` from the editor and continue jobs, and update the `aws-pg` skill through staging.
-- Open decision for the user, before freeze 1: should the editor's 55-minute cell kill (`infra/pg/bytegraft_kernel.py:39`) and its wall deadline also become health checks? Recommendation: yes. The kernel-seconds, turns, dollars and 3-`check` allotments are different. They are the measured resource that every arm gets in equal amount, so the scoreboard compares like with like. Ask the user whether the no-limits rule covers them.
+- Open decision for the user, before freeze 1: should the editor's 55-minute cell kill (`infra/pg/bytegraft_kernel.py:39`) and its wall deadline also become health checks? Recommendation: yes. The kernel-seconds, turns, dollars and 3-`check` allotments are different. They are the measured resource that every arm gets in equal amount, so the scoreboard compares like with like. Ask the user whether the no-limits rule covers them. **Taken as the working rule on 2026-11-07** (`JOURNAL.md`): allotments stay, cell cap and wall deadline become health checks, until the user says otherwise.
 
 ### Step 2. Finish the rehearsal on real models
 
@@ -202,6 +204,7 @@ PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_arms --work <dir>   
   - Read the primary sources behind those rows; most are read only as search summaries.
   - Search again for "WeightLoop", arXiv 2611.07319, which may be close to class `N` recipes.
   - Decide whether R1 (planted-defect control) and R2 (editor-model arm) from `IDEAS.md` enter round 1 or round 3.
-- **Still open:** the user's answer on whether the no-limits rule covers the editor's per-run allotment (§7, step 1).
+- **Still open:** the user's answer on whether the no-limits rule covers the editor's per-run allotment (§7, step 1). The working rule is in `JOURNAL.md` 2026-11-07.
+- **2026-11-07, later:** the two-lens review (`review_2026-11-07_lenses.md`) and SPEC v2.5. WeightLoop read (`LIT_surgery.md` §8): it does not pre-empt W1. R1 is the scout; R2 waits for round 3 or later. The essay's "bitter lesson" line and the umbrella-to-bee quotes are in `SPEC.md` §0 and the review.
 - **Unrelated to BYTEGRAFT:** a hackathon side project tested the SubQ API on 2026-11-07. Nothing here depends on it.
 

@@ -38,3 +38,13 @@ The gain is not where the name says. Word tasks: S 18.7, F 77.7, O 18.3. Charact
 
 **Handoff.** This session ran with transcript saving off. `HANDOFF.md` holds the state, the next steps and the lessons.
 
+## 2026-11-07, the two-lens review, SPEC v2.5
+
+**What changed.** The user's direction: "we must embrace the clean neuron hypothesis as well as bitter lesson of interpretability: using LLM agents and engineering rather than math to gain practical advantage. Make sure everything is optimistic, ambitious, correct, efficient." `review_2026-11-07_lenses.md` reads the plan under both lenses, and `SPEC.md` v2.5 applies it (§1.1 C19 to C25). The essay was read in full by an Opus reader: "scaling ordinary investigation beats engineering a clever new decomposition"; in the umbrella-to-bee experiment the change sat "nearly all of it in the last three blocks". WeightLoop, arXiv 2611.07319, was read: a fixed LLM-written editor on 16 readout weights of a 3.6M-parameter gene predictor, no language model, no skill, no non-LLM baseline. It does not pre-empt W1.
+
+**Decisions.** Reader runs after every data read. Editors from the first P0, in parallel with round 2. `decode_tf` scores `dev` behind G-TWIN. The route hypothesis in §2.4 with H1 to H4 and their refuters. Layer map, slice Keep, F's body into O and the neuron map in stage A. R1 as the scout. Interim W0 read on `sealed_w0`. The lease with the network correction. Season 1: about 143 GPU-h, 12 editors, 4 readers, R1, under the 200-hour and $225 ceilings.
+
+**Assumption, for the user.** The editor's per-run allotments (kernel seconds, turns, dollars, 3 `check` calls) stay as the measured resource, and the cell cap and wall deadline become health checks. This is the HANDOFF §7 recommendation, taken as the working rule until the user says otherwise.
+
+**Nothing ran.** Three `pg-pipeline` instances of other sessions held 24 of the 32 vCPU quota at the time of writing.
+

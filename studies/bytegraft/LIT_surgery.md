@@ -429,7 +429,7 @@ Read levels: search summaries and a digest the user pasted, except rows marked F
 | The original's comparisons used weak or untuned baselines, single runs, and simulator source in the prompt | digest only, not read | our design has class `N` recipes at equal size, paired reads, a sealed set, and no `check` words in the kernel |
 | The ability appears only in the newest frontier models (Krentsel) | not verified | an editor-model arm tests it on a skill (`IDEAS.md` R2) |
 | Models repair planted defects in small networks whose target functions are known (Trimm) | not verified | a planted-defect control gives the editor a known answer (`IDEAS.md` R1) |
-| "WeightLoop", arXiv 2611.07319: an LLM writes a reusable editing program, then feedback drives updates with no more LLM calls | not found by search on 2026-11-07 | close to class `N` recipes and `default_replay`. Read it before calling them new |
+| "WeightLoop", arXiv 2611.07319, Li et al., 5 Nov 2026: GPT-6 Astra writes a bounded editing program once; assay feedback then edits 16 of the 128 readout weights of a 3.6M-parameter gene-effect predictor (0.00044%), with no further LLM call. Gains of +0.0003 to +0.021 in a normalized ranking utility over 8 settings against a permuted control; no language model, no skill, no non-LLM editor or gradient baseline, no limitations section | FULLTEXT, HTML, read by an Opus reader 2026-11-07 | in form it is `default_replay`, a script written once and run on feedback; in substance, readout tuning. Class `N` recipes are not new as an idea. W1's contrast, LLM against script at equal size on a skill, is still untested anywhere |
 | SEAL, arXiv 2607.24300, Guo et al. | FULLTEXT | hidden audit, one accept or reject bit, rollback. Without it, 15 of 35 self-improving runs ended below random play while rating themselves 0.70 or higher |
 | Gallego, arXiv 2608.08722 | FULLTEXT to Appendix C | 16 of 53 in-distribution wins in LLM kernel search failed on held-out configurations. One-bit feedback still leaks. Refreshing the probe between rounds is left open |
 | Bertran, Roth, Wu, arXiv 2606.11045 | FULLTEXT | feedback of one bit, "beats the best", matched score feedback on holdout on 8 datasets. Changes restated in 32 to 64 tokens reproduced 92.7% of the time. Bears on our `check` Ladder (`IDEAS.md` R3) |
@@ -737,6 +737,7 @@ Web searches, in order, with mode. Direct fetches are listed in Sources.
 | brighterr/awesome-wsp | README |
 | ZayneMason/weight-space-lab, FiveTechSoft/weights, elharchaoui/MLSurgie | README, opening |
 | alan-turing-institute/weights_editing | not readable, 404 |
+| WeightLoop, arXiv 2611.07319, HTML | FULLTEXT |
 
 ### Secondary, for leads only
 

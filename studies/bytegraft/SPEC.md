@@ -1,4 +1,4 @@
-# BYTEGRAFT — program spec (DRAFT v2.4, not frozen)
+# BYTEGRAFT — program spec (DRAFT v2.5, not frozen)
 
 **The goal.** Find the smallest weight patch that gives a language model a skill it lacks, written by an LLM surgeon working with every tool we have. First
 skill: Bolmo's character understanding, CUTE, a published gap of 31 points between `Bolmo-1B-Stage1` and `Bolmo-1B`. Then carry that patch into a token decoder,
@@ -7,8 +7,9 @@ repeat on a second skill, and bring in H-Net's dynamic boundaries.
 **How we get there.** A fixed scoreboard, open methods, and rounds. Any method may enter and any two may chain. Weight-space programming will most likely fall short
 at first, and that is the plan: every round teaches us why, and the next round tests that answer. We try until it works.
 
-No round has run. Season 1 is rounds 0 to 5: about 159 L40S GPU-h at rates measured on 2026-11-06, plus 20 to 32 hours of LLM thinking time on billed instances, and 12 LLM runs (§16).
-guess. Round 1 uses no LLM tokens.
+No round has run. Season 1 is rounds 0 to 5: about 143 L40S GPU-h at rates measured on 2026-11-06, plus 20 to 32 hours of LLM thinking time on billed instances, 12 editor runs, 4 reader runs and 1 control run (§16). Round 1 has no editor; its reader runs read banked data only.
+
+v2.5, 2026-11-07, applies `review_2026-11-07_lenses.md`: the agent enters at the first number, every `dev` read goes through a gated teacher-forced twin, and the clean-neuron route hypothesis is written down with the reads that can refute it (§2.4).
 
 ---
 
@@ -29,6 +30,8 @@ yourself for not to lose, but play to actually win." "NEVER introduce 'not possi
 | Open-minded | Any method may enter. A family with no entry yet gets a turn. New ideas go on top of `IDEAS.md` |
 | Curious about failure | A clear failure with a reason is worth more than an unexplained success. We enjoy finding out why |
 | Exact numbers | Optimism lives in what we try next. Numbers stay exact, with intervals and nulls, because a lesson from a shaded number points the wrong way |
+| Clean neurons | The working hypothesis is the essay's (Cammarata, "Neural Networks Are Already Clean", Goodfire, Oct 2026): a new skill is a route through existing neurons, built late, by retuning readers and writers. "A new computation doesn't necessarily need its own neuron." Patches are counted and chosen in neurons, and §2.4 states the predictions with their refuters |
+| Bitter lesson | The essay's own line: "scaling ordinary investigation beats engineering a clever new decomposition." The user, 2026-11-07: "using LLM agents and engineering rather than math to gain practical advantage." So the agent reads the diff, proposes, edits and measures from the first number, and the harness, tools and data capture are the leverage. Decompositions stay on the list as tools it may call; none leads |
 
 Instruments stay strict for the same reason. A broken scorer would teach us something false.
 
@@ -69,6 +72,13 @@ v1.0 asked one question and stopped at its first negative. The user re-pointed i
 | C17 | v2.3: look first. L1 to L6 and an LLM scout come before freeze 1. No new rule enters until the first number is in hand, and after that each new rule names the observation that required it | After 5 reviews, one hour of coding found 20 more spec problems. Contact finds what reading does not |
 | C18 | v2.3: W0 added below W1. Scores split by token count | 882 of 888 published test words are one token, against 104 of about 26,000 fresh words |
 | C16 | v2.1: forced per-byte parse and a CUTE-only donor F′ join round 1 | The cheapest open reads in the program (critic P1, P2) |
+| C19 | v2.5: reader runs after stage A, stage B, round 3 and round 4; editors start from the first P0, in parallel with round 2 | The bitter lesson: the agent does the investigation from the first number (`review_2026-11-07_lenses.md` F1) |
+| C20 | v2.5: `decode_tf`, the teacher-forced twin, scores `dev` once G-TWIN passes; `check` and `sealed` stay on `decode` | `decode` at 0.23 s per item made every editor read 4 times slower than planned (F2) |
+| C21 | v2.5: §2.4 route hypothesis; layer map, slice Keep and F's body into O join stage A | The clean-neuron lens, with reads that can refute it (F3, F4, F5, F9) |
+| C22 | v2.5: neuron map in the bank mount, `top_contexts` helper, goal text v2 | The surgeon can read what a neuron does (F6, F11) |
+| C23 | v2.5: the scout is R1, a planted defect with a known answer | An instrument shows what it outputs when the answer is known (F7) |
+| C24 | v2.5: interim W0 read on `sealed_w0` at the close of round 3 | The first confirmed number lands two rounds earlier (F8) |
+| C25 | v2.5: the lease replaces every fixed limit; allotments stay | The user's rule of 2026-11-06, HANDOFF step 1, with the network correction (F10) |
 
 ### 1.2 Already-done audit
 
@@ -120,6 +130,20 @@ Each route names what it predicts and the read that moves us to another route. N
 | R-RATE | the body lacks letter access, and a finer parse gives it | forced per-byte parse leaves S flat: the parse is not the limit, so read the decoder |
 | R-PROCEDURE | the patch teaches a procedure, not listed words | published words move, fresh words do not: run a rote track and a procedure track |
 | R-ARTIFACT | a gain is real | it fades under replay, null or held-out reads: fix the instrument, keep the lesson |
+| R-ROUTE | the skill is a route through existing neurons, late in the body, readers and writers retuned (§2.4) | random neurons match top-‖Δ(n)‖ at every rung, or the layer map is flat: the change is diffuse here, so lead with masked fit and read the slices on its support |
+
+### 2.4 Working hypothesis: the skill is a neuron route
+
+Taken from the essay (§0) and from `studies/already-clean/THEORIES.md` Theory A, and written here so it can lose. Stage 2 did not grow new neurons for the editing procedure. It retuned the readers (gate rows of later layers) and writers (down columns) of neurons S already has, late in the body, whose jobs sit near the skill: quoted strings, instruction words, letters, copying. One neuron is 3H = 6,144 numbers, so rung 10⁵ is 16 neurons, 10⁶ is 163 and 10⁷ is 1,628, 1.2% of 131,072.
+
+| id | prediction | read | refuted by |
+|---|---|---|---|
+| H1 | neuron copy from F by top ‖Δ(n)‖ reaches half the gap by 10⁷ and beats random neurons at every rung | Keep curve, §8 stage A item 7 | random neurons match within 2 paired SE at every rung |
+| H2 | the last k body layers from F reach half the gap at k ≤ 6 of 16 | layer map, stage A item 9 | k must reach 12 or more, or single layers and last-k are both flat |
+| H3 | at S50, gate rows alone or down columns alone carry at least 60% of the whole-neuron gain at a third of N | slice Keep, stage A item 10 | no slice reaches 60% |
+| H4 | the top 50 carrying neurons have jobs on S adjacent to the skill | reader run R-A on the neuron map, §9.2 | the reader names unrelated jobs for most of the top 50, against the same count of random neurons |
+
+A refuted row is a lesson, not a stop: it moves the lead to masked fit on a learned support and reads the slices there. Every row is exploratory until a sealed read.
 
 ---
 
@@ -182,6 +206,7 @@ Tasks: the 7 character tasks and 5 word tasks. `orth` and `sem` are dropped, sin
 |---|---|---|
 | `decode(item)` | `generate` with `do_sample=False`, `max_new_tokens = L + 8`, L = gold length in bytes, and a `StoppingCriteria` on the id list. It stops when `len − 2 ≥ L`, or when the last id is below 4. The stop runs at the end of each loop, on folded ids, so classes 0, 2, 3 and their boundary forms end the item before the next forward. The asserts at `modeling_bolmo.py:1349` and `tokenization_bolmo.py:235` are not reached. `decode` ends with `free_inference_cache()` on the local encoder and decoder. Correct if L bytes are generated and equal gold. Fewer than L is incorrect. Each item banks `stop` in {`L`, `eos`, `special:<id>`} | `dev`, `check`, `sealed` |
 | `decode_strict(item)` | the same at L + 1, or L + 2 on the 10 spaced tasks, which close with ` "`, requiring the closing quote. Copying the word scores 18.6% on published `del_char`, and this read shows that route | banked beside `decode` |
+| `decode_tf(item)` | teacher forced: one forward on context plus gold through the model's own parse, correct when the folded argmax equals gold at every answer position and no stop class wins earlier. Scores `dev` once G-TWIN (§7) passes; the twin's own score prints beside `decode` on every `check` entry | `dev`, editor reads, stage A screens |
 | `token_decode(item)` | same event on O through HF generate, comparing the first L bytes through the token-to-bytes map, not `tokenizer.decode` | O, W2 |
 | `fold(item)` | OLMES path, published metric. Reads one bit of its target | reproduction and the retained battery |
 | `ffold(item, mask)` | our own folded read on `forward(boundary_mask=mask)`. The OLMES path takes no mask, and `generate` ignores `boundary_mask` | oracle and forced-parse reads |
@@ -203,10 +228,11 @@ Fresh sets follow `RESEARCH_bolmo.md` Q4 recipe steps 1 to 8, with `sorted(set(w
 | `dev` | 100 each | 1,200 | content visible | once per season |
 | `check` | 200 each | 2,400 | rounded totals only, 3 calls per LLM run. A prepared file per round, read by the scorer through `--check-s3`, so no seed that could derive `sealed` reaches an editor instance | fresh every round |
 | `sealed` | 500 each | 6,000 | none, read once | fresh every season, separate bucket |
+| `sealed_w0` | 250 each | 3,000 | none, read once after round 3, W0 only (§10) | fresh every season, separate bucket |
 | `probe` | 6 items per task plus 24 ordinary passages, 96 in all | 96 | content visible | once, never changed |
 | published | | 14,000 | reproduction and rote reads | fixed |
 
-Each season uses 1,600 words, since `dev` is redrawn. Four seasons use 6,400 and fit at these shares. A fifth lacks 63 length-4 and 74 length-5 words and takes them from the stated extension. When the pool runs low, a (word, task) pair can stay fresh on `check`, since editors never see `check` items. The stated extension is 273,801 dictionary words outside the unigram list.
+Each season uses 1,850 words, since `dev` is redrawn and `sealed_w0` is added. Four seasons use 7,400 and fit at these shares, with length 4 at 888 of its 898 usable words. A fifth takes its length-4 and length-5 words from the stated extension. When the pool runs low, a (word, task) pair can stay fresh on `check`, since editors never see `check` items. The stated extension is 273,801 dictionary words outside the unigram list.
 
 **Token count.** 882 of the 888 published test words of length 4 to 14 are one Dolma2 token. Only 104 of about 26,000 fresh words are, at about 2.45 tokens per word. Every character score prints split by token count, with the character mean, the word mean, and C with both Yes/No tasks adjusted, since Yes/No at chance gives 8.3 points of C.
 
@@ -400,7 +426,7 @@ Estimated storage: about 2.2 GB per round, 22 GB for ten rounds, about $0.50 per
 
 These gates protect every lesson, so they are the one place we hold position until they pass. A gate that has not passed means: fix the instrument, rerun, write what we learned. A fix may change code, environment or settings, and never items or lines. The named failing input must fail.
 
-J0a runs G-BODY. J0b runs G-IDENT, G-CUTE, G-DECODE, G-GRAD and G-APPLY. J0c runs G-SEAL, whose bucket half is read once a candidate exists to seal. G-DRY runs locally before J0a.
+J0a runs G-BODY. J0b runs G-IDENT, G-CUTE, G-DECODE, G-GRAD and G-APPLY. J0c runs G-SEAL, whose bucket half is read once a candidate exists to seal. G-DRY runs locally before J0a. The look job runs G-TWIN (v2.5).
 
 **J0a `ids`, `--type r7i.xlarge`, about 0.25 instance-h.** S body against O, 176 tensors, both F32, plain hash. Per-tensor Δ = F − S: norm, cosine with −S, rank sketch, weight-decay fit c in Δ = −cS + rest, per-neuron ‖Δ(n)‖. Low 16 bits of F's values, to name its master dtype.
 
@@ -416,6 +442,7 @@ J0a runs G-BODY. J0b runs G-IDENT, G-CUTE, G-DECODE, G-GRAD and G-APPLY. J0c run
 | G-DECODE | on 300 items, `decode` returns L bytes or a recorded stop; `token_decode` the same; sample check passes | head patches forcing class 3 and class 1 score wrong with no raise; a program that echoes the prompt scores 0 |
 | G-GRAD | At the last position before padding, gradients flow through the mLSTM to body and decoder masks. In `eval()` the last S mod 16 positions run a forward-only Triton step with no autograd, and `train()` asserts S % 64 == 0. So every gradient read pads to a multiple of 64 in `train()`, through one helper, `grad_pass`. `fit`, `rank_delta`, `gains`, `scalar`, the gradient-Δ selector and the on-support and off-support reads use it. The kernel help text says an unpadded `backward()` in `eval()` returns a partial gradient at the tail. 20 steps lower CE on a tiny set. Scores from `train()` and `eval()` kernels agree within 2 paired SE on 300 items. At one answer byte, a finite difference on one mLSTM weight agrees with autograd within 10%. Realized changed entries equal the mask | a zero-size mask changes nothing; a tail position in `eval()` reads zero gradient through the mLSTM |
 | G-APPLY | `apply` then replay in a fresh process gives equal hashes at 1 and 8 threads, and equal `dev` results | one changed value must fail |
+| G-TWIN | `decode_tf` agrees with `decode` on at least 99.5% of `dev` items for S, F, two swap states and α = 0.5, both directions of disagreement counted, 5 disagreeing items banked with both outputs; speedup at least 3×. Else CANCELLED, and `decode` scores `dev`. The same job reads `decode` throughput with 1, 2 and 4 batch-1 processes | a twin that reads the gold byte's own logit, not the argmax, must disagree on items where `decode` stops early; one flipped answer byte must read incorrect on both |
 | G-SEAL | J0c: default role refused on the sealed bucket; scorer role reads it; kernel network probe refused; patch symlink refused; scorer buffer pattern not found by the kernel after free, with a same-process control that shows the scan works; kernel frozen while the scorer runs | each probe has its expected answer |
 | G-DRY | `bytegraft_dryrun` passes all pure logic on tiny tensors with samples written, prints `BYTEGRAFT_DRYRUN_OK`, and 8 draws from one method give rank-test p above 0.05 in at least 95% of simulated seeds | an injected fault in the rules must fail it |
 
@@ -428,11 +455,11 @@ J0a runs G-BODY. J0b runs G-IDENT, G-CUTE, G-DECODE, G-GRAD and G-APPLY. J0c run
 | round | focus | GPU-h × f | LLM runs | what changes from that text |
 |---|---|---|---|---|
 | 0 | instruments | 2 | 0 | new, §7 |
-| look | L1 to L6, one LLM scout | 1 | 1 | new, below. Its numbers may rewrite round 1 before freeze 1 |
-| 1 | measure and map | 10 | 0 | two stages below; adds forced parse, F′, `row`, `decode` on published words |
-| 2 | coherence head-to-head | 7 | 0 | each fit goes through `fit` under one meter |
-| 3 | first editors | 20 | 5 | a fixed block, below |
-| 4 | combine and shrink | 14 | 3 | 3 chained editors; `N` recipes frozen earlier run here |
+| look | L1 to L8, G-TWIN, the control run R1 | 2 | 1 | new, below. Its numbers may rewrite round 1 before freeze 1 |
+| 1 | measure and map | 10 | 0 editors, 2 readers | two stages below; adds forced parse, F′, `row`, `decode` on published words, the layer map, slice Keep, F's body into O. Reader runs R-A after stage A and R-B after stage B |
+| 2 | coherence head-to-head | 7 | 0 | each fit goes through `fit` under one meter. Runs on its own instance while round 3 runs |
+| 3 | first editors | 20 | 5 editors, 1 reader | a fixed block, below. Starts from the first P0, after stage B and the tag `bytegraft-nonllm-1`, without waiting for round 2. Ends with reader run R-3 and the interim W0 read (§10) |
+| 4 | combine and shrink | 14 | 3 editors, 1 reader | 3 chained editors; `N` recipes frozen earlier run here. Reader run R-4 |
 | 5 | long shots, hold-outs, sealed | 15 | 3 | 3 chained editors, ending just before the shortlist; 3 GPU-h × `f` of it is the sealed reserve |
 
 Conflicts settled here: word pool numbers come from §3.4; "at 3 sizes" becomes the two caps; "2 scripted continuations" becomes the block below; per-task floors are §10's T rule; halving in `RESEARCH_methods.md` D starts at 400 `dev` items, stratified by task, not 133; "size cap halved" becomes round 5's S50/10; "at most 5 patches" becomes §5.5's shortlist; rule 3 of `RESEARCH_methods.md` D gives way to §5.4's pooled rule; "tighten floors" in round 1's scalar row becomes: that route's gain prints beside every entry; the share columns of that table give way to §8's blocks.
@@ -447,7 +474,9 @@ Conflicts settled here: word pool numbers come from §3.4; "at 3 sizes" becomes 
 | L4 | dense F′ curve at 0.1M, 1M, 5M and 17M tokens, scored zero-shot and 4-shot, plus one fit arm on 4-shot prompts | how cheap the skill is, and whether the training format matters |
 | L5 | the same fit at 5M, restricted to body, to decoder plus head, to encoder | where the skill can be learned, which sets W2's route |
 | L6 | one masked fit on top-gradient support at 10⁴, 10⁵, 10⁶ and 10⁷ | S50 before anything is frozen |
-| scout | one real LLM run on throwaway words, asked why S falls short and what it would change | first live call, turn time, refusal behavior, and the central assumption |
+| L7 | G-TWIN on S, F, two swap states and α = 0.5, and `decode` with 1, 2 and 4 processes | whether `dev` reads can be 3 to 5 times cheaper |
+| L8 | F's body into O at α = 1 and 0.5, `token_decode` on training-list words | whether W2 is live from the start |
+| R1 | the control run: F_def is F with the down columns of its 100 top-‖Δ(n)‖ neurons in layers 12 to 15 set to zero, raised to 300 neurons if the drop is under 5 points by the twin. The editor gets F_def as recipient, F as donor, the planted size as cap, the real tools, `t_dev` and `t_fit`, and one allotment. Pass: a commit within 2 points of C(F) at or under the planted N. Fail: fix prompt or tools, new goal hash, rerun; the lesson is banked before any real run | what the editor instrument outputs when the answer is known; first live call, turn time, refusal behavior |
 
 **Round 1, stage A, no fits.**
 1. Published number. `fold` and `decode` on published words for S and F on the same 12 tasks.
@@ -458,6 +487,12 @@ Conflicts settled here: word pool numbers come from §3.4; "at 3 sizes" becomes 
 6. **Forced per-byte parse:** `ffold` and `joint` on S with a boundary forced after each byte inside quoted words and the answer, on `dev` and published, about 0.01 GPU-h.
 7. Keep curve at every rung with selectors top ‖Δ(n)‖, top singular components, gradient-Δ dot, random mask.
 8. Disagreement table. L40S rates.
+9. **Layer map:** body layers from F into S, single layer and last k, 32 states, on `dev` by the twin (H2).
+10. **Slice Keep:** at S50 and S50/10 from item 7's top-‖Δ(n)‖ neurons, gate rows only, up rows only, down columns only (H3).
+11. **F's body into O** at α = 1 and 0.5, `token_decode` on `dev` (W2's ceiling, §11.1).
+12. **Neuron map:** the top 300 neurons by ‖Δ(n)‖ and the top 100 by task contrast, 20 strongest contexts per pole on S and on F over D_c and D_o, 128 bytes before and 16 after, by the running top-K of `neurons_harvest.py`, written to the bank mount (§9.2).
+
+**Reader run R-A** follows stage A: one Opus run with no GPU reads `stage_a.json`, the swap and layer maps, the Keep and slice curves, the neuron map, the per-task first-error positions and the banked samples, and writes `rounds/R1/DIAGNOSIS.md`: where the skill lives, what kind of change made it, a predicted S50, ranked patch plans each with its refuter, a job line for the top 100 neurons (H4), and draft `lessons.jsonl` rows. Its predictions enter the grid before stage B runs. R-B does the same after stage B, and R-3 and R-4 after their rounds. A reader never sees `check` items; its inputs are the bank mount's list.
 
 **Round 1, stage B.** A coarse masked-fit sweep at 10⁴, 10⁵, 10⁶ and 10⁷ runs in every case, then Reset and masked fit on the 2 rungs around the best curve's half point. Masked fit with no Δ at those rungs. **F′:** a dense fit from S on the CUTE share alone, about 17M tokens, 0.17 GPU-h × `f`, as a cleaner donor, and top-N of Δ′ against top-N of Δ. Freeze 2 follows. `hnetroom`, §11.3, runs when an instance is spare, and nothing waits for it.
 
@@ -475,7 +510,7 @@ Gap table, read top to bottom on `decode`, with gap_p on published words and gap
 | S's `ffold` rises beyond 2 paired SE | the body can use letters when it sees them | patch `boundary_predictor_module` and head boundary classes so `decode` gets that parse on quoted strings, a new family |
 | flat | the parse is not S's limit | read the decoder route |
 
-**Round 3 block.** 4 LLM runs from P0 at S50, against 4 class `N` continuations (2 frozen methods × 2 seeds), same start, same cap, same seconds each. An `N` continuation commits by recipe: it reads its top 3 by `dev` through 3 `check` calls under the same rounding, and commits the leader. Each run's score is G of its last commit on round 4's fresh `check`, which no selection in the block touched. This is the `METHOD` read. Plus 1 run from S, reported as exploratory. The first run's first 20 turns are read before the others launch.
+**Round 3 block.** Starts as soon as stage B gives P0 and `bytegraft-nonllm-1` is tagged, on its own instance while round 2 runs. 4 LLM runs from P0 at S50, against 4 class `N` continuations (2 frozen methods × 2 seeds), same start, same cap, same seconds each. An `N` continuation commits by recipe: it reads its top 3 by `dev` through 3 `check` calls under the same rounding, and commits the leader. Each run's score is G of its last commit on round 4's fresh `check`, which no selection in the block touched. This is the `METHOD` read. Plus 1 run from S, reported as exploratory. The first run's first 20 turns are read before the others launch.
 
 **Rounds 4 and 5, chained editors.** 6 runs in sequence, 3 per round. Round 4's runs work at S50, and the first starts from the round 3 run that leads on round 4's `check`. Round 5's runs work at S50/10, and the first starts from the best round 4 patch reduced to S50/10 by `prune`. After each run the scorer reads that run's last commit and its start patch on the round's `check`, outside the run's 3 calls. The next run starts from the last commit if it leads by η, else from the same start. This start rule does not change the board's best, which §5.4 sets. Each run has the notes of the run before and the bank mount. Every editor gets everything in season 1. Notes-withheld controls wait until something works.
 
@@ -515,20 +550,20 @@ Kernel packages: torch, numpy, scipy, safetensors, transformers, pandas, pyarrow
 
 | tool | does |
 |---|---|
-| `python(code)` | one cell in the persistent kernel. Output cap 10,000 characters. Cap 55 minutes: SIGINT, SIGKILL at +30 s, restart, variables lost, charged, editor told |
+| `python(code)` | one cell in the persistent kernel. Output cap 10,000 characters. No fixed cap: a cell with no CPU or GPU progress over 3 checks 5 minutes apart gets SIGINT, SIGKILL at +30 s, restart, variables lost, charged, editor told |
 | `check(patch)` | rounded totals per task. 3 calls per run |
 | `commit(patch, forecast, evidence)` | validates size and format, replays in a fresh process, scores `dev`. The last commit stands |
 | `reset()` | returns the kernel's working state to S |
 
-Helper library in the kernel, all optional: `rank_delta`, `fit` (default coherence step), `gains`, `solve`, `contrast`, `disagree`, `prune` (ddmin and gates), `meters`, `size`, `score_dev`, `capture`, `trace(item, patch)`, `score_many(patches, items)`, `ablate(patch, groups)`, `gen_items(task, words)`, which takes `train_words`, `train_rand_words` and `dev` words and refuses others, `guard_proxy`.
+Helper library in the kernel, all optional: `rank_delta`, `fit` (default coherence step), `gains`, `solve`, `contrast`, `disagree`, `prune` (ddmin and gates), `meters`, `size`, `score_dev`, `capture`, `trace(item, patch)`, `score_many(patches, items)`, `ablate(patch, groups)`, `gen_items(task, words)`, which takes `train_words`, `train_rand_words` and `dev` words and refuses others, `guard_proxy`, `top_contexts(layer, neuron, model, k)`, which reads the neuron map.
 
 Fit data: D_c is `data/cute_style_character/shard_00000000.jsonl.zst` of `bolmo_mix`, 56.8 MB. D_o is one named ordinary-text shard at the pin, set at freeze 1. Both are read-only, and the same for scripts. The builder asserts `train_words` do not meet the pool.
 
-**Bank mount, read-only:** `BOARD_editor.md`, `lessons.jsonl`, archive patches, `tensors.parquet`, `neurons.npz`, swap map, SVDs of Δ, `deep/`. `BOARD_editor.md` is generated from `board.jsonl` with `check` values rounded by §5.4 and all guard columns removed. The round-boundary script builds the mount from this list and searches each text file for every drawn `check` word and sentence, and a hit raises. Its failing input is a lessons row that quotes a `check` word. Gradient norms in `tensors.parquet` are computed on `dev`. Anything sealed stays out. 
+**Bank mount, read-only:** `BOARD_editor.md`, `lessons.jsonl`, archive patches, `tensors.parquet`, `neurons.npz`, swap map, layer map, the neuron map (`neurons_topk/`), `DIAGNOSIS.md` of earlier rounds, SVDs of Δ, `deep/`. `BOARD_editor.md` is generated from `board.jsonl` with `check` values rounded by §5.4 and all guard columns removed. The round-boundary script builds the mount from this list and searches each text file for every drawn `check` word and sentence, and a hit raises. Its failing input is a lessons row that quotes a `check` word. Gradient norms in `tensors.parquet` are computed on `dev`. Anything sealed stays out. 
 
 ### 9.3 Budget per run
 
-7,200 × `f` kernel seconds, 10,800 at `f` = 1.5 (§16), charged on every cell by wall clock, 250 turns, $25 of tokens, wall of 3 h + 7,200 × `f` s. `commit` replay and scoring are charged by clock. `check` charges one of 3 and no seconds. Non-LLM continuations run on the same clock. A line prints every turn: `[budget: seconds 1,240/7,200; check 1/3; $3.10/25; turn 41/250]`. At the limit 5 turns remain with no compute, for a last commit and notes. With no commit the result is the start patch.
+7,200 × `f` kernel seconds, 10,800 at `f` = 1.5 (§16), charged on every cell by wall clock, 250 turns, $25 of tokens. No wall deadline: the instance lives on the lease (`HANDOFF.md` step 1), renewed while the job shows progress. The kernel's cell cap is the same health check on the kernel cgroup. The four allotments stay: they are the measured resource every arm gets in equal amount, so the scoreboard compares like with like. `commit` replay and scoring are charged by clock. `check` charges one of 3 and no seconds. Non-LLM continuations run on the same clock. A line prints every turn: `[budget: seconds 1,240/7,200; check 1/3; $3.10/25; turn 41/250]`. At the limit 5 turns remain with no compute, for a last commit and notes. With no commit the result is the start patch.
 
 ### 9.4 Editor
 
@@ -536,7 +571,9 @@ Model id `claude-opus-5-5`, verified at platform.claude.com 2026-11-05 (`RESEARC
 
 Usage rows go to `explain/responses/<run>.usage.jsonl`, `claude-opus-5-5` joins `PRICES` in `analyze.py` with its $8 one-hour write rate, and each run adds a spend-log row, so the rule in `infra/operations/credits/ANTHROPIC_KEYS.md` holds.
 
-### 9.5 Goal text v1
+### 9.5 Goal text v2
+
+v1 ran the smoke and runs the control R1, where no map exists yet. v2 adds the hypothesis, the map and the coherence line. Each version's hash is in every record.
 
 ```
 You are a surgeon on a language model. Your goal: give model S a text-editing skill it lacks: following a literal instruction to edit the words or letters of a text.
@@ -544,7 +581,8 @@ Score: mean percent correct on 12 tasks, on fresh words, with your patch at or u
 Model F has the skill: it scores {C_F} on these tasks, and S scores {C_S}.
 You start from patch P0 ({chain}, {C_P0}), already loaded. reset() returns to S. A patch applies to S alone.
 
-Every tool is open. Read weights, run the model, take gradients, write values, fit, solve, search, chain them.
+Working hypothesis: the skill is a route through neurons S already has, late in the body, with their readers and writers retuned, not new neurons. One neuron is 6,144 numbers. The bank holds the map: which neurons changed most, where, what they fire on in S and in F, and what the last reader concluded. Start by reading it, then test it.
+Every tool is open. Read weights, run the model, take gradients, write values, fit, solve, search, chain them. Surgery sets the structure; a short fit on the support you chose makes it cohere.
 Fresh words and 12 tasks mean a format habit will not carry. Other skills are read at the end and count too; guard_proxy shows a sample.
 One dev read takes about {t_dev} s, and a 5M-token fit about {t_fit} s, so plan each read to teach you something.
 check is a fresh set you may read 3 times. It returns rounded totals.
@@ -578,6 +616,8 @@ D = G(L pick) − G(N pick), on sealed, paired bootstrap over words and sentence
 ```
 
 **W0 holds** when a patch of any class is the smallest entry on the board with `SKILL`, `broad`, `specific`, `retained`, `generation`, `replays` and `size` all passing on sealed items, printed beside dense F′.
+
+**Interim W0 read, v2.5.** At the close of round 3, the smallest entry of any class whose rows below all pass on that round's `check` is read once on `sealed_w0`, a sealed draw of its own, built with the season and never read again. W0 may be claimed from it. W1 is read only at the season close, on `sealed`. If no entry passes every row on `check`, no interim read happens, and the report says which rows held.
 
 **W1 holds at a cap when all rows hold.** Holm across the two caps, at one-sided level 0.025/2^k in season k. This spends error for any number of seasons. The 95% interval is reported beside it. p is (1 + draws with D ≤ 0) / (draws + 1). `beats search` holds when p is at or under the level of its Holm step. Draws are 10,000 or 100 / level, whichever is larger.
 
@@ -699,8 +739,8 @@ Job form: `./infra/aws_pg/pg run infra.aws_pg.jobs.<module> --args " --x 1" --bu
 ### 13.2 Order and dates
 
 1. Dry run. Tag `bytegraft-r0`. J0a, J0b, J0c. Open samples. Journal.
-2. Freeze 1, before any candidate reads `check`.
-3. Round 1. Freeze 2. Rounds 2 to 5 per §5 and §8, with `bytegraft-nonllm-1` before the first editor turn.
+2. The lease (`HANDOFF.md` step 1), the look job with G-TWIN, and the control run R1. Freeze 1, before any candidate reads `check`.
+3. Round 1 with reader runs R-A and R-B. Freeze 2. Tag `bytegraft-nonllm-1`. Round 3 on one instance and round 2 on another. Interim W0 read. Rounds 4 and 5 per §5 and §8.
 4. Season close per §5.5. A different model reads the artifacts before any season result is closed. The editor is Opus, so the reader is Fable 5.1, in the orchestrating session.
 
 Key 1's $189.40 credit ends 2026-11-15 UTC, by the repo's running count. Back-plan: substrate approved by 2026-11-08, rounds 0 to 2 by 2026-11-11, round 3 and 4 by 2026-11-15. Key 2's status is confirmed first. Editor rounds do not wait on measurement beyond the reads they need: S50, P0 and the tools.
@@ -766,6 +806,13 @@ Written before any data. These are estimates, and each will teach us something.
 | Y16 | H-Net adds on Chinese | yes | 0.60 |
 | Y17 | multi-token words score higher than single-token words on S | yes | 0.55 |
 | Y18 | F′ at 5M tokens reaches a third of the gap | yes | 0.60 |
+| Y19 | the last k body layers from F reach half the gap at k ≤ 6 (H2) | yes | 0.55 |
+| Y20 | one slice carries at least 60% of the whole-neuron gain at a third of N at S50 (H3) | yes, down columns | 0.45 |
+| Y21 | G-TWIN passes at 99.5% on every state | yes | 0.70 |
+| Y22 | R1 restores F within 2 points at or under the planted N in one allotment | yes | 0.60 |
+| Y23 | O with F's body gains at least 10 points over O on `dev` | yes | 0.40 |
+| Y24 | reader R-A's predicted S50 is within one rung of the measured S50 | yes | 0.50 |
+| Y25 | the interim W0 entry passes every row on `sealed_w0` after round 3 | yes | 0.35 |
 
 ---
 
@@ -787,15 +834,18 @@ Row length barely changes the gradient rate: 14 to 20 KB/s from 256 to 24,512 by
 
 | stage | L40S GPU-h | LLM runs | LLM $ | what it holds |
 |---|---|---|---|---|
-| round 0 and look | 3, done | 1 short scout | 0.15, measured | |
-| round 1, stage A | 35 | 0 | 0 | 77 entries with `--guards picks`, 120 `dev` for `scalar`, published reads |
-| round 1, stage B | 13 | 0 | 0 | 15 entries, 12 fits, F′ |
+| round 0 and look | 3 done, plus 3 | 1 short scout done; R1 | 0.15 measured; up to 25 | L4 to L6, G-TWIN, L8, the control run |
+| round 1, stage A | 22 | reader R-A | 3 to 8 | 77 entries with `--guards picks`, `dev` by the twin, 120 `dev` for `scalar`, published reads, layer map 1.2, slice Keep 1.4, O reads 0.2, neuron map 0.5 |
+| round 1, stage B | 11 | reader R-B | 3 to 8 | 15 entries, 12 fits, F′ |
 | `hnetroom` | 5 | 0 | 0 | |
-| round 2 | 34 | 0 | 0 | 46 entries, 32 fits |
-| round 3 | 28 | 5 | 70 to 95 | 15 h of editors, 9 h of class `N`, reads |
-| round 4 | 21 | 3 | 42 to 57 | 9 h of editors, 9 h of class `N`, reads |
+| round 2 | 26 | 0 | 0 | 46 entries, 32 fits, reads by the twin |
+| round 3, with round 2 | 28 | 5, reader R-3 | 70 to 100 | 15 h of editors, 9 h of class `N`, reads |
+| interim W0 seal | 3 | 0 | 0 | one read of `sealed_w0` |
+| round 4 | 21 | 3, reader R-4 | 42 to 65 | 9 h of editors, 9 h of class `N`, reads |
 | round 5, with the sealed reserve | 20 | 3 | 42 to 57 | |
-| **season 1** | **159** | **12** | **154 to 209** | |
+| **season 1** | **143** | **12 editors, 4 readers, R1** | **170 to 270** | |
+
+The token ceiling of $225 holds by this rule: R1 and the readers are charged first, and if after round 3 the measured cost per editor run puts the season over $225, round 5 runs 2 editors in place of 3. The 159 GPU-h figure of v2.4 falls to 143 because `dev` reads go through the twin; if G-TWIN is CANCELLED, v2.4's numbers stand and the new reads add 3.3 GPU-h.
 
 Here `f` is 1.5 for every clock in this file: an editor run holds 10,800 kernel seconds, a `dev` read of 1,200 items takes about 300 s, and a default fit about 1,560 s. An instance also bills while the LLM thinks, about 1.8 to 2.9 hours per run, so season 1 is 179 to 191 billed hours at $2.24 per hour, about $400 to $430. Two levers give back room if a round runs long: `decode` across 4 processes, not yet built, which would save about 30 GPU-h, and and fewer `check` reads on the Keep curve, which would save about 6. `scalar` already reads 400 `dev` items in place of 1,200, which saved 6. Round 1 stage A's `rates` replace these numbers.
 
