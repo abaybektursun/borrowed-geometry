@@ -204,3 +204,53 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n6_edit.md`.
 - 2026-11-07T22:15:53Z L2a-01 layer 0's 4 edits written: 30.849 s per edit-layer unit (brief: about 34 s; `projection_L1.json` L2a edit
   seconds per unit 30.40). Projected end about 2026-11-08T14:55Z, about 18.8 GPU-h from launch; the job's stop rule (elapsed + projected
   > 90,288 s) has 22,856 s of room. Nothing parked.
+- 2026-11-08T12:05Z The head checked L2a-01 (n_done 69; `projection_remaining_s` 13,619 → end about 15:47Z). The poller was live (pid
+  73090). The job's `projection_remaining_s` is set at the start of a layer and written after it, so it is one layer stale: at n_done 69
+  it still held layer 20's 98 units. Corrected then: 343 units × 30.898 s → end about 14:57Z plus G-CACHE and the records. Realized:
+  `finished_utc` 15:02:13Z (the rate rose to 31.002 s per unit over the last layers).
+- 2026-11-08T15:02:13Z **L2a-01 complete** (`banks/L2a-01/metrics.json`): 113 of 113 edits, nothing parked, `complete` true; `STATUS`
+  exit=0 at 15:02:21Z. Gates after the edits: **G_CACHE PASS** (mean −2.710e-10, largest 1.907e-6; tolerances 1.221e-7 and 1e-5; not
+  bitwise; failing input, another window's final residual, mean 12.58, largest 42.93, fails); **G_EPS PASS** F_eps 3.365e-9 (four fp32
+  probes: PC00 −3.365e-9, P005_late +1.857e-9, P015_late −9.45e-10, PC31 −1.95e-10; bound 1e-6; bf16 side −3.054e-6, +6.891e-6 fails);
+  **G_ZN PASS** (zero edit ΔL 2.710e-10, tolerance 1.221e-7; failing input PC00_col 3.968e-4 fails); **G_ID** failing side fails
+  (PC00_col not bitwise equal); **G_NORM PASS** (largest E⁺ relative error 1.07e-8); **G_DOSE PASS** (col > col_half in 8 of 8; swapped
+  0); **G_SAMPLES PASS** (10). **G_PC FAILED: col > rand in 2 of 8 positive-control layers (need 6), and its failing input passed: rand
+  > col in 6 of 8** (τ 3.365e-8). Under spec §4 and §5 item 6 every label of the verdict reads DOES NOT COUNT, whatever L2b would show.
+  Progression peak memory 34.859 GiB. `colnorms.npy` sha256 equal to L1-02's.
+- 2026-11-08T15:10Z The PC rows (`edits.jsonl`, ΔL in nats per token, col / rand / col_half): L0 L00N4051− 3.968e-4 / 5.188e-3 /
+  1.013e-4; L4 L04N4791+ 1.521e-3 / 3.145e-3 / 3.612e-4; L8 L08N3661− 8.666e-4 / 2.667e-3 / 1.263e-4; L12 L12N5682+ 7.069e-4 / 1.096e-2 /
+  1.341e-4; L16 L16N6351+ 2.503e-2 / 5.837e-2 / 2.241e-4; L20 L20N9155− 4.979e-4 / 1.400e-3 / 1.059e-4; L24 L24N7030− 3.591e-2 / 8.027e-4 /
+  1.993e-2; L28 L28N223+ 1.479e-3 / 1.334e-3 / 2.572e-4. Every edit moves the loss far above F_eps (smallest 1.0e-4, 30,000 F_eps): the
+  instrument reads these edits; the ordering is the reverse of the registered expectation in layers 0–20. The realized residual change
+  after layer l, R, is larger for rand than for col in all 8 layers (R_rand / R_col 2.51, 1.83, 1.82, 1.91, 2.06, 1.75, 1.34, 1.62); on the
+  42 freeze-pair col and 42 rand edits the medians are equal (60.82 against 60.68). One hypothesis, not tested: the post-feedforward
+  RMSNorm rescales the MLP output, so removing the dominant pole's own write is partly undone by the norm, while a random direction of the
+  same size is not. Row scored right (L24): `PC24_col` ΔL 3.591e-2 against rand 8.027e-4; its largest token is window 364, target
+  position 2011, base loss 0.000383 → 20.79 after. Row scored wrong (L16): `PC16_col` ΔL 2.503e-2 against rand 5.837e-2; col's largest
+  token window 458, position 1073, base loss 0.00111 → 18.58; rand's window 235, position 477, base 2.75e-5 → 19.21. The PC rows' contexts
+  are not decoded (the job decodes only the raw-example rows; decoding needs the corpus and tokenizer, which are not on the laptop).
+- 2026-11-08T15:10Z The freeze pairs' raw rows (`banks/L2a-01/samples/raw_examples.jsonl`). Scored right for H_age (the early edit costs
+  more): P008, layer 22, L22N7990− (T_9) against L22N10231+ (T_12), c 0.9841: ΔL_col early +1.927e-6, late −3.319e-7 (D_col +2.258e-6);
+  rand twins +3.022e-7, +2.362e-6. The early edit's largest token: window 735, position 1268, "…you can understand why they’re playing it
+  this way: if Hindley and Car" → "ap", base loss 1.5528 → 1.9883. Scored wrong: P005, layer 1, L01N4337− (T_3) against L01N8975− (T_14),
+  c 0.9625: early +1.580e-7, late +1.431e-6 (D_col −1.272e-6); rand twins +4.587e-7, −1.047e-7. The late edit's largest token: window 750,
+  position 600, "…Duck's Garage is minutes from everything. We are driving distance from" → " you", base 4.6064 → 4.9402. Input as
+  specified (band-3 windows with BOS), output the next-token loss of the model's own forward, the scored quantity that loss's change.
+- 2026-11-08T15:12Z **Freeze 2** (`PYTHONPATH=. python3 -m infra.pg.n6 freeze --bank studies/next/n6/banks/L2a-01 --pairs
+  studies/next/n6/pairs_L2.json --out studies/next/n6/thresholds.json`; sha256 `7dbdd22881089bc29f92a062c68c86cb5e86bcb68ae0d71ef1b6d1b9b59a8c95`):
+  F_eps 3.365e-9, τ_eps 3.365e-8, τ_s 1.5096e-6, q10 of \|ΔL_col\| over the freeze half 2.438e-7. **G_RES PASS** (F_eps 3.365e-9 ≤ bound
+  4.876e-9 = 0.02 × q10). **G_POWER FAILED**: τ_s 1.5096e-6 against the bound 6.363e-7 = 0.5 × median \|D_col\| 1.2726e-6; ratio 1.186
+  (the bar is 0.5). Its registered failing input (the dry run's τ_s at 0.6 × median \|D_col\|) fails and 0.4 passes
+  (`offline_gate/dryrun_L2a.log`). Recount with other code (the analytic sd of the per-window mean, not the bootstrap): median sd
+  1.5027e-6, ratio 1.181. A4's preview projected 0.435: τ_s came out lower than its scaled 1.946e-6, but the median \|D_col\| is 1.27e-6
+  against the 96-window 4.47e-6 the preview held fixed. The four L1 pairs at 1,024 windows: P003 +3.696e-6, P008 +2.258e-6, P025 −6.63e-7,
+  P039 +1.37e-7 (at 96 windows all five L1 pairs read −2.1e-6 to −6.0e-6, each within 2 sd of zero). To pass at this \|D_col\|, τ_s must
+  shrink by 2.37 times, about 5,760 windows (1,024 × 2.373²) if windows were independent (not a proposal; the head's call).
+- 2026-11-08T15:12Z **DISCOVERY numbers** (freeze half, 21 pairs, `thresholds.json` → `discovery`): p_col 0.762 (16 wins, 5 losses at
+  τ_eps), Wilson [0.549, 0.894]; p_rand 0.381 (8 wins), [0.208, 0.591]; R 0.095 (2 of 21 pairs with \|D_col\| > 2 τ_s); median D_col
+  +9.82e-7 nats per token (mean +1.035e-6). Room at 24 test pairs: Wilson at 0.5 [0.314, 0.686]; FLAT reachable; SUPPORTED needs 17 wins.
+  **Prediction for the test half.** Under the registered rule no test label is issued: G-POWER failed, so the verdict on L2a alone
+  writes UNDECIDED_NO_POWER for H_age, H_adj and H_eff and reads no test pair; and because G-PC failed with its failing input passing,
+  every label reads DOES NOT COUNT with UNDECIDED_NO_POWER kept as the realized label (`n6.no_power`). If the test half were read anyway:
+  p_col between 0.55 and 0.80 (13–19 wins of 24), its lower Wilson bound within 0.1 of 0.5, H_age UNDECIDED or SUPPORTED, R below 0.2,
+  p_rand within [0.3, 0.6]. The verdict is not run; it and L2b are the head's call.
