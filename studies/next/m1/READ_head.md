@@ -27,7 +27,7 @@ each block of 8 layers. The corpus has 11.6 % of its tokens in those directories
   every band. M is within the bar of the start in three bands, 0.007 below it in layers 8–15, and above it only in layers
   24–31 by +0.0035, which equals that band's bar. R is below the start in every band.
 - The plain statement: 100B tokens of training with no code or math move the neurons' strongest activations off code and
-  math documents by about one slot in fifty; a mix with 65 % code and math holds them where stage 1 left them; a 40 % mix
+  math documents by 0.6–0.9 of one slot (corrected 2026-11-08 after the abstract check: the earlier text said "about one slot in fifty"; the shift is −0.0113 to −0.0173 of 50 slots); a mix with 65 % code and math moves them by at most 0.35 of a slot (corrected the same day: "holds them where stage 1 left them" was too strong for layers 8–15, −0.0070 against the bar 0.0066); a 40 % mix
   holds them 66 to 76 % of the way (λ = Δ_RG / Δ_MG = 0.70, 0.68, 0.66, 0.76; 0.62 if linear in the share).
 - "Code and math" is mostly code. By directory, C# carries +0.0048 to +0.0056 of the contrast in every band, JavaScript
   +0.0033 to +0.0053, Python +0.0010 to +0.0053 (large only in layers 16–31), SQL +0.0006 to +0.0023. FineMath is

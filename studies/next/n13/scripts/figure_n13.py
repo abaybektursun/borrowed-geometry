@@ -1,11 +1,17 @@
-"""N13 figure (studies/next/07_PICKS/N13_SPEC.md §10.3), rendered from verdict_n13.json only. Laptop only.
+"""N13 figure (studies/next/07_PICKS/N13_SPEC.md §10.3): every plotted value from verdict_n13.json, the rndT m_k labels from the S4 arm
+records. Laptop only.
 
-    python -m studies.next.n13.scripts.figure_n13 --verdict verdict_n13.json --out-dir studies/next/n13/figures [--title "..."]
+    python -m studies.next.n13.scripts.figure_n13 --verdict verdict_n13.json --arm-records studies/next/n13/s4 \
+        --out-dir studies/next/n13/figures [--title "..."] [--footer "..."]
 
 MATH-500 accuracy (%) against k (percent of MLP neurons, log scale), then "all MLP" (mlp) and "attention + norms" (attn) ticks. One line
 per arm type (top, comp, rndE, rndT, dare), each point with its Wilson 95% bar; damaged arms drawn as x; base (B) and rl (L) as
 horizontal lines with shaded Wilson bands, B' and L' thin, H dotted. Palette: the dataviz reference categorical slots 1-5 (validated,
 light surface); every series also has its own marker and a direct label, and the verdict table is the table view.
+Every plotted value comes from verdict_n13.json. The verdict does not carry m_k (the neuron count of each rndT_k set), so the label
+under each rndT point is read from --arm-records: the S4 directory holding <launch>/rndT_<k>/arm_record.json, field
+build.n_neurons_in_set; exactly one record per k (the second draw rndT_k1_d2 does not match). render() without arm_records draws no
+m_k labels (the offline dry run has no arm records).
 Fail-loud: no try/except, no fallback.
 """
 from __future__ import annotations
@@ -20,7 +26,18 @@ SERIES = [("top", "#2a78d6", "o"), ("comp", "#eb6834", "s"), ("rndE", "#1baf7a",
 INK, MUTED, SURFACE = "#0b0b0b", "#52514e", "#fcfcfb"
 
 
-def render(verdict_path, out_dir, title=None, footer=""):
+def rndT_m(arm_records):
+    m = {}
+    for k in KX:
+        paths = sorted(pathlib.Path(arm_records).glob(f"*/rndT_{k}/arm_record.json"))
+        assert len(paths) == 1, f"rndT_{k}: expected one arm_record.json under {arm_records}, found {paths}"
+        R = json.loads(paths[0].read_text())
+        assert R["arm"] == f"rndT_{k}", paths[0]
+        m[k] = R["build"]["n_neurons_in_set"]
+    return m
+
+
+def render(verdict_path, out_dir, title=None, footer="", arm_records=None):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -50,7 +67,12 @@ def render(verdict_path, out_dir, title=None, footer=""):
             ax.vlines(xi, lo, hi, colors=color, linewidths=1.2, linestyles="solid", zorder=3)
             ax.plot([xi], [r["acc"]], marker="x" if r["label"] == "DAMAGED" else marker, ms=8, color=color, mec=SURFACE if r["label"] != "DAMAGED" else color,
                     mew=1.5, ls="none", zorder=4)
-        ax.annotate(name, (x[-1], y[-1]), xytext=(8, {"rndE": -6, "rndT": 6}.get(name, 0)), textcoords="offset points", color=INK, fontsize=8, va="center")
+        ax.annotate(name, (x[-1], y[-1]), xytext=(8, {"top": 10, "rndT": -10}.get(name, 0)), textcoords="offset points", color=INK, fontsize=8, va="center")
+    if arm_records is not None:
+        y_m = min([arms["base"]["wilson"][0]] + [arms[f"{n}_{k}"]["wilson"][0] for n in ("top", "rndE", "rndT") for k in KX])
+        for k, m in rndT_m(arm_records).items():
+            ax.annotate(f"rndT\nm = {m:,}", (KX[k], y_m), xytext=(0, -6), textcoords="offset points", color=INK, fontsize=7, ha="center",
+                        va="top")
     for arm, xv in xs_extra.items():
         r = arms.get(arm, {})
         if r.get("acc") is None:
@@ -89,11 +111,12 @@ def render(verdict_path, out_dir, title=None, footer=""):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--verdict", required=True)
+    ap.add_argument("--arm-records", required=True, help="S4 directory with <launch>/rndT_<k>/arm_record.json (m_k labels only)")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--title", default=None)
     ap.add_argument("--footer", default="")
     a = ap.parse_args()
-    print(render(a.verdict, a.out_dir, a.title, a.footer))
+    print(render(a.verdict, a.out_dir, a.title, a.footer, a.arm_records))
 
 
 if __name__ == "__main__":
