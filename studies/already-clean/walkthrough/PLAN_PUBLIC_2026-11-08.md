@@ -32,7 +32,7 @@ analogies, no metaphors, no invented words. Short sentences. Dates are given onc
 |---|---|
 | gate, check passed/failed as a noun | "the test's own check"; "the study failed its own check and is set aside" |
 | null, null baseline | chance level; the baseline; a random control |
-| DOES NOT COUNT, VOID | "set aside: its own check failed" |
+| DOES NOT COUNT, and the internal label for a cancelled run | "set aside: its own check failed" |
 | pole | a neuron's positive side or negative side (explain once, then "side") |
 | freeze half, test half | the half we used to set the rules; the held-out half |
 | card, lane, executor, head, worker, arm, S3/S4, k_rec, H_local and every hypothesis code, amendment numbers | nothing; describe the thing |
@@ -47,6 +47,34 @@ analogies, no metaphors, no invented words. Short sentences. Dates are given onc
 | birth, carrier, job, group, top contexts | keep; define each once where it first appears |
 
 A script scans the built site for the left column and fails the build on any hit.
+
+## 3a. Fundamentals: the mechanisms, shown exactly
+
+Every chapter rests on a handful of operations. Each gets one mechanism picture, built from real numbers in the banks,
+drawn with the true shapes, and described in the exact terms of the computation. No analogy, no renaming, no
+abstraction. The builder reads the operation from the code that ran (`infra/pg/`, `infra/aws_pg/jobs/`) and from the
+spec's definition, and the caption states it as a formula and as a sentence. Chapters link to these pictures where a
+term first appears; a reader who already knows the operation skips them.
+
+| id | mechanism | what the picture shows, exactly | source of the exact definition |
+|---|---|---|---|
+| M1 | the model and a snapshot | 32 layers; in each, attention then an MLP; a vector of 4,096 numbers per token that every layer reads and adds to. A snapshot is the weights saved at one training step; the sixteen steps and their token counts, from the existing slider | the model config in the repo; `studies/next/README.md` |
+| M2 | a neuron | in one layer's MLP, neuron i owns one row of each input matrix and one column of the output matrix, with the true sizes (4,096 by 11,008). Its activation at a token is the exact SwiGLU expression the model computes; it adds activation times its output column to the shared vector. Hover a token in a real sentence: the activation value, the row and the column light up | `infra/pg/` code that reads activations; the OLMo-3 architecture file |
+| M3 | top contexts | run the model over the fixed corpus; at every token record this neuron's activation; keep the fifty largest with their surrounding text (and separately the fifty most negative). The picture fills the list as documents stream past, with the real texts | the top-contexts job; `studies/already-clean/` |
+| M4 | groups and the judge | the fifty contexts sorted into groups by shared content; what the judge was asked, word for word; the control the judge had to pass | the existing judge page; the already-clean runbook |
+| M5 | a birth | for a group, the earliest snapshot at which its contexts are among the neuron's fifty; the rule exactly, applied on screen to one neuron as the slider moves | the births page; the dating rule in the already-clean runbook |
+| M6 | switching a neuron off | set the activation to zero at every token; run the model over W windows of 2,048 tokens; the difference in loss, in nats per token, averaged. Show one window token by token: the loss before, after, and the difference | `infra/aws_pg/jobs/` N12 and N2V scorers; `07_PICKS/N2V_SPEC.md` §2 |
+| M7 | the gradient prediction | the first-order estimate of that difference: activation times the derivative of the loss with respect to the activation, summed over tokens; the same number computed in 16-bit and in 32-bit on one window, side by side | `N2V_SPEC.md` §2; `n2v/READ_n2v.md` |
+| M8 | copying changed weights | the change is the RL weights minus the original weights, matrix by matrix; a selection picks entries (whole neurons, or random single entries); the original plus the selected change is scored on 500 problems. Show one matrix's change as a heat map with each selection overlaid, and the resulting accuracy | `07_PICKS/N13_SPEC.md` §2; `infra/aws_pg/jobs/` N13 arms |
+| M9 | a scaled random sample | keep each entry with probability q and multiply the kept ones by 1/q; show why the expected value equals the full change, and the sum of squares that grows by 1/q | `N13_SPEC.md`, the DARE arm definition |
+| M10 | equal energy | the sum of squared changes over a selection; two selections with equal sums drawn side by side | `N13_SPEC.md`, the energy-matched arms |
+| M11 | an edit along a direction | add c times a unit vector to a neuron's output column: its own direction, or a random one; the change this makes to the shared vector, measured as the spec defines it; the loss difference over the eval windows | `07_PICKS/N6_SPEC.md` §2; `n6/banks/L2a-01/edits.jsonl` fields |
+| M12 | the checks every study ran | a known number reproduced before anything new is trusted; a positive control that must order correctly; a control that must land at chance; predictions written before the data; a second model re-deriving every number | `studies/next/README.md`; `20_ABSTRACT_CHECK.md` |
+
+**UI and UX rules for every picture.** One stylesheet for the whole site; the same type, colours and spacing on every
+page. Hover shows the exact value; drag moves through snapshots; a toggle switches one condition. Every picture loads
+from its own `data.js`, works without a network, and fits a phone screen. Nothing decorative: every mark is a datum or a
+label. The caption under each picture is one sentence that states what is shown, and a "data" link names the file.
 
 ## 3. The chapters, in time order
 
