@@ -6,12 +6,12 @@ number below names its artifact.
 
 ## Abstract
 
-We asked how training shapes individual MLP neurons in OLMo-3 7B across its released checkpoints, every claim tested against a
-control fixed before the data were read and recounted by an independent reader. (1) The stage-2 data mix moves where a neuron's
+We asked how training shapes individual MLP neurons in OLMo-3 7B across its checkpoints, every claim tested against a control
+fixed before the data were read and recounted independently. (1) The stage-2 data mix moves where a neuron's
 strongest activations land, by subtraction: 100B tokens without code or math took about one top-50 activation slot in fifty off
 code and math documents; a 65 % code-and-math mix held them; a 40 % mix landed 66–76 % of the way between. (2) The eventual
 carrier of a new activation cluster can be named one checkpoint early (top 10 of 22,016 poles in 59 % of held-out births, chance
-0.05 %), but a random group of another pole's future contexts, dated the same way, names its pole more often (76 %); twins matched
+0.05 %), but a random group of another pole's future contexts, dated alike, names its pole more often (76 %); twins matched
 on distinct-token count close the gap. (3) The carrier wins by its own rise, which the dating rule nearly guarantees, and the
 training signal one checkpoint earlier does not single it out, by a gradient instrument that, with the loss in fp32, orders a
 unit's poles as zero ablation does in 65 of 71 units (Spearman 0.960 [0.915, 0.990]). (4) At the birth the carrier's weights are
@@ -19,7 +19,7 @@ not the event: its input rows change less than a dated twin's (−0.43 [−0.82,
 math gain of OLMo-3.1-7B-RL-Zero-Math (MATH-500 92.0 against 57.2) is not carried by its most-changed MLP neurons: the top 0.1–3 %
 transplanted into the base read 57.6–63.8, as do random neurons matched on change energy; a random 0.1 % of MLP entries scaled to
 estimate the whole change reads 85.2, all MLP alone 86.4, attention with norms alone 83.0, and the RL model without its top set
-91.6. The gain is diffuse; the next instrument is a rank test of the change.
+91.6. The gain is diffuse; next, a rank test of the change.
 
 ## Evidence table (one row per load-bearing number)
 
