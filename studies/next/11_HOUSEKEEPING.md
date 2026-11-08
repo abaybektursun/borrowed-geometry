@@ -717,3 +717,70 @@ The four worktrees and branches of the other agent were not entered or changed. 
 
 Left for the head: the three untracked `SPEC.md` files that block the fast-forward of `main`; the local
 branches `depthanchor` and `postcheck` (now safe on origin).
+
+## 2026-11-08 temporary files removed
+
+Done by an Opus worker on the head's list. No tracked file was deleted. No git command that writes was run.
+
+### Step 1. Session scratchpad: 445 entries deleted, 22,228,840 KiB (22.8 GB)
+
+Path: `/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/5fa97882-3e2c-4d6c-9dab-49b9a1604fdb/scratchpad`.
+`du -sk` before: 22,228,844 KiB; after: 4 KiB. Every one of the 445 top-level entries was removed with `rm -rf`.
+The largest, in KiB: `bio2` 4,468,620; `n12` 2,262,624; `n22` 1,512,636; `n12dl` 1,063,896; `m2c` 1,031,092;
+`m2` 958,392; `pub` 844,940; `m1_gate` 696,968; `m1_venv` 633,360; `hk` 560,100; `n13read` 402,264; `s5` 401,940;
+`n13_venv` 241,928. Also `head/`, `m1_rescue/` (the six copies of Step 2 above, byte-identical to committed LFS
+files), `n2vread/` and about 430 smaller files and folders.
+
+Checks before deletion:
+
+- `head/21_REFLECTION.md` and `head/abs6.txt`: `studies/next/21_REFLECTION.md` and `studies/next/20_ABSTRACT.md`
+  exist and are tracked. The committed reflection is a later edit of the draft (one line differs). The abstract
+  contains the text of `abs6.txt`.
+- `pub/already-clean-audit`: `git status --porcelain` empty; local HEAD `2e43474ae1bbfa353e222993cb706283a47bee7b`
+  equals `gh api repos/abaybektursun/already-clean-audit/commits/main`.
+
+Not touched: `pycache_list.txt` (840 bytes, 13:36), which another worker wrote after the deletion. An orphaned
+`tail -F` process (PID 64754, started 2026-11-07 07:31, parent launchd) was following
+`scratchpad/bio2/n1l2/poll/poll.log`; it was not killed.
+
+### Step 2. Python environments: none deleted
+
+No entry of `/Users/abaybektursun/projects/` has `venv` in its name. The only `.pgvenv` in a remaining worktree is
+the symbolic link `interp_research-clean-neurons/.pgvenv -> /Users/abaybektursun/projects/interp_research/.pgvenv`
+(the main worktree, not touched). `interp_research-ghpages` no longer exists.
+
+### Step 3. Local copies of old-program results: 9,062 files deleted, 3,843,683,051 bytes (3.84 GB)
+
+S3 calls: six `list-objects-v2` listings of bucket `pg-lineage-769063704696`, none failed. The object counts equal
+those of the Step 6 table above (22,342; 5,508; 1,790; 445; 1,001; 3,506). Local paths were mapped to keys by the
+Step 6 rules. `q14_smoke_a1` and `e3/failing_input_*` were not mapped.
+
+A file counted as verified only if the S3 object at its key has the same size and its ETag equals the local MD5
+(single-part ETag) or equals the multipart ETag recomputed locally with 8 MiB parts. All 64 multipart objects
+matched that way, so no file was deleted on size alone. Negative control: the 38 `q14_smoke_a1` sample files
+against the same-named objects of the second smoke attempt (`cells/q14_smoke/`): 0 of 38 equal in size, 0 equal
+in MD5. Three MD5 values were checked against `md5 -q`: equal.
+
+Tracked files were excluded with a fresh `git ls-files` of the five directories (22,902 paths). None of the deleted
+files was tracked, and all 22,902 tracked paths still exist. 136 directories became empty and were removed; none
+was empty before. The 12 tracked symbolic links in `studies/reproductions/instruments_e2/results/bank/` still
+resolve. `du -sk` of the five directories: 4,556,244 KiB before, 784,764 KiB after.
+
+| Directory | Ignored files before | Deleted (MD5 / multipart ETag) | Bytes deleted | Kept |
+|---|---|---|---|---|
+| `studies/reuse/results/` | 6,743 | 6,736 (6,723 / 13) | 2,199,173,100 | 7 |
+| `studies/instruments/results/` | 1,452 | 1,442 (1,402 / 40) | 855,749,572 | 10 |
+| `studies/realizednull/results/` | 876 | 846 (846 / 0) | 486,895,509 | 30 |
+| `studies/reproductions/instruments_e2/` | 34 | 34 (25 / 9) | 196,218,589 | 0 |
+| `studies/mechanics/results/` | 4 | 4 (2 / 2) | 105,646,281 | 0 |
+| total | 9,109 | 9,062 | 3,843,683,051 | 47 |
+
+Kept (47 files, still git-ignored on disk):
+
+- `studies/reuse/results/` (7, 5,308 bytes): no S3 object at the mapped key. `amend2/1/watch.log`,
+  `amend2/judge/collect.log`, `amend2/judge_v2/collect.log`, `phase0/coherence/collect.log`,
+  `phase0/relatedness/collect.log`, `sniper/2/launch.json`, `sniper/2/run.json`.
+- `studies/instruments/results/` (10, 77,665 bytes): local verdict outputs with no S3 copy.
+  `e3/failing_input_{ac,ceiling,known,samples,sanity}/{GRID_e3.md,verdict_e3.json}`.
+- `studies/realizednull/results/` (30, 17,408,285 bytes): `q14_smoke_a1/samples/smoke/*.json`, the only copies. S3
+  `cells/q14_smoke/` holds the second attempt.
