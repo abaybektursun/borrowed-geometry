@@ -11,6 +11,13 @@ first; the rest of the file is the record it points into.
 
 **Update by the twelfth N13 executor (started 18:35Z), latest first.** The commands below are in use unchanged; the tools in `$SP`
 survived the restart (sha256 equal to the repo copies).
+- 11:10Z (2026-11-08). **S5 done except the independent read.** Figures `studies/next/n13/figures/fig_n13.{png,pdf}`; samples
+  coverage `studies/next/n13/results/SAMPLES_COVERAGE.md` (42 present, 0 pending); `studies/next/n13/CLAIMS.md` (N13-C1 to C13);
+  `studies/next/n13/REGISTRY.md`; §11 of `N13_SPEC.md` filled from the verdict file only (`s5/grid11.py`); operations note with the N13
+  total (102.555 GPU-h). The verdict goes to `results/next_n13/s5-01/verdict_n13.json` after this commit. **Next (the head):** the
+  independent reader, in a worktree made from tag `n13-s4-complete`, downloads `results/next_n13/s5-01/banks/`, checks it against
+  `results/next_n13/s5-01/manifest_sha256.json` (sha256 `56c87b3c06c4…`), runs `recount_n13.py` (must print `RECOUNT_OK`), commits,
+  then opens the verdict and writes `READ_n13.md`. Then the result document. No merge by the executor.
 - 10:51Z (2026-11-08). **Verdict run once: COMPLETE** (`studies/next/n13/verdict_n13.json`, sha256 `cae55c04ebf8…`). Banks tag
   `n13-s4-complete` (`2d81963d9`). S5 tree uploaded to `results/next_n13/s5-01/banks/` (165 files); manifest
   `results/next_n13/s5-01/manifest_sha256.json`, **sha256 `56c87b3c06c47dff17302f352d0436063add2f5398c57a4abb58f781bed790de`** (copy in

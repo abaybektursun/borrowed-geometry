@@ -1096,27 +1096,57 @@ GSM8K and the weight statistics go in tables, not in a second chart.
 
 ## 11. Prediction grid and results template (filled at unblinding, whatever the result)
 
+Filled 2026-11-08 by the twelfth N13 executor from `studies/next/n13/verdict_n13.json` only (sha256 `cae55c04ebf8…`; verdict COMPLETE, run once at 10:51Z on the S5 tree whose manifest sha256 is `56c87b3c06c4…`). Generator: `studies/next/n13/s5/grid11.py`. Values not in the verdict file are marked so. c_k and m_k are in each arm's `build.json` (`studies/next/n13/s4/<launch>/<arm>/arm_record.json`), not in the verdict file. Differences are percentage points of accuracy (first arm minus second).
+
 | item | prediction or rule | observed | verdict |
 |---|---|---|---|
-| G-INIT | `main` is the init (pair 1: hash check against `39ff1a89…` and the share comparison) | | |
-| G-KNOWN | base Minerva MATH (`minerva_math::olmes:n4:v2`, `primary_score`) within 1.6 points of 40.0 | | |
-| S-BAND (pair 1) | L' within [81.5, 96.7] (prior: L 80 to 92) | | |
-| G-GATE | G ≥ 5√2σ (prior: G 15 to 35 points) | | |
-| G-ID | \|L − L'\| ≤ 3√2σ | | |
-| unchanged share of MLP entries | prior 0.4 to 0.9 | | |
-| H_artifact | J_floor, J_round at 1% | | |
-| k_rec | | | |
-| H_local | §1.3 | | |
-| H_diffuse | §1.3 | | |
-| H_attention | §1.3 | | |
-| necessity at k_rec | | | |
-| GSM8K at 1% | | | |
+| G-INIT | `main` is the init (pair 1: hash check against `39ff1a89…` and the share comparison) | pass; share difference 0.557; failing input failed | PASS |
+| G-KNOWN | base Minerva MATH (`minerva_math::olmes:n4:v2`, `primary_score`) within 1.6 points of 40.0 | 39.96 (failing input 1.12 failed) | PASS |
+| S-BAND (pair 1) | L' within [81.5, 96.7] (prior: L 80 to 92) | L' 91.2; L 92.0 | PASS |
+| G-GATE | G ≥ 5√2σ (prior: G 15 to 35 points) | G 34.8 ≥ 13.60 (σ 1.924) | PASS |
+| G-ID | \|L − L'\| ≤ 3√2σ | 0.8 ≤ 8.16; B − B' 1.8 | PASS |
+| unchanged share of MLP entries | prior 0.4 to 0.9 | not in `verdict_n13.json` (R1 `weight_stats.json`); not filled here | — |
+| H_artifact | J_floor, J_round at 1% | J_floor 0.642, J_round 0.534; PC-ART rule(P+) SUPPORTED, rule(P−) REFUTED | INDETERMINATE |
+| k_rec |  | NONE: no top_k labeled REC or ABOVE | NONE |
+| H_local | §1.3 | k_rec NONE | REFUTED (k_rec NONE) |
+| H_diffuse | §1.3 | dare_k REC at every k; top − dare -27.6, -25.4, -24.0, -22.4 (k 0.1, 0.3, 1, 3) | SUPPORTED (smallest k k0.1) |
+| H_attention | §1.3 | mlp 86.4 REC, attn 83.0 REC | REFUTED (BOTH) |
+| necessity at k_rec |  | k_rec NONE; at all four k: k0.1 NOT NECESSARY, k0.3 NOT NECESSARY, k1 NOT NECESSARY, k3 NOT NECESSARY | NOT NECESSARY (all k) |
+| GSM8K at 1% |  | G-GATE-GSM 28.7, pass; top_k1 − dare_k1: -23.7 [-26.5, -21.1] REPLICATES; top_k1 − rndE_k1: +2.1 [+0.2, +3.9] REPLICATES; top_k1 − rndT_k1: +1.9 [+0.1, +3.6] REPLICATES | REPLICATES (3 of 3) |
 
 | arm | acc (%) | Wilson 95% | label | cap-hit share | `answer_line` share | mean tokens |
 |---|---|---|---|---|---|---|
-| base-A, rl-A, zero-B, id-B | | | | | | |
-| top_k, comp_k, rndE_k (c_k), rndT_k (m_k), dare_k × 4 k | | | | | | |
-| mlp, attn, rnd0_1%, top_1%_B, second draws, topF_1% | | | | | | |
+| base | 57.2 | [52.8, 61.5] | - | 0.14 | 0.44 | 3350 |
+| rl | 92.0 | [89.3, 94.1] | - | 0.03 | 0.00 | 4499 |
+| zero | 55.4 | [51.0, 59.7] | - | 0.13 | 0.39 | 3280 |
+| id | 91.2 | [88.4, 93.4] | - | 0.03 | 0.00 | 4333 |
+| top_k0.1 | 57.6 | [53.2, 61.9] | NONE | 0.15 | 0.43 | 3545 |
+| top_k0.3 | 61.4 | [57.1, 65.6] | NONE | 0.13 | 0.45 | 3347 |
+| top_k1 | 61.8 | [57.5, 66.0] | NONE | 0.16 | 0.43 | 3715 |
+| top_k3 | 63.8 | [59.5, 67.9] | NONE | 0.17 | 0.44 | 4004 |
+| comp_k0.1 | 90.4 | [87.5, 92.7] | REC | 0.06 | 0.00 | 4671 |
+| comp_k0.3 | 90.8 | [87.9, 93.0] | REC | 0.05 | 0.00 | 4570 |
+| comp_k1 | 91.6 | [88.8, 93.7] | REC | 0.05 | 0.00 | 4523 |
+| comp_k3 | 90.6 | [87.7, 92.9] | REC | 0.05 | 0.00 | 4499 |
+| rndE_k0.1 | 58.8 | [54.4, 63.0] | NONE | 0.12 | 0.46 | 3148 |
+| rndE_k0.3 | 59.8 | [55.4, 64.0] | NONE | 0.13 | 0.46 | 3287 |
+| rndE_k1 | 59.2 | [54.8, 63.4] | NONE | 0.13 | 0.42 | 3324 |
+| rndE_k3 | 63.8 | [59.5, 67.9] | NONE | 0.13 | 0.43 | 3363 |
+| rndT_k0.1 | 59.4 | [55.0, 63.6] | NONE | 0.12 | 0.46 | 3133 |
+| rndT_k0.3 | 58.0 | [53.6, 62.2] | NONE | 0.14 | 0.43 | 3366 |
+| rndT_k1 | 60.0 | [55.6, 64.2] | NONE | 0.14 | 0.45 | 3438 |
+| rndT_k3 | 62.8 | [58.5, 66.9] | NONE | 0.13 | 0.45 | 3346 |
+| dare_k0.1 | 85.2 | [81.8, 88.0] | REC | 0.10 | 0.02 | 4607 |
+| dare_k0.3 | 86.8 | [83.6, 89.5] | REC | 0.10 | 0.02 | 4569 |
+| dare_k1 | 85.8 | [82.5, 88.6] | REC | 0.10 | 0.01 | 4667 |
+| dare_k3 | 86.2 | [82.9, 88.9] | REC | 0.09 | 0.01 | 4456 |
+| mlp | 86.4 | [83.1, 89.1] | REC | 0.08 | 0.01 | 4469 |
+| attn | 83.0 | [79.5, 86.0] | REC | 0.12 | 0.04 | 4428 |
+| rnd0_k1 | 59.6 | [55.2, 63.8] | NONE | 0.15 | 0.43 | 3482 |
+| top_k1_B | 60.0 | [55.6, 64.2] | NONE | 0.15 | 0.41 | 3653 |
+| rndT_k1_d2 | 59.6 | [55.2, 63.8] | NONE | 0.14 | 0.44 | 3399 |
+| dare_k1_d2 | 87.8 | [84.6, 90.4] | REC | 0.09 | 0.01 | 4478 |
+| topF_k1 | 64.0 | [59.7, 68.1] | NONE | 0.13 | 0.44 | 3435 |
 
 ---
 

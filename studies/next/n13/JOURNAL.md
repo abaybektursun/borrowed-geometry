@@ -331,3 +331,8 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   comparisons, none indeterminate. **H_local REFUTED (k_rec NONE); H_diffuse SUPPORTED (smallest k 0.1 %); H_attention REFUTED (BOTH);
   H_artifact INDETERMINATE; necessity NOT NECESSARY at all four k; GSM8K at 1 % REPLICATES for top against dare, rndE and rndT.**
   `studies/next/n13/verdict_n13.json` sha256 `cae55c04ebf8db2e7e08817b5f604bc9324a7061cf755d703de12ef041250831`.
+- 2026-11-08 11:10Z. S5 records: `figure_n13.py` → `studies/next/n13/figures/fig_n13.png` and `.pdf` (from the verdict only; title
+  "Top 0.1-3 % MLP neurons recover little of the MATH-500 gain; DARE on as many entries recovers most"); `samples_coverage.py` → 42
+  present, 0 pending; `CLAIMS.md` (N13-C1 to C13, VERDICT lines pending the recount; two open items for the reader: DARE's 1/q scale is
+  not energy-matched, and same-seed answers are often token-identical across arms); `REGISTRY.md`; §11 of the spec filled from the
+  verdict file only. Open: upload of the verdict to `s5-01/`; the independent recount and `READ_n13.md`; the result document.
