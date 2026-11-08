@@ -14,13 +14,14 @@ AWS=(aws --profile fuelos --region us-east-1)
 S3_CODE="s3://pg-lineage-769063704696/code/shackleton"
 ITYPE="${ITYPE:-g6e.2xlarge}"      # L40S 48GB — the house GPU class
 DISK_GB="${DISK_GB:-200}"
+# gp3 at 1,000 MB/s: at the 125 MB/s default the 42 GB n13 image took about 20 min to pull and unpack before T2 could start
 BASE="${BASE:-pytorch/pytorch:2.11.0-cuda12.8-cudnn9-runtime}"   # our images' real base
 TIER="${TIER:-3}"
 
 SHA=$(git -C "$ROOT" rev-parse --short HEAD)
 DIRTY=$(git -C "$ROOT" status --porcelain -- infra | head -1)
 [ -z "$DIRTY" ] || { echo "BLOCKED: infra/ has uncommitted changes — preflight stamps a SHA, so commit first"; exit 3; }
-git -C "$ROOT" archive --format=tar.gz HEAD infra > "/tmp/repo_${SHA}.tar.gz"
+git -C "$ROOT" archive --format=tar.gz HEAD infra ${CODE_PATHS:-} > "/tmp/repo_${SHA}.tar.gz"
 "${AWS[@]}" s3 cp "/tmp/repo_${SHA}.tar.gz" "$S3_CODE/repo_${SHA}.tar.gz" >/dev/null
 
 AKID=$(aws configure get aws_access_key_id --profile fuelos)
@@ -65,7 +66,19 @@ chmod +x /tmp/gpuvenv/bin/python3
 mkdir -p /pf && cd /pf
 aws s3 cp "$S3_CODE/repo_${SHA}.tar.gz" repo.tar.gz && tar xzf repo.tar.gz
 cd infra/vast
+# the real image may be one of ours (N13: shackleton:n13-v1 in ECR): log in before preflight pulls BASE
+aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 769063704696.dkr.ecr.us-east-1.amazonaws.com
 PF_SHA=$SHA BASE="$BASE" TIER=$TIER bash preflight.sh && STATUS=pass || STATUS=fail
+# N13 (N13_GATE_S3 set, BASE = the n13 image): the image gate (infra/vast/n13_gate.sh) on THIS commit's code, mounted over the
+# image's code layer: the venv's freeze against the AWS freeze, Python.h, the baked revisions, the N13 offline gate.
+if [ -n "${N13_GATE_S3:-}" ] && [ "\$STATUS" = pass ]; then
+  mkdir -p /gate_in && aws s3 sync "${N13_GATE_S3:-}" /gate_in --only-show-errors
+  cp /pf/${N13_FREEZE:-} /gate_in/expected_freeze.txt
+  docker run --rm -v /pf:/code -v /gate_in:/gate_in:ro -e CODE=/code -e N13_MODELS="${N13_MODELS:-}" --entrypoint bash "$BASE" \
+    /code/infra/vast/n13_gate.sh > /var/log/n13_gate.log 2>&1 || STATUS=fail
+  grep -q '^N13_IMAGE_GATE_OK' /var/log/n13_gate.log || STATUS=fail
+  aws s3 cp /var/log/n13_gate.log "$S3_CODE/preflight_logs/${SHA}_n13_gate.log"
+fi
 if [ "\$STATUS" = pass ]; then aws s3 cp .preflight_pass "$S3_CODE/preflight_logs/${SHA}.pass"; fi
 aws s3 cp /var/log/amundsen_preflight.log "$S3_CODE/preflight_logs/${SHA}_\$STATUS.log"
 shutdown -h now
@@ -80,7 +93,7 @@ for T in $ITYPE ${FALLBACK_TYPES:-g6.2xlarge g5.2xlarge g4dn.2xlarge}; do
   IID=$("${AWS[@]}" ec2 run-instances \
     --image-id "$AMI" --instance-type "$T" \
     --instance-initiated-shutdown-behavior terminate \
-    --block-device-mappings "[{\"DeviceName\":\"/dev/sda1\",\"Ebs\":{\"VolumeSize\":$DISK_GB,\"VolumeType\":\"gp3\",\"DeleteOnTermination\":true}}]" \
+    --block-device-mappings "[{\"DeviceName\":\"/dev/sda1\",\"Ebs\":{\"VolumeSize\":$DISK_GB,\"VolumeType\":\"gp3\",\"Throughput\":1000,\"Iops\":6000,\"DeleteOnTermination\":true}}]" \
     --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=amundsen-preflight-$SHA}]" \
     --user-data "$UD" --query 'Instances[0].InstanceId' --output text 2>/dev/null) && \
     { ITYPE="$T"; break; } || { echo "[preflight] $T unavailable, trying the next type"; IID=""; }

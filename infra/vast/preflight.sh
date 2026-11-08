@@ -98,6 +98,7 @@ for m in ["infra.vast.run_cells", "infra.vast.cells.smoke_stats",
           "infra.vast.cells.v2b_continuation", "infra.vast.cells.v1_ablation",
           "infra.vast.cells.v3_batchdial", "infra.vast.cells.v4_substrate",
           "infra.vast.cells.softread", "infra.vast.cells.desink_evals",
+          "infra.vast.cells.n13_pipeline", "infra.aws_pg.jobs.pipeline",
           "infra.vast.analysis_amundsen",
           "infra.aws_pg.jobs.mercator_mq2", "infra.pg.mercator_core",
           "infra.pg.mercator_gauge", "infra.pg.darwin_train"]:

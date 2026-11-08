@@ -37,8 +37,12 @@ AWS = ["aws", "--profile", "fuelos", "--region", "us-east-1"]
 # image pull is unbilled, so geography costs wall clock, not dollars —
 # and dropping it halves $/hr (measured 2026-08-16: A6000 $0.47 vs US $1.12)
 BASE_QUERY = ("verified=true rentable=true reliability>0.98 "
-              "inet_down>=200 inet_down_cost<=0.0001 inet_up_cost<=0.0001 "
+              "inet_down>=200 inet_down_cost<={c} inet_up_cost<={c} "
               "storage_cost<=0.30")
+# A manifest may raise the bandwidth cap ($/GB) when its one GPU model has no free-bandwidth host: N13 is pinned to the L40S
+# (R0 ran on one), and on 2026-11-05 every L40S host charged $0.00065 to $0.0091 per GB. The pull bytes are then billed, so
+# its estimated_download_gb is the image size and plan ranks by the estimate.
+INET_COST_FREE = 0.0001
 
 
 def vast(*args, raw=True):
@@ -76,7 +80,7 @@ def wedged_machines():
 
 
 def search_offers(man, bid=False, exclude_machines=()):
-    q = f"{BASE_QUERY} {man['gpu_query']} disk_space>={man['disk']}"
+    q = f"{BASE_QUERY.format(c=man.get('inet_cost_max', INET_COST_FREE))} {man['gpu_query']} disk_space>={man['disk']}"
     if man.get("weights_mode") in ("download", "s3"):
         # weights ride BILLED time on both paths — only fast pipes make the trade win. "s3" is held
         # to the SAME bar as "download": our cache is fast, but the host's pipe is what we pay for,

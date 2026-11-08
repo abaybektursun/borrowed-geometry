@@ -25,6 +25,29 @@
       }
     },
     {
+      "Sid": "N13ObjectsOnly",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject",
+        "s3:AbortMultipartUpload"
+      ],
+      "Resource": "arn:aws:s3:::pg-lineage-769063704696/results/next_n13/*"
+    },
+    {
+      "Sid": "ListN13PrefixOnly",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::pg-lineage-769063704696",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "results/next_n13/*"
+          ]
+        }
+      }
+    },
+    {
       "Sid": "WeightsCacheReadOnly",
       "Effect": "Allow",
       "Action": "s3:GetObject",

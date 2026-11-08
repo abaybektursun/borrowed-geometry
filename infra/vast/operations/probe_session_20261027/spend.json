@@ -799,5 +799,27 @@
       }
     },
     "unbilled_loading_hours": 0.231
+  },
+  {
+    "rental": "n13_s2smoke-02v",
+    "session": "N13",
+    "instance_id": 59356681,
+    "offer_id": "57837726",
+    "machine_id": 54285,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:n13-v1",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-11-06T02:50:52Z",
+    "status": "killed_operator",
+    "realized_usd": 0.007,
+    "billing": {
+      "storage": {
+        "usd": 0.007,
+        "hours": 0.174
+      }
+    },
+    "unbilled_loading_hours": 0.174,
+    "closed_utc": "2026-11-06T03:00:54Z",
+    "note": "destroyed by controller.py kill while still loading (image pull, never running), on the head's stop order: N13 stays on AWS L40S. Vast credit 25.168172 (01:18Z) -> 25.161417 (03:01Z) = $0.0068 (storage while loading)."
   }
 ]
