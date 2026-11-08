@@ -4,10 +4,11 @@ carries, and how the score was taken.
 Reads only banked files in this repository (no network, no GPU) and writes data.js next to this file as
 window.M11_DATA = {...}. Prints `path sha256` for every input.
 
-Gap, stated in the data: the per-unit change sizes s_n of all 352,256 units (ranking.npz) are not in the repository; they
-stay on S3 (results/next_n13/s3gate-01/out/r1_rank/ranking.npz, 11,273,184 bytes, sha256 324229425ba6..., recorded in
-studies/next/n13/s3/s3gate-03/r1_rank/reproduce_s3gate01.json). The banked files hold the unit sets, per-set energies and
-per-layer energies; the sorted per-unit curve cannot be drawn from them.
+The per-unit change sizes s_n of all 352,256 units (ranking.npz, 11,273,184 bytes) stay on S3; the head fetched that file
+once and reduced it to studies/already-clean/walkthrough/sources/n13_ranking_quantiles.json (a 399-point sorted curve, the
+four most-changed sets' energies, 32 per-layer rows; provenance in sources/SOURCES.md). This script reads that derived
+file for the sorted curve and checks its total energy against sets.json's to the last digit. Added by the head 2026-11-08
+after the data worker's report named the gap.
 
     python3 extract.py
 """
@@ -178,11 +179,15 @@ def main():
                            "first_problem_seed": se["seed"]},
         "noise_of_one_reading": {"sigma_points": th["sigma"], "difference_must_exceed_points": th["delta"],
                                  "gain_points": th["G"], "gain_required_above": th["G-GATE"]["bound"]},
-        "missing": {"what": "per-unit change size s_n (and s'_n) for all 352,256 units, needed for the sorted per-unit curve",
-                    "where": "S3 only: results/next_n13/s3gate-01/out/r1_rank/ranking.npz",
-                    "bytes": rep["kept_on_S3"]["out/r1_rank/ranking.npz"][0],
-                    "sha256": rep["kept_on_S3"]["out/r1_rank/ranking.npz"][1]},
+        "sorted_curve": None, "top_sets_from_curve": None, "per_layer_from_curve": None,
     }
+    q = json.loads(src("studies/already-clean/walkthrough/sources/n13_ranking_quantiles.json").read_text())
+    assert q["meta"]["sha256"] == rep["kept_on_S3"]["out/r1_rank/ranking.npz"][1], "derived file is not from the banked ranking.npz"
+    assert q["meta"]["bytes"] == rep["kept_on_S3"]["out/r1_rank/ranking.npz"][0]
+    assert q["whole_mlp_change_energy"] == data["whole_mlp_change_energy"], (q["whole_mlp_change_energy"], data["whole_mlp_change_energy"])
+    data["sorted_curve"] = q["sorted_curve"]
+    data["top_sets_from_curve"] = q["top_sets"]
+    data["per_layer_from_curve"] = q["per_layer"]
     assert se["max_tokens"] == C == 16384 and se["temperature"] == 0.6 and se["top_p"] == 0.95 and th["n"] == 500
 
     for num, key in [("352,256", "units_total"), ("1,000.73", "sizes[0].scaled_sample.scale"),
@@ -206,9 +211,11 @@ def main():
                           "random_equal_energy_own_change_1pct_second_draw; topF -> most_changed_1pct_above_rounding; E_top -> "
                           "most_changed.energy; E_tail -> rest_energy; dare_q -> keep_probability; rndE c -> scale_planned; "
                           "rndT m -> random_equal_energy_own_change.units; k0.1/k0.3/k1/k3 -> 0_1pct/0_3pct/1pct/3pct (0.1, 0.3, 1, 3 % of units).",
-        "missing": "The plan's sorted per-unit curve needs s_n for every unit; sets.json and weight_stats.json bank only unit sets "
-                   "and summed energies. The per-unit array is ranking.npz on S3 (path, size and sha256 from "
-                   "reproduce_s3gate01.json kept_on_S3). Nothing in this file is interpolated from it.",
+        "sorted_curve": "399 points [rank, s_n] of all 352,256 units sorted by s_n descending (ranks 1-100 every rank, then "
+                        "geometric), from sources/n13_ranking_quantiles.json, which the head derived once from the S3 ranking.npz "
+                        "(its sha256 is checked against reproduce_s3gate01.json). top_sets_from_curve: the four most-changed sets' "
+                        "energy, energy share and smallest s_n; per_layer_from_curve: median, 99th percentile and largest s_n and "
+                        "the energy per layer. Values between the 399 ranks are not in the file; draw the points, not a fit.",
         "whole_mlp_change_energy": "Sum over all 352,256 units of s_n^2, s_n = sqrt(|change of gate row|^2 + |change of up row|^2 "
                                    "+ |change of down column|^2), change = mathematics model minus base in 32-bit, sums in "
                                    "64-bit (sets.json E_total).",
