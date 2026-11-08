@@ -333,7 +333,7 @@ appears anywhere in `20_ABSTRACT.md`.
 | D20 | next step: "the 1 % sample reads 89.8 of 92.3 on GSM8K" | `n13/read_n13/checks_read.json` i_gsm8k.dare_k1, rl | 89.765, 92.343 | EQUAL |
 | D21 | next step: "r = 16, 64, 256, design values" | none needed; r = 64 in `n13/READ_head.md` | labelled as design values | EQUAL |
 | D22 | next step: "the rank-r builds (one SVD per matrix) are not costed" | no SVD build in N13's arms | as written | EQUAL |
-| D23 | `m1/READ_head.md`: "by 0.6–0.9 of one slot … the shift is −0.0113 to −0.0173 of 50 slots" | `verdict_m1.json` shift_from_start.G; the file defines the measure per neuron pole (line 11) | 0.56–0.87 of a pole's slot | EQUAL |
+| D23 | `m1/READ_head.md`: "by 0.6–0.9 of one slot … the shift is −0.0113 to −0.0173 of 50 slots" | `verdict_m1.json` shift_from_start.G; the file defines the measure per neuron pole (line 12) | 0.56–0.87 of a pole's slot | EQUAL |
 | D24 | `m1/READ_head.md`: "moves them by at most 0.35 of a slot … −0.0070 against the bar 0.0066" | shift_from_start.M[1]; bar[1] | 0.352 slots; −0.00704 against 0.00656 | ROUNDED fairly |
 | D25 | `n13/READ_head.md`: "the 1 % sample reads 89.8 against 92.3 on GSM8K" | `read_n13/checks_read.json` i_gsm8k | 89.765, 92.343 | EQUAL |
 
