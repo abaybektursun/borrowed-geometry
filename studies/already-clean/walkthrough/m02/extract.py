@@ -89,8 +89,8 @@ def main():
         r = next(r for r in rows if r["pole"] == UNIT + s)
         sides.append({
             "side": "positive" if s == "+" else "negative", "id": r["pole"], "layer": int(UNIT[1:3]),
-            "unit": int(UNIT.split("N")[1]), "max_abs_activation": r["max_abs"], "q99": r["q99"], "q999": r["q999"],
-            "q9999": r["q9999"], "density": r["density"],
+            "unit": int(UNIT.split("N")[1]), "max_abs_activation": r["max_abs"], "percentile_99": r["q99"], "percentile_99_9": r["q999"],
+            "percentile_99_99": r["q9999"], "density": r["density"],
             "sign_pattern_counts": dict(zip(["g>=0,u>=0", "g>=0,u<0", "g<0,u>=0", "g<0,u<0"], r["sign_counts"])),
             "contexts": [{"rank": e["rank"], "corpus_token": e["tok"], "document": e["doc"], "position_in_document": e["pos"],
                           "before": e["before"], "token": e["token"], "after": e["after"],
@@ -118,7 +118,7 @@ def main():
         "unit_shown": "Both sides of unit 9,794 in layer 10 (internal id L10N9794+/-), each with its fifty strongest contexts at "
                       "this snapshot in rank order; before/token/after are the banked decoded strings verbatim (64 tokens before, "
                       "16 after, as harvested); g and u are the 16-bit gate and up outputs; a is the banked 32-bit activation.",
-        "q999": "The side's own 99.9th percentile of |a| over the corpus at this snapshot (q99, q9999 likewise); density is the "
+        "percentile_99_9": "The side's own 99.9th percentile of |a| over the corpus at this snapshot (internal q999; percentile_99 and percentile_99_99 likewise, internal q99 and q9999); density is the "
                 "count of tokens with |a| at or above 0.01 x max |a| (bin resolution), from the harvest manifest's density_rule.",
         "sign_pattern_counts": "Of the side's fifty, how many have each sign pattern of (g, u) (banked sign_counts, ordered "
                                "g>=0&u>=0, g>=0&u<0, g<0&u>=0, g<0&u<0); g<0 and u<0 is the region excluded from groups.",

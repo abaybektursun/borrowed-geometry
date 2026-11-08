@@ -103,7 +103,7 @@ def main():
         "threshold_by_snapshot": ex["q999_by_t"], "present_by_snapshot": present,
         "birth_snapshot": compare("birth", b, ex["birth_banked"], f"{EXAMPLES} {EXAMPLE}.birth_banked", 0),
         "birth_by_raw_ratio_reading": int(row["birth_raw"]),
-        "birth_in_passing_list": rec["k"], "p_late": rec["p_late"], "half": "rule_setting" if rec["half"] == "freeze" else "held_out",
+        "birth_in_passing_list": rec["k"], "share_random_born_same_or_later": rec["p_late"], "half": "rule_setting" if rec["half"] == "freeze" else "held_out",
         "other_groups_of_side": ex["other_clusters_of_pole"],
         "late_by_both_readings": bool(b > min(others) and int(row["birth_raw"]) > min(others)),
     }
@@ -143,6 +143,7 @@ def main():
                    "than chance; internal id L10N9794+ cluster 3). Positions are fixed at the end of training; "
                    "activation_own_direction_by_snapshot[t][j] = max(sign x a, 0) at position j and snapshot t, in raw activation units.",
         "threshold_by_snapshot": "The side's own 99.9th percentile of its own-direction activation at each snapshot (internal q999).",
+        "share_random_born_same_or_later": "Share of 2,000 random groups of the same size from the same side born at the same snapshot or later (internal p_late, births.json); the birth passes at 0.05 or below.",
         "present_by_snapshot": "Recomputed here: present when the median is above 0 and at least the threshold; asserted equal to "
                                "the banked present_pct.",
         "birth_snapshot": "Recomputed here with the rule (first snapshot present at t and at t+1), against the banked birth.",

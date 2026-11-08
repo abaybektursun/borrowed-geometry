@@ -108,31 +108,32 @@ def main():
             "groups_of_side": [{"group": o["c"], "size": o["size"], "main": o["is_main"], "birth_snapshot": o["birth"]}
                                for o in v["other_clusters_of_pole"]],
             "random_group_births_fresh_draw": {int(k): n for k, n in v["ref_hist_fresh_draw"].items()},
-            "p_late_fresh_draw": v["p_late_fresh"], "p_late": float(r["p_late"]),
+            "share_random_born_same_or_later_fresh_draw": v["p_late_fresh"], "share_random_born_same_or_later": float(r["p_late"]),
             "random_group_median_birth": float(r["ref_median"]), "passes": float(r["p_late"]) <= alpha})
     data = {
         "rule": {"random_groups_per_group": ch["reps"], "threshold": alpha, "seed": ch["seed"],
                  "sides_with_two_or_more_groups": ch["n_poles"]},
         "counts": counts, "split": split, "examples": examples,
-        "all_groups": {"p_late": p_late, "birth_snapshot": [int(r["real"]) for r in rows],
+        "all_groups": {"share_random_born_same_or_later": p_late, "birth_snapshot": [int(r["real"]) for r in rows],
                        "size": [int(r["size"]) for r in rows], "main": [r["is_main"] == "True" for r in rows]},
         "passing_births": [{"birth": b["id"], "layer": b["layer"], "unit": b["neuron"], "group_name": b["name"],
-                            "size": b["size"], "birth_snapshot": b["k"], "p_late": b["p_late"],
+                            "size": b["size"], "birth_snapshot": b["k"], "share_random_born_same_or_later": b["p_late"],
                             "half": "rule_setting" if b["half"] == "freeze" else "held_out"} for b in births],
         "not_banked": "The individual random groups (which of the fifty each holds) are not in the repository (the verifier's "
                       "random_groups.npz was moved to the laptop bank, studies/next/06b_verify_births/out/LARGE_FILES_MOVED.md); "
-                      "only their birth histograms (two examples) and per-group p_late are banked.",
+                      "only their birth histograms (two examples) and each group's share are banked.",
     }
     notes = {
         "rule": "For every group of a side with two or more groups, 2,000 random groups of the same size drawn from the side's "
                 "own fifty (echo excluded; the side's top context keeps the main group's label, internal reference R1t) are "
-                "dated by the same rule; p_late = share born at the same snapshot or later (never born counts as latest).",
-        "counts": "passing = groups with p_late <= 0.05, recomputed from 05_per_cluster_R1t.csv; expected_at_chance = the sum over "
+                "dated by the same rule; share_random_born_same_or_later (internal p_late) = the share of them born at the "
+                "same snapshot or later (never born counts as latest).",
+        "counts": "passing = groups with share_random_born_same_or_later <= 0.05, recomputed from 05_per_cluster_R1t.csv; expected_at_chance = the sum over "
                   "groups of each group's chance probability of passing (column exp_late), recomputed; banked values from "
                   "births.json and 05_chance.json.",
         "examples": "Two groups from 06_examples.json: one born later than chance and one at chance. random_group_births_fresh_draw "
                     "maps a birth snapshot to the count of a fresh draw of 2,000 random groups (seed 7) born there, so "
-                    "p_late_fresh_draw differs slightly from p_late of the main run.",
+                    "share_random_born_same_or_later_fresh_draw differs slightly from the main run's value.",
         "all_groups": "Parallel arrays over the 2,428 tested groups in the order of 05_per_cluster_R1t.csv.",
         "split": "Each passing birth goes to the half that set the rules if its unit index is even, to the held-out half if odd "
                  "(births.json split, internal freeze / test); recomputed from the unit index.",

@@ -106,7 +106,7 @@ def main():
           f"{formula['unrelated_share_from_rounded_inputs']}")
     control_gate = {"threshold": float(gate_thr), "tuning_accuracy": float(gate_acc), "tuning_sides": int(gate_poles),
                     "hard_decoy_control_accuracy": hard}
-    print(f"PLAN 0.80, 0.910 -> control_gate = {control_gate}")
+    print(f"PLAN 0.80, 0.910 -> control_check = {control_gate}")
 
     spec = src(SPEC).read_text()
     assert "Four judgments per cluster per decoy type" in spec and "|m − m'| ≤ 1" in spec
@@ -114,7 +114,7 @@ def main():
     def call(e):
         true_first = e["order"] == "td"
         return {"call": e["id"], "outcome": e["kind"], "snapshot_before": e["t"],
-                "exemplars": [{"before": b, "token": k, "after": a} for b, k, a in e["ex"]],
+                "group_contexts": [{"before": b, "token": k, "after": a} for b, k, a in e["ex"]],
                 "record_a": [{"before": b, "token": k, "after": a} for b, k, a in e["a"]],
                 "record_b": [{"before": b, "token": k, "after": a} for b, k, a in e["b"]],
                 "own_side_record": "A" if true_first else "B", "judge_answer": e["answer"],
@@ -126,9 +126,9 @@ def main():
     assert len(picks) == 3
     data = {"judge_model": "anthropic/claude-sonnet-5-5", "sorter_model": "Claude Sonnet 5.5",
             "prompt_sha256": prompt_sha, "prompt_system": system, "prompt_user": user,
-            "exemplars_shown_at_most": 10, "record_contexts": 20, "judgments_per_group": 4,
+            "group_contexts_shown_at_most": 10, "record_contexts": 20, "judgments_per_group": 4,
             "sorting_agreement_rule": "|m - m'| <= 1 between two independent sortings",
-            "formula": formula, "control_gate": control_gate,
+            "formula": formula, "control_check": control_gate,
             "example_calls": [picks["late-right"], picks["late-wrong"], picks["control-right"]]}
     notes = {
         "prompt_system": "The judge's system prompt, verbatim from infra/pg/neurons_prompts/judge.md (its sha256 is the prompt "
@@ -143,7 +143,7 @@ def main():
         "formula": "unrelated share = (a_control - A) / (a_control - 0.5). recomputed values use the call counts in judge/data.js; "
                    "banked values are the closeout's A and a_control (closeout_W5.md) and RESULTS.md's p_u. "
                    "unrelated_share_from_rounded_inputs applies the formula to the reported three-decimal inputs.",
-        "control_gate": "The control had to score at least the threshold on the tuning sides (internal S_gate) before the test "
+        "control_check": "The control had to score at least the threshold on the tuning sides (internal S_gate) before the test "
                         "sides were judged; hard_decoy_control_accuracy is the control under the secondary (hard) decoy, below "
                         "the threshold, so that row could not be measured.",
         "sorter_model": "The model that sorted each side's fifty into groups and named them (internal: clusterer); echo "

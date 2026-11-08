@@ -102,7 +102,7 @@ def main():
     side = next(n for n in fe["neurons"] if n["pole"] == SIDE)
     assert len(side["ctx"]) == 50
     fifty = {"id": SIDE, "side": "positive", "layer": 3, "unit": 6372, "step": fe["step"],
-             "max_abs_activation": side["max"], "q999": side["q999"], "density": side["density"],
+             "max_abs_activation": side["max"], "percentile_99_9": side["q999"], "density": side["density"],
              "contexts": [{"rank": i, "corpus_token": c[0], "window": c[0] // fe["window"],
                            "position_in_window": c[0] % fe["window"], "document": c[1], "a": c[2],
                            "before": c[3], "token": c[4], "after": c[5]} for i, c in enumerate(side["ctx"])]}
@@ -119,7 +119,7 @@ def main():
                                   "corpus_token": p["tok"], "token": p["token"], "before_tail": p["before_tail"]}
                                  for p in v["positions_T15"]],
             "activation_own_direction_by_snapshot": v["a_plus_by_t"],
-            "median_by_snapshot": v["median_by_t"], "q999_by_snapshot": v["q999_by_t"]})
+            "median_by_snapshot": v["median_by_t"], "threshold_by_snapshot": v["q999_by_t"]})
     data = {"corpus": corpus, "snapshot_steps": steps, "fifty_at_end": fifty, "positions_read_back": read_back,
             "not_banked": "Each side's own fifty with activations at the end of training (the harvest's samples/contexts.jsonl "
                           "at step 1,413,814) is not in the repository; it is in the laptop bank and on S3 "
@@ -138,7 +138,7 @@ def main():
         "positions_read_back": "Three groups from studies/next/10_recount2/out/06_examples.json: their positions are fixed at the "
                                "end of training (positions_at_end, before_tail verbatim) and read at each of the sixteen snapshots; "
                                "activation_own_direction_by_snapshot[t][j] is max(sign x a, 0) of position j at snapshot t, in raw "
-                               "activation units; q999_by_snapshot is the side's own 99.9th percentile at t.",
+                               "activation units; threshold_by_snapshot is the side's own 99.9th percentile at t (internal q999); percentile_99_9 in fifty_at_end is the same quantity at the end of training.",
     }
     write(data, notes)
 
