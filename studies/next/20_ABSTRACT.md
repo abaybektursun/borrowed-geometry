@@ -1,6 +1,6 @@
 # What this program learned, and the highest-leverage next step
 
-DRAFT 4, 2026-11-08 07:05 CST (Fable), after the fresh reader's check (`20_ABSTRACT_CHECK.md`: 175 numbers; four mismatches and the wording gaps corrected here). N13 closed on the 8th with its independent read; N1 and N2V closed on the 7th. Not final
+DRAFT 5, 2026-11-08 07:20 CST (Fable), after the fresh reader's check and re-check (`20_ABSTRACT_CHECK.md`: 175 numbers, then 25; every mismatch corrected). Abstract 298 words. N13 closed on the 8th with its independent read; N1 and N2V closed on the 7th. Not final
 only for N6 (L2a running; its row is pending) and the fresh Opus reader's check of every number, which runs on this draft. Every
 number below names its artifact.
 
@@ -8,8 +8,8 @@ number below names its artifact.
 
 We asked how training shapes individual MLP neurons in OLMo-3 7B across its checkpoints, every claim tested against a control
 fixed before the data were read and recounted independently. (1) The stage-2 data mix moves where a neuron's strongest
-activations land: 100B tokens without code or math moved 0.6–0.9 of a top-50 activation slot per neuron off code and math
-documents; a 65 % code-and-math mix moved at most 0.35 of a slot; a 40 % mix landed 66–76 % of the way between. (2) The
+activations land: 100B tokens without code or math moved 0.6–0.9 of a top-50 activation slot per pole off code and math
+documents; a 65 % code-and-math mix moved at most 0.36 of a slot; a 40 % mix landed 66–76 % of the way between. (2) The
 eventual carrier of a new activation cluster can be named one checkpoint early (top 10 of 22,016 poles in 59 % of held-out
 births), but a random group of another pole's future contexts, dated alike, names its pole more often (76 %); twins matched on
 distinct-token count close the gap. (3) The carrier wins by its own rise, and the training signal one checkpoint earlier does
@@ -19,7 +19,7 @@ birth the size of the carrier's weight change is not the event: its input rows c
 OLMo-3.1-7B-RL-Zero-Math (MATH-500 92.0 against 57.2) is not carried by its most-changed MLP neurons: the top 0.1–3 %
 transplanted into the base read 57.6–63.8, as do random neurons matched on change energy; a random 0.1 % of MLP entries scaled
 to estimate the whole change reads 85.2, all MLP alone 86.4, attention with norms alone 83.0, and the RL model without its top
-sets 90.4–91.6. No neuron subset carries the gain; a sparse unbiased estimate of the whole change does.
+sets 90.4–91.6. No 0.1–3 % neuron subset carries the gain; a sparse unbiased estimate of the whole MLP change does.
 
 ## Evidence table (one row per load-bearing number)
 
@@ -64,12 +64,12 @@ sets 90.4–91.6. No neuron subset carries the gain; a sparse unbiased estimate 
 
 N13 removed the localized account: no 0.1–3 % set of whole neurons carries the RL gain at its own or at the top set's energy,
 while an unbiased sparse estimate of the whole MLP change (DARE, 1/q-scaled, 33–1,000 times the change's energy) carries it as
-well as the whole change does. What that leaves open is the shape of the change that the network tolerates such noise on. The
+well as the whole MLP change does. What that leaves open is the shape of the change that the network tolerates such noise on. The
 instrument that separates the two readings is a rank test: for each MLP matrix of the RL delta, a rank-r truncation (r = 16, 64,
 256, design values) transplanted into the base, against a random subspace of equal rank and equal energy, on MATH-500 with GSM8K
 held out on the rank-64 pair, under N13's frozen harness, gates and controls (the identity pairs, the known number, the seed noise). Hypothesis and its refutation:
 the gain sits in a low-rank component of each matrix's change (the rank-64 arm within δ of the RL model); refuted if it reads at
-the random-subspace control's level. Cost at N13's measured rate (2.0–2.6 GPU-h per MATH-500 arm on one L40S, 3.4–4.8 with GSM8K): six arms, 13–16 GPU-h,
-about 19 with GSM8K on the rank-64 pair; the rank-r builds (one SVD per matrix) are not costed. Practical reading if it holds: the RL delta compresses to r × (d + n) numbers per matrix for transplant and merging; if it
+the random-subspace control's level. Cost at N13's measured rate (2.0–2.6 GPU-h per MATH-500 arm on one L40S, 3.4–4.8 with GSM8K): six arms, 12–16 GPU-h,
+15–20 with GSM8K on the rank-64 pair; the rank-r builds (one SVD per matrix) are not costed. Practical reading if it holds: the RL delta compresses to r × (d + n) numbers per matrix for transplant and merging; if it
 fails, the diffuse account stands at the entry level and DARE's 0.1 % sample is already the cheapest carrier measured here
 (85.2 of 92.0 on MATH-500; the 1 % sample reads 89.8 of 92.3 on GSM8K).
