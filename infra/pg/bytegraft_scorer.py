@@ -301,9 +301,10 @@ class Scorer:
             write_rows(self.base_rows[name], self.out / f"S_{name}" / "items.parquet")
         return self.base_rows[name]
 
-    def scratch_rows(self, file: str) -> list:
+    def scratch_rows(self, file: str, need: dict) -> list:
         """Rows of a JSON-lines file the kernel wrote in scratch (tool_use.jsonl, patch_reasons.jsonl), read under the path rule.
-        No file means no call has written one yet; a row that does not parse refuses the commit."""
+        No file means no call has written one yet; a row that does not parse refuses the commit, and so does a row that is not an
+        object holding each field of `need` with its type ("bad_row")."""
         try:
             fd = open_under(self.cfg["scratch"], file)
         except Refused as e:
@@ -315,24 +316,29 @@ class Scorer:
         if len(raw) > MAX_LOG_BYTES:
             raise Refused("too_large", f"{file} is over {MAX_LOG_BYTES:,} bytes")
         try:
-            return [json.loads(x) for x in raw.decode("utf-8").splitlines() if x.strip()]
+            rows = [json.loads(x) for x in raw.decode("utf-8").splitlines() if x.strip()]
         except (UnicodeDecodeError, json.JSONDecodeError) as e:
             raise Refused("bad_json", f"{file} does not parse") from e
+        for i, row in enumerate(rows):
+            if not isinstance(row, dict) or any(not isinstance(row.get(k), t) or isinstance(row.get(k), bool) for k, t in need.items()):
+                raise Refused("bad_row", f"{file} row {i + 1} lacks one of {sorted(need)} or holds another type")
+        return rows
 
     def entry_fields(self, patch, dev_rows: list) -> dict:
         """The commit's fields of adoptions A8, A10, A14, A15 and the reasons of its neurons: the break rate on `dev`, the
-        super-weight count, the tool-use counts and read shares (an editor run only), and the rows of patch_reasons.jsonl for
-        the support's neurons."""
+        super-weight count, the tensors changed outside the body MLPs, and for an editor run the tool-use counts and read shares,
+        the rows of patch_reasons.jsonl for the support's neurons whose written slices the commit keeps, and the support neurons
+        with no such row (`unexplained`; review of 2026-11-08, C6)."""
         from infra.pg import bytegraft_board as W
         state = self.core.models.apply(self.s_state, patch)
         if self.top is None:
             self.top = W.super_weights(self.s_state)
         neurons = W.neurons_of(self.s_state, state)
         out = {"break_dev": W.break_rate(self.base("dev"), dev_rows), "super_weights": W.super_weight_count(self.s_state, state, self.top),
-               "wall_s": self.wall_base + time.monotonic() - self.t0}
+               "changed_outside_neurons": W.changed_outside(self.s_state, state), "wall_s": self.wall_base + time.monotonic() - self.t0}
         if self.cfg.get("scratch"):
-            out["tool_use"] = W.tool_use(self.scratch_rows("tool_use.jsonl"), neurons)
-            out["reasons"] = W.reasons_for(self.scratch_rows("patch_reasons.jsonl"), neurons)
+            out["tool_use"] = W.tool_use(self.scratch_rows("tool_use.jsonl", W.TOOL_ROW), neurons)
+            out.update(W.reason_fields(self.scratch_rows("patch_reasons.jsonl", W.REASON_ROW), neurons, state))
         return out
 
     def op_check(self, req: dict) -> dict:

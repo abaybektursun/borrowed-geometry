@@ -310,14 +310,25 @@ def adjusted(rows: list):
     return max(0.0, 100.0 * sum(yes) / len(yes) + 100.0 * sum(no) / len(no) - 100.0)
 
 
-def totals(rows: list) -> dict:
+def task_means(rows: list) -> dict:
     by_task: dict = collections.defaultdict(list)
     for r in rows:
         by_task[r["task"]].append(r)
-    tasks = {t: 100.0 * sum(r["correct"] for r in rs) / len(rs) for t, rs in by_task.items()}
-    return {"tasks": tasks, "C": sum(tasks.values()) / len(tasks), "n": len(rows), "n_tasks": len(tasks),
-            "adjusted": {t: adjusted(by_task[t]) for t in YES_NO if t in by_task},
-            "stops": dict(collections.Counter(r["stop"] for r in rows))}
+    return {t: 100.0 * sum(r["correct"] for r in rs) / len(rs) for t, rs in by_task.items()}
+
+
+def totals(rows: list) -> dict:
+    """C (mean over tasks of percent correct), per task, counts. Rows of `decode_tf` also give "C_stable", C over the items whose
+    parse reached a fixed point (`tf_stable`; None when none did), and "unstable", the count of the others, which C still holds as
+    scored (review of 2026-11-08, U5)."""
+    tasks = task_means(rows)
+    out = {"tasks": tasks, "C": sum(tasks.values()) / len(tasks), "n": len(rows), "n_tasks": len(tasks),
+           "adjusted": {t: adjusted([r for r in rows if r["task"] == t]) for t in YES_NO if t in tasks},
+           "stops": dict(collections.Counter(r["stop"] for r in rows))}
+    if "tf_stable" in rows[0]:
+        stable = task_means([r for r in rows if r["tf_stable"]])
+        out.update(C_stable=sum(stable.values()) / len(stable) if stable else None, unstable=sum(not r["tf_stable"] for r in rows))
+    return out
 
 
 def score_set(model, tok, items: list, scorer, on_row=None) -> tuple:

@@ -22,17 +22,22 @@ import collections
 import hashlib
 import importlib.metadata
 import json
+import os
 import pathlib
+import pickle
 import platform
 import re
 import shutil
 import subprocess
+import sys
 import time
 from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
 import torch
+from safetensors import safe_open
+from safetensors.torch import save_file
 
 from infra.aws_pg.jobs.bytegraft_env import jsonable, samples
 from infra.pg import bytegraft_board as W
@@ -83,6 +88,8 @@ def add_args(ap) -> None:
     ap.add_argument("--fit-json", default="{}", help="overrides on every fit's settings, for a dry run")
     ap.add_argument("--fit-steps", type=int, default=None, help="rehearsal only: steps of every fit")
     ap.add_argument("--fit-tokens", type=int, default=None, help="rehearsal only: tokens of every fit")
+    ap.add_argument("--decode-procs", type=int, default=1, help="processes for a `decode` read, the job and the rest workers (`Readers`); round 1 sets 4")
+    ap.add_argument("--state-dir", default="/dev/shm", help="where a multi-process read writes the state its processes load")
 
 
 def s3(*args) -> None:
@@ -105,6 +112,108 @@ class Cand:
     config: dict = field(default_factory=dict)
     fields: dict = field(default_factory=dict)      # extra results-table fields
     pick: bool = True                               # read by the guards under --guards picks
+
+
+READER_SCORERS = {"decode": Z.decode, "decode_both": Z.decode_both}     # the reads `Readers` takes; any other scorer runs in the job
+
+
+class Readers:
+    """`n` processes for one `decode` read at batch 1, the pattern of `bytegraft_look2 --part worker` (look2/1/twin `throughput`: 8.69
+    items/s at four processes against 4.48 at one): the job and n − 1 worker processes. Each worker boots the helper library from the
+    job's lib.json and holds its own S model. Per read the job writes the whole state to one safetensors file under `--state-dir`;
+    each worker loads it tensor by tensor, moves its model to the GPU, decodes items k, k + n, ..., and moves it back to the CPU, so
+    between reads the GPU holds only the job's models and a fit never meets an idle worker there. The job reads items 0, n, ... on
+    its own working model. Every process appends each row to its own part file as it goes, so a killed job keeps what it read. A
+    worker that exits raises in the job."""
+
+    def __init__(self, job, n: int):
+        repo = pathlib.Path(__file__).resolve().parents[3]
+        self.n, self.dir, self.serial, self.free_gb = n, pathlib.Path(job.a.state_dir), 0, []
+        self.procs = [subprocess.Popen([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_bank", "--reader", str(job.work / "lib.json")],
+                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, cwd=repo, env={**os.environ, "PYTHONPATH": str(repo)})
+                      for _ in range(n - 1)]
+        for p in self.procs:
+            self.reply(p)
+
+    def reply(self, p) -> dict:
+        line = p.stdout.readline()
+        if not line:
+            raise RuntimeError(f"a read worker exited with code {p.wait()}")
+        return json.loads(line)
+
+    def read(self, model, tok, state: dict, items: list, scorer: str, folder: pathlib.Path, label: str) -> list:
+        """The rows of `items` in their order; `model` is the job's working model, already holding `state`. The part files go once
+        the rows are back. `free_gb` keeps the free GPU memory each worker saw at the end of each read (None on a CPU)."""
+        self.serial += 1
+        path = self.dir / f"bytegraft_read_{os.getpid()}_{self.serial}.safetensors"
+        save_file({k: v.contiguous() for k, v in state.items()}, str(path))
+        parts = [folder / f"items_{label}.part{k}.pkl" for k in range(self.n)]
+        for k, p in enumerate(self.procs, start=1):
+            p.stdin.write(json.dumps({"state": str(path), "items": items[k::self.n], "scorer": scorer, "rows": str(parts[k])}) + "\n")
+            p.stdin.flush()
+        with open(parts[0], "wb") as f:
+            for x in items[0::self.n]:
+                pickle.dump(READER_SCORERS[scorer](model, tok, x), f)
+                f.flush()
+        self.free_gb += [self.reply(p)["free_gpu_gb"] for p in self.procs]
+        path.unlink()
+        chunks = [pickled_rows(part) for part in parts]
+        rows = [chunks[i % self.n][i // self.n] for i in range(len(items))]
+        assert [r["id"] for r in rows] == [x["id"] for x in items] and sum(map(len, chunks)) == len(items), "the processes' rows do not match the items"
+        for part in parts:
+            part.unlink()
+        return rows
+
+    def close(self) -> None:
+        for p in self.procs:
+            p.stdin.close()
+        codes = [p.wait() for p in self.procs]
+        assert all(c == 0 for c in codes), f"read workers exited with {codes}"
+
+
+def pickled_rows(path: pathlib.Path) -> list:
+    rows = []
+    with open(path, "rb") as f:
+        while f.peek(1):
+            rows.append(pickle.load(f))
+    return rows
+
+
+def load_into(model, path: str) -> None:
+    """A state file written by `Readers.read` into `model`, tensor by tensor, so a worker never holds a second whole state. Its tensor
+    names must be the model's."""
+    held = model.state_dict()
+    with safe_open(path, framework="pt", device="cpu") as f:
+        keys = set(f.keys())
+        if keys != set(held):
+            raise ValueError(f"the state file's tensors differ from the model's: {sorted(keys ^ set(held))[:5]}")
+        with torch.no_grad():
+            for k in sorted(keys):
+                held[k].copy_(f.get_tensor(k))
+
+
+def reader_main(lib_json: str) -> None:
+    """One read worker: requests on stdin, one reply line per request on a private copy of stdout; anything else printed goes to
+    stderr. Its S model waits on the CPU and is on the GPU only during a read."""
+    proto = os.fdopen(os.dup(1), "w", buffering=1, encoding="utf-8")
+    os.dup2(2, 1)
+    lib.boot(lib_json)
+    model = lib.core.models.load(lib.KEYS["S"], device="cpu")
+    tok = lib.core.models.tokenizer_for(lib.KEYS["S"], model)
+    proto.write(json.dumps({"ready": True}) + "\n")
+    for line in sys.stdin:
+        req = json.loads(line)
+        load_into(model, req["state"])
+        model.to(lib.cfg["device"])
+        with open(req["rows"], "wb") as f:
+            for x in req["items"]:
+                pickle.dump(READER_SCORERS[req["scorer"]](model, tok, x), f)
+                f.flush()
+        free = torch.cuda.mem_get_info()[0] / 2 ** 30 if torch.cuda.is_available() else None
+        model.to("cpu")
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        proto.write(json.dumps({"done": len(req["items"]), "free_gpu_gb": free}) + "\n")
 
 
 class Job:
@@ -140,6 +249,8 @@ class Job:
         self.top = None            # S's 100 largest entries, for the super-weight count
         self.env = self.environment()
         self.dev_scorer = Z.decode_both if a.dev_scorer == "decode" else (lambda m, t, it: Z.decode_tf(m, t, it, bit_at=a.bit_at))
+        self.read_procs: dict = {}  # processes behind each read label
+        self._readers = None
 
     # --- inputs ------------------------------------------------------------------------------------------------------
     def pull(self) -> None:
@@ -225,19 +336,38 @@ class Job:
         self.items_read[label] += n
         self.seconds[label] += time.time() - t0
 
+    def readers(self) -> Readers:
+        if self._readers is None:
+            self._readers = Readers(self, self.a.decode_procs)
+        return self._readers
+
     def read(self, items: list, state, label: str, folder: pathlib.Path, scorer=Z.decode_both) -> tuple:
-        """One read at batch 1, rows saved inside the loop. The row file becomes parquet when the read ends."""
+        """One read at batch 1, rows saved inside the loop. The row file becomes parquet when the read ends. A `decode` read
+        (READER_SCORERS) runs in `--decode-procs` worker processes when that is above 1 and no hook is set on the working model,
+        whose state the read loads as before; a read under hooks (an added direction) or by another scorer (a position graft, the
+        teacher-forced scorer) runs here. `read_procs` in metrics.json says which."""
         t0 = time.time()
         model = lib._use(state)
         folder.mkdir(parents=True, exist_ok=True)
-        live = folder / f"items_{label}.jsonl"
-        with open(live, "w") as f:
-            def on_row(row):
-                f.write(json.dumps(jsonable(row)) + "\n")
-                f.flush()
-            rows, totals = Z.score_set(model, self.tok, items, scorer, on_row)
+        name = next((k for k, v in READER_SCORERS.items() if v is scorer), None)
+        hooked = any(m._forward_hooks or m._forward_pre_hooks for m in model.modules())
+        if self.a.decode_procs > 1 and name is not None and not hooked:
+            readers = self.readers()
+            rows = readers.read(model, self.tok, state if isinstance(state, dict) else M.apply(self.s, state), items, name, folder, label)
+            totals = Z.totals(rows)
+            self.read_procs[label] = self.a.decode_procs
+            known = [x for x in readers.free_gb if x is not None]
+            self.metrics["reader_free_gpu_gb_min"] = min(known) if known else None
+        else:
+            live = folder / f"items_{label}.jsonl"
+            with open(live, "w") as f:
+                def on_row(row):
+                    f.write(json.dumps(jsonable(row)) + "\n")
+                    f.flush()
+                rows, totals = Z.score_set(model, self.tok, items, scorer, on_row)
+            live.unlink()
+            self.read_procs[label] = 1
         write_rows(rows, folder / f"items_{label}.parquet")
-        live.unlink()
         self.count(label, len(items), t0)
         return rows, totals
 
@@ -376,10 +506,12 @@ class Job:
     def write_levels(self, c: Cand, state: dict, folder: pathlib.Path, row: dict, ids: set) -> None:
         """Entry, tensor, layer and neuron levels, §6."""
         meters = lib.meters(c.patch if c.patch is not None else state)
+        probe = [x for x in lib.probe_items() if x["gold"] is not None]
         row["meters"] = {"kl_to_s_bits": meters["kl_to_s_bits"], "variance_ratio_max": max(abs(v - 1) for v in meters["variance_ratio"].values()),
                          "off_language_max": max(abs(v - 1) for v in meters["off_language"].values()),
                          "kl_dev_bits": lib.local_kl(state, self.dev),
-                         "residual_change": lib.realized_change(state, [x for x in lib.probe_items() if x["gold"] is not None])}
+                         "residual_change": {**lib.realized_change(state, probe), "item_set": "probe items with a gold answer",
+                                             "item_ids_sha256": hashlib.sha256("\n".join(x["id"] for x in probe).encode()).hexdigest()}}
         record = {k: v for k, v in c.record.items() if k not in ("rows", "data_ids")}
         (folder / "entry.json").write_text(json.dumps({"row": row, "meters": meters, "config": c.config, "seeds": {"job": self.a.seed},
                                                        "prompt_hash": None, "fit": record}, indent=1, sort_keys=True, default=str))
@@ -398,7 +530,7 @@ class Job:
 
     def dump(self, **kw) -> None:
         self.metrics.update({"reads": dict(self.reads), "items": dict(self.items_read), "seconds": {k: round(v, 1) for k, v in self.seconds.items()},
-                             "elapsed_s": round(time.time() - self.t0, 1), **kw})
+                             "read_procs": dict(self.read_procs), "elapsed_s": round(time.time() - self.t0, 1), **kw})
         tmp = self.out / "metrics.tmp"
         tmp.write_text(json.dumps(self.metrics, indent=1, sort_keys=True))
         tmp.replace(self.out / "metrics.json")
@@ -435,6 +567,8 @@ class Job:
         W.board_md(self.root)
         if {e["round"] for e in W.entries(self.root)} <= {r["round"] for r in W.read_jsonl(self.root / "eta.jsonl")}:
             W.board_editor_md(self.root)
+        if self._readers is not None:
+            self._readers.close()
         self.dump(status=status, **kw)
         self.push()
 
@@ -540,3 +674,8 @@ def neuron_means(model, items: list, path) -> None:
     for n, (mean, absolute) in sums.items():
         arrays[f"mean::{n}"], arrays[f"abs::{n}"] = mean / counts[:, None], absolute / counts[:, None]
     np.savez_compressed(path, **arrays)
+
+
+if __name__ == "__main__":
+    assert sys.argv[1:2] == ["--reader"] and len(sys.argv) == 3, "run as a module this file is a read worker: --reader <lib.json>"
+    reader_main(sys.argv[2])

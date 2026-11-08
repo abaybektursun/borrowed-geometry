@@ -30,10 +30,12 @@ argument is "S", "F", "O", or None for the working state.
     patch(item, layer, neurons, donor="F", host="S")   the host's `decode` with the donor's activations at those neurons, the donor
                                     run under the host's boundary mask
     ablate_effect(item, layer, neurons, model="S")     exact change of the gold first-byte probability, zeroed at the deciding row
-    direct_effect(model, item, layer)   activation times gradient of the gold first-byte logit, per neuron, in float32
+    attribution(model, item, layer) attribution patching: activation times gradient of the gold first-byte logit, per neuron, in
+                                    float32; offered only once its check against exact ablation is recorded (SPEC §3.8)
     step(item)                      cosine of S's and F's residual streams per layer at the deciding row, F under S's mask; where they part
     copy_effect(layer, neurons, items)  S with F's gate row, up row and down column of those neurons, scored by `decode`
     write_neuron(layer, n, gate_row, up_row, down_col, reason)   writes slices into the working state, with a stated reason
+    work_patch()                    the working state as a sparse patch against S, for save_patch, check and commit
     realized_change(theta, items)   residual-stream change θ − S and KL(S ‖ θ) at the deciding rows
     sparse_sample(fraction, seed, scale)   S plus a random fraction of Δ = F − S in the MLP tensors, scaled
 
@@ -58,13 +60,14 @@ import numpy as np
 import torch
 
 from infra.pg.bytegraft_kernel import load_core
+from infra.pg.bytegraft_models import NEURON_SLICES as SLICES, neuron_slice, tensor_sha
 from infra.pg.bytegraft_neuronmap import down_inputs
 
 __all__ = ["reset", "load_patch", "save_patch", "state", "model", "work_model", "dev_items", "probe_items",
            "rank_delta", "fit", "gains", "solve", "contrast", "disagree", "prune", "meters", "size", "score_dev",
            "score_many", "capture", "trace", "ablate", "gen_items", "guard_proxy", "grad_pass", "gradient",
-           "sparse_patch", "tokenizer", "cfg", "core", "top_contexts", "acts", "patch", "ablate_effect", "direct_effect",
-           "step", "copy_effect", "write_neuron", "realized_change", "sparse_sample"]
+           "sparse_patch", "tokenizer", "cfg", "core", "top_contexts", "acts", "patch", "ablate_effect", "attribution",
+           "step", "copy_effect", "write_neuron", "work_patch", "realized_change", "sparse_sample"]
 
 KEYS = {"S": "stage1_1b", "F": "final_1b", "O": "token_1b"}
 BODY = re.compile(r"^model\.layers\.(\d+)\.")
@@ -73,8 +76,8 @@ NEURON_COL = "mlp.down_proj.weight"                              # column n belo
 GAIN_MODULES = ("post_attention_layernorm", "post_feedforward_layernorm")
 MAX_BLOCKS = 4096                                                # atoms in one ddmin, past which they go in runs
 DOWN = "model.layers.{}.mlp.down_proj"
-SLICES = {"gate_row": "gate_proj", "up_row": "up_proj", "down_col": "down_proj"}
 PART_AT = 0.9                                                    # `step`: the cosine under which S and F have parted
+ATTRIBUTION_AT = 0.7      # SPEC §3.8: `attribution` runs only when its recorded check reads a Spearman at least this
 
 cfg: dict = {}
 core = None
@@ -82,9 +85,10 @@ _tok = None
 _states: dict = {}
 _models: dict = {}
 _sets: dict = {}
-_work = None              # working state; None means not built yet
+_work = None              # working state; None means not built yet. It never shares a tensor with S's cached state.
 _work_patch = None
-_loaded = None            # what the working model holds
+_loaded = None            # (the state or patch the working model holds, its fingerprint); None means reload
+_S_CHECK: dict = {}       # S's state root when S was loaded, and the fingerprint at the last hash (review of 2026-11-08, C8)
 
 
 def top_contexts(layer: int, neuron: int, model: str = "S", k: int = 20, root: str = "/work/bank/neurons_topk") -> dict:
@@ -102,13 +106,41 @@ def boot(path: str) -> None:
 
 
 def state(name: str) -> dict:
-    """CPU state of S, F or O. With `s_override` in the config (the control run R1), S is that state in place of the pin."""
+    """CPU state of S, F or O. With `s_override` in the config (the control run R1), S is that state in place of the pin. S's state
+    root is taken when it loads, and `save_patch` and `copy_effect` check it (`_check_s`)."""
     if name not in _states:
         _states[name] = {k: v.detach().cpu() for k, v in core.models.state_of(
             core.models.load(KEYS[name], device="cpu")).items()}
         if name == "S" and cfg.get("s_override"):
             _states[name] = core.models.with_override(_states[name], cfg["s_override"])
+        if name == "S":
+            _S_CHECK.update(root=core.models.state_root(_states["S"]), fingerprint=_fingerprint(_states["S"]))
     return _states[name]
+
+
+def _fingerprint(st: dict) -> tuple:
+    """Per tensor of a state, its storage address and torch's in-place version counter: a tensor replaced or written in place since
+    changes it. A write through a `.numpy()` view does not bump the counter."""
+    return tuple((k, v.data_ptr(), v._version) for k, v in st.items())
+
+
+def _check_s(full: bool) -> None:
+    """S's cached state is the S that was loaded: its state root equals the root taken at load (review of 2026-11-08, C8). With `full`
+    False the state is hashed again only when a tensor of it was replaced or written in place since the last hash."""
+    s = state("S")
+    fp = _fingerprint(s)
+    if full or fp != _S_CHECK["fingerprint"]:
+        root = core.models.state_root(s)
+        if root != _S_CHECK["root"]:
+            raise RuntimeError(f"S's cached state was changed in place: state root {root[:12]} against {_S_CHECK['root'][:12]} at load; "
+                               "restart the kernel")
+        _S_CHECK["fingerprint"] = fp
+
+
+def _owned(st: dict) -> dict:
+    """`st` with each tensor it shares with S's cached state copied, so an in-place edit of the working state leaves S as it is."""
+    s = state("S")
+    return {k: (v.clone() if v is s.get(k) else v) for k, v in st.items()}
 
 
 def model(name: str):
@@ -132,7 +164,7 @@ def _start_state() -> dict:
     global _work, _work_patch
     if _work is None:
         _work_patch = core.models.Patch.read(cfg["start_patch"])
-        _work = core.models.apply(state("S"), _work_patch)
+        _work = _owned(core.models.apply(state("S"), _work_patch))
     return _work
 
 
@@ -149,30 +181,33 @@ def _bare_model():
 
 
 def _use(patch):
-    """The working model loaded with S + patch, with a whole state dict, or with the working state when patch is None."""
+    """The working model loaded with S + patch, with a whole state dict, or with the working state when patch is None. A dict is
+    loaded again when any of its tensors was replaced or written in place since it was loaded (`_fingerprint`; review C8)."""
     global _loaded
     want = _start_state() if patch is None else patch
-    if _loaded is not want:
+    fp = _fingerprint(want) if isinstance(want, dict) else None
+    if _loaded is None or _loaded[0] is not want or _loaded[1] != fp:
         core.models.load_state(_bare_model(), want if isinstance(want, dict) else core.models.apply(state("S"), patch))
-        _loaded = want
+        _loaded = (want, fp)
     return _models["work"]
 
 
 def reset() -> None:
-    """Return the working state to S."""
+    """Return the working state to S, as a copy: an in-place edit of the working state leaves S's cached state as it is."""
     global _work, _work_patch
-    _work, _work_patch = state("S"), None
+    _work, _work_patch = _owned(state("S")), None
     print("working state is S")
 
 
 def load_patch(patch) -> None:
     """Set the working state to S + patch."""
     global _work, _work_patch
-    _work, _work_patch = core.models.apply(state("S"), patch), patch
+    _work, _work_patch = _owned(core.models.apply(state("S"), patch)), patch
 
 
 def save_patch(patch, name: str) -> str:
-    """Write outbox/<name>/ for `check` and `commit`."""
+    """Write outbox/<name>/ for `check` and `commit`. S's cached state must still hash to the root taken when it loaded."""
+    _check_s(full=True)
     dest = Path(cfg["outbox"]) / name
     if dest.exists():
         raise FileExistsError(f"outbox/{name} exists; use a new name")
@@ -513,7 +548,7 @@ def fit(support: dict, fit_cfg=None) -> dict:
     record = core.fit.fit(m, support, {"F": model("F"), "S": model("S")}, _fit_rows("d_c", core.fit.cute_style_row),
                           _fit_rows("d_o", core.fit.ordinary_row), fit_cfg or {})
     _work = core.models.state_of(m)
-    _loaded = _work
+    _loaded = (_work, _fingerprint(_work))
     with open(Path(cfg["scratch"]) / "fit_log.jsonl", "a") as f:
         f.write(json.dumps({"data_ids": record["data_ids"]}) + "\n")
     return record
@@ -895,7 +930,7 @@ def ablate_effect(item: dict, layer: int, neurons, model: str = "S") -> dict:
     """The exact change in the gold first-byte probability (folded) when the down-projection inputs of `neurons` in body `layer`
     are zeroed at the deciding row only, with the parse held fixed. Returns {"change": after − before, "before", "after"} in
     probability, and in float64 "logit_change", the change of the folded gold logit (logsumexp of the gold byte's two class logits),
-    and "logprob_change", the change of the folded gold log probability. `direct_effect` estimates −logit_change (review of
+    and "logprob_change", the change of the folded gold log probability. `attribution` estimates −logit_change (review of
     2026-11-08, W1)."""
     m = _pick(model)
     cols = _neurons(neurons)
@@ -929,16 +964,30 @@ def _gold_logprob(row: torch.Tensor, gold: int) -> float:
     return float(torch.logsumexp(logp[[gold, gold + core.score.BOUNDARY]], dim=0))
 
 
-def direct_effect(model, item: dict, layer: int) -> dict:
-    """Per neuron of body `layer`: its activation at the deciding row times the gradient of the gold first-byte logit (folded:
-    the log-sum-exp of the byte's two classes) with respect to its down-projection input. One backward pass on the one item, in
-    float32 with autocast off: a first-order read of this kind ranked 284 ablations at Spearman 0.960 in fp32 and 0.100 in
-    bf16 (adoptions A18). The ids are padded to a multiple of 64 and the model runs in train(), as `grad_pass` does, so the
-    decoder's last positions keep their gradient. Returns {"effect": [I] on CPU, "top": the 20 largest by size as
-    (neuron, value), "dtype": the dtype it ran in}."""
+def attribution(model, item: dict, layer: int) -> dict:
+    """Attribution patching (Syed et al. 2023) per neuron of body `layer`: its activation at the deciding row times the gradient of
+    the gold first-byte logit (folded: the log-sum-exp of the byte's two classes) with respect to its down-projection input. It is
+    the first-order estimate of what zeroing each neuron there does to that logit, through every later layer, the decoder and the
+    head; it estimates −logit_change of `ablate_effect`. It is not the field's "direct effect", which is the neuron's path to the
+    logits with the later layers left out. One backward pass on the one item, in float32 with autocast off: a first-order read of
+    this kind ranked 284 ablations at Spearman 0.960 in fp32 and 0.100 in bf16 (adoptions A18). The ids are padded to a multiple
+    of 64 and the model runs in train(), as `grad_pass` does, so the decoder's last positions keep their gradient.
+
+    It raises unless the run's config names the recorded check of SPEC §3.8 (`cfg["attribution_check"]`, round 1 stage A's
+    `attribution.json`) with a Spearman against exact ablation of at least 0.7 (review of 2026-11-08, C2). Returns {"effect": [I]
+    on CPU, "top": the 20 largest by size as (neuron, value), "dtype": the dtype it ran in}."""
+    rec = cfg.get("attribution_check")
+    if not rec or rec["attribution_spearman"] < ATTRIBUTION_AT:
+        raise ValueError(f"attribution is offered only once its check against exact ablation is recorded at Spearman {ATTRIBUTION_AT} or "
+                         f"more (SPEC §3.8); this run's config holds {rec}")
+    return _attribution(model, item, layer)
+
+
+def _attribution(model, item: dict, layer: int) -> dict:
+    """`attribution` with no check of the record: stage A's own read of that check (A18) calls it."""
     m = _pick(model)
     if any(p.dtype != torch.float32 for p in m.parameters()):
-        raise ValueError("direct_effect runs in float32 and this model holds another dtype")
+        raise ValueError("attribution runs in float32 and this model holds another dtype")
     x, mask, _ = _decide(m, item)
     C, gold = x.shape[1], _gold_first(item)
     total = core.fit.next_multiple(C + 1)
@@ -1029,8 +1078,10 @@ def copy_effect(layer: int, neurons, items) -> dict:
     """S with F's gate row, up row and down column of `neurons` in body `layer`, scored by `decode` on `items` (a list, or the
     name of an item set in the config, whose items without a gold are left out), against S. S's result per item is read once per
     process and kept by item id and text. The copy is written into the three tensors of S's own model in place and undone after, so a call
-    uploads three tensors and no whole state; S's state and the working model are not touched. Returns {"before", "after": correct
-    per item, "gained", "lost"}."""
+    uploads three tensors and no whole state; S's state and the working model are not touched. S's cached state must still hash to the
+    root taken when it loaded (hashed again only after an in-place write, `_check_s`). Returns {"before", "after": correct per item,
+    "gained", "lost"}."""
+    _check_s(full=False)
     if isinstance(items, str):
         items = [x for x in _set(items) if x["gold"] is not None]
     if not items:
@@ -1063,8 +1114,10 @@ def copy_effect(layer: int, neurons, items) -> dict:
 
 def write_neuron(layer: int, n: int, gate_row=None, up_row=None, down_col=None, reason: str = "") -> dict:
     """Sets slices of neuron n of body `layer` in the working state. Each given slice is a tensor or "F" for F's own. Appends
-    {"layer", "neuron", "slices", "reason", "time"} to patch_reasons.jsonl in scratch; the record keeps those rows for the neurons
-    of each commit. A change without a reason raises and nothing is written. Returns the row."""
+    {"layer", "neuron", "slices", "sha256", "reason", "time"} to patch_reasons.jsonl in scratch, "sha256" holding the hash of each
+    slice as written (`bytegraft_models.tensor_sha`, the function the scorer checks with); a commit keeps a row only when its own
+    slices hash the same, so a reason stays with the values it was written for (review of 2026-11-08, C6). A change without a
+    reason raises and nothing is written. `work_patch()` turns the working state into a patch to commit. Returns the row."""
     global _work, _loaded
     if not str(reason).strip():
         raise ValueError("write_neuron needs a reason: a change without one is not written")
@@ -1089,10 +1142,21 @@ def write_neuron(layer: int, n: int, gate_row=None, up_row=None, down_col=None, 
     work.update(new)
     _work, _loaded = work, None
     row = {"layer": int(layer), "neuron": int(n), "slices": {k: ("F" if isinstance(given[k], str) else "given") for k in given},
+           "sha256": {k: tensor_sha(neuron_slice(work, layer, n, k)) for k in given},
            "reason": str(reason), "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     with open(Path(cfg["scratch"]) / "patch_reasons.jsonl", "a") as f:
         f.write(json.dumps(row) + "\n")
     return row
+
+
+def work_patch():
+    """The working state as a sparse patch against S: every entry that differs from S's, at the working state's value
+    (`patch_from_support`). So edits by `write_neuron`, `fit` or a cell reach `save_patch`, `check` and `commit`."""
+    s, w = state("S"), _start_state()
+    if set(w) != set(s):
+        raise ValueError(f"the working state's tensors differ from S's by name: {sorted(set(w) ^ set(s))[:5]}; a layer order is not a sparse patch")
+    support = {k: (w[k].float() != s[k].float()).reshape(-1).nonzero().squeeze(1) for k in s if not torch.equal(w[k].float(), s[k].float())}
+    return core.models.patch_from_support(support, w)
 
 
 def realized_change(theta, items: list, base: str = "S") -> dict:

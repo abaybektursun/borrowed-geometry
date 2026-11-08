@@ -40,12 +40,12 @@ CAPTURE_NAME = ".cell_output"
 
 
 def kernel_startup(config_path: str) -> str:
-    """Boot before the star import: `core` is bound at import time. Then each library function the editor holds appends its
-    calls to tool_use.jsonl in scratch (adoptions A10)."""
+    """Boot before the star import: `core` is bound at import time. Then each library function the editor holds, by its name or as
+    `bytegraft_lib.<fn>`, appends its calls to tool_use.jsonl in scratch (adoptions A10; review of 2026-11-08, C5)."""
     return ("import sys, infra.pg.bytegraft_lib as bytegraft_lib; sys.modules['bytegraft_lib'] = bytegraft_lib; "
             f"bytegraft_lib.boot({config_path!r}); from infra.pg.bytegraft_lib import *; "
             "from infra.pg.bytegraft_kernel import record_calls as _record_calls; "
-            "_record_calls(globals(), bytegraft_lib.__all__, bytegraft_lib.cfg['scratch'] + '/tool_use.jsonl')")
+            "_record_calls(globals(), bytegraft_lib.__all__, bytegraft_lib.cfg['scratch'] + '/tool_use.jsonl', module=bytegraft_lib)")
 
 
 def run_config(*, run: str, attempt: int, out, private, outbox, config_path, goal: dict, cap: int, s_key: str = "stage1_1b",
@@ -53,17 +53,17 @@ def run_config(*, run: str, attempt: int, out, private, outbox, config_path, goa
                kernel: dict, python: list, env, earlier_notes: str = "", bank_paths: str = "",
                notes_withheld: bool = False, eta: float = 1.0, ladder_best=None, resume_from=None, goal_version: int = 2,
                device: str = "cuda", threads: int = 2, float_drift: bool = False, gpu_sampler: bool = True,
-               key_name: str = "unrecorded", s_override=None, scratch=None, angle: str = "none", direct_effect_offered: bool = False) -> dict:
+               key_name: str = "unrecorded", s_override=None, scratch=None, angle: str = "none", attribution_offered: bool = False) -> dict:
     """Every number here is SPEC 9.3 and 9.4. The dry run overrides single fields to reach each path quickly. `scratch` is the
     kernel's scratch as the scorer sees it, where the tool-use record and patch_reasons.jsonl are; a run with no kernel has none.
-    `angle` names the suggested first angle of the goal text (`bytegraft_loop.ANGLES`). `direct_effect_offered` puts `direct_effect`
-    in the TOOLS text (`direct_effect_flag`)."""
+    `angle` names the suggested first angle of the goal text (`bytegraft_loop.ANGLES`). `attribution_offered` puts `attribution`
+    in the TOOLS text (`attribution_flag`)."""
     if angle not in ANGLES:
         raise ValueError(f"unknown angle {angle!r}")
     return {"run": run, "attempt": attempt, "out": str(out), "private": str(private), "outbox": str(outbox),
             "config": str(config_path), "repo": str(REPO), "python": python, "env": env, "core": core, "s_key": s_key,
             "s_override": s_override, "scratch": None if scratch is None else str(scratch), "angle": angle,
-            "direct_effect_offered": bool(direct_effect_offered),
+            "attribution_offered": bool(attribution_offered),
             "device": device, "threads": threads, "backend": backend, "script": script, "model": MODEL, "effort": EFFORT,
             "max_tokens": 64000, "goal": goal, "goal_version": goal_version, "goal_sha256": GOAL_SHA256[goal_version], "cap": cap,
             "dev": dev, "start_patch": start_patch,
@@ -75,15 +75,15 @@ def run_config(*, run: str, attempt: int, out, private, outbox, config_path, goa
             "earlier_notes": earlier_notes, "bank_paths": bank_paths, "notes_withheld": notes_withheld, "resume_from": resume_from}
 
 
-def direct_effect_flag(bank: Path, withheld: bool) -> dict:
-    """Whether the TOOLS text names `direct_effect` (SPEC v2.6 §3.8): only when round 1 stage A's check on the real model, written
-    to the data folder as `direct_effect.json`, offered it (Spearman against exact ablation at least 0.7). With no data folder or
-    no such file there it is not offered, and the record says why."""
-    path = bank / "direct_effect.json"
+def attribution_flag(bank: Path, withheld: bool) -> dict:
+    """Whether the TOOLS text names `attribution` and the kernel's config holds its check (SPEC v2.6 §3.8; review of 2026-11-08, C2):
+    only when round 1 stage A's check on the real model, written to the data folder as `attribution.json`, offered it (Spearman
+    against exact ablation at least 0.7). With no data folder or no such file there it is not offered, and the record says why."""
+    path = bank / "attribution.json"
     if withheld or not path.is_file():
-        return {"offered": False, "why": "no data folder" if withheld else "no direct_effect.json in the data folder"}
+        return {"offered": False, "why": "no data folder" if withheld else "no attribution.json in the data folder", "record": None}
     rec = json.loads(path.read_text())
-    return {"offered": bool(rec["direct_effect_offered"]), "why": f"stage A: Spearman {rec['direct_effect_spearman']}", "record": rec}
+    return {"offered": bool(rec["attribution_offered"]), "why": f"stage A: Spearman {rec['attribution_spearman']}", "record": rec}
 
 
 def s3_get(uri: str, dest: Path) -> None:
@@ -212,9 +212,11 @@ def main() -> None:
     cgroup = sandbox.make_cgroup("bytegraft_kernel")
 
     in_box = {k: f"/work/in/{v}" for k, v in BANK_FILES.items()}
+    flag = attribution_flag(bank, a.notes_withheld or not a.mount_s3)
     kernel_json = inputs / "kernel.json"
     kernel_json.write_text(json.dumps({**in_box, "core": "real", "seed": a.seed, "device": "cuda", "outbox": "/work/outbox",
                                        "scratch": "/work/scratch", "start_patch": "/work/in/start",
+                                       "attribution_check": flag["record"] if flag["offered"] else None,
                                        **({"s_override": "/work/in/s_override.safetensors"} if override else {})}))
     paths = sandbox.Paths(str(scratch), str(outbox), str(inputs), str(bank), str(lib), a.hf, tuple(a.venvs.split(",")))
     worker = [a.python_kernel, "-m", "infra.pg.bytegraft_kernel", "--capture", f"/work/scratch/{CAPTURE_NAME}",
@@ -224,8 +226,10 @@ def main() -> None:
     kernel = {"argv": sandbox.in_cgroup(cgroup, sandbox.bwrap_argv(a.route, paths, worker)), "capture_dir": str(scratch),
               "control": {"kind": "cgroup", "path": str(cgroup)}, "env": sandbox.scrubbed_env(), "cwd": None, "stderr": str(out / "kernel.stderr.log")}
 
-    flag = direct_effect_flag(bank, a.notes_withheld or not a.mount_s3)
-    bank_note = "" if a.notes_withheld else "Your data folder, read-only, at /work/bank: BOARD_editor.md (the results table), lessons.jsonl, archive patches, tensors.parquet, neurons.npz, swap map, SVDs of the delta, deep/."
+    bank_note = "" if a.notes_withheld else ("Your data folder, read-only, at /work/bank: BOARD_editor.md (the results table), lessons.jsonl, archive patches, "
+                                             "tensors.parquet, neurons.npz, swap_map.json, layer_map.json, the neuron map and the copy-effect map in neurons_topk/ "
+                                             "(top_contexts reads it), round 1 stage A's records in rounds/R1/stage_a*.json, the slice reads, the reader runs' "
+                                             "DIAGNOSIS.md, SVDs of the delta, deep/.")
     config_path = private / "config.json"
     goal = {"cap": a.cap, "C_F": a.C_F, "C_S": a.C_S, "chain": a.chain, "C_P0": a.C_P0, "t_dev": a.t_dev, "t_fit": a.t_fit}
     cfg = run_config(run=a.run, attempt=a.attempt, out=out, private=private, outbox=outbox, config_path=config_path, goal=goal,
@@ -234,8 +238,8 @@ def main() -> None:
                      notes_withheld=a.notes_withheld, eta=a.eta, ladder_best=a.ladder_best,
                      resume_from=str(resume_from) if resume_from else None, goal_version=a.goal_version, s_override=override,
                      float_drift=a.float_drift, key_name=a.key_name, scratch=scratch, angle=a.angle,
-                     direct_effect_offered=flag["offered"])
-    cfg["direct_effect"] = flag
+                     attribution_offered=flag["offered"])
+    cfg["attribution"] = flag
     for key, value in (("seconds", a.limit_seconds), ("turns", a.limit_turns), ("dollars", a.limit_dollars)):
         if value is not None:
             cfg["limits"][key] = value
@@ -265,8 +269,8 @@ def main() -> None:
     r1 = None
     if a.planted:
         from infra.pg import bytegraft_board as W
-        rows = W.read_jsonl(out / "patch_reasons.jsonl")
-        r1 = W.reason_scores(rows, json.loads((private / "planted.json").read_text())["neurons"])
+        r1 = W.r1_reasons(W.read_jsonl(out / "manifest.jsonl"), W.read_jsonl(out / "patch_reasons.jsonl"),
+                          json.loads((private / "planted.json").read_text())["neurons"])
     meter = json.loads((out / "meter.json").read_text())
     (out / "metrics.json").write_text(json.dumps({"status": status, "exit_code": code, "attempt": a.attempt, "meter": meter,
                                                   "goal_version": a.goal_version, "goal_sha256": GOAL_SHA256[a.goal_version],

@@ -10,7 +10,7 @@ Everything here reads and writes one `root` directory:
     eta.jsonl              {round, eta}: the Ladder step for that round
     lessons.jsonl          §5.2, one row per question
     rounds/R<k>/PLAN.md    holds a line `test_entry: <id>` for the leading lesson
-    mount/R<k>/            the editor's data folder, built by `build_mount`
+    mount/R<k>/            the editor's data folder, built by `build_mount` from MOUNT_FILES (SPEC §9.2)
 
 Fail loud: no try/except, no fallback.
 """
@@ -28,7 +28,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from infra.pg.bytegraft_models import LAYER_ORDER
+from infra.pg.bytegraft_models import LAYER_ORDER, NEURON_SLICES, neuron_slice, tensor_sha
 
 LLM_TOOLS = {"LLM-written", "LLM-selected"}
 TOOL_CLASSES = LLM_TOOLS | {"closed-form", "gradient", "structure"}
@@ -44,8 +44,13 @@ TASK_STEP = 5.0
 MAX_CHALLENGERS = 3
 LESSON_FIELDS = {"id", "round", "entries", "cause_tag", "evidence", "claim", "predicted_effect", "test_entry", "status"}
 TEXT_SUFFIXES = {".md", ".jsonl", ".json", ".txt", ".csv", ".tsv"}
-MOUNT_FILES = ("BOARD_editor.md", "lessons.jsonl", "swap_map.json", "direct_effect.json")   # the last: stage A's check, read by the editor job
-MOUNT_DIRS = ("archive", "svd", "deep")
+# The editor's data folder, SPEC §9.2, as paths under the results-table root (a directory is copied whole, `archive` through
+# ARCHIVE_FILES): the editor's results table, the lessons, archive patches with tensors.parquet and neurons.npz, the swap map, the
+# layer map, the neuron map with the copy-effect map and the ranking by ‖Δ(n)‖ labelled as a comparison (neurons_topk/), the check of
+# `attribution` the editor job reads, the outputs of stage A's opening reads, the slice reads, the reader runs' DIAGNOSIS.md, the
+# SVDs of Δ, and deep/.
+MOUNT_FILES = ("BOARD_editor.md", "lessons.jsonl", "archive", "swap_map.json", "layer_map.json", "neurons_topk", "attribution.json",
+               "rounds/R*/stage_a.json", "rounds/R*/stage_a_*.json", "rounds/R*/slice_keep.json", "rounds/R*/DIAGNOSIS.md", "svd", "deep")
 ARCHIVE_FILES = {"patch.json", "patch.safetensors", "tensors.parquet", "neurons.npz"}  # item-level results stay out
 
 
@@ -119,8 +124,12 @@ def add_entry(root, entry: dict) -> str:
 # ------------------------------------------------------------------------------------------------ entry fields (adoptions A8, A10, A11, A15)
 NEURON_TENSOR = re.compile(r"^model\.layers\.(\d+)\.mlp\.(gate_proj|up_proj|down_proj)\.weight$")
 BODY_TENSOR = re.compile(r"^model\.layers\.\d+\.")
-NAMED_BY = ("top_contexts", "copy_effect", "patch")       # tools that name neurons; `acts` reads a whole layer
+NAMED_BY = ("top_contexts", "copy_effect", "patch", "ablate_effect")       # tools that name neurons; `acts` reads a whole layer
 SUPER_K = 100
+# The fields a row of the kernel's scratch logs must hold, with their types (`bytegraft_scorer.scratch_rows`); a row without them
+# refuses the commit with "bad_row" (review of 2026-11-08, no-number items).
+TOOL_ROW = {"fn": str, "args_summary": dict}
+REASON_ROW = {"layer": int, "neuron": int, "sha256": dict, "reason": str}
 
 
 def break_rate(rows_s: list, rows_t: list):
@@ -161,15 +170,33 @@ def super_weight_count(s_state: dict, p_state: dict, top: list) -> int:
     return sum(bool(s_state[name].to(torch.float32).reshape(-1)[i] != p_state[name].to(torch.float32).reshape(-1)[i]) for name, i in top)
 
 
-def reasons_for(rows: list, neurons: set) -> list:
-    """The rows of patch_reasons.jsonl whose (layer, neuron) is in `neurons`."""
-    return [r for r in rows if (r["layer"], r["neuron"]) in neurons]
+def changed_outside(s_state: dict, p_state: dict) -> list:
+    """Names of the tensors θ changed outside the body MLPs (attention, norms, head, encoder, decoder, predictor), after the cast: a
+    change there has no neuron, so no read share and no reason row covers it (review of 2026-11-08, C6)."""
+    return [k for k in sorted(s_state) if NEURON_TENSOR.match(k) is None
+            and bool((s_state[k].to(torch.float32) != p_state[k].to(torch.float32)).any())]
+
+
+def reasons_for(rows: list, neurons: set, state: dict) -> list:
+    """The rows of patch_reasons.jsonl whose (layer, neuron) is in `neurons` (the committed support's) and whose slices, as
+    `write_neuron` hashed them, hash the same in the committed state: a reason written for values that a later fit, sparse patch,
+    reset or load replaced does not stay attached (review of 2026-11-08, C6)."""
+    return [r for r in rows if (r["layer"], r["neuron"]) in neurons and r["sha256"] and set(r["sha256"]) <= set(NEURON_SLICES)
+            and all(tensor_sha(neuron_slice(state, r["layer"], r["neuron"], k)) == h for k, h in r["sha256"].items())]
+
+
+def reason_fields(rows: list, neurons: set, state: dict) -> dict:
+    """A commit's reasons (`reasons_for`) and its `unexplained` field: the support neurons with no reason row kept, and their count."""
+    kept = reasons_for(rows, neurons, state)
+    left = sorted(neurons - {(r["layer"], r["neuron"]) for r in kept})
+    return {"reasons": kept, "unexplained": {"count": len(left), "neurons": [list(x) for x in left]}}
 
 
 def tool_use(rows: list, neurons: set) -> dict:
     """Counts per function in the tool-use record, and the share of `neurons` (the committed support's) that a call to
-    `top_contexts`, `copy_effect` or `patch` named before the commit, or whose layer an `acts` call read. Shares are None for a
-    support with no body neuron."""
+    `top_contexts`, `copy_effect`, `patch` or `ablate_effect` named before the commit; "any" is the union of those four. "acts" is
+    the share whose layer an `acts` call read, reported apart: it reads a whole layer and names no neuron (review of 2026-11-08,
+    C4). Shares are None for a support with no body neuron."""
     counts = dict(sorted(collections.Counter(r["fn"] for r in rows).items()))
     named: dict = {fn: set() for fn in NAMED_BY}
     layers_read = set()
@@ -181,8 +208,7 @@ def tool_use(rows: list, neurons: set) -> dict:
             named[r["fn"]] |= {(a["layer"], n) for n in listed if isinstance(n, int)}
         elif r["fn"] == "acts" and isinstance(a.get("layer"), int):
             layers_read.add(a["layer"])
-    seen = {**named, "acts": {x for x in neurons if x[0] in layers_read}}
-    seen["any"] = set().union(*seen.values())
+    seen = {**named, "any": set().union(*named.values()), "acts": {x for x in neurons if x[0] in layers_read}}
 
     def share(found: set):
         return len(neurons & found) / len(neurons) if neurons else None
@@ -190,14 +216,24 @@ def tool_use(rows: list, neurons: set) -> dict:
 
 
 def reason_scores(rows: list, planted: list) -> dict:
-    """The known-answer run R1 (adoptions A11): precision and recall of the neurons named in patch_reasons.jsonl against the
-    planted (layer, neuron) list. Precision is None when no neuron is named."""
+    """The known-answer run R1 (adoptions A11): precision and recall of the neurons named in reason rows against the planted
+    (layer, neuron) list. Precision is None when no neuron is named."""
     named, want = {(r["layer"], r["neuron"]) for r in rows}, {tuple(x) for x in planted}
     if not want:
         raise BoardError("an empty planted list")
     both = named & want
     return {"named": len(named), "planted": len(want), "both": len(both), "precision": len(both) / len(named) if named else None,
             "recall": len(both) / len(want)}
+
+
+def r1_reasons(manifest: list, rows: list, planted: list) -> dict:
+    """R1's reason scores (review of 2026-11-08, C1): "standing_commit" scores the reasons of the commit that stands, the last commit
+    in manifest.jsonl, which hold only its support's neurons whose written values it keeps; with no commit the start patch stands,
+    with no reason. "whole_file" scores every row of patch_reasons.jsonl, writes later undone included."""
+    commits = [c for c in manifest if c["kind"] == "commit"]
+    standing = commits[-1]["reasons"] if commits else []
+    return {"standing_commit": {**reason_scores(standing, planted), "commit": commits[-1]["n"] if commits else None},
+            "whole_file": reason_scores(rows, planted)}
 
 
 # ------------------------------------------------------------------------------------------------ carry
@@ -532,20 +568,23 @@ def _archive_filter(folder: str, names: list) -> list:
 
 
 def build_mount(root, round_k: int, check_words: list) -> pathlib.Path:
-    """Builds `mount/R<k>` from the listed artifacts only. It searches each text file for every drawn `check` word and sentence,
-    and a hit raises, leaving the failed copy at `mount/R<k>.failed` and no mount."""
+    """Builds `mount/R<k>` from MOUNT_FILES only, each at its path under the results-table root; a name with no file yet is left
+    out. It searches each text file for every drawn `check` word and sentence, and a hit raises, leaving the failed copy at
+    `mount/R<k>.failed` and no mount."""
     root = pathlib.Path(root)
     board_editor_md(root)
     final, work = root / "mount" / f"R{round_k}", root / "mount" / f"R{round_k}.failed"
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
-    for name in MOUNT_FILES:
-        if (root / name).is_file():
-            shutil.copy2(root / name, work / name)
-    for name in MOUNT_DIRS:
-        if (root / name).is_dir():
-            shutil.copytree(root / name, work / name, ignore=_archive_filter if name == "archive" else None)
+    for pattern in MOUNT_FILES:
+        for src in sorted(root.glob(pattern)):
+            rel = src.relative_to(root)
+            (work / rel).parent.mkdir(parents=True, exist_ok=True)
+            if src.is_dir():
+                shutil.copytree(src, work / rel, ignore=_archive_filter if rel == pathlib.Path("archive") else None)
+            else:
+                shutil.copy2(src, work / rel)
     scan(work, leak_pattern(check_words))
     if final.exists():
         shutil.rmtree(final)

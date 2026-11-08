@@ -49,8 +49,17 @@ SHARE_S, SHARE_F = 0.25, 0.65
 H_SIZE, I_SIZE = DC.H_SIZE, DC.I_SIZE
 COUNT = {"checks": 0}
 _ITEMS: dict = {}
-EDITOR_TOOL_USE = {"counts": {"acts": 2, "top_contexts": 3}, "support_neurons": 4, "read_share": {"top_contexts": 0.5, "copy_effect": 0.0, "patch": 0.0, "acts": 0.25, "any": 0.75}}
-EDITOR_REASONS = [{"layer": 3, "neuron": 1, "slices": {"gate_row": "F"}, "reason": "dry run", "time": "2026-11-08T00:00:00Z"}]
+EDITOR_TOOL_USE = {"counts": {"acts": 2, "top_contexts": 3}, "support_neurons": 4, "read_share": {"top_contexts": 0.5, "copy_effect": 0.0, "patch": 0.0, "ablate_effect": 0.0,
+                                                                                     "any": 0.5, "acts": 0.25}}
+EDITOR_REASONS = [{"layer": 3, "neuron": 1, "slices": {"gate_row": "F"}, "sha256": {"gate_row": "0" * 64}, "reason": "dry run", "time": "2026-11-08T00:00:00Z"}]
+EDITOR_UNEXPLAINED = {"count": 3, "neurons": [[0, 2], [1, 1], [2, 0]]}
+# SPEC §9.2's list of the editor's data folder, each item with the path under the results-table root that holds it
+SPEC_9_2 = {"BOARD_editor.md": "BOARD_editor.md", "lessons.jsonl": "lessons.jsonl", "archive patches, tensors.parquet, neurons.npz": "archive",
+            "swap map": "swap_map.json", "layer map": "layer_map.json", "the neuron map (neurons_topk/)": "neurons_topk",
+            "the copy-effect map (adoption A2)": "neurons_topk", "the ranking by ‖Δ(n)‖ labelled as a comparison": "neurons_topk",
+            "the check of attribution the editor job reads (§3.8)": "attribution.json", "the outputs of stage A's opening reads": "rounds/R*/stage_a_*.json",
+            "stage_a.json, the reader run's first input (§8)": "rounds/R*/stage_a.json", "the slice reads": "rounds/R*/slice_keep.json",
+            "DIAGNOSIS.md of earlier rounds": "rounds/R*/DIAGNOSIS.md", "SVDs of Δ": "svd", "deep/": "deep"}
 
 
 def check(name: str, ok, detail=""):
@@ -261,19 +270,28 @@ def board_ok(root: pathlib.Path, board: pathlib.Path, shapes: dict) -> list:
         check(f"{r['id']}: four lines", all(r.get(f) for f in W.LINE_FIELDS))
         check(f"{r['id']}: break rates, super-weight count, local KL and residual change", all(k in r for k in ("break_dev", "break_check", "super_weights"))
               and {"kl_dev_bits", "residual_change"} <= set(r["meters"])
-              and set(r["meters"]["residual_change"]) == {"per_layer", "total", "kl_bits", "items", "parse_differs", "items_same_parse"})
+              and set(r["meters"]["residual_change"]) == {"per_layer", "total", "kl_bits", "items", "parse_differs", "items_same_parse", "item_set", "item_ids_sha256"})
     return rows
+
+
+def r1_args(root: pathlib.Path, bank: pathlib.Path, name: str, board=None) -> list:
+    """A round-1 job's arguments: its `decode` reads in two processes on the fake (round 1's default is four), the state file in its work folder."""
+    return [*job_args(root, bank, name, board), "--decode-procs", "2", "--state-dir", str(root / "work" / name)]
 
 
 def round1(root: pathlib.Path, bank: pathlib.Path, env: dict, shapes: dict, twin: pathlib.Path) -> pathlib.Path:
     jobs = root / "jobs"
-    say = run("bytegraft_round1", [*job_args(root, bank, "r1a"), "--stage", "A", "--twin", str(twin)], env)
+    say = run("bytegraft_round1", [*r1_args(root, bank, "r1a"), "--stage", "A", "--twin", str(twin)], env)
     check("stage A ends", "BYTEGRAFT_ROUND1_OK A" in say)
     no_item_printed(say, bank, "stage A")
-    run("bytegraft_round1", [*job_args(root, bank, "r1again", jobs / "r1a" / "board"), "--stage", "A", "--twin", str(twin)], env)
+    procs = json.loads((jobs / "r1a" / "metrics.json").read_text())["read_procs"]
+    check("stage A: decode reads ran in two processes; reads under a hook (the added direction) or by another scorer (the position graft) in the job",
+          procs["check"] == procs["dev"] == procs["bases.S"] == 2 and procs["direction.mean"] == procs["position_graft.answer"] == 1, procs)
+    check("stage A: no part file or state file is left behind", not list((jobs / "r1a").rglob("*.part*.pkl")) and not list((root / "work" / "r1a").glob("bytegraft_read_*")))
+    run("bytegraft_round1", [*r1_args(root, bank, "r1again", jobs / "r1a" / "board"), "--stage", "A", "--twin", str(twin)], env)
     again = json.loads((jobs / "r1again" / "metrics.json").read_text())
     check("a relaunch reads nothing the results table holds, and repeats no fit", again["entries"] == 0 and "dev_fit" not in again["reads"] and "dev_search" not in again["reads"], again["reads"])
-    say = run("bytegraft_round1", [*job_args(root, bank, "r1b", jobs / "r1a" / "board"), "--stage", "B"], env)
+    say = run("bytegraft_round1", [*r1_args(root, bank, "r1b", jobs / "r1a" / "board"), "--stage", "B"], env)
     check("stage B ends", "BYTEGRAFT_ROUND1_OK B" in say)
     no_item_printed(say, bank, "stage B")
     board = jobs / "r1b" / "board"
@@ -310,7 +328,31 @@ def round1(root: pathlib.Path, bank: pathlib.Path, env: dict, shapes: dict, twin
     check("layer map: each last-k read is compose_layers of the last k layers, by hash", all(lm["roots"][f"last_{k}"] == M.state_root(A.compose_layers(s, f, range(n - k, n))) for k in range(1, n + 1)))
     check("layer map: the fake reads each character item in one layer, so the single-layer gains sum to all layers' gain",
           abs(sum(lm["single"].values()) - lm["last_k"][str(n)]) < 1e-9 and lm["last_k"][str(n)] > 0, (sum(lm["single"].values()), lm["last_k"][str(n)]))
+    mount_after_stage_a(root, bank, board)
     return board
+
+
+def mount_after_stage_a(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path) -> None:
+    """The editor's data folder built from round 1's results table holds every item of SPEC §9.2 (addendum of 2026-11-08: the layer map
+    and neurons_topk/ were missing). The reader run's DIAGNOSIS.md, the round boundary's lessons.jsonl and deep/ come from jobs that
+    do not run here, so they are written by hand first."""
+    check("MOUNT_FILES holds each item of SPEC §9.2's list", all(path in W.MOUNT_FILES for path in SPEC_9_2.values()) and set(W.MOUNT_FILES) == set(SPEC_9_2.values()),
+          sorted(set(SPEC_9_2.values()) ^ set(W.MOUNT_FILES)))
+    copy = root / "mount_board"
+    shutil.copytree(board, copy)
+    (copy / "rounds" / "R1" / "DIAGNOSIS.md").write_text("# Reader run R-A\nWhere the skill lives: a stand-in written by the dry run.\n")
+    W.append_jsonl(copy / "lessons.jsonl", {"id": "dry", "claim": "a stand-in lesson"})
+    (copy / "deep" / "R1.S").mkdir(parents=True)
+    (copy / "deep" / "R1.S" / "parses.json").write_text("{}")
+    words = sorted({x["word_or_sentence"] for p in sorted((bank / "scorer").glob("check_r*.jsonl")) for x in I.load_set(p)})
+    mount = W.build_mount(copy, 1, words)
+    held = {path: sorted(str(p.relative_to(mount)) for p in mount.glob(path)) for path in W.MOUNT_FILES}
+    check("the mount built from round 1 holds every name of MOUNT_FILES", all(held.values()), {k: v for k, v in held.items() if not v})
+    check("the mount holds the neuron map, the copy-effect map, the ranking by ‖Δ(n)‖, the layer map, the swap map, the attribution check, the slice reads, "
+          "stage A's records and the reader's diagnosis", all((mount / f).is_file() for f in ("neurons_topk/S.json", "neurons_topk/F.json", "neurons_topk/copy_effect.json",
+          "neurons_topk/neurons.json", "layer_map.json", "swap_map.json", "attribution.json", "rounds/R1/slice_keep.json", "rounds/R1/stage_a.json",
+          "rounds/R1/stage_a_attribution.json", "rounds/R1/DIAGNOSIS.md", "svd/sigma.json")))
+    check("the mount holds no item rows and no check rows", not list(mount.rglob("items_*")) and all(p.name == "tensors.parquet" for p in mount.rglob("*.parquet")))
 
 
 def no_item_printed(text: str, bank: pathlib.Path, name: str) -> None:
@@ -357,7 +399,7 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
     has: the deciding-row check against stored rows made from its own forward, the planted table neurons first by copy effect, the
     gate-row check, and the empty-row graft and S-into-S patch, which leave S's output as it is."""
     v = a["v26"]
-    want = {"empty_patch_floor", "deciding_row_check", "bases", "A1_ulp", "A17_dare", "copy_effect_set", "A18_direct_effect", "A2_copy_effect", "A3_position_graft", "A4_scaling_fit",
+    want = {"empty_patch_floor", "deciding_row_check", "bases", "A1_ulp", "A17_dare", "copy_effect_set", "A18_attribution", "A2_copy_effect", "A3_position_graft", "A4_scaling_fit",
             "A5_direction", "A6_gate_rows", "A13_keystone", "O1_O2", "A16_layer_line", "A13_keystone_counts"}
     check("v2.6: every opening read is in stage_a.json", want <= set(v), sorted(want - set(v)))
     n_pub = v["published_items"]
@@ -372,12 +414,12 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
     check("A17: each random comparison has its weight-norm scale, its dose and whether it counts", all({"alpha", "matched", "counts", "target"} <= set(dare[f"random_{q}"])
           and dare[f"random_{q}_unscaled"]["weight_norm_scale"] > 0 for q in ("0.001", "0.01")))
     check("A17: every state carries its realized change", all("realized" in dare[k] for k in dare if not k.endswith("_dose")))
-    de = v["A18_direct_effect"]["check"]
-    check("A18: read in both environments; the flag follows the default's Spearman of direct effect against −logit_change",
-          de["direct_effect_offered"] == (de["direct_effect_spearman"] >= 0.7) and de["env_ieee"]["TRITON_F32_DEFAULT"] == "ieee"
+    de = v["A18_attribution"]["check"]
+    check("A18: read in both environments; the flag follows the default's Spearman of attribution against −logit_change",
+          de["attribution_offered"] == (de["attribution_spearman"] >= 0.7) and de["env_ieee"]["TRITON_F32_DEFAULT"] == "ieee"
           and de["env_default"]["TRITON_F32_DEFAULT"] is None and len(de["neurons"]) == I_SIZE and 0 <= de["below_spread"] <= I_SIZE)
-    check("A18: the record is in the editor's data folder", json.loads((board / "direct_effect.json").read_text())["direct_effect_offered"] == de["direct_effect_offered"]
-          and "direct_effect.json" in W.MOUNT_FILES)
+    check("A18: the record is in the editor's data folder", json.loads((board / "attribution.json").read_text())["attribution_offered"] == de["attribution_offered"]
+          and "attribution.json" in W.MOUNT_FILES)
     ce = json.loads((board / "neurons_topk" / "copy_effect.json").read_text())
     gained = [r for r in ce["rows"].values() if r["gained"] > 0]
     check("A2: known answer, the planted table neurons rank first by copy effect and no other neuron gains an item",
@@ -538,16 +580,17 @@ def test_stage_a(job, twin: pathlib.Path):
     check("deciding-row check: the mismatching id is written out", [r["id"] for r in written] == [rows.at[0, "id"]] and written[0]["model"] == "F")
     job.a.twin = None
 
-    check("TOOLS text: direct_effect is named only when stage A offered it", "direct_effect" in loop.tools_for(True)[0]["description"]
-          and "direct_effect" not in loop.tools_for(False)[0]["description"] and loop.tools_for(False)[1:] == loop.TOOLS[1:] and loop.tools_for(True) is loop.TOOLS)
+    check("TOOLS text: attribution is named only when stage A offered it", "attribution" in loop.tools_for(True)[0]["description"]
+          and "attribution" not in loop.tools_for(False)[0]["description"] and loop.tools_for(False)[1:] == loop.TOOLS[1:] and loop.tools_for(True) is loop.TOOLS)
     folder = job.work / "flag"
     folder.mkdir(exist_ok=True)
-    check("editor: with no record in the data folder, direct_effect is not offered", ED.direct_effect_flag(folder, False)["offered"] is False)
-    (folder / "direct_effect.json").write_text(json.dumps({"direct_effect_offered": True, "direct_effect_spearman": 0.93}))
-    check("editor: the record offers it; with the data folder withheld it is not offered", ED.direct_effect_flag(folder, False)["offered"] is True
-          and ED.direct_effect_flag(folder, True)["offered"] is False)
-    (folder / "direct_effect.json").write_text(json.dumps({"direct_effect_offered": False, "direct_effect_spearman": 0.41}))
-    check("editor: a record below 0.7 keeps it out", ED.direct_effect_flag(folder, False)["offered"] is False)
+    check("editor: with no record in the data folder, attribution is not offered and the kernel gets no check", ED.attribution_flag(folder, False)["offered"] is False
+          and ED.attribution_flag(folder, False)["record"] is None)
+    (folder / "attribution.json").write_text(json.dumps({"attribution_offered": True, "attribution_spearman": 0.93}))
+    check("editor: the record offers it and is the kernel's check; with the data folder withheld it is not offered", ED.attribution_flag(folder, False)["offered"] is True
+          and ED.attribution_flag(folder, False)["record"]["attribution_spearman"] == 0.93 and ED.attribution_flag(folder, True)["offered"] is False)
+    (folder / "attribution.json").write_text(json.dumps({"attribution_offered": False, "attribution_spearman": 0.41}))
+    check("editor: a record below 0.7 keeps it out", ED.attribution_flag(folder, False)["offered"] is False)
     x = job.dev[0]
     a_, b_ = I.instruction_span(x["context"])
     check("instruction_span: the dev item's own question, the last line before the answer mark", x["context"].encode()[a_:b_].decode() == x["context"].rsplit("\n", 1)[1][:-len(I.ANSWER_MARK)])
@@ -555,7 +598,7 @@ def test_stage_a(job, twin: pathlib.Path):
 
 def extended_stage(root: pathlib.Path, bank: pathlib.Path, env: dict, twin: pathlib.Path) -> None:
     """§3.7's extension end to end: half the gap at the first patch size reads the patch sizes under it, once."""
-    run("bytegraft_round1", [*job_args(root, bank, "r1ext"), "--stage", "A", "--rungs", "1000,3160", "--guards", "picks", "--twin", str(twin)], env)
+    run("bytegraft_round1", [*r1_args(root, bank, "r1ext"), "--stage", "A", "--rungs", "1000,3160", "--guards", "picks", "--twin", str(twin)], env)
     board = root / "jobs" / "r1ext" / "board"
     a = json.loads((board / "rounds" / "R1" / "stage_a.json").read_text())
     ids = {r["id"] for r in W.entries(board)}
@@ -612,7 +655,8 @@ def editor_folder(root: pathlib.Path, name: str, patch: M.Patch) -> pathlib.Path
     folder = root / "editors" / name
     patch.write(folder / "commits" / "1")
     (folder / "result.json").write_text(json.dumps({"patch": "commits/1", "meter": {"seconds": 100.0, "turns": 10, "dollars": 3.0, "wall_s": 250.0}}))
-    (folder / "manifest.jsonl").write_text(json.dumps({"kind": "commit", "n": 1, "tool_use": EDITOR_TOOL_USE, "reasons": EDITOR_REASONS}) + "\n")
+    (folder / "manifest.jsonl").write_text(json.dumps({"kind": "commit", "n": 1, "tool_use": EDITOR_TOOL_USE, "reasons": EDITOR_REASONS, "unexplained": EDITOR_UNEXPLAINED,
+                                                       "changed_outside_neurons": ["lm_head.weight"]}) + "\n")
     return folder
 
 
@@ -632,8 +676,9 @@ def later_rounds(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, en
     check("editors read L, tagged recipes read N", rows["L.1"]["class"] == "L" and rows["N.fit_swap.1"]["class"] == "N" and rows["default_replay"]["class"] == "N")
     check("a recipe keeps its method", rows["default_replay"]["recipe_method"] == "default_replay" and rows["N.fit_swap.1"]["recipe_blob"] == J.git_blob(J.ARMS_FILE))
     check("an editor keeps its kernel seconds and tokens", rows["L.1"]["kernel_s"] == 100.0 and rows["L.1"]["tokens"] == 10)
-    check("an editor's entry keeps the standing commit's tool use, the reasons of its neurons and its wall clock",
-          rows["L.1"]["tool_use"] == EDITOR_TOOL_USE and rows["L.1"]["reasons"] == EDITOR_REASONS and rows["L.1"]["wall_s"] == 250.0)
+    check("an editor's entry keeps the standing commit's tool use, the reasons of its neurons, the neurons with none, the tensors changed outside the neurons and its wall clock",
+          rows["L.1"]["tool_use"] == EDITOR_TOOL_USE and rows["L.1"]["reasons"] == EDITOR_REASONS and rows["L.1"]["unexplained"] == EDITOR_UNEXPLAINED
+          and rows["L.1"]["changed_outside_neurons"] == ["lm_head.weight"] and rows["L.1"]["wall_s"] == 250.0)
     check("a class N run has no tool-use record", rows["N.fit_swap.1"]["tool_use"] is None and rows["N.fit_swap.1"]["reasons"] is None)
     say = run("bytegraft_reads", [*job_args(root, bank, "rescore", now), "--mode", "rescore", "--round", "4"], env)
     check("rescore ends", "BYTEGRAFT_READS_OK rescore" in say)
@@ -1010,7 +1055,8 @@ def write_file(path: pathlib.Path, data: bytes) -> pathlib.Path:
 
 def unit_job(root: pathlib.Path, bank: pathlib.Path):
     a = SimpleNamespace(out=str(root / "unit" / "out"), work=str(root / "unit" / "work"), season=1, bank=str(bank), bank_s3=None, board=None, board_s3=None, core=CORE, device="cpu",
-                        guards="all", seed=1, rungs=RUNGS, fit_json=FIT, fit_steps=None, fit_tokens=None, dev_scorer="decode", bit_at="next", planted=None, twin=None)
+                        guards="all", seed=1, rungs=RUNGS, fit_json=FIT, fit_steps=None, fit_tokens=None, dev_scorer="decode", bit_at="next", planted=None, twin=None,
+                        decode_procs=1, state_dir=str(root / "unit" / "work"))
     return J.Job(a, "unit", 1)
 
 
@@ -1396,6 +1442,36 @@ def test_instruments(job):
     check("dense_fit: registered failing input, LR 0 leaves the loss and the state as they were", loss(still) == before and M.state_root(M.state_of(still)) == M.state_root(s))
 
 
+def test_readers(job):
+    """Round 1's `decode` reads in two processes (`bytegraft_bank.Readers`, addendum of 2026-11-08) against one process on the same items
+    and state: the same rows in the same order. A read under a hook stays in the job, and a worker that cannot load the state stops the read."""
+    from infra.pg import bytegraft_lib as lib
+    items, folder = job.dev[:9], job.work / "readers"
+    one, tot_one = job.read(items, job.f, "one", folder)
+    job.a.decode_procs = 2
+    two, tot_two = job.read(items, job.f, "two", folder)
+    keys = ("id", "generated", "correct", "gold_prob", "boundaries", "stop")
+    check("two processes give one process's rows, item by item, in order", [tuple(str(r[k]) for k in keys) for r in two] == [tuple(str(r[k]) for k in keys) for r in one]
+          and tot_two["C"] == tot_one["C"] and job.read_procs["one"] == 1 and job.read_procs["two"] == 2)
+    check("the part files and the state file go once the rows are back", not list(folder.glob("*.part*")) and not list(job.work.glob("bytegraft_read_*"))
+          and (folder / "items_two.parquet").is_file())
+    handle = lib.add_at(0, torch.zeros(H_SIZE))
+    job.read(items[:2], job.s, "hooked", folder)
+    handle.remove()
+    check("a read under a hook on the working model runs in the job, where the hook is", job.read_procs["hooked"] == 1)
+    bad = {**job.s, "model.extra.weight": torch.zeros(1)}
+    raises("registered failing input: a state whose tensors differ from the worker's model stops the read", RuntimeError,
+           lambda: job.readers().read(lib._use(job.s), job.tok, bad, items, "decode", folder, "bad"))
+    for p in job._readers.procs:
+        p.kill()
+        p.wait()
+    job._readers, job.a.decode_procs = None, 1
+    for f in folder.glob("items_bad.*"):
+        f.unlink()
+    for f in job.work.glob("bytegraft_read_*"):
+        f.unlink()
+
+
 def test_in_fit(job):
     doc = json.loads((job.bank_dir / "d_c.jsonl").read_text().splitlines()[0])
     word = next(x for x in __import__("re").findall(r'" (.*?) "', doc["text"]) if " " not in x)
@@ -1523,7 +1599,7 @@ def main():
         test()
     test_shared(root)
     job = unit_job(root, bank)
-    for test in (test_selectors, test_forced_mask, test_parse, test_decode_both, test_fits, test_arms, test_instruments, test_in_fit, test_prune_blocks):
+    for test in (test_selectors, test_forced_mask, test_parse, test_decode_both, test_fits, test_arms, test_instruments, test_readers, test_in_fit, test_prune_blocks):
         test(job)
     twin = fake_twin(root, job)
     test_stage_a(job, twin)

@@ -34,6 +34,7 @@ LAYER_ORDER = "layer_order"  # state key that `repeat` adds; state_root covers i
 SPARSE_BITS = 40             # LoTA: 32 for the value, 8 for delta-coded indices
 VALUE_BITS = 32
 NEURON_KEY = re.compile(r"^model\.layers\.(\d+)\.mlp\.(gate_proj|up_proj|down_proj)\.weight$")
+NEURON_SLICES = {"gate_row": "gate_proj", "up_row": "up_proj", "down_col": "down_proj"}   # row n of gate and up, column n of down
 BODY_KEY = re.compile(r"^model\.layers\.(\d+)\.")
 ARRAY_FIELDS = {"sparse": ("idx", "values"), "lowrank": ("U", "V"), "repeat": ()}
 OP_FIELDS = {"sparse": {"op", "tensor", "idx", "values"}, "lowrank": {"op", "tensor", "U", "V"}, "repeat": {"op", "i", "j"}}
@@ -93,6 +94,12 @@ def state_root(state: dict) -> str:
     for name in sorted(state):
         h.update(name.encode() + b"\0" + tensor_sha(state[name]).encode() + b"\0")
     return h.hexdigest()
+
+
+def neuron_slice(state: dict, layer: int, n: int, key: str) -> torch.Tensor:
+    """The gate row, up row or down column (`key` in NEURON_SLICES) of neuron n of body `layer` in a state, as a view."""
+    t = state[f"model.layers.{int(layer)}.mlp.{NEURON_SLICES[key]}.weight"]
+    return t[:, int(n)] if key == "down_col" else t[int(n)]
 
 
 # --------------------------------------------------------------------------------------------------- patch

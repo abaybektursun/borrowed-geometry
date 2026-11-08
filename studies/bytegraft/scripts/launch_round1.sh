@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Round 1 (SPEC v2.6 §8), stage A or stage B: bytegraft_round1 on one L40S, retrying while the shared G quota is full.
+#
+#   BG_LOG=<log file> bash studies/bytegraft/scripts/launch_round1.sh <attempt> A|B
+#
+# Stage A: references and the empty patch, the deciding-row check against look2's stored decode rows, the opening reads A1, A17, A18,
+# A2, A3, A4, A5, A6, A13, O1, O2, then the eight items of §8 (swaps, α lines, the scalar, row and gains references, the forced parse,
+# the Keep curve, the layer map with A16, the slice reads, the O reads, the neuron map). Stage B: Reset and masked fit around S50, F′,
+# gains-only at the caps, and pre-registration 2 (freeze2.json). Its `decode` reads run in four processes (the job's default).
+#
+# What must exist first:
+#   - the item-set folder $BANK: dev, probe, guard_proxy, D_c, D_o, the word lists, published.jsonl, manifest.json, and scorer/ with
+#     check_r1.jsonl, guards.json, rand_round.jsonl, execute_round.jsonl, lambada_round.jsonl and revisions.json (the job copies each);
+#   - look2's stored decode rows at $TWIN (twin_S_decode.parquet, twin_F_decode.parquet), which stage A's deciding-row check reads;
+#   - look2's metrics.json at $PLANTED: stage A's gate-row read (A6) takes R1's planted neurons from its key R1_defect.300.neurons;
+#   - the four weight caches in $W (S, F, the dolma2 tokenizer Bolmo reads, and O, which the O reads of item 11 load);
+#   - for stage B, stage A's results table at $BOARD (rounds/R1/stage_a.json), written there by a finished stage A of the same attempt.
+#
+# Results land at results/bytegraft/round1/<attempt>/<stage>/out/, the results table at $BOARD. No budget: the instance lives on
+# the renewal.
+set -u
+: "${BG_LOG:?set BG_LOG to a log file path}"
+cd "$(git rev-parse --show-toplevel)"
+ATTEMPT=$1; STAGE=$2
+case "$STAGE" in A|B) ;; *) echo "stage is A or B, not $STAGE"; exit 2;; esac
+R=s3://pg-lineage-769063704696/results/bytegraft
+# The item-set folder: the real season's folder once it is built; for the rehearsal, the throwaway smoke folder.
+BANK=$R/bank/smoke_7/season_1/
+TWIN=$R/look2/1/twin/out/
+PLANTED=$R/look2/1/twin/out/metrics.json
+BOARD=$R/round1/$ATTEMPT/board/
+W=models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--dolma2-tokenizer,models--allenai--OLMo-2-0425-1B
+ARGS=" --stage $STAGE --out /work/out --season 1 --bank-s3 $BANK --board-s3 $BOARD --twin $TWIN --planted $PLANTED"
+bash infra/aws_pg/bg_launch.sh 180 120 infra.aws_pg.jobs.bytegraft_round1 --args "$ARGS" --type g6e.2xlarge,g6e.4xlarge \
+  --weights $W --s3-prefix results/bytegraft/round1/$ATTEMPT/$STAGE

@@ -98,8 +98,9 @@ TOOLS = [
      "description": "Run one cell in your persistent Python kernel, on the GPU, with S, F and O on disk. Variables stay "
                     "between cells. The helper library is already imported: rank_delta, fit, gains, solve, contrast, disagree, "
                     "prune, meters, size, score_dev, capture, trace, score_many, ablate, gen_items, guard_proxy, grad_pass, "
-                    "load_patch, save_patch, top_contexts, and per item and neuron acts, patch, ablate_effect, direct_effect, "
-                    "step, copy_effect, write_neuron (every change with a reason), realized_change, sparse_sample. "
+                    "load_patch, save_patch, top_contexts, and per item and neuron acts, patch, ablate_effect, attribution, "
+                    "step, copy_effect, write_neuron (every change with a reason), work_patch (the working state as a patch to "
+                    "save), realized_change, sparse_sample. "
                     "help(bytegraft_lib) lists them. save_patch(patch, name) writes outbox/<name>/ for "
                     "check and commit. Output is cut at 10,000 characters. A cell has no fixed cap; one with no CPU or GPU "
                     "progress over three checks 5 minutes apart gets SIGINT, SIGKILL 30 s later, then a restart with variables "
@@ -124,17 +125,18 @@ TOOLS = [
     {"name": "reset", "strict": True, "description": "Return the kernel's working state to S.", "input_schema": NO_ARGS},
 ]
 
-DIRECT_EFFECT = "direct_effect, "
+ATTRIBUTION = "attribution, "
 
 
-def tools_for(direct_effect_offered: bool) -> list:
-    """TOOLS as the editor reads them. `direct_effect` is named in the python tool's text only when round 1 stage A's check on the
-    real model offered it (SPEC v2.6 §3.8: Spearman against exact ablation at least 0.7, `direct_effect.json` in the data folder)."""
-    if direct_effect_offered:
+def tools_for(attribution_offered: bool) -> list:
+    """TOOLS as the editor reads them. `attribution` is named in the python tool's text only when round 1 stage A's check on the
+    real model offered it (SPEC v2.6 §3.8: Spearman against exact ablation at least 0.7, `attribution.json` in the data folder); the
+    helper itself raises without that record in the kernel's config (review of 2026-11-08, C2)."""
+    if attribution_offered:
         return TOOLS
     python = TOOLS[0]
-    assert python["name"] == "python" and python["description"].count(DIRECT_EFFECT) == 1, "the python tool names direct_effect once"
-    return [{**python, "description": python["description"].replace(DIRECT_EFFECT, "")}] + TOOLS[1:]
+    assert python["name"] == "python" and python["description"].count(ATTRIBUTION) == 1, "the python tool names attribution once"
+    return [{**python, "description": python["description"].replace(ATTRIBUTION, "")}] + TOOLS[1:]
 
 
 KINDS = (("fit", r"\b(fit|gains)\("), ("solve", r"\bsolve\("), ("prune", r"\bprune\("),
@@ -207,7 +209,7 @@ class AnthropicBackend(Backend):
         super().__init__(cfg)
         import anthropic
         self.model, self.effort, self.max_tokens = cfg["model"], cfg["effort"], cfg["max_tokens"]
-        self.tools = tools_for(cfg["direct_effect_offered"])
+        self.tools = tools_for(cfg["attribution_offered"])
         # SDK retries off: call_with_retry is the one retry path. Timeouts cover a long silent tool input.
         self.client = client or anthropic.Anthropic(max_retries=0, timeout=anthropic.Timeout(1800.0, connect=30.0))
 

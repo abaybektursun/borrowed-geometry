@@ -328,9 +328,8 @@ try:
     write_neuron(0, 4, gate_row="F")
 except ValueError:
     print("refused")
-r = copy_effect(0, [3], dev_items()[:2])
-st = core.models.state_of(work_model())
-save_patch(core.models.patch_from_support({"model.layers.0.mlp.gate_proj.weight": list(range(24, 32))}, st), "pn")
+r = copy_effect(0, [3], bytegraft_lib.dev_items()[:2])
+save_patch(work_patch(), "pn")
 print(r["gained"], r["lost"], row["neuron"])
 """
     steps = [{"python": cell}, {"commit": {"patch": "pn", "forecast": 0.0, "evidence": "neuron 3's gate row from F"}}, {"text": ""}, {"text": ""}]
@@ -339,7 +338,9 @@ print(r["gained"], r["lost"], row["neuron"])
     assert outputs(cfg)[0] == "refused\n0 0 3", outputs(cfg)[0]
     commit = next(r for r in rows(cfg, "manifest.jsonl") if r["kind"] == "commit")
     assert [x["reason"] for x in commit["reasons"]] == ["harness: F's gate row of neuron 3"] and commit["reasons"][0]["neuron"] == 3
-    assert commit["tool_use"]["counts"] == {"copy_effect": 1, "dev_items": 1, "save_patch": 1, "work_model": 1, "write_neuron": 2}, commit["tool_use"]
+    assert commit["unexplained"] == {"count": 0, "neurons": []} and commit["changed_outside_neurons"] == [], "work_patch commits the written neuron alone, with its reason"
+    # a call through `bytegraft_lib.<fn>` is recorded, and the library's calls inside copy_effect, work_patch and save_patch are not (review C5)
+    assert commit["tool_use"]["counts"] == {"copy_effect": 1, "dev_items": 1, "save_patch": 1, "work_patch": 1, "write_neuron": 2}, commit["tool_use"]
     assert commit["tool_use"]["support_neurons"] == 1 and commit["tool_use"]["read_share"]["copy_effect"] == 1.0 and commit["tool_use"]["read_share"]["top_contexts"] == 0.0
     logged = [json.loads(x) for x in (Path(cfg["kernel"]["capture_dir"]) / "patch_reasons.jsonl").read_text().splitlines()]
     assert len(logged) == 1, "a refused write leaves no row"
@@ -850,7 +851,7 @@ def wire() -> None:
 
     client = anthropic.Anthropic(api_key="dry-run-not-a-key", max_retries=0, http_client=anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(handler)))
     cfg = {"api_wait_s": 0.0, "retry_base_s": 0.0005, "model": "claude-opus-5-5", "effort": "high", "max_tokens": 64000,
-           "out": str(Path(tempfile.mkdtemp(prefix="bg_backend_"))), "direct_effect_offered": False}
+           "out": str(Path(tempfile.mkdtemp(prefix="bg_backend_"))), "attribution_offered": False}
     backend = bl.AnthropicBackend(cfg, client=client)
 
     blocks = [{"type": "thinking", "thinking": "a summary", "signature": "sig-abc"},
@@ -866,8 +867,8 @@ def wire() -> None:
     assert body["tool_choice"] == {"type": "auto", "disable_parallel_tool_use": True}
     assert "fallbacks" not in body and "temperature" not in body
     assert [t["name"] for t in body["tools"]] == ["python", "check", "commit", "reset"] and all(t["strict"] for t in body["tools"])
-    assert "direct_effect" not in body["tools"][0]["description"] and "copy_effect" in body["tools"][0]["description"], "with no stage A record the TOOLS text leaves direct_effect out"
-    assert "direct_effect" in bl.AnthropicBackend({**cfg, "direct_effect_offered": True}, client=client).request(messages)["tools"][0]["description"]
+    assert "attribution" not in body["tools"][0]["description"] and "copy_effect" in body["tools"][0]["description"], "with no stage A record the TOOLS text leaves attribution out"
+    assert "attribution" in bl.AnthropicBackend({**cfg, "attribution_offered": True}, client=client).request(messages)["tools"][0]["description"]
     assert reply["stop_reason"] == "tool_use" and reply["usage"]["cache_1h_tokens"] == 100 and reply["usage"]["attempts"] == 1
     assert reply["usage"]["prompt_tokens"] == 11 and reply["usage"]["completion_tokens"] == 77, reply["usage"]
     assert reply["usage"]["cache_read_input_tokens"] == 900 and reply["usage"]["request_id"] == "req_1", reply["usage"]

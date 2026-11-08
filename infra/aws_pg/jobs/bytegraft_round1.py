@@ -6,7 +6,8 @@
         --args " --stage A --out /work/out --season 1 --bank-s3 s3://pg-lineage-769063704696/results/bytegraft/bank/season_1/ \
                  --board-s3 s3://pg-lineage-769063704696/results/bytegraft/board/"
 
-Stage A opens (SPEC v2.6 §8) with the empty patch as its first entry after S, the check of `_decide` against `look2`'s stored rows
+`decode` reads run in four worker processes (`--decode-procs`, `bytegraft_bank.Readers`); reads under hooks or by another scorer run in the
+job. Stage A opens (SPEC v2.6 §8) with the empty patch as its first entry after S, the check of `_decide` against `look2`'s stored rows
 (`--twin`), and the opening reads A1, A17, A18, A2, A3, A4, A5, A6, A13, O1 and O2 (`--planted` names R1's planted neurons for A6), each
 in rounds/R1/stage_a_<read>.json and in stage_a.json under "v26"; then the eight items of §8 with no fits past the three references, the
 layer-correlation line A16 after the layer map, and the keystone counts; it ends with the gap table, the forced parse table, the
@@ -359,7 +360,7 @@ def neuron_map(job) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------ stage A's opening reads, SPEC v2.6 §8
-# In the SPEC's order, before item 1: the one-ulp read (adoption A1), the DARE sample (A17), the check of `direct_effect` (A18), the
+# In the SPEC's order, before item 1: the one-ulp read (adoption A1), the DARE sample (A17), the check of `attribution` (A18), the
 # copy-effect map (A2), the position-dependent graft (A3), the per-neuron scaling fit (A4), the direction read (A5), the gate-row
 # ablation (A6), the keystone count (A13), and openings O1 and O2. A16 needs the layer map and runs after it. Every read keeps its
 # record in rounds/R1/stage_a_<read>.json, written after each of its steps, so a killed job keeps what it read and a relaunch skips it.
@@ -373,9 +374,9 @@ SEEDS = {"dare_0.001": 17001, "dare_0.01": 17010, "random_0.001": 17101, "random
          "a4_random": 4004, "direction": 5005, "a6_random": 6006, "a13_random": 13013, "o5": 5050}
 COPY_SET = 50              # the copy-effect set: `dev` items F gets right and S wrong
 CANDIDATES = 150           # per list of the copy-effect map's candidates
-TOP_DIRECT = 20            # a neuron counts for the second list when it is in the top 20 of `direct_effect` on one item and layer
-A18_NEURONS, A18_TOP = 50, 25   # 25 neurons of largest |direct_effect| and 25 drawn from the rest, so the ranks span both
-OFFER_AT = 0.7             # SPEC §3.8: below this Spearman `direct_effect` is not offered to the editor
+TOP_ATTRIBUTION = 20       # a neuron counts for the second list when it is in the top 20 of `attribution` on one item and layer
+A18_NEURONS, A18_TOP = 50, 25   # 25 neurons of largest |attribution| and 25 drawn from the rest, so the ranks span both
+OFFER_AT = lib.ATTRIBUTION_AT   # SPEC §3.8: below this Spearman `attribution` is not offered to the editor
 FIT_NEURONS = 300          # adoption A4
 DIRECTION_LAYER, DIRECTION_ROWS, DIRECTION_DOCS, DIRECTION_BYTES = 8, 5, 10_000, 128
 KEYSTONE_TOP = 300         # neurons of largest mean |activation| per family prompt, before the intersection
@@ -727,12 +728,13 @@ def copy_set(job) -> list:
 
 
 def a18_measure(item: dict, layer: int, neurons=None) -> dict:
-    """One process's read of the check on `direct_effect` (adoption A18, SPEC §3.8, Y34; review of 2026-11-08 W1, U3): on F,
-    `direct_effect` over every neuron of `layer`; the 50 neurons (given, or the 25 of largest |direct_effect| and 25 drawn uniformly
-    from the rest with a fixed seed); exact `ablate_effect` on each; Spearman(direct_effect, −logit_change), where logit_change is the
-    change of the folded gold logit in float64; the spread of that logit between two identical forwards, and how many of the 50 move
-    it by no more than the spread; the environment."""
-    effect = lib.direct_effect("F", item, layer)["effect"]
+    """One process's read of the check on `attribution` (attribution patching; adoption A18, SPEC §3.8, Y34; review of 2026-11-08
+    W1, U3): on F, `attribution` over every neuron of `layer`, through `lib._attribution`, since this read is the check the public
+    helper waits for; the 50 neurons (given, or the 25 of largest |attribution| and 25 drawn uniformly from the rest with a fixed
+    seed); exact `ablate_effect` on each; Spearman(attribution, −logit_change), where logit_change is the change of the folded gold
+    logit in float64; the spread of that logit between two identical forwards, and how many of the 50 move it by no more than the
+    spread; the environment."""
+    effect = lib._attribution("F", item, layer)["effect"]
     if neurons is None:
         order = torch.argsort(effect.abs(), descending=True).tolist()
         rest = order[A18_TOP:]
@@ -743,12 +745,12 @@ def a18_measure(item: dict, layer: int, neurons=None) -> dict:
     second = lib._forward(m, x, mask)
     C = x.shape[1]
     spread = abs(lib._gold_logit(second[C - 1], gold) - lib._gold_logit(first[C - 1], gold))
-    direct, logit = [float(effect[n]) for n in neurons], [d["logit_change"] for d in drops]
+    attr, logit = [float(effect[n]) for n in neurons], [d["logit_change"] for d in drops]
     triton = importlib.util.find_spec("triton")
-    return {"neurons": neurons, "direct_effect": direct, "logit_change": logit, "logprob_change": [d["logprob_change"] for d in drops],
-            "prob_change": [d["change"] for d in drops], "gold_prob": drops[0]["before"], "direct_effect_all": effect.tolist(),
-            "spread": spread, "below_spread": sum(abs(v) <= spread for v in logit), "spearman": spearman(direct, [-v for v in logit]),
-            "spearman_prob": spearman(direct, [-d["change"] for d in drops]),
+    return {"neurons": neurons, "attribution": attr, "logit_change": logit, "logprob_change": [d["logprob_change"] for d in drops],
+            "prob_change": [d["change"] for d in drops], "gold_prob": drops[0]["before"], "attribution_all": effect.tolist(),
+            "spread": spread, "below_spread": sum(abs(v) <= spread for v in logit), "spearman": spearman(attr, [-v for v in logit]),
+            "spearman_prob": spearman(attr, [-d["change"] for d in drops]),
             "env": {"TRITON_F32_DEFAULT": os.environ.get("TRITON_F32_DEFAULT"), "torch": torch.__version__,
                     "triton": importlib.metadata.version("triton") if triton else None, "device": lib.cfg["device"],
                     "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None}}
@@ -775,29 +777,31 @@ def a18_in_child(job, item: dict, layer: int, neurons, ieee: bool) -> dict:
     return json.loads(out.read_text())
 
 
-def direct_check(job, items: list) -> dict:
+def attribution_read(job, items: list) -> dict:
     """Adoption A18 on the first item of the copy-effect set and the last body layer, twice: with the default environment, whose
-    Spearman decides `direct_effect_offered` (≥ 0.7) and goes to direct_effect.json in the editor's data folder, and with
-    TRITON_F32_DEFAULT=ieee on the same 50 neurons, with the Spearman of the two direct-effect vectors over every neuron."""
-    part = Part(job, "direct_effect")
+    Spearman decides `attribution_offered` (≥ 0.7) and goes to attribution.json in the editor's data folder, the record the editor
+    job puts in the kernel's config as `attribution_check`, and with TRITON_F32_DEFAULT=ieee on the same 50 neurons, with the
+    Spearman of the two attribution vectors over every neuron."""
+    part = Part(job, "attribution")
     item, layer = items[0], A.layer_count(job.shapes) - 1
     default = part.step("default", lambda: a18_in_child(job, item, layer, None, False))
     ieee = part.step("ieee", lambda: a18_in_child(job, item, layer, default["neurons"], True))
     rec = part.step("check", lambda: {
         "item": item["id"], "task": item["task"], "layer": layer, "neurons": default["neurons"], "model": "F",
-        "definition": "Spearman(direct_effect, -logit_change) over 50 neurons: the top 25 by |direct_effect| and 25 drawn uniformly from the rest",
-        "direct_effect_spearman": default["spearman"], "direct_effect_offered": bool(default["spearman"] >= OFFER_AT), "threshold": OFFER_AT,
-        "spearman_ieee": ieee["spearman"], "ieee_against_default_all_neurons": spearman(default["direct_effect_all"], ieee["direct_effect_all"]),
+        "definition": "Spearman(attribution, -logit_change) over 50 neurons: the top 25 by |attribution| and 25 drawn uniformly from the rest",
+        "attribution_spearman": default["spearman"], "attribution_offered": bool(default["spearman"] >= OFFER_AT), "threshold": OFFER_AT,
+        "spearman_ieee": ieee["spearman"], "ieee_against_default_all_neurons": spearman(default["attribution_all"], ieee["attribution_all"]),
         "spread": default["spread"], "below_spread": default["below_spread"], "env_default": default["env"], "env_ieee": ieee["env"]})
-    (job.root / "direct_effect.json").write_text(json.dumps({k: rec[k] for k in ("direct_effect_spearman", "direct_effect_offered", "threshold", "item",
-                                                                                 "layer", "neurons", "definition", "spearman_ieee")}, indent=1))
+    (job.root / "attribution.json").write_text(json.dumps({k: rec[k] for k in ("attribution_spearman", "attribution_offered", "threshold", "item",
+                                                                               "layer", "neurons", "definition", "spearman_ieee")}, indent=1))
     return part.rec
 
 
 def copy_map(job, items: list, offered: bool) -> dict:
     """Adoption A2 (Sun et al. 2604.13694). `lib.copy_effect(layer, [n], items)` for each candidate on the copy-effect set: the 150
-    top-‖Δ(n)‖ neurons and 150 neurons most often in the top 20 of `direct_effect(F, item, layer)` over the set and every layer (by
-    task contrast, `neuronmap.contrast_neurons`, when A18 did not offer `direct_effect`); a neuron on both lists gives its place to the
+    top-‖Δ(n)‖ neurons and 150 neurons most often in the top 20 of `attribution(F, item, layer)` over the set and every layer (by
+    task contrast, `neuronmap.contrast_neurons`, when A18 did not offer `attribution`; when it did, this job names the record in its
+    own config, as an editor's kernel does); a neuron on both lists gives its place to the
     next of the second. Saved per candidate inside the loop to neurons_topk/copy_effect.json; ranked by gained − lost; the overlap of
     the top 50 with the top 50 by ‖Δ(n)‖ (Y30)."""
     out_dir = job.root / "neurons_topk"
@@ -811,13 +815,14 @@ def copy_map(job, items: list, offered: bool) -> dict:
         first = [(layer, n) for _, layer, n in order[:CANDIDATES]]
         n_layers = A.layer_count(job.shapes)
         if offered:
+            lib.cfg["attribution_check"] = json.loads((job.root / "attribution.json").read_text())
             counts, sizes = Counter(), Counter()
             for x in items:
                 for layer in range(n_layers):
-                    for n, v in lib.direct_effect("F", x, layer)["top"][:TOP_DIRECT]:
+                    for n, v in lib.attribution("F", x, layer)["top"][:TOP_ATTRIBUTION]:
                         counts[(layer, n)] += 1
                         sizes[(layer, n)] += abs(v)
-            ranked, source = sorted(counts, key=lambda k: (-counts[k], -sizes[k], k)), "direct_effect"
+            ranked, source = sorted(counts, key=lambda k: (-counts[k], -sizes[k], k)), "attribution"
         else:
             rows = NM.contrast_neurons(lib, Z, lib._use(job.s), list(range(n_layers)), CANDIDATES + len(first))
             ranked, source = [(layer, n) for layer, n, _ in rows], "contrast"
@@ -1204,8 +1209,8 @@ def v26_reads(job) -> dict:
     keep("A17_dare", dare_read(job, pub))
     items = copy_set(job)
     keep("copy_effect_set", {"items": [x["id"] for x in items], "tasks": dict(Counter(x["task"] for x in items))})
-    a18 = keep("A18_direct_effect", direct_check(job, items))
-    keep("A2_copy_effect", copy_map(job, items, a18["check"]["direct_effect_offered"]))
+    a18 = keep("A18_attribution", attribution_read(job, items))
+    keep("A2_copy_effect", copy_map(job, items, a18["check"]["attribution_offered"]))
     keep("A3_position_graft", graft_read(job, pub))
     keep("A4_scaling_fit", scaling_read(job))
     keep("A5_direction", direction_read(job))
@@ -1405,6 +1410,7 @@ def main() -> None:
     ap.add_argument("--stage", choices=("A", "B"), required=True)
     ap.add_argument("--planted", default=None, help="R1's planted neurons: look2's out/planted.json or its metrics.json, a path or an S3 URI")
     ap.add_argument("--twin", default=None, help=f"look2's stored decode rows of S and F on the 1,200 published items, an S3 prefix or a folder; default {TWIN}")
+    ap.set_defaults(decode_procs=4)     # look2's worker read: 8.69 items/s at four processes against 4.48 at one (bytegraft_bank.Readers)
     a = ap.parse_args()
     job = J.Job(a, f"round1_{a.stage}", ROUND)
     (stage_a if a.stage == "A" else stage_b)(job)
