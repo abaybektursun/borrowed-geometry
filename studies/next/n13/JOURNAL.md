@@ -284,3 +284,8 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   fails; 24 cap hits; mean 4,570.4 tokens; modes answer_line 1 / boxed 488 / none 11; screen not fired (1 cap hit on problems 0-19);
   engine equal to S3's. Format only. B2-02 `rndT_k1_d2` (its last step) engine loaded 01:04Z, equal to S3's. Open: `rndT_k1_d2`; B1-02
   `rndT_k3` (328/500 at 01:04Z) and four steps after it.
+- 2026-11-08 01:58Z. B1-02 `rndT_k3` banked (done 01:51:55Z, 126.2 min against 208.0). 355 tensors equal R1 stage 6 (13,910 tail
+  neurons, c = 1); realized MLP energy 1.00004 of E(S_3%), not short; G-MASK passes; G-COMPLETE passes, job and recount (`n_empty` 6),
+  failing input fails; 63 cap hits; mean 3,346.1 tokens; modes answer_line 225 / boxed 159 / none 116; screen not fired (3 cap hits on
+  problems 0-19); engine equal to S3's. Format only. Open: B1-02 `rndT_k0.3` (started 01:52Z), `rndT_k0.1`, `comp_k0.1`, `topF_k1`; B2-02
+  `rndT_k1_d2` (211/500 at 01:54Z).
