@@ -1,9 +1,8 @@
 # What this program learned, and the highest-leverage next step
 
-DRAFT 6, 2026-11-08 09:25 CST (Fable), after N6 closed (DOES NOT COUNT, 2026-11-08 15:30Z) and the fresh reader's three passes on
-drafts 3–5 (`20_ABSTRACT_CHECK.md`: 175 numbers, then 25, then 9; every mismatch corrected). Abstract 300 words. Six studies are
-closed; nothing is running. The reader's check of the N6 rows and the reworded sentences runs on this draft. Every number below
-names its artifact.
+FINAL, 2026-11-08 09:30 CST (Fable): draft 6 after the fresh reader's fourth pass (`20_ABSTRACT_CHECK.md`, abscheck 763c85fd3: 31 items,
+all equal; the passes on drafts 3–5 checked 175, 25 and 9 numbers, every mismatch corrected). Abstract 300 words. Six studies are
+closed; nothing is running. Every number below names its artifact; the read-by column says who recounted it.
 
 ## Abstract
 
@@ -59,8 +58,8 @@ count: positive control inverted, noise above the effect.
 | N13: GSM8K at 1 % (n 1,319) | top − dare −23.7 [−26.5, −21.1]; top − rndE +2.1 [+0.2, +3.9]; top − rndT +1.9 [+0.1, +3.6] (the last two fragile) | same, gsm8k; `read_n13/checks_read.json` g | same |
 | N13: hypotheses | H_local REFUTED (k_rec NONE); H_diffuse SUPPORTED (0.1 %); H_attention REFUTED (BOTH); H_artifact INDETERMINATE (J 0.642, 0.534); necessity NOT NECESSARY ×4 | same, hypotheses | same |
 | N13: cost | 102.555 GPU-h; S3 and S4 $230.32 | `infra/aws_pg/operations/2026-11-06_next_n13_s4.md` | executor, head |
-| N6: edit the young, gates | DOES NOT COUNT: G-PC col > rand in 2 of 8 PC layers (need 6), swapped labels 6 of 8 (failing input passed); G-POWER τ_s 1.5096e-6 against 0.5 × median \|D_col\| 6.363e-7 (ratio 1.186, bar 0.5); no test pair read; headline `H_age DOES NOT COUNT; H_adj DOES NOT COUNT; H_eff DOES NOT COUNT` | `studies/next/n6/verdict_n6.json`; `n6/thresholds.json` G_POWER; `n6/banks/L2a-01/metrics.json` gates.G_PC | executor, head |
-| N6: freeze half (exploratory) and cost | p_col 0.762 [0.549, 0.894], 16 of 21; p_rand 0.381; R 0.095; the random edit's realized residual change 1.3–2.5 × the column edit's in all 8 PC layers (freeze-pair edits matched, medians 60.8 vs 60.7); L2a 18.93–18.96 GPU-h, N6 19.58–19.63 | `n6/thresholds.json` discovery; `n6/banks/L2a-01/edits.jsonl` dL, R; `infra/aws_pg/operations/2026-11-07_next_n6.md` | executor, head (exploratory) |
+| N6: edit the young, gates | DOES NOT COUNT: G-PC col > rand in 2 of 8 PC layers (need 6), swapped labels 6 of 8 (failing input passed); G-POWER τ_s 1.5096e-6 against 0.5 × median \|D_col\| 6.363e-7 (ratio 1.186, bar 0.5); no test pair read; headline `H_age DOES NOT COUNT; H_adj DOES NOT COUNT; H_eff DOES NOT COUNT` | `studies/next/n6/verdict_n6.json`; `n6/thresholds.json` G_POWER; `n6/banks/L2a-01/metrics.json` gates.G_PC | executor, head; reader (G-PC recounted from `edits.jsonl`; G-POWER checked against `thresholds.json`, τ_s itself not recounted) |
+| N6: freeze half (exploratory) and cost | p_col 0.762 [0.549, 0.894], 16 of 21; p_rand 0.381; R 0.095; the random edit's realized residual change 1.3–2.5 × the column edit's in all 8 PC layers (freeze-pair edits matched, medians 60.8 vs 60.7); L2a 18.93–18.96 GPU-h, N6 19.58–19.63 | `n6/thresholds.json` discovery; `n6/banks/L2a-01/edits.jsonl` dL, R; `infra/aws_pg/operations/2026-11-07_next_n6.md` | executor, head (exploratory); reader (R ratios and medians recounted from `edits.jsonl`) |
 
 ## The highest-leverage next step
 
