@@ -1,5 +1,8 @@
 # NEXT — brainstorm for the next high-leverage study
 
+- The map: `00_INDEX.md` (every study, its files, its cost, the method rules).
+- The state: `HANDOFF.md` (what is closed, what is open, how to resume).
+
 Started 2026-11-05. Owner: the Fable session (strategy, synthesis, review). Labor: Opus subagents, two at a time.
 Status: **in progress**, 2026-11-05 01:40 CST. Stages 0–6 written; verification of the critic's birth finding, the N13 pre-registration and the M1 asset check are running. One GPU job has run: the pilot-0 loss check on a reconstructed training batch (`pilot0/`).
 
