@@ -111,6 +111,7 @@ code, kbd { font-family: var(--font-mono); font-size: 0.9em; }
 
 /* the article's title block */
 .article-head { margin-bottom: 2.5rem; }
+.article-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; margin: 0 0 1.5rem; font-size: var(--step-cap); }
 .article-head h1 {
   font-size: var(--step-2); font-weight: 700; line-height: 1.15; letter-spacing: -0.01em;
   margin: 0 0 1rem; max-width: 24ch; text-wrap: balance;
@@ -180,6 +181,21 @@ code, kbd { font-family: var(--font-mono); font-size: 0.9em; }
   .toc .chapter-num { min-width: 1.2em; font-size: inherit; }
 }
 
+/* ---------- definition boxes ----------
+   <aside class="def" data-source="studies/.../SPEC.md"><p><code>one formula line</code></p><p>One sentence.</p></aside> */
+.def {
+  box-sizing: border-box; max-width: var(--measure);
+  margin: 1.5rem 0; padding: 0.85rem 1rem;
+  border-left: 2px solid var(--rule);
+  font-size: var(--step-cap); line-height: 1.5; color: var(--ink);
+}
+.def p { margin: 0; }
+.def p + p { margin-top: 0.45rem; }
+.def code { display: block; font-size: 0.92em; line-height: 1.5; white-space: pre-wrap; overflow-wrap: break-word; }
+.open-list { max-width: var(--measure); padding-left: 1.4rem; margin: 0 0 1rem; }
+.open-list li { margin-bottom: 0.5rem; }
+.open-list li::marker { color: var(--muted); }
+
 /* ---------- the picture frame ----------
    <figure class="figure" data-source="data.js"><div id="picture"></div>
    <figcaption class="figure-caption">One sentence that states what the picture shows. <a class="data-link">data</a>
@@ -195,6 +211,7 @@ code, kbd { font-family: var(--font-mono); font-size: 0.9em; }
 .data-link { margin-left: 0.3em; color: var(--muted); white-space: nowrap; }
 .data-link:hover { color: var(--ink); }
 .walk-missing { margin: 1.5rem 0 0; font-size: 1rem; }
+.figure-note { max-width: var(--measure); margin: 0.5rem 0 0; font-size: var(--step--1); line-height: 1.5; color: var(--muted); }
 
 /* ---------- the value box ----------
    One element for the whole page, made by site.js; hover, tap or keyboard focus on a mark shows it. */

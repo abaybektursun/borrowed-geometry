@@ -7,6 +7,7 @@
 //   WALK.fmt                           number formatting: int, fixed, percent, interval.
 //   WALK.valueBox, WALK.hover          the one value box: shown near the pointer, on tap, or on keyboard focus.
 //   WALK.dataLink(a, meta)             points a "data" link at meta.sources in the public repository at meta.commit.
+//   data-load="a.css b/data.js b/b.js" on a mount: the article page loads these when the mount nears the viewport.
 //
 // A page loads site.js first, then each picture's data.js and script. Each mount runs as its own task, so a picture
 // that throws is reported in the console and does not stop the others from mounting.
@@ -217,12 +218,61 @@
     });
   }
 
-  window.WALK = { REPO, register, mountAll, fmt, valueBox, hover, dataLink };
+  // ---------- loading a picture when it nears the viewport ----------
+  // On the article page a mount names its files: <div id="m01" data-load="m01/m01.css m01/data.js m01/m01.js">.
+  // They load in that order when the mount comes within one screen of the viewport (BUILD.md §2), then every
+  // registered picture on the page is mounted. A script that builds itself as it runs (the first edition's) mounts
+  // as it loads. A file named by two mounts loads once. A file that fails to load writes its path into the mount and
+  // throws. A standalone page loads its own files with script tags and never uses this.
+  const loading = new Map();
+  function loadFile(path) {
+    if (!loading.has(path)) {
+      loading.set(path, new Promise((resolve, reject) => {
+        const css = /\.css$/.test(path);
+        const el = document.createElement(css ? 'link' : 'script');
+        if (css) { el.rel = 'stylesheet'; el.href = path; } else { el.src = path; el.async = false; }
+        el.onload = () => resolve(path);
+        el.onerror = () => reject(new Error('load: ' + path + ' did not load'));
+        document.head.appendChild(el);
+      }));
+    }
+    return loading.get(path);
+  }
+  async function loadMount(el) {
+    const files = el.dataset.load.split(/\s+/).filter(Boolean);
+    if (!files.length) throw new Error('#' + el.id + ': data-load names no file');
+    try {
+      for (const f of files) await loadFile(f);
+    } catch (err) {
+      const p = document.createElement('p');
+      p.className = 'walk-missing';
+      p.textContent = 'The data file for this picture did not load (' + err.message.replace(/^load: | did not load$/g, '') + ').';
+      el.replaceChildren(p);
+      throw err;
+    }
+    mountAll();
+  }
+  function bindLazyMounts() {
+    const mounts = [...document.querySelectorAll('[data-load]')];
+    if (!mounts.length) return;
+    if (!('IntersectionObserver' in window)) { mounts.forEach(loadMount); return; }
+    const seen = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        seen.unobserve(e.target);
+        loadMount(e.target);
+      });
+    }, { rootMargin: '100% 0px' });
+    mounts.forEach((el) => seen.observe(el));
+  }
+
+  window.WALK = { REPO, register, mountAll, fmt, valueBox, hover, dataLink, loadFile };
 
   function init() {
     bindThemeToggles();
     bindChapterList();
     mountAll();
+    bindLazyMounts();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
