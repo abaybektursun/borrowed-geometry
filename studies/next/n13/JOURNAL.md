@@ -313,3 +313,9 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   28 cap hits; mean 4,671.3 tokens; modes answer_line 0 / boxed 487 / none 13; screen not fired (2 cap hits on problems 0-19); engine
   equal to S3's. Format only. `topF_k1` (the conditional arm; its `--only-if` reads `controls.json`, J_floor(1 %) 0.642 < 0.9) is
   running since 08:35Z. Then STATUS and S5.
+- 2026-11-08 10:55Z. `s4armsB1-02` ended: 8 of 8 steps, STATUS `exit=0` at 10:47:04Z, 19.204 GPU-h launch to STATUS. `topF_k1` banked
+  (done 10:46:56Z, 131.4 min against 208.0; its condition J_floor(1 %) 0.642 < 0.9 held): 355 tensors equal R1 stage 6 (3,523 neurons,
+  c = 1); G-MASK passes; G-COMPLETE passes, job and recount (`n_empty` 8), failing input fails; 67 cap hits; mean 3,435.4 tokens; modes
+  answer_line 221 / boxed 157 / none 122; screen not fired (3 cap hits on problems 0-19); engine equal to S3's. Format only. **S4 is
+  complete:** 31 MATH-500 and 11 GSM8K arm runs banked, none parked, every engine equal to S3's, every G-COMPLETE passing with its failing
+  input failing. S4 76.511 GPU-h, N13 102.555 GPU-h. Next: tag `n13-s4-complete`, then S5.

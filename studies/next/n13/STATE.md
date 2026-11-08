@@ -11,6 +11,9 @@ first; the rest of the file is the record it points into.
 
 **Update by the twelfth N13 executor (started 18:35Z), latest first.** The commands below are in use unchanged; the tools in `$SP`
 survived the restart (sha256 equal to the repo copies).
+- 10:55Z (2026-11-08). **S4 complete. `s4armsB1-02` ended**: 8 of 8 steps, STATUS `exit=0` at 10:47:04Z; 19.204 GPU-h launch to
+  STATUS ($43.02). Banked since 03:16Z, every gate passing and every engine equal: B1-02 `rndT_k0.3`, `rndT_k0.1`, `comp_k0.1`, `topF_k1`.
+  No open N13 instance. S4 76.511 GPU-h ($187.81); N13 102.555 GPU-h. Next: the S5 plan below.
 - 08:45Z (2026-11-08). **S5 plan with the head's three additions (message received 08:44Z), in this order.** (1) When `topF_k1` is
   banked and B1-02's STATUS and prefix files are in: commit everything (tree clean), tag that commit `n13-s4-complete` (annotated; its
   subject names no label or accuracy); the independent reader's worktree is made from this tag. (2) Assemble the S5 tree
@@ -156,8 +159,8 @@ N13 so far: 26.044 GPU-h before S4 plus 48.88 = 74.93 GPU-h. No study ceiling (A
 
 
 **Roster (31 MATH-500 arm runs, 30 unconditional and 1 conditional; 11 GSM8K arm runs; R0, R1, the smoke): run R0, R1, the smoke,
-27 MATH-500 arm runs (4 gate arms, 23 S4) and 11 GSM8K arm runs (4 gate, 7 S4); running 1 (`rndT_k0.3` at B1-02); 0 parked; unrun 3
-MATH-500 (`rndT_k0.1`, `comp_k0.1`, and `topF_k1`, the conditional one) and 0 GSM8K.** (2026-11-08 03:16Z)
+31 MATH-500 arm runs (4 gate arms, 27 S4, the conditional `topF_k1` among them) and 11 GSM8K arm runs (4 gate, 7 S4); running 0;
+0 parked; unrun 0.** (2026-11-08 10:55Z)
 - **Spent: 26.044 GPU-h before S4.** S4 so far (launch to STATUS): `s4armsA2-01` 21.482 h (g6e.4xlarge, done, all 8 steps),
   `s4armsB2-01` 3.705 h, `s4armsB1-01` 0.265 h; A1, B1-02 and B2-02 accrue (19.00, 2.42 and 2.01 h at 18:00Z; table in the handoff).
   N13 so far 74.93 GPU-h at 18:00Z.
