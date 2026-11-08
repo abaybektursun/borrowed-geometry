@@ -58,7 +58,7 @@ applies); Wang et al. byte LMs (nothing applies).
 D1. MaceTenth's README reports weight writing by model: Breakout 500 (Fable), 55 (Opus), 10 (Sonnet); which-game reading
 4 of 4 for Fable, Opus and Sonnet, 1 of 4 for Haiku. If the editor model matters that much, the choice of Opus 5.5 as
 the editor is the single largest lever in the plan. Option: two of the twelve editor runs on Fable 5.1 through the API,
-inside the $225, paired against two Opus runs with the same P0 and allotment. The model id for that is not typed from
+inside the $400 soft ceiling, paired against two Opus runs with the same P0 and allotment. The model id for that is not typed from
 memory; it is taken from the API's model list at launch time.
 
 D2. The editor's execution substrate (asked earlier): API agent with a kernel on the instance (recommended), or a Claude
