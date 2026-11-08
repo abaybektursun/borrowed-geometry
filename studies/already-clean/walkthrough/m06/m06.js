@@ -1,7 +1,7 @@
 // m06: births that beat chance, and the split (PLAN_PUBLIC_2026-11-08.md §3a row M6).
 // Builds inside #m06 from window.M06_DATA (m06/data.js): for each of the two banked example groups, the side's fifty
 // with the group's positions and the birth snapshots of 2,000 random groups of the same size; below, every tested
-// group's p_late against the 0.05 line, and the split of the 153 passing births by unit index.
+// group's chance share against the 0.05 line, and the split of the 153 passing births by unit index.
 (() => {
   'use strict';
 
@@ -182,11 +182,11 @@
       }
       ex.counts = counts;
       ex.later = later;
-      res.textContent = 'p_late in this draw: ' + f.int(later) + ' of ' + f.int(total) + ' random groups born at snapshot ' +
+      res.textContent = 'The chance share in this draw: ' + f.int(later) + ' of ' + f.int(total) + ' random groups born at snapshot ' +
         ex.birth_snapshot + ' or later, ' + f.fixed(later / total, 4) + '. The histogram is a second draw of ' + f.int(total) +
-        '; the main run gave this group p_late ' + f.fixed(ex.share_random_born_same_or_later, 3) + '. Median birth of the random groups: snapshot ' +
-        ex.random_group_median_birth + '. ' + (ex.passes ? 'The birth passes (p_late ≤ ' + f.fixed(thr, 2) + ').'
-          : 'The birth does not pass (p_late above ' + f.fixed(thr, 2) + ').');
+        '; the main run gave this group a chance share of ' + f.fixed(ex.share_random_born_same_or_later, 3) + '. Median birth of the random groups: snapshot ' +
+        ex.random_group_median_birth + '. ' + (ex.passes ? 'The birth passes (chance share ≤ ' + f.fixed(thr, 2) + ').'
+          : 'The birth does not pass (chance share above ' + f.fixed(thr, 2) + ').');
       drawHist(hist.clientWidth);
     }
 
@@ -247,7 +247,7 @@
       s('text', { x: padL, y: top + ph + 34, class: 'm06-axt' }, svg, 'snapshot');
     }
     columnHover(hist, () => histCols, (k) => ({
-      title: 'Snapshot ' + k + (k >= ex.birth_snapshot ? ': counted in p_late' : ''),
+      title: 'Snapshot ' + k + (k >= ex.birth_snapshot ? ': counted in the chance share' : ''),
       rows: [['random groups born here', f.int(ex.counts[k]) + ' of ' + f.int(R.random_groups_per_group), 'control']],
     }), 'Birth snapshots of the random groups; arrow keys move through the snapshots');
     onWidth(hist, drawHist);
@@ -255,10 +255,10 @@
 
     // ---------- every group ----------
     const all = h('section', 'm06-part', root);
-    h('h3', null, all, 'Every tested group’s p_late');
+    h('h3', null, all, 'Every tested group’s chance share');
     const allText = h('p', 'm06-text', all);
     allText.textContent = 'The test runs on every group of the ' + f.int(R.sides_with_two_or_more_groups) +
-      ' sides with two or more groups: ' + f.int(P.length) + ' groups. ' + f.int(passing) + ' have p_late ≤ ' +
+      ' sides with two or more groups: ' + f.int(P.length) + ' groups. ' + f.int(passing) + ' have a chance share ≤ ' +
       f.fixed(thr, 2) + ', against ' + f.fixed(D.counts.expected_at_chance.recomputed, 1) +
       ' expected at chance (the sum over groups of each group’s chance of passing).';
     const BINS = 20;
@@ -303,11 +303,11 @@
       for (const v of [0, 0.25, 0.5, 0.75, 1]) {
         s('text', { x: x(v), y: top + ph + 16, 'text-anchor': v === 0 ? 'start' : v === 1 ? 'end' : 'middle', class: 'm06-tick' }, svg, f.fixed(v, 2));
       }
-      s('text', { x: padL, y: top + ph + 36, class: 'm06-axt' }, svg, 'p_late');
+      s('text', { x: padL, y: top + ph + 36, class: 'm06-axt' }, svg, 'chance share');
       // the legend, in the open space above the short middle bars
       const lx = padL + 1.5 * cw, ly = top + 20;
       s('rect', { x: lx, y: ly - 10, width: 10, height: 10, rx: 2, class: 'm06-bar-claim' }, svg);
-      s('text', { x: lx + 16, y: ly, class: 'm06-lab' }, svg, f.int(passing) + ' pass (p_late ≤ ' + f.fixed(thr, 2) + ')');
+      s('text', { x: lx + 16, y: ly, class: 'm06-lab' }, svg, f.int(passing) + ' pass (chance share ≤ ' + f.fixed(thr, 2) + ')');
       s('line', { x1: lx, x2: lx + 10, y1: ly + 17, y2: ly + 17, class: 'm06-chance' }, svg);
       s('text', { x: lx + 16, y: ly + 22, class: 'm06-lab' }, svg, f.fixed(e, 1) + ' expected at chance');
     }
@@ -321,9 +321,9 @@
       }
       const edge = b.filter((p) => p > thr && f.fixed(p, 3) === f.fixed(thr, 3));
       edge.forEach((p) => rows.push(['stored as ' + String(p) + ', above ' + f.fixed(thr, 2) + ': does not pass', '']));
-      return { title: k === 0 ? 'p_late at most ' + f.fixed(thr, 2) + ': passes'
-        : 'p_late above ' + f.fixed(lo, 2) + ', at most ' + f.fixed(hi, 2), rows };
-    }, 'Every tested group’s p_late in bins of 0.05; arrow keys move through the bins');
+      return { title: k === 0 ? 'chance share at most ' + f.fixed(thr, 2) + ': passes'
+        : 'chance share above ' + f.fixed(lo, 2) + ', at most ' + f.fixed(hi, 2), rows };
+    }, 'Every tested group’s chance share in bins of 0.05; arrow keys move through the bins');
     onWidth(allPlot, drawAll);
 
     // ---------- the split ----------
