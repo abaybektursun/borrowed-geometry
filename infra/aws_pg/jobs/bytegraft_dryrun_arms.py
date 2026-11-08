@@ -297,6 +297,11 @@ def round1(root: pathlib.Path, bank: pathlib.Path, env: dict, shapes: dict, twin
     board = jobs / "r1b" / "board"
     rows = board_ok(root, board, shapes)
     a = json.loads((board / "rounds" / "R1" / "stage_a.json").read_text())
+    given = {"workers": 1, "chosen_by": "--decode-procs", "free_gpu_gb": None, "free_host_ram_gb": None}
+    check("C48: stage_a.json, stage_b.json and stage A's metrics record the worker count, here the one worker --decode-procs 2 gives on the fake",
+          a["readers"] == given and json.loads((board / "rounds" / "R1" / "stage_b.json").read_text())["readers"] == given
+          and json.loads((jobs / "r1a" / "metrics.json").read_text())["readers"] == given, a.get("readers"))
+    check("C48: the O reads free O before the reads that follow and say so in the record", "O_freed" in a["o_reads"], a["o_reads"])
     check("a gap outcome row was read", a["gap"]["route"] in R.GAP_TABLE and a["forced"]["route"]["route"] in R.FORCED_TABLE)
     check("the three numbers of the readout", a["readout"]["verdict"] == "OK" and a["readout"]["identity"] == 0)
     check("the paired read sits on `check`", abs(a["pair"]["d"] - a["gap"]["gap_f"]) < 1e-9)
@@ -340,12 +345,32 @@ def mount_after_stage_a(root: pathlib.Path, bank: pathlib.Path, board: pathlib.P
           sorted(set(SPEC_9_2.values()) ^ set(W.MOUNT_FILES)))
     copy = root / "mount_board"
     shutil.copytree(board, copy)
-    (copy / "rounds" / "R1" / "DIAGNOSIS.md").write_text("# Reader run R-A\nWhere the skill lives: a stand-in written by the dry run.\n")
+    words = sorted({x["word_or_sentence"] for p in sorted((bank / "scorer").glob("check_r*.jsonl")) for x in I.load_set(p)})
+    word = next(w for w in words if " " not in w)
+    (copy / "rounds" / "R1" / "DIAGNOSIS.md").write_text(f"# Reader run R-A\nWhere the skill lives: a stand-in written by the dry run; it names {word.upper()}.\n")
     W.append_jsonl(copy / "lessons.jsonl", {"id": "dry", "claim": "a stand-in lesson"})
     (copy / "deep" / "R1.S").mkdir(parents=True)
     (copy / "deep" / "R1.S" / "parses.json").write_text("{}")
-    words = sorted({x["word_or_sentence"] for p in sorted((bank / "scorer").glob("check_r*.jsonl")) for x in I.load_set(p)})
+    table = json.loads((copy / "neurons_topk" / "S.json").read_text())
+    key = sorted(table)[0]
+    planted = table[key]["+"][0]
+    planted["after"] += f" {word}"
+    (copy / "neurons_topk" / "S.json").write_text(json.dumps(table))
     mount = W.build_mount(copy, 1, words)
+    record = json.loads((mount / "mount.json").read_text())
+    held_s = json.loads((mount / "neurons_topk" / "S.json").read_text())
+    check("C47: a check word planted in one neuron context drops that context from the folder's S.json alone, recorded per neuron and in total",
+          record["contexts_dropped"]["total"] == 1 and record["contexts_dropped"]["files"]["neurons_topk/S.json"] == {"total": 1, "per_neuron": {key: 1}}
+          and record["contexts_dropped"]["files"]["neurons_topk/F.json"]["total"] == 0 and planted not in held_s[key]["+"]
+          and len(held_s[key]["+"]) == len(table[key]["+"]) - 1 and json.loads((copy / "neurons_topk" / "S.json").read_text()) == table, record["contexts_dropped"])
+    check("C47: a check word in DIAGNOSIS.md becomes [word] in the folder's copy, the count recorded per file",
+          record["words_redacted"]["rounds/R1/DIAGNOSIS.md"] == 1 and "it names [word]." in (mount / "rounds" / "R1" / "DIAGNOSIS.md").read_text()
+          and word.upper() in (copy / "rounds" / "R1" / "DIAGNOSIS.md").read_text(), record["words_redacted"])
+    swap = json.loads((copy / "swap_map.json").read_text())
+    (copy / "swap_map.json").write_text(json.dumps({**swap, "note": f"it names {word}"}))
+    raises("C47: a check word in a record (swap_map.json) still raises", W.BoardError, lambda: W.build_mount(copy, 2, words))
+    check("C47: the failed build leaves no mount R2 and mount R1 as it was", not (copy / "mount" / "R2").exists() and (mount / "mount.json").is_file())
+    (copy / "swap_map.json").write_text(json.dumps(swap))
     held = {path: sorted(str(p.relative_to(mount)) for p in mount.glob(path)) for path in W.MOUNT_FILES}
     check("the mount built from round 1 holds every name of MOUNT_FILES", all(held.values()), {k: v for k, v in held.items() if not v})
     check("the mount holds the neuron map, the copy-effect map, the ranking by ‖Δ(n)‖, the layer map, the swap map, the attribution check, the slice reads, "
@@ -487,6 +512,11 @@ def test_stage_a(job, twin: pathlib.Path):
     ED = importlib.import_module("infra.aws_pg.jobs.bytegraft_editor")
     s, f, shapes = job.s, job.f, job.shapes
     norm = round1.NORM_KEY
+
+    pairs = {(30.0, 40.0): 3, (12.0, 40.0): 1, (30.0, 10.0): 1}
+    check("C48: the worker count at three (free GPU GB, free host GB) pairs: 3 when both allow more, 1 when the GPU allows one, 1 when the host allows none",
+          {k: round1.workers_for(*k) for k in pairs} == pairs, {k: round1.workers_for(*k) for k in pairs})
+    check("C48: MemAvailable of /proc/meminfo in GB", round1.host_available_gb("MemTotal:       65011712 kB\nMemFree:  1024 kB\nMemAvailable:   52428800 kB\n") == 50.0)
 
     up, dtype = round1.one_ulp(s)
     check("A1: one float32 ulp up on every entry of model.norm, nothing else", dtype == "torch.float32" and bool((up[norm] > s[norm]).all())

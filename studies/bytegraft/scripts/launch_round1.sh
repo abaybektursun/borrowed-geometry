@@ -6,7 +6,8 @@
 # Stage A: references and the empty patch, the deciding-row check against look2's stored decode rows, the opening reads A1, A17, A18,
 # A2, A3, A4, A5, A6, A13, O1, O2, then the eight items of §8 (swaps, α lines, the scalar, row and gains references, the forced parse,
 # the Keep curve, the layer map with A16, the slice reads, the O reads, the neuron map). Stage B: Reset and masked fit around S50, F′,
-# gains-only at the caps, and pre-registration 2 (freeze2.json). Its `decode` reads run in four processes (the job's default).
+# gains-only at the caps, and pre-registration 2 (freeze2.json). Each stage's `decode` reads run in the job and 1 to 3 workers, chosen
+# from free GPU and host memory at the start of its reads and recorded under `readers` in stage_a.json and stage_b.json (SPEC §16, C48).
 #
 # What must exist first:
 #   - the item-set folder $BANK: dev, probe, guard_proxy, D_c, D_o, the word lists, published.jsonl, manifest.json, and scorer/ with

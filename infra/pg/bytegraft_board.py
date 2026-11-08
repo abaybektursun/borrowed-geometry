@@ -52,6 +52,8 @@ TEXT_SUFFIXES = {".md", ".jsonl", ".json", ".txt", ".csv", ".tsv"}
 MOUNT_FILES = ("BOARD_editor.md", "lessons.jsonl", "archive", "swap_map.json", "layer_map.json", "neurons_topk", "attribution.json",
                "rounds/R*/stage_a.json", "rounds/R*/stage_a_*.json", "rounds/R*/slice_keep.json", "rounds/R*/DIAGNOSIS.md", "svd", "deep")
 ARCHIVE_FILES = {"patch.json", "patch.safetensors", "tensors.parquet", "neurons.npz"}  # item-level results stay out
+CONTEXT_FILES = ("neurons_topk/S.json", "neurons_topk/F.json")  # the neuron map's contexts, filtered in the folder's copy (C47)
+PROSE_SUFFIXES = {".md", ".txt"}                                  # redacted in the folder's copy (C47); every other text file raises on a hit
 
 
 class BoardError(ValueError):
@@ -567,10 +569,35 @@ def _archive_filter(folder: str, names: list) -> list:
     return [n for n in names if (pathlib.Path(folder) / n).is_file() and n not in ARCHIVE_FILES]
 
 
+def drop_contexts(path: pathlib.Path, pattern: re.Pattern) -> dict:
+    """Rewrites one context file of the neuron map ({"L<l>N<n>": {"+": [...], "-": [...]}}) without each context whose `before`, `at`
+    or `after` text, or the three joined, holds a hit. Returns {"total", "per_neuron"}, the latter for each neuron that lost one."""
+    table = json.loads(path.read_text())
+    per_neuron = {}
+    for key, signs in table.items():
+        for sign, contexts in signs.items():
+            kept = [c for c in contexts if not any(pattern.search(t) for t in (c["before"], c["at"], c["after"], c["before"] + c["at"] + c["after"]))]
+            if len(kept) < len(contexts):
+                per_neuron[key] = per_neuron.get(key, 0) + len(contexts) - len(kept)
+            signs[sign] = kept
+    path.write_text(json.dumps(table))
+    return {"total": sum(per_neuron.values()), "per_neuron": per_neuron}
+
+
+def redact(path: pathlib.Path, pattern: re.Pattern) -> int:
+    """Each hit in one prose file becomes `[word]`. Returns the count."""
+    text, n = pattern.subn("[word]", path.read_text(errors="replace"))
+    if n:
+        path.write_text(text)
+    return n
+
+
 def build_mount(root, round_k: int, check_words: list) -> pathlib.Path:
     """Builds `mount/R<k>` from MOUNT_FILES only, each at its path under the results-table root; a name with no file yet is left
-    out. It searches each text file for every drawn `check` word and sentence, and a hit raises, leaving the failed copy at
-    `mount/R<k>.failed` and no mount."""
+    out. Then, in the copy only (SPEC §9.2, C47), every context of the neuron map that holds a drawn `check` word or sentence is dropped
+    and every hit in a prose file (.md, .txt) becomes `[word]`, with the counts in the folder's `mount.json` (`contexts_dropped`,
+    `words_redacted`). Last, it searches each text file for every drawn `check` word and sentence, and a hit raises, leaving the
+    failed copy at `mount/R<k>.failed` and no mount: a hit in any other record is a leak."""
     root = pathlib.Path(root)
     board_editor_md(root)
     final, work = root / "mount" / f"R{round_k}", root / "mount" / f"R{round_k}.failed"
@@ -585,7 +612,12 @@ def build_mount(root, round_k: int, check_words: list) -> pathlib.Path:
                 shutil.copytree(src, work / rel, ignore=_archive_filter if rel == pathlib.Path("archive") else None)
             else:
                 shutil.copy2(src, work / rel)
-    scan(work, leak_pattern(check_words))
+    hits = leak_pattern(check_words)
+    files = {rel: drop_contexts(work / rel, hits) for rel in CONTEXT_FILES if (work / rel).is_file()}
+    redacted = {str(p.relative_to(work)): redact(p, hits) for p in sorted(work.rglob("*")) if p.is_file() and p.suffix in PROSE_SUFFIXES}
+    (work / "mount.json").write_text(json.dumps({"contexts_dropped": {"total": sum(f["total"] for f in files.values()), "files": files},
+                                                 "words_redacted": redacted}, indent=1, sort_keys=True))
+    scan(work, hits)
     if final.exists():
         shutil.rmtree(final)
     work.rename(final)

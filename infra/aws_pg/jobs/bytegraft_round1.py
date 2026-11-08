@@ -6,7 +6,8 @@
         --args " --stage A --out /work/out --season 1 --bank-s3 s3://pg-lineage-769063704696/results/bytegraft/bank/season_1/ \
                  --board-s3 s3://pg-lineage-769063704696/results/bytegraft/board/"
 
-`decode` reads run in four worker processes (`--decode-procs`, `bytegraft_bank.Readers`); reads under hooks or by another scorer run in the
+`decode` reads run in the job and 1 to 3 worker processes (`bytegraft_bank.Readers`), the workers chosen from free GPU and host memory at
+the start of the reads (`choose_readers`, SPEC §16 C48) unless `--decode-procs` is given; reads under hooks or by another scorer run in the
 job. Stage A opens (SPEC v2.6 §8) with the empty patch as its first entry after S, the check of `_decide` against `look2`'s stored rows
 (`--twin`), and the opening reads A1, A17, A18, A2, A3, A4, A5, A6, A13, O1 and O2 (`--planted` names R1's planted neurons for A6), each
 in rounds/R1/stage_a_<read>.json and in stage_a.json under "v26"; then the eight items of §8 with no fits past the three references, the
@@ -56,6 +57,35 @@ QUOTE_ID = ord('"') + Z.OFFSET
 SAMPLE_PER_TASK = 50
 KL_ROWS = 32
 FIT_CHAIN = {"norm": "rank:norm", "svd": "rank:svd", "grad": "rank:grad", "random": "rank:random"}
+WORKER_GB = 6.5            # one read worker's S model: on the GPU during a read, parked in host memory between reads (C48)
+SPARE_GPU_GB, SPARE_HOST_GB = 4, 8
+
+
+def workers_for(free_gpu_gb: float, free_host_ram_gb: float) -> int:
+    """SPEC §16 (C48): read workers beside the job, from the memory free with S, F and the working model loaded; at most 3, at least 1."""
+    return max(1, min(3, math.floor((free_gpu_gb - SPARE_GPU_GB) / WORKER_GB), math.floor((free_host_ram_gb - SPARE_HOST_GB) / WORKER_GB)))
+
+
+def host_available_gb(meminfo: str) -> float:
+    """MemAvailable of /proc/meminfo, in GB."""
+    return next(int(line.split()[1]) for line in meminfo.splitlines() if line.startswith("MemAvailable:")) / 2 ** 20
+
+
+def choose_readers(job) -> dict:
+    """The `decode` processes of the stage, set at the start of its reads: the job and `workers_for` workers, read with S, F and the working
+    model on the GPU. A `--decode-procs` on the command line stands (the dry run on the fake) and no memory is read. The record goes to
+    metrics.json at once and into the stage's file."""
+    if job.a.decode_procs is not None:
+        rec = {"workers": job.a.decode_procs - 1, "chosen_by": "--decode-procs", "free_gpu_gb": None, "free_host_ram_gb": None}
+    else:
+        lib.model("S"), lib.model("F"), lib._bare_model()
+        gpu, host = torch.cuda.mem_get_info()[0] / 2 ** 30, host_available_gb(pathlib.Path("/proc/meminfo").read_text())
+        workers = workers_for(gpu, host)
+        job.a.decode_procs = workers + 1
+        rec = {"workers": workers, "chosen_by": "free memory with S, F and the working model loaded (C48)", "free_gpu_gb": round(gpu, 2),
+               "free_host_ram_gb": round(host, 2)}
+    job.dump(readers=rec)
+    return rec
 
 
 def refs(job) -> tuple:
@@ -339,7 +369,11 @@ def o_reads(job) -> dict:
         J.write_rows(rows, folder / f"items_{name}.parquet")
         job.count(f"o_{name}", len(job.dev), t0)
         out[name] = tot["C"]
-    M.load_state(o_model, o)
+    del o_model
+    lib._models.pop("O")
+    lib._states.pop("O")
+    torch.cuda.empty_cache()
+    out["O_freed"] = "O's model left the GPU and O's state left host memory here, before the reads that follow (C48)"
     done.write_text(json.dumps(out, indent=1))
     return out
 
@@ -1222,6 +1256,7 @@ def v26_reads(job) -> dict:
 
 def stage_a(job) -> None:
     a = job.a
+    readers = choose_readers(job)
     s, f, drift = refs(job)
     gap = f["G_check"]
     pair = Z.bootstrap_pair(job.rows_check["R1.F"], job.rows_check["R1.S"], R.BOOT_DRAWS, R.BOOT_SEED)
@@ -1270,7 +1305,7 @@ def stage_a(job) -> None:
     out = {"gap": route, "pair": pair, "drift": drift, "published": pub, "parts": parts, "alpha_all": line_all, "alpha_body": line_body,
            "scalar": scalar_row["G_check"], "row": row_row["G_check"], "gains": gains_row["G_check"], "forced": forced, "disagreement": d, "s50": read,
            "extended": extended, "skipped": skipped, "table": table, "rates": rates(job), "kl_line": kl_line(job), "readout": {**three, "verdict": verdict},
-           "layer_map": layers, "slices": slices, "o_reads": o_read, "neuron_map": nmap,
+           "layer_map": layers, "slices": slices, "o_reads": o_read, "neuron_map": nmap, "readers": readers,
            "stage_b_rungs": R.stage_b_rungs(read["S50"], job.ladder), "v26": v26}
     job.write_json("stage_a.json", out)
     both = v26["O1_O2"]["body+decoder"]
@@ -1370,6 +1405,7 @@ def freeze(job, a: dict) -> dict:
 
 
 def stage_b(job) -> None:
+    readers = choose_readers(job)
     a = json.loads(job.round_file("stage_a.json").read_text())
     job.base = J.base_of(job.board_rows()["R1.S"])
     job.ensure_rows("R1.S", "R1.F")
@@ -1395,7 +1431,7 @@ def stage_b(job) -> None:
                             "alpha": {float(k): v for k, v in a["alpha_all"].items()}, "s50": froze["S50"], "values": A.all_entries(job.s), "disagreement": a["disagreement"]["all"],
                             "nodelta_wins": nodelta_wins})
     half = froze["gap"] * R.HALF
-    job.write_json("stage_b.json", {"rungs": rungs, "fits": {str(k): {s: r["G_check"] for s, r in v.items()} for k, v in fits.items()}, "gains": {k: v["G_check"] for k, v in gains.items()},
+    job.write_json("stage_b.json", {"readers": readers, "rungs": rungs, "fits": {str(k): {s: r["G_check"] for s, r in v.items()} for k, v in fits.items()}, "gains": {k: v["G_check"] for k, v in gains.items()},
                                     "fprime": {str(k): v["G_check"] for k, v in donor.items()}, "fprime_half": donor["state"]["G_check"] >= half, "nodelta_wins": nodelta_wins, "nodelta_matches": nodelta_matches, "table": table, "rates": rates(job)})
     (job.out / "LESSONS.md").write_text(R.lessons_md("Round 1, stage B and pre-registration 2", [("S50", [{"id": froze["route"], "fired": True, "lesson": froze["read"]["lesson"], "next": froze["read"]["next"]}]), ("Outcomes", table)]))
     job.close(s50=froze["S50"], cap=froze["cap"], p0=froze["p0"], k=froze["k"], T=froze["T"], eta=froze["eta"])
@@ -1410,7 +1446,7 @@ def main() -> None:
     ap.add_argument("--stage", choices=("A", "B"), required=True)
     ap.add_argument("--planted", default=None, help="R1's planted neurons: look2's out/planted.json or its metrics.json, a path or an S3 URI")
     ap.add_argument("--twin", default=None, help=f"look2's stored decode rows of S and F on the 1,200 published items, an S3 prefix or a folder; default {TWIN}")
-    ap.set_defaults(decode_procs=4)     # look2's worker read: 8.69 items/s at four processes against 4.48 at one (bytegraft_bank.Readers)
+    ap.set_defaults(decode_procs=None)  # chosen from memory at the start of the reads (choose_readers, C48); look2: 8.69 items/s at four processes, 4.48 at one
     a = ap.parse_args()
     job = J.Job(a, f"round1_{a.stage}", ROUND)
     (stage_a if a.stage == "A" else stage_b)(job)

@@ -236,3 +236,5 @@ Each check runs in a dry run; "core" and "arms" name `bytegraft_dryrun_core.py` 
 Still without a check on a fake, by construction: `_decide` against Bolmo's cached `generate` (the deciding-row check reads it on the
 real model), the row rule of `patch`, `step` and A3 on pooled rows (review U4; A3's GPU check reads it), and `attribution`'s gradient
 through Bolmo's mLSTM decoder (A18 reads it).
+
+Data folder filter (C47, after `2c9db5965`): `board.build_mount` drops each neuron-map context in the folder's `neurons_topk/S.json` and `F.json` that holds a drawn `check` word and turns each such word in a `.md` or `.txt` file into `[word]`, counts in the folder's `mount.json`, then runs the unchanged scan; known answer on the arms fake: a word planted in one S.json context drops that context alone (total 1, per neuron 1), one in DIAGNOSIS.md reads `[word]` (count 1), and one in swap_map.json raises.
