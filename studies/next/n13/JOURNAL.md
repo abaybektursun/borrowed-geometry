@@ -300,3 +300,7 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   in the repo's `on_s3.json` records. `samples_coverage.py` on that tree: 38 present, 4 pending (`rndT_k0.3`, `rndT_k0.1`, `comp_k0.1`,
   `topF_k1`). `studies/next/n13/scripts/` and `infra/pg/` equal `n13-freeze-2a`; `thresholds.json` sha256 `60bf6d4e…`. The verdict
   was not run.
+- 2026-11-08 04:06Z. B1-02 `rndT_k0.3` banked (done 04:02:05Z, 130.1 min against 208.0). 355 tensors equal R1 stage 6 (1,861 tail
+  neurons, c = 1); realized MLP energy 1.0003 of E(S_0.3%), not short; G-MASK passes; G-COMPLETE passes, job and recount (`n_empty` 6),
+  failing input fails; 68 cap hits; mean 3,365.9 tokens; modes answer_line 213 / boxed 159 / none 128; screen not fired (3 cap hits on
+  problems 0-19); engine equal to S3's. Format only. Open: B1-02 `rndT_k0.1` (started 04:02Z), `comp_k0.1`, `topF_k1`; then S5.
