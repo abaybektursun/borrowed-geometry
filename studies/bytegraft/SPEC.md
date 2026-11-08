@@ -1,6 +1,6 @@
-# BYTEGRAFT — program spec (DRAFT v2.5, not pre-registered)
+# BYTEGRAFT — program spec (DRAFT v2.6, not pre-registered)
 
-Read `MISSION.md` first. Its words table governs this file.
+Read `MISSION.md` first. Its words table governs this file. v2.6 writes in the decisions of `adoptions_2026-11-08.md`, the openings of `openings_2026-11-08.md`, the instrument fix of `instruments_2026-11-08.md` and the research pass `research_pass_2026-11-08.md` (§1.1, C26 to C39).
 
 ## Labels used in this document
 
@@ -26,6 +26,12 @@ Each label is defined here once and used only after this section. Code identifie
 | D_c | the training shard of CUTE-style character text, `data/cute_style_character/shard_00000000.jsonl.zst` of `bolmo_mix` | 56.8 MB |
 | D_o | one shard of ordinary training text from `bolmo_mix`, named at pre-registration 1 | one file |
 | circuit | the field's term: a set of existing neurons, and the weights between them, that together compute a skill | neurons |
+| deciding position | for one item, the body position whose output predicts the first answer byte; `acts` returns its index as `decides` | one position per item |
+| realized change | the mean norm of the change in the residual stream at the deciding positions of a fixed item set, θ against S, written per entry by `realized_change` (§3.8) | F32 norm |
+| copy effect | for one neuron or a set: the items whose `decode` result changes when F's gate-projection row, up-projection row and down-projection column are copied into S (`copy_effect`, §2.0) | items gained and lost |
+| ulp | unit in the last place: the gap between a float32 number and the next one up | one step of float32 |
+| keystone neurons | the field's term (Ji et al. 2605.24846): neurons whose zeroing collapses the model; here, the neurons of top mean \|activation\| on one prompt per task family, intersected (stage A) | neurons |
+| DARE sample | the field's term (DARE 2311.03099): a uniformly random fraction q of Δ's entries, each scaled by 1/q, added to S (adoption A17) | q = 0.001 or 0.01 |
 
 **Tasks and scores**
 
@@ -54,6 +60,8 @@ Each label is defined here once and used only after this section. Code identifie
 | gap | C(F) − C(S) | points |
 | gap_p, gap_f | the gap on published words, and on fresh words | points |
 | G(p) | the gain of patch p: C(p) − C(S) | points, −100 to 100 |
+| G per task | C(p) − C(S) on one task; printed beside every mean (opening O4) | points |
+| break rate | the share of `check` items correct under S and wrong under θ (adoption A8) | 0 to 1 |
 | SE, paired SE | standard error; the paired SE is the SE of a difference read on the same items | points |
 | η, `eta` | the smallest lead shown to editors as a change: 2 × SE of the current best against the top challenger (§5.4) | points |
 | α | the dose: θ(α) = S + α(apply(S, p) − S) | 0 to 1 |
@@ -82,6 +90,8 @@ Each label is defined here once and used only after this section. Code identifie
 | `sealed` | the held-out set: 500 per task, in a separate bucket, scored once at the close of round 5 | 6,000 items |
 | `sealed_w0` | the interim held-out set: 250 per task, scored once after round 3, for W0 only | 3,000 items |
 | `probe` | 6 items per task plus 24 ordinary passages, fixed, for activation reads | 96 items |
+| copy-effect set | 50 `dev` items that `decode` scores right on F and wrong on S, drawn once with a fixed seed, spread over the tasks that have such items; the items of the copy-effect map (stage A) | 50 items |
+| the 1,200 published items | the 100 published CUTE items per task of the smoke item-set folder that the preliminary measurements scored; S's and F's `decode` outputs on them are saved in `twin_S_decode.parquet` and `twin_F_decode.parquet` | 1,200 items |
 | published | CUTE's published test items | 14,000 items |
 | `guard_proxy` | the 100 items per retained task that follow the 2,000 of the held-out read; editors see these | 100 per task |
 | `train_words`, `train_rand_words` | word lists editors may build items from; the builder asserts they do not meet the pool | word lists |
@@ -98,19 +108,21 @@ Each label is defined here once and used only after this section. Code identifie
 | set of rounds | rounds 0 to 5, which share one `dev` and one held-out set. Round 0 builds the instruments; rounds 1 to 5 share the held-out set. Paths and flags call it `season` (`season_1/`, `--season 1`) | numbered 1, 2, … |
 | round 0 | the instrument checks of §7 | |
 | L1 to L8 | the preliminary measurements, taken before pre-registration 1 on published and training-list words only (§8) | 8 reads |
-| stage A, stage B | the two halves of round 1: A holds no fits, B holds the fits | |
+| stage A, stage B | the two halves of round 1: A holds reads and the two 300-number fits of adoption A4; B holds the other fits | |
+| research pass | the literature pass of `MISSION.md` item 9, the first row of every round; it writes `research_pass_<date>.md` and adds rows to `LIT_surgery.md` | one per round |
 | rounds 1 to 5 | 1 measure and map; 2 coherence head-to-head; 3 first editors; 4 combine and shrink; 5 long shots and the held-out read (§8) | |
 | pre-registration 1, 2 | the git tags `bytegraft-freeze-1` (formulas, before any candidate reads `check`) and `bytegraft-freeze-2` (after round 1, filled mechanically) | |
 | `bytegraft-nonllm-<k>` | the git tag that fixes the non-LLM recipes of set k of rounds before its first editor turn | |
 | R1 | the known-answer run: the editor gets F with a planted defect and must restore it (§8) | one editor run |
-| R-A, R-B, R-3, R-4 | the reader runs: one Opus run with no GPU that reads saved results and writes `DIAGNOSIS.md`, after round 1 stage A, after stage B, after round 3 and after round 4 | four runs |
+| R-A, R-B, R-3, R-4 | the reader runs: one Opus run through the API, text in and text out, with no GPU, that reads saved results and writes `DIAGNOSIS.md`, after round 1 stage A, after stage B, after round 3 and after round 4; its dollars are recorded per run | four runs, plus two control runs beside R-A (adoption A12) |
+| angle | the suggested first line of attack written into one editor run's goal text through the template key `{angle}`, recorded in the run's config as `angle`; the editor may drop it after its first read (§9.7) | one of six, or `none` |
 | J0a, J0b, J0c | the three round-0 jobs: `ids` (body identity), `env` (environment and rates) and `sandbox` | three jobs |
 | J5a | the job that accepted the `repeat` op | one job |
 | G-BODY, G-IDENT, G-CUTE, G-DECODE, G-GRAD, G-APPLY, G-TWIN, G-SEAL, G-DRY | the names of the checks in §7's table, as job metrics write them (`G_BODY`, …). Each must pass before the instrument it tests counts. G-TWIN is the agreement check between `decode_tf` and `decode` | pass or fail |
 | `rates` | the round 1 stage A job that remeasures the rates of §16 | one job |
 | `hnetroom` | the side job that tests whether H-Net holds bits our byte models lack (§11.3) | one job |
-| swap map | C of S with one part replaced by F's part, and with every part but one replaced | 10 states |
-| layer map | C of S with F's body layers put in, one layer at a time and as the last k layers | 32 states |
+| swap map | C of S with one part replaced by F's part, and with every part but one replaced; v2.6 adds F's body and F's decoder together (opening O1) | 11 states |
+| layer map | C of S with F's body layers put in, one layer at a time and as the last k layers; v2.6 adds layers {0, 15}, layers {0, 15} with F's decoder, and layers 0 to 3 (opening O2) | 35 states |
 | neuron map | for chosen neurons, the 20 contexts of strongest activation per sign, on S and on F (§8, stage A item 12) | per neuron |
 | loop, kernel, scorer | the three processes of an editor run: the API caller; the sandboxed Python process the editor runs code in; and the process that holds `check` and writes commits (§9.1) | |
 | f | the factor that scales the planned H100 clocks to the L40S; 1.5 for every clock in this file | ratio |
@@ -142,13 +154,18 @@ Each label is defined here once and used only after this section. Code identifie
 | W0 to W4 | the five wins of §2.1, in order | |
 | R-SMALL, R-LLM, R-COHERE, R-DONOR, R-BODY, R-RATE, R-PROCEDURE, R-ARTIFACT, R-CIRCUIT | the working directions of §2.3, each with what it predicts and the read that moves us to another direction | |
 | H1 to H4 | the four predictions of the circuit hypothesis (§2.4) | |
-| Y1 to Y25 | the predictions of §15, each with its chance | probability, 0 to 1 |
+| Y1 to Y35 | the predictions of §15; Y1 to Y25 carry a chance, Y26 to Y35 carry the observation that refutes each | probability, 0 to 1 |
 
 **IDs from other files**
 
 | label | what it is |
 |---|---|
-| C1 to C25 | the changes since v1.0 (§1.1) |
+| C1 to C39 | the changes since v1.0 (§1.1) |
+| adoption A1 to A19, adoption L1 to L7 | rows of `adoptions_2026-11-08.md`: adopt now, and round 3 and later. Always written with the word "adoption", since L1 to L8 in this file are the preliminary measurements and "stage A" is a half of round 1 |
+| opening O1 to O8, opening P1 to P4 | sections of `openings_2026-11-08.md`. Always written with the word "opening", since O is the token-level model and P a patch |
+| decision D1, D2 | the two decisions for the user in `adoptions_2026-11-08.md`. Always written with the word "decision", since D is W1's contrast |
+| research pass 1 | `research_pass_2026-11-08.md`: 58 searches, 33 papers and repositories read in full, merged into `LIT_surgery.md` §9 |
+| `studies/next/20_ABSTRACT.md` | the user's own most recent study, in the main repository (branch `clean-neurons`, commit `dd0556111`), the source of adoptions A17 to A19 |
 | T1 to T19 | the threats (§12) |
 | critic C, T, B and P numbers | findings in `review_2026-11-05_critic_v1.md` (C, T) and `review_2026-11-05_critic_v2.md` (B, P) |
 | F1 to F11 | findings in `review_2026-11-07_lenses.md` |
@@ -182,9 +199,11 @@ repeat on a second skill, and bring in H-Net's dynamic boundaries.
 **How we get there.** A fixed scoreboard, open methods, and rounds. Any method may enter and any two may chain. Weight-space programming will most likely fall short
 at first, and that is the plan: every round teaches us why, and the next round tests that answer. We try until it works.
 
-No round has run. The first set of rounds is rounds 0 to 5: about 143 L40S GPU-h at rates measured on 2026-11-06 (assumed; computed with the teacher-forced scorer, which is now cancelled, so §16's rule gives about 162; measured by the round jobs), plus 20 to 32 hours of LLM thinking time on billed instances (assumed; measured by the editor runs), 12 editor runs, 4 reader runs and the known-answer run R1 (§16). Round 1 has no editor; its reader runs read saved data only.
+No round has run. The first set of rounds is rounds 0 to 5: about 157 L40S GPU-h (assumed; §16 shows the arithmetic, measured by the round jobs), plus 22 to 35 hours of LLM thinking time on billed instances (assumed; measured by the editor runs), 11 editor runs, 4 reader runs and 2 reader control runs through the API, and the known-answer run R1 (§16). Round 1 has no editor; its reader runs read saved data only.
 
 v2.5, 2026-11-07, applies `review_2026-11-07_lenses.md`: the agent enters at the first number; every `dev` read was to go through the teacher-forced scorer once the agreement check passed (it failed, and `decode` scores everything, §7); and the clean-neuron circuit hypothesis is written down with the reads that can refute it (§2.4).
+
+v2.6, 2026-11-08, applies `MISSION.md` items 5, 7, 8 and 9 and the decisions of `adoptions_2026-11-08.md`: the method is the editor reasoning item by item and neuron by neuron, with per-item instruments (§2.0); stage A opens with the one-ulp read, the DARE sample and the copy-effect map; stage B's comparison set is the field's learned mask; gradient attributions run in fp32 and random comparisons are matched on realized change (§3.8); every round starts with a research pass; no instrument's numbers enter a table before its known-answer check exists.
 
 ---
 
@@ -216,10 +235,10 @@ Instruments stay strict for the same reason. A broken scorer would teach us some
 
 | item | value |
 |---|---|
-| status | DRAFT v2.4. Benchmark and confirmation rules are pre-registered once fixed. Rounds are exploration, labelled so |
+| status | DRAFT v2.6. Benchmark and confirmation rules are pre-registered once fixed. Rounds are exploration, labelled so |
 | pre-registrations, none made | Pre-registration 1, tag `bytegraft-freeze-1`: formulas, before any candidate reads `check`, with the sha256 of `RESEARCH_methods.md`. Pre-registration 2, tag `bytegraft-freeze-2`, after round 1, filled mechanically: S50, T, the clustered-to-plain SE ratio, `check` size, η's first value and the KL line. KL line: the smallest KL(S ‖ θ) on D_o among round 1 entries whose mean retained score falls more than 3 points below S. If none does, KL(S ‖ F) on D_o. `bytegraft-nonllm-<k>`: non-LLM recipes, before the first editor turn of set k of rounds |
 | worktree | `/Users/abaybektursun/projects/interp_research-bytegraft`, branch `research/bytegraft`, from `cd031af32` |
-| parents | `FRAME.md`, `IDEAS.md`, `LIT_bytes.md`, `LIT_surgery.md`, `BRAINSTORM_design.md`, `BRAINSTORM_attack.md`, `RESEARCH_bolmo.md`, `RESEARCH_harness.md`, `RESEARCH_repair.md`, `RESEARCH_methods.md`, `review_2026-11-05_critic_v1.md`, `review_2026-11-05_verify_v1.md`, `review_2026-11-05_critic_v2.md`, `review_2026-11-05_verify_v2.md`, `review_2026-11-05_closure_v2_1.md`, `review_2026-11-05_common_sense.md`, `NOTES_core.md`, `NOTES_harness.md`, `ENGINEERING.md` |
+| parents | `FRAME.md`, `IDEAS.md`, `LIT_bytes.md`, `LIT_surgery.md`, `BRAINSTORM_design.md`, `BRAINSTORM_attack.md`, `RESEARCH_bolmo.md`, `RESEARCH_harness.md`, `RESEARCH_repair.md`, `RESEARCH_methods.md`, `review_2026-11-05_critic_v1.md`, `review_2026-11-05_verify_v1.md`, `review_2026-11-05_critic_v2.md`, `review_2026-11-05_verify_v2.md`, `review_2026-11-05_closure_v2_1.md`, `review_2026-11-05_common_sense.md`, `NOTES_core.md`, `NOTES_harness.md`, `ENGINEERING.md`, `review_2026-11-07_lenses.md`; v2.6: `MISSION.md`, `openings_2026-11-08.md`, `adoptions_2026-11-08.md`, `instruments_2026-11-08.md`, `research_pass_2026-11-08.md` |
 | adopted by reference | `RESEARCH_methods.md` sections "Default coherence step", C, D, E and "First five rounds". Its outcome tables are this spec's decision rules. Where the two differ, this file wins, and §8 lists the differences |
 | idea implemented | I9 and I10 at the top of `IDEAS.md` |
 
@@ -254,6 +273,20 @@ v1.0 asked one question and stopped at its first negative. The user re-pointed i
 | C23 | v2.5: the known-answer run R1, a planted defect | An instrument shows what it outputs when the answer is known (F7) |
 | C24 | v2.5: interim W0 read on `sealed_w0` at the close of round 3 | The first confirmed number lands two rounds earlier (F8) |
 | C25 | v2.5: the renewal replaces every fixed limit; allotments stay | The user's rule of 2026-11-06, HANDOFF step 1, with the network correction (F10) |
+| C26 | v2.6: §2.0 states the method as `MISSION.md` item 7 does and names the editor's per-item instruments: `acts`, `patch`, `ablate_effect`, `direct_effect`, `step`, `copy_effect`, `write_neuron` | The user, 2026-11-08: "LLMs should be low-level engineers that figure out much smaller-scale mechanistical interactions" |
+| C27 | v2.6: candidate neurons come from the copy effect on the copy-effect set and from per-item tracing; the norm-ranked list stays in the editor's data folder as a labelled comparison | Adoption A2, from Sun et al. 2604.13694: weight-ranked and activation-ranked top-20 overlapped 0.34 to 0.37 |
+| C28 | v2.6: stage A opens with, by adoption number: the one-ulp read (adoption A1), the DARE sample (A17), the check of `direct_effect` (A18), the copy-effect map (A2), the position-dependent graft (A3), the per-neuron scaling fit (A4), the direction read (A5), the gate-row ablation (A6), the keystone count (A13), the layer-correlation line (A16); and by opening number: the swap-map and layer-map entries (openings O1, O2), the `contains_char` item read (O5) and G per task beside every mean (O4) | Adoptions; openings O1 to O5 |
+| C29 | v2.6: stage B's comparison set is adoption A7's (dense fit, learned mask over Δ, top-\|Δ\| entries, whole neurons by ‖Δ(n)‖, the DARE sample); v2.5's fits on four selectors and with no Δ at two sizes are dropped | The learned mask is the field's best non-LLM method for this task (Panigrahi 2302.06600, He et al. 2408.13656) |
+| C30 | v2.6: every gradient attribution runs in fp32; `direct_effect` reaches the editor only after its Spearman against exact ablation is recorded (§3.8) | Adoption A18: the same instrument read 0.960 in fp32 and 0.100 in bf16 (`studies/next/20_ABSTRACT.md`) |
+| C31 | v2.6: random comparison patches are matched on realized change, not on count or weight norm, and scaled to match before their score counts (§3.8) | Adoption A19: a weight-norm-matched random write moved the residual stream 1.3 to 2.5 times more (`studies/next/20_ABSTRACT.md`) |
+| C32 | v2.6: every round starts with a research pass (§5.1, §8) | `MISSION.md` item 9 |
+| C33 | v2.6: round 3 holds two editor runs with identical goal text, P0 and allotment; adoptions L1 to L7 are placed in rounds 3 to 5; round 5's three runs become adoption L3's pair and adoption L1 | Adoptions A9 and L1 to L7 |
+| C34 | v2.6: reader runs and neuron job lines run through the API with their dollars recorded per run; two reader control runs (shuffled identities, mixed contexts) beside R-A | `MISSION.md` item 8; adoption A12 |
+| C35 | v2.6: an instrument's numbers enter no table until its known-answer check exists | `MISSION.md` item 5; `instruments_2026-11-08.md` §6 lists the instruments without one |
+| C36 | v2.6: every entry records break rate, KL(S ‖ θ) at `dev` prompt positions, realized change, the tool-use record, wall-clock seconds and dollars, and the count of S's 100 largest-magnitude entries in its support; R1 scores the editor's reasons against the planted set | Adoptions A8, A10, A11, A14, A15, A19 |
+| C37 | v2.6: each editor run gets a suggested first angle; tools an editor writes are harvested into the next round's toolkit (§9.7) | Opening P1 |
+| C38 | v2.6: predictions Y26 to Y35 (§15) | Adoptions A1 to A6, A17 to A19; opening O1 |
+| C39 | v2.6: §16 recomputed: about 157 GPU-h with `decode` scoring everything, four scorer processes, the new reads and fits; the rounds hold 11 editor runs, where v2.5 wrote 12 | The teacher-forced scorer is cancelled (§7); adoptions; §8's round table counts 5, 3 and 3 editor runs |
 
 ### 1.2 Already-done audit
 
@@ -262,6 +295,24 @@ Bolmo, H-Net and CUTE have no prior measurement in this repo. `allenai/OLMo-2-04
 ---
 
 ## 2. Goal and the wins
+
+### 2.0 The method, v2.6
+
+The method is the LLM editor reasoning about mechanisms, item by item, neuron by neuron (`MISSION.md` item 7). It reads one item that S gets wrong and F gets right. It finds where the two forward passes part. It finds which neurons' outputs flip the answer when patched from F into S. It names what each of those neurons reads and writes. Then it writes the weights, with a reason for every change. Aggregate statistics and gradients are tools the editor may call, or comparisons labelled as such in the results table; neither decides by itself what gets changed. A gradient on one item that points at twenty candidate neurons is a tool; the editor then checks each one by patching. Which use is which is judged case by case, in the open, and written down. Gradient descent on a support the editor chose is a tool; gradient descent on its own is the comparison the editor must beat.
+
+The editor's per-item instruments, in the kernel's helper library (§9.2) under these names:
+
+| instrument | returns |
+|---|---|
+| `acts(model, item, layer)` | the activations at the down-projection input for one item, all neurons and all positions, and the index of the deciding position |
+| `patch(item, layer, neurons, donor="F", host="S")` | the host's run on that item with the donor's activations at those neurons: the output bytes, correct or not, and the gold probability before and after |
+| `ablate_effect(item, layer, neurons)` | the exact change in the gold byte's probability when those neurons' outputs are zeroed at the deciding position |
+| `direct_effect(model, item, layer)` | each neuron's linear push on the gold byte's logit at the deciding position, from one backward pass on that one item, in fp32. Offered to the editor only after its Spearman against `ablate_effect` is recorded (§3.8, Y34) |
+| `step(item)` | S and F side by side, layer by layer: the cosine of their residual streams at the deciding position, the first layer where they part (cosine below 0.9 in the code), and both final outputs |
+| `copy_effect(layer, neurons, items)` | F's gate-projection row, up-projection row and down-projection column copied into S for those neurons, the items scored by `decode`, the weights restored: per-item correct before and after |
+| `write_neuron(layer, n, gate_row=None, up_row=None, down_col=None, reason="")` | sets the slices given and records the reason, which the entry stores; an empty reason is refused |
+
+Candidate neurons come from two sources: the copy effect on the copy-effect set (stage A, adoption A2) and the editor's own per-item tracing with the instruments above. The list of neurons ranked by ‖Δ(n)‖ stays in the editor's data folder as a labelled comparison (adoption A2). Each instrument's numbers enter a table only after its known-answer check exists (§8, C35). New ways of using the LLM for this will come as results come in; the plan keeps room and budget for them (§9.7).
 
 **First measurements, 2026-11-06, exploratory, 60 published items per task (`results/look_1/`, `JOURNAL.md`).** The instruments reproduce published scores: `ffold` S 26.1, F 57.9 against 26.2, 57.2. The gain is mostly a text-editing skill. By `decode`, word tasks read S 18.7, F 77.7, O 18.3, and character tasks read S 29.3, F 38.8, O 26.0. S and O copy the sentence, and F performs the edit. It is a procedure: F spells words just outside its training list as well as words just inside, 68.0 and 68.0. Word edits need no bytes, and S's body equals O's by hash, so W2 seems far more reachable than this spec first assumed.
 
@@ -315,12 +366,14 @@ Taken from the essay (§0) and from `studies/already-clean/THEORIES.md` Theory A
 
 | id | prediction | read | refuted by |
 |---|---|---|---|
-| H1 | neuron copy from F by top ‖Δ(n)‖ reaches half the gap by 10⁷ and beats random neurons of the same count at every patch size | accuracy against neurons kept, §8 stage A item 7 | random neurons of the same count match within 2 paired SE at every patch size |
+| H1 | neuron copy from F by top ‖Δ(n)‖ reaches half the gap by 10⁷ and beats random neurons of the same count at every patch size | accuracy against neurons kept, §8 stage A item 7 | random neurons of the same count, scaled to the same realized change (§3.8), match within 2 paired SE at every patch size |
 | H2 | the last k body layers from F reach half the gap at k ≤ 6 of 16 | layer map, stage A item 9 | k must reach 12 or more, or single layers and last-k are both flat |
 | H3 | at S50, gate-projection rows alone or down-projection columns alone give at least 60% of the whole-neuron gain at a third of N | accuracy with one slice kept, stage A item 10 | no slice reaches 60% |
-| H4 | the 50 neurons that give the most gain have jobs on S adjacent to the skill | reader run R-A on the neuron map, §9.2 | the reader names unrelated jobs for most of the top 50, against the same count of random neurons |
+| H4 | the 50 neurons that give the most gain have jobs on S adjacent to the skill | reader run R-A on the neuron map, §9.2 | the reader names unrelated jobs for most of the top 50, against the same count of neurons drawn uniformly from all 131,072 body neurons, unresolved counted as unresolved (adoption A12); a reading that holds with neuron identities shuffled came from priors |
 
 A refuted row is a lesson, not a stop: it moves the lead to masked fit on a learned support and reads the slices there. Every row is exploratory until a held-out read.
+
+Two readings stand against "late" before any functional test (openings O2 and O3): the weight change per neuron is largest in layers 0 and 15, and zeroing the output columns of the 300 most-changed late neurons cost F only 5.42 points (measured: `look2` metrics, `R1_defect.300.drop`). One reading is for the body in general: S with F's body reaches 42.3, 61% of the gap (measured: `look2` metrics, `twin_swap_body.C_decode.C`, as read in opening O1; the key name follows `STATES_TWIN` in `bytegraft_look2.py`). The state of H1 is: the skill is mostly in the body, its depth is unknown, and the byte interface carries a share the plan did not weigh. The layer map with opening O2's entries, the swap map with opening O1's entry, the DARE sample (adoption A17) and the gate-row ablation (adoption A6) decide, before any editor runs.
 
 ---
 
@@ -378,6 +431,8 @@ G(p) = C(p) − C(S)
 ```
 
 Tasks: the 7 character tasks and 5 word tasks. `orth` and `sem` are dropped, since they are not rule-computed. Published few-shot blocks and formats are kept (`RESEARCH_bolmo.md` Q3). The prompt is BOS plus context, as in OLMES.
+
+Every table that prints C or G prints G per task beside it, in every round and in every file the editor and the reader see (opening O4). F's gain sits in the word tasks: `del_word` 11 to 72, `ins_word` 7 to 69, `sub_word` 12 to 92, `swap_word` 1 to 53, against `swap_char` 0 to 1 (measured: `look2` metrics, `twin_S.C_decode.tasks`, `twin_F.C_decode.tasks`). A patch that installs one word task completely is a result even when the mean moves little.
 
 | scorer | definition | use |
 |---|---|---|
@@ -457,6 +512,14 @@ Patch sizes: N in {1, 3.16} × 10^k, from 10³ to 10⁸. **S50** is the smallest
 
 W1 reads two caps: S50 and S50/10. At the start of each set of rounds, S50 is recomputed from class `N` entries only and fixed before the round's data is seen.
 
+### 3.8 Gradient attributions and random comparisons, v2.6
+
+Source for both rules: the user's own most recent study, `studies/next/20_ABSTRACT.md` in the main repository (branch `clean-neurons`, commit `dd0556111`), adoptions A18 and A19.
+
+**Every gradient attribution runs in fp32** (adoption A18). This covers `direct_effect`, any gradient-times-activation read, and any first-order screen: the gradient-Δ selector of stage A item 7, `scalar`'s gradient ranking, the candidate screen of the copy-effect map. In that study the same first-order instrument ranked 284 zero ablations at Spearman 0.960 in fp32 and 0.100 in bf16, and nothing in its output showed the difference. Fits keep BF16 gradients (§16: cosine 0.998 against F32 on the whole body); this rule is about rankings. Before `direct_effect` is offered to the editor, its known-answer check runs on the real model: on one item, the Spearman between `direct_effect` and exact `ablate_effect` over 50 neurons, written into the record (stage A, Y34). Below 0.7, `direct_effect` is not offered to the editor, and the record says so.
+
+**Random comparisons are matched on realized change** (adoption A19). Wherever this file compares a patch with random neurons of the same count or of the same weight norm (H1's comparison, adoptions A4, A6 and A17, the R1 defect's comparison), the comparison is matched on realized change instead. Every entry records its realized change through `realized_change`, over a fixed item set named in the record, beside KL(S ‖ θ) at the same positions. A random comparison patch is scaled by a dose α (§3.5) until its realized change equals the real patch's, and only then does its score count; α above 1 is allowed and recorded. The unscaled score is kept beside it. In that study a random direction with the same weight norm as a neuron's own write moved the residual stream 1.3 to 2.5 times more, in every layer tested, and one of its claims did not count because of it (Y35 asks the same of Bolmo).
+
 ---
 
 ## 4. Methods, chains and the results table
@@ -494,6 +557,12 @@ Each script entry stores its recipe's git blob hash. A script whose hash is in t
 | per-task gains, retained, Lambada `decode`, EXECUTE, `_rand`, parse, coherence measures | guards |
 | `carry` | cos²(P, Δ restricted to P's support). For `lowrank`, computed on the expanded matrix. "carries" needs `carry` above 0.5 and above the same read on a within-tensor shuffled Δ, else "adds". `mask ⊙ Δ` reads 1, and a fit with no Δ on a random mask reads at the shuffled level |
 | GPU-s, tokens, dollars | compute |
+| break rate on `check`; KL(S ‖ θ) at the prompt positions of `dev` beside the loss on D_o (adoption A8) | what the patch broke, and its off-target change near the task and on ordinary text. Break rate is read at every `check` call and, on `dev`, at every `dev` scoring |
+| realized change (adoption A19, §3.8) | the mean norm of the residual-stream change at the deciding positions, from `realized_change`, and KL(S ‖ θ) at those positions |
+| tool-use record (adoption A10) | per editor run, the count of calls to each helper (`top_contexts`, `copy_effect`, `patch`, `acts` and the rest, from `tool_use.jsonl`), and the share of the committed support's neurons that appeared in a `top_contexts`, `copy_effect`, `patch` or `acts` call before the commit |
+| wall-clock seconds and dollars (adoption A14) | from the run's start to each commit, for LLM-written and fitted entries alike |
+| largest-entry count (adoption A15) | how many of S's 100 largest-magnitude entries over the body tensors fall inside the support. A support that holds one carries the editor's reason for it |
+| reasons | the rows of `patch_reasons.jsonl` that `write_neuron` wrote for the support's neurons |
 | tried, happened | generated from data |
 
 ### 4.4 The archive
@@ -508,7 +577,8 @@ Keep every patch. One slot per family on the frontier, so a strong family does n
 
 | step | what happens | output |
 |---|---|---|
-| Plan | Read the results table, lessons and the top of `IDEAS.md`. List entries, each with a prediction. Name a test entry for the leading lesson | `rounds/Rk/PLAN.md` |
+| Research pass | `MISSION.md` item 9: LLM agents editing or writing weights, neuron-level circuit methods, skill transfer between checkpoints, model merging and grafting, byte-level language models, and the terms the last pass turned up (`LIT_surgery.md` "Terms the field uses"). Full text of anything close. One Claude Code subagent on Opus does it; Fable reads the table and decides what to adopt | `research_pass_<date>.md`; rows added to `LIT_surgery.md` §9 with what we adopt and the test that would show the adoption helped |
+| Plan | Read the results table, lessons, the research pass and the top of `IDEAS.md`. List entries, each with a prediction. Name a test entry for the leading lesson | `rounds/Rk/PLAN.md` |
 | Run | Fresh `check`. Offline run, then a smoke job | `events.jsonl`, samples |
 | Read | Results table updated. References rescored. `check` reads counted. Old lesson rows get `status` | `BOARD.md` |
 | Diagnose | Each shortfall group gets a lesson row with evidence and a predicted effect | `lessons.jsonl` |
@@ -585,6 +655,9 @@ At close, the last round's `check` rescores the top 3 per class at each cap. The
 | every `fold` item | item id, choice scores, chosen, gold, correct | `items_fold.parquet` | small |
 | every LLM run | every turn: prompt, response, thinking when returned, tool call, code cell, output, forecast, reason, notes at each handoff, usage | `turns/`, `calls.jsonl` | about 100 MB per run |
 | every LLM cell | cell, GPU-s, CPU and GPU utilization, kind, hypothesis id, outcome | `cells.parquet` | small |
+| every editor helper call, v2.6 | function, a summary of its arguments (layers and neurons, no tensors), time | `tool_use.jsonl` | small |
+| every `write_neuron` call, v2.6 | layer, neuron, slices, reason, time | `patch_reasons.jsonl` | small |
+| every editor-written tool, v2.6 | the function, its docstring, the run and turn that wrote it, as harvested after the round (§9.7) | `rounds/Rk/tools/` | small |
 | every gradient step group | loss per term, gradient norm per tensor, update norm, mask, data ids, LR, realized change | `fit.parquet` | MB |
 | every entry, tensor level | per-tensor change, `carry`, rank sketch, on-support and off-support gradient norm | `tensors.parquet` | MB |
 | every entry, layer level | per-layer ‖h_patch − h_S‖ on `probe`, gradient share by part | `layers.parquet` | KB |
@@ -629,15 +702,20 @@ J0a runs G-BODY. J0b runs G-IDENT, G-CUTE, G-DECODE, G-GRAD and G-APPLY. J0c run
 
 `RESEARCH_methods.md` "First five rounds" is adopted, including every outcome table, with these changes. Where they differ, this file wins.
 
-| round | focus | GPU-h × f (assumed; measured by each round's jobs) | LLM runs | what changes from that text |
+| round | focus | GPU-h × f (assumed; measured by each round's jobs; §16 holds the v2.6 L40S figures) | LLM runs | what changes from that text |
 |---|---|---|---|---|
+| first row of every round, 1 to 5 | the research pass (`MISSION.md` item 9, §5.1) | 0 | one Claude Code subagent on Opus, no GPU | new, v2.6. Output `research_pass_<date>.md`, and the rows it adds to `LIT_surgery.md` §9, each with what we adopt and the test here that would show the adoption helped. Pass 1 is `research_pass_2026-11-08.md`, merged 2026-11-08 |
 | 0 | instruments | 2 | 0 | new, §7 |
 | preliminary | L1 to L8, the agreement check, the known-answer run R1 | 2 | 1 | new, below. Its numbers may rewrite round 1 before pre-registration 1 |
-| 1 | measure and map | 10 | 0 editors, 2 readers | two stages below; adds forced parse, F′, `row`, `decode` on published words, the layer map, accuracy with one slice kept, F's body into O. Reader runs R-A after stage A and R-B after stage B |
+| 1 | measure and map | 10 | 0 editors; 2 readers and 2 reader control runs, through the API | two stages below; adds forced parse, F′, `row`, `decode` on published words, the layer map, accuracy with one slice kept, F's body into O. v2.6 adds stage A's opening reads and stage B's comparison set (adoptions A1 to A7, A13, A16 to A18; openings O1, O2, O4, O5). Reader runs R-A after stage A and R-B after stage B |
 | 2 | coherence head-to-head | 7 | 0 | each fit goes through `fit` under one accounting step. Runs on its own instance while round 3 runs |
-| 3 | first editors | 20 | 5 editors, 1 reader | a fixed block, below. Starts from the first P0, after stage B and the tag `bytegraft-nonllm-1`, without waiting for round 2. Ends with reader run R-3 and the interim W0 read (§10) |
-| 4 | combine and shrink | 14 | 3 editors, 1 reader | 3 chained editors; `N` recipes fixed earlier run here. Reader run R-4 |
-| 5 | long shots, hold-outs, the held-out read | 15 | 3 | 3 chained editors, ending just before the shortlist; 3 GPU-h × f of it is the reserve for the held-out read |
+| 3 | first editors | 20 | 5 editors, 1 reader | a fixed block, below. Starts from the first P0, after stage B and the tag `bytegraft-nonllm-1`, without waiting for round 2. Two of the four P0 runs have identical goal text, P0 and allotment (adoption A9). Adoptions L2, L5, L6, L7. Ends with reader run R-3 and the interim W0 read (§10) |
+| 4 | combine and shrink | 14 | 3 editors, 1 reader | 3 chained editors; `N` recipes fixed earlier run here. Adoptions L2, L4. Reader run R-4 |
+| 5 | long shots, hold-outs, the held-out read | 15 | 3 | v2.6: the three runs are adoption L3's pair and adoption L1 (below), ending just before the shortlist; adoption L2; 3 GPU-h × f of it is the reserve for the held-out read |
+
+**Text in and text out goes to the API** (`MISSION.md` item 8). Reader runs, their control runs, and the neuron job lines inside them run through the API, with no GPU and no Claude Code subagent; each run's dollars are recorded per run in `infra/operations/credits/ANTHROPIC_KEYS.md` and in its usage rows (§9.4). API dollars are the scarce resource, so every such run is listed in §16 before it runs. Work that needs execution (code, dry runs, launches, watching jobs, journaling) goes to Claude Code subagents on Opus, at most two at once.
+
+**The known-answer rule** (`MISSION.md` item 5). A new instrument first shows its output on an item where the right answer is known, beside that answer. Until that check exists in a dry run, its numbers enter no table: not the results table, not `stage_a.json`, not a reader's input. The instruments still without one are listed in `instruments_2026-11-08.md` §6 (layer map, `slice_support`, `graft_body` for the O reads, the neuron map, the R1 defect, `with_override`, `dense_fit`, `compose_layers`); the code agent is adding a check for each. The v2.6 reads below that need new code (the one-ulp state, the DARE sample, the position-dependent graft, the per-neuron scaling fit, the direction read, gate-row zeroing, keystone zeroing, `realized_change`, the seven per-item instruments of §2.0) follow the same rule. On the real model, `direct_effect` has a second check (§3.8).
 
 **Unexpected observations get their job in the same round.** Any observation that no hypothesis predicted is written into the round's `PLAN.md` the moment it is seen, with the cheapest test that would tell what it is. When that test fits in one job and the planned next step can wait, the job runs in the same round, before the planned next step. It is journalled in `JOURNAL.md` as an exploratory deviation, and its lesson line enters `lessons.jsonl` like any other.
 
@@ -655,25 +733,49 @@ Conflicts settled here: word pool numbers come from §3.4; "at 3 sizes" becomes 
 | L6 | one masked fit on top-gradient support at 10⁴, 10⁵, 10⁶ and 10⁷ | S50 before anything is pre-registered |
 | L7 | the agreement check on S, F, two swap states and α = 0.5, and `decode` with 1, 2 and 4 processes | whether `dev` reads can be 3 to 5 times cheaper (measured: no; speedup 1.6 to 1.8 by the teacher-forced scorer, which is cancelled, and 8.69 against 4.48 items per second for `decode` with four processes against one: `look2` metrics, `G_TWIN.verdict.same.speedup_min`, `throughput.4.items_per_s_total`, `throughput.1.items_per_s_total`) |
 | L8 | F's body into O at α = 1 and 0.5, `token_decode` on training-list words | whether W2 is live from the start |
-| R1 | the known-answer run: F_def is F with the down-projection columns of its 100 top-‖Δ(n)‖ neurons in layers 12 to 15 set to zero, raised to 300 neurons if the drop is under 5 points. The drop is 3.58 points at 100 neurons and 5.42 at 300, by `decode`, so F_def uses 300 (measured: `look2` metrics, `R1_defect.100.drop`, `R1_defect.300.drop`, `R1_defect.chosen`). The editor gets F_def as recipient, F as donor, the planted size as cap, the real tools, `t_dev` and `t_fit`, and one allotment. Pass: a commit within 2 points of C(F) at or under the planted N. Fail: fix prompt or tools, new goal hash, rerun; the lesson is saved before any real run | what the editor instrument outputs when the answer is known; first live call, turn time, refusal behavior |
+| R1 | the known-answer run: F_def is F with the down-projection columns of its 100 top-‖Δ(n)‖ neurons in layers 12 to 15 set to zero, raised to 300 neurons if the drop is under 5 points. The drop is 3.58 points at 100 neurons and 5.42 at 300, by `decode`, so F_def uses 300 (measured: `look2` metrics, `R1_defect.100.drop`, `R1_defect.300.drop`, `R1_defect.chosen`). The editor gets F_def as recipient, F as donor, the planted size as cap, the real tools, `t_dev` and `t_fit`, and one allotment. Pass: a commit within 2 points of C(F) at or under the planted N. Fail: fix prompt or tools, new goal hash, rerun; the lesson is saved before any real run. v2.6: R1 also records the precision and recall of the neurons named in the editor's reasons (`patch_reasons.jsonl`) against the planted set (`out/planted.json`) (adoption A11), and its defect's comparison is adoption A6's random arm, matched on realized change (§3.8) | what the editor instrument outputs when the answer is known; first live call, turn time, refusal behavior; the one place we have ground truth for "a reason for every neuron" |
 
-**Round 1, stage A, no fits.**
+**Round 1, stage A, reads and adoption A4's two fits.** v2.6 opens stage A with the reads below, in this order, before item 1. Each carries its cost and the prediction of §15 it reads. Reads whose prediction compares with a number of the preliminary measurements run on the 1,200 published items, where that number was measured; the others run on `dev`. A `dev`-sized read is 1,200 items, about 138 s with four scorer processes (measured: 8.69 items per second, `look2` metrics, `throughput.4.items_per_s_total`). Every number below waits for its instrument's known-answer check (the known-answer rule above).
+
+- **Adoption A1, the one-ulp read, first of all reads.** S with one float32 ulp added to every entry of `model.norm`, scored by `decode` on the 1,200 published items (against S's saved outputs), on `dev` and on `check`: C, and the count of items whose output changes (Y26). XLRA saw one rounding step in an untouched tensor move a suite by about 5 points; our "within 2 points" and "drop of 5" rules sit near that. If Y26 is refuted, those rules are rewritten before any other data is seen. Cost: 4 `dev`-sized reads (1,200 + 1,200 + 2,400 items).
+- **Adoption A17, the DARE sample.** S plus a uniformly random 0.1% and 1% of the entries of Δ in the body's MLP tensors (805,306,368 entries: 16 layers × 3 matrices × 2,048 × 8,192), each scaled by 1/q (1,000 and 100), on the 1,200 published items (Y33). Beside each: the most-changed neurons by ‖Δ(n)‖ holding the same count of stored numbers (131 and 1,311 neurons, F's values copied), and random neurons of the same count matched by §3.8 (the source study matched them on the energy of the change). On OLMo-3.1-7B-RL-Zero-Math a random 0.1% of the MLP change scaled by 1,000 read 85.2 on MATH-500, against 92.0 for the full model, 57.2 for the base, and 57.6 to 63.8 for its most-changed 0.1 to 3% of neurons (`studies/next/20_ABSTRACT.md`). If Bolmo's Δ can be sampled the same way, the first question becomes the structure of Δ, not the choice of neurons; if it cannot, the skill is more localized than that RL gain and the circuit picture has room. The weight average at α 0.5 reads 31.5, below the linear midpoint of 39 (measured: `look2` metrics, `twin_alpha_0.5.C_decode.C`, as read in opening O6), so the response to Δ is not linear here. Cost: 6 `dev`-sized reads (2 samples, 2 most-changed sets, 2 random sets).
+- **Adoption A18, the check on `direct_effect`.** On one item of the copy-effect set, the Spearman between `direct_effect` (fp32) and exact `ablate_effect` over 50 neurons, written to the record before `direct_effect` is used anywhere (§3.8, Y34). Cost: about 51 forward passes and one backward pass, under 0.01 GPU-h (assumed).
+- **Adoption A2, the copy-effect map.** For each of 300 candidate neurons, `copy_effect(layer, [n], items)` on the copy-effect set: items gained and lost. Candidates: the 150 top neurons by ‖Δ(n)‖, and the 150 that appear most often in the top 20 of `direct_effect(F, item, layer)` over the copy-effect set and the 16 layers; if adoption A18's check reads below 0.7, the top 150 by task contrast from the neuron map's ranking take their place. A neuron on both lists is replaced by the next of the second list. The map goes into the editor's data folder beside the norm-ranked list, which is labelled a comparison (Y30). Cost: 300 × 50 = 15,000 items, about 0.5 GPU-h with four scorer processes (assumed; the adoption estimated 30 minutes).
+- **Adoption A3, the position-dependent graft.** S running F's body weights only at body positions inside the answer span, against only at body positions inside the test item's instruction text, on the 1,200 published items, beside the body swap's gain of 18.5 points (measured: `look2` metrics, `twin_swap_body.C_decode.C` 42.3 less `twin_S.C_decode.C` 23.83) (Y28). Says where in the sequence the skill acts (Nief et al. 2506.20746). Cost: 2 `dev`-sized reads.
+- **Adoption A4, the per-neuron scaling fit.** One learned multiplier per down-projection column on the 300 top neurons by ‖Δ(n)‖ of S (300 learned numbers; as a patch N = 300·H = 614,400 under §3.2), both signs allowed, fit with `fit`'s defaults; against the same fit on 300 random neurons, matched by §3.8. G on `dev` (Y27). If 300 numbers move G, the smallest patch is tiny (Bushnaq, Goodfire). Cost: 2 fits and 2 `dev` reads.
+- **Adoption A5, the direction read.** S with the mean F − S residual difference at body layer 8 (first 5 positions of 10,000 D_o documents) added at every position, against a random direction matched by §3.8, on `dev` (Y31). If the skill is partly a direction, a patch that writes that direction from one neuron is a candidate (Minder et al. 2510.13900). Cost: 2 `dev` reads, plus forward passes of S and F over the 10,000 prefixes, about 0.3 GPU-h (assumed).
+- **Adoption A6, the gate-row ablation.** F with the gate-projection rows of R1's 300 neurons zeroed; and F with the down-projection columns of 300 random neurons of layers 12 to 15 zeroed, matched by §3.8 to R1's defect, as the comparison for R1's drop of 5.42 points (measured: `look2` metrics, `R1_defect.300.drop`). On the 1,200 published items (Y29). Sun et al. and Ruscio and Thompson find the change in the input rows more than the output columns; this also says what R1's known answer is made of (opening O3). Cost: 2 `dev`-sized reads.
+- **Adoption A13, the keystone count.** S with its keystone neurons zeroed (top mean \|activation\| across one prompt per task family, intersected), C on `dev`; then the count of keystone neurons inside every random comparison set and every support, written beside each. A random set that holds a keystone neuron is not a fair comparison. Cost: 1 `dev` read and counting.
+- **Adoption A16, the layer-correlation line.** The Spearman across the 16 body layers between ‖Δ‖/‖S‖ per layer and the layer map's single-layer G. Says whether weight change predicts function in this pair (opening O2). Cost: free once the layer map exists.
+- **Openings O1 and O2, swap-map and layer-map entries.** S with F's body and F's decoder together, on the 1,200 published items, beside the body alone at 42.3 and the decoder alone at 13.6 (Y32; measured: `look2` metrics, `twin_swap_body.C_decode.C`, `twin_swap_decoder.C_decode.C`, as read in opening O1). S with F's layers {0, 15}; with layers {0, 15} and F's decoder; with layers 0 to 3, against the layer map's last-4 entry (layers 12 to 15, H1's region), on `dev`. Of the 300 most-changed neurons, 65 sit in layer 0 and 22 in layer 15 (measured: `look2` metrics, `delta_by_layer.top300_count_by_layer`, as read in opening O2). Cost: 4 `dev`-sized reads.
+- **Opening O5, the `contains_char` items, before round 1.** Five `contains_char` items from the saved `twin_F_decode.parquet`, each with prompt, gold and output, and the gold balance of the task; no GPU. The task reads 48 to 55 raw on every state, F included, 0.0 to 1.9 after the chance correction (measured: `look2` metrics, `twin_<state>.C_decode.tasks`, as read in opening O5). If the items or the prompt are broken, a fix of the items or the removal of the task from the mean is recorded in `JOURNAL.md` and in this file before any round-1 data is seen.
+- **Opening O4, G per task beside every mean** (§3.3), in `stage_a.json`, `BOARD.md`, `BOARD_editor.md` and every reader input.
+
 1. Published number. `fold` and `decode` on published words for S and F on the same 12 tasks.
 2. Fresh gap by `decode` on `check`, F twice.
-3. 5-part swap, single and leave-one-out: body, decoder, encoder, head plus norm, predictor, with a swap of an empty part equal to S by hash.
+3. 5-part swap, single and leave-one-out: body, decoder, encoder, head plus norm, predictor, with a swap of an empty part equal to S by hash. Opening O1's entry, body and decoder together, is read above.
 4. α line, 0.1 steps, body only and all parts.
 5. `scalar`, `row`, gains-only.
 6. **Forced per-byte parse:** `ffold` and `joint` on S with a boundary forced after each byte inside quoted words and the answer, on `dev` and published, about 0.01 GPU-h (assumed; the rehearsal measured 4,740 s for 48,384 items: `results/bytegraft/smoke/rehearsal_1/`).
-7. Accuracy against Δ kept: copy the top part of Δ into S at every patch size, with selectors top ‖Δ(n)‖ (accuracy against neurons kept), top singular components, gradient-Δ dot, random mask.
+7. Accuracy against Δ kept: copy the top part of Δ into S at every patch size, with selectors top ‖Δ(n)‖ (accuracy against neurons kept), top singular components, gradient-Δ dot (in fp32, §3.8), random mask (matched by §3.8).
 8. Disagreement table. L40S rates.
-9. **Layer map:** body layers from F into S, single layer and last k, 32 states, on `dev` by `decode` (H2).
+9. **Layer map:** body layers from F into S, single layer and last k, 32 states, on `dev` by `decode` (H2). Opening O2's three entries are read above, so the map holds 35 states.
 10. **Accuracy with one slice kept:** at S50 and S50/10, from item 7's top-‖Δ(n)‖ neurons, gate-projection rows only, up-projection rows only, down-projection columns only (H3).
 11. **F's body into O** at α = 1 and 0.5, `token_decode` on `dev` (W2's ceiling, §11.1).
-12. **Neuron map:** the top 300 neurons by ‖Δ(n)‖ and the top 100 by task contrast, 20 strongest contexts per sign on S and on F over D_c and D_o, 128 bytes before and 16 after, by the running top-K of `neurons_harvest.py`, written to the editor's data folder (§9.2).
+12. **Neuron map:** the top 300 neurons by ‖Δ(n)‖ and the top 100 by task contrast, 20 strongest contexts per sign on S and on F over D_c and D_o, 128 bytes before and 16 after, by the running top-K of `neurons_harvest.py`, written to the editor's data folder (§9.2). The neurons added to the map by the copy-effect map (adoption A2) get the same contexts, and so do 50 neurons drawn uniformly from all 131,072 body neurons by a fixed seed, the comparison for H4's job lines (adoption A12). The ranking by ‖Δ(n)‖ is labelled in the folder as a comparison, not a candidate list.
 
-**Reader run R-A** follows stage A: one Opus run with no GPU reads `stage_a.json`, the swap and layer maps, the curves of accuracy against Δ kept and with one slice kept, the neuron map, the per-task first-error positions and the saved samples, and writes `rounds/R1/DIAGNOSIS.md`: where the skill lives, what kind of change made it, a predicted S50, ranked patch plans each with its refuter, a job line for the top 100 neurons (H4), and draft `lessons.jsonl` rows. Its predictions enter the grid before stage B runs. R-B does the same after stage B, and R-3 and R-4 after their rounds. A reader never sees `check` items; its inputs are the list of the editor's data folder.
+**Reader run R-A** follows stage A: one Opus run through the API, text in and text out, with no GPU, reads `stage_a.json`, the swap and layer maps, the curves of accuracy against Δ kept and with one slice kept, the neuron map, the per-task first-error positions and the saved samples, and writes `rounds/R1/DIAGNOSIS.md`: where the skill lives, what kind of change made it, a predicted S50, ranked patch plans each with its refuter, a job line for the top 100 neurons (H4), and draft `lessons.jsonl` rows. Its predictions enter the grid before stage B runs. R-B does the same after stage B, and R-3 and R-4 after their rounds. A reader never sees `check` items; its inputs are the list of the editor's data folder. Each reader run's dollars are recorded per run.
 
-**Round 1, stage B.** A coarse masked-fit sweep at 10⁴, 10⁵, 10⁶ and 10⁷ runs in every case, then Reset and masked fit on the 2 patch sizes around the best curve's half point. Masked fit with no Δ at those sizes. **F′:** a dense fit from S on the CUTE share alone, about 17M tokens, 0.17 GPU-h × f (assumed; measured by the `look2` `fits` job, L4), as a cleaner donor, and top-N of Δ′ against top-N of Δ. Pre-registration 2 follows. `hnetroom`, §11.3, runs when an instance is spare, and nothing waits for it.
+**Reader controls, v2.6 (adoption A12).** The random comparison for job lines is drawn uniformly from all 131,072 body neurons, with unresolved neurons counted as unresolved. In each set of rounds, beside R-A and on the same inputs, one reader control run receives the neuron map with neuron identities shuffled, and one receives contexts mixed 70% with random neurons' contexts. A reading that survives shuffled identities came from priors, not from the data (Ahmed 2611.08070; Haklay et al. 2603.20101 saw conclusions hold until tool outputs were more than 70% noise). Both run through the API. The brief is `scripts/READER_BRIEF.md`.
+
+**Round 1, stage B, v2.6: adoption A7's comparison set.** The learned mask is the field's best non-LLM method for exactly this task (Panigrahi 2302.06600: at most 0.01% of parameters kept at least 95% of fine-tuned accuracy on 13 tasks; He et al. 2408.13656: a learned 1% mask recovered 0.953 to 0.991), so beating gradient-norm top-k alone would not be a win anyone counts. Every entry is scored on `dev` and `check`, with G per task.
+1. **Dense fit, F′:** a dense fit from S on the CUTE share alone, about 17M tokens, 0.17 GPU-h × f (assumed; measured by the `look2` `fits` job, L4), as a cleaner donor, and top-N of Δ′ against top-N of Δ.
+2. **Learned mask over Δ** from 64 items built from `train_words`, at 10⁵ and 10⁶ entries; S plus Δ on the mask (Panigrahi; Localize-and-Stitch). 2 fits.
+3. **Top-\|Δ\| entries** at the same N. 2 entries, no fit.
+4. **Whole neurons by ‖Δ(n)‖** at the same N. 2 entries, no fit.
+5. **The DARE sample** (adoption A17) at the same N, each entry of Δ scaled by 1/q. 2 entries, no fit.
+
+v2.5's Reset fits on four selectors and its masked fit with no Δ, at the 2 patch sizes around stage A's S50, are dropped (adoption A7, "the gradient-norm ladder"). L6 of the preliminary measurements (masked fit on top-gradient support at 10⁴ to 10⁷, the `look2` `fits` job) stays as the gradient-chosen comparison, and Y4 reads L6 against the learned mask at equal N. The gains references at the two caps stay (§3.5). Pre-registration 2 follows. `hnetroom`, §11.3, runs when an instance is spare, and nothing waits for it.
 
 Gap table, read top to bottom on `decode`:
 
@@ -689,9 +791,9 @@ Gap table, read top to bottom on `decode`:
 | S's `ffold` rises beyond 2 paired SE | the body can use letters when it sees them | patch `boundary_predictor_module` and head boundary classes so `decode` gets that parse on quoted strings, a new family |
 | flat | the parse is not S's limit | read the decoder |
 
-**Round 3 block.** Starts as soon as stage B gives P0 and `bytegraft-nonllm-1` is tagged, on its own instance while round 2 runs. 4 LLM runs from P0 at S50, against 4 class `N` continuations (2 fixed methods × 2 seeds), same start, same cap, same seconds each. An `N` continuation commits by recipe: it reads its top 3 by `dev` through 3 `check` calls under the same rounding, and commits the leader. Each run's score is G of its last commit on round 4's fresh `check`, which no selection in the block touched. This is the `METHOD` read. Plus 1 run from S, reported as exploratory. The first run's first 20 turns are read before the others launch.
+**Round 3 block.** Starts as soon as stage B gives P0 and `bytegraft-nonllm-1` is tagged, on its own instance while round 2 runs. 4 LLM runs from P0 at S50, against 4 class `N` continuations (2 fixed methods × 2 seeds), same start, same cap, same seconds each. An `N` continuation commits by recipe: it reads its top 3 by `dev` through 3 `check` calls under the same rounding, and commits the leader. Each run's score is G of its last commit on round 4's fresh `check`, which no selection in the block touched. This is the `METHOD` read. Plus 1 run from S, reported as exploratory. The first run's first 20 turns are read before the others launch. **v2.6, repeats (adoption A9):** two of the four P0 runs have identical goal text (the same angle), P0 and allotment, and their difference in G on round 4's `check` is printed against the paired SE. In vayllon301's study recovery ranged from 0.5% to 90.2% over four runs at one budget, so one run's G means little without this spread. The other three runs of the round each carry a different angle (§9.7).
 
-**Rounds 4 and 5, chained editors.** 6 runs in sequence, 3 per round. Round 4's runs work at S50, and the first starts from the round 3 run that leads on round 4's `check`. Round 5's runs work at S50/10, and the first starts from the best round 4 patch reduced to S50/10 by `prune`. After each run the scorer reads that run's last commit and its start patch on the round's `check`, outside the run's 3 calls. The next run starts from the last commit if it leads by η, else from the same start. This start rule does not change the current best, which §5.4 sets. Each run has the notes of the run before and the editor's data folder. Every editor gets everything in the first set of rounds. Notes-withheld controls wait until something works.
+**Rounds 4 and 5, chained editors.** 6 runs, 3 per round. Round 4's runs work at S50, in sequence, and the first starts from the round 3 run that leads on round 4's `check`. Round 5's runs work at S50/10 from the best round 4 patch reduced to S50/10 by `prune`. **v2.6:** round 5's three runs are adoption L3's pair and adoption L1 of the table below, not a chain: two runs from that same start at the same allotment, one of them with tensor reads blocked; and one run that rebuilds the best round 4 patch from its per-neuron reasons alone. If the $225 rule of §16 cuts round 5 to 2 runs, adoption L3's pair runs and adoption L1 moves to the next set of rounds. After each run the scorer reads that run's last commit and its start patch on the round's `check`, outside the run's 3 calls. In round 4, the next run starts from the last commit if it leads by η, else from the same start. This start rule does not change the current best, which §5.4 sets. Each run has the notes of the run before and the editor's data folder. Every editor gets everything in the first set of rounds. Notes-withheld controls wait until something works.
 
 The chain's value is a read with no extra runs: the gain of each of round 4's 3 runs over its start, against the gain of a round 3 P0 run over P0, both on round 5's fresh `check`.
 
@@ -702,6 +804,18 @@ Class `N` recipes get seconds from round 3 on equal to the kernel seconds of the
 | 3 | 10 | 8 | 2 | | 20 |
 | 4 | 6 | 6.5 | 1.5 | | 14 |
 | 5 | 6 | 5.5 | 0.5 | 3 | 15 |
+
+**Adoptions L1 to L7, rounds 3 to 5, v2.6.** Each waits for a patch or a run to exist. Costs in L40S GPU-h are assumed and measured by each round's jobs; an editor run is one allotment (§9.3: 10,800 kernel seconds, $25 of tokens).
+
+| id | round | what | source | cost |
+|---|---|---|---|---|
+| L1 | 5 | Explanation audit: a second editor rebuilds the best round 4 patch from that run's per-neuron reasons alone, with no patch file; G on `check` of the rebuilt patch against the original at the same N | mfaseehuddin/wsp | 1 editor run, taken from round 5's three |
+| L2 | 3 to 5 | Blind-first read: G on `check` of each editor's first commit (made before its first `dev` scoring) against its final commit, paired, scored after the round from archived entries | handnet | one `check` read per run outside its 3 calls, about 0.12 GPU-h each, 1.4 for 11 runs |
+| L3 | 5 | Reads-blocked arm: one editor run with tensor reads blocked (forward passes and scoring only) against one with reads, same start and allotment | Liu & Yang 2611.07847 | 2 editor runs, taken from round 5's three; code that blocks tensor reads in the kernel |
+| L4 | 4 | Spare-unit write: masked fit on the 16 neurons of layers 12 to 15 with the lowest mean \|activation\| on D_o, against 16 top-‖Δ(n)‖ neurons, N = 16·3H each. A way to write new rather than copy | Oskin 2609.10210 | 2 fits and 2 entries, about 1.2 GPU-h |
+| L5 | 3 | Attribution-chosen circuit: copy F's weights for the 200 neurons with the highest one-backward-pass attribution on `dev` answers (RelP, fp32 by §3.8), against 200 top-‖Δ(n)‖ neurons, same N. A gradient on one item at a time, then checked by copying | Transluce | 1,200 backward passes and 2 entries, about 0.4 GPU-h |
+| L6 | 3 | Per-layer probe for the third letter of fresh words from `train_words`, at the word's last body position, S against F: where character identity becomes readable | Hiraoka & Inui 2506.10641 | forward passes of S and F with all 16 layers saved, probes on CPU, about 0.1 GPU-h |
+| L7 | 3 | Near-miss test of job lines: detection F1 on 24 generated contexts per neuron (12 predicted to fire, 12 matched near misses), one-shot reader labels against refined labels, on the 50 neurons of H4's job lines | Marin-Llobet et al. 2605.01555 | contexts generated through the API, $2 to $5; activations on S, about 0.05 GPU-h |
 
 ---
 
@@ -734,11 +848,11 @@ Kernel packages: torch, numpy, scipy, safetensors, transformers, pandas, pyarrow
 | `commit(patch, forecast, evidence)` | validates size and format, replays in a fresh process, scores `dev`. The last commit stands |
 | `reset()` | returns the kernel's working state to S |
 
-Helper library in the kernel, all optional: `rank_delta`, `fit` (default coherence step), `gains`, `solve`, `contrast`, `disagree`, `prune` (ddmin and learned masks), `meters`, `size`, `score_dev`, `capture`, `trace(item, patch)`, `score_many(patches, items)`, `ablate(patch, groups)`, `gen_items(task, words)`, which takes `train_words`, `train_rand_words` and `dev` words and refuses others, `guard_proxy`, `top_contexts(layer, neuron, model, k)`, which reads the neuron map.
+Helper library in the kernel, all optional: `rank_delta`, `fit` (default coherence step), `gains`, `solve`, `contrast`, `disagree`, `prune` (ddmin and learned masks), `meters`, `size`, `score_dev`, `capture`, `trace(item, patch)`, `score_many(patches, items)`, `ablate(patch, groups)`, `gen_items(task, words)`, which takes `train_words`, `train_rand_words` and `dev` words and refuses others, `guard_proxy`, `top_contexts(layer, neuron, model, k)`, which reads the neuron map. v2.6 adds the per-item instruments of §2.0: `acts`, `patch`, `ablate_effect`, `direct_effect` (once its check of §3.8 is recorded), `step`, `copy_effect` and `write_neuron`. Every helper call is written to `tool_use.jsonl` (adoption A10). Tools promoted from earlier editors' transcripts join the library with their own docstrings (§9.7).
 
 Fit data: D_c is `data/cute_style_character/shard_00000000.jsonl.zst` of `bolmo_mix`, 56.8 MB. D_o is one named ordinary-text shard at the pin, set at pre-registration 1. Both are read-only, and the same for scripts. The builder asserts `train_words` do not meet the pool.
 
-**The editor's data folder, read-only:** `BOARD_editor.md`, `lessons.jsonl`, archive patches, `tensors.parquet`, `neurons.npz`, swap map, layer map, the neuron map (`neurons_topk/`), `DIAGNOSIS.md` of earlier rounds, SVDs of Δ, `deep/`. `BOARD_editor.md` is generated from `board.jsonl` with `check` values rounded by §5.4 and all guard columns removed. The round-boundary script builds the folder from this list and searches each text file for every drawn `check` word and sentence, and a hit raises. Its failing input is a lessons row that quotes a `check` word. Gradient norms in `tensors.parquet` are computed on `dev`. Anything held out stays out. 
+**The editor's data folder, read-only:** `BOARD_editor.md`, `lessons.jsonl`, archive patches, `tensors.parquet`, `neurons.npz`, swap map, layer map, the neuron map (`neurons_topk/`), the copy-effect map (adoption A2), the ranking by ‖Δ(n)‖ labelled as a comparison, the outputs of stage A's opening reads, `DIAGNOSIS.md` of earlier rounds, SVDs of Δ, `deep/`. `BOARD_editor.md` is generated from `board.jsonl` with `check` values rounded by §5.4 and all guard columns removed. The round-boundary script builds the folder from this list and searches each text file for every drawn `check` word and sentence, and a hit raises. Its failing input is a lessons row that quotes a `check` word. Gradient norms in `tensors.parquet` are computed on `dev`. Anything held out stays out. 
 
 ### 9.3 Budget per run
 
@@ -782,6 +896,23 @@ The text may improve between rounds. Each version has a hash in every record, an
 ### 9.6 Notes
 
 `NOTES_round_k.md`, under 150 lines, in the format of `RESEARCH_methods.md` "Notes file". The coordinator adds a "try first" list of at most 5 lines, and one line naming a family no run has tried.
+
+### 9.7 Angles and harvested tools, v2.6
+
+**A suggested first angle per run (opening P1).** Eleven runs from one goal text and one data folder would explore near one another. So each editor run gets a suggested first angle, written into its goal text through the template key `{angle}` and recorded in its config as `angle` (`--angle` in `bytegraft_editor.py`). The code agent adds the key and the sentence to goal text v2 in §9.5; this section does not restate that block. The angle is a suggestion: the editor may drop it after its first read, and its notes say whether it did and why. The six angles, with their config names:
+
+| config name | angle |
+|---|---|
+| `interface` | the byte interface first: encoder, boundary predictor and decoder |
+| `ends` | body layers 0 and 15 first |
+| `late` | the late body first |
+| `copy_then_fit` | copy the most-changed neurons, then fit |
+| `fit_then_prune` | fit on a small support, then prune |
+| `reader` | the reader's top plan from the last `DIAGNOSIS.md` |
+
+`none` leaves the choice to the editor. In rounds 3 to 5 every angle runs at least once; the two repeat runs of round 3 (adoption A9) share one angle, so their goal texts are identical. The lesson lines say which angle paid, and the angles for the next set of rounds follow from them.
+
+**Harvested tools.** After each round, the functions an editor wrote for itself in its `python` cells are harvested from its transcript (`turns/`). Each harvested function keeps the editor's own docstring and a record of the run and turn that wrote it, and is saved to `rounds/Rk/tools/`. Each is promoted into the next round's helper library with that record. A promoted tool is new code: its numbers follow the known-answer rule (§8) like any other instrument. New ways of using the LLM for this work enter the same way, as results come in.
 
 ---
 
@@ -956,7 +1087,7 @@ Each session covers one round and ends with a handoff: results-table state, open
 |---|---|
 | spec, pre-registered | `SPEC.md` |
 | live | `BOARD.md`, `board.jsonl`, `lessons.jsonl`, `IDEAS.md`, `JOURNAL.md` |
-| per round | `rounds/Rk/PLAN.md`, `NOTES_round_k.md`, `hints.md` |
+| per round | `research_pass_<date>.md` and its rows in `LIT_surgery.md` §9, `rounds/Rk/PLAN.md`, `NOTES_round_k.md`, `hints.md`, `rounds/Rk/tools/` |
 | per set of rounds | `SEASON_k.md`, `CLAIMS.md` with IDs `BG-<set>-<n>`, `REGISTRY.md` mapping each number to script, input hashes, and DISCOVERY or CONFIRMATORY |
 | figures | size-gain frontier with the comparison curves (random masks, shuffled patches); swap map; coherence arms; run scatter; held-out contrast; per-task bars; neuron maps; lesson hit rate. Regenerated after any correction |
 
@@ -994,6 +1125,21 @@ Written before any data. These are estimates, and each will teach us something.
 | Y24 | reader R-A's predicted S50 is within one patch size of the measured S50 | yes | 0.50 |
 | Y25 | the interim W0 entry passes every condition on `sealed_w0` after round 3 | yes | 0.35 |
 
+v2.6 adds Y26 to Y35. Each is written as it was decided, with the observation that refutes it. They carry no chance.
+
+| id | source | prediction, and the observation that refutes it |
+|---|---|---|
+| Y26 | adoption A1 | adding one float32 ulp to every entry of `model.norm` changes the output on fewer than 12 of the 1,200 published items and moves C by less than 0.5 points. Refuted if C moves 2 points or more. |
+| Y27 | adoption A4 | 300 learned multipliers on the output columns of the 300 top-‖Δ(n)‖ neurons give G of at least 3 points and less than 30% of the gap; the same on 300 random neurons gives less than 1 point. Refuted if the top-‖Δ(n)‖ fit reaches 50% of the gap, in which case the smallest patch is 300 numbers and the round order changes. |
+| Y28 | adoption A3 | F's body acting only at answer-span positions recovers more than half of the body swap's gain (more than 9 of 18.5 points); acting only at instruction positions recovers less than 5. Refuted if instruction-only ≥ answer-only. |
+| Y29 | adoption A6 | zeroing the gate rows of R1's 300 neurons drops C(F) by more than the 5.4 points the down columns did. Refuted if the drop is 5.4 or less. |
+| Y30 | adoption A2 | the 50 neurons with the largest copy effect share fewer than 20 with the 50 largest by ‖Δ(n)‖. Refuted if they share 35 or more. |
+| Y31 | adoption A5 | adding the mean F − S residual difference at body layer 8 moves C by less than 3 points in either direction. Refuted if 5 or more. |
+| Y32 | opening O1 | S with F's body and F's decoder together scores 47 or more, above the body alone at 42.3. Refuted if 42.3 or less. |
+| Y33 | adoption A17 | a random 1% of Δ scaled by 100 recovers less than half the gap (C below 39). Refuted if it recovers 70% or more (C at or above 45), in which case the delta is samplable and the plan's first question becomes the structure of Δ, not the choice of neurons. |
+| Y34 | adoption A18 | on the real model, Spearman between `direct_effect` (fp32) and exact ablation over 50 neurons on one item is at least 0.9. Refuted below 0.7; then `direct_effect` is not offered to the editor. |
+| Y35 | adoption A19 | on Bolmo, a norm-matched random neuron write moves the residual at least 1.3 times as much as the neuron's own write, as in the 7B study. Refuted if the ratio is 1.1 or less. |
+
 ---
 
 ## 16. Budget
@@ -1013,22 +1159,43 @@ Rates measured on one L40S, g6e.2xlarge, 2026-11-06. The H100 rates in `RESEARCH
 
 Row length barely changes the gradient rate: 14 to 20 KB/s from 256 to 24,512 bytes per row under BF16. BF16 gradients have cosine 0.998 and norm ratio 0.994 against F32 on the whole body, on the same batch. Scores read F32. An entry costs 0.23 GPU-h for `dev` and `check`, and 0.14 more with guards, plus about 170 s of apply, sync and bookkeeping (assumed; measured by round 1 stage A).
 
-| stage | L40S GPU-h (assumed; measured by each stage's jobs) | LLM runs | LLM $ (assumed; measured by each stage's runs) | what it holds |
+**v2.6 arithmetic.** v2.5's total of 143 assumed `dev` reads by the teacher-forced scorer, which is cancelled (§7). The table starts from v2.4's stages, where `decode` scores everything, and shows every step. All entries are L40S GPU-h, assumed, and measured by each stage's jobs unless a key is named. Units: an entry's `dev` and `check` read is 0.23 GPU-h at one process (the paragraph above); with four scorer processes a `dev`-sized read of 1,200 items is 1,200 / 8.69 = 138 s = 0.038 GPU-h (measured: `look2` metrics, `throughput.4.items_per_s_total`), and an entry's `dev` and `check` read is 3 × 0.038 + 0.047 of apply = 0.162; a default fit is 0.43.
+
+| step | arithmetic | GPU-h | running total |
+|---|---|---|---|
+| v2.4's stages, `decode` scoring everything | round 0 3 + stage A 35 + stage B 13 + `hnetroom` 5 + round 2 34 + round 3 28 + round 4 21 + round 5 20 | 159 | 159 |
+| v2.5's stage A reads, by §16's own rule once the agreement check failed | layer map 1.2 + accuracy with one slice kept 1.4 + O reads 0.2 + neuron map 0.5 | +3.3 | 162.3 |
+| v2.5 additions that rule left out | `look2` `--part twin`, done, about 1 (assumed; the job's docstring) + `look2` `fits` (L4 to L6) about 6 (assumed; the job's docstring, measured by that job) + R1, one allotment of 10,800 kernel seconds, 3 + interim W0 read 3 | +13 | 175.3 |
+| stage B: v2.5's fits on four selectors and with no Δ dropped (adoption A7) | 10 fits (5 at each of 2 sizes) × (0.43 fit + 0.23 `dev` and `check` + 0.047 apply) | −7.1 | 168.2 |
+| four scorer processes: 1.94 times the items per second of one (measured: `look2` metrics, `throughput.4.items_per_s_total` 8.69 against `throughput.1.items_per_s_total` 4.48) | `decode` GPU-h outside the editors' and class `N`'s fixed allotments, at one process: stage A 22.3 (77 entries × 0.23 + `scalar` 120 reads × 400 items × 0.23 s = 3.07 + published `decode` 2 × 12,000 items × 0.23 s = 1.53) + stage B 1.15 (5 entries × 0.23) + round 2 10.58 (46 × 0.23) + reads on `L` parents in rounds 3 to 5, 4 + W0 read 3 + held-out reserve 3 = 44.0; saving 44.0 × (1 − 1/1.94) = 44.0 × 0.485 | −21.3 | 146.9 |
+| new reads, four processes | stage A, by adoption: A1 0.20 (4 reads + apply), A17 0.51 (6 entries × 0.086), A2 0.50 (15,000 items + the candidate screen), A3 0.17, A5 0.47 (2 entries + 0.3 of prefix forwards), A6 0.17, A13 0.09, A18 0.01; by opening: O1 0.09, O2 0.26; sum 2.47; stage B: 8 entries × 0.162 = 1.30 | +3.8 | 150.7 |
+| new fits | adoption A4: 2 × (0.43 + 0.086) = 1.03; adoption A7's learned mask: 2 × 0.43 = 0.86 | +1.9 | 152.6 |
+| per-entry forward for KL at `dev` prompt positions and realized change (adoptions A8, A19) | 156 entries outside the editors (stage A 97, stage B 13, round 2 46) × 40 s (assumed: 1,200 prompts of about 500 bytes at 16 KB/s) | +1.7 | 154.3 |
+| adoptions L1 to L7 | round 3: L5 0.4 + L6 0.1 + L7 0.05 + L2 5 × 0.124 = 1.17; round 4: L4 2 × (0.43 + 0.162) = 1.19 + L2 3 × 0.124 = 1.56; round 5: L2 0.37. L1 and L3 use round 5's editor runs | +3.1 | 157.4 |
+| **first set of rounds, v2.6** | | | **157.4** |
+
+By stage (assumed; measured by each stage's jobs):
+
+| stage | L40S GPU-h | LLM runs | LLM $ (assumed; measured by each run) | what it holds |
 |---|---|---|---|---|
-| round 0 and preliminary measurements | 3 done, plus 3 | 1 short live editor run done; R1 | 0.15 measured; up to 25 | L4 to L6, the agreement check, L8, the known-answer run |
-| round 1, stage A | 22 | reader R-A | 3 to 8 | 77 entries with `--guards picks`, `dev` by the teacher-forced scorer, 120 `dev` for `scalar`, published reads, layer map 1.2, accuracy with one slice kept 1.4, O reads 0.2, neuron map 0.5 |
-| round 1, stage B | 11 | reader R-B | 3 to 8 | 15 entries, 12 fits, F′ |
+| round 0 and preliminary measurements | 13: about 4 done, 9 to go | 1 short live editor run done; R1 | 0.15 measured; up to 25 | the agreement check and L8 done; `fits` (L4 to L6); R1 |
+| round 1, stage A | 32.1 | reader R-A and 2 reader control runs, through the API | 9 to 24 | 77 v2.5 entries and 20 new ones, `scalar`, published reads, the opening reads, A4's fits |
+| round 1, stage B | 7.7 | reader R-B, through the API | 3 to 8 | 13 entries, 2 learned-mask fits, F′, the gains references |
 | `hnetroom` | 5 | 0 | 0 | |
-| round 2 | 26 | 0 | 0 | 46 entries, 32 fits, reads by the teacher-forced scorer |
-| round 3, with round 2 | 28 | 5, reader R-3 | 70 to 100 | 15 h of editors, 9 h of class `N`, reads |
-| interim W0 held-out read | 3 | 0 | 0 | one read of `sealed_w0` |
-| round 4 | 21 | 3, reader R-4 | 42 to 65 | 9 h of editors, 9 h of class `N`, reads |
-| round 5, with the reserve for the held-out read | 20 | 3 | 42 to 57 | |
-| **first set of rounds** | **143** | **12 editors, 4 readers, R1** | **170 to 270** | |
+| round 2 | 29.4 | 0 | 0 | 46 entries, 32 fits |
+| round 3, with round 2 | 28.2 | 5 editors, reader R-3 | 70 to 100, plus 2 to 5 for adoption L7 | 15 h of editors, 9 h of class `N`, reads, adoptions L2, L5, L6, L7 |
+| interim W0 held-out read | 1.6 | 0 | 0 | one read of `sealed_w0` |
+| round 4 | 21.8 | 3 editors, reader R-4 | 42 to 65 | 9 h of editors, 9 h of class `N`, reads, adoptions L2, L4 |
+| round 5, with the reserve for the held-out read | 18.7 | 3 editors: adoption L3's pair and adoption L1 | 42 to 57 | adoption L2 |
+| **first set of rounds** | **157.4** | **11 editors, 4 readers, 2 reader controls, R1** | **193 to 284** | |
 
-The token ceiling of $225 holds by this rule: R1 and the readers are charged first, and if after round 3 the measured cost per editor run puts the set of rounds over $225, round 5 runs 2 editors in place of 3. The 159 GPU-h figure of v2.4 falls to 143 because `dev` reads go through the teacher-forced scorer; if the agreement check is CANCELLED, v2.4's numbers stand and the new reads add 3.3 GPU-h. The check failed on 2026-11-07 (§7), so by this rule the first set of rounds is about 162 GPU-h (assumed; measured by the round jobs).
+The stage rows sum to 157.4 before rounding. The rounds hold 11 editor runs (5, 3 and 3); v2.5 wrote 12. The LLM dollars are v2.5's ranges for the editor and reader rows (11 editor runs at $13.5 to $18.7 each, v2.5's round rows less the reader runs), plus the two reader control runs at $3 to $8 each and L7's generated contexts.
 
-Here f is 1.5 for every clock in this file (assumed; measured by round 1 stage A's `rates`): an editor run holds 10,800 kernel seconds, a `dev` read of 1,200 items takes about 300 s (measured: 1,200 × 0.2226 s = 267 s on one process, `look2` metrics, `twin_S.s_per_item_decode`; 138 s at 8.69 items per second with four processes, `throughput.4.items_per_s_total`), and a default fit about 1,560 s (assumed; measured by the `look2` `fits` job). An instance also bills while the LLM thinks, about 1.8 to 2.9 hours per run (assumed; measured by the editor runs), so the first set of rounds is 179 to 191 billed hours at $2.24 per hour, about $400 to $430 (assumed; measured by the round jobs). Two levers give back room if a round runs long: `decode` across 4 processes, not yet built, which would save about 30 GPU-h (assumed; four processes gave 1.94 times the items per second of one: `look2` metrics, `throughput`), and fewer `check` reads on the curve of accuracy against Δ kept, which would save about 6 (assumed; measured by round 1 stage A). `scalar` already reads 400 `dev` items in place of 1,200, which saved 6. Round 1 stage A's `rates` replace these numbers.
+**Where the plan lands against the user's ceilings.**
+- Billed instance-hours: 157.4 GPU-h plus LLM thinking time on billed instances, 12 runs (11 editors and R1) × 1.8 to 2.9 hours (assumed; measured by the editor runs) = 21.6 to 34.8, gives 179.0 to 192.2 billed hours, 8 to 21 under the ceiling of 200, about $401 to $431 at $2.24 per hour. With the 10% rerun reserve on top, 196.9 to 211.4: under at the low end, 11 over at the high end. CPU jobs (`r7i`) are outside this count.
+- API tokens: $193 to $284 against $225: $32 under at the low end, $59 over at the high end. The rule stands: R1, the readers and their controls are charged first, and if after round 3 the measured cost per editor run puts the set of rounds over $225, round 5 runs 2 editors in place of 3 (adoption L3's pair stays, adoption L1 moves to the next set of rounds). That gives back one run, $13.5 to $18.7; at the high end about three runs' worth stays over.
+
+Here f is 1.5 for every clock in this file (assumed; measured by round 1 stage A's `rates`): an editor run holds 10,800 kernel seconds, a `dev` read of 1,200 items takes 267 s on one process (measured: 1,200 × 0.2226 s, `look2` metrics, `twin_S.s_per_item_decode`) and 138 s with four processes (`throughput.4.items_per_s_total`), and a default fit about 1,560 s (assumed; measured by the `look2` `fits` job). Four scorer processes ran in `look2`'s throughput read; their use in the round jobs is assumed above and measured by stage A's `rates`. One lever is left if a round runs long: fewer `check` reads on the curve of accuracy against Δ kept, which would save about 6 (assumed; measured by round 1 stage A). `scalar` already reads 400 `dev` items in place of 1,200, which saved 6. If the fixed teacher-forced scorer passes a rerun of the agreement check, its own speedup over `decode` (1.6 to 1.8 in the broken run, opening O7) would come on top. Round 1 stage A's `rates` replace these numbers.
 
 Keep 10% of billed hours as a rerun reserve. **Ceiling for the first set of rounds, confirmed by the user 2026-11-05: 200 billed instance-hours and $225 of tokens, about $675.** The user's caveat: whatever can run on the L40S allocated runs there, since AWS credits cover it, and a higher or bigger GPU is used only where it is most efficient. The user reports three API keys holding $600, with $200 more after the reset. `keys.env` holds two Anthropic keys, both of which answered Opus 5.5 on 2026-11-05, and one DeepInfra key. The reserve for the held-out read is set aside first. It is computed after J0b at measured rates, and any excess over 3 is written in round 3's `PLAN.md`, with what it cuts. Key 2's status is unconfirmed.
 

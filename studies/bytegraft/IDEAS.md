@@ -11,6 +11,21 @@ is prescribed to the editor. One writer: the coordinating session. Subagents rep
 
 ---
 
+## Ideas from the adoptions of 2026-11-08 (adoption L1 to L7, `adoptions_2026-11-08.md`)
+
+Fable's "round 3 and later" list, placed in rounds 3 to 5 by `SPEC.md` v2.6 §8. Each source row is in `research_pass_2026-11-08.md`
+§2 and in `LIT_surgery.md` §9. These IDs are written "adoption L1" in the SPEC, since L1 to L8 there are the preliminary measurements.
+
+| ID | Idea | Source row | Refuted by |
+|---|---|---|---|
+| L1 | **Explanation audit.** A second editor rebuilds the patch from the first editor's per-neuron reasons alone, with no patch file; G on `check` of the rebuilt patch against the original at the same N. Tests whether "a reason for every changed neuron" carries the change. Round 5 | mfaseehuddin, *wsp* README, Nov 2026 | the rebuilt patch reaches less than half of the original's G on `check` at the same N: the reasons name jobs but not the change, so the record must also say what each write does |
+| L2 | **Blind-first read.** G on `check` of each editor's first commit, made before its first `dev` scoring, against its final commit, paired. Scored after the round from archived entries. Rounds 3 to 5 | Moëll, *handnet* README, 4 Nov 2026 | first commits score no higher than P0 on `check` over the 11 runs: reading before measuring adds nothing here |
+| L3 | **Reads-blocked arm.** One editor run with tensor reads blocked (forward passes and scoring only) against one with reads, same start and allotment. Round 5 | Liu, Yang, arXiv 2611.07847, 5 Nov 2026 | the run with reads commits no higher than the reads-blocked run, within 2 paired SE on `check`: weight access adds nothing over computation, as in that paper |
+| L4 | **Spare-unit write.** Masked fit on the 16 neurons of layers 12 to 15 with the lowest mean \|activation\| on D_o, against 16 top-‖Δ(n)‖ neurons, N = 16·3H. A way to write new rather than copy. Round 4 | Oskin, arXiv 2609.10210, Sep 2026 | the spare neurons' fit gains less than half of the top-‖Δ(n)‖ neurons' fit on `dev` at the same N, with loss on D_o no lower |
+| L5 | **Attribution-chosen circuit.** Copy F's weights for the 200 neurons with the highest one-backward-pass attribution on `dev` answers (RelP, fp32), against 200 top-‖Δ(n)‖ neurons, same N. A gradient used per item, then checked by copying. Round 3 | Arora, Wu, Steinhardt, Schwettmann (Transluce), 20 Nov 2025 | the RelP-chosen copy scores within 2 paired SE of the top-‖Δ(n)‖ copy on `dev` |
+| L6 | **Per-layer probe for the third letter** of fresh words, S against F: where character identity becomes readable, and so where a write could read it. Round 3 | Hiraoka, Inui, arXiv 2506.10641, 12 Jun 2025 | S's and F's probe accuracies agree within 2 points at every one of the 16 layers: character identity is not what F's training moved |
+| L7 | **Near-miss test of job lines.** Detection F1 on 24 generated contexts per neuron (12 predicted to fire, 12 matched near misses), one-shot reader labels against refined labels. Round 3 | Marin-Llobet, Ferrando et al., arXiv 2605.01555, 2 May 2026 | refined labels' detection F1 is no higher than one-shot labels' on the 50 neurons of H4's job lines |
+
 ## Ideas from the two-lens review, 2026-11-07 (S1 to S9, `review_2026-11-07_lenses.md`)
 
 | ID | Idea | Refuted by |

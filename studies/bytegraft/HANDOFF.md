@@ -1,6 +1,32 @@
-# BYTEGRAFT handoff, 2026-11-07
+# BYTEGRAFT handoff, 2026-11-07, updated 2026-11-08 for SPEC v2.6
 
 Read `MISSION.md` first. Its words table governs this file.
+
+## 0. State on 2026-11-08, and the step list under SPEC v2.6
+
+No round has run. Read, in this order: `MISSION.md` (the mission, working rules 1 to 9, the words we use), `SPEC.md` v2.6 (§1.1 C26 to C39 list what changed), `openings_2026-11-08.md` (what the preliminary measurements opened), `adoptions_2026-11-08.md` (Fable's decisions A1 to A19 and L1 to L7, and the two decisions for the user), `instruments_2026-11-08.md` (the teacher-forced scorer's zero, its cause and fix, and the instruments still without a known-answer check, §6), `research_pass_2026-11-08.md` (research pass 1, merged into `LIT_surgery.md` §9).
+
+| step | state | artifact |
+|---|---|---|
+| 1. The renewal: no fixed budget, health checks at intervals | done | commits `4549da086`, `081f2c884`; `results/bytegraft/lease/1/` |
+| preliminary measurements, `look2` `--part twin`, 2026-11-07 | done: the agreement check, `decode` throughput, L8, R1's defect, the per-layer count of the most-changed neurons | `s3://pg-lineage-769063704696/results/bytegraft/look2/1/twin/out/metrics.json` |
+| the teacher-forced scorer's zero | cause found and fixed, commit `948262231`; the fixed scorer has not been rerun on the real model | `instruments_2026-11-08.md` |
+| 2. The rehearsal on the miniature item-set folder | pending | §7 step 2 below |
+| `look2` `fits` (L4 to L6) | pending; about 6 GPU-h by the job's docstring | `scripts/launch_look2.sh 1 fits` |
+| R1, the known-answer run | pending; F_def uses 300 neurons | `scripts/launch_r1.sh` |
+| the next GPU job | round 1 stage A under v2.6, adoption A1 (the one-ulp read) first. Its read on the 1,200 published items needs no item set; its `dev` and `check` reads wait for pre-registration 1 and the item-set build with the real seed (§7 step 3) | `SPEC.md` §8 |
+
+**The preliminary measurements of 2026-11-07,** on the 1,200 published CUTE items of the smoke item-set folder (100 per task), by `decode`, all exploratory, keys under `steps` of the `look2` metrics file above: C(S) 23.83 (`twin_S.C_decode.C`), C(F) 54.33 (`twin_F.C_decode.C`), a gap of 30.5. S with F's body 42.3, S with F's decoder 13.6, the weight average at α 0.5 31.5 (`twin_swap_body`, `twin_swap_decoder`, `twin_alpha_0.5`, as read in `openings_2026-11-08.md`). `decode` 0.22 s per item on one process (`twin_S.s_per_item_decode`), 8.69 items per second with four processes against 4.48 with one (`throughput.4.items_per_s_total`, `throughput.1.items_per_s_total`). O 22.0, O with F's body 26.0 at α 1 and 27.1 at α 0.5 (`L8.O.C`, `L8.O_with_F_body.C`, `L8.O_with_F_body_alpha_0.5.C`). R1's defect drops C(F) by 3.58 points at 100 neurons and 5.42 at 300 (`R1_defect.100.drop`, `R1_defect.300.drop`), so F_def uses 300. The teacher-forced scorer read 0 on every task on every state; agreement 0.457 to 0.864, speedup 1.6 to 1.8 (`G_TWIN.verdict.same.agreement_min`, `G_TWIN.verdict.same.speedup_min`), so it is cancelled and `decode` scores everything.
+
+**The teacher-forced scorer's cause and fix** (`instruments_2026-11-08.md`). The parse in `decode_tf` never set the last prompt byte's boundary under the "next" convention (`mask[0, C - 1] = False`), so the first answer rows read the body output of the patch before the prompt's last patch; `decode` has a boundary there on 1,200 of 1,200 items. Under "same", each bit landed one position early. Two more faults: the byte was the argmax of the folded probabilities, not the folded argmax over all 520 classes, and the saved boundaries were replaced after the last forward. Fixed in `948262231`: z_{C-1} is set as `generate`'s forced step sets it, "same" raises, the byte is the folded argmax over 520 classes, and the loop stops before replacing the mask. `test_decode_tf_known` checks it against `decode` on a fake whose forward and `generate` agree, and both old rules must fail it. Its agreement, stability and speedup on the real model are unmeasured until a rerun of the agreement check.
+
+**Two open decisions for the user** (from `adoptions_2026-11-08.md`):
+- **Decision D1, the editor model.** MaceTenth's README reports weight writing by model: Breakout 500 (Fable), 55 (Opus), 10 (Sonnet); which-game reading 4 of 4 for Fable, Opus and Sonnet, 1 of 4 for Haiku. If the editor model matters that much, the choice of Opus 5.5 as the editor is the single largest lever in the plan. Option: two of the editor runs on Fable 5.1 through the API, inside the $225, paired against two Opus runs with the same P0 and allotment. The model id is not typed from memory; it is taken from the API's model list at launch time. (Adoptions wrote "two of the twelve"; SPEC v2.6's rounds hold 11 editor runs.)
+- **Decision D2, the editor's execution substrate.** API agent with a kernel on the instance (recommended), or a Claude Code subagent driving the instance.
+
+The budget under v2.6 (`SPEC.md` §16): about 157 L40S GPU-h, 179 to 192 billed instance-hours against the ceiling of 200 (196.9 to 211.4 with the 10% rerun reserve), and $193 to $284 of API tokens against $225; all assumed, measured by the round jobs.
+
+The text from here down is the handoff of 2026-11-07, with its step list kept as written; §0 above supersedes its order.
 
 **The engineering is ready except one launcher change, and no round has run.** The next agent does three things in order. First, build the renewal that replaces fixed job budgets (step 1). Second, finish the rehearsal on the miniature item-set folder (step 2). Third, start the research at the preliminary measurements L4 to L6 and pre-registration 1 (step 3).
 
@@ -13,10 +39,10 @@ The session that wrote this ran with transcript saving off and cannot be resumed
 | worktree | `/Users/abaybektursun/projects/interp_research-bytegraft`. Work here, never in the main worktree |
 | branch | `research/bytegraft`, pushed to `origin` (github.com:abaybektursun/borrowed-geometry) |
 | program folder | `studies/bytegraft/` |
-| the authority | `SPEC.md`, DRAFT v2.4, not pre-registered. `RESEARCH_methods.md` "First five rounds" is adopted by reference; SPEC wins on conflicts |
+| the authority | `SPEC.md`, DRAFT v2.6, not pre-registered. `RESEARCH_methods.md` "First five rounds" is adopted by reference; SPEC wins on conflicts |
 | build plan and interfaces | `ENGINEERING.md` |
 | milestone record | `JOURNAL.md` |
-| ideas, newest on top | `IDEAS.md` (171 ideas). Any new idea for grafting or connecting networks goes on top |
+| ideas, newest on top | `IDEAS.md` (171 ideas on 2026-11-07; adoptions L1 to L7 added on top on 2026-11-08). Any new idea for grafting or connecting networks goes on top |
 | build notes | `NOTES_core.md`, `NOTES_harness.md`, `NOTES_arms.md` (§6 lists what only a cloud run settles) |
 | code | `infra/pg/bytegraft_*.py`, `infra/aws_pg/jobs/bytegraft_*.py`, `infra/aws_pg/bg_launch.sh` |
 | launch scripts | `studies/bytegraft/scripts/rehearse.sh`, `launch_editor.sh`, `make_smoke_bank.py` |
@@ -86,20 +112,22 @@ All exploratory. None is a result.
 | `decode` | 0.23 s per item, batch 1 | rehearsal |
 | `fold` | 0.26 s per document | rehearsal |
 | forced-parse read | 48,384 items, 4,740 s | rehearsal |
-| estimate for the first set of rounds | about 159 L40S GPU-h, 179 to 191 billed hours, about $400 to $430 of GPU, $154 to $209 of tokens | `SPEC.md` §16 |
+| estimate for the first set of rounds | v2.6: about 157 L40S GPU-h, 179 to 192 billed hours, about $401 to $431 of GPU, $193 to $284 of tokens (assumed) | `SPEC.md` §16 |
 
 Lesson already in the spec: the gain is mostly a text-editing skill. The editor's goal text now says so (`GOAL_V1` in `infra/pg/bytegraft_loop.py`, sha in `metrics.json` of each run).
 
 ## 6. What has not happened
 
 - No pre-registration tag exists. `bytegraft-freeze-1` comes after the preliminary measurements.
-- Step 1 is done (`4549da086`). The `twin` part of `bytegraft_look2`, which holds the agreement check, waits on G capacity (`scripts/launch_look2.sh 1 twin`); then `fits` with the scorer the agreement check chose, then R1 (`scripts/launch_r1.sh`), then step 2's rehearsal.
+- Step 1 is done (`4549da086`). The `twin` part of `bytegraft_look2` ran on 2026-11-07 (§0). Still to run: `fits` with `decode` (`scripts/launch_look2.sh 1 fits`), R1 (`scripts/launch_r1.sh`), and step 2's rehearsal.
 - The real seed for the item sets, `/pg-lineage/bytegraft/season-seed`, has never been read. No `bank/season_1/`, no `check` and no `sealed` for the first set of rounds.
 - L4, L5 and L6 have no job yet. `bytegraft_look.py` runs L1 to L3, R5 and R10 only.
 - The default fit has not been timed end to end. 1,560 s is computed from the rate table.
 - Round 1 stage B, round 2, `continue`, the `reads` modes, `hnetroom` and `seal` have run only in the laptop dry run, not on real models.
 
 ## 7. Next steps, in order
+
+**v2.6, 2026-11-08.** §0 holds the current order: the rehearsal, `look2` `fits` and R1 pending; then pre-registration 1, the item-set build, and round 1 stage A under v2.6 with adoption A1 first, each round opened by a research pass (`SPEC.md` §5.1). Instruments without a known-answer check (`instruments_2026-11-08.md` §6, and the new v2.6 reads) give no number until one exists (`SPEC.md` §8).
 
 **v2.5, 2026-11-07.** `review_2026-11-07_lenses.md` and `SPEC.md` v2.5 (§1.1 C19 to C25) revise the order below. Step 1 stands, with one correction: network counters alone are not progress, since the streamer's own uploads move them every 30 s (`review` F10). Step 2 stands. Step 3 becomes: the preliminary-measurement job L4 to L8 with the agreement check, the known-answer run R1, pre-registration 1, the item-set build, the neuron map, stage A with the layer map and accuracy with one slice kept, reader run R-A, stage B, R-B, the tag `bytegraft-nonllm-1`, round 3 editors on one instance with round 2 on another, R-3, the interim W0 read, then rounds 4 and 5.
 
@@ -194,6 +222,7 @@ BG_FAKE_BANK=<bank> PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_look2 -
 
 ## 10. For the user
 
+- **Decisions D1 and D2 (2026-11-08):** the editor model (two editor runs on Fable 5.1, paired against two Opus runs) and the editor's execution substrate (API agent with a kernel on the instance, or a Claude Code subagent). Both are written out in §0.
 - **The third Anthropic API key is coming.** When it arrives, put it in `~/.config/interp_research/keys.env` and in SSM as `/pg-lineage/bytegraft/anthropic-key-3` (SecureString). Add its row to `infra/operations/credits/ANTHROPIC_KEYS.md`. The editor role already reads `anthropic-key-*`.
 - **Review staging:** `~/.claude/context-staging/CLAUDE.md` removes the two-agents-at-once limit and adds the no-limits rule.
 - Decide whether BYTEGRAFT gets a GitHub ticket. NEURONLINEAGE got issue #132.
