@@ -304,3 +304,7 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   neurons, c = 1); realized MLP energy 1.0003 of E(S_0.3%), not short; G-MASK passes; G-COMPLETE passes, job and recount (`n_empty` 6),
   failing input fails; 68 cap hits; mean 3,365.9 tokens; modes answer_line 213 / boxed 159 / none 128; screen not fired (3 cap hits on
   problems 0-19); engine equal to S3's. Format only. Open: B1-02 `rndT_k0.1` (started 04:02Z), `comp_k0.1`, `topF_k1`; then S5.
+- 2026-11-08 06:07Z. B1-02 `rndT_k0.1` banked (done 06:01:53Z, 119.7 min against 208.0). 355 tensors equal R1 stage 6 (765 tail
+  neurons, c = 1); realized MLP energy 1.0011 of E(S_0.1%), not short; G-MASK passes; G-COMPLETE passes, job and recount (`n_empty` 6),
+  failing input fails; 61 cap hits; mean 3,133.3 tokens; modes answer_line 229 / boxed 146 / none 125; screen not fired (2 cap hits on
+  problems 0-19); engine equal to S3's. Format only. Open: B1-02 `comp_k0.1` (started 06:02Z), `topF_k1`; then S5.
