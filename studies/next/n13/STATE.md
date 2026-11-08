@@ -11,6 +11,12 @@ first; the rest of the file is the record it points into.
 
 **Update by the twelfth N13 executor (started 18:35Z), latest first.** The commands below are in use unchanged; the tools in `$SP`
 survived the restart (sha256 equal to the repo copies).
+- 10:51Z (2026-11-08). **Verdict run once: COMPLETE** (`studies/next/n13/verdict_n13.json`, sha256 `cae55c04ebf8…`). Banks tag
+  `n13-s4-complete` (`2d81963d9`). S5 tree uploaded to `results/next_n13/s5-01/banks/` (165 files); manifest
+  `results/next_n13/s5-01/manifest_sha256.json`, **sha256 `56c87b3c06c47dff17302f352d0436063add2f5398c57a4abb58f781bed790de`** (copy in
+  `studies/next/n13/s5/`). H_local REFUTED (k_rec NONE); H_diffuse SUPPORTED (smallest k 0.1 %); H_attention REFUTED (BOTH); H_artifact
+  INDETERMINATE; necessity NOT NECESSARY at all four k. Next: figures, samples coverage, CLAIMS.md, REGISTRY.md, §11; upload the verdict
+  to `results/next_n13/s5-01/verdict_n13.json`; the independent reader.
 - 10:55Z (2026-11-08). **S4 complete. `s4armsB1-02` ended**: 8 of 8 steps, STATUS `exit=0` at 10:47:04Z; 19.204 GPU-h launch to
   STATUS ($43.02). Banked since 03:16Z, every gate passing and every engine equal: B1-02 `rndT_k0.3`, `rndT_k0.1`, `comp_k0.1`, `topF_k1`.
   No open N13 instance. S4 76.511 GPU-h ($187.81); N13 102.555 GPU-h. Next: the S5 plan below.

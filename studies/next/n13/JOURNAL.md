@@ -319,3 +319,15 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   answer_line 221 / boxed 157 / none 122; screen not fired (3 cap hits on problems 0-19); engine equal to S3's. Format only. **S4 is
   complete:** 31 MATH-500 and 11 GSM8K arm runs banked, none parked, every engine equal to S3's, every G-COMPLETE passing with its failing
   input failing. S4 76.511 GPU-h, N13 102.555 GPU-h. Next: tag `n13-s4-complete`, then S5.
+- 2026-11-08 10:51Z. **S5: the verdict ran once.** Before it: commit `2d81963d9` (tree clean) tagged `n13-s4-complete`. The S5 tree
+  (`$SP/s5/banks`): `assemble.py` over the four S3 gate arms and the 27 S4 steps (42 arm × benchmark directories, exactly one
+  `generations.jsonl`, `metrics.json`, `samples.jsonl` each; every status `done`; the 34 S4 `generations.jsonl` sha256 equal their
+  `on_s3.json` records, the 8 gate ones equal the r0 operations note), plus 30 `build.json` and `_inputs/` (thresholds, sets, controls,
+  R0 known metrics, the `s3gate-03` setup dir) by `s4/tools/s5_extras.py`: 165 files, 411,082,754 bytes. Manifest
+  `studies/next/n13/s5/manifest_sha256.json`, sha256 `56c87b3c06c47dff17302f352d0436063add2f5398c57a4abb58f781bed790de`. Uploaded to
+  `s3://pg-lineage-769063704696/results/next_n13/s5-01/banks/` (fresh prefix; 165 objects, every size equal to the manifest's) and the
+  manifest to `results/next_n13/s5-01/manifest_sha256.json` (sha256 equal after download). `verdict_n13.py` on that tree, 10:51:28Z to
+  10:51:29Z, exit 0: **COMPLETE**; every gate passes and every failing input fails; no stamp; nothing parked; family of 14
+  comparisons, none indeterminate. **H_local REFUTED (k_rec NONE); H_diffuse SUPPORTED (smallest k 0.1 %); H_attention REFUTED (BOTH);
+  H_artifact INDETERMINATE; necessity NOT NECESSARY at all four k; GSM8K at 1 % REPLICATES for top against dare, rndE and rndT.**
+  `studies/next/n13/verdict_n13.json` sha256 `cae55c04ebf8db2e7e08817b5f604bc9324a7061cf755d703de12ef041250831`.
