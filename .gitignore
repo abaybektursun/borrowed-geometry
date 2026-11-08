@@ -111,3 +111,10 @@ ledger_look.png
 # AWS CLI partial downloads (a 232-280 MB one blocked the 2026-11-01 push; infra/operations/history/2026-11-01_REWRITE.md)
 *.pt.????????
 **/lens.pt.*
+
+# results of the programs before already-clean; too large for git; see studies/next/11_HOUSEKEEPING.md 2026-11-08
+studies/reuse/results/
+studies/instruments/results/
+studies/realizednull/results/
+studies/reproductions/instruments_e2/
+studies/mechanics/results/

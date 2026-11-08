@@ -268,3 +268,305 @@ Already modified in this worktree before this work, not touched here: `infra/aws
    loud, so nothing is hidden; the code was not changed.
 4. `10_RETAG.md` §6 item 2 and the Follow-ups item 2 still say f4 refuses. They are dated records of that state and
    were left as written.
+
+## 2026-11-08 cleanup (head's audit)
+
+Done by an Opus worker on the head's explicit lists. Nothing was deleted from disk. Branch refs and worktrees
+were removed only where the branch is merged into `clean-neurons`.
+
+### Step 1. Branch record before removal
+
+Every local branch on 2026-11-08, before any deletion. Any deleted branch can be recreated with
+`git branch <name> <sha>`. "Merged" is `git branch --merged clean-neurons` at clean-neurons `02879b983`.
+"On origin" is whether `git branch -r` lists a branch of the same name.
+
+| Branch | Tip sha | Tip date | Merged into clean-neurons | On origin |
+|---|---|---|---|---|
+| `abscheck` | `763c85fd3` | 2026-11-08 | yes | no |
+| `bg/arms` | `11a77a5ef` | 2026-11-05 | no | no |
+| `bg/core` | `1caf360e0` | 2026-11-05 | no | no |
+| `bg/harness` | `fe441a2ca` | 2026-11-05 | no | no |
+| `bio` | `ff5847e09` | 2026-11-06 | yes | no |
+| `bio2` | `81069ba17` | 2026-11-07 | yes | no |
+| `clean-neurons` | `02879b983` | 2026-11-08 | yes | no |
+| `consolidation/docs` | `4982c663d` | 2026-11-04 | yes | no |
+| `consolidation/lib` | `51894f10e` | 2026-11-04 | yes | no |
+| `depthanchor` | `a0658e159` | 2026-09-09 | no | no |
+| `depthoff` | `93a22b186` | 2026-09-10 | yes | no |
+| `depthopen` | `f504aa60b` | 2026-09-10 | yes | no |
+| `docs/consolidation` | `97e06357b` | 2026-11-04 | yes | no |
+| `docs/walkthrough-2026-11-02` | `f3f19b17f` | 2026-11-04 | yes | no |
+| `docs/walkthrough-groups` | `7d62e7b7c` | 2026-11-07 | yes | no |
+| `drafts/already-clean` | `41f916b99` | 2026-10-24 | yes | no |
+| `fix/instruments-results-errata` | `f613b9bc6` | 2026-11-04 | yes | no |
+| `gh-pages` | `2dca1e037` | 2026-11-06 | no | yes |
+| `loopanswer` | `a36a23e5e` | 2026-11-04 | yes | no |
+| `m1` | `f7fbf955b` | 2026-11-05 | yes | no |
+| `m1-read` | `f018f152f` | 2026-11-05 | yes | no |
+| `m1x` | `698a14f8b` | 2026-11-05 | yes | no |
+| `m2` | `07e93fd2d` | 2026-11-06 | yes | no |
+| `m2-read` | `77ed57fdf` | 2026-11-06 | yes | no |
+| `main` | `cd031af32` | 2026-11-04 | yes | yes |
+| `n12-read` | `5ac085cfd` | 2026-11-06 | yes | no |
+| `n13` | `585640e90` | 2026-11-08 | yes | no |
+| `n13fig` | `864089b9a` | 2026-11-08 | yes | no |
+| `n13read` | `6928784b6` | 2026-11-08 | yes | no |
+| `n1read` | `0d98928c9` | 2026-11-07 | yes | no |
+| `n22` | `637657988` | 2026-11-06 | yes | no |
+| `n2vread` | `1a0a3266a` | 2026-11-07 | yes | no |
+| `n6` | `ae6175c46` | 2026-11-08 | yes | no |
+| `neurons/explore` | `8beb39866` | 2026-10-23 | yes | no |
+| `neurons/show` | `da91edeb9` | 2026-10-26 | yes | no |
+| `neuronslider` | `a36a23e5e` | 2026-11-04 | yes | no |
+| `postcheck` | `a2bd47041` | 2026-09-09 | no | no |
+| `research/bytegraft` | `3ec08340b` | 2026-11-07 | no | yes |
+| `research/inst-sanity` | `fd23c8513` | 2026-11-04 | yes | no |
+| `research/mechanics` | `a777f3335` | 2026-11-04 | yes | no |
+| `research/mechanics-sanity` | `a79d2fc93` | 2026-11-04 | yes | no |
+| `research/neuronlineage` | `a36a23e5e` | 2026-11-04 | yes | no |
+| `research/reuse` | `8da101a08` | 2026-11-04 | yes | no |
+| `research/sharedbirth` | `d69f2b6c2` | 2026-11-02 | yes | no |
+| `science/public-check` | `835dc25be` | 2026-11-04 | yes | no |
+| `science/realizednull` | `c7258ac2a` | 2026-11-02 | yes | no |
+| `vast-n13` | `ae525658c` | 2026-11-05 | no | no |
+| `walkthrough-slider` | `0ae65bc2b` | 2026-11-04 | yes | no |
+| `whichcols` | `a36a23e5e` | 2026-11-04 | yes | no |
+
+Full shas, for recovery without abbreviation:
+
+```
+abscheck 763c85fd3bcb0e0d95f57d1e06b9fb020e1ba6c3
+bg/arms 11a77a5ef4aa0cd1b1af3f6ca045ffe9d48e639a
+bg/core 1caf360e0ec0ba572eac69c1433a041712548ac0
+bg/harness fe441a2ca79ec84c1bc198b84479e4ec5af46398
+bio ff5847e0961bb38ad8d5a333b79999b1bf80c957
+bio2 81069ba17d7f6cc10f84942337f49b2bf97311bd
+clean-neurons 02879b9837479f683a8937b853041fc4279bc3f9
+consolidation/docs 4982c663d92bea0188f6d0f6a0ccebad9b805a53
+consolidation/lib 51894f10ef1583a5e2b09563b26a940b16f569ac
+depthanchor a0658e15990d8f2c2db6deab3a73f3ad8ab659ac
+depthoff 93a22b1861d0939e251f805b9df0b245dba4bc8c
+depthopen f504aa60b9b0a9fd343cd99d538ab6bfcf7d3ed3
+docs/consolidation 97e06357bd24ef8b9c7558bb4544306346d3a618
+docs/walkthrough-2026-11-02 f3f19b17f870feb0ed2910140c3e098d29970719
+docs/walkthrough-groups 7d62e7b7cc8048992ce081aa4b3abf91fe357bda
+drafts/already-clean 41f916b991f40ddfbac9a15ac4f78ff55f8fbcba
+fix/instruments-results-errata f613b9bc620bd8e58cba71a7acb2f24a4cbb1b92
+gh-pages 2dca1e0372be1766ed52ac343a2d870c967e5d0c
+loopanswer a36a23e5e4300875c97342624f4845b443fb4454
+m1 f7fbf955b98b3f8031632b1766a89e6802ea9241
+m1-read f018f152f2a9a041f21c9963e348bd629a7076ab
+m1x 698a14f8b2691c0d9ff738448df728bab1139733
+m2 07e93fd2d5cf3f742909562fb4d77d031c5b3f4e
+m2-read 77ed57fdf66d505a5a7a741ea4ea1fb38aab91ac
+main cd031af326227646102a91680981879c7ea74d3e
+n12-read 5ac085cfd432eab64542ad833cbc68f00e4e796f
+n13 585640e902351e0b53a0d750bd400a42621f96bb
+n13fig 864089b9a6f44cef476b1e6769849be9e5963a8e
+n13read 6928784b6036e1b55c554bd139ef5402370fd165
+n1read 0d98928c9a20ad6f23780f4d7dbbf2a6c860dfce
+n22 637657988d34fcd329c591242501668f20b544d8
+n2vread 1a0a3266af95a3a4020fd896c26045083ca1f21e
+n6 ae6175c464391471b0faa9709739fc8ccb9fd1d7
+neurons/explore 8beb3986652266205ee4eabd9aee20d83b7b0206
+neurons/show da91edeb9b38aa683d6d95a3c0ae95fb136235ef
+neuronslider a36a23e5e4300875c97342624f4845b443fb4454
+postcheck a2bd47041dc9a7e71aeeab05e36166e4659bacc9
+research/bytegraft 3ec08340be1b0bd9b3faa2a133a9de4c55b20c26
+research/inst-sanity fd23c8513e096a963500cea2b6b8c94632d3f127
+research/mechanics a777f3335627ffc1b1f375683d11e4c81bb64d4c
+research/mechanics-sanity a79d2fc93b8411117c2757c6c38e53dab7dfe902
+research/neuronlineage a36a23e5e4300875c97342624f4845b443fb4454
+research/reuse 8da101a082f315364f1519f97d48305c7d46a8d4
+research/sharedbirth d69f2b6c217deb7300014dd28f3c7b0281198ec1
+science/public-check 835dc25be0fe9ea0b8c1679b3b5fd21fe4d09ed0
+science/realizednull c7258ac2aacb7070bf1dddafe2f4643e19b06c6a
+vast-n13 ae525658c49dc4ec016774393b2c0839b40ade88
+walkthrough-slider 0ae65bc2b88d7e552ca0f42eae35c2f5ea1d99f5
+whichcols a36a23e5e4300875c97342624f4845b443fb4454
+```
+
+Worktrees before removal (`git worktree list`):
+
+```
+/Users/abaybektursun/projects/interp_research                     cd031af32 [main]
+/Users/abaybektursun/projects/interp_research-abscheck            763c85fd3 [abscheck]
+/Users/abaybektursun/projects/interp_research-bg-arms             11a77a5ef [bg/arms]
+/Users/abaybektursun/projects/interp_research-bg-core             1caf360e0 [bg/core]
+/Users/abaybektursun/projects/interp_research-bg-harness          fe441a2ca [bg/harness]
+/Users/abaybektursun/projects/interp_research-bio                 ff5847e09 [bio]
+/Users/abaybektursun/projects/interp_research-bio2                81069ba17 [bio2]
+/Users/abaybektursun/projects/interp_research-bytegraft           3ec08340b [research/bytegraft]
+/Users/abaybektursun/projects/interp_research-clean-neurons       02879b983 [clean-neurons]
+/Users/abaybektursun/projects/interp_research-ghpages             2dca1e037 [gh-pages]
+/Users/abaybektursun/projects/interp_research-m1                  f7fbf955b [m1]
+/Users/abaybektursun/projects/interp_research-m1read              f018f152f [m1-read]
+/Users/abaybektursun/projects/interp_research-m1x                 698a14f8b [m1x]
+/Users/abaybektursun/projects/interp_research-m2                  07e93fd2d [m2]
+/Users/abaybektursun/projects/interp_research-m2read              77ed57fdf [m2-read]
+/Users/abaybektursun/projects/interp_research-n12read             5ac085cfd [n12-read]
+/Users/abaybektursun/projects/interp_research-n13                 585640e90 [n13]
+/Users/abaybektursun/projects/interp_research-n13-launch          e69f2b2b7 (detached HEAD)
+/Users/abaybektursun/projects/interp_research-n13fig              864089b9a [n13fig]
+/Users/abaybektursun/projects/interp_research-n13read             6928784b6 [n13read]
+/Users/abaybektursun/projects/interp_research-n1read              0d98928c9 [n1read]
+/Users/abaybektursun/projects/interp_research-n22                 637657988 [n22]
+/Users/abaybektursun/projects/interp_research-n2vread             1a0a3266a [n2vread]
+/Users/abaybektursun/projects/interp_research-n6                  ae6175c46 [n6]
+/Users/abaybektursun/projects/interp_research-vast-n13            ae525658c [vast-n13]
+/Users/abaybektursun/projects/interp_research-walkthrough-groups  7d62e7b7c [docs/walkthrough-groups]
+```
+
+### Step 2. The six untracked files in the m1 worktree
+
+The m1 worktree held six untracked files, 62,840,636 bytes in total (60 MB):
+
+| File in `interp_research-m1` | Bytes | sha256 |
+|---|---|---|
+| `studies/next/m1/banks/k0-01/refs/t00/m1/counts.npz` | 9,457,521 | `076c074c7987825e402b099b9aef37c17799e77e91e475dcf45c33da3b8914ed` |
+| `studies/next/m1/banks/k0-01/refs/t12/m1/counts.npz` | 10,718,869 | `5ef992a8aaa9574d9d924bd6e4abf68c8c29c0a2a1ef1b61d8b355d63ee38791` |
+| `studies/next/m1/banks/k0-01/refs/t13/m1/counts.npz` | 10,687,516 | `934c10e5803386bb4e91370d57c93875b91d3271a45ff8bc7139bd8b87c7a4a1` |
+| `studies/next/m1/banks/k0-01/refs/t14b/m1/counts.npz` | 10,664,009 | `3eb8a29937c079bfb4580a1c544158e66c6668398f68f67365ee0b8c6bbf6189` |
+| `studies/next/m1/banks/k0-01/refs/t14c/m1/counts.npz` | 10,663,386 | `e91c2469f4acdaf884c00e4f20a07fbef277b0b53d9bf00631be056283d4a2f7` |
+| `studies/next/m1/banks/k0-01/refs/t15/m1/counts.npz` | 10,649,335 | `935c7b710db3de735c3370c354117c500503a10b0c76e50405ba77ee5f5e435a` |
+
+Citation check on `clean-neurons`. No committed document under `studies/next/m1/` cites these six paths.
+`k0-01` appears only as `banks/k0-01/k0/m1/metrics.json` (`JOURNAL.md`, `READ_m1.md`) and as an attempt name
+(`figures/fig_m1.py`). Every citation of a reference `counts.npz` names `banks/refs/{t00,...,t15}/m1/counts.npz`
+(`EXPLORATORY_turnover.md`, `turnover/rule.py`, `turnover/turnover.json`, `turnover/rule.json`, `read/common.py`).
+
+The six files are byte-identical to files already committed in LFS on `clean-neurons`: each sha256 above equals the
+sha256 of `studies/next/m1/banks/refs/<same t>/m1/counts.npz`. So no content is at risk.
+
+Decision: not cited, so the "not cited" branch was taken. Nothing was committed. The six files were copied (not
+moved) to the scratch folder, sha256 checked equal after the copy:
+
+`/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/5fa97882-3e2c-4d6c-9dab-49b9a1604fdb/scratchpad/m1_rescue/studies/next/m1/banks/k0-01/refs/{t00,t12,t13,t14b,t14c,t15}/m1/counts.npz`
+
+The originals are still in `interp_research-m1`. The scratch folder is temporary and may be cleared. The head decides.
+
+### Step 3. Merge of `vast-n13`
+
+`git merge --no-commit --no-ff vast-n13` reported no conflicts (31 files, all under `infra/vast/`). The merge was
+committed as `01ddd5ffe`. It brings the six commits `c8578ff7e` to `ae525658c`: the Vast-lane infrastructure for N13
+and its spend records. The lane was stopped on the head's order on 2026-11-06; N13 stayed on AWS.
+
+### Step 4. Worktrees removed
+
+Before each removal: `git -C <worktree> status --porcelain` was empty, and the branch was in
+`git branch --merged clean-neurons` (after the Step 3 merge, for `vast-n13`). `interp_research-n13-launch` was a
+detached HEAD at `e69f2b2b7` with `git rev-list --count clean-neurons..HEAD` = 0. Each was removed with
+`git worktree remove <path>` (no `--force`), then `git worktree prune` ran.
+
+Ignored files in these worktrees went with them. They were checked first: only `__pycache__/` folders, `.pgvenv`
+symbolic links (their targets, `interp_research/.pgvenv` and `interp_research-clean-neurons/.pgvenv`, are still
+there), and `interp_research-vast-n13/infra/vast/.preflight_pass` (10 bytes, the text `bbed876fe`, a marker file).
+
+Removed (18): `interp_research-abscheck`, `-bio`, `-bio2`, `-m1read`, `-m1x`, `-m2`, `-m2read`, `-n12read`, `-n13`,
+`-n13-launch`, `-n13fig`, `-n13read`, `-n1read`, `-n22`, `-n2vread`, `-n6`, `-walkthrough-groups`, `-vast-n13`.
+
+Not removed (1): `interp_research-m1`. Its `git status --porcelain` is not empty: it still holds the six untracked
+`counts.npz` files of Step 2. Step 2 copied them, it did not move them, and files are never deleted from disk here.
+`git worktree remove` without `--force` refuses a worktree with untracked files. To remove it, the head can delete
+the six files (byte-identical to the committed `studies/next/m1/banks/refs/*/m1/counts.npz`) and then run
+`git worktree remove /Users/abaybektursun/projects/interp_research-m1` and `git branch -d m1`.
+
+A worktree not on the head's list appeared during this work: `interp_research-index` on a new branch `index` at
+`02879b983` (created 2026-11-08, after the Step 1 record). It was not touched.
+
+### Step 5. Branch refs deleted
+
+Deleted with `git branch -d` (39). The sha each pointed to is in the Step 1 table.
+
+`abscheck` `bio` `bio2` `m1-read` `m1x` `m2` `m2-read` `n12-read` `n13` `n13fig` `n13read` `n1read` `n22` `n2vread`
+`n6` `vast-n13` `consolidation/docs` `consolidation/lib` `depthoff` `depthopen` `docs/consolidation`
+`docs/walkthrough-2026-11-02` `docs/walkthrough-groups` `drafts/already-clean` `fix/instruments-results-errata`
+`loopanswer` `neurons/explore` `neurons/show` `neuronslider` `research/inst-sanity` `research/mechanics`
+`research/mechanics-sanity` `research/neuronlineage` `research/reuse` `research/sharedbirth` `science/public-check`
+`science/realizednull` `walkthrough-slider` `whichcols`
+
+Refused (1): `m1`. Git said: `cannot delete branch 'm1' used by worktree at
+'/Users/abaybektursun/projects/interp_research-m1'`. It is merged into `clean-neurons`; it stays until the m1
+worktree goes.
+
+Kept by rule: `main`, `clean-neurons`, `bg/arms`, `bg/core`, `bg/harness`, `research/bytegraft`, `gh-pages`,
+`depthanchor`, `postcheck`, and the new `index`. All tags kept. No remote branch was touched.
+
+### Step 6. Untracked result files of the programs before already-clean
+
+`git status --porcelain --untracked-files=all` showed 9,110 untracked files: 9,109 in five result directories and
+`studies/instruments/explainer.html` (12,460 bytes, left untracked). Nothing was deleted. The sizes below count the
+untracked files only; each directory also holds tracked files, which stay tracked.
+
+How "on S3" was tested. Recursive listings of the matching S3 prefixes (listing only), then, for every untracked
+file, a check that the S3 key `<prefix>/<same relative path>` exists with the same byte size. The S3 layout is
+`results/<study>/<stage>/<attempt>/out/<path>` for AWS runs and `results/mdl/<rental>/cells/<cell>/<path>` for the
+Vast runs. Contents were not hashed; equal path and equal size is the evidence. Local stage `e6/b/1` maps to S3
+`e6b/1`; local `reproductions/instruments_e2/results/<attempt>` maps to S3 `results/instruments/e2/<attempt>`.
+
+S3 prefixes in `s3://pg-lineage-769063704696/`, object counts and sizes on 2026-11-08:
+
+| S3 prefix | Objects | Size |
+|---|---|---|
+| `results/reuse/` | 22,342 | 853.1 MB |
+| `results/mdl/mendeleev_reuse_birth/` (the birth run on Vast) | 5,508 | 3,032.4 MB |
+| `results/instruments/` (of which `e2/`: 85 objects, 209.6 MB) | 1,790 | 3,153.0 MB |
+| `results/realizednull_pg1_full_a1/` | 445 | 1,527.8 MB |
+| `results/mdl/mendeleev_realizednull_q14/` (session 2 on Vast) | 1,001 | 10,080.2 MB |
+| `results/mechanics/` | 3,506 | 440.9 MB |
+
+Triage by second-level subdirectory. "Cited by" lists the committed markdown under the study folder that names the
+path `results/<subdir>` (paths relative to the study folder; `archive/` documents included).
+
+| Subdirectory (untracked files) | Files | MB | Cited by | On S3, same path and size |
+|---|---|---|---|---|
+| `studies/reuse/results/ab_primary/1/` | 1,509 | 102.4 | JOURNAL.md; archive/README_before_2026-11-04.md; results/reads/review4/REVIEW_2026-11-01_fourth.md | 1,509 of 1,509 |
+| `studies/reuse/results/ab_sniper/1/` | 63 | 12.6 | JOURNAL.md; archive/README_before_2026-11-04.md; results/reads/review4/REVIEW_2026-11-01_fourth.md | 63 of 63 |
+| `studies/reuse/results/amend2/1/` | 1,372 | 91.7 | JOURNAL.md; archive/README_before_2026-11-04.md; results/amend2/reads/REVIEW_amend2.md; results/reads/review4/REVIEW_2026-11-01_fourth.md | 1,371 of 1,372 (not: `watch.log`, 907 B) |
+| `studies/reuse/results/amend2/judge/` | 1 | 0.0 | JOURNAL.md; archive/POST.md; archive/POST_full.md; results/RESULTS.md | 0 of 1 (`collect.log`, 382 B) |
+| `studies/reuse/results/amend2/judge_v2/` | 1 | 0.0 | JOURNAL.md; archive/POST.md; archive/POST_full.md; results/RESULTS.md | 0 of 1 (`collect.log`, 1,065 B) |
+| `studies/reuse/results/birth/1/` | 2,709 | 1,505.7 | 16 documents: JOURNAL.md; SPEC11_sharedbirth.md; archive/README_before_2026-11-04.md; GRID5.md under archive/results/dating/ (failing inputs); others | 2,709 of 2,709 (in `results/mdl/mendeleev_reuse_birth/cells/birth/`) |
+| `studies/reuse/results/generic/1/` | 300 | 405.9 | JOURNAL.md; SPEC10_sharedinputs.md; SPEC9_sameweights.md; archive/README_before_2026-11-04.md; archive/results/review9/BUILD_NOTES_sameweights.md; results/generic/reads/READ_generic.md | 300 of 300 |
+| `studies/reuse/results/phase0/coherence/` | 1 | 0.0 | JOURNAL.md | 0 of 1 (`collect.log`, 1,066 B) |
+| `studies/reuse/results/phase0/relatedness/` | 1 | 0.0 | JOURNAL.md | 0 of 1 (`collect.log`, 925 B) |
+| `studies/reuse/results/primary/1/` | 492 | 48.9 | JOURNAL.md; archive/README_before_2026-11-04.md; results/RESULTS.md; results/primary/reads/REVIEW_2026-11-01.md; results/reads/review4/REVIEW_2026-11-01_fourth.md | 492 of 492 |
+| `studies/reuse/results/sniper/1/` | 39 | 7.0 | JOURNAL.md; SPEC.md; results/sniper/S3.md; results/sniper/SNIPER.md | 39 of 39 |
+| `studies/reuse/results/sniper/2/` | 255 | 25.0 | JOURNAL.md; SPEC.md; SPEC6_generic.md; results/RESULTS.md; results/primary/reads/REVIEW_2026-11-01.md; results/sniper/S3.md | 253 of 255 (not: `launch.json` 539 B, `run.json` 424 B) |
+| `studies/instruments/results/e1/1/` | 208 | 20.3 | SPEC_instruments.md; results/e1/reads/READ_e1.md | 208 of 208 |
+| `studies/instruments/results/e1b/1/` | 174 | 30.6 | none at this path (6 documents name `results/e1b/`) | 174 of 174 |
+| `studies/instruments/results/e3/1/` | 353 | 198.1 | JOURNAL.md; results/e3/reads/READ_e3.md; results/e4/reads/READ_e4.md | 353 of 353 |
+| `studies/instruments/results/e3/failing_input_{ac,ceiling,known,samples,sanity}/` | 10 | 0.0 | none at these paths | 0 of 10 (each folder: `GRID_e3.md`, `verdict_e3.json`; local verdict outputs, 77,665 bytes in all) |
+| `studies/instruments/results/e4/1/` | 278 | 5.5 | archive/BUILD_NOTES_e4.md; results/e4/reads/READ_e4.md | 278 of 278 |
+| `studies/instruments/results/e5/1/` | 153 | 26.6 | none at this path (5 documents name `results/e5/`) | 153 of 153 |
+| `studies/instruments/results/e6/b/` | 122 | 559.7 | SPEC_instruments.md; results/e6/reads/READ_e6b.md | 122 of 122 (S3 `e6b/1/`) |
+| `studies/instruments/results/e6c/1/` | 154 | 15.1 | archive/BUILD_NOTES_e6.md | 154 of 154 |
+| `studies/realizednull/results/pg1_full_a1/samples/` | 205 | 117.4 | none at this path (7 documents name `results/pg1_full_a1/`) | 205 of 205 |
+| `studies/realizednull/results/pg1_full_a1/sealed/` | 202 | 115.9 | HANDOFF.md | 202 of 202 |
+| `studies/realizednull/results/q14_full_a1/samples/` | 201 | 116.3 | HANDOFF.md | 201 of 201 (`mendeleev_realizednull_q14/cells/q14_full/`) |
+| `studies/realizednull/results/q14_full_a1/sealed/` | 200 | 115.3 | HANDOFF.md; JOURNAL.md | 200 of 200 (same) |
+| `studies/realizednull/results/q14_smoke_a1/samples/` | 30 | 17.4 | HANDOFF.md (and CLAIMS.md, JOURNAL.md, README.md, SPEC.md name `q14_smoke_a1`) | 0 of 30. S3 `cells/q14_smoke/` holds the second smoke attempt; `attempts/1/` holds only logs |
+| `studies/realizednull/results/q14_smoke_a2/samples/` | 38 | 22.0 | HANDOFF.md | 38 of 38 (`cells/q14_smoke/`) |
+| `studies/reproductions/instruments_e2/results/1/` | 16 | 72.3 | none at this path | 16 of 16 (S3 `results/instruments/e2/1/`) |
+| `studies/reproductions/instruments_e2/results/1_m2/` | 9 | 62.3 | none at this path | 9 of 9 |
+| `studies/reproductions/instruments_e2/results/1_m3/` | 9 | 61.6 | none at this path | 9 of 9 |
+| `studies/mechanics/results/screen/1/` | 4 | 105.6 | 10 documents: JOURNAL.md; README.md; SPEC_mechanics.md; results/RESULTS.md; results/screen/1/reads/READ_mechanics.md; others | 4 of 4 |
+
+Summary and recommendation per directory:
+
+| Directory | Untracked files | Untracked size | On S3 | Not on S3 | Recommendation |
+|---|---|---|---|---|---|
+| `studies/reuse/results/` | 6,743 | 2,199.2 MB | 6,736 | 7 small logs (5.3 KB) | Safe to delete the 6,736 files S3 holds. Keep the 7 listed above, or commit them. |
+| `studies/instruments/results/` | 1,452 | 855.8 MB | 1,442 | 10 failing-input outputs of E3 | Safe to delete the 1,442 files S3 holds. Keep `e3/failing_input_*/`. |
+| `studies/realizednull/results/` | 876 | 504.3 MB | 846 | 30 (`q14_smoke_a1/samples/`, 17.4 MB) | Safe to delete the 846 files S3 holds. Keep `q14_smoke_a1/samples/`: it is the only copy. |
+| `studies/reproductions/instruments_e2/` | 34 | 196.2 MB | 34 | 0 | Safe to delete; S3 holds all 34. |
+| `studies/mechanics/results/` | 4 | 105.6 MB | 4 | 0 | Safe to delete; S3 holds all 4. |
+
+Citations do not change the recommendation: a cited file that S3 holds can be pulled back by its path.
+
+`.gitignore` now ignores the five directories (comment line names this section). This hides only untracked files.
+The tracked files in them (18,734 in `studies/reuse/results/`, 341 in `studies/instruments/results/`, 207 in
+`studies/realizednull/results/`, 81 in `studies/reproductions/instruments_e2/`, 3,539 in `studies/mechanics/results/`)
+stay tracked. A new file in these directories now needs `git add -f`.
+
+After the `.gitignore` change, `git status --porcelain --untracked-files=all | grep -c '^??'` prints 1:
+`studies/instruments/explainer.html`, left untracked as asked.
