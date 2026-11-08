@@ -279,3 +279,8 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   input fails. Cap hits 60 (MATH-500) and 64 (GSM8K); mean 4,428.2 and 1,570.8 tokens; modes MATH-500 answer_line 22 / boxed 421 / none
   57, GSM8K 792 / 451 / 76; screen not fired (3 cap hits on problems 0-19). Engine equal to S3's. Format only. Open: B1-02 `rndT_k3`
   (started 23:45Z), `rndT_k0.3`, `rndT_k0.1`, `comp_k0.1`, `topF_k1`; B2-02 `comp_k0.3` (244/500 at 23:46Z), `rndT_k1_d2`.
+- 2026-11-08 01:08Z. B2-02 `comp_k0.3` banked (done 00:59:51Z, 144.3 min against 208.0). 355 tensors equal R1 stage 6 (complement of
+  the 1,057 top-0.3 % neurons, c = 1, non-MLP after); G-MASK passes; G-COMPLETE passes, job and recount (`n_empty` 0), failing input
+  fails; 24 cap hits; mean 4,570.4 tokens; modes answer_line 1 / boxed 488 / none 11; screen not fired (1 cap hit on problems 0-19);
+  engine equal to S3's. Format only. B2-02 `rndT_k1_d2` (its last step) engine loaded 01:04Z, equal to S3's. Open: `rndT_k1_d2`; B1-02
+  `rndT_k3` (328/500 at 01:04Z) and four steps after it.
