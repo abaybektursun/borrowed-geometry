@@ -12,6 +12,7 @@ headline `NEITHER: in BELOW_SELECTION (NOT_ABOVE_FLOOR), out AT_SELECTION (NOT_A
 banked. `stats.npz` stays on S3 (sha256 in the journal). Open: spec §7 step 5, the fresh Opus reader in a worktree made
 from `n1-freeze-2` (`git worktree add ../interp_research-n1read n1-freeze-2`), recomputing r, z, e and the labels from
 `s3://pg-lineage-769063704696/results/next_n1/weights-03/out/weights/n1/stats.npz`; the head spawns it.
+**Note 2026-11-08 (index worker):** step 5 is done; the reader's `READ_n1.md` and the head's `READ_head.md` are merged and N1 is closed, recorded in `studies/next/JOURNAL.md` 2026-11-07 14:55 CST.
 
 ## Handoff 2026-11-07
 
