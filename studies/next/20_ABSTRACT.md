@@ -1,6 +1,6 @@
 # What this program learned, and the highest-leverage next step
 
-DRAFT 5, 2026-11-08 07:20 CST (Fable), after the fresh reader's check and re-check (`20_ABSTRACT_CHECK.md`: 175 numbers, then 25; every mismatch corrected). Abstract 298 words. N13 closed on the 8th with its independent read; N1 and N2V closed on the 7th. Not final
+DRAFT 5, 2026-11-08 05:58 CST (Fable), after the fresh reader's check and re-check (`20_ABSTRACT_CHECK.md`: 175 numbers, then 25; every mismatch corrected). Abstract 298 words. N13 closed on the 8th with its independent read; N1 and N2V closed on the 7th. Not final
 only for N6 (L2a running; its row is pending) and the fresh Opus reader's check of every number, which runs on this draft. Every
 number below names its artifact.
 

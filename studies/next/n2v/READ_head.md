@@ -52,7 +52,7 @@ its own labels before running the registered code.
   first-order prediction in fp32, by forward mode where the backward does not fit, and report the finite-difference check beside
   the zero ablation.
 - The practical dimension (spec §11) is now measured in this program's terms: one fp32 forward-mode pass per window and pole
-  (2.6 s per row) names the same largest-effect pole as zero ablation in 0.915 of units (the full signed order of the four poles in 0.845; corrected 2026-11-08 after the abstract check, which found the earlier text conflating the two); per-pole ablation of the same pairs
+  (2.6 s per row) names the same largest-effect pole as zero ablation in 0.915 of units (the full signed order of the four poles in 0.873, 62 of 71; corrected 2026-11-08 after the abstract check, which found the earlier text conflating the two, and its re-check, which found 0.845 — the bf16 window readout's share — written here in place of the fp32 forward-mode pass's); per-pole ablation of the same pairs
   cost 1.0 s per row and the full card 5.93 GPU-h. The saving is in the instrument's reach, not in this run: a gradient pass ranks
   every neuron of a layer at once where ablation needs one row per pole.
 
