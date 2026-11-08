@@ -1688,11 +1688,13 @@ def test_item_instruments(tmp: pathlib.Path):
           and float(lib.acts("S", x, layer)["acts"][:, skill].abs().max()) == 0.0)
 
     hit, miss = lib.patch(x, layer, skill), lib.patch(x, layer, others[:2])
-    check("patch: F's skill neurons in S flip the item", hit["correct"] and not rows_s[0]["correct"] and hit["generated"] == SKILL_BYTE.encode() and hit["calls_unpatched"] == 0)
+    check("patch: F's skill neurons in S flip the item, the donor run under the host's mask", hit["correct"] and not rows_s[0]["correct"] and hit["generated"] == SKILL_BYTE.encode()
+          and hit["donor_mask"] == "host" and hit["donor_forwards"] > 0 and not hit["own_masks_differ"])
     check("patch: the patched gold probability is F's", abs(hit["gold_prob_after"][0] - rows_f[0]["gold_prob"][0]) < 1e-5 and hit["gold_prob_before"] == rows_s[0]["gold_prob"])
     check("patch: other neurons leave the item as it was", not miss["correct"] and miss["gold_prob_after"] == miss["gold_prob_before"], miss)
-    every = lib.patch(x, layer, range(I_SKILL), donor="S", host="S")
-    check("patch: S into S changes nothing", every["gold_prob_after"] == every["gold_prob_before"])
+    every = lib.patch(x, layer, range(I_SKILL), donor="S", host=None)
+    check("patch: S into the working S changes nothing", every["gold_prob_after"] == every["gold_prob_before"])
+    raises("patch: one model object as donor and host", ValueError, lambda: lib.patch(x, layer, [5], donor="S", host="S"))
 
     drop = lib.ablate_effect(x, layer, skill, model="F")
     check("ablate_effect: the forward it reads is decode's (same gold probability)", abs(drop["before"] - rows_f[0]["gold_prob"][0]) < 1e-5)
@@ -1700,7 +1702,10 @@ def test_item_instruments(tmp: pathlib.Path):
     pairs = [lib.ablate_effect(x, layer, others[i:i + 2], model="F")["change"] for i in range(0, 20, 2)]
     check("ablate_effect: the skill pair is the largest drop, against 10 other pairs", drop["change"] < -0.5 and drop["change"] < min(pairs) and min(pairs) > -0.01, (drop, min(pairs)))
     check("ablate_effect: each skill neuron alone is one of the two largest drops", sorted(range(I_SKILL), key=lambda n: singles[n])[:2] == sorted(skill, key=lambda n: singles[n]))
-    check("ablate_effect: on S the skill neurons are silent", lib.ablate_effect(x, layer, skill)["change"] == 0.0)
+    check("ablate_effect: on S the skill neurons are silent", lib.ablate_effect(x, layer, skill)["change"] == 0.0 and lib.ablate_effect(x, layer, skill)["logit_change"] == 0.0)
+    check("ablate_effect: the skill pair lowers the folded gold logit and log probability (float64)", drop["logit_change"] < -1.0 and drop["logprob_change"] < 0
+          and isinstance(drop["logit_change"], float))
+    logit_singles = [lib.ablate_effect(x, layer, [n], model="F")["logit_change"] for n in range(I_SKILL)]
 
     d = lib.direct_effect("F", x, layer)
     top = [n for n, _ in d["top"]]
@@ -1711,6 +1716,10 @@ def test_item_instruments(tmp: pathlib.Path):
     STATS["direct_ablate_spearman"], STATS["direct_ablate_spearman_without_skill"] = rho, rho_rest
     print(f"direct_effect against ablate_effect over the {I_SKILL} neurons of layer {layer} on F: Spearman {rho:.4f}, {rho_rest:.4f} without the two skill neurons")
     check("direct_effect agrees in rank with exact ablation (Spearman at least 0.9, all neurons and without the skill pair)", rho >= 0.9 and rho_rest >= 0.9, (rho, rho_rest))
+    rho_logit = spearman(d["effect"].numpy(), [-c for c in logit_singles])
+    STATS["direct_logit_spearman"] = rho_logit
+    check("direct_effect against −logit_change, the A18 definition (review W1): Spearman at least 0.9", rho_logit >= 0.9, rho_logit)
+    check("registered failing input: against the unnegated logit change the Spearman is negative", spearman(d["effect"].numpy(), logit_singles) < -0.9)
     silent = [n for n, _ in lib.direct_effect("S", x, layer)["top"]]
     check("direct_effect: on S, where the skill neurons are off, neither is in the top 20", not set(skill) & set(silent))
 
@@ -1718,7 +1727,7 @@ def test_item_instruments(tmp: pathlib.Path):
     check("step: S and F agree before the skill layer", all(c > 1 - 1e-5 for c in st["cosine"][:layer]))
     check("step: the first layer under 0.9 is the skill layer", st["first_below"] == layer and st["cosine"][layer] < 0.9, st["cosine"][layer - 1:layer + 2])
     check("step: each model's first answer byte is decode's, with its probability", st["F"]["byte"] == SKILL_BYTE and st["S"]["byte"] == rows_s[0]["generated"].decode()
-          and abs(st["F"]["prob"] - rows_f[0]["gold_prob"][0]) < 1e-5)
+          and abs(st["F"]["prob"] - rows_f[0]["gold_prob"][0]) < 1e-5 and st["donor_mask"] == "host")
 
     s_root = M.state_root(lib.state("S"))
     gain = lib.copy_effect(layer, skill, "dev")
@@ -1728,6 +1737,8 @@ def test_item_instruments(tmp: pathlib.Path):
     check("copy_effect: 4 random other neurons gain nothing", rand["gained"] == 0 and rand["after"] == rand["before"])
     check("copy_effect: S's state stays S, the working model holds the working state again", M.state_root(lib.state("S")) == s_root
           and M.state_root(M.state_of(lib._bare_model())) == M.state_root(lib._start_state()))
+    check("copy_effect: the copy written into S's model is undone, bit for bit", M.state_root(M.state_of(lib.model("S"))) == s_root)
+    check("copy_effect: S's rows are kept by item id and text, so a second map reads S no more", all((y["id"], y["context"], y["gold"]) in lib._S_CORRECT for y in items))
 
     lib.reset()
     log = root / "scratch" / "patch_reasons.jsonl"
@@ -1760,9 +1771,21 @@ def test_item_instruments(tmp: pathlib.Path):
     check("realized_change: on one parse, zero before the skill layer and the change from it on", all(v == 0.0 for v in per[:layer]) and all(v > 1.0 for v in per[layer:])
           and moved["kl_bits"] > 0.1, per)
     check("realized_change: the total is the stacked norm, at least the largest layer", moved["total"] >= max(per) - 1e-9 and moved["items"] == len(agree))
+    check("realized_change: on one parse, no item counted as parted", moved["parse_differs"] == 0 and moved["items_same_parse"] == len(agree))
     early = lib.realized_change(copied, parted[:1])
-    check("realized_change: where the forced boundary moved, the change starts at layer 0, as `step` shows on F", list(early["per_layer"].values())[0] > 0.1
-          and lib.step(parted[0])["first_below"] < layer)
+    check("realized_change: an item whose forced boundary moved is counted and left out of the residual means (review C7)",
+          early["parse_differs"] == 1 and early["total"] is None and early["per_layer"] is None and early["kl_bits"] > 0)
+    mixed = lib.realized_change(copied, agree + parted[:1])
+    check("realized_change: with one parted item among same-parse items, the means are the same-parse items' alone",
+          mixed["parse_differs"] == 1 and abs(mixed["total"] - moved["total"]) < 1e-9)
+    st_parted = lib.step(parted[0])
+    check("step: where F's own parse moves the forced boundary, F under S's mask still parts at the skill layer, and says the parse differs",
+          st_parted["parse_differs"] and st_parted["first_below"] == layer, st_parted["first_below"])
+    names = lib._layers()
+    h_own = lib._residuals(lib.model("F"), parted[0], names)[0]
+    h_host = lib._residuals(lib.model("S"), parted[0], names)[0]
+    own_cos = [float(F.cosine_similarity(a, b, dim=0)) for a, b in zip(h_host, h_own)]
+    check("registered failing input: F on its own parse parts from S before the skill layer", min(own_cos[:layer]) < 0.9, own_cos[:layer])
 
     whole = lib.sparse_sample(1.0, 0)
     check("sparse_sample: fraction 1.0 is F by hash", M.state_root(whole) == M.state_root(lib.state("F")))
@@ -1781,6 +1804,71 @@ def test_item_instruments(tmp: pathlib.Path):
     check("sparse_sample: a seed fixes the draw, another seed moves it", M.state_root(lib.sparse_sample(0.1, 7)) == M.state_root(lib.sparse_sample(0.1, 7)) != M.state_root(lib.sparse_sample(0.1, 8)))
     lib._states["F"] = held
     raises("sparse_sample: a fraction outside (0, 1]", ValueError, lambda: lib.sparse_sample(0.0, 0))
+
+    # The instruments addendum (2026-11-08): the donor runs under the host's boundary mask. A donor that is F with its predictor turned
+    # around parses the prompt differently from S; under S's mask it computes F's own rows (S and F share their predictor here), so
+    # all neurons of the skill layer patched into S must give F's output, and `step` must part at the skill layer, not before.
+    lib.reset()
+    turned = copy.deepcopy(lib.model("F"))
+    with torch.no_grad():
+        turned.model.local_encoder.boundary_predictor_module.q_proj_layer.weight.neg_()
+    ids = torch.tensor([Z.prompt_ids(tok, x["context"])])
+    C = ids.shape[1]
+    check("the fake: the turned donor's predictor gives another mask on the prompt", not torch.equal(Z.predictor_mask(turned, ids)[0, :C - 1],
+                                                                                      Z.predictor_mask(lib.model("S"), ids)[0, :C - 1]))
+    held_f = lib._models["F"]
+    lib._models["F"] = turned
+    under = lib.patch(x, layer, range(I_SKILL))
+    st_turned = lib.step(x)
+    own_acts = lib.acts("F", x, layer)["acts"]
+    lib._models["F"] = held_f
+    check("patch: with two predictor masks it runs, and all neurons equal the donor under the host's mask (F's output)",
+          under["generated"] == rows_f[0]["generated"] and np.allclose(under["gold_prob_after"], rows_f[0]["gold_prob"], atol=1e-6)
+          and under["own_masks_differ"] and under["donor_mask"] == "host", under)
+    host_acts = lib.acts("F", x, layer)["acts"]
+    check("registered failing input: the donor's activations on its own mask differ from those under the host's mask",
+          own_acts.shape != host_acts.shape or not torch.allclose(own_acts, host_acts, atol=1e-6))
+    check("step: the turned donor under S's mask parts at the skill layer, and says its own parse differs", st_turned["first_below"] == layer and st_turned["parse_differs"])
+
+    # Adoption A3, `graft_decode`: F's body weights at chosen rows. Every row equals S with F's body by output bytes; no row equals S;
+    # the answer span (from the deciding row C-1 on) carries the skill here, since it is written at the row that decides; the instruction
+    # span does not, since this fake's attention writes nothing.
+    form = [item(f'Say the letter " a ". Answer: "Q"\nSay the letter " {c} ". Answer: "', SKILL_BYTE, "spell", c, 50 + i) for i, c in enumerate("bcd")]
+    swap = M.compose(lib.state("S"), lib.state("F"), ["body"])
+    swap_rows = [Z.decode(lib._use(swap), tok, y) for y in form]
+    s_rows = [Z.decode(lib.model("S"), tok, y) for y in form]
+    lib.reset()
+    spans = {"every": lambda pr: (0, math.inf), "none": lambda pr: (0, 0), "answer": lambda pr: (len(pr) - 1, math.inf),
+             "instruction": lambda pr: tuple(1 + v for v in I.instruction_span(bytes(i - Z.OFFSET for i in pr[1:]).decode()))}
+    got = {k: [lib.graft_decode(y, span) for y in form] for k, span in spans.items()}
+    same = lambda a, b: [r["generated"] for r in a] == [r["generated"] for r in b]
+    check("graft_decode: every row equals S with F's body by output bytes, and the skill shows", same(got["every"], swap_rows) and all(r["correct"] for r in got["every"]))
+    check("graft_decode: no row equals S", same(got["none"], s_rows) and not any(r["correct"] for r in got["none"]))
+    check("graft_decode: the answer span carries the skill, the instruction span does not", all(r["correct"] for r in got["answer"]) and same(got["instruction"], s_rows))
+    hooks = lib.graft_hooks(spans["every"])
+    via_hooks = lib.realized_change(lib.state("S"), form)
+    for h in hooks:
+        h.remove()
+    via_state = lib.realized_change(swap, form)
+    check("graft_hooks: the realized change of every row equals that of the swapped state", via_hooks["parse_differs"] == via_state["parse_differs"]
+          and (via_state["total"] is None or abs(via_hooks["total"] - via_state["total"]) < 1e-5), (via_hooks["total"], via_state["total"]))
+    a, b = I.instruction_span(form[0]["context"])
+    check("instruction_span: the test item's own question, before the answer mark", form[0]["context"].encode()[a:b] == b'Say the letter " b ".')
+    raises("instruction_span: a context without the answer mark", ValueError, lambda: I.instruction_span("no mark"))
+
+    # Adoption A5, `add_at`: a zero vector leaves S as it is; a vector on the coordinate the head reads gives the skill's byte.
+    lib.reset()
+    handle = lib.add_at(8, torch.zeros(H_SIZE))
+    zero = [Z.decode(lib.work_model(), tok, y) for y in items[:3]]
+    handle.remove()
+    push = torch.zeros(H_SIZE)
+    push[7] = 40.0
+    handle = lib.add_at(8, push)
+    pushed = [Z.decode(lib.work_model(), tok, y) for y in items[:3]]
+    handle.remove()
+    check("add_at: a zero direction equals S by output bytes", [r["generated"] for r in zero] == [r["generated"] for r in rows_s[:3]])
+    check("add_at: a direction on the coordinate the head reads gives the skill's byte", all(r["correct"] for r in pushed))
+    check("add_at: the hook is gone after remove", [Z.decode(lib.work_model(), tok, y)["generated"] for y in items[:3]] == [r["generated"] for r in rows_s[:3]])
 
 
 def main():

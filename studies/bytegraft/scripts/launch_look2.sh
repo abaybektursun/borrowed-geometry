@@ -2,10 +2,11 @@
 # The preliminary measurements, part 2 (SPEC v2.5 §8 L4 to L8, the agreement check G-TWIN, R1's defect), on one L40S, retrying while the shared G quota is full.
 #
 #   BG_LOG=<log file> bash studies/bytegraft/scripts/launch_look2.sh <attempt> twin
-#   BG_LOG=<log file> bash studies/bytegraft/scripts/launch_look2.sh <attempt> fits [decode|tf] [same|next]
+#   BG_LOG=<log file> bash studies/bytegraft/scripts/launch_look2.sh <attempt> fits [decode|tf] [next]
 #
-# Results land at results/bytegraft/look2/<attempt>/<part>/out/. The fits part takes the scorer the agreement check chose. No budget:
-# the instance lives on the renewal.
+# Results land at results/bytegraft/look2/<attempt>/<part>/out/. The fits part scores by decode unless told otherwise: the teacher-forced
+# scorer is cancelled for this set of rounds, and decode_tf refuses "same". These defaults are the job's own (--scorer decode,
+# --bit-at next). No budget: the instance lives on the renewal.
 set -u
 : "${BG_LOG:?set BG_LOG to a log file path}"
 cd "$(git rev-parse --show-toplevel)"

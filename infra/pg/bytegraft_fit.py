@@ -310,3 +310,67 @@ def finish(record: dict, model, params: dict, names: list, support: dict, before
     record["patch"] = M.patch_from_support({n: support[n].cpu() for n in names}, {n: params[n].detach().cpu() for n in names})
     record["patch"].tools = ["gradient"] * len(record["patch"].ops)
     return record
+
+
+def scale_fit(model, columns: dict, teacher: dict, d_c: list, d_o: list, cfg: dict) -> dict:
+    """One learned multiplier per down-projection column (stage A of round 1, adoption A4): W[:, n] = m_n · W_0[:, n] for the columns
+    `columns` {down_proj tensor name: column indices}, fit on the default coherence step's losses and data with every other weight
+    held fixed. Multipliers start at 1 and may take either sign. A multiplier's step size is cfg["lr"] over the rms of the chosen
+    columns' entries, so one step moves an entry about as far as `fit` moves one at the same lr. The gradient of a multiplier is
+    the column's gradient dotted with its starting values. Returns `fit`'s record plus "multipliers" {name: [m per column]},
+    "columns" and "lr_multiplier"; the patch holds the whole columns, H numbers each."""
+    cfg = {**DEFAULTS, **cfg}
+    params = dict(model.named_parameters())
+    names = sorted(columns)
+    if not names or any(not n.endswith("mlp.down_proj.weight") for n in names):
+        raise ValueError(f"scale_fit takes down-projection columns, got {names[:3]}")
+    cols = {n: torch.as_tensor(columns[n], dtype=torch.long, device=model.device) for n in names}
+    height = {n: params[n].shape[0] for n in names}
+    width = {n: params[n].shape[1] for n in names}
+    support = {n: (torch.arange(height[n], device=model.device)[:, None] * width[n] + cols[n][None]).reshape(-1) for n in names}
+    check_support(support, params)
+    before = {n: params[n].detach().clone() for n in names}
+    start = {n: before[n][:, cols[n]].float() for n in names}
+    rms = float(torch.cat([s.reshape(-1) for s in start.values()]).pow(2).mean().sqrt())
+    if rms == 0:
+        raise ValueError("the chosen columns are zero, so their multipliers have no gradient")
+    mult = {n: torch.nn.Parameter(torch.ones(len(cols[n]), device=model.device)) for n in names}
+    optim = torch.optim.AdamW(list(mult.values()), lr=cfg["lr"] / rms, betas=cfg["betas"], weight_decay=0.0)
+    gen = torch.Generator().manual_seed(cfg["seed"])
+    order_c, order_o = torch.randperm(len(d_c), generator=gen), torch.randperm(len(d_o), generator=gen) if d_o else None
+    points = {max(1, round(p * cfg["steps"])) for p in READ_POINTS}
+    record = {"mask_size": sum(int(s.numel()) for s in support.values()), "rows": [], "reads": [], "data_ids": [], "bytes": 0, "stopped": None,
+              "seconds": 0.0, "changed_entries": 0, "cfg": {k: v for k, v in cfg.items() if not callable(v)}, "lr_multiplier": cfg["lr"] / rms,
+              "columns": {n: cols[n].tolist() for n in names}}
+    t0, anchors = time.time(), []
+    for step in range(cfg["steps"]):
+        rows_c = next_rows(d_c, order_c, step * cfg["batch_c"], cfg["batch_c"])
+        rows_o = next_rows(d_o, order_o, step * cfg["batch_o"], cfg["batch_o"]) if cfg["w_anchor"] else []
+        grads, terms = step_grads(model, names, rows_c, rows_o, teacher, cfg)
+        missing = set(names) - set(grads)
+        assert not missing, f"no gradient reaches {sorted(missing)}: a fit there would do nothing"
+        for n in names:
+            mult[n].grad = (grads[n][:, cols[n]].float() * start[n]).sum(0)
+        grad_norm = float(torch.nn.utils.clip_grad_norm_(list(mult.values()), cfg["clip"]))
+        lr = schedule(step, cfg["steps"], cfg["lr"], cfg["warmup"]) / rms
+        for group in optim.param_groups:
+            group["lr"] = lr
+        optim.step()
+        with torch.no_grad():
+            for n in names:
+                params[n][:, cols[n]] = (start[n] * mult[n][None]).to(params[n].dtype)
+        ids = [r["id"] for r in rows_c + rows_o]
+        record["data_ids"] += ids
+        record["bytes"] += step_bytes(rows_c, rows_o, cfg)
+        record["rows"].append({"step": step, "lr": lr, **terms, "grad_norm": grad_norm, "data_ids": ids,
+                               "mult_mean": float(torch.cat([mult[n].detach() for n in names]).mean())})
+        anchors.append(terms.get("anchor", 0.0))
+        if step + 1 in points and cfg["read_dev"] is not None:
+            record["reads"].append({"step": step + 1, "dev": cfg["read_dev"](model), "kl_s": sum(anchors) / len(anchors)})
+            anchors, record["stopped"] = [], read_stop(record["reads"], cfg, record["reads"][-1]["kl_s"])
+        if record["stopped"] is None and record["bytes"] >= cfg["max_tokens"] * BYTES_PER_TOKEN:
+            record["stopped"] = "max_tokens"
+        if record["stopped"]:
+            break
+    record["multipliers"] = {n: mult[n].detach().cpu().tolist() for n in names}
+    return finish(record, model, params, names, support, before, t0)

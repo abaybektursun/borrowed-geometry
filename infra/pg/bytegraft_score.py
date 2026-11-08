@@ -152,12 +152,14 @@ def make_row(item: dict, ids: list, gen: list, gold: bytes, steps: list, prefill
 
 
 @torch.no_grad()
-def run_decode(model, tok, item: dict, gold: bytes) -> dict:
+def run_decode(model, tok, item: dict, gold: bytes, log=None) -> dict:
+    """`log`, a StepLog the caller holds, lets a hook read the steps so far while `generate` runs (the per-item instruments' trail)."""
     assert len(gold) >= 1, item["id"]
     ids = prompt_ids(tok, item["context"])
     x = torch.tensor([ids], device=model.device, dtype=torch.long)
     prefill = predictor_mask(model, x)
-    log = StepLog()
+    log = StepLog() if log is None else log
+    assert not log.steps, "a step log is used once"
     out = model.generate(x, max_new_tokens=len(gold) + EXTRA_NEW, do_sample=False, stopping_criteria=[ByteStop(len(gold))],
                          logits_processor=[log])
     free_cache(model)

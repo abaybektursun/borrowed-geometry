@@ -53,15 +53,17 @@ def run_config(*, run: str, attempt: int, out, private, outbox, config_path, goa
                kernel: dict, python: list, env, earlier_notes: str = "", bank_paths: str = "",
                notes_withheld: bool = False, eta: float = 1.0, ladder_best=None, resume_from=None, goal_version: int = 2,
                device: str = "cuda", threads: int = 2, float_drift: bool = False, gpu_sampler: bool = True,
-               key_name: str = "unrecorded", s_override=None, scratch=None, angle: str = "none") -> dict:
+               key_name: str = "unrecorded", s_override=None, scratch=None, angle: str = "none", direct_effect_offered: bool = False) -> dict:
     """Every number here is SPEC 9.3 and 9.4. The dry run overrides single fields to reach each path quickly. `scratch` is the
     kernel's scratch as the scorer sees it, where the tool-use record and patch_reasons.jsonl are; a run with no kernel has none.
-    `angle` names the suggested first angle of the goal text (`bytegraft_loop.ANGLES`)."""
+    `angle` names the suggested first angle of the goal text (`bytegraft_loop.ANGLES`). `direct_effect_offered` puts `direct_effect`
+    in the TOOLS text (`direct_effect_flag`)."""
     if angle not in ANGLES:
         raise ValueError(f"unknown angle {angle!r}")
     return {"run": run, "attempt": attempt, "out": str(out), "private": str(private), "outbox": str(outbox),
             "config": str(config_path), "repo": str(REPO), "python": python, "env": env, "core": core, "s_key": s_key,
             "s_override": s_override, "scratch": None if scratch is None else str(scratch), "angle": angle,
+            "direct_effect_offered": bool(direct_effect_offered),
             "device": device, "threads": threads, "backend": backend, "script": script, "model": MODEL, "effort": EFFORT,
             "max_tokens": 64000, "goal": goal, "goal_version": goal_version, "goal_sha256": GOAL_SHA256[goal_version], "cap": cap,
             "dev": dev, "start_patch": start_patch,
@@ -71,6 +73,17 @@ def run_config(*, run: str, attempt: int, out, private, outbox, config_path, goa
             "health_check_s": 300.0, "idle_checks": 3, "grace_s": 30.0, "tick_s": 10.0, "output_cap": 10_000, "api_wait_s": 3600.0,
             "retry_base_s": 2.0, "kernel": kernel, "gpu_sampler": gpu_sampler, "key_name": key_name,
             "earlier_notes": earlier_notes, "bank_paths": bank_paths, "notes_withheld": notes_withheld, "resume_from": resume_from}
+
+
+def direct_effect_flag(bank: Path, withheld: bool) -> dict:
+    """Whether the TOOLS text names `direct_effect` (SPEC v2.6 §3.8): only when round 1 stage A's check on the real model, written
+    to the data folder as `direct_effect.json`, offered it (Spearman against exact ablation at least 0.7). With no data folder or
+    no such file there it is not offered, and the record says why."""
+    path = bank / "direct_effect.json"
+    if withheld or not path.is_file():
+        return {"offered": False, "why": "no data folder" if withheld else "no direct_effect.json in the data folder"}
+    rec = json.loads(path.read_text())
+    return {"offered": bool(rec["direct_effect_offered"]), "why": f"stage A: Spearman {rec['direct_effect_spearman']}", "record": rec}
 
 
 def s3_get(uri: str, dest: Path) -> None:
@@ -211,6 +224,7 @@ def main() -> None:
     kernel = {"argv": sandbox.in_cgroup(cgroup, sandbox.bwrap_argv(a.route, paths, worker)), "capture_dir": str(scratch),
               "control": {"kind": "cgroup", "path": str(cgroup)}, "env": sandbox.scrubbed_env(), "cwd": None, "stderr": str(out / "kernel.stderr.log")}
 
+    flag = direct_effect_flag(bank, a.notes_withheld or not a.mount_s3)
     bank_note = "" if a.notes_withheld else "Your data folder, read-only, at /work/bank: BOARD_editor.md (the results table), lessons.jsonl, archive patches, tensors.parquet, neurons.npz, swap map, SVDs of the delta, deep/."
     config_path = private / "config.json"
     goal = {"cap": a.cap, "C_F": a.C_F, "C_S": a.C_S, "chain": a.chain, "C_P0": a.C_P0, "t_dev": a.t_dev, "t_fit": a.t_fit}
@@ -219,7 +233,9 @@ def main() -> None:
                      dev=str(inputs / BANK_FILES["dev"]), start_patch=str(start), check=check, kernel=kernel, python=[a.python_scorer], env=scorer_env, earlier_notes=earlier, bank_paths=bank_note,
                      notes_withheld=a.notes_withheld, eta=a.eta, ladder_best=a.ladder_best,
                      resume_from=str(resume_from) if resume_from else None, goal_version=a.goal_version, s_override=override,
-                     float_drift=a.float_drift, key_name=a.key_name, scratch=scratch, angle=a.angle)
+                     float_drift=a.float_drift, key_name=a.key_name, scratch=scratch, angle=a.angle,
+                     direct_effect_offered=flag["offered"])
+    cfg["direct_effect"] = flag
     for key, value in (("seconds", a.limit_seconds), ("turns", a.limit_turns), ("dollars", a.limit_dollars)):
         if value is not None:
             cfg["limits"][key] = value

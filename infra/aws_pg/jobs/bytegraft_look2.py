@@ -13,7 +13,7 @@
                 per-layer count of the top 300 neurons by ‖Δ(n)‖. About 1 GPU-h.
   --part fits   L4: dense F′ from S at 0.1M, 1M, 5M and 17M tokens, and one 4-shot arm at 5M; L5: 5M restricted to the body,
                 to decoder plus head, to the encoder; L6: masked fit on top-gradient neurons at 10⁴, 10⁵, 10⁶, 10⁷. About
-                6 GPU-h. --scorer decode or tf, by what the agreement check found.
+                6 GPU-h. --scorer decode (the default; the teacher-forced scorer is cancelled for this set of rounds) or tf.
   --part worker internal: one process decoding --n-items published items, for the throughput read.
 
 Items: 100 published items per task from the item-set folder's published.jsonl, seed 20261105, 1,200 in all. The folder is the
@@ -77,13 +77,18 @@ def boot(a) -> tuple:
                 "scratch": str(work / "scratch"), "start_patch": str(empty)})
     (work / "lib.json").write_text(json.dumps(cfg))
     lib.boot(str(work / "lib.json"))
-    pub = I.load_set(bank / "published.jsonl")
+    items = select_published(I.load_set(bank / "published.jsonl"), a.per_task)
+    return lib, A, M, Z, I, items
+
+
+def select_published(pub: list, per_task: int = PER_TASK) -> list:
+    """The published items these measurements read: `per_task` per task drawn with SEED, tasks in sorted order. Round 1's stage A
+    reads the same 1,200 (SPEC v2.6 §8)."""
     by: dict = {}
     for x in pub:
         by.setdefault(x["task"], []).append(x)
     rng = random.Random(SEED)
-    items = [x for t in sorted(by) for x in rng.sample(by[t], min(a.per_task, len(by[t])))]
-    return lib, A, M, Z, I, items
+    return [x for t in sorted(by) for x in rng.sample(by[t], min(per_task, len(by[t])))]
 
 
 class Out:

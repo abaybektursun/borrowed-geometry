@@ -124,6 +124,19 @@ TOOLS = [
     {"name": "reset", "strict": True, "description": "Return the kernel's working state to S.", "input_schema": NO_ARGS},
 ]
 
+DIRECT_EFFECT = "direct_effect, "
+
+
+def tools_for(direct_effect_offered: bool) -> list:
+    """TOOLS as the editor reads them. `direct_effect` is named in the python tool's text only when round 1 stage A's check on the
+    real model offered it (SPEC v2.6 §3.8: Spearman against exact ablation at least 0.7, `direct_effect.json` in the data folder)."""
+    if direct_effect_offered:
+        return TOOLS
+    python = TOOLS[0]
+    assert python["name"] == "python" and python["description"].count(DIRECT_EFFECT) == 1, "the python tool names direct_effect once"
+    return [{**python, "description": python["description"].replace(DIRECT_EFFECT, "")}] + TOOLS[1:]
+
+
 KINDS = (("fit", r"\b(fit|gains)\("), ("solve", r"\bsolve\("), ("prune", r"\bprune\("),
          ("score", r"\b(score_dev|score_many|ablate|guard_proxy|trace)\("),
          ("read", r"\b(rank_delta|contrast|disagree|capture|meters|size)\("))
@@ -194,13 +207,14 @@ class AnthropicBackend(Backend):
         super().__init__(cfg)
         import anthropic
         self.model, self.effort, self.max_tokens = cfg["model"], cfg["effort"], cfg["max_tokens"]
+        self.tools = tools_for(cfg["direct_effect_offered"])
         # SDK retries off: call_with_retry is the one retry path. Timeouts cover a long silent tool input.
         self.client = client or anthropic.Anthropic(max_retries=0, timeout=anthropic.Timeout(1800.0, connect=30.0))
 
     def request(self, messages: list) -> dict:
         """No `fallbacks`, since a model change would alter the run (SPEC 9.4). One call per turn; a cell past an hour
         loses the 1-hour cache, which is charged, not refused. Forced tool choice is a 400 on this model."""
-        return {"model": self.model, "max_tokens": self.max_tokens, "messages": messages, "tools": TOOLS,
+        return {"model": self.model, "max_tokens": self.max_tokens, "messages": messages, "tools": self.tools,
                 "tool_choice": {"type": "auto", "disable_parallel_tool_use": True},
                 "thinking": {"type": "adaptive", "display": "summarized"},
                 "output_config": {"effort": self.effort},

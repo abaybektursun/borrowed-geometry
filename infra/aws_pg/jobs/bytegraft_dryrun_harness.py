@@ -850,7 +850,7 @@ def wire() -> None:
 
     client = anthropic.Anthropic(api_key="dry-run-not-a-key", max_retries=0, http_client=anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(handler)))
     cfg = {"api_wait_s": 0.0, "retry_base_s": 0.0005, "model": "claude-opus-5-5", "effort": "high", "max_tokens": 64000,
-           "out": str(Path(tempfile.mkdtemp(prefix="bg_backend_")))}
+           "out": str(Path(tempfile.mkdtemp(prefix="bg_backend_"))), "direct_effect_offered": False}
     backend = bl.AnthropicBackend(cfg, client=client)
 
     blocks = [{"type": "thinking", "thinking": "a summary", "signature": "sig-abc"},
@@ -866,6 +866,8 @@ def wire() -> None:
     assert body["tool_choice"] == {"type": "auto", "disable_parallel_tool_use": True}
     assert "fallbacks" not in body and "temperature" not in body
     assert [t["name"] for t in body["tools"]] == ["python", "check", "commit", "reset"] and all(t["strict"] for t in body["tools"])
+    assert "direct_effect" not in body["tools"][0]["description"] and "copy_effect" in body["tools"][0]["description"], "with no stage A record the TOOLS text leaves direct_effect out"
+    assert "direct_effect" in bl.AnthropicBackend({**cfg, "direct_effect_offered": True}, client=client).request(messages)["tools"][0]["description"]
     assert reply["stop_reason"] == "tool_use" and reply["usage"]["cache_1h_tokens"] == 100 and reply["usage"]["attempts"] == 1
     assert reply["usage"]["prompt_tokens"] == 11 and reply["usage"]["completion_tokens"] == 77, reply["usage"]
     assert reply["usage"]["cache_read_input_tokens"] == 900 and reply["usage"]["request_id"] == "req_1", reply["usage"]

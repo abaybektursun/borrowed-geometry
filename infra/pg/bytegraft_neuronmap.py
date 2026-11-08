@@ -24,6 +24,7 @@ import torch
 
 TOP_DELTA = 300
 TOP_CONTRAST = 100
+UNIFORM = 50                # neurons drawn uniformly from the whole body, the comparison for H4's job lines (adoption A12)
 K = 20
 BEFORE = 128
 AFTER = 16
@@ -167,16 +168,38 @@ def render(docs: list, ends_of: list, value: float, d: int, p: int) -> dict:
             "at": at.decode("utf-8", "replace"), "after": after.decode("utf-8", "replace")}
 
 
-def build(lib, Z, out_dir, n_docs: int = 2000, seed: int = 20261105) -> dict:
-    """Writes <out_dir>/neurons.json, S.json and F.json. Returns the summary for the job's metrics."""
+def uniform(s: dict, n: int, seed: int) -> list:
+    """`n` body neurons drawn uniformly from all of them with `seed`: the comparison for the reader's job lines (adoption A12)."""
+    norms = delta_norms(s, s)
+    every = [(layer, i) for layer in sorted(norms) for i in range(len(norms[layer]))]
+    picked = sorted(random.Random(seed).sample(every, min(n, len(every))))
+    return [{"layer": layer, "neuron": i, "why": ["uniform"]} for layer, i in picked]
+
+
+def build(lib, Z, out_dir, n_docs: int = 2000, seed: int = 20261105, chosen=None) -> dict:
+    """Writes <out_dir>/neurons.json, S.json and F.json. Returns the summary for the job's metrics. `chosen`, rows with "layer" and
+    "neuron" (round 1 stage A passes the top 300 by copy effect, adoption A2), becomes the map's chosen list, and the ‖Δ(n)‖ and
+    task-contrast list is kept beside it as the labelled comparison, with UNIFORM neurons drawn uniformly (adoption A12): neurons.json
+    is then {"chosen", "comparison_by_delta_norm", "uniform_comparison"} and contexts are read for all three. With no `chosen` it is
+    the ‖Δ(n)‖ and contrast list alone, as before."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     s, f = lib.state("S"), lib.state("F")
     model = lib._use(s)
-    neurons = choose(lib, Z, s, f, model)
-    (out / "neurons.json").write_text(json.dumps(neurons, indent=1))
+    by_delta = choose(lib, Z, s, f, model)
+    if chosen is None:
+        neurons = by_delta
+        (out / "neurons.json").write_text(json.dumps(neurons, indent=1))
+    else:
+        even = uniform(s, UNIFORM, seed)
+        (out / "neurons.json").write_text(json.dumps({"chosen": chosen, "comparison_by_delta_norm": by_delta, "uniform_comparison": even}, indent=1))
+        seen: dict = {}
+        for r in list(chosen) + by_delta + even:
+            seen.setdefault((r["layer"], r["neuron"]), {"layer": r["layer"], "neuron": r["neuron"]})
+        neurons = sorted(seen.values(), key=lambda r: (r["layer"], r["neuron"]))
     docs = documents(lib, n_docs, seed)
-    summary = {"neurons": len(neurons), "by_why": {"delta": sum("delta" in r["why"] for r in neurons), "contrast": sum("contrast" in r["why"] for r in neurons)},
+    summary = {"neurons": len(neurons), "by_why": {"delta": sum("delta" in r["why"] for r in by_delta), "contrast": sum("contrast" in r["why"] for r in by_delta)},
+               "chosen": None if chosen is None else len(chosen), "uniform": None if chosen is None else UNIFORM,
                "docs": len(docs), "k": K, "before": BEFORE, "after": AFTER}
     for name, state in (("S", s), ("F", f)):
         model = lib._use(state)

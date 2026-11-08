@@ -163,6 +163,21 @@ def olmes_answer(prompt: str, answer: str) -> str:
     return ("" if "\"Yes\"" in prompt else " ") + answer
 
 
+ANSWER_MARK = " Answer: \""
+
+
+def instruction_span(context: str) -> tuple:
+    """[start, end) byte offsets in an item's context of its own instruction: the last line, the test question, up to the mark
+    ` Answer: "` that ends every context and after which the answer starts. The four lines before it are the published examples."""
+    if not context.endswith(ANSWER_MARK):
+        raise ValueError(f"a context ends with {ANSWER_MARK!r}: {context[-40:]!r}")
+    start = context.rfind("\n") + 1
+    end = len(context) - len(ANSWER_MARK)
+    if end <= start:
+        raise ValueError("the last line holds no instruction")
+    return len(context[:start].encode("utf-8")), len(context[:end].encode("utf-8"))
+
+
 # ------------------------------------------------------------------------------- rules, gen_char_tasks.py and gen_word_tasks.py
 def can_swap(word: str) -> bool:
     return sum(1 for c in set(word) if word.count(c) == 1) >= 2

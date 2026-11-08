@@ -44,7 +44,7 @@ TASK_STEP = 5.0
 MAX_CHALLENGERS = 3
 LESSON_FIELDS = {"id", "round", "entries", "cause_tag", "evidence", "claim", "predicted_effect", "test_entry", "status"}
 TEXT_SUFFIXES = {".md", ".jsonl", ".json", ".txt", ".csv", ".tsv"}
-MOUNT_FILES = ("BOARD_editor.md", "lessons.jsonl", "swap_map.json")
+MOUNT_FILES = ("BOARD_editor.md", "lessons.jsonl", "swap_map.json", "direct_effect.json")   # the last: stage A's check, read by the editor job
 MOUNT_DIRS = ("archive", "svd", "deep")
 ARCHIVE_FILES = {"patch.json", "patch.safetensors", "tensors.parquet", "neurons.npz"}  # item-level results stay out
 

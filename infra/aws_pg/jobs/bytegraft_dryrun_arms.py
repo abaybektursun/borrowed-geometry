@@ -260,16 +260,17 @@ def board_ok(root: pathlib.Path, board: pathlib.Path, shapes: dict) -> list:
             check(f"{r['id']}: a tool class per op", len(patch.op_tools()) == len(patch.ops) and set(patch.op_tools()) <= W.TOOL_CLASSES)
         check(f"{r['id']}: four lines", all(r.get(f) for f in W.LINE_FIELDS))
         check(f"{r['id']}: break rates, super-weight count, local KL and residual change", all(k in r for k in ("break_dev", "break_check", "super_weights"))
-              and {"kl_dev_bits", "residual_change"} <= set(r["meters"]) and set(r["meters"]["residual_change"]) == {"per_layer", "total", "kl_bits", "items"})
+              and {"kl_dev_bits", "residual_change"} <= set(r["meters"])
+              and set(r["meters"]["residual_change"]) == {"per_layer", "total", "kl_bits", "items", "parse_differs", "items_same_parse"})
     return rows
 
 
-def round1(root: pathlib.Path, bank: pathlib.Path, env: dict, shapes: dict) -> pathlib.Path:
+def round1(root: pathlib.Path, bank: pathlib.Path, env: dict, shapes: dict, twin: pathlib.Path) -> pathlib.Path:
     jobs = root / "jobs"
-    say = run("bytegraft_round1", [*job_args(root, bank, "r1a"), "--stage", "A"], env)
+    say = run("bytegraft_round1", [*job_args(root, bank, "r1a"), "--stage", "A", "--twin", str(twin)], env)
     check("stage A ends", "BYTEGRAFT_ROUND1_OK A" in say)
     no_item_printed(say, bank, "stage A")
-    run("bytegraft_round1", [*job_args(root, bank, "r1again", jobs / "r1a" / "board"), "--stage", "A"], env)
+    run("bytegraft_round1", [*job_args(root, bank, "r1again", jobs / "r1a" / "board"), "--stage", "A", "--twin", str(twin)], env)
     again = json.loads((jobs / "r1again" / "metrics.json").read_text())
     check("a relaunch reads nothing the results table holds, and repeats no fit", again["entries"] == 0 and "dev_fit" not in again["reads"] and "dev_search" not in again["reads"], again["reads"])
     say = run("bytegraft_round1", [*job_args(root, bank, "r1b", jobs / "r1a" / "board"), "--stage", "B"], env)
@@ -297,6 +298,9 @@ def round1(root: pathlib.Path, bank: pathlib.Path, env: dict, shapes: dict) -> p
     by = {r["id"]: r for r in rows}
     check("S against itself: no break, no super weight, no local KL, no residual change", by["R1.S"]["break_check"] == by["R1.S"]["break_dev"] == 0.0
           and by["R1.S"]["super_weights"] == 0 and by["R1.S"]["meters"]["kl_dev_bits"] == 0.0 and by["R1.S"]["meters"]["residual_change"]["total"] == 0.0)
+    check("the empty patch, stage A's first entry after S: N 0, and its break rate, the floor, is 0 on the fake (review U6)",
+          by["R1.empty"]["N"] == 0 and by["R1.empty"]["break_dev"] == 0.0 and by["R1.empty"]["break_check"] == 0.0 and not by["R1.empty"]["reference"])
+    stage_a_v26(board, shapes, a, jobs / "r1a" / "board")
     check("F on the fake: its right set holds S's, so no break; its noise moves all 100 of S's largest entries", by["R1.F"]["break_check"] == by["R1.F"]["break_dev"] == 0.0
           and by["R1.F"]["super_weights"] == 100 and by["R1.F"]["meters"]["kl_dev_bits"] > 0 and by["R1.F"]["meters"]["residual_change"]["total"] > 0)
     lm = json.loads((board / "layer_map.json").read_text())
@@ -348,9 +352,210 @@ def round2(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, env: dic
     return out
 
 
-def extended_stage(root: pathlib.Path, bank: pathlib.Path, env: dict) -> None:
+def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Path) -> None:
+    """Stage A's opening reads (SPEC v2.6 §8) as stage_a.json holds them after a whole run on the fake, with the known answers the fake
+    has: the deciding-row check against stored rows made from its own forward, the planted table neurons first by copy effect, the
+    gate-row check, and the empty-row graft and S-into-S patch, which leave S's output as it is."""
+    v = a["v26"]
+    want = {"empty_patch_floor", "deciding_row_check", "bases", "A1_ulp", "A17_dare", "copy_effect_set", "A18_direct_effect", "A2_copy_effect", "A3_position_graft", "A4_scaling_fit",
+            "A5_direction", "A6_gate_rows", "A13_keystone", "O1_O2", "A16_layer_line", "A13_keystone_counts"}
+    check("v2.6: every opening read is in stage_a.json", want <= set(v), sorted(want - set(v)))
+    n_pub = v["published_items"]
+    check("the deciding-row check: no mismatch against rows made from the fake's own forward", v["deciding_row_check"]["mismatches"] == 0
+          and v["deciding_row_check"]["S"]["items"] == v["deciding_row_check"]["F"]["items"] == n_pub)
+    ulp = v["A1_ulp"]
+    check("A1: one ulp on every entry of model.norm, in float32", ulp["state"]["entries_changed"] == H_SIZE and ulp["state"]["dtype"] == "torch.float32" and ulp["state"]["largest_change"] > 0)
+    check("A1: C, per-task C and the count of changed outputs on published, dev and check; no check sample", all({"C", "tasks", "changed", "G"} <= set(ulp[k]) for k in ("published", "dev", "check"))
+          and "samples" not in ulp["check"] and ulp["published"]["n"] == n_pub)
+    dare = v["A17_dare"]
+    check("A17: six entries, with the unscaled random reads beside them", all(k in dare for q in ("0.001", "0.01") for k in (f"dare_{q}", f"top_{q}", f"random_{q}", f"random_{q}_unscaled")))
+    check("A17: each random comparison has its weight-norm scale, its dose and whether it counts", all({"alpha", "matched", "counts", "target"} <= set(dare[f"random_{q}"])
+          and dare[f"random_{q}_unscaled"]["weight_norm_scale"] > 0 for q in ("0.001", "0.01")))
+    check("A17: every state carries its realized change", all("realized" in dare[k] for k in dare if not k.endswith("_dose")))
+    de = v["A18_direct_effect"]["check"]
+    check("A18: read in both environments; the flag follows the default's Spearman of direct effect against −logit_change",
+          de["direct_effect_offered"] == (de["direct_effect_spearman"] >= 0.7) and de["env_ieee"]["TRITON_F32_DEFAULT"] == "ieee"
+          and de["env_default"]["TRITON_F32_DEFAULT"] is None and len(de["neurons"]) == I_SIZE and 0 <= de["below_spread"] <= I_SIZE)
+    check("A18: the record is in the editor's data folder", json.loads((board / "direct_effect.json").read_text())["direct_effect_offered"] == de["direct_effect_offered"]
+          and "direct_effect.json" in W.MOUNT_FILES)
+    ce = json.loads((board / "neurons_topk" / "copy_effect.json").read_text())
+    gained = [r for r in ce["rows"].values() if r["gained"] > 0]
+    check("A2: known answer, the planted table neurons rank first by copy effect and no other neuron gains an item",
+          gained and all(r["neuron"] < TABLE_NEURONS for r in gained) and ce["rows"][ce["ranking"][0]]["neuron"] < TABLE_NEURONS and len(ce["rows"]) == len(ce["candidates"]))
+    check("A2: the overlap with the top 50 by ‖Δ(n)‖ is recorded (Y30)", 0 <= v["A2_copy_effect"]["overlap_top50_with_delta_norm"] <= 50)
+    nj = json.loads((board / "neurons_topk" / "neurons.json").read_text())
+    check("the neuron map's chosen list is the copy-effect ranking, the ‖Δ(n)‖ list kept as the comparison", [f"L{r['layer']}N{r['neuron']}" for r in nj["chosen"]] == ce["ranking"][:300]
+          and nj["comparison_by_delta_norm"] and len(nj["uniform_comparison"]) == 50)
+    g = v["A3_position_graft"]
+    check("A3: on the model met, no row equals S and S patched into the working S equals S", g["check"]["no_row_equals_S"] == 1.0 and g["check"]["patch_S_into_S_equals_S"] == 1.0)
+    check("A3: both spans read on the published items, each with its realized change", all(g[k]["n"] == n_pub and "realized" in g[k] for k in ("answer", "instruction")))
+    fit = v["A4_scaling_fit"]
+    k = min(300, layer_count(shapes) * I_SIZE // 2)
+    check("A4: one multiplier per down column for the top and the random neurons, stored", len(fit["fit_top"]["multipliers"]) == len(fit["fit_random"]["multipliers"]) == k
+          and fit["fit_top"]["learned_numbers"] == k and fit["fit_top"]["stored_numbers"] == k * H_SIZE)
+    check("A4: the random fit dosed to the top fit's realized change", {"alpha", "counts"} <= set(fit["random"]) and "random_unscaled" in fit)
+    d = v["A5_direction"]
+    check("A5: the mean F − S direction at layer 8, F under S's mask, against a random one of the same norm, dosed", d["direction"]["norm"] > 0 and d["direction"]["donor_mask"] == "host"
+          and abs(d["random_unscaled"]["norm"] - d["direction"]["norm"]) < 1e-4 and "alpha" in d["random"])
+    gr = v["A6_gate_rows"]
+    check("A6: known answer, the planted neurons' activations are zero under the gate-row ablation and not on F", gr["check"]["pass"])
+    check("A6: gate rows, down columns and dosed random down columns, each against F", all(gr[x]["realized"]["base"] == "F" for x in ("gate", "down", "random_down_unscaled")))
+    ks = v["A13_keystone"]
+    check("A13: one list per family and their intersection", len(ks["lists"]) == 6 and ks["summary"]["count"] == len(ks["keystones"]))
+    counts = v["A13_keystone_counts"]
+    entries = {r["id"] for r in W.entries(board_a) if not r["reference"]}
+    check("A13: a keystone count for every random set of stage A and every entry with a support", set(counts["random_sets"]) >= {"dare.random_0.001", "scaling_fit.random", "gate_rows.random_down"}
+          and set(counts["entries"]) == entries and all(0 <= c <= counts["keystones"] for c in counts["entries"].values()))
+    o = v["O1_O2"]
+    last = layer_count(shapes) - 1
+    check("O1, O2: S with F's body and decoder on published; ends, ends with decoder, first four layers on dev", {"body+decoder", f"0_{last}", f"0_{last}+decoder", "0_3"} <= set(o))
+    lm = json.loads((board / "layer_map.json").read_text())
+    check("the layer map holds opening O2's entries and the last-4 entry beside them", set(lm["extra"]) == {f"0_{last}", f"0_{last}+decoder", "0_3", "last_4_for_comparison"})
+    check("the swap map holds opening O1's entry", "body+decoder" in json.loads((board / "swap_map.json").read_text()))
+    line = v["A16_layer_line"]
+    check("A16: a Spearman across the layers from the layer map", len(line["relative_change"]) == len(line["single_layer_G"]) == layer_count(shapes) and -1 <= line["spearman"] <= 1)
+
+
+def fake_twin(root: pathlib.Path, job) -> pathlib.Path:
+    """`look2`'s stored `decode` rows of S and F on the published items, made here from the fake's own forward at row C-1. The fake's
+    `generate` answers from a table, so rows from it would not match `_decide`; these give the deciding-row check its known answer on
+    the fake, and `test_stage_a` registers the failing input."""
+    from infra.pg import bytegraft_lib as lib
+    round1 = importlib.import_module("infra.aws_pg.jobs.bytegraft_round1")
+    folder = root / "twin"
+    folder.mkdir(exist_ok=True)
+    for name in ("S", "F"):
+        rows, m = [], lib.model(name)
+        for x in round1.published_1200(job):
+            ids, mask, logits = lib._decide(m, x)
+            C = ids.shape[1]
+            first = lib._first_byte(logits[C - 1])["id"]
+            rows.append({"id": x["id"], "prompt": x["context"].encode("utf-8"), "boundaries": mask[0].nonzero().squeeze(1).tolist(),
+                         "generated": bytes([first - Z.OFFSET]) if first >= Z.OFFSET else b"", "stop": "L" if first >= Z.OFFSET else f"special:{first}",
+                         "gold_prob": [float(lib._fold(logits[C - 1])[lib._gold_first(x)].exp())]})
+        J.write_rows(rows, folder / f"twin_{name}_decode.parquet")
+    return folder
+
+
+def test_stage_a(job, twin: pathlib.Path):
+    """Known answers of stage A's new reads that need no whole run (SPEC v2.6 §8, the known-answer rule), on the unit job's fake."""
+    from infra.pg import bytegraft_lib as lib
+    round1 = importlib.import_module("infra.aws_pg.jobs.bytegraft_round1")
+    loop = importlib.import_module("infra.pg.bytegraft_loop")
+    ED = importlib.import_module("infra.aws_pg.jobs.bytegraft_editor")
+    s, f, shapes = job.s, job.f, job.shapes
+    norm = round1.NORM_KEY
+
+    up, dtype = round1.one_ulp(s)
+    check("A1: one float32 ulp up on every entry of model.norm, nothing else", dtype == "torch.float32" and bool((up[norm] > s[norm]).all())
+          and torch.equal(up[norm], torch.nextafter(s[norm], torch.full_like(s[norm], float("inf")))) and all(up[k] is s[k] for k in s if k != norm))
+    same, _ = round1.one_ulp(s, on=False)
+    check("A1: the zero perturbation is S", all(same[k] is s[k] for k in s))
+    w = torch.tensor([-1.0, -0.0, 0.0, 1e-3, 3.0]).to(torch.bfloat16)
+    up16, dtype16 = round1.one_ulp({norm: w})
+    bits, bits_up = w.view(torch.int16).int(), up16[norm].view(torch.int16).int()
+    check("A1: a bfloat16 norm takes one bfloat16 step up, and says so", dtype16 == "torch.bfloat16" and bool((up16[norm].float() > w.float()).all())
+          and bool((bits_up[3:] - bits[3:] == 1).all()) and float(up16[norm][2]) > 0)
+    items = job.dev[:12]
+    base = [Z.decode_both(lib._use(s), job.tok, x) for x in items]
+    zero = round1.ulp_read(job, {"dev": (items, base, False)}, on=False, name="ulp_zero")
+    check("A1: known answer, with a zero perturbation no output changes", zero["dev"]["changed"] == 0 and zero["state"]["entries_changed"] == 0 and zero["dev"]["G"] == 0.0)
+    check("A1: the read's state carries its realized change, zero for S", zero["state"]["realized"]["total"] == 0.0 and zero["state"]["realized"]["item_set"])
+
+    mlp_f = {k: (f[k] if M.NEURON_KEY.match(k) else s[k]) for k in s}
+    check("A17: known answer, fraction 1.0 is S with F's MLP tensors by hash (F itself where F − S lies in the MLP, the lib's check; this fake's F moves every tensor)",
+          M.state_root(lib.sparse_sample(1.0, 0)) == M.state_root(mlp_f) != M.state_root(f))
+    order = round1.neuron_order(s, f)
+    top = [(layer, n) for _, layer, n in order[:3]]
+    copied = round1.with_neurons(s, f, top)
+    check("with_neurons: at scale 1 the donor's slices, by hash of the neurons' tensors", W.neurons_of(s, copied) == set(top)
+          and all(torch.equal(copied[A.BODY_NEURON.format(layer, "gate_proj")][n], f[A.BODY_NEURON.format(layer, "gate_proj")][n]) for layer, n in top))
+    half = round1.with_neurons(s, f, top, 0.5)
+    layer, n = top[0]
+    name = A.BODY_NEURON.format(layer, "down_proj")
+    check("with_neurons: at scale 0.5 the midpoint", torch.allclose(half[name][:, n], (s[name][:, n] + f[name][:, n]) / 2, atol=1e-6))
+    rand = round1.random_neurons(order, 5, 1, exclude=top)
+    check("random_neurons: fixed by seed, outside the excluded set", rand == round1.random_neurons(order, 5, 1, exclude=top) and not set(rand) & set(top))
+    raises("random_neurons: more than the pool holds", ValueError, lambda: round1.random_neurons(order, len(order), 1, exclude=top))
+
+    lin = round1.dose_match(lambda a: {"total": 2.0 * a, "parse_differs": 0}, 3.0)
+    check("dose_match: a linear change is matched, α above 1 allowed", lin["matched"] and abs(lin["alpha"] - 1.5) < 1e-9 and len(lin["passes"]) == 2)
+    flat = round1.dose_match(lambda a: {"total": min(a, 1.0), "parse_differs": 0}, 5.0)
+    check("dose_match: a change that cannot reach the target is recorded as not matched", not flat["matched"] and flat["realized"] is None)
+    curve = round1.dose_match(lambda a: {"total": a ** 3, "parse_differs": 0}, 0.5)
+    check("dose_match: a steep response the first-order step overshoots is matched by interpolation within the bracket", curve["matched"]
+          and abs(curve["alpha"] ** 3 / 0.5 - 1) <= round1.DOSE_TOL, curve["passes"])
+    raises("dose_match: a comparison that moves nothing", ValueError, lambda: round1.dose_match(lambda a: {"total": 0.0, "parse_differs": 0}, 1.0))
+    raises("dose_match: a target with no same-parse item", ValueError, lambda: round1.dose_match(lambda a: {"total": 1.0, "parse_differs": 0}, None))
+
+    check("spearman: identical, reversed, ties by average rank", abs(round1.spearman([1, 2, 3], [1, 2, 3]) - 1) < 1e-12 and abs(round1.spearman([1, 2, 3], [3, 2, 1]) + 1) < 1e-12
+          and abs(round1.spearman([1, 1, 2, 3], [5, 5, 6, 7]) - 1) < 1e-12)
+    lists = [[[0, 1], [2, 3], [4, 5]]] * 6
+    check("A13: known answer, the intersection of identical lists is the list", round1.intersect(lists) == lists[0])
+    check("A13: the intersection with a disjoint list is empty", round1.intersect([[[0, 1]], [[2, 3]]]) == [])
+    zeroed = round1.zero_slice(f, top, "gate_proj")
+    check("zero_slice: the gate rows of the named neurons are zero, F's tensors untouched", all(float(zeroed[A.BODY_NEURON.format(layer, "gate_proj")][n].abs().max()) == 0 for layer, n in top)
+          and all(float(f[A.BODY_NEURON.format(layer, "gate_proj")][n].abs().max()) > 0 for layer, n in top))
+
+    n_layers = layer_count(shapes)
+    cols = {A.BODY_NEURON.format(n_layers - 1, "down_proj"): [0, 1, 2, 3]}
+    rows_c = lib._fit_rows("d_c", B.cute_style_row)[:2]
+    cfg = {"steps": 10, "batch_c": 2, "w_kl": 0.0, "w_ce": 1.0, "w_anchor": 0.0, "lr": 1e-2, "warmup": 0.0, "seed": 1}
+
+    def loss(model) -> float:
+        terms: dict = {}
+        with torch.no_grad():
+            logits, ids, mask = B.forward(model, [r["ids"] for r in rows_c])
+            B.skill_loss(rows_c, None, {**B.DEFAULTS, "w_kl": 0.0, "w_ce": 1.0}, terms)(logits, ids, mask)
+        return terms["ce"]
+    model = load("stage1_1b")
+    before = loss(model)
+    rec = B.scale_fit(model, cols, {"F": lib.model("F"), "S": lib.model("S")}, rows_c, [], cfg)
+    after = loss(model)
+    mults = rec["multipliers"][next(iter(cols))]
+    check("A4: known answer, the scaling fit on planted neurons lowers its loss and moves the multipliers from 1", after < before and any(abs(m - 1) > 1e-4 for m in mults), (before, after, mults))
+    moved = W.neurons_of(s, M.state_of(model))
+    check("A4: only the chosen down columns moved, each a multiple of S's", moved == {(n_layers - 1, i) for i in range(4)}
+          and torch.allclose(M.state_of(model)[next(iter(cols))][:, 0], s[next(iter(cols))][:, 0] * mults[0], atol=1e-6))
+    still = load("stage1_1b")
+    rec0 = B.scale_fit(still, cols, {"F": lib.model("F"), "S": lib.model("S")}, rows_c, [], {**cfg, "lr": 0.0})
+    check("A4: registered failing input, LR 0 keeps every multiplier at 1 and the state at S", all(m == 1.0 for m in rec0["multipliers"][next(iter(cols))]) and M.state_root(M.state_of(still)) == M.state_root(s))
+    raises("A4: a column outside the down projections", ValueError, lambda: B.scale_fit(still, {A.BODY_NEURON.format(0, "gate_proj"): [0]}, {}, rows_c, [], cfg))
+
+    job.a.twin = str(twin)
+    pub = round1.published_1200(job)
+    good = round1.deciding_row_check(job, pub)
+    check("deciding-row check: rows made from the fake's own forward give no mismatch", good["mismatches"] == 0 and good["S"]["items"] == len(pub))
+    bad_dir = job.work / "twin_bad"
+    bad_dir.mkdir(exist_ok=True)
+    shutil.copyfile(twin / "twin_S_decode.parquet", bad_dir / "twin_S_decode.parquet")
+    rows = pd.read_parquet(twin / "twin_F_decode.parquet")
+    rows.at[0, "gold_prob"] = [float(rows.at[0, "gold_prob"][0]) + 1e-3]
+    rows.to_parquet(bad_dir / "twin_F_decode.parquet")
+    job.a.twin = str(bad_dir)
+    raises("deciding-row check: registered failing input, one stored gold probability 1e-3 off stops the job", RuntimeError, lambda: round1.deciding_row_check(job, pub))
+    written = json.loads(job.round_file("deciding_row_mismatch.json").read_text())
+    check("deciding-row check: the mismatching id is written out", [r["id"] for r in written] == [rows.at[0, "id"]] and written[0]["model"] == "F")
+    job.a.twin = None
+
+    check("TOOLS text: direct_effect is named only when stage A offered it", "direct_effect" in loop.tools_for(True)[0]["description"]
+          and "direct_effect" not in loop.tools_for(False)[0]["description"] and loop.tools_for(False)[1:] == loop.TOOLS[1:] and loop.tools_for(True) is loop.TOOLS)
+    folder = job.work / "flag"
+    folder.mkdir(exist_ok=True)
+    check("editor: with no record in the data folder, direct_effect is not offered", ED.direct_effect_flag(folder, False)["offered"] is False)
+    (folder / "direct_effect.json").write_text(json.dumps({"direct_effect_offered": True, "direct_effect_spearman": 0.93}))
+    check("editor: the record offers it; with the data folder withheld it is not offered", ED.direct_effect_flag(folder, False)["offered"] is True
+          and ED.direct_effect_flag(folder, True)["offered"] is False)
+    (folder / "direct_effect.json").write_text(json.dumps({"direct_effect_offered": False, "direct_effect_spearman": 0.41}))
+    check("editor: a record below 0.7 keeps it out", ED.direct_effect_flag(folder, False)["offered"] is False)
+    x = job.dev[0]
+    a_, b_ = I.instruction_span(x["context"])
+    check("instruction_span: the dev item's own question, the last line before the answer mark", x["context"].encode()[a_:b_].decode() == x["context"].rsplit("\n", 1)[1][:-len(I.ANSWER_MARK)])
+
+
+def extended_stage(root: pathlib.Path, bank: pathlib.Path, env: dict, twin: pathlib.Path) -> None:
     """§3.7's extension end to end: half the gap at the first patch size reads the patch sizes under it, once."""
-    run("bytegraft_round1", [*job_args(root, bank, "r1ext"), "--stage", "A", "--rungs", "1000,3160", "--guards", "picks"], env)
+    run("bytegraft_round1", [*job_args(root, bank, "r1ext"), "--stage", "A", "--rungs", "1000,3160", "--guards", "picks", "--twin", str(twin)], env)
     board = root / "jobs" / "r1ext" / "board"
     a = json.loads((board / "rounds" / "R1" / "stage_a.json").read_text())
     ids = {r["id"] for r in W.entries(board)}
@@ -805,7 +1010,7 @@ def write_file(path: pathlib.Path, data: bytes) -> pathlib.Path:
 
 def unit_job(root: pathlib.Path, bank: pathlib.Path):
     a = SimpleNamespace(out=str(root / "unit" / "out"), work=str(root / "unit" / "work"), season=1, bank=str(bank), bank_s3=None, board=None, board_s3=None, core=CORE, device="cpu",
-                        guards="all", seed=1, rungs=RUNGS, fit_json=FIT, fit_steps=None, fit_tokens=None, dev_scorer="decode", bit_at="next")
+                        guards="all", seed=1, rungs=RUNGS, fit_json=FIT, fit_steps=None, fit_tokens=None, dev_scorer="decode", bit_at="next", planted=None, twin=None)
     return J.Job(a, "unit", 1)
 
 
@@ -1320,13 +1525,15 @@ def main():
     job = unit_job(root, bank)
     for test in (test_selectors, test_forced_mask, test_parse, test_decode_both, test_fits, test_arms, test_instruments, test_in_fit, test_prune_blocks):
         test(job)
+    twin = fake_twin(root, job)
+    test_stage_a(job, twin)
     if a.only == "unit":
         print("checks:", COUNT["checks"], "work", root)
         print("BYTEGRAFT_DRYRUN_ARMS_UNIT_OK")
         return
     shapes = job.shapes
-    board = round1(root, bank, env, shapes)
-    extended_stage(root, bank, env)
+    board = round1(root, bank, env, shapes, twin)
+    extended_stage(root, bank, env, twin)
     board = round2(root, bank, board, env, shapes)
     runs = continuations(root, bank, board, env, shapes)
     board = later_rounds(root, bank, board, env, runs)
