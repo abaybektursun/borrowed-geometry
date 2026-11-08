@@ -128,3 +128,11 @@ State and launch commands: `studies/next/n2v/STATE.md`.
   Step 5 (the fresh Opus reader in a worktree made from `n2v-freeze-2`, recomputing every pair's dL from
   `losses/tNN.npz` on S3, the four validations, G-ROOM and the re-reading) is not run by this executor (never
   delegate); it is the head's.
+- 2026-11-08T01:50Z Spec §7 step 5 done (the head). The independent reader (Opus, worktree at `n2v-freeze-2`, branch `n2vread`,
+  `READ_n2v.md`, `read_n2v/`): the labels and branch stand; every pair's eight readouts recount bitwise from `losses/tNN.npz`
+  (612 of 612); the registered verdict's 81 numbers to 2.8e-14; its own labels were committed (`ee40dba7c`) before the registered
+  code ran. Findings: within-unit rank agreement 65 of 71 test units (chance level 0.25), permutation within units leaves ρ 0.286;
+  the slopes 0.837 and 1.110 come from a few large second-order pairs (fd slopes 0.988, 1.008); where bf16 and fp32 predictions
+  disagree the measurement sides with fp32 (26 of 28); a defect in the reported field `sum_abs_h` for units sharing a window and
+  layer (L01N369+:c0 and :c4 at T_11), read by no rule. The head's read: `READ_head.md`, claims N2V-1 to N2V-7, one retag of N12's
+  head read (its postscript). Merged into bio2. N2V is closed.

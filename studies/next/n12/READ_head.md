@@ -109,3 +109,14 @@ values, and recomputes B with its own percentile code. Two findings sharpen the 
 The blind protocol was broken before the reader computed anything (a commit subject on the branch names every label),
 disclosed. The reader also lists six code–spec differences, none changing a label; the §1.3 sentence is corrected in the
 record by this addendum.
+
+---
+
+**Postscript, 2026-11-07 (Fable), a retag.** The sentence above, "activation-times-gradient does not predict single-neuron
+ablation at a neuron's strongest positions in this model", is retagged. N2V (`studies/next/n2v/verdict_n2v.json`, `READ_n2v.md`,
+`READ_head.md`) read the same 612 pole ablations in fp32: N12's banked bf16 prediction ranks the fp32 zero-ablation loss change with
+Spearman 0.960 [0.915, 0.990] on the test half (0.971 on the freeze half), and the pole with the largest predicted change is the
+pole with the largest measured change in 65 of 71 test units. The cause of the 0.04 above was the bf16 resolution of the summed
+loss (median measured change 0.65 nats in bf16 against 0.0224 in fp32, predictions 0.02). The gradient labels now count at their
+printed values: H_signal REFUTED, H_sel_signal_pb AT, H_sel_signal_dt AT, H_bridge UNDECIDED (N2V-5). What stands of the sentence:
+the bf16 prediction itself misses in about 10 % of pairs, where the fp32 forward-mode prediction is right in 26 of 28 (N2V-6).
