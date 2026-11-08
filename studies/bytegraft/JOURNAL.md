@@ -85,3 +85,38 @@ The gain is not where the name says. Word tasks: S 18.7, F 77.7, O 18.3. Charact
 **Other documents.** `LIT_surgery.md` §9 holds the 33 rows of research pass 1 with a column "what we adopt"; the lines the pass corrects (§4 on transfer, §8.5 and the answer line that repeats it, I12, the Krentsel row) are retagged in place with the date and the new citation, the old text kept, and the three lines it checked (§8.4, the companion paper, §8.6) carry a dated tag; "Terms the field uses" lists the field's terms for the next pass. `HANDOFF.md` §0 holds the state and step list on 2026-11-08 and decisions D1 and D2 for the user. `README.md` lists the files of 2026-11-08. `IDEAS.md` has adoptions L1 to L7 on top, each with its source row and the observation that refutes it.
 
 **For the next agent.** The v2.6 reads that need code (the one-ulp state, the DARE sample, the position-dependent graft, the per-neuron scaling fit, the direction read, gate-row and keystone zeroing, `realized_change`, the per-item instruments) each need a known-answer check before their numbers count.
+
+## 2026-11-08, the instruments review, stage A in code, SPEC v2.7
+
+**Nothing ran on a GPU.** Three commits of code and review, then this documents commit.
+
+- **The editor's per-item instruments, `f40a466e5`.** `acts`, `patch`, `ablate_effect`, `direct_effect`, `step`, `copy_effect`,
+  `write_neuron`, `realized_change` and `sparse_sample`, each checked on a fake whose skill sits in two known neurons; the eight
+  instruments without a known-answer check got one; entry fields, the tool-use record, angles. Dry runs core 472, harness 30, arms 1,515.
+- **The adversarial review, `bd24152a1`** (`review_2026-11-08_instruments.md`). One finding would have given a wrong number in round 1:
+  the Y34 Spearman compared a logit push with a probability change of opposite sign, so a working instrument would have read about −1
+  and been withheld from the editor (review W1). 8 more could give a wrong number, 6 need a GPU, 5 change no number. Lesson: a check
+  written without its sign and unit is not defined, and the dry run's own negation hid it.
+- **Stage A's reads in code, `b217c9cd3`.** The opening reads of SPEC v2.6, each with a known-answer check on a fake. Before A1 the job
+  banks the empty patch `R1.empty` (the floor for every break rate, review U6), runs the deciding-row check against look2's stored
+  `decode` rows on the 1,200 published items (review U1; a mismatch stops the job), and reads S and F again on the 1,200. `patch` and
+  `step` run the donor under the host's mask (review C3); `ablate_effect` returns `logit_change` (W1); realized change counts parse
+  differences and averages over same-parse items (C7); A18 reads Spearman(attribution, −`logit_change`) over 50 neurons in two Triton
+  environments (U2, U3); `copy_effect` caches S's rows, so the copy-effect map is 15,050 `decode` items, not 30,000. Dry runs core 495,
+  harness 30, arms 1,586.
+- **Two faults found by the stage A code agent, both being fixed by the code agent now.** The editor's data folder never received the
+  neuron map or the layer map: `build_mount` copies neither `neurons_topk/` nor `layer_map.json`, a fault older than `b217c9cd3`. And
+  round 1 ran every read in one process, which takes about 3.6 h of wall clock for stage A's 58,322 `decode` items against 1.9 h with
+  four processes.
+- **SPEC v2.7 (C40 to C46).** `direct_effect` is renamed `attribution` in the SPEC: it is attribution patching (Syed et al. 2023), not the
+  field's direct effect. The A18 check is defined to the sign, unit, neurons and environment. Stage A's order and the three reads
+  before A1 are written as the code runs them. Entries gain `unexplained` and `changed_outside_neurons`; `read_share` counts naming tools
+  only; R1's scores read the standing commit. Where the code still differs from the text, SPEC §8 "Stage A as the code runs it" names
+  each difference and its status. §16 costs the reads as the code makes them: about 158.6 GPU-h (assumed), 1.2 more than v2.6.
+- **The record.** `instruments_2026-11-08.md` §9: each review finding with its status, and the known-answer coverage of every
+  instrument, with the commit that added each check. `HANDOFF.md` §0: the step list, dry-run counts, what is open before the stage A
+  launch. Decisions D1 and D2 are still open with the user.
+
+**Next.** The code agent's two fixes; then a launch script with `--twin` and `--planted`, `attribution` refusing to run without a
+recorded check (review C2), and the entry fields of C43 (review C1, C4, C6) before R1. Stage A waits for pre-registration 1 and the
+item-set build with the real seed, since it opens with `dev` and `check` reads.

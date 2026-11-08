@@ -113,6 +113,8 @@ Setup differences:
 
 ## 6. Known-answer coverage
 
+Kept as written at `948262231`. The current table is §9.2, which adds the checks of `f40a466e5` and `b217c9cd3`; every ABSENT row below has a check there.
+
 | instrument | test, or ABSENT | what it compares |
 |---|---|---|
 | `decode` | `test_decode_stops` (core) | `generated`, `correct`, `stop`, `first_error`, `gold_rank` against a scripted fake's known output; `test_head_patches`: a forced stop class gives C 0 with the known stop, the echo program gives 0 |
@@ -143,3 +145,94 @@ The commit that adds this file.
 - No source publishes per-task CUTE numbers for these checkpoints, so the per-task columns hold no published values.
 - The harness dry run was not run (not required). Another agent's uncommitted edits in `bytegraft_dryrun_harness.py`,
   `bytegraft_editor.py` and `bytegraft_loop.py` were left untouched and are not in this commit.
+
+## 9. Addendum, 2026-11-08: the review of the per-item instruments, and the checks added since
+
+Inputs: `review_2026-11-08_instruments.md` (commit `bd24152a1`, an adversarial review of `948262231` and `f40a466e5`), the per-item
+instruments and checks of `f40a466e5`, and the stage A code of `b217c9cd3`. No GPU has run any of this code. SPEC v2.7 writes the
+outcome into the plan (`SPEC.md` §1.1, C40 to C46). In the SPEC, `direct_effect` is now called `attribution` (attribution patching,
+Syed et al. 2023); the code and the check names below keep the identifier `direct_effect`.
+
+### 9.1 The review's findings, with their status
+
+"Fixed in `b217c9cd3`" means the change is committed and checked on a fake. "Stage A read" means only the real model settles it, and
+stage A reads it. "Open" means not done at `b217c9cd3`. "Being fixed" means the code agent's work of 2026-11-08, not yet committed.
+
+| finding | status |
+|---|---|
+| W1, the Y34 pair had opposite sign and unit | fixed in `b217c9cd3`: `ablate_effect` returns `logit_change` and `logprob_change` in float64; A18 reads Spearman(attribution, −`logit_change`); SPEC v2.7 §3.8 and Y34 define it |
+| C1, R1's precision and recall read undone writes | open; SPEC v2.7 §8 (R1's row) asks for the standing commit's support, with the whole-file score beside it |
+| C2, `direct_effect` offered with no recorded check | partly fixed in `b217c9cd3`: the TOOLS text lists it only when stage A offered it; the function still runs with no record (open) |
+| C3, `patch` pairs host and donor calls by count | fixed in `b217c9cd3` by another rule than the review's: `patch` and `step` run the donor under the host's mask (`_Trail`); the deciding-row check counts `parse_differs_S_F` |
+| C4, `read_share.any` credits `acts` | open: `NAMED_BY` still lacks `ablate_effect`, and `acts` still counts; SPEC v2.7 §4.3 sets the rule |
+| C5, `summary` raises on a 0-d integer; calls through `bytegraft_lib.<fn>` go unrecorded | open |
+| C6, reasons: no field for support neurons without a reason, rows matched by neuron only, edits outside the body MLPs invisible | open; SPEC v2.7 §4.3 asks for `unexplained` and `changed_outside_neurons` |
+| C7, realized change mixes a parse change with a residual change | fixed in `b217c9cd3`: `realized_change` returns `parse_differs` and `items_same_parse`, with same-parse means; `step` returns `parse_differs`; the dose match uses the same-parse means |
+| C8, a cell can edit S's cached state in place | open |
+| U1, `_decide` against `generate`'s row C-1 on Bolmo | stage A read: the deciding-row check, first after the references, tolerance 1e-4, a mismatch stops the job (`b217c9cd3`) |
+| U2, TF32 in the mLSTM kernels | stage A read: A18 in two child processes, default and `TRITON_F32_DEFAULT=ieee` (`b217c9cd3`) |
+| U3, which 50 neurons; ties at zero | fixed in `b217c9cd3`, read in stage A: the top 25 by \|attribution\| and 25 uniform; logit change in float64; the count at or below the two-forward spread |
+| U4, `_row`'s patch branch runs in no dry run | open: no fake runs its body on pooled rows; A3's 72-item GPU check is the first read of the row rule on Bolmo |
+| U5, `decode_tf` counts unstable items in C | open; the teacher-forced scorer stays cancelled until a rerun of the agreement check |
+| U6, no floor for the break rate | stage A read: the empty patch `R1.empty`, the first entry after S (`b217c9cd3`) |
+| no number 1, `patch` leaves the inference cache prepared after a raise | fixed in `b217c9cd3`: `free_cache` in `patch`'s `finally` |
+| no number 2, a scratch row without "layer" or "fn" stops the scorer | open |
+| no number 3, `copy_effect` rereads S on every call | fixed in `b217c9cd3`: S's rows cached by (id, context, gold); three tensors written into S's model and restored, S's hash checked; A2 is 15,050 `decode` items |
+| no number 4, the name `direct_effect` | SPEC v2.7 renames it `attribution` (C40); the code identifier is unchanged at `b217c9cd3` (open) |
+| no number 5, `residual_change` in `bytegraft_bank.py` names no item set | open |
+
+Two faults the stage A code agent found, not in the review:
+- The editor's data folder never received the neuron map or the layer map. `build_mount` copies neither `neurons_topk/` nor
+  `layer_map.json`, so `copy_effect.json`, the neuron map and the contexts `top_contexts` reads were missing. The fault is older than
+  `b217c9cd3`, which added only `direct_effect.json` to `MOUNT_FILES`. Being fixed.
+- Round 1 ran every read in one process: the round-1 job has no four-process scorer, so its 58,322 `decode` items take about 3.6 h of
+  wall clock at 0.22 s per item, against 1.9 h with the four processes `SPEC.md` §16 assumes. Being fixed.
+
+### 9.2 Known-answer coverage, updated
+
+Each check runs in a dry run; "core" and "arms" name `bytegraft_dryrun_core.py` and `bytegraft_dryrun_arms.py`. Dry runs at
+`b217c9cd3`: core 495 checks, harness 30 scenarios, arms 1,586 checks, all green.
+
+| instrument | check (dry run), commit | known answer |
+|---|---|---|
+| `decode` | `test_decode_stops`, `test_head_patches` (core), `948262231` and earlier | as §6 |
+| `decode_tf` | `test_decode_tf_known` (core), `948262231` | as §6 |
+| scorer per-task `adjusted` | `test_totals` (core) | as §6 |
+| five-part swap map | `round1` (arms), `test_compose`, `test_fits` | as §6 |
+| `neuron_support` | `test_selectors` (arms) | as §6 |
+| layer map | "each single-layer read is compose_layers of that layer, by hash", "... each last-k read ...", "single-layer gains sum to all layers' gain" (arms), `f40a466e5` | state hashes; on the fake, the sum of single-layer gains equals the last-16 gain, above 0 |
+| `slice_support` | "gate rows / down columns of the named neurons, nothing else", "up rows equal gate rows' indices", unknown part raises (arms), `f40a466e5` | hand-written flat indices |
+| O reads, `graft_body` | "every body tensor is F's by hash, every other tensor is O's", "the graft is the body swap by hash", 3 failing inputs (arms), `f40a466e5` | tensor sha256 |
+| neuron map | "top ‖Δ(n)‖ holds exactly the planted neurons", failing input S against S (arms), `f40a466e5` | the planted set |
+| R1 defect | "the planted down columns are zero", "nothing else moved" (arms), `f40a466e5` | zeros on 6 named columns; `torch.equal` elsewhere |
+| `with_override` | "the override's tensors by hash"; missing tensor and wrong shape raise (arms), `f40a466e5` | the saved file's state root |
+| `dense_fit` | "lowers the loss it minimizes on its own data"; failing input LR 0 leaves loss and state (arms), `f40a466e5` | CE on all D_c rows before and after |
+| `compose_layers` | "no layer is S", "every layer is S with F's body", "one layer takes that layer's tensors from F" (arms), `f40a466e5` | hashes and tensor identity |
+| `acts` | `test_item_instruments` (core, fake `SkillBolmo`, skill in neurons 5 and 40 of layer 9), `f40a466e5` | skill activations 6·silu(6) on F, 0 on S; decides = C-1; byte rows only (U4 open) |
+| `patch` | `test_item_instruments`, `f40a466e5`; "with two predictor masks it runs, and all neurons equal the donor under the host's mask" (core), `b217c9cd3` | the skill pair F→S flips the item, gold probability after = F's; other neurons bit-equal; failing input: the donor's own mask |
+| `ablate_effect` | `test_item_instruments`, `f40a466e5`; logit and log-probability changes, `b217c9cd3` | "before" = `decode`'s gold_prob[0] within 1e-5; skill pair drop below −0.5; 0 on S |
+| `attribution` (`direct_effect`) | `test_item_instruments`, `f40a466e5`; "direct_effect against −logit_change, the A18 definition (review W1)" (core), `b217c9cd3` | skill neurons top 2 on F; Spearman ≥ 0.9 (0.998 against the negated probability change at `f40a466e5`); failing input, the unnegated change, reads below −0.9 |
+| `step` | `test_item_instruments`, `f40a466e5`; F under S's mask, `b217c9cd3` | cosine above 1 − 1e-5 before layer 9; first_below = 9 |
+| `copy_effect` | `test_item_instruments`, `f40a466e5`; S's rows cached, `b217c9cd3` | skill neurons gain 8 of 8, 4 random neurons gain 0; S's hash unchanged |
+| `write_neuron` | `test_item_instruments`, `f40a466e5` | empty reason refused with no row and no change; slices read back; one log row |
+| `realized_change` | `test_item_instruments`, `f40a466e5`; `parse_differs` and same-parse means, `b217c9cd3` | 0 at identity; 0 before layer 9 and above 1 from 9 on, on same-parse items |
+| `sparse_sample` | `test_item_instruments`, `f40a466e5` | fraction 1.0 = F by hash on the core fake; drawn counts within 1% |
+| entry fields (`break_rate`, `super_weights`, `neurons_of`, `reasons_for`, `record_calls`, `tool_use`, `reason_scores`) | `test_entry_fields` (core), `f40a466e5` | break rate 1 of 4 = 0.25; precision 2/3, recall 1/2; shares 0.5, 0.25, 0, 0.25 |
+| `dose_match` (adoption A19) | "a linear change is matched, α above 1 allowed", "a change that cannot reach the target is recorded as not matched", a cubic curve (arms), `b217c9cd3` | α = 1.5 in 2 reads; not matched |
+| empty patch `R1.empty` | "the empty patch, stage A's first entry after S ..." (arms), `b217c9cd3` | N 0, break_dev 0.0 |
+| deciding-row check | matching rows, and "registered failing input, one stored gold probability 1e-3 off stops the job" (arms), `b217c9cd3` | 0 mismatches; RuntimeError with the id written |
+| A1, one ulp | "with a zero perturbation no output changes", "one float32 ulp up ...", bf16 step (arms), `b217c9cd3` | 0 changed; `nextafter` on all 8 entries; bf16 bits +1 |
+| A17, DARE sample | "fraction 1.0 is S with F's MLP tensors by hash" (arms), `b217c9cd3` | equal hash |
+| A18 | as `attribution` above; both environments run in child processes | |
+| A2, copy-effect map | "the planted table neurons rank first by copy effect and no other neuron gains an item" (arms), `b217c9cd3` | only table neurons gain; one ranks first |
+| A3, `graft_hooks`, `graft_decode` | "every row equals S with F's body", "no row equals S", "the answer span carries the skill, the instruction span does not" (core), `b217c9cd3`; 72-item row check on the GPU | output bytes of the body swap, of S |
+| A4, scaling fit | "the scaling fit on planted neurons lowers its loss and moves the multipliers from 1"; failing input lr 0 (arms), `b217c9cd3` | loss falls; lr 0 leaves every multiplier 1 and the state S |
+| A5, `add_at` | "a zero direction equals S by output bytes"; positive control, coordinate 7 writes the skill byte (core), `b217c9cd3` | S's bytes; all items correct |
+| A6, gate rows | "the planted neurons' activations are zero under the gate-row ablation and not on F" (arms; the same check runs on the GPU), `b217c9cd3` | max \|act\| 0.0 under the ablation, 11.1 on F |
+| A13, `intersect` | "the intersection of identical lists is the list" (arms), `b217c9cd3` | the list |
+| A16, layer line | "a Spearman across the layers from the layer map"; Spearman unit checks (arms), `b217c9cd3` | 1, −1, and 1 with ties |
+| O1, O2 | `compose_layers` by hash; "the layer map holds opening O2's entries and the last-4 entry beside them" (arms), `b217c9cd3` | hash equality |
+
+Still without a check on a fake, by construction: `_decide` against Bolmo's cached `generate` (the deciding-row check reads it on the
+real model), the row rule of `patch`, `step` and A3 on pooled rows (review U4; A3's GPU check reads it), and `attribution`'s gradient
+through Bolmo's mLSTM decoder (A18 reads it).
