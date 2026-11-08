@@ -76,7 +76,7 @@ def main():
     pre = {r["unit"]: r for r in rows if r["role"] == "pre"}
     bj = json.loads(src(BIRTHS).read_text())
     v = json.loads(src(VERDICT).read_text())
-    spec_chance = float(re.search(r"\*\*Chance\*\* = 10 / 22,016 = ([\d.]+)", src(M2_SPEC).read_text())[1])
+    spec_chance = float(re.search(r"\*\*Chance\*\* = 10 / 22,016 = (\d+\.\d+)", src(M2_SPEC).read_text())[1])
     births = []
     for b in bj["births"]:
         if b["half"] != "test":
