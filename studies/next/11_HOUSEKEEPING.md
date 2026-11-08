@@ -570,3 +570,150 @@ stay tracked. A new file in these directories now needs `git add -f`.
 
 After the `.gitignore` change, `git status --porcelain --untracked-files=all | grep -c '^??'` prints 1:
 `studies/instruments/explainer.html`, left untracked as asked.
+
+## 2026-11-08 final cleanup
+
+Done by an Opus worker on the head's list of actions. `git fetch origin --prune` ran first; it printed nothing.
+The only remote is `origin` (`git@github.com:abaybektursun/borrowed-geometry.git`).
+
+### Step 1. Record before any action
+
+`git worktree list`:
+
+```
+/Users/abaybektursun/projects/interp_research                cd031af32 [main]
+/Users/abaybektursun/projects/interp_research-bg-arms        11a77a5ef [bg/arms]
+/Users/abaybektursun/projects/interp_research-bg-core        1caf360e0 [bg/core]
+/Users/abaybektursun/projects/interp_research-bg-harness     fe441a2ca [bg/harness]
+/Users/abaybektursun/projects/interp_research-bytegraft      bd24152a1 [research/bytegraft]
+/Users/abaybektursun/projects/interp_research-clean-neurons  2aca2fd75 [clean-neurons]
+/Users/abaybektursun/projects/interp_research-ghpages        2dca1e037 [gh-pages]
+```
+
+Every local branch. "Merged" is `git merge-base --is-ancestor <name> clean-neurons` at clean-neurons
+`2aca2fd75`. "origin" is `refs/remotes/origin/<name>` from `git for-each-ref refs/heads refs/remotes/origin`
+after the fetch.
+
+| Branch | Local sha | Merged into clean-neurons | `origin/<name>` |
+|---|---|---|---|
+| `bg/arms` | `11a77a5ef` | no | none |
+| `bg/core` | `1caf360e0` | no | none |
+| `bg/harness` | `fe441a2ca` | no | none |
+| `clean-neurons` | `2aca2fd75` | yes | `2aca2fd75` |
+| `depthanchor` | `a0658e159` | no | none |
+| `gh-pages` | `2dca1e037` | no | `2dca1e037` |
+| `main` | `cd031af32` | yes | `cd031af32` |
+| `postcheck` | `a2bd47041` | no | none |
+| `research/bytegraft` | `bd24152a1` | no | `bd24152a1` |
+
+`origin/HEAD` points at `cd031af32` (`origin/main`).
+
+### Step 2. The gh-pages worktree: removed
+
+`git -C /Users/abaybektursun/projects/interp_research-ghpages status --porcelain` printed nothing (also nothing
+with `--ignored`). `gh-pages` and `origin/gh-pages` were both `2dca1e037`. `git worktree remove` exited 0; the
+directory is gone. The local branch `gh-pages` stays at `2dca1e037` as the deploy branch of the walkthrough
+site. The repo has one remote, `origin`; no second remote exists in this clone.
+
+### Step 3. `depthanchor` and `postcheck`: pushed to origin, kept as local branches
+
+Neither branch existed on origin (`git ls-remote origin` returned nothing for both). Both were pushed with
+`git push origin <name>`. After a second fetch, `origin/<name>` equals the local sha for both. They are not
+merged into clean-neurons, so `git branch -d` would refuse; they stay as local branches for the head to decide.
+`depthanchor` is not an ancestor of `postcheck`; each is 2 commits past its merge-base with clean-neurons.
+
+| Branch | Sha | On origin before | On origin now | `git diff --stat clean-neurons...<name>` |
+|---|---|---|---|---|
+| `depthanchor` | `a0658e159` | no | yes, `a0658e159` | 4 files changed, 82 insertions(+), 4 deletions(-) |
+| `postcheck` | `a2bd47041` | no | yes, `a2bd47041` | 3 files changed, 67 insertions(+), 9 deletions(-) |
+
+`git log --oneline -3 depthanchor`:
+
+```
+a0658e159 depthanchor: correct the file count — 379 data files, not the hand-typed 378
+f65e35431 depthanchor: correct the initial-state probe — the episodes DO start from the shipped init states
+9255751ce repo index: DEPTHANCHOR closed as H_epi
+```
+
+`git log --oneline -3 postcheck`:
+
+```
+a2bd47041 postcheck: P4 re-measured over all 379 files — 373 off by one, nothing absent
+02c224332 postcheck: retag P4 — the scan used a hard-coded 378-file count and never opened file-378
+a9ecaa89c postcheck: repo index entry — the follow-up study, closed
+```
+
+What each holds: `depthanchor` holds two corrections to the closed DEPTHANCHOR study (initial-state probe,
+379-file count). `postcheck` holds the closed follow-up study's repo-index entry and its P4 retag and re-measure
+over all 379 files.
+
+### Step 4. Fast-forward of `main`: refused by git, nothing forced
+
+`git merge-base --is-ancestor main clean-neurons` returned true (clean-neurons is 642 commits ahead of `main`).
+`git -C /Users/abaybektursun/projects/interp_research merge --ff-only clean-neurons` refused:
+
+```
+Updating cd031af32..2aca2fd75
+error: The following untracked working tree files would be overwritten by merge:
+	studies/depthanchor/SPEC.md
+	studies/depthopen/SPEC.md
+	studies/postcheck/SPEC.md
+Please move or remove them before you merge.
+Aborting
+```
+
+The three colliding paths are untracked files in the main worktree that clean-neurons tracks. Nothing was
+moved, removed or forced. `main` and `origin/main` are both still `cd031af32`; nothing was pushed. The main
+worktree has 0 tracked changes and 78 untracked entries (`git status --porcelain | grep -c '^??'`), the same
+before and after the attempt.
+
+### Step 5. `studies/instruments/explainer.html`: committed
+
+12,460 bytes, dated 2026-11-04. It is a standalone HTML page titled "INSTRUMENTS, explained with the math"
+that loads KaTeX 0.16.11 from cdnjs. `grep -c -E 'AKIA|PRIVATE KEY|hf_[A-Za-z0-9]{20}|ghp_'` printed 0. The
+earlier section left it untracked; on the head's decision for this cleanup it was committed by name as
+`961c8f44c` ("instruments: explainer.html (untracked file committed in the final cleanup)").
+
+### Step 6. Python caches in the clean-neurons worktree: 9 directories removed
+
+`find /Users/abaybektursun/projects/interp_research-clean-neurons -type d -name __pycache__ -prune` listed 9
+directories, 2,832 KB in all. All 9 were git-ignored, held no tracked file and held only `.pyc` files. Each was
+removed with `rm -r`; a second `find` lists 0. Nothing else was deleted.
+
+```
+infra/__pycache__
+infra/aws_pg/__pycache__
+infra/pg/__pycache__
+infra/neurons/__pycache__
+infra/aws_pg/jobs/__pycache__
+infra/pg/tests/__pycache__
+studies/already-clean/runbook/__pycache__
+studies/mechanics/scripts/next0_control_forward/__pycache__
+studies/reproductions/alwayson/code/pg/__pycache__
+```
+
+### State after this cleanup
+
+`git worktree list`:
+
+```
+/Users/abaybektursun/projects/interp_research                cd031af32 [main]
+/Users/abaybektursun/projects/interp_research-bg-arms        11a77a5ef [bg/arms]
+/Users/abaybektursun/projects/interp_research-bg-core        1caf360e0 [bg/core]
+/Users/abaybektursun/projects/interp_research-bg-harness     fe441a2ca [bg/harness]
+/Users/abaybektursun/projects/interp_research-bytegraft      bd24152a1 [research/bytegraft]
+/Users/abaybektursun/projects/interp_research-clean-neurons  (this commit) [clean-neurons]
+```
+
+The four worktrees and branches of the other agent were not entered or changed. Read-only state
+(`git --no-optional-locks -C <worktree> status --porcelain`, no index lock taken):
+
+| Worktree | Branch | Sha | Against origin | Working tree |
+|---|---|---|---|---|
+| `interp_research-bytegraft` | `research/bytegraft` | `bd24152a1` | ahead 0, behind 0 of `origin/research/bytegraft` | 11 porcelain lines (not clean) |
+| `interp_research-bg-arms` | `bg/arms` | `11a77a5ef` | no `origin/bg/arms`; 0 commits outside origin refs | clean |
+| `interp_research-bg-core` | `bg/core` | `1caf360e0` | no `origin/bg/core`; 0 commits outside origin refs | clean |
+| `interp_research-bg-harness` | `bg/harness` | `fe441a2ca` | no `origin/bg/harness`; 0 commits outside origin refs | clean |
+
+Left for the head: the three untracked `SPEC.md` files that block the fast-forward of `main`; the local
+branches `depthanchor` and `postcheck` (now safe on origin).
