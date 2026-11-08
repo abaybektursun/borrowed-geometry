@@ -24,11 +24,23 @@ equal `n13-freeze-2a` (`e69f2b2b7`). Environment: the laptop's n13 venv (Python 
 | `studies/next/n13/verdict_n13.json`: gates and their failing inputs, three numbers, every arm's accuracy, Wilson interval and label, the 14 comparisons (difference, McNemar p, BH p, bootstrap interval), the GSM8K readout, the hypothesis verdicts | `scripts/verdict_n13.py` (`f4ca90174df2`), run once 2026-11-08T10:51:28Z, exit 0 | the S5 tree and the inputs above | `cae55c04ebf8` | CONFIRMATORY |
 | `verdict_n13.json` fields `arms.*.cap_hit_share`, `answer_line_share`, `mean_tokens` | same run | same | same | EXPLORATORY (format rates, mean length) |
 | `studies/next/n13/verdict_n13.md` (table view of the verdict) | same run | same | `9da504de8c82` | CONFIRMATORY |
-| `studies/next/n13/figures/fig_n13.png`, `fig_n13.pdf` | `scripts/figure_n13.py` (`a7092c877735`) | `verdict_n13.json` only (`cae55c04ebf8`) | `6bf9a4ff67ad`, `3a044f881549` | CONFIRMATORY (picture of the verdict) |
+| `studies/next/n13/figures/fig_n13.png`, `fig_n13.pdf` | `scripts/figure_n13.py` (`fcb785a2d3c6`) | `verdict_n13.json` (`cae55c04ebf8`) for every plotted value; the m_k labels only from the rndT arm records `s4/s4armsB1-02/rndT_k0.1`, `rndT_k0.3`, `rndT_k3` and `s4/s4armsB2-01/rndT_k1` `arm_record.json` (`0098b92902d4`, `eb2c38d9bd77`, `adf588332a2e`, `54bcaa4a18bc`) | `3afbbf33749e`, `aa81fbaab467` | CONFIRMATORY (picture of the verdict) |
 | `studies/next/n13/results/SAMPLES_COVERAGE.md` (42 present, 0 pending) | `scripts/samples_coverage.py` (`bb57a434bf90`) | the S5 tree | `007a7a67506f` | record |
 | §11 of `N13_SPEC.md` (prediction grid and arm table) | `studies/next/n13/s5/grid11.py` | `verdict_n13.json` only | — | CONFIRMATORY; the row "unchanged share of MLP entries" is not in the verdict file and is not filled |
 | `studies/next/n13/CLAIMS.md` | by hand from `verdict_n13.json` and the arm records | — | — | per line |
 | `studies/next/n13/s4/gates_table.txt` and `s4/<launch>/<arm>/arm_record.json` (gates, hashes against R1 stage 6, A31, energies, cap hits, lengths, wall time; no accuracy) | `s4/tools/table.py`, `s4/tools/arm_record.py` | the S4 banks | `ec70254f7e49` (table) | record |
+
+Figure correction, 2026-11-08: the independent read (`READ_n13.md`, check (j) item 6) found that `fig_n13.png` carried no m_k labels
+although §10.3 asks for one at each rndT point, and that the direct labels "rndT", "top", "rndE" overlapped at k = 3 %. `figure_n13.py`
+now writes "rndT / m = <count>" under each k, read from `build.n_neurons_in_set` of the four rndT arm records (new required argument
+`--arm-records studies/next/n13/s4`; the verdict does not carry m_k), and spaces the k = 3 % labels (top +10 pt, rndE 0, rndT -10 pt).
+Plotted values, axes, lines, title and caption are unchanged: the new PNG differs from the old one (`6bf9a4ff67ad`, script
+`a7092c877735`) only in those label pixels. Command: `PYTHONPATH=. python -m studies.next.n13.scripts.figure_n13 --verdict
+studies/next/n13/verdict_n13.json --arm-records studies/next/n13/s4 --out-dir studies/next/n13/figures --title "Top 0.1-3 % MLP neurons
+recover little of the MATH-500 gain; DARE on as many entries recovers most" --footer "Before allenai/Olmo-3-1025-7B a81bae42, after
+allenai/Olmo-3.1-7B-RL-Zero-Math 364820b0. Attempts s3gate-02, -03, -04, s4armsA1-01, A2-01, B1-02, B2-01, B2-02; banks tag
+n13-s4-complete (2d81963d9); figure_n13.py."` (with the old script, this title and footer reproduce the old PNG byte for byte). The
+PDF embeds its creation date, so its sha256 changes on every render.
 
 ## Not yet
 
