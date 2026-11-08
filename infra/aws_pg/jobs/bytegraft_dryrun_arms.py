@@ -49,6 +49,8 @@ SHARE_S, SHARE_F = 0.25, 0.65
 H_SIZE, I_SIZE = DC.H_SIZE, DC.I_SIZE
 COUNT = {"checks": 0}
 _ITEMS: dict = {}
+EDITOR_TOOL_USE = {"counts": {"acts": 2, "top_contexts": 3}, "support_neurons": 4, "read_share": {"top_contexts": 0.5, "copy_effect": 0.0, "patch": 0.0, "acts": 0.25, "any": 0.75}}
+EDITOR_REASONS = [{"layer": 3, "neuron": 1, "slices": {"gate_row": "F"}, "reason": "dry run", "time": "2026-11-08T00:00:00Z"}]
 
 
 def check(name: str, ok, detail=""):
@@ -257,6 +259,8 @@ def board_ok(root: pathlib.Path, board: pathlib.Path, shapes: dict) -> list:
             check(f"{r['id']}: patch passes validate at N", M.validate(patch, shapes, patch.size()) == r["N"])
             check(f"{r['id']}: a tool class per op", len(patch.op_tools()) == len(patch.ops) and set(patch.op_tools()) <= W.TOOL_CLASSES)
         check(f"{r['id']}: four lines", all(r.get(f) for f in W.LINE_FIELDS))
+        check(f"{r['id']}: break rates, super-weight count, local KL and residual change", all(k in r for k in ("break_dev", "break_check", "super_weights"))
+              and {"kl_dev_bits", "residual_change"} <= set(r["meters"]) and set(r["meters"]["residual_change"]) == {"per_layer", "total", "kl_bits", "items"})
     return rows
 
 
@@ -290,6 +294,18 @@ def round1(root: pathlib.Path, bank: pathlib.Path, env: dict, shapes: dict) -> p
     freeze = json.loads((board / "freeze2.json").read_text())
     check("pre-registration 2 holds what later rounds read", {"k", "T", "caps", "p0", "eta", "kl_line", "S50", "ratio"} <= set(freeze))
     check("the editor's results table exists once η does", (board / "BOARD_editor.md").is_file() and "items_check" not in (board / "BOARD_editor.md").read_text())
+    by = {r["id"]: r for r in rows}
+    check("S against itself: no break, no super weight, no local KL, no residual change", by["R1.S"]["break_check"] == by["R1.S"]["break_dev"] == 0.0
+          and by["R1.S"]["super_weights"] == 0 and by["R1.S"]["meters"]["kl_dev_bits"] == 0.0 and by["R1.S"]["meters"]["residual_change"]["total"] == 0.0)
+    check("F on the fake: its right set holds S's, so no break; its noise moves all 100 of S's largest entries", by["R1.F"]["break_check"] == by["R1.F"]["break_dev"] == 0.0
+          and by["R1.F"]["super_weights"] == 100 and by["R1.F"]["meters"]["kl_dev_bits"] > 0 and by["R1.F"]["meters"]["residual_change"]["total"] > 0)
+    lm = json.loads((board / "layer_map.json").read_text())
+    s, f = M.state_of(load("stage1_1b")), M.state_of(load("final_1b"))
+    n = A.layer_count(shapes)
+    check("layer map: each single-layer read is compose_layers of that layer, by hash", all(lm["roots"][f"single_{i}"] == M.state_root(A.compose_layers(s, f, [i])) for i in range(n)))
+    check("layer map: each last-k read is compose_layers of the last k layers, by hash", all(lm["roots"][f"last_{k}"] == M.state_root(A.compose_layers(s, f, range(n - k, n))) for k in range(1, n + 1)))
+    check("layer map: the fake reads each character item in one layer, so the single-layer gains sum to all layers' gain",
+          abs(sum(lm["single"].values()) - lm["last_k"][str(n)]) < 1e-9 and lm["last_k"][str(n)] > 0, (sum(lm["single"].values()), lm["last_k"][str(n)]))
     return board
 
 
@@ -390,7 +406,8 @@ def editor_folder(root: pathlib.Path, name: str, patch: M.Patch) -> pathlib.Path
     """The shape an editor run leaves: a last commit with no labels, and its meter."""
     folder = root / "editors" / name
     patch.write(folder / "commits" / "1")
-    (folder / "result.json").write_text(json.dumps({"patch": "commits/1", "meter": {"seconds": 100.0, "turns": 10, "dollars": 3.0}}))
+    (folder / "result.json").write_text(json.dumps({"patch": "commits/1", "meter": {"seconds": 100.0, "turns": 10, "dollars": 3.0, "wall_s": 250.0}}))
+    (folder / "manifest.jsonl").write_text(json.dumps({"kind": "commit", "n": 1, "tool_use": EDITOR_TOOL_USE, "reasons": EDITOR_REASONS}) + "\n")
     return folder
 
 
@@ -410,6 +427,9 @@ def later_rounds(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, en
     check("editors read L, tagged recipes read N", rows["L.1"]["class"] == "L" and rows["N.fit_swap.1"]["class"] == "N" and rows["default_replay"]["class"] == "N")
     check("a recipe keeps its method", rows["default_replay"]["recipe_method"] == "default_replay" and rows["N.fit_swap.1"]["recipe_blob"] == J.git_blob(J.ARMS_FILE))
     check("an editor keeps its kernel seconds and tokens", rows["L.1"]["kernel_s"] == 100.0 and rows["L.1"]["tokens"] == 10)
+    check("an editor's entry keeps the standing commit's tool use, the reasons of its neurons and its wall clock",
+          rows["L.1"]["tool_use"] == EDITOR_TOOL_USE and rows["L.1"]["reasons"] == EDITOR_REASONS and rows["L.1"]["wall_s"] == 250.0)
+    check("a class N run has no tool-use record", rows["N.fit_swap.1"]["tool_use"] is None and rows["N.fit_swap.1"]["reasons"] is None)
     say = run("bytegraft_reads", [*job_args(root, bank, "rescore", now), "--mode", "rescore", "--round", "4"], env)
     check("rescore ends", "BYTEGRAFT_READS_OK rescore" in say)
     now = root / "jobs" / "rescore" / "board"
@@ -785,7 +805,7 @@ def write_file(path: pathlib.Path, data: bytes) -> pathlib.Path:
 
 def unit_job(root: pathlib.Path, bank: pathlib.Path):
     a = SimpleNamespace(out=str(root / "unit" / "out"), work=str(root / "unit" / "work"), season=1, bank=str(bank), bank_s3=None, board=None, board_s3=None, core=CORE, device="cpu",
-                        guards="all", seed=1, rungs=RUNGS, fit_json=FIT, fit_steps=None, fit_tokens=None, dev_scorer="decode", bit_at="same")
+                        guards="all", seed=1, rungs=RUNGS, fit_json=FIT, fit_steps=None, fit_tokens=None, dev_scorer="decode", bit_at="next")
     return J.Job(a, "unit", 1)
 
 
@@ -1083,6 +1103,94 @@ def test_leader():
     check("the recipe commits the leader on `check`, ties by `dev`", C.leader_of(rows)["name"] == "c")
 
 
+def test_instruments(job):
+    """Known-answer checks of the instruments that had none (instruments_2026-11-08.md §6): `slice_support`, `graft_body`, the neuron
+    map's choice, R1's defect, `with_override`, `dense_fit`, `compose_layers`. The layer map's check runs on round 1's results table."""
+    from infra.pg import bytegraft_lib as lib
+    from infra.pg import bytegraft_neuronmap as NM
+    look2 = importlib.import_module("infra.aws_pg.jobs.bytegraft_look2")
+    s, f, shapes = job.s, job.f, job.shapes
+    n = A.layer_count(shapes)
+
+    rows = [{"layer": 3, "neuron": 2}, {"layer": 3, "neuron": 7}, {"layer": 5, "neuron": 0}]
+    gate = A.slice_support(rows, shapes, "gate_proj")
+    check("slice_support: gate rows of the named neurons, nothing else", set(gate) == {A.BODY_NEURON.format(3, "gate_proj"), A.BODY_NEURON.format(5, "gate_proj")}
+          and gate[A.BODY_NEURON.format(3, "gate_proj")].tolist() == [2 * H_SIZE + j for j in range(H_SIZE)] + [7 * H_SIZE + j for j in range(H_SIZE)]
+          and gate[A.BODY_NEURON.format(5, "gate_proj")].tolist() == list(range(H_SIZE)))
+    down = A.slice_support(rows, shapes, "down_proj")
+    check("slice_support: down columns of the named neurons, nothing else", set(down) == {A.BODY_NEURON.format(3, "down_proj"), A.BODY_NEURON.format(5, "down_proj")}
+          and down[A.BODY_NEURON.format(3, "down_proj")].tolist() == [r * I_SIZE + c for r in range(H_SIZE) for c in (2, 7)]
+          and down[A.BODY_NEURON.format(5, "down_proj")].tolist() == [r * I_SIZE for r in range(H_SIZE)])
+    up = A.slice_support(rows, shapes, "up_proj")
+    check("slice_support: up rows equal gate rows' indices on the up tensors", {k.replace("up_proj", "gate_proj"): v.tolist() for k, v in up.items()} == {k: v.tolist() for k, v in gate.items()})
+    raises("slice_support: an unknown part", AssertionError, lambda: A.slice_support(rows, shapes, "o_proj"))
+
+    check("compose_layers: no layer is S by hash", M.state_root(A.compose_layers(s, f, [])) == M.state_root(s))
+    check("compose_layers: every layer is S with F's body, by hash", M.state_root(A.compose_layers(s, f, range(n))) == M.state_root(M.compose(s, f, ["body"])))
+    one = A.compose_layers(s, f, [4])
+    check("compose_layers: one layer takes that layer's tensors from F and every other tensor from S",
+          all(one[k] is (f[k] if k.startswith("model.layers.4.") else s[k]) for k in s) and any(k.startswith("model.layers.4.") for k in s))
+
+    o = lib.state("O")
+    grafted = M.graft_body(o, f)
+    check("graft_body: every body tensor is F's by hash, every other tensor is O's", all(M.tensor_sha(grafted[k]) == M.tensor_sha(f[k]) for k in o if M.BODY_KEY.match(k))
+          and all(grafted[k] is o[k] for k in o if not M.BODY_KEY.match(k)) and grafted.keys() == o.keys())
+    check("graft_body: O is S on this fake, so the graft is the body swap by hash", M.state_root(o) == M.state_root(s) and M.state_root(grafted) == M.state_root(M.compose(s, f, ["body"])))
+    first = next(k for k in o if M.BODY_KEY.match(k))
+    raises("graft_body: a donor without a body tensor", AssertionError, lambda: M.graft_body(o, {k: v for k, v in f.items() if k != first}))
+    raises("graft_body: a body tensor of another shape", AssertionError, lambda: M.graft_body(o, {**f, first: torch.zeros(3)}))
+    raises("graft_body: a host with no body", AssertionError, lambda: M.graft_body({k: v for k, v in o.items() if not M.BODY_KEY.match(k)}, f))
+
+    planted = {(layer, i) for layer in range(n) for i in range(TABLE_NEURONS) if float((f[A.BODY_NEURON.format(layer, "gate_proj")][i] - s[A.BODY_NEURON.format(layer, "gate_proj")][i]).abs().max()) > 0.1}
+    norms = NM.delta_norms(s, f)
+    ranked = sorted(((float(v), layer, i) for layer, t in norms.items() for i, v in enumerate(t.tolist())), reverse=True)
+    check("the fake plants its skill in table neurons whose gate rows flip", 40 < len(planted) <= n * TABLE_NEURONS, len(planted))
+    check("neuron map: top ‖Δ(n)‖ holds exactly the planted neurons", {(layer, i) for _, layer, i in ranked[:len(planted)]} == planted)
+    held = NM.TOP_DELTA
+    NM.TOP_DELTA = len(planted)
+    chosen = NM.choose(lib, Z, s, f, lib._use(s))
+    blind = NM.choose(lib, Z, s, s, lib._use(s))
+    NM.TOP_DELTA = held
+    check("neuron map: the chosen list's delta rows are the planted neurons", {(r["layer"], r["neuron"]) for r in chosen if "delta" in r["why"]} == planted)
+    check("neuron map: registered failing input, S against S has no planted neuron to find", {(r["layer"], r["neuron"]) for r in blind if "delta" in r["why"]} != planted)
+
+    late = [(layer, i) for _, layer, i in ranked if layer in look2.DEFECT_LAYERS][:6]
+    f_def = look2.defect(f, late, A.BODY_NEURON)
+    zeroed = {(layer, i) for layer, i in late}
+    check("R1 defect: the planted down columns are zero", all(float(f_def[A.BODY_NEURON.format(layer, "down_proj")][:, i].abs().max()) == 0.0 for layer, i in late))
+    same = all(torch.equal(f_def[k], f[k]) for k in f if not k.endswith("mlp.down_proj.weight"))
+    rest = all(torch.equal(f_def[A.BODY_NEURON.format(layer, "down_proj")][:, c], f[A.BODY_NEURON.format(layer, "down_proj")][:, c])
+               for layer in range(n) for c in range(I_SIZE) if (layer, c) not in zeroed)
+    check("R1 defect: nothing else moved, untouched tensors are F's own", same and rest and all(f_def[k] is f[k] for k in f if not any(k == A.BODY_NEURON.format(layer, "down_proj") for layer, _ in late)))
+
+    path = job.work / "override.safetensors"
+    from safetensors.torch import save_file
+    save_file({k: v.contiguous() for k, v in f_def.items()}, str(path))
+    check("with_override: the override's tensors by hash", M.state_root(M.with_override(s, str(path))) == M.state_root(f_def) != M.state_root(s))
+    save_file({k: v.contiguous() for k, v in f_def.items() if k != first}, str(job.work / "short.safetensors"))
+    raises("with_override: a file without a tensor", AssertionError, lambda: M.with_override(s, str(job.work / "short.safetensors")))
+    save_file({**{k: v.contiguous() for k, v in f_def.items()}, first: torch.zeros(3)}, str(job.work / "shape.safetensors"))
+    raises("with_override: a tensor of another shape", AssertionError, lambda: M.with_override(s, str(job.work / "shape.safetensors")))
+
+    rows_c = lib._fit_rows("d_c", B.cute_style_row)
+
+    def loss(model) -> float:
+        terms: dict = {}
+        with torch.no_grad():
+            logits, ids, mask = B.forward(model, [r["ids"] for r in rows_c])
+            B.skill_loss(rows_c, None, {**B.DEFAULTS, "w_kl": 0.0, "w_ce": 1.0}, terms)(logits, ids, mask)
+        return terms["ce"]
+
+    model = load("stage1_1b")
+    before = loss(model)
+    record = A.dense_fit(model, rows_c, {"max_tokens": 400, "batch_c": 2, "lr": 1e-2, "seed": 1})
+    after = loss(model)
+    check("dense_fit: lowers the loss it minimizes on its own data", after < before and record["steps"] > 1, (before, after, record["steps"]))
+    still = load("stage1_1b")
+    A.dense_fit(still, rows_c, {"max_tokens": 400, "batch_c": 2, "lr": 0.0, "seed": 1})
+    check("dense_fit: registered failing input, LR 0 leaves the loss and the state as they were", loss(still) == before and M.state_root(M.state_of(still)) == M.state_root(s))
+
+
 def test_in_fit(job):
     doc = json.loads((job.bank_dir / "d_c.jsonl").read_text().splitlines()[0])
     word = next(x for x in __import__("re").findall(r'" (.*?) "', doc["text"]) if " " not in x)
@@ -1210,7 +1318,7 @@ def main():
         test()
     test_shared(root)
     job = unit_job(root, bank)
-    for test in (test_selectors, test_forced_mask, test_parse, test_decode_both, test_fits, test_arms, test_in_fit, test_prune_blocks):
+    for test in (test_selectors, test_forced_mask, test_parse, test_decode_both, test_fits, test_arms, test_instruments, test_in_fit, test_prune_blocks):
         test(job)
     if a.only == "unit":
         print("checks:", COUNT["checks"], "work", root)

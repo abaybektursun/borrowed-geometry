@@ -45,7 +45,7 @@ def patch_cell(name: str, n: int) -> str:
 
 
 def make(name: str, steps: list, attempt: int = 1, resume_from=None, env=None, earlier_notes: str = "",
-         bank_paths: str = "", withheld: bool = False, start_entries=(), **over) -> dict:
+         bank_paths: str = "", withheld: bool = False, start_entries=(), angle: str = "none", **over) -> dict:
     """One run's directories, data and config, shaped as bytegraft_editor shapes them."""
     base = WORK / name / f"attempt_{attempt}"
     out, private, inputs, scratch, outbox = (base / x for x in ("out", "private", "in", "scratch", "outbox"))
@@ -84,7 +84,7 @@ def make(name: str, steps: list, attempt: int = 1, resume_from=None, env=None, e
                      start_patch=str(start), check={"file": str(inputs / "check.jsonl")}, kernel=kernel, python=[sys.executable],
                      env=child_env, earlier_notes=earlier_notes, bank_paths=bank_paths, notes_withheld=withheld, eta=2.0,
                      resume_from=str(resume_from) if resume_from else None, device="cpu",
-                     threads=1, gpu_sampler=False, key_name="dry run")
+                     threads=1, gpu_sampler=False, key_name="dry run", scratch=scratch, angle=angle)
     cfg.update({"grace_s": 1.0, "tick_s": 0.2, "api_wait_s": 0.0, "retry_base_s": 0.0005, **over})
     (base / "config.json").write_text(json.dumps(cfg))
     return cfg
@@ -199,6 +199,24 @@ def full_run() -> None:
     assert pd.read_parquet(out / "commits" / "2" / "items.parquet").shape[0] == 60
     assert (out / "notes" / "final.md").read_text() == "Final notes: table entries work."
     assert "scripted top neurons" in (out / "conversations" / "1.json").read_text()
+    first = json.loads((out / "conversations" / "1.json").read_text())["text"]
+    assert "A suggested first angle, yours to drop after your first read: none; choose your own after your first read.\n" in first and "{angle}" not in first
+
+    check_row = next(r for r in rows(cfg, "manifest.jsonl") if r["kind"] == "check")
+    assert check_row["break_rate"] == load(cfg, "check/1/totals.json")["break_rate"] and 0 <= check_row["break_rate"] <= 1
+    assert "break_rate" not in replies(cfg)[0], "the break rate is recorded, not shown to the editor"
+    assert (out / "S_check" / "items.parquet").exists() and (out / "S_dev" / "items.parquet").exists()
+    c1, c2 = [r for r in rows(cfg, "manifest.jsonl") if r["kind"] == "commit"]
+    assert c1["tool_use"]["counts"] == {"dev_items": 1, "save_patch": 1, "sparse_patch": 1}, c1["tool_use"]
+    assert c2["tool_use"]["counts"] == {"dev_items": 2, "save_patch": 2, "sparse_patch": 2}, "counts are of every call before the commit"
+    assert c2["tool_use"]["support_neurons"] == 0 and c2["tool_use"]["read_share"]["any"] is None and c2["reasons"] == []
+    assert c1["super_weights"] == c2["super_weights"] == 0, "a head-only patch holds none of S's largest body entries"
+    s_dev = pd.read_parquet(out / "S_dev" / "items.parquet")
+    p2 = pd.read_parquet(out / "commits" / "2" / "items.parquet").set_index("id").reindex(s_dev["id"])
+    assert c2["break_dev"] == float((s_dev["correct"].values & ~p2["correct"].values).mean())
+    assert 0 < c1["wall_s"] < c2["wall_s"] and c2["dollars_cum"] >= c1["dollars_cum"]
+    tools = [json.loads(x) for x in (Path(cfg["kernel"]["capture_dir"]) / "tool_use.jsonl").read_text().splitlines()]
+    assert [t["fn"] for t in tools][:3] == ["dev_items", "sparse_patch", "save_patch"] and tools[1]["args_summary"]["entries"] == "dict of 1"
 
     usage = rows(cfg, f"explain/responses/{cfg['run']}.usage.jsonl")
     meter = load(cfg, "meter.json")
@@ -299,6 +317,43 @@ print("helpers ok")
     cfg = make("helpers", [{"python": cell}, {"text": ""}, {"text": ""}])
     assert run(cfg) == 0
     assert outputs(cfg)[0].endswith("helpers ok"), outputs(cfg)[0]
+
+
+def reasons() -> None:
+    """write_neuron's rows reach the commit that holds the neuron, with the tool-use counts and read shares; the angle reaches the
+    goal text."""
+    cell = r"""
+row = write_neuron(0, 3, gate_row="F", reason="harness: F's gate row of neuron 3")
+try:
+    write_neuron(0, 4, gate_row="F")
+except ValueError:
+    print("refused")
+r = copy_effect(0, [3], dev_items()[:2])
+st = core.models.state_of(work_model())
+save_patch(core.models.patch_from_support({"model.layers.0.mlp.gate_proj.weight": list(range(24, 32))}, st), "pn")
+print(r["gained"], r["lost"], row["neuron"])
+"""
+    steps = [{"python": cell}, {"commit": {"patch": "pn", "forecast": 0.0, "evidence": "neuron 3's gate row from F"}}, {"text": ""}, {"text": ""}]
+    cfg = make("reasons", steps, angle="late")
+    assert run(cfg) == 0
+    assert outputs(cfg)[0] == "refused\n0 0 3", outputs(cfg)[0]
+    commit = next(r for r in rows(cfg, "manifest.jsonl") if r["kind"] == "commit")
+    assert [x["reason"] for x in commit["reasons"]] == ["harness: F's gate row of neuron 3"] and commit["reasons"][0]["neuron"] == 3
+    assert commit["tool_use"]["counts"] == {"copy_effect": 1, "dev_items": 1, "save_patch": 1, "work_model": 1, "write_neuron": 2}, commit["tool_use"]
+    assert commit["tool_use"]["support_neurons"] == 1 and commit["tool_use"]["read_share"]["copy_effect"] == 1.0 and commit["tool_use"]["read_share"]["top_contexts"] == 0.0
+    logged = [json.loads(x) for x in (Path(cfg["kernel"]["capture_dir"]) / "patch_reasons.jsonl").read_text().splitlines()]
+    assert len(logged) == 1, "a refused write leaves no row"
+    first = json.loads((Path(cfg["out"]) / "conversations" / "1.json").read_text())["text"]
+    assert f"yours to drop after your first read: {bl.ANGLES['late']}.\n" in first
+    assert raised(lambda: make("reasons_bad_angle", [], angle="sideways"), ValueError), "an unknown angle is refused"
+
+
+def raised(fn, kind) -> bool:
+    try:
+        fn()
+    except kind:
+        return True
+    return False
 
 
 def check_over_limit() -> None:
@@ -893,7 +948,7 @@ def sandbox_plan() -> None:
     assert "--unshare-all" not in argv["rootns"] and "--unshare-user" not in argv["rootns"]
 
 
-SCENARIOS = (goal_text, ladder_rule, prices, full_run, helpers, start_patch, history_rules, check_over_limit, commit_over_cap, commit_symlink, cell_error,
+SCENARIOS = (goal_text, ladder_rule, prices, full_run, helpers, reasons, start_patch, history_rules, check_over_limit, commit_over_cap, commit_symlink, cell_error,
              kernel_crash, cell_idle, output_cap,
              budget_exhausted, other_limits, no_commit, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
              notes_withheld, free_gpu_memory, freeze, wire, sandbox_plan)

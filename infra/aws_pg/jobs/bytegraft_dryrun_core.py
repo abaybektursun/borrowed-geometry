@@ -50,6 +50,7 @@ H_SIZE, I_SIZE = 8, 16
 N_BODY_LAYERS, N_DECODER_LAYERS = 16, 4
 SPECIAL_CLASSES = [0, 1, 2, 3, 260, 261, 262, 263]
 COUNT = {"checks": 0}
+STATS: dict = {}            # numbers a check reports beside its outcome
 GOLDEN = [  # published rows of `leukas/cute` at offset 300: task, inputs, sha256 prefix of the prompt, answer
     ('spell', ('white',), '3bad2d90a61b0339', 'w h i t e'),
     ('spell_inverse', ('w h i t e',), '96ab0166f38f1855', 'white'),
@@ -324,6 +325,59 @@ def one_early(mask, C):
     """The old "same" rule: row t's bit lands on z_t, one position early, and row C-1's on its own input."""
     mask[0, C - 1:-1] = mask[0, C:].clone()
     return mask
+
+
+I_SKILL, SKILL_LAYER, SKILL_NEURONS, SKILL_BYTE = 64, 9, (5, 40), "Q"
+
+
+class SkillBody(BodyLayer):
+    """A body layer with I_SKILL neurons, so a top-20 read has neurons to leave out."""
+
+    def __init__(self):
+        super().__init__()
+        self.mlp.gate_proj = nn.Linear(H_SIZE, I_SKILL, bias=False)
+        self.mlp.up_proj = nn.Linear(H_SIZE, I_SKILL, bias=False)
+        self.mlp.down_proj = nn.Linear(I_SKILL, H_SIZE, bias=False)
+
+
+class SkillBolmo(ParseBolmo):
+    """The per-item instruments' known answer: a fake whose skill sits in known neurons. Forward and `generate` agree (ParseBolmo).
+    Every byte's embedding holds 1 at coordinate 0 and -3 at coordinate 7; attention writes nothing, the other neurons are small.
+    Neurons SKILL_NEURONS of body layer SKILL_LAYER write +1.1 per unit of activation to coordinate 7, in S and in F alike, and
+    the head reads coordinate 7 into SKILL_BYTE. F differs from S only in their gate and up rows: in F they read coordinate 0 (an
+    activation of about 36 on every row), in S they are zero (activation 0). So F answers SKILL_BYTE on every prompt and S does
+    not, the residual streams part at SKILL_LAYER, and patching or copying those two neurons from F into S gives S the answer."""
+
+    def __init__(self, skill: bool):
+        super().__init__(3)
+        torch.manual_seed(4)
+        self.model.layers = nn.ModuleList(SkillBody() for _ in range(N_BODY_LAYERS))
+        with torch.no_grad():
+            emb = self.model.local_encoder.byte_embedding.weight
+            emb[:, 0], emb[:, 7] = 1.0, -3.0
+            for layer in self.model.layers:
+                layer.self_attn.o_proj.weight.zero_()
+                for lin in (layer.mlp.gate_proj, layer.mlp.up_proj, layer.mlp.down_proj):
+                    lin.weight.mul_(0.3)
+            self.model.local_decoder.in_projection.weight.copy_(torch.eye(H_SIZE))
+            self.model.local_decoder.in_projection.bias.zero_()
+            mlp = self.model.layers[SKILL_LAYER].mlp
+            for n in SKILL_NEURONS:
+                mlp.down_proj.weight[:, n] = 0.0
+                mlp.down_proj.weight[7, n] = 1.1
+                row = torch.zeros(H_SIZE)
+                row[0] = 3.0 if skill else 0.0
+                mlp.gate_proj.weight[n], mlp.up_proj.weight[n] = row, row
+            q = ord(SKILL_BYTE) + Z.OFFSET
+            self.lm_head.weight[q, 7] = self.lm_head.weight[q + Z.BOUNDARY, 7] = 3.0
+        self.eval()
+
+
+def skill_core():
+    """The real core modules with `SkillBolmo` as S (no skill), F (the skill) and O (no skill)."""
+    models = SimpleNamespace(**{k: v for k, v in vars(M).items() if not k.startswith("__")})
+    models.load = lambda key, device="cpu", dtype=torch.float32: SkillBolmo(key == "final_1b").to(device=device, dtype=dtype).eval()
+    return SimpleNamespace(models=models, items=I, score=Z, fit=B, free_gpu_gb=lambda: 40.0, free_gpu=lambda: None)
 
 
 class FakeTokenTok:
@@ -1541,6 +1595,194 @@ def write_samples(out: pathlib.Path):
     I.write_set(out / "samples.jsonl", [E.jsonable(r) for r in rows])
 
 
+def test_entry_fields(tmp: pathlib.Path):
+    """The fields every results-table entry and commit gains (adoptions A8, A10, A11, A15) and the tool-use record, on known inputs."""
+    from infra.pg import bytegraft_kernel as bk
+    rows_s = [{"id": f"i{k}", "correct": c} for k, c in enumerate([True, True, False, False])]
+    rows_t = [{"id": f"i{k}", "correct": c} for k, c in enumerate([True, False, True, False])]
+    check("break rate: right under S and wrong under θ, one of four", W.break_rate(rows_s, list(reversed(rows_t))) == 0.25)
+    check("break rate: S against S is 0, and no items read None", W.break_rate(rows_s, rows_s) == 0.0 and W.break_rate([], []) is None)
+    raises("break rate: two item sets that differ", W.BoardError, lambda: W.break_rate(rows_s, rows_t[:3]))
+    s = tiny_state()
+    s["model.layers.0.mlp.down_proj.weight"][2, 5] = 50.0
+    s["lm_head.weight"][0, 0] = 99.0
+    top = W.super_weights(s, 3)
+    check("super weights: the largest body entries, the head left out", top[0] == ("model.layers.0.mlp.down_proj.weight", 2 * 16 + 5) and all(n.startswith("model.layers.") for n, _ in top))
+    p = dict(s)
+    p["model.layers.0.mlp.down_proj.weight"] = s["model.layers.0.mlp.down_proj.weight"].clone()
+    p["model.layers.0.mlp.down_proj.weight"][:, 5] += 1.0
+    p["model.layers.1.mlp.gate_proj.weight"] = s["model.layers.1.mlp.gate_proj.weight"].clone()
+    p["model.layers.1.mlp.gate_proj.weight"][3, 1] += 1.0
+    check("super weights: a change on the largest entry counts one, no change counts none", W.super_weight_count(s, p, top) == 1 and W.super_weight_count(s, s, top) == 0)
+    check("neurons of a change: a down column and a gate row", W.neurons_of(s, p) == {(0, 5), (1, 3)} and W.neurons_of(s, s) == set())
+    reasons = [{"layer": 0, "neuron": 5, "reason": "a"}, {"layer": 2, "neuron": 5, "reason": "b"}]
+    check("reasons for a support: only its neurons", W.reasons_for(reasons, W.neurons_of(s, p)) == reasons[:1])
+
+    log = tmp / "tool_use.jsonl"
+    calls = []
+
+    def top_contexts(layer, neuron, model="S"):
+        return inner(layer)
+
+    def inner(layer):
+        calls.append(layer)
+        return layer
+
+    def copy_effect(layer, neurons, items):
+        return len(items)
+
+    space = {"top_contexts": top_contexts, "copy_effect": copy_effect, "inner": inner, "cfg": {"a": 1}}
+    bk.record_calls(space, ["top_contexts", "copy_effect", "cfg", "missing"], str(log))
+    space["top_contexts"](0, 5)
+    space["copy_effect"](1, torch.tensor([3, 4]), [{"id": "x", "context": "secret"}, {"id": "y"}])
+    space["top_contexts"](layer=2, neuron=9, model=torch.zeros(4, 4))
+    rows = [json.loads(x) for x in log.read_text().splitlines()]
+    check("tool-use record: one row per call by the editor, none for a call inside the library", [r["fn"] for r in rows] == ["top_contexts", "copy_effect", "top_contexts"] and calls == [0, 2])
+    check("tool-use record: layer and neuron lists kept, items as a count, a float tensor as its shape only",
+          rows[1]["args_summary"] == {"layer": 1, "neurons": [3, 4], "items": "2 items"} and rows[2]["args_summary"]["model"] == "Tensor [4, 4]"
+          and "secret" not in log.read_text() and set(rows[0]) == {"fn", "args_summary", "time"})
+    check("tool-use record: a non-function name stays as it was", space["cfg"] == {"a": 1} and space["inner"] is inner)
+    rows.append({"fn": "acts", "args_summary": {"model": "F", "item": {"id": "x"}, "layer": 1}, "time": ""})
+    use = W.tool_use(rows, {(0, 5), (1, 3), (2, 9), (3, 1)})
+    check("tool use: counts per function", use["counts"] == {"acts": 1, "copy_effect": 1, "top_contexts": 2} and use["support_neurons"] == 4)
+    check("tool use: shares of the support named before the commit", use["read_share"] == {"top_contexts": 0.5, "copy_effect": 0.25, "patch": 0.0, "acts": 0.25, "any": 0.75},
+          use["read_share"])
+    check("tool use: a support with no neuron has no share", W.tool_use(rows, set())["read_share"]["any"] is None)
+    planted = [[12, 1], [12, 2], [13, 7], [14, 0]]
+    named = [{"layer": 12, "neuron": 1}, {"layer": 12, "neuron": 1}, {"layer": 13, "neuron": 7}, {"layer": 3, "neuron": 3}]
+    check("R1 reason scores: precision and recall against the planted list", W.reason_scores(named, planted) == {"named": 3, "planted": 4, "both": 2, "precision": 2 / 3, "recall": 0.5})
+    check("R1 reason scores: no reason named reads no precision and recall 0", W.reason_scores([], planted)["precision"] is None and W.reason_scores([], planted)["recall"] == 0.0)
+    raises("R1 reason scores: an empty planted list", W.BoardError, lambda: W.reason_scores(named, []))
+
+
+def spearman(a, b) -> float:
+    """Spearman's rank correlation, ties broken by order (the values here have none)."""
+    ra, rb = np.argsort(np.argsort(np.asarray(a))), np.argsort(np.argsort(np.asarray(b)))
+    return float(np.corrcoef(ra, rb)[0, 1])
+
+
+def test_item_instruments(tmp: pathlib.Path):
+    """The per-item instruments of the helper library (MISSION.md working rule 7) against `SkillBolmo`'s known answer, through the
+    real library booted on `skill_core`. Each instrument's output is compared with what the construction puts there, and each has
+    an input that must not show the answer: other neurons, S in place of F, an identity change."""
+    from infra.pg import bytegraft_lib as lib
+    root = tmp / "items"
+    (root / "scratch").mkdir(parents=True)
+    items = [item(f"Say the letter for case {c}", SKILL_BYTE, "spell", c, i) for i, c in enumerate("abcdefgh")]
+    I.write_set(root / "dev.jsonl", items + [{**item("An ordinary line.", None, "ordinary", None, 99), "gold": None}])
+    M.Patch().write(root / "start")
+    cfg = {"dev": str(root / "dev.jsonl"), "probe": str(root / "dev.jsonl"), "core": "infra.aws_pg.jobs.bytegraft_dryrun_core:skill_core", "seed": 0,
+           "device": "cpu", "outbox": str(root / "outbox"), "scratch": str(root / "scratch"), "start_patch": str(root / "start")}
+    (root / "lib.json").write_text(json.dumps(cfg))
+    lib.boot(str(root / "lib.json"))
+    tok, x, layer, skill = lib.tokenizer(), items[0], SKILL_LAYER, list(SKILL_NEURONS)
+    others = [n for n in range(I_SKILL) if n not in skill]
+    rows_s = [Z.decode(lib.model("S"), tok, y) for y in items]
+    rows_f = [Z.decode(lib.model("F"), tok, y) for y in items]
+    check("the fake: F answers every item and S none", all(r["correct"] for r in rows_f) and not any(r["correct"] for r in rows_s))
+
+    a = lib.acts("F", x, layer)
+    check("acts: one row per byte on this fake, the last prompt byte decides", a["rows_are"] == "byte" and a["acts"].shape == (len(Z.prompt_ids(tok, x["context"])), I_SKILL)
+          and a["decides"] == a["acts"].shape[0] - 1)
+    check("acts: the skill neurons read silu(6) × 6 on F and 0 on S", all(abs(float(a["acts"][a["decides"], n]) - 6 * F.silu(torch.tensor(6.0)).item()) < 0.5 for n in skill)
+          and float(lib.acts("S", x, layer)["acts"][:, skill].abs().max()) == 0.0)
+
+    hit, miss = lib.patch(x, layer, skill), lib.patch(x, layer, others[:2])
+    check("patch: F's skill neurons in S flip the item", hit["correct"] and not rows_s[0]["correct"] and hit["generated"] == SKILL_BYTE.encode() and hit["calls_unpatched"] == 0)
+    check("patch: the patched gold probability is F's", abs(hit["gold_prob_after"][0] - rows_f[0]["gold_prob"][0]) < 1e-5 and hit["gold_prob_before"] == rows_s[0]["gold_prob"])
+    check("patch: other neurons leave the item as it was", not miss["correct"] and miss["gold_prob_after"] == miss["gold_prob_before"], miss)
+    every = lib.patch(x, layer, range(I_SKILL), donor="S", host="S")
+    check("patch: S into S changes nothing", every["gold_prob_after"] == every["gold_prob_before"])
+
+    drop = lib.ablate_effect(x, layer, skill, model="F")
+    check("ablate_effect: the forward it reads is decode's (same gold probability)", abs(drop["before"] - rows_f[0]["gold_prob"][0]) < 1e-5)
+    singles = [lib.ablate_effect(x, layer, [n], model="F")["change"] for n in range(I_SKILL)]
+    pairs = [lib.ablate_effect(x, layer, others[i:i + 2], model="F")["change"] for i in range(0, 20, 2)]
+    check("ablate_effect: the skill pair is the largest drop, against 10 other pairs", drop["change"] < -0.5 and drop["change"] < min(pairs) and min(pairs) > -0.01, (drop, min(pairs)))
+    check("ablate_effect: each skill neuron alone is one of the two largest drops", sorted(range(I_SKILL), key=lambda n: singles[n])[:2] == sorted(skill, key=lambda n: singles[n]))
+    check("ablate_effect: on S the skill neurons are silent", lib.ablate_effect(x, layer, skill)["change"] == 0.0)
+
+    d = lib.direct_effect("F", x, layer)
+    top = [n for n, _ in d["top"]]
+    check("direct_effect: runs in float32 and says so", d["dtype"] == "torch.float32" and d["effect"].shape == (I_SKILL,) and len(top) == 20)
+    check("direct_effect: both skill neurons lead the top 20 on an item they decide", sorted(top[:2]) == skill, d["top"][:4])
+    rho = spearman(d["effect"].numpy(), [-c for c in singles])
+    rho_rest = spearman(d["effect"].numpy()[others], [-singles[n] for n in others])
+    STATS["direct_ablate_spearman"], STATS["direct_ablate_spearman_without_skill"] = rho, rho_rest
+    print(f"direct_effect against ablate_effect over the {I_SKILL} neurons of layer {layer} on F: Spearman {rho:.4f}, {rho_rest:.4f} without the two skill neurons")
+    check("direct_effect agrees in rank with exact ablation (Spearman at least 0.9, all neurons and without the skill pair)", rho >= 0.9 and rho_rest >= 0.9, (rho, rho_rest))
+    silent = [n for n, _ in lib.direct_effect("S", x, layer)["top"]]
+    check("direct_effect: on S, where the skill neurons are off, neither is in the top 20", not set(skill) & set(silent))
+
+    st = lib.step(x)
+    check("step: S and F agree before the skill layer", all(c > 1 - 1e-5 for c in st["cosine"][:layer]))
+    check("step: the first layer under 0.9 is the skill layer", st["first_below"] == layer and st["cosine"][layer] < 0.9, st["cosine"][layer - 1:layer + 2])
+    check("step: each model's first answer byte is decode's, with its probability", st["F"]["byte"] == SKILL_BYTE and st["S"]["byte"] == rows_s[0]["generated"].decode()
+          and abs(st["F"]["prob"] - rows_f[0]["gold_prob"][0]) < 1e-5)
+
+    s_root = M.state_root(lib.state("S"))
+    gain = lib.copy_effect(layer, skill, "dev")
+    check("copy_effect: F's skill neurons in S gain every item, from the set's name", gain["gained"] == len(items) and gain["lost"] == 0 and gain["before"] == [False] * len(items))
+    rng = np.random.default_rng(1)
+    rand = lib.copy_effect(layer, rng.choice(others, 4, replace=False).tolist(), items)
+    check("copy_effect: 4 random other neurons gain nothing", rand["gained"] == 0 and rand["after"] == rand["before"])
+    check("copy_effect: S's state stays S, the working model holds the working state again", M.state_root(lib.state("S")) == s_root
+          and M.state_root(M.state_of(lib._bare_model())) == M.state_root(lib._start_state()))
+
+    lib.reset()
+    log = root / "scratch" / "patch_reasons.jsonl"
+    raises("write_neuron: no reason, no write", ValueError, lambda: lib.write_neuron(layer, 5, gate_row="F", reason=""))
+    raises("write_neuron: a blank reason is no reason", ValueError, lambda: lib.write_neuron(layer, 5, gate_row="F", reason="  "))
+    check("write_neuron: a refused write leaves no row and no change", not log.exists() and M.state_root(lib._start_state()) == s_root)
+    column = torch.arange(H_SIZE, dtype=torch.float32)
+    row = lib.write_neuron(layer, 5, gate_row="F", up_row="F", down_col=column, reason="dry run: F reads coordinate 0 here")
+    work, f = lib._start_state(), lib.state("F")
+    name = f"model.layers.{layer}.mlp.{{}}.weight"
+    check("write_neuron: the rows read back as F's and the column as given", torch.equal(work[name.format("gate_proj")][5], f[name.format("gate_proj")][5])
+          and torch.equal(work[name.format("up_proj")][5], f[name.format("up_proj")][5]) and torch.equal(work[name.format("down_proj")][:, 5], column))
+    check("write_neuron: nothing else moved, and S's state is untouched", W.neurons_of(lib.state("S"), work) == {(layer, 5)} and M.state_root(lib.state("S")) == s_root)
+    check("write_neuron: the working model holds the write", torch.equal(lib.work_model().model.layers[layer].mlp.down_proj.weight[:, 5], column))
+    logged = [json.loads(line) for line in log.read_text().splitlines()]
+    check("write_neuron: one row with its reason", logged == [row] and row["slices"] == {"gate_row": "F", "up_row": "F", "down_col": "given"}
+          and set(row) == {"layer", "neuron", "slices", "reason", "time"})
+    raises("write_neuron: a slice of the wrong shape", ValueError, lambda: lib.write_neuron(layer, 5, down_col=torch.zeros(3), reason="x"))
+    lib.reset()
+
+    copied = lib._with_neurons(lib.state("S"), lib.state("F"), layer, torch.tensor(skill))
+    bit = {name: [bool(lib._decide(m, y)[1][0, -1]) for y in items] for name, m in (("S", lib.model("S")), ("copy", lib._use(copied)))}
+    agree = [y for y, a_, b_ in zip(items, bit["S"], bit["copy"]) if a_ == b_]
+    parted = [y for y, a_, b_ in zip(items, bit["S"], bit["copy"]) if a_ != b_]
+    check("the fake: the copy moves the forced boundary at C-1 on some items and not on others", len(agree) >= 3 and parted, (bit, x["id"] in {y["id"] for y in agree}))
+    moved = lib.realized_change(copied, agree)
+    still = lib.realized_change(lib.state("S"), items)
+    per = list(moved["per_layer"].values())
+    check("realized_change: an identity change moves nothing", still["total"] == 0.0 and still["kl_bits"] == 0.0 and all(v == 0.0 for v in still["per_layer"].values()))
+    check("realized_change: on one parse, zero before the skill layer and the change from it on", all(v == 0.0 for v in per[:layer]) and all(v > 1.0 for v in per[layer:])
+          and moved["kl_bits"] > 0.1, per)
+    check("realized_change: the total is the stacked norm, at least the largest layer", moved["total"] >= max(per) - 1e-9 and moved["items"] == len(agree))
+    early = lib.realized_change(copied, parted[:1])
+    check("realized_change: where the forced boundary moved, the change starts at layer 0, as `step` shows on F", list(early["per_layer"].values())[0] > 0.1
+          and lib.step(parted[0])["first_below"] < layer)
+
+    whole = lib.sparse_sample(1.0, 0)
+    check("sparse_sample: fraction 1.0 is F by hash", M.state_root(whole) == M.state_root(lib.state("F")))
+    held = lib._states["F"]
+    lib._states["F"] = {k: (v + 1.0 if lib.BODY.match(k) and k.endswith(lib.NEURON_ROW + (lib.NEURON_COL,)) else v) for k, v in lib.state("S").items()}
+    mlp = [k for k in lib.state("S") if lib.BODY.match(k) and k.endswith(lib.NEURON_ROW + (lib.NEURON_COL,))]
+    total = sum(lib.state("S")[k].numel() for k in mlp)
+    for frac in (0.1, 0.01):
+        sample = lib.sparse_sample(frac, 7)
+        drawn = sum(int((sample[k] != lib.state("S")[k]).sum()) for k in mlp)
+        check(f"sparse_sample: {frac} draws within 1% of fraction × all MLP entries", abs(drawn - frac * total) <= 0.01 * frac * total, (drawn, frac * total))
+        k0 = mlp[0]
+        moved_at = (sample[k0] != lib.state("S")[k0])
+        check(f"sparse_sample: {frac} scales Δ by 1/fraction, off the MLP nothing moves", torch.allclose((sample[k0] - lib.state("S")[k0])[moved_at], torch.full((int(moved_at.sum()),), 1 / frac), rtol=1e-4)
+              and all(torch.equal(sample[k], lib.state("S")[k]) for k in lib.state("S") if k not in mlp))
+    check("sparse_sample: a seed fixes the draw, another seed moves it", M.state_root(lib.sparse_sample(0.1, 7)) == M.state_root(lib.sparse_sample(0.1, 7)) != M.state_root(lib.sparse_sample(0.1, 8)))
+    lib._states["F"] = held
+    raises("sparse_sample: a fraction outside (0, 1]", ValueError, lambda: lib.sparse_sample(0.0, 0))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -1556,7 +1798,7 @@ def main():
              test_decode_stops, test_stop_controls, test_utf8, test_strict, test_cache, test_token_decode, test_decode_tf, test_decode_tf_known, test_forward_reads, test_totals, test_bootstrap, test_padding,
              test_grad_pass, test_losses, test_fit, test_carry, test_rank, test_env_reads]
     with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read,
-                test_cute_step]
+                test_cute_step, test_entry_fields, test_item_instruments]
     for fn in plain:
         before = COUNT["checks"]
         fn()

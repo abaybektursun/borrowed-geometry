@@ -36,7 +36,7 @@ API_ROUND_SLEEP_S = 60      # between rounds of call_with_retry, while the outag
 # SPEC 9.5. Version 1 ran the smoke and runs the known-answer run R1. Version 2 (v2.5) adds the circuit hypothesis, the
 # neuron map, the coherence line and the line on writing down the unexpected (reworded 2026-11-08, before any run used it);
 # the dry run compares it with the spec byte by byte. A new version gets a new name and its own hash.
-# The placeholder {notes and bank paths from earlier rounds} is a template key that goal_text() replaces; the editor never reads it.
+# The placeholders {notes and bank paths from earlier rounds} and {angle} are template keys that goal_text() replaces; the editor never reads them.
 GOAL_V1 = """You are a surgeon on a language model. Your goal: give model S a text-editing skill it lacks: following a literal instruction to edit the words or letters of a text.
 Score: mean percent correct on 12 tasks, on fresh words, with your patch at or under {cap} stored numbers. Fewer numbers break ties.
 Model F has the skill: it scores {C_F} on these tasks, and S scores {C_S}.
@@ -62,6 +62,7 @@ Model F has the skill: it scores {C_F} on these tasks, and S scores {C_S}.
 You start from patch P0 ({chain}, {C_P0}), already loaded. reset() returns to S. A patch applies to S alone.
 
 Working hypothesis: the skill is a circuit through neurons S already has, late in the body, made by retuning their input rows (gate and up) and output columns (down), not by new neurons. One neuron is 6,144 numbers. Your data folder holds a map of the neurons: which changed most, in which layers, what they fire on in S and in F, and what the last reader run concluded. Start by reading it, then test it.
+A suggested first angle, yours to drop after your first read: {angle}.
 Every tool is open. Read weights, run the model, take gradients, write values, fit, solve, search, chain them. Editing weights directly sets which weights change; a short fit on the support you chose makes the change cohere.
 Fresh words and 12 tasks mean that learning the answer format alone will not raise the score. Other skills are measured at the end and count too; guard_proxy shows a sample.
 Scoring dev once takes about {t_dev} s, and a 5M-token fit about {t_fit} s, so plan each measurement to teach you something.
@@ -78,6 +79,17 @@ Leave notes for the next editor: what worked, what fell short and why, what you 
 {budget line}
 """
 GOALS = {1: GOAL_V1, 2: GOAL_V2}
+# The suggested first angle of goal text v2, one per editor run (`bytegraft_editor --angle`). The loop puts the sentence in place of
+# {angle}, as it fills the other template keys.
+ANGLES = {
+    "interface": "work on the byte encoder, the boundary predictor and the decoder first",
+    "ends": "work on body layers 0 and 15 first",
+    "late": "work on the late body layers first",
+    "copy_then_fit": "copy F's most-changed neurons into S, then fit on that support",
+    "fit_then_prune": "fit on a small support, then prune it",
+    "reader": "start from the top plan in the last reader run's DIAGNOSIS.md",
+    "none": "none; choose your own after your first read",
+}
 GOAL_SHA256 = {v: hashlib.sha256(t.encode("utf-8")).hexdigest() for v, t in GOALS.items()}
 
 NO_ARGS = {"type": "object", "properties": {}, "required": [], "additionalProperties": False}
@@ -86,7 +98,9 @@ TOOLS = [
      "description": "Run one cell in your persistent Python kernel, on the GPU, with S, F and O on disk. Variables stay "
                     "between cells. The helper library is already imported: rank_delta, fit, gains, solve, contrast, disagree, "
                     "prune, meters, size, score_dev, capture, trace, score_many, ablate, gen_items, guard_proxy, grad_pass, "
-                    "load_patch, save_patch, top_contexts. help(bytegraft_lib) lists them. save_patch(patch, name) writes outbox/<name>/ for "
+                    "load_patch, save_patch, top_contexts, and per item and neuron acts, patch, ablate_effect, direct_effect, "
+                    "step, copy_effect, write_neuron (every change with a reason), realized_change, sparse_sample. "
+                    "help(bytegraft_lib) lists them. save_patch(patch, name) writes outbox/<name>/ for "
                     "check and commit. Output is cut at 10,000 characters. A cell has no fixed cap; one with no CPU or GPU "
                     "progress over three checks 5 minutes apart gets SIGINT, SIGKILL 30 s later, then a restart with variables "
                     "lost. Every cell is charged by wall clock. An unpadded backward() "
@@ -441,6 +455,8 @@ class Run:
                   "{C_P0}": str(g["C_P0"]), "{t_dev}": str(g["t_dev"]), "{t_fit}": str(g["t_fit"]),
                   "{notes and bank paths from earlier rounds}": "\n\n".join(parts),
                   "{budget line}": budget_line(self.meter, self.limits)}
+        if self.cfg["goal_version"] >= 2:
+            values["{angle}"] = ANGLES[self.cfg["angle"]]
         text = GOALS[self.cfg["goal_version"]]
         for key, value in values.items():
             if key not in text:

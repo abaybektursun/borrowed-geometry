@@ -67,7 +67,7 @@ DEV_SCORERS = ("decode", "tf")
 def add_args(ap) -> None:
     ap.add_argument("--dev-scorer", choices=DEV_SCORERS, default="decode",
                     help="v2.5: `dev` and search reads by decode_both, or by the teacher-forced scorer once the agreement check G-TWIN passed; check stays on decode")
-    ap.add_argument("--bit-at", choices=("same", "next"), default="same", help="the teacher-forced scorer's bit convention the agreement check chose")
+    ap.add_argument("--bit-at", choices=("same", "next"), default="next", help='the teacher-forced scorer\'s bit convention; `decode_tf` refuses "same" since 948262231')
     ap.add_argument("--out", required=True)
     ap.add_argument("--work", default="/work/job", help="off the job's S3 sync; check and guards sit here")
     ap.add_argument("--season", type=int, required=True)
@@ -136,6 +136,8 @@ class Job:
         self.units: dict = {}
         self.rows_check: dict = {}
         self.base = None           # S's reads, once saved
+        self.base_rows = None      # S's item rows on `dev` and `check`, for the break rates
+        self.top = None            # S's 100 largest entries, for the super-weight count
         self.env = self.environment()
         self.dev_scorer = Z.decode_both if a.dev_scorer == "decode" else (lambda m, t, it: Z.decode_tf(m, t, it, bit_at=a.bit_at))
 
@@ -319,6 +321,7 @@ class Job:
         done = self.existing(c.id)
         if done:
             self.base = self.base or base_of(done)
+            self.base_rows = self.base_rows or {k: load_rows(self.folder_of(c.id) / f"items_{k}.parquet") for k in ("dev", "check")}
             return done
         t0 = time.time()
         state = c.state if c.state is not None else M.apply(self.s, c.patch)
@@ -341,10 +344,14 @@ class Job:
         write_rows(rows_chk, folder / "items_check.parquet")
         self.rows_check[c.id] = rows_chk
         self.base = self.base or {"dev": dev, "check": chk}
+        self.base_rows = self.base_rows or {"dev": rows_dev, "check": rows_chk}
+        self.top = self.top or W.super_weights(self.s)
         guards = self.guards(state, folder) if self.a.guards == "all" or c.pick else {}
         strict = 100.0 * sum(r["strict_correct"] for r in rows_dev) / len(rows_dev) if "strict_correct" in rows_dev[0] else None
         row = self.entry_row(c, state, n, dev, chk, self.base, guards, root, time.time() - t0)
         row["strict_dev"] = strict
+        row.update(break_dev=W.break_rate(self.base_rows["dev"], rows_dev), break_check=W.break_rate(self.base_rows["check"], rows_chk),
+                   super_weights=W.super_weight_count(self.s, state, self.top))
         self.write_levels(c, state, folder, row, ids)
         W.add_entry(self.root, row)
         self.memo[root] = row
@@ -370,7 +377,9 @@ class Job:
         """Entry, tensor, layer and neuron levels, §6."""
         meters = lib.meters(c.patch if c.patch is not None else state)
         row["meters"] = {"kl_to_s_bits": meters["kl_to_s_bits"], "variance_ratio_max": max(abs(v - 1) for v in meters["variance_ratio"].values()),
-                         "off_language_max": max(abs(v - 1) for v in meters["off_language"].values())}
+                         "off_language_max": max(abs(v - 1) for v in meters["off_language"].values()),
+                         "kl_dev_bits": lib.local_kl(state, self.dev),
+                         "residual_change": lib.realized_change(state, [x for x in lib.probe_items() if x["gold"] is not None])}
         record = {k: v for k, v in c.record.items() if k not in ("rows", "data_ids")}
         (folder / "entry.json").write_text(json.dumps({"row": row, "meters": meters, "config": c.config, "seeds": {"job": self.a.seed},
                                                        "prompt_hash": None, "fit": record}, indent=1, sort_keys=True, default=str))

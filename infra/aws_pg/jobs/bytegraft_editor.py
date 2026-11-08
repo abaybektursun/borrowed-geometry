@@ -26,7 +26,7 @@ from pathlib import Path
 
 from infra.aws_pg.jobs import bytegraft_sandbox as sandbox
 from infra.pg.bytegraft_kernel import Refused, open_under
-from infra.pg.bytegraft_loop import EXIT_RESUMABLE, GOAL_SHA256
+from infra.pg.bytegraft_loop import ANGLES, EXIT_RESUMABLE, GOAL_SHA256
 
 REPO = Path(__file__).resolve().parents[3]
 BANK_FILES = {"dev": "dev.jsonl", "probe": "probe.jsonl", "guard_proxy": "guard_proxy.jsonl", "d_c": "d_c.jsonl",
@@ -40,9 +40,12 @@ CAPTURE_NAME = ".cell_output"
 
 
 def kernel_startup(config_path: str) -> str:
-    """Boot before the star import: `core` is bound at import time."""
+    """Boot before the star import: `core` is bound at import time. Then each library function the editor holds appends its
+    calls to tool_use.jsonl in scratch (adoptions A10)."""
     return ("import sys, infra.pg.bytegraft_lib as bytegraft_lib; sys.modules['bytegraft_lib'] = bytegraft_lib; "
-            f"bytegraft_lib.boot({config_path!r}); from infra.pg.bytegraft_lib import *")
+            f"bytegraft_lib.boot({config_path!r}); from infra.pg.bytegraft_lib import *; "
+            "from infra.pg.bytegraft_kernel import record_calls as _record_calls; "
+            "_record_calls(globals(), bytegraft_lib.__all__, bytegraft_lib.cfg['scratch'] + '/tool_use.jsonl')")
 
 
 def run_config(*, run: str, attempt: int, out, private, outbox, config_path, goal: dict, cap: int, s_key: str = "stage1_1b",
@@ -50,11 +53,15 @@ def run_config(*, run: str, attempt: int, out, private, outbox, config_path, goa
                kernel: dict, python: list, env, earlier_notes: str = "", bank_paths: str = "",
                notes_withheld: bool = False, eta: float = 1.0, ladder_best=None, resume_from=None, goal_version: int = 2,
                device: str = "cuda", threads: int = 2, float_drift: bool = False, gpu_sampler: bool = True,
-               key_name: str = "unrecorded", s_override=None) -> dict:
-    """Every number here is SPEC 9.3 and 9.4. The dry run overrides single fields to reach each path quickly."""
+               key_name: str = "unrecorded", s_override=None, scratch=None, angle: str = "none") -> dict:
+    """Every number here is SPEC 9.3 and 9.4. The dry run overrides single fields to reach each path quickly. `scratch` is the
+    kernel's scratch as the scorer sees it, where the tool-use record and patch_reasons.jsonl are; a run with no kernel has none.
+    `angle` names the suggested first angle of the goal text (`bytegraft_loop.ANGLES`)."""
+    if angle not in ANGLES:
+        raise ValueError(f"unknown angle {angle!r}")
     return {"run": run, "attempt": attempt, "out": str(out), "private": str(private), "outbox": str(outbox),
             "config": str(config_path), "repo": str(REPO), "python": python, "env": env, "core": core, "s_key": s_key,
-            "s_override": s_override,
+            "s_override": s_override, "scratch": None if scratch is None else str(scratch), "angle": angle,
             "device": device, "threads": threads, "backend": backend, "script": script, "model": MODEL, "effort": EFFORT,
             "max_tokens": 64000, "goal": goal, "goal_version": goal_version, "goal_sha256": GOAL_SHA256[goal_version], "cap": cap,
             "dev": dev, "start_patch": start_patch,
@@ -128,6 +135,8 @@ def main() -> None:
     ap.add_argument("--float-drift", action="store_true", help="G-IDENT stamped FLOAT-DRIFT")
     ap.add_argument("--goal-version", type=int, default=2, choices=(1, 2), help="SPEC 9.5 text; 1 for the control run R1")
     ap.add_argument("--s-override", default=None, help="S3 URI of a safetensors state that stands in for S: the control run R1's defective F")
+    ap.add_argument("--planted", default=None, help="S3 URI of the planted list beside --s-override (look2's out/planted.json), for R1's reason scores")
+    ap.add_argument("--angle", default="none", choices=tuple(ANGLES), help="the suggested first angle in the goal text, v2 only")
     ap.add_argument("--route", choices=sandbox.ROUTES, required=True, help="the sandbox mode J0c chose")
     ap.add_argument("--python-kernel", required=True)
     ap.add_argument("--python-scorer", required=True)
@@ -147,6 +156,8 @@ def main() -> None:
 
     if a.notes_withheld and a.notes:
         raise ValueError("--notes with --notes-withheld")
+    if bool(a.s_override) != bool(a.planted):
+        raise ValueError("--s-override and --planted go together: R1 scores the editor's reasons against the planted list")
 
     out, work = Path(a.out), Path(a.work)
     private = work / "private"
@@ -159,6 +170,7 @@ def main() -> None:
     if a.s_override:
         s3_get(a.s_override, inputs / "s_override.safetensors")
         override = str(inputs / "s_override.safetensors")
+        s3_get(a.planted, private / "planted.json")
     kernel_files(lib)
     start = start_patch(a, inputs)
     if a.mount_s3 and not a.notes_withheld:
@@ -207,7 +219,7 @@ def main() -> None:
                      dev=str(inputs / BANK_FILES["dev"]), start_patch=str(start), check=check, kernel=kernel, python=[a.python_scorer], env=scorer_env, earlier_notes=earlier, bank_paths=bank_note,
                      notes_withheld=a.notes_withheld, eta=a.eta, ladder_best=a.ladder_best,
                      resume_from=str(resume_from) if resume_from else None, goal_version=a.goal_version, s_override=override,
-                     float_drift=a.float_drift, key_name=a.key_name)
+                     float_drift=a.float_drift, key_name=a.key_name, scratch=scratch, angle=a.angle)
     for key, value in (("seconds", a.limit_seconds), ("turns", a.limit_turns), ("dollars", a.limit_dollars)):
         if value is not None:
             cfg["limits"][key] = value
@@ -224,18 +236,26 @@ def main() -> None:
     code = loop.wait()
     status = {0: "finished", EXIT_RESUMABLE: "resumable"}.get(code, "failed")
 
-    try:
-        fd = open_under(scratch, "fit_log.jsonl")
-    except Refused as e:
-        fit_log = f"not read: {e.code}"
-    else:
-        with os.fdopen(fd, "rb") as src, open(out / "fit_log.jsonl", "wb") as dst:
-            shutil.copyfileobj(src, dst)
-        fit_log = "fit_log.jsonl"
+    logs = {}
+    for file in ("fit_log.jsonl", "tool_use.jsonl", "patch_reasons.jsonl"):
+        try:
+            fd = open_under(scratch, file)
+        except Refused as e:
+            logs[file] = f"not read: {e.code}"
+        else:
+            with os.fdopen(fd, "rb") as src, open(out / file, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+            logs[file] = file
+    r1 = None
+    if a.planted:
+        from infra.pg import bytegraft_board as W
+        rows = W.read_jsonl(out / "patch_reasons.jsonl")
+        r1 = W.reason_scores(rows, json.loads((private / "planted.json").read_text())["neurons"])
     meter = json.loads((out / "meter.json").read_text())
     (out / "metrics.json").write_text(json.dumps({"status": status, "exit_code": code, "attempt": a.attempt, "meter": meter,
                                                   "goal_version": a.goal_version, "goal_sha256": GOAL_SHA256[a.goal_version],
-                                                  "fit_log": fit_log}, indent=1))
+                                                  "angle": a.angle, "fit_log": logs["fit_log.jsonl"], "logs": logs, "r1_reasons": r1},
+                                                 indent=1))
     sys.exit(code)
 
 

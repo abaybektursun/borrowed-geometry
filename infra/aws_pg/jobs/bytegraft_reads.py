@@ -73,6 +73,9 @@ def add_run(job, r: dict) -> dict:
     tools = sorted({*patch.op_tools()})
     fields = {"round": r.get("entry_round", job.round), "kernel_s": meter["seconds"], "tokens": meter.get("turns", 0), "dollars": meter.get("dollars", 0.0),
               "block": r.get("block"), "from_s": r.get("from_s", False), "hinted": r.get("hinted", False), "side": r.get("side")}
+    commits = [c for c in W.read_jsonl(folder / "manifest.jsonl") if c["kind"] == "commit"]
+    last = commits[-1] if commits else {}          # the commit that stands: its tool use and the reasons of its neurons
+    fields.update(wall_s=meter.get("wall_s"), tool_use=last.get("tool_use"), reasons=last.get("reasons"))
     script = folder / "run.json"
     if script.exists():         # a class N run: its recipe's hash decides its class
         meta = json.loads(script.read_text())

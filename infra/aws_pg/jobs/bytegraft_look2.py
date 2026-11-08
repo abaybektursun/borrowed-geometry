@@ -9,8 +9,8 @@
                 input (bytes-only argmax, blind to stops) counted, and the first three items of each state written to
                 out/twin_samples.jsonl (prompt tail, gold, both outputs, both parses from C-1); `decode` with 1, 2 and 4
                 processes; L8: O with F's body at α = 1 and 0.5 by `token_decode`; R1: F_def, F with the down columns of its
-                top-‖Δ(n)‖ neurons in layers 12 to 15 zeroed, and its score; the per-layer count of the top 300 neurons by
-                ‖Δ(n)‖. About 1 GPU-h.
+                top-‖Δ(n)‖ neurons in layers 12 to 15 zeroed, its score, and the planted list in out/planted.json; the
+                per-layer count of the top 300 neurons by ‖Δ(n)‖. About 1 GPU-h.
   --part fits   L4: dense F′ from S at 0.1M, 1M, 5M and 17M tokens, and one 4-shot arm at 5M; L5: 5M restricted to the body,
                 to decoder plus head, to the encoder; L6: masked fit on top-gradient neurons at 10⁴, 10⁵, 10⁶, 10⁷. About
                 6 GPU-h. --scorer decode or tf, by what the agreement check found.
@@ -141,6 +141,18 @@ def write_samples(path: pathlib.Path, state: str, rows_d: list, rows_t: list) ->
                                 "tf_gold_rank": t["gold_rank"], "decode_gold_rank": d["gold_rank"]}) + "\n")
 
 
+def defect(f: dict, neurons: list, pattern: str) -> dict:
+    """R1's recipient: F with the down-projection columns of `neurons` ((layer, neuron) pairs) set to zero. Untouched tensors are
+    F's own; a touched tensor is a copy. `pattern` is the tensor name with slots for layer and part."""
+    out = dict(f)
+    for layer, n in neurons:
+        name = pattern.format(layer, "down_proj")
+        if out[name] is f[name]:
+            out[name] = f[name].clone()
+        out[name][:, n] = 0
+    return out
+
+
 def part_twin(a, out: Out) -> None:
     lib, A, M, Z, I, items = boot(a)
     tok = lib.tokenizer()
@@ -236,12 +248,7 @@ def part_twin(a, out: Out) -> None:
         if not cand:
             r1[str(n_neurons)] = {"note": f"no neurons in layers {DEFECT_LAYERS} on this core (the dry run's fake has fewer layers)"}
             continue
-        f_def = dict(f)
-        for _, layer, n in cand:
-            name = A.BODY_NEURON.format(layer, "down_proj")
-            if f_def[name] is f[name]:
-                f_def[name] = f[name].clone()
-            f_def[name][:, n] = 0
+        f_def = defect(f, [(layer, n) for _, layer, n in cand], A.BODY_NEURON)
         m = lib._use(f_def)
         rows, tot = Z.score_set(m, tok, items, Z.decode)
         out.rows(f"R1_fdef_{n_neurons}", rows)
@@ -251,6 +258,8 @@ def part_twin(a, out: Out) -> None:
         if drop >= 5:
             from safetensors.torch import save_file
             save_file({k: v.contiguous() for k, v in f_def.items()}, str(out.path / "f_def.safetensors"))
+            (out.path / "planted.json").write_text(json.dumps({"neurons": [[layer, n] for _, layer, n in cand], "chosen": n_neurons,
+                                                               "zeroed": "down_proj columns", "layers": list(DEFECT_LAYERS)}))
             r1["chosen"] = n_neurons
             break
     if "chosen" not in r1:

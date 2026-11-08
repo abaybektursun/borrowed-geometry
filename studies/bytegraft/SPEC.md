@@ -875,6 +875,7 @@ Model F has the skill: it scores {C_F} on these tasks, and S scores {C_S}.
 You start from patch P0 ({chain}, {C_P0}), already loaded. reset() returns to S. A patch applies to S alone.
 
 Working hypothesis: the skill is a circuit through neurons S already has, late in the body, made by retuning their input rows (gate and up) and output columns (down), not by new neurons. One neuron is 6,144 numbers. Your data folder holds a map of the neurons: which changed most, in which layers, what they fire on in S and in F, and what the last reader run concluded. Start by reading it, then test it.
+A suggested first angle, yours to drop after your first read: {angle}.
 Every tool is open. Read weights, run the model, take gradients, write values, fit, solve, search, chain them. Editing weights directly sets which weights change; a short fit on the support you chose makes the change cohere.
 Fresh words and 12 tasks mean that learning the answer format alone will not raise the score. Other skills are measured at the end and count too; guard_proxy shows a sample.
 Scoring dev once takes about {t_dev} s, and a 5M-token fit about {t_fit} s, so plan each measurement to teach you something.

@@ -22,6 +22,20 @@ A helper that takes `patch=None` reads the working state. Models come from `stat
     sparse_patch(entries), save_patch(patch, name), load_patch(patch), tokenizer()
     grad_pass(batch, loss_fn, patch, names), gradient(items, patch, names)
 
+Per item and per neuron (MISSION.md working rule 7). "The deciding row" is the body row that predicts the first answer byte, on
+the parse `generate` uses (the predictor's boundaries up to C-2, the forced step's class at the last prompt byte C-1). A model
+argument is "S", "F", "O", or None for the working state.
+
+    acts(model, item, layer)        down-projection inputs [rows, I], the deciding row, whether rows are patches or bytes
+    patch(item, layer, neurons, donor="F", host="S")   the host's `decode` with the donor's activations at those neurons
+    ablate_effect(item, layer, neurons, model="S")     exact change of the gold first-byte probability, zeroed at the deciding row
+    direct_effect(model, item, layer)   activation times gradient of the gold first-byte logit, per neuron, in float32
+    step(item)                      cosine of S's and F's residual streams per layer at the deciding row; where they part
+    copy_effect(layer, neurons, items)  S with F's gate row, up row and down column of those neurons, scored by `decode`
+    write_neuron(layer, n, gate_row, up_row, down_col, reason)   writes slices into the working state, with a stated reason
+    realized_change(theta, items)   residual-stream change θ − S and KL(S ‖ θ) at the deciding rows
+    sparse_sample(fraction, seed, scale)   S plus a random fraction of Δ = F − S in the MLP tensors, scaled
+
 Gradients: grad_pass is the one path. It pads to a multiple of 64 in train(). In eval() the last S mod 16
 positions run a forward-only Triton step, so an unpadded backward() in eval() returns a partial gradient at
 the tail, with no error (SPEC 7, G-GRAD).
@@ -33,17 +47,20 @@ from __future__ import annotations
 import json
 import math
 import re
+import time
 from pathlib import Path
 
 import numpy as np
 import torch
 
 from infra.pg.bytegraft_kernel import load_core
+from infra.pg.bytegraft_neuronmap import down_inputs
 
 __all__ = ["reset", "load_patch", "save_patch", "state", "model", "work_model", "dev_items", "probe_items",
            "rank_delta", "fit", "gains", "solve", "contrast", "disagree", "prune", "meters", "size", "score_dev",
            "score_many", "capture", "trace", "ablate", "gen_items", "guard_proxy", "grad_pass", "gradient",
-           "sparse_patch", "tokenizer", "cfg", "core", "top_contexts"]
+           "sparse_patch", "tokenizer", "cfg", "core", "top_contexts", "acts", "patch", "ablate_effect", "direct_effect",
+           "step", "copy_effect", "write_neuron", "realized_change", "sparse_sample"]
 
 KEYS = {"S": "stage1_1b", "F": "final_1b", "O": "token_1b"}
 BODY = re.compile(r"^model\.layers\.(\d+)\.")
@@ -51,6 +68,9 @@ NEURON_ROW = ("mlp.gate_proj.weight", "mlp.up_proj.weight")      # row n belongs
 NEURON_COL = "mlp.down_proj.weight"                              # column n belongs to neuron n
 GAIN_MODULES = ("post_attention_layernorm", "post_feedforward_layernorm")
 MAX_BLOCKS = 4096                                                # atoms in one ddmin, past which they go in runs
+DOWN = "model.layers.{}.mlp.down_proj"
+SLICES = {"gate_row": "gate_proj", "up_row": "up_proj", "down_col": "down_proj"}
+PART_AT = 0.9                                                    # `step`: the cosine under which S and F have parted
 
 cfg: dict = {}
 core = None
@@ -681,3 +701,341 @@ def ablate(patch, groups=None, items=None) -> dict:
     cases = {"full": patch}
     cases.update({name: _take(patch, [a for a in all_atoms if a[0] not in set(g)]) for name, g in groups.items()})
     return score_many(cases, items)
+
+
+# --- per item and per neuron (MISSION.md working rule 7) ------------------------------------------------------------
+
+def _pick(name):
+    """The working model for None, else S, F or O on the GPU."""
+    return work_model() if name is None else model(name)
+
+
+def _forward(m, x: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    with torch.no_grad():
+        return m(x, boundary_mask=mask, use_cache=False).logits[0].float()
+
+
+def _decide(m, item) -> tuple:
+    """(ids [1, C], mask, logits [C, 520]) of the forward whose row C-1 predicts the first answer byte, on the parse `generate`
+    uses, as in `decode_tf`: the predictor's boundaries up to C-2, and at the last prompt byte the class that row C-2 prefers of
+    that byte's two (the forced step; a tie keeps no boundary). It runs first with a boundary at C-1, which `decode` had on
+    1,200 of 1,200 items (look2/1/twin), and again without one when row C-2 prefers none. Hooks the caller set hold the values
+    of the last forward."""
+    x = _ids(item)
+    C = x.shape[1]
+    if C < 2:
+        raise ValueError("the forced step reads row C-2, so the prompt needs at least one byte after BOS")
+    mask = core.score.predictor_mask(m, x).clone()
+    mask[0, C - 1] = True
+    logits = _forward(m, x, mask)
+    last = int(x[0, C - 1])
+    if not bool(logits[C - 2, last + core.score.BOUNDARY] > logits[C - 2, last]):
+        mask[0, C - 1] = False
+        logits = _forward(m, x, mask)
+    return x, mask, logits
+
+
+def _row(mask: torch.Tensor, C: int, rows: int) -> tuple:
+    """(row, "patch" or "byte"): the deciding row. Bolmo's body runs on patches, so it is the patch that ends at C-1 (Bolmo's
+    depool reads patch cumsum(z) − 1 at byte C-1); a fake whose body runs on bytes has row C-1. Any other row count raises."""
+    kinds = {int(mask[0].sum()): "patch", mask.shape[1]: "byte"}
+    if rows not in kinds:
+        raise ValueError(f"{rows} body rows against {int(mask[0].sum())} patches and {mask.shape[1]} bytes")
+    return (C - 1, "byte") if kinds[rows] == "byte" else (int(mask[0, :C].sum()) - 1, "patch")
+
+
+def _neurons(neurons) -> torch.Tensor:
+    cols = torch.as_tensor(sorted({int(n) for n in neurons}), dtype=torch.long)
+    if not len(cols):
+        raise ValueError("no neurons")
+    return cols
+
+
+def _gold_first(item: dict) -> int:
+    """The class id of the gold answer's first byte."""
+    if not item.get("gold"):
+        raise ValueError(f"{item['id']}: no gold answer")
+    return item["gold"].encode("utf-8")[0] + core.score.OFFSET
+
+
+def _first_byte(logits_row: torch.Tensor) -> dict:
+    """The first answer byte as `generate` picks it, the argmax over all 520 classes folded, with its folded probability."""
+    k = int(logits_row.argmax())
+    k = k - core.score.BOUNDARY if k >= core.score.BOUNDARY else k
+    text = bytes([k - core.score.OFFSET]).decode("utf-8", "replace") if k >= core.score.OFFSET else None
+    return {"id": k, "byte": text, "prob": float(_fold(logits_row)[k].exp())}
+
+
+def acts(model, item: dict, layer: int) -> dict:
+    """Activations at the down-projection input of one body layer on the forward that predicts the first answer byte:
+    {"acts": [rows, I] on CPU, "decides": the deciding row, "rows_are": "patch" or "byte"}."""
+    m = _pick(model)
+    held = []
+    got = down_inputs(m, lambda: held.append(_decide(m, item)), [layer])
+    x, mask, _ = held[0]
+    a = got[layer]
+    row, kind = _row(mask, x.shape[1], a.shape[0])
+    return {"acts": a.cpu(), "decides": row, "rows_are": kind}
+
+
+def patch(item: dict, layer: int, neurons, donor: str = "F", host: str = "S") -> dict:
+    """The host's `decode` of the item with the donor's activations at `neurons` (down-projection input columns of body `layer`)
+    in place of its own at every position. The donor's `decode` runs first and keeps its inputs to that down projection, one
+    tensor per call; the host's k-th call takes the donor's k-th. A call whose rows differ in number raises, since the two parses
+    then differ. Host calls past the donor's last run unchanged and are counted. Returns {"generated", "correct",
+    "gold_prob_before", "gold_prob_after", "calls_unpatched"}; gold_prob is per answer byte, as `decode` gives it."""
+    cols = _neurons(neurons)
+    d, h = _pick(donor), _pick(host)
+    tok = tokenizer()
+    kept = []
+    handle = d.get_submodule(DOWN.format(layer)).register_forward_pre_hook(
+        lambda _, args: kept.append(args[0][..., cols.to(args[0].device)].detach().clone()))
+    try:
+        core.score.decode(d, tok, item)
+    finally:
+        handle.remove()
+    before = core.score.decode(h, tok, item)
+    calls = {"n": 0, "unpatched": 0}
+
+    def put(_, args):
+        x, k = args[0], calls["n"]
+        calls["n"] += 1
+        if k >= len(kept):
+            calls["unpatched"] += 1
+            return None
+        if kept[k].shape[:-1] != x.shape[:-1]:
+            raise ValueError(f"call {k}: host rows {tuple(x.shape[:-1])} against donor rows {tuple(kept[k].shape[:-1])}; the parses differ")
+        x = x.clone()
+        x[..., cols.to(x.device)] = kept[k].to(x.dtype)
+        return (x,) + tuple(args[1:])
+
+    handle = h.get_submodule(DOWN.format(layer)).register_forward_pre_hook(put)
+    try:
+        after = core.score.decode(h, tok, item)
+    finally:
+        handle.remove()
+    return {"generated": after["generated"], "correct": after["correct"], "gold_prob_before": before["gold_prob"],
+            "gold_prob_after": after["gold_prob"], "calls_unpatched": calls["unpatched"]}
+
+
+def ablate_effect(item: dict, layer: int, neurons, model: str = "S") -> dict:
+    """The exact change in the gold first-byte probability (folded) when the down-projection inputs of `neurons` in body `layer`
+    are zeroed at the deciding row only, with the parse held fixed. Returns {"change": after − before, "before", "after"}."""
+    m = _pick(model)
+    cols = _neurons(neurons)
+    x, mask, logits = _decide(m, item)
+    C, gold = x.shape[1], _gold_first(item)
+
+    def zero(_, args):
+        a = args[0].clone()
+        row, _ = _row(mask, C, a.shape[1])
+        a[0, row, cols.to(a.device)] = 0
+        return (a,) + tuple(args[1:])
+
+    handle = m.get_submodule(DOWN.format(layer)).register_forward_pre_hook(zero)
+    try:
+        after = _forward(m, x, mask)
+    finally:
+        handle.remove()
+    p0, p1 = float(_fold(logits[C - 1])[gold].exp()), float(_fold(after[C - 1])[gold].exp())
+    return {"change": p1 - p0, "before": p0, "after": p1}
+
+
+def direct_effect(model, item: dict, layer: int) -> dict:
+    """Per neuron of body `layer`: its activation at the deciding row times the gradient of the gold first-byte logit (folded:
+    the log-sum-exp of the byte's two classes) with respect to its down-projection input. One backward pass on the one item, in
+    float32 with autocast off: a first-order read of this kind ranked 284 ablations at Spearman 0.960 in fp32 and 0.100 in
+    bf16 (adoptions A18). The ids are padded to a multiple of 64 and the model runs in train(), as `grad_pass` does, so the
+    decoder's last positions keep their gradient. Returns {"effect": [I] on CPU, "top": the 20 largest by size as
+    (neuron, value), "dtype": the dtype it ran in}."""
+    m = _pick(model)
+    if any(p.dtype != torch.float32 for p in m.parameters()):
+        raise ValueError("direct_effect runs in float32 and this model holds another dtype")
+    x, mask, _ = _decide(m, item)
+    C, gold = x.shape[1], _gold_first(item)
+    total = core.fit.next_multiple(C + 1)
+    ids = torch.zeros((1, total), dtype=torch.long, device=x.device)
+    ids[0, :C] = x[0]
+    full = torch.zeros((1, total), dtype=torch.bool, device=x.device)
+    full[0, :C] = mask[0]
+    held = {}
+
+    def keep(_, args):
+        held["a"] = args[0].detach().requires_grad_(True)
+        return (held["a"],) + tuple(args[1:])
+
+    was, flags = m.training, {n: p.requires_grad for n, p in m.named_parameters()}
+    for p in m.parameters():
+        p.requires_grad_(False)
+    handle = m.get_submodule(DOWN.format(layer)).register_forward_pre_hook(keep)
+    try:
+        m.train()
+        with torch.autocast(device_type=x.device.type, enabled=False):
+            logits = m(ids, boundary_mask=full, use_cache=False).logits[0]
+            torch.logsumexp(logits[C - 1, [gold, gold + core.score.BOUNDARY]], dim=0).backward()
+    finally:
+        handle.remove()
+        m.train(was)
+        for n, p in m.named_parameters():
+            p.requires_grad_(flags[n])
+    a = held["a"]
+    row, _ = _row(full, C, a.shape[1])
+    effect = (a[0, row] * a.grad[0, row]).detach().float().cpu()
+    top = torch.topk(effect.abs(), min(20, effect.numel())).indices.tolist()
+    return {"effect": effect, "top": [(int(n), float(effect[n])) for n in top], "dtype": str(a.dtype)}
+
+
+def _residuals(m, item: dict, names: list) -> tuple:
+    """([the output of each named body layer at the deciding row], logits at row C-1), on the model's own parse."""
+    h: dict = {}
+    handles = [m.get_submodule(name).register_forward_hook(
+        lambda _, __, out, name=name: h.__setitem__(name, (out[0] if isinstance(out, tuple) else out)[0].detach().float()))
+        for name in names]
+    try:
+        x, mask, logits = _decide(m, item)
+    finally:
+        for handle in handles:
+            handle.remove()
+    row, _ = _row(mask, x.shape[1], h[names[0]].shape[0])
+    return [h[name][row] for name in names], logits[x.shape[1] - 1]
+
+
+def step(item: dict) -> dict:
+    """Where S's and F's forwards part on one item: per body layer, the cosine between S's and F's residual streams (the layer's
+    output) at the deciding row, each model on its own parse; the first layer where it falls below 0.9 (None if none does); and
+    each model's first answer byte with its probability. One forward each, two when row C-2 prefers no boundary at C-1."""
+    names = _layers()
+    (h_s, row_s), (h_f, row_f) = _residuals(model("S"), item, names), _residuals(model("F"), item, names)
+    cosine = [float(torch.nn.functional.cosine_similarity(a, b, dim=0)) for a, b in zip(h_s, h_f)]
+    return {"cosine": cosine, "first_below": next((i for i, c in enumerate(cosine) if c < PART_AT), None),
+            "S": _first_byte(row_s), "F": _first_byte(row_f)}
+
+
+def _with_neurons(base: dict, donor: dict, layer: int, cols: torch.Tensor) -> dict:
+    """`base` with the donor's gate row, up row and down column of `cols` in body `layer`. `base`'s tensors stay as they were."""
+    out = dict(base)
+    for part in ("gate_proj", "up_proj", "down_proj"):
+        name = f"model.layers.{layer}.mlp.{part}.weight"
+        t = base[name].clone()
+        if part == "down_proj":
+            t[:, cols] = donor[name][:, cols].to(t.dtype)
+        else:
+            t[cols] = donor[name][cols].to(t.dtype)
+        out[name] = t
+    return out
+
+
+def copy_effect(layer: int, neurons, items) -> dict:
+    """S with F's gate row, up row and down column of `neurons` in body `layer`, scored by `decode` on `items` (a list, or the
+    name of an item set in the config, whose items without a gold are left out), against S. The copy goes on the one working
+    model, which goes back to the working state after; S's state is not touched. Returns {"before", "after": correct per item,
+    "gained", "lost"}."""
+    if isinstance(items, str):
+        items = [x for x in _set(items) if x["gold"] is not None]
+    if not items:
+        raise ValueError("no items")
+    copied = _with_neurons(state("S"), state("F"), layer, _neurons(neurons))
+    tok = tokenizer()
+    before = [bool(core.score.decode(model("S"), tok, x)["correct"]) for x in items]
+    after = [bool(core.score.decode(_use(copied), tok, x)["correct"]) for x in items]
+    _use(None)
+    return {"before": before, "after": after, "gained": sum(a and not b for a, b in zip(after, before)),
+            "lost": sum(b and not a for a, b in zip(after, before))}
+
+
+def write_neuron(layer: int, n: int, gate_row=None, up_row=None, down_col=None, reason: str = "") -> dict:
+    """Sets slices of neuron n of body `layer` in the working state. Each given slice is a tensor or "F" for F's own. Appends
+    {"layer", "neuron", "slices", "reason", "time"} to patch_reasons.jsonl in scratch; the record keeps those rows for the neurons
+    of each commit. A change without a reason raises and nothing is written. Returns the row."""
+    global _work, _loaded
+    if not str(reason).strip():
+        raise ValueError("write_neuron needs a reason: a change without one is not written")
+    given = {k: v for k, v in (("gate_row", gate_row), ("up_row", up_row), ("down_col", down_col)) if v is not None}
+    if not given:
+        raise ValueError("no slice given")
+    work = dict(_start_state())
+    new = {}
+    for key, value in given.items():
+        name = f"model.layers.{int(layer)}.mlp.{SLICES[key]}.weight"
+        t = work[name].clone()
+        if isinstance(value, str):
+            if value != "F":
+                raise ValueError(f'{key}: a tensor or "F", not {value!r}')
+            value = state("F")[name][:, n] if key == "down_col" else state("F")[name][n]
+        part = t[:, n] if key == "down_col" else t[n]
+        value = torch.as_tensor(value, dtype=t.dtype)
+        if value.shape != part.shape:
+            raise ValueError(f"{key}: shape {tuple(value.shape)}, the slice is {tuple(part.shape)}")
+        part.copy_(value)
+        new[name] = t
+    work.update(new)
+    _work, _loaded = work, None
+    row = {"layer": int(layer), "neuron": int(n), "slices": {k: ("F" if isinstance(given[k], str) else "given") for k in given},
+           "reason": str(reason), "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    with open(Path(cfg["scratch"]) / "patch_reasons.jsonl", "a") as f:
+        f.write(json.dumps(row) + "\n")
+    return row
+
+
+def realized_change(theta, items: list) -> dict:
+    """What a change does to the forward rather than to the weights (adoptions A19): over `items`, the mean L2 norm of the
+    residual-stream change θ − S at the deciding row, per body layer and over all layers at once (the norm of the stacked
+    per-layer changes), and the mean KL(S ‖ θ) in bits of the 520-class distribution at row C-1. Each model reads on its own
+    parse. `theta` is a state or a patch."""
+    if not items:
+        raise ValueError("no items")
+    names = _layers()
+    per, total, kl = torch.zeros(len(names), dtype=torch.float64), 0.0, 0.0
+    for item in items:
+        h_s, row_s = _residuals(model("S"), item, names)
+        h_t, row_t = _residuals(_use(theta), item, names)
+        d = torch.stack([b - a for a, b in zip(h_s, h_t)]).double()
+        per += d.norm(dim=1)
+        total += float(d.norm())
+        lp_s, lp_t = torch.log_softmax(row_s, dim=-1), torch.log_softmax(row_t, dim=-1)
+        kl += float((lp_s.exp() * (lp_s - lp_t)).sum()) / math.log(2)
+    n = len(items)
+    return {"per_layer": {name: float(v) / n for name, v in zip(names, per)}, "total": total / n, "kl_bits": kl / n, "items": n}
+
+
+def local_kl(theta, items: list) -> float:
+    """KL(S ‖ θ) in bits per position over the prompt positions of `items` (the results table's local off-target change,
+    adoptions A8): one forward per model per prompt, each on its own parse, no generation. `theta` is a state or a patch."""
+    if not items:
+        raise ValueError("no items")
+    total, n = 0.0, 0
+    for item in items:
+        lp_s = torch.log_softmax(_logits(model("S"), item), dim=-1)
+        lp_t = torch.log_softmax(_logits(_use(theta), item), dim=-1)
+        total += float((lp_s.exp() * (lp_s - lp_t)).sum())
+        n += lp_s.shape[0]
+    return total / n / math.log(2)
+
+
+def sparse_sample(fraction: float, seed: int, scale=None) -> dict:
+    """S plus a uniformly random `fraction` of the entries of Δ = F − S in the body's MLP tensors (gate, up, down), each times
+    `scale` (default 1/fraction), as a state (adoptions A17). round(fraction × all MLP entries) entries are drawn, spread over
+    the tensors by size (largest remainder, ties by the seeded draw) and without replacement inside each tensor. At scale 1 a
+    drawn entry takes F's value exactly."""
+    if not 0 < fraction <= 1:
+        raise ValueError(f"fraction {fraction} outside (0, 1]")
+    scale = 1.0 / fraction if scale is None else float(scale)
+    s, f = state("S"), state("F")
+    names = [k for k in sorted(s) if BODY.match(k) and k.endswith(NEURON_ROW + (NEURON_COL,))]
+    if not names:
+        raise ValueError("no MLP tensors in the body")
+    sizes = np.array([s[k].numel() for k in names], dtype=np.float64)
+    gen = torch.Generator().manual_seed(seed)
+    want = fraction * sizes
+    counts = np.floor(want).astype(np.int64)
+    left = int(round(fraction * sizes.sum())) - int(counts.sum())
+    order = np.lexsort((torch.rand(len(names), generator=gen).numpy(), -(want - counts)))
+    counts[order[:left]] += 1
+    out = dict(s)
+    for name, k in zip(names, counts):
+        flat_s, flat_f = s[name].reshape(-1).float(), f[name].reshape(-1).float()
+        idx = torch.randperm(flat_s.numel(), generator=gen)[:int(k)]
+        t = flat_s.clone()
+        t[idx] = flat_f[idx] if scale == 1 else (flat_s[idx].double() + scale * (flat_f[idx].double() - flat_s[idx].double())).float()
+        out[name] = t.view(s[name].shape)
+    return out

@@ -254,20 +254,22 @@ def rates(job) -> dict:
 
 def layer_map(job) -> dict:
     """v2.5 item 9 (H2): body layers from F into S, single and last k, on `dev` by the job's dev scorer, no `check`, nothing saved
-    as an entry. Written to the results-table root for the editor's data folder."""
+    as an entry. Written to the results-table root for the editor's data folder, with the state hash of each read."""
     done = job.root / "layer_map.json"
     if done.exists():
         return json.loads(done.read_text())
     n = A.layer_count(job.shapes)
     s_dev = job.base["dev"]["C"]
-    out = {"n_layers": n, "S_dev": s_dev, "single": {}, "last_k": {}}
+    out = {"n_layers": n, "S_dev": s_dev, "single": {}, "last_k": {}, "roots": {}}
     folder = job.out / "layer_map"
     for i in range(n):
-        _, tot = job.read(job.dev, A.compose_layers(job.s, job.f, [i]), f"single_{i}", folder, job.dev_scorer)
-        out["single"][str(i)] = tot["C"] - s_dev
+        state = A.compose_layers(job.s, job.f, [i])
+        _, tot = job.read(job.dev, state, f"single_{i}", folder, job.dev_scorer)
+        out["single"][str(i)], out["roots"][f"single_{i}"] = tot["C"] - s_dev, M.state_root(state)
     for k in range(1, n + 1):
-        _, tot = job.read(job.dev, A.compose_layers(job.s, job.f, range(n - k, n)), f"last_{k}", folder, job.dev_scorer)
-        out["last_k"][str(k)] = tot["C"] - s_dev
+        state = A.compose_layers(job.s, job.f, range(n - k, n))
+        _, tot = job.read(job.dev, state, f"last_{k}", folder, job.dev_scorer)
+        out["last_k"][str(k)], out["roots"][f"last_{k}"] = tot["C"] - s_dev, M.state_root(state)
     done.write_text(json.dumps(out, indent=1))
     return out
 

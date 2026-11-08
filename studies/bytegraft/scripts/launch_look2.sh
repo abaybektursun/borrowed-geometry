@@ -9,7 +9,7 @@
 set -u
 : "${BG_LOG:?set BG_LOG to a log file path}"
 cd "$(git rev-parse --show-toplevel)"
-ATTEMPT=$1; PART=$2; SCORER=${3:-decode}; BIT=${4:-same}
+ATTEMPT=$1; PART=$2; SCORER=${3:-decode}; BIT=${4:-next}
 B=s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/
 W=models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer
 ARGS=" --out /work/out --part $PART --bank-s3 $B --scorer $SCORER --bit-at $BIT"

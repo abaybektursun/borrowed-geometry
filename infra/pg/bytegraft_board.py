@@ -16,6 +16,7 @@ Fail loud: no try/except, no fallback.
 """
 from __future__ import annotations
 
+import collections
 import itertools
 import json
 import math
@@ -113,6 +114,90 @@ def add_entry(root, entry: dict) -> str:
     verdict = class_of(entry, by_class, root)
     append_jsonl(pathlib.Path(root) / "board.jsonl", entry)
     return verdict
+
+
+# ------------------------------------------------------------------------------------------------ entry fields (adoptions A8, A10, A11, A15)
+NEURON_TENSOR = re.compile(r"^model\.layers\.(\d+)\.mlp\.(gate_proj|up_proj|down_proj)\.weight$")
+BODY_TENSOR = re.compile(r"^model\.layers\.\d+\.")
+NAMED_BY = ("top_contexts", "copy_effect", "patch")       # tools that name neurons; `acts` reads a whole layer
+SUPER_K = 100
+
+
+def break_rate(rows_s: list, rows_t: list):
+    """The share of items correct under S and wrong under θ, matched by id. None for no items. Unmatched ids raise."""
+    by = {r["id"]: bool(r["correct"]) for r in rows_t}
+    if {r["id"] for r in rows_s} != set(by):
+        raise BoardError("the two item sets differ")
+    return sum(bool(r["correct"]) and not by[r["id"]] for r in rows_s) / len(rows_s) if rows_s else None
+
+
+def neurons_of(s_state: dict, p_state: dict) -> set:
+    """(layer, neuron) of every body neuron whose gate row, up row or down column changed, after the cast."""
+    out = set()
+    for k in s_state:
+        m = NEURON_TENSOR.match(k)
+        if m is None:
+            continue
+        moved = s_state[k].to(torch.float32) != p_state[k].to(torch.float32)
+        axis = 0 if m.group(2) == "down_proj" else 1
+        out |= {(int(m.group(1)), int(i)) for i in moved.any(axis).nonzero().view(-1).tolist()}
+    return out
+
+
+def super_weights(s_state: dict, k: int = SUPER_K) -> list:
+    """(tensor, flat index) of S's k largest-magnitude entries over all body tensors."""
+    rows = []
+    for name in sorted(s_state):
+        if BODY_TENSOR.match(name):
+            flat = s_state[name].to(torch.float32).reshape(-1).abs()
+            top = torch.topk(flat, min(k, flat.numel()))
+            rows += [(float(v), name, int(i)) for v, i in zip(top.values.tolist(), top.indices.tolist())]
+    rows.sort(key=lambda r: (-r[0], r[1], r[2]))
+    return [(name, i) for _, name, i in rows[:k]]
+
+
+def super_weight_count(s_state: dict, p_state: dict, top: list) -> int:
+    """How many of `top` (from `super_weights`) θ changed, after the cast."""
+    return sum(bool(s_state[name].to(torch.float32).reshape(-1)[i] != p_state[name].to(torch.float32).reshape(-1)[i]) for name, i in top)
+
+
+def reasons_for(rows: list, neurons: set) -> list:
+    """The rows of patch_reasons.jsonl whose (layer, neuron) is in `neurons`."""
+    return [r for r in rows if (r["layer"], r["neuron"]) in neurons]
+
+
+def tool_use(rows: list, neurons: set) -> dict:
+    """Counts per function in the tool-use record, and the share of `neurons` (the committed support's) that a call to
+    `top_contexts`, `copy_effect` or `patch` named before the commit, or whose layer an `acts` call read. Shares are None for a
+    support with no body neuron."""
+    counts = dict(sorted(collections.Counter(r["fn"] for r in rows).items()))
+    named: dict = {fn: set() for fn in NAMED_BY}
+    layers_read = set()
+    for r in rows:
+        a = r["args_summary"]
+        if r["fn"] in NAMED_BY and isinstance(a.get("layer"), int):
+            listed = a.get("neurons", a.get("neuron"))
+            listed = listed if isinstance(listed, list) else [listed]
+            named[r["fn"]] |= {(a["layer"], n) for n in listed if isinstance(n, int)}
+        elif r["fn"] == "acts" and isinstance(a.get("layer"), int):
+            layers_read.add(a["layer"])
+    seen = {**named, "acts": {x for x in neurons if x[0] in layers_read}}
+    seen["any"] = set().union(*seen.values())
+
+    def share(found: set):
+        return len(neurons & found) / len(neurons) if neurons else None
+    return {"counts": counts, "support_neurons": len(neurons), "read_share": {k: share(v) for k, v in seen.items()}}
+
+
+def reason_scores(rows: list, planted: list) -> dict:
+    """The known-answer run R1 (adoptions A11): precision and recall of the neurons named in patch_reasons.jsonl against the
+    planted (layer, neuron) list. Precision is None when no neuron is named."""
+    named, want = {(r["layer"], r["neuron"]) for r in rows}, {tuple(x) for x in planted}
+    if not want:
+        raise BoardError("an empty planted list")
+    both = named & want
+    return {"named": len(named), "planted": len(want), "both": len(both), "precision": len(both) / len(named) if named else None,
+            "recall": len(both) / len(want)}
 
 
 # ------------------------------------------------------------------------------------------------ carry

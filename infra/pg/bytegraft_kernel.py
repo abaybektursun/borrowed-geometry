@@ -123,6 +123,56 @@ def load_core(name: str):
                            free_gpu_gb=lambda: torch.cuda.mem_get_info()[0] / 2**30, free_gpu=torch.cuda.empty_cache)
 
 
+# --- the tool-use record (adoptions A10) --------------------------------------------------------------------
+
+def summary(value):
+    """A call argument as the record keeps it: numbers, short strings and lists of numbers as they are (layer and neuron
+    lists), an item as its id, a list of items as its length, a tensor or array of floats as its type and shape only."""
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    if isinstance(value, str):
+        return value[:200]
+    if isinstance(value, dict):
+        return {"id": value["id"]} if "id" in value else f"dict of {len(value)}"
+    shape = getattr(value, "shape", None)
+    if shape is not None:
+        if len(shape) <= 1 and str(getattr(value, "dtype", "")).replace("torch.", "").startswith(("int", "uint")):
+            return [int(v) for v in value.tolist()]
+        return f"{type(value).__name__} {list(shape)}"
+    if isinstance(value, (list, tuple, range, set)):
+        rows = list(value)
+        if all(isinstance(v, (bool, int, float)) for v in rows):
+            return rows
+        if all(isinstance(v, dict) and "id" in v for v in rows):
+            return f"{len(rows)} items"
+        return f"{type(value).__name__} of {len(rows)}"
+    return type(value).__name__
+
+
+def record_calls(namespace: dict, names, path: str) -> None:
+    """Replaces each named function in `namespace` (the editor's) with one that appends {"fn", "args_summary", "time"} to `path`
+    and then runs it. A call the library makes inside itself goes through the module, so it is not counted."""
+    import functools
+    import inspect
+
+    def wrap(name, fn):
+        sig = inspect.signature(fn)
+
+        @functools.wraps(fn)
+        def call(*args, **kwargs):
+            bound = sig.bind(*args, **kwargs)
+            row = {"fn": name, "args_summary": {k: summary(v) for k, v in bound.arguments.items()},
+                   "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+            with open(path, "a") as f:
+                f.write(json.dumps(row) + "\n")
+            return fn(*args, **kwargs)
+        return call
+
+    for name in names:
+        if inspect.isfunction(namespace.get(name)):
+            namespace[name] = wrap(name, namespace[name])
+
+
 # --- worker -----------------------------------------------------------------------------------------------
 
 def exec_cell(code: str, ns: dict) -> None:

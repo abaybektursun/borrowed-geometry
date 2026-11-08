@@ -36,6 +36,7 @@ from infra.pg.bytegraft_kernel import Refused, load_core, open_under
 
 MIN_GPU_GB = 10            # SPEC 9.1
 MAX_JSON_BYTES = 1 << 20
+MAX_LOG_BYTES = 256 << 20  # tool_use.jsonl and patch_reasons.jsonl in the kernel's scratch; a row is about 150 bytes
 META_FILE = "patch_meta.json"
 TOOL_LABELS = {"LLM-written", "LLM-selected", "closed-form", "gradient", "structure"}
 TASK_ROUND = 5             # per-task totals are rounded to 5 points, SPEC 5.4
@@ -238,6 +239,8 @@ class Scorer:
         self.s_state = s
         self.check_items = self._load_check()     # in this process's memory and nowhere else on the instance
         self.staged = 0
+        self.base_rows: dict = {}                 # S's item rows on `dev` and `check`, read once, for the break rates
+        self.top = None                           # S's largest entries, for the super-weight count
 
     def _load_check(self) -> list:
         """The item-set build job's prepared `check` file, which goes once read. No seed reaches this instance, so it has no way to
@@ -290,11 +293,54 @@ class Scorer:
         if free < MIN_GPU_GB:
             raise Refused("free_gpu_memory", f"{free:.1f} GB free, {MIN_GPU_GB} needed; free memory in the kernel")
 
+    def base(self, name: str) -> list:
+        """S's rows on `dev` or `check`, read once by `decode` and kept under out/S_<name>/. Not charged to the editor."""
+        if name not in self.base_rows:
+            items = self.check_items if name == "check" else self.core.items.load_set(self.cfg["dev"])
+            self.base_rows[name], _ = score_state(self.core, self.cfg, self.s_state, items)
+            write_rows(self.base_rows[name], self.out / f"S_{name}" / "items.parquet")
+        return self.base_rows[name]
+
+    def scratch_rows(self, file: str) -> list:
+        """Rows of a JSON-lines file the kernel wrote in scratch (tool_use.jsonl, patch_reasons.jsonl), read under the path rule.
+        No file means no call has written one yet; a row that does not parse refuses the commit."""
+        try:
+            fd = open_under(self.cfg["scratch"], file)
+        except Refused as e:
+            if e.code != "missing":
+                raise
+            return []
+        with os.fdopen(fd, "rb") as f:
+            raw = f.read(MAX_LOG_BYTES + 1)
+        if len(raw) > MAX_LOG_BYTES:
+            raise Refused("too_large", f"{file} is over {MAX_LOG_BYTES:,} bytes")
+        try:
+            return [json.loads(x) for x in raw.decode("utf-8").splitlines() if x.strip()]
+        except (UnicodeDecodeError, json.JSONDecodeError) as e:
+            raise Refused("bad_json", f"{file} does not parse") from e
+
+    def entry_fields(self, patch, dev_rows: list) -> dict:
+        """The commit's fields of adoptions A8, A10, A14, A15 and the reasons of its neurons: the break rate on `dev`, the
+        super-weight count, the tool-use counts and read shares (an editor run only), and the rows of patch_reasons.jsonl for
+        the support's neurons."""
+        from infra.pg import bytegraft_board as W
+        state = self.core.models.apply(self.s_state, patch)
+        if self.top is None:
+            self.top = W.super_weights(self.s_state)
+        neurons = W.neurons_of(self.s_state, state)
+        out = {"break_dev": W.break_rate(self.base("dev"), dev_rows), "super_weights": W.super_weight_count(self.s_state, state, self.top),
+               "wall_s": self.wall_base + time.monotonic() - self.t0}
+        if self.cfg.get("scratch"):
+            out["tool_use"] = W.tool_use(self.scratch_rows("tool_use.jsonl"), neurons)
+            out["reasons"] = W.reasons_for(self.scratch_rows("patch_reasons.jsonl"), neurons)
+        return out
+
     def op_check(self, req: dict) -> dict:
         if self.meter["checks"] >= self.limits["checks"]:
             raise Refused("check_limit", f"{self.limits['checks']} calls per run")
         _, patch = self.stage(req["patch"])
         self.gpu_room()
+        base = self.base("check")
         self.meter["checks"] += 1                 # charged first: a lost read stays counted
         self.save_meter()
         n = self.meter["checks"]
@@ -304,9 +350,11 @@ class Scorer:
         write_rows(rows, self.out / "check" / str(n) / "items.parquet")
         shown = ladder(totals["C"], self.meter["ladder"], self.cfg["eta"])
         self.meter["ladder"] = shown
-        self.write(f"check/{n}/totals.json", json.dumps({"totals": totals, "shown": shown,
+        from infra.pg.bytegraft_board import break_rate
+        broken = break_rate(base, rows)           # recorded, not shown: the editor reads rounded totals only
+        self.write(f"check/{n}/totals.json", json.dumps({"totals": totals, "shown": shown, "break_rate": broken,
                                                          "state_root": self.core.models.state_root(state)}))
-        self.append("manifest.jsonl", {"kind": "check", "n": n, "patch": req["patch"]})
+        self.append("manifest.jsonl", {"kind": "check", "n": n, "patch": req["patch"], "break_rate": broken})
         return self.reply(totals={"C": shown, "tasks": rounded_tasks(totals["tasks"])}, checks_left=self.limits["checks"] - n,
                           seconds=time.monotonic() - t0)
 
@@ -324,6 +372,7 @@ class Scorer:
         return json.loads(result.read_text())
 
     def op_commit(self, req: dict) -> dict:
+        self.base("dev")                          # S's own read, once, before the clock starts
         t0 = time.monotonic()
         staged, patch = self.stage(req["patch"])
         self.gpu_room()
@@ -342,11 +391,19 @@ class Scorer:
         items = self.private / f"replay_commit_{n}.parquet"
         shutil.move(items, dest / "items.parquet")
         seconds = time.monotonic() - t0
+        import pandas as pd
+        try:
+            fields = self.entry_fields(patch, pd.read_parquet(dest / "items.parquet").to_dict("records"))
+        except Refused:
+            self.meter["seconds"] += seconds
+            self.save_meter()
+            shutil.rmtree(dest)
+            raise
         self.meter["commits"] = n
         self.meter["seconds"] += seconds
         row = {"kind": "commit", "n": n, "patch": req["patch"], "state_root": res["state_root"], "N": res["N"],
                "dev": res["dev"], "forecast": req["forecast"], "evidence": req["evidence"], "seconds": seconds,
-               "seconds_cum": self.meter["seconds"], "dollars_cum": self.meter["dollars"]}
+               "seconds_cum": self.meter["seconds"], "dollars_cum": self.meter["dollars"], **fields}
         self.append("manifest.jsonl", row)
         self.append("commits.jsonl", {"event": "result", **row})
         return self.reply(commit=n, N=res["N"], dev=res["dev"], state_root=res["state_root"], seconds=seconds)
