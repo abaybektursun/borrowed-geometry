@@ -289,3 +289,8 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   failing input fails; 63 cap hits; mean 3,346.1 tokens; modes answer_line 225 / boxed 159 / none 116; screen not fired (3 cap hits on
   problems 0-19); engine equal to S3's. Format only. Open: B1-02 `rndT_k0.3` (started 01:52Z), `rndT_k0.1`, `comp_k0.1`, `topF_k1`; B2-02
   `rndT_k1_d2` (211/500 at 01:54Z).
+- 2026-11-08 03:16Z. `s4armsB2-02` ended: 6 of 6 steps, STATUS `exit=0` at 03:11:45Z, 11.208 GPU-h launch to STATUS. `rndT_k1_d2`
+  banked (done 03:11:37Z, 131.7 min against 208.0): 355 tensors equal R1 stage 6 (5,203 tail neurons of the second draw, c = 1);
+  realized MLP energy 1.0001 of E(S_1%), not short; G-MASK passes; G-COMPLETE passes, job and recount (`n_empty` 8), failing input
+  fails; 69 cap hits; mean 3,399.0 tokens; modes answer_line 221 / boxed 147 / none 132; screen not fired (3 cap hits on problems 0-19);
+  engine equal to S3's. Format only. Open: B1-02 `rndT_k0.3` (321/500 at 03:13Z), `rndT_k0.1`, `comp_k0.1`, `topF_k1`; then S5.

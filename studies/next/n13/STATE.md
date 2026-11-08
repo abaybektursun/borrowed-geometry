@@ -11,6 +11,11 @@ first; the rest of the file is the record it points into.
 
 **Update by the twelfth N13 executor (started 18:35Z), latest first.** The commands below are in use unchanged; the tools in `$SP`
 survived the restart (sha256 equal to the repo copies).
+- 03:16Z (2026-11-08). **`s4armsB2-02` ended**: 6 of 6 steps, STATUS `exit=0` at 03:11:45Z; 11.208 GPU-h launch to STATUS ($25.11).
+  Banked since 19:57Z, every gate passing and every engine equal: B1-02 `attn` (MATH-500, GSM8K), `rndT_k3`; B2-02 `rndE_k0.3`,
+  `rndE_k0.1` (A31 relative 1.18e-16 and 1.43e-16, 0 tensors differ), `comp_k0.3`, `rndT_k1_d2`. Open launch: B1-02 only (`rndT_k0.3`
+  running, then `rndT_k0.1`, `comp_k0.1`, `topF_k1`; reaper 2026-11-09T03:30:48Z). Poller:
+  `python3 -I $SP/s4launch/watch_all.py 400 s4armsB1-02=i-014ec0255a75645f3`. GPU-h at 03:15Z: S4 68.98 ($170.93), N13 95.02.
 - 19:57Z. **`s4armsA1-01` ended**: 8 of 8 steps, STATUS `exit=0` at 19:38:55Z, terminated by itself about 19:44Z; 20.647 GPU-h launch
   to STATUS ($46.25). `top_k1_B` banked (seed set B; 355 tensors equal R1 stage 6; G-MASK and G-COMPLETE pass, `n_empty` 11; 76 cap
   hits; engine equal). Prefix files banked. Open launches now: B1-02 (`attn` running, then `rndT_k3`, `rndT_k0.3`, `rndT_k0.1`,
@@ -140,8 +145,8 @@ N13 so far: 26.044 GPU-h before S4 plus 48.88 = 74.93 GPU-h. No study ceiling (A
 
 
 **Roster (31 MATH-500 arm runs, 30 unconditional and 1 conditional; 11 GSM8K arm runs; R0, R1, the smoke): run R0, R1, the smoke,
-21 MATH-500 arm runs (4 gate arms, 17 S4) and 10 GSM8K arm runs (4 gate, 6 S4); running 2 (`attn` with GSM8K at B1-02, `rndE_k0.3`
-at B2-02); 0 parked; unrun 8 MATH-500 (1 conditional, `topF_k1`) and 0 GSM8K.** (19:57Z)
+27 MATH-500 arm runs (4 gate arms, 23 S4) and 11 GSM8K arm runs (4 gate, 7 S4); running 1 (`rndT_k0.3` at B1-02); 0 parked; unrun 3
+MATH-500 (`rndT_k0.1`, `comp_k0.1`, and `topF_k1`, the conditional one) and 0 GSM8K.** (2026-11-08 03:16Z)
 - **Spent: 26.044 GPU-h before S4.** S4 so far (launch to STATUS): `s4armsA2-01` 21.482 h (g6e.4xlarge, done, all 8 steps),
   `s4armsB2-01` 3.705 h, `s4armsB1-01` 0.265 h; A1, B1-02 and B2-02 accrue (19.00, 2.42 and 2.01 h at 18:00Z; table in the handoff).
   N13 so far 74.93 GPU-h at 18:00Z.
