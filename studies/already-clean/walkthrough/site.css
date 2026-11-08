@@ -191,7 +191,7 @@ code, kbd { font-family: var(--font-mono); font-size: 0.9em; }
 }
 .def p { margin: 0; }
 .def p + p { margin-top: 0.45rem; }
-.def code { display: block; font-size: 0.92em; line-height: 1.5; white-space: pre-wrap; overflow-wrap: break-word; }
+.def code { display: block; font-size: var(--step--1); line-height: 1.5; white-space: pre-wrap; overflow-wrap: break-word; }
 .open-list { max-width: var(--measure); padding-left: 1.4rem; margin: 0 0 1rem; }
 .open-list li { margin-bottom: 0.5rem; }
 .open-list li::marker { color: var(--muted); }
@@ -208,6 +208,7 @@ code, kbd { font-family: var(--font-mono); font-size: 0.9em; }
   overflow-wrap: break-word;
   font-size: var(--step-cap); line-height: 1.5; color: var(--ink);
 }
+.figure-caption code, .open-list code, .footnotes code { font-size: var(--step--1); }
 .data-link { margin-left: 0.3em; color: var(--muted); white-space: nowrap; }
 .data-link:hover { color: var(--ink); }
 .walk-missing { margin: 1.5rem 0 0; font-size: 1rem; }
@@ -292,6 +293,7 @@ input[type="range"].scrub:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2p
 }
 .data-table th { font-size: var(--step--1); font-weight: 700; color: var(--muted); }
 .data-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.data-table code { font-size: var(--step--1); }  /* 14px: the smallest text anywhere */
 .data-table tbody tr:hover { background: var(--band); }
 
 /* ---------- footnotes ----------
