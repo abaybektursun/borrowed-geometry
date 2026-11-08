@@ -98,3 +98,7 @@ keys. For a time axis, use `<input class="scrub" type="range">`; it is keyboard-
   match; put `data-source` on each figure and chapter. Wrap a name that holds digits ("Opus 5.5") in `data-nocheck`.
 - `tools/build_pages.sh <empty directory>` copies the html, css, js and images, runs both tools' self-tests, then both
   tools on the copy, and stops at the first failure.
+- `python3 tools/set_public_commit.py <sha>` points every `meta.commit` and hand-written data link at one commit of the
+  public repository; the head runs it once before a publish (BUILD.md §2).
+- On the article page a mount carries `data-load="<id>/<id>.css <id>/data.js <id>/<id>.js"` and nothing is loaded until
+  the mount nears the viewport; a standalone page keeps its script tags.

@@ -21,6 +21,7 @@ studies/already-clean/walkthrough/
     scan_vocab.py       fails on any word from the plan's §2 left column in html/js text
     check_numbers.py    lists every number in index.html captions and finds it in a data.js or a named file
     build_pages.sh      copies the site to a clean gh-pages tree (no .py, no .md, no plans)
+    set_public_commit.py points every data link at one commit of the public repository, before a publish
 ```
 
 Existing pages keep their folder names and ids. Each existing page is retrofitted to `site.css` by replacing its own
@@ -34,11 +35,16 @@ tokens block with a link to `site.css`; its layout rules stay in its own css fil
   shas go into `data.js` under `meta.sources`, with `meta.commit` = the commit of the public repository
   (`abaybektursun/already-clean-audit`) that holds the source files, so the data link resolves; a source that is not
   in the repository is named by its `s3://` URI, and `meta.link` names the page the data link opens instead.
+  The data scripts cannot know the public commit, so before a publish the head pushes `main` to the public
+  repository and runs `tools/set_public_commit.py <sha>` once, which rewrites every `meta.commit` and every
+  hand-written `blob/<sha>/` link to that commit without touching any data value.
 - The script builds into `document.getElementById('<picture>')`. If `data.js` is missing it writes "The data file did
   not load" and the data path into the mount, and throws; it never tells a reader to run a script. It uses no framework
   and no network. It reads nothing but its data object and the shared helpers.
-- On the article page each `data.js` is loaded by `site.js` when its mount comes within one screen of the viewport, not
-  at page load (the first edition loaded 5.33 MB up front). The standalone page loads its own `data.js` directly.
+- On the article page a mount names its files, `<div id="m01" data-load="m01/m01.css m01/data.js m01/m01.js">`, and
+  `site.js` loads them in that order when the mount comes within one screen of the viewport, not at page load (the
+  first edition loaded 5.33 MB up front); then it mounts every registered picture on the page. A file that fails to
+  load writes its path into the mount and throws. The standalone page loads its own files with script tags.
 - Fonts are the one network request allowed (Google Fonts, as in the first edition); every page must read correctly in
   the system fallback.
 - Interaction: hover or tap shows the exact value and the item's name; a drag moves through snapshots where there is
@@ -62,8 +68,10 @@ tokens block with a link to `site.css`; its layout rules stay in its own css fil
   the five causal transitions the plan's §1 names are the only places the prose says one result led to the next.
 - Mechanism pictures (M1 to M13) sit in a chapter 0, "What the operations are", and are linked from the first use
   of each term. A reader who knows the operation can skip chapter 0.
-- Each chapter carries the definition boxes of the plan's §3c as `<aside class="def">`: one formula line and one
-  sentence each, with a `data-source` attribute naming the spec file and lines.
+- Each chapter carries the definition boxes of the plan's §3c as `<aside class="def" data-source="<files>">`: one
+  formula line in `<code>` and one or two sentences; the sentence's numbers are checked against the named files.
+- A first-edition picture keeps its own text ("neuron", "training point"); its page says so in a
+  `<p class="figure-note">` under the caption, and the article says so once in its header.
 - Chapter 11 ends with the open list of the plan's §3b, each item with its date and file.
 - A number appears in prose only when it is also in a picture or a table on the page.
 - Every date is written once per chapter as "24 October".
@@ -98,6 +106,7 @@ tokens block with a link to `site.css`; its layout rules stay in its own css fil
 4. The retrofit of the remaining existing pages to `site.css`, with the plan's §4 caption corrections: "600 sides of
    300 units" on the births and one-job pages, the chance level and the 5 November retag on the births page and the hero.
 5. The prose (the head), then `index.html` assembled with the mounts.
-6. The checks, then the publish to `gh-pages` of both repositories.
+6. The checks; then push `main` to the public repository, run `tools/set_public_commit.py` with that commit, commit
+   and push again; then `tools/build_pages.sh` and the publish of the built tree to `gh-pages` of both repositories.
 
 Each worker commits named files on its own branch and reports the commit; the head merges. One writer per file.
