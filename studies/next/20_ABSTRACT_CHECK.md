@@ -344,3 +344,30 @@ Still open, outside this list:
   and the table no longer use the sentence.
 - The next step still says DARE "carries it as well as the whole change does". The artifacts support "as well as the whole MLP
   change" (dare − mlp −1.2 to +0.4); the RL model reads 92.0 against DARE's 85.2–86.8.
+
+## Re-check of draft 5 (2026-11-08)
+
+Draft 5 is clean-neurons `2497fbb71`, merged into abscheck as `73360ab24`. The script's draft-5 block is at the end of
+`abscheck/check_abstract.py`; its output is the "DRAFT5" part of `abscheck/check_abstract_output.txt`.
+
+**Answer: 9 items; 6 EQUAL, 2 ROUNDED fairly, 1 MISMATCH.** Everything in `20_ABSTRACT.md` and `m1/READ_head.md` is EQUAL or
+ROUNDED fairly. The remaining mismatch is in `n2v/READ_head.md`, and it came from this check. My draft-4 note quoted 0.845 for the
+"same order" share. That is the value for the bf16 prediction's readout (window). The head's sentence is about the fp32
+forward-mode pass, whose readout is window_jvp, and there the share is 0.873.
+
+Word count: **298 words** by `len(text.split())`, equal to the header's "298 words", under 300. Banned words: none of the three
+appears anywhere in `20_ABSTRACT.md`.
+
+| # | line as written in draft 5 | artifact and field | value found | status |
+|---|---|---|---|---|
+| E1 | abstract (1): "0.6–0.9 of a top-50 activation slot per pole" | `m1/verdict_m1.json` shift_from_start.G × 50; `m1/READ_head.md` line 12 "per neuron pole" | 0.5645–0.8662 per pole | EQUAL |
+| E2 | abstract (1): "moved at most 0.36 of a slot" | shift_from_start.M, \|value\| × 50 | largest 0.3519 | ROUNDED fairly (a true bound; 0.35 is nearer) |
+| E3 | `m1/READ_head.md`: "moves them by at most 0.36 of a slot" | same | 0.3519 | ROUNDED fairly |
+| E4 | abstract closing: "No 0.1–3 % neuron subset carries the gain; a sparse unbiased estimate of the whole MLP change does." | `n13/verdict_n13.json` arms top_k*, rndE_k*, rndT_k*, rnd0_k1, topF_k1 (all NONE); dare_k* (REC, MLP entries only) | as written | EQUAL |
+| E5 | next step: "six arms, 12–16 GPU-h" | 6 × 2.0–2.6 GPU-h (banked MATH-500 arms 1.995–2.615 h) | 12.0–15.6 | EQUAL |
+| E6 | next step: "15–20 with GSM8K on the rank-64 pair" | 4 × (2.0–2.6) + 2 × (3.4–4.8) | 14.8–20.0 | EQUAL |
+| E7 | next step: "carries it as well as the whole MLP change does" | `n13/read_n13/checks_read.json` j_other.dare_vs_mlp | dare − mlp −1.2, +0.4, −0.6, −0.2 | EQUAL |
+| E8 | `n2v/READ_head.md`: the fp32 forward-mode pass "names the same largest-effect pole as zero ablation in 0.915 of units" | `n2v/read_n2v/r6_checks.json` a_within_unit.test.window_jvp.top_abs_pole_match | 0.9155 (65 of 71; the window readout gives the same) | EQUAL |
+| E9 | `n2v/READ_head.md`: "(the full signed order of the four poles in 0.845)" | same, window_jvp.kendall_signed.share_tau_1 | 0.8732 (62 of 71); 0.845 (60 of 71) is the window readout, N12's bf16 prediction | MISMATCH: 0.873 for the forward-mode pass |
+
+The evidence table's N2V row ("full signed order 60 of 71") is about the window readout and stays EQUAL.

@@ -286,6 +286,18 @@ note("DERIVED", "draft 4: GSM8K on the rank-64 pair",
      f"stated rates {4*2.0+2*3.4:.1f}-{4*2.6+2*4.8:.1f}; banked walls {4*mo[0]+2*gm[0]:.1f}-{4*mo[-1]+2*gm[-1]:.1f}", "4 x MATH-500 arm + 2 x GSM8K arm")
 chk(89.8, gi["dare_k1"]["acc"], 1, "draft 4: the 1 % sample on GSM8K")
 
+# --- draft 5 (clean-neurons 2497fbb71)
+note("DRAFT5", "---", "---", "draft 5 checks start")
+note("EQUAL" if max(ms50) <= 0.36 else "MISMATCH", "draft 5: M moved at most 0.36 of a slot", f"max {max(ms50):.4f}", "m1 verdict shift_from_start.M x 50")
+chk(12, 6 * 2.0, 0, "draft 5: six arms, low end of '12-16 GPU-h'")
+chk(16, 6 * 2.6, 0, "draft 5: six arms, high end of '12-16 GPU-h'")
+chk(15, 4 * 2.0 + 2 * 3.4, 0, "draft 5: low end of '15-20 with GSM8K on the rank-64 pair'")
+chk(20, 4 * 2.6 + 2 * 4.8, 0, "draft 5: high end of '15-20 with GSM8K on the rank-64 pair'")
+jv = r6["a_within_unit"]["test"]["window_jvp"]
+chk(0.915, jv["top_abs_pole_match"]["mean"], 3, "draft 5 n2v/READ_head: fp32 forward-mode pass (window_jvp) names the same largest-effect pole")
+chk(0.845, jv["kendall_signed"]["share_tau_1"], 3, "draft 5 n2v/READ_head: fp32 forward-mode pass (window_jvp) full signed order")
+note("NOTE", "0.845 is the bf16 prediction's readout", f"window share_tau_1 {aw['kendall_signed']['share_tau_1']:.4f}", "r6 a.test.window")
+
 # --- the abstract text: word count and banned words
 text = (N / "20_ABSTRACT.md").read_text()
 abstract = text.split("## Abstract", 1)[1].split("## Evidence table", 1)[0]
