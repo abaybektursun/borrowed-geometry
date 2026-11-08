@@ -2,7 +2,9 @@
  "settings": {
   "boot_seed": 0,
   "q": 0.05,
-  "ci": "bootstrap"
+  "ci": "bootstrap",
+  "n": 500,
+  "thresholds": "frozen"
  },
  "frozen_recomputed": {
   "sigma_base": 1.9235384061671343,
@@ -32,197 +34,228 @@
  },
  "thresholds_used": {
   "delta": 5.440588203494177,
-  "B": 57.199999999999996,
+  "B": 57.2,
   "L": 92.0,
   "H": 74.6,
-  "Q": 65.89999999999999,
-  "B_minus_delta": 51.759411796505816,
+  "Q": 65.9,
+  "B_minus_delta": 51.75941179650582,
   "L_plus_delta": 97.44058820349417
  },
  "arms": {
   "attn": {
    "k": 415,
+   "n": 500,
    "acc": 83.0,
    "label": "REC",
    "near_threshold": false
   },
+  "base": {
+   "k": 286,
+   "n": 500,
+   "acc": 57.2,
+   "label": null,
+   "near_threshold": false
+  },
   "comp_k0.1": {
    "k": 452,
+   "n": 500,
    "acc": 90.4,
    "label": "REC",
    "near_threshold": false
   },
   "comp_k0.3": {
    "k": 454,
+   "n": 500,
    "acc": 90.8,
    "label": "REC",
    "near_threshold": false
   },
   "comp_k1": {
    "k": 458,
+   "n": 500,
    "acc": 91.6,
    "label": "REC",
    "near_threshold": false
   },
   "comp_k3": {
    "k": 453,
+   "n": 500,
    "acc": 90.6,
    "label": "REC",
    "near_threshold": false
   },
   "dare_k0.1": {
    "k": 426,
+   "n": 500,
    "acc": 85.2,
    "label": "REC",
    "near_threshold": false
   },
   "dare_k0.3": {
    "k": 434,
+   "n": 500,
    "acc": 86.8,
    "label": "REC",
    "near_threshold": false
   },
   "dare_k1": {
    "k": 429,
+   "n": 500,
    "acc": 85.8,
    "label": "REC",
    "near_threshold": false
   },
   "dare_k1_d2": {
    "k": 439,
+   "n": 500,
    "acc": 87.8,
    "label": "REC",
    "near_threshold": false
   },
   "dare_k3": {
    "k": 431,
+   "n": 500,
    "acc": 86.2,
    "label": "REC",
    "near_threshold": false
   },
+  "id": {
+   "k": 456,
+   "n": 500,
+   "acc": 91.2,
+   "label": null,
+   "near_threshold": false
+  },
   "mlp": {
    "k": 432,
+   "n": 500,
    "acc": 86.4,
    "label": "REC",
    "near_threshold": false
   },
+  "rl": {
+   "k": 460,
+   "n": 500,
+   "acc": 92.0,
+   "label": null,
+   "near_threshold": false
+  },
   "rnd0_k1": {
    "k": 298,
+   "n": 500,
    "acc": 59.6,
    "label": "NONE",
    "near_threshold": false
   },
   "rndE_k0.1": {
    "k": 294,
+   "n": 500,
    "acc": 58.8,
    "label": "NONE",
    "near_threshold": false
   },
   "rndE_k0.3": {
    "k": 299,
+   "n": 500,
    "acc": 59.8,
    "label": "NONE",
    "near_threshold": false
   },
   "rndE_k1": {
    "k": 296,
+   "n": 500,
    "acc": 59.2,
    "label": "NONE",
    "near_threshold": false
   },
   "rndE_k3": {
    "k": 319,
+   "n": 500,
    "acc": 63.8,
    "label": "NONE",
    "near_threshold": false
   },
   "rndT_k0.1": {
    "k": 297,
+   "n": 500,
    "acc": 59.4,
    "label": "NONE",
    "near_threshold": false
   },
   "rndT_k0.3": {
    "k": 290,
+   "n": 500,
    "acc": 58.0,
    "label": "NONE",
    "near_threshold": false
   },
   "rndT_k1": {
    "k": 300,
+   "n": 500,
    "acc": 60.0,
    "label": "NONE",
    "near_threshold": false
   },
   "rndT_k1_d2": {
    "k": 298,
+   "n": 500,
    "acc": 59.6,
    "label": "NONE",
    "near_threshold": false
   },
   "rndT_k3": {
    "k": 314,
+   "n": 500,
    "acc": 62.8,
    "label": "NONE",
    "near_threshold": false
   },
   "topF_k1": {
    "k": 320,
+   "n": 500,
    "acc": 64.0,
    "label": "NONE",
    "near_threshold": false
   },
   "top_k0.1": {
    "k": 288,
+   "n": 500,
    "acc": 57.6,
    "label": "NONE",
    "near_threshold": false
   },
   "top_k0.3": {
    "k": 307,
+   "n": 500,
    "acc": 61.4,
    "label": "NONE",
    "near_threshold": false
   },
   "top_k1": {
    "k": 309,
+   "n": 500,
    "acc": 61.8,
    "label": "NONE",
    "near_threshold": false
   },
   "top_k1_B": {
    "k": 300,
+   "n": 500,
    "acc": 60.0,
    "label": "NONE",
    "near_threshold": false
   },
   "top_k3": {
    "k": 319,
+   "n": 500,
    "acc": 63.8,
    "label": "NONE",
    "near_threshold": false
   },
-  "base": {
-   "k": 286,
-   "acc": 57.2,
-   "label": null,
-   "near_threshold": false
-  },
-  "rl": {
-   "k": 460,
-   "acc": 92.0,
-   "label": null,
-   "near_threshold": false
-  },
   "zero": {
    "k": 277,
+   "n": 500,
    "acc": 55.4,
-   "label": null,
-   "near_threshold": false
-  },
-  "id": {
-   "k": 456,
-   "acc": 91.2,
    "label": null,
    "near_threshold": false
   }
@@ -450,7 +483,6 @@
   }
  },
  "gsm8k": {
-  "G-GATE-GSM_pass": true,
   "top_k1|dare_k1": {
    "diff_math500": -24.0,
    "diff_gsm8k": -23.730098559514786,
@@ -529,7 +561,8 @@
     "k": 847,
     "acc": 64.2153146322972
    }
-  }
+  },
+  "G-GATE-GSM_pass": true
  },
  "top_vs_best_control": {
   "k0.1": {
