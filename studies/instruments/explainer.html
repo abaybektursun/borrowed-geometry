@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INSTRUMENTS, explained with the math</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+<style>
+  :root { --ink:#1b1b1b; --muted:#5a5a5a; --rule:#e4e2dc; --paper:#fbfaf7; --accent:#2a4d8f; }
+  html { background: var(--paper); }
+  body { margin:0; color:var(--ink); font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; font-size:18px; line-height:1.6; }
+  main { max-width: 760px; margin: 0 auto; padding: 56px 24px 96px; }
+  h1 { font-size: 30px; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 6px; }
+  .sub { color: var(--muted); font-size: 16px; margin-bottom: 36px; }
+  h2 { font-size: 21px; font-weight: 600; margin: 44px 0 10px; padding-top: 18px; border-top: 1px solid var(--rule); }
+  p { margin: 0 0 14px; }
+  .key { background:#fff; border:1px solid var(--rule); padding: 14px 18px; border-radius: 6px; font-size: 16px; }
+  .aside { border-left: 3px solid var(--accent); padding: 4px 16px; margin: 14px 0 18px; color: #333; font-size: 16.5px; background:#f3f5fa; }
+  table { border-collapse: collapse; margin: 12px 0 18px; font-size: 16.5px; width: 100%; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); font-size: 14.5px; letter-spacing: 0.02em; text-transform: uppercase; }
+  .katex-display { margin: 14px 0 18px; overflow-x: auto; overflow-y: hidden; }
+  ol.assume li { margin-bottom: 8px; }
+  code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 15px; background:#f1efe9; padding: 1px 5px; border-radius: 4px; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink:#e8e6e1; --muted:#a9a69f; --rule:#3a3a3a; --paper:#161616; --accent:#8fb0ff; }
+    .key { background:#1f1f1f; } .aside { background:#1d2230; color:#ddd; } code { background:#2a2a2a; }
+  }
+</style>
+</head>
+<body>
+<main>
+<h1>INSTRUMENTS, explained with the math</h1>
+<div class="sub">The three instruments of the program, what each assumes, and what the study measured. Notation follows the Trefethen &amp; Bau conventions of your linear-algebra notes.</div>
+
+<div class="key">
+<b>Notation key.</b> Vectors are columns. $a_j$ is column $j$ of $A$; $a_{ij}$ is the entry in row $i$, column $j$; $A_{i,:}$ is row $i$. $:=$ defines a symbol. $Ax=\sum_j x_j a_j$ is read as “the entries of $x$ weight the columns of $A$.”
+$d := 4096$ (residual width of Olmo‑3‑7B), $h := 11008$ (MLP width), $L := 32$ layers. $x^{(\ell)}_t\in\mathbb{R}^d$ is the residual vector of token $t$ entering layer $\ell$. $\sigma(z):=z/(1+e^{-z})$ (SiLU). $\odot$ is the entrywise product. $\langle p,q\rangle := p^{\mathsf T}q$.
+</div>
+
+<h2>1. What a “neuron” is</h2>
+<p>One MLP layer acts on each token’s residual vector separately; attention is the only place tokens mix. With $G,U\in\mathbb{R}^{h\times d}$ and $W\in\mathbb{R}^{d\times h}$:</p>
+$$ g := Gx,\qquad u := Ux,\qquad a := \sigma(g)\odot u\in\mathbb{R}^{h},\qquad \mathrm{MLP}(x) := Wa=\sum_{k=1}^{h} a_k\,w_k . $$
+<p>Read the last equality in the column picture: neuron $k$ is the pair (entry $a_k$, column $w_k$). Its activation $a_k$ is one scalar per token, and the layer’s output is the columns $w_k$ weighted by those scalars. The residual then accumulates:</p>
+$$ x^{(\ell+1)} = x^{(\ell)} + \mathrm{attn}^{(\ell)} + s^{(\ell)}\,W^{(\ell)}a^{(\ell)}, $$
+<p>where $s^{(\ell)}>0$ is Olmo’s per-token norm scale on the MLP output. So “record neuron $(\ell,k)$ at every token” means store the scalar $a^{(\ell)}_k(t)$ for all $t$. There are $h\cdot L\approx 352{,}000$ such neurons.</p>
+<div class="aside"><i>Interp.</i> A neuron is a rank‑1 writer, $a_k w_k$. What it writes is fixed ($w_k$); when and how much it writes ($a_k$) depends on the token.</div>
+
+<h2>2. The target and its strongest cases</h2>
+<p>Fix a target neuron $P$ at layer $\ell_P$. Over a 20M‑token corpus, record $a_P(t)$ and keep the 50 tokens with the largest value; call that set of texts $X_P$. An LLM partitions $X_P$ into groups by what the marked token is doing; each group $J\subseteq X_P$ is a “job.”</p>
+
+<h2>3. Contributions: which earlier neurons feed the target</h2>
+<p>Unroll the residual at layer $\ell_P$:</p>
+$$ x^{(\ell_P)} = e + \sum_{\ell<\ell_P}\mathrm{attn}^{(\ell)} + \sum_{\ell<\ell_P}\sum_{k=1}^{h} a^{(\ell)}_k\,s^{(\ell)}w^{(\ell)}_k . $$
+<p>The target’s gate pre‑activation is a row of $G$ applied to this vector, $g_P=\langle G_{P,:},x^{(\ell_P)}\rangle$, and inner products distribute over the sum. So every earlier neuron $(\ell,k)$ adds the scalar</p>
+$$ a^{(\ell)}_k\cdot s^{(\ell)}\,\langle G_{P,:},\,w^{(\ell)}_k\rangle $$
+<p>to $g_P$, and likewise to $u_P$. Linearizing $a_P=\sigma(g_P)u_P$ in the small change gives a per‑unit coefficient $c_k$ and the <b>contribution</b></p>
+$$ A_k := a_k\,c_k,\qquad c_k := \sigma'(g_P)\,u_P\,s\langle G_{P,:},w_k\rangle + \sigma(g_P)\,s\langle U_{P,:},w_k\rangle, $$
+<p>evaluated at the marked token. For a job $J$, sum $A_k$ over its texts and take the 50 largest: that set of index pairs is $D_J$, the job’s top contributors. $A_k$ is a first‑order estimate; whether it is causal is what the next step tests.</p>
+
+<h2>4. Knock‑out and the fall</h2>
+<p>Run the model again on the same texts, but at every position of a 256‑token window overwrite $a_k\leftarrow v_k$ for all $k\in D$ (the value $v_k$ is the choice studied in §6). Let $\tilde a_P$ be the target’s new value at the marked token. The <b>fall</b> on a text set $X$ is</p>
+$$ \Delta(D;X) := \frac{1}{|X|}\sum_{x\in X}\frac{a_P(x)-\tilde a_P(x)}{a_P(x)} . $$
+<p>Knocking out a job’s own contributors on its own texts gives $\Delta(D_A;X_A)\approx 0.5$: the activation halves. The program’s headline quantity, for two jobs $A$ and $B$ of one neuron, is the ratio</p>
+$$ I := \frac{\Delta(D_B;X_A)}{\Delta(D_A;X_A)}\approx 0.29, $$
+<p>“how much of job $A$’s activation runs through the neurons that feed job $B$.”</p>
+
+<h2>5. The baseline, and why it was not zero</h2>
+<p>For $I$ to mean anything we need the same ratio when $B$ is replaced by a job of an <b>unrelated</b> neuron $Q$:</p>
+$$ N := \frac{\Delta(D_Q;X_A)}{\Delta(D_A;X_A)},\qquad \text{expected } N\approx 0 . $$
+<p>Measured on Olmo‑3 with $v_k:=\bar a_k$ (the mean of $a_k$ over 200 random positions): $N=0.163$. The cause, found earlier: a few hundred late‑layer neurons have $|\bar a_k|$ about 100 times their layer’s median. They appear in many $D_Q$, and overwriting them disturbs every target. Excluding the top 1 percent by $|\bar a_k|$ from every $D$ gave $N=0.067$.</p>
+
+<h2>6. E1: the written value $v_k$ sets the baseline</h2>
+<p>Same 56 pairs, same texts, four choices of $v_k$, exclusion applied:</p>
+<table>
+<tr><th>written value $v_k$</th><th>baseline $N$</th></tr>
+<tr><td>resampled: $a_k(t')$ for a random corpus position $t'$</td><td>0.147</td></tr>
+<tr><td>mean $\bar a_k$ (the common practice)</td><td>0.067</td></tr>
+<tr><td>median of $a_k$ over the 200 positions</td><td>0.049</td></tr>
+<tr><td>$0$</td><td>0.007</td></tr>
+</table>
+<p>The own fall $\Delta(D_A;X_A)$ is about 0.45 under every $v_k$, so the choice moves only the numerator of $N$. The headline $I$ is 0.293 under $v_k=0$ and 0.294 under $v_k=\bar a_k$. Rule for this model: write zero, keep the exclusion.</p>
+<p>The first‑order prediction of a fall is</p>
+$$ \Delta_{\text{lin}}(D;x) := \frac{1}{a_P(x)}\sum_{k\in D}\big(a_k(x)-v_k\big)\,c_k(x) . $$
+<p>On own‑contributor knock‑outs it tracks the measured fall with $r=0.77$. On the excluded always‑on neurons knocked out alone it predicts $\approx 0.0004$ while the measured fall is $0.066$: their effect does not travel through the marked‑token term at all.</p>
+
+<h2>7. E1b and the audit</h2>
+<p>On <code>gemma-3-4b-pt</code> and <code>Qwen3-4B-Base</code>, $N\approx 0.004$ under every $v_k$, while $\Delta(D_A;X_A)$ is 0.57 and 0.65 and random contributor sets give $\approx 0$. The code audit tested six ways this could be forced by construction and found none. Its two findings: on Gemma the per‑text shifts are $\pm 0.037$ of $\max a_P$ (Olmo: $+0.074$, one‑signed), so the signed mean cancels; and $\Delta_{\text{lin}}$ for the cross set is $\approx 0.002$ on all three models, so Olmo’s $0.074$ is 47 times its first‑order value. One construction difference remains untested on Olmo (0.3 GPU‑hours to settle).</p>
+
+<h2>8. E3: is the LLM’s partition visible in the inputs?</h2>
+<p>For each text $x\in X_P$ form the contribution vector $A_x\in\mathbb{R}^{|\mathcal U|}$ over the union $\mathcal U$ of all top‑200 contributor lists of that neuron. Cluster the 50 vectors by cosine distance into as many groups as the LLM used; call that partition $V$. Compare partitions by the adjusted Rand index (1 = identical, 0 = chance).</p>
+<table>
+<tr><th>partition compared with the LLM’s</th><th>ARI</th></tr>
+<tr><td>random partitions</td><td>0.06</td></tr>
+<tr><td>$V$ (contribution vectors, average linkage)</td><td>0.25</td></tr>
+<tr><td>$K$ (group by the marked token string)</td><td>0.22</td></tr>
+<tr><td>$V$ with Ward linkage, found after unblinding</td><td>0.44</td></tr>
+</table>
+<p>Held‑out prediction of a text’s LLM group: $K$ 0.74, $V$ 0.63, majority guess 0.43.</p>
+
+<h2>9. E2: which factor of the attribution carries the edit</h2>
+<p>Qwen3.5‑0.8B, down‑projection $W\in\mathbb{R}^{d\times h}$ in blocks 15 and 19, a unit direction $u\in\mathbb{R}^d$ tied to looping. The released edit, on a chosen set of 64 columns:</p>
+$$ w_k \leftarrow w_k - 6\,(u^{\mathsf T}w_k)\,u , $$
+<p>which replaces the component of $w_k$ along $u$ by $-5$ times itself (strength 1 would be a projection; 6 overshoots). Its column score is $|u^{\mathsf T}w_k|\cdot\Delta a_k$, with $\Delta a_k :=$ mean $a_k$ on looping tokens minus on productive tokens. We edited sets chosen by each factor and read the share of 300 answers with a repeated 10‑gram:</p>
+<table>
+<tr><th>columns chosen by</th><th>repetition share (base 0.76)</th></tr>
+<tr><td>the released 64</td><td>0.44</td></tr>
+<tr><td>$|u^{\mathsf T}w_k|$ alone, 64</td><td>0.45</td></tr>
+<tr><td>the product, 64 / 256</td><td>0.51 / 0.38</td></tr>
+<tr><td>$\Delta a_k$ alone, 64</td><td>0.52, at one eighth of the loss increase</td></tr>
+<tr><td>64 random, matched norm or matched KL</td><td>0.67 / 0.68</td></tr>
+</table>
+<p>Caveat in the math: $u$ is the top left singular vector of the released $\Delta W$, so “$|u^{\mathsf T}w_k|$ alone works” is expected by construction and is not a weights‑only discovery.</p>
+
+<h2>10. E4: collateral is predictable from set overlap</h2>
+<p>With $s := |D_A\cap D_B|/50$ for two jobs of one neuron (277 neurons, jobs from the Ward partition, $v_k=0$):</p>
+$$ I\approx 0.04 + 1.55\,s,\qquad r(I,s)=0.87, $$
+<p>and $r=0.81$ when $D_A,D_B$ are replaced by a cheaper approximation that skips the attribution pass.</p>
+
+<h2>The assumptions, in symbols</h2>
+<ol class="assume">
+<li>$a_k$ is a meaningful unit, not a slice of superposed features.</li>
+<li>$X_P$, the top 50 of $a_P(t)$, represents what $P$ does.</li>
+<li>The LLM’s partition of $X_P$ is the neuron’s division of labor (tested: §8).</li>
+<li>$A_k=a_kc_k$ at one token ranks the causally relevant earlier neurons (partly tested: own knock‑outs halve $a_P$; the always‑on effect is outside this term).</li>
+<li>Overwriting $a_k\leftarrow v_k$ is a clean intervention and $v_k$ is neutral (tested: it is not; §6).</li>
+<li>$N$ over 56 unrelated pairs is the right null (partly tested).</li>
+<li>$\Delta$ at the marked token, averaged over 12 texts, measures dependence, and ratios $I$ are comparable across neurons (untested).</li>
+<li>The 256‑token window reproduces $a_P$ (2 to 3 percent median error).</li>
+<li>The corpus is representative (untested).</li>
+<li>Results transfer across models (tested once; $N$ did not transfer).</li>
+</ol>
+</main>
+</body>
+</html>
