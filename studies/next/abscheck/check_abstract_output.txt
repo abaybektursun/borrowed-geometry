@@ -196,7 +196,29 @@ DERIVED	s4armsB1-02 launch-to-STATUS per arm (h)	2.74 over 7 arms (2 with GSM8K)
 DERIVED	s4armsB2-02 launch-to-STATUS per arm (h)	2.24 over 5 arms (0 with GSM8K); overhead beyond step walls 0.16 h	operations note + arm records
 DERIVED	s4armsB2-01 launch-to-STATUS per arm (h)	3.71 over 1 arms (1 with GSM8K); overhead beyond step walls 0.26 h	operations note + arm records
 DERIVED	S4 GPU-h per arm, all launches	2.83 over 27 arms	operations note + arm records
-COUNT	abstract words (len(text.split()))	297	20_ABSTRACT.md
+DRAFT4	---	---	draft 4 checks start
+DERIVED	draft 4: G moved 0.6-0.9 of a slot (per pole)	0.5645, 0.8514, 0.8662, 0.8054	m1 verdict shift_from_start.G x 50
+EQUAL	0.6	0.5645042242005814	draft 4: low end of G shift in slots of 50
+EQUAL	0.9	0.8661541606104652	draft 4: high end of G shift in slots of 50
+DERIVED	draft 4: M moved at most 0.35 of a slot	0.0194, 0.3519, 0.0034, 0.1755	m1 verdict shift_from_start.M x 50
+EQUAL	0.35	0.35194290515988375	draft 4: largest |M shift| in slots of 50
+EQUAL	draft 4: ranks 284 fp32 zero ablations	n_pairs 284, measurement dL (fp32), prediction pred_bf16	n2v test.window.validation
+EQUAL	draft 4: the freeze half alone at selection level	-0.217 [-0.638, 0.204] -> AT	n1 thresholds.json discovery.pair_in_real_dt
+EQUAL	90.4	90.4	draft 4: without its top sets, low end
+EQUAL	91.6	91.60000000000001	draft 4: without its top sets, high end
+DERIVED	draft 4: 'No neuron subset carries the gain'	0.1-3 % subsets: ['NONE']; complements comp_k: ['REC', 'REC', 'REC', 'REC'] (90.4-91.60000000000001); mlp REC	n13 arms
+EQUAL	draft 4: full signed order 60 of 71	60.0	r6 a.test.window.kendall_signed.share_tau_1
+EQUAL	-1.8	-1.8000000000000043	draft 4: top - control low end
+EQUAL	2.0	1.995	draft 4: MATH-500 arm, low end (h)
+EQUAL	2.6	2.615	draft 4: MATH-500 arm, high end (h)
+EQUAL	3.4	3.4316666666666666	draft 4: arm with GSM8K, low end (h)
+EQUAL	4.8	4.826666666666667	draft 4: arm with GSM8K, high end (h)
+DERIVED	draft 4: six arms at the stated 2.0-2.6	12.0-15.6; at the banked walls 12.0-15.7	6 x rate
+MISMATCH	13	12.0	draft 4: six arms, low end of '13-16 GPU-h' at the stated rate
+EQUAL	16	15.600000000000001	draft 4: six arms, high end of '13-16 GPU-h' at the stated rate
+DERIVED	draft 4: GSM8K on the rank-64 pair	stated rates 14.8-20.0; banked walls 14.8-20.1	4 x MATH-500 arm + 2 x GSM8K arm
+EQUAL	89.8	89.76497346474602	draft 4: the 1 % sample on GSM8K
+COUNT	abstract words (len(text.split()))	295	20_ABSTRACT.md
 BANNED	banned word 4 letters	[]	20_ABSTRACT.md lines
 BANNED	banned word 6 letters	[]	20_ABSTRACT.md lines
 BANNED	banned word 4 letters	[]	20_ABSTRACT.md lines

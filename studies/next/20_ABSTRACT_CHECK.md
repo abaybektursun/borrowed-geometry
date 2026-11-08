@@ -290,3 +290,57 @@ fires on a planted line).
 
 - `studies/next/abscheck/check_abstract.py`: recomputes every number above from the artifacts (json only).
 - `studies/next/abscheck/check_abstract_output.txt`: its output on this worktree; 4 MISMATCH lines, the four listed at the top.
+
+## Re-check of draft 4 (2026-11-08)
+
+Draft 4 is clean-neurons `95df5fa58`, merged into abscheck as `42e38c5b9` (the merge also brought `508e28f5f`, the journal entry,
+and the N13 figure and REGISTRY update). The script's draft-4 block is at the end of `abscheck/check_abstract.py`; its output is
+the "DRAFT4" part of `abscheck/check_abstract_output.txt`. The lines above that marker check draft 3's numbers and are kept as
+the record of draft 3.
+
+**Answer: 25 items re-checked; 18 EQUAL, 4 ROUNDED fairly, 3 MISMATCH.** The four draft-3 mismatches are corrected. Three
+remain, none of them a wrong artifact value:
+
+1. "per neuron" in result (1): the measure is per pole (each pole has its own top-50; a neuron has two poles).
+2. The closing sentence, "No neuron subset carries the gain": the tested subsets are 0.1–3 % of neurons. The complements of those
+   sets carry the gain (comp_k REC, 90.4–91.6), and so does all MLP (REC, 86.4).
+3. "13–16 GPU-h": six arms at the stated 2.0–2.6 GPU-h per arm cost 12.0–15.6 GPU-h.
+
+Word count: **295 words** by `len(text.split())` (the draft's header says 293), under 300. Banned words: none of the three
+appears anywhere in `20_ABSTRACT.md`.
+
+| # | item as written in draft 4 | artifact and field | value found | status |
+|---|---|---|---|---|
+| D1 | (1) "moved 0.6–0.9 of a top-50 activation slot" (G) | `m1/verdict_m1.json` exploratory.shift_from_start.G × 50 | 0.5645, 0.8514, 0.8662, 0.8054 | ROUNDED fairly |
+| D2 | (1) "a 65 % … mix moved at most 0.35 of a slot" (M) | same, .M, \|value\| × 50 | 0.0194, 0.3519, 0.0034, 0.1755 | ROUNDED fairly (0.352 at most; as a strict bound 0.35 is exceeded by 0.002) |
+| D3 | (1) "per neuron" (the object of D1 and D2) | `m1/READ_head.md` "The measure, per neuron pole"; `m1/EXPLORATORY_turnover.md` cm_share(p) per pole | the fraction is of one pole's 50 slots; per neuron (two poles, 100 slots) the shift is 1.1–1.7 slots | MISMATCH: say "per pole" |
+| D4 | (3) "ranks 284 fp32 zero ablations at Spearman 0.960 [0.915, 0.990]" | `n2v/verdict_n2v.json` test.window.validation | n_pairs 284; measurement dL (fp32); prediction pred_bf16; 0.95996 [0.91547, 0.99022] | EQUAL (fp32 now sits on the ablations, where it belongs) |
+| D5 | (4) "the size of the carrier's weight change is not the event" | `n1/READ_n1.md` (e, a z-scored log of the relative change r); `n1/READ_head.md` "not in the carrier's weight norms" | a size measure, not a direction | EQUAL |
+| D6 | (4) "the freeze half alone at selection level" | `n1/thresholds.json` discovery.pair_in_real_dt; `n1/READ_head.md` "The freeze half alone read AT" | −0.217 [−0.638, 0.204], interval spans 0: AT | EQUAL |
+| D7 | (5) "the RL model without its top sets 90.4–91.6" | `n13/verdict_n13.json` arms.comp_k* | 90.4, 90.8, 91.6, 90.6 | EQUAL |
+| D8 | (5) "No neuron subset carries the gain; a sparse unbiased estimate of the whole change does." | arms.top_k*, rndE_k*, rndT_k*, rnd0_k1, topF_k1 (NONE); comp_k* (REC); mlp (REC); dare_k* (REC, MLP entries only); `n13/READ_head.md` "no set of 0.1 to 3 % of whole neurons" | the 0.1–3 % subsets are NONE; the complements (97–99.9 % of neurons) and all MLP are REC; DARE estimates the whole MLP change | MISMATCH (scope): "No 0.1–3 % neuron subset carries the gain; a sparse unbiased estimate of the whole MLP change does." |
+| D9 | table N13: "top − control −1.8 to +3.4" | comparisons top_k*\|rndE_k*, rndT_k* | −1.8 to +3.4 | EQUAL |
+| D10 | table N1: freeze half at `n1/thresholds.json` discovery | discovery.pair_in_real_dt | −0.21660 [−0.63788, 0.20417] | EQUAL |
+| D11 | table N1: pooled at `n1/read_n1/verdict_recount.json` confounds.c_halves | confounds.c_halves.in.pooled_both_halves | −0.31953 [−0.60403, −0.03535] | EQUAL |
+| D12 | table N2V: "full signed order 60 of 71" | `n2v/read_n2v/r6_checks.json` a_within_unit.test.window.kendall_signed.share_tau_1 | 0.84507 × 71 = 60 | EQUAL |
+| D13 | table J10: "the NO-GO in `studies/next/JOURNAL.md` 2026-11-06 12:05"; read by "head (journal)" | `studies/next/JOURNAL.md` entry 2026-11-06 12:05 CST | "J10 … ends at T_15 on its registered go/no-go: NO-GO" | EQUAL |
+| D14 | table M1 turnover: "(exploratory, not recounted)" | `m1/EXPLORATORY_turnover.md` (dated exploratory); read by the head only | as written | EQUAL |
+| D15 | next step: "six arms" | the design as described: r 16, 64, 256, each against a random subspace | 3 × 2 = 6 | EQUAL |
+| D16 | next step: "2.0–2.6 GPU-h per MATH-500 arm" | `n13/s4/*/*/arm_record.json` wall_min, MATH-500-only arms (n 20) | 1.995–2.615 h | EQUAL |
+| D17 | next step: "3.4–4.8 with GSM8K" | same, arms with GSM8K (n 7) | 3.432–4.827 h | EQUAL |
+| D18 | next step: "six arms, 13–16 GPU-h" | 6 × the stated 2.0–2.6 | 12.0–15.6 (banked walls 12.0–15.7) | MISMATCH: 12–16. The low end 13 follows only if every arm costs B2-02's launch average, 2.24 h × 6 = 13.4 |
+| D19 | next step: "about 19 with GSM8K on the rank-64 pair" | 4 × (2.0–2.6) + 2 × (3.4–4.8) | 14.8–20.0 (banked walls 14.8–20.1) | ROUNDED fairly (inside the range, in its upper half; "15–20" states it) |
+| D20 | next step: "the 1 % sample reads 89.8 of 92.3 on GSM8K" | `n13/read_n13/checks_read.json` i_gsm8k.dare_k1, rl | 89.765, 92.343 | EQUAL |
+| D21 | next step: "r = 16, 64, 256, design values" | none needed; r = 64 in `n13/READ_head.md` | labelled as design values | EQUAL |
+| D22 | next step: "the rank-r builds (one SVD per matrix) are not costed" | no SVD build in N13's arms | as written | EQUAL |
+| D23 | `m1/READ_head.md`: "by 0.6–0.9 of one slot … the shift is −0.0113 to −0.0173 of 50 slots" | `verdict_m1.json` shift_from_start.G; the file defines the measure per neuron pole (line 11) | 0.56–0.87 of a pole's slot | EQUAL |
+| D24 | `m1/READ_head.md`: "moves them by at most 0.35 of a slot … −0.0070 against the bar 0.0066" | shift_from_start.M[1]; bar[1] | 0.352 slots; −0.00704 against 0.00656 | ROUNDED fairly |
+| D25 | `n13/READ_head.md`: "the 1 % sample reads 89.8 against 92.3 on GSM8K" | `read_n13/checks_read.json` i_gsm8k | 89.765, 92.343 | EQUAL |
+
+Still open, outside this list:
+
+- `n2v/READ_head.md` (practical dimension) still says the forward-mode pass "ranks a unit's poles with the same order as zero
+  ablation in 0.915 of units". 0.915 is the top-pole share. The same signed order holds in 60 of 71 units (0.845). The abstract
+  and the table no longer use the sentence.
+- The next step still says DARE "carries it as well as the whole change does". The artifacts support "as well as the whole MLP
+  change" (dare − mlp −1.2 to +0.4); the RL model reads 92.0 against DARE's 85.2–86.8.

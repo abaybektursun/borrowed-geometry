@@ -250,6 +250,42 @@ for pre, h in launch_h.items():
              f"overhead beyond step walls {h - sw:.2f} h", "operations note + arm records")
 note("DERIVED", "S4 GPU-h per arm, all launches", f"{sum(launch_h.values())/len(walls):.2f} over {len(walls)} arms", "operations note + arm records")
 
+# --- draft 4 (clean-neurons 95df5fa58): the lines above check draft 3's numbers; these check the new ones
+note("DRAFT4", "---", "---", "draft 4 checks start")
+gs50 = [50 * x for x in g]
+ms50 = [50 * abs(sh["M"][b][0]) for b in range(4)]
+note("DERIVED", "draft 4: G moved 0.6-0.9 of a slot (per pole)", ", ".join(f"{x:.4f}" for x in gs50), "m1 verdict shift_from_start.G x 50")
+chk(0.6, min(gs50), 1, "draft 4: low end of G shift in slots of 50")
+chk(0.9, max(gs50), 1, "draft 4: high end of G shift in slots of 50")
+note("DERIVED", "draft 4: M moved at most 0.35 of a slot", ", ".join(f"{x:.4f}" for x in ms50), "m1 verdict shift_from_start.M x 50")
+chk(0.35, max(ms50), 2, "draft 4: largest |M shift| in slots of 50")
+note("EQUAL" if w["n_pairs"] == 284 and w["measurement"] == "dL" else "MISMATCH", "draft 4: ranks 284 fp32 zero ablations",
+     f"n_pairs {w['n_pairs']}, measurement {w['measurement']} (fp32), prediction {w['prediction']}", "n2v test.window.validation")
+fr_lab = "AT" if disc["lo"] < 0 < disc["hi"] else "not AT"
+note("EQUAL" if fr_lab == "AT" else "MISMATCH", "draft 4: the freeze half alone at selection level",
+     f"{disc['diff']:.3f} [{disc['lo']:.3f}, {disc['hi']:.3f}] -> {fr_lab}", "n1 thresholds.json discovery.pair_in_real_dt")
+comp = [A[f"comp_k{k}"]["acc"] for k in ("0.1", "0.3", "1", "3")]
+chk(90.4, min(comp), 1, "draft 4: without its top sets, low end")
+chk(91.6, max(comp), 1, "draft 4: without its top sets, high end")
+subsets = {a: A[a]["label"] for a in A if a.startswith(("top_", "rndE_", "rndT_", "rnd0_", "topF_"))}
+note("DERIVED", "draft 4: 'No neuron subset carries the gain'",
+     f"0.1-3 % subsets: {sorted(set(subsets.values()))}; complements comp_k: {[A[f'comp_k{k}']['label'] for k in ('0.1','0.3','1','3')]} "
+     f"({min(comp)}-{max(comp)}); mlp {A['mlp']['label']}", "n13 arms")
+note("EQUAL" if round(aw["kendall_signed"]["share_tau_1"] * 71) == 60 else "MISMATCH", "draft 4: full signed order 60 of 71",
+     aw["kendall_signed"]["share_tau_1"] * 71, "r6 a.test.window.kendall_signed.share_tau_1")
+chk(-1.8, min(ctrl), 1, "draft 4: top - control low end")
+mo, gm = [m / 60 for m in math_only], [m / 60 for m in with_gsm]
+chk(2.0, mo[0], 1, "draft 4: MATH-500 arm, low end (h)")
+chk(2.6, mo[-1], 1, "draft 4: MATH-500 arm, high end (h)")
+chk(3.4, gm[0], 1, "draft 4: arm with GSM8K, low end (h)")
+chk(4.8, gm[-1], 1, "draft 4: arm with GSM8K, high end (h)")
+note("DERIVED", "draft 4: six arms at the stated 2.0-2.6", f"{6*2.0:.1f}-{6*2.6:.1f}; at the banked walls {6*mo[0]:.1f}-{6*mo[-1]:.1f}", "6 x rate")
+chk(13, 6 * 2.0, 0, "draft 4: six arms, low end of '13-16 GPU-h' at the stated rate")
+chk(16, 6 * 2.6, 0, "draft 4: six arms, high end of '13-16 GPU-h' at the stated rate")
+note("DERIVED", "draft 4: GSM8K on the rank-64 pair",
+     f"stated rates {4*2.0+2*3.4:.1f}-{4*2.6+2*4.8:.1f}; banked walls {4*mo[0]+2*gm[0]:.1f}-{4*mo[-1]+2*gm[-1]:.1f}", "4 x MATH-500 arm + 2 x GSM8K arm")
+chk(89.8, gi["dare_k1"]["acc"], 1, "draft 4: the 1 % sample on GSM8K")
+
 # --- the abstract text: word count and banned words
 text = (N / "20_ABSTRACT.md").read_text()
 abstract = text.split("## Abstract", 1)[1].split("## Evidence table", 1)[0]
