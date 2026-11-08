@@ -1078,6 +1078,13 @@
       462
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 2,
+     "any_box": 2,
+     "last_line": 2
+    },
+    "lenient_gain_noncapped": 3,
+    "lenient_gain_total": 9,
     "acc_lenient": 84.8,
     "acc_lenient_plus_last_line": 85.2
    },
@@ -1164,6 +1171,13 @@
       498
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 18,
+     "any_box": 0,
+     "last_line": 21
+    },
+    "lenient_gain_noncapped": 18,
+    "lenient_gain_total": 22,
     "acc_lenient": 61.6,
     "acc_lenient_plus_last_line": 62.6
    },
@@ -1204,6 +1218,13 @@
      ],
      "last_line": []
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 0,
+     "any_box": 1,
+     "last_line": 0
+    },
+    "lenient_gain_noncapped": 1,
+    "lenient_gain_total": 1,
     "acc_lenient": 90.60000000000001,
     "acc_lenient_plus_last_line": 90.60000000000001
    },
@@ -1245,6 +1266,13 @@
      ],
      "last_line": []
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 0,
+     "any_box": 1,
+     "last_line": 0
+    },
+    "lenient_gain_noncapped": 1,
+    "lenient_gain_total": 2,
     "acc_lenient": 91.2,
     "acc_lenient_plus_last_line": 91.2
    },
@@ -1291,6 +1319,13 @@
       141
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 1,
+     "any_box": 1,
+     "last_line": 0
+    },
+    "lenient_gain_noncapped": 2,
+    "lenient_gain_total": 4,
     "acc_lenient": 92.4,
     "acc_lenient_plus_last_line": 92.4
    },
@@ -1333,6 +1368,13 @@
      "any_box": [],
      "last_line": []
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 0,
+     "any_box": 0,
+     "last_line": 0
+    },
+    "lenient_gain_noncapped": 0,
+    "lenient_gain_total": 3,
     "acc_lenient": 91.2,
     "acc_lenient_plus_last_line": 91.2
    },
@@ -1384,6 +1426,13 @@
       333
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 1,
+     "any_box": 1,
+     "last_line": 1
+    },
+    "lenient_gain_noncapped": 2,
+    "lenient_gain_total": 7,
     "acc_lenient": 86.6,
     "acc_lenient_plus_last_line": 86.8
    },
@@ -1429,6 +1478,13 @@
      ],
      "last_line": []
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 0,
+     "any_box": 1,
+     "last_line": 0
+    },
+    "lenient_gain_noncapped": 1,
+    "lenient_gain_total": 5,
     "acc_lenient": 87.8,
     "acc_lenient_plus_last_line": 87.8
    },
@@ -1476,6 +1532,13 @@
       348
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 0,
+     "any_box": 0,
+     "last_line": 0
+    },
+    "lenient_gain_noncapped": 0,
+    "lenient_gain_total": 4,
     "acc_lenient": 86.6,
     "acc_lenient_plus_last_line": 87.0
    },
@@ -1527,6 +1590,13 @@
       486
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 0,
+     "any_box": 1,
+     "last_line": 1
+    },
+    "lenient_gain_noncapped": 1,
+    "lenient_gain_total": 7,
     "acc_lenient": 89.2,
     "acc_lenient_plus_last_line": 89.60000000000001
    },
@@ -1574,6 +1644,13 @@
       381
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 1,
+     "any_box": 1,
+     "last_line": 0
+    },
+    "lenient_gain_noncapped": 1,
+    "lenient_gain_total": 4,
     "acc_lenient": 87.0,
     "acc_lenient_plus_last_line": 87.2
    },
@@ -1617,6 +1694,13 @@
       204
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 0,
+     "any_box": 1,
+     "last_line": 0
+    },
+    "lenient_gain_noncapped": 1,
+    "lenient_gain_total": 2,
     "acc_lenient": 91.60000000000001,
     "acc_lenient_plus_last_line": 91.8
    },
@@ -1669,6 +1753,13 @@
       462
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 0,
+     "any_box": 0,
+     "last_line": 0
+    },
+    "lenient_gain_noncapped": 0,
+    "lenient_gain_total": 8,
     "acc_lenient": 88.0,
     "acc_lenient_plus_last_line": 88.4
    },
@@ -1712,6 +1803,13 @@
       204
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 0,
+     "any_box": 2,
+     "last_line": 0
+    },
+    "lenient_gain_noncapped": 2,
+    "lenient_gain_total": 2,
     "acc_lenient": 92.4,
     "acc_lenient_plus_last_line": 92.60000000000001
    },
@@ -1789,6 +1887,13 @@
       498
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 13,
+     "any_box": 0,
+     "last_line": 16
+    },
+    "lenient_gain_noncapped": 13,
+    "lenient_gain_total": 18,
     "acc_lenient": 63.2,
     "acc_lenient_plus_last_line": 64.4
    },
@@ -1871,6 +1976,13 @@
       498
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 16,
+     "any_box": 0,
+     "last_line": 23
+    },
+    "lenient_gain_noncapped": 16,
+    "lenient_gain_total": 17,
     "acc_lenient": 62.2,
     "acc_lenient_plus_last_line": 64.2
    },
@@ -1951,6 +2063,13 @@
       455
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 12,
+     "any_box": 0,
+     "last_line": 18
+    },
+    "lenient_gain_noncapped": 12,
+    "lenient_gain_total": 17,
     "acc_lenient": 63.2,
     "acc_lenient_plus_last_line": 65.60000000000001
    },
@@ -2044,6 +2163,13 @@
       493
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 15,
+     "any_box": 2,
+     "last_line": 22
+    },
+    "lenient_gain_noncapped": 16,
+    "lenient_gain_total": 23,
     "acc_lenient": 63.800000000000004,
     "acc_lenient_plus_last_line": 66.2
    },
@@ -2135,6 +2261,13 @@
       498
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 16,
+     "any_box": 0,
+     "last_line": 22
+    },
+    "lenient_gain_noncapped": 16,
+    "lenient_gain_total": 23,
     "acc_lenient": 68.4,
     "acc_lenient_plus_last_line": 70.0
    },
@@ -2223,6 +2356,13 @@
       498
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 19,
+     "any_box": 1,
+     "last_line": 22
+    },
+    "lenient_gain_noncapped": 20,
+    "lenient_gain_total": 25,
     "acc_lenient": 64.4,
     "acc_lenient_plus_last_line": 65.2
    },
@@ -2308,6 +2448,13 @@
       458
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 14,
+     "any_box": 1,
+     "last_line": 20
+    },
+    "lenient_gain_noncapped": 15,
+    "lenient_gain_total": 22,
     "acc_lenient": 62.4,
     "acc_lenient_plus_last_line": 63.800000000000004
    },
@@ -2397,6 +2544,13 @@
       440
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 16,
+     "any_box": 2,
+     "last_line": 20
+    },
+    "lenient_gain_noncapped": 17,
+    "lenient_gain_total": 23,
     "acc_lenient": 64.60000000000001,
     "acc_lenient_plus_last_line": 66.2
    },
@@ -2486,6 +2640,13 @@
       418
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 18,
+     "any_box": 1,
+     "last_line": 21
+    },
+    "lenient_gain_noncapped": 18,
+    "lenient_gain_total": 24,
     "acc_lenient": 64.4,
     "acc_lenient_plus_last_line": 65.4
    },
@@ -2576,6 +2737,13 @@
       455
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 16,
+     "any_box": 2,
+     "last_line": 23
+    },
+    "lenient_gain_noncapped": 17,
+    "lenient_gain_total": 23,
     "acc_lenient": 67.4,
     "acc_lenient_plus_last_line": 68.60000000000001
    },
@@ -2674,6 +2842,13 @@
       498
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 19,
+     "any_box": 1,
+     "last_line": 25
+    },
+    "lenient_gain_noncapped": 19,
+    "lenient_gain_total": 26,
     "acc_lenient": 69.19999999999999,
     "acc_lenient_plus_last_line": 71.0
    },
@@ -2766,6 +2941,13 @@
       495
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 18,
+     "any_box": 1,
+     "last_line": 23
+    },
+    "lenient_gain_noncapped": 18,
+    "lenient_gain_total": 25,
     "acc_lenient": 62.6,
     "acc_lenient_plus_last_line": 64.0
    },
@@ -2852,6 +3034,13 @@
       455
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 16,
+     "any_box": 1,
+     "last_line": 20
+    },
+    "lenient_gain_noncapped": 16,
+    "lenient_gain_total": 21,
     "acc_lenient": 65.60000000000001,
     "acc_lenient_plus_last_line": 66.8
    },
@@ -2943,6 +3132,13 @@
       470
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 17,
+     "any_box": 0,
+     "last_line": 19
+    },
+    "lenient_gain_noncapped": 17,
+    "lenient_gain_total": 28,
     "acc_lenient": 67.4,
     "acc_lenient_plus_last_line": 68.0
    },
@@ -3048,6 +3244,13 @@
       493
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 22,
+     "any_box": 2,
+     "last_line": 27
+    },
+    "lenient_gain_noncapped": 23,
+    "lenient_gain_total": 31,
     "acc_lenient": 66.2,
     "acc_lenient_plus_last_line": 67.4
    },
@@ -3141,6 +3344,13 @@
       455
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 22,
+     "any_box": 0,
+     "last_line": 24
+    },
+    "lenient_gain_noncapped": 22,
+    "lenient_gain_total": 26,
     "acc_lenient": 69.0,
     "acc_lenient_plus_last_line": 69.8
    },
@@ -3237,6 +3447,13 @@
       457
      ]
     },
+    "wrong_with_gold_elsewhere_noncapped": {
+     "label_anywhere": 20,
+     "any_box": 1,
+     "last_line": 27
+    },
+    "lenient_gain_noncapped": 20,
+    "lenient_gain_total": 26,
     "acc_lenient": 60.6,
     "acc_lenient_plus_last_line": 62.4
    }

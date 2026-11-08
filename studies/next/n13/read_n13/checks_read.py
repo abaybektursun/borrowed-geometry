@@ -217,6 +217,9 @@ for a, rr in MATH.items():
               "acc_by_text_class": {k: (float(100 * x[v].mean()) if v.any() else None) for k, v in cls.items()},
               "wrong_with_gold_elsewhere": {k: len(v) for k, v in gains.items()},
               "wrong_with_gold_elsewhere_idx": {k: v[:40] for k, v in gains.items()},
+              "wrong_with_gold_elsewhere_noncapped": {k: sum(1 for i in v if not rr[i]["cap_hit"]) for k, v in gains.items()},
+              "lenient_gain_noncapped": int(sum(1 for i in range(500) if len_[i] and not x[i] and not rr[i]["cap_hit"])),
+              "lenient_gain_total": int(len_.sum() - x.sum()),
               "acc_lenient": float(100 * len_.mean()), "acc_lenient_plus_last_line": float(100 * len_ll.mean())}
 lenient_g = {}
 for a, rr in GSM.items():
