@@ -482,6 +482,15 @@ def verdict_cases(scratch: pathlib.Path):
         return th, n2v.verdict(b, th, nb, th12)
 
     th, v = run("A", good)
+    bA = scratch / "vbanks" / "A"
+    nt = scratch / "vbanks" / "A_freeze_only" / "n2v"
+    nt.mkdir(parents=True)
+    for f in ("metrics.json", "n2v_freeze.jsonl"):
+        shutil.copy(bA / "n2v" / f, nt / f)
+    thf = n2v.freeze(nt.parent)
+    check("VERDICT A2 freeze reads the freeze half only: no test file in the bank, the same thresholds as with it",
+          json.dumps({k: x for k, x in thf.items() if k != "created_from"}, sort_keys=True) ==
+          json.dumps({k: x for k, x in th.items() if k not in ("created_from", "_sha256")}, sort_keys=True))
     check("VERDICT branch A: fp32 measurement tracks the banked prediction; N12 re-read with its frozen rules",
           v["decision"]["branch"] == "A" and v["n12_reread"]["labels"]["H_signal"]["label"] == "REFUTED" and
           v["n12_reread"]["ceiling_cleared_by_inspection"], v["headline"][:150])

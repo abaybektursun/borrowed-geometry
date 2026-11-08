@@ -66,3 +66,31 @@ State and launch commands: `studies/next/n2v/STATE.md`.
 - 2026-11-07T23:08Z score-02 T_12 and T_11 done (elapsed 15,324 s at T_10's start): `t12_G_CAUSAL` 1,827 of 1,827 and
   `t11_G_CAUSAL` 1,782 of 1,782 bitwise before i0 (largest 0.0; failing inputs fail, 6 and 8 zero rows equal through
   i0). The job's projection at T_11: 12,081 s remaining after 11,191 s; end expected near 01:20Z.
+- 2026-11-08T00:44:44Z score-02 ended: STATUS `exit=0` (S3 00:44:45Z), `complete` true, nothing parked, elapsed 21,160.5 s,
+  42 gates, all pass, no failing input passed: G_SAME, INPUTS, G_CORPUS; G_REV, G_CFG, G_FP32 and G_CAUSAL at all 9
+  points (G-CAUSAL bitwise before i0 at every one of 8,883 changed rows, largest difference 0.0); K_A 40 of 40 exact;
+  I_FWD 187 of 187; I_JVP 32 of 32. Forward-mode memory 36.62 GB at every point. 328 freeze and 284 test pairs. Downloads
+  45-230 s per point (47.7-322 MB/s). Reports: `slot_control` (above); the bf16 probe at the K-A units, median |window
+  sum| 0.299 nats.
+- 2026-11-08T00:50Z Spec §7 step 3 (freeze half only; `n2v_test.jsonl`, `raw_examples_test.jsonl` and `losses/` not
+  opened). Banked `banks/score-02/n2v/{metrics.json, n2v_freeze.jsonl, samples/raw_examples_freeze.jsonl}`. Read with
+  `read/freeze_read.py` (new; first run checked the exemplar at N12's list index and found 3 of 10, because the job
+  lists exemplars in window order and N12 in its own; corrected to a verbatim search before any value was used) ->
+  `read/freeze_read.json`. Answers:
+  1. The decoded exemplars are N12's: N12's exemplar text is found verbatim among the job's decoded exemplars for 10 of
+     10 births (at a different list position in 7).
+  2. The rows' losses before i0 equal the clean row's: yes, bitwise at every changed row of every point (G-CAUSAL).
+  3. The carrier's five largest per-position changes sit at or after the zeroed indices: 10 of 10 births (e.g.
+     L20N5782+:c1, i0 1480, j = 1480, 1484, 1486, 1485, 1481).
+  4. The probe is at the fp32 floor: over the 82 freeze carriers, median |probe| 1.67e-4 nats (largest 7.9e-4) against
+     median |dL| 0.0132 nats, ratio median 0.011; the own-position probe median 4.3e-6. The ratio reaches 1.39 for the
+     carrier with the smallest |dL|, so a few pairs sit at the floor; G-ROOM at freeze decides whether the floor leaves
+     room. The bf16 floor at the K-A units was 0.299 nats.
+  5. Small |dL - pred_bf16|: L10N9052+:c2 (the NPR " Copyright" carrier's birth), pole L10N3950-: pred_bf16 -0.00836,
+     fp32 dL -0.00844, pred_jvp -0.00777; N12's bf16 measurement was -2.215. Large: L03N7746+:c0 (" corp" in LLC
+     taxation), pole L03N1326-: pred_bf16 -0.1418, dL -0.3520, pred_jvp -0.1407, dL_fd -0.0151 (0.1 x pred -0.0142);
+     the carrier's largest change predicts " comply" (clean loss 7.89, change -0.0052).
+- 2026-11-08T00:53Z `n2v freeze` with the freeze files only stopped with `FileNotFoundError` on `n2v_test.jsonl`
+  (`read_bank` loaded both halves; `freeze` used only the freeze half). The test file was not pulled. A2 (spec §14):
+  freeze reads the freeze half only; dry run `N2V_DRYRUN_OK`, 84 checks (one new: the same thresholds with or without
+  the test file in the bank).

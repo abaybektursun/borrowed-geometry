@@ -241,10 +241,11 @@ def decision(window: str, fd: str, own: str) -> dict:
 
 
 # ----------------------------------------------------------------------------------------------- freeze, verdict
-def read_bank(bank) -> tuple[dict, dict]:
+def read_bank(bank, halves=("freeze", "test")) -> tuple[dict, dict]:
+    """A2 (2026-11-08): freeze reads the freeze half only, so the test records need not exist before freeze 2."""
     bank = pathlib.Path(bank)
     jm = json.loads((bank / "n2v" / "metrics.json").read_text())
-    return jm, {h: m2.read_jsonl(bank / "n2v" / f"n2v_{h}.jsonl") for h in ("freeze", "test")}
+    return jm, {h: m2.read_jsonl(bank / "n2v" / f"n2v_{h}.jsonl") for h in halves}
 
 
 def half_block(pairs: list) -> dict:
@@ -277,7 +278,7 @@ def labels(blk: dict) -> dict:
 
 def freeze(bank) -> dict:
     bank = pathlib.Path(bank)
-    jm, recs = read_bank(bank)
+    jm, recs = read_bank(bank, ("freeze",))
     g = m2.gates_ok(jm)
     assert g["pass"], f"freeze refused: gates {g}"
     assert len({p["unit"] for p in recs["freeze"]}) >= n12.N_MIN, "fewer than 50 freeze units"

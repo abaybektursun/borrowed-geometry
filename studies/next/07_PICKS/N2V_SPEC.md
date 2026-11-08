@@ -38,7 +38,7 @@ searches (§1.5).
 | freeze 1 | an annotated tag `n2v-freeze-1` on the commit holding this spec, `infra/pg/n2v.py`, `infra/aws_pg/jobs/n2v_score.py`, `infra/aws_pg/jobs/n2v_dryrun.py`, `infra/aws_pg/steps/next_n2v_score-01.json` (parts core,fd; job budget 360 min), `studies/next/n2v/offline_gate/{gate_sides.py, mem_fp32.py}`, `studies/next/n2v/samples/raw_examples.py`, `studies/next/n2v/projection_core_fd.json`. **Tagged** `n2v-freeze-1` 2026-11-07T15:30:31Z on commit `f977f93a3` (tag object `76840b83d`). Inputs uploaded to `results/next_n2v/inputs/` and read back 15:30:48Z: 3 of 3 sha256 equal to the registry (`c223dfee…`, `30f31cb1…`, `877926da…`) |
 | freeze 1a | the coordinator's decision of 2026-11-07 (§0.6 item 8): `--parts core,fd,jvp --budget-min 700` in `infra/aws_pg/steps/next_n2v_score-01.json`, hard kill 763 min; the dry run's check names updated; **Tagged** `n2v-freeze-1a` (annotated, tag object `baa19e63f`) on commit `cd628c8a8`, 2026-11-07T16:06:06Z |
 | freeze 1b | A1 (§14, 2026-11-07): score-01 stopped at `t14_G_CAUSAL` (428 of 963 rows bitwise before i0) because the fp32 loss read each row's logits in place, at a 16-byte alignment that alternates with the batch slot's parity; `ce_pos` now copies each row first; G-CAUSAL records per-row differences; report `slot_control`; I-FWD and I-JVP record their largest difference; manifest `infra/aws_pg/steps/next_n2v_score-02.json` (same parts and budgets); dry run `N2V_DRYRUN_OK`, 83 checks, 0 failed (`studies/next/n2v/offline_gate/dryrun_a1.log`); **Tagged** `n2v-freeze-1b` (annotated, tag object `4accda02c`) on commit `d0745eb81`, 2026-11-07T18:48:14Z; the launch is `score-02`. No rule changed |
-| freeze 2 | `studies/next/n2v/thresholds.json` from the freeze half only (`n2v freeze`), tag `n2v-freeze-2` |
+| freeze 2 | `studies/next/n2v/thresholds.json` from the freeze half only (`n2v freeze`; A2, §14: freeze reads the freeze file only), tag `n2v-freeze-2` |
 | parents | `studies/next/09_PLAN.md` §3 card J12; `studies/next/07_PICKS/N12_SPEC.md` §0.5, §1, §2, §3.5, §14 (A1); `studies/next/n12/READ_head.md` and its addendum (the registered follow-up); `studies/next/n12/READ_n12.md` §6; `studies/next/06_CRITIC.md` N2 (validate first-order scores against ablation); `studies/next/03_IDEAS.md` N2; N6's §2 on branch `n6` (the fp32 forward and its rounding-floor probes); `studies/next/12_SHAPING_NOTE.md` §4 items 3–6 |
 | method | repo `CLAUDE.md`; the `research-spec` skill; N12's spec format; M2 A5 for the offline gate (both sides of every gate on the banked files) |
 | vocabulary | `studies/next/README.md`; N12's §0.5. A run whose gate fails is labelled **DOES NOT COUNT** |
@@ -711,3 +711,16 @@ against the projection's 200–420 s fixed cost per point; at that rate the job'
 (T_5, T_7 first).
 
 §7 and §9.5 read `score-02` wherever they name `score-01`.
+
+### A2 (2026-11-08): freeze 2 reads the freeze half only
+
+**What happened.** score-02 ended with STATUS `exit=0` and every gate passing. At §7 step 3, with only the freeze files
+banked, `n2v freeze` stopped with `FileNotFoundError` on `n2v_test.jsonl`: `n2v.read_bank` loaded both halves, and
+`n2v.freeze` used only the freeze half. Loading the test file before freeze 2 is tagged breaks §7's order, so it was
+not pulled. The dry run never showed this: its synthetic banks always held both files.
+
+**The change (analysis code only; no rule, no job code).** `read_bank(bank, halves)`; `freeze` reads `("freeze",)`;
+the verdict still reads both halves. A new dry-run check: freeze on a bank without the test file gives the same
+thresholds as freeze on the full bank. Dry run on the A2 code, 2026-11-08T00:47:43Z–00:52:14Z (`$SP/bio2/n2v_dry_a2`):
+`N2V_DRYRUN_OK`, 84 checks, 0 failed (`studies/next/n2v/offline_gate/dryrun_a2.log`, `dryrun_a2_summary.json`); every
+other CHECK line equals A1's run. The test records stayed on S3, unopened, until `n2v-freeze-2` was tagged.
