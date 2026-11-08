@@ -770,7 +770,7 @@ Conflicts settled here: word pool numbers come from §3.4; "at 3 sizes" becomes 
 
 **Round 1, stage B, v2.6: adoption A7's comparison set.** The learned mask is the field's best non-LLM method for exactly this task (Panigrahi 2302.06600: at most 0.01% of parameters kept at least 95% of fine-tuned accuracy on 13 tasks; He et al. 2408.13656: a learned 1% mask recovered 0.953 to 0.991), so beating gradient-norm top-k alone would not be a win anyone counts. Every entry is scored on `dev` and `check`, with G per task.
 1. **Dense fit, F′:** a dense fit from S on the CUTE share alone, about 17M tokens, 0.17 GPU-h × f (assumed; measured by the `look2` `fits` job, L4), as a cleaner donor, and top-N of Δ′ against top-N of Δ.
-2. **Learned mask over Δ** from 64 items built from `train_words`, at 10⁵ and 10⁶ entries; S plus Δ on the mask (Panigrahi; Localize-and-Stitch). 2 fits.
+2. **Learned mask over Δ** from 64 items built from `train_words`, at 10⁵ and 10⁶ entries, and at the editor's S50 once stage A gives it; S plus Δ on the mask (Panigrahi; Localize-and-Stitch). 2 fits.
 3. **Top-\|Δ\| entries** at the same N. 2 entries, no fit.
 4. **Whole neurons by ‖Δ(n)‖** at the same N. 2 entries, no fit.
 5. **The DARE sample** (adoption A17) at the same N, each entry of Δ scaled by 1/q. 2 entries, no fit.
