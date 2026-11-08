@@ -80,7 +80,7 @@ Without the readers, four wrong numbers would be in the abstract now.
 - **A practical card was proposed to the user before the deciding measurement.** The top-1 % transplant idea went out on
   the Friday; N13's result withdrew it two days later (top 0.1–3 % reads 57.6–63.8 against the base's 57.2). Practical
   proposals wait for the measurement that decides them.
-- **Cost concentrated in one study.** N13 took 102.6 GPU-h of the program's total (`00_INDEX.md`, cost table). In
+- **Cost concentrated in one study.** N13 took 102.6 of the program's 147.8–148.1 GPU-h, about $249 of $352 (`00_INDEX.md`, cost table). In
   hindsight the allocation was right: it produced the one result that changes what a practitioner would do. But the
   decision to spend was made on the top-k hypothesis, which turned out wrong; the value came from the control arm.
 

@@ -4,6 +4,7 @@
 - The state: `HANDOFF.md` (what is closed, what is open, how to resume).
 
 Started 2026-11-05. Owner: the Fable session (strategy, synthesis, review). Labor: Opus subagents, two at a time.
+Status 2026-11-08: **closed**. Six studies closed (M1, M2, N12 with N2V, N1, N13, N6), two pilots decided, nothing running; the abstract is `20_ABSTRACT.md`, the reflection `21_REFLECTION.md`. The line below is the 2026-11-05 status, kept as written.
 Status: **in progress**, 2026-11-05 01:40 CST. Stages 0–6 written; verification of the critic's birth finding, the N13 pre-registration and the M1 asset check are running. One GPU job has run: the pilot-0 loss check on a reconstructed training batch (`pilot0/`).
 
 ## What this folder is for
