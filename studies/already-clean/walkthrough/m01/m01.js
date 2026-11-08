@@ -152,9 +152,9 @@
        ['self_attn.o_proj.weight', 'output'], ['self_attn.q_norm.weight', 'query norm'], ['self_attn.k_norm.weight', 'key norm'],
        ['post_attention_layernorm.weight', 'RMSNorm weight']]));
     layer.appendChild(step('h ← h + RMSNorm(MLP(h))',
-      'MLP(h) = down · (silu(gate · h) ⊙ (up · h)): each of the ' + F.int(D.mlp_units_per_layer) + // vocab-ok
+      'MLP(h) = down matrix · (silu(gate matrix · h) ⊙ (up matrix · h)): each of the ' + F.int(D.mlp_units_per_layer) + // vocab-ok
       ' units computes one number per token, a = silu(g) · u. There is no norm on a sublayer’s input; the norm is on its output, before the add.',
-      [['mlp.gate_proj.weight', 'gate'], ['mlp.up_proj.weight', 'up'], ['mlp.down_proj.weight', 'down'], // vocab-ok
+      [['mlp.gate_proj.weight', 'gate matrix'], ['mlp.up_proj.weight', 'up matrix'], ['mlp.down_proj.weight', 'down matrix'], // vocab-ok
        ['post_feedforward_layernorm.weight', 'RMSNorm weight']]));
     layer.appendChild(el('p', 'm01-note', 'RMSNorm(x) = w ⊙ x / √(mean(x²) + ' + D.rms_norm_eps + '), with w the norm weight of ' +
       F.int(H) + ' numbers. Shapes are rows × columns, drawn to scale; a weight vector is drawn as a line ' + F.int(H) + ' long. The weight values are not drawn.'));
