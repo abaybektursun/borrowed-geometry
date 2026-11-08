@@ -18,6 +18,13 @@ Spec: `studies/next/07_PICKS/N2V_SPEC.md`. Offline gate: `studies/next/07_PICKS/
   unblinded. The next step is the coordinator's decision (see the handoff below).
 - A1 and `n2v-freeze-1b` (2026-11-07, third J12 executor): the cause and the fix; the relaunch is score-02 (below).
 
+## score-02 ended; freeze 2 (2026-11-08)
+
+score-02 (`i-0537218438154119c`) ended 00:44:44Z, STATUS `exit=0`, 42 gates passing, nothing parked (journal). Freeze
+files banked under `banks/score-02/n2v/`; `read/freeze_read.json`; A2 (freeze reads the freeze half only);
+`thresholds.json` (sha256 `cdd2ed26…`). Next: tag `n2v-freeze-2`, then the test half and the verdict once. `losses/`
+stays on S3 (93.5 MB).
+
 ## score-02 on `n2v-freeze-1b` (A1), the launch exactly (third J12 executor, 2026-11-07)
 
 A1 (spec §14): score-01's G-CAUSAL failed because the fp32 loss read each row's logits in place, at a 16-byte alignment

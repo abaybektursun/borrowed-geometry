@@ -94,3 +94,11 @@ State and launch commands: `studies/next/n2v/STATE.md`.
   (`read_bank` loaded both halves; `freeze` used only the freeze half). The test file was not pulled. A2 (spec §14):
   freeze reads the freeze half only; dry run `N2V_DRYRUN_OK`, 84 checks (one new: the same thresholds with or without
   the test file in the bank).
+- 2026-11-08T00:52:42Z Freeze 2 (`n2v freeze`, freeze half only): `N2V_FREEZE_OK`, `thresholds.json` sha256 `cdd2ed26…`;
+  freeze records sha256 `58e85a64…`; gates pass. Freeze-half validations (DISCOVERY, 328 pairs, 82 units; bar rho 0.7,
+  ceiling 0.999): window (pred_bf16 against fp32 dL) rho 0.971 [0.939, 0.993], shuffle q975 0.104, slope 1.11, sign
+  agreement 0.970; fd (0.1 x pred_bf16 against dL_fd) rho 0.978 [0.952, 0.993], slope 1.008; own (pred_jvp_own against
+  dL_own) rho 0.985 [0.971, 0.995]; window_jvp rho 0.979 [0.948, 0.996]. G-ROOM medians 0.99989 (window), 0.99435 (fd),
+  1.0 (own), 0.99988 (window_jvp); its failing input (N12's bf16 measurement as floor) 0.064, fails. No readout above the
+  ceiling. bf16 against fp32 forward-mode prediction: Spearman 0.987, median relative difference 0.038. Median |dL|
+  0.0218 against median |pred| 0.0210 nats (N12's bf16 measurement: 0.65).
