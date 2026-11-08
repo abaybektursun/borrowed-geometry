@@ -294,3 +294,9 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   realized MLP energy 1.0001 of E(S_1%), not short; G-MASK passes; G-COMPLETE passes, job and recount (`n_empty` 8), failing input
   fails; 69 cap hits; mean 3,399.0 tokens; modes answer_line 221 / boxed 147 / none 132; screen not fired (3 cap hits on problems 0-19);
   engine equal to S3's. Format only. Open: B1-02 `rndT_k0.3` (321/500 at 03:13Z), `rndT_k0.1`, `comp_k0.1`, `topF_k1`; then S5.
+- 2026-11-08 03:25Z. S5 preparation, no score read. A trial run of `s4/tools/assemble.py` into a scratch tree (`$SP/s5trial/banks`, not
+  the S5 tree) over the four S3 gate banks and the 23 landed S4 steps: 38 arm × benchmark directories, each with exactly one
+  `generations.jsonl`, `metrics.json` and `samples.jsonl`; every status `done`; the 30 S4 `generations.jsonl` sha256 equal the values
+  in the repo's `on_s3.json` records. `samples_coverage.py` on that tree: 38 present, 4 pending (`rndT_k0.3`, `rndT_k0.1`, `comp_k0.1`,
+  `topF_k1`). `studies/next/n13/scripts/` and `infra/pg/` equal `n13-freeze-2a`; `thresholds.json` sha256 `60bf6d4e…`. The verdict
+  was not run.
