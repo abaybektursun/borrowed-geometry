@@ -60,6 +60,7 @@ UNIT = "L10N9794"            # the unit of the birth shown in m05 and m06 (10_re
 
 
 def main():
+    src(CONTEXTS)  # first, so the data link opens the contexts file (head, 2026-11-08)
     spec = importlib.util.spec_from_file_location("n13_arms", src("infra/pg/n13_arms.py"))
     arms = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(arms)

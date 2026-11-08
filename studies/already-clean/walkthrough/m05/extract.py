@@ -74,6 +74,7 @@ def birth(present):
 
 
 def main():
+    src(EXAMPLES)  # first, so the data link opens the examples file (head, 2026-11-08)
     steps = [int(re.search(r"`stage1-step(\d+)`", s)[1]) for s in src(ASSETS).read_text().splitlines()
              if re.match(r"\| T_\d+ \| `stage1-step", s)]
     ex = json.loads(src(EXAMPLES).read_text())[EXAMPLE]
