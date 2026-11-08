@@ -1,10 +1,21 @@
-# N6 state, 2026-11-07T20:10Z
+# N6 state, 2026-11-08T15:15Z
 
-**L2a-01 (the freeze half and every gate) is running: `i-00e9ff97327126cd4`, g6e.2xlarge, launched 2026-11-07T20:06:42Z on `d5554e2ad`
-(`PG_GIT_SHA` `d5554e2ad921`), hard kill 1,858 min (reaper `at(2026-11-09T03:14:42)`), job stop rule 1,672 min.** No gate has landed
-yet. L2a projects at 19.05 GPU-h center and 23.82 high ($42.68 / $53.35 at $2.24 per hour); its records decide freeze 2 and G-POWER.
-L2b (the test half, 18.24 / 22.80 GPU-h) is launched only on the head's word after `n6-freeze-2` with G-POWER passed. If G-POWER fails,
-the study ends as UNDECIDED_NO_POWER at L2a's cost (`projection_L1.json` → `L2a`, `L2b`, `A5_sum`; spec §14 A5).
+**L2a-01 is complete and freeze 2 is tagged with G-POWER failed: τ_s 1.5096e-6 against 0.5 × median |D_col| = 6.363e-7 (ratio 1.186,
+bar 0.5; `thresholds.json` sha256 `7dbdd228…`, tag `n6-freeze-2` on `037948fac`). Under the registered rule no test label is issued:
+the verdict on L2a alone reads UNDECIDED_NO_POWER for H_age, H_adj and H_eff. L2a's G-PC also failed (col > rand in 2 of 8 layers; the
+swapped labels in 6 of 8, so its failing input passed), so every label reads DOES NOT COUNT.** L2b is not launched and the verdict is
+not run; both are the head's call. L2a cost 18.927–18.961 GPU-h, $42.40–42.47 (`infra/aws_pg/operations/2026-11-07_next_n6.md`).
+
+## L2a-01 result (2026-11-08; `banks/L2a-01/`)
+
+| item | value |
+|---|---|
+| run | `i-00e9ff97327126cd4`, `finished_utc` 2026-11-08T15:02:13Z, 113 of 113 edits, nothing parked, `complete` true, `STATUS` exit=0 |
+| gates passed | G-SAME, G-REV, K1 0.6742177606, K2 2.675372037760417, G-POLE 0.010999 (115 poles, bit-equal to L1-02), G-FP32, K3 2.675162242635091, G-INST 0.0, G-ID 0.0, G-CACHE (mean −2.71e-10, largest 1.91e-6), G-EPS (F_eps 3.365e-9), G-ZN (2.71e-10), G-NORM (1.07e-8), G-DOSE 8 of 8, G-SAMPLES 10; each failing input fails |
+| gate failed | **G-PC**: col > rand in 2 of 8 PC layers (need 6); rand > col in 6 of 8 (the failing input passed). The PC rows and R in the journal (2026-11-08T15:05Z) |
+| freeze 2 | F_eps 3.365e-9, τ_eps 3.365e-8, τ_s 1.5096e-6, q10 2.438e-7; G-RES pass (3.365e-9 ≤ 4.876e-9); **G-POWER fail** (ratio 1.186) |
+| DISCOVERY (21 freeze pairs) | p_col 0.762 [0.549, 0.894] (16 wins); p_rand 0.381 [0.208, 0.591]; R 0.095; median D_col +9.82e-7 nats per token |
+| next | the head's call: the verdict on L2a alone (`n6 verdict --bank studies/next/n6/banks/L2a-01 ...`, UNDECIDED_NO_POWER, DOES NOT COUNT), or another design |
 
 ## L2a-01 launch record (2026-11-07)
 

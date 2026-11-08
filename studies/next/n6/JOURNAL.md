@@ -217,7 +217,7 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n6_edit.md`.
   0); **G_SAMPLES PASS** (10). **G_PC FAILED: col > rand in 2 of 8 positive-control layers (need 6), and its failing input passed: rand
   > col in 6 of 8** (τ 3.365e-8). Under spec §4 and §5 item 6 every label of the verdict reads DOES NOT COUNT, whatever L2b would show.
   Progression peak memory 34.859 GiB. `colnorms.npy` sha256 equal to L1-02's.
-- 2026-11-08T15:10Z The PC rows (`edits.jsonl`, ΔL in nats per token, col / rand / col_half): L0 L00N4051− 3.968e-4 / 5.188e-3 /
+- 2026-11-08T15:05Z The PC rows (`edits.jsonl`, ΔL in nats per token, col / rand / col_half): L0 L00N4051− 3.968e-4 / 5.188e-3 /
   1.013e-4; L4 L04N4791+ 1.521e-3 / 3.145e-3 / 3.612e-4; L8 L08N3661− 8.666e-4 / 2.667e-3 / 1.263e-4; L12 L12N5682+ 7.069e-4 / 1.096e-2 /
   1.341e-4; L16 L16N6351+ 2.503e-2 / 5.837e-2 / 2.241e-4; L20 L20N9155− 4.979e-4 / 1.400e-3 / 1.059e-4; L24 L24N7030− 3.591e-2 / 8.027e-4 /
   1.993e-2; L28 L28N223+ 1.479e-3 / 1.334e-3 / 2.572e-4. Every edit moves the loss far above F_eps (smallest 1.0e-4, 30,000 F_eps): the
@@ -229,14 +229,14 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n6_edit.md`.
   position 2011, base loss 0.000383 → 20.79 after. Row scored wrong (L16): `PC16_col` ΔL 2.503e-2 against rand 5.837e-2; col's largest
   token window 458, position 1073, base loss 0.00111 → 18.58; rand's window 235, position 477, base 2.75e-5 → 19.21. The PC rows' contexts
   are not decoded (the job decodes only the raw-example rows; decoding needs the corpus and tokenizer, which are not on the laptop).
-- 2026-11-08T15:10Z The freeze pairs' raw rows (`banks/L2a-01/samples/raw_examples.jsonl`). Scored right for H_age (the early edit costs
+- 2026-11-08T15:05Z The freeze pairs' raw rows (`banks/L2a-01/samples/raw_examples.jsonl`). Scored right for H_age (the early edit costs
   more): P008, layer 22, L22N7990− (T_9) against L22N10231+ (T_12), c 0.9841: ΔL_col early +1.927e-6, late −3.319e-7 (D_col +2.258e-6);
   rand twins +3.022e-7, +2.362e-6. The early edit's largest token: window 735, position 1268, "…you can understand why they’re playing it
   this way: if Hindley and Car" → "ap", base loss 1.5528 → 1.9883. Scored wrong: P005, layer 1, L01N4337− (T_3) against L01N8975− (T_14),
   c 0.9625: early +1.580e-7, late +1.431e-6 (D_col −1.272e-6); rand twins +4.587e-7, −1.047e-7. The late edit's largest token: window 750,
   position 600, "…Duck's Garage is minutes from everything. We are driving distance from" → " you", base 4.6064 → 4.9402. Input as
   specified (band-3 windows with BOS), output the next-token loss of the model's own forward, the scored quantity that loss's change.
-- 2026-11-08T15:12Z **Freeze 2** (`PYTHONPATH=. python3 -m infra.pg.n6 freeze --bank studies/next/n6/banks/L2a-01 --pairs
+- 2026-11-08T15:06:12Z **Freeze 2** (`PYTHONPATH=. python3 -m infra.pg.n6 freeze --bank studies/next/n6/banks/L2a-01 --pairs
   studies/next/n6/pairs_L2.json --out studies/next/n6/thresholds.json`; sha256 `7dbdd22881089bc29f92a062c68c86cb5e86bcb68ae0d71ef1b6d1b9b59a8c95`):
   F_eps 3.365e-9, τ_eps 3.365e-8, τ_s 1.5096e-6, q10 of \|ΔL_col\| over the freeze half 2.438e-7. **G_RES PASS** (F_eps 3.365e-9 ≤ bound
   4.876e-9 = 0.02 × q10). **G_POWER FAILED**: τ_s 1.5096e-6 against the bound 6.363e-7 = 0.5 × median \|D_col\| 1.2726e-6; ratio 1.186
@@ -246,7 +246,7 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n6_edit.md`.
   against the 96-window 4.47e-6 the preview held fixed. The four L1 pairs at 1,024 windows: P003 +3.696e-6, P008 +2.258e-6, P025 −6.63e-7,
   P039 +1.37e-7 (at 96 windows all five L1 pairs read −2.1e-6 to −6.0e-6, each within 2 sd of zero). To pass at this \|D_col\|, τ_s must
   shrink by 2.37 times, about 5,760 windows (1,024 × 2.373²) if windows were independent (not a proposal; the head's call).
-- 2026-11-08T15:12Z **DISCOVERY numbers** (freeze half, 21 pairs, `thresholds.json` → `discovery`): p_col 0.762 (16 wins, 5 losses at
+- 2026-11-08T15:08Z **DISCOVERY numbers** (freeze half, 21 pairs, `thresholds.json` → `discovery`): p_col 0.762 (16 wins, 5 losses at
   τ_eps), Wilson [0.549, 0.894]; p_rand 0.381 (8 wins), [0.208, 0.591]; R 0.095 (2 of 21 pairs with \|D_col\| > 2 τ_s); median D_col
   +9.82e-7 nats per token (mean +1.035e-6). Room at 24 test pairs: Wilson at 0.5 [0.314, 0.686]; FLAT reachable; SUPPORTED needs 17 wins.
   **Prediction for the test half.** Under the registered rule no test label is issued: G-POWER failed, so the verdict on L2a alone
@@ -254,3 +254,10 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n6_edit.md`.
   every label reads DOES NOT COUNT with UNDECIDED_NO_POWER kept as the realized label (`n6.no_power`). If the test half were read anyway:
   p_col between 0.55 and 0.80 (13–19 wins of 24), its lower Wilson bound within 0.1 of 0.5, H_age UNDECIDED or SUPPORTED, R below 0.2,
   p_rand within [0.3, 0.6]. The verdict is not run; it and L2b are the head's call.
+- 2026-11-08T15:08:50Z Annotated tag `n6-freeze-2` (tag object `adb92679a`) on `037948fac` (banks, `thresholds.json`, journal, spec §0).
+  The four entries above carried clock labels written ahead of time (15:10Z, 15:12Z) in the tagged commit; corrected here from the file
+  times (`thresholds.json` written 15:06:12Z; the entries were written before the tag).
+- 2026-11-08T15:04:22Z EC2 `shutting-down` first seen (running at 15:02:18Z; `STATUS` 15:02:21Z); `terminated` first seen 15:09:00Z.
+  Uptime 18.927–18.961 h, $42.40–42.47 on g6e.2xlarge ($2.24 per hour), under the 19.054 GPU-h center projection. `pg ps` 15:07Z: no
+  pg-lineage instance running; `pg audit` 0 reaper-less. N6 so far (L1-01, L1-02, L2a-01): 19.581–19.626 GPU-h, $43.86–43.96. L2b is
+  not launched; the verdict is not run. Both wait for the head.
