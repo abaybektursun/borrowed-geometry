@@ -3,6 +3,7 @@
 Written 2026-11-07T15:55Z and updated 18:00Z (the handoff below) by the eleventh N13 executor (S4 running). It replaces the
 2026-11-06T18:30Z version of the tenth executor (`git show 628f61b2b:studies/next/n13/STATE.md`). The tenth executor was cut off by
 an account limit at about 19:28Z on the 6th.
+**Note 2026-11-08 (index worker):** N13 is closed; S4 and S5 finished and the independent read is done (`READ_n13.md`, `READ_head.md`), recorded in `studies/next/JOURNAL.md` 2026-11-08 05:31 CST.
 
 ## Handoff 2026-11-07
 

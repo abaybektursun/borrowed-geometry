@@ -207,6 +207,7 @@ stopped at the range fetch with `URLError [Errno 8] nodename nor servname provid
 512,000-range interval will need one.
 
 ## GPU loss check (not run)
+**Note 2026-11-08 (index worker):** the GPU check ran on 2026-11-05; see `GPU_CHECK.md` (first check) and `GPU_CHECK2.md` (J8, closed in `studies/next/JOURNAL.md` 2026-11-05 16:05 CST).
 
 Run this on one GPU instance (the recipe names g6e.2xlarge, one L40S 48 GB) from this directory. The instance
 needs `batch_60001/` and `batch_60000/` (each `tokens.npy` and `meta.json`), torch, and a transformers release that
