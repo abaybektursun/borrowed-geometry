@@ -5,8 +5,9 @@
         --s3-prefix results/bytegraft/look2/<n>/<part> --json --detach --args " --out /work/out --part twin \\
         --bank-s3 s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/"
 
-  --part twin   G-TWIN: `decode_tf` against `decode` on S, F, the body swap, the decoder swap and α = 0.5, under both bit
-                conventions, with the failing input (bytes-only argmax, blind to stops) counted; `decode` with 1, 2 and 4
+  --part twin   G-TWIN: `decode_tf` against `decode` on S, F, the body swap, the decoder swap and α = 0.5, with the failing
+                input (bytes-only argmax, blind to stops) counted, and the first three items of each state written to
+                out/twin_samples.jsonl (prompt tail, gold, both outputs, both parses from C-1); `decode` with 1, 2 and 4
                 processes; L8: O with F's body at α = 1 and 0.5 by `token_decode`; R1: F_def, F with the down columns of its
                 top-‖Δ(n)‖ neurons in layers 12 to 15 zeroed, and its score; the per-layer count of the top 300 neurons by
                 ‖Δ(n)‖. About 1 GPU-h.
@@ -31,6 +32,8 @@ import time
 
 SEED = 20261105
 PER_TASK = 100
+CONVENTIONS = ("next",)     # "same" wrote each boundary bit one position early (look2/1/twin, 2026-11-08); `decode_tf` refuses it
+N_SAMPLES = 3
 STATES_TWIN = ("S", "F", "swap_body", "swap_decoder", "alpha_0.5")
 DEFECT_LAYERS = (12, 13, 14, 15)
 TOKENS_L4 = (100_000, 1_000_000, 5_000_000, 17_000_000)
@@ -123,6 +126,21 @@ def agreement(rows_d: list, rows_t: list) -> dict:
             "samples": samples}
 
 
+def write_samples(path: pathlib.Path, state: str, rows_d: list, rows_t: list) -> None:
+    """Appends, per item, the prompt tail, gold, `decode`'s and `decode_tf`'s bytes and stops, and both parses from the last
+    prompt byte (C-1) on. Written inside the state loop, so a killed job keeps the states it read."""
+    with path.open("a") as f:
+        for d, t in zip(rows_d, rows_t):
+            assert d["id"] == t["id"], (d["id"], t["id"])
+            c = len(d["prompt"])          # C-1: the prompt row excludes BOS
+            f.write(json.dumps({"state": state, "id": d["id"], "task": d["task"], "prompt_tail": d["prompt"][-60:].decode("utf-8", "replace"),
+                                "gold": d["gold"].decode("utf-8", "replace"), "decode": d["generated"].decode("utf-8", "replace"), "decode_stop": d["stop"],
+                                "tf": t["generated"].decode("utf-8", "replace"), "tf_stop": t["stop"], "tf_passes": t["tf_passes"], "tf_stable": t["tf_stable"],
+                                "decode_boundaries_from_C-1": [b for b in d["boundaries"] if b >= c],
+                                "tf_boundaries_from_C-1": [b for b in t["boundaries"] if b >= c],
+                                "tf_gold_rank": t["gold_rank"], "decode_gold_rank": d["gold_rank"]}) + "\n")
+
+
 def part_twin(a, out: Out) -> None:
     lib, A, M, Z, I, items = boot(a)
     tok = lib.tokenizer()
@@ -136,20 +154,21 @@ def part_twin(a, out: Out) -> None:
         t_decode = (time.time() - t1) / len(items)
         out.rows(f"twin_{name}_decode", rows_d)
         row = {"C_decode": tot_d, "s_per_item_decode": round(t_decode, 4)}
-        for bit_at in ("same", "next"):
+        for bit_at in CONVENTIONS:
             t1 = time.time()
             rows_t, tot_t = Z.score_set(m, tok, items, lambda mm, tt, it: Z.decode_tf(mm, tt, it, bit_at=bit_at))
             t_tf = (time.time() - t1) / len(items)
             out.rows(f"twin_{name}_tf_{bit_at}", rows_t)
             row[bit_at] = {"C_tf": tot_t, "s_per_item_tf": round(t_tf, 4), "speedup": round(t_decode / t_tf, 2), **agreement(rows_d, rows_t)}
+            write_samples(out.path / "twin_samples.jsonl", name, rows_d[:N_SAMPLES], rows_t[:N_SAMPLES])
         gate[name] = row
         out.save(f"twin_{name}", row, t0)
     verdict = {}
-    for bit_at in ("same", "next"):
+    for bit_at in CONVENTIONS:
         agree_min = min(gate[n][bit_at]["agreement"] for n in STATES_TWIN)
         speed_min = min(gate[n][bit_at]["speedup"] for n in STATES_TWIN)
         verdict[bit_at] = {"agreement_min": agree_min, "speedup_min": speed_min, "pass": agree_min >= 0.995 and speed_min >= 3.0}
-    chosen = [b for b in ("same", "next") if verdict[b]["pass"]]
+    chosen = [b for b in CONVENTIONS if verdict[b]["pass"]]
     out.save("G_TWIN", {"verdict": verdict, "chosen": chosen[0] if chosen else None, "pass": bool(chosen),
                         "note": "pass needs agreement at least 0.995 and speedup at least 3 on every state; else CANCELLED and decode scores dev"}, time.time())
 
@@ -324,7 +343,7 @@ def main() -> None:
     ap.add_argument("--per-task", type=int, default=PER_TASK)
     ap.add_argument("--tokens-scale", type=float, default=1.0, help="multiplies every fit's token count; 1e-4 in the offline gate")
     ap.add_argument("--scorer", choices=("decode", "tf"), default="decode")
-    ap.add_argument("--bit-at", choices=("same", "next"), default="same")
+    ap.add_argument("--bit-at", choices=("same", "next"), default="next", help='"same" stays a choice for launch_look2.sh; decode_tf refuses it')
     ap.add_argument("--n-items", type=int, default=100)
     a = ap.parse_args()
     assert (a.bank is None) != (a.bank_s3 is None), "one of --bank and --bank-s3"

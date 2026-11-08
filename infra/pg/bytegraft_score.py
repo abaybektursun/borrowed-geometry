@@ -431,36 +431,46 @@ class EchoProgram:
 
 
 @torch.no_grad()
-def decode_tf(model, tok, item: dict, bit_at: str = "same", passes: int = 3) -> dict:
-    """Teacher-forced twin of `decode` (SPEC §3.3, G-TWIN): one forward on context plus gold, on the parse `decode` would use.
-    Prompt positions take the predictor's mask with the last prompt position False, as a prefill with lookahead 1 has it. Gold
-    positions take the boundary bit of the head's own argmax class, written at the position the bit belongs to, iterated to a
-    fixed point in at most `passes` forwards. `bit_at` names the convention under test: "same", the class at position p carries
-    z_p (as `head_parse` reads it); "next", it carries z_{p+1} (as `joint` and `fit` read it). G-TWIN keeps the one that agrees
-    with `decode`. Correct when the folded argmax equals gold at every answer position; a stop class winning first reads as a
-    stop there, as under `decode`. After a first error the banked bytes are teacher-forced argmaxes, not what `decode` would
-    write next. Banks `tf_passes`, `tf_stable` and `tf_bit_at`."""
-    assert bit_at in ("same", "next"), bit_at
+def decode_tf(model, tok, item: dict, bit_at: str = "next", passes: int = 3) -> dict:
+    """The teacher-forced scorer (SPEC §3.3): one forward on context plus gold, on the parse `decode` would use, checked against
+    `decode` by the agreement check (§7). The parse is built as Bolmo's `generate` builds it, with C the prompt length and BOS:
+    positions up to C-2 take the predictor's mask; the last prompt byte, which `generate` rolls back and forces, takes the class
+    that row C-2 prefers of that byte's two classes; answer position C+j takes the boundary bit of row C-1+j's argmax class. So
+    row t's class carries z_{t+1}, as in `head_parse` (step j+1 is row C-1+j and puts its bit at C+j) and in `joint`. Iterated to
+    a fixed point in at most `passes` forwards; the banked boundaries are the parse of the forward that gave the logits. Correct
+    when the argmax over all 520 classes, folded, equals gold at every answer position, as `generate` picks a byte; a stop class
+    winning first reads as a stop there, as under `decode`. After a first error the banked bytes are teacher-forced argmaxes, not
+    what `decode` would write next. Banks `tf_passes`, `tf_stable` and `tf_bit_at`.
+
+    Corrected 2026-11-08 after `results/bytegraft/look2/1/twin` scored 0 on every item. The old rule set z_{C-1} False and never
+    rewrote it, where `decode` had a boundary there on all 1,200 items; the first answer rows then read the body output of the
+    patch before the prompt's last patch. Its option "same" wrote row t's bit at z_t, one position early, and row C-1's bit onto
+    its own input. It also took the argmax of the folded probabilities. On that run's `decode` rows the two picks differ on 5
+    correct answers and at the first error of 9 wrong ones on S (5 and 10 on F). `bit_at` stays for the callers; only "next" is
+    accepted."""
+    assert bit_at == "next", f'bit_at {bit_at!r}: "same" wrote each boundary bit one position early (look2/1/twin, 2026-11-08)'
     ctx = prompt_ids(tok, item["context"])
     gold = item["gold"].encode("utf-8")
     cont = [b + OFFSET for b in gold]
     ids = ctx + cont + [NEWLINE_ID]
     x = torch.tensor([ids], device=model.device, dtype=torch.long)
     C, L = len(ctx), len(cont)
+    assert C >= 2, "the forced step reads row C-2"
     mask = predictor_mask(model, x).clone()
-    mask[0, C - 1] = False
-    shift = 0 if bit_at == "same" else 1
-    stable, n_pass = False, 0
-    while not stable and n_pass < passes:
+    n_pass = 0
+    while True:
         n_pass += 1
-        logits = model(x, boundary_mask=mask, use_cache=False).logits[0, C - 1:C - 1 + L].float()
-        bits = logits.argmax(-1) >= BOUNDARY
+        rows = model(x, boundary_mask=mask, use_cache=False).logits[0, C - 2:C - 1 + L].float()
         new = mask.clone()
-        new[0, C - 1 + shift:C - 1 + shift + L] = bits
+        new[0, C - 1] = bool(rows[0, ids[C - 1] + BOUNDARY] > rows[0, ids[C - 1]])    # the forced step: a tie keeps no boundary, as argmax does
+        new[0, C:C + L] = rows[1:].argmax(-1) >= BOUNDARY
         stable = bool(torch.equal(new, mask))
+        if stable or n_pass == passes:
+            break
         mask = new
+    logits = rows[1:]
     p = fold_probs(logits).cpu()
-    greedy = p.argmax(-1).tolist()
+    greedy = [k - BOUNDARY if k >= BOUNDARY else k for k in logits.argmax(-1).tolist()]
     stop, body = "L", greedy
     for j, g in enumerate(greedy):
         if g < OFFSET:
