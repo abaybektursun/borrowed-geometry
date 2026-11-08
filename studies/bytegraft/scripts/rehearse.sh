@@ -21,8 +21,9 @@ for name in "$@"; do
     *) echo "unknown step $name"; exit 2 ;;
   esac
   P=results/bytegraft/smoke/rehearsal_1/$name
-  BG_LOG=$LOGS/launch_$name.txt bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.$module \
+  BG_LOG=$LOGS/launch_$name.txt bash infra/aws_pg/bg_launch.sh 180 120 infra.aws_pg.jobs.$module \
     --type g6e.2xlarge,g6e.4xlarge --weights $W --s3-prefix $P --args " $extra $COMMON" 2>&1 | tail -1 | cut -c1-110
+  grep -q '"instance_id"' "$LOGS/launch_$name.txt" || { echo "$name did not launch in 6 h; stopping"; exit 1; }
   until aws s3 ls s3://pg-lineage-769063704696/$P/STATUS --profile fuelos --region us-east-1 >/dev/null 2>&1; do sleep 30; done
   X=$(aws s3 cp s3://pg-lineage-769063704696/$P/STATUS - --profile fuelos --region us-east-1)
   echo "$name $X"
