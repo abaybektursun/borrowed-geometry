@@ -25,11 +25,18 @@ WALKTHROUGH = Path(__file__).resolve().parent.parent
 # ("null baseline", "zero ablation", "freeze half", "Wilson interval") is covered by that word.
 WORDS = [
     "gate", "null", "does not count", "pole", "test half",
-    "card", "lane", "executor", "head", "worker", "arm", "S3", "S4", "k_rec", "H_local", "amendment",
+    "card", "lane", "executor", "worker", "arm", "S3", "S4", "k_rec", "H_local", "amendment",
     "readout", "verdict", "label", "transplant", "DARE", "residual stream",
-    "MATH-500", "GSM8K", "Spearman", "ρ", "Wilson", "bootstrap", "top-50 slot",
+    "MATH-500", "GSM8K", "Spearman", "ρ", "Wilson", "bootstrap", "top-50 slot", "slot", "favorite",
     "freeze", "ablation", "LFS", "sha256",
+    # added 2026-11-08 from the plan's third revision (§2): invented or internal words the audits found
+    "stranger", "twin", "instrument", "known number", "half precision", "full precision",
+    "exemplar", "competitor", "probe", "identity pair", "failing input", "readout", "dated alike",
+    "echo", "grid pole", "discovery set", "sorting model", "fake neuron", "bf16", "fp32",
+    "pseudo-birth", "distinct-token twin", "zero ablation",
 ]
+# "head" is matched only as a role word; "attention head(s)" is the model's own term and is allowed.
+PATTERNS_HEAD = [("head (role)", re.compile(r"(?<!attention )(?<!attention-)(?<!\w)heads?(?!\w)", re.IGNORECASE))]
 # Hypothesis codes (H_age, H_MIG, ...) and the internal pass/fail labels, which are upper case.
 PATTERNS = [
     ("hypothesis code", re.compile(r"(?<![\w])H_[A-Za-z0-9]+(?![\w])")),
@@ -50,7 +57,7 @@ def word_regex(w):
     return re.compile(r"(?<!\w)" + r"\s+".join(map(re.escape, w.split())) + tail + r"(?!\w)", re.IGNORECASE)
 
 
-REGEXES = [(w, word_regex(w)) for w in WORDS] + PATTERNS
+REGEXES = [(w, word_regex(w)) for w in WORDS] + PATTERNS + PATTERNS_HEAD
 
 
 def hits_in(text):
@@ -175,9 +182,13 @@ def js_pieces(src, line0=1):
 
 # ---------- html: text nodes and visible attributes ----------
 class HTMLText(HTMLParser):
+    # Text inside <code>, <pre> and <a class="data-link"> is a path or an identifier, not prose; it is not scanned.
+    SKIP_TAGS = ("code", "pre")
+
     def __init__(self, line0):
         super().__init__(convert_charrefs=True)
         self.line0, self.pieces, self.raw = line0, [], None
+        self.skip = []
 
     def at(self):
         return self.line0 + self.getpos()[0] - 1
@@ -189,12 +200,18 @@ class HTMLText(HTMLParser):
                 self.pieces.append((self.at(), v))
         if tag in ("script", "style"):
             self.raw = tag
+        if tag in self.SKIP_TAGS or (tag == "a" and "data-link" in (a.get("class") or "").split()):
+            self.skip.append(tag)
 
     def handle_endtag(self, tag):
         if tag == self.raw:
             self.raw = None
+        if self.skip and self.skip[-1] == tag:
+            self.skip.pop()
 
     def handle_data(self, data):
+        if self.skip:
+            return
         if self.raw == "script":
             self.pieces += js_pieces(data, self.at())
         elif self.raw is None:
@@ -224,7 +241,9 @@ def scan_text(src, kind):
 
 
 def files(root):
-    return sorted(p for p in root.rglob("*") if p.suffix in (".html", ".js") and p.name != "data.js" and p.is_file())
+    # notebook/ holds the first edition's text verbatim, dated; its words are its own and are not scanned.
+    return sorted(p for p in root.rglob("*") if p.suffix in (".html", ".js") and p.name != "data.js" and p.is_file()
+                  and "notebook" not in p.parts)
 
 
 def self_test():
@@ -236,6 +255,9 @@ def self_test():
         ("html", "<p>The verdict, defined once. <!-- vocab-ok --></p>", []),
         ("html", '<div class="label readout"><label for="x">Neuron</label></div>', []),
         ("html", '<span title="the gate result">x</span>', [(1, "gate")]),
+        ("html", '<p>See <code>verdict_n13.json</code> and <a class="data-link" href="x">studies/next/n6/verdict_n6.json</a>.</p>', []),
+        ("html", '<p>A twin, an instrument, the sorting model.</p>', [(1, "instrument"), (1, "sorting model"), (1, "twin")]),
+        ("html", '<p>32 attention heads; the head decided.</p>', [(1, "head (role)")]),
         ("html", "<script>const s = 'a readout here'; // a verdict in a comment\n</script>", [(1, "readout")]),
         ("html", f"<p>It was marked {cancelled.upper()}.</p>", [(1, "<the internal label for a cancelled run>")]),
         ("html", "<p>H_age held; the check reads PASS.</p>", [(1, "hypothesis code"), (1, "pass/fail label")]),

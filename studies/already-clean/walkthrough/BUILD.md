@@ -31,7 +31,9 @@ tokens block with a link to `site.css`; its layout rules stay in its own css fil
 - One picture, one folder, one `extract.py`, one `data.js`, one script, one standalone page.
 - `extract.py` takes no network and no GPU. It reads only files in this repository (or a file the plan names on S3,
   fetched once by the head and committed). It writes `data.js` and prints `path sha256` for every input. The same
-  shas go into `data.js` under `meta.sources`, with `meta.commit` = the source tree's commit.
+  shas go into `data.js` under `meta.sources`, with `meta.commit` = the commit of the public repository
+  (`abaybektursun/already-clean-audit`) that holds the source files, so the data link resolves; a source that is not
+  in the repository is named by its `s3://` URI, and `meta.link` names the page the data link opens instead.
 - The script builds into `document.getElementById('<picture>')`. If `data.js` is missing it writes "The data file did
   not load" and the data path into the mount, and throws; it never tells a reader to run a script. It uses no framework
   and no network. It reads nothing but its data object and the shared helpers.
@@ -45,9 +47,10 @@ tokens block with a link to `site.css`; its layout rules stay in its own css fil
 - The caption is one sentence that states what the picture shows (the sentence from the plan's §4), then a "data"
   link to the source file's path at `meta.commit` in the public repository.
 - Phone first: the picture is legible at 360 px wide; controls are at least 40 px tall; text is at least 14 px.
-- Colours come from `site.css` tokens only: `--ink` for the thing measured, `--accent` for the claim or the carrier,
-  `--control` for the control or the baseline, `--muted` for everything else. The same meaning keeps the same colour
-  on every page.
+- Colours come from `site.css` tokens only: `--ink` for the thing measured, `--claim` for the claim or the carrier,
+  `--control` for the control or the baseline, `--muted` for everything else; `--accent` is for links and the focus
+  ring only (it fails the chart-colour validator). The same meaning keeps the same colour on every page. Never put
+  text in a series colour; colour is never the only cue. `README_BUILD.md` has the token table and the worked example.
 - Light and dark both work; the existing pages' token names are kept.
 
 ## 3. The article contract
@@ -65,8 +68,14 @@ tokens block with a link to `site.css`; its layout rules stay in its own css fil
 - A number appears in prose only when it is also in a picture or a table on the page.
 - Every date is written once per chapter as "24 October".
 - Internal words never appear (plan §2). `tools/scan_vocab.py` runs before every publish and fails the build. It scans
-  prose text nodes only: it skips `code` and `pre` elements, the text of links whose target is a data file, and
-  attribute values, so file paths and data links may carry study codes. "label" is not on its list.
+  prose text nodes and the visible attributes (`title`, `alt`, `aria-label`, `placeholder`) of html, and the string
+  literals of js. It skips `code` and `pre` elements, the text of `a.data-link`, other attribute values, and the
+  `notebook/` folder (the first edition's text, dated, verbatim). A line that defines a word once carries
+  `<!-- vocab-ok -->` or `// vocab-ok`. "head" is flagged only as a role word; "attention heads" passes. "label" is
+  on the list; an axis label is markup, not the word.
+- `tools/check_numbers.py` checks every number in `index.html` and in each `.figure-caption` against the data files;
+  a figure or chapter with `data-source` is checked against that file alone, which is the only strict form (the union
+  of all data.js files holds over 130,000 values). Wrap a name that holds digits ("Opus 5.5") in `data-nocheck`.
 - Each chapter's "we decided because" sentence has a `data-journal` attribute naming the dated journal entry it
   rests on, so the checker can find it.
 

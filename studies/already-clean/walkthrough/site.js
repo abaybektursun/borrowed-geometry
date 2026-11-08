@@ -31,7 +31,7 @@
     if (name && !D) {
       const p = document.createElement('p');
       p.className = 'walk-missing';
-      p.textContent = 'data.js did not load. Run python3 extract.py in this picture’s folder to write it, then reload the page.';
+      p.textContent = 'The data file for this picture did not load (' + (name ? name.toLowerCase().replace(/_data$/, '') + '/data.js' : 'data.js') + ').';
       root.replaceChildren(p);
       throw new Error('#' + id + ': window.' + name + ' is not set; data.js did not load');
     }

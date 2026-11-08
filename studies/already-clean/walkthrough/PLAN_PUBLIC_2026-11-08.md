@@ -78,8 +78,9 @@ did. No analogies, no metaphors, no invented words. Short sentences. Dates once 
 | birth, carrier, job, group, top contexts, side, snapshot | keep; define each once where it first appears, with the exact rule |
 
 A script scans the built site's prose for the left column and fails the build on any hit. It skips code spans, file
-paths and the text of data links, so a file named `verdict_n13.json` can be linked. "label" is not in the scanner's list
-(axis labels are labels); the reader's check catches "label" used for a result.
+paths and the text of data links, so a file named `verdict_n13.json` can be linked, and it skips the dated first
+edition under `notebook/`. "label" is on the list; an axis label is markup, not the word. "gate matrix" and "gate row"
+are OLMo's own tensor names and are the one allowed use of "gate" (marked `vocab-ok` where they occur).
 
 ## 3a. Fundamentals: the operations, shown exactly
 
@@ -113,8 +114,9 @@ rule forbids a download; M2 draws true shapes and banked activations, M11 draws 
 **UI and UX rules for every picture.** One stylesheet for the whole site; the same type, colours and spacing on every
 page. Hover shows the exact value; drag moves through snapshots; a toggle switches one condition. Every picture loads
 from its own `data.js`, loaded when the picture nears the viewport, and fits a phone screen without sideways scroll.
-Nothing decorative: every mark is a datum or an axis label. The caption under each picture is one sentence that states
-what is shown, and a "data" link names the file.
+Nothing decorative: every mark is a datum or an axis label. Colours: `--ink` for the thing measured, `--claim` for the
+claim or the carrier, `--control` for the control, `--muted` for the rest; `--accent` only for links. The caption under
+each picture is one sentence that states what is shown, and a "data" link names the file.
 
 ## 3. The chapters, in time order
 
