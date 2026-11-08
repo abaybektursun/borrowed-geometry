@@ -22,8 +22,12 @@ Spec: `studies/next/07_PICKS/N2V_SPEC.md`. Offline gate: `studies/next/07_PICKS/
 
 score-02 (`i-0537218438154119c`) ended 00:44:44Z, STATUS `exit=0`, 42 gates passing, nothing parked (journal). Freeze
 files banked under `banks/score-02/n2v/`; `read/freeze_read.json`; A2 (freeze reads the freeze half only);
-`thresholds.json` (sha256 `cdd2ed26…`). Next: tag `n2v-freeze-2`, then the test half and the verdict once. `losses/`
-stays on S3 (93.5 MB).
+`thresholds.json` (sha256 `cdd2ed26…`); tag `n2v-freeze-2` (tag object `94de754c6`, commit `0a3742e43`, 00:53:08Z).
+The verdict ran once at 00:53:22Z: `verdict_n2v.json`, headline `G-VAL window PASS; G-FD PASS; G-VAL own PASS;
+branch A; N12 re-read: H_cf OWN_RISE; H_away_sel_pb BELOW_SELECTION; H_signal REFUTED; H_bridge UNDECIDED; H_dt
+SUPPORTED`; §12 filled. `losses/` stays on S3 (93.5 MB). Open: spec §7 step 5, the fresh Opus reader in a worktree
+made from `n2v-freeze-2`, recomputing from `s3://pg-lineage-769063704696/results/next_n2v/score-02/out/score/n2v/losses/`;
+the head spawns it.
 
 ## score-02 on `n2v-freeze-1b` (A1), the launch exactly (third J12 executor, 2026-11-07)
 

@@ -38,7 +38,7 @@ searches (§1.5).
 | freeze 1 | an annotated tag `n2v-freeze-1` on the commit holding this spec, `infra/pg/n2v.py`, `infra/aws_pg/jobs/n2v_score.py`, `infra/aws_pg/jobs/n2v_dryrun.py`, `infra/aws_pg/steps/next_n2v_score-01.json` (parts core,fd; job budget 360 min), `studies/next/n2v/offline_gate/{gate_sides.py, mem_fp32.py}`, `studies/next/n2v/samples/raw_examples.py`, `studies/next/n2v/projection_core_fd.json`. **Tagged** `n2v-freeze-1` 2026-11-07T15:30:31Z on commit `f977f93a3` (tag object `76840b83d`). Inputs uploaded to `results/next_n2v/inputs/` and read back 15:30:48Z: 3 of 3 sha256 equal to the registry (`c223dfee…`, `30f31cb1…`, `877926da…`) |
 | freeze 1a | the coordinator's decision of 2026-11-07 (§0.6 item 8): `--parts core,fd,jvp --budget-min 700` in `infra/aws_pg/steps/next_n2v_score-01.json`, hard kill 763 min; the dry run's check names updated; **Tagged** `n2v-freeze-1a` (annotated, tag object `baa19e63f`) on commit `cd628c8a8`, 2026-11-07T16:06:06Z |
 | freeze 1b | A1 (§14, 2026-11-07): score-01 stopped at `t14_G_CAUSAL` (428 of 963 rows bitwise before i0) because the fp32 loss read each row's logits in place, at a 16-byte alignment that alternates with the batch slot's parity; `ce_pos` now copies each row first; G-CAUSAL records per-row differences; report `slot_control`; I-FWD and I-JVP record their largest difference; manifest `infra/aws_pg/steps/next_n2v_score-02.json` (same parts and budgets); dry run `N2V_DRYRUN_OK`, 83 checks, 0 failed (`studies/next/n2v/offline_gate/dryrun_a1.log`); **Tagged** `n2v-freeze-1b` (annotated, tag object `4accda02c`) on commit `d0745eb81`, 2026-11-07T18:48:14Z; the launch is `score-02`. No rule changed |
-| freeze 2 | `studies/next/n2v/thresholds.json` from the freeze half only (`n2v freeze`; A2, §14: freeze reads the freeze file only), tag `n2v-freeze-2` |
+| freeze 2 | `studies/next/n2v/thresholds.json` from the freeze half only (`n2v freeze`; A2, §14: freeze reads the freeze file only; sha256 `cdd2ed26…`, 2026-11-08T00:52:42Z, score-02); **Tagged** `n2v-freeze-2` (annotated, tag object `94de754c6`) on commit `0a3742e43`, 2026-11-08T00:53:08Z. The verdict ran once at 00:53:22Z (`studies/next/n2v/verdict_n2v.json`) |
 | parents | `studies/next/09_PLAN.md` §3 card J12; `studies/next/07_PICKS/N12_SPEC.md` §0.5, §1, §2, §3.5, §14 (A1); `studies/next/n12/READ_head.md` and its addendum (the registered follow-up); `studies/next/n12/READ_n12.md` §6; `studies/next/06_CRITIC.md` N2 (validate first-order scores against ablation); `studies/next/03_IDEAS.md` N2; N6's §2 on branch `n6` (the fp32 forward and its rounding-floor probes); `studies/next/12_SHAPING_NOTE.md` §4 items 3–6 |
 | method | repo `CLAUDE.md`; the `research-spec` skill; N12's spec format; M2 A5 for the offline gate (both sides of every gate on the banked files) |
 | vocabulary | `studies/next/README.md`; N12's §0.5. A run whose gate fails is labelled **DOES NOT COUNT** |
@@ -621,19 +621,21 @@ readout, the decoded exemplars, the carrier's five largest per-position changes 
 
 ## 12. Prediction grid (filled at unblinding, whatever the result)
 
+Filled 2026-11-08 from `studies/next/n2v/verdict_n2v.json` (labels, test values, the re-reading), `studies/next/n2v/thresholds.json` (freeze values) and `banks/score-02/n2v/metrics.json` (gates, memory).
+
 | item | rule or prior | observed | verdict |
 |---|---|---|---|
-| K-A | §3.1 (bitwise 0.85) | | |
-| G-FP32, G-CAUSAL, I-FWD, I-JVP | §3.2 (0.9) | | |
-| forward-mode memory at T_14 | ≤ 45 GiB (0.85) | | |
-| G-ROOM window, fd, own (freeze; test) | §3.3 (0.9; 0.75) | | |
-| G-VAL window (freeze; test) | ρ ≥ 0.7 etc. (0.6) | | |
-| G-FD (freeze; test) | (0.8) | | |
-| G-VAL own (freeze; test) | (0.7) | | |
-| window_jvp; bf16 against fp32 prediction | reported | | |
-| branch | §1.2 | | |
-| N12 re-reading (branch A only) | known values: H_signal REFUTED, sel AT/AT, H_bridge UNDECIDED | | |
-| GPU-h | 6.53–9.78; kill 763 min (parts core,fd,jvp) | | |
+| K-A | §3.1 (bitwise 0.85) | 40 of 40 pairs exact, max abs diff 0.0; rolled poles fail (min 0.0166) | as predicted |
+| G-FP32, G-CAUSAL, I-FWD, I-JVP | §3.2 (0.9) | G-FP32 9 of 9; G-CAUSAL 9 of 9 points, 8,883 changed rows all bitwise before i0 (score-02, after A1; score-01 failed it, 428 of 963); I-FWD 187 of 187; I-JVP 32 of 32; every failing input fails | as predicted on score-02; G-CAUSAL took A1 |
+| forward-mode memory at T_14 | ≤ 45 GiB (0.85) | 36.62 GB (`torch.cuda.max_memory_allocated`, 1e9 bytes), the same at every point | as predicted |
+| G-ROOM window, fd, own (freeze; test) | §3.3 (0.9; 0.75) | window 0.99989; 0.99990; fd 0.99435; 0.99571; own 1.00000; 1.00000; failing input (N12's bf16 measurement as floor) 0.064; 0.076 | pass |
+| G-VAL window (freeze; test) | ρ ≥ 0.7 etc. (0.6) | ρ 0.971 [0.939, 0.993], shuffle q975 0.104; ρ 0.960 [0.915, 0.990], shuffle q975 0.118; slope 1.110; 0.837 | PASS |
+| G-FD (freeze; test) | (0.8) | ρ 0.978 [0.952, 0.993], shuffle q975 0.107; ρ 0.987 [0.971, 0.995], shuffle q975 0.116 | PASS |
+| G-VAL own (freeze; test) | (0.7) | ρ 0.985 [0.971, 0.995], shuffle q975 0.106; ρ 0.986 [0.969, 0.996], shuffle q975 0.118 | PASS |
+| window_jvp; bf16 against fp32 prediction | reported | window_jvp ρ 0.979 [0.948, 0.996], shuffle q975 0.111; ρ 0.967 [0.923, 0.994], shuffle q975 0.119 (PASS); bf16 against forward-mode prediction Spearman 0.987; 0.995, median relative difference 0.038; 0.026 | reported |
+| branch | §1.2 | A: N12's banked bf16 first-order prediction tracks single-neuron zero ablation read in fp32 | A |
+| N12 re-reading (branch A only) | known values: H_signal REFUTED, sel AT/AT, H_bridge UNDECIDED | `H_cf OWN_RISE; H_away_sel_pb BELOW_SELECTION; H_signal REFUTED; H_bridge UNDECIDED; H_dt SUPPORTED`; H_signal REFUTED (0.527 [0.451, 0.600], bar 0.423); sel pb AT_SELECTION, dt AT_SELECTION; H_bridge UNDECIDED; N12's G-VAL with the fp32 measurement ρ 0.971 (freeze), 0.960 (test); ceiling not lifted | the known values; status: a dated re-reading, not a prediction |
+| GPU-h | 6.53–9.78; kill 763 min (parts core,fd,jvp) | score-02 at most 5.93 GPU-h ($13.28); with score-01 (at most 0.66, $1.47) at most 6.59 GPU-h, $14.75 | under the center |
 
 ---
 

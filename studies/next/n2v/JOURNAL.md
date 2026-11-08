@@ -102,3 +102,29 @@ State and launch commands: `studies/next/n2v/STATE.md`.
   1.0 (own), 0.99988 (window_jvp); its failing input (N12's bf16 measurement as floor) 0.064, fails. No readout above the
   ceiling. bf16 against fp32 forward-mode prediction: Spearman 0.987, median relative difference 0.038. Median |dL|
   0.0218 against median |pred| 0.0210 nats (N12's bf16 measurement: 0.65).
+- 2026-11-08T00:53:08Z Tagged `n2v-freeze-2` (tag object `94de754c6`) on `0a3742e43`, whose subject names no label.
+  Then `n2v_test.jsonl` and `raw_examples_test.jsonl` pulled.
+- 2026-11-08T00:53:22Z Spec §7 step 4, the verdict once (`verdict_n2v.json`, thresholds sha256 `cdd2ed26…`, gates pass):
+  **G-VAL window PASS; G-FD PASS; G-VAL own PASS; branch A; N12 re-read: H_cf OWN_RISE; H_away_sel_pb BELOW_SELECTION;
+  H_signal REFUTED; H_bridge UNDECIDED; H_dt SUPPORTED**. Test half, 284 pairs, 71 units: window (N12's banked bf16
+  prediction against the fp32 zero ablation) rho 0.960 [0.915, 0.990], shuffle q975 0.118, slope 0.837, sign agreement
+  0.954; fd rho 0.987 [0.971, 0.995], slope 0.988; own rho 0.986 [0.969, 0.996]; window_jvp rho 0.967 [0.923, 0.994].
+  G-ROOM 0.9999 (window), 0.996 (fd), 1.0 (own); its failing input 0.076, fails. No readout above the 0.999 ceiling.
+  Both halves pass every readout, so the labels hold. Median |dL| 0.0224 against median |pred| 0.0219 nats; N12's bf16
+  measurement of the same pairs failed G-VAL with rho 0.043. The bf16 gradient against the fp32 forward-mode
+  prediction: Spearman 0.995, median relative difference 0.026. The re-reading (N12's code, records and rules, the
+  fp32 window measurement in place of the bf16 one; N12's ceiling not lifted): H_signal REFUTED (0.527 [0.451, 0.600]
+  against the bar 0.423), H_sel_signal_pb AT_SELECTION (-0.039 [-0.134, 0.057]), H_sel_signal_dt AT_SELECTION (-0.020
+  [-0.124, 0.084]), H_bridge UNDECIDED (-0.013 [-0.072, 0.046]): N12's exploratory gradient labels, now counted; status
+  a dated re-reading (N12's test half was read on 2026-11-06), not a new prediction. In N12's own verdict these four
+  read DOES NOT COUNT.
+  Raw examples (`banks/score-02/n2v/samples/raw_examples_test.jsonl`): small error, L01N369+:c0 pole L01N2347+:
+  pred_bf16 -0.01123, fp32 dL -0.01132, pred_jvp -0.01154 (N12's bf16 measurement +3.025); exemplar "... rumors and
+  internet trolls about her [[ breakup]] with Addison Ray at Bryce Hall"; the carrier's largest change predicts
+  " Bryce" (clean loss 7.50, change -0.0077). Large error, L10N10529-:c3 pole L10N8869+: pred_bf16 -0.399, dL -0.283,
+  pred_jvp -0.408, dL_fd -0.0400 (0.1 x pred -0.0399): the finite difference follows the prediction while the zero
+  ablation falls short of it, as a second-order effect would; exemplar "... the Rongor[[ongo]] script before the
+  1860s".
+  Step 5 (the fresh Opus reader in a worktree made from `n2v-freeze-2`, recomputing every pair's dL from
+  `losses/tNN.npz` on S3, the four validations, G-ROOM and the re-reading) is not run by this executor (never
+  delegate); it is the head's.
