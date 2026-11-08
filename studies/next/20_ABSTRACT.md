@@ -1,30 +1,26 @@
 # What this program learned, and the highest-leverage next step
 
-DRAFT 2, 2026-11-07 19:55 CST (Fable). Not final: N13's arms (S4) are running (25 of 31 MATH-500 arm runs banked blind), N6's
-L2a is running; N1 and N2V closed on the 7th with their independent reads. Every number below names its artifact; a fresh Opus
-reader checks each one before this file is final; the abstract is then cut to 300 words.
+DRAFT 3, 2026-11-08 06:05 CST (Fable). N13 closed on the 8th with its independent read; N1 and N2V closed on the 7th. Not final
+only for N6 (L2a running; its row is pending) and the fresh Opus reader's check of every number, which runs on this draft. Every
+number below names its artifact.
 
-## Abstract (draft, to be cut to 300 words)
+## Abstract
 
-We asked how training shapes individual MLP neurons in OLMo-3 7B, using its released checkpoints, and tested each claim
-against a control fixed before the data were read. Four results stand. (1) The stage-2 data mix moves where a neuron's
-strongest activations land, by subtraction: 100B tokens with no code or math took about one slot in fifty of the top-50
-activation positions off code and math documents in every layer band, the 65 % code+math mix held them where stage 1 left
-them, and the 40 % mix landed 66–76 % of the way between; the loss is at fixed neuron identity and is mostly code. (2) The
-eventual carrier of a new activation cluster can be named one checkpoint before the cluster appears (top 10 of 22,016 poles
-in 59 % of held-out births, chance 0.05 %), but a random group of another pole's own future contexts, dated the same way,
-names its pole more often (76 %); the gap is entirely from clusters that repeat one token, whose contexts many poles contest,
-and twins matched on distinct-token count close it. (3) The carrier wins by its own rise, which the dating rule nearly
-guarantees; the poles that led the contexts keep their rank; and the training signal one checkpoint before the birth does not
-single out the carrier from its competitors, read with a first-order instrument that, once the loss is read in fp32, ranks a
-unit's poles the same way as zero ablation in 65 of 71 held-out units (Spearman 0.960 [0.915, 0.990] over 284 ablations; the
-same instrument read 0.04 in bf16). (4) At the birth the carrier's own weights are not the event: over the rise window its input
-rows change less than a distinct-token twin's dated the same way (−0.43 [−0.82, −0.06] in units of the layer's spread, 67
-pairs, a two-birth margin) and its output column changes no more. (5) Reconstructed training batches reproduce the logged loss
-at two new steps under a rule frozen in advance. The main experiment, whether the RL math gain of
-OLMo-3.1-7B-RL-Zero-Math is carried by the 1 % most-changed MLP neurons against energy-matched random and DARE controls, has
-passed its gate (RL 92.0 against base 57.2 on MATH-500, identity transplant 91.2) and its arms are running. [Result and the
-next step to follow.]
+We asked how training shapes individual MLP neurons in OLMo-3 7B, using its released checkpoints, with every claim tested
+against a control fixed before the data were read and recounted by an independent reader. (1) The stage-2 data mix moves where
+a neuron's strongest activations land, by subtraction: 100B tokens without code or math took about one slot in fifty of the
+top-50 activation positions off code and math documents in every layer band; a 65 % code-and-math mix held them; a 40 % mix
+landed 66–76 % of the way between. (2) The eventual carrier of a new activation cluster can be named one checkpoint before it
+appears (top 10 of 22,016 poles in 59 % of held-out births, chance 0.05 %), but a random group of another pole's own future
+contexts, dated the same way, names its pole more often (76 %); twins matched on distinct-token count close the gap. (3) The
+carrier wins by its own rise, which the dating rule nearly guarantees; the training signal one checkpoint earlier does not single
+it out, read with a gradient instrument that, once the loss is read in fp32, orders a unit's poles as zero ablation does in 65 of
+71 units (Spearman 0.960 [0.915, 0.990]). (4) At the birth the carrier's weights are not the event: its input rows change less
+than a dated twin's (−0.43 [−0.82, −0.06], 67 pairs, a two-birth margin). (5) The RL math gain of OLMo-3.1-7B-RL-Zero-Math
+(MATH-500 92.0 against 57.2) is not carried by its most-changed MLP neurons: the top 0.1–3 % transplanted into the base read
+57.6–63.8, as do random neurons matched on change energy, while a random 0.1 % of MLP entries scaled to estimate the whole change
+reads 85.2, all MLP alone 86.4, attention with norms alone 83.0, and the RL model without its top set 91.6. The gain is diffuse;
+the next instrument is a rank test of the change against random subspaces of equal rank and energy.
 
 ## Evidence table (one row per load-bearing number)
 
@@ -56,9 +52,25 @@ next step to follow.]
 | J10: NO-GO | 7 of 1,200 items answered; K0 exact | `studies/next/n22/verdict_n22_t15.json`; banks/l1-01 | executor, head |
 | N13: known number | 39.96 against 40.0 ± 1.6 | `studies/next/n13/r0/s2setup-07/r0_known/metrics.json` | executor, head |
 | N13: the gate | base 57.2, rl 92.0, zero 55.4, id 91.2; G 34.8 against 13.60; σ 1.924 | `studies/next/n13/thresholds.json` | executor, head |
-| N13: arms | [S4 running] | | |
-| N6: edit the young | [L2a queued behind S4] | | |
+| N13: top-k transplants, MATH-500 (n 500) | 57.6, 61.4, 61.8, 63.8 at k 0.1, 0.3, 1, 3 %, all NONE against H 74.6 | `studies/next/n13/verdict_n13.json` arms.top_k*, thresholds | executor, reader (every answer re-graded), head |
+| N13: energy-matched random neurons | rndE 58.8, 59.8, 59.2, 63.8; rndT 59.4, 58.0, 60.0, 62.8; top − control −1.2 to +3.4, smallest BH p 0.107 | same, arms.rndE_k*, rndT_k*, comparisons | same |
+| N13: DARE (random entries, scaled 1/q) | 85.2, 86.8, 85.8, 86.2; top − dare −27.6 to −22.4, BH p ≤ 2.6e-21; dare − mlp within 1.2 | same, arms.dare_k*; `n13/read_n13/checks_read.json` j | same |
+| N13: whole families and complements | mlp 86.4, attn 83.0 (+3.4, BH p 0.107, all in cap-hit problems); comp 90.4, 90.8, 91.6, 90.6 | same, arms.mlp, attn, comp_k* | same |
+| N13: GSM8K at 1 % (n 1,319) | top − dare −23.7 [−26.5, −21.1]; top − rndE +2.1 [+0.2, +3.9]; top − rndT +1.9 [+0.1, +3.6] (the last two fragile) | same, gsm8k; `read_n13/checks_read.json` g | same |
+| N13: hypotheses | H_local REFUTED (k_rec NONE); H_diffuse SUPPORTED (0.1 %); H_attention REFUTED (BOTH); H_artifact INDETERMINATE (J 0.642, 0.534); necessity NOT NECESSARY ×4 | same, hypotheses | same |
+| N13: cost | 102.555 GPU-h; S3 and S4 $230.32 | `infra/aws_pg/operations/2026-11-06_next_n13_s4.md` | executor, head |
+| N6: edit the young | [L2a running; the registered readout is L2b's] | | |
 
 ## The highest-leverage next step
 
-[Written after N13's verdict.]
+N13 removed the localized account: no 0.1–3 % set of whole neurons carries the RL gain at its own or at the top set's energy,
+while an unbiased sparse estimate of the whole MLP change (DARE, 1/q-scaled, 33–1,000 times the change's energy) carries it as
+well as the whole change does. What that leaves open is the shape of the change that the network tolerates such noise on. The
+instrument that separates the two readings is a rank test: for each MLP matrix of the RL delta, a rank-r truncation (r = 16, 64,
+256) transplanted into the base, against a random subspace of equal rank and equal energy, on MATH-500 with GSM8K held out, under
+N13's frozen harness, gates and controls (the identity pairs, the known number, the seed noise). Hypothesis and its refutation:
+the gain sits in a low-rank component of each matrix's change (the rank-64 arm within δ of the RL model); refuted if it reads at
+the random-subspace control's level. Cost at N13's measured rate (about 2.1–2.6 GPU-h per arm on one L40S): eight arms, 17–21
+GPU-h. Practical reading if it holds: the RL delta compresses to r × (d + n) numbers per matrix for transplant and merging; if it
+fails, the diffuse account stands at the entry level and DARE's 0.1 % sample is already the cheapest carrier measured here
+(85.2 of 92.0 on MATH-500, 89.8 of 92.3 on GSM8K).
