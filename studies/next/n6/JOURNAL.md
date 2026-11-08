@@ -261,3 +261,13 @@ Infrastructure and cost: `infra/aws_pg/operations/2026-11-06_next_n6_edit.md`.
   Uptime 18.927–18.961 h, $42.40–42.47 on g6e.2xlarge ($2.24 per hour), under the 19.054 GPU-h center projection. `pg ps` 15:07Z: no
   pg-lineage instance running; `pg audit` 0 reaper-less. N6 so far (L1-01, L1-02, L2a-01): 19.581–19.626 GPU-h, $43.86–43.96. L2b is
   not launched; the verdict is not run. Both wait for the head.
+- 2026-11-08T15:15Z The head's decision: L2b is not launched (the frozen rule, spec §5 and §3.4, gives UNDECIDED_NO_POWER before any test
+  pair is read, and G-PC's failing input passing makes every label DOES NOT COUNT). N6 closes. The registered next step for no power
+  (§1.2: a larger eval set or more pairs) is not taken now: lower leverage than the rank test of the RL delta.
+- 2026-11-08T15:12Z The registered verdict on L2a alone, as the script runs it with no L2b records (`PYTHONPATH=. python3 -m infra.pg.n6
+  verdict --bank studies/next/n6/banks/L2a-01 --pairs studies/next/n6/pairs_L2.json --thresholds studies/next/n6/thresholds.json --out
+  studies/next/n6/verdict_n6.json`): sha256 `b774450623aac2caab55a8fb482dbce9fc04a09e3ea11a9931d2586a41c33599`; headline verbatim
+  `H_age DOES NOT COUNT; H_adj DOES NOT COUNT; H_eff DOES NOT COUNT`; each realized UNDECIDED_NO_POWER; `failed_gates` `G_PC`,
+  `G_PC:failing_input_passed`; `n_test_read` 0. **CLOSED 2026-11-08: DOES NOT COUNT (G-PC failed and its failing input passed; G-POWER
+  failed, no test label).** STATE.md holds "What L2a measured" and the claims N6-1 (stands), N6-2 (stands), N6-3 (exploratory); spec §0 and
+  §1.2 updated.

@@ -1,10 +1,44 @@
-# N6 state, 2026-11-08T15:15Z
+# N6 state, 2026-11-08T15:30Z
 
-**L2a-01 is complete and freeze 2 is tagged with G-POWER failed: τ_s 1.5096e-6 against 0.5 × median |D_col| = 6.363e-7 (ratio 1.186,
-bar 0.5; `thresholds.json` sha256 `7dbdd228…`, tag `n6-freeze-2` on `037948fac`). Under the registered rule no test label is issued:
-the verdict on L2a alone reads UNDECIDED_NO_POWER for H_age, H_adj and H_eff. L2a's G-PC also failed (col > rand in 2 of 8 layers; the
-swapped labels in 6 of 8, so its failing input passed), so every label reads DOES NOT COUNT.** L2b is not launched and the verdict is
-not run; both are the head's call. L2a cost 18.927–18.961 GPU-h, $42.40–42.47 (`infra/aws_pg/operations/2026-11-07_next_n6.md`).
+**CLOSED 2026-11-08: DOES NOT COUNT (G-PC failed and its failing input passed; G-POWER failed, no test label).** The registered verdict
+on L2a alone (`n6 verdict --bank studies/next/n6/banks/L2a-01`, no L2b records) wrote `studies/next/n6/verdict_n6.json` (sha256
+`b774450623aac2caab55a8fb482dbce9fc04a09e3ea11a9931d2586a41c33599`); its headline, verbatim: `H_age DOES NOT COUNT; H_adj DOES NOT COUNT; H_eff DOES NOT COUNT` (realized label
+UNDECIDED_NO_POWER for each, `failed_gates` `G_PC`, `G_PC:failing_input_passed`, `n_test_read` 0). The head's decision (2026-11-08
+15:15Z): L2b is not launched. The registered next step for no power (spec §1.2, a larger eval set or more pairs) is not taken now: it
+has lower leverage than the rank test of the RL delta.
+
+## What L2a measured
+
+- **The positive control is inverted.** In the 8 positive-control layers (0, 4, …, 28) each layer's highest-energy pole was edited
+  along its own column (col) and along a random direction of the same size (rand). The column edit cost more corpus loss than the random
+  edit only in layers 24 and 28: `metrics.json` → `gates.G_PC.n_col_gt_rand` 2 (need 6), `gates.G_PC.failing_input_swapped` 6. The
+  per-layer losses are the `dL` field of the records `PC00_col` … `PC28_rand` in `studies/next/n6/banks/L2a-01/edits.jsonl` (for example
+  layer 12: col 7.07e-4, rand 1.10e-2 nats per token). Every one of these edits moves the loss far above the rounding floor (smallest
+  1.0e-4 against F_eps 3.4e-9), so the instrument resolves them; the order is reversed. The realized change of the residual stream after
+  the edited layer (field `R` of the same records) is 1.3–2.5 times larger for rand than for col in all 8 PC layers (2.51, 1.83, 1.82,
+  1.91, 2.06, 1.75, 1.34, 1.62), while on the freeze-pair edits (records with `role` pair, `kind` col and rand, 42 each) the medians are
+  matched, 60.82 against 60.68.
+- **There was not enough power.** At 1,024 eval windows the eval-set noise of one pair's contrast is τ_s 1.5096e-6 nats per token
+  against a median |D_col| of 1.2726e-6 over the 21 freeze pairs (`thresholds.json` → `G_POWER`; ratio 1.186, bar 0.5). The 96-window
+  preview of amendment A4 held |D_col| at 4.47e-6; at 1,024 windows it is 3.5 times smaller. To pass at this |D_col| the noise would need
+  to be 2.37 times smaller, about 5,760 windows if windows were independent.
+- **Freeze-half readout, exploratory and not a claim** (`thresholds.json` → `discovery`): the early-born pole's column edit cost more in
+  16 of 21 freeze pairs, p_col 0.762, Wilson [0.549, 0.894]; R 0.095, so only 2 pairs are above twice the noise; p_rand 0.381 [0.208,
+  0.591]. The test half was never read.
+- **Hypothesis, untested:** OLMo-3's post-feedforward RMSNorm rescales the MLP output, so removing a dominant pole's own write is partly
+  undone by the norm, while a random direction of the same size is not. Nothing in N6 tests this.
+- **Not verified:** the exact second the instance began shutting down (between 2026-11-08T15:02:18Z and 15:04:22Z); the token contexts
+  of the PC rows (the job decodes only the raw-example rows; decoding needs the corpus and tokenizer, which are not on the laptop).
+- **Cost:** L2a 18.93–18.96 GPU-h ($42.40–42.47 at $2.24 per hour); N6 in all (L1-01, L1-02, L2a-01) 19.58–19.63 GPU-h, $43.86–43.96
+  (`infra/aws_pg/operations/2026-11-06_next_n6_edit.md`, `2026-11-07_next_n6.md`).
+
+## Claims (N6 has no claims table; one line each)
+
+- **N6-1** The positive control is inverted: col beat rand in 2 of 8 PC layers, rand beat col in 6 of 8. STANDS
+  (`banks/L2a-01/metrics.json` → `gates.G_PC`).
+- **N6-2** No power at 1,024 windows: τ_s 1.5096e-6 against 0.5 × median |D_col| 6.363e-7 (ratio 1.186). STANDS (`thresholds.json` →
+  `G_POWER`).
+- **N6-3** Freeze-half readout p_col 0.762 (16 of 21), R 0.095, p_rand 0.381. EXPLORATORY, not a claim (`thresholds.json` → `discovery`).
 
 ## L2a-01 result (2026-11-08; `banks/L2a-01/`)
 
@@ -15,7 +49,7 @@ not run; both are the head's call. L2a cost 18.927–18.961 GPU-h, $42.40–42.4
 | gate failed | **G-PC**: col > rand in 2 of 8 PC layers (need 6); rand > col in 6 of 8 (the failing input passed). The PC rows and R in the journal (2026-11-08T15:05Z) |
 | freeze 2 | F_eps 3.365e-9, τ_eps 3.365e-8, τ_s 1.5096e-6, q10 2.438e-7; G-RES pass (3.365e-9 ≤ 4.876e-9); **G-POWER fail** (ratio 1.186) |
 | DISCOVERY (21 freeze pairs) | p_col 0.762 [0.549, 0.894] (16 wins); p_rand 0.381 [0.208, 0.591]; R 0.095; median D_col +9.82e-7 nats per token |
-| next | the head's call: the verdict on L2a alone (`n6 verdict --bank studies/next/n6/banks/L2a-01 ...`, UNDECIDED_NO_POWER, DOES NOT COUNT), or another design |
+| verdict | run 2026-11-08 on L2a alone: `verdict_n6.json` (sha256 `b774450623aa…`), `H_age DOES NOT COUNT; H_adj DOES NOT COUNT; H_eff DOES NOT COUNT`; L2b not launched (the head's decision) |
 
 ## L2a-01 launch record (2026-11-07)
 
