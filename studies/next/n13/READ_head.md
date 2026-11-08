@@ -52,7 +52,7 @@ all 13 gates pass with their failing inputs failing; the manifest's 165 files ve
   to 4,671 against 3,133 to 4,004; cap-hit share 3 to 12 % against 12 to 17 %); the arms at base level keep base's habits. The
   format and the length travel with the accuracy under DARE, under all-MLP and under attention-with-norms alike (checks b, c).
 - Practical dimension (spec §11), measured: a random 0.1 % of the MLP entries of the RL delta, scaled by 1,000, carries 85.2 of
-  the 34.8-point gain's endpoint 92.0 on MATH-500 and 89.8 against 92.3 on GSM8K; the whole-neuron top sets, the natural
+  the 34.8-point gain's endpoint 92.0 on MATH-500 (the 1 % sample reads 89.8 against 92.3 on GSM8K; corrected 2026-11-08 after the abstract check, which found the GSM8K reading attributed to the 0.1 % arm, which has none); the whole-neuron top sets, the natural
   object of "localized" accounts, carry none of it. For transplanting or merging an RL delta, the cheap object is a sparse
   unbiased sample of the delta, not its most-changed neurons.
 
