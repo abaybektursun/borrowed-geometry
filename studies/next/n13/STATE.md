@@ -11,6 +11,17 @@ first; the rest of the file is the record it points into.
 
 **Update by the twelfth N13 executor (started 18:35Z), latest first.** The commands below are in use unchanged; the tools in `$SP`
 survived the restart (sha256 equal to the repo copies).
+- 08:45Z (2026-11-08). **S5 plan with the head's three additions (message received 08:44Z), in this order.** (1) When `topF_k1` is
+  banked and B1-02's STATUS and prefix files are in: commit everything (tree clean), tag that commit `n13-s4-complete` (annotated; its
+  subject names no label or accuracy); the independent reader's worktree is made from this tag. (2) Assemble the S5 tree
+  (`$SP/s5/banks`: `assemble.py` output, plus each arm's `build.json`, `sets.json`, the R0 known `metrics.json`, R1 `controls.json`, the
+  `s3gate-03` setup dir and `thresholds.json` under `_inputs/`); write `manifest_sha256.json` (every file's path, size, sha256); upload
+  the tree to the fresh prefix `s3://pg-lineage-769063704696/results/next_n13/s5-01/banks/` and the manifest to
+  `results/next_n13/s5-01/manifest_sha256.json`; run `verdict_n13.py` once on that same local tree; the manifest's sha256 goes in the
+  verdict commit message and here. (3) Figures (`studies/next/n13/figures/`), `studies/next/n13/results/SAMPLES_COVERAGE.md`,
+  `CLAIMS.md`, `REGISTRY.md`, §11, operations note, this file; commit; then upload `verdict_n13.json` to
+  `results/next_n13/s5-01/verdict_n13.json`; report the tag, the verdict commit, the manifest sha256 and the headline to the head. The
+  verdict is at `studies/next/n13/verdict_n13.json` (the spec's paths, not the 18:00Z plan's `s5/`).
 - 03:16Z (2026-11-08). **`s4armsB2-02` ended**: 6 of 6 steps, STATUS `exit=0` at 03:11:45Z; 11.208 GPU-h launch to STATUS ($25.11).
   Banked since 19:57Z, every gate passing and every engine equal: B1-02 `attn` (MATH-500, GSM8K), `rndT_k3`; B2-02 `rndE_k0.3`,
   `rndE_k0.1` (A31 relative 1.18e-16 and 1.43e-16, 0 tensors differ), `comp_k0.3`, `rndT_k1_d2`. Open launch: B1-02 only (`rndT_k0.3`
