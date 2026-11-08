@@ -41,6 +41,7 @@ with a ceiling of 35 GPU-h; above the ceiling the stop rule parks the lowest-pri
 | freeze 1 | `n13-freeze-1`: this spec, the code, the offline gate green. **Tagged 2026-11-06T04:00:49Z** on commit `79e9a28e580fad161272d66647277ec9d475027e` (annotated tag object `d200535394e7318aad2d24ef844cb48aa01dfdc3`), with amendments A1–A28 and `N13_DRYRUN_OK` 107 of 107 (`studies/next/n13/offline_gate/rerun_a27/`). Authorized by the head, 2026-11-06. |
 | freeze 1a | `n13-freeze-1a`: freeze 1 plus A29, the first amendment after freeze 1 (approved by the head, 2026-11-06). **Tagged 2026-11-06T05:48:57Z** on commit `b8ae07996134b94cdd4e126a987bfbff1e4641cd` (annotated tag object `711449f4b38263bf8422db2d33021543db44b2fe`), `N13_DRYRUN_OK` 109 of 109 (`studies/next/n13/offline_gate/rerun_a29b/`). The frozen rules of freeze 1 are unchanged. |
 | freeze 2 | `n13-freeze-2`: `studies/next/n13/thresholds.json`, written from the gate runs and before any arm runs (§6.2). **Tagged 2026-11-06T18:09:51Z** on commit `ad8a3da392acb30e9e0465180a0036066ed88d24` (annotated tag object `31a432346c504b713fb764930cc73c68e3598151`). C 16,384; σ 1.924, δ 5.441, B 57.2, L 92.0, G 34.8, H 74.6, Q 65.9 (MATH-500). Every S3 gate passes. A30 is in code. No S4 arm has run. |
+| freeze 2a | `n13-freeze-2a`: freeze 2 plus A31, the first amendment after freeze 2 (accepted by the head, 2026-11-07). **Tagged 2026-11-07T15:47:29Z** on commit `e69f2b2b72edfe0aca4fc13dc206e2e965627ecb` (annotated tag object `25c270e171c104285f1c98b8feff0883fcbc06f3`), `N13_DRYRUN_OK` 111 of 111 (`studies/next/n13/offline_gate/rerun_a31/`). The frozen rules of freeze 2 are unchanged. `s4armsB1-02` and `s4armsB2-02` launch from this commit. |
 | method | `~/.claude/skills/research-spec/SKILL.md`; repo `CLAUDE.md` ("Before any compute", "Instruments and controls", "Provenance") |
 | parents | `studies/next/03_IDEAS.md` N13; `studies/next/06_CRITIC.md` Part 2 N13 (lines 567–612) and Part 6 (verdict "RUN WITH CHANGES"); `studies/next/04_PRACTICAL.md` §1(d) R1 and §5 item 2; `studies/next/04_LITERATURE.md` N13; `studies/next/04_RECENT.md` §6; `studies/next/00_ASSETS.md` §2, §4 |
 | scope | one stage pair (pair 1: base `main` → `Olmo-3.1-7B-RL-Zero-Math` `main`), its fallback (pair 1b: base `main` → `Olmo-3-7B-RL-Zero-Math` `main`, §3.8), one fallback pair for the noise gate (pair 2, §3.7), MLP neurons, two benchmarks. The neuron job labels of the card's demo are not in this run (§3.6). |
@@ -962,6 +963,21 @@ Instance A has 14 steps; instance B has 12, or 13 with the conditional arm. Whil
 `samples.jsonl` of each instance and records the three answers of S2 in the journal. This does not change any
 rule.
 
+> **Head's note, 2026-11-06 (sent about 18:30Z; restated in the head's message received 18:35Z, the source; recorded by the tenth N13
+> executor; not an amendment: no rule changes).** S4 runs in the four launches of A28 from commit `9cf5e73c6` (code of `n13-freeze-2`).
+> The n13 environment of `s4armsA2-01` differs from S3's in three transitive packages that `n13_setup` does not pin: click 8.5.0 →
+> 8.5.1, jiter 0.18.0 → 0.19.0, typer 0.27.3 → 0.28.0. A1, B1 and B2 may install the same.
+> 1. The environment is left as it is. Pinning now would make A1, B1 and B2 run a different code commit than A2, which is the larger
+>    difference. click, typer and jiter are not on the LLMEngine generation path.
+> 2. Every arm's engine block is compared with S3's as it lands: vllm, torch, triton, transformers and tokenizers versions,
+>    `max_num_seqs`, `max_num_batched_tokens`, `num_gpu_blocks`, attention backend, sampler environment, and the `engine_args` (every
+>    key but `model`, the weights path, which differs by arm by design). Any difference is reported to the head at once, and the
+>    instance keeps running: the executor never terminates an instance; the head decides whether to terminate it. An arm with a
+>    differing engine does not count, whatever its output (the head, message received 18:37Z).
+>    The check is `studies/next/n13/s4/tools/engine_check.py` (reference: `s3gate-03` base). It flags a planted difference
+>    (`num_gpu_blocks` 12,816, seed 1, torch 2.13.1; exit 1) and passes the S3 identity pair (`zero` against `base`; exit 0). Each
+>    comparison is in `studies/next/n13/s4/<launch>/<arm>/engine_check.json`. Operations: `infra/aws_pg/operations/2026-11-06_next_n13_s4.md`.
+
 **S5 — unblind once, close (laptop).** Run `verdict_n13.py` once on the complete banks (or on the banks at the
 stop rule, with parked arms listed). Run `figure_n13.py`, `samples_coverage.py`. Write the claims record and
 the registry. Then an independent reader, a model other than the executor (repo Provenance rule 3), recounts
@@ -1080,27 +1096,57 @@ GSM8K and the weight statistics go in tables, not in a second chart.
 
 ## 11. Prediction grid and results template (filled at unblinding, whatever the result)
 
+Filled 2026-11-08 by the twelfth N13 executor from `studies/next/n13/verdict_n13.json` only (sha256 `cae55c04ebf8…`; verdict COMPLETE, run once at 10:51Z on the S5 tree whose manifest sha256 is `56c87b3c06c4…`). Generator: `studies/next/n13/s5/grid11.py`. Values not in the verdict file are marked so. c_k and m_k are in each arm's `build.json` (`studies/next/n13/s4/<launch>/<arm>/arm_record.json`), not in the verdict file. Differences are percentage points of accuracy (first arm minus second).
+
 | item | prediction or rule | observed | verdict |
 |---|---|---|---|
-| G-INIT | `main` is the init (pair 1: hash check against `39ff1a89…` and the share comparison) | | |
-| G-KNOWN | base Minerva MATH (`minerva_math::olmes:n4:v2`, `primary_score`) within 1.6 points of 40.0 | | |
-| S-BAND (pair 1) | L' within [81.5, 96.7] (prior: L 80 to 92) | | |
-| G-GATE | G ≥ 5√2σ (prior: G 15 to 35 points) | | |
-| G-ID | \|L − L'\| ≤ 3√2σ | | |
-| unchanged share of MLP entries | prior 0.4 to 0.9 | | |
-| H_artifact | J_floor, J_round at 1% | | |
-| k_rec | | | |
-| H_local | §1.3 | | |
-| H_diffuse | §1.3 | | |
-| H_attention | §1.3 | | |
-| necessity at k_rec | | | |
-| GSM8K at 1% | | | |
+| G-INIT | `main` is the init (pair 1: hash check against `39ff1a89…` and the share comparison) | pass; share difference 0.557; failing input failed | PASS |
+| G-KNOWN | base Minerva MATH (`minerva_math::olmes:n4:v2`, `primary_score`) within 1.6 points of 40.0 | 39.96 (failing input 1.12 failed) | PASS |
+| S-BAND (pair 1) | L' within [81.5, 96.7] (prior: L 80 to 92) | L' 91.2; L 92.0 | PASS |
+| G-GATE | G ≥ 5√2σ (prior: G 15 to 35 points) | G 34.8 ≥ 13.60 (σ 1.924) | PASS |
+| G-ID | \|L − L'\| ≤ 3√2σ | 0.8 ≤ 8.16; B − B' 1.8 | PASS |
+| unchanged share of MLP entries | prior 0.4 to 0.9 | not in `verdict_n13.json` (R1 `weight_stats.json`); not filled here | — |
+| H_artifact | J_floor, J_round at 1% | J_floor 0.642, J_round 0.534; PC-ART rule(P+) SUPPORTED, rule(P−) REFUTED | INDETERMINATE |
+| k_rec |  | NONE: no top_k labeled REC or ABOVE | NONE |
+| H_local | §1.3 | k_rec NONE | REFUTED (k_rec NONE) |
+| H_diffuse | §1.3 | dare_k REC at every k; top − dare -27.6, -25.4, -24.0, -22.4 (k 0.1, 0.3, 1, 3) | SUPPORTED (smallest k k0.1) |
+| H_attention | §1.3 | mlp 86.4 REC, attn 83.0 REC | REFUTED (BOTH) |
+| necessity at k_rec |  | k_rec NONE; at all four k: k0.1 NOT NECESSARY, k0.3 NOT NECESSARY, k1 NOT NECESSARY, k3 NOT NECESSARY | NOT NECESSARY (all k) |
+| GSM8K at 1% |  | G-GATE-GSM 28.7, pass; top_k1 − dare_k1: -23.7 [-26.5, -21.1] REPLICATES; top_k1 − rndE_k1: +2.1 [+0.2, +3.9] REPLICATES; top_k1 − rndT_k1: +1.9 [+0.1, +3.6] REPLICATES | REPLICATES (3 of 3) |
 
 | arm | acc (%) | Wilson 95% | label | cap-hit share | `answer_line` share | mean tokens |
 |---|---|---|---|---|---|---|
-| base-A, rl-A, zero-B, id-B | | | | | | |
-| top_k, comp_k, rndE_k (c_k), rndT_k (m_k), dare_k × 4 k | | | | | | |
-| mlp, attn, rnd0_1%, top_1%_B, second draws, topF_1% | | | | | | |
+| base | 57.2 | [52.8, 61.5] | - | 0.14 | 0.44 | 3350 |
+| rl | 92.0 | [89.3, 94.1] | - | 0.03 | 0.00 | 4499 |
+| zero | 55.4 | [51.0, 59.7] | - | 0.13 | 0.39 | 3280 |
+| id | 91.2 | [88.4, 93.4] | - | 0.03 | 0.00 | 4333 |
+| top_k0.1 | 57.6 | [53.2, 61.9] | NONE | 0.15 | 0.43 | 3545 |
+| top_k0.3 | 61.4 | [57.1, 65.6] | NONE | 0.13 | 0.45 | 3347 |
+| top_k1 | 61.8 | [57.5, 66.0] | NONE | 0.16 | 0.43 | 3715 |
+| top_k3 | 63.8 | [59.5, 67.9] | NONE | 0.17 | 0.44 | 4004 |
+| comp_k0.1 | 90.4 | [87.5, 92.7] | REC | 0.06 | 0.00 | 4671 |
+| comp_k0.3 | 90.8 | [87.9, 93.0] | REC | 0.05 | 0.00 | 4570 |
+| comp_k1 | 91.6 | [88.8, 93.7] | REC | 0.05 | 0.00 | 4523 |
+| comp_k3 | 90.6 | [87.7, 92.9] | REC | 0.05 | 0.00 | 4499 |
+| rndE_k0.1 | 58.8 | [54.4, 63.0] | NONE | 0.12 | 0.46 | 3148 |
+| rndE_k0.3 | 59.8 | [55.4, 64.0] | NONE | 0.13 | 0.46 | 3287 |
+| rndE_k1 | 59.2 | [54.8, 63.4] | NONE | 0.13 | 0.42 | 3324 |
+| rndE_k3 | 63.8 | [59.5, 67.9] | NONE | 0.13 | 0.43 | 3363 |
+| rndT_k0.1 | 59.4 | [55.0, 63.6] | NONE | 0.12 | 0.46 | 3133 |
+| rndT_k0.3 | 58.0 | [53.6, 62.2] | NONE | 0.14 | 0.43 | 3366 |
+| rndT_k1 | 60.0 | [55.6, 64.2] | NONE | 0.14 | 0.45 | 3438 |
+| rndT_k3 | 62.8 | [58.5, 66.9] | NONE | 0.13 | 0.45 | 3346 |
+| dare_k0.1 | 85.2 | [81.8, 88.0] | REC | 0.10 | 0.02 | 4607 |
+| dare_k0.3 | 86.8 | [83.6, 89.5] | REC | 0.10 | 0.02 | 4569 |
+| dare_k1 | 85.8 | [82.5, 88.6] | REC | 0.10 | 0.01 | 4667 |
+| dare_k3 | 86.2 | [82.9, 88.9] | REC | 0.09 | 0.01 | 4456 |
+| mlp | 86.4 | [83.1, 89.1] | REC | 0.08 | 0.01 | 4469 |
+| attn | 83.0 | [79.5, 86.0] | REC | 0.12 | 0.04 | 4428 |
+| rnd0_k1 | 59.6 | [55.2, 63.8] | NONE | 0.15 | 0.43 | 3482 |
+| top_k1_B | 60.0 | [55.6, 64.2] | NONE | 0.15 | 0.41 | 3653 |
+| rndT_k1_d2 | 59.6 | [55.2, 63.8] | NONE | 0.14 | 0.44 | 3399 |
+| dare_k1_d2 | 87.8 | [84.6, 90.4] | REC | 0.09 | 0.01 | 4478 |
+| topF_k1 | 64.0 | [59.7, 68.1] | NONE | 0.13 | 0.44 | 3435 |
 
 ---
 
@@ -2478,3 +2524,77 @@ arms build in one pass each (ratios 0.9995 to 1.0004; their changes are not one-
 
 **Where it acts.** The S4 `rndE` arms (P1 `rndE_k1`, P3 `rndE_k3`, P4 `rndE_k0.3` and `rndE_k0.1`) and R1's stage-6 hashes when R1
 runs again. Each `rndE` build takes up to three in-memory builds plus the written one, about 1.5 min each.
+
+## Amendments after freeze 2
+
+### A31. The written `rndE` arm against its matched build: every tensor bit for bit, the MLP energy within 1e-12 relative (A30's check; §3.2 "Realized, not intended"). Amend. **Head.**
+
+**Decided by the head on 2026-11-07** (its brief to the eleventh N13 executor: compare the two energies within a registered relative
+tolerance, both sides recorded; an arm whose written tensors differ by one bf16 step in one entry must still fail). It is the first
+amendment after freeze 2 and the third after freeze 1. No gate, threshold, arm, set, prompt, sampling field or cap changes. **No bit of
+any arm changes:** A31 replaces a check, not a build. Written by the eleventh N13 executor.
+
+**Found.** Two S4 launches stopped in their first `rndE` build, at A30's check
+`assert audit["families"]["mlp"]["realized_sq"] == rec[-1]["realized"], "A30: the written arm differs from the matched build"`
+(`infra/pg/n13_arms.py` line 611 at `628f61b2b`):
+- `s4armsB2-01` (`i-0acc7de3158361b23`) at `rndE_k3`, STATUS `exit=1` at 2026-11-07T02:44:04Z, after `rndT_k1` (with GSM8K) had
+  completed. job.log lines 2319–2347 are in `studies/next/n13/s4/s4armsB2-01/job_log_lines_2319-2347.txt`.
+- `s4armsB1-01` (`i-07f12939f48abecc4`) at `rndE_k1`, its first arm, STATUS `exit=1` at 2026-11-07T03:46:52Z. job.log lines 1028–1056
+  are in `studies/next/n13/s4/s4armsB1-01/job_log_lines_1028-1056.txt`.
+- **What it cost:** the two launches, 3.705 h and 0.265 h from launch to STATUS on g6e.2xlarge, 3.970 GPU-h, about $8.89 at $2.24 per
+  hour. `rndT_k1` from `s4armsB2-01` is kept; it is not rerun.
+
+**Cause.** The two energies are float64 sums over the same 96 MLP tensors taken in different orders. `_build_arm` adds each tensor's
+sum of squares to `families["mlp"]["realized_sq"]` as it visits the tensor. The in-memory build that `energy_match` runs (no `out_dir`)
+visits the tensors in sorted-name order (`Weights.names()`). The written build visits them shard by shard (`sorted(by_shard.items())`),
+and the three shards of the real snapshot do not hold the tensors in sorted-name order. Each tensor's bits and its own sum are the same
+in both builds: the stochastic rounding stream is `default_rng([140 + j, layer, w])`, one per tensor, independent of the visiting
+order. On the real weights each tensor's sum has rounded mantissa bits (tens of millions of squares over a wide range of magnitudes),
+so the two orders round differently in the last bits, and the exact comparison fails. The offline gate missed it. On its stand-in (4
+layers, MLP magnitudes within a few binades) every float64 sum of squares is exact, so the order cannot matter; 32 layers alone stay
+exact. With MLP magnitudes spread over 20 or 30 binades the two sums differ by 1.3e-16 to 7.5e-16 relative while every tensor is equal.
+Neither side was written on the instances before the assertion, so the size of the difference on the real weights is not known. It is
+reasoned from the code and reproduced on the stand-in.
+
+**The bound.** A float64 recursive sum of n non-negative terms is within (n − 1) · 2^-53 of the exact sum, relative. Two orders of the
+96 MLP tensors therefore differ by at most 2 × 95 × 2^-53 = 2.1e-14, relative.
+
+**The rule, from A31 on** (replacing A30's exact comparison). The written `rndE` arm passes when:
+1. every tensor's sha256 equals the matched in-memory build's; and
+2. the two MLP energies agree within **1e-12, relative** (`A31_REL_TOL`, about 50 times the bound).
+
+Otherwise the build fails loud. Both energies, their relative difference, the tolerance and the count of differing tensors are
+recorded in `build.json` → `a31` and in each benchmark's `metrics.json` → `build.a31`.
+
+**Why the tensors are compared too.** An energy comparison alone cannot make the one-step input fail. A one-step change in a small
+entry moves the energy by less than the summation noise. On the planted input below it moves it by nothing visible: the relative
+difference is 7.5e-16 with the bump and without it. The sha256 comparison catches any changed bit, and it costs nothing: both builds
+already hash every tensor (§3.4). The tolerance 1e-6 (the head's figure for a summation difference) would leave the energy part as
+blind as 1e-12 here, and blind to larger changes as well; 1e-12 is what the bound supports.
+
+**Code.** `infra/pg/n13_arms.py`: `A31_REL_TOL = 1e-12`; `a31_compare(written, matched)`; `build_arm` keeps the matched build's audit,
+records `audit["a31"]` and asserts its `pass`. `infra/aws_pg/jobs/n13_gen.py` copies `a31` into the `metrics.json` build block.
+
+**Registered inputs** (`n13_dryrun.a31_checks`; `studies/next/n13/offline_gate/rerun_a31/A31_written_vs_matched.json`). A 32-layer
+stand-in (96 MLP tensors, as the real model) whose MLP magnitudes are spread over 30 binades, written in 3 shards with the names dealt
+round-robin; one stochastic-rounding arm (192 neurons, c = 1.3, seed 142):
+- The pre-A31 check: matched 1.1252463099126716e-05, written 1.1252463099126724e-05, not equal, while every tensor is equal (sha256,
+  and the written shards re-read). It fails, as on the two instances.
+- A31: passes; relative difference 7.5e-16 ≤ 1e-12; 0 of 355 tensors differ.
+- Wrong input: in the written build only, the first changed entry of `model.layers.0.mlp.gate_proj.weight` one bf16 step up.
+  `build_arm` raises the A31 assertion with 1 tensor differing. The energy part alone passes it (relative difference 7.5e-16).
+
+**Offline gate after A31:** `N13_DRYRUN_OK`, 111 of 111 (`studies/next/n13/offline_gate/rerun_a31/checks.json`). The four stand-in
+`rndE` arms of the roster run pass A31.
+
+**What the gate cannot show.** The size of the summation difference on the real weights. The first `rndE` build after A31 records both
+sums.
+
+**The relaunch (the head's brief).** `s4armsB1-02`: B1-01's seven arms (`rndE_k1` and `attn` with GSM8K, `rndT_k3`, `rndT_k0.3`,
+`rndT_k0.1`, `comp_k0.1`, `topF_k1` under its `--only-if`); projection 1,651.0 min, allowance 2,146. `s4armsB2-02`: `rndE_k3`,
+`rndE_k0.3`, `rndE_k0.1`, `comp_k0.3`, `rndT_k1_d2`; projection 1,060.2 min, allowance 1,378. Allowance round(1.3 × projection) (A27);
+projection with the assumptions of `studies/next/n13/r0/s2smoke-09/projection.json`. Fresh prefixes; inputs equal to the -01
+launches' (`sets.json` `49a1065c…`, `thresholds.json` `60bf6d4e…`, `controls.json` `f98c30e4…`). Manifests
+`infra/aws_pg/steps/n13_s4armsB1-02.json` and `n13_s4armsB2-02.json`, written by `studies/next/n13/s4/tools/manifests_02.py`
+(`n13_plan.manifest(kind, 2, …)`; it first checks that `manifest(kind, 1, …)` reproduces the committed -01 manifests). No freeze tag is
+made for A31 at first; the head then had it tagged: `n13-freeze-2a` on `e69f2b2b7`, 2026-11-07T15:47:29Z (§0).

@@ -36,11 +36,15 @@ Prints one line per check and N13_DRYRUN_OK only when all hold. Writes every gat
      code path (rmtree of the repo folder) is the registered wrong input and must remove main.
   A27, A28: no study ceiling (spent 34.5 GPU-h still writes the manifests); six launches (two S3, four S4) with allowance 1.3 x each
      launch's projection; zero and id are built without R1's sets.json.
+  A31: a stochastic-rounding (rndE) arm on a 32-layer stand-in whose MLP magnitudes span 30 binades, in 3 shards: the written build
+     equals the matched in-memory build bit for bit while the two float64 MLP energies differ in their last bits (the pre-A31 exact
+     check fails, as at s4armsB1-01 and s4armsB2-01); the A31 check passes; one written entry one bf16 step up fails it.
 Fail-loud: no try/except; a check that cannot run stops the dry run.
 """
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 import os
@@ -1028,6 +1032,83 @@ def a30_checks(ev):
            "det_loop": last[-120:]})
 
 
+A31_BUMP = "model.layers.0.mlp.gate_proj.weight"
+
+
+def a31_patch():
+    """The A31 wrong input: in a written build (out_dir given), the first changed entry of A31_BUMP one bf16 step up."""
+    orig_arm, orig_tensor = A._build_arm, A.build_tensor
+
+    def tensor(name, b16, a16, spec, W, down_axis="columns"):
+        T, M = orig_tensor(name, b16, a16, spec, W, down_axis)
+        if name == A31_BUMP:
+            T = T.copy()
+            i = int(np.flatnonzero((T != np.asarray(b16)).ravel())[0])
+            T.ravel()[i] = A.from_ordered(A.ordered(T.ravel()[i:i + 1]) + 1)[0]
+        return T, M
+
+    def arm(before, after, cfg, spec, out_dir=None, *x, **k):
+        if out_dir is None:
+            return orig_arm(before, after, cfg, spec, out_dir, *x, **k)
+        A.build_tensor = tensor
+        audit = orig_arm(before, after, cfg, spec, out_dir, *x, **k)
+        A.build_tensor = orig_tensor
+        return audit
+    A._build_arm = arm
+
+
+def a31_build(root, out, bump=False) -> dict:
+    """A31: build_arm (energy_match, the written build, a31_compare) on the stand-in case in <root>; bump: the registered wrong input."""
+    root = pathlib.Path(root)
+    case = jl(root / "case.json")
+    if bump:
+        a31_patch()
+    return A.build_arm(A.Weights(root / "base"), A.Weights(root / "rl"), case["cfg"], case["spec"], out_dir=root / out)
+
+
+def a31_checks(ev, a):
+    """A31 (N13_SPEC.md): the written rndE arm against its matched in-memory build. Stand-in: 32 layers (96 MLP tensors, as the real
+    model), MLP magnitudes spread over 30 binades so that float64 sums of squares round, 3 shards with the names dealt round-robin (the
+    in-memory build sums the MLP energy in sorted-name order, the written build shard by shard)."""
+    root = pathlib.Path(a.out) / "a31"
+    cfg = standin_cfg(a.hf, L=32)
+    rng = np.random.default_rng(7)
+    b = {n: (A.bf16(A.f32(t) * np.float32(2.0) ** rng.integers(-30, 1, t.shape).astype(np.float32)) if A.family(n) == "mlp" else t)
+         for n, t in standin_base(cfg, 1).items()}
+    tok = pathlib.Path(a.hf) / "rl31"
+    write_snapshot(root / "base", cfg, b, tok)
+    write_snapshot(root / "rl", cfg, standin_rl(b, cfg, 2, sorted(np.random.default_rng(5).choice(A.neuron_count(cfg), 8, replace=False).tolist())), tok)
+    before, after = A.Weights(root / "base"), A.Weights(root / "rl")
+    spec = {"name": "rndE_a31", "kind": "neurons", "neurons": sorted(np.random.default_rng(11).choice(A.neuron_count(cfg), 192, replace=False).tolist()),
+            "c": 1.3, "non_mlp": "before", "rounding": "stochastic", "round_seed": 142}
+    matched = A._build_arm(before, after, cfg, spec, None)
+    spec["intended_mlp_energy"] = matched["families"]["mlp"]["realized_sq"]
+    old = A._build_arm(before, after, cfg, spec, root / "old")
+    r = {"pre_A31": {"matched_sq": matched["families"]["mlp"]["realized_sq"], "written_sq": old["families"]["mlp"]["realized_sq"],
+                     "exact_equal": matched["families"]["mlp"]["realized_sq"] == old["families"]["mlp"]["realized_sq"],
+                     "tensors_equal": matched["sha256"] == old["sha256"],
+                     "reread_equal": {n: A.tensor_sha256(A.Weights(root / "old").get(n)) for n in after.names()} == old["sha256"]}}
+    (root / "case.json").write_text(json.dumps({"cfg": cfg, "spec": spec}))
+    r["A31"] = a31_build(root, "arm")["a31"]
+    code = f"from infra.aws_pg.jobs import n13_dryrun as D; D.a31_build({str(root)!r}, 'bumped', bump=True)"
+    w = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(REPO)})
+    last = w.stderr.strip().splitlines()[-1] if w.returncode != 0 and w.stderr.strip() else ""
+    bumped = ast.literal_eval(last.split("AssertionError: ", 1)[1])[1] if last.startswith("AssertionError: ('A31") else None
+    r["wrong_input_one_step"] = {"tensor": A31_BUMP, "returncode": w.returncode, "last_stderr_line": last[:600], "a31": bumped,
+                                 "energy_part_alone_at_1e-6_fails": None if bumped is None else bool(bumped["rel_diff"] > 1e-6)}
+    save(ev, "A31_written_vs_matched.json", r)
+    shutil.rmtree(root)
+    p, q = r["pre_A31"], r["A31"]
+    check("A31: on a 32-layer stand-in with MLP magnitudes over 30 binades in 3 shards, the written rndE build equals the matched build "
+          "bit for bit (sha256 and re-read) while the two float64 MLP energies differ (the pre-A31 exact check fails, as at s4armsB1-01 "
+          "and B2-01); the A31 check passes (relative difference > 0 and <= 1e-12, tensors equal); one written entry one bf16 step up "
+          "makes build_arm raise the A31 assertion with 1 tensor differing",
+          not p["exact_equal"] and p["tensors_equal"] and p["reread_equal"] and q["pass"] and 0 < q["rel_diff"] <= A.A31_REL_TOL
+          and q["n_tensors_differ"] == 0 and w.returncode != 0 and bumped is not None and not bumped["pass"] and bumped["n_tensors_differ"] == 1,
+          {"pre_A31_rel": abs(p["matched_sq"] - p["written_sq"]) / p["matched_sq"], "a31_rel": q["rel_diff"],
+           "bumped": None if bumped is None else {k: bumped[k] for k in ("rel_diff", "energy_pass", "n_tensors_differ", "tensors_differ")}})
+
+
 def a22_plant(d, steps):
     """A planted smoke: steps = [(n, dt, run, tok, unf, ctx), ...] per model, written through n13_gen.StepLog; a throughput.json from
     the same rows (300 answers, load 60 s)."""
@@ -1638,6 +1719,7 @@ def main():
     check("selfchecks: n13_arms, n13_score", A.selfcheck() and S.selfcheck())
     a29_checks(ev)
     a30_checks(ev)
+    a31_checks(ev, a)
     real_gates(a, ev)
     cfg, snap, planted_n, total = weights_gates(a, ev, root / "e2e")
     V, vrc = e2e(ev, root / "e2e", a, snap, cfg, planted_n, total)
