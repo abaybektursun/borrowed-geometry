@@ -1,8 +1,8 @@
-"""BYTEGRAFT first look, about 0.3 GPU-h. Print what the models write before anything is frozen.
+"""BYTEGRAFT first preliminary measurements, about 0.3 GPU-h. Print what the models write before anything is pre-registered.
 
     python -m infra.aws_pg.jobs.bytegraft_look --out /work/out
 
-These reads use published words and training-list words only, kept out of `dev`, `check` and `sealed`, so no freeze is at risk
+These reads use published words and training-list words only, kept out of `dev`, `check` and `sealed`, so nothing pre-registered is at risk
 (review_2026-11-05_common_sense.md §4). They are exploratory and quote no result.
 
   L1  S, F, O on published CUTE items, per task, by `decode` (O by `token_decode`) and S, F by `ffold`, with 20 printed outputs per task.

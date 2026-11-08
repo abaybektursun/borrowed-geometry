@@ -9,13 +9,13 @@ Same start, cap and seconds as an editor run, on the same meter: this job holds 
 so `check` goes through the same rounding and the 3-call limit, `commit` through the same fresh-process replay, and every step is
 charged by clock. The recipe reads its top 3 by `dev` through 3 `check` calls and commits the leader. Methods:
 
-    fit_swap, drop_grow     the 2 frozen methods of the round 3 block, a seed each
+    fit_swap, drop_grow     the 2 fixed methods of the round 3 block, a seed each
     default_replay          §10: fit, prune, gains from P0, 3 × f GPU-h per cap
     prune_ddmin, prune_gates
     reduce                  round 5's start: `prune` down to --cap
 
 Records land in `--out` in the shape of an editor run: `commits/<n>/`, `manifest.jsonl`, `check/<n>/`, `meter.json`, `result.json`, plus
-`run.json` and `candidates.jsonl`. `bytegraft_reads --mode run` puts the entry on the board.
+`run.json` and `candidates.jsonl`. `bytegraft_reads --mode run` puts the entry in the results table.
 
 Fail loud: no try/except that hides an error, no fallback.
 """
@@ -177,7 +177,7 @@ def main() -> None:
     ap.add_argument("--method", choices=METHODS, required=True)
     ap.add_argument("--run-seed", type=int, default=1)
     ap.add_argument("--cap", type=int, required=True)
-    ap.add_argument("--start-entry", required=True, help="board id of the patch to start from")
+    ap.add_argument("--start-entry", required=True, help="results-table id of the patch to start from")
     ap.add_argument("--eta", type=float, required=True, help="Ladder step, SPEC 5.4")
     ap.add_argument("--ladder-best", type=float, default=None)
     ap.add_argument("--f", type=float, required=True, help="L40S slowdown from J0b")

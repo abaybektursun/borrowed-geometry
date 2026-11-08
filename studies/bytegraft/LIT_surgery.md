@@ -13,7 +13,7 @@ finding. README means a repository's own write-up was read and nothing was rerun
 `/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/a9cc7caa-2b50-4aac-a13f-263acd1bbf87/scratchpad/lit_surgery/`.
 
 Section order: ideas found; answer in 5 lines; 8 weight-space programming; 4 clean neurons; 7 activation correlation;
-background 1 matching, 2 stitching, 3 surgery and transplant, 5 cross-tokenizer, 6 assumption table; open facts;
+background 1 matching, 2 stitching, 3 direct weight edits and transplant, 5 cross-tokenizer, 6 assumption table; open facts;
 queries; sources with read level.
 
 ---
@@ -42,7 +42,7 @@ Source: same run, `final_answer.md` items 1 and 2 (README).
 LLM use: let two grafted parts talk through a direction no existing neuron reads.
 Refuted by: driving that direction changes held-out general answers beyond a matched random direction.
 
-**I4. Freeze upstream, then solve the last layer exactly.**
+**I4. Hold upstream fixed, then solve the last layer exactly.**
 What: layer 23's `down_proj` cannot affect its own inputs, so least squares on fresh activations predicts output logits
 exactly. The v4-to-v5 fix was a re-solve after upstream edits made the recorded activations stale.
 Source: same run, `final_answer.md` (README).
@@ -78,8 +78,8 @@ Source: tdotlab `docs/STATUS.md` (README). Khajavi's Opus runs also picked layer
 LLM use: locate the matching neuron in a second model with no forward pass, then edit or graft there.
 Refuted by: the readout's top neuron in a third model having no causal effect on the target token.
 
-**I9. Swap the input interface and keep the core frozen.**
-What: Bolmo initializes the global model from the token checkpoint, freezes it, and learns only the byte interface until it
+**I9. Swap the input interface and keep the core fixed.**
+What: Bolmo initializes the global model from the token checkpoint, holds it fixed, and learns only the byte interface until it
 recovers the token model's behaviour (Sec. 3.2). This is the user's graft in trained form.
 Source: Bolmo Sec. 3.2 (PARTIAL); Bao et al. 2602.01007 Sec. 3 (PARTIAL).
 LLM use (inference): the editor writes the junction by closed-form solves instead of gradient training.
@@ -92,7 +92,7 @@ LLM use (inference): start the junction from a lookup of the donor table, then w
 Refuted by: lookup-only junction no better than random embeddings on a token-boundary-sensitive task.
 
 **I11. Judge a junction downstream, not at the junction.**
-What: Bolmo minimizes distance after n=4 frozen layers, which substantially beat n=0. Mai et al. match at the target's
+What: Bolmo minimizes distance after n=4 fixed layers, which substantially beat n=0. Mai et al. match at the target's
 penultimate layer. In Exp 9, layer 8-17 edits lost about three quarters of the intended logit change.
 Source: Bolmo Sec. 3.2.1 (PARTIAL); 2603.12433 abstract (ABSTRACT); HomoHabilis Exp 9 (README).
 LLM use: score each candidate edit by its realized downstream effect.
@@ -107,10 +107,10 @@ Refuted by: a mid-layer graft beating a late one on held-out score at equal weig
 
 **I13. Select units by byte-span correlation with mutual nearest neighbours.**
 What: Dravid et al. align two tokenizers on shared UTF-8 byte boundaries, mean-pool, take Pearson over all aligned positions,
-and keep mutual top-1 pairs. An input-permutation null leaves about 20-100 pairs.
+and keep mutual top-1 pairs. An input-permutation comparison leaves about 20-100 pairs.
 Source: 2606.03990 Sec. 3 and Appendices B, C (PARTIAL).
 LLM use: this is the correlate step of the user's idea, and it gives the editor a short candidate list.
-Refuted by: pair counts on byte-versus-token models at or below the input-permutation null.
+Refuted by: pair counts on byte-versus-token models at or below the input-permutation comparison.
 
 **I14. Correlate, then write a masked transported update.**
 What: Transport and Merge turns activation correlation into a mixing plan and adds a masked, scaled update to top-k target
@@ -173,7 +173,7 @@ LLM use: when disabling a function, write donor-derived values, not zeros.
 Refuted by: zeroing and overwriting scoring the same on a second function.
 
 **I23. A shared sparse dictionary as a common handle.**
-What: SharedSAE trains one dictionary with per-model encoders and decoders; a new model attaches with the dictionary frozen.
+What: SharedSAE trains one dictionary with per-model encoders and decoders; a new model attaches with the dictionary held fixed.
 Steering one latent moves all four models toward the same concept.
 Source: 2609.04344 Sec. 1-4 (PARTIAL).
 LLM use (inference): name a target latent, then write the edit in each model's own coordinates.
@@ -203,8 +203,8 @@ Source: 2607.27497 (ABSTRACT).
 LLM use (inference): a general editor writes a prefix instead of touching the core.
 Refuted by: a written prefix at or below text-only instruction.
 
-**I28. Fit a block between frozen neighbours.**
-What: Mixture of Training fits layer blocks inside a frozen aligner scaffold and recomposes them. NOT re-tunes one layer each
+**I28. Fit a block between fixed neighbours.**
+What: Mixture of Training fits layer blocks inside a fixed aligner scaffold and recomposes them. NOT re-tunes one layer each
 side of a replaced block.
 Source: 2608.13277 (ABSTRACT); NOT Sec. 3.4 (FULLTEXT, with reliability warning in Section 3).
 LLM use (inference): replace gradient fitting with a closed-form re-solve of the block's last matrix.
@@ -237,7 +237,7 @@ Refuted by: transfer between byte models no better than between token models wit
 2. The Exp 8 edit is real and rebuilds bit-exact (MATH-500 50.2-51.0 against 48.1), but the unedited model scores 44-46 with thinking off, and fresh edit searches vary from 12.3 to 56.2.
 3. One LLM-written edit adds something: Opus 5.5 wrote 27 of 30 invented facts into Qwen3.5-0.8B (86% held-out, 100% retained), in a repository created today, unreplicated, and fitted by ridge least squares. No added skill or procedure on a language model is published.
 4. No LLM-driven edit or merge across two different models exists; the post lists it only as a future direction.
-5. The closest precedent is not LLM-written: Bolmo freezes a token model's core under a trained byte interface, then merges a post-trained token checkpoint through it with no training (IFEval 31.1 to 67.4).
+5. The closest precedent is not LLM-written: Bolmo holds a token model's core fixed under a trained byte interface, then merges a post-trained token checkpoint through it with no training (IFEval 31.1 to 67.4).
 
 ---
 
@@ -296,7 +296,7 @@ Hammad-Anjum list the authors' own results file as one large fix in about seven 
 That count is theirs; the file itself was not read here.
 
 Khajavi's Opus edits are different objects: zeroed attention heads, single-neuron scaling (layer 22 neuron 573), and component
-scaling on eight line-opening words. Several routes stop the loop.
+scaling on eight line-opening words. Several kinds of edit stop the loop.
 
 **Baseline.** Issue 4 reran the untouched model in a pre-registered design, 4 x 500.
 
@@ -313,7 +313,7 @@ exact matches 4/16 to 6/16. Its reading: a completion signal, not established ge
 ### 8.3 Critiques
 
 - Honnibal (FULLTEXT): the raw-weight setting holds only for Experiments 1, 2 and 4, on 17K-172K weights. Language-model experiments use Python and, for Qwen, up to 50 batches. The two techniques belong in separate reports. The result is real but the framing implies a single capability. MinAtar beats PPO-500M only on Breakout.
-- Goedecke (FULLTEXT via page summary): first-layer L2 norm heatmaps in about three lines of Python identify most games. The Qwen fix is standard steering or abliteration. Editing weights resembles patching a binary. Training remains the better route.
+- Goedecke (FULLTEXT via page summary): first-layer L2 norm heatmaps in about three lines of Python identify most games. The Qwen fix is standard steering or abliteration. Editing weights resembles patching a binary. Training remains the better method.
 - akmaier.substack.com post (page summary): the edit "removes an obstacle". One run per budget, non-monotonic. No comparison with cheaper stopping methods. "Grafting circuits between architectures" is untested outlook.
 - Issue 4 (FULLTEXT): the update is W minus 6 outer(u, mask times u^T W), so the loop component is reversed and amplified. 130,188 entries differ, not 131,072; 884 round back.
 - Issue 8 (FULLTEXT): GSM8K and IFEval fall from 10 to 25 passes, which one loop direction does not predict. 33.1% of answers still hit the limit. Headline edits are single seed runs while PPO baselines are best of 3-10. The looping defect is in the model card, so "discovered" may be "recovered". Issue 8 asks for at least 5 sessions per result.
@@ -418,7 +418,7 @@ Reading the table.
 - nihilistau's estimate of about 300M tokens for Exps 6-8 does not match these logs. Unexplained.
 - Trial runs of earlier prompt versions are excluded from the release, so true search cost is higher than these figures.
 
-### Follow-ups seen 2026-11-07, and three papers on held-out gates
+### Follow-ups seen 2026-11-07, and three papers on held-out checks
 
 Read levels: search summaries and a digest the user pasted, except rows marked FULLTEXT, which a subagent read in full.
 
@@ -426,7 +426,7 @@ Read levels: search summaries and a digest the user pasted, except rows marked F
 |---|---|---|
 | The Qwen3.5-0.8B MATH-500 gain, 7.9 to 48.1, is mostly a fix for reasoning loops: about 93% of base answers hit the 32,768-token cap | several reports agree (search summaries). Our E2 measured the same on 2026-11-03 and 04: the edit lowers the looping share, and accuracy is censored by the cap (`studies/instruments/results/RESULTS.md`, Results 22 to 27) | weight edits work on one localized failure. Whether an edit can add a skill is the open question, and W0 and W1 test it |
 | A ranking by the weights alone recovers the effect once the direction is known | E2: \|u · W\| matches the released edit at 64 columns | W1, the LLM patch against the best non-LLM patch at equal size, is the comparison this debate lacks |
-| The original's comparisons used weak or untuned baselines, single runs, and simulator source in the prompt | digest only, not read | our design has class `N` recipes at equal size, paired reads, a sealed set, and no `check` words in the kernel |
+| The original's comparisons used weak or untuned baselines, single runs, and simulator source in the prompt | digest only, not read | our design has class `N` recipes at equal size, paired reads, a held-out set, and no `check` words in the kernel |
 | The ability appears only in the newest frontier models (Krentsel) | not verified | an editor-model arm tests it on a skill (`IDEAS.md` R2) |
 | Models repair planted defects in small networks whose target functions are known (Trimm) | not verified | a planted-defect control gives the editor a known answer (`IDEAS.md` R1) |
 | "WeightLoop", arXiv 2611.07319, Li et al., 5 Nov 2026: GPT-6 Astra writes a bounded editing program once; assay feedback then edits 16 of the 128 readout weights of a 3.6M-parameter gene-effect predictor (0.00044%), with no further LLM call. Gains of +0.0003 to +0.021 in a normalized ranking utility over 8 settings against a permuted control; no language model, no skill, no non-LLM editor or gradient baseline, no limitations section | FULLTEXT, HTML, read by an Opus reader 2026-11-07 | in form it is `default_replay`, a script written once and run on feedback; in substance, readout tuning. Class `N` recipes are not new as an idea. W1's contrast, LLM against script at equal size on a skill, is still untested anywhere |
@@ -448,14 +448,14 @@ Claims and how measured.
 - Strong activations only: about 97% non-arbitrary mixtures, small samples.
 - GPT-2 XL: about 70% roughly one thing, about 5% pristine, up to six broad things, against fewer than 2% in the 2023 project. Scoring differs.
 - 200 random gallery neurons: among the 183 with positive-side explanations, new examples fired strongly 76% of the time and near misses 11%. Explanations won 164, tied 15, lost 4.
-- Removing eight negative-pole neurons drops P(Santa) to 0.059, against 0.997 for random removal of the same count.
+- Removing the negative-sign activations of eight neurons drops P(Santa) to 0.059, against 0.997 for random removal of the same count.
 - Trillion-parameter models: an attribution graph in Kimi K3 from neurons; no full audit yet.
 
-Kinks and poles.
+Kinks and signs.
 - The word "kink" does not appear in the essay (computed here: zero hits in text and plain-text versions).
-- The non-linearity claim concerns SwiGLU. A neuron multiplies a gate and a value. When both are negative, output is positive and looks like the negative pole. About 4% of neurons have this "echo" at the top of their list. In one neuron, 131/133 responses in p75-p99 are minus-times-minus and 93/93 at p99.99 and above are plus-times-plus.
+- The non-linearity claim concerns SwiGLU. A neuron multiplies a gate and a value. When both are negative, output is positive and looks like the response to the negative sign. About 4% of neurons have this "echo" at the top of their list. In one neuron, 131/133 responses in p75-p99 are minus-times-minus and 93/93 at p99.99 and above are plus-times-plus.
 - Ablating these double-negative activations raises most benchmarks and lowers some reasoning ones.
-- Pole claim: the negative side matters about as much as the positive; weak activations usually do not matter.
+- Sign claim: the negative side matters about as much as the positive; weak activations usually do not matter.
 - Vision models: value learns broad families, gate learns specific ones.
 
 Transfer. No published work uses clean neurons as units of transfer, matching or grafting between two models. The essay's
@@ -479,9 +479,9 @@ Critique, LessWrong linkpost comments (page summary).
 The short answer to the coordinator's question: yes, units have been correlated across different tokenizers, with four
 position alignments, but no published work correlates a byte-level model with a token-level model.
 
-### Published methods and their nulls
+### Published methods and their comparisons
 
-| Work | Unit, method | Null or control | Finding, level |
+| Work | Unit, method | Comparison or control | Finding, level |
 |---|---|---|---|
 | Li et al. 2015 | AlexNet units, Pearson, bipartite and one-to-many | none read | shared core, some rare units unique; PARTIAL |
 | Dravid et al. 2023 | vision units, Pearson on spatial maps, mutual nearest neighbours | none read | common units across 8 models; PARTIAL |
@@ -510,10 +510,10 @@ byte-chunk rates: none found. Bao et al. and Bolmo align byte models to token bo
 ### Failure modes
 
 - Correlation does not imply causal use. 2606.03280: a linear bridge reached normalized cosine near 0.97 and R2 about 0.88 between Pythia models, and injection gave no gain; replacement-style injection was destructive.
-- 2608.16347: alignment above a random-initialization null in four models, but pre-registered causal transfer held for one of three decoder-only pairs (23.3% vs 0.0%, p = 0.047). Rank-based mutual k-NN was more robust to outliers than CKA or Procrustes. Position 0 was excluded.
+- 2608.16347: alignment above a random-initialization comparison in four models, but pre-registered causal transfer held for one of three decoder-only pairs (23.3% vs 0.0%, p = 0.047). Rank-based mutual k-NN was more robust to outliers than CKA or Procrustes. Position 0 was excluded.
 - 2603.18908: linear alignment fails almost entirely at early and middle layers. Generation quality tracks tokenizer overlap (exact token match r = 0.898, Jaccard r = 0.822). Below a 4B source, quality falls.
 - Linear CKA saturates near 1 and hides layer detail (2610.01821, PARTIAL).
-- Mutual top-1 yields a nonzero null: 20-100 pairs with shuffled inputs (Dravid 2026, C.3).
+- Mutual top-1 yields a nonzero comparison level: 20-100 pairs with shuffled inputs (Dravid 2026, C.3).
 - Shared tokenizers may inflate similarity (LessWrong post, SNIPPET).
 - GPT-2 vs Gemma single-token features: 24% cross-model semantic match (2607.20596, PARTIAL).
 
@@ -548,7 +548,7 @@ Models are 6 layers, width 256 or 512 (App. B). Learned matching mostly refines 
 **C2M3** (PARTIAL): data-free, global across layers, cycle-consistent for three or more models, with activation renormalization. **ZipIt!** (PARTIAL): merges within and across models of the same architecture, partial zipping, ResNet on disjoint ImageNet classes. **Deep-Align** (PARTIAL): equivariant network learns to align, 10M+ parameter networks; no transformer use seen.
 
 **Transport and Merge, Cui et al. 2026** (FULLTEXT, main and App. A-B). This is the state of the art found for LLM-scale matching across architectures.
-- Pearson cost between channels of every layer pair, entropic OT (epsilon 0.1), layer-level OT on the costs, top-128 neurons by mean absolute activation, masked update with alpha, then optional fine-tune with the transferred part frozen (Sec. 4).
+- Pearson cost between channels of every layer pair, entropic OT (epsilon 0.1), layer-level OT on the costs, top-128 neurons by mean absolute activation, masked update with alpha, then optional fine-tune with the transferred part held fixed (Sec. 4).
 - 2,000 stimulus samples.
 - Measured on 1B targets from 7-8B sources, up to 32B sources. MalayMMLU category gains +3.31 to +6.51. Cantonese average 25.26 to 27.41 without fine-tune. Thai MGSM 0.50 to 0.64 without fine-tune, 0.72 with. No random-plan control was seen. Most pairs are in the Llama family; Qwen2.5-7B also appears as source.
 
@@ -560,7 +560,7 @@ gains; Dravid 2026 matches pairs for study, not for weights.
 
 "Lenc and Cooper" in the brief is Lenc and Vedaldi 2015.
 
-- Stitching layer: a small trainable layer joining the bottom of frozen model A to the top of frozen model B (Bansal, ABSTRACT and Sec. 1). Bansal states it is low capacity and meant only to align.
+- Stitching layer: a small trainable layer joining the bottom of fixed model A to the top of fixed model B (Bansal, ABSTRACT and Sec. 1). Bansal states it is low capacity and meant only to align.
 - What it gives: no guarantee of shared function. Success shows forward compatibility on one task.
 - Bansal: same-architecture models trained differently stitch with little loss. Models with more data or width plug into weaker ones.
 - Csiszarik (PARTIAL): one affine layer on same-architecture CNNs. Initializing from least squares avoids poor optima.
@@ -574,7 +574,7 @@ How it fails.
 
 Bolmo cites stitching for its n-layer loss (Sec. 3.2.1).
 
-## 3. Surgery and transplant (background)
+## 3. Direct weight edits and transplant (background)
 
 **CNT, 2603.18449** (FULLTEXT).
 - Moved: individual weights at identical positions, by binary mask (Eq. 1). "Neuron" in the title means selected weights.
@@ -584,7 +584,7 @@ Bolmo cites stitching for its n-layer loss (Sec. 3.2.1).
 - Results: deletion average refusal down 81.6, MMLU down 1.37, at 0.012-0.24% of weights, across 3.2B-15.7B models. Addition: refusal accuracy +44.67 and +37.0 (Table IV). Beats LoRA and Model Surgery there.
 - Needs: same architecture, a compatible donor.
 
-**Neural Organ Transplantation, 2601.13580** (FULLTEXT). Moves 3 contiguous layers, same family only (Sec. 7.4), trained inside a frozen-embedding wrapper. Requires equal hidden dimension. Direct replacement with adjacent layers re-tuned beat linear bridges 32-38%. Up to 20.9B.
+**Neural Organ Transplantation, 2601.13580** (FULLTEXT). Moves 3 contiguous layers, same family only (Sec. 7.4), trained inside a fixed-embedding wrapper. Requires equal hidden dimension. Direct replacement with adjacent layers re-tuned beat linear bridges 32-38%. Up to 20.9B.
 Reliability warning: treat its numbers as not quotable (inference from the text). Table 3 reports perplexity 1.00. GPT-2 donor perplexity is 17.33, 27.99, 3.50 or 4.23 across Tables 7, 13, 3, 5. One seed, 100 test samples. Sec. 2.1.2 credits Csiszarik et al. with transformer results and cosine 0.85+; that paper's only mention of a transformer is a sentence about Bansal.
 
 **BrainSurgery, 2606.09707v2** (PARTIAL; retitled "Reproducible and Flexible" on 28 Oct). Declarative YAML over checkpoint tensors. It chooses nothing, by its own statement in Limitations. Reproduces edits of LLM-Pruner, MergeKit and LLM Neuroanatomy: 36/36, 21/27, 11/11 comparisons statistically indistinguishable, 1.7B-32B.

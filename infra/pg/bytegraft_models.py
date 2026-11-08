@@ -1,7 +1,7 @@
 """BYTEGRAFT models and patches (studies/bytegraft/SPEC.md §3.1, §3.2, §3.5).
 
 Pins, load, the state hash, the patch format, its validator, and the operations on whole states: apply, compose, dose,
-twin, delta. Transformers is imported inside `load`, so the patch logic runs with torch, numpy and safetensors alone.
+twin (the shuffled patch), delta. Transformers is imported inside `load`, so the patch logic runs with torch, numpy and safetensors alone.
 
 A state is a dict of tensor name to CPU tensor. A patch applies to S alone, with no donor present. Size N is the count of
 F32 stored numbers: a small value costs the same as a large one, and indices do not count.
@@ -343,7 +343,7 @@ def with_override(state: dict, path: str) -> dict:
 
 
 def graft_body(host: dict, donor: dict) -> dict:
-    """`host` with every body tensor taken from `donor` by name: the token decoder O with F's body (W2, SPEC §11.1, look L8).
+    """`host` with every body tensor taken from `donor` by name: the token decoder O with F's body (W2, SPEC §11.1, preliminary measurement L8).
     The two models share the OLMo-2 body by name and shape; a shape mismatch raises."""
     out, n = dict(host), 0
     for k in host:
@@ -387,7 +387,7 @@ def _shuffle_delta(s_state: dict, p_state: dict, gen: torch.Generator) -> dict:
         t[idx] = t[idx] + d[idx[torch.randperm(idx.numel(), generator=gen)]]
         out[name] = t.view(s_state[name].shape).float()
         realized = (out[name].double() - s_state[name].double()).norm()
-        assert abs(realized - d.norm()) <= 0.05 * d.norm(), f"{name}: the cast moved the twin's norm"
+        assert abs(realized - d.norm()) <= 0.05 * d.norm(), f"{name}: the cast moved the shuffled patch's norm"
     return out
 
 
@@ -410,7 +410,7 @@ def _twin_rest(ops: list, arrays: dict, state: dict, gen: torch.Generator) -> Pa
 
 
 def twin(s_state: dict, p_state: dict, seed: int, patch: Patch | None = None) -> dict:
-    """§3.5. A patch with `lowrank` or `repeat` must be passed, since those twins are defined on its factors."""
+    """§3.5. A patch with `lowrank` or `repeat` must be passed, since those shuffled patches are defined on its factors."""
     gen = torch.Generator().manual_seed(seed)
     sparse = [op for op in (patch.ops if patch else []) if op["op"] == "sparse"]
     rest = [op for op in (patch.ops if patch else []) if op["op"] != "sparse"]

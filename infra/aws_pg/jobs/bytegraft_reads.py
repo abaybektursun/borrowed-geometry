@@ -1,15 +1,15 @@
 """BYTEGRAFT reads between runs (SPEC.md §5.4, §5.5, §8 "Rounds 4 and 5", §6). All of them read `check` by `decode`, batch 1, outside any
 run's 3 calls, and nothing item-level goes to an editor.
 
-    --mode run --runs <json>     finished runs, editor or class N, go on the board, read on this round's `check`
+    --mode run --runs <json>     finished runs, editor or class N, go in the results table, read on this round's `check`
     --mode chain --runs <json>   §8: one run's last commit and its start patch on `check`, and which one the next run starts from
     --mode value --pairs <json>  §8: the chain's value, each chained run's gain over its start against a fresh P0 run's
     --mode rescore               §5.4: S, F, the best and the top 3 challengers on `check`, then η and promotion
     --mode closing --caps a,b    §5.5: the top 3 per class at each cap on the last `check`, then `shortlist.json`
-    --mode references --top 5    §3.5: the top entries per family: shuffled twin, random-mask fit, dose line on `dev`
-    --mode mount                 §9.2: the round's bank mount, searched for every drawn `check` word
+    --mode references --top 5    §3.5: the top entries per family: shuffled patch, random-mask fit, dose line on `dev`
+    --mode mount                 §9.2: the round's editor's data folder, searched for every drawn `check` word
     --mode deep --entry <id>     §6: `deep/<id>/`, next-byte distributions, hidden states, both parses
-    --mode budget                §8: class N seconds, from the board, with no model
+    --mode budget                §8: class N seconds, from the results table, with no model
 
 A run file holds {"id", "dir" or "s3", "start", "entry_round", "block", "from_s"}. `dir` is a run's out folder, or a continuation's `run/`.
 
@@ -67,7 +67,7 @@ def base_read(job) -> dict:
 
 
 def add_run(job, r: dict) -> dict:
-    """One finished run on the board. Labels come from `patch_meta.json`, and an unlabelled op reads LLM-written."""
+    """One finished run in the results table. Labels come from `patch_meta.json`, and an unlabelled op reads LLM-written."""
     folder = run_folder(job, r)
     patch, meter = run_patch(job, folder, r)
     tools = sorted({*patch.op_tools()})
@@ -93,7 +93,7 @@ def state_of_entry(job, entry: str) -> dict:
 
 
 def check_rows(job, entry: str) -> tuple:
-    """`check` on one banked entry, kept under this round's reads, with no new board row."""
+    """`check` on one saved entry, kept under this round's reads, with no new results-table row."""
     folder = job.round_file("reads") / entry
     if not (folder / "items_check.parquet").exists():
         job.read(job.check, state_of_entry(job, entry), "check", folder)
@@ -110,7 +110,7 @@ def mode_run(job, a) -> dict:
 
 def mode_chain(job, a) -> dict:
     """§8: reads the last commit and the start. The next run starts from the last commit if it leads by η, else from the same start.
-    This rule does not change the board's best."""
+    This rule does not change the current best."""
     s = base_read(job)
     out = []
     eta = W.read_jsonl(job.root / "eta.jsonl")[-1]["eta"]
@@ -137,7 +137,7 @@ def mode_value(job, a) -> dict:
 
 
 def challengers(job, best: str) -> list:
-    """The top 3 by the last `G_check`, not counting S, F, references or twins."""
+    """The top 3 by the last `G_check`, not counting S, F, references or shuffled patches."""
     rows = [r for r in W.entries(job.root) if not r["reference"] and not r.get("twin") and r["id"] != best]
     return [r["id"] for r in sorted(rows, key=lambda r: (-r["G_check"], r["N"], r["id"]))[:CHALLENGERS]]
 
@@ -171,7 +171,7 @@ def top_per_class(rows: list, cap: int) -> dict:
 
 
 def mode_closing(job, a) -> dict:
-    """§5.5: rescores the top 3 per class at each cap on the last `check`, and writes the shortlist the seal job reads."""
+    """§5.5: rescores the top 3 per class at each cap on the last `check`, and writes the shortlist the held-out job `seal` reads."""
     s = base_read(job)
     rows = [r for r in W.entries(job.root) if not r["reference"] and not r.get("twin") and r.get("round", 0) <= job.round]
     freeze = json.loads((job.root / "freeze2.json").read_text())
@@ -201,8 +201,8 @@ def top_per_family(rows: list, top: int) -> list:
 
 
 def mode_references(job, a) -> dict:
-    """§3.5 on the top entries of each family: the shuffled twin and a random-mask fit on `check`, and the dose line on `dev`. Reads
-    land in `references.json`, with no new board row. A `lowrank` patch has no mask to redraw, so its random-mask read is empty."""
+    """§3.5 on the top entries of each family: the shuffled patch and a random-mask fit on `check`, and the dose line on `dev`. Reads
+    land in `references.json`, with no new results-table row. A `lowrank` patch has no mask to redraw, so its random-mask read is empty."""
     s = base_read(job)
     rows = [r for r in W.entries(job.root) if not r["reference"] and not r.get("twin") and r["N"] > 0]
     out = {}

@@ -579,7 +579,7 @@ def handoff() -> None:
     assert run(cfg) == 0
     out = Path(cfg["out"])
     two = load(cfg, "conversations/2.json")["text"]
-    assert "NOTE-ONE: x holds seven." in two and "You are a surgeon" in two and "The kernel is the same one" in two, two
+    assert "NOTE-ONE: x holds seven." in two and "You are editing the weights" in two and "The kernel is the same one" in two, two
     three = load(cfg, "conversations/3.json")["text"]
     assert "NOTE-ONE" not in three and "notes cut at 20,000 characters" in three, "the newest notes replace the older ones"
     assert len((out / "notes" / "conversation_02.md").read_text()) <= 20_000 + 40
@@ -693,7 +693,7 @@ def retry_recovers() -> None:
 
 
 def notes_withheld() -> None:
-    notes, bank = "EARLIER-NOTES-TEXT", "Bank, read-only, at /work/bank"
+    notes, bank = "EARLIER-NOTES-TEXT", "Your data folder, read-only, at /work/bank"
     steps = [{"text": ""}, {"text": ""}]
     shown = make("notes_shown", steps, earlier_notes=notes, bank_paths=bank)
     assert run(shown) == 0
@@ -875,7 +875,7 @@ def wire() -> None:
 
 
 def sandbox_plan() -> None:
-    """J0c needs Linux and a GPU. Here: the route rule, and what each route binds and leaves out."""
+    """J0c needs Linux and a GPU. Here: the rule that picks the sandbox mode, and what each mode binds and leaves out."""
     assert sandbox.choose_route({"userns": True, "rootns": True}) == "userns"
     assert sandbox.choose_route({"userns": False, "rootns": True}) == "rootns"
     assert sandbox.choose_route({"userns": False, "rootns": False}) is None

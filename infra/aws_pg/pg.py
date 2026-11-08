@@ -42,7 +42,7 @@ RUN_JOB_SH = "infra/aws_pg/run_job.sh"
 # Reaper grace: reaper deadline = job budget + this. watch() applies the same grace to its
 # deadline+ check (single source of truth — the two were drifting apart in PR #52).
 _DEADLINE_GRACE_S = 600
-# The lease (2026-11-07): the reaper is armed at launch + LEASE_INITIAL_S and run_job.sh renews it to now + 20 min
+# The renewal (2026-11-07): the scheduled stop is set at launch + LEASE_INITIAL_S and run_job.sh moves it to now + 20 min
 # every 5 min while the job shows progress. --no-lease restores the fixed deadline at budget + grace.
 LEASE_INITIAL_S = 1500
 
@@ -163,7 +163,7 @@ def _git_sha():
 
 def _arm_deadline(instance_id, budget_sec, lease=True):
     """Arm the OS-independent kill: a one-shot, self-deleting EventBridge schedule that
-    terminates this instance at the deadline. Under the lease the first time is LEASE_INITIAL_S
+    terminates this instance at the deadline. Under the renewal the first time is LEASE_INITIAL_S
     from now, and run_job.sh moves it forward while the job shows progress. Returns (expr, deadline_dt) so callers don't
     recompute the deadline (which drifted in PR #52). If arming fails we terminate the
     just-launched instance (so it can never orphan) and re-raise — cleanup, not error-hiding."""
@@ -356,7 +356,7 @@ def watch(s3_prefix, instance_id=None, deadline_utc=None, poll_s=30, heartbeat_m
                   f"shutdown-behavior should be terminate.", file=sys.stderr)
             return WATCH_EXIT_STOPPED
         # 3) deadline?
-        deadline = _reaper_deadline(instance_id) or deadline      # the lease moves the reaper: read it each poll
+        deadline = _reaper_deadline(instance_id) or deadline      # the renewal moves the scheduled stop: read it each poll
         if deadline and _now() > deadline + dt.timedelta(seconds=_DEADLINE_GRACE_S // 2):
             print(f"[watch] ERROR: reaper deadline {deadline.strftime('%Y-%m-%dT%H:%M:%SZ')} "
                   f"+ {_DEADLINE_GRACE_S//2}s grace passed; instance state={state}; STATUS absent. "
@@ -689,7 +689,7 @@ def main():
     r.add_argument("--budget-min", type=int, default=240,
                    help="passed to the job; a kill time only with --no-lease")
     r.add_argument("--no-lease", action="store_true",
-                   help="fixed deadline at --budget-min + grace, as before 2026-11-07, in place of the lease")
+                   help="fixed deadline at --budget-min + grace, as before 2026-11-07, in place of the renewal")
     r.add_argument("--type", default=None,
                    help="instance type, or comma-list of fallbacks in preference order "
                         "(default: config INSTANCE_TYPES). First with capacity wins; no waiting.")

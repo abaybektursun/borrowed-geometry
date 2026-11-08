@@ -7,8 +7,9 @@
                  --board-s3 s3://pg-lineage-769063704696/results/bytegraft/board/"
 
 Stage A runs the eight items of §8 with no fits past the three references, and ends with the gap table, the forced parse table, the
-disagreement table and S50 on Keep alone. Stage B reads stage A's file, then runs Reset and masked fit on the 2 rungs around S50, F′, and
-gains-only at the caps, and writes `freeze2.json`. A relaunch with the same board skips every entry already there. Everything lands in
+disagreement table and S50 on Keep (copying the top of Δ) alone. Stage B reads stage A's file, then runs Reset and masked fit on the 2
+patch sizes around S50, F′, and gains-only at the caps, and writes `freeze2.json`. A relaunch with the same results table skips every
+entry already there. Everything lands in
 `<out>/board/rounds/R1/` and `<out>/LESSONS.md`. Item-level `check` rows stay in `archive/`, and no check item is printed.
 
 Fail loud: no try/except that hides an error, no fallback.
@@ -92,7 +93,7 @@ def swap_cand(job, name: str, state: dict) -> Cand:
 
 
 def swaps(job) -> dict:
-    """Item 3. Single, leave-one-out and the empty swap, plus a shuffled twin of each single swap."""
+    """Item 3. Single, leave-one-out and the empty swap, plus a shuffled patch of each single swap."""
     states = A.swap_states(job.s, job.f)
     assert M.state_root(states["empty"]) == job.s_root, "an empty swap must equal S by hash"
     out = {name: job.bank(swap_cand(job, name, st), reread=name == "empty") for name, st in states.items()}
@@ -175,7 +176,7 @@ def ffold_pair(model, tok, items: list) -> tuple:
 
 
 def forced_read(job, published: list) -> dict:
-    """Item 6, on `dev` and published. S decides the route, F is the same read on the other side. A mask that moves no probability
+    """Item 6, on `dev` and published. S decides the outcome row, F is the same read on the other side. A mask that moves no probability
     is a broken instrument, so the positive control is the share of items whose gold probability moved."""
     out = {}
     for label, items in (("dev", job.dev), ("published", published)):
@@ -206,7 +207,7 @@ def disagreement(job) -> dict:
 
 
 def kl_line(job) -> float:
-    """§5 `kl_line`, frozen on the control: KL(S ‖ F) on ordinary text. A fit that drifts past F's own distance has left the anchor."""
+    """§5 `kl_line`, fixed on the control: KL(S ‖ F) on ordinary text. A fit that drifts past F's own distance has left the anchor."""
     rows = lib._fit_rows("d_o", B.ordinary_row)[:KL_ROWS]
     values = []
     for at in range(0, len(rows), 8):
@@ -217,7 +218,7 @@ def kl_line(job) -> float:
 
 
 def save_svd(job, rank: A.Rankings) -> None:
-    """`svd/` of the bank mount: all singular values, and the top 16 factors per tensor."""
+    """`svd/` of the editor's data folder: all singular values, and the top 16 factors per tensor."""
     if rank.table is None:
         rank.table = A.svd_table(job.s, job.f, job.a.device)
     folder = job.root / "svd"
@@ -230,7 +231,7 @@ def save_svd(job, rank: A.Rankings) -> None:
 
 
 def keep_curve(job, rank: A.Rankings, rungs: list) -> list:
-    """Item 7. A selector with no legal patch at a rung is skipped and reported (§3.7)."""
+    """Item 7. A selector with no legal patch at a patch size is skipped and reported (§3.7)."""
     skipped = []
     for rung in rungs:
         for selector in A.SELECTORS:
@@ -252,8 +253,8 @@ def rates(job) -> dict:
 
 
 def layer_map(job) -> dict:
-    """v2.5 item 9 (H2): body layers from F into S, single and last k, on `dev` by the job's dev scorer, no `check`, nothing banked
-    as an entry. Written to the board root for the bank mount."""
+    """v2.5 item 9 (H2): body layers from F into S, single and last k, on `dev` by the job's dev scorer, no `check`, nothing saved
+    as an entry. Written to the results-table root for the editor's data folder."""
     done = job.root / "layer_map.json"
     if done.exists():
         return json.loads(done.read_text())
@@ -272,7 +273,7 @@ def layer_map(job) -> dict:
 
 
 def slice_keep(job, rank: A.Rankings, s50) -> dict:
-    """v2.5 item 10 (H3): at S50 and one decade down, the same top-‖Δ(n)‖ neurons as gate rows only, up rows only, down columns only."""
+    """v2.5 item 10 (H3): at S50 and one decade down, the same top-‖Δ(n)‖ neurons as gate-projection rows only, up-projection rows only, down-projection columns only."""
     if s50 is None:
         return {"note": "no S50: slices wait for stage B", "rungs": []}
     rungs = [s50] + [r for r in (max((x for x in job.ladder if x <= s50 / 10), default=None),) if r]
@@ -324,7 +325,7 @@ def o_reads(job) -> dict:
 
 
 def neuron_map(job) -> dict:
-    """v2.5 item 12: the strongest contexts per pole of the top neurons on S and F, for the bank mount (§9.2)."""
+    """v2.5 item 12: the strongest contexts per sign of the top neurons on S and F, for the editor's data folder (§9.2)."""
     from infra.pg import bytegraft_neuronmap as NM
     out_dir = job.root / "neurons_topk"
     if (out_dir / "F.json").exists():
@@ -401,7 +402,7 @@ def samples_for_review(job) -> None:
 
 
 def fit_rows(job, rung: int, rank: A.Rankings, cfg: dict) -> dict:
-    """Reset on each selector, and the masked fit with no Δ, at one rung."""
+    """Reset on each selector, and the masked fit with no Δ, at one patch size."""
     out = {}
     for selector in A.SELECTORS:
         entry = f"R1.reset.{selector}.{rung}"
@@ -452,7 +453,7 @@ def fprime(job, rungs: list) -> dict:
 
 
 def freeze(job, a: dict) -> dict:
-    """Freeze 2 (§3.7, §5.4, §10): S50 from class N entries, its cap and P0 per cap, k, T, η, and the KL line."""
+    """Pre-registration 2 (§3.7, §5.4, §10): S50 from class N entries, its cap and P0 per cap, k, T, η, and the KL line."""
     gap = a["s50"]["gap"]
     rows = class_n(job)
     read = R.s50_read(rows, gap, job.rungs, job.ladder, extended=a["extended"])
@@ -503,7 +504,7 @@ def stage_b(job) -> None:
     half = froze["gap"] * R.HALF
     job.write_json("stage_b.json", {"rungs": rungs, "fits": {str(k): {s: r["G_check"] for s, r in v.items()} for k, v in fits.items()}, "gains": {k: v["G_check"] for k, v in gains.items()},
                                     "fprime": {str(k): v["G_check"] for k, v in donor.items()}, "fprime_half": donor["state"]["G_check"] >= half, "nodelta_wins": nodelta_wins, "nodelta_matches": nodelta_matches, "table": table, "rates": rates(job)})
-    (job.out / "LESSONS.md").write_text(R.lessons_md("Round 1, stage B and freeze 2", [("S50", [{"id": froze["route"], "fired": True, "lesson": froze["read"]["lesson"], "next": froze["read"]["next"]}]), ("Outcomes", table)]))
+    (job.out / "LESSONS.md").write_text(R.lessons_md("Round 1, stage B and pre-registration 2", [("S50", [{"id": froze["route"], "fired": True, "lesson": froze["read"]["lesson"], "next": froze["read"]["next"]}]), ("Outcomes", table)]))
     job.close(s50=froze["S50"], cap=froze["cap"], p0=froze["p0"], k=froze["k"], T=froze["T"], eta=froze["eta"])
 
 

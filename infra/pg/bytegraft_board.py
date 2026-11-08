@@ -1,4 +1,4 @@
-"""BYTEGRAFT board (studies/bytegraft/SPEC.md §4, §5.2, §5.4, §9.2).
+"""BYTEGRAFT results table (studies/bytegraft/SPEC.md §4, §5.2, §5.4, §9.2).
 
 Everything here reads and writes one `root` directory:
 
@@ -10,7 +10,7 @@ Everything here reads and writes one `root` directory:
     eta.jsonl              {round, eta}: the Ladder step for that round
     lessons.jsonl          §5.2, one row per question
     rounds/R<k>/PLAN.md    holds a line `test_entry: <id>` for the leading lesson
-    mount/R<k>/            the bank mount, built by `build_mount`
+    mount/R<k>/            the editor's data folder, built by `build_mount`
 
 Fail loud: no try/except, no fallback.
 """
@@ -64,13 +64,13 @@ def append_jsonl(path, row: dict):
 
 # ------------------------------------------------------------------------------------------------ entries and classes
 def tag_blobs(root, season: int):
-    """The recipe blobs of the season's tag, or None before the tag exists."""
+    """The recipe blobs of the tag of the set of rounds, or None before the tag exists."""
     path = pathlib.Path(root) / f"nonllm_{season}.json"
     return set(json.loads(path.read_text())["blobs"]) if path.exists() else None
 
 
 def class_of(entry: dict, by_class: dict, root) -> str:
-    """§4.2. Parents' classes carry the ancestors, since a parent's class already reads its own lineage. Before the season's tag
+    """§4.2. Parents' classes carry the ancestors, since a parent's class already reads its own lineage. Before the tag of the set of rounds
     exists and before any LLM entry, a script reads `N`: rounds 1 and 2 run before the tag and their recipes enter its tree."""
     parents = [by_class[p] for p in entry["parents"]]
     if set(entry["tools"]) & LLM_TOOLS or "L" in parents:
@@ -84,7 +84,7 @@ def class_of(entry: dict, by_class: dict, root) -> str:
 
 
 def entries(root) -> list:
-    """All entries in board order, each with its class computed from `board.jsonl`, `parents` and the tag."""
+    """All entries in results-table order, each with its class computed from `board.jsonl`, `parents` and the tag."""
     rows, by_class = read_jsonl(pathlib.Path(root) / "board.jsonl"), {}
     for row in rows:
         row["class"] = by_class[row["id"]] = class_of(row, by_class, root)
@@ -118,7 +118,7 @@ def add_entry(root, entry: dict) -> str:
 # ------------------------------------------------------------------------------------------------ carry
 def carry(s_state: dict, p_state: dict, f_state: dict, n_null: int = 100, seed: int = 0) -> dict:
     """cos²(P, Δ restricted to P's support), P = realized change, Δ = F − S, over all tensors. `lowrank` reads on the expanded
-    matrix, since P is realized. Null: Δ shuffled within each tensor, on the same support. A patch with `repeat` reads n/a."""
+    matrix, since P is realized. Comparison: Δ shuffled within each tensor, on the same support. A patch with `repeat` reads n/a."""
     if LAYER_ORDER in p_state:
         return {"carry": None, "null_q95": None, "reads": "n/a"}
     pairs = []
@@ -249,7 +249,7 @@ def expected_max(n: int) -> float:
     return float((x * density).sum() * (x[1] - x[0]))
 
 
-# ------------------------------------------------------------------------------------------------ boards
+# --------------------------------------------------------------------------------- results tables
 def cell(value) -> str:
     if value is None:
         return ""
@@ -280,7 +280,7 @@ def round_log(root, rows: list) -> str:
 
 
 def format_route(root):
-    """§8: when `scalar` reaches its line, that route's gain prints beside every entry."""
+    """§8: when `scalar` reaches its line, that reference's gain prints beside every entry."""
     path = pathlib.Path(root) / "freeze2.json"
     gain = json.loads(path.read_text()).get("scalar_gain") if path.exists() else None
     return gain if gain is not None and gain > SCALAR_LINE else None
@@ -295,7 +295,7 @@ def board_md(root) -> str:
     if route is not None:
         fields.insert(fields.index("G_check") + 1, "format_route")
         rows = [{**r, "format_route": route} for r in rows]
-    text = "# BOARD\n\n" + table(rows, fields) + round_log(root, rows)
+    text = "# Results table\n\n" + table(rows, fields) + round_log(root, rows)
     (pathlib.Path(root) / "BOARD.md").write_text(text)
     return text
 
@@ -306,7 +306,7 @@ def round_task_totals(per_task: dict) -> dict:
 
 
 def editor_rows(root) -> list:
-    """Entries with `check` values shown by the Ladder, per round in board order, and all guard columns removed."""
+    """Entries with `check` values shown by the Ladder, per round in results-table order, and all guard columns removed."""
     rows = [{k: v for k, v in e.items() if k not in GUARD_FIELDS} for e in entries(root)]
     etas = {r["round"]: r["eta"] for r in read_jsonl(pathlib.Path(root) / "eta.jsonl")}
     for r in sorted({e["round"] for e in rows if e.get("G_check") is not None}):
@@ -323,7 +323,7 @@ def editor_rows(root) -> list:
 def board_editor_md(root) -> str:
     """BOARD_editor.md: `check` rounded by §5.4, guards dropped."""
     fields = ["id", "round", "parents", "class", "chain", "tools", "family", "N", *SIZE_FIELDS, *SCORE_FIELDS, *COST_FIELDS, *LINE_FIELDS]
-    text = "# BOARD for editors\n\n" + table(editor_rows(root), fields)
+    text = "# Results table for editors\n\n" + table(editor_rows(root), fields)
     (pathlib.Path(root) / "BOARD_editor.md").write_text(text)
     return text
 
@@ -338,11 +338,11 @@ def lookup(entry: dict, metric: str):
 
 
 def resolve(root, pointer: dict):
-    """An evidence pointer resolves when its file is banked and holds its key: a column of a parquet, a name in an npz, a dotted
+    """An evidence pointer resolves when its file is saved and holds its key: a column of a parquet, a name in an npz, a dotted
     path in a json, a dotted path in some row of a jsonl, a substring of a text file."""
     path = pathlib.Path(root) / pointer["file"]
     if not path.is_file():
-        raise BoardError(f"evidence file not banked: {pointer['file']}")
+        raise BoardError(f"evidence file not saved: {pointer['file']}")
     key = pointer["key"]
     if path.suffix == ".parquet":
         found = key in pd.read_parquet(path).columns

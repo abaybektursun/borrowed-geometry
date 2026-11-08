@@ -554,25 +554,25 @@ def test_twin():
     p = M.apply(s, sparse_patch(name, [0, 3, 7, 11], [5, -5, 2, 9]))
     t = M.twin(s, p, seed=3)
     moved = (t[name] != s[name]).nonzero().tolist(), (p[name] != s[name]).nonzero().tolist()
-    check("twin keeps the support", moved[0] == moved[1])
+    check("the shuffled patch keeps the support", moved[0] == moved[1])
     norm = lambda x: float((x[name].double() - s[name].double()).norm())
-    check("twin keeps the norm", abs(norm(t) - norm(p)) < 1e-4 * norm(p))
-    check("twin differs from the patch", M.state_root(t) != M.state_root(p))
-    check("twin is fixed by its seed", M.state_root(M.twin(s, p, seed=3)) == M.state_root(t))
-    check("a seed changes the twin", M.state_root(M.twin(s, p, seed=4)) != M.state_root(t))
-    check("the twin of S is S", M.state_root(M.twin(s, s, seed=1)) == M.state_root(s))
+    check("the shuffled patch keeps the norm", abs(norm(t) - norm(p)) < 1e-4 * norm(p))
+    check("the shuffled patch differs from the patch", M.state_root(t) != M.state_root(p))
+    check("the shuffled patch is fixed by its seed", M.state_root(M.twin(s, p, seed=3)) == M.state_root(t))
+    check("a seed changes the shuffled patch", M.state_root(M.twin(s, p, seed=4)) != M.state_root(t))
+    check("the shuffled patch of S is S", M.state_root(M.twin(s, s, seed=1)) == M.state_root(s))
     u, v = torch.arange(1., 17.).view(8, 2), torch.arange(1., 9.).view(4, 2)
     low = M.Patch([{"op": "lowrank", "tensor": name, "U": "U", "V": "V"}], {"U": u.numpy(), "V": v.numpy()})
     q = M.apply(s, low)
     t2 = M.twin(s, q, seed=5, patch=low)
-    check("lowrank twin differs", M.state_root(t2) != M.state_root(q))
+    check("lowrank shuffled patch differs", M.state_root(t2) != M.state_root(q))
     gen = torch.Generator().manual_seed(5)
     shuffled = M._twin_rest(low.ops, low.arrays, s, gen).arrays
     check("U and V entries shuffle within each column", all(sorted(shuffled[k][:, c].tolist()) == sorted(low.arrays[k][:, c].tolist()) for k in "UV" for c in range(2)))
     rep = M.Patch([{"op": "repeat", "i": 0, "j": 1}], {})
     order = M.twin(s, M.apply(s, rep), seed=1, patch=rep)
-    check("repeat twin draws (i, j)", len(order[M.LAYER_ORDER]) == 3)
-    raises("twin refuses a patch that did not produce p", AssertionError, lambda: M.twin(s, p, seed=1, patch=low))
+    check("repeat shuffled patch draws (i, j)", len(order[M.LAYER_ORDER]) == 3)
+    raises("the shuffled patch refuses a patch that did not produce p", AssertionError, lambda: M.twin(s, p, seed=1, patch=low))
 
 
 def test_delta():
@@ -629,7 +629,7 @@ def test_quota():
 
 
 def test_season(tmp: pathlib.Path):
-    pool = fake_pool(3400, 3400)  # rounding per set takes a little more than 1,600 at some lengths over two seasons
+    pool = fake_pool(3400, 3400)  # rounding per set takes a little more than 1,600 at some lengths over two sets of rounds
     rows = [{"split": t, "prompt": I.template(t).format(*[f"w{i}"] * I.template(t).count("{}")), "answer": f"x{i}"} for t in I.TASKS for i in range(90)]
     pool["execute"] = rows
     pool["published"] = rows[:24] + [{"split": "orth", "prompt": rows[0]["prompt"], "answer": "x"}, {"split": "extra_g2c", "prompt": rows[0]["prompt"], "answer": "x"}]
@@ -663,11 +663,11 @@ def test_season(tmp: pathlib.Path):
     published = I.load_set(out / "bank" / "published.jsonl")
     check("published drops orth and extra rows", len(published) == 24 and all(x["task"] in I.TASKS for x in published))
     second = I.spend(pool, out / "sealed" / "spent.json")
-    check("spend removes one season", len(second["words"]) == len(pool["words"]) - 1600 and len(second["sentences"]) == len(pool["sentences"]) - 1600)
+    check("spend removes one set of rounds", len(second["words"]) == len(pool["words"]) - 1600 and len(second["sentences"]) == len(pool["sentences"]) - 1600)
     check("spend removes its _rand strings and EXECUTE rows", held <= second["exclude_rand"] and sealed_rand <= second["exclude_rand"] and len(second["execute"]) == len(pool["execute"]) - 1000)
     d2 = I.season_draw(2, 777, second)
     words1 = set(json.loads((out / "sealed" / "spent.json").read_text())["words"])
-    check("seasons share no word", not words1 & {w for s in d2.values() for w, _ in s["words"]})
+    check("sets of rounds share no word", not words1 & {w for s in d2.values() for w, _ in s["words"]})
     raises("a request over supply", I.SupplyError, lambda: I.season_draw(1, 1, {"words": pool["words"][:100], "sentences": pool["sentences"]}))
     raises("sentences over supply", I.SupplyError, lambda: I.season_draw(1, 1, {"words": pool["words"], "sentences": pool["sentences"][:50]}))
     short = [(w, r) for w, r in pool["words"] if len(w) != 4][:]
@@ -712,7 +712,7 @@ def test_guards():
     head = [subtasks[i] for i in order[:300]]
     check("the first 300 are stratified", abs(head.count("a") - 180) <= 2 and abs(head.count("b") - 90) <= 2 and abs(head.count("c") - 30) <= 2)
     reads = I.guard_reads(order)
-    check("round, sealed and proxy reads", len(reads["round"]) == 300 and len(reads["sealed"]) == 2000 and reads["sealed"][:300] == reads["round"]
+    check("round, held-out and proxy reads", len(reads["round"]) == 300 and len(reads["sealed"]) == 2000 and reads["sealed"][:300] == reads["round"]
           and len(reads["guard_proxy"]) == 100 and not set(reads["guard_proxy"]) & set(reads["sealed"]))
     raises("a retained task under 2,100", I.SupplyError, lambda: I.guard_reads(order[:2099]))
 
@@ -829,7 +829,7 @@ def test_strict():
     closed = ids_of(' ca "')
     copied = scripted(del_item["context"], word)
     check("copying the word passes decode", Z.decode(copied, FakeTok(), del_item)["correct"])
-    check("decode_strict shows the copy route", not Z.decode_strict(copied, FakeTok(), del_item)["correct"])
+    check("decode_strict shows the copying shortcut", not Z.decode_strict(copied, FakeTok(), del_item)["correct"])
     check("the published close passes decode_strict", Z.decode_strict(scripted(del_item["context"], closed), FakeTok(), del_item)["correct"])
     yes = item('Is there a " c " in " cat "? Answer: "', "Yes", task="contains_char")
     check("Yes closes with one byte", Z.decode_strict(scripted(yes["context"], ids_of('Yes"')), FakeTok(), yes)["correct"] and Z.closing(yes) == '"')
@@ -862,7 +862,7 @@ def test_head_patches(tmp: pathlib.Path):
     echo = Z.EchoProgram(FakeBolmo(2))
     _, tot = Z.score_set(echo, FakeTok(), x, Z.decode)
     check("a program that echoes the prompt scores 0", tot["C"] == 0.0 and tot["stops"] == {"L": 4} and E.echo_read(FakeBolmo(2), FakeTok(), x) == 0.0)
-    raises("the echo gate fails on an item the echo gets right", AssertionError, lambda: E.echo_read(FakeBolmo(2), FakeTok(), [item(CTX, CTX[:6])]))
+    raises("the echo check fails on an item the echo gets right", AssertionError, lambda: E.echo_read(FakeBolmo(2), FakeTok(), [item(CTX, CTX[:6])]))
 
 
 def test_token_decode():
@@ -945,7 +945,7 @@ def test_decode_tf_known():
     slow = ParseBolmo(9)
     known = item(CTX, Z.decode(slow, tok, item(CTX, " c a t"))["generated"].decode("ascii"))
     short, enough = Z.decode_tf(slow, tok, known), Z.decode_tf(slow, tok, known, passes=len(known["gold"]) + 1)
-    check("an item that needs more than 3 forwards banks tf_stable False", Z.decode(slow, tok, known)["correct"] and not short["tf_stable"] and not short["correct"])
+    check("an item that needs more than 3 forwards saves tf_stable False", Z.decode(slow, tok, known)["correct"] and not short["tf_stable"] and not short["correct"])
     check("with L + 1 forwards the same item reads decode's answer", enough["tf_stable"] and enough["correct"])
 
 
@@ -1182,10 +1182,10 @@ def test_fit():
     gen = torch.Generator().manual_seed(0)
     shuffled = {k: torch.randperm(shapes[k].numel(), generator=gen)[:len(v)].sort().values for k, v in support.items()}
     rec = B.fit(model, shuffled, {}, d_c, [], ce)
-    check("null: same size on a shuffled support runs", rec["mask_size"] == 48)
+    check("comparison: same size on a shuffled support runs", rec["mask_size"] == 48)
 
 
-# ------------------------------------------------------------------------------------------------ board
+# ------------------------------------------------------------------------------------------------ results table
 def entry(i: str, season: int = 1, round_k: int = 1, parents=(), tools=("gradient",), blob="b0", **kw) -> dict:
     return {"id": i, "season": season, "round": round_k, "parents": list(parents), "chain": ["x"], "tools": list(tools), "family": kw.pop("family", "f"),
             "N": 10, "recipe_blob": blob, **kw}
@@ -1207,12 +1207,12 @@ def test_classes(tmp: pathlib.Path):
     raises("an unknown tool class is refused", W.BoardError, lambda: W.add_entry(root, entry("b", tools=["vibes"])))
     raises("a script with no recipe hash is refused", W.BoardError, lambda: W.add_entry(root, entry("b", blob=None)))
     (root / "nonllm_1.json").write_text(json.dumps({"tag": "bytegraft-nonllm-1", "blobs": ["b0", "b1"]}))
-    check("a frozen recipe reads N", W.add_entry(root, entry("c", parents=["a"], blob="b1")) == "N")
+    check("a fixed recipe reads N", W.add_entry(root, entry("c", parents=["a"], blob="b1")) == "N")
     check("the tag keeps earlier scripts N", {e["id"]: e["class"] for e in W.entries(root)}["a"] == "N")
     check("an LLM step reads L", W.add_entry(root, entry("l", tools=["LLM-written", "gradient"], blob=None)) == "L")
     check("ddmin on an L patch reads L", W.add_entry(root, entry("ddmin", parents=["l"], blob="b0")) == "L")
     check("a replay from an editor's record reads R", W.add_entry(root, entry("replay", blob="b9")) == "R")
-    check("a frozen recipe with an R parent reads R", W.add_entry(root, entry("fr", parents=["replay"], blob="b0")) == "R")
+    check("a fixed recipe with an R parent reads R", W.add_entry(root, entry("fr", parents=["replay"], blob="b0")) == "R")
     check("an L parent outranks an R parent", W.add_entry(root, entry("mix", parents=["replay", "l"], blob="b0")) == "L")
     check("a descendant of L stays L across generations", W.add_entry(root, entry("deep", parents=["ddmin"], blob="b1")) == "L")
     other = board_root(tmp, "classes2")
@@ -1235,15 +1235,15 @@ def test_carry():
     fitted = torch.zeros(4000)
     fitted[idx] = torch.randn(400, generator=gen)
     n = W.carry(base, {"a": fitted}, big, n_null=200, seed=1)
-    check("a fit with no Δ reads at the null", n["reads"] == "adds" and n["carry"] < max(n["null_q95"] * 3, 0.02), n)
+    check("a fit with no Δ reads at the comparison level", n["reads"] == "adds" and n["carry"] < max(n["null_q95"] * 3, 0.02), n)
     partial = torch.zeros(4000)
     partial[:1000] = big["a"][:1000] + 1.5 * torch.randn(1000, generator=gen)
     r = W.carry(base, {"a": partial}, big, n_null=100, seed=2)
-    check("above the null and under 0.5 reads adds", r["null_q95"] < r["carry"] < 0.5 and r["reads"] == "adds", r)
+    check("above the shuffled comparison and under 0.5 reads adds", r["null_q95"] < r["carry"] < 0.5 and r["reads"] == "adds", r)
     one = torch.zeros(4000)
     one[7] = 1.0
     r = W.carry(base, {"a": one}, big, n_null=100, seed=2)
-    check("above 0.5 and at the null reads adds", r["carry"] > 0.5 and r["carry"] <= r["null_q95"] and r["reads"] == "adds", r)
+    check("above 0.5 and at the shuffled comparison reads adds", r["carry"] > 0.5 and r["carry"] <= r["null_q95"] and r["reads"] == "adds", r)
     u, v = torch.randn(8, 1), torch.randn(4, 1)
     lifted = {**s, name: (s[name].double() + u.double() @ v.double().T).float()}
     target = {**s, name: lifted[name]}
@@ -1498,14 +1498,14 @@ def test_cute_step(tmp: pathlib.Path):
     ctx = E.Ctx(tmp / "cute", True, E.Source(True))
     ctx.models["final_1b"], ctx.toks["final_1b"] = FakeBolmo(2), FakeTok()
     out = E.step_cute(ctx)
-    check("G-CUTE: a miss at batch 1 reruns at batch 32 and banks the gap", out["G_CUTE"]["passed"] and out["G_CUTE"]["batch_gap"] == 50.0)
+    check("G-CUTE: a miss at batch 1 reruns at batch 32 and saves the gap", out["G_CUTE"]["passed"] and out["G_CUTE"]["batch_gap"] == 50.0)
     check("the BOS choice is the OLMES read nearer 23.6", ctx.m["bos_choice"] == "O_bos")
     check("the failing input read is under 10", out["shuffled_gold"] < E.SHUFFLED_CEILING)
     reads["F_32"] = 0.50
     raises("G-CUTE fails when neither batch reproduces", AssertionError, lambda: E.step_cute(ctx))
     reads["F_1"] = 0.572
     ctx.models["final_1b"] = OracleFold()
-    raises("G-CUTE failing input: a read over 10 stops the gate", AssertionError, lambda: E.shuffled_gold(ctx, I.load_smoke(12)[:4]))
+    raises("G-CUTE failing input: a read over 10 stops the check", AssertionError, lambda: E.shuffled_gold(ctx, I.load_smoke(12)[:4]))
     Z.fold_published, E.published_read_items = real_fold, real_items
     del sys.modules["infra.pg.diff_harvest"]
 
@@ -1520,7 +1520,7 @@ class OracleFold(FakeBolmo):
 
 
 def test_env_job(out: pathlib.Path):
-    """The whole of J0b --smoke on the fake: every step, every worker, every failing input. The offline gate before GPU."""
+    """The whole of J0b --smoke on the fake: every step, every worker, every failing input. The offline run before GPU."""
     env_out = out / "env"
     shutil.rmtree(env_out, ignore_errors=True)
     run = subprocess.run([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_env", "--out", str(env_out), "--smoke", "--fake"], capture_output=True, text=True)

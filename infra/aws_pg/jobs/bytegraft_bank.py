@@ -1,11 +1,11 @@
-"""BYTEGRAFT scripted jobs: one context and one way to bank an entry (SPEC.md §3.6, §4.3, §5.4, §6).
+"""BYTEGRAFT scripted jobs: one context and one way to save an entry (SPEC.md §3.6, §4.3, §5.4, §6).
 
-A `Job` boots the helper library as the kernel does, holds `dev` and one `check` file, and banks each candidate through `bank`, which
-writes the data contract inside the job's loop, adds the board row, and pushes both, so a killed job keeps what it read and a relaunch
-skips what is on the board.
+A `Job` boots the helper library as the kernel does, holds `dev` and one `check` file, and saves each candidate through `bank`, which
+writes the data contract inside the job's loop, adds the results-table row, and pushes both, so a killed job keeps what it read and a
+relaunch skips what is in the results table.
 
     <out>/metrics.json                  poll this
-    <out>/board/                        the board root (bytegraft_board.py)
+    <out>/board/                        the results-table root (bytegraft_board.py)
     <out>/board/archive/<id>/           patch.*, patch_meta.json, entry.json, env.json, items_dev.parquet, items_check.parquet,
                                         items_fold.parquet, fit.parquet, fit.json, fit_ids.json, tensors.parquet, layers.parquet, neurons.npz
     <out>/samples/<id>.jsonl            one right and one wrong `dev` row per task, never a `check` item
@@ -49,7 +49,7 @@ ARMS_FILE = pathlib.Path(__file__).resolve().parents[2] / "pg" / "bytegraft_arms
 LADDER = [100, 316, 1000, 3160, 10_000, 31_600, 100_000, 316_000, 1_000_000, 3_160_000, 10_000_000, 31_600_000, 100_000_000]
 RUNGS = LADDER[2:]
 GRADIENT_ITEMS = 16        # `dev` items behind each entry's gradient norms
-BIG_N = 1_000_000          # past this, 20 draws of the carry null, since each draw shuffles whole tensors
+BIG_N = 1_000_000          # past this, 20 draws of the shuffled comparison for carry, since each draw shuffles whole tensors
 PROBE_LAYER = re.compile(r"\.mlp\.down_proj$")
 SET_FILES = {"dev": "dev.jsonl", "probe": "probe.jsonl", "guard_proxy": "guard_proxy.jsonl", "d_c": "d_c.jsonl", "d_o": "d_o.jsonl",
              "train_words": "train_words.txt", "train_rand_words": "train_rand_words.txt", "vocab": "vocab.txt"}
@@ -66,15 +66,15 @@ DEV_SCORERS = ("decode", "tf")
 
 def add_args(ap) -> None:
     ap.add_argument("--dev-scorer", choices=DEV_SCORERS, default="decode",
-                    help="v2.5: `dev` and search reads by decode_both, or by the teacher-forced twin once G-TWIN passed; check stays on decode")
-    ap.add_argument("--bit-at", choices=("same", "next"), default="same", help="the twin's bit convention G-TWIN chose")
+                    help="v2.5: `dev` and search reads by decode_both, or by the teacher-forced scorer once the agreement check G-TWIN passed; check stays on decode")
+    ap.add_argument("--bit-at", choices=("same", "next"), default="same", help="the teacher-forced scorer's bit convention the agreement check chose")
     ap.add_argument("--out", required=True)
     ap.add_argument("--work", default="/work/job", help="off the job's S3 sync; check and guards sit here")
     ap.add_argument("--season", type=int, required=True)
     ap.add_argument("--bank-s3", default=None, help="s3://.../results/bytegraft/bank/season_<k>/")
     ap.add_argument("--bank", default=None, help="a local folder with the same layout, for a dry run")
-    ap.add_argument("--board-s3", default=None, help="the board root on S3")
-    ap.add_argument("--board", default=None, help="a local board to start from, for a dry run")
+    ap.add_argument("--board-s3", default=None, help="the results-table root on S3")
+    ap.add_argument("--board", default=None, help="a local results table to start from, for a dry run")
     ap.add_argument("--core", default="real", help="real, or module:function for a fake")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--guards", choices=("all", "picks"), default="all", help="§3.6 reads every entry that reaches check; picks is a budget lever")
@@ -91,7 +91,7 @@ def s3(*args) -> None:
 
 @dataclass
 class Cand:
-    """One board entry to read. A reference has a `state` and no `patch`, and N counts all entries."""
+    """One results-table entry to read. A reference has a `state` and no `patch`, and N counts all entries."""
     id: str
     chain: list
     tools: list
@@ -103,7 +103,7 @@ class Cand:
     parents: list = field(default_factory=list)
     record: dict = field(default_factory=dict)
     config: dict = field(default_factory=dict)
-    fields: dict = field(default_factory=dict)      # extra board fields
+    fields: dict = field(default_factory=dict)      # extra results-table fields
     pick: bool = True                               # read by the guards under --guards picks
 
 
@@ -135,7 +135,7 @@ class Job:
         self.memo = {r["state_root"]: r for r in W.entries(self.root) if r["round"] == round_k}    # a repeated state is one read
         self.units: dict = {}
         self.rows_check: dict = {}
-        self.base = None           # S's reads, once banked
+        self.base = None           # S's reads, once saved
         self.env = self.environment()
         self.dev_scorer = Z.decode_both if a.dev_scorer == "decode" else (lambda m, t, it: Z.decode_tf(m, t, it, bit_at=a.bit_at))
 
@@ -201,7 +201,7 @@ class Job:
         return {"python": platform.python_version(), "versions": versions, "gpu": gpu, "arms_blob": self.blob, "season": self.a.season}
 
     def folder_of(self, entry: str) -> pathlib.Path:
-        """An entry's folder. Only entries a job needs come down from the board."""
+        """An entry's folder. Only entries a job needs come down from the results table."""
         folder = self.root / "archive" / entry
         if self.a.board_s3 and not folder.exists():
             s3("sync", f"{self.a.board_s3.rstrip('/')}/archive/{entry}/", str(folder))
@@ -211,7 +211,7 @@ class Job:
         return M.Patch.read(self.folder_of(entry))
 
     def existing(self, entry: str):
-        """The board row of an entry an earlier attempt read, with its rows, or None. A relaunch skips the fit too."""
+        """The results-table row of an entry an earlier attempt read, with its rows, or None. A relaunch skips the fit too."""
         row = self.board_rows().get(entry)
         if row:
             self.ensure_rows(entry)
@@ -240,7 +240,7 @@ class Job:
         return rows, totals
 
     def dev_score(self, patch, items=None) -> float:
-        """C on `dev` or a part of it, with nothing banked, for a search."""
+        """C on `dev` or a part of it, with nothing saved, for a search."""
         items = self.dev if items is None else items
         t0 = time.time()
         _, totals = Z.score_set(lib._use(patch), self.tok, items, self.dev_scorer)
@@ -272,14 +272,14 @@ class Job:
         return out
 
     def fit_cfg(self, **kw) -> dict:
-        """`fit` settings for this job: defaults, plus the frozen KL line once freeze 2 has set one."""
+        """`fit` settings for this job: defaults, plus the pre-registered KL line once pre-registration 2 has set one."""
         cfg = {"read_dev": self.read_dev, "seed": self.a.seed, **self.overrides}
         line = self.root / "freeze2.json"
         if line.exists():
             cfg["kl_line"] = json.loads(line.read_text())["kl_line"]
         return {**cfg, **kw}
 
-    # --- banking -----------------------------------------------------------------------------------------------------
+    # --- saving -----------------------------------------------------------------------------------------------------
     def board_rows(self) -> dict:
         return {r["id"]: r for r in W.entries(self.root)}
 
@@ -295,7 +295,7 @@ class Job:
         return out
 
     def ensure_rows(self, *ids) -> None:
-        """Item-level `check` rows of entries banked in an earlier stage."""
+        """Item-level `check` rows of entries saved in an earlier stage."""
         for i in ids:
             if i not in self.rows_check:
                 self.rows_check[i] = load_rows(self.folder_of(i) / "items_check.parquet")
@@ -315,7 +315,7 @@ class Job:
 
     def bank(self, c: Cand, reread: bool = False) -> dict:
         """Reads one candidate and writes every level of §6 inside the loop. A repeated state returns the row that holds it, and a
-        board row from an earlier attempt is reused, so a relaunch costs no read."""
+        results-table row from an earlier attempt is reused, so a relaunch costs no read."""
         done = self.existing(c.id)
         if done:
             self.base = self.base or base_of(done)
@@ -395,7 +395,7 @@ class Job:
         tmp.replace(self.out / "metrics.json")
 
     def push(self, entry=None) -> None:
-        """Board rows and the entry's folder go to the board root at once. `run_job.sh` keeps `out/` in sync too."""
+        """Results-table rows and the entry's folder go to the results-table root at once. `run_job.sh` keeps `out/` in sync too."""
         target = self.a.board_s3
         if not target:
             return
@@ -407,7 +407,7 @@ class Job:
         return self.root / "rounds" / f"R{self.round}" / name
 
     def once(self, name: str, read):
-        """A read with no board row. Its result stays in the round's folder, so a relaunch takes it and does not repeat it."""
+        """A read with no results-table row. Its result stays in the round's folder, so a relaunch takes it and does not repeat it."""
         path = self.round_file(f"{name}.json")
         if path.exists():
             return json.loads(path.read_text())
@@ -422,7 +422,7 @@ class Job:
         return path
 
     def close(self, status: str = "finished", **kw) -> None:
-        """Boards, then the last metrics. The editor's board waits for the round's η, since it shows `check` through the Ladder."""
+        """Results tables, then the last metrics. The editor's results table waits for the round's η, since it shows `check` through the Ladder."""
         W.board_md(self.root)
         if {e["round"] for e in W.entries(self.root)} <= {r["round"] for r in W.read_jsonl(self.root / "eta.jsonl")}:
             W.board_editor_md(self.root)
@@ -436,7 +436,7 @@ def eta_for(rows_a: list, rows_b: list, k: float) -> float:
 
 
 def base_of(row: dict) -> dict:
-    """S's totals from its board row, on a relaunch or in a later stage of a round."""
+    """S's totals from its results-table row, on a relaunch or in a later stage of a round."""
     return {"dev": {"C": row["C_dev"], "tasks": row["tasks_dev"]}, "check": {"C": row["C_check"], "tasks": row["tasks_check"]}}
 
 

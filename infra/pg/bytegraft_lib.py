@@ -64,7 +64,7 @@ _loaded = None            # what the working model holds
 
 
 def top_contexts(layer: int, neuron: int, model: str = "S", k: int = 20, root: str = "/work/bank/neurons_topk") -> dict:
-    """The neuron map: the strongest contexts per pole of one body neuron on S or on F, from the bank mount (SPEC v2.5 §9.2)."""
+    """The neuron map: the strongest contexts per sign of one body neuron on S or on F, from the editor's data folder (SPEC v2.5 §9.2)."""
     from infra.pg.bytegraft_neuronmap import top_contexts as _top
     return _top(layer, neuron, model, k, root)
 
@@ -260,7 +260,7 @@ def gradient(items: list, patch=None, names=None) -> dict:
 # --- reads --------------------------------------------------------------------------------------------------
 
 def _neuron_scores(fn) -> dict:
-    """{layer: scores per neuron}. fn(name) gives a per-entry tensor; rows of gate and up, columns of down, are summed."""
+    """{layer: scores per neuron}. fn(name) gives a per-entry tensor; rows of the gate and up projections, columns of the down projection, are summed."""
     out: dict = {}
     for name in state("S"):
         m = BODY.match(name)
@@ -474,7 +474,7 @@ def meters(patch) -> dict:
 # --- writes -------------------------------------------------------------------------------------------------
 
 def _fit_rows(name: str, make) -> list:
-    """D_c or D_o as rows of core fit. The bank holds them as JSON lines of {"id", "text"}."""
+    """D_c or D_o as rows of core fit. The item-set folder holds them as JSON lines of {"id", "text"}."""
     if name not in _sets:
         lines = Path(cfg[name]).read_text(encoding="utf-8").splitlines()
         _sets[name] = [make(r["id"], r["text"]) for r in map(json.loads, lines)]

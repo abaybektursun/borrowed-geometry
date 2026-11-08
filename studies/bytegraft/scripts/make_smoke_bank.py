@@ -1,4 +1,4 @@
-"""A throwaway bank for coordination tests, season 0: smoke words only, which no science set can hold. Never used for a claim.
+"""A throwaway item-set folder for coordination tests, bank/season_0: smoke words only, which no science set can hold. Never used for a claim.
 
     python studies/bytegraft/scripts/make_smoke_bank.py <cutestyle dir> <out dir>
 """

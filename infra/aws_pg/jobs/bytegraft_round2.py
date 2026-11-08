@@ -6,8 +6,8 @@
         --args " --out /work/out --season 1 --bank-s3 s3://pg-lineage-769063704696/results/bytegraft/bank/season_1/ \
                  --board-s3 s3://pg-lineage-769063704696/results/bytegraft/board/"
 
-At each frozen cap, from that cap's P0: the LR grid on the default step, then every arm at the best LR by `dev`, and each arm's
-shuffled-support twin at that LR. Each fit goes through `fit` under one meter, with the same 5M-token budget. An arm with no legal form
+At each fixed cap, from that cap's P0: the LR grid on the default step, then every arm at the best LR by `dev`, and each arm's
+shuffled-support copy at that LR. Each fit goes through `fit` under one accounting step, with the same 5M-token budget. An arm with no legal form
 on this P0 is skipped and reported. A gain arm adds stored numbers, so its N can pass the cap: it prints `over_cap` and it cannot be
 that cap's P0. Reads S and F first, since `check` is fresh this round.
 
@@ -40,7 +40,7 @@ def cand(p0_id: str, cap: int, name: str, patch: M.Patch, record: dict, twin: bo
 
 
 def arm_rows(job, p0_id: str, p0: M.Patch, cap: int, begin: M.Patch, cfg: dict, twin: bool) -> tuple:
-    """Every arm from `begin`. The default step at the best LR is read already on the real side, so only the twin fits it."""
+    """Every arm from `begin`. The default step at the best LR is read already on the real side, so only the shuffled-support copy fits it."""
     rows, skipped = {}, []
     for name in A.ARMS:
         if name == DEFAULT_ARM and not twin:

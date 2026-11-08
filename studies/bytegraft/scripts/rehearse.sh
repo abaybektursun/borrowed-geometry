@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Rehearsal of the round jobs on real models and the miniature bank `bank/mini_7` (8 items per task, throwaway seed).
-# Never used for a claim. Each step resumes from the board at results/bytegraft/smoke/rehearsal_1/board/.
+# Rehearsal of the round jobs on real models and the miniature item-set folder `bank/mini_7` (8 items per task, throwaway seed).
+# Never used for a claim. Each step resumes from the results table at results/bytegraft/smoke/rehearsal_1/board/.
 #
 #   bash studies/bytegraft/scripts/rehearse.sh <log dir> r1a_5 r1b_1 r2_1
 #
 # Step names map to jobs by prefix: r1a* stage A, r1b* stage B, r2* round 2. A step stops the script on a non-zero STATUS.
-# No budget: the instance lives on the lease (run_job.sh), since the two kills of a healthy stage A on 2026-11-07.
+# No budget: the instance lives on the renewal (run_job.sh), since the two kills of a healthy stage A on 2026-11-07.
 set -u
 cd "$(git rev-parse --show-toplevel)"
 LOGS=$1; shift

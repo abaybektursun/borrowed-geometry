@@ -4,8 +4,8 @@
 #   BG_LOG=<log file> bash studies/bytegraft/scripts/launch_r1.sh <run name> <look2 attempt> <key: 1|2|3>
 #
 # Reads C(F), C(F_def) and the planted N from results/bytegraft/look2/<attempt>/twin/out/metrics.json (R1_defect) and the
-# defective state from the same out/. `check` is the throwaway season's round-1 file: a control, never a claim. The real
-# t_dev and t_fit come from the look reads (SPEC §16: t_dev about 280 s by decode, t_fit about 1,560 s).
+# defective state from the same out/. `check` is the round-1 file of the throwaway item-set folder smoke_7: a control, never a claim. The real
+# t_dev and t_fit come from the preliminary measurements (SPEC §16: t_dev about 280 s by decode, t_fit about 1,560 s).
 set -eu
 : "${BG_LOG:?set BG_LOG to a log file path}"
 cd "$(git rev-parse --show-toplevel)"
@@ -13,7 +13,7 @@ RUN=$1; ATTEMPT=$2; KEY=${3:-1}
 P=results/bytegraft/look2/$ATTEMPT/twin/out
 M=$(aws s3 cp s3://pg-lineage-769063704696/$P/metrics.json - --profile fuelos --region us-east-1)
 CHOSEN=$(python3 -c "import json,sys; m=json.loads(sys.argv[1])['steps']['R1_defect']; print(m['chosen'] or '')" "$M")
-[ -n "$CHOSEN" ] || { echo "look2 found no defect that drops C(F) by 5 points; R1 needs another placement"; exit 2; }
+[ -n "$CHOSEN" ] || { echo "bytegraft_look2 found no defect that drops C(F) by 5 points; R1 needs another placement"; exit 2; }
 read -r C_F C_DEF CAP < <(python3 -c "import json,sys; m=json.loads(sys.argv[1])['steps']['R1_defect']; r=m[str(m['chosen'])]; print(round(r['C_F'],1), round(r['C_Fdef'],1), r['planted_N'])" "$M")
 T_DEV=$(python3 -c "import json,sys; m=json.loads(sys.argv[1])['steps']['twin_S']; print(round(1200*m['s_per_item_decode']))" "$M")
 echo "R1: C_F=$C_F C_Fdef=$C_DEF cap=$CAP t_dev=${T_DEV}s neurons=$CHOSEN"

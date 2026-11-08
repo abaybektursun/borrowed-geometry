@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# One editor run on an L40S with the editor profile. Coordination form, on the throwaway season-0 bank:
+# One editor run on an L40S with the editor profile. Coordination form, on the throwaway item-set folder bank/season_0:
 #
 #   bash studies/bytegraft/scripts/launch_editor.sh <run name> script   # replays infra/pg/bytegraft_t3_script.json, no tokens
 #   bash studies/bytegraft/scripts/launch_editor.sh <run name> anthropic  # live Opus 5.5 on key 1, short limits below
 #
-# A season-1 run changes --bank-s3, --check-s3, --season, --round, --cap, --C-F/--C-S/--C-P0 (from the round's reads), --t-dev 280,
+# A run in the first set of rounds changes --bank-s3, --check-s3, --season, --round, --cap, --C-F/--C-S/--C-P0 (from the round's reads), --t-dev 280,
 # --t-fit 1560 (§16; the fit time is computed, not yet timed end to end), --f 1.5, drops the --limit-* flags, and adds --start-patch,
 # --mount-s3 and --notes where the round calls for them (SPEC §8, §9).
 set -u

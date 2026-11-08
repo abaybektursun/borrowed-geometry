@@ -7,8 +7,8 @@
 # Teardown model: `shutdown -h now` + InstanceInitiatedShutdownBehavior=terminate is the
 # FAST PATH (clean jobs die in seconds). The per-instance EventBridge schedule armed by the
 # launcher is the OS-INDEPENDENT backstop that kills a wedged box regardless of this script.
-# Under the lease (arg 6 = 1, the default from `pg run` since 2026-11-07) that schedule is not a
-# deadline: THE LEASE below renews it while the job shows progress, and nothing kills on a budget.
+# Under the renewal (arg 6 = 1, the default from `pg run` since 2026-11-07) that schedule is not a
+# deadline: THE RENEWAL below moves it while the job shows progress, and nothing kills on a budget.
 # The `|| true` on the teardown uploads is deliberate: a failed final upload must never block
 # shutdown (idle burn is worse); per-artifact syncs during the run are the real R3 guarantee.
 set -euo pipefail
@@ -115,9 +115,9 @@ nvidia-smi dmon -s u -d 30 > "$OUT/dmon.log" 2>&1 &
 DMON=$!
 
 # ---------------------------------------------------------------------------------------------
-# THE LEASE (2026-11-07; the user's rule of 2026-11-06: no limits, interval health checks).
+# THE RENEWAL (2026-11-07; the user's rule of 2026-11-06: no limits, interval health checks).
 # With LEASE=1 (arg 6, the default from `pg run`) the job runs with no `timeout`, and this loop
-# renews the EventBridge reaper `pg-reap-<id>` to now + LEASE_S every CHECK_S while the job shows
+# moves the EventBridge scheduled stop `pg-reap-<id>` to now + LEASE_S every CHECK_S while the job shows
 # progress. Progress in a window is any of:
 #   cpu    CPU seconds of every process whose cmdline holds /opt/pg/venv moved: the job's own
 #          Pythons (plain jobs, the editor's loop, kernel and scorer). The streamer's `aws` calls
@@ -127,8 +127,8 @@ DMON=$!
 #          touches out/loop_alive while it waits on the API)
 #   rx     net_rx_bytes grew by at least RX_MIN: a download
 # Network alone is not progress: the streamer's own uploads move the counters every 30 s. After
-# IDLE_MAX idle checks in a row the loop stops renewing, and the reaper ends the instance at the
-# last lease. If this loop dies, the same happens. The lease is the only clock on the job; what a
+# IDLE_MAX idle checks in a row the loop stops renewing, and the scheduled stop ends the instance at the
+# last renewal. If this loop dies, the same happens. The renewal is the only clock on the job; what a
 # run may spend (SPEC 9.3) is measured by the job itself.
 LEASE_S=1200; CHECK_S=300; IDLE_MAX=3; RX_MIN=1048576
 lease_renew() {
@@ -177,7 +177,7 @@ lease_loop() {
 if [ "$LEASE" = "1" ]; then
   TOK=$(curl -s -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
   IID=$(curl -s -H "X-aws-ec2-metadata-token: $TOK" http://169.254.169.254/latest/meta-data/instance-id)
-  for i in $(seq 1 18); do   # the launcher arms the reaper right after RunInstances returns; give it 3 minutes
+  for i in $(seq 1 18); do   # the launcher sets the scheduled stop right after RunInstances returns; give it 3 minutes
     aws scheduler get-schedule --name "pg-reap-$IID" --query Target --output json --region us-east-1 > /tmp/pg_reap_target.json && break
     sleep 10
   done
@@ -301,7 +301,7 @@ df -h /
 du -sh /opt/hf-cache/hf/datasets /opt/hf-cache/hf/hub 2>/dev/null || true
 
 # PG_S3_PREFIX lets a long job push `out/` to S3 as it goes. Without it the only upload is the
-# EXIT trap, so a job killed by the EventBridge reaper (which terminates the instance outright,
+# EXIT trap, so a job killed by the EventBridge scheduled stop (which terminates the instance outright,
 # trap or no trap) loses every row it produced. A job that runs for hours per cell has to be able
 # to be crash-safe, and it cannot be without knowing where to write.
 export HF_HOME=/opt/hf-cache/hf HF_HUB_CACHE=/opt/hf-cache/hf/hub HF_HUB_OFFLINE=1 \

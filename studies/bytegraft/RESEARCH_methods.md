@@ -20,7 +20,7 @@ short there, and what to try next. Numbers and limits are exact and scoped to th
 
 ## Answer
 
-**Yes: fix the stored positions, freeze everything else, and fit only the patch values. The smallest gradient-fitted patch I found
+**Yes: fix the stored positions, hold everything else fixed, and fit only the patch values. The smallest gradient-fitted patch I found
 published is 688K values, 0.04% of the model, which took Qwen2.5-1.5B from pass@1 0.233 to 0.482 against the donor's
 0.492** (2605.06241 Table 4). That was an RL math donor. My searches found no patch of this kind for a character skill.
 
@@ -57,7 +57,7 @@ published is 688K values, 0.04% of the model, which took Qwen2.5-1.5B from pass@
 | SVD of all 2D tensors of Δ | 0.05 GPU-h | 0.4 GPU-h | `RESEARCH_repair.md` §8 |
 | index-form patch training | 20 bytes per value | 20 bytes per value | [C] value, gradient, 2 moments, one 4-byte index |
 
-So on one 48 GB GPU, dense F32 Adam fits at 1.5B and needs 122 GB at 7.6B. The next step at 7.6B is index form: hold frozen tensors
+So on one 48 GB GPU, dense F32 Adam fits at 1.5B and needs 122 GB at 7.6B. The next step at 7.6B is index form: hold fixed tensors
 in BF16 and patch values in F32, as SpIEL did (2401.16405 App. C). SpIEL also shows that gradients for active entries need no dense
 gradient: entry (r, c) is `X[:, r]ᵀ (∂L/∂Y)[:, c]` (App. E). A patch of 10⁸ values then costs 2 GB [C].
 
@@ -83,7 +83,7 @@ gradient: entry (r, c) is `X[:, r]ᵀ (∂L/∂Y)[:, c]` (App. E). A patch of 10
 
 ---
 
-## A. Coherence after surgery
+## A. Coherence after direct weight edits
 
 Each family has the same fields. "Donor link" says how the method uses F, which answers critic T3.
 
@@ -92,8 +92,8 @@ Each family has the same fields. "Donor link" says how the method uses F, which 
 - **What it does.** Sets each channel's mean and std after a merge to the interpolation of the parents' values. It corrects variance
   collapse: at α = 0.5, Var(Xα) = (0.5 + 0.5·corr)·Var(X1), and corr of about 0.4 gives a 30% drop that compounds with depth (2211.08403 §3.2).
 - **Recipe as published.** §4 conditions: E[Xα] = (1−α)E[X1] + αE[X2], std(Xα) = (1−α)std(X1) + αstd(X2). Exact variant §4.2: wrap each target
-  module in a BatchNorm whose affine weight and bias are those targets. Pass about 5,000 examples through the merged model in train mode. Freeze
-  and fold into the weights. Closed-form variant §4.1: β = target std over the Eq. 5 std, no forward pass in the merged model. It was
+  module in a BatchNorm whose affine weight and bias are those targets. Pass about 5,000 examples through the merged model in train mode. Fix the statistics
+  and fold them into the weights. Closed-form variant §4.1: β = target std over the Eq. 5 std, no forward pass in the merged model. It was
   effective on deep MLPs and fell short on ResNet50 on ImageNet, where the exact variant was needed. Apply to all layer outputs and to each
   residual block's output: on ResNet50 that moved the midpoint 53.2 to 56.5 (§5.2).
 - **Form for RMSNorm and post-norm [I].** RMSNorm output is g ⊙ x / rms(x) at each position, so branch norm is reset at every position and scale
@@ -115,17 +115,17 @@ Each family has the same fields. "Donor link" says how the method uses F, which 
 
 ### A2. Masked or projected gradient steps on the support
 
-- **What it does.** Optimizes only the patch's values with everything else frozen.
+- **What it does.** Optimizes only the patch's values with everything else held fixed.
 - **Sparse recipe.** Multiply the gradient by a binary mask before the optimizer step (2406.16797 Alg. 1 lines 13-15; 2110.07560 §3.1). LoTA: RMSProp defaults, LR
   1e-6, batch 32, gradient clip 1 per parameter group, no extra tuning (App. A.2). SpIEL index form: keep indices η and values ϕ, `θ' = scatter-add(ϕ, η, θ)`,
   update ϕ only (Alg. 1). AdamW, 2 epochs, batch 128, warmup 3%, LR 1e-4 at 7B, 1e-5 at 13B, L2 on ϕ λ = 30, base stored BF16 and ϕ stored F32 (Table 4, App. C).
 - **Low-rank recipe.** Fit factors of fixed rank. LoRA on GSM8k in LoTA's runs: rank 64, α 32, LR 1e-4 (2406.16797 App. A.2). For a patch born from SVD of Δ [I]: A = U_r √Σ_r, B = √Σ_r V_rᵀ
-  as initial values, then train A and B. Size stays (m + n)·r. A tighter form trains only an r × r core with U and V frozen, which needs r² values for the fit
+  as initial values, then train A and B. Size stays (m + n)·r. A tighter form trains only an r × r core with U and V held fixed, which needs r² values for the fit
   but keeps U and V in the patch.
 - **Sparse plus low-rank.** RoSA trains both jointly. LLaMA2-7B at about 41M values, one epoch of GSM8k: FFT 32.3, LoRA r16 28.4, sparse only 26.2, RoSA r12 + 0.15% 31.2 (2401.04679 Table 1).
 - **Two practical traps [I].** Decoupled weight decay moves every entry a mask should hold still, so set it to 0, or use index form with L2 on ϕ. BF16 rounds small updates
   away (critic C15), so keep patch values in F32 and add them in F32.
-- **Data.** Skill data, for example the public CUTE-style shard, disjoint from sealed words (`RESEARCH_bolmo.md` Q4). Ordinary text for the anchor.
+- **Data.** Skill data, for example the public CUTE-style shard, disjoint from held-out words (`RESEARCH_bolmo.md` Q4). Ordinary text for the anchor.
 - **Cost.** 1M tokens = 0.010 and 0.044 GPU-h. All 17M tokens of CUTE-style data = 0.17 and 0.76 GPU-h.
 - **Support.** Yes, by construction.
 - **Donor link.** None by itself. The mask or the targets carry the donor.
@@ -136,11 +136,11 @@ Each family has the same fields. "Donor link" says how the method uses F, which 
   patch format both forms. All of these evaluate skills of a kind the base partly holds. A skill near the floor, as CUTE at S, has not been tested at these sizes. Next: round 2 of this plan.
 - **If this falls short, the next move is** to change the loss before changing the support: swap CE for teacher KL (A6), then add the anchor (A7).
 
-### A3. Fit a block between frozen neighbours
+### A3. Fit a block between fixed neighbours
 
 - **What it does.** Lets the layers around a replaced block adapt, so the interface fits.
-- **Recipe as published.** NOT §3.4.1 direct replacement: train donor layers plus one layer on each side, the rest frozen, 3-5 epochs (§3.6). §3.4.2 bridges: `ψ(h) = hW + b`, initialized to identity, 1 epoch on bridges then 2 on bridges and donor. MoT: split
-  into K blocks, train each inside a frozen shape-compatible aligner, recompose, then a short end-to-end pass (2608.13277 §2). Default K = 2, 4-layer aligner, AdamW.
+- **Recipe as published.** NOT §3.4.1 direct replacement: train donor layers plus one layer on each side, the rest held fixed, 3-5 epochs (§3.6). §3.4.2 bridges: `ψ(h) = hW + b`, initialized to identity, 1 epoch on bridges then 2 on bridges and donor. MoT: split
+  into K blocks, train each inside a fixed shape-compatible aligner, recompose, then a short end-to-end pass (2608.13277 §2). Default K = 2, 4-layer aligner, AdamW.
 - **Data.** Skill or general text. NOT used 100 to 2,000 examples. MoT used 33.6B tokens in its baseline.
 - **Cost.** One neighbour layer is 67.1M values at 1B and 202.4M at 7B [C]. Backward through the block.
 - **Support.** Full-layer re-tune grows the patch by about 4.6% of the model per layer at 1B [C]. Forms that hold size [I]: neighbour gains only, 2 × H per neighbour; a rank-r `o_proj` update on the neighbour; or a diagonal bridge, which equals a gain edit.
@@ -168,7 +168,7 @@ Each family has the same fields. "Donor link" says how the method uses F, which 
 ### A5. Layer-output matching to a teacher
 
 - **What it does.** Pulls a hidden state toward a teacher's, usually some layers after the edit.
-- **Recipe as published.** Bolmo Stage 1: `L_E = ‖M:n(Pool(E(…))) − M:n(T_subword(x))‖`, with frozen global layers, n = 4, weight 1, "substantially outperforming n = 0" (§3.2.1). FitNets: L2 between the teacher's hint layer and a regressor on the guided layer, mid-network, as a first stage (1412.6550 §2.2 Eq. 3). Mai et al.: matching at the target's penultimate layer made heterogeneous vision models stitchable, where matching at the stitch or task loss struggled at shallow positions (2603.12433 abstract). EBFT: for each block in turn, minimize ‖z_teacher − z_sparse‖², LR 2e-4, 256 sequences of 1,024 tokens, total about 30 minutes (2402.12419 §3-4).
+- **Recipe as published.** Bolmo Stage 1: `L_E = ‖M:n(Pool(E(…))) − M:n(T_subword(x))‖`, with the global layers held fixed, n = 4, weight 1, "substantially outperforming n = 0" (§3.2.1). FitNets: L2 between the teacher's hint layer and a regressor on the guided layer, mid-network, as a first stage (1412.6550 §2.2 Eq. 3). Mai et al.: matching at the target's penultimate layer made heterogeneous vision models stitchable, where matching at the stitch or task loss struggled at shallow positions (2603.12433 abstract). EBFT: for each block in turn, minimize ‖z_teacher − z_sparse‖², LR 2e-4, 256 sequences of 1,024 tokens, total about 30 minutes (2402.12419 §3-4).
 - **Attention transfer.** L2 on normalized activation maps, CNNs only (1612.03928 §3). No language-model use read.
 - **Data.** Any shared text, since a teacher supplies the target.
 - **Cost.** Teacher live needs both models: 11.8 GB at 1.5B. At 7.6B two F32 models need 61 GB, so cache targets to disk, or hold the teacher in BF16 at 45.8 GB total, which is tight [C]. Backward through n layers.
@@ -209,7 +209,7 @@ Each family has the same fields. "Donor link" says how the method uses F, which 
 ### A8. Curve finding between two solutions
 
 - **What it does.** Finds a nonlinear low-loss path between two models.
-- **Recipe as published.** Quadratic Bezier φ(t) = (1−t)²w₁ + 2t(1−t)c + t²w₂. Polygonal chain with one bend. Train c on E over t ~ U(0,1) of L(φ(t)), initializing c at the midpoint (1802.10026 §3; 2210.14102 App. A). LoRA-Curve: segmented Bezier in LoRA space, anchors frozen to independent optima, handles trained (2605.29580 §3.2-3.3). AutoNEB (Draxler 2018) was not read.
+- **Recipe as published.** Quadratic Bezier φ(t) = (1−t)²w₁ + 2t(1−t)c + t²w₂. Polygonal chain with one bend. Train c on E over t ~ U(0,1) of L(φ(t)), initializing c at the midpoint (1802.10026 §3; 2210.14102 App. A). LoRA-Curve: segmented Bezier in LoRA space, anchors fixed at independent optima, handles trained (2605.29580 §3.2-3.3). AutoNEB (Draxler 2018) was not read.
 - **Form for a patch [I].** Restrict the curve to support coordinates: P(t) = 2t(1−t)c + t²P_F, with c in the support. Weight the skill loss toward early t, so skill rises at small norm. Take the smallest t that holds the gain. Size equals the support.
 - **Is a curve point a usable merged model?** On T5 with fine-tuned endpoints, test accuracy at best point: linear 87.88, curved 87.88, endpoint 87.52, at 50k steps. At 10k steps: 85.97, 85.77, 85.85 (2210.14102 Table 1). Authors state linear found the higher point. A matrix-wise weight gave 88.0 (Table 2). So gains above endpoints are under 1 point there, and a curve's value lies in path shape, not in a better endpoint.
 - **Data.** Skill and retention data mixed along t.
@@ -266,7 +266,7 @@ Each family has the same fields. "Donor link" says how the method uses F, which 
 ### A12. Learnable gates
 
 - **What it does.** Makes "is this entry in the patch" a trained variable, so size enters the objective.
-- **Recipe as published.** Hard concrete: s = σ((log u − log(1−u) + log α)/β), stretched to (γ, ζ), clipped to [0, 1]; γ = −0.1, ζ = 1.1, β = 2/3; L0 penalty is the sum of P(z ≠ 0) (1712.01312 §2.2, §4). DiffPruning: δ = z ⊙ w on a frozen θ; l = −1.5, r = 1.5, λ = 1.25e-7, w starts at 0, α at 5, one sample per step. Afterward project to an exact sparsity by top |δ|, then fine-tune δ with the mask fixed, which the authors found important (2012.07463 §3-4). SoRA: gate vector g on LoRA's rank, proximal step with threshold ξ = η_t λ, drop zeroed ranks (2311.11696 §3). FineGates: stochastic row and column gates on W₀ with no weight tuning at all, removing 20 to 40% of parameters (2602.09169 abstract, §3). Gumbel and Concrete are the categorical relaxations (1611.01144, 1611.00712, abstracts). Stochastic gates STG are a Gaussian-relaxed L0 (1810.04247 abstract).
+- **Recipe as published.** Hard concrete: s = σ((log u − log(1−u) + log α)/β), stretched to (γ, ζ), clipped to [0, 1]; γ = −0.1, ζ = 1.1, β = 2/3; L0 penalty is the sum of P(z ≠ 0) (1712.01312 §2.2, §4). DiffPruning: δ = z ⊙ w on a fixed θ; l = −1.5, r = 1.5, λ = 1.25e-7, w starts at 0, α at 5, one sample per step. Afterward project to an exact sparsity by top |δ|, then fine-tune δ with the mask fixed, which the authors found important (2012.07463 §3-4). SoRA: gate vector g on LoRA's rank, proximal step with threshold ξ = η_t λ, drop zeroed ranks (2311.11696 §3). FineGates: stochastic row and column gates on W₀ with no weight tuning at all, removing 20 to 40% of parameters (2602.09169 abstract, §3). Gumbel and Concrete are the categorical relaxations (1611.01144, 1611.00712, abstracts). Stochastic gates STG are a Gaussian-relaxed L0 (1810.04247 abstract).
 - **Gates on Δ, cost-weighted [I].** θ = S + Σ_b z_b δ_b, δ_b fixed as neurons or singular components. Penalty λ Σ_b c_b P(z_b ≠ 0), where c_b is stored size: 6,144 per neuron at 1B, H + I + 1 = 10,241 per singular component of `down_proj`. This optimizes patch size directly. Publish a size curve by sweeping λ. No paper with this exact form was found.
 - **Data.** Skill data, anchor text.
 - **Cost.** Per-neuron or per-component gates: few MB. Per-entry gates on the body: 12.9 GB at 1.5B and 77.7 GB at 7.6B with Adam [C], so at 7.6B use neuron gates. Holding Δ: 4.3 and 25.9 GB. Every step rebuilds gated tensors.
@@ -296,7 +296,7 @@ Each family has the same fields. "Donor link" says how the method uses F, which 
 - **Data.** Items with a checkable answer. CUTE qualifies. IFEval qualifies through its verifiers [I].
 - **Cost.** Single-digit GPU-h for all tested models, average cost under $10 (§6.2).
 - **Support.** Yes.
-- **Donor link.** None, so it is the best null for rung 2 and for critic T3.
+- **Donor link.** None, so it is the best comparison for the second skill step (IFEval) and for critic T3.
 - **Evidence.** Qwen2.5-1.5B average over six benchmarks 0.182 to 0.282 against RL 0.287; Qwen2.5-7B 0.351 to 0.472 against 0.485; Qwen3-4B 0.282 to 0.476 against 0.406 (Table 3). Positive-only training on 1.5B reached 0.398 on MATH-500 against 0.502 with the contrastive term (§6.3).
 - **Tried on, fell short, next.** Only math reasoning was tested, in base models that already reach the answer sometimes. The filter needs mixed-success items. Mistral-7B stayed at 0.072 on GSM8K, near base 0.070. CUTE at S, around 26, gives mixed items on some words and tasks. Next: count them on `cal` (idea K8).
 - **If this falls short, the next move is** to supply positives from F's rollouts where S has none, which turns it into a donor-guided fit.
@@ -317,10 +317,10 @@ then     : gain repair (A1) only if the variance ratio leaves [0.9, 1.1]
 stop     : `dev` flat for two reads, or KL(S ‖ θ) above its frozen line
 ```
 
-Registered checks. Identity: P = 0 with LR 0 leaves weights equal by hash. Failing input: a mask of zero size gives no change. Null: same size on shuffled support.
+Registered checks. Identity: P = 0 with LR 0 leaves weights equal by hash. Failing input: a mask of zero size gives no change. Comparison: same size on shuffled support.
 Audit realized change, not intended: recount changed entries after the cast (`CLAUDE.md` Instruments 8).
 
-### Ranking for rung 1 [I]
+### Ranking for the first skill step, CUTE at 1B [I]
 
 My estimate of value at equal size and compute. The ranking is a prior for round 2 to test.
 
@@ -328,15 +328,15 @@ My estimate of value at equal size and compute. The ranking is a prior for round
 |---|---|---|---|
 | 1 | Masked value fit with teacher KL and base anchor (A2 + A6 + A7) | Keeps size fixed, has the smallest published patches, and the donor needs no index match | CE matches KL in round 2 |
 | 2 | Iterated reset-and-retrain on Δ's mask, with gates choosing the support (A11 + A12) | Phase 1 is paid, and learned selection beat magnitude selection at equal size | Reset equals a random mask in round 1 |
-| 3 | RMSNorm gain repair and gain fit (A1 + A13) | Cheapest stored numbers in the model, with low forgetting in published runs | Gains-only sits at the scalar null on CUTE |
+| 3 | RMSNorm gain repair and gain fit (A1 + A13) | Cheapest stored numbers in the model, with low forgetting in published runs | Gains-only sits at the level of the scalar comparison on CUTE |
 | 4 | Closed-form polish inside the support (A4) | The tool of the only LLM-written addition, cheap in GPU time | Gradient beats it by 2 paired SE at equal reads |
-| 5 | Entropy-gated contrastive (A14) | Best donor-free null for "adds" against "carries" | Mixed-success items are too few |
+| 5 | Entropy-gated contrastive (A14) | Best donor-free comparison for "adds" against "carries" | Mixed-success items are too few |
 | 6 | Layer-output matching (A5), neighbour gains (A3), post-merge fit (A9) | Each helps when interfaces are the limit | Coherence meters are off on P0 |
 | 7 | Curve (A8), flatness (A10) | Useful only for specific shapes or as a final polish | Line has a barrier or a late rise, which moves A8 up |
 
 ---
 
-## B. Surgery operations
+## B. Direct weight-edit operations
 
 Size is F32 stored numbers at 1B and 7B [C]. "LLM reasons about" is [I] unless a run is cited.
 
@@ -349,16 +349,16 @@ Size is F32 stored numbers at 1B and 7B [C]. "LLM reasons about" is [I] unless a
 | Singular-component selection | chosen (σ, u, v) of Δ | H + I + 1 per component | TSV-C, DG-Hard, GRRR (`RESEARCH_repair.md` §3). IMPART, GSM8K 60.20 against fine-tuned 63.96 at CR 32 (Table 2) | which components hold the skill; read their top neurons; separability scatter M5 |
 | Attention head copy | head block in q, k, v and matching columns of `o_proj` | 1,048,576 / 2,097,152 per head | No cross-model head copy found. Head ablation within a model: 84 to 99% language redirect in five models (2610.25026, search summary). Khajavi zeroed heads (`LIT_surgery.md`) | which head reads letters. Cross-head attention pattern on spelled strings |
 | Layer duplication | a pointer: run layers i to j twice | 2 integers, plus shape change | RYS: Qwen2-72B, 7 middle layers, average +2.61%, IFEval −2.05%, 3,240 pairs swept on 2 probes (post, page summary). BrainSurgery reproduces 11 of 11 (`LIT_surgery.md`) | which middle block; junction gains. Fine-tuning the junction was proposed in the post and untested there |
-| Layer swap | block L from F into S | 67,117,056 / 202,391,552 per block | M11 routing; Sakana data-flow merge; Adilova: no layer-wise barrier (abstract) | which layer holds the skill. Group swap map first (critic I4) |
+| Layer swap | block L from F into S | 67,117,056 / 202,391,552 per block | M11 layer selection; Sakana data-flow merge; Adilova: no layer-wise barrier (abstract) | which layer holds the skill. Group swap map first (critic I4) |
 | Local-part swap | decoder, encoder, head, norm | at 1B: decoder 140.8M, encoder 38.3M, byte table 1.06M, head 1.06M, final norm 2,048 | Bolmo App. A; critic T6 | whether the byte path holds the skill. A3 in `IDEAS.md` |
 | Residual rescaling | one scalar per branch, as a gain multiple | 1 per branch in a "scale" patch type, or H when written out | ReZero's single scalar gate (2003.04887 abstract). LayerScale was not read. No LLM evidence read | which layer's branch to raise for a dose curve |
 | Embedding row write | row of `subword_embedding` or `byte_embedding` | 2,048 / 4,096 per row | I1 in `IDEAS.md`. ByteChunk Eq. 4. Bolmo residual add of subword rows (§3.1) | a function of a token's bytes. Tokenizer file gives spelling (D6) |
-| Head row write | `lm_head` row | 2,048 / 4,096 per class, 520 classes | B22 boundary offset; critic I8 scalar null | letter-class bias; a warning about format routes |
+| Head row write | `lm_head` row | 2,048 / 4,096 per class, 520 classes | B22 boundary offset; critic I8 scalar comparison | letter-class bias; a warning about format shortcuts |
 | Gate-only edit | `gate_proj` rows | H per neuron: 2,048 / 4,096 | Exp 9 store: gate = flag, up = which fact, down = answer. Essay on gate and value roles, S18 | write a new condition for an existing broad neuron |
 | Value-only edit | `up_proj` rows | H per neuron | Same run | change what a neuron passes when open |
 | Output-only edit | `down_proj` columns | H per neuron | Exp 8 touched 64 columns of output | change what a neuron writes. Cheapest place to test a dose |
 | RMSNorm gain edit | diagonal entries | 1 each; all output gains 65,536 / 262,144 | A13 | which coordinates and layers carry letter identity |
-| Bias value in head | one logit offset | 1 | critic I8 | the null every candidate must beat |
+| Bias value in head | one logit offset | 1 | critic I8 | the comparison every candidate must beat |
 | Stored-mask zeroing | listed rows and columns set to 0 | 1 integer per neuron in a "zero" type | FineGates (2602.09169) | removal of a blocker. WSP post: edits "remove an obstacle" |
 
 **Size note.** Formats "scale", "zero", "pointer" are cheap to store and large in changed entries. Critic T1 asks for one canonical format, so give each type its own column on the scoreboard, and keep the primary count in F32 values [I].
@@ -367,7 +367,7 @@ Size is F32 stored numbers at 1B and 7B [C]. "LLM reasons about" is [I] unless a
 
 ## C. Combinations
 
-Fifteen chains, CH1 to CH15, ranked by my estimate of value on rung 1 [I]. Every step is one family or operation above.
+Fifteen chains, CH1 to CH15, ranked by my estimate of value on the first skill step [I]. Every step is one family or operation above.
 
 **CH1. Top-gradient-Δ mask, reset, masked KL with anchor, gains.**
 Steps: score neurons by −⟨∇L_CUTE(S), Δ(n)⟩; keep top k; reset; default step; gain repair.
@@ -378,7 +378,7 @@ If this falls short, the next move is to rank by the fit's own realized change, 
 
 **CH2. L0 gates on singular components, LLM reviews, masked fit.**
 Steps: SVD Δ on body and local tensors; cost-weighted gates (A12); LLM reads kept components' top neurons, removes ones tied to forgetting or decay, adds a few near misses; fit.
-Why: gates find what scores, and the LLM removes what scores for the wrong reason, such as format routes.
+Why: gates find what scores, and the LLM removes what scores for the wrong reason, such as format shortcuts.
 First sign: LLM removals lose under one paired SE on `check` while saving at least 20% of size.
 Refuted by: random removals of equal count lose as little.
 If this falls short, the next move is gates on neurons in place of components.
@@ -405,10 +405,10 @@ Refuted by: share equal to that of a random subspace of equal rank.
 If this falls short, the next move is to accept the patch as a skill written by distillation, and report "adds" and "carries" as separate scoreboard columns.
 
 **CH6. Part swap, then shrink inside the winning part.**
-Steps: 5-part swap map; if decoder plus head holds the gain, gates inside `T_local`; masked fit with body frozen.
+Steps: 5-part swap map; if decoder plus head holds the gain, gates inside `T_local`; masked fit with the body held fixed.
 Why: critic T6. Local decoder is 141M values, and the byte path bypasses the body.
 First sign: one part gives at least half of the gap.
-Refuted by: no part exceeds its same-size shuffled twin.
+Refuted by: no part exceeds its same-size shuffled patch.
 If this falls short, the next move is pairs of parts, with interactions read from leave-one-out.
 
 **CH7. Iterated reset-and-retrain.**
@@ -421,8 +421,8 @@ If this falls short, the next move is SpIEL-style drop and grow during one fit.
 **CH8. Gain floor, then small additive remainder.**
 Steps: A13 on all output gains; read gap left; LLM or script adds the smallest additive part for what remains.
 Why: gains cost little and hold retention, so additive size is spent only on what gains leave.
-First sign: gains alone exceed the scalar null by more than 2 paired SE.
-Refuted by: additive patch with gains frozen at 1 scores as high at equal size.
+First sign: gains alone exceed the scalar comparison by more than 2 paired SE.
+Refuted by: additive patch with gains held at 1 scores as high at equal size.
 If this falls short, the next move is to drop gains from the patch format for this skill and note where gains do help.
 
 **CH9. LLM circuit plus closed-form store plus gradient polish.**
@@ -502,7 +502,7 @@ My recommendation [I], once measurement rounds are done. No published study sets
 | 40% | exploit: best entry, new fit, tighter size | PBT replaces the bottom with the top. in instruction-rewriting runs 2610.09239 found most proposals after the first harmful, so expect to pay for many small tries |
 | 30% | combine: unions, gates over unions, recipes across patches | LoTA Table 6 and D11. Combining is cheap when supports are stored |
 | 20% | long shots: an unused family or operation | DGM's archive ablation. Hyperband's most aggressive bracket exists as a hedge |
-| 10% | measure: fresh set, parents, null, replay | CLAUDE.md Instruments. Without this the other 90% is unreadable |
+| 10% | measure: fresh set, parents, comparison patches, replay | CLAUDE.md Instruments. Without this the other 90% is unreadable |
 
 Halving inside a share [C]: 27 candidates on 133 `dev` items, top 9 on 400, top 3 on 1,200. That is 10,791 items, nine `dev` passes, about 0.16 GPU-h at 1.5B by `decode` at the H100 estimate.
 
@@ -512,25 +512,25 @@ Entry rule across rounds. One slot per family in the archive, so a strong family
 
 **Size of the problem.** Best of N independent candidates with no true gain reads high by E[max] × SE [C].
 
-| N | E max | points at `check` paired SE 0.96 | points at sealed paired SE 0.49 |
+| N | E max | points at `check` paired SE 0.96 | points at held-out paired SE 0.49 |
 |---|---|---|---|
 | 10 | 1.55 | 1.5 | 0.8 |
 | 50 | 2.24 | 2.2 | 1.1 |
 | 100 | 2.51 | 2.4 | 1.2 |
 | 500 | 3.04 | 2.9 | 1.5 |
 
-Patches sharing most weights have correlated noise, so these are upper values for that case. Over rounds, adaptivity adds on top. 2610.09239 measured 13 to 20 points with 16 reused items and 1 to 5 with 256. It also found tested acceptance rules did not beat greedy over whole runs, and that 64 never-used items removed the average bias of a reported gain, with single estimates off by about 6 points. SIREN: freeze a shortlist, split repeatedly into score and held-out, and bootstrap (2605.05973 §3). The Kaggle meta-analysis found little adaptive overfitting across 120 competitions, per search summary, so risk depends on holdout size and on how much of the holdout's detail reaches the analyst. Ours is small, and each editor reads it closely.
+Patches sharing most weights have correlated noise, so these are upper values for that case. Over rounds, adaptivity adds on top. 2610.09239 measured 13 to 20 points with 16 reused items and 1 to 5 with 256. It also found tested acceptance rules did not beat greedy over whole runs, and that 64 never-used items removed the average bias of a reported gain, with single estimates off by about 6 points. SIREN: fix a shortlist, split repeatedly into score and held-out, and bootstrap (2605.05973 §3). The Kaggle meta-analysis found little adaptive overfitting across 120 competitions, per search summary, so risk depends on holdout size and on how much of the holdout's detail reaches the analyst. Ours is small, and each editor reads it closely.
 
 **Rules for this program.**
 
 1. **Refresh instead of reuse.** CUTE items are generated. Draw a fresh `check` of 200 words per task each round from the pool: 26,713 dictionary words in the unigram list and 273,801 outside it, plus random strings (`RESEARCH_bolmo.md` Q4). If each of the 7 character tasks takes its own 200 words, a round uses 1,400 words: 19 rounds from the 26,713, over 200 with the words outside the list, and more if tasks share words [C]. Score S, F and the current best on every fresh set, so gains stay absolute and paired. Keep the length histogram. This is stronger than any reuse scheme, because no item is seen twice. It is open only to generated benchmarks.
-2. **One sealed set per rung.** Read once, at the end, on a pre-listed shortlist.
-3. **Ladder rule for the scoreboard.** A new best needs a paired gain above η over the current best, and the board shows values rounded to η (1502.04585 Fig. 1). Use η = 2 × paired SE, about 1.9 points at `check` [I]. The parameter-free variant is in its §4.
-4. **Thresholdout for a fixed holdout.** Needed at rung 2 if prompts stay fixed. Return the `dev` mean unless it differs from the holdout by more than T + η, then return holdout plus noise, with an overfitting budget B (1506.02629 Fig. 1). The published simulation used T = 0.04, τ = 0.01. Scale T to the read's SE [I], and count B per round.
+2. **One held-out set per skill step.** Read once, at the end, on a pre-listed shortlist.
+3. **Ladder rule for the scoreboard.** A new best needs a paired gain above η over the current best, and the results table shows values rounded to η (1502.04585 Fig. 1). Use η = 2 × paired SE, about 1.9 points at `check` [I]. The parameter-free variant is in its §4.
+4. **Thresholdout for a fixed holdout.** Needed at the second skill step (IFEval) if prompts stay fixed. Return the `dev` mean unless it differs from the holdout by more than T + η, then return holdout plus noise, with an overfitting budget B (1506.02629 Fig. 1). The published simulation used T = 0.04, τ = 0.01. Scale T to the read's SE [I], and count B per round.
 5. **Report on unselected items only.** Start and current patch on items no selection touched, with intervals, on every entry.
 6. **Count looks.** Log N per round across all arms, and print the table value beside each claim.
 7. **Hold out readouts.** EXECUTE and `_rand` strata are never selected on (critic I7). A gain on CUTE with none on EXECUTE marks format.
-8. **Per-task floor.** A win needs gains on at least 10 of 12 tasks with chance-adjusted Yes/No tasks (critic T5). Judge scores are weak at best-of-N (2603.12520 abstract) if any judged read enters at rung 2.
+8. **Per-task floor.** A win needs gains on at least 10 of 12 tasks with chance-adjusted Yes/No tasks (critic T5). Judge scores are weak at best-of-N (2603.12520 abstract) if any judged read enters at the second skill step.
 9. **Notes carry totals through the Ladder only.** Item-level `check` results stay out of notes, or the next editor fits them.
 
 ---
@@ -544,7 +544,7 @@ Patches sharing most weights have correlated noise, so these are upper values fo
 | Reading weights added repairs over probes alone | Sol 14 to 30, Luna 8 to 20, Terra 14 to 29, Astra 17 to 32, scripted solver 5 (§8.4) | Diagnosis from weights is the clearest LLM gain. Network sizes are not stated in that report |
 | Designing structure | Exp 9 v2 86% held-out, 100% retained, 3% bleed. Closed-form script 41%, 92%, 10%. LoRA with replay 79%, 89%, 7% (§8.5) | Design of marker, flag, store, plus choice of little-used neurons and a low-effect direction |
 | Bug-finding on its own edit | v4 to v5: re-solve after activations went stale (I4); turn 63% to 85% to 73% to 86% as it traded bleed | Monitoring realized against intended, then repairing |
-| Trying different objects | Khajavi's runs: heads, one neuron, component scaling, several routes to the same outcome (§8.2) | Breadth of edit types. A script explores one family |
+| Trying different objects | Khajavi's runs: heads, one neuron, component scaling, several ways to the same outcome (§8.2) | Breadth of edit types. A script explores one family |
 | Smaller programs | OpenWiSH car 2,921 weights against published 6,073 (§8.4) | Direct evidence on size, on a very small network |
 
 ### Where scripts did as well
@@ -556,7 +556,7 @@ Patches sharing most weights have correlated noise, so these are upper values fo
 | Variance of LLM runs | Astra 12.3, 14.1, 48.1, repeat 12.9; Opus 56.2, 33.3, 54.4 (§8.2). SD about 23 points | One run says little. Use several per round and start them from a shared patch (critic I1) |
 | Moving a skill | mallikaakash, 20% before and after, n = 20. Gemma 270M 6.8 to at most 7.7 (§8.5) | Tried on tool calling and small-model math; sparse edits did not move them. Next: the combination with `fit` |
 | Facts, not procedures | Exp 9 is lookup (§8.5) | No published LLM edit adds a procedure. This program is the first test |
-| Score routes | Holter case, secondary: forced "The" gained 17 answers and cut formatting 32/96 to 1 (§8.5) | Editors find cheap routes. Guard per task |
+| Score shortcuts | Holter case, secondary: forced "The" gained 17 answers and cut formatting 32/96 to 1 (§8.5) | Editors find cheap shortcuts. Guard per task |
 
 **Editor compute.** In p50c the editor used 1.83 h of 20.3 h, forward passes 12.2 h (§8.7). Exp 9 v2 used 180 turns, 149 code runs, 30 passes, 1.9 h, $13.78. Reads are the scarce item, so tools should make reads cheap and make each read count.
 
@@ -565,13 +565,13 @@ Patches sharing most weights have correlated noise, so these are upper values fo
 Emphasize what LLMs did well: diagnose, design, prune, check themselves.
 
 **Prompt points.**
-1. State the target in one line: raise CUTE at the smallest stored size. State the unit and the current best on the board.
+1. State the target in one line: raise CUTE at the smallest stored size. State the unit and the current best in the results table.
 2. Start from the scripted patch P0 and the scoreboard (critic I1). Allow reset to S.
 3. Say every tool is open, and `fit` is allowed. No method is named or recommended, as `SPEC.md` asks.
 4. Ask for a hypothesis with a predicted `dev` change before each committed edit (A11 and H3 in `IDEAS.md`). It costs nothing, and it separates reasoning from luck.
 5. Ask for both signs and two doses on any new direction (S19).
 6. Ask for realized against intended effect after each edit.
-7. Warn once that per-task floors and held-out readouts decide wins, so format routes score nothing.
+7. Warn once that per-task floors and held-out readouts decide wins, so format shortcuts score nothing.
 8. Tell the editor that a read is the scarce item and to plan batches of candidates in one read.
 9. Require notes on every failed try, in the format below.
 
@@ -604,13 +604,13 @@ facts about the model: letter-sensitive neurons, layers with low bleed, parse ri
 open questions, each with the read that decides it
 ```
 
-Keep out: item-level `check` results, sealed anything, and any model name for the editor. Add a "try first" list from the coordinator, at most 5 lines, and one line naming a family no run has tried, so notes do not narrow the search. Candidates in loops resemble each other (2610.09239 §5), and shared notes push the same way [I]. So at least one run per round starts with notes withheld, as a control for the notes' effect.
+Keep out: item-level `check` results, anything held out, and any model name for the editor. Add a "try first" list from the coordinator, at most 5 lines, and one line naming a family no run has tried, so notes do not narrow the search. Candidates in loops resemble each other (2610.09239 §5), and shared notes push the same way [I]. So at least one run per round starts with notes withheld, as a control for the notes' effect.
 
 ---
 
 ## First five rounds
 
-Rung 1 only. Budgets are H100-rate estimates and are rescaled after round 1. Totals: about 58 GPU-h and 7 LLM runs. Every number named as a line is a proposal to freeze on control data in round 1. All writes follow `CLAUDE.md`: new S3 prefix per attempt, `metrics.json` polling, offline gate first, reproduce one known number first.
+The first skill step only. Budgets are H100-rate estimates and are rescaled after round 1. Totals: about 58 GPU-h and 7 LLM runs. Every number named as a line is a proposal to fix on control data in round 1. All writes follow `CLAUDE.md`: new S3 prefix per attempt, `metrics.json` polling, offline run first, reproduce one known number first.
 
 | round | focus | GPU-h | LLM runs | exploit / combine / long shots / measure |
 |---|---|---|---|---|
@@ -618,19 +618,19 @@ Rung 1 only. Budgets are H100-rate estimates and are rescaled after round 1. Tot
 | 2 | coherence head-to-head on a fixed mask | 7 | 0 | 80 / 0 / 0 / 20 |
 | 3 | first editors from P0 | 16 | 5 | 60 / 0 / 20 / 20 |
 | 4 | combine and shrink | 12 | 2 | 40 / 40 / 10 / 10 |
-| 5 | long shots, hold-outs, sealed | 14 | 0 | 0 / 30 / 50 / 20 |
+| 5 | long shots, hold-outs, the held-out read | 14 | 0 | 0 / 30 / 50 / 20 |
 
 ### Round 1. Measure and map
 
 **Do.**
 1. Reproduce one published number: F on published CUTE by `fold`, batch 1.
 2. G-GAP: `C(F) − C(S)` by `decode` on a fresh `check`. Score F twice for drift. Check batch 1 against batch 32 (`RESEARCH_bolmo.md` F5).
-3. Five-part swap, single and leave-one-out: body, decoder, encoder, head plus norm, predictor, plus a shuffled twin (critic I4).
+3. Five-part swap, single and leave-one-out: body, decoder, encoder, head plus norm, predictor, plus a shuffled patch (critic I4).
 4. Line: α in 0.1 steps, body only and all parts, with CUTE and retained battery.
-5. Scalar null: best single logit bias (critic I8). Gains-only fit (A13).
+5. Scalar comparison: best single logit bias (critic I8). Gains-only fit (A13).
 6. Size curve at 10³ to 10⁸ values. Selectors: top ‖Δ(n)‖, top singular components, gradient-Δ dot, masked fit on top gradient (no Δ), random mask. Keep and Reset forms.
 7. Disagreement table for S and F on CUTE contexts, as 2605.06241 Table 2 (idea K6).
-8. Measure L40S rates. Freeze S50, P0, per-task floors, η.
+8. Measure L40S rates. Fix S50, P0, per-task floors and η before the next data is seen.
 
 **Outcomes, lessons, next.**
 
@@ -639,18 +639,18 @@ Rung 1 only. Budgets are H100-rate estimates and are rescaled after round 1. Tot
 | Gap ≥ 15 points on fresh words, one part gives ≥ half | The skill lives in that part | Round 2 on that part, CH6 |
 | Gap ≥ 15, no single part gives half | Parts work together, and Stage 2's joint fit matters | Round 2 on joint supports, include neighbour gains |
 | Gap < 15 on fresh, about 31 on published words | Much of the published gain is rote spelling of listed words | Keep both reads. Rote fits row writes; generalization needs a procedure. Run both tracks in round 2 |
-| Gap under 2 × paired SE on fresh words | Sealed-object gap is small, and the skill may be listed words only | Move sealed object to include published-word stratum, as a stated change, or begin rung 2 early with KL-LoRA |
-| Scalar null above 3 points | A format route exists | Tighten floors, subtract its gain from every entry |
+| Gap under 2 × paired SE on fresh words | The held-out set's gap is small, and the skill may be listed words only | Move the held-out set to include a published-word stratum, as a stated change, or begin the second skill step early with KL-LoRA |
+| Scalar comparison above 3 points | A format shortcut exists | Tighten floors, subtract its gain from every entry |
 | Line rises early, near α 0.2 | Small norm already holds much | Curve work unneeded; go straight to masks on small α |
 | Line rises only near α 1 | Skill needs late parts of Δ, or tight interaction | Add CH12 and neighbour fits to round 2 |
 | S50 above 50% of values | Δ does not compress in these bases | Lead with masked fit and A6 in place of Δ selection, and report it as "adds" |
-| Masked fit with no Δ wins at all sizes | Gradient on CUTE data is the best null, per critic T3 | Scoreboard gets two columns, "carries" and "adds"; round 2 tests whether Δ helps as a prior |
+| Masked fit with no Δ wins at all sizes | Gradient on CUTE data is the best comparison, per critic T3 | Scoreboard gets two columns, "carries" and "adds"; round 2 tests whether Δ helps as a prior |
 | Disagreement table sparse, donor token in top 5 | Skill is a reranking, as with RL | Rank-8 `o_proj` becomes the lead (CH4) |
 | Disagreement dense, donor token low in S's ranking | Skill is a larger change | Budget moves to local parts and higher rank |
 
 ### Round 2. Coherence head-to-head on a fixed mask
 
-**Do.** Fix P0 at S50 and at S50/10. Arms, same token budget of 5M, with the LR grid run on the default step and its best LR used for the rest: none; gain repair; gain fit; masked CE; masked KL; masked KL + anchor (default step); closed-form re-solve; low-rank factor fit at equal size; default step + flat noise; neighbour gains. About 24 fits across both sizes at 0.05 GPU-h, plus reads. Read all meters. Each arm has a shuffled-support twin at the best LR.
+**Do.** Fix P0 at S50 and at S50/10. Arms, same token budget of 5M, with the LR grid run on the default step and its best LR used for the rest: none; gain repair; gain fit; masked CE; masked KL; masked KL + anchor (default step); closed-form re-solve; low-rank factor fit at equal size; default step + flat noise; neighbour gains. About 24 fits across both sizes at 0.05 GPU-h, plus reads. Read all meters. Each arm has a shuffled-support copy at the best LR.
 
 **Outcomes, lessons, next.**
 
@@ -662,9 +662,9 @@ Rung 1 only. Budgets are H100-rate estimates and are rescaled after round 1. Tot
 | Closed form matches gradient | Editor can work with `solve` alone | Keep `fit` for polish. Saves GPU time |
 | Gains alone get most of the coherence gain | Interfaces were a scale problem | Gain repair first in all chains |
 | Fit raises `dev`, flat on fresh `check` | Fit is learning listed words | Shorter fit, more fresh words, larger anchor. Then re-run the two best arms |
-| Retained battery falls | Support is too strong, or anchor too weak | Raise anchor, try null projection (K10), move support away from high-Fisher entries |
+| Retained battery falls | Support is too strong, or anchor too weak | Raise anchor, try null-space projection (K10), move support away from high-Fisher entries |
 | All arms equal none | Support is the limit, not coherence | Round 3 and 4 move budget to selection: gates and LLM picks |
-| Shuffled twin matches real support | Mask adds nothing, and capacity alone is enough | Mask choice is open; size is the only lever; push smaller sizes until twin and real part |
+| Shuffled patch matches real support | Mask adds nothing, and capacity alone is enough | Mask choice is open; size is the only lever; push smaller sizes until the shuffled patch and the real one part |
 
 ### Round 3. First editors from P0
 
@@ -681,7 +681,7 @@ Rung 1 only. Budgets are H100-rate estimates and are rescaled after round 1. Tot
 | Forecast error beats the regression | Editors understand the object | Weight LLM proposals in the next round |
 | Forecast error matches the regression | Gains are luck or fit | Ask editors for designs, and leave value-setting to `fit` |
 | Notes runs beat no-notes runs | Notes are worth carrying | Keep them, and keep a no-notes control |
-| An editor finds a route that scores on `dev` only | A new format route | Add it to floors and to the registered failing inputs |
+| An editor finds a shortcut that scores on `dev` only | A new format shortcut | Add it to floors and to the registered failing inputs |
 | Run from S beats P0 runs | P0 limits the search | Next round starts half the runs from S |
 
 ### Round 4. Combine and shrink
@@ -700,7 +700,7 @@ Rung 1 only. Budgets are H100-rate estimates and are rescaled after round 1. Tot
 | LLM pruning beats gates | Reasons beat relaxation at this size | Give LLM more of the size budget |
 | Frontier flat across chains | Size floor for this skill and these bases | Change basis: gains, local parts, new directions |
 
-### Round 5. Long shots, hold-outs, sealed
+### Round 5. Long shots, hold-outs, the held-out read
 
 **Do.** Long shots: layer duplication (CH13), head copy, row writes for the rote stratum, A14 on CUTE, curve on patch (CH12). Replay the winning recipe with no LLM on the `Bolmo-7B` pair, or on Bwen and Blama, if those weights are seeded (A12, D10, G8 in `IDEAS.md`). Hold-outs: EXECUTE, `_rand`. Then pre-list a shortlist of at most 5 patches at 3 sizes, and read `sealed` once. Different model reads the artifacts before closing, per `CLAUDE.md` Provenance 3.
 
@@ -708,15 +708,15 @@ Rung 1 only. Budgets are H100-rate estimates and are rescaled after round 1. Tot
 
 | outcome | what we learn | what we do next |
 |---|---|---|
-| Sealed gain near `check` gain, EXECUTE moves | A real skill at that size. Refresh rule held | Claim at that size, with samples banked. Open rung 2 |
-| Sealed gain well below `check` | Selection noise was larger than planned | Lower N or raise `check` size. Re-estimate η |
-| CUTE moves, EXECUTE does not | Patch taught answering format, or a narrow route | Keep as a size result only. Add EXECUTE-style contexts to fit, then re-run CH1 |
+| Held-out gain near `check` gain, EXECUTE moves | A real skill at that size. Refresh rule held | Claim at that size, with samples saved. Open the second skill step |
+| Held-out gain well below `check` | Selection noise was larger than planned | Lower N or raise `check` size. Re-estimate η |
+| CUTE moves, EXECUTE does not | Patch taught answering format, or a narrow shortcut | Keep as a size result only. Add EXECUTE-style contexts to fit, then re-run CH1 |
 | Published words move, fresh words do not | Rote | Report as memory. Move to a procedure-first set of tasks |
 | A long shot beats the archive best | Family was under-tried | Give it the exploit share next round |
-| Recipe replays on a held-out pair | Method, not a fit to one pair | Write it as a script for rung 2 |
+| Recipe replays on a held-out pair | Method, not a fit to one pair | Write it as a script for the second skill step |
 | Recipe does not replay | Fit to S and F | Read which step is pair-specific, and generalize that step |
 
-**After round 5.** Rung 2 opens with its own first read: KL-LoRA from `Olmo-3-1025-7B` to `Olmo-3-7B-RL-Zero-IF`, rank 8 `o_proj` at 2.1M values against rank 32 QKVO at 33.5M, plus A14 with IFEval verifiers as the donor-free null. Critic T7's items come first: fresh-prompt generator, gap read, EOS scalar null. 2605.06241 tested math only, so IFEval is a new test of that recipe.
+**After round 5.** The second skill step opens with its own first read: KL-LoRA from `Olmo-3-1025-7B` to `Olmo-3-7B-RL-Zero-IF`, rank 8 `o_proj` at 2.1M values against rank 32 QKVO at 33.5M, plus A14 with IFEval verifiers as the donor-free comparison. Critic T7's items come first: fresh-prompt generator, gap read, EOS scalar comparison. 2605.06241 tested math only, so IFEval is a new test of that recipe.
 
 ---
 
@@ -742,7 +742,7 @@ Each is [I] unless a source is named. New ideas only, numbered K so they stay ap
 | K14 | **Notes-withheld control.** One run per round starts blank | Measures the notes' effect and stops narrowing | No difference in family diversity or score over 3 rounds |
 | K15 | **Second Phase 1.** Short fit from S on CUTE-style data alone. Compare its mask to Δ's | Separates skill entries from drift in Δ | Overlap equal to chance, and both masks score alike |
 | K16 | **Gradient-Δ dot selector.** Per-neuron −⟨∇L(S), Δ(n)⟩. First-order gain of copying that neuron | One backward pass, keeps the logic of `RESEARCH_repair.md` B2 at neuron level | Rank correlation with realized single-group gain under 0.3 |
-| K17 | **Gain floor on the board.** Every entry is compared with gains-only at equal or smaller size | Cheap, strict baseline | Gains-only sits at zero on CUTE, then the line is removed |
+| K17 | **Gain floor in the results table.** Every entry is compared with gains-only at equal or smaller size | Cheap, strict baseline | Gains-only sits at zero on CUTE, then the line is removed |
 
 ---
 
@@ -763,7 +763,7 @@ Each is [I] unless a source is named. New ideas only, numbered K so they stay ap
 | Draxler's AutoNEB, LayerScale, AWP and spectral normalization for post-edit use | Named only, or abstract only | Read if round 2's noise arm pays |
 | ReasonMaxxer LR | Not in tables read in App. B | Read code at the paper's repository if A14 enters a round |
 | L40S rate, `decode` speed at 1B | No source. Critic C18 flags costs | Round 1 measures it |
-| IFEval score for `Olmo-3-7B-RL-Zero-IF` | 1 search found none. Critic T7 | Read the Olmo 3 report tables at rung 2 opening |
+| IFEval score for `Olmo-3-7B-RL-Zero-IF` | 1 search found none. Critic T7 | Read the Olmo 3 report tables when the second skill step opens |
 | Whether Δ's top entries are skill or decay | No tensor bytes read here | M3 in `IDEAS.md`, then K15 here |
 | 2609.14759's claim on OLMo's norm order | Search summary only; agrees with `RESEARCH_bolmo.md` Q5 by code | Not needed; code read stands |
 

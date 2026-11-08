@@ -8,8 +8,8 @@
 Everything the loop writes lands in --out, which run_job.sh syncs to S3 every 30 s. On a resumable exit (75)
 metrics.json says so, and the relaunch uses a fresh prefix attempt_<n+1> with --resume-from <old out prefix>.
 
-The job has no deadline (v2.5): the instance lives on the lease in run_job.sh, renewed while the loop, kernel or
-scorer shows progress, and the loop touches out/loop_alive while it waits on the API. The allotments of SPEC 9.3 are
+The job has no deadline (v2.5): the instance lives on the renewal in run_job.sh, which moves the scheduled stop while
+the loop, kernel or scorer shows progress, and the loop touches out/loop_alive while it waits on the API. The allotments of SPEC 9.3 are
 measured by the scorer.
 """
 from __future__ import annotations
@@ -114,9 +114,9 @@ def main() -> None:
     ap.add_argument("--cap", type=int, required=True)
     ap.add_argument("--start-patch", default="empty", help="S3 prefix of a patch, or empty")
     ap.add_argument("--notes", default=None, help="S3 file with notes from earlier rounds")
-    ap.add_argument("--notes-withheld", action="store_true", help="no earlier notes and no bank mount")
+    ap.add_argument("--notes-withheld", action="store_true", help="no earlier notes and no editor's data folder")
     ap.add_argument("--seed", type=int, default=1, help="kernel seed")
-    ap.add_argument("--check-s3", required=True, help="the season job's scorer/check_r<k>.jsonl; no seed reaches this instance")
+    ap.add_argument("--check-s3", required=True, help="the item-set build job's scorer/check_r<k>.jsonl; no seed reaches this instance")
     ap.add_argument("--season", type=int, required=True)
     ap.add_argument("--round", type=int, required=True)
     ap.add_argument("--eta", type=float, required=True, help="Ladder step, SPEC 5.4")
@@ -128,14 +128,14 @@ def main() -> None:
     ap.add_argument("--float-drift", action="store_true", help="G-IDENT stamped FLOAT-DRIFT")
     ap.add_argument("--goal-version", type=int, default=2, choices=(1, 2), help="SPEC 9.5 text; 1 for the control run R1")
     ap.add_argument("--s-override", default=None, help="S3 URI of a safetensors state that stands in for S: the control run R1's defective F")
-    ap.add_argument("--route", choices=sandbox.ROUTES, required=True, help="the route J0c chose")
+    ap.add_argument("--route", choices=sandbox.ROUTES, required=True, help="the sandbox mode J0c chose")
     ap.add_argument("--python-kernel", required=True)
     ap.add_argument("--python-scorer", required=True)
     ap.add_argument("--python-loop", required=True, help="a venv with anthropic")
     ap.add_argument("--venvs", required=True, help="comma list bound read-only into the sandbox")
     ap.add_argument("--hf", default="/opt/hf-cache/hf")
-    ap.add_argument("--bank-s3", required=True, help="results/bytegraft/bank/season_<k>/ as an S3 URI")
-    ap.add_argument("--mount-s3", default=None, help="the round's read-only bank mount as an S3 URI")
+    ap.add_argument("--bank-s3", required=True, help="the item-set folder results/bytegraft/bank/season_<k>/ as an S3 URI")
+    ap.add_argument("--mount-s3", default=None, help="the round's read-only editor's data folder as an S3 URI")
     ap.add_argument("--key-param", default=None, help="SSM parameter of the API key, for the anthropic backend")
     ap.add_argument("--key-name", default="key 1", help="for the spend-log row")
     ap.add_argument("--resume-from", default=None, help="S3 URI of the last attempt's out/")
@@ -199,7 +199,7 @@ def main() -> None:
     kernel = {"argv": sandbox.in_cgroup(cgroup, sandbox.bwrap_argv(a.route, paths, worker)), "capture_dir": str(scratch),
               "control": {"kind": "cgroup", "path": str(cgroup)}, "env": sandbox.scrubbed_env(), "cwd": None, "stderr": str(out / "kernel.stderr.log")}
 
-    bank_note = "" if a.notes_withheld else "Bank, read-only, at /work/bank: BOARD_editor.md, lessons.jsonl, archive patches, tensors.parquet, neurons.npz, swap map, SVDs of the delta, deep/."
+    bank_note = "" if a.notes_withheld else "Your data folder, read-only, at /work/bank: BOARD_editor.md (the results table), lessons.jsonl, archive patches, tensors.parquet, neurons.npz, swap map, SVDs of the delta, deep/."
     config_path = private / "config.json"
     goal = {"cap": a.cap, "C_F": a.C_F, "C_S": a.C_S, "chain": a.chain, "C_P0": a.C_P0, "t_dev": a.t_dev, "t_fit": a.t_fit}
     cfg = run_config(run=a.run, attempt=a.attempt, out=out, private=private, outbox=outbox, config_path=config_path, goal=goal,

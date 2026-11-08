@@ -1,4 +1,4 @@
-"""BYTEGRAFT scorer: the write gate, the meter and the record of one editor run (SPEC 6, 9.1 to 9.3).
+"""BYTEGRAFT scorer: the only writer of commits, the meter (accounting) and the record of one editor run (SPEC 6, 9.1 to 9.3).
 
 One process, JSON lines on stdin and stdout. Only the loop talks to it, and no socket reaches the kernel.
     {"op": "check", "patch": "<name in outbox>"}                     rounded totals, 3 calls per run
@@ -143,7 +143,7 @@ def copy_under(outbox, rel: str, dest: Path, limit: int) -> None:
 
 
 def check_meta(path: Path, n_ops: int) -> None:
-    """patch_meta.json holds one known tool class or null per op. It labels ops for the TOOLS rollback and no more."""
+    """patch_meta.json holds one known tool class or `null` per op. It labels ops for the TOOLS rollback and no more."""
     try:
         meta = json.loads(path.read_bytes().decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as e:
@@ -240,8 +240,8 @@ class Scorer:
         self.staged = 0
 
     def _load_check(self) -> list:
-        """The season job's prepared `check` file, which goes once read. No seed reaches this instance, so it has no way to
-        derive sealed words (NOTES_harness S1)."""
+        """The item-set build job's prepared `check` file, which goes once read. No seed reaches this instance, so it has no way to
+        derive held-out words (NOTES_harness S1)."""
         path = self.cfg["check"]["file"]
         out = self.core.items.load_set(path)
         os.remove(path)

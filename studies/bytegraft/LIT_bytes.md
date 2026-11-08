@@ -3,21 +3,21 @@
 Date: 2026-11-05. Scope: literature and artifact facts only. No experiment design.
 Tags: `[reported]` means a source states it. `[metadata]` means read from the GitHub or Hugging Face API.
 `[inference]` means my own reading. Downloaded pages were treated as data.
-Coordinator update, same day: the merge route is now an LLM editor with a kernel, the two models and a compute budget, no gradient training. Sections "Ideas found" and "What an LLM editor can read, write or attach by hand" answer it.
+Coordinator update, same day: the merge method is now an LLM editor with a kernel, the two models and a compute budget, no gradient training. Sections "Ideas found" and "What an LLM editor can read, write or attach by hand" answer it.
 
 ## Ideas found
 
-Every way I met of grafting, transplanting or connecting networks, subnetworks, abilities or skills. `[inference]` marks ideas that are mine. Thresholds in the last column are proposals, not frozen values.
+Every way I met of grafting, transplanting or connecting networks, subnetworks, abilities or skills. `[inference]` marks ideas that are mine. Thresholds in the last column are proposals, not pre-registered values.
 
 | ID | Idea | Source, read level | How an LLM editor could use it | Observation that would refute it |
 |---|---|---|---|---|
-| I1 | **Delta transfer (Task Arithmetic).** Add `θ_post − θ_base` to matched layers | Bolmo §5.2, App. D, FULLTEXT | Copy any edit found on a token model to its byte twin, or the reverse, with no training | The same delta on a Stage 1 checkpoint gives under half the gain it gave the source model |
+| I1 | **Delta transfer (Task Arithmetic).** Add `θ_post − θ_base` to matched layers | Bolmo §5.2, App. D, FULLTEXT | Copy any edit found on a token model to its byte counterpart, or the reverse, with no training | The same delta on a Stage 1 checkpoint gives under half the gain it gave the source model |
 | I2 | **Direction removal.** Subtract one direction from 64 MLP output columns in two layers | Weight-Space Programming (WSP) Exp. 8, FULLTEXT | Search the public H-Nets for a repetition direction; issue #11 and the jfrick card report repeated output | No single direction predicts repetition, or repeat rate is unchanged against an equal-size random-direction edit |
 | I3 | **Small separate path.** A few units per layer read chosen inputs and switch off on a condition | WSP Exp. 4, FULLTEXT | Write one narrow behavior into main-network MLP units | At 1.27B, the path moves the behavior no more than a same-size random path (Exp. 4 had 171,664 weights) |
 | I4 | **Circuit graft between different models.** Stated as future work, no result | WSP "What Comes Next", FULLTEXT | Direct statement of the plan: copy a circuit from H-Net into a token model | Target gains no ability beyond a shuffled-circuit control; WSP's Gemma run already failed to add ability |
 | I5 | **Copying-head transplant.** `[inference]` from reading induction heads by matrix products | WSP Exp. 3, FULLTEXT | Locate copying heads in one main network and write them into another through a width map | Repeated-string copying score of the edited head stays at or below 0.02 (true copying heads: 0.22 to 0.55) |
-| I6 | **Affine stitch.** Maps between residual streams move SAEs, probes and steering vectors | Chen 2506.06609, ABSTRACT + Fig. 1 (maps are trained) | Fit the map in closed form in the kernel `[inference]`. Whether least squares counts as "no gradient training" is the coordinator's call | R² is no better than a random-subspace null matched on energy, or a moved steering vector has no effect |
-| I7 | **Stitch layers between frozen models.** Small layers feed frozen experts into a frozen seed | BTS 2502.00075, ABSTRACT; StitchLLM, search summary | Reuse the connection points; write the stitch by closed form or by hand | Non-zero stitch scores no better than a zeroed stitch on the expert's domain |
+| I6 | **Affine stitch.** Maps between residual streams move SAEs, probes and steering vectors | Chen 2506.06609, ABSTRACT + Fig. 1 (maps are trained) | Fit the map in closed form in the kernel `[inference]`. Whether least squares counts as "no gradient training" is the coordinator's call | R² is no better than a random-subspace comparison matched on energy, or a moved steering vector has no effect |
+| I7 | **Stitch layers between fixed models.** Small layers feed fixed experts into a fixed seed | BTS 2502.00075, ABSTRACT; StitchLLM, search summary | Reuse the connection points; write the stitch by closed form or by hand | Non-zero stitch scores no better than a zeroed stitch on the expert's domain |
 | I8 | **Closed-form layer merges.** PLeaS, RegMean, RegMean++, NAN | Search summary only | Older merge class, dropped by the coordinator. Recorded only; could be one kernel subroutine | Merged layer scores below both parents |
 | I9 | **Token table as a byte residual.** Add the longest-suffix token embedding to each byte embedding | Bolmo §3.1, FULLTEXT | Build the lookup in the kernel; attaches a token table to a byte model without training | Encoder output at token ends is no closer to the token embedding than with a shuffled lookup |
 | I10 | **Byte table from token table.** `E[b]` is the mean of embeddings of tokens containing byte b | ByteChunk Eq. 4, FULLTEXT | One closed-form write of the 256-row table | BPB no better than random init on the same body (ByteChunk: 3.13 against 4.2) |
@@ -33,7 +33,7 @@ Every way I met of grafting, transplanting or connecting networks, subnetworks, 
 | I20 | **Spare main-network coordinates.** `[inference]` from code | H-Net `pad_dimension`, `[..., :D]` | Replace the constant padding block with per-chunk features, such as a projected token embedding | Main output responds to these coordinates no more than to a random-direction control |
 | I21 | **Zero-gain attach, then gain sweep.** `[inference]` from zero-init residual | H-Net §2.3, code | New path starts as an exact no-op; raise gain by hand across forward passes. Gain 0 is the identity pair | Every gain above 0 is worse than gain 0 on the target measure |
 | I22 | **Boundary-logit offset.** `[inference]` | Bolmo §3.1.1; Haltiuk, FULLTEXT | Add one constant to the 256 boundary classes of the 512-class head to change decode patch rate | Bytes per patch does not move, or the next-byte marginal moves more than under a control offset |
-| I23 | **Score after n frozen layers.** Match representations after 4 layers, not at the embedding | Bolmo §3.2.1, FULLTEXT | Use as the editor's read-only score between edits | n = 4 distance ranks hand edits no better than n = 0 on the target measure |
+| I23 | **Score after n fixed layers.** Match representations after 4 layers, not at the embedding | Bolmo §3.2.1, FULLTEXT | Use as the editor's read-only score between edits | n = 4 distance ranks hand edits no better than n = 0 on the target measure |
 | I24 | **Interleaved byte and word layers.** | Edman, Fraser 2609.00463, ABSTRACT + conclusion | Insert byte-rate layers between token-body layers; authors say adaptation may need a novel approach | CUTE does not rise after insertion |
 | I25 | **Draft and verifier coupling.** Small byte network every byte, large network on chunks | H-Net §2.4, FULLTEXT | Couple a token model and a byte model at runtime, no weight edit `[inference]` | Coupled pair scores below the token model alone at equal compute |
 | I26 | **Ability localized to Q and K.** HAT adapts long context by training only query and key projections | HAT §4.2, FULLTEXT | Limit hand edits for long context to those matrices `[inference]` | Edits to Q and K change long-context score no more than edits elsewhere |
@@ -44,9 +44,9 @@ Every way I met of grafting, transplanting or connecting networks, subnetworks, 
 ## Answer in 5 lines
 
 1. H-Net (arXiv 2507.07955, ICLR 2026) is the right object: of the families I found, it is the only one at 1B+ parameters with boundaries learned end to end and public weights. Bolmo and Bwen score higher, but their boundaries are trained to copy a tokenizer.
-2. Trained H-Net weights are public: six ungated checkpoints in `cartesia-ai/hnet_*`, 2.7 to 7.0 GB, with configs in `goombalab/hnet` (MIT, HEAD `3673fe1`). Surgery on a real trained model is possible.
+2. Trained H-Net weights are public: six ungated checkpoints in `cartesia-ai/hnet_*`, 2.7 to 7.0 GB, with configs in `goombalab/hnet` (MIT, HEAD `3673fe1`). Direct weight edits on a real trained model are possible.
 3. The H-Net behind the October 2026 claims (3.67B parameters, ">10x" against SmolLM3) has no public weights. The public 2025 models score 52.5 and 53.2 on Bolmo's 1B suite, against 58.3 for OLMo 2 1B (Bolmo Table 2).
-4. The supervised hybrid is already done, three times: H-Net Appendix F (frozen Llama 3.2 3B, average 0.617 against 0.647), Bolmo Stage 1 (public checkpoints), and Bao et al. 2602.01007. All three train a new encoder from random init and supervise boundaries to the tokenizer.
+4. The supervised hybrid is already done, three times: H-Net Appendix F (Llama 3.2 3B held fixed, average 0.617 against 0.647), Bolmo Stage 1 (public checkpoints), and Bao et al. 2602.01007. All three train a new encoder from random init and supervise boundaries to the tokenizer.
 5. I found no work that reuses a trained end-to-end H-Net encoder, with its own unsupervised boundaries, in front of a token-trained body. The nearest work with freer boundaries (ByteChunk 2608.27658) reaches only 3.13 bits per byte.
 
 ## What an LLM editor can read, write or attach by hand
@@ -132,7 +132,7 @@ For S stages the main network of one stage is another H-Net. Loss: `L = L_AR + �
 
 ### How the boundary is made differentiable
 
-- The hard `b_t` has no gradient. Gradient reaches the router through three routes:
+- The hard `b_t` has no gradient. Gradient reaches the router through three paths:
   - the moving average in Eq. 5, weighted by P_t;
   - the straight-through factor in Eq. 7 and 9;
   - the ratio loss, through G, the mean of p_t (Eq. 10).
@@ -195,7 +195,7 @@ All from H-Net v2. FineWeb-Edu validation bits per byte (BPB, lower is better), 
 | HG38 perplexity, Transformer main | 2.769 (T9) | 2.705 | Table 5 |
 | HG38 perplexity, Mamba main | 2.757 (M10) | 2.697 | Table 5 |
 | HG38 data efficiency | isotropic | about 3.6× | Fig. 6 |
-| Distilled from frozen Llama 3.2 3B, average, MMLU | 0.647, 0.561 | 0.617, 0.519 at 189B bytes | Table 8 |
+| Distilled from Llama 3.2 3B held fixed, average, MMLU | 0.647, 0.561 | 0.617, 0.519 at 189B bytes | Table 8 |
 
 ### Where the gain comes from, according to the authors
 
@@ -205,7 +205,7 @@ All from H-Net v2. FineWeb-Edu validation bits per byte (BPB, lower is better), 
 - Signal propagation: norm balance, residual projection, LR modulation (§2.3).
 - Nesting two stages (§3.1).
 - Not only sparsity: a FLOP-matched MoE LlamaByte is far worse (Fig. 12).
-- Cartesia, October 2026: frozen boundaries from another H-Net lose to end-to-end boundaries, at BPB 0.8139 against 0.8001, 0.7504 against 0.7488, and 0.7057 against 0.7027 (Post II, Table 2).
+- Cartesia, October 2026: fixed boundaries from another H-Net lose to end-to-end boundaries, at BPB 0.8139 against 0.8001, 0.7504 against 0.7488, and 0.7057 against 0.7027 (Post II, Table 2).
 
 `[inference]` Table 2 does not support the second item at one stage. H-Net (space) XL is 0.726 and 57.1. H-Net (1-stage) XL is 0.728 and 56.2. At L they tie on BPB at 0.755. On English the final-table gain comes from the second stage, not from learned boundaries alone. Chinese is where learned boundaries separate from spaces (Table 4).
 
@@ -276,14 +276,14 @@ Both sides of a graft exist as weights. What has no public checkpoint:
 
 ### Other byte-level weights
 
-| Repo | Params | Boundaries | License, gate |
+| Repo | Params | Boundaries | License, access |
 |---|---|---|---|
 | `Aleph-Alpha/llama-3_1-70b-tfree-hat-sft` | 69,302,847,488 | Fixed UAX#29 word splitter | other, ungated, 138.6 GB |
 | `allenai/Bwen-8B`, `-Stage1` | 8,313,169,056 | Supervised to tokenizer | Apache-2.0, ungated |
 | `allenai/Llama-3-Blama-8B`, `-Stage1` | 8,250,736,800 | Supervised to tokenizer | llama3, ungated |
 | `allenai/Bolmo-7B`, `-Stage1` | 7,633,084,576 (Stage 1) | Supervised to tokenizer | Apache-2.0, ungated |
 | `allenai/Bolmo-1B`, `-Stage1` | 1,468,911,776 (Stage 1) | Supervised to tokenizer | Apache-2.0, ungated |
-| `facebook/blt-1b`, `blt-7b`, `blt` | 10.55B for BLT 7B (Bolmo Table 1) | Entropy from a separate model | other, gated manual |
+| `facebook/blt-1b`, `blt-7b`, `blt` | 10.55B for BLT 7B (Bolmo Table 1) | Entropy from a separate model | other, access by manual approval |
 | `EvaByte/EvaByte`, `-SFT` | 6.49B (Bolmo Table 1) | None, isotropic | not checked |
 
 ## Successors and critiques
@@ -343,18 +343,18 @@ The idea has been done in supervised form. The published term is **byteification
 
 | Work | Byte module | Boundary source | Body | Data | Result | Public |
 |---|---|---|---|---|---|---|
-| **Bolmo, Bwen, Blama** (Nature 658, 2026; arXiv 2512.15586) | mLSTM encoder 1 layer, decoder 4, subword-suffix embedding kept | BCE to tokenizer ends, one byte lookahead, >99% accuracy | Frozen Stage 1, unfrozen Stage 2 | 49.1B tokens total | Bwen 69.8 vs Qwen3 70.3; Blama 59.8 vs 60.7; Bolmo 62.5 vs 62.3 | Yes, Stage 1 and final |
-| **H-Net Appendix F** (2507.07955) | 4 Mamba-2 at 1536, MLP adapters of hidden 8192 to 3072 | BCE to token starts, accuracy above 99.5% | Frozen Llama 3.2 3B | 189B bytes | Average 0.617 vs 0.647 | No weights |
-| **Bao et al.** (2602.01007) | H-Net, 4 Mamba2 + FFN at 1536 | BCE to token ends, one byte lookahead, in a later step | Frozen for Step 1 and 3, trained Step 2 | 30B + 95B bytes | Average drop 1.26 Stage 1, 2.91 Stage 2 (Llama 3.2 3B); 1.71, 2.19 (Qwen 3 4B) | Code MIT; checkpoints not found |
-| **HAT** (2603.15953) | Transformer encoder, decoder | Fixed word splitter | Frozen 2,000 steps, then low LR | 134B + 20B words (8B) | §7.3.4 | Yes, 8B and 70B |
-| **ByteChunk** (2608.27658, EMNLP 2026 per its repo) | H-Net with 1 Mamba layer, byte embeddings averaged from subword embeddings | Ratio loss + cosine alignment to subword targets + POS supervision | Frozen except first and last layers | 1.02B bytes | POS +10.4 points, Qwen3-1.7B; BPB 3.13 | Code MIT |
+| **Bolmo, Bwen, Blama** (Nature 658, 2026; arXiv 2512.15586) | mLSTM encoder 1 layer, decoder 4, subword-suffix embedding kept | BCE to tokenizer ends, one byte lookahead, >99% accuracy | Fixed in Stage 1, trained in Stage 2 | 49.1B tokens total | Bwen 69.8 vs Qwen3 70.3; Blama 59.8 vs 60.7; Bolmo 62.5 vs 62.3 | Yes, Stage 1 and final |
+| **H-Net Appendix F** (2507.07955) | 4 Mamba-2 at 1536, MLP adapters of hidden 8192 to 3072 | BCE to token starts, accuracy above 99.5% | Llama 3.2 3B held fixed | 189B bytes | Average 0.617 vs 0.647 | No weights |
+| **Bao et al.** (2602.01007) | H-Net, 4 Mamba2 + FFN at 1536 | BCE to token ends, one byte lookahead, in a later step | Fixed for Steps 1 and 3, trained in Step 2 | 30B + 95B bytes | Average drop 1.26 Stage 1, 2.91 Stage 2 (Llama 3.2 3B); 1.71, 2.19 (Qwen 3 4B) | Code MIT; checkpoints not found |
+| **HAT** (2603.15953) | Transformer encoder, decoder | Fixed word splitter | Fixed for 2,000 steps, then low LR | 134B + 20B words (8B) | §7.3.4 | Yes, 8B and 70B |
+| **ByteChunk** (2608.27658, EMNLP 2026 per its repo) | H-Net with 1 Mamba layer, byte embeddings averaged from subword embeddings | Ratio loss + cosine alignment to subword targets + POS supervision | Fixed except first and last layers | 1.02B bytes | POS +10.4 points, Qwen3-1.7B; BPB 3.13 | Code MIT |
 | **BLT from Llama 3.1** (2412.09871 §6.2) | BLT local models | Entropy | Trained at 1/10 LR | 220B tokens | MMLU 63.7 vs 66.3; ARC-E 66.6 vs 83.4 | Not found |
 | **ALM** (2503.20083) | Subword to byte transfer | n/a | Trained | not read | Bao quotes MMLU 55.9 vs 62.4 | `tokenkit` code |
 | **CharacterBERT** (2010.10392) | Character CNN per token | Whitespace, word-level | Trained from scratch per search summary | not read | not read | HF |
 
 ### Closest prior hybrid
 
-- For a frozen token body with a public artifact: **Bolmo Stage 1**. `allenai/Bolmo-7B-Stage1`, `Bwen-8B-Stage1`, `Llama-3-Blama-8B-Stage1` hold unchanged global weights with a trained byte encoder, decoder and boundary predictor.
+- For a token body held fixed, with a public artifact: **Bolmo Stage 1**. `allenai/Bolmo-7B-Stage1`, `Bwen-8B-Stage1`, `Llama-3-Blama-8B-Stage1` hold unchanged global weights with a trained byte encoder, decoder and boundary predictor.
 - For an H-Net encoder in particular: **H-Net Appendix F**, and Bao et al., which publishes code.
 - For dynamic boundaries not supervised to the tokenizer: **ByteChunk**.
 
@@ -364,8 +364,8 @@ The idea has three parts `[inference]`: (a) take a model that was trained end to
 
 - Bolmo, Appendix F, Bao, HAT, BLT: none has (a) or (b). The encoder starts from random init and is fit to the target body. Boundaries are either copied from the tokenizer or fixed.
 - ByteChunk: boundaries are freer, but the encoder is new, small, and trained with the body present. Results are probes on chunk vectors. It does not claim next-token ability is preserved, and its BPB of 3.13 suggests it is not, though it is on Hindi `[inference]`.
-- Bolmo §5.2 is the nearest thing to surgery without training. It adds `(θ_post − θ_base)` to Bolmo's global layers. IFEval 31.1 goes to 67.4 against 66.9 for the source. The encoder stays. App. D: this needs "embedding resettability", which held for a substantial fraction of the models tested, with a weak trend toward larger models and close to fully for RL post-training.
-- Cartesia Post II holds a frozen-boundary test, but on the same architecture, not a token body.
+- Bolmo §5.2 is the nearest thing to a direct weight edit without training. It adds `(θ_post − θ_base)` to Bolmo's global layers. IFEval 31.1 goes to 67.4 against 66.9 for the source. The encoder stays. App. D: this needs "embedding resettability", which held for a substantial fraction of the models tested, with a weak trend toward larger models and close to fully for RL post-training.
+- Cartesia Post II holds a fixed-boundary test, but on the same architecture, not a token body.
 - WSP lists grafting a circuit between different models as a future possibility, with no result.
 
 ### Not found
@@ -373,7 +373,7 @@ The idea has three parts `[inference]`: (a) take a model that was trained end to
 Searches 5, 6, 13, 18 and 22 target these directly. Not found does not mean absent.
 
 - Reuse of a pretrained H-Net encoder's weights in another model.
-- A frozen token body fed unsupervised H-Net boundaries, with next-token ability measured.
+- A token body held fixed and fed unsupervised H-Net boundaries, with next-token ability measured.
 - A stitch between a byte-model main network and a token model at matched positions. Chen et al. 2506.06609 use affine maps between residual streams of token models. Bolmo cites stitching work as the reason for its `M:n` loss.
 - Any H-Net chunk-to-BPE boundary agreement number for an unsupervised model. Haltiuk defines the metric `1 − F1` and reports Bolmo only in words. ByteChunk Table 1 gives chunk-to-word figures for its adapted model.
 
@@ -385,7 +385,7 @@ All `[reported]`.
 - Transformer encoder instead of Mamba2: MMLU 70.2 falls to 31.3 (Bao Table 5).
 - Router separate from the encoder: LAMBADA 69.5 falls to 39.1 (Bao Table 10).
 - Train all three objectives jointly: average 60.3 falls to 53.0 (Bao Table 9).
-- Random byte embeddings under a frozen body: BPB plateaus at 4.2, boundary ratio stays at 0.43 to 0.49 against target 0.056 (ByteChunk §6).
+- Random byte embeddings under a body held fixed: BPB plateaus at 4.2, boundary ratio stays at 0.43 to 0.49 against target 0.056 (ByteChunk §6).
 - No alignment loss: chunks span 8 to 17 words, 1:1 rate near zero (ByteChunk Table 4).
 - Causal boundary predictors must choose between matching token boundaries and matching token content (Bolmo §6.1, Fig. 5). Start-of-token supervision creates a one-byte offset.
 - Low-dimensional encoder with padding: input rank capped at local dimension, and embeddings have high-rank structure (Bolmo Appendix E).

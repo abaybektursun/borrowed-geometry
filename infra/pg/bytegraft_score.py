@@ -1,6 +1,6 @@
 """BYTEGRAFT scorers (studies/bytegraft/SPEC.md §3.3, §6).
 
-`decode` is the scorer on dev, check and sealed: free-running and causal, batch 1, F32. It follows the contract of Bolmo's custom
+`decode` is the scorer on dev, check and the held-out set: free-running and causal, batch 1, F32. It follows the contract of Bolmo's custom
 `generate` (`modeling_bolmo.py:1254-1473`), read as text:
 
 - The stopping criteria get the list of folded ids, not `generated`. That list starts as [second-last prompt id]; the first forward
@@ -437,10 +437,10 @@ def decode_tf(model, tok, item: dict, bit_at: str = "next", passes: int = 3) -> 
     positions up to C-2 take the predictor's mask; the last prompt byte, which `generate` rolls back and forces, takes the class
     that row C-2 prefers of that byte's two classes; answer position C+j takes the boundary bit of row C-1+j's argmax class. So
     row t's class carries z_{t+1}, as in `head_parse` (step j+1 is row C-1+j and puts its bit at C+j) and in `joint`. Iterated to
-    a fixed point in at most `passes` forwards; the banked boundaries are the parse of the forward that gave the logits. Correct
+    a fixed point in at most `passes` forwards; the saved boundaries are the parse of the forward that gave the logits. Correct
     when the argmax over all 520 classes, folded, equals gold at every answer position, as `generate` picks a byte; a stop class
-    winning first reads as a stop there, as under `decode`. After a first error the banked bytes are teacher-forced argmaxes, not
-    what `decode` would write next. Banks `tf_passes`, `tf_stable` and `tf_bit_at`.
+    winning first reads as a stop there, as under `decode`. After a first error the saved bytes are teacher-forced argmaxes, not
+    what `decode` would write next. Saves `tf_passes`, `tf_stable` and `tf_bit_at`.
 
     Corrected 2026-11-08 after `results/bytegraft/look2/1/twin` scored 0 on every item. The old rule set z_{C-1} False and never
     rewrote it, where `decode` had a boundary there on all 1,200 items; the first answer rows then read the body output of the

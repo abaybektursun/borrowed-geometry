@@ -4,7 +4,7 @@ Checked line by line against primary sources. Design was not judged. Nothing was
 
 ## Counts
 
-| verdict | items |
+| outcome | items |
 |---|---|
 | OK | 153 |
 | WRONG | 19 |
@@ -36,18 +36,18 @@ Ranked by what each does to the program. Ranks 1 to 4 stop a job or corrupt ever
 
 | rank | row | § | what is wrong | what happens if left | correct value |
 |---|---|---|---|---|---|
-| 1 | 2.11 | 3.4 | "the pool holds about 19 rounds" divides 26,698 by 1,400. It ignores two things the same section requires: `dev` and `sealed` draw from the pool, and every set follows the test length histogram | Stops the item build in season 1. Length 4 has 915 words and carries 24.9% of the renormalized histogram. `dev` (700 words) plus one `sealed` (3,500) need 1,045 length-4 words, more than exist. The builder fails, or the histogram changes with no notice | Usable pool, lengths 4 to 14: 26,035. By length: 4:915, 5:2,193, 6:3,060, 7:3,786, 8:3,982, 9:3,743, 10:2,966, 11:2,330, 12:1,503, 13:972, 14:585. At the renormalized histogram the pool yields 3,676 words, which is 2.6 `check` draws and nothing else. One season needs 11,200 words (5 `check` + `dev` + `sealed`). Raw count, ignoring the histogram: 26,035 / 11,200 = 2.3 seasons. The stated 273,801 extension, or a flatter histogram, or sharing words across tasks, must be decided before the freeze |
-| 2 | 1.16 | 7, 12 | G-GRAD reads "non-zero gradients" in `eval()`. On a GPU that read cannot show the gradient is whole | Misleads every fit with no error. In `eval()` the wrapper runs chunks of 64, 32, 16, then sends the last S mod 16 positions to `native_sequence__triton`. That step writes into `torch.empty_like(vecV)` with no autograd function, so those positions have no gradient through the mLSTM. Only the output gate and `out_proj` paths remain. On CUTE items those are the answer bytes. The gate passes anyway | Read from code, not run. Fix S to a multiple of 16 in `eval()`, or use `train()`, where `fw.py:43-44` asserts S % 64 == 0 on any other length. Add a registered failing input for the cut path: compare a finite difference at an answer byte against the autograd value |
+| 1 | 2.11 | 3.4 | "the pool holds about 19 rounds" divides 26,698 by 1,400. It ignores two things the same section requires: `dev` and `sealed` draw from the pool, and every set follows the test length histogram | Stops the item build in the first set of rounds. Length 4 has 915 words and carries 24.9% of the renormalized histogram. `dev` (700 words) plus one `sealed` (3,500) need 1,045 length-4 words, more than exist. The builder fails, or the histogram changes with no notice | Usable pool, lengths 4 to 14: 26,035. By length: 4:915, 5:2,193, 6:3,060, 7:3,786, 8:3,982, 9:3,743, 10:2,966, 11:2,330, 12:1,503, 13:972, 14:585. At the renormalized histogram the pool yields 3,676 words, which is 2.6 `check` draws and nothing else. One set of rounds needs 11,200 words (5 `check` + `dev` + `sealed`). Raw count, ignoring the histogram: 26,035 / 11,200 = 2.3 sets of rounds. The stated 273,801 extension, or a flatter histogram, or sharing words across tasks, must be decided before pre-registration |
+| 2 | 1.16 | 7, 12 | G-GRAD reads "non-zero gradients" in `eval()`. On a GPU that read cannot show the gradient is whole | Misleads every fit with no error. In `eval()` the wrapper runs chunks of 64, 32, 16, then sends the last S mod 16 positions to `native_sequence__triton`. That step writes into `torch.empty_like(vecV)` with no autograd function, so those positions have no gradient through the mLSTM. Only the mLSTM output-gate and `out_proj` paths remain. On CUTE items those are the answer bytes. The check passes anyway | Read from code, not run. Fix S to a multiple of 16 in `eval()`, or use `train()`, where `fw.py:43-44` asserts S % 64 == 0 on any other length. Add a registered failing input for the cut path: compare a finite difference at an answer byte against the autograd value |
 | 3 | 6.16 | 13.1 | The job form passes `--no-weights`, while §13.1 seeds S, F, O to S3 | With `--no-weights`, `run_job.sh` restores nothing and sets `HF_HUB_OFFLINE=1` (`:230`), so a load fails. With `hf_online_setup()` each job pulls about 17.7 GB from the hub, and the seed goes unused | `--weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer`. Drop `--no-weights`. The sync excludes `blobs/`. Then regenerate `matrix_repo_facts.json`, as `.claude/skills/aws-pg/SKILL.md:70` says |
 | 4 | 1.7 | 3.3, 7 | `decode` runs "for exactly L bytes", and G-DECODE requires "exactly L bytes" | A custom stop gives at most L, not exactly L. `generate` stops on EOS with a hard-coded id (`:1279`, `:1459`), so kwargs cannot turn it off. G-DECODE then fails on a correct scorer. Worse, if argmax lands on class 3 or 263, the next loop trips the assert at `:1349`, and a patched model kills the job | State "at most L bytes; fewer is incorrect", and mask classes 3 and 263 with a logits processor, or write `decode`'s own loop. Generated bytes = stop list length − 2 (`:1338`, the rolled-back byte and the forced byte) |
 | 5 | 8.14 | 8, 9.3 | Round 3 is 16 GPU-h | Budget is short by at least 4 GPU-h before any measure share | 5 runs × 7,200 s = 10 GPU-h. "Non-LLM continuation gets total GPU-s equal to the LLM runs' total" adds 10. Sum 20, plus fresh `check`, parents and long shots |
-| 6 | 8.15 | 16 | "$135 of GPU" prices GPU-h at the instance rate. An LLM run holds the instance by wall clock, and §9.3 meters only GPU-holding cells | Season cost is understated | Add idle hours. `RESEARCH_harness.md` D estimates about 1.8 h per run: 12.6 instance-h, $28, about $163. At the 8 h wall limit: 56 instance-h against 14 counted, +$94. The $470 ceiling still holds |
+| 6 | 8.15 | 16 | "$135 of GPU" prices GPU-h at the instance rate. An LLM run holds the instance by wall clock, and §9.3 charges only GPU-holding cells | The cost of the set of rounds is understated | Add idle hours. `RESEARCH_harness.md` D estimates about 1.8 h per run: 12.6 instance-h, $28, about $163. At the 8 h wall limit: 56 instance-h against 14 counted, +$94. The $470 ceiling still holds |
 | 7 | 3.11 | 3.6 | `_rand` strata are "strings no word list holds" | Misleads the `SKILL` stamp. Part of the stratum is rote for F | Of 6,948 distinct published strings: 581 are in `unigram_freq.csv`, 29 in dwyl, 396 in Bolmo's training words, 756 in Bolmo's training `_rand` strings. All 581 have length 3 or 4. At length ≥ 5: 4,668 strings, 0 in the unigram list, 15 in training `_rand` |
 | 8 | 3.9 | 3.6, 10 | EXECUTE English shows generalizing "past CUTE's format" | Misleads the `SKILL` stamp. It tests neither a new format nor fresh words | `_process_doc` applies the same transform to both (`cute.py:59-100`). Differences: few-shot words and a leading space on Yes/No answers. Of 1,000 `eng` `spell_inverse` words, 283 are CUTE test words and 626 are Bolmo training words. Label it a second few-shot set |
-| 9 | 8.11 | 10 | Sealed paired SE "about 0.49 at correlation 0.55 and about 0.33 at 0.8" | Understates the interval on `D`. The value carries over from v1's 7B CUTE level, p near 0.8. It also disagrees with §5.4's η on the same items | At p 0.26 to 0.57: 0.54 to 0.61 at ρ 0.55, and 0.36 to 0.40 at ρ 0.8. At p 0.4: 0.60 and 0.40. §5.4's 0.95 on 2,400 items scales to 0.60. Word clustering raises both |
-| 10 | 8.10 | 10 | `METHOD` compares "all LLM runs" in the season, "U ≤ 1 at n = 4" | The threshold does not fit the runs. Season 1 has 7 LLM runs, and the non-LLM count is not stated | p = 0.029 holds only at 4 against 4. U ≤ 1 at 7 against 7 gives 0.0006, at 7 against 4 gives 0.0061. State both group sizes, then the critical U |
+| 9 | 8.11 | 10 | Held-out paired SE "about 0.49 at correlation 0.55 and about 0.33 at 0.8" | Understates the interval on `D`. The value carries over from v1's 7B CUTE level, p near 0.8. It also disagrees with §5.4's η on the same items | At p 0.26 to 0.57: 0.54 to 0.61 at ρ 0.55, and 0.36 to 0.40 at ρ 0.8. At p 0.4: 0.60 and 0.40. §5.4's 0.95 on 2,400 items scales to 0.60. Word clustering raises both |
+| 10 | 8.10 | 10 | `METHOD` compares "all LLM runs" in the set of rounds, "U ≤ 1 at n = 4" | The threshold does not fit the runs. The first set of rounds has 7 LLM runs, and the non-LLM count is not stated | p = 0.029 holds only at 4 against 4. U ≤ 1 at 7 against 7 gives 0.0006, at 7 against 4 gives 0.0061. State both group sizes, then the critical U |
 | 11 | 6.12 | 13.1 | "writes the same usage rows, so the rule in `ANTHROPIC_KEYS.md` holds" | The rule says spend goes through `neurons_llm.py` only, so rows land in `responses/<batch>.usage.jsonl`. §6 writes `usage.jsonl`. `analyze.py:83` reads only the first path. `analyze.py:87` raises on any model outside `PRICES`, which holds Sonnet and Haiku only. Its one `cache_write` rate cannot price 1h writes | Write `explain/responses/<run>.usage.jsonl`, add `claude-opus-5-5` to `PRICES` with the $8 1h rate, and add a spend-log row per run (rule 3). Or amend the rule, which is the user's call |
-| 12 | 6.24 | 9.1 | "J3a decides" | No J3a exists in v2. §7 defines J0a and J0b only. The bwrap or iptables choice has no gate, no failing input and no place in the order | Add a round-0 or round-3 pilot gate with a named failing input |
+| 12 | 6.24 | 9.1 | "J3a decides" | No J3a exists in v2. §7 defines J0a and J0b only. The bwrap or iptables choice has no check, no failing input and no place in the order | Add a round-0 or round-3 pilot check with a named failing input |
 | 13 | 3.5 | 3.6 | Retained battery "on 300 items each" | The keys do not define this. `arc:rc::olmes:full` is 2 tasks and `mmlu:rc::olmes` is 57 tasks, with a macro mean. A limit applies per task. The W1 `retained` condition reads this set | State the draw: seed, and how 300 items split across ARC-Easy, ARC-Challenge and 57 subjects |
 | 14 | 1.15 | 3.3 | "oracle-boundary reads use `fold` or `joint`" | §3.3 defines `fold` as the OLMES path. `eleuther_huggingface_bolmo.py` has 0 hits for `boundary_mask`, so that path cannot take a mask | `joint`, or our own folded read on `forward(boundary_mask=...)`, under a separate name |
 | 15 | 8.16 | 11.3 | `hnetroom` "about 1 GPU-h" | Small budget miss | `RESEARCH_methods.md:55` rates: S at 7B 5 × 0.2 = 1.0, S at 1B 0.2, H-Net XL at least 0.2, controls 0.08. About 1.5 GPU-h at H100 rate. H-Net's own rate is unmeasured |
@@ -90,9 +90,9 @@ Ranked by what each does to the program. Ranks 1 to 4 stop a job or corrupt ever
 - **`METHOD` and `retained` room.** At 300 items and p 0.6, the 95% half-width of a paired difference is 5.3 points at ρ 0.55. W1's `retained` rule of 3 points on the lower bound needs ρ of at least 0.85 with zero true change. This is arithmetic only.
 - **Still unpinned in §3.1.** `benjamin/execute` `8b1170dd`, `goombalab/hnet` code, H-Net `.pt` repos `c56e23e0`, `01db28db`, `3787f873`, `allenai/Bolmo-7B-Stage1` `36da4529`, `roneneldan/TinyStories`, `allenai/bolmo-core` `2d8178b`, and the guard datasets.
 - **Not in §13.1's seed.** `Bolmo-7B-Stage1` and the H-Net `.pt` files, for `hnetroom`. `mamba_ssm` is not in the package set either, and H-Net's README asks for it built from source.
-- **Reaper timing.** `timeout` counts from the Python start (`run_job.sh:275`). The reaper counts from launch, at budget + 600 s (`pg.py:_DEADLINE_GRACE_S`). A weight sync over 10 minutes lets the reaper fire first, with no EXIT trap.
+- **Scheduled-stop timing.** `timeout` counts from the Python start (`run_job.sh:275`). The scheduled stop counts from launch, at budget + 600 s (`pg.py:_DEADLINE_GRACE_S`). A weight sync over 10 minutes lets the scheduled stop fire first, with no EXIT trap.
 - **`thinking when returned` (§6).** On Opus 5.5 the default display is `omitted`, so thinking text comes back empty unless the loop sets `display: "summarized"`. The raw reasoning is never returned.
-- **The mix charges z in full.** See row 9.6. At w near 1 the code still pays B's boundary bits, and H gets no use of them. The read is conservative against H-Net, which matters for the "adds no more" route.
+- **The mix charges z in full.** See row 9.6. At w near 1 the code still pays B's boundary bits, and H gets no use of them. The read is conservative against H-Net, which matters for the "adds no more" outcome row.
 
 ---
 
@@ -100,7 +100,7 @@ Ranked by what each does to the program. Ranks 1 to 4 stop a job or corrupt ever
 
 ### 1. Patch and scorer
 
-| # | § | spec's claim | source and location | verdict | correct value or note |
+| # | § | spec's claim | source and location | outcome | correct value or note |
 |---|---|---|---|---|---|
 | 1.1 | 3.3 | `decode` compares L bytes of gold, against CUTE continuations | OLMES `b501f11` `cute.py:68-79`, `:108-126`, LIVE | OK | Continuation is `answer_prefix + doc["answer"]`. "Gold" must mean `answers_text[0]`. The spec does not say so |
 | 1.2 | 3.3 | gold has no closing quote | `cute.py:76-79`, LIVE | OK | Comment states it is skipped for tokenization bias |
@@ -123,7 +123,7 @@ Ranked by what each does to the program. Ranks 1 to 4 stop a job or corrupt ever
 
 ### 2. Sets and pools
 
-| # | § | spec's claim | source and location | verdict | correct value or note |
+| # | § | spec's claim | source and location | outcome | correct value or note |
 |---|---|---|---|---|---|
 | 2.1 | 3.3 | 12 tasks | `leukas/cute` `34e3d23`, 14 splits, LIVE | OK | |
 | 2.2 | 3.3 | 7 character, 5 word | `gen_char_tasks.py`, `gen_word_tasks.py` at `4238eaa`, LIVE | OK | CUTE's `main.py` groups `spell` under OTHER. The count is the same |
@@ -144,7 +144,7 @@ Ranked by what each does to the program. Ranks 1 to 4 stop a job or corrupt ever
 
 ### 3. Guards
 
-| # | § | spec's claim | source and location | verdict | correct value or note |
+| # | § | spec's claim | source and location | outcome | correct value or note |
 |---|---|---|---|---|---|
 | 3.1 | 3.6 | ARC key in `bolmo1b` | `task_suites.py:982`, `:128-130`; `tasks.py:70`, `:141`, LIVE | OK | `arc:rc::olmes:full` = `arc_easy:rc::olmes:full` (`acc_per_char`) + `arc_challenge:rc::olmes:full` (`acc_uncond`). Test 2,376 and 1,172 |
 | 3.2 | 3.6 | MMLU key | `task_suites.py:983`, `:410-413`; `tasks.py` `mmlu_{sub}:rc::olmes`, LIVE | OK | 57 subjects, `acc_per_char`, macro, test |
@@ -153,7 +153,7 @@ Ranked by what each does to the program. Ranks 1 to 4 stop a job or corrupt ever
 | 3.5 | 3.6 | 300 items each | same | WRONG | Rank 13 |
 | 3.6 | 3.6 | keys follow the 1B suite | v1 "1B guard keys differ" | OK | v2 adopted RC keys |
 | 3.7 | 3.6 | EXECUTE dataset | `tasks.py:497-503`; HF API `benjamin/execute`, LIVE | OK | Sha `8b1170dd`, not pinned in §3.1 |
-| 3.8 | 3.6 | EXECUTE English split and key | parquet `eng`, LIVE; `base_task.py:352-355`, `cute.py:51` | OK | Split `eng`, 12 tasks × 1,000. Key `execute` sets `split: test`, which only routes to `test_docs`, and that reads all 14 language splits, 172,371 rows. No English key exists, so a filter is needed |
+| 3.8 | 3.6 | EXECUTE English split and key | parquet `eng`, LIVE; `base_task.py:352-355`, `cute.py:51` | OK | Split `eng`, 12 tasks × 1,000. Key `execute` sets `split: test`, which only leads to `test_docs`, and that reads all 14 language splits, 172,371 rows. No English key exists, so a filter is needed |
 | 3.9 | 3.6 | EXECUTE goes past CUTE's format | `cute.py:59-100`; `eng` parquet, recount, COMPUTED | WRONG | Rank 8 |
 | 3.10 | 3.6 | `_rand` strata exist and can be scored | `Leukas/CUTE` `4238eaa` `data/*_rand.tsv`, LIVE | OK | 7 character tasks, 1,000 rows. Not in `leukas/cute`, so not on the OLMES path and with no published score. Scorable by our `decode` once prompts are built. No word-task strata |
 | 3.11 | 3.6 | strings no word list holds | `rand_check.py`, COMPUTED | WRONG | Rank 7 |
@@ -161,7 +161,7 @@ Ranked by what each does to the program. Ranks 1 to 4 stop a job or corrupt ever
 
 ### 4. Numbers and citations
 
-| # | § | spec's claim | source and location | verdict | correct value or note |
+| # | § | spec's claim | source and location | outcome | correct value or note |
 |---|---|---|---|---|---|
 | 4.1 | 2.2 | ReasonMaxxer is 2605.06241 | arXiv API, LIVE | OK | "Rethinking RL for LLM Reasoning", Akgül et al. |
 | 4.2 | 2.2 | 688K, 0.04%, 0.233, 0.482, 0.492 on Qwen2.5-1.5B | Table 4, TEXT, lines 751-760 | OK | KL-LoRA, W_O only, rank 8. Metric pass@1 on MATH-500. Donor GRPO. Table 3 gives this model's base as 0.298 on MATH-500, so the two tables differ |
@@ -189,7 +189,7 @@ Ranked by what each does to the program. Ranks 1 to 4 stop a job or corrupt ever
 
 ### 5. Sizes
 
-| # | § | spec's claim | source and location | verdict | correct value or note |
+| # | § | spec's claim | source and location | outcome | correct value or note |
 |---|---|---|---|---|---|
 | 5.1 | 3.1 | 131,072 neurons | v1 S4 | OK | |
 | 5.2 | 3.1 | 176 body tensors | index at pin, LIVE | OK | 263 total |
@@ -209,7 +209,7 @@ Ranked by what each does to the program. Ranks 1 to 4 stop a job or corrupt ever
 
 ### 6. Infra
 
-| # | § | spec's claim | source and location | verdict | correct value or note |
+| # | § | spec's claim | source and location | outcome | correct value or note |
 |---|---|---|---|---|---|
 | 6.1 | 13.1 | `.pgvenv` link | `infra/aws_pg/pg:5`; target exists, LIVE | OK | Worktree has none yet |
 | 6.2 | 13.1 | `./infra/aws_pg/pg run` | repo | OK | |
@@ -248,7 +248,7 @@ Ranked by what each does to the program. Ranks 1 to 4 stop a job or corrupt ever
 
 ### 7. External
 
-| # | § | spec's claim | source and location | verdict | correct value or note |
+| # | § | spec's claim | source and location | outcome | correct value or note |
 |---|---|---|---|---|---|
 | 7.1 | 11.3 | `hnet_2stage_XL`, `_chinese`, `_code` exist | HF API, LIVE | OK | `c56e23e0`, `01db28db`, `3787f873`, ungated |
 | 7.2 | 11.3 | pickles, no license field | HF API, card empty, tags `region:us`; `generate.py:45`, LIVE | OK | `torch.load(..., weights_only=False)`. Code repo is MIT, weights have no license |
@@ -274,7 +274,7 @@ Ranked by what each does to the program. Ranks 1 to 4 stop a job or corrupt ever
 
 ### 8. Arithmetic
 
-| # | § | spec's claim | source and location | verdict | correct value or note |
+| # | § | spec's claim | source and location | outcome | correct value or note |
 |---|---|---|---|---|---|
 | 8.1 | 8 | round sum 58 | COMPUTED | OK | 9 + 7 + 16 + 12 + 14 |
 | 8.2 | 16 | 59 with `hnetroom` | COMPUTED | OK | 58 + 1 |
@@ -293,14 +293,14 @@ Ranked by what each does to the program. Ranks 1 to 4 stop a job or corrupt ever
 | 8.15 | 16 | GPU dollars cover LLM runs | §9.3; `RESEARCH_harness.md:595` | WRONG | Rank 6 |
 | 8.16 | 11.3 | `hnetroom` about 1 GPU-h | `RESEARCH_methods.md:55`; COMPUTED | WRONG | Rank 15 |
 | 8.17 | 10 | 16 subsets | 2⁴, §4.2 tool classes | OK | |
-| 8.18 | 10 | 99% across 5 seasons | 0.05 / 5 | OK | |
+| 8.18 | 10 | 99% across 5 sets of rounds | 0.05 / 5 | OK | |
 | 8.19 | 1.1 | gap about 31 | 57.2 − 26.2 | OK | Numbers per v1 N6. See 10.10 |
 
 ### 9. Mixture formula, §11.3
 
 **Answer.** The formula is a valid code for the pair (x, z), read per step and conditioned on the past. It is not a code for x alone. Its terms can be computed from a teacher-forced forward.
 
-| # | § | spec's claim | source and location | verdict | correct value or note |
+| # | § | spec's claim | source and location | outcome | correct value or note |
 |---|---|---|---|---|---|
 | 9.1 | 11.3 | the mix normalizes | COMPUTED | OK | Per step, with past (x≤t, z≤t): Σ_x Σ_z P_B(z given x)·[...] = Σ_x [...] = 1 |
 | 9.2 | 11.3 | the mix is a valid code | `modeling_bolmo.py:385-400`, `:850-880`; RESEARCH_bolmo Q5, CODE | OK | `logits[t]` is the joint over (x_{t+1}, z_{t+1}) given x≤t, z≤t. In a forward, z_t depends on x_{t+1}. That does no harm here: z_t was coded at step t−1, so a decoder holds it before it needs `logits[t]`. The formula must be read this way, and the spec omits the conditioning |
@@ -311,7 +311,7 @@ Ranked by what each does to the program. Ranks 1 to 4 stop a job or corrupt ever
 
 ### 10. Remaining lines
 
-| # | § | spec's claim | source and location | verdict | correct value or note |
+| # | § | spec's claim | source and location | outcome | correct value or note |
 |---|---|---|---|---|---|
 | 10.1 | 1 | parent files exist | `ls`, repo | OK | |
 | 10.2 | 1 | 161 ideas | `IDEAS.md`, COMPUTED | OK | 150 table rows + I0 to I10 |

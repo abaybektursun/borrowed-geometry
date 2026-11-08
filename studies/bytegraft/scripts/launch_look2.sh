@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# The look, part 2 (SPEC v2.5 §8 L4 to L8, G-TWIN, R1's defect), on one L40S, retrying while the shared G quota is full.
+# The preliminary measurements, part 2 (SPEC v2.5 §8 L4 to L8, the agreement check G-TWIN, R1's defect), on one L40S, retrying while the shared G quota is full.
 #
 #   BG_LOG=<log file> bash studies/bytegraft/scripts/launch_look2.sh <attempt> twin
 #   BG_LOG=<log file> bash studies/bytegraft/scripts/launch_look2.sh <attempt> fits [decode|tf] [same|next]
 #
-# Results land at results/bytegraft/look2/<attempt>/<part>/out/. The fits part takes the scorer G-TWIN chose. No budget: the
-# instance lives on the lease.
+# Results land at results/bytegraft/look2/<attempt>/<part>/out/. The fits part takes the scorer the agreement check chose. No budget:
+# the instance lives on the renewal.
 set -u
 : "${BG_LOG:?set BG_LOG to a log file path}"
 cd "$(git rev-parse --show-toplevel)"

@@ -1,5 +1,5 @@
-"""BYTEGRAFT season build (SPEC.md §3.4, §3.6, §5.5, §9.2). Runs on an instance with profile `pg-bytegraft-seal-profile`, the one place
-that holds the season seed and writes the sealed bucket.
+"""BYTEGRAFT item-set build for one set of rounds (SPEC.md §3.4, §3.6, §5.5, §9.2). Runs on an instance with profile
+`pg-bytegraft-seal-profile`, the one place that holds the item-set seed and writes the held-out bucket.
 
     ./infra/aws_pg/pg run infra.aws_pg.jobs.bytegraft_season --type r7i.xlarge --budget-min 120 --profile pg-bytegraft-seal-profile \
         --s3-prefix results/bytegraft/season_build/1/1 --json --detach \
@@ -7,9 +7,9 @@ that holds the season seed and writes the sealed bucket.
                  --bank-target s3://pg-lineage-769063704696/results/bytegraft/bank/season_1/ \
                  --sealed-target s3://pg-bytegraft-sealed-769063704696/season_1/ --dataset-pins <json> --stories-revision <sha> --d-o-file <path>"
 
-Writes `dev`, `probe`, `guard_proxy`, D_c, D_o and the word lists to the bank target, hashed in `manifest.json`, each round's `check` and
-the held-out guards to `scorer/` under it, and `sealed` to the sealed target. Season seed: SSM `/pg-lineage/bytegraft/season-seed`, read in
-this process. An editor instance gets a prepared `check` file through `--check-s3` and no seed, so it has no way to derive sealed words.
+Writes `dev`, `probe`, `guard_proxy`, D_c, D_o and the word lists to the item-set folder target, hashed in `manifest.json`, each round's `check` and
+the held-out guards to `scorer/` under it, and `sealed` to the held-out target. Item-set seed: SSM `/pg-lineage/bytegraft/season-seed`, read in
+this process. An editor instance gets a prepared `check` file through `--check-s3` and no seed, so it has no way to derive held-out words.
 
 `--out` is synced to S3 and holds counts and hashes only: no word, sentence or seed reaches it, or stdout. The dry run scans both.
 Fail loud: no try/except that hides an error, no fallback.
@@ -29,7 +29,7 @@ from infra.pg import bytegraft_items as I
 from infra.pg import bytegraft_score as Z
 
 SEED_PARAM = "/pg-lineage/bytegraft/season-seed"
-STORIES = 40_000            # stories read from TinyStories `train`; 4 seasons use 6,400 sentences (NOTES_core item 9)
+STORIES = 40_000            # stories read from TinyStories `train`; 4 sets of rounds use 6,400 sentences (NOTES_core item 9)
 D_O_WINDOW = 512            # bytes per D_o row, so one long page cannot fill a batch. 8 rows of 2,048 would not fit beside the teachers on an L40S
 D_O_ROWS = 20_000
 BOLMO_MIX = "allenai/bolmo_mix"
@@ -47,7 +47,7 @@ def read_seed(a) -> str:
         return pathlib.Path(a.seed_file).read_text().strip()
     seed = subprocess.run(["aws", "ssm", "get-parameter", "--name", a.seed_param, "--with-decryption", "--query", "Parameter.Value", "--output", "text",
                            "--region", J.REGION], check=True, capture_output=True, text=True).stdout.strip()
-    assert seed, "empty season seed"
+    assert seed, "empty item-set seed"
     return seed
 
 
@@ -142,7 +142,7 @@ def get(source: str, dest: pathlib.Path) -> None:
 
 
 def spend_all(pool: dict, season: int, target: str, work: pathlib.Path) -> dict:
-    """The pool minus the probe and every earlier season. Their spent lists sit in the sealed bucket."""
+    """The pool minus the probe and every earlier set of rounds. Their spent lists sit in the held-out bucket."""
     root = target.rstrip("/").rsplit("/", 1)[0]
     for k in range(1, season):
         path = work / "spent" / f"season_{k}.json"
@@ -152,7 +152,7 @@ def spend_all(pool: dict, season: int, target: str, work: pathlib.Path) -> dict:
 
 
 def probe_for(a, seed: str, pool: dict, inputs: dict, work: pathlib.Path) -> dict:
-    """§3.4: drawn once, with season 1, and read by every season. Its words leave the pool."""
+    """§3.4: drawn once, with the first set of rounds, and read by every set of rounds. Its words leave the pool."""
     spent = work / "probe_spent.json"
     if a.season == 1:
         passages = [r["text"] for r in d_o_rows(inputs["d_o"])[:I.PROBE_PASSAGES]]
@@ -208,7 +208,7 @@ def build(a, seed: str) -> dict:
 
 
 def manifest(work: pathlib.Path) -> dict:
-    """{file: sha256} for each bank file, the form `bytegraft_editor.fetch_bank` checks."""
+    """{file: sha256} for each file of the item-set folder, the form `bytegraft_editor.fetch_bank` checks."""
     return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((work / "bank").iterdir()) if p.is_file()}
 
 
@@ -223,8 +223,8 @@ def main() -> None:
     ap.add_argument("--sources", default=None, help="a local folder, for a dry run")
     ap.add_argument("--bank-target", required=True, help="s3://.../results/bytegraft/bank/season_<k>/, or a local folder")
     ap.add_argument("--sealed-target", required=True, help="s3://pg-bytegraft-sealed-769063704696/season_<k>/, or a local folder")
-    ap.add_argument("--stories-revision", default=None, help="TinyStories pin, set at freeze 1")
-    ap.add_argument("--d-o-file", default=None, help="the named ordinary shard of bolmo_mix, set at freeze 1")
+    ap.add_argument("--stories-revision", default=None, help="TinyStories pin, set at pre-registration 1")
+    ap.add_argument("--d-o-file", default=None, help="the named ordinary shard of bolmo_mix, set at pre-registration 1")
     ap.add_argument("--dataset-pins", default="{}", help="JSON: OLMES task alias to dataset revision")
     ap.add_argument("--fake", action="store_true", help="no hub, no OLMES: inputs from <sources>/fake_inputs.json")
     a = ap.parse_args()

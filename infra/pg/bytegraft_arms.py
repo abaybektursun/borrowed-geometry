@@ -31,7 +31,7 @@ SELECTORS = ("norm", "svd", "grad", "random")
 BODY_NEURON = "model.layers.{}.mlp.{}.weight"
 HEAD = "lm_head.weight"
 NORM = "model.norm.weight"
-ROW_BYTES = b'YN "'                       # §3.5 `row`: the format route's four bytes
+ROW_BYTES = b'YN "'                       # §3.5 `row`: the four bytes of the answer-format reference
 SCALAR_TOP, SCALAR_DOSES = 20, (1.0, 3.0, 10.0)   # doses in units of the tensor's std [I]
 NOISE_SIGMA = 0.05                        # A10, low end of Flat-LoRA's 0.05 to 0.15 [I]
 RANK_NEAR = (0.9, 1.1)                    # variance ratio band of the default step
@@ -93,7 +93,7 @@ def all_entries(s: dict, parts=M.PARTS) -> int:
 
 
 def shuffled_start(patch: M.Patch, s: dict, seed: int) -> M.Patch:
-    """The shuffled-support twin's start, with the realized change moved there, so count and energy match (CLAUDE.md Instruments 3).
+    """The start of the shuffled-support copy, with the realized change moved there, so count and energy match (CLAUDE.md Instruments 3).
     A body `mlp` tensor keeps its structure: one random permutation of neurons per layer moves rows and columns together. Other sparse
     ops take random entries of the same tensor. A `lowrank` op keeps its tensor and has its U and V entries shuffled within each
     column, as §3.5."""
@@ -140,7 +140,7 @@ def layer_count(shapes: dict) -> int:
 
 # ------------------------------------------------------------------------------------------------ selectors
 def neuron_size(shapes: dict) -> int:
-    """One neuron is 3H stored numbers: a row of gate and up, a column of down."""
+    """One neuron is 3H stored numbers: a row of the gate projection and of the up projection, a column of the down projection."""
     return 3 * shapes[BODY_NEURON.format(0, "gate_proj")][1]
 
 
@@ -179,7 +179,7 @@ def compose_layers(s: dict, f: dict, layers) -> dict:
 
 
 class Rankings:
-    """One ranking per selector, read once at the top rung, so each rung is a prefix and every selector is a nested mask."""
+    """One ranking per selector, read once at the largest patch size, so each patch size is a prefix and every selector is a nested mask."""
 
     def __init__(self, s: dict, f: dict, top_cap: int, device: str, seed: int = 0, items=None):
         self.s, self.f, self.seed, self.items, self.device = s, f, seed, items, device
@@ -189,7 +189,7 @@ class Rankings:
         self.table = None
 
     def neurons(self, selector: str, cap: int):
-        """The top neurons at `cap`, or None when no legal patch exists at that rung (§3.7)."""
+        """The top neurons at `cap`, or None when no legal patch exists at that patch size (§3.7)."""
         k = cap // neuron_size(self.shapes)
         if k < 1:
             return None
@@ -339,7 +339,7 @@ def lib_cfg(cfg: dict) -> dict:
 
 def dense_fit(model, d_c: list, cfg: dict, parts=None) -> dict:
     """F′ (§8, RESEARCH_methods.md A11, K15): every parameter from S, CE on the CUTE share alone, `TOKENS_FPRIME` by default. The
-    predictor sits behind a hard threshold and gets no gradient. `parts` restricts the fit to those of M.PARTS (look L5). Moves
+    predictor sits behind a hard threshold and gets no gradient. `parts` restricts the fit to those of M.PARTS (preliminary measurement L5). Moves
     `model` and returns the record."""
     cfg = {**B.DEFAULTS, "w_kl": 0.0, "w_anchor": 0.0, "w_ce": 1.0, "max_tokens": TOKENS_FPRIME, **cfg}
     params = dict(model.named_parameters())

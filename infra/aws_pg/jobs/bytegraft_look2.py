@@ -1,11 +1,11 @@
-"""BYTEGRAFT look, part 2 (SPEC v2.5 §8 L4 to L8, §7 G-TWIN, the control R1's defect). Published words only, kept out of
+"""BYTEGRAFT preliminary measurements, part 2 (SPEC v2.5 §8 L4 to L8, §7 the agreement check G-TWIN, the known-answer run R1's defect). Published words only, kept out of
 `dev`, `check` and `sealed`; exploratory; no claim.
 
     ./infra/aws_pg/pg run infra.aws_pg.jobs.bytegraft_look2 --type g6e.2xlarge --weights <S,F,O,tokenizer> \\
         --s3-prefix results/bytegraft/look2/<n>/<part> --json --detach --args " --out /work/out --part twin \\
         --bank-s3 s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/"
 
-  --part twin   G-TWIN: `decode_tf` against `decode` on S, F, the body swap, the decoder swap and α = 0.5, with the failing
+  --part twin   the agreement check G-TWIN: `decode_tf` against `decode` on S, F, the body swap, the decoder swap and α = 0.5, with the failing
                 input (bytes-only argmax, blind to stops) counted, and the first three items of each state written to
                 out/twin_samples.jsonl (prompt tail, gold, both outputs, both parses from C-1); `decode` with 1, 2 and 4
                 processes; L8: O with F's body at α = 1 and 0.5 by `token_decode`; R1: F_def, F with the down columns of its
@@ -13,11 +13,11 @@
                 ‖Δ(n)‖. About 1 GPU-h.
   --part fits   L4: dense F′ from S at 0.1M, 1M, 5M and 17M tokens, and one 4-shot arm at 5M; L5: 5M restricted to the body,
                 to decoder plus head, to the encoder; L6: masked fit on top-gradient neurons at 10⁴, 10⁵, 10⁶, 10⁷. About
-                6 GPU-h. --scorer decode or tf, by what G-TWIN found.
+                6 GPU-h. --scorer decode or tf, by what the agreement check found.
   --part worker internal: one process decoding --n-items published items, for the throughput read.
 
-Items: 100 published items per task from the bank's published.jsonl, seed 20261105, 1,200 in all. The bank is the throwaway
-seed's (smoke_7); only its published set, D_c and D_o are read here, and D_c is a fixed training shard.
+Items: 100 published items per task from the item-set folder's published.jsonl, seed 20261105, 1,200 in all. The folder is the
+throwaway seed's (smoke_7); only its published set, D_c and D_o are read here, and D_c is a fixed training shard.
 """
 from __future__ import annotations
 
@@ -50,8 +50,8 @@ def s3_sync_bank(bank_s3: str, bank_dir: pathlib.Path) -> None:
 
 
 def boot(a) -> tuple:
-    """The helper library on the bank, as a round job boots it. Returns (lib, A, M, Z, I, items). `--core module:attr` with a
-    local `--bank` is the offline gate: every path runs on the dry run's fake model, and no number from it is kept."""
+    """The helper library on the item-set folder, as a round job boots it. Returns (lib, A, M, Z, I, items). `--core module:attr`
+    with a local `--bank` is the offline run: every path runs on the dry run's fake model, and no number from it is kept."""
     if a.core == "real":
         from infra.pg.diff_harvest import hf_online_setup
         hf_online_setup()
@@ -338,10 +338,10 @@ def main() -> None:
     ap.add_argument("--work", default="/work/look2")
     ap.add_argument("--part", choices=("twin", "fits", "worker"), required=True)
     ap.add_argument("--bank-s3", default=None)
-    ap.add_argument("--bank", default=None, help="a local bank folder in place of --bank-s3 (the offline gate)")
-    ap.add_argument("--core", default="real", help='"real", or "module:attr" naming a fake core (the offline gate)')
+    ap.add_argument("--bank", default=None, help="a local item-set folder in place of --bank-s3 (the offline run)")
+    ap.add_argument("--core", default="real", help='"real", or "module:attr" naming a fake core (the offline run)')
     ap.add_argument("--per-task", type=int, default=PER_TASK)
-    ap.add_argument("--tokens-scale", type=float, default=1.0, help="multiplies every fit's token count; 1e-4 in the offline gate")
+    ap.add_argument("--tokens-scale", type=float, default=1.0, help="multiplies every fit's token count; 1e-4 in the offline run")
     ap.add_argument("--scorer", choices=("decode", "tf"), default="decode")
     ap.add_argument("--bit-at", choices=("same", "next"), default="next", help='"same" stays a choice for launch_look2.sh; decode_tf refuses it')
     ap.add_argument("--n-items", type=int, default=100)

@@ -1,16 +1,16 @@
-"""J0c `sandbox`, gate G-SEAL: every claim SPEC 7 and 9.1 make about the kernel's sandbox, tried on the instance.
+"""J0c `sandbox`, check G-SEAL: every claim SPEC 7 and 9.1 make about the kernel's sandbox, tried on the instance.
 
     ./infra/aws_pg/pg run infra.aws_pg.jobs.bytegraft_sandbox --args " --python /opt/pg/venv/bin/python" ...
-    python -m infra.aws_pg.jobs.bytegraft_sandbox --plan --out /tmp/x     prints the argv of each route, runs nothing
+    python -m infra.aws_pg.jobs.bytegraft_sandbox --plan --out /tmp/x     prints the argv of each sandbox mode, runs nothing
 
-Two routes, in the order of 9.1:
+Two sandbox modes, in the order of 9.1:
     userns  bwrap --unshare-all --clearenv, started by root, uid 1000 inside a user namespace. Ubuntu 24.04's
             AppArmor rule may stop it, so kernel.apparmor_restrict_unprivileged_userns=0 is set first.
     rootns  bwrap --unshare-pid --unshare-ipc --unshare-net --unshare-uts from root, with setpriv dropping to
             uid 1000 inside, and an iptables -m owner egress rule as a second layer. Used if GPU nodes do not
             work under userns.
-The first route where the GPU works is chosen and written to metrics.json as `route`. Every other probe runs on
-that route. `bytegraft_editor` builds its kernel with the same functions, so what passed here is what runs.
+The first sandbox mode where the GPU works is chosen and written to metrics.json as `route`. Every other probe runs
+in that mode. `bytegraft_editor` builds its kernel with the same functions, so what passed here is what runs.
 
 Every probe carries its control: the same act where it must succeed, so a probe that cannot fail reads as
 failed. metrics.json is rewritten after every probe, so a killed job keeps what it learned.
@@ -51,7 +51,7 @@ class Paths:
     scratch: str          # read-write, inside the quota
     outbox: str           # read-write, inside the quota
     inputs: str           # read-only: dev, probe, guard_proxy, D_c, D_o, word lists, start patch, kernel config
-    bank: str             # read-only: bank mount; empty in a notes-withheld run
+    bank: str             # read-only: the editor's data folder; empty in a notes-withheld run
     lib: str              # read-only: helper library and core modules, at infra/pg
     hf: str               # read-only: weights and tokenizer
     venvs: tuple          # read-only: Python environments
@@ -86,7 +86,7 @@ def bwrap_argv(route: str, p: Paths, command: list[str], gpu: bool = True) -> li
         drop = ["setpriv", f"--reuid={KERNEL_UID}", f"--regid={KERNEL_UID}", "--clear-groups",
                 "--inh-caps=-all", "--bounding-set=-all", "--no-new-privs"]
     else:
-        raise ValueError(f"unknown route {route!r}")
+        raise ValueError(f"unknown sandbox mode {route!r}")
     system = ["--ro-bind", "/usr", "/usr", "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
               "--symlink", "usr/bin", "/bin", "--symlink", "usr/sbin", "/sbin", "--ro-bind", "/etc/ld.so.cache", "/etc/ld.so.cache",
               "--ro-bind", "/etc/passwd", "/etc/passwd", "--ro-bind", "/sys", "/sys",
@@ -136,13 +136,13 @@ def set_apparmor() -> None:
 
 
 def egress_rule() -> None:
-    """Second layer of the rootns route: nothing owned by the kernel's uid leaves the instance."""
+    """Second layer of the rootns mode: nothing owned by the kernel's uid leaves the instance."""
     for tool in ("iptables", "ip6tables"):
         subprocess.run([tool, "-A", "OUTPUT", "-m", "owner", "--uid-owner", str(KERNEL_UID), "-j", "REJECT"], check=True)
 
 
 def choose_route(gpu_ok: dict) -> str | None:
-    """First route of 9.1 where the GPU works."""
+    """First sandbox mode of 9.1 where the GPU works."""
     return next((r for r in ROUTES if gpu_ok.get(r)), None)
 
 
@@ -308,7 +308,7 @@ class Probes:
         self.metrics["route"] = self.route
         self.save()
         if self.route is None:
-            raise RuntimeError("the GPU works on neither route; see metrics.json")
+            raise RuntimeError("the GPU works in neither sandbox mode; see metrics.json")
 
     def identity(self) -> None:
         host_imds = subprocess.run(["curl", "-s", "-o", "/dev/null", "-m", "3", "-w", "%{http_code}", "http://169.254.169.254/latest/meta-data/"],
@@ -381,11 +381,11 @@ class Probes:
         after = read()
         control.kill()
         proc.wait()
-        self.note("freeze", frozen[0] == frozen[2] and after > frozen[2], "counter stands while frozen, moves after thaw",
+        self.note("freeze", frozen[0] == frozen[2] and after > frozen[2], "counter stands while paused (cgroup freeze), moves after thaw",
                   [frozen[0], frozen[2], after], {"running": [running[0], running[2]]})
 
     def freeze_gpu(self) -> None:
-        """9.1's actual case: a kernel with live GPU work is frozen, another process uses the GPU, the kernel
+        """9.1's actual case: a kernel with live GPU work is paused (cgroup freeze), another process uses the GPU, the kernel
         wakes with its memory intact."""
         cg = make_cgroup("bytegraft_probe_gpu")
         control = CgroupControl(cg)
@@ -410,7 +410,7 @@ class Probes:
                   "counter stands, another process runs on the GPU, the kernel continues", [a, b, c, alive], other.stdout[-50:])
 
     def kernel_cycle(self) -> None:
-        """The real KernelHost on the chosen route: a normal cell, SIGINT through bwrap, SIGKILL, restart, freeze."""
+        """The real KernelHost in the chosen sandbox mode: a normal cell, SIGINT through bwrap, SIGKILL, restart, pause."""
         lib = Path(self.p.lib) / "infra" / "pg"
         lib.mkdir(parents=True, exist_ok=True)
         (lib.parent / "__init__.py").touch()

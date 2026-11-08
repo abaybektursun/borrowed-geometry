@@ -1,4 +1,4 @@
-"""A miniature bank cut from a throwaway season build, so every job can rehearse on real models. Never used for a claim.
+"""A miniature item-set folder cut from a throwaway item-set build, so every job can rehearse on real models. Never used for a claim.
 
     ./infra/aws_pg/pg run infra.aws_pg.jobs.bytegraft_minibank --type r7i.xlarge --budget-min 30 --profile pg-bytegraft-seal-profile \
         --weights models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/smoke/minibank/1 \

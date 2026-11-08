@@ -38,7 +38,7 @@ lists in the scratchpad `bolmo_research/`.
 | Largest shapes | FFN 11008×4096, attn 4096×4096, table 100278×4096 | FFN 8192×2048, attn 2048×2048, table 100278×2048 |
 | Sum of min²·max over 2D tensors [computed] | 3.11e13 | 2.98e12 |
 
-- FFN form: `w2(silu(w1(x)) * w3(x))` (`bolmo-core/src/olmo_core/nn/bolmo/local_models.py:148`). So `w1` is gate, `w3` is up, `w2` is down.
+- FFN form: `w2(silu(w1(x)) * w3(x))` (`bolmo-core/src/olmo_core/nn/bolmo/local_models.py:148`). So `w1` is the gate projection, `w3` the up projection, `w2` the down projection.
   That line is the local-model FFN. The body FFN has the same shapes and I assume the same form.
 - Stage 1 and final share all `model.*` keys and shapes, except 3 `model.teacher.*` tensors present only in Stage 1 (1B headers checked).
 - Checkpoint Adam state: `exp_avg`, `exp_avg_sq`, `step` exist for all 439 tensors at 7.6B final and for 87 tensors at Stage 1.
@@ -223,7 +223,7 @@ Prediction with refutation [inference]: canonical DG-Hard keeps less than half o
 - **Data:** none. **Hyperparameters:** λ 0.5, 1.0, 1.5; σ. **Cost:** cosines only.
 - **Shown on:** Gemma-2-9b, Llama-3-8B, public task fine-tunes. **Metric:** WikiText-2 perplexity, GSM8K, HumanEval, GPT-4 harm score.
 - **Numbers (Table 3, Gemma):** UA + Math: perplexity 10.27 vs TA 11.46, GSM8K 0.8408 vs 0.8211. **Code:** no link in the PDF.
-- **Fails when:** no third checkpoint exists. Bolmo's Stage 2 has no public twin. The closest reference vector is Olmo's own mid-training delta, see Ideas.
+- **Fails when:** no third checkpoint exists. Bolmo's Stage 2 has no public counterpart. The closest reference vector is Olmo's own mid-training delta, see Ideas.
 
 ### TSV (2412.00081, CVPR 2025, PARTIAL: §1-4.1). Reached by search; `chatpaper.com/paper/87084` returned HTTP 500, and the search index labels that page TSV.
 
@@ -260,7 +260,7 @@ Prediction with refutation [inference]: canonical DG-Hard keeps less than half o
 
 ### Evolutionary Optimization of Model Merging Recipes (2403.13187, PARTIAL: §2, §3 setup, Table 1)
 
-- **Operator:** TIES with DARE, layer-wise density and mixing per transformer block and embedding layer. Also data-flow routing between models.
+- **Operator:** TIES with DARE, layer-wise density and mixing per transformer block and embedding layer. Also data-flow connections between models.
 - **Search:** CMA-ES in Optuna, defaults; start 0.5, σ 1/6, population 4 + ⌊3 ln n⌋; 1000 trials. Fitness: accuracy on all 1069 training samples of MGSM-JA.
 - **Selection:** best trial by the **same** training accuracy. Test set separate.
 - **Numbers (Table 1):** Mistral 7B family. MGSM-JA 52.0 against sources 9.6, 18.4, 30.0; JP-LMEH 70.5 against 66.1. **Code:** `SakanaAI/evolutionary-model-merge`, Apache-2.0.
@@ -335,7 +335,7 @@ Claim on static subspaces: "static bases miss the recovery direction". Lemma 1: 
 
 What this does and does not say for BYTEGRAFT [inference]:
 - The static planes tested are **top-r task-gradient subspaces**, not the delta. The paper never tests the reverse of the forgetting run (θ_mt − θ_forg) as a basis; "revert" and "interpolat" do not occur in its text.
-- A selection inside Δ is a static object. If it works, it works by a route the paper did not measure.
+- A selection inside Δ is a static object. If it works, it works by a mechanism the paper did not measure.
 - The paper's limit 4: a trajectory basis needs the recovery run. That favours replay over pure selection.
 - Evidence scale: 5·10⁵-parameter synthetic and LoRA adapters. At LLM scale gradient rank equals the sampling control on Qwen-7B (limit 2, Fig. 5).
 - Its §5.2 aside: simultaneous schedules hold worst-task EM far above sequential ones (Table 5). Stage 2 is not task-sequential, it is a mix. So the forgetting mechanism may be weaker here.
@@ -354,7 +354,7 @@ Alg. 1: train K models on data slices, merge (LINEAR, SLERP, MODEL STOCK) with c
 - **Operator:** SWCI(p) = ‖w_prop − w_0‖_F/(‖w_0‖_F + ε)·SNR(p). SVDR(p) = Σ_top-k[σ_i(w_0) − σ_i(w_prop)]/Σ_top-k σ_i(w_0). Score αSWCI + βSVDR, normalized. Group by MLP and Q, K, V, O projections. Rank within group. Restore top fraction by SLERP(W_prop, W_0, t_l). Policies, MLP/attention restored: Conservative 40/40, Balanced 50/60, Aggressive 60/95. Or Bayesian search over ratios (Alg. 1 line 9).
 - **Inputs:** two checkpoints, plus evaluation on held-out domain and external benchmarks for config selection. **Cost:** 1.5 GPU-h per configuration, mainly evaluation (§III-D).
 - **Shown on:** LLaMA-3.1-8B, **CPT on 500B tokens** plus optional SFT on 250K pairs.
-- **Table I, retention % of baseline:** Full CPT mean 69.7, GSM8K 69.5, IFEval 53.1, MATH-HARD 33.8. CPT+LoRA 85.6. Random 50% freeze 80.6. Top-8 freeze 86.1. SPEAR-MM 86.8, 88.7, 91.2; Aggressive GSM8K 97.5, MATH-HARD 67.0.
+- **Table I, retention % of baseline:** Full CPT mean 69.7, GSM8K 69.5, IFEval 53.1, MATH-HARD 33.8. CPT+LoRA 85.6. Random 50% of layers held fixed 80.6. Top-8 layers held fixed 86.1. SPEAR-MM 86.8, 88.7, 91.2; Aggressive GSM8K 97.5, MATH-HARD 67.0.
 - **Table II, CloseQA gain:** Full CPT +64.9, Full SFT +57.8; SPEAR-MM +54.6, +53.3, +51.9. **Table III:** Random 80.6, SVDR 85.4, SWCI 86.9, SNR 87.2, combined 88.7.
 - **Defects:** α, β, k, t_l and the SNR formula are not given. The abstract's "94% of domain gains" fits only 54.6/57.8, and +57.8 is the SFT row, not CPT. §III-B writes "84% of full CPT's CloseQA gains (+54.6 vs +57.8)"; 84% fits +64.9, not the +57.8 it quotes. Against CPT the kept share is 80% to 84% [computed]. No intervals. No code.
 
@@ -423,7 +423,7 @@ LaMDAgent's random baseline is a precedent for FRAME's A9. Its gap is small, 1.9
 - `T_all`: `model.*` keys present in both checkpoints. **Drop** `model.teacher.*` (Stage 1 only) and all `optim.*`. 439 at 7.6B, 263 at 1.5B.
 - `T_pin`: `model.local_encoder.boundary_predictor_module.*`, 2 tensors. **Held at final in every arm.** Reason: Table 3, boundary accuracy 96.0 to 99.2 moves core average 42.5 to 55.6. Report boundary accuracy per candidate as a guard. Letting them move is one separate ablation [inference].
 - `T_body`: `model.blocks.*`. `T_local`: `T_all` minus `T_body` minus `T_pin`, including `expanded_embeddings`, byte `embedding`, decoder and `lm_head`.
-- **Primary scope:** `T_all` minus `T_pin`, moved together. **Registered second scope:** `T_body` only, with `T_local` at final. The two can give opposite answers, because Stage 1's local models were fit to the frozen body and final's were fit to the final body [inference].
+- **Primary scope:** `T_all` minus `T_pin`, moved together. **Registered second scope:** `T_body` only, with `T_local` at final. The two can give opposite answers, because Stage 1's local models were fit to the body held fixed and final's were fit to the final body [inference].
 - 1D tensors: DG-Hard, FAPM and TIES leave them at final (paper rule for DG-Hard). LERP and SLERP move them.
 - fp32 for all arithmetic. Bolmo tensors are F32.
 - Identity pair per arm: S with S gives S; F with F gives F, by weight hash. Do not use the DG-Hard repo's silent paths: assert no key is dropped and no shape differs.
@@ -459,7 +459,7 @@ Rank is expected strength on this target at equal compute, my judgment from the 
 | 8 | B7 global LERP, SLERP | yes, for α | `sel` | 27 | 1.1 | 5.4 | Thomson, DG-Hard, Merging CPT |
 | 9 | B8 DG-Hard canonical and grid | canonical no; grid yes | `sel` | 7 | 0.3 | 1.8 | DG-Hard Tables 1, 18-21 |
 | 10 | B9 FAPM, TIES trim, DARE, GRRR parts | no | none | 7 | 0.3 | 1.8 | DG-Hard Tables 1, 20, 21; GRRR |
-| null | Shuffled values in best mask; negated edit | no | none | 2 | 0.1 | 0.4 | FRAME §5 |
+| comparison | Shuffled values in best mask; negated edit | no | none | 2 | 0.1 | 0.4 | FRAME §5 |
 
 B7 is the reference every other arm must beat, and FRAME Read D already plans it. Why R1 and B1 rank above it: both can move skills in chosen directions, and B7 can only trade along one line.
 Why B8 ranks low: long-run noise model (§1), CUTE energy. Why B9 ranks last: published tables.
@@ -483,7 +483,7 @@ Whole-neuron write unit matches FRAME's working unit. AgentPatch uses a = 0.02, 
 
 **B4b, AIM.** At S on 256 `cal` Math sequences, x = mean activation per input channel. A = diag(|x|)/max|x|. δ_t = (I − A(1−ω))Δ_t acting on the input side. ω ∈ {0, 0.2, 0.4, 0.6, 0.8}.
 
-**B5.** SWCI and SVDR per tensor as in §5. Constants the paper omits, fixed here [my choice]: SNR = s_1/median(s) of Δ_t; k = 64; α = β = 0.5 after min-max within group. Groups: `w1`,`w2`,`w3` as MLP; `w_q`,`w_k`,`w_v`,`w_out` as attention, each separately. Restore the top-ranked share: 40/40, 50/60, 60/95. t ∈ {0.25, 0.5, 0.75, 1} toward S, by SLERP per tensor. 12 candidates. Pick on `sel`. Refer to Table III's random-selection row as the paper's own null.
+**B5.** SWCI and SVDR per tensor as in §5. Constants the paper omits, fixed here [my choice]: SNR = s_1/median(s) of Δ_t; k = 64; α = β = 0.5 after min-max within group. Groups: `w1`,`w2`,`w3` as MLP; `w_q`,`w_k`,`w_v`,`w_out` as attention, each separately. Restore the top-ranked share: 40/40, 50/60, 60/95. t ∈ {0.25, 0.5, 0.75, 1} toward S, by SLERP per tensor. 12 candidates. Pick on `sel`. Refer to Table III's random-selection row as the paper's own comparison.
 
 **B6.** λ(ℓ) = a + b(ℓ−1)/(L−1) over body blocks, `T_local` at λ = 1. Grid a and a + b each over {0, 0.25, 0.5, 0.75, 1}. 25 candidates. Includes depth-decreasing schedules, which LiNeS does not use.
 
@@ -492,7 +492,7 @@ Whole-neuron write unit matches FRAME's working unit. AgentPatch uses a = 0.02, 
 **B8.** Use the Python API, on safetensors dirs: `DgHardRepair(sigma_estimator="dg", scale=1.0, min_numel=1024, layer_mask=None)`. Assert `last_stats` covers every 2D tensor. Report r, kept rank, MP-fit per tensor.
 Candidates: canonical; masks `blocks\.\d+\.feed_forward\.` and `blocks\.\d+\.feed_forward\.w[13]`; scale ∈ {0.5, 0.75, 1.5, 2}. Pin `T_pin` by restoring it after the call. Canonical needs no data. The grid is picked on `sel` and reported as a tuned arm.
 
-**B9.** FAPM s = 0.9 on 2D tensors, fp32, ε = 1e-12 in the denominator (added). TIES single delta k = 0.2, λ = 1. DARE p = 0.5 rescaled, fixed seed. Linear DARE with no rescale at p = 0.5. GRRR parts: in S's SVD frame, Δ = diagonal + off-diagonal + null; S + (Δ minus diagonal), S + null only, S + off-diagonal only.
+**B9.** FAPM s = 0.9 on 2D tensors, fp32, ε = 1e-12 in the denominator (added). TIES single delta k = 0.2, λ = 1. DARE p = 0.5 rescaled, fixed seed. Linear DARE with no rescale at p = 0.5. GRRR parts: in S's SVD frame, Δ = diagonal + off-diagonal + null-space part; S + (Δ minus diagonal), S + null-space part only, S + off-diagonal only.
 
 **PAVE** is left out of the rank. Evidence is fine-tunes only, C⁻¹ needs care, and B4 covers activation-weighted selection. Add it if B4 leads.
 
@@ -531,7 +531,7 @@ The upper boundary of the point cloud is the fractional-knapsack frontier, which
 ### Prior for the best scripted result, 7.6B. Transfer, not evidence
 
 Applying DG-Hard's bucket rates (loss 3-10 pp healed 74.6; gain 20-40 pp preserved 80.4) gives Math 53.7, CUTE 74.3. WiSE-FT's rates give Math 53.1, CUTE 68.9 [computed].
-Those rates are from 3-epoch fine-tunes and use Olmo 3 as the base value. They assume S carries Olmo 3's scores, which is unverified. Freeze as a prediction, not a threshold. Refuted if best scripted Math on `sealed` is below 51 or CUTE below 66.
+Those rates are from 3-epoch fine-tunes and use Olmo 3 as the base value. They assume S carries Olmo 3's scores, which is unverified. Pre-register as a prediction, not a threshold. Refuted if best scripted Math on `sealed` is below 51 or CUTE below 66.
 
 ---
 
@@ -546,10 +546,10 @@ Those rates are from 3-epoch fine-tunes and use Olmo 3 as the base value. They a
 **Which metric fits a two-skill target.** With two skills, partition logic is empty: one lost set of one, one gained set of one. So:
 - **Primary:** absolute scores per skill, with Oracle Retention's reference (best parent per skill) stated. This obeys repo rule 9.
 - **Item-level:** 1→0 and 0→1 counts from Mapping, paired against both parents. Chance adjustment for multiple choice: F_true = max(F − F_chance, 0), F_chance = (1−ā_pre)/(k−1)·(1−ā_post). CUTE and Math are not multiple choice, so k does not apply to them; use it on the guard battery.
-- **Guard:** U-retention, the share of guard tasks within a frozen margin of the parent. Keep it as a guard, not in a mean.
+- **Guard:** U-retention, the share of guard tasks within a pre-registered margin of the parent. Keep it as a guard, not in a mean.
 - **Do not use as primary:** % healed and % preserved. Both are fractions of a margin, and Math's margin may be small or negative. Report them once as a secondary for comparison with DG-Hard.
 
-**Thresholds in use.** DG-Hard ±3 pp, about 3× a ±1 pp drift. Thomson standardized units. Merging CPT none. Mapping ± over runs. None freezes on control data.
+**Thresholds in use.** DG-Hard ±3 pp, about 3× a ±1 pp drift. Thomson standardized units. Merging CPT none. Mapping ± over runs. None fixes its thresholds on control data.
 
 **Noise between runs.**
 - DG-Hard: greedy vLLM is not bit-deterministic, about ±1 pp per benchmark (App. H.2). Single seed. Small `sel` subsets carry about ±1.9 points at 200 items (`BRAINSTORM_design.md`).
@@ -558,9 +558,9 @@ Those rates are from 3-epoch fine-tunes and use Olmo 3 as the base value. They a
 - Temporal Sampling: items oscillate between neighbouring checkpoints. Neighbouring-checkpoint flip rate is the natural noise floor, and no intermediate Bolmo checkpoint exists. A replay run gives a substitute (R1 checkpoints).
 - **Rule to carry:** paired item bootstrap on fixed items, same batch order, run each scored model twice to measure drift, and report drift beside the interval.
 
-**Selection bias.** Sakana picks by the fitness data. SPEAR-MM evaluates configs on held-out sets and reports the same sets, as far as the text shows. LaMDAgent picks on 100 validation examples. The sealed-once rule in FRAME §6 is stronger than all of these.
+**Selection bias.** Sakana picks by the fitness data. SPEAR-MM evaluates configs on held-out sets and reports the same sets, as far as the text shows. LaMDAgent picks on 100 validation examples. The held-out, scored-once rule in FRAME §6 is stronger than all of these.
 
-**Samples.** Mapping's failure was found by reading outputs (repetition). Bank one right and one wrong per arm, as repo rule 6 says. Merged byte models can fail at boundaries [inference], so bank prefix, boundaries and output.
+**Samples.** Mapping's failure was found by reading outputs (repetition). Save one right and one wrong per arm, as repo rule 6 says. Merged byte models can fail at boundaries [inference], so save prefix, boundaries and output.
 
 ---
 
@@ -707,17 +707,17 @@ Each is a way to connect networks or skills, with the observation that refutes i
 
 | # | idea | source of the parts | refuted by |
 |---|---|---|---|
-| R1 | **Anti-alignment with Olmo's mid-training delta.** τ_mid = main − T_15, a run with 19% math data. Per layer, project τ_mid out of Δ, or add back the part of Δ opposite τ_mid | LATA reference vector; LoX Proj_k | cos(Δ, −τ_mid) per layer inside the shuffled-layer null; or Math unmoved at the best coefficient |
+| R1 | **Anti-alignment with Olmo's mid-training delta.** τ_mid = main − T_15, a run with 19% math data. Per layer, project τ_mid out of Δ, or add back the part of Δ opposite τ_mid | LATA reference vector; LoX Proj_k | cos(Δ, −τ_mid) per layer inside the shuffled-layer comparison; or Math unmoved at the best coefficient |
 | R2 | **LoX on Math.** F + αProj_k(τ_mid), k ∈ {10, 100, 500}. Adds the earlier skill's subspace instead of cutting the later one | LoX | Math at best α not above Math at matched-norm random rank-k projection |
 | R3 | **Remove decay first.** Fit c per tensor in Δ = −cS + rest. Score S + rest and F + cS | §1 | No score change beyond drift, in either direction, on any skill |
 | R4 | **Adam-moment mask.** Weight Δ by exp_avg_sq at F. Data-free proxy for what the final mix used | Bolmo checkpoints; AIM Eq. 5 | Rank correlation with `cal` Math gradient magnitude no higher than for shuffled moments |
-| R5 | **Separability scatter as a gate.** (e_C, e_M) per block in three bases: entries, singular blocks, neurons. The ceiling for any selector in that basis | §9 | Scatter collinear in all three: selection cannot beat global α, and the LLM arm is not worth running |
-| R6 | **Pretrained-frame split.** Diagonal, off-diagonal, null parts of Δ in S's SVD frame, each scored alone | GRRR | CUTE and Math move together in all parts |
+| R5 | **Separability scatter as a check.** (e_C, e_M) per block in three bases: entries, singular blocks, neurons. The ceiling for any selector in that basis | §9 | Scatter collinear in all three: selection cannot beat global α, and the LLM arm is not worth running |
+| R6 | **Pretrained-frame split.** Diagonal, off-diagonal, null-space parts of Δ in S's SVD frame, each scored alone | GRRR | CUTE and Math move together in all parts |
 | R7 | **Interface corners.** X1, X2. S body with F local may restore Math outright, with no selection | Bolmo App. A | Math(X1) not above Math(F) |
 | R8 | **Interpolate along replay.** F and F + replay, δ = 1/2 and a line. Gives Dang's setting, since Stage 2 has no early checkpoints | Dang; R1 | No interior δ above both ends on the two skills |
 | R9 | **Replay trajectory subspace.** First 10 replay steps as a basis, then best-of-N search in it | Recoverable Table 4, Theorem 1 | Best-of-N gain on `sel` gone on `sealed`; or no better than isotropic at matched norm |
 | R10 | **Activation shadow instead of weights.** Push a Math-restoring δθ to a steering vector v_ℓ, add it as a fixed per-layer bias | Recoverable Eq. 1 | Shadow cosine with the Math contrast under 0.3, or no Math gain on reinjection |
-| R11 | **Layer routing.** Compose S and F blocks per position, α_g ∈ {0, 1}. A corner subset of B3 that keeps each block's own trained weights | Sakana data-flow merge | No corner beats the best interior B3 point, and adjacent swaps collapse output |
+| R11 | **Layer selection.** Compose S and F blocks per position, α_g ∈ {0, 1}. A corner subset of B3 that keeps each block's own trained weights | Sakana data-flow merge | No corner beats the best interior B3 point, and adjacent swaps collapse output |
 | R12 | **Teacher-free Stage 2 rerun on a merge.** Short Stage 2 from the best B7 point. Thomson's order: merge, then post-train | Thomson §3.3.2 | Merge plus replay no better than replay alone at equal GPU-h |
 | R13 | **Whitening Δ against τ_mid.** Procrustes on concatenated singular vectors, then recombine | TSV-M | STI-style overlap unchanged, or both skills fall |
 | R14 | **Agent spans with no weights.** LLM picks items and spans, script builds the mask. Middle arm between replay policy and weights open, as in AgentPatch | AgentPatch | Spans give no gain over item lists chosen at random |

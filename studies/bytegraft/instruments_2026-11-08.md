@@ -27,9 +27,9 @@ Samples are present: the parquet rows above (1,200 per file: prompt, gold, gener
 - First answer output, both conventions: `"` on 727 (S) and 657 (F) items; eos on 447 (F) items. This is the source of the stop
   counts: `twin_F.same.C_tf.stops` = {eos 561, L 639}; `twin_F.next` = {eos 451, L 749}; `twin_S.same` = {L 1197, eos 3}.
 - Two more faults. Line 463 took the argmax of the folded probabilities, whereas `generate` folds the argmax over all 520
-  classes. In the banked `decode` rows the two picks differ on 5 decode-correct items and at the first error of 9 decode-wrong
+  classes. In the saved `decode` rows the two picks differ on 5 decode-correct items and at the first error of 9 decode-wrong
   items on S (5 and 10 on F): up to 14 of 1,200 S items, against the 6 that 99.5% agreement allows. Line 461 replaced the mask
-  after the last forward, so on items that did not converge the banked boundaries were not the parse behind the logits.
+  after the last forward, so on items that did not converge the saved boundaries were not the parse behind the logits.
 
 ## 2. Why the dry run passed
 
@@ -45,12 +45,12 @@ version reads the byte at the last boundary.
 
 - `infra/pg/bytegraft_score.py`, `decode_tf`: z_{C-1} is the class that row C-2 prefers of the last prompt byte's two classes,
   as `generate`'s forced step decides it. Row C-1+j's argmax bit goes to C+j only; `bit_at="same"` raises. The byte is the folded
-  argmax over all 520 classes. The loop stops before replacing the mask, so the banked boundaries are the parse behind the logits.
+  argmax over all 520 classes. The loop stops before replacing the mask, so the saved boundaries are the parse behind the logits.
 - `infra/aws_pg/jobs/bytegraft_dryrun_core.py` adds:
   - `ParseBolmo`, a fake whose forward and `generate` agree; row t reads the byte at the last boundary at or before t.
   - `Misparse`, which runs the old rules (`last_false`, `one_early`) as registered failing inputs.
   - `test_decode_tf_known` (8 checks). Its known item has decode's own output as gold, with a boundary at C-1. `decode_tf` must
-    give `decode`'s bytes, parse and gold probabilities; both old rules must miss it; an item that needs more than 3 forwards banks
+    give `decode`'s bytes, parse and gold probabilities; both old rules must miss it; an item that needs more than 3 forwards saves
     `tf_stable` False and reads right with L+1. On the fake, 4 of 40 seeds need more than 3 passes, all 4 flagged; with L+1
     passes, 40 of 40 match `decode`.
   - `FakeBolmo.generate` keeps `self.classes`. `test_decode_tf` checks "next" and that "same" raises.
@@ -119,8 +119,8 @@ Setup differences:
 | `decode_tf` | `test_decode_tf_known` (core, new) | bytes, parse and gold_prob against `decode` on an item whose gold is decode's own output; two old rules must miss; `tf_stable` flags non-convergence |
 | layer map (`layer_map`) | ABSENT | round1 stage A runs it on the arms fake; no check reads its output |
 | five-part swap map | `round1` (arms), "the fake's skill sits in body and decoder" | `parts`: body > 0, decoder > 0, encoder = 0 on a fake with its skill weights in body and decoder (sign and support only); `test_compose` (core), `test_fits` (arms): no part = S, all parts = F by hash |
-| slice Keep, `slice_support` | ABSENT | no test calls it |
-| slice Keep, `neuron_support` | `test_selectors` (arms), "one neuron is a row of gate and up and a column of down" | support indices against the hand-written indices of one neuron; F's values on the mask, S's off it |
+| accuracy with one slice kept, `slice_support` | ABSENT | no test calls it |
+| accuracy with one slice kept, `neuron_support` | `test_selectors` (arms), "one neuron is a row of gate and up and a column of down" | support indices against the hand-written indices of one neuron; F's values on the mask, S's off it |
 | O reads (`graft_body`) | ABSENT | runs in round1 `o_reads` and look2 L8 on the fake; neither the grafted tensors nor the read is compared |
 | neuron map (`bytegraft_neuronmap.py`) | ABSENT | runs in round1 stage A on the fake; `neurons_topk` is not checked |
 | R1 defect (look2 `R1_defect`) | ABSENT | runs in the look2 offline run; the drop is compared to nothing |

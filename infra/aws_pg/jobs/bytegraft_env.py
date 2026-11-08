@@ -568,7 +568,7 @@ def step_cute(ctx: Ctx) -> dict:
 
 def published_read_items() -> list:
     """Every fourth published item of the 12 tasks, 3,000 in all. Yes/No tasks keep about half their score under a shuffle, so a
-    small read of a gate with a ceiling of 10 can fail by chance."""
+    small read of a check with a ceiling of 10 can fail by chance."""
     from datasets import load_dataset
     data = load_dataset("leukas/cute", revision=Z.CUTE_REVISION)
     rows = [{"split": split, "prompt": r["prompt"], "answer": r["answer"]} for split in data for r in data[split]]

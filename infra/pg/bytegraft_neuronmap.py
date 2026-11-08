@@ -1,15 +1,15 @@
-"""The neuron map (SPEC v2.5 §8 stage A item 12, §9.2 bank mount): for chosen body neurons, the strongest contexts per pole
-on a model over D_c and D_o, so the surgeon and the reader can see what a neuron fires on in S and in F.
+"""The neuron map (SPEC v2.5 §8 stage A item 12, §9.2 the editor's data folder): for chosen body neurons, the strongest contexts
+per sign on a model over D_c and D_o, so the editor and the reader can see what a neuron fires on in S and in F.
 
 Neurons: the top `TOP_DELTA` by ‖Δ(n)‖ (gate row, up row, down column of F − S) and the top `TOP_CONTRAST` by task contrast on S
 (|mean on the 12 tasks' probe items − mean on ordinary passages| over the pooled spread, per neuron, at the `down_proj` input).
 Contexts: the body runs on patches, so a body activation at patch p is tied to the bytes of that patch; the context is the
-`BEFORE` bytes before the patch, the patch, and `AFTER` bytes after it. Both poles are kept (SPEC_D1 §0b: a neuron is a verb with
-two poles). One running top-k per pole per neuron, over `n_docs` documents of each of D_c and D_o, cut to `DOC_BYTES`.
+`BEFORE` bytes before the patch, the patch, and `AFTER` bytes after it. Both signs are kept (SPEC_D1 §0b: a neuron is a verb with
+two signs). One running top-k per sign per neuron, over `n_docs` documents of each of D_c and D_o, cut to `DOC_BYTES`.
 
 Output under <out>/neurons_topk/: `neurons.json` (the chosen list with the reason each was chosen and its ‖Δ(n)‖) and
 `<model>.json`, {"L<layer>N<neuron>": {"+": [...], "-": [...]}} with {"value", "doc", "set", "before", "at", "after"} per context.
-`top_contexts` reads them from the bank mount. Fail loud: no try/except.
+`top_contexts` reads them from the editor's data folder. Fail loud: no try/except.
 """
 from __future__ import annotations
 
@@ -107,7 +107,7 @@ def documents(lib, n_docs: int, seed: int) -> list:
 
 @torch.no_grad()
 def harvest(lib, Z, model, neurons: list, docs: list) -> dict:
-    """Running top-K per pole per neuron over `docs`. Each hit keeps (value, doc index, patch index) and is rendered at the end."""
+    """Running top-K per sign per neuron over `docs`. Each hit keeps (value, doc index, patch index) and is rendered at the end."""
     tok = lib.tokenizer()
     by_layer: dict = {}
     for r in neurons:
@@ -188,7 +188,7 @@ def build(lib, Z, out_dir, n_docs: int = 2000, seed: int = 20261105) -> dict:
 
 
 def top_contexts(layer: int, neuron: int, model: str = "S", k: int = 20, root: str = "/work/bank/neurons_topk") -> dict:
-    """{"+": [...], "-": [...]} of the strongest contexts of one neuron on S or F, from the bank mount. A neuron outside the
+    """{"+": [...], "-": [...]} of the strongest contexts of one neuron on S or F, from the editor's data folder. A neuron outside the
     map raises with the map's size, since the map holds the chosen neurons only (SPEC §8 item 12)."""
     table = json.loads(Path(root, f"{model}.json").read_text())
     key = f"L{layer}N{neuron}"

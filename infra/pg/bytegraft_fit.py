@@ -32,7 +32,7 @@ DEFAULTS = {
     "lr": 1e-5, "betas": (0.9, 0.95), "clip": 0.5, "warmup": 0.1, "steps": 2000, "max_tokens": 5_000_000,
     "w_kl": 1.0, "w_anchor": 0.2, "w_ce": 0.5, "batch_c": 32, "batch_o": 8, "seed": 0,
     "read_dev": None,     # callable(model) -> float, read at 25%, 50%, 100%
-    "kl_line": None,      # frozen line on KL(S ‖ θ)
+    "kl_line": None,      # pre-registered line on KL(S ‖ θ)
     "flat": 0.0,          # two reads closer than this are flat
     "noise": 0.0,         # A10: Gaussian noise on the support at gradient time, this share of each tensor's value rms, never stored
 }
@@ -217,7 +217,7 @@ def step_bytes(rows_c: list, rows_o: list, cfg: dict) -> int:
 
 
 def read_stop(reads: list, cfg: dict, kl_mean: float):
-    """The stop rule: dev flat for two reads, or KL(S ‖ θ) above its frozen line."""
+    """The stop rule: dev flat for two reads, or KL(S ‖ θ) above its pre-registered line."""
     if cfg["kl_line"] is not None and kl_mean > cfg["kl_line"]:
         return "kl_line"
     if len(reads) >= 2 and abs(reads[-1]["dev"] - reads[-2]["dev"]) <= cfg["flat"]:

@@ -10,7 +10,7 @@ stdout, while a cell's fd 1 and 2 go to a capture file:
 cell can hang in C code and can ignore SIGINT: at the limit SIGINT, 30 s later SIGKILL, then a restart with
 variables lost. Seconds always come from the host's clock, never from the worker's reply.
 
-Between cells the kernel is frozen, so nothing a cell left running can use the GPU uncharged or run beside
+Between cells the kernel is paused (cgroup freezer), so nothing a cell left running can use the GPU uncharged or run beside
 the scorer. `CgroupControl` is the real control. `ProcessControl` is the same four verbs on a process group,
 for the laptop dry run, which has no cgroups.
 
@@ -181,7 +181,7 @@ def worker(capture: str, startup: str) -> None:
 # --- host -------------------------------------------------------------------------------------------------
 
 class ProcessControl:
-    """Interrupt, kill, freeze and thaw on the worker's process group. The laptop's stand-in for a cgroup."""
+    """Interrupt, kill, pause and resume (the cgroup freeze and thaw) on the worker's process group. The laptop's stand-in for a cgroup."""
 
     def __init__(self):
         self.pgid = None
@@ -243,7 +243,7 @@ class CgroupControl:
         deadline = time.monotonic() + 30
         while "frozen 1" not in (self.path / "cgroup.events").read_text():
             if time.monotonic() > deadline:
-                raise RuntimeError(f"{self.path} did not freeze in 30 s")
+                raise RuntimeError(f"{self.path} did not pause (cgroup freeze) in 30 s")
             time.sleep(0.05)
 
     def thaw(self) -> None:
@@ -276,7 +276,7 @@ class KernelHost:
         self.restarts = 0
 
     def start(self) -> None:
-        """Start the worker and freeze it. `start_new_session` gives the process group ProcessControl needs."""
+        """Start the worker and pause it. `start_new_session` gives the process group ProcessControl needs."""
         stderr = open(self.stderr_path, "ab") if self.stderr_path else subprocess.DEVNULL
         self.proc = subprocess.Popen(self.argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr,
                                      env=self.env, cwd=self.cwd, start_new_session=True)
@@ -341,7 +341,7 @@ class KernelHost:
     def run_cell(self, code: str, limit_s: float, tick=None) -> dict:
         """One cell, thawed for its length. `limit_s` is what the allotment has left; `tick` runs every tick_s and may
         return a reason to stop the cell (the health check). Returns the wire reply plus `outcome` (ok, error, interrupted,
-        killed, crash), `why` (what stopped it) and `restarted`. `seconds` is the host's clock from send to the kernel frozen
+        killed, crash), `why` (what stopped it) and `restarted`. `seconds` is the host's clock from send to the kernel paused
         again."""
         self.cell += 1
         n = self.cell

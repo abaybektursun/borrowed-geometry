@@ -1,4 +1,4 @@
-"""BYTEGRAFT sealed read (SPEC.md §10, §5.5). Runs once per season on an instance with profile `pg-bytegraft-seal-profile`.
+"""BYTEGRAFT held-out read (SPEC.md §10, §5.5). Runs once per set of rounds on an instance with profile `pg-bytegraft-seal-profile`.
 
     ./infra/aws_pg/pg run infra.aws_pg.jobs.bytegraft_seal --type g6e.2xlarge --budget-min 420 --profile pg-bytegraft-seal-profile \
         --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--dolma2-tokenizer \
@@ -6,9 +6,9 @@
         --args " --out /work/out --season 1 --round 5 --bank-s3 s3://.../bank/season_1/ --board-s3 s3://.../board/ \
                  --sealed-s3 s3://pg-bytegraft-sealed-769063704696/season_1/"
 
-Reads `shortlist.json` from the board, scores each pick, S, F and each pick's shuffled twin on `sealed`, reads the sealed guards, and
+Reads `shortlist.json` from the results table, scores each pick, S, F and each pick's shuffled patch on `sealed`, reads the held-out guards, and
 computes D, Holm at one-sided level 0.025/2^k, every W1 row and every stamp. Writes `GRID.md`, `SEASON_<k>.md` and `seal.json` to the
-board's round folder. The sealed read is claimed by shortlist hash, so a relaunch of one read goes on, and a different shortlist is refused.
+round folder of the results table. The held-out read is claimed by shortlist hash, so a relaunch of one read goes on, and a different shortlist is refused.
 
 W1's confirmatory test is `beats search` alone. Everything else here is reported beside it, and every row states what it taught.
 Fail loud: no try/except that hides an error, no fallback. `size_row` catches only the refusal it exists to read.
@@ -44,10 +44,10 @@ GUARD_FOR = ("S", "F", "L")     # §10's rows read the L pick against S and F; t
 BOOT = 2000
 NEXT = {"beats_search": "read which family the N pick came from, and aim next round's editors at what it missed",
         "broad": "read per-task gains, and give the next round's editors the tasks that stayed flat",
-        "specific": "the mask adds nothing at this size: move budget to selection, or to a smaller size until twin and real part",
+        "specific": "the mask adds nothing at this size: move budget to selection, or to a smaller size until the shuffled patch and the real one part",
         "retained": "raise the anchor, or move the support off the entries the retained tasks lean on",
         "generation": "read Lambada by `decode` and the parse, and keep head boundary classes out of the support",
-        "llm_adds": "read what the editor did that the frozen chain did not, and test it as a recipe",
+        "llm_adds": "read what the editor did that the fixed chain did not, and test it as a recipe",
         "replays": "read the record of the failing commit before anything else",
         "size": "prune to the cap with `reduce`"}
 
@@ -92,7 +92,7 @@ def overall_bound(rows_a: list, rows_b: list, draws: int = BOOT, seed: int = SEE
 
 
 def broad_row(rows: dict, tasks: list) -> dict:
-    """§10: lower bound of gain over S above 0 on at least 80% of T. F must pass and S must fail, on sealed."""
+    """§10: lower bound of gain over S above 0 on at least 80% of T. F must pass and S must fail, on the held-out set."""
     need = R.broad_need(len(tasks))
 
     def passes(side: str) -> tuple:
@@ -107,9 +107,9 @@ def broad_row(rows: dict, tasks: list) -> dict:
 
 
 def specific_row(pick: list, twin: list, same_state: bool) -> dict:
-    """§10, and NOTES_core P4: a patch whose twin equals it, one changed entry per tensor, reads n/a."""
+    """§10, and NOTES_core P4: a patch whose shuffled patch equals it, one changed entry per tensor, reads n/a."""
     if same_state:
-        return row(None, "a shuffle cannot move this patch, so the twin has nothing to say")
+        return row(None, "a shuffle cannot move this patch, so the shuffled patch has nothing to say")
     p = Z.bootstrap_pair(pick, twin, BOOT, SEED)
     holds = beats(p)
     return row(holds, "the values matter on this support" if holds else "capacity at this size explains the gain", d=p["d"], se=p["se"])
@@ -139,13 +139,13 @@ def generation_row(pick: list, f: list, s: list, parse: dict) -> dict:
 
 
 def adds_row(pick: list, replay: list) -> dict:
-    """The pick beats `default_replay` at its cap by 2 paired SE, both on sealed. Identical patches fail it, and a row with no
+    """The pick beats `default_replay` at its cap by 2 paired SE, both on the held-out set. Identical patches fail it, and a row with no
     replay to read has not held."""
     if replay is None:
         return row(False, "no default_replay at this cap, so this row has no read")
     p = Z.bootstrap_pair(pick, replay, BOOT, SEED)
     holds = beats(p)
-    return row(holds, "the LLM added to the frozen chain" if holds else "the frozen chain reaches the same place", d=p["d"], se=p["se"])
+    return row(holds, "the LLM added to the fixed chain" if holds else "the fixed chain reaches the same place", d=p["d"], se=p["se"])
 
 
 def replays_row(hash_equal: bool, same_share: float, float_drift: bool) -> dict:
@@ -198,7 +198,7 @@ class Seal:
         self.sealed_dir = pathlib.Path(a.sealed) if a.sealed else job.work / "sealed"
 
     def claim(self) -> str:
-        """Sealed is read once. A relaunch of the same shortlist goes on, and any other shortlist is refused."""
+        """The held-out set is read once. A relaunch of the same shortlist goes on, and any other shortlist is refused."""
         a = self.a
         sha = hashlib.sha256(json.dumps(self.shortlist, sort_keys=True).encode()).hexdigest()
         marker = self.job.work / "claim.json"
@@ -206,14 +206,14 @@ class Seal:
             target = f"{a.sealed_s3.rstrip('/')}/read_claim.json"
             found = subprocess.run(["aws", "s3", "cp", target, str(marker), "--only-show-errors", "--region", J.REGION], capture_output=True).returncode == 0
             if found:
-                assert json.loads(marker.read_text())["shortlist"] == sha, "sealed was read for a different shortlist"
+                assert json.loads(marker.read_text())["shortlist"] == sha, "the held-out set was read for a different shortlist"
             else:
                 marker.write_text(json.dumps({"shortlist": sha}))
                 J.s3("cp", str(marker), target)
             J.s3("sync", a.sealed_s3.rstrip("/") + "/", str(self.sealed_dir), "--exclude", "spent.json", "--exclude", "probe_spent.json")
         else:
             claim = self.sealed_dir / "read_claim.json"
-            assert not claim.exists() or json.loads(claim.read_text())["shortlist"] == sha, "sealed was read for a different shortlist"
+            assert not claim.exists() or json.loads(claim.read_text())["shortlist"] == sha, "the held-out set was read for a different shortlist"
             claim.write_text(json.dumps({"shortlist": sha}))
         self.sets = {name: I.load_set(self.sealed_dir / f"{f}.jsonl") for name, f in (("sealed", "sealed"), ("rand", "rand_sealed"), ("execute", "execute_sealed"), ("lambada", "lambada_sealed"))}
         return sha
@@ -231,7 +231,7 @@ class Seal:
         return self.rows[name]
 
     def guards(self, name: str, state: dict) -> dict:
-        """The sealed guards: 2,000 retained documents per task, Lambada by `decode`, parse, EXECUTE and `_rand`. Once per state."""
+        """The held-out guards: 2,000 retained documents per task, Lambada by `decode`, parse, EXECUTE and `_rand`. Once per state."""
         if name in self.guard_reads:
             return self.guard_reads[name]
         job = self.job
@@ -248,7 +248,7 @@ class Seal:
 
 
 def replay_read(seal: Seal, entry: str) -> dict:
-    """§10 `replays`: hash and `dev` from a fresh process, against what the board banked."""
+    """§10 `replays`: hash and `dev` from a fresh process, against what the results table saved."""
     job = seal.job
     folder = job.root / "archive" / entry
     config = job.work / "replay.json"
@@ -356,15 +356,15 @@ def grid_rows(root: pathlib.Path, verdict: dict, caps: list, method: dict, seaso
             ("Y10", "F′ reaches half the gap", None if b is None else b["fprime_half"]),
             ("Y11", "an editor beats scripted continuation in round 3", None if not method["read"] else max(method["L"]) > max(method["N"])),
             ("Y12", "chained runs beat fresh P0 runs", None if value is None else value["value"] > 0),
-            ("Y13", "W1 in season 1", verdict["W1"] if season == 1 else None),
-            ("Y14", "W1 within three seasons", True if verdict["W1"] else (False if season >= 3 else None)),
+            ("Y13", "W1 in the first set of rounds", verdict["W1"] if season == 1 else None),
+            ("Y14", "W1 within three sets of rounds", True if verdict["W1"] else (False if season >= 3 else None)),
             ("Y15", "`SKILL` stamp on the best patch", any(c["stamps"]["SKILL"]["holds"] for c in picks) if picks else None),
             ("Y16", "H-Net adds on Chinese", None if room is None else room["S"]["chinese"]["adds"])]
     return [{"id": i, "read": text, "result": "not read" if v is None else ("yes" if v else "no")} for i, text, v in rows]
 
 
 def season_md(a, verdict: dict, caps: list, stamps: dict, grid: list) -> str:
-    lines = [f"# Season {a.season}\n", f"Level {verdict['level']:g}, {verdict['draws']:,} draws. W1 {'holds' if verdict['W1'] else 'has not held yet, at these caps and this budget'}.\n"]
+    lines = [f"# Set of rounds {a.season}\n", f"Level {verdict['level']:g}, {verdict['draws']:,} draws. W1 {'holds' if verdict['W1'] else 'has not held yet, at these caps and this budget'}.\n"]
     for c in caps:
         lines.append(f"\n## Cap {c['cap']:,}\n")
         lines.append(f"Picks: {c['picks']}\n")

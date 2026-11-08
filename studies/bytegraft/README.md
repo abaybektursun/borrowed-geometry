@@ -1,13 +1,16 @@
+Read [`MISSION.md`](MISSION.md) first: the mission, how we work, and the words we use. Every file here follows it.
+
 # BYTEGRAFT
 
-The smallest weight patch that gives a language model a skill it lacks, written by an LLM surgeon with every tool we have. A fixed scoreboard, open methods, rounds. We try until it works.
+The smallest weight patch that gives a language model a skill it lacks, written by an LLM editor with every tool we have. A fixed scoreboard, open methods, rounds. We try until it works.
 
 | file | status |
 |---|---|
-| `HANDOFF.md` | **start here**: state on 2026-11-07, next steps in order, lessons, inventory |
-| `SPEC.md` | live, DRAFT v2.4, not frozen. The authority |
+| `MISSION.md` | **read first**: the mission, how we work, the words we use |
+| `HANDOFF.md` | **then here**: state on 2026-11-07, next steps in order, lessons, inventory |
+| `SPEC.md` | live, DRAFT v2.4, not pre-registered. The authority; its first section defines every label |
 | `JOURNAL.md` | milestone record |
-| `ENGINEERING.md` | owners, interfaces, test ladder |
+| `ENGINEERING.md` | owners, interfaces, test levels |
 | `IDEAS.md` | live idea list, newest on top |
 | `RESEARCH_methods.md` | method catalog; its first five rounds are adopted by `SPEC.md` §8 |
 | `RESEARCH_bolmo.md`, `RESEARCH_harness.md`, `RESEARCH_repair.md` | exact facts for the spec |

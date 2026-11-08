@@ -33,8 +33,10 @@ from infra.pg.neurons_llm import Retryable, anthropic_usage, call_with_retry
 EXIT_RESUMABLE = 75
 API_ROUND_SLEEP_S = 60      # between rounds of call_with_retry, while the outage window lasts
 
-# SPEC 9.5. Version 1 ran the smoke and runs the control R1. Version 2 (v2.5) adds the route hypothesis, the map and the
-# coherence line; the dry run compares it with the spec byte by byte. A new version gets a new name and its own hash.
+# SPEC 9.5. Version 1 ran the smoke and runs the known-answer run R1. Version 2 (v2.5) adds the circuit hypothesis, the
+# neuron map, the coherence line and the line on writing down the unexpected (reworded 2026-11-08, before any run used it);
+# the dry run compares it with the spec byte by byte. A new version gets a new name and its own hash.
+# The placeholder {notes and bank paths from earlier rounds} is a template key that goal_text() replaces; the editor never reads it.
 GOAL_V1 = """You are a surgeon on a language model. Your goal: give model S a text-editing skill it lacks: following a literal instruction to edit the words or letters of a text.
 Score: mean percent correct on 12 tasks, on fresh words, with your patch at or under {cap} stored numbers. Fewer numbers break ties.
 Model F has the skill: it scores {C_F} on these tasks, and S scores {C_S}.
@@ -54,23 +56,24 @@ Leave notes for the next surgeon: what worked, what fell short and why, what you
 {notes and bank paths from earlier rounds}
 {budget line}
 """
-GOAL_V2 = """You are a surgeon on a language model. Your goal: give model S a text-editing skill it lacks: following a literal instruction to edit the words or letters of a text.
+GOAL_V2 = """You are editing the weights of a language model. Your goal: give model S a text-editing skill it lacks: following a literal instruction to edit the words or letters of a text.
 Score: mean percent correct on 12 tasks, on fresh words, with your patch at or under {cap} stored numbers. Fewer numbers break ties.
 Model F has the skill: it scores {C_F} on these tasks, and S scores {C_S}.
 You start from patch P0 ({chain}, {C_P0}), already loaded. reset() returns to S. A patch applies to S alone.
 
-Working hypothesis: the skill is a route through neurons S already has, late in the body, with their readers and writers retuned, not new neurons. One neuron is 6,144 numbers. The bank holds the map: which neurons changed most, where, what they fire on in S and in F, and what the last reader concluded. Start by reading it, then test it.
-Every tool is open. Read weights, run the model, take gradients, write values, fit, solve, search, chain them. Surgery sets the structure; a short fit on the support you chose makes it cohere.
-Fresh words and 12 tasks mean a format habit will not carry. Other skills are read at the end and count too; guard_proxy shows a sample.
-One dev read takes about {t_dev} s, and a 5M-token fit about {t_fit} s, so plan each read to teach you something.
-check is a fresh set you may read 3 times. It returns rounded totals.
+Working hypothesis: the skill is a circuit through neurons S already has, late in the body, made by retuning their input rows (gate and up) and output columns (down), not by new neurons. One neuron is 6,144 numbers. Your data folder holds a map of the neurons: which changed most, in which layers, what they fire on in S and in F, and what the last reader run concluded. Start by reading it, then test it.
+Every tool is open. Read weights, run the model, take gradients, write values, fit, solve, search, chain them. Editing weights directly sets which weights change; a short fit on the support you chose makes the change cohere.
+Fresh words and 12 tasks mean that learning the answer format alone will not raise the score. Other skills are measured at the end and count too; guard_proxy shows a sample.
+Scoring dev once takes about {t_dev} s, and a 5M-token fit about {t_fit} s, so plan each measurement to teach you something.
+check is a fresh set you may score 3 times. It returns rounded totals.
 
 This is exploration, and work of this kind has rarely been tried. Many attempts will fall short at first, and each one teaches something, so write down why.
 Be curious, try bold ideas, test both signs and two doses, and check realized against intended effect.
+When you see anything you did not expect, write it in your notes before you go on, because the unexpected is what we are looking for.
 
 Before each commit, state what you expect the score to change by, and why.
 Commit whenever you have something better. The last commit stands.
-Leave notes for the next surgeon: what worked, what fell short and why, what you would try next.
+Leave notes for the next editor: what worked, what fell short and why, what you would try next.
 {notes and bank paths from earlier rounds}
 {budget line}
 """
@@ -150,7 +153,7 @@ class Backend:
         self.alive_t = 0.0
 
     def alive(self) -> None:
-        """A file under out/ changes at most every 30 s while this process waits on the API, so the lease (run_job.sh)
+        """A file under out/ changes at most every 30 s while this process waits on the API, so the renewal (run_job.sh)
         counts an editor waiting on Opus as progress."""
         if time.monotonic() - self.alive_t >= 30:
             self.alive_t = time.monotonic()
@@ -549,14 +552,14 @@ class Run:
             self.final_left = self.cfg["final_turns"]
             out.append(f"[The {limit} limit is reached. {self.final_left} turns remain with no compute: python and reset are "
                        "closed. Commit if a patch in outbox is better than your last commit. End with a message with no tool "
-                       "call that holds your notes for the next surgeon.]")
+                       "call that holds your notes for the next editor.]")
         u = reply["usage"]
         context = (u["prompt_tokens"] + u["cache_creation_input_tokens"] + u["cache_read_input_tokens"]
                    + u["completion_tokens"])
         if context >= self.cfg["handoff_tokens"] and self.handoff_left is None and not self.in_final():
             self.handoff_left = self.cfg["handoff_turns"]
             out.append(f"[Your context holds {context:,} tokens. A new conversation starts soon, with the same kernel. Write your "
-                       f"notes for the surgeon who continues, in a message with no tool call: at most {self.cfg['notes_chars']:,} "
+                       f"notes for the editor who continues, in a message with no tool call: at most {self.cfg['notes_chars']:,} "
                        "characters on what worked, what fell short and why, what to try next, and where your files are.]")
         return out
 
@@ -645,7 +648,7 @@ class Run:
         else:
             self.idle = True
             self.tell(reply, "[No tool was called. Call a tool to go on. A second message with no tool call ends the run, and "
-                             "its text becomes your notes for the next surgeon.]")
+                             "its text becomes your notes for the next editor.]")
 
     # --- close --------------------------------------------------------------------------------------------
 
