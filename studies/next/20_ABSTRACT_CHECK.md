@@ -371,3 +371,74 @@ appears anywhere in `20_ABSTRACT.md`.
 | E9 | `n2v/READ_head.md`: "(the full signed order of the four poles in 0.845)" | same, window_jvp.kendall_signed.share_tau_1 | 0.8732 (62 of 71); 0.845 (60 of 71) is the window readout, N12's bf16 prediction | MISMATCH: 0.873 for the forward-mode pass |
 
 The evidence table's N2V row ("full signed order 60 of 71") is about the window readout and stays EQUAL.
+
+## Check of draft 6 (2026-11-08)
+
+Draft 6 is clean-neurons `a72695234` (N6 merged as `aadbf97a8`), merged into abscheck with `13501d3b9` (journal). The N6 rows are
+recounted by `abscheck/check_n6.py` (output `abscheck/check_n6_output.txt`), which reads N6's files from outside their directory.
+Fields used from `n6/banks/L2a-01/edits.jsonl` (113 records): `role`, `kind`, `layer`, `half`, `dL`, `R`. The names "dL" and "R"
+are the file's own.
+
+**Answer: 31 items; 31 EQUAL, 0 ROUNDED, 0 MISMATCH.** Every number in the two N6 rows equals its file. Both recounts from
+`edits.jsonl` reproduce the rows. The reworded abstract changes no number from draft 5. The draft-5 mismatch in
+`n2v/READ_head.md` is corrected (0.873, 62 of 71).
+
+Word count: **300 words** by `len(text.split())`, equal to the header and at the limit. Banned words: none of the three appears
+anywhere in `20_ABSTRACT.md`.
+
+### (A) The two N6 rows against their files
+
+| # | text as written | artifact and field | value found | status |
+|---|---|---|---|---|
+| F1 | headline `H_age DOES NOT COUNT; H_adj DOES NOT COUNT; H_eff DOES NOT COUNT` | `n6/verdict_n6.json` headline | the same string | EQUAL |
+| F2 | DOES NOT COUNT | verdict H_age, H_adj, H_eff .label (realized UNDECIDED_NO_POWER) | DOES NOT COUNT ×3 | EQUAL |
+| F3 | G-PC col > rand in 2 of 8 PC layers | `n6/banks/L2a-01/metrics.json` gates.G_PC n_col_gt_rand, n_layers | 2, 8 (layers 0, 4, …, 28) | EQUAL |
+| F4 | (need 6) | gates.G_PC.need | 6 | EQUAL |
+| F5 | swapped labels 6 of 8 | gates.G_PC.failing_input_swapped | 6 | EQUAL |
+| F6 | (failing input passed) | gates.G_PC.failing_input.pass; verdict failed_gates | true; ["G_PC", "G_PC:failing_input_passed"] | EQUAL |
+| F7 | G-POWER τ_s 1.5096e-6 | `n6/thresholds.json` G_POWER.value (= verdict G_POWER) | 1.50962e-6 | EQUAL |
+| F8 | against 0.5 × median \|D_col\| 6.363e-7 | G_POWER.bound; median_abs_D_col | 6.36293e-7; 1.27259e-6 | EQUAL |
+| F9 | ratio 1.186 | G_POWER.ratio | 1.18626 | EQUAL |
+| F10 | bar 0.5 | G_POWER.rule | "tau_s <= 0.5 x median \|D_col\|" | EQUAL |
+| F11 | no test pair read | verdict n_test_read | 0 | EQUAL |
+| F12 | p_col 0.762 | thresholds discovery.p_col | 0.76190 | EQUAL |
+| F13 | [0.549, 0.894] | discovery.p_col_ci | [0.54909, 0.89372] | EQUAL |
+| F14 | 16 of 21 | discovery.p_col × discovery.n | 16.00 of 21 | EQUAL |
+| F15 | p_rand 0.381 | discovery.p_rand | 0.38095 | EQUAL |
+| F16 | R 0.095 | discovery.R | 0.09524 | EQUAL |
+| F17 | L2a 18.93–18.96 GPU-h | `infra/aws_pg/operations/2026-11-07_next_n6.md` line 79 | 18.927 to 18.961 h | EQUAL |
+| F18 | N6 19.58–19.63 | same, lines 80 and 88 | 19.581–19.626 GPU-h | EQUAL |
+
+### (B) Recounts from `edits.jsonl`
+
+| # | text as written | recount | value found | status |
+|---|---|---|---|---|
+| F19 | col > rand in 2 of 8 PC layers, layers 24 and 28 | PC records (`role` "pc"): `dL`(col) − `dL`(rand) > tau_eps 3.3651e-8 (`thresholds.json` tau_eps = G_PC.tau) | 2 of 8: layer 24 (+3.591e-2 against +8.03e-4), layer 28 (+1.479e-3 against +1.334e-3) | EQUAL |
+| F20 | swapped labels 6 of 8 | `dL`(rand) − `dL`(col) > tau_eps | 6 of 8 (layers 0, 4, 8, 12, 16, 20) | EQUAL |
+| F21 | the random edit's realized residual change 1.3–2.5 × the column edit's in all 8 PC layers | `R`(rand) / `R`(col) per PC layer | 2.507, 1.828, 1.815, 1.913, 2.056, 1.746, 1.335, 1.623 (all > 1) | EQUAL |
+| F22 | freeze-pair edits matched, medians 60.8 vs 60.7 | median `R` over `role` "pair", `half` "freeze", `kind` "col" and "rand" (42 records each; no test-half records in the file) | 60.817, 60.678 | EQUAL |
+
+### (C) The reworded sentences
+
+A comparison of every number token in the draft-5 and draft-6 abstracts finds no changed number. Draft 6 drops one repeat of
+"0.1–3 %" and adds "(6)".
+
+| # | sentence | check | status |
+|---|---|---|---|
+| F23 | the opening ("every claim was tested against a control fixed in advance and recounted independently") | no number; same meaning as draft 5 | EQUAL |
+| F24 | result (1) (verb "moved" now carried from the first clause; "activation" dropped) | 0.6–0.9, 0.36, 65 %, 40 %, 66–76 % unchanged | EQUAL |
+| F25 | result (2) | top 10, 22,016, 59 %, 76 % unchanged | EQUAL |
+| F26 | result (3) | 284, 0.960 [0.915, 0.990] unchanged; fp32 still on the ablations | EQUAL |
+| F27 | result (4) | −0.43 [−0.82, −0.06], 67 pairs, two-birth margin unchanged | EQUAL |
+| F28 | result (5) numbers | 92.0, 57.2, 0.1–3 %, 57.6–63.8, 0.1 %, 85.2, 86.4, 83.0, 90.4–91.6 unchanged | EQUAL |
+| F29 | result (5) lead: "is carried by no 0.1–3 % neuron subset but by a sparse unbiased estimate of the whole MLP change" | the same two claims as the draft-5 closing sentence, with the same scope (0.1–3 % subsets NONE; DARE REC on MLP entries); nothing added | EQUAL |
+| F30 | result (6): "does not count: positive control inverted, noise above the effect" | G-PC 2 of 8 with swapped labels 6 of 8; τ_s 1.186 × median \|D_col\|; headline DOES NOT COUNT | EQUAL |
+| F31 | `n2v/READ_head.md`, the draft-5 mismatch | "the full signed order of the four poles in 0.873, 62 of 71" against `r6_checks.json` a_within_unit.test.window_jvp.kendall_signed.share_tau_1 0.87324 | EQUAL |
+
+Two notes, not mismatches:
+
+- **The "read by" column.** N6 has no `READ_n6.md` and no `READ_head.md`. The head's read is the program `JOURNAL.md` entry for
+  2026-11-08 09:15 CST and the head's decision in `n6/JOURNAL.md` at 15:15Z. The rows say "executor, head", which matches.
+- **The opening clause.** It says every claim was "recounted independently". For result (6), the independent recounts are the
+  head's analytic recount of the G-POWER ratio (1.181, against the verdict's 1.186, in that journal entry) and this check's recount
+  of G-PC, the R ratios and the medians. No independent reader recounted N6's full verdict.

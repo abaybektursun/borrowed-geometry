@@ -227,7 +227,7 @@ EQUAL	20	20.0	draft 5: high end of '15-20 with GSM8K on the rank-64 pair'
 EQUAL	0.915	0.9154929577464789	draft 5 n2v/READ_head: fp32 forward-mode pass (window_jvp) names the same largest-effect pole
 MISMATCH	0.845	0.8732394366197183	draft 5 n2v/READ_head: fp32 forward-mode pass (window_jvp) full signed order
 NOTE	0.845 is the bf16 prediction's readout	window share_tau_1 0.8451	r6 a.test.window
-COUNT	abstract words (len(text.split()))	298	20_ABSTRACT.md
+COUNT	abstract words (len(text.split()))	300	20_ABSTRACT.md
 BANNED	banned word 4 letters	[]	20_ABSTRACT.md lines
 BANNED	banned word 6 letters	[]	20_ABSTRACT.md lines
 BANNED	banned word 4 letters	[]	20_ABSTRACT.md lines
