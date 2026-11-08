@@ -3,7 +3,7 @@
 One line per load-bearing claim (spec §10.2). Started 2026-11-08 by the twelfth N13 executor, after the verdict ran once.
 Status tags: **VERDICT** = decided by the frozen rules of `n13-freeze-2` and the code of `n13-freeze-2a`, read from
 `studies/next/n13/verdict_n13.json` (sha256 `cae55c04ebf8…`); **BANKED** = read from the S4 arm records; **EXPLORATORY** = §6.3 last
-paragraph. Every VERDICT line is **pending the independent recount** (`recount_n13.py`, `READ_n13.md`). Accuracy is MATH-500 percent
+paragraph. Every VERDICT line was recounted by the independent reader on 2026-11-08 (`READ_n13.md`: `RECOUNT_OK`, 465 of 465 verdict fields equal, every answer re-graded to its banked score) and read by the head (`READ_head.md`, claims N13-1 to N13-9). Accuracy is MATH-500 percent
 correct, n = 500, one sample per problem, seed set A unless named; differences are percentage points, first arm minus second; p values
 are McNemar, BH-adjusted over the family of 14 (§7). Before: `allenai/Olmo-3-1025-7B` `a81bae42`; after:
 `allenai/Olmo-3.1-7B-RL-Zero-Math` `364820b0`.
