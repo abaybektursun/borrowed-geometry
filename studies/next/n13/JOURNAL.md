@@ -308,3 +308,8 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   neurons, c = 1); realized MLP energy 1.0011 of E(S_0.1%), not short; G-MASK passes; G-COMPLETE passes, job and recount (`n_empty` 6),
   failing input fails; 61 cap hits; mean 3,133.3 tokens; modes answer_line 229 / boxed 146 / none 125; screen not fired (2 cap hits on
   problems 0-19); engine equal to S3's. Format only. Open: B1-02 `comp_k0.1` (started 06:02Z), `topF_k1`; then S5.
+- 2026-11-08 08:40Z. B1-02 `comp_k0.1` banked (done 08:35:26Z, 153.4 min against 208.0). 355 tensors equal R1 stage 6 (complement of
+  the 352 top-0.1 % neurons, c = 1, non-MLP after); G-MASK passes; G-COMPLETE passes, job and recount (`n_empty` 0), failing input fails;
+  28 cap hits; mean 4,671.3 tokens; modes answer_line 0 / boxed 487 / none 13; screen not fired (2 cap hits on problems 0-19); engine
+  equal to S3's. Format only. `topF_k1` (the conditional arm; its `--only-if` reads `controls.json`, J_floor(1 %) 0.642 < 0.9) is
+  running since 08:35Z. Then STATUS and S5.
