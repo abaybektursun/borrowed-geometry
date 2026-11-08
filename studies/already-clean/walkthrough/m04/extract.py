@@ -126,7 +126,7 @@ def main():
     assert len(picks) == 3
     data = {"judge_model": "anthropic/claude-sonnet-5-5", "sorter_model": "Claude Sonnet 5.5",
             "prompt_sha256": prompt_sha, "prompt_system": system, "prompt_user": user,
-            "exemplars_shown": 10, "record_contexts": 20, "judgments_per_group": 4,
+            "exemplars_shown_at_most": 10, "record_contexts": 20, "judgments_per_group": 4,
             "sorting_agreement_rule": "|m - m'| <= 1 between two independent sortings",
             "formula": formula, "control_gate": control_gate,
             "example_calls": [picks["late-right"], picks["late-wrong"], picks["control-right"]]}
