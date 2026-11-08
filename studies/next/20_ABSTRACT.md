@@ -1,25 +1,26 @@
 # What this program learned, and the highest-leverage next step
 
-DRAFT 5, 2026-11-08 05:58 CST (Fable), after the fresh reader's check and re-check (`20_ABSTRACT_CHECK.md`: 175 numbers, then 25; every mismatch corrected). Abstract 298 words. N13 closed on the 8th with its independent read; N1 and N2V closed on the 7th. Not final
-only for N6 (L2a running; its row is pending) and the fresh Opus reader's check of every number, which runs on this draft. Every
-number below names its artifact.
+DRAFT 6, 2026-11-08 09:25 CST (Fable), after N6 closed (DOES NOT COUNT, 2026-11-08 15:30Z) and the fresh reader's three passes on
+drafts 3–5 (`20_ABSTRACT_CHECK.md`: 175 numbers, then 25, then 9; every mismatch corrected). Abstract 300 words. Six studies are
+closed; nothing is running. The reader's check of the N6 rows and the reworded sentences runs on this draft. Every number below
+names its artifact.
 
 ## Abstract
 
-We asked how training shapes individual MLP neurons in OLMo-3 7B across its checkpoints, every claim tested against a control
-fixed before the data were read and recounted independently. (1) The stage-2 data mix moves where a neuron's strongest
-activations land: 100B tokens without code or math moved 0.6–0.9 of a top-50 activation slot per pole off code and math
-documents; a 65 % code-and-math mix moved at most 0.36 of a slot; a 40 % mix landed 66–76 % of the way between. (2) The
-eventual carrier of a new activation cluster can be named one checkpoint early (top 10 of 22,016 poles in 59 % of held-out
-births), but a random group of another pole's future contexts, dated alike, names its pole more often (76 %); twins matched on
-distinct-token count close the gap. (3) The carrier wins by its own rise, and the training signal one checkpoint earlier does
-not single it out, by a gradient instrument that ranks 284 fp32 zero ablations at Spearman 0.960 [0.915, 0.990]. (4) At the
-birth the size of the carrier's weight change is not the event: its input rows change less than a dated twin's (−0.43 [−0.82,
-−0.06], 67 pairs; a two-birth margin, the freeze half alone at selection level). (5) The RL math gain of
-OLMo-3.1-7B-RL-Zero-Math (MATH-500 92.0 against 57.2) is not carried by its most-changed MLP neurons: the top 0.1–3 %
-transplanted into the base read 57.6–63.8, as do random neurons matched on change energy; a random 0.1 % of MLP entries scaled
-to estimate the whole change reads 85.2, all MLP alone 86.4, attention with norms alone 83.0, and the RL model without its top
-sets 90.4–91.6. No 0.1–3 % neuron subset carries the gain; a sparse unbiased estimate of the whole MLP change does.
+We asked how training shapes single MLP neurons in OLMo-3 7B across checkpoints; every claim was tested against a control fixed in
+advance and recounted independently. (1) The stage-2 data mix moves where a neuron's strongest activations land: 100B tokens without
+code or math moved 0.6–0.9 of a top-50 slot per pole off code and math documents; a 65 % code-and-math mix at most 0.36 of a slot; a
+40 % mix landed 66–76 % of the way between. (2) A new activation cluster's carrier can be named one checkpoint early (top 10 of
+22,016 poles in 59 % of held-out births), but a random group of another pole's future contexts, dated alike, names its pole more
+often (76 %); twins matched on distinct-token count close the gap. (3) The carrier wins by its own rise, and the training signal one
+checkpoint earlier does not single it out (a gradient instrument ranking 284 fp32 zero ablations at Spearman 0.960 [0.915, 0.990]).
+(4) At the birth the size of the carrier's weight change is not the event: its input rows change less than a dated twin's (−0.43
+[−0.82, −0.06], 67 pairs; two-birth margin; the freeze half alone at selection level). (5) The RL math gain of
+OLMo-3.1-7B-RL-Zero-Math (MATH-500 92.0 against 57.2) is carried by no 0.1–3 % neuron subset but by a sparse unbiased estimate of
+the whole MLP change: its most-changed neurons transplanted into the base read 57.6–63.8, as do random neurons matched on change
+energy; a random 0.1 % of MLP entries scaled to estimate the whole change reads 85.2, all MLP alone 86.4, attention with norms alone
+83.0, and the RL model without its top sets 90.4–91.6. (6) A sixth study, whether early-born poles cost more to edit, does not
+count: positive control inverted, noise above the effect.
 
 ## Evidence table (one row per load-bearing number)
 
@@ -58,7 +59,8 @@ sets 90.4–91.6. No 0.1–3 % neuron subset carries the gain; a sparse unbiased
 | N13: GSM8K at 1 % (n 1,319) | top − dare −23.7 [−26.5, −21.1]; top − rndE +2.1 [+0.2, +3.9]; top − rndT +1.9 [+0.1, +3.6] (the last two fragile) | same, gsm8k; `read_n13/checks_read.json` g | same |
 | N13: hypotheses | H_local REFUTED (k_rec NONE); H_diffuse SUPPORTED (0.1 %); H_attention REFUTED (BOTH); H_artifact INDETERMINATE (J 0.642, 0.534); necessity NOT NECESSARY ×4 | same, hypotheses | same |
 | N13: cost | 102.555 GPU-h; S3 and S4 $230.32 | `infra/aws_pg/operations/2026-11-06_next_n13_s4.md` | executor, head |
-| N6: edit the young | [L2a running; the registered readout is L2b's] | | |
+| N6: edit the young, gates | DOES NOT COUNT: G-PC col > rand in 2 of 8 PC layers (need 6), swapped labels 6 of 8 (failing input passed); G-POWER τ_s 1.5096e-6 against 0.5 × median \|D_col\| 6.363e-7 (ratio 1.186, bar 0.5); no test pair read; headline `H_age DOES NOT COUNT; H_adj DOES NOT COUNT; H_eff DOES NOT COUNT` | `studies/next/n6/verdict_n6.json`; `n6/thresholds.json` G_POWER; `n6/banks/L2a-01/metrics.json` gates.G_PC | executor, head |
+| N6: freeze half (exploratory) and cost | p_col 0.762 [0.549, 0.894], 16 of 21; p_rand 0.381; R 0.095; the random edit's realized residual change 1.3–2.5 × the column edit's in all 8 PC layers (freeze-pair edits matched, medians 60.8 vs 60.7); L2a 18.93–18.96 GPU-h, N6 19.58–19.63 | `n6/thresholds.json` discovery; `n6/banks/L2a-01/edits.jsonl` dL, R; `infra/aws_pg/operations/2026-11-07_next_n6.md` | executor, head (exploratory) |
 
 ## The highest-leverage next step
 
