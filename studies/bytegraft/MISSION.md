@@ -7,8 +7,8 @@ entry follows it.
 
 Two checkpoints of the same byte-level language model differ in one skill. `allenai/Bolmo-1B` can edit text at the
 word and character level: delete, insert, substitute, swap, spell. `allenai/Bolmo-1B-Stage1` mostly cannot. On our
-twelve tasks the gap is 30 points of accuracy (23.8 against 54.3 on 1,200 items, preliminary read of 2026-11-07,
-`results/bytegraft/look2/1/twin/out/metrics.json`).
+twelve tasks the gap is 30 points of accuracy (23.8 against 54.3 on the 1,200 published CUTE items, 100 per task,
+preliminary read of 2026-11-07, `results/bytegraft/look2/1/twin/out/metrics.json`).
 
 We want to give the earlier checkpoint that skill by changing as few of its weights as possible, with the changes
 chosen and written by a language-model agent that reads a map of the model's neurons. The agent is the method.
@@ -40,6 +40,28 @@ measured win, and to learn, along the way, how a skill is laid out in weights.
    its file and key, or assumed, with the job that will measure it.
 6. **Plain words.** We say what a thing is. When the field has a term, we use the field's term. We do not coin
    terms, and we do not use a word that could mean several things.
+7. **The method is the LLM reasoning about mechanisms, item by item, neuron by neuron.** It reads one item that S
+   gets wrong and F gets right, finds where their forward passes part, finds which neurons' outputs flip the answer
+   when patched from F into S, names what each of those neurons reads and writes, and then writes the weights with
+   a reason for every change. Aggregate statistics and gradients are tools, not the method. A gradient on one item
+   that points at twenty candidate neurons is a microscope; the LLM then checks each by patching. A ranking over ten
+   thousand things that decides by itself what gets changed, with no one able to say why, is the conditioning we
+   fight. Which is which is a judgment made case by case, in the open, and written down. Gradient descent on a
+   support the LLM chose is a tool the LLM may use; gradient descent on its own is the comparison it must beat. New
+   methods of using the LLM for this will be invented as results come in; the plan keeps room and budget for them.
+   (The user's examples of 2026-11-08, first-order Taylor, ratio ranking, top-k, are examples, not rules: "Do not
+   carve them in stone. You should know better than me.")
+8. **Who does what.** Fable writes briefs, reviews and decides. Work that needs execution (code, dry runs, launches,
+   watching jobs, journaling) goes to Claude Code subagents on Opus, at most two at once. Work that is text in and
+   text out (neuron job lines, the reader's diagnosis from stored files) goes to the API, allocated deliberately,
+   since API dollars are the scarce resource. The editor runs as an API agent with a Python kernel on the GPU
+   instance, the handoff's design; whether it moves to a Claude Code subagent is open with the user (2026-11-08).
+9. **We keep up with the field as we go.** Before every round, a research pass: LLM agents editing or writing
+   weights, neuron-level circuit methods, skill transfer between checkpoints, model merging and grafting, byte-level
+   language models, and whatever new terms the last pass turned up. Full text of anything close is read. Each paper
+   gets a row in `LIT_surgery.md`: what it did, what we adopt, and the test here that would show the adoption helped.
+   Our own new methods get rows in the same table, so adopted and invented are judged side by side. A Claude Code
+   subagent on Opus does the pass; Fable reads the table and decides.
 
 ## The words we use
 
@@ -47,7 +69,6 @@ measured win, and to learn, along the way, how a skill is laid out in weights.
 |---|---|
 | gate, G-TWIN gate, offline gate | the check that must pass before X counts; name the check: the agreement check, the offline run |
 | null, null baseline, null model | the comparison, named: random neurons of the same count; the seed-to-seed spread; chance |
-| void, voided | does not count; cancelled |
 | verdict | pass or fail; the outcome of the check |
 | sealed, unblind | held out; scored once |
 | freeze, frozen | fixed before the data was seen; pre-registered |
@@ -64,8 +85,9 @@ measured win, and to learn, along the way, how a skill is laid out in weights.
 | lease, reaper | the renewal; the scheduled stop |
 | bank mount | the editor's data folder |
 | board | the results table |
-| ledger | record, log |
 | damage, performance | the measure by name: accuracy on the twelve tasks, loss on ordinary text |
+
+The two words the user banned on 2026-09-08 stay banned everywhere: say cancelled or does not count; say record or log.
 
 Code identifiers, file names, S3 paths, metrics keys and git tags keep their names. Prose, comments, docstrings,
 the goal text, the messages the editor reads, and anything printed use the words on the right. A label such as G, C,
@@ -81,3 +103,21 @@ Every single thing is a lesson to be learned for the next thing."
 "Success means, if there is any tiny opportunity, finding it. Success means following our curiosity and
 interestingness and stumbling upon gems that we did or did not expect. Success means not having any bugs and wrong
 assumptions. Success means not getting stuck in the weeds and getting lost in language and terms."
+
+"The other warning to look out for since you are conditioned on very conventional measurement with classical
+statistics We have to make sure we fight that conditioning. We have to make sure we're leaning into LLM-based
+approaches. For Example: LLM-based weight space programming. We will have to innovate and come up with new methods
+Of utilizing LLMs for grafting and neuron And neuron-level circuit-based understanding. ... We will have to be
+creating completely new methods of doing things as we iterate and see the results."
+
+"Instead of doing traditional classical statistical choices like First-order Taylor, ratio score ranking, Top-k
+selection, And any other large-scale population statistical tools, we should be going nitty-gritty and low-level
+engineering. LLMs should be low-level engineers that figure out much smaller-scale mechanistical interactions. When
+we need to execute certain things, we can use Claude Code subagents. If we don't need any execution and can just pass
+text to them, we can use the API. For example, when you do neuron-level judges, that's what we use, right? We use the
+API so we have to be careful about allocating this type of work." And then: "just what I said about the specific
+population statistics and the gradient is just examples. Do not carve them in stone. You should know better than me."
+
+"There are probably new paradigms and new research every single day so we should also stay up to date with the
+research as we iterate. We need to be adopting successful paradigms as well as inventing our own new paradigms in
+this area."
