@@ -336,3 +336,8 @@ this file was created; it does not backfill attempts 1 to 7 (their record is `st
   present, 0 pending; `CLAIMS.md` (N13-C1 to C13, VERDICT lines pending the recount; two open items for the reader: DARE's 1/q scale is
   not energy-matched, and same-seed answers are often token-identical across arms); `REGISTRY.md`; §11 of the spec filled from the
   verdict file only. Open: upload of the verdict to `s5-01/`; the independent recount and `READ_n13.md`; the result document.
+- 2026-11-08 11:00Z. (Correction of two stamps above, written without reading the clock: the line stamped 10:55Z belongs to commit
+  `2d81963d9`, 10:50:12Z, before the verdict line at 10:51Z; the line stamped 11:10Z belongs to commit `e68d5a9c2`, 10:58:31Z. The same
+  stamps are corrected in STATE.md and the operations note.) `verdict_n13.json` uploaded to
+  `s3://pg-lineage-769063704696/results/next_n13/s5-01/verdict_n13.json` at 10:58Z (sha256 after download equals the repo's,
+  `cae55c04…`).

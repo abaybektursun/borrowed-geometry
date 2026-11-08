@@ -11,7 +11,7 @@ first; the rest of the file is the record it points into.
 
 **Update by the twelfth N13 executor (started 18:35Z), latest first.** The commands below are in use unchanged; the tools in `$SP`
 survived the restart (sha256 equal to the repo copies).
-- 11:10Z (2026-11-08). **S5 done except the independent read.** Figures `studies/next/n13/figures/fig_n13.{png,pdf}`; samples
+- 10:58Z (2026-11-08). **S5 done except the independent read.** Figures `studies/next/n13/figures/fig_n13.{png,pdf}`; samples
   coverage `studies/next/n13/results/SAMPLES_COVERAGE.md` (42 present, 0 pending); `studies/next/n13/CLAIMS.md` (N13-C1 to C13);
   `studies/next/n13/REGISTRY.md`; §11 of `N13_SPEC.md` filled from the verdict file only (`s5/grid11.py`); operations note with the N13
   total (102.555 GPU-h). The verdict goes to `results/next_n13/s5-01/verdict_n13.json` after this commit. **Next (the head):** the
@@ -24,7 +24,7 @@ survived the restart (sha256 equal to the repo copies).
   `studies/next/n13/s5/`). H_local REFUTED (k_rec NONE); H_diffuse SUPPORTED (smallest k 0.1 %); H_attention REFUTED (BOTH); H_artifact
   INDETERMINATE; necessity NOT NECESSARY at all four k. Next: figures, samples coverage, CLAIMS.md, REGISTRY.md, §11; upload the verdict
   to `results/next_n13/s5-01/verdict_n13.json`; the independent reader.
-- 10:55Z (2026-11-08). **S4 complete. `s4armsB1-02` ended**: 8 of 8 steps, STATUS `exit=0` at 10:47:04Z; 19.204 GPU-h launch to
+- 10:50Z (2026-11-08). **S4 complete. `s4armsB1-02` ended**: 8 of 8 steps, STATUS `exit=0` at 10:47:04Z; 19.204 GPU-h launch to
   STATUS ($43.02). Banked since 03:16Z, every gate passing and every engine equal: B1-02 `rndT_k0.3`, `rndT_k0.1`, `comp_k0.1`, `topF_k1`.
   No open N13 instance. S4 76.511 GPU-h ($187.81); N13 102.555 GPU-h. Next: the S5 plan below.
 - 08:45Z (2026-11-08). **S5 plan with the head's three additions (message received 08:44Z), in this order.** (1) When `topF_k1` is
@@ -173,7 +173,7 @@ N13 so far: 26.044 GPU-h before S4 plus 48.88 = 74.93 GPU-h. No study ceiling (A
 
 **Roster (31 MATH-500 arm runs, 30 unconditional and 1 conditional; 11 GSM8K arm runs; R0, R1, the smoke): run R0, R1, the smoke,
 31 MATH-500 arm runs (4 gate arms, 27 S4, the conditional `topF_k1` among them) and 11 GSM8K arm runs (4 gate, 7 S4); running 0;
-0 parked; unrun 0.** (2026-11-08 10:55Z)
+0 parked; unrun 0.** (2026-11-08 10:50Z)
 - **Spent: 26.044 GPU-h before S4.** S4 so far (launch to STATUS): `s4armsA2-01` 21.482 h (g6e.4xlarge, done, all 8 steps),
   `s4armsB2-01` 3.705 h, `s4armsB1-01` 0.265 h; A1, B1-02 and B2-02 accrue (19.00, 2.42 and 2.01 h at 18:00Z; table in the handoff).
   N13 so far 74.93 GPU-h at 18:00Z.
