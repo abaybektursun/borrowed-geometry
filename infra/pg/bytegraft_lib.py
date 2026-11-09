@@ -22,23 +22,25 @@ A helper that takes `patch=None` reads the working state. Models come from `stat
     sparse_patch(entries), save_patch(patch, name), load_patch(patch), tokenizer()
     grad_pass(batch, loss_fn, patch, names), gradient(items, patch, names)
 
-Per item and per neuron (MISSION.md working rule 7). "The deciding row" is the body row that predicts the first byte of the gold
-that is not a space (SPEC §3.8, C49). When the gold begins with a space, as every answer but Yes and No does, the model reads the
-prompt plus that space, teacher forced by one byte; the parse is the one `generate` builds (the predictor's boundaries up to C-2, the
-forced step's class at the last prompt byte C-1, and at the space the class the row before prefers of the space's two). Records carry
-`deciding_offset` (0 or 1) and `deciding_gold_byte`. A model argument is "S", "F", "O", or None for the working state.
+Per item and per neuron (MISSION.md working rule 7). "The deciding row" is the body row that predicts gold byte j*, where j* is S's
+first wrong answer byte under `decode` on that item, or, when S gets it right, the first gold byte that is not a space (SPEC §3.8,
+C51). j* is fixed by S, so every model and state is read at the same position of an item. The model reads the prompt plus gold[:j*],
+teacher-forced, on the parse `generate` builds when it writes those bytes (`_decide`). Every function below that reads the deciding row
+also takes `offset=`, any answer position j in [0, L), to read the row that predicts gold byte j instead. Records carry
+`deciding_offset`, `deciding_gold_byte` and `deciding_rule`. A model argument is "S", "F", "O", or None for the working state.
 
-    acts(model, item, layer)        down-projection inputs [rows, I], the deciding row, whether rows are patches or bytes
-    patch(item, layer, neurons, donor="F", host="S")   the host's `decode` with the donor's activations at those neurons, the donor
-                                    run under the host's boundary mask
-    ablate_effect(item, layer, neurons, model="S")     exact change of the deciding gold byte's probability, zeroed at the deciding row
-    attribution(model, item, layer) attribution patching: activation times gradient of the deciding gold byte's logit, per neuron, in
-                                    float32; offered only once its check against exact ablation is recorded (SPEC §3.8)
-    step(item)                      cosine of S's and F's residual streams per layer at the deciding row, F under S's mask; where they part
+    acts(model, item, layer, offset=None)   down-projection inputs [rows, I], the deciding row, whether rows are patches or bytes
+    patch(item, layer, neurons, donor="F", host="S", offset=None)   the host's `decode` with the donor's activations at those neurons,
+                                    the donor run under the host's boundary mask
+    ablate_effect(item, layer, neurons, model="S", offset=None)   exact change of the deciding gold byte's probability, zeroed at the
+                                    deciding row
+    attribution(model, item, layer, offset=None)   attribution patching: activation times gradient of the deciding gold byte's logit,
+                                    per neuron, in float32; offered only once its check against exact ablation is recorded (SPEC §3.8)
+    step(item, offset=None)         cosine of S's and F's residual streams per layer at the deciding row, F under S's mask; where they part
     copy_effect(layer, neurons, items)  S with F's gate row, up row and down column of those neurons, scored by `decode`
     write_neuron(layer, n, gate_row, up_row, down_col, reason)   writes slices into the working state, with a stated reason
     work_patch()                    the working state as a sparse patch against S, for save_patch, check and commit
-    realized_change(theta, items)   residual-stream change θ − S and KL(S ‖ θ) at the deciding rows
+    realized_change(theta, items, offset=None)   residual-stream change θ − S and KL(S ‖ θ) at the deciding rows
     sparse_sample(fraction, seed, scale)   S plus a random fraction of Δ = F − S in the MLP tensors, scaled
 
 Stage A's reads (round 1, SPEC v2.6 §8), outside the editor's list: graft_hooks and graft_decode (the donor's body weights at chosen
@@ -760,7 +762,7 @@ def _serial() -> int:
 
 
 def _forward(m, x: torch.Tensor, mask: torch.Tensor, n_prompt: int | None = None) -> torch.Tensor:
-    """One plain forward under `mask`. `n_prompt` is the prompt's length when `x` runs past it (the gold's leading space, C49), so a
+    """One plain forward under `mask`. `n_prompt` is the prompt's length when `x` runs past it (gold[:j] teacher-forced, C51), so a
     graft span reads prompt coordinates (`_row_positions`); default all of `x`."""
     _PARSE["last"] = (x[0].tolist(), mask[0].tolist(), _serial(), x.shape[1] if n_prompt is None else n_prompt)
     with torch.no_grad():
@@ -816,58 +818,144 @@ def _row_positions(rows: int) -> tuple:
     return (ends[-rows:] if rows <= len(ends) else list(range(len(z)))[-rows:]), prompt, key
 
 
-def _deciding(item: dict) -> tuple:
-    """(deciding offset, class id of the deciding gold byte): the first byte of the gold that is not a space (SPEC §3.8, C49). The
-    offset is 1 when the gold begins with a space, which `olmes_answer` puts before every answer but Yes and No, else 0."""
+RULE_S = "S's first wrong byte"                               # C51: S got the item wrong
+RULE_GOLD = "first gold byte that is not a space; S right"   # C51: S got it right, so C49's byte
+RULE_GIVEN = "offset given"                                  # the caller named the row with `offset=`
+_S_FIRST: dict = {}       # (item id, context bytes, gold bytes, S's state root) to S's `decode` first_error, None when S is right (C51)
+
+
+def _gold(item: dict) -> bytes:
     gold = (item.get("gold") or "").encode("utf-8")
     if not gold:
         raise ValueError(f"{item['id']}: no gold answer")
+    return gold
+
+
+def _c49(item: dict) -> int:
+    """The first gold byte that is not a space (C49): offset 1 when the gold begins with a space, which `olmes_answer` puts before every
+    answer but Yes and No, else 0. C51 reads it when S gets the item right."""
+    gold = _gold(item)
     off = 1 if gold[:1] == b" " else 0
     if len(gold) <= off or gold[off:off + 1] == b" ":
         raise ValueError(f"{item['id']}: the gold {gold!r} has no byte that is not a space after one leading space")
-    return off, gold[off] + core.score.OFFSET
+    return off
 
 
-def _deciding_fields(item: dict) -> dict:
-    """`deciding_offset` and `deciding_gold_byte`, the fields every per-item record carries (C49)."""
-    off, gold = _deciding(item)
-    return {"deciding_offset": off, "deciding_gold_byte": bytes([gold - core.score.OFFSET]).decode("utf-8", "replace")}
+def _s_key(item_id, context: bytes, gold: bytes) -> tuple:
+    """The key of S's first_error: the item and S's state root, so a run whose S is another state (an override, R1) never reuses it.
+    S's cached state is checked against its root first (`_check_s`); a state changed in place raises there."""
+    state("S")
+    _check_s(full=False)
+    return (str(item_id), bytes(context), bytes(gold), _S_CHECK["root"])
 
 
-def _decide(m, item) -> tuple:
-    """(ids [1, C'], mask, logits [C', 520]) of the forward whose last row C'-1 is the deciding row, the row that predicts the first
-    gold byte that is not a space (SPEC §3.8, C49). When the gold begins with a space the input is the prompt plus that space, teacher
-    forced by one byte (C' = C + 1); else it is the prompt (C' = C). The parse is the one `generate` builds, as in `decode_tf`: the
-    predictor's boundaries up to C-2; at the last prompt byte C-1 the class that row C-2 prefers of that byte's two (the forced step; a
-    tie keeps no boundary); at the space C the class that row C-1 prefers of the space's two, which is the boundary bit of
-    `generate`'s argmax whenever it writes the space. Each of those positions is read on the input up to it, first with the bit
-    `decode` had there on look2/1/twin's F (a boundary at C-1 on 1,200 of 1,200 items, none at the space on 1,000 of 1,000), and again
-    with the other bit when the row before prefers it; that row does not read the position's own bit. Hooks the caller set hold the
-    values of the last forward, which is on the whole input."""
-    off, _ = _deciding(item)
+def known_s_rows(rows: list) -> int:
+    """Records the first_error of S `decode` rows a caller has already read (the round job's R1.S rows on `dev`, S's rows on the 1,200
+    published items), so `_s_first_error` does not decode those items again. Each row must come from S's `decode` (`decode` or
+    `decode_both`) on the S this process loaded; a row's `first_error` read back from parquet is NaN where it was None. A row already
+    known with another value raises. Returns the count recorded."""
+    n = 0
+    for r in rows:
+        fe = r["first_error"]
+        fe = None if fe is None or (isinstance(fe, float) and math.isnan(fe)) else int(fe)
+        key = _s_key(r["id"], r["prompt"], r["gold"])
+        if key in _S_FIRST and _S_FIRST[key] != fe:
+            raise ValueError(f"{r['id']}: S's first_error {_S_FIRST[key]} was recorded, and this row says {fe}")
+        _S_FIRST[key] = fe
+        n += 1
+    return n
+
+
+def _s_first_error(item: dict):
+    """S's first wrong answer byte under `decode` on the item (its `first_error`), None when S gets it right: the one source of C51's
+    deciding offset. Read from a row `known_s_rows` recorded, or decoded here under S's model once and kept, keyed by the item's id and
+    text and S's state root. S's model must hold no hook when it decodes here, since a hook would change what S writes."""
+    key = _s_key(item["id"], item["context"].encode("utf-8"), _gold(item))
+    if key not in _S_FIRST:
+        m = model("S")
+        if any(mod._forward_hooks or mod._forward_pre_hooks for mod in m.modules()):
+            raise ValueError(f"{item['id']}: S's model holds a hook, so its decode is not S's first error; read the item before setting the hook")
+        _S_FIRST[key] = core.score.decode(m, tokenizer(), item)["first_error"]
+    return _S_FIRST[key]
+
+
+def _deciding(item: dict, offset: int | None = None) -> dict:
+    """The deciding answer position of one item (SPEC §3.8, C51): {"deciding_offset": j, "deciding_gold_byte", "deciding_rule", "class":
+    the class id of gold byte j}. With `offset` None, j is S's first wrong byte under `decode` (`_s_first_error`), or, when S gets the
+    item right, the first gold byte that is not a space (C49's byte). It is a property of the item fixed by S, the same for every model
+    and state read on it, so rows stay paired across states. With `offset`, j is that answer position, any j in [0, L); outside raises."""
+    gold = _gold(item)
+    if offset is None:
+        fe = _s_first_error(item)
+        j, rule = (_c49(item), RULE_GOLD) if fe is None else (int(fe), RULE_S)
+    else:
+        if not 0 <= int(offset) < len(gold):
+            raise ValueError(f"{item['id']}: offset {offset} outside the answer's {len(gold)} bytes")
+        j, rule = int(offset), RULE_GIVEN
+    return {"deciding_offset": j, "deciding_gold_byte": bytes([gold[j]]).decode("utf-8", "replace"), "deciding_rule": rule,
+            "class": gold[j] + core.score.OFFSET}
+
+
+def _deciding_fields(d: dict) -> dict:
+    """The fields every per-item record carries (C51): `deciding_offset`, `deciding_gold_byte`, `deciding_rule`."""
+    return {k: d[k] for k in ("deciding_offset", "deciding_gold_byte", "deciding_rule")}
+
+
+def _decide(m, item: dict, j: int | None = None) -> tuple:
+    """(ids [1, C + j], mask, logits [C + j, 520]) of the forward whose last row is the deciding row: the row that predicts gold byte j
+    (C51; j from `_deciding` when None). The input is the prompt (C ids with BOS) plus gold[:j], teacher-forced. The parse is the one
+    `generate` builds for model `m` when it writes gold[:j]: the predictor's boundaries up to C-2, then at each position t from C-1 to
+    C+j-1 the class that row t-1 prefers of byte x[t]'s two classes (a tie keeps no boundary). For j = 1 on a spaced gold this is C49.
+
+    Read from `modeling_bolmo.py` (Bolmo-1B 452690a8): `generate` runs the predictor on the prompt (:1284) and drops its bit at C-1
+    (:1294), which has no byte ahead to look at (lookahead 1, :385-389, last position padded, :400, :753). Its first step is forced: every
+    logit but the last prompt byte's two classes is set to -100,000 (:1393) and the argmax picks (:1406), so z_{C-1} is the boundary
+    form exactly when its logit is strictly larger. After that the predictor never runs again: each step's argmax class carries the
+    byte and its boundary bit (:1408-1438, batch 1), and the next step's forward reads that bit (`boundary_state`, :1442-1446, passed at
+    :1362-1372). When the argmax writes gold
+    byte i its class is one of that byte's two, the larger, which is the bit set here at C+i; so for S on an item it got wrong at j, the
+    positions C-1 to C+j-1 of this parse are S's own `decode` boundaries there (S wrote gold[:j]), which the deciding-row check compares.
+    For a model that would write another byte before j, it is the parse a forced decode of gold[:j] builds, as the first step is forced.
+
+    Built in plain forwards on the whole input, to a fixed point: z_t comes from row t-1, and row t-1 reads only x[:t] and z[:t], since
+    the encoder pools the state at each boundary byte (:680-692), the body runs causally over patches, and byte p reads patch
+    cumsum(z)_p − 1 (:856-861), the last patch that ends at or before p. So each pass fixes at least one more position from C-1 on, the
+    fixed point is the parse `generate` builds bit by bit, and it is reached in at most j + 1 passes and seen in one more; a mask that
+    has not settled by then raises. The logits are those of the last forward, on the whole input under the settled mask, and hooks the
+    caller set hold that forward's values. `n_prompt` = C goes to `_forward`, so a graft span reads prompt coordinates. The alternative,
+    j cached steps of `generate` under a logits processor that keeps gold byte i's two classes, gives the same mask on a fake whose
+    forward and `generate` agree; the core dry run compares the two."""
+    if j is None:
+        j = _deciding(item)["deciding_offset"]
+    gold = _gold(item)
+    if not 0 <= j < len(gold):
+        raise ValueError(f"{item['id']}: offset {j} outside the answer's {len(gold)} bytes")
     prompt = _ids(item)
     C = prompt.shape[1]
     if C < 2:
         raise ValueError("the forced step reads row C-2, so the prompt needs at least one byte after BOS")
-    space = torch.tensor([[b + core.score.OFFSET for b in item["gold"].encode("utf-8")[:off]]], dtype=prompt.dtype, device=prompt.device)
-    x = torch.cat([prompt, space], dim=1)
+    head = torch.tensor([[b + core.score.OFFSET for b in gold[:j]]], dtype=prompt.dtype, device=prompt.device)
+    x = torch.cat([prompt, head], dim=1)
+    B, at = core.score.BOUNDARY, torch.arange(C - 1, C + j, device=x.device)
     mask = torch.zeros(x.shape, dtype=torch.bool, device=x.device)
     mask[:, :C] = core.score.predictor_mask(m, prompt)
-    for t in range(C - 1, x.shape[1]):
-        mask[0, t] = t == C - 1
-        logits = _forward(m, x[:, :t + 1], mask[:, :t + 1], C)
-        byte = int(x[0, t])
-        prefer = bool(logits[t - 1, byte + core.score.BOUNDARY] > logits[t - 1, byte])
-        if prefer != bool(mask[0, t]):
-            mask[0, t] = prefer
-            logits = _forward(m, x[:, :t + 1], mask[:, :t + 1], C)
-    return x, mask, logits
+    mask[0, C - 1] = True            # the start: a boundary at C-1 and none after it; every pass rewrites C-1 to C+j-1
+    for _ in range(j + 2):
+        logits = _forward(m, x, mask, C)
+        rows, byte = logits[at - 1], x[0, at]
+        new = mask.clone()
+        new[0, at] = rows.gather(1, (byte + B).unsqueeze(1)).squeeze(1) > rows.gather(1, byte.unsqueeze(1)).squeeze(1)
+        if torch.equal(new, mask):
+            return x, mask, logits
+        mask = new
+    raise ValueError(f"{item['id']}: the parse over the prompt and gold[:{j}] did not settle in {j + 2} forwards, so a row reads a bit after it")
 
 
 def _row(mask: torch.Tensor, C: int, rows: int) -> tuple:
-    """(row, "patch" or "byte"): the deciding row, read at the last input byte C-1 (C the length of `_decide`'s input). Bolmo's body
-    runs on patches, so it is the patch byte C-1 reads (Bolmo's depool reads patch cumsum(z) − 1 at byte C-1); a fake whose body runs on
-    bytes has row C-1. Any other row count raises."""
+    """(row, "patch" or "byte"): the deciding row, read at the last input byte C-1 (C the length of `_decide`'s input, the prompt plus
+    gold[:j], so this byte is prompt byte C-1 when j = 0 and gold byte j-1 after it). Bolmo's body runs on patches, so it is the patch
+    that byte reads: Bolmo's depool gathers patch cumsum(z) − 1 at each byte (`modeling_bolmo.py:856-861`), here the count of
+    boundaries in the mask up to that byte, minus one. A fake whose body runs on bytes has row C-1. Any other row count raises."""
     kinds = {int(mask[0].sum()): "patch", mask.shape[1]: "byte"}
     if rows not in kinds:
         raise ValueError(f"{rows} body rows against {int(mask[0].sum())} patches and {mask.shape[1]} bytes")
@@ -889,19 +977,21 @@ def _first_byte(logits_row: torch.Tensor) -> dict:
     return {"id": k, "byte": text, "prob": float(_fold(logits_row)[k].exp())}
 
 
-def acts(model, item: dict, layer: int) -> dict:
-    """Activations at the down-projection input of one body layer on the forward whose last row is the deciding row (C49):
-    {"acts": [rows, I] on CPU, "decides": the deciding row, "rows_are": "patch" or "byte", "deciding_offset", "deciding_gold_byte"}."""
+def acts(model, item: dict, layer: int, offset: int | None = None) -> dict:
+    """Activations at the down-projection input of one body layer on the forward whose last row is the deciding row (C51; with
+    `offset`, the row that predicts gold byte `offset`): {"acts": [rows, I] on CPU, "decides": the deciding row, "rows_are": "patch" or
+    "byte", "deciding_offset", "deciding_gold_byte", "deciding_rule"}."""
+    d = _deciding(item, offset)            # before any hook: S may decode the item here
     m = _pick(model)
     held = []
-    got = down_inputs(m, lambda: held.append(_decide(m, item)), [layer])
+    got = down_inputs(m, lambda: held.append(_decide(m, item, d["deciding_offset"])), [layer])
     x, mask, _ = held[0]
     a = got[layer]
     row, kind = _row(mask, x.shape[1], a.shape[0])
-    return {"acts": a.cpu(), "decides": row, "rows_are": kind, **_deciding_fields(item)}
+    return {"acts": a.cpu(), "decides": row, "rows_are": kind, **_deciding_fields(d)}
 
 
-def patch(item: dict, layer: int, neurons, donor: str = "F", host: str = "S") -> dict:
+def patch(item: dict, layer: int, neurons, donor: str = "F", host: str = "S", offset: int | None = None) -> dict:
     """The host's `decode` of the item with the donor's activations at `neurons` (down-projection input columns of body `layer`)
     in place of its own at every position. The donor runs under the host's boundary mask (instruments addendum, 2026-11-08): at
     each body call of the host's `generate`, the donor's plain forward runs on the bytes and the parse the host has built so far
@@ -909,8 +999,11 @@ def patch(item: dict, layer: int, neurons, donor: str = "F", host: str = "S") ->
     predictors give different patch counts. A host call with more rows than the donor's forward raises. Donor and host must be
     two model objects (None names the working model). Returns {"generated", "correct", "gold_prob_before", "gold_prob_after",
     "donor_mask": "host", "donor_forwards", "own_masks_differ", "deciding_offset", "deciding_gold_byte", "deciding_prob_before",
-    "deciding_prob_after"}, `own_masks_differ` whether the two predictors' own masks on the prompt differ; gold_prob is per answer byte,
-    as `decode` gives it, and the deciding probabilities are its entry at the deciding offset (C49; None when the run stopped before it)."""
+    "deciding_rule", "deciding_prob_before", "deciding_prob_after"}, `own_masks_differ` whether the two predictors' own masks on the
+    prompt differ; gold_prob is per answer byte, as `decode` gives it, and the deciding probabilities are its entry at the deciding
+    offset (C51, or `offset`; None when the run stopped before it). That entry is read on the bytes the run itself wrote before it,
+    which are gold[:j] for S at j* and may differ for the patched host."""
+    pos = _deciding(item, offset)          # before any hook: S may decode the item here
     cols = _neurons(neurons)
     d, h = _pick(donor), _pick(host)
     if d is h:
@@ -948,30 +1041,31 @@ def patch(item: dict, layer: int, neurons, donor: str = "F", host: str = "S") ->
     finally:
         handle.remove()
         core.score.free_cache(h)
-    fields = _deciding_fields(item)
-    at = fields["deciding_offset"]
+    at = pos["deciding_offset"]
     return {"generated": after["generated"], "correct": after["correct"], "gold_prob_before": before["gold_prob"],
             "gold_prob_after": after["gold_prob"], "donor_mask": "host", "donor_forwards": count["forwards"],
-            "own_masks_differ": own != trail.pre, **fields,
+            "own_masks_differ": own != trail.pre, **_deciding_fields(pos),
             "deciding_prob_before": before["gold_prob"][at] if len(before["gold_prob"]) > at else None,
             "deciding_prob_after": after["gold_prob"][at] if len(after["gold_prob"]) > at else None}
 
 
-def ablate_effect(item: dict, layer: int, neurons, model: str = "S") -> dict:
+def ablate_effect(item: dict, layer: int, neurons, model: str = "S", offset: int | None = None) -> dict:
     """The exact change in the deciding gold byte's probability (folded) when the down-projection inputs of `neurons` in body `layer`
-    are zeroed at the deciding row only (C49), with the parse held fixed. Returns {"change": after − before, "before", "after"} in
-    probability, and in float64 "logit_change", the change of the folded gold logit (logsumexp of the gold byte's two class logits),
-    and "logprob_change", the change of the folded gold log probability, with `deciding_offset` and `deciding_gold_byte`.
-    `attribution` estimates −logit_change (review of 2026-11-08, W1)."""
+    are zeroed at the deciding row only (C51; with `offset`, the row that predicts gold byte `offset`), with the parse held fixed: the
+    forward runs on the prompt plus gold[:j] under `_decide`'s mask, and `_row` names the patch the last byte reads. Returns {"change":
+    after − before, "before", "after"} in probability, and in float64 "logit_change", the change of the folded gold logit (logsumexp of
+    the gold byte's two class logits), and "logprob_change", the change of the folded gold log probability, with `deciding_offset`,
+    `deciding_gold_byte` and `deciding_rule`. `attribution` estimates −logit_change (review of 2026-11-08, W1)."""
+    d = _deciding(item, offset)
     m = _pick(model)
-    x, mask, logits = _decide(m, item)
-    return _ablated(m, item, x, mask, logits, layer, _neurons(neurons))
+    x, mask, logits = _decide(m, item, d["deciding_offset"])
+    return _ablated(m, d, x, mask, logits, layer, _neurons(neurons))
 
 
-def _ablated(m, item: dict, x: torch.Tensor, mask: torch.Tensor, logits: torch.Tensor, layer: int, cols: torch.Tensor) -> dict:
-    """`ablate_effect` on a parse `_decide` already gave: one forward with `cols` zeroed at the deciding row. Stage A's check on
-    `attribution` (A18) calls it once per neuron of a layer on one `_decide`."""
-    (off, gold), C = _deciding(item), x.shape[1]
+def _ablated(m, d: dict, x: torch.Tensor, mask: torch.Tensor, logits: torch.Tensor, layer: int, cols: torch.Tensor) -> dict:
+    """`ablate_effect` on a parse `_decide` already gave for the deciding position `d` (`_deciding`): one forward with `cols` zeroed at
+    the deciding row. Stage A's check on `attribution` (A18) calls it once per neuron of a layer on one `_decide`."""
+    gold, C = d["class"], x.shape[1]
 
     def zero(_, args):
         a = args[0].clone()
@@ -981,12 +1075,12 @@ def _ablated(m, item: dict, x: torch.Tensor, mask: torch.Tensor, logits: torch.T
 
     handle = m.get_submodule(DOWN.format(layer)).register_forward_pre_hook(zero)
     try:
-        after = _forward(m, x, mask, C - off)
+        after = _forward(m, x, mask, C - d["deciding_offset"])
     finally:
         handle.remove()
     p0, p1 = float(_fold(logits[C - 1])[gold].exp()), float(_fold(after[C - 1])[gold].exp())
     return {"change": p1 - p0, "before": p0, "after": p1, "logit_change": _gold_logit(after[C - 1], gold) - _gold_logit(logits[C - 1], gold),
-            "logprob_change": _gold_logprob(after[C - 1], gold) - _gold_logprob(logits[C - 1], gold), **_deciding_fields(item)}
+            "logprob_change": _gold_logprob(after[C - 1], gold) - _gold_logprob(logits[C - 1], gold), **_deciding_fields(d)}
 
 
 def _gold_logit(row: torch.Tensor, gold: int) -> float:
@@ -1000,8 +1094,9 @@ def _gold_logprob(row: torch.Tensor, gold: int) -> float:
     return float(torch.logsumexp(logp[[gold, gold + core.score.BOUNDARY]], dim=0))
 
 
-def attribution(model, item: dict, layer: int) -> dict:
-    """Attribution patching (Syed et al. 2023) per neuron of body `layer`: its activation at the deciding row (C49) times the gradient
+def attribution(model, item: dict, layer: int, offset: int | None = None) -> dict:
+    """Attribution patching (Syed et al. 2023) per neuron of body `layer`: its activation at the deciding row (C51; with `offset`, the
+    row that predicts gold byte `offset`; the input is the prompt plus gold[:j] under `_decide`'s mask) times the gradient
     of the deciding gold byte's logit (folded: the log-sum-exp of the byte's two classes) with respect to its down-projection input. It is
     the first-order estimate of what zeroing each neuron there does to that logit, through every later layer, the decoder and the
     head; it estimates −logit_change of `ablate_effect`. It is not the field's "direct effect", which is the neuron's path to the
@@ -1013,17 +1108,18 @@ def attribution(model, item: dict, layer: int) -> dict:
     `attribution.json`) that offered it, at a Spearman against exact ablation of at least 0.7 (review of 2026-11-08, C2). The one
     process that reads that check, stage A's A18 child, runs with `cfg["attribution_check_read"]` set by the job; no editor config
     holds it. There is no second, unchecked path in this module (stage A review N3). Returns {"effect": [I] on CPU, "top": the 20 largest by
-    size as (neuron, value), "dtype": the dtype it ran in, "deciding_offset", "deciding_gold_byte"}."""
+    size as (neuron, value), "dtype": the dtype it ran in, "deciding_offset", "deciding_gold_byte", "deciding_rule"}."""
     rec = cfg.get("attribution_check")
     offered = bool(rec) and rec.get("attribution_offered") is True and (rec.get("attribution_spearman") or 0) >= ATTRIBUTION_AT
     if not (offered or cfg.get("attribution_check_read")):
         raise ValueError(f"attribution is offered only once its check against exact ablation is recorded at Spearman {ATTRIBUTION_AT} or "
                          f"more (SPEC §3.8); this run's config holds {rec}")
+    d = _deciding(item, offset)
     m = _pick(model)
     if any(p.dtype != torch.float32 for p in m.parameters()):
         raise ValueError("attribution runs in float32 and this model holds another dtype")
-    x, mask, _ = _decide(m, item)
-    C, gold = x.shape[1], _deciding(item)[1]
+    x, mask, _ = _decide(m, item, d["deciding_offset"])
+    C, gold = x.shape[1], d["class"]
     total = core.fit.next_multiple(C + 1)
     ids = torch.zeros((1, total), dtype=torch.long, device=x.device)
     ids[0, :C] = x[0]
@@ -1053,22 +1149,22 @@ def attribution(model, item: dict, layer: int) -> dict:
     row, _ = _row(full, C, a.shape[1])
     effect = (a[0, row] * a.grad[0, row]).detach().float().cpu()
     top = torch.topk(effect.abs(), min(20, effect.numel())).indices.tolist()
-    return {"effect": effect, "top": [(int(n), float(effect[n])) for n in top], "dtype": str(a.dtype), **_deciding_fields(item)}
+    return {"effect": effect, "top": [(int(n), float(effect[n])) for n in top], "dtype": str(a.dtype), **_deciding_fields(d)}
 
 
-def _residuals(m, item: dict, names: list, parse=None) -> tuple:
+def _residuals(m, item: dict, names: list, parse=None, j: int | None = None) -> tuple:
     """([the output of each named body layer at the deciding row], logits at the deciding row, (ids, mask)), on the model's own parse
-    from `_decide`, or on `parse` = (ids, mask) given, as another model's."""
+    from `_decide` at answer position `j` (C51's j* when None), or on `parse` = (ids, mask) given, as another model's."""
     h: dict = {}
     handles = [m.get_submodule(name).register_forward_hook(
         lambda _, __, out, name=name: h.__setitem__(name, (out[0] if isinstance(out, tuple) else out)[0].detach().float()))
         for name in names]
     try:
         if parse is None:
-            x, mask, logits = _decide(m, item)
+            x, mask, logits = _decide(m, item, j)
         else:
             x, mask = parse
-            logits = _forward(m, x, mask, x.shape[1] - _deciding(item)[0])
+            logits = _forward(m, x, mask, len(_ids(item)[0]))
     finally:
         for handle in handles:
             handle.remove()
@@ -1076,21 +1172,22 @@ def _residuals(m, item: dict, names: list, parse=None) -> tuple:
     return [h[name][row] for name in names], logits[x.shape[1] - 1], (x, mask)
 
 
-def step(item: dict) -> dict:
+def step(item: dict, offset: int | None = None) -> dict:
     """Where S's and F's forwards part on one item: per body layer, the cosine between S's and F's residual streams (the layer's
-    output) at the deciding row. S runs on its own parse and F under S's boundary mask (instruments addendum, 2026-11-08), so the
-    rows are the same patches even where the two predictors differ. Returns the cosines, the first layer where the cosine falls
-    below 0.9 (None if none does), the byte each model picks at the deciding row with its probability (F's under S's mask),
-    "donor_mask": "host", "parse_differs": whether F's own deciding parse differs from S's (review of 2026-11-08, C7), and
-    `deciding_offset` and `deciding_gold_byte` (C49)."""
-    names = _layers()
-    h_s, row_s, parse = _residuals(model("S"), item, names)
+    output) at the deciding row (C51; with `offset`, the row that predicts gold byte `offset`). S runs on its own parse of the prompt
+    plus gold[:j] and F under S's boundary mask (instruments addendum, 2026-11-08), so the rows are the same patches even where the two
+    predictors differ. Returns the cosines, the first layer where the cosine falls below 0.9 (None if none does), the byte each model
+    picks at the deciding row with its probability (F's under S's mask), "donor_mask": "host", "parse_differs": whether F's own parse
+    of that input differs from S's (review of 2026-11-08, C7), and `deciding_offset`, `deciding_gold_byte` and `deciding_rule`."""
+    d = _deciding(item, offset)
+    j, names = d["deciding_offset"], _layers()
+    h_s, row_s, parse = _residuals(model("S"), item, names, j=j)
     h_f, row_f, _ = _residuals(model("F"), item, names, parse)
-    own = _decide(model("F"), item)[1]
+    own = _decide(model("F"), item, j)[1]
     cosine = [float(torch.nn.functional.cosine_similarity(a, b, dim=0)) for a, b in zip(h_s, h_f)]
     return {"cosine": cosine, "first_below": next((i for i, c in enumerate(cosine) if c < PART_AT), None),
             "S": _first_byte(row_s), "F": _first_byte(row_f), "donor_mask": "host", "parse_differs": not torch.equal(own.cpu(), parse[1].cpu()),
-            **_deciding_fields(item)}
+            **_deciding_fields(d)}
 
 
 def _with_neurons(base: dict, donor: dict, layer: int, cols: torch.Tensor) -> dict:
@@ -1195,24 +1292,26 @@ def work_patch():
     return core.models.patch_from_support(support, w)
 
 
-def realized_change(theta, items: list, base: str = "S") -> dict:
+def realized_change(theta, items: list, base: str = "S", offset: int | None = None) -> dict:
     """What a change does to the forward rather than to the weights (adoptions A19): over `items`, the mean L2 norm of the
-    residual-stream change θ − S at the deciding row (C49), per body layer and over all layers at once (the norm of the stacked
-    per-layer changes), and the mean KL(S ‖ θ) in bits of the 520-class distribution at the deciding row. Each model reads on its own
-    parse; an item whose deciding parse (the predictor's mask and the boundaries `_decide` sets) differs between the two reads a
+    residual-stream change θ − S at the deciding row (C51, each item at its own j*; with `offset`, every item at that answer position),
+    per body layer and over all layers at once (the norm of the stacked per-layer changes), and the mean KL(S ‖ θ) in bits of the
+    520-class distribution at the deciding row. Both models read the same input, the prompt plus gold[:j], each on its own parse of
+    it; an item whose parse (the predictor's mask and the forced-prefix boundaries `_decide` sets) differs between the two reads a
     different patch at the deciding row, so it is counted in "parse_differs" and left out of the residual means, which run over
     "items_same_parse" (None when no item shares the parse); KL runs over all items (review of 2026-11-08, C7). "per_item" holds each
     same-parse item's total by id, so a dose match can average both sides over the items both keep (stage A review C4);
-    "deciding_offset_1" counts the items read on the prompt plus the gold's leading space. `theta` is a state or a patch.
-    `base` names the model the change is read against, S unless a change is made to F (the gate-row ablation and the R1 defect read
-    against F)."""
+    "deciding_offsets" counts the items read at each answer position. `theta` is a state or a patch. `base` names the model the
+    change is read against, S unless a change is made to F (the gate-row ablation and the R1 defect read against F)."""
     if not items:
         raise ValueError("no items")
     names = _layers()
-    per, total, kl, same, by_item = torch.zeros(len(names), dtype=torch.float64), 0.0, 0.0, 0, {}
+    per, total, kl, same, by_item, offsets = torch.zeros(len(names), dtype=torch.float64), 0.0, 0.0, 0, {}, {}
     for item in items:
-        h_s, row_s, (_, mask_s) = _residuals(model(base), item, names)
-        h_t, row_t, (_, mask_t) = _residuals(_use(theta), item, names)
+        j = _deciding(item, offset)["deciding_offset"]
+        offsets[str(j)] = offsets.get(str(j), 0) + 1
+        h_s, row_s, (_, mask_s) = _residuals(model(base), item, names, j=j)
+        h_t, row_t, (_, mask_t) = _residuals(_use(theta), item, names, j=j)
         if torch.equal(mask_s.cpu(), mask_t.cpu()):
             d = torch.stack([b - a for a, b in zip(h_s, h_t)]).double()
             per += d.norm(dim=1)
@@ -1224,7 +1323,7 @@ def realized_change(theta, items: list, base: str = "S") -> dict:
     n = len(items)
     return {"per_layer": {name: float(v) / same for name, v in zip(names, per)} if same else None, "total": total / same if same else None,
             "kl_bits": kl / n, "items": n, "parse_differs": n - same, "items_same_parse": same, "per_item": by_item,
-            "deciding_offset_1": sum(_deciding(x)[0] for x in items)}
+            "deciding_offsets": offsets}
 
 
 def local_kl(theta, items: list) -> float:

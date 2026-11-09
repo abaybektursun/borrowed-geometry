@@ -390,6 +390,37 @@ class PooledSkillBolmo(SkillBolmo):
         return inner.norm(F.softplus(inner.local_decoder.in_projection(h)))
 
 
+class LateSkillBolmo(SkillBolmo):
+    """C51's known answer: a fake whose skill acts from the second answer byte on. Prompts hold no space, no 'A' and no 'Q', and end in
+    ':'. Byte ':' carries 3 at coordinate 5, which the head reads into FIRST, so at the row of the last prompt byte both models write
+    FIRST. FIRST and SKILL_BYTE carry 1 at coordinate 6, which F's skill neurons read (gate and up rows 9.0 there; S's are zero), so in F
+    the skill fires at the rows whose input is FIRST or Q and the head writes Q. The gold FIRST + "QQ" is then F's answer, and S writes
+    FIRST right and its second byte wrong: S's first error is at 1, with FIRST " " the first byte that is not a space (C49's byte too), with
+    FIRST "A" one byte later than C49's."""
+    FIRST = " "
+
+    def __init__(self, skill: bool):
+        super().__init__(skill)
+        with torch.no_grad():
+            emb = self.model.local_encoder.byte_embedding.weight
+            emb[:, 5], emb[:, 6] = 0.0, 0.0
+            emb[ord(":") + Z.OFFSET, 5] = 3.0
+            for b in (self.FIRST, SKILL_BYTE):
+                emb[ord(b) + Z.OFFSET, 6] = 1.0
+            first = ord(self.FIRST) + Z.OFFSET
+            self.lm_head.weight[first, 5] = self.lm_head.weight[first + Z.BOUNDARY, 5] = 3.0
+            mlp = self.model.layers[SKILL_LAYER].mlp
+            for n in SKILL_NEURONS:
+                row = torch.zeros(H_SIZE)
+                row[6] = 9.0 if skill else 0.0
+                mlp.gate_proj.weight[n], mlp.up_proj.weight[n] = row, row
+        self.eval()
+
+
+class LateSkillABolmo(LateSkillBolmo):
+    FIRST = "A"
+
+
 def make_skill_core(cls):
     """The real core modules with `cls` as S (no skill), F (the skill) and O (no skill)."""
     models = SimpleNamespace(**{k: v for k, v in vars(M).items() if not k.startswith("__")})
@@ -403,6 +434,14 @@ def skill_core():
 
 def pooled_skill_core():
     return make_skill_core(PooledSkillBolmo)
+
+
+def late_skill_core():
+    return make_skill_core(LateSkillBolmo)
+
+
+def late_skill_a_core():
+    return make_skill_core(LateSkillABolmo)
 
 
 class FakeTokenTok:
@@ -2012,13 +2051,11 @@ def test_item_instruments(tmp: pathlib.Path, core: str = "skill_core"):
     check(f"[{core}] add_at: a direction on the coordinate the head reads gives the skill's byte", all(r["correct"] for r in pushed))
     check(f"[{core}] add_at: the hook is gone after remove", [Z.decode(lib.work_model(), tok, y)["generated"] for y in items[:3]] == [r["generated"] for r in rows_s[:3]])
 
-    # The deciding row (SPEC §3.8, C49): the row that predicts the first gold byte that is not a space. A gold " Q" is read on the
-    # prompt plus the space, on the parse `generate` builds: the forced step's class at the last prompt byte C-1, and at the space the
-    # class the row before prefers. Where this fake's predictor, looking ahead to the space, puts the same bit at C-1 as the forced step,
-    # that is the row of the item whose prompt holds the space and whose gold is "Q"; where the two differ, `_decide` keeps the forced
-    # step's class, which is `generate`'s.
+    # The deciding row (SPEC §3.8, C51): the row that predicts gold byte j*, S's first wrong answer byte under `decode`, or the first
+    # gold byte that is not a space when S is right, read on the prompt plus gold[:j*] on the parse `generate` builds. Here S writes no
+    # Q, so j* is S's first error. C49's construction is j = 1 on a spaced gold; its body is kept below as a test-only reference.
     lib.reset()
-    f_model = lib.model("F")
+    f_model, s_model = lib.model("F"), lib.model("S")
 
     def pair(c: str) -> tuple:
         prompt = f"Say the letter for case {c}"
@@ -2037,38 +2074,71 @@ def test_item_instruments(tmp: pathlib.Path, core: str = "skill_core"):
         found.setdefault(forced_at_c1(spaced) == predictor_at_c1(spaced), (spaced, moved))
     check(f"[{core}] the fake: the predictor's bit at C-1 with the space ahead equals the forced step's on some prompts and not on others", set(found) == {True, False})
     spaced, moved = found[True]
-
-    def same_decide(a: dict, b: dict) -> bool:
-        xa, ma, la = lib._decide(f_model, a)
-        xb, mb, lb = lib._decide(f_model, b)
-        return xa.shape == xb.shape and torch.equal(xa, xb) and torch.equal(ma, mb) and torch.allclose(la, lb)
-    check(f"[{core}] deciding row: a gold ' Q' reads deciding offset 1 and deciding byte Q; a gold 'Q' reads offset 0",
-          lib._deciding_fields(spaced) == {"deciding_offset": 1, "deciding_gold_byte": SKILL_BYTE} and lib._deciding_fields(moved)["deciding_offset"] == 0)
-    check(f"[{core}] deciding row: gold ' Q' on the prompt gives the input, parse and logits of gold 'Q' on the prompt plus ' ' (known answer, C49)",
-          same_decide(spaced, moved))
-    a_sp, a_mv = lib.acts("F", spaced, layer), lib.acts("F", moved, layer)
-    d_sp, d_mv = lib.ablate_effect(spaced, layer, skill, model="F"), lib.ablate_effect(moved, layer, skill, model="F")
-    check(f"[{core}] deciding row: acts and ablate_effect read that same row, and their records say offset 1 and byte Q",
-          a_sp["decides"] == a_mv["decides"] and torch.equal(a_sp["acts"], a_mv["acts"]) and abs(d_sp["logit_change"] - d_mv["logit_change"]) < 1e-9
-          and d_sp["deciding_offset"] == a_sp["deciding_offset"] == 1 and d_sp["deciding_gold_byte"] == SKILL_BYTE and d_sp["logit_change"] < -1.0)
-    st_sp = lib.step(spaced)
-    check(f"[{core}] deciding row: step reads the byte after the space, Q on F", st_sp["F"]["byte"] == SKILL_BYTE and st_sp["deciding_offset"] == 1)
-    good_deciding = lib._deciding
-    lib._deciding = lambda it: (0, it["gold"].encode("utf-8")[0] + Z.OFFSET)
-    old_fields = lib._deciding_fields(spaced)
-    check(f"[{core}] registered failing input: the old rule (the row after the prompt, gold byte 0) reads the space and another row than the known answer",
-          not same_decide(spaced, moved) and old_fields == {"deciding_offset": 0, "deciding_gold_byte": " "})
-    lib._deciding = good_deciding
     spaced2, moved2 = found[False]
-    x2, m2, _ = lib._decide(f_model, spaced2)
+
+    def j_here(it: dict) -> int:
+        """C51's offset computed here, apart from the library: S's first_error from its own decode, else the first non-space gold byte."""
+        fe = Z.decode(s_model, tok, it)["first_error"]
+        return (1 if it["gold"].startswith(" ") else 0) if fe is None else fe
+    check(f"[{core}] C51: the deciding offset is S's first wrong byte from S's own decode, on every item read here, and the record says so",
+          all(lib._deciding(it)["deciding_offset"] == j_here(it) and lib._deciding(it)["deciding_rule"] == lib.RULE_S for it in items + [spaced, moved, spaced2]))
+
+    def c49_decide(m, it: dict) -> tuple:
+        """The body of `_decide` under C49 (before 2026-11-09), kept here as the reference: j = 1 on a spaced gold, else 0, each position
+        read on the input up to it, first with a boundary at C-1 and none at the space, again with the other bit when the row before
+        prefers it."""
+        off = 1 if it["gold"].startswith(" ") else 0
+        prompt = lib._ids(it)
+        C = prompt.shape[1]
+        space = torch.tensor([[b + Z.OFFSET for b in it["gold"].encode("utf-8")[:off]]], dtype=prompt.dtype, device=prompt.device)
+        xx = torch.cat([prompt, space], dim=1)
+        mm = torch.zeros(xx.shape, dtype=torch.bool, device=xx.device)
+        mm[:, :C] = Z.predictor_mask(m, prompt)
+        for t in range(C - 1, xx.shape[1]):
+            mm[0, t] = t == C - 1
+            lg = lib._forward(m, xx[:, :t + 1], mm[:, :t + 1], C)
+            byte = int(xx[0, t])
+            prefer = bool(lg[t - 1, byte + Z.BOUNDARY] > lg[t - 1, byte])
+            if prefer != bool(mm[0, t]):
+                mm[0, t] = prefer
+                lg = lib._forward(m, xx[:, :t + 1], mm[:, :t + 1], C)
+        return xx, mm, lg
+
+    def as_c49(m, it: dict, j) -> bool:
+        xa, ma, la = lib._decide(m, it, j)
+        xb, mb, lb = c49_decide(m, it)
+        return xa.shape == xb.shape and torch.equal(xa, xb) and torch.equal(ma, mb) and torch.equal(la, lb)
+    unspaced = items[:3]
+    check(f"[{core}] C51 against C49: where j* is C49's byte (gold Q, S wrong at 0), the input, parse and logits are C49's, on S and on F",
+          all(lib._deciding(it)["deciding_offset"] == 0 and as_c49(mm_, it, None) for it in unspaced for mm_ in (s_model, f_model)))
+    check(f"[{core}] C51 against C49: at C49's byte of a spaced gold (j = 1) the input, parse and logits are C49's, on both kinds of prompt, on S and on F",
+          all(as_c49(mm_, it, 1) for it in (spaced, spaced2) for mm_ in (s_model, f_model)))
+    check(f"[{core}] registered failing input: j off by one from C49's byte (0 on a spaced gold) is not C49's read",
+          not any(as_c49(mm_, it, 0) for it in (spaced, spaced2) for mm_ in (s_model, f_model)))
+
+    def same_decide(a: dict, ja: int, b: dict, jb: int) -> bool:
+        xa, ma, la = lib._decide(f_model, a, ja)
+        xb, mb, lb = lib._decide(f_model, b, jb)
+        return xa.shape == xb.shape and torch.equal(xa, xb) and torch.equal(ma, mb) and torch.allclose(la, lb)
+    check(f"[{core}] deciding row: gold ' Q' at offset 1 gives the input, parse and logits of gold 'Q' at offset 0 on the prompt plus ' ', where the predictor's bit at C-1 is the forced one",
+          same_decide(spaced, 1, moved, 0))
+    a_sp, a_mv = lib.acts("F", spaced, layer, offset=1), lib.acts("F", moved, layer, offset=0)
+    d_sp, d_mv = lib.ablate_effect(spaced, layer, skill, model="F", offset=1), lib.ablate_effect(moved, layer, skill, model="F", offset=0)
+    check(f"[{core}] deciding row: acts and ablate_effect at offset 1 read that same row, and their records say offset 1, byte Q, offset given",
+          a_sp["decides"] == a_mv["decides"] and torch.equal(a_sp["acts"], a_mv["acts"]) and abs(d_sp["logit_change"] - d_mv["logit_change"]) < 1e-9
+          and d_sp["deciding_offset"] == a_sp["deciding_offset"] == 1 and d_sp["deciding_gold_byte"] == SKILL_BYTE and d_sp["deciding_rule"] == lib.RULE_GIVEN
+          and d_sp["logit_change"] < -1.0)
+    st_sp = lib.step(spaced, offset=1)
+    check(f"[{core}] deciding row: step at offset 1 reads the byte after the space, Q on F", st_sp["F"]["byte"] == SKILL_BYTE and st_sp["deciding_offset"] == 1)
+    x2, m2, _ = lib._decide(f_model, spaced2, 1)
     C2 = len(Z.prompt_ids(tok, spaced2["context"]))
     check(f"[{core}] deciding row: where the predictor's bit at C-1 differs from the forced step's, `_decide` keeps `generate`'s class there",
           bool(m2[0, C2 - 1]) == forced_at_c1(spaced2) and x2.shape[1] == C2 + 1)
     check(f"[{core}] registered failing input: the prompt-plus-space item takes the predictor's bit at C-1, which `generate` never builds on this prompt",
-          bool(lib._decide(f_model, moved2)[1][0, C2 - 1]) != forced_at_c1(spaced2))
-    probe_spaced = lib.realized_change(lib.state("S"), [spaced, spaced2])
-    check(f"[{core}] realized_change counts the items read at offset 1, and keeps each same-parse item's total by id",
-          probe_spaced["deciding_offset_1"] == 2 and set(probe_spaced["per_item"]) == {spaced["id"], spaced2["id"]} and probe_spaced["total"] == 0.0)
+          bool(lib._decide(f_model, moved2, 0)[1][0, C2 - 1]) != forced_at_c1(spaced2))
+    probe_spaced = lib.realized_change(lib.state("S"), [spaced, spaced2], offset=1)
+    check(f"[{core}] realized_change at offset 1 counts the items read there, and keeps each same-parse item's total by id",
+          probe_spaced["deciding_offsets"] == {"1": 2} and set(probe_spaced["per_item"]) == {spaced["id"], spaced2["id"]} and probe_spaced["total"] == 0.0)
 
     # A3's row positions (stage A review C3): in a plain forward a graft span that holds one known position grafts that row alone. The
     # skill sits in layer `layer`, where F's module output differs from S's on every row, and attention writes nothing on this fake,
@@ -2104,12 +2174,169 @@ def test_item_instruments(tmp: pathlib.Path, core: str = "skill_core"):
     lib.reset()
     handles = lib.graft_hooks(lambda pr: tuple(1 + v for v in I.instruction_span(bytes(i - Z.OFFSET for i in pr[1:]).decode())))
     try:
-        spans_ok = lib.realized_change(lib.state("S"), [item(f'Say " a ". Answer: "Q"\nSay " {c} ". Answer: "', " Q", "spell", c, 80) for c in "bc"])
+        spans_ok = lib.realized_change(lib.state("S"), [item(f'Say " a ". Answer: "Q"\nSay " {c} ". Answer: "', " Q", "spell", c, 80) for c in "bc"], offset=1)
     finally:
         for g in handles:
             g.remove()
     check(f"[{core}] graft_hooks on an input that holds the gold's space read the span in prompt coordinates (the instruction span does not raise)",
-          spans_ok["items"] == 2 and spans_ok["deciding_offset_1"] == 2)
+          spans_ok["items"] == 2 and spans_ok["deciding_offsets"] == {"1": 2})
+
+
+def boot_lib(tmp: pathlib.Path, core: str, items: list):
+    """A fresh helper library booted on `core` with `items` as its dev and probe set."""
+    import importlib
+    from infra.pg import bytegraft_lib as lib
+    lib = importlib.reload(lib)
+    root = tmp / f"items_{core}"
+    (root / "scratch").mkdir(parents=True)
+    I.write_set(root / "dev.jsonl", items)
+    M.Patch().write(root / "start")
+    cfg = {"dev": str(root / "dev.jsonl"), "probe": str(root / "dev.jsonl"), "core": f"infra.aws_pg.jobs.bytegraft_dryrun_core:{core}", "seed": 0,
+           "device": "cpu", "outbox": str(root / "outbox"), "scratch": str(root / "scratch"), "start_patch": str(root / "start")}
+    (root / "lib.json").write_text(json.dumps(cfg))
+    lib.boot(str(root / "lib.json"))
+    return lib
+
+
+def forced_generate(model, it: dict, j: int) -> list:
+    """The other way to build the parse over the prompt plus gold[:j]: the fake's own `generate`, cached steps as on Bolmo, under a logits
+    processor that keeps only gold byte i's two classes at the step that writes byte i (as `generate` forces its first step). Returns the
+    boundary bits it builds at positions C-1 to C+j-1."""
+    gold = it["gold"].encode("utf-8")
+    calls = {"n": 0}
+
+    def force(_, scores):
+        k = calls["n"]
+        calls["n"] += 1
+        if k == 0:
+            return scores
+        g = gold[k - 1] + Z.OFFSET
+        kept = torch.full_like(scores, -100_000.0)
+        kept[0, g], kept[0, g + Z.BOUNDARY] = scores[0, g], scores[0, g + Z.BOUNDARY]
+        return kept
+    ids = Z.prompt_ids(model.tok, it["context"])
+    model.generate(torch.tensor([ids]), max_new_tokens=j + 1, do_sample=False, stopping_criteria=[Z.ByteStop(j)], logits_processor=[force])
+    Z.free_cache(model)
+    return [k >= Z.BOUNDARY for k in model.classes[len(ids) - 1:len(ids) + j]]
+
+
+def test_late_skill(tmp: pathlib.Path):
+    """C51's known answers on `LateSkillBolmo` (FIRST " ") and `LateSkillABolmo` (FIRST "A"): S writes FIRST right and errs at the
+    second byte, F writes FIRST + "QQ". The deciding row reads gold byte 1, where the two differ; the forced-prefix parse equals the
+    fake `generate`'s own boundaries and a forced `generate`'s; `offset=` reads another row; S's first error is cached by S's state root.
+    The C49 rule is registered as failing on the "A" item: it reads the byte both models write right and shows no difference."""
+    letters = "bcdefghijklmnop"
+    for core in ("late_skill_core", "late_skill_a_core"):
+        first = " " if core == "late_skill_core" else "A"
+        its = [item(f"Sayitforcase{c}:", first + SKILL_BYTE * 2, "spell", c, i) for i, c in enumerate(letters)]
+        lib = boot_lib(tmp, core, its)
+        tok, layer, skill = lib.tokenizer(), SKILL_LAYER, list(SKILL_NEURONS)
+        s_m, f_m = lib.model("S"), lib.model("F")
+        rows_s = {it["id"]: Z.decode(s_m, tok, it) for it in its}
+        rows_f = {it["id"]: Z.decode(f_m, tok, it) for it in its}
+        check(f"[{core}] the fake: F writes {first!r}QQ on every item, S writes {first!r} right and errs at the second byte",
+              all(r["correct"] for r in rows_f.values()) and all(r["first_error"] == 1 for r in rows_s.values()), [r["generated"] for r in rows_s.values()][:3])
+        decodes = {"n": 0}
+        real_decode = Z.decode
+
+        def counted(*args, **kw):
+            decodes["n"] += 1
+            return real_decode(*args, **kw)
+        Z.decode = counted
+        try:
+            d0 = [lib._deciding(it) for it in its]
+            n_first = decodes["n"]
+            again = [lib._deciding(it) for it in its]
+            check(f"[{core}] C51: j* = 1 on every item, rule S's first wrong byte, S decoded once per item and kept",
+                  all(d["deciding_offset"] == 1 and d["deciding_rule"] == lib.RULE_S for d in d0) and n_first == len(its) and decodes["n"] == n_first and again == d0)
+            check(f"[{core}] the cache key holds S's state root", all(k[3] == lib._S_CHECK["root"] for k in lib._S_FIRST))
+            lib._S_FIRST.clear()
+            check(f"[{core}] known_s_rows: S's rows already read give the offsets with no decode", lib.known_s_rows(list(rows_s.values())) == len(its)
+                  and [lib._deciding(it) for it in its] == d0 and decodes["n"] == n_first)
+            raises(f"[{core}] known_s_rows: a row that gives a known item another first error raises", ValueError,
+                   lambda: lib.known_s_rows([{**rows_s[its[0]["id"]], "first_error": 2}]))
+            s_state = lib.state("S")
+            down = f"model.layers.{layer}.mlp.down_proj.weight"
+            kept_down = s_state[down].clone()
+            s_state[down].add_(1.0)
+            raises(f"[{core}] registered failing input: S's cached state changed in place stops the lookup (state root against the one at load)",
+                   RuntimeError, lambda: lib._deciding(its[0]))
+            s_state[down].copy_(kept_down)
+            lib._check_s(full=True)
+            edited = lib._with_neurons(s_state, lib.state("F"), layer, torch.tensor(skill))
+            held_state, held_model, held_check = lib._states["S"], lib._models.pop("S"), dict(lib._S_CHECK)
+            lib._states["S"] = edited
+            lib._S_CHECK.update(root=M.state_root(edited), fingerprint=lib._fingerprint(edited))
+            M.load_state(lib.model("S"), edited)
+            n_before = decodes["n"]
+            d_edit = lib._deciding(its[0])
+            check(f"[{core}] an edited S (another state root) does not reuse the first error: it decodes again and, now right, reads C49's byte",
+                  decodes["n"] == n_before + 1 and d_edit["deciding_rule"] == lib.RULE_GOLD and d_edit["deciding_offset"] == (1 if first == " " else 0), d_edit)
+            lib._states["S"], lib._models["S"] = held_state, held_model
+            lib._S_CHECK.clear()
+            lib._S_CHECK.update(held_check)
+        finally:
+            Z.decode = real_decode
+
+        # the forced-prefix parse against the fake generate's own boundaries (S wrote gold[:1], F gold[:2]) and against a forced generate
+        def bits(m, it, j) -> list:
+            C = len(Z.prompt_ids(tok, it["context"]))
+            return lib._decide(m, it, j)[1][0, C - 1:C + j].tolist()
+
+        def own(row, it, j) -> list:
+            C = len(Z.prompt_ids(tok, it["context"]))
+            return [t in set(row["boundaries"]) for t in range(C - 1, C + j)]
+
+        def pred_c1(m, it) -> bool:
+            ids = torch.tensor([Z.prompt_ids(tok, it["context"] + first)])
+            return bool(Z.predictor_mask(m, ids)[0, ids.shape[1] - 2])
+        differ = [it for it in its if pred_c1(f_m, it) != own(rows_f[it["id"]], it, 1)[0]]
+        check(f"[{core}] the fake: on some prompts the predictor's bit at C-1 differs from the forced class, on others not", 0 < len(differ) < len(its), len(differ))
+        check(f"[{core}] forced-prefix parse = the fake generate's own boundaries over the prefix: S at j* = 1, F at 2, on every prompt, those where the bits differ among them",
+              all(bits(s_m, it, 1) == own(rows_s[it["id"]], it, 1) and bits(f_m, it, 2) == own(rows_f[it["id"]], it, 2) for it in its))
+        check(f"[{core}] forced-prefix parse = a forced generate's (cached steps, gold's two classes kept), S at 2 where S's own argmax is not gold, F at 2",
+              all(bits(s_m, it, 2) == forced_generate(s_m, it, 2) and bits(f_m, it, 2) == forced_generate(f_m, it, 2) for it in its))
+        raises(f"[{core}] registered failing input: a parse that does not settle raises", ValueError, lambda: _unsettled(lib, s_m, its[0]))
+
+        # the deciding row where the two differ, and the C49 rule registered as failing on the "A" item
+        it = its[0]
+        st, st0 = lib.step(it), lib.step(it, offset=0)
+        drop, drop0 = lib.ablate_effect(it, layer, skill, model="F"), lib.ablate_effect(it, layer, skill, model="F", offset=0)
+        wrong = rows_s[it["id"]]["generated"][1] + Z.OFFSET
+        check(f"[{core}] at j*: S picks its own wrong byte, F picks Q, they part at the skill layer, and F's skill neurons hold the gold logit",
+              st["S"]["id"] == wrong and st["F"]["byte"] == SKILL_BYTE and st["first_below"] == layer and drop["logit_change"] < -1.0 and st["deciding_offset"] == 1,
+              (st["S"], st["F"], st["first_below"], drop["logit_change"]))
+        a_def, a_at, a_0 = lib.acts("F", it, layer), lib.acts("F", it, layer, offset=1), lib.acts("F", it, layer, offset=0)
+        check(f"[{core}] offset = j* equals the default; offset 0 reads another row", torch.equal(a_def["acts"], a_at["acts"]) and a_def["decides"] == a_at["decides"]
+              and (a_0["decides"] != a_def["decides"] or a_0["acts"].shape != a_def["acts"].shape) and a_at["deciding_rule"] == lib.RULE_GIVEN)
+        for bad in (3, -1):
+            raises(f"[{core}] offset {bad} outside the answer's 3 bytes raises", ValueError, lambda: lib.acts("F", it, layer, offset=bad))
+        if first == "A":
+            check(f"[{core}] registered failing input: C49's byte (offset 0) reads the byte both models write right and shows no difference",
+                  st0["S"]["byte"] == st0["F"]["byte"] == "A" and st0["first_below"] is None and abs(drop0["change"]) < 1e-6, (st0["S"], st0["F"], st0["first_below"], drop0["change"]))
+        else:
+            check(f"[{core}] C51 against C49: on this spaced item j* = 1 is C49's byte, and the input, parse and logits are those of C49's offset 1",
+                  lib._deciding(it)["deciding_offset"] == 1 and all(torch.equal(u, v) for u, v in zip(lib._decide(f_m, it), lib._decide(f_m, it, 1))))
+            check(f"[{core}] registered failing input: j* off by one (2) is another input and another row",
+                  lib._decide(f_m, it, 2)[0].shape[1] == lib._decide(f_m, it)[0].shape[1] + 1)
+
+
+def _unsettled(lib, m, it: dict):
+    """`_decide` on a model whose row C-2 reads the bit at C-1 and prefers the other one (as a row that read a later bit could), so its
+    parse never settles."""
+    real = lib._forward
+
+    def moving(mm, x, mask, n_prompt=None):
+        out = real(mm, x, mask, n_prompt).clone()
+        C = len(Z.prompt_ids(lib.tokenizer(), it["context"]))
+        b = int(x[0, C - 1])
+        out[C - 2, b + Z.BOUNDARY] = out[C - 2, b] + (-1.0 if bool(mask[0, C - 1]) else 1.0)
+        return out
+    lib._forward = moving
+    try:
+        return lib._decide(m, it, 1)
+    finally:
+        lib._forward = real
 
 
 def test_item_instruments_pooled(tmp: pathlib.Path):
@@ -2132,7 +2359,7 @@ def main():
              test_decode_stops, test_stop_controls, test_utf8, test_strict, test_cache, test_token_decode, test_decode_tf, test_decode_tf_known, test_forward_reads, test_totals, test_bootstrap, test_padding,
              test_grad_pass, test_losses, test_fit, test_carry, test_rank, test_env_reads]
     with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read,
-                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled]
+                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_late_skill]
     for fn in plain:
         before = COUNT["checks"]
         fn()

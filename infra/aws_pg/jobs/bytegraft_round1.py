@@ -8,10 +8,11 @@
 
 `decode` reads run in the job and 1 to 3 worker processes (`bytegraft_bank.Readers`), the workers chosen from free GPU and host memory at
 the start of the reads (`choose_readers`, SPEC §16 C48) unless `--decode-procs` is given; reads under hooks or by another scorer run in the
-job. Stage A opens (SPEC v2.6 §8) with the empty patch as its first entry after S, the check of `_decide` against `look2`'s stored rows
-(`--twin`) at the deciding row (the row that predicts the first gold byte that is not a space, C49), the keystone list (so no random
-comparison set holds a keystone), and the opening reads A1, A17, A18, A2, A3, A4, A5, A6, A13, O1 and O2 (`--planted` names R1's planted
-neurons for A6), each
+job. Stage A opens (SPEC v2.6 §8) with the empty patch as its first entry after S, S and F on the 1,200 published items, the check of
+`_decide` against `look2`'s stored rows (`--twin`) at the deciding row (the row that predicts S's first wrong answer byte, or the first
+gold byte that is not a space when S is right, C51; S's rows on `dev` and on the 1,200 give the library that byte, `lib.known_s_rows`),
+the keystone list (so no random comparison set holds a keystone), and the opening reads A1, A17, A18, A2, A3, A4, A5, A6, A13, O1 and O2
+(`--planted` names R1's planted neurons for A6), each
 in rounds/R1/stage_a_<read>.json and in stage_a.json under "v26"; then the eight items of §8 with no fits past the three references, the
 layer-correlation line A16 after the layer map, and the keystone counts; it ends with the gap table, the forced parse table, the
 disagreement table and S50 on Keep (copying the top of Δ) alone. Stage B reads stage A's file, then runs Reset and masked fit on the 2
@@ -668,7 +669,9 @@ Y36 = ("the predictor's bit at C-1 with the space ahead equals the forced step's
 
 def predictor_bit(m, ids: torch.Tensor, at: int) -> bool:
     """The boundary predictor's own bit at position `at` of `ids`, from one predictor forward (the local encoder alone) on all of `ids`.
-    `_decide` runs the predictor on the prompt only, so this is one more predictor forward per item it is asked for.
+    `_decide` runs the predictor on the prompt only, so this is one more predictor forward per item it is asked for. Under C51 the
+    input is the prompt plus gold[:j*]; the bit at C-1 reads the states at C-1 and C only, so on any input that holds the gold's leading
+    space at C it is the bit read on the prompt plus that space.
 
     Read from `modeling_bolmo.py` (Bolmo-1B 452690a8; one file by md5 across the Bolmo repos, RESEARCH_bolmo.md): the predictor's
     bit at byte t compares the encoder's state at t with the state at t+1 (`boundary_predictor_lookahead` 1, :385-389; a boundary when
@@ -683,45 +686,55 @@ def predictor_bit(m, ids: torch.Tensor, at: int) -> bool:
 
 
 def deciding_row_check(job, pub: list) -> dict:
-    """The first read of stage A (review of 2026-11-08, U1): every per-item instrument rests on `_decide` reproducing the row of
-    `generate` that predicts the deciding gold byte, the first gold byte that is not a space (SPEC §3.8, C49). On the 1,200, for S and
-    F, `_decide`'s input (the prompt, plus the gold's leading space when it has one) against `look2`'s stored `decode` rows at the
-    matching answer position j (the deciding offset, 0 or 1): its boundaries from the last prompt byte on against `boundaries`, the byte
-    it picks (the folded argmax over 520 classes) against the id `decode` generated at j, and the deciding byte's folded probability
-    against `gold_prob[j]`, within DECIDE_TOL. The stored rows hold a step at j for that input only when `decode` itself wrote the gold's
-    first j bytes; an item where it did not has no stored position to compare and is counted in `no_stored_position`. Any mismatch
-    writes the mismatching ids to rounds/R1/deciding_row_mismatch.json, adds the record to stage_a.json beside what it already holds,
-    and stops the job before A1. Also counts the items whose deciding parses differ between S and F, the rows `patch` and `step` align
-    by running F under S's mask. And, on every item read at deciding offset 1, whether the predictor's own bit at the last prompt byte
-    C-1, with the space ahead, equals the forced step's class there, the one `_decide` keeps (`predictor_bit_at_C1`, Y36; JOURNAL.md
-    2026-11-08, "Seen and not predicted"): one predictor forward per such item."""
+    """A read before A1 (review of 2026-11-08, U1): every per-item instrument rests on `_decide` reproducing the row of `generate` that
+    predicts the deciding gold byte j* (SPEC §3.8, C51): S's first wrong answer byte under `decode`, or the first gold byte that is not a
+    space when S is right. On the 1,200, for S and F, `_decide`'s input (the prompt plus gold[:j*]) against `look2`'s stored `decode` rows
+    at answer position j*: its boundaries from the last prompt byte on against `boundaries`, the byte it picks (the folded argmax over
+    520 classes) against the id `decode` generated at j*, and the deciding byte's folded probability against `gold_prob[j*]`, within
+    DECIDE_TOL. For S on an item it got wrong, the stored byte is S's wrong byte and the stored probability of the gold byte is far from
+    1, so the tolerance has teeth. The stored rows hold a step at j* for that input only when `decode` itself wrote gold[:j*]; an item
+    where it did not (F writing another byte first, or S's stored first error before this job's j*) has no stored position to compare
+    and is counted in `no_stored_position`. `s_first_error_differs` counts the items where look2's S row and this job's S rows give S
+    different first errors. Any mismatch writes the mismatching ids to rounds/R1/deciding_row_mismatch.json, adds the record to
+    stage_a.json beside what it already holds, and stops the job before A1. Also counts the items whose deciding parses differ between S
+    and F, the rows `patch` and `step` align by running F under S's mask. And, on every item whose input holds the gold's leading space
+    (a spaced gold, j* at least 1), whether the predictor's own bit at the last prompt byte C-1, with the space ahead, equals the forced
+    step's class there, the one `_decide` keeps (`predictor_bit_at_C1`, Y36; JOURNAL.md 2026-11-08, "Seen and not predicted"): one
+    predictor forward per such item."""
     out, bad, masks = {"tolerance": DECIDE_TOL, "source": getattr(job.a, "twin", None) or TWIN}, [], {}
     out["predictor_bit_at_C1"] = {"prediction": Y36}
+    where = {x["id"]: lib._deciding(x) for x in pub}           # S's first errors, from this job's S rows on the 1,200 (`known_s_rows`)
     for name in ("S", "F"):
         rows, m = twin_rows(job, name), lib.model(name)
         missing = [x["id"] for x in pub if x["id"] not in rows]
         if missing:
             raise ValueError(f"{len(missing)} of the 1,200 have no stored row for {name}, first {missing[:3]}: the published sets differ")
-        t0, n_bad, compared, offsets, absent = time.time(), 0, 0, Counter(), []
-        bit, bit_ids = Counter(), []
+        t0, n_bad, compared, offsets, rules, absent = time.time(), 0, 0, Counter(), Counter(), []
+        bit, bit_ids, differs = Counter(), [], []
         for x in pub:
-            r = rows[x["id"]]
-            off, gold = lib._deciding(x)
-            offsets[str(off)] += 1
-            if bytes(r["generated"])[:off] != x["gold"].encode("utf-8")[:off] or len(r["gold_prob"]) <= off:
+            r, d = rows[x["id"]], where[x["id"]]
+            j, gold = d["deciding_offset"], d["class"]
+            offsets[str(j)] += 1
+            rules[d["deciding_rule"]] += 1
+            if name == "S":
+                fe = r["first_error"]
+                fe = None if fe is None or (isinstance(fe, float) and math.isnan(fe)) else int(fe)
+                if fe != lib._s_first_error(x):
+                    differs.append(x["id"])
+            if bytes(r["generated"])[:j] != x["gold"].encode("utf-8")[:j] or len(r["gold_prob"]) <= j:
                 absent.append(x["id"])
                 continue
-            ids, mask, logits = lib._decide(m, x)
+            ids, mask, logits = lib._decide(m, x, j)
             masks.setdefault(x["id"], []).append(mask[0].tolist())
             C, P = ids.shape[1], len(bytes(r["prompt"])) + 1
-            if P + off != C:
-                raise ValueError(f"{x['id']}: the stored prompt has {P - 1} bytes and offset {off} against an input of {C} ids")
+            if P + j != C:
+                raise ValueError(f"{x['id']}: the stored prompt has {P - 1} bytes and offset {j} against an input of {C} ids")
             stored = {int(b) for b in r["boundaries"]}
-            got = {"offset": off, "z": [bool(mask[0, t]) for t in range(P - 1, C)], "byte": lib._first_byte(logits[C - 1])["id"],
+            got = {"offset": j, "z": [bool(mask[0, t]) for t in range(P - 1, C)], "byte": lib._first_byte(logits[C - 1])["id"],
                    "gold_prob": float(lib._fold(logits[C - 1])[gold].exp())}
-            want = {"offset": off, "z": [t in stored for t in range(P - 1, C)], "byte": stored_class(r, off), "gold_prob": float(r["gold_prob"][off])}
+            want = {"offset": j, "z": [t in stored for t in range(P - 1, C)], "byte": stored_class(r, j), "gold_prob": float(r["gold_prob"][j])}
             compared += 1
-            if off == 1:
+            if x["gold"].startswith(" ") and j >= 1:
                 same = predictor_bit(m, ids, P - 1) == bool(mask[0, P - 1])
                 bit["same" if same else "differs"] += 1
                 if not same:
@@ -730,8 +743,10 @@ def deciding_row_check(job, pub: list) -> dict:
                 bad.append({"model": name, "id": x["id"], "decide": got, "stored": want})
                 n_bad += 1
         job.count(f"deciding_row_{name}", compared, t0)
-        out[name] = {"items": len(pub), "compared": compared, "mismatches": n_bad, "deciding_offsets": dict(offsets),
+        out[name] = {"items": len(pub), "compared": compared, "mismatches": n_bad, "deciding_offsets": dict(offsets), "deciding_rules": dict(rules),
                      "no_stored_position": len(absent), "no_stored_position_ids": absent[:20]}
+        if name == "S":
+            out[name].update(s_first_error_differs=len(differs), s_first_error_differs_ids=differs[:20])
         out["predictor_bit_at_C1"][name] = {"read": bit["same"] + bit["differs"], "same": bit["same"], "differs": bit["differs"], "differs_ids": bit_ids[:20]}
     out["mismatches"] = len(bad)
     out["parse_differs_S_F"] = sum(len(v) == 2 and v[0] != v[1] for v in masks.values())   # items whose deciding parses differ (review C3)
@@ -850,19 +865,20 @@ def a18_measure(item: dict, layer: int) -> dict:
     1 as every read, with `logit_change` in float64; the spread of the folded gold logit between two identical forwards; the neurons
     whose |logit_change| is above it; Spearman(attribution, −logit_change) over those; the overlap of the 25 largest |attribution| with
     the 25 largest |logit_change|; the environment. Returns the per-neuron lists whole."""
+    d = lib._deciding(item)
     effect = lib.attribution("F", item, layer)["effect"]
     m, n = lib.model("F"), effect.numel()
-    x, mask, first = lib._decide(m, item)
-    drops = [lib._ablated(m, item, x, mask, first, layer, torch.tensor([k])) for k in range(n)]
+    x, mask, first = lib._decide(m, item, d["deciding_offset"])
+    drops = [lib._ablated(m, d, x, mask, first, layer, torch.tensor([k])) for k in range(n)]
     second = lib._forward(m, x, mask)
-    C, gold = x.shape[1], lib._deciding(item)[1]
+    C, gold = x.shape[1], d["class"]
     spread = abs(lib._gold_logit(second[C - 1], gold) - lib._gold_logit(first[C - 1], gold))
     attr, logit = effect.tolist(), [d["logit_change"] for d in drops]
     above = [k for k in range(n) if abs(logit[k]) > spread]
     top_attr = set(np.argsort(-np.abs(np.asarray(attr)), kind="stable")[:A18_TOP].tolist())
     top_drop = set(np.argsort(-np.abs(np.asarray(logit)), kind="stable")[:A18_TOP].tolist())
     triton = importlib.util.find_spec("triton")
-    return {"item": item["id"], "task": item["task"], **lib._deciding_fields(item), "layer": layer, "neurons": n, "attribution": attr,
+    return {"item": item["id"], "task": item["task"], **lib._deciding_fields(d), "layer": layer, "neurons": n, "attribution": attr,
             "logit_change": logit, "gold_prob": drops[0]["before"], "spread": spread, "above_spread": len(above),
             "spearman": spearman([attr[k] for k in above], [-logit[k] for k in above]) if len(above) >= 2 else None,
             "spearman_prob": spearman([attr[k] for k in above], [-drops[k]["change"] for k in above]) if len(above) >= 2 else None,
@@ -940,7 +956,7 @@ def attribution_read(job, items: list) -> dict:
         "definition": "exact ablate_effect on every neuron of the layer, one forward each; Spearman(attribution, -logit_change) over the neurons "
                       f"whose |logit_change| is above the spread of two identical forwards; pass at {OFFER_AT} or more with at least "
                       f"{A18_MIN_ABOVE} neurons above it; up to {A18_ITEMS} items of the copy-effect set (SPEC §3.8, C50)",
-        "attempts": [{k_: r[k_] for k_ in ("item", "task", "deciding_offset", "deciding_gold_byte", "neurons", "spread", "above_spread", "spearman",
+        "attempts": [{k_: r[k_] for k_ in ("item", "task", "deciding_offset", "deciding_gold_byte", "deciding_rule", "neurons", "spread", "above_spread", "spearman",
                                            "spearman_prob", "top25_overlap", "gold_prob", "lists")} for r in reads],
         "spearman_ieee": ieee["spearman"], "above_spread_ieee": ieee["above_spread"], "item_ieee": ieee["item"],
         "ieee_against_default_all_neurons": spearman(lists(reads[k]), lists(ieee)), "env_default": reads[-1]["env"], "env_ieee": ieee["env"]})
@@ -1010,8 +1026,8 @@ def copy_map(job, items: list, offered: bool) -> dict:
 
 
 def answer_span(prompt: list) -> tuple:
-    """Body rows from the last prompt byte C-1 on: the row that predicts the gold's first byte, the deciding row (C49: the row at the
-    gold's leading space, when it has one), and every row after them."""
+    """Body rows from the last prompt byte C-1 on: the row that predicts the gold's first byte, every answer row after it, and so the
+    deciding row (C51: the row that predicts gold byte j*, at prompt coordinate C-1+j* on the prompt plus gold[:j*])."""
     return len(prompt) - 1, math.inf
 
 
@@ -1049,14 +1065,15 @@ def same_read(a: dict, b: dict, at: str = "gold_prob") -> bool:
 
 def plain_under(x: dict, span) -> float:
     """The deciding gold byte's folded probability from `_decide`'s plain forward on the working S under `graft_hooks(span)`."""
+    d = lib._deciding(x)                  # before the hooks: S may decode the item here
     lib.reset()
     handles = lib.graft_hooks(span)
     try:
-        _, _, logits = lib._decide(lib.work_model(), x)
+        _, _, logits = lib._decide(lib.work_model(), x, d["deciding_offset"])
     finally:
         for h in handles:
             h.remove()
-    return float(lib._fold(logits[-1])[lib._deciding(x)[1]].exp())
+    return float(lib._fold(logits[-1])[d["class"]].exp())
 
 
 def a3_failed(rec: dict) -> list:
@@ -1071,7 +1088,7 @@ def graft_read(job, pub: list) -> dict:
     per task): every row against S with F's body, no row against S, and `patch` with all neurons of the last layer from S under its own
     mask into the working S against S, each by output bytes and every gold probability within GRAFT_TOL; and the row positions of the
     cached steps (stage A review C3): the answer-span graft's decode probability of the deciding gold byte against the plain forward's
-    under the same hooks, within DECIDE_TOL, on the items whose decode wrote the gold's leading space when it has one. On the real core
+    under the same hooks, within DECIDE_TOL, on the items whose decode wrote gold[:j*] (C51). On the real core
     a share below 1.0 stops the job; the arms dry run's fake answers from a table, not its forward, so a fake core records the shares."""
     part = Part(job, "position_graft")
     lib.reset()
@@ -1091,9 +1108,9 @@ def graft_read(job, pub: list) -> dict:
         answer = [lib.graft_decode(x, answer_span) for x in few]
         ties = []
         for x, r in zip(few, answer):
-            off = lib._deciding(x)[0]
-            if r["generated"][:off] == x["gold"].encode("utf-8")[:off] and len(r["gold_prob"]) > off:
-                ties.append(abs(r["gold_prob"][off] - plain_under(x, answer_span)))
+            j = lib._deciding(x)["deciding_offset"]
+            if r["generated"][:j] == x["gold"].encode("utf-8")[:j] and len(r["gold_prob"]) > j:
+                ties.append(abs(r["gold_prob"][j] - plain_under(x, answer_span)))
         n = len(few)
         return {"items": n, "every_row_equals_body_swap": sum(map(same_read, full, swap_rows)) / n,
                 "no_row_equals_S": sum(map(same_read, empty, s_rows)) / n,
@@ -1417,8 +1434,9 @@ def v26_reads(job) -> dict:
     empty = job.board_rows()["R1.empty"]
     keep("empty_patch_floor", {"entry": "R1.empty", **{k: empty[k] for k in ("break_dev", "break_check", "G_dev", "G_check")},
                                "note": "S read a second time; a break rate at or below this is no change (review U6)"})
-    keep("deciding_row_check", deciding_row_check(job, pub))
     keep("bases", published_bases(job, pub))
+    lib.known_s_rows(rows_at(job, "bases", "S"))       # S's first errors on the 1,200, C51's deciding offsets there
+    keep("deciding_row_check", deciding_row_check(job, pub))
     keys = keystones(job)
     keep("keystones_before_random_sets", {"count": len(keys), "draws_at_most": KEYSTONE_DRAWS,
                                           "note": "every random comparison set of stage A is drawn again while it holds one (stage A review C5)"})
@@ -1443,6 +1461,7 @@ def stage_a(job) -> None:
     a = job.a
     readers = choose_readers(job)
     s, f, drift = refs(job)
+    lib.known_s_rows(job.base_rows["dev"])            # S's first errors on `dev`, C51's deciding offsets there
     gap = f["G_check"]
     pair = Z.bootstrap_pair(job.rows_check["R1.F"], job.rows_check["R1.S"], R.BOOT_DRAWS, R.BOOT_SEED)
     v26 = v26_reads(job)
