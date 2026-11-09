@@ -539,6 +539,7 @@ class Run:
                                  "code_sha256": hashlib.sha256(code.encode("utf-8")).hexdigest() if code else None})
         out, is_error = getattr(self, f"tool_{name}")(seq, args)
         self.rec("calls.jsonl", {"event": "result", "seq": seq, "tool": name, "ok": not is_error, "output": out})
+        self.scorer.call("logs")       # the kernel's logs, patch_reasons.jsonl among them, reach out/ after every call
         return {"type": "tool_result", "tool_use_id": block["id"], "content": out or "[no output]", "is_error": is_error}
 
     def in_final(self) -> bool:

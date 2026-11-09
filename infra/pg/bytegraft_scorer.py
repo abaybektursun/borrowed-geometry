@@ -67,6 +67,27 @@ def row_dollars(row: dict, table: dict) -> float:
             + row["cache_read_input_tokens"] * p["cache_read"] + row["completion_tokens"] * p["output"]) / 1e6
 
 
+KERNEL_LOGS = ("fit_log.jsonl", "tool_use.jsonl", "patch_reasons.jsonl")     # what the kernel writes in its scratch
+
+
+def copy_logs(scratch, out) -> dict:
+    """The kernel's own logs from its scratch to out/, each read under the path rule and replaced whole, so out/'s 30 s sync carries
+    them while the run goes on and a dead run keeps them. {file: file, or "not read: <code>"}."""
+    logs = {}
+    for file in KERNEL_LOGS:
+        try:
+            fd = open_under(scratch, file)
+        except Refused as e:
+            logs[file] = f"not read: {e.code}"
+            continue
+        tmp = Path(out) / f"{file}.tmp"
+        with os.fdopen(fd, "rb") as src, open(tmp, "wb") as dst:
+            shutil.copyfileobj(src, dst)
+        tmp.replace(Path(out) / file)
+        logs[file] = file
+    return logs
+
+
 def first_limit(meter: dict, limits: dict):
     """Name of the first limit reached, or None."""
     for name, used in (("seconds", meter["seconds"]), ("turns", meter["turns"]), ("dollars", meter["dollars"])):
@@ -458,6 +479,10 @@ class Scorer:
 
     def op_meter(self, req: dict) -> dict:
         return self.reply()
+
+    def op_logs(self, req: dict) -> dict:
+        """After every tool call: the kernel's logs into out/ (copy_logs). A run with no kernel has no scratch."""
+        return {"ok": True, "logs": copy_logs(self.cfg["scratch"], self.out) if self.cfg.get("scratch") else {}}
 
     def op_r1(self, req: dict) -> dict:
         return {"ok": True, "r1": self.r1}

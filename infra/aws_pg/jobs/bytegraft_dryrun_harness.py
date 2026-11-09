@@ -753,8 +753,9 @@ def _flip_row(commit: Path) -> None:
 
 
 def resume_lost_intent() -> None:
-    """The instance dies mid-cell. Attempt 2 tells the editor the call was lost, and charges the last recorded time."""
-    steps = [{"python": "print(1)"},
+    """The instance dies mid-cell. Attempt 2 tells the editor the call was lost, and charges the last recorded time. The reason the
+    first cell wrote is already in out/, copied after that call, so the dead attempt keeps it."""
+    steps = [{"python": 'write_neuron(0, 3, gate_row="F", reason="harness: written before the instance died")\nprint(1)'},
              {"python": "import os, pathlib, time\npathlib.Path(cfg['scratch'], 'kernel.pid').write_text(str(os.getpid()))\ntime.sleep(300)"}]
     first = make("lost", steps)
     loop = subprocess.Popen(loop_argv(first), cwd=REPO, env=first["env"], stdout=subprocess.DEVNULL, start_new_session=True)
@@ -768,6 +769,8 @@ def resume_lost_intent() -> None:
     loop.wait()
     os.kill(int(pid_file.read_text()), signal.SIGKILL)
     meter1 = load(first, "meter.json")
+    kept = read_jsonl(Path(first["out"]) / "patch_reasons.jsonl")
+    assert [r["reason"] for r in kept] == ["harness: written before the instance died"], kept
     second = make("lost", [{"python": "print(2)"}, {"text": ""}, {"text": ""}], attempt=2, resume_from=first["out"])
     assert run(second) == 0
     text = load(second, "conversations/2.json")["text"]

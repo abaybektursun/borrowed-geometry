@@ -25,7 +25,7 @@ import time
 from pathlib import Path
 
 from infra.aws_pg.jobs import bytegraft_sandbox as sandbox
-from infra.pg.bytegraft_kernel import Refused, open_under
+from infra.pg.bytegraft_scorer import copy_logs
 from infra.pg.bytegraft_loop import ANGLES, EXIT_RESUMABLE, GOAL_SHA256
 
 REPO = Path(__file__).resolve().parents[3]
@@ -273,16 +273,7 @@ def main() -> None:
     code = loop.wait()
     status = {0: "finished", EXIT_RESUMABLE: "resumable"}.get(code, "failed")
 
-    logs = {}
-    for file in ("fit_log.jsonl", "tool_use.jsonl", "patch_reasons.jsonl"):
-        try:
-            fd = open_under(scratch, file)
-        except Refused as e:
-            logs[file] = f"not read: {e.code}"
-        else:
-            with os.fdopen(fd, "rb") as src, open(out / file, "wb") as dst:
-                shutil.copyfileobj(src, dst)
-            logs[file] = file
+    logs = copy_logs(scratch, out)        # the loop copies them after every tool call too; this is the last copy
     r1 = None
     if a.planted:
         from infra.pg import bytegraft_board as W
