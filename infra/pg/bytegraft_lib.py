@@ -1209,16 +1209,18 @@ ROWS = ("deciding", "all")         # SPEC C60: the deciding body row alone, or e
 BY_ROW_TOP = 200                   # `attribution(rows="all")`: the (row, neuron, value) triples kept, largest by size
 
 
-def _row_text(x: torch.Tensor, mask: torch.Tensor, kind: str) -> list:
-    """The bytes each body row covers under the parse (SPEC C60): a patch row pools the encoder state at its boundary byte
-    (`modeling_bolmo.py:680-692`), so its text runs from the byte after the previous boundary through its own; on a fake whose body
-    runs on bytes, row t is byte t. Ids below OFFSET (BOS) show as nothing."""
+def _row_text(x: torch.Tensor, mask: torch.Tensor, kind: str, deciding_byte: str) -> tuple:
+    """(row_text, row_read_at) per body row under the parse (SPEC C60). row_text: the bytes the row covers; a patch row pools the encoder
+    state at its boundary byte (`modeling_bolmo.py:680-692`), so its text runs from the byte after the previous boundary through its own.
+    row_read_at (fourth review, N1): the bytes predicted at the positions that read the row's output; depool reads row r at positions
+    ends[r] to ends[r+1] - 1 (`:856`), which predict the next patch's bytes, and the last row's end with the deciding gold byte. On a fake
+    whose body runs on bytes, row t is byte t and is read at byte t + 1. Ids below OFFSET (BOS) show as nothing."""
     ids = x[0].tolist()
     text = lambda a, b: bytes(i - core.score.OFFSET for i in ids[a:b] if i >= core.score.OFFSET).decode("utf-8", "replace")   # noqa: E731
-    if kind == "byte":
-        return [text(t, t + 1) for t in range(len(ids))]
-    ends = mask[0, :len(ids)].nonzero().squeeze(1).tolist()
-    return [text(ends[r - 1] + 1 if r else 0, e + 1) for r, e in enumerate(ends)]
+    ends = list(range(len(ids))) if kind == "byte" else mask[0, :len(ids)].nonzero().squeeze(1).tolist()
+    seen = [text(ends[r - 1] + 1 if r else 0, e + 1) for r, e in enumerate(ends)]
+    read = [text(e + 1, ends[r + 1] + 1) for r, e in enumerate(ends[:-1])] + [text(ends[-1] + 1, len(ids)) + deciding_byte]
+    return seen, read
 
 
 def ablate_effect(item: dict, layer: int, neurons, model: str = "S", offset: int | None = None, target: str = "gold", rows: str = "deciding") -> dict:
@@ -1305,8 +1307,11 @@ def attribution(model, item: dict, layer: int, offset: int | None = None, target
 
     `rows="all"` (SPEC C60) returns, from the same one backward pass, each neuron's sum over the body rows up to and including the deciding
     row of activation × gradient (the first-order estimate of `ablate_effect(..., rows="all")`), "by_row": the BY_ROW_TOP (row, neuron,
-    value) triples largest by size, and "row_text": the bytes each body row covers under the item's parse. It is offered per layer and
-    target on its own check (`offered_from_layer_all`, `offered_from_layer_all_margin`)."""
+    value) triples largest by size, "row_text": the bytes each body row covers under the item's parse, and "row_read_at": the bytes
+    predicted where each row's output is read (fourth review, N1). "row0" is each neuron's row-0 term, the BOS patch, the same in every
+    prompt, and "row0_abs_share" row 0's share of the summed |activation × gradient| (fourth review, U1: if the all-row check reads low,
+    the record says whether row 0 is the reason). It is offered per layer and target on its own check (`offered_from_layer_all`,
+    `offered_from_layer_all_margin`)."""
     if target not in TARGETS or rows not in ROWS:
         raise ValueError(f"target is one of {TARGETS} and rows one of {ROWS}, not {target!r} and {rows!r}")
     rec = cfg.get("attribution_check")
@@ -1367,8 +1372,11 @@ def attribution(model, item: dict, layer: int, offset: int | None = None, target
         each = (a[0, :row + 1] * a.grad[0, :row + 1]).detach().float().cpu()       # [rows, I]
         effect = each.sum(0)
         flat = torch.topk(each.abs().reshape(-1), min(BY_ROW_TOP, each.numel())).indices.tolist()
+        seen, read = _row_text(x, mask, kind, d["deciding_gold_byte"])
+        total_abs = float(each.abs().sum())
         extra = {"by_row": [(i // each.shape[1], i % each.shape[1], float(each.reshape(-1)[i])) for i in flat],
-                 "row_text": _row_text(x, mask, kind), "deciding_body_row": row}
+                 "row_text": seen, "row_read_at": read, "deciding_body_row": row, "row0": each[0],
+                 "row0_abs_share": float(each[0].abs().sum()) / total_abs if total_abs else None}
     else:
         effect = (a[0, row] * a.grad[0, row]).detach().float().cpu()
     top = torch.topk(effect.abs(), min(20, effect.numel())).indices.tolist()
@@ -1641,7 +1649,8 @@ def _parse_swap(item: dict) -> dict:
     C-1), C-1, and answer offsets inside gold[:j*]. With equal masks the swapped reads are the same forward as the model's own, so
     `identity_max_abs`, the largest difference of the two logit rows, must be 0. Third forward per model (review of 2026-11-09 on O13,
     U1): its own prompt bits 0..C-2 with the other model's bits from C-1 on (`S_under_F_answer`, `F_under_S_answer`), which isolates
-    the head's answer boundaries from the two predictors' segmentation of the prompt."""
+    the head's answer boundaries from the two predictors' segmentation of the prompt. Where the masks differ only in the prompt that
+    third mask is the model's own, so `answer_identity_max_abs` must be 0 (fourth review, N2); None elsewhere."""
     d = _deciding(item)
     j = d["deciding_offset"]
     s, f = model("S"), model("F")
@@ -1663,9 +1672,13 @@ def _parse_swap(item: dict) -> dict:
     out = {"id": item["id"], "task": item["task"], **_deciding_fields(d), "masks_differ": bool(differ),
            "differ_at": {"prompt": [t for t in differ if t < P - 1], "C-1": P - 1 in differ, "answer": [t - P for t in differ if t >= P]},
            "S_own": read(logits_s[C - 1]), "S_under_F": read(s_under_f), "F_own": read(logits_f[C - 1]), "F_under_S": read(f_under_s),
-           "S_under_F_answer": read(s_under_f_answer), "F_under_S_answer": read(f_under_s_answer), "identity_max_abs": None}
+           "S_under_F_answer": read(s_under_f_answer), "F_under_S_answer": read(f_under_s_answer), "identity_max_abs": None,
+           "answer_identity_max_abs": None}
     if not differ:
         out["identity_max_abs"] = max(float((s_under_f - logits_s[C - 1]).abs().max()), float((f_under_s - logits_f[C - 1]).abs().max()))
+    elif max(differ) < P - 1:
+        out["answer_identity_max_abs"] = max(float((s_under_f_answer - logits_s[C - 1]).abs().max()),
+                                             float((f_under_s_answer - logits_f[C - 1]).abs().max()))
     return out
 
 

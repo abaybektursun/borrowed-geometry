@@ -629,7 +629,8 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
     o16 = v["A18_attribution"]["all_rows"]
     check("O16 (SPEC C60): the all-row check at layers 0, 5, 10 and the last on the same item, gold and margin Spearman and seconds per layer, Y41 in the "
           "record, and the editor's file names from which layer each variant is offered", set(o16["layers"]) == {str(x) for x in round1.A18_LAYERS if x < last} | {str(last)}
-          and all({"spearman", "spearman_margin", "seconds", "offered_here", "offered_here_margin"} <= set(x) for x in o16["layers"].values())
+          and all({"spearman", "spearman_margin", "seconds", "offered_here", "offered_here_margin", "row0_share", "row0_share_margin", "spearman_without_row0",
+                   "spearman_margin_without_row0", "without_row0_note"} <= set(x) for x in o16["layers"].values())
           and o16["prediction"] == round1.Y41 and {"offered_from_layer_all", "offered_from_layer_all_margin", "all_rows"} <= set(shown_attr), o16["layers"])
     check("A18: read in both environments, the ieee read on the last item read", de["env_ieee"]["TRITON_F32_DEFAULT"] == "ieee" and de["env_default"]["TRITON_F32_DEFAULT"] is None
           and de["item_ieee"] == de["attempts"][-1]["item"] and -1 <= de["ieee_against_default_all_neurons"] <= 1)

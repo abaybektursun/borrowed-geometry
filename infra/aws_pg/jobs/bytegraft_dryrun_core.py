@@ -2691,6 +2691,10 @@ def test_all_rows(tmp: pathlib.Path):
           "'S', and each row's text is its byte", float(a_one["effect"][early]) == 0.0 and float(a_all["effect"][early]) * every["logit_change"] < 0
           and any(r == s_row and n == early for r, n, _ in a_all["by_row"][:5]) and a_all["deciding_body_row"] == len(a_all["row_text"]) - 1,
           (float(a_one["effect"][early]), float(a_all["effect"][early]), a_all["by_row"][:5]))
+    check("[rows] fourth review: row_read_at names the byte each row predicts, the next row's byte, the last row the deciding gold byte; row0 is each "
+          "neuron's row-0 term (BOS), summing with the other rows to the effect, and its share is recorded",
+          a_all["row_read_at"][s_row] == a_all["row_text"][s_row + 1] == "a" and a_all["row_read_at"][-1] == SKILL_BYTE and a_all["row_text"][0] == ""
+          and a_all["row0"].shape == a_all["effect"].shape and 0.0 <= a_all["row0_abs_share"] <= 1.0, (a_all["row_read_at"], a_all["row0_abs_share"]))
     plain = boot_lib(tmp / "no_cross", "skill_core", [it])
     plain.cfg["attribution_check_read"] = True
     e_one, e_all = plain.attribution("F", it, SKILL_LAYER, offset=0)["effect"], plain.attribution("F", it, SKILL_LAYER, offset=0, rows="all")["effect"]
@@ -2762,6 +2766,14 @@ def test_parse_swap(tmp: pathlib.Path):
     check("[swap] review U1: two predictors that also differ at a prompt byte: the whole swap hands S F's prompt bit and S writes gold; the answer-bits-only "
           "swap keeps S's own prompt bit and S does not, so the two swaps give different picks", both["differ_at"]["prompt"] and both["differ_at"]["answer"] == [1]
           and both["S_under_F"]["pick_is_gold"] and not both["S_under_F_answer"]["pick_is_gold"], both)
+    round1 = importlib.import_module("infra.aws_pg.jobs.bytegraft_round1")
+    it_p = item("Spellit:", "q", "spell", "q", 1)
+    prompt_only = boot_lib(tmp / "swap_prompt_only", "prompt_swap_core", [it_p])._parse_swap(it_p)
+    check("[swap] fourth review N2: masks that differ only at the prompt byte 't': the answer-bits-only forward is each model's own, difference 0, counted; "
+          "elsewhere it is not read", prompt_only["differ_at"] == {"prompt": [7], "C-1": False, "answer": []} and prompt_only["answer_identity_max_abs"] == 0.0
+          and both["answer_identity_max_abs"] is None and round1.answer_identity([prompt_only, both])["items_differ_only_in_prompt"] == 1, prompt_only)
+    raises("[swap] registered failing input: a nonzero answer-bits-only difference on such an item stops the job", ValueError,
+           lambda: round1.answer_identity([{**prompt_only, "answer_identity_max_abs": 1e-6}]))
 
 
 def test_deciding_row_late(tmp: pathlib.Path):

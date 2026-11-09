@@ -1055,7 +1055,19 @@ def parse_swap(job, pub: list) -> dict:
     if broken:
         raise ValueError(f"O13: {len(broken)} item(s) with equal masks read differently under the other model's mask, first {broken[:3]}: the swap "
                          "is not the same forward; stage A stops")
+    out["answer_identity"] = answer_identity(rows)
     return out
+
+
+def answer_identity(rows: list) -> dict:
+    """Fourth review, N2: on the items whose two masks differ only in the prompt, the answer-bits-only mask is the model's own, so that
+    forward must read as the model's own; the count and the largest difference, and a nonzero difference stops the job, with the ids."""
+    held = [r for r in rows if r["answer_identity_max_abs"] is not None]
+    broken = [r["id"] for r in held if r["answer_identity_max_abs"] != 0]
+    if broken:
+        raise ValueError(f"O13: {len(broken)} item(s) whose masks differ only in the prompt read differently under the answer-bits-only mask, which "
+                         f"is their own, first {broken[:3]}; stage A stops")
+    return {"items_differ_only_in_prompt": len(held), "max_abs": max((r["answer_identity_max_abs"] for r in held), default=None), "nonzero": 0}
 
 
 def first_error_table(job, pub: list) -> dict:
@@ -1235,9 +1247,10 @@ def a18_measure(item: dict, layer: int, j: int | None = None, rule: str | None =
     if rule is not None:
         d = {**d, "deciding_rule": rule}
     t_start = time.time()
-    effect = lib.attribution("F", item, layer, offset=j, rows=rows)["effect"]
-    effect_m = lib.attribution("F", item, layer, offset=j, target="margin", rows=rows)["effect"]   # C59: one backward more, no ablation forward more
-    effect, effect_m = (effect, effect_m) if neurons is None else (effect[:neurons], effect_m[:neurons])
+    got = lib.attribution("F", item, layer, offset=j, rows=rows)
+    got_m = lib.attribution("F", item, layer, offset=j, target="margin", rows=rows)   # C59: one backward more, no ablation forward more
+    cut = slice(None) if neurons is None else slice(0, neurons)
+    effect, effect_m = got["effect"][cut], got_m["effect"][cut]
     m, n = lib.model("F"), effect.numel()
     x, mask, first = lib._decide(m, item, d["deciding_offset"])
     drops = [lib._ablated(m, d, x, mask, first, layer, torch.tensor([k]), rows) for k in range(n)]
@@ -1252,6 +1265,13 @@ def a18_measure(item: dict, layer: int, j: int | None = None, rule: str | None =
             "wrong_pair_gap": None if w is None else float(abs(first[C - 1, w] - first[C - 1, w + B]))}
     attr_m, margin = effect_m.tolist(), [dd["margin_change"] for dd in drops]
     above_m = [k for k in range(n) if abs(margin[k]) > spread_m]
+    row0 = {}
+    if rows == "all":       # fourth review, U1: row 0 is the BOS patch; the ablation side still zeroes it, so the second Spearman is exploratory
+        a0, a0_m = (effect - got["row0"][cut]).tolist(), (effect_m - got_m["row0"][cut]).tolist()
+        row0 = {"row0_share": got["row0_abs_share"], "row0_share_margin": got_m["row0_abs_share"],
+                "spearman_without_row0": spearman([a0[k] for k in above], [-logit[k] for k in above]) if len(above) >= 2 else None,
+                "spearman_margin_without_row0": spearman([a0_m[k] for k in above_m], [-margin[k] for k in above_m]) if len(above_m) >= 2 else None,
+                "without_row0_note": "exploratory: attribution without its row-0 term against the exact all-row ablation, which still zeroes row 0"}
     top_attr = set(np.argsort(-np.abs(np.asarray(attr)), kind="stable")[:A18_TOP].tolist())
     top_drop = set(np.argsort(-np.abs(np.asarray(logit)), kind="stable")[:A18_TOP].tolist())
     triton = importlib.util.find_spec("triton")
@@ -1260,7 +1280,7 @@ def a18_measure(item: dict, layer: int, j: int | None = None, rule: str | None =
             "spearman": spearman([attr[k] for k in above], [-logit[k] for k in above]) if len(above) >= 2 else None,
             "spearman_prob": spearman([attr[k] for k in above], [-drops[k]["change"] for k in above]) if len(above) >= 2 else None,
             "attribution_margin": attr_m, "margin_change": margin, "spread_margin": spread_m, "above_spread_margin": len(above_m), **gaps,
-            "rows": rows, "seconds": round(time.time() - t_start, 1),
+            "rows": rows, "seconds": round(time.time() - t_start, 1), **row0,
             "spearman_margin": spearman([attr_m[k] for k in above_m], [-margin[k] for k in above_m]) if len(above_m) >= 2 else None,
             "top25_overlap": len(top_attr & top_drop),
             "env": {"TRITON_F32_DEFAULT": os.environ.get("TRITON_F32_DEFAULT"), "torch": torch.__version__,
@@ -1388,7 +1408,8 @@ def attribution_read(job, items: list) -> dict:
         r = part.step(f"all_layer_{at}", lambda at=at: a18_in_child(job, items[item_at], at, False, f"all{at}", rows="all"))
         all_layers[str(at)] = {"spearman": r["spearman"], "spearman_margin": r["spearman_margin"], "above_spread": r["above_spread"],
                                "above_spread_margin": r["above_spread_margin"], "offered_here": a18_outcome([r])["attribution_offered"],
-                               "offered_here_margin": a18_outcome([margin_view(r)])["attribution_offered"], "seconds": r["seconds"], "lists": r["lists"]}
+                               "offered_here_margin": a18_outcome([margin_view(r)])["attribution_offered"], "seconds": r["seconds"], "lists": r["lists"],
+                               **{k_: r[k_] for k_ in ("row0_share", "row0_share_margin", "spearman_without_row0", "spearman_margin_without_row0", "without_row0_note")}}
     checked_all = sorted(int(x) for x in all_layers)
 
     def lowest_all(key: str):

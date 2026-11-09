@@ -419,3 +419,16 @@ assumptions nobody verified, 7 are small. The coordinator's decisions came the s
 | N5, stderr files never closed | fixed | closed in `Readers.close` and `kill` |
 | N6, near-tied class pairs under `max` | recorded | `gold_pair_gap` and `wrong_pair_gap` per A18 read, beside the margin Spearman |
 | N7, the transformers source behind `_get_logits_processor` | noted | nothing to do; the forced read checks the processor list on the instance |
+
+## 15. Addendum, 2026-11-09: the fourth review, of O16, C61 and the third review's fixes (`review_2026-11-09_o16_c61.md`), with the status of each finding
+
+The review read b4db1863c..161b91270 against `modeling_bolmo.py` (md5 d09585a7): 0 C, 1 U, 4 N, none wrong on the real model. The
+coordinator's decisions came the same day; the code is in the commit after `161b91270`.
+
+| finding | status | what changed, and its check |
+|---|---|---|
+| U1, nothing records row 0's part of the all-row read | fixed | `attribution(rows="all")` returns `row0`, each neuron's row-0 term (the BOS patch, the same in every prompt), and `row0_abs_share`, row 0's share of the summed absolute attribution; A18's all-row record keeps per layer and target `row0_share`, `row0_share_margin`, and the Spearman with row 0 left out of the attribution (`spearman_without_row0`, `spearman_margin_without_row0`), labelled exploratory, since the exact ablation still zeroes row 0. If Y41 reads low, the record says whether row 0 is the reason. Check: core, `row0` has the effect's shape and its share lies in [0, 1]; arms, the fields are in the record |
+| N1, `row_text` does not say where a row is read | fixed | `row_read_at` beside `row_text`: the bytes predicted at the positions that read each row under depool, the next patch's bytes, the last row's ending with the deciding gold byte. Check: core, on the byte fake row 'S' is read at 'a' and the last row at the gold byte |
+| N2, a free identity on prompt-only differences not taken | fixed | where the two masks differ only in the prompt, the answer-bits-only forward must equal the model's own: `answer_identity_max_abs` per item, and the record's `answer_identity` holds the count and the largest difference; a nonzero difference stops the job, as the identity does. Check: core, an item on `PromptSwapBolmo` differing only at the prompt byte 't' reads 0 and is counted; registered failing input, a nonzero difference raises |
+| N3, the tie line is a fixed 0.1 logit | noted | nothing to do; the count bounds it |
+| N4, cost assumed | noted | nothing to do; `seconds` records it |
