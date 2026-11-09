@@ -16,6 +16,8 @@ import json
 import pathlib
 import subprocess
 
+from infra.pg.bytegraft_items import jsonl_lines
+
 D_C_ROWS, D_O_ROWS, GUARD_DOCS = 40_000, 2_000, 30
 
 
@@ -26,7 +28,7 @@ def s3(*args) -> None:
 def cut(path: pathlib.Path, per_task: int) -> None:
     seen: collections.Counter = collections.Counter()
     keep = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in jsonl_lines(path.read_text(encoding="utf-8")):
         task = json.loads(line)["task"]
         if seen[task] < per_task:
             seen[task] += 1
@@ -35,7 +37,7 @@ def cut(path: pathlib.Path, per_task: int) -> None:
 
 
 def head(path: pathlib.Path, n: int) -> None:
-    path.write_text("\n".join(path.read_text(encoding="utf-8").splitlines()[:n]) + "\n", encoding="utf-8")
+    path.write_text("\n".join(jsonl_lines(path.read_text(encoding="utf-8"))[:n]) + "\n", encoding="utf-8")
 
 
 def main() -> None:
@@ -48,6 +50,8 @@ def main() -> None:
     ap.add_argument("--to-sealed", required=True)
     ap.add_argument("--per-task", type=int, default=8)
     a = ap.parse_args()
+    from infra.aws_pg.jobs.bytegraft_args import write_args
+    write_args(a)          # the command, beside the output, first thing
     bank, sealed = pathlib.Path(a.work) / "bank", pathlib.Path(a.work) / "sealed"
     s3("sync", a.bank, str(bank))
     s3("sync", a.sealed, str(sealed))

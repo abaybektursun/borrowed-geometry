@@ -295,7 +295,7 @@ def part_fits(a, out: Out) -> None:
     tok = lib.tokenizer()
     scorer = Z.decode if a.scorer == "decode" else (lambda mm, tt, it: Z.decode_tf(mm, tt, it, bit_at=a.bit_at))
     d_c = lib._fit_rows("d_c", B.cute_style_row)
-    texts = [json.loads(line)["text"] for line in pathlib.Path(lib.cfg["d_c"]).read_text(encoding="utf-8").splitlines()]
+    texts = [r["text"] for r in I.read_jsonl(lib.cfg["d_c"])]
 
     def score(name: str, m) -> dict:
         rows, tot = Z.score_set(m, tok, items, scorer)
@@ -360,6 +360,8 @@ def main() -> None:
     ap.add_argument("--bit-at", choices=("same", "next"), default="next", help='"same" stays a choice for launch_look2.sh; decode_tf refuses it')
     ap.add_argument("--n-items", type=int, default=100)
     a = ap.parse_args()
+    from infra.aws_pg.jobs.bytegraft_args import write_args
+    write_args(a)          # the command, beside the output, first thing
     assert (a.bank is None) != (a.bank_s3 is None), "one of --bank and --bank-s3"
     if a.part == "worker":
         part_worker(a)

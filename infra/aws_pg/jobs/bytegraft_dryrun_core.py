@@ -1593,7 +1593,7 @@ def test_ids(tmp: pathlib.Path):
     check("G-BODY: the same body reads BODY=O", m["G_BODY"]["label"] == "BODY=O" and m["body"]["identity"] == "BODY=O")
     check("G-BODY failing input: two layers swapped do not match", m["body"]["failing_input_tensors"] == 6)
     check("J0a writes metrics, tensors and neurons", all((tmp / "ids" / "out" / f).exists() for f in ("metrics.json", "tensors.jsonl", "neuron_delta.npz", "body_hashes.json")))
-    rows = [json.loads(x) for x in (tmp / "ids" / "out" / "tensors.jsonl").read_text().splitlines()]
+    rows = I.read_jsonl(tmp / "ids" / "out" / "tensors.jsonl")
     check("one row per tensor, with a rank sketch", len(rows) == 8 and "rank" in rows[0] and "decay_c" in rows[0])
     norms = np.load(tmp / "ids" / "out" / "neuron_delta.npz")["norms"]
     d = {k: (f_body[k].double() - body[k].double()) for k in body}
@@ -1685,7 +1685,7 @@ def test_env_job(out: pathlib.Path):
     check("every step wrote metrics", m["steps_done"] == ["env", "load", "decode", "ident", "apply", "grad", "bos", "speed"], m["steps_done"])
     check("gates read passed", m["decode"]["G_DECODE"]["passed"] and m["ident"]["G_IDENT"]["passed"] and m["apply"]["G_APPLY"]["passed"] and m["grad"]["G_GRAD"]["passed"])
     check("samples sit at the fixed path", all((env_out / "samples" / f).stat().st_size > 0 for f in ("decode_S.jsonl", "decode_F.jsonl", "token_O.jsonl")))
-    check("rows were saved in the loop", len((env_out / "rows" / "decode_S.jsonl").read_text().splitlines()) == 144)
+    check("rows were saved in the loop", len(I.read_jsonl(env_out / "rows" / "decode_S.jsonl")) == 144)
     check("speed reads and f", m["speed"]["f"] > 0 and set(m["speed"]["processes"]) == {"1", "2", "4"})
     check("the BOS read has both arms", {"with", "without"} <= set(m["bos"]))
 
@@ -1747,7 +1747,7 @@ def test_entry_fields(tmp: pathlib.Path):
     space["top_contexts"](0, 5)
     space["copy_effect"](1, torch.tensor([3, 4]), [{"id": "x", "context": "secret"}, {"id": "y"}])
     space["top_contexts"](layer=2, neuron=9, model=torch.zeros(4, 4))
-    rows = [json.loads(x) for x in log.read_text().splitlines()]
+    rows = I.read_jsonl(log)
     check("tool-use record: one row per call by the editor, none for a call inside the library", [r["fn"] for r in rows] == ["top_contexts", "copy_effect", "top_contexts"] and calls == [0, 2])
     check("tool-use record: layer and neuron lists kept, items as a count, a float tensor as its shape only",
           rows[1]["args_summary"] == {"layer": 1, "neurons": [3, 4], "items": "2 items"} and rows[2]["args_summary"]["model"] == "Tensor [4, 4]"
@@ -1766,7 +1766,7 @@ def test_entry_fields(tmp: pathlib.Path):
     bk.record_calls(space2, ["top_contexts", "inner"], str(log2), module=mod)
     mod.top_contexts(4, np.int64(7))
     space2["top_contexts"](5, 8)
-    rows2 = [json.loads(x) for x in log2.read_text().splitlines()]
+    rows2 = I.read_jsonl(log2)
     check("tool-use record: a call through the module attribute is recorded once, the library's call inside it not at all, and a numpy neuron "
           "index is kept as its number", [r["fn"] for r in rows2] == ["top_contexts", "top_contexts"] and rows2[0]["args_summary"]["neuron"] == 7
           and mod.calls == [4, 5] and space2["top_contexts"] is mod.top_contexts, rows2)
@@ -1935,7 +1935,7 @@ def test_item_instruments(tmp: pathlib.Path, core: str = "skill_core"):
           and torch.equal(work[name.format("up_proj")][5], f[name.format("up_proj")][5]) and torch.equal(work[name.format("down_proj")][:, 5], column))
     check(f"[{core}] write_neuron: nothing else moved, and S's state is untouched", W.neurons_of(lib.state("S"), work) == {(layer, 5)} and M.state_root(lib.state("S")) == s_root)
     check(f"[{core}] write_neuron: the working model holds the write", torch.equal(lib.work_model().model.layers[layer].mlp.down_proj.weight[:, 5], column))
-    logged = [json.loads(line) for line in log.read_text().splitlines()]
+    logged = I.read_jsonl(log)
     check(f"[{core}] write_neuron: one row with its reason and the hash of each slice as written", logged == [row] and row["slices"] == {"gate_row": "F", "up_row": "F", "down_col": "given"}
           and set(row) == {"layer", "neuron", "slices", "sha256", "reason", "time"} and row["sha256"]["down_col"] == M.tensor_sha(column))
     raises(f"[{core}] write_neuron: a slice of the wrong shape", ValueError, lambda: lib.write_neuron(layer, 5, down_col=torch.zeros(3), reason="x"))

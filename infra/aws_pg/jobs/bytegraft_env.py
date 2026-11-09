@@ -655,6 +655,8 @@ def main():
     ap.add_argument("--result")
     ap.add_argument("--args", default="{}")
     a = ap.parse_args()
+    from infra.aws_pg.jobs.bytegraft_args import write_args
+    write_args(a)          # the command, beside the output, first thing
     ctx = Ctx(a.out, a.smoke, Source(a.fake))
     if a.worker:
         pathlib.Path(a.result).write_text(json.dumps(WORKERS[a.worker](ctx, json.loads(a.args))))

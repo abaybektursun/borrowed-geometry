@@ -294,7 +294,8 @@ def write_set(path, items: list) -> None:
 
 
 def load_set(path) -> list:
-    return [json.loads(line) for line in Path(path).read_text().splitlines()]
+    from infra.pg.bytegraft_items import read_jsonl
+    return read_jsonl(path)
 
 
 def positions(rows: list) -> tuple:

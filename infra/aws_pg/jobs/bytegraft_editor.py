@@ -166,6 +166,8 @@ def main() -> None:
     ap.add_argument("--limit-turns", type=int, default=None, help="coordination tests only")
     ap.add_argument("--limit-dollars", type=float, default=None, help="coordination tests only")
     a = ap.parse_args()
+    from infra.aws_pg.jobs.bytegraft_args import write_args
+    write_args(a)          # the command, beside the output, first thing
 
     if a.notes_withheld and a.notes:
         raise ValueError("--notes with --notes-withheld")

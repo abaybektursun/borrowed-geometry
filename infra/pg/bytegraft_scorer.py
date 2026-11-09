@@ -32,6 +32,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from infra.pg.bytegraft_items import jsonl_lines, read_jsonl
 from infra.pg.bytegraft_kernel import Refused, load_core, open_under
 
 MIN_GPU_GB = 10            # SPEC 9.1
@@ -316,7 +317,7 @@ class Scorer:
         if len(raw) > MAX_LOG_BYTES:
             raise Refused("too_large", f"{file} is over {MAX_LOG_BYTES:,} bytes")
         try:
-            rows = [json.loads(x) for x in raw.decode("utf-8").splitlines() if x.strip()]
+            rows = [json.loads(x) for x in jsonl_lines(raw.decode("utf-8"))]
         except (UnicodeDecodeError, json.JSONDecodeError) as e:
             raise Refused("bad_json", f"{file} does not parse") from e
         for i, row in enumerate(rows):
@@ -441,8 +442,7 @@ class Scorer:
         path = self.out / "manifest.jsonl"
         if not path.exists():
             return []
-        rows = [json.loads(x) for x in path.read_text().splitlines()]
-        return [r for r in rows if r["kind"] == "commit"]
+        return [r for r in read_jsonl(path) if r["kind"] == "commit"]
 
     def op_commits(self, req: dict) -> dict:
         return {"ok": True, "commits": [{k: c[k] for k in ("n", "N", "dev", "patch")} for c in self.commits()]}

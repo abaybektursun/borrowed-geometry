@@ -637,6 +637,7 @@ def main():
             RD.Api = real_api
     out_cli, root_ctl = work / "out_cli", fake_board(work, name="board_control")
     code_cli = cli(out_cli, root_ctl, "mixed")
+    check("the reader wrote its command beside its output, the key's variable name and no key", json.loads((out_cli / "args.json").read_text())["args"]["key_env"] == "NO_KEY_IN_A_DRY_RUN")
     man_cli = json.loads((out_cli / "manifest.json").read_text())
     check("the CLI runs end to end on local folders: exit 0, DIAGNOSIS.md, the reading, run, seed and key variable as given",
           code_cli == 0 and (out_cli / "DIAGNOSIS.md").exists() and man_cli["reading"] == "R-A" and man_cli["run"] == "mixed" and man_cli["seed"] == 7
@@ -645,7 +646,8 @@ def main():
           sorted(str(p.relative_to(root_ctl)) for p in root_ctl.rglob("*")) == ["eta.jsonl"])
     raises("publish, failing input: --publish on a control run stops before any request", RD.ReaderError,
            lambda: cli(work / "out_cli_pub_mixed", root_ctl, "shuffled", "--publish"), "--publish is for the reader run")
-    check("nothing copied by the refused control run", not (root_ctl / RD.PUBLISH["R-A"]).exists() and not (work / "out_cli_pub_mixed").exists())
+    check("nothing copied by the refused control run, which wrote only its command", not (root_ctl / RD.PUBLISH["R-A"]).exists()
+          and sorted(q.name for q in (work / "out_cli_pub_mixed").iterdir()) == ["args.json"])
 
     # the copy of R-A's DIAGNOSIS.md to the results-table root, through a local root
     root_pub, out_pub = fake_board(work, name="board_publish"), work / "out_cli_pub"

@@ -244,6 +244,8 @@ class Job:
             from infra.pg.diff_harvest import hf_online_setup
             hf_online_setup()
         self.out, self.work = pathlib.Path(a.out), pathlib.Path(a.work)
+        from infra.aws_pg.jobs.bytegraft_args import write_args
+        write_args(a)          # the command, beside the output, first thing
         self.root = self.out / "board"
         self.bank_dir = pathlib.Path(a.bank) if a.bank else self.work / "bank"
         self.reads: collections.Counter = collections.Counter()

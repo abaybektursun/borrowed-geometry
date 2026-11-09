@@ -1428,13 +1428,13 @@ def mean_direction(job, layer: int) -> dict:
     documents (first DIRECTION_BYTES bytes each, drawn by seed), F run under S's boundary mask so the rows are the same patches. Row 0 is
     the BOS patch of every document, one fixed input, so it is left out (stage A review C6); the mean ‖F − S‖ at row 0 and at the rows
     used are recorded."""
-    lines = (job.bank_dir / "d_o.jsonl").read_text(encoding="utf-8").splitlines()
-    docs = random.Random(SEEDS["direction"]).sample(lines, min(DIRECTION_DOCS, len(lines)))
+    d_o = I.read_jsonl(job.bank_dir / "d_o.jsonl")
+    docs = random.Random(SEEDS["direction"]).sample(d_o, min(DIRECTION_DOCS, len(d_o)))
     tok, ms, mf = lib.tokenizer(), lib.model("S"), lib.model("F")
     name = f"model.layers.{layer}"
     total, rows, differ, bos, used, t0 = None, 0, 0, 0.0, 0.0, time.time()
-    for line in docs:
-        text = json.loads(line)["text"].encode("utf-8")[:DIRECTION_BYTES].decode("utf-8", "ignore")
+    for doc in docs:
+        text = doc["text"].encode("utf-8")[:DIRECTION_BYTES].decode("utf-8", "ignore")
         x = torch.tensor([Z.prompt_ids(tok, text)], device=ms.device)
         mask = Z.predictor_mask(ms, x)
         differ += not torch.equal(Z.predictor_mask(mf, x), mask)
@@ -1542,9 +1542,9 @@ def intersect(lists: list) -> list:
 
 def d_o_bits(job, state) -> float:
     """Mean `joint` bits per byte over the first D_O_DOCS D_o documents, cut to D_O_BYTES."""
-    lines = (job.bank_dir / "d_o.jsonl").read_text(encoding="utf-8").splitlines()[:D_O_DOCS]
+    rows = I.read_jsonl(job.bank_dir / "d_o.jsonl")[:D_O_DOCS]
     model = lib._use(state)
-    return float(np.mean([Z.joint(model, lib.tokenizer(), json.loads(x)["text"].encode("utf-8")[:D_O_BYTES].decode("utf-8", "ignore")) for x in lines]))
+    return float(np.mean([Z.joint(model, lib.tokenizer(), r["text"].encode("utf-8")[:D_O_BYTES].decode("utf-8", "ignore")) for r in rows]))
 
 
 def keystones(job) -> list:

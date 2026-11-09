@@ -244,6 +244,8 @@ def main() -> None:
     ap.add_argument("--dataset-pins", default="{}", help="OLMES task alias to dataset revision: alias=sha,alias=sha, or JSON")
     ap.add_argument("--fake", action="store_true", help="no hub, no OLMES: inputs from <sources>/fake_inputs.json")
     a = ap.parse_args()
+    from infra.aws_pg.jobs.bytegraft_args import write_args
+    write_args(a)          # the command, beside the output, first thing
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     seed = read_seed(a)

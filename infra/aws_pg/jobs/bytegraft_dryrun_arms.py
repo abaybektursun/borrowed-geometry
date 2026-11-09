@@ -288,8 +288,12 @@ def r1_args(root: pathlib.Path, bank: pathlib.Path, name: str, board=None) -> li
 
 def round1(root: pathlib.Path, bank: pathlib.Path, env: dict, shapes: dict, twin: pathlib.Path) -> pathlib.Path:
     jobs = root / "jobs"
-    say = run("bytegraft_round1", [*r1_args(root, bank, "r1a"), "--stage", "A", "--twin", str(twin)], env)
+    say = run("bytegraft_round1", [*r1_args(root, bank, "r1a"), "--stage", "A", "--twin", str(twin)], {**env, "PG_GIT_SHA": "abc1234-dirty"})
     check("stage A ends", "BYTEGRAFT_ROUND1_OK A" in say)
+    written = json.loads((jobs / "r1a" / "args.json").read_text())
+    check("the job wrote its command beside its output: sys.argv, the parsed arguments, the module, and the packaged tree's commit the launcher exports",
+          "--stage" in written["argv"] and written["args"]["stage"] == "A" and written["args"]["twin"] == str(twin)
+          and written["module"] == "infra.aws_pg.jobs.bytegraft_round1" and written["PG_GIT_SHA"] == "abc1234-dirty", written)
     no_item_printed(say, bank, "stage A")
     procs = json.loads((jobs / "r1a" / "metrics.json").read_text())["read_procs"]
     check("stage A: decode reads ran in two processes; reads under a hook (the added direction) or by another scorer (the position graft) in the job",
@@ -468,7 +472,7 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
           and sum(t["items"] for t in o10["per_task"].values()) == o10["items"] and o10["F_right_S_wrong"]["items"] <= o10["items"]
           and all(r["task"] not in Z.YES_NO and r["forced"][0] == r["j_star"] and r["sdt"] >= 1 for r in forced)
           and (board_a / o10["rows"]).is_file(), {k: o10[k] for k in ("items", "all_S_wrong", "Y37_outcome")})
-    fe_rows = [json.loads(line) for line in (board_a / v["first_errors"]["file"]).read_text().splitlines()]
+    fe_rows = I.read_jsonl(board_a / v["first_errors"]["file"])
     check("the first-divergence table: dev and published rows of the ten generation tasks only, never check, with the margins and byte classes",
           fe_rows and {r["set"] for r in fe_rows} == {"dev", "published"} and all(r["id"].split(":", 1)[0] in ("dev", "published") and r["task"] not in Z.YES_NO for r in fe_rows)
           and all({"margin", "margin_folded", "top_two_margin", "deciding_byte_class", "forced_needed", "sdt"} <= set(r) for r in fe_rows)
@@ -736,7 +740,7 @@ def test_stage_a(job, twin: pathlib.Path):
           and good["S"]["deciding_offsets"] == dict(Counter(str(j) for j in j_here.values())) and not good["stops_job"]
           and good["compared_with"] == "this job's bases rows" and set(good["outcome"]["passes"]) <= {"1", "2", "3"}, (good["outcome"], good["invariant"]))
     check("deciding-row check: the per-item records hold |dlogp|, the top-two margin, each bit with its margin, and the passes `_decide` took",
-          all({"dlogp", "top_two_margin", "bits", "passes"} <= set(json.loads(line)) for line in (job.root / good["records"]).read_text().splitlines()))
+          all({"dlogp", "top_two_margin", "bits", "passes"} <= set(r) for r in I.read_jsonl(job.root / good["records"])))
     check("deciding-row check (C1): look2's rows are a recorded comparison here equal to the job's own, and the ieee diagnostic ran in its child",
           good["look2"]["S"]["first_error_differs"] == 0 and good["look2"]["F"]["byte_at_j_differs"] == 0
           and good["ieee_diagnostic"]["ieee"]["TRITON_F32_DEFAULT"] == "ieee" and good["ieee_diagnostic"]["decides"] == "nothing"
@@ -787,7 +791,7 @@ def test_stage_a(job, twin: pathlib.Path):
     off_by_one = {n: [{**r, "gold_prob": list(r["gold_prob"][:-1]) + [min(1.0, r["gold_prob"][-2] if len(r["gold_prob"]) > 1 else r["gold_prob"][-1] * 3)]} for r in rs]
                   for n, rs in rows.items()}
     stops(off_by_one, "the probability of a row one position off")
-    recs = [json.loads(line) for line in (job.root / good["records"]).read_text().splitlines()]
+    recs = I.read_jsonl(job.root / good["records"])
     top_bit = max(((r["id"], r["model"], b["t"], b["margin"]) for r in recs for b in r["bits"]), key=lambda v: v[3])
     flipped = {n: [{**r, "boundaries": sorted(set(int(b) for b in r["boundaries"]) ^ {top_bit[2]})} if (r["id"], n) == (top_bit[0], top_bit[1]) else r for r in rs]
                for n, rs in rows.items()}
@@ -911,7 +915,7 @@ def continuations(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, e
         check(f"{name}: the patch stands at the cap", result["N"] <= cap and result["patch"] == "commits/1")
         check(f"{name}: rounded reads only leave the scorer", (out[name] / "run" / "check" / "1" / "totals.json").is_file())
         check(f"{name}: a patch from a recipe carries its labels", "LLM-written" not in M.Patch.read(out[name] / "run" / result["patch"]).op_tools())
-    drop = [json.loads(line) for line in (out["N.drop_grow.1"] / "run" / "candidates.jsonl").read_text().splitlines()]
+    drop = I.read_jsonl(out["N.drop_grow.1"] / "run" / "candidates.jsonl")
     check("the seconds bound the search", 1 <= len(drop))
     out["default_replay"] = continuation(root, bank, board, env, "default_replay", "default_replay", entry["id"], cap, seconds=2.0)
     check("default_replay commits with no check read", json.loads((out["default_replay"] / "run" / "meter.json").read_text())["checks"] == 0)
@@ -1770,8 +1774,53 @@ def test_readers(job):
         f.unlink()
 
 
+JSONL_TEXTS = ["a line\u2028held together", "two\u2029paragraphs", "next\u0085line", "carriage\rreturn", "plain " + "x" * 506]
+
+
+def test_jsonl(job):
+    """JSON Lines is delimited by "\n" alone (2026-11-09: the builder's `ensure_ascii=False` left U+2028, U+2029 and U+0085 raw inside
+    strings, and `splitlines()` broke row 517 of smoke 8's d_o.jsonl). A fixture whose rows hold those three, a "\r" and a 512-byte row
+    reads back with the same rows and strings through `_fit_rows`, `mean_direction`'s reader, the neuron map's `documents` and the item
+    loader; registered failing input: the `splitlines()` reader raises or miscounts on it."""
+    from infra.pg import bytegraft_lib as lib
+    from infra.pg import bytegraft_neuronmap as NM
+    round1 = importlib.import_module("infra.aws_pg.jobs.bytegraft_round1")
+    folder = job.work / "jsonl_fixture"
+    folder.mkdir(parents=True, exist_ok=True)
+    rows = [{"id": f"do{i}", "text": t} for i, t in enumerate(JSONL_TEXTS)]
+    path = folder / "d_o.jsonl"
+    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    check("the fixture: one row of 512 bytes, the three separators left raw, the carriage return escaped", len(rows[-1]["text"].encode()) == 512
+          and all(c in path.read_text(encoding="utf-8") for c in ("\u2028", "\u2029", "\u0085")) and "\r" not in path.read_text(encoding="utf-8"))
+    check("read_jsonl: the same rows and strings", I.read_jsonl(path) == rows)
+    try:
+        miscount = len([json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()]) != len(rows)
+    except json.JSONDecodeError:
+        miscount = True
+    check("registered failing input: the splitlines() reader raises or miscounts on the fixture", miscount)
+    lib.cfg["jsonl_fixture"] = str(path)
+    check("_fit_rows: the same ids and texts", lib._fit_rows("jsonl_fixture", lambda i, t: (i, t)) == [(r["id"], r["text"]) for r in rows])
+    held_d_o = lib.cfg["d_o"]
+    lib.cfg["d_o"] = str(path)
+    docs = NM.documents(lib, len(rows) + 5, 0)
+    lib.cfg["d_o"] = held_d_o
+    check("the neuron map's documents: every row of the fixture, its text cut to the document length", sorted(d[1] for d in docs if d[0] == "d_o") == sorted(r["id"] for r in rows)
+          and all(d[2] == next(r["text"] for r in rows if r["id"] == d[1]).encode("utf-8")[:NM.DOC_BYTES].decode("utf-8", "ignore") for d in docs if d[0] == "d_o"))
+    real_d_o = job.bank_dir / "d_o.jsonl"
+    kept = real_d_o.read_bytes()
+    real_d_o.write_bytes(path.read_bytes())
+    try:
+        direction = round1.mean_direction(job, 1)
+    finally:
+        real_d_o.write_bytes(kept)
+    check("mean_direction's reader: all five fixture rows read", direction["docs"] == len(rows), direction["docs"])
+    items = [{**job.dev[0], "id": f"fixture:{i}", "context": job.dev[0]["context"] + t} for i, t in enumerate(JSONL_TEXTS[:4])]
+    I.write_set(folder / "items.jsonl", items)
+    check("the item loader: the same items, the separators inside the contexts", I.load_set(folder / "items.jsonl") == items)
+
+
 def test_in_fit(job):
-    doc = json.loads((job.bank_dir / "d_c.jsonl").read_text().splitlines()[0])
+    doc = I.read_jsonl(job.bank_dir / "d_c.jsonl")[0]
     word = next(x for x in __import__("re").findall(r'" (.*?) "', doc["text"]) if " " not in x)
     rows = [{"unit": word}, {"unit": "zzz"}, {"unit": 7}]
     job.flag_in_fit(rows, {doc["id"]})
@@ -1896,6 +1945,9 @@ def season(root: pathlib.Path, env: dict) -> None:
                 "--bank-target", str(target / f"season_{k}"), "--sealed-target", str(sealed / f"season_{k}"), "--fake"]
         said[k] = run("bytegraft_season", args, env)
         check(f"set of rounds {k} ends", f"BYTEGRAFT_SEASON_OK {k}" in said[k])
+        built = json.loads((root / "season" / f"out{k}" / "args.json").read_text())
+        check(f"set of rounds {k}: the item-set build wrote its command beside its output; with no PG_GIT_SHA set, null", built["args"]["season"] == k
+              and built["module"] == "infra.aws_pg.jobs.bytegraft_season" and built["PG_GIT_SHA"] is None, built)
     one, two = target / "season_1", target / "season_2"
     for name in ("dev.jsonl", "probe.jsonl", "guard_proxy.jsonl", "d_c.jsonl", "d_o.jsonl", "train_words.txt", "train_rand_words.txt", "vocab.txt", "published.jsonl", "manifest.json"):
         check(f"the item-set folder holds {name}", (one / name).is_file())
@@ -1912,7 +1964,7 @@ def season(root: pathlib.Path, env: dict) -> None:
     check("Lambada by decode reads the same documents as the fold", len(I.load_set(scorer / "lambada_round.jsonl")) == 300 and len(I.load_set(sealed / "season_1" / "lambada_sealed.jsonl")) == 2000)
     guards = json.loads((scorer / "guards.json").read_text())
     check("the round read is the head of the held-out read", guards[O.RETAINED[0]]["round"] == guards[O.RETAINED[0]]["sealed"][:300])
-    check("D_o rows are windows", all(len(json.loads(x)["text"].encode()) <= 2048 for x in (one / "d_o.jsonl").read_text().splitlines()))
+    check("D_o rows are windows", all(len(r["text"].encode()) <= 2048 for r in I.read_jsonl(one / "d_o.jsonl")))
     check("the probe is one set across sets of rounds", (one / "probe.jsonl").read_text() == (two / "probe.jsonl").read_text())
     units = lambda folder, name: {x["word_or_sentence"] for x in I.load_set(folder / name) if x["task"] in I.TASKS}     # noqa: E731
     probe = units(one, "probe.jsonl")
@@ -1929,7 +1981,7 @@ def season(root: pathlib.Path, env: dict) -> None:
         check(f"set of rounds {k}: no item in stdout or out/", not any(pattern.search(t) for t in texts))
         check(f"set of rounds {k}: no seed in stdout or out/", not any(seed in t for t in texts))
         check(f"set of rounds {k}: the work folder is gone", not (root / "season" / f"work{k}" / "season").exists())
-    rows = [json.loads(x) for x in (one / "d_c.jsonl").read_text().splitlines()]
+    rows = I.read_jsonl(one / "d_c.jsonl")
     check("D_c rows are the form fit reads", set(rows[0]) == {"id", "text"} and B.cute_style_row(rows[0]["id"], rows[0]["text"])["answer"][1] > 0)
 
 
@@ -1964,7 +2016,7 @@ def main():
         test()
     test_shared(root)
     job = unit_job(root, bank)
-    for test in (test_selectors, test_forced_mask, test_parse, test_decode_both, test_fits, test_arms, test_instruments, test_readers, test_in_fit, test_prune_blocks):
+    for test in (test_selectors, test_forced_mask, test_parse, test_decode_both, test_fits, test_arms, test_instruments, test_readers, test_in_fit, test_prune_blocks, test_jsonl):
         test(job)
     twin = fake_twin(root, job)
     test_stage_a(job, twin)

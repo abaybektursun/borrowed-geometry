@@ -489,6 +489,8 @@ def main() -> None:
     ap.add_argument("--sealed-expect", choices=("refused", "reads"), default="refused")
     ap.add_argument("--plan", action="store_true")
     a = ap.parse_args()
+    from infra.aws_pg.jobs.bytegraft_args import write_args
+    write_args(a)          # the command, beside the output, first thing
 
     out, work = Path(a.out), Path(a.work)
     out.mkdir(parents=True, exist_ok=True)

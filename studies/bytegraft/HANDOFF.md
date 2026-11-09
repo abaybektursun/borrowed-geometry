@@ -35,7 +35,8 @@ No round has run. Read, in this order: `MISSION.md` (the mission, working rules 
 | C52: margins (B4), the forced first divergence read with Y37 (B2, B3), the first-divergence table (B1, B6), the strict scorer in every table (B5), unchanged entries of Δ (B7), W1 restated (B8) | done, the commit after `0b8af51ca`, run on fakes only; dry runs core 683, harness 30, arms 1,835, reader 139 | `SPEC.md` §1.1 C52, §2.1, §2.2, §3.3, §8, §15 Y37, §16; `instruments_2026-11-08.md` §11.1 |
 | C52 committed | `119db271f` | as above |
 | the review of C51 (`review_2026-11-09_c51.md`) and the coordinator's decisions | done, the commit after `119db271f`, run on fakes only: the deciding-row check against this job's own rows with the invariant (C1); A18's children given j* (C2); `patch`'s prefix fields (C3); SPEC C53, the float-rounding rule for the deciding-row and A3 checks, with the ieee diagnostic (U1); the forced-parse comparison in the O10 read (U2); `dose_match` records "not matched" (U3); N1 to N7. Dry runs core 694, harness 30, arms 1,843, reader 139 | `SPEC.md` §1.1 C53, §3.8, §8, §16; `instruments_2026-11-08.md` §12 |
-| next: the reviewer's second read, then the rehearsal | the go is taken (the coordinator, 2026-11-09, on the owner's word, §2) | §7 step 2; `scripts/rehearse.sh` |
+| the first launch: the smoke build of the item set (smoke 8) | done, `exit=0` at 09:12:58Z 2026-11-09 on `i-0e5e9894dd35fa334`, about 9 billed minutes of r7i.2xlarge; every seed-decided file byte-identical to smoke 7's; it found the `.jsonl` read fault (U+2028 inside a row; `splitlines()`), fixed on the reader side with `out/args.json` in every job and the rehearsal moved to `smoke/rehearsal_2/` and `bank/mini_8`, the commit after `0a41ec76a`; bytegraft launches leave the active registry at launch (`bg_launch.sh`) | `JOURNAL.md` 2026-11-09; `results/bytegraft/smoke/season_build/8/1/`; `infra/aws_pg/operations/2026-11-09_reconcile_agent_and_bytegraft.md` |
+| next: the reviewer's second read's decisions, the next smoke build (a nonexistent pin sha must raise; Lambada's pin), then the rehearsal on `bank/mini_8` | the go is taken (the coordinator, 2026-11-09, on the owner's word, §2) | §7 step 2; `scripts/rehearse.sh` |
 
 **The preliminary measurements of 2026-11-07,** on the 1,200 published CUTE items of the smoke item-set folder (100 per task), by `decode`, all exploratory, keys under `steps` of the `look2` metrics file above: C(S) 23.83 (`twin_S.C_decode.C`), C(F) 54.33 (`twin_F.C_decode.C`), a gap of 30.5. S with F's body 42.3, S with F's decoder 13.6, the weight average at α 0.5 31.5 (`twin_swap_body`, `twin_swap_decoder`, `twin_alpha_0.5`, as read in `openings_2026-11-08.md`). `decode` 0.22 s per item on one process (`twin_S.s_per_item_decode`), 8.69 items per second with four processes against 4.48 with one (`throughput.4.items_per_s_total`, `throughput.1.items_per_s_total`). O 22.0, O with F's body 26.0 at α 1 and 27.1 at α 0.5 (`L8.O.C`, `L8.O_with_F_body.C`, `L8.O_with_F_body_alpha_0.5.C`). R1's defect drops C(F) by 3.58 points at 100 neurons and 5.42 at 300 (`R1_defect.100.drop`, `R1_defect.300.drop`), so F_def uses 300. The teacher-forced scorer read 0 on every task on every state; agreement 0.457 to 0.864, speedup 1.6 to 1.8 (`G_TWIN.verdict.same.agreement_min`, `G_TWIN.verdict.same.speedup_min`), so it is cancelled and `decode` scores everything.
 
@@ -221,6 +222,9 @@ bash studies/bytegraft/scripts/rehearse.sh <a log folder outside the repo> r1a_5
        --sealed-target s3://pg-bytegraft-sealed-769063704696/season_1/ \
        --stories-revision f54c09fd23315a6f9c86f9dc80f725de7d8f9c64 --d-o-file <the pre-registered shard>"
    ```
+   This calls `pg run` directly, so the job stays in the active registry: run `./infra/aws_pg/pg ack results/bytegraft/season_build/1/1`
+   right after the launch (`infra/aws_pg/operations/2026-11-09_reconcile_agent_and_bytegraft.md`); `bg_launch.sh` does it for the
+   other bytegraft launches.
 4. Round 1 stage A, then B, then pre-registration 2. Then `hnetroom`, round 2, rounds 3 to 5 with 5, 3 and 3 editor runs, and the one held-out read. The results table and lessons go to `results/bytegraft/board/`.
 
 ## 8. Lessons the hard way, each cost a run
@@ -236,6 +240,11 @@ bash studies/bytegraft/scripts/rehearse.sh <a log folder outside the repo> r1a_5
 - Run each memory-hungry cell in its own process, so one OOM does not hide the next. The GPU stays held by the parent otherwise.
 - bwrap's PID 1 exposes its parent's environment. Start bwrap from a scrubbed environment (`sandbox.scrubbed_env()`).
 - The L40S quota is shared with other sessions: 32 vCPU now, a request for 96 is open. `bg_launch.sh` retries on no capacity. p5 (H100) had no capacity on 2026-11-06.
+- A miniature folder that cuts a file hides the faults in the rows it cuts. `bank/mini_7` kept the first 2,000 rows of `d_o.jsonl`; row
+  517 of smoke 8's file holds U+2028, which `str.splitlines()` splits on, so the rehearsal would have passed and the real stage A would
+  have stopped (2026-11-09). Every `.jsonl` reader now goes through `bytegraft_items.read_jsonl`, which splits on "\n" alone.
+- A launch that does not write its own command cannot be repeated. How smoke build 7 was launched could not be recovered; every
+  bytegraft job now writes `out/args.json` first thing (2026-11-09).
 
 ## 9. Laptop dry runs
 
@@ -244,14 +253,14 @@ The session's local test venv lived in a temporary folder and is gone. Recreate 
 ```bash
 PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_core --out <dir>      # BYTEGRAFT_DRYRUN_CORE_OK, 694 checks
 PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_harness               # BYTEGRAFT_DRYRUN_HARNESS_OK, 30 scenarios
-PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_arms --work <dir>     # BYTEGRAFT_DRYRUN_ARMS_OK, 1,843 checks
-PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_reader --work <dir>   # BYTEGRAFT_DRYRUN_READER_OK 139 checks: the reader runs R-A and R-B and the two control runs, fake SDK client, no network
+PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_arms --work <dir>     # BYTEGRAFT_DRYRUN_ARMS_OK, 1,853 checks
+PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_reader --work <dir>   # BYTEGRAFT_DRYRUN_READER_OK 140 checks: the reader runs R-A and R-B and the two control runs, fake SDK client, no network
 # the offline run of bytegraft_look2, on the arms dry run's item-set folder (copy <dir>/bank aside first; the fake core reads BG_FAKE_BANK):
 BG_FAKE_BANK=<bank> PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_look2 --part twin --core infra.aws_pg.jobs.bytegraft_dryrun_arms:fake_core --bank <bank> --out <o> --work <w> --per-task 2
 BG_FAKE_BANK=<bank> PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_look2 --part fits --core infra.aws_pg.jobs.bytegraft_dryrun_arms:fake_core --bank <bank> --out <o> --work <w> --per-task 2 --tokens-scale 1e-4
 ```
 
-Counts after the review's decisions (C53, 2026-11-09, Python 3.13.11, torch 2.15.0): core 694 checks, harness 30 scenarios, arms 1,843 checks, reader 139 checks (at `119db271f`, C52: core 683, arms 1,835; at `b0051894d`, C51: core 663, arms 1,649, reader 133; at `6886a06cf`: core 626, arms 1,647). The harness's timing scenario `cell_idle` failed once and passed on two reruns on 2026-11-09; `look2` prints `BYTEGRAFT_LOOK2_TWIN_OK` and `BYTEGRAFT_LOOK2_FITS_OK` and counts no checks (its `metrics.json` reads `finished`, 10 and 13 steps). The arms run prints one traceback, a read worker's message from the registered failing input at `bytegraft_dryrun_arms.py` `test_readers` (a state with a tensor the model lacks), which the run expects.
+Counts after the `.jsonl` reader fix and `out/args.json` (2026-11-09, Python 3.13.11, torch 2.15.0): core 694 checks, harness 30 scenarios, arms 1,853 checks, reader 140 checks (at `0a41ec76a`, C53: arms 1,843, reader 139; at `119db271f`, C52: core 683, arms 1,835; at `b0051894d`, C51: core 663, arms 1,649, reader 133; at `6886a06cf`: core 626, arms 1,647). The harness's timing scenario `cell_idle` failed once and passed on two reruns on 2026-11-09; `look2` prints `BYTEGRAFT_LOOK2_TWIN_OK` and `BYTEGRAFT_LOOK2_FITS_OK` and counts no checks (its `metrics.json` reads `finished`, 10 and 13 steps). The arms run prints one traceback, a read worker's message from the registered failing input at `bytegraft_dryrun_arms.py` `test_readers` (a state with a tensor the model lacks), which the run expects.
 
 ## 10. For the user
 

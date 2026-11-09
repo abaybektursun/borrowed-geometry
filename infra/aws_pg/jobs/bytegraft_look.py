@@ -81,6 +81,8 @@ def main():
     ap.add_argument("--per-task", type=int, default=60)
     ap.add_argument("--side", type=int, default=150)
     a = ap.parse_args()
+    from infra.aws_pg.jobs.bytegraft_args import write_args
+    write_args(a)          # the command, beside the output, first thing
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()  # before anything imports datasets, which reads the offline flag at import
     from infra.pg import bytegraft_items as I

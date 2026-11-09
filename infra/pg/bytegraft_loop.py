@@ -25,6 +25,7 @@ import sys
 import time
 from pathlib import Path
 
+from infra.pg.bytegraft_items import read_jsonl
 from infra.pg.bytegraft_kernel import KernelHost, cut, make_control
 from infra.pg.bytegraft_scorer import budget_line, first_limit, utc_now
 from infra.pg import neurons_llm
@@ -438,7 +439,7 @@ class Run:
     def restore(self) -> list[str]:
         """Counters are back from the scorer. Lost intents and earlier notes come from the record."""
         old = Path(self.cfg["resume_from"])
-        rows = [json.loads(x) for x in (old / "calls.jsonl").read_text().splitlines()] if (old / "calls.jsonl").exists() else []
+        rows = read_jsonl(old / "calls.jsonl") if (old / "calls.jsonl").exists() else []
         self.seq = max((r["seq"] for r in rows), default=0)
         answered = {r["seq"] for r in rows if r["event"] == "result"}
         lost = [r for r in rows if r["event"] == "intent" and r["seq"] not in answered]

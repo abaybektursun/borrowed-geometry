@@ -64,6 +64,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from infra.pg.bytegraft_items import read_jsonl
 from infra.pg.bytegraft_kernel import load_core
 from infra.pg.bytegraft_models import NEURON_SLICES as SLICES, neuron_slice, tensor_sha
 from infra.pg.bytegraft_neuronmap import down_inputs
@@ -551,8 +552,7 @@ def meters(patch) -> dict:
 def _fit_rows(name: str, make) -> list:
     """D_c or D_o as rows of core fit. The item-set folder holds them as JSON lines of {"id", "text"}."""
     if name not in _sets:
-        lines = Path(cfg[name]).read_text(encoding="utf-8").splitlines()
-        _sets[name] = [make(r["id"], r["text"]) for r in map(json.loads, lines)]
+        _sets[name] = [make(r["id"], r["text"]) for r in read_jsonl(cfg[name])]
     return _sets[name]
 
 

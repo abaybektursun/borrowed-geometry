@@ -28,6 +28,7 @@ import numpy as np
 import pandas as pd
 import torch
 
+from infra.pg.bytegraft_items import read_jsonl as read_rows
 from infra.pg.bytegraft_models import LAYER_ORDER, NEURON_SLICES, neuron_slice, tensor_sha
 
 LLM_TOOLS = {"LLM-written", "LLM-selected"}
@@ -83,7 +84,7 @@ class BoardError(ValueError):
 
 def read_jsonl(path) -> list:
     path = pathlib.Path(path)
-    return [json.loads(x) for x in path.read_text().splitlines()] if path.exists() else []
+    return read_rows(path) if path.exists() else []
 
 
 def append_jsonl(path, row: dict):

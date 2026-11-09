@@ -212,7 +212,8 @@ def fetch_texts(a, work: pathlib.Path) -> dict:
     bank = pathlib.Path(a.bank) if a.bank else work / "bank"
 
     def bank_text(name: str) -> bytes:
-        rows = [json.loads(x) for x in (bank / name).read_text(encoding="utf-8").splitlines()]
+        from infra.pg.bytegraft_items import read_jsonl
+        rows = read_jsonl(bank / name)
         return "\n".join(r["text"] for r in rows).encode("utf-8")
 
     sets["ordinary"] = chunks_of(bank_text("d_o.jsonl"), a.chunk, a.text_bytes)
@@ -324,6 +325,8 @@ def main() -> None:
     if a.worker:
         worker(a)
         return
+    from infra.aws_pg.jobs.bytegraft_args import write_args
+    write_args(a)          # the command, beside the output, first thing (the worker child above is part of this job)
     from infra.aws_pg.jobs import bytegraft_bank as J
     work, out = pathlib.Path(a.work), pathlib.Path(a.out)
     terms = work / "terms"

@@ -22,6 +22,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from infra.pg.bytegraft_items import read_jsonl
+
 TOP_DELTA = 300
 TOP_CONTRAST = 100
 UNIFORM = 50                # neurons drawn uniformly from the whole body, the comparison for H4's job lines (adoption A12)
@@ -99,9 +101,8 @@ def documents(lib, n_docs: int, seed: int) -> list:
     rng = random.Random(seed)
     out = []
     for name in ("d_c", "d_o"):
-        lines = Path(lib.cfg[name]).read_text(encoding="utf-8").splitlines()
-        for line in rng.sample(lines, min(n_docs, len(lines))):
-            r = json.loads(line)
+        rows = read_jsonl(lib.cfg[name])
+        for r in rng.sample(rows, min(n_docs, len(rows))):
             out.append((name, r["id"], r["text"].encode("utf-8")[:DOC_BYTES].decode("utf-8", "ignore")))
     return out
 

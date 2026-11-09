@@ -538,8 +538,21 @@ def write_set(path, items: list) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def jsonl_lines(text: str) -> list:
+    """The rows of a JSON Lines text as strings, split on "\n" alone, JSON Lines' one row delimiter (jsonlines.org); blank lines are left
+    out. `str.splitlines()` also splits on U+0085, U+2028 and U+2029, which `json.dumps(..., ensure_ascii=False)` (`write_set`, the
+    item-set builder) leaves raw inside strings: on 2026-11-09 it broke row 517 of smoke 8's `d_o.jsonl` and row 4378 of smoke 7's. A
+    "\r" a CRLF file leaves stays at the end of its line, where `json.loads` reads it as whitespace."""
+    return [line for line in text.split("\n") if line.strip()]
+
+
+def read_jsonl(path) -> list:
+    """Every row of a `.jsonl` file (`jsonl_lines`); every reader of a `.jsonl` file in the bytegraft modules goes through this."""
+    return [json.loads(line) for line in jsonl_lines(pathlib.Path(path).read_text(encoding="utf-8"))]
+
+
 def load_set(path) -> list:
-    items = [json.loads(line) for line in pathlib.Path(path).read_text(encoding="utf-8").splitlines()]
+    items = read_jsonl(path)
     for x in items:
         assert set(x) == ITEM_FIELDS, f"{path}: {sorted(x)}"
     return items

@@ -105,6 +105,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--cell", default=None, help="rows,length,dtype,ckpt: one cell, in this process")
     a = ap.parse_args()
+    from infra.aws_pg.jobs.bytegraft_args import write_args
+    write_args(a)          # the command, beside the output, first thing
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     if a.cell == "agree":

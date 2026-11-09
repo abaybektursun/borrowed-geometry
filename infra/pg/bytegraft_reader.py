@@ -66,6 +66,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 
 from infra.pg import bytegraft_board as W
+from infra.pg import bytegraft_items as I
 from infra.pg.bytegraft_loop import retryable_status
 from infra.pg.bytegraft_scorer import prices, row_dollars, utc_now
 from infra.pg.neurons_llm import Retryable, anthropic_usage, call_with_retry, message_problem
@@ -160,7 +161,7 @@ def digest(body: dict) -> str:
 
 
 def read_jsonl(path: pathlib.Path) -> list:
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()] if path.exists() else []
+    return I.read_jsonl(path) if path.exists() else []
 
 
 def append_jsonl(path: pathlib.Path, row: dict) -> None:
@@ -191,7 +192,7 @@ def check_pattern(sources: list) -> tuple:
     for src in sources:
         data = aws("s3", "cp", src, "-", capture=True) if src.startswith("s3://") else pathlib.Path(src).read_bytes()
         hashes[src] = sha256(data)
-        words |= {json.loads(line)["word_or_sentence"] for line in data.decode("utf-8").splitlines() if line.strip()}
+        words |= {json.loads(line)["word_or_sentence"] for line in I.jsonl_lines(data.decode("utf-8"))}
     if not words:
         raise ReaderError("the check files hold no word or sentence, so the leak scan would pass anything")
     return W.leak_pattern(sorted(words)), {"files": hashes, "words": len(words)}
@@ -722,6 +723,8 @@ def main() -> int:
     ap.add_argument("--concurrency", type=int, default=8)
     ap.add_argument("--count-only", action="store_true", help="count every request's input tokens and stop; nothing is billed")
     a = ap.parse_args()
+    from infra.aws_pg.jobs.bytegraft_args import write_args
+    write_args(a)          # the command, beside the output, first thing
     if a.publish and (a.run != "reader" or a.reading not in PUBLISH):
         raise ReaderError(f"--publish is for the reader run of {sorted(PUBLISH)}, not the {a.run} run of {a.reading}")
     out = pathlib.Path(a.out)

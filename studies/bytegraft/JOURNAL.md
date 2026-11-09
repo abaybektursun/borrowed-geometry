@@ -302,3 +302,32 @@ its status: `instruments_2026-11-08.md` §12.
   two reruns; no file it reads changed.
 
 **Next.** The reviewer's second read of the diff, then the rehearsal (`HANDOFF.md` §0).
+
+## 2026-11-09, the first launch: the smoke build of the item set (smoke 8)
+
+**A CPU build with the throwaway seed,** the command of pre-registration 1 with `--seed-param /pg-lineage/bytegraft/season-seed-smoke`,
+targets `bank/smoke_8/season_1/`, prefix `results/bytegraft/smoke/season_build/8/1/`, launched by `pg run` from a scratch script.
+`exit=0` at 09:12:58Z on `i-0e5e9894dd35fa334`, about 9 billed minutes of r7i.2xlarge.
+
+- Every file the seed decides is byte-identical to smoke 7's: `dev`, published, guard_proxy, the word lists and d_c by sha256, the
+  scorer files by ETag. `d_o.jsonl` holds 20,000 rows of at most 512 bytes from the new shard. `revisions.json` holds the four pins.
+- The log cannot show whether a pin reached `load_dataset`. The next smoke build passes a sha that does not exist, which must raise.
+  Lambada is not in `--dataset-pins` yet; its pin is decided after that build, so `PREREG_1.md` is unchanged.
+- **The fault the build found.** The builder writes item-set files with `ensure_ascii=False`, which leaves U+2028, U+2029 and U+0085 raw
+  inside JSON strings, and the readers split with `str.splitlines()`, which splits on them. Read as `bytegraft_lib._fit_rows` read it,
+  smoke 8's `d_o.jsonl` raises `JSONDecodeError` at row 517 (U+2028 ×8, U+2029 ×2 in the file) and smoke 7's at row 4378.
+  `bank/mini_7` keeps the first 2,000 rows, so the rehearsal would have passed and the real stage A would have stopped. JSON Lines is
+  delimited by "\n" alone: every `.jsonl` reader of the bytegraft modules now goes through `bytegraft_items.read_jsonl`. The fixed
+  readers read 20,000 rows from each real file, and a fixture with those three characters, a "\r" and a 512-byte row reads back whole
+  through `_fit_rows`, `mean_direction`'s reader, the neuron map's `documents` and the item loader, while the `splitlines()` reader
+  fails on it. The `.txt` word lists stay on `splitlines()`: `vocab.txt`, `train_words.txt` and `train_rand_words.txt` of smoke 8 are
+  ASCII letters only (0 non-ASCII characters).
+- Every bytegraft job now writes `out/args.json` first thing: `sys.argv`, the parsed arguments, the module and `PG_GIT_SHA`. The
+  rehearsal moves to a fresh results table (`smoke/rehearsal_2/`) and to `bank/mini_8`, which holds smoke 8's whole `d_o.jsonl`.
+- The laptop's reconcile agent synced the build's `out/` and acked it at 09:18Z. Bytegraft launches now leave the registry at launch
+  (`infra/aws_pg/operations/2026-11-09_reconcile_agent_and_bytegraft.md`).
+- **Lessons:** a miniature folder that cuts a file hides the faults in the rows it cuts. A launch that does not write its own command
+  cannot be repeated.
+- Dry runs: core 694, harness 30, arms 1,853, reader 140.
+
+**Next.** The decisions on the reviewer's second read of `0a41ec76a`, then the next smoke build and the rehearsal on `bank/mini_8`.

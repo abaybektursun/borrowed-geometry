@@ -26,6 +26,7 @@ from infra.aws_pg.jobs import bytegraft_fakecore as fc
 from infra.aws_pg.jobs import bytegraft_sandbox as sandbox
 from infra.aws_pg.jobs.bytegraft_editor import CAPTURE_NAME, kernel_startup, run_config
 from infra.pg import bytegraft_kernel as bk
+from infra.pg.bytegraft_items import read_jsonl
 from infra.pg import bytegraft_loop as bl
 from infra.pg import bytegraft_scorer as bs
 
@@ -100,7 +101,7 @@ def run(cfg: dict) -> int:
 
 def rows(cfg: dict, file: str) -> list:
     path = Path(cfg["out"]) / file
-    return [json.loads(x) for x in path.read_text().splitlines()] if path.exists() else []
+    return read_jsonl(path) if path.exists() else []
 
 
 def load(cfg: dict, file: str) -> dict:
@@ -215,7 +216,7 @@ def full_run() -> None:
     p2 = pd.read_parquet(out / "commits" / "2" / "items.parquet").set_index("id").reindex(s_dev["id"])
     assert c2["break_dev"] == float((s_dev["correct"].values & ~p2["correct"].values).mean())
     assert 0 < c1["wall_s"] < c2["wall_s"] and c2["dollars_cum"] >= c1["dollars_cum"]
-    tools = [json.loads(x) for x in (Path(cfg["kernel"]["capture_dir"]) / "tool_use.jsonl").read_text().splitlines()]
+    tools = read_jsonl(Path(cfg["kernel"]["capture_dir"]) / "tool_use.jsonl")
     assert [t["fn"] for t in tools][:3] == ["dev_items", "sparse_patch", "save_patch"] and tools[1]["args_summary"]["entries"] == "dict of 1"
 
     usage = rows(cfg, f"explain/responses/{cfg['run']}.usage.jsonl")
@@ -342,7 +343,7 @@ print(r["gained"], r["lost"], row["neuron"])
     # a call through `bytegraft_lib.<fn>` is recorded, and the library's calls inside copy_effect, work_patch and save_patch are not (review C5)
     assert commit["tool_use"]["counts"] == {"copy_effect": 1, "dev_items": 1, "save_patch": 1, "work_patch": 1, "write_neuron": 2}, commit["tool_use"]
     assert commit["tool_use"]["support_neurons"] == 1 and commit["tool_use"]["read_share"]["copy_effect"] == 1.0 and commit["tool_use"]["read_share"]["top_contexts"] == 0.0
-    logged = [json.loads(x) for x in (Path(cfg["kernel"]["capture_dir"]) / "patch_reasons.jsonl").read_text().splitlines()]
+    logged = read_jsonl(Path(cfg["kernel"]["capture_dir"]) / "patch_reasons.jsonl")
     assert len(logged) == 1, "a refused write leaves no row"
     first = json.loads((Path(cfg["out"]) / "conversations" / "1.json").read_text())["text"]
     assert f"yours to drop after your first read: {bl.ANGLES['late']}.\n" in first
