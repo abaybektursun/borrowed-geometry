@@ -51,7 +51,7 @@ def compare(name, recomputed, banked, where, tol):
 def write(data, notes):
     commit = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True,
                             check=True).stdout.strip()
-    data["meta"] = {"commit": commit, "link": "studies/reuse/results/generic/1/generic/t15/high_background.json",  # the file the data link opens
+    data["meta"] = {"commit": commit, "link": "studies/reuse/results/RESULTS.md",  # the file the data link opens
                     "sources": SOURCES,
                     "generated": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
                     "notes": notes}
