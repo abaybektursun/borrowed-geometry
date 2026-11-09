@@ -19,16 +19,28 @@ Running: the rehearsal's stage A step `r1a_4`, instance `i-05b044c78821b7c8d` (g
 `results/bytegraft/smoke/rehearsal_2/board/`, item set `results/bytegraft/bank/mini_8/season_1/`. The local `rehearse.sh` chain that
 launched it was stopped on purpose at 16:01:36Z, so it cannot launch `r1b_1` from the old commit; the instance runs on.
 
-Next, in order:
+Next, in order (the owner's decision of 2026-11-09, `JOURNAL.md`):
 1. When `s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/r1a_4/STATUS` reads `exit=0`: move
    `/Users/abaybektursun/projects/interp_research-bytegraft-launch` to `40a939be7` (detached, clean), and from there run
    `BG_TYPES=g6e.4xlarge bash studies/bytegraft/scripts/rehearse.sh <log folder> r1b_1 r2_1`. The step prefixes must be fresh; `r1b_1` and
    `r2_1` have never launched. If STATUS reads `exit=1`: read `job.log`'s traceback, fix it here, have the fix reviewed, and relaunch stage A
    as `r1a_5` on the same table.
-2. Pre-registration 1's tag `bytegraft-freeze-1`, after the rehearsal chain, with `PREREG_1.md`'s open lines filled (Y39, Y41, Y42 read
-   by `r1a_4`).
-3. The item-set build with the real seed (`PREREG_1.md`, the build command).
-4. Round 1 stage A on the real item set, on g6e.4xlarge; then the reader's R-A.
+2. R1 on the rehearsal's results table, after `r1b_1`. To be confirmed by the coordinator:
+   - Build the editor's data folder. Stage B does not build it; `bytegraft_reads --mode mount --round 1` does
+     (`infra/aws_pg/jobs/bytegraft_reads.py:231`), with `--board-s3` the rehearsal's table and `--bank-s3` the item set R1 reads, so the
+     folder is searched for that set's `check` words.
+   - The item set: `bank/smoke_7/season_1/` (1,200 `dev`, 2,400 `check` per round), as `launch_r1.sh` has it. On `bank/mini_8/season_1/`
+     (96 `dev` items) one item is 1.04 points, so R1's 2-point pass rule cannot be read.
+   - `launch_r1.sh` needs: `--mount-s3`; the item set as an argument; `t_dev` and C(F) from that set's `dev` (it now passes C(F) 54.33 of
+     the 1,200 published items); the goal text version (v1 predates the data folder); extra job arguments passed through.
+   - A preflight: the same launch with `--limit-turns 10 --limit-dollars 2` and a short `--limit-seconds`. Read its first turns.
+   - Then R1 at one full allotment (10,800 kernel seconds, 250 turns, $25).
+3. The editor's attention tools (`../interp_research-bytegraft-attn`, branch `research/bytegraft-attn`): merged after review and one GPU
+   test run, before round 3.
+4. Pre-registration 1's tag `bytegraft-freeze-1`, with `PREREG_1.md`'s open lines filled (Y39, Y41, Y42 read by `r1a_4`); the item-set
+   build with the real seed (`PREREG_1.md`, the build command); round 1 stage A on the real item set, on g6e.4xlarge; the reader's R-A,
+   with `--count-only` first.
+5. Stage B and R-B; round 2 cut to about half; round 3 with the attention tools.
 
 Worktrees: `../interp_research-bytegraft` (this one, branch `research/bytegraft`): all code and documents. `../interp_research-bytegraft-launch`:
 rehearsal launches, detached at the commit it launches. `../interp_research-bytegraft-launch2`: GPU test runs, detached likewise. The review

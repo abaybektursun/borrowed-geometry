@@ -768,6 +768,8 @@ J0a runs G-BODY. J0b runs G-IDENT, G-CUTE, G-DECODE, G-GRAD and G-APPLY. J0c run
 | 4 | combine and shrink | 14 | 3 editors, 1 reader | 3 chained editors; `N` recipes fixed earlier run here. Adoptions L2, L4. Reader run R-4 |
 | 5 | long shots, hold-outs, the held-out read | 15 | 3 | v2.6: the three runs are adoption L3's pair and adoption L1 (below), ending just before the shortlist; adoption L2; 3 GPU-h × f of it is the reserve for the held-out read |
 
+2026-11-09, the owner's decision (`JOURNAL.md` 2026-11-09): R1 runs after the rehearsal's stage B, before round 1; round 2 is cut to about half, the freed GPU-hours kept for following up findings; round 3 waits for the editor's attention tools; no new C or Y label is added here until the first editor run has ended.
+
 **Text in and text out goes to the API** (`MISSION.md` item 8). Reader runs, their control runs, and the neuron job lines inside them run through the API, with no GPU and no Claude Code subagent; each run's dollars are recorded per run in `infra/operations/credits/ANTHROPIC_KEYS.md` and in its usage rows (§9.4). API dollars are the scarce resource, so every such run is listed in §16 before it runs. Work that needs execution (code, dry runs, launches, watching jobs, journaling) goes to Claude Code subagents on Opus, at most two at once.
 
 **The known-answer rule** (`MISSION.md` item 5). A new instrument first shows its output on an item where the right answer is known, beside that answer. Until that check exists in a dry run, its numbers enter no table: not the results table, not `stage_a.json`, not a reader's input. The eight instruments that had none in `instruments_2026-11-08.md` §6 (layer map, `slice_support`, `graft_body` for the O reads, the neuron map, the R1 defect, `with_override`, `dense_fit`, `compose_layers`) got one in commit `f40a466e5`, with the seven per-item instruments of §2.0, `realized_change` and `sparse_sample`; the v2.6 reads below got theirs in `b217c9cd3`. `instruments_2026-11-08.md` §9.2 lists every check with its known answer. On the real model, two checks come on top: the deciding-row check, under every per-item instrument (stage A, below), and the check on `attribution` (§3.8).
@@ -1293,6 +1295,8 @@ By stage (assumed; measured by each stage's jobs):
 | round 4 | 21.8 | 3 editors, reader R-4 | 42 to 65 | 9 h of editors, 9 h of class `N`, reads, adoptions L2, L4 |
 | round 5, with the reserve for the held-out read | 18.7 | 3 editors: adoption L3's pair and adoption L1 | 42 to 57 | adoption L2 |
 | **first set of rounds** | **158.9** | **11 editors, 4 readers, 2 reader controls, R1** | **193 to 284** | |
+
+2026-11-09: round 2's 29.4 GPU-h is cut to about half, the freed hours kept as a reserve for following up findings; the rows above are not yet recomputed (`JOURNAL.md` 2026-11-09).
 
 The stage rows sum to 158.6 before rounding (v2.6: 157.4; v2.7 adds 1.2 for the three reads before A1 and the random comparisons read unscaled and dosed). The rounds hold 11 editor runs (5, 3 and 3); v2.5 wrote 12. The LLM dollars are v2.5's ranges for the editor and reader rows (11 editor runs at $13.5 to $18.7 each, v2.5's round rows less the reader runs), plus the two reader control runs at $3 to $8 each and L7's generated contexts.
 

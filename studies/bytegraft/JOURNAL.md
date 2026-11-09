@@ -620,3 +620,24 @@ published items; never a claim. Source: `rounds/R1/stage_a.json` as of 19:05Z, k
 - **A4** (`A4_scaling_fit`): the rehearsal's 30-step fit changed no item (top and random G 0.0); no information at this fit size.
 - **The memory fix held in a real round job:** A4's `top` read after the first fit ran with all its workers, where `r1a_2` died.
 - GPU test runs 3 and 4 are in the infrastructure note (`infra/aws_pg/operations/2026-11-09_gpu_smoke_1.md`).
+
+## 2026-11-09, the owner's decision on the order of work: R1 earlier, attention tools before round 3, round 2 cut
+
+The coordinator (Fable 5.2) proposed four changes. The owner's answer, 2026-11-09: "Good, I agree. Please apply your changes. Let's
+not get stuck in the weeds. We just want to make sure as we do longer or bigger runs (in terms of time and API money spend) we are not
+running anything malformed and we will not waste money or time - Precious resources."
+
+1. **R1, the known-answer run, moves earlier.** It runs right after the rehearsal's stage B (`r1b_1`), on the rehearsal's results table,
+   before the real stage A. It was planned after the real stage B. The first paid editor run is then read on a known answer before any
+   editor run of rounds 3 to 5. What R1 needs in this order: `HANDOFF.md` §0, step 2.
+2. **The editor gets attention reads and writes before round 3:** per-head patching, ablation, a pattern read, the copy effect, and a
+   write tool. A code agent builds them in `../interp_research-bytegraft-attn`, branch `research/bytegraft-attn`; they reach the editor
+   after review and a GPU test run. The reason is O17 on the 1,200 published items (rehearsal step `r1a_4`, exploratory;
+   `s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a.json`, key `v26.O17_body_split`, read
+   from the file on 2026-11-09): S 23.83 (`Y42.this_job.S_C`); S with F's attention tensors only 21.50 (`attention.C`, G −2.33); S
+   with F's MLP tensors only 29.00 (`mlp.C`, G +5.17); S with F's whole body 42.33 (`whole_body.C`, G +18.50). The two halves' gains
+   sum to 2.83 (`Y42.this_job.sum_of_halves_G`) against 18.50 for the whole body. F's attention and MLP changes act together, so an
+   editor with MLP tools alone cannot reach the part of the skill that needs F's attention.
+3. **Round 2 is cut to about half.** `SPEC.md` §16 holds it at 29.4 GPU-h, 46 entries, 32 fits, no LLM. The freed GPU-hours are a
+   reserve for following up findings. Which arms stay is decided before round 2 launches.
+4. **No new numbered rules (C..., Y...) are added to `SPEC.md` until the first editor run has ended.** Findings go to this journal.
