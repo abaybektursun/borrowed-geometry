@@ -956,7 +956,7 @@ Usage rows go to `explain/responses/<run>.usage.jsonl`, `claude-opus-5-5` joins 
 
 ### 9.5 Goal text v2
 
-v1 ran the smoke and runs the known-answer run R1, where no map exists yet. v2 adds the hypothesis, the map, the coherence line and the line on writing down the unexpected; it was reworded on 2026-11-08 by `MISSION.md`'s words table, before any run used it. Each version's hash is in every record.
+v1 ran the smoke. v3 (2026-11-09) is v1 in `MISSION.md`'s words and runs the known-answer run R1, which gets no data folder (`JOURNAL.md` 2026-11-09). v2 adds the hypothesis, the map, the coherence line and the line on writing down the unexpected; it was reworded on 2026-11-08 by `MISSION.md`'s words table, before any run used it. Each version's hash is in every record.
 
 ```
 You are editing the weights of a language model. Your goal: give model S a text-editing skill it lacks: following a literal instruction to edit the words or letters of a text.

@@ -46,7 +46,7 @@ def patch_cell(name: str, n: int) -> str:
 
 
 def make(name: str, steps: list, attempt: int = 1, resume_from=None, env=None, earlier_notes: str = "",
-         bank_paths: str = "", withheld: bool = False, start_entries=(), angle: str = "none", **over) -> dict:
+         bank_paths: str = "", withheld: bool = False, start_entries=(), angle: str = "none", goal_version: int = 2, **over) -> dict:
     """One run's directories, data and config, shaped as bytegraft_editor shapes them."""
     base = WORK / name / f"attempt_{attempt}"
     out, private, inputs, scratch, outbox = (base / x for x in ("out", "private", "in", "scratch", "outbox"))
@@ -84,7 +84,7 @@ def make(name: str, steps: list, attempt: int = 1, resume_from=None, env=None, e
                      goal=goal, cap=CAP, core=CORE, backend="script", script=str(base / "script.json"), dev=str(inputs / "dev.jsonl"),
                      start_patch=str(start), check={"file": str(inputs / "check.jsonl")}, kernel=kernel, python=[sys.executable],
                      env=child_env, earlier_notes=earlier_notes, bank_paths=bank_paths, notes_withheld=withheld, eta=2.0,
-                     resume_from=str(resume_from) if resume_from else None, device="cpu",
+                     resume_from=str(resume_from) if resume_from else None, device="cpu", goal_version=goal_version,
                      threads=1, gpu_sampler=False, key_name="dry run", scratch=scratch, angle=angle)
     cfg.update({"grace_s": 1.0, "tick_s": 0.2, "api_wait_s": 0.0, "retry_base_s": 0.0005, **over})
     (base / "config.json").write_text(json.dumps(cfg))
@@ -137,7 +137,8 @@ def goal_text() -> None:
     spec = (REPO / "studies" / "bytegraft" / "SPEC.md").read_text()
     block = re.search(r"### 9\.5 Goal text v2\n\n[^\n]*\n\n```\n(.*?)```", spec, re.S).group(1)
     assert block == bl.GOAL_V2, "GOAL_V2 differs from SPEC 9.5"
-    assert bl.GOAL_V1 != bl.GOAL_V2 and bl.GOAL_SHA256[1] != bl.GOAL_SHA256[2], "two versions, two hashes"
+    assert len(set(bl.GOALS.values())) == len(set(bl.GOAL_SHA256.values())) == 3, "three versions, three hashes"
+    assert "surgeon" not in bl.GOAL_V3 and "data folder" not in bl.GOAL_V3 and "editor" in bl.GOAL_V3, "v3, R1's text, uses MISSION.md's words and names no folder"
     meter = {"seconds": 1240.4, "checks": 1, "dollars": 3.1, "turns": 41, "wall_s": 0.0}
     limits = {"seconds": 7200.0, "checks": 3, "dollars": 25.0, "turns": 250}
     line = bs.budget_line(meter, limits)

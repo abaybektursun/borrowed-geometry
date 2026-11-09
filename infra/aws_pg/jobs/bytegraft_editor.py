@@ -146,7 +146,7 @@ def main() -> None:
     ap.add_argument("--chain", required=True, help="how P0 was made, for the goal text")
     ap.add_argument("--f", type=float, required=True, help="L40S slowdown from J0b")
     ap.add_argument("--float-drift", action="store_true", help="G-IDENT stamped FLOAT-DRIFT")
-    ap.add_argument("--goal-version", type=int, default=2, choices=(1, 2), help="SPEC 9.5 text; 1 for the control run R1")
+    ap.add_argument("--goal-version", type=int, default=2, choices=(1, 2, 3), help="SPEC 9.5 text; 3 for the known-answer run R1")
     ap.add_argument("--s-override", default=None, help="S3 URI of a safetensors state that stands in for S: the control run R1's defective F")
     ap.add_argument("--planted", default=None, help="S3 URI of the planted list beside --s-override (look2's out/planted.json), for R1's reason scores")
     ap.add_argument("--angle", default="none", choices=tuple(ANGLES), help="the suggested first angle in the goal text, v2 only")

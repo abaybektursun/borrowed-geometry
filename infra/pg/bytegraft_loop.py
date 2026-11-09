@@ -34,7 +34,7 @@ from infra.pg.neurons_llm import Retryable, anthropic_usage, call_with_retry
 EXIT_RESUMABLE = 75
 API_ROUND_SLEEP_S = 60      # between rounds of call_with_retry, while the outage window lasts
 
-# SPEC 9.5. Version 1 ran the smoke and runs the known-answer run R1. Version 2 (v2.5) adds the circuit hypothesis, the
+# SPEC 9.5. Version 1 ran the smoke; version 3, below, runs the known-answer run R1. Version 2 (v2.5) adds the circuit hypothesis, the
 # neuron map, the coherence line and the line on writing down the unexpected (reworded 2026-11-08, before any run used it);
 # the dry run compares it with the spec byte by byte. A new version gets a new name and its own hash.
 # The placeholders {notes and bank paths from earlier rounds} and {angle} are template keys that goal_text() replaces; the editor never reads them.
@@ -79,7 +79,28 @@ Leave notes for the next editor: what worked, what fell short and why, what you 
 {notes and bank paths from earlier rounds}
 {budget line}
 """
-GOALS = {1: GOAL_V1, 2: GOAL_V2}
+# Version 3 (2026-11-09) is version 1 in MISSION.md's words, with v2's wording for the lines the two share: the known-answer run R1,
+# which gets no data folder, runs it. It names no data folder and no map.
+GOAL_V3 = """You are editing the weights of a language model. Your goal: give model S a text-editing skill it lacks: following a literal instruction to edit the words or letters of a text.
+Score: mean percent correct on 12 tasks, on fresh words, with your patch at or under {cap} stored numbers. Fewer numbers break ties.
+Model F has the skill: it scores {C_F} on these tasks, and S scores {C_S}.
+You start from patch P0 ({chain}, {C_P0}), already loaded. reset() returns to S. A patch applies to S alone.
+
+Every tool is open. Read weights, run the model, take gradients, write values, fit, solve, search, chain them.
+Fresh words and 12 tasks mean that learning the answer format alone will not raise the score. Other skills are measured at the end and count too; guard_proxy shows a sample.
+Scoring dev once takes about {t_dev} s, and a 5M-token fit about {t_fit} s, so plan each measurement to teach you something.
+check is a fresh set you may score 3 times. It returns rounded totals.
+
+This is exploration, and work of this kind has rarely been tried. Many attempts will fall short at first, and each one teaches something, so write down why.
+Be curious, try bold ideas, test both signs and two doses, and check realized against intended effect.
+
+Before each commit, state what you expect the score to change by, and why.
+Commit whenever you have something better. The last commit stands.
+Leave notes for the next editor: what worked, what fell short and why, what you would try next.
+{notes and bank paths from earlier rounds}
+{budget line}
+"""
+GOALS = {1: GOAL_V1, 2: GOAL_V2, 3: GOAL_V3}
 # The suggested first angle of goal text v2, one per editor run (`bytegraft_editor --angle`). The loop puts the sentence in place of
 # {angle}, as it fills the other template keys.
 ANGLES = {
@@ -472,7 +493,7 @@ class Run:
                   "{C_P0}": str(g["C_P0"]), "{t_dev}": str(g["t_dev"]), "{t_fit}": str(g["t_fit"]),
                   "{notes and bank paths from earlier rounds}": "\n\n".join(parts),
                   "{budget line}": budget_line(self.meter, self.limits)}
-        if self.cfg["goal_version"] >= 2:
+        if self.cfg["goal_version"] == 2:
             values["{angle}"] = ANGLES[self.cfg["angle"]]
         text = GOALS[self.cfg["goal_version"]]
         for key, value in values.items():
