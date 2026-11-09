@@ -33,6 +33,9 @@ in the three runs apart from the contexts. Which contexts went where is written 
 
 The model id is SPEC §9.4's, used only after the API's model list shows it. Effort high, adaptive thinking with its summaries kept,
 no `fallbacks` (SPEC §9.4), no prompt caching. Retries: neurons_llm.call_with_retry on HTTP 408, 429, 5xx and connection errors.
+`--max-dollars` (default MAX_DOLLARS, SPEC §16's planned figure per run) stops the run once its billed replies, summed at list prices
+from usage.jsonl, reach it: in phase 1 after the reply that reaches it (requests in flight finish and are billed), and before the
+diagnosis request.
 
     PYTHONPATH=. <python> -m infra.pg.bytegraft_reader --reading R-A --mount-s3 s3://.../round1/<attempt>/board/mount/R1/ \
         --job-out-s3 s3://.../round1/<attempt>/A/out/ --board-s3 s3://.../round1/<attempt>/board/ --run reader --publish --seed 20261108 \
@@ -62,7 +65,7 @@ import re
 import shutil
 import subprocess
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import datetime, timezone
 
 from infra.pg import bytegraft_board as W
@@ -119,6 +122,7 @@ DROP_KEYS = ("rows", "items", "per_item")
 JOB_LINE_TOKENS = 400       # assumed: tokens kept free per job line when phase 2 is counted before phase 1; the real count follows
 EFFORT = "high"             # SPEC §9.4
 MAX_TOKENS = {"phase1": 16000, "phase2": 64000}
+MAX_DOLLARS = 8.0           # SPEC §16: a reader run, or a reader control run, is planned at $3 to $8 of list-price tokens
 JOBS = ("adjacent", "not adjacent", "unresolved")
 JOB_FIELDS = ("fires_in_S", "changed_in_F", "job")
 JOB_SCHEMA = {"type": "object", "additionalProperties": False, "required": list(JOB_FIELDS),
@@ -529,27 +533,48 @@ def job_line(reply: dict) -> tuple:
     return line, None
 
 
-def phase1(api, out: pathlib.Path, bodies: dict, concurrency: int) -> dict:
-    """{label: job line}. Each reply's usage row and line are written as it arrives; on any failure the requests not yet started are
-    cancelled, every finished reply is kept, and the run raises. A rerun into the same folder sends only the labels it lacks."""
+def spent(out: pathlib.Path) -> float:
+    """List-price dollars of every billed reply in this run's usage.jsonl, a stopped earlier attempt into the same --out included."""
+    table = prices()
+    return sum(row_dollars(r, table) for r in read_jsonl(out / "usage.jsonl"))
+
+
+def cap_reached(out: pathlib.Path, dollars: float, cap: float) -> ReaderError:
+    return ReaderError(f"the dollar cap ${cap:g} is reached: ${dollars:.4f} at list prices in {out / 'usage.jsonl'}; nothing more is sent. "
+                       "A rerun into the same --out with a higher --max-dollars goes on from the replies kept.")
+
+
+def phase1(api, out: pathlib.Path, bodies: dict, concurrency: int, max_dollars: float = MAX_DOLLARS) -> dict:
+    """{label: job line}. Each reply's usage row and line are written as it arrives. At most `concurrency` requests are in flight, and a
+    new one is sent only while nothing has failed and the replies are under `max_dollars`; once either happens no request is sent, those
+    in flight finish and are billed (so the cap is passed by at most `concurrency` replies), every finished reply is kept, and the run
+    raises. A rerun into the same folder sends only the labels it lacks."""
     path = out / "phase1" / "job_lines.jsonl"
     done = {r["neuron"]: r for r in read_jsonl(path)}
     for key, row in done.items():
         if key not in bodies or row["prompt_sha256"] != digest(bodies[key]):
             raise ReaderError(f"{path} holds a job line of {key} from another request; write to a new --out")
-    pending = {key: {"id": f"p1-{key}", "body": b} for key, b in bodies.items() if key not in done}
-    errors = []
+    queue = [(key, {"id": f"p1-{key}", "body": b}) for key, b in bodies.items() if key not in done]
+    dollars, table = spent(out), prices()
+    if queue and dollars >= max_dollars:
+        raise cap_reached(out, dollars, max_dollars)
+    errors, running = [], {}
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
-        futures = {pool.submit(call_with_retry, api.call, req): key for key, req in pending.items()}
-        for fut in as_completed(futures):
-            if fut.cancelled():
-                continue
-            key = futures[fut]
-            if fut.exception() is not None:
-                errors.append(fut.exception())
-            else:
+        while queue or running:
+            while queue and len(running) < concurrency and not errors:
+                key, req = queue.pop(0)
+                running[pool.submit(call_with_retry, api.call, req)] = key
+            if not running:
+                break
+            finished, _ = wait(running, return_when=FIRST_COMPLETED)
+            for fut in finished:
+                key = running.pop(fut)
+                if fut.exception() is not None:
+                    errors.append(fut.exception())
+                    continue
                 reply, usage = fut.result()
                 append_jsonl(out / "usage.jsonl", usage)
+                dollars += row_dollars(usage, table)
                 line, why = job_line(reply)
                 if why:
                     write_json(out / "phase1" / "failed" / f"{key}.json", reply)
@@ -558,11 +583,10 @@ def phase1(api, out: pathlib.Path, bodies: dict, concurrency: int) -> dict:
                     append_jsonl(path, {"neuron": key, "prompt_sha256": digest(bodies[key]), **line, "message_id": reply["message_id"],
                                         "thinking": reply["thinking"]})
                     done[key] = line
-            if errors:
-                for other in futures:
-                    other.cancel()
+                if dollars >= max_dollars and not errors:
+                    errors.append(cap_reached(out, dollars, max_dollars))
     if errors:
-        raise ReaderError(f"{len(errors)} job-line request(s) failed; the finished lines are kept in {path} and a rerun into the same "
+        raise ReaderError(f"phase 1 stopped ({len(errors)} reason(s)); the finished lines are kept in {path} and a rerun into the same "
                           f"--out sends the rest. First: {errors[0]}") from errors[0]
     return {key: {k: done[key][k] for k in JOB_FIELDS} for key in bodies}
 
@@ -591,8 +615,9 @@ def spend_line(key_name: str, kind: str, reading: str, model: str, n: int, recor
 # ------------------------------------------------------------------------------------------------ the run
 def run(api, mount: pathlib.Path, job_out: pathlib.Path, reading: str, kind: str, seed: int, out: pathlib.Path, check_files: list,
         concurrency: int = 8, count_only: bool = False, key_name: str = "", refs: dict | None = None, record: str | None = None,
-        board: pathlib.Path | None = None) -> int:
-    """One reader run. Returns 0 when DIAGNOSIS.md stands (or after the counts alone with `count_only`), 1 when it was rejected."""
+        board: pathlib.Path | None = None, max_dollars: float = MAX_DOLLARS) -> int:
+    """One reader run. Returns 0 when DIAGNOSIS.md stands (or after the counts alone with `count_only`), 1 when it was rejected. It stops
+    once its billed replies reach `max_dollars` at list prices (`phase1`, and before the diagnosis request)."""
     started = utc_now()
     if kind not in RUNS or reading not in READINGS:
         raise ReaderError(f"run is one of {RUNS} and reading one of {tuple(READINGS)}, not {kind!r} and {reading!r}")
@@ -629,7 +654,8 @@ def run(api, mount: pathlib.Path, job_out: pathlib.Path, reading: str, kind: str
                 + reserve) * p["input"] / 1e6
     print(f"[reader] {reading}, {kind} run: {len(bodies)} job-line requests, {sum(counted['phase1'].values()):,} input tokens; the diagnosis "
           f"request {counted.get('phase2_before_job_lines_after_drop', counted['phase2_before_job_lines']):,} before the job lines; "
-          f"input at list price about ${estimate:.2f} (${p['input']:.2f}/M), output billed on top at ${p['output']:.2f}/M", flush=True)
+          f"input at list price about ${estimate:.2f} (${p['input']:.2f}/M), output billed on top at ${p['output']:.2f}/M; the run stops at "
+          f"${max_dollars:g}", flush=True)
     for key, b in bodies.items():
         write_json(out / "requests" / "phase1" / f"{key}.json", b)
     if mapping is not None:
@@ -643,14 +669,16 @@ def run(api, mount: pathlib.Path, job_out: pathlib.Path, reading: str, kind: str
                 "repo_files": {str(f.relative_to(REPO)): sha256(f.read_bytes()) for f in (BRIEF, MISSION, SPEC)},
                 "check_scan": check_record, "neurons": {name: sum(r["list"] == name for r in rows) for name in ("chosen", "uniform")},
                 "controls": None if mapping is None else {"mapping": f"controls/{kind}_mapping.json", "fixed_points": mapping.get("fixed_points")},
-                "dropped": dropped, "tokens": {"counted": counted}, "dollars": {"estimate_input_list": round(estimate, 4),
+                "dropped": dropped, "tokens": {"counted": counted}, "dollars": {"estimate_input_list": round(estimate, 4), "max": max_dollars,
                 "prices": "infra/operations/anthropic-direct/analyze.py PRICES (list, USD per million tokens)", "rates": p},
                 "started": started}
     if count_only:
         write_json(out / "manifest.json", {**manifest, "count_only": True, "finished": utc_now()})
         return 0
 
-    lines = phase1(api, out, bodies, concurrency)
+    lines = phase1(api, out, bodies, concurrency, max_dollars)
+    if spent(out) >= max_dollars:
+        raise cap_reached(out, spent(out), max_dollars)
     final = phase2_body(model, brief, mission, files, rows, lines)
     scan(pattern, {"the diagnosis request": text_of(final)})
     counted["phase2"] = api.count(final)
@@ -722,6 +750,8 @@ def main() -> int:
     ap.add_argument("--out-s3", help="S3 prefix the outputs are synced to at the end")
     ap.add_argument("--concurrency", type=int, default=8)
     ap.add_argument("--count-only", action="store_true", help="count every request's input tokens and stop; nothing is billed")
+    ap.add_argument("--max-dollars", type=float, default=MAX_DOLLARS, help="stop once the billed replies reach this many list-price dollars "
+                                                                          "(SPEC §16 plans $3 to $8 per run)")
     a = ap.parse_args()
     from infra.aws_pg.jobs.bytegraft_args import write_args
     write_args(a)          # the command, beside the output, first thing
@@ -741,7 +771,7 @@ def main() -> int:
     record = a.out_s3.rstrip("/") + "/" if a.out_s3 else None
     refs = {FOLDER: a.mount_s3 or str(mount.resolve()), JOB: a.job_out_s3 or str(job_out.resolve())}
     code = run(Api(a.key_env), mount, job_out, a.reading, a.run, a.seed, out, a.check_words, a.concurrency, a.count_only, a.key_name,
-               refs, record, board)
+               refs, record, board, a.max_dollars)
     if a.out_s3 and not a.count_only:
         aws("s3", "sync", str(out), record, "--exclude", "mount/*", "--exclude", "job_out/*", "--exclude", "board/*")
     if a.publish and code == 0 and not a.count_only:

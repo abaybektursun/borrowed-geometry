@@ -577,6 +577,25 @@ def main():
     code_f = go(m, job, out_f, "reader", checks, fake_resume, keep=True)
     check("a rerun into the same folder sends only the neuron it lacks, then the diagnosis",
           code_f == 0 and len(fake_resume.sent) == 2 and len(RD.read_jsonl(out_f / "usage.jsonl")) == n_neurons + 2)
+    # the dollar cap: the reply that reaches it stops phase 1, a rerun still at the cap sends nothing, and the diagnosis waits for room
+    out_cap, fake_cap = work / "out_cap", FakeClient(model, diagnosis=good)
+    raises("the dollar cap stops phase 1 after the reply that reaches it", RD.ReaderError,
+           lambda: go(m, job, out_cap, "reader", checks, fake_cap, concurrency=1, max_dollars=1e-9), "dollar cap")
+    one = RD.spent(out_cap)
+    check("one reply billed, kept with its line, no diagnosis request", len(fake_cap.sent) == 1 and len(RD.read_jsonl(out_cap / "usage.jsonl")) == 1
+          and len(RD.read_jsonl(out_cap / "phase1" / "job_lines.jsonl")) == 1 and one > 0 and not (out_cap / "phase2").exists())
+    fake_held = FakeClient(model, diagnosis=good)
+    raises("a rerun with the cap already reached sends nothing", RD.ReaderError,
+           lambda: go(m, job, out_cap, "reader", checks, fake_held, max_dollars=one, keep=True), "dollar cap")
+    check("nothing sent by the held rerun", not fake_held.sent)
+    fake_p1 = FakeClient(model, diagnosis=good)
+    raises("the diagnosis request is not sent once phase 1 reaches the cap", RD.ReaderError,
+           lambda: go(m, job, out_cap, "reader", checks, fake_p1, max_dollars=one * 1.5, keep=True), "dollar cap")
+    check("phase 1 ran to the cap and stopped, no diagnosis request", len(fake_p1.sent) >= 1 and all("format" in b["output_config"] for b in fake_p1.sent)
+          and not (out_cap / "phase2").exists())
+    code_cap = go(m, job, out_cap, "reader", checks, FakeClient(model, diagnosis=good), keep=True)
+    check("with the default cap the same folder finishes", code_cap == 0 and len(RD.read_jsonl(out_cap / "usage.jsonl")) == n_neurons + 1
+          and json.loads((out_cap / "manifest.json").read_text())["dollars"]["max"] == RD.MAX_DOLLARS)
     other = work / "out_other"
     shutil.copytree(out_f, other, dirs_exist_ok=True)
     (other / "phase2" / "response.json").unlink()

@@ -22,6 +22,12 @@
 # s3://.../results/bytegraft/reader/<attempt>/<reading>/<run>/. A run that stops in phase 1 keeps its job lines; launching it again with
 # the same arguments sends only the neurons it lacks. A prefix that already holds files is refused: a fresh prefix per attempt.
 # --count-only counts every request's input tokens with the count-tokens endpoint and prints the estimate; nothing is billed or pushed.
+# --max-dollars <x> stops the run once its billed replies reach $x at list prices (default $8, SPEC §16's planned figure per run).
+# Any results table: BG_BOARD=<results-table root> and BG_JOB_OUT=<the stage job's out/>, S3 prefixes ending in /, replace round 1's
+# paths above; the data folder is then ${BG_BOARD}mount/R1/. For the rehearsal's table, for one:
+#   BG_BOARD=s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/ \
+#   BG_JOB_OUT=s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/r1a_4/out/ BG_PYTHON=<python> \
+#   bash studies/bytegraft/scripts/launch_reader.sh rehearsal_2 R-A reader 1 s3://pg-lineage-769063704696/results/bytegraft/bank/mini_8/season_1/ --count-only
 #
 # Keys (infra/operations/credits/ANTHROPIC_KEYS.md): key 1 ANTHROPIC_API_KEY, key 2 ANTHROPIC_API_KEY_2, key 3 ANTHROPIC_API_KEY_3 (not in
 # keys.env on 2026-11-08; HANDOFF.md §10). keys.env is loaded inside this script only and no value is printed. The last line printed is
@@ -39,13 +45,16 @@ SEED=20261108   # the controls' seed, fixed here and written into each run's rec
 PUBLISH=        # --publish for R-A's reader run alone
 if [ "$RUN" = reader ] && [ "$READING" = R-A ]; then PUBLISH=--publish; fi
 R=s3://pg-lineage-769063704696/results/bytegraft
+BOARD=${BG_BOARD:-$R/round1/$ATTEMPT/board/}
+JOB_OUT=${BG_JOB_OUT:-$R/round1/$ATTEMPT/$STAGE/out/}
+for X in "$BOARD" "$JOB_OUT"; do case "$X" in s3://*/) ;; *) echo "BG_BOARD and BG_JOB_OUT are S3 prefixes ending in /, not $X"; exit 2;; esac; done
 OUT_S3=$R/reader/$ATTEMPT/$READING/$RUN/
 if aws s3 ls "$OUT_S3" --profile fuelos --region us-east-1 >/dev/null; then echo "$OUT_S3 already holds files: use a fresh attempt"; exit 2; fi
 set -a; . ~/.config/interp_research/keys.env; set +a
 if [ -z "${!VAR:-}" ]; then echo "$VAR is not set in ~/.config/interp_research/keys.env"; exit 2; fi
 CHECKS=()
 for k in 1 2 3 4 5; do CHECKS+=("${BANK}scorer/check_r$k.jsonl"); done
-PYTHONPATH=. "$BG_PYTHON" -m infra.pg.bytegraft_reader --reading "$READING" --mount-s3 "$R/round1/$ATTEMPT/board/mount/R1/" \
-  --job-out-s3 "$R/round1/$ATTEMPT/$STAGE/out/" --board-s3 "$R/round1/$ATTEMPT/board/" --run "$RUN" $PUBLISH --seed "$SEED" \
+PYTHONPATH=. "$BG_PYTHON" -m infra.pg.bytegraft_reader --reading "$READING" --mount-s3 "${BOARD}mount/R1/" \
+  --job-out-s3 "$JOB_OUT" --board-s3 "$BOARD" --run "$RUN" $PUBLISH --seed "$SEED" \
   --key-env "$VAR" --key-name "key $KEY" \
   --check-words "${CHECKS[@]}" --out "${TMPDIR:-/tmp}/bytegraft_reader/$ATTEMPT/$READING/$RUN" --out-s3 "$OUT_S3" "${@:6}"
