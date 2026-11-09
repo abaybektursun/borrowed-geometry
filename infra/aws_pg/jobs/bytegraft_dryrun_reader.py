@@ -1,18 +1,19 @@
-"""BYTEGRAFT reader dry run (SPEC.md §8 reader run R-A and its two control runs; studies/bytegraft/scripts/READER_BRIEF.md). No network,
-no key, no GPU: the SDK client is a fake that lists models, counts tokens as characters / 4, and answers with canned job lines and a
-canned DIAGNOSIS.md. Every other line that runs is bytegraft_reader's own, the usage rows and the retry path included.
+"""BYTEGRAFT reader dry run (SPEC.md §8 reader runs R-A and R-B and the two control runs; studies/bytegraft/scripts/READER_BRIEF.md). No
+network, no key, no GPU: the SDK client is a fake that lists models, counts tokens as characters / 4, and answers with canned job lines
+and a canned DIAGNOSIS.md. Every other line that runs is bytegraft_reader's own, the usage rows and the retry path included.
 
     PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_reader --work <dir>
 
-The fake data folder: a small stage_a.json, the swap and layer maps, two keep entries and one slice entry, two opening-read records,
-the O reads, a neurons.json with 4 chosen and 4 uniform neurons (and 2 comparison neurons whose contexts the mixed control may draw),
-S.json and F.json with 3 contexts per sign, one samples file and a LESSONS.md. Each check has a registered failing input.
-Prints BYTEGRAFT_DRYRUN_READER_OK <n> checks.
+The fake editor's data folder: a small stage_a.json (S50 set, the O reads under o_reads), the swap and layer maps, BOARD_editor.md,
+slice_keep.json, lessons.jsonl, two opening-read records, a neurons.json with 4 chosen and 4 uniform neurons (and 2 comparison neurons
+whose contexts the mixed control may draw), S.json and F.json with 3 contexts per sign, and one archive patch file no reading names.
+The fake stage A job out/: ten samples files (eight in the subset at S50, one keep entry at another patch size, one alpha entry), one
+`check`-set row among R1.S's samples, and LESSONS.md. The fake stage B job out/: board/rounds/R1/stage_b.json. Each check has a
+registered failing input. Prints BYTEGRAFT_DRYRUN_READER_OK <n> checks.
 """
 from __future__ import annotations
 
 import argparse
-import collections
 import hashlib
 import json
 import pathlib
@@ -35,6 +36,12 @@ CHECK_WORDS = ["zoea", "fade", "The quiet zebra sang."]
 CHOSEN = [(14, 101, 9, 9), (15, 7, 6, 7), (12, 33, 6, 6), (15, 900, 2, 3)]       # layer, neuron, score, gained; the order is the gain order
 UNIFORM = [(0, 5), (3, 2047), (8, 640), (11, 1500)]
 COMPARISON = [(15, 4), (13, 77)]
+SAMPLE_FILES = ("R1.S", "R1.F", "R1.empty", "R1.swap.body", "R1.swap.twin_body", "R1.keep.norm.100000", "R1.keep.grad.100000",
+                "R1.keep.norm.1000000", "R1.slice.gate.100000", "R1.alpha.all.0.5")
+AT_S50 = sorted(n for n in SAMPLE_FILES if n not in ("R1.keep.norm.1000000", "R1.alpha.all.0.5"))      # S50 = 100,000
+AT_TOP = sorted(n for n in SAMPLE_FILES if n not in ("R1.keep.norm.100000", "R1.keep.grad.100000", "R1.alpha.all.0.5"))   # S50 null
+CHECK_ROW = "check_r1:spell:0003"
+ARCHIVE_MARKER = "archive-patch-no-reading-names"
 USAGE_FIELDS = {"id", "model", "message_id", "latency_s", "finish_reason", "prompt_tokens", "completion_tokens", "cache_creation_input_tokens",
                 "cache_read_input_tokens", "utc", "request_id", "cache_1h_tokens", "attempts"}   # bytegraft_loop's usage row (SPEC §9.4)
 WINDOW = 1_000_000
@@ -54,7 +61,7 @@ def raises(name: str, exc, fn, fragment: str = ""):
     raise AssertionError(f"FAILED {name}: nothing raised")
 
 
-# ------------------------------------------------------------------------------------------------ the fake data folder
+# ------------------------------------------------------------------------------------------------ the fake folders
 def write(path: pathlib.Path, value) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(value if isinstance(value, str) else json.dumps(value, indent=1), encoding="utf-8")
@@ -70,18 +77,22 @@ def fake_folder(root: pathlib.Path) -> pathlib.Path:
     m = root / "mount"
     if m.exists():
         shutil.rmtree(m)
-    write(m / "rounds/R1/stage_a.json", {"gap": {"gap_f": 30.5, "route": "gap_wide", "lesson": "the gap is wide"},
-                                         "s50": {"S50": 100000, "by_rung": {"100000": {"G": 15.0}}}, "table": [{"id": "gap_wide", "fired": True}],
-                                         "o_reads": {"O": 20.0}, "v26": {"A1_ulp": {"dev": {"G": 0.0, "changed": 0}}}})
-    write(m / "rounds/R1/stage_a_ulp.json", {"dev": {"C": 23.8, "G": 0.0, "rows": "rounds/R1/ulp/items_dev.parquet",
-                                                     "samples": [{"id": "dev:spell:0001", "correct": True}]}})
+    write(m / "rounds/R1/stage_a.json", {"gap": {"gap_f": 30.5, "route": "gap_wide"}, "table": [{"id": "gap_wide", "fired": True}],
+                                         "s50": {"S50": 100000, "by_rung": {"10000": {"id": "R1.keep.norm.10000", "G": 5.0},
+                                                                            "100000": {"id": "R1.keep.norm.100000", "G": 15.0},
+                                                                            "1000000": {"id": "R1.keep.norm.1000000", "G": 25.0}}},
+                                         "o_reads": {"O": 20.0, "O_with_F_body": 31.0, "O_with_F_body_alpha_0.5": 25.0},
+                                         "v26": {"A1_ulp": {"dev": {"G": 0.0, "changed": 0}}}})
+    write(m / "rounds/R1/stage_a_ulp.json", {"dev": {"C": 23.8, "G": 0.0, "rows": "rounds/R1/ulp/items_dev.parquet"}})
     write(m / "rounds/R1/stage_a_dare.json", {"0.01": {"G": 3.0, "items": 120}})
-    write(m / "rounds/R1/o_reads.json", {"O": 20.0, "O_with_F_body": 31.0, "O_with_F_body_alpha_0.5": 25.0})
+    write(m / "rounds/R1/slice_keep.json", {"rungs": [100000, 10000], "100000": {"gate": {"G_dev": 4.0, "G_check": 4.0, "N": 100000}}})
     write(m / "swap_map.json", {"embed": 0.5, "body": 28.0, "decoder": 1.0, "head": 0.0, "norm": 0.2,
                                 "body+decoder": {"G": 30.1, "G_tasks": {"spell": 40.0}, "items": "the 1,200 published items"}})
     write(m / "layer_map.json", {"n_layers": 16, "S_dev": 23.8, "single": {"15": 6.0}, "last_k": {"4": 22.0}})
-    for entry in ("R1.keep.norm.100000", "R1.keep.grad.100000", "R1.slice.gate.100000"):
-        write(m / f"archive/{entry}/entry.json", {"row": {"id": entry, "G_dev": 12.5, "N": 100000}, "config": {}})
+    write(m / "BOARD_editor.md", "| id | G_dev | G_check | N |\n|---|---|---|---|\n| R1.F | 30.6 | 30.0 | 805306368 |\n"
+                                 "| R1.keep.norm.100000 | 15.2 | 16.0 | 100000 |\n| R1.slice.gate.100000 | 4.1 | 4.0 | 100000 |\n")
+    write(m / "lessons.jsonl", json.dumps({"id": "L1", "round": 1, "cause_tag": "late_layers", "claim": "the skill is in the last 4 layers"}) + "\n")
+    write(m / "archive/R1.keep.norm.100000/patch.json", json.dumps([{"name": ARCHIVE_MARKER}]))
     write(m / "neurons_topk/neurons.json", {
         "chosen": [{"layer": l, "neuron": n, "source": "delta_norm", "gained": g, "lost": g - s, "score": s, "delta_norm": 1.0,
                     "why": ["copy_effect"]} for l, n, s, g in reversed(CHOSEN)],
@@ -90,10 +101,39 @@ def fake_folder(root: pathlib.Path) -> pathlib.Path:
     keys = [f"L{l}N{n}" for l, n, *_ in CHOSEN] + [f"L{l}N{n}" for l, n in UNIFORM + COMPARISON]
     for model in RD.MODELS:
         write(m / f"neurons_topk/{model}.json", {key: {sign: [context(key, model, sign, i) for i in range(3)] for sign in RD.SIGNS} for key in keys})
-    write(m / "samples/R1.S.jsonl", "".join(json.dumps({"id": f"dev:spell:000{i}", "task": "spell", "prompt": "Spell out the word \" cat \".",
-                                                        "generated": "c a t", "gold": "c a t", "correct": i == 0}) + "\n" for i in range(2)))
-    write(m / "LESSONS.md", "# Round 1, stage A\n\n| id | fired | lesson |\n|---|---|---|\n| gap_wide | yes | the gap is wide |\n")
     return m
+
+
+def sample_row(set_name: str, task: str, i: int, unit: str, correct: bool) -> dict:
+    return {"id": f"{set_name}:{task}:{i:04d}", "task": task, "unit": unit, "word_rank": 1000 + i, "stratum": "fresh", "in_fit": 0,
+            "prompt": f"Spell out the word \" {unit} \".\nAnswer: \"", "boundaries": [0, 2, 8, 10, 12, 14, 16, 19],
+            "generated": " ".join(unit) if correct else unit, "gold": " ".join(unit), "stop": "L", "gold_prob": [0.9, 0.8],
+            "gold_rank": [1, 1], "gen_prob": [0.9, 0.8], "first_error": None if correct else 1, "correct": correct,
+            "strict_correct": correct, "strict_stop": "L"}
+
+
+def fake_job_a(root: pathlib.Path) -> pathlib.Path:
+    j = root / "job_a"
+    if j.exists():
+        shutil.rmtree(j)
+    for name in SAMPLE_FILES:
+        rows = [sample_row("dev", "spell", 0, "market", True), sample_row("dev", "spell", 1, "garden", False)]
+        if name == "R1.S":
+            rows.append(sample_row("check_r1", "spell", 3, "zoea", False))      # a `check` row the set filter must drop
+        write(j / f"samples/{name}.jsonl", "".join(json.dumps(r) + "\n" for r in rows))
+    write(j / "LESSONS.md", "# Round 1, stage A\n\n| fired | read | lesson | next |\n|---|---|---|---|\n| yes | gap_wide | the gap is wide | read S50 |\n")
+    return j
+
+
+def fake_job_b(root: pathlib.Path) -> pathlib.Path:
+    j = root / "job_b"
+    if j.exists():
+        shutil.rmtree(j)
+    write(j / "board/rounds/R1/stage_b.json", {"rungs": [100000, 316228], "fits": {"100000": {"norm": 17.0}}, "gains": {"cap": 9.0},
+                                               "fprime": {"100000": 12.0}, "fprime_half": False, "nodelta_wins": False,
+                                               "table": [{"id": "fit_beats_keep", "fired": True}]})
+    write(j / "LESSONS.md", "# Round 1, stage B and pre-registration 2\n")
+    return j
 
 
 def check_file(root: pathlib.Path) -> str:
@@ -102,11 +142,11 @@ def check_file(root: pathlib.Path) -> str:
     return str(path)
 
 
-def copy_of(m: pathlib.Path, name: str) -> pathlib.Path:
-    dst = m.parent / name
+def copy_of(src: pathlib.Path, name: str) -> pathlib.Path:
+    dst = src.parent / name
     if dst.exists():
         shutil.rmtree(dst)
-    shutil.copytree(m, dst)
+    shutil.copytree(src, dst)
     return dst
 
 
@@ -177,15 +217,19 @@ class FakeClient:
         return FakeStream(msg)
 
 
-def go(m: pathlib.Path, out: pathlib.Path, kind: str, checks: str, client: FakeClient, **kw) -> int:
+def go(m: pathlib.Path, job: pathlib.Path, out: pathlib.Path, kind: str, checks: str, client: FakeClient, reading: str = "R-A", **kw) -> int:
     keep = kw.pop("keep", False)
     if out.exists() and not keep:
         shutil.rmtree(out)
-    return RD.run(RD.Api(client=client), m, 1, kind, 20261108, out, [checks], concurrency=kw.pop("concurrency", 3), key_name="key 0", **kw)
+    return RD.run(RD.Api(client=client), m, job, reading, kind, 20261108, out, [checks], concurrency=kw.pop("concurrency", 3), key_name="key 0", **kw)
 
 
 def bodies_of(out: pathlib.Path) -> dict:
     return {p.stem: json.loads(p.read_text()) for p in sorted((out / "requests" / "phase1").glob("*.json"))}
+
+
+def phase2_text(out: pathlib.Path) -> str:
+    return json.loads((out / "requests" / "phase2.json").read_text())["messages"][0]["content"]
 
 
 def given_of(b: dict) -> dict:
@@ -217,8 +261,13 @@ def foreign_counts(mapping: dict) -> dict:
     return {(key, m, s): sum(src != key for src, _ in mapping["sources"][key][m][s]) for key in mapping["sources"] for m in RD.MODELS for s in RD.SIGNS}
 
 
-def hash_mismatches(manifest: dict, m: pathlib.Path) -> list:
-    return [rel for rel, h in manifest["inputs"].items() if hashlib.sha256((m / rel).read_bytes()).hexdigest() != h]
+def hash_mismatches(manifest: dict, roots: dict) -> list:
+    return [key for key, h in manifest["inputs"].items()
+            if hashlib.sha256((roots[key.split("/", 1)[0]] / key.split("/", 1)[1]).read_bytes()).hexdigest() != h]
+
+
+def sample_labels(text: str) -> list:
+    return sorted(re.findall(r'<file path="samples/(.+?)\.jsonl" from="the stage job\'s out/"', text))
 
 
 # ------------------------------------------------------------------------------------------------ the checks
@@ -229,7 +278,7 @@ def main():
     work = pathlib.Path(a.work)
     work.mkdir(parents=True, exist_ok=True)
     neurons_llm.RETRY_BASE_S = 0.0
-    m, checks = fake_folder(work), check_file(work)
+    m, job, job_b, checks = fake_folder(work), fake_job_a(work), fake_job_b(work), check_file(work)
     model, heads = RD.spec_model(), RD.headings(RD.BRIEF.read_text())
     good = canned_diagnosis(heads)
     n_neurons = len(CHOSEN) + len(UNIFORM)
@@ -243,9 +292,10 @@ def main():
     # the reader run, R-A: a connection error on the first request is retried, every reply is billed into usage.jsonl
     fake = FakeClient(model, diagnosis=good, fail_once=True)
     out = work / "out_reader"
-    code = go(m, out, "reader", checks, fake)
+    code = go(m, job, out, "reader", checks, fake)
     man = json.loads((out / "manifest.json").read_text())
     usage = RD.read_jsonl(out / "usage.jsonl")
+    p2 = phase2_text(out)
     check("the reader run exits 0 with DIAGNOSIS.md as the reply", code == 0 and (out / "DIAGNOSIS.md").read_text() == good)
     check("the job-line neurons are the chosen in gain order, then the uniform", list(bodies_of(out)) == sorted(keys)
           and [r["neuron"] for r in RD.neurons(m)] == keys)
@@ -266,24 +316,61 @@ def main():
           and counts["chosen"]["adjacent"] == sum(RD.JOBS[l % 3] == "adjacent" for l, *_ in CHOSEN)
           and counts["uniform"]["adjacent_share"] == sum(RD.JOBS[l % 3] == "adjacent" for l, _ in UNIFORM) / 4, counts)
 
-    # every input file of the brief's table is in the request text
-    p2 = json.loads((out / "requests" / "phase2.json").read_text())["messages"][0]["content"]
+    # every input of R-A's rows is in the request text, from the place the brief's table names
+    roots = {"folder": m, "job_out": job}
     reader_given = {k: given_of(b) for k, b in bodies_of(out).items()}
-    in_p2 = [rel for rel in man["inputs"] if rel not in RD.CONTEXT_FILES and f'<file path="{rel}">\n{(m / rel).read_text()}\n</file>' not in p2]
-    check("every input of the brief's table but the contexts is in the diagnosis request, whole", not in_p2 and len(man["inputs"]) == 14, in_p2)
+    whole = [key for key in man["inputs"] if not key.startswith("job_out/samples/") and key.split("/", 1)[1] not in RD.CONTEXT_FILES]
+    source = {"folder": RD.FOLDER, "job_out": RD.JOB}
+    absent = [key for key in whole if f'<file path="{key.split("/", 1)[1]}" from="{source[key.split("/", 1)[0]]}">\n'
+              f'{(roots[key.split("/", 1)[0]] / key.split("/", 1)[1]).read_text()}\n</file>' not in p2]
+    check("every R-A input but the contexts and samples is in the diagnosis request, whole, labelled with where it came from",
+          not absent and len(whole) == 9 and len(man["inputs"]) == 10 + 1 + len(AT_S50), (absent, len(whole), len(man["inputs"])))
+    check("the O reads reach the request inside stage_a.json, and no o_reads.json or archive file is read",
+          '"O_with_F_body": 31.0' in p2 and "o_reads.json" not in json.dumps(man["inputs"])
+          and all(ARCHIVE_MARKER not in json.dumps(b) for b in fake.sent))
     check("each job-line request holds exactly its neuron's contexts on S and on F", all(reader_given[k] == {mm: tables[mm][k] for mm in RD.MODELS} for k in keys))
     check("no job-line request says which list its neuron came from or its gain", not any(re.search(r"chosen|uniform|gain|score", json.dumps(b))
                                                                                        for b in bodies_of(out).values()))
     check("the diagnosis request holds READER_BRIEF.md whole, MISSION's words table and the 8 job lines",
           RD.BRIEF.read_text() in p2 and "| bank mount | the editor's data folder |" in p2 and p2.count('"fires_in_S"') == n_neurons)
-    for row, pattern in RD.INPUTS:
-        bare = copy_of(m, "mount_missing")
-        for p in bare.glob(pattern.format(k=1)):
-            p.unlink()
-        fake_missing = FakeClient(model, diagnosis=good)
-        raises(f"a folder without {row} raises before any API call", RD.ReaderError,
-               lambda: go(bare, work / "out_missing", "reader", checks, fake_missing), pattern.format(k=1))
-        check(f"nothing counted or sent without {row}", not fake_missing.counted and not fake_missing.sent)
+    for reading, rows in RD.READINGS.items():
+        for row, src, pattern in rows:
+            bare_m = copy_of(m, "mount_missing") if src == RD.FOLDER else m
+            base_job = job if reading == "R-A" else job_b
+            bare_j = copy_of(base_job, "job_missing") if src == RD.JOB else base_job
+            for p in (bare_m if src == RD.FOLDER else bare_j).glob(pattern):
+                p.unlink()
+            fake_missing = FakeClient(model, diagnosis=good)
+            raises(f"{reading} without {row} raises before any API call", RD.ReaderError,
+                   lambda: go(bare_m, bare_j, work / "out_missing", "reader", checks, fake_missing, reading=reading), pattern)
+            check(f"{reading}: nothing counted or sent without {row}", not fake_missing.counted and not fake_missing.sent)
+
+    # the samples: the subset at S50, dev rows only, without boundaries; the check row dropped, and refused by the scan if left in
+    sam = man["samples"]
+    check("samples, S50 set: R1.S, R1.F, R1.empty, every swap, the keep entries at S50 = 100,000 and every slice, nothing else",
+          sam["entries"] == AT_S50 and sample_labels(p2) == AT_S50 and sam["patch_size"] == 100000 and sam["patch_size_from"] == "s50.S50", sam)
+    check("samples: the row count and the dropped check row are recorded", sam["rows"] == 2 * len(AT_S50) and sam["dropped_not_dev"] == 1, sam)
+    raw_s = (job / "samples/R1.S.jsonl").read_text()
+    check("samples: the boundaries field is in the files and not in the request", '"boundaries"' in raw_s and '"boundaries"' not in p2)
+    check("samples: the check-set row is in R1.S's file and not in the request", CHECK_ROW in raw_s and CHECK_ROW not in p2)
+    raises("samples, failing input: R1.S's rows unfiltered are refused by the leak scan", W.BoardError,
+           lambda: RD.scan(W.leak_pattern(CHECK_WORDS), {"R1.S samples unfiltered": raw_s}), "R1.S samples unfiltered")
+    null_m = copy_of(m, "mount_s50_null")
+    stage_a = json.loads((null_m / "rounds/R1/stage_a.json").read_text())
+    stage_a["s50"]["S50"] = None
+    write(null_m / "rounds/R1/stage_a.json", stage_a)
+    out_n = work / "out_s50_null"
+    code_n = go(null_m, job, out_n, "reader", checks, FakeClient(model, diagnosis=good))
+    sam_n = json.loads((out_n / "manifest.json").read_text())["samples"]
+    check("samples, S50 null: the keep entries at the largest patch size read, 1,000,000, the rest as before",
+          code_n == 0 and sam_n["entries"] == AT_TOP and sample_labels(phase2_text(out_n)) == AT_TOP and sam_n["patch_size"] == 1000000
+          and "largest" in sam_n["patch_size_from"], sam_n)
+    no_s = copy_of(job, "job_no_rs")
+    (no_s / "samples/R1.S.jsonl").unlink()
+    fake_no_s = FakeClient(model, diagnosis=good)
+    raises("samples, failing input: a stage job out/ without R1.S's samples raises", RD.ReaderError,
+           lambda: go(m, no_s, work / "out_no_rs", "reader", checks, fake_no_s), "['R1.S']")
+    check("nothing counted or sent without R1.S's samples", not fake_no_s.counted and not fake_no_s.sent)
 
     # the leak scan: planted check words in a context and in LESSONS.md raise before any API call, without printing the word
     planted = copy_of(m, "mount_leak_context")
@@ -291,26 +378,26 @@ def main():
     s[keys[0]]["+"][1]["before"] += " the word Zoea here"
     write(planted / "neurons_topk/S.json", s)
     fake_leak = FakeClient(model, diagnosis=good)
-    raises("a check word planted in a context of S.json raises", W.BoardError, lambda: go(planted, work / "out_leak", "reader", checks, fake_leak),
+    raises("a check word planted in a context of S.json raises", W.BoardError, lambda: go(planted, job, work / "out_leak", "reader", checks, fake_leak),
            f"the job-line request of {keys[0]}")
     check("nothing counted or sent after the context leak", not fake_leak.counted and not fake_leak.sent)
-    for name, text in (("a check word", "| gap | yes | it said zoea |\n"), ("a spelled check word", "| gap | yes | f a d e |\n"),
-                       ("a check sentence in another case", "| gap | yes | THE QUIET ZEBRA SANG. |\n")):
-        planted = copy_of(m, "mount_leak_lessons")
-        write(planted / "LESSONS.md", (planted / "LESSONS.md").read_text() + text)
+    for name, text in (("a check word", "| yes | gap | it said zoea | - |\n"), ("a spelled check word", "| yes | gap | f a d e | - |\n"),
+                       ("a check sentence in another case", "| yes | gap | THE QUIET ZEBRA SANG. | - |\n")):
+        planted_j = copy_of(job, "job_leak_lessons")
+        write(planted_j / "LESSONS.md", (planted_j / "LESSONS.md").read_text() + text)
         fake_leak = FakeClient(model, diagnosis=good)
-        raises(f"{name} planted in LESSONS.md raises", W.BoardError, lambda: go(planted, work / "out_leak", "reader", checks, fake_leak),
-               "the diagnosis request")
+        raises(f"{name} planted in the stage job's LESSONS.md raises", W.BoardError,
+               lambda: go(m, planted_j, work / "out_leak", "reader", checks, fake_leak), "the diagnosis request")
         check(f"nothing counted or sent after {name} in LESSONS.md", not fake_leak.counted and not fake_leak.sent)
-    planted = copy_of(m, "mount_leak_lessons")
-    write(planted / "LESSONS.md", (planted / "LESSONS.md").read_text() + "zoea\n")
+    planted_j = copy_of(job, "job_leak_lessons")
+    write(planted_j / "LESSONS.md", (planted_j / "LESSONS.md").read_text() + "zoea\n")
     raises("the leak message names the offset, not the word", W.BoardError,
-           lambda: go(planted, work / "out_leak", "reader", checks, FakeClient(model)), "at character")
-    check("the clean folder passes the same scan (the reader run above)", code == 0)
+           lambda: go(m, planted_j, work / "out_leak", "reader", checks, FakeClient(model)), "at character")
+    check("the clean folders pass the same scan (the reader run above)", code == 0)
 
     # the shuffled control: a permutation of the 100 (here 8), fixed points counted and recorded
     out_s = work / "out_shuffled"
-    code_s = go(m, out_s, "shuffled", checks, FakeClient(model, diagnosis=good))
+    code_s = go(m, job, out_s, "shuffled", checks, FakeClient(model, diagnosis=good))
     mapping = json.loads((out_s / "controls" / "shuffled_mapping.json").read_text())
     shuffled_given = {k: given_of(b) for k, b in bodies_of(out_s).items()}
     check("the shuffled run exits 0 and writes its mapping beside the outputs", code_s == 0 and mapping["seed"] == 20261108)
@@ -328,7 +415,7 @@ def main():
 
     # the mixed control: exactly round(0.7 x n) foreign contexts per neuron, sign and model
     out_m = work / "out_mixed"
-    code_m = go(m, out_m, "mixed", checks, FakeClient(model, diagnosis=good))
+    code_m = go(m, job, out_m, "mixed", checks, FakeClient(model, diagnosis=good))
     mixing = json.loads((out_m / "controls" / "mixed_mapping.json").read_text())
     mixed_given = {k: given_of(b) for k, b in bodies_of(out_m).items()}
     want = (RD.MIX_TENTHS * 3 + 5) // 10
@@ -368,31 +455,34 @@ def main():
     swapped = good.replace("## 1. Where the skill lives", "## 1. TEMP").replace("## 2. What kind of change made it", "## 1. Where the skill lives").replace("## 1. TEMP", "## 2. What kind of change made it")
     check("the validator rejects headings out of order", any("out of order" in r for r in RD.validate(swapped, heads, pattern)))
     out_r = work / "out_rejected"
-    code_r = go(m, out_r, "reader", checks, FakeClient(model, diagnosis=no_openings))
+    code_r = go(m, job, out_r, "reader", checks, FakeClient(model, diagnosis=no_openings))
     man_r = json.loads((out_r / "manifest.json").read_text())
     check("a rejected diagnosis: exit 1, DIAGNOSIS.rejected.md kept, no DIAGNOSIS.md, the reason in the manifest",
           code_r == 1 and (out_r / "DIAGNOSIS.rejected.md").read_text() == no_openings and not (out_r / "DIAGNOSIS.md").exists()
           and man_r["diagnosis"]["reasons"])
     raises("a second run into a folder that holds a phase-2 reply raises", RD.ReaderError,
-           lambda: go(m, out_r, "reader", checks, FakeClient(model, diagnosis=good), keep=True), "already holds a phase-2 reply")
+           lambda: go(m, job, out_r, "reader", checks, FakeClient(model, diagnosis=good), keep=True), "already holds a phase-2 reply")
 
-    # the manifest's file hashes
-    check("the manifest's input hashes match the files", hash_mismatches(man, m) == [] and set(man["repo_files"]) ==
-          {"studies/bytegraft/scripts/READER_BRIEF.md", "studies/bytegraft/MISSION.md", "studies/bytegraft/SPEC.md"})
-    altered = copy_of(m, "mount_altered")
-    write(altered / "swap_map.json", (altered / "swap_map.json").read_text() + " ")
-    check("hash check, failing input: a file changed after the run is named", hash_mismatches(man, altered) == ["swap_map.json"])
+    # the manifest's file hashes, over both sources
+    check("the manifest's input hashes match the files of both sources", hash_mismatches(man, roots) == [] and set(man["repo_files"]) ==
+          {"studies/bytegraft/scripts/READER_BRIEF.md", "studies/bytegraft/MISSION.md", "studies/bytegraft/SPEC.md"}
+          and any(k.startswith("job_out/") for k in man["inputs"]) and any(k.startswith("folder/") for k in man["inputs"]))
+    altered_m, altered_j = copy_of(m, "mount_altered"), copy_of(job, "job_altered")
+    write(altered_m / "swap_map.json", (altered_m / "swap_map.json").read_text() + " ")
+    write(altered_j / "LESSONS.md", (altered_j / "LESSONS.md").read_text() + " ")
+    check("hash check, failing input: a file changed after the run is named, in either source",
+          hash_mismatches(man, {"folder": altered_m, "job_out": altered_j}) == ["folder/swap_map.json", "job_out/LESSONS.md"])
 
     # the drop-rows path: an oversized per-item array leaves the record and is named; an oversized record without one is refused
     out_c = work / "out_count"
-    go(m, out_c, "reader", checks, FakeClient(model, diagnosis=good), count_only=True)
+    go(m, job, out_c, "reader", checks, FakeClient(model, diagnosis=good), count_only=True)
     before = json.loads((out_c / "manifest.json").read_text())["tokens"]["counted"]["phase2_before_job_lines"]
     window = before + RD.JOB_LINE_TOKENS * n_neurons + RD.MAX_TOKENS["phase2"] + 1000
     big = copy_of(m, "mount_big")
     write(big / "rounds/R1/stage_a_dare.json", {"0.01": {"G": 3.0, "items": 120, "per_task": {"rows": [{"id": f"dev:spell:{i:04d}", "correct": i % 2 == 0}
                                                                                                          for i in range(2000)]}}})
     fake_big = FakeClient(model, window=window, diagnosis=good)
-    code_b = go(big, work / "out_big", "reader", checks, fake_big)
+    code_b = go(big, job, work / "out_big", "reader", checks, fake_big)
     man_b = json.loads((work / "out_big" / "manifest.json").read_text())
     check("count-only counts and sends nothing", json.loads((out_c / "manifest.json").read_text())["count_only"] and not (out_c / "usage.jsonl").exists())
     check("drop rows: the oversized array leaves the record, is named in the manifest, and the run stands",
@@ -405,44 +495,58 @@ def main():
     write(blob / "rounds/R1/stage_a_dare.json", {"0.01": {"G": 3.0, "note": "x" * 80000}})
     fake_blob = FakeClient(model, window=window, diagnosis=good)
     raises("drop rows, failing input: an oversized record with no per-item array is refused", RD.ReaderError,
-           lambda: go(blob, work / "out_blob", "reader", checks, fake_blob), "Nothing was sent")
+           lambda: go(blob, job, work / "out_blob", "reader", checks, fake_blob), "Nothing was sent")
     check("nothing sent when the diagnosis request cannot fit", not fake_blob.sent)
 
     # the model list, and the resume of phase 1 after a billed refusal
     fake_list = FakeClient(model, listed=["claude-other-1"])
     raises("a model list without SPEC §9.4's id stops with the list printed", RD.ReaderError,
-           lambda: go(m, work / "out_list", "reader", checks, fake_list), "['claude-other-1']")
+           lambda: go(m, job, work / "out_list", "reader", checks, fake_list), "['claude-other-1']")
     check("nothing counted or sent when the model is not listed", not fake_list.counted and not fake_list.sent)
     out_f = work / "out_resume"
     fake_refuse = FakeClient(model, diagnosis=good, refuse=keys[-1])
     raises("a refused job line stops the run after the others are kept", RD.ReaderError,
-           lambda: go(m, out_f, "reader", checks, fake_refuse, concurrency=1), keys[-1])
+           lambda: go(m, job, out_f, "reader", checks, fake_refuse, concurrency=1), keys[-1])
     kept = RD.read_jsonl(out_f / "phase1" / "job_lines.jsonl")
     check("the refused reply is billed into usage.jsonl and kept, the other lines kept",
           len(RD.read_jsonl(out_f / "usage.jsonl")) == n_neurons and (out_f / "phase1" / "failed" / f"{keys[-1]}.json").exists()
           and len(kept) == n_neurons - 1 and not (out_f / "phase2").exists())
     fake_resume = FakeClient(model, diagnosis=good)
-    code_f = go(m, out_f, "reader", checks, fake_resume, keep=True)
+    code_f = go(m, job, out_f, "reader", checks, fake_resume, keep=True)
     check("a rerun into the same folder sends only the neuron it lacks, then the diagnosis",
           code_f == 0 and len(fake_resume.sent) == 2 and len(RD.read_jsonl(out_f / "usage.jsonl")) == n_neurons + 2)
     other = work / "out_other"
     shutil.copytree(out_f, other, dirs_exist_ok=True)
     (other / "phase2" / "response.json").unlink()
     raises("a stored job line from another request raises", RD.ReaderError,
-           lambda: go(m, other, "shuffled", checks, FakeClient(model, diagnosis=good), keep=True), "from another request")
+           lambda: go(m, job, other, "shuffled", checks, FakeClient(model, diagnosis=good), keep=True), "from another request")
 
-    # the CLI: main() on a local folder, the SDK client replaced through Api's own `client` argument
+    # R-B: stage_b.json from the stage B job's out/, BOARD_editor.md, lessons.jsonl and the neuron map; no stage A file, no samples
+    out_rb = work / "out_rb"
+    code_rb = go(m, job_b, out_rb, "reader", checks, FakeClient(model, diagnosis=good), reading="R-B")
+    man_rb, p2_rb = json.loads((out_rb / "manifest.json").read_text()), phase2_text(out_rb)
+    check("R-B exits 0 and reads exactly its rows: stage_b.json from the job's out/, BOARD_editor.md and lessons.jsonl from the folder",
+          code_rb == 0 and man_rb["reading"] == "R-B" and sorted(man_rb["inputs"]) == sorted(
+              ["job_out/board/rounds/R1/stage_b.json", "folder/BOARD_editor.md", "folder/lessons.jsonl", "folder/neurons_topk/neurons.json",
+               "folder/neurons_topk/S.json", "folder/neurons_topk/F.json"]), sorted(man_rb["inputs"]))
+    check("R-B's diagnosis request holds stage_b.json whole and no stage A record, sample or LESSONS.md",
+          f'<file path="board/rounds/R1/stage_b.json" from="{RD.JOB}">\n{(job_b / "board/rounds/R1/stage_b.json").read_text()}\n</file>' in p2_rb
+          and "stage_a" not in p2_rb.split("</file>", 2)[-1] and not sample_labels(p2_rb) and "Round 1, stage B and pre-registration 2" not in p2_rb
+          and man_rb["samples"] is None)
+    check("R-B's job-line requests equal R-A's (the same neuron map)", bodies_of(out_rb) == bodies_of(out))
+
+    # the CLI: main() on local folders, the SDK client replaced through Api's own `client` argument
     real_api, asked = RD.Api, []
     RD.Api = lambda key_env: asked.append(key_env) or real_api(client=FakeClient(model, diagnosis=good))
     out_cli = work / "out_cli"
     shutil.rmtree(out_cli, ignore_errors=True)
-    sys.argv = ["bytegraft_reader", "--mount", str(m), "--round", "1", "--run", "mixed", "--seed", "7", "--key-env", "NO_KEY_IN_A_DRY_RUN",
-                "--key-name", "key 0", "--check-words", checks, "--out", str(out_cli), "--concurrency", "2"]
+    sys.argv = ["bytegraft_reader", "--reading", "R-A", "--mount", str(m), "--job-out", str(job), "--run", "mixed", "--seed", "7",
+                "--key-env", "NO_KEY_IN_A_DRY_RUN", "--key-name", "key 0", "--check-words", checks, "--out", str(out_cli), "--concurrency", "2"]
     code_cli = RD.main()
     RD.Api = real_api
     man_cli = json.loads((out_cli / "manifest.json").read_text())
-    check("the CLI runs end to end on a local folder: exit 0, DIAGNOSIS.md, the run, seed and key variable as given",
-          code_cli == 0 and (out_cli / "DIAGNOSIS.md").exists() and man_cli["run"] == "mixed" and man_cli["seed"] == 7
+    check("the CLI runs end to end on local folders: exit 0, DIAGNOSIS.md, the reading, run, seed and key variable as given",
+          code_cli == 0 and (out_cli / "DIAGNOSIS.md").exists() and man_cli["reading"] == "R-A" and man_cli["run"] == "mixed" and man_cli["seed"] == 7
           and asked == ["NO_KEY_IN_A_DRY_RUN"] and (out_cli / "controls" / "mixed_mapping.json").exists())
 
     print(f"BYTEGRAFT_DRYRUN_READER_OK {COUNT['checks']} checks")

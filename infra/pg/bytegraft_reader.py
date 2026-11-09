@@ -1,16 +1,21 @@
 """BYTEGRAFT reader run (SPEC.md §8 "Reader run R-A" and "Reader controls"; studies/bytegraft/scripts/READER_BRIEF.md): text in,
 text out, through the API, with no GPU, from the laptop.
 
-The inputs are the editor's data folder of round k (SPEC §9.2), synced read-only from S3 (`--mount-s3`, only the files the brief's
-table names) or read from a local folder (`--mount`). Nothing from `check` may enter: every request text is searched for every drawn
-`check` word and sentence with bytegraft_board's leak pattern before any request is sent, and a hit raises without printing the word.
+Readings: R-A after round 1 stage A, R-B after stage B (R-3 and R-4 get their rows before round 3). The inputs, READINGS below and
+the brief's "Inputs" table, come from two places, each synced read-only from S3 (only the files a reading names) or read from a local
+folder: the editor's data folder of round 1 as build_mount builds it (SPEC §9.2; `--mount-s3` or `--mount`), and the stage job's own
+out/ (`--job-out-s3` or `--job-out`) for what the folder does not hold: the samples and LESSONS.md of stage A, stage_b.json of stage B.
+Sample rows enter only for R1.S, R1.F, R1.empty, every R1.swap.*, the R1.keep.* entries at S50 (the largest patch size read when S50
+is null) and every R1.slice.*; only rows whose id begins `dev:`, the others counted as dropped; the `boundaries` field left out.
+Nothing from `check` may enter: every request text is searched for every drawn `check` word and sentence with bytegraft_board's leak
+pattern before any request is sent, and a hit raises without printing the word.
 
 Two phases, since the neuron map does not fit one request:
   1. Job lines. One request per neuron: the 50 neurons of neurons.json "chosen" with the most gain (copy effect, `score` = gained -
      lost) and the 50 of "uniform_comparison". Each request holds that neuron's layer, index and contexts on S and on F, both signs,
      and nothing else about it, so the list it came from does not reach its line. The reply is one JSON job line (brief section 5).
-  2. The diagnosis. One request holding the brief, MISSION.md's words table, the inputs of the brief's table except the contexts, and
-     the job lines; the reply is DIAGNOSIS.md. Its input tokens are counted (count-tokens endpoint) before phase 1 is sent. Over the
+  2. The diagnosis. One request holding the brief, MISSION.md's words table, the reading's inputs except the contexts, and the job
+     lines; the reply is DIAGNOSIS.md. Its input tokens are counted (count-tokens endpoint) before phase 1 is sent. Over the
      model's context window less the reply's tokens, per-item arrays (keys `rows`, `items`, `per_item`) leave the JSON records, named
      in the manifest; if it is still over, the run stops before any request is billed.
 
@@ -22,9 +27,10 @@ in the three runs apart from the contexts. Which contexts went where is written 
 The model id is SPEC §9.4's, used only after the API's model list shows it. Effort high, adaptive thinking with its summaries kept,
 no `fallbacks` (SPEC §9.4), no prompt caching. Retries: neurons_llm.call_with_retry on HTTP 408, 429, 5xx and connection errors.
 
-    PYTHONPATH=. <python> -m infra.pg.bytegraft_reader --mount-s3 s3://.../round1/<attempt>/board/mount/R1/ --round 1 --run reader \
-        --seed 20261108 --key-env ANTHROPIC_API_KEY_2 --key-name "key 2" --check-words <check_r1.jsonl> ... <check_r5.jsonl> \
-        --out <dir> --out-s3 s3://.../reader/<attempt>/R1/reader/        (studies/bytegraft/scripts/launch_reader.sh)
+    PYTHONPATH=. <python> -m infra.pg.bytegraft_reader --reading R-A --mount-s3 s3://.../round1/<attempt>/board/mount/R1/ \
+        --job-out-s3 s3://.../round1/<attempt>/A/out/ --run reader --seed 20261108 --key-env ANTHROPIC_API_KEY_2 --key-name "key 2" \
+        --check-words <check_r1.jsonl> ... <check_r5.jsonl> --out <dir> --out-s3 s3://.../reader/<attempt>/R-A/reader/
+                                                                                     (studies/bytegraft/scripts/launch_reader.sh)
 
 Under --out: requests/ (each request body as sent), phase1/job_lines.jsonl (a row per neuron as its reply arrives; a rerun into the
 same folder sends only the neurons it lacks, and raises if a stored row came from another request), phase2/response.json,
@@ -57,22 +63,31 @@ STUDY = REPO / "studies" / "bytegraft"
 BRIEF, MISSION, SPEC = STUDY / "scripts" / "READER_BRIEF.md", STUDY / "MISSION.md", STUDY / "SPEC.md"
 AWS = ("--profile", "fuelos", "--region", "us-east-1")
 RUNS = ("reader", "shuffled", "mixed")
-# READER_BRIEF.md "Inputs", as paths in the editor's data folder of round k, which keeps the results-table layout (build_mount). The
-# brief's `board/` prefix is the folder's root; `samples/` and `LESSONS.md` sit in the round job's out/, beside board/. Every row must
-# match at least one file. The contexts go to phase 1, the rest to phase 2.
-INPUTS = (("the round's record", "rounds/R{k}/stage_a.json"),
-          ("the swap map", "swap_map.json"),
-          ("the layer map", "layer_map.json"),
-          ("accuracy against Δ kept", "archive/R{k}.keep.*/entry.json"),
-          ("the slices kept alone", "archive/R{k}.slice.*/entry.json"),
-          ("stage A's opening reads", "rounds/R{k}/stage_a_*.json"),
-          ("the neuron map's neurons", "neurons_topk/neurons.json"),
-          ("the neuron map's contexts on S", "neurons_topk/S.json"),
-          ("the neuron map's contexts on F", "neurons_topk/F.json"),
-          ("the O reads", "rounds/R{k}/o_reads.json"),
-          ("the samples", "samples/*.jsonl"),
-          ("the lessons", "LESSONS.md"))
+# READER_BRIEF.md "Inputs", per reading: (row, where it comes from, path). FOLDER paths are in the editor's data folder of round 1, which
+# keeps the results-table layout (build_mount); JOB paths are in the stage job's out/, whose results table sits under board/. Every row
+# must match at least one file. The contexts go to phase 1, the rest to phase 2. The O reads are stage_a.json's `o_reads` key; the keep
+# and slice entries are rows of BOARD_editor.md, with check rounded, and the slices are slice_keep.json.
+FOLDER, JOB = "the editor's data folder", "the stage job's out/"
+NEURON_MAP = (("the neuron map's neurons", FOLDER, "neurons_topk/neurons.json"),
+              ("the neuron map's contexts on S", FOLDER, "neurons_topk/S.json"),
+              ("the neuron map's contexts on F", FOLDER, "neurons_topk/F.json"))
+READINGS = {"R-A": (("the round's record, the O reads under o_reads", FOLDER, "rounds/R1/stage_a.json"),
+                    ("the swap map", FOLDER, "swap_map.json"),
+                    ("the layer map", FOLDER, "layer_map.json"),
+                    ("every entry's row, check rounded (the keep and slice entries among them)", FOLDER, "BOARD_editor.md"),
+                    ("the slices kept alone", FOLDER, "rounds/R1/slice_keep.json"),
+                    ("stage A's opening reads", FOLDER, "rounds/R1/stage_a_*.json"),
+                    *NEURON_MAP,
+                    ("the samples", JOB, "samples/*.jsonl"),
+                    ("the lessons", JOB, "LESSONS.md")),
+            "R-B": (("the stage B record", JOB, "board/rounds/R1/stage_b.json"),
+                    ("every entry's row, check rounded", FOLDER, "BOARD_editor.md"),
+                    ("the lesson rows", FOLDER, "lessons.jsonl"),
+                    *NEURON_MAP)}
 CONTEXT_FILES = ("neurons_topk/S.json", "neurons_topk/F.json")
+SAMPLE_ENTRIES = ("R1.S", "R1.F", "R1.empty")   # with every R1.swap.*, R1.keep.* at S50 and every R1.slice.*
+SAMPLE_SET = "dev"          # a sample row's set is its id's prefix, `dev:<task>:<n>`
+SAMPLE_LEFT_OUT = "boundaries"
 MODELS, SIGNS = ("S", "F"), ("+", "-")
 CHOSEN_TOP = 50             # brief section 5: the 50 neurons that give the most gain
 MIX_TENTHS = 7              # adoption A12: 70% of each neuron's contexts from other neurons
@@ -140,10 +155,10 @@ def aws(*args: str, capture: bool = False) -> bytes:
     return subprocess.run(["aws", *args, *AWS], check=True, stdout=subprocess.PIPE if capture else None).stdout
 
 
-def sync_inputs(uri: str, folder: pathlib.Path, k: int) -> None:
-    """The files of INPUTS only, so no patch or tensor file of the folder's archive reaches the laptop."""
-    patterns = [arg for _, p in INPUTS for arg in ("--include", p.format(k=k))]
-    aws("s3", "sync", uri.rstrip("/") + "/", str(folder), "--exclude", "*", *patterns)
+def sync_inputs(uri: str, local: pathlib.Path, reading: str, source: str) -> None:
+    """The files the reading names from one source only, so no patch or tensor file reaches the laptop."""
+    patterns = [arg for _, src, p in READINGS[reading] if src == source for arg in ("--include", p)]
+    aws("s3", "sync", uri.rstrip("/") + "/", str(local), "--exclude", "*", *patterns)
 
 
 def check_pattern(sources: list) -> tuple:
@@ -167,16 +182,36 @@ def scan(pattern, texts: dict) -> None:
             raise W.BoardError(f"{name} holds a drawn check word or sentence at character {hit.start()}; nothing was sent")
 
 
-def inputs(mount: pathlib.Path, k: int) -> dict:
-    """{brief row: [paths relative to the folder]}; a row with no file raises, naming every such row."""
+def inputs(roots: dict, reading: str) -> dict:
+    """{brief row: (source, [paths relative to that source's root])}; a row with no file raises, naming every such row."""
     found, missing = {}, []
-    for row, pattern in INPUTS:
-        found[row] = sorted(str(p.relative_to(mount)) for p in mount.glob(pattern.format(k=k)) if p.is_file())
-        if not found[row]:
-            missing.append(f"{row} ({pattern.format(k=k)})")
+    for row, source, pattern in READINGS[reading]:
+        found[row] = (source, sorted(str(p.relative_to(roots[source])) for p in roots[source].glob(pattern) if p.is_file()))
+        if not found[row][1]:
+            missing.append(f"{row} ({pattern} in {source}, {roots[source]})")
     if missing:
-        raise ReaderError(f"the editor's data folder {mount} lacks {len(missing)} input(s) of the brief's table: {'; '.join(missing)}")
+        raise ReaderError(f"{reading} lacks {len(missing)} input(s) of the brief's table: {'; '.join(missing)}")
     return found
+
+
+def sample_entries(stage_a: dict, names: list) -> tuple:
+    """(entries, patch size, where the size came from): the entries whose samples phase 2 holds, named in stage_a.json's terms."""
+    s50 = stage_a["s50"]["S50"]
+    size, why = ((s50, "s50.S50") if s50 is not None else
+                 (max(int(k) for k in stage_a["s50"]["by_rung"]), "the largest patch size read (s50.by_rung), since s50.S50 is null"))
+    picked = sorted(n for n in names if n in SAMPLE_ENTRIES or n.startswith(("R1.swap.", "R1.slice."))
+                    or (n.startswith("R1.keep.") and n.rsplit(".", 1)[1] == str(size)))
+    absent = [n for n in ("R1.S", "R1.F") if n not in picked]
+    if absent:
+        raise ReaderError(f"the stage job's out/ holds no samples for {absent}")
+    return picked, size, why
+
+
+def sample_text(path: pathlib.Path) -> tuple:
+    """(text, rows kept, rows dropped): the `dev` rows of one samples file without the `boundaries` field."""
+    rows = read_jsonl(path)
+    kept = [{k: v for k, v in r.items() if k != SAMPLE_LEFT_OUT} for r in rows if r["id"].split(":", 1)[0] == SAMPLE_SET]
+    return "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in kept), len(kept), len(rows) - len(kept)
 
 
 # ------------------------------------------------------------------------------------------------ neurons and contexts
@@ -290,21 +325,34 @@ def drop_rows(obj, path: str = "") -> list:
     return gone
 
 
-def phase2_files(mount: pathlib.Path, found: dict, drop: bool) -> tuple:
-    """({relative path: text} of the phase-2 inputs, {path: [dotted paths dropped]})."""
-    texts, dropped = {}, {}
-    for paths in found.values():
+def phase2_files(roots: dict, found: dict, drop: bool) -> tuple:
+    """([(path, source, note, text)] of the phase-2 inputs, {path: [dotted paths dropped]}, the samples record). The samples are the
+    subset of sample_entries, `dev` rows only, without `boundaries`."""
+    files, dropped, samples = [], {}, None
+    for row, (source, paths) in found.items():
+        if row == "the samples":
+            stage_a = json.loads((roots[FOLDER] / "rounds/R1/stage_a.json").read_text())
+            entries, size, why = sample_entries(stage_a, [pathlib.Path(rel).stem for rel in paths])
+            samples = {"entries": entries, "patch_size": size, "patch_size_from": why, "rows": 0, "dropped_not_dev": 0, "files": []}
+            for entry in entries:
+                rel = f"samples/{entry}.jsonl"
+                text, kept, gone = sample_text(roots[source] / rel)
+                samples["rows"] += kept
+                samples["dropped_not_dev"] += gone
+                samples["files"].append(rel)
+                files.append((rel, source, f"rows whose id begins {SAMPLE_SET}:, without {SAMPLE_LEFT_OUT}", text))
+            continue
         for rel in paths:
             if rel in CONTEXT_FILES:
                 continue
-            text = (mount / rel).read_text(encoding="utf-8")
+            text = (roots[source] / rel).read_text(encoding="utf-8")
             if drop and rel.endswith(".json"):
                 obj = json.loads(text)
                 gone = drop_rows(obj)
                 if gone:
                     text, dropped[rel] = json.dumps(obj, indent=1, ensure_ascii=False), gone
-            texts[rel] = text
-    return texts, dropped
+            files.append((rel, source, None, text))
+    return files, dropped, samples
 
 
 def job_line_text(row: dict, line: dict) -> str:
@@ -312,11 +360,12 @@ def job_line_text(row: dict, line: dict) -> str:
                        **{k: line[k] for k in JOB_FIELDS}}, ensure_ascii=False)
 
 
-def phase2_body(model: str, brief: str, mission: str, files: dict, rows: list, lines: dict | None) -> dict:
+def phase2_body(model: str, brief: str, mission: str, files: list, rows: list, lines: dict | None) -> dict:
     """The diagnosis request. With `lines` None it is the size check before phase 1, never sent."""
     parts = [f'<file path="studies/bytegraft/scripts/READER_BRIEF.md">\n{brief}\n</file>',
              f'<file path="studies/bytegraft/MISSION.md" part="the words we use">\n{words_table(mission)}\n</file>']
-    parts += [f'<file path="{rel}">\n{text}\n</file>' for rel, text in files.items()]
+    parts += [f'<file path="{rel}" from="{source}"' + (f' rows="{note}"' if note else "") + f'>\n{text}\n</file>'
+              for rel, source, note, text in files]
     parts.append(JOB_LINES.format(n_chosen=sum(r["list"] == "chosen" for r in rows), n_uniform=sum(r["list"] == "uniform" for r in rows),
                                   lines="(counted before the job lines exist)" if lines is None else
                                   "\n".join(job_line_text(r, lines[r["neuron"]]) for r in rows)))
@@ -468,31 +517,32 @@ def git_commit() -> str:
     return subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
 
 
-def spend_line(key_name: str, kind: str, k: int, model: str, n: int, record: str, dollars: float) -> str:
+def spend_line(key_name: str, kind: str, reading: str, model: str, n: int, record: str, dollars: float) -> str:
     """One row for the spend log of infra/operations/credits/ANTHROPIC_KEYS.md, in the editor's form (bytegraft_loop.finish)."""
     now = datetime.now().astimezone()
     when = f"{now:%Y-%m-%d %H:%M} {now:%Z} ({datetime.now(timezone.utc):%H:%M}Z)"
-    return (f"| {when} | {key_name} | BYTEGRAFT reader R{k}, {kind} run, {model} effort {EFFORT}, {n} requests (usage log "
+    return (f"| {when} | {key_name} | BYTEGRAFT reader {reading}, {kind} run, {model} effort {EFFORT}, {n} requests (usage log "
             f"`{record}usage.jsonl`, manifest `{record}manifest.json`) | **{dollars:.3f}** (list prices, usage log) | fill in |")
 
 
 # ------------------------------------------------------------------------------------------------ the run
-def run(api, mount: pathlib.Path, k: int, kind: str, seed: int, out: pathlib.Path, check_files: list, concurrency: int = 8,
-        count_only: bool = False, key_name: str = "", mount_ref: str | None = None, record: str | None = None) -> int:
+def run(api, mount: pathlib.Path, job_out: pathlib.Path, reading: str, kind: str, seed: int, out: pathlib.Path, check_files: list,
+        concurrency: int = 8, count_only: bool = False, key_name: str = "", refs: dict | None = None, record: str | None = None) -> int:
     """One reader run. Returns 0 when DIAGNOSIS.md stands (or after the counts alone with `count_only`), 1 when it was rejected."""
     started = utc_now()
-    if kind not in RUNS:
-        raise ReaderError(f"run is one of {RUNS}, not {kind!r}")
+    if kind not in RUNS or reading not in READINGS:
+        raise ReaderError(f"run is one of {RUNS} and reading one of {tuple(READINGS)}, not {kind!r} and {reading!r}")
     if (out / "phase2" / "response.json").exists():
         raise ReaderError(f"{out} already holds a phase-2 reply; write to a new --out")
     pattern, check_record = check_pattern(check_files)
-    found = inputs(mount, k)
+    roots = {FOLDER: mount, JOB: job_out}
+    found = inputs(roots, reading)
     rows = neurons(mount)
     tables = {m: json.loads((mount / "neurons_topk" / f"{m}.json").read_text()) for m in MODELS}
     given, mapping = assign(rows, tables, kind, seed)
     brief, mission, model = BRIEF.read_text(), MISSION.read_text(), spec_model()
     bodies = phase1_bodies(model, rows, given)
-    files, dropped = phase2_files(mount, found, drop=False)
+    files, dropped, samples = phase2_files(roots, found, drop=False)
     pre = phase2_body(model, brief, mission, files, rows, None)
     scan(pattern, {**{f"the job-line request of {key}": text_of(b) for key, b in bodies.items()}, "the diagnosis request": text_of(pre)})
 
@@ -500,7 +550,7 @@ def run(api, mount: pathlib.Path, k: int, kind: str, seed: int, out: pathlib.Pat
     budget, reserve = window - MAX_TOKENS["phase2"], JOB_LINE_TOKENS * len(rows)
     counted = {"phase2_before_job_lines": api.count(pre)}
     if counted["phase2_before_job_lines"] + reserve > budget:
-        files, dropped = phase2_files(mount, found, drop=True)
+        files, dropped, samples = phase2_files(roots, found, drop=True)
         pre = phase2_body(model, brief, mission, files, rows, None)
         counted["phase2_before_job_lines_after_drop"] = api.count(pre)
         if counted["phase2_before_job_lines_after_drop"] + reserve > budget:
@@ -511,16 +561,19 @@ def run(api, mount: pathlib.Path, k: int, kind: str, seed: int, out: pathlib.Pat
     p = prices()[model]
     estimate = (sum(counted["phase1"].values()) + counted.get("phase2_before_job_lines_after_drop", counted["phase2_before_job_lines"])
                 + reserve) * p["input"] / 1e6
-    print(f"[reader] {kind} R{k}: {len(bodies)} job-line requests, {sum(counted['phase1'].values()):,} input tokens; the diagnosis "
+    print(f"[reader] {reading}, {kind} run: {len(bodies)} job-line requests, {sum(counted['phase1'].values()):,} input tokens; the diagnosis "
           f"request {counted.get('phase2_before_job_lines_after_drop', counted['phase2_before_job_lines']):,} before the job lines; "
           f"input at list price about ${estimate:.2f} (${p['input']:.2f}/M), output billed on top at ${p['output']:.2f}/M", flush=True)
     for key, b in bodies.items():
         write_json(out / "requests" / "phase1" / f"{key}.json", b)
     if mapping is not None:
         write_json(out / "controls" / f"{kind}_mapping.json", mapping)
-    manifest = {"reader": "infra/pg/bytegraft_reader.py", "git_commit": git_commit(), "run": kind, "round": k, "seed": seed,
+    used = [(source, rel) for row, (source, paths) in found.items() for rel in (samples["files"] if row == "the samples" else paths)]
+    manifest = {"reader": "infra/pg/bytegraft_reader.py", "git_commit": git_commit(), "reading": reading, "run": kind, "seed": seed,
                 "model": model, "context_window": window, "effort": EFFORT, "max_tokens": MAX_TOKENS,
-                "mount": mount_ref or str(mount), "inputs": {rel: sha256((mount / rel).read_bytes()) for paths in found.values() for rel in paths},
+                "sources": refs or {FOLDER: str(mount), JOB: str(job_out)},
+                "inputs": {f"{'folder' if source == FOLDER else 'job_out'}/{rel}": sha256((roots[source] / rel).read_bytes()) for source, rel in used},
+                "samples": samples,
                 "repo_files": {str(f.relative_to(REPO)): sha256(f.read_bytes()) for f in (BRIEF, MISSION, SPEC)},
                 "check_scan": check_record, "neurons": {name: sum(r["list"] == name for r in rows) for name in ("chosen", "uniform")},
                 "controls": None if mapping is None else {"mapping": f"controls/{kind}_mapping.json", "fixed_points": mapping.get("fixed_points")},
@@ -555,16 +608,19 @@ def run(api, mount: pathlib.Path, k: int, kind: str, seed: int, out: pathlib.Pat
                      "diagnosis": {"file": name, "lines": len(reply["text"].splitlines()), "reasons": reasons}, "finished": utc_now()})
     write_json(out / "manifest.json", manifest)
     print(f"[reader] {name}: {len(reply['text'].splitlines())} lines" + (f"; rejected: {'; '.join(reasons)}" if reasons else ""), flush=True)
-    print(spend_line(key_name, kind, k, model, len(rows_used), record or f"{out}/", dollars), flush=True)
+    print(spend_line(key_name, kind, reading, model, len(rows_used), record or f"{out}/", dollars), flush=True)
     return 1 if reasons else 0
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
+    ap.add_argument("--reading", choices=tuple(READINGS), required=True)
     where = ap.add_mutually_exclusive_group(required=True)
-    where.add_argument("--mount-s3", help="the editor's data folder of the round, an S3 prefix; only the brief's inputs are synced")
-    where.add_argument("--mount", help="the editor's data folder of the round, a local folder")
-    ap.add_argument("--round", type=int, required=True)
+    where.add_argument("--mount-s3", help="the editor's data folder of round 1, an S3 prefix; only the reading's inputs are synced")
+    where.add_argument("--mount", help="the editor's data folder of round 1, a local folder")
+    job = ap.add_mutually_exclusive_group(required=True)
+    job.add_argument("--job-out-s3", help="the stage job's out/ (A for R-A, B for R-B), an S3 prefix; only the reading's inputs are synced")
+    job.add_argument("--job-out", help="the stage job's out/, a local folder")
     ap.add_argument("--run", choices=RUNS, required=True)
     ap.add_argument("--seed", type=int, required=True, help="the controls' seed, written into the record (unused by the reader run)")
     ap.add_argument("--key-env", required=True, help="the env var that holds the API key; the key is never written or printed")
@@ -578,13 +634,17 @@ def main() -> int:
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     mount = out / "mount" if a.mount_s3 else pathlib.Path(a.mount)
+    job_out = out / "job_out" if a.job_out_s3 else pathlib.Path(a.job_out)
     if a.mount_s3:
-        sync_inputs(a.mount_s3, mount, a.round)
+        sync_inputs(a.mount_s3, mount, a.reading, FOLDER)
+    if a.job_out_s3:
+        sync_inputs(a.job_out_s3, job_out, a.reading, JOB)
     record = a.out_s3.rstrip("/") + "/" if a.out_s3 else None
-    code = run(Api(a.key_env), mount, a.round, a.run, a.seed, out, a.check_words, a.concurrency, a.count_only, a.key_name,
-               a.mount_s3 or str(mount.resolve()), record)
+    refs = {FOLDER: a.mount_s3 or str(mount.resolve()), JOB: a.job_out_s3 or str(job_out.resolve())}
+    code = run(Api(a.key_env), mount, job_out, a.reading, a.run, a.seed, out, a.check_words, a.concurrency, a.count_only, a.key_name,
+               refs, record)
     if a.out_s3 and not a.count_only:
-        aws("s3", "sync", str(out), record, "--exclude", "mount/*")
+        aws("s3", "sync", str(out), record, "--exclude", "mount/*", "--exclude", "job_out/*")
     return code
 
 
