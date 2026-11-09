@@ -204,3 +204,47 @@ commits `56646af37` to `6886a06cf`, the reader branch merged at `c0c7048ab`.
   READER_BRIEF.md "Cost" rounds it to $24). Measured by `--count-only` (input tokens, nothing billed) and by the first run's usage rows.
 
 **Next.** The rehearsal, pending the owner's go (`HANDOFF.md` §0).
+
+## 2026-11-09, the deciding row moves to S's first wrong byte (C51)
+
+**Nothing ran on a GPU.** A measurement of stored rows changed the rule before any instrument read Bolmo.
+
+- **The measurement** (the coordinator's, recomputed here from `results/bytegraft/look2/1/twin/out/twin_S_decode.parquet` and
+  `twin_F_decode.parquet`, columns `gold`, `generated`, `first_error`, `gold_rank`, `gold_prob`, `correct`; numbers equal). Of the 1,200
+  published items, 350 in the ten generation tasks are right on F and wrong on S. S's first wrong byte is C49's byte (the first gold byte
+  that is not a space) on 127 of them, 36.3%. Of the other 223, S ranks C49's byte first on 222 (`gold_rank` 1 there), so the row every
+  per-item instrument read was a row where S is already right; on 1, `published:spell_inverse:001478` (gold ` less`, S wrote `less `),
+  S errs before it, at offset 0.
+
+  | task | items | first error at C49's byte | share |
+  |---|---|---|---|
+  | spell | 34 | 0 | 0.0% |
+  | spell_inverse | 20 | 0 | 0.0% |
+  | swap_char | 1 | 0 | 0.0% |
+  | ins_word | 62 | 11 | 17.7% |
+  | ins_char | 11 | 2 | 18.2% |
+  | del_word | 63 | 18 | 28.6% |
+  | sub_char | 13 | 5 | 38.5% |
+  | del_char | 14 | 8 | 57.1% |
+  | sub_word | 80 | 48 | 60.0% |
+  | swap_word | 52 | 35 | 67.3% |
+  | all | 350 | 127 | 36.3% |
+
+  S's first-error offset, quantiles 10, 25, 50, 75, 90: 1, 1, 4, 10, 19.1 bytes. S's gold probability at its first error: median 0.164
+  (10th and 90th percentiles 0.037 and 0.357). F wrote gold[:j*] on 350 of 350, so F has a stored step at every j*. Example:
+  `published:ins_word:007150`, gold ` Once upon a time, everywhere availability was dark.`, S wrote ` Once upon a time, everywhere was dark
+  availability.`, first error 30. The stage A review (W1) had said "S's first error comes later still"; C49 fixed the leading space only.
+- **The rule, C51** (SPEC §3.8, §1.1; the coordinator's decision of 2026-11-09, before any round-1 data). The deciding offset j* is S's
+  first wrong answer byte under `decode`, fixed by S and the same for every state read on the item; C49's byte when S is right. The
+  deciding row predicts gold byte j* on the prompt plus gold[:j*], teacher-forced, on the parse `generate` builds; every per-item
+  instrument reads it by default and any answer row with `offset=`. Built in plain forwards to a fixed point, which `modeling_bolmo.py`'s
+  pooling and depool make causal (`:680-692`, `:856-861`); the core dry run compares it with C49's code where they coincide, with the fake
+  `generate`'s own boundaries, and with a forced `generate`. On the real model the deciding-row check now compares S's wrong byte and a
+  gold probability far from 1 at j*, so its 1e-4 tolerance has teeth.
+- **Lesson:** a rule for where an instrument reads is checked against where the two models differ, on stored rows, before the instrument
+  runs.
+- **What it opens.** The offset j* per item is itself a map of where in the answer the skill acts, per task, at no GPU cost: S fails at the
+  first byte that is not a space on no spell or spell_inverse item (0 of 34, 0 of 20) and on most word swaps and substitutions (swap_word
+  35 of 52, sub_word 48 of 80). On the tasks where S errs late, S and F part at a later step of the answer, and j* says which step.
+
+**Next.** A review of the diff against `modeling_bolmo.py`, then the rehearsal (`HANDOFF.md` §0).

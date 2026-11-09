@@ -232,7 +232,7 @@ Each check runs in a dry run; "core" and "arms" name `bytegraft_dryrun_core.py` 
 | A13, `intersect` | "the intersection of identical lists is the list" (arms), `b217c9cd3` | the list |
 | A16, layer line | "a Spearman across the layers from the layer map"; Spearman unit checks (arms), `b217c9cd3` | 1, −1, and 1 with ties |
 | O1, O2 | `compose_layers` by hash; "the layer map holds opening O2's entries and the last-4 entry beside them" (arms), `b217c9cd3` | hash equality |
-| reader runs R-A and R-B and the two control runs (`bytegraft_reader`, API, no GPU) | `bytegraft_dryrun_reader.py`, 108 checks, fake SDK client, branch `research/bytegraft-reader` | on a fake editor's data folder with 4 chosen and 4 uniform neurons and fake stage A and stage B job `out/` folders: every input of each reading in the requests, labelled with where it came from, and a folder without any one of R-A's 11 rows or R-B's 6 raises; samples only for R1.S, R1.F, R1.empty, the swaps, the keep entries at S50 = 100,000 (at 1,000,000, the largest read, when `s50.S50` is `null`) and the slices, 16 `dev` rows, `boundaries` left out, the one `check`-set row dropped and counted (failing input: left in, the search for check words refuses it); a check word planted in an S.json context or in the job's LESSONS.md raises before any count or send; shuffled is a permutation with its fixed points recorded (failing input: a label given twice); mixed holds exactly 2 of 3 foreign contexts per neuron, sign and model (failing input: one put back reads 1); prompts identical outside the contexts (failing input: one byte changed); the validator accepts the canned DIAGNOSIS.md and rejects one without Openings, one with a check word, one with Openings empty, one out of order; manifest hashes equal the files of both sources (failing input: one byte appended to each); every request counted through count_tokens (10 for 8 neurons); an oversized `rows` array is dropped and named, an oversized record without one is refused with nothing sent |
+| reader runs R-A and R-B and the two control runs (`bytegraft_reader`, API, no GPU) | `bytegraft_dryrun_reader.py`, 133 checks (108 at the branch's head, 133 after the decisions of `6886a06cf`), fake SDK client, branch `research/bytegraft-reader` | on a fake editor's data folder with 4 chosen and 4 uniform neurons and fake stage A and stage B job `out/` folders: every input of each reading in the requests, labelled with where it came from, and a folder without any one of R-A's 11 rows or R-B's 6 raises; samples only for R1.S, R1.F, R1.empty, the swaps, the keep entries at S50 = 100,000 (at 1,000,000, the largest read, when `s50.S50` is `null`) and the slices, 16 `dev` rows, `boundaries` left out, the one `check`-set row dropped and counted (failing input: left in, the search for check words refuses it); a check word planted in an S.json context or in the job's LESSONS.md raises before any count or send; shuffled is a permutation with its fixed points recorded (failing input: a label given twice); mixed holds exactly 2 of 3 foreign contexts per neuron, sign and model (failing input: one put back reads 1); prompts identical outside the contexts (failing input: one byte changed); the validator accepts the canned DIAGNOSIS.md and rejects one without Openings, one with a check word, one with Openings empty, one out of order; manifest hashes equal the files of both sources (failing input: one byte appended to each); every request counted through count_tokens (10 for 8 neurons); an oversized `rows` array is dropped and named, an oversized record without one is refused with nothing sent |
 
 Still without a check on a fake, by construction: `_decide` against Bolmo's cached `generate` (the deciding-row check reads it on the
 real model), the row rule of `patch`, `step` and A3 on pooled rows (review U4; A3's GPU check reads it), and `attribution`'s gradient
@@ -302,3 +302,31 @@ copy-effect map runs on a recorded check"; on the whole stage A record, A18 read
 lists kept whole, the copy-effect set holds no Yes/No item, the random sets record their draws, A3 records 6 items per task with the row
 positions, A5 leaves the BOS row out; on the editor's data folder, "§5.4 in the data folder" for `stage_a.json`, `stage_a_ulp.json` and
 `slice_keep.json`, with "a round record with check values and no η for its round stops the build" as the failing input.
+
+## 11. Addendum, 2026-11-09: the deciding row moves to S's first wrong byte (C51)
+
+The change (SPEC §3.8, §1.1 C51; the coordinator's decision of 2026-11-09, before any round-1 data). The deciding offset j* of an item is
+S's first wrong answer byte under `decode`, or C49's byte when S is right; the deciding row predicts gold byte j* on the prompt plus
+gold[:j*], on the parse `generate` builds. The measurement that moved it, recomputed from look2's stored rows on 2026-11-09: of the 350
+published items in the ten generation tasks that F gets right and S wrong, S's first error is at C49's byte on 127 (36.3%); C49's row
+read a byte S already ranks first on 222 of the other 223 (`JOURNAL.md` 2026-11-09).
+
+Code (`infra/pg/bytegraft_lib.py`): `_s_first_error(item)` is the one source of j* (S's `decode` row, kept by item id, text and S's state
+root; `known_s_rows` takes rows the round job already read); `_deciding(item, offset)` returns j*, the gold byte and the rule;
+`_decide(m, item, j)` builds the forced-prefix parse in plain forwards to a fixed point (at most j + 2 forwards; one that does not settle
+raises); `acts`, `patch`, `ablate_effect`, `attribution`, `step` and `realized_change` take `offset=` and carry `deciding_rule`.
+`realized_change` reports `deciding_offsets` in place of `deciding_offset_1`. Round 1 (`bytegraft_round1.py`): S and F on the 1,200 now
+run before the deciding-row check, so this job's S rows give the offsets there; the check compares at j*, records `deciding_offsets`,
+`deciding_rules` and `s_first_error_differs`, and keeps the Y36 counts on the items whose input holds the gold's space.
+
+Known answers added (core dry run, 663 checks; arms dry run, see `HANDOFF.md` §9):
+
+| check | known answer | registered failing input |
+|---|---|---|
+| C51 against C49 | where j* is C49's byte (gold "Q", S wrong at 0; and the late-skill fake's " QQ", j* = 1), the input, parse and logits equal C49's code, kept in the core dry run as the reference | j off by one |
+| the row where S errs later | `LateSkillABolmo` ("AQQ": S writes A right and errs at byte 1): at j* S picks its own wrong byte, F picks Q, `step` parts at the skill layer, `ablate_effect` of the skill neurons lowers F's gold logit by more than 1 | C49's byte (offset 0): both models write A, no part, no change |
+| the forced-prefix parse | equals the fake `generate`'s own boundaries over the prefix (S at j* = 1, F at 2) on prompts where the predictor's bit at C-1 differs from the forced class and where it does not, and equals a forced `generate` (cached steps keeping gold byte i's two classes), S at 2 where S's own argmax is not gold | a row that prefers the other bit every forward never settles and raises |
+| `offset=` | at j* equals the default; offset 0 reads another row | offsets 3 and -1 on a 3-byte answer raise |
+| S's first error | from S's own decode, decoded once per item and kept; `known_s_rows` gives it with no decode; the key holds S's state root, and an S of another state root decodes again (and, right, reads C49's byte) | S's cached state changed in place stops the lookup; a row that gives a known item another first error raises |
+| the deciding-row check at j* (arms) | offsets equal S's own decode's first errors; no mismatch on rows made from the fake's forward | a stored probability 1e-3 off at j* stops the job; a stored generated byte other than `_decide`'s argmax at j* stops the job |
+| Y36 at C51 (arms) | the counts equal a count made in the test from the fake's predictor, on the spaced items with j* at least 1 | the inverted bit; the bit at C-2 equals the bit at C-1 on all 6 items read on this fake, so a C-2 record has no room to differ there |
