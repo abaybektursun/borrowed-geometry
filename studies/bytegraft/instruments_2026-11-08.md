@@ -443,3 +443,13 @@ coordinator's decisions came the same day; the code is in the commit after `d023
 | U1, O17 never reads the whole body swap in its own job | fixed | O17's record gains a third `decode` read on the same 1,200 published items, S with F's whole body (all 176 body tensors on Bolmo), and `Y42.this_job` shows each half's gain as a fraction of this job's whole-body gain, the two halves' summed gain beside it, this job's S and whole-body C, and the whole-body C less look2's 42.3. Y42's registered lines (30.0 and 33.1, from look2's 23.83 and 42.3) still decide. Check: arms, the whole-body read equals the two sets applied together by hash; on the fake, whose body skill sits in MLP tensors, it reads as the MLP-only swap, fractions 0 and 1 |
 | N1, `rows="all_but_first"` with a single body row zeroes nothing | fixed | an empty row slice raises `ValueError`. Check: core, with `_row` returning row 0 the call raises |
 | N2, the kernels behind the prompt-only identity not verified | noted | nothing to do; a false stop would show as a tiny `max_abs`, which the record keeps |
+
+## 17. Addendum, 2026-11-09: the sixth review, of C63 and the outcome rule of Y39 and Y41 (`review_2026-11-09_c63.md`), with the status of each finding
+
+The review read c9a366a58..f0f65e052 against `modeling_bolmo.py` (md5 d09585a7): 0 C, 1 U, 1 N. The coordinator's decisions came the same
+day; the code is in the commit after `f0f65e052`.
+
+| finding | status | what changed, and its check |
+|---|---|---|
+| U1, the svd fit arm drops the predictor's components and does not spend that budget elsewhere | fixed | for every arm fitted by gradient, the selector's candidates leave out the tensors a gradient cannot reach (`bytegraft_fit.unreached`, the "predictor" part; `Rankings.keep(..., fit=True)`, `arm_lowrank`), so the arm spends its whole size on entries it can train; the closed-form keep arms keep every tensor. `arms.selected` asserts that such a fit drops nothing and records `left_out_of_candidates`; a hand-written support naming a predictor entry still follows the drop rule. Check: arms, at 64 numbers the old svd candidates took a predictor component and its reset ended at 48; the fit arm now holds exactly 64 trainable numbers; a selector-built start holding a predictor component stops the fit |
+| N1, entries inside reached tensors with exactly zero gradient (`byte_embedding` rows 260 to 519, absent subword ids) | noted | in SPEC C63's line; nothing to build |

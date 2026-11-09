@@ -206,6 +206,15 @@ def no_gradient(reached, names) -> list:
     return sorted(set(names) - set(reached))
 
 
+UNREACHED_PARTS = ("predictor",)   # SPEC C63: the parts of `M.PARTS` whose tensors the fits' loss never reaches (the boundary predictor)
+
+
+def unreached(names) -> list:
+    """The names among `names` in UNREACHED_PARTS: what a gradient-fitted arm's candidates leave out before any fit (sixth review, U1), so
+    the arm spends its whole size on entries it can train. `no_gradient` checks the same set after the fit."""
+    return sorted(n for n in names if M.part_of(n) in UNREACHED_PARTS)
+
+
 def untrained(names: list, support: dict, reached, values: dict, s_params: dict) -> tuple:
     """For the support entries of tensors the loss never reached: (the support without the entries that hold S's value, the record).
     An entry that cannot train keeps its start value; where that is S's value (every reset, and any fit from S) the patch drops it and

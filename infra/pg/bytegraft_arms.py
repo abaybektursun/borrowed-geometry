@@ -199,16 +199,23 @@ class Rankings:
             self.rows[selector] = lib.rank_delta(selector, max(self.top_k, k), items=self.items, seed=self.seed)
         return self.rows[selector][:k]
 
+    def left_out(self, selector: str) -> list:
+        """The tensors a gradient-fitted arm's candidates leave out for this selector: the svd table's rows in unreached parts; the neuron
+        selectors rank body MLP neurons only, so none."""
+        return B.unreached([row["tensor"] for row in self.table]) if selector == "svd" and self.table is not None else []
+
     def support(self, selector: str, cap: int):
         rows = self.neurons(selector, cap)
         return None if rows is None else neuron_support(rows, self.shapes)
 
-    def keep(self, selector: str, cap: int):
-        """mask ⊙ Δ at `cap`, or None. Every selector but "svd" writes whole neurons from F."""
+    def keep(self, selector: str, cap: int, fit: bool = False):
+        """mask ⊙ Δ at `cap`, or None. Every selector but "svd" writes whole neurons from F. With `fit` (the start of an arm fitted by
+        gradient, SPEC C63) the candidates leave out the tensors a gradient cannot reach (`left_out`); the closed-form keep takes every
+        tensor."""
         if selector == "svd":
             if self.table is None:
                 self.table = svd_table(self.s, self.f, self.device)
-            return keep_svd(self.table, cap)
+            return keep_svd(trainable_rows(self.table) if fit else self.table, cap)
         support = self.support(selector, cap)
         return None if support is None else labelled(M.patch_from_support(support, self.f), "closed-form")
 
@@ -223,6 +230,22 @@ def svd_table(s: dict, p: dict, device: str) -> list:
         u, sigma, vh = torch.linalg.svd(d.to(device), full_matrices=False)
         out.append({"tensor": name, "U": u.float().cpu(), "S": sigma.float().cpu(), "V": vh.T.float().cpu()})
     return out
+
+
+def trainable_rows(table: list) -> list:
+    """The svd table without the tensors a gradient cannot reach (SPEC C63)."""
+    gone = set(B.unreached([row["tensor"] for row in table]))
+    return [row for row in table if row["tensor"] not in gone]
+
+
+def selected(fit_fn, begin, left_out: list, cfg) -> tuple:
+    """A gradient-fitted arm built from a selector (SPEC C63, sixth review U1): its candidates left out `left_out`, so the fit must meet no
+    tensor a gradient cannot reach, and nothing is dropped; the record says which tensors were left out. A hand-written support goes to
+    the fit directly and follows the drop rule."""
+    patch, record = fit_fn(begin, cfg)
+    assert not record["no_gradient_tensors"], f"a selector-built start held tensors no gradient reaches: {record['no_gradient_tensors']}"
+    record["left_out_of_candidates"] = left_out
+    return patch, record
 
 
 def keep_svd(table: list, cap: int):
@@ -598,8 +621,9 @@ def arm_resolve(p0: M.Patch, s: dict, shapes: dict, cfg: dict, n_rows: int = 64,
 def arm_lowrank(p0: M.Patch, s: dict, cfg: dict, device: str):
     """Factor fit at equal size: the top components of p0's realized change, then `factor_fit`. None if no component fits under N."""
     target = M.apply(s, p0)
-    begin = keep_svd(svd_table(s, target, device), p0.size())
-    return None if begin is None else factor_fit(begin, cfg)
+    table = svd_table(s, target, device)
+    begin = keep_svd(trainable_rows(table), p0.size())         # SPEC C63: only components a gradient can train
+    return None if begin is None else selected(factor_fit, begin, B.unreached([row["tensor"] for row in table]), cfg)
 
 
 def arm_noise(p0: M.Patch, cfg: dict) -> tuple:

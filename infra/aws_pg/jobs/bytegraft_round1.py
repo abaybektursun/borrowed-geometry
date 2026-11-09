@@ -2175,21 +2175,21 @@ def fit_rows(job, rung: int, rank: A.Rankings, cfg: dict) -> dict:
             out[selector] = job.existing(entry)
             continue
         if selector == "svd":
-            begin = rank.keep("svd", rung)
+            begin = rank.keep("svd", rung, fit=True)        # SPEC C63: candidates a gradient can train only
             if begin is None:
                 continue
-            patch, record = A.reset_lowrank(begin, cfg)
+            patch, record = A.selected(A.reset_lowrank, begin, rank.left_out("svd"), cfg)
         else:
             support = rank.support(selector, rung)
             if support is None:
                 continue
-            patch, record = A.reset_fit(support, cfg)
+            patch, record = A.selected(A.reset_fit, support, rank.left_out(selector), cfg)
         out[selector] = job.bank(Cand(entry, [FIT_CHAIN[selector], "reset", "fit"], ["gradient"], f"gradient:{selector}", patch=patch, cap=rung, record=record))
     support = rank.support("gnorm", rung)
     if job.existing(f"R1.nodelta.{rung}"):
         out["gnorm"] = job.existing(f"R1.nodelta.{rung}")
     elif support is not None:
-        patch, record = A.reset_fit(support, cfg)
+        patch, record = A.selected(A.reset_fit, support, rank.left_out("gnorm"), cfg)
         out["gnorm"] = job.bank(Cand(f"R1.nodelta.{rung}", ["rank:gnorm", "fit"], ["gradient"], "gradient:gnorm", patch=patch, cap=rung, record=record))
     return out
 

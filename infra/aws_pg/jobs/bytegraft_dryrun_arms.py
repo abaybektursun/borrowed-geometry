@@ -1739,6 +1739,18 @@ def test_fits(job):
     check("C63: a factor fit from a written op on the predictor keeps it untrained, its factors as written, and N counts it",
           record["no_gradient_tensors"][pred]["kept_untrained"] and kept_c.size() == pred_op.size()
           and all((kept_c.arrays[op["U"]] == pred_op.arrays["pu"]).all() and (kept_c.arrays[op["V"]] == pred_op.arrays["pv"]).all() for op in kept_c.ops if op["tensor"] == pred))
+    f_big = {**f, pred: s[pred] + 3.0 * torch.eye(H_SIZE)}             # a donor whose predictor change the svd candidates rank among the top
+    big = A.Rankings(s, f_big, 1000, "cpu", seed=1)
+    old_start, new_start = big.keep("svd", 64), big.keep("svd", 64, fit=True)
+    old_fit, _ = A.reset_lowrank(old_start, cfg)
+    new_fit, record = A.selected(A.reset_lowrank, new_start, big.left_out("svd"), cfg)
+    check("C63 (sixth review U1): at 64 numbers the svd candidates take a predictor component, and its reset ends at 48; a fit arm's candidates leave "
+          "the predictor out, so the reset holds exactly 64 trainable numbers, drops nothing, and its record names the tensors left out",
+          pred in {op["tensor"] for op in old_start.ops} and old_fit.size() == 48 and new_start.size() == new_fit.size() == 64
+          and not {op["tensor"] for op in new_fit.ops} & set(B.unreached(s)) and record["no_gradient_tensors"] == {}
+          and record["left_out_of_candidates"] == [pred.replace("q_proj", "k_proj"), pred], (old_fit.size(), new_fit.size(), record.get("left_out_of_candidates")))
+    raises("C63: a selector-built start that still holds a predictor component stops the fit", AssertionError,
+           lambda: A.selected(A.reset_lowrank, old_start, [], cfg))
     copy_model = copy.deepcopy(lib.model("S"))
     before_pred = M.state_of(copy_model)[pred].clone()
     dense = A.dense_fit(copy_model, lib._fit_rows("d_c", B.cute_style_row), {**cfg, "max_tokens": 1})
