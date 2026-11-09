@@ -481,6 +481,38 @@ def table_core():
     return make_skill_core(TableBolmo)
 
 
+class SwapBolmo(TableBolmo):
+    """Opening O13's known answer (SPEC C55): S and F differ only in the form they prefer for 'b' after 'a', S its plain class and F its
+    boundary form, so F's parse of "ab" sets the bit at answer offset 1 and S's does not; the row reading 'b' writes 'c' when that bit is
+    set and 'x' when it is not. On gold "abc" S writes "abx" and F "abc", so under F's mask S's pick at j* = 2 becomes the gold byte."""
+
+    def __init__(self, skill: bool):
+        super().__init__(skill)
+        self.skill = skill
+
+    def rows(self, ids: torch.Tensor, bits: list) -> torch.Tensor:
+        out = torch.full((1, ids.shape[1], Z.VOCAB), -20.0)
+        for t, b in enumerate(ids[0].tolist()):
+            ch = chr(b - Z.OFFSET) if b >= Z.OFFSET else ""
+            c, plain, boundary = {":": ("a", 20.0, 19.0), "a": ("b", 19.0, 20.0) if self.skill else ("b", 20.0, 19.0),
+                                  "b": ("c", 20.0, 19.0) if bits[t] else ("x", 20.0, 19.0)}.get(ch, ("x", 20.0, 19.0))
+            out[0, t, ord(c) + Z.OFFSET], out[0, t, ord(c) + Z.OFFSET + Z.BOUNDARY] = plain, boundary
+        return out
+
+    def forward(self, input_ids, boundary_mask=None, use_cache=None):
+        return SimpleNamespace(logits=self.rows(input_ids, boundary_mask[0].tolist()))
+
+    def step_logits(self, prompt: list, folded: list, step: int):
+        x = torch.tensor([prompt])
+        pre = self.model.prefill_boundary_prediction_forward(x, expanded_input_ids=x)[0, :len(prompt) - 1].tolist()
+        bits = [k >= Z.BOUNDARY for k in self.classes[len(prompt) - 1:]]
+        return self.rows(torch.tensor([prompt[:-2] + folded]), pre + bits)[:, -1]
+
+
+def swap_core():
+    return make_skill_core(SwapBolmo)
+
+
 class FakeTokenTok:
     """A byte-level vocabulary in the GPT-2 table, one multi-byte token, specials and an added token. Ids from 304 are unused rows."""
     bos_token_id, eos_token_id, pad_token_id = 301, 301, 302
@@ -2509,6 +2541,32 @@ def stand_in_job(root: pathlib.Path, rows: dict, twin: pathlib.Path) -> SimpleNa
     return job
 
 
+def test_parse_swap(tmp: pathlib.Path):
+    """Opening O13's known answers (SPEC C55, Y38): on the table fake, whose S and F are one model, the two masks are equal and each
+    swapped read is the model's own forward (the identity); on `SwapBolmo`, S's pick at j* becomes the gold byte under F's mask and F's
+    does not stay gold under S's, the masks differing at answer offset 1 alone. Registered failing input: handing S its own mask in place
+    of F's reports no change."""
+    it = item("Spellit:", "abc", "spell", "s", 0)
+    same = boot_lib(tmp / "swap_same", "table_core", [it])._parse_swap(it)
+    check("[swap] O13 identity: one model as S and F, equal masks, every swapped value the model's own, the largest logit difference 0",
+          not same["masks_differ"] and same["identity_max_abs"] == 0.0 and same["S_under_F"] == same["S_own"] and same["F_under_S"] == same["F_own"], same)
+    lib = boot_lib(tmp / "swap", "swap_core", [it])
+    rec = lib._parse_swap(it)
+    check("[swap] O13: S writes abx and F abc; the masks differ at answer offset 1 alone; S's pick at j* = 2 becomes the gold byte c under F's mask "
+          "and F's does not stay gold under S's; the margin against S's wrong byte changes sign each way",
+          rec["deciding_offset"] == 2 and rec["masks_differ"] and rec["differ_at"] == {"prompt": [], "C-1": False, "answer": [1]}
+          and not rec["S_own"]["pick_is_gold"] and rec["S_under_F"]["pick_is_gold"] and rec["F_own"]["pick_is_gold"] and not rec["F_under_S"]["pick_is_gold"]
+          and rec["S_own"]["margin"] < 0 < rec["S_under_F"]["margin"] and rec["F_own"]["margin"] > 0 > rec["F_under_S"]["margin"] and rec["identity_max_abs"] is None, rec)
+    real = lib._decide
+    lib._decide = lambda m, item_, j=None: real(lib.model("S"), item_, j)
+    try:
+        own = lib._parse_swap(it)
+    finally:
+        lib._decide = real
+    check("[swap] registered failing input: S's own mask handed over as F's reports no change, S's pick stays wrong", not own["masks_differ"]
+          and not own["S_under_F"]["pick_is_gold"], own)
+
+
 def test_deciding_row_late(tmp: pathlib.Path):
     """Review of 2026-11-09, C1, on `LateSkillABolmo`, whose forward and `generate` agree and where S writes A right with a large margin
     and errs at byte 1: the deciding-row check against the job's own `decode` rows reads equal with no invariant violation; j* one byte
@@ -2618,7 +2676,7 @@ def main():
              test_decode_stops, test_stop_controls, test_utf8, test_strict, test_cache, test_token_decode, test_decode_tf, test_decode_tf_known, test_forward_reads, test_totals, test_bootstrap, test_padding,
              test_grad_pass, test_losses, test_fit, test_carry, test_rank, test_env_reads]
     with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read,
-                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_late_skill, test_margin_sign, test_forced_reads, test_deciding_row_late, test_pooled_late_row]
+                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_deciding_row_late, test_pooled_late_row]
     for fn in plain:
         before = COUNT["checks"]
         fn()

@@ -1537,6 +1537,37 @@ def _forced_divergence(item: dict, rounds: int = FORCED_ROUNDS) -> dict:
             "tf_margin": margin, "sdt": sdt}
 
 
+def _parse_swap(item: dict) -> dict:
+    """Opening O13 on one item, at C51's deciding offset j*: S's and F's forced-prefix parses of the prompt plus gold[:j*] (`_decide`),
+    and each model's plain forward under the other's mask, read at the deciding row: the pick (the argmax over 520 classes, folded),
+    whether it is the gold byte, the gold byte's folded probability and B4's three margins (`margin` against S's wrong byte). Beside
+    them each model's own values. `differ_at` names the mask positions where the two parses differ: the prompt's predictor bits (before
+    C-1), C-1, and answer offsets inside gold[:j*]. With equal masks the swapped reads are the same forward as the model's own, so
+    `identity_max_abs`, the largest difference of the two logit rows, must be 0."""
+    d = _deciding(item)
+    j = d["deciding_offset"]
+    s, f = model("S"), model("F")
+    x, mask_s, logits_s = _decide(s, item, j)
+    x_f, mask_f, logits_f = _decide(f, item, j)
+    if not torch.equal(x, x_f):
+        raise ValueError(f"{item['id']}: S's and F's inputs differ, so their parses cannot be swapped")
+    C, P = x.shape[1], x.shape[1] - j
+    s_under_f, f_under_s = _forward(s, x, mask_f, P)[C - 1], _forward(f, x, mask_s, P)[C - 1]
+    differ = (mask_s[0] != mask_f[0]).nonzero().squeeze(1).tolist()
+
+    def read(row: torch.Tensor) -> dict:
+        pick = _first_byte(row)
+        return {"pick": pick["id"], "pick_byte": pick["byte"], "pick_is_gold": pick["id"] == d["class"], "gold_prob": float(_fold(row)[d["class"]].exp()),
+                **{k: v for k, v in _margins(row, d).items() if k != "margin_note"}}
+    out = {"id": item["id"], "task": item["task"], **_deciding_fields(d), "masks_differ": bool(differ),
+           "differ_at": {"prompt": [t for t in differ if t < P - 1], "C-1": P - 1 in differ, "answer": [t - P for t in differ if t >= P]},
+           "S_own": read(logits_s[C - 1]), "S_under_F": read(s_under_f), "F_own": read(logits_f[C - 1]), "F_under_S": read(f_under_s),
+           "identity_max_abs": None}
+    if not differ:
+        out["identity_max_abs"] = max(float((s_under_f - logits_s[C - 1]).abs().max()), float((f_under_s - logits_f[C - 1]).abs().max()))
+    return out
+
+
 EXPECTED_PROCESSORS = ["ForceGold", "StepLog"]
 
 

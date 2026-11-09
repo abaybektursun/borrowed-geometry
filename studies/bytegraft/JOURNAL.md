@@ -418,3 +418,30 @@ files, so their dollars are not written here. The dpkg lock is now taken from th
   against 1 of 47, on these 96 items only), so stopping may be part of what F learned, and a patch can be scored on it.
 - **Lessons:** a fake on one device cannot show a fault between two devices; the real-model test runner is the check for that class.
   A launch is made from a pinned copy of a commit, not from the tree someone edits.
+
+## 2026-11-09, the deciding-row check's first reading on the real models; opening O13 (C55)
+
+Exploratory: the rehearsal's miniature folder, the throwaway seed, the 1,200 published items look2 read. Source:
+`results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a.json` at 11:12:24Z, key `v26.deciding_row_check`, written by `r1a_2` at
+commit `dd22e5473`.
+
+- **Outcome "equal within float rounding"** (`outcome.outcome`) over 2,357 compared items (`outcome.items`; S 1,200 of 1,200, F 1,157,
+  since F wrote another byte before j* on 43, `F.no_stored_position`; S's count is 0, as C54 requires).
+- |Δ log p| quantiles 50, 90, 99 and max (`outcome.dlogp_quantiles_50_90_99_max`): 5.53e-5, 5.08e-4, 2.67e-3, 1.21e-2, under C53's
+  lines of 0.005 (median) and 0.05 (99th percentile). Byte and bit disagreements: 0 above the 0.1-logit margin line and 0 below it.
+  Invariant violations: 0 (`invariant.violations`).
+- Forwards per `_decide` (`outcome.passes`): 1 on 1,756, 2 on 510, 3 on 79, 4 on 10, 5 on 2.
+- S's deciding rule (`S.deciding_rules`): S's first wrong byte on 914 items, C49's byte (S right) on 286.
+- **Y36 landed:** the predictor's bit at C-1 with the space ahead equals the forced class on 999 of 999 spaced items for S and 956 of 956
+  for F (`predictor_bit_at_C1`), 100% against the predicted 90% or more. The fake's 11 of 16 was the fake's own.
+- The bases reproduce look2 to the digit: C(S) 23.833, C(F) 54.333 (`v26.bases`), and the look2 comparison finds 0 items whose first
+  error or byte at j* differs, for either model (`v26.look2_comparison`).
+- C51 and C53 hold on Bolmo. The old 1e-4 line would have stopped the job on rounding, as the review of the C51 code said: the 99th
+  percentile of |Δ log p| alone is 2.67e-3.
+- **Counted, not asked for:** `parse_differs_S_F` is 332, on the 1,157 items both models were read on: on over a quarter of them S and F
+  settle on different boundary bits somewhere in the deciding parse (the digest covers the whole mask). Opening O13
+  (`openings_2026-11-09.md`) and SPEC C55 make it a read: the parse swap after O10, S under F's parse and F under S's on the F-right
+  S-wrong items, with Y38 written before data. Known answers on the core fakes: equal masks read the identity; `SwapBolmo`'s S writes
+  the gold byte only under F's mask; S's own mask handed over as F's reports no change. The GPU smoke test runs it as a test.
+- **Lesson:** the check that passed also counted something nobody asked it to count; the count became the next read.
+- Dry runs: core 705, harness 30, arms 1,868 (the GPU smoke test on the fake: 99 tests), reader 140.

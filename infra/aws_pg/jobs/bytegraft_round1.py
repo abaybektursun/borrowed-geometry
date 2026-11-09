@@ -912,6 +912,13 @@ def forced_counts(rows: list) -> dict:
 
 
 FORCED_ITEMS = "stage_a/forced/items.json"     # O10's per-item records under rounds/R1/: no pattern of MOUNT_FILES, no reader input (U3)
+PARSE_SWAP_ITEMS = "stage_a/parse_swap/items.json"   # O13's per-item records, likewise
+# Y38 (SPEC §15, v2.7 addendum), written on 2026-11-09 before any data on this read; kept in the record beside the counts.
+Y38 = ("among the F-right S-wrong items whose deciding parses differ, S's pick at j* becomes the gold byte under F's parse on fewer than "
+       "10%, and F's pick stays the gold byte under S's parse on at least 85%: the parse difference follows from the skill and does not "
+       "carry it. Refuted if the first share is 25% or more or the second is under 60%: then the boundary decisions inside the answer "
+       "carry part of the skill, and the head's boundary classes and the boundary predictor become first candidates for a patch (the "
+       "`interface` angle of §9.7).")
 
 
 def forced_first_divergence(job, pub: list) -> dict:
@@ -969,6 +976,49 @@ def forced_first_divergence(job, pub: list) -> dict:
     job.write_json("stage_a_forced.json", summary)
     job.push()
     return summary
+
+
+def swap_counts(rows: list) -> dict:
+    """O13's counts over some items: masks that differ and where, and among those whose masks differ the picks that become or stay gold
+    and the mean margin change each way."""
+    differ = [r for r in rows if r["masks_differ"]]
+    mean = lambda vals: float(np.mean(vals)) if vals else None     # noqa: E731
+    return {"items": len(rows), "masks_differ": len(differ), "differ_at_prompt": sum(bool(r["differ_at"]["prompt"]) for r in differ),
+            "differ_at_C1": sum(r["differ_at"]["C-1"] for r in differ), "differ_in_answer": sum(bool(r["differ_at"]["answer"]) for r in differ),
+            "S_becomes_gold_under_F": sum(r["S_under_F"]["pick_is_gold"] for r in differ),
+            "F_stays_gold_under_S": sum(r["F_under_S"]["pick_is_gold"] for r in differ),
+            "S_margin_change_mean": mean([r["S_under_F"]["margin"] - r["S_own"]["margin"] for r in differ if r["S_own"]["margin"] is not None]),
+            "F_margin_change_mean": mean([r["F_under_S"]["margin"] - r["F_own"]["margin"] for r in differ if r["F_own"]["margin"] is not None])}
+
+
+def parse_swap(job, pub: list) -> dict:
+    """Opening O13 (SPEC C55, Y38), after O10: on the published items of the ten generation tasks that F gets right and S gets wrong
+    (this job's S and F rows), `lib._parse_swap` per item: S under F's forced-prefix parse and F under S's, read at the deciding row,
+    beside each model's own values. The deciding-row check counted 332 items whose two parses differ on the rehearsal's 1,157 items read
+    by both (`parse_differs_S_F`); this read says whether the parse carries the skill. Per-item records under rounds/R1/stage_a/parse_swap/
+    (one step per task); the record holds the counts per task and over all, the shares Y38 reads, and its outcome. Items whose masks
+    are equal must read the same as the model's own forward (the identity): a nonzero difference stops the job, with the ids."""
+    s_rows = {r["id"]: r for r in rows_at(job, "bases", "S")}
+    f_rows = {r["id"]: r for r in rows_at(job, "bases", "F")}
+    items = [x for x in pub if x["task"] not in Z.YES_NO and f_rows[x["id"]]["correct"] and not s_rows[x["id"]]["correct"]]
+    part, rows, t0 = Part(job, "parse_swap", job.round_file(PARSE_SWAP_ITEMS)), [], time.time()
+    for task in sorted({x["task"] for x in items}):
+        rows += part.step(task, lambda: [lib._parse_swap(x) for x in items if x["task"] == task])
+    job.count("parse_swap", 2 * len(rows), t0)
+    counts = swap_counts(rows)
+    n = counts["masks_differ"]
+    first = counts["S_becomes_gold_under_F"] / n if n else None
+    second = counts["F_stays_gold_under_S"] / n if n else None
+    outcome = None if first is None else ("holds" if first < 0.10 and second >= 0.85 else "refuted" if first >= 0.25 or second < 0.60
+                                          else "neither: between its lines")
+    broken = [r["id"] for r in rows if not r["masks_differ"] and r["identity_max_abs"] != 0]
+    out = {"prediction": Y38, "items": len(rows), "all": counts, "per_task": {t: swap_counts([r for r in rows if r["task"] == t]) for t in sorted({r["task"] for r in rows})},
+           "Y38_share_S_becomes_gold": first, "Y38_share_F_stays_gold": second, "Y38_outcome": outcome,
+           "identity": {"items_equal_masks": len(rows) - n, "nonzero": len(broken), "ids": broken[:20]}, "records": PARSE_SWAP_ITEMS}
+    if broken:
+        raise ValueError(f"O13: {len(broken)} item(s) with equal masks read differently under the other model's mask, first {broken[:3]}: the swap "
+                         "is not the same forward; stage A stops")
+    return out
 
 
 def first_error_table(job, pub: list) -> dict:
@@ -1744,6 +1794,7 @@ def v26_reads(job) -> dict:
     keep("look2_comparison", look2_comparison(job, pub))
     keep("ieee_diagnostic", rounding_diagnostic(job, pub))
     keep("O10_forced_first_divergence", forced_first_divergence(job, pub))
+    keep("O13_parse_swap", parse_swap(job, pub))
     keep("first_errors", first_error_table(job, pub))
     keep("delta_unchanged", delta_unchanged(job.s, job.f))
     keep("A17_dare", dare_read(job, pub, keys))

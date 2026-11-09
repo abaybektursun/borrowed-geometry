@@ -510,7 +510,7 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
     v = a["v26"]
     want = {"empty_patch_floor", "deciding_row_check", "bases", "keystones_before_random_sets", "A1_ulp", "A17_dare", "copy_effect_set", "A18_attribution", "A2_copy_effect",
             "A3_position_graft", "A4_scaling_fit", "A5_direction", "A6_gate_rows", "A13_keystone", "O1_O2", "A16_layer_line", "A13_keystone_counts",
-            "O10_forced_first_divergence", "first_errors", "delta_unchanged", "look2_comparison", "ieee_diagnostic"}
+            "O10_forced_first_divergence", "first_errors", "delta_unchanged", "look2_comparison", "ieee_diagnostic", "O13_parse_swap"}
     check("v2.6: every opening read is in stage_a.json", want <= set(v), sorted(want - set(v)))
     n_pub = v["published_items"]
     drc = v["deciding_row_check"]
@@ -550,6 +550,15 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
           o10["sdt_first_not_j_star"])
     check("the processor list generate builds in a forced decode is [ForceGold, StepLog], recorded in the O10 record",
           o10["generate_processors"] == [["ForceGold", "StepLog"]], o10["generate_processors"])
+    o13 = v["O13_parse_swap"]
+    held13 = json.loads((board_a / "rounds" / "R1" / o13["records"]).read_text())
+    swapped = [r for t in I.TASKS if t in held13 for r in held13[t]]
+    check("O13 (SPEC C55): the parse swap on every F-right S-wrong item of the ten generation tasks, after O10, the counts adding up, Y38 in the record, the "
+          "identity holding on the items whose masks are equal", o13["prediction"].startswith("among the F-right S-wrong items") and o13["items"] == len(swapped)
+          and o13["all"]["masks_differ"] == sum(r["masks_differ"] for r in swapped) and o13["identity"]["nonzero"] == 0
+          and o13["identity"]["items_equal_masks"] == sum(not r["masks_differ"] for r in swapped)
+          and all(r["identity_max_abs"] == 0.0 for r in swapped if not r["masks_differ"]) and order.index("O13_parse_swap") == order.index("O10_forced_first_divergence") + 1,
+          {k: o13[k] for k in ("items", "all", "Y38_outcome")})
     shown_forced = json.loads((board_a / "rounds" / "R1" / "stage_a_forced.json").read_text())
     check("U3: stage_a_forced.json holds the summary and per-task counts only; the per-item records sit under rounds/R1/stage_a/forced/, which no "
           "pattern of MOUNT_FILES reaches", not any(isinstance(val, list) and val and isinstance(val[0], dict) and "id" in val[0] for val in shown_forced.values())

@@ -439,6 +439,7 @@ def stage_a_tests(run: Runner, job, got: dict) -> None:
     t("stageA.look2_comparison", lambda: R1.look2_comparison(job, pub()), needs=("stageA.bases",), inputs={"twin": job.a.twin})
     t("stageA.ieee_diagnostic", lambda: R1.rounding_diagnostic(job, pub()), needs=("stageA.bases",), inputs="2 items per task, the child under TRITON_F32_DEFAULT=ieee")
     t("stageA.O10_forced_first_divergence", lambda: R1.forced_first_divergence(job, pub()), needs=("stageA.bases",))
+    t("stageA.O13_parse_swap", lambda: R1.parse_swap(job, pub()), needs=("stageA.bases",), inputs="S under F's parse and F under S's, on the F-right S-wrong items")
     t("stageA.first_error_table", lambda: R1.first_error_table(job, pub()), needs=("stageA.O10_forced_first_divergence",))
     t("stageA.delta_unchanged", lambda: R1.delta_unchanged(job.s, job.f), needs=("boot",))
     keys = lambda: got["keys"]       # noqa: E731
