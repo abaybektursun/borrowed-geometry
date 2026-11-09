@@ -361,3 +361,13 @@ byte's classes, and continues from the cache of a run that chose those bytes. Ea
 
 **Next.** The next smoke build (a pin sha that does not exist must raise; Lambada's pin), then the rehearsal on `bank/mini_8`
 (`HANDOFF.md` §0).
+
+## 2026-11-09, the rehearsal's first step stopped on a device fault (rehearsal_2 r1a_1)
+
+`results/bytegraft/smoke/rehearsal_2/r1a_1` (g6e.4xlarge, commit `b55c8f80b`) stopped 12 minutes in, inside stage A's first entry
+(`R1.S`), before the empty patch and the deciding-row check. `realized_change` added the per-layer norms of the residual changes, on
+`cuda:0`, into a float64 accumulator made on the CPU (`bytegraft_lib.py:1457`, since `b217c9cd3`). No dry run could see it, since every
+fake runs on the CPU. The norms now move to the CPU before they are added, which leaves every value the same. A read of every tensor
+constructor in the library, the scorers, the fits, the neuron map, the models module and the round jobs found no other place where a
+CPU tensor meets a GPU tensor; the list is in the commit's report.
+- **Lesson:** a dry run on one device cannot show a fault between two devices.

@@ -1464,7 +1464,7 @@ def realized_change(theta, items: list, base: str = "S", offset: int | None = No
         h_t, row_t, (_, mask_t) = _residuals(_use(theta), item, names, j=j)
         if torch.equal(mask_s.cpu(), mask_t.cpu()):
             d = torch.stack([b - a for a, b in zip(h_s, h_t)]).double()
-            per += d.norm(dim=1)
+            per += d.norm(dim=1).cpu()          # the accumulator is on the CPU, in float64; the residuals sit on the model's device
             by_item[item["id"]] = float(d.norm())
             total += by_item[item["id"]]
             same += 1
