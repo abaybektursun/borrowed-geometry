@@ -34,7 +34,7 @@ BANK_FILES = {"dev": "dev.jsonl", "probe": "probe.jsonl", "guard_proxy": "guard_
               "vocab": "vocab.txt"}
 LIB_FILES = ("bytegraft_lib.py", "bytegraft_kernel.py", "bytegraft_models.py", "bytegraft_items.py",
              "bytegraft_score.py", "bytegraft_fit.py", "bytegraft_neuronmap.py")
-MODEL = "claude-opus-5-5"     # SPEC 9.4, verified at platform.claude.com 2026-11-05
+MODEL = "claude-opus-5-5"     # SPEC 9.4, verified at platform.claude.com 2026-11-05; the default of --model
 EFFORT = "high"
 CAPTURE_NAME = ".cell_output"
 
@@ -53,7 +53,8 @@ def run_config(*, run: str, attempt: int, out, private, outbox, config_path, goa
                kernel: dict, python: list, env, earlier_notes: str = "", bank_paths: str = "",
                notes_withheld: bool = False, eta: float = 1.0, ladder_best=None, resume_from=None, goal_version: int = 2,
                device: str = "cuda", threads: int = 2, float_drift: bool = False, gpu_sampler: bool = True,
-               key_name: str = "unrecorded", s_override=None, scratch=None, angle: str = "none", attribution_offered: bool = False) -> dict:
+               key_name: str = "unrecorded", s_override=None, scratch=None, angle: str = "none", attribution_offered: bool = False,
+               model: str = MODEL) -> dict:
     """Every number here is SPEC 9.3 and 9.4. The dry run overrides single fields to reach each path quickly. `scratch` is the
     kernel's scratch as the scorer sees it, where the tool-use record and patch_reasons.jsonl are; a run with no kernel has none.
     `angle` names the suggested first angle of the goal text (`bytegraft_loop.ANGLES`). `attribution_offered` puts `attribution`
@@ -64,7 +65,7 @@ def run_config(*, run: str, attempt: int, out, private, outbox, config_path, goa
             "config": str(config_path), "repo": str(REPO), "python": python, "env": env, "core": core, "s_key": s_key,
             "s_override": s_override, "scratch": None if scratch is None else str(scratch), "angle": angle,
             "attribution_offered": bool(attribution_offered),
-            "device": device, "threads": threads, "backend": backend, "script": script, "model": MODEL, "effort": EFFORT,
+            "device": device, "threads": threads, "backend": backend, "script": script, "model": model, "effort": EFFORT,
             "max_tokens": 64000, "goal": goal, "goal_version": goal_version, "goal_sha256": GOAL_SHA256[goal_version], "cap": cap,
             "dev": dev, "start_patch": start_patch,
             "check": check, "eta": eta, "ladder_best": ladder_best, "float_drift": float_drift,
@@ -169,6 +170,7 @@ def main() -> None:
     ap.add_argument("--mount-s3", default=None, help="the round's read-only editor's data folder as an S3 URI")
     ap.add_argument("--key-param", default=None, help="SSM parameter of the API key, for the anthropic backend")
     ap.add_argument("--key-name", default="key 1", help="for the spend-log row")
+    ap.add_argument("--model", default=MODEL, help="the editor's model id (SPEC 9.4); each turn records the id the API answered with")
     ap.add_argument("--resume-from", default=None, help="S3 URI of the last attempt's out/")
     ap.add_argument("--work", default="/work/job")
     ap.add_argument("--limit-seconds", type=float, default=None, help="coordination tests only: kernel seconds")
@@ -252,7 +254,7 @@ def main() -> None:
                      notes_withheld=a.notes_withheld, eta=a.eta, ladder_best=a.ladder_best,
                      resume_from=str(resume_from) if resume_from else None, goal_version=a.goal_version, s_override=override,
                      float_drift=a.float_drift, key_name=a.key_name, scratch=scratch, angle=a.angle,
-                     attribution_offered=flag["offered"])
+                     attribution_offered=flag["offered"], model=a.model)
     cfg["attribution"] = flag
     for key, value in (("seconds", a.limit_seconds), ("turns", a.limit_turns), ("dollars", a.limit_dollars)):
         if value is not None:

@@ -227,6 +227,8 @@ class Scorer:
         self.outbox = Path(cfg["outbox"])
         self.limits = cfg["limits"]
         self.table = prices()
+        if cfg["model"] not in self.table:     # before any request: an unpriced reply would stop the meter after it was billed
+            raise KeyError(f"{cfg['model']} has no row in analyze.py PRICES, so the meter cannot price its replies")
         self.t0 = time.monotonic()
         self.private.mkdir(parents=True, exist_ok=True)
         self.out.mkdir(parents=True, exist_ok=True)

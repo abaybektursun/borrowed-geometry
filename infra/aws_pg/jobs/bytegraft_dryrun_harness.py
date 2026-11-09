@@ -158,6 +158,16 @@ def ladder_rule() -> None:
 
 def prices() -> None:
     assert bs.prices()["claude-opus-5-5"] == {"input": 4.0, "output": 20.0, "cache_write": 8.0, "cache_read": 0.2}
+    assert run_config(run="m", attempt=1, out="o", private="p", outbox="b", config_path="c", goal={}, cap=1, core=CORE, backend="script",
+                      dev="d", start_patch="s", check={}, kernel={}, python=[], env={})["model"] == spec_model_id(), "--model defaults to SPEC 9.4's id"
+    cfg = make("unpriced", [{"text": ""}, {"text": ""}], model="unpriced-id")
+    done = subprocess.run(loop_argv(cfg), cwd=REPO, env=cfg["env"], capture_output=True, text=True)
+    assert done.returncode not in (0, bl.EXIT_RESUMABLE) and "no row in analyze.py PRICES" in done.stderr and not turn_files(cfg), "a model with no price must stop before any request"
+
+
+def spec_model_id() -> str:
+    spec = (REPO / "studies" / "bytegraft" / "SPEC.md").read_text()
+    return re.search(r"^### 9\.4 Editor\s+Model id `([^`]+)`", spec, re.M).group(1)
 
 
 def full_run() -> None:
