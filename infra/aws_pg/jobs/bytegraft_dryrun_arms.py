@@ -19,6 +19,7 @@ import json
 import math
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -367,8 +368,24 @@ def mount_after_stage_a(root: pathlib.Path, bank: pathlib.Path, board: pathlib.P
     planted = table[key]["+"][0]
     planted["after"] += f" {word}"
     (copy / "neurons_topk" / "S.json").write_text(json.dumps(table))
+    fe_path = copy / "rounds" / "R1" / "first_errors.jsonl"
+    fe_rows = I.read_jsonl(fe_path)
+    fe_rows[0] = {**fe_rows[0], "S": fe_rows[0]["S"] + f" {word}"}
+    fe_path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in fe_rows), encoding="utf-8")
     mount = W.build_mount(copy, 1, words)
     record = json.loads((mount / "mount.json").read_text())
+    check("U2 (review of 2026-11-09): a check word planted in one row of the first-divergence table drops that row from the folder's copy alone, "
+          "counted in mount.json by set and task; the table under the results-table root keeps every row",
+          record["first_error_rows_dropped"]["total"] == 1
+          and record["first_error_rows_dropped"]["files"]["rounds/R1/first_errors.jsonl"]["per_set_task"] == {f'{fe_rows[0]["set"]}:{fe_rows[0]["task"]}': 1}
+          and [r["id"] for r in I.read_jsonl(mount / "rounds" / "R1" / "first_errors.jsonl")] == [r["id"] for r in fe_rows[1:]]
+          and len(I.read_jsonl(fe_path)) == len(fe_rows), record["first_error_rows_dropped"])
+    named = re.compile(r"\b(" + "|".join(W.ENTRY_CHECK_FIELDS) + r")\b")
+    found = sorted(str(q.relative_to(mount)) for q in mount.rglob("*") if q.is_file() and q.suffix in W.TEXT_SUFFIXES and named.search(q.read_text(errors="replace")))
+    header = (mount / "BOARD_editor.md").read_text()
+    check("C3 (review of 2026-11-09): no file of the editor's data folder holds a column or key of an entry's own check read (C_check, C_strict_check, "
+          "tasks_check, adjusted_check, stops_check); the editor's table shows the strict read on dev only, while BOARD.md keeps C_check and C_strict_check",
+          not found and all(k in header for k in ("C_strict_dev", "stops_dev", "stops_dev_F")) and all(k in (copy / "BOARD.md").read_text() for k in ("C_check", "C_strict_check")), found)
     held_s = json.loads((mount / "neurons_topk" / "S.json").read_text())
     check("C47: a check word planted in one neuron context drops that context from the folder's S.json alone, recorded per neuron and in total",
           record["contexts_dropped"]["total"] == 1 and record["contexts_dropped"]["files"]["neurons_topk/S.json"] == {"total": 1, "per_neuron": {key: 1}}
@@ -456,22 +473,51 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
     v = a["v26"]
     want = {"empty_patch_floor", "deciding_row_check", "bases", "keystones_before_random_sets", "A1_ulp", "A17_dare", "copy_effect_set", "A18_attribution", "A2_copy_effect",
             "A3_position_graft", "A4_scaling_fit", "A5_direction", "A6_gate_rows", "A13_keystone", "O1_O2", "A16_layer_line", "A13_keystone_counts",
-            "O10_forced_first_divergence", "first_errors", "delta_unchanged"}
+            "O10_forced_first_divergence", "first_errors", "delta_unchanged", "look2_comparison", "ieee_diagnostic"}
     check("v2.6: every opening read is in stage_a.json", want <= set(v), sorted(want - set(v)))
     n_pub = v["published_items"]
     drc = v["deciding_row_check"]
     check("the deciding-row check on the whole run (C1, C53): against the job's own rows, written by this fake's table, the outcome is recorded and "
-          "the job goes on, since the fake's generate answers from a table, not its forward; look2's comparison and the ieee diagnostic are recorded",
+          "the job goes on, since the fake's generate answers from a table, not its forward; S has no item without a stored position (review of 2026-11-09, C1)",
           drc["compared_with"] == "this job's bases rows" and drc["outcome"]["outcome"] in ("equal", "equal within float rounding", "differs") and not drc["stops_job"]
-          and sum(drc["F"]["deciding_offsets"].values()) == n_pub and {"S", "F"} <= set(drc["look2"]) and drc["ieee_diagnostic"]["decides"] == "nothing"
+          and sum(drc["F"]["deciding_offsets"].values()) == n_pub and drc["S"]["no_stored_position"] == 0
           and set(drc["F"]["deciding_rules"]) <= {"S's first wrong byte", "first gold byte that is not a space; S right"}, drc["outcome"])
+    order = v["written_in_order"]
+    check("the order (review of 2026-11-09, N6): the empty patch, the bases, the deciding-row check and A1 are written before the look2 comparison, "
+          "the ieee diagnostic, O10, the first-divergence table and Δ's unchanged entries",
+          order.index("A1_ulp") < min(order.index(k) for k in ("look2_comparison", "ieee_diagnostic", "O10_forced_first_divergence", "first_errors", "delta_unchanged"))
+          and order.index("empty_patch_floor") < order.index("bases") < order.index("deciding_row_check") < order.index("A1_ulp"), order)
+    ieee = v["ieee_diagnostic"]
+    check("the ieee diagnostic (U1, N2): after A1, 5 items per task by a fixed seed (all of a task with fewer, here 2 of 2), the child loaded S alone, "
+          "free memory recorded before it",
+          ieee["decides"] == "nothing" and ieee["ieee"]["models_loaded"] == ["S"] and set(ieee["tasks"].values()) == {min(5, n_pub // 12)} and len(ieee["tasks"]) == 12
+          and set(ieee["memory_before_child"]) == {"free_gpu_gb", "free_host_ram_gb"} and {"S", "F"} <= set(v["look2_comparison"])
+          and all(v["look2_comparison"][m]["missing_in_look2"] == 0 for m in ("S", "F")), (ieee["tasks"], ieee["ieee"].get("models_loaded")))
     o10 = v["O10_forced_first_divergence"]
-    forced = [r for rows in json.loads((board_a / o10["record"]).read_text()).values() for r in rows]
+    held = json.loads((board_a / o10["records"]).read_text())
+    forced = [r for t in I.TASKS if t in held for r in held[t]]
     check("O10: the forced first divergence read on every S-wrong item of the ten generation tasks, Y37 in the record, counts that add up",
           o10["prediction"].startswith("with one forced byte, S completes at least 35%") and o10["items"] == len(forced) > 0
           and sum(t["items"] for t in o10["per_task"].values()) == o10["items"] and o10["F_right_S_wrong"]["items"] <= o10["items"]
           and all(r["task"] not in Z.YES_NO and r["forced"][0] == r["j_star"] and r["sdt"] >= 1 for r in forced)
           and (board_a / o10["rows"]).is_file(), {k: o10[k] for k in ("items", "all_S_wrong", "Y37_outcome")})
+    check("Y37 as amended (review of 2026-11-09, C2): the population leaves out the items whose first wrong byte is the last gold byte; the share with them "
+          "counted and each item's last forced byte are recorded beside it",
+          o10["Y37_population"]["items"] == o10["F_right_S_wrong"]["items"] - o10["F_right_S_wrong_first_wrong_byte_is_last"]
+          and "first wrong byte is not the last gold byte" in o10["prediction"] and all({"j_star_is_last_byte", "last_forced_is_last_byte"} <= set(r) for r in forced)
+          and all(r["j_star_is_last_byte"] == (r["j_star"] == r["answer_bytes"] - 1) for r in forced), {k: o10[k] for k in ("Y37_population", "F_right_S_wrong_first_wrong_byte_is_last")})
+    check("N1, N7: per item, whether sdt's first counted position is j*, the top-two margin where they first part, the passes of the sdt parse; "
+          "the count of those that differ above the 0.1 line",
+          all({"sdt_first", "sdt_first_is_j_star", "sdt_first_top_two_margin", "sdt_passes"} <= set(r) for r in forced)
+          and o10["sdt_first_not_j_star"]["items"] == sum(not r["sdt_first_is_j_star"] for r in forced) and o10["sdt_first_not_j_star"]["margin_line"] == 0.1,
+          o10["sdt_first_not_j_star"])
+    check("the processor list generate builds in a forced decode is [ForceGold, StepLog], recorded in the O10 record",
+          o10["generate_processors"] == [["ForceGold", "StepLog"]], o10["generate_processors"])
+    shown_forced = json.loads((board_a / "rounds" / "R1" / "stage_a_forced.json").read_text())
+    check("U3: stage_a_forced.json holds the summary and per-task counts only; the per-item records sit under rounds/R1/stage_a/forced/, which no "
+          "pattern of MOUNT_FILES reaches", not any(isinstance(val, list) and val and isinstance(val[0], dict) and "id" in val[0] for val in shown_forced.values())
+          and set(shown_forced["per_task"]) == {r["task"] for r in forced} and o10["records"] == "rounds/R1/stage_a/forced/items.json"
+          and not any((board_a / "rounds" / "R1" / "stage_a") in [q, *q.parents] for pat in W.MOUNT_FILES for q in board_a.glob(pat)), sorted(shown_forced))
     fe_rows = I.read_jsonl(board_a / v["first_errors"]["file"])
     check("the first-divergence table: dev and published rows of the ten generation tasks only, never check, with the margins and byte classes",
           fe_rows and {r["set"] for r in fe_rows} == {"dev", "published"} and all(r["id"].split(":", 1)[0] in ("dev", "published") and r["task"] not in Z.YES_NO for r in fe_rows)
@@ -741,10 +787,20 @@ def test_stage_a(job, twin: pathlib.Path):
           and good["compared_with"] == "this job's bases rows" and set(good["outcome"]["passes"]) <= {"1", "2", "3"}, (good["outcome"], good["invariant"]))
     check("deciding-row check: the per-item records hold |dlogp|, the top-two margin, each bit with its margin, and the passes `_decide` took",
           all({"dlogp", "top_two_margin", "bits", "passes"} <= set(r) for r in I.read_jsonl(job.root / good["records"])))
-    check("deciding-row check (C1): look2's rows are a recorded comparison here equal to the job's own, and the ieee diagnostic ran in its child",
-          good["look2"]["S"]["first_error_differs"] == 0 and good["look2"]["F"]["byte_at_j_differs"] == 0
-          and good["ieee_diagnostic"]["ieee"]["TRITON_F32_DEFAULT"] == "ieee" and good["ieee_diagnostic"]["decides"] == "nothing"
-          and good["ieee_diagnostic"]["ieee"]["items"] > 0, good["look2"])
+    look = round1.look2_comparison(job, pub)
+    ieee = round1.rounding_diagnostic(job, pub)
+    check("the look2 comparison (C1) is a recorded comparison here equal to the job's own, and the ieee diagnostic ran in its child on S alone (U1)",
+          look["S"]["first_error_differs"] == 0 and look["F"]["byte_at_j_differs"] == 0 and look["S"]["missing_in_look2"] == 0
+          and ieee["ieee"]["TRITON_F32_DEFAULT"] == "ieee" and ieee["decides"] == "nothing" and ieee["ieee"]["items"] > 0 and ieee["ieee"]["models_loaded"] == ["S"], look)
+    short = job.work / "twin_short"
+    short.mkdir(exist_ok=True)
+    for name in ("S", "F"):
+        J.write_rows([r for r in rows[name] if r["id"] != pub[0]["id"]], short / f"twin_{name}_decode.parquet")
+    job.a.twin = str(short)
+    gone = round1.look2_comparison(job, pub)
+    job.a.twin = str(twin)
+    check("the look2 comparison (N6): an item look2's rows lack is counted, not raised", gone["S"]["missing_in_look2"] == gone["F"]["missing_in_look2"] == 1
+          and gone["S"]["missing_in_look2_ids"] == [pub[0]["id"]], gone["S"])
 
     def bits_here(name: str) -> dict:
         """Y36's counts made here, apart from the job's code: the fake's predictor on the prompt plus " " at its last prompt byte,
@@ -803,6 +859,11 @@ def test_stage_a(job, twin: pathlib.Path):
     # rarely writes even the leading space, so the byte before j* is one S does not write and the invariant has no room here.
     inv = round1.rounding_outcome([{"id": "x", "dp": 0.0, "dlogp": 0.0, "byte_equal": True, "top_two_margin": 2.0, "bits": [], "passes": 2}])
     check("the rule on one equal record reads equal", inv["outcome"] == "equal")
+    many = [{"id": f"{t}:{i}", "task": t} for t in I.TASKS for i in range(10)]
+    drawn = round1.per_task_draw(many)
+    check("N2 (review of 2026-11-09): 5 items per task by the fixed seed, the same draw twice, in the order given; the first 50 hold 5 tasks only",
+          Counter(x["task"] for x in drawn) == {t: 5 for t in I.TASKS} and drawn == round1.per_task_draw(many)
+          and [m["id"] for m in many if m in drawn] == [x["id"] for x in drawn] and len({x["task"] for x in many[:50]}) == 5, Counter(x["task"] for x in drawn))
     lib._S_FIRST.clear()
     lib._S_FIRST.update(held_first)
     lib.core.answers_from_table = table_core

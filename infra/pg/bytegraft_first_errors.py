@@ -48,11 +48,11 @@ def row(s: dict, f: dict, body: dict | None = None) -> dict:
     q = bytes(s["prompt"]).decode("utf-8", "replace").rstrip().split("\n")[-1]
     spans = re.findall(r'" (.*?) "', q)
     source = spans[-1] if spans else None          # the text being edited: the last quoted span of the question line
-    gold_b = bytes(s["gold"])
-    g, w = gold_b.decode("utf-8", "replace"), bytes(s["generated"]).decode("utf-8", "replace")
+    gold_b, gen_b = bytes(s["gold"]), bytes(s["generated"])
+    g, w = gold_b.decode("utf-8", "replace"), gen_b.decode("utf-8", "replace")
     j = _first_error(s)
     ok = j is not None and j < len(s["gold_prob"])
-    first = w[:len(gold_b)]                         # `decode` compares the first L bytes
+    first = gen_b[:len(gold_b)].decode("utf-8", "replace")      # `decode` compares the first L bytes; bytes indexed, then decoded (review of 2026-11-09, N3)
     copies = None
     if source is not None and t not in ("spell", "spell_inverse"):
         copies = (" " + source).startswith(first.rstrip()) or first.strip().startswith(source)
@@ -63,7 +63,8 @@ def row(s: dict, f: dict, body: dict | None = None) -> dict:
     if body is not None:
         out["body_correct"] = bool(body["correct"])
     out.update({"j_star": j, "c49_offset": 1 if gold_b[:1] == b" " else 0,
-                "gold_byte": g[j] if ok and j < len(g) else None, "S_byte": w[j] if ok and j < len(w) else None,
+                "gold_byte": gold_b[j:j + 1].decode("utf-8", "replace") if ok and j < len(gold_b) else None,
+                "S_byte": gen_b[j:j + 1].decode("utf-8", "replace") if ok and j < len(gen_b) else None,
                 "S_rank_of_gold": int(s["gold_rank"][j]) if ok else None, "S_p_gold": float(s["gold_prob"][j]) if ok else None,
                 "S_p_own_byte": float(s["gen_prob"][j]) if ok and j < len(s["gen_prob"]) else None,
                 "F_p_gold": float(f["gold_prob"][j]) if ok and j < len(f["gold_prob"]) else None, "S_output_copies_source": copies})

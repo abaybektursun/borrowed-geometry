@@ -166,11 +166,12 @@ def model(name: str):
     return _models[name]
 
 
-def tokenizer():
-    """Bolmo's tokenizer is the model's own, so this loads the working model on first use."""
+def tokenizer(source=None):
+    """Bolmo's tokenizer is the model's own, so this loads the working model on first use. `source`, a model this process already
+    holds (S, in the ieee diagnostic's child that loads S alone; review of 2026-11-09, U1), gives it instead, and nothing is loaded."""
     global _tok
     if _tok is None:
-        _tok = core.models.tokenizer_for(KEYS["S"], _bare_model())    # must not change what the model holds
+        _tok = core.models.tokenizer_for(KEYS["S"], source if source is not None else _bare_model())    # must not change what the model holds
     return _tok
 
 
@@ -837,6 +838,7 @@ _S_FIRST: dict = {}       # (item id, context bytes, gold bytes, S's state root)
 _S_GIVEN: dict = {}       # (item id, context bytes, gold bytes) to (first_error, wrong class) a parent process read under its S (`given_s_wrong`)
 NO_WRONG_RIGHT = "S got the item right, so there is no wrong byte"
 NO_WRONG_OFFSET = "the offset is not S's first wrong byte, so S wrote no byte against gold[:j] there"
+NO_WRONG_UNKNOWN = "S's first wrong byte on this item is not known in this process, and an offset given decodes nothing"
 FORCED_ROUNDS = 3         # opening O10: S's first, second and third wrong bytes forced
 
 
@@ -899,6 +901,15 @@ def given_s_wrong(item: dict, first_error, wrong) -> None:
     _S_GIVEN[(str(item["id"]), item["context"].encode("utf-8"), _gold(item))] = (first_error, wrong)
 
 
+def _s_wrong_known(item: dict):
+    """`_s_wrong`'s pair when this process already holds it (`given_s_wrong`, or a row `known_s_rows` recorded or `_s_wrong` decoded),
+    else None; nothing is decoded."""
+    given = _S_GIVEN.get((str(item["id"]), item["context"].encode("utf-8"), _gold(item)))
+    if given is not None:
+        return given
+    return _S_FIRST.get(_s_key(item["id"], item["context"].encode("utf-8"), _gold(item)))
+
+
 def _s_wrong(item: dict) -> tuple:
     """(S's first wrong answer byte under `decode` on the item, its `first_error`; the class S wrote there), (None, None) when S gets the
     item right: the one source of C51's deciding offset and of the margin's wrong byte (B4). Read from a row `known_s_rows` recorded,
@@ -929,17 +940,21 @@ def _deciding(item: dict, offset: int | None = None) -> dict:
     item right, the first gold byte that is not a space (C49's byte). It is a property of the item fixed by S, the same for every model
     and state read on it, so rows stay paired across states. With `offset`, j is that answer position, any j in [0, L); outside raises."""
     gold = _gold(item)
-    fe, wrong = _s_wrong(item)
+    known = True
     if offset is None:
+        fe, wrong = _s_wrong(item)
         j, rule = (_c49(item), RULE_GOLD) if fe is None else (int(fe), RULE_S)
     else:
         if not 0 <= int(offset) < len(gold):
             raise ValueError(f"{item['id']}: offset {offset} outside the answer's {len(gold)} bytes")
         j, rule = int(offset), RULE_GIVEN
+        held = _s_wrong_known(item)         # an offset given never decodes S (review of 2026-11-09, N5)
+        known = held is not None
+        fe, wrong = held if known else (None, None)
     at_wrong = fe is not None and j == fe
     return {"deciding_offset": j, "deciding_gold_byte": bytes([gold[j]]).decode("utf-8", "replace"), "deciding_rule": rule,
             "class": gold[j] + core.score.OFFSET, "wrong_class": wrong if at_wrong else None,
-            "wrong_note": None if at_wrong else (NO_WRONG_RIGHT if fe is None else NO_WRONG_OFFSET)}
+            "wrong_note": None if at_wrong else (NO_WRONG_UNKNOWN if not known else NO_WRONG_RIGHT if fe is None else NO_WRONG_OFFSET)}
 
 
 def _deciding_fields(d: dict) -> dict:
@@ -1493,6 +1508,7 @@ def _forced_divergence(item: dict, rounds: int = FORCED_ROUNDS) -> dict:
         if j is not None:          # the cached run's parse over a prefix S did not write by itself, against `_decide` there (U2)
             checks.append({**_against_decide(m, item, r, j), "forced_through": forced[-1]})
     x, _, logits = _decide(m, item, len(gold) - 1)
+    passes = _PARSE["passes"]
     C = x.shape[1] - (len(gold) - 1)
     rows = logits[C - 1:C - 1 + len(gold)].double()
     picked, rank, prob, margin = [], [], [], []
@@ -1507,12 +1523,41 @@ def _forced_divergence(item: dict, rounds: int = FORCED_ROUNDS) -> dict:
         rest[[g, g + B]] = -math.inf
         margin.append(float(torch.maximum(r[g], r[g + B]) - rest.max()))
     sdt = sum(k != b + core.score.OFFSET for k, b in zip(picked, gold))
+    first = next((i for i, (k, b) in enumerate(zip(picked, gold)) if k != b + core.score.OFFSET), None)
+    at = forced[0] if first is None else min(first, forced[0])      # the row where the counted position and j* first part (N1)
     return {"id": item["id"], "task": item["task"], "j_star": forced[0], "margins": _margins(logits[C - 1 + forced[0]], _deciding(item)),
+            "answer_bytes": len(gold), "j_star_is_last_byte": forced[0] == len(gold) - 1, "last_forced_is_last_byte": forced[-1] == len(gold) - 1,
+            "sdt_first": first, "sdt_first_is_j_star": first == forced[0], "sdt_first_row": at,
+            "sdt_first_top_two_margin": _margins(logits[C - 1 + at], {"class": gold[at] + core.score.OFFSET, "wrong_class": None, "wrong_note": None})["top_two_margin"],
+            "sdt_passes": passes,
             "forced": forced, "outputs": outputs, "correct_after": correct, "forced_parse_checks": checks,
             "stops": stops, "forced_needed": len(forced) if correct[-1] else None,
             "completed_after": {str(n): any(correct[:n]) for n in range(1, rounds + 1)},
             "tf_picked": [k - core.score.OFFSET if k >= core.score.OFFSET else -k for k in picked], "tf_gold_rank": rank, "tf_gold_prob": prob,
             "tf_margin": margin, "sdt": sdt}
+
+
+EXPECTED_PROCESSORS = ["ForceGold", "StepLog"]
+
+
+def generate_processors(item: dict) -> list:
+    """One forced decode of `item` on S (gold through S's first wrong byte) with S's `_get_logits_processor` watched, the method of
+    transformers' GenerationMixin that Bolmo's `generate` calls to build its processor list (`modeling_bolmo.py:1313-1320`): the class
+    names of each list it returned. Anything but one list [ForceGold, StepLog] raises: a processor `generate` added by itself would change
+    what the forced read writes (review of 2026-11-09)."""
+    m, seen = model("S"), []
+    built = m._get_logits_processor
+
+    def watched(*args, **kw):
+        out = built(*args, **kw)
+        seen.append([type(p).__name__ for p in out])
+        return out
+    m._get_logits_processor = watched
+    core.score.decode_forced(m, tokenizer(), item, _s_first_error(item))
+    del m._get_logits_processor
+    if seen != [EXPECTED_PROCESSORS]:
+        raise ValueError(f"{item['id']}: generate's processor lists in a forced decode were {seen}, not [{EXPECTED_PROCESSORS}]")
+    return seen
 
 
 def local_kl(theta, items: list) -> float:

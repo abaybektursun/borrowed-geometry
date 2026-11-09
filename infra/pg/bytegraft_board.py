@@ -28,7 +28,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from infra.pg.bytegraft_items import read_jsonl as read_rows
+from infra.pg.bytegraft_items import jsonl_lines, read_jsonl as read_rows
 from infra.pg.bytegraft_models import LAYER_ORDER, NEURON_SLICES, neuron_slice, tensor_sha
 
 LLM_TOOLS = {"LLM-written", "LLM-selected"}
@@ -36,8 +36,11 @@ TOOL_CLASSES = LLM_TOOLS | {"closed-form", "gradient", "structure"}
 REQUIRED = ("id", "season", "round", "parents", "chain", "tools", "family", "N")
 SCORE_FIELDS = ("G_dev", "G_check", "drop", "per_task")
 # adoption B5 (Yang et al. 2502.11177): C by `decode` beside C by `decode_strict`, which also needs the closing bytes, and the share of
-# correct `dev` items that stop after the answer, with F's beside it; the editor's copy rounds the `check` values to the round's η grid
+# correct `dev` items that stop after the answer, with F's beside it. BOARD.md and the entry rows hold all six; the editor's table shows
+# the `dev` ones only, since SPEC §5.4 rule 3 shows editors `check` through the Ladder alone (review of 2026-11-09, C3)
 STRICT_FIELDS = ("C_dev", "C_strict_dev", "stops_dev", "stops_dev_F", "C_check", "C_strict_check")
+EDITOR_STRICT_FIELDS = ("C_dev", "C_strict_dev", "stops_dev", "stops_dev_F")
+ENTRY_CHECK_FIELDS = ("C_check", "C_strict_check", "tasks_check", "adjusted_check", "stops_check")   # an entry's own `check` reads, never in the editor's table
 GUARD_FIELDS = ("retained", "lambada_decode", "execute", "rand", "parse", "meters")
 SIZE_FIELDS = ("changed_entries", "norm", "carry")
 COST_FIELDS = ("gpu_s", "tokens", "dollars")
@@ -451,9 +454,9 @@ def round_task_totals(per_task: dict) -> dict:
 
 
 def editor_rows(root) -> list:
-    """Entries with `check` values shown by the Ladder (G_check) or on the round's η grid (C_check, C_strict_check; §5.4 rule 3), per
-    round in results-table order, and all guard columns removed."""
-    rows = [{k: v for k, v in e.items() if k not in GUARD_FIELDS} for e in entries(root)]
+    """Entries with `check` values shown by the Ladder alone (G_check; §5.4 rule 3), per round in results-table order: every guard column
+    and each entry's own `check` reads (ENTRY_CHECK_FIELDS: C_check, C_strict_check among them) removed (review of 2026-11-09, C3)."""
+    rows = [{k: v for k, v in e.items() if k not in GUARD_FIELDS and k not in ENTRY_CHECK_FIELDS} for e in entries(root)]
     etas = {r["round"]: r["eta"] for r in read_jsonl(pathlib.Path(root) / "eta.jsonl")}
     for r in sorted({e["round"] for e in rows if e.get("G_check") is not None}):
         if r not in etas:
@@ -461,9 +464,6 @@ def editor_rows(root) -> list:
         group = [e for e in rows if e["round"] == r and e.get("G_check") is not None]
         for e, shown in zip(group, ladder([e["G_check"] for e in group], etas[r])):
             e["G_check"] = shown
-            for k in ("C_check", "C_strict_check"):
-                if e.get(k) is not None:
-                    e[k] = round(e[k] / etas[r]) * etas[r]
             e["drop"] = None if e.get("G_dev") is None else e["G_dev"] - shown
             e["per_task"] = round_task_totals(e["per_task"]) if e.get("per_task") else None
     return rows
@@ -471,7 +471,7 @@ def editor_rows(root) -> list:
 
 def board_editor_md(root) -> str:
     """BOARD_editor.md: `check` rounded by §5.4, guards dropped."""
-    fields = ["id", "round", "parents", "class", "chain", "tools", "family", "N", *SIZE_FIELDS, *SCORE_FIELDS, *STRICT_FIELDS, *COST_FIELDS, *LINE_FIELDS]
+    fields = ["id", "round", "parents", "class", "chain", "tools", "family", "N", *SIZE_FIELDS, *SCORE_FIELDS, *EDITOR_STRICT_FIELDS, *COST_FIELDS, *LINE_FIELDS]
     text = "# Results table for editors\n\n" + table(editor_rows(root), fields)
     (pathlib.Path(root) / "BOARD_editor.md").write_text(text)
     return text
@@ -610,6 +610,19 @@ def drop_contexts(path: pathlib.Path, pattern: re.Pattern) -> dict:
     return {"total": sum(per_neuron.values()), "per_neuron": per_neuron}
 
 
+FIRST_ERROR_FILES = "rounds/R*/first_errors.jsonl"     # rows that hold a drawn check word are dropped in the folder's copy (review of 2026-11-09, U2)
+
+
+def drop_rows(path: pathlib.Path, pattern: re.Pattern) -> dict:
+    """In the folder's copy of one first-divergence table, drops each row whose line holds a drawn `check` word or sentence (the text the
+    leak scan reads), as C47 drops neuron-map contexts. Returns {"total", "per_set_task"} of the rows dropped."""
+    lines = jsonl_lines(path.read_text(encoding="utf-8"))
+    kept = [line for line in lines if not pattern.search(line)]
+    gone = collections.Counter(f'{r["set"]}:{r["task"]}' for r in map(json.loads, (line for line in lines if pattern.search(line))))
+    path.write_text("".join(line + "\n" for line in kept), encoding="utf-8")
+    return {"total": len(lines) - len(kept), "per_set_task": dict(gone)}
+
+
 def redact(path: pathlib.Path, pattern: re.Pattern) -> int:
     """Each hit in one prose file becomes `[word]`. Returns the count."""
     text, n = pattern.subn("[word]", path.read_text(errors="replace"))
@@ -645,9 +658,10 @@ def round_check(record: dict, fields: dict, eta: float) -> dict:
 def build_mount(root, round_k: int, check_words: list) -> pathlib.Path:
     """Builds `mount/R<k>` from MOUNT_FILES only, each at its path under the results-table root; a name with no file yet is left
     out. Then, in the copy only, the `check` values of the round records are rounded by §5.4 (`round_check`, with each round's η; a
-    round record with no η raises; stage A review N1), every context of the neuron map that holds a drawn `check` word or sentence is
-    dropped and every hit in a prose file (.md, .txt) becomes `[word]` (SPEC §9.2, C47), with the counts and the η used in the folder's
-    `mount.json` (`check_rounded`, `contexts_dropped`, `words_redacted`). Last, it searches each text file for every drawn `check` word
+    round record with no η raises; stage A review N1), every context of the neuron map and every row of a first-divergence table that
+    holds a drawn `check` word or sentence is dropped (C47; review of 2026-11-09, U2) and every hit in a prose file (.md, .txt) becomes
+    `[word]` (SPEC §9.2, C47), with the counts and the η used in the folder's `mount.json` (`check_rounded`, `contexts_dropped`,
+    `first_error_rows_dropped`, `words_redacted`). Last, it searches each text file for every drawn `check` word
     and sentence, and a hit raises, leaving the failed copy at `mount/R<k>.failed` and no mount: a hit in any other record is a leak."""
     root = pathlib.Path(root)
     board_editor_md(root)
@@ -673,8 +687,10 @@ def build_mount(root, round_k: int, check_words: list) -> pathlib.Path:
             rounded[str(path.relative_to(work))] = etas[k]
     hits = leak_pattern(check_words)
     files = {rel: drop_contexts(work / rel, hits) for rel in CONTEXT_FILES if (work / rel).is_file()}
+    rows = {str(p.relative_to(work)): drop_rows(p, hits) for p in sorted(work.glob(FIRST_ERROR_FILES))}
     redacted = {str(p.relative_to(work)): redact(p, hits) for p in sorted(work.rglob("*")) if p.is_file() and p.suffix in PROSE_SUFFIXES}
     (work / "mount.json").write_text(json.dumps({"check_rounded": rounded, "contexts_dropped": {"total": sum(f["total"] for f in files.values()), "files": files},
+                                                 "first_error_rows_dropped": {"total": sum(f["total"] for f in rows.values()), "files": rows},
                                                  "words_redacted": redacted}, indent=1, sort_keys=True))
     scan(work, hits)
     if final.exists():

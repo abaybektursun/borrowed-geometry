@@ -236,9 +236,15 @@ class FakeBolmo(nn.Module):
         ids = torch.tensor([prompt[:-2] + folded])
         return self.lm_head(self.hidden(ids, torch.zeros_like(ids, dtype=torch.bool)))[:, -1]
 
+    def _get_logits_processor(self, logits_processor=None, **kw):
+        """As Bolmo's `generate` builds its list (`modeling_bolmo.py:1313-1320`) with do_sample False and a config of bos, eos and pad
+        only: the caller's processors, nothing added."""
+        return list(logits_processor)
+
     @torch.no_grad()
     def generate(self, inputs, logits_processor=None, stopping_criteria=None, max_new_tokens=None, do_sample=False):
         assert inputs.shape[0] == 1 and do_sample is False, "the dry run reads batch 1 greedy"
+        logits_processor = self._get_logits_processor(logits_processor=logits_processor)
         enc, dec = self.model.local_encoder, self.model.local_decoder
         enc.free_inference_cache()
         dec.free_inference_cache()
@@ -2412,7 +2418,8 @@ def test_forced_reads(tmp: pathlib.Path):
     failing inputs: a processor that starts forcing one step late, and sdt counted on the folded argmax, which the row reading 'c' makes
     differ from the argmax over 520 classes."""
     one, two = item("Spellit:", "aZc", "spell", "a", 0), item("Spellit:", "aZcYe", "spell", "b", 1)
-    lib = boot_lib(tmp, "table_core", [one, two])
+    last = item("Spellit:", "abc", "spell", "c", 2)
+    lib = boot_lib(tmp, "table_core", [one, two, last])
     m, tok = lib.model("S"), lib.tokenizer()
     plain = {x["id"]: Z.decode(m, tok, x) for x in (one, two)}
     check("[table] the fake: S writes 'abx' and 'abxxx', first errors at 1", plain[one["id"]]["generated"] == b"abx" and plain[two["id"]]["generated"] == b"abxxx"
@@ -2426,6 +2433,29 @@ def test_forced_reads(tmp: pathlib.Path):
           and r2["completed_after"] == {"1": False, "2": True, "3": True} and r2["outputs"] == ["aZcdx", "aZcYe"] and r2["sdt"] == 2, r2)
     check("[table] B3: the picked bytes, the gold's rank 1 where S agrees, the margins' signs", r2["tf_picked"] == [ord(c) for c in "abcde"]
           and [rk == 1 for rk in r2["tf_gold_rank"]] == [True, False, True, True, True] and [mg > 0 for mg in r2["tf_margin"]] == [True, False, True, False, True], r2)
+    r3 = lib._forced_divergence(last)
+    check("[table] Y37 as amended (review of 2026-11-09, C2): gold 'abc', S writes 'abx', wrong at the last byte only; the one forced byte is the last, "
+          "so the item completes by construction and is marked; 'aZc' and 'aZcYe' are not", r3["forced"] == [2] and r3["completed_after"]["1"] and r3["j_star_is_last_byte"]
+          and r3["last_forced_is_last_byte"] and not r1["j_star_is_last_byte"] and not r2["j_star_is_last_byte"] and not r2["last_forced_is_last_byte"], r3)
+    check("[table] N1: sdt's first counted position is j* on all three, with a positive top-two margin there; N7: the sdt parse's passes are recorded",
+          [r["sdt_first"] for r in (r1, r2, r3)] == [1, 1, 2] and all(r["sdt_first_is_j_star"] and r["sdt_first_top_two_margin"] > 0 and r["sdt_passes"] >= 1 for r in (r1, r2, r3)),
+          [(r["sdt_first"], r["sdt_first_top_two_margin"], r["sdt_passes"]) for r in (r1, r2, r3)])
+    check("[table] the processor list generate builds in a forced decode is [ForceGold, StepLog]", lib.generate_processors(one) == [["ForceGold", "StepLog"]])
+    fresh = item("Spellit:", "aZq", "spell", "d", 3)
+    known_before = len(lib._S_FIRST)
+    at_fresh, at_known = lib._deciding(fresh, 1), lib._deciding(one, 1)
+    check("[table] N5 (review of 2026-11-09): an offset given on an item whose S error this process does not hold decodes nothing and says so; at a known j* "
+          "it gives S's wrong class", at_fresh["wrong_class"] is None and at_fresh["wrong_note"] == lib.NO_WRONG_UNKNOWN and len(lib._S_FIRST) == known_before
+          and at_known["wrong_class"] == ord("b") + Z.OFFSET, (at_fresh, at_known))
+
+    class Added:
+        """A processor `generate` might add by itself (a min-length or suppress-tokens processor), here doing nothing."""
+
+        def __call__(self, input_ids, scores):
+            return scores
+    m._get_logits_processor = lambda logits_processor=None, **kw: [Added(), *logits_processor]
+    raises("[table] registered failing input: a processor generate adds by itself stops the forced read", ValueError, lambda: lib.generate_processors(one))
+    check("[table] the watch leaves generate's own builder in place", "_get_logits_processor" not in vars(m))
     round1 = importlib.import_module("infra.aws_pg.jobs.bytegraft_round1")
     fc = r2["forced_parse_checks"]
     check("[table] U2: the forced run still wrong after one forced byte is compared at its first wrong byte (3) with `_decide` there, and on this fake "
@@ -2511,6 +2541,20 @@ def test_deciding_row_late(tmp: pathlib.Path):
     written = json.loads(job.round_file("deciding_row_mismatch.json").read_text())
     check("[late] j* one byte early: bytes and probabilities agree (equal), and every item is in the invariant's ids", written["outcome"] == "equal"
           and sorted(written["invariant_ids"]) == sorted(x["id"] for x in its), written)
+
+    def one_late(x, offset=None):
+        d = real(x, offset)
+        if offset is None and d["deciding_rule"] == lib.RULE_S:
+            return {**d, "deciding_offset": 2, "deciding_gold_byte": "Q", "class": ord("Q") + Z.OFFSET}
+        return d
+    lib._deciding = one_late
+    try:
+        raises("[late] deciding-row check (review of 2026-11-09, C1): registered failing input, j* one byte late moves every S item to no stored position "
+               "(S's byte at the true j* is wrong), and the job stops", RuntimeError, lambda: round1.deciding_row_check(job, its))
+    finally:
+        lib._deciding = real
+    written = json.loads(job.round_file("deciding_row_mismatch.json").read_text())
+    check("[late] j* one byte late: every item is in S's no-stored-position ids", sorted(written["S_no_stored_position_ids"]) == sorted(x["id"] for x in its), written)
 
 
 def test_pooled_late_row(tmp: pathlib.Path):

@@ -331,3 +331,33 @@ targets `bank/smoke_8/season_1/`, prefix `results/bytegraft/smoke/season_build/8
 - Dry runs: core 694, harness 30, arms 1,853, reader 140.
 
 **Next.** The decisions on the reviewer's second read of `0a41ec76a`, then the next smoke build and the rehearsal on `bank/mini_8`.
+
+## 2026-11-09, the second review, of the C52 and C53 code, and the coordinator's decisions (C54)
+
+**Nothing ran on a GPU.** The review of 119db271f and 0a41ec76a (`review_2026-11-09_c52_c53.md`, copied unchanged): no finding would give a
+wrong number in round 1. By reading `modeling_bolmo.py`, the forced read writes answer byte i at processor call i+1, keeps both of the gold
+byte's classes, and continues from the cache of a run that chose those bytes. Each finding and its status: `instruments_2026-11-08.md` §13.
+
+- **C54, rules changed before any data** (SPEC §1.1):
+  - an S item with no stored position stops the deciding-row check, since a j* one byte late would hide there (C1);
+  - Y37's population leaves out the items whose first wrong byte is the last gold byte: 321 of the 350 in look2's rows, recomputed (C2);
+  - the editor's table shows the strict read on `dev` only, and an entry's own `check` reads leave the editor's data folder (C3);
+  - rows of the first-divergence table that hold a drawn `check` word leave the folder's copy, counted (U2);
+  - the reads that decide nothing run after A1, and every record is synced as it lands (N6).
+- **U2 measured before coding,** on the throwaway smoke folder only, on each row's question line, source and gold. Round 1's words drop
+  0 of the table's 1,000 `dev` rows and 0 of its 1,000 published rows; all five rounds' words drop 3 `dev` rows (one each in `spell`,
+  `spell_inverse`, `del_char`) and 0 published rows. That is far under the 20% line that would have changed the rule's form.
+- **The rest:**
+  - the ieee diagnostic's child loads S alone, with memory recorded before it (U1);
+  - the diagnostic and O10's F checks draw 5 items per task by seed (N2);
+  - `stage_a_forced.json` holds counts only (U3);
+  - `sdt`'s first position is checked against j* (N1);
+  - `_deciding` with an offset decodes nothing (N5);
+  - byte indexing in the first-divergence row (N3): look2's table reran byte-identical;
+  - task keys only (N4); the passes of the `sdt` parse (N7).
+- **The processor list `generate` builds is checked in the read.** One forced decode before O10's items, with S's `_get_logits_processor`
+  watched. Anything but [`ForceGold`, `StepLog`] stops the read.
+- Dry runs: core 702, harness 30, arms 1,863, reader 140.
+
+**Next.** The next smoke build (a pin sha that does not exist must raise; Lambada's pin), then the rehearsal on `bank/mini_8`
+(`HANDOFF.md` §0).
