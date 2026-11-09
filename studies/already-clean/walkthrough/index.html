@@ -106,7 +106,7 @@
 
   <figure class="figure" id="fig-m11" data-source="m11/data.js">
     <div id="m11" data-load="m11/m11.css m11/data.js m11/m11.js"></div>
-    <figcaption class="figure-caption">Copying changed weights: Δ = mathematics model − base, per tensor; a unit’s change size over its gate row, up row and down column, ranked over all 352,256 MLP units; each condition’s mask on that ranking; the built model is base + c ⊙ M ⊙ Δ; its score on 500 problems; the noise of one reading is 1.92 points, and a difference counts above 5.44. <a class="data-link">data</a></figcaption> <!-- vocab-ok -->
+    <figcaption class="figure-caption">Copying changed weights: Δ = mathematics model − base, per tensor; a unit’s change size over its gate row, up row and down column, ranked over all 352,256 MLP units; each condition’s mask on that ranking; the built model is base + c ⊙ M ⊙ Δ; its score is read on 500 problems; the noise of one reading is 1.92 points, and a difference counts above 5.44. <a class="data-link">data</a></figcaption> <!-- vocab-ok -->
   </figure>
 
   <figure class="figure" id="fig-m12" data-source="m12/data.js">
@@ -116,7 +116,7 @@
 
   <figure class="figure" id="fig-m13" data-source="m13/data.js">
     <div id="m13" data-load="m13/m13.css m13/data.js m13/m13.js"></div>
-    <figcaption class="figure-caption">The checks each study ran before its result could count: a number measured before is reproduced; the same weights run twice agree; every check has an input that must fail; a positive control orders correctly; a chance-level control lands at chance; predictions written before the data; rules set on one half, the other half read once; a second model re-derives every number. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">Nine studies against nine checks, each cell the status the study’s files record: a number measured before is reproduced; the same weights run twice agree; every check has an input that must fail; a positive control orders correctly; a chance-level control is measured and the result read against it; predictions written before the data; rules set on one half, the other half read once; a study whose check fails is set aside before its held-out half is read; a second model re-derives the numbers from the files. <a class="data-link">data</a></figcaption>
   </figure>
 </section>
 
@@ -210,7 +210,7 @@
 
   <figure class="figure" id="fig-alwayson" data-source="alwayson/data.js">
     <div id="alwayson" data-load="alwayson/alwayson.css alwayson/data.js alwayson/alwayson.js"></div>
-    <figcaption class="figure-caption">The 3,412 always-on units, the top 1 % by mean activation over ordinary text (cut 0.241), against the rest. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">The 3,412 always-on units, the top 1 % by the absolute value of their mean activation over ordinary text (cut 0.241), against the rest. <a class="data-link">data</a></figcaption>
   </figure>
 
   <div class="table-scroll">
@@ -221,7 +221,7 @@
         <tr data-source="studies/neuronoff/CLOSEOUT.md"><td>single-unit removal check failed for; limit</td><td class="num">42 % and 37 % of units; 30 %</td><td><code>neuronoff/CLOSEOUT.md</code></td></tr>
         <tr data-source="studies/unite/results/RESULTS.md studies/unite/results/reads/REVIEW_2026-11-01.md"><td>wiring score; fake units; two halves of one group; the score for a different unit</td><td class="num">0.356; 0.159; 0.805; 0.332 against 0.339</td><td><code>unite/results/RESULTS.md</code>, <code>reads/REVIEW_2026-11-01.md</code></td></tr>
         <tr data-source="studies/reuse/results/RESULTS.md"><td>input replacement at the birth: real cases; fake units at the end; fake units at the birth</td><td class="num">0.226 (0.170 to 0.308); 0.174; 0.031</td><td><code>reuse/results/RESULTS.md</code></td></tr>
-        <tr data-source="studies/reuse/results/RESULTS.md alwayson/data.js"><td>always-on units: the top 1 % by mean activation; the cut</td><td class="num">3,412; 0.241</td><td><code>reuse/results/RESULTS.md</code></td></tr>
+        <tr data-source="studies/reuse/results/RESULTS.md alwayson/data.js"><td>always-on units: the top 1 % by the absolute value of the mean activation; the cut</td><td class="num">3,412; 0.241</td><td><code>reuse/results/RESULTS.md</code></td></tr>
         <tr data-source="studies/reuse/results/RESULTS.md"><td>one snapshot before the birth, response as a share of the birth level</td><td class="num">0.95 (0.85 to 1.11)</td><td><code>reuse/results/RESULTS.md</code></td></tr>
         <tr data-source="studies/reuse/results/RESULTS.md"><td>sharpest change within one snapshot of the birth; shuffled births</td><td class="num">0.307 (0.225 to 0.395); 0.283</td><td><code>reuse/results/RESULTS.md</code></td></tr>
         <tr data-source="studies/reuse/results/RESULTS.md"><td>dependence on the older group; on another group; paired difference</td><td class="num">0.255; 0.332; −0.046 (−0.091 to 0.030)</td><td><code>reuse/results/RESULTS.md</code></td></tr>
@@ -384,7 +384,7 @@
 
   <figure class="figure" id="fig-f08" data-source="f08/data.js">
     <div id="f08" data-load="f08/f08.css f08/data.js f08/f08.js"></div>
-    <figcaption class="figure-caption">Each condition’s score on 500 competition problems: copy the 0.1 % of units that changed most and the score is 57.6 against the base’s 57.2; copy a random 0.1 % of the MLP’s changed entries, scaled up a thousandfold, and it is 85.2 of the mathematics model’s 92.0. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">Each condition’s score on 500 competition problems: copy the 0.1 % of units that changed most and the score is 57.6 against the base’s 57.2; copy a random 0.1 % of the MLP’s entries, scaled up a thousandfold, and it is 85.2 of the mathematics model’s 92.0. <a class="data-link">data</a></figcaption>
   </figure>
 
   <div class="table-scroll">
