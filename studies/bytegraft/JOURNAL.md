@@ -165,3 +165,42 @@ item-set build with the real seed, since it opens with `dev` and `check` reads.
   (N3's other half).
 
 **Next.** Round 1 stage A is ready to launch, pending the user's word (`HANDOFF.md` §0).
+
+## 2026-11-09, preparation before the rehearsal: dry runs, three faults found by reading, the reader built
+
+**Nothing ran on a GPU.** Laptop dry runs, read-only reads of S3 and of the OLMES and Bolmo source, and fixes in the worktree:
+commits `56646af37` to `6886a06cf`, the reader branch merged at `c0c7048ab`.
+
+- **Dry runs green** at `6886a06cf` (Python 3.13.11): core 626 checks, harness 30 scenarios, arms 1,647 checks, reader 133 checks;
+  `look2`'s offline `twin` and `fits` parts finished (`HANDOFF.md` §9).
+- **Lesson 1: the rehearsal script lacked O's weights and the two arguments the real launch passes.** `rehearse.sh` listed three weight
+  caches and `launch_round1.sh` four; stage A item 11 (`o_reads`) loads O. Without `--planted`, A6 computes its own planted list instead
+  of reading R1's 300 neurons from look2's `metrics.json` (`R1_defect.300.neurons`); without `--twin` the deciding-row check falls back
+  to the same S3 path through `bytegraft_round1.TWIN`. Fixed in `56646af37`. A rehearsal script is compared with the real launch script,
+  argument by argument, before it runs.
+- **Lesson 2: a pin keyed by a suite name reached no subtask** (ARC 2 subtasks, MMLU 57; `review_2026-11-05_critic_v2.md`), while
+  `scorer/revisions.json` would have listed it as applied, since the item-set build writes the pins it was given (`bytegraft_season.py`).
+  `bytegraft_fold.task_config` set a revision only when the subtask's own name was a key, so pre-registration 1's ARC and MMLU pins would
+  have loaded OLMES's default revisions; only HellaSwag's (one task) applied. Fixed in `c34838eaf`: the subtask's own key, else the
+  suite's. OLMES at `b501f111` passes a task config's `revision` to `datasets.load_dataset` (`oe_eval/tasks/base_task.py:178`). Also
+  `--dataset-pins` takes `alias=sha,alias=sha`, since the launcher's shell strips JSON quotes (`25549e34e`). A pin is checked at the
+  call that loads the data, not at the file that records it.
+- **Lesson 3: the reader brief's input table named five files the editor's data folder does not hold, and the samples alone would have
+  overflowed one request.** The table named `archive/R1.keep.*/entry.json`, `archive/R1.slice.*/entry.json`, `rounds/R1/o_reads.json`,
+  `samples/*.jsonl` and `LESSONS.md`; `build_mount` copies none of them (`bytegraft_board.MOUNT_FILES`, `ARCHIVE_FILES`). The rehearsal's
+  50 samples files hold 2,004,496 bytes, 40,090 per file (`smoke/rehearsal_1/r1a_2`, `r1a_3`, `r1a_4`, `out/samples/`); at stage A's 97
+  entries (SPEC §16, assumed) that is about 3.9 MB, 1.30M to 1.75M tokens at the brief's 2.22 to 3.0 characters per token, against the
+  936,000 input tokens one request may hold (READER_BRIEF.md "Cost"). Fixed on the reader branch (`1f03fdbc8`): each input read where it
+  is, the folder or the stage job's `out/`; samples only for the entries the diagnosis reads, `dev` rows only. An input table is checked
+  against the code that builds the folder.
+- **The reader after the merge** (`6886a06cf`): `stage_b.json` rounded by §5.4 with round 1's η from `eta.jsonl` (a missing η stops the
+  run), the S50 row's ratio in each `LESSONS.md` replaced by `[removed: a check-derived ratio]`, R-B reads stage B's samples and
+  `LESSONS.md` and R-A's `DIAGNOSIS.md`, and R-A's reader run copies its `DIAGNOSIS.md` to `rounds/R1/` under the results-table root,
+  never over a file there.
+- **The deciding-row check** now records, on each spaced item, whether the predictor's bit at C-1 with the space ahead equals the
+  forced step's class (one predictor forward each; on the arms dry run's fake, 6 of 20 agree for S and for F, `v26.deciding_row_check` of its stage A); Y36
+  predicts at least 90% on Bolmo, refuted below 70% (`25549e34e`, SPEC §15).
+- **Reader dollars, assumed:** R-A and its two control runs, $14 to $42 at list prices, central $23.70 (the reader agent's arithmetic;
+  READER_BRIEF.md "Cost" rounds it to $24). Measured by `--count-only` (input tokens, nothing billed) and by the first run's usage rows.
+
+**Next.** The rehearsal, pending the owner's go (`HANDOFF.md` §0).
