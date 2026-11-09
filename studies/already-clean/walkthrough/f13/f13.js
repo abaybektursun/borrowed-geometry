@@ -139,7 +139,7 @@
       return c;
     }
 
-    const A = section('The ' + ctrl.length + ' control sides: in each of layers ' + ctrl.map((s) => s.layer).join(', ') + ', the side with the largest E⁺, its write removed fully', [
+    const A = section('The ' + ctrl.length + ' control sides: in each of layers ' + ctrl.map((s) => s.layer).join(', ') + ', the side with the largest E⁺ (the sum of its squared own-sign activations over the evaluation text), its write removed fully', [
       'The random edit moved the shared vector ' + F.fixed(rLo, 2) + ' (layer ' + ctrl[ratios.indexOf(rLo)].layer + ') to ' + F.fixed(rHi, 2) + ' (layer ' +
         ctrl[ratios.indexOf(rHi)].layer + ') times as far as the own-direction edit.',
       'The random edit cost more in ' + nRand + ' of ' + ctrl.length + ' layers; the own-direction edit cost more in ' + nOwn + ' (layers ' +

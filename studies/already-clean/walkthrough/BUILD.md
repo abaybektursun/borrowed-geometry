@@ -52,7 +52,9 @@ tokens block with a link to `site.css`; its layout rules stay in its own css fil
 - Every number drawn is a datum from `data.js`. Nothing is illustrative.
 - The caption is one sentence that states what the picture shows (the sentence from the plan's §4), then a "data"
   link to the source file's path at `meta.commit` in the public repository.
-- Phone first: the picture is legible at 360 px wide; controls are at least 40 px tall; text is at least 14 px.
+- Phone first: the picture is legible at 360 px wide; controls are at least 40 px tall; text is at least 14 px, except
+  axis tick labels, which may be 12 px (the exception the second edition's pictures use; the seven first-edition pictures
+  keep their own sizes and controls).
 - Colours come from `site.css` tokens only: `--ink` for the thing measured, `--claim` for the claim or the carrier,
   `--control` for the control or the baseline, `--muted` for everything else; `--accent` is for links and the focus
   ring only (it fails the chart-colour validator). The same meaning keeps the same colour on every page. Never put
