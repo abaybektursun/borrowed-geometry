@@ -35,6 +35,9 @@ SPARSE_BITS = 40             # LoTA: 32 for the value, 8 for delta-coded indices
 VALUE_BITS = 32
 NEURON_KEY = re.compile(r"^model\.layers\.(\d+)\.mlp\.(gate_proj|up_proj|down_proj)\.weight$")
 NEURON_SLICES = {"gate_row": "gate_proj", "up_row": "up_proj", "down_col": "down_proj"}   # row n of gate and up, column n of down
+# Attention head h of a body layer, head dimension D: rows h*D to (h+1)*D of q_proj, k_proj and v_proj, and the same columns of o_proj
+# (`modeling_bolmo.py:240, :250-252, :282-283`; no GQA at 1B, `num_key_value_heads` equals `num_attention_heads` in config.json).
+HEAD_SLICES = {"q_rows": "q_proj", "k_rows": "k_proj", "v_rows": "v_proj", "o_cols": "o_proj"}
 BODY_KEY = re.compile(r"^model\.layers\.(\d+)\.")
 ARRAY_FIELDS = {"sparse": ("idx", "values"), "lowrank": ("U", "V"), "repeat": ()}
 OP_FIELDS = {"sparse": {"op", "tensor", "idx", "values"}, "lowrank": {"op", "tensor", "U", "V"}, "repeat": {"op", "i", "j"}}
@@ -100,6 +103,14 @@ def neuron_slice(state: dict, layer: int, n: int, key: str) -> torch.Tensor:
     """The gate row, up row or down column (`key` in NEURON_SLICES) of neuron n of body `layer` in a state, as a view."""
     t = state[f"model.layers.{int(layer)}.mlp.{NEURON_SLICES[key]}.weight"]
     return t[:, int(n)] if key == "down_col" else t[int(n)]
+
+
+def head_slice(state: dict, layer: int, span, key: str) -> torch.Tensor:
+    """The q, k or v rows or the o columns (`key` in HEAD_SLICES) of one attention head of body `layer` in a state, as a view; `span` is
+    the head's [first, last + 1) row of q_proj, h*D to (h+1)*D."""
+    a, b = int(span[0]), int(span[1])
+    t = state[f"model.layers.{int(layer)}.self_attn.{HEAD_SLICES[key]}.weight"]
+    return t[:, a:b] if key == "o_cols" else t[a:b]
 
 
 # --------------------------------------------------------------------------------------------------- patch

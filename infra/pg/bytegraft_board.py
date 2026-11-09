@@ -29,7 +29,7 @@ import pandas as pd
 import torch
 
 from infra.pg.bytegraft_items import jsonl_lines, read_jsonl as read_rows
-from infra.pg.bytegraft_models import LAYER_ORDER, NEURON_SLICES, neuron_slice, tensor_sha
+from infra.pg.bytegraft_models import HEAD_SLICES, LAYER_ORDER, NEURON_SLICES, head_slice, neuron_slice, tensor_sha
 
 LLM_TOOLS = {"LLM-written", "LLM-selected"}
 TOOL_CLASSES = LLM_TOOLS | {"closed-form", "gradient", "structure"}
@@ -157,6 +157,7 @@ SUPER_K = 100
 # refuses the commit with "bad_row" (review of 2026-11-08, no-number items).
 TOOL_ROW = {"fn": str, "args_summary": dict}
 REASON_ROW = {"layer": int, "neuron": int, "sha256": dict, "reason": str}
+HEAD_REASON_ROW = {"layer": int, "head": int, "span": list, "sha256": dict, "reason": str}   # `write_head`'s rows, in the same file
 
 
 def break_rate(rows_s: list, rows_t: list):
@@ -207,9 +208,21 @@ def changed_outside(s_state: dict, p_state: dict) -> list:
 def reasons_for(rows: list, neurons: set, state: dict) -> list:
     """The rows of patch_reasons.jsonl whose (layer, neuron) is in `neurons` (the committed support's) and whose slices, as
     `write_neuron` hashed them, hash the same in the committed state: a reason written for values that a later fit, sparse patch,
-    reset or load replaced does not stay attached (review of 2026-11-08, C6)."""
-    return [r for r in rows if (r["layer"], r["neuron"]) in neurons and r["sha256"] and set(r["sha256"]) <= set(NEURON_SLICES)
+    reset or load replaced does not stay attached (review of 2026-11-08, C6). A head's row (`write_head`) has no neuron and is not one."""
+    return [r for r in rows if "neuron" in r and (r["layer"], r["neuron"]) in neurons and r["sha256"] and set(r["sha256"]) <= set(NEURON_SLICES)
             and all(tensor_sha(neuron_slice(state, r["layer"], r["neuron"], k)) == h for k, h in r["sha256"].items())]
+
+
+def head_reasons_for(rows: list, state: dict, s_state: dict) -> list:
+    """The rows `write_head` wrote to patch_reasons.jsonl for attention heads the committed state changed from S (some entry of the
+    head's q, k or v rows or o columns differs), whose slices, as `write_head` hashed them, hash the same in the committed state: the
+    rule `reasons_for` applies to neurons. The tensors stay listed in `changed_outside_neurons`; no count of heads changed without a
+    reason is kept."""
+    def changed(r) -> bool:
+        return any(not torch.equal(head_slice(state, r["layer"], r["span"], k).float(), head_slice(s_state, r["layer"], r["span"], k).float())
+                   for k in HEAD_SLICES)
+    return [r for r in rows if "head" in r and r["sha256"] and set(r["sha256"]) <= set(HEAD_SLICES) and changed(r)
+            and all(tensor_sha(head_slice(state, r["layer"], r["span"], k)) == h for k, h in r["sha256"].items())]
 
 
 def reason_fields(rows: list, neurons: set, state: dict) -> dict:
@@ -244,8 +257,8 @@ def tool_use(rows: list, neurons: set) -> dict:
 
 def reason_scores(rows: list, planted: list) -> dict:
     """The known-answer run R1 (adoptions A11): precision and recall of the neurons named in reason rows against the planted
-    (layer, neuron) list. Precision is None when no neuron is named."""
-    named, want = {(r["layer"], r["neuron"]) for r in rows}, {tuple(x) for x in planted}
+    (layer, neuron) list. Precision is None when no neuron is named. A head's row (`write_head`) names no neuron and is left out."""
+    named, want = {(r["layer"], r["neuron"]) for r in rows if "neuron" in r}, {tuple(x) for x in planted}
     if not want:
         raise BoardError("an empty planted list")
     both = named & want

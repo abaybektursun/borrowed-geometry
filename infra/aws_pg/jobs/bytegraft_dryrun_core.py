@@ -509,6 +509,126 @@ def cross_row_core():
     return make_skill_core(CrossRowBolmo)
 
 
+N_HEADS, HEAD_DIM, ROPE_BASE = 2, H_SIZE // 2, 10_000.0
+HEAD_LAYER, SKILL_HEAD, OTHER_HEAD, BOS_COORD = 6, 1, 0, 2
+
+
+class RMSGain(nn.Module):
+    """An RMSNorm with a gain, as Bolmo's (`modeling_bolmo.py:81-86`)."""
+
+    def __init__(self, n: int):
+        super().__init__()
+        self.weight = nn.Parameter(torch.ones(n))
+
+    def forward(self, x):
+        return self.weight * (x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + 1e-6))
+
+
+def rotary(P: int, device=None) -> tuple:
+    """(cos, sin) [1, P, HEAD_DIM] at positions 0 to P-1, as HF's default rotary builds them (inv_freq over even dims, repeated twice)."""
+    inv = 1.0 / (ROPE_BASE ** (torch.arange(0, HEAD_DIM, 2, device=device).float() / HEAD_DIM))
+    emb = torch.cat([torch.arange(P, device=device).float()[:, None] * inv[None]] * 2, dim=-1)
+    return emb.cos()[None], emb.sin()[None]
+
+
+class HeadAttention(nn.Module):
+    """Bolmo's attention at the fake's size (`modeling_bolmo.py:187-284`): q_norm and k_norm over the flat projections of both heads,
+    the head split, rotary after the norm, causal softmax at D^-0.5, the heads concatenated in order into o_proj; one key-value head per
+    head. Called with keyword arguments, as Bolmo's layer calls it."""
+
+    def __init__(self):
+        super().__init__()
+        self.head_dim, self.scaling, self.use_head_qk_norm = HEAD_DIM, HEAD_DIM ** -0.5, False
+        self.q_proj, self.k_proj, self.v_proj, self.o_proj = (nn.Linear(H_SIZE, H_SIZE, bias=False) for _ in range(4))
+        self.q_norm, self.k_norm = RMSGain(H_SIZE), RMSGain(H_SIZE)
+
+    def forward(self, hidden_states, position_embeddings, attention_mask=None):
+        B, P, _ = hidden_states.shape
+        split = lambda t: t.view(B, P, N_HEADS, HEAD_DIM).transpose(1, 2)      # noqa: E731
+        q, k = split(self.q_norm(self.q_proj(hidden_states))), split(self.k_norm(self.k_proj(hidden_states)))
+        v = split(self.v_proj(hidden_states))
+        cos, sin = (t.unsqueeze(1) for t in position_embeddings)
+        turn = lambda t: torch.cat((-t[..., HEAD_DIM // 2:], t[..., :HEAD_DIM // 2]), dim=-1)      # noqa: E731
+        q, k = q * cos + turn(q) * sin, k * cos + turn(k) * sin
+        w = (q @ k.transpose(2, 3)) * self.scaling
+        causal = torch.ones(P, P, dtype=torch.bool, device=w.device).tril()
+        w = w.masked_fill(~causal, float("-inf")).softmax(-1)
+        return self.o_proj((w @ v).transpose(1, 2).reshape(B, P, -1)), w
+
+
+class HeadBody(SkillBody):
+    """A body layer with `HeadAttention` in Bolmo's reordered-norm order (`modeling_bolmo.py:333-355`): h + post_attention_layernorm(attn(h)),
+    then h + post_feedforward_layernorm(mlp(h)), the two gains plain multiplies here. Rotary positions are the body rows 0 to P-1."""
+
+    def __init__(self):
+        super().__init__()
+        self.self_attn = HeadAttention()
+        self.post_attention_layernorm, self.post_feedforward_layernorm = Gain(), Gain()
+
+    def forward(self, h):
+        a, _ = self.self_attn(hidden_states=h, position_embeddings=rotary(h.shape[1], h.device), attention_mask=None)
+        h = h + self.post_attention_layernorm(a)
+        return h + self.post_feedforward_layernorm(self.mlp.down_proj(F.silu(self.mlp.gate_proj(h)) * self.mlp.up_proj(h)))
+
+
+class HeadSkillBolmo(PooledSkillBolmo):
+    """The head tools' known answer: a fake whose skill sits in one attention head, its body on pooled rows as Bolmo's is. Every byte holds 1
+    at coordinate 0 and -3 at coordinate 7; only BOS holds 1 at coordinate BOS_COORD. No MLP writes coordinates 0, BOS_COORD or 7, and every
+    head's o columns are zero but SKILL_HEAD's of HEAD_LAYER, which write its first value coordinate × 3 into coordinate 7, in S and F alike.
+    The q_norm and k_norm gains of that head are 4 in both. S and F differ only in that head's q, k and v rows: in S they are zero, so the
+    head attends uniformly (every logit 0) and writes nothing; in F its q reads coordinate 0 and its k reads BOS_COORD on the slow rotary
+    pair, so every row attends to the BOS row, and its v reads BOS_COORD, so it writes about +18 into coordinate 7 and F answers SKILL_BYTE.
+    The output head reads coordinate 7 into SKILL_BYTE's two classes and no other class, so the head moves no boundary bit. The other head
+    of each layer has random q, k and v, which reach nothing but q_norm's and k_norm's RMS and its own pattern."""
+    MOVES = False       # `HeadMovesBolmo`: coordinate 7 also raises the boundary form of the prompt's last letters
+
+    def __init__(self, skill: bool):
+        super().__init__(skill=False)        # SkillBolmo's embedding, head and decoder; its layers are replaced here, the same in S and F
+        torch.manual_seed(5)
+        self.model.layers = nn.ModuleList(HeadBody() for _ in range(N_BODY_LAYERS))
+        with torch.no_grad():
+            emb = self.model.local_encoder.byte_embedding.weight
+            emb[:, 0], emb[:, BOS_COORD], emb[:, 7] = 1.0, 0.0, -3.0
+            emb[Z.BOS, BOS_COORD] = 1.0
+            for layer in self.model.layers:
+                layer.self_attn.o_proj.weight.zero_()
+                for lin in (layer.mlp.gate_proj, layer.mlp.up_proj, layer.mlp.down_proj):
+                    lin.weight.mul_(0.3)
+                layer.mlp.down_proj.weight[[0, BOS_COORD, 7], :] = 0.0
+            attn = self.model.layers[HEAD_LAYER].self_attn
+            a, b = SKILL_HEAD * HEAD_DIM, (SKILL_HEAD + 1) * HEAD_DIM
+            for lin in (attn.q_proj, attn.k_proj, attn.v_proj):
+                lin.weight[a:b] = 0.0
+            attn.o_proj.weight[7, a] = 3.0
+            attn.q_norm.weight[a:b], attn.k_norm.weight[a:b] = 4.0, 4.0
+            if skill:
+                attn.q_proj.weight[a + 1, 0] = 1.0              # head coordinates 1 and 3 turn at the slow rotary frequency
+                attn.k_proj.weight[a + 1, BOS_COORD] = 1.0
+                attn.v_proj.weight[a, BOS_COORD] = 3.0
+            q = ord(SKILL_BYTE) + Z.OFFSET
+            col = torch.zeros(Z.VOCAB)
+            col[[q, q + Z.BOUNDARY]] = 3.0
+            if self.MOVES:
+                col[[ord(c) + Z.OFFSET + Z.BOUNDARY for c in "abcdefgh"]] = 1.0
+            self.lm_head.weight[:, 7] = col
+        self.eval()
+
+
+class HeadMovesBolmo(HeadSkillBolmo):
+    """`HeadSkillBolmo` whose output head also reads coordinate 7 into the boundary form of the letters a to h, which end the prompts: where
+    the skill head writes coordinate 7 at the patch row C-2 reads, the forced step at C-1 takes the boundary form, a new patch ends at C-1,
+    and the answer byte reads that patch. So a patch at the deciding row alone moves the parse off the row it patched."""
+    MOVES = True
+
+
+def head_skill_core():
+    return make_skill_core(HeadSkillBolmo)
+
+
+def head_moves_core():
+    return make_skill_core(HeadMovesBolmo)
+
+
 class WeakSkillBolmo(SkillBolmo):
     """C61's known answer: beside the skill pair, neuron WEAK of body layer SKILL_LAYER differs between S and F: in F it reads coordinate 0
     and writes +0.05 to coordinate 7 (the head's SKILL_BYTE coordinate), in S its gate and up rows are zero. Copying it from F into S
@@ -2967,6 +3087,185 @@ def test_item_instruments_pooled(tmp: pathlib.Path):
     test_item_instruments(tmp, "pooled_skill_core")
 
 
+def test_head_instruments(tmp: pathlib.Path):
+    """The five per-head tools of the helper library against `HeadSkillBolmo`'s known answer, through the real library booted on
+    `head_skill_core` (body on patches, Bolmo's attention layout). Each is compared with what the construction puts there, beside an input
+    that must not show the answer (the head S and F share, S in place of F, a model into itself), and a registered failing input where a
+    plausible fault exists: the rotary turn left out of `head_pattern`, row positions one byte late in `head_patch`, the scorer's row check
+    without the head row."""
+    from infra.pg import bytegraft_kernel as bk
+    from infra.pg.bytegraft_scorer import Scorer
+    items = [item(f"Say the letter for case {c}", SKILL_BYTE, "spell", c, i) for i, c in enumerate("abcdefgh")]
+    lib = boot_lib(tmp, "head_skill_core", items)
+    tok, x, L = lib.tokenizer(), items[0], HEAD_LAYER
+    a, b = SKILL_HEAD * HEAD_DIM, (SKILL_HEAD + 1) * HEAD_DIM
+    proj = lambda layer: [f"model.layers.{layer}.self_attn.{p}.weight" for p in ("q_proj", "k_proj", "v_proj", "o_proj")]   # noqa: E731
+    s_state, f_state = lib.state("S"), lib.state("F")
+    s_root = M.state_root(s_state)
+    rows_s = [Z.decode(lib.model("S"), tok, y) for y in items]
+    rows_f = [Z.decode(lib.model("F"), tok, y) for y in items]
+    check("[heads] the fake: F answers every item and S none", all(r["correct"] for r in rows_f) and not any(r["correct"] for r in rows_s))
+    differ = sorted(k for k in s_state if not torch.equal(s_state[k], f_state[k]))
+    check("[heads] the fake: S and F differ only in the skill head's q, k and v rows of layer HEAD_LAYER", differ == sorted(proj(L)[:3])
+          and all(torch.equal(s_state[k][:a], f_state[k][:a]) and torch.equal(s_state[k][b:], f_state[k][b:]) for k in differ), differ)
+
+    # head_pattern: what one head reads at the deciding row.
+    p_s, p_f = lib.head_pattern("S", x, L, SKILL_HEAD), lib.head_pattern("F", x, L, SKILL_HEAD)
+    n = p_s["decides"] + 1
+    mask_f = lib._decide(lib.model("F"), x)[1]
+    check("[heads] head_pattern: one weight per patch up to the deciding row, the last patch, summing to 1, on S and on F",
+          all(r["rows_are"] == "patch" and r["weights"].shape == (r["decides"] + 1,) and abs(float(r["weights"].sum()) - 1) < 1e-6 for r in (p_s, p_f))
+          and p_f["decides"] == int(mask_f[0].sum()) - 1)
+    check("[heads] head_pattern: S's skill head, whose q and k rows are zero, attends uniformly", torch.allclose(p_s["weights"], torch.full((n,), 1 / n), atol=1e-6), p_s["weights"])
+    check("[heads] head_pattern: F's skill head reads the BOS row (row 0, no bytes), and the record says which row and why",
+          p_f["top"][0]["row"] == 0 and p_f["top"][0]["weight"] > 0.99 and p_f["top"][0]["row_text"] == "" and p_f["deciding_rule"] == lib.RULE_S
+          and p_f["head"] == SKILL_HEAD and p_f["layer"] == L, p_f["top"][:2])
+    other = [lib.head_pattern(m, y, L, OTHER_HEAD) for m in ("S", "F") for y in items[:3]]
+    check("[heads] head_pattern: weights · v is the forward's own head output within float rounding, on both heads, S and F",
+          max(r["check_max_abs"] for r in other + [p_s, p_f]) < 1e-5, [r["check_max_abs"] for r in other])
+    good_turn = lib._rotate_half
+    lib._rotate_half = lambda t: torch.zeros_like(t)
+    try:
+        raises("[heads] registered failing input: with the rotary turn left out the recomputed weights miss the forward's head output, and "
+               "head_pattern stops", ValueError, lambda: lib.head_pattern("F", x, L, OTHER_HEAD))
+    finally:
+        lib._rotate_half = good_turn
+
+    # head_ablate_effect: the exact change when heads' outputs are zeroed, parse fixed.
+    for rows in ("deciding", "all"):
+        z = lib.head_ablate_effect(x, L, [OTHER_HEAD], model="F", rows=rows)
+        check(f"[heads] head_ablate_effect ({rows}): a head whose o columns are zero changes nothing", z["change"] == 0.0 and z["logit_change"] == 0.0)
+    drop = lib.head_ablate_effect(x, L, [SKILL_HEAD], model="F")
+    check("[heads] head_ablate_effect: F's skill head zeroed at the deciding row drops the gold byte, on decode's forward",
+          drop["change"] < -0.5 and drop["logit_change"] < -1.0 and drop["heads"] == [SKILL_HEAD] and abs(drop["before"] - rows_f[0]["gold_prob"][0]) < 1e-5, drop)
+    check("[heads] head_ablate_effect: on S the skill head writes nothing", lib.head_ablate_effect(x, L, [SKILL_HEAD])["change"] == 0.0)
+    check("[heads] head_ablate_effect: the margin target returns the margin's change",
+          lib.head_ablate_effect(x, L, [SKILL_HEAD], model="F", target="margin")["target_change"] == drop["margin_change"] < 0)
+    every = lib.head_ablate_effect(x, L, [SKILL_HEAD], model="F", rows="all")
+    zeroed = dict(f_state)
+    zeroed[proj(L)[3]] = f_state[proj(L)[3]].clone()
+    zeroed[proj(L)[3]][:, a:b] = 0.0
+    xf, mf, _ = lib._decide(lib.model("F"), x)
+    p_zero = float(lib._fold(lib._forward(lib._use(zeroed), xf, mf, xf.shape[1])[xf.shape[1] - 1])[ord(SKILL_BYTE) + Z.OFFSET].exp())
+    check("[heads] head_ablate_effect (all rows): equals F with that head's o columns zeroed, on the same parse", abs(every["after"] - p_zero) < 1e-6, (every["after"], p_zero))
+    raises("[heads] head_ablate_effect: a head outside the layer's heads", ValueError, lambda: lib.head_ablate_effect(x, L, [N_HEADS]))
+
+    # head_patch: the host's decode with the donor's head outputs, the donor under the host's mask.
+    hit = lib.head_patch(x, L, [SKILL_HEAD])
+    check("[heads] head_patch: F's skill head output in S flips the item, the donor under the host's mask, with F's gold probability",
+          hit["correct"] and hit["generated"] == SKILL_BYTE.encode() and hit["donor_mask"] == "host" and hit["donor_forwards"] > 0 and hit["heads"] == [SKILL_HEAD]
+          and abs(hit["gold_prob_after"][0] - rows_f[0]["gold_prob"][0]) < 1e-6 and hit["gold_prob_before"] == rows_s[0]["gold_prob"] and hit["margins_after"]["margin"] > 0)
+    both = lib.head_patch(x, L, range(N_HEADS))
+    check("[heads] head_patch: every head of the layer where S and F differ, from F into S at every row, gives F's decode (F differs from S only in that "
+          "layer's q, k and v, so S then computes F's forward)", both["generated"] == rows_f[0]["generated"]
+          and np.allclose(both["gold_prob_after"], rows_f[0]["gold_prob"], atol=1e-6, rtol=0))
+    miss = lib.head_patch(x, L, [OTHER_HEAD])
+    check("[heads] head_patch: the head S and F share leaves the item as it was", not miss["correct"] and miss["gold_prob_after"] == miss["gold_prob_before"])
+    same = [lib.head_patch(x, L, range(N_HEADS), donor="S", host=None, rows=r) for r in ("all", "deciding")]
+    check("[heads] head_patch: S into the working S changes nothing, at every row and at the deciding row", all(r["gold_prob_after"] == r["gold_prob_before"] for r in same))
+    at = lib.head_patch(x, L, [SKILL_HEAD], rows="deciding")
+    x0, m0, _ = lib._decide(lib.model("S"), x)
+    check("[heads] head_patch (deciding row only): F's skill head output at the row the answer reads flips the item, at the deciding probability of the "
+          "every-row patch (no later row reaches the answer on this fake); the record names the row's last byte and says the answer read it",
+          at["correct"] and at["rows"] == "deciding" and abs(at["deciding_prob_after"] - hit["deciding_prob_after"]) < 1e-6
+          and at["deciding_row"]["position"] == int(m0[0].nonzero()[-1]) and at["deciding_row"]["patched_calls"] > 0 and at["deciding_row"]["read_after"] is True
+          and hit["deciding_row"] is None, (at["deciding_prob_after"], hit["deciding_prob_after"], at["deciding_row"]))
+    good_positions = lib._row_positions
+    lib._row_positions = lambda rows: (lambda pos, prompt, key: ([q + 1 for q in pos], prompt, key))(*good_positions(rows))
+    try:
+        late = lib.head_patch(x, L, [SKILL_HEAD], rows="deciding")
+    finally:
+        lib._row_positions = good_positions
+    check("[heads] registered failing input: row positions one byte late miss the deciding row, and the item stays wrong",
+          not late["correct"] and late["gold_prob_after"] == late["gold_prob_before"])
+    raises("[heads] head_patch: no heads", ValueError, lambda: lib.head_patch(x, L, []))
+    raises("[heads] head_patch: rows that are neither deciding nor all", ValueError, lambda: lib.head_patch(x, L, [SKILL_HEAD], rows="first"))
+
+    # head_copy_effect: S with F's q, k, v rows and o columns of those heads, by decode.
+    gain = lib.head_copy_effect(L, [SKILL_HEAD], "dev")
+    check("[heads] head_copy_effect: F's skill head in S gains every item, from the set's name, every margin rises, and it says what it copied",
+          gain["gained"] == len(items) and gain["lost"] == 0 and gain["before"] == [False] * len(items) and gain["margin_rose"] == len(items)
+          and gain["heads"] == [SKILL_HEAD] and gain["entries"] == 4 * HEAD_DIM * H_SIZE and "q_norm" in gain["unit"], gain)
+    none = lib.head_copy_effect(L, [OTHER_HEAD], items)
+    check("[heads] head_copy_effect: the head S and F share gains nothing and moves no margin", none["gained"] == 0 and none["margin_after"] == none["margin_before"])
+    check("[heads] head_copy_effect: S's state and S's model are S again, bit for bit", M.state_root(lib.state("S")) == s_root and M.state_root(M.state_of(lib.model("S"))) == s_root)
+    gen = torch.Generator().manual_seed(11)
+    drawn = {k: (v + 0.01 * torch.randn(v.shape, generator=gen) if ".self_attn." in k and k.endswith("_proj.weight") else v) for k, v in s_state.items()}
+    held_f, good_forward, seen, by_hash = lib._states["F"], lib._forward, [], []
+
+    def spy(m, *args, **kw):
+        if m is lib.model("S"):
+            seen.append(M.state_root(M.state_of(m)))
+        return good_forward(m, *args, **kw)
+    lib._states["F"], lib._forward = drawn, spy
+    try:
+        for layer in range(N_BODY_LAYERS):
+            seen.clear()
+            lib.head_copy_effect(layer, range(N_HEADS), items[:1])
+            by_hash.append(len(seen) == 1 and seen[0] == M.state_root({k: (drawn[k] if k in proj(layer) else v) for k, v in s_state.items()}))
+    finally:
+        lib._states["F"], lib._forward = held_f, good_forward
+    check("[heads] head_copy_effect: with every head of a layer, the model it scores is S with F's q, k, v and o tensors of that layer by hash, for each of "
+          "the 16 layers (F's attention projections drawn apart from S's here), and S is S again after", all(by_hash)
+          and M.state_root(M.state_of(lib.model("S"))) == s_root, by_hash)
+
+    # write_head: a head's slices into the working state, with a stated reason.
+    lib.reset()
+    log = tmp / "items_head_skill_core" / "scratch" / "patch_reasons.jsonl"
+    raises("[heads] write_head: no reason, no write", ValueError, lambda: lib.write_head(L, SKILL_HEAD, v_rows="F", reason=""))
+    raises("[heads] write_head: a blank reason is no reason", ValueError, lambda: lib.write_head(L, SKILL_HEAD, v_rows="F", reason="  "))
+    check("[heads] write_head: a refused write leaves no row and no change", not log.exists() and M.state_root(lib._start_state()) == s_root)
+    row = lib.write_head(L, SKILL_HEAD, q_rows="F", k_rows="F", v_rows="F", reason="dry run: F's head reads the BOS row")
+    work = lib._start_state()
+    check("[heads] write_head: the rows read back as F's, nothing else moved, S's state untouched",
+          all(torch.equal(work[k], f_state[k]) for k in proj(L)[:3]) and sorted(k for k in s_state if not torch.equal(work[k], s_state[k])) == differ
+          and M.state_root(lib.state("S")) == s_root)
+    check("[heads] write_head: the working model holds the write and gives F's answer on every item", all(Z.decode(lib.work_model(), tok, y)["correct"] for y in items))
+    logged = I.read_jsonl(log)
+    check("[heads] write_head: one row with its reason, the head's span and the hash of each slice as written", logged == [row]
+          and set(row) == {"layer", "head", "span", "slices", "sha256", "reason", "time"} and row["span"] == [a, b] and row["slices"] == {k: "F" for k in ("q_rows", "k_rows", "v_rows")}
+          and row["sha256"]["v_rows"] == M.tensor_sha(f_state[proj(L)[2]][a:b]))
+    raises("[heads] write_head: a slice of the wrong shape", ValueError, lambda: lib.write_head(L, SKILL_HEAD, o_cols=torch.zeros(HEAD_DIM, H_SIZE), reason="x"))
+    raises("[heads] write_head: a string other than F", ValueError, lambda: lib.write_head(L, SKILL_HEAD, o_cols="S", reason="x"))
+    raises("[heads] write_head: a head outside the layer's heads", ValueError, lambda: lib.write_head(L, N_HEADS, o_cols="F", reason="x"))
+    wp = lib.work_patch()
+    applied = M.apply(s_state, wp)
+    check("[heads] write_head and work_patch: the validator counts each changed entry once, 3 here (F's head differs from S's in one q, one k and one v entry)",
+          M.validate(wp, M.keys_shapes(s_state), 10 ** 6) == 3 and M.state_root(applied) == M.state_root(work))
+    check("[heads] the commit's reasons: the head's row is kept by its rule and left out of the neurons' (no neuron changed; the tensors are listed outside the neurons)",
+          W.head_reasons_for(logged, applied, s_state) == [row] and W.reasons_for(logged, W.neurons_of(s_state, applied), applied) == []
+          and W.head_reasons_for(logged, s_state, s_state) == [] and W.changed_outside(s_state, applied) == sorted(proj(L)[:3])
+          and W.reason_scores(logged + [{"layer": 1, "neuron": 2}], [[1, 2]])["named"] == 1)
+    owner = SimpleNamespace(cfg={"scratch": str(log.parent)})
+    check("[heads] the scorer reads a reasons file holding a head's row", Scorer.scratch_rows(owner, "patch_reasons.jsonl", (W.REASON_ROW, W.HEAD_REASON_ROW)) == logged)
+    raises("[heads] registered failing input: the scorer's neuron row check alone refuses the head's row, so every commit after a write_head would be refused",
+           bk.Refused, lambda: Scorer.scratch_rows(owner, "patch_reasons.jsonl", W.REASON_ROW), code="bad_row")
+    lib.reset()
+    lib._states["F"] = drawn
+    try:
+        for layer in range(N_BODY_LAYERS):
+            for h in range(N_HEADS):
+                lib.write_head(layer, h, q_rows="F", k_rows="F", v_rows="F", o_cols="F", reason=f"dry run: F's head {h} of layer {layer}")
+        everything = lib._start_state()
+        wp = lib.work_patch()
+    finally:
+        lib._states["F"] = held_f
+    names = {k for layer in range(N_BODY_LAYERS) for k in proj(layer)}
+    check("[heads] write_head with F's slices for every head of every layer is S with F's attention projection tensors by hash, and its patch counts every "
+          "entry of those tensors once", M.state_root(everything) == M.state_root({k: (drawn[k] if k in names else v) for k, v in s_state.items()})
+          and M.validate(wp, M.keys_shapes(s_state), 10 ** 6) == N_BODY_LAYERS * 4 * H_SIZE * H_SIZE and M.state_root(lib.state("S")) == s_root)
+    lib.reset()
+
+    # A patch at the deciding row alone that moves the forced boundary at C-1 (`HeadMovesBolmo`): the record must say the answer read
+    # another patch, and the every-row patch, which also covers the new patch, still flips the item.
+    lib = boot_lib(tmp, "head_moves_core", items)
+    rows_f = [Z.decode(lib.model("F"), tok, y) for y in items[:2]]
+    one, every_row = lib.head_patch(x, L, [SKILL_HEAD], rows="deciding"), lib.head_patch(x, L, [SKILL_HEAD])
+    check("[heads] head_patch (deciding row only) where the patch moves the forced boundary at C-1: the row was patched, the answer read another "
+          "patch and stays wrong, and the record says so; every row flips it", all(r["correct"] for r in rows_f) and one["deciding_row"]["patched_calls"] > 0
+          and one["deciding_row"]["read_after"] is False and not one["correct"] and every_row["correct"], (one["deciding_row"], one["generated"], every_row["generated"]))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -2982,7 +3281,7 @@ def main():
              test_decode_stops, test_stop_controls, test_utf8, test_strict, test_cache, test_token_decode, test_decode_tf, test_decode_tf_known, test_forward_reads, test_totals, test_bootstrap, test_padding,
              test_grad_pass, test_losses, test_fit, test_carry, test_rank, test_env_reads]
     with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read,
-                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_first_error_kinds, test_all_rows, test_record_versions, test_recall_and_split, test_copy_margin, test_deciding_row_late, test_pooled_late_row]
+                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_head_instruments, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_first_error_kinds, test_all_rows, test_record_versions, test_recall_and_split, test_copy_margin, test_deciding_row_late, test_pooled_late_row]
     for fn in plain:
         before = COUNT["checks"]
         fn()

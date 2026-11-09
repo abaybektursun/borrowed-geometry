@@ -49,6 +49,18 @@ also takes `offset=`, any answer position j in [0, L), to read the row that pred
                                     item's margin at the deciding row before and after (SPEC C61)
     write_neuron(layer, n, gate_row, up_row, down_col, reason)   writes slices into the working state, with a stated reason
     work_patch()                    the working state as a sparse patch against S, for save_patch, check and commit
+
+    The same per attention head. Head h of a body layer is rows h*128 to (h+1)*128 of q_proj, k_proj and v_proj and those columns of
+    o_proj (16 heads, no GQA); its output is those columns of o_proj's input. q_norm and k_norm run over all 16 heads' coordinates
+    together, so a head's q or k rows also rescale the other heads' q and k. A whole head is 1,048,576 numbers, 170.7 neurons.
+    head_patch(item, layer, heads, donor="F", host="S", offset=None, rows="all")   the host's `decode` with the donor's head outputs,
+                                    the donor run under the host's boundary mask; rows="deciding" puts them at the deciding row only
+    head_ablate_effect(item, layer, heads, model="S", offset=None, target="gold", rows="deciding")   exact change when those heads'
+                                    outputs are zeroed, parse fixed; rows and target as ablate_effect's
+    head_pattern(model, item, layer, head, offset=None)   the head's attention weights at the deciding row over body rows, with each top
+                                    row's bytes: what the head reads; checked against the forward's own head output
+    head_copy_effect(layer, heads, items)   S with F's q, k, v rows and o columns of those heads, scored by `decode`, margins before and after
+    write_head(layer, head, q_rows, k_rows, v_rows, o_cols, reason)   writes a head's slices into the working state, with a stated reason
     realized_change(theta, items, offset=None)   residual-stream change θ − S and KL(S ‖ θ) at the deciding rows
     sparse_sample(fraction, seed, scale)   S plus a random fraction of Δ = F − S in the MLP tensors, scaled
 
@@ -75,14 +87,15 @@ import torch
 
 from infra.pg.bytegraft_items import read_jsonl
 from infra.pg.bytegraft_kernel import load_core
-from infra.pg.bytegraft_models import NEURON_SLICES as SLICES, neuron_slice, tensor_sha
+from infra.pg.bytegraft_models import HEAD_SLICES, NEURON_SLICES as SLICES, head_slice, neuron_slice, tensor_sha
 from infra.pg.bytegraft_neuronmap import down_inputs
 
 __all__ = ["reset", "load_patch", "save_patch", "state", "model", "work_model", "dev_items", "probe_items",
            "rank_delta", "fit", "gains", "solve", "contrast", "disagree", "prune", "meters", "size", "score_dev",
            "score_many", "capture", "trace", "ablate", "gen_items", "guard_proxy", "grad_pass", "gradient",
            "sparse_patch", "tokenizer", "cfg", "core", "top_contexts", "acts", "patch", "ablate_effect", "attribution",
-           "step", "copy_effect", "write_neuron", "work_patch", "realized_change", "sparse_sample"]
+           "step", "copy_effect", "write_neuron", "work_patch", "realized_change", "sparse_sample",
+           "head_patch", "head_ablate_effect", "head_pattern", "head_copy_effect", "write_head"]
 
 KEYS = {"S": "stage1_1b", "F": "final_1b", "O": "token_1b"}
 BODY = re.compile(r"^model\.layers\.(\d+)\.")
@@ -1151,22 +1164,43 @@ def patch(item: dict, layer: int, neurons, donor: str = "F", host: str = "S", of
     prompt differ; gold_prob is per answer byte, as `decode` gives it, and the deciding probabilities are its entry at the deciding
     offset (C51, or `offset`; None when the run stopped before it). That entry is read on the bytes the run itself wrote before it,
     which are gold[:j] for S at j* and may differ for the patched host."""
+    out = _patched_decode(item, DOWN.format(layer), _neurons(neurons), donor, host, offset, "all")
+    del out["deciding_row"]             # `head_patch`'s record of its one-row mode; always None here
+    return out
+
+
+def _patched_decode(item: dict, module: str, cols: torch.Tensor, donor, host, offset, rows: str) -> dict:
+    """`patch` and `head_patch`: the host's `decode` with the donor's values in columns `cols` of the input to body module `module` (a
+    down projection: neurons; an o projection: heads), the donor run under the host's boundary mask (`patch`'s docstring). rows="all"
+    puts them at every row of every body call. rows="deciding" puts them at one row only: the patch that the deciding byte reads on the
+    host's own parse of the prompt plus gold[:j] (`_decide`; its last boundary at or before the last input byte; on a fake whose body runs
+    on bytes, that byte), wherever a body call of the host's `generate` holds that row (`_row_positions` under the trail). Up to that row
+    the patched run is the host's own, so the row sits at the same byte; bytes after it may differ, and so may the boundary bits after it:
+    the row is read by every byte up to the next boundary (`modeling_bolmo.py:856-861`), among them the row that sets the forced bit at C-1
+    (`_decide`). So the record "deciding_row" says at which byte the patched row ends ("position"), in how many body calls it was patched
+    ("patched_calls"), and whether the patched run's own parse still has the deciding byte read that row ("read_after"; None when the run
+    did not write gold[:j] before it): where it reads False, the answer was read from another patch, one the donor did not touch."""
     pos = _deciding(item, offset)          # before any hook: S may decode the item here
-    cols = _neurons(neurons)
     d, h = _pick(donor), _pick(host)
     if d is h:
         raise ValueError("donor and host are one model object; name the working model (None) as one side")
     tok = tokenizer()
     before_log = core.score.StepLog()
     before = core.score.run_decode(h, tok, item, item["gold"].encode("utf-8"), log=before_log)
+    target = None
+    if rows == "deciding":
+        x0, m0, _ = _decide(h, item, pos["deciding_offset"])
+        target = {"patch": int(m0[0].nonzero()[-1]), "byte": x0.shape[1] - 1}
+    elif rows != "all":
+        raise ValueError(f"rows is one of {ROWS}, not {rows!r}")
     trail = _Trail(h, item)
     own = core.score.predictor_mask(d, torch.tensor([trail.ids], device=d.device))[0, :len(trail.ids) - 1].tolist()
-    count = {"forwards": 0}
+    count = {"forwards": 0, "hits": 0, "kind": None}
 
     def donor_rows() -> torch.Tensor:
         x, z = trail.now()
         held = []
-        grab = d.get_submodule(DOWN.format(layer)).register_forward_pre_hook(
+        grab = d.get_submodule(module).register_forward_pre_hook(
             lambda _, args: held.append(args[0][0][:, cols.to(args[0].device)].detach().clone()))
         try:
             _forward(d, torch.tensor([x], device=d.device), torch.tensor([z], device=d.device))
@@ -1177,17 +1211,34 @@ def patch(item: dict, layer: int, neurons, donor: str = "F", host: str = "S", of
 
     def put(_, args):
         a = args[0]
-        rows = donor_rows()
-        if rows.shape[0] < a.shape[-2]:
-            raise ValueError(f"host call of {a.shape[-2]} rows against {rows.shape[0]} donor rows under the host's mask")
+        n = a.shape[-2]
+        if target is not None:
+            at = _row_positions(n)[0]
+            kind = "patch" if n <= sum(trail.now()[1]) else "byte"
+            p = target[kind]
+            if p not in at:
+                return None
+            count["hits"] += 1
+            count["kind"] = kind
+        got = donor_rows()
+        if got.shape[0] < n:
+            raise ValueError(f"host call of {n} rows against {got.shape[0]} donor rows under the host's mask")
         a = a.clone()
-        a[..., cols.to(a.device)] = rows[rows.shape[0] - a.shape[-2]:].to(a.dtype)
+        if target is None:
+            a[..., cols.to(a.device)] = got[got.shape[0] - n:].to(a.dtype)
+        else:
+            r = at.index(p)
+            a[..., r, cols.to(a.device)] = got[got.shape[0] - n + r].to(a.dtype)
         return (a,) + tuple(args[1:])
 
-    handle = h.get_submodule(DOWN.format(layer)).register_forward_pre_hook(put)
+    handle = h.get_submodule(module).register_forward_pre_hook(put)
+    if target is not None:
+        _PARSE["trail"] = trail
     try:
         after = core.score.run_decode(h, tok, item, item["gold"].encode("utf-8"), log=trail.log)
     finally:
+        if target is not None:
+            _PARSE["trail"] = None
         handle.remove()
         core.score.free_cache(h)
     at, gold = pos["deciding_offset"], item["gold"].encode("utf-8")
@@ -1198,7 +1249,15 @@ def patch(item: dict, layer: int, neurons, donor: str = "F", host: str = "S", of
     def margins(run: dict, steps: list, side: str):
         """B4's margins at answer position `at` from the run's own step logits (step at + 1 writes byte `at`), where the run kept gold[:at]."""
         return _margins(steps[at + 1], pos) if kept[side] else None
-    return {"generated": after["generated"], "correct": after["correct"], "gold_prob_before": before["gold_prob"],
+    deciding_row = None
+    if target is not None:
+        z, last = trail.now()[1], x0.shape[1] - 1
+        p = target[count["kind"] or "patch"]
+        read = None
+        if len(z) > last and kept["after"]:
+            read = (max(t for t in range(last + 1) if z[t]) if count["kind"] != "byte" else last) == p
+        deciding_row = {"position": p, "patched_calls": count["hits"], "read_after": read}
+    return {"generated": after["generated"], "correct": after["correct"], "gold_prob_before": before["gold_prob"], "deciding_row": deciding_row,
             "deciding_prefix_kept_before": kept["before"], "deciding_prefix_kept_after": kept["after"], "first_error_after": after["first_error"],
             "deciding_note": None if kept["before"] and kept["after"] else not_kept,
             "margins_before": margins(before, before_log.steps, "before"), "margins_after": margins(after, trail.log.steps, "after"),
@@ -1253,9 +1312,11 @@ def ablate_effect(item: dict, layer: int, neurons, model: str = "S", offset: int
     return {**out, "target": target, "rows": rows, "target_change": out["logit_change"] if target == "gold" else out["margin_change"]}
 
 
-def _ablated(m, d: dict, x: torch.Tensor, mask: torch.Tensor, logits: torch.Tensor, layer: int, cols: torch.Tensor, rows: str = "deciding") -> dict:
+def _ablated(m, d: dict, x: torch.Tensor, mask: torch.Tensor, logits: torch.Tensor, layer: int, cols: torch.Tensor, rows: str = "deciding",
+             module: str | None = None) -> dict:
     """`ablate_effect` on a parse `_decide` already gave for the deciding position `d` (`_deciding`): one forward with `cols` zeroed at
-    the deciding row. Stage A's check on `attribution` (A18) calls it once per neuron of a layer on one `_decide`."""
+    the deciding row. Stage A's check on `attribution` (A18) calls it once per neuron of a layer on one `_decide`. `module` names the
+    body module whose input columns are zeroed, body `layer`'s down projection when None (`head_ablate_effect` names an o projection)."""
     gold, C = d["class"], x.shape[1]
 
     def zero(_, args):
@@ -1269,7 +1330,7 @@ def _ablated(m, d: dict, x: torch.Tensor, mask: torch.Tensor, logits: torch.Tens
         a[0, at, cols.to(a.device)] = 0      # C60, B10: the deciding row; every row up to it; rows 1 to it; row 0 (BOS)
         return (a,) + tuple(args[1:])
 
-    handle = m.get_submodule(DOWN.format(layer)).register_forward_pre_hook(zero)
+    handle = m.get_submodule(module or DOWN.format(layer)).register_forward_pre_hook(zero)
     try:
         after = _forward(m, x, mask, C - d["deciding_offset"])
     finally:
@@ -1537,6 +1598,231 @@ def write_neuron(layer: int, n: int, gate_row=None, up_row=None, down_col=None, 
     _work, _loaded = work, None
     row = {"layer": int(layer), "neuron": int(n), "slices": {k: ("F" if isinstance(given[k], str) else "given") for k in given},
            "sha256": {k: tensor_sha(neuron_slice(work, layer, n, k)) for k in given},
+           "reason": str(reason), "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    with open(Path(cfg["scratch"]) / "patch_reasons.jsonl", "a") as f:
+        f.write(json.dumps(row) + "\n")
+    return row
+
+
+# --- per item and per attention head ------------------------------------------------------------------------------------------
+# Bolmo's body attention, read from `modeling_bolmo.py` (md5 d09585a7, the same file at S's and F's pins) and config.json:
+# `BolmoAttention` (:187-284) has q_proj, k_proj, v_proj [H*D, 2048] and o_proj [2048, H*D], no bias (:200-211; `attention_bias` false),
+# 16 heads of D = 128 (`num_attention_heads`, `head_dim`), 16 key-value heads, so no GQA (`num_key_value_groups` 1, :195; `repeat_kv`
+# returns its input, :120-121). q_norm and k_norm are RMSNorms over the flat 2048 projections before the head split (`use_qk_norm` true,
+# `use_head_qk_norm` false; :221-224, :246-248): the RMS at each row is taken over all 16 heads' coordinates, so one head's q or k rows
+# rescale every head's q or k at that row. Then the split (:240, :250-252; head h is rows h*D to (h+1)*D), rotary on q and k after the
+# norm (:258-259, :152-184; position = patch index, :1061-1068; theta 500,000, no scaling), softmax(q kᵀ D^-0.5) under the causal mask
+# (:196, :1084-1088; every layer full attention, no sliding window), the heads concatenated in order (:147, :282) into o_proj (:283).
+# Head h's output is therefore columns h*D to (h+1)*D of o_proj's input, and o_proj's columns h*D to (h+1)*D write it. The layer is
+# "reordered_norm" (:310-314, :346): h + post_attention_layernorm(attn(h)), an RMSNorm over the whole attention output, so a head's write
+# is rescaled by all heads' together, as a neuron's is by post_feedforward_layernorm. The layer calls self_attn with keyword arguments only
+# (:336-345). The models load with `sdpa` (`bytegraft_models.load`), which returns no weights, so `head_pattern` recomputes them.
+
+ATTN = "model.layers.{}.self_attn"
+PATTERN_TOL = 1e-4        # `head_pattern`: |weights · v − the head's o_proj input| at the deciding row, against max(1, that input's largest entry)
+
+
+def _head_shape(attn) -> tuple:
+    """(D, heads) of one body attention module, read from the module as `BolmoAttention` builds it. Anything but q, k, v of one shape and
+    o_proj taking that many inputs (GQA, or another layout) raises: these tools follow Bolmo's layout and no other."""
+    D = int(attn.head_dim)
+    q, k, v, o = (getattr(attn, p).weight.shape for p in ("q_proj", "k_proj", "v_proj", "o_proj"))
+    if not (q == k == v and o[1] == q[0] and q[0] % D == 0):
+        raise ValueError(f"q {tuple(q)}, k {tuple(k)}, v {tuple(v)}, o {tuple(o)} with head_dim {D}: not one key-value head per head")
+    return D, q[0] // D
+
+
+def _heads(attn, heads) -> tuple:
+    """(the sorted heads, their columns of o_proj's input as a long tensor: h*D to (h+1)*D per head)."""
+    D, n = _head_shape(attn)
+    hs = sorted({int(h) for h in ([heads] if isinstance(heads, int) else heads)})
+    if not hs:
+        raise ValueError("no heads")
+    if hs[0] < 0 or hs[-1] >= n:
+        raise ValueError(f"heads {hs} outside 0 to {n - 1}")
+    return hs, torch.cat([torch.arange(h * D, (h + 1) * D) for h in hs])
+
+
+def head_patch(item: dict, layer: int, heads, donor: str = "F", host: str = "S", offset: int | None = None, rows: str = "all") -> dict:
+    """`patch` for attention heads: the host's `decode` of the item with the donor's output of `heads` of body `layer` (each head's
+    columns of the input to o_proj, the attention-weighted values) in place of its own, the donor run under the host's boundary mask,
+    with `patch`'s return fields (output bytes, correct, gold probability per answer byte before and after, B4's margins at the deciding
+    offset before and after, the deciding probabilities and prefix flags) and "heads", "rows", "deciding_row". rows="all" puts the donor's
+    head outputs at every row of every body call, as `patch` does ("deciding_row" None); rows="deciding" at the deciding row only, the
+    patch the deciding byte reads on the host's own parse, and "deciding_row" says whether the patched run's answer still read that row
+    (`_patched_decode`). The host's o_proj, MLP and later layers then act on them; the donor's head output is computed
+    on the donor's own residual stream, so patching every head of every layer is not the host with the donor's attention weights."""
+    if rows not in ROWS:
+        raise ValueError(f"rows is one of {ROWS}, not {rows!r}")
+    hs, cols = _heads(_pick(host).get_submodule(ATTN.format(int(layer))), heads)
+    return {**_patched_decode(item, ATTN.format(int(layer)) + ".o_proj", cols, donor, host, offset, rows), "heads": hs, "rows": rows}
+
+
+def head_ablate_effect(item: dict, layer: int, heads, model: str = "S", offset: int | None = None, target: str = "gold",
+                       rows: str = "deciding") -> dict:
+    """`ablate_effect` for attention heads: the exact change at the deciding row (C51; with `offset`, the row that predicts gold byte
+    `offset`) when the outputs of `heads` of body `layer` (their columns of o_proj's input) are zeroed, the parse held fixed (`_decide`'s
+    mask), one forward. Returns `ablate_effect`'s fields ("change", "before", "after" in probability; "logit_change", "logprob_change",
+    B4's margins before, "margin_change", "target_change") and "heads". rows: "deciding", "all" (every body row up to the deciding row:
+    what zeroing those heads' o_proj columns does to this forward), "all_but_first", "first". target "gold" or "margin", as there."""
+    if target not in TARGETS or rows not in ABLATE_ROWS:
+        raise ValueError(f"target is one of {TARGETS} and rows one of {ABLATE_ROWS}, not {target!r} and {rows!r}")
+    d = _deciding(item, offset)
+    if target == "margin" and d["wrong_class"] is None:
+        raise ValueError(f"{item['id']}: the margin target needs S's wrong byte at this row: {d['wrong_note']}")
+    m = _pick(model)
+    hs, cols = _heads(m.get_submodule(ATTN.format(int(layer))), heads)
+    x, mask, logits = _decide(m, item, d["deciding_offset"])
+    out = _ablated(m, d, x, mask, logits, layer, cols, rows, module=ATTN.format(int(layer)) + ".o_proj")
+    return {**out, "heads": hs, "target": target, "rows": rows,
+            "target_change": out["logit_change"] if target == "gold" else out["margin_change"]}
+
+
+def _rotate_half(t: torch.Tensor) -> torch.Tensor:
+    """`modeling_bolmo.py:180-184`."""
+    half = t.shape[-1] // 2
+    return torch.cat((-t[..., half:], t[..., :half]), dim=-1)
+
+
+def head_pattern(model, item: dict, layer: int, head: int, offset: int | None = None, top: int = 10) -> dict:
+    """What one attention head reads at the deciding row (C51; with `offset`, the row that predicts gold byte `offset`), on the model's own
+    parse of the prompt plus gold[:j] (`_decide`, as `acts` reads): its attention weights over body rows 0 to the deciding row, which sum
+    to 1, recomputed in float32 from that forward's own input to self_attn and the rotary cos and sin it passed, by Bolmo's code: q_norm
+    and k_norm over all heads' coordinates, the head split, rotary, q kᵀ times D^-0.5, causal softmax (the comment above). Returns {"weights":
+    [rows] on CPU, "top": the `top` largest as {"row", "weight", "row_text", "row_read_at"}, "decides", "rows_are", "check_max_abs",
+    "deciding_offset", "deciding_gold_byte", "deciding_rule", "wrong_byte", "wrong_note"}. "check_max_abs" is |weights · v − the head's
+    columns of o_proj's input| at the deciding row, the forward's own output of that head; above PATTERN_TOL × max(1, that output's largest
+    entry) it raises, since the recomputed weights would then not be the ones the model used."""
+    d = _deciding(item, offset)            # before any hook: S may decode the item here
+    m = _pick(model)
+    attn = m.get_submodule(ATTN.format(int(layer)))
+    hs, cols = _heads(attn, [head])
+    D = cols.numel()
+    if attn.q_norm is None or attn.use_head_qk_norm or attn.q_proj.weight.dtype != torch.float32:
+        raise ValueError("head_pattern follows q_norm and k_norm over the flat projections (use_head_qk_norm false) in float32")
+    held: dict = {}
+    pre = attn.register_forward_pre_hook(lambda _, args, kwargs: held.update(
+        h=kwargs["hidden_states"].detach(), pe=tuple(t.detach() for t in kwargs["position_embeddings"])), with_kwargs=True)
+    grab = attn.o_proj.register_forward_pre_hook(lambda _, args: held.update(o=args[0].detach()))
+    try:
+        x, mask, _ = _decide(m, item, d["deciding_offset"])     # the hooks hold the settled forward's values (`_decide`)
+    finally:
+        pre.remove()
+        grab.remove()
+    h = held["h"].float()
+    P = h.shape[1]
+    row, kind = _row(mask, x.shape[1], P)
+    with torch.no_grad():
+        q, k, v = attn.q_norm(attn.q_proj(h)), attn.k_norm(attn.k_proj(h)), attn.v_proj(h)
+        q, k, v = (t.view(1, P, -1, D).transpose(1, 2)[0, hs[0]] for t in (q, k, v))       # [P, D] each, head `head`
+        cos, sin = (t.float()[0] for t in held["pe"])                                     # [P, D]
+        q, k = q * cos + _rotate_half(q) * sin, k * cos + _rotate_half(k) * sin
+        w = torch.softmax((k[:row + 1] @ q[row]) * float(attn.scaling), dim=-1, dtype=torch.float32)
+        out = held["o"].float()[0, row, cols.to(h.device)]
+        gap = float((w @ v[:row + 1] - out).abs().max())
+    if gap > PATTERN_TOL * max(1.0, float(out.abs().max())):
+        raise ValueError(f"{item['id']}: the recomputed weights of layer {layer} head {head} miss the forward's own head output by {gap:.3g}")
+    seen, read = _row_text(x, mask, kind, d["deciding_gold_byte"])
+    w = w.cpu()
+    best = torch.topk(w, min(int(top), w.numel())).indices.tolist()
+    return {"weights": w, "top": [{"row": r, "weight": float(w[r]), "row_text": seen[r], "row_read_at": read[r]} for r in best],
+            "decides": row, "rows_are": kind, "check_max_abs": gap, "layer": int(layer), "head": hs[0], **_deciding_fields(d)}
+
+
+HEAD_UNIT = ("q, k and v rows and o columns of each head (no GQA, so k and v rows are each head's own); q and k pass through q_norm and "
+             "k_norm over all heads' coordinates, so a head's q or k rows also rescale every other head's q or k at each row")
+
+
+def head_copy_effect(layer: int, heads, items) -> dict:
+    """`copy_effect` for attention heads: S with F's q, k and v rows and o columns of `heads` in body `layer` (HEAD_UNIT), scored by
+    `decode` on `items` (a list, or an item set's name in the config), against S, with B4's margin at each item's deciding row before and
+    after on S's own parse held fixed. The copy is written into S's own model in place and undone after; S's state and the working model
+    are not touched, and S's cached state must still hash to its root at load. q_norm, k_norm and post_attention_layernorm stay S's (their
+    gains sit outside the head's rows; opening O17's attention swap took them with the projections). Returns {"before", "after", "gained",
+    "lost", "margin_before", "margin_after", "margin_change_mean", "margin_rose", "heads", "unit", "entries": the entries copied}."""
+    _check_s(full=False)
+    if isinstance(items, str):
+        items = [x for x in _set(items) if x["gold"] is not None]
+    if not items:
+        raise ValueError("no items")
+    m, tok = model("S"), tokenizer()
+    attn = m.get_submodule(ATTN.format(int(layer)))
+    hs, cols = _heads(attn, heads)
+    keys = [(x["id"], x["context"], x["gold"]) for x in items]
+    for key, x in zip(keys, items):
+        if key not in _S_CORRECT:
+            _S_CORRECT[key] = bool(core.score.decode(m, tok, x)["correct"])
+        if key not in _S_PARSE:
+            d = _deciding(x)
+            ids, mask, logits = _decide(m, x, d["deciding_offset"])
+            _S_PARSE[key] = (ids, mask, d, _margins(logits[ids.shape[1] - 1], d)["margin"])
+    before = [_S_CORRECT[k] for k in keys]
+    f = state("F")
+    parts = ("q_proj", "k_proj", "v_proj", "o_proj")
+    held = {p: getattr(attn, p).weight.detach().clone() for p in parts}
+    try:
+        with torch.no_grad():
+            for p, w in held.items():
+                donor, at = f[f"{ATTN.format(int(layer))}.{p}.weight"], cols.to(w.device)
+                if p == "o_proj":
+                    getattr(attn, p).weight[:, at] = donor[:, cols].to(device=w.device, dtype=w.dtype)
+                else:
+                    getattr(attn, p).weight[at] = donor[cols].to(device=w.device, dtype=w.dtype)
+        after = [bool(core.score.decode(m, tok, x)["correct"]) for x in items]
+        margin_after = []
+        for k in keys:
+            ids, mask, d, held_margin = _S_PARSE[k]
+            row = _forward(m, ids, mask, ids.shape[1] - d["deciding_offset"])[ids.shape[1] - 1]
+            margin_after.append(None if held_margin is None else _margins(row, d)["margin"])
+    finally:
+        with torch.no_grad():
+            for p, w in held.items():
+                getattr(attn, p).weight.copy_(w)
+        _S_CHECK["gpu"] = _param_fp(m)       # the values are S's again; the write moved the version counters
+    margin_before = [_S_PARSE[k][3] for k in keys]
+    change = [a - b for a, b in zip(margin_after, margin_before) if b is not None]
+    return {"before": before, "after": after, "gained": sum(a and not b for a, b in zip(after, before)),
+            "lost": sum(b and not a for a, b in zip(after, before)), "margin_before": margin_before, "margin_after": margin_after,
+            "margin_change_mean": sum(change) / len(change) if change else None, "margin_rose": sum(c > 0 for c in change),
+            "heads": hs, "unit": HEAD_UNIT, "entries": 4 * cols.numel() * held["q_proj"].shape[1]}
+
+
+def write_head(layer: int, head: int, q_rows=None, k_rows=None, v_rows=None, o_cols=None, reason: str = "") -> dict:
+    """`write_neuron` for one attention head of body `layer`: sets the given slices in the working state, each a tensor or "F" for F's own:
+    q_rows, k_rows, v_rows [D, 2048] (rows head*D to (head+1)*D of q_proj, k_proj, v_proj), o_cols [2048, D] (those columns of o_proj).
+    Appends {"layer", "head", "span": [head*D, (head+1)*D], "slices", "sha256", "reason", "time"} to patch_reasons.jsonl in scratch, the
+    file `write_neuron` writes, "sha256" the hash of each slice as written (`tensor_sha`); a commit keeps the row in "head_reasons" only
+    while the head differs from S's and its slices hash the same (`bytegraft_board.head_reasons_for`). A change without a reason raises
+    and nothing is written. Size: a patch counts each changed entry as one stored number (`bytegraft_models.validate`, SPEC §3.2), so a
+    whole head is 4 × 128 × 2048 = 1,048,576 numbers on Bolmo, 170.7 neurons of 6,144; `work_patch()` holds only the entries that differ
+    from S. Returns the row."""
+    global _work, _loaded
+    if not str(reason).strip():
+        raise ValueError("write_head needs a reason: a change without one is not written")
+    given = {k: v for k, v in (("q_rows", q_rows), ("k_rows", k_rows), ("v_rows", v_rows), ("o_cols", o_cols)) if v is not None}
+    if not given:
+        raise ValueError("no slice given")
+    hs, cols = _heads(_bare_model().get_submodule(ATTN.format(int(layer))), [head])
+    span = [int(cols[0]), int(cols[-1]) + 1]
+    work = dict(_start_state())
+    new = {}
+    for key, value in given.items():
+        name = f"{ATTN.format(int(layer))}.{HEAD_SLICES[key]}.weight"
+        t = work[name].clone()
+        if isinstance(value, str):
+            if value != "F":
+                raise ValueError(f'{key}: a tensor or "F", not {value!r}')
+            value = head_slice(state("F"), layer, span, key)
+        part = head_slice({name: t}, layer, span, key)
+        value = torch.as_tensor(value, dtype=t.dtype)
+        if value.shape != part.shape:
+            raise ValueError(f"{key}: shape {tuple(value.shape)}, the slice is {tuple(part.shape)}")
+        part.copy_(value)
+        new[name] = t
+    work.update(new)
+    _work, _loaded = work, None
+    row = {"layer": int(layer), "head": hs[0], "span": span, "slices": {k: ("F" if isinstance(given[k], str) else "given") for k in given},
+           "sha256": {k: tensor_sha(head_slice(work, layer, span, k)) for k in given},
            "reason": str(reason), "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     with open(Path(cfg["scratch"]) / "patch_reasons.jsonl", "a") as f:
         f.write(json.dumps(row) + "\n")

@@ -419,6 +419,78 @@ def library_tests(run: Runner, job, got: dict) -> None:
     t("tool.load_patch", lambda: lib.load_patch(got["work_patch"]), needs=("tool.save_patch",))
     run.release(got, "work_patch", "saved")
     t("tool.reset", lib.reset, needs=("boot",))
+    head_tests(run, x1, x2, layer)
+
+
+def head_tests(run: Runner, x1: dict, x2: dict, layer: int) -> None:
+    """The five per-head tools on the real model, each timed, with the identities that hold on it (studies/bytegraft/NOTES_attention.md):
+    S's heads into the working S change nothing; every head zeroed at every row is S with that layer's o_proj zeroed; the recomputed
+    pattern sums to 1 and reproduces the forward's own head output (`head_pattern` raises past PATTERN_TOL); S's model is S by hash after a
+    copy; a write of F's slices counts each changed entry once. A broken identity raises, so the test reads failed."""
+    t = run.test
+    attn = lambda: lib.model("S").get_submodule(lib.ATTN.format(layer))      # noqa: E731
+    pair = {"items": [x1["id"], x2["id"]], "layer": layer}
+
+    def patch_identity():
+        lib.reset()
+        heads, out = range(lib._head_shape(attn())[1]), {}
+        for rows in ("all", "deciding"):
+            for x in (x1, x2):
+                r = lib.head_patch(x, layer, heads, donor="S", host=None, rows=rows)
+                gap = max((abs(u - v) for u, v in zip(r["gold_prob_after"], r["gold_prob_before"])), default=0.0)
+                if r["generated"] != Z.decode(lib.work_model(), lib.tokenizer(), x)["generated"] or gap > R1.GRAFT_TOL:
+                    raise AssertionError(f"S's heads into the working S moved {x['id']} at rows={rows}: largest gold probability change {gap}")
+                out[f"{x['id']} {rows}"] = {"gap": gap, "deciding_row": r["deciding_row"], "donor_forwards": r["donor_forwards"]}
+        return out
+    t("tool.head_patch_identity", patch_identity, needs=("boot",), inputs={**pair, "heads": "all", "donor": "S", "host": "the working model, S", "rows": ["all", "deciding"]})
+    t("tool.head_patch", lambda: lib.head_patch(x1, layer, [0, 1]), needs=("boot",), inputs={"item": x1["id"], "layer": layer, "heads": [0, 1], "donor": "F"})
+
+    def ablate_identity():
+        heads = list(range(lib._head_shape(attn())[1]))
+        one = lib.head_ablate_effect(x1, layer, [0])
+        every = lib.head_ablate_effect(x1, layer, heads, rows="all")
+        d = lib._deciding(x1)
+        x, mask, _ = lib._decide(lib.model("S"), x1, d["deciding_offset"])
+        name = f"{lib.ATTN.format(layer)}.o_proj.weight"
+        zeroed = {**lib.state("S"), name: torch.zeros_like(lib.state("S")[name])}
+        p = float(lib._fold(lib._forward(lib._use(zeroed), x, mask, x.shape[1] - d["deciding_offset"])[x.shape[1] - 1])[d["class"]].exp())
+        lib.forget_loaded()
+        if abs(every["after"] - p) > R1.GRAFT_TOL:
+            raise AssertionError(f"every head zeroed at every row gives {every['after']}, S with o_proj zeroed gives {p}")
+        return {"head_0": {k: one[k] for k in ("change", "logit_change", "margin_change")}, "every_head_all_rows": every["after"], "o_proj_zeroed": p}
+    t("tool.head_ablate_effect", ablate_identity, needs=("boot",), inputs={"item": x1["id"], "layer": layer, "heads": "[0], then all at every row"})
+
+    def pattern():
+        out = {}
+        for name in ("S", "F"):
+            for at in (0, layer):
+                for x in (x1, x2):
+                    r = lib.head_pattern(name, x, at, 0)
+                    if abs(float(r["weights"].sum()) - 1) > 1e-5:
+                        raise AssertionError(f"{name} layer {at} head 0 on {x['id']}: weights sum to {float(r['weights'].sum())}")
+                    out[f"{name} L{at} {x['id']}"] = {"check_max_abs": r["check_max_abs"], "top": r["top"][:3]}
+        return out
+    t("tool.head_pattern", pattern, needs=("boot",), inputs={**pair, "layers": [0, layer], "head": 0, "models": ["S", "F"]})
+
+    def copy():
+        r = lib.head_copy_effect(layer, [0], [x1, x2])
+        root = M.state_root(M.state_of(lib.model("S")))
+        if root != lib._S_CHECK["root"]:
+            raise AssertionError(f"S's model after head_copy_effect hashes to {root[:12]}, S's root is {lib._S_CHECK['root'][:12]}")
+        return r
+    t("tool.head_copy_effect", copy, needs=("boot",), inputs={**pair, "heads": [0]})
+
+    def write():
+        lib.reset()
+        row = lib.write_head(layer, 0, q_rows="F", k_rows="F", v_rows="F", o_cols="F", reason="GPU smoke test")
+        s, f = lib.state("S"), lib.state("F")
+        moved = sum(int((M.head_slice(s, layer, row["span"], k) != M.head_slice(f, layer, row["span"], k)).sum()) for k in M.HEAD_SLICES)
+        n = M.validate(lib.work_patch(), M.keys_shapes(s), 10 ** 7)
+        lib.reset()
+        if n != moved:
+            raise AssertionError(f"the patch of one written head counts {n}, the head's slices differ from S's in {moved} entries")
+        return {"N": n, "row": row}
+    t("tool.write_head", write, needs=("boot",), inputs={"layer": layer, "head": 0, "slices": "F's q, k, v rows and o columns"})
 
 
 def scorer_tests(run: Runner, job, got: dict) -> None:

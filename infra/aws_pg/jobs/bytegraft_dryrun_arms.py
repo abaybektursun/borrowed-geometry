@@ -84,14 +84,17 @@ def raises(name: str, exc, fn):
 
 # ------------------------------------------------------------------------------------------------ the fake
 class ArmsBody(DC.BodyLayer):
-    """Bolmo's post-norm layout: a gain on each branch's output."""
+    """Bolmo's post-norm layout: a gain on each branch's output, and Bolmo's attention with heads (`DC.HeadAttention`), so the per-head
+    tools run here as on the real model."""
 
     def __init__(self):
         super().__init__()
+        self.self_attn = DC.HeadAttention()
         self.post_attention_layernorm, self.post_feedforward_layernorm = DC.Gain(), DC.Gain()
 
     def forward(self, h):
-        h = h + 0.1 * self.post_attention_layernorm(self.self_attn.o_proj(h))
+        a, _ = self.self_attn(hidden_states=h, position_embeddings=DC.rotary(h.shape[1], h.device), attention_mask=None)
+        h = h + 0.1 * self.post_attention_layernorm(a)
         return h + 0.1 * self.post_feedforward_layernorm(self.mlp.down_proj(F.silu(self.mlp.gate_proj(h)) * self.mlp.up_proj(h)))
 
 
