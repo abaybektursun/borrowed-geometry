@@ -523,7 +523,7 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
     v = a["v26"]
     want = {"empty_patch_floor", "deciding_row_check", "bases", "keystones_before_random_sets", "A1_ulp", "A17_dare", "copy_effect_set", "A18_attribution", "A2_copy_effect",
             "A3_position_graft", "A4_scaling_fit", "A5_direction", "A6_gate_rows", "A13_keystone", "O1_O2", "A16_layer_line", "A13_keystone_counts",
-            "O10_forced_first_divergence", "first_errors", "delta_unchanged", "look2_comparison", "ieee_diagnostic", "O13_parse_swap"}
+            "O10_forced_first_divergence", "first_errors", "delta_unchanged", "look2_comparison", "ieee_diagnostic", "O13_parse_swap", "O17_body_split"}
     check("v2.6: every opening read is in stage_a.json", want <= set(v), sorted(want - set(v)))
     n_pub = v["published_items"]
     drc = v["deciding_row_check"]
@@ -630,7 +630,11 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
     check("O16 (SPEC C60): the all-row check at layers 0, 5, 10 and the last on the same item, gold and margin Spearman and seconds per layer, Y41 in the "
           "record, and the editor's file names from which layer each variant is offered", set(o16["layers"]) == {str(x) for x in round1.A18_LAYERS if x < last} | {str(last)}
           and all({"spearman", "spearman_margin", "seconds", "offered_here", "offered_here_margin", "row0_share", "row0_share_margin", "spearman_without_row0",
-                   "spearman_margin_without_row0", "without_row0_note"} <= set(x) for x in o16["layers"].values())
+                   "spearman_margin_without_row0", "without_row0_note", "guard_top", *round1.RECALL_KEYS} <= set(x) for x in o16["layers"].values())
+          and all(len(x["guard_top"]) == min(round1.A18_GUARD_TOP, I_SIZE) and {"logit_change_all_but_first", "logit_change_first", "cancellation", "row0_share"}
+                  <= set(x["guard_top"][0]) for x in o16["layers"].values())
+          and all(set(round1.RECALL_KEYS) <= set(x) for x in v["A18_attribution"]["layers"]["layers"].values())
+          and all(set(round1.RECALL_KEYS) <= set(x) for x in v["A18_attribution"]["check"]["attempts"])
           and o16["prediction"] == round1.Y41 and {"offered_from_layer_all", "offered_from_layer_all_margin", "all_rows"} <= set(shown_attr), o16["layers"])
     check("A18: read in both environments, the ieee read on the last item read", de["env_ieee"]["TRITON_F32_DEFAULT"] == "ieee" and de["env_default"]["TRITON_F32_DEFAULT"] is None
           and de["item_ieee"] == de["attempts"][-1]["item"] and -1 <= de["ieee_against_default_all_neurons"] <= 1)
@@ -666,6 +670,21 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
           g["check"]["items"] == sum(min(6, k) for k in Counter(x["task"] for x in I.load_set(pathlib.Path(os.environ["BG_FAKE_BANK"]) / "published.jsonl")).values())
           and "row_positions" in g["check"] and "real core" in g["check"]["stop_rule"])
     check("A3: both spans read on the published items, each with its realized change", all(g[k]["n"] == n_pub and "realized" in g[k] for k in ("answer", "instruction")))
+    o17 = v["O17_body_split"]
+    s_state, f_state = M.state_of(load("stage1_1b")), M.state_of(load("final_1b"))
+    union = set(o17["attention"]["tensors"]) | set(o17["mlp"]["tensors"])
+    check("O17 (C62): after A3; the two sets disjoint, each listed with its entry count, none left over on this fake, and together they are the body "
+          "swap by hash", v["written_in_order"].index("O17_body_split") == v["written_in_order"].index("A3_position_graft") + 1
+          and not set(o17["attention"]["tensors"]) & set(o17["mlp"]["tensors"]) and o17["Y42"]["left"] == []
+          and o17["mlp"]["entries"] == sum(s_state[k].numel() for k in o17["mlp"]["tensors"])
+          and M.state_root({k: (f_state[k] if k in union else s_state[k]) for k in s_state}) == M.state_root(M.compose(s_state, f_state, ["body"])),
+          {k: o17[k]["tensor_count"] for k in ("attention", "mlp")})
+    check("O17: known answer, this fake's body skill sits only in MLP tensors (the gate rows of its table): the MLP-only swap gains items, the "
+          "attention-only swap changes no output; both read on the published items with the per-task table and the realized change, Y42 in the record",
+          o17["mlp"]["G"] > 0 and o17["attention"]["G"] == 0 and o17["attention"]["changed"] == 0
+          and all(o17[w]["n"] == n_pub and "realized" in o17[w] and set(o17[w]["tasks"]) == set(o17[w]["G_tasks"]) for w in ("attention", "mlp"))
+          and o17["Y42"]["prediction"] == round1.Y42 and o17["Y42"]["outcome"] in ("holds", "refuted", "neither: between its lines"),
+          {w: (o17[w]["C"], o17[w]["G"]) for w in ("attention", "mlp")})
     fit = v["A4_scaling_fit"]
     k = min(300, layer_count(shapes) * I_SIZE // 2)
     check("A4: one multiplier per down column for the top and the random neurons, stored", len(fit["fit_top"]["multipliers"]) == len(fit["fit_random"]["multipliers"]) == k

@@ -51,3 +51,30 @@ oumi-ai weights-lab, Butkeraites). Pass 2 marks none of them as installing a new
 - §8.5 and item 3 of "Answer in 5 lines" (no LLM-written edit adds a skill) are superseded on the count by wsp Track A o60; none
   changes existing weights to install a skill a later checkpoint learned. Tagged in place on 2026-11-09, old text kept.
 - §9's wsp README row ("results pending") is out of date: o60's results were committed on 2026-11-07. Tagged in place.
+
+## Research pass 3 (`research_pass_2026-11-09b.md`): the coordinator's decisions, 2026-11-09
+
+Ten proposals. Three go into stage A now, small; the rest are recorded with when they are decided. The proposal numbers are the pass's.
+
+### Adopt now (into stage A)
+
+| # | what | from | cost | why it matters here |
+|---|---|---|---|---|
+| B9 | Proposal 1, verified recall. In every A18 record (each layer, each target, deciding-row and every-row variants), beside Spearman: the exact ablations needed, taken in attribution order, to recover the exact top 10 and the exact top 20 neurons by \|change\|, and the least-squares slope of the exact change on the attribution. Recorded only; the 0.7 rule on Spearman stays the offer rule. | Kramár et al. 2403.00745 (AtP\*); Syed et al. 2310.10348 (pass 3 §A) | none: A18 ablates every neuron already | An editor uses attribution to rank and then verifies, so the cost of verifying is the number that matters; Syed et al. report a slope near 0.5, which a rank check passes. |
+| B10 | Proposal 3, guards on the every-row sum. `attribution(rows="all")` also returns per neuron the cancellation ratio \|Σ_r A_r\| / Σ_r \|A_r\| and row 0's share of Σ_r \|A_r\|. In A18's every-row read, the top 20 neurons by exact every-row change are ablated twice more, at rows 1 onward only and at row 0 only, recorded; `ablate_effect` takes `rows="all_but_first"` and `rows="first"`. | pass 3 §A answer (3); Sun et al. 2402.17762; Yu et al. 2411.07191 | 40 forwards per checked layer | No paper read tests a neuron's attribution summed over positions against zeroing it at every position; the sum can hide rows that cancel, and the BOS row may carry a massive activation. |
+| B11 | Proposal 5, the body swap split into attention and MLP (SPEC C62, Y42, opening O17). Two `decode` reads on the 1,200 published items, as A17's reads are made: S with F's body attention tensors only, and S with F's body MLP tensors only, each norm with the sublayer whose output it normalises. After A3. | Jobanputra et al. 2505.21785; Feucht et al. 2504.03022; Ding, "Weight-Space Programming at Scale" (pass 3 §B, §D) | 2,400 `decode` items | The patch is restricted to MLP neurons; if the attention-only swap reaches half the body's gain, that restriction comes back to the coordinator before round 2. |
+
+### Later
+
+| # | what | when it is decided | from |
+|---|---|---|---|
+| M6 | Proposal 2: RelP's rules and the temperature-2 softmax backward, scored against the same exact ablations. | Only if Y39 or Y41 reads below 0.7 at a checked layer; the exact ablations are stored, so it needs no new forward then. | Jafari et al. 2508.21258 (RelP); Edin et al. 2505.17630 (GIM) |
+| M7 | Proposal 4: a massive-activation scan of both bodies and a list of neurons not to edit. | Before round 3, built during stage A with its own known-answer checks and review; open work in the editor's section of `HANDOFF.md`. | Sun et al. 2402.17762; Yu et al. 2411.07191 |
+| M8 | Proposal 6: a written detector neuron in a quiet neuron (gate and up rows from probes, down column from the margin's gradient), as a tool and a worked example for the editor. | Before round 3, built during stage A with its own known-answer checks and review; open work in the editor's section of `HANDOFF.md`. | Huang et al. 2301.09785 (Transformer-Patcher); Uhlemann, NeoCortex "Knowing Is Not Committing" v0.3; Abbas, weightsmith |
+| M9 | Proposal 10: a gradient arm with the loss on the edit-row bytes only, beside the all-answer-bytes loss. | At round 2's planning, with its cost; the agent must beat the stronger of the two gradient arms. | Ruan et al. 2510.10974 (Critical Token Fine-Tuning) |
+
+### Not adopted now
+
+- Proposal 7 (copy-byte suppressors in F's last two layers): it is what the margin target (C59) already lets an editor do at the edit row.
+- Proposal 8 (S's own top-1 probability as the detector): an inference-time detector, not a weight change.
+- Proposal 9 (whether attribution errors recur across items): it waits for a failed check (Y39 or Y41 below 0.7).

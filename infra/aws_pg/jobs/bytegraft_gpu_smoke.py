@@ -497,6 +497,8 @@ def stage_a_tests(run: Runner, job, got: dict) -> None:
     t("stageA.A2_copy_map", lambda: R1.copy_map(job, got["copy_set"], got["a18"]["check"]["attribution_offered"]), needs=("stageA.A18_attribution",),
       inputs="6 candidates on 4 items")
     t("stageA.A3_position_graft", lambda: R1.graft_read(job, pub()), needs=("stageA.bases",), inputs="with its check, 1 item per task")
+    t("stageA.O17_body_split", lambda: R1.body_split_read(job, pub()), needs=("stageA.bases",),
+      inputs="S with F's body attention tensors, and with its MLP tensors, on the cut published items")
     t("stageA.A4_scaling_fit", lambda: got.setdefault("scale", R1.scaling_read(job, keys())), needs=("stageA.keystones",), inputs="8 neurons, the job's fit steps")
     t("stageA.A5_direction", lambda: R1.direction_read(job), needs=("stageA.refs",), inputs="40 D_o documents")
     t("stageA.A6_gate_rows", lambda: got.setdefault("gate", R1.gate_read(job, pub(), keys())), needs=("stageA.keystones",), inputs={"planted": job.a.planted})

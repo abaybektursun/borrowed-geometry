@@ -2656,6 +2656,28 @@ def stand_in_job(root: pathlib.Path, rows: dict, twin: pathlib.Path) -> SimpleNa
     return job
 
 
+def test_recall_and_split(tmp: pathlib.Path):
+    """Adoption B9's two scores and O17's tensor split (SPEC C62) on known inputs: attribution that orders the exact top 2 first needs 2
+    ablations, one that orders them last needs all 4; the slope of 0.5·x on x is 0.5; the body's 11 tensor kinds per layer split 7 to
+    attention (q, k, v, o, q_norm, k_norm, post_attention_layernorm) and 4 to the MLP (gate, up, down, post_feedforward_layernorm), a kind
+    in neither is left out and named, and a pre-norm layer raises."""
+    round1 = importlib.import_module("infra.aws_pg.jobs.bytegraft_round1")
+    check("[recall] B9: 2 ablations when attribution ranks the exact top 2 first, 4 of 4 when it ranks them last, None with fewer neurons than k",
+          round1.verified_recall([4, 3, 2, 1], [4, 3, 2, 1], 2) == 2 and round1.verified_recall([1, 2, 3, 4], [4, 3, 2, 1], 2) == 4
+          and round1.verified_recall([1, 2], [1, 2], 10) is None)
+    check("[recall] B9: the least-squares slope of 0.5·x on x is 0.5; with x constant there is none",
+          abs(round1.ls_slope([1.0, 2.0, 3.0], [0.5, 1.0, 1.5]) - 0.5) < 1e-12 and round1.ls_slope([1.0, 1.0], [0.0, 1.0]) is None)
+    kinds = ["self_attn.q_proj", "self_attn.k_proj", "self_attn.v_proj", "self_attn.o_proj", "self_attn.q_norm", "self_attn.k_norm",
+             "post_attention_layernorm", "mlp.gate_proj", "mlp.up_proj", "mlp.down_proj", "post_feedforward_layernorm"]
+    names = [f"model.layers.{i}.{k}.weight" for i in range(2) for k in kinds] + ["lm_head.weight", "model.norm.weight"]
+    split = round1.body_split(names + ["model.layers.1.extra.weight"])
+    check("[split] O17: 7 kinds to attention and 4 to the MLP per layer, disjoint, a body tensor in neither named in left, nothing outside the body",
+          len(split["attention"]) == 14 and len(split["mlp"]) == 8 and split["left"] == ["model.layers.1.extra.weight"]
+          and all(".mlp." in k or "post_feedforward" in k for k in split["mlp"]), split)
+    raises("[split] registered failing input: a pre-norm layer (post_attention_layernorm with no post_feedforward_layernorm) raises", ValueError,
+           lambda: round1.body_split([k for k in names if "post_feedforward" not in k]))
+
+
 def test_copy_margin(tmp: pathlib.Path):
     """C61's known answers: copying a neuron that raises the gold byte's margin without flipping an item gives gained − lost 0 and a positive
     mean margin change, and ranks first by margin; a copy of a neuron equal in S and F gives a margin change of exactly 0."""
@@ -2695,6 +2717,14 @@ def test_all_rows(tmp: pathlib.Path):
           "neuron's row-0 term (BOS), summing with the other rows to the effect, and its share is recorded",
           a_all["row_read_at"][s_row] == a_all["row_text"][s_row + 1] == "a" and a_all["row_read_at"][-1] == SKILL_BYTE and a_all["row_text"][0] == ""
           and a_all["row0"].shape == a_all["effect"].shape and 0.0 <= a_all["row0_abs_share"] <= 1.0, (a_all["row_read_at"], a_all["row0_abs_share"]))
+    rest = lib.ablate_effect(it, SKILL_LAYER, [early], offset=0, rows="all_but_first")
+    bos = lib.ablate_effect(it, SKILL_LAYER, [early], offset=0, rows="first")
+    check("[rows] adoption B10: the early neuron acts at the row of 'S', not at row 0 (BOS): zeroed at rows 1 onward it moves the logit as at every row, "
+          "zeroed at row 0 alone not at all; its attribution sits at one row, so its cancellation ratio is 1 and its row-0 share 0",
+          rest["logit_change"] == every["logit_change"] and bos["logit_change"] == 0.0 and float(a_all["cancellation"][early]) == 1.0
+          and float(a_all["row0_share"][early]) == 0.0, (rest["logit_change"], bos["logit_change"], float(a_all["cancellation"][early])))
+    raises("[rows] registered failing input: attribution takes only deciding or all", ValueError,
+           lambda: lib.attribution("S", it, SKILL_LAYER, offset=0, rows="first"))
     plain = boot_lib(tmp / "no_cross", "skill_core", [it])
     plain.cfg["attribution_check_read"] = True
     e_one, e_all = plain.attribution("F", it, SKILL_LAYER, offset=0)["effect"], plain.attribution("F", it, SKILL_LAYER, offset=0, rows="all")["effect"]
@@ -2885,7 +2915,7 @@ def main():
              test_decode_stops, test_stop_controls, test_utf8, test_strict, test_cache, test_token_decode, test_decode_tf, test_decode_tf_known, test_forward_reads, test_totals, test_bootstrap, test_padding,
              test_grad_pass, test_losses, test_fit, test_carry, test_rank, test_env_reads]
     with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read,
-                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_first_error_kinds, test_all_rows, test_copy_margin, test_deciding_row_late, test_pooled_late_row]
+                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_first_error_kinds, test_all_rows, test_recall_and_split, test_copy_margin, test_deciding_row_late, test_pooled_late_row]
     for fn in plain:
         before = COUNT["checks"]
         fn()

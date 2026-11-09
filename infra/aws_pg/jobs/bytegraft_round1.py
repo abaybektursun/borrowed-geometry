@@ -430,6 +430,13 @@ Y41 = ("the all-row Spearman of `attribution` (each neuron's sum over the body r
 Y39 = ("Spearman of `attribution` against exact ablation is at least 0.7 at each of body layers 0, 5 and 10, on the item that decided the "
        "last layer. Refuted at any layer below 0.7: then first-order attribution cannot rank neurons there and an editor must use exact "
        "ablation at those layers.")
+# Y42 (SPEC §15, v2.7 addendum), written on 2026-11-09 before any data on the split body swap (opening O17, C62).
+Y42 = ("each of the two partial swaps recovers less than a third of the body swap's gain: C below 30.0 on the 1,200 published items (S 23.83, "
+       "S with F's body 42.3). Refuted if either reaches half the gain, C at or above 33.1: if the MLP-only swap does, a patch of MLP neurons has "
+       "a direct path; if the attention-only swap does, the skill sits mostly in attention, and the patch's restriction to MLP neurons comes back "
+       "to the coordinator before round 2 with this number.")
+Y42_BELOW, Y42_REFUTED_AT = 30.0, 33.1
+BODY_SPLIT = ("attention", "mlp")
 OFFER_AT = lib.ATTRIBUTION_AT   # SPEC §3.8: below this Spearman `attribution` is not offered to the editor
 KEYSTONE_DRAWS = 10        # a random comparison set holding a keystone neuron is drawn again, at most this many draws (stage A review C5)
 FIT_NEURONS = 300          # adoption A4
@@ -1208,6 +1215,51 @@ def dare_read(job, pub: list, keys: list) -> dict:
     return part.rec
 
 
+def body_split(keys) -> dict:
+    """Opening O17 (SPEC C62): the body's tensor names split into attention and MLP, each norm with the sublayer whose output it normalises.
+    Bolmo's body is "reordered_norm" (config.json `block_type`; `modeling_bolmo.py:310-314`, :346, :353): h + post_attention_layernorm(self_attn(h)), then
+    h + post_feedforward_layernorm(mlp(h)), with q_norm and k_norm inside attention (:246-256). A layer holding post_attention_layernorm
+    without post_feedforward_layernorm is the pre-norm block, where post_attention_layernorm normalises the MLP's input, so that raises.
+    Body tensors in neither set are returned as "left" and go in neither swap; the three lists are disjoint and together are the body."""
+    keys = set(keys)
+    body = sorted(k for k in keys if M.part_of(k) == "body")
+    pre_norm = [k for k in body if k.endswith(".post_attention_layernorm.weight")
+                and k.replace(".post_attention_layernorm.", ".post_feedforward_layernorm.") not in keys]
+    if pre_norm:
+        raise ValueError(f"pre-norm body layers, where post_attention_layernorm normalises the MLP input: {pre_norm[:3]}")
+    attention = [k for k in body if ".self_attn." in k or k.endswith(".post_attention_layernorm.weight")]
+    mlp = [k for k in body if ".mlp." in k or k.endswith(".post_feedforward_layernorm.weight")]
+    left = [k for k in body if k not in attention and k not in mlp]
+    assert not set(attention) & set(mlp), sorted(set(attention) & set(mlp))[:3]
+    assert sorted(attention + mlp + left) == body
+    return {"attention": attention, "mlp": mlp, "left": left}
+
+
+def body_split_read(job, pub: list) -> dict:
+    """Opening O17 (SPEC C62, Y42), after A3: S with F's body attention tensors only, and S with F's body MLP tensors only, each read by
+    `decode` on the 1,200 published items as A17's reads are made (no results-table entry, no guards), with the per-task table, the gain
+    against S's bases rows and the realized change on the probe items. The record lists the tensor names in each set, their entry counts,
+    and the body tensors in neither. What the read cannot show: a failed partial swap does not say an MLP-only patch written for S cannot
+    work."""
+    part = Part(job, "body_split")
+    s, f = job.s, job.f
+    sets = body_split(list(s))
+    base = rows_at(job, "bases", "S")
+    for which in BODY_SPLIT:
+        names = set(sets[which])
+        state = {k: (f[k] if k in names else s[k]) for k in s}
+        part.step(which, lambda: {**scored(job, pub, state, "body_split", which, base), "tensors": sets[which], "tensor_count": len(sets[which]),
+                                  "entries": sum(s[k].numel() for k in sets[which]), "realized": realized(state)})
+        del state
+    c = {w: part.rec[w]["C"] for w in BODY_SPLIT}
+    refuted_by = [w for w in BODY_SPLIT if c[w] >= Y42_REFUTED_AT]
+    outcome = "refuted" if refuted_by else "holds" if all(v < Y42_BELOW for v in c.values()) else "neither: between its lines"
+    part.step("Y42", lambda: {"prediction": Y42, "outcome": outcome, "refuted_by": refuted_by, "C": c, "left": sets["left"],
+                              "norms": "post_attention_layernorm and q_norm, k_norm with attention; post_feedforward_layernorm with the MLP",
+                              "cannot_show": "a failed partial swap does not say an MLP-only patch written for S cannot work"})
+    return part.rec
+
+
 def copy_set(job) -> list:
     """The copy-effect set: COPY_SET `dev` items F gets right and S gets wrong, spread by seed over the tasks that have such items, from
     the ten generation tasks only: never `contains_char` or `contains_word`, whose Yes or No answer has no space before it and whose
@@ -1234,6 +1286,27 @@ def copy_set(job) -> list:
     return out
 
 
+RECALL_KEYS = ("ablations_to_top10", "ablations_to_top20", "slope", "ablations_to_top10_margin", "ablations_to_top20_margin", "slope_margin")
+A18_GUARD_TOP = 20         # adoption B10: the top neurons by exact every-row change, ablated again at rows 1 onward and at row 0 alone
+
+
+def verified_recall(attr: list, exact: list, k: int) -> int | None:
+    """Adoption B9 (AtP*, Kramár et al. 2403.00745): the exact ablations needed, taken in order of |attribution|, to have ablated every one
+    of the exact top k neurons by |exact change|; k when attribution ranks them first, len(attr) at worst; None with fewer than k neurons."""
+    if len(attr) < k:
+        return None
+    order = np.argsort(-np.abs(np.asarray(attr)), kind="stable")
+    place = {int(n): i for i, n in enumerate(order)}
+    return 1 + max(place[int(n)] for n in np.argsort(-np.abs(np.asarray(exact)), kind="stable")[:k])
+
+
+def ls_slope(x: list, y: list) -> float | None:
+    """Adoption B9 (Syed et al. 2310.10348): the least-squares slope of y on x; None when x does not vary."""
+    x, y = np.asarray(x, dtype=np.float64), np.asarray(y, dtype=np.float64)
+    var = float(((x - x.mean()) ** 2).sum())
+    return float(((x - x.mean()) * (y - y.mean())).sum() / var) if var > 0 else None
+
+
 def a18_measure(item: dict, layer: int, j: int | None = None, rule: str | None = None, neurons: int | None = None, rows: str = "deciding") -> dict:
     """One process's read of the check on `attribution` (attribution patching; adoption A18, SPEC §3.8 C50, Y34) on one item, on F:
     `attribution` over every neuron of `layer` (this process may call it before the check exists, since the job sets
@@ -1242,7 +1315,10 @@ def a18_measure(item: dict, layer: int, j: int | None = None, rule: str | None =
     whose |logit_change| is above it; Spearman(attribution, −logit_change) over those; the overlap of the 25 largest |attribution| with
     the 25 largest |logit_change|; the environment. Returns the per-neuron lists whole. With `j` the job's deciding offset (the A18
     child, review of 2026-11-09 C2) every instrument reads that row and the record carries the job's `rule`. `neurons` reads the first
-    that many neurons of the layer (the GPU smoke test); None reads all."""
+    that many neurons of the layer (the GPU smoke test); None reads all. Adoption B9, per target: the exact ablations needed in
+    attribution order to recover the exact top 10 and top 20, and the least-squares slope of the exact drop on the attribution, over
+    every neuron read; recorded only, the offer rule stays Spearman. Adoption B10, every-row read: the A18_GUARD_TOP neurons by exact
+    every-row |logit change| ablated again at rows 1 onward and at row 0 alone, with their cancellation ratio and row-0 share."""
     d = lib._deciding(item, j)
     if rule is not None:
         d = {**d, "deciding_rule": rule}
@@ -1265,6 +1341,13 @@ def a18_measure(item: dict, layer: int, j: int | None = None, rule: str | None =
             "wrong_pair_gap": None if w is None else float(abs(first[C - 1, w] - first[C - 1, w + B]))}
     attr_m, margin = effect_m.tolist(), [dd["margin_change"] for dd in drops]
     above_m = [k for k in range(n) if abs(margin[k]) > spread_m]
+    exact, exact_m = [-v for v in logit], [None if v is None else -v for v in margin]
+    recall = {"ablations_to_top10": verified_recall(attr, exact, 10), "ablations_to_top20": verified_recall(attr, exact, 20), "slope": ls_slope(attr, exact)}
+    if all(v is not None for v in exact_m):
+        recall.update(ablations_to_top10_margin=verified_recall(attr_m, exact_m, 10), ablations_to_top20_margin=verified_recall(attr_m, exact_m, 20),
+                      slope_margin=ls_slope(attr_m, exact_m))
+    else:
+        recall.update(ablations_to_top10_margin=None, ablations_to_top20_margin=None, slope_margin=None)
     row0 = {}
     if rows == "all":       # fourth review, U1: row 0 is the BOS patch; the ablation side still zeroes it, so the second Spearman is exploratory
         a0, a0_m = (effect - got["row0"][cut]).tolist(), (effect_m - got_m["row0"][cut]).tolist()
@@ -1272,6 +1355,19 @@ def a18_measure(item: dict, layer: int, j: int | None = None, rule: str | None =
                 "spearman_without_row0": spearman([a0[k] for k in above], [-logit[k] for k in above]) if len(above) >= 2 else None,
                 "spearman_margin_without_row0": spearman([a0_m[k] for k in above_m], [-margin[k] for k in above_m]) if len(above_m) >= 2 else None,
                 "without_row0_note": "exploratory: attribution without its row-0 term against the exact all-row ablation, which still zeroes row 0"}
+
+        def ratio(t, k: int):
+            v = float(t[k])
+            return None if math.isnan(v) else v
+        guard = []
+        for k in np.argsort(-np.abs(np.asarray(logit)), kind="stable")[:A18_GUARD_TOP].tolist():
+            rest = lib._ablated(m, d, x, mask, first, layer, torch.tensor([k]), "all_but_first")
+            bos = lib._ablated(m, d, x, mask, first, layer, torch.tensor([k]), "first")
+            guard.append({"neuron": k, "logit_change_all": logit[k], "logit_change_all_but_first": rest["logit_change"], "logit_change_first": bos["logit_change"],
+                          "margin_change_all": margin[k], "margin_change_all_but_first": rest["margin_change"], "margin_change_first": bos["margin_change"],
+                          "attribution": attr[k], "cancellation": ratio(got["cancellation"], k), "row0_share": ratio(got["row0_share"], k),
+                          "cancellation_margin": ratio(got_m["cancellation"], k), "row0_share_margin": ratio(got_m["row0_share"], k)})
+        row0["guard_top"] = guard
     top_attr = set(np.argsort(-np.abs(np.asarray(attr)), kind="stable")[:A18_TOP].tolist())
     top_drop = set(np.argsort(-np.abs(np.asarray(logit)), kind="stable")[:A18_TOP].tolist())
     triton = importlib.util.find_spec("triton")
@@ -1280,7 +1376,7 @@ def a18_measure(item: dict, layer: int, j: int | None = None, rule: str | None =
             "spearman": spearman([attr[k] for k in above], [-logit[k] for k in above]) if len(above) >= 2 else None,
             "spearman_prob": spearman([attr[k] for k in above], [-drops[k]["change"] for k in above]) if len(above) >= 2 else None,
             "attribution_margin": attr_m, "margin_change": margin, "spread_margin": spread_m, "above_spread_margin": len(above_m), **gaps,
-            "rows": rows, "seconds": round(time.time() - t_start, 1), **row0,
+            "rows": rows, "seconds": round(time.time() - t_start, 1), **row0, **recall,
             "spearman_margin": spearman([attr_m[k] for k in above_m], [-margin[k] for k in above_m]) if len(above_m) >= 2 else None,
             "top25_overlap": len(top_attr & top_drop),
             "env": {"TRITON_F32_DEFAULT": os.environ.get("TRITON_F32_DEFAULT"), "torch": torch.__version__,
@@ -1372,7 +1468,8 @@ def attribution_read(job, items: list) -> dict:
                       f"whose |logit_change| is above the spread of two identical forwards; pass at {OFFER_AT} or more with at least "
                       f"{A18_MIN_ABOVE} neurons above it; up to {A18_ITEMS} items of the copy-effect set (SPEC §3.8, C50)",
         "attempts": [{k_: r[k_] for k_ in ("item", "task", "deciding_offset", "deciding_gold_byte", "deciding_rule", "neurons", "spread", "above_spread", "spearman",
-                                           "spearman_prob", "top25_overlap", "gold_prob", "lists")} for r in reads],
+                                           "spearman_prob", "top25_overlap", "gold_prob", "lists") + RECALL_KEYS} for r in reads],
+        "recall_ieee": {k_: ieee[k_] for k_ in RECALL_KEYS},
         "spearman_ieee": ieee["spearman"], "above_spread_ieee": ieee["above_spread"], "item_ieee": ieee["item"],
         "ieee_against_default_all_neurons": spearman(lists(reads[k]), lists(ieee)), "env_default": reads[-1]["env"], "env_ieee": ieee["env"],
         "attribution_margin_spearman": outcome_m["attribution_spearman"], "attribution_margin_offered": outcome_m["attribution_offered"],
@@ -1381,13 +1478,15 @@ def attribution_read(job, items: list) -> dict:
     top = reads[item_at]
     layers = {str(layer): {"spearman": rec["attribution_spearman"], "above_spread": top["above_spread"], "spread": top["spread"],
                            "outcome": outcome["outcome"], "offered_here": outcome["attribution_offered"],
-                           "spearman_margin": outcome_m["attribution_spearman"], "offered_here_margin": outcome_m["attribution_offered"]}}   # N4
+                           "spearman_margin": outcome_m["attribution_spearman"], "offered_here_margin": outcome_m["attribution_offered"],
+                           **{k_: top[k_] for k_ in RECALL_KEYS}}}   # N4; B9
     for at in [x for x in A18_LAYERS if x < layer]:
         r = part.step(f"layer_{at}", lambda at=at: a18_in_child(job, items[item_at], at, False, f"layer{at}"))
         verdict_at = a18_outcome([r])
         layers[str(at)] = {"spearman": r["spearman"], "above_spread": r["above_spread"], "spread": r["spread"], "outcome": verdict_at["outcome"],
                            "offered_here": verdict_at["attribution_offered"], "lists": r["lists"],
-                           "spearman_margin": r["spearman_margin"], "offered_here_margin": a18_outcome([margin_view(r)])["attribution_offered"]}
+                           "spearman_margin": r["spearman_margin"], "offered_here_margin": a18_outcome([margin_view(r)])["attribution_offered"],
+                           **{k_: r[k_] for k_ in RECALL_KEYS}}
     checked = sorted(int(x) for x in layers)
 
     def lowest(key: str, offered_last: bool):
@@ -1409,7 +1508,8 @@ def attribution_read(job, items: list) -> dict:
         all_layers[str(at)] = {"spearman": r["spearman"], "spearman_margin": r["spearman_margin"], "above_spread": r["above_spread"],
                                "above_spread_margin": r["above_spread_margin"], "offered_here": a18_outcome([r])["attribution_offered"],
                                "offered_here_margin": a18_outcome([margin_view(r)])["attribution_offered"], "seconds": r["seconds"], "lists": r["lists"],
-                               **{k_: r[k_] for k_ in ("row0_share", "row0_share_margin", "spearman_without_row0", "spearman_margin_without_row0", "without_row0_note")}}
+                               **{k_: r[k_] for k_ in ("row0_share", "row0_share_margin", "spearman_without_row0", "spearman_margin_without_row0", "without_row0_note",
+                                                       "guard_top") + RECALL_KEYS}}
     checked_all = sorted(int(x) for x in all_layers)
 
     def lowest_all(key: str):
@@ -1953,6 +2053,7 @@ def v26_reads(job) -> dict:
     a18 = keep("A18_attribution", attribution_read(job, items))
     keep("A2_copy_effect", copy_map(job, items, a18["check"]["attribution_offered"]))
     keep("A3_position_graft", graft_read(job, pub))
+    keep("O17_body_split", body_split_read(job, pub))
     keep("A4_scaling_fit", scaling_read(job, keys))
     keep("A5_direction", direction_read(job))
     keep("A6_gate_rows", gate_read(job, pub, keys))

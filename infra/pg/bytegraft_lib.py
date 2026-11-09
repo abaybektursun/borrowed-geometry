@@ -39,9 +39,11 @@ also takes `offset=`, any answer position j in [0, L), to read the row that pred
     ablate_effect(item, layer, neurons, model="S", offset=None)   exact change of the deciding gold byte's probability, zeroed at the
                                     deciding row
       ablate_effect(..., rows="all")  the same, zeroed at every body row up to the deciding row: what zeroing their columns does
+      ablate_effect(..., rows="all_but_first" | "first")  rows 1 to the deciding row, or row 0 (BOS) alone, to split an every-row effect
     attribution(model, item, layer, offset=None)   attribution patching: activation times gradient of the deciding gold byte's logit,
                                     per neuron, in float32; offered only once its check against exact ablation is recorded (SPEC §3.8)
-      attribution(..., rows="all")  each neuron's sum over those rows, with by_row (top 200 (row, neuron, value)) and row_text; its own check
+      attribution(..., rows="all")  each neuron's sum over those rows, with by_row (top 200 (row, neuron, value)) and row_text; its own check;
+                                    per neuron the cancellation ratio and row 0's share: verify exactly where rows cancel or BOS carries it
     step(item, offset=None)         cosine of S's and F's residual streams per layer at the deciding row, F under S's mask; where they part
     copy_effect(layer, neurons, items)  S with F's gate row, up row and down column of those neurons, scored by `decode`, with each
                                     item's margin at the deciding row before and after (SPEC C61)
@@ -1206,6 +1208,7 @@ def patch(item: dict, layer: int, neurons, donor: str = "F", host: str = "S", of
 
 TARGETS = ("gold", "margin")      # SPEC C59: what `attribution` and `ablate_effect` read, the folded gold logit or B4's margin
 ROWS = ("deciding", "all")         # SPEC C60: the deciding body row alone, or every body row up to and including it
+ABLATE_ROWS = ROWS + ("all_but_first", "first")   # adoption B10: `ablate_effect` also zeroes rows 1 to the deciding row, or row 0 (BOS) alone
 BY_ROW_TOP = 200                   # `attribution(rows="all")`: the (row, neuron, value) triples kept, largest by size
 
 
@@ -1235,9 +1238,10 @@ def ablate_effect(item: dict, layer: int, neurons, model: str = "S", offset: int
     minus the larger class logit of the byte S wrote there), which raises where S wrote no wrong byte at that row. `rows` (SPEC C60):
     "deciding" zeroes the neurons at the deciding row alone; "all" at every body row up to and including it, which is exactly what
     zeroing their down-projection columns does to this forward, so it sees a neuron that acts at an earlier row and is read through
-    attention."""
-    if target not in TARGETS or rows not in ROWS:
-        raise ValueError(f"target is one of {TARGETS} and rows one of {ROWS}, not {target!r} and {rows!r}")
+    attention. Adoption B10: "all_but_first" zeroes rows 1 to the deciding row, "first" row 0 alone, the BOS patch, the same in every
+    prompt; with "all" they split a neuron's every-row effect into its part at BOS and the rest."""
+    if target not in TARGETS or rows not in ABLATE_ROWS:
+        raise ValueError(f"target is one of {TARGETS} and rows one of {ABLATE_ROWS}, not {target!r} and {rows!r}")
     d = _deciding(item, offset)
     if target == "margin" and d["wrong_class"] is None:
         raise ValueError(f"{item['id']}: the margin target needs S's wrong byte at this row: {d['wrong_note']}")
@@ -1255,10 +1259,10 @@ def _ablated(m, d: dict, x: torch.Tensor, mask: torch.Tensor, logits: torch.Tens
     def zero(_, args):
         a = args[0].clone()
         row, _ = _row(mask, C, a.shape[1])
-        if rows == "all":
-            a[0, :row + 1, cols.to(a.device)] = 0      # every body row up to and including the deciding row (C60)
-        else:
-            a[0, row, cols.to(a.device)] = 0
+        if not 0 <= row < a.shape[1]:
+            raise IndexError(f"deciding body row {row} outside the forward's {a.shape[1]} body rows")   # a slice would zero nothing and say nothing
+        at = {"deciding": slice(row, row + 1), "all": slice(0, row + 1), "all_but_first": slice(1, row + 1), "first": slice(0, 1)}[rows]
+        a[0, at, cols.to(a.device)] = 0      # C60, B10: the deciding row; every row up to it; rows 1 to it; row 0 (BOS)
         return (a,) + tuple(args[1:])
 
     handle = m.get_submodule(DOWN.format(layer)).register_forward_pre_hook(zero)
@@ -1310,7 +1314,8 @@ def attribution(model, item: dict, layer: int, offset: int | None = None, target
     value) triples largest by size, "row_text": the bytes each body row covers under the item's parse, and "row_read_at": the bytes
     predicted where each row's output is read (fourth review, N1). "row0" is each neuron's row-0 term, the BOS patch, the same in every
     prompt, and "row0_abs_share" row 0's share of the summed |activation × gradient| (fourth review, U1: if the all-row check reads low,
-    the record says whether row 0 is the reason). It is offered per layer and target on its own check (`offered_from_layer_all`,
+    the record says whether row 0 is the reason). Per neuron (adoption B10): "cancellation", |Σ_r A_r| / Σ_r |A_r|, near 0 where rows
+    cancel and the sum hides them, and "row0_share", |A_0| / Σ_r |A_r|; NaN for a neuron whose every term is 0. It is offered per layer and target on its own check (`offered_from_layer_all`,
     `offered_from_layer_all_margin`)."""
     if target not in TARGETS or rows not in ROWS:
         raise ValueError(f"target is one of {TARGETS} and rows one of {ROWS}, not {target!r} and {rows!r}")
@@ -1374,9 +1379,11 @@ def attribution(model, item: dict, layer: int, offset: int | None = None, target
         flat = torch.topk(each.abs().reshape(-1), min(BY_ROW_TOP, each.numel())).indices.tolist()
         seen, read = _row_text(x, mask, kind, d["deciding_gold_byte"])
         total_abs = float(each.abs().sum())
+        size = each.abs().sum(0)
         extra = {"by_row": [(i // each.shape[1], i % each.shape[1], float(each.reshape(-1)[i])) for i in flat],
                  "row_text": seen, "row_read_at": read, "deciding_body_row": row, "row0": each[0],
-                 "row0_abs_share": float(each[0].abs().sum()) / total_abs if total_abs else None}
+                 "row0_abs_share": float(each[0].abs().sum()) / total_abs if total_abs else None,
+                 "cancellation": effect.abs() / size, "row0_share": each[0].abs() / size}
     else:
         effect = (a[0, row] * a.grad[0, row]).detach().float().cpu()
     top = torch.topk(effect.abs(), min(20, effect.numel())).indices.tolist()
