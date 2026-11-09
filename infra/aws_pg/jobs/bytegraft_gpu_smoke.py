@@ -607,8 +607,8 @@ def round2_tests(run: Runner, a, holder: dict) -> None:
         job2 = holder["job2"]
         freeze = json.loads((job2.root / "freeze2.json").read_text())
         cap = next(c for c in freeze["caps"] if freeze["p0"][str(c)])
-        return R2.one_cap(job2, cap, freeze["p0"][str(cap)], freeze["kl_line"])
-    t("round2.one_cap", one_cap, needs=("round2.references",), inputs="the first cap with a P0: one learning rate, four arms and their shuffled-support copies, the job's fit steps")
+        return R2.one_cap(job2, cap, freeze["p0"][str(cap)], freeze["kl_line"], R2.KEPT_ARMS, R2.KEPT_TWINS)
+    t("round2.one_cap", one_cap, needs=("round2.references",), inputs="the first cap with a P0: the kept arms of 2026-11-09 and the default step's shuffled-support copy, the job's fit steps")
 
 
 def main() -> None:

@@ -36,6 +36,7 @@ import torch.nn.functional as F
 
 from infra.aws_pg.jobs import bytegraft_bank as J
 from infra.aws_pg.jobs import bytegraft_dryrun_core as DC
+from infra.aws_pg.jobs import bytegraft_round2 as R2
 from infra.pg import bytegraft_arms as A
 from infra.pg import bytegraft_board as W
 from infra.pg import bytegraft_fit as B
@@ -485,7 +486,7 @@ def no_item_printed(text: str, bank: pathlib.Path, name: str) -> None:
 
 
 def round2(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, env: dict, shapes: dict) -> pathlib.Path:
-    say = run("bytegraft_round2", job_args(root, bank, "r2", board), env)
+    say = run("bytegraft_round2", job_args(root, bank, "r2", board) + ["--arms", "all", "--twins", "all"], env)
     check("round 2 ends", "BYTEGRAFT_ROUND2_OK" in say)
     out = root / "jobs" / "r2" / "board"
     rows = board_ok(root, out, shapes)
@@ -511,11 +512,18 @@ def round2(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, env: dic
     entry = next(r for r in W.entries(second) if r["id"].startswith("R1.keep.norm."))
     freeze.update(caps=[entry["N"]], p0={str(entry["N"]): entry["id"]})
     (second / "freeze2.json").write_text(json.dumps(freeze))
-    run("bytegraft_round2", job_args(root, bank, "r2n", second), env)
-    neuron = json.loads((root / "jobs" / "r2n" / "board" / "rounds" / "R2" / "round2.json").read_text())["caps"][0]
+    run("bytegraft_round2", job_args(root, bank, "r2n", second) + ["--twins", f"{R2.DEFAULT_ARM},closed_form"], env)
+    whole = json.loads((root / "jobs" / "r2n" / "board" / "rounds" / "R2" / "round2.json").read_text())
+    neuron = whole["caps"][0]
     check("the closed form runs on whole neurons", "closed_form" in neuron["arms"] and neuron["arms"]["closed_form"]["N"] == entry["N"], neuron["skipped"])
     check("a whole-neuron shuffled copy keeps its columns, so the closed form has one", "closed_form" in neuron["twins"], neuron["twin_skipped"])
     check("a low-rank start of equal size", neuron["arms"]["lowrank_fit"]["N"] <= entry["N"])
+    check("round 2's default arms are the kept set of 2026-11-09, and --twins picks the shuffled copies",
+          whole["arms_run"] == list(R2.KEPT_ARMS) and set(neuron["arms"]) | set(neuron["skipped"]) == set(R2.KEPT_ARMS)
+          and set(neuron["twins"]) | set(neuron["twin_skipped"]) == {R2.DEFAULT_ARM, "closed_form"}, whole["arms_run"])
+    refused = subprocess.run([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_round2", *job_args(root, bank, "r2bad", second), "--arms", "none,masked_kl"],
+                             env=env, capture_output=True, text=True)
+    check("round 2 refuses an arm list without the arms its reads pair", refused.returncode != 0 and "must hold" in refused.stderr, refused.stderr[-500:])
     return out
 
 

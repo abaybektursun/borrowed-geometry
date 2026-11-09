@@ -641,3 +641,25 @@ running anything malformed and we will not waste money or time - Precious resour
 3. **Round 2 is cut to about half.** `SPEC.md` §16 holds it at 29.4 GPU-h, 46 entries, 32 fits, no LLM. The freed GPU-hours are a
    reserve for following up findings. Which arms stay is decided before round 2 launches.
 4. **No new numbered rules (C..., Y...) are added to `SPEC.md` until the first editor run has ended.** Findings go to this journal.
+
+## 2026-11-09, the round 2 cut: the kept set
+
+The coordinator accepted this cut. `bytegraft_round2` runs it by default (`--arms`, `--twins`; `--arms all --twins all` runs every arm),
+and so does the rehearsal's r2 step. GPU-h are assumed, from `SPEC.md` §16's units: a fit 0.43, an entry's reads 0.31 (`dev` and `check`
+by four processes 0.162, guards 0.14, the KL forward 0.011). Entries and fits count both caps.
+
+| rank | group | entries / fits | GPU-h | what it decides |
+|---|---|---|---|---|
+| 1 | S, F, `none` | 4 / 0 | 1.3 | every paired read needs them |
+| 2 | LR grid on the default step | 6 / 6 | 4.5 | `fit`'s defaults, and so `default_replay` (§10, "LLM adds") |
+| 3 | the default step's shuffled-support copy | 2 / 2 | 1.5 | whether the chosen support matters at all |
+| 4 | masked CE, masked KL | 4 / 4 | 3.0 | whether F's distribution adds over the labels |
+| 5 | closed form, gain repair | 4 / 0 | 1.3 | whether `solve` or gains alone do the work |
+| 6 | low-rank fit | 2 / 2 | 1.5 | which patch form to use at equal N |
+| kept | | 22 / 14 | 12.9 | |
+| dropped | gain fit, neighbour gains | 4 / 4 | 3.0 | whether fitted gains, or gains in the next layers, add |
+| dropped | noise | 2 / 2 | 1.5 | whether a flat-noise step helps on `check` |
+| dropped | the other 9 shuffled-support copies | 18 / 12 | 10.8 | whether each arm's gain needs its support |
+
+By these units the full round is 28.2 GPU-h against §16's 29.4. Round 2 runs beside round 3 and does not hold it up (§8), so the cut
+changes what reaches rounds 4 and 5, not round 3's first editors.

@@ -25,7 +25,8 @@
 #   - to bytegraft_round1 (r1a*, r1b*), as launch_round1.sh does: `--twin`, look2's stored decode rows of S and F on the 1,200
 #     published items, against which stage A's look2 comparison is recorded; and `--planted`, look2's metrics.json, from which A6 (the
 #     read that zeroes the gate_proj rows of R1's planted neurons) takes the 300 neurons under R1_defect.300.neurons.
-#     bytegraft_round2 accepts neither argument. The miniature folder's published.jsonl is the file look2 read from bank/smoke_7
+#     bytegraft_round2 accepts neither argument; it runs its default arms, the kept set of the round 2 cut of 2026-11-09 (JOURNAL.md),
+#     as the real round 2 will. The miniature folder's published.jsonl is the file look2 read from bank/smoke_7
 #     (same S3 ETag on 2026-11-08), so the 1,200 are the same items.
 # What only the rehearsal changes: the miniature item-set folder, the results table above, --rungs 100000,1000000 in place of the
 # full list of patch sizes, --guards picks, fits cut to --fit-steps 30 and --fit-tokens 100000, and stage A's copy map cut to
