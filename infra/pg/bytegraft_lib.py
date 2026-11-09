@@ -1197,18 +1197,28 @@ def patch(item: dict, layer: int, neurons, donor: str = "F", host: str = "S", of
             "deciding_prob_after": after["gold_prob"][at] if kept["after"] else None}
 
 
-def ablate_effect(item: dict, layer: int, neurons, model: str = "S", offset: int | None = None) -> dict:
+TARGETS = ("gold", "margin")      # SPEC C59: what `attribution` and `ablate_effect` read, the folded gold logit or B4's margin
+
+
+def ablate_effect(item: dict, layer: int, neurons, model: str = "S", offset: int | None = None, target: str = "gold") -> dict:
     """The exact change in the deciding gold byte's probability (folded) when the down-projection inputs of `neurons` in body `layer`
     are zeroed at the deciding row only (C51; with `offset`, the row that predicts gold byte `offset`), with the parse held fixed: the
     forward runs on the prompt plus gold[:j] under `_decide`'s mask, and `_row` names the patch the last byte reads. Returns {"change":
     after − before, "before", "after"} in probability, and in float64 "logit_change", the change of the folded gold logit (logsumexp of
     the gold byte's two class logits), and "logprob_change", the change of the folded gold log probability, with `deciding_offset`,
     `deciding_gold_byte` and `deciding_rule`, B4's margins before the zeroing, and "margin_change" (float64, after minus before; None
-    with no wrong byte). `attribution` estimates −logit_change (review of 2026-11-08, W1); A18 reads logit_change only."""
+    with no wrong byte). `attribution` estimates −logit_change (review of 2026-11-08, W1). `target` (SPEC C59) names which change is
+    also returned as "target_change": "gold", the folded gold logit's, or "margin", B4's margin's (the gold byte's larger class logit
+    minus the larger class logit of the byte S wrote there), which raises where S wrote no wrong byte at that row."""
+    if target not in TARGETS:
+        raise ValueError(f"target is one of {TARGETS}, not {target!r}")
     d = _deciding(item, offset)
+    if target == "margin" and d["wrong_class"] is None:
+        raise ValueError(f"{item['id']}: the margin target needs S's wrong byte at this row: {d['wrong_note']}")
     m = _pick(model)
     x, mask, logits = _decide(m, item, d["deciding_offset"])
-    return _ablated(m, d, x, mask, logits, layer, _neurons(neurons))
+    out = _ablated(m, d, x, mask, logits, layer, _neurons(neurons))
+    return {**out, "target": target, "target_change": out["logit_change"] if target == "gold" else out["margin_change"]}
 
 
 def _ablated(m, d: dict, x: torch.Tensor, mask: torch.Tensor, logits: torch.Tensor, layer: int, cols: torch.Tensor) -> dict:
@@ -1245,7 +1255,7 @@ def _gold_logprob(row: torch.Tensor, gold: int) -> float:
     return float(torch.logsumexp(logp[[gold, gold + core.score.BOUNDARY]], dim=0))
 
 
-def attribution(model, item: dict, layer: int, offset: int | None = None) -> dict:
+def attribution(model, item: dict, layer: int, offset: int | None = None, target: str = "gold") -> dict:
     """Attribution patching (Syed et al. 2023) per neuron of body `layer`: its activation at the deciding row (C51; with `offset`, the
     row that predicts gold byte `offset`; the input is the prompt plus gold[:j] under `_decide`'s mask) times the gradient
     of the deciding gold byte's logit (folded: the log-sum-exp of the byte's two classes) with respect to its down-projection input. It is
@@ -1259,10 +1269,18 @@ def attribution(model, item: dict, layer: int, offset: int | None = None) -> dic
     `attribution.json`) that offered it, at a Spearman against exact ablation of at least 0.7 (review of 2026-11-08, C2). The one
     process that reads that check, stage A's A18 child, runs with `cfg["attribution_check_read"]` set by the job; no editor config
     holds it. There is no second, unchecked path in this module (stage A review N3). Returns {"effect": [I] on CPU, "top": the 20 largest by
-    size as (neuron, value), "dtype": the dtype it ran in, "deciding_offset", "deciding_gold_byte", "deciding_rule"}."""
+    size as (neuron, value), "dtype": the dtype it ran in, "target", "deciding_offset", "deciding_gold_byte", "deciding_rule"}.
+
+    `target="margin"` (SPEC C59) takes the gradient of B4's margin in place of the gold logit: the gold byte's larger class logit minus the
+    larger class logit of the byte S wrote at that row, the quantity a patch has to turn at the edit row; it estimates −margin_change of
+    `ablate_effect`, raises where S wrote no wrong byte there, and is offered under the same rule on its own recorded Spearman
+    (`attribution_margin_offered`, `attribution_margin_spearman`, `offered_from_layer_margin`)."""
+    if target not in TARGETS:
+        raise ValueError(f"target is one of {TARGETS}, not {target!r}")
     rec = cfg.get("attribution_check")
-    offered = bool(rec) and rec.get("attribution_offered") is True and (rec.get("attribution_spearman") or 0) >= ATTRIBUTION_AT
-    lowest = rec.get("offered_from_layer", rec.get("layer")) if rec else None      # O14 (SPEC C57): offered only at or above this layer
+    tail = "" if target == "gold" else "_margin"
+    offered = bool(rec) and rec.get(f"attribution{tail}_offered") is True and (rec.get(f"attribution{tail}_spearman") or 0) >= ATTRIBUTION_AT
+    lowest = (rec.get("offered_from_layer", rec.get("layer")) if target == "gold" else rec.get("offered_from_layer_margin")) if rec else None   # O14, C57
     if offered and (lowest is None or int(layer) < lowest):
         offered = False
     if not (offered or cfg.get("attribution_check_read")):
@@ -1270,6 +1288,8 @@ def attribution(model, item: dict, layer: int, offset: int | None = None) -> dic
                          f"more (SPEC §3.8), and only at or above the lowest layer where every checked layer passed (C57); layer {layer}, "
                          f"this run's config holds {rec}")
     d = _deciding(item, offset)
+    if target == "margin" and d["wrong_class"] is None:
+        raise ValueError(f"{item['id']}: the margin target needs S's wrong byte at this row: {d['wrong_note']}")
     m = _pick(model)
     if any(p.dtype != torch.float32 for p in m.parameters()):
         raise ValueError("attribution runs in float32 and this model holds another dtype")
@@ -1294,7 +1314,11 @@ def attribution(model, item: dict, layer: int, offset: int | None = None) -> dic
         m.train()
         with torch.autocast(device_type=x.device.type, enabled=False):
             logits = m(ids, boundary_mask=full, use_cache=False).logits[0]
-            torch.logsumexp(logits[C - 1, [gold, gold + core.score.BOUNDARY]], dim=0).backward()
+            B, w = core.score.BOUNDARY, d["wrong_class"]
+            if target == "gold":
+                torch.logsumexp(logits[C - 1, [gold, gold + B]], dim=0).backward()
+            else:
+                (torch.maximum(logits[C - 1, gold], logits[C - 1, gold + B]) - torch.maximum(logits[C - 1, w], logits[C - 1, w + B])).backward()
     finally:
         handle.remove()
         m.train(was)
@@ -1304,7 +1328,7 @@ def attribution(model, item: dict, layer: int, offset: int | None = None) -> dic
     row, _ = _row(full, C, a.shape[1])
     effect = (a[0, row] * a.grad[0, row]).detach().float().cpu()
     top = torch.topk(effect.abs(), min(20, effect.numel())).indices.tolist()
-    return {"effect": effect, "top": [(int(n), float(effect[n])) for n in top], "dtype": str(a.dtype), **_deciding_fields(d)}
+    return {"effect": effect, "top": [(int(n), float(effect[n])) for n in top], "dtype": str(a.dtype), "target": target, **_deciding_fields(d)}
 
 
 def _residuals(m, item: dict, names: list, parse=None, j: int | None = None) -> tuple:

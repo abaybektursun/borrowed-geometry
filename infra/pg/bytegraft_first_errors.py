@@ -4,8 +4,10 @@
 `studies/bytegraft/results/look2_first_errors/first_errors.py`, which calls it: the question line, the source text (the last quoted
 span of the question line), the gold, S's and F's outputs, j* (S's `first_error`), C49's offset, the gold byte and S's byte at j*, S's
 folded rank and probability of the gold byte there, S's probability of its own byte, F's probability of the gold byte there (on F's own
-prefix), and whether S's first L bytes copy the source. Stage A adds S's margins at j* (B4), the deciding byte's class (B6) and, on
-the published items, the forced-byte count and `sdt` (B2, B3), and writes `rounds/R1/first_errors.jsonl`.
+prefix), and whether S's first L bytes copy the source; on the eight editing tasks also the first edit row and the kind of S's first
+error relative to it (opening O15, SPEC C58; `edit_row`, `kind`), from the prompt, the gold and S's output alone. Stage A adds S's
+margins at j* (B4), the deciding byte's class (B6) and, on the published items, the forced-byte count and `sdt` (B2, B3), and writes
+`rounds/R1/first_errors.jsonl`.
 
 A row from parquet holds bytes and numpy arrays; a `first_error` read back from parquet is NaN where it was None. Everything here is
 read from rows already scored; nothing runs a model.
@@ -17,6 +19,38 @@ import re
 
 YES_NO = ("contains_char", "contains_word")
 QUOTES = ("\"", "'")
+EDIT_TASKS = ("del_word", "ins_word", "sub_word", "swap_word", "del_char", "ins_char", "sub_char", "swap_char")
+KINDS = ("at the first edit row", "starts with an operand", "case of the first letter", "before the edit row, other", "inside or after the edit")
+
+
+def edit_row(gold: bytes, source: bytes) -> int:
+    """The first edit row (opening O15): the first answer byte where the gold departs from a plain copy of the source text (" " + the
+    source, as bytes); for a deletion the first byte after the deleted span. It is len(gold) when the gold is a prefix of the copy (a
+    deletion at the end), where no answer byte is the edit row."""
+    row = 0
+    while row < min(len(gold), len(source)) and gold[row] == source[row]:
+        row += 1
+    return row
+
+
+def kind(question: str, source: str, gold: str, s_out: str, j: int) -> str:
+    """Where S's first wrong byte j* sits relative to the first edit row e (opening O15): "at the first edit row" (j* = e), "inside or
+    after the edit" (j* > e), and before it: "starts with an operand" (j* = 1, and S's first word, not the gold's, begins or is begun by
+    a quoted operand of the instruction other than the source), "case of the first letter" (j* = 1 and S's byte 1 is the gold's in
+    another case), "before the edit row, other"."""
+    e = edit_row(gold.encode(), (" " + source).encode())
+    if j == e:
+        return KINDS[0]
+    if j > e:
+        return KINDS[4]
+    operands = [o.lower() for o in re.findall(r'" (.*?) "', question)[:-1]]
+    first = s_out.strip().split(" ")[0].lower() if s_out.strip() else ""
+    gold_first = gold.strip().split(" ")[0].lower()
+    if j == 1 and first and first != gold_first and any(o and (o.startswith(first) or first.startswith(o)) for o in operands):
+        return KINDS[1]
+    if j == 1 and len(s_out.encode()) > 1 and s_out.encode()[1:2].lower() == gold.encode()[1:2].lower():
+        return KINDS[2]
+    return KINDS[3]
 
 
 def byte_class(byte) -> str:
@@ -68,4 +102,7 @@ def row(s: dict, f: dict, body: dict | None = None) -> dict:
                 "S_rank_of_gold": int(s["gold_rank"][j]) if ok else None, "S_p_gold": float(s["gold_prob"][j]) if ok else None,
                 "S_p_own_byte": float(s["gen_prob"][j]) if ok and j < len(s["gen_prob"]) else None,
                 "F_p_gold": float(f["gold_prob"][j]) if ok and j < len(f["gold_prob"]) else None, "S_output_copies_source": copies})
+    editing = t in EDIT_TASKS and source is not None
+    out.update(edit_row=edit_row(gold_b, (" " + source).encode()) if editing else None,
+               kind=kind(q, source, g, w, j) if editing and j is not None else None)
     return out

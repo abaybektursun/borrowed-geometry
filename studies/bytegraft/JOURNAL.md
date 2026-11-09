@@ -484,3 +484,23 @@ under `v26`), `stage_a_forced.json`, `stage_a_attribution.json`, as copied to th
   different byte), now ruled by C56 as "parse differs at a tied bit" (`stage_a_forced.json` `forced_parse_check.S`). Lesson: a byte read
   on a different parse is a different read, so the rule compares bytes only where the parses agree.
 - The GPU smoke test's first run is an infrastructure note (`infra/aws_pg/operations/2026-11-09_gpu_smoke_1.md`).
+
+## 2026-11-09, opening O15 (the first edit row), the kinds in the first-divergence table, the margin as a target (C58, C59)
+
+Exploratory, from the stored first-error rows of 2026-11-07 joined with the rehearsal's forced-byte records; never a claim.
+- On the eight editing tasks S's first wrong byte is the first edit row on 518 of the 750 S-wrong published items (69.1%); the answer
+  starts with an operand of the instruction on 91, the first letter has the wrong case on 18, S goes wrong earlier for another reason on
+  84 and inside or after the edit on 39 (`results/look2_first_errors/failure_kinds.json` `total.kinds`). One forced byte completes 168
+  of the 518, and 57 of the 72 on del_word (`completed_with_one_forced_byte`). Opening O15 reads it.
+- The coordinator's script is in `results/look2_first_errors/` with its output. Reviewed: its rule now lives once, in
+  `bytegraft_first_errors.kind`, which stage A's table also uses; an empty S output no longer matches every operand (no row had one, so
+  no count moved); the count of wrong teacher-forced picks by `generate`'s rule (`sdt`) sits beside its count by folded rank (del_word
+  1.52 against 1.48, sub_char 2.66 against 2.71, per item). 3 of the 750 items have their edit row past the gold's last byte (a deletion
+  at the end), where no answer byte can be the edit row.
+- Every first-divergence row of the editing tasks now carries `edit_row` and `kind`; the record counts the kinds per task (C58). Y40,
+  written before the real item set exists: on the real `dev` items S's first wrong byte is the first edit row on at least 55% of the
+  S-wrong items of those tasks, refuted below 40%.
+- `attribution` and `ablate_effect` take the margin as a target (C59), the quantity a patch has to turn at the edit row; A18 records its
+  Spearman beside the gold logit's.
+- **Lesson:** the deciding row of C51 has a name on these tasks, the first edit row, and the name says where an editor should look first.
+- Dry runs: core 717, harness 30, arms 1,880, reader 140.

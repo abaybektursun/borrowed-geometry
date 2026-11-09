@@ -1077,7 +1077,9 @@ def first_error_table(job, pub: list) -> dict:
         counts[name] = {"rows": len(rows), "S_wrong": len(wrong), "per_task": {t: {"rows": sum(r["task"] == t for r in rows), "S_wrong": sum(r["task"] == t for r in wrong)}
                                                                            for t in sorted({r["task"] for r in rows})},
                         "deciding_byte_not_letter": sum(r["deciding_byte_class"] != "letter" for r in wrong),
-                        "deciding_byte_not_letter_share": sum(r["deciding_byte_class"] != "letter" for r in wrong) / len(wrong) if wrong else None}
+                        "deciding_byte_not_letter_share": sum(r["deciding_byte_class"] != "letter" for r in wrong) / len(wrong) if wrong else None,
+                        "kinds": {t: {k: sum(r["task"] == t and r["kind"] == k for r in wrong) for k in FE.KINDS}       # opening O15 (SPEC C58)
+                                  for t in FE.EDIT_TASKS if any(r["task"] == t for r in wrong)}}
     return {"file": str(path.relative_to(job.root)), "sets": counts}
 
 
@@ -1211,7 +1213,8 @@ def a18_measure(item: dict, layer: int, j: int | None = None, rule: str | None =
     if rule is not None:
         d = {**d, "deciding_rule": rule}
     effect = lib.attribution("F", item, layer, offset=j)["effect"]
-    effect = effect if neurons is None else effect[:neurons]
+    effect_m = lib.attribution("F", item, layer, offset=j, target="margin")["effect"]       # C59: one backward more, no ablation forward more
+    effect, effect_m = (effect, effect_m) if neurons is None else (effect[:neurons], effect_m[:neurons])
     m, n = lib.model("F"), effect.numel()
     x, mask, first = lib._decide(m, item, d["deciding_offset"])
     drops = [lib._ablated(m, d, x, mask, first, layer, torch.tensor([k])) for k in range(n)]
@@ -1220,6 +1223,9 @@ def a18_measure(item: dict, layer: int, j: int | None = None, rule: str | None =
     spread = abs(lib._gold_logit(second[C - 1], gold) - lib._gold_logit(first[C - 1], gold))
     attr, logit = effect.tolist(), [d["logit_change"] for d in drops]
     above = [k for k in range(n) if abs(logit[k]) > spread]
+    spread_m = abs(lib._margins(second[C - 1], d)["margin"] - lib._margins(first[C - 1], d)["margin"])
+    attr_m, margin = effect_m.tolist(), [dd["margin_change"] for dd in drops]
+    above_m = [k for k in range(n) if abs(margin[k]) > spread_m]
     top_attr = set(np.argsort(-np.abs(np.asarray(attr)), kind="stable")[:A18_TOP].tolist())
     top_drop = set(np.argsort(-np.abs(np.asarray(logit)), kind="stable")[:A18_TOP].tolist())
     triton = importlib.util.find_spec("triton")
@@ -1227,6 +1233,8 @@ def a18_measure(item: dict, layer: int, j: int | None = None, rule: str | None =
             "logit_change": logit, "gold_prob": drops[0]["before"], "spread": spread, "above_spread": len(above),
             "spearman": spearman([attr[k] for k in above], [-logit[k] for k in above]) if len(above) >= 2 else None,
             "spearman_prob": spearman([attr[k] for k in above], [-drops[k]["change"] for k in above]) if len(above) >= 2 else None,
+            "attribution_margin": attr_m, "margin_change": margin, "spread_margin": spread_m, "above_spread_margin": len(above_m),
+            "spearman_margin": spearman([attr_m[k] for k in above_m], [-margin[k] for k in above_m]) if len(above_m) >= 2 else None,
             "top25_overlap": len(top_attr & top_drop),
             "env": {"TRITON_F32_DEFAULT": os.environ.get("TRITON_F32_DEFAULT"), "torch": torch.__version__,
                     "S_loaded_in_this_process": "S" in lib._models or "S" in lib._states,
@@ -1264,7 +1272,8 @@ def a18_in_child(job, item: dict, layer: int, ieee: bool, i: int) -> dict:
     keep = job.round_file("stage_a") / "attribution" / f"{name}_{i}.json"
     keep.parent.mkdir(parents=True, exist_ok=True)
     keep.write_text(json.dumps(full))
-    return {**{k: v for k, v in full.items() if k not in ("attribution", "logit_change")}, "lists": str(keep.relative_to(job.root))}
+    return {**{k: v for k, v in full.items() if k not in ("attribution", "logit_change", "attribution_margin", "margin_change")},
+            "lists": str(keep.relative_to(job.root))}
 
 
 def a18_outcome(reads: list) -> dict:
@@ -1284,6 +1293,11 @@ def a18_outcome(reads: list) -> dict:
                       f"({'offered' if offered else 'not offered'}; above the spread per item read: {counts})"}
 
 
+def margin_view(read: dict) -> dict:
+    """An A18 read with its margin-target numbers in place of the gold-logit ones, for `a18_outcome` (SPEC C59)."""
+    return {**read, "above_spread": read["above_spread_margin"], "spearman": read["spearman_margin"]}
+
+
 def attribution_read(job, items: list) -> dict:
     """Adoption A18 (SPEC §3.8, C50) on the last body layer: the default environment on the copy-effect set's items in order, until one
     has at least A18_MIN_ABOVE neurons above the spread or A18_ITEMS were read; `a18_outcome` decides `attribution_offered`, which goes to
@@ -1301,6 +1315,7 @@ def attribution_read(job, items: list) -> dict:
     if ieee["deciding_offset"] != reads[k]["deciding_offset"]:
         raise ValueError(f"A18: the ieee read sits at offset {ieee['deciding_offset']} and the default read at {reads[k]['deciding_offset']} (review C2)")
     outcome = a18_outcome(reads)
+    outcome_m = a18_outcome([margin_view(r) for r in reads])     # SPEC C59: the margin target, on its own Spearman, from the same forwards
 
     def lists(read: dict) -> list:
         return json.loads((job.root / read["lists"]).read_text())["attribution"]
@@ -1312,29 +1327,40 @@ def attribution_read(job, items: list) -> dict:
         "attempts": [{k_: r[k_] for k_ in ("item", "task", "deciding_offset", "deciding_gold_byte", "deciding_rule", "neurons", "spread", "above_spread", "spearman",
                                            "spearman_prob", "top25_overlap", "gold_prob", "lists")} for r in reads],
         "spearman_ieee": ieee["spearman"], "above_spread_ieee": ieee["above_spread"], "item_ieee": ieee["item"],
-        "ieee_against_default_all_neurons": spearman(lists(reads[k]), lists(ieee)), "env_default": reads[-1]["env"], "env_ieee": ieee["env"]})
+        "ieee_against_default_all_neurons": spearman(lists(reads[k]), lists(ieee)), "env_default": reads[-1]["env"], "env_ieee": ieee["env"],
+        "attribution_margin_spearman": outcome_m["attribution_spearman"], "attribution_margin_offered": outcome_m["attribution_offered"],
+        "outcome_margin": outcome_m["outcome"], "decided_by_margin": outcome_m["decided_by"], "lesson_margin": outcome_m["lesson"]})
     item_at = next((i for i, r in enumerate(reads) if r["item"] == outcome["decided_by"]), k)    # the item that decided the last layer
-    layers = {str(layer): {"spearman": rec["attribution_spearman"], "above_spread": reads[item_at]["above_spread"], "spread": reads[item_at]["spread"],
-                           "outcome": outcome["outcome"], "offered_here": outcome["attribution_offered"]}}
+    top = reads[item_at]
+    layers = {str(layer): {"spearman": rec["attribution_spearman"], "above_spread": top["above_spread"], "spread": top["spread"],
+                           "outcome": outcome["outcome"], "offered_here": outcome["attribution_offered"],
+                           "spearman_margin": top["spearman_margin"], "offered_here_margin": a18_outcome([margin_view(top)])["attribution_offered"]}}
     for at in [x for x in A18_LAYERS if x < layer]:
         r = part.step(f"layer_{at}", lambda at=at: a18_in_child(job, items[item_at], at, False, f"layer{at}"))
         verdict_at = a18_outcome([r])
         layers[str(at)] = {"spearman": r["spearman"], "above_spread": r["above_spread"], "spread": r["spread"], "outcome": verdict_at["outcome"],
-                           "offered_here": verdict_at["attribution_offered"], "lists": r["lists"]}
+                           "offered_here": verdict_at["attribution_offered"], "lists": r["lists"],
+                           "spearman_margin": r["spearman_margin"], "offered_here_margin": a18_outcome([margin_view(r)])["attribution_offered"]}
     checked = sorted(int(x) for x in layers)
-    passing = [x for x in checked if all(layers[str(y)]["offered_here"] for y in checked if y >= x)]
-    offered_from = min(passing) if passing and outcome["attribution_offered"] else None
+
+    def lowest(key: str, offered_last: bool):
+        passing = [x for x in checked if all(layers[str(y)][key] for y in checked if y >= x)]
+        return min(passing) if passing and offered_last else None
+    offered_from = lowest("offered_here", outcome["attribution_offered"])
+    offered_from_m = lowest("offered_here_margin", outcome_m["attribution_offered"])
     lower = [layers[str(x)]["spearman"] for x in checked if x < layer]
     y39 = (None if not lower else "refuted" if any(v is not None and v < OFFER_AT for v in lower)
            else "holds" if all(v is not None for v in lower) else "not decidable at this size")
     o14 = part.step("layers", lambda: {
-        "layers": layers, "item": items[item_at]["id"], "offered_from_layer": offered_from, "prediction": Y39, "Y39_outcome": y39,
+        "layers": layers, "item": items[item_at]["id"], "offered_from_layer": offered_from, "offered_from_layer_margin": offered_from_m,
+        "prediction": Y39, "Y39_outcome": y39,
         "spread_note": "with a spread of 0.0 between two identical forwards every neuron whose ablation moves the logit at all is above it, so "
                        f"the {A18_MIN_ABOVE}-neuron condition cannot fail on such an item; it stays, since a nonzero spread would make it bite"})
     (job.root / "attribution.json").write_text(json.dumps({**{k_: rec[k_] for k_ in ("attribution_spearman", "attribution_offered", "outcome", "lesson", "threshold",
-                                                                                     "min_above_spread", "decided_by", "layer", "definition", "spearman_ieee")},
-                                                          "layers": {x: {k_: v[k_] for k_ in ("spearman", "above_spread", "outcome")} for x, v in o14["layers"].items()},
-                                                          "offered_from_layer": o14["offered_from_layer"],
+                                                                                     "min_above_spread", "decided_by", "layer", "definition", "spearman_ieee",
+                                                                                     "attribution_margin_spearman", "attribution_margin_offered", "outcome_margin")},
+                                                          "layers": {x: {k_: v[k_] for k_ in ("spearman", "above_spread", "outcome", "spearman_margin")} for x, v in o14["layers"].items()},
+                                                          "offered_from_layer": o14["offered_from_layer"], "offered_from_layer_margin": o14["offered_from_layer_margin"],
                                                           "offered_at": None if o14["offered_from_layer"] is None else
                                                           f"`attribution` is offered at body layers {o14['offered_from_layer']} and above, where every checked layer "
                                                           f"passed (checked: {', '.join(str(x) for x in checked)}); below it use exact ablation (`ablate_effect`)"},

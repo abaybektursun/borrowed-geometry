@@ -1,0 +1,269 @@
+{
+ "per_task": {
+  "del_word": {
+   "S_wrong": 89,
+   "kinds": {
+    "at the first edit row": 72,
+    "starts with an operand": 7,
+    "case of the first letter": 1,
+    "before the edit row, other": 9,
+    "inside or after the edit": 0
+   },
+   "completed_with_one_forced_byte": {
+    "at the first edit row": 57,
+    "starts with an operand": 0,
+    "case of the first letter": 0,
+    "before the edit row, other": 0,
+    "inside or after the edit": 0
+   },
+   "teacher_forced_wrong_rows_per_item": 1.4831460674157304,
+   "teacher_forced_wrong_picks_per_item_sdt": 1.5168539325842696,
+   "answer_rows_per_item": 30.786516853932586,
+   "at_the_first_edit_row": {
+    "margin_quantiles_10_25_50_75_90": [
+     -3.953403949737549,
+     -2.8353123664855957,
+     -1.9282946586608887,
+     -1.403313159942627,
+     -1.049473762512207
+    ],
+    "F_right": 48,
+    "S_with_F_body_right": 43
+   }
+  },
+  "ins_word": {
+   "S_wrong": 93,
+   "kinds": {
+    "at the first edit row": 44,
+    "starts with an operand": 12,
+    "case of the first letter": 0,
+    "before the edit row, other": 27,
+    "inside or after the edit": 10
+   },
+   "completed_with_one_forced_byte": {
+    "at the first edit row": 31,
+    "starts with an operand": 2,
+    "case of the first letter": 0,
+    "before the edit row, other": 4,
+    "inside or after the edit": 9
+   },
+   "teacher_forced_wrong_rows_per_item": 2.10752688172043,
+   "teacher_forced_wrong_picks_per_item_sdt": 2.118279569892473,
+   "answer_rows_per_item": 43.11827956989247,
+   "at_the_first_edit_row": {
+    "margin_quantiles_10_25_50_75_90": [
+     -3.404717445373535,
+     -2.251157760620117,
+     -1.293168067932129,
+     -0.5915160179138184,
+     -0.3470783233642578
+    ],
+    "F_right": 29,
+    "S_with_F_body_right": 29
+   }
+  },
+  "sub_word": {
+   "S_wrong": 88,
+   "kinds": {
+    "at the first edit row": 27,
+    "starts with an operand": 31,
+    "case of the first letter": 12,
+    "before the edit row, other": 6,
+    "inside or after the edit": 12
+   },
+   "completed_with_one_forced_byte": {
+    "at the first edit row": 13,
+    "starts with an operand": 0,
+    "case of the first letter": 5,
+    "before the edit row, other": 2,
+    "inside or after the edit": 9
+   },
+   "teacher_forced_wrong_rows_per_item": 2.4545454545454546,
+   "teacher_forced_wrong_picks_per_item_sdt": 2.4545454545454546,
+   "answer_rows_per_item": 38.63636363636363,
+   "at_the_first_edit_row": {
+    "margin_quantiles_10_25_50_75_90": [
+     -2.3796334266662598,
+     -1.5069518089294434,
+     -0.9501233100891113,
+     -0.48564958572387695,
+     -0.40789270401000977
+    ],
+    "F_right": 23,
+    "S_with_F_body_right": 21
+   }
+  },
+  "swap_word": {
+   "S_wrong": 99,
+   "kinds": {
+    "at the first edit row": 56,
+    "starts with an operand": 24,
+    "case of the first letter": 5,
+    "before the edit row, other": 7,
+    "inside or after the edit": 7
+   },
+   "completed_with_one_forced_byte": {
+    "at the first edit row": 3,
+    "starts with an operand": 0,
+    "case of the first letter": 1,
+    "before the edit row, other": 1,
+    "inside or after the edit": 0
+   },
+   "teacher_forced_wrong_rows_per_item": 3.595959595959596,
+   "teacher_forced_wrong_picks_per_item_sdt": 3.595959595959596,
+   "answer_rows_per_item": 35.57575757575758,
+   "at_the_first_edit_row": {
+    "margin_quantiles_10_25_50_75_90": [
+     -3.007476806640625,
+     -2.2257518768310547,
+     -1.5213203430175781,
+     -0.9861736297607422,
+     -0.514615535736084
+    ],
+    "F_right": 29,
+    "S_with_F_body_right": 20
+   }
+  },
+  "del_char": {
+   "S_wrong": 87,
+   "kinds": {
+    "at the first edit row": 81,
+    "starts with an operand": 0,
+    "case of the first letter": 0,
+    "before the edit row, other": 6,
+    "inside or after the edit": 0
+   },
+   "completed_with_one_forced_byte": {
+    "at the first edit row": 26,
+    "starts with an operand": 0,
+    "case of the first letter": 0,
+    "before the edit row, other": 1,
+    "inside or after the edit": 0
+   },
+   "teacher_forced_wrong_rows_per_item": 2.103448275862069,
+   "teacher_forced_wrong_picks_per_item_sdt": 2.0919540229885056,
+   "answer_rows_per_item": 5.942528735632184,
+   "at_the_first_edit_row": {
+    "margin_quantiles_10_25_50_75_90": [
+     -7.7652013301849365,
+     -6.482914924621582,
+     -4.190961837768555,
+     -2.8474693298339844,
+     -2.1184892654418945
+    ],
+    "F_right": 13,
+    "S_with_F_body_right": 12
+   }
+  },
+  "ins_char": {
+   "S_wrong": 95,
+   "kinds": {
+    "at the first edit row": 60,
+    "starts with an operand": 13,
+    "case of the first letter": 0,
+    "before the edit row, other": 15,
+    "inside or after the edit": 7
+   },
+   "completed_with_one_forced_byte": {
+    "at the first edit row": 6,
+    "starts with an operand": 1,
+    "case of the first letter": 0,
+    "before the edit row, other": 1,
+    "inside or after the edit": 2
+   },
+   "teacher_forced_wrong_rows_per_item": 3.0105263157894737,
+   "teacher_forced_wrong_picks_per_item_sdt": 3.0105263157894737,
+   "answer_rows_per_item": 8.136842105263158,
+   "at_the_first_edit_row": {
+    "margin_quantiles_10_25_50_75_90": [
+     -10.535660147666931,
+     -6.737611770629883,
+     -3.165153980255127,
+     -1.349320411682129,
+     -0.6044244766235352
+    ],
+    "F_right": 2,
+    "S_with_F_body_right": 2
+   }
+  },
+  "sub_char": {
+   "S_wrong": 99,
+   "kinds": {
+    "at the first edit row": 86,
+    "starts with an operand": 4,
+    "case of the first letter": 0,
+    "before the edit row, other": 8,
+    "inside or after the edit": 1
+   },
+   "completed_with_one_forced_byte": {
+    "at the first edit row": 26,
+    "starts with an operand": 0,
+    "case of the first letter": 0,
+    "before the edit row, other": 0,
+    "inside or after the edit": 0
+   },
+   "teacher_forced_wrong_rows_per_item": 2.707070707070707,
+   "teacher_forced_wrong_picks_per_item_sdt": 2.6565656565656566,
+   "answer_rows_per_item": 6.575757575757576,
+   "at_the_first_edit_row": {
+    "margin_quantiles_10_25_50_75_90": [
+     -10.966700315475464,
+     -6.154129981994629,
+     -3.3200502395629883,
+     -2.0082974433898926,
+     -0.889622688293457
+    ],
+    "F_right": 13,
+    "S_with_F_body_right": 10
+   }
+  },
+  "swap_char": {
+   "S_wrong": 100,
+   "kinds": {
+    "at the first edit row": 92,
+    "starts with an operand": 0,
+    "case of the first letter": 0,
+    "before the edit row, other": 6,
+    "inside or after the edit": 2
+   },
+   "completed_with_one_forced_byte": {
+    "at the first edit row": 6,
+    "starts with an operand": 0,
+    "case of the first letter": 0,
+    "before the edit row, other": 0,
+    "inside or after the edit": 1
+   },
+   "teacher_forced_wrong_rows_per_item": 3.35,
+   "teacher_forced_wrong_picks_per_item_sdt": 3.34,
+   "answer_rows_per_item": 6.68,
+   "at_the_first_edit_row": {
+    "margin_quantiles_10_25_50_75_90": [
+     -5.469411849975586,
+     -3.9858593940734863,
+     -2.5432300567626953,
+     -1.8950309753417969,
+     -1.4562954902648926
+    ],
+    "F_right": 0,
+    "S_with_F_body_right": 0
+   }
+  }
+ },
+ "total": {
+  "S_wrong": 750,
+  "kinds": {
+   "at the first edit row": 518,
+   "starts with an operand": 91,
+   "case of the first letter": 18,
+   "before the edit row, other": 84,
+   "inside or after the edit": 39
+  },
+  "completed_with_one_forced_byte": {
+   "at the first edit row": 168,
+   "starts with an operand": 3,
+   "case of the first letter": 6,
+   "before the edit row, other": 9,
+   "inside or after the edit": 21
+  }
+ }
+}

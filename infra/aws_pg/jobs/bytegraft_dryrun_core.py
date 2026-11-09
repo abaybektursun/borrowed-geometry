@@ -1942,6 +1942,18 @@ def test_item_instruments(tmp: pathlib.Path, core: str = "skill_core"):
     STATS[f"attribution_logit_spearman_{core}"] = rho_logit
     check(f"[{core}] attribution against −logit_change, the A18 definition (review W1): Spearman at least 0.9", rho_logit >= 0.9, rho_logit)
     check(f"[{core}] registered failing input: against the unnegated logit change the Spearman is negative", spearman(d["effect"].numpy(), logit_singles) < -0.9)
+    raises(f"[{core}] attribution (C59): the margin target is refused under a record that offered only the gold target", ValueError,
+           lambda: lib.attribution("F", x, layer, target="margin"))
+    lib.cfg["attribution_check"] = {**lib.cfg["attribution_check"], "attribution_margin_offered": True, "attribution_margin_spearman": 0.93,
+                                    "offered_from_layer_margin": layer}
+    dm = lib.attribution("F", x, layer, target="margin")
+    margin_singles = [lib.ablate_effect(x, layer, [n], model="F", target="margin")["target_change"] for n in range(I_SKILL)]
+    rho_margin = spearman(dm["effect"].numpy(), [-c for c in margin_singles])
+    STATS[f"attribution_margin_spearman_{core}"] = rho_margin
+    check(f"[{core}] attribution (C59): with the margin target it ranks neurons as exact ablation's margin change does (Spearman at least 0.9), "
+          "and ablate_effect's target change is its margin change", rho_margin >= 0.9 and dm["target"] == "margin"
+          and lib.ablate_effect(x, layer, skill, model="F", target="margin")["target_change"] == lib.ablate_effect(x, layer, skill, model="F")["margin_change"], rho_margin)
+    raises(f"[{core}] attribution: registered failing input, a target that is neither gold nor margin", ValueError, lambda: lib.attribution("F", x, layer, target="loss"))
     silent = [n for n, _ in lib.attribution("S", x, layer)["top"]]
     check(f"[{core}] attribution: on S, where the skill neurons are off, neither is in the top 20", not set(skill) & set(silent))
 
@@ -2543,6 +2555,34 @@ def stand_in_job(root: pathlib.Path, rows: dict, twin: pathlib.Path) -> SimpleNa
     return job
 
 
+def test_first_error_kinds(tmp: pathlib.Path):
+    """Opening O15 (SPEC C58): the first edit row and the kind of S's first error on rows built by hand, one of each kind, a deletion
+    whose edit row is the gold's last byte, a spelling row (no edit row) and an editing row S gets right (no kind). Registered failing
+    input: an empty S output at j* = 1 is "before the edit row, other", where the first form of the rule matched every operand."""
+    from infra.pg import bytegraft_first_errors as FE
+
+    def made(task: str, question: str, gold: str, s_out: str) -> dict:
+        g, w = gold.encode(), s_out.encode()
+        fe = next((i for i in range(len(g)) if i >= len(w) or w[i] != g[i]), None)
+        s = {"id": f"t:{task}:{s_out!r}", "task": task, "prompt": ("An earlier line.\n" + question).encode(), "gold": g, "generated": w,
+             "first_error": fe, "correct": fe is None, "gold_prob": [0.5] * len(g), "gold_rank": [1] * len(g), "gen_prob": [0.5] * len(w)}
+        return FE.row(s, {"generated": g, "correct": True, "gold_prob": [0.9] * len(g)})
+    dele, sub = 'Delete every instance of " r " in " america ". Answer: "', 'Replace " cat " with " dog " in " the cat sat ". Answer: "'
+    rows = {"at": made("del_char", dele, " ameica", " americ"), "after": made("del_char", dele, " ameica", " ameixa"),
+            "before": made("del_char", dele, " ameica", " amxica"), "operand": made("sub_word", sub, " the dog sat", " cat sat"),
+            "case": made("sub_word", sub, " the dog sat", " The dog sat"),
+            "last": made("del_char", 'Delete every instance of " s " in " cats. ". Answer: "', " cat.", " cats"),
+            "spell": made("spell", 'Spell out the word " cat ". Answer: "', " c a t", " c a x"), "right": made("del_char", dele, " ameica", " ameica"),
+            "empty": made("sub_word", sub, " the dog sat", " ")}
+    check("[kinds] O15: one row of each kind, the edit row of each", [rows[k]["kind"] for k in ("at", "operand", "case", "before", "after")] == list(FE.KINDS)
+          and rows["at"]["edit_row"] == 4 and rows["operand"]["edit_row"] == 5, {k: (r["edit_row"], r["kind"]) for k, r in rows.items()})
+    check("[kinds] a deletion whose edit row is the gold's last byte: S copies the deleted byte there, at the first edit row",
+          rows["last"]["edit_row"] == 4 == len(" cat.") - 1 and rows["last"]["kind"] == FE.KINDS[0], rows["last"])
+    check("[kinds] no edit row on a spelling task, no kind where S is right", rows["spell"]["edit_row"] is None and rows["spell"]["kind"] is None
+          and rows["right"]["edit_row"] == 4 and rows["right"]["kind"] is None)
+    check("[kinds] registered failing input: an empty S output at j* = 1 is not an operand", rows["empty"]["j_star"] == 1 and rows["empty"]["kind"] == FE.KINDS[3], rows["empty"])
+
+
 def test_parse_swap(tmp: pathlib.Path):
     """Opening O13's known answers (SPEC C55, Y38): on the table fake, whose S and F are one model, the two masks are equal and each
     swapped read is the model's own forward (the identity); on `SwapBolmo`, S's pick at j* becomes the gold byte under F's mask and F's
@@ -2678,7 +2718,7 @@ def main():
              test_decode_stops, test_stop_controls, test_utf8, test_strict, test_cache, test_token_decode, test_decode_tf, test_decode_tf_known, test_forward_reads, test_totals, test_bootstrap, test_padding,
              test_grad_pass, test_losses, test_fit, test_carry, test_rank, test_env_reads]
     with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read,
-                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_deciding_row_late, test_pooled_late_row]
+                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_first_error_kinds, test_deciding_row_late, test_pooled_late_row]
     for fn in plain:
         before = COUNT["checks"]
         fn()

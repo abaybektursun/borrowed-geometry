@@ -582,6 +582,14 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
           fe_rows and {r["set"] for r in fe_rows} == {"dev", "published"} and all(r["id"].split(":", 1)[0] in ("dev", "published") and r["task"] not in Z.YES_NO for r in fe_rows)
           and all({"margin", "margin_folded", "top_two_margin", "deciding_byte_class", "forced_needed", "sdt"} <= set(r) for r in fe_rows)
           and all((r["margin"] is None) == r["S_correct"] for r in fe_rows) and v["first_errors"]["sets"]["dev"]["rows"] == sum(r["set"] == "dev" for r in fe_rows))
+    from infra.pg import bytegraft_first_errors as FE
+    editing = [r for r in fe_rows if r["task"] in FE.EDIT_TASKS]
+    check("O15 (SPEC C58): every row carries the first edit row and the kind, the edit row on each row of the eight editing tasks and on no other, the "
+          "kind on their S-wrong rows; the record counts the kinds per task for dev and published", all({"edit_row", "kind"} <= set(r) for r in fe_rows)
+          and all(r["edit_row"] is not None for r in editing) and all(r["edit_row"] is None and r["kind"] is None for r in fe_rows if r["task"] not in FE.EDIT_TASKS)
+          and all((r["kind"] is None) == r["S_correct"] for r in editing)
+          and all(sum(sum(c.values()) for c in v["first_errors"]["sets"][name]["kinds"].values())
+                  == sum(not r["S_correct"] for r in editing if r["set"] == name) for name in ("dev", "published")), v["first_errors"]["sets"]["dev"]["kinds"])
     check("B7: the unchanged-entry counts of Δ, per tensor and in total", set(v["delta_unchanged"]["per_tensor"]) == set(shapes)
           and v["delta_unchanged"]["all"]["entries"] == sum(math.prod(sh) for sh in shapes.values()) and v["delta_unchanged"]["tolerance"] == 1e-5)
     ulp = v["A1_ulp"]
@@ -607,6 +615,9 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
     check("A18 (review C2): each child reads the row the job names and never loads S", de["env_default"]["S_loaded_in_this_process"] is False
           and de["env_ieee"]["S_loaded_in_this_process"] is False and all(a["deciding_rule"] != "offset given" for a in de["attempts"]), de["attempts"][0]["deciding_rule"])
     round1 = importlib.import_module("infra.aws_pg.jobs.bytegraft_round1")
+    check("C59: A18 records the margin target's Spearman and outcome beside the gold logit's, from the same forwards", {"attribution_margin_spearman",
+          "attribution_margin_offered", "outcome_margin"} <= set(de) and all("spearman_margin" in x for x in v["A18_attribution"]["layers"]["layers"].values()),
+          de.get("outcome_margin"))
     o14 = v["A18_attribution"]["layers"]
     last = A.layer_count(shapes) - 1
     shown_attr = json.loads((board / "attribution.json").read_text())
