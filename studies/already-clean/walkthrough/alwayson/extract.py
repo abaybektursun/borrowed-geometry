@@ -68,6 +68,8 @@ def main():
     hb = json.loads(src(f"{BANK}/high_background.json").read_text())
     bg = json.loads(src(f"{BANK}/background.json").read_text())
     first = json.loads(src(FIRST).read_text())
+    results_md = src("studies/reuse/results/RESULTS.md")  # the data link opens this file; it states the count
+    assert "3,412" in results_md.read_text(), "RESULTS.md no longer states the count 3,412"
     L, W = a.shape
     n = L * W
     assert L == hb["n_up"] == bg["n_layers"] == 31 and n == hb["n_entries"] == 341248 and hb["frac"] == FRAC
