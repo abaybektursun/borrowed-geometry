@@ -1710,6 +1710,32 @@ def test_pins():
         raises(f"--dataset-pins: registered failing input {bad!r} raises", ValueError, lambda: S.parse_pins(bad))
 
 
+def test_suite_pins():
+    """A pin keyed by a suite name reaches every subtask of the suite (`bytegraft_fold.aliases` and `task_config`, as `load_docs` composes
+    them), on injected OLMES tables: `mmlu:rc::olmes` and `arc:rc::olmes:full` are suites, and the pins are keyed by those names."""
+    configs = {t: {"task_name": t, "limit": 5} for t in ("t_a", "t_b", "u_a", "u_b")}
+    suites = {"suite_t": {"tasks": ["t_a", "t_b"]}, "suite_u": {"tasks": ["u_a", "u_b"]}}
+
+    def new(name: str, revisions: dict) -> list:
+        return [O.task_config(alias, name, revisions, configs) for alias in O.aliases(name, suites)]
+
+    def old(name: str, revisions: dict) -> list:
+        """The rule before 2026-11-09: a subtask took a revision only from its own key."""
+        return [{**{k: v for k, v in c.items() if k != "revision"}, **({"revision": revisions[c["metadata"]["alias"]]} if c["metadata"]["alias"] in revisions else {})}
+                for c in new(name, revisions)]
+
+    def pins(cfgs: list) -> dict:
+        return {c["metadata"]["alias"]: c.get("revision") for c in cfgs}
+    check("suite pins: a suite of two subtasks pinned by the suite name gives both subtasks that revision",
+          pins(new("suite_t", {"suite_t": "r_suite"})) == {"t_a": "r_suite", "t_b": "r_suite"})
+    check("suite pins: a subtask with its own key keeps its own, its sibling takes the suite's",
+          pins(new("suite_t", {"suite_t": "r_suite", "t_b": "r_own"})) == {"t_a": "r_suite", "t_b": "r_own"})
+    check("suite pins: an unpinned suite gets no revision, and the configs table is left as it was",
+          pins(new("suite_u", {"suite_t": "r_suite"})) == {"u_a": None, "u_b": None} and configs["t_a"] == {"task_name": "t_a", "limit": 5})
+    check("suite pins: registered failing input, the old rule (suite key ignored) leaves both subtasks unpinned and fails the first check",
+          pins(old("suite_t", {"suite_t": "r_suite"})) != {"t_a": "r_suite", "t_b": "r_suite"})
+
+
 def season(root: pathlib.Path, env: dict) -> None:
     sources = season_sources(root / "season")
     target, sealed = root / "season" / "bank", root / "season" / "sealed"
@@ -1784,7 +1810,7 @@ def main():
         print("checks:", COUNT["checks"], "work", root)
         print("BYTEGRAFT_DRYRUN_ARMS_SEASON_OK")
         return
-    for test in (test_gap_routes, test_forced_routes, test_s50, test_tables, test_se, test_fold, test_seal_rows, test_hnet, test_leader, test_pins):
+    for test in (test_gap_routes, test_forced_routes, test_s50, test_tables, test_se, test_fold, test_seal_rows, test_hnet, test_leader, test_pins, test_suite_pins):
         test()
     test_shared(root)
     job = unit_job(root, bank)

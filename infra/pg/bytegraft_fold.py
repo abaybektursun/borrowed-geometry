@@ -77,19 +77,28 @@ def doc_row(name: str, index: int, doc: dict, outputs: list) -> dict:
             "chosen": chosen, "gold": gold, "correct": correct}
 
 
-def task_config(alias: str, revisions: dict) -> dict:
-    from oe_eval.configs.tasks import TASK_CONFIGS
-    config = copy.deepcopy(TASK_CONFIGS[alias])
+# OLMES at the eval pin b501f111 reads the `revision` key (read 2026-11-09): `Task.download` passes
+# `revision=self.task_config.get("revision")` to `MOUNTED_WEKA_DATASET_WRAPPER.load_dataset` (oe_eval/tasks/base_task.py:172-180, the key
+# at :178), which hands it to `datasets.load_dataset` (oe_eval/utilities/datasets_wrapper.py:379-395, `fallback_to_hf`; :324-330 on the
+# mounted-cache path, which needs a cache this instance does not have). `Task.__init__` keeps every key of the config it is given
+# (`get_dict_with_defaults`, oe_eval/utils.py:80-95), and the ARC, MMLU and HellaSwag task classes (oe_eval/tasks/oe_eval_tasks/arc.py,
+# mmlu.py, hellaswag.py) do not override `download`.
+def task_config(alias: str, suite: str, revisions: dict, configs: dict) -> dict:
+    """OLMES's config of task `alias` from `configs` (TASK_CONFIGS), a subtask of `suite` (the same name when it is not a suite), with its
+    dataset revision: the subtask's own key in `revisions`, else the suite's key, so a pin keyed by a suite name (`mmlu:rc::olmes`, 57
+    subtasks; `arc:rc::olmes:full`, 2) reaches every subtask; no revision, OLMES's default, when neither is pinned."""
+    config = copy.deepcopy(configs[alias])
     config.pop("limit", None)
     config.setdefault("metadata", {})["alias"] = alias
-    if alias in revisions:
-        config["revision"] = revisions[alias]
+    pin = revisions.get(alias, revisions.get(suite))
+    if pin is not None:
+        config["revision"] = pin
     return config
 
 
-def aliases(name: str) -> list:
-    from oe_eval.configs.task_suites import TASK_SUITE_CONFIGS
-    return list(TASK_SUITE_CONFIGS[name]["tasks"]) if name in TASK_SUITE_CONFIGS else [name]
+def aliases(name: str, suites: dict) -> list:
+    """The subtasks of `name` in `suites` (TASK_SUITE_CONFIGS), in suite order, or `name` alone when it is not a suite."""
+    return list(suites[name]["tasks"]) if name in suites else [name]
 
 
 def no_judges() -> None:
@@ -118,10 +127,12 @@ def load_task(config: dict):
 
 
 def load_docs(name: str, revisions: dict) -> list:
-    """All documents of a retained task, each {"subtask", "primary", "group"}, in suite order."""
+    """All documents of a retained task, each {"subtask", "primary", "group"}, in suite order, each subtask at its pin (`task_config`)."""
+    from oe_eval.configs.task_suites import TASK_SUITE_CONFIGS
+    from oe_eval.configs.tasks import TASK_CONFIGS
     docs = []
-    for alias in aliases(name):
-        task = load_task(task_config(alias, revisions))
+    for alias in aliases(name, TASK_SUITE_CONFIGS):
+        task = load_task(task_config(alias, name, revisions, TASK_CONFIGS))
         task.download()
         task.build_all_requests()
         primary = task.task_config["primary_metric"]

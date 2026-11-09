@@ -15,6 +15,10 @@ Coordinator: Fable 5.1, 2026-11-09 00:29 CST (06:29 UTC). No round has run. Noth
 | `RESEARCH_methods.md` | worktree, commit `d62db7a58` | sha256 `a452d00a62fa106d86b9649e37a383cc8d910c9a5eb966b25acd89a889f941a7` | `shasum -a 256` |
 | formulas | `SPEC.md` v2.7 at the tagged commit | | the scoring rules of §3, the thresholds of §8, §10, §15 |
 
+Suite pins reach their subtasks: `arc:rc::olmes:full` (2 subtasks) and `mmlu:rc::olmes` (57) are suites, and `bytegraft_fold.task_config` gives each subtask the suite's revision unless the subtask has a key of its own (fixed in the commit that adds this paragraph, the one after `163ed3586`; checked by `test_suite_pins` in the arms dry run). Before that fix only the HellaSwag pin reached its data, while `revisions.json` would still have listed all three.
+
+OLMES at `b501f111` honours the `revision` key: `Task.download` passes `self.task_config.get("revision")` to its dataset loader (`oe_eval/tasks/base_task.py:178`), which passes it to `datasets.load_dataset` (`oe_eval/utilities/datasets_wrapper.py:388-395`); the ARC, MMLU and HellaSwag task classes do not override `download`.
+
 `--dataset-pins` for the build, keyed by OLMES alias (`bytegraft_fold.RETAINED`):
 
 ```
