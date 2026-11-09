@@ -1,0 +1,262 @@
+{
+ "per_task": {
+  "del_word": {
+   "S": 11.0,
+   "F": 72.0,
+   "S_with_F_body": 63.0,
+   "S_with_F_decoder": 5.0,
+   "F_right_S_wrong": 63,
+   "of_those_body_right": 52
+  },
+  "ins_word": {
+   "S": 7.000000000000001,
+   "F": 69.0,
+   "S_with_F_body": 61.0,
+   "S_with_F_decoder": 5.0,
+   "F_right_S_wrong": 62,
+   "of_those_body_right": 46
+  },
+  "sub_word": {
+   "S": 12.0,
+   "F": 92.0,
+   "S_with_F_body": 81.0,
+   "S_with_F_decoder": 6.0,
+   "F_right_S_wrong": 80,
+   "of_those_body_right": 69
+  },
+  "swap_word": {
+   "S": 1.0,
+   "F": 53.0,
+   "S_with_F_body": 36.0,
+   "S_with_F_decoder": 2.0,
+   "F_right_S_wrong": 52,
+   "of_those_body_right": 34
+  },
+  "contains_word": {
+   "S": 68.0,
+   "F": 96.0,
+   "S_with_F_body": 67.0,
+   "S_with_F_decoder": 45.0,
+   "F_right_S_wrong": 28,
+   "of_those_body_right": 6
+  },
+  "spell": {
+   "S": 51.0,
+   "F": 80.0,
+   "S_with_F_body": 49.0,
+   "S_with_F_decoder": 27.0,
+   "F_right_S_wrong": 34,
+   "of_those_body_right": 11
+  },
+  "spell_inverse": {
+   "S": 69.0,
+   "F": 86.0,
+   "S_with_F_body": 57.99999999999999,
+   "S_with_F_decoder": 6.0,
+   "F_right_S_wrong": 20,
+   "of_those_body_right": 6
+  },
+  "del_char": {
+   "S": 13.0,
+   "F": 25.0,
+   "S_with_F_body": 19.0,
+   "S_with_F_decoder": 12.0,
+   "F_right_S_wrong": 14,
+   "of_those_body_right": 5
+  },
+  "ins_char": {
+   "S": 5.0,
+   "F": 15.0,
+   "S_with_F_body": 8.0,
+   "S_with_F_decoder": 2.0,
+   "F_right_S_wrong": 11,
+   "of_those_body_right": 5
+  },
+  "sub_char": {
+   "S": 1.0,
+   "F": 14.000000000000002,
+   "S_with_F_body": 11.0,
+   "S_with_F_decoder": 1.0,
+   "F_right_S_wrong": 13,
+   "of_those_body_right": 5
+  },
+  "swap_char": {
+   "S": 0.0,
+   "F": 1.0,
+   "S_with_F_body": 0.0,
+   "S_with_F_decoder": 0.0,
+   "F_right_S_wrong": 1,
+   "of_those_body_right": 0
+  },
+  "contains_char": {
+   "S": 48.0,
+   "F": 49.0,
+   "S_with_F_body": 55.00000000000001,
+   "S_with_F_decoder": 52.0,
+   "F_right_S_wrong": 1,
+   "of_those_body_right": 1
+  }
+ },
+ "at_first_error": {
+  "all": {
+   "items_F_right_S_wrong": 350,
+   "first_error_is_c49_byte": 127,
+   "share": 0.3628571428571429,
+   "j_star_quantiles_10_25_50_75_90": [
+    1.0,
+    1.0,
+    4.0,
+    10.0,
+    19.100000000000023
+   ],
+   "gold_is_S_rank_2": 0.6371428571428571,
+   "gold_is_S_rank_at_most_3": 0.8142857142857143,
+   "log_odds_gap_nats_quantiles_10_25_50_75_90": [
+    0.17604333593518848,
+    0.451556375469854,
+    1.0388490470034388,
+    1.842381727978572,
+    2.8609077538825396
+   ],
+   "gap_under_1_nat": 0.4857142857142857,
+   "gap_under_2_nats": 0.78,
+   "F_p_gold_quantiles_10_25_50_75_90": [
+    0.5570797562599182,
+    0.7435818761587143,
+    0.9352407455444336,
+    0.9876063466072083,
+    0.9958564519882203
+   ]
+  },
+  "del_char": {
+   "n": 14,
+   "first_error_is_c49_byte": 0.5714285714285714,
+   "median_j_star": 1.0,
+   "gold_is_S_rank_2": 0.5714285714285714,
+   "median_log_odds_gap_nats": 2.4624608729445914,
+   "gap_under_1_nat": 0.0
+  },
+  "del_word": {
+   "n": 63,
+   "first_error_is_c49_byte": 0.2857142857142857,
+   "median_j_star": 9.0,
+   "gold_is_S_rank_2": 0.6190476190476191,
+   "median_log_odds_gap_nats": 1.4780150937391523,
+   "gap_under_1_nat": 0.31746031746031744
+  },
+  "ins_char": {
+   "n": 11,
+   "first_error_is_c49_byte": 0.18181818181818182,
+   "median_j_star": 4.0,
+   "gold_is_S_rank_2": 0.6363636363636364,
+   "median_log_odds_gap_nats": 0.7162640162328986,
+   "gap_under_1_nat": 0.5454545454545454
+  },
+  "ins_word": {
+   "n": 62,
+   "first_error_is_c49_byte": 0.1774193548387097,
+   "median_j_star": 12.0,
+   "gold_is_S_rank_2": 0.7258064516129032,
+   "median_log_odds_gap_nats": 0.5946027104012648,
+   "gap_under_1_nat": 0.5967741935483871
+  },
+  "spell": {
+   "n": 34,
+   "first_error_is_c49_byte": 0.0,
+   "median_j_star": 5.0,
+   "gold_is_S_rank_2": 0.8235294117647058,
+   "median_log_odds_gap_nats": 0.6365926733019303,
+   "gap_under_1_nat": 0.6470588235294118
+  },
+  "spell_inverse": {
+   "n": 20,
+   "first_error_is_c49_byte": 0.0,
+   "median_j_star": 4.0,
+   "gold_is_S_rank_2": 0.55,
+   "median_log_odds_gap_nats": 1.1691291665750216,
+   "gap_under_1_nat": 0.45
+  },
+  "sub_char": {
+   "n": 13,
+   "first_error_is_c49_byte": 0.38461538461538464,
+   "median_j_star": 2.0,
+   "gold_is_S_rank_2": 0.7692307692307693,
+   "median_log_odds_gap_nats": 2.0766319432373543,
+   "gap_under_1_nat": 0.46153846153846156
+  },
+  "sub_word": {
+   "n": 80,
+   "first_error_is_c49_byte": 0.6,
+   "median_j_star": 1.0,
+   "gold_is_S_rank_2": 0.5875,
+   "median_log_odds_gap_nats": 0.8472614469941868,
+   "gap_under_1_nat": 0.5625
+  },
+  "swap_char": {
+   "n": 1,
+   "first_error_is_c49_byte": 0.0,
+   "median_j_star": 5.0,
+   "gold_is_S_rank_2": 1.0,
+   "median_log_odds_gap_nats": 1.6250058301737478,
+   "gap_under_1_nat": 0.0
+  },
+  "swap_word": {
+   "n": 52,
+   "first_error_is_c49_byte": 0.6730769230769231,
+   "median_j_star": 1.0,
+   "gold_is_S_rank_2": 0.5192307692307693,
+   "median_log_odds_gap_nats": 1.1246670950141318,
+   "gap_under_1_nat": 0.4807692307692308
+  }
+ },
+ "copy": {
+  "del_char": {
+   "F_right_S_wrong": 14,
+   "copy_share": 0.9285714285714286,
+   "all_S_wrong": 87,
+   "copy_share_all": 0.8045977011494253
+  },
+  "del_word": {
+   "F_right_S_wrong": 63,
+   "copy_share": 0.6349206349206349,
+   "all_S_wrong": 89,
+   "copy_share_all": 0.6741573033707865
+  },
+  "ins_char": {
+   "F_right_S_wrong": 11,
+   "copy_share": 0.18181818181818182,
+   "all_S_wrong": 95,
+   "copy_share_all": 0.4
+  },
+  "ins_word": {
+   "F_right_S_wrong": 62,
+   "copy_share": 0.0,
+   "all_S_wrong": 93,
+   "copy_share_all": 0.0
+  },
+  "sub_char": {
+   "F_right_S_wrong": 13,
+   "copy_share": 1.0,
+   "all_S_wrong": 99,
+   "copy_share_all": 0.7070707070707071
+  },
+  "sub_word": {
+   "F_right_S_wrong": 80,
+   "copy_share": 0.1875,
+   "all_S_wrong": 88,
+   "copy_share_all": 0.18181818181818182
+  },
+  "swap_char": {
+   "F_right_S_wrong": 1,
+   "copy_share": 0.0,
+   "all_S_wrong": 100,
+   "copy_share_all": 0.62
+  },
+  "swap_word": {
+   "F_right_S_wrong": 52,
+   "copy_share": 0.40384615384615385,
+   "all_S_wrong": 99,
+   "copy_share_all": 0.43434343434343436
+  }
+ }
+}
