@@ -587,3 +587,36 @@ held a predictor entry, so no dry run met it.
   format allows any tensor. So a comparison between a written patch and a gradient arm compares two different reaches, and the record
   has to say which tensors the gradient could not move. A second lesson: a prediction's outcome must read its layers' own outcomes, not
   their raw numbers.
+
+## 2026-11-09, the rehearsal's stage A at full A18 size (r1a_4), O17, the record at 40a939be7
+
+Exploratory: `r1a_4` at `c9a366a58` on the rehearsal table (`smoke/rehearsal_2/board/`), the miniature `dev` and `check` items and the 1,200
+published items; never a claim. Source: `rounds/R1/stage_a.json` as of 19:05Z, keys under `v26`; 34 entries on the table then.
+
+- **A18 at full size** (`A18_attribution`; dev:del_char:0006; 8,192 neurons a layer): check "pass", Spearman 0.99978 gold and 0.99906
+  margin at layer 15; deciding-row reads at layers 0, 5, 10: 0.99881, 0.99989, 0.99983 (gold); every-row reads at 0, 5, 10, 15: 0.99731,
+  0.99927, 0.99892, 0.99837 (`all_rows.layers.*.spearman`). Y39 holds, Y41 holds, both variants and targets offered from layer 0. About
+  6 minutes a read (every-row reads 346 to 348 s), nine reads, about 52 minutes. **The miss:** the every-row gold read at layer 10 needs
+  2,593 exact ablations to recover the true top 10 (`all_rows.layers.10.ablations_to_top10`), because L10 N4582 (exact −0.871 logit,
+  attribution −0.0071, cancellation 0.029, `guard_top`) is missed; the margin target there needs 21. Row 0's share is under 2.5% at every
+  layer; the median cancellation ratio of the top 20 rises with depth: 0.47, 0.59, 0.80, 0.88 (gold, layers 0, 5, 10, 15).
+  **Lesson:** a rank correlation over 8,192 neurons can read 0.999 while a top-10 neuron is missed; the recall count (adoption B9) shows
+  it; the parse is held fixed in the ablation, so a flipped boundary is not the cause.
+- **A2 with the margin** (`A2_copy_effect`; 40 candidates, 33 items): `with_gain` 1, `with_margin_rise` 22, Y30 "not decidable at this
+  size" (1 nonzero score). The best single neuron by mean margin change, L7 N1721, +0.128 logits, margin rose on 22 of 33; 7 of the top
+  8 by margin come from the attribution list. **Lesson:** the margin ranks where the count cannot, and the skill is spread over many neurons.
+- **O17** (`O17_body_split`, the 1,200 published items): attention-only C 21.50 (G −2.33), MLP-only 29.00 (+5.17), whole body 42.33
+  (+18.50, 0.03 above look2's). Y42 holds (both under 30.0; the MLP half by one point). The halves do not add: 2.83 against 18.50. Per task,
+  MLP-only: del_word 27, ins_word 13, sub_word 49, swap_word 13 (S 11, 7, 12, 1; whole body 63, 61, 81, 36). **Lesson:** F's attention
+  alone does nothing for the word tasks and F's MLPs alone do part of the work, most on sub_word; the two sides are co-adapted.
+- **O1, O2** (`O1_O2`): body plus decoder on the published items C 49.25 (G +25.42) against the body's 42.33; Y32 read above its line
+  of 47. The `dev` reads at mini size: layers {0, 15} 8.33, with the decoder 14.58, layers 0 to 3 13.54.
+- **A6** (`A6_gate_rows`): zeroing the 300 neurons' gate rows and zeroing their down columns read the same (C 48.92 both, G −5.42,
+  `kl_bits` 0.085, `total` 10.6): with SiLU and no bias a zero gate row makes the activation exactly zero, so the two are one operation, and
+  Y29 is an identity, not a prediction; it passed as one (`check.pass`). Random 300 neurons dosed −2.67, unscaled −0.33. **Lesson:** a
+  prediction about a difference that cannot exist; say so plainly.
+- **A5** (`A5_direction`, 96 `dev` items): the mean direction at layer 8 C 6.25 (G −5.21), a random direction of the same norm 15.62
+  (+4.17); Y31 not decidable at this size (one item is 1.04 points); the real set decides.
+- **A4** (`A4_scaling_fit`): the rehearsal's 30-step fit changed no item (top and random G 0.0); no information at this fit size.
+- **The memory fix held in a real round job:** A4's `top` read after the first fit ran with all its workers, where `r1a_2` died.
+- GPU test runs 3 and 4 are in the infrastructure note (`infra/aws_pg/operations/2026-11-09_gpu_smoke_1.md`).

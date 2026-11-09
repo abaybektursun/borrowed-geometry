@@ -7,39 +7,39 @@ Read `MISSION.md` first. Its words table governs this file.
 No round has run. Read, in this order: `MISSION.md` (the mission, working rules 1 to 9, the words we use), `SPEC.md` v2.7 (§1.1 C26 to C46 list what changed; §8 "Stage A as the code runs it" lists where the code still differs), `openings_2026-11-08.md` (what the preliminary measurements opened), `adoptions_2026-11-08.md` (Fable's decisions A1 to A19 and L1 to L7, and the two decisions for the user), `instruments_2026-11-08.md` (the teacher-forced scorer's zero, its cause and fix; §9, the review's findings with their status and every instrument's known-answer check), `review_2026-11-08_instruments.md` (the adversarial review of the per-item instruments), `research_pass_2026-11-08.md` (research pass 1, merged into `LIT_surgery.md` §9).
 
 
-**Where things stand at the commit after `418dbf489`, 2026-11-09 15:35Z.**
+**Where things stand at `40a939be7`, 2026-11-09 19:10Z. Start here.**
 
-Done:
-- The two memory faults of GPU test run 1 are fixed (`565783b05`) and measured by GPU test run 2 at `5a6fee4f8`: `exit=0`, the 10 selected
-  tests passed, among them `stageA.keep_curve` and `stageA.o_reads`, where run 1 died; the job process held at most 16.4 GB allocated and
-  23.6 GB reserved on the GPU and 31.5 GB of host memory after a test (`results/bytegraft/gpu_smoke/2/out/metrics.json`, `tests.*.memory`).
-- Five reviews of the code against `modeling_bolmo.py`, each with its statuses in `instruments_2026-11-08.md` §12 to §16:
-  `review_2026-11-09_c51.md`, `review_2026-11-09_c52_c53.md`, `review_2026-11-09_o13_to_c59.md`, `review_2026-11-09_o16_c61.md`,
-  `review_2026-11-09_o17.md`.
-- Research pass 3 (`research_pass_2026-11-09b.md`), with the coordinator's decisions B9 to B11 and M6 to M9 in `adoptions_2026-11-09.md`.
-- Openings O9 to O17 (`openings_2026-11-08.md`, `openings_2026-11-09.md`); predictions up to Y42 (`SPEC.md` §15); pre-registration 1
-  brought to `d3bec8534`, with what the rehearsal already read (`PREREG_1.md`).
-- Dry runs at the commit after `418dbf489`: core 740, harness 30, arms 1,887, reader 140 (at `d3bec8534`: 735, 30, 1,886, 140).
+The code is at `40a939be7` on `research/bytegraft` (pushed: no). Dry runs there: core 742, harness 30, arms 1,896, reader 140
+(§9). Today: two memory faults fixed and measured (GPU test runs 2 to 4); six reviews, each finding's status in
+`instruments_2026-11-08.md` §12 to §17; research pass 3 and its adoptions; openings O9 to O18; predictions up to Y42 (`SPEC.md` §15);
+SPEC changes up to C63; record versions for resumed reads; `PREREG_1.md` lists what the rehearsal already read. Readings: `JOURNAL.md`.
 
-Running:
-- GPU test run 3 at `e74c15c0c` (`results/bytegraft/gpu_smoke/3/`): live, last heartbeat 15:33:01Z, no STATUS yet.
-- The rehearsal's `r1a_3` at `d3bec8534` stopped at 15:16:42Z in A18 on a resumed record saved by older code (`KeyError:
-  'above_spread_margin'`); fixed in the commit after `418dbf489` by record versions (`infra/aws_pg/operations/2026-11-09_gpu_smoke_1.md`).
-  Before it stopped it read O13 (Y38 refuted as written; opening O18). GPU test run 4 at `d3bec8534`: no prefix under
-  `results/bytegraft/gpu_smoke/4/` at 15:33Z.
+Running: the rehearsal's stage A step `r1a_4`, instance `i-05b044c78821b7c8d` (g6e.4xlarge, us-east-1d), launched 15:39:03Z from
+`../interp_research-bytegraft-launch` at `c9a366a58`; step prefix `results/bytegraft/smoke/rehearsal_2/r1a_4`, results table
+`results/bytegraft/smoke/rehearsal_2/board/`, item set `results/bytegraft/bank/mini_8/season_1/`. The local `rehearse.sh` chain that
+launched it was stopped on purpose at 16:01:36Z, so it cannot launch `r1b_1` from the old commit; the instance runs on.
 
-Next:
-- The rehearsal's steps `r1a_4 r1b_1 r2_1` on the same results table at the commit after `418dbf489` (`scripts/rehearse.sh`; the copy map at
-  20 candidates per list, A18 at full size).
-- Pre-registration 1's tag `bytegraft-freeze-1`, after the rehearsal chain, with the lines in `PREREG_1.md` filled in for Y38 and Y42.
-- The item-set build with the real seed (`PREREG_1.md`, the build command).
-- Round 1 stage A on the real item set, on g6e.4xlarge until a measured host peak under 50 GB (the coordinator's decision).
+Next, in order:
+1. When `s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/r1a_4/STATUS` reads `exit=0`: move
+   `/Users/abaybektursun/projects/interp_research-bytegraft-launch` to `40a939be7` (detached, clean), and from there run
+   `BG_TYPES=g6e.4xlarge bash studies/bytegraft/scripts/rehearse.sh <log folder> r1b_1 r2_1`. The step prefixes must be fresh; `r1b_1` and
+   `r2_1` have never launched. If STATUS reads `exit=1`: read `job.log`'s traceback, fix it here, have the fix reviewed, and relaunch stage A
+   as `r1a_5` on the same table.
+2. Pre-registration 1's tag `bytegraft-freeze-1`, after the rehearsal chain, with `PREREG_1.md`'s open lines filled (Y39, Y41, Y42 read
+   by `r1a_4`).
+3. The item-set build with the real seed (`PREREG_1.md`, the build command).
+4. Round 1 stage A on the real item set, on g6e.4xlarge; then the reader's R-A.
+
+Worktrees: `../interp_research-bytegraft` (this one, branch `research/bytegraft`): all code and documents. `../interp_research-bytegraft-launch`:
+rehearsal launches, detached at the commit it launches. `../interp_research-bytegraft-launch2`: GPU test runs, detached likewise. The review
+worktree: read only. Nobody edits a launch worktree; code reaches a launch only through a new detached commit there.
+
+SSM holds two of the three Anthropic keys (§10).
 
 Open work for the editor before round 3 (written out below): the massive-activation scan (M7), the detector-neuron tool (M8), and the
 edit-row gradient arm (M9), decided at round 2's planning with its cost. From opening O18, not built now: a target for the per-item
-tools that reads the boundary decision at the row before j* (the margin between the byte's boundary and plain classes there), on the 18
-items whose answer parses differ from C-1 on; and O13 read on the `dev` items, so each editor's first-divergence row carries a flag when
-the parses differ from C-1 on.
+tools that reads the boundary decision at the row before j* on the 18 items whose answer parses differ from C-1 on; and O13 read on the
+`dev` items, so each editor's first-divergence row carries a flag.
 
 | step | state | artifact |
 |---|---|---|
