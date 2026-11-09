@@ -575,9 +575,10 @@ class HeadSkillBolmo(PooledSkillBolmo):
     """The head tools' known answer: a fake whose skill sits in one attention head, its body on pooled rows as Bolmo's is. Every byte holds 1
     at coordinate 0 and -3 at coordinate 7; only BOS holds 1 at coordinate BOS_COORD. No MLP writes coordinates 0, BOS_COORD or 7, and every
     head's o columns are zero but SKILL_HEAD's of HEAD_LAYER, which write its first value coordinate × 3 into coordinate 7, in S and F alike.
-    The q_norm and k_norm gains of that head are 4 in both. S and F differ only in that head's q, k and v rows: in S they are zero, so the
-    head attends uniformly (every logit 0) and writes nothing; in F its q reads coordinate 0 and its k reads BOS_COORD on the slow rotary
-    pair, so every row attends to the BOS row, and its v reads BOS_COORD, so it writes about +18 into coordinate 7 and F answers SKILL_BYTE.
+    S and F differ only in that head's q, k and v rows and its q_norm and k_norm gain entries: in S the rows are zero and the gains 1, so
+    the head attends uniformly (every logit 0) and writes nothing; in F the gains are 4, its q reads coordinate 0 and its k reads BOS_COORD
+    on the slow rotary pair, so every row attends to the BOS row (with S's gains, about half its weight), and its v reads BOS_COORD, so it
+    writes about +18 into coordinate 7 and F answers SKILL_BYTE.
     The output head reads coordinate 7 into SKILL_BYTE's two classes and no other class, so the head moves no boundary bit. The other head
     of each layer has random q, k and v, which reach nothing but q_norm's and k_norm's RMS and its own pattern."""
     MOVES = False       # `HeadMovesBolmo`: coordinate 7 also raises the boundary form of the prompt's last letters
@@ -600,8 +601,8 @@ class HeadSkillBolmo(PooledSkillBolmo):
             for lin in (attn.q_proj, attn.k_proj, attn.v_proj):
                 lin.weight[a:b] = 0.0
             attn.o_proj.weight[7, a] = 3.0
-            attn.q_norm.weight[a:b], attn.k_norm.weight[a:b] = 4.0, 4.0
             if skill:
+                attn.q_norm.weight[a:b], attn.k_norm.weight[a:b] = 4.0, 4.0
                 attn.q_proj.weight[a + 1, 0] = 1.0              # head coordinates 1 and 3 turn at the slow rotary frequency
                 attn.k_proj.weight[a + 1, BOS_COORD] = 1.0
                 attn.v_proj.weight[a, BOS_COORD] = 3.0
@@ -3100,13 +3101,15 @@ def test_head_instruments(tmp: pathlib.Path):
     tok, x, L = lib.tokenizer(), items[0], HEAD_LAYER
     a, b = SKILL_HEAD * HEAD_DIM, (SKILL_HEAD + 1) * HEAD_DIM
     proj = lambda layer: [f"model.layers.{layer}.self_attn.{p}.weight" for p in ("q_proj", "k_proj", "v_proj", "o_proj")]   # noqa: E731
+    attn_names = lambda layer: proj(layer) + [f"model.layers.{layer}.self_attn.{p}.weight" for p in ("q_norm", "k_norm")]    # noqa: E731
     s_state, f_state = lib.state("S"), lib.state("F")
     s_root = M.state_root(s_state)
     rows_s = [Z.decode(lib.model("S"), tok, y) for y in items]
     rows_f = [Z.decode(lib.model("F"), tok, y) for y in items]
     check("[heads] the fake: F answers every item and S none", all(r["correct"] for r in rows_f) and not any(r["correct"] for r in rows_s))
     differ = sorted(k for k in s_state if not torch.equal(s_state[k], f_state[k]))
-    check("[heads] the fake: S and F differ only in the skill head's q, k and v rows of layer HEAD_LAYER", differ == sorted(proj(L)[:3])
+    check("[heads] the fake: S and F differ only in the skill head's q, k and v rows and q_norm and k_norm gain entries of layer HEAD_LAYER",
+          differ == sorted(proj(L)[:3] + attn_names(L)[4:])
           and all(torch.equal(s_state[k][:a], f_state[k][:a]) and torch.equal(s_state[k][b:], f_state[k][b:]) for k in differ), differ)
 
     # head_pattern: what one head reads at the deciding row.
@@ -3123,6 +3126,10 @@ def test_head_instruments(tmp: pathlib.Path):
     other = [lib.head_pattern(m, y, L, OTHER_HEAD) for m in ("S", "F") for y in items[:3]]
     check("[heads] head_pattern: weights · v is the forward's own head output within float rounding, on both heads, S and F",
           max(r["check_max_abs"] for r in other + [p_s, p_f]) < 1e-5, [r["check_max_abs"] for r in other])
+    check("[heads] head_pattern (review C2): beside each readout, the gap uniform weights would leave: far above the real gap where the head reads one "
+          "row (F's skill head, the BOS row's value against the rows' mean), and 0 with the scale where the value rows are zero (S's skill head)",
+          p_f["check_null"] > 1.0 and p_f["check_max_abs"] < 1e-6 * p_f["check_null"] and p_f["check_scale"] > 1.0
+          and p_s["check_null"] == p_s["check_scale"] == p_s["check_max_abs"] == 0.0, (p_f["check_null"], p_f["check_scale"], p_s["check_null"]))
     good_turn = lib._rotate_half
     lib._rotate_half = lambda t: torch.zeros_like(t)
     try:
@@ -3157,7 +3164,7 @@ def test_head_instruments(tmp: pathlib.Path):
           and abs(hit["gold_prob_after"][0] - rows_f[0]["gold_prob"][0]) < 1e-6 and hit["gold_prob_before"] == rows_s[0]["gold_prob"] and hit["margins_after"]["margin"] > 0)
     both = lib.head_patch(x, L, range(N_HEADS))
     check("[heads] head_patch: every head of the layer where S and F differ, from F into S at every row, gives F's decode (F differs from S only in that "
-          "layer's q, k and v, so S then computes F's forward)", both["generated"] == rows_f[0]["generated"]
+          "layer's attention, so S then computes F's forward)", both["generated"] == rows_f[0]["generated"]
           and np.allclose(both["gold_prob_after"], rows_f[0]["gold_prob"], atol=1e-6, rtol=0))
     miss = lib.head_patch(x, L, [OTHER_HEAD])
     check("[heads] head_patch: the head S and F share leaves the item as it was", not miss["correct"] and miss["gold_prob_after"] == miss["gold_prob_before"])
@@ -3185,12 +3192,22 @@ def test_head_instruments(tmp: pathlib.Path):
     gain = lib.head_copy_effect(L, [SKILL_HEAD], "dev")
     check("[heads] head_copy_effect: F's skill head in S gains every item, from the set's name, every margin rises, and it says what it copied",
           gain["gained"] == len(items) and gain["lost"] == 0 and gain["before"] == [False] * len(items) and gain["margin_rose"] == len(items)
-          and gain["heads"] == [SKILL_HEAD] and gain["entries"] == 4 * HEAD_DIM * H_SIZE and "q_norm" in gain["unit"], gain)
+          and gain["heads"] == [SKILL_HEAD] and "q_norm" in gain["unit"], gain)
+    check("[heads] head_copy_effect (review C1, N4): it copies the head's q, k, v rows, o columns and gain entries, and counts those that differ apart: "
+          "one q, one k and one v entry and the 4 entries of each gain", gain["entries_copied"] == 4 * HEAD_DIM * H_SIZE + 2 * HEAD_DIM and gain["entries_differ"] == 11,
+          (gain["entries_copied"], gain["entries_differ"]))
     none = lib.head_copy_effect(L, [OTHER_HEAD], items)
-    check("[heads] head_copy_effect: the head S and F share gains nothing and moves no margin", none["gained"] == 0 and none["margin_after"] == none["margin_before"])
+    check("[heads] head_copy_effect: the head S and F share gains nothing, moves no margin, and differs in no entry",
+          none["gained"] == 0 and none["margin_after"] == none["margin_before"] and none["entries_differ"] == 0)
     check("[heads] head_copy_effect: S's state and S's model are S again, bit for bit", M.state_root(lib.state("S")) == s_root and M.state_root(M.state_of(lib.model("S"))) == s_root)
+    with torch.no_grad():
+        lib.model("S").get_submodule(f"model.layers.{L}.self_attn.q_proj").weight.mul_(1.0)       # a write in place, values unchanged
+    raises("[heads] head_copy_effect (review N5): S's model written in place since it loaded stops it before the copy", RuntimeError,
+           lambda: lib.head_copy_effect(L, [SKILL_HEAD], items[:1]))
+    raises("[heads] copy_effect (review N5): the same", RuntimeError, lambda: lib.copy_effect(L, [0], items[:1]))
+    lib._S_CHECK["gpu"] = lib._param_fp(lib.model("S"))         # the values are S's (times 1), so the test takes the fingerprint again
     gen = torch.Generator().manual_seed(11)
-    drawn = {k: (v + 0.01 * torch.randn(v.shape, generator=gen) if ".self_attn." in k and k.endswith("_proj.weight") else v) for k, v in s_state.items()}
+    drawn = {k: (v + 0.01 * torch.randn(v.shape, generator=gen) if ".self_attn." in k else v) for k, v in s_state.items()}
     held_f, good_forward, seen, by_hash = lib._states["F"], lib._forward, [], []
 
     def spy(m, *args, **kw):
@@ -3202,11 +3219,11 @@ def test_head_instruments(tmp: pathlib.Path):
         for layer in range(N_BODY_LAYERS):
             seen.clear()
             lib.head_copy_effect(layer, range(N_HEADS), items[:1])
-            by_hash.append(len(seen) == 1 and seen[0] == M.state_root({k: (drawn[k] if k in proj(layer) else v) for k, v in s_state.items()}))
+            by_hash.append(len(seen) == 1 and seen[0] == M.state_root({k: (drawn[k] if k in attn_names(layer) else v) for k, v in s_state.items()}))
     finally:
         lib._states["F"], lib._forward = held_f, good_forward
-    check("[heads] head_copy_effect: with every head of a layer, the model it scores is S with F's q, k, v and o tensors of that layer by hash, for each of "
-          "the 16 layers (F's attention projections drawn apart from S's here), and S is S again after", all(by_hash)
+    check("[heads] head_copy_effect: with every head of a layer, the model it scores is S with F's q, k, v, o, q_norm and k_norm tensors of that layer by "
+          "hash, for each of the 16 layers (F's attention tensors drawn apart from S's here), and S is S again after", all(by_hash)
           and M.state_root(M.state_of(lib.model("S"))) == s_root, by_hash)
 
     # write_head: a head's slices into the working state, with a stated reason.
@@ -3216,26 +3233,38 @@ def test_head_instruments(tmp: pathlib.Path):
     raises("[heads] write_head: a blank reason is no reason", ValueError, lambda: lib.write_head(L, SKILL_HEAD, v_rows="F", reason="  "))
     check("[heads] write_head: a refused write leaves no row and no change", not log.exists() and M.state_root(lib._start_state()) == s_root)
     row = lib.write_head(L, SKILL_HEAD, q_rows="F", k_rows="F", v_rows="F", reason="dry run: F's head reads the BOS row")
-    work = lib._start_state()
-    check("[heads] write_head: the rows read back as F's, nothing else moved, S's state untouched",
-          all(torch.equal(work[k], f_state[k]) for k in proj(L)[:3]) and sorted(k for k in s_state if not torch.equal(work[k], s_state[k])) == differ
-          and M.state_root(lib.state("S")) == s_root)
+    half = lib.head_pattern(None, x, L, SKILL_HEAD)
+    check("[heads] write_head (review C1): F's q, k and v rows under S's q_norm and k_norm gain entries are not F's head: its weight on the BOS row "
+          "falls below 0.9", float(half["weights"][0]) < 0.9 < float(p_f["weights"][0]), half["weights"][:3])
+    gains_row = lib.write_head(L, SKILL_HEAD, q_gain="F", k_gain="F", reason="dry run: F's gains on that head")
+    work, whole = lib._start_state(), lib.head_pattern(None, x, L, SKILL_HEAD)
+    check("[heads] write_head: with the head's gain entries too it reads F's pattern; the slices read back as F's, nothing else moved, S's state untouched",
+          torch.allclose(whole["weights"], p_f["weights"], atol=1e-6) and all(torch.equal(work[k], f_state[k]) for k in differ)
+          and sorted(k for k in s_state if not torch.equal(work[k], s_state[k])) == differ and M.state_root(lib.state("S")) == s_root)
     check("[heads] write_head: the working model holds the write and gives F's answer on every item", all(Z.decode(lib.work_model(), tok, y)["correct"] for y in items))
     logged = I.read_jsonl(log)
-    check("[heads] write_head: one row with its reason, the head's span and the hash of each slice as written", logged == [row]
+    check("[heads] write_head: one row per write with its reason, the head's span and the hash of each slice as written", logged == [row, gains_row]
           and set(row) == {"layer", "head", "span", "slices", "sha256", "reason", "time"} and row["span"] == [a, b] and row["slices"] == {k: "F" for k in ("q_rows", "k_rows", "v_rows")}
-          and row["sha256"]["v_rows"] == M.tensor_sha(f_state[proj(L)[2]][a:b]))
+          and gains_row["slices"] == {"q_gain": "F", "k_gain": "F"} and row["sha256"]["v_rows"] == M.tensor_sha(f_state[proj(L)[2]][a:b])
+          and gains_row["sha256"]["q_gain"] == M.tensor_sha(f_state[attn_names(L)[4]][a:b]))
     raises("[heads] write_head: a slice of the wrong shape", ValueError, lambda: lib.write_head(L, SKILL_HEAD, o_cols=torch.zeros(HEAD_DIM, H_SIZE), reason="x"))
+    raises("[heads] write_head: a gain slice of the wrong shape", ValueError, lambda: lib.write_head(L, SKILL_HEAD, k_gain=torch.zeros(H_SIZE), reason="x"))
     raises("[heads] write_head: a string other than F", ValueError, lambda: lib.write_head(L, SKILL_HEAD, o_cols="S", reason="x"))
     raises("[heads] write_head: a head outside the layer's heads", ValueError, lambda: lib.write_head(L, N_HEADS, o_cols="F", reason="x"))
     wp = lib.work_patch()
     applied = M.apply(s_state, wp)
-    check("[heads] write_head and work_patch: the validator counts each changed entry once, 3 here (F's head differs from S's in one q, one k and one v entry)",
-          M.validate(wp, M.keys_shapes(s_state), 10 ** 6) == 3 and M.state_root(applied) == M.state_root(work))
-    check("[heads] the commit's reasons: the head's row is kept by its rule and left out of the neurons' (no neuron changed; the tensors are listed outside the neurons)",
-          W.head_reasons_for(logged, applied, s_state) == [row] and W.reasons_for(logged, W.neurons_of(s_state, applied), applied) == []
-          and W.head_reasons_for(logged, s_state, s_state) == [] and W.changed_outside(s_state, applied) == sorted(proj(L)[:3])
-          and W.reason_scores(logged + [{"layer": 1, "neuron": 2}], [[1, 2]])["named"] == 1)
+    check("[heads] write_head and work_patch: the validator counts each changed entry once, 11 here (one q, one k and one v entry, 4 entries of each gain)",
+          M.validate(wp, M.keys_shapes(s_state), 10 ** 6) == 11 and M.state_root(applied) == M.state_root(work))
+    check("[heads] the commit's head reasons (review N1, N2): both rows kept and the head explained, since together they name every slice that differs; no "
+          "neuron row; the tensors listed outside the neurons", W.head_reason_fields(logged, applied, s_state, HEAD_DIM) == {"head_reasons": [row, gains_row],
+          "head_unexplained": {"count": 0, "heads": []}} and W.reasons_for(logged, W.neurons_of(s_state, applied), applied) == []
+          and W.changed_outside(s_state, applied) == differ and W.reason_scores(logged + [{"layer": 1, "neuron": 2}], [[1, 2]])["named"] == 1
+          and W.heads_of(s_state, applied, HEAD_DIM) == {(L, SKILL_HEAD): {"q_rows", "k_rows", "v_rows", "q_gain", "k_gain"}})
+    check("[heads] registered failing inputs (N1, N2): with the gains' row alone the head's q, k and v changes are named by no row, so the head counts as "
+          "unexplained though that row is kept; with no row it counts too; S itself has no changed head",
+          W.head_reason_fields([gains_row], applied, s_state, HEAD_DIM) == {"head_reasons": [gains_row], "head_unexplained": {"count": 1, "heads": [[L, SKILL_HEAD]]}}
+          and W.head_reason_fields([], applied, s_state, HEAD_DIM)["head_unexplained"]["count"] == 1
+          and W.head_reason_fields(logged, s_state, s_state, HEAD_DIM) == {"head_reasons": [], "head_unexplained": {"count": 0, "heads": []}})
     owner = SimpleNamespace(cfg={"scratch": str(log.parent)})
     check("[heads] the scorer reads a reasons file holding a head's row", Scorer.scratch_rows(owner, "patch_reasons.jsonl", (W.REASON_ROW, W.HEAD_REASON_ROW)) == logged)
     raises("[heads] registered failing input: the scorer's neuron row check alone refuses the head's row, so every commit after a write_head would be refused",
@@ -3245,15 +3274,17 @@ def test_head_instruments(tmp: pathlib.Path):
     try:
         for layer in range(N_BODY_LAYERS):
             for h in range(N_HEADS):
-                lib.write_head(layer, h, q_rows="F", k_rows="F", v_rows="F", o_cols="F", reason=f"dry run: F's head {h} of layer {layer}")
+                lib.write_head(layer, h, q_rows="F", k_rows="F", v_rows="F", o_cols="F", q_gain="F", k_gain="F", reason=f"dry run: F's head {h} of layer {layer}")
         everything = lib._start_state()
         wp = lib.work_patch()
     finally:
         lib._states["F"] = held_f
-    names = {k for layer in range(N_BODY_LAYERS) for k in proj(layer)}
-    check("[heads] write_head with F's slices for every head of every layer is S with F's attention projection tensors by hash, and its patch counts every "
-          "entry of those tensors once", M.state_root(everything) == M.state_root({k: (drawn[k] if k in names else v) for k, v in s_state.items()})
-          and M.validate(wp, M.keys_shapes(s_state), 10 ** 6) == N_BODY_LAYERS * 4 * H_SIZE * H_SIZE and M.state_root(lib.state("S")) == s_root)
+    names = {k for layer in range(N_BODY_LAYERS) for k in attn_names(layer)}
+    every_fields = W.head_reason_fields(I.read_jsonl(log), everything, s_state, HEAD_DIM)
+    check("[heads] write_head with F's slices for every head of every layer is S with F's attention tensors by hash, its patch counts every entry of those "
+          "tensors once, and every head is explained by its own row", M.state_root(everything) == M.state_root({k: (drawn[k] if k in names else v) for k, v in s_state.items()})
+          and M.validate(wp, M.keys_shapes(s_state), 10 ** 6) == N_BODY_LAYERS * (4 * H_SIZE * H_SIZE + 2 * H_SIZE) and M.state_root(lib.state("S")) == s_root
+          and len(every_fields["head_reasons"]) == N_BODY_LAYERS * N_HEADS and every_fields["head_unexplained"]["count"] == 0)
     lib.reset()
 
     # A patch at the deciding row alone that moves the forced boundary at C-1 (`HeadMovesBolmo`): the record must say the answer read

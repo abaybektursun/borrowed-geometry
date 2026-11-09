@@ -213,16 +213,40 @@ def reasons_for(rows: list, neurons: set, state: dict) -> list:
             and all(tensor_sha(neuron_slice(state, r["layer"], r["neuron"], k)) == h for k, h in r["sha256"].items())]
 
 
-def head_reasons_for(rows: list, state: dict, s_state: dict) -> list:
-    """The rows `write_head` wrote to patch_reasons.jsonl for attention heads the committed state changed from S (some entry of the
-    head's q, k or v rows or o columns differs), whose slices, as `write_head` hashed them, hash the same in the committed state: the
-    rule `reasons_for` applies to neurons. The tensors stay listed in `changed_outside_neurons`; no count of heads changed without a
-    reason is kept."""
-    def changed(r) -> bool:
-        return any(not torch.equal(head_slice(state, r["layer"], r["span"], k).float(), head_slice(s_state, r["layer"], r["span"], k).float())
-                   for k in HEAD_SLICES)
-    return [r for r in rows if "head" in r and r["sha256"] and set(r["sha256"]) <= set(HEAD_SLICES) and changed(r)
+HEAD_TENSOR = re.compile(r"^model\.layers\.(\d+)\.self_attn\.(q_proj|k_proj|v_proj|o_proj|q_norm|k_norm)\.weight$")
+
+
+def heads_of(s_state: dict, p_state: dict, head_dim: int) -> dict:
+    """{(layer, head): the slices (HEAD_SLICES keys) that differ from S} for every attention head whose q, k or v rows, o columns or q_norm
+    or k_norm gain entries changed, after the cast; head h holds rows, columns or entries h*head_dim to (h+1)*head_dim."""
+    key_of = {v: k for k, v in HEAD_SLICES.items()}
+    out: dict = {}
+    for k in s_state:
+        m = HEAD_TENSOR.match(k)
+        if m is None:
+            continue
+        moved = s_state[k].to(torch.float32) != p_state[k].to(torch.float32)
+        at = moved.any(0) if m.group(2) == "o_proj" else (moved.any(1) if moved.ndim == 2 else moved)
+        for h in sorted({int(i) // head_dim for i in at.nonzero().view(-1).tolist()}):
+            out.setdefault((int(m.group(1)), h), set()).add(key_of[m.group(2)])
+    return out
+
+
+def head_reason_fields(rows: list, state: dict, s_state: dict, head_dim) -> dict:
+    """A commit's head reasons, by the rule `reasons_for` applies to neurons: "head_reasons", the rows `write_head` wrote for heads the
+    committed state changed whose slices, as hashed then, hash the same in the committed state; "head_unexplained", the changed heads
+    whose changed slices are not all named by those rows (a row covers only the slices it names), with their count. `head_dim` None
+    (a model with no attention heads) gives no head fields."""
+    if head_dim is None:
+        return {"head_reasons": [], "head_unexplained": None}
+    changed = heads_of(s_state, state, head_dim)
+    kept = [r for r in rows if "head" in r and (r["layer"], r["head"]) in changed and r["sha256"] and set(r["sha256"]) <= set(HEAD_SLICES)
             and all(tensor_sha(head_slice(state, r["layer"], r["span"], k)) == h for k, h in r["sha256"].items())]
+    named: dict = {}
+    for r in kept:
+        named.setdefault((r["layer"], r["head"]), set()).update(r["sha256"])
+    left = sorted(x for x, slices in changed.items() if not slices <= named.get(x, set()))
+    return {"head_reasons": kept, "head_unexplained": {"count": len(left), "heads": [list(x) for x in left]}}
 
 
 def reason_fields(rows: list, neurons: set, state: dict) -> dict:

@@ -452,7 +452,12 @@ def gpu_smoke(root: pathlib.Path, bank: pathlib.Path, env: dict, twin: pathlib.P
     tests = m["tests"]
     failed = {n: t for n, t in tests.items() if t["status"] == "failed"}
     not_run = {n: t for n, t in tests.items() if t["status"].startswith("not run")}
-    check("the GPU smoke test on the fake: the planted failure is the one failed test, with its traceback; the test behind it is not run; the job exits 1",
+    fake_only = {"tool.head_patch_one_row": "landed in 0 body calls", "tool.head_patch_from_F": "no room"}
+    check("the GPU smoke test on the fake: the two decode-based head assertions fire, since this fake's generate reads a table and never runs the body (a "
+          "one-row patch lands in 0 calls; F's head output moves no decode), which shows both can fail on a wrong tool",
+          all(n in failed and why in failed[n]["error"] for n, why in fake_only.items()), {n: failed.get(n, {}).get("error") for n in fake_only})
+    failed = {n: v for n, v in failed.items() if n not in fake_only}
+    check("the GPU smoke test on the fake: the planted failure is the one other failed test, with its traceback; the test behind it is not run; the job exits 1",
           done.returncode == 1 and set(failed) == {"tool.save_patch"} and "planted failure of tool.save_patch" in failed["tool.save_patch"]["traceback"]
           and set(not_run) == {"tool.load_patch"} and not_run["tool.load_patch"]["failed_prerequisites"] == ["tool.save_patch"]
           and "BYTEGRAFT_GPU_SMOKE_FAILED" in done.stdout and m["status"] == "failed",
@@ -463,7 +468,7 @@ def gpu_smoke(root: pathlib.Path, bank: pathlib.Path, env: dict, twin: pathlib.P
             "reader.R-A_inputs", "reader.R-B_inputs", "round2.one_cap"}
     check("the GPU smoke test on the fake: every other test passed, each with its seconds and a summary, among them each stage's whole call, the mount, the reader's "
           "inputs and round 2", want <= set(tests) and all(t["status"] == "passed" and "seconds" in t and t["summary"] for n, t in tests.items()
-                                                        if n not in ("tool.save_patch", "tool.load_patch")) and len(tests) >= 90,
+                                                        if n not in ("tool.save_patch", "tool.load_patch", *fake_only)) and len(tests) >= 90,
           {"tests": len(tests), "missing": sorted(want - set(tests))})
     check("the GPU smoke test wrote its command first and its table of tiny sizes", json.loads((out / "args.json").read_text())["args"]["plant_failure"] == "tool.save_patch"
           and {t["name"] for t in m["tiny"]} == {name for _, name, _, _ in GS.TINY})

@@ -258,7 +258,11 @@ class Scorer:
         self.meter = {"seconds": 0.0, "checks": 0, "dollars": 0.0, "turns": 0, "wall_s": 0.0, "commits": 0,
                       "attempt": cfg["attempt"], "ladder": cfg.get("ladder_best")}
         self.wall_base = 0.0
-        s = self.core.models.state_of(self.core.models.load(cfg["s_key"], device="cpu"))
+        loaded = self.core.models.load(cfg["s_key"], device="cpu")
+        attn = dict(loaded.named_modules()).get("model.layers.0.self_attn")
+        self.head_dim = None if attn is None else int(attn.head_dim)    # for the commit's head accounting; None: no attention heads
+        s = self.core.models.state_of(loaded)
+        del loaded, attn
         if cfg.get("s_override"):
             s = self.core.models.with_override(s, cfg["s_override"])
         self.keys_shapes = self.core.models.keys_shapes(s)
@@ -374,7 +378,7 @@ class Scorer:
         """The commit's fields of adoptions A8, A10, A14, A15 and the reasons of its neurons: the break rate on `dev`, the
         super-weight count, the tensors changed outside the body MLPs, and for an editor run the tool-use counts and read shares,
         the rows of patch_reasons.jsonl for the support's neurons whose written slices the commit keeps, and the support neurons
-        with no such row (`unexplained`; review of 2026-11-08, C6), and `head_reasons`, `write_head`'s rows kept by the same rule."""
+        with no such row (`unexplained`; review of 2026-11-08, C6), and the same for attention heads (`head_reasons`, `head_unexplained`)."""
         from infra.pg import bytegraft_board as W
         state = self.core.models.apply(self.s_state, patch)
         if self.top is None:
@@ -386,7 +390,7 @@ class Scorer:
             out["tool_use"] = W.tool_use(self.scratch_rows("tool_use.jsonl", W.TOOL_ROW), neurons)
             reasons = self.scratch_rows("patch_reasons.jsonl", (W.REASON_ROW, W.HEAD_REASON_ROW))
             out.update(W.reason_fields(reasons, neurons, state))
-            out["head_reasons"] = W.head_reasons_for(reasons, state, self.s_state)
+            out.update(W.head_reason_fields(reasons, state, self.s_state, self.head_dim))
         return out
 
     def op_check(self, req: dict) -> dict:

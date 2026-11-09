@@ -50,17 +50,20 @@ also takes `offset=`, any answer position j in [0, L), to read the row that pred
     write_neuron(layer, n, gate_row, up_row, down_col, reason)   writes slices into the working state, with a stated reason
     work_patch()                    the working state as a sparse patch against S, for save_patch, check and commit
 
-    The same per attention head. Head h of a body layer is rows h*128 to (h+1)*128 of q_proj, k_proj and v_proj and those columns of
-    o_proj (16 heads, no GQA); its output is those columns of o_proj's input. q_norm and k_norm run over all 16 heads' coordinates
-    together, so a head's q or k rows also rescale the other heads' q and k. A whole head is 1,048,576 numbers, 170.7 neurons.
+    The same per attention head. Head h of a body layer is rows h*128 to (h+1)*128 of q_proj, k_proj and v_proj, those columns of
+    o_proj, and those 128 entries of the q_norm and k_norm gains (16 heads, no GQA); its output is those columns of o_proj's input.
+    q_norm and k_norm divide by one RMS over all 16 heads' coordinates, so the q or k rows of one head rescale all 16 heads' q and k;
+    the gain entries act on the head alone. A whole head is 1,048,832 numbers, 170.7 neurons.
     head_patch(item, layer, heads, donor="F", host="S", offset=None, rows="all")   the host's `decode` with the donor's head outputs,
                                     the donor run under the host's boundary mask; rows="deciding" puts them at the deciding row only
     head_ablate_effect(item, layer, heads, model="S", offset=None, target="gold", rows="deciding")   exact change when those heads'
                                     outputs are zeroed, parse fixed; rows and target as ablate_effect's
     head_pattern(model, item, layer, head, offset=None)   the head's attention weights at the deciding row over body rows, with each top
                                     row's bytes: what the head reads; checked against the forward's own head output
-    head_copy_effect(layer, heads, items)   S with F's q, k, v rows and o columns of those heads, scored by `decode`, margins before and after
-    write_head(layer, head, q_rows, k_rows, v_rows, o_cols, reason)   writes a head's slices into the working state, with a stated reason
+    head_copy_effect(layer, heads, items)   S with F's slices of those heads (q, k, v rows, o columns, q_norm and k_norm gain entries),
+                                    scored by `decode`, margins before and after
+    write_head(layer, head, q_rows, k_rows, v_rows, o_cols, q_gain, k_gain, reason)   writes a head's slices into the working state, with
+                                    a stated reason
     realized_change(theta, items, offset=None)   residual-stream change θ − S and KL(S ‖ θ) at the deciding rows
     sparse_sample(fraction, seed, scale)   S plus a random fraction of Δ = F − S in the MLP tensors, scaled
 
@@ -1529,6 +1532,8 @@ def copy_effect(layer: int, neurons, items) -> dict:
     if not items:
         raise ValueError("no items")
     m, tok, cols = model("S"), tokenizer(), _neurons(neurons)
+    if _param_fp(m) != _S_CHECK["gpu"]:             # checked before the reset below accepts it (review of 2026-11-09 on the head tools, N5)
+        raise RuntimeError("S's model on the GPU was written since it loaded, so a copy into it is not a copy into S; restart the kernel")
     keys = [(x["id"], x["context"], x["gold"]) for x in items]     # `gen_items` reuses ids for other words, so the text is in the key
     for key, x in zip(keys, items):
         if key not in _S_CORRECT:
@@ -1610,7 +1615,8 @@ def write_neuron(layer: int, n: int, gate_row=None, up_row=None, down_col=None, 
 # 16 heads of D = 128 (`num_attention_heads`, `head_dim`), 16 key-value heads, so no GQA (`num_key_value_groups` 1, :195; `repeat_kv`
 # returns its input, :120-121). q_norm and k_norm are RMSNorms over the flat 2048 projections before the head split (`use_qk_norm` true,
 # `use_head_qk_norm` false; :221-224, :246-248): the RMS at each row is taken over all 16 heads' coordinates, so one head's q or k rows
-# rescale every head's q or k at that row. Then the split (:240, :250-252; head h is rows h*D to (h+1)*D), rotary on q and k after the
+# rescale every head's q or k at that row; their gains (:86) scale each coordinate alone, so entries h*D to (h+1)*D act on head h only
+# and belong to it (HEAD_SLICES "q_gain", "k_gain"; Stage 2 trained every body tensor, `RESEARCH_bolmo.md` Q1). Then the split (:240, :250-252; head h is rows h*D to (h+1)*D), rotary on q and k after the
 # norm (:258-259, :152-184; position = patch index, :1061-1068; theta 500,000, no scaling), softmax(q kᵀ D^-0.5) under the causal mask
 # (:196, :1084-1088; every layer full attention, no sliding window), the heads concatenated in order (:147, :282) into o_proj (:283).
 # Head h's output is therefore columns h*D to (h+1)*D of o_proj's input, and o_proj's columns h*D to (h+1)*D write it. The layer is
@@ -1619,7 +1625,8 @@ def write_neuron(layer: int, n: int, gate_row=None, up_row=None, down_col=None, 
 # (:336-345). The models load with `sdpa` (`bytegraft_models.load`), which returns no weights, so `head_pattern` recomputes them.
 
 ATTN = "model.layers.{}.self_attn"
-PATTERN_TOL = 1e-4        # `head_pattern`: |weights · v − the head's o_proj input| at the deciding row, against max(1, that input's largest entry)
+PATTERN_TOL = 1e-4        # `head_pattern`: |weights · v − the head's o_proj input| at the deciding row, against the largest entry of weights · |v|
+HEAD_PARTS = {"q_proj": "rows", "k_proj": "rows", "v_proj": "rows", "o_proj": "cols", "q_norm": "rows", "k_norm": "rows"}   # gains: entries
 
 
 def _head_shape(attn) -> tuple:
@@ -1650,8 +1657,9 @@ def head_patch(item: dict, layer: int, heads, donor: str = "F", host: str = "S",
     offset before and after, the deciding probabilities and prefix flags) and "heads", "rows", "deciding_row". rows="all" puts the donor's
     head outputs at every row of every body call, as `patch` does ("deciding_row" None); rows="deciding" at the deciding row only, the
     patch the deciding byte reads on the host's own parse, and "deciding_row" says whether the patched run's answer still read that row
-    (`_patched_decode`). The host's o_proj, MLP and later layers then act on them; the donor's head output is computed
-    on the donor's own residual stream, so patching every head of every layer is not the host with the donor's attention weights."""
+    (`_patched_decode`). The host's o_proj, post_attention_layernorm (one RMS over all heads' output, so the other heads' write at that
+    row is rescaled too), MLP and later layers then act on them; the donor's head output is computed on the donor's own residual stream,
+    so patching every head of every layer is not the host with the donor's attention weights."""
     if rows not in ROWS:
         raise ValueError(f"rows is one of {ROWS}, not {rows!r}")
     hs, cols = _heads(_pick(host).get_submodule(ATTN.format(int(layer))), heads)
@@ -1664,7 +1672,9 @@ def head_ablate_effect(item: dict, layer: int, heads, model: str = "S", offset: 
     `offset`) when the outputs of `heads` of body `layer` (their columns of o_proj's input) are zeroed, the parse held fixed (`_decide`'s
     mask), one forward. Returns `ablate_effect`'s fields ("change", "before", "after" in probability; "logit_change", "logprob_change",
     B4's margins before, "margin_change", "target_change") and "heads". rows: "deciding", "all" (every body row up to the deciding row:
-    what zeroing those heads' o_proj columns does to this forward), "all_but_first", "first". target "gold" or "margin", as there."""
+    what zeroing those heads' o_proj columns does to this forward), "all_but_first", "first". target "gold" or "margin", as there.
+    Zeroing a head also changes the RMS post_attention_layernorm takes over all heads' output, so the other heads' write at those rows is
+    rescaled; the change read is the head's whole effect through that norm."""
     if target not in TARGETS or rows not in ABLATE_ROWS:
         raise ValueError(f"target is one of {TARGETS} and rows one of {ABLATE_ROWS}, not {target!r} and {rows!r}")
     d = _deciding(item, offset)
@@ -1690,9 +1700,12 @@ def head_pattern(model, item: dict, layer: int, head: int, offset: int | None = 
     to 1, recomputed in float32 from that forward's own input to self_attn and the rotary cos and sin it passed, by Bolmo's code: q_norm
     and k_norm over all heads' coordinates, the head split, rotary, q kᵀ times D^-0.5, causal softmax (the comment above). Returns {"weights":
     [rows] on CPU, "top": the `top` largest as {"row", "weight", "row_text", "row_read_at"}, "decides", "rows_are", "check_max_abs",
-    "deciding_offset", "deciding_gold_byte", "deciding_rule", "wrong_byte", "wrong_note"}. "check_max_abs" is |weights · v − the head's
-    columns of o_proj's input| at the deciding row, the forward's own output of that head; above PATTERN_TOL × max(1, that output's largest
-    entry) it raises, since the recomputed weights would then not be the ones the model used."""
+    "check_null", "check_scale", "deciding_offset", "deciding_gold_byte", "deciding_rule", "wrong_byte", "wrong_note"}. "check_max_abs" is
+    |weights · v − the head's columns of o_proj's input| at the deciding row, the forward's own output of that head; above PATTERN_TOL ×
+    "check_scale", the largest entry of weights · |v| (the size its rounding error scales with), it raises, since the recomputed weights
+    would then not be the ones the model used. "check_null" is the same gap for uniform weights over rows 0 to the deciding row, the
+    value a pattern that knows nothing gets on this item, so each readout shows how far a wrong pattern lands; on a head whose real
+    pattern is near uniform it is small too."""
     d = _deciding(item, offset)            # before any hook: S may decode the item here
     m = _pick(model)
     attn = m.get_submodule(ATTN.format(int(layer)))
@@ -1720,32 +1733,46 @@ def head_pattern(model, item: dict, layer: int, head: int, offset: int | None = 
         w = torch.softmax((k[:row + 1] @ q[row]) * float(attn.scaling), dim=-1, dtype=torch.float32)
         out = held["o"].float()[0, row, cols.to(h.device)]
         gap = float((w @ v[:row + 1] - out).abs().max())
-    if gap > PATTERN_TOL * max(1.0, float(out.abs().max())):
-        raise ValueError(f"{item['id']}: the recomputed weights of layer {layer} head {head} miss the forward's own head output by {gap:.3g}")
+        scale = float((w @ v[:row + 1].abs()).max())
+        null = float((v[:row + 1].mean(0) - out).abs().max())
+    if gap > PATTERN_TOL * scale:
+        raise ValueError(f"{item['id']}: the recomputed weights of layer {layer} head {head} miss the forward's own head output by {gap:.3g} "
+                         f"against {PATTERN_TOL} × {scale:.3g}")
     seen, read = _row_text(x, mask, kind, d["deciding_gold_byte"])
     w = w.cpu()
     best = torch.topk(w, min(int(top), w.numel())).indices.tolist()
     return {"weights": w, "top": [{"row": r, "weight": float(w[r]), "row_text": seen[r], "row_read_at": read[r]} for r in best],
-            "decides": row, "rows_are": kind, "check_max_abs": gap, "layer": int(layer), "head": hs[0], **_deciding_fields(d)}
+            "decides": row, "rows_are": kind, "check_max_abs": gap, "check_null": null, "check_scale": scale, "layer": int(layer), "head": hs[0],
+            **_deciding_fields(d)}
 
 
-HEAD_UNIT = ("q, k and v rows and o columns of each head (no GQA, so k and v rows are each head's own); q and k pass through q_norm and "
-             "k_norm over all heads' coordinates, so a head's q or k rows also rescale every other head's q or k at each row")
+HEAD_UNIT = ("q, k and v rows, o columns, and q_norm and k_norm gain entries of each head (no GQA, so k and v rows are each head's own); "
+             "q_norm and k_norm divide by one RMS over all 16 heads' coordinates, so a head's q or k rows also rescale every other head's q "
+             "or k at each row, while its gain entries act on it alone")
+
+
+def _head_parts(layer: int, cols: torch.Tensor) -> list:
+    """(tensor name, "rows" or "cols", index) of each slice of the heads whose o_proj input columns are `cols` (HEAD_PARTS)."""
+    return [(f"{ATTN.format(int(layer))}.{p}.weight", side, cols) for p, side in HEAD_PARTS.items()]
 
 
 def head_copy_effect(layer: int, heads, items) -> dict:
-    """`copy_effect` for attention heads: S with F's q, k and v rows and o columns of `heads` in body `layer` (HEAD_UNIT), scored by
-    `decode` on `items` (a list, or an item set's name in the config), against S, with B4's margin at each item's deciding row before and
-    after on S's own parse held fixed. The copy is written into S's own model in place and undone after; S's state and the working model
-    are not touched, and S's cached state must still hash to its root at load. q_norm, k_norm and post_attention_layernorm stay S's (their
-    gains sit outside the head's rows; opening O17's attention swap took them with the projections). Returns {"before", "after", "gained",
-    "lost", "margin_before", "margin_after", "margin_change_mean", "margin_rose", "heads", "unit", "entries": the entries copied}."""
+    """`copy_effect` for attention heads: S with F's slices of `heads` in body `layer` (HEAD_UNIT: q, k and v rows, o columns, and the
+    heads' entries of the q_norm and k_norm gains), scored by `decode` on `items` (a list, or an item set's name in the config), against
+    S, with B4's margin at each item's deciding row before and after on S's own parse held fixed. The copy is written into S's own model in
+    place and undone after; S's state and the working model are not touched; S's cached state must still hash to its root at load, and
+    S's model on the GPU must still hold S (its fingerprint at load) before the copy. post_attention_layernorm stays S's (it scales all
+    heads' output together; opening O17's attention swap took it with the projections). Returns {"before", "after", "gained", "lost",
+    "margin_before", "margin_after", "margin_change_mean", "margin_rose", "heads", "unit", "entries_copied": every entry written,
+    "entries_differ": those where F's value differs from S's, what a patch of the copy would count}."""
     _check_s(full=False)
     if isinstance(items, str):
         items = [x for x in _set(items) if x["gold"] is not None]
     if not items:
         raise ValueError("no items")
     m, tok = model("S"), tokenizer()
+    if _param_fp(m) != _S_CHECK["gpu"]:
+        raise RuntimeError("S's model on the GPU was written since it loaded, so a copy into it is not a copy into S; restart the kernel")
     attn = m.get_submodule(ATTN.format(int(layer)))
     hs, cols = _heads(attn, heads)
     keys = [(x["id"], x["context"], x["gold"]) for x in items]
@@ -1757,17 +1784,20 @@ def head_copy_effect(layer: int, heads, items) -> dict:
             ids, mask, logits = _decide(m, x, d["deciding_offset"])
             _S_PARSE[key] = (ids, mask, d, _margins(logits[ids.shape[1] - 1], d)["margin"])
     before = [_S_CORRECT[k] for k in keys]
-    f = state("F")
-    parts = ("q_proj", "k_proj", "v_proj", "o_proj")
-    held = {p: getattr(attn, p).weight.detach().clone() for p in parts}
+    s, f, params = state("S"), state("F"), dict(m.named_parameters())
+    parts = _head_parts(layer, cols)
+    held = {name: params[name].detach().clone() for name, _, _ in parts}
+    copied = differ = 0
     try:
         with torch.no_grad():
-            for p, w in held.items():
-                donor, at = f[f"{ATTN.format(int(layer))}.{p}.weight"], cols.to(w.device)
-                if p == "o_proj":
-                    getattr(attn, p).weight[:, at] = donor[:, cols].to(device=w.device, dtype=w.dtype)
+            for name, side, at in parts:
+                w, donor = params[name], f[name]
+                if side == "cols":
+                    w[:, at.to(w.device)] = donor[:, at].to(device=w.device, dtype=w.dtype)
+                    copied, differ = copied + donor[:, at].numel(), differ + int((donor[:, at].float() != s[name][:, at].float()).sum())
                 else:
-                    getattr(attn, p).weight[at] = donor[cols].to(device=w.device, dtype=w.dtype)
+                    w[at.to(w.device)] = donor[at].to(device=w.device, dtype=w.dtype)
+                    copied, differ = copied + donor[at].numel(), differ + int((donor[at].float() != s[name][at].float()).sum())
         after = [bool(core.score.decode(m, tok, x)["correct"]) for x in items]
         margin_after = []
         for k in keys:
@@ -1776,30 +1806,34 @@ def head_copy_effect(layer: int, heads, items) -> dict:
             margin_after.append(None if held_margin is None else _margins(row, d)["margin"])
     finally:
         with torch.no_grad():
-            for p, w in held.items():
-                getattr(attn, p).weight.copy_(w)
+            for name, w in held.items():
+                params[name].copy_(w)
         _S_CHECK["gpu"] = _param_fp(m)       # the values are S's again; the write moved the version counters
     margin_before = [_S_PARSE[k][3] for k in keys]
     change = [a - b for a, b in zip(margin_after, margin_before) if b is not None]
     return {"before": before, "after": after, "gained": sum(a and not b for a, b in zip(after, before)),
             "lost": sum(b and not a for a, b in zip(after, before)), "margin_before": margin_before, "margin_after": margin_after,
             "margin_change_mean": sum(change) / len(change) if change else None, "margin_rose": sum(c > 0 for c in change),
-            "heads": hs, "unit": HEAD_UNIT, "entries": 4 * cols.numel() * held["q_proj"].shape[1]}
+            "heads": hs, "unit": HEAD_UNIT, "entries_copied": copied, "entries_differ": differ}
 
 
-def write_head(layer: int, head: int, q_rows=None, k_rows=None, v_rows=None, o_cols=None, reason: str = "") -> dict:
+def write_head(layer: int, head: int, q_rows=None, k_rows=None, v_rows=None, o_cols=None, q_gain=None, k_gain=None, reason: str = "") -> dict:
     """`write_neuron` for one attention head of body `layer`: sets the given slices in the working state, each a tensor or "F" for F's own:
-    q_rows, k_rows, v_rows [D, 2048] (rows head*D to (head+1)*D of q_proj, k_proj, v_proj), o_cols [2048, D] (those columns of o_proj).
-    Appends {"layer", "head", "span": [head*D, (head+1)*D], "slices", "sha256", "reason", "time"} to patch_reasons.jsonl in scratch, the
-    file `write_neuron` writes, "sha256" the hash of each slice as written (`tensor_sha`); a commit keeps the row in "head_reasons" only
-    while the head differs from S's and its slices hash the same (`bytegraft_board.head_reasons_for`). A change without a reason raises
+    q_rows, k_rows, v_rows [D, 2048] (rows head*D to (head+1)*D of q_proj, k_proj, v_proj), o_cols [2048, D] (those columns of o_proj),
+    q_gain, k_gain [D] (those entries of the q_norm and k_norm gains). q_norm and k_norm divide by one RMS over all 16 heads'
+    coordinates, so new q or k rows of this head also rescale all 16 heads' q and k, and so move the other heads' patterns; the gain
+    entries act on this head alone. Appends {"layer", "head", "span": [head*D, (head+1)*D], "slices", "sha256", "reason", "time"} to
+    patch_reasons.jsonl in scratch, the file `write_neuron` writes, "sha256" the hash of each slice as written (`tensor_sha`). A commit keeps
+    the row in "head_reasons" while the head differs from S's and the row's slices hash the same, and the head counts as explained only
+    when the kept rows name every slice of it that differs from S (`bytegraft_board.head_reason_fields`). A change without a reason raises
     and nothing is written. Size: a patch counts each changed entry as one stored number (`bytegraft_models.validate`, SPEC §3.2), so a
-    whole head is 4 × 128 × 2048 = 1,048,576 numbers on Bolmo, 170.7 neurons of 6,144; `work_patch()` holds only the entries that differ
-    from S. Returns the row."""
+    whole head is 4 × 128 × 2048 + 2 × 128 = 1,048,832 numbers on Bolmo, 170.7 neurons of 6,144; `work_patch()` holds only the entries
+    that differ from S. Returns the row."""
     global _work, _loaded
     if not str(reason).strip():
         raise ValueError("write_head needs a reason: a change without one is not written")
-    given = {k: v for k, v in (("q_rows", q_rows), ("k_rows", k_rows), ("v_rows", v_rows), ("o_cols", o_cols)) if v is not None}
+    given = {k: v for k, v in (("q_rows", q_rows), ("k_rows", k_rows), ("v_rows", v_rows), ("o_cols", o_cols), ("q_gain", q_gain),
+                                ("k_gain", k_gain)) if v is not None}
     if not given:
         raise ValueError("no slice given")
     hs, cols = _heads(_bare_model().get_submodule(ATTN.format(int(layer))), [head])
