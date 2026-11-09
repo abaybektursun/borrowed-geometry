@@ -436,6 +436,7 @@ Y42 = ("each of the two partial swaps recovers less than a third of the body swa
        "a direct path; if the attention-only swap does, the skill sits mostly in attention, and the patch's restriction to MLP neurons comes back "
        "to the coordinator before round 2 with this number.")
 Y42_BELOW, Y42_REFUTED_AT = 30.0, 33.1
+LOOK2_S_C, LOOK2_BODY_C = 23.83, 42.3      # Y42's lines come from these: `look2` metrics, twin_S and twin_swap_body C_decode on the 1,200
 BODY_SPLIT = ("attention", "mlp")
 OFFER_AT = lib.ATTRIBUTION_AT   # SPEC §3.8: below this Spearman `attribution` is not offered to the editor
 KEYSTONE_DRAWS = 10        # a random comparison set holding a keystone neuron is drawn again, at most this many draws (stage A review C5)
@@ -1239,22 +1240,32 @@ def body_split_read(job, pub: list) -> dict:
     """Opening O17 (SPEC C62, Y42), after A3: S with F's body attention tensors only, and S with F's body MLP tensors only, each read by
     `decode` on the 1,200 published items as A17's reads are made (no results-table entry, no guards), with the per-task table, the gain
     against S's bases rows and the realized change on the probe items. The record lists the tensor names in each set, their entry counts,
-    and the body tensors in neither. What the read cannot show: a failed partial swap does not say an MLP-only patch written for S cannot
-    work."""
+    and the body tensors in neither. A third read (fifth review, U1): S with F's whole body (every body tensor) in the same job, so each
+    half's gain is shown as a fraction of this job's whole-body gain, with the two halves' summed gain beside the whole; Y42's registered
+    lines, from look2's S and whole-body C, still decide, and the record says how far this job's whole-body C lies from look2's. What the
+    read cannot show: a failed partial swap does not say an MLP-only patch written for S cannot work."""
     part = Part(job, "body_split")
     s, f = job.s, job.f
     sets = body_split(list(s))
     base = rows_at(job, "bases", "S")
-    for which in BODY_SPLIT:
-        names = set(sets[which])
+    sets_read = {**{w: sets[w] for w in BODY_SPLIT}, "whole_body": sorted(sets["attention"] + sets["mlp"] + sets["left"])}
+    for which, tensors in sets_read.items():
+        names = set(tensors)
         state = {k: (f[k] if k in names else s[k]) for k in s}
-        part.step(which, lambda: {**scored(job, pub, state, "body_split", which, base), "tensors": sets[which], "tensor_count": len(sets[which]),
-                                  "entries": sum(s[k].numel() for k in sets[which]), "realized": realized(state)})
+        part.step(which, lambda: {**scored(job, pub, state, "body_split", which, base), "tensors": tensors, "tensor_count": len(tensors),
+                                  "entries": sum(s[k].numel() for k in tensors), "realized": realized(state)})
         del state
     c = {w: part.rec[w]["C"] for w in BODY_SPLIT}
+    whole = part.rec["whole_body"]
+    gain = {w: part.rec[w]["G"] for w in BODY_SPLIT}
     refuted_by = [w for w in BODY_SPLIT if c[w] >= Y42_REFUTED_AT]
     outcome = "refuted" if refuted_by else "holds" if all(v < Y42_BELOW for v in c.values()) else "neither: between its lines"
     part.step("Y42", lambda: {"prediction": Y42, "outcome": outcome, "refuted_by": refuted_by, "C": c, "left": sets["left"],
+                              "lines_from": {"S_C": LOOK2_S_C, "whole_body_C": LOOK2_BODY_C, "source": "look2 metrics"},
+                              "this_job": {"S_C": whole["C"] - whole["G"], "whole_body_C": whole["C"], "whole_body_G": whole["G"],
+                                           "whole_body_C_minus_look2": whole["C"] - LOOK2_BODY_C,
+                                           "gain_fraction_of_whole": {w: gain[w] / whole["G"] if whole["G"] else None for w in BODY_SPLIT},
+                                           "sum_of_halves_G": sum(gain.values())},
                               "norms": "post_attention_layernorm and q_norm, k_norm with attention; post_feedforward_layernorm with the MLP",
                               "cannot_show": "a failed partial swap does not say an MLP-only patch written for S cannot work"})
     return part.rec

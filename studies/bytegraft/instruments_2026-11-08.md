@@ -432,3 +432,14 @@ coordinator's decisions came the same day; the code is in the commit after `161b
 | N2, a free identity on prompt-only differences not taken | fixed | where the two masks differ only in the prompt, the answer-bits-only forward must equal the model's own: `answer_identity_max_abs` per item, and the record's `answer_identity` holds the count and the largest difference; a nonzero difference stops the job, as the identity does. Check: core, an item on `PromptSwapBolmo` differing only at the prompt byte 't' reads 0 and is counted; registered failing input, a nonzero difference raises |
 | N3, the tie line is a fixed 0.1 logit | noted | nothing to do; the count bounds it |
 | N4, cost assumed | noted | nothing to do; `seconds` records it |
+
+## 16. Addendum, 2026-11-09: the fifth review, of the fourth review's fixes and B9 to B11 (`review_2026-11-09_o17.md`), with the status of each finding
+
+The review read 161b91270..d02358e19 against `modeling_bolmo.py` (md5 d09585a7): 0 C, 1 U, 2 N, none wrong on the real model. The
+coordinator's decisions came the same day; the code is in the commit after `d02358e19`.
+
+| finding | status | what changed, and its check |
+|---|---|---|
+| U1, O17 never reads the whole body swap in its own job | fixed | O17's record gains a third `decode` read on the same 1,200 published items, S with F's whole body (all 176 body tensors on Bolmo), and `Y42.this_job` shows each half's gain as a fraction of this job's whole-body gain, the two halves' summed gain beside it, this job's S and whole-body C, and the whole-body C less look2's 42.3. Y42's registered lines (30.0 and 33.1, from look2's 23.83 and 42.3) still decide. Check: arms, the whole-body read equals the two sets applied together by hash; on the fake, whose body skill sits in MLP tensors, it reads as the MLP-only swap, fractions 0 and 1 |
+| N1, `rows="all_but_first"` with a single body row zeroes nothing | fixed | an empty row slice raises `ValueError`. Check: core, with `_row` returning row 0 the call raises |
+| N2, the kernels behind the prompt-only identity not verified | noted | nothing to do; a false stop would show as a tiny `max_abs`, which the record keeps |

@@ -685,6 +685,14 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
           and all(o17[w]["n"] == n_pub and "realized" in o17[w] and set(o17[w]["tasks"]) == set(o17[w]["G_tasks"]) for w in ("attention", "mlp"))
           and o17["Y42"]["prediction"] == round1.Y42 and o17["Y42"]["outcome"] in ("holds", "refuted", "neither: between its lines"),
           {w: (o17[w]["C"], o17[w]["G"]) for w in ("attention", "mlp")})
+    whole_names, this = set(o17["whole_body"]["tensors"]), o17["Y42"]["this_job"]
+    check("O17 (fifth review U1): the whole-body read in the same job equals the two sets applied together by hash; on this fake, whose body skill sits in "
+          "MLP tensors, it reads as the MLP-only swap, so the halves' gain fractions are 0 and 1 and their sum equals the whole's gain; this job's S and "
+          "whole-body C and the whole-body C's distance from look2's 42.3 are recorded",
+          M.state_root({k: (f_state[k] if k in whole_names else s_state[k]) for k in s_state}) == M.state_root({k: (f_state[k] if k in union else s_state[k]) for k in s_state})
+          and o17["whole_body"]["tensor_count"] == len(union) and o17["whole_body"]["C"] == o17["mlp"]["C"] and o17["whole_body"]["n"] == n_pub
+          and this["gain_fraction_of_whole"] == {"attention": 0.0, "mlp": 1.0} and this["sum_of_halves_G"] == this["whole_body_G"]
+          and abs(this["whole_body_C_minus_look2"] - (o17["whole_body"]["C"] - round1.LOOK2_BODY_C)) < 1e-12 and abs(this["S_C"] - o17["attention"]["C"]) < 1e-9, this)
     fit = v["A4_scaling_fit"]
     k = min(300, layer_count(shapes) * I_SIZE // 2)
     check("A4: one multiplier per down column for the top and the random neurons, stored", len(fit["fit_top"]["multipliers"]) == len(fit["fit_random"]["multipliers"]) == k

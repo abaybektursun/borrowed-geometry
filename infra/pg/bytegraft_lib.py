@@ -1262,6 +1262,8 @@ def _ablated(m, d: dict, x: torch.Tensor, mask: torch.Tensor, logits: torch.Tens
         if not 0 <= row < a.shape[1]:
             raise IndexError(f"deciding body row {row} outside the forward's {a.shape[1]} body rows")   # a slice would zero nothing and say nothing
         at = {"deciding": slice(row, row + 1), "all": slice(0, row + 1), "all_but_first": slice(1, row + 1), "first": slice(0, 1)}[rows]
+        if at.start >= at.stop:
+            raise ValueError(f"rows={rows!r} names no body row: deciding row {row} of {a.shape[1]}")      # fifth review, N1
         a[0, at, cols.to(a.device)] = 0      # C60, B10: the deciding row; every row up to it; rows 1 to it; row 0 (BOS)
         return (a,) + tuple(args[1:])
 

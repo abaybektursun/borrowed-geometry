@@ -2723,6 +2723,13 @@ def test_all_rows(tmp: pathlib.Path):
           "zeroed at row 0 alone not at all; its attribution sits at one row, so its cancellation ratio is 1 and its row-0 share 0",
           rest["logit_change"] == every["logit_change"] and bos["logit_change"] == 0.0 and float(a_all["cancellation"][early]) == 1.0
           and float(a_all["row0_share"][early]) == 0.0, (rest["logit_change"], bos["logit_change"], float(a_all["cancellation"][early])))
+    good_row = lib._row
+    lib._row = lambda mask, C, rows: (0, good_row(mask, C, rows)[1])
+    try:
+        raises("[rows] fifth review N1: with a single body row, rows='all_but_first' names no row and raises instead of zeroing nothing", ValueError,
+               lambda: lib.ablate_effect(it, SKILL_LAYER, [early], offset=0, rows="all_but_first"))
+    finally:
+        lib._row = good_row
     raises("[rows] registered failing input: attribution takes only deciding or all", ValueError,
            lambda: lib.attribution("S", it, SKILL_LAYER, offset=0, rows="first"))
     plain = boot_lib(tmp / "no_cross", "skill_core", [it])
