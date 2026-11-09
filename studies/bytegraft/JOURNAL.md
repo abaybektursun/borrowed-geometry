@@ -689,3 +689,35 @@ Source: `s3://pg-lineage-769063704696/results/bytegraft/r1/r1_pre_1/out/`, launc
   cannot solve is opening O19 (`openings_2026-11-09.md`), not built now.
 - **Lesson:** a known-answer test whose donor holds the answer as a weight difference tests the plumbing, not the method. The planted
   answer must be out of reach of subtraction, and the defect large against the pass rule.
+
+## 2026-11-09, the exploratory preflight from S (`explore_pre_1`): the editor ran the gradient comparison, not the method
+
+Source: `s3://pg-lineage-769063704696/results/bytegraft/explore/explore_pre_1/out/`, launched at `b81d8420d` (before the head tools
+were merged), goal text v3, no data folder, limits of $3, 25 turns and 3,600 kernel seconds; STATUS `exit=0`. Exploratory, smoke_7's
+items; never a claim. Read from the files on 2026-11-09.
+
+- **Numbers.** `metrics.json` `meter`: 26 turns, $0.727 at list prices, 2,753 kernel s, 5,165 wall s, 2 checks, 2 commits.
+  `r1_dev.json`: S 15.25 and F 48.58 on smoke_7's 1,200 `dev` items (`C_S_dev`, `C_F_dev`). `result.json`: the last commit 21.75 at N
+  9,830,387 (the first 20.00 at the same N, `manifest.jsonl`); both `check` reads 20.0.
+- **What it did** (`calls.jsonl`). Turns 1, 2 and 4 to 7 read the library's source with `help` and `inspect`; turn 3 measured F − S per
+  tensor; turns 8 to 10 tried a split of the cap over SVD components, scored on 240 `dev` items; turn 13 took `rank_delta("grad",
+  k=1600)`; turn 14 ran `fit` on the gate, up and down slices of those 1,600 neurons (700 steps, 1.8M tokens), and turn 20 continued it
+  450 steps. Both commits' evidence names the ranking, not an item.
+- **Which tools** (`tool_use.jsonl`, 18 library calls): `size` 3, `score_many` 3, `state` 2, `rank_delta` 2, `fit` 2, `work_patch` 2,
+  `save_patch` 2, `dev_items` 1, `guard_proxy` 1. No call to `acts`, `patch`, `step`, `ablate_effect`, `copy_effect` or `write_neuron`.
+- **Memory.** Turn 16's `check` was refused (`free_gpu_memory`, 6.7 GB free, 10 needed). It cost a turn and no check: three `check`
+  calls, `meter.checks` 2.
+- **Why.** Goal text v3 (1,528 characters, `conversations/1.json`) says "Every tool is open. Read weights, run the model, take
+  gradients, write values, fit, solve, search, chain them" and names no per-item tool. The python tool's description, sent with every
+  request with or without a folder (`AnthropicBackend.request`; `tools_for` drops only `attribution`), lists every helper by name but
+  gives no signature and no description, so the editor read source for six turns.
+- **Lesson:** the goal text decides the method. Told that every tool is open, with no method and no tool reference, the editor ran the
+  comparison we already run by script.
+- **GPU test run 5** (`results/bytegraft/gpu_smoke/5/out/metrics.json`, the head tools on the real models, mini_8's items): the seven
+  `tool.head_*` tests passed: `head_patch_identity` 17.71 s, `head_patch_one_row` 2.79 s, `head_patch_from_F` 6.70 s,
+  `head_ablate_effect` 0.91 s, `head_pattern` 3.01 s, `head_copy_effect` 11.30 s, `write_head` 2.17 s. The job was killed (STATUS
+  `exit=137`) after `stageA.published_reads`, before the stage B and round 2 tests ran; those are not known (infrastructure note).
+- **Goal text v4** (`GOAL_V4` in `infra/pg/bytegraft_loop.py`, a new hash) follows: the method of `MISSION.md` item 7 as the work to
+  do, the facts already measured with their sources in its comment, `fit` and `rank_delta` only on a support chosen from item-level
+  evidence, explore_pre_1's 21.8 at 9,830,387 numbers as the score to beat with fewer numbers, a tool reference built at launch from
+  the library's docstrings, the memory line, and S's and F's `dev` rows in the kernel's inputs when the run reads them first.

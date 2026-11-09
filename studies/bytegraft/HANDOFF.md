@@ -330,6 +330,9 @@ bash studies/bytegraft/scripts/rehearse.sh <a log folder outside the repo> r1a_5
 - A known-answer test whose donor holds the answer as a weight difference is solved by subtraction. The R1 preflight (`r1_pre_1`,
   2026-11-09) found the 300 planted columns as F − F_def in four turns, for $0.23: it tested the tools and the meter, not the method
   (opening O19).
+- The goal text decides the method. The first editor run from S (`explore_pre_1`, goal text v3, 2026-11-09) was told every tool
+  is open, had tool names and no reference, read source for six turns, then fit a gradient ranking of 1,600 neurons: the
+  comparison, not the method. Goal text v4 states the method and carries a tool reference.
 
 ## 9. Laptop dry runs
 
