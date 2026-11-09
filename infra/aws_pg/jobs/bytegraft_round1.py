@@ -63,8 +63,8 @@ LAYER_MAP_LAYERS = None    # the layer map reads single layers 0 to n-1 and the 
 NEURON_MAP_TOP, NEURON_MAP_DOCS = 300, 2000   # the neuron map's chosen neurons (by copy effect) and its documents per set (D_c, D_o)
 KL_ROWS = 32
 FIT_CHAIN = {"norm": "rank:norm", "svd": "rank:svd", "grad": "rank:grad", "random": "rank:random"}
-WORKER_GB = 6.5            # one read worker's S model: on the GPU during a read, parked in host memory between reads (C48)
-SPARE_GPU_GB, SPARE_HOST_GB = 4, 8
+WORKER_GB, SPARE_GPU_GB = J.WORKER_GB, J.SPARE_GPU_GB    # one read worker's S model, and the GPU memory left over (C48; bank)
+SPARE_HOST_GB = 8
 
 
 def workers_for(free_gpu_gb: float, free_host_ram_gb: float) -> int:
@@ -282,6 +282,7 @@ def save_svd(job, rank: A.Rankings) -> None:
     for r in rank.table:
         arrays[f"U::{r['tensor']}"], arrays[f"V::{r['tensor']}"] = r["U"][:, :16].numpy(), r["V"][:, :16].numpy()
     np.savez_compressed(folder / "factors.npz", **arrays)
+    rank.table = None        # 8.4 GB of host memory on Bolmo (U, σ, V of 169 tensors); the Keep curve has read it, nothing after does
 
 
 def keep_curve(job, rank: A.Rankings, rungs: list) -> list:
@@ -418,6 +419,11 @@ CANDIDATES = 150           # per list of the copy-effect map's candidates
 TOP_ATTRIBUTION = 20       # a neuron counts for the second list when it is in the top 20 of `attribution` on one item and layer
 A18_MIN_ABOVE, A18_ITEMS, A18_TOP = 200, 3, 25   # SPEC §3.8 (C50): 200 neurons above the spread decide; up to 3 items; top-25 overlap
 A18_NEURONS = None         # neurons A18 ablates per item: every neuron of the layer; the GPU smoke test (bytegraft_gpu_smoke) sets 64
+A18_LAYERS = (0, 5, 10)    # O14 (SPEC C57, Y39): the check again at these body layers, on the item that decided the last layer, default environment
+# Y39 (SPEC §15, v2.7 addendum), written on 2026-11-09 before any data on these layers; kept in the record beside the numbers.
+Y39 = ("Spearman of `attribution` against exact ablation is at least 0.7 at each of body layers 0, 5 and 10, on the item that decided the "
+       "last layer. Refuted at any layer below 0.7: then first-order attribution cannot rank neurons there and an editor must use exact "
+       "ablation at those layers.")
 OFFER_AT = lib.ATTRIBUTION_AT   # SPEC §3.8: below this Spearman `attribution` is not offered to the editor
 KEYSTONE_DRAWS = 10        # a random comparison set holding a keystone neuron is drawn again, at most this many draws (stage A review C5)
 FIT_NEURONS = 300          # adoption A4
@@ -712,25 +718,34 @@ def rounding_outcome(records: list) -> dict:
     equal on every item whose top-two margin is above MARGIN_LINE logit, and every bit equal where its two-class margin is above it.
     Anything else "differs". The row compared is contested by construction (S's wrong byte beat the gold there), so rounding between
     the cached step kernel and the chunkwise kernel can fail 1e-4 with the convention right: at p = 0.164, p(1 − p) = 0.137, so a logit
-    difference of 7.3e-4 moves p by 1e-4. A wrong row or parse moves log p by tenths and moves bytes at large margins."""
+    difference of 7.3e-4 moves p by 1e-4. A wrong row or parse moves log p by tenths and moves bytes at large margins.
+
+    SPEC C56 (2026-11-09): bytes and log p are compared only on reads whose bits all agree. A read with a bit disagreement, every one of
+    them at or below MARGIN_LINE, is "parse differs at a tied bit": counted, its id listed, its byte and |Δ log p| left out of the
+    quantiles and the byte lines, since a byte read on another parse is another read. A bit disagreement above the line still makes the
+    outcome "differs". In r1a_2 the forced parse check read "differs" from one such read (published:sub_char:010028, a bit at margin
+    4.1e-5 logits, then a different byte)."""
     if not records:
         return {"outcome": "no item compared", "items": 0}
-    dl = sorted(r["dlogp"] for r in records)
-    q = {**{str(k): float(np.percentile(dl, k)) for k in (50, 90, 99)}, "max": dl[-1]}
-    bytes_off = [r for r in records if r.get("byte_equal") is False]
     bits_off = [(r["id"], b["margin"]) for r in records for b in r.get("bits", []) if b["decide"] != b["row"]]
-    byte_hard = [r["id"] for r in bytes_off if r["top_two_margin"] > MARGIN_LINE]
     bit_hard = sorted({i for i, mg in bits_off if mg > MARGIN_LINE})
-    if all(r["dp"] <= DECIDE_TOL for r in records) and not bytes_off and not bits_off:
+    tied = sorted({i for i, _ in bits_off} - set(bit_hard))
+    clean = [r for r in records if not any(b["decide"] != b["row"] for b in r.get("bits", []))]
+    dl = sorted(r["dlogp"] for r in clean)
+    q = {**{str(k): float(np.percentile(dl, k)) for k in (50, 90, 99)}, "max": dl[-1]} if dl else None
+    bytes_off = [r for r in clean if r.get("byte_equal") is False]
+    byte_hard = [r["id"] for r in bytes_off if r["top_two_margin"] > MARGIN_LINE]
+    if all(r["dp"] <= DECIDE_TOL for r in clean) and not bytes_off and not bits_off:
         outcome = "equal"
-    elif q["50"] <= MEDIAN_DLOGP and q["99"] <= P99_DLOGP and not byte_hard and not bit_hard:
+    elif not bit_hard and not byte_hard and (q is None or (q["50"] <= MEDIAN_DLOGP and q["99"] <= P99_DLOGP)):
         outcome = "equal within float rounding"
     else:
         outcome = "differs"
-    return {"outcome": outcome, "items": len(records), "dlogp_quantiles_50_90_99_max": q,
+    return {"outcome": outcome, "items": len(records), "items_bits_agree": len(clean), "dlogp_quantiles_50_90_99_max": q,
             "byte_disagree_below_margin": len(bytes_off) - len(byte_hard), "bit_disagree_below_margin": sum(mg <= MARGIN_LINE for _, mg in bits_off),
+            "parse_differs_at_tied_bit": len(tied), "parse_differs_at_tied_bit_ids": tied[:20],
             "byte_disagree_above_margin_ids": byte_hard[:20], "bit_disagree_above_margin_ids": bit_hard[:20],
-            "dlogp_above_99th_line_ids": [r["id"] for r in records if r["dlogp"] > P99_DLOGP][:20],
+            "dlogp_above_99th_line_ids": [r["id"] for r in clean if r["dlogp"] > P99_DLOGP][:20],
             "passes": dict(Counter(str(r["passes"]) for r in records if "passes" in r))}
 
 
@@ -1298,8 +1313,32 @@ def attribution_read(job, items: list) -> dict:
                                            "spearman_prob", "top25_overlap", "gold_prob", "lists")} for r in reads],
         "spearman_ieee": ieee["spearman"], "above_spread_ieee": ieee["above_spread"], "item_ieee": ieee["item"],
         "ieee_against_default_all_neurons": spearman(lists(reads[k]), lists(ieee)), "env_default": reads[-1]["env"], "env_ieee": ieee["env"]})
-    (job.root / "attribution.json").write_text(json.dumps({k_: rec[k_] for k_ in ("attribution_spearman", "attribution_offered", "outcome", "lesson", "threshold",
-                                                                                  "min_above_spread", "decided_by", "layer", "definition", "spearman_ieee")}, indent=1))
+    item_at = next((i for i, r in enumerate(reads) if r["item"] == outcome["decided_by"]), k)    # the item that decided the last layer
+    layers = {str(layer): {"spearman": rec["attribution_spearman"], "above_spread": reads[item_at]["above_spread"], "spread": reads[item_at]["spread"],
+                           "outcome": outcome["outcome"], "offered_here": outcome["attribution_offered"]}}
+    for at in [x for x in A18_LAYERS if x < layer]:
+        r = part.step(f"layer_{at}", lambda at=at: a18_in_child(job, items[item_at], at, False, f"layer{at}"))
+        verdict_at = a18_outcome([r])
+        layers[str(at)] = {"spearman": r["spearman"], "above_spread": r["above_spread"], "spread": r["spread"], "outcome": verdict_at["outcome"],
+                           "offered_here": verdict_at["attribution_offered"], "lists": r["lists"]}
+    checked = sorted(int(x) for x in layers)
+    passing = [x for x in checked if all(layers[str(y)]["offered_here"] for y in checked if y >= x)]
+    offered_from = min(passing) if passing and outcome["attribution_offered"] else None
+    lower = [layers[str(x)]["spearman"] for x in checked if x < layer]
+    y39 = (None if not lower else "refuted" if any(v is not None and v < OFFER_AT for v in lower)
+           else "holds" if all(v is not None for v in lower) else "not decidable at this size")
+    o14 = part.step("layers", lambda: {
+        "layers": layers, "item": items[item_at]["id"], "offered_from_layer": offered_from, "prediction": Y39, "Y39_outcome": y39,
+        "spread_note": "with a spread of 0.0 between two identical forwards every neuron whose ablation moves the logit at all is above it, so "
+                       f"the {A18_MIN_ABOVE}-neuron condition cannot fail on such an item; it stays, since a nonzero spread would make it bite"})
+    (job.root / "attribution.json").write_text(json.dumps({**{k_: rec[k_] for k_ in ("attribution_spearman", "attribution_offered", "outcome", "lesson", "threshold",
+                                                                                     "min_above_spread", "decided_by", "layer", "definition", "spearman_ieee")},
+                                                          "layers": {x: {k_: v[k_] for k_ in ("spearman", "above_spread", "outcome")} for x, v in o14["layers"].items()},
+                                                          "offered_from_layer": o14["offered_from_layer"],
+                                                          "offered_at": None if o14["offered_from_layer"] is None else
+                                                          f"`attribution` is offered at body layers {o14['offered_from_layer']} and above, where every checked layer "
+                                                          f"passed (checked: {', '.join(str(x) for x in checked)}); below it use exact ablation (`ablate_effect`)"},
+                                                         indent=1))
     return part.rec
 
 
@@ -1324,7 +1363,7 @@ def copy_map(job, items: list, offered: bool) -> dict:
             lib.cfg["attribution_check"] = json.loads((job.root / "attribution.json").read_text())
             counts, sizes = Counter(), Counter()
             for x in items:
-                for layer in range(n_layers):
+                for layer in range(lib.cfg["attribution_check"]["offered_from_layer"], n_layers):     # where it is offered (O14)
                     for n, v in lib.attribution("F", x, layer)["top"][:TOP_ATTRIBUTION]:
                         counts[(layer, n)] += 1
                         sizes[(layer, n)] += abs(v)

@@ -207,6 +207,13 @@ def _use(patch):
     return _models["work"]
 
 
+def forget_loaded() -> None:
+    """Drops this library's reference to the state last loaded into the working model, so a candidate's whole state (5.9 GB on the CPU)
+    can leave host memory once its entry is written; the next `_use` loads its state again (GPU smoke test 1, 2026-11-09)."""
+    global _loaded
+    _loaded = None
+
+
 def reset() -> None:
     """Return the working state to S, as a copy: an in-place edit of the working state leaves S's cached state as it is."""
     global _work, _work_patch
@@ -1255,9 +1262,13 @@ def attribution(model, item: dict, layer: int, offset: int | None = None) -> dic
     size as (neuron, value), "dtype": the dtype it ran in, "deciding_offset", "deciding_gold_byte", "deciding_rule"}."""
     rec = cfg.get("attribution_check")
     offered = bool(rec) and rec.get("attribution_offered") is True and (rec.get("attribution_spearman") or 0) >= ATTRIBUTION_AT
+    lowest = rec.get("offered_from_layer", rec.get("layer")) if rec else None      # O14 (SPEC C57): offered only at or above this layer
+    if offered and (lowest is None or int(layer) < lowest):
+        offered = False
     if not (offered or cfg.get("attribution_check_read")):
         raise ValueError(f"attribution is offered only once its check against exact ablation is recorded at Spearman {ATTRIBUTION_AT} or "
-                         f"more (SPEC §3.8); this run's config holds {rec}")
+                         f"more (SPEC §3.8), and only at or above the lowest layer where every checked layer passed (C57); layer {layer}, "
+                         f"this run's config holds {rec}")
     d = _deciding(item, offset)
     m = _pick(model)
     if any(p.dtype != torch.float32 for p in m.parameters()):

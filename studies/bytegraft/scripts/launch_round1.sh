@@ -29,10 +29,11 @@ ATTEMPT=${1:?attempt}; STAGE=${2:?stage A or B}; BANK=${3:?the item-set folder, 
 case "$STAGE" in A|B) ;; *) echo "stage is A or B, not $STAGE"; exit 2;; esac
 case "$BANK" in s3://*/) ;; *) echo "the item-set folder is an S3 prefix ending in /, not $BANK"; exit 2;; esac
 R=s3://pg-lineage-769063704696/results/bytegraft
+BG_TYPES=${BG_TYPES:-g6e.4xlarge,g6e.2xlarge}   # instance types in preference order (pg run --type); 4xlarge first for its 128 GB host (2026-11-09)
 TWIN=$R/look2/1/twin/out/
 PLANTED=$R/look2/1/twin/out/metrics.json
 BOARD=$R/round1/$ATTEMPT/board/
 W=models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--dolma2-tokenizer,models--allenai--OLMo-2-0425-1B
 ARGS=" --stage $STAGE --out /work/out --season 1 --bank-s3 $BANK --board-s3 $BOARD --twin $TWIN --planted $PLANTED"
-bash infra/aws_pg/bg_launch.sh 180 120 infra.aws_pg.jobs.bytegraft_round1 --args "$ARGS" --type g6e.2xlarge,g6e.4xlarge \
+bash infra/aws_pg/bg_launch.sh 180 120 infra.aws_pg.jobs.bytegraft_round1 --args "$ARGS" --type "$BG_TYPES" \
   --weights $W --s3-prefix results/bytegraft/round1/$ATTEMPT/$STAGE

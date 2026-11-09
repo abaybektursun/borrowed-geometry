@@ -119,41 +119,77 @@ def short(value, width: int = 300) -> str:
 
 
 class Runner:
-    """Named tests, each recorded in out/metrics.json as it ends."""
+    """Named tests, each recorded in out/metrics.json as it ends, with the job process's memory before and after it (`memory_now`).
 
-    def __init__(self, out: pathlib.Path, plant: str | None, args: dict):
-        self.out, self.plant, self.args, self.t0 = out, plant, args, time.time()
+    With `only` (--tests) the registration runs twice: a first pass collects every test's name and needs without running anything, the
+    second runs the named tests and every test they need, transitively, and marks the rest "not selected". `release` drops an object
+    the runner holds in `got` once its last consumer has run, so a host or GPU fault in a later test is not caused by the runner keeping
+    an earlier test's object; the summary lists what was held and when it went."""
+
+    def __init__(self, out: pathlib.Path, plant: str | None, args: dict, only: list | None = None):
+        self.out, self.plant, self.args, self.t0, self.only = out, plant, args, time.time(), only
         self.tests: dict = {}
         self.status = "running"
+        self.collecting, self.selected, self.graph, self.released, self.last = False, None, {}, [], None
+
+    def select(self) -> list:
+        """The named tests and every test they need, transitively, from the collecting pass; an unknown name raises."""
+        unknown = [n for n in self.only if n not in self.graph]
+        assert not unknown, f"--tests names tests that do not exist: {unknown}"
+        chosen, todo = {"boot"}, list(self.only)          # boot ran before the collecting pass
+        while todo:
+            n = todo.pop()
+            if n not in chosen:
+                chosen.add(n)
+                todo += self.graph[n]
+        return sorted(chosen)
 
     def test(self, name: str, fn, needs=(), inputs=None):
         assert name not in self.tests, f"two tests named {name}"
         unknown = [n for n in needs if n not in self.tests]
         assert not unknown, f"{name} needs tests that were never registered: {unknown}"
+        if self.collecting:
+            self.graph[name], self.tests[name] = list(needs), {"status": "collected"}
+            return None
+        if self.selected is not None and name not in self.selected:
+            self.tests[name] = {"status": "not selected", "needs": list(needs)}
+            return None
         failed = [n for n in needs if self.tests[n]["status"] != "passed"]
         if failed:
             self.tests[name] = {"status": "not run: prerequisite failed", "needs": list(needs), "failed_prerequisites": failed, "inputs": inputs}
             self.save()
             print(f"[smoke] not run  {name} (needs {failed})", flush=True)
             return None
-        t0 = time.time()
+        t0, before = time.time(), J.memory_now()
+        self.last = name
         try:
             if name == self.plant:
                 raise RuntimeError(f"planted failure of {name} (--plant-failure, the dry run's registered failing input)")
             value = fn()
         except Exception as e:      # the one broad except of the study: recorded with its traceback, and the job exits 1 (docstring)
             self.tests[name] = {"status": "failed", "seconds": round(time.time() - t0, 2), "needs": list(needs), "inputs": inputs,
+                                "memory": {"before": before, "after": J.memory_now()},
                                 "error": f"{type(e).__name__}: {e}"[:2000], "traceback": traceback.format_exc()}
             self.save()
             print(f"[smoke] FAILED   {name}: {type(e).__name__}: {str(e)[:300]}", flush=True)
             return None
-        self.tests[name] = {"status": "passed", "seconds": round(time.time() - t0, 2), "needs": list(needs), "inputs": inputs, "summary": short(value)}
+        self.tests[name] = {"status": "passed", "seconds": round(time.time() - t0, 2), "needs": list(needs), "inputs": inputs, "summary": short(value),
+                            "memory": {"before": before, "after": J.memory_now()}}
         self.save()
         print(f"[smoke] passed   {name} ({self.tests[name]['seconds']} s): {self.tests[name]['summary'][:160]}", flush=True)
         return value
 
+    def release(self, got: dict, *keys) -> None:
+        """Drops the runner's own references once their last consumer has run, recorded in the summary."""
+        if self.collecting:
+            return
+        for key in keys:
+            if key in got:
+                del got[key]
+                self.released.append({"object": key, "after": self.last})
+
     def counts(self) -> dict:
-        out = {"passed": 0, "failed": 0, "not run: prerequisite failed": 0}
+        out = {"passed": 0, "failed": 0, "not run: prerequisite failed": 0, "not selected": 0}
         for t in self.tests.values():
             out[t["status"]] += 1
         return out
@@ -161,6 +197,7 @@ class Runner:
     def save(self) -> None:
         body = {"job": "gpu_smoke", "status": self.status, "elapsed_s": round(time.time() - self.t0, 1), "counts": self.counts(),
                 "failed": [n for n, t in self.tests.items() if t["status"] == "failed"], "tests": self.tests, "args": self.args,
+                "selected": self.selected, "released": self.released, "held_at_end": getattr(self, "held_at_end", None),
                 "tiny": [{"module": mod.__name__, "name": name, "value": value, "sizes": why} for mod, name, value, why in TINY],
                 "tiny_sets": {"per_task": TINY_SETS, "other_sets_per_task": 1, "d_c_d_o_rows": TINY_DOCS, "guard_docs_per_task": TINY_GUARD_DOCS}}
         tmp = self.out / "metrics.tmp"
@@ -337,6 +374,7 @@ def library_tests(run: Runner, job, got: dict) -> None:
     t("tool.fit", lambda: got.setdefault("fit", lib.fit(A.neuron_support(got["rank_rows"][:1], job.shapes), job.fit_cfg())),
       needs=("tool.rank_delta",), inputs={"support": "the top neuron by ||Δ(n)||", "fit_cfg": "the job's, --fit-steps and --fit-tokens"})
     patch = lambda: got["fit"]["patch"]     # noqa: E731
+    run.release(got, "rank_rows")
     t("tool.reset_after_fit", lib.reset, needs=("tool.fit",))
     t("tool.gains_repair", lambda: lib.gains(layers=[0], method="repair"), needs=("boot",), inputs={"layers": [0], "method": "repair"})
 
@@ -359,6 +397,7 @@ def library_tests(run: Runner, job, got: dict) -> None:
     words = (job.bank_dir / "train_words.txt").read_text().split()[:2]
     t("tool.gen_items", lambda: lib.gen_items("spell", words), needs=("boot",), inputs={"task": "spell", "words": words})
     t("tool.guard_proxy", lambda: lib.guard_proxy(patch())["totals"], needs=("tool.fit",))
+    run.release(got, "fit")
     t("tool.acts", lambda: lib.acts("S", x1, layer), needs=("boot",), inputs={**one, "layer": layer})
     t("tool.patch", lambda: lib.patch(x1, layer, [0, 1]), needs=("boot",), inputs=nl)
     t("tool.ablate_effect", lambda: lib.ablate_effect(x1, layer, [0, 1]), needs=("boot",), inputs=nl)
@@ -378,6 +417,7 @@ def library_tests(run: Runner, job, got: dict) -> None:
     t("tool.sparse_sample", lambda: M.state_root(lib.sparse_sample(0.001, 0)), needs=("boot",), inputs={"fraction": 0.001, "seed": 0})
     t("tool.save_patch", lambda: got.setdefault("saved", lib.save_patch(got["work_patch"], "smoke_work_patch")), needs=("tool.work_patch",))
     t("tool.load_patch", lambda: lib.load_patch(got["work_patch"]), needs=("tool.save_patch",))
+    run.release(got, "work_patch", "saved")
     t("tool.reset", lib.reset, needs=("boot",))
 
 
@@ -397,8 +437,15 @@ def scorer_tests(run: Runner, job, got: dict) -> None:
     def o_read():
         o = lib.model("O")
         if job.a.core == "real":
-            return Z.token_decode(o, lib.core.models.tokenizer_for("token_1b", o), x1)
-        return Z.decode(o, job.tok, x1)          # the fake's O is Bolmo-shaped, as `o_reads` reads it
+            out = Z.token_decode(o, lib.core.models.tokenizer_for("token_1b", o), x1)
+        else:
+            out = Z.decode(o, job.tok, x1)          # the fake's O is Bolmo-shaped, as `o_reads` reads it
+        del o
+        lib._models.pop("O")                       # O leaves the GPU and host memory here, as `o_reads` frees it in the round job
+        lib._states.pop("O", None)
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        return out
     t("scorer.token_decode_on_O", o_read, needs=("boot",), inputs={"item": x1["id"], "note": "token_decode on the real core, decode on a fake"})
 
 
@@ -475,6 +522,7 @@ def stage_a_tests(run: Runner, job, got: dict) -> None:
         smallest = min(r for r in job.ladder if got["rank"].neurons("norm", r) is not None)
         return job.once("slice_keep", lambda: R1.slice_keep(job, got["rank"], smallest))
     t("stageA.slice_keep", slices, needs=("stageA.rankings", "stageA.refs"), inputs="one patch size, the smallest that holds a neuron")
+    run.release(got, "rank")
     t("stageA.o_reads", lambda: job.once("o_reads", lambda: R1.o_reads(job)), needs=("stageA.refs",))
     t("stageA.neuron_map", lambda: job.once("neuron_map", lambda: R1.neuron_map(job)), needs=("stageA.A2_copy_map",), inputs="about 4 neurons, 50 documents per set")
     t("stageA.disagreement", lambda: R1.disagreement(job), needs=("boot",))
@@ -483,6 +531,7 @@ def stage_a_tests(run: Runner, job, got: dict) -> None:
     t("stageA.A13_keystone_counts", lambda: R1.keystone_counts(job, got["keystone"]["keystones"], {"A17_dare": got["dare"], "A6_gate_rows": got["gate"],
                                                                                                     "A13_keystone": got["keystone"], "A4_scaling_fit": got["scale"]}),
       needs=("stageA.A17_dare", "stageA.A6_gate_rows", "stageA.A13_keystone", "stageA.A4_scaling_fit"))
+    run.release(got, "dare", "gate", "keystone", "scale", "a18", "copy_set", "layers", "swaps")
     t("tool.top_contexts", lambda: lib.top_contexts(*next((r["layer"], r["neuron"]) for r in json.loads((job.root / "neurons_topk" / "neurons.json").read_text())["chosen"]),
                                                     model="S", k=3, root=str(job.root / "neurons_topk")), needs=("stageA.neuron_map",))
     pieces = [n for n in run.tests if n.startswith("stageA.")]
@@ -568,6 +617,7 @@ def main() -> None:
     ap.add_argument("--plant-failure", default=None, help="dry run only: the named test raises, the registered failing input of the runner")
     ap.add_argument("--dev-per-task", type=int, default=TINY_SETS["dev"], help="`dev` items per task in the cut folder; the copy-effect set needs "
                     "items F gets right and S wrong among them")
+    ap.add_argument("--tests", default=None, help="comma list: run these tests and every test they need, the rest marked not selected")
     ap.set_defaults(decode_procs=None)
     a = ap.parse_args()
     out, work = pathlib.Path(a.out), pathlib.Path(a.work)
@@ -582,7 +632,7 @@ def main() -> None:
     check_files = sorted((full / "scorer").glob("check_r*.jsonl"))
     job_args = copy.copy(a)
     job_args.out, job_args.bank, job_args.bank_s3 = str(out / "job"), str(small), None
-    run = Runner(out, a.plant_failure, {k: v for k, v in vars(a).items()})
+    run = Runner(out, a.plant_failure, {k: v for k, v in vars(a).items()}, a.tests.split(",") if a.tests else None)
     holder: dict = {}
     got: dict = {}
     def boot():
@@ -591,19 +641,30 @@ def main() -> None:
     run.test("boot", boot, inputs={"cut": counts})
     job = holder.get("job")
     before = [getattr(mod, name) for mod, name, _, _ in TINY]
-    with tiny():
-        if job is not None:
-            library_tests(run, job, got)
-            scorer_tests(run, job, got)
-            reader_process_tests(run, job)
-            stage_a_tests(run, job, got)
-            stage_b_tests(run, job)
-            mount_tests(run, job, check_files)
+
+    def register() -> None:
+        library_tests(run, job, got)
+        scorer_tests(run, job, got)
+        reader_process_tests(run, job)
+        stage_a_tests(run, job, got)
+        stage_b_tests(run, job)
+        mount_tests(run, job, check_files)
+        if not run.collecting:
             job.fold = None                          # the fold reader holds the working model of round 1's job
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
-            round2_tests(run, job_args, holder)
+        round2_tests(run, job_args, holder)
+    with tiny():
+        if job is not None:
+            if run.only:
+                run.collecting = True
+                register()                           # names and needs only; nothing runs
+                run.collecting = False
+                run.selected = run.select()
+                run.tests = {"boot": run.tests["boot"]}
+            register()
     assert [getattr(mod, name) for mod, name, _, _ in TINY] == before, "tiny() did not restore every size"
+    run.held_at_end = sorted(k for k in got if k != "items")
     counts_now = run.counts()
     run.status = "failed" if counts_now["failed"] or job is None else "finished"
     run.save()

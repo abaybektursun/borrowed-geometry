@@ -1926,7 +1926,9 @@ def test_item_instruments(tmp: pathlib.Path, core: str = "skill_core"):
     raises(f"[{core}] attribution: refused under a record that did not offer it, whatever its Spearman", ValueError, lambda: lib.attribution("F", x, layer))
     lib.cfg["attribution_check"] = {"attribution_spearman": 0.41, "attribution_offered": False}
     raises(f"[{core}] attribution: refused under a recorded check below 0.7", ValueError, lambda: lib.attribution("F", x, layer))
-    lib.cfg["attribution_check"] = {"attribution_spearman": 0.93, "attribution_offered": True}
+    lib.cfg["attribution_check"] = {"attribution_spearman": 0.93, "attribution_offered": True, "offered_from_layer": layer + 1}
+    raises(f"[{core}] attribution (O14, C57): refused below the lowest layer at which it is offered", ValueError, lambda: lib.attribution("F", x, layer))
+    lib.cfg["attribution_check"] = {"attribution_spearman": 0.93, "attribution_offered": True, "offered_from_layer": layer}
     d = lib.attribution("F", x, layer)
     top = [n for n, _ in d["top"]]
     check(f"[{core}] attribution: with a recorded check at 0.93 it runs, in float32, and says so", d["dtype"] == "torch.float32" and d["effect"].shape == (I_SKILL,) and len(top) == 20)

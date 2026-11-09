@@ -22,6 +22,7 @@ import collections
 import hashlib
 import importlib.metadata
 import json
+import math
 import os
 import pathlib
 import pickle
@@ -115,6 +116,27 @@ class Cand:
 
 
 READER_SCORERS = {"decode": Z.decode, "decode_both": Z.decode_both}     # the reads `Readers` takes; any other scorer runs in the job
+WORKER_GB = 6.5            # one read worker's S model: on the GPU during a read, parked in host memory between reads (C48)
+SPARE_GPU_GB = 4           # GPU memory left free beside the job and the workers of one read
+
+
+def read_workers(started: int, free_gb: float) -> int:
+    """Workers one read takes: min(started, floor((free − SPARE_GPU_GB) / WORKER_GB)); 0 means the job reads alone."""
+    return min(started, max(0, math.floor((free_gb - SPARE_GPU_GB) / WORKER_GB)))
+
+
+def host_rss_gb() -> float:
+    """This process's resident host memory now, in GB (2^30 bytes), as `ps` reports it."""
+    return int(subprocess.run(["ps", "-o", "rss=", "-p", str(os.getpid())], capture_output=True, text=True, check=True).stdout) / 2 ** 20
+
+
+def memory_now() -> dict:
+    """The job process's memory now, in GB (2^30 bytes): torch's allocated and reserved GPU memory, the GPU's free memory as the driver
+    and nvidia-smi see it, and the process's resident host memory. The GPU fields are None on a CPU."""
+    gpu = torch.cuda.is_available()
+    return {"gpu_allocated_gb": round(torch.cuda.memory_allocated() / 2 ** 30, 3) if gpu else None,
+            "gpu_reserved_gb": round(torch.cuda.memory_reserved() / 2 ** 30, 3) if gpu else None,
+            "gpu_free_gb": round(torch.cuda.mem_get_info()[0] / 2 ** 30, 3) if gpu else None, "host_rss_gb": round(host_rss_gb(), 3)}
 
 
 class Readers:
@@ -123,46 +145,93 @@ class Readers:
     job's lib.json and holds its own S model. Per read the job writes the whole state to one safetensors file under `--state-dir`;
     each worker loads it tensor by tensor, moves its model to the GPU, decodes items k, k + n, ..., and moves it back to the CPU, so
     between reads the GPU holds only the job's models and a fit never meets an idle worker there. The job reads items 0, n, ... on
-    its own working model. Every process appends each row to its own part file as it goes, so a killed job keeps what it read. A
-    worker that exits raises in the job."""
+    its own working model. Every process appends each row to its own part file as it goes, so a killed job keeps what it read.
+
+    Before each read the job returns its allocator's free blocks to the driver and reads the GPU's free memory, and only as many workers
+    as fit then take part (WORKER_GB each, SPARE_GPU_GB left over); the rest sit the read out. The count chosen at boot (C48) is the most
+    started: the job's own GPU use grows after boot (fits, the SVD of Δ), so a count read once cannot hold for the whole job (GPU smoke
+    test 1, 2026-11-09). A worker that exits fails the read with its exit code and the tail of its stderr, and the pool is marked broken:
+    it is never read again, and `Job.readers` starts a fresh one."""
 
     def __init__(self, job, n: int):
         repo = pathlib.Path(__file__).resolve().parents[3]
-        self.n, self.dir, self.serial, self.free_gb = n, pathlib.Path(job.a.state_dir), 0, []
+        self.n, self.dir, self.serial, self.free_gb, self.used, self.broken = n, pathlib.Path(job.a.state_dir), 0, [], [], None
+        self.current, self.last = None, None     # the state file of the read under way; the latest read's workers and free memory
+        self.errs = [job.work / f"read_worker_{os.getpid()}_{time.time_ns()}_{k}.stderr" for k in range(1, n)]
         self.procs = [subprocess.Popen([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_bank", "--reader", str(job.work / "lib.json")],
-                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, cwd=repo, env={**os.environ, "PYTHONPATH": str(repo)})
-                      for _ in range(n - 1)]
-        for p in self.procs:
-            self.reply(p)
+                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=open(err, "w"), text=True, cwd=repo,
+                                       env={**os.environ, "PYTHONPATH": str(repo)})
+                      for err in self.errs]
+        for k, p in enumerate(self.procs):
+            self.reply(k, p)
 
-    def reply(self, p) -> dict:
+    def died(self, k: int, p) -> RuntimeError:
+        """The pool is broken: the error naming worker k's exit code and the tail of its stderr."""
+        self.broken = f"read worker {k + 1} exited with code {p.wait()}; the tail of its stderr ({self.errs[k]}):\n{self.errs[k].read_text()[-3000:]}"
+        return RuntimeError(self.broken)
+
+    def reply(self, k: int, p) -> dict:
         line = p.stdout.readline()
         if not line:
-            raise RuntimeError(f"a read worker exited with code {p.wait()}")
+            raise self.died(k, p)
         return json.loads(line)
+
+    def workers_now(self) -> tuple:
+        """(workers that fit on the GPU for this read, the GPU's free memory in GB), after the job's free cached blocks went back to the
+        driver: min(started workers, floor((free − SPARE_GPU_GB) / WORKER_GB)), 0 meaning the job reads alone. All of them on a CPU."""
+        if not torch.cuda.is_available():
+            return len(self.procs), None
+        torch.cuda.empty_cache()
+        free = torch.cuda.mem_get_info()[0] / 2 ** 30
+        return read_workers(len(self.procs), free), round(free, 3)
 
     def read(self, model, tok, state: dict, items: list, scorer: str, folder: pathlib.Path, label: str) -> list:
         """The rows of `items` in their order; `model` is the job's working model, already holding `state`. The part files go once
-        the rows are back. `free_gb` keeps the free GPU memory each worker saw at the end of each read (None on a CPU)."""
+        the rows are back. `free_gb` keeps the free GPU memory each worker saw at the end of each read (None on a CPU); `used` the
+        workers each read took."""
+        if self.broken:
+            raise RuntimeError(f"this read pool is broken and is not read again: {self.broken}")
+        for k, p in enumerate(self.procs):
+            if p.poll() is not None:
+                raise self.died(k, p)
+        use, free = self.workers_now()
+        self.last = {"workers": use, "free_gpu_gb_before": free, "started": len(self.procs),
+                     "note": "the job read alone: no worker fit on the GPU" if use == 0 and self.procs else None}
+        procs = self.procs[:use]
+        n = len(procs) + 1
         self.serial += 1
-        path = self.dir / f"bytegraft_read_{os.getpid()}_{self.serial}.safetensors"
+        path = self.current = self.dir / f"bytegraft_read_{os.getpid()}_{self.serial}.safetensors"
         save_file({k: v.contiguous() for k, v in state.items()}, str(path))
-        parts = [folder / f"items_{label}.part{k}.pkl" for k in range(self.n)]
-        for k, p in enumerate(self.procs, start=1):
-            p.stdin.write(json.dumps({"state": str(path), "items": items[k::self.n], "scorer": scorer, "rows": str(parts[k])}) + "\n")
-            p.stdin.flush()
+        parts = [folder / f"items_{label}.part{k}.pkl" for k in range(n)]
+        for k, p in enumerate(procs, start=1):
+            try:
+                p.stdin.write(json.dumps({"state": str(path), "items": items[k::n], "scorer": scorer, "rows": str(parts[k])}) + "\n")
+                p.stdin.flush()
+            except BrokenPipeError as e:        # re-raised with the worker's exit code and stderr, nothing hidden
+                raise self.died(k - 1, p) from e
         with open(parts[0], "wb") as f:
-            for x in items[0::self.n]:
+            for x in items[0::n]:
                 pickle.dump(READER_SCORERS[scorer](model, tok, x), f)
                 f.flush()
-        self.free_gb += [self.reply(p)["free_gpu_gb"] for p in self.procs]
+        self.free_gb += [self.reply(k, p)["free_gpu_gb"] for k, p in enumerate(procs)]
+        self.used.append(len(procs))
         path.unlink()
+        self.current = None
         chunks = [pickled_rows(part) for part in parts]
-        rows = [chunks[i % self.n][i // self.n] for i in range(len(items))]
+        rows = [chunks[i % n][i // n] for i in range(len(items))]
         assert [r["id"] for r in rows] == [x["id"] for x in items] and sum(map(len, chunks)) == len(items), "the processes' rows do not match the items"
         for part in parts:
             part.unlink()
         return rows
+
+    def kill(self) -> None:
+        """A broken pool's workers, ended, and the state file of the read that raised removed (it sits in host RAM under /dev/shm)."""
+        for p in self.procs:
+            if p.poll() is None:
+                p.kill()
+            p.wait()
+        if self.current is not None and self.current.exists():
+            self.current.unlink()
 
     def close(self) -> None:
         for p in self.procs:
@@ -272,6 +341,7 @@ class Job:
         self.env = self.environment()
         self.dev_scorer = Z.decode_both if a.dev_scorer == "decode" else (lambda m, t, it: Z.decode_tf(m, t, it, bit_at=a.bit_at))
         self.read_procs: dict = {}  # processes behind each read label
+        self.memory: dict = {}      # memory_now() before and after the latest read of each label
         self._readers = None
 
     # --- inputs ------------------------------------------------------------------------------------------------------
@@ -359,6 +429,9 @@ class Job:
         self.seconds[label] += time.time() - t0
 
     def readers(self) -> Readers:
+        if self._readers is not None and self._readers.broken:
+            self._readers.kill()            # a pool with a dead worker is never read again
+            self._readers = None
         if self._readers is None:
             self._readers = Readers(self, self.a.decode_procs)
         return self._readers
@@ -368,16 +441,18 @@ class Job:
         (READER_SCORERS) runs in `--decode-procs` worker processes when that is above 1 and no hook is set on the working model,
         whose state the read loads as before; a read under hooks (an added direction) or by another scorer (a position graft, the
         teacher-forced scorer) runs here. `read_procs` in metrics.json says which."""
-        t0 = time.time()
+        t0, before = time.time(), memory_now()
         model = lib._use(state)
         folder.mkdir(parents=True, exist_ok=True)
         name = next((k for k, v in READER_SCORERS.items() if v is scorer), None)
         hooked = any(m._forward_hooks or m._forward_pre_hooks for m in model.modules())
+        pool = None                     # the pool's record of this read: workers taken, free GPU memory before it
         if self.a.decode_procs > 1 and name is not None and not hooked:
             readers = self.readers()
             rows = readers.read(model, self.tok, state if isinstance(state, dict) else M.apply(self.s, state), items, name, folder, label)
             totals = Z.totals(rows)
-            self.read_procs[label] = self.a.decode_procs
+            pool = readers.last
+            self.read_procs[label] = readers.used[-1] + 1
             known = [x for x in readers.free_gb if x is not None]
             self.metrics["reader_free_gpu_gb_min"] = min(known) if known else None
         else:
@@ -391,6 +466,7 @@ class Job:
             self.read_procs[label] = 1
         write_rows(rows, folder / f"items_{label}.parquet")
         self.count(label, len(items), t0)
+        self.memory[label] = {"before": before, "after": memory_now(), "pool": pool}
         return rows, totals
 
     def dev_score(self, patch, items=None) -> float:
@@ -546,6 +622,7 @@ class Job:
         tensors_table(self.s, state, self.f, c.patch is not None, self.dev, lib.cfg["device"]).to_parquet(folder / "tensors.parquet")
         layers_table(self.s, state).to_parquet(folder / "layers.parquet")
         neuron_means(lib._use(state), lib.probe_items(), folder / "neurons.npz")
+        lib.forget_loaded()             # the candidate's whole state can leave host memory once its entry is written
 
     def after_entry(self, entry: str) -> None:
         self.metrics.update({"entries": self.metrics["entries"] + 1, "last": entry})
@@ -554,7 +631,7 @@ class Job:
 
     def dump(self, **kw) -> None:
         self.metrics.update({"reads": dict(self.reads), "items": dict(self.items_read), "seconds": {k: round(v, 1) for k, v in self.seconds.items()},
-                             "read_procs": dict(self.read_procs), "elapsed_s": round(time.time() - self.t0, 1), **kw})
+                             "read_procs": dict(self.read_procs), "memory": dict(self.memory), "elapsed_s": round(time.time() - self.t0, 1), **kw})
         tmp = self.out / "metrics.tmp"
         tmp.write_text(json.dumps(self.metrics, indent=1, sort_keys=True))
         tmp.replace(self.out / "metrics.json")

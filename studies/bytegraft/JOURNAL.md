@@ -445,3 +445,42 @@ commit `dd22e5473`.
   the gold byte only under F's mask; S's own mask handed over as F's reports no change. The GPU smoke test runs it as a test.
 - **Lesson:** the check that passed also counted something nobody asked it to count; the count became the next read.
 - Dry runs: core 705, harness 30, arms 1,868 (the GPU smoke test on the fake: 99 tests), reader 140.
+
+## 2026-11-09, the rehearsal's stage A readings so far (r1a_2)
+
+Exploratory: the rehearsal at `dd22e5473`, still running; the miniature folder of the throwaway seed (96 `dev` and 96 `check` items) and
+the 1,200 published items look2 read. Never a claim. Source: `results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a.json` (keys
+under `v26`), `stage_a_forced.json`, `stage_a_attribution.json`, as copied to the scratchpad's `now/` folder.
+
+- **A1, Y26 landed.** One ulp on every entry of `model.norm` changed 0 of 1,200 published outputs, 0 of 96 `dev`, 0 of 96 `check`
+  (`v26.A1_ulp.{published,dev,check}.changed`). Lesson: S's outputs do not move at the smallest change of its last norm, so a patch that
+  moves them is not riding rounding.
+- **The look2 comparison:** 0 items whose first error or byte at j* differs, for S and for F (`v26.look2_comparison`). Lesson: scoring
+  is exact across jobs, so a number read on these 1,200 items in one job is the number every later job reads.
+- **The ieee diagnostic:** `tl.dot` against float64, relative error 7.18e-4 in the default environment and 2.29e-7 under ieee; the
+  cached-against-plain |Δ log p| quantiles (50, 90, 99, max) under ieee 7.31e-5, 4.57e-4, 3.10e-3, 5.23e-3 on 60 items, the same size as
+  the default's 5.53e-5, 5.08e-4, 2.67e-3, 1.21e-2 (`v26.ieee_diagnostic`). Lesson: TF32 in the chunkwise kernels is not what separates
+  the cached and the plain reads; their gap is the same without it.
+- **O10, Y37 landed.** Of the 321 items in Y37's population, 136 (42.4%) are completed with one forced byte, 221 with two, 276 with
+  three, and 45 need more (`stage_a_forced.json` `Y37_population`); outcome "holds" against the 35% line. Over all 830 S-wrong items:
+  260, 483 and 648, and 182 need more (`all_S_wrong`). With one forced byte, per task (`per_task`): spell_inverse 26 of 31, del_word 57
+  of 89, spell 27 of 49, ins_word 46 of 93; swap_word 5 of 99, swap_char 7 of 100, ins_char 10 of 95. The rehearsal reads the same
+  1,200 published items the real stage A will read and scoring is exact across jobs, so the real stage A's Y37 read will reproduce this
+  number; the prediction's wording was committed in `b55c8f80b`, before r1a_2 launched. Lesson: on the copying tasks one decision is
+  most of S's shortfall; on the swap and insert tasks it is not.
+- **A17, Y33 landed far past its line.** A random 1% of Δ scaled by 100 gives C 0.00 (0 of 1,200), a random 0.1% scaled by 1,000 gives
+  C 0.00 (`v26.A17_dare.dare_0.01.C`, `dare_0.001.C`). The 131 and 1,311 most-changed neurons with F's values give C 22.67 and 20.00
+  against S's 23.83 (`top_0.001`, `top_0.01`); random neurons dosed to the same realized change give 24.08 and 9.42 (`random_0.001`,
+  `random_0.01`), unscaled 23.67 and 23.17 (`random_0.001_unscaled`, `random_0.01_unscaled`). Lesson: the difference cannot be
+  sampled, and copying the most-changed neurons lowers C.
+- **The unchanged entries of Δ:** 52 of the 805,306,368 body MLP entries are bit-equal between S and F, and 0.095% are within 1e-5
+  (`v26.delta_unchanged.body_mlp`). Lesson: every entry moved, so a sparse patch cannot be read off what changed.
+- **A18, Y34 landed.** Spearman of `attribution` against exact ablation 0.99978 over 8,191 neurons above the spread at layer 15 on
+  dev:del_char:0006 in the default environment, 0.99979 under ieee, top-25 overlap 25, spread 0.0 (`stage_a_attribution.json`
+  `check`, `default_0`). Lesson: at the last layer the first-order read ranks neurons as exact ablation does; O14 asks the same below it.
+- **The first-divergence table:** 830 S-wrong published items, the deciding byte not a letter on 25 (3.0%), under B6's 10% line
+  (`v26.first_errors.sets.published`). Lesson: the deciding byte is a letter almost always, so C51's row is a decision about content.
+- **The forced parse check read "differs"** from one read (published:sub_char:010028, a bit at a margin of 4.1e-5 logits, then a
+  different byte), now ruled by C56 as "parse differs at a tied bit" (`stage_a_forced.json` `forced_parse_check.S`). Lesson: a byte read
+  on a different parse is a different read, so the rule compares bytes only where the parses agree.
+- The GPU smoke test's first run is an infrastructure note (`infra/aws_pg/operations/2026-11-09_gpu_smoke_1.md`).

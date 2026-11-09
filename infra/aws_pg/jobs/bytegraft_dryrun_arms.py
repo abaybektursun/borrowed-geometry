@@ -462,6 +462,19 @@ def gpu_smoke(root: pathlib.Path, bank: pathlib.Path, env: dict, twin: pathlib.P
           {"tests": len(tests), "missing": sorted(want - set(tests))})
     check("the GPU smoke test wrote its command first and its table of tiny sizes", json.loads((out / "args.json").read_text())["args"]["plant_failure"] == "tool.save_patch"
           and {t["name"] for t in m["tiny"]} == {name for _, name, _, _ in GS.TINY})
+    check("the GPU smoke test records the job process's memory before and after every test it ran (GPU fields None on this CPU), and which of its own "
+          "objects it held and when each went", all(set(t["memory"]) == {"before", "after"} and t["memory"]["after"]["host_rss_gb"] > 0
+                                                    and t["memory"]["after"]["gpu_reserved_gb"] is None for t in tests.values() if t["status"] in ("passed", "failed"))
+          and {"object": "rank", "after": "stageA.slice_keep"} in m["released"] and "rank" not in m["held_at_end"], (m["released"], m["held_at_end"]))
+    short_list = "stageA.row,stageA.keep_curve,stageA.save_svd,stageA.layer_map,stageA.slice_keep,stageA.o_reads"
+    out2 = root / "smoke" / "out_tests"
+    done2 = subprocess.run([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_gpu_smoke", *[x if x != str(out) else str(out2) for x in args[:-2]],
+                            "--tests", short_list], env=env, capture_output=True, text=True)
+    m2 = json.loads((out2 / "metrics.json").read_text())
+    ran = sorted(n for n, t in m2["tests"].items() if t["status"] == "passed")
+    want2 = sorted({"boot", "stageA.choose_readers", "stageA.refs", "stageA.rankings", *short_list.split(",")})
+    check("--tests runs the named tests and what they need, nothing else, and exits 0: the short list for the memory faults", done2.returncode == 0 and ran == want2
+          and m2["counts"]["not selected"] == len(m2["tests"]) - len(want2) and m2["selected"] == want2, {"ran": ran, "want": want2, "stderr": done2.stderr[-2000:]})
 
 
 def no_item_printed(text: str, bank: pathlib.Path, name: str) -> None:
@@ -593,6 +606,15 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
           and all(a["neurons"] == I_SIZE and 0 <= a["above_spread"] <= I_SIZE and a["task"] not in Z.YES_NO for a in de["attempts"]) and "of 16" in de["lesson"], de)
     check("A18 (review C2): each child reads the row the job names and never loads S", de["env_default"]["S_loaded_in_this_process"] is False
           and de["env_ieee"]["S_loaded_in_this_process"] is False and all(a["deciding_rule"] != "offset given" for a in de["attempts"]), de["attempts"][0]["deciding_rule"])
+    round1 = importlib.import_module("infra.aws_pg.jobs.bytegraft_round1")
+    o14 = v["A18_attribution"]["layers"]
+    last = A.layer_count(shapes) - 1
+    shown_attr = json.loads((board / "attribution.json").read_text())
+    check("O14 (SPEC C57): the check again at body layers 0, 5 and 10 below the last, on the item that decided it (here the last item read), default "
+          "environment, one record per layer with Y39; not offered at any layer here, so no lowest layer; the editor's file names the layers",
+          set(o14["layers"]) == {str(last)} | {str(x) for x in round1.A18_LAYERS if x < last} and o14["prediction"] == round1.Y39
+          and o14["offered_from_layer"] is None and shown_attr["offered_from_layer"] is None and set(shown_attr["layers"]) == set(o14["layers"])
+          and "spread" in o14["spread_note"], o14)
     check("A18: read in both environments, the ieee read on the last item read", de["env_ieee"]["TRITON_F32_DEFAULT"] == "ieee" and de["env_default"]["TRITON_F32_DEFAULT"] is None
           and de["item_ieee"] == de["attempts"][-1]["item"] and -1 <= de["ieee_against_default_all_neurons"] <= 1)
     lists = json.loads((board_a / de["attempts"][0]["lists"]).read_text())
@@ -932,6 +954,12 @@ def test_stage_a(job, twin: pathlib.Path):
     check("C53: a bit that disagrees at two-class margin 0.05 is allowed, at 0.5 it differs",
           round1.rounding_outcome([rec_(0, 0.5, 0.0, bits=[(True, False, 0.05)])])["outcome"] == "equal within float rounding"
           and round1.rounding_outcome([rec_(0, 0.5, 0.0, bits=[(True, False, 0.5)])])["outcome"] == "differs")
+    tied = round1.rounding_outcome([rec_(0, 0.5, 3.0, False, 2.0, bits=[(True, False, 4.1e-5)])] + [rec_(i, 0.5, 0.0) for i in range(1, 50)])
+    check("C56: a read whose bit disagrees at a tie (margin 4.1e-5) is 'parse differs at a tied bit', its id listed and its byte and |dlogp| left out: "
+          "equal within float rounding (as published:sub_char:010028 in r1a_2)", tied["outcome"] == "equal within float rounding"
+          and tied["parse_differs_at_tied_bit_ids"] == ["r0"] and tied["dlogp_quantiles_50_90_99_max"]["max"] == 0.0 and tied["items_bits_agree"] == 49, tied)
+    check("C56: registered failing input, the same read with its bit flipped at margin 0.5 differs",
+          round1.rounding_outcome([rec_(0, 0.5, 3.0, False, 2.0, bits=[(True, False, 0.5)])] + [rec_(i, 0.5, 0.0) for i in range(1, 50)])["outcome"] == "differs")
     check("C53: a 99th percentile over 0.05 differs although the median is small",
           round1.rounding_outcome([rec_(i, 0.5, 0.0) for i in range(95)] + [rec_(i, 0.5, 0.2) for i in range(95, 100)])["outcome"] == "differs")
 
@@ -957,7 +985,7 @@ def test_stage_a(job, twin: pathlib.Path):
           round1.same_read({**s_row, "gold_prob": [0.99, 0.600005, 0.7]}, s_row) and not round1.same_read({**s_row, "gold_prob": [0.99, 0.60002, 0.7]}, s_row)
           and not round1.same_read({**s_row, "generated": b" a c"}, s_row))
 
-    (job.root / "attribution.json").write_text(json.dumps({"attribution_offered": True, "attribution_spearman": 0.9}))
+    (job.root / "attribution.json").write_text(json.dumps({"attribution_offered": True, "attribution_spearman": 0.9, "offered_from_layer": 0}))
     branch = round1.copy_map(job, job.dev[:2], True)
     rec_ce = json.loads((job.root / "neurons_topk" / "copy_effect.json").read_text())
     check("A2 (stage A review N5): the attribution branch of the copy-effect map runs on a recorded check, its second list from attribution, named in the record",
@@ -1868,12 +1896,28 @@ def test_readers(job):
     job.read(items[:2], job.s, "hooked", folder)
     handle.remove()
     check("a read under a hook on the working model runs in the job, where the hook is", job.read_procs["hooked"] == 1)
+    check("the memory record per read label: torch's allocated and reserved GPU memory, the GPU's free memory, host RSS, before and after, and the "
+          "pool's workers and free memory for a pool read (GPU fields None on this CPU)", set(job.memory["two"]) == {"before", "after", "pool"}
+          and set(job.memory["two"]["before"]) == {"gpu_allocated_gb", "gpu_reserved_gb", "gpu_free_gb", "host_rss_gb"}
+          and job.memory["two"]["after"]["host_rss_gb"] > 0 and job.memory["two"]["before"]["gpu_free_gb"] is None
+          and job.memory["two"]["pool"]["workers"] == 1 and job.memory["one"]["pool"] is None, job.memory["two"])
+    check("the workers one read takes from free GPU memory (6.5 GB each, 4 GB spare): 30 GB takes all 3, 15 GB takes 1, 9 GB none (the job reads alone)",
+          [J.read_workers(3, g) for g in (30.0, 15.0, 10.5, 9.0)] == [3, 1, 1, 0])
+    pool = job.readers()
     bad = {**job.s, "model.extra.weight": torch.zeros(1)}
-    raises("registered failing input: a state whose tensors differ from the worker's model stops the read", RuntimeError,
-           lambda: job.readers().read(lib._use(job.s), job.tok, bad, items, "decode", folder, "bad"))
-    for p in job._readers.procs:
-        p.kill()
-        p.wait()
+    try:
+        pool.read(lib._use(job.s), job.tok, bad, items, "decode", folder, "bad")
+        died = None
+    except RuntimeError as e:          # the dry run reads the message the job would stop with
+        died = str(e)
+    check("registered failing input: a worker that cannot load the state stops the read with its exit code and the tail of its stderr, and the pool is broken",
+          died is not None and "read worker 1 exited with code" in died and "the state file's tensors differ" in died and pool.broken == died, died)
+    raises("a broken pool is not read again", RuntimeError, lambda: pool.read(lib._use(job.s), job.tok, job.s, items, "decode", folder, "after"))
+    check("the next read starts a fresh pool; the broken read's state file is gone", job.readers() is not pool and pool.current is not None and not pool.current.exists()
+          and not list(pathlib.Path(job.a.state_dir).glob("bytegraft_read_*")))
+    again, _ = job.read(items, job.f, "fresh", folder)
+    check("the fresh pool reads the rows one process reads", [r["generated"] for r in again] == [r["generated"] for r in one])
+    job._readers.close()
     job._readers, job.a.decode_procs = None, 1
     for f in folder.glob("items_bad.*"):
         f.unlink()

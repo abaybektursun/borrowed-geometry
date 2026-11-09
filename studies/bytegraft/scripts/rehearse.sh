@@ -34,6 +34,7 @@ cd "$(git rev-parse --show-toplevel)"
 LOGS=$1; shift
 mkdir -p "$LOGS"
 B=s3://pg-lineage-769063704696/results/bytegraft
+BG_TYPES=${BG_TYPES:-g6e.4xlarge,g6e.2xlarge}   # instance types in preference order (pg run --type); 4xlarge first for its 128 GB host (2026-11-09)
 BOARD=${BOARD:-smoke/rehearsal_2/board/}
 STEPS=${STEPS:-smoke/rehearsal_2}
 BANK=${BANK:-bank/mini_8/season_1/}
@@ -50,7 +51,7 @@ for name in "$@"; do
   esac
   P=results/bytegraft/$STEPS/$name
   BG_LOG=$LOGS/launch_$name.txt bash infra/aws_pg/bg_launch.sh 180 120 infra.aws_pg.jobs.$module \
-    --type g6e.2xlarge,g6e.4xlarge --weights $W --s3-prefix $P --args " $extra $COMMON" 2>&1 | tail -1 | cut -c1-110
+    --type "$BG_TYPES" --weights $W --s3-prefix $P --args " $extra $COMMON" 2>&1 | tail -1 | cut -c1-110
   grep -q '"instance_id"' "$LOGS/launch_$name.txt" || { echo "$name did not launch in 6 h; stopping"; exit 1; }
   until aws s3 ls s3://pg-lineage-769063704696/$P/STATUS --profile fuelos --region us-east-1 >/dev/null 2>&1; do sleep 30; done
   X=$(aws s3 cp s3://pg-lineage-769063704696/$P/STATUS - --profile fuelos --region us-east-1)
