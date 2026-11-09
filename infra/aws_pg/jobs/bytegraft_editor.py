@@ -172,6 +172,9 @@ def main() -> None:
     ap.add_argument("--key-param", default=None, help="SSM parameter of the API key, for the anthropic backend")
     ap.add_argument("--key-name", default="key 1", help="for the spend-log row")
     ap.add_argument("--model", default=MODEL, help="the editor's model id (SPEC 9.4); each turn records the id the API answered with")
+    ap.add_argument("--dev-bases", action="store_true", help="read F and S on dev before the first turn and put them in the goal text, as R1 "
+                    "does (the scorer's R1 reads, out/r1_dev.json; metrics.json then carries r1_pass, the 2-point read against F); the "
+                    "start patch must be empty")
     ap.add_argument("--resume-from", default=None, help="S3 URI of the last attempt's out/")
     ap.add_argument("--work", default="/work/job")
     ap.add_argument("--limit-seconds", type=float, default=None, help="coordination tests only: kernel seconds")
@@ -255,7 +258,7 @@ def main() -> None:
                      notes_withheld=a.notes_withheld, eta=a.eta, ladder_best=a.ladder_best,
                      resume_from=str(resume_from) if resume_from else None, goal_version=a.goal_version, s_override=override,
                      float_drift=a.float_drift, key_name=a.key_name, scratch=scratch, angle=a.angle,
-                     attribution_offered=flag["offered"], model=a.model, r1=bool(a.planted))
+                     attribution_offered=flag["offered"], model=a.model, r1=bool(a.planted) or a.dev_bases)
     cfg["attribution"] = flag
     for key, value in (("seconds", a.limit_seconds), ("turns", a.limit_turns), ("dollars", a.limit_dollars)):
         if value is not None:
