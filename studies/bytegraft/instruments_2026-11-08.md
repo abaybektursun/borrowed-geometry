@@ -394,3 +394,10 @@ of a run that chose those bytes. The coordinator's decisions came the same day; 
 | N6, reads that decide nothing can stop the job | fixed (order, C54) | the empty patch, the bases, the check's outcome, the keystones and A1 are written and synced before the look2 comparison, the ieee diagnostic, O10, the table and Δ's counts; `written_in_order` in the record. The look2 comparison counts an id look2's rows lack (`missing_in_look2`); the S3 copy that fails and a `_decide` that does not settle still raise. Check: arms, the order, and one id removed from look2's rows counted |
 | N7, cost | recorded | `sdt_passes` per item, `sdt_passes_max` in the record |
 | `generate`'s processor list, which the review could not see | checked in the read | `lib.generate_processors` watches S's `_get_logits_processor` in one forced decode before O10's items; anything but [["ForceGold", "StepLog"]] raises; the names go in the O10 record. Check: core, the table fake's list is right, and a fake that adds a processor stops the read |
+
+**Two decisions of the coordinator on what §13 left open (2026-11-09):**
+- `stage_a.json`'s `readout.S`, `readout.F` and `drift` values stay in the editor's data folder on the η grid. S and F are references,
+  not entries under selection, and the goal text gives the editor C(S) and C(F) anyway.
+- `leak_pattern`'s spelled form also matches inside a longer spelled word ("a i n s" inside "a g a i n s t"). It stays as it is for now,
+  since it can only drop or refuse too much. **Open item:** tighten the spelled form so a hit has no letter-and-space before it and no
+  space-and-letter after it.

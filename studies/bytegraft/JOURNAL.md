@@ -387,3 +387,34 @@ round 2, once at tiny size on the real core, each as a named test. A failed test
   process wrote to closed pipes; `Job.close` now drops it.
 - **Not measured:** its GPU time. On the arms fake core it runs 98 tests in about 30 seconds.
 - Dry runs: core 702, harness 30, arms 1,867, reader 140.
+
+## 2026-11-09, the first launches
+
+Nothing here is a claim. The item-set builds are smoke builds with the throwaway seed; the rehearsal reads the miniature folder
+`bank/mini_8` (96 `dev` items, 8 per task) on the real models.
+
+| launch | prefix | instance, type | outcome | time to STATUS |
+|---|---|---|---|---|
+| smoke build 9 | `smoke/season_build/9/1` | `i-031c2fe9b7174e8f6`, r7i.2xlarge | `exit=1`: ARC given a revision that does not exist (40 zeros), `RevisionNotFoundError` for `allenai/ai2_arc`, as it must | about 6 min |
+| smoke build 10, attempt 1 | `smoke/season_build/10/1` | `i-03f22d8f922855c21`, r7i.2xlarge | `exit=1` at boot: `apt-get` waited out its 180 s for the dpkg lock held by `unattended-upgrades`, before `main()`; no pin was read | about 7.5 min |
+| smoke build 10, attempt 2 | `smoke/season_build/10/2` | `i-00eb1f3227c797bfd`, r7i.2xlarge | `exit=0` with the four real pins (Lambada added): `revisions.json` holds five keys, every other bank and scorer file equal to smoke 8's by ETag (20 files) | about 6 min |
+| smoke build 11 | `smoke/season_build/11/1` | `i-0193be5ce25486dac`, r7i.2xlarge | `exit=1`: Lambada given 40 zeros, `RevisionNotFoundError` for `EleutherAI/lambada_openai`, as it must | about 5 min |
+| rehearsal `r1a_1` | `smoke/rehearsal_2/r1a_1` | `i-018b1f32a9c5f0d22`, g6e.4xlarge | `exit=1` 12.1 min in, about $0.61: `realized_change` added GPU norms to a CPU accumulator in `R1.S`'s first entry; fixed in `dd22e5473` | 12.1 min |
+
+The times run from launch to STATUS (`ops/watch_smoke*.out`, `ops/rehearsal_2/timeline.md`); the r7i.2xlarge price is not in those
+files, so their dollars are not written here. The dpkg lock is now taken from the boot-time units before `apt-get` (`dd22e5473`).
+
+- **Launches now come from pinned worktrees.** Since `r1a_2`, each launch is made from a detached worktree at the commit it runs
+  (`../interp_research-bytegraft-launch`, `-launch2`), so an edit in the working tree cannot reach a launch.
+- **The rehearsal's second step, `r1a_2`:** g6e.2xlarge `i-03aba4640ca63b31b`, launched 10:43:03Z from `dd22e5473` (its `args.json`
+  reads `PG_GIT_SHA dd22e5473b85`). Its first rows, from `smoke/rehearsal_2/board/board.jsonl` and `rounds/R1/stage_a.json` as of
+  11:05Z, exploratory:
+  - the empty patch `R1.empty` reads `break_dev` 0.0 and `break_check` 0.0, the floor of review U6, read on the real model for the first
+    time;
+  - `R1.S`: C 11.46 on `dev`, 19.79 on `check`. `R1.F`: 48.96 and 51.04. `R1.F2` equal to `R1.F` in every value;
+  - by `decode_strict` on `dev`: S 9.38, F 47.92;
+  - `stops_dev`: S 81.8% (9 of its 11 correct `dev` answers stop after the answer), F 97.9% (46 of 47).
+- **What the stop share may open.** Of S's correct `dev` answers about one in five does not stop where F's nearly always do (2 of 11
+  against 1 of 47, on these 96 items only), so stopping may be part of what F learned, and a patch can be scored on it.
+- **Lessons:** a fake on one device cannot show a fault between two devices; the real-model test runner is the check for that class.
+  A launch is made from a pinned copy of a commit, not from the tree someone edits.
