@@ -67,6 +67,9 @@ CHECK_FIELDS = {
                  "v26.empty_patch_floor.break_check", "v26.A1_ulp.check.changed", "v26.A1_ulp.check.stops")},
     "stage_a_ulp.json": {"points": ("check.C", "check.G"), "tasks": ("check.tasks", "check.G_tasks"), "drop": ("check.changed", "check.stops")},
     "slice_keep.json": {"points": ("*.*.G_check",)},
+    # not in MOUNT_FILES: the reader reads it raw from the stage B job's out/ for R-B and rounds it here (bytegraft_reader); its
+    # pass/fail flags (fprime_half, nodelta_wins, nodelta_matches) and outcome rows stay, as stage_a.json's readout and table do
+    "stage_b.json": {"points": ("fits.*.*", "gains.*", "fprime.*")},
 }
 
 

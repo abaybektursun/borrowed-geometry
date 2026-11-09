@@ -8,8 +8,10 @@ The fake editor's data folder: a small stage_a.json (S50 set, the O reads under 
 slice_keep.json, lessons.jsonl, two opening-read records, a neurons.json with 4 chosen and 4 uniform neurons (and 2 comparison neurons
 whose contexts the mixed control may draw), S.json and F.json with 3 contexts per sign, and one archive patch file no reading names.
 The fake stage A job out/: ten samples files (eight in the subset at S50, one keep entry at another patch size, one alpha entry), one
-`check`-set row among R1.S's samples, and LESSONS.md. The fake stage B job out/: board/rounds/R1/stage_b.json. Each check has a
-registered failing input. Prints BYTEGRAFT_DRYRUN_READER_OK <n> checks.
+`check`-set row among R1.S's samples, and LESSONS.md with an S50 row that prints a ratio. The fake stage B job out/:
+board/rounds/R1/stage_b.json with raw `check` values off the η grid, four stage B samples files (one `check`-set row among them), and
+LESSONS.md with the same ratio row. The fake results-table root: eta.jsonl with round 1's η. The folder also holds R-A's DIAGNOSIS.md,
+which R-B reads. Each check has a registered failing input. Prints BYTEGRAFT_DRYRUN_READER_OK <n> checks.
 """
 from __future__ import annotations
 
@@ -41,6 +43,12 @@ SAMPLE_FILES = ("R1.S", "R1.F", "R1.empty", "R1.swap.body", "R1.swap.twin_body",
 AT_S50 = sorted(n for n in SAMPLE_FILES if n not in ("R1.keep.norm.1000000", "R1.alpha.all.0.5"))      # S50 = 100,000
 AT_TOP = sorted(n for n in SAMPLE_FILES if n not in ("R1.keep.norm.100000", "R1.keep.grad.100000", "R1.alpha.all.0.5"))   # S50 null
 CHECK_ROW = "check_r1:spell:0003"
+B_SAMPLE_FILES = ("R1.reset.norm.100000", "R1.nodelta.100000", "R1.gains.cap", "R1.fprime")   # every stage B entry of the fake
+ETA = 1.5
+RAW_B = {"fits": {"100000": {"norm": 12.34, "random": 3.21}}, "gains": {"cap": 9.87}, "fprime": {"state": 12.34, "100000": 4.44}}
+SHOWN_B = {"fits": {"100000": {"norm": 12.0, "random": 3.0}}, "gains": {"cap": 10.5}, "fprime": {"state": 12.0, "100000": 4.5}}  # by hand, η 1.5
+RATIO_ROW = "| yes | step_down | ratio 0.73 leaves little room above P0 at 100000 | step down one patch size, to 31623 |\n"
+A_DIAGNOSIS = "# R-A diagnosis of the fake\n\n## 7. Openings\nnone seen\n"
 ARCHIVE_MARKER = "archive-patch-no-reading-names"
 USAGE_FIELDS = {"id", "model", "message_id", "latency_s", "finish_reason", "prompt_tokens", "completion_tokens", "cache_creation_input_tokens",
                 "cache_read_input_tokens", "utc", "request_id", "cache_1h_tokens", "attempts"}   # bytegraft_loop's usage row (SPEC §9.4)
@@ -93,6 +101,7 @@ def fake_folder(root: pathlib.Path) -> pathlib.Path:
                                  "| R1.keep.norm.100000 | 15.2 | 16.0 | 100000 |\n| R1.slice.gate.100000 | 4.1 | 4.0 | 100000 |\n")
     write(m / "lessons.jsonl", json.dumps({"id": "L1", "round": 1, "cause_tag": "late_layers", "claim": "the skill is in the last 4 layers"}) + "\n")
     write(m / "archive/R1.keep.norm.100000/patch.json", json.dumps([{"name": ARCHIVE_MARKER}]))
+    write(m / "rounds/R1/DIAGNOSIS.md", A_DIAGNOSIS)
     write(m / "neurons_topk/neurons.json", {
         "chosen": [{"layer": l, "neuron": n, "source": "delta_norm", "gained": g, "lost": g - s, "score": s, "delta_norm": 1.0,
                     "why": ["copy_effect"]} for l, n, s, g in reversed(CHOSEN)],
@@ -121,7 +130,8 @@ def fake_job_a(root: pathlib.Path) -> pathlib.Path:
         if name == "R1.S":
             rows.append(sample_row("check_r1", "spell", 3, "zoea", False))      # a `check` row the set filter must drop
         write(j / f"samples/{name}.jsonl", "".join(json.dumps(r) + "\n" for r in rows))
-    write(j / "LESSONS.md", "# Round 1, stage A\n\n| fired | read | lesson | next |\n|---|---|---|---|\n| yes | gap_wide | the gap is wide | read S50 |\n")
+    write(j / "LESSONS.md", "# Round 1, stage A\n\n| fired | read | lesson | next |\n|---|---|---|---|\n| yes | gap_wide | the gap is wide | read S50 |\n"
+          "\n## S50\n| fired | read | lesson | next |\n|---|---|---|---|\n" + RATIO_ROW)
     return j
 
 
@@ -129,11 +139,26 @@ def fake_job_b(root: pathlib.Path) -> pathlib.Path:
     j = root / "job_b"
     if j.exists():
         shutil.rmtree(j)
-    write(j / "board/rounds/R1/stage_b.json", {"rungs": [100000, 316228], "fits": {"100000": {"norm": 17.0}}, "gains": {"cap": 9.0},
-                                               "fprime": {"100000": 12.0}, "fprime_half": False, "nodelta_wins": False,
+    write(j / "board/rounds/R1/stage_b.json", {"rungs": [100000, 316228], **RAW_B, "fprime_half": False, "nodelta_wins": False,
                                                "table": [{"id": "fit_beats_keep", "fired": True}]})
-    write(j / "LESSONS.md", "# Round 1, stage B and pre-registration 2\n")
+    for name in B_SAMPLE_FILES:
+        rows = [sample_row("dev", "spell", 0, "market", True), sample_row("dev", "spell", 1, "garden", False)]
+        if name == "R1.fprime":
+            rows.append(sample_row("check_r1", "spell", 3, "zoea", False))      # a `check` row the set filter must drop
+        write(j / f"samples/{name}.jsonl", "".join(json.dumps(r) + "\n" for r in rows))
+    write(j / "LESSONS.md", "# Round 1, stage B and pre-registration 2\n\n## S50\n| fired | read | lesson | next |\n|---|---|---|---|\n" + RATIO_ROW)
     return j
+
+
+def fake_board(root: pathlib.Path, rows=({"round": 1, "eta": ETA},), name: str = "board") -> pathlib.Path:
+    """A results-table root holding eta.jsonl with `rows` (none: no eta.jsonl)."""
+    b = root / name
+    if b.exists():
+        shutil.rmtree(b)
+    b.mkdir(parents=True)
+    if rows:
+        write(b / "eta.jsonl", "".join(json.dumps(r) + "\n" for r in rows))
+    return b
 
 
 def check_file(root: pathlib.Path) -> str:
@@ -278,7 +303,7 @@ def main():
     work = pathlib.Path(a.work)
     work.mkdir(parents=True, exist_ok=True)
     neurons_llm.RETRY_BASE_S = 0.0
-    m, job, job_b, checks = fake_folder(work), fake_job_a(work), fake_job_b(work), check_file(work)
+    m, job, job_b, checks, board = fake_folder(work), fake_job_a(work), fake_job_b(work), check_file(work), fake_board(work)
     model, heads = RD.spec_model(), RD.headings(RD.BRIEF.read_text())
     good = canned_diagnosis(heads)
     n_neurons = len(CHOSEN) + len(UNIFORM)
@@ -321,8 +346,9 @@ def main():
     reader_given = {k: given_of(b) for k, b in bodies_of(out).items()}
     whole = [key for key in man["inputs"] if not key.startswith("job_out/samples/") and key.split("/", 1)[1] not in RD.CONTEXT_FILES]
     source = {"folder": RD.FOLDER, "job_out": RD.JOB}
+    shown_text = lambda key: (roots[key.split("/", 1)[0]] / key.split("/", 1)[1]).read_text().replace("ratio 0.73", "ratio " + RD.RATIO_MARK)  # noqa: E731
     absent = [key for key in whole if f'<file path="{key.split("/", 1)[1]}" from="{source[key.split("/", 1)[0]]}">\n'
-              f'{(roots[key.split("/", 1)[0]] / key.split("/", 1)[1]).read_text()}\n</file>' not in p2]
+              f'{shown_text(key)}\n</file>' not in p2]
     check("every R-A input but the contexts and samples is in the diagnosis request, whole, labelled with where it came from",
           not absent and len(whole) == 9 and len(man["inputs"]) == 10 + 1 + len(AT_S50), (absent, len(whole), len(man["inputs"])))
     check("the O reads reach the request inside stage_a.json, and no o_reads.json or archive file is read",
@@ -342,7 +368,7 @@ def main():
                 p.unlink()
             fake_missing = FakeClient(model, diagnosis=good)
             raises(f"{reading} without {row} raises before any API call", RD.ReaderError,
-                   lambda: go(bare_m, bare_j, work / "out_missing", "reader", checks, fake_missing, reading=reading), pattern)
+                   lambda: go(bare_m, bare_j, work / "out_missing", "reader", checks, fake_missing, reading=reading, board=board), pattern)
             check(f"{reading}: nothing counted or sent without {row}", not fake_missing.counted and not fake_missing.sent)
 
     # the samples: the subset at S50, dev rows only, without boundaries; the check row dropped, and refused by the scan if left in
@@ -371,6 +397,13 @@ def main():
     raises("samples, failing input: a stage job out/ without R1.S's samples raises", RD.ReaderError,
            lambda: go(m, no_s, work / "out_no_rs", "reader", checks, fake_no_s), "['R1.S']")
     check("nothing counted or sent without R1.S's samples", not fake_no_s.counted and not fake_no_s.sent)
+
+    # the S50 row's ratio, drawn from check: in the stage job's LESSONS.md, not in the request; the manifest counts it
+    check("LESSONS.md's ratio: in the file, replaced in the request by the mark, counted in the manifest (R-A)",
+          "ratio 0.73" in (job / "LESSONS.md").read_text() and "0.73" not in p2 and f"ratio {RD.RATIO_MARK} leaves little room" in p2
+          and man["check_shown"]["ratios_removed"] == {"LESSONS.md": 1}, man["check_shown"])
+    check("ratio, failing input: the LESSONS.md text as filed holds the ratio, so a request built from it unchanged would carry it",
+          "ratio 0.73" in (job / "LESSONS.md").read_text() and RD.RATIO.search((job / "LESSONS.md").read_text()) is not None)
 
     # the leak scan: planted check words in a context and in LESSONS.md raise before any API call, without printing the word
     planted = copy_of(m, "mount_leak_context")
@@ -521,33 +554,82 @@ def main():
     raises("a stored job line from another request raises", RD.ReaderError,
            lambda: go(m, job, other, "shuffled", checks, FakeClient(model, diagnosis=good), keep=True), "from another request")
 
-    # R-B: stage_b.json from the stage B job's out/, BOARD_editor.md, lessons.jsonl and the neuron map; no stage A file, no samples
+    # R-B: stage_b.json, the samples and LESSONS.md from the stage B job's out/; BOARD_editor.md, lessons.jsonl, R-A's DIAGNOSIS.md and
+    # the neuron map from the folder; stage_b.json's check values rounded with round 1's η from eta.jsonl at the results-table root
     out_rb = work / "out_rb"
-    code_rb = go(m, job_b, out_rb, "reader", checks, FakeClient(model, diagnosis=good), reading="R-B")
+    code_rb = go(m, job_b, out_rb, "reader", checks, FakeClient(model, diagnosis=good), reading="R-B", board=board)
     man_rb, p2_rb = json.loads((out_rb / "manifest.json").read_text()), phase2_text(out_rb)
-    check("R-B exits 0 and reads exactly its rows: stage_b.json from the job's out/, BOARD_editor.md and lessons.jsonl from the folder",
+    check("R-B exits 0 and reads exactly its rows, the three new ones among them (stage B's samples and LESSONS.md, R-A's DIAGNOSIS.md)",
           code_rb == 0 and man_rb["reading"] == "R-B" and sorted(man_rb["inputs"]) == sorted(
-              ["job_out/board/rounds/R1/stage_b.json", "folder/BOARD_editor.md", "folder/lessons.jsonl", "folder/neurons_topk/neurons.json",
-               "folder/neurons_topk/S.json", "folder/neurons_topk/F.json"]), sorted(man_rb["inputs"]))
-    check("R-B's diagnosis request holds stage_b.json whole and no stage A record, sample or LESSONS.md",
-          f'<file path="board/rounds/R1/stage_b.json" from="{RD.JOB}">\n{(job_b / "board/rounds/R1/stage_b.json").read_text()}\n</file>' in p2_rb
-          and "stage_a" not in p2_rb.split("</file>", 2)[-1] and not sample_labels(p2_rb) and "Round 1, stage B and pre-registration 2" not in p2_rb
-          and man_rb["samples"] is None)
+              ["job_out/board/rounds/R1/stage_b.json", "folder/BOARD_editor.md", "folder/lessons.jsonl", "folder/rounds/R1/DIAGNOSIS.md",
+               "folder/neurons_topk/neurons.json", "folder/neurons_topk/S.json", "folder/neurons_topk/F.json", "job_out/LESSONS.md",
+               *[f"job_out/samples/{n}.jsonl" for n in B_SAMPLE_FILES]]), sorted(man_rb["inputs"]))
+    stage_b_shown = json.loads(re.search(r'<file path="board/rounds/R1/stage_b.json" from="[^"]+">\n(.*?)\n</file>', p2_rb, re.S).group(1))
+    check("R-B, η grid: stage_b.json's raw 12.34 and the other check values land on round 1's η grid of 1.5, by hand",
+          {k: stage_b_shown[k] for k in SHOWN_B} == SHOWN_B and "12.34" not in p2_rb and "9.87" not in p2_rb
+          and man_rb["check_shown"]["check_rounded"] == {"board/rounds/R1/stage_b.json": ETA}, {k: stage_b_shown[k] for k in SHOWN_B})
+    check("R-B: stage_b.json's pass/fail flags and outcome rows pass as the job wrote them",
+          stage_b_shown["fprime_half"] is False and stage_b_shown["table"] == [{"id": "fit_beats_keep", "fired": True}])
+    sam_b = man_rb["samples"]
+    check("R-B samples: every stage B entry, dev rows only, without boundaries; the check row dropped",
+          sam_b["entries"] == sorted(B_SAMPLE_FILES) and sample_labels(p2_rb) == sorted(B_SAMPLE_FILES) and sam_b["rows"] == 2 * len(B_SAMPLE_FILES)
+          and sam_b["dropped_not_dev"] == 1 and CHECK_ROW not in p2_rb and '"boundaries"' not in p2_rb, sam_b)
+    check("R-B: stage B's LESSONS.md with its ratio replaced, and R-A's DIAGNOSIS.md whole from the folder; no stage A record",
+          "Round 1, stage B and pre-registration 2" in p2_rb and "0.73" not in p2_rb and f"ratio {RD.RATIO_MARK}" in p2_rb
+          and man_rb["check_shown"]["ratios_removed"] == {"LESSONS.md": 1}
+          and f'<file path="rounds/R1/DIAGNOSIS.md" from="{RD.FOLDER}">\n{A_DIAGNOSIS}\n</file>' in p2_rb and "stage_a.json" not in json.dumps(man_rb["inputs"]))
     check("R-B's job-line requests equal R-A's (the same neuron map)", bodies_of(out_rb) == bodies_of(out))
+    whole_fields = dict(W.CHECK_FIELDS)
+    del W.CHECK_FIELDS["stage_b.json"]
+    out_raw = work / "out_rb_raw"
+    go(m, job_b, out_raw, "reader", checks, FakeClient(model, diagnosis=good), reading="R-B", board=board)
+    W.CHECK_FIELDS.update(whole_fields)
+    check("η grid, failing input: with no stage_b.json entry in CHECK_FIELDS the raw 12.34 reaches the request",
+          "12.34" in phase2_text(out_raw) and json.loads((out_raw / "manifest.json").read_text())["check_shown"]["check_rounded"] == {})
+    for label, b in (("no eta.jsonl", fake_board(work, rows=(), name="board_none")),
+                     ("an eta.jsonl without round 1", fake_board(work, rows=({"round": 2, "eta": 2.0},), name="board_r2")), ("no results-table root", None)):
+        fake_eta = FakeClient(model, diagnosis=good)
+        raises(f"R-B with {label} stops before any API call", RD.ReaderError,
+               lambda: go(m, job_b, work / "out_rb_eta", "reader", checks, fake_eta, reading="R-B", board=b), "has no η")
+        check(f"R-B with {label}: nothing counted or sent", not fake_eta.counted and not fake_eta.sent)
 
     # the CLI: main() on local folders, the SDK client replaced through Api's own `client` argument
     real_api, asked = RD.Api, []
-    RD.Api = lambda key_env: asked.append(key_env) or real_api(client=FakeClient(model, diagnosis=good))
-    out_cli = work / "out_cli"
-    shutil.rmtree(out_cli, ignore_errors=True)
-    sys.argv = ["bytegraft_reader", "--reading", "R-A", "--mount", str(m), "--job-out", str(job), "--run", "mixed", "--seed", "7",
-                "--key-env", "NO_KEY_IN_A_DRY_RUN", "--key-name", "key 0", "--check-words", checks, "--out", str(out_cli), "--concurrency", "2"]
-    code_cli = RD.main()
-    RD.Api = real_api
+
+    def cli(out_dir: pathlib.Path, root: pathlib.Path, run_kind: str, *extra: str, diagnosis: str = good) -> int:
+        RD.Api = lambda key_env: asked.append(key_env) or real_api(client=FakeClient(model, diagnosis=diagnosis))
+        shutil.rmtree(out_dir, ignore_errors=True)
+        sys.argv = ["bytegraft_reader", "--reading", "R-A", "--mount", str(m), "--job-out", str(job), "--board", str(root), "--run", run_kind,
+                    "--seed", "7", "--key-env", "NO_KEY_IN_A_DRY_RUN", "--key-name", "key 0", "--check-words", checks, "--out", str(out_dir),
+                    "--concurrency", "2", *extra]
+        try:
+            return RD.main()
+        finally:
+            RD.Api = real_api
+    out_cli, root_ctl = work / "out_cli", fake_board(work, name="board_control")
+    code_cli = cli(out_cli, root_ctl, "mixed")
     man_cli = json.loads((out_cli / "manifest.json").read_text())
     check("the CLI runs end to end on local folders: exit 0, DIAGNOSIS.md, the reading, run, seed and key variable as given",
           code_cli == 0 and (out_cli / "DIAGNOSIS.md").exists() and man_cli["reading"] == "R-A" and man_cli["run"] == "mixed" and man_cli["seed"] == 7
           and asked == ["NO_KEY_IN_A_DRY_RUN"] and (out_cli / "controls" / "mixed_mapping.json").exists())
+    check("a control run leaves the results-table root as it was: eta.jsonl alone, no DIAGNOSIS.md",
+          sorted(str(p.relative_to(root_ctl)) for p in root_ctl.rglob("*")) == ["eta.jsonl"])
+    raises("publish, failing input: --publish on a control run stops before any request", RD.ReaderError,
+           lambda: cli(work / "out_cli_pub_mixed", root_ctl, "shuffled", "--publish"), "--publish is for the reader run")
+    check("nothing copied by the refused control run", not (root_ctl / RD.PUBLISH["R-A"]).exists() and not (work / "out_cli_pub_mixed").exists())
+
+    # the copy of R-A's DIAGNOSIS.md to the results-table root, through a local root
+    root_pub, out_pub = fake_board(work, name="board_publish"), work / "out_cli_pub"
+    code_pub = cli(out_pub, root_pub, "reader", "--publish")
+    check("publish: R-A's reader run copies DIAGNOSIS.md that passed its check to rounds/R1/DIAGNOSIS.md under the root",
+          code_pub == 0 and (root_pub / "rounds/R1/DIAGNOSIS.md").read_text() == (out_pub / "DIAGNOSIS.md").read_text() == good)
+    write(root_pub / "rounds/R1/DIAGNOSIS.md", "an earlier diagnosis\n")
+    raises("publish, failing input: a DIAGNOSIS.md already at the root is not copied over", RD.ReaderError,
+           lambda: cli(work / "out_cli_pub2", root_pub, "reader", "--publish"), "already exists")
+    check("the earlier file stands", (root_pub / "rounds/R1/DIAGNOSIS.md").read_text() == "an earlier diagnosis\n")
+    root_rej = fake_board(work, name="board_rejected")
+    code_rej = cli(work / "out_cli_rej", root_rej, "reader", "--publish", diagnosis=no_openings)
+    check("publish: a rejected diagnosis (exit 1) is not copied", code_rej == 1 and not (root_rej / "rounds").exists())
 
     print(f"BYTEGRAFT_DRYRUN_READER_OK {COUNT['checks']} checks")
 

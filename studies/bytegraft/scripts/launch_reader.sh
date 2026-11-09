@@ -13,6 +13,11 @@
 #
 # Reads the editor's data folder s3://.../results/bytegraft/round1/<attempt>/board/mount/R1/ and the stage job's out/,
 # s3://.../round1/<attempt>/A/out/ for R-A and .../B/out/ for R-B; only the files the reading names are synced (READER_BRIEF.md "Inputs").
+# From the results-table root s3://.../round1/<attempt>/board/ it syncs eta.jsonl: R-B's stage_b.json holds raw check values, which the
+# reader rounds with round 1's η (SPEC §5.4), and a missing η stops the run before any request.
+# R-A's reader run only (never shuffled or mixed, never R-B): after the outputs are pushed and only when DIAGNOSIS.md passed its check,
+# the reader copies it to s3://.../round1/<attempt>/board/rounds/R1/DIAGNOSIS.md, where build_mount's rounds/R*/DIAGNOSIS.md row puts it
+# in the editors' data folder; it refuses to copy over a file already there.
 # Writes locally to $TMPDIR/bytegraft_reader/<attempt>/<reading>/<run>/ and at the end to
 # s3://.../results/bytegraft/reader/<attempt>/<reading>/<run>/. A run that stops in phase 1 keeps its job lines; launching it again with
 # the same arguments sends only the neurons it lacks. A prefix that already holds files is refused: a fresh prefix per attempt.
@@ -31,6 +36,8 @@ case "$RUN" in reader|shuffled|mixed) ;; *) echo "run is reader, shuffled or mix
 case "$KEY" in 1) VAR=ANTHROPIC_API_KEY;; 2) VAR=ANTHROPIC_API_KEY_2;; 3) VAR=ANTHROPIC_API_KEY_3;; *) echo "key is 1, 2 or 3, not $KEY"; exit 2;; esac
 case "$BANK" in s3://*/) ;; *) echo "the item-set folder is an S3 prefix ending in /, not $BANK"; exit 2;; esac
 SEED=20261108   # the controls' seed, fixed here and written into each run's record
+PUBLISH=        # --publish for R-A's reader run alone
+if [ "$RUN" = reader ] && [ "$READING" = R-A ]; then PUBLISH=--publish; fi
 R=s3://pg-lineage-769063704696/results/bytegraft
 OUT_S3=$R/reader/$ATTEMPT/$READING/$RUN/
 if aws s3 ls "$OUT_S3" --profile fuelos --region us-east-1 >/dev/null; then echo "$OUT_S3 already holds files: use a fresh attempt"; exit 2; fi
@@ -39,5 +46,6 @@ if [ -z "${!VAR:-}" ]; then echo "$VAR is not set in ~/.config/interp_research/k
 CHECKS=()
 for k in 1 2 3 4 5; do CHECKS+=("${BANK}scorer/check_r$k.jsonl"); done
 PYTHONPATH=. "$BG_PYTHON" -m infra.pg.bytegraft_reader --reading "$READING" --mount-s3 "$R/round1/$ATTEMPT/board/mount/R1/" \
-  --job-out-s3 "$R/round1/$ATTEMPT/$STAGE/out/" --run "$RUN" --seed "$SEED" --key-env "$VAR" --key-name "key $KEY" \
+  --job-out-s3 "$R/round1/$ATTEMPT/$STAGE/out/" --board-s3 "$R/round1/$ATTEMPT/board/" --run "$RUN" $PUBLISH --seed "$SEED" \
+  --key-env "$VAR" --key-name "key $KEY" \
   --check-words "${CHECKS[@]}" --out "${TMPDIR:-/tmp}/bytegraft_reader/$ATTEMPT/$READING/$RUN" --out-s3 "$OUT_S3" "${@:6}"
