@@ -24,7 +24,7 @@ import numpy as np
 
 from infra.aws_pg.jobs import bytegraft_fakecore as fc
 from infra.aws_pg.jobs import bytegraft_sandbox as sandbox
-from infra.aws_pg.jobs.bytegraft_editor import CAPTURE_NAME, kernel_startup, run_config
+from infra.aws_pg.jobs.bytegraft_editor import CAPTURE_NAME, folder_given, kernel_startup, run_config
 from infra.pg import bytegraft_kernel as bk
 from infra.pg.bytegraft_items import read_jsonl
 from infra.pg import bytegraft_loop as bl
@@ -139,6 +139,8 @@ def goal_text() -> None:
     assert block == bl.GOAL_V2, "GOAL_V2 differs from SPEC 9.5"
     assert len(set(bl.GOALS.values())) == len(set(bl.GOAL_SHA256.values())) == 3, "three versions, three hashes"
     assert "surgeon" not in bl.GOAL_V3 and "data folder" not in bl.GOAL_V3 and "editor" in bl.GOAL_V3, "v3, R1's text, uses MISSION.md's words and names no folder"
+    assert folder_given(2, False, True) and not folder_given(3, False, False) and not folder_given(3, True, True), "the goal text names a folder only when one is given"
+    assert raised(lambda: folder_given(2, False, False), ValueError) and raised(lambda: folder_given(2, True, True), ValueError), "v2 names a folder in its body"
     meter = {"seconds": 1240.4, "checks": 1, "dollars": 3.1, "turns": 41, "wall_s": 0.0}
     limits = {"seconds": 7200.0, "checks": 3, "dollars": 25.0, "turns": 250}
     line = bs.budget_line(meter, limits)

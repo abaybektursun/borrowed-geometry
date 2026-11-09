@@ -86,6 +86,15 @@ def attribution_flag(bank: Path, withheld: bool) -> dict:
     return {"offered": bool(rec["attribution_offered"]), "why": f"stage A: Spearman {rec['attribution_spearman']}", "record": rec}
 
 
+def folder_given(goal_version: int, withheld: bool, mount: bool) -> bool:
+    """Whether the goal text names the editor's data folder: only when one is given and not withheld. Goal text v2 names the folder
+    in its own body, so v2 without one is refused (the known-answer run R1 runs v3 with no folder)."""
+    given = mount and not withheld
+    if goal_version == 2 and not given:
+        raise ValueError("goal text v2 says the data folder holds a map of the neurons: give --mount-s3, or run --goal-version 3")
+    return given
+
+
 def s3_get(uri: str, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     verb = ["sync", uri, str(dest)] if uri.endswith("/") else ["cp", uri, str(dest)]
@@ -173,6 +182,7 @@ def main() -> None:
         raise ValueError("--notes with --notes-withheld")
     if bool(a.s_override) != bool(a.planted):
         raise ValueError("--s-override and --planted go together: R1 scores the editor's reasons against the planted list")
+    folder = folder_given(a.goal_version, a.notes_withheld, bool(a.mount_s3))
 
     out, work = Path(a.out), Path(a.work)
     private = work / "private"
@@ -232,6 +242,8 @@ def main() -> None:
                                              "tensors.parquet, neurons.npz, swap_map.json, layer_map.json, the neuron map and the copy-effect map in neurons_topk/ "
                                              "(top_contexts reads it), round 1 stage A's records in rounds/R1/stage_a*.json, the slice reads, the reader runs' "
                                              "DIAGNOSIS.md, SVDs of the delta, deep/.")
+    if not folder:
+        bank_note = ""            # no data folder was given, so the goal text names none
     config_path = private / "config.json"
     goal = {"cap": a.cap, "C_F": a.C_F, "C_S": a.C_S, "chain": a.chain, "C_P0": a.C_P0, "t_dev": a.t_dev, "t_fit": a.t_fit}
     cfg = run_config(run=a.run, attempt=a.attempt, out=out, private=private, outbox=outbox, config_path=config_path, goal=goal,
