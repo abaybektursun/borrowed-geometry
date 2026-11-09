@@ -327,6 +327,9 @@ bash studies/bytegraft/scripts/rehearse.sh <a log folder outside the repo> r1a_5
   bytegraft job now writes `out/args.json` first thing (2026-11-09).
 - A dry run on one device cannot show a fault between two devices. Every fake runs on the CPU; the first GPU step of the rehearsal
   stopped on a CPU accumulator meeting `cuda:0` (2026-11-09).
+- A known-answer test whose donor holds the answer as a weight difference is solved by subtraction. The R1 preflight (`r1_pre_1`,
+  2026-11-09) found the 300 planted columns as F − F_def in four turns, for $0.23: it tested the tools and the meter, not the method
+  (opening O19).
 
 ## 9. Laptop dry runs
 

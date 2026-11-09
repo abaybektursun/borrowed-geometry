@@ -663,3 +663,29 @@ by four processes 0.162, guards 0.14, the KL forward 0.011). Entries and fits co
 
 By these units the full round is 28.2 GPU-h against §16's 29.4. Round 2 runs beside round 3 and does not hold it up (§8), so the cut
 changes what reaches rounds 4 and 5, not round 3's first editors.
+
+## 2026-11-09, the R1 preflight (`r1_pre_1`): the known-answer run was solved by subtracting weights
+
+Source: `s3://pg-lineage-769063704696/results/bytegraft/r1/r1_pre_1/out/`, launched at `2eb960882` with limits of $2, 10 turns and
+1,800 kernel seconds; STATUS `exit=0`. Read from the files on 2026-11-09.
+
+- **Numbers.** `metrics.json` `meter`: 11 turns, $0.227 at list prices, 469 kernel s, 2,183 wall s, 1 check, 1 commit. `r1_pass`:
+  C_F_dev 48.58 and C_S_dev 44.42 (F and F_def by `decode` on smoke_7's 1,200 `dev` items, `r1_dev.json`), commit_dev 48.58, N 614,400
+  (the cap), pass true. `r1_reasons.standing_commit`: 300 named, 300 planted, 300 both, precision 1.0, recall 1.0.
+- **What the editor did** (`calls.jsonl`). Turn 2 subtracted S's state from F's, tensor by tensor. Turn 3 took F − S on the down
+  projections of layers 12 to 15. Turn 4 found it nonzero in exactly 300 columns (32, 42, 72, 154), 614,400 numbers, the cap. Turn 6
+  copied them with `write_neuron`, each with the reason "F-S delta nonzero in down column of L<l> n<n>; F's diff is exactly these 300
+  columns" (`patch_reasons.jsonl`, 300 rows). Turn 5's `check` was refused (`bad_meta`): it named a `sparse_patch` with a tool label of
+  its own. The one `check` read 46.0.
+- **What it shows.** On the real models, through the API: the tools, the reasons file, scoring, the meter, the limits, goal text v3
+  (it quoted 48.6 and 44.4, `r1_dev.json`'s reads, and named no folder) and the same-item pass rule all work, for $0.23. Every turn's
+  model was `claude-opus-5-5`.
+- **What it does not show.** Any reasoning about mechanism: F − F_def is the answer, and subtraction found it in four turns. And the
+  defect is 4.17 points on these items (`r1_dev.json` `gap_dev`) against a 2-point rule, so recovering 2.17 points would also pass.
+- **Timing.** The `check` call took 21:15:19Z to 21:33:03Z: S's own rows on `check`, read once per run (2,400 items, done at
+  21:24:39Z, `S_check/items.parquet`), then the patch's read (2,400 items, 532 s), each by `decode` in one process. The commit took
+  284 s, near the 267 s of `t_dev` the goal text gave. The goal text gives no time for `check`.
+- **Decision (coordinator).** The full $25 R1 as designed is not run: it would repeat this. A known-answer test that subtraction
+  cannot solve is opening O19 (`openings_2026-11-09.md`), not built now.
+- **Lesson:** a known-answer test whose donor holds the answer as a weight difference tests the plumbing, not the method. The planted
+  answer must be out of reach of subtraction, and the defect large against the pass rule.
