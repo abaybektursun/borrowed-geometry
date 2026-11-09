@@ -59,7 +59,8 @@ def compare(name, recomputed, banked, where, tol):
 def write(data, notes):
     commit = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True,
                             check=True).stdout.strip()
-    data["meta"] = {"commit": commit, "sources": SOURCES,
+    data["meta"] = {"commit": commit, "link": "studies/next/n2v/banks/score-02/n2v/n2v_test.jsonl",  # the file the data link opens
+                    "sources": SOURCES,
                     "generated": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
                     "notes": notes}
     out = HERE / "data.js"
