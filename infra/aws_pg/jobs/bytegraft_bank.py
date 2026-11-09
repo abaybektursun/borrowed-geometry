@@ -593,6 +593,7 @@ class Job:
             W.board_editor_md(self.root)
         if self._readers is not None:
             self._readers.close()
+            self._readers = None        # a later read in this process starts new workers (the GPU smoke test runs stage B after stage A)
         self.dump(status=status, **kw)
         self.push()
 

@@ -25,6 +25,7 @@ from infra.pg.bytegraft_items import TASKS
 CUTE = "cute"
 RETAINED = ("arc:rc::olmes:full", "mmlu:rc::olmes", "hellaswag:rc::olmes:full", "lambada")
 UNCOND_OFFSET = 1_000_000     # OLMES's `uncond_docid_offset`: a doc id above it is the unconditioned copy of a request
+PUBLISHED_PER_TASK = None     # `published` reads every document of the 12 tasks; the GPU smoke test sets 2, the first two of each task
 
 
 def group_requests(instances: list, offset: int = UNCOND_OFFSET) -> list:
@@ -163,6 +164,13 @@ class FoldReader:
         docs = self.docs_of(CUTE)
         tasks = [cute_task(d["group"][0].native_id) for d in docs]
         keep = [i for i, t in enumerate(tasks) if t is not None]
+        if PUBLISHED_PER_TASK is not None:
+            first, count = [], collections.Counter()
+            for i in keep:
+                count[tasks[i]] += 1
+                if count[tasks[i]] <= PUBLISHED_PER_TASK:
+                    first.append(i)
+            keep = first
         rows, seen = [], collections.Counter()
         for row, i in zip(self.read(CUTE, keep), keep):
             task = tasks[i]

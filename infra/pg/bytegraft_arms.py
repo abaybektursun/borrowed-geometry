@@ -33,6 +33,7 @@ HEAD = "lm_head.weight"
 NORM = "model.norm.weight"
 ROW_BYTES = b'YN "'                       # §3.5 `row`: the four bytes of the answer-format reference
 SCALAR_TOP, SCALAR_DOSES = 20, (1.0, 3.0, 10.0)   # doses in units of the tensor's std [I]
+ALPHAS = tuple(a / 10 for a in range(11))  # the α line in 0.1 steps; α = 0 must equal S
 NOISE_SIGMA = 0.05                        # A10, low end of Flat-LoRA's 0.05 to 0.15 [I]
 RANK_NEAR = (0.9, 1.1)                    # variance ratio band of the default step
 TOKENS_FPRIME = 17_000_000                # Stage 2's estimated CUTE share (RESEARCH_methods.md cost basis)
@@ -436,9 +437,9 @@ def swap_states(s: dict, f: dict) -> dict:
 
 
 def alpha_states(s: dict, f: dict, parts) -> dict:
-    """The α line in 0.1 steps. N reads as all entries of `parts`."""
+    """The α line at ALPHAS (0.1 steps). N reads as all entries of `parts`."""
     target = M.compose(s, f, parts)
-    return {a / 10: M.dose(s, target, a / 10) for a in range(11)}
+    return {a: M.dose(s, target, a) for a in ALPHAS}
 
 
 # ------------------------------------------------------------------------------------------------ coherence arms

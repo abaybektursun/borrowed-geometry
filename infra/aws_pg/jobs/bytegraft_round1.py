@@ -59,6 +59,8 @@ ROUND = 1
 SCALAR_ITEMS = 400         # 120 candidates; 1,200 items each would take 8.8 h on an L40S
 QUOTE_ID = ord('"') + Z.OFFSET
 SAMPLE_PER_TASK = 50
+LAYER_MAP_LAYERS = None    # the layer map reads single layers 0 to n-1 and the last k for k = 1 to n; the GPU smoke test sets 2
+NEURON_MAP_TOP, NEURON_MAP_DOCS = 300, 2000   # the neuron map's chosen neurons (by copy effect) and its documents per set (D_c, D_o)
 KL_ROWS = 32
 FIT_CHAIN = {"norm": "rank:norm", "svd": "rank:svd", "grad": "rank:grad", "random": "rank:random"}
 WORKER_GB = 6.5            # one read worker's S model: on the GPU during a read, parked in host memory between reads (C48)
@@ -311,14 +313,15 @@ def layer_map(job) -> dict:
     if done.exists():
         return json.loads(done.read_text())
     n = A.layer_count(job.shapes)
+    reach = n if LAYER_MAP_LAYERS is None else min(LAYER_MAP_LAYERS, n)
     s_dev = job.base["dev"]["C"]
-    out = {"n_layers": n, "S_dev": s_dev, "single": {}, "last_k": {}, "roots": {}}
+    out = {"n_layers": n, "layers_read": reach, "S_dev": s_dev, "single": {}, "last_k": {}, "roots": {}}
     folder = job.out / "layer_map"
-    for i in range(n):
+    for i in range(reach):
         state = A.compose_layers(job.s, job.f, [i])
         _, tot = job.read(job.dev, state, f"single_{i}", folder, job.dev_scorer)
         out["single"][str(i)], out["roots"][f"single_{i}"] = tot["C"] - s_dev, M.state_root(state)
-    for k in range(1, n + 1):
+    for k in range(1, reach + 1):
         state = A.compose_layers(job.s, job.f, range(n - k, n))
         _, tot = job.read(job.dev, state, f"last_{k}", folder, job.dev_scorer)
         out["last_k"][str(k)], out["roots"][f"last_{k}"] = tot["C"] - s_dev, M.state_root(state)
@@ -389,9 +392,9 @@ def neuron_map(job) -> dict:
     if (out_dir / "F.json").exists():
         return json.loads((out_dir / "summary.json").read_text())
     copy = json.loads((out_dir / "copy_effect.json").read_text())
-    chosen = [{**copy["rows"][k], "why": ["copy_effect"]} for k in copy["ranking"][:300]]
+    chosen = [{**copy["rows"][k], "why": ["copy_effect"]} for k in copy["ranking"][:NEURON_MAP_TOP]]
     t0 = time.time()
-    summary = NM.build(lib, Z, out_dir, chosen=chosen)
+    summary = NM.build(lib, Z, out_dir, n_docs=NEURON_MAP_DOCS, chosen=chosen)
     summary["seconds"] = round(time.time() - t0, 1)
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=1))
     return summary
@@ -414,6 +417,7 @@ COPY_SET = 50              # the copy-effect set: `dev` items of the ten generat
 CANDIDATES = 150           # per list of the copy-effect map's candidates
 TOP_ATTRIBUTION = 20       # a neuron counts for the second list when it is in the top 20 of `attribution` on one item and layer
 A18_MIN_ABOVE, A18_ITEMS, A18_TOP = 200, 3, 25   # SPEC §3.8 (C50): 200 neurons above the spread decide; up to 3 items; top-25 overlap
+A18_NEURONS = None         # neurons A18 ablates per item: every neuron of the layer; the GPU smoke test (bytegraft_gpu_smoke) sets 64
 OFFER_AT = lib.ATTRIBUTION_AT   # SPEC §3.8: below this Spearman `attribution` is not offered to the editor
 KEYSTONE_DRAWS = 10        # a random comparison set holding a keystone neuron is drawn again, at most this many draws (stage A review C5)
 FIT_NEURONS = 300          # adoption A4
@@ -431,9 +435,10 @@ CHECK_ITEMS = 6            # per task: A3's check on 72 items (SPEC §8)
 GRAFT_TOL = 1e-5           # A3's check: two reads that must be one read agree in every gold probability within this
 
 
-def per_task_draw(items: list, per_task: int = DIAGNOSTIC_PER_TASK, seed: int = DIAGNOSTIC_SEED) -> list:
-    """`per_task` items of each task (all of a task with fewer), drawn by `seed`, in the order of `items` (review of 2026-11-09, N2: the
-    first 50 of the 1,200 are all `contains_char`, read at j = 0)."""
+def per_task_draw(items: list, per_task: int | None = None, seed: int = DIAGNOSTIC_SEED) -> list:
+    """`per_task` items of each task (DIAGNOSTIC_PER_TASK when None, read at the call; all of a task with fewer), drawn by `seed`, in the
+    order of `items` (review of 2026-11-09, N2: the first 50 of the 1,200 are all `contains_char`, read at j = 0)."""
+    per_task = DIAGNOSTIC_PER_TASK if per_task is None else per_task
     rng, by_task = random.Random(seed), {}
     for x in items:
         by_task.setdefault(x["task"], []).append(x["id"])
@@ -1128,18 +1133,20 @@ def copy_set(job) -> list:
     return out
 
 
-def a18_measure(item: dict, layer: int, j: int | None = None, rule: str | None = None) -> dict:
+def a18_measure(item: dict, layer: int, j: int | None = None, rule: str | None = None, neurons: int | None = None) -> dict:
     """One process's read of the check on `attribution` (attribution patching; adoption A18, SPEC §3.8 C50, Y34) on one item, on F:
     `attribution` over every neuron of `layer` (this process may call it before the check exists, since the job sets
     `attribution_check_read` in its config); exact `ablate_effect` on each neuron alone, one forward per neuron on one `_decide`, batch
     1 as every read, with `logit_change` in float64; the spread of the folded gold logit between two identical forwards; the neurons
     whose |logit_change| is above it; Spearman(attribution, −logit_change) over those; the overlap of the 25 largest |attribution| with
     the 25 largest |logit_change|; the environment. Returns the per-neuron lists whole. With `j` the job's deciding offset (the A18
-    child, review of 2026-11-09 C2) every instrument reads that row and the record carries the job's `rule`."""
+    child, review of 2026-11-09 C2) every instrument reads that row and the record carries the job's `rule`. `neurons` reads the first
+    that many neurons of the layer (the GPU smoke test); None reads all."""
     d = lib._deciding(item, j)
     if rule is not None:
         d = {**d, "deciding_rule": rule}
     effect = lib.attribution("F", item, layer, offset=j)["effect"]
+    effect = effect if neurons is None else effect[:neurons]
     m, n = lib.model("F"), effect.numel()
     x, mask, first = lib._decide(m, item, d["deciding_offset"])
     drops = [lib._ablated(m, d, x, mask, first, layer, torch.tensor([k])) for k in range(n)]
@@ -1171,7 +1178,7 @@ def a18_child(spec_path: str) -> None:
     lib.cfg["attribution_check_read"] = True
     dd = spec["deciding"]
     lib.given_s_wrong(spec["item"], dd["first_error"], dd["wrong_class"])       # the job's S read; this process never loads S (C2)
-    pathlib.Path(spec["out"]).write_text(json.dumps(a18_measure(spec["item"], spec["layer"], dd["offset"], dd["rule"])))
+    pathlib.Path(spec["out"]).write_text(json.dumps(a18_measure(spec["item"], spec["layer"], dd["offset"], dd["rule"], spec["neurons"])))
 
 
 def a18_in_child(job, item: dict, layer: int, ieee: bool, i: int) -> dict:
@@ -1180,7 +1187,7 @@ def a18_in_child(job, item: dict, layer: int, ieee: bool, i: int) -> dict:
     name = "ieee" if ieee else "default"
     spec, out = job.work / f"a18_{name}_{i}.json", job.work / f"a18_{name}_{i}.out.json"
     d, (fe, wrong) = lib._deciding(item), lib._s_wrong(item)
-    spec.write_text(json.dumps({"lib": str(job.work / "lib.json"), "item": item, "layer": layer, "out": str(out),
+    spec.write_text(json.dumps({"lib": str(job.work / "lib.json"), "item": item, "layer": layer, "out": str(out), "neurons": A18_NEURONS,
                                 "deciding": {"offset": d["deciding_offset"], "rule": d["deciding_rule"], "first_error": fe, "wrong_class": wrong}}))
     env = {k: v for k, v in os.environ.items() if k != "TRITON_F32_DEFAULT"}
     if ieee:
@@ -1327,7 +1334,9 @@ def no_row(prompt: list) -> tuple:
     return 0, 0
 
 
-def one_per_task(items: list, k: int = CHECK_ITEMS) -> list:
+def one_per_task(items: list, k: int | None = None) -> list:
+    """The first `k` items of each task (CHECK_ITEMS when None, read at the call)."""
+    k = CHECK_ITEMS if k is None else k
     by: dict = {}
     for x in items:
         by.setdefault(x["task"], []).append(x)
@@ -1663,8 +1672,8 @@ def opening_reads(job, pub: list) -> dict:
 
 def layer_line(job, layers: dict) -> dict:
     """Adoption A16 (Wang 2609.26147): Spearman across the body layers between ‖Δ‖/‖S‖ per layer (all of the layer's tensors) and the
-    layer map's single-layer G on `dev`."""
-    n = A.layer_count(job.shapes)
+    layer map's single-layer G on `dev`, over the layers the map read (all of them, but in the GPU smoke test)."""
+    n = layers.get("layers_read", A.layer_count(job.shapes))
     rel = []
     for i in range(n):
         names = [k for k in job.s if M.BODY_KEY.match(k) and int(M.BODY_KEY.match(k).group(1)) == i]

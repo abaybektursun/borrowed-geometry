@@ -427,6 +427,43 @@ def mount_after_stage_a(root: pathlib.Path, bank: pathlib.Path, board: pathlib.P
     check("the mount holds no item rows and no check rows", not list(mount.rglob("items_*")) and all(p.name == "tensors.parquet" for p in mount.rglob("*.parquet")))
 
 
+def gpu_smoke(root: pathlib.Path, bank: pathlib.Path, env: dict, twin: pathlib.Path) -> None:
+    """The GPU smoke test's runner on this fake core (SPEC §13.3): every test runs; the registered failing input, a planted failure of
+    `tool.save_patch`, is recorded with its traceback, the test behind it (`tool.load_patch`) reads "not run: prerequisite failed", and
+    the job exits 1. tiny() sets each size and restores it."""
+    GS = importlib.import_module("infra.aws_pg.jobs.bytegraft_gpu_smoke")
+    before = [getattr(mod, name) for mod, name, _, _ in GS.TINY]
+    with GS.tiny():
+        inside = [getattr(mod, name) for mod, name, _, _ in GS.TINY]
+    check("the GPU smoke test's tiny(): every size set inside, every value restored after", inside == [v for _, _, v, _ in GS.TINY]
+          and [getattr(mod, name) for mod, name, _, _ in GS.TINY] == before)
+    out, work = root / "smoke" / "out", root / "smoke" / "work"
+    args = ["--out", str(out), "--work", str(work), "--season", "1", "--bank", str(bank), "--core", CORE, "--device", "cpu", "--rungs", RUNGS, "--fit-json", FIT,
+            "--decode-procs", "2", "--state-dir", str(root / "smoke" / "state"), "--guards", "picks", "--twin", str(twin), "--dev-per-task", "4",
+            "--plant-failure", "tool.save_patch"]
+    (root / "smoke" / "state").mkdir(parents=True, exist_ok=True)
+    done = subprocess.run([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_gpu_smoke", *args], env=env, capture_output=True, text=True)
+    m = json.loads((out / "metrics.json").read_text())
+    tests = m["tests"]
+    failed = {n: t for n, t in tests.items() if t["status"] == "failed"}
+    not_run = {n: t for n, t in tests.items() if t["status"].startswith("not run")}
+    check("the GPU smoke test on the fake: the planted failure is the one failed test, with its traceback; the test behind it is not run; the job exits 1",
+          done.returncode == 1 and set(failed) == {"tool.save_patch"} and "planted failure of tool.save_patch" in failed["tool.save_patch"]["traceback"]
+          and set(not_run) == {"tool.load_patch"} and not_run["tool.load_patch"]["failed_prerequisites"] == ["tool.save_patch"]
+          and "BYTEGRAFT_GPU_SMOKE_FAILED" in done.stdout and m["status"] == "failed",
+          {"returncode": done.returncode, "failed": {n: t.get("error") for n, t in failed.items()}, "not_run": list(not_run), "stderr": done.stderr[-3000:]})
+    want = {"boot", "tool.rank_delta", "tool.fit", "tool.solve", "tool.prune", "tool.attribution_under_the_A18_flag", "tool.copy_effect", "tool.top_contexts",
+            "scorer.decode_tf", "scorer.token_decode_on_O", "readers.1_workers_against_the_job", "readers.3_workers_against_the_job", "stageA.deciding_row_check",
+            "stageA.ieee_diagnostic", "stageA.A18_attribution", "stageA.A2_copy_map", "stageA.neuron_map", "stageA.whole", "stageB.whole", "mount.build_mount",
+            "reader.R-A_inputs", "reader.R-B_inputs", "round2.one_cap"}
+    check("the GPU smoke test on the fake: every other test passed, each with its seconds and a summary, among them each stage's whole call, the mount, the reader's "
+          "inputs and round 2", want <= set(tests) and all(t["status"] == "passed" and "seconds" in t and t["summary"] for n, t in tests.items()
+                                                        if n not in ("tool.save_patch", "tool.load_patch")) and len(tests) >= 90,
+          {"tests": len(tests), "missing": sorted(want - set(tests))})
+    check("the GPU smoke test wrote its command first and its table of tiny sizes", json.loads((out / "args.json").read_text())["args"]["plant_failure"] == "tool.save_patch"
+          and {t["name"] for t in m["tiny"]} == {name for _, name, _, _ in GS.TINY})
+
+
 def no_item_printed(text: str, bank: pathlib.Path, name: str) -> None:
     """No `check` or held-out word or sentence in what a job prints."""
     words = sorted({x["word_or_sentence"] for p in sorted((bank / "scorer").glob("check_r*.jsonl")) for x in I.load_set(p)})
@@ -2087,6 +2124,7 @@ def main():
         return
     shapes = job.shapes
     board = round1(root, bank, env, shapes, twin)
+    gpu_smoke(root, bank, env, twin)
     extended_stage(root, bank, env, twin)
     board = round2(root, bank, board, env, shapes)
     runs = continuations(root, bank, board, env, shapes)

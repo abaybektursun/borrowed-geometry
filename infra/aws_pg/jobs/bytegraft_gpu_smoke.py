@@ -1,0 +1,619 @@
+"""BYTEGRAFT GPU smoke test (SPEC §13.3, the sample check every round runs first): every helper of the editor's library, every scorer,
+and every read of round 1's stage A, stage B and round 2, once, at tiny size, on the real core, so that a first contact with the GPU
+shows many faults in one launch, not one fault per launch.
+
+    BG_LOG=<log> bash studies/bytegraft/scripts/launch_gpu_smoke.sh <attempt> <item-set folder>
+
+It is a test runner. Each call is one named test. When a test raises, the runner writes its full traceback, its seconds and its
+inputs into out/metrics.json, marks every test that needs it "not run: prerequisite failed", and goes on; the job exits 1 when any
+test failed. This is the one place in the study where a broad `except Exception` is right: it records and reports every traceback, and
+the job still fails. No number it writes is a result. The round jobs it calls write their own results table under out/job/board/.
+
+Sizes. The item-set folder is cut before the job boots: `dev` and each `check` file to whole units (words and sentences, each with all
+its tasks, so the paired bootstrap keeps every task; `by_units`), TINY_SETS items per task of the other sets (the published items are
+look2's own, the first of each task in look2's draw), the first TINY_DOCS rows of D_c and D_o, and two documents per retained task for
+the guards.
+Sizes that are module constants are set by `tiny()` from TINY and restored after it; the others go through the functions' own
+parameters, named in each test's inputs. Where a stage cannot be called piecewise without a rewrite, it is called whole after its
+pieces, which takes their saved reads and does not read them again: `stage_a` (the record, the S50 read, the swap map, LESSONS.md)
+and `stage_b` (F′, pre-registration 2, stage_b.json). Stage B reads the smoke's one patch size: stage_a.json's `stage_b_rungs` is set
+to it in the smoke's own results table, recorded in that test's inputs.
+
+Fail loud everywhere else: the item-set cut, the job's boot and the final status raise as any job does.
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import copy
+import json
+import pathlib
+import shutil
+import sys
+import time
+import traceback
+
+import numpy as np
+import torch
+
+from infra.aws_pg.jobs import bytegraft_bank as J
+from infra.aws_pg.jobs import bytegraft_look2 as LOOK2
+from infra.aws_pg.jobs import bytegraft_round1 as R1
+from infra.aws_pg.jobs import bytegraft_round2 as R2
+from infra.pg import bytegraft_arms as A
+from infra.pg import bytegraft_board as W
+from infra.pg import bytegraft_fit as B
+from infra.pg import bytegraft_fold as O
+from infra.pg import bytegraft_items as I
+from infra.pg import bytegraft_lib as lib
+from infra.pg import bytegraft_models as M
+from infra.pg import bytegraft_neuronmap as NM
+from infra.pg import bytegraft_reader as RD
+from infra.pg import bytegraft_routes as R
+from infra.pg import bytegraft_score as Z
+
+# The sizes `tiny()` sets, each restored after: (module, name, tiny value, what it sizes).
+TINY = (
+    (R1, "COPY_SET", 4, "the copy-effect set: 4 dev items F gets right and S wrong (A2, A18)"),
+    (R1, "CANDIDATES", 3, "A2's candidates: 3 by ||Δ(n)|| and 3 by the second list, 6 in all"),
+    (R1, "A18_ITEMS", 1, "A18 reads one item, then the same item under ieee"),
+    (R1, "A18_NEURONS", 64, "A18 ablates the first 64 neurons of the last layer (8,192 on the real model)"),
+    (R1, "FIT_NEURONS", 8, "A4 fits 8 neurons' multipliers"),
+    (R1, "DIRECTION_DOCS", 40, "A5's mean direction over 40 D_o documents"),
+    (R1, "KEYSTONE_TOP", 20, "A13's neurons per family prompt before the intersection"),
+    (R1, "D_O_DOCS", 4, "A13's loss on 4 D_o documents"),
+    (R1, "SCALAR_ITEMS", 12, "scalar's dev items"),
+    (R1, "KL_ROWS", 8, "kl_line's D_o rows"),
+    (R1, "CHECK_ITEMS", 1, "A3's check: 1 item per task"),
+    (R1, "DIAGNOSTIC_PER_TASK", 2, "the ieee diagnostic and O10's F checks: 2 items per task"),
+    (R1, "LAYER_MAP_LAYERS", 2, "the layer map: single layers 0 and 1 and the last 1 and 2, four states (A16 needs two layers)"),
+    (R1, "NEURON_MAP_TOP", 1, "the neuron map's chosen neurons by copy effect"),
+    (R1, "NEURON_MAP_DOCS", 50, "the neuron map's documents per set (D_c, D_o)"),
+    (NM, "TOP_DELTA", 2, "the neuron map's comparison by ||Δ(n)||"),
+    (NM, "TOP_CONTRAST", 1, "the neuron map's comparison by task contrast"),
+    (NM, "UNIFORM", 1, "the neuron map's uniform comparison: about 4 neurons in all"),
+    (LOOK2, "PER_TASK", 2, "the published items stage A reads: 2 per task, look2's own"),
+    (O, "PUBLISHED_PER_TASK", 2, "OLMES `fold` on published CUTE: the first 2 documents of each task"),
+    (A, "SELECTORS", ("svd", "grad"), "the Keep curve's and stage B's selectors: two"),
+    (A, "SCALAR_TOP", 1, "scalar: one entry of each tensor"),
+    (A, "SCALAR_DOSES", (1.0,), "scalar: one dose per sign, so 2 candidates"),
+    (A, "ALPHAS", (0.0, 0.5, 1.0), "the α lines: two points read (α = 0 is S by hash)"),
+    (A, "ARMS", ("none", "masked_ce", "masked_kl", "masked_kl_anchor"), "round 2's arms: the four its reads compare"),
+    (B, "LR_GRID", (1e-5,), "round 2's learning-rate grid: one rate"),
+)
+TINY_SETS = {"dev": 2, "published": 2, "probe": 2}   # items per task (probe: A2's contrast needs 2 ordinary passages); every other set 1
+TINY_DOCS = 64                            # rows of D_c and of D_o
+TINY_GUARD_DOCS = 2                       # documents per retained task in guards.json's round list
+SET_FILES_PER_TASK = ("dev.jsonl", "probe.jsonl", "guard_proxy.jsonl", "published.jsonl")
+SCORER_PER_TASK = ("rand_round.jsonl", "execute_round.jsonl", "lambada_round.jsonl")
+READER_COUNT = 16                         # items of the Readers comparison (stage A review U3)
+
+
+@contextlib.contextmanager
+def tiny():
+    """Sets every size of TINY and restores the values it found, also when a test raises inside."""
+    held = [(mod, name, getattr(mod, name)) for mod, name, _, _ in TINY]
+    for mod, name, value, _ in TINY:
+        setattr(mod, name, value)
+    try:
+        yield
+    finally:
+        for mod, name, value in held:
+            setattr(mod, name, value)
+
+
+def short(value, width: int = 300) -> str:
+    """One line on what a test returned."""
+    if isinstance(value, dict):
+        parts = []
+        for k, v in list(value.items())[:12]:
+            parts.append(f"{k}={v!r}"[:60] if isinstance(v, (int, float, str, bool, type(None))) else f"{k}=<{type(v).__name__}>")
+        text = "{" + ", ".join(parts) + (", ..." if len(value) > 12 else "") + "}"
+    elif isinstance(value, (list, tuple)):
+        text = f"{type(value).__name__} of {len(value)}" + (f", first {short(value[0], 120)}" if value else "")
+    elif torch.is_tensor(value):
+        text = f"tensor {tuple(value.shape)} {value.dtype} on {value.device}"
+    else:
+        text = repr(value)
+    return text[:width]
+
+
+class Runner:
+    """Named tests, each recorded in out/metrics.json as it ends."""
+
+    def __init__(self, out: pathlib.Path, plant: str | None, args: dict):
+        self.out, self.plant, self.args, self.t0 = out, plant, args, time.time()
+        self.tests: dict = {}
+        self.status = "running"
+
+    def test(self, name: str, fn, needs=(), inputs=None):
+        assert name not in self.tests, f"two tests named {name}"
+        unknown = [n for n in needs if n not in self.tests]
+        assert not unknown, f"{name} needs tests that were never registered: {unknown}"
+        failed = [n for n in needs if self.tests[n]["status"] != "passed"]
+        if failed:
+            self.tests[name] = {"status": "not run: prerequisite failed", "needs": list(needs), "failed_prerequisites": failed, "inputs": inputs}
+            self.save()
+            print(f"[smoke] not run  {name} (needs {failed})", flush=True)
+            return None
+        t0 = time.time()
+        try:
+            if name == self.plant:
+                raise RuntimeError(f"planted failure of {name} (--plant-failure, the dry run's registered failing input)")
+            value = fn()
+        except Exception as e:      # the one broad except of the study: recorded with its traceback, and the job exits 1 (docstring)
+            self.tests[name] = {"status": "failed", "seconds": round(time.time() - t0, 2), "needs": list(needs), "inputs": inputs,
+                                "error": f"{type(e).__name__}: {e}"[:2000], "traceback": traceback.format_exc()}
+            self.save()
+            print(f"[smoke] FAILED   {name}: {type(e).__name__}: {str(e)[:300]}", flush=True)
+            return None
+        self.tests[name] = {"status": "passed", "seconds": round(time.time() - t0, 2), "needs": list(needs), "inputs": inputs, "summary": short(value)}
+        self.save()
+        print(f"[smoke] passed   {name} ({self.tests[name]['seconds']} s): {self.tests[name]['summary'][:160]}", flush=True)
+        return value
+
+    def counts(self) -> dict:
+        out = {"passed": 0, "failed": 0, "not run: prerequisite failed": 0}
+        for t in self.tests.values():
+            out[t["status"]] += 1
+        return out
+
+    def save(self) -> None:
+        body = {"job": "gpu_smoke", "status": self.status, "elapsed_s": round(time.time() - self.t0, 1), "counts": self.counts(),
+                "failed": [n for n, t in self.tests.items() if t["status"] == "failed"], "tests": self.tests, "args": self.args,
+                "tiny": [{"module": mod.__name__, "name": name, "value": value, "sizes": why} for mod, name, value, why in TINY],
+                "tiny_sets": {"per_task": TINY_SETS, "other_sets_per_task": 1, "d_c_d_o_rows": TINY_DOCS, "guard_docs_per_task": TINY_GUARD_DOCS}}
+        tmp = self.out / "metrics.tmp"
+        tmp.write_text(json.dumps(body, indent=1, default=str))
+        tmp.replace(self.out / "metrics.json")
+
+
+# ------------------------------------------------------------------------------------------------ the tiny item-set folder
+def pull(a, full: pathlib.Path) -> None:
+    """The whole item-set folder into `full`: from S3 with the files a round job pulls and every check file, or a local copy."""
+    if a.bank_s3:
+        prefix = a.bank_s3.rstrip("/") + "/"
+        J.s3("sync", prefix, str(full), "--exclude", "*", *[x for f in J.SET_FILES.values() for x in ("--include", f)],
+             "--include", "manifest.json", "--include", "published.jsonl", "--include", "scorer/*")
+    else:
+        shutil.copytree(a.bank, full)
+
+
+def per_task(rows: list, k: int) -> list:
+    """The first `k` items of each task, in file order. A Yes/No task keeps at least two, its first Yes and its first No, since its score
+    (adjusted, §10) needs both."""
+    out, by = [], {}
+    for x in rows:
+        by.setdefault(x["task"], []).append(x)
+    for task, xs in by.items():
+        if task in Z.YES_NO:
+            firsts = list({x["gold"]: x for x in reversed(xs)}.values())[::-1]
+            xs = firsts + [x for x in xs if x not in firsts]
+            out += xs[:max(k, 2)]
+        else:
+            out += xs[:k]
+    order = {x["id"]: i for i, x in enumerate(rows)}
+    return sorted(out, key=lambda x: order[x["id"]])
+
+
+def by_units(rows: list, k: int) -> list:
+    """Every item of the first units (a unit is a word, which holds one item of each character task, or a sentence, which holds one of
+    each word task): at least `k` words and `k` sentences, and more until each Yes/No task holds a Yes and a No (where the file holds
+    both). The paired bootstrap
+    resamples units with all their tasks, so a cut by task would lose tasks in its draws; adjusted (§10) needs both answers."""
+    units: dict = {}
+    for x in rows:
+        units.setdefault(x["word_or_sentence"], []).append(x)
+    yes_no = sorted({x["task"] for x in rows if x["task"] in Z.YES_NO})
+    kept, counts, golds = [], {False: 0, True: 0}, {t: set() for t in yes_no}
+    need = {t: min(2, len({x["gold"] for x in rows if x["task"] == t})) for t in yes_no}     # both answers, where the file holds both
+
+    def done() -> bool:
+        return counts[False] >= k and counts[True] >= k and all(len(golds[t]) >= need[t] for t in yes_no)
+    for unit, xs in units.items():
+        if done():
+            break
+        is_sentence = " " in str(unit)
+        adds = any(x["task"] in golds and x["gold"] not in golds[x["task"]] for x in xs)
+        if counts[is_sentence] < k or adds:
+            kept.append(unit)
+            counts[is_sentence] += 1
+            for x in xs:
+                if x["task"] in golds:
+                    golds[x["task"]].add(x["gold"])
+    assert done(), f"the item file holds too few units for {k} words, {k} sentences and both answers of each Yes/No task"
+    chosen = set(kept)
+    return [x for x in rows if x["word_or_sentence"] in chosen]
+
+
+def cut(full: pathlib.Path, small: pathlib.Path, dev_per_task: int) -> dict:
+    """`small`: the folder the job reads, cut from `full` by TINY_SETS (with `dev_per_task` for `dev`), TINY_DOCS and TINY_GUARD_DOCS.
+    Returns the counts."""
+    (small / "scorer").mkdir(parents=True)
+    counts = {}
+    for name in SET_FILES_PER_TASK:
+        rows = I.load_set(full / name)
+        if name == "published.jsonl":
+            rows = LOOK2.select_published(rows, 100)      # look2's 1,200 by look2's seed, then the first of each task in that draw
+        kept = by_units(rows, dev_per_task) if name == "dev.jsonl" else per_task(rows, TINY_SETS.get(name.split(".")[0], 1))
+        I.write_set(small / name, kept)
+        counts[name] = len(kept)
+    for name in ("d_c.jsonl", "d_o.jsonl"):
+        rows = I.read_jsonl(full / name)[:TINY_DOCS]
+        (small / name).write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+        counts[name] = len(rows)
+    for name in ("train_words.txt", "train_rand_words.txt", "vocab.txt", "manifest.json"):
+        if (full / name).exists():
+            shutil.copyfile(full / name, small / name)
+    for path in sorted((full / "scorer").glob("check_r*.jsonl")):
+        kept = by_units(I.load_set(path), 1)
+        I.write_set(small / "scorer" / path.name, kept)
+        counts[f"scorer/{path.name}"] = len(kept)
+    for name in SCORER_PER_TASK:
+        kept = per_task(I.load_set(full / "scorer" / name), 2)
+        I.write_set(small / "scorer" / name, kept)
+        counts[f"scorer/{name}"] = len(kept)
+    guards = json.loads((full / "scorer" / "guards.json").read_text())
+    (small / "scorer" / "guards.json").write_text(json.dumps({k: {**v, "round": v["round"][:TINY_GUARD_DOCS]} for k, v in guards.items()}))
+    if (full / "scorer" / "revisions.json").exists():
+        shutil.copyfile(full / "scorer" / "revisions.json", small / "scorer" / "revisions.json")
+    return counts
+
+
+# ------------------------------------------------------------------------------------------------ comparisons the tests make
+def compare_rows(mine: list, theirs: list) -> dict:
+    """Every field of two lists of `decode` rows: per field the items that differ and, for float lists, the largest difference. Raises
+    when a field other than a float list differs, or a float differs by more than SPEC C53's 1e-4 in probability."""
+    assert [r["id"] for r in mine] == [r["id"] for r in theirs], "the rows are not the same items in the same order"
+    fields, bad = {}, []
+    for key in sorted(set(mine[0]) | set(theirs[0])):
+        differ, largest = 0, 0.0
+        for a, b in zip(mine, theirs):
+            u, v = a.get(key), b.get(key)
+            if isinstance(u, (list, tuple, np.ndarray)) and len(u) and isinstance(u[0], (float, np.floating)):
+                if len(u) != len(v):
+                    differ += 1
+                    bad.append(key)
+                    continue
+                gap = float(np.max(np.abs(np.asarray(u, dtype=np.float64) - np.asarray(v, dtype=np.float64))))
+                largest = max(largest, gap)
+                differ += gap > 0
+                if gap > R1.DECIDE_TOL:
+                    bad.append(key)
+            elif isinstance(u, float) and isinstance(v, float):
+                largest = max(largest, abs(u - v))
+                differ += u != v
+                if abs(u - v) > R1.DECIDE_TOL:
+                    bad.append(key)
+            else:
+                same = np.array_equal(u, v) if isinstance(u, np.ndarray) or isinstance(v, np.ndarray) else u == v
+                differ += not same
+                if not same:
+                    bad.append(key)
+        fields[key] = {"differ": differ, "largest": largest}
+    if bad:
+        raise AssertionError(f"fields that differ between the job's decode and the workers': {sorted(set(bad))}; {fields}")
+    return {"items": len(mine), "fields": fields}
+
+
+def reader_inputs(mount: pathlib.Path, job_out: pathlib.Path, board: pathlib.Path, reading: str, check_files: list) -> dict:
+    """The reader's input assembly for one reading, through its own functions, with no API call: the brief's inputs, η, the job-line
+    requests and the diagnosis request, scanned for drawn `check` words. Returns the sizes in characters."""
+    pattern, record = RD.check_pattern(check_files)
+    roots = {RD.FOLDER: mount, RD.JOB: job_out}
+    found = RD.inputs(roots, reading)
+    eta = RD.eta_of(board, reading, [rel for _, (source, paths) in found.items() if source == RD.JOB for rel in paths
+                                     if pathlib.Path(rel).name in W.CHECK_FIELDS])
+    rows = RD.neurons(mount)
+    tables = {m: json.loads((mount / "neurons_topk" / f"{m}.json").read_text()) for m in RD.MODELS}
+    given, _ = RD.assign(rows, tables, "reader", 20261108)
+    model = RD.spec_model()
+    bodies = RD.phase1_bodies(model, rows, given)
+    files, dropped, samples, shown = RD.phase2_files(roots, found, False, reading, eta)
+    pre = RD.phase2_body(model, RD.BRIEF.read_text(), RD.MISSION.read_text(), files, rows, None)
+    RD.scan(pattern, {**{f"the job-line request of {k}": RD.text_of(b) for k, b in bodies.items()}, "the diagnosis request": RD.text_of(pre)})
+    return {"reading": reading, "inputs": {row: len(paths) for row, (_, paths) in found.items()}, "eta": eta, "job_line_requests": len(bodies),
+            "job_line_chars": sum(len(RD.text_of(b)) for b in bodies.values()), "diagnosis_chars": len(RD.text_of(pre)), "files": len(files),
+            "check_words": record["words"], "first_errors_sent": None if shown["first_errors"] is None else len(shown["first_errors"]["rows_sent"])}
+
+
+# ------------------------------------------------------------------------------------------------ the tests
+def library_tests(run: Runner, job, got: dict) -> None:
+    """Each helper the editor's TOOLS text offers, on one or two real items."""
+    gen = [x for x in job.dev if x["task"] not in Z.YES_NO]
+    tasks = sorted({x["task"] for x in gen})
+    x1 = next(x for x in gen if x["task"] == tasks[0])
+    x2 = next(x for x in gen if x["task"] == tasks[1])
+    two_a = [x for x in gen if x["task"] == tasks[0]][:2]
+    two_b = [x for x in gen if x["task"] == tasks[1]][:2]
+    layer = A.layer_count(job.shapes) - 1
+    module = lib._layers()[0]
+    one, pair = {"item": x1["id"]}, {"items": [x1["id"], x2["id"]]}
+    nl = {"item": x1["id"], "layer": layer, "neurons": [0, 1]}
+    got["items"] = (x1, x2)
+    t = run.test
+    t("tool.rank_delta", lambda: got.setdefault("rank_rows", lib.rank_delta("norm", 8)), needs=("boot",), inputs={"selector": "norm", "k": 8})
+    t("tool.rank_delta_grad", lambda: lib.rank_delta("grad", 4, items=[x1, x2]), needs=("boot",), inputs={"selector": "grad", "k": 4, **pair})
+    t("tool.fit", lambda: got.setdefault("fit", lib.fit(A.neuron_support(got["rank_rows"][:1], job.shapes), job.fit_cfg())),
+      needs=("tool.rank_delta",), inputs={"support": "the top neuron by ||Δ(n)||", "fit_cfg": "the job's, --fit-steps and --fit-tokens"})
+    patch = lambda: got["fit"]["patch"]     # noqa: E731
+    t("tool.reset_after_fit", lib.reset, needs=("tool.fit",))
+    t("tool.gains_repair", lambda: lib.gains(layers=[0], method="repair"), needs=("boot",), inputs={"layers": [0], "method": "repair"})
+
+    def solve():
+        name = A.BODY_NEURON.format(layer, "down_proj")
+        w = lib.state("S")[name].float()
+        keys = torch.randn(4, w.shape[1], generator=torch.Generator().manual_seed(0))
+        return lib.solve(name, [0, 1], keys, keys @ w.T + 0.01)
+    t("tool.solve", solve, needs=("boot",), inputs={"tensor": f"layer {layer} down_proj", "columns": [0, 1], "keys": "4 drawn by seed 0, targets W k + 0.01"})
+    t("tool.contrast", lambda: lib.contrast(two_a, two_b, module, k=4), needs=("boot",), inputs={"layer": module, "a": [x["id"] for x in two_a], "b": [x["id"] for x in two_b]})
+    t("tool.disagree", lambda: lib.disagree([x1, x2]), needs=("boot",), inputs=pair)
+    t("tool.prune", lambda: lib.prune(patch(), "ddmin", items=[x1, x2], max_tests=2), needs=("tool.fit",), inputs={"method": "ddmin", "max_tests": 2, **pair})
+    t("tool.meters", lambda: lib.meters(patch()), needs=("tool.fit",))
+    t("tool.size", lambda: lib.size(patch()), needs=("tool.fit",))
+    t("tool.score_dev", lambda: lib.score_dev(patch(), [x1, x2])["totals"], needs=("tool.fit",), inputs=pair)
+    t("tool.capture", lambda: lib.capture([x1], [module]), needs=("boot",), inputs={**one, "layers": [module]})
+    t("tool.trace", lambda: lib.trace(x1, patch()), needs=("tool.fit",), inputs=one)
+    t("tool.score_many", lambda: lib.score_many({"fit": patch()}, [x1, x2]), needs=("tool.fit",), inputs=pair)
+    t("tool.ablate", lambda: lib.ablate(patch(), items=[x1, x2]), needs=("tool.fit",), inputs=pair)
+    words = (job.bank_dir / "train_words.txt").read_text().split()[:2]
+    t("tool.gen_items", lambda: lib.gen_items("spell", words), needs=("boot",), inputs={"task": "spell", "words": words})
+    t("tool.guard_proxy", lambda: lib.guard_proxy(patch())["totals"], needs=("tool.fit",))
+    t("tool.acts", lambda: lib.acts("S", x1, layer), needs=("boot",), inputs={**one, "layer": layer})
+    t("tool.patch", lambda: lib.patch(x1, layer, [0, 1]), needs=("boot",), inputs=nl)
+    t("tool.ablate_effect", lambda: lib.ablate_effect(x1, layer, [0, 1]), needs=("boot",), inputs=nl)
+
+    def attribution():
+        lib.cfg["attribution_check_read"] = True          # the A18 child's flag (round 1 stage A); no editor config holds it
+        try:
+            return lib.attribution("F", x1, layer)
+        finally:
+            del lib.cfg["attribution_check_read"]        # the later reads of this process run without it, as the job's do
+    t("tool.attribution_under_the_A18_flag", attribution, needs=("boot",), inputs={**one, "layer": layer, "model": "F"})
+    t("tool.step", lambda: lib.step(x1), needs=("boot",), inputs=one)
+    t("tool.copy_effect", lambda: lib.copy_effect(layer, [0], [x1, x2]), needs=("boot",), inputs={"layer": layer, "neurons": [0], **pair})
+    t("tool.write_neuron", lambda: lib.write_neuron(layer, 0, gate_row="F", reason="GPU smoke test"), needs=("boot",), inputs={"layer": layer, "neuron": 0, "gate_row": "F"})
+    t("tool.work_patch", lambda: got.setdefault("work_patch", lib.work_patch()), needs=("tool.write_neuron",))
+    t("tool.realized_change", lambda: lib.realized_change(lib.state("F"), [x1, x2]), needs=("boot",), inputs={"theta": "F", **pair})
+    t("tool.sparse_sample", lambda: M.state_root(lib.sparse_sample(0.001, 0)), needs=("boot",), inputs={"fraction": 0.001, "seed": 0})
+    t("tool.save_patch", lambda: got.setdefault("saved", lib.save_patch(got["work_patch"], "smoke_work_patch")), needs=("tool.work_patch",))
+    t("tool.load_patch", lambda: lib.load_patch(got["work_patch"]), needs=("tool.save_patch",))
+    t("tool.reset", lib.reset, needs=("boot",))
+
+
+def scorer_tests(run: Runner, job, got: dict) -> None:
+    x1, _ = got["items"]
+    s = lambda: lib.model("S")      # noqa: E731
+    t = run.test
+    t("scorer.decode", lambda: Z.decode(s(), job.tok, x1), needs=("boot",), inputs={"item": x1["id"]})
+    t("scorer.decode_both", lambda: Z.decode_both(s(), job.tok, x1), needs=("boot",), inputs={"item": x1["id"]})
+    t("scorer.decode_forced", lambda: Z.decode_forced(s(), job.tok, x1, 0), needs=("boot",), inputs={"item": x1["id"], "through": 0})
+    t("scorer.decode_tf", lambda: Z.decode_tf(s(), job.tok, x1), needs=("boot",), inputs={"item": x1["id"]})
+    for name in O.RETAINED:
+        t(f"scorer.fold.{name}", lambda name=name: job.reader().read(name, [0, 1]), needs=("boot",), inputs={"task": name, "documents": [0, 1]})
+    first = I.read_jsonl(job.bank_dir / "d_o.jsonl")[0]
+    t("scorer.joint", lambda: Z.joint(s(), job.tok, first["text"][:256]), needs=("boot",), inputs={"d_o row": first["id"], "bytes": 256})
+
+    def o_read():
+        o = lib.model("O")
+        if job.a.core == "real":
+            return Z.token_decode(o, lib.core.models.tokenizer_for("token_1b", o), x1)
+        return Z.decode(o, job.tok, x1)          # the fake's O is Bolmo-shaped, as `o_reads` reads it
+    t("scorer.token_decode_on_O", o_read, needs=("boot",), inputs={"item": x1["id"], "note": "token_decode on the real core, decode on a fake"})
+
+
+def reader_process_tests(run: Runner, job) -> None:
+    items = (job.dev + job.check)[:READER_COUNT]
+    folder = job.work / "smoke_readers"
+    folder.mkdir(parents=True, exist_ok=True)
+
+    def against(n: int):
+        model = lib._use(job.s)
+        mine = [Z.decode(model, job.tok, x) for x in items]
+        readers = J.Readers(job, n)
+        theirs = readers.read(model, job.tok, job.s, items, "decode", folder, f"readers_{n}")
+        readers.close()
+        return {"workers": n - 1, **compare_rows(mine, theirs)}
+    for n in (2, 4):
+        run.test(f"readers.{n - 1}_workers_against_the_job", lambda n=n: against(n), needs=("boot",), inputs={"items": len(items), "processes": n})
+
+
+def stage_a_tests(run: Runner, job, got: dict) -> None:
+    """Stage A's reads in the job's order, through their own functions, then `stage_a` whole for the record."""
+    t = run.test
+    t("stageA.choose_readers", lambda: R1.choose_readers(job), needs=("boot",))
+    t("stageA.refs", lambda: got.setdefault("refs", R1.refs(job)), needs=("stageA.choose_readers",), inputs="R1.S, R1.empty, R1.F, R1.F2 with --guards picks")
+    t("stageA.published_1200", lambda: got.setdefault("pub", R1.published_1200(job)), needs=("boot",))
+    pub = lambda: got["pub"]         # noqa: E731
+
+    def bases():
+        lib.known_s_rows(job.base_rows["dev"])
+        out = R1.published_bases(job, pub())
+        lib.known_s_rows(R1.rows_at(job, "bases", "S"))
+        return out
+    t("stageA.bases", bases, needs=("stageA.refs", "stageA.published_1200"))
+    t("stageA.deciding_row_check", lambda: R1.deciding_row_check(job, pub()), needs=("stageA.bases",))
+    t("stageA.keystones", lambda: got.setdefault("keys", R1.keystones(job)), needs=("stageA.bases",))
+    t("stageA.A1_ulp", lambda: R1.ulp_read(job, {"published": (pub(), R1.rows_at(job, "bases", "S"), False), "dev": (job.dev, job.base_rows["dev"], False),
+                                                "check": (job.check, job.rows_check["R1.S"], True)}), needs=("stageA.bases",))
+    t("stageA.look2_comparison", lambda: R1.look2_comparison(job, pub()), needs=("stageA.bases",), inputs={"twin": job.a.twin})
+    t("stageA.ieee_diagnostic", lambda: R1.rounding_diagnostic(job, pub()), needs=("stageA.bases",), inputs="2 items per task, the child under TRITON_F32_DEFAULT=ieee")
+    t("stageA.O10_forced_first_divergence", lambda: R1.forced_first_divergence(job, pub()), needs=("stageA.bases",))
+    t("stageA.first_error_table", lambda: R1.first_error_table(job, pub()), needs=("stageA.O10_forced_first_divergence",))
+    t("stageA.delta_unchanged", lambda: R1.delta_unchanged(job.s, job.f), needs=("boot",))
+    keys = lambda: got["keys"]       # noqa: E731
+    t("stageA.A17_dare", lambda: got.setdefault("dare", R1.dare_read(job, pub(), keys())), needs=("stageA.keystones",))
+    t("stageA.copy_set", lambda: got.setdefault("copy_set", R1.copy_set(job)), needs=("stageA.refs",))
+    t("stageA.A18_attribution", lambda: got.setdefault("a18", R1.attribution_read(job, got["copy_set"])), needs=("stageA.copy_set",),
+      inputs="one item, 64 neurons, in its default and ieee children")
+    t("stageA.A2_copy_map", lambda: R1.copy_map(job, got["copy_set"], got["a18"]["check"]["attribution_offered"]), needs=("stageA.A18_attribution",),
+      inputs="6 candidates on 4 items")
+    t("stageA.A3_position_graft", lambda: R1.graft_read(job, pub()), needs=("stageA.bases",), inputs="with its check, 1 item per task")
+    t("stageA.A4_scaling_fit", lambda: got.setdefault("scale", R1.scaling_read(job, keys())), needs=("stageA.keystones",), inputs="8 neurons, the job's fit steps")
+    t("stageA.A5_direction", lambda: R1.direction_read(job), needs=("stageA.refs",), inputs="40 D_o documents")
+    t("stageA.A6_gate_rows", lambda: got.setdefault("gate", R1.gate_read(job, pub(), keys())), needs=("stageA.keystones",), inputs={"planted": job.a.planted})
+    t("stageA.A13_keystone", lambda: got.setdefault("keystone", R1.keystone_read(job)), needs=("stageA.keystones",))
+    t("stageA.O1_O2", lambda: R1.opening_reads(job, pub()), needs=("stageA.bases",))
+    t("stageA.published_reads", lambda: job.once("published_reads", lambda: R1.published_reads(job)), needs=("stageA.refs",),
+      inputs="fold on the first 2 published documents of each task against look2's 2 items: fold_agree compares different items here, its value is not read")
+    t("stageA.swaps", lambda: got.setdefault("swaps", R1.swaps(job)), needs=("stageA.refs",))
+    t("stageA.alpha_all", lambda: R1.alpha_line(job, "all", M.PARTS), needs=("stageA.refs",), inputs="α 0.5 and 1.0")
+    t("stageA.alpha_body", lambda: R1.alpha_line(job, "body", ["body"]), needs=("stageA.refs",), inputs="α 0.5 and 1.0")
+    t("stageA.scalar", lambda: R1.scalar(job), needs=("stageA.refs",), inputs="2 candidates on 12 dev items")
+    t("stageA.row", lambda: R1.row_reference(job), needs=("stageA.refs",))
+    t("stageA.gains", lambda: R1.gains_reference(job, 10 ** 12, "all", job.fit_cfg()), needs=("stageA.refs",))
+    t("stageA.forced_read", lambda: job.once("forced_reads", lambda: R1.forced_read(job, I.load_set(job.bank_dir / "published.jsonl"))),
+      needs=("stageA.refs",), inputs="the 24 published items of the cut folder")
+    t("stageA.rankings", lambda: got.setdefault("rank", A.Rankings(job.s, job.f, job.rungs[-1], job.a.device, seed=job.a.seed, items=None)), needs=("boot",))
+    t("stageA.keep_curve", lambda: R1.keep_curve(job, got["rank"], job.rungs), needs=("stageA.rankings", "stageA.refs"), inputs={"rungs": job.rungs, "selectors": "svd, grad"})
+    t("stageA.save_svd", lambda: R1.save_svd(job, got["rank"]), needs=("stageA.rankings",))
+    t("stageA.layer_map", lambda: got.setdefault("layers", job.once("layer_map", lambda: R1.layer_map(job))), needs=("stageA.refs",), inputs="single 0, 1 and last 1, 2")
+    t("stageA.A16_layer_line", lambda: R1.layer_line(job, got["layers"]), needs=("stageA.layer_map",))
+
+    def slices():
+        smallest = min(r for r in job.ladder if got["rank"].neurons("norm", r) is not None)
+        return job.once("slice_keep", lambda: R1.slice_keep(job, got["rank"], smallest))
+    t("stageA.slice_keep", slices, needs=("stageA.rankings", "stageA.refs"), inputs="one patch size, the smallest that holds a neuron")
+    t("stageA.o_reads", lambda: job.once("o_reads", lambda: R1.o_reads(job)), needs=("stageA.refs",))
+    t("stageA.neuron_map", lambda: job.once("neuron_map", lambda: R1.neuron_map(job)), needs=("stageA.A2_copy_map",), inputs="about 4 neurons, 50 documents per set")
+    t("stageA.disagreement", lambda: R1.disagreement(job), needs=("boot",))
+    t("stageA.rates", lambda: R1.rates(job), needs=("boot",))
+    t("stageA.kl_line", lambda: R1.kl_line(job), needs=("boot",), inputs="8 D_o rows")
+    t("stageA.A13_keystone_counts", lambda: R1.keystone_counts(job, got["keystone"]["keystones"], {"A17_dare": got["dare"], "A6_gate_rows": got["gate"],
+                                                                                                    "A13_keystone": got["keystone"], "A4_scaling_fit": got["scale"]}),
+      needs=("stageA.A17_dare", "stageA.A6_gate_rows", "stageA.A13_keystone", "stageA.A4_scaling_fit"))
+    t("tool.top_contexts", lambda: lib.top_contexts(*next((r["layer"], r["neuron"]) for r in json.loads((job.root / "neurons_topk" / "neurons.json").read_text())["chosen"]),
+                                                    model="S", k=3, root=str(job.root / "neurons_topk")), needs=("stageA.neuron_map",))
+    pieces = [n for n in run.tests if n.startswith("stageA.")]
+    t("stageA.whole", lambda: R1.stage_a(job), needs=tuple(pieces), inputs="stage_a: the record, the S50 read, the swap map and LESSONS.md, taking the saved reads")
+
+
+def stage_b_tests(run: Runner, job) -> None:
+    def rung_override():
+        path = job.round_file("stage_a.json")
+        a = json.loads(path.read_text())
+        a["stage_b_rungs"] = [job.rungs[0]]
+        path.write_text(json.dumps(a, indent=1, sort_keys=True, default=str))
+        return a["stage_b_rungs"]
+    t = run.test
+    t("stageB.read_the_smoke_rung", rung_override, needs=("stageA.whole",), inputs="stage_a.json's stage_b_rungs set to the smoke's one patch size, in the smoke's own table")
+
+    def setup():
+        a = json.loads(job.round_file("stage_a.json").read_text())
+        job.base = J.base_of(job.board_rows()["R1.S"])
+        job.ensure_rows("R1.S", "R1.F")
+        return a, job.fit_cfg(kl_line=a["kl_line"]), A.Rankings(job.s, job.f, job.rungs[-1], job.a.device, seed=job.a.seed)
+
+    def fits():
+        a, cfg, rank = setup()
+        return R1.fit_rows(job, a["stage_b_rungs"][0], rank, cfg)
+
+    def gains():
+        a, cfg, _ = setup()
+        s50 = a["s50"]["S50"] or a["stage_b_rungs"][-1]
+        return {name: R1.gains_reference(job, cap, str(cap), cfg) for name, cap in (("cap", s50), ("cap10", R.caps_of(s50, job.ladder)[-1]))}
+    t("stageB.fit_rows", fits, needs=("stageB.read_the_smoke_rung",), inputs="reset on each of the two selectors and the fit with no Δ, the job's fit steps")
+    t("stageB.gains", gains, needs=("stageB.read_the_smoke_rung",))
+    t("stageB.whole", lambda: R1.stage_b(job), needs=("stageB.fit_rows", "stageB.gains"), inputs="stage_b: F′ (the dense fit), freeze, stage_b.json, taking the saved fits")
+
+
+def mount_tests(run: Runner, job, check_files: list) -> dict:
+    t, paths = run.test, {}
+    words = sorted({x["word_or_sentence"] for p in check_files for x in I.load_set(p)})
+    t("mount.build_mount", lambda: paths.setdefault("mount", W.build_mount(job.root, 1, words)), needs=("stageB.whole",),
+      inputs={"check words": len(words), "from": "the whole item-set folder's check files"})
+    t("reader.R-A_inputs", lambda: reader_inputs(paths["mount"], job.out, job.root, "R-A", [str(p) for p in check_files]), needs=("mount.build_mount",))
+
+    def r_b():
+        mount = job.work / "mount_for_R-B"
+        if mount.exists():
+            shutil.rmtree(mount)
+        shutil.copytree(paths["mount"], mount)
+        (mount / "rounds" / "R1" / "DIAGNOSIS.md").write_text("# Reader run R-A\nA stand-in the GPU smoke test writes; no reader ran.\n")
+        if not (mount / "lessons.jsonl").exists():
+            W.append_jsonl(mount / "lessons.jsonl", {"id": "smoke", "claim": "a stand-in lesson the GPU smoke test writes"})
+        return reader_inputs(mount, job.out, job.root, "R-B", [str(p) for p in check_files])
+    t("reader.R-B_inputs", r_b, needs=("mount.build_mount",), inputs="a copy of the folder with a stand-in DIAGNOSIS.md and lessons row, which only a reader run and the round boundary write")
+    return paths
+
+
+def round2_tests(run: Runner, a, holder: dict) -> None:
+    def boot2():
+        b = copy.copy(a)
+        holder["job2"] = J.Job(b, "round2", R2.ROUND)
+        return {"check": len(holder["job2"].check)}
+    t = run.test
+    t("round2.boot", boot2, needs=("stageB.whole",))
+
+    def refs2():
+        job2 = holder["job2"]
+        job2.bank(J.Cand("R2.S", ["reference:S"], ["closed-form"], "reference:S", state=job2.s, N=0))
+        return job2.bank(J.Cand("R2.F", ["reference:F"], ["closed-form"], "reference:F", state=job2.f, N=A.all_entries(job2.s)))["G_check"]
+    t("round2.references", refs2, needs=("round2.boot",))
+
+    def one_cap():
+        job2 = holder["job2"]
+        freeze = json.loads((job2.root / "freeze2.json").read_text())
+        cap = next(c for c in freeze["caps"] if freeze["p0"][str(c)])
+        return R2.one_cap(job2, cap, freeze["p0"][str(cap)], freeze["kl_line"])
+    t("round2.one_cap", one_cap, needs=("round2.references",), inputs="the first cap with a P0: one learning rate, four arms and their shuffled-support copies, the job's fit steps")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    J.add_args(ap)
+    ap.add_argument("--twin", default=None, help="look2's stored decode rows of S and F, as round 1 takes them")
+    ap.add_argument("--planted", default=None, help="look2's metrics.json, as round 1 takes it")
+    ap.add_argument("--plant-failure", default=None, help="dry run only: the named test raises, the registered failing input of the runner")
+    ap.add_argument("--dev-per-task", type=int, default=TINY_SETS["dev"], help="`dev` items per task in the cut folder; the copy-effect set needs "
+                    "items F gets right and S wrong among them")
+    ap.set_defaults(decode_procs=None)
+    a = ap.parse_args()
+    out, work = pathlib.Path(a.out), pathlib.Path(a.work)
+    from infra.aws_pg.jobs.bytegraft_args import write_args
+    write_args(a)          # the command, beside the output, first thing
+    full, small = work / "full_bank", work / "bank"
+    for d in (full, small):
+        if d.exists():
+            shutil.rmtree(d)
+    pull(a, full)
+    counts = cut(full, small, a.dev_per_task)
+    check_files = sorted((full / "scorer").glob("check_r*.jsonl"))
+    job_args = copy.copy(a)
+    job_args.out, job_args.bank, job_args.bank_s3 = str(out / "job"), str(small), None
+    run = Runner(out, a.plant_failure, {k: v for k, v in vars(a).items()})
+    holder: dict = {}
+    got: dict = {}
+    def boot():
+        holder["job"] = J.Job(job_args, "round1_A", R1.ROUND)
+        return {"dev": len(holder["job"].dev), "check": len(holder["job"].check)}
+    run.test("boot", boot, inputs={"cut": counts})
+    job = holder.get("job")
+    before = [getattr(mod, name) for mod, name, _, _ in TINY]
+    with tiny():
+        if job is not None:
+            library_tests(run, job, got)
+            scorer_tests(run, job, got)
+            reader_process_tests(run, job)
+            stage_a_tests(run, job, got)
+            stage_b_tests(run, job)
+            mount_tests(run, job, check_files)
+            job.fold = None                          # the fold reader holds the working model of round 1's job
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            round2_tests(run, job_args, holder)
+    assert [getattr(mod, name) for mod, name, _, _ in TINY] == before, "tiny() did not restore every size"
+    counts_now = run.counts()
+    run.status = "failed" if counts_now["failed"] or job is None else "finished"
+    run.save()
+    print(f"[smoke] {counts_now}", flush=True)
+    if run.status == "failed":
+        print("BYTEGRAFT_GPU_SMOKE_FAILED", flush=True)
+        sys.exit(1)
+    print("BYTEGRAFT_GPU_SMOKE_OK", flush=True)
+
+
+if __name__ == "__main__":
+    from infra.pg import bytegraft_venv
+    bytegraft_venv.ensure()
+    main()

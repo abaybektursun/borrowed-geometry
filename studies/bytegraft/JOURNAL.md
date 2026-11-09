@@ -371,3 +371,19 @@ fake runs on the CPU. The norms now move to the CPU before they are added, which
 constructor in the library, the scorers, the fits, the neuron map, the models module and the round jobs found no other place where a
 CPU tensor meets a GPU tensor; the list is in the commit's report.
 - **Lesson:** a dry run on one device cannot show a fault between two devices.
+
+## 2026-11-09, the GPU smoke test (SPEC §13.3)
+
+So that first-contact faults come out many per launch, `infra/aws_pg/jobs/bytegraft_gpu_smoke.py` calls every helper the editor's
+tools text offers, every scorer, the read workers against the job's own `decode`, and every read of round 1's stage A, stage B and
+round 2, once at tiny size on the real core, each as a named test. A failed test's traceback, seconds and inputs go into
+`metrics.json`; the tests that need it are marked not run; the job exits 1.
+- **Sizes.** The item-set folder is cut to whole units (a word with all its character tasks, a sentence with all its word tasks), since
+  the paired bootstrap resamples units and a cut by task lost tasks in its draws on the first try. Module sizes are set by one `tiny()`
+  table and restored. Five sizes became settable for it: A18's neuron count (carried to the child in its spec), the layer map's layers
+  (A16 reads the layers the map read), the neuron map's chosen count and documents, the α points, and OLMES's published documents per
+  task. Two defaults became call-time reads (`per_task_draw`, `one_per_task`).
+- **Found on the fake while building it:** a job that closed its read workers kept the closed object, so a second stage in the same
+  process wrote to closed pipes; `Job.close` now drops it.
+- **Not measured:** its GPU time. On the arms fake core it runs 98 tests in about 30 seconds.
+- Dry runs: core 702, harness 30, arms 1,867, reader 140.
