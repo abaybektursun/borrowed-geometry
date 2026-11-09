@@ -325,6 +325,12 @@ def ordinary_row(rid: str, text: str) -> dict:
     return {"id": rid, "ids": ids, "answer": (1, len(ids))}
 
 
+def no_gradient(reached, names) -> list:
+    """The real core's rule (`bytegraft_fit.no_gradient`, SPEC C63), which the library reads through `core.fit`."""
+    from infra.pg import bytegraft_fit
+    return bytegraft_fit.no_gradient(reached, names)
+
+
 def grad_pass(model, batch: dict, loss_fn, names=None) -> dict:
     """As core: rows padded to a multiple of 64, in train(), and the mode restored."""
     was_training = model.training

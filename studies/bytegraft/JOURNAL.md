@@ -566,3 +566,24 @@ per-item records in `rounds/R1/stage_a/parse_swap/items.json`.
   handed the new A18 code a record saved by older code without the margin fields. Saved records now carry their read's version; a record
   of another version is moved aside and read again, never silently reused or dropped. The rehearsal's copy map runs at 20 candidates per
   list (`--copy-candidates`), A18 at full size.
+
+## 2026-11-09, GPU test run 3: a gradient cannot reach the boundary predictor (C63); the outcome rule of Y39 and Y41
+
+**GPU test run 3** (`e74c15c0c`, `results/bytegraft/gpu_smoke/3/`): 91 of 99 tests passed; `stageB.fit_rows` failed and 7 tests behind it
+did not run. The reset of components built a patch that held a component on the boundary predictor's `k_proj_layer`, and `factor_fit`
+indexed a gradient the loss never produced (`KeyError`); `fit` refused the same support with an assertion. The predictor's output is a
+hard boundary decision, the fits pass their own mask over it, and the model discards its log probabilities, so its two tensors
+`q_proj_layer` and `k_proj_layer` (8,388,608 entries) are off the loss's path; every other tensor of the 263 is on it. No fake support
+held a predictor entry, so no dry run met it.
+
+- **The rule (SPEC C63), one code path for every gradient fit:** a tensor the loss never reaches keeps its start values and the record
+  lists it; an untrained entry at S's value is dropped from the patch and from N, one at a written patch's value is kept and counted.
+  Pruning by gates keeps such an op whole, the swap leaves it, F′'s dense fit lists the two tensors. Round 2's record says its gradient
+  arms are compared on what a gradient can reach.
+- **The outcome rule:** test run 3 read Y39 and Y41 as "holds" while every checked layer's own check read "not decidable at this size"
+  (64 neurons, the check needs 200 above the spread). They now read "refuted" when a decidable layer is below 0.7, else "not decidable
+  at this size" when any checked layer is not decidable, else "holds" (C57 amended).
+- **Lesson:** gradient descent on the answer-byte loss cannot change the boundary predictor; a written patch can, since the patch
+  format allows any tensor. So a comparison between a written patch and a gradient arm compares two different reaches, and the record
+  has to say which tensors the gradient could not move. A second lesson: a prediction's outcome must read its layers' own outcomes, not
+  their raw numbers.

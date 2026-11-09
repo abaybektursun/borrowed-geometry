@@ -1450,6 +1450,18 @@ def a18_outcome(reads: list) -> dict:
                       f"({'offered' if offered else 'not offered'}; above the spread per item read: {counts})"}
 
 
+def prediction_outcome(layers: list) -> str | None:
+    """Y39 and Y41 on their checked layers' own records ({"outcome", "spearman"} each): "refuted" when a layer whose check is decidable has
+    Spearman below OFFER_AT, since the prediction is refuted at any such layer; else "not decidable at this size" when any checked layer's
+    check is not decidable (fewer than A18_MIN_ABOVE neurons above the spread); else "holds". None with no checked layer."""
+    if not layers:
+        return None
+    decidable = [x for x in layers if x["outcome"] != "not decidable at this size"]
+    if any(x["spearman"] < OFFER_AT for x in decidable):
+        return "refuted"
+    return "holds" if len(decidable) == len(layers) else "not decidable at this size"
+
+
 def margin_view(read: dict) -> dict:
     """An A18 read with its margin-target numbers in place of the gold-logit ones, for `a18_outcome` (SPEC C59)."""
     return {**read, "above_spread": read["above_spread_margin"], "spearman": read["spearman_margin"]}
@@ -1508,9 +1520,7 @@ def attribution_read(job, items: list) -> dict:
         return min(passing) if passing and offered_last else None
     offered_from = lowest("offered_here", outcome["attribution_offered"])
     offered_from_m = lowest("offered_here_margin", outcome_m["attribution_offered"])
-    lower = [layers[str(x)]["spearman"] for x in checked if x < layer]
-    y39 = (None if not lower else "refuted" if any(v is not None and v < OFFER_AT for v in lower)
-           else "holds" if all(v is not None for v in lower) else "not decidable at this size")
+    y39 = prediction_outcome([layers[str(x)] for x in checked if x < layer])
     o14 = part.step("layers", lambda: {
         "layers": layers, "item": items[item_at]["id"], "offered_from_layer": offered_from, "offered_from_layer_margin": offered_from_m,
         "prediction": Y39, "Y39_outcome": y39,
@@ -1520,6 +1530,7 @@ def attribution_read(job, items: list) -> dict:
     for at in sorted({*[x for x in A18_LAYERS if x < layer], layer}):        # O16 (SPEC C60, Y41): every body row up to the deciding row
         r = part.step(f"all_layer_{at}", lambda at=at: a18_in_child(job, items[item_at], at, False, f"all{at}", rows="all"))
         all_layers[str(at)] = {"spearman": r["spearman"], "spearman_margin": r["spearman_margin"], "above_spread": r["above_spread"],
+                               "outcome": a18_outcome([r])["outcome"],
                                "above_spread_margin": r["above_spread_margin"], "offered_here": a18_outcome([r])["attribution_offered"],
                                "offered_here_margin": a18_outcome([margin_view(r)])["attribution_offered"], "seconds": r["seconds"], "lists": r["lists"],
                                **{k_: r[k_] for k_ in ("row0_share", "row0_share_margin", "spearman_without_row0", "spearman_margin_without_row0", "without_row0_note",
@@ -1529,9 +1540,7 @@ def attribution_read(job, items: list) -> dict:
     def lowest_all(key: str):
         passing = [x for x in checked_all if all(all_layers[str(y)][key] for y in checked_all if y >= x)]
         return min(passing) if passing else None
-    predicted = [all_layers[str(x)]["spearman"] for x in checked_all if x > 0]
-    y41 = (None if not predicted else "refuted" if any(v is not None and v < OFFER_AT for v in predicted)
-           else "holds" if all(v is not None for v in predicted) else "not decidable at this size")
+    y41 = prediction_outcome([all_layers[str(x)] for x in checked_all if x > 0])
     o16 = part.step("all_rows", lambda: {"layers": all_layers, "item": items[item_at]["id"], "offered_from_layer_all": lowest_all("offered_here"),
                                          "offered_from_layer_all_margin": lowest_all("offered_here_margin"), "prediction": Y41, "Y41_outcome": y41,
                                          "note": "layer 0 is recorded without a prediction"})

@@ -285,7 +285,9 @@ def shaken(factors: dict, sigma: float, gen: torch.Generator) -> dict:
 
 def factor_fit(patch: M.Patch, cfg=None) -> tuple:
     """The default coherence step on the factors of a `lowrank` patch (A2). Size stays (m + n)·r. The whole-tensor gradient G comes
-    from the one gradient path, and the chain rule gives ∂L/∂U = G V and ∂L/∂V = Gᵀ U."""
+    from the one gradient path, and the chain rule gives ∂L/∂U = G V and ∂L/∂V = Gᵀ U. A tensor the loss never reaches (SPEC C63,
+    `B.no_gradient`) keeps its factors: an op there whose U V^T is 0 (a reset's U = 0) holds S and is dropped, with its numbers; any other
+    op stays, untrained; `no_gradient_tensors` in the record."""
     cfg = {**B.DEFAULTS, **(cfg or {})}
     ops = [op for op in patch.ops if op["op"] == "lowrank"]
     assert len(ops) == len(patch.ops) and len({op["tensor"] for op in ops}) == len(ops), "factor_fit takes one lowrank op per tensor"
@@ -302,15 +304,16 @@ def factor_fit(patch: M.Patch, cfg=None) -> tuple:
     teacher = {"F": lib.model("F"), "S": lib.model("S")}
     points = {max(1, round(p * cfg["steps"])) for p in B.READ_POINTS}
     record = {"mask_size": patch.size(), "rows": [], "reads": [], "data_ids": [], "bytes": 0, "stopped": None, "cfg": lib_cfg(cfg)}
-    anchors = []
+    anchors, reached = [], set()
     for step in range(cfg["steps"]):
         rows_c = B.next_rows(d_c, order_c, step * cfg["batch_c"], cfg["batch_c"])
         rows_o = B.next_rows(d_o, order_o, step * cfg["batch_o"], cfg["batch_o"]) if cfg["w_anchor"] else []
         write_factors(params, s_gpu, ops, shaken(factors, cfg["noise"], gen))
         grads, terms = B.step_grads(model, names, rows_c, rows_o, teacher, cfg)
+        reached |= set(grads)
         for op in ops:
-            g = grads[op["tensor"]]
-            factors[op["U"]].grad, factors[op["V"]].grad = g @ factors[op["V"]].detach(), g.T @ factors[op["U"]].detach()
+            g = grads.get(op["tensor"])      # None: the loss does not reach this tensor (SPEC C63); the optimizer skips its factors
+            factors[op["U"]].grad, factors[op["V"]].grad = (None, None) if g is None else (g @ factors[op["V"]].detach(), g.T @ factors[op["U"]].detach())
         grad_norm = float(torch.nn.utils.clip_grad_norm_(list(factors.values()), cfg["clip"]))
         lr = B.schedule(step, cfg["steps"], cfg["lr"], cfg["warmup"])
         for group in optim.param_groups:
@@ -331,7 +334,16 @@ def factor_fit(patch: M.Patch, cfg=None) -> tuple:
             break
     out = {k: v.detach().cpu().numpy().astype(np.float32) for k, v in factors.items()}
     start()
-    return M.Patch(ops, out, ["gradient"] * len(ops)), record
+    unreached, keep, record["no_gradient_tensors"] = set(B.no_gradient(reached, names)), [], {}
+    for op in ops:
+        if op["tensor"] in unreached:
+            held = bool(np.abs(out[op["U"]]).sum() and np.abs(out[op["V"]]).sum())
+            record["no_gradient_tensors"][op["tensor"]] = {"stored_numbers": int(out[op["U"]].size + out[op["V"]].size), "dropped_at_S_value": not held,
+                                                           "kept_untrained": held}
+            if not held:
+                continue
+        keep.append(op)
+    return M.Patch(keep, {k: out[k] for op in keep for k in (op["U"], op["V"])}, ["gradient"] * len(keep)), record
 
 
 def lib_cfg(cfg: dict) -> dict:
@@ -341,21 +353,22 @@ def lib_cfg(cfg: dict) -> dict:
 def dense_fit(model, d_c: list, cfg: dict, parts=None) -> dict:
     """F′ (§8, RESEARCH_methods.md A11, K15): every parameter from S, CE on the CUTE share alone, `TOKENS_FPRIME` by default. The
     predictor sits behind a hard threshold and gets no gradient. `parts` restricts the fit to those of M.PARTS (preliminary measurement L5). Moves
-    `model` and returns the record."""
+    `model` and returns the record. A tensor the loss never reaches keeps its values (SPEC C63): `no_gradient_tensors` in the record."""
     cfg = {**B.DEFAULTS, "w_kl": 0.0, "w_anchor": 0.0, "w_ce": 1.0, "max_tokens": TOKENS_FPRIME, **cfg}
     params = dict(model.named_parameters())
-    names = sorted(n for n in params if "boundary_predictor_module" not in n and (parts is None or M.part_of(n) in parts))
+    names = sorted(n for n in params if parts is None or M.part_of(n) in parts)
     assert names, f"no parameters in {parts}"
     optim = torch.optim.AdamW([params[n] for n in names], lr=cfg["lr"], betas=cfg["betas"], weight_decay=0.0)
     gen = torch.Generator().manual_seed(cfg["seed"])
     order = torch.randperm(len(d_c), generator=gen)
     first = B.next_rows(d_c, order, 0, cfg["batch_c"])
     steps = max(1, math.ceil(cfg["max_tokens"] * B.BYTES_PER_TOKEN / B.step_bytes(first, [], cfg)))
-    record = {"rows": [], "data_ids": [], "bytes": 0, "steps": steps, "cfg": lib_cfg(cfg)}
+    record, reached = {"rows": [], "data_ids": [], "bytes": 0, "steps": steps, "cfg": lib_cfg(cfg)}, set()
     for step in range(steps):
         rows = B.next_rows(d_c, order, step * cfg["batch_c"], cfg["batch_c"])
         terms: dict = {}
         grads = B.grad_pass(model, {"rows": [r["ids"] for r in rows]}, B.skill_loss(rows, None, cfg, terms), names)
+        reached |= set(grads)
         for n in names:
             params[n].grad = grads.get(n)
         grad_norm = float(torch.nn.utils.clip_grad_norm_([params[n] for n in names if params[n].grad is not None], cfg["clip"]))
@@ -366,6 +379,7 @@ def dense_fit(model, d_c: list, cfg: dict, parts=None) -> dict:
         record["bytes"] += B.step_bytes(rows, [], cfg)
         record["data_ids"] += [r["id"] for r in rows]
         record["rows"].append({"step": step, "lr": lr, **terms, "grad_norm": grad_norm})
+    record["no_gradient_tensors"] = B.no_gradient(reached, names)
     return record
 
 
@@ -632,11 +646,12 @@ def fit_gradient(patch: M.Patch, names: list, batches: int, cfg: dict) -> dict:
 
 
 def swap_support(patch: M.Patch, s: dict, grads: dict, share: float) -> M.Patch:
-    """Drop the least-moved `share` of each sparse op and grow as many entries by gradient off the support, at S's values. N stays."""
+    """Drop the least-moved `share` of each sparse op and grow as many entries by gradient off the support, at S's values. N stays. An op
+    on a tensor the loss never reaches has no gradient to grow by and stays as it is (SPEC C63)."""
     ops, arrays = [], dict(patch.arrays)
     for op in patch.ops:
         ops.append(op)
-        if op["op"] != "sparse":
+        if op["op"] != "sparse" or op["tensor"] not in grads:
             continue
         t = s[op["tensor"]].to(torch.float32).view(-1)
         idx = torch.as_tensor(patch.arrays[op["idx"]].astype(np.int64))

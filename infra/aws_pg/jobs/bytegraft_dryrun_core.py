@@ -1452,7 +1452,21 @@ def test_fit():
     check("the three terms all read", {"kl", "ce", "anchor"} <= set(rec["rows"][0]) and rec["rows"][0]["anchor"] < 1e-3)
     check("budget in padded bytes", rec["bytes"] > 0)
     M.load_state(model, s_state)
-    raises("a support with no gradient refuses", AssertionError, lambda: B.fit(model, {"model.local_encoder.boundary_predictor_module.q_proj_layer.weight": torch.tensor([0])}, {}, d_c, [], ce))
+    pred = "model.local_encoder.boundary_predictor_module.q_proj_layer.weight"
+    rec = B.fit(model, {pred: torch.tensor([0, 1, 2]), "lm_head.weight": support["lm_head.weight"]}, teacher, d_c, d_o, full)
+    check("SPEC C63: the boundary predictor's entries get no gradient, so a fit from S leaves them at S's values, drops them from the patch and "
+          "from N, and records them", rec["no_gradient_tensors"] == {pred: {"support_entries": 3, "dropped_at_S_value": 3, "kept_untrained": 0}}
+          and torch.equal(M.state_of(model)[pred], s_state[pred]) and rec["patch"].size() == 32 and pred not in {op["tensor"] for op in rec["patch"].ops},
+          rec["no_gradient_tensors"])
+    M.load_state(model, s_state)
+    with torch.no_grad():
+        dict(model.named_parameters())[pred].view(-1)[:3] += 0.25      # a written patch's values there: the fit starts from S + P
+    written = M.state_of(model)[pred].clone()
+    rec = B.fit(model, {pred: torch.tensor([0, 1, 2]), "lm_head.weight": support["lm_head.weight"]}, teacher, d_c, d_o, full)
+    check("SPEC C63: from S + P, where P holds values in the predictor, the fit cannot train them either; the patch keeps P's values, N counts them, "
+          "and the record says they were kept untrained", rec["no_gradient_tensors"][pred] == {"support_entries": 3, "dropped_at_S_value": 0, "kept_untrained": 3}
+          and torch.equal(M.state_of(model)[pred], written) and rec["patch"].size() == 35, rec["no_gradient_tensors"])
+    M.load_state(model, s_state)
     raises("an index past the tensor", AssertionError, lambda: B.fit(model, {"lm_head.weight": torch.tensor([10 ** 7])}, {}, d_c, [], ce))
     raises("a repeated index", AssertionError, lambda: B.fit(model, {"lm_head.weight": torch.tensor([1, 1])}, {}, d_c, [], ce))
     M.load_state(model, s_state)
@@ -2706,6 +2720,11 @@ def test_recall_and_split(tmp: pathlib.Path):
     check("[recall] B9: 2 ablations when attribution ranks the exact top 2 first, 4 of 4 when it ranks them last, None with fewer neurons than k",
           round1.verified_recall([4, 3, 2, 1], [4, 3, 2, 1], 2) == 2 and round1.verified_recall([1, 2, 3, 4], [4, 3, 2, 1], 2) == 4
           and round1.verified_recall([1, 2], [1, 2], 10) is None)
+    nd, ok, low = ({"outcome": "not decidable at this size", "spearman": 0.99}, {"outcome": "pass", "spearman": 0.9}, {"outcome": "fail", "spearman": 0.5})
+    check("[outcome] Y39 and Y41 read their layers' own checks: every layer not decidable gives not decidable at this size (GPU test run 3 read holds "
+          "there); a decidable layer below 0.7 gives refuted, even beside an undecidable one; every layer decidable at 0.7 or more gives holds; none gives None",
+          round1.prediction_outcome([nd, nd, nd]) == "not decidable at this size" and round1.prediction_outcome([ok, nd]) == "not decidable at this size"
+          and round1.prediction_outcome([ok, low, nd]) == "refuted" and round1.prediction_outcome([ok, ok, ok]) == "holds" and round1.prediction_outcome([]) is None)
     check("[recall] B9: the least-squares slope of 0.5·x on x is 0.5; with x constant there is none",
           abs(round1.ls_slope([1.0, 2.0, 3.0], [0.5, 1.0, 1.5]) - 0.5) < 1e-12 and round1.ls_slope([1.0, 1.0], [0.0, 1.0]) is None)
     kinds = ["self_attn.q_proj", "self_attn.k_proj", "self_attn.v_proj", "self_attn.o_proj", "self_attn.q_norm", "self_attn.k_norm",

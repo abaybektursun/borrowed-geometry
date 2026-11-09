@@ -13,6 +13,7 @@ the swap map has a part to find, and top ‖Δ(n)‖ has neurons to find. What B
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import importlib
 import json
@@ -491,6 +492,8 @@ def round2(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, env: dic
     summary = json.loads((out / "rounds" / "R2" / "round2.json").read_text())
     first = summary["caps"][0]
     check("round 2 reads every arm", set(first["arms"]) | set(first["skipped"]) == set(A.ARMS), first["skipped"])
+    check("round 2 (C63): its record says the gradient arms are compared on what a gradient can reach", "boundary predictor" in summary["gradient_reach"]
+          and "C63" in summary["gradient_reach"])
     check("each arm has a shuffled-support copy", set(first["twins"]) | set(first["twin_skipped"]) == set(A.ARMS))
     check("the LR grid", len(first["grid"]) == 3 and first["best_lr"] in B.LR_GRID)
     used = {json.loads((out / "archive" / f"R2.{first['cap']}.{a}" / "entry.json").read_text())["config"]["lr"] for a in ("masked_ce", "masked_kl", "noise", "gain_fit.twin")}
@@ -643,6 +646,9 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
           and all(set(round1.RECALL_KEYS) <= set(x) for x in v["A18_attribution"]["layers"]["layers"].values())
           and all(set(round1.RECALL_KEYS) <= set(x) for x in v["A18_attribution"]["check"]["attempts"])
           and o16["prediction"] == round1.Y41 and {"offered_from_layer_all", "offered_from_layer_all_margin", "all_rows"} <= set(shown_attr), o16["layers"])
+    check("the outcome rule (sixth brief): on this fake every checked layer's check is not decidable at this size (16 neurons, the rule needs 200), "
+          "so Y39 and Y41 read not decidable at this size, not holds", o14["Y39_outcome"] == o16["Y41_outcome"] == "not decidable at this size"
+          and all(x["outcome"] == "not decidable at this size" for x in o16["layers"].values()), (o14["Y39_outcome"], o16["Y41_outcome"]))
     check("A18: read in both environments, the ieee read on the last item read", de["env_ieee"]["TRITON_F32_DEFAULT"] == "ieee" and de["env_default"]["TRITON_F32_DEFAULT"] is None
           and de["item_ieee"] == de["attempts"][-1]["item"] and -1 <= de["ieee_against_default_all_neurons"] <= 1)
     lists = json.loads((board_a / de["attempts"][0]["lists"]).read_text())
@@ -1715,6 +1721,34 @@ def test_fits(job):
     check("noise moves a factor fit", any((moved_a.arrays[k] != moved_b.arrays[k]).any() for k in begin.arrays))
     zero = M.Patch(begin.ops, {k: np.zeros_like(v) for k, v in begin.arrays.items()}, begin.tools)
     check("both factors at 0 hold no gradient", np.abs(A.factor_fit(zero, {**cfg, "lr": 0.0})[0].arrays[begin.ops[0]["U"]]).sum() == 0)
+    pred = "model.local_encoder.boundary_predictor_module.q_proj_layer.weight"      # behind the hard boundary decision: no gradient (SPEC C63)
+    with_pred = {**support, pred: torch.arange(10)}
+    reset, record = A.reset_fit(with_pred, cfg)
+    check("C63: a reset fit whose support holds 10 predictor entries leaves them at S's values, drops them from the patch and N, and records them",
+          record["no_gradient_tensors"] == {pred: {"support_entries": 10, "dropped_at_S_value": 10, "kept_untrained": 0}} and reset.size() == 48
+          and pred not in {op["tensor"] for op in reset.ops} and M.state_root(M.state_of(lib.work_model())) == M.state_root(M.apply(s, reset)), record.get("no_gradient_tensors"))
+    gen = np.random.default_rng(5)
+    pred_op = M.Patch([*begin.ops, {"op": "lowrank", "tensor": pred, "U": "pu", "V": "pv"}],
+                      {**begin.arrays, "pu": gen.normal(size=(H_SIZE, 1)).astype(np.float32), "pv": gen.normal(size=(H_SIZE, 1)).astype(np.float32)},
+                      [*begin.tools, "closed-form"])
+    reset_c, record = A.reset_lowrank(pred_op, cfg)
+    check("C63: a reset of components with an op on the predictor drops that op, whose U stays 0 and holds S, with its numbers, and records it",
+          record["no_gradient_tensors"] == {pred: {"stored_numbers": 2 * H_SIZE, "dropped_at_S_value": True, "kept_untrained": False}}
+          and reset_c.size() == begin.size() and pred not in {op["tensor"] for op in reset_c.ops}, record.get("no_gradient_tensors"))
+    kept_c, record = A.factor_fit(pred_op, cfg)
+    check("C63: a factor fit from a written op on the predictor keeps it untrained, its factors as written, and N counts it",
+          record["no_gradient_tensors"][pred]["kept_untrained"] and kept_c.size() == pred_op.size()
+          and all((kept_c.arrays[op["U"]] == pred_op.arrays["pu"]).all() and (kept_c.arrays[op["V"]] == pred_op.arrays["pv"]).all() for op in kept_c.ops if op["tensor"] == pred))
+    copy_model = copy.deepcopy(lib.model("S"))
+    before_pred = M.state_of(copy_model)[pred].clone()
+    dense = A.dense_fit(copy_model, lib._fit_rows("d_c", B.cute_style_row), {**cfg, "max_tokens": 1})
+    check("C63: F′'s dense fit lists the predictor's two tensors as reached by no gradient and leaves them as they were",
+          set(dense["no_gradient_tensors"]) == {pred, pred.replace("q_proj", "k_proj")} and torch.equal(M.state_of(copy_model)[pred], before_pred), dense.get("no_gradient_tensors"))
+    gated = M.Patch([*reset.ops, {"op": "sparse", "tensor": pred, "idx": "gi", "values": "gv"}],
+                    {**reset.arrays, "gi": np.arange(4, dtype=np.int64), "gv": (s[pred].view(-1)[:4] + 0.5).numpy().astype(np.float32)}, [*reset.tools, "closed-form"])
+    small, log = lib.prune(gated, "gates", items=job.dev[:4], steps=3, penalty=1.0, lr=0.5)
+    check("C63: pruning by gates keeps an op the loss cannot reach whole, since no gradient can price it, and the log names it",
+          log["no_gradient_tensors"] == [pred] and sum(len(small.arrays[op["idx"]]) for op in small.ops if op["tensor"] == pred) == 4, log.get("no_gradient_tensors"))
     candidates = A.scalar_candidates(s, job.dev[:8])
     check("`scalar`: 20 entries × 3 doses × 2 signs", len(candidates) == 120 and all(c["patch"].size() == 1 for c in candidates))
     check("`scalar` reads both signs", {c["sign"] for c in candidates} == {1, -1} and {c["tensor"] for c in candidates} <= {A.HEAD, A.NORM})

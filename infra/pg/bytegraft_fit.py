@@ -198,6 +198,32 @@ def next_rows(data: list, order: torch.Tensor, cursor: int, n: int) -> list:
     return [data[int(order[(cursor + j) % len(data)])] for j in range(n)]
 
 
+def no_gradient(reached, names) -> list:
+    """SPEC C63: the tensors among `names` the loss sent no gradient (`reached` holds every name a gradient pass returned). On Bolmo these
+    are the boundary predictor's two tensors: its output is a hard boundary decision (`modeling_bolmo.py:401`), the fit passes its own
+    mask, which overwrites it (:759), and the model discards the predictor's log probabilities (:1050). Every gradient fit takes this one
+    rule: such a tensor's entries keep their start values, and the record lists them."""
+    return sorted(set(names) - set(reached))
+
+
+def untrained(names: list, support: dict, reached, values: dict, s_params: dict) -> tuple:
+    """For the support entries of tensors the loss never reached: (the support without the entries that hold S's value, the record).
+    An entry that cannot train keeps its start value; where that is S's value (every reset, and any fit from S) the patch drops it and
+    the stored-number count N does not count it; where it is a written patch's value the patch keeps it and N counts it, untrained.
+    With no S given (`s_params` None, a fit with no teacher) nothing can be compared, so every such entry is kept and the record says so."""
+    out, rec = dict(support), {}
+    for n in no_gradient(reached, names):
+        idx = support[n]
+        if s_params is None:
+            same = torch.zeros(idx.numel(), dtype=torch.bool, device=idx.device)
+        else:
+            same = values[n].detach().view(-1)[idx] == s_params[n].detach().to(values[n].device).view(-1)[idx]
+        out[n] = idx[~same]
+        rec[n] = {"support_entries": int(idx.numel()), "dropped_at_S_value": None if s_params is None else int(same.sum()),
+                  "kept_untrained": int((~same).sum())}
+    return out, rec
+
+
 def step_grads(model, names: list, rows_c: list, rows_o: list, teacher: dict, cfg: dict) -> tuple:
     """Gradients of the three terms, summed. Returns (grads, terms)."""
     terms: dict = {}
@@ -235,12 +261,12 @@ def shake(params: dict, values: dict, support: dict, names: list, sigma: float, 
 
 
 def move_values(params: dict, values: dict, support: dict, optim, grads: dict, names: list, lr: float, clip: float) -> dict:
-    """One clipped optimizer step on the support values, written back into the model. Returns its norms."""
-    missing = set(names) - set(grads)
-    assert not missing, f"no gradient reaches {sorted(missing)}: a fit there would do nothing"
+    """One clipped optimizer step on the support values, written back into the model. A tensor the loss sent no gradient keeps its values
+    (its parameter has no gradient, so the optimizer skips it; SPEC C63), and writing it back removes any noise `shake` put there. Returns
+    its norms."""
     old = {n: v.detach().clone() for n, v in values.items()}
     for n in names:
-        values[n].grad = grads[n].view(-1)[support[n]]
+        values[n].grad = grads[n].view(-1)[support[n]] if n in grads else None
     grad_norm = float(torch.nn.utils.clip_grad_norm_(list(values.values()), clip))
     for group in optim.param_groups:
         group["lr"] = lr
@@ -249,12 +275,13 @@ def move_values(params: dict, values: dict, support: dict, optim, grads: dict, n
         for n in names:
             params[n].view(-1)[support[n]] = values[n]
     update = sum(float(((values[n].detach() - old[n]).double() ** 2).sum()) for n in names) ** 0.5
-    return {"grad_norm": grad_norm, "update_norm": update, "grad_norm_tensor": {n: float(grads[n].norm()) for n in names}}
+    return {"grad_norm": grad_norm, "update_norm": update, "grad_norm_tensor": {n: float(grads[n].norm()) for n in names if n in grads}}
 
 
 def fit(model, support: dict, teacher: dict, d_c: list, d_o: list, cfg: dict) -> dict:
     """The default coherence step on `support` (tensor name to flat indices). `teacher` holds {"F": donor, "S": anchor}. The
-    model starts at S + P and ends at the fitted values. Returns the record for `fit.parquet` and the patch."""
+    model starts at S + P and ends at the fitted values. Returns the record for `fit.parquet` and the patch. Support entries in tensors
+    the loss never reaches keep their start values (SPEC C63, `untrained`): `no_gradient_tensors` in the record."""
     cfg = {**DEFAULTS, **cfg}
     params = dict(model.named_parameters())
     check_support(support, params)
@@ -272,13 +299,14 @@ def fit(model, support: dict, teacher: dict, d_c: list, d_o: list, cfg: dict) ->
     gen = torch.Generator().manual_seed(cfg["seed"])
     order_c, order_o = torch.randperm(len(d_c), generator=gen), torch.randperm(len(d_o), generator=gen) if d_o else None
     points = {max(1, round(p * cfg["steps"])) for p in READ_POINTS}
-    t0, anchors = time.time(), []
+    t0, anchors, reached = time.time(), [], set()
     for step in range(cfg["steps"]):
         rows_c = next_rows(d_c, order_c, step * cfg["batch_c"], cfg["batch_c"])
         rows_o = next_rows(d_o, order_o, step * cfg["batch_o"], cfg["batch_o"]) if cfg["w_anchor"] else []
         if cfg["noise"]:
             shake(params, values, support, names, cfg["noise"], gen)
         grads, terms = step_grads(model, names, rows_c, rows_o, teacher, cfg)
+        reached |= set(grads)
         lr = schedule(step, cfg["steps"], cfg["lr"], cfg["warmup"])
         row = move_values(params, values, support, optim, grads, names, lr, cfg["clip"])
         ids = [r["id"] for r in rows_c + rows_o]
@@ -293,11 +321,14 @@ def fit(model, support: dict, teacher: dict, d_c: list, d_o: list, cfg: dict) ->
             record["stopped"] = "max_tokens"
         if record["stopped"]:
             break
-    return finish(record, model, params, names, support, before, t0)
+    s_ref = dict(teacher["S"].named_parameters()) if "S" in teacher else None
+    kept, record["no_gradient_tensors"] = untrained(names, support, reached, params, s_ref)
+    return finish(record, model, params, names, support, before, t0, kept)
 
 
-def finish(record: dict, model, params: dict, names: list, support: dict, before: dict, t0: float) -> dict:
-    """Audits the realized change: nothing moved off the support, and it counts entries that moved after the cast."""
+def finish(record: dict, model, params: dict, names: list, support: dict, before: dict, t0: float, kept=None) -> dict:
+    """Audits the realized change: nothing moved off the support, and it counts entries that moved after the cast. The patch holds
+    `kept` (default the support): the support less the untrained entries at S's value (SPEC C63)."""
     changed = 0
     for n in names:
         moved = params[n].detach() != before[n]
@@ -307,7 +338,8 @@ def finish(record: dict, model, params: dict, names: list, support: dict, before
         changed += int(moved.sum())
     record["changed_entries"] = changed
     record["seconds"] = time.time() - t0
-    record["patch"] = M.patch_from_support({n: support[n].cpu() for n in names}, {n: params[n].detach().cpu() for n in names})
+    kept = support if kept is None else kept
+    record["patch"] = M.patch_from_support({n: kept[n].cpu() for n in names if kept[n].numel()}, {n: params[n].detach().cpu() for n in names})
     record["patch"].tools = ["gradient"] * len(record["patch"].ops)
     return record
 

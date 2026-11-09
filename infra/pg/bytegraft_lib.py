@@ -695,7 +695,8 @@ def _ddmin(atoms: list, ok, max_tests: int) -> tuple:
 
 def _gates(patch, items: list, steps: int, penalty: float, lr: float, keep: float) -> tuple:
     """One gate per atom, g = sigmoid(w), by gradient on S + g ⊙ δ with an L1 price on g (Diff Pruning, 2012.07463).
-    Gates on sparse entries and lowrank components. A repeat op has no gate and stays."""
+    Gates on sparse entries and lowrank components. A repeat op has no gate and stays. An op on a tensor the loss never reaches (SPEC
+    C63) gets no gradient and no price: its gates stay open, so it is kept whole and the log names it."""
     global _loaded
     s = state("S")
     w = {i: torch.full((len(patch.arrays[op["values"]]) if op["op"] == "sparse" else patch.arrays[op["U"]].shape[1],), 2.0)
@@ -704,7 +705,7 @@ def _gates(patch, items: list, steps: int, penalty: float, lr: float, keep: floa
         raise ValueError("no gated ops in this patch")
     opt = torch.optim.Adam(list(w.values()), lr=lr)
     arrays = {k: torch.as_tensor(v) for k, v in patch.arrays.items()}
-    m, losses = _use(patch), []                      # S everywhere the gates do not reach
+    m, losses, reached = _use(patch), [], set()      # S everywhere the gates do not reach
     for step in range(steps):
         theta = {}
         for i, op in enumerate(patch.ops):
@@ -721,9 +722,10 @@ def _gates(patch, items: list, steps: int, penalty: float, lr: float, keep: floa
         m.load_state_dict(theta, strict=False)
         row = _answer_row(items[step % len(items)])
         grads = core.fit.grad_pass(m, {"rows": [row["ids"]]}, _answer_loss([row]), sorted(theta))
+        reached |= set(grads)
         opt.zero_grad()
         for i, op in enumerate(patch.ops):
-            if i not in w:
+            if i not in w or op["tensor"] not in grads:
                 continue
             g = torch.sigmoid(w[i])
             grad = grads[op["tensor"]].detach().cpu().float()
@@ -739,7 +741,7 @@ def _gates(patch, items: list, steps: int, penalty: float, lr: float, keep: floa
     _loaded = None
     kept = {i: (torch.sigmoid(w[i]) > keep).nonzero().squeeze(1).numpy() if i in w else np.arange(_atom_count(op, patch))
             for i, op in enumerate(patch.ops)}
-    return {i: v for i, v in kept.items() if len(v)}, losses
+    return {i: v for i, v in kept.items() if len(v)}, losses, core.fit.no_gradient(reached, sorted({op["tensor"] for i, op in enumerate(patch.ops) if i in w}))
 
 
 def prune(patch, method: str = "ddmin", items=None, tol: float = 0.0, max_tests: int = 40, steps: int = 50,
@@ -752,10 +754,10 @@ def prune(patch, method: str = "ddmin", items=None, tol: float = 0.0, max_tests:
     if not atoms:
         raise ValueError("empty patch")
     if method == "gates":
-        kept, losses = _gates(patch, items, steps, penalty, lr, keep)
+        kept, losses, unreached = _gates(patch, items, steps, penalty, lr, keep)
         n_atoms = sum(_atom_count(op, patch) for op in patch.ops)
         return _take_positions(patch, kept), {"method": method, "atoms": n_atoms, "kept": sum(len(v) for v in kept.values()),
-                                              "open_gates": losses}
+                                              "open_gates": losses, "no_gradient_tensors": unreached}
     if method != "ddmin":
         raise ValueError(f"unknown method {method!r}")
     base = score_dev(patch, items)["totals"]["C"]

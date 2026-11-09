@@ -58,6 +58,11 @@ def arm_rows(job, p0_id: str, p0: M.Patch, cap: int, begin: M.Patch, cfg: dict, 
     return rows, skipped
 
 
+GRADIENT_REACH = ("SPEC C63: gradient descent on the answer-byte loss cannot change the boundary predictor (its output is a hard boundary "
+                  "decision), so the gradient arms are compared on the tensors a gradient can reach; each fit's record lists its "
+                  "no_gradient_tensors. A written patch can change any tensor.")
+
+
 def pair(job, a: str, b: str) -> dict:
     return Z.bootstrap_pair(job.rows_check[a], job.rows_check[b], R.BOOT_DRAWS, R.BOOT_SEED)
 
@@ -117,7 +122,7 @@ def main() -> None:
     job.bank(Cand("R2.S", ["reference:S"], closed, "reference:S", state=job.s, N=0))
     f = job.bank(Cand("R2.F", ["reference:F"], closed, "reference:F", state=job.f, N=A.all_entries(job.s)))
     caps = [one_cap(job, cap, freeze["p0"][str(cap)], freeze["kl_line"]) for cap in freeze["caps"] if freeze["p0"][str(cap)]]
-    job.write_json("round2.json", {"caps": caps, "gap": f["G_check"]})
+    job.write_json("round2.json", {"caps": caps, "gap": f["G_check"], "gradient_reach": GRADIENT_REACH})
     job.write_json("p0.json", {str(c["cap"]): c["winner"] for c in caps})
     top = caps[0]
     rival = max((x for x in top["arms"].values() if x["id"] != top["winner"]), key=lambda x: (x["G_check"], x["id"]))["id"]
