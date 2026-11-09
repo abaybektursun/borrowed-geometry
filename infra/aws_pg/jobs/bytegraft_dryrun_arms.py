@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 from types import SimpleNamespace
 
 import numpy as np
@@ -270,7 +271,8 @@ def board_ok(root: pathlib.Path, board: pathlib.Path, shapes: dict) -> list:
         check(f"{r['id']}: four lines", all(r.get(f) for f in W.LINE_FIELDS))
         check(f"{r['id']}: break rates, super-weight count, local KL and residual change", all(k in r for k in ("break_dev", "break_check", "super_weights"))
               and {"kl_dev_bits", "residual_change"} <= set(r["meters"])
-              and set(r["meters"]["residual_change"]) == {"per_layer", "total", "kl_bits", "items", "parse_differs", "items_same_parse", "item_set", "item_ids_sha256"})
+              and set(r["meters"]["residual_change"]) == {"per_layer", "total", "kl_bits", "items", "parse_differs", "items_same_parse", "per_item", "deciding_offset_1",
+                                                          "item_set", "item_ids_sha256"})
     return rows
 
 
@@ -366,6 +368,25 @@ def mount_after_stage_a(root: pathlib.Path, bank: pathlib.Path, board: pathlib.P
     check("C47: a check word in DIAGNOSIS.md becomes [word] in the folder's copy, the count recorded per file",
           record["words_redacted"]["rounds/R1/DIAGNOSIS.md"] == 1 and "it names [word]." in (mount / "rounds" / "R1" / "DIAGNOSIS.md").read_text()
           and word.upper() in (copy / "rounds" / "R1" / "DIAGNOSIS.md").read_text(), record["words_redacted"])
+    eta = next(r["eta"] for r in W.read_jsonl(copy / "eta.jsonl") if r["round"] == 1)
+    src, shown = json.loads((copy / "rounds" / "R1" / "stage_a.json").read_text()), json.loads((mount / "rounds" / "R1" / "stage_a.json").read_text())
+    on_grid = lambda v: abs(v / eta - round(v / eta)) < 1e-9          # noqa: E731
+    check("§5.4 in the data folder (stage A review N1): stage_a.json's check values on round 1's η grid, per-task check values on 5 points, shares and ratios "
+          "drawn from check removed, dev values and S50 as they were; the records under the results-table root keep every value",
+          shown["readout"]["F"] == round(src["readout"]["F"] / eta) * eta and on_grid(shown["pair"]["d"]) and all(on_grid(x) for x in shown["alpha_all"].values())
+          and all(on_grid(x) for x in shown["parts"].values()) and all(x % 5 == 0 for x in shown["v26"]["A1_ulp"]["check"]["tasks"].values())
+          and "p" not in shown["pair"] and "ratio" not in shown["s50"] and "changed" not in shown["v26"]["A1_ulp"]["check"]
+          and shown["layer_map"] == src["layer_map"] and shown["s50"]["S50"] == src["s50"]["S50"] and shown["v26"]["A1_ulp"]["dev"] == src["v26"]["A1_ulp"]["dev"]
+          and record["check_rounded"]["rounds/R1/stage_a.json"] == eta and "p" in src["pair"], (eta, shown["readout"], src["readout"]))
+    ulp_shown, keep_shown = json.loads((mount / "rounds" / "R1" / "stage_a_ulp.json").read_text()), json.loads((mount / "rounds" / "R1" / "slice_keep.json").read_text())
+    check("§5.4 in the data folder: A1's check read and the slice reads' G_check rounded too",
+          on_grid(ulp_shown["check"]["C"]) and on_grid(ulp_shown["check"]["G"]) and "stops" not in ulp_shown["check"]
+          and all(on_grid(v["G_check"]) for k, r in keep_shown.items() if k != "rungs" and r for v in r.values()))
+    (copy / "rounds" / "R2").mkdir()
+    shutil.copyfile(copy / "rounds" / "R1" / "stage_a_ulp.json", copy / "rounds" / "R2" / "stage_a_ulp.json")
+    raises("§5.4 in the data folder: registered failing input, a round record with check values and no η for its round stops the build", W.BoardError,
+           lambda: W.build_mount(copy, 2, words))
+    shutil.rmtree(copy / "rounds" / "R2")
     swap = json.loads((copy / "swap_map.json").read_text())
     (copy / "swap_map.json").write_text(json.dumps({**swap, "note": f"it names {word}"}))
     raises("C47: a check word in a record (swap_map.json) still raises", W.BoardError, lambda: W.build_mount(copy, 2, words))
@@ -424,14 +445,17 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
     has: the deciding-row check against stored rows made from its own forward, the planted table neurons first by copy effect, the
     gate-row check, and the empty-row graft and S-into-S patch, which leave S's output as it is."""
     v = a["v26"]
-    want = {"empty_patch_floor", "deciding_row_check", "bases", "A1_ulp", "A17_dare", "copy_effect_set", "A18_attribution", "A2_copy_effect", "A3_position_graft", "A4_scaling_fit",
-            "A5_direction", "A6_gate_rows", "A13_keystone", "O1_O2", "A16_layer_line", "A13_keystone_counts"}
+    want = {"empty_patch_floor", "deciding_row_check", "bases", "keystones_before_random_sets", "A1_ulp", "A17_dare", "copy_effect_set", "A18_attribution", "A2_copy_effect",
+            "A3_position_graft", "A4_scaling_fit", "A5_direction", "A6_gate_rows", "A13_keystone", "O1_O2", "A16_layer_line", "A13_keystone_counts"}
     check("v2.6: every opening read is in stage_a.json", want <= set(v), sorted(want - set(v)))
     n_pub = v["published_items"]
-    check("the deciding-row check: no mismatch against rows made from the fake's own forward", v["deciding_row_check"]["mismatches"] == 0
-          and v["deciding_row_check"]["S"]["items"] == v["deciding_row_check"]["F"]["items"] == n_pub)
+    check("the deciding-row check: no mismatch against rows made from the fake's own forward, every item compared at its deciding offset (C49)",
+          v["deciding_row_check"]["mismatches"] == 0 and v["deciding_row_check"]["S"]["compared"] == v["deciding_row_check"]["F"]["compared"] == n_pub
+          and v["deciding_row_check"]["F"]["deciding_offsets"].get("1", 0) > 0)
     ulp = v["A1_ulp"]
     check("A1: one ulp on every entry of model.norm, in float32", ulp["state"]["entries_changed"] == H_SIZE and ulp["state"]["dtype"] == "torch.float32" and ulp["state"]["largest_change"] > 0)
+    check("A1 (stage A review N5): the record says its residual change is 0 by construction, model.norm acting after the decoder", ulp["state"]["realized"]["total"] == 0.0
+          and "after the local decoder" in ulp["state"]["realized_note"])
     check("A1: C, per-task C and the count of changed outputs on published, dev and check; no check sample", all({"C", "tasks", "changed", "G"} <= set(ulp[k]) for k in ("published", "dev", "check"))
           and "samples" not in ulp["check"] and ulp["published"]["n"] == n_pub)
     dare = v["A17_dare"]
@@ -439,22 +463,39 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
     check("A17: each random comparison has its weight-norm scale, its dose and whether it counts", all({"alpha", "matched", "counts", "target"} <= set(dare[f"random_{q}"])
           and dare[f"random_{q}_unscaled"]["weight_norm_scale"] > 0 for q in ("0.001", "0.01")))
     check("A17: every state carries its realized change", all("realized" in dare[k] for k in dare if not k.endswith("_dose")))
+    check("A17, A4, A6 (stage A review C5): each random set records its draws and the keystones it holds, drawn after the keystone list",
+          all(r["keystone_draw"]["keystones"] == 0 or r["keystone_draw"]["draws"] == 10 for r in (dare["random_0.001_unscaled"], dare["random_0.01_unscaled"],
+              v["A4_scaling_fit"]["random_unscaled"], v["A6_gate_rows"]["random_down_unscaled"])) and v["keystones_before_random_sets"]["count"] == len(v["A13_keystone"]["keystones"]))
+    check("the dose match (stage A review C4): each matched comparison names the items both sides averaged over", all(dare[f"random_{q}"]["items_both"] > 0 for q in ("0.001", "0.01")))
     de = v["A18_attribution"]["check"]
-    check("A18: read in both environments; the flag follows the default's Spearman of attribution against −logit_change",
-          de["attribution_offered"] == (de["attribution_spearman"] >= 0.7) and de["env_ieee"]["TRITON_F32_DEFAULT"] == "ieee"
-          and de["env_default"]["TRITON_F32_DEFAULT"] is None and len(de["neurons"]) == I_SIZE and 0 <= de["below_spread"] <= I_SIZE)
+    check("A18 (C50): every neuron of the last layer ablated on up to three items of the ten generation tasks; this fake's 16 neurons can never reach 200, "
+          "so the check reads not decidable at this size, not offered, with the counts as the lesson line",
+          de["outcome"] == "not decidable at this size" and not de["attribution_offered"] and len(de["attempts"]) == min(3, len(v["copy_effect_set"]["items"]))
+          and all(a["neurons"] == I_SIZE and 0 <= a["above_spread"] <= I_SIZE and a["task"] not in Z.YES_NO for a in de["attempts"]) and "of 16" in de["lesson"], de)
+    check("A18: read in both environments, the ieee read on the last item read", de["env_ieee"]["TRITON_F32_DEFAULT"] == "ieee" and de["env_default"]["TRITON_F32_DEFAULT"] is None
+          and de["item_ieee"] == de["attempts"][-1]["item"] and -1 <= de["ieee_against_default_all_neurons"] <= 1)
+    lists = json.loads((board_a / de["attempts"][0]["lists"]).read_text())
+    check("A18: the per-neuron attribution and logit change of every read are kept whole beside the record, in float64 from the ablations",
+          len(lists["attribution"]) == len(lists["logit_change"]) == I_SIZE and lists["deciding_offset"] in (0, 1))
     check("A18: the record is in the editor's data folder", json.loads((board / "attribution.json").read_text())["attribution_offered"] == de["attribution_offered"]
-          and "attribution.json" in W.MOUNT_FILES)
+          and json.loads((board / "attribution.json").read_text())["outcome"] == de["outcome"] and "attribution.json" in W.MOUNT_FILES)
+    check("the copy-effect set (C50): no contains_char or contains_word item", not {t for t in v["copy_effect_set"]["tasks"]} & set(Z.YES_NO))
     ce = json.loads((board / "neurons_topk" / "copy_effect.json").read_text())
     gained = [r for r in ce["rows"].values() if r["gained"] > 0]
     check("A2: known answer, the planted table neurons rank first by copy effect and no other neuron gains an item",
           gained and all(r["neuron"] < TABLE_NEURONS for r in gained) and ce["rows"][ce["ranking"][0]]["neuron"] < TABLE_NEURONS and len(ce["rows"]) == len(ce["candidates"]))
     check("A2: the overlap with the top 50 by ‖Δ(n)‖ is recorded (Y30)", 0 <= v["A2_copy_effect"]["overlap_top50_with_delta_norm"] <= 50)
+    check("A2 (stage A review N5): the record names the branch that ran, the contrast list, since attribution was not offered", v["A2_copy_effect"]["second_source"] == "contrast")
     nj = json.loads((board / "neurons_topk" / "neurons.json").read_text())
     check("the neuron map's chosen list is the copy-effect ranking, the ‖Δ(n)‖ list kept as the comparison", [f"L{r['layer']}N{r['neuron']}" for r in nj["chosen"]] == ce["ranking"][:300]
           and nj["comparison_by_delta_norm"] and len(nj["uniform_comparison"]) == 50)
     g = v["A3_position_graft"]
-    check("A3: on the model met, no row equals S and S patched into the working S equals S", g["check"]["no_row_equals_S"] == 1.0 and g["check"]["patch_S_into_S_equals_S"] == 1.0)
+    check("A3: on the model met, no row equals S and S patched into the working S equals S, by bytes and every gold probability",
+          g["check"]["no_row_equals_S"] == 1.0 and g["check"]["patch_S_into_S_equals_S"] == 1.0 and g["check"]["tolerance"] == 1e-5)
+    check("A3 (stage A review C3): the check reads 6 items per task (72 on the 12 tasks' published items) and records the cached steps' row positions; the fake "
+          "answers from a table, so every row against the swap and the row positions fall below 1.0 and are recorded, not stopped",
+          g["check"]["items"] == sum(min(6, k) for k in Counter(x["task"] for x in I.load_set(pathlib.Path(os.environ["BG_FAKE_BANK"]) / "published.jsonl")).values())
+          and "row_positions" in g["check"] and "real core" in g["check"]["stop_rule"])
     check("A3: both spans read on the published items, each with its realized change", all(g[k]["n"] == n_pub and "realized" in g[k] for k in ("answer", "instruction")))
     fit = v["A4_scaling_fit"]
     k = min(300, layer_count(shapes) * I_SIZE // 2)
@@ -464,6 +505,8 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
     d = v["A5_direction"]
     check("A5: the mean F − S direction at layer 8, F under S's mask, against a random one of the same norm, dosed", d["direction"]["norm"] > 0 and d["direction"]["donor_mask"] == "host"
           and abs(d["random_unscaled"]["norm"] - d["direction"]["norm"]) < 1e-4 and "alpha" in d["random"])
+    check("A5 (stage A review C6): the BOS row is left out of the mean, its F − S norm recorded beside the rows used", "after the BOS row" in d["direction"]["rows_used"]
+          and d["direction"]["bos_row_norm_mean"] >= 0 and d["direction"]["used_rows_norm_mean"] > 0)
     gr = v["A6_gate_rows"]
     check("A6: known answer, the planted neurons' activations are zero under the gate-row ablation and not on F", gr["check"]["pass"])
     check("A6: gate rows, down columns and dosed random down columns, each against F", all(gr[x]["realized"]["base"] == "F" for x in ("gate", "down", "random_down_unscaled")))
@@ -484,9 +527,11 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
 
 
 def fake_twin(root: pathlib.Path, job) -> pathlib.Path:
-    """`look2`'s stored `decode` rows of S and F on the published items, made here from the fake's own forward at row C-1. The fake's
-    `generate` answers from a table, so rows from it would not match `_decide`; these give the deciding-row check its known answer on
-    the fake, and `test_stage_a` registers the failing input."""
+    """`look2`'s stored `decode` rows of S and F on the published items, made here from the fake's own forward at the deciding row (C49):
+    a gold with a leading space has that space as the first generated byte, as `decode` wrote it on 1,000 of 1,000 such items of look2's
+    F, and the byte at the deciding row second; `gold_prob` holds the deciding byte's probability at the deciding offset (position 0 of a
+    spaced item, the space, is not compared and holds 1.0). The fake's `generate` answers from a table, so rows from it would not match
+    `_decide`; these give the deciding-row check its known answer on the fake, and `test_stage_a` registers the failing inputs."""
     from infra.pg import bytegraft_lib as lib
     round1 = importlib.import_module("infra.aws_pg.jobs.bytegraft_round1")
     folder = root / "twin"
@@ -495,11 +540,12 @@ def fake_twin(root: pathlib.Path, job) -> pathlib.Path:
         rows, m = [], lib.model(name)
         for x in round1.published_1200(job):
             ids, mask, logits = lib._decide(m, x)
-            C = ids.shape[1]
+            C, (off, gold) = ids.shape[1], lib._deciding(x)
             first = lib._first_byte(logits[C - 1])["id"]
+            head = x["gold"].encode("utf-8")[:off]
             rows.append({"id": x["id"], "prompt": x["context"].encode("utf-8"), "boundaries": mask[0].nonzero().squeeze(1).tolist(),
-                         "generated": bytes([first - Z.OFFSET]) if first >= Z.OFFSET else b"", "stop": "L" if first >= Z.OFFSET else f"special:{first}",
-                         "gold_prob": [float(lib._fold(logits[C - 1])[lib._gold_first(x)].exp())]})
+                         "generated": head + (bytes([first - Z.OFFSET]) if first >= Z.OFFSET else b""), "stop": "L" if first >= Z.OFFSET else f"special:{first}",
+                         "gold_prob": [1.0] * off + [float(lib._fold(logits[C - 1])[gold].exp())]})
         J.write_rows(rows, folder / f"twin_{name}_decode.parquet")
     return folder
 
@@ -549,16 +595,39 @@ def test_stage_a(job, twin: pathlib.Path):
     rand = round1.random_neurons(order, 5, 1, exclude=top)
     check("random_neurons: fixed by seed, outside the excluded set", rand == round1.random_neurons(order, 5, 1, exclude=top) and not set(rand) & set(top))
     raises("random_neurons: more than the pool holds", ValueError, lambda: round1.random_neurons(order, len(order), 1, exclude=top))
+    fair, draw = round1.fair_random(order, 5, 1, [rand[0]], exclude=top)
+    check("fair_random (stage A review C5): a first draw holding a keystone is drawn again with the next seed, until it holds none",
+          draw["draws"] >= 2 and draw["keystones"] == 0 and rand[0] not in fair and fair == round1.random_neurons(order, 5, draw["seed"], exclude=top))
+    clean, first = round1.fair_random(order, 5, 1, [], exclude=top)
+    check("fair_random: with no keystone the first draw stands", clean == rand and first == {"draws": 1, "seed": 1, "keystones": 0})
+    pool = [(layer, n) for _, layer, n in order if (layer, n) not in set(top)]
+    full, held_all = round1.fair_random(order, 5, 1, pool, exclude=top)
+    check("registered failing input: when every neuron is a keystone, 10 draws, the last stands and is recorded with its 5 keystones",
+          held_all == {"draws": round1.KEYSTONE_DRAWS, "seed": 1 + round1.KEYSTONE_DRAWS - 1, "keystones": 5})
 
-    lin = round1.dose_match(lambda a: {"total": 2.0 * a, "parse_differs": 0}, 3.0)
-    check("dose_match: a linear change is matched, α above 1 allowed", lin["matched"] and abs(lin["alpha"] - 1.5) < 1e-9 and len(lin["passes"]) == 2)
-    flat = round1.dose_match(lambda a: {"total": min(a, 1.0), "parse_differs": 0}, 5.0)
+    ids72 = [f"p{i}" for i in range(72)]
+
+    def rec(values: dict) -> dict:
+        return {"per_item": values, "total": sum(values.values()) / len(values) if values else None, "parse_differs": 72 - len(values)}
+    lin = round1.dose_match(lambda a: rec({i: 2.0 * a for i in ids72}), rec({i: 3.0 for i in ids72}))
+    check("dose_match: a linear change is matched, α above 1 allowed", lin["matched"] and abs(lin["alpha"] - 1.5) < 1e-9 and len(lin["passes"]) == 2 and lin["items_both"] == 72)
+    flat = round1.dose_match(lambda a: rec({i: min(a, 1.0) for i in ids72}), rec({i: 5.0 for i in ids72}))
     check("dose_match: a change that cannot reach the target is recorded as not matched", not flat["matched"] and flat["realized"] is None)
-    curve = round1.dose_match(lambda a: {"total": a ** 3, "parse_differs": 0}, 0.5)
+    curve = round1.dose_match(lambda a: rec({i: a ** 3 for i in ids72}), rec({i: 0.5 for i in ids72}))
     check("dose_match: a steep response the first-order step overshoots is matched by interpolation within the bracket", curve["matched"]
           and abs(curve["alpha"] ** 3 / 0.5 - 1) <= round1.DOSE_TOL, curve["passes"])
-    raises("dose_match: a comparison that moves nothing", ValueError, lambda: round1.dose_match(lambda a: {"total": 0.0, "parse_differs": 0}, 1.0))
-    raises("dose_match: a target with no same-parse item", ValueError, lambda: round1.dose_match(lambda a: {"total": 1.0, "parse_differs": 0}, None))
+    raises("dose_match: a comparison that moves nothing", ValueError, lambda: round1.dose_match(lambda a: rec({i: 0.0 for i in ids72}), rec({i: 1.0 for i in ids72})))
+    raises("dose_match: a target with no same-parse item", ValueError, lambda: round1.dose_match(lambda a: rec({i: 1.0 for i in ids72}), rec({})))
+    patch_items = {i: (10.0 if n < 5 else 1.0) for n, i in enumerate(ids72)}
+    kept = round1.dose_match(lambda a: rec({i: a for i in ids72[5:]}), rec(patch_items))
+    check("dose_match (stage A review C4): when the comparison drops 5 of 72 items the patch moves most, both sides average over the 67 both keep: α 1",
+          kept["matched"] and abs(kept["alpha"] - 1.0) < 1e-9 and kept["items_both"] == 67 and kept["target"] == 1.0, kept["passes"])
+    check("registered failing input: matched to the patch's own 72-item mean, the dose would be 1.625",
+          abs(round1.dose_match(lambda a: rec({i: a for i in ids72}), rec(patch_items))["alpha"] - (50 + 67) / 72) < 1e-9)
+    tf_rows = [{"correct": c, "gold": b"x", "stop": "L", "task": "spell", "tf_stable": st} for c, st in ((True, True), (False, False))]
+    check("results-table fields (stage A review N4): decode_tf totals give C over the stable items and the unstable count; decode totals give neither",
+          J.stable_fields(Z.totals(tf_rows)) == {"C_stable_dev": 100.0, "unstable_dev": 1}
+          and J.stable_fields(Z.totals([{"correct": True, "gold": b"x", "stop": "L", "task": "spell"}])) == {})
 
     check("spearman: identical, reversed, ties by average rank", abs(round1.spearman([1, 2, 3], [1, 2, 3]) - 1) < 1e-12 and abs(round1.spearman([1, 2, 3], [3, 2, 1]) + 1) < 1e-12
           and abs(round1.spearman([1, 1, 2, 3], [5, 5, 6, 7]) - 1) < 1e-12)
@@ -597,19 +666,70 @@ def test_stage_a(job, twin: pathlib.Path):
     job.a.twin = str(twin)
     pub = round1.published_1200(job)
     good = round1.deciding_row_check(job, pub)
-    check("deciding-row check: rows made from the fake's own forward give no mismatch", good["mismatches"] == 0 and good["S"]["items"] == len(pub))
+    spaced = sum(x["gold"].startswith(" ") for x in pub)
+    check("deciding-row check: rows made from the fake's own forward give no mismatch, every item compared at its deciding offset (C49)",
+          good["mismatches"] == 0 and good["S"]["items"] == good["F"]["compared"] == len(pub) and good["F"]["deciding_offsets"] == {"0": len(pub) - spaced, "1": spaced}
+          and 0 < spaced < len(pub) and good["F"]["no_stored_position"] == 0, good["F"])
     bad_dir = job.work / "twin_bad"
     bad_dir.mkdir(exist_ok=True)
     shutil.copyfile(twin / "twin_S_decode.parquet", bad_dir / "twin_S_decode.parquet")
     rows = pd.read_parquet(twin / "twin_F_decode.parquet")
-    rows.at[0, "gold_prob"] = [float(rows.at[0, "gold_prob"][0]) + 1e-3]
+    at = next(i for i in range(len(rows)) if len(rows.at[i, "gold_prob"]) == 2)
+    other = next(i for i in range(len(rows)) if len(rows.at[i, "gold_prob"]) == 2 and i != at)
+    rows.at[other, "gold_prob"] = [0.5, float(rows.at[other, "gold_prob"][1])]
+    rows.at[other, "generated"] = b"x" + bytes(rows.at[other, "generated"])[1:]
     rows.to_parquet(bad_dir / "twin_F_decode.parquet")
     job.a.twin = str(bad_dir)
-    raises("deciding-row check: registered failing input, one stored gold probability 1e-3 off stops the job", RuntimeError, lambda: round1.deciding_row_check(job, pub))
+    absent = round1.deciding_row_check(job, pub)
+    check("deciding-row check: a stored row whose output does not begin with the gold's space has no stored position there: counted, not compared, no mismatch",
+          absent["mismatches"] == 0 and absent["F"]["no_stored_position"] == 1 and absent["F"]["no_stored_position_ids"] == [rows.at[other, "id"]])
+    rows.at[at, "gold_prob"] = [0.5, float(rows.at[at, "gold_prob"][1])]
+    rows.to_parquet(bad_dir / "twin_F_decode.parquet")
+    check("deciding-row check: the space's own probability (position 0 of a spaced item) is not compared", round1.deciding_row_check(job, pub)["mismatches"] == 0)
+    rows.at[at, "gold_prob"] = [0.5, float(rows.at[at, "gold_prob"][1]) + 1e-3]
+    rows.to_parquet(bad_dir / "twin_F_decode.parquet")
+    job.write_json("stage_a.json", {"v26": {"empty_patch_floor": {"break_dev": 0.0}}})
+    raises("deciding-row check: registered failing input, a spaced item's stored probability at its deciding offset 1e-3 off stops the job", RuntimeError,
+           lambda: round1.deciding_row_check(job, pub))
     written = json.loads(job.round_file("deciding_row_mismatch.json").read_text())
-    check("deciding-row check: the mismatching id is written out", [r["id"] for r in written] == [rows.at[0, "id"]] and written[0]["model"] == "F")
+    check("deciding-row check: the mismatching id is written out, with its offset", [r["id"] for r in written] == [rows.at[at, "id"]] and written[0]["model"] == "F"
+          and written[0]["stored"]["offset"] == 1)
+    held = json.loads(job.round_file("stage_a.json").read_text())["v26"]
+    check("deciding-row check (stage A review N5): on a mismatch stage_a.json keeps what it held, the empty patch's floor, beside the check's record",
+          held["empty_patch_floor"] == {"break_dev": 0.0} and held["deciding_row_check"]["mismatches"] == 1)
+    job.round_file("stage_a.json").unlink()
     job.a.twin = None
 
+    reads = lambda *xs: [{"item": f"i{k}", "above_spread": a, "spearman": r, "neurons": 8192} for k, (a, r) in enumerate(xs)]   # noqa: E731
+    v = round1.a18_outcome(reads((150, 0.95), (250, 0.8)))
+    check("A18 (C50): an item with fewer than 200 neurons above the spread cannot decide; the next one with 250 at Spearman 0.8 offers attribution",
+          v["decided_by"] == "i1" and v["attribution_offered"] and v["outcome"] == "pass" and v["attribution_spearman"] == 0.8)
+    check("A18: the floors hold, 200 neurons at Spearman 0.7 offer it", round1.a18_outcome(reads((200, 0.7)))["attribution_offered"])
+    check("A18: registered failing input, Spearman 0.69 over 250 neurons does not offer it", round1.a18_outcome(reads((250, 0.69)))["outcome"] == "fail"
+          and not round1.a18_outcome(reads((250, 0.69)))["attribution_offered"])
+    none = round1.a18_outcome(reads((199, 0.99), (10, None), (150, 0.9)))
+    check("A18: registered failing input, three items under 200 read not decidable at this size, with the counts as the lesson line",
+          none["outcome"] == "not decidable at this size" and not none["attribution_offered"] and none["attribution_spearman"] is None
+          and "[199, 10, 150]" in none["lesson"] and none["decided_by"] is None)
+
+    ok_a3 = {"every_row_equals_body_swap": 1.0, "no_row_equals_S": 1.0, "patch_S_into_S_equals_S": 1.0, "row_positions": 1.0}
+    check("A3's check (stage A review C3): every share 1.0 lets the position graft read", round1.a3_failed(ok_a3) == [])
+    check("A3's check: registered failing inputs, a share of 71/72, and row positions with no comparable item, are named",
+          round1.a3_failed({**ok_a3, "no_row_equals_S": 71 / 72}) == ["no_row_equals_S"] and round1.a3_failed({**ok_a3, "row_positions": None}) == ["row_positions"])
+    s_row = {"generated": b" a b", "gold_prob": [0.99, 0.6, 0.7]}
+    check("A3's check: one read is the same bytes and every gold probability within 1e-5; 2e-5 off is another read",
+          round1.same_read({**s_row, "gold_prob": [0.99, 0.600005, 0.7]}, s_row) and not round1.same_read({**s_row, "gold_prob": [0.99, 0.60002, 0.7]}, s_row)
+          and not round1.same_read({**s_row, "generated": b" a c"}, s_row))
+
+    (job.root / "attribution.json").write_text(json.dumps({"attribution_offered": True, "attribution_spearman": 0.9}))
+    branch = round1.copy_map(job, job.dev[:2], True)
+    rec_ce = json.loads((job.root / "neurons_topk" / "copy_effect.json").read_text())
+    check("A2 (stage A review N5): the attribution branch of the copy-effect map runs on a recorded check, its second list from attribution, named in the record",
+          branch["second_source"] == "attribution" and {c["source"] for c in rec_ce["candidates"]} == {"delta_norm", "attribution"}
+          and lib.cfg["attribution_check"]["attribution_spearman"] == 0.9)
+    lib.cfg.pop("attribution_check")
+    shutil.rmtree(job.root / "neurons_topk")
+    (job.root / "attribution.json").unlink()
     check("TOOLS text: attribution is named only when stage A offered it", "attribution" in loop.tools_for(True)[0]["description"]
           and "attribution" not in loop.tools_for(False)[0]["description"] and loop.tools_for(False)[1:] == loop.TOOLS[1:] and loop.tools_for(True) is loop.TOOLS)
     folder = job.work / "flag"

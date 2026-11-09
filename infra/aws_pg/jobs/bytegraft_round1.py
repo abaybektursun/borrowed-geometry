@@ -9,7 +9,9 @@
 `decode` reads run in the job and 1 to 3 worker processes (`bytegraft_bank.Readers`), the workers chosen from free GPU and host memory at
 the start of the reads (`choose_readers`, SPEC §16 C48) unless `--decode-procs` is given; reads under hooks or by another scorer run in the
 job. Stage A opens (SPEC v2.6 §8) with the empty patch as its first entry after S, the check of `_decide` against `look2`'s stored rows
-(`--twin`), and the opening reads A1, A17, A18, A2, A3, A4, A5, A6, A13, O1 and O2 (`--planted` names R1's planted neurons for A6), each
+(`--twin`) at the deciding row (the row that predicts the first gold byte that is not a space, C49), the keystone list (so no random
+comparison set holds a keystone), and the opening reads A1, A17, A18, A2, A3, A4, A5, A6, A13, O1 and O2 (`--planted` names R1's planted
+neurons for A6), each
 in rounds/R1/stage_a_<read>.json and in stage_a.json under "v26"; then the eight items of §8 with no fits past the three references, the
 layer-correlation line A16 after the layer map, and the keystone counts; it ends with the gap table, the forced parse table, the
 disagreement table and S50 on Keep (copying the top of Δ) alone. Stage B reads stage A's file, then runs Reset and masked fit on the 2
@@ -406,11 +408,12 @@ NORM_KEY = "model.norm.weight"
 DARE_FRACTIONS = (0.001, 0.01)
 SEEDS = {"dare_0.001": 17001, "dare_0.01": 17010, "random_0.001": 17101, "random_0.01": 17110, "copy_set": 2002, "a18": 18018,
          "a4_random": 4004, "direction": 5005, "a6_random": 6006, "a13_random": 13013, "o5": 5050}
-COPY_SET = 50              # the copy-effect set: `dev` items F gets right and S wrong
+COPY_SET = 50              # the copy-effect set: `dev` items of the ten generation tasks that F gets right and S wrong (C50)
 CANDIDATES = 150           # per list of the copy-effect map's candidates
 TOP_ATTRIBUTION = 20       # a neuron counts for the second list when it is in the top 20 of `attribution` on one item and layer
-A18_NEURONS, A18_TOP = 50, 25   # 25 neurons of largest |attribution| and 25 drawn from the rest, so the ranks span both
+A18_MIN_ABOVE, A18_ITEMS, A18_TOP = 200, 3, 25   # SPEC §3.8 (C50): 200 neurons above the spread decide; up to 3 items; top-25 overlap
 OFFER_AT = lib.ATTRIBUTION_AT   # SPEC §3.8: below this Spearman `attribution` is not offered to the editor
+KEYSTONE_DRAWS = 10        # a random comparison set holding a keystone neuron is drawn again, at most this many draws (stage A review C5)
 FIT_NEURONS = 300          # adoption A4
 DIRECTION_LAYER, DIRECTION_ROWS, DIRECTION_DOCS, DIRECTION_BYTES = 8, 5, 10_000, 128
 KEYSTONE_TOP = 300         # neurons of largest mean |activation| per family prompt, before the intersection
@@ -419,7 +422,8 @@ D_O_DOCS, D_O_BYTES = 64, 512   # the loss on ordinary text of adoption A13
 DOSE_TOL, DOSE_PASSES = 0.05, 8
 TWIN = "s3://pg-lineage-769063704696/results/bytegraft/look2/1/twin/out/"   # look2's stored decode rows of S and F on the 1,200
 DECIDE_TOL = 1e-4
-CHECK_ITEMS = 1            # per task, for the GPU-side checks of `patch` and the position graft
+CHECK_ITEMS = 6            # per task: A3's check on 72 items (SPEC §8)
+GRAFT_TOL = 1e-5           # A3's check: two reads that must be one read agree in every gold probability within this
 
 
 class Part:
@@ -502,25 +506,32 @@ def realized_hooked(make_hooks) -> dict:
             h.remove()
 
 
-def dose_match(realized_at, target: float) -> dict:
-    """The dose α at which a comparison's realized change equals `target` within DOSE_TOL (SPEC §3.8), α above 1 allowed, at most
+def dose_match(realized_at, target: dict) -> dict:
+    """The dose α at which a comparison's realized change equals that of the patch it is compared with (`target`, the patch's
+    `realized_change` record) within DOSE_TOL (SPEC §3.8), α above 1 allowed, at most
     DOSE_PASSES reads. From α = 1 it steps by α ← α · target / realized, as `energy_match` in infra/pg/n13_arms.py (branch
     clean-neurons, commit dd0556111) steps by sqrt(intended / realized) for a weight energy (a residual-stream norm is first order in α,
     so the ratio is not square-rooted); once one read falls below the target and one above, it interpolates log α against log realized
-    between the closest pair, since the dry run's fake showed the first-order step overshooting both ways. Both sides are the residual
-    means over the items whose parse the change keeps (`lib.realized_change`, review C7). A comparison left outside the band is
-    recorded as not matched, and its score does not count (`counts` false)."""
-    if target is None or target <= 0:
-        raise ValueError(f"the patch to match moves the residual stream by {target} on the items that keep the base's parse")
+    between the closest pair, since the dry run's fake showed the first-order step overshooting both ways. At each dose both sides are
+    the mean residual change over one item set, the items whose parse both the patch and the comparison at that dose keep (`per_item`
+    of `lib.realized_change`; review C7 of the instruments review, C4 of the stage A review), whose count each pass records. A comparison
+    left outside the band is recorded as not matched, and its score does not count (`counts` false)."""
+    want = target["per_item"]
+    if not want or sum(want.values()) <= 0:
+        raise ValueError(f"the patch to match moves the residual stream by {target['total']} on the items that keep the base's parse")
     alpha, passes, below, above = 1.0, [], None, None
     for _ in range(DOSE_PASSES):
         r = realized_at(alpha)
-        if r["total"] is None or r["total"] <= 0:
-            raise ValueError(f"the comparison at dose {alpha} moves nothing on the items that keep the base's parse, so no dose matches it")
-        ratio = r["total"] / target
-        passes.append({"alpha": alpha, "total": r["total"], "ratio": ratio, "parse_differs": r["parse_differs"]})
+        both = sorted(set(want) & set(r["per_item"]))
+        if not both:
+            raise ValueError(f"at dose {alpha} no item keeps the base's parse under both the patch and the comparison")
+        goal, total = sum(want[i] for i in both) / len(both), sum(r["per_item"][i] for i in both) / len(both)
+        if total <= 0 or goal <= 0:
+            raise ValueError(f"at dose {alpha} the comparison moves {total} and the patch {goal} on the {len(both)} items both keep, so no dose matches")
+        ratio = total / goal
+        passes.append({"alpha": alpha, "total": total, "target": goal, "ratio": ratio, "items_both": len(both), "parse_differs": r["parse_differs"]})
         if abs(ratio - 1) <= DOSE_TOL:
-            return {"alpha": alpha, "matched": True, "target": target, "passes": passes, "realized": r}
+            return {"alpha": alpha, "matched": True, "target": goal, "items_both": len(both), "passes": passes, "realized": r}
         if ratio < 1 and (below is None or alpha > below[0]):
             below = (alpha, ratio)
         if ratio > 1 and (above is None or alpha < above[0]):
@@ -531,7 +542,7 @@ def dose_match(realized_at, target: float) -> dict:
             (a0, r0), (a1, r1) = below, above
             alpha = math.exp(math.log(a0) + (0 - math.log(r0)) * (math.log(a1) - math.log(a0)) / (math.log(r1) - math.log(r0)))
     best = min(passes, key=lambda p: abs(p["ratio"] - 1))
-    return {"alpha": best["alpha"], "matched": False, "target": target, "passes": passes, "realized": None}
+    return {"alpha": best["alpha"], "matched": False, "target": best["target"], "items_both": best["items_both"], "passes": passes, "realized": None}
 
 
 def spearman(a, b) -> float:
@@ -594,17 +605,32 @@ def random_neurons(order: list, k: int, seed: int, exclude=(), layers=None) -> l
     return sorted(random.Random(seed).sample(pool, k))
 
 
+def fair_random(order: list, k: int, seed: int, keys, exclude=(), layers=None) -> tuple:
+    """`random_neurons` with seed, seed + 1, ... until the set holds no keystone neuron of `keys` (adoption A13; stage A review C5),
+    at most KEYSTONE_DRAWS draws; past that the last draw stands, recorded with the keystones it holds. Returns (neurons,
+    {"draws", "seed", "keystones": the count of keystone neurons in the set})."""
+    keys = {tuple(x) for x in keys}
+    for i in range(KEYSTONE_DRAWS):
+        rand = random_neurons(order, k, seed + i, exclude, layers)
+        held = len(keys & set(rand))
+        if held == 0:
+            break
+    return rand, {"draws": i + 1, "seed": seed + i, "keystones": held}
+
+
 def mlp_entries(s: dict) -> int:
     return sum(v.numel() for k, v in s.items() if M.NEURON_KEY.match(k))
 
 
-def compared(job, part: Part, name: str, items: list, base_rows: list, base_state: dict, theta: dict, target: float, read: str,
+def compared(job, part: Part, name: str, items: list, base_rows: list, base_state: dict, theta: dict, target: dict, read: str,
              base: str = "S", **extra) -> dict:
-    """A random comparison: its unscaled score, the dose that matches `target` (realized change, base `base`), and its score there."""
+    """A random comparison: its unscaled score, the dose that matches the realized change record `target` of the patch it is compared
+    with (base `base`), and its score there."""
     part.step(f"{name}_unscaled", lambda: {**scored(job, items, theta, read, f"{name}_unscaled", base_rows), "realized": realized(theta, base), **extra})
     match = part.step(f"{name}_dose", lambda: dose_match(lambda a: realized(M.dose(base_state, theta, a), base), target))
     return part.step(name, lambda: {**scored(job, items, M.dose(base_state, theta, match["alpha"]), read, name, base_rows), "alpha": match["alpha"],
-                                    "matched": match["matched"], "counts": match["matched"], "realized": match["realized"], "target": target})
+                                    "matched": match["matched"], "counts": match["matched"], "realized": match["realized"], "target": match["target"],
+                                    "items_both": match["items_both"]})
 
 
 # --- the reads ---------------------------------------------------------------------------------------------------------------
@@ -624,46 +650,64 @@ def twin_rows(job, name: str) -> dict:
     return {r["id"]: r for r in J.load_rows(path)}
 
 
-def first_class(row: dict) -> int:
-    """The first id `decode` generated: its first byte, or the stop class when the first step stopped."""
+def stored_class(row: dict, j: int) -> int:
+    """The id `decode` generated at answer position j: its byte, or the stop class when the run stopped at step j."""
     gen = bytes(row["generated"])
-    if gen:
-        return gen[0] + Z.OFFSET
+    if len(gen) > j:
+        return gen[j] + Z.OFFSET
+    assert len(gen) == j and row["stop"] != "L", f"{row['id']}: {len(gen)} bytes generated, stop {row['stop']}, no id at position {j}"
     return Z.BOS if row["stop"] == "eos" else int(str(row["stop"]).split(":")[1])
 
 
 def deciding_row_check(job, pub: list) -> dict:
-    """The first read of stage A (review of 2026-11-08, U1): every per-item instrument rests on `_decide` reproducing `generate`'s row
-    C-1. On the 1,200, for S and F, `_decide`'s boundary at C-1, its first byte (the folded argmax over 520 classes) and its folded
-    gold probability against `look2`'s stored `decode` rows (C-1 in `boundaries`, the first generated id, `gold_prob[0]`), within
-    DECIDE_TOL. Any mismatch writes the mismatching ids to rounds/R1/deciding_row_mismatch.json and stops the job before A1. Also counts
-    the items whose deciding parses differ between S and F, the rows `patch` and `step` now align by running F under S's mask."""
+    """The first read of stage A (review of 2026-11-08, U1): every per-item instrument rests on `_decide` reproducing the row of
+    `generate` that predicts the deciding gold byte, the first gold byte that is not a space (SPEC §3.8, C49). On the 1,200, for S and
+    F, `_decide`'s input (the prompt, plus the gold's leading space when it has one) against `look2`'s stored `decode` rows at the
+    matching answer position j (the deciding offset, 0 or 1): its boundaries from the last prompt byte on against `boundaries`, the byte
+    it picks (the folded argmax over 520 classes) against the id `decode` generated at j, and the deciding byte's folded probability
+    against `gold_prob[j]`, within DECIDE_TOL. The stored rows hold a step at j for that input only when `decode` itself wrote the gold's
+    first j bytes; an item where it did not has no stored position to compare and is counted in `no_stored_position`. Any mismatch
+    writes the mismatching ids to rounds/R1/deciding_row_mismatch.json, adds the record to stage_a.json beside what it already holds,
+    and stops the job before A1. Also counts the items whose deciding parses differ between S and F, the rows `patch` and `step` align
+    by running F under S's mask."""
     out, bad, masks = {"tolerance": DECIDE_TOL, "source": getattr(job.a, "twin", None) or TWIN}, [], {}
     for name in ("S", "F"):
         rows, m = twin_rows(job, name), lib.model(name)
         missing = [x["id"] for x in pub if x["id"] not in rows]
         if missing:
             raise ValueError(f"{len(missing)} of the 1,200 have no stored row for {name}, first {missing[:3]}: the published sets differ")
-        t0, n_bad = time.time(), 0
+        t0, n_bad, compared, offsets, absent = time.time(), 0, 0, Counter(), []
         for x in pub:
             r = rows[x["id"]]
+            off, gold = lib._deciding(x)
+            offsets[str(off)] += 1
+            if bytes(r["generated"])[:off] != x["gold"].encode("utf-8")[:off] or len(r["gold_prob"]) <= off:
+                absent.append(x["id"])
+                continue
             ids, mask, logits = lib._decide(m, x)
             masks.setdefault(x["id"], []).append(mask[0].tolist())
-            C = ids.shape[1]
-            if len(bytes(r["prompt"])) + 1 != C:
-                raise ValueError(f"{x['id']}: the stored prompt has {len(bytes(r['prompt']))} bytes against C = {C}")
-            got = {"z": bool(mask[0, C - 1]), "first": lib._first_byte(logits[C - 1])["id"], "gold_prob": float(lib._fold(logits[C - 1])[lib._gold_first(x)].exp())}
-            want = {"z": (C - 1) in [int(b) for b in r["boundaries"]], "first": first_class(r), "gold_prob": float(r["gold_prob"][0])}
-            if got["z"] != want["z"] or got["first"] != want["first"] or abs(got["gold_prob"] - want["gold_prob"]) > DECIDE_TOL:
+            C, P = ids.shape[1], len(bytes(r["prompt"])) + 1
+            if P + off != C:
+                raise ValueError(f"{x['id']}: the stored prompt has {P - 1} bytes and offset {off} against an input of {C} ids")
+            stored = {int(b) for b in r["boundaries"]}
+            got = {"offset": off, "z": [bool(mask[0, t]) for t in range(P - 1, C)], "byte": lib._first_byte(logits[C - 1])["id"],
+                   "gold_prob": float(lib._fold(logits[C - 1])[gold].exp())}
+            want = {"offset": off, "z": [t in stored for t in range(P - 1, C)], "byte": stored_class(r, off), "gold_prob": float(r["gold_prob"][off])}
+            compared += 1
+            if got["z"] != want["z"] or got["byte"] != want["byte"] or abs(got["gold_prob"] - want["gold_prob"]) > DECIDE_TOL:
                 bad.append({"model": name, "id": x["id"], "decide": got, "stored": want})
                 n_bad += 1
-        job.count(f"deciding_row_{name}", len(pub), t0)
-        out[name] = {"items": len(pub), "mismatches": n_bad}
+        job.count(f"deciding_row_{name}", compared, t0)
+        out[name] = {"items": len(pub), "compared": compared, "mismatches": n_bad, "deciding_offsets": dict(offsets),
+                     "no_stored_position": len(absent), "no_stored_position_ids": absent[:20]}
     out["mismatches"] = len(bad)
-    out["parse_differs_S_F"] = sum(a != b for a, b in masks.values())     # items whose deciding parses differ (review C3), for the record
+    out["parse_differs_S_F"] = sum(len(v) == 2 and v[0] != v[1] for v in masks.values())   # items whose deciding parses differ (review C3)
     if bad:
         job.round_file("deciding_row_mismatch.json").write_text(json.dumps(bad, indent=1))
-        job.write_json("stage_a.json", {"v26": {"deciding_row_check": out}})
+        path = job.round_file("stage_a.json")
+        held = json.loads(path.read_text()) if path.exists() else {}
+        held.setdefault("v26", {})["deciding_row_check"] = out
+        job.write_json("stage_a.json", held)
         job.push()
         raise RuntimeError(f"_decide differs from the stored decode rows on {len(bad)} item reads; ids in rounds/R1/deciding_row_mismatch.json; stage A stops before A1")
     return out
@@ -701,16 +745,19 @@ def ulp_read(job, sets: dict, on: bool = True, name: str = "ulp") -> dict:
     part = Part(job, name)
     state, dtype = one_ulp(job.s, on)
     part.step("state", lambda: {"dtype": dtype, "ulp_in": dtype if on else None, "entries_changed": int((state[NORM_KEY] != job.s[NORM_KEY]).sum()),
-                                "largest_change": float((state[NORM_KEY].double() - job.s[NORM_KEY].double()).abs().max()), "realized": realized(state)})
+                                "largest_change": float((state[NORM_KEY].double() - job.s[NORM_KEY].double()).abs().max()), "realized": realized(state),
+                                "realized_note": "model.norm acts after the local decoder, so the body's residual stream is S's by construction: the "
+                                                 "residual change is 0, and only kl_bits and parse_differs can move (stage A review N5)"})
     for label, (items, base, check) in sets.items():
         part.step(label, lambda: scored(job, items, state, name, label, base, check))
     return part.rec
 
 
-def dare_read(job, pub: list) -> dict:
+def dare_read(job, pub: list, keys: list) -> dict:
     """Adoption A17 (DARE, Yu et al. 2311.03099): S plus a random fraction q of Δ's body MLP entries, each scaled by 1/q, beside the
     most-changed whole neurons holding as many entries (F's values) and as many random neurons scaled to the top set's weight norm,
-    then dosed to the top set's realized change. On the 1,200 published items (Y33)."""
+    then dosed to the top set's realized change; a random set holding a keystone neuron is drawn again (`fair_random`). On the 1,200
+    published items (Y33)."""
     part = Part(job, "dare")
     s, f = job.s, job.f
     order = neuron_order(s, f)
@@ -729,21 +776,23 @@ def dare_read(job, pub: list) -> dict:
         top_rec = part.step(f"top_{tag}", lambda: {**scored(job, pub, top_state, "dare", f"top_{tag}", base), "neurons": [list(x) for x in top],
                                                    "stored_numbers": k * size, "realized": realized(top_state)})
         del top_state
-        rand = random_neurons(order, k, SEEDS[f"random_{tag}"], exclude=top)
+        rand, draw = fair_random(order, k, SEEDS[f"random_{tag}"], keys, exclude=top)
         e_top, e_rand = sum(energy[x] for x in top), sum(energy[x] for x in rand)
         c = math.sqrt(e_top / e_rand)      # n13_arms.rnd_e (branch clean-neurons, dd0556111): random neurons scaled to the top set's change energy
-        compared(job, part, f"random_{tag}", pub, base, s, with_neurons(s, f, rand, c), top_rec["realized"]["total"], "dare",
-                 neurons=[list(x) for x in rand], weight_norm_scale=c)
+        compared(job, part, f"random_{tag}", pub, base, s, with_neurons(s, f, rand, c), top_rec["realized"], "dare",
+                 neurons=[list(x) for x in rand], weight_norm_scale=c, keystone_draw=draw)
     return part.rec
 
 
 def copy_set(job) -> list:
-    """The copy-effect set: COPY_SET `dev` items F gets right and S gets wrong, spread over the tasks that have such items, by seed."""
+    """The copy-effect set: COPY_SET `dev` items F gets right and S gets wrong, spread by seed over the tasks that have such items, from
+    the ten generation tasks only: never `contains_char` or `contains_word`, whose Yes or No answer has no space before it and whose
+    character task reads at chance on every state (SPEC §3.8, C50). A18's items are its first three."""
     s_rows = {r["id"]: r for r in job.base_rows["dev"]}
     f_rows = {r["id"]: r for r in J.load_rows(job.folder_of("R1.F") / "items_dev.parquet")}
     by: dict = {}
     for x in job.dev:
-        if f_rows[x["id"]]["correct"] and not s_rows[x["id"]]["correct"]:
+        if x["task"] not in Z.YES_NO and f_rows[x["id"]]["correct"] and not s_rows[x["id"]]["correct"]:
             by.setdefault(x["task"], []).append(x)
     rng = random.Random(SEEDS["copy_set"])
     queues = []
@@ -757,77 +806,113 @@ def copy_set(job) -> list:
             if q and len(out) < COPY_SET:
                 out.append(q.pop(0))
     if not out:
-        raise ValueError("no dev item that F gets right and S gets wrong")
+        raise ValueError("no dev item of the ten generation tasks that F gets right and S gets wrong")
     return out
 
 
-def a18_measure(item: dict, layer: int, neurons=None) -> dict:
-    """One process's read of the check on `attribution` (attribution patching; adoption A18, SPEC §3.8, Y34; review of 2026-11-08
-    W1, U3): on F, `attribution` over every neuron of `layer`, through `lib._attribution`, since this read is the check the public
-    helper waits for; the 50 neurons (given, or the 25 of largest |attribution| and 25 drawn uniformly from the rest with a fixed
-    seed); exact `ablate_effect` on each; Spearman(attribution, −logit_change), where logit_change is the change of the folded gold
-    logit in float64; the spread of that logit between two identical forwards, and how many of the 50 move it by no more than the
-    spread; the environment."""
-    effect = lib._attribution("F", item, layer)["effect"]
-    if neurons is None:
-        order = torch.argsort(effect.abs(), descending=True).tolist()
-        rest = order[A18_TOP:]
-        neurons = order[:A18_TOP] + sorted(random.Random(SEEDS["a18"]).sample(rest, min(A18_NEURONS - A18_TOP, len(rest))))
-    drops = [lib.ablate_effect(item, layer, [n], model="F") for n in neurons]
-    m, gold = lib.model("F"), lib._gold_first(item)
+def a18_measure(item: dict, layer: int) -> dict:
+    """One process's read of the check on `attribution` (attribution patching; adoption A18, SPEC §3.8 C50, Y34) on one item, on F:
+    `attribution` over every neuron of `layer` (this process may call it before the check exists, since the job sets
+    `attribution_check_read` in its config); exact `ablate_effect` on each neuron alone, one forward per neuron on one `_decide`, batch
+    1 as every read, with `logit_change` in float64; the spread of the folded gold logit between two identical forwards; the neurons
+    whose |logit_change| is above it; Spearman(attribution, −logit_change) over those; the overlap of the 25 largest |attribution| with
+    the 25 largest |logit_change|; the environment. Returns the per-neuron lists whole."""
+    effect = lib.attribution("F", item, layer)["effect"]
+    m, n = lib.model("F"), effect.numel()
     x, mask, first = lib._decide(m, item)
+    drops = [lib._ablated(m, item, x, mask, first, layer, torch.tensor([k])) for k in range(n)]
     second = lib._forward(m, x, mask)
-    C = x.shape[1]
+    C, gold = x.shape[1], lib._deciding(item)[1]
     spread = abs(lib._gold_logit(second[C - 1], gold) - lib._gold_logit(first[C - 1], gold))
-    attr, logit = [float(effect[n]) for n in neurons], [d["logit_change"] for d in drops]
+    attr, logit = effect.tolist(), [d["logit_change"] for d in drops]
+    above = [k for k in range(n) if abs(logit[k]) > spread]
+    top_attr = set(np.argsort(-np.abs(np.asarray(attr)), kind="stable")[:A18_TOP].tolist())
+    top_drop = set(np.argsort(-np.abs(np.asarray(logit)), kind="stable")[:A18_TOP].tolist())
     triton = importlib.util.find_spec("triton")
-    return {"neurons": neurons, "attribution": attr, "logit_change": logit, "logprob_change": [d["logprob_change"] for d in drops],
-            "prob_change": [d["change"] for d in drops], "gold_prob": drops[0]["before"], "attribution_all": effect.tolist(),
-            "spread": spread, "below_spread": sum(abs(v) <= spread for v in logit), "spearman": spearman(attr, [-v for v in logit]),
-            "spearman_prob": spearman(attr, [-d["change"] for d in drops]),
+    return {"item": item["id"], "task": item["task"], **lib._deciding_fields(item), "layer": layer, "neurons": n, "attribution": attr,
+            "logit_change": logit, "gold_prob": drops[0]["before"], "spread": spread, "above_spread": len(above),
+            "spearman": spearman([attr[k] for k in above], [-logit[k] for k in above]) if len(above) >= 2 else None,
+            "spearman_prob": spearman([attr[k] for k in above], [-drops[k]["change"] for k in above]) if len(above) >= 2 else None,
+            "top25_overlap": len(top_attr & top_drop),
             "env": {"TRITON_F32_DEFAULT": os.environ.get("TRITON_F32_DEFAULT"), "torch": torch.__version__,
                     "triton": importlib.metadata.version("triton") if triton else None, "device": lib.cfg["device"],
                     "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None}}
 
 
 def a18_child(spec_path: str) -> None:
-    """The A18 read in a process of its own, so the environment variable it runs under reaches Triton before any kernel compiles."""
+    """The A18 read in a process of its own, so the environment variable it runs under reaches Triton before any kernel compiles. It is
+    the one process that calls `attribution` before its check is recorded, so it sets `attribution_check_read` (no editor config does)."""
     spec = json.loads(pathlib.Path(spec_path).read_text())
     lib.boot(spec["lib"])
-    pathlib.Path(spec["out"]).write_text(json.dumps(a18_measure(spec["item"], spec["layer"], spec["neurons"])))
+    lib.cfg["attribution_check_read"] = True
+    pathlib.Path(spec["out"]).write_text(json.dumps(a18_measure(spec["item"], spec["layer"])))
 
 
-def a18_in_child(job, item: dict, layer: int, neurons, ieee: bool) -> dict:
-    """`a18_child` with TRITON_F32_DEFAULT=ieee, or with the variable unset (review U2: the mLSTM kernels' `tl.dot` takes TF32 by default)."""
+def a18_in_child(job, item: dict, layer: int, ieee: bool, i: int) -> dict:
+    """`a18_child` on item i with TRITON_F32_DEFAULT=ieee, or with the variable unset (review U2: the mLSTM kernels' `tl.dot` takes TF32
+    by default). The per-neuron lists stay whole in rounds/R1/stage_a/attribution/<environment>_<i>.json; the summary is returned."""
     name = "ieee" if ieee else "default"
-    spec, out = job.work / f"a18_{name}.json", job.work / f"a18_{name}.out.json"
-    spec.write_text(json.dumps({"lib": str(job.work / "lib.json"), "item": item, "layer": layer, "neurons": neurons, "out": str(out)}))
+    spec, out = job.work / f"a18_{name}_{i}.json", job.work / f"a18_{name}_{i}.out.json"
+    spec.write_text(json.dumps({"lib": str(job.work / "lib.json"), "item": item, "layer": layer, "out": str(out)}))
     env = {k: v for k, v in os.environ.items() if k != "TRITON_F32_DEFAULT"}
     if ieee:
         env["TRITON_F32_DEFAULT"] = "ieee"
     repo = pathlib.Path(__file__).resolve().parents[3]
     env["PYTHONPATH"] = str(repo)
     subprocess.run([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_round1", "--a18-child", str(spec)], env=env, cwd=repo, check=True)
-    return json.loads(out.read_text())
+    full = json.loads(out.read_text())
+    keep = job.round_file("stage_a") / "attribution" / f"{name}_{i}.json"
+    keep.parent.mkdir(parents=True, exist_ok=True)
+    keep.write_text(json.dumps(full))
+    return {**{k: v for k, v in full.items() if k not in ("attribution", "logit_change")}, "lists": str(keep.relative_to(job.root))}
+
+
+def a18_outcome(reads: list) -> dict:
+    """SPEC §3.8 (C50) on the default environment's reads, in item order: the first item with at least A18_MIN_ABOVE neurons above the
+    spread decides, and `attribution` is offered when its Spearman is at least OFFER_AT. With no such item among the A18_ITEMS read, the
+    check reads "not decidable at this size", `attribution` is not offered, and the counts above the spread are the lesson line."""
+    deciding = next((r for r in reads if r["above_spread"] >= A18_MIN_ABOVE), None)
+    counts = [r["above_spread"] for r in reads]
+    if deciding is None:
+        return {"decided_by": None, "attribution_spearman": None, "attribution_offered": False, "outcome": "not decidable at this size",
+                "lesson": f"neurons above the spread of two identical forwards on the {len(reads)} items read: {counts} of {reads[0]['neurons']}; "
+                          f"the check needs {A18_MIN_ABOVE} on one item"}
+    offered = deciding["spearman"] >= OFFER_AT
+    return {"decided_by": deciding["item"], "attribution_spearman": deciding["spearman"], "attribution_offered": offered,
+            "outcome": "pass" if offered else "fail",
+            "lesson": f"Spearman {deciding['spearman']:.3f} over {deciding['above_spread']} neurons above the spread on {deciding['item']} "
+                      f"({'offered' if offered else 'not offered'}; above the spread per item read: {counts})"}
 
 
 def attribution_read(job, items: list) -> dict:
-    """Adoption A18 on the first item of the copy-effect set and the last body layer, twice: with the default environment, whose
-    Spearman decides `attribution_offered` (≥ 0.7) and goes to attribution.json in the editor's data folder, the record the editor
-    job puts in the kernel's config as `attribution_check`, and with TRITON_F32_DEFAULT=ieee on the same 50 neurons, with the
-    Spearman of the two attribution vectors over every neuron."""
+    """Adoption A18 (SPEC §3.8, C50) on the last body layer: the default environment on the copy-effect set's items in order, until one
+    has at least A18_MIN_ABOVE neurons above the spread or A18_ITEMS were read; `a18_outcome` decides `attribution_offered`, which goes to
+    attribution.json in the editor's data folder, the record the editor job puts in the kernel's config as `attribution_check`. The last
+    item read is read again with TRITON_F32_DEFAULT=ieee, with the Spearman of the two attribution vectors over every neuron."""
     part = Part(job, "attribution")
-    item, layer = items[0], A.layer_count(job.shapes) - 1
-    default = part.step("default", lambda: a18_in_child(job, item, layer, None, False))
-    ieee = part.step("ieee", lambda: a18_in_child(job, item, layer, default["neurons"], True))
+    layer = A.layer_count(job.shapes) - 1
+    reads = []
+    for i, item in enumerate(items[:A18_ITEMS]):
+        reads.append(part.step(f"default_{i}", lambda: a18_in_child(job, item, layer, False, i)))
+        if reads[-1]["above_spread"] >= A18_MIN_ABOVE:
+            break
+    k = len(reads) - 1
+    ieee = part.step(f"ieee_{k}", lambda: a18_in_child(job, items[k], layer, True, k))
+    outcome = a18_outcome(reads)
+
+    def lists(read: dict) -> list:
+        return json.loads((job.root / read["lists"]).read_text())["attribution"]
     rec = part.step("check", lambda: {
-        "item": item["id"], "task": item["task"], "layer": layer, "neurons": default["neurons"], "model": "F",
-        "definition": "Spearman(attribution, -logit_change) over 50 neurons: the top 25 by |attribution| and 25 drawn uniformly from the rest",
-        "attribution_spearman": default["spearman"], "attribution_offered": bool(default["spearman"] >= OFFER_AT), "threshold": OFFER_AT,
-        "spearman_ieee": ieee["spearman"], "ieee_against_default_all_neurons": spearman(default["attribution_all"], ieee["attribution_all"]),
-        "spread": default["spread"], "below_spread": default["below_spread"], "env_default": default["env"], "env_ieee": ieee["env"]})
-    (job.root / "attribution.json").write_text(json.dumps({k: rec[k] for k in ("attribution_spearman", "attribution_offered", "threshold", "item",
-                                                                               "layer", "neurons", "definition", "spearman_ieee")}, indent=1))
+        **outcome, "layer": layer, "model": "F", "threshold": OFFER_AT, "min_above_spread": A18_MIN_ABOVE, "items_at_most": A18_ITEMS,
+        "definition": "exact ablate_effect on every neuron of the layer, one forward each; Spearman(attribution, -logit_change) over the neurons "
+                      f"whose |logit_change| is above the spread of two identical forwards; pass at {OFFER_AT} or more with at least "
+                      f"{A18_MIN_ABOVE} neurons above it; up to {A18_ITEMS} items of the copy-effect set (SPEC §3.8, C50)",
+        "attempts": [{k_: r[k_] for k_ in ("item", "task", "deciding_offset", "deciding_gold_byte", "neurons", "spread", "above_spread", "spearman",
+                                           "spearman_prob", "top25_overlap", "gold_prob", "lists")} for r in reads],
+        "spearman_ieee": ieee["spearman"], "above_spread_ieee": ieee["above_spread"], "item_ieee": ieee["item"],
+        "ieee_against_default_all_neurons": spearman(lists(reads[k]), lists(ieee)), "env_default": reads[-1]["env"], "env_ieee": ieee["env"]})
+    (job.root / "attribution.json").write_text(json.dumps({k_: rec[k_] for k_ in ("attribution_spearman", "attribution_offered", "outcome", "lesson", "threshold",
+                                                                                  "min_above_spread", "decided_by", "layer", "definition", "spearman_ieee")}, indent=1))
     return part.rec
 
 
@@ -892,8 +977,8 @@ def copy_map(job, items: list, offered: bool) -> dict:
 
 
 def answer_span(prompt: list) -> tuple:
-    """Body rows from the deciding row on: the patch that ends at the last prompt byte C-1, whose row predicts the first answer byte,
-    and every row after it."""
+    """Body rows from the last prompt byte C-1 on: the row that predicts the gold's first byte, the deciding row (C49: the row at the
+    gold's leading space, when it has one), and every row after them."""
     return len(prompt) - 1, math.inf
 
 
@@ -919,16 +1004,47 @@ def one_per_task(items: list, k: int = CHECK_ITEMS) -> list:
     return [x for t in sorted(by) for x in by[t][:k]]
 
 
+def prob_gap(a: dict, b: dict, at: str = "gold_prob") -> float:
+    """The largest difference between two decode rows' gold probabilities (`at` names the field of `a` that holds them)."""
+    return max((abs(u - v) for u, v in zip(a[at], b["gold_prob"])), default=0.0)
+
+
+def same_read(a: dict, b: dict, at: str = "gold_prob") -> bool:
+    """Two decode rows of one item are one read: the same generated bytes, and every gold probability within GRAFT_TOL."""
+    return a["generated"] == b["generated"] and len(a[at]) == len(b["gold_prob"]) and prob_gap(a, b, at) <= GRAFT_TOL
+
+
+def plain_under(x: dict, span) -> float:
+    """The deciding gold byte's folded probability from `_decide`'s plain forward on the working S under `graft_hooks(span)`."""
+    lib.reset()
+    handles = lib.graft_hooks(span)
+    try:
+        _, _, logits = lib._decide(lib.work_model(), x)
+    finally:
+        for h in handles:
+            h.remove()
+    return float(lib._fold(logits[-1])[lib._deciding(x)[1]].exp())
+
+
+def a3_failed(rec: dict) -> list:
+    """The shares of A3's check that are not 1.0. SPEC §8: the position graft reads only when every one is 1.0."""
+    return [k for k in ("every_row_equals_body_swap", "no_row_equals_S", "patch_S_into_S_equals_S", "row_positions") if rec[k] != 1.0]
+
+
 def graft_read(job, pub: list) -> dict:
     """Adoption A3 (Nief et al. 2506.20746). S running F's body weights only at body rows inside the answer span, and only at rows
     inside the instruction, on the 1,200 published items (Y28), by `lib.graft_decode`: every module with weights in the body takes F's
-    output at the chosen rows, so those rows run F's weights and the rest S's. Before both, the check on the model met: on one item per
-    task, every row against S with F's body (by output bytes), and no row against S; and `patch` with all neurons of one layer from S
-    run under its own mask into the working S, against S."""
+    output at the chosen rows, so those rows run F's weights and the rest S's. Before both, the check on the model met, on 72 items (6
+    per task): every row against S with F's body, no row against S, and `patch` with all neurons of the last layer from S under its own
+    mask into the working S against S, each by output bytes and every gold probability within GRAFT_TOL; and the row positions of the
+    cached steps (stage A review C3): the answer-span graft's decode probability of the deciding gold byte against the plain forward's
+    under the same hooks, within DECIDE_TOL, on the items whose decode wrote the gold's leading space when it has one. On the real core
+    a share below 1.0 stops the job; the arms dry run's fake answers from a table, not its forward, so a fake core records the shares."""
     part = Part(job, "position_graft")
     lib.reset()
     few = one_per_task(pub)
     swap = M.compose(job.s, job.f, ("body",))
+    last, width = A.layer_count(job.shapes) - 1, job.shapes[A.BODY_NEURON.format(0, "down_proj")][1]
 
     def check():
         tok = lib.tokenizer()
@@ -938,14 +1054,29 @@ def graft_read(job, pub: list) -> dict:
         lib.reset()
         full = [lib.graft_decode(x, every_row) for x in few]
         empty = [lib.graft_decode(x, no_row) for x in few]
-        same = [lib.patch(x, A.layer_count(job.shapes) - 1, range(job.shapes[A.BODY_NEURON.format(0, "down_proj")][1]), donor="S", host=None) for x in few]
+        same = [lib.patch(x, last, range(width), donor="S", host=None) for x in few]
+        answer = [lib.graft_decode(x, answer_span) for x in few]
+        ties = []
+        for x, r in zip(few, answer):
+            off = lib._deciding(x)[0]
+            if r["generated"][:off] == x["gold"].encode("utf-8")[:off] and len(r["gold_prob"]) > off:
+                ties.append(abs(r["gold_prob"][off] - plain_under(x, answer_span)))
         n = len(few)
-        return {"items": n, "every_row_equals_body_swap": sum(a["generated"] == b["generated"] for a, b in zip(full, swap_rows)) / n,
-                "no_row_equals_S": sum(a["generated"] == b["generated"] for a, b in zip(empty, s_rows)) / n,
-                "patch_S_into_S_equals_S": sum(a["generated"] == b["generated"] for a, b in zip(same, s_rows)) / n,
+        return {"items": n, "every_row_equals_body_swap": sum(map(same_read, full, swap_rows)) / n,
+                "no_row_equals_S": sum(map(same_read, empty, s_rows)) / n,
+                "patch_S_into_S_equals_S": sum(same_read(a, b, "gold_prob_after") for a, b in zip(same, s_rows)) / n,
                 "patch_own_masks_differ": sum(r["own_masks_differ"] for r in same),
-                "note": "the arms dry run's fake answers from a table, not its forward, so a graft cannot move its output there"}
-    part.step("check", check)
+                "largest_difference": {"every_row": max(map(prob_gap, full, swap_rows)), "no_row": max(map(prob_gap, empty, s_rows)),
+                                       "patch_S_into_S": max(prob_gap(a, b, "gold_prob_after") for a, b in zip(same, s_rows))},
+                "row_positions": sum(d <= DECIDE_TOL for d in ties) / len(ties) if ties else None, "row_positions_items": len(ties),
+                "row_positions_largest_difference": max(ties) if ties else None, "tolerance": GRAFT_TOL, "row_positions_tolerance": DECIDE_TOL,
+                "stop_rule": "the job stops unless every share is 1.0, on the real core; the arms dry run's fake answers from a table, not its "
+                             "forward, so on a fake core the shares are recorded"}
+    rec = part.step("check", check)
+    failed = a3_failed(rec)
+    if failed and job.a.core == "real":
+        job.push()
+        raise RuntimeError(f"A3's check: {failed} below 1.0 in rounds/R1/stage_a_position_graft.json; the position graft does not read")
     base = rows_at(job, "bases", "S")
     for name, span in (("answer", answer_span), ("instruction", instruction_span)):
         lib.reset()
@@ -984,7 +1115,7 @@ def scaling_fit(job, neurons: list) -> dict:
             "changed_entries": rec["changed_entries"], "stored_numbers": rec["mask_size"], "learned_numbers": len(rows)}
 
 
-def scaling_read(job) -> dict:
+def scaling_read(job, keys: list) -> dict:
     """Adoption A4 (Bushnaq, Goodfire). One learned multiplier per down-projection column of the 300 top-‖Δ(n)‖ neurons, both signs,
     by `fit`'s machinery on D_c with the body otherwise fixed; the same on 300 random neurons, dosed after the fit to the top fit's
     realized change. G on `dev` (Y27). The 300 multipliers of each are stored."""
@@ -992,13 +1123,14 @@ def scaling_read(job) -> dict:
     order = neuron_order(job.s, job.f)
     k = min(FIT_NEURONS, len(order) // 2)
     top = [(layer, n) for _, layer, n in order[:k]]
-    rand = random_neurons(order, k, SEEDS["a4_random"], exclude=top)
+    rand, draw = fair_random(order, k, SEEDS["a4_random"], keys, exclude=top)
     base = job.base_rows["dev"]
     fit_top = part.step("fit_top", lambda: scaling_fit(job, top))
     state = scaled_state(job.s, fit_top["multipliers"])
     top_rec = part.step("top", lambda: {**scored(job, job.dev, state, "scaling_fit", "top", base), "realized": realized(state)})
     fit_rand = part.step("fit_random", lambda: scaling_fit(job, rand))
-    compared(job, part, "random", job.dev, base, job.s, scaled_state(job.s, fit_rand["multipliers"]), top_rec["realized"]["total"], "scaling_fit")
+    compared(job, part, "random", job.dev, base, job.s, scaled_state(job.s, fit_rand["multipliers"]), top_rec["realized"], "scaling_fit",
+             keystone_draw=draw)
     return part.rec
 
 
@@ -1014,24 +1146,32 @@ def layer_rows(m, x: torch.Tensor, mask: torch.Tensor, name: str) -> torch.Tenso
 
 
 def mean_direction(job, layer: int) -> dict:
-    """The mean F − S difference of body `layer`'s output over the first DIRECTION_ROWS body rows of up to DIRECTION_DOCS D_o documents
-    (first DIRECTION_BYTES bytes each, drawn by seed), F run under S's boundary mask so the rows are the same patches."""
+    """The mean F − S difference of body `layer`'s output over the DIRECTION_ROWS body rows after row 0 of up to DIRECTION_DOCS D_o
+    documents (first DIRECTION_BYTES bytes each, drawn by seed), F run under S's boundary mask so the rows are the same patches. Row 0 is
+    the BOS patch of every document, one fixed input, so it is left out (stage A review C6); the mean ‖F − S‖ at row 0 and at the rows
+    used are recorded."""
     lines = (job.bank_dir / "d_o.jsonl").read_text(encoding="utf-8").splitlines()
     docs = random.Random(SEEDS["direction"]).sample(lines, min(DIRECTION_DOCS, len(lines)))
     tok, ms, mf = lib.tokenizer(), lib.model("S"), lib.model("F")
     name = f"model.layers.{layer}"
-    total, rows, differ, t0 = None, 0, 0, time.time()
+    total, rows, differ, bos, used, t0 = None, 0, 0, 0.0, 0.0, time.time()
     for line in docs:
         text = json.loads(line)["text"].encode("utf-8")[:DIRECTION_BYTES].decode("utf-8", "ignore")
         x = torch.tensor([Z.prompt_ids(tok, text)], device=ms.device)
         mask = Z.predictor_mask(ms, x)
         differ += not torch.equal(Z.predictor_mask(mf, x), mask)
-        d = (layer_rows(mf, x, mask, name)[:DIRECTION_ROWS] - layer_rows(ms, x, mask, name)[:DIRECTION_ROWS]).double()
+        diff = (layer_rows(mf, x, mask, name) - layer_rows(ms, x, mask, name)).double()
+        d = diff[1:1 + DIRECTION_ROWS]
+        bos += float(diff[0].norm())
+        used += float(d.norm(dim=1).sum())
         total = d.sum(0) if total is None else total + d.sum(0)
         rows += d.shape[0]
+    if not rows:
+        raise ValueError("no document has a body row after the BOS row")
     job.count("direction_forwards", 2 * len(docs), t0)
     v = (total / rows).float()
-    return {"vector": v.tolist(), "norm": float(v.norm()), "docs": len(docs), "rows": rows, "layer": layer, "donor_mask": "host", "own_masks_differ": differ}
+    return {"vector": v.tolist(), "norm": float(v.norm()), "docs": len(docs), "rows": rows, "rows_used": f"1 to {DIRECTION_ROWS}, after the BOS row",
+            "bos_row_norm_mean": bos / len(docs), "used_rows_norm_mean": used / rows, "layer": layer, "donor_mask": "host", "own_masks_differ": differ}
 
 
 def direction_read(job) -> dict:
@@ -1057,9 +1197,10 @@ def direction_read(job) -> dict:
                                       "realized": realized_hooked(lambda: [lib.add_at(layer, v)])})
     part.step("random_unscaled", lambda: {**with_vector(r, lambda: scored(job, job.dev, job.s, "direction", "random_unscaled", base)),
                                           "realized": realized_hooked(lambda: [lib.add_at(layer, r)]), "norm": float(r.norm())})
-    match = part.step("random_dose", lambda: dose_match(lambda a: realized_hooked(lambda: [lib.add_at(layer, a * r)]), mean["realized"]["total"]))
+    match = part.step("random_dose", lambda: dose_match(lambda a: realized_hooked(lambda: [lib.add_at(layer, a * r)]), mean["realized"]))
     part.step("random", lambda: {**with_vector(match["alpha"] * r, lambda: scored(job, job.dev, job.s, "direction", "random", base)),
-                                 "alpha": match["alpha"], "matched": match["matched"], "counts": match["matched"], "realized": match["realized"]})
+                                 "alpha": match["alpha"], "matched": match["matched"], "counts": match["matched"], "realized": match["realized"],
+                                 "target": match["target"], "items_both": match["items_both"]})
     return part.rec
 
 
@@ -1083,7 +1224,7 @@ def planted(job) -> dict:
     return {"neurons": [list(x) for x in in_layers[:k]], "source": "computed: top ‖Δ(n)‖ in layers 12 to 15, look2's rule"}
 
 
-def gate_read(job, pub: list) -> dict:
+def gate_read(job, pub: list, keys: list) -> dict:
     """Adoption A6 (Ruscio and Thompson 2605.16600; Sun et al.). F with the gate rows of R1's planted neurons zeroed, beside F with their
     down columns zeroed (R1's defect, read again here), and F with the down columns of as many random neurons of the same layers
     zeroed, dosed to the defect's realized change (read against F). On the 1,200 published items (Y29). The check: the planted neurons'
@@ -1109,9 +1250,9 @@ def gate_read(job, pub: list) -> dict:
     part.step("gate", lambda: {**scored(job, pub, gate, "gate_rows", "gate", base), "realized": realized(gate, "F")})
     rec = part.step("down", lambda: {**scored(job, pub, down, "gate_rows", "down", base), "realized": realized(down, "F")})
     layers = sorted({layer for layer, _ in neurons})
-    rand = random_neurons(neuron_order(job.s, f), len(neurons), SEEDS["a6_random"], exclude=neurons, layers=layers)
-    compared(job, part, "random_down", pub, base, f, zero_slice(f, rand, "down_proj"), rec["realized"]["total"], "gate_rows", base="F",
-             neurons=[list(x) for x in rand])
+    rand, draw = fair_random(neuron_order(job.s, f), len(neurons), SEEDS["a6_random"], keys, exclude=neurons, layers=layers)
+    compared(job, part, "random_down", pub, base, f, zero_slice(f, rand, "down_proj"), rec["realized"], "gate_rows", base="F",
+             neurons=[list(x) for x in rand], keystone_draw=draw)
     return part.rec
 
 
@@ -1128,14 +1269,13 @@ def d_o_bits(job, state) -> float:
     return float(np.mean([Z.joint(model, lib.tokenizer(), json.loads(x)["text"].encode("utf-8")[:D_O_BYTES].decode("utf-8", "ignore")) for x in lines]))
 
 
-def keystone_read(job) -> dict:
-    """Adoption A13 (Ji et al. 2605.24846). Per task family, the KEYSTONE_TOP neurons of largest mean |activation| at the down-projection
-    input over the rows of one `dev` prompt; intersected over the six families. S with their down columns zeroed, C on `dev` and bits per
-    byte on D_o, against as many random neurons zeroed (unscaled, and dosed to the keystone zeroing's realized change)."""
+def keystones(job) -> list:
+    """Adoption A13 (Ji et al. 2605.24846): per task family, the KEYSTONE_TOP neurons of largest mean |activation| at the down-projection
+    input over the rows of one `dev` prompt; intersected over the six families. Read before A17, so every random comparison set of
+    stage A is drawn without them (`fair_random`; stage A review C5)."""
     part = Part(job, "keystone")
     n_layers = A.layer_count(job.shapes)
-    order = neuron_order(job.s, job.f)
-    top = min(KEYSTONE_TOP, len(order) // 10)
+    top = min(KEYSTONE_TOP, len(neuron_order(job.s, job.f)) // 10)
 
     def lists():
         out, m = {}, lib._use(job.s)
@@ -1149,6 +1289,15 @@ def keystone_read(job) -> dict:
     per = part.step("lists", lists)
     keys = part.step("keystones", lambda: intersect([per[t]["neurons"] for t in KEYSTONE_FAMILIES]))
     part.step("summary", lambda: {"count": len(keys), "top_per_family": top, "families": list(KEYSTONE_FAMILIES)})
+    return keys
+
+
+def keystone_read(job) -> dict:
+    """Adoption A13: S with the keystones' down columns zeroed, C on `dev` and bits per byte on D_o, against as many random neurons
+    zeroed (unscaled, and dosed to the keystone zeroing's realized change)."""
+    part = Part(job, "keystone")
+    order = neuron_order(job.s, job.f)
+    keys = part.rec["keystones"]
     if not keys:
         return part.rec
     base = job.base_rows["dev"]
@@ -1157,7 +1306,7 @@ def keystone_read(job) -> dict:
     rec = part.step("zeroed", lambda: {**scored(job, job.dev, zeroed, "keystone", "zeroed", base), "bits_d_o": d_o_bits(job, zeroed), "realized": realized(zeroed)})
     rand = random_neurons(order, len(keys), SEEDS["a13_random"], exclude=[tuple(x) for x in keys])
     theta = zero_slice(job.s, rand, "down_proj")
-    compared(job, part, "random", job.dev, base, job.s, theta, rec["realized"]["total"], "keystone", neurons=[list(x) for x in rand])
+    compared(job, part, "random", job.dev, base, job.s, theta, rec["realized"], "keystone", neurons=[list(x) for x in rand])
     part.step("random_bits", lambda: {"unscaled": d_o_bits(job, theta), "dosed": d_o_bits(job, M.dose(job.s, theta, part.rec["random"]["alpha"]))})
     return part.rec
 
@@ -1237,18 +1386,21 @@ def v26_reads(job) -> dict:
                                "note": "S read a second time; a break rate at or below this is no change (review U6)"})
     keep("deciding_row_check", deciding_row_check(job, pub))
     keep("bases", published_bases(job, pub))
+    keys = keystones(job)
+    keep("keystones_before_random_sets", {"count": len(keys), "draws_at_most": KEYSTONE_DRAWS,
+                                          "note": "every random comparison set of stage A is drawn again while it holds one (stage A review C5)"})
     s_pub = rows_at(job, "bases", "S")
     keep("A1_ulp", ulp_read(job, {"published": (pub, s_pub, False), "dev": (job.dev, job.base_rows["dev"], False),
                                   "check": (job.check, job.rows_check["R1.S"], True)}))
-    keep("A17_dare", dare_read(job, pub))
+    keep("A17_dare", dare_read(job, pub, keys))
     items = copy_set(job)
     keep("copy_effect_set", {"items": [x["id"] for x in items], "tasks": dict(Counter(x["task"] for x in items))})
     a18 = keep("A18_attribution", attribution_read(job, items))
     keep("A2_copy_effect", copy_map(job, items, a18["check"]["attribution_offered"]))
     keep("A3_position_graft", graft_read(job, pub))
-    keep("A4_scaling_fit", scaling_read(job))
+    keep("A4_scaling_fit", scaling_read(job, keys))
     keep("A5_direction", direction_read(job))
-    keep("A6_gate_rows", gate_read(job, pub))
+    keep("A6_gate_rows", gate_read(job, pub, keys))
     keep("A13_keystone", keystone_read(job))
     keep("O1_O2", opening_reads(job, pub))
     return out

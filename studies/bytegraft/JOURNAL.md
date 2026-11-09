@@ -120,3 +120,48 @@ The gain is not where the name says. Word tasks: S 18.7, F 77.7, O 18.3. Charact
 **Next.** The code agent's two fixes; then a launch script with `--twin` and `--planted`, `attribution` refusing to run without a
 recorded check (review C2), and the entry fields of C43 (review C1, C4, C6) before R1. Stage A waits for pre-registration 1 and the
 item-set build with the real seed, since it opens with `dev` and `check` reads.
+
+## 2026-11-08, the stage A review's fixes: the deciding row, the check on `attribution`, the other findings
+
+**Nothing ran on a GPU.** Code and documents after `review_2026-11-08_stage_a.md` (`53112e467`); dry runs on the fakes only.
+
+- **The fact the first fix rests on, read offline** from look2's stored F rows (`results/bytegraft/look2/1/twin/out/twin_F_decode.parquet`,
+  one read-only download). Per task, of 100 items: golds that begin with a space, and F's `decode` outputs that begin with a space.
+
+  | task | golds | outputs | task | golds | outputs |
+  |---|---|---|---|---|---|
+  | contains_char | 0 | 0 | contains_word | 0 | 0 |
+  | spell | 100 | 100 | ins_word | 100 | 100 |
+  | spell_inverse | 100 | 100 | del_word | 100 | 100 |
+  | ins_char | 100 | 100 | sub_word | 100 | 100 |
+  | del_char | 100 | 100 | swap_word | 100 | 100 |
+  | sub_char | 100 | 100 | swap_char | 100 | 100 |
+
+  1,000 of 1,200 on both counts. F's median probability of the space is 0.9949 to 1.0 per task; of the next gold byte 0.5436
+  (`swap_char`) to 0.9995 (`ins_word`). On all 1,000 spaced items `decode` put a boundary at the last prompt byte and none at the space.
+  So the row every per-item instrument called deciding predicted a byte S and F both get right (stage A review W1).
+- **Rule change 1, the deciding row (SPEC §3.8, C49; the coordinator's decision, before any round-1 data).** The deciding row predicts
+  the first gold byte that is not a space. A spaced gold is read on the prompt plus that space, teacher-forced by one byte, on the parse
+  `generate` builds: the forced step's class at the last prompt byte, and at the space the class the row before prefers. Every per-item
+  instrument uses it; records carry `deciding_offset` and `deciding_gold_byte`; the deciding-row check compares at the matching stored
+  position. Known answer on the fakes: gold " Q" gives the input, parse and logits of gold "Q" on the prompt plus " "; the old rule fails it.
+- **Seen and not predicted.** On the dry run's skill fakes the predictor's own bit at the last prompt byte, looking ahead to the space,
+  differs from the forced step's class on 11 of 16 prompts for S and 8 of 16 for F. `_decide` keeps the forced step's class, `generate`'s;
+  reading the prompt plus space as a new prompt would have taken the predictor's bit, a parse `generate` never builds. On Bolmo the
+  agreement is unread. Cheapest test: one predictor forward per item on the 1,200 published items, count the items where the predictor's
+  bit at C-1 with the space ahead differs from the stored boundary there (seconds of GPU; not yet in the code).
+- **Rule change 2, the check on `attribution` (SPEC §3.8, §8, Y34, C50; the coordinator's rule change, before any data).** Exact
+  `ablate_effect` on every neuron of the last layer, one forward each, `logit_change` in float64; Spearman(attribution, −logit_change)
+  over the neurons above the two-forward spread; pass at 0.7 or more with at least 200 such neurons; else the next item, up to three, then
+  "not decidable at this size" with the counts as the lesson line; the top-25 overlap recorded. Items from the ten generation tasks only,
+  F right and S wrong, and the copy-effect set likewise. It replaces C41's 50 neurons (stage A review C1, C2, W1(c)).
+- **The other findings.** A3's check runs on 72 items, compares gold probabilities within 1e-5, reads the cached steps' row positions
+  against the plain forward and stops the job below 1.0 (C3). The dose match averages both sides over the items both keep (C4). Keystones
+  are read before the random sets, which are drawn again while they hold one (C5). A5 leaves the BOS row out (C6). `launch_round1.sh` takes
+  the item-set folder as a required argument (C7). `check` values are rounded by §5.4 in the editor's data folder (N1); `_attribution` is
+  gone (N3, half); `decode_tf`'s stable count reaches the results table (N4); the three small items of N5. SPEC §1.1 gains C47 and C48
+  (`b8926b9b8`), C49 and C50. Status of every finding: `instruments_2026-11-08.md` §10.
+- **Open.** U1, U2 and U3 need the GPU; §16 is not recomputed for the new costs (N2); reason rows can still be written with plain `open()`
+  (N3's other half).
+
+**Next.** Round 1 stage A is ready to launch, pending the user's word (`HANDOFF.md` §0).

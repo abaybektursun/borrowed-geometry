@@ -1806,6 +1806,13 @@ def test_item_instruments(tmp: pathlib.Path, core: str = "skill_core"):
     logit_singles = [lib.ablate_effect(x, layer, [n], model="F")["logit_change"] for n in range(I_SKILL)]
 
     raises(f"[{core}] attribution: refused while the run's config names no recorded check (review C2)", ValueError, lambda: lib.attribution("F", x, layer))
+    check(f"[{core}] attribution: the library has no second, unchecked path a kernel cell could call (stage A review N3)",
+          not hasattr(lib, "_attribution") and not [n for n in dir(lib) if "attribution" in n.lower() and n not in ("attribution", "ATTRIBUTION_AT")])
+    lib.cfg["attribution_check_read"] = True
+    check(f"[{core}] attribution: the A18 child's flag lets the check's own read run", lib.attribution("F", x, layer)["effect"].shape == (I_SKILL,))
+    del lib.cfg["attribution_check_read"]
+    lib.cfg["attribution_check"] = {"attribution_spearman": 0.93, "attribution_offered": False}
+    raises(f"[{core}] attribution: refused under a record that did not offer it, whatever its Spearman", ValueError, lambda: lib.attribution("F", x, layer))
     lib.cfg["attribution_check"] = {"attribution_spearman": 0.41, "attribution_offered": False}
     raises(f"[{core}] attribution: refused under a recorded check below 0.7", ValueError, lambda: lib.attribution("F", x, layer))
     lib.cfg["attribution_check"] = {"attribution_spearman": 0.93, "attribution_offered": True}
@@ -2004,6 +2011,105 @@ def test_item_instruments(tmp: pathlib.Path, core: str = "skill_core"):
     check(f"[{core}] add_at: a zero direction equals S by output bytes", [r["generated"] for r in zero] == [r["generated"] for r in rows_s[:3]])
     check(f"[{core}] add_at: a direction on the coordinate the head reads gives the skill's byte", all(r["correct"] for r in pushed))
     check(f"[{core}] add_at: the hook is gone after remove", [Z.decode(lib.work_model(), tok, y)["generated"] for y in items[:3]] == [r["generated"] for r in rows_s[:3]])
+
+    # The deciding row (SPEC §3.8, C49): the row that predicts the first gold byte that is not a space. A gold " Q" is read on the
+    # prompt plus the space, on the parse `generate` builds: the forced step's class at the last prompt byte C-1, and at the space the
+    # class the row before prefers. Where this fake's predictor, looking ahead to the space, puts the same bit at C-1 as the forced step,
+    # that is the row of the item whose prompt holds the space and whose gold is "Q"; where the two differ, `_decide` keeps the forced
+    # step's class, which is `generate`'s.
+    lib.reset()
+    f_model = lib.model("F")
+
+    def pair(c: str) -> tuple:
+        prompt = f"Say the letter for case {c}"
+        return item(prompt, " " + SKILL_BYTE, "spell", c, 70), item(prompt + " ", SKILL_BYTE, "spell", c, 71)
+
+    def forced_at_c1(it: dict) -> bool:
+        """`generate`'s class at the last prompt byte, from `decode`'s saved boundaries on the fake."""
+        return len(Z.prompt_ids(tok, it["context"])) - 1 in Z.decode(f_model, tok, it)["boundaries"]
+
+    def predictor_at_c1(it: dict) -> bool:
+        ids = torch.tensor([Z.prompt_ids(tok, it["context"] + " ")])
+        return bool(Z.predictor_mask(f_model, ids)[0, ids.shape[1] - 2])
+    found = {}
+    for c in "abcdefghijklmnop":
+        spaced, moved = pair(c)
+        found.setdefault(forced_at_c1(spaced) == predictor_at_c1(spaced), (spaced, moved))
+    check(f"[{core}] the fake: the predictor's bit at C-1 with the space ahead equals the forced step's on some prompts and not on others", set(found) == {True, False})
+    spaced, moved = found[True]
+
+    def same_decide(a: dict, b: dict) -> bool:
+        xa, ma, la = lib._decide(f_model, a)
+        xb, mb, lb = lib._decide(f_model, b)
+        return xa.shape == xb.shape and torch.equal(xa, xb) and torch.equal(ma, mb) and torch.allclose(la, lb)
+    check(f"[{core}] deciding row: a gold ' Q' reads deciding offset 1 and deciding byte Q; a gold 'Q' reads offset 0",
+          lib._deciding_fields(spaced) == {"deciding_offset": 1, "deciding_gold_byte": SKILL_BYTE} and lib._deciding_fields(moved)["deciding_offset"] == 0)
+    check(f"[{core}] deciding row: gold ' Q' on the prompt gives the input, parse and logits of gold 'Q' on the prompt plus ' ' (known answer, C49)",
+          same_decide(spaced, moved))
+    a_sp, a_mv = lib.acts("F", spaced, layer), lib.acts("F", moved, layer)
+    d_sp, d_mv = lib.ablate_effect(spaced, layer, skill, model="F"), lib.ablate_effect(moved, layer, skill, model="F")
+    check(f"[{core}] deciding row: acts and ablate_effect read that same row, and their records say offset 1 and byte Q",
+          a_sp["decides"] == a_mv["decides"] and torch.equal(a_sp["acts"], a_mv["acts"]) and abs(d_sp["logit_change"] - d_mv["logit_change"]) < 1e-9
+          and d_sp["deciding_offset"] == a_sp["deciding_offset"] == 1 and d_sp["deciding_gold_byte"] == SKILL_BYTE and d_sp["logit_change"] < -1.0)
+    st_sp = lib.step(spaced)
+    check(f"[{core}] deciding row: step reads the byte after the space, Q on F", st_sp["F"]["byte"] == SKILL_BYTE and st_sp["deciding_offset"] == 1)
+    good_deciding = lib._deciding
+    lib._deciding = lambda it: (0, it["gold"].encode("utf-8")[0] + Z.OFFSET)
+    old_fields = lib._deciding_fields(spaced)
+    check(f"[{core}] registered failing input: the old rule (the row after the prompt, gold byte 0) reads the space and another row than the known answer",
+          not same_decide(spaced, moved) and old_fields == {"deciding_offset": 0, "deciding_gold_byte": " "})
+    lib._deciding = good_deciding
+    spaced2, moved2 = found[False]
+    x2, m2, _ = lib._decide(f_model, spaced2)
+    C2 = len(Z.prompt_ids(tok, spaced2["context"]))
+    check(f"[{core}] deciding row: where the predictor's bit at C-1 differs from the forced step's, `_decide` keeps `generate`'s class there",
+          bool(m2[0, C2 - 1]) == forced_at_c1(spaced2) and x2.shape[1] == C2 + 1)
+    check(f"[{core}] registered failing input: the prompt-plus-space item takes the predictor's bit at C-1, which `generate` never builds on this prompt",
+          bool(lib._decide(f_model, moved2)[1][0, C2 - 1]) != forced_at_c1(spaced2))
+    probe_spaced = lib.realized_change(lib.state("S"), [spaced, spaced2])
+    check(f"[{core}] realized_change counts the items read at offset 1, and keeps each same-parse item's total by id",
+          probe_spaced["deciding_offset_1"] == 2 and set(probe_spaced["per_item"]) == {spaced["id"], spaced2["id"]} and probe_spaced["total"] == 0.0)
+
+    # A3's row positions (stage A review C3): in a plain forward a graft span that holds one known position grafts that row alone. The
+    # skill sits in layer `layer`, where F's module output differs from S's on every row, and attention writes nothing on this fake,
+    # so the rows that move at that layer's output are the grafted rows.
+    lib.reset()
+    y = items[1]
+    _, mask_y, _ = lib._decide(lib.work_model(), y)
+    ends = mask_y[0].nonzero().squeeze(1).tolist() if pooled else list(range(mask_y.shape[1]))
+    k, held = 1, {}
+    p_k = ends[k]
+
+    def moved_rows(span) -> list:
+        grab = lib.work_model().get_submodule(f"model.layers.{layer}").register_forward_hook(lambda _, __, out: held.__setitem__("h", out[0].detach().clone()))
+        try:
+            lib._decide(lib.work_model(), y)
+            base, base_mask = held["h"], lib._PARSE["last"][1]
+            handles = lib.graft_hooks(span)
+            try:
+                lib._decide(lib.work_model(), y)
+            finally:
+                for g in handles:
+                    g.remove()
+        finally:
+            grab.remove()
+        assert lib._PARSE["last"][1] == base_mask, "the graft moved the parse, so its rows cannot be compared"
+        return (held["h"] - base).abs().sum(-1).nonzero().squeeze(1).tolist()
+    one = lambda pr: (p_k, p_k + 1)          # noqa: E731
+    check(f"[{core}] graft_hooks: a span holding only position {p_k} grafts row {k} alone (the row whose patch ends there)", moved_rows(one) == [k], moved_rows(one))
+    good_positions = lib._row_positions
+    lib._row_positions = lambda rows: (lambda pos, prompt, key: ([q + 1 for q in pos], prompt, key))(*good_positions(rows))
+    check(f"[{core}] registered failing input: row positions one byte late graft another row, or none", moved_rows(one) != [k])
+    lib._row_positions = good_positions
+    lib.reset()
+    handles = lib.graft_hooks(lambda pr: tuple(1 + v for v in I.instruction_span(bytes(i - Z.OFFSET for i in pr[1:]).decode())))
+    try:
+        spans_ok = lib.realized_change(lib.state("S"), [item(f'Say " a ". Answer: "Q"\nSay " {c} ". Answer: "', " Q", "spell", c, 80) for c in "bc"])
+    finally:
+        for g in handles:
+            g.remove()
+    check(f"[{core}] graft_hooks on an input that holds the gold's space read the span in prompt coordinates (the instruction span does not raise)",
+          spans_ok["items"] == 2 and spans_ok["deciding_offset_1"] == 2)
 
 
 def test_item_instruments_pooled(tmp: pathlib.Path):

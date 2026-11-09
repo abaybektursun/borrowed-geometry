@@ -192,6 +192,12 @@ def load_into(model, path: str) -> None:
                 held[k].copy_(f.get_tensor(k))
 
 
+def stable_fields(dev: dict) -> dict:
+    """The teacher-forced scorer's C over the items whose parse reached a fixed point and the count of the others, as results-table
+    fields when the `dev` totals hold them (`decode_tf` rows; stage A review N4); nothing for `decode` totals."""
+    return {"C_stable_dev": dev["C_stable"], "unstable_dev": dev["unstable"]} if "C_stable" in dev else {}
+
+
 def reader_main(lib_json: str) -> None:
     """One read worker: requests on stdin, one reply line per request on a private copy of stdout; anything else printed goes to
     stderr. Its S model waits on the CPU and is on the GPU only during a read."""
@@ -499,7 +505,7 @@ class Job:
                 "bits": c.patch.bits() if c.patch is not None else None, "carry": carry["carry"], "carry_null_q95": carry["null_q95"], "carry_reads": carry["reads"],
                 "C_dev": dev["C"], "C_check": chk["C"], "tasks_dev": dev["tasks"], "tasks_check": chk["tasks"], "adjusted_check": chk["adjusted"], "stops_check": chk["stops"],
                 "G_dev": g_dev, "G_check": g_chk, "drop": g_dev - g_chk, "per_task": {t: chk["tasks"][t] - base["check"]["tasks"][t] for t in chk["tasks"]},
-                "strict_dev": None, **{k: guards.get(k) for k in ("retained", "lambada_decode", "execute", "rand", "parse")}, "gpu_s": seconds, "tokens": 0, "dollars": 0.0,
+                "strict_dev": None, **stable_fields(dev), **{k: guards.get(k) for k in ("retained", "lambada_decode", "execute", "rand", "parse")}, "gpu_s": seconds, "tokens": 0, "dollars": 0.0,
                 "tried": f"{' > '.join(c.chain)} at N {n}", "happened": f"dev {g_dev:+.2f} points, {real['changed_entries']} entries changed",
                 "taught": "a reference column" if c.patch is None else f"{carry['reads']}, cos² with Δ {carry['carry']}", "next": f"LESSONS.md of round {self.round}", **c.fields}
 

@@ -238,3 +238,66 @@ real model), the row rule of `patch`, `step` and A3 on pooled rows (review U4; A
 through Bolmo's mLSTM decoder (A18 reads it).
 
 Data folder filter (C47, after `2c9db5965`): `board.build_mount` drops each neuron-map context in the folder's `neurons_topk/S.json` and `F.json` that holds a drawn `check` word and turns each such word in a `.md` or `.txt` file into `[word]`, counts in the folder's `mount.json`, then runs the unchanged scan; known answer on the arms fake: a word planted in one S.json context drops that context alone (total 1, per neuron 1), one in DIAGNOSIS.md reads `[word]` (count 1), and one in swap_map.json raises.
+
+## 10. Addendum, 2026-11-08: the stage A review's findings, with their status
+
+Inputs: `review_2026-11-08_stage_a.md` (commit `53112e467`, an adversarial review of the stage A code at `b217c9cd3` and
+`2c9db5965`), the code at `b8926b9b8`, and the fixes committed with this addendum. The coordinator decided two rules on 2026-11-08,
+before any round-1 data: the deciding row (SPEC §3.8, C49) and the check on `attribution` (SPEC §3.8, C50). No GPU has run any of this
+code. In the SPEC these findings are written "stage A review W1" and so on.
+
+The fact the deciding row rests on, read offline from look2's stored rows (`results/bytegraft/look2/1/twin/out/twin_F_decode.parquet`):
+in each of the 10 generation tasks all 100 golds begin with a space, and so do all 100 of F's `decode` outputs; in `contains_char` and
+`contains_word` none do. 1,000 of 1,200 in all, on both counts. F's median probability of the space is 0.9949 to 1.0 per task, and of
+the next gold byte 0.5436 (`swap_char`) to 0.9995 (`ins_word`). On all 1,000 spaced items `decode` put a boundary at the last prompt
+byte and none at the space.
+
+### 10.1 The findings, with their status
+
+"Fixed" means changed in code and checked on a fake in this commit. "Open" means not done; "GPU" means only the real model settles it.
+
+| finding | status |
+|---|---|
+| W1, the deciding row predicted the gold's leading space | fixed by C49: `_deciding` and `_decide` read a spaced gold on the prompt plus the space, on `generate`'s parse (the forced step's class at C-1, the row before's preference at the space); `acts`, `patch`, `ablate_effect`, `attribution`, `step`, `realized_change` and the deciding-row check use that row, and their records carry `deciding_offset` and `deciding_gold_byte`. (a) KL and residual change are read at that row. (b) The copy-effect screen ranks the deciding byte's logit. (c) A18's items come from the ten generation tasks. (d) The deciding-row check compares `gold_prob[j]` at the deciding offset, with the stored boundaries from C-1 on and the byte at j; items whose stored output does not begin with the space are counted in `no_stored_position` and not compared |
+| C1, A18 did not implement the rule of `6fa43cfdb` | fixed by C50: every neuron of the layer ablated, Spearman over those above the two-forward spread, 200 to decide, up to three items, else "not decidable at this size" with the counts as the lesson line. The review's other point stands as recorded: two identical forwards in one process may differ by exactly 0, so "above the spread" may mean "not exactly 0"; the rule keeps that spread, and its value and the count above it are in the record |
+| C2, 0.7 could not fail an attribution that ranks nothing inside the top 25 | fixed by C50: no top-25-plus-uniform construction; the overlap of the two top-25 lists is recorded |
+| C3, A3's check recorded, not enforced, blind to row positions, on 12 items | fixed: 72 items (6 per task); every row against the body swap, no row against S, and S patched into S, by bytes and every gold probability within 1e-5; the cached steps' row positions, the answer-span graft's `decode` probability of the deciding byte against the plain forward's under the same hooks within 1e-4; a share below 1.0 stops the job on the real core. On the fakes a span that holds one known position grafts that row alone. The arms fake answers from a table, so there the shares are recorded and the stop is not applied |
+| C4, the dose match compared means over different item sets | fixed: `realized_change` keeps each same-parse item's total (`per_item`), and at each dose both sides are averaged over the items both keep (`items_both`) |
+| C5, keystone counts written but never acted on | fixed: the keystone list is read before A17; each random set of A17, A4 and A6 is drawn again with the next seed while it holds a keystone, at most 10 draws, recorded in `keystone_draw` |
+| C6, A5's mean held the BOS row | fixed: rows 1 to 5 after the BOS row; the mean F − S norm at row 0 and at the rows used are recorded |
+| C7, `launch_round1.sh` fixed the smoke folder | fixed: the item-set folder is a required third argument, an S3 prefix |
+| U1, exact matches in the deciding-row check, no noise band | open, GPU. The comparison now sits at the deciding byte, where p is further from 1 |
+| U2, nothing shows `TRITON_F32_DEFAULT=ieee` reaches the mLSTM kernels | open, GPU |
+| U3, four-process reads compared only by order; memory | open, GPU; the worker count from free memory is recorded under `readers` (C48) |
+| U4, the patch-row fake cannot show Bolmo's cached `generate` | partly: the one-row span known answer on both skill fakes, and A3's cached-against-plain comparison on the GPU; the cached path itself has no fake |
+| U5, the leak scan would refuse the folder with the neuron map | fixed in `b8926b9b8` (C47) |
+| N1, `check` values reached the editor's data folder unrounded | fixed: `board.round_check` with `CHECK_FIELDS`, in the folder's copy only: points to the round's η grid, per-task values to 5 points, shares, ratios, counts and text drawn from `check` removed; a round record with no η stops the build; `mount.json` records the η used |
+| N2, cost against §16 | open: SPEC §8 states the new costs (A18 about 0.15 to 0.3 GPU-h, the deciding-row check about 0.15, A3's check about 430 `decode` items and 72 `patch` reads); §16's totals are not recomputed |
+| N3, two side doors | half: `_attribution` is gone, and `attribution` is the one path, run before its check only in the A18 child, which sets `attribution_check_read`. Open: reason rows can still be appended to `patch_reasons.jsonl` with plain `open()` |
+| N4, `decode_tf`'s stable count never reached the results table | fixed: `bank.stable_fields` adds `C_stable_dev` and `unstable_dev` to an entry when the `dev` totals hold them |
+| N5, three small items | fixed: (1) on a mismatch the deciding-row check adds its record to `stage_a.json` beside what it holds; (2) A1's state record says its residual change is 0 by construction; (3) the record names the copy-effect branch that ran, and the attribution branch runs in the arms dry run on a recorded check |
+
+### 10.2 Known-answer checks added
+
+Core dry run, on `skill_core` and `pooled_skill_core` each: "attribution: the library has no second, unchecked path a kernel cell could
+call"; "the A18 child's flag lets the check's own read run"; "refused under a record that did not offer it"; "the fake: the predictor's
+bit at C-1 with the space ahead equals the forced step's on some prompts and not on others"; "deciding row: a gold ' Q' reads deciding
+offset 1 and deciding byte Q"; "deciding row: gold ' Q' on the prompt gives the input, parse and logits of gold 'Q' on the prompt plus
+' ' (known answer, C49)"; "acts and ablate_effect read that same row"; "step reads the byte after the space"; registered failing input
+"the old rule (the row after the prompt, gold byte 0) reads the space and another row than the known answer"; "where the predictor's bit
+at C-1 differs from the forced step's, `_decide` keeps `generate`'s class there", with the prompt-plus-space item registered as failing
+there; "realized_change counts the items read at offset 1"; "graft_hooks: a span holding only position p grafts row k alone", with
+registered failing input "row positions one byte late graft another row, or none"; "graft_hooks on an input that holds the gold's space
+read the span in prompt coordinates".
+
+Arms dry run: "dose_match (stage A review C4): when the comparison drops 5 of 72 items the patch moves most, both sides average over the
+67 both keep: α 1", with the 72-item mean (α 1.625) registered as failing; "results-table fields (stage A review N4)"; three
+`fair_random` checks, the last with every neuron a keystone as the failing input; the deciding-row check "every item compared at its
+deciding offset", "a stored row whose output does not begin with the gold's space has no stored position there", "the space's own
+probability is not compared", the failing input "a spaced item's stored probability at its deciding offset 1e-3 off stops the job", and
+"on a mismatch stage_a.json keeps what it held"; four `a18_outcome` checks (an item under 200 moves to the next; 200 at 0.7 offers; 0.69
+fails; three items under 200 read not decidable); three A3 checks (`a3_failed`, `same_read` at 1e-5); "the attribution branch of the
+copy-effect map runs on a recorded check"; on the whole stage A record, A18 reads not decidable on the fake's 16 neurons with the per-neuron
+lists kept whole, the copy-effect set holds no Yes/No item, the random sets record their draws, A3 records 6 items per task with the row
+positions, A5 leaves the BOS row out; on the editor's data folder, "§5.4 in the data folder" for `stage_a.json`, `stage_a_ulp.json` and
+`slice_keep.json`, with "a round record with check values and no η for its round stops the build" as the failing input.

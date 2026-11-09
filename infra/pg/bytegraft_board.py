@@ -54,6 +54,20 @@ MOUNT_FILES = ("BOARD_editor.md", "lessons.jsonl", "archive", "swap_map.json", "
 ARCHIVE_FILES = {"patch.json", "patch.safetensors", "tensors.parquet", "neurons.npz"}  # item-level results stay out
 CONTEXT_FILES = ("neurons_topk/S.json", "neurons_topk/F.json")  # the neuron map's contexts, filtered in the folder's copy (C47)
 PROSE_SUFFIXES = {".md", ".txt"}                                  # redacted in the folder's copy (C47); every other text file raises on a hit
+# `check` values in the round records the editor's data folder copies (SPEC §5.4 rule 3, §9.2; stage A review N1), as dotted paths with
+# `*` for any key: numbers in points go to the round's η grid, per-task maps to 5 points, and shares, ratios, counts and text drawn
+# from `check` leave the folder's copy. The records under the results-table root keep every value.
+CHECK_FIELDS = {
+    "stage_a.json": {
+        "points": ("gap.gap_f", "gap.se_f", "pair.d", "pair.se", "pair.lo", "pair.hi", "drift.C_first", "drift.C_second", "parts.*", "alpha_all.*",
+                   "alpha_body.*", "scalar", "row", "gains", "readout.S", "readout.F", "readout.identity", "s50.gap", "s50.by_rung.*.G",
+                   "slices.*.*.G_check", "v26.empty_patch_floor.G_check", "v26.A1_ulp.check.C", "v26.A1_ulp.check.G"),
+        "tasks": ("v26.A1_ulp.check.tasks", "v26.A1_ulp.check.G_tasks"),
+        "drop": ("pair.p", "drift.items_equal", "s50.by_rung.*.fraction", "s50.ratio", "s50.best_fraction", "s50.lesson",
+                 "v26.empty_patch_floor.break_check", "v26.A1_ulp.check.changed", "v26.A1_ulp.check.stops")},
+    "stage_a_ulp.json": {"points": ("check.C", "check.G"), "tasks": ("check.tasks", "check.G_tasks"), "drop": ("check.changed", "check.stops")},
+    "slice_keep.json": {"points": ("*.*.G_check",)},
+}
 
 
 class BoardError(ValueError):
@@ -592,12 +606,37 @@ def redact(path: pathlib.Path, pattern: re.Pattern) -> int:
     return n
 
 
+def _reach(obj: dict, parts: list) -> list:
+    """(dict, key) pairs a dotted path with `*` for any key reaches in `obj`; a part with no such key reaches nothing."""
+    keys = list(obj) if parts[0] == "*" else [parts[0]]
+    if len(parts) == 1:
+        return [(obj, k) for k in keys if k in obj]
+    return [pair for k in keys if isinstance(obj.get(k), dict) for pair in _reach(obj[k], parts[1:])]
+
+
+def round_check(record: dict, fields: dict, eta: float) -> dict:
+    """`record` with its `check` values as §5.4 rule 3 shows them (CHECK_FIELDS): points to the η grid, per-task maps to 5 points, the
+    rest removed."""
+    for path in fields.get("points", ()):
+        for d, k in _reach(record, path.split(".")):
+            if isinstance(d[k], (int, float)) and not isinstance(d[k], bool):
+                d[k] = round(d[k] / eta) * eta
+    for path in fields.get("tasks", ()):
+        for d, k in _reach(record, path.split(".")):
+            d[k] = round_task_totals(d[k])
+    for path in fields.get("drop", ()):
+        for d, k in _reach(record, path.split(".")):
+            del d[k]
+    return record
+
+
 def build_mount(root, round_k: int, check_words: list) -> pathlib.Path:
     """Builds `mount/R<k>` from MOUNT_FILES only, each at its path under the results-table root; a name with no file yet is left
-    out. Then, in the copy only (SPEC §9.2, C47), every context of the neuron map that holds a drawn `check` word or sentence is dropped
-    and every hit in a prose file (.md, .txt) becomes `[word]`, with the counts in the folder's `mount.json` (`contexts_dropped`,
-    `words_redacted`). Last, it searches each text file for every drawn `check` word and sentence, and a hit raises, leaving the
-    failed copy at `mount/R<k>.failed` and no mount: a hit in any other record is a leak."""
+    out. Then, in the copy only, the `check` values of the round records are rounded by §5.4 (`round_check`, with each round's η; a
+    round record with no η raises; stage A review N1), every context of the neuron map that holds a drawn `check` word or sentence is
+    dropped and every hit in a prose file (.md, .txt) becomes `[word]` (SPEC §9.2, C47), with the counts and the η used in the folder's
+    `mount.json` (`check_rounded`, `contexts_dropped`, `words_redacted`). Last, it searches each text file for every drawn `check` word
+    and sentence, and a hit raises, leaving the failed copy at `mount/R<k>.failed` and no mount: a hit in any other record is a leak."""
     root = pathlib.Path(root)
     board_editor_md(root)
     final, work = root / "mount" / f"R{round_k}", root / "mount" / f"R{round_k}.failed"
@@ -612,10 +651,18 @@ def build_mount(root, round_k: int, check_words: list) -> pathlib.Path:
                 shutil.copytree(src, work / rel, ignore=_archive_filter if rel == pathlib.Path("archive") else None)
             else:
                 shutil.copy2(src, work / rel)
+    etas, rounded = {r["round"]: r["eta"] for r in read_jsonl(root / "eta.jsonl")}, {}
+    for path in sorted(work.glob("rounds/R*/*.json")):
+        if path.name in CHECK_FIELDS:
+            k = int(path.parent.name[1:])
+            if k not in etas:
+                raise BoardError(f"{path.relative_to(work)} holds check values and round {k} has no η")
+            path.write_text(json.dumps(round_check(json.loads(path.read_text()), CHECK_FIELDS[path.name], etas[k]), indent=1, sort_keys=True))
+            rounded[str(path.relative_to(work))] = etas[k]
     hits = leak_pattern(check_words)
     files = {rel: drop_contexts(work / rel, hits) for rel in CONTEXT_FILES if (work / rel).is_file()}
     redacted = {str(p.relative_to(work)): redact(p, hits) for p in sorted(work.rglob("*")) if p.is_file() and p.suffix in PROSE_SUFFIXES}
-    (work / "mount.json").write_text(json.dumps({"contexts_dropped": {"total": sum(f["total"] for f in files.values()), "files": files},
+    (work / "mount.json").write_text(json.dumps({"check_rounded": rounded, "contexts_dropped": {"total": sum(f["total"] for f in files.values()), "files": files},
                                                  "words_redacted": redacted}, indent=1, sort_keys=True))
     scan(work, hits)
     if final.exists():
