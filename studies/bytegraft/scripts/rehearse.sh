@@ -28,7 +28,8 @@
 #     bytegraft_round2 accepts neither argument. The miniature folder's published.jsonl is the file look2 read from bank/smoke_7
 #     (same S3 ETag on 2026-11-08), so the 1,200 are the same items.
 # What only the rehearsal changes: the miniature item-set folder, the results table above, --rungs 100000,1000000 in place of the
-# full list of patch sizes, --guards picks, and fits cut to --fit-steps 30 and --fit-tokens 100000.
+# full list of patch sizes, --guards picks, fits cut to --fit-steps 30 and --fit-tokens 100000, and stage A's copy map cut to
+# --copy-candidates 20 per list (2026-11-09: 300 candidates took 57 minutes in r1a_2; A18 stays at full size).
 set -u
 cd "$(git rev-parse --show-toplevel)"
 LOGS=$1; shift
@@ -44,7 +45,7 @@ PLANTED=$B/look2/1/twin/out/metrics.json
 COMMON="--out /work/out --season 1 --bank-s3 $B/$BANK --board-s3 $B/$BOARD --rungs 100000,1000000 --guards picks --fit-steps 30 --fit-tokens 100000"
 for name in "$@"; do
   case $name in
-    r1a*) module=bytegraft_round1; extra="--stage A --twin $TWIN --planted $PLANTED" ;;
+    r1a*) module=bytegraft_round1; extra="--stage A --twin $TWIN --planted $PLANTED --copy-candidates 20" ;;
     r1b*) module=bytegraft_round1; extra="--stage B --twin $TWIN --planted $PLANTED" ;;
     r2*)  module=bytegraft_round2; extra="" ;;
     *) echo "unknown step $name"; exit 2 ;;

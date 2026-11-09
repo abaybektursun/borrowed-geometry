@@ -7,7 +7,7 @@ Read `MISSION.md` first. Its words table governs this file.
 No round has run. Read, in this order: `MISSION.md` (the mission, working rules 1 to 9, the words we use), `SPEC.md` v2.7 (§1.1 C26 to C46 list what changed; §8 "Stage A as the code runs it" lists where the code still differs), `openings_2026-11-08.md` (what the preliminary measurements opened), `adoptions_2026-11-08.md` (Fable's decisions A1 to A19 and L1 to L7, and the two decisions for the user), `instruments_2026-11-08.md` (the teacher-forced scorer's zero, its cause and fix; §9, the review's findings with their status and every instrument's known-answer check), `review_2026-11-08_instruments.md` (the adversarial review of the per-item instruments), `research_pass_2026-11-08.md` (research pass 1, merged into `LIT_surgery.md` §9).
 
 
-**Where things stand at `d3bec8534`, 2026-11-09 15:03Z.**
+**Where things stand at the commit after `418dbf489`, 2026-11-09 15:35Z.**
 
 Done:
 - The two memory faults of GPU test run 1 are fixed (`565783b05`) and measured by GPU test run 2 at `5a6fee4f8`: `exit=0`, the 10 selected
@@ -19,21 +19,27 @@ Done:
 - Research pass 3 (`research_pass_2026-11-09b.md`), with the coordinator's decisions B9 to B11 and M6 to M9 in `adoptions_2026-11-09.md`.
 - Openings O9 to O17 (`openings_2026-11-08.md`, `openings_2026-11-09.md`); predictions up to Y42 (`SPEC.md` §15); pre-registration 1
   brought to `d3bec8534`, with what the rehearsal already read (`PREREG_1.md`).
-- Dry runs at `d3bec8534`: core 735, harness 30, arms 1,886, reader 140.
+- Dry runs at the commit after `418dbf489`: core 740, harness 30, arms 1,887, reader 140 (at `d3bec8534`: 735, 30, 1,886, 140).
 
 Running:
-- GPU test run 3 at `e74c15c0c` (`results/bytegraft/gpu_smoke/3/`): live, last heartbeat 15:02:36Z, no STATUS yet.
-- Then the rehearsal's stage A step `r1a_3` and GPU test run 4 at `d3bec8534`, launched by the coordinator from a pinned worktree; not
-  checked live when this was written.
+- GPU test run 3 at `e74c15c0c` (`results/bytegraft/gpu_smoke/3/`): live, last heartbeat 15:33:01Z, no STATUS yet.
+- The rehearsal's `r1a_3` at `d3bec8534` stopped at 15:16:42Z in A18 on a resumed record saved by older code (`KeyError:
+  'above_spread_margin'`); fixed in the commit after `418dbf489` by record versions (`infra/aws_pg/operations/2026-11-09_gpu_smoke_1.md`).
+  Before it stopped it read O13 (Y38 refuted as written; opening O18). GPU test run 4 at `d3bec8534`: no prefix under
+  `results/bytegraft/gpu_smoke/4/` at 15:33Z.
 
 Next:
-- The rehearsal's stage B and round 2 steps after `r1a_3` (`r1b`, `r2`, `scripts/rehearse.sh`).
+- The rehearsal's steps `r1a_4 r1b_1 r2_1` on the same results table at the commit after `418dbf489` (`scripts/rehearse.sh`; the copy map at
+  20 candidates per list, A18 at full size).
 - Pre-registration 1's tag `bytegraft-freeze-1`, after the rehearsal chain, with the lines in `PREREG_1.md` filled in for Y38 and Y42.
 - The item-set build with the real seed (`PREREG_1.md`, the build command).
 - Round 1 stage A on the real item set, on g6e.4xlarge until a measured host peak under 50 GB (the coordinator's decision).
 
 Open work for the editor before round 3 (written out below): the massive-activation scan (M7), the detector-neuron tool (M8), and the
-edit-row gradient arm (M9), decided at round 2's planning with its cost.
+edit-row gradient arm (M9), decided at round 2's planning with its cost. From opening O18, not built now: a target for the per-item
+tools that reads the boundary decision at the row before j* (the margin between the byte's boundary and plain classes there), on the 18
+items whose answer parses differ from C-1 on; and O13 read on the `dev` items, so each editor's first-divergence row carries a flag when
+the parses differ from C-1 on.
 
 | step | state | artifact |
 |---|---|---|
@@ -76,7 +82,7 @@ edit-row gradient arm (M9), decided at round 2's planning with its cost.
 | the third review (`review_2026-11-09_o13_to_c59.md`), O16 and C61 | done in the commit after `b4db1863c`, run on fakes only: O13's answer-bits-only swap with Y38 amended (U1); C56's tied-read count (U2); each worker's peak GPU memory in the record (U3); the sixth kind and N2 to N6; `rows="all"` on `ablate_effect` and `attribution`, the all-row check at layers 0, 5, 10 and 15 with Y41 (C60); the copy map reads the margin and Y30 is read only with 50 nonzero scores (C61) | `instruments_2026-11-08.md` §14; `SPEC.md` §1.1 C60, C61; `openings_2026-11-09.md` O16 |
 | research pass 3 (`research_pass_2026-11-09b.md`) and the coordinator's decisions | done in the commit after `e74c15c0c`, run on fakes only: B9, verified recall and slope beside every A18 Spearman; B10, the every-row guards (cancellation ratio, row-0 share, `ablate_effect` rows `all_but_first` and `first`, 40 more forwards per checked layer); B11, the body swap split into attention and MLP after A3 (SPEC C62, Y42, opening O17); M6 to M9 recorded with when they are decided | `adoptions_2026-11-09.md` (research pass 3); `LIT_surgery.md` §9 (29 rows); `SPEC.md` C62, Y42; `openings_2026-11-09.md` O17 |
 | **launches come from pinned worktrees** | since `r1a_2`, every launch is made from a detached worktree at the commit it runs: `../interp_research-bytegraft-launch` (the rehearsal, at `dd22e5473`) and `../interp_research-bytegraft-launch2` (the GPU smoke test, at `ce6db919b`). The rule: nobody edits those two worktrees; code changes are made in this worktree on `research/bytegraft` and reach a launch only through a new pinned worktree at a named commit | coordinator, 2026-11-09 |
-| next | see "Where things stand at `d3bec8534`" above | |
+| next | see "Where things stand" above | |
 
 **The preliminary measurements of 2026-11-07,** on the 1,200 published CUTE items of the smoke item-set folder (100 per task), by `decode`, all exploratory, keys under `steps` of the `look2` metrics file above: C(S) 23.83 (`twin_S.C_decode.C`), C(F) 54.33 (`twin_F.C_decode.C`), a gap of 30.5. S with F's body 42.3, S with F's decoder 13.6, the weight average at α 0.5 31.5 (`twin_swap_body`, `twin_swap_decoder`, `twin_alpha_0.5`, as read in `openings_2026-11-08.md`). `decode` 0.22 s per item on one process (`twin_S.s_per_item_decode`), 8.69 items per second with four processes against 4.48 with one (`throughput.4.items_per_s_total`, `throughput.1.items_per_s_total`). O 22.0, O with F's body 26.0 at α 1 and 27.1 at α 0.5 (`L8.O.C`, `L8.O_with_F_body.C`, `L8.O_with_F_body_alpha_0.5.C`). R1's defect drops C(F) by 3.58 points at 100 neurons and 5.42 at 300 (`R1_defect.100.drop`, `R1_defect.300.drop`), so F_def uses 300. The teacher-forced scorer read 0 on every task on every state; agreement 0.457 to 0.864, speedup 1.6 to 1.8 (`G_TWIN.verdict.same.agreement_min`, `G_TWIN.verdict.same.speedup_min`), so it is cancelled and `decode` scores everything.
 
@@ -311,9 +317,9 @@ bash studies/bytegraft/scripts/rehearse.sh <a log folder outside the repo> r1a_5
 The session's local test venv lived in a temporary folder and is gone. Recreate one with Python 3.13 (`/opt/homebrew/bin/python3.13 -m venv <dir>`; torch has no 3.14 wheel yet) and `torch safetensors anthropic sacremoses zstandard numpy pandas pyarrow datasets scipy sentence-splitter`, then from the worktree:
 
 ```bash
-PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_core --out <dir>      # BYTEGRAFT_DRYRUN_CORE_OK, 735 checks
+PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_core --out <dir>      # BYTEGRAFT_DRYRUN_CORE_OK, 740 checks
 PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_harness               # BYTEGRAFT_DRYRUN_HARNESS_OK, 30 scenarios
-PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_arms --work <dir>     # BYTEGRAFT_DRYRUN_ARMS_OK, 1,886 checks
+PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_arms --work <dir>     # BYTEGRAFT_DRYRUN_ARMS_OK, 1,887 checks
 PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_reader --work <dir>   # BYTEGRAFT_DRYRUN_READER_OK 140 checks: the reader runs R-A and R-B and the two control runs, fake SDK client, no network
 # the GPU smoke test's runner alone, on the arms dry run's item-set folder and look2 stand-in rows (the arms run calls it too, with --plant-failure):
 BG_FAKE_BANK=<dir>/bank PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_gpu_smoke --out <o> --work <w> --season 1 --bank <dir>/bank --core infra.aws_pg.jobs.bytegraft_dryrun_arms:fake_core --device cpu --rungs 316,1000,3160,10000 --fit-json '{"steps": 2, "batch_c": 2, "batch_o": 2, "max_tokens": 400}' --decode-procs 2 --state-dir <s> --guards picks --twin <dir>/twin --dev-per-task 4
@@ -322,7 +328,7 @@ BG_FAKE_BANK=<bank> PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_look2 -
 BG_FAKE_BANK=<bank> PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_look2 --part fits --core infra.aws_pg.jobs.bytegraft_dryrun_arms:fake_core --bank <bank> --out <o> --work <w> --per-task 2 --tokens-scale 1e-4
 ```
 
-Counts after the fifth review (2026-11-09, Python 3.13.11, torch 2.15.0): core 735 checks, harness 30 scenarios, arms 1,886 checks, reader 140 checks (at `d02358e19`, B9 to B11: core 734, arms 1,885; at `e74c15c0c`, the fourth review: core 728, arms 1,883; at `161b91270`, the third review, O16 and C61: core 725; at `b4db1863c`, C58 and C59: core 717, arms 1,880; at `565783b05`, the memory fixes: core 707, arms 1,878; at `9ad9e0b4a`, O13: core 705, arms 1,868; at `ce6db919b`, the GPU smoke test: core 702, arms 1,867; at `b55c8f80b` and `dd22e5473`: arms 1,863; at `6baa6b2bc`, the `.jsonl` fix: core 694, arms 1,853; at `0a41ec76a`, C53: arms 1,843, reader 139; at `119db271f`, C52: core 683, arms 1,835; at `b0051894d`, C51: core 663, arms 1,649, reader 133; at `6886a06cf`: core 626, arms 1,647). The harness's timing scenario `cell_idle` failed once and passed on two reruns on 2026-11-09; `look2` prints `BYTEGRAFT_LOOK2_TWIN_OK` and `BYTEGRAFT_LOOK2_FITS_OK` and counts no checks (its `metrics.json` reads `finished`, 10 and 13 steps). The arms run prints one traceback, a read worker's message from the registered failing input at `bytegraft_dryrun_arms.py` `test_readers` (a state with a tensor the model lacks), which the run expects.
+Counts after record versions (2026-11-09, Python 3.13.11, torch 2.15.0): core 740 checks, harness 30 scenarios, arms 1,887 checks, reader 140 checks (at `d3bec8534`, the fifth review: core 735, arms 1,886; at `d02358e19`, B9 to B11: core 734, arms 1,885; at `e74c15c0c`, the fourth review: core 728, arms 1,883; at `161b91270`, the third review, O16 and C61: core 725; at `b4db1863c`, C58 and C59: core 717, arms 1,880; at `565783b05`, the memory fixes: core 707, arms 1,878; at `9ad9e0b4a`, O13: core 705, arms 1,868; at `ce6db919b`, the GPU smoke test: core 702, arms 1,867; at `b55c8f80b` and `dd22e5473`: arms 1,863; at `6baa6b2bc`, the `.jsonl` fix: core 694, arms 1,853; at `0a41ec76a`, C53: arms 1,843, reader 139; at `119db271f`, C52: core 683, arms 1,835; at `b0051894d`, C51: core 663, arms 1,649, reader 133; at `6886a06cf`: core 626, arms 1,647). The harness's timing scenario `cell_idle` failed once and passed on two reruns on 2026-11-09; `look2` prints `BYTEGRAFT_LOOK2_TWIN_OK` and `BYTEGRAFT_LOOK2_FITS_OK` and counts no checks (its `metrics.json` reads `finished`, 10 and 13 steps). The arms run prints one traceback, a read worker's message from the registered failing input at `bytegraft_dryrun_arms.py` `test_readers` (a state with a tensor the model lacks), which the run expects.
 
 ## 10. For the user
 

@@ -2656,6 +2656,47 @@ def stand_in_job(root: pathlib.Path, rows: dict, twin: pathlib.Path) -> SimpleNa
     return job
 
 
+def test_record_versions(tmp: pathlib.Path):
+    """Record versions (2026-11-09, after r1a_3 met r1a_2's A18 record without the margin fields): a saved step file of an older version,
+    or of no version, is read again and the old file is kept aside under a name that says its version, and the new file lists what it
+    replaced; a saved file of the code's version is reused without running its step; the same for a `Job.once` record, whose version sits
+    beside it; a name not in the table is version 1 and its unversioned file is reused. Registered failing input: a set-aside name that is
+    already taken raises."""
+    round1 = importlib.import_module("infra.aws_pg.jobs.bytegraft_round1")
+    J = importlib.import_module("infra.aws_pg.jobs.bytegraft_bank")
+    root = tmp / "table"
+    job = SimpleNamespace(root=root, metrics={}, round_file=lambda name: root / "rounds" / "R1" / name, dump=lambda **kw: None, push=lambda *a: None)
+    step_file = job.round_file("stage_a_attribution.json")
+    step_file.parent.mkdir(parents=True)
+    step_file.write_text(json.dumps({"default_0": {"spearman": 0.5}}))
+    ran = []
+    part = round1.Part(job, "attribution")
+    got = part.step("default_0", lambda: ran.append(1) or {"spearman": 0.9, "spearman_margin": 0.8})
+    aside = job.round_file("stage_a/replaced/rounds__R1__stage_a_attribution.v1.json")
+    saved = json.loads(step_file.read_text())
+    check("[versions] an A18 step file with no version (version 1) is read again at version 2; the old file is kept aside by its version, and the new "
+          "file carries its version and what it replaced", ran == [1] and got["spearman"] == 0.9 and json.loads(aside.read_text()) == {"default_0": {"spearman": 0.5}}
+          and saved["__version__"] == J.record_version("attribution") == 2 and saved["__replaced__"]["moved_to"] == str(aside.relative_to(root))
+          and job.metrics["records_replaced"][0]["version"] == 1 and "__version__" not in part.rec, saved)
+    again = round1.Part(job, "attribution").step("default_0", lambda: ran.append(2) or {"spearman": 0.0})
+    check("[versions] a step file of the code's version is reused, its step not run, and it keeps the record of what it replaced",
+          ran == [1] and again["spearman"] == 0.9 and json.loads(step_file.read_text())["__replaced__"]["version"] == 1)
+    plain = job.round_file("stage_a_bases.json")
+    plain.write_text(json.dumps({"S": {"C": 23.8}}))
+    check("[versions] a read not in the table is version 1, so its unversioned file is reused", round1.Part(job, "bases").step("S", lambda: {"C": 0.0}) == {"C": 23.8})
+    once_file = job.round_file("neuron_map.json")
+    once_file.write_text(json.dumps({"chosen": ["old"]}))
+    new = J.Job.once(job, "neuron_map", lambda: {"chosen": ["new"], "chosen_by": "ranking_margin"})
+    tag = json.loads(job.round_file("neuron_map.version.json").read_text())
+    reused = J.Job.once(job, "neuron_map", lambda: {"chosen": ["third"]})
+    check("[versions] a Job.once record of an older version is read again and set aside, its version written beside it; the next call reuses it",
+          new["chosen"] == ["new"] and tag["version"] == 2 and tag["replaced"]["version"] == 1 and reused == new
+          and json.loads(job.round_file("stage_a/replaced/rounds__R1__neuron_map.v1.json").read_text()) == {"chosen": ["old"]}, tag)
+    step_file.write_text(json.dumps({"default_0": {"spearman": 0.4}}))
+    raises("[versions] registered failing input: a set-aside name already taken raises, so no set-aside record is overwritten", FileExistsError,
+           lambda: round1.Part(job, "attribution"))
+
+
 def test_recall_and_split(tmp: pathlib.Path):
     """Adoption B9's two scores and O17's tensor split (SPEC C62) on known inputs: attribution that orders the exact top 2 first needs 2
     ablations, one that orders them last needs all 4; the slope of 0.5·x on x is 0.5; the body's 11 tensor kinds per layer split 7 to
@@ -2922,7 +2963,7 @@ def main():
              test_decode_stops, test_stop_controls, test_utf8, test_strict, test_cache, test_token_decode, test_decode_tf, test_decode_tf_known, test_forward_reads, test_totals, test_bootstrap, test_padding,
              test_grad_pass, test_losses, test_fit, test_carry, test_rank, test_env_reads]
     with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read,
-                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_first_error_kinds, test_all_rows, test_recall_and_split, test_copy_margin, test_deciding_row_late, test_pooled_late_row]
+                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_first_error_kinds, test_all_rows, test_record_versions, test_recall_and_split, test_copy_margin, test_deciding_row_late, test_pooled_late_row]
     for fn in plain:
         before = COUNT["checks"]
         fn()

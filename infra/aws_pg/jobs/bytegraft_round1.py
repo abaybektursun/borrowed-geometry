@@ -417,7 +417,7 @@ DARE_FRACTIONS = (0.001, 0.01)
 SEEDS = {"dare_0.001": 17001, "dare_0.01": 17010, "random_0.001": 17101, "random_0.01": 17110, "copy_set": 2002, "a18": 18018,
          "a4_random": 4004, "direction": 5005, "a6_random": 6006, "a13_random": 13013, "o5": 5050}
 COPY_SET = 50              # the copy-effect set: `dev` items of the ten generation tasks that F gets right and S wrong (C50)
-CANDIDATES = 150           # per list of the copy-effect map's candidates
+CANDIDATES = 150           # per list of the copy-effect map's candidates; `--copy-candidates` sets it (the rehearsal passes 20)
 TOP_ATTRIBUTION = 20       # a neuron counts for the second list when it is in the top 20 of `attribution` on one item and layer
 A18_MIN_ABOVE, A18_ITEMS, A18_TOP = 200, 3, 25   # SPEC §3.8 (C50): 200 neurons above the spread decide; up to 3 items; top-25 overlap
 A18_NEURONS = None         # neurons A18 ablates per item: every neuron of the layer; the GPU smoke test (bytegraft_gpu_smoke) sets 64
@@ -476,17 +476,20 @@ def free_memory() -> dict:
 
 
 class Part:
-    """One read's record, written after each step and pushed with the results table: rounds/R1/stage_a_<name>.json, or `path`."""
+    """One read's record, written after each step and pushed with the results table: rounds/R1/stage_a_<name>.json, or `path`. The file
+    carries the read's version (`J.RECORD_VERSIONS`); a saved file of another version is set aside and every step runs again, and the
+    new file lists what it replaced (`J.load_record`)."""
 
     def __init__(self, job, name: str, path=None):
-        self.job, self.path = job, path if path is not None else job.round_file(f"stage_a_{name}.json")
+        self.job, self.name, self.path = job, name, path if path is not None else job.round_file(f"stage_a_{name}.json")
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.rec = json.loads(self.path.read_text()) if self.path.exists() else {}
+        saved, self.replaced = J.load_record(job, self.path, name)
+        self.rec = saved if saved is not None else {}
 
     def step(self, key: str, fn):
         if key not in self.rec:
             self.rec[key] = fn()
-            self.path.write_text(json.dumps(self.rec, indent=1, sort_keys=True, default=str))
+            self.path.write_text(json.dumps(J.versioned(self.name, self.rec, self.replaced), indent=1, sort_keys=True, default=str))
             self.job.dump(stage_a=f"{self.path.relative_to(self.job.root)}.{key}")
             self.job.push()
         return self.rec[key]
@@ -1410,7 +1413,7 @@ def a18_child(spec_path: str) -> None:
 
 def a18_in_child(job, item: dict, layer: int, ieee: bool, i, rows: str = "deciding") -> dict:
     """`a18_child` on item i with TRITON_F32_DEFAULT=ieee, or with the variable unset (review U2: the mLSTM kernels' `tl.dot` takes TF32
-    by default). The per-neuron lists stay whole in rounds/R1/stage_a/attribution/<environment>_<i>.json; the summary is returned."""
+    by default). The per-neuron lists stay whole in rounds/R1/stage_a/attribution/v<version>/<environment>_<i>.json; the summary is returned."""
     name = "ieee" if ieee else "default"
     spec, out = job.work / f"a18_{name}_{i}.json", job.work / f"a18_{name}_{i}.out.json"
     d, (fe, wrong) = lib._deciding(item), lib._s_wrong(item)
@@ -1423,7 +1426,7 @@ def a18_in_child(job, item: dict, layer: int, ieee: bool, i, rows: str = "decidi
     env["PYTHONPATH"] = str(repo)
     subprocess.run([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_round1", "--a18-child", str(spec)], env=env, cwd=repo, check=True)
     full = json.loads(out.read_text())
-    keep = job.round_file("stage_a") / "attribution" / f"{name}_{i}.json"
+    keep = job.round_file("stage_a") / "attribution" / f"v{J.record_version('attribution')}" / f"{name}_{i}.json"    # an older version's lists stay
     keep.parent.mkdir(parents=True, exist_ok=True)
     keep.write_text(json.dumps(full))
     return {**{k: v for k, v in full.items() if k not in ("attribution", "logit_change", "attribution_margin", "margin_change")},
@@ -1562,8 +1565,12 @@ def copy_map(job, items: list, offered: bool) -> dict:
     out_dir = job.root / "neurons_topk"
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / "copy_effect.json"
-    rec = json.loads(path.read_text()) if path.exists() else {"items": [x["id"] for x in items], "candidates": None, "rows": {}}
+    rec, replaced = J.load_record(job, path, "copy_effect")
+    if rec is None:
+        rec = {"items": [x["id"] for x in items], "candidates": None, "candidates_per_list": CANDIDATES, "rows": {}}
     assert rec["items"] == [x["id"] for x in items], "the copy-effect set changed between attempts"
+    if rec["candidates_per_list"] != CANDIDATES:
+        raise ValueError(f"the saved copy map was started with {rec['candidates_per_list']} candidates per list and this job asks {CANDIDATES}")
     order = neuron_order(job.s, job.f)
     norm = {(layer, n): math.sqrt(e) for e, layer, n in order}
     if rec["candidates"] is None:
@@ -1586,7 +1593,7 @@ def copy_map(job, items: list, offered: bool) -> dict:
         rec["candidates"] = [{"layer": layer, "neuron": n, "source": "delta_norm"} for layer, n in first] + \
                             [{"layer": layer, "neuron": n, "source": source} for layer, n in second]
         rec["second_source"] = source
-        path.write_text(json.dumps(rec, indent=1))
+        path.write_text(json.dumps(J.versioned("copy_effect", rec, replaced), indent=1))
     for i, c in enumerate(rec["candidates"]):
         key = f"L{c['layer']}N{c['neuron']}"
         if key in rec["rows"]:
@@ -1597,7 +1604,7 @@ def copy_map(job, items: list, offered: bool) -> dict:
         rec["rows"][key] = {"layer": c["layer"], "neuron": c["neuron"], "source": c["source"], "gained": r["gained"], "lost": r["lost"],
                             "before": sum(r["before"]), "after": sum(r["after"]), "score": r["gained"] - r["lost"], "delta_norm": norm[(c["layer"], c["neuron"])],
                             "margin_change_mean": r["margin_change_mean"], "margin_rose": r["margin_rose"]}
-        path.write_text(json.dumps(rec, indent=1))
+        path.write_text(json.dumps(J.versioned("copy_effect", rec, replaced), indent=1))
         if i % 25 == 24:
             job.dump(stage_a=f"copy_effect.{i + 1}")
             job.push()
@@ -1617,7 +1624,7 @@ def copy_map(job, items: list, offered: bool) -> dict:
     if decidable:
         overlap = rec["overlap_top50_with_delta_norm"]
         rec["Y30"]["outcome"] = "holds" if overlap < 20 else "refuted" if overlap >= 35 else "neither: between its lines"
-    path.write_text(json.dumps(rec, indent=1))
+    path.write_text(json.dumps(J.versioned("copy_effect", rec, replaced), indent=1))
     job.push()
     return {"path": str(path.relative_to(job.root)), "items": len(items), "candidates": len(rec["candidates"]), "second_source": rec["second_source"],
             "overlap_top50_with_delta_norm": rec["overlap_top50_with_delta_norm"], "Y30": rec["Y30"], "top": ranking[:20], "top_by_margin": by_margin[:20],
@@ -2032,7 +2039,8 @@ def v26_reads(job) -> dict:
     diagnostic, O10, the first-divergence table and Δ's unchanged entries, which decide nothing, run after A1, so none of them can lose a
     read that decides (review of 2026-11-09, N6). Returns the records as they go into stage_a.json under "v26"."""
     pub = published_1200(job)
-    out = {"published_items": len(pub), "realized_items": "probe items with a gold answer", "written_in_order": []}
+    out = {"published_items": len(pub), "realized_items": "probe items with a gold answer", "written_in_order": [],
+           "record_versions": dict(J.RECORD_VERSIONS), "record_versions_note": "the versions of the saved reads behind these records; a read not named is version 1"}
 
     def keep(key, value):
         out[key] = value
@@ -2258,6 +2266,7 @@ def stage_b(job) -> None:
 
 
 def main() -> None:
+    global CANDIDATES          # `--copy-candidates` sets the copy map's size for this process, as the GPU smoke test's tiny() does
     if sys.argv[1:2] == ["--a18-child"]:
         a18_child(sys.argv[2])
         return
@@ -2269,8 +2278,10 @@ def main() -> None:
     ap.add_argument("--stage", choices=("A", "B"), required=True)
     ap.add_argument("--planted", default=None, help="R1's planted neurons: look2's out/planted.json or its metrics.json, a path or an S3 URI")
     ap.add_argument("--twin", default=None, help=f"look2's stored decode rows of S and F on the 1,200 published items, an S3 prefix or a folder; default {TWIN}")
+    ap.add_argument("--copy-candidates", type=int, default=CANDIDATES, help=f"candidates per list of the copy-effect map (A2); default {CANDIDATES}")
     ap.set_defaults(decode_procs=None)  # chosen from memory at the start of the reads (choose_readers, C48); look2: 8.69 items/s at four processes, 4.48 at one
     a = ap.parse_args()
+    CANDIDATES = a.copy_candidates
     job = J.Job(a, f"round1_{a.stage}", ROUND)
     (stage_a if a.stage == "A" else stage_b)(job)
     print("BYTEGRAFT_ROUND1_OK", a.stage)

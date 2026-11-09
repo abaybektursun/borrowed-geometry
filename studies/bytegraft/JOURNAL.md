@@ -536,3 +536,33 @@ Exploratory, from the stored first-error rows of 2026-11-07 joined with the rehe
   not work on part of the rows; what its answer rows read was written by its own earlier rows, so the skill is spread over rows, and a
   tool that reads one row sees one end of it (which is why O16 reads every row).
 - Dry runs: core 725, harness 30, arms 1,883, reader 140.
+
+## 2026-11-09, O13's first reading (r1a_3); saved records carry their read's version
+
+Exploratory: the rehearsal's `r1a_3` at `d3bec8534`, the 1,200 published items; never a claim. Source:
+`results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a.json` as written at 15:16Z, keys under `v26.O13_parse_swap`, and the
+per-item records in `rounds/R1/stage_a/parse_swap/items.json`.
+
+- **Y38 refuted as written.** On the answer-bits-only forward, over the 18 F-right S-wrong items whose parses differ from C-1 on, S's
+  pick becomes the gold byte on 13 (0.722; the line: under 10%, refuted at 25% or more) and F's pick stays the gold byte on 4 (0.222; the
+  line: at least 85%, refuted under 60%) (`Y38_share_S_becomes_gold`, `Y38_share_F_stays_gold`, `Y38_outcome`). Mean margin change S
+  +12.65, F −14.94 logits (`all.answer_bits_swap_on_differ_from_C1_on`).
+- **The size of it:** 18 of the 350 F-right S-wrong items (5.1%) (`all.differ_from_C1_on`). Per task, items and flips (`per_task`):
+  spell_inverse 8 and 7, ins_char 5 and 3, del_word 1 and 1, ins_word 1 and 1, sub_word 1 and 1, del_char 1 and 0, sub_char 1 and 0; none
+  on spell, swap_char, swap_word. In all 13 flips the bit of answer byte j*−1 is among the bits that differ (alone on 12;
+  published:ins_char:006885 also at offset 3), and S's own wrong pick is a space on 8 of the 13 (7 spell_inverse, 1 del_word). Under S's
+  answer bits F's pick stays gold on 1 of the 13 (published:del_word:009315). The record holds no masks, so which model's parse puts a
+  boundary at j*−1 is not in it; the reading that S ends the patch early is not checked.
+- **The prompt:** the two predictors' prompt bits differ on 62 items: all 34 spell, all 13 sub_char, all 11 ins_char, 2 del_word and 2
+  swap_word (`per_task.*.differ_at_prompt`). There the whole-mask swap moves little: S becomes gold on 10 of the 62 and F stays gold on 57,
+  mean margin change +0.68 and −0.56 (`all.whole_swap_differ_in_prompt_too`, which holds the 6 items that also differ from C-1 on).
+  Identities: 276 items with equal masks, 0 nonzero (`identity`); the prompt-only identity on 56 items, largest difference 0.0
+  (`answer_identity`).
+- **Lesson:** on about one item in twenty, S's first wrong decision is a boundary bit at the byte before its first wrong byte, which byte
+  scoring cannot see and C51's deciding row comes one row after; on the other nineteen the answer's parse is the same in S and F, so the
+  skill is not in where the answer's patches end. The two predictors segment character-level prompts differently, and that difference
+  does not carry the skill. The third review's U1, which separated the prompt bits from the answer bits, made this readable. Opening O18.
+- **The fault that stopped `r1a_3`** (infrastructure note `infra/aws_pg/operations/2026-11-09_gpu_smoke_1.md`): a resumed results table
+  handed the new A18 code a record saved by older code without the margin fields. Saved records now carry their read's version; a record
+  of another version is moved aside and read again, never silently reused or dropped. The rehearsal's copy map runs at 20 candidates per
+  list (`--copy-candidates`), A18 at full size.

@@ -525,6 +525,13 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
             "A3_position_graft", "A4_scaling_fit", "A5_direction", "A6_gate_rows", "A13_keystone", "O1_O2", "A16_layer_line", "A13_keystone_counts",
             "O10_forced_first_divergence", "first_errors", "delta_unchanged", "look2_comparison", "ieee_diagnostic", "O13_parse_swap", "O17_body_split"}
     check("v2.6: every opening read is in stage_a.json", want <= set(v), sorted(want - set(v)))
+    ce_saved = json.loads((board / "neurons_topk" / "copy_effect.json").read_text())
+    check("record versions: stage_a.json names the versions of the saved reads; A18's step file and the copy map carry theirs, A18's lists sit under "
+          "its version's folder, and the copy map records its candidates per list (150, the default; this fake has 256 neurons, so its second list is short)", v["record_versions"] == J.RECORD_VERSIONS
+          and json.loads((board_a / "rounds" / "R1" / "stage_a_attribution.json").read_text())["__version__"] == J.record_version("attribution")
+          and ce_saved["__version__"] == J.record_version("copy_effect") and ce_saved["candidates_per_list"] == 150
+          and len(ce_saved["candidates"]) <= 2 * ce_saved["candidates_per_list"]
+          and all(f"/attribution/v{J.record_version('attribution')}/" in a_["lists"] for a_ in v["A18_attribution"]["check"]["attempts"]), v["record_versions"])
     n_pub = v["published_items"]
     drc = v["deciding_row_check"]
     check("the deciding-row check on the whole run (C1, C53): against the job's own rows, written by this fake's table, the outcome is recorded and "

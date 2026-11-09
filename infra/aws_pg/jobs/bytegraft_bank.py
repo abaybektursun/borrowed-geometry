@@ -316,6 +316,52 @@ def reader_main(lib_json: str) -> None:
         proto.write(json.dumps({"done": len(req["items"]), "free_gpu_gb": free, "peak_gpu_gb": peak}) + "\n")
 
 
+# Record versions (2026-11-09, after the rehearsal's r1a_3 met r1a_2's A18 record, written before the margin fields existed): one integer
+# per saved read, raised by hand whenever that read's record changes shape or meaning. On load, a saved record of another version is not
+# used: it is moved aside under a name that says its version and the read runs again, and the new record lists what it replaced. A
+# record with no version is version 1. A name not in the table is at version 1.
+RECORD_VERSIONS = {"attribution": 2, "copy_effect": 2, "neuron_map": 2}
+
+
+def record_version(name: str) -> int:
+    return RECORD_VERSIONS.get(name, 1)
+
+
+def set_aside(job, path: pathlib.Path, name: str, found: int) -> dict:
+    """Moves the saved record at `path`, of version `found`, to rounds/R<k>/stage_a/replaced/<its path under the results-table root, with
+    "__" for "/">.v<found><suffix>, where no pattern of the editor's data folder reaches; a name already taken raises. Returns what the
+    new record lists as replaced, also kept in the job's metrics under `records_replaced`."""
+    flat = "__".join(path.relative_to(job.root).with_suffix("").parts)
+    aside = job.round_file("stage_a") / "replaced" / f"{flat}.v{found}{path.suffix}"
+    if aside.exists():
+        raise FileExistsError(f"{aside} already holds a set-aside record")
+    aside.parent.mkdir(parents=True, exist_ok=True)
+    path.rename(aside)
+    out = {"read": name, "version": found, "now": record_version(name), "moved_to": str(aside.relative_to(job.root))}
+    job.metrics.setdefault("records_replaced", []).append(out)
+    print(f"[round] {name}: saved record of version {found} moved to {out['moved_to']}; read again at version {out['now']}", flush=True)
+    return out
+
+
+def load_record(job, path: pathlib.Path, name: str) -> tuple:
+    """(record, replaced) for a saved dict record at `path`: the record without its version keys when its version (`__version__`, 1 when
+    absent) is the code's, with the `__replaced__` it carried; (None, what was moved aside) when it is another version; (None, None) when
+    there is no file."""
+    if not path.exists():
+        return None, None
+    saved = json.loads(path.read_text())
+    found = saved.pop("__version__", 1)
+    carried = saved.pop("__replaced__", None)
+    if found == record_version(name):
+        return saved, carried
+    return None, set_aside(job, path, name, found)
+
+
+def versioned(name: str, rec: dict, replaced=None) -> dict:
+    """A dict record as saved: the read's version, what it replaced if anything, then its own keys."""
+    return {"__version__": record_version(name), **({"__replaced__": replaced} if replaced else {}), **rec}
+
+
 class Job:
     def __init__(self, a, name: str, round_k: int):
         self.a, self.name, self.round = a, name, round_k
@@ -660,12 +706,20 @@ class Job:
         return self.root / "rounds" / f"R{self.round}" / name
 
     def once(self, name: str, read):
-        """A read with no results-table row. Its result stays in the round's folder, so a relaunch takes it and does not repeat it."""
-        path = self.round_file(f"{name}.json")
+        """A read with no results-table row. Its result stays in the round's folder, so a relaunch takes it and does not repeat it, when
+        its version is the code's (`RECORD_VERSIONS`). The version sits beside it in <name>.version.json, since the file's own shape is
+        read by the editor's data folder and the reader; no version file is version 1. A record of another version is set aside and read
+        again, and the new version file lists what it replaced."""
+        path, tag = self.round_file(f"{name}.json"), self.round_file(f"{name}.version.json")
+        replaced = None
         if path.exists():
-            return json.loads(path.read_text())
+            found = json.loads(tag.read_text())["version"] if tag.exists() else 1
+            if found == record_version(name):
+                return json.loads(path.read_text())
+            replaced = set_aside(self, path, name, found)
         out = read()
         path.write_text(json.dumps(out, indent=1, sort_keys=True, default=str))
+        tag.write_text(json.dumps({"read": name, "version": record_version(name), "replaced": replaced}, indent=1, sort_keys=True))
         self.push()
         return out
 
