@@ -46,7 +46,8 @@ def patch_cell(name: str, n: int) -> str:
 
 
 def make(name: str, steps: list, attempt: int = 1, resume_from=None, env=None, earlier_notes: str = "",
-         bank_paths: str = "", withheld: bool = False, start_entries=(), angle: str = "none", goal_version: int = 2, **over) -> dict:
+         bank_paths: str = "", withheld: bool = False, start_entries=(), angle: str = "none", goal_version: int = 2, r1: bool = False,
+         **over) -> dict:
     """One run's directories, data and config, shaped as bytegraft_editor shapes them."""
     base = WORK / name / f"attempt_{attempt}"
     out, private, inputs, scratch, outbox = (base / x for x in ("out", "private", "in", "scratch", "outbox"))
@@ -84,7 +85,7 @@ def make(name: str, steps: list, attempt: int = 1, resume_from=None, env=None, e
                      goal=goal, cap=CAP, core=CORE, backend="script", script=str(base / "script.json"), dev=str(inputs / "dev.jsonl"),
                      start_patch=str(start), check={"file": str(inputs / "check.jsonl")}, kernel=kernel, python=[sys.executable],
                      env=child_env, earlier_notes=earlier_notes, bank_paths=bank_paths, notes_withheld=withheld, eta=2.0,
-                     resume_from=str(resume_from) if resume_from else None, device="cpu", goal_version=goal_version,
+                     resume_from=str(resume_from) if resume_from else None, device="cpu", goal_version=goal_version, r1=r1,
                      threads=1, gpu_sampler=False, key_name="dry run", scratch=scratch, angle=angle)
     cfg.update({"grace_s": 1.0, "tick_s": 0.2, "api_wait_s": 0.0, "retry_base_s": 0.0005, **over})
     (base / "config.json").write_text(json.dumps(cfg))
@@ -361,6 +362,33 @@ print(r["gained"], r["lost"], row["neuron"])
     first = json.loads((Path(cfg["out"]) / "conversations" / "1.json").read_text())["text"]
     assert f"yours to drop after your first read: {bl.ANGLES['late']}.\n" in first
     assert raised(lambda: make("reasons_bad_angle", [], angle="sideways"), ValueError), "an unknown angle is refused"
+
+
+def r1_run() -> None:
+    """The known-answer run R1: goal text v3 with no data folder; F and S read on the run's own `dev` before the first turn; the goal
+    text quoting those reads; the pass rule on the same items. A run with no commit fails the rule."""
+    items = fc.load_set(make("r1_items", [])["dev"])
+    want = {m: fc.score_set(fc.load(key), None, items, fc.decode)[1]["C"] for m, key in (("F", "final_1b"), ("S", "stage1_1b"))}
+    assert want["F"] != want["S"], "the fake's F and S must differ for this check to have teeth"
+    steps = [{"python": patch_cell("p1", 60)}, {"commit": {"patch": "p1", "forecast": 10.0, "evidence": "every dev entry set"}}, {"text": ""}, {"text": ""}]
+    cfg = make("r1_run", steps, goal_version=3, r1=True)
+    assert run(cfg) == 0
+    rec = load(cfg, "r1_dev.json")
+    assert (rec["C_F_dev"], rec["C_S_dev"], rec["items"]) == (want["F"], want["S"], len(items)), rec
+    assert (Path(cfg["out"]) / "F_dev" / "items.parquet").exists() and (Path(cfg["out"]) / "S_dev" / "items.parquet").exists()
+    text = load(cfg, "conversations/1.json")["text"]
+    assert f"it scores {round(want['F'], 1)} on these tasks, and S scores {round(want['S'], 1)}." in text, text[:400]
+    assert "surgeon" not in text and "data folder" not in text and "{angle}" not in text
+    assert all(t["goal_sha256"] == bl.GOAL_SHA256[3] for t in turn_files(cfg))
+    res = load(cfg, "result.json")
+    rule = res["r1_pass"]
+    assert rule["commit_dev"] == res["dev"]["C"] == 100.0 and rule["C_F_dev"] == want["F"] and rule["pass"] is True, rule
+    none = make("r1_none", [{"text": ""}, {"text": ""}], goal_version=3, r1=True)
+    assert run(none) == 0
+    assert load(none, "result.json")["r1_pass"]["pass"] is False and load(none, "result.json")["r1_pass"]["commit_dev"] is None
+    bad = make("r1_start", [{"text": ""}], goal_version=3, r1=True, start_entries=[1, 2])
+    done = subprocess.run(loop_argv(bad), cwd=REPO, env=bad["env"], capture_output=True, text=True)
+    assert done.returncode not in (0, bl.EXIT_RESUMABLE) and "R1 starts from the empty patch" in done.stderr, done.stderr[-500:]
 
 
 def raised(fn, kind) -> bool:
@@ -967,7 +995,7 @@ def sandbox_plan() -> None:
 
 SCENARIOS = (goal_text, ladder_rule, prices, full_run, helpers, reasons, start_patch, history_rules, check_over_limit, commit_over_cap, commit_symlink, cell_error,
              kernel_crash, cell_idle, output_cap,
-             budget_exhausted, other_limits, no_commit, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
+             budget_exhausted, other_limits, no_commit, r1_run, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
              notes_withheld, free_gpu_memory, freeze, wire, sandbox_plan)
 
 

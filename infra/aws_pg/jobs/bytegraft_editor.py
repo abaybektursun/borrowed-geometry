@@ -54,18 +54,19 @@ def run_config(*, run: str, attempt: int, out, private, outbox, config_path, goa
                notes_withheld: bool = False, eta: float = 1.0, ladder_best=None, resume_from=None, goal_version: int = 2,
                device: str = "cuda", threads: int = 2, float_drift: bool = False, gpu_sampler: bool = True,
                key_name: str = "unrecorded", s_override=None, scratch=None, angle: str = "none", attribution_offered: bool = False,
-               model: str = MODEL) -> dict:
+               model: str = MODEL, r1: bool = False) -> dict:
     """Every number here is SPEC 9.3 and 9.4. The dry run overrides single fields to reach each path quickly. `scratch` is the
     kernel's scratch as the scorer sees it, where the tool-use record and patch_reasons.jsonl are; a run with no kernel has none.
     `angle` names the suggested first angle of the goal text (`bytegraft_loop.ANGLES`). `attribution_offered` puts `attribution`
-    in the TOOLS text (`attribution_flag`)."""
+    in the TOOLS text (`attribution_flag`). `r1` marks the known-answer run R1: the scorer reads F and S on `dev` first, for the goal
+    text and the pass rule (`bytegraft_scorer.Scorer.r1_bases`)."""
     if angle not in ANGLES:
         raise ValueError(f"unknown angle {angle!r}")
     return {"run": run, "attempt": attempt, "out": str(out), "private": str(private), "outbox": str(outbox),
             "config": str(config_path), "repo": str(REPO), "python": python, "env": env, "core": core, "s_key": s_key,
             "s_override": s_override, "scratch": None if scratch is None else str(scratch), "angle": angle,
             "attribution_offered": bool(attribution_offered),
-            "device": device, "threads": threads, "backend": backend, "script": script, "model": model, "effort": EFFORT,
+            "device": device, "threads": threads, "backend": backend, "script": script, "model": model, "r1": bool(r1), "effort": EFFORT,
             "max_tokens": 64000, "goal": goal, "goal_version": goal_version, "goal_sha256": GOAL_SHA256[goal_version], "cap": cap,
             "dev": dev, "start_patch": start_patch,
             "check": check, "eta": eta, "ladder_best": ladder_best, "float_drift": float_drift,
@@ -254,7 +255,7 @@ def main() -> None:
                      notes_withheld=a.notes_withheld, eta=a.eta, ladder_best=a.ladder_best,
                      resume_from=str(resume_from) if resume_from else None, goal_version=a.goal_version, s_override=override,
                      float_drift=a.float_drift, key_name=a.key_name, scratch=scratch, angle=a.angle,
-                     attribution_offered=flag["offered"], model=a.model)
+                     attribution_offered=flag["offered"], model=a.model, r1=bool(a.planted))
     cfg["attribution"] = flag
     for key, value in (("seconds", a.limit_seconds), ("turns", a.limit_turns), ("dollars", a.limit_dollars)):
         if value is not None:
@@ -288,9 +289,11 @@ def main() -> None:
         r1 = W.r1_reasons(W.read_jsonl(out / "manifest.jsonl"), W.read_jsonl(out / "patch_reasons.jsonl"),
                           json.loads((private / "planted.json").read_text())["neurons"])
     meter = json.loads((out / "meter.json").read_text())
+    result = json.loads((out / "result.json").read_text()) if (out / "result.json").exists() else {}
     (out / "metrics.json").write_text(json.dumps({"status": status, "exit_code": code, "attempt": a.attempt, "meter": meter,
                                                   "goal_version": a.goal_version, "goal_sha256": GOAL_SHA256[a.goal_version],
-                                                  "angle": a.angle, "fit_log": logs["fit_log.jsonl"], "logs": logs, "r1_reasons": r1},
+                                                  "angle": a.angle, "fit_log": logs["fit_log.jsonl"], "logs": logs, "r1_reasons": r1,
+                                                  "r1_pass": result.get("r1_pass")},
                                                  indent=1))
     sys.exit(code)
 

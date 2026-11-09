@@ -451,6 +451,9 @@ class Run:
             lines = self.restore()
         else:
             self.meter = self.scorer.call("meter")["meter"]
+        if cfg.get("r1"):     # R1's goal text quotes F and S as the scorer read them on this run's `dev`, the items its commits score
+            r1 = self.scorer.call("r1")["r1"]
+            cfg["goal"] = {**cfg["goal"], "C_F": round(r1["C_F_dev"], 1), "C_S": round(r1["C_S_dev"], 1), "C_P0": round(r1["C_S_dev"], 1)}
         k = cfg["kernel"]
         self.kernel = KernelHost(k["argv"], k["capture_dir"], make_control(k["control"]), env=k["env"], cwd=k["cwd"],
                                  stderr_path=k["stderr"], grace_s=cfg["grace_s"], tick_s=cfg["tick_s"])

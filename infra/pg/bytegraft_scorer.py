@@ -41,6 +41,8 @@ MAX_LOG_BYTES = 256 << 20  # tool_use.jsonl and patch_reasons.jsonl in the kerne
 META_FILE = "patch_meta.json"
 TOOL_LABELS = {"LLM-written", "LLM-selected", "closed-form", "gradient", "structure"}
 TASK_ROUND = 5             # per-task totals are rounded to 5 points, SPEC 5.4
+DONOR_KEY = "final_1b"     # F, the donor (bytegraft_lib.KEYS)
+R1_WITHIN = 2.0            # SPEC §8, R1: pass is a commit within 2 points of C(F), at or under the planted N
 REPO = Path(__file__).resolve().parents[2]
 
 
@@ -244,6 +246,7 @@ class Scorer:
         self.staged = 0
         self.base_rows: dict = {}                 # S's item rows on `dev` and `check`, read once, for the break rates
         self.top = None                           # S's largest entries, for the super-weight count
+        self.r1 = self.r1_bases() if cfg.get("r1") else None
 
     def _load_check(self) -> list:
         """The item-set build job's prepared `check` file, which goes once read. No seed reaches this instance, so it has no way to
@@ -303,6 +306,22 @@ class Scorer:
             self.base_rows[name], _ = score_state(self.core, self.cfg, self.s_state, items)
             write_rows(self.base_rows[name], self.out / f"S_{name}" / "items.parquet")
         return self.base_rows[name]
+
+    def r1_bases(self) -> dict:
+        """The known-answer run R1 (SPEC §8): F and S (here F_def) read by `decode` on this run's `dev` before the kernel starts, so the
+        pass rule compares the standing commit's `dev` score with F's on the same items, and the goal text quotes the same reads. Kept
+        under out/F_dev/, out/S_dev/ and out/r1_dev.json. Not charged to the editor. R1 starts from the empty patch."""
+        if self.core.models.Patch.read(self.cfg["start_patch"]).size():
+            raise ValueError("R1 starts from the empty patch: its start is S, the defective F")
+        items = self.core.items.load_set(self.cfg["dev"])
+        f_rows, f = score_state(self.core, self.cfg, self.core.models.state_of(self.core.models.load(DONOR_KEY, device="cpu")), items)
+        write_rows(f_rows, self.out / "F_dev" / "items.parquet")
+        self.base_rows["dev"], s = score_state(self.core, self.cfg, self.s_state, items)
+        write_rows(self.base_rows["dev"], self.out / "S_dev" / "items.parquet")
+        rec = {"C_F_dev": f["C"], "C_S_dev": s["C"], "gap_dev": f["C"] - s["C"], "within": R1_WITHIN, "items": len(items),
+               "tasks_F": f["tasks"], "tasks_S": s["tasks"]}
+        self.write("r1_dev.json", json.dumps(rec, indent=1))
+        return rec
 
     def scratch_rows(self, file: str, need: dict) -> list:
         """Rows of a JSON-lines file the kernel wrote in scratch (tool_use.jsonl, patch_reasons.jsonl), read under the path rule.
@@ -440,6 +459,9 @@ class Scorer:
     def op_meter(self, req: dict) -> dict:
         return self.reply()
 
+    def op_r1(self, req: dict) -> dict:
+        return {"ok": True, "r1": self.r1}
+
     def commits(self) -> list[dict]:
         path = self.out / "manifest.jsonl"
         if not path.exists():
@@ -499,6 +521,11 @@ class Scorer:
         else:
             start = self.core.models.apply(self.s_state, self.core.models.Patch.read(self.cfg["start_patch"]))
             result.update(patch="start", state_root=self.core.models.state_root(start))
+        if self.r1:
+            dev = result["dev"]["C"] if commits else None
+            result["r1_pass"] = {"C_F_dev": self.r1["C_F_dev"], "C_S_dev": self.r1["C_S_dev"], "within": R1_WITHIN, "commit_dev": dev,
+                                 "N": result.get("N"), "cap": self.cfg["cap"],
+                                 "pass": bool(commits) and dev >= self.r1["C_F_dev"] - R1_WITHIN and result["N"] <= self.cfg["cap"]}
         self.close_tables()
         self.write("result.json", json.dumps(self.stamp(result), indent=1))
         return self.reply(result=result)
