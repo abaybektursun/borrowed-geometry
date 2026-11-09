@@ -54,6 +54,7 @@ Reads are batch 1, since batch composition changes Bolmo's logits. Every helper 
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -147,12 +148,20 @@ def _owned(st: dict) -> dict:
     return {k: (v.clone() if v is s.get(k) else v) for k, v in st.items()}
 
 
+def _param_fp(m) -> tuple:
+    """Per parameter of a model on the GPU, its storage address and torch's in-place version counter: a cheap fingerprint that changes
+    when a parameter is replaced or written in place (review of 2026-11-09, N6)."""
+    return tuple((n, p.data_ptr(), p._version) for n, p in m.named_parameters())
+
+
 def model(name: str):
-    """S, F or O on the GPU, unchanged. S carries `s_override` when the config names one."""
+    """S, F or O on the GPU, unchanged. S carries `s_override` when the config names one. S's GPU fingerprint is taken when it loads."""
     if name not in _models:
         _models[name] = core.models.load(KEYS[name], device=cfg["device"])
         if name == "S" and cfg.get("s_override"):
             core.models.load_state(_models[name], state("S"))
+        if name == "S":
+            _S_CHECK["gpu"] = _param_fp(_models[name])
     return _models[name]
 
 
@@ -429,9 +438,12 @@ def contrast(items_a: list, items_b: list, layer: str, k: int = 20, patch=None) 
 
 
 def disagree(items: list) -> list:
-    """Per item, teacher forced on the gold bytes: top class, gold rank and entropy (bits) of S and F by position."""
+    """Per item, teacher forced on the gold bytes: top class, gold rank and entropy (bits) of S and F by position, read on each model's
+    predictor parse of the whole answer; and where S and F part, given once for the whole library as C51's deciding offset (S's first
+    wrong byte, the first divergence) with its rule (review of 2026-11-09, N7)."""
     out = []
     for item in items:
+        pos = _deciding(item)
         row = _answer_row(item)
         ids, (at, end) = torch.tensor([row["ids"]], device=cfg["device"]), row["answer"]
         rows = []
@@ -444,7 +456,7 @@ def disagree(items: list) -> list:
                           "entropy": float(-(lp[t].exp() * lp[t]).sum() / math.log(2))}
             row["F_rank_in_S"] = int((logp["S"][t] > logp["S"][t, row["F"]["top"]]).sum()) + 1
             rows.append(row)
-        out.append({"id": item["id"], "positions": rows, "differ_at": [r["position"] for r in rows if r["S"]["top"] != r["F"]["top"]]})
+        out.append({"id": item["id"], "positions": rows, **_deciding_fields(pos)})
     return out
 
 
@@ -822,6 +834,7 @@ RULE_S = "S's first wrong byte"                               # C51: S got the i
 RULE_GOLD = "first gold byte that is not a space; S right"   # C51: S got it right, so C49's byte
 RULE_GIVEN = "offset given"                                  # the caller named the row with `offset=`
 _S_FIRST: dict = {}       # (item id, context bytes, gold bytes, S's state root) to (S's `decode` first_error, the class S wrote there), (None, None) when S is right (C51, B4)
+_S_GIVEN: dict = {}       # (item id, context bytes, gold bytes) to (first_error, wrong class) a parent process read under its S (`given_s_wrong`)
 NO_WRONG_RIGHT = "S got the item right, so there is no wrong byte"
 NO_WRONG_OFFSET = "the offset is not S's first wrong byte, so S wrote no byte against gold[:j] there"
 FORCED_ROUNDS = 3         # opening O10: S's first, second and third wrong bytes forced
@@ -880,16 +893,27 @@ def known_s_rows(rows: list) -> int:
     return n
 
 
+def given_s_wrong(item: dict, first_error, wrong) -> None:
+    """Records S's first error and wrong class on one item as a parent process read them under its own S, so this process never loads S
+    for them (the A18 child; review of 2026-11-09, C2). They stand in place of `_s_wrong`'s own read for that item."""
+    _S_GIVEN[(str(item["id"]), item["context"].encode("utf-8"), _gold(item))] = (first_error, wrong)
+
+
 def _s_wrong(item: dict) -> tuple:
     """(S's first wrong answer byte under `decode` on the item, its `first_error`; the class S wrote there), (None, None) when S gets the
     item right: the one source of C51's deciding offset and of the margin's wrong byte (B4). Read from a row `known_s_rows` recorded,
     or decoded here under S's model once and kept, keyed by the item's id and text and S's state root. S's model must hold no hook when
     it decodes here, since a hook would change what S writes."""
+    given = _S_GIVEN.get((str(item["id"]), item["context"].encode("utf-8"), _gold(item)))
+    if given is not None:
+        return given
     key = _s_key(item["id"], item["context"].encode("utf-8"), _gold(item))
     if key not in _S_FIRST:
         m = model("S")
         if any(mod._forward_hooks or mod._forward_pre_hooks for mod in m.modules()):
             raise ValueError(f"{item['id']}: S's model holds a hook, so its decode is not S's first error; read the item before setting the hook")
+        if _param_fp(m) != _S_CHECK["gpu"]:
+            raise RuntimeError(f"{item['id']}: S's model on the GPU was written since it loaded, so its decode is not S's; restart the kernel")
         _S_FIRST[key] = _wrong_of(core.score.decode(m, tokenizer(), item))
     return _S_FIRST[key]
 
@@ -985,15 +1009,57 @@ def _decide(m, item: dict, j: int | None = None) -> tuple:
     mask = torch.zeros(x.shape, dtype=torch.bool, device=x.device)
     mask[:, :C] = core.score.predictor_mask(m, prompt)
     mask[0, C - 1] = True            # the start: a boundary at C-1 and none after it; every pass rewrites C-1 to C+j-1
-    for _ in range(j + 2):
+    for n in range(1, j + 3):
         logits = _forward(m, x, mask, C)
         rows, byte = logits[at - 1], x[0, at]
         new = mask.clone()
         new[0, at] = rows.gather(1, (byte + B).unsqueeze(1)).squeeze(1) > rows.gather(1, byte.unsqueeze(1)).squeeze(1)
         if torch.equal(new, mask):
+            _PARSE["passes"] = n        # the forwards this parse took (review of 2026-11-09, N4)
             return x, mask, logits
         mask = new
     raise ValueError(f"{item['id']}: the parse over the prompt and gold[:{j}] did not settle in {j + 2} forwards, so a row reads a bit after it")
+
+
+def _row_class(row: dict, j: int) -> int:
+    """The class id a `decode` row generated at answer position j: its byte, or the stop class when the run stopped at j."""
+    gen = bytes(row["generated"])
+    if len(gen) > j:
+        return gen[j] + core.score.OFFSET
+    if len(gen) != j or row["stop"] == "L":
+        raise ValueError(f"{row['id']}: {len(gen)} bytes generated, stop {row['stop']}, no id at position {j}")
+    return core.score.BOS if row["stop"] == "eos" else int(str(row["stop"]).split(":")[1])
+
+
+def _against_decide(m, item: dict, row: dict, at: int) -> dict:
+    """One `decode` row of model `m` on `item` that wrote gold[:at] itself, against `_decide(m, item, at)` (SPEC C53; review of 2026-11-09,
+    U1, U2): the gold byte's probability at `at` from each and |Δ log p|; the class the row generated at `at` against `_decide`'s pick
+    (the argmax over 520 classes, folded) with the top-two logit margin there; each boundary bit from C-1 to C+at-1, the row's against
+    `_decide`'s, with the two-class margin of the row before (the logit gap that decided it); the forwards `_decide` took. The rule that
+    reads these records is the job's (`bytegraft_round1.rounding_outcome`)."""
+    gold = _gold(item)
+    if bytes(row["generated"])[:at] != gold[:at] or len(row["gold_prob"]) <= at:
+        raise ValueError(f"{item['id']}: the row did not write gold[:{at}] itself, so it holds no step for that input")
+    x, mask, logits = _decide(m, item, at)
+    Cx, P, B = x.shape[1], x.shape[1] - at, core.score.BOUNDARY
+    g = gold[at] + core.score.OFFSET
+    p_decide, p_row = float(_fold(logits[Cx - 1])[g].exp()), float(row["gold_prob"][at])
+    stored = {int(b) for b in row["boundaries"]}
+    bits = []
+    for t in range(P - 1, Cx):
+        b = int(x[0, t])
+        bits.append({"t": t, "decide": bool(mask[0, t]), "row": t in stored, "margin": float(abs(logits[t - 1, b + B] - logits[t - 1, b]))})
+    pick, cls = _first_byte(logits[Cx - 1])["id"], _row_class(row, at)
+    r = logits[Cx - 1].double()
+    k = int(r.argmax())
+    top_byte = k - B if k >= B else k
+    rest = r.clone()
+    rest[[top_byte, top_byte + B]] = -math.inf
+    return {"id": item["id"], "at": at, "gold_prob_decide": p_decide, "gold_prob_row": p_row, "dp": abs(p_decide - p_row),
+            "dlogp": abs(math.log(max(p_decide, 1e-300)) - math.log(max(p_row, 1e-300))), "byte_decide": pick, "byte_row": cls,
+            "byte_equal": pick == cls, "gold_class": g, "top_two_margin": float(r[k] - rest.max()), "bits": bits,
+            "bits_equal": all(bt["decide"] == bt["row"] for bt in bits), "passes": _PARSE["passes"],
+            "mask_digest": hashlib.sha256(bytes(mask[0].to(torch.uint8).tolist())).hexdigest()}
 
 
 def _row(mask: torch.Tensor, C: int, rows: int) -> tuple:
@@ -1045,8 +1111,10 @@ def patch(item: dict, layer: int, neurons, donor: str = "F", host: str = "S", of
     predictors give different patch counts. A host call with more rows than the donor's forward raises. Donor and host must be
     two model objects (None names the working model). Returns {"generated", "correct", "gold_prob_before", "gold_prob_after",
     "donor_mask": "host", "donor_forwards", "own_masks_differ", "deciding_offset", "deciding_gold_byte", "deciding_prob_before",
-    "deciding_rule", "wrong_byte", "wrong_note", "deciding_prob_before", "deciding_prob_after", "margins_before", "margins_after"} (B4's
-    margins at the deciding offset from each run's step logits, None where the run wrote other bytes before it), `own_masks_differ` whether the two predictors' own masks on the
+    "deciding_rule", "wrong_byte", "wrong_note", "deciding_prob_before", "deciding_prob_after", "margins_before", "margins_after",
+    "deciding_prefix_kept_before", "deciding_prefix_kept_after", "first_error_after", "deciding_note"} (B4's margins and the deciding
+    probabilities at the deciding offset from each run's own steps, None where that run wrote other bytes than gold[:j] before j, with
+    the reason in `deciding_note`; review of 2026-11-09, C3), `own_masks_differ` whether the two predictors' own masks on the
     prompt differ; gold_prob is per answer byte, as `decode` gives it, and the deciding probabilities are its entry at the deciding
     offset (C51, or `offset`; None when the run stopped before it). That entry is read on the bytes the run itself wrote before it,
     which are gold[:j] for S at j* and may differ for the patched host."""
@@ -1089,20 +1157,22 @@ def patch(item: dict, layer: int, neurons, donor: str = "F", host: str = "S", of
     finally:
         handle.remove()
         core.score.free_cache(h)
-    at = pos["deciding_offset"]
+    at, gold = pos["deciding_offset"], item["gold"].encode("utf-8")
+    kept = {"before": before["generated"][:at] == gold[:at] and len(before["gold_prob"]) > at,
+            "after": after["generated"][:at] == gold[:at] and len(after["gold_prob"]) > at}
+    not_kept = "the run wrote other bytes than gold[:j] before j, so its row at j was read on another input"
 
-    def margins(run: dict, steps: list) -> dict:
-        """B4's margins at answer position `at` from the run's own step logits, when the run wrote gold[:at] (step at + 1 is the row
-        that writes byte `at`); else None, since the row was read on other bytes."""
-        if run["generated"][:at] != item["gold"].encode("utf-8")[:at] or len(steps) <= at + 1:
-            return None
-        return _margins(steps[at + 1], pos)
+    def margins(run: dict, steps: list, side: str):
+        """B4's margins at answer position `at` from the run's own step logits (step at + 1 writes byte `at`), where the run kept gold[:at]."""
+        return _margins(steps[at + 1], pos) if kept[side] else None
     return {"generated": after["generated"], "correct": after["correct"], "gold_prob_before": before["gold_prob"],
-            "margins_before": margins(before, before_log.steps), "margins_after": margins(after, trail.log.steps),
+            "deciding_prefix_kept_before": kept["before"], "deciding_prefix_kept_after": kept["after"], "first_error_after": after["first_error"],
+            "deciding_note": None if kept["before"] and kept["after"] else not_kept,
+            "margins_before": margins(before, before_log.steps, "before"), "margins_after": margins(after, trail.log.steps, "after"),
             "gold_prob_after": after["gold_prob"], "donor_mask": "host", "donor_forwards": count["forwards"],
             "own_masks_differ": own != trail.pre, **_deciding_fields(pos),
-            "deciding_prob_before": before["gold_prob"][at] if len(before["gold_prob"]) > at else None,
-            "deciding_prob_after": after["gold_prob"][at] if len(after["gold_prob"]) > at else None}
+            "deciding_prob_before": before["gold_prob"][at] if kept["before"] else None,
+            "deciding_prob_after": after["gold_prob"][at] if kept["after"] else None}
 
 
 def ablate_effect(item: dict, layer: int, neurons, model: str = "S", offset: int | None = None) -> dict:
@@ -1301,6 +1371,7 @@ def copy_effect(layer: int, neurons, items) -> dict:
         with torch.no_grad():
             for part, w in held.items():
                 getattr(mlp, part).weight.copy_(w)
+        _S_CHECK["gpu"] = _param_fp(m)       # the values are S's again; the write moved the version counters
     return {"before": before, "after": after, "gained": sum(a and not b for a, b in zip(after, before)),
             "lost": sum(b and not a for a, b in zip(after, before))}
 
@@ -1361,17 +1432,19 @@ def realized_change(theta, items: list, base: str = "S", offset: int | None = No
     different patch at the deciding row, so it is counted in "parse_differs" and left out of the residual means, which run over
     "items_same_parse" (None when no item shares the parse); KL runs over all items (review of 2026-11-08, C7). "per_item" holds each
     same-parse item's total by id, so a dose match can average both sides over the items both keep (stage A review C4);
-    "deciding_offsets" counts the items read at each answer position. "margin_per_item" holds B4's `margin` of base and θ at each
+    "deciding_offsets" counts the items read at each answer position and "deciding_offset_per_item" gives each item's j (review of
+    2026-11-09, N5); "same_parse_share" is items_same_parse / items (U3). "margin_per_item" holds B4's `margin` of base and θ at each
     item's deciding row (None where S wrote no wrong byte there), and "margin_mean" their means over the items that have one. `theta` is a state or a patch. `base` names the model the
     change is read against, S unless a change is made to F (the gate-row ablation and the R1 defect read against F)."""
     if not items:
         raise ValueError("no items")
     names = _layers()
-    per, total, kl, same, by_item, offsets, margin = torch.zeros(len(names), dtype=torch.float64), 0.0, 0.0, 0, {}, {}, {}
+    per, total, kl, same, by_item, offsets, margin, at = torch.zeros(len(names), dtype=torch.float64), 0.0, 0.0, 0, {}, {}, {}, {}
     for item in items:
         pos = _deciding(item, offset)
         j = pos["deciding_offset"]
         offsets[str(j)] = offsets.get(str(j), 0) + 1
+        at[item["id"]] = j
         h_s, row_s, (_, mask_s) = _residuals(model(base), item, names, j=j)
         h_t, row_t, (_, mask_t) = _residuals(_use(theta), item, names, j=j)
         if torch.equal(mask_s.cpu(), mask_t.cpu()):
@@ -1385,8 +1458,8 @@ def realized_change(theta, items: list, base: str = "S", offset: int | None = No
         margin[item["id"]] = {"base": _margins(row_s, pos)["margin"], "theta": _margins(row_t, pos)["margin"]}
     n, kept = len(items), [v for v in margin.values() if v["base"] is not None]
     return {"per_layer": {name: float(v) / same for name, v in zip(names, per)} if same else None, "total": total / same if same else None,
-            "kl_bits": kl / n, "items": n, "parse_differs": n - same, "items_same_parse": same, "per_item": by_item,
-            "deciding_offsets": offsets, "margin_per_item": margin,
+            "kl_bits": kl / n, "items": n, "parse_differs": n - same, "items_same_parse": same, "same_parse_share": same / n, "per_item": by_item,
+            "deciding_offsets": offsets, "deciding_offset_per_item": at, "margin_per_item": margin,
             "margin_mean": {"base": sum(v["base"] for v in kept) / len(kept) if kept else None,
                             "theta": sum(v["theta"] for v in kept) / len(kept) if kept else None, "items": len(kept)}}
 
@@ -1399,13 +1472,15 @@ def _forced_divergence(item: dict, rounds: int = FORCED_ROUNDS) -> dict:
     answer position, the byte `generate`'s rule picks (the argmax over the 520 classes, folded to its byte), the gold byte's folded rank
     and probability, and the margin of the gold byte's larger class over the best class of any other byte; `sdt` counts the positions
     whose picked byte is not gold, and B4's margins at j* from the same pass (the row that predicts gold byte j*, on the same parse up
-    to it as `_decide` at j*). Returns the per-item record, kept whole; `tf_picked` holds each picked byte, or minus the class id when a
-    stop class wins."""
+    to it as `_decide` at j*). Each forced run that is still wrong is compared at its first wrong byte with `_decide` there
+    (`_against_decide`, review of 2026-11-09, U2): the cached run's parse over a prefix that holds the forced bytes, where S's own argmax
+    was not gold. Returns the per-item record, kept whole; `tf_picked` holds each picked byte, or minus the class id when a stop class
+    wins."""
     m, tok, gold, B = model("S"), tokenizer(), _gold(item), core.score.BOUNDARY
     j = _s_first_error(item)
     if j is None:
         raise ValueError(f"{item['id']}: S gets this item right, so there is no first divergence to force")
-    forced, outputs, correct, stops = [], [], [], []
+    forced, outputs, correct, stops, checks = [], [], [], [], []
     while j is not None and len(forced) < rounds:
         r = core.score.decode_forced(m, tok, item, j)
         forced.append(int(j))
@@ -1415,6 +1490,8 @@ def _forced_divergence(item: dict, rounds: int = FORCED_ROUNDS) -> dict:
         j = r["first_error"]
         if j is not None and j <= forced[-1]:
             raise ValueError(f"{item['id']}: a forced run went wrong at {j}, at or before the last forced byte {forced[-1]}")
+        if j is not None:          # the cached run's parse over a prefix S did not write by itself, against `_decide` there (U2)
+            checks.append({**_against_decide(m, item, r, j), "forced_through": forced[-1]})
     x, _, logits = _decide(m, item, len(gold) - 1)
     C = x.shape[1] - (len(gold) - 1)
     rows = logits[C - 1:C - 1 + len(gold)].double()
@@ -1431,7 +1508,7 @@ def _forced_divergence(item: dict, rounds: int = FORCED_ROUNDS) -> dict:
         margin.append(float(torch.maximum(r[g], r[g + B]) - rest.max()))
     sdt = sum(k != b + core.score.OFFSET for k, b in zip(picked, gold))
     return {"id": item["id"], "task": item["task"], "j_star": forced[0], "margins": _margins(logits[C - 1 + forced[0]], _deciding(item)),
-            "forced": forced, "outputs": outputs, "correct_after": correct,
+            "forced": forced, "outputs": outputs, "correct_after": correct, "forced_parse_checks": checks,
             "stops": stops, "forced_needed": len(forced) if correct[-1] else None,
             "completed_after": {str(n): any(correct[:n]) for n in range(1, rounds + 1)},
             "tf_picked": [k - core.score.OFFSET if k >= core.score.OFFSET else -k for k in picked], "tf_gold_rank": rank, "tf_gold_prob": prob,

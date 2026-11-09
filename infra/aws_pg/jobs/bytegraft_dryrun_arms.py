@@ -195,7 +195,7 @@ def fake_core():
     models = SimpleNamespace(**{k: v for k, v in vars(M).items() if not k.startswith("__")})
     models.load = load
     return SimpleNamespace(models=models, items=I, score=Z, fit=B, free_gpu_gb=lambda: 40.0, free_gpu=lambda: None,
-                           fold_reader=lambda model, revisions: FakeFold(model))
+                           fold_reader=lambda model, revisions: FakeFold(model), answers_from_table=True)
 
 
 # ------------------------------------------------------------------------------------------------ a tiny item-set folder
@@ -276,7 +276,7 @@ def board_ok(root: pathlib.Path, board: pathlib.Path, shapes: dict) -> list:
               and (r["C_strict_dev"] is None or 0 <= r["C_strict_dev"] <= r["C_dev"] + 1e-9))
         check(f"{r['id']}: break rates, super-weight count, local KL and residual change", all(k in r for k in ("break_dev", "break_check", "super_weights"))
               and {"kl_dev_bits", "residual_change"} <= set(r["meters"])
-              and set(r["meters"]["residual_change"]) == {"per_layer", "total", "kl_bits", "items", "parse_differs", "items_same_parse", "per_item", "deciding_offsets", "margin_per_item", "margin_mean",
+              and set(r["meters"]["residual_change"]) == {"per_layer", "total", "kl_bits", "items", "parse_differs", "items_same_parse", "same_parse_share", "per_item", "deciding_offsets", "deciding_offset_per_item", "margin_per_item", "margin_mean",
                                                           "item_set", "item_ids_sha256"})
     return rows
 
@@ -456,9 +456,11 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
     check("v2.6: every opening read is in stage_a.json", want <= set(v), sorted(want - set(v)))
     n_pub = v["published_items"]
     drc = v["deciding_row_check"]
-    check("the deciding-row check: no mismatch against rows made from the fake's own forward, every item compared at its deciding offset (C51)",
-          drc["mismatches"] == 0 and drc["S"]["compared"] == drc["F"]["compared"] == n_pub and sum(drc["F"]["deciding_offsets"].values()) == n_pub
-          and set(drc["F"]["deciding_rules"]) <= {"S's first wrong byte", "first gold byte that is not a space; S right"} and drc["S"]["s_first_error_differs"] == 0, drc["F"])
+    check("the deciding-row check on the whole run (C1, C53): against the job's own rows, written by this fake's table, the outcome is recorded and "
+          "the job goes on, since the fake's generate answers from a table, not its forward; look2's comparison and the ieee diagnostic are recorded",
+          drc["compared_with"] == "this job's bases rows" and drc["outcome"]["outcome"] in ("equal", "equal within float rounding", "differs") and not drc["stops_job"]
+          and sum(drc["F"]["deciding_offsets"].values()) == n_pub and {"S", "F"} <= set(drc["look2"]) and drc["ieee_diagnostic"]["decides"] == "nothing"
+          and set(drc["F"]["deciding_rules"]) <= {"S's first wrong byte", "first gold byte that is not a space; S right"}, drc["outcome"])
     o10 = v["O10_forced_first_divergence"]
     forced = [r for rows in json.loads((board_a / o10["record"]).read_text()).values() for r in rows]
     check("O10: the forced first divergence read on every S-wrong item of the ten generation tasks, Y37 in the record, counts that add up",
@@ -493,6 +495,8 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
           "so the check reads not decidable at this size, not offered, with the counts as the lesson line",
           de["outcome"] == "not decidable at this size" and not de["attribution_offered"] and len(de["attempts"]) == min(3, len(v["copy_effect_set"]["items"]))
           and all(a["neurons"] == I_SIZE and 0 <= a["above_spread"] <= I_SIZE and a["task"] not in Z.YES_NO for a in de["attempts"]) and "of 16" in de["lesson"], de)
+    check("A18 (review C2): each child reads the row the job names and never loads S", de["env_default"]["S_loaded_in_this_process"] is False
+          and de["env_ieee"]["S_loaded_in_this_process"] is False and all(a["deciding_rule"] != "offset given" for a in de["attempts"]), de["attempts"][0]["deciding_rule"])
     check("A18: read in both environments, the ieee read on the last item read", de["env_ieee"]["TRITON_F32_DEFAULT"] == "ieee" and de["env_default"]["TRITON_F32_DEFAULT"] is None
           and de["item_ieee"] == de["attempts"][-1]["item"] and -1 <= de["ieee_against_default_all_neurons"] <= 1)
     lists = json.loads((board_a / de["attempts"][0]["lists"]).read_text())
@@ -548,30 +552,44 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
     check("A16: a Spearman across the layers from the layer map", len(line["relative_change"]) == len(line["single_layer_G"]) == layer_count(shapes) and -1 <= line["spearman"] <= 1)
 
 
-def fake_twin(root: pathlib.Path, job) -> pathlib.Path:
-    """`look2`'s stored `decode` rows of S and F on the published items, made here from the fake's own forward at the deciding row (C51:
-    S's first wrong byte, or the first gold byte that is not a space when S is right): the stored output is gold[:j*] and then the byte
-    `_decide` picks at j*; `gold_prob` holds the deciding byte's probability at j* (the positions before it are not compared and hold
-    1.0). On this fake S's wrong answers flip their first byte, so j* is 0 or 1. The fake's `generate` answers from a table, so rows from
-    it would not match `_decide`; these give the deciding-row check its known answer on the fake, and `test_stage_a` registers the
-    failing inputs."""
+def forward_rows(job, items: list) -> dict:
+    """S's and F's `decode` rows on `items` as this fake's own forward writes them, read off `_decide`'s plain forwards, with an S built
+    to be consistent with them: S's first error j is the first answer position past the gold's leading space (from 0 on a gold with no
+    space) where S's forward picks another byte than gold, and S is right where there is none (then j is C49's byte). Each model's row
+    holds gold[:j], then its pick at j (all of gold for a right S), the gold byte's probability at every position up to j from
+    `_decide` at j, and that parse's boundaries. The fake's `generate` answers from a table, not its forward, so rows from it would not
+    meet `_decide`; these give the deciding-row check its known answer, written as the job's own rows by `test_stage_a`."""
     from infra.pg import bytegraft_lib as lib
+    out = {"S": [], "F": []}
+    for x in items:
+        gold = x["gold"].encode("utf-8")
+        start, L = lib._c49(x) if x["gold"].startswith(" ") else 0, len(gold)
+        xs, _, lg = lib._decide(lib.model("S"), x, L - 1)
+        C = xs.shape[1] - (L - 1)
+        fe = next((i for i in range(start, L) if lib._first_byte(lg[C - 1 + i])["id"] != gold[i] + Z.OFFSET), None)
+        j = lib._c49(x) if fe is None else fe
+        for name in ("S", "F"):
+            right = name == "S" and fe is None
+            ids, mask, logits = lib._decide(lib.model(name), x, L - 1 if right else j)
+            Cx = ids.shape[1] - ((L - 1) if right else j)
+            upto = L if right else j + 1
+            probs = [float(lib._fold(logits[Cx - 1 + i])[gold[i] + Z.OFFSET].exp()) for i in range(upto)]
+            pick = lib._first_byte(logits[Cx - 1 + j])["id"]
+            gen = gold if right else gold[:j] + (bytes([pick - Z.OFFSET]) if pick >= Z.OFFSET else b"")
+            stop = "L" if right or pick >= Z.OFFSET else ("eos" if pick == Z.BOS else f"special:{pick}")
+            out[name].append({"id": x["id"], "task": x["task"], "prompt": x["context"].encode("utf-8"), "gold": gold, "generated": gen, "stop": stop,
+                              "boundaries": mask[0].nonzero().squeeze(1).tolist(), "gold_prob": probs, "gold_rank": [1] * len(probs),
+                              "gen_prob": probs, "first_error": None if right else (j if name == "S" else Z.first_error(gen, gold)), "correct": right})
+    return out
+
+
+def fake_twin(root: pathlib.Path, job) -> pathlib.Path:
+    """`look2`'s stored rows for the whole run's `--twin`, which round 1 now only compares with its own rows and records (review of
+    2026-11-09, C1): `forward_rows` on the published items."""
     round1 = importlib.import_module("infra.aws_pg.jobs.bytegraft_round1")
     folder = root / "twin"
     folder.mkdir(exist_ok=True)
-    for name in ("S", "F"):
-        rows, m = [], lib.model(name)
-        for x in round1.published_1200(job):
-            dd = lib._deciding(x)
-            off, gold = dd["deciding_offset"], dd["class"]
-            ids, mask, logits = lib._decide(m, x, off)
-            C = ids.shape[1]
-            first = lib._first_byte(logits[C - 1])["id"]
-            head = x["gold"].encode("utf-8")[:off]
-            fe = Z.first_error(head + (bytes([first - Z.OFFSET]) if first >= Z.OFFSET else b""), x["gold"].encode("utf-8"))
-            rows.append({"id": x["id"], "prompt": x["context"].encode("utf-8"), "boundaries": mask[0].nonzero().squeeze(1).tolist(), "first_error": fe if name == "F" else lib._s_first_error(x),
-                         "generated": head + (bytes([first - Z.OFFSET]) if first >= Z.OFFSET else b""), "stop": "L" if first >= Z.OFFSET else f"special:{first}",
-                         "gold_prob": [1.0] * off + [float(lib._fold(logits[C - 1])[gold].exp())]})
+    for name, rows in forward_rows(job, round1.published_1200(job)).items():
         J.write_rows(rows, folder / f"twin_{name}_decode.parquet")
     return folder
 
@@ -644,6 +662,9 @@ def test_stage_a(job, twin: pathlib.Path):
           and abs(curve["alpha"] ** 3 / 0.5 - 1) <= round1.DOSE_TOL, curve["passes"])
     raises("dose_match: a comparison that moves nothing", ValueError, lambda: round1.dose_match(lambda a: rec({i: 0.0 for i in ids72}), rec({i: 1.0 for i in ids72})))
     raises("dose_match: a target with no same-parse item", ValueError, lambda: round1.dose_match(lambda a: rec({i: 1.0 for i in ids72}), rec({})))
+    none_both = round1.dose_match(lambda a: rec({f"q{i}": 1.0 for i in range(72)}), rec({i: 1.0 for i in ids72}))
+    check("dose_match (review U3): no item keeps the parse on both sides: not matched, with the reason, and the job goes on",
+          not none_both["matched"] and none_both["reason"] == "no_item_keeps_both_parses" and none_both["items_both"] == 0 and none_both["alpha"] == 1.0)
     patch_items = {i: (10.0 if n < 5 else 1.0) for n, i in enumerate(ids72)}
     kept = round1.dose_match(lambda a: rec({i: a for i in ids72[5:]}), rec(patch_items))
     check("dose_match (stage A review C4): when the comparison drops 5 of 72 items the patch moves most, both sides average over the 67 both keep: α 1",
@@ -689,31 +710,45 @@ def test_stage_a(job, twin: pathlib.Path):
     check("A4: registered failing input, LR 0 keeps every multiplier at 1 and the state at S", all(m == 1.0 for m in rec0["multipliers"][next(iter(cols))]) and M.state_root(M.state_of(still)) == M.state_root(s))
     raises("A4: a column outside the down projections", ValueError, lambda: B.scale_fit(still, {A.BODY_NEURON.format(0, "gate_proj"): [0]}, {}, rows_c, [], cfg))
 
+    # The deciding-row check (C1, C53): `_decide` against the job's own bases rows, here the fake forward's rows with a consistent S
     job.a.twin = str(twin)
     pub = round1.published_1200(job)
-    good = round1.deciding_row_check(job, pub)
-    spaced = sum(x["gold"].startswith(" ") for x in pub)
-    tok = lib.tokenizer()
+    rows = {name: pd.read_parquet(twin / f"twin_{name}_decode.parquet").to_dict("records") for name in ("S", "F")}
+    bases = round1.folder_of(job, "bases")
+    bases.mkdir(parents=True, exist_ok=True)
 
-    def j_here(x: dict) -> int:
-        """C51's offset computed here from S's own decode, apart from the library."""
-        fe = Z.decode(lib.model("S"), tok, x)["first_error"]
-        return (1 if x["gold"].startswith(" ") else 0) if fe is None else fe
-    want_off = Counter(str(j_here(x)) for x in pub)
-    check("deciding-row check: rows made from the fake's own forward give no mismatch, every item compared at its deciding offset (C51: S's first wrong byte, "
-          "or the first non-space gold byte where S is right, as S's own decode gives it here)",
-          good["mismatches"] == 0 and good["S"]["items"] == good["F"]["compared"] == len(pub) and good["F"]["deciding_offsets"] == good["S"]["deciding_offsets"] == dict(want_off)
-          and 0 < spaced < len(pub) and good["F"]["no_stored_position"] == 0 and good["S"]["s_first_error_differs"] == 0
-          and sum(good["F"]["deciding_rules"].values()) == len(pub), (good["F"], dict(want_off)))
+    def as_bases(changed: dict) -> None:
+        for name, rs in changed.items():
+            J.write_rows(rs, bases / f"items_bases.{name}.parquet")
+    as_bases(rows)
+    held_first, table_core = dict(lib._S_FIRST), lib.core.answers_from_table
+    lib._S_FIRST.clear()
+    lib.known_s_rows(rows["S"])
+    lib.core.answers_from_table = False          # the rows here come from the forward, so a mismatch stops the job, as on Bolmo
+    good = round1.deciding_row_check(job, pub)
+    spaced = [x for x in pub if x["gold"].startswith(" ")]
+    s_by = {r["id"]: r for r in rows["S"]}
+    j_here = {x["id"]: (int(s_by[x["id"]]["first_error"]) if s_by[x["id"]]["first_error"] == s_by[x["id"]]["first_error"] and s_by[x["id"]]["first_error"] is not None
+                        else lib._c49(x)) for x in pub}
+    check("deciding-row check (C1, C53): against the job's own rows made from the fake's forward the outcome is equal, no invariant violation, "
+          "every item compared at its deciding offset, the job goes on",
+          good["outcome"]["outcome"] == "equal" and good["invariant"]["violations"] == 0 and good["S"]["compared"] == good["F"]["compared"] == len(pub)
+          and good["S"]["deciding_offsets"] == dict(Counter(str(j) for j in j_here.values())) and not good["stops_job"]
+          and good["compared_with"] == "this job's bases rows" and set(good["outcome"]["passes"]) <= {"1", "2", "3"}, (good["outcome"], good["invariant"]))
+    check("deciding-row check: the per-item records hold |dlogp|, the top-two margin, each bit with its margin, and the passes `_decide` took",
+          all({"dlogp", "top_two_margin", "bits", "passes"} <= set(json.loads(line)) for line in (job.root / good["records"]).read_text().splitlines()))
+    check("deciding-row check (C1): look2's rows are a recorded comparison here equal to the job's own, and the ieee diagnostic ran in its child",
+          good["look2"]["S"]["first_error_differs"] == 0 and good["look2"]["F"]["byte_at_j_differs"] == 0
+          and good["ieee_diagnostic"]["ieee"]["TRITON_F32_DEFAULT"] == "ieee" and good["ieee_diagnostic"]["decides"] == "nothing"
+          and good["ieee_diagnostic"]["ieee"]["items"] > 0, good["look2"])
 
     def bits_here(name: str) -> dict:
         """Y36's counts made here, apart from the job's code: the fake's predictor on the prompt plus " " at its last prompt byte,
-        against the stored row's boundary there, the forced step's class (the rows of `fake_twin`), on the spaced items whose input
-        holds the space (j* at least 1, from S's own decode here)."""
-        stored = {r["id"]: {int(b) for b in r["boundaries"]} for r in pd.read_parquet(twin / f"twin_{name}_decode.parquet").to_dict("records")}
+        against the job's row's boundary there, the forced step's class, on the spaced items whose input holds the space (j* ≥ 1)."""
+        stored = {r["id"]: {int(b) for b in r["boundaries"]} for r in rows[name]}
         m, same, differ = lib.model(name), 0, []
-        for x in pub:
-            if not x["gold"].startswith(" ") or j_here(x) < 1:
+        for x in spaced:
+            if j_here[x["id"]] < 1:
                 continue
             ids = torch.tensor([Z.prompt_ids(job.tok, x["context"] + " ")])
             c1 = ids.shape[1] - 2
@@ -724,56 +759,70 @@ def test_stage_a(job, twin: pathlib.Path):
         return {"read": same + len(differ), "same": same, "differs": len(differ), "differs_ids": differ[:20]}
     want_bits = {name: bits_here(name) for name in ("S", "F")}
     got_bits = good["predictor_bit_at_C1"]
-    check("deciding-row check (Y36): predictor_bit_at_C1 for S and F equals the count made here from the fake's predictor, on every spaced item",
-          {k: got_bits[k] for k in ("S", "F")} == want_bits and want_bits["S"]["read"] == want_bits["F"]["read"] == sum(x["gold"].startswith(" ") and j_here(x) >= 1 for x in pub) > 0
+    check("deciding-row check (Y36): predictor_bit_at_C1 for S and F equals the count made here from the fake's predictor, on every spaced item read",
+          {k: got_bits[k] for k in ("S", "F")} == want_bits and want_bits["S"]["read"] == want_bits["F"]["read"] == len(spaced) > 0
           and got_bits["prediction"] == round1.Y36, (got_bits, want_bits))
-    # Under C51 the record reads 6 spaced items on this fake, all ending in the same bytes, where the predictor's bit at C-2 equals its
-    # bit at C-1 on every one; a record read at C-2 has no room to differ here, so the registered failing input is the inverted bit.
+    room = [x["id"] for x in spaced if bool(Z.predictor_mask(lib.model("S"), torch.tensor([Z.prompt_ids(job.tok, x["context"] + " ")]))[0, -2])
+            != bool(Z.predictor_mask(lib.model("S"), torch.tensor([Z.prompt_ids(job.tok, x["context"] + " ")]))[0, -3])]
     good_bit = round1.predictor_bit
-    round1.predictor_bit = lambda m, ids, at: not good_bit(m, ids, at)
-    inverted = round1.deciding_row_check(job, pub)["predictor_bit_at_C1"]
+    round1.predictor_bit = lambda m, ids, at: good_bit(m, ids, at - 1)
+    shifted = round1.deciding_row_check(job, pub)["predictor_bit_at_C1"]
     round1.predictor_bit = good_bit
-    check("deciding-row check (Y36): registered failing input, a record that counts the inverted bit differs from the count made here (room: same and differs differ)",
-          {k: inverted[k] for k in ("S", "F")} != want_bits and all(want_bits[k]["same"] != want_bits[k]["differs"] for k in ("S", "F")), inverted)
-    bad_dir = job.work / "twin_bad"
-    bad_dir.mkdir(exist_ok=True)
-    shutil.copyfile(twin / "twin_S_decode.parquet", bad_dir / "twin_S_decode.parquet")
-    rows = pd.read_parquet(twin / "twin_F_decode.parquet")
-    at = next(i for i in range(len(rows)) if len(rows.at[i, "gold_prob"]) == 2)          # an item read at j* = 1
-    other = next(i for i in range(len(rows)) if len(rows.at[i, "gold_prob"]) == 2 and i != at)
-    third = next(i for i in range(len(rows)) if len(rows.at[i, "gold_prob"]) == 2 and i not in (at, other))
-    rows.at[other, "gold_prob"] = [0.5, float(rows.at[other, "gold_prob"][1])]
-    rows.at[other, "generated"] = b"x" + bytes(rows.at[other, "generated"])[1:]
-    rows.to_parquet(bad_dir / "twin_F_decode.parquet")
-    job.a.twin = str(bad_dir)
-    absent = round1.deciding_row_check(job, pub)
-    check("deciding-row check: a stored row whose output does not begin with gold[:j*] has no stored position there: counted, not compared, no mismatch",
-          absent["mismatches"] == 0 and absent["F"]["no_stored_position"] == 1 and absent["F"]["no_stored_position_ids"] == [rows.at[other, "id"]])
-    rows.at[at, "gold_prob"] = [0.5, float(rows.at[at, "gold_prob"][1])]
-    rows.to_parquet(bad_dir / "twin_F_decode.parquet")
-    check("deciding-row check: a probability before j* is not compared", round1.deciding_row_check(job, pub)["mismatches"] == 0)
-    rows.at[at, "gold_prob"] = [0.5, float(rows.at[at, "gold_prob"][1]) + 1e-3]
-    rows.to_parquet(bad_dir / "twin_F_decode.parquet")
-    job.write_json("stage_a.json", {"v26": {"empty_patch_floor": {"break_dev": 0.0}}})
-    raises("deciding-row check: registered failing input, a stored probability at j* 1e-3 off stops the job", RuntimeError,
-           lambda: round1.deciding_row_check(job, pub))
+    check("deciding-row check (Y36, review N3): registered failing input, a record that counts the predictor's bit at C-2 differs from the count made "
+          "here, on prompts where the two bits differ", room and {k: shifted[k] for k in ("S", "F")} != want_bits, (len(room), shifted["S"]))
+
+    def stops(changed: dict, name: str, pick=None):
+        as_bases(changed)
+        good_deciding = lib._deciding
+        if pick is not None:
+            lib._deciding = pick
+        try:
+            job.write_json("stage_a.json", {"v26": {"empty_patch_floor": {"break_dev": 0.0}}})
+            raises(f"deciding-row check (C53): registered failing input, {name}, stops the job", RuntimeError, lambda: round1.deciding_row_check(job, pub))
+        finally:
+            lib._deciding = good_deciding
+        as_bases(rows)
+    noisy = {n: [{**r, "gold_prob": list(r["gold_prob"][:-1]) + [r["gold_prob"][-1] * math.exp(0.5)]} for r in rs] for n, rs in rows.items()}
+    stops(noisy, "noise of 0.5 in log p at j*")
+    off_by_one = {n: [{**r, "gold_prob": list(r["gold_prob"][:-1]) + [min(1.0, r["gold_prob"][-2] if len(r["gold_prob"]) > 1 else r["gold_prob"][-1] * 3)]} for r in rs]
+                  for n, rs in rows.items()}
+    stops(off_by_one, "the probability of a row one position off")
+    recs = [json.loads(line) for line in (job.root / good["records"]).read_text().splitlines()]
+    top_bit = max(((r["id"], r["model"], b["t"], b["margin"]) for r in recs for b in r["bits"]), key=lambda v: v[3])
+    flipped = {n: [{**r, "boundaries": sorted(set(int(b) for b in r["boundaries"]) ^ {top_bit[2]})} if (r["id"], n) == (top_bit[0], top_bit[1]) else r for r in rs]
+               for n, rs in rows.items()}
+    check("the flipped bit sits at a large two-class margin", top_bit[3] > round1.MARGIN_LINE, top_bit)
+    stops(flipped, f"one flipped bit at two-class margin {top_bit[3]:.2f}")
     written = json.loads(job.round_file("deciding_row_mismatch.json").read_text())
-    check("deciding-row check: the mismatching id is written out, with its offset", [r["id"] for r in written] == [rows.at[at, "id"]] and written[0]["model"] == "F"
-          and written[0]["stored"]["offset"] == 1)
-    held = json.loads(job.round_file("stage_a.json").read_text())["v26"]
-    check("deciding-row check (stage A review N5): on a mismatch stage_a.json keeps what it held, the empty patch's floor, beside the check's record",
-          held["empty_patch_floor"] == {"break_dev": 0.0} and held["deciding_row_check"]["mismatches"] == 1)
-    rows.at[at, "gold_prob"] = [0.5, float(rows.at[at, "gold_prob"][1]) - 1e-3]
-    head = bytes(rows.at[third, "generated"])
-    rows.at[third, "generated"] = head[:1] + bytes([head[1] ^ 2])          # another byte than `_decide`'s argmax at j* = 1
-    rows.to_parquet(bad_dir / "twin_F_decode.parquet")
-    raises("deciding-row check: registered failing input, a stored generated byte at j* other than `_decide`'s argmax stops the job", RuntimeError,
-           lambda: round1.deciding_row_check(job, pub))
-    written = json.loads(job.round_file("deciding_row_mismatch.json").read_text())
-    check("deciding-row check: the byte mismatch is written out at j*", [r["id"] for r in written] == [rows.at[third, "id"]] and written[0]["stored"]["byte"] != written[0]["decide"]["byte"]
-          and written[0]["stored"]["offset"] == 1)
+    check("deciding-row check: the mismatching id is written out", top_bit[0] in written["ids"] and written["outcome"] == "differs", written)
+    # j* one byte early is the core dry run's failing input of the invariant (`test_deciding_row_late`): on this fake S's forward
+    # rarely writes even the leading space, so the byte before j* is one S does not write and the invariant has no room here.
+    inv = round1.rounding_outcome([{"id": "x", "dp": 0.0, "dlogp": 0.0, "byte_equal": True, "top_two_margin": 2.0, "bits": [], "passes": 2}])
+    check("the rule on one equal record reads equal", inv["outcome"] == "equal")
+    lib._S_FIRST.clear()
+    lib._S_FIRST.update(held_first)
+    lib.core.answers_from_table = table_core
+    for f in bases.glob("items_bases.*.parquet"):
+        f.unlink()
     job.round_file("stage_a.json").unlink()
     job.a.twin = None
+
+    # SPEC C53's rule on records built here: the review's arithmetic, the margin line, and the two quantile lines
+    def rec_(i, p, delta, byte_eq=True, top=2.0, bits=()):
+        return {"id": f"r{i}", "dp": abs(p * math.exp(delta) - p), "dlogp": abs(delta), "byte_equal": byte_eq, "top_two_margin": top,
+                "bits": [{"t": 0, "decide": a, "row": b, "margin": mg} for a, b, mg in bits], "passes": 2}
+    tiny = round1.rounding_outcome([rec_(i, 0.164, 1e-3) for i in range(100)])
+    check("C53: at p = 0.164 a logit noise of 1e-3 moves p by 1.6e-4, over 1e-4: equal within float rounding, not equal (the review's arithmetic)",
+          tiny["outcome"] == "equal within float rounding" and abs(0.164 * (1 - 0.164) * 7.3e-4 - 1.0e-4) < 1e-6, tiny)
+    check("C53: noise of 0.5 differs", round1.rounding_outcome([rec_(i, 0.164, 0.5) for i in range(100)])["outcome"] == "differs")
+    check("C53: a byte that disagrees at top-two margin 0.05 is allowed, at 0.5 it differs",
+          round1.rounding_outcome([rec_(0, 0.5, 0.0, False, 0.05)] + [rec_(i, 0.5, 0.0) for i in range(1, 50)])["outcome"] == "equal within float rounding"
+          and round1.rounding_outcome([rec_(0, 0.5, 0.0, False, 0.5)] + [rec_(i, 0.5, 0.0) for i in range(1, 50)])["outcome"] == "differs")
+    check("C53: a bit that disagrees at two-class margin 0.05 is allowed, at 0.5 it differs",
+          round1.rounding_outcome([rec_(0, 0.5, 0.0, bits=[(True, False, 0.05)])])["outcome"] == "equal within float rounding"
+          and round1.rounding_outcome([rec_(0, 0.5, 0.0, bits=[(True, False, 0.5)])])["outcome"] == "differs")
+    check("C53: a 99th percentile over 0.05 differs although the median is small",
+          round1.rounding_outcome([rec_(i, 0.5, 0.0) for i in range(95)] + [rec_(i, 0.5, 0.2) for i in range(95, 100)])["outcome"] == "differs")
 
     reads = lambda *xs: [{"item": f"i{k}", "above_spread": a, "spearman": r, "neurons": 8192} for k, (a, r) in enumerate(xs)]   # noqa: E731
     v = round1.a18_outcome(reads((150, 0.95), (250, 0.8)))
@@ -787,10 +836,11 @@ def test_stage_a(job, twin: pathlib.Path):
           none["outcome"] == "not decidable at this size" and not none["attribution_offered"] and none["attribution_spearman"] is None
           and "[199, 10, 150]" in none["lesson"] and none["decided_by"] is None)
 
-    ok_a3 = {"every_row_equals_body_swap": 1.0, "no_row_equals_S": 1.0, "patch_S_into_S_equals_S": 1.0, "row_positions": 1.0}
+    ok_a3 = {"every_row_equals_body_swap": 1.0, "no_row_equals_S": 1.0, "patch_S_into_S_equals_S": 1.0, "row_positions": {"outcome": "equal within float rounding"}}
     check("A3's check (stage A review C3): every share 1.0 lets the position graft read", round1.a3_failed(ok_a3) == [])
     check("A3's check: registered failing inputs, a share of 71/72, and row positions with no comparable item, are named",
-          round1.a3_failed({**ok_a3, "no_row_equals_S": 71 / 72}) == ["no_row_equals_S"] and round1.a3_failed({**ok_a3, "row_positions": None}) == ["row_positions"])
+          round1.a3_failed({**ok_a3, "no_row_equals_S": 71 / 72}) == ["no_row_equals_S"] and round1.a3_failed({**ok_a3, "row_positions": None}) == ["row_positions"]
+          and round1.a3_failed({**ok_a3, "row_positions": {"outcome": "differs"}}) == ["row_positions"])
     s_row = {"generated": b" a b", "gold_prob": [0.99, 0.6, 0.7]}
     check("A3's check: one read is the same bytes and every gold probability within 1e-5; 2e-5 off is another read",
           round1.same_read({**s_row, "gold_prob": [0.99, 0.600005, 0.7]}, s_row) and not round1.same_read({**s_row, "gold_prob": [0.99, 0.60002, 0.7]}, s_row)

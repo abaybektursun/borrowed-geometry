@@ -21,6 +21,7 @@ import argparse
 import collections
 import copy
 import hashlib
+import importlib
 import json
 import math
 import os
@@ -1858,6 +1859,9 @@ def test_item_instruments(tmp: pathlib.Path, core: str = "skill_core"):
     check(f"[{core}] patch: F's skill neurons in S flip the item, the donor run under the host's mask", hit["correct"] and not rows_s[0]["correct"] and hit["generated"] == SKILL_BYTE.encode()
           and hit["donor_mask"] == "host" and hit["donor_forwards"] > 0 and not hit["own_masks_differ"])
     check(f"[{core}] patch: the patched gold probability is F's", abs(hit["gold_prob_after"][0] - rows_f[0]["gold_prob"][0]) < 1e-5 and hit["gold_prob_before"] == rows_s[0]["gold_prob"])
+    check(f"[{core}] patch (review C3): at j* = 0 the prefix is empty, kept by both runs, so the deciding probabilities are read; the after run's first error is recorded",
+          hit["deciding_prefix_kept_before"] and hit["deciding_prefix_kept_after"] and hit["deciding_note"] is None and hit["first_error_after"] is None
+          and hit["deciding_prob_after"] == hit["gold_prob_after"][0])
     check(f"[{core}] patch: other neurons leave the item as it was", not miss["correct"] and miss["gold_prob_after"] == miss["gold_prob_before"], miss)
     every = lib.patch(x, layer, range(I_SKILL), donor="S", host=None)
     check(f"[{core}] patch: S into the working S changes nothing", every["gold_prob_after"] == every["gold_prob_before"])
@@ -2229,7 +2233,8 @@ def boot_lib(tmp: pathlib.Path, core: str, items: list):
 
 
 def forced_generate(model, it: dict, j: int) -> list:
-    """The other way to build the parse over the prompt plus gold[:j]: the fake's own `generate`, cached steps as on Bolmo, under a logits
+    """The other way to build the parse over the prompt plus gold[:j]: the fake's own `generate`, one step per byte (this fake recomputes
+    the whole prefix at each step, so it tests where each bit lands and the fixed-point loop, not Bolmo's cached steps), under a logits
     processor that keeps only gold byte i's two classes at the step that writes byte i (as `generate` forces its first step). Returns the
     boundary bits it builds at positions C-1 to C+j-1."""
     gold = it["gold"].encode("utf-8")
@@ -2298,6 +2303,9 @@ def test_late_skill(tmp: pathlib.Path):
             lib._states["S"] = edited
             lib._S_CHECK.update(root=M.state_root(edited), fingerprint=lib._fingerprint(edited))
             M.load_state(lib.model("S"), edited)
+            raises(f"[{core}] registered failing input (review N6): S's model written on the GPU since it loaded stops the lookup", RuntimeError,
+                   lambda: lib._deciding(its[0]))
+            lib._S_CHECK["gpu"] = lib._param_fp(lib.model("S"))     # as `model` takes it when an override loads with S
             n_before = decodes["n"]
             d_edit = lib._deciding(its[0])
             check(f"[{core}] an edited S (another state root) does not reuse the first error: it decodes again and, now right, reads C49's byte",
@@ -2328,7 +2336,7 @@ def test_late_skill(tmp: pathlib.Path):
         check(f"[{core}] the fake: on some prompts the predictor's bit at C-1 differs from the forced class, on others not", 0 < len(differ) < len(its), len(differ))
         check(f"[{core}] forced-prefix parse = the fake generate's own boundaries over the prefix: S at j* = 1, F at 2, on every prompt, those where the bits differ among them",
               all(bits(s_m, it, 1) == own(rows_s[it["id"]], it, 1) and bits(f_m, it, 2) == own(rows_f[it["id"]], it, 2) for it in its))
-        check(f"[{core}] forced-prefix parse = a forced generate's (cached steps, gold's two classes kept), S at 2 where S's own argmax is not gold, F at 2",
+        check(f"[{core}] forced-prefix parse = a forced generate's, step by step (gold's two classes kept), S at 2 where S's own argmax is not gold, F at 2",
               all(bits(s_m, it, 2) == forced_generate(s_m, it, 2) and bits(f_m, it, 2) == forced_generate(f_m, it, 2) for it in its))
         raises(f"[{core}] registered failing input: a parse that does not settle raises", ValueError, lambda: _unsettled(lib, s_m, its[0]))
 
@@ -2418,6 +2426,12 @@ def test_forced_reads(tmp: pathlib.Path):
           and r2["completed_after"] == {"1": False, "2": True, "3": True} and r2["outputs"] == ["aZcdx", "aZcYe"] and r2["sdt"] == 2, r2)
     check("[table] B3: the picked bytes, the gold's rank 1 where S agrees, the margins' signs", r2["tf_picked"] == [ord(c) for c in "abcde"]
           and [rk == 1 for rk in r2["tf_gold_rank"]] == [True, False, True, True, True] and [mg > 0 for mg in r2["tf_margin"]] == [True, False, True, False, True], r2)
+    round1 = importlib.import_module("infra.aws_pg.jobs.bytegraft_round1")
+    fc = r2["forced_parse_checks"]
+    check("[table] U2: the forced run still wrong after one forced byte is compared at its first wrong byte (3) with `_decide` there, and on this fake "
+          "whose forward and generate agree the C53 rule reads equal; the item completed after one forced byte has nothing to compare",
+          len(fc) == 1 and fc[0]["at"] == 3 and fc[0]["forced_through"] == 1 and fc[0]["byte_equal"] and fc[0]["bits_equal"] and fc[0]["dp"] < 1e-6
+          and round1.rounding_outcome(fc)["outcome"] == "equal" and r1["forced_parse_checks"] == [], fc)
     good = Z.ForceGold
 
     class Late(good):
@@ -2446,6 +2460,100 @@ def test_forced_reads(tmp: pathlib.Path):
     check("[table] registered failing input: sdt on the folded argmax reads 1 where the read's sdt reads 2 (the row reading 'c')", folded_sdt == 1 and r2["sdt"] == 2, folded_sdt)
 
 
+def stand_in_job(root: pathlib.Path, rows: dict, twin: pathlib.Path) -> SimpleNamespace:
+    """The few parts of a round job `deciding_row_check` uses, on a booted library: the results-table root, `work` holding lib.json, the
+    job's own bases rows written where `rows_at` reads them, and look2's stored rows at `twin`."""
+    def round_file(name: str) -> pathlib.Path:
+        (root / "board" / "rounds" / "R1").mkdir(parents=True, exist_ok=True)
+        return root / "board" / "rounds" / "R1" / name
+    job = SimpleNamespace(root=root / "board", work=root, a=SimpleNamespace(twin=str(twin), core="fake"), round_file=round_file,
+                          count=lambda *a: None, push=lambda: None)
+    job.write_json = lambda name, value: round_file(name).write_text(json.dumps(value, default=str))
+    bases = round_file("stage_a") / "bases"
+    bases.mkdir(parents=True, exist_ok=True)
+    twin.mkdir(parents=True, exist_ok=True)
+    from infra.aws_pg.jobs import bytegraft_bank
+    for name, rs in rows.items():
+        bytegraft_bank.write_rows(rs, bases / f"items_bases.{name}.parquet")
+        bytegraft_bank.write_rows(rs, twin / f"twin_{name}_decode.parquet")
+    return job
+
+
+def test_deciding_row_late(tmp: pathlib.Path):
+    """Review of 2026-11-09, C1, on `LateSkillABolmo`, whose forward and `generate` agree and where S writes A right with a large margin
+    and errs at byte 1: the deciding-row check against the job's own `decode` rows reads equal with no invariant violation; j* one byte
+    early (here also C49's byte) compares a byte S writes right, which the byte comparison passes, and fails the invariant, so the job
+    stops. The arms fake cannot show this, since its forward rarely writes even the leading space."""
+    round1 = importlib.import_module("infra.aws_pg.jobs.bytegraft_round1")
+    its = [item(f"Sayitforcase{c}:", "AQQ", "spell", c, i) for i, c in enumerate("bcdefgh")]
+    root = tmp / "deciding_late"
+    lib = boot_lib(root, "late_skill_a_core", its)
+    tok = lib.tokenizer()
+    rows = {name: [Z.decode(lib.model(name), tok, x) for x in its] for name in ("S", "F")}
+    job = stand_in_job(root / f"items_late_skill_a_core", rows, root / "twin")
+    rec = round1.deciding_row_check(job, its)
+    check("[late] deciding-row check (C1): against the job's own decode rows, equal, no invariant violation, j* = 1 on every item",
+          rec["outcome"]["outcome"] == "equal" and rec["invariant"]["violations"] == 0 and rec["S"]["deciding_offsets"] == {"1": len(its)} and not rec["stops_job"],
+          (rec["outcome"], rec["invariant"]))
+    real = lib._deciding
+
+    def one_early(x, offset=None):
+        d = real(x, offset)
+        if offset is None and d["deciding_rule"] == lib.RULE_S:
+            return {**d, "deciding_offset": 0, "deciding_gold_byte": "A", "class": ord("A") + Z.OFFSET}
+        return d
+    lib._deciding = one_early
+    try:
+        raises("[late] deciding-row check (C1): registered failing input, j* one byte early fails the invariant (S's pick there is A, the gold byte, "
+               "at a large margin) and the job stops", RuntimeError, lambda: round1.deciding_row_check(job, its))
+    finally:
+        lib._deciding = real
+    written = json.loads(job.round_file("deciding_row_mismatch.json").read_text())
+    check("[late] j* one byte early: bytes and probabilities agree (equal), and every item is in the invariant's ids", written["outcome"] == "equal"
+          and sorted(written["invariant_ids"]) == sorted(x["id"] for x in its), written)
+
+
+def test_pooled_late_row(tmp: pathlib.Path):
+    """Review of 2026-11-09, N2: `_row`'s patch branch with a boundary inside gold[:j*], on `PooledSkillBolmo` (body rows are patches). The
+    gold is S's own first two bytes and then Q, which S never writes, so j* = 2; an item is kept where F's forced-prefix parse ends a patch
+    at gold byte 0 or 1. At j* `acts` names the last body row, and F's skill neurons hold the gold logit there; a `_row` that counts only
+    the prompt's boundaries names an earlier patch, which the deciding byte does not read, and the drop vanishes."""
+    lib0 = boot_lib(tmp / "pooled_late_probe", "pooled_skill_core", [item("Probe line", "Q", "spell", "a", 0)])
+    tok = lib0.tokenizer()
+    found = []
+    for i, c in enumerate("abcdefghijklmnopqrstuvwxyz"):
+        ctx = f"Write it for case {c}"
+        s_out = Z.decode(lib0.model("S"), tok, item(ctx, "QQQQ", "spell", c, i))["generated"]
+        if len(s_out) < 2 or SKILL_BYTE.encode() in s_out[:2]:
+            continue
+        x = item(ctx, s_out[:2].decode("utf-8", "replace") + SKILL_BYTE, "spell", c, i)
+        _, mask, _ = lib0._decide(lib0.model("F"), x, 2)
+        C = len(Z.prompt_ids(tok, ctx))
+        if bool(mask[0, C:C + 2].any()):
+            found.append(x)
+        if len(found) == 3:
+            break
+    check("[pooled late] the fake: items where F's forced-prefix parse ends a patch inside gold[:2]", len(found) >= 1, len(found))
+    lib = boot_lib(tmp / "pooled_late", "pooled_skill_core", found)
+    x, layer, skill = found[0], SKILL_LAYER, list(SKILL_NEURONS)
+    d = lib._deciding(x)
+    _, mask, _ = lib._decide(lib.model("F"), x, 2)
+    a = lib.acts("F", x, layer)
+    drop = lib.ablate_effect(x, layer, skill, model="F")
+    check("[pooled late] C51: j* = 2 by S's first wrong byte; acts names the last body row, the patch the deciding byte reads; F's skill neurons hold the gold logit",
+          d["deciding_offset"] == 2 and d["deciding_rule"] == lib.RULE_S and a["rows_are"] == "patch" and a["decides"] == int(mask[0].sum()) - 1
+          and drop["logit_change"] < -1.0, (d["deciding_offset"], a["decides"], int(mask[0].sum()), drop["logit_change"]))
+    good_row, C = lib._row, len(Z.prompt_ids(lib.tokenizer(), x["context"]))
+    lib._row = lambda m_, C_, rows: (int(m_[0, :C].sum()) - 1, "patch")
+    try:
+        wrong = lib.ablate_effect(x, layer, skill, model="F")
+        wrong_row = lib.acts("F", x, layer)["decides"]
+    finally:
+        lib._row = good_row
+    check("[pooled late] registered failing input: a `_row` that counts only the prompt's boundaries names an earlier patch, and the drop vanishes",
+          wrong_row < a["decides"] and abs(wrong["logit_change"]) < 1e-6, (wrong_row, wrong["logit_change"]))
+
+
 def test_item_instruments_pooled(tmp: pathlib.Path):
     """The same checks on the fake whose body runs on patches (review U4)."""
     test_item_instruments(tmp, "pooled_skill_core")
@@ -2466,7 +2574,7 @@ def main():
              test_decode_stops, test_stop_controls, test_utf8, test_strict, test_cache, test_token_decode, test_decode_tf, test_decode_tf_known, test_forward_reads, test_totals, test_bootstrap, test_padding,
              test_grad_pass, test_losses, test_fit, test_carry, test_rank, test_env_reads]
     with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read,
-                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_late_skill, test_margin_sign, test_forced_reads]
+                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_late_skill, test_margin_sign, test_forced_reads, test_deciding_row_late, test_pooled_late_row]
     for fn in plain:
         before = COUNT["checks"]
         fn()

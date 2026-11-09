@@ -279,3 +279,26 @@ commits `56646af37` to `6886a06cf`, the reader branch merged at `c0c7048ab`.
   (B7). Dry runs: core 683, harness 30, arms 1,835, reader 139.
 
 **Next.** The coordinator's decisions on the review of C51 (`review_2026-11-09_c51.md`), then the reviewer's second read, then the rehearsal.
+
+## 2026-11-09, the review of the C51 code and the coordinator's decisions (C53)
+
+**Nothing ran on a GPU.** The review of b0051894d against `modeling_bolmo.py` (`review_2026-11-09_c51.md`, copied unchanged): no finding
+would give a wrong number; by reading, the fixed-point parse is the parse `generate` builds, exact up to float rounding. Each finding and
+its status: `instruments_2026-11-08.md` §12.
+
+- **The deciding-row check now compares with this job's own `decode` rows** (C1), so two S decodes that part at a contested row cannot
+  stop the job; look2's rows are a recorded comparison. An invariant catches a j* one byte early: S's pick at j* must not be the gold byte.
+- **C53, a rule decided before any data** (SPEC §1.1): the check and A3's row-position check stop the job only beyond float rounding
+  (median |Δ log p| ≤ 0.005, 99th percentile ≤ 0.05, bytes and bits equal where their margin is above 0.1 logit). The review's arithmetic:
+  at S's typical gold probability at j* (0.164), a logit difference of 7.3e-4 between the cached and the chunkwise kernel already moves p
+  by 1e-4. On the dry run's `TableBolmo`, the stored and recomputed probabilities of one row differ by 6e-8 from two float32 folding
+  paths alone.
+- **The rest:** A18's children read the row the job names and never load S (C2); `patch` says whether each run kept gold[:j] (C3); the
+  forced first divergence read compares Bolmo's cached runs over forced prefixes with `_decide` and records it (U2); `dose_match` with no
+  shared item records "not matched" (U3); the seven small findings fixed or recorded (N1 to N7).
+- **Lesson:** a check whose tolerance was set where the compared quantity sits near 1 (the leading space under C49) has to be set again
+  when the rule moves it to a contested row; the record now carries the margins that say which disagreements rounding can make.
+- Dry runs: core 694, harness 30, arms 1,843, reader 139. The harness's timing scenario `cell_idle` failed once in one run and passed in
+  two reruns; no file it reads changed.
+
+**Next.** The reviewer's second read of the diff, then the rehearsal (`HANDOFF.md` §0).

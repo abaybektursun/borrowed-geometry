@@ -423,7 +423,10 @@ KEYSTONE_FAMILIES = ("contains_word", "spell", "ins_word", "del_word", "sub_word
 D_O_DOCS, D_O_BYTES = 64, 512   # the loss on ordinary text of adoption A13
 DOSE_TOL, DOSE_PASSES = 0.05, 8
 TWIN = "s3://pg-lineage-769063704696/results/bytegraft/look2/1/twin/out/"   # look2's stored decode rows of S and F on the 1,200
-DECIDE_TOL = 1e-4
+DECIDE_TOL = 1e-4          # SPEC C53: "equal" holds every item within this in probability
+MEDIAN_DLOGP, P99_DLOGP, MARGIN_LINE = 0.005, 0.05, 0.1     # SPEC C53: "equal within float rounding" (review of 2026-11-09, U1)
+PASSING = ("equal", "equal within float rounding")
+DIAGNOSTIC_ITEMS = 50      # SPEC C53: the ieee diagnostic's items, the first of the 1,200
 CHECK_ITEMS = 6            # per task: A3's check on 72 items (SPEC §8)
 GRAFT_TOL = 1e-5           # A3's check: two reads that must be one read agree in every gold probability within this
 
@@ -517,7 +520,8 @@ def dose_match(realized_at, target: dict) -> dict:
     between the closest pair, since the dry run's fake showed the first-order step overshooting both ways. At each dose both sides are
     the mean residual change over one item set, the items whose parse both the patch and the comparison at that dose keep (`per_item`
     of `lib.realized_change`; review C7 of the instruments review, C4 of the stage A review), whose count each pass records. A comparison
-    left outside the band is recorded as not matched, and its score does not count (`counts` false)."""
+    left outside the band is recorded as not matched, and its score does not count (`counts` false); so is a dose at which no item keeps
+    the parse on both sides, with the reason `no_item_keeps_both_parses` (review of 2026-11-09, U3)."""
     want = target["per_item"]
     if not want or sum(want.values()) <= 0:
         raise ValueError(f"the patch to match moves the residual stream by {target['total']} on the items that keep the base's parse")
@@ -525,8 +529,9 @@ def dose_match(realized_at, target: dict) -> dict:
     for _ in range(DOSE_PASSES):
         r = realized_at(alpha)
         both = sorted(set(want) & set(r["per_item"]))
-        if not both:
-            raise ValueError(f"at dose {alpha} no item keeps the base's parse under both the patch and the comparison")
+        if not both:               # review of 2026-11-09, U3: recorded as not matched, so its score does not count, and the job goes on
+            passes.append({"alpha": alpha, "items_both": 0, "parse_differs": r["parse_differs"]})
+            return {"alpha": alpha, "matched": False, "reason": "no_item_keeps_both_parses", "target": None, "items_both": 0, "passes": passes, "realized": None}
         goal, total = sum(want[i] for i in both) / len(both), sum(r["per_item"][i] for i in both) / len(both)
         if total <= 0 or goal <= 0:
             raise ValueError(f"at dose {alpha} the comparison moves {total} and the patch {goal} on the {len(both)} items both keep, so no dose matches")
@@ -652,15 +657,6 @@ def twin_rows(job, name: str) -> dict:
     return {r["id"]: r for r in J.load_rows(path)}
 
 
-def stored_class(row: dict, j: int) -> int:
-    """The id `decode` generated at answer position j: its byte, or the stop class when the run stopped at step j."""
-    gen = bytes(row["generated"])
-    if len(gen) > j:
-        return gen[j] + Z.OFFSET
-    assert len(gen) == j and row["stop"] != "L", f"{row['id']}: {len(gen)} bytes generated, stop {row['stop']}, no id at position {j}"
-    return Z.BOS if row["stop"] == "eos" else int(str(row["stop"]).split(":")[1])
-
-
 # Y36 (SPEC §15, v2.7 addendum), written on 2026-11-09 before any Bolmo data on this read; kept in the record beside the counts.
 Y36 = ("the predictor's bit at C-1 with the space ahead equals the forced step's class on at least 90% of the spaced items, for S and for F, "
        "since the forced class at C-1 is a boundary and Bolmo's predictor marks a boundary before a space in ordinary text. Refuted if "
@@ -686,79 +682,178 @@ def predictor_bit(m, ids: torch.Tensor, at: int) -> bool:
     return bool(Z.predictor_mask(m, ids)[0, at])
 
 
+def rounding_outcome(records: list) -> dict:
+    """SPEC C53 (the coordinator's rule of 2026-11-09, before any data; review of 2026-11-09, U1) over comparison records of
+    `lib._against_decide` (A3's carry probabilities only). "equal": every item within DECIDE_TOL in probability and every byte and bit
+    equal. "equal within float rounding": the median |Δ log p| at most MEDIAN_DLOGP and the 99th percentile at most P99_DLOGP, the byte
+    equal on every item whose top-two margin is above MARGIN_LINE logit, and every bit equal where its two-class margin is above it.
+    Anything else "differs". The row compared is contested by construction (S's wrong byte beat the gold there), so rounding between
+    the cached step kernel and the chunkwise kernel can fail 1e-4 with the convention right: at p = 0.164, p(1 − p) = 0.137, so a logit
+    difference of 7.3e-4 moves p by 1e-4. A wrong row or parse moves log p by tenths and moves bytes at large margins."""
+    if not records:
+        return {"outcome": "no item compared", "items": 0}
+    dl = sorted(r["dlogp"] for r in records)
+    q = {**{str(k): float(np.percentile(dl, k)) for k in (50, 90, 99)}, "max": dl[-1]}
+    bytes_off = [r for r in records if r.get("byte_equal") is False]
+    bits_off = [(r["id"], b["margin"]) for r in records for b in r.get("bits", []) if b["decide"] != b["row"]]
+    byte_hard = [r["id"] for r in bytes_off if r["top_two_margin"] > MARGIN_LINE]
+    bit_hard = sorted({i for i, mg in bits_off if mg > MARGIN_LINE})
+    if all(r["dp"] <= DECIDE_TOL for r in records) and not bytes_off and not bits_off:
+        outcome = "equal"
+    elif q["50"] <= MEDIAN_DLOGP and q["99"] <= P99_DLOGP and not byte_hard and not bit_hard:
+        outcome = "equal within float rounding"
+    else:
+        outcome = "differs"
+    return {"outcome": outcome, "items": len(records), "dlogp_quantiles_50_90_99_max": q,
+            "byte_disagree_below_margin": len(bytes_off) - len(byte_hard), "bit_disagree_below_margin": sum(mg <= MARGIN_LINE for _, mg in bits_off),
+            "byte_disagree_above_margin_ids": byte_hard[:20], "bit_disagree_above_margin_ids": bit_hard[:20],
+            "dlogp_above_99th_line_ids": [r["id"] for r in records if r["dlogp"] > P99_DLOGP][:20],
+            "passes": dict(Counter(str(r["passes"]) for r in records if "passes" in r))}
+
+
+def tl_dot_error() -> dict:
+    """Stage A review U2, in this process's environment: the largest error of one fp32 `tl.dot` of two 64 × 64 blocks against float64,
+    relative to the largest entry (`bytegraft_tldot`); None where this process has no Triton or no CUDA."""
+    env = os.environ.get("TRITON_F32_DEFAULT")
+    if importlib.util.find_spec("triton") is None or not torch.cuda.is_available():
+        return {"relative_error": None, "note": "no Triton or no CUDA in this process", "TRITON_F32_DEFAULT": env}
+    from infra.aws_pg.jobs import bytegraft_tldot
+    return {"relative_error": bytegraft_tldot.relative_error(), "TRITON_F32_DEFAULT": env}
+
+
+def rounding_child(spec_path: str) -> None:
+    """SPEC C53's diagnostic in a process of its own, so TRITON_F32_DEFAULT reaches Triton before any kernel compiles: on the items given,
+    S's and F's `decode` in this process against `_decide` at the job's j*, under the C53 rule; and one `tl.dot` against float64."""
+    spec = json.loads(pathlib.Path(spec_path).read_text())
+    lib.boot(spec["lib"])
+    for x, (fe, wrong) in zip(spec["items"], spec["given"]):
+        lib.given_s_wrong(x, fe, wrong)
+    tok, records, absent = lib.tokenizer(), [], Counter()
+    for name in ("S", "F"):
+        m = lib.model(name)
+        for x, j in zip(spec["items"], spec["j"]):
+            r = Z.decode(m, tok, x)
+            if bytes(r["generated"])[:j] != x["gold"].encode("utf-8")[:j] or len(r["gold_prob"]) <= j:
+                absent[name] += 1
+                continue
+            records.append({**lib._against_decide(m, x, r, j), "model": name})
+    pathlib.Path(spec["out"]).write_text(json.dumps({**rounding_outcome(records), "no_stored_position": dict(absent), "tl_dot": tl_dot_error(),
+                                                     "TRITON_F32_DEFAULT": os.environ.get("TRITON_F32_DEFAULT")}, default=str))
+
+
+def rounding_diagnostic(job, items: list, where: dict) -> dict:
+    """SPEC C53's diagnostic, which decides nothing: `rounding_child` on the first DIAGNOSTIC_ITEMS items under TRITON_F32_DEFAULT=ieee
+    (both the decode and `_decide` in that child), beside one `tl.dot` against float64 in this job's own environment."""
+    spec, out = job.work / "rounding_ieee.json", job.work / "rounding_ieee.out.json"
+    given = [list(lib._s_wrong(x)) for x in items]
+    spec.write_text(json.dumps({"lib": str(job.work / "lib.json"), "items": items, "j": [where[x["id"]]["deciding_offset"] for x in items],
+                                "given": given, "out": str(out)}))
+    env = {**os.environ, "TRITON_F32_DEFAULT": "ieee"}
+    repo = pathlib.Path(__file__).resolve().parents[3]
+    env["PYTHONPATH"] = str(repo)
+    subprocess.run([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_round1", "--rounding-child", str(spec)], env=env, cwd=repo, check=True)
+    return {"items": len(items), "ieee": json.loads(out.read_text()), "tl_dot_default": tl_dot_error(), "decides": "nothing"}
+
+
 def deciding_row_check(job, pub: list) -> dict:
-    """A read before A1 (review of 2026-11-08, U1): every per-item instrument rests on `_decide` reproducing the row of `generate` that
-    predicts the deciding gold byte j* (SPEC §3.8, C51): S's first wrong answer byte under `decode`, or the first gold byte that is not a
-    space when S is right. On the 1,200, for S and F, `_decide`'s input (the prompt plus gold[:j*]) against `look2`'s stored `decode` rows
-    at answer position j*: its boundaries from the last prompt byte on against `boundaries`, the byte it picks (the folded argmax over
-    520 classes) against the id `decode` generated at j*, and the deciding byte's folded probability against `gold_prob[j*]`, within
-    DECIDE_TOL. For S on an item it got wrong, the stored byte is S's wrong byte and the stored probability of the gold byte is far from
-    1, so the tolerance has teeth. The stored rows hold a step at j* for that input only when `decode` itself wrote gold[:j*]; an item
-    where it did not (F writing another byte first, or S's stored first error before this job's j*) has no stored position to compare
-    and is counted in `no_stored_position`. `s_first_error_differs` counts the items where look2's S row and this job's S rows give S
-    different first errors. Any mismatch writes the mismatching ids to rounds/R1/deciding_row_mismatch.json, adds the record to
-    stage_a.json beside what it already holds, and stops the job before A1. Also counts the items whose deciding parses differ between S
-    and F, the rows `patch` and `step` align by running F under S's mask. And, on every item whose input holds the gold's leading space
-    (a spaced gold, j* at least 1), whether the predictor's own bit at the last prompt byte C-1, with the space ahead, equals the forced
-    step's class there, the one `_decide` keeps (`predictor_bit_at_C1`, Y36; JOURNAL.md 2026-11-08, "Seen and not predicted"): one
-    predictor forward per such item."""
-    out, bad, masks = {"tolerance": DECIDE_TOL, "source": getattr(job.a, "twin", None) or TWIN}, [], {}
+    """A read before A1 (review of 2026-11-08, U1; review of 2026-11-09, C1; SPEC C53): every per-item instrument rests on `_decide`
+    reproducing the row of `generate` that predicts the deciding gold byte j* (SPEC §3.8, C51): S's first wrong answer byte under `decode`,
+    or the first gold byte that is not a space when S is right. On the 1,200, for S and F, `_decide` at j* against this job's own `bases`
+    rows (written by `generate` in this job's environment, the rows j* came from), per item by `lib._against_decide`: the gold byte's
+    probability and |Δ log p|, the byte at j* with the top-two margin, each boundary bit from C-1 on with its two-class margin, and the
+    forwards `_decide` took. An item whose row did not write gold[:j*] (F writing another byte first) has no stored position and is
+    counted in `no_stored_position`. The invariant: on every item read by "S's first wrong byte", S's `_decide` pick at j* is not the
+    gold byte; a violation where the top-two margin is above MARGIN_LINE is a mismatch (a j* one byte early compares a byte S writes
+    right, which the byte comparison passes and this does not). The outcome is SPEC C53's (`rounding_outcome`); "differs" or an invariant
+    violation above the margin line writes the ids to rounds/R1/deciding_row_mismatch.json, adds the record to stage_a.json beside what it
+    holds, and stops the job before A1, except on a fake core whose `generate` answers from a table, not its forward, where it is
+    recorded. look2's stored rows become a recorded comparison that never stops the job: per model, the items whose first error or byte at
+    j* differs between the two jobs. Beside it, the C53 diagnostic under TRITON_F32_DEFAULT=ieee (`rounding_diagnostic`). Also the items
+    whose deciding parses differ between S and F, and Y36's counts at C-1 on items whose input holds the gold's leading space. The per-item
+    records go to rounds/R1/stage_a/deciding_rows.jsonl."""
+    out = {"rule": "SPEC C53", "compared_with": "this job's bases rows", "tolerance": DECIDE_TOL, "median_dlogp_line": MEDIAN_DLOGP,
+           "p99_dlogp_line": P99_DLOGP, "margin_line": MARGIN_LINE}
     out["predictor_bit_at_C1"] = {"prediction": Y36}
     where = {x["id"]: lib._deciding(x) for x in pub}           # S's first errors, from this job's S rows on the 1,200 (`known_s_rows`)
+    records, digests, invariant = [], {}, []
+    t0 = time.time()
     for name in ("S", "F"):
-        rows, m = twin_rows(job, name), lib.model(name)
+        rows, m = {r["id"]: r for r in rows_at(job, "bases", name)}, lib.model(name)
         missing = [x["id"] for x in pub if x["id"] not in rows]
         if missing:
-            raise ValueError(f"{len(missing)} of the 1,200 have no stored row for {name}, first {missing[:3]}: the published sets differ")
-        t0, n_bad, compared, offsets, rules, absent = time.time(), 0, 0, Counter(), Counter(), []
-        bit, bit_ids, differs = Counter(), [], []
+            raise ValueError(f"{len(missing)} of the 1,200 have no bases row for {name}, first {missing[:3]}")
+        compared, offsets, rules, absent, bit, bit_ids = 0, Counter(), Counter(), [], Counter(), []
         for x in pub:
             r, d = rows[x["id"]], where[x["id"]]
-            j, gold = d["deciding_offset"], d["class"]
+            j = d["deciding_offset"]
             offsets[str(j)] += 1
             rules[d["deciding_rule"]] += 1
-            if name == "S":
-                fe = r["first_error"]
-                fe = None if fe is None or (isinstance(fe, float) and math.isnan(fe)) else int(fe)
-                if fe != lib._s_first_error(x):
-                    differs.append(x["id"])
             if bytes(r["generated"])[:j] != x["gold"].encode("utf-8")[:j] or len(r["gold_prob"]) <= j:
                 absent.append(x["id"])
                 continue
-            ids, mask, logits = lib._decide(m, x, j)
-            masks.setdefault(x["id"], []).append(mask[0].tolist())
-            C, P = ids.shape[1], len(bytes(r["prompt"])) + 1
-            if P + j != C:
-                raise ValueError(f"{x['id']}: the stored prompt has {P - 1} bytes and offset {j} against an input of {C} ids")
-            stored = {int(b) for b in r["boundaries"]}
-            got = {"offset": j, "z": [bool(mask[0, t]) for t in range(P - 1, C)], "byte": lib._first_byte(logits[C - 1])["id"],
-                   "gold_prob": float(lib._fold(logits[C - 1])[gold].exp())}
-            want = {"offset": j, "z": [t in stored for t in range(P - 1, C)], "byte": stored_class(r, j), "gold_prob": float(r["gold_prob"][j])}
+            rec = {**lib._against_decide(m, x, r, j), "model": name, "rule": d["deciding_rule"]}
             compared += 1
+            digests.setdefault(x["id"], []).append(rec.pop("mask_digest"))
+            if name == "S" and d["deciding_rule"] == lib.RULE_S and rec["byte_decide"] == rec["gold_class"]:
+                rec["invariant_violated"] = True
+                invariant.append({"id": x["id"], "top_two_margin": rec["top_two_margin"]})
             if x["gold"].startswith(" ") and j >= 1:
-                same = predictor_bit(m, ids, P - 1) == bool(mask[0, P - 1])
+                ids = torch.cat([lib._ids(x), torch.tensor([[b + Z.OFFSET for b in x["gold"].encode("utf-8")[:j]]], device=lib._ids(x).device)], dim=1)
+                P = ids.shape[1] - j
+                same = predictor_bit(m, ids, P - 1) == rec["bits"][0]["decide"]
                 bit["same" if same else "differs"] += 1
                 if not same:
                     bit_ids.append(x["id"])
-            if got["z"] != want["z"] or got["byte"] != want["byte"] or abs(got["gold_prob"] - want["gold_prob"]) > DECIDE_TOL:
-                bad.append({"model": name, "id": x["id"], "decide": got, "stored": want})
-                n_bad += 1
-        job.count(f"deciding_row_{name}", compared, t0)
-        out[name] = {"items": len(pub), "compared": compared, "mismatches": n_bad, "deciding_offsets": dict(offsets), "deciding_rules": dict(rules),
+            records.append(rec)
+        out[name] = {"items": len(pub), "compared": compared, "deciding_offsets": dict(offsets), "deciding_rules": dict(rules),
                      "no_stored_position": len(absent), "no_stored_position_ids": absent[:20]}
-        if name == "S":
-            out[name].update(s_first_error_differs=len(differs), s_first_error_differs_ids=differs[:20])
         out["predictor_bit_at_C1"][name] = {"read": bit["same"] + bit["differs"], "same": bit["same"], "differs": bit["differs"], "differs_ids": bit_ids[:20]}
-    out["mismatches"] = len(bad)
-    out["parse_differs_S_F"] = sum(len(v) == 2 and v[0] != v[1] for v in masks.values())   # items whose deciding parses differ (review C3)
-    if bad:
-        job.round_file("deciding_row_mismatch.json").write_text(json.dumps(bad, indent=1))
+    job.count("deciding_row_check", len(records), t0)
+    folder = job.round_file("stage_a")
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "deciding_rows.jsonl").write_text("".join(json.dumps(r, default=str) + "\n" for r in records))
+    hard = [v["id"] for v in invariant if v["top_two_margin"] > MARGIN_LINE]
+    out["invariant"] = {"rule": "S's pick at j* is not the gold byte, on items read by S's first wrong byte", "violations": len(invariant),
+                        "above_margin_ids": hard[:20], "below_margin": len(invariant) - len(hard)}
+    out["outcome"] = rounding_outcome(records)
+    out["parse_differs_S_F"] = sum(len(v) == 2 and v[0] != v[1] for v in digests.values())   # items whose deciding parses differ (review C3)
+    out["records"] = str((folder / "deciding_rows.jsonl").relative_to(job.root))
+    out["look2"] = look2_comparison(job, pub, where)
+    out["ieee_diagnostic"] = rounding_diagnostic(job, pub[:DIAGNOSTIC_ITEMS], where)
+    stop = out["outcome"]["outcome"] not in PASSING or bool(hard)
+    out["stops_job"] = stop and not getattr(lib.core, "answers_from_table", False)
+    if stop:
+        bad = sorted(set(out["outcome"]["byte_disagree_above_margin_ids"] + out["outcome"]["bit_disagree_above_margin_ids"]
+                         + out["outcome"]["dlogp_above_99th_line_ids"] + hard))
+        job.round_file("deciding_row_mismatch.json").write_text(json.dumps({"outcome": out["outcome"]["outcome"], "ids": bad, "invariant_ids": hard}, indent=1))
+    if out["stops_job"]:
         path = job.round_file("stage_a.json")
         held = json.loads(path.read_text()) if path.exists() else {}
         held.setdefault("v26", {})["deciding_row_check"] = out
         job.write_json("stage_a.json", held)
         job.push()
-        raise RuntimeError(f"_decide differs from the stored decode rows on {len(bad)} item reads; ids in rounds/R1/deciding_row_mismatch.json; stage A stops before A1")
+        raise RuntimeError(f"_decide against this job's decode rows: {out['outcome']['outcome']}, {len(hard)} invariant violation(s) above the "
+                           "margin line; ids in rounds/R1/deciding_row_mismatch.json; stage A stops before A1")
+    return out
+
+
+def look2_comparison(job, pub: list, where: dict) -> dict:
+    """look2's stored `decode` rows (`--twin`) against this job's bases rows, recorded, never stopping the job (review of 2026-11-09, C1):
+    per model, the items whose first error differs between the two jobs and the items whose class at j* differs where both rows hold
+    one, with ids."""
+    out = {"source": getattr(job.a, "twin", None) or TWIN}
+    for name in ("S", "F"):
+        mine, theirs = {r["id"]: r for r in rows_at(job, "bases", name)}, twin_rows(job, name)
+        fe = lambda r: None if r["first_error"] is None or (isinstance(r["first_error"], float) and math.isnan(r["first_error"])) else int(r["first_error"])   # noqa: E731
+        first, byte = [], []
+        for x in pub:
+            a, b, j = mine[x["id"]], theirs[x["id"]], where[x["id"]]["deciding_offset"]
+            if fe(a) != fe(b):
+                first.append(x["id"])
+            held = [len(bytes(r["generated"])) > j or (len(bytes(r["generated"])) == j and r["stop"] != "L") for r in (a, b)]
+            if all(held) and lib._row_class(a, j) != lib._row_class(b, j):
+                byte.append(x["id"])
+        out[name] = {"first_error_differs": len(first), "first_error_differs_ids": first[:20], "byte_at_j_differs": len(byte), "byte_at_j_differs_ids": byte[:20]}
     return out
 
 
@@ -798,9 +893,21 @@ def forced_first_divergence(job, pub: list) -> dict:
     J.write_rows(rows, folder / "items_forced.parquet")
     pop = [r for r in rows if f_rows[r["id"]]["correct"]]
     share = sum(r["completed_after"]["1"] for r in pop) / len(pop) if pop else None
+    s_checks = [{**c, "model": "S"} for r in rows for c in r["forced_parse_checks"]]
+    f_items = [x for x in pub if x["task"] not in Z.YES_NO and lib._deciding(x)["deciding_offset"] >= 1
+               and bytes(f_rows[x["id"]]["generated"])[:lib._deciding(x)["deciding_offset"]] != x["gold"].encode("utf-8")[:lib._deciding(x)["deciding_offset"]]][:DIAGNOSTIC_ITEMS]
+    f_checks = part.step("F_no_stored_position", lambda: [
+        {**lib._against_decide(lib.model("F"), x, Z.decode_forced(lib.model("F"), lib.tokenizer(), x, lib._deciding(x)["deciding_offset"] - 1),
+                               lib._deciding(x)["deciding_offset"]), "model": "F"} for x in f_items])
+    s_out, f_out = rounding_outcome(s_checks), rounding_outcome(f_checks)
+    forced_parse = {"S": s_out, "F": f_out, "F_items": len(f_items), "stops_job": False,
+                    "lesson": f"the cached runs' parse over forced prefixes against _decide (review of 2026-11-09, U2), first meeting with the model, "
+                              f"recorded only: S {s_out['outcome']} on {s_out['items']} reads, |dlogp| quantiles {s_out.get('dlogp_quantiles_50_90_99_max')}; "
+                              f"F {f_out['outcome']} on {f_out['items']} reads, quantiles {f_out.get('dlogp_quantiles_50_90_99_max')}"}
     outcome = None if share is None else ("holds" if share >= 0.35 else "refuted" if share < 0.15 else "neither: between 15% and 35%")
     return {"prediction": Y37, "items": len(rows), "per_task": {t: forced_counts([r for r in rows if r["task"] == t]) for t in sorted({r["task"] for r in rows})},
             "all_S_wrong": forced_counts(rows), "F_right_S_wrong": forced_counts(pop), "Y37_share_completed_with_one": share, "Y37_outcome": outcome,
+            "forced_parse_check": forced_parse,
             "record": str(part.path.relative_to(job.root)), "rows": str((folder / "items_forced.parquet").relative_to(job.root))}
 
 
@@ -965,15 +1072,18 @@ def copy_set(job) -> list:
     return out
 
 
-def a18_measure(item: dict, layer: int) -> dict:
+def a18_measure(item: dict, layer: int, j: int | None = None, rule: str | None = None) -> dict:
     """One process's read of the check on `attribution` (attribution patching; adoption A18, SPEC §3.8 C50, Y34) on one item, on F:
     `attribution` over every neuron of `layer` (this process may call it before the check exists, since the job sets
     `attribution_check_read` in its config); exact `ablate_effect` on each neuron alone, one forward per neuron on one `_decide`, batch
     1 as every read, with `logit_change` in float64; the spread of the folded gold logit between two identical forwards; the neurons
     whose |logit_change| is above it; Spearman(attribution, −logit_change) over those; the overlap of the 25 largest |attribution| with
-    the 25 largest |logit_change|; the environment. Returns the per-neuron lists whole."""
-    d = lib._deciding(item)
-    effect = lib.attribution("F", item, layer)["effect"]
+    the 25 largest |logit_change|; the environment. Returns the per-neuron lists whole. With `j` the job's deciding offset (the A18
+    child, review of 2026-11-09 C2) every instrument reads that row and the record carries the job's `rule`."""
+    d = lib._deciding(item, j)
+    if rule is not None:
+        d = {**d, "deciding_rule": rule}
+    effect = lib.attribution("F", item, layer, offset=j)["effect"]
     m, n = lib.model("F"), effect.numel()
     x, mask, first = lib._decide(m, item, d["deciding_offset"])
     drops = [lib._ablated(m, d, x, mask, first, layer, torch.tensor([k])) for k in range(n)]
@@ -991,17 +1101,21 @@ def a18_measure(item: dict, layer: int) -> dict:
             "spearman_prob": spearman([attr[k] for k in above], [-drops[k]["change"] for k in above]) if len(above) >= 2 else None,
             "top25_overlap": len(top_attr & top_drop),
             "env": {"TRITON_F32_DEFAULT": os.environ.get("TRITON_F32_DEFAULT"), "torch": torch.__version__,
+                    "S_loaded_in_this_process": "S" in lib._models or "S" in lib._states,
                     "triton": importlib.metadata.version("triton") if triton else None, "device": lib.cfg["device"],
                     "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None}}
 
 
 def a18_child(spec_path: str) -> None:
     """The A18 read in a process of its own, so the environment variable it runs under reaches Triton before any kernel compiles. It is
-    the one process that calls `attribution` before its check is recorded, so it sets `attribution_check_read` (no editor config does)."""
+    the one process that calls `attribution` before its check is recorded, so it sets `attribution_check_read` (no editor config does).
+    It reads the row the job names (j* and the rule, from the job's S rows) and never loads S (review of 2026-11-09, C2)."""
     spec = json.loads(pathlib.Path(spec_path).read_text())
     lib.boot(spec["lib"])
     lib.cfg["attribution_check_read"] = True
-    pathlib.Path(spec["out"]).write_text(json.dumps(a18_measure(spec["item"], spec["layer"])))
+    dd = spec["deciding"]
+    lib.given_s_wrong(spec["item"], dd["first_error"], dd["wrong_class"])       # the job's S read; this process never loads S (C2)
+    pathlib.Path(spec["out"]).write_text(json.dumps(a18_measure(spec["item"], spec["layer"], dd["offset"], dd["rule"])))
 
 
 def a18_in_child(job, item: dict, layer: int, ieee: bool, i: int) -> dict:
@@ -1009,7 +1123,9 @@ def a18_in_child(job, item: dict, layer: int, ieee: bool, i: int) -> dict:
     by default). The per-neuron lists stay whole in rounds/R1/stage_a/attribution/<environment>_<i>.json; the summary is returned."""
     name = "ieee" if ieee else "default"
     spec, out = job.work / f"a18_{name}_{i}.json", job.work / f"a18_{name}_{i}.out.json"
-    spec.write_text(json.dumps({"lib": str(job.work / "lib.json"), "item": item, "layer": layer, "out": str(out)}))
+    d, (fe, wrong) = lib._deciding(item), lib._s_wrong(item)
+    spec.write_text(json.dumps({"lib": str(job.work / "lib.json"), "item": item, "layer": layer, "out": str(out),
+                                "deciding": {"offset": d["deciding_offset"], "rule": d["deciding_rule"], "first_error": fe, "wrong_class": wrong}}))
     env = {k: v for k, v in os.environ.items() if k != "TRITON_F32_DEFAULT"}
     if ieee:
         env["TRITON_F32_DEFAULT"] = "ieee"
@@ -1054,6 +1170,8 @@ def attribution_read(job, items: list) -> dict:
             break
     k = len(reads) - 1
     ieee = part.step(f"ieee_{k}", lambda: a18_in_child(job, items[k], layer, True, k))
+    if ieee["deciding_offset"] != reads[k]["deciding_offset"]:
+        raise ValueError(f"A18: the ieee read sits at offset {ieee['deciding_offset']} and the default read at {reads[k]['deciding_offset']} (review C2)")
     outcome = a18_outcome(reads)
 
     def lists(read: dict) -> list:
@@ -1184,8 +1302,10 @@ def plain_under(x: dict, span) -> float:
 
 
 def a3_failed(rec: dict) -> list:
-    """The shares of A3's check that are not 1.0. SPEC §8: the position graft reads only when every one is 1.0."""
-    return [k for k in ("every_row_equals_body_swap", "no_row_equals_S", "patch_S_into_S_equals_S", "row_positions") if rec[k] != 1.0]
+    """The parts of A3's check that fail: a share below 1.0 of the three graft checks, or a row-position outcome outside SPEC C53's two
+    passing outcomes (review of 2026-11-09, U1). SPEC §8: the position graft reads only when none fails."""
+    failed = [k for k in ("every_row_equals_body_swap", "no_row_equals_S", "patch_S_into_S_equals_S") if rec[k] != 1.0]
+    return failed + ([] if (rec["row_positions"] or {}).get("outcome") in PASSING else ["row_positions"])
 
 
 def graft_read(job, pub: list) -> dict:
@@ -1195,7 +1315,7 @@ def graft_read(job, pub: list) -> dict:
     per task): every row against S with F's body, no row against S, and `patch` with all neurons of the last layer from S under its own
     mask into the working S against S, each by output bytes and every gold probability within GRAFT_TOL; and the row positions of the
     cached steps (stage A review C3): the answer-span graft's decode probability of the deciding gold byte against the plain forward's
-    under the same hooks, within DECIDE_TOL, on the items whose decode wrote gold[:j*] (C51). On the real core
+    under the same hooks, under SPEC C53's rule on the probabilities, on the items whose decode wrote gold[:j*] (C51). On the real core
     a share below 1.0 stops the job; the arms dry run's fake answers from a table, not its forward, so a fake core records the shares."""
     part = Part(job, "position_graft")
     lib.reset()
@@ -1217,7 +1337,8 @@ def graft_read(job, pub: list) -> dict:
         for x, r in zip(few, answer):
             j = lib._deciding(x)["deciding_offset"]
             if r["generated"][:j] == x["gold"].encode("utf-8")[:j] and len(r["gold_prob"]) > j:
-                ties.append(abs(r["gold_prob"][j] - plain_under(x, answer_span)))
+                p_row, p_plain = r["gold_prob"][j], plain_under(x, answer_span)
+                ties.append({"id": x["id"], "dp": abs(p_row - p_plain), "dlogp": abs(math.log(max(p_row, 1e-300)) - math.log(max(p_plain, 1e-300)))})
         n = len(few)
         return {"items": n, "every_row_equals_body_swap": sum(map(same_read, full, swap_rows)) / n,
                 "no_row_equals_S": sum(map(same_read, empty, s_rows)) / n,
@@ -1225,8 +1346,8 @@ def graft_read(job, pub: list) -> dict:
                 "patch_own_masks_differ": sum(r["own_masks_differ"] for r in same),
                 "largest_difference": {"every_row": max(map(prob_gap, full, swap_rows)), "no_row": max(map(prob_gap, empty, s_rows)),
                                        "patch_S_into_S": max(prob_gap(a, b, "gold_prob_after") for a, b in zip(same, s_rows))},
-                "row_positions": sum(d <= DECIDE_TOL for d in ties) / len(ties) if ties else None, "row_positions_items": len(ties),
-                "row_positions_largest_difference": max(ties) if ties else None, "tolerance": GRAFT_TOL, "row_positions_tolerance": DECIDE_TOL,
+                "row_positions": rounding_outcome(ties) if ties else None, "row_positions_items": len(ties),
+                "row_positions_largest_difference": max(t["dp"] for t in ties) if ties else None, "tolerance": GRAFT_TOL, "row_positions_rule": "SPEC C53",
                 "stop_rule": "the job stops unless every share is 1.0, on the real core; the arms dry run's fake answers from a table, not its "
                              "forward, so on a fake core the shares are recorded"}
     rec = part.step("check", check)
@@ -1754,6 +1875,9 @@ def stage_b(job) -> None:
 def main() -> None:
     if sys.argv[1:2] == ["--a18-child"]:
         a18_child(sys.argv[2])
+        return
+    if sys.argv[1:2] == ["--rounding-child"]:
+        rounding_child(sys.argv[2])
         return
     ap = argparse.ArgumentParser(description=__doc__)
     J.add_args(ap)
