@@ -20,7 +20,9 @@ from infra.pg.bytegraft_first_errors import EDIT_TASKS as TASKS, KINDS, kind as 
 
 
 def kind(row: dict, j: int) -> str:
-    return row_kind(row["question"], row["source"], row["gold"], row["S"], j)
+    """The stored rows hold S's output as text decoded with "replace", so its bytes are that text encoded again (stage A's table passes
+    the bytes themselves; review N2)."""
+    return row_kind(row["question"], row["source"], row["gold"], row["S"].encode(), j)
 
 
 def quantiles(values: list) -> list:

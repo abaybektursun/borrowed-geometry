@@ -20,7 +20,8 @@ import re
 YES_NO = ("contains_char", "contains_word")
 QUOTES = ("\"", "'")
 EDIT_TASKS = ("del_word", "ins_word", "sub_word", "swap_word", "del_char", "ins_char", "sub_char", "swap_char")
-KINDS = ("at the first edit row", "starts with an operand", "case of the first letter", "before the edit row, other", "inside or after the edit")
+KINDS = ("at the first edit row", "starts with an operand", "case of the first letter", "before the edit row, other", "inside or after the edit",
+         "no edit row inside the answer")
 
 
 def edit_row(gold: bytes, source: bytes) -> int:
@@ -33,22 +34,26 @@ def edit_row(gold: bytes, source: bytes) -> int:
     return row
 
 
-def kind(question: str, source: str, gold: str, s_out: str, j: int) -> str:
-    """Where S's first wrong byte j* sits relative to the first edit row e (opening O15): "at the first edit row" (j* = e), "inside or
-    after the edit" (j* > e), and before it: "starts with an operand" (j* = 1, and S's first word, not the gold's, begins or is begun by
-    a quoted operand of the instruction other than the source), "case of the first letter" (j* = 1 and S's byte 1 is the gold's in
-    another case), "before the edit row, other"."""
+def kind(question: str, source: str, gold: str, s_out: bytes, j: int) -> str:
+    """Where S's first wrong byte j* sits relative to the first edit row e (opening O15): "no edit row inside the answer" (e at or past
+    the gold's last byte: a deletion at the end, or a substitution of a letter with itself; review N1), "at the first edit row" (j* = e),
+    "inside or after the edit" (j* > e), and before it: "starts with an operand" (j* = 1, and S's first word, not the gold's, begins or is
+    begun by a quoted operand of the instruction other than the source), "case of the first letter" (j* = 1 and S's byte 1 is the gold's
+    in another case), "before the edit row, other". `s_out` is S's output as bytes (review N2)."""
     e = edit_row(gold.encode(), (" " + source).encode())
+    if e >= len(gold.encode()):
+        return KINDS[5]
     if j == e:
         return KINDS[0]
     if j > e:
         return KINDS[4]
     operands = [o.lower() for o in re.findall(r'" (.*?) "', question)[:-1]]
-    first = s_out.strip().split(" ")[0].lower() if s_out.strip() else ""
+    text = s_out.decode("utf-8", "replace")
+    first = text.strip().split(" ")[0].lower() if text.strip() else ""
     gold_first = gold.strip().split(" ")[0].lower()
     if j == 1 and first and first != gold_first and any(o and (o.startswith(first) or first.startswith(o)) for o in operands):
         return KINDS[1]
-    if j == 1 and len(s_out.encode()) > 1 and s_out.encode()[1:2].lower() == gold.encode()[1:2].lower():
+    if j == 1 and len(s_out) > 1 and s_out[1:2].lower() == gold.encode()[1:2].lower():
         return KINDS[2]
     return KINDS[3]
 
@@ -104,5 +109,5 @@ def row(s: dict, f: dict, body: dict | None = None) -> dict:
                 "F_p_gold": float(f["gold_prob"][j]) if ok and j < len(f["gold_prob"]) else None, "S_output_copies_source": copies})
     editing = t in EDIT_TASKS and source is not None
     out.update(edit_row=edit_row(gold_b, (" " + source).encode()) if editing else None,
-               kind=kind(q, source, g, w, j) if editing and j is not None else None)
+               kind=kind(q, source, g, gen_b, j) if editing and j is not None else None)
     return out

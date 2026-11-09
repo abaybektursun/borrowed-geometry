@@ -626,6 +626,11 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
           set(o14["layers"]) == {str(last)} | {str(x) for x in round1.A18_LAYERS if x < last} and o14["prediction"] == round1.Y39
           and o14["offered_from_layer"] is None and shown_attr["offered_from_layer"] is None and set(shown_attr["layers"]) == set(o14["layers"])
           and "spread" in o14["spread_note"], o14)
+    o16 = v["A18_attribution"]["all_rows"]
+    check("O16 (SPEC C60): the all-row check at layers 0, 5, 10 and the last on the same item, gold and margin Spearman and seconds per layer, Y41 in the "
+          "record, and the editor's file names from which layer each variant is offered", set(o16["layers"]) == {str(x) for x in round1.A18_LAYERS if x < last} | {str(last)}
+          and all({"spearman", "spearman_margin", "seconds", "offered_here", "offered_here_margin"} <= set(x) for x in o16["layers"].values())
+          and o16["prediction"] == round1.Y41 and {"offered_from_layer_all", "offered_from_layer_all_margin", "all_rows"} <= set(shown_attr), o16["layers"])
     check("A18: read in both environments, the ieee read on the last item read", de["env_ieee"]["TRITON_F32_DEFAULT"] == "ieee" and de["env_default"]["TRITON_F32_DEFAULT"] is None
           and de["item_ieee"] == de["attempts"][-1]["item"] and -1 <= de["ieee_against_default_all_neurons"] <= 1)
     lists = json.loads((board_a / de["attempts"][0]["lists"]).read_text())
@@ -639,10 +644,18 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
     gained = [r for r in ce["rows"].values() if r["gained"] > 0]
     check("A2: known answer, the planted table neurons rank first by copy effect and no other neuron gains an item",
           gained and all(r["neuron"] < TABLE_NEURONS for r in gained) and ce["rows"][ce["ranking"][0]]["neuron"] < TABLE_NEURONS and len(ce["rows"]) == len(ce["candidates"]))
-    check("A2: the overlap with the top 50 by ‖Δ(n)‖ is recorded (Y30)", 0 <= v["A2_copy_effect"]["overlap_top50_with_delta_norm"] <= 50)
+    y30 = v["A2_copy_effect"]["Y30"]
+    check("A2 (C61): both rankings are kept, by gained − lost and by mean margin change; Y30 is read only with at least 50 nonzero scores, else not "
+          "decidable at this size with the count, the margin ranking's overlap recorded beside it", len(ce["ranking_margin"]) == len(ce["ranking"])
+          and all("margin_change_mean" in r and "margin_rose" in r for r in ce["rows"].values())
+          and ((y30["candidates_with_nonzero_score"] < 50 and y30["outcome"] == "not decidable at this size" and v["A2_copy_effect"]["overlap_top50_with_delta_norm"] is None
+                and y30["neuron_map_ranking"] == "ranking_margin")
+               or (y30["candidates_with_nonzero_score"] >= 50 and 0 <= v["A2_copy_effect"]["overlap_top50_with_delta_norm"] <= 50))
+          and 0 <= y30["overlap_top50_by_margin_with_delta_norm"] <= 50, y30)
     check("A2 (stage A review N5): the record names the branch that ran, the contrast list, since attribution was not offered", v["A2_copy_effect"]["second_source"] == "contrast")
     nj = json.loads((board / "neurons_topk" / "neurons.json").read_text())
-    check("the neuron map's chosen list is the copy-effect ranking, the ‖Δ(n)‖ list kept as the comparison", [f"L{r['layer']}N{r['neuron']}" for r in nj["chosen"]] == ce["ranking"][:300]
+    check("the neuron map's chosen list is the copy-effect ranking Y30's read names (C61), the ‖Δ(n)‖ list kept as the comparison",
+          [f"L{r['layer']}N{r['neuron']}" for r in nj["chosen"]] == ce[ce["Y30"]["neuron_map_ranking"]][:300]
           and nj["comparison_by_delta_norm"] and len(nj["uniform_comparison"]) == 50)
     g = v["A3_position_graft"]
     check("A3: on the model met, no row equals S and S patched into the working S equals S, by bytes and every gold probability",
@@ -963,8 +976,14 @@ def test_stage_a(job, twin: pathlib.Path):
           round1.rounding_outcome([rec_(0, 0.5, 0.0, False, 0.05)] + [rec_(i, 0.5, 0.0) for i in range(1, 50)])["outcome"] == "equal within float rounding"
           and round1.rounding_outcome([rec_(0, 0.5, 0.0, False, 0.5)] + [rec_(i, 0.5, 0.0) for i in range(1, 50)])["outcome"] == "differs")
     check("C53: a bit that disagrees at two-class margin 0.05 is allowed, at 0.5 it differs",
-          round1.rounding_outcome([rec_(0, 0.5, 0.0, bits=[(True, False, 0.05)])])["outcome"] == "equal within float rounding"
-          and round1.rounding_outcome([rec_(0, 0.5, 0.0, bits=[(True, False, 0.5)])])["outcome"] == "differs")
+          round1.rounding_outcome([rec_(0, 0.5, 0.0, bits=[(True, False, 0.05)])] + [rec_(i, 0.5, 0.0) for i in range(1, 50)])["outcome"] == "equal within float rounding"
+          and round1.rounding_outcome([rec_(0, 0.5, 0.0, bits=[(True, False, 0.5)])] + [rec_(i, 0.5, 0.0) for i in range(1, 50)])["outcome"] == "differs")
+    many_tied = [rec_(i, 0.5, 0.0, bits=[(True, False, 0.01)]) for i in range(4)] + [rec_(i, 0.5, 0.0) for i in range(4, 50)]
+    check("C56 with the review's count (U2): tied reads count as rounding only up to max(3, 0.25% of the reads); 4 tied of 50 differ, 3 of 50 do not",
+          round1.rounding_outcome(many_tied)["outcome"] == "differs" and round1.rounding_outcome(many_tied[1:])["outcome"] == "equal within float rounding"
+          and round1.rounding_outcome(many_tied)["tied_limit"] == 3)
+    check("C56 (U2): with no read left whose bits all agree the outcome is differs",
+          round1.rounding_outcome([rec_(0, 0.5, 0.0, bits=[(True, False, 0.05)])])["outcome"] == "differs")
     tied = round1.rounding_outcome([rec_(0, 0.5, 3.0, False, 2.0, bits=[(True, False, 4.1e-5)])] + [rec_(i, 0.5, 0.0) for i in range(1, 50)])
     check("C56: a read whose bit disagrees at a tie (margin 4.1e-5) is 'parse differs at a tied bit', its id listed and its byte and |dlogp| left out: "
           "equal within float rounding (as published:sub_char:010028 in r1a_2)", tied["outcome"] == "equal within float rounding"

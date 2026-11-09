@@ -158,10 +158,11 @@ class Readers:
         self.n, self.dir, self.serial, self.free_gb, self.used, self.broken = n, pathlib.Path(job.a.state_dir), 0, [], [], None
         self.current, self.last = None, None     # the state file of the read under way; the latest read's workers and free memory
         self.errs = [job.work / f"read_worker_{os.getpid()}_{time.time_ns()}_{k}.stderr" for k in range(1, n)]
+        self.err_files = [open(err, "w") for err in self.errs]
         self.procs = [subprocess.Popen([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_bank", "--reader", str(job.work / "lib.json")],
-                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=open(err, "w"), text=True, cwd=repo,
+                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=f, text=True, cwd=repo,
                                        env={**os.environ, "PYTHONPATH": str(repo)})
-                      for err in self.errs]
+                      for f in self.err_files]
         for k, p in enumerate(self.procs):
             self.reply(k, p)
 
@@ -213,7 +214,10 @@ class Readers:
             for x in items[0::n]:
                 pickle.dump(READER_SCORERS[scorer](model, tok, x), f)
                 f.flush()
-        self.free_gb += [self.reply(k, p)["free_gpu_gb"] for k, p in enumerate(procs)]
+        replies = [self.reply(k, p) for k, p in enumerate(procs)]
+        self.free_gb += [r["free_gpu_gb"] for r in replies]
+        peaks = [r["peak_gpu_gb"] for r in replies if r["peak_gpu_gb"] is not None]
+        self.last["worker_peak_gpu_gb_max"] = max(peaks) if peaks else None     # review U3: the worker's own peak, against WORKER_GB
         self.used.append(len(procs))
         path.unlink()
         self.current = None
@@ -232,11 +236,15 @@ class Readers:
             p.wait()
         if self.current is not None and self.current.exists():
             self.current.unlink()
+        for f in self.err_files:
+            f.close()
 
     def close(self) -> None:
         for p in self.procs:
             p.stdin.close()
         codes = [p.wait() for p in self.procs]
+        for f in self.err_files:
+            f.close()
         assert all(c == 0 for c in codes), f"read workers exited with {codes}"
 
 
@@ -294,15 +302,18 @@ def reader_main(lib_json: str) -> None:
         req = json.loads(line)
         load_into(model, req["state"])
         model.to(lib.cfg["device"])
+        if torch.cuda.is_available():
+            torch.cuda.reset_peak_memory_stats()
         with open(req["rows"], "wb") as f:
             for x in req["items"]:
                 pickle.dump(READER_SCORERS[req["scorer"]](model, tok, x), f)
                 f.flush()
         free = torch.cuda.mem_get_info()[0] / 2 ** 30 if torch.cuda.is_available() else None
+        peak = torch.cuda.max_memory_allocated() / 2 ** 30 if torch.cuda.is_available() else None
         model.to("cpu")
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
-        proto.write(json.dumps({"done": len(req["items"]), "free_gpu_gb": free}) + "\n")
+        proto.write(json.dumps({"done": len(req["items"]), "free_gpu_gb": free, "peak_gpu_gb": peak}) + "\n")
 
 
 class Job:

@@ -393,9 +393,11 @@ def neuron_map(job) -> dict:
     if (out_dir / "F.json").exists():
         return json.loads((out_dir / "summary.json").read_text())
     copy = json.loads((out_dir / "copy_effect.json").read_text())
-    chosen = [{**copy["rows"][k], "why": ["copy_effect"]} for k in copy["ranking"][:NEURON_MAP_TOP]]
+    which = copy["Y30"]["neuron_map_ranking"]          # C61: the margin ranking when the gained − lost ranking cannot be read
+    chosen = [{**copy["rows"][k], "why": ["copy_effect" if which == "ranking" else "copy_effect_margin"]} for k in copy[which][:NEURON_MAP_TOP]]
     t0 = time.time()
     summary = NM.build(lib, Z, out_dir, n_docs=NEURON_MAP_DOCS, chosen=chosen)
+    summary["chosen_by"] = which
     summary["seconds"] = round(time.time() - t0, 1)
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=1))
     return summary
@@ -420,6 +422,10 @@ TOP_ATTRIBUTION = 20       # a neuron counts for the second list when it is in t
 A18_MIN_ABOVE, A18_ITEMS, A18_TOP = 200, 3, 25   # SPEC §3.8 (C50): 200 neurons above the spread decide; up to 3 items; top-25 overlap
 A18_NEURONS = None         # neurons A18 ablates per item: every neuron of the layer; the GPU smoke test (bytegraft_gpu_smoke) sets 64
 A18_LAYERS = (0, 5, 10)    # O14 (SPEC C57, Y39): the check again at these body layers, on the item that decided the last layer, default environment
+# Y41 (SPEC §15, v2.7 addendum), written on 2026-11-09 before any data on the all-row read (O16, C60); layer 0 is recorded without a prediction.
+Y41 = ("the all-row Spearman of `attribution` (each neuron's sum over the body rows up to the deciding row) against exact all-row ablation is "
+       "at least 0.7 at each of body layers 5, 10 and 15 for the gold target. Refuted at any of them below 0.7: then the first-order read cannot "
+       "rank neurons by what a weight change does there, and an editor ranks with `copy_effect` and exact all-row ablation.")
 # Y39 (SPEC §15, v2.7 addendum), written on 2026-11-09 before any data on these layers; kept in the record beside the numbers.
 Y39 = ("Spearman of `attribution` against exact ablation is at least 0.7 at each of body layers 0, 5 and 10, on the item that decided the "
        "last layer. Refuted at any layer below 0.7: then first-order attribution cannot rank neurons there and an editor must use exact "
@@ -432,10 +438,12 @@ KEYSTONE_TOP = 300         # neurons of largest mean |activation| per family pro
 KEYSTONE_FAMILIES = ("contains_word", "spell", "ins_word", "del_word", "sub_word", "swap_word")   # no word-level spell task exists
 D_O_DOCS, D_O_BYTES = 64, 512   # the loss on ordinary text of adoption A13
 DOSE_TOL, DOSE_PASSES = 0.05, 8
+Y30_NONZERO = 50           # C61: Y30 is read on the gained − lost ranking only when this many candidates have a nonzero score
 TWIN = "s3://pg-lineage-769063704696/results/bytegraft/look2/1/twin/out/"   # look2's stored decode rows of S and F on the 1,200
 DECIDE_TOL = 1e-4          # SPEC C53: "equal" holds every item within this in probability
 MEDIAN_DLOGP, P99_DLOGP, MARGIN_LINE = 0.005, 0.05, 0.1     # SPEC C53: "equal within float rounding" (review of 2026-11-09, U1)
 PASSING = ("equal", "equal within float rounding")
+TIED_SHARE = 0.0025        # review of 2026-11-09 on C56, U2: at most max(3, this share of the reads compared) tied reads count as rounding
 DIAGNOSTIC_PER_TASK, DIAGNOSTIC_SEED = 5, 20261109   # SPEC C53's ieee diagnostic and O10's F checks: 5 items per task by this seed (review of 2026-11-09, N2)
 CHECK_ITEMS = 6            # per task: A3's check on 72 items (SPEC §8)
 GRAFT_TOL = 1e-5           # A3's check: two reads that must be one read agree in every gold probability within this
@@ -724,26 +732,28 @@ def rounding_outcome(records: list) -> dict:
     them at or below MARGIN_LINE, is "parse differs at a tied bit": counted, its id listed, its byte and |Δ log p| left out of the
     quantiles and the byte lines, since a byte read on another parse is another read. A bit disagreement above the line still makes the
     outcome "differs". In r1a_2 the forced parse check read "differs" from one such read (published:sub_char:010028, a bit at margin
-    4.1e-5 logits, then a different byte)."""
+    4.1e-5 logits, then a different byte). Review of 2026-11-09 on C56 (U2): tied reads count as rounding only up to max(3, 0.25% of the
+    reads compared), and with no read left whose bits all agree the outcome is "differs"."""
     if not records:
         return {"outcome": "no item compared", "items": 0}
     bits_off = [(r["id"], b["margin"]) for r in records for b in r.get("bits", []) if b["decide"] != b["row"]]
     bit_hard = sorted({i for i, mg in bits_off if mg > MARGIN_LINE})
     tied = sorted({i for i, _ in bits_off} - set(bit_hard))
     clean = [r for r in records if not any(b["decide"] != b["row"] for b in r.get("bits", []))]
+    tied_limit = max(3, TIED_SHARE * len(records))      # review of 2026-11-09 on C56, U2: tied reads are rounding only up to this count
     dl = sorted(r["dlogp"] for r in clean)
     q = {**{str(k): float(np.percentile(dl, k)) for k in (50, 90, 99)}, "max": dl[-1]} if dl else None
     bytes_off = [r for r in clean if r.get("byte_equal") is False]
     byte_hard = [r["id"] for r in bytes_off if r["top_two_margin"] > MARGIN_LINE]
     if all(r["dp"] <= DECIDE_TOL for r in clean) and not bytes_off and not bits_off:
         outcome = "equal"
-    elif not bit_hard and not byte_hard and (q is None or (q["50"] <= MEDIAN_DLOGP and q["99"] <= P99_DLOGP)):
+    elif clean and not bit_hard and not byte_hard and len(tied) <= tied_limit and q["50"] <= MEDIAN_DLOGP and q["99"] <= P99_DLOGP:
         outcome = "equal within float rounding"
     else:
         outcome = "differs"
     return {"outcome": outcome, "items": len(records), "items_bits_agree": len(clean), "dlogp_quantiles_50_90_99_max": q,
             "byte_disagree_below_margin": len(bytes_off) - len(byte_hard), "bit_disagree_below_margin": sum(mg <= MARGIN_LINE for _, mg in bits_off),
-            "parse_differs_at_tied_bit": len(tied), "parse_differs_at_tied_bit_ids": tied[:20],
+            "parse_differs_at_tied_bit": len(tied), "parse_differs_at_tied_bit_ids": tied[:20], "tied_limit": tied_limit,
             "byte_disagree_above_margin_ids": byte_hard[:20], "bit_disagree_above_margin_ids": bit_hard[:20],
             "dlogp_above_99th_line_ids": [r["id"] for r in clean if r["dlogp"] > P99_DLOGP][:20],
             "passes": dict(Counter(str(r["passes"]) for r in records if "passes" in r))}
@@ -837,7 +847,7 @@ def deciding_row_check(job, pub: list) -> dict:
             rec = {**lib._against_decide(m, x, r, j), "model": name, "rule": d["deciding_rule"]}
             compared += 1
             digests.setdefault(x["id"], []).append(rec.pop("mask_digest"))
-            if name == "S" and d["deciding_rule"] == lib.RULE_S and rec["byte_decide"] == rec["gold_class"]:
+            if name == "S" and d["deciding_rule"] == lib.RULE_S and rec["bits_equal"] and rec["byte_decide"] == rec["gold_class"]:   # clean reads only (N3)
                 rec["invariant_violated"] = True
                 invariant.append({"id": x["id"], "top_two_margin": rec["top_two_margin"]})
             if x["gold"].startswith(" ") and j >= 1:
@@ -928,12 +938,13 @@ def forced_counts(rows: list) -> dict:
 
 FORCED_ITEMS = "stage_a/forced/items.json"     # O10's per-item records under rounds/R1/: no pattern of MOUNT_FILES, no reader input (U3)
 PARSE_SWAP_ITEMS = "stage_a/parse_swap/items.json"   # O13's per-item records, likewise
-# Y38 (SPEC §15, v2.7 addendum), written on 2026-11-09 before any data on this read; kept in the record beside the counts.
-Y38 = ("among the F-right S-wrong items whose deciding parses differ, S's pick at j* becomes the gold byte under F's parse on fewer than "
-       "10%, and F's pick stays the gold byte under S's parse on at least 85%: the parse difference follows from the skill and does not "
-       "carry it. Refuted if the first share is 25% or more or the second is under 60%: then the boundary decisions inside the answer "
-       "carry part of the skill, and the head's boundary classes and the boundary predictor become first candidates for a patch (the "
-       "`interface` angle of §9.7).")
+# Y38 (SPEC §15, v2.7 addendum), written on 2026-11-09 before any data on this read, amended the same day before any O13 data on the
+# real model (review of 2026-11-09 on O13, U1): its shares are read on the answer-bits-only swap. Kept in the record beside the counts.
+Y38 = ("among the F-right S-wrong items whose deciding parses differ from C-1 on, S's pick at j* becomes the gold byte under F's answer "
+       "bits (its own prompt bits kept) on fewer than 10%, and F's pick stays the gold byte under S's answer bits on at least 85%: the "
+       "answer's boundary difference follows from the skill and does not carry it. Refuted if the first share is 25% or more or the second "
+       "is under 60%: then the boundary decisions inside the answer carry part of the skill, and the head's boundary classes become first "
+       "candidates for a patch (the `interface` angle of §9.7).")
 
 
 def forced_first_divergence(job, pub: list) -> dict:
@@ -993,17 +1004,26 @@ def forced_first_divergence(job, pub: list) -> dict:
     return summary
 
 
-def swap_counts(rows: list) -> dict:
-    """O13's counts over some items: masks that differ and where, and among those whose masks differ the picks that become or stay gold
-    and the mean margin change each way."""
-    differ = [r for r in rows if r["masks_differ"]]
+def swap_side(rows: list, s_key: str, f_key: str) -> dict:
+    """Among `rows`, the picks that become gold for S under `s_key` and stay gold for F under `f_key`, and the mean margin change each way."""
     mean = lambda vals: float(np.mean(vals)) if vals else None     # noqa: E731
-    return {"items": len(rows), "masks_differ": len(differ), "differ_at_prompt": sum(bool(r["differ_at"]["prompt"]) for r in differ),
+    return {"items": len(rows), "S_becomes_gold": sum(r[s_key]["pick_is_gold"] for r in rows), "F_stays_gold": sum(r[f_key]["pick_is_gold"] for r in rows),
+            "S_margin_change_mean": mean([r[s_key]["margin"] - r["S_own"]["margin"] for r in rows if r["S_own"]["margin"] is not None]),
+            "F_margin_change_mean": mean([r[f_key]["margin"] - r["F_own"]["margin"] for r in rows if r["F_own"]["margin"] is not None])}
+
+
+def swap_counts(rows: list) -> dict:
+    """O13's counts over some items: masks that differ and where; the answer-bits-only swap over the items whose masks differ from C-1 on
+    (Y38's read, review U1); the whole-mask swap split by "differ only from C-1 on" and "differ in the prompt too"."""
+    differ = [r for r in rows if r["masks_differ"]]
+    from_c1 = [r for r in differ if r["differ_at"]["C-1"] or r["differ_at"]["answer"]]
+    only_c1 = [r for r in differ if not r["differ_at"]["prompt"]]
+    prompt_too = [r for r in differ if r["differ_at"]["prompt"]]
+    return {"items": len(rows), "masks_differ": len(differ), "differ_at_prompt": len(prompt_too),
             "differ_at_C1": sum(r["differ_at"]["C-1"] for r in differ), "differ_in_answer": sum(bool(r["differ_at"]["answer"]) for r in differ),
-            "S_becomes_gold_under_F": sum(r["S_under_F"]["pick_is_gold"] for r in differ),
-            "F_stays_gold_under_S": sum(r["F_under_S"]["pick_is_gold"] for r in differ),
-            "S_margin_change_mean": mean([r["S_under_F"]["margin"] - r["S_own"]["margin"] for r in differ if r["S_own"]["margin"] is not None]),
-            "F_margin_change_mean": mean([r["F_under_S"]["margin"] - r["F_own"]["margin"] for r in differ if r["F_own"]["margin"] is not None])}
+            "differ_from_C1_on": len(from_c1), "answer_bits_swap_on_differ_from_C1_on": swap_side(from_c1, "S_under_F_answer", "F_under_S_answer"),
+            "whole_swap_differ_only_from_C1_on": swap_side(only_c1, "S_under_F", "F_under_S"),
+            "whole_swap_differ_in_prompt_too": swap_side(prompt_too, "S_under_F", "F_under_S")}
 
 
 def parse_swap(job, pub: list) -> dict:
@@ -1019,14 +1039,16 @@ def parse_swap(job, pub: list) -> dict:
     part, rows, t0 = Part(job, "parse_swap", job.round_file(PARSE_SWAP_ITEMS)), [], time.time()
     for task in sorted({x["task"] for x in items}):
         rows += part.step(task, lambda: [lib._parse_swap(x) for x in items if x["task"] == task])
-    job.count("parse_swap", 2 * len(rows), t0)
+    job.count("parse_swap", 4 * len(rows), t0)
     counts = swap_counts(rows)
-    n = counts["masks_differ"]
-    first = counts["S_becomes_gold_under_F"] / n if n else None
-    second = counts["F_stays_gold_under_S"] / n if n else None
+    side = counts["answer_bits_swap_on_differ_from_C1_on"]
+    n = side["items"]
+    first = side["S_becomes_gold"] / n if n else None
+    second = side["F_stays_gold"] / n if n else None
     outcome = None if first is None else ("holds" if first < 0.10 and second >= 0.85 else "refuted" if first >= 0.25 or second < 0.60
                                           else "neither: between its lines")
     broken = [r["id"] for r in rows if not r["masks_differ"] and r["identity_max_abs"] != 0]
+    n = counts["masks_differ"]
     out = {"prediction": Y38, "items": len(rows), "all": counts, "per_task": {t: swap_counts([r for r in rows if r["task"] == t]) for t in sorted({r["task"] for r in rows})},
            "Y38_share_S_becomes_gold": first, "Y38_share_F_stays_gold": second, "Y38_outcome": outcome,
            "identity": {"items_equal_masks": len(rows) - n, "nonzero": len(broken), "ids": broken[:20]}, "records": PARSE_SWAP_ITEMS}
@@ -1200,7 +1222,7 @@ def copy_set(job) -> list:
     return out
 
 
-def a18_measure(item: dict, layer: int, j: int | None = None, rule: str | None = None, neurons: int | None = None) -> dict:
+def a18_measure(item: dict, layer: int, j: int | None = None, rule: str | None = None, neurons: int | None = None, rows: str = "deciding") -> dict:
     """One process's read of the check on `attribution` (attribution patching; adoption A18, SPEC §3.8 C50, Y34) on one item, on F:
     `attribution` over every neuron of `layer` (this process may call it before the check exists, since the job sets
     `attribution_check_read` in its config); exact `ablate_effect` on each neuron alone, one forward per neuron on one `_decide`, batch
@@ -1212,18 +1234,22 @@ def a18_measure(item: dict, layer: int, j: int | None = None, rule: str | None =
     d = lib._deciding(item, j)
     if rule is not None:
         d = {**d, "deciding_rule": rule}
-    effect = lib.attribution("F", item, layer, offset=j)["effect"]
-    effect_m = lib.attribution("F", item, layer, offset=j, target="margin")["effect"]       # C59: one backward more, no ablation forward more
+    t_start = time.time()
+    effect = lib.attribution("F", item, layer, offset=j, rows=rows)["effect"]
+    effect_m = lib.attribution("F", item, layer, offset=j, target="margin", rows=rows)["effect"]   # C59: one backward more, no ablation forward more
     effect, effect_m = (effect, effect_m) if neurons is None else (effect[:neurons], effect_m[:neurons])
     m, n = lib.model("F"), effect.numel()
     x, mask, first = lib._decide(m, item, d["deciding_offset"])
-    drops = [lib._ablated(m, d, x, mask, first, layer, torch.tensor([k])) for k in range(n)]
+    drops = [lib._ablated(m, d, x, mask, first, layer, torch.tensor([k]), rows) for k in range(n)]
     second = lib._forward(m, x, mask)
     C, gold = x.shape[1], d["class"]
     spread = abs(lib._gold_logit(second[C - 1], gold) - lib._gold_logit(first[C - 1], gold))
     attr, logit = effect.tolist(), [d["logit_change"] for d in drops]
     above = [k for k in range(n) if abs(logit[k]) > spread]
     spread_m = abs(lib._margins(second[C - 1], d)["margin"] - lib._margins(first[C - 1], d)["margin"])
+    B, w = Z.BOUNDARY, d["wrong_class"]
+    gaps = {"gold_pair_gap": float(abs(first[C - 1, gold] - first[C - 1, gold + B])),      # N6: a pair within rounding may switch class in max
+            "wrong_pair_gap": None if w is None else float(abs(first[C - 1, w] - first[C - 1, w + B]))}
     attr_m, margin = effect_m.tolist(), [dd["margin_change"] for dd in drops]
     above_m = [k for k in range(n) if abs(margin[k]) > spread_m]
     top_attr = set(np.argsort(-np.abs(np.asarray(attr)), kind="stable")[:A18_TOP].tolist())
@@ -1233,7 +1259,8 @@ def a18_measure(item: dict, layer: int, j: int | None = None, rule: str | None =
             "logit_change": logit, "gold_prob": drops[0]["before"], "spread": spread, "above_spread": len(above),
             "spearman": spearman([attr[k] for k in above], [-logit[k] for k in above]) if len(above) >= 2 else None,
             "spearman_prob": spearman([attr[k] for k in above], [-drops[k]["change"] for k in above]) if len(above) >= 2 else None,
-            "attribution_margin": attr_m, "margin_change": margin, "spread_margin": spread_m, "above_spread_margin": len(above_m),
+            "attribution_margin": attr_m, "margin_change": margin, "spread_margin": spread_m, "above_spread_margin": len(above_m), **gaps,
+            "rows": rows, "seconds": round(time.time() - t_start, 1),
             "spearman_margin": spearman([attr_m[k] for k in above_m], [-margin[k] for k in above_m]) if len(above_m) >= 2 else None,
             "top25_overlap": len(top_attr & top_drop),
             "env": {"TRITON_F32_DEFAULT": os.environ.get("TRITON_F32_DEFAULT"), "torch": torch.__version__,
@@ -1251,16 +1278,16 @@ def a18_child(spec_path: str) -> None:
     lib.cfg["attribution_check_read"] = True
     dd = spec["deciding"]
     lib.given_s_wrong(spec["item"], dd["first_error"], dd["wrong_class"])       # the job's S read; this process never loads S (C2)
-    pathlib.Path(spec["out"]).write_text(json.dumps(a18_measure(spec["item"], spec["layer"], dd["offset"], dd["rule"], spec["neurons"])))
+    pathlib.Path(spec["out"]).write_text(json.dumps(a18_measure(spec["item"], spec["layer"], dd["offset"], dd["rule"], spec["neurons"], spec["rows"])))
 
 
-def a18_in_child(job, item: dict, layer: int, ieee: bool, i: int) -> dict:
+def a18_in_child(job, item: dict, layer: int, ieee: bool, i, rows: str = "deciding") -> dict:
     """`a18_child` on item i with TRITON_F32_DEFAULT=ieee, or with the variable unset (review U2: the mLSTM kernels' `tl.dot` takes TF32
     by default). The per-neuron lists stay whole in rounds/R1/stage_a/attribution/<environment>_<i>.json; the summary is returned."""
     name = "ieee" if ieee else "default"
     spec, out = job.work / f"a18_{name}_{i}.json", job.work / f"a18_{name}_{i}.out.json"
     d, (fe, wrong) = lib._deciding(item), lib._s_wrong(item)
-    spec.write_text(json.dumps({"lib": str(job.work / "lib.json"), "item": item, "layer": layer, "out": str(out), "neurons": A18_NEURONS,
+    spec.write_text(json.dumps({"lib": str(job.work / "lib.json"), "item": item, "layer": layer, "out": str(out), "neurons": A18_NEURONS, "rows": rows,
                                 "deciding": {"offset": d["deciding_offset"], "rule": d["deciding_rule"], "first_error": fe, "wrong_class": wrong}}))
     env = {k: v for k, v in os.environ.items() if k != "TRITON_F32_DEFAULT"}
     if ieee:
@@ -1334,7 +1361,7 @@ def attribution_read(job, items: list) -> dict:
     top = reads[item_at]
     layers = {str(layer): {"spearman": rec["attribution_spearman"], "above_spread": top["above_spread"], "spread": top["spread"],
                            "outcome": outcome["outcome"], "offered_here": outcome["attribution_offered"],
-                           "spearman_margin": top["spearman_margin"], "offered_here_margin": a18_outcome([margin_view(top)])["attribution_offered"]}}
+                           "spearman_margin": outcome_m["attribution_spearman"], "offered_here_margin": outcome_m["attribution_offered"]}}   # N4
     for at in [x for x in A18_LAYERS if x < layer]:
         r = part.step(f"layer_{at}", lambda at=at: a18_in_child(job, items[item_at], at, False, f"layer{at}"))
         verdict_at = a18_outcome([r])
@@ -1356,16 +1383,41 @@ def attribution_read(job, items: list) -> dict:
         "prediction": Y39, "Y39_outcome": y39,
         "spread_note": "with a spread of 0.0 between two identical forwards every neuron whose ablation moves the logit at all is above it, so "
                        f"the {A18_MIN_ABOVE}-neuron condition cannot fail on such an item; it stays, since a nonzero spread would make it bite"})
+    all_layers = {}
+    for at in sorted({*[x for x in A18_LAYERS if x < layer], layer}):        # O16 (SPEC C60, Y41): every body row up to the deciding row
+        r = part.step(f"all_layer_{at}", lambda at=at: a18_in_child(job, items[item_at], at, False, f"all{at}", rows="all"))
+        all_layers[str(at)] = {"spearman": r["spearman"], "spearman_margin": r["spearman_margin"], "above_spread": r["above_spread"],
+                               "above_spread_margin": r["above_spread_margin"], "offered_here": a18_outcome([r])["attribution_offered"],
+                               "offered_here_margin": a18_outcome([margin_view(r)])["attribution_offered"], "seconds": r["seconds"], "lists": r["lists"]}
+    checked_all = sorted(int(x) for x in all_layers)
+
+    def lowest_all(key: str):
+        passing = [x for x in checked_all if all(all_layers[str(y)][key] for y in checked_all if y >= x)]
+        return min(passing) if passing else None
+    predicted = [all_layers[str(x)]["spearman"] for x in checked_all if x > 0]
+    y41 = (None if not predicted else "refuted" if any(v is not None and v < OFFER_AT for v in predicted)
+           else "holds" if all(v is not None for v in predicted) else "not decidable at this size")
+    o16 = part.step("all_rows", lambda: {"layers": all_layers, "item": items[item_at]["id"], "offered_from_layer_all": lowest_all("offered_here"),
+                                         "offered_from_layer_all_margin": lowest_all("offered_here_margin"), "prediction": Y41, "Y41_outcome": y41,
+                                         "note": "layer 0 is recorded without a prediction"})
     (job.root / "attribution.json").write_text(json.dumps({**{k_: rec[k_] for k_ in ("attribution_spearman", "attribution_offered", "outcome", "lesson", "threshold",
                                                                                      "min_above_spread", "decided_by", "layer", "definition", "spearman_ieee",
                                                                                      "attribution_margin_spearman", "attribution_margin_offered", "outcome_margin")},
                                                           "layers": {x: {k_: v[k_] for k_ in ("spearman", "above_spread", "outcome", "spearman_margin")} for x, v in o14["layers"].items()},
                                                           "offered_from_layer": o14["offered_from_layer"], "offered_from_layer_margin": o14["offered_from_layer_margin"],
+                                                          "all_rows": {x: {k_: v[k_] for k_ in ("spearman", "spearman_margin")} for x, v in o16["layers"].items()},
+                                                          "offered_from_layer_all": o16["offered_from_layer_all"],
+                                                          "offered_from_layer_all_margin": o16["offered_from_layer_all_margin"],
                                                           "offered_at": None if o14["offered_from_layer"] is None else
                                                           f"`attribution` is offered at body layers {o14['offered_from_layer']} and above, where every checked layer "
                                                           f"passed (checked: {', '.join(str(x) for x in checked)}); below it use exact ablation (`ablate_effect`)"},
                                                          indent=1))
     return part.rec
+
+
+def margin_ranking(rows: list) -> list:
+    """Copy-map rows by mean margin change at the deciding row, largest first; rows with no margin last (SPEC C61)."""
+    return sorted(rows, key=lambda r: (-(r["margin_change_mean"] if r["margin_change_mean"] is not None else -math.inf), r["layer"], r["neuron"]))
 
 
 def copy_map(job, items: list, offered: bool) -> dict:
@@ -1411,21 +1463,33 @@ def copy_map(job, items: list, offered: bool) -> dict:
         r = lib.copy_effect(c["layer"], [c["neuron"]], items)
         job.count("copy_effect", len(items), t0)
         rec["rows"][key] = {"layer": c["layer"], "neuron": c["neuron"], "source": c["source"], "gained": r["gained"], "lost": r["lost"],
-                            "before": sum(r["before"]), "after": sum(r["after"]), "score": r["gained"] - r["lost"], "delta_norm": norm[(c["layer"], c["neuron"])]}
+                            "before": sum(r["before"]), "after": sum(r["after"]), "score": r["gained"] - r["lost"], "delta_norm": norm[(c["layer"], c["neuron"])],
+                            "margin_change_mean": r["margin_change_mean"], "margin_rose": r["margin_rose"]}
         path.write_text(json.dumps(rec, indent=1))
         if i % 25 == 24:
             job.dump(stage_a=f"copy_effect.{i + 1}")
             job.push()
     ranking = sorted(rec["rows"].values(), key=lambda r: (-r["score"], -r["gained"], r["layer"], r["neuron"]))
     rec["ranking"] = [f"L{r['layer']}N{r['neuron']}" for r in ranking]
-    top_copy = {(r["layer"], r["neuron"]) for r in ranking[:50]}
+    by_margin = margin_ranking(list(rec["rows"].values()))
+    rec["ranking_margin"] = [f"L{r['layer']}N{r['neuron']}" for r in by_margin]          # SPEC C61: the ranking with power on a few dozen items
     top_norm = {(layer, n) for _, layer, n in order[:50]}
-    rec["overlap_top50_with_delta_norm"] = len(top_copy & top_norm)
+    nonzero = sum(r["score"] != 0 for r in ranking)
+    decidable = nonzero >= Y30_NONZERO
+    rec["overlap_top50_with_delta_norm"] = len({(r["layer"], r["neuron"]) for r in ranking[:50]} & top_norm) if decidable else None
+    rec["Y30"] = {"candidates_with_nonzero_score": nonzero, "outcome": None if decidable else "not decidable at this size",
+                  "rule": f"read on the gained − lost ranking only when at least {Y30_NONZERO} candidates have a nonzero score (C61)",
+                  "overlap_top50_by_margin_with_delta_norm": len({(r["layer"], r["neuron"]) for r in by_margin[:50]} & top_norm),
+                  "margin_overlap_note": "exploratory: the margin ranking's top 50 against the top 50 by ||Δ(n)||",
+                  "neuron_map_ranking": "ranking" if decidable else "ranking_margin"}
+    if decidable:
+        overlap = rec["overlap_top50_with_delta_norm"]
+        rec["Y30"]["outcome"] = "holds" if overlap < 20 else "refuted" if overlap >= 35 else "neither: between its lines"
     path.write_text(json.dumps(rec, indent=1))
     job.push()
     return {"path": str(path.relative_to(job.root)), "items": len(items), "candidates": len(rec["candidates"]), "second_source": rec["second_source"],
-            "overlap_top50_with_delta_norm": rec["overlap_top50_with_delta_norm"], "top": ranking[:20],
-            "with_gain": sum(r["gained"] > 0 for r in ranking)}
+            "overlap_top50_with_delta_norm": rec["overlap_top50_with_delta_norm"], "Y30": rec["Y30"], "top": ranking[:20], "top_by_margin": by_margin[:20],
+            "with_gain": sum(r["gained"] > 0 for r in ranking), "with_margin_rise": sum((r["margin_change_mean"] or 0) > 0 for r in ranking)}
 
 
 def answer_span(prompt: list) -> tuple:

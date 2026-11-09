@@ -29,15 +29,22 @@ teacher-forced, on the parse `generate` builds when it writes those bytes (`_dec
 also takes `offset=`, any answer position j in [0, L), to read the row that predicts gold byte j instead. Records carry
 `deciding_offset`, `deciding_gold_byte` and `deciding_rule`. A model argument is "S", "F", "O", or None for the working state.
 
+    Two options on the two read tools (SPEC C59, C60): target="gold" reads the folded gold logit, target="margin" B4's margin (the gold
+    byte against S's wrong byte); rows="deciding" acts on the deciding body row alone, rows="all" on every body row up to it, which is
+    what a weight change does (attribution then also names the rows that carry each neuron, with their bytes).
+
     acts(model, item, layer, offset=None)   down-projection inputs [rows, I], the deciding row, whether rows are patches or bytes
     patch(item, layer, neurons, donor="F", host="S", offset=None)   the host's `decode` with the donor's activations at those neurons,
                                     the donor run under the host's boundary mask
     ablate_effect(item, layer, neurons, model="S", offset=None)   exact change of the deciding gold byte's probability, zeroed at the
                                     deciding row
+      ablate_effect(..., rows="all")  the same, zeroed at every body row up to the deciding row: what zeroing their columns does
     attribution(model, item, layer, offset=None)   attribution patching: activation times gradient of the deciding gold byte's logit,
                                     per neuron, in float32; offered only once its check against exact ablation is recorded (SPEC §3.8)
+      attribution(..., rows="all")  each neuron's sum over those rows, with by_row (top 200 (row, neuron, value)) and row_text; its own check
     step(item, offset=None)         cosine of S's and F's residual streams per layer at the deciding row, F under S's mask; where they part
-    copy_effect(layer, neurons, items)  S with F's gate row, up row and down column of those neurons, scored by `decode`
+    copy_effect(layer, neurons, items)  S with F's gate row, up row and down column of those neurons, scored by `decode`, with each
+                                    item's margin at the deciding row before and after (SPEC C61)
     write_neuron(layer, n, gate_row, up_row, down_col, reason)   writes slices into the working state, with a stated reason
     work_patch()                    the working state as a sparse patch against S, for save_patch, check and commit
     realized_change(theta, items, offset=None)   residual-stream change θ − S and KL(S ‖ θ) at the deciding rows
@@ -1198,9 +1205,23 @@ def patch(item: dict, layer: int, neurons, donor: str = "F", host: str = "S", of
 
 
 TARGETS = ("gold", "margin")      # SPEC C59: what `attribution` and `ablate_effect` read, the folded gold logit or B4's margin
+ROWS = ("deciding", "all")         # SPEC C60: the deciding body row alone, or every body row up to and including it
+BY_ROW_TOP = 200                   # `attribution(rows="all")`: the (row, neuron, value) triples kept, largest by size
 
 
-def ablate_effect(item: dict, layer: int, neurons, model: str = "S", offset: int | None = None, target: str = "gold") -> dict:
+def _row_text(x: torch.Tensor, mask: torch.Tensor, kind: str) -> list:
+    """The bytes each body row covers under the parse (SPEC C60): a patch row pools the encoder state at its boundary byte
+    (`modeling_bolmo.py:680-692`), so its text runs from the byte after the previous boundary through its own; on a fake whose body
+    runs on bytes, row t is byte t. Ids below OFFSET (BOS) show as nothing."""
+    ids = x[0].tolist()
+    text = lambda a, b: bytes(i - core.score.OFFSET for i in ids[a:b] if i >= core.score.OFFSET).decode("utf-8", "replace")   # noqa: E731
+    if kind == "byte":
+        return [text(t, t + 1) for t in range(len(ids))]
+    ends = mask[0, :len(ids)].nonzero().squeeze(1).tolist()
+    return [text(ends[r - 1] + 1 if r else 0, e + 1) for r, e in enumerate(ends)]
+
+
+def ablate_effect(item: dict, layer: int, neurons, model: str = "S", offset: int | None = None, target: str = "gold", rows: str = "deciding") -> dict:
     """The exact change in the deciding gold byte's probability (folded) when the down-projection inputs of `neurons` in body `layer`
     are zeroed at the deciding row only (C51; with `offset`, the row that predicts gold byte `offset`), with the parse held fixed: the
     forward runs on the prompt plus gold[:j] under `_decide`'s mask, and `_row` names the patch the last byte reads. Returns {"change":
@@ -1209,19 +1230,22 @@ def ablate_effect(item: dict, layer: int, neurons, model: str = "S", offset: int
     `deciding_gold_byte` and `deciding_rule`, B4's margins before the zeroing, and "margin_change" (float64, after minus before; None
     with no wrong byte). `attribution` estimates −logit_change (review of 2026-11-08, W1). `target` (SPEC C59) names which change is
     also returned as "target_change": "gold", the folded gold logit's, or "margin", B4's margin's (the gold byte's larger class logit
-    minus the larger class logit of the byte S wrote there), which raises where S wrote no wrong byte at that row."""
-    if target not in TARGETS:
-        raise ValueError(f"target is one of {TARGETS}, not {target!r}")
+    minus the larger class logit of the byte S wrote there), which raises where S wrote no wrong byte at that row. `rows` (SPEC C60):
+    "deciding" zeroes the neurons at the deciding row alone; "all" at every body row up to and including it, which is exactly what
+    zeroing their down-projection columns does to this forward, so it sees a neuron that acts at an earlier row and is read through
+    attention."""
+    if target not in TARGETS or rows not in ROWS:
+        raise ValueError(f"target is one of {TARGETS} and rows one of {ROWS}, not {target!r} and {rows!r}")
     d = _deciding(item, offset)
     if target == "margin" and d["wrong_class"] is None:
         raise ValueError(f"{item['id']}: the margin target needs S's wrong byte at this row: {d['wrong_note']}")
     m = _pick(model)
     x, mask, logits = _decide(m, item, d["deciding_offset"])
-    out = _ablated(m, d, x, mask, logits, layer, _neurons(neurons))
-    return {**out, "target": target, "target_change": out["logit_change"] if target == "gold" else out["margin_change"]}
+    out = _ablated(m, d, x, mask, logits, layer, _neurons(neurons), rows)
+    return {**out, "target": target, "rows": rows, "target_change": out["logit_change"] if target == "gold" else out["margin_change"]}
 
 
-def _ablated(m, d: dict, x: torch.Tensor, mask: torch.Tensor, logits: torch.Tensor, layer: int, cols: torch.Tensor) -> dict:
+def _ablated(m, d: dict, x: torch.Tensor, mask: torch.Tensor, logits: torch.Tensor, layer: int, cols: torch.Tensor, rows: str = "deciding") -> dict:
     """`ablate_effect` on a parse `_decide` already gave for the deciding position `d` (`_deciding`): one forward with `cols` zeroed at
     the deciding row. Stage A's check on `attribution` (A18) calls it once per neuron of a layer on one `_decide`."""
     gold, C = d["class"], x.shape[1]
@@ -1229,7 +1253,10 @@ def _ablated(m, d: dict, x: torch.Tensor, mask: torch.Tensor, logits: torch.Tens
     def zero(_, args):
         a = args[0].clone()
         row, _ = _row(mask, C, a.shape[1])
-        a[0, row, cols.to(a.device)] = 0
+        if rows == "all":
+            a[0, :row + 1, cols.to(a.device)] = 0      # every body row up to and including the deciding row (C60)
+        else:
+            a[0, row, cols.to(a.device)] = 0
         return (a,) + tuple(args[1:])
 
     handle = m.get_submodule(DOWN.format(layer)).register_forward_pre_hook(zero)
@@ -1255,7 +1282,7 @@ def _gold_logprob(row: torch.Tensor, gold: int) -> float:
     return float(torch.logsumexp(logp[[gold, gold + core.score.BOUNDARY]], dim=0))
 
 
-def attribution(model, item: dict, layer: int, offset: int | None = None, target: str = "gold") -> dict:
+def attribution(model, item: dict, layer: int, offset: int | None = None, target: str = "gold", rows: str = "deciding") -> dict:
     """Attribution patching (Syed et al. 2023) per neuron of body `layer`: its activation at the deciding row (C51; with `offset`, the
     row that predicts gold byte `offset`; the input is the prompt plus gold[:j] under `_decide`'s mask) times the gradient
     of the deciding gold byte's logit (folded: the log-sum-exp of the byte's two classes) with respect to its down-projection input. It is
@@ -1274,13 +1301,22 @@ def attribution(model, item: dict, layer: int, offset: int | None = None, target
     `target="margin"` (SPEC C59) takes the gradient of B4's margin in place of the gold logit: the gold byte's larger class logit minus the
     larger class logit of the byte S wrote at that row, the quantity a patch has to turn at the edit row; it estimates −margin_change of
     `ablate_effect`, raises where S wrote no wrong byte there, and is offered under the same rule on its own recorded Spearman
-    (`attribution_margin_offered`, `attribution_margin_spearman`, `offered_from_layer_margin`)."""
-    if target not in TARGETS:
-        raise ValueError(f"target is one of {TARGETS}, not {target!r}")
+    (`attribution_margin_offered`, `attribution_margin_spearman`, `offered_from_layer_margin`).
+
+    `rows="all"` (SPEC C60) returns, from the same one backward pass, each neuron's sum over the body rows up to and including the deciding
+    row of activation × gradient (the first-order estimate of `ablate_effect(..., rows="all")`), "by_row": the BY_ROW_TOP (row, neuron,
+    value) triples largest by size, and "row_text": the bytes each body row covers under the item's parse. It is offered per layer and
+    target on its own check (`offered_from_layer_all`, `offered_from_layer_all_margin`)."""
+    if target not in TARGETS or rows not in ROWS:
+        raise ValueError(f"target is one of {TARGETS} and rows one of {ROWS}, not {target!r} and {rows!r}")
     rec = cfg.get("attribution_check")
     tail = "" if target == "gold" else "_margin"
-    offered = bool(rec) and rec.get(f"attribution{tail}_offered") is True and (rec.get(f"attribution{tail}_spearman") or 0) >= ATTRIBUTION_AT
-    lowest = (rec.get("offered_from_layer", rec.get("layer")) if target == "gold" else rec.get("offered_from_layer_margin")) if rec else None   # O14, C57
+    if rows == "all":
+        lowest = rec.get(f"offered_from_layer_all{tail}") if rec else None
+        offered = lowest is not None
+    else:
+        offered = bool(rec) and rec.get(f"attribution{tail}_offered") is True and (rec.get(f"attribution{tail}_spearman") or 0) >= ATTRIBUTION_AT
+        lowest = (rec.get("offered_from_layer", rec.get("layer")) if target == "gold" else rec.get("offered_from_layer_margin")) if rec else None   # O14, C57
     if offered and (lowest is None or int(layer) < lowest):
         offered = False
     if not (offered or cfg.get("attribution_check_read")):
@@ -1325,10 +1361,19 @@ def attribution(model, item: dict, layer: int, offset: int | None = None, target
         for n, p in m.named_parameters():
             p.requires_grad_(flags[n])
     a = held["a"]
-    row, _ = _row(full, C, a.shape[1])
-    effect = (a[0, row] * a.grad[0, row]).detach().float().cpu()
+    row, kind = _row(full, C, a.shape[1])
+    extra = {}
+    if rows == "all":
+        each = (a[0, :row + 1] * a.grad[0, :row + 1]).detach().float().cpu()       # [rows, I]
+        effect = each.sum(0)
+        flat = torch.topk(each.abs().reshape(-1), min(BY_ROW_TOP, each.numel())).indices.tolist()
+        extra = {"by_row": [(i // each.shape[1], i % each.shape[1], float(each.reshape(-1)[i])) for i in flat],
+                 "row_text": _row_text(x, mask, kind), "deciding_body_row": row}
+    else:
+        effect = (a[0, row] * a.grad[0, row]).detach().float().cpu()
     top = torch.topk(effect.abs(), min(20, effect.numel())).indices.tolist()
-    return {"effect": effect, "top": [(int(n), float(effect[n])) for n in top], "dtype": str(a.dtype), "target": target, **_deciding_fields(d)}
+    return {"effect": effect, "top": [(int(n), float(effect[n])) for n in top], "dtype": str(a.dtype), "target": target, "rows": rows,
+            **extra, **_deciding_fields(d)}
 
 
 def _residuals(m, item: dict, names: list, parse=None, j: int | None = None) -> tuple:
@@ -1385,6 +1430,7 @@ def _with_neurons(base: dict, donor: dict, layer: int, cols: torch.Tensor) -> di
 
 
 _S_CORRECT: dict = {}      # (item id, context, gold) to S's `decode` correct, read once per process (`copy_effect`)
+_S_PARSE: dict = {}        # (item id, context, gold) to S's deciding-row parse (ids, mask, deciding fields, margin), read once (`copy_effect`, C61)
 
 
 def copy_effect(layer: int, neurons, items) -> dict:
@@ -1393,7 +1439,10 @@ def copy_effect(layer: int, neurons, items) -> dict:
     process and kept by item id and text. The copy is written into the three tensors of S's own model in place and undone after, so a call
     uploads three tensors and no whole state; S's state and the working model are not touched. S's cached state must still hash to the
     root taken when it loaded (hashed again only after an in-place write, `_check_s`). Returns {"before", "after": correct per item,
-    "gained", "lost"}."""
+    "gained", "lost"}, and (SPEC C61) per item the margin of C52 at the deciding row before and after the copy, read on S's own parse held
+    fixed (`_decide` once per item, then one teacher-forced forward per item under the copy), None where S wrote no wrong byte there;
+    "margin_change_mean" over the items that have one and "margin_rose", the count whose margin rose. A correct-or-not count on a few
+    dozen items cannot rank single neurons; the margin can."""
     _check_s(full=False)
     if isinstance(items, str):
         items = [x for x in _set(items) if x["gold"] is not None]
@@ -1404,6 +1453,10 @@ def copy_effect(layer: int, neurons, items) -> dict:
     for key, x in zip(keys, items):
         if key not in _S_CORRECT:
             _S_CORRECT[key] = bool(core.score.decode(m, tok, x)["correct"])
+        if key not in _S_PARSE:
+            d = _deciding(x)
+            ids, mask, logits = _decide(m, x, d["deciding_offset"])
+            _S_PARSE[key] = (ids, mask, d, _margins(logits[ids.shape[1] - 1], d)["margin"])
     before = [_S_CORRECT[k] for k in keys]
     mlp = m.get_submodule(f"model.layers.{int(layer)}.mlp")
     f = state("F")
@@ -1417,13 +1470,21 @@ def copy_effect(layer: int, neurons, items) -> dict:
                 else:
                     getattr(mlp, part).weight[cols.to(w.device)] = donor[cols].to(device=w.device, dtype=w.dtype)
         after = [bool(core.score.decode(m, tok, x)["correct"]) for x in items]
+        margin_after = []
+        for k in keys:
+            ids, mask, d, held_margin = _S_PARSE[k]
+            row = _forward(m, ids, mask, ids.shape[1] - d["deciding_offset"])[ids.shape[1] - 1]
+            margin_after.append(None if held_margin is None else _margins(row, d)["margin"])
     finally:
         with torch.no_grad():
             for part, w in held.items():
                 getattr(mlp, part).weight.copy_(w)
         _S_CHECK["gpu"] = _param_fp(m)       # the values are S's again; the write moved the version counters
+    margin_before = [_S_PARSE[k][3] for k in keys]
+    change = [a - b for a, b in zip(margin_after, margin_before) if b is not None]
     return {"before": before, "after": after, "gained": sum(a and not b for a, b in zip(after, before)),
-            "lost": sum(b and not a for a, b in zip(after, before))}
+            "lost": sum(b and not a for a, b in zip(after, before)), "margin_before": margin_before, "margin_after": margin_after,
+            "margin_change_mean": sum(change) / len(change) if change else None, "margin_rose": sum(c > 0 for c in change)}
 
 
 def write_neuron(layer: int, n: int, gate_row=None, up_row=None, down_col=None, reason: str = "") -> dict:
@@ -1578,7 +1639,9 @@ def _parse_swap(item: dict) -> dict:
     whether it is the gold byte, the gold byte's folded probability and B4's three margins (`margin` against S's wrong byte). Beside
     them each model's own values. `differ_at` names the mask positions where the two parses differ: the prompt's predictor bits (before
     C-1), C-1, and answer offsets inside gold[:j*]. With equal masks the swapped reads are the same forward as the model's own, so
-    `identity_max_abs`, the largest difference of the two logit rows, must be 0."""
+    `identity_max_abs`, the largest difference of the two logit rows, must be 0. Third forward per model (review of 2026-11-09 on O13,
+    U1): its own prompt bits 0..C-2 with the other model's bits from C-1 on (`S_under_F_answer`, `F_under_S_answer`), which isolates
+    the head's answer boundaries from the two predictors' segmentation of the prompt."""
     d = _deciding(item)
     j = d["deciding_offset"]
     s, f = model("S"), model("F")
@@ -1588,6 +1651,9 @@ def _parse_swap(item: dict) -> dict:
         raise ValueError(f"{item['id']}: S's and F's inputs differ, so their parses cannot be swapped")
     C, P = x.shape[1], x.shape[1] - j
     s_under_f, f_under_s = _forward(s, x, mask_f, P)[C - 1], _forward(f, x, mask_s, P)[C - 1]
+    answer_f, answer_s = mask_s.clone(), mask_f.clone()      # own prompt bits, the other model's bits from C-1 on
+    answer_f[0, P - 1:], answer_s[0, P - 1:] = mask_f[0, P - 1:], mask_s[0, P - 1:]
+    s_under_f_answer, f_under_s_answer = _forward(s, x, answer_f, P)[C - 1], _forward(f, x, answer_s, P)[C - 1]
     differ = (mask_s[0] != mask_f[0]).nonzero().squeeze(1).tolist()
 
     def read(row: torch.Tensor) -> dict:
@@ -1597,7 +1663,7 @@ def _parse_swap(item: dict) -> dict:
     out = {"id": item["id"], "task": item["task"], **_deciding_fields(d), "masks_differ": bool(differ),
            "differ_at": {"prompt": [t for t in differ if t < P - 1], "C-1": P - 1 in differ, "answer": [t - P for t in differ if t >= P]},
            "S_own": read(logits_s[C - 1]), "S_under_F": read(s_under_f), "F_own": read(logits_f[C - 1]), "F_under_S": read(f_under_s),
-           "identity_max_abs": None}
+           "S_under_F_answer": read(s_under_f_answer), "F_under_S_answer": read(f_under_s_answer), "identity_max_abs": None}
     if not differ:
         out["identity_max_abs"] = max(float((s_under_f - logits_s[C - 1]).abs().max()), float((f_under_s - logits_f[C - 1]).abs().max()))
     return out

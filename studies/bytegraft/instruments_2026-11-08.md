@@ -401,3 +401,21 @@ of a run that chose those bytes. The coordinator's decisions came the same day; 
 - `leak_pattern`'s spelled form also matches inside a longer spelled word ("a i n s" inside "a g a i n s t"). It stays as it is for now,
   since it can only drop or refuse too much. **Open item:** tighten the spelled form so a hit has no letter-and-space before it and no
   space-and-letter after it.
+
+## 14. Addendum, 2026-11-09: the third review, of O13 to C59 (`review_2026-11-09_o13_to_c59.md`), with the status of each finding
+
+The review read dd22e5473..b4db1863c against `modeling_bolmo.py` (md5 d09585a7): no finding is wrong on the real model; 3 rest on
+assumptions nobody verified, 7 are small. The coordinator's decisions came the same day; the code is in the commit after `b4db1863c`.
+
+| finding | status | what changed, and its check |
+|---|---|---|
+| U1, the parse swap pools prompt bits and answer bits | fixed; Y38 amended before any O13 data on the real model | `lib._parse_swap` adds a third forward per model: its own prompt bits 0..C-2 with the other model's bits from C-1 on (`S_under_F_answer`, `F_under_S_answer`); Y38's shares are read on that swap over the items whose masks differ from C-1 on; the whole swap's shares stay beside it, split by "differ only from C-1 on" and "differ in the prompt too". Check: core `PromptSwapBolmo`, whose predictors also differ at a prompt byte: the whole swap and the answer-only swap give different picks; on `SwapBolmo` the two agree |
+| U2, C56 has no count | fixed, smallest form | tied reads count as rounding only up to max(3, 0.25% of the reads compared); with no clean read left the outcome is "differs"; the 0.1 line stays. Check: arms, 4 tied of 50 differ and 3 do not; tied reads alone differ |
+| U3, a worker's peak GPU memory assumed 6.5 GB | fixed | each worker resets its peak counter after moving its model to the GPU and reports `peak_gpu_gb` in its reply; the memory record keeps the largest per read (`worker_peak_gpu_gb_max`) |
+| N1, no edit row inside the answer | fixed | a sixth kind, "no edit row inside the answer", when edit_row ≥ len(gold); `failure_kinds.json` and the stored table regenerated: published:del_char:008901, del_char:008472 and sub_char:010438 move from "before the edit row, other" (84 → 81) to the new kind (3) |
+| N2, `kind` decodes S's output and encodes it again | fixed | `kind` takes S's bytes; `failure_kinds.py` reads the stored text and encodes it, as it can only |
+| N3, the invariant on reads C56 sets aside | fixed | the deciding-row check's invariant reads clean reads only (`bits_equal`) |
+| N4, the last layer's margin flag from the gold target's item | fixed | taken from the margin target's own outcome |
+| N5, stderr files never closed | fixed | closed in `Readers.close` and `kill` |
+| N6, near-tied class pairs under `max` | recorded | `gold_pair_gap` and `wrong_pair_gap` per A18 read, beside the margin Spearman |
+| N7, the transformers source behind `_get_logits_processor` | noted | nothing to do; the forced read checks the processor list on the instance |

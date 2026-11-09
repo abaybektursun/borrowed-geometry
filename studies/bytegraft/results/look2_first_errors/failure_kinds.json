@@ -7,14 +7,16 @@
     "starts with an operand": 7,
     "case of the first letter": 1,
     "before the edit row, other": 9,
-    "inside or after the edit": 0
+    "inside or after the edit": 0,
+    "no edit row inside the answer": 0
    },
    "completed_with_one_forced_byte": {
     "at the first edit row": 57,
     "starts with an operand": 0,
     "case of the first letter": 0,
     "before the edit row, other": 0,
-    "inside or after the edit": 0
+    "inside or after the edit": 0,
+    "no edit row inside the answer": 0
    },
    "teacher_forced_wrong_rows_per_item": 1.4831460674157304,
    "teacher_forced_wrong_picks_per_item_sdt": 1.5168539325842696,
@@ -38,14 +40,16 @@
     "starts with an operand": 12,
     "case of the first letter": 0,
     "before the edit row, other": 27,
-    "inside or after the edit": 10
+    "inside or after the edit": 10,
+    "no edit row inside the answer": 0
    },
    "completed_with_one_forced_byte": {
     "at the first edit row": 31,
     "starts with an operand": 2,
     "case of the first letter": 0,
     "before the edit row, other": 4,
-    "inside or after the edit": 9
+    "inside or after the edit": 9,
+    "no edit row inside the answer": 0
    },
    "teacher_forced_wrong_rows_per_item": 2.10752688172043,
    "teacher_forced_wrong_picks_per_item_sdt": 2.118279569892473,
@@ -69,14 +73,16 @@
     "starts with an operand": 31,
     "case of the first letter": 12,
     "before the edit row, other": 6,
-    "inside or after the edit": 12
+    "inside or after the edit": 12,
+    "no edit row inside the answer": 0
    },
    "completed_with_one_forced_byte": {
     "at the first edit row": 13,
     "starts with an operand": 0,
     "case of the first letter": 5,
     "before the edit row, other": 2,
-    "inside or after the edit": 9
+    "inside or after the edit": 9,
+    "no edit row inside the answer": 0
    },
    "teacher_forced_wrong_rows_per_item": 2.4545454545454546,
    "teacher_forced_wrong_picks_per_item_sdt": 2.4545454545454546,
@@ -100,14 +106,16 @@
     "starts with an operand": 24,
     "case of the first letter": 5,
     "before the edit row, other": 7,
-    "inside or after the edit": 7
+    "inside or after the edit": 7,
+    "no edit row inside the answer": 0
    },
    "completed_with_one_forced_byte": {
     "at the first edit row": 3,
     "starts with an operand": 0,
     "case of the first letter": 1,
     "before the edit row, other": 1,
-    "inside or after the edit": 0
+    "inside or after the edit": 0,
+    "no edit row inside the answer": 0
    },
    "teacher_forced_wrong_rows_per_item": 3.595959595959596,
    "teacher_forced_wrong_picks_per_item_sdt": 3.595959595959596,
@@ -130,15 +138,17 @@
     "at the first edit row": 81,
     "starts with an operand": 0,
     "case of the first letter": 0,
-    "before the edit row, other": 6,
-    "inside or after the edit": 0
+    "before the edit row, other": 4,
+    "inside or after the edit": 0,
+    "no edit row inside the answer": 2
    },
    "completed_with_one_forced_byte": {
     "at the first edit row": 26,
     "starts with an operand": 0,
     "case of the first letter": 0,
-    "before the edit row, other": 1,
-    "inside or after the edit": 0
+    "before the edit row, other": 0,
+    "inside or after the edit": 0,
+    "no edit row inside the answer": 1
    },
    "teacher_forced_wrong_rows_per_item": 2.103448275862069,
    "teacher_forced_wrong_picks_per_item_sdt": 2.0919540229885056,
@@ -162,14 +172,16 @@
     "starts with an operand": 13,
     "case of the first letter": 0,
     "before the edit row, other": 15,
-    "inside or after the edit": 7
+    "inside or after the edit": 7,
+    "no edit row inside the answer": 0
    },
    "completed_with_one_forced_byte": {
     "at the first edit row": 6,
     "starts with an operand": 1,
     "case of the first letter": 0,
     "before the edit row, other": 1,
-    "inside or after the edit": 2
+    "inside or after the edit": 2,
+    "no edit row inside the answer": 0
    },
    "teacher_forced_wrong_rows_per_item": 3.0105263157894737,
    "teacher_forced_wrong_picks_per_item_sdt": 3.0105263157894737,
@@ -192,15 +204,17 @@
     "at the first edit row": 86,
     "starts with an operand": 4,
     "case of the first letter": 0,
-    "before the edit row, other": 8,
-    "inside or after the edit": 1
+    "before the edit row, other": 7,
+    "inside or after the edit": 1,
+    "no edit row inside the answer": 1
    },
    "completed_with_one_forced_byte": {
     "at the first edit row": 26,
     "starts with an operand": 0,
     "case of the first letter": 0,
     "before the edit row, other": 0,
-    "inside or after the edit": 0
+    "inside or after the edit": 0,
+    "no edit row inside the answer": 0
    },
    "teacher_forced_wrong_rows_per_item": 2.707070707070707,
    "teacher_forced_wrong_picks_per_item_sdt": 2.6565656565656566,
@@ -224,14 +238,16 @@
     "starts with an operand": 0,
     "case of the first letter": 0,
     "before the edit row, other": 6,
-    "inside or after the edit": 2
+    "inside or after the edit": 2,
+    "no edit row inside the answer": 0
    },
    "completed_with_one_forced_byte": {
     "at the first edit row": 6,
     "starts with an operand": 0,
     "case of the first letter": 0,
     "before the edit row, other": 0,
-    "inside or after the edit": 1
+    "inside or after the edit": 1,
+    "no edit row inside the answer": 0
    },
    "teacher_forced_wrong_rows_per_item": 3.35,
    "teacher_forced_wrong_picks_per_item_sdt": 3.34,
@@ -255,15 +271,17 @@
    "at the first edit row": 518,
    "starts with an operand": 91,
    "case of the first letter": 18,
-   "before the edit row, other": 84,
-   "inside or after the edit": 39
+   "before the edit row, other": 81,
+   "inside or after the edit": 39,
+   "no edit row inside the answer": 3
   },
   "completed_with_one_forced_byte": {
    "at the first edit row": 168,
    "starts with an operand": 3,
    "case of the first letter": 6,
-   "before the edit row, other": 9,
-   "inside or after the edit": 21
+   "before the edit row, other": 8,
+   "inside or after the edit": 21,
+   "no edit row inside the answer": 1
   }
  }
 }

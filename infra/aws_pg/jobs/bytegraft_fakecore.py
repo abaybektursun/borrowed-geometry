@@ -28,6 +28,7 @@ TASKS_CHAR = tuple(f"char{i}" for i in range(7))
 TASKS_WORD = tuple(f"word{i}" for i in range(5))
 TASKS = TASKS_CHAR + TASKS_WORD
 OFFSET = 4
+BOUNDARY = CLASSES // 2      # a class and its boundary form, as on Bolmo, so the library's deciding-row parse runs here (`copy_effect`, C61)
 
 
 class PatchError(Exception):
@@ -249,6 +250,13 @@ def decode(model, tok, item) -> dict:
             "stratum": item["stratum"], "in_fit": None, "prompt": item["context"].encode(), "boundaries": [],
             "generated": gold if correct else gold[::-1] + b"x", "gold": gold, "stop": "L", "gold_prob": [0.5] * len(gold),
             "gold_rank": [1] * len(gold), "gen_prob": [0.5] * len(gold), "first_error": None if correct else 0, "correct": correct}
+
+
+def predictor_mask(model, x: torch.Tensor) -> torch.Tensor:
+    """No boundary but BOS: this fake reads no mask, so the library's parse settles at once."""
+    mask = torch.zeros(x.shape, dtype=torch.bool, device=x.device)
+    mask[:, 0] = True
+    return mask
 
 
 def ffold(model, tok, item, mask=None) -> dict:

@@ -461,6 +461,76 @@ def make_skill_core(cls):
     return SimpleNamespace(models=models, items=I, score=Z, fit=B, free_gpu_gb=lambda: 40.0, free_gpu=lambda: None)
 
 
+class CrossBody(SkillBody):
+    """A body layer with a path between rows: besides its own output, each row's coordinate 7 gains 0.5 times the sum of coordinate 6
+    over the earlier rows, the smallest stand-in for attention reading what an earlier row wrote."""
+
+    def forward(self, h):
+        out = super().forward(h)
+        earlier = torch.cumsum(h[..., 6], dim=1) - h[..., 6]
+        return out + 0.5 * torch.nn.functional.one_hot(torch.tensor(7), H_SIZE).to(h.dtype) * earlier.unsqueeze(-1)
+
+
+class CrossRowBolmo(SkillBolmo):
+    """O16's known answer (SPEC C60): neuron EARLY of body layer SKILL_LAYER fires only at the row of byte 'S' (coordinate 2, which only
+    'S' carries and no layer writes) and writes coordinate 6 there; the next layer (`CrossBody`) carries coordinate 6 of earlier rows into
+    coordinate 7 of later rows, which the head reads into SKILL_BYTE. So the neuron acts at an early row and is read at the deciding row
+    only through the path between rows. Its body runs on bytes with no pooling, so rows are bytes."""
+    EARLY = 20
+
+    def __init__(self, skill: bool):
+        super().__init__(skill)
+        with torch.no_grad():
+            emb = self.model.local_encoder.byte_embedding.weight
+            emb[:, 2] = 0.0
+            emb[ord("S") + Z.OFFSET, 2] = 1.0
+            for layer in self.model.layers:
+                layer.mlp.down_proj.weight[2, :] = 0.0
+            mlp = self.model.layers[SKILL_LAYER].mlp
+            row = torch.zeros(H_SIZE)
+            row[2] = 3.0
+            mlp.gate_proj.weight[self.EARLY], mlp.up_proj.weight[self.EARLY] = row, row
+            mlp.down_proj.weight[:, self.EARLY] = 0.0
+            mlp.down_proj.weight[6, self.EARLY] = 1.0
+            cross = CrossBody()
+            cross.load_state_dict(self.model.layers[SKILL_LAYER + 1].state_dict())
+            self.model.layers[SKILL_LAYER + 1] = cross
+        self.eval()
+
+    def hidden(self, ids, mask):
+        inner = self.model
+        h, _ = inner.running(ids)
+        for layer in inner.layers:
+            h = layer(h)
+        return inner.norm(F.softplus(inner.local_decoder.in_projection(h)))
+
+
+def cross_row_core():
+    return make_skill_core(CrossRowBolmo)
+
+
+class WeakSkillBolmo(SkillBolmo):
+    """C61's known answer: beside the skill pair, neuron WEAK of body layer SKILL_LAYER differs between S and F: in F it reads coordinate 0
+    and writes +0.05 to coordinate 7 (the head's SKILL_BYTE coordinate), in S its gate and up rows are zero. Copying it from F into S
+    raises the gold byte's margin a little and flips no item; every other neuron outside the skill pair is equal in S and F."""
+    WEAK = 30
+
+    def __init__(self, skill: bool):
+        super().__init__(skill)
+        with torch.no_grad():
+            mlp = self.model.layers[SKILL_LAYER].mlp
+            row = torch.zeros(H_SIZE)
+            row[0] = 1.0 if skill else 0.0
+            mlp.gate_proj.weight[self.WEAK], mlp.up_proj.weight[self.WEAK] = row, row
+            mlp.down_proj.weight[:, self.WEAK] = 0.0
+            mlp.down_proj.weight[7, self.WEAK] = 0.05
+        self.eval()
+
+
+def weak_skill_core():
+    return make_skill_core(WeakSkillBolmo)
+
+
 def skill_core():
     return make_skill_core(SkillBolmo)
 
@@ -511,6 +581,37 @@ class SwapBolmo(TableBolmo):
 
 def swap_core():
     return make_skill_core(SwapBolmo)
+
+
+class PromptSwapBolmo(SwapBolmo):
+    """O13's answer-bits-only known answer (review of 2026-11-09 on O13, U1): as `SwapBolmo`, and the two predictors also differ at the
+    prompt byte 't' (S's marks a boundary there, F's does not); the row reading 'b' writes 'c' only when its own bit is set and the bit at
+    't' is F's (unset)."""
+
+    def __init__(self, skill: bool):
+        super().__init__(skill)
+        base = self.model.prefill_boundary_prediction_forward
+
+        def predictor(ids, expanded_input_ids=None):
+            z = base(ids, expanded_input_ids=expanded_input_ids).clone()
+            for t, b in enumerate(ids[0].tolist()):
+                if b == ord("t") + Z.OFFSET:
+                    z[:, t] = not skill
+            return z
+        self.model.prefill_boundary_prediction_forward = predictor
+
+    def rows(self, ids: torch.Tensor, bits: list) -> torch.Tensor:
+        out = super().rows(ids, bits)
+        marks = [t for t, b in enumerate(ids[0].tolist()) if b == ord("t") + Z.OFFSET]
+        for t, b in enumerate(ids[0].tolist()):
+            if b == ord("b") + Z.OFFSET and bits[t] and marks and bits[marks[0]]:
+                out[0, t] = -20.0
+                out[0, t, ord("x") + Z.OFFSET], out[0, t, ord("x") + Z.OFFSET + Z.BOUNDARY] = 20.0, 19.0
+        return out
+
+
+def prompt_swap_core():
+    return make_skill_core(PromptSwapBolmo)
 
 
 class FakeTokenTok:
@@ -2555,6 +2656,52 @@ def stand_in_job(root: pathlib.Path, rows: dict, twin: pathlib.Path) -> SimpleNa
     return job
 
 
+def test_copy_margin(tmp: pathlib.Path):
+    """C61's known answers: copying a neuron that raises the gold byte's margin without flipping an item gives gained − lost 0 and a positive
+    mean margin change, and ranks first by margin; a copy of a neuron equal in S and F gives a margin change of exactly 0."""
+    round1 = importlib.import_module("infra.aws_pg.jobs.bytegraft_round1")
+    its = [item(f"Sayitforcase{c}:", SKILL_BYTE, "spell", c, i) for i, c in enumerate("bcd")]
+    lib = boot_lib(tmp / "weak", "weak_skill_core", its)
+    weak, equal = lib.copy_effect(SKILL_LAYER, [WeakSkillBolmo.WEAK], its), lib.copy_effect(SKILL_LAYER, [11], its)
+    rows = [{"layer": SKILL_LAYER, "neuron": n, "score": r["gained"] - r["lost"], "margin_change_mean": r["margin_change_mean"]}
+            for n, r in ((11, equal), (WeakSkillBolmo.WEAK, weak))]
+    check("[copy] C61: the weak neuron flips no item (score 0) and raises the margin on every item; it ranks first by margin", weak["gained"] == weak["lost"] == 0
+          and weak["margin_change_mean"] > 0 and weak["margin_rose"] == len(its) and round1.margin_ranking(rows)[0]["neuron"] == WeakSkillBolmo.WEAK,
+          (weak["margin_change_mean"], weak["margin_rose"]))
+    check("[copy] C61: a neuron equal in S and F changes the margin by exactly 0", equal["margin_change_mean"] == 0.0 and equal["margin_rose"] == 0, equal["margin_change_mean"])
+
+
+def test_all_rows(tmp: pathlib.Path):
+    """O16's known answers (SPEC C60): on `CrossRowBolmo` a neuron that acts only at the early row of 'S' has zero deciding-row
+    attribution and nonzero all-row attribution, its exact all-row ablation moves the gold logit and its deciding-row ablation does not,
+    and `by_row` names that row, whose text is 'S'; on the skill fake, with no path between rows after the MLP, rows="all" equals
+    rows="deciding" for both tools."""
+    it = item("Sayitforcase:", SKILL_BYTE, "spell", "z", 0)
+    lib = boot_lib(tmp / "cross", "cross_row_core", [it])
+    early = CrossRowBolmo.EARLY
+    one = lib.ablate_effect(it, SKILL_LAYER, [early], offset=0)
+    every = lib.ablate_effect(it, SKILL_LAYER, [early], offset=0, rows="all")
+    check("[rows] O16: the early neuron's deciding-row ablation leaves the gold logit as it was; its all-row ablation moves it",
+          one["logit_change"] == 0.0 and abs(every["logit_change"]) > 1e-3 and every["rows"] == "all", (one["logit_change"], every["logit_change"]))
+    lib.cfg["attribution_check_read"] = True
+    a_one, a_all = lib.attribution("S", it, SKILL_LAYER, offset=0), lib.attribution("S", it, SKILL_LAYER, offset=0, rows="all")
+    del lib.cfg["attribution_check_read"]
+    s_row = a_all["row_text"].index("S")
+    check("[rows] O16: its deciding-row attribution is 0 and its all-row attribution is not, with the sign of exact all-row ablation; by_row names the row of "
+          "'S', and each row's text is its byte", float(a_one["effect"][early]) == 0.0 and float(a_all["effect"][early]) * every["logit_change"] < 0
+          and any(r == s_row and n == early for r, n, _ in a_all["by_row"][:5]) and a_all["deciding_body_row"] == len(a_all["row_text"]) - 1,
+          (float(a_one["effect"][early]), float(a_all["effect"][early]), a_all["by_row"][:5]))
+    plain = boot_lib(tmp / "no_cross", "skill_core", [it])
+    plain.cfg["attribution_check_read"] = True
+    e_one, e_all = plain.attribution("F", it, SKILL_LAYER, offset=0)["effect"], plain.attribution("F", it, SKILL_LAYER, offset=0, rows="all")["effect"]
+    del plain.cfg["attribution_check_read"]
+    check("[rows] O16: with no path between rows after the MLP, rows='all' equals rows='deciding' for attribution and for ablation",
+          torch.allclose(e_one, e_all, atol=1e-6) and abs(plain.ablate_effect(it, SKILL_LAYER, list(SKILL_NEURONS), model="F", offset=0)["logit_change"]
+                                                          - plain.ablate_effect(it, SKILL_LAYER, list(SKILL_NEURONS), model="F", offset=0, rows="all")["logit_change"]) < 1e-9,
+          float((e_one - e_all).abs().max()))
+    raises("[rows] registered failing input: rows other than deciding or all", ValueError, lambda: lib.ablate_effect(it, SKILL_LAYER, [early], offset=0, rows="some"))
+
+
 def test_first_error_kinds(tmp: pathlib.Path):
     """Opening O15 (SPEC C58): the first edit row and the kind of S's first error on rows built by hand, one of each kind, a deletion
     whose edit row is the gold's last byte, a spelling row (no edit row) and an editing row S gets right (no kind). Registered failing
@@ -2573,9 +2720,11 @@ def test_first_error_kinds(tmp: pathlib.Path):
             "case": made("sub_word", sub, " the dog sat", " The dog sat"),
             "last": made("del_char", 'Delete every instance of " s " in " cats. ". Answer: "', " cat.", " cats"),
             "spell": made("spell", 'Spell out the word " cat ". Answer: "', " c a t", " c a x"), "right": made("del_char", dele, " ameica", " ameica"),
-            "empty": made("sub_word", sub, " the dog sat", " ")}
-    check("[kinds] O15: one row of each kind, the edit row of each", [rows[k]["kind"] for k in ("at", "operand", "case", "before", "after")] == list(FE.KINDS)
-          and rows["at"]["edit_row"] == 4 and rows["operand"]["edit_row"] == 5, {k: (r["edit_row"], r["kind"]) for k, r in rows.items()})
+            "empty": made("sub_word", sub, " the dog sat", " "),
+            "none": made("sub_char", 'Substitute " a " with " a " in " cat ". Answer: "', " cat", " cax")}
+    check("[kinds] O15: one row of each kind, the edit row of each; a substitution of a letter with itself has no edit row inside the answer (review N1)",
+          [rows[k]["kind"] for k in ("at", "operand", "case", "before", "after", "none")] == list(FE.KINDS)
+          and rows["at"]["edit_row"] == 4 and rows["operand"]["edit_row"] == 5 and rows["none"]["edit_row"] == len(" cat"), {k: (r["edit_row"], r["kind"]) for k, r in rows.items()})
     check("[kinds] a deletion whose edit row is the gold's last byte: S copies the deleted byte there, at the first edit row",
           rows["last"]["edit_row"] == 4 == len(" cat.") - 1 and rows["last"]["kind"] == FE.KINDS[0], rows["last"])
     check("[kinds] no edit row on a spelling task, no kind where S is right", rows["spell"]["edit_row"] is None and rows["spell"]["kind"] is None
@@ -2607,6 +2756,12 @@ def test_parse_swap(tmp: pathlib.Path):
         lib._decide = real
     check("[swap] registered failing input: S's own mask handed over as F's reports no change, S's pick stays wrong", not own["masks_differ"]
           and not own["S_under_F"]["pick_is_gold"], own)
+    check("[swap] review U1: where the masks differ only inside the answer, the answer-bits-only swap reads as the whole swap",
+          rec["S_under_F_answer"] == rec["S_under_F"] and rec["F_under_S_answer"] == rec["F_under_S"])
+    both = boot_lib(tmp / "swap_prompt", "prompt_swap_core", [it])._parse_swap(it)
+    check("[swap] review U1: two predictors that also differ at a prompt byte: the whole swap hands S F's prompt bit and S writes gold; the answer-bits-only "
+          "swap keeps S's own prompt bit and S does not, so the two swaps give different picks", both["differ_at"]["prompt"] and both["differ_at"]["answer"] == [1]
+          and both["S_under_F"]["pick_is_gold"] and not both["S_under_F_answer"]["pick_is_gold"], both)
 
 
 def test_deciding_row_late(tmp: pathlib.Path):
@@ -2718,7 +2873,7 @@ def main():
              test_decode_stops, test_stop_controls, test_utf8, test_strict, test_cache, test_token_decode, test_decode_tf, test_decode_tf_known, test_forward_reads, test_totals, test_bootstrap, test_padding,
              test_grad_pass, test_losses, test_fit, test_carry, test_rank, test_env_reads]
     with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read,
-                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_first_error_kinds, test_deciding_row_late, test_pooled_late_row]
+                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_first_error_kinds, test_all_rows, test_copy_margin, test_deciding_row_late, test_pooled_late_row]
     for fn in plain:
         before = COUNT["checks"]
         fn()

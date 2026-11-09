@@ -504,3 +504,35 @@ Exploratory, from the stored first-error rows of 2026-11-07 joined with the rehe
   Spearman beside the gold logit's.
 - **Lesson:** the deciding row of C51 has a name on these tasks, the first edit row, and the name says where an editor should look first.
 - Dry runs: core 717, harness 30, arms 1,880, reader 140.
+
+## 2026-11-09, the third review and the coordinator's decisions; O16 (attribution over every body row, C60); the copy map reads the margin (C61)
+
+- **The third review** (`review_2026-11-09_o13_to_c59.md`, copied unchanged): no finding wrong on the real model, 3 unverified
+  assumptions, 7 small. Each finding's status: `instruments_2026-11-08.md` §14. The two that change a reading: O13 gains the
+  answer-bits-only swap and Y38 is read on it (amended before any O13 data on the real model, U1); C56's tied reads count as rounding
+  only up to max(3, 0.25% of the reads), and none left clean is "differs" (U2). The sixth kind (N1) moves 3 of the 750 S-wrong published
+  items from "before the edit row, other" (84 → 81) to "no edit row inside the answer" (`results/look2_first_errors/failure_kinds.json`).
+- **The rehearsal's copy map (A2), exploratory:** of 300 candidates on 33 `dev` items, 2 gain an item (L0N7828 from the attribution
+  list, L3N6267 from the ‖Δ(n)‖ list), and 298 score 0, so the top 50 by gained − lost is the tie order and Y30's overlap of 19 is not a
+  reading (`results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a.json` `v26.A2_copy_effect`; rows in
+  `board/neurons_topk/copy_effect.json`). The copy map took 3,443.7 s by the job's metrics at 13:35Z (`seconds.copy_effect`). C61: the
+  copy map now also reads each item's margin at the deciding row, keeps a ranking by mean margin change, and Y30 is read only with at least
+  50 nonzero scores. **Lesson:** single neurons copied from F almost never flip an item (2 of 300 on 33 items), so the copy map must read the
+  margin, and an editor should not expect to install the skill by copying F's neurons one at a time.
+- **O16, C60:** both read tools take `rows="all"`, every body row up to and including the deciding row; A18 and O14 check it at layers
+  0, 5, 10 and 15 with Y41 written before data. On Bolmo that is every body row of the forward, since the body runs on the patches of the
+  forced-prefix parse and the deciding row is the last. Known answers on the core fakes: a neuron that acts only at an early row has zero
+  deciding-row attribution and nonzero all-row attribution, and only its all-row ablation moves the logit; with no path between rows the
+  two variants are equal.
+- **Lesson:** a read that sees one row of a sequence cannot judge a change that acts on all of them; the tool has to match the edit.
+- **A3, the position graft, Y28 refuted** (exploratory, the 1,200 published items, S at C 23.83; `results/bytegraft/smoke/rehearsal_2/
+  board/rounds/R1/stage_a.json`). F's body acting only at the answer rows gives C 20.42, G −3.42 (`v26.A3_position_graft.answer.C`,
+  `.G`); only at the test item's instruction rows C 22.50, G −1.33 (`.instruction.C`, `.G`). Y28 predicted more than 9 points from the
+  answer rows and under 5 from the instruction rows, refuted if instruction-only is at least answer-only: it is refuted, and neither span
+  recovers anything. The checks passed (`check.every_row_equals_body_swap` 1.0, `no_row_equals_S` 1.0, `patch_S_into_S_equals_S` 1.0,
+  `row_positions.outcome` "equal within float rounding"). Per task, unexpected and to be read again on the real set: the instruction rows
+  alone lift contains_word from 68 to 84 (`instruction.tasks.contains_word`; F 96, and S with F's whole body 67 in
+  `results/look2_first_errors/tables.json` `per_task.contains_word`), and drop spell_inverse from 69 to 45. **Lesson:** F's body does
+  not work on part of the rows; what its answer rows read was written by its own earlier rows, so the skill is spread over rows, and a
+  tool that reads one row sees one end of it (which is why O16 reads every row).
+- Dry runs: core 725, harness 30, arms 1,883, reader 140.
