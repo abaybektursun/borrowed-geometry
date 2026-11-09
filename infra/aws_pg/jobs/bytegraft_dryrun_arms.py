@@ -670,6 +670,33 @@ def test_stage_a(job, twin: pathlib.Path):
     check("deciding-row check: rows made from the fake's own forward give no mismatch, every item compared at its deciding offset (C49)",
           good["mismatches"] == 0 and good["S"]["items"] == good["F"]["compared"] == len(pub) and good["F"]["deciding_offsets"] == {"0": len(pub) - spaced, "1": spaced}
           and 0 < spaced < len(pub) and good["F"]["no_stored_position"] == 0, good["F"])
+
+    def bits_here(name: str) -> dict:
+        """Y36's counts made here, apart from the job's code: the fake's predictor on the prompt plus " " at its last prompt byte,
+        against the stored row's boundary there, the forced step's class (the rows of `fake_twin`)."""
+        stored = {r["id"]: {int(b) for b in r["boundaries"]} for r in pd.read_parquet(twin / f"twin_{name}_decode.parquet").to_dict("records")}
+        m, same, differ = lib.model(name), 0, []
+        for x in pub:
+            if not x["gold"].startswith(" "):
+                continue
+            ids = torch.tensor([Z.prompt_ids(job.tok, x["context"] + " ")])
+            c1 = ids.shape[1] - 2
+            if bool(Z.predictor_mask(m, ids)[0, c1]) == (c1 in stored[x["id"]]):
+                same += 1
+            else:
+                differ.append(x["id"])
+        return {"read": same + len(differ), "same": same, "differs": len(differ), "differs_ids": differ[:20]}
+    want_bits = {name: bits_here(name) for name in ("S", "F")}
+    got_bits = good["predictor_bit_at_C1"]
+    check("deciding-row check (Y36): predictor_bit_at_C1 for S and F equals the count made here from the fake's predictor, on every spaced item",
+          {k: got_bits[k] for k in ("S", "F")} == want_bits and want_bits["S"]["read"] == want_bits["F"]["read"] == spaced
+          and got_bits["prediction"] == round1.Y36, (got_bits, want_bits))
+    good_bit = round1.predictor_bit
+    round1.predictor_bit = lambda m, ids, at: good_bit(m, ids, at - 1)
+    shifted = round1.deciding_row_check(job, pub)["predictor_bit_at_C1"]
+    round1.predictor_bit = good_bit
+    check("deciding-row check (Y36): registered failing input, a record that counts the predictor's bit at C-2 differs from the count made here",
+          {k: shifted[k] for k in ("S", "F")} != want_bits, shifted)
     bad_dir = job.work / "twin_bad"
     bad_dir.mkdir(exist_ok=True)
     shutil.copyfile(twin / "twin_S_decode.parquet", bad_dir / "twin_S_decode.parquet")
@@ -1671,6 +1698,18 @@ def season_sources(root: pathlib.Path) -> pathlib.Path:
     return folder
 
 
+def test_pins():
+    """`--dataset-pins` of the item-set build: the launcher passes `--args` through a shell that strips JSON quotes (HANDOFF §8), so the
+    plain form alias=sha,alias=sha gives the same pins as JSON; a malformed value raises."""
+    S = importlib.import_module("infra.aws_pg.jobs.bytegraft_season")
+    want = {"arc:rc::olmes:full": "210d026f", "mmlu:rc::olmes": "c30699e8"}
+    check("--dataset-pins: the plain form alias=sha,alias=sha gives the pins", S.parse_pins("arc:rc::olmes:full=210d026f,mmlu:rc::olmes=c30699e8") == want)
+    check("--dataset-pins: the JSON form gives the same pins", S.parse_pins(json.dumps(want)) == want)
+    check("--dataset-pins: the default {} gives no pins", S.parse_pins("{}") == {})
+    for bad in ("arc:rc::olmes:full", "arc:rc::olmes:full=210d026f,", "=210d026f", "a=1,a=2", "{arc:rc::olmes:full: 210d026f}"):
+        raises(f"--dataset-pins: registered failing input {bad!r} raises", ValueError, lambda: S.parse_pins(bad))
+
+
 def season(root: pathlib.Path, env: dict) -> None:
     sources = season_sources(root / "season")
     target, sealed = root / "season" / "bank", root / "season" / "sealed"
@@ -1745,7 +1784,7 @@ def main():
         print("checks:", COUNT["checks"], "work", root)
         print("BYTEGRAFT_DRYRUN_ARMS_SEASON_OK")
         return
-    for test in (test_gap_routes, test_forced_routes, test_s50, test_tables, test_se, test_fold, test_seal_rows, test_hnet, test_leader):
+    for test in (test_gap_routes, test_forced_routes, test_s50, test_tables, test_se, test_fold, test_seal_rows, test_hnet, test_leader, test_pins):
         test()
     test_shared(root)
     job = unit_job(root, bank)

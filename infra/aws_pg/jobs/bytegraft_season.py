@@ -5,7 +5,8 @@
         --s3-prefix results/bytegraft/season_build/1/1 --json --detach \
         --args " --out /work/out --season 1 --sources-s3 s3://pg-lineage-769063704696/results/bytegraft/bank/sources/ \
                  --bank-target s3://pg-lineage-769063704696/results/bytegraft/bank/season_1/ \
-                 --sealed-target s3://pg-bytegraft-sealed-769063704696/season_1/ --dataset-pins <json> --stories-revision <sha> --d-o-file <path>"
+                 --sealed-target s3://pg-bytegraft-sealed-769063704696/season_1/ --dataset-pins <alias>=<sha>,<alias>=<sha> \
+                 --stories-revision <sha> --d-o-file <path>"
 
 Writes `dev`, `probe`, `guard_proxy`, D_c, D_o and the word lists to the item-set folder target, hashed in `manifest.json`, each round's `check` and
 the held-out guards to `scorer/` under it, and `sealed` to the held-out target. Item-set seed: SSM `/pg-lineage/bytegraft/season-seed`, read in
@@ -51,6 +52,21 @@ def read_seed(a) -> str:
     return seed
 
 
+def parse_pins(value: str) -> dict:
+    """`--dataset-pins`, OLMES task alias to dataset revision: JSON when the value starts with `{`, else the plain form
+    `alias=sha,alias=sha`. The plain form exists because the launcher passes `--args` through a shell, which strips JSON quotes
+    (HANDOFF §8). A part that is not alias=sha, or an alias named twice, raises."""
+    if value.startswith("{"):
+        return json.loads(value)
+    pins = {}
+    for part in value.split(","):
+        alias, sep, sha = part.partition("=")
+        if not (sep and alias and sha) or alias in pins:
+            raise ValueError(f"--dataset-pins: {part!r} in {value!r} is not alias=sha, or repeats an alias")
+        pins[alias] = sha
+    return pins
+
+
 def sources_of(folder: pathlib.Path) -> dict:
     return {"unigram": folder / "unigram_freq.csv", "alpha": folder / "words_alpha.txt", "train_words": folder / "train_words.txt",
             "train_rand": folder / "train_rand_words.txt", "cute_data": folder / "cute_data", "train_sentences": folder / "train_sentences.txt"}
@@ -88,7 +104,7 @@ def hub_inputs(a) -> dict:
     published = [{"split": split, "prompt": r["prompt"], "answer": r["answer"]} for split in cute for r in cute[split]]
     english = load_dataset(EXECUTE[0], split="eng", revision=EXECUTE[1])
     stories = load_dataset("roneneldan/TinyStories", revision=a.stories_revision, split=f"train[:{STORIES}]")
-    pins = json.loads(a.dataset_pins)
+    pins = parse_pins(a.dataset_pins)
     return {"published": published, "execute": [dict(r) for r in english], "stories": [r["text"] for r in stories], "d_c": jsonl_zst(D_C_FILE), "d_o": jsonl_zst(a.d_o_file),
             "retained": {name: O.load_docs(name, pins) for name in O.RETAINED}, "pins": pins}
 
@@ -225,7 +241,7 @@ def main() -> None:
     ap.add_argument("--sealed-target", required=True, help="s3://pg-bytegraft-sealed-769063704696/season_<k>/, or a local folder")
     ap.add_argument("--stories-revision", default=None, help="TinyStories pin, set at pre-registration 1")
     ap.add_argument("--d-o-file", default=None, help="the named ordinary shard of bolmo_mix, set at pre-registration 1")
-    ap.add_argument("--dataset-pins", default="{}", help="JSON: OLMES task alias to dataset revision")
+    ap.add_argument("--dataset-pins", default="{}", help="OLMES task alias to dataset revision: alias=sha,alias=sha, or JSON")
     ap.add_argument("--fake", action="store_true", help="no hub, no OLMES: inputs from <sources>/fake_inputs.json")
     a = ap.parse_args()
     out = pathlib.Path(a.out)

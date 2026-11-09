@@ -659,6 +659,29 @@ def stored_class(row: dict, j: int) -> int:
     return Z.BOS if row["stop"] == "eos" else int(str(row["stop"]).split(":")[1])
 
 
+# Y36 (SPEC §15, v2.7 addendum), written on 2026-11-09 before any Bolmo data on this read; kept in the record beside the counts.
+Y36 = ("the predictor's bit at C-1 with the space ahead equals the forced step's class on at least 90% of the spaced items, for S and for F, "
+       "since the forced class at C-1 is a boundary and Bolmo's predictor marks a boundary before a space in ordinary text. Refuted if "
+       "agreement is below 70% for either model; then every item is scored on a parse at C-1 the predictor would not make, and the next read "
+       "is C of S and F by `ffold` under the predictor's own mask against `decode`.")
+
+
+def predictor_bit(m, ids: torch.Tensor, at: int) -> bool:
+    """The boundary predictor's own bit at position `at` of `ids`, from one predictor forward (the local encoder alone) on all of `ids`.
+    `_decide` runs the predictor on the prompt only, so this is one more predictor forward per item it is asked for.
+
+    Read from `modeling_bolmo.py` (Bolmo-1B 452690a8; one file by md5 across the Bolmo repos, RESEARCH_bolmo.md): the predictor's
+    bit at byte t compares the encoder's state at t with the state at t+1 (`boundary_predictor_lookahead` 1, :385-389; a boundary when
+    the cosine is below 0, the `sample:0` rule of `utils_bolmo.py:13`), and the last position of any input gets no boundary (:400,
+    :753). `generate` runs the predictor on the prompt (:1284), drops its bit at the last prompt byte C-1 (:1294), and takes the class
+    at C-1 from a forced first step on row C-2: every logit but that byte's two classes is set to -100,000 (:1393) and the argmax picks
+    (:1406), so the boundary form wins only when its logit is strictly larger, `_decide`'s rule at C-1. After that step the predictor
+    does not run again; each later bit is the boundary form of the generated id. So on the prompt plus the gold's space (C+1 ids), the
+    predictor's bit at C-1 is the bit `generate`'s prefill would have kept at C-1 had the space been part of the prompt, and `_decide`
+    keeps the forced class."""
+    return bool(Z.predictor_mask(m, ids)[0, at])
+
+
 def deciding_row_check(job, pub: list) -> dict:
     """The first read of stage A (review of 2026-11-08, U1): every per-item instrument rests on `_decide` reproducing the row of
     `generate` that predicts the deciding gold byte, the first gold byte that is not a space (SPEC §3.8, C49). On the 1,200, for S and
@@ -669,14 +692,18 @@ def deciding_row_check(job, pub: list) -> dict:
     first j bytes; an item where it did not has no stored position to compare and is counted in `no_stored_position`. Any mismatch
     writes the mismatching ids to rounds/R1/deciding_row_mismatch.json, adds the record to stage_a.json beside what it already holds,
     and stops the job before A1. Also counts the items whose deciding parses differ between S and F, the rows `patch` and `step` align
-    by running F under S's mask."""
+    by running F under S's mask. And, on every item read at deciding offset 1, whether the predictor's own bit at the last prompt byte
+    C-1, with the space ahead, equals the forced step's class there, the one `_decide` keeps (`predictor_bit_at_C1`, Y36; JOURNAL.md
+    2026-11-08, "Seen and not predicted"): one predictor forward per such item."""
     out, bad, masks = {"tolerance": DECIDE_TOL, "source": getattr(job.a, "twin", None) or TWIN}, [], {}
+    out["predictor_bit_at_C1"] = {"prediction": Y36}
     for name in ("S", "F"):
         rows, m = twin_rows(job, name), lib.model(name)
         missing = [x["id"] for x in pub if x["id"] not in rows]
         if missing:
             raise ValueError(f"{len(missing)} of the 1,200 have no stored row for {name}, first {missing[:3]}: the published sets differ")
         t0, n_bad, compared, offsets, absent = time.time(), 0, 0, Counter(), []
+        bit, bit_ids = Counter(), []
         for x in pub:
             r = rows[x["id"]]
             off, gold = lib._deciding(x)
@@ -694,12 +721,18 @@ def deciding_row_check(job, pub: list) -> dict:
                    "gold_prob": float(lib._fold(logits[C - 1])[gold].exp())}
             want = {"offset": off, "z": [t in stored for t in range(P - 1, C)], "byte": stored_class(r, off), "gold_prob": float(r["gold_prob"][off])}
             compared += 1
+            if off == 1:
+                same = predictor_bit(m, ids, P - 1) == bool(mask[0, P - 1])
+                bit["same" if same else "differs"] += 1
+                if not same:
+                    bit_ids.append(x["id"])
             if got["z"] != want["z"] or got["byte"] != want["byte"] or abs(got["gold_prob"] - want["gold_prob"]) > DECIDE_TOL:
                 bad.append({"model": name, "id": x["id"], "decide": got, "stored": want})
                 n_bad += 1
         job.count(f"deciding_row_{name}", compared, t0)
         out[name] = {"items": len(pub), "compared": compared, "mismatches": n_bad, "deciding_offsets": dict(offsets),
                      "no_stored_position": len(absent), "no_stored_position_ids": absent[:20]}
+        out["predictor_bit_at_C1"][name] = {"read": bit["same"] + bit["differs"], "same": bit["same"], "differs": bit["differs"], "differs_ids": bit_ids[:20]}
     out["mismatches"] = len(bad)
     out["parse_differs_S_F"] = sum(len(v) == 2 and v[0] != v[1] for v in masks.values())   # items whose deciding parses differ (review C3)
     if bad:
