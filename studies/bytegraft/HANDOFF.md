@@ -6,6 +6,35 @@ Read `MISSION.md` first. Its words table governs this file.
 
 No round has run. Read, in this order: `MISSION.md` (the mission, working rules 1 to 9, the words we use), `SPEC.md` v2.7 (§1.1 C26 to C46 list what changed; §8 "Stage A as the code runs it" lists where the code still differs), `openings_2026-11-08.md` (what the preliminary measurements opened), `adoptions_2026-11-08.md` (Fable's decisions A1 to A19 and L1 to L7, and the two decisions for the user), `instruments_2026-11-08.md` (the teacher-forced scorer's zero, its cause and fix; §9, the review's findings with their status and every instrument's known-answer check), `review_2026-11-08_instruments.md` (the adversarial review of the per-item instruments), `research_pass_2026-11-08.md` (research pass 1, merged into `LIT_surgery.md` §9).
 
+
+**Where things stand at `d3bec8534`, 2026-11-09 15:03Z.**
+
+Done:
+- The two memory faults of GPU test run 1 are fixed (`565783b05`) and measured by GPU test run 2 at `5a6fee4f8`: `exit=0`, the 10 selected
+  tests passed, among them `stageA.keep_curve` and `stageA.o_reads`, where run 1 died; the job process held at most 16.4 GB allocated and
+  23.6 GB reserved on the GPU and 31.5 GB of host memory after a test (`results/bytegraft/gpu_smoke/2/out/metrics.json`, `tests.*.memory`).
+- Five reviews of the code against `modeling_bolmo.py`, each with its statuses in `instruments_2026-11-08.md` §12 to §16:
+  `review_2026-11-09_c51.md`, `review_2026-11-09_c52_c53.md`, `review_2026-11-09_o13_to_c59.md`, `review_2026-11-09_o16_c61.md`,
+  `review_2026-11-09_o17.md`.
+- Research pass 3 (`research_pass_2026-11-09b.md`), with the coordinator's decisions B9 to B11 and M6 to M9 in `adoptions_2026-11-09.md`.
+- Openings O9 to O17 (`openings_2026-11-08.md`, `openings_2026-11-09.md`); predictions up to Y42 (`SPEC.md` §15); pre-registration 1
+  brought to `d3bec8534`, with what the rehearsal already read (`PREREG_1.md`).
+- Dry runs at `d3bec8534`: core 735, harness 30, arms 1,886, reader 140.
+
+Running:
+- GPU test run 3 at `e74c15c0c` (`results/bytegraft/gpu_smoke/3/`): live, last heartbeat 15:02:36Z, no STATUS yet.
+- Then the rehearsal's stage A step `r1a_3` and GPU test run 4 at `d3bec8534`, launched by the coordinator from a pinned worktree; not
+  checked live when this was written.
+
+Next:
+- The rehearsal's stage B and round 2 steps after `r1a_3` (`r1b`, `r2`, `scripts/rehearse.sh`).
+- Pre-registration 1's tag `bytegraft-freeze-1`, after the rehearsal chain, with the lines in `PREREG_1.md` filled in for Y38 and Y42.
+- The item-set build with the real seed (`PREREG_1.md`, the build command).
+- Round 1 stage A on the real item set, on g6e.4xlarge until a measured host peak under 50 GB (the coordinator's decision).
+
+Open work for the editor before round 3 (written out below): the massive-activation scan (M7), the detector-neuron tool (M8), and the
+edit-row gradient arm (M9), decided at round 2's planning with its cost.
+
 | step | state | artifact |
 |---|---|---|
 | 1. The renewal: no fixed budget, health checks at intervals | done | commits `4549da086`, `081f2c884`; `results/bytegraft/lease/1/` |
@@ -47,7 +76,7 @@ No round has run. Read, in this order: `MISSION.md` (the mission, working rules 
 | the third review (`review_2026-11-09_o13_to_c59.md`), O16 and C61 | done in the commit after `b4db1863c`, run on fakes only: O13's answer-bits-only swap with Y38 amended (U1); C56's tied-read count (U2); each worker's peak GPU memory in the record (U3); the sixth kind and N2 to N6; `rows="all"` on `ablate_effect` and `attribution`, the all-row check at layers 0, 5, 10 and 15 with Y41 (C60); the copy map reads the margin and Y30 is read only with 50 nonzero scores (C61) | `instruments_2026-11-08.md` §14; `SPEC.md` §1.1 C60, C61; `openings_2026-11-09.md` O16 |
 | research pass 3 (`research_pass_2026-11-09b.md`) and the coordinator's decisions | done in the commit after `e74c15c0c`, run on fakes only: B9, verified recall and slope beside every A18 Spearman; B10, the every-row guards (cancellation ratio, row-0 share, `ablate_effect` rows `all_but_first` and `first`, 40 more forwards per checked layer); B11, the body swap split into attention and MLP after A3 (SPEC C62, Y42, opening O17); M6 to M9 recorded with when they are decided | `adoptions_2026-11-09.md` (research pass 3); `LIT_surgery.md` §9 (29 rows); `SPEC.md` C62, Y42; `openings_2026-11-09.md` O17 |
 | **launches come from pinned worktrees** | since `r1a_2`, every launch is made from a detached worktree at the commit it runs: `../interp_research-bytegraft-launch` (the rehearsal, at `dd22e5473`) and `../interp_research-bytegraft-launch2` (the GPU smoke test, at `ce6db919b`). The rule: nobody edits those two worktrees; code changes are made in this worktree on `research/bytegraft` and reach a launch only through a new pinned worktree at a named commit | coordinator, 2026-11-09 |
-| next: the GPU smoke test's tracebacks, if any, fixed in this worktree; the rehearsal's remaining steps (`r1b_1`, `r2_1`) after `r1a_2`; then pre-registration 1's tag and the item-set build with the real seed | the go is taken (the coordinator, 2026-11-09, on the owner's word, §2) | §7 step 2; `scripts/rehearse.sh` |
+| next | see "Where things stand at `d3bec8534`" above | |
 
 **The preliminary measurements of 2026-11-07,** on the 1,200 published CUTE items of the smoke item-set folder (100 per task), by `decode`, all exploratory, keys under `steps` of the `look2` metrics file above: C(S) 23.83 (`twin_S.C_decode.C`), C(F) 54.33 (`twin_F.C_decode.C`), a gap of 30.5. S with F's body 42.3, S with F's decoder 13.6, the weight average at α 0.5 31.5 (`twin_swap_body`, `twin_swap_decoder`, `twin_alpha_0.5`, as read in `openings_2026-11-08.md`). `decode` 0.22 s per item on one process (`twin_S.s_per_item_decode`), 8.69 items per second with four processes against 4.48 with one (`throughput.4.items_per_s_total`, `throughput.1.items_per_s_total`). O 22.0, O with F's body 26.0 at α 1 and 27.1 at α 0.5 (`L8.O.C`, `L8.O_with_F_body.C`, `L8.O_with_F_body_alpha_0.5.C`). R1's defect drops C(F) by 3.58 points at 100 neurons and 5.42 at 300 (`R1_defect.100.drop`, `R1_defect.300.drop`), so F_def uses 300. The teacher-forced scorer read 0 on every task on every state; agreement 0.457 to 0.864, speedup 1.6 to 1.8 (`G_TWIN.verdict.same.agreement_min`, `G_TWIN.verdict.same.speedup_min`), so it is cancelled and `decode` scores everything.
 
@@ -298,6 +327,7 @@ Counts after the fifth review (2026-11-09, Python 3.13.11, torch 2.15.0): core 7
 ## 10. For the user
 
 - **Decisions D1 and D2 (2026-11-08): decided by the coordinator on 2026-11-09** on the owner's word (§2): D1, two Fable 5.1 editor runs paired against round 3's Opus repeat pair; D2, the editor stays an API agent with a kernel on the instance. Both are written out in §0.
+- SSM holds two of the three Anthropic keys. This session's rehearsal and test runs have used about 6 billed GPU instance-hours of the 200 so far (about 6 at 15:00Z, see `infra/aws_pg/operations/`), and the plan's own total is 180 to 193 (`SPEC.md` §16), so the rehearsal chain uses most of the slack.
 - **The third Anthropic API key is coming.** When it arrives, put it in `~/.config/interp_research/keys.env` and in SSM as `/pg-lineage/bytegraft/anthropic-key-3` (SecureString). Add its row to `infra/operations/credits/ANTHROPIC_KEYS.md`. The editor role already reads `anthropic-key-*`.
 - **Review staging:** `~/.claude/context-staging/CLAUDE.md` removes the two-agents-at-once limit and adds the no-limits rule.
 - Decide whether BYTEGRAFT gets a GitHub ticket. NEURONLINEAGE got issue #132.

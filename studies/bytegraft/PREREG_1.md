@@ -1,6 +1,8 @@
 # Pre-registration 1 (draft, not yet tagged; the tag `bytegraft-freeze-1` is made on the commit that holds this file, right before the item-set build)
 
-Coordinator: Fable 5.1, 2026-11-09 00:29 CST (06:29 UTC). No round has run. Nothing here has seen `dev`, `check` or a held-out item.
+Coordinator: Fable 5.1, 2026-11-09 00:29 CST (06:29 UTC). No round has run. Nothing here has seen `dev`, `check` or a held-out item of the
+real item set, which the build below makes. The rehearsal read the 1,200 published items and the miniature set's own items; what it read is
+listed in "What was already seen before this tag". Brought to the state at `d3bec8534` on 2026-11-09.
 
 ## Pins fixed here (SPEC §3.1, HANDOFF §7 step 3)
 
@@ -41,6 +43,81 @@ OLMES at `b501f111` honours the `revision` key: `Task.download` passes `self.tas
 ```
 
 Note on quoting: `--dataset-pins` is written in the plain form `alias=sha,alias=sha`, which `bytegraft_season.parse_pins` accepts beside JSON, because the launcher passes `--args` through a shell that strips JSON quotes (HANDOFF §8).
+
+## The code this draft describes
+
+- Commit `d3bec8534` on `research/bytegraft` (2026-11-09). The commit that adds this section changes no code. The tag goes on the commit
+  that holds this file after the rehearsal chain has run.
+- Dry runs at `d3bec8534`: core 735 checks, harness 30 scenarios, arms 1,886 checks, reader 140 checks (`HANDOFF.md` §9).
+- Reviews of the code against `modeling_bolmo.py` (md5 d09585a7), each with the status of every finding in `instruments_2026-11-08.md`:
+  `review_2026-11-09_c51.md` (§12), `review_2026-11-09_c52_c53.md` (§13), `review_2026-11-09_o13_to_c59.md` (§14),
+  `review_2026-11-09_o16_c61.md` (§15), `review_2026-11-09_o17.md` (§16).
+
+## What was already seen before this tag
+
+A prediction already seen is reported as seen, never as landed.
+
+The rehearsal ran on the miniature item-set folder of the throwaway seed, and its stage A read the same 1,200 published CUTE items that
+the real stage A reads. Scoring is exact across jobs: the look2 comparison found 0 items whose first error or byte at j* differs, for S and
+for F (`v26.look2_comparison`). Every source below is under `s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/`,
+written by `r1a_2` at commit `dd22e5473`; keys of `stage_a.json` are under `v26`. The numbers and their keys are in `JOURNAL.md` 2026-11-09
+("the deciding-row check's first reading on the real models", "the rehearsal's stage A readings so far (r1a_2)", and A3 in "the third
+review ... C61").
+
+### Read in the rehearsal before the tag, on the 1,200 published items: the real stage A's read of them is a reproduction, not a prediction
+
+| read | seen | file and key |
+|---|---|---|
+| the bases | C(S) 23.833, C(F) 54.333, equal to look2's | `stage_a.json` `v26.bases` |
+| the deciding-row check (C51, C53) | "equal within float rounding" over 2,357 compared items (S 1,200, F 1,157); \|Δ log p\| 99th percentile 2.67e-3; 0 byte or bit disagreements; 0 invariant violations | `v26.deciding_row_check.outcome` |
+| Y36, the predictor's bit at C-1 | 999 of 999 spaced items for S and 956 of 956 for F, against "at least 90%" | `v26.deciding_row_check.predictor_bit_at_C1` |
+| Y26, A1 | one float32 ulp on every entry of `model.norm` changed 0 of 1,200 published outputs, against "fewer than 12" (and 0 of 96 `dev`, 0 of 96 `check` of the miniature set) | `v26.A1_ulp.published.changed` |
+| Y37, O10 | 136 of 321 (42.4%) completed with one forced byte, against "at least 35%"; the wording was committed in `b55c8f80b`, before `r1a_2` launched | `stage_a_forced.json` `Y37_population` |
+| Y33, A17 | a random 1% of Δ scaled by 100 gave C 0.00, against "C below 39"; a random 0.1% scaled by 1,000 gave C 0.00 | `v26.A17_dare.dare_0.01.C`, `dare_0.001.C` |
+| Y28, A3 (refuted) | F's body only at the answer rows C 20.42 (G −3.42), only at the instruction rows C 22.50 (G −1.33); refuted, since instruction-only is at least answer-only | `v26.A3_position_graft.answer.C`, `.G`; `.instruction.C`, `.G` |
+
+### Read in the rehearsal on the miniature set's own `dev` items, which the real set replaces: the real set's reads of these are new data
+
+| read | seen | file and key |
+|---|---|---|
+| Y34, A18 | Spearman 0.99978 over 8,191 neurons above the spread at body layer 15 on dev:del_char:0006 in the default environment, 0.99979 under ieee, against "at least 0.9" | `stage_a_attribution.json` `check`, `default_0` |
+| A2's copy map (Y30) | of 300 candidates on 33 `dev` items, 2 gain an item and 298 score 0; under C61 Y30 is not decidable at this size (2 nonzero scores, fewer than 50), and the overlap of 19 recorded then is not a reading | `v26.A2_copy_effect` (`with_gain`, `overlap_top50_with_delta_norm`); `board/neurons_topk/copy_effect.json` |
+
+### Written before any data on the real model, and not yet read at full size
+
+| prediction | which job reads it first |
+|---|---|
+| Y38, the parse swap (O13), as amended for the answer-bits-only forward | the rehearsal `r1a_3` at `d3bec8534`, on the 1,200 published items; then the real stage A, which reproduces it |
+| Y39, A18 at body layers 0, 5 and 10 (O14) | `r1a_3`, on the miniature set's `dev` item; on the real set, the real stage A, which is new data |
+| Y40, the first edit row on the real `dev` items (O15) | the real stage A; `r1a_3` reads the miniature set's `dev` items, which the real set replaces |
+| Y41, the every-row check (O16) | as Y39 |
+| Y42, the split body swap (O17) | `r1a_3`, on the 1,200 published items; then the real stage A, which reproduces it |
+
+The rehearsal `r1a_3` reads Y38 and Y42 on the published items before the real stage A does, so by the tag they move to the first list
+above, and Y39 and Y41 move to the second.
+Moved on: ____ (date), `r1a_3` at commit ____, keys `v26.O13_parse_swap`, `v26.O17_body_split.Y42`, `v26.A18_attribution.layers`,
+`v26.A18_attribution.all_rows`.
+
+### Rules changed on 2026-11-09
+
+After a reading, each with the reading that caused it:
+- **C53 (float rounding).** The reading was look2's stored rows, not a rehearsal: S's gold probability at j* had median 0.164 and 90th
+  percentile 0.357 on the 350 F-right S-wrong items, so a logit difference of 7.3e-4 between the cached and the chunkwise kernel already
+  failed the old 1e-4 line (`review_2026-11-09_c51.md` C1 and U1). SPEC C53 records the rule as decided before any data on its own check;
+  `r1a_2`'s deciding-row check came after it and read a 99th percentile of 2.67e-3, which the old line would have stopped on
+  (`v26.deciding_row_check.outcome.dlogp_quantiles_50_90_99_max`).
+- **C56 (tied bits).** `r1a_2`'s forced parse check on S read "differs" from one read: published:sub_char:010028, a bit at t = 309 with a
+  margin of 4.1e-5 logits, then a different byte (`rounds/R1/stage_a/forced/items.json`, sub_char[30]; `stage_a_forced.json`
+  `forced_parse_check.S`). Amended the same day by the third review (U2), with no further reading.
+- **C61 (the copy map reads the margin).** `r1a_2`'s copy map: 2 of 300 candidates gained an item on 33 `dev` items, 298 scored 0
+  (`v26.A2_copy_effect.with_gain`).
+
+Before any data on the read they govern:
+- C51 (the deciding row is S's first wrong byte), C52 (margins, the forced first divergence read, the first-divergence table, the strict
+  scorer), C54 (the second review's rule changes, Y37's population), C55 (the parse swap, O13; Y38, amended for the answer-bits-only
+  forward), C57 (A18 at layers 0, 5 and 10), C58 (`edit_row` and `kind`; the rule follows the stored look2 first-error rows of O15, and
+  Y40 reads the real `dev` items), C59 (the margin target), C60 (the every-row read tools), C62 (the split body swap, O17, amended for the
+  whole-body read in the same job).
 
 ## Order
 
