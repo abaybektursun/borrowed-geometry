@@ -16,6 +16,7 @@ import argparse
 import hashlib
 import importlib
 import json
+import math
 import os
 import pathlib
 import shutil
@@ -60,7 +61,8 @@ SPEC_9_2 = {"BOARD_editor.md": "BOARD_editor.md", "lessons.jsonl": "lessons.json
             "the copy-effect map (adoption A2)": "neurons_topk", "the ranking by ‖Δ(n)‖ labelled as a comparison": "neurons_topk",
             "the check of attribution the editor job reads (§3.8)": "attribution.json", "the outputs of stage A's opening reads": "rounds/R*/stage_a_*.json",
             "stage_a.json, the reader run's first input (§8)": "rounds/R*/stage_a.json", "the slice reads": "rounds/R*/slice_keep.json",
-            "DIAGNOSIS.md of earlier rounds": "rounds/R*/DIAGNOSIS.md", "SVDs of Δ": "svd", "deep/": "deep"}
+            "DIAGNOSIS.md of earlier rounds": "rounds/R*/DIAGNOSIS.md", "SVDs of Δ": "svd", "deep/": "deep",
+            "the first-divergence table (C52)": "rounds/R*/first_errors.jsonl"}
 
 
 def check(name: str, ok, detail=""):
@@ -269,9 +271,12 @@ def board_ok(root: pathlib.Path, board: pathlib.Path, shapes: dict) -> list:
             check(f"{r['id']}: patch passes validate at N", M.validate(patch, shapes, patch.size()) == r["N"])
             check(f"{r['id']}: a tool class per op", len(patch.op_tools()) == len(patch.ops) and set(patch.op_tools()) <= W.TOOL_CLASSES)
         check(f"{r['id']}: four lines", all(r.get(f) for f in W.LINE_FIELDS))
+        check(f"{r['id']}: C by decode_strict on dev and check beside C by decode, and the stop share with F's beside it (B5)",
+              all(k in r for k in ("C_strict_dev", "C_strict_check", "stops_dev", "stops_dev_F")) and "strict_dev" not in r
+              and (r["C_strict_dev"] is None or 0 <= r["C_strict_dev"] <= r["C_dev"] + 1e-9))
         check(f"{r['id']}: break rates, super-weight count, local KL and residual change", all(k in r for k in ("break_dev", "break_check", "super_weights"))
               and {"kl_dev_bits", "residual_change"} <= set(r["meters"])
-              and set(r["meters"]["residual_change"]) == {"per_layer", "total", "kl_bits", "items", "parse_differs", "items_same_parse", "per_item", "deciding_offsets",
+              and set(r["meters"]["residual_change"]) == {"per_layer", "total", "kl_bits", "items", "parse_differs", "items_same_parse", "per_item", "deciding_offsets", "margin_per_item", "margin_mean",
                                                           "item_set", "item_ids_sha256"})
     return rows
 
@@ -446,13 +451,28 @@ def stage_a_v26(board: pathlib.Path, shapes: dict, a: dict, board_a: pathlib.Pat
     gate-row check, and the empty-row graft and S-into-S patch, which leave S's output as it is."""
     v = a["v26"]
     want = {"empty_patch_floor", "deciding_row_check", "bases", "keystones_before_random_sets", "A1_ulp", "A17_dare", "copy_effect_set", "A18_attribution", "A2_copy_effect",
-            "A3_position_graft", "A4_scaling_fit", "A5_direction", "A6_gate_rows", "A13_keystone", "O1_O2", "A16_layer_line", "A13_keystone_counts"}
+            "A3_position_graft", "A4_scaling_fit", "A5_direction", "A6_gate_rows", "A13_keystone", "O1_O2", "A16_layer_line", "A13_keystone_counts",
+            "O10_forced_first_divergence", "first_errors", "delta_unchanged"}
     check("v2.6: every opening read is in stage_a.json", want <= set(v), sorted(want - set(v)))
     n_pub = v["published_items"]
     drc = v["deciding_row_check"]
     check("the deciding-row check: no mismatch against rows made from the fake's own forward, every item compared at its deciding offset (C51)",
           drc["mismatches"] == 0 and drc["S"]["compared"] == drc["F"]["compared"] == n_pub and sum(drc["F"]["deciding_offsets"].values()) == n_pub
           and set(drc["F"]["deciding_rules"]) <= {"S's first wrong byte", "first gold byte that is not a space; S right"} and drc["S"]["s_first_error_differs"] == 0, drc["F"])
+    o10 = v["O10_forced_first_divergence"]
+    forced = [r for rows in json.loads((board_a / o10["record"]).read_text()).values() for r in rows]
+    check("O10: the forced first divergence read on every S-wrong item of the ten generation tasks, Y37 in the record, counts that add up",
+          o10["prediction"].startswith("with one forced byte, S completes at least 35%") and o10["items"] == len(forced) > 0
+          and sum(t["items"] for t in o10["per_task"].values()) == o10["items"] and o10["F_right_S_wrong"]["items"] <= o10["items"]
+          and all(r["task"] not in Z.YES_NO and r["forced"][0] == r["j_star"] and r["sdt"] >= 1 for r in forced)
+          and (board_a / o10["rows"]).is_file(), {k: o10[k] for k in ("items", "all_S_wrong", "Y37_outcome")})
+    fe_rows = [json.loads(line) for line in (board_a / v["first_errors"]["file"]).read_text().splitlines()]
+    check("the first-divergence table: dev and published rows of the ten generation tasks only, never check, with the margins and byte classes",
+          fe_rows and {r["set"] for r in fe_rows} == {"dev", "published"} and all(r["id"].split(":", 1)[0] in ("dev", "published") and r["task"] not in Z.YES_NO for r in fe_rows)
+          and all({"margin", "margin_folded", "top_two_margin", "deciding_byte_class", "forced_needed", "sdt"} <= set(r) for r in fe_rows)
+          and all((r["margin"] is None) == r["S_correct"] for r in fe_rows) and v["first_errors"]["sets"]["dev"]["rows"] == sum(r["set"] == "dev" for r in fe_rows))
+    check("B7: the unchanged-entry counts of Δ, per tensor and in total", set(v["delta_unchanged"]["per_tensor"]) == set(shapes)
+          and v["delta_unchanged"]["all"]["entries"] == sum(math.prod(sh) for sh in shapes.values()) and v["delta_unchanged"]["tolerance"] == 1e-5)
     ulp = v["A1_ulp"]
     check("A1: one ulp on every entry of model.norm, in float32", ulp["state"]["entries_changed"] == H_SIZE and ulp["state"]["dtype"] == "torch.float32" and ulp["state"]["largest_change"] > 0)
     check("A1 (stage A review N5): the record says its residual change is 0 by construction, model.norm acting after the decoder", ulp["state"]["realized"]["total"] == 0.0
@@ -1379,6 +1399,29 @@ def test_decode_both(job):
     Z.decode_strict = original
     check("a stop before L stays a stop", row["stop"] == "eos" and row["first_error"] == 2 and len(row["gen_prob"]) == 3 and not row["correct"])
     check("the copying shortcut: right on L bytes, wrong on the closing", head["correct"] and not head["strict_correct"] and head["stop"] == "L" and head["strict_stop"] == "L")
+
+    # B5 (Yang et al. 2502.11177): a fake patch that writes the gold bytes and then repeats them, against one that writes the closing
+    def strict_rows(after: str) -> list:
+        out = []
+        for x in job.dev[:12]:
+            g, close = x["gold"].encode("utf-8"), Z.closing(x).encode("utf-8")
+            tail = {"repeat": g[:len(close)], "closing": close, "eos": b""}[after]
+            gen = g + tail
+            fake = {**plain, "id": x["id"], "task": x["task"], "stop": "eos" if after == "eos" else "L", "generated": gen, "gold": g + close,
+                    "gold_prob": [0.5] * len(g + close), "gold_rank": [1] * len(g + close), "gen_prob": [0.5] * (len(gen) + (after == "eos")),
+                    "boundaries": [], "first_error": None if after == "closing" else len(g), "correct": after == "closing"}
+            Z.decode_strict = lambda m, t, y, fake=fake: fake
+            out.append(Z.decode_both(model, job.tok, x))
+        Z.decode_strict = original
+        return out
+    repeat, closed, stopped = strict_rows("repeat"), strict_rows("closing"), strict_rows("eos")
+    got = J.strict_fields(repeat, repeat)
+    check("B5: a patch that writes gold then repeats it is right by decode, wrong by decode_strict, and stops on none of its correct items",
+          all(r["correct"] for r in repeat) and got["C_strict_dev"] == 0.0 and got["C_strict_check"] == 0.0 and got["stops_dev"] == 0.0, got)
+    check("B5: writing the closing bytes is right by both and stops on every correct item", J.strict_fields(closed, closed) == {"C_strict_dev": 100.0, "C_strict_check": 100.0, "stops_dev": 100.0})
+    check("B5, the stop branch: gold then a stop class is wrong by decode_strict and counts as a stop",
+          J.strict_fields(stopped, stopped) == {"C_strict_dev": 0.0, "C_strict_check": 0.0, "stops_dev": 100.0})
+    check("B5: decode_tf rows hold no strict read, so the fields read None", J.strict_fields([{"correct": True}], [{"correct": True}]) == {"C_strict_dev": None, "C_strict_check": None, "stops_dev": None})
     check("the parse stops at L", head["boundaries"] == [0, len(plain["prompt"]) + 4])
 
 
@@ -1726,6 +1769,35 @@ def season_sources(root: pathlib.Path) -> pathlib.Path:
     return folder
 
 
+def test_delta_unchanged():
+    """Adoption B7 on states built here: F equals S on one named tensor, differs by 1e-6 on 5 entries and by 1 elsewhere on another (5
+    within the tolerance, none bit-equal), and keeps 3 entries bit-equal on a third."""
+    round1 = importlib.import_module("infra.aws_pg.jobs.bytegraft_round1")
+    g = torch.Generator().manual_seed(7)
+    names = ["model.layers.0.mlp.down_proj.weight", "model.layers.0.mlp.gate_proj.weight", "model.norm.weight"]
+    s = {k: torch.randn(4, 6, generator=g) if "mlp" in k else torch.randn(6, generator=g) for k in names}
+    f = {k: v + 1.0 for k, v in s.items()}
+    f[names[0]] = s[names[0]].clone()
+    near = (s[names[1]] + 1.0).reshape(-1)
+    near[:5] = s[names[1]].reshape(-1)[:5] + 1e-6
+    f[names[1]] = near.view(4, 6)
+    keep = f[names[2]].clone()
+    keep[:3] = s[names[2]][:3]
+    f[names[2]] = keep
+    got = round1.delta_unchanged(s, f)
+    per = got["per_tensor"]
+    check("B7: the tensor where F equals S reads 100% within the tolerance and bit-equal", per[names[0]] == {"entries": 24, "within_tol": 24, "bit_equal": 24})
+    check("B7: 1e-6 on 5 entries is within 1e-5 and not bit-equal; 3 entries kept bit-equal read 3",
+          per[names[1]] == {"entries": 24, "within_tol": 5, "bit_equal": 0} and per[names[2]] == {"entries": 6, "within_tol": 3, "bit_equal": 3}, per)
+    check("B7: totals over the body MLP tensors and over all", got["body_mlp"]["entries"] == 48 and got["body_mlp"]["within_tol"] == 29
+          and got["all"]["entries"] == 54 and got["all"]["bit_equal"] == 27, (got["body_mlp"], got["all"]))
+    f2 = dict(f)
+    f2[names[0]] = s[names[0]] + 2e-5
+    check("B7: registered failing input, a change of 2e-5 is not counted within 1e-5 (and would be at 1e-4)",
+          round1.delta_unchanged(s, f2)["per_tensor"][names[0]]["within_tol"] == 0 and round1.delta_unchanged(s, f2, 1e-4)["per_tensor"][names[0]]["within_tol"] == 24)
+    raises("B7: tensors of different dtypes raise", ValueError, lambda: round1.delta_unchanged(s, {**f, names[2]: f[names[2]].double()}))
+
+
 def test_pins():
     """`--dataset-pins` of the item-set build: the launcher passes `--args` through a shell that strips JSON quotes (HANDOFF §8), so the
     plain form alias=sha,alias=sha gives the same pins as JSON; a malformed value raises."""
@@ -1838,7 +1910,7 @@ def main():
         print("checks:", COUNT["checks"], "work", root)
         print("BYTEGRAFT_DRYRUN_ARMS_SEASON_OK")
         return
-    for test in (test_gap_routes, test_forced_routes, test_s50, test_tables, test_se, test_fold, test_seal_rows, test_hnet, test_leader, test_pins, test_suite_pins):
+    for test in (test_gap_routes, test_forced_routes, test_s50, test_tables, test_se, test_fold, test_seal_rows, test_hnet, test_leader, test_pins, test_suite_pins, test_delta_unchanged):
         test()
     test_shared(root)
     job = unit_job(root, bank)

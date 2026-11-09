@@ -34,6 +34,9 @@ LLM_TOOLS = {"LLM-written", "LLM-selected"}
 TOOL_CLASSES = LLM_TOOLS | {"closed-form", "gradient", "structure"}
 REQUIRED = ("id", "season", "round", "parents", "chain", "tools", "family", "N")
 SCORE_FIELDS = ("G_dev", "G_check", "drop", "per_task")
+# adoption B5 (Yang et al. 2502.11177): C by `decode` beside C by `decode_strict`, which also needs the closing bytes, and the share of
+# correct `dev` items that stop after the answer, with F's beside it; the editor's copy rounds the `check` values to the round's η grid
+STRICT_FIELDS = ("C_dev", "C_strict_dev", "stops_dev", "stops_dev_F", "C_check", "C_strict_check")
 GUARD_FIELDS = ("retained", "lambada_decode", "execute", "rand", "parse", "meters")
 SIZE_FIELDS = ("changed_entries", "norm", "carry")
 COST_FIELDS = ("gpu_s", "tokens", "dollars")
@@ -48,9 +51,10 @@ TEXT_SUFFIXES = {".md", ".jsonl", ".json", ".txt", ".csv", ".tsv"}
 # ARCHIVE_FILES): the editor's results table, the lessons, archive patches with tensors.parquet and neurons.npz, the swap map, the
 # layer map, the neuron map with the copy-effect map and the ranking by ‖Δ(n)‖ labelled as a comparison (neurons_topk/), the check of
 # `attribution` the editor job reads, the outputs of stage A's opening reads, the slice reads, the reader runs' DIAGNOSIS.md, the
-# SVDs of Δ, and deep/.
+# SVDs of Δ, deep/, and the first-divergence table (`dev` and published items only, never `check`; the leak scan reads it as any record).
 MOUNT_FILES = ("BOARD_editor.md", "lessons.jsonl", "archive", "swap_map.json", "layer_map.json", "neurons_topk", "attribution.json",
-               "rounds/R*/stage_a.json", "rounds/R*/stage_a_*.json", "rounds/R*/slice_keep.json", "rounds/R*/DIAGNOSIS.md", "svd", "deep")
+               "rounds/R*/stage_a.json", "rounds/R*/stage_a_*.json", "rounds/R*/slice_keep.json", "rounds/R*/DIAGNOSIS.md", "svd", "deep",
+               "rounds/R*/first_errors.jsonl")
 ARCHIVE_FILES = {"patch.json", "patch.safetensors", "tensors.parquet", "neurons.npz"}  # item-level results stay out
 CONTEXT_FILES = ("neurons_topk/S.json", "neurons_topk/F.json")  # the neuron map's contexts, filtered in the folder's copy (C47)
 PROSE_SUFFIXES = {".md", ".txt"}                                  # redacted in the folder's copy (C47); every other text file raises on a hit
@@ -429,7 +433,7 @@ def format_route(root):
 def board_md(root) -> str:
     """BOARD.md, generated in full from `board.jsonl`, never edited by hand."""
     rows = entries(root)
-    fields = ["id", "round", "parents", "class", "chain", "tools", "family", "N", *SIZE_FIELDS, *SCORE_FIELDS, *GUARD_FIELDS,
+    fields = ["id", "round", "parents", "class", "chain", "tools", "family", "N", *SIZE_FIELDS, *SCORE_FIELDS, *STRICT_FIELDS, *GUARD_FIELDS,
               *COST_FIELDS, *LINE_FIELDS]
     route = format_route(root)
     if route is not None:
@@ -446,7 +450,8 @@ def round_task_totals(per_task: dict) -> dict:
 
 
 def editor_rows(root) -> list:
-    """Entries with `check` values shown by the Ladder, per round in results-table order, and all guard columns removed."""
+    """Entries with `check` values shown by the Ladder (G_check) or on the round's η grid (C_check, C_strict_check; §5.4 rule 3), per
+    round in results-table order, and all guard columns removed."""
     rows = [{k: v for k, v in e.items() if k not in GUARD_FIELDS} for e in entries(root)]
     etas = {r["round"]: r["eta"] for r in read_jsonl(pathlib.Path(root) / "eta.jsonl")}
     for r in sorted({e["round"] for e in rows if e.get("G_check") is not None}):
@@ -455,6 +460,9 @@ def editor_rows(root) -> list:
         group = [e for e in rows if e["round"] == r and e.get("G_check") is not None]
         for e, shown in zip(group, ladder([e["G_check"] for e in group], etas[r])):
             e["G_check"] = shown
+            for k in ("C_check", "C_strict_check"):
+                if e.get(k) is not None:
+                    e[k] = round(e[k] / etas[r]) * etas[r]
             e["drop"] = None if e.get("G_dev") is None else e["G_dev"] - shown
             e["per_task"] = round_task_totals(e["per_task"]) if e.get("per_task") else None
     return rows
@@ -462,7 +470,7 @@ def editor_rows(root) -> list:
 
 def board_editor_md(root) -> str:
     """BOARD_editor.md: `check` rounded by §5.4, guards dropped."""
-    fields = ["id", "round", "parents", "class", "chain", "tools", "family", "N", *SIZE_FIELDS, *SCORE_FIELDS, *COST_FIELDS, *LINE_FIELDS]
+    fields = ["id", "round", "parents", "class", "chain", "tools", "family", "N", *SIZE_FIELDS, *SCORE_FIELDS, *STRICT_FIELDS, *COST_FIELDS, *LINE_FIELDS]
     text = "# Results table for editors\n\n" + table(editor_rows(root), fields)
     (pathlib.Path(root) / "BOARD_editor.md").write_text(text)
     return text

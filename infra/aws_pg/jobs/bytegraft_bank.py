@@ -192,6 +192,20 @@ def load_into(model, path: str) -> None:
                 held[k].copy_(f.get_tensor(k))
 
 
+def strict_fields(rows_dev: list, rows_chk: list) -> dict:
+    """Adoption B5 (Yang et al. 2502.11177): C by `decode_strict` on `dev` and on `check`, the answer followed by its closing bytes, as
+    the published format ends (`score.closing`), from the same generate as `decode` (`decode_both` reads gold plus closing, so no
+    generation is added); and `stops_dev`, the share in percent of the `decode`-correct `dev` items whose bytes after the answer stop:
+    the closing bytes, or a stop class within the bytes generated past L (`strict_stop` not "L"). None where the rows hold no strict read
+    (a `decode_tf` dev scorer) or no item is correct."""
+    if "strict_correct" not in rows_dev[0] or "strict_correct" not in rows_chk[0]:
+        return {"C_strict_dev": None, "C_strict_check": None, "stops_dev": None}
+    strict = lambda rows: Z.totals([{**r, "correct": bool(r["strict_correct"])} for r in rows])["C"]      # noqa: E731
+    right = [r for r in rows_dev if r["correct"]]
+    stopped = sum(bool(r["strict_correct"]) or r["strict_stop"] != "L" for r in right)
+    return {"C_strict_dev": strict(rows_dev), "C_strict_check": strict(rows_chk), "stops_dev": 100.0 * stopped / len(right) if right else None}
+
+
 def stable_fields(dev: dict) -> dict:
     """The teacher-forced scorer's C over the items whose parse reached a fixed point and the count of the others, as results-table
     fields when the `dev` totals hold them (`decode_tf` rows; stage A review N4); nothing for `decode` totals."""
@@ -483,9 +497,11 @@ class Job:
         self.base_rows = self.base_rows or {"dev": rows_dev, "check": rows_chk}
         self.top = self.top or W.super_weights(self.s)
         guards = self.guards(state, folder) if self.a.guards == "all" or c.pick else {}
-        strict = 100.0 * sum(r["strict_correct"] for r in rows_dev) / len(rows_dev) if "strict_correct" in rows_dev[0] else None
         row = self.entry_row(c, state, n, dev, chk, self.base, guards, root, time.time() - t0)
-        row["strict_dev"] = strict
+        reference_f = self.board_rows().get(f"R{self.round}.F", {})      # F's row of this round, for its stop share beside each entry's
+        row.update(strict_fields(rows_dev, rows_chk), stops_dev_F=reference_f.get("stops_dev"))
+        if c.id == f"R{self.round}.F":
+            row["stops_dev_F"] = row["stops_dev"]
         row.update(break_dev=W.break_rate(self.base_rows["dev"], rows_dev), break_check=W.break_rate(self.base_rows["check"], rows_chk),
                    super_weights=W.super_weight_count(self.s, state, self.top))
         self.write_levels(c, state, folder, row, ids)
@@ -505,7 +521,7 @@ class Job:
                 "bits": c.patch.bits() if c.patch is not None else None, "carry": carry["carry"], "carry_null_q95": carry["null_q95"], "carry_reads": carry["reads"],
                 "C_dev": dev["C"], "C_check": chk["C"], "tasks_dev": dev["tasks"], "tasks_check": chk["tasks"], "adjusted_check": chk["adjusted"], "stops_check": chk["stops"],
                 "G_dev": g_dev, "G_check": g_chk, "drop": g_dev - g_chk, "per_task": {t: chk["tasks"][t] - base["check"]["tasks"][t] for t in chk["tasks"]},
-                "strict_dev": None, **stable_fields(dev), **{k: guards.get(k) for k in ("retained", "lambada_decode", "execute", "rand", "parse")}, "gpu_s": seconds, "tokens": 0, "dollars": 0.0,
+                **stable_fields(dev), **{k: guards.get(k) for k in ("retained", "lambada_decode", "execute", "rand", "parse")}, "gpu_s": seconds, "tokens": 0, "dollars": 0.0,
                 "tried": f"{' > '.join(c.chain)} at N {n}", "happened": f"dev {g_dev:+.2f} points, {real['changed_entries']} entries changed",
                 "taught": "a reference column" if c.patch is None else f"{carry['reads']}, cos² with Δ {carry['carry']}", "next": f"LESSONS.md of round {self.round}", **c.fields}
 

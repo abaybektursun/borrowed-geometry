@@ -151,9 +151,30 @@ def make_row(item: dict, ids: list, gen: list, gold: bytes, steps: list, prefill
             "gen_prob": gen_prob, "first_error": first_error(generated, gold), "correct": generated == gold}
 
 
+class ForceGold:
+    """A logits processor for `generate` (opening O10, adoption B2): at the steps that write answer bytes 0 to `through`, every logit but
+    the gold byte's two classes is set to -100,000, as `generate` forces its own first step at the last prompt byte
+    (`modeling_bolmo.py:1386-1397`), so the argmax writes the gold byte with the boundary bit the model prefers; later steps run free.
+    `generate` calls its processors once per step after that forcing (:1400), so call 0 is the last prompt byte's step, left as it is."""
+
+    def __init__(self, gold: bytes, through: int):
+        self.gold, self.through, self.calls = gold, through, 0
+
+    def __call__(self, input_ids, scores):
+        k = self.calls
+        self.calls += 1
+        if not 1 <= k <= self.through + 1:
+            return scores
+        g = self.gold[k - 1] + OFFSET
+        kept = torch.full_like(scores, -100_000.0)
+        kept[:, g], kept[:, g + BOUNDARY] = scores[:, g], scores[:, g + BOUNDARY]
+        return kept
+
+
 @torch.no_grad()
-def run_decode(model, tok, item: dict, gold: bytes, log=None) -> dict:
-    """`log`, a StepLog the caller holds, lets a hook read the steps so far while `generate` runs (the per-item instruments' trail)."""
+def run_decode(model, tok, item: dict, gold: bytes, log=None, processors: tuple = ()) -> dict:
+    """`log`, a StepLog the caller holds, lets a hook read the steps so far while `generate` runs (the per-item instruments' trail).
+    `processors` run before the step log at every step (`ForceGold`), so the log holds the scores the argmax took."""
     assert len(gold) >= 1, item["id"]
     ids = prompt_ids(tok, item["context"])
     x = torch.tensor([ids], device=model.device, dtype=torch.long)
@@ -161,7 +182,7 @@ def run_decode(model, tok, item: dict, gold: bytes, log=None) -> dict:
     log = StepLog() if log is None else log
     assert not log.steps, "a step log is used once"
     out = model.generate(x, max_new_tokens=len(gold) + EXTRA_NEW, do_sample=False, stopping_criteria=[ByteStop(len(gold))],
-                         logits_processor=[log])
+                         logits_processor=[*processors, log])
     free_cache(model)
     assert out.shape[0] == 1 and out[0, :len(ids)].tolist() == ids, "generate changed the prompt"
     return make_row(item, ids, out[0, len(ids):].tolist(), gold, log.steps, prefill)
@@ -169,6 +190,13 @@ def run_decode(model, tok, item: dict, gold: bytes, log=None) -> dict:
 
 def decode(model, tok, item: dict) -> dict:
     return run_decode(model, tok, item, item["gold"].encode("utf-8"))
+
+
+def decode_forced(model, tok, item: dict, through: int) -> dict:
+    """`decode` with answer bytes 0 to `through` forced to the gold bytes (`ForceGold`), then free to the usual stop; `through` -1 is
+    `decode`. The row's per-byte reads at the forced bytes are taken on the forced scores."""
+    gold = item["gold"].encode("utf-8")
+    return run_decode(model, tok, item, gold, processors=(ForceGold(gold, through),))
 
 
 def closing(item: dict) -> str:

@@ -248,3 +248,34 @@ commits `56646af37` to `6886a06cf`, the reader branch merged at `c0c7048ab`.
   35 of 52, sub_word 48 of 80). On the tasks where S errs late, S and F part at a later step of the answer, and j* says which step.
 
 **Next.** A review of the diff against `modeling_bolmo.py`, then the rehearsal (`HANDOFF.md` §0).
+
+## 2026-11-09, research pass 2 merged; C52: margins, the forced first divergence read, the first-divergence table, the strict scorer
+
+**Nothing ran on a GPU.** The documents agent's branch merged (`0b8af51ca`): `research_pass_2026-11-09.md`, `openings_2026-11-09.md`,
+`adoptions_2026-11-09.md`, `results/look2_first_errors/`.
+
+- **Corrections to the C51 entry above**, from the documents agent and checked here on the stored rows: of the 223 items whose first
+  error is not C49's byte, S ranks C49's byte first on 222, not all 223 (the other, `published:spell_inverse:001478`, errs at offset 0);
+  `swap_char` has 1 item, 0 of 1 at C49's byte. On 19 of the 830 items of the ten generation tasks that S gets wrong, S's first
+  free-running error is not the first byte where the gold byte's folded rank exceeds 1, and at j* the folded gold probability is above
+  S's byte's on 1 of the 350 (`published:sub_char:010202`): `generate` takes the argmax over the 520 unfolded classes and `gold_rank` and
+  `gold_prob` are folded (`bytegraft_score.byte_reads`; recomputed from `twin_S_decode.parquet`). So the margin is defined on the unfolded
+  classes (B4).
+- **Research pass 2 on the claim.** wsp Track A o60 (2026-11-07) is an agent-written weight change that gives a model a capability it
+  lacked (an exact 1-to-12-digit adder in Qwen2.5-0.5B as 10 new layers, 27.4% to 100% on 960 hidden problems, no gradient arm;
+  `research_pass_2026-11-09.md` §2). W1 is restated (SPEC §2.1, §2.2): a change to the existing weights that installs a skill a later
+  checkpoint learned, smaller than a gradient fit and the learned mask at equal accuracy, with ordinary text intact. The field's term for
+  j* is the first divergence (Zhou 2605.07284; the first divergent token, Deiseroth et al. 2311.01544).
+- **Openings, one line each** (`openings_2026-11-09.md`; numbers in `results/look2_first_errors/tables.json`):
+  O10, at j* the gold byte is S's second choice on 63.7% of the 350, so one forced byte may complete most items; tested by the forced first
+  divergence read with Y37. O11, which part holds the gain depends on the task (S with F's body gets `sub_word` 69 of 80 and `spell` 11 of
+  34 of the items F gets right and S wrong). O12, S fails two ways: it copies the source (`sub_char` 13 of 13, `del_char` 13 of 14) or
+  attempts the edit and misplaces it (`ins_word` 0 of 62 copies).
+- **C52 in code** (SPEC §1.1 C52): every per-item instrument records the margin at the deciding row on the unfolded classes, with the
+  folded margin and the top-two margin beside it (B4); the forced first divergence read and the count of divergent tokens run right after
+  the deciding-row check (B2, B3, Y37); stage A writes the first-divergence table for `dev` and the 1,200, which the editors' data folder and
+  the reader's requests hold (B1, B6), from one library function that the results script now calls (its rerun is byte-identical); every
+  entry row carries C by `decode_strict` and `stops_dev`, printed in both results tables (B5); stage A counts the unchanged entries of Δ
+  (B7). Dry runs: core 683, harness 30, arms 1,835, reader 139.
+
+**Next.** The coordinator's decisions on the review of C51 (`review_2026-11-09_c51.md`), then the reviewer's second read, then the rehearsal.

@@ -46,6 +46,7 @@ from infra.aws_pg.jobs import bytegraft_look2 as LOOK2
 from infra.aws_pg.jobs.bytegraft_bank import Cand
 from infra.pg import bytegraft_arms as A
 from infra.pg import bytegraft_board as W
+from infra.pg import bytegraft_first_errors as FE
 from infra.pg import bytegraft_fit as B
 from infra.pg import bytegraft_items as I
 from infra.pg import bytegraft_lib as lib
@@ -761,6 +762,112 @@ def deciding_row_check(job, pub: list) -> dict:
     return out
 
 
+# Y37 (SPEC §15, v2.7 addendum), written on 2026-11-09 before any Bolmo data on this read; kept in the record beside the counts.
+Y37 = ("with one forced byte, S completes at least 35% of the items of the ten generation tasks that F gets right and S gets wrong, on the "
+       "1,200 published items (350 items in the stored rows). Refuted below 15%: then S's shortfall is not one decision per item, and a "
+       "patch aimed at the first wrong row would not install the skill by itself.")
+DELTA_TOL = 1e-5           # adoption B7 (Mukherjee et al. 2505.11711): an entry of Δ = F − S at or under this counts as unchanged
+
+
+def forced_counts(rows: list) -> dict:
+    """Counts of the forced first divergence read over some items: completed after 1, 2 and 3 forced bytes, the forced-byte count each
+    needed (None past three), and `sdt` quantiles."""
+    n = len(rows)
+    sdt = sorted(r["sdt"] for r in rows)
+    return {"items": n, **{f"completed_after_{k}": sum(r["completed_after"][str(k)] for r in rows) for k in (1, 2, 3)},
+            "forced_needed": dict(Counter(str(r["forced_needed"]) for r in rows)),
+            "sdt_quantiles_10_25_50_75_90": [float(np.percentile(sdt, q)) for q in (10, 25, 50, 75, 90)] if sdt else None}
+
+
+def forced_first_divergence(job, pub: list) -> dict:
+    """Opening O10 (adoptions B2, B3; prediction Y37), right after the deciding-row check, on the forced-prefix parse it checked: on the
+    items of the ten generation tasks among the 1,200 published items that S gets wrong (this job's S rows), `lib._forced_divergence`
+    per item: S's first, second and third wrong bytes forced to gold through `generate`, then free, and one teacher-forced pass over the
+    whole gold for Deiseroth's divergent tokens (`sdt`). One record step per task (`rounds/R1/stage_a_forced.json`, every item kept
+    whole), the item rows also as parquet; per-task counts, the counts over every S-wrong item and over those F gets right (Y37's
+    population, by this job's F rows), and Y37's outcome: holds at 35% or more completed with one forced byte, refuted below 15%."""
+    s_rows = {r["id"]: r for r in rows_at(job, "bases", "S")}
+    f_rows = {r["id"]: r for r in rows_at(job, "bases", "F")}
+    items = [x for x in pub if x["task"] not in Z.YES_NO and not s_rows[x["id"]]["correct"]]
+    part, rows, t0 = Part(job, "forced"), [], time.time()
+    for task in sorted({x["task"] for x in items}):
+        rows += part.step(task, lambda: [lib._forced_divergence(x) for x in items if x["task"] == task])
+    job.count("forced_first_divergence", len(rows), t0)
+    folder = job.round_file("stage_a") / "forced"
+    folder.mkdir(parents=True, exist_ok=True)
+    J.write_rows(rows, folder / "items_forced.parquet")
+    pop = [r for r in rows if f_rows[r["id"]]["correct"]]
+    share = sum(r["completed_after"]["1"] for r in pop) / len(pop) if pop else None
+    outcome = None if share is None else ("holds" if share >= 0.35 else "refuted" if share < 0.15 else "neither: between 15% and 35%")
+    return {"prediction": Y37, "items": len(rows), "per_task": {t: forced_counts([r for r in rows if r["task"] == t]) for t in sorted({r["task"] for r in rows})},
+            "all_S_wrong": forced_counts(rows), "F_right_S_wrong": forced_counts(pop), "Y37_share_completed_with_one": share, "Y37_outcome": outcome,
+            "record": str(part.path.relative_to(job.root)), "rows": str((folder / "items_forced.parquet").relative_to(job.root))}
+
+
+def first_error_table(job, pub: list) -> dict:
+    """The first-divergence table (openings O9, O12; adoptions B1, B4, B6) for the reader and every editor: `rounds/R1/first_errors.jsonl`,
+    one row per item of the ten generation tasks on `dev` and on the 1,200 published items (never `check`), each the row of
+    `bytegraft_first_errors.row` from this job's S and F rows (R1.S and R1.F on `dev`, the bases on the published items), with `set`, S's
+    margins at j* (B4; `_decide` on `dev`, the forced read's teacher-forced pass on the published items, the same row), the class of the
+    deciding gold byte and of S's byte (B6), and on the published items the forced-byte count and `sdt` (B2, B3). Returns the counts:
+    rows and S-wrong rows per set and task, and per set the share of S-wrong rows whose deciding byte is not a letter (B6: above 10% the
+    rule is revisited)."""
+    forced = {r["id"]: r for rows in Part(job, "forced").rec.values() for r in rows}
+    sets = (("dev", job.dev, {r["id"]: r for r in job.base_rows["dev"]}, {r["id"]: r for r in J.load_rows(job.folder_of("R1.F") / "items_dev.parquet")}),
+            ("published", pub, {r["id"]: r for r in rows_at(job, "bases", "S")}, {r["id"]: r for r in rows_at(job, "bases", "F")}))
+    out_rows, t0 = [], time.time()
+    for name, items, s_rows, f_rows in sets:
+        for x in items:
+            if x["task"] in Z.YES_NO or x["gold"] is None:
+                continue
+            row = {"set": name, **FE.row(s_rows[x["id"]], f_rows[x["id"]])}
+            d = lib._deciding(x)
+            if row["S_correct"]:
+                margins = {"top_two_margin": None, "margin": None, "margin_folded": None, "margin_note": lib.NO_WRONG_RIGHT}
+            elif name == "published":
+                margins = forced[x["id"]]["margins"]
+            else:
+                ids, _, logits = lib._decide(lib.model("S"), x, d["deciding_offset"])
+                margins = lib._margins(logits[ids.shape[1] - 1], d)
+            row.update(margins, deciding_byte_class=FE.byte_class(d["deciding_gold_byte"]),
+                       S_byte_class=None if row["S_correct"] else FE.byte_class(row["S_byte"]),
+                       forced_needed=forced[x["id"]]["forced_needed"] if x["id"] in forced else None,
+                       sdt=forced[x["id"]]["sdt"] if x["id"] in forced else None)
+            out_rows.append(row)
+    job.count("first_errors", len(out_rows), t0)
+    path = job.round_file("first_errors.jsonl")
+    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in out_rows))
+    counts = {}
+    for name in ("dev", "published"):
+        rows = [r for r in out_rows if r["set"] == name]
+        wrong = [r for r in rows if not r["S_correct"]]
+        counts[name] = {"rows": len(rows), "S_wrong": len(wrong), "per_task": {t: {"rows": sum(r["task"] == t for r in rows), "S_wrong": sum(r["task"] == t for r in wrong)}
+                                                                           for t in sorted({r["task"] for r in rows})},
+                        "deciding_byte_not_letter": sum(r["deciding_byte_class"] != "letter" for r in wrong),
+                        "deciding_byte_not_letter_share": sum(r["deciding_byte_class"] != "letter" for r in wrong) / len(wrong) if wrong else None}
+    return {"file": str(path.relative_to(job.root)), "sets": counts}
+
+
+def delta_unchanged(s: dict, f: dict, tol: float = DELTA_TOL) -> dict:
+    """Adoption B7 (Mukherjee et al. 2505.11711): per tensor of Δ = F − S, the count of entries with |Δ| ≤ `tol` (in float64) and the count
+    bit-equal (the same bytes), with totals over the body MLP tensors (gate, up, down) and over every tensor. No forward."""
+    per, totals = {}, {"body_mlp": [0, 0, 0], "all": [0, 0, 0]}
+    for k in sorted(s):
+        a, b = s[k], f[k]
+        if a.shape != b.shape or a.dtype != b.dtype:
+            raise ValueError(f"{k}: S holds {tuple(a.shape)} {a.dtype}, F {tuple(b.shape)} {b.dtype}")
+        n = a.numel()
+        within = int(((b.double() - a.double()).abs() <= tol).sum())
+        equal = int((a.contiguous().view(torch.uint8).view(n, -1) == b.contiguous().view(torch.uint8).view(n, -1)).all(1).sum())
+        per[k] = {"entries": n, "within_tol": within, "bit_equal": equal}
+        groups = ["all"] + (["body_mlp"] if lib.BODY.match(k) and k.endswith(lib.NEURON_ROW + (lib.NEURON_COL,)) else [])
+        for g in groups:
+            totals[g] = [totals[g][0] + n, totals[g][1] + within, totals[g][2] + equal]
+    return {"tolerance": tol, "per_tensor": per,
+            **{g: {"entries": t[0], "within_tol": t[1], "bit_equal": t[2], "within_tol_share": t[1] / t[0] if t[0] else None,
+                   "bit_equal_share": t[2] / t[0] if t[0] else None} for g, t in totals.items()}}
+
+
 def published_bases(job, pub: list) -> dict:
     """S and F by `decode` on the 1,200, read in this job so every published comparison is a pair from one job."""
     part = Part(job, "bases")
@@ -1437,6 +1544,9 @@ def v26_reads(job) -> dict:
     keep("bases", published_bases(job, pub))
     lib.known_s_rows(rows_at(job, "bases", "S"))       # S's first errors on the 1,200, C51's deciding offsets there
     keep("deciding_row_check", deciding_row_check(job, pub))
+    keep("O10_forced_first_divergence", forced_first_divergence(job, pub))
+    keep("first_errors", first_error_table(job, pub))
+    keep("delta_unchanged", delta_unchanged(job.s, job.f))
     keys = keystones(job)
     keep("keystones_before_random_sets", {"count": len(keys), "draws_at_most": KEYSTONE_DRAWS,
                                           "note": "every random comparison set of stage A is drawn again while it holds one (stage A review C5)"})

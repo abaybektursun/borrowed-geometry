@@ -421,6 +421,32 @@ class LateSkillABolmo(LateSkillBolmo):
     FIRST = "A"
 
 
+class TableBolmo(ParseBolmo):
+    """The forced first divergence read's known answer (O10; adoptions B2, B3): row t's 520 logits depend only on the byte it reads,
+    from TABLE (byte to [(class, logit)], every other class at -20; a byte not in TABLE leads to 'x'), so the forward and `generate`
+    agree byte for byte and the boundary bits change nothing. With gold "aZc" S writes "abx" (one wrong byte); with gold "aZcYe" it
+    errs at bytes 1 and 3. At the row that reads 'c' the gold byte Y's two classes stand at 10 each and d's at 10.5 and -20: the argmax
+    over 520 classes is d, the folded argmax Y."""
+    TABLE = {":": [("a", 20.0, 19.0)], "a": [("b", 20.0, 19.0)], "Z": [("c", 20.0, 19.0)], "Y": [("e", 20.0, 19.0)],
+             "c": [("Y", 10.0, 10.0), ("d", 10.5, -20.0)]}
+
+    def __init__(self, skill: bool):
+        super().__init__(5)
+
+    def row_logits(self, ids) -> torch.Tensor:
+        out = torch.full((1, ids.shape[1], Z.VOCAB), -20.0)
+        for t, b in enumerate(ids[0].tolist()):
+            for ch, plain, boundary in self.TABLE.get(chr(b - Z.OFFSET) if b >= Z.OFFSET else "", [("x", 20.0, 19.0)]):
+                out[0, t, ord(ch) + Z.OFFSET], out[0, t, ord(ch) + Z.OFFSET + Z.BOUNDARY] = plain, boundary
+        return out
+
+    def forward(self, input_ids, boundary_mask=None, use_cache=None):
+        return SimpleNamespace(logits=self.row_logits(input_ids))
+
+    def step_logits(self, prompt: list, folded: list, step: int):
+        return self.row_logits(torch.tensor([prompt[:-2] + folded]))[:, -1]
+
+
 def make_skill_core(cls):
     """The real core modules with `cls` as S (no skill), F (the skill) and O (no skill)."""
     models = SimpleNamespace(**{k: v for k, v in vars(M).items() if not k.startswith("__")})
@@ -442,6 +468,10 @@ def late_skill_core():
 
 def late_skill_a_core():
     return make_skill_core(LateSkillABolmo)
+
+
+def table_core():
+    return make_skill_core(TableBolmo)
 
 
 class FakeTokenTok:
@@ -2272,6 +2302,10 @@ def test_late_skill(tmp: pathlib.Path):
             d_edit = lib._deciding(its[0])
             check(f"[{core}] an edited S (another state root) does not reuse the first error: it decodes again and, now right, reads C49's byte",
                   decodes["n"] == n_before + 1 and d_edit["deciding_rule"] == lib.RULE_GOLD and d_edit["deciding_offset"] == (1 if first == " " else 0), d_edit)
+            a_right = lib.acts("S", its[0], layer)
+            check(f"[{core}] B4: with S right there is no wrong byte, so margin and margin_folded are None and say why; top_two_margin is read",
+                  a_right["margin"] is None and a_right["margin_folded"] is None and a_right["margin_note"] == lib.NO_WRONG_RIGHT and a_right["wrong_byte"] is None
+                  and a_right["top_two_margin"] > 0, a_right["margin_note"])
             lib._states["S"], lib._models["S"] = held_state, held_model
             lib._S_CHECK.clear()
             lib._S_CHECK.update(held_check)
@@ -2306,9 +2340,17 @@ def test_late_skill(tmp: pathlib.Path):
         check(f"[{core}] at j*: S picks its own wrong byte, F picks Q, they part at the skill layer, and F's skill neurons hold the gold logit",
               st["S"]["id"] == wrong and st["F"]["byte"] == SKILL_BYTE and st["first_below"] == layer and drop["logit_change"] < -1.0 and st["deciding_offset"] == 1,
               (st["S"], st["F"], st["first_below"], drop["logit_change"]))
+        wrong_s = bytes([rows_s[it["id"]]["generated"][1]]).decode()
+        check(f"[{core}] B4 at j*: S's margin is negative and F's positive, against the byte S wrote ({wrong_s!r}), and ablating F's skill neurons lowers F's margin",
+              st["margins"]["S"]["margin"] < 0 < st["margins"]["F"]["margin"] and st["wrong_byte"] == wrong_s and drop["margin_change"] < 0
+              and isinstance(drop["margin_change"], float), (st["margins"], drop["margin_change"]))
+        acts_s = [lib.acts("S", y, layer) for y in its]
+        check(f"[{core}] B4: S's own decision at j* (its wrong byte) has the sign of its margin on every item", all(a_["margin"] < 0 for a_ in acts_s))
         a_def, a_at, a_0 = lib.acts("F", it, layer), lib.acts("F", it, layer, offset=1), lib.acts("F", it, layer, offset=0)
         check(f"[{core}] offset = j* equals the default; offset 0 reads another row", torch.equal(a_def["acts"], a_at["acts"]) and a_def["decides"] == a_at["decides"]
               and (a_0["decides"] != a_def["decides"] or a_0["acts"].shape != a_def["acts"].shape) and a_at["deciding_rule"] == lib.RULE_GIVEN)
+        check(f"[{core}] B4: at another offset there is no wrong byte of S's there, so the margin is None and says why",
+              a_0["margin"] is None and a_0["margin_note"] == lib.NO_WRONG_OFFSET and a_at["margin"] == a_def["margin"])
         for bad in (3, -1):
             raises(f"[{core}] offset {bad} outside the answer's 3 bytes raises", ValueError, lambda: lib.acts("F", it, layer, offset=bad))
         if first == "A":
@@ -2339,6 +2381,71 @@ def _unsettled(lib, m, it: dict):
         lib._forward = real
 
 
+def test_margin_sign(tmp: pathlib.Path):
+    """B4's registered failing input: a row built so the folded margin and the outcome disagree. The gold byte's two classes stand at 1.0
+    each (folded 1.69), the wrong byte's at 1.5 and -20 (folded 1.5): `generate`'s argmax over 520 classes writes the wrong byte, so the
+    outcome's sign is negative; `margin` reads -0.5, `margin_folded` +0.19."""
+    from infra.pg import bytegraft_lib as lib
+    lib.core = make_skill_core(SkillBolmo)
+    g, w = ord("Q") + Z.OFFSET, ord("x") + Z.OFFSET
+    row = torch.full((Z.VOCAB,), -20.0)
+    row[g], row[g + Z.BOUNDARY], row[w], row[w + Z.BOUNDARY] = 1.0, 1.0, 1.5, -20.0
+    d = {"class": g, "wrong_class": w, "wrong_note": None}
+    got = lib._margins(row, d)
+    decision = int(row.argmax()) % Z.BOUNDARY
+    check("B4: the margin's sign is the outcome under the argmax over 520 classes (the wrong byte wins)", decision == w and got["margin"] < 0 and abs(got["margin"] + 0.5) < 1e-12)
+    check("B4: registered failing input, the folded margin has the other sign on this row", got["margin_folded"] > 0, got["margin_folded"])
+    check("B4: top_two_margin is the wrong byte's lead over the gold byte's larger class", abs(got["top_two_margin"] - 0.5) < 1e-12)
+
+
+def test_forced_reads(tmp: pathlib.Path):
+    """O10's known answers on `TableBolmo` (adoptions B2, B3): no forced byte is `decode`; forcing every byte returns gold; "aZc", one wrong
+    byte, completes with one forced byte and reads sdt 1; "aZcYe", wrong at bytes 1 and 3, needs exactly two and reads sdt 2. Registered
+    failing inputs: a processor that starts forcing one step late, and sdt counted on the folded argmax, which the row reading 'c' makes
+    differ from the argmax over 520 classes."""
+    one, two = item("Spellit:", "aZc", "spell", "a", 0), item("Spellit:", "aZcYe", "spell", "b", 1)
+    lib = boot_lib(tmp, "table_core", [one, two])
+    m, tok = lib.model("S"), lib.tokenizer()
+    plain = {x["id"]: Z.decode(m, tok, x) for x in (one, two)}
+    check("[table] the fake: S writes 'abx' and 'abxxx', first errors at 1", plain[one["id"]]["generated"] == b"abx" and plain[two["id"]]["generated"] == b"abxxx"
+          and plain[one["id"]]["first_error"] == plain[two["id"]]["first_error"] == 1, {k: v["generated"] for k, v in plain.items()})
+    check("[table] no forced byte (through -1) is decode, byte for byte", all(Z.decode_forced(m, tok, x, -1)["generated"] == plain[x["id"]]["generated"] for x in (one, two)))
+    check("[table] forcing every answer byte returns gold on every item", all(Z.decode_forced(m, tok, x, len(x["gold"]) - 1)["generated"] == x["gold"].encode() for x in (one, two)))
+    r1, r2 = lib._forced_divergence(one), lib._forced_divergence(two)
+    check("[table] B2: one wrong byte, completed with one forced byte; B3: sdt 1", r1["forced"] == [1] and r1["forced_needed"] == 1 and r1["completed_after"] == {"1": True, "2": True, "3": True}
+          and r1["sdt"] == 1 and r1["outputs"] == ["aZc"], r1)
+    check("[table] B2: wrong at bytes 1 and 3, needs exactly two forced bytes, the second at 3; B3: sdt 2", r2["forced"] == [1, 3] and r2["forced_needed"] == 2
+          and r2["completed_after"] == {"1": False, "2": True, "3": True} and r2["outputs"] == ["aZcdx", "aZcYe"] and r2["sdt"] == 2, r2)
+    check("[table] B3: the picked bytes, the gold's rank 1 where S agrees, the margins' signs", r2["tf_picked"] == [ord(c) for c in "abcde"]
+          and [rk == 1 for rk in r2["tf_gold_rank"]] == [True, False, True, True, True] and [mg > 0 for mg in r2["tf_margin"]] == [True, False, True, False, True], r2)
+    good = Z.ForceGold
+
+    class Late(good):
+        """Starts one step late: call k forces gold byte k - 2, so each forced byte lands at the step after its own."""
+
+        def __call__(self, input_ids, scores):
+            k = self.calls
+            self.calls += 1
+            if not 2 <= k <= self.through + 2:
+                return scores
+            g = self.gold[k - 2] + Z.OFFSET
+            kept = torch.full_like(scores, -100_000.0)
+            kept[:, g], kept[:, g + Z.BOUNDARY] = scores[:, g], scores[:, g + Z.BOUNDARY]
+            return kept
+    Z.ForceGold = Late
+    try:
+        late_row = Z.decode_forced(m, tok, one, 1)
+        raises("[table] registered failing input: a processor that starts forcing one step late writes a wrong byte where gold was forced, and the read stops",
+               ValueError, lambda: lib._forced_divergence(one))
+    finally:
+        Z.ForceGold = good
+    check("[table] under that processor the forced run is wrong at byte 1, the byte it was to force", late_row["first_error"] == 1 and late_row["generated"] != b"aZc", late_row["generated"])
+    x_, _, logits = lib._decide(m, two, len(two["gold"]) - 1)
+    C = x_.shape[1] - (len(two["gold"]) - 1)
+    folded_sdt = sum(int(torch.argmax(lib._fold(logits[C - 1 + i]))) != b + Z.OFFSET for i, b in enumerate(two["gold"].encode()))
+    check("[table] registered failing input: sdt on the folded argmax reads 1 where the read's sdt reads 2 (the row reading 'c')", folded_sdt == 1 and r2["sdt"] == 2, folded_sdt)
+
+
 def test_item_instruments_pooled(tmp: pathlib.Path):
     """The same checks on the fake whose body runs on patches (review U4)."""
     test_item_instruments(tmp, "pooled_skill_core")
@@ -2359,7 +2466,7 @@ def main():
              test_decode_stops, test_stop_controls, test_utf8, test_strict, test_cache, test_token_decode, test_decode_tf, test_decode_tf_known, test_forward_reads, test_totals, test_bootstrap, test_padding,
              test_grad_pass, test_losses, test_fit, test_carry, test_rank, test_env_reads]
     with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read,
-                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_late_skill]
+                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_late_skill, test_margin_sign, test_forced_reads]
     for fn in plain:
         before = COUNT["checks"]
         fn()

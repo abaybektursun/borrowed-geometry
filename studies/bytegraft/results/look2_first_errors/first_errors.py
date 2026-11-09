@@ -1,23 +1,23 @@
 """Where S first goes wrong, read offline from the stored `decode` rows of the preliminary measurements (no GPU).
 
-    python first_errors.py <folder holding twin_S_decode.parquet, twin_F_decode.parquet, twin_swap_body_decode.parquet,
-                            twin_swap_decoder_decode.parquet> <output folder>
+    PYTHONPATH=<repo root> python first_errors.py <folder holding twin_S_decode.parquet, twin_F_decode.parquet,
+                            twin_swap_body_decode.parquet, twin_swap_decoder_decode.parquet> <output folder>
 
 Inputs: s3://pg-lineage-769063704696/results/bytegraft/look2/1/twin/out/ (the 1,200 published CUTE items of the smoke item-set
 folder, 100 per task, scored by `decode` on 2026-11-07). Writes `first_errors_published_1200.jsonl` (one row per item of the ten
 generation tasks) and `tables.json`, and prints the tables. Everything here is exploratory.
 
-j* is S's first wrong answer byte (`first_error` of S's row). The C49 byte is the first gold byte that is not a space.
+j* is S's first wrong answer byte (`first_error` of S's row). The C49 byte is the first gold byte that is not a space. The row of one
+item is `infra/pg/bytegraft_first_errors.row`, the function stage A's first-divergence table calls too.
 """
 import json
 import pathlib
-import re
 import sys
 
 import numpy as np
 import pandas as pd
 
-YES_NO = ("contains_char", "contains_word")
+from infra.pg import bytegraft_first_errors as FE
 TASKS = ["del_word", "ins_word", "sub_word", "swap_word", "contains_word", "spell", "spell_inverse", "del_char", "ins_char", "sub_char",
          "swap_char", "contains_char"]
 
@@ -38,28 +38,8 @@ def main(src: str, out: str) -> None:
         tables["per_task"][t] = row
         print(f"  {t:14s} S {row['S']:3.0f}  F {row['F']:3.0f}  body {row['S_with_F_body']:3.0f}  decoder {row['S_with_F_decoder']:3.0f} | {len(fs):3d} {row['of_those_body_right']:3d}")
 
-    rows = []
-    for i in s.index:
-        t = s.task[i]
-        if t in YES_NO:
-            continue
-        q = s.prompt[i].decode("utf-8", "replace").rstrip().split("\n")[-1]
-        spans = re.findall(r'" (.*?) "', q)
-        source = spans[-1] if spans else None          # the text being edited: the last quoted span of the question line
-        g, w = s.gold[i].decode("utf-8", "replace"), s.generated[i].decode("utf-8", "replace")
-        j = None if np.isnan(s.first_error[i]) else int(s.first_error[i])
-        ok = j is not None and j < len(s.gold_prob[i])
-        first = w[:len(s.gold[i])]                      # `decode` compares the first L bytes
-        copies = None
-        if source is not None and t not in ("spell", "spell_inverse"):
-            copies = (" " + source).startswith(first.rstrip()) or first.strip().startswith(source)
-        rows.append({"id": i, "task": t, "question": q, "source": source, "gold": g, "S": w, "F": f.generated[i].decode("utf-8", "replace"),
-                     "S_with_F_body": b.generated[i].decode("utf-8", "replace"), "S_correct": bool(s.correct[i]), "F_correct": bool(f.correct[i]),
-                     "body_correct": bool(b.correct[i]), "j_star": j, "c49_offset": 1 if s.gold[i][:1] == b" " else 0,
-                     "gold_byte": g[j] if ok and j < len(g) else None, "S_byte": w[j] if ok and j < len(w) else None,
-                     "S_rank_of_gold": int(s.gold_rank[i][j]) if ok else None, "S_p_gold": float(s.gold_prob[i][j]) if ok else None,
-                     "S_p_own_byte": float(s.gen_prob[i][j]) if ok and j < len(s.gen_prob[i]) else None,
-                     "F_p_gold": float(f.gold_prob[i][j]) if ok and j < len(f.gold_prob[i]) else None, "S_output_copies_source": copies})
+    at = lambda frame, i: {**frame.loc[i].to_dict(), "id": i}      # noqa: E731
+    rows = [FE.row(at(s, i), at(f, i), at(b, i)) for i in s.index if s.task[i] not in FE.YES_NO]
     table = pd.DataFrame(rows)
     table.to_json(out / "first_errors_published_1200.jsonl", orient="records", lines=True, force_ascii=False)
 

@@ -7,7 +7,9 @@ folder: the editor's data folder of round 1 as build_mount builds it (SPEC §9.2
 out/ (`--job-out-s3` or `--job-out`) for what the folder does not hold: the samples and LESSONS.md of stage A; stage_b.json, the
 samples and LESSONS.md of stage B. Sample rows enter, for R-A, only for R1.S, R1.F, R1.empty, every R1.swap.*, the R1.keep.* entries at
 S50 (the largest patch size read when S50 is null) and every R1.slice.*; for R-B, for every stage B entry; only rows whose id begins
-`dev:`, the others counted as dropped; the `boundaries` field left out.
+`dev:`, the others counted as dropped; the `boundaries` field left out. The folder's first-divergence table
+(`rounds/R1/first_errors.jsonl`, SPEC C52) enters both readings as its per-task counts and up to 40 S-wrong `dev` rows per task, drawn
+by FIRST_ERRORS_SEED, the same in the three runs; the manifest names the rows sent.
 `check` values follow SPEC §5.4 as in the editor's data folder: a record from the job's out/ named in bytegraft_board.CHECK_FIELDS
 (stage_b.json) is rounded with `round_check` and the round's η from eta.jsonl at the results-table root (`--board-s3` or `--board`;
 a record to round with no η stops the run before any request), and each LESSONS.md's S50 row has its ratio, drawn from `check`,
@@ -89,18 +91,22 @@ READINGS = {"R-A": (("the round's record, the O reads under o_reads", FOLDER, "r
                     ("stage A's opening reads", FOLDER, "rounds/R1/stage_a_*.json"),
                     *NEURON_MAP,
                     ("the samples", JOB, "samples/*.jsonl"),
-                    ("the lessons", JOB, "LESSONS.md")),
+                    ("the lessons", JOB, "LESSONS.md"),
+                    ("the first-divergence table", FOLDER, "rounds/R1/first_errors.jsonl")),
             "R-B": (("the stage B record, check rounded here", JOB, "board/rounds/R1/stage_b.json"),
                     ("every entry's row, check rounded", FOLDER, "BOARD_editor.md"),
                     ("the lesson rows", FOLDER, "lessons.jsonl"),
                     ("R-A's diagnosis", FOLDER, "rounds/R1/DIAGNOSIS.md"),
                     *NEURON_MAP,
                     ("the samples", JOB, "samples/*.jsonl"),
-                    ("the lessons", JOB, "LESSONS.md"))}
+                    ("the lessons", JOB, "LESSONS.md"),
+                    ("the first-divergence table", FOLDER, "rounds/R1/first_errors.jsonl"))}
 ROUND = {"R-A": 1, "R-B": 1}       # the round whose η rounds the reading's raw `check` values
 PUBLISH = {"R-A": "rounds/R1/DIAGNOSIS.md"}   # where a reader run's DIAGNOSIS.md goes under the results-table root (--publish)
 RATIO = re.compile(r"(\bratio )-?\d+(?:\.\d+)?")   # LESSONS.md's S50 row, `ratio {ratio:.2f}` (bytegraft_routes.s50_read), from check
 RATIO_MARK = "[removed: a check-derived ratio]"
+FIRST_ERRORS_PER_TASK = 40     # S-wrong `dev` rows of the first-divergence table per task, by a seeded draw (the same in the three runs)
+FIRST_ERRORS_SEED = 20261109
 CONTEXT_FILES = ("neurons_topk/S.json", "neurons_topk/F.json")
 SAMPLE_ENTRIES = ("R1.S", "R1.F", "R1.empty")   # with every R1.swap.*, R1.keep.* at S50 and every R1.slice.*
 SAMPLE_SET = "dev"          # a sample row's set is its id's prefix, `dev:<task>:<n>`
@@ -358,8 +364,24 @@ def phase2_files(roots: dict, found: dict, drop: bool, reading: str, eta: float 
     """([(path, source, note, text)] of the phase-2 inputs, {path: [dotted paths dropped]}, the samples record, what was changed so
     `check` values follow §5.4). The samples are, for R-A, the subset of sample_entries, for R-B every stage B entry; `dev` rows only,
     without `boundaries`. A record of the job's out/ named in CHECK_FIELDS is rounded with `eta`; each LESSONS.md loses its ratios."""
-    files, dropped, samples, shown = [], {}, None, {"check_rounded": {}, "ratios_removed": {}}
+    files, dropped, samples, shown = [], {}, None, {"check_rounded": {}, "ratios_removed": {}, "first_errors": None}
     for row, (source, paths) in found.items():
+        if row == "the first-divergence table":
+            rel = paths[0]
+            table = read_jsonl(roots[source] / rel)
+            tasks = sorted({r["task"] for r in table})
+            wrong = {t: sorted((r for r in table if r["task"] == t and r["set"] == "dev" and not r["S_correct"]), key=lambda r: r["id"]) for t in tasks}
+            rng = random.Random(FIRST_ERRORS_SEED)
+            sent = [r for t in tasks for r in sorted(rng.sample(wrong[t], min(FIRST_ERRORS_PER_TASK, len(wrong[t]))), key=lambda r: r["id"])]
+            counts = {t: {s_: {"rows": sum(r["task"] == t and r["set"] == s_ for r in table),
+                               "S_wrong": sum(r["task"] == t and r["set"] == s_ and not r["S_correct"] for r in table)} for s_ in ("dev", "published")}
+                      for t in tasks}
+            shown["first_errors"] = {"rows_sent": [r["id"] for r in sent], "per_task_counts": counts}
+            text = json.dumps({"per_task_counts_of_the_whole_table": counts}, ensure_ascii=False) + "\n" + \
+                "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in sent)
+            files.append((rel, source, f"up to {FIRST_ERRORS_PER_TASK} S-wrong dev rows per task by a seeded draw, after the per-task counts "
+                                       "of the whole table", text))
+            continue
         if row == "the samples":
             names = [pathlib.Path(rel).stem for rel in paths]
             if reading == "R-A":

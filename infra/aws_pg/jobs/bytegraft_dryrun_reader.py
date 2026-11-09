@@ -102,6 +102,7 @@ def fake_folder(root: pathlib.Path) -> pathlib.Path:
     write(m / "lessons.jsonl", json.dumps({"id": "L1", "round": 1, "cause_tag": "late_layers", "claim": "the skill is in the last 4 layers"}) + "\n")
     write(m / "archive/R1.keep.norm.100000/patch.json", json.dumps([{"name": ARCHIVE_MARKER}]))
     write(m / "rounds/R1/DIAGNOSIS.md", A_DIAGNOSIS)
+    write(m / "rounds/R1/first_errors.jsonl", "".join(json.dumps(r) + "\n" for r in first_error_rows()))
     write(m / "neurons_topk/neurons.json", {
         "chosen": [{"layer": l, "neuron": n, "source": "delta_norm", "gained": g, "lost": g - s, "score": s, "delta_norm": 1.0,
                     "why": ["copy_effect"]} for l, n, s, g in reversed(CHOSEN)],
@@ -119,6 +120,23 @@ def sample_row(set_name: str, task: str, i: int, unit: str, correct: bool) -> di
             "generated": " ".join(unit) if correct else unit, "gold": " ".join(unit), "stop": "L", "gold_prob": [0.9, 0.8],
             "gold_rank": [1, 1], "gen_prob": [0.9, 0.8], "first_error": None if correct else 1, "correct": correct,
             "strict_correct": correct, "strict_stop": "L"}
+
+
+FE_WRONG = {"spell": 45, "del_word": 3}       # S-wrong `dev` rows per task in the fake first-divergence table; 45 > the 40 a request holds
+
+
+def first_error_rows() -> list:
+    """The fake first-divergence table: S-wrong and S-right `dev` rows and S-wrong published rows of two tasks."""
+    rows = []
+    for task, n in FE_WRONG.items():
+        for i in range(n + 3):
+            rows.append({"set": "dev", "id": f"dev:{task}:{i:04d}", "task": task, "question": f"Spell out the word \" market{i} \". Answer: \"",
+                         "source": f"market{i}", "gold": " m a r k e t", "S": " m a r k e" if i < n else " m a r k e t", "F": " m a r k e t",
+                         "S_correct": i >= n, "j_star": 10 if i < n else None, "margin": -0.5 if i < n else None, "deciding_byte_class": "letter"})
+        rows.append({"set": "published", "id": f"published:{task}:0001", "task": task, "question": "Spell out the word \" garden \". Answer: \"",
+                     "source": "garden", "gold": " g a r d e n", "S": " g a r d e", "F": " g a r d e n", "S_correct": False, "j_star": 10, "margin": -1.0,
+                     "deciding_byte_class": "letter"})
+    return rows
 
 
 def fake_job_a(root: pathlib.Path) -> pathlib.Path:
@@ -344,13 +362,24 @@ def main():
     # every input of R-A's rows is in the request text, from the place the brief's table names
     roots = {"folder": m, "job_out": job}
     reader_given = {k: given_of(b) for k, b in bodies_of(out).items()}
-    whole = [key for key in man["inputs"] if not key.startswith("job_out/samples/") and key.split("/", 1)[1] not in RD.CONTEXT_FILES]
+    whole = [key for key in man["inputs"] if not key.startswith("job_out/samples/") and key.split("/", 1)[1] not in RD.CONTEXT_FILES
+             and key != "folder/rounds/R1/first_errors.jsonl"]
     source = {"folder": RD.FOLDER, "job_out": RD.JOB}
     shown_text = lambda key: (roots[key.split("/", 1)[0]] / key.split("/", 1)[1]).read_text().replace("ratio 0.73", "ratio " + RD.RATIO_MARK)  # noqa: E731
     absent = [key for key in whole if f'<file path="{key.split("/", 1)[1]}" from="{source[key.split("/", 1)[0]]}">\n'
               f'{shown_text(key)}\n</file>' not in p2]
     check("every R-A input but the contexts and samples is in the diagnosis request, whole, labelled with where it came from",
-          not absent and len(whole) == 9 and len(man["inputs"]) == 10 + 1 + len(AT_S50), (absent, len(whole), len(man["inputs"])))
+          not absent and len(whole) == 9 and len(man["inputs"]) == 11 + 1 + len(AT_S50), (absent, len(whole), len(man["inputs"])))
+    sent = man["check_shown"]["first_errors"]["rows_sent"]
+    fe_block = p2.split('<file path="rounds/R1/first_errors.jsonl"', 1)[1].split("</file>", 1)[0]
+    fe_ids = re.findall(r'"id": "([^"]+)"', fe_block)
+    check("the first-divergence table: up to 40 S-wrong dev rows per task (40 of spell's 45, all 3 of del_word's), no S-right or published row, "
+          "after the per-task counts of the whole table; the manifest names the rows sent",
+          sum(i.startswith("dev:spell:") for i in sent) == 40 and sum(i.startswith("dev:del_word:") for i in sent) == 3 and fe_ids == sent
+          and all(int(i.rsplit(":", 1)[1]) < FE_WRONG[i.split(":")[1]] for i in sent) and "published:" not in fe_block
+          and '"per_task_counts_of_the_whole_table"' in fe_block and man["check_shown"]["first_errors"]["per_task_counts"]["spell"]["dev"] == {"rows": 48, "S_wrong": 45},
+          (len(sent), fe_ids[:3]))
+    check("the first-divergence table, failing input: without the cap the draw would send all 45 of spell's S-wrong rows", FE_WRONG["spell"] > RD.FIRST_ERRORS_PER_TASK)
     check("the O reads reach the request inside stage_a.json, and no o_reads.json or archive file is read",
           '"O_with_F_body": 31.0' in p2 and "o_reads.json" not in json.dumps(man["inputs"])
           and all(ARCHIVE_MARKER not in json.dumps(b) for b in fake.sent))
@@ -562,7 +591,7 @@ def main():
     check("R-B exits 0 and reads exactly its rows, the three new ones among them (stage B's samples and LESSONS.md, R-A's DIAGNOSIS.md)",
           code_rb == 0 and man_rb["reading"] == "R-B" and sorted(man_rb["inputs"]) == sorted(
               ["job_out/board/rounds/R1/stage_b.json", "folder/BOARD_editor.md", "folder/lessons.jsonl", "folder/rounds/R1/DIAGNOSIS.md",
-               "folder/neurons_topk/neurons.json", "folder/neurons_topk/S.json", "folder/neurons_topk/F.json", "job_out/LESSONS.md",
+               "folder/neurons_topk/neurons.json", "folder/neurons_topk/S.json", "folder/neurons_topk/F.json", "job_out/LESSONS.md", "folder/rounds/R1/first_errors.jsonl",
                *[f"job_out/samples/{n}.jsonl" for n in B_SAMPLE_FILES]]), sorted(man_rb["inputs"]))
     stage_b_shown = json.loads(re.search(r'<file path="board/rounds/R1/stage_b.json" from="[^"]+">\n(.*?)\n</file>', p2_rb, re.S).group(1))
     check("R-B, η grid: stage_b.json's raw 12.34 and the other check values land on round 1's η grid of 1.5, by hand",
