@@ -100,7 +100,116 @@ Leave notes for the next editor: what worked, what fell short and why, what you 
 {notes and bank paths from earlier rounds}
 {budget line}
 """
-GOALS = {1: GOAL_V1, 2: GOAL_V2, 3: GOAL_V3}
+# Version 4 (2026-11-09) is for editor runs from S. It states the method of MISSION.md item 7 as the work to do, gives the facts
+# already measured, limits fit and rank_delta to a support chosen from item-level evidence, and carries a tool reference built at
+# launch from the library's own docstrings (`tool_reference`), so no turn goes to help() or inspect. The first from-S run
+# (explore_pre_1, goal text v3) never called a per-item tool and ran a fit on a gradient ranking instead. Its numbers (15.2 to 21.8 at
+# 9,830,387) are smoke_7's dev items, the only items v4 runs on so far; a run on other items needs its own version. The measured facts
+# are from the rehearsal on the 1,200 published items: rehearsal_2 stage_a.json v26.O17_body_split and v26.A17_dare (top_0.001,
+# top_0.01), and results/look2_first_errors/failure_kinds.json total.kinds.
+GOAL_V4 = """You are editing the weights of a language model, neuron by neuron and attention head by attention head. Your goal: give model S a text-editing skill it lacks: following a literal instruction to edit the words or letters of a text.
+Score: mean percent correct on 12 tasks, on fresh words, with your patch at or under {cap} stored numbers. Fewer numbers break ties.
+Model F has the skill: it scores {C_F} on these tasks, and S scores {C_S}.
+You start from patch P0 ({chain}, {C_P0}), already loaded. reset() returns to S. A patch applies to S alone.
+
+The method is the work. Do it item by item:
+1. Take one item that S gets wrong and F gets right. {items}
+2. Find where the two forward passes part on it: step(item) gives, per body layer, the cosine between S's and F's residual streams at the deciding row, the row that predicts S's first wrong byte. Every per-item tool reads that row unless you give an offset.
+3. Find which neurons and which attention heads flip the answer when patched from F into S: patch(item, layer, neurons) and head_patch(item, layer, heads).
+4. Read what each of those units reads and writes: acts(model, item, layer) for neurons, head_pattern(model, item, layer, head) for heads{folder_reads}.
+5. Confirm each unit: ablate_effect and head_ablate_effect give the exact change at the deciding byte when the unit is removed; copy_effect and head_copy_effect give what copying F's weights for it does over many items.
+6. Write the change with write_neuron and write_head. Every unit gets a reason that cites its item-level evidence: the items, the layer, what patching, ablation and copying showed.
+Repeat over several items and several tasks before you score dev. A unit that matters on one item is a lead, not a finding.
+
+Measured already, on the 1,200 published items:
+- S scores 23.83; S with F's body attention tensors only 21.50, with F's body MLP tensors only 29.00, with F's whole body 42.33. Attention and MLP have to change together.
+- On the eight editing tasks, S's first wrong byte is the first edit row, the first byte where the answer must stop copying the input, on 518 of the 750 items S gets wrong.
+- S plus a random 1% of the body MLP change F - S, scaled by 100, scores 0.00. The change cannot be sampled.
+- F's values copied into the 131 or the 1,311 neurons that changed most score 22.67 and 20.00, below S. The most-changed neurons are not the skill.
+
+fit and rank_delta are tools for a support you chose from item-level evidence: fit makes a change you wrote cohere, and rank_delta on your items can point at candidates that you then test by patching. A fit on a whole ranking is the comparison we already run by script; it is not this method. On these dev items the first editor run from S did exactly that: a fit on the 1,600 neurons ranked first by rank_delta("grad") took S from 15.2 to 21.8 with 9,830,387 numbers. That is the score to beat, with fewer numbers. Every commit's evidence names the items and the per-item reads its support came from.
+
+Fresh words and 12 tasks mean that learning the answer format alone will not raise the score. Other skills are measured at the end and count too; guard_proxy shows a sample.
+Scoring dev once takes about {t_dev} s, and a 5M-token fit about {t_fit} s, so plan each measurement to teach you something.
+check is a fresh set you may score 3 times. It returns rounded totals. The first check also reads S on that set once, so it takes longer.
+Before check or commit, free GPU memory in your kernel (del what you no longer need, then torch.cuda.empty_cache()): the scorer needs 10 GB free. A refusal for memory costs a turn and no check.
+
+This is exploration, and work of this kind has rarely been tried. Many attempts will fall short at first, and each one teaches something, so write down why.
+Be curious, test both signs and two doses, and check realized against intended effect.
+When you see anything you did not expect, write it in your notes before you go on, because the unexpected is what we are looking for.
+
+Before each commit, state what you expect the score to change by, and why.
+Commit whenever you have something better. The last commit stands.
+Leave notes for the next editor: what worked, what fell short and why, what you would try next.
+
+{tools}
+{notes and bank paths from earlier rounds}
+{budget line}
+"""
+GOALS = {1: GOAL_V1, 2: GOAL_V2, 3: GOAL_V3, 4: GOAL_V4}
+# v4's template keys beyond the shared ones, filled by `v4_values`.
+V4_ITEMS_FOLDER = ("Your data folder's rounds/R1/first_errors.jsonl has one row per item with S_correct, F_correct, j_star (S's first "
+                   "wrong byte) and, on the editing tasks, edit_row and kind; its dev rows are items of dev_items().")
+V4_ITEMS_ROWS = ("S's and F's rows on dev, read before your first turn, are /work/in/dev_rows_S.parquet and /work/in/dev_rows_F.parquet "
+                 "(pandas.read_parquet; per item id, task, correct, first_error, generated, gold): take the ids where S is wrong and F "
+                 "right, and the items from dev_items().")
+V4_ITEMS_SCORE = ("score_dev(state(\"S\"))[\"rows\"] and score_dev(state(\"F\"))[\"rows\"] give each dev item's correct and first_error "
+                  "for S and for F, one dev read each.")
+V4_FOLDER_READS = ", and top_contexts(layer, neuron, model) for a neuron's strongest contexts in S and in F, from your data folder"
+# The tools v4's text relies on; the dry run checks that each is in the text and in the library.
+V4_TOOLS = ("step", "patch", "head_patch", "acts", "head_pattern", "ablate_effect", "head_ablate_effect", "copy_effect",
+            "head_copy_effect", "write_neuron", "write_head", "fit", "rank_delta", "score_dev", "state", "dev_items", "guard_proxy")
+LIBRARY = Path("infra") / "pg" / "bytegraft_lib.py"
+INTERNAL = re.compile(r" \((?:C\d+|SPEC|adoptions?|review|instruments|Syed)[^()]*(?:\([^()]*\)[^()]*)*\)")
+
+
+def describe(doc: str, cap: int = 220) -> str:
+    """The first sentences of a docstring's first paragraph, up to about 60 characters and at most `cap`, with the spec's internal
+    labels in parentheses left out. A sentence ends at a period outside parentheses."""
+    text, out, depth = INTERNAL.sub("", " ".join(doc.split("\n\n")[0].split())), "", 0
+    for i, ch in enumerate(text):
+        depth += (ch in "([{") - (ch in ")]}")
+        if ch == "." and depth == 0 and (i + 1 == len(text) or text[i + 1] == " "):
+            out = text[:i + 1]
+            if len(out) >= 60:
+                break
+    out = out or text
+    return out if len(out) <= cap else out[:cap].rsplit(" ", 1)[0] + " ..."
+
+
+def signature(f) -> str:
+    """`name(a, b=1, *, c=2)` of an ast function, without annotations."""
+    import ast
+    a = f.args
+    pos = a.posonlyargs + a.args
+    parts = [p.arg if d is None else f"{p.arg}={ast.unparse(d)}" for p, d in zip(pos, [None] * (len(pos) - len(a.defaults)) + a.defaults)]
+    parts += ["*" + a.vararg.arg] if a.vararg else (["*"] if a.kwonlyargs else [])
+    parts += [k.arg if d is None else f"{k.arg}={ast.unparse(d)}" for k, d in zip(a.kwonlyargs, a.kw_defaults)]
+    parts += ["**" + a.kwarg.arg] if a.kwarg else []
+    return f"{f.name}({', '.join(parts)})"
+
+
+def tool_reference(library: Path, attribution: bool, folder: bool) -> str:
+    """One line per function of the library's __all__, its signature and the start of its own docstring, read from the source
+    (no import, so no torch here): it cannot go stale. `attribution` only when its check offered it, `top_contexts` only with a data
+    folder, as the TOOLS text does."""
+    import ast
+    tree = ast.parse(library.read_text(encoding="utf-8"))
+    names = next(n.value for n in tree.body if isinstance(n, ast.Assign) and any(getattr(t, "id", None) == "__all__" for t in n.targets))
+    funcs = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+    left_out = ({"attribution"} if not attribution else set()) | ({"top_contexts"} if not folder else set())
+    lines = [f"- {signature(funcs[e.value])}: {describe(ast.get_docstring(funcs[e.value]) or '')}"
+             for e in names.elts if e.value in funcs and e.value not in left_out]
+    return "Tool reference, from the library's docstrings (all imported in your kernel; cfg and core are objects):\n" + "\n".join(lines)
+
+
+def v4_values(cfg: dict) -> dict:
+    """v4's template keys. The data folder sentences appear only when a folder is given (SPEC §9.2; `folder_given`), and the dev rows
+    sentence only when the scorer read S and F on dev before the first turn (`r1`, the editor's --dev-bases)."""
+    folder = bool(cfg["bank_paths"]) and not cfg["notes_withheld"]
+    items = (V4_ITEMS_FOLDER + " " if folder else "") + (V4_ITEMS_ROWS if cfg.get("r1") else V4_ITEMS_SCORE)
+    return {"{items}": items, "{folder_reads}": V4_FOLDER_READS if folder else "",
+            "{tools}": tool_reference(Path(cfg["repo"]) / LIBRARY, cfg["attribution_offered"], folder)}
 # The suggested first angle of goal text v2, one per editor run (`bytegraft_editor --angle`). The loop puts the sentence in place of
 # {angle}, as it fills the other template keys.
 ANGLES = {
@@ -503,6 +612,8 @@ class Run:
                   "{budget line}": budget_line(self.meter, self.limits)}
         if self.cfg["goal_version"] == 2:
             values["{angle}"] = ANGLES[self.cfg["angle"]]
+        if self.cfg["goal_version"] == 4:
+            values.update(v4_values(self.cfg))
         text = GOALS[self.cfg["goal_version"]]
         for key, value in values.items():
             if key not in text:

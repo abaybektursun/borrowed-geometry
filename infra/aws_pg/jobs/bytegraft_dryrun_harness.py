@@ -138,10 +138,24 @@ def goal_text() -> None:
     spec = (REPO / "studies" / "bytegraft" / "SPEC.md").read_text()
     block = re.search(r"### 9\.5 Goal text v2\n\n[^\n]*\n\n```\n(.*?)```", spec, re.S).group(1)
     assert block == bl.GOAL_V2, "GOAL_V2 differs from SPEC 9.5"
-    assert len(set(bl.GOALS.values())) == len(set(bl.GOAL_SHA256.values())) == 3, "three versions, three hashes"
+    assert len(set(bl.GOALS.values())) == len(set(bl.GOAL_SHA256.values())) == 4, "four versions, four hashes"
     assert "surgeon" not in bl.GOAL_V3 and "data folder" not in bl.GOAL_V3 and "editor" in bl.GOAL_V3, "v3, R1's text, uses MISSION.md's words and names no folder"
     assert folder_given(2, False, True) and not folder_given(3, False, False) and not folder_given(3, True, True), "the goal text names a folder only when one is given"
     assert raised(lambda: folder_given(2, False, False), ValueError) and raised(lambda: folder_given(2, True, True), ValueError), "v2 names a folder in its body"
+    assert not folder_given(4, False, False) and folder_given(4, False, True), "v4 runs with or without a folder"
+    # goal text v4: under about 5,000 characters before its tool reference, MISSION.md's words, every tool it relies on in its text and
+    # in the library, and a tool reference whose every line names a function of the library's __all__
+    import infra.pg.bytegraft_lib as lib
+    filled = bl.GOAL_V4 + bl.V4_ITEMS_FOLDER + bl.V4_ITEMS_ROWS + bl.V4_ITEMS_SCORE + bl.V4_FOLDER_READS
+    assert len(bl.GOAL_V4.replace("{tools}", "")) + len(bl.V4_ITEMS_FOLDER + bl.V4_ITEMS_ROWS + bl.V4_FOLDER_READS) < 5200, "v4 is short"
+    assert "surgeon" not in filled and all(re.search(rf"\b{n}\b", filled) for n in bl.V4_TOOLS), "v4 names its tools"
+    assert all(n in lib.__all__ and callable(getattr(lib, n)) for n in bl.V4_TOOLS + ("top_contexts",)), "v4's tools exist"
+    for attribution, folder in ((False, False), (True, True)):
+        ref = bl.tool_reference(REPO / bl.LIBRARY, attribution, folder)
+        listed = re.findall(r"^- (\w+)\(", ref, re.M)
+        want = [n for n in lib.__all__ if callable(getattr(lib, n)) and not isinstance(getattr(lib, n), type(lib))]
+        want = [n for n in want if (attribution or n != "attribution") and (folder or n != "top_contexts")]
+        assert listed == want and all(not line.endswith(": ") for line in ref.splitlines()[1:]), (listed, want)
     meter = {"seconds": 1240.4, "checks": 1, "dollars": 3.1, "turns": 41, "wall_s": 0.0}
     limits = {"seconds": 7200.0, "checks": 3, "dollars": 25.0, "turns": 250}
     line = bs.budget_line(meter, limits)
@@ -389,6 +403,53 @@ def r1_run() -> None:
     bad = make("r1_start", [{"text": ""}], goal_version=3, r1=True, start_entries=[1, 2])
     done = subprocess.run(loop_argv(bad), cwd=REPO, env=bad["env"], capture_output=True, text=True)
     assert done.returncode not in (0, bl.EXIT_RESUMABLE) and "R1 starts from the empty patch" in done.stderr, done.stderr[-500:]
+
+
+def v4_run() -> None:
+    """Goal text v4 as the editor reads it: the tool reference in the text; with --dev-bases (r1) the dev rows of S and F in the kernel's
+    inputs and named in the text; the folder sentences only with a folder; without --dev-bases the score_dev sentence."""
+    steps = [{"python": "import pandas as pd, pathlib\nprint(len(pd.read_parquet(pathlib.Path(cfg['dev']).parent / 'dev_rows_F.parquet')))"},
+             {"text": ""}, {"text": ""}]
+    cfg = make("v4_run", steps, goal_version=4, r1=True)
+    assert run(cfg) == 0 and outputs(cfg)[0] == "60", outputs(cfg)
+    text = load(cfg, "conversations/1.json")["text"]
+    assert "Tool reference, from the library's docstrings" in text and "\n- head_patch(item, layer, heads," in text and "/work/in/dev_rows_S.parquet" in text
+    assert "top_contexts(" not in text and "data folder" not in text and "{" + "tools}" not in text and "surgeon" not in text
+    assert all(t["goal_sha256"] == bl.GOAL_SHA256[4] for t in turn_files(cfg))
+    import pandas as pd
+    kernel_rows = pd.read_parquet(Path(cfg["dev"]).parent / "dev_rows_S.parquet")
+    assert kernel_rows["id"].tolist() == pd.read_parquet(Path(cfg["out"]) / "S_dev" / "items.parquet")["id"].tolist()
+    folder = make("v4_folder", [{"text": ""}, {"text": ""}], goal_version=4, bank_paths="Your data folder, read-only, at /work/bank: ...")
+    assert run(folder) == 0
+    text = load(folder, "conversations/1.json")["text"]
+    assert "first_errors.jsonl" in text and "top_contexts(layer, neuron, model)" in text and "\n- top_contexts(" in text
+    assert 'score_dev(state("S"))' in text and "dev_rows_S" not in text, "without --dev-bases the editor reads S and F on dev itself"
+
+
+def s_check_rows() -> None:
+    """An earlier run's S rows on `check` stand in for that read when S and the items match; other items or another S raise."""
+    first = make("s_check_first", [{"python": patch_cell("p1", 10)}, {"check": "p1"}, {"text": ""}, {"text": ""}])
+    assert run(first) == 0
+    import pandas as pd
+    rows = pd.read_parquet(Path(first["out"]) / "S_check" / "items.parquet")
+    rows["correct"] = ~rows["correct"]                    # marked, so the second run's base rows show where they came from
+    marked = WORK / "s_check_marked.parquet"
+    rows.to_parquet(marked)
+    given = {"rows": str(marked), "config": first["config"]}
+    second = make("s_check_second", [{"python": patch_cell("p1", 10)}, {"check": "p1"}, {"text": ""}, {"text": ""}], s_check_rows=given)
+    assert run(second) == 0
+    base = pd.read_parquet(Path(second["out"]) / "S_check" / "items.parquet")
+    assert base["correct"].tolist() == rows["correct"].tolist(), "the given rows are the run's S rows on check, not a new read"
+    bad = rows.copy()
+    bad.loc[0, "gold"] = b"other"
+    bad.to_parquet(WORK / "s_check_bad.parquet")
+    other_s = WORK / "s_check_other_s.json"
+    other_s.write_text(json.dumps({**json.loads(Path(first["config"]).read_text()), "s_override": "/work/in/s_override.safetensors"}))
+    for tag, g, why in (("items", {"rows": str(WORK / "s_check_bad.parquet"), "config": first["config"]}, "other check items"),
+                        ("s", {"rows": str(marked), "config": str(other_s)}, "S differs")):
+        cfg = make(f"s_check_refused_{tag}", [{"text": ""}], s_check_rows=g)
+        done = subprocess.run(loop_argv(cfg), cwd=REPO, env=cfg["env"], capture_output=True, text=True)
+        assert done.returncode not in (0, bl.EXIT_RESUMABLE) and why in done.stderr and not turn_files(cfg), (tag, done.stderr[-400:])
 
 
 def raised(fn, kind) -> bool:
@@ -998,7 +1059,7 @@ def sandbox_plan() -> None:
 
 SCENARIOS = (goal_text, ladder_rule, prices, full_run, helpers, reasons, start_patch, history_rules, check_over_limit, commit_over_cap, commit_symlink, cell_error,
              kernel_crash, cell_idle, output_cap,
-             budget_exhausted, other_limits, no_commit, r1_run, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
+             budget_exhausted, other_limits, no_commit, r1_run, v4_run, s_check_rows, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
              notes_withheld, free_gpu_memory, freeze, wire, sandbox_plan)
 
 

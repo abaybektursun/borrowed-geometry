@@ -276,10 +276,12 @@ def sparse_patch(entries: dict, tool: str | None = None):
 
 
 def dev_items() -> list:
+    """The `dev` items, a list of dicts: `id` ("dev:<task>:<n>"), `task`, `context` (the prompt), `gold` and `word_or_sentence`."""
     return _set("dev")
 
 
 def probe_items() -> list:
+    """The `probe` items: a few per task and some ordinary text, for activation reads and the meters."""
     return _set("probe")
 
 

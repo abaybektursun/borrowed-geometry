@@ -12,8 +12,10 @@
 # read). It starts from the empty patch, and --dev-bases reads F and S on that `dev` before the first turn and puts those reads in the goal
 # text, so the --C-F/--C-S/--C-P0 given here are placeholders (0), replaced in the run. t_dev 267 s is look2's s per item times 1,200; R1's
 # preflight measured a commit at 284 s. Environment:
-#   BG_MOUNT  the editor's data folder, an S3 prefix ending in /; with it the run uses goal text v2, which names the folder, and
-#             `attribution` is offered when the folder's attribution.json offers it. Without it, goal text v3 and no folder.
+#   BG_MOUNT  the editor's data folder, an S3 prefix ending in /; `attribution` is offered when the folder's attribution.json offers it.
+#             Goal text v4 runs either way and names the folder only when one is given.
+#   BG_S_CHECK an earlier editor run's out/ on the same smoke_7 check_r3 and the same S (an S3 prefix ending in /): its S rows on
+#             `check` are used in place of that read (about 9 minutes), after the scorer checks that S and the items match.
 #   BG_CAP    the cap in stored numbers, default 10,000,000 (the 10^7 patch size: about 9 whole attention heads at 1,048,576 each, or
 #             1,627 whole neurons at 6,144 each, or a mix).
 #   BG_KEY    the Anthropic key, 1, 2 or 3, default 1.
@@ -29,7 +31,7 @@ PY="--route userns --python-kernel /opt/pg/venv-bg/bin/python --python-scorer /o
 if [ "$BACKEND" = explore ]; then
   B=s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1
   KEY=${BG_KEY:-1}
-  if [ -n "${BG_MOUNT:-}" ]; then FOLDER="--goal-version 2 --mount-s3 $BG_MOUNT"; else FOLDER="--goal-version 3"; fi
+  FOLDER="--goal-version 4${BG_MOUNT:+ --mount-s3 $BG_MOUNT}${BG_S_CHECK:+ --s-check-rows $BG_S_CHECK}"
   ARGS=" --run $RUN --backend anthropic --key-param /pg-lineage/bytegraft/anthropic-key-$KEY --key-name key$KEY $FOLDER --dev-bases \
 --cap ${BG_CAP:-10000000} --check-s3 $B/scorer/check_r3.jsonl --season 1 --round 3 --eta 2.0 --C-F 0 --C-S 0 --C-P0 0 --t-dev 267 --t-fit 1560 \
 --chain none --f 1.5 $PY --bank-s3 $B/ ${*:3}"

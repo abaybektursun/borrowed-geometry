@@ -271,6 +271,9 @@ class Scorer:
         self.staged = 0
         self.base_rows: dict = {}                 # S's item rows on `dev` and `check`, read once, for the break rates
         self.top = None                           # S's largest entries, for the super-weight count
+        if cfg.get("s_check_rows"):               # S's rows on this `check` from an earlier run, so the first `check` skips that read
+            self.base_rows["check"] = self.given_rows(cfg["s_check_rows"])
+            write_rows(self.base_rows["check"], self.out / "S_check" / "items.parquet")
         self.r1 = self.r1_bases() if cfg.get("r1") else None
 
     def _load_check(self) -> list:
@@ -346,7 +349,21 @@ class Scorer:
         rec = {"C_F_dev": f["C"], "C_S_dev": s["C"], "gap_dev": f["C"] - s["C"], "within": R1_WITHIN, "items": len(items),
                "tasks_F": f["tasks"], "tasks_S": s["tasks"]}
         self.write("r1_dev.json", json.dumps(rec, indent=1))
+        for name, rows in (("F", f_rows), ("S", self.base_rows["dev"])):     # for the kernel too: /work/in, read-only there (goal text v4)
+            write_rows(rows, Path(self.cfg["dev"]).parent / f"dev_rows_{name}.parquet")
         return rec
+
+    def given_rows(self, given: dict) -> list:
+        """S's `check` rows read by an earlier run (`--s-check-rows`), taken only when that run's S is this run's S (the same pin, no
+        override on either side) and its rows hold this `check` file's items, id and gold bytes, in its order; else it raises."""
+        import pandas as pd
+        earlier = json.loads(Path(given["config"]).read_text())
+        if earlier["s_key"] != self.cfg["s_key"] or earlier["s_override"] or self.cfg.get("s_override"):
+            raise ValueError(f"--s-check-rows: S differs (s_key {earlier['s_key']}, override {earlier['s_override']})")
+        rows = pd.read_parquet(given["rows"]).to_dict("records")
+        if [(r["id"], bytes(r["gold"])) for r in rows] != [(x["id"], x["gold"].encode("utf-8")) for x in self.check_items]:
+            raise ValueError("--s-check-rows: those rows hold other check items than this run's check file")
+        return rows
 
     def scratch_rows(self, file: str, need) -> list:
         """Rows of a JSON-lines file the kernel wrote in scratch (tool_use.jsonl, patch_reasons.jsonl), read under the path rule.

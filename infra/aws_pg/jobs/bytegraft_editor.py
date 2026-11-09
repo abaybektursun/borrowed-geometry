@@ -90,7 +90,8 @@ def attribution_flag(bank: Path, withheld: bool) -> dict:
 
 def folder_given(goal_version: int, withheld: bool, mount: bool) -> bool:
     """Whether the goal text names the editor's data folder: only when one is given and not withheld. Goal text v2 names the folder
-    in its own body, so v2 without one is refused (the known-answer run R1 runs v3 with no folder)."""
+    in its own body, so v2 without one is refused (the known-answer run R1 runs v3 with no folder; v4 names the folder only through
+    its template keys, so it runs either way)."""
     given = mount and not withheld
     if goal_version == 2 and not given:
         raise ValueError("goal text v2 says the data folder holds a map of the neurons: give --mount-s3, or run --goal-version 3")
@@ -157,7 +158,7 @@ def main() -> None:
     ap.add_argument("--chain", required=True, help="how P0 was made, for the goal text")
     ap.add_argument("--f", type=float, required=True, help="L40S slowdown from J0b")
     ap.add_argument("--float-drift", action="store_true", help="G-IDENT stamped FLOAT-DRIFT")
-    ap.add_argument("--goal-version", type=int, default=2, choices=(1, 2, 3), help="SPEC 9.5 text; 3 for the known-answer run R1")
+    ap.add_argument("--goal-version", type=int, default=2, choices=(1, 2, 3, 4), help="SPEC 9.5 text; 3 for the known-answer run R1; 4 for runs from S, with or without a data folder")
     ap.add_argument("--s-override", default=None, help="S3 URI of a safetensors state that stands in for S: the control run R1's defective F")
     ap.add_argument("--planted", default=None, help="S3 URI of the planted list beside --s-override (look2's out/planted.json), for R1's reason scores")
     ap.add_argument("--angle", default="none", choices=tuple(ANGLES), help="the suggested first angle in the goal text, v2 only")
@@ -176,6 +177,8 @@ def main() -> None:
                     "does (the scorer's R1 reads, out/r1_dev.json; metrics.json then carries r1_pass, the 2-point read against F); the "
                     "start patch must be empty")
     ap.add_argument("--resume-from", default=None, help="S3 URI of the last attempt's out/")
+    ap.add_argument("--s-check-rows", default=None, help="an earlier editor run's out/ (S3 prefix): its S rows on `check`, used in place of "
+                                                         "that read when its S and this run's `check` items match (Scorer.given_rows)")
     ap.add_argument("--work", default="/work/job")
     ap.add_argument("--limit-seconds", type=float, default=None, help="coordination tests only: kernel seconds")
     ap.add_argument("--limit-turns", type=int, default=None, help="coordination tests only")
@@ -212,6 +215,11 @@ def main() -> None:
         earlier = (private / "notes.md").read_text()
     s3_get(a.check_s3, private / "check.jsonl")
     check = {"file": str(private / "check.jsonl")}
+    s_check = None
+    if a.s_check_rows:
+        s_check = {"rows": str(private / "s_check_rows.parquet"), "config": str(private / "s_check_config.json")}
+        s3_get(a.s_check_rows.rstrip("/") + "/S_check/items.parquet", Path(s_check["rows"]))
+        s3_get(a.s_check_rows.rstrip("/") + "/config.json", Path(s_check["config"]))
     resume_from = None
     if a.resume_from:
         resume_from = private / "resume_from"
@@ -260,6 +268,7 @@ def main() -> None:
                      float_drift=a.float_drift, key_name=a.key_name, scratch=scratch, angle=a.angle,
                      attribution_offered=flag["offered"], model=a.model, r1=bool(a.planted) or a.dev_bases)
     cfg["attribution"] = flag
+    cfg["s_check_rows"] = s_check
     for key, value in (("seconds", a.limit_seconds), ("turns", a.limit_turns), ("dollars", a.limit_dollars)):
         if value is not None:
             cfg["limits"][key] = value
