@@ -10,7 +10,8 @@ result differs from what a full job gives.
 
     BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_bench --type g6e.2xlarge,g6e.4xlarge \\
       --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer \\
-      --s3-prefix results/bytegraft/bench/bench_1 --args " --out /work/out --root s3://pg-lineage-769063704696/results/bytegraft/bench/bench_1 \\
+      --s3-prefix results/bytegraft/bench/bench_1 --args " --out /work/out --results /work/results \\
+      --root s3://pg-lineage-769063704696/results/bytegraft/bench/bench_1 \\
       --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/ \\
       --known F=s3://pg-lineage-769063704696/results/bytegraft/explore/explore_pre_3/out/F_dev/items.parquet \\
       --known S=s3://pg-lineage-769063704696/results/bytegraft/explore/explore_pre_3/out/S_dev/items.parquet \\
@@ -19,11 +20,13 @@ result differs from what a full job gives.
       --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out"
 
 Transport (`bytegraft_bench_client`): no inbound network. The server lists <root>/in/ every --poll-s seconds and serves one request at a
-time, oldest first; each result goes to out/<request id>/ on local disk and then to <root>/out/<request id>/ (result.npz, then
-result.json). A result carries the server's commit (PG_GIT_SHA), each model's state root, the request as received and the seconds used.
-in/stop.json ends the server once the requests listed before it are served; so does --idle-s (1,200) with no request. metrics.json is
-written after every request (requests served, seconds, the last request id), so the lease sees progress. A failed request writes its
-traceback into its result, and the server stops non-zero.
+time, oldest first; each result goes to <results>/<request id>/ on local disk, outside --out, and the server alone uploads it to
+<root>/out/<request id>/, result.npz before result.json, the json declaring the npz's names and shapes (run_job.sh's 30 s upload of --out
+never touches the outbox; review W1). A result carries the server's commit (PG_GIT_SHA; a -dirty commit is refused), each model's state
+root, the request as received and the seconds used. in/stop.json ends the server once the requests listed before it are served; so does
+--idle-s (1,200) with no request. Every poll rewrites out/alive and every request out/metrics.json (requests served, seconds, the last
+request id), so the lease renews while the server lives and the idle limit ends it (review C1). A failed request writes its traceback
+into its result, and the server stops non-zero.
 
 A request is a JSON list of operations, each a dict with "op" and "model" (S, S+P0, F, O, O+P0):
   spans     prompt -> the byte span [start, end) in the prompt of every body row, as pointer_1 computes them (`bolmo_spans` on Bolmo's own
@@ -32,11 +35,13 @@ A request is a JSON list of operations, each a dict with "op" and "model" (S, S+
             per byte), stop, boundaries, the prompt's spans and rows, the (point, row) written; with gold: first_error, correct, gold_prob
             (Bolmo; O's `token_decode` reads none). Edits and captures act on prompt rows only, written on the prompt's body calls as in
             pointer_1; an edit on any other row raises after the decode.
-  readout   Bolmo only: prompt, gold, j, optional edits, capture -> the folded log-odds of gold byte j and the top byte at the row that
-            predicts it, teacher-forced on the prompt and gold[:j] (`_decide`), the boundary bits from the last prompt byte on, the rows of
-            the forward and the deciding row (`_row`). The parse is the model's own, built with no edit and held fixed under the edits
-            (connector_1's rule); `parse_flips` lists the bits the edited forward would set otherwise. Edits and captures may act on any
-            body row of the forward, the deciding row included.
+  readout   prompt, gold, j, optional edits, capture. Bolmo -> the folded log-odds of gold byte j and the top byte at the row that
+            predicts it, teacher-forced on the prompt and gold[:j] (`_decide`), the top byte at each answer byte 0 to j (`tops`), the
+            boundary bits from the last prompt byte on, the rows of the forward and the deciding row (`_row`). The parse is the model's own,
+            built with no edit and held fixed under the edits (connector_1's rule); `parse_flips` lists the bits the edited forward would set
+            otherwise. O and O + P0 -> connector_O's read: j indexes the gold's tokens, the input is [BOS] + prompt tokens + gold tokens before
+            j (`o_logits`), the gold token's log-odds, top token and rank (`o_readout`), `tops`. Edits and captures may act on any body row of
+            the forward, the deciding row (the last) included.
   edits     a list; each acts at one point ("input", the body's input, or "0" to "15", a body layer's output) on a list of rows:
               {"kind": "replace", "point", "rows", "vectors": ref}      rows set to the vectors, [len(rows), H]
               {"kind": "add", "point", "rows", "vectors": ref}          the vectors added to the rows, [len(rows), H]
@@ -48,11 +53,15 @@ A request is a JSON list of operations, each a dict with "op" and "model" (S, S+
 
 Known answers at start, each a stop that saves and exits non-zero, in this order: (a) every model's state root is recorded, S + P0's equals
 the root the P0 commit recorded, S's body equals O's on all 176 tensors, S + P0 and O + P0 hold P0 applied, Bolmo's modeling file is the
-reviewed one; (b) stored decodes reproduce byte for byte, --n-stored items per model (dev items for S, S + P0, F; published items for O),
-0 differing; (c) every prompt row but BOS written back through `replace` at the body's input and layers 9 and 15 changes no output,
---n-identity prompts per model, all of them; (d) pointer_1's part 1 reproduced through the server's operations: --n-swaps of F's stored
-swaps at point 9 (w1 and w2 rows from the other prompt) give the stored generated text exactly; (e) the deciding row written back through
-`readout` at every point changes neither the top byte nor the log-odds (within LOGODDS_TOL), --n-deciding prompts per Bolmo model.
+reviewed one, the commit is not -dirty; (b) stored decodes reproduce byte for byte, --n-stored items per model (dev items for S, S + P0,
+F; published items for O), 0 differing; (c) every prompt row but BOS written back through `replace` at the body's input and layers 9 and
+15 changes no output, --n-identity prompts per model, all of them; (d) pointer_1's part 1 reproduced through the server's operations:
+--n-swaps of F's stored swaps at point 9 (w1 and w2 rows from the other prompt) give the stored generated text exactly; (e) the deciding
+row written back through `readout` at every point changes neither the top nor the log-odds (exactly 0.0, and two plain readouts repeat
+exactly), --n-deciding prompts per model, all five; (f) `readout` against generation: on Bolmo the top byte and the bits against (b)'s
+decodes up to the first wrong byte (connector_1's `against`, at least KNOWN_SHARE of each), on O the top token against `token_decode` by
+token id (connector_O's `against`, all), --n-deciding prompts per model; (g) `add` and `set_coord` on every model at the body's input: the
+three writes of one row v (replace, add v - x, set_coord) give one text, add 0 and set_coord to the row's own value give the plain text.
 """
 from __future__ import annotations
 
@@ -69,6 +78,7 @@ import traceback
 import numpy as np
 
 from infra.aws_pg.jobs import bytegraft_connector as K
+from infra.aws_pg.jobs import bytegraft_connector_o as CO
 from infra.aws_pg.jobs import bytegraft_pointer as P
 from infra.aws_pg.jobs import bytegraft_rand as R
 from infra.aws_pg.jobs.bytegraft_look2 import check_body, fetch_patch, read_bytes, run_out
@@ -80,7 +90,7 @@ BOLMO = ("S", "S+P0", "F")
 POINTS = ["input"] + [str(i) for i in range(16)]
 IDENTITY_POINTS = ["input", "9", "15"]        # known answer (c): the body's input, pointer_1's swap point, the last layer
 UNIT_TOL = 1e-5                               # set_coord: | ||u|| - 1 | at most this
-LOGODDS_TOL = 1e-4                            # known answer (e): | change of the folded log-odds | at most this, with the top byte equal
+TF_LAYER = 15                                 # known answer (f) on O: connector_O's TokenLetterWrite records the fed ids at this layer (no write)
 IDLE_S, POLL_S = 1200, 2.0
 OPS = {"spans": ({"op", "model", "prompt"}, set()),
        "decode": ({"op", "model", "prompt", "max_bytes"}, {"gold", "edits", "capture"}),
@@ -119,15 +129,20 @@ def memory() -> dict:
 
 
 class Bench:
-    def __init__(self, lib, out: pathlib.Path, commit: str, a):
-        self.lib, self.Z, self.out, self.commit = lib, lib.core.score, out, commit
+    """`out` is the job's --out (metrics.json and the lease's progress file; run_job.sh uploads it every 30 s); `results` is a folder
+    outside it holding out/<rid>/ for each request, which only `serve` uploads to the store, the npz before the json (review W1)."""
+
+    def __init__(self, lib, out: pathlib.Path, results: pathlib.Path, store, commit: str, a):
+        self.lib, self.Z, self.out, self.results, self.store, self.commit = lib, lib.core.score, out, results, store, commit
         self.handles, self.roots = {}, {}
         self.m = {"job": "bytegraft_bench", "status": "starting", "commit": commit, "root": a.root, "args": vars(a), "state_roots": {},
                   "known": {}, "served": 0, "seconds": 0.0, "last_request": None, "memory": {}}
 
     def save(self) -> None:
         self.m["memory"] = memory()
-        (self.out / "metrics.json").write_text(json.dumps(self.m, indent=1, default=str))
+        tmp = self.out / "metrics.json.part"
+        tmp.write_text(json.dumps(self.m, indent=1, default=str))
+        tmp.rename(self.out / "metrics.json")              # the 30 s upload never reads half a file
 
     def known(self, name: str, rec: dict, t0: float) -> None:
         """Records a known answer; when it did not pass, saves and stops the server non-zero."""
@@ -141,12 +156,13 @@ class Bench:
 
     # -------------------------------------------------------------------- one request
     def serve(self, rid: str, raw: bytes, npz_raw) -> dict:
-        """Runs one request and writes out/<rid>/result.json (+ result.npz). An error is written into the result with its traceback; the
-        caller then stops the server."""
+        """Runs one request, writes <results>/<rid>/result.json (+ result.npz, its names and shapes declared in the json under "arrays")
+        and uploads both to the store, the npz first. An error is written into the result with its traceback; the caller then stops the
+        server."""
         import torch
         assert T.NAME.match(rid), f"request id {rid!r}"
         t0, arrays = time.time(), {}
-        folder = self.out / rid
+        folder = self.results / rid
         folder.mkdir(parents=True)                       # a request id served twice raises
         rec = {"request_id": rid, "commit": self.commit, "state_roots": self.roots, "request": raw.decode("utf-8", "replace"),
                "results": None, "error": None}
@@ -162,18 +178,19 @@ class Bench:
         if arrays:
             np.savez(folder / "result.npz", **arrays)
         (folder / "result.json").write_text(json.dumps(rec, default=str))
+        T.put_result(self.store, rid, folder)
         self.m.update(served=self.m["served"] + 1, seconds=round(self.m["seconds"] + rec["seconds"], 3), last_request=rid)
         self.save()
         return rec
 
-    def ask(self, rid: str, batch: list) -> list:
-        """A start-up request, served as the client's would be; a failure stops the server non-zero."""
-        rec = self.serve(rid, json.dumps(batch).encode(), None)
+    def ask(self, rid: str, batch: list, tensors=None) -> list:
+        """A start-up request, served and uploaded as the client's would be; a failure stops the server non-zero."""
+        rec = self.serve(rid, json.dumps(batch).encode(), T.npz_bytes(tensors) if tensors else None)
         if rec["error"] is not None:
             self.m["status"] = f"failed:{rid}"
             self.save()
             print(rec["error"], file=sys.stderr, flush=True)
-            raise SystemExit(f"start-up request {rid} failed; its traceback is in out/{rid}/result.json")
+            raise SystemExit(f"start-up request {rid} failed; its traceback is in {self.results / rid / 'result.json'}")
         return rec["results"]
 
     def run_batch(self, rid: str, batch, npz_in, arrays: dict) -> list:
@@ -198,7 +215,7 @@ class Bench:
             return npz_in[ref["npz"]]
         assert isinstance(ref, dict) and set(ref) == {"result", "key"} and T.NAME.match(str(ref["result"])), \
             f"a vector is {{'npz': key}} or {{'result': request id, 'key': key}}, not {ref}"
-        return np.load(self.out / ref["result"] / "result.npz")[ref["key"]]
+        return np.load(self.results / ref["result"] / "result.npz")[ref["key"]]
 
     def edits(self, edits, m, npz_in, n_rows) -> tuple:
         """pointer_1's puts {point: {row: (target, basis)}} for replace (basis None) and set_coord (target t·u, basis u: x + ((t·u − x)·u) u),
@@ -306,9 +323,10 @@ class Bench:
     def readout(self, key: str, i: int, op: dict, npz_in, arrays: dict) -> dict:
         lib, Z = self.lib, self.Z
         m, kind, tok = self.handles[op["model"]]
-        assert kind == "bolmo", "readout reads a byte's folded log-odds and Bolmo's boundary bits: models S, S+P0, F"
         item, j = self.item(key, op["prompt"], op["gold"]), op["j"]
         assert type(j) is int, f"j {j!r}"
+        if kind == "token":
+            return self.readout_o(i, op, npz_in, arrays, m, tok, j)
         x, mask, _ = lib._decide(m, item, j)            # the parse generate builds for this model on gold[:j], with no edit
         T_in = x.shape[1]
         C, n_rows = T_in - j, int(mask[0].sum())
@@ -328,11 +346,35 @@ class Bench:
         r, g, B = logits[T_in - 1], op["gold"].encode("utf-8")[j] + Z.OFFSET, Z.BOUNDARY
         flips = [t for t in range(C - 1, T_in) if bool(logits[t - 1, int(x[0, t]) + B] > logits[t - 1, int(x[0, t])]) != bool(mask[0, t])]
         return {"logodds": lib._gold_logodds(r, g), "top": lib._first_byte(r), "gold_class": g, "j": j, "C": C,
+                "tops": [lib._first_byte(logits[C - 1 + k])["id"] for k in range(j + 1)],      # the top class at answer bytes 0 to j, this forward
                 "bits": [bool(b) for b in mask[0, C - 1:].tolist()], "rows": n_rows, "deciding_row": deciding,
                 "prompt_rows": int(mask[0, :C].sum()), "passes": lib._PARSE["passes"], "parse_flips": flips,
                 "written": sorted([p, r] for p, r in ix.applied), "arrays": names}
 
-    # -------------------------------------------------------------------- known answers (b) to (e), through the operations
+    def readout_o(self, i: int, op: dict, npz_in, arrays: dict, m, tok, j: int) -> dict:
+        """O and O + P0, connector_O's teacher-forced read (reviewed in review_2026-11-10_connector_o.md): the input is [BOS] + the prompt's
+        tokens (as `token_decode` encodes them) + the gold's tokens before token j; one plain forward (`o_logits`); the deciding row is the
+        last; the gold token's log-odds against every other token, the top token and the rank (`o_readout`); `tops` the top token at gold
+        tokens 0 to j, as `o_forwards` reads them. Edits and captures act on any row of the forward."""
+        import torch
+        ids = [tok.bos_token_id] + tok.encode(op["prompt"], add_special_tokens=False)
+        gold = tok.encode(op["gold"], add_special_tokens=False)
+        assert 0 <= j < len(gold), f"j {j} outside the gold's {len(gold)} tokens"
+        x = torch.tensor([ids + gold[:j]], device=m.device)
+        C, n_rows = len(ids), x.shape[1]
+        put, add, written = self.edits(op.get("edits", []), m, npz_in, n_rows)
+        cap = self.capture_spec(op.get("capture"), "token", True)
+        with Hooks(m, lambda: n_rows, lambda: True, put, add, cap["points"], False) as ix:
+            logits = CO.o_logits(m, x)
+        assert ix.applied == written and ix.calls == 1, f"written {sorted(ix.applied)} of {sorted(written)} in {ix.calls} body calls"
+        self.keep(i, cap, ix.got, n_rows, arrays)
+        ro = CO.o_readout(logits, gold[j], gold[j + 1] if j + 1 < len(gold) else None, self.Z.token_byte_map(tok))
+        return {"logodds": ro["logodds"], "top": {"id": ro["top_id"], "token": ro["pred"], "is_gold": ro["top"]}, "rank": ro["rank"],
+                "logodds_next": ro["logodds_next"], "gold_tokens": gold, "j": j, "C": C, "tops": [int(logits[C - 1 + k].argmax()) for k in range(j + 1)],
+                "rows": n_rows, "deciding_row": n_rows - 1, "prompt_rows": C, "written": sorted([p, r] for p, r in ix.applied),
+                "arrays": [f"{i}.{p}" for p in cap["points"]]}
+
+    # -------------------------------------------------------------------- known answers (b) to (g), through the operations
     def known_b(self, stored: dict, n: int) -> tuple:
         common = sorted(set(stored["F"]) & set(stored["S"]) & set(stored["S+P0"]))
         ids, o_ids = common[::max(1, len(common) // n)][:n], sorted(stored["O"])[::max(1, len(stored["O"]) // n)][:n]
@@ -351,10 +393,13 @@ class Bench:
                       if r["generated"].encode("latin-1") != stored[x][i]["generated"]]
             rec[x] = {**{kk: v for kk, v in k.items() if kk != "differing"}, "differ_generated": differ, "pass": ok}
             rec["pass"] &= ok
-        return rec, ids, o_ids
+        rec["note"] = "items_match compares the stored prompts with themselves (the items are built from them); same_generated is the test"
+        return rec, ids, o_ids, {(x, i): r for (x, i), r in zip(cases, res)}
 
-    def known_c(self, cases: list) -> dict:
-        """cases [(model, prompt, answer bytes)]: every prompt row but BOS captured at IDENTITY_POINTS, then written back; outputs must stay."""
+    def known_c(self, cases: list) -> tuple:
+        """cases [(model, prompt, answer bytes)]: every prompt row but BOS captured at IDENTITY_POINTS, then written back; outputs must stay.
+        Returns (the record, the rows captured per case). Like (e) it cannot see a row label shifted the same way in capture and write; (d)
+        and (f) can."""
         sp = self.ask("known_c_spans", [{"op": "spans", "model": x, "prompt": p} for x, p, _ in cases])
         rows = [list(range(1, s["prompt_rows"])) for s in sp]
         cap = self.ask("known_c_capture", [{"op": "decode", "model": x, "prompt": p, "max_bytes": L, "capture": {"points": IDENTITY_POINTS, "rows": rw}}
@@ -369,7 +414,7 @@ class Bench:
                       "changed": [{"ours": b["generated"], "own": c["generated"]} for (y, _, _), c, b in zip(cases, cap, back) if y == x and b["generated"] != c["generated"]][:2],
                       "pass": all(stays)}
             rec["pass"] &= all(stays)
-        return rec
+        return rec, rows
 
     def known_d(self, pointer: str, n: int) -> dict:
         pj = json.loads(read_bytes(f"{pointer.rstrip('/')}/pairs.json"))
@@ -397,30 +442,108 @@ class Bench:
                 "differ": [{"pair": r["pair"], "site": r["site"], "ours": o, "stored": r["generated"]} for o, r, s in zip(ours, runs, same) if not s][:3]}
 
     def known_e(self, cases: list) -> dict:
-        """cases [(model, prompt, gold)], Bolmo: readout at C49's byte (the first gold byte that is not a space); the deciding row captured at
-        every point and written back; top byte equal and |change of the log-odds| at most LOGODDS_TOL."""
-        ops = [{"op": "readout", "model": x, "prompt": p, "gold": g, "j": self.lib._c49({"id": "known_e", "gold": g})} for x, p, g in cases]
+        """cases [(model, prompt, gold)]: readout at C49's byte on Bolmo (the first gold byte that is not a space), at the gold's first token
+        on O (both read at the last prompt row); the deciding row captured at every point and written back. One computation path, so the
+        line is exact: the top byte or token equal, the log-odds change 0.0, and two plain readouts of one input equal (repeat difference 0.0)."""
+        def j_of(x, g):
+            return self.lib._c49({"id": "known_e", "gold": g}) if self.handles[x][1] == "bolmo" else 0
+        ops = [{"op": "readout", "model": x, "prompt": p, "gold": g, "j": j_of(x, g)} for x, p, g in cases]
         first = self.ask("known_e_read", ops)
         cap = self.ask("known_e_capture", [{**op, "capture": {"points": POINTS, "rows": [f["deciding_row"]]}} for op, f in zip(ops, first)])
         back = self.ask("known_e_write", [{**op, "edits": [{"kind": "replace", "point": pt, "rows": [f["deciding_row"]],
                                                            "vectors": {"result": "known_e_capture", "key": f"{k}.{pt}"}} for pt in POINTS]}
                                           for k, (op, f) in enumerate(zip(ops, first))])
-        rec = {"pass": True, "line": f"top byte equal and |change of the log-odds| <= {LOGODDS_TOL}, every prompt"}
+        rec = {"pass": True, "line": "top equal, log-odds change 0.0 and repeat difference 0.0, every prompt"}
         for x in dict.fromkeys(c[0] for c in cases):
             trio = [(f, c, b) for (y, _, _), f, c, b in zip(cases, first, cap, back) if y == x]
             d = [abs(b["logodds"] - f["logodds"]) for f, _, b in trio]
-            ok = [b["top"]["id"] == f["top"]["id"] and e <= LOGODDS_TOL for (f, _, b), e in zip(trio, d)]
-            rec[x] = {"kept": sum(ok), "of": len(ok), "max_abs_change": max(d), "all_exact": max(d) == 0.0,
-                      "repeat_max_abs_change": max(abs(c["logodds"] - f["logodds"]) for f, c, _ in trio),
-                      "sample": {"logodds": trio[0][0]["logodds"], "top": trio[0][0]["top"], "deciding_row": trio[0][0]["deciding_row"]}, "pass": all(ok)}
-            rec["pass"] &= all(ok)
+            rep = max(abs(c["logodds"] - f["logodds"]) for f, c, _ in trio)
+            ok = [b["top"]["id"] == f["top"]["id"] and e == 0.0 for (f, _, b), e in zip(trio, d)]
+            rec[x] = {"kept": sum(ok), "of": len(ok), "max_abs_change": max(d), "repeat_max_abs_change": rep,
+                      "sample": {"logodds": trio[0][0]["logodds"], "top": trio[0][0]["top"], "deciding_row": trio[0][0]["deciding_row"]},
+                      "pass": all(ok) and rep == 0.0}
+            rec["pass"] &= rec[x]["pass"]
+        return rec
+
+    def known_f(self, bolmo: list, token: list, b_res: dict) -> dict:
+        """readout against generation (review C2). Bolmo, cases [(model, id, prompt, gold)]: readout at the gold's last byte gives the top
+        byte at every answer position and the boundary bits; against the plain decode of (b) on the same item, up to its first wrong byte,
+        by connector_1's `against` and its line (KNOWN_SHARE of bytes and of bits). O, cases [(model, prompt, gold)]: readout at the gold's
+        last token gives the top token at every gold position; against `token_decode` by token id (the fed ids recorded by connector_O's
+        `TokenLetterWrite` with no vector), up to its first token that is not the gold's, by connector_O's `against` and its line (all)."""
+        ops = [{"op": "readout", "model": x, "prompt": p, "gold": g, "j": len(g.encode("utf-8")) - 1} for x, _, p, g in bolmo]
+        ops += [{"op": "readout", "model": x, "prompt": p, "gold": g, "j": len(self.handles[x][2].encode(g, add_special_tokens=False)) - 1}
+                for x, p, g in token]
+        res = self.ask("known_f_read", ops)
+        rec = {"pass": True, "line": f"Bolmo: at least {K.KNOWN_SHARE} of bytes and of bits agree (connector_1); O: every token agrees (connector_O)"}
+        tally: dict = {}
+        for (x, i, p, g), r in zip(bolmo, res):
+            b = b_res[(x, i)]
+            f = {"top": r["tops"], "C": r["C"], "mask": np.array([[False] * (r["C"] - 1) + r["bits"]])}
+            got = K.against(f, {"generated": b["generated"].encode("latin-1"), "first_error": b["first_error"], "boundaries": b["boundaries"]},
+                            g.encode("utf-8"))
+            tally.setdefault(x, []).append(got)
+        for x, rows in tally.items():
+            s = np.array(rows).sum(0)
+            rec[x] = {"bytes": float(s[0] / s[1]), "bytes_compared": int(s[1]), "bits": float(s[2] / s[3]), "bits_compared": int(s[3]),
+                      "items": len(rows), "pass": bool(s[0] >= K.KNOWN_SHARE * s[1] and s[2] >= K.KNOWN_SHARE * s[3] and s[1] > 0)}
+            rec["pass"] &= rec[x]["pass"]
+        for (x, p, g), r in zip(token, res[len(bolmo):]):
+            m, _, tok = self.handles[x]
+            to_bytes, n_prompt = self.Z.token_byte_map(tok), 1 + len(tok.encode(p, add_special_tokens=False))
+            with CO.TokenLetterWrite(m, TF_LAYER, n_prompt, [], to_bytes) as tw:
+                row = self.Z.token_decode(m, tok, self.item("known_f", p, g))
+            tally.setdefault(x, []).append(CO.against({"top": r["tops"]}, row, tw.fed[n_prompt:], r["gold_tokens"], to_bytes))
+        for x in dict.fromkeys(c[0] for c in token):
+            s = np.array(tally[x]).sum(0)
+            rec[x] = {"agree": int(s[0]), "compared": int(s[1]), "items": len(tally[x]), "pass": bool(s[0] == s[1] and s[1] > 0)}
+            rec["pass"] &= rec[x]["pass"]
+        return rec
+
+    def known_g(self, cases: list, rows: list) -> dict:
+        """`add` and `set_coord` on the real models (review C3), per model, at the body's input on the last prompt row of (c)'s first prompt
+        (x, its value captured in (c)), with v the row of (c)'s second prompt farthest from x: replace with v, add v − x, and set_coord along
+        u = (v − x)/|v − x| to t = x·u + |v − x| all write v and must give one generated text; add 0 and set_coord to t = x·u write x back
+        and must give the plain decode's text. Exact text equality."""
+        arr = np.load(self.results / "known_c_capture" / "result.npz")
+        plain = json.loads((self.results / "known_c_capture" / "result.json").read_text())["results"]
+        ops, tensors, meta = [], {}, {}
+        for x in dict.fromkeys(c[0] for c in cases):
+            ka, kb = [k for k, c in enumerate(cases) if c[0] == x][:2]
+            a_rows, b_rows = arr[f"{ka}.input"].astype(np.float64), arr[f"{kb}.input"].astype(np.float64)
+            xr, r = a_rows[-1], rows[ka][-1]
+            d = b_rows[int(np.argmax(np.linalg.norm(b_rows - xr, axis=1)))] - xr
+            nd = float(np.linalg.norm(d))
+            assert nd > 0, f"{x}: the second prompt's rows equal the first's last row"
+            u = d / nd
+            tensors.update({f"{x}.v": (xr + d)[None].astype(np.float32), f"{x}.d": d[None].astype(np.float32),
+                            f"{x}.z": np.zeros((1, len(xr)), np.float32), f"{x}.u": u.astype(np.float32)})
+            base = {"op": "decode", "model": x, "prompt": cases[ka][1], "max_bytes": cases[ka][2]}
+            one = lambda kind, **kw: [{"kind": kind, "point": "input", "rows": [r], **kw}]     # noqa: E731
+            ops += [{**base, "edits": one("replace", vectors={"npz": f"{x}.v"})}, {**base, "edits": one("add", vectors={"npz": f"{x}.d"})},
+                    {**base, "edits": one("set_coord", u={"npz": f"{x}.u"}, t=float(xr @ u + nd))},
+                    {**base, "edits": one("add", vectors={"npz": f"{x}.z"})}, {**base, "edits": one("set_coord", u={"npz": f"{x}.u"}, t=float(xr @ u))}]
+            meta[x] = (ka, r, nd)
+        res = self.ask("known_g", ops, tensors)
+        rec = {"pass": True, "point": "input", "line": "the three writes of v give one text; the two writes of x give the plain text"}
+        for n, (x, (ka, r, nd)) in enumerate(meta.items()):
+            rep, add_d, set_v, add_0, set_own = (g["generated"] for g in res[5 * n:5 * n + 5])
+            own = plain[ka]["generated"]
+            checks = {"add v - x gives replace's text": add_d == rep, "set_coord to v gives replace's text": set_v == rep,
+                      "add 0 gives the plain text": add_0 == own, "set_coord to its own value gives the plain text": set_own == own}
+            rec[x] = {"checks": checks, "replace_changes_text": rep != own, "row": r, "norm_v_minus_x": nd, "pass": all(checks.values())}
+            rec["pass"] &= rec[x]["pass"]
         return rec
 
     # -------------------------------------------------------------------- the loop
-    def loop(self, store, idle_s: float, poll_s: float) -> str:
-        served, last = set(), time.time()
+    def loop(self, idle_s: float, poll_s: float) -> str:
+        """Serves until stop.json or idle_s without a request. Every poll writes out/alive (run_job.sh counts a changed file under --out as
+        progress), so the lease renews while the server waits and the idle limit, not the reaper, ends it (review C1)."""
+        served, last, polls = set(), time.time(), 0
         while True:
-            waiting = [r for r in T.inbox(store) if r not in served]
+            polls += 1
+            (self.out / "alive").write_text(f"{polls} {time.time():.1f}\n")
+            waiting = [r for r in T.inbox(self.store) if r not in served]
             if not waiting:
                 if time.time() - last >= idle_s:
                     return f"idle: no request for {idle_s} s"
@@ -429,9 +552,8 @@ class Bench:
             rid = waiting[0]
             if rid == "stop":
                 return "stopped: stop.json"
-            raw, npz_raw = T.take_request(store, rid)
+            raw, npz_raw = T.take_request(self.store, rid)
             rec = self.serve(rid, raw, npz_raw)
-            T.put_result(store, rid, self.out / rid)
             served.add(rid)
             last = time.time()
             if rec["error"] is not None:
@@ -442,8 +564,8 @@ class Bench:
 
 
 # ------------------------------------------------------------------------------------------------ start-up
-def load_models(a, lib, work: pathlib.Path) -> tuple:
-    """The five models on the device, fp32; known answer (a)."""
+def load_models(a, lib, work: pathlib.Path, commit: str) -> tuple:
+    """The five models on the device, fp32; known answer (a), which also refuses a commit marked -dirty (review C4)."""
     M = lib.core.models
     device, real = lib.cfg["device"], a.core == "real"
     models = {x: M.load(key, device=device) for x, key in MODELS.items()}
@@ -469,7 +591,7 @@ def load_models(a, lib, work: pathlib.Path) -> tuple:
     checks = {"S+P0 root is the commit's": roots["S+P0"] == recorded, "S+P0 and O+P0 hold P0 applied": applied == {x: roots[x] for x in applied},
               "S's body equals O's": body_equal, "176 body tensors": n_body == M.N_KEYS_BODY or not real,
               "modeling_bolmo.py is the reviewed one": all(v == MODELING_MD5 for v in md5.values()) or not real,
-              "fp32": set(dtypes.values()) == {"torch.float32"}}
+              "fp32": set(dtypes.values()) == {"torch.float32"}, "the commit is clean (no -dirty)": not commit.endswith("-dirty")}
     rec = {"pass": all(checks.values()), "checks": checks, "state_roots": roots, "applied_roots": applied, "commit_root": recorded, "p0_N": n_p0,
            "body_tensors": n_body, "modeling_md5": md5, "dtypes": dtypes}
     tok = lib.tokenizer(models["F"])
@@ -481,36 +603,46 @@ def load_models(a, lib, work: pathlib.Path) -> tuple:
 def start(a) -> Bench:
     """Boots the library, loads the models and runs known answer (a). Returns the server, not yet serving."""
     from infra.pg import bytegraft_lib as lib
-    out, work = pathlib.Path(a.out), pathlib.Path(a.work)
-    out.mkdir(parents=True, exist_ok=True)
-    work.mkdir(parents=True, exist_ok=True)
+    out, work, results = pathlib.Path(a.out), pathlib.Path(a.work), pathlib.Path(a.results)
+    assert results.resolve() != out.resolve() and out.resolve() not in results.resolve().parents, \
+        f"--results {results} must lie outside --out {out}: run_job.sh uploads --out every 30 s and must never write the outbox (review W1)"
+    for d in (out, work, results):
+        d.mkdir(parents=True, exist_ok=True)
     (work / "lib.json").write_text(json.dumps({"core": a.core, "seed": 0, "device": "cuda" if a.core == "real" else "cpu"}))
     lib.boot(str(work / "lib.json"))
-    bench = Bench(lib, out, os.environ["PG_GIT_SHA"], a)
+    commit = os.environ["PG_GIT_SHA"]
+    bench = Bench(lib, out, results, T.open_store(a.root, None), commit, a)
     t0 = time.time()
-    bench.handles, rec = load_models(a, lib, work)
+    bench.handles, rec = load_models(a, lib, work, commit)
     bench.roots = bench.m["state_roots"] = rec["state_roots"]
     bench.known("a", rec, t0)
     return bench
 
 
 def known_all(bench: Bench, a) -> None:
-    """Known answers (b) to (e), in order; the first that fails stops the server."""
+    """Known answers (b) to (g), in order; the first that fails stops the server."""
     paths = dict(s.split("=", 1) for s in a.known)
     assert len(paths) == len(a.known) and set(paths) == {"S", "S+P0", "F", "O"}, f"--known MODEL=<parquet> once each for S, S+P0, F, O: {a.known}"
     stored = {x: R.read_stored(v, read_bytes) for x, v in paths.items()}
+    text = lambda x, i: (stored[x][i]["prompt"].decode("utf-8"), stored[x][i]["gold"].decode("utf-8"))     # noqa: E731
     t0 = time.time()
-    rec, ids, o_ids = bench.known_b(stored, a.n_stored)
+    rec, ids, o_ids, b_res = bench.known_b(stored, a.n_stored)
     bench.known("b", rec, t0)
     t0 = time.time()
     cases = [(x, stored[x][i]["prompt"].decode("utf-8"), len(stored[x][i]["gold"])) for x in BOLMO for i in ids[:a.n_identity]]
     cases += [(x, stored["O"][i]["prompt"].decode("utf-8"), len(stored["O"][i]["gold"])) for x in ("O", "O+P0") for i in o_ids[:a.n_identity]]
-    bench.known("c", bench.known_c(cases), t0)
+    rec, c_rows = bench.known_c(cases)
+    bench.known("c", rec, t0)
     t0 = time.time()
     bench.known("d", bench.known_d(a.pointer, a.n_swaps), t0)
     t0 = time.time()
-    bench.known("e", bench.known_e([(x, stored[x][i]["prompt"].decode("utf-8"), stored[x][i]["gold"].decode("utf-8"))
-                                    for x in BOLMO for i in ids[:a.n_deciding]]), t0)
+    bolmo = [(x, i, *text(x, i)) for x in BOLMO for i in ids[:a.n_deciding]]
+    token = [(x, *text("O", i)) for x in ("O", "O+P0") for i in o_ids[:a.n_deciding]]
+    bench.known("e", bench.known_e([(x, p, g) for x, _, p, g in bolmo] + token), t0)
+    t0 = time.time()
+    bench.known("f", bench.known_f(bolmo, token, b_res), t0)
+    t0 = time.time()
+    bench.known("g", bench.known_g(cases, c_rows), t0)
 
 
 def run(a) -> str:
@@ -519,7 +651,7 @@ def run(a) -> str:
     bench.m["status"] = "serving"
     bench.save()
     print(f"BYTEGRAFT_BENCH_SERVING {a.root}", flush=True)
-    why = bench.loop(T.open_store(a.root, None), a.idle_s, a.poll_s)
+    why = bench.loop(a.idle_s, a.poll_s)
     bench.m["status"] = why
     bench.save()
     print(f"BYTEGRAFT_BENCH_OK {why}", flush=True)
@@ -529,6 +661,7 @@ def run(a) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--results", required=True, help="the local folder of result folders, outside --out (the store's out/ is written only by the server)")
     ap.add_argument("--work", default="/work/bench")
     ap.add_argument("--core", default="real", help='"real", or "module:attr" naming a fake core (the dry run)')
     ap.add_argument("--root", required=True, help=f"the session's store: an s3:// prefix under {T.ROOT}, or a local folder (the dry run)")
@@ -540,7 +673,7 @@ def main() -> None:
     ap.add_argument("--n-stored", type=int, default=20, help="known answer (b): stored decodes per model")
     ap.add_argument("--n-identity", type=int, default=8, help="known answer (c): prompts per model")
     ap.add_argument("--n-swaps", type=int, default=8, help="known answer (d): pointer_1 swaps")
-    ap.add_argument("--n-deciding", type=int, default=8, help="known answer (e): prompts per Bolmo model")
+    ap.add_argument("--n-deciding", type=int, default=8, help="known answers (e) and (f): prompts per model")
     a = ap.parse_args()
     from infra.aws_pg.jobs.bytegraft_args import write_args
     write_args(a)

@@ -15,6 +15,7 @@ import argparse
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -27,6 +28,7 @@ import pandas as pd
 import torch
 
 from infra.aws_pg.jobs import bytegraft_bench as B
+from infra.aws_pg.jobs import bytegraft_connector_o as CO
 from infra.aws_pg.jobs import bytegraft_pointer as P
 from infra.aws_pg.jobs.bytegraft_dryrun_core import (COUNT, P_H, P_U, ConnEncoder, I, M, PointerBolmo, PointerToken, PointerTokenTok, Z,
                                                      check, fake_core, p_answer, p_embed, p_ends, p_layout, p_noise)
@@ -42,13 +44,14 @@ class BenchBolmo(PointerBolmo):
     patches), the body run once on every row (hooks see one call), the answer `p_answer` reads from the prompt rows, and at row t >= C-1
     the class its `generate` writes at answer byte t - C + 1 (the boundary form before a space); row C-2 prefers the last prompt byte's
     boundary form, as its forced step does. `jitter`: pointer_1's (a new offset in every `generate`, carried by BOS and the operand's rows).
-    `fjitter`: a new offset in every plain forward only. Built from a fixed seed, so two copies have one state root."""
+    `fjitter`: a new offset in every plain forward only. `fshift`: the plain forward writes the answer in capitals, so teacher forcing
+    disagrees with `generate`. Built from a fixed seed, so two copies have one state root."""
 
-    def __init__(self, jitter: bool = False, fjitter: bool = False):
+    def __init__(self, jitter: bool = False, fjitter: bool = False, fshift: bool = False):
         torch.manual_seed(5)
         super().__init__(torch.eye(P_H), jitter=jitter)
         self.model.local_encoder = ConnEncoder(False)
-        self.config, self.fjitter = SimpleNamespace(hidden_size=P_H), fjitter
+        self.config, self.fjitter, self.fshift = SimpleNamespace(hidden_size=P_H), fjitter, fshift
 
     def forward(self, input_ids, boundary_mask=None, use_cache=None):
         assert boundary_mask is not None and input_ids.shape[0] == 1, "the readout passes its parse, batch 1"
@@ -65,7 +68,8 @@ class BenchBolmo(PointerBolmo):
             layer.cache = None
             h = layer(h)
         k = sum(b <= n for _, b in spans)
-        out = (p_answer(text, spans[:k], h[0, :k], self.q, *self.moses) + ' "').encode() + b"x" * 64
+        answer = p_answer(text, spans[:k], h[0, :k], self.q, *self.moses)
+        out = ((answer.upper() if self.fshift else answer) + ' "').encode() + b"x" * 64
         logits = torch.full((len(ids), Z.VOCAB), -20.0)
         logits[n - 1, ids[n]], logits[n - 1, ids[n] + Z.BOUNDARY] = 5.0, 10.0
         for t in range(n, len(ids)):
@@ -74,21 +78,72 @@ class BenchBolmo(PointerBolmo):
 
 
 class BenchToken(PointerToken):
-    """pointer_1's token fake with `config.hidden_size`; `body_off` moves one body entry, so S's body no longer equals O's."""
+    """pointer_1's token fake with OLMo's `model.embed_tokens` (called with the ids each step feeds, which connector_O's `TokenLetterWrite`
+    records), a plain forward (rows as its `generate` builds them, the body once, at row t >= C-1 the token its `generate` writes at gold
+    token t - C + 1; connector_O's `o_logits` reads it) and `config.hidden_size`. `body_off` moves one body entry, so S's body no longer
+    equals O's; `fjitter` and `fshift` as on the patch fake."""
 
-    def __init__(self, body_off: bool = False):
+    def __init__(self, body_off: bool = False, fjitter: bool = False, fshift: bool = False):
         super().__init__(torch.eye(P_H))
-        self.config = SimpleNamespace(hidden_size=P_H)
+        torch.manual_seed(9)
+        self.V = max(self.tok.vocab.values()) + 1
+        self.model.embed_tokens = torch.nn.Embedding(self.V, 1)
+        self.config, self.fjitter, self.fshift = SimpleNamespace(hidden_size=P_H), fjitter, fshift
         if body_off:
             with torch.no_grad():
                 self.model.layers[0].w[0, 0] += 1e-3
 
+    def spans(self, ids: list) -> tuple:
+        parts = [self.tok.bytes_of[i] for i in ids[1:]]
+        ends = [int(e) for e in np.cumsum([len(q) for q in parts])]
+        return b"".join(parts), [(0, 0)] + list(zip([0] + ends[:-1], ends))
 
-def bench_core(s_jitter: bool = False, f_fjitter: bool = False, body_off: bool = False):
+    def forward(self, input_ids, use_cache=False, attention_mask=None):
+        ids = input_ids[0].tolist()
+        self.model.embed_tokens(input_ids)
+        full, spans = self.spans(ids)
+        n = full.rindex(b'Answer: "') + len(b'Answer: "')
+        C = sum(b <= n for _, b in spans)
+        text, lay = full[:n].decode("latin-1"), p_layout(full[:n].decode("latin-1"))
+        jit = 0.1 + 0.1 * float(torch.rand(1)) if self.fjitter else 0.0
+        for layer in self.model.layers:
+            layer.cache = None
+        h = self.body(torch.stack([p_embed(text, a, b, lay, self.direct, jit) if b <= n else p_noise(full[a:b]) for a, b in spans]))
+        answer = p_answer(text, spans[:C], h[:C], self.q, *self.moses)
+        new = self.tok.encode((answer.upper() if self.fshift else answer) + ' "' + "x" * 64)
+        logits = torch.full((1, len(ids), self.V), -20.0)
+        for t in range(C - 1, len(ids)):
+            logits[0, t, new[t - C + 1]] = 20.0
+        return SimpleNamespace(logits=logits)
+
+    @torch.no_grad()
+    def generate(self, x, attention_mask=None, max_new_tokens=None, do_sample=False, pad_token_id=None, stopping_criteria=None):
+        """`PointerToken.generate` with `embed_tokens` called on the prompt and then on each new token, as HF's loop feeds them."""
+        ids = x[0].tolist()
+        assert ids[0] == self.tok.bos_token_id and do_sample is False
+        self.model.embed_tokens(x)
+        full, spans = self.spans(ids)
+        text = full.decode("latin-1")
+        for layer in self.model.layers:
+            layer.cache = torch.zeros(1, 0, P_H)
+        lay = p_layout(text)
+        final = self.body(torch.stack([p_embed(text, a, b, lay, self.direct) for a, b in spans]))
+        new = self.tok.encode(p_answer(text, spans, final, self.q, *self.moses) + ' "' + "x" * 64)
+        for step in range(max_new_tokens):
+            ids.append(new[step])
+            self.model.embed_tokens(torch.tensor([[new[step]]]))
+            self.body(p_noise(self.tok.bytes_of[new[step]]).unsqueeze(0))
+            if stopping_criteria[0](torch.tensor([ids]), None).item():
+                break
+        return torch.tensor([ids])
+
+
+def bench_core(s_jitter: bool = False, f_fjitter: bool = False, body_off: bool = False, f_fshift: bool = False, o_fjitter: bool = False,
+               o_fshift: bool = False):
     def load(key: str, device: str = "cpu", dtype=torch.float32):
         if key == "token_1b":
-            return BenchToken(body_off).to(device)
-        return BenchBolmo(jitter=s_jitter and key == "stage1_1b", fjitter=f_fjitter and key == "final_1b").to(device)
+            return BenchToken(body_off, o_fjitter, o_fshift).to(device)
+        return BenchBolmo(jitter=s_jitter and key == "stage1_1b", fjitter=f_fjitter and key == "final_1b", fshift=f_fshift and key == "final_1b").to(device)
     return fake_core(load)
 
 
@@ -102,6 +157,18 @@ def bench_core_fjitter():
 
 def bench_core_body():
     return bench_core(body_off=True)
+
+
+def bench_core_fshift():
+    return bench_core(f_fshift=True)
+
+
+def bench_core_ofjitter():
+    return bench_core(o_fjitter=True)
+
+
+def bench_core_ofshift():
+    return bench_core(o_fshift=True)
 
 
 # ------------------------------------------------------------------------------------------------ helpers
@@ -149,7 +216,7 @@ def setup(tmp: pathlib.Path) -> SimpleNamespace:
 def server_args(tmp: pathlib.Path, inp: SimpleNamespace, name: str, core: str = "bench_core", **kw) -> SimpleNamespace:
     a = SimpleNamespace(out=str(tmp / name / "out"), work=str(tmp / name / "work"), core=f"{HERE}:{core}", root=str(tmp / name / "store"),
                         p0=inp.p0, known=[f"{x}={p}" for x, p in inp.known.items()], pointer=inp.pointer, idle_s=600.0, poll_s=0.05,
-                        n_stored=4, n_identity=2, n_swaps=4, n_deciding=2)
+                        n_stored=4, n_identity=2, n_swaps=4, n_deciding=2, results=str(tmp / name / "results"))
     for k, v in kw.items():
         setattr(a, k, v)
     return a
@@ -182,6 +249,32 @@ def test_transport(tmp: pathlib.Path):
     check("[transport] the S3 store names the profile and the region on every call", b.cli == ["aws", "--profile", "fuelos", "--region", "us-east-1"]
           and C.Bucket("s3://pg-lineage-769063704696/results/bytegraft/bench/bench_1", None).cli == ["aws", "--region", "us-east-1"])
 
+    # the client's checks of a result (review W1, C5) and its timeout (C1)
+    st = C.Folder(tmp / "store_r")
+    sent = [{"op": "spans", "model": "F", "prompt": "x"}]
+    st.put("out/r1/result.json", json.dumps({"request_id": "r1", "request": sent, "error": None, "results": [{}], "arrays": {"0.15": [1, P_H]}}).encode())
+    fails("[client] result.json listed, its declared npz absent: the client fails, never an empty dict (registered failing input, W1)",
+          lambda: C.read_result(st, "r1", sent), "its npz holds {}")
+    st.put("out/r1/result.npz", C.npz_bytes({"0.15": np.zeros((2, P_H), np.float32)}))
+    fails("[client] an npz whose shapes differ from the declared ones fails", lambda: C.read_result(st, "r1", sent), "declares arrays")
+    st.put("out/r1/result.npz", C.npz_bytes({"0.15": np.ones((1, P_H), np.float32)}))
+    rec = C.read_result(st, "r1", sent)
+    check("[client] the declared npz is read whole: names and shapes as declared, the server's list kept", rec["arrays"] == {"0.15": [1, P_H]}
+          and rec["tensors"]["0.15"].shape == (1, P_H) and float(rec["tensors"]["0.15"].sum()) == P_H)
+    fails("[client] a result that echoes another request fails (registered failing input, C5)",
+          lambda: C.read_result(st, "r1", [{"op": "spans", "model": "O", "prompt": "x"}]), "does not echo")
+    ids = [C.new_id() for _ in range(200)]
+    check("[client] request ids are unique, carry a random suffix and sort before stop", len(set(ids)) == 200
+          and all(re.fullmatch(r"r\d+_[0-9a-f]{8}", r) and C.NAME.match(r) for r in ids) and sorted(ids + ["stop"])[-1] == "stop")
+    C.POLL_S = 0.05
+    t0 = time.time()
+    try:
+        C.Client(C.Folder(tmp / "store_none")).ask(sent, timeout_s=0.3)
+        late = None
+    except TimeoutError as e:
+        late = str(e)
+    check("[client] with no server, ask raises after its timeout (registered failing input, C1)", late is not None and 0.3 <= time.time() - t0 < 5, late)
+
 
 def test_known(tmp: pathlib.Path, inp: SimpleNamespace) -> B.Bench:
     a = server_args(tmp, inp, "main", n_stored=20, n_identity=8, n_swaps=8, n_deciding=8)
@@ -196,13 +289,25 @@ def test_known(tmp: pathlib.Path, inp: SimpleNamespace) -> B.Bench:
           k["c"]["pass"] and all(k["c"][x]["stays"] == k["c"][x]["of"] == 8 and k["c"][x]["rows_written"] > 8 * 3 for x in B.MODELS))
     check("[known] (d) passes: 8 of pointer_1's stored F swaps at point 9 reproduce through the server's operations",
           k["d"]["pass"] and k["d"]["same"] == k["d"]["of"] == 8 and {s for _, s, _ in k["d"]["runs"]} == {"w1", "w2"}, k["d"])
-    check("[known] (e) passes: the deciding row written back at all 17 points keeps the top byte and the log-odds exactly on CPU, 8 of 8 per Bolmo model",
-          k["e"]["pass"] and all(k["e"][x]["kept"] == 8 and k["e"][x]["all_exact"] for x in B.BOLMO), k["e"])
-    for rid in ("known_b", "known_c_write", "known_d_swap", "known_e_write"):
-        rec = json.loads((pathlib.Path(a.out) / rid / "result.json").read_text())
-        check(f"[known] start-up request {rid} is a result like any other: commit, state roots, the request as received, seconds",
-              rec["commit"] == os.environ["PG_GIT_SHA"] and rec["state_roots"] == k["a"]["state_roots"] and isinstance(rec["request"], list)
-              and rec["seconds"] >= 0 and rec["error"] is None)
+    check("[known] (e) passes: the deciding row written back at all 17 points keeps the top and a log-odds change of exactly 0.0, repeat "
+          "difference 0.0, 8 of 8 in each of the five models (Bolmo and O)",
+          k["e"]["pass"] and all(k["e"][x]["kept"] == 8 and k["e"][x]["max_abs_change"] == 0.0 == k["e"][x]["repeat_max_abs_change"] for x in B.MODELS), k["e"])
+    check("[known] (f) passes: readout's top byte and bits equal the plain decode on every compared position (Bolmo, connector_1's against); "
+          "O's teacher-forced tokens equal token_decode's by id (connector_O's against)",
+          k["f"]["pass"] and all(k["f"][x]["bytes"] == 1.0 == k["f"][x]["bits"] and k["f"][x]["bits_compared"] > 8 for x in B.BOLMO)
+          and all(k["f"][x]["agree"] == k["f"][x]["compared"] > 8 for x in ("O", "O+P0")), k["f"])
+    check("[known] (g) passes: add v - x and set_coord to v give replace's text, add 0 and set_coord to its own value give the plain text, in each "
+          "of the five models; replace changes the text on the fakes, so a broken add has room to show", k["g"]["pass"]
+          and all(k["g"][x]["pass"] and k["g"][x]["replace_changes_text"] for x in B.MODELS), k["g"])
+    for rid in ("known_b", "known_c_write", "known_d_swap", "known_e_write", "known_f_read", "known_g"):
+        rec = json.loads((pathlib.Path(a.root) / "out" / rid / "result.json").read_text())
+        check(f"[known] start-up request {rid} is a result like any other, published to the store: commit, state roots, the request as "
+              "received, seconds", rec["commit"] == os.environ["PG_GIT_SHA"] and rec["state_roots"] == k["a"]["state_roots"]
+              and isinstance(rec["request"], list) and rec["seconds"] >= 0 and rec["error"] is None)
+    check("[known] result folders live outside --out: --out holds metrics.json and no result (review W1)", (pathlib.Path(a.out) / "metrics.json").exists()
+          and not any(p.is_dir() for p in pathlib.Path(a.out).iterdir()) and (pathlib.Path(a.results) / "known_b" / "result.json").exists())
+    fails("[known] --results inside --out is refused (registered failing input, W1)", lambda: B.start(server_args(tmp, inp, "res_in_out",
+          results=str(tmp / "res_in_out" / "out" / "results"))), "must lie outside --out")
     return bench
 
 
@@ -247,7 +352,7 @@ def test_operations(bench: B.Bench, inp: SimpleNamespace):
                                                                              "gold": base["gold"]}]), "not the gold's length")
     cap = serve("t_cap", [{"op": "decode", "model": "F", "prompt": src["context"], "max_bytes": L, "capture": {"points": ["9", "15"], "rows": [ls]}},
                           {"op": "decode", "model": "F", "prompt": base["context"], "max_bytes": L, "capture": {"points": ["15"], "rows": [lb]}}])
-    arr = np.load(pathlib.Path(bench.out, "t_cap", "result.npz"))
+    arr = np.load(pathlib.Path(bench.results, "t_cap", "result.npz"))
     check("[ops] capture in decode: rows into the result's npz as <op>.<point>, [rows, H]; the source's pointer at its last row (layer 15) names w2",
           arr["0.15"].shape == (1, P_H) and arr["1.15"].shape == (1, P_H) and cap[0]["arrays"] == ["0.9", "0.15"]
           and abs(float(arr["0.15"][0, P_U]) - float(arr["1.15"][0, P_U])) > 1e-2)
@@ -302,6 +407,27 @@ def test_operations(bench: B.Bench, inp: SimpleNamespace):
           "other gold's; an add on BOS and on the first answer row is written", rd["top"]["id"] == gs[jd] + Z.OFFSET and ra["rows"] > lb + 1
           and ra["written"] == [["9", 0], ["9", lb + 1]], (rd, ra["rows"]))
 
+    # readout on O and O + P0: connector_O's o_logits and o_readout
+    mo, _, otok = bench.handles["O"]
+    ids_o = [otok.bos_token_id] + otok.encode(base["context"], add_special_tokens=False)
+    gt = otok.encode(base["gold"], add_special_tokens=False)
+    jo = len(gt) // 2
+    lo = CO.o_logits(mo, torch.tensor([ids_o + gt[:jo]]))
+    direct = CO.o_readout(lo, gt[jo], gt[jo + 1], Z.token_byte_map(otok))
+    (o1, o0), ao = batch([{"op": "readout", "model": "O", "prompt": base["context"], "gold": base["gold"], "j": jo},
+                          {"op": "readout", "model": "O+P0", "prompt": base["context"], "gold": base["gold"], "j": 0,
+                           "capture": {"points": ["15"], "rows": [len(ids_o) - 1]}}])
+    check("[ops] readout on O: the gold token's log-odds, top token and rank are connector_O's `o_readout` on `o_logits` read directly; the "
+          "deciding row is the last; `tops` are the gold tokens on this fake", o1["logodds"] == direct["logodds"] and o1["top"]["id"] == direct["top_id"] == gt[jo]
+          and o1["rank"] == direct["rank"] == 1 and o1["deciding_row"] == o1["rows"] - 1 == len(ids_o) + jo - 1 and o1["tops"] == gt[:jo + 1], (o1, direct))
+    (doc,), ad = batch([{"op": "decode", "model": "O+P0", "prompt": base["context"], "max_bytes": len(gb), "capture": {"points": ["15"], "rows": [len(ids_o) - 1]}}])
+    check("[ops] readout capture on O: the last prompt row of the teacher-forced forward equals the row token_decode's prefill computed",
+          np.abs(ao["1.15"] - ad["0.15"]).max() < 1e-6 and o0["deciding_row"] == len(ids_o) - 1)
+    (oz,), _ = batch([{"op": "readout", "model": "O", "prompt": base["context"], "gold": base["gold"], "j": 0,
+                       "edits": [{"kind": "replace", "point": "15", "rows": [len(ids_o) - 1], "vectors": {"npz": "z"}}]}], {"z": np.zeros((1, P_H), np.float32)})
+    check("[ops] readout edit on O at the deciding row (layer 15, before the final norm): a zero row removes the pointer and the top token changes",
+          oz["top"]["id"] != gt[0] and oz["logodds"] < o0["logodds"] and oz["written"] == [["15", len(ids_o) - 1]], oz)
+
     # registered failing inputs
     ref = {"result": "t_cap", "key": "0.15"}
     one = lambda **kw: {"op": "decode", "model": "F", "prompt": base["context"], "max_bytes": L, **kw}     # noqa: E731
@@ -317,7 +443,10 @@ def test_operations(bench: B.Bench, inp: SimpleNamespace):
     fails("[ops] decode: the encoder is captured in readout only", lambda: batch([one(capture={"encoder": [0]})]), "captured in readout")
     fails("[ops] readout: a row past the forward's rows raises (registered failing input)", lambda: batch([{"op": "readout", "model": "F",
           "prompt": base["context"], "gold": base["gold"], "j": 1, "edits": [{"kind": "replace", "point": "15", "rows": [r1["rows"]], "vectors": ref}]}]), "outside the")
-    fails("[ops] readout on the token model raises", lambda: batch([{"op": "readout", "model": "O", "prompt": base["context"], "gold": base["gold"], "j": 1}]), "Bolmo")
+    fails("[ops] readout on O: the encoder is captured on Bolmo models only", lambda: batch([{"op": "readout", "model": "O", "prompt": base["context"],
+          "gold": base["gold"], "j": 0, "capture": {"encoder": [0]}}]), "on Bolmo models")
+    fails("[ops] readout on O: j past the gold's tokens raises", lambda: batch([{"op": "readout", "model": "O", "prompt": base["context"], "gold": " x", "j": 9}]),
+          "outside the gold's")
     fails("[ops] an unknown field raises", lambda: batch([{"op": "spans", "model": "F", "prompt": "x", "row": 1}]), "unknown ['row']")
     fails("[ops] an unknown model raises", lambda: batch([{"op": "spans", "model": "Q", "prompt": "x"}]), "is not one of")
     fails("[ops] a point outside input, 0 to 15 raises", lambda: batch([one(edits=[{"kind": "replace", "point": "16", "rows": [lb], "vectors": ref}])]), "is not one of")
@@ -333,24 +462,28 @@ def test_loop(bench: B.Bench, tmp: pathlib.Path):
     st.put("in/stop.json", b"{}")
     time.sleep(0.01)
     st.put("in/c_after.json", b"[]")
-    why = bench.loop(st, 60, 0.01)
+    bench.store = st
+    why = bench.loop(60, 0.01)
     times = {r: (tmp / "loop_order" / "out" / r / "result.json").stat().st_mtime_ns for r in ("b_first", "a_second")}
     check("[loop] two requests listed out of name order are served oldest first; stop.json ends the server after them, and a request "
           "listed after it is not served", why.startswith("stopped") and times["b_first"] < times["a_second"] and bench.m["last_request"] == "a_second"
           and not (tmp / "loop_order" / "out" / "c_after").exists(), why)
     t0 = time.time()
-    why = bench.loop(C.Folder(tmp / "loop_idle"), 0.3, 0.05)
-    check("[loop] with no request for the idle limit the server ends", why.startswith("idle") and time.time() - t0 >= 0.3, why)
-    st = C.Folder(tmp / "loop_fail")
-    st.put("in/r_bad.json", json.dumps([{"op": "readout", "model": "O", "prompt": ctx, "gold": " x", "j": 0}]).encode())
+    bench.store = C.Folder(tmp / "loop_idle")
+    why = bench.loop(0.3, 0.05)
+    polls, stamp = (pathlib.Path(bench.out) / "alive").read_text().split()
+    check("[loop] with no request for the idle limit the server ends; every poll rewrote out/alive, the lease's progress file (review C1)",
+          why.startswith("idle") and time.time() - t0 >= 0.3 and int(polls) >= 5 and float(stamp) >= t0, (why, polls))
+    st = bench.store = C.Folder(tmp / "loop_fail")
+    st.put("in/r_bad.json", json.dumps([{"op": "nonesuch", "model": "F"}]).encode())
     try:
-        bench.loop(st, 60, 0.01)
+        bench.loop(60, 0.01)
         stopped = None
     except SystemExit as e:
         stopped = str(e)
     rec = json.loads((tmp / "loop_fail" / "out" / "r_bad" / "result.json").read_text())
     check("[loop] a failed request writes its traceback into its published result and stops the server non-zero (registered failing input)",
-          stopped is not None and "Traceback" in rec["error"] and "Bolmo" in rec["error"] and rec["results"] is None
+          stopped is not None and "Traceback" in rec["error"] and "nonesuch" in rec["error"] and rec["results"] is None
           and bench.m["status"] == "failed:r_bad", stopped)
 
 
@@ -363,7 +496,7 @@ def test_known_failures(tmp: pathlib.Path, inp: SimpleNamespace):
             code = str(e)
         mt = metrics(a)
         check(name, code is not None and mt["status"] == f"known_failed:{which}" and not mt["known"][which]["pass"]
-              and all(mt["known"][k]["pass"] for k in "abcde"[:"abcde".index(which)]), (code, mt["status"]))
+              and all(mt["known"][k]["pass"] for k in "abcdefg"[:"abcdefg".index(which)]), (code, mt["status"]))
         return detail(mt["known"][which])
 
     bad = tmp / "p0bad" / "out"
@@ -396,6 +529,34 @@ def test_known_failures(tmp: pathlib.Path, inp: SimpleNamespace):
           lambda k: check("[known] ... on that run alone", k["same"] == k["of"] - 1 and k["differ"][0]["pair"] == r0["pair"]))
     stops("[known] (e) a model whose plain forward redraws its offset fails the deciding-row write-back and stops the server (registered failing input)",
           server_args(tmp, inp, "fail_e", core="bench_core_fjitter"), "e", lambda k: check("[known] ... F fails, S passes", not k["F"]["pass"] and k["S"]["pass"]))
+    stops("[known] (e) on O: a token model whose plain forward redraws its offset fails the deciding-row write-back (registered failing input)",
+          server_args(tmp, inp, "fail_eo", core="bench_core_ofjitter"), "e", lambda k: check("[known] ... O and O + P0 fail, the Bolmo models pass",
+                                                                                           not k["O"]["pass"] and not k["O+P0"]["pass"] and k["F"]["pass"]))
+    stops("[known] (f) a Bolmo model whose teacher-forced forward writes other bytes than its generate stops the server (registered failing input, C2)",
+          server_args(tmp, inp, "fail_f", core="bench_core_fshift"), "f", lambda k: check("[known] ... F below the line, S passes",
+                                                                                         k["F"]["bytes"] < 0.95 and not k["F"]["pass"] and k["S"]["pass"], k["F"]))
+    stops("[known] (f) on O: teacher forcing that disagrees with token_decode by token id stops the server (registered failing input)",
+          server_args(tmp, inp, "fail_fo", core="bench_core_ofshift"), "f", lambda k: check("[known] ... O fails, the Bolmo models pass",
+                                                                                           k["O"]["agree"] < k["O"]["compared"] and k["F"]["pass"], k["O"]))
+    orig = B.Hooks._at
+
+    def no_add(self, point, h):       # a broken add: marked written, never added
+        n = h.shape[-2]
+        self.applied |= {(point, r) for r in self.add.get(point, {}) if self.on_prompt and self.lo <= r < self.lo + n}
+        return P.Interchange._at(self, point, h)
+    B.Hooks._at = no_add
+    try:
+        stops("[known] (g) an add that writes nothing stops the server: add v - x no longer gives replace's text (registered failing input, C3)",
+              server_args(tmp, inp, "fail_g"), "g", lambda k: check("[known] ... the add check names it; add 0 still passes",
+                                                                    not k["F"]["checks"]["add v - x gives replace's text"] and k["F"]["checks"]["add 0 gives the plain text"], k["F"]))
+    finally:
+        B.Hooks._at = orig
+    os.environ["PG_GIT_SHA"] = "dryrun-dirty"
+    try:
+        stops("[known] (a) a commit marked -dirty is refused (registered failing input, C4)", server_args(tmp, inp, "fail_dirty"), "a",
+              lambda k: check("[known] ... the commit check names it", not k["checks"]["the commit is clean (no -dirty)"]))
+    finally:
+        os.environ["PG_GIT_SHA"] = "dryrun"
 
 
 def test_end_to_end(tmp: pathlib.Path, inp: SimpleNamespace):
@@ -403,7 +564,7 @@ def test_end_to_end(tmp: pathlib.Path, inp: SimpleNamespace):
     a = server_args(tmp, inp, "e2e", n_swaps=8)
     store = C.Folder(a.root)
     cmd = [sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_bench", "--out", a.out, "--work", a.work, "--core", a.core, "--root", a.root,
-           "--p0", a.p0, *sum((["--known", k] for k in a.known), []), "--pointer", a.pointer, "--idle-s", "300", "--poll-s", "0.05",
+           "--p0", a.p0, *sum((["--known", k] for k in a.known), []), "--pointer", a.pointer, "--idle-s", "300", "--poll-s", "0.05", "--results", a.results,
            "--n-stored", "4", "--n-identity", "2", "--n-swaps", "8", "--n-deciding", "2"]
     log = (tmp / "e2e_server.log").open("w")
     proc = subprocess.Popen(cmd, cwd=REPO, env={**os.environ, "PYTHONPATH": str(REPO)}, stdout=log, stderr=subprocess.STDOUT)
@@ -427,11 +588,12 @@ def e2e_checks(tmp: pathlib.Path, inp: SimpleNamespace, a, proc):
     r = c.ask([{"op": "spans", "model": "F", "prompt": base["context"]}, {"op": "spans", "model": "O+P0", "prompt": base["context"]}])
     check("[e2e] the client's first request is answered after start-up: commit, five state roots, the request as received, seconds",
           r["commit"] == os.environ["PG_GIT_SHA"] and len(r["state_roots"]) == 5 and r["request"][1]["model"] == "O+P0" and r["seconds"] >= 0
-          and r["results"][0]["prompt_rows"] == len(r["results"][0]["spans"]) and r["arrays"] == {}, r)
+          and r["results"][0]["prompt_rows"] == len(r["results"][0]["spans"]) and r["arrays"] == {} == r["tensors"], r)
     last = r["results"][0]["prompt_rows"] - 1
     r = c.ask([{"op": "decode", "model": "S+P0", "prompt": base["context"], "max_bytes": 8, "capture": {"points": ["input", "15"], "rows": [0, last]}}])
-    check("[e2e] ask returns the result's arrays", set(r["arrays"]) == {"0.input", "0.15"} and r["arrays"]["0.15"].shape == (2, P_H))
-    v = r["arrays"]["0.15"]
+    check("[e2e] ask returns the declared arrays, read from the npz the server uploaded first", r["arrays"] == {"0.input": [2, P_H], "0.15": [2, P_H]}
+          and set(r["tensors"]) == {"0.input", "0.15"} and r["tensors"]["0.15"].shape == (2, P_H))
+    v = r["tensors"]["0.15"]
     r = c.ask([{"op": "decode", "model": "S+P0", "prompt": base["context"], "max_bytes": 8, "edits": [{"kind": "replace", "point": "15", "rows": [0, last],
                                                                                                     "vectors": {"npz": "v"}}]}], tensors={"v": v})
     check("[e2e] a request's own npz carries its vectors to an edit", r["results"][0]["written"] == [["15", 0], ["15", last]])
