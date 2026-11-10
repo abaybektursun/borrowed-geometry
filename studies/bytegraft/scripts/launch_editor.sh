@@ -18,9 +18,10 @@
 # through the same kernel, scorer, check and commit, from the empty patch, with --dev-bases. BG_ARM picks the arm (the script's header
 # says what each takes from F): grad (default; the whole neurons ranked first by rank_delta("grad") under BG_SIZE numbers, F's values),
 # random (the same count of whole neurons drawn by BG_SEED, F's values), lora (one rank on every 2-D body weight, from S, U = 0 and V
-# drawn by BG_SEED) or lora_svd (Δ's top singular components on those weights under BG_SIZE); then the fits of BG_FITS. BG_SIZE is the
-# size and the cap, default explore_pre_2's commit 3, 8,537,341; BG_FITS is tokens:seed per fit, default 2500000:0,1500000:0,1500000:1
-# (explore_pre_2's three fits); BG_SEED default 0. Goal text v4 with no --beat, as `reads` and as matched_1 ran: the script backend
+# drawn by BG_SEED), lora_fill (lora, then the attention projections one rank higher each while the size holds one more) or lora_svd
+# (Δ's top singular components on those weights under BG_SIZE); then the fits of BG_FITS. BG_SIZE is the size and the cap, default
+# explore_pre_2's commit 3, 8,537,341; BG_FITS is tokens:seed or tokens:seed:lr per fit (lr the schedule's peak, default fit's 1e-5),
+# default 2500000:0,1500000:0,1500000:1 (explore_pre_2's three fits); BG_SEED default 0. Goal text v4 with no --beat, as `reads` and as matched_1 ran: the script backend
 # never reads the goal text.
 # `reads` replays infra/pg/bytegraft_reads_script.json, no LLM, no check, no commit: the dose and depth reads of F − S as the folded
 # gold log-odds at S's first wrong byte, on the `dev` items S gets wrong and F gets right, written to out/reads.json. BG_BLOCKS is the

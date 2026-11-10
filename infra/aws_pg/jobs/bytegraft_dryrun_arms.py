@@ -1879,13 +1879,13 @@ def test_matched_script(job):
     per_rank = sum(sum(s[k].shape) for k in body2d)
     outbox, fit_log = pathlib.Path(lib.cfg["outbox"]), pathlib.Path(lib.cfg["scratch"]) / "fit_log.jsonl"
 
-    def run(arm: str, seed: int, size: int) -> tuple:
+    def run(arm: str, seed: int, size: int, fits: str = "400:0,400:1") -> tuple:
         shutil.rmtree(outbox / f"matched_{arm}", ignore_errors=True)
         ns, printed = {}, []
         exec("import infra.pg.bytegraft_lib as bytegraft_lib\nfrom infra.pg.bytegraft_lib import *", ns)
         lib.reset()                       # the editor job's kernel starts at the empty patch, so the working state is S
         logged = len(read_lines(fit_log))
-        for i, step in enumerate(x for x in fill_script(script, [f"SIZE={size}", "FITS=400:0,400:1", f"ARM={arm}", f"SEED={seed}"]) if "python" in x):
+        for i, step in enumerate(x for x in fill_script(script, [f"SIZE={size}", f"FITS={fits}", f"ARM={arm}", f"SEED={seed}"]) if "python" in x):
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
                 exec(step["python"], ns)
@@ -1915,6 +1915,18 @@ def test_matched_script(job):
           and M.state_root(M.apply(s, begin)) == M.state_root(s))
     check("matched lora: the factor fits moved U from 0 and kept N", saved.size() == begin.size() and any(saved.arrays[op["U"]].any() for op in saved.ops))
     raises("matched lora: a SIZE under one rank on every tensor raises", AssertionError, lambda: run("lora", 0, per_rank - 1))
+    plain = float(np.sqrt(sum((saved.arrays[op["U"]] ** 2).sum() for op in saved.ops)))
+    _, _, fast, printed = run("lora", 0, 3 * per_rank + 5, fits="400:0:1e-3,400:1:1e-3")
+    moved = float(np.sqrt(sum((fast.arrays[op["U"]] ** 2).sum() for op in fast.ops)))
+    check("matched lora: a fit's lr from FITS (tokens:seed:lr) reaches factor_fit: at 1e-3 U moves about 100 times as far as at fit's 1e-5",
+          "'lr': 0.001" in printed[0] and moved > 30 * plain > 0, (moved, plain))
+    attn_cost = sum(s[k].shape[0] + s[k].shape[1] for k in body2d if ".self_attn." in k) // (4 * DC.N_BODY_LAYERS)
+    ns, begin, saved, printed = run("lora_fill", 0, 3 * per_rank + 5 * attn_cost + 3)
+    ranks = {op["tensor"]: begin.arrays[op["U"]].shape[1] for op in begin.ops}
+    order = sorted((k for k in body2d if ".self_attn." in k), key=lambda k: (int(k.split(".")[2]), k))
+    check("matched lora_fill: the attention projections raised one rank each in layer order while one more fits, the rest at lora's rank, the ranks printed",
+          {k for k, q in ranks.items() if q == 4} == set(order[:5]) and all(q == 3 for k, q in ranks.items() if k not in order[:5])
+          and begin.size() == saved.size() == 3 * per_rank + 5 * attn_cost and printed[0].rstrip().endswith("left 3"), (printed[0][-200:], begin.size()))
     ns, begin, saved, printed = run("lora_svd", 0, 3 * per_rank + 5)
     want = lib.keep_svd(lib.svd_table({k: s[k] for k in body2d}, {k: f[k] for k in body2d}, "cpu"), 3 * per_rank + 5)
     check("matched lora_svd: the start is keep_svd's components of Δ on the 2-D body weights", [op["tensor"] for op in begin.ops] == [op["tensor"] for op in want.ops]
