@@ -27,6 +27,7 @@ import math
 import os
 import pathlib
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -3678,6 +3679,404 @@ def test_term_reads(tmp: pathlib.Path):
     lib.reset()
 
 
+# ------------------------------------------------------------------------------------------------ pointer_1's fakes
+P_H = 16
+P_U, P_V, P_OP, P_LAST = 0, 1, 2, 3     # canonical coordinates: the pointer, a sentence word's code, the operand flag, the last-row flag
+P_MOVE = 5                              # the body layer that writes the pointer from the operand's rows into the last prompt row
+P_TOL = 1e-3
+P_PIECE = re.compile(r" ?[A-Za-z]+| ?[^A-Za-z ]| ")
+
+
+def p_code(word: str) -> float:
+    return 1.0 + int(hashlib.sha256(word.encode()).hexdigest()[:8], 16) % 9973 / 997.3
+
+
+def p_ends(text: str, split_long: bool) -> list:
+    """End offsets of the fakes' pieces of `text`: a word with its leading space, one other byte with its leading space, or a space; with
+    `split_long` a word of more than 6 letters ends a piece after its fourth letter too (the patch fake), so its rows and the token
+    fake's differ there."""
+    ends = []
+    for m in P_PIECE.finditer(text):
+        letters = m.group().lstrip(" ")
+        if split_long and letters.isalpha() and len(letters) > 6:
+            ends.append(m.end() - len(letters) + 4)
+        ends.append(m.end())
+    return ends
+
+
+def p_layout(text: str) -> dict:
+    """The fakes' own reading of a word-task prompt: the task, its quoted inputs, the operand's and the sentence's spans, the sentence's
+    words with their spans."""
+    line0 = text.rfind("\n") + 1
+    task = {"Delete": "del_word", "Substitute": "sub_word", "Add": "ins_word"}[text[line0:].split()[0]]
+    quoted = [(m.start(1) + line0, m.end(1) + line0) for m in re.finditer(r'" (.*?) "', text[line0:])]
+    t = 1 if task == "ins_word" else 0
+    s0, s1 = quoted[-1]
+    return {"task": task, "inputs": [text[a:b] for a, b in quoted], "t": t, "operand": quoted[t],
+            "words": [(m.start() + s0, m.group()) for m in re.finditer(r"[A-Za-z]+", text[s0:s1])]}
+
+
+def p_noise(piece: bytes) -> torch.Tensor:
+    c = torch.zeros(P_H)
+    c[4:] = torch.tensor([x / 255 - 0.5 for x in hashlib.sha256(piece).digest()[:P_H - 4]])
+    return c
+
+
+def p_embed(text: str, a: int, b: int, lay: dict, direct: bool) -> torch.Tensor:
+    """A prompt row's canonical vector: noise from its bytes; on the operand's rows the operand flag and the pointer, the operand word's
+    code (with `direct`, on the last row and nowhere else); on the row of a sentence word's first byte that word's code; on the row of
+    the last prompt byte the last-row flag."""
+    c = p_noise(text[a:b].encode())
+    o0, o1 = lay["operand"]
+    if a < o1 and b > o0 and not direct:
+        c[P_OP], c[P_U] = 1.0, p_code(text[o0:o1])
+    for w0, w in lay["words"]:
+        if a <= w0 < b:
+            c[P_V] = p_code(w)
+    if b == len(text):
+        c[P_LAST] = 1.0
+        if direct:
+            c[P_U] = p_code(text[o0:o1])
+    return c
+
+
+def p_answer(text: str, spans: list, final: torch.Tensor, q: torch.Tensor, mt, md) -> str:
+    """The fakes' readout from the prompt rows' last-layer residuals: the pointer at the last prompt row names the sentence word whose
+    row carries the same code (exactly one, within P_TOL), and the answer is the task's rule on that word; else 'xxxxxxxx'."""
+    lay, c = p_layout(text), final @ q
+    hits = [w for r, (a, b) in enumerate(spans) for w0, w in lay["words"] if a <= w0 < b and abs(float(c[r, P_V]) - float(c[-1, P_U])) < P_TOL]
+    if len(hits) != 1:
+        return " xxxxxxxx"
+    inputs = list(lay["inputs"])
+    inputs[lay["t"]] = hits[0]
+    return " " + I.word_label(lay["task"], inputs, mt, md)
+
+
+class PointerLayer(nn.Module):
+    """A body layer in the model's coordinates q (h = c qᵀ for canonical c): noise mixing in coordinates 4 to 15, row by row; the layer
+    P_MOVE also sets the pointer of the last-row-flagged row to the mean pointer of the earlier operand-flagged rows (when there are any)
+    and the operand rows' pointers to zero. With a cache (a tensor) it keeps its earlier rows' inputs as a KV cache keeps keys."""
+
+    def __init__(self, gen: torch.Generator, q: torch.Tensor, mover: bool):
+        super().__init__()
+        self.w = nn.Parameter(torch.randn(P_H - 4, P_H - 4, generator=gen) * 0.3)
+        self.register_buffer("q", q, persistent=False)
+        self.mover, self.cache = mover, None
+
+    def forward(self, h):
+        c = h @ self.q
+        c = torch.cat([c[..., :4], c[..., 4:] + 0.05 * torch.tanh(c[..., 4:] @ self.w)], dim=-1)
+        if self.mover:
+            full = c if self.cache is None else torch.cat([self.cache, c], dim=1)
+            if self.cache is not None:
+                self.cache = full
+            rows = slice(full.shape[1] - c.shape[1], full.shape[1])
+            op = (full[0, :, P_OP] > 0.5).float()
+            total, count = torch.cumsum(op * full[0, :, P_U], 0) - op * full[0, :, P_U], torch.cumsum(op, 0) - op
+            u = c[0, :, P_U]
+            u = torch.where((c[0, :, P_LAST] > 0.5) & (count[rows] > 0), total[rows] / count[rows].clamp(min=1), u)
+            u = torch.where(c[0, :, P_OP] > 0.5, torch.zeros_like(u), u)
+            c = c.clone()
+            c[0, :, P_U] = u
+        return c @ self.q.T
+
+
+class PointerInner(nn.Module):
+    def __init__(self, q: torch.Tensor, split_long: bool):
+        super().__init__()
+        gen = torch.Generator().manual_seed(7)
+        self.local_encoder, self.local_decoder = Encoder(), Decoder()
+        self.layers = nn.ModuleList(PointerLayer(gen, q, i == P_MOVE) for i in range(N_BODY_LAYERS))
+        self.tokenizer, self.split_long = FakeTok(), split_long
+
+    def prefill_boundary_prediction_forward(self, ids, expanded_input_ids=None):
+        assert expanded_input_ids is not None and expanded_input_ids.shape == ids.shape, "generate passes expanded ids"
+        text = bytes(i - Z.OFFSET for i in ids[0, 1:].tolist()).decode("latin-1")
+        z = torch.zeros_like(ids, dtype=torch.bool)
+        z[0, [0] + p_ends(text, self.split_long)] = True
+        z[0, -1] = False
+        return z
+
+
+class PointerBolmo(FakeBolmo):
+    """`pointer_1`'s patch fake: Bolmo's `generate` contract (FakeBolmo), patches from `p_ends`, the forced step setting a boundary at the
+    last prompt byte, rows `p_embed`, body `PointerLayer`, readout `p_answer`. Cached (as Bolmo): the prefill's body call holds the patches
+    ending at or before C-2, the first cached step the last prompt patch, and answer bytes end no patch, so no later step calls the body.
+    Not cached: every step runs the body on every row so far, as the other fakes do."""
+
+    def __init__(self, q: torch.Tensor, cached: bool = True, split_long: bool = True, direct: bool = False):
+        nn.Module.__init__(self)
+        self.model = PointerInner(q, split_long)
+        self.register_buffer("q", q, persistent=False)
+        self.tok, self.script, self.cached, self.direct, self.moses = self.model.tokenizer, None, cached, direct, I.moses()
+        self.eval()
+
+    def generate(self, inputs, **kw):
+        self.done, self.final, self.answer = 0, {}, None
+        for layer in self.model.layers:
+            layer.cache = torch.zeros(1, 0, P_H) if self.cached else None
+        return super().generate(inputs, **kw)
+
+    def step_logits(self, prompt: list, folded: list, step: int):
+        x = torch.tensor([prompt])
+        z = self.model.prefill_boundary_prediction_forward(x, expanded_input_ids=x)[0, :len(prompt) - 1].tolist()
+        ends = [t for t, b in enumerate(z + [k >= Z.BOUNDARY for k in self.classes[len(prompt) - 1:]]) if b]
+        text = bytes(i - Z.OFFSET for i in prompt[1:]).decode("latin-1")
+        spans = [(0, 0)] + list(zip(ends, ends[1:]))
+        lo = self.done if self.cached else 0
+        if len(spans) > lo:
+            lay = p_layout(text)
+            h = (torch.stack([p_embed(text, a, b, lay, self.direct) for a, b in spans[lo:]]) @ self.q.T).unsqueeze(0)
+            for layer in self.model.layers:
+                h = layer(h)
+            self.final.update({lo + i: h[0, i] for i in range(h.shape[1])})
+            self.done = len(spans)
+        s = torch.full((1, Z.VOCAB), -20.0)
+        if step == 0:
+            s[0, prompt[-1]], s[0, prompt[-1] + Z.BOUNDARY] = 5.0, 10.0
+            return s
+        if self.answer is None or not self.cached:
+            self.answer = p_answer(text, spans, torch.stack([self.final[r] for r in range(len(spans))]), self.q, *self.moses)
+        out = (self.answer + ' "').encode() + b"x" * 64
+        s[0, out[step - 1] + Z.OFFSET] = 20.0
+        return s
+
+
+class PointerTokenTok:
+    """A token tokenizer in the GPT-2 byte table: every byte, and each word of the published prompts, the smoke sentences and the smoke
+    vocabulary with and without a leading space, and each other byte after a space; text splits into `P_PIECE` pieces, a piece outside
+    the vocabulary into bytes."""
+    bos_token_id = eos_token_id = 300
+    pad_token_id = 301
+    all_special_ids = [300, 301]
+    added_tokens_decoder = {300: None, 301: None}
+
+    def __init__(self):
+        table = Z.unicode_to_byte()
+        self.char = {b: c for c, b in table.items()}
+        self.vocab = {c: b for c, b in table.items()}
+        self.vocab.update({"<|endoftext|>": 300, "<|pad|>": 301})
+        texts = list(I.SMOKE_SENTENCES) + [x for v in I.PUBLISHED.values() for x in v] + list(I.SMOKE_VOCAB)
+        pieces = sorted({p for w in {w for t in texts for w in re.findall(r"[A-Za-z]+", t)} for p in (w, " " + w)} | {" " + chr(b) for b in range(33, 127) if not chr(b).isalpha()})
+        for p in pieces:
+            if self.gpt2(p) not in self.vocab:
+                self.vocab[self.gpt2(p)] = 400 + len(self.vocab) - 258
+        self.bytes_of = {i: bytes(table[c] for c in s) for s, i in self.vocab.items() if i not in self.all_special_ids}
+
+    def gpt2(self, piece: str) -> str:
+        return "".join(self.char[b] for b in piece.encode())
+
+    def get_vocab(self):
+        return self.vocab
+
+    def encode(self, text, add_special_tokens=False):
+        out = []
+        for m in P_PIECE.finditer(text):
+            g = self.gpt2(m.group())
+            out += [self.vocab[g]] if g in self.vocab else [self.vocab[self.char[b]] for b in m.group().encode()]
+        return out
+
+
+class PointerToken(nn.Module):
+    """`pointer_1`'s token fake: the HF `generate` contract `token_decode` reads, rows from `PointerTokenTok`, `p_embed`, `PointerLayer`
+    and `p_answer` as the patch fake; cached as HF's: the prefill's body call holds every prompt token, each later step one new token."""
+
+    def __init__(self, q: torch.Tensor):
+        super().__init__()
+        gen = torch.Generator().manual_seed(7)
+        self.model = nn.Module()
+        self.model.layers = nn.ModuleList(PointerLayer(gen, q, i == P_MOVE) for i in range(N_BODY_LAYERS))
+        self.register_buffer("q", q, persistent=False)
+        self.tok, self.moses = PointerTokenTok(), I.moses()
+        self.eval()
+
+    @property
+    def device(self):
+        return next(self.parameters()).device
+
+    def body(self, rows: torch.Tensor) -> torch.Tensor:
+        h = (rows @ self.q.T).unsqueeze(0)
+        for layer in self.model.layers:
+            h = layer(h)
+        return h[0]
+
+    @torch.no_grad()
+    def generate(self, x, attention_mask=None, max_new_tokens=None, do_sample=False, pad_token_id=None, stopping_criteria=None):
+        ids = x[0].tolist()
+        assert ids[0] == self.tok.bos_token_id and do_sample is False
+        parts = [self.tok.bytes_of[i] for i in ids[1:]]
+        text = b"".join(parts).decode("latin-1")
+        ends = [sum(len(p) for p in parts[:k + 1]) for k in range(len(parts))]
+        spans = [(0, 0)] + list(zip([0] + ends[:-1], ends))
+        for layer in self.model.layers:
+            layer.cache = torch.zeros(1, 0, P_H)
+        lay = p_layout(text)
+        final = self.body(torch.stack([p_embed(text, a, b, lay, False) for a, b in spans]))
+        new = self.tok.encode(p_answer(text, spans, final, self.q, *self.moses) + ' "' + "x" * 64)
+        for step in range(max_new_tokens):
+            ids.append(new[step])
+            self.body(p_noise(self.tok.bytes_of[new[step]]).unsqueeze(0))
+            if stopping_criteria[0](torch.tensor([ids]), None).item():
+                break
+        return torch.tensor([ids])
+
+
+def p_rotation() -> torch.Tensor:
+    return torch.linalg.qr(torch.randn(P_H, P_H, generator=torch.Generator().manual_seed(11), dtype=torch.float64)).Q.float()
+
+
+def pointer_core(o_rotated: bool = False, f_direct: bool = False):
+    """S (not cached), F (cached) and O (token rows) with the same coordinates; with `o_rotated` O's residual basis is a random rotation of
+    theirs; with `f_direct` F's pointer is written at the last prompt row only, never at the operand's rows."""
+    models = SimpleNamespace(**{k: v for k, v in vars(M).items() if not k.startswith("__")})
+    eye = torch.eye(P_H)
+
+    def load(key: str, device: str = "cpu", dtype=torch.float32):
+        if key == "token_1b":
+            return PointerToken(p_rotation() if o_rotated else eye).to(device)
+        return PointerBolmo(eye, cached=key == "final_1b", direct=f_direct and key == "final_1b").to(device)
+    models.load = load
+    models.tokenizer_for = lambda key, model: model.tok if key == "token_1b" else model.model.tokenizer
+    return SimpleNamespace(models=models, items=I, score=Z, fit=B, free_gpu_gb=lambda: 40.0, free_gpu=lambda: None)
+
+
+def pointer_core_rotated():
+    return pointer_core(o_rotated=True)
+
+
+def pointer_core_direct():
+    return pointer_core(f_direct=True)
+
+
+def test_pointer(tmp: pathlib.Path):
+    """`bytegraft_pointer` (pointer_1). The pair builder; row alignment from byte offsets when the two prompts differ in length, with its
+    registered failing input (rows matched by index alone); hooks that act on the prompt's rows only; the identity write's registered
+    failing input (rows one off); then the job end to end on fakes whose answer depends on a pointer that body layer P_MOVE writes from the
+    operand's rows into the last prompt row: the full table of part 1, a one-dimensional pointer found by part 2 at k = 1 where random
+    directions do nothing, swaps between models with the same coordinates at the host's own share and with rotated coordinates at the
+    control's (zero), the row-alignment check passing and failing; and a fake whose pointer never sits at the operand, which the stop rule
+    must stop."""
+    from infra.aws_pg.jobs import bytegraft_pointer as P
+    mt, md = I.moses()
+    dev = I.load_smoke(25)
+    prompts, pairs, counts = P.build_pairs(I, dev, P.TASKS, 25, mt, md)
+    check("pointer: pairs from every word task", all(counts[t]["sentences"] > 0 for t in P.TASKS) and len(pairs) == 2 * sum(c["sentences"] for c in counts.values()), counts)
+    check("pointer: w1 comes before w2 in exactly half the pairs", 2 * sum(p["w1_first"] for p in pairs) == len(pairs))
+    same = True
+    for p in pairs:
+        b, s = prompts[p["base"]], prompts[p["source"]]
+        ib, is_, t = P.inputs_of(b), P.inputs_of(s), P.TARGET[p["task"]]
+        same &= ib[t] == p["w1"] and is_[t] == p["w2"] and ib[:t] + ib[t + 1:] == is_[:t] + is_[t + 1:]
+        same &= b["gold"] == " " + I.word_label(p["task"], ib, mt, md) and s["gold"] == " " + I.word_label(p["task"], is_, mt, md)
+        cb, g = b["context"].encode(), b["geom"]
+        same &= cb[slice(*g["operand"])] == p["w1"].encode() and cb[slice(*g["words"][p["w2"]])] == p["w2"].encode() and \
+            cb[slice(*g["words"][p["w1"]])] == p["w1"].encode() and all(len(P.word_spans(ib[-1], w)) == 1 for w in (p["w1"], p["w2"]))
+    check("pointer: a pair's prompts differ only in the instruction's named word, golds by the task's rule, the spans hold the words", same)
+    check("pointer: some pairs differ in length", any(len(p["w1"]) != len(p["w2"]) for p in pairs))
+
+    lib = boot_lib(tmp, "pointer_core", dev)
+    f, s_ = lib.model("F"), lib.model("S")
+    tok = lib.tokenizer(f)
+    o = lib.model("O")
+    otok = lib.core.models.tokenizer_for("token_1b", o)
+    longer = lambda pid: max(prompts[pid]["gold"], prompts[prompts[pid]["partner"]]["gold"], key=len).encode()     # noqa: E731
+    pr = next(p for p in pairs if len(p["w1"]) != len(p["w2"]) and max(len(p["w1"]), len(p["w2"])) <= 6 and p["w1_first"])
+    got = {}
+    for kind, m, tk in (("bolmo", f, tok), ("token", o, otok)):
+        for side in ("base", "source"):
+            it = prompts[pr[side]]
+            row, ix = P.decode(kind, m, tk, it, longer(pr[side]), Z, lib, grab=("input", "15"))
+            spans = P.bolmo_spans(row, len(it["context"])) if kind == "bolmo" else P.token_spans(tk, Z, it["context"])
+            ends = p_ends(it["context"], True) if kind == "bolmo" else [sum(len(tk.bytes_of[i]) for i in tk.encode(it["context"])[:k + 1]) for k in range(len(tk.encode(it["context"])))]
+            check(f"pointer: {kind} rows' byte spans are the fake's own parse ({side})", spans == [[0, 0]] + [list(x) for x in zip([0] + ends[:-1], ends)])
+            check(f"pointer: {kind} answers the {side} prompt", row["generated"][:len(it["gold"])] == it["gold"].encode(), row["generated"])
+            got[(kind, side)] = (spans, ix)
+        (sb, ixb), (ss, ixs) = got[(kind, "base")], got[(kind, "source")]
+        gb, gs = prompts[pr["base"]]["geom"], prompts[pr["source"]]["geom"]
+        st, why = P.sites(gb, gs, pr["w1"], pr["w2"], sb, ss, pr["id"])
+        d = len(pr["w2"]) - len(pr["w1"])
+        cb, cs = prompts[pr["base"]]["context"].encode(), prompts[pr["source"]]["context"].encode()
+        check(f"pointer: {kind} rows align by byte offsets across prompts of different lengths", st is not None and d != 0 and all(
+            cb[slice(*sb[r])] == cs[slice(*ss[r])] and ss[r] == [sb[r][0] + d, sb[r][1] + d] for s in ("w1", "w2", "last", "control") for r in st[s]), why)
+        check(f"pointer: {kind} rows matched by index alone, without the shift, are refused (registered failing input)",
+              P.sites(gb, gs, pr["w1"], pr["w2"], sb, sb, pr["id"])[1] == "rows differ")
+        m, tk = (f, tok) if kind == "bolmo" else (o, otok)
+        vec = lambda ix, p, r: ix.got[(p, r)]     # noqa: E731
+        ident = {"15": {r: (vec(ixb, "15", r), None) for x in P.SITES for r in st[x]}}
+        row, ix = P.decode(kind, m, tk, prompts[pr["base"]], longer(pr["base"]), Z, lib, put=ident)
+        check(f"pointer: {kind} identity write stays, every row applied", P.outcome(row["generated"], prompts[pr["base"]]["gold"].encode(),
+              prompts[pr["source"]]["gold"].encode()) == "stay" and ix.applied == {("15", r) for x in P.SITES for r in st[x]})
+        off = {"15": {r + 1: (vec(ixb, "15", r), None) for r in st["w1"]}}
+        row, _ = P.decode(kind, m, tk, prompts[pr["base"]], longer(pr["base"]), Z, lib, put=off)
+        check(f"pointer: {kind} identity write one row off changes the answer (registered failing input)", P.outcome(
+            row["generated"], prompts[pr["base"]]["gold"].encode(), prompts[pr["source"]]["gold"].encode()) != "stay")
+    for name, m, n_calls in (("cached patch fake", f, lambda n0, steps: [n0, n0 + 1]), ("patch fake that recomputes", s_, lambda n0, steps: [n0] + [n0 + 1] * (steps - 1))):
+        it = prompts[pr["base"]]
+        trail, seen = lib._Trail(m, it), []
+        with P.Interchange(m, lambda: seen.append(sum(trail.now()[1])) or seen[-1]):
+            Z.run_decode(m, tok, it, longer(pr["base"]), log=trail.log)
+        n0 = sum(trail.pre)
+        check(f"pointer: {name}, body calls see the rows of the parse so far (prefill to C-2, then the last prompt patch)", seen == n_calls(n0, len(trail.log.steps)), seen)
+
+    root = pathlib.Path(__file__).resolve().parents[3]
+    I.write_set(tmp / "pointer_dev.jsonl", dev)
+    M.Patch().write(tmp / "pointer_p0")
+
+    def job(core: str, name: str, *extra) -> tuple:
+        out = tmp / f"pointer_{name}"
+        cmd = [sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_pointer", "--core", f"infra.aws_pg.jobs.bytegraft_dryrun_core:{core}",
+               "--dev", str(tmp / "pointer_dev.jsonl"), "--p0", str(tmp / "pointer_p0"), "--out", str(out), "--work", str(out / "work"),
+               "--sentences", "4", "--n1", "1", "--n2", "2", "--n3", "1", "--n-align", "1", "--ks", "1,2,4", "--k-between", "1,4", *extra]
+        res = subprocess.run(cmd, cwd=root, env={**os.environ, "PYTHONPATH": str(root)}, capture_output=True, text=True)
+        return res, json.loads((out / "metrics.json").read_text())["steps"], out
+
+    def pattern(t: dict, points: list) -> bool:
+        """Part 1's known table: the operand's rows carry the pointer from the input to layer P_MOVE - 1, the last row from P_MOVE on."""
+        def want(s, p):
+            before = p == "input" or int(p) < P_MOVE
+            return 1.0 if (s == "operand" and before) or (s == "last" and not before) else 0.0
+        return all(t[s][p]["n"] > 0 and t[s][p]["follow"] == want(s, p) and t[s][p]["not_applied"] == 0 for s in P.SITES for p in points)
+
+    res, st, out = job("pointer_core", "same", "--points", "all")
+    check("pointer job on fakes, same coordinates: exits 0", res.returncode == 0 and "BYTEGRAFT_POINTER_OK" in res.stdout, res.stderr[-3000:])
+    pts = P.parse_points("all")
+    check("pointer job: pairs with w1 first in half, some differing in length; every model keeps pairs",
+          2 * st["pairs"]["w1_first"] == st["pairs"]["pairs"] and st["pairs"]["length_differs"] > 0 and all(st[f"filter_{x}"]["kept"] > 0 for x in ("F", "S+P0", "O+P0")))
+    check("pointer job: row-alignment check passes, S and O write the same answers, the long words' rows differ",
+          st["align"]["pass"] and st["align"]["S_equals_O"] == 1.0 and 0.5 < st["align"]["rows_matched_share"]["O"] < 1.0, st["align"])
+    for x in ("F", "S+P0", "O+P0"):
+        k = st[f"part1_{x}_known"]
+        check(f"pointer job: {x} known answers (identity stays, operand at the input follows) pass", k["pass"] and k["identity"]["stay"] == 1.0 and k["operand_input"]["follow"] == 1.0)
+        check(f"pointer job: {x} part 1 is the fake's table at all 17 points", pattern(st[f"part1_{x}"], pts))
+    for x in ("F", "S+P0"):
+        t = st[f"part2_{x}"]
+        check(f"pointer job: {x} part 2 at the last row of the last layer, one direction moves every answer and random ones none",
+              (t["site"], t["point"]) == ("last", "15") and t["k"]["1"]["pca"]["follow"] == 1.0 and t["energy"]["1"] > 0.999
+              and all(t["k"]["1"][f"random{j}"]["follow"] == 0.0 for j in range(3)), t)
+    for d, h in P.DIRECTIONS:
+        t = st[f"part3_{d}>{h}"]["table"]
+        check(f"pointer job: {d} into {h}, same coordinates, follows at the host's own share",
+              any(t[s][p]["n"] for s in P.SITES for p in pts) and all(t[s][p]["follow"] == t[s][p]["host_part1_follow"] for s in P.SITES for p in pts if t[s][p]["n"]))
+        t4 = st[f"part4_{d}>{h}"]["k"]["1"]
+        check(f"pointer job: {d} into {h}, the donor's one direction moves the host, a random one does not", t4["donor_pca"]["follow"] == 1.0 and t4["random"]["follow"] == 0.0, t4)
+    check("pointer job: the patch fake's and the token fake's rows differ at long words", st["part3_F>O+P0"]["same_span_share"]["line"] < 1.0)
+    runs = [json.loads(x) for x in (out / "runs.jsonl").read_text().splitlines()]
+    check("pointer job: every run is a row, with its outcome and output", len(runs) == len(json.loads((out / "pointer.json").read_text())["runs"]) > 0
+          and {r["outcome"] for r in runs} >= {"follow", "stay"})
+
+    res, st, _ = job("pointer_core_rotated", "rotated", "--points", "input,4,5,15")
+    check("pointer job on fakes, O rotated: exits 0", res.returncode == 0, res.stderr[-3000:])
+    t = st["part3_F>O+P0"]["table"]
+    check("pointer job: F into a rotated O + P0 follows at the control's level (zero) at every site and point, while O + P0's own table holds",
+          pattern(st["part1_O+P0"], ["input", "4", "5", "15"]) and any(t[s][p]["n"] for s in P.SITES for p in t[s])
+          and all(t[s][p]["follow"] in (0.0, None) for s in P.SITES for p in t[s]) and st["part4_F>O+P0"]["k"]["1"]["donor_pca"]["follow"] == 0.0)
+    check("pointer job: the row-alignment check fails on a rotated O (registered failing input)", not st["align"]["pass"])
+    res, st, _ = job("pointer_core_direct", "direct", "--points", "input,5,15")
+    check("pointer job: F whose pointer never sits at the operand stops at its known answers, exit not 0 (registered failing input)",
+          res.returncode != 0 and not st["part1_F_known"]["pass"] and st["part1_F_known"]["operand_input"]["follow"] == 0.0
+          and st["part1_F_known"]["identity"]["stay"] == 1.0, res.stderr[-2000:])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -3693,7 +4092,8 @@ def main():
              test_decode_stops, test_stop_controls, test_utf8, test_strict, test_cache, test_token_decode, test_decode_tf, test_decode_tf_known, test_forward_reads, test_totals, test_bootstrap, test_padding,
              test_grad_pass, test_losses, test_fit, test_carry, test_rank, test_env_reads]
     with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read,
-                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_head_instruments, test_lowrank_writes, test_qk_recipe, test_term_reads, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_first_error_kinds, test_all_rows, test_record_versions, test_recall_and_split, test_copy_margin, test_deciding_row_late, test_pooled_late_row]
+                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_head_instruments, test_lowrank_writes, test_qk_recipe, test_term_reads, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_first_error_kinds, test_all_rows, test_record_versions, test_recall_and_split, test_copy_margin, test_deciding_row_late, test_pooled_late_row,
+                test_pointer]
     for fn in plain:
         before = COUNT["checks"]
         fn()
