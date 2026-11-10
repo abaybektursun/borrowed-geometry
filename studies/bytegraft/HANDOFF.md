@@ -24,6 +24,8 @@ Rehearsal files are under `s3://pg-lineage-769063704696/results/bytegraft/smoke/
 | the two supports | 792 and 1,389 neurons, 170 shared | the commits' `manifest.jsonl` `unexplained.neurons` |
 | token-level model O | O 22.0, O with F's whole body 26.0: sub_word 15 to 51, ins_word 8 to 34, del_word 8 to 30, swap_word 1 to 15, spell 51 to 33 | look2 `steps.L8` |
 | stored patches on O, `token_decode` | editor (`explore_pre_2` commit 3) 33.92, +11.92 (9.50 to 14.25), 206 gained, 63 lost; ranking (`matched_1` commit 1) 31.42, +9.42 (6.42 to 12.33), 243 / 130; `explore_pre_1` commit 2 29.25; editor minus F's body +7.92 (5.17 to 10.67); ranking minus editor −2.50 (−5.00 to 0.08); O 22.00 and F's body 26.00 reproduced | `results/bytegraft/o_transfer/o_transfer_1/out/metrics.json` `steps.<state>`, `steps.compare` |
+| controls on O (`o_transfer_3`) | F's values on the editor's support, no fit, 16.42, on the ranking's 17.92 (both below O); editor's patch × 0.5 28.25, × 1.5 25.58; F − S at λ 0.1 to 1.5 best 28.75 (λ 0.7, 0.8), λ 0.8 minus editor −5.17 (−7.92 to −2.42), minus ranking −2.67 (−5.83 to 0.58) | `o_transfer/o_transfer_3/out/metrics.json` `steps.<state>`, `steps.compare` |
+| scripted arms at about 10⁶, 2,400 `check` items | gradient ranking 22.12 (+7.71 over S, 6.33 to 9.04), random neurons 18.08 (+3.67), low rank from Δ's top components 17.42 (+3.00); ranking minus random +4.04 (2.79 to 5.29) | `results/arms_1m/arms_1m.json` from `explore/m1m_*_1/out/` |
 | rehearsal and GPU tests | `r1a_4` exit 0 in 27,911 s; `r1b_1` exit 0 in 15,553 s; `r2_1` died at boot, `r2_2` exit 0 in 4,139 s with 20 entries; `gpu_smoke/5`: 7 head-tool, 25 stage A and the boot test passed, then exit 137 | each prefix's `out/metrics.json` `elapsed_s`, `counts`; STATUS |
 
 Readings. The interaction is real, about 38% of the whole-body effect. The attention change gives nothing alone and pays only with
@@ -31,19 +33,18 @@ the MLP change. Accuracy overstated the interaction (the parts summed to 2.83 of
 DARE sample breaks the model: the change is not in a linear regime, which alone does not show a circuit. S's body equals O's by hash
 on all 176 tensors (J0a, `results/smoke_ids_1/`; `SPEC.md` label O), so a body-only patch for S applies to O as it is.
 
-**(b) What is ready or running** (checked 05:00Z, 2026-11-10). Nothing on a GPU: no pg instance running. On this branch: the dpkg lock fix
-(`c8fe90f47`, every apt call through `bytegraft_venv.apt_install`) and the path fix (`ece60d50f`: a repo file named by `BG_BEAT` or `BG_NOTES`
-goes to the run's `in/` on S3; `bg_launch.sh` refuses a job argument naming a repo file `pg.py` does not ship; harness scenario
-`launch_args`); note `infra/aws_pg/operations/2026-11-09_dpkg_lock_at_boot.md`. Dry runs at `ece60d50f`: core 798, harness 36, arms 1,895, reader 147. The scripted arms
-(`BG_ARM` grad, random, lora, lora_svd) are uncommitted work on `research/bytegraft-arms` in `../interp_research-bytegraft-arms`, which
-also edits `launch_editor.sh` and the harness dry run: merge with `ece60d50f` by hand. `o_transfer_1`: being built here next. `reads_1` and
-the rank-1 write tool: not built.
+**(b) What is ready or running** (checked 08:46Z, 2026-11-10). Running: `explore/m1m_lora_lr1e-4_1` (LoRA in PEFT's form at rate
+1e-4), g6e.4xlarge `i-023412296e9d4d944`, launched 07:57:30Z, heartbeat 08:46:58Z, no STATUS. Done: `o_transfer_1`, `o_transfer_3`
+(it holds `o_transfer_2`'s copies and blends; `o_transfer_2` was not launched), `m1m_{grad,random,lora_svd}_1`. Built on this branch,
+not yet run: rank-1 writes and goal text v6 (`01ff65ee2`, `9872f2123`, reviewed in `b442e4f84`), the arms `lora` and `lora_fill` in
+PEFT's form and `random_ce` (`e2e8297cc`), the reads script for `reads_1` (`5898d4dfb`). Not built: O29's controls (2) and (5). The G
+quota is 32 vCPUs: two g6e.4xlarge or four g6e.2xlarge at once (`infra/aws_pg/operations/2026-11-10_g_quota.md`).
 
 **(c) Next, in order.**
-1. With the launch fixes in (rehearsal `r2_2` done, exit 0): the scripted arms at 1,000,000 numbers (gradient ranking, random neurons, LoRA from
-   zero, LoRA from the top singular components of Δ) and at 8,537,341 (random neurons, LoRA); `o_transfer_1` (the stored patches
-   scored on O); `reads_1` (dose and depth interaction on log-odds). No API dollars in any of these.
-2. Rank-1 writes for the editor: design or build, then a read-only review against Bolmo's forward code, then a GPU test.
+1. Done: rehearsal `r2_2`; `o_transfer_1` and `o_transfer_3`; the arms at 10⁶ for gradient ranking, random neurons and low rank
+   from Δ. Left: LoRA in PEFT's form at three rates plus one fp32 run (one running), `random_ce`, the arms at 8,537,341 (random,
+   `random_ce`, LoRA), the arms' commits on O, `reads_1`. No API dollars in any of these.
+2. Rank-1 writes for the editor: built and reviewed (`01ff65ee2`, `b442e4f84`); next a GPU test.
 3. `explore_1`: the full-allotment editor run from S at a cap of 1,000,000 numbers, with `explore_pre_2`'s notes, the build order
    (MLP part first, then attention) and the scripted arms' scores as the numbers to beat; afterwards the scripted arms rerun at its
    fit tokens.
@@ -51,7 +52,7 @@ the rank-1 write tool: not built.
    editor's units (neurons, heads, rank-1 components) and write them into `PREREG_1.md`; trim the real stage A from the rehearsal's
    per-read seconds (27,911 s on the miniature set) to the reads that feed the editor or the win rule; then the tag, the real-seed
    build, stage A on g6e.4xlarge, reader R-A (`--count-only` first, `--max-dollars`).
-5. A research pass with full-text reads of the five leads in `IDEAS.md` "Beyond this study", before round work.
+5. Done: research pass 4 read the five leads (`research_pass_2026-11-10.md`).
 
 **(d) Launch rules learned on 2026-11-09/10** (each also in §8).
 - A pre-flight with dollar, turn and seconds caps before any full-length editor run; its conversation, `tool_use.jsonl` and first
@@ -312,6 +313,8 @@ bash studies/bytegraft/scripts/rehearse.sh <a log folder outside the repo> r1a_5
 - A known-answer test must not be solvable by subtracting the two weight files (`r1_pre_1`, opening O19).
 - A reference is not a ceiling until it is measured: F's whole body in O (26.00) was written as W2's ceiling, and three patches fitted
   inside S read 29.25 to 33.92 on O (`o_transfer_1`, 2026-11-10).
+- An unfitted copy of the donor's values on a chosen support can lower the score; a support is judged after a fit (`o_transfer_3`:
+  F's values on the editor's and the ranking's supports read 16.42 and 17.92 on O, below O's 22.00).
 - A launch worktree must not change its checkout while a launcher is still retrying from it: `pg.py` `package_code` packs the working
   tree's `infra/` at each launch attempt, so a later try ships whatever is checked out then (2026-11-10).
 

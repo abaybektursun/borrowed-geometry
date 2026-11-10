@@ -868,3 +868,51 @@ which stay as written:
 - **`r2_2`** (`smoke/rehearsal_2/r2_2/out/metrics.json`, launched from `1e9888c3f`): STATUS `exit=0`, `elapsed_s` 4,138.5,
   `entries` 20, last entry `R2.100000.masked_kl_anchor.twin`. With `r1a_4` and `r1b_1` this completes the rehearsal chain.
 
+## 2026-11-10, `o_transfer_3`: the controls on O; the fit carries the gain, and no strength of F's change reaches the editor's patch
+
+Source: `s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_3/out/metrics.json` (`steps.<state>`, `steps.compare`),
+`bytegraft_look2 --part otransfer` at `cc810641b`, STATUS `exit=0`. It holds `o_transfer_2`'s copies and blends, so `o_transfer_2`
+was not launched. O on the 1,200 published items by `token_decode`; raw C; word mean is the mean of del, ins, sub and swap_word.
+Reproduced in the job: O 22.00, F's whole body 26.00, the three patches 33.92, 31.42 and 29.25, and λ 0.5 at 27.08 (look2 L8's half).
+
+| state on O (`steps` key) | C | minus O (95%) | word mean | spell / spell_inverse | eos stops |
+|---|---|---|---|---|---|
+| F's values on the editor's support, no fit (`copy_explore_pre_2_c3`) | 16.42 | −5.58 (−8.00 to −3.08) | 5.2 | 26 / 45 | 12 |
+| F's values on the ranking's support, no fit (`copy_matched_1_c1`) | 17.92 | −4.08 (−6.67 to −1.50) | 10.0 | 19 / 50 | 3 |
+| the editor's patch × 0.5 (`explore_pre_2_c3_x0_5`) | 28.25 | +6.25 (4.50 to 8.08) | 19.2 | 53 / 58 | 1 |
+| the editor's patch × 1.5 (`explore_pre_2_c3_x1_5`) | 25.58 | +3.58 (0.92 to 6.17) | 42.2 | 6 / 14 | 66 |
+| the editor's patch (`explore_pre_2_c3`) | 33.92 | +11.92 (9.50 to 14.25) | 40.0 | 42 / 53 | 2 |
+| F − S on the body at λ 0.8 (`lam_0.8`) | 28.75 | +6.75 (4.58 to 8.83) | 30.0 | 53 / 48 | 152 |
+
+- **The λ line** (`lam_<λ>.C`, λ 0.1 to 1.5 in steps of 0.1): 23.50, 24.50, 25.25, 25.75, 27.08, 28.08, 28.75, 28.75, 27.92, 26.00,
+  23.50, 15.75, 6.92, 3.75, 0.67. Word mean at most 32.5 (λ 1.0). End-of-text stops 5 at λ 0.1, 152 at 0.8, 181 at 1.2.
+  λ 0.8 minus the editor's patch −5.17 (−7.92 to −2.42); minus the ranking's −2.67 (−5.83 to 0.58); λ 0.7 gives the same C.
+- **Readings, each a reading and not a result.** The fit, not the support and not F's values, carries the gain: F's values copied
+  onto either support with no fit lower O, as no-fit copies of Δ gave S no gain on `check` (2026-11-10 entry above). The editor's patch
+  sits near its best strength. No strength of F's whole change reaches the editor's patch on these items; the best λ was picked on
+  the same items, which favours λ. The ranking's patch is not separated from the best λ.
+- **Status:** control (1) of opening O29 is done for these items; (2) to (5) stand as listed there. Not shown: a second item set,
+  intervals adjusted for picking λ.
+
+## 2026-11-10, the scripted arms at about 1,000,000 numbers: the gradient ranking beats a random support by 4.04 points on `check`
+
+Source: `s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_{grad,random,lora_svd}_1/out/` (`result.json` `dev.C`, `N`;
+`check/1/items.parquet`), the editor job's script backend at `b88570fad`, smoke_7's items, fits of 2.5M, 1.5M and 1.5M tokens (seeds
+0, 0, 1), STATUS `exit=0` each. S's rows: `explore_pre_1/out/S_check/` (each arm's copy is equal). Intervals:
+`results/arms_1m/arms_1m.py` and its output `arms_1m.json` (paired within task, 10,000 draws, one generator seeded 20261105).
+
+| arm | N | dev | check | check minus S (95%) | gained / lost |
+|---|---|---|---|---|---|
+| gradient ranking (`m1m_grad_1`) | 995,328 | 23.25 | 22.12 | +7.71 (6.33 to 9.04) | 249 / 64 |
+| random neurons (`m1m_random_1`) | 995,328 | 19.08 | 18.08 | +3.67 (2.67 to 4.67) | 127 / 39 |
+| low rank from Δ's top singular components, default rate (`m1m_lora_svd_1`) | 999,424 | 18.42 | 17.42 | +3.00 (1.87 to 4.13) | 139 / 67 |
+
+- S on the 2,400 `check` items: 14.42. Gradient ranking minus random +4.04 (2.79 to 5.29); low rank minus random −0.67 (−1.79 to
+  0.42). Per task on `check`, S / ranking / random / low rank: sub_word 9.0 / 40.0 / 23.5 / 9.0; del_word 5.5 / 27.0 / 19.0 / 15.0.
+- **Readings.** At this size the choice of units is worth 4.04 points over a random support; a random support still gains; the bar
+  for an editor run at 1,000,000 is 22.12 on `check`. The low-rank arm ran at one default rate, so it is not yet the field's LoRA.
+- **Not yet run:** LoRA in PEFT's form at three rates plus one fp32 run (`m1m_lora_lr1e-4_1` running at 08:46Z), `random_ce`, and
+  the arms at 8,537,341.
+- **Metering fault:** each arm's `meter.json` reads $0.014 and writes a spend row for key 1, priced from the script backend's
+  stand-in replies (`explain/responses/*.usage.jsonl`: `message_id` `msg_script_*`, latency 0). No API call was made. To fix in code.
+

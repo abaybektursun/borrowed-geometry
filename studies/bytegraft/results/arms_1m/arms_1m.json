@@ -1,0 +1,108 @@
+{
+ "items": 2400,
+ "S": 14.417,
+ "runs": {
+  "m1m_grad_1": {
+   "C": 22.125,
+   "vs_S": {
+    "gain": 7.708,
+    "lo": 6.333,
+    "hi": 9.042,
+    "gained": 249,
+    "lost": 64
+   }
+  },
+  "m1m_random_1": {
+   "C": 18.083,
+   "vs_S": {
+    "gain": 3.667,
+    "lo": 2.667,
+    "hi": 4.667,
+    "gained": 127,
+    "lost": 39
+   }
+  },
+  "m1m_lora_svd_1": {
+   "C": 17.417,
+   "vs_S": {
+    "gain": 3.0,
+    "lo": 1.874,
+    "hi": 4.125,
+    "gained": 139,
+    "lost": 67
+   }
+  }
+ },
+ "m1m_grad_1_minus_m1m_random_1": {
+  "gain": 4.042,
+  "lo": 2.792,
+  "hi": 5.292,
+  "gained": 169,
+  "lost": 72
+ },
+ "m1m_lora_svd_1_minus_m1m_random_1": {
+  "gain": -0.667,
+  "lo": -1.792,
+  "hi": 0.417,
+  "gained": 86,
+  "lost": 102
+ },
+ "per_task": {
+  "S": {
+   "contains_char": 48.5,
+   "contains_word": 55.5,
+   "del_char": 6.5,
+   "del_word": 5.5,
+   "ins_char": 2.0,
+   "ins_word": 15.0,
+   "spell": 20.5,
+   "spell_inverse": 7.5,
+   "sub_char": 3.0,
+   "sub_word": 9.0,
+   "swap_char": 0.0,
+   "swap_word": 0.0
+  },
+  "m1m_grad_1": {
+   "contains_char": 55.0,
+   "contains_word": 54.0,
+   "del_char": 6.5,
+   "del_word": 27.0,
+   "ins_char": 3.5,
+   "ins_word": 20.5,
+   "spell": 21.5,
+   "spell_inverse": 29.5,
+   "sub_char": 3.5,
+   "sub_word": 40.0,
+   "swap_char": 0.0,
+   "swap_word": 4.5
+  },
+  "m1m_random_1": {
+   "contains_char": 48.5,
+   "contains_word": 48.0,
+   "del_char": 7.0,
+   "del_word": 19.0,
+   "ins_char": 5.0,
+   "ins_word": 15.5,
+   "spell": 20.0,
+   "spell_inverse": 24.0,
+   "sub_char": 4.0,
+   "sub_word": 23.5,
+   "swap_char": 1.0,
+   "swap_word": 1.5
+  },
+  "m1m_lora_svd_1": {
+   "contains_char": 52.0,
+   "contains_word": 46.0,
+   "del_char": 5.0,
+   "del_word": 15.0,
+   "ins_char": 4.5,
+   "ins_word": 20.0,
+   "spell": 21.0,
+   "spell_inverse": 26.5,
+   "sub_char": 3.5,
+   "sub_word": 9.0,
+   "swap_char": 0.5,
+   "swap_word": 6.0
+  }
+ }
+}
