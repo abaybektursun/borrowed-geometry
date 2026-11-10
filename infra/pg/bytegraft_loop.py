@@ -888,10 +888,14 @@ class Run:
         self.rec("notes/final.md", notes)
         result = self.scorer.call("final", reason=self.done)["result"]
         m = result["meter"]
-        self.rec("spend_row.md", f"| {utc_now()} | {self.cfg['key_name']} | BYTEGRAFT editor {self.cfg['run']} attempt "
-                                 f"{self.cfg['attempt']}, {self.cfg['model']} effort {self.cfg['effort']}, {m['turns']} turns "
-                                 f"(usage log `explain/responses/{self.cfg['run']}.usage.jsonl`) | **{m['dollars']:.3f}** "
-                                 "(list prices) | fill in |\n")
+        if self.cfg["backend"] == "script" and not self.cfg.get("price_script"):
+            self.rec("spend_row.md", f"BYTEGRAFT editor {self.cfg['run']} attempt {self.cfg['attempt']}: script backend, no API call "
+                                     f"({m['turns']} scripted turns, $0); no row for infra/operations/credits/ANTHROPIC_KEYS.md\n")
+        else:
+            self.rec("spend_row.md", f"| {utc_now()} | {self.cfg['key_name']} | BYTEGRAFT editor {self.cfg['run']} attempt "
+                                     f"{self.cfg['attempt']}, {self.cfg['model']} effort {self.cfg['effort']}, {m['turns']} turns "
+                                     f"(usage log `explain/responses/{self.cfg['run']}.usage.jsonl`) | **{m['dollars']:.3f}** "
+                                     "(list prices) | fill in |\n")
         self.rec("status.json", {"status": "finished", "reason": self.done, "patch": result["patch"]})
 
     def execute(self) -> int:

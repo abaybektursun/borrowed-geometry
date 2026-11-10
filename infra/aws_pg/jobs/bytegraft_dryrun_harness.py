@@ -211,7 +211,7 @@ def full_run() -> None:
              {"python": "print(bool((work_model().lm_head.weight == model('S').lm_head.weight).all()))"},
              {"text": "I stopped by mistake"}, {"python": "1 + 1"},
              {"text": "going to stop"}, {"text": "Final notes: table entries work."}]
-    cfg = make("full_run", steps)
+    cfg = make("full_run", steps, price_script=True)       # the meter and the usage log, priced as an API run's
     assert run(cfg) == 0
     out = Path(cfg["out"])
     res = load(cfg, "result.json")
@@ -562,6 +562,21 @@ print(size(P)["N"], m + n, [op["op"] for op in P.ops], size(work_patch())["N"])
     assert "write_lowrank(" in load(cfg, "conversations/1.json")["text"] and all(t["goal_sha256"] == bl.GOAL_SHA256[6] for t in turn_files(cfg))
 
 
+def script_unbilled() -> None:
+    """A run on the script backend makes no API call, so it prices nothing (2026-11-10: every scripted run had metered $0.008 to $0.018 for
+    key 1 from its stand-in replies): the meter ends at exactly $0 with its turns counted, no usage log is written for analyze.py to price,
+    and spend_row.md says script backend, no API call. The registered failing input: with price_script set (the harness's meter tests)
+    the same replies price above 0 and write the usage log."""
+    steps = [{"python": "print(1)"}, {"text": "done"}, {"text": ""}]
+    cfg = make("script_unbilled", steps)
+    assert run(cfg) == 0
+    meter, out = load(cfg, "meter.json"), Path(cfg["out"])
+    assert meter["dollars"] == 0.0 and meter["turns"] == 3 and not (out / "explain" / "responses").exists(), meter
+    assert "script backend, no API call" in (out / "spend_row.md").read_text() and "| key" not in (out / "spend_row.md").read_text()
+    priced = make("script_priced", steps, price_script=True)
+    assert run(priced) == 0 and load(priced, "meter.json")["dollars"] > 0 and (Path(priced["out"]) / "explain" / "responses").exists()
+
+
 def s_check_rows() -> None:
     """An earlier run's S rows on `check` stand in for that read when S and the items match; other items or another S raise."""
     first = make("s_check_first", [{"python": patch_cell("p1", 10)}, {"check": "p1"}, {"text": ""}, {"text": ""}])
@@ -823,7 +838,7 @@ def other_limits() -> None:
     base = make("limit_base", [])["limits"]
     step = {"python": "1"}
     for name, over in (("turns", {"turns": 2}), ("dollars", {"dollars": 0.0001})):
-        cfg = make(f"limit_{name}", [step] * 12, limits={**base, **over})
+        cfg = make(f"limit_{name}", [step] * 12, limits={**base, **over}, price_script=True)
         assert run(cfg) == 0
         assert load(cfg, "result.json")["reason"] == "budget", name
         assert any(f"The {name} limit is reached" in json.dumps(t["new_messages"]) for t in turn_files(cfg)), name
@@ -842,7 +857,7 @@ def refusal() -> None:
              {"commit": {"patch": "p1", "forecast": 1.0, "evidence": "ok"}},
              {"refusal": "cyber"}, {"refusal": "cyber"}, {"refusal": "cyber"}, {"python": "print('fourth was not reached')"},
              {"refusal": "bio"}, {"refusal": "bio"}, {"refusal": "bio"}, {"refusal": "bio"}, {"python": "print('past the end')"}]
-    cfg = make("refusal", steps)
+    cfg = make("refusal", steps, price_script=True)
     assert run(cfg) == 0
     res = load(cfg, "result.json")
     assert res["reason"] == "refusals" and res["patch"] == "commits/1", res
@@ -893,7 +908,7 @@ def resume() -> None:
              {"commit": {"patch": "p1", "forecast": 1.0, "evidence": "first"}}, {"python": patch_cell("p2", 30)},
              {"commit": {"patch": "p2", "forecast": 2.0, "evidence": "second"}}, {"text": "state: p2 is best so far"},
              {"error": 429, "times": 7}, {"python": "print('never')"}]
-    first = make("resume", steps)
+    first = make("resume", steps, price_script=True)
     assert run(first) == bl.EXIT_RESUMABLE, "a long 429 must exit resumable"
     status = load(first, "status.json")
     assert status["status"] == "resumable" and "api_outage" in status["reason"], status
@@ -903,7 +918,7 @@ def resume() -> None:
 
     second_steps = [{"python": "print('x' in globals())"}, {"check": "commit_2"}, {"commit": {"patch": "commit_2", "forecast": 0.0, "evidence": "same"}},
                     {"text": ""}, {"text": "closed on attempt 2"}]
-    second = make("resume", second_steps, attempt=2, resume_from=first["out"])
+    second = make("resume", second_steps, attempt=2, resume_from=first["out"], price_script=True)
     assert run(second) == 0
     assert load(second, "status.json")["status"] == "finished"
     meter2 = load(second, "meter.json")
@@ -984,7 +999,7 @@ def spend_limit() -> None:
 
 def retry_recovers() -> None:
     """Fewer failures than call_with_retry allows: the turn goes through and the usage row says how many attempts."""
-    cfg = make("retry_recovers", [{"error": 529, "times": 3}, {"python": "print('through')"}, {"text": ""}, {"text": ""}])
+    cfg = make("retry_recovers", [{"error": 529, "times": 3}, {"python": "print('through')"}, {"text": ""}, {"text": ""}], price_script=True)
     assert run(cfg) == 0
     assert outputs(cfg) == ["through"]
     assert rows(cfg, f"explain/responses/{cfg['run']}.usage.jsonl")[0]["attempts"] == 4
@@ -1272,7 +1287,7 @@ def launch_args() -> None:
 
 SCENARIOS = (goal_text, ladder_rule, prices, full_run, helpers, reasons, start_patch, history_rules, check_over_limit, commit_over_cap, commit_symlink, cell_error,
              kernel_crash, cell_idle, output_cap,
-             budget_exhausted, other_limits, no_commit, r1_run, v4_run, s_check_rows, matched_script, reads_script, lowrank_commit, reasons_fitted, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
+             budget_exhausted, other_limits, no_commit, r1_run, v4_run, s_check_rows, matched_script, reads_script, lowrank_commit, script_unbilled, reasons_fitted, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
              notes_withheld, free_gpu_memory, freeze, wire, sandbox_plan, launch_args)
 
 

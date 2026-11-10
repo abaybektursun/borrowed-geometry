@@ -496,10 +496,14 @@ class Scorer:
         return self.reply()
 
     def op_usage(self, req: dict) -> dict:
+        """One reply: a turn. Priced and written to the usage log only when an API answered it: the script backend's stand-in replies
+        (`msg_script_*`) cost nothing and leave no usage row, so `analyze.py usage` cannot price them either (2026-11-10: every scripted
+        run had metered $0.008 to $0.018 for key 1). `price_script` in the config prices them anyway, for the harness's meter tests."""
         row = req["row"]
-        self.append(f"explain/responses/{self.cfg['run']}.usage.jsonl", row)
         self.meter["turns"] += 1
-        self.meter["dollars"] += row_dollars(row, self.table)
+        if self.cfg["backend"] != "script" or self.cfg.get("price_script"):
+            self.append(f"explain/responses/{self.cfg['run']}.usage.jsonl", row)
+            self.meter["dollars"] += row_dollars(row, self.table)
         return self.reply()
 
     def op_record(self, req: dict) -> dict:
