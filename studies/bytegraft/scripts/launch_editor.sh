@@ -10,7 +10,7 @@
 #
 # `explore` is the exploratory editor run with S as the recipient and F as the donor (SPEC §8 round 3, "1 run from S, reported as
 # exploratory", pulled forward on 2026-11-09; never a claim), on the throwaway item-set folder smoke_7 (1,200 `dev` items; `check` round 3,
-# which R1's preflight did not read), goal text v4. t_dev 267 s is look2's s per item times 1,200; a commit measured 284 to 300 s.
+# which R1's preflight did not read), goal text v5. t_dev 267 s is look2's s per item times 1,200; a commit measured 284 to 300 s.
 # Without BG_START it starts from the empty patch, and --dev-bases reads F and S on `dev` before the first turn and puts those reads in the
 # goal text, so the --C-F/--C-S/--C-P0 given are placeholders (0), replaced in the run.
 # `matched` is the matched gradient comparison, no LLM: the editor job's script backend replays infra/pg/bytegraft_matched_grad_script.json
@@ -25,6 +25,8 @@
 #             numbers "C_F C_S C_P0" on smoke_7's `dev`; BG_CHAIN, one word naming the start for the goal text; and BG_DEV_ROWS, the
 #             earlier run's out/ whose S and F `dev` rows go to the kernel's inputs (--dev-rows-from), since --dev-bases needs an empty start.
 #   BG_NOTES  notes from earlier runs, a file in the repo or an S3 file (--notes); the goal text carries them.
+#   BG_BEAT   the patch to beat for goal text v5, a JSON file in the repo (--beat), default studies/bytegraft/results/explore_pre_1/beat.json
+#             (explore_pre_1's fit); a run from a standing patch names that patch, as results/explore_pre_2/beat.json does for commit 3.
 #   BG_CAP    the cap in stored numbers, default 10,000,000 (the 10^7 patch size: about 9 whole attention heads at 1,048,576 each, or
 #             1,627 whole neurons at 6,144 each, or a mix).
 #   BG_KEY    the Anthropic key, 1, 2 or 3, default 1.
@@ -52,7 +54,8 @@ if [ "$BACKEND" = explore ] || [ "$BACKEND" = matched ]; then
   else
     START="--dev-bases --chain none --C-F 0 --C-S 0 --C-P0 0"
   fi
-  OPT="--goal-version 4${BG_MOUNT:+ --mount-s3 $BG_MOUNT}${BG_S_CHECK:+ --s-check-rows $BG_S_CHECK}${BG_NOTES:+ --notes $BG_NOTES}"
+  OPT="--goal-version 5 --beat ${BG_BEAT:-studies/bytegraft/results/explore_pre_1/beat.json}${BG_MOUNT:+ --mount-s3 $BG_MOUNT}\
+${BG_S_CHECK:+ --s-check-rows $BG_S_CHECK}${BG_NOTES:+ --notes $BG_NOTES}"
   ARGS=" --run $RUN $WHO $OPT $START --cap $CAP --check-s3 $B/scorer/check_r3.jsonl --season 1 --round 3 --eta 2.0 --t-dev 267 --t-fit 1560 \
 --f 1.5 $PY --bank-s3 $B/ ${*:3}"
   PREFIX=results/bytegraft/explore/$RUN

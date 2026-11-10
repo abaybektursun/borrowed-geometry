@@ -146,7 +146,19 @@ Leave notes for the next editor: what worked, what fell short and why, what you 
 {notes and bank paths from earlier rounds}
 {budget line}
 """
-GOALS = {1: GOAL_V1, 2: GOAL_V2, 3: GOAL_V3, 4: GOAL_V4}
+# Version 5 (2026-11-10) is v4 with the patch to beat taken from the run's arguments (`--beat`, {beat}), so a run that starts from a
+# standing patch names it, and with the rule that every unit a commit changes needs a reason, and how to give one before a fit
+# (`write_reasons`). explore_pre_2 wrote 1,388 reasons and its fit then dropped every one from the standing commit.
+V4_STEP_6 = ("6. Write the change with write_neuron and write_head. Every unit gets a reason that cites its item-level evidence: the items, "
+             "the layer, what patching, ablation and copying showed.\n")
+V4_BEAT = ("took S from 15.2 to 21.8 with 9,830,387 numbers. That is the score to beat, with fewer numbers.")
+assert GOAL_V4.count(V4_STEP_6) == 1 and GOAL_V4.count(V4_BEAT) == 1
+GOAL_V5 = GOAL_V4.replace(V4_STEP_6, V4_STEP_6[:-1] + (
+    " Every unit a commit changes needs a reason, or the commit lists it as unexplained. For a support you will fit, first give each unit "
+    "its reason with write_reasons(neurons=[(layer, n), ...], heads=[(layer, head), ...], reason=...), then fit: a unit with a reason that "
+    "a later fit, solve, gains or prune changed is kept as reasoned, then fitted; a unit changed by a fit with no reason stays "
+    "unexplained.\n")).replace(V4_BEAT, "took S from 15.2 to 21.8 with 9,830,387 numbers. {beat}")
+GOALS = {1: GOAL_V1, 2: GOAL_V2, 3: GOAL_V3, 4: GOAL_V4, 5: GOAL_V5}
 # v4's template keys beyond the shared ones, filled by `v4_values`.
 V4_ITEMS_FOLDER = ("Your data folder's rounds/R1/first_errors.jsonl has one row per item with S_correct, F_correct, j_star (S's first "
                    "wrong byte) and, on the editing tasks, edit_row and kind; its dev rows are items of dev_items().")
@@ -159,6 +171,7 @@ V4_FOLDER_READS = ", and top_contexts(layer, neuron, model) for a neuron's stron
 # The tools v4's text relies on; the dry run checks that each is in the text and in the library.
 V4_TOOLS = ("step", "patch", "head_patch", "acts", "head_pattern", "ablate_effect", "head_ablate_effect", "copy_effect",
             "head_copy_effect", "write_neuron", "write_head", "fit", "rank_delta", "score_dev", "state", "dev_items", "guard_proxy")
+V5_TOOLS = V4_TOOLS + ("write_reasons", "solve", "gains", "prune")
 LIBRARY = Path("infra") / "pg" / "bytegraft_lib.py"
 INTERNAL = re.compile(r" \((?:C\d+|SPEC|adoptions?|review|instruments|Syed)[^()]*(?:\([^()]*\)[^()]*)*\)")
 
@@ -201,6 +214,13 @@ def tool_reference(library: Path, attribution: bool, folder: bool) -> str:
     lines = [f"- {signature(funcs[e.value])}: {describe(ast.get_docstring(funcs[e.value]) or '')}"
              for e in names.elts if e.value in funcs and e.value not in left_out]
     return "Tool reference, from the library's docstrings (all imported in your kernel; cfg and core are objects):\n" + "\n".join(lines)
+
+
+def beat_text(beat: dict) -> str:
+    """Goal text v5's sentence on the patch to beat, from the run's --beat file: {"name", "dev", "N", "check_gain" (or null)}."""
+    check = "" if beat.get("check_gain") is None else f", {beat['check_gain']:+.2f} points over S on check"
+    return (f"The patch to beat is {beat['name']}: {beat['dev']} on dev with {beat['N']:,} numbers{check}. A higher score counts, and so "
+            "does the same score with fewer numbers.")
 
 
 def v4_values(cfg: dict) -> dict:
@@ -613,8 +633,10 @@ class Run:
                   "{budget line}": budget_line(self.meter, self.limits)}
         if self.cfg["goal_version"] == 2:
             values["{angle}"] = ANGLES[self.cfg["angle"]]
-        if self.cfg["goal_version"] == 4:
+        if self.cfg["goal_version"] in (4, 5):
             values.update(v4_values(self.cfg))
+        if self.cfg["goal_version"] == 5:
+            values["{beat}"] = beat_text(self.cfg["beat"])
         text = GOALS[self.cfg["goal_version"]]
         for key, value in values.items():
             if key not in text:

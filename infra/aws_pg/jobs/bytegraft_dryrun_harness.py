@@ -138,7 +138,7 @@ def goal_text() -> None:
     spec = (REPO / "studies" / "bytegraft" / "SPEC.md").read_text()
     block = re.search(r"### 9\.5 Goal text v2\n\n[^\n]*\n\n```\n(.*?)```", spec, re.S).group(1)
     assert block == bl.GOAL_V2, "GOAL_V2 differs from SPEC 9.5"
-    assert len(set(bl.GOALS.values())) == len(set(bl.GOAL_SHA256.values())) == 4, "four versions, four hashes"
+    assert len(set(bl.GOALS.values())) == len(set(bl.GOAL_SHA256.values())) == 5, "five versions, five hashes"
     assert "surgeon" not in bl.GOAL_V3 and "data folder" not in bl.GOAL_V3 and "editor" in bl.GOAL_V3, "v3, R1's text, uses MISSION.md's words and names no folder"
     assert folder_given(2, False, True) and not folder_given(3, False, False) and not folder_given(3, True, True), "the goal text names a folder only when one is given"
     assert raised(lambda: folder_given(2, False, False), ValueError) and raised(lambda: folder_given(2, True, True), ValueError), "v2 names a folder in its body"
@@ -150,6 +150,10 @@ def goal_text() -> None:
     assert len(bl.GOAL_V4.replace("{tools}", "")) + len(bl.V4_ITEMS_FOLDER + bl.V4_ITEMS_ROWS + bl.V4_FOLDER_READS) < 5200, "v4 is short"
     assert "surgeon" not in filled and all(re.search(rf"\b{n}\b", filled) for n in bl.V4_TOOLS), "v4 names its tools"
     assert all(n in lib.__all__ and callable(getattr(lib, n)) for n in bl.V4_TOOLS + ("top_contexts",)), "v4's tools exist"
+    assert all(re.search(rf"\b{n}\b", filled.replace(bl.GOAL_V4, bl.GOAL_V5)) for n in bl.V5_TOOLS) and all(n in lib.__all__ for n in bl.V5_TOOLS), "v5 names write_reasons"
+    assert "{beat}" in bl.GOAL_V5 and "That is the score to beat" not in bl.GOAL_V5 and "needs a reason" in bl.GOAL_V5
+    assert bl.beat_text({"name": "P0", "dev": 27.1, "N": 8537341, "check_gain": 11.12}) == ("The patch to beat is P0: 27.1 on dev with 8,537,341 "
+                                                                                              "numbers, +11.12 points over S on check. A higher score counts, and so does the same score with fewer numbers.")
     for attribution, folder in ((False, False), (True, True)):
         ref = bl.tool_reference(REPO / bl.LIBRARY, attribution, folder)
         listed = re.findall(r"^- (\w+)\(", ref, re.M)
@@ -435,6 +439,39 @@ def v4_run() -> None:
     assert raised(lambda: dev_rows_match(s_dev, dev, {**earlier, "s_override": "/work/in/s_override.safetensors"}, earlier["s_key"]), ValueError)
     with_rows = make("v4_dev_rows", [{"text": ""}, {"text": ""}], goal_version=4, dev_rows=True)
     assert run(with_rows) == 0 and "/work/in/dev_rows_S.parquet" in load(with_rows, "conversations/1.json")["text"]
+
+
+def reasons_fitted() -> None:
+    """Reasons survive a fit (2026-11-10): a unit given its reason by write_reasons and a neuron written with one, both then fitted, are
+    explained in the commit, marked as such; a neuron the fit changed with no reason is unexplained; R1's scores read them. Goal text
+    v5 names the patch to beat from the run's --beat."""
+    cell = r"""
+import torch
+S_ = state("S"); I, H = S_["model.layers.0.mlp.gate_proj.weight"].shape
+write_reasons(neurons=[(0, 3)], reason="harness: a patch on one item moved the margin through neuron 3")
+write_neuron(0, 5, down_col="F", reason="harness: F's down column of neuron 5")
+sup = {}
+for n in (3, 5, 7):
+    for t, idx in (("model.layers.0.mlp.gate_proj.weight", n * H + torch.arange(H)), ("model.layers.0.mlp.up_proj.weight", n * H + torch.arange(H)),
+                   ("model.layers.0.mlp.down_proj.weight", torch.arange(H) * I + n)):
+        sup.setdefault(t, []).append(idx)
+rec = fit({t: torch.cat(v) for t, v in sup.items()}, {"steps": 3, "lr": 0.01})
+save_patch(work_patch(), "pf")
+print("ok")
+"""
+    steps = [{"python": cell}, {"commit": {"patch": "pf", "forecast": 0.0, "evidence": "harness"}}, {"text": ""}, {"text": ""}]
+    cfg = make("reasons_fitted", steps, goal_version=5, beat={"name": "P0", "dev": 27.1, "N": 8537341, "check_gain": 11.12})
+    assert run(cfg) == 0 and outputs(cfg)[0].endswith("ok"), outputs(cfg)[0]
+    commit = next(r for r in rows(cfg, "manifest.jsonl") if r["kind"] == "commit")
+    kept = {r["neuron"]: r.get("kept_as") for r in commit["reasons"]}
+    assert kept == {3: "reasoned by the editor, then fitted", 5: "written by the editor, then fitted"}, kept
+    assert commit["unexplained"] == {"count": 1, "neurons": [[0, 7]]}, commit["unexplained"]
+    from infra.pg import bytegraft_board as W
+    r1 = W.r1_reasons(rows(cfg, "manifest.jsonl"), read_jsonl(Path(cfg["kernel"]["capture_dir"]) / "patch_reasons.jsonl"), [[0, 3], [0, 5]])
+    assert (r1["standing_commit"]["precision"], r1["standing_commit"]["recall"]) == (1.0, 1.0), r1
+    text = load(cfg, "conversations/1.json")["text"]
+    assert "The patch to beat is P0: 27.1 on dev with 8,537,341 numbers, +11.12 points over S on check." in text and "write_reasons(" in text
+    assert all(t["goal_sha256"] == bl.GOAL_SHA256[5] for t in turn_files(cfg))
 
 
 def matched_script() -> None:
@@ -1087,7 +1124,7 @@ def sandbox_plan() -> None:
 
 SCENARIOS = (goal_text, ladder_rule, prices, full_run, helpers, reasons, start_patch, history_rules, check_over_limit, commit_over_cap, commit_symlink, cell_error,
              kernel_crash, cell_idle, output_cap,
-             budget_exhausted, other_limits, no_commit, r1_run, v4_run, s_check_rows, matched_script, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
+             budget_exhausted, other_limits, no_commit, r1_run, v4_run, s_check_rows, matched_script, reasons_fitted, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
              notes_withheld, free_gpu_memory, freeze, wire, sandbox_plan)
 
 
