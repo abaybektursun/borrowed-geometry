@@ -997,3 +997,64 @@ singular vector as u, where a q_proj write must point along the key side) was fi
 - **Lesson:** a size check states what the size can do (N can only fall), not an equality that one rounding breaks.
 - The billing facts for this day's runs are in `infra/aws_pg/operations/2026-11-10_bytegraft_runs.md`.
 
+## 2026-11-10, the other scripted arms: a patch that never loads F, random neurons at 8.5M, the second rates, LoRA on parts of the body
+
+Source: `s3://pg-lineage-769063704696/results/bytegraft/explore/<run>/out/` (`result.json` `dev.C`, `N`; `check/1/items.parquet`; `args.json`),
+the matched script on the script backend at `9872f2123`, `eee941d73` and `5cc34a8f3`; smoke_7's items; fits of 2.5M, 1.5M, 1.5M tokens
+(seeds 0, 0, 1); STATUS `exit=0` each; S's rows `explore_pre_1/out/S_check/`, asserted equal. Intervals and `per_task`: `results/arms_1m/
+arms_1m.py`, extended, output `arms_1m.json` (paired within task, 10,000 draws, one generator seeded 20261105; earlier values unchanged).
+
+| run (`runs.<run>`) | what it is | N | dev | check | minus S (95%) | gained / lost |
+|---|---|---|---|---|---|---|
+| `m8m_random_ce_1` | 1,389 random neurons at S's values; 0.5 CE on gold bytes + 0.2 KL(S‖θ); F never loaded; rate 1e-5 | 8,534,012 | 22.58 | 22.04 | +7.62 (6.42 to 8.88) | 232 / 49 |
+| `m8m_random_1` | the same 1,389 neurons at F's values; the usual loss, KL to F included; rate 1e-5 | 8,534,016 | 21.33 | 20.29 | +5.88 (4.71 to 7.08) | 194 / 53 |
+| `m1m_lora_lr3e-4_1` | LoRA rank 1 on all 112 body matrices, α 32, rate 3e-4 | 753,664 | 36.50 | 32.88 | +18.46 (16.88 to 20.00) | 500 / 57 |
+| `m1m_grad_lr1e-4_1` | gradient ranking, 162 neurons at F's values, rate 1e-4 | 995,328 | 25.92 | 24.04 | +9.62 (7.88 to 11.42) | 383 / 152 |
+| `m1m_lora_attn_1` | LoRA rank 1 on the 64 attention matrices, rate 1e-4 | 262,144 | 22.25 | 21.62 | +7.21 (5.83 to 8.58) | 254 / 81 |
+| `m1m_lora_mlp_1` | LoRA rank 1 on the 48 MLP matrices, rate 1e-4 | 491,520 | 28.08 | 25.67 | +11.25 (9.83 to 12.71) | 333 / 63 |
+| `m1m_lora_l8_15_1` | LoRA rank 1 on the 56 matrices of layers 8 to 15, rate 1e-4 | 376,832 | 32.50 | 29.50 | +15.08 (13.50 to 16.67) | 430 / 68 |
+
+- **Pairs** (`<a>_minus_<b>`): random neurons at 8.5M minus the gradient ranking at that size (`matched_1`) −6.00 (−8.04 to −3.92), minus
+  the editor's patch −5.25 (−6.62 to −3.96), minus `random_ce` −1.75 (−2.42 to −1.08); `random_ce` minus `matched_1` −4.25 (−6.29 to −2.21).
+  LoRA at 3e-4 minus at 1e-4 +0.83 (−0.62 to 2.25). Neurons at 1e-4 minus at 1e-5 (`m1m_grad_1`) +1.92 (0.21 to 3.58); LoRA at 1e-4 minus
+  neurons at 1e-4 +8.00 (6.46 to 9.54). Layers 8 to 15 minus the full LoRA at 1e-4 −2.54 (−4.08 to −0.96).
+- **One right, one wrong** (`m8m_random_ce_1` `check/1/items.parquet`): sub_word:0000 right, "Sarah was very scared and seen to run away."
+  (output probability 0.03); sub_word:0001 (" missing " with " events ") wrong, "One day, Jane was nervous because Fluffy events was ".
+- **Readings, each a reading and not a result.** Within whole neurons a chosen support gains about twice a random one at both sizes: +7.71
+  against +3.67 at 995,328, +11.88 against +5.88 at 8.5M (`check_gain.json` `runs.matched_1.check1`); the editor's choice equals the
+  ranking's (−0.75, −2.71 to 1.21). A patch that never loads F gains +7.62 at 8.5M, 64% of the ranking's gain. Random neurons started at
+  F's values with F as the teacher gain 1.75 less than at S's values with gold bytes alone; the two arms differ in start values and in
+  loss, so the pair does not say which costs the points (test: random neurons at S's values with F as the teacher). The LoRA result holds
+  at two rates and against the neuron arm at the same rate. Layers 8 to 15 alone keep 86% of the full LoRA's gain with half its numbers.
+- **Lesson:** a pair of arms that differ in two settings measures their sum; a new arm changes one setting against an arm already run.
+
+## 2026-11-10, `components_1`: the component map of the LoRA patch; the gain is spread over the terms, mostly MLP, and pruning needs a refit
+
+Source: `s3://pg-lineage-769063704696/results/bytegraft/explore/components_1/out/` (`components.json` sha256 e57245b3…, `result.json`, `check/1/`),
+`bytegraft_components_script.json` at `5cc34a8f3`, script backend, P0 = `m1m_lora_lr1e-4_1` commit 1 (112 rank-1 terms, N 753,664), STATUS
+`exit=0`. Tables: `results/components_1/components_1.py` and `components_1.txt`; check intervals `results/arms_1m/arms_1m.json`.
+- **Known numbers first** (`review_2026-11-10_terms.md` G1): P0 on the 480-item dev subset equals the commit's own rows on 480 of 480 items,
+  C 34.79 both (`reproduce`); identity 0.0 (`checks.identity_max_abs`); F under S's parse +2.628 (`checks.F_under_S_parse_mean`).
+- **Readout** (`states.*.mean`): folded gold log-odds at S's first wrong byte, S's parse, 413 dev items S gets wrong and F right: S −2.279,
+  P0 −0.093, gain 2.185. Removed (`drop_group:*`), loss as a share of the gain: all 48 MLP terms 75% (1.640), all 64 attention terms 42%
+  (0.912); gate 36%, up 26%, down 18%, q 10%, k 12%, v 12%, o 5%. Loss by layer, 0 to 15: attention 0.31 0.01 0.04 0.01 0.03 0.04 0.04
+  0.09 0.03 0.06 0.04 0.03 0.06 −0.01 0.05 0.04; MLP 0.09 0.00 0.12 0.03 0.09 0.03 0.13 0.24 0.22 0.15 0.12 0.17 0.08 0.10 0.06 0.15.
+- **Single terms** (`ranks`): layer 8 gate 0.122, layer 0 k 0.118, layer 0 v 0.106, layer 7 gate 0.100, layer 7 up 0.090; the 112 drops
+  sum to 2.433 against the gain 2.185; 13 are negative, the lowest −0.023 (layer 5 up).
+
+| kept (`curve`, `refit`; 480 dev items, S 15.21, F 51.25) | top 4 | top 8 | top 16 | top 32 | top 64 | all 112 | random 16, seeds 0; 1 | random 32, seeds 0; 1 |
+|---|---|---|---|---|---|---|---|---|
+| N | 28,672 | 69,632 | 151,552 | 278,528 | 514,048 | 753,664 | 102,400; 120,832 | 204,800; 210,944 |
+| C, no refit / refit with 1.5M tokens (α 32, rate 1e-4, seed 2) | 15.83 | 17.08 | 20.00 / 28.33 | 22.92 / 28.33 | 30.00 | 34.79 | 17.08; 16.88 | 18.75; 19.17 |
+
+- **The committed top-32 refit** (8 attention, 24 MLP terms; N 278,528): dev 29.92, `check` 29.00, +14.58 over S (12.67 to 16.50); minus the
+  editor's 8.5M patch +3.46 (1.54 to 5.33); minus layers 8 to 15 trained directly −0.50 (−2.29 to 1.29). `guard_proxy` (400 items): S 17.00,
+  P0 17.50, the refit 17.75. `check/1`: sub_word:0000 right (probability 0.46); sub_word:0007 wrong, "She counted and counted until she
+  reached security." (the last word replaced, not the second "she").
+- **Readings, labelled.** In LoRA's form the gain is close to additive over terms (single drops 111% of it, the two groups 117%) and no term
+  carries more than 6%. It is mostly MLP; attention matters in layer 0 (0.31 of 0.91). Pruning needs a refit: the top 32 keep 39% of P0's
+  points over S on the subset without one, 67% with one. Top 16 at 151,552 (20.00) is above random 32 at 204,800 and 210,944.
+- **Cautions** (review C1 to C3): 178 of the 480 scoring items also ranked (37%); random k is matched on count, not N; the refits have no
+  control at equal tokens. Controls: `components_2` (HANDOFF §0 (b)), running since 13:05Z. Only the top-32 refit's `check` is held out.
+- **Lesson:** a pruning curve without a refit understates what a subset can carry; an editor's compression is compared with the refitted curve.
+

@@ -20,73 +20,82 @@ No round has run. Everything below is exploratory: smoke item-set folders, the t
 | copies of the top of Δ, no fit, 10⁵ and 10⁶ numbers, 96 items | no gain on `check` for any selector | `board.jsonl` `R1.keep.{norm,svd,grad,random}.*` `G_check` |
 | editor runs, smoke_7 `dev` | `r1_pre_1` passed, $0.227; `explore_pre_1` (goal v3) 21.75 at 9,830,387; `explore_pre_2` (goal v4, item-led; 792 neurons, 5 heads) 27.08 at 8,537,341; `matched_1` (gradient ranking, same size and fit tokens, no LLM; 1,389 neurons, 170 shared) 28.25 at 8,534,014 | `results/bytegraft/{r1/r1_pre_1,explore/*}/out/` `result.json`, `manifest.jsonl` |
 | the same on `check` | `explore_pre_2` 25.54, `matched_1` 26.29; editor minus matched −0.75 (−2.71 to 1.21) | `results/explore_pre_2/check_gain.json` |
-| scripted arms at about 10⁶, `check` | gradient ranking 22.12 (+7.71 over S, 6.33 to 9.04), random neurons 18.08 (+3.67), low rank from Δ's top components at rate 1e-5 17.42 (+3.00); ranking minus random +4.04 (2.79 to 5.29) | `results/arms_1m/arms_1m.json` from `explore/m1m_*_1/out/` |
-| LoRA in PEFT's form, rank 1 on all 112 body matrices, α 32, rate 1e-4, `check` | 753,664 numbers: 32.04 (+17.62 over S, 15.92 to 19.33), dev 35.08; minus the gradient ranking at 995,328 +9.92 (8.17 to 11.62), minus `matched_1` +5.75 (3.88 to 7.58), minus the editor's patch +6.50 (4.83 to 8.21) | `arms_1m.json` `runs.m1m_lora_lr1e-4_1`, `m1m_lora_lr1e-4_1_minus_*`; `explore/m1m_lora_lr1e-4_1/out/result.json` |
+| neuron arms at 8.5M and no F, `check` | random neurons at F's values (`m8m_random_1`, 1,389) 20.29 (+5.88, 4.71 to 7.08), minus `matched_1` −6.00 (−8.04 to −3.92); the same neurons at S's values fitted to gold bytes, F never loaded (`m8m_random_ce_1`), 22.04 (+7.62, 6.42 to 8.88), 64% of `matched_1`'s +11.88 | `results/arms_1m/arms_1m.json` `runs.m8m_*`, `m8m_random_1_minus_*` |
+| scripted arms at about 10⁶, `check` | gradient ranking 22.12 (+7.71 over S, 6.33 to 9.04; at rate 1e-4 24.04), random neurons 18.08 (+3.67), low rank from Δ's top components at rate 1e-5 17.42 (+3.00); ranking minus random +4.04 (2.79 to 5.29) | `arms_1m.json` from `explore/m1m_*_1/out/` |
+| LoRA in PEFT's form, rank 1 on all 112 body matrices, α 32, `check` | rate 1e-4: 753,664 numbers, 32.04 (+17.62, 15.92 to 19.33); minus the ranking at 1e-5 +9.92, at 1e-4 +8.00 (6.46 to 9.54); minus `matched_1` +5.75, the editor's patch +6.50 (4.83 to 8.21). Rate 3e-4: 32.88, +0.83 over 1e-4 (−0.62 to 2.25) | `arms_1m.json` `runs.m1m_lora_lr*`, `m1m_lora_lr1e-4_1_minus_*` |
+| component map of the LoRA patch P0 (`components_1`), log-odds at S's first wrong byte, 413 `dev` items | gain 2.185; removing the MLP terms loses 75%, the attention terms 42% (0.31 of it in layer 0); largest single terms layer 8 gate 0.122, layer 0 k 0.118, layer 0 v 0.106; the 112 single drops sum to 111% of the gain, 13 negative; top 32 kept, 480 `dev` items: 22.92 unfitted, 28.33 refitted (all 112 34.79, S 15.21); `guard_proxy` S 17.00, P0 17.50, top-32 refit 17.75 | `results/components_1/components_1.txt` from `explore/components_1/out/components.json` |
 | token-level model O | O 22.0, O with F's whole body 26.0: sub_word 15 to 51, ins_word 8 to 34, del_word 8 to 30, swap_word 1 to 15, spell 51 to 33 | look2 `steps.L8` |
 | stored patches on O, `token_decode` | editor (`explore_pre_2` commit 3) 33.92, +11.92 (9.50 to 14.25), 206 gained, 63 lost; ranking (`matched_1`) 31.42, 243 / 130; ranking minus editor −2.50 (−5.00 to 0.08) | `o_transfer/o_transfer_1/out/metrics.json` `steps.<state>`, `steps.compare` |
 | controls on O (`o_transfer_3`) | F's values on the editor's support, no fit, 16.42, on the ranking's 17.92; editor's patch × 0.5 28.25, × 1.5 25.58; F − S best 28.75 (λ 0.7, 0.8), λ 0.8 minus editor −5.17 (−7.92 to −2.42) | `o_transfer/o_transfer_3/out/metrics.json` `steps.<state>`, `steps.compare` |
 | the 10⁶ arms on O (`o_transfer_4`) | LoRA 33.67, +11.67 (8.83 to 14.58), 254 / 114, 208 eos stops; LoRA minus the editor's patch −0.25 (−2.83 to 2.42); gradient ranking 28.17, random neurons 24.33, low rank from Δ 23.67 | `o_transfer/o_transfer_4/out/metrics.json` `steps.<state>`, `steps.compare` |
-| rehearsal and GPU tests | `r1a_4`, `r1b_1`, `r2_2` exit 0 in 27,911, 15,553 and 4,139 s; `gpu_smoke/5` 33 tests passed, then exit 137; `gpu_smoke/6` 9 of the 10 selected passed, `fit_terms`' size check fixed in `789ef58e5`, not rerun | each prefix's `out/metrics.json` `elapsed_s`, `counts`; STATUS |
+| rehearsal and GPU tests | `r1a_4`, `r1b_1`, `r2_2` exit 0 in 27,911, 15,553 and 4,139 s; `gpu_smoke/6` 9 of 10 selected passed (`fit_terms` fixed in `789ef58e5`); `gpu_smoke/7` exit 0, 5 of 5: `term_effect` gap 0.0 and 0.62 s a call, `term_reads` 0.44 s, `qk_recipe` dose ratio 1.96 at twice the gain, `fit_terms` | each prefix's `out/metrics.json` `elapsed_s`, `counts`, `tests.<name>.summary`; STATUS |
+
+**Size frontier on `check`** (S 14.42; `arms_1m.json` `runs.<run>.C`; the 8.5M row `results/explore_pre_2/check_gain.json`):
+
+| N | patch | `check` |
+|---|---|---|
+| 262,144 | LoRA rank 1, attention matrices only (`m1m_lora_attn_1`) | 21.62 |
+| 278,528 | top 32 of P0's terms, refitted with 1.5M tokens (`components_1`) | 29.00 |
+| 376,832 | LoRA rank 1, layers 8 to 15 only (`m1m_lora_l8_15_1`) | 29.50 |
+| 491,520 | LoRA rank 1, MLP matrices only (`m1m_lora_mlp_1`) | 25.67 |
+| 753,664 | LoRA rank 1, all 112 matrices, rate 1e-4 / 3e-4 (`m1m_lora_lr*`) | 32.04 / 32.88 |
+| 995,328 | gradient ranking, 162 neurons, rate 1e-4 (`m1m_grad_lr1e-4_1`; at 1e-5 22.12) | 24.04 |
+| 8,534,014 / 8,537,341 | gradient ranking (`matched_1`) / the editor's patch (`explore_pre_2`) | 26.29 / 25.54 |
 
 Readings. The interaction is real, about 38% of the whole-body effect; attention gives nothing alone and pays only with the MLP
-change; accuracy, a threshold, overstated the interaction. The DARE sample breaks the model: the change is not in a linear regime. S's
-body equals O's by hash on all 176 tensors (J0a, `results/smoke_ids_1/`), so a body-only patch for S applies to O as it is. At 10⁶
-numbers the form of the change decided more than the choice of units: rank-1 terms on every matrix +17.62, whole neurons +7.71.
+change; accuracy, a threshold, overstated it. The DARE sample breaks the model. S's body equals O's by hash on all 176 tensors (J0a,
+`results/smoke_ids_1/`), so a body-only patch for S applies to O as it is. At 10⁶ numbers the form of the change decided more than the
+choice of units. Within whole neurons a chosen support gains about twice a random one at both sizes; a patch that never saw F gains
+64% of the ranking's gain at 8.5M. In LoRA's form the gain is close to additive over terms, mostly MLP, with attention mattering in
+layer 0, and pruning needs a refit; layers 8 to 15 and the refitted top 32 keep 86% and 83% of the full LoRA's gain with 50% and 37%
+of its numbers.
 
-**(b) What is ready or running** (checked 09:53Z, 2026-11-10: heartbeats, no STATUS). Running: `explore/m1m_lora_lr3e-4_1`,
-`m8m_random_1`, `m8m_random_ce_1`. Done today: `m1m_lora_lr1e-4_1`, `o_transfer_4`, `gpu_smoke/6`. Built, not yet run: rank-1 writes and
-goal text v6 (`01ff65ee2`, `9872f2123`, reviewed and W1 fixed in `b442e4f84`), `lora_fill`, the reads script for `reads_1`
-(`5898d4dfb`), `explore_pre_3`'s notes and beat file. Being built on `research/bytegraft-comp`: `components_1`. Not built: O29's
-controls (2) and (5). The G quota is 32 vCPUs (`infra/aws_pg/operations/2026-11-10_g_quota.md`).
+**(b) What is running** (checked 13:07Z, 2026-11-10: `aws ec2 describe-instances`, each prefix's `heartbeat.jsonl` and STATUS).
+
+| prefix under `results/bytegraft/` | instance | state |
+|---|---|---|
+| `explore/explore_pre_3`: LLM editor pre-flight from S, goal text v6, rank-1 tools, key 1, caps $6, 50 turns, 5,400 s, at `f8ed272b6` | g6e.2xlarge `i-0db2d73a332667bfa` | heartbeat 13:06Z, no STATUS |
+| `explore/components_2`: P0 refitted, two random 32 matched on N, 1.5M tokens each, C outside the ranking items | g6e.2xlarge `i-045ad844a5bb8d158`, up 13:04Z | heartbeat 13:07Z, no STATUS |
+| `explore/m1m_lora_lr3e-5_1`: LoRA at rate 3e-5 | g6e.2xlarge `i-0055496f54108dc77`, up 12:19Z | running, but the last heartbeat is 12:39:34Z; no STATUS. Not diagnosed |
+| `o_transfer/o_transfer_5`: `m8m_random_ce`, `m8m_random`, LoRA 3e-4, layers 8 to 15 and `matched_1` on O | none | launcher retrying: g6e.4xlarge over the 32-vCPU quota |
+| `gpu_smoke/7` | ended | STATUS `exit=0`, last heartbeat 13:01Z ((a), GPU tests row) |
+
+Built, not run: `launch_editor.sh compress` and `refit`, goal text v7 (`f8ed272b6`). Not built: O29's controls (2) and (5).
 
 **(c) Next, in order.**
-1. Finish the LoRA checks: the rates 3e-5 and 3e-4, one fp32 run at the best rate (`BG_FP32=1`), `guard_proxy` on the LoRA commit,
-   `m8m_random_1`, `m8m_random_ce_1` and their scores on O. No API dollars.
-2. `components_1`: the scripted component map and pruning curve of the LoRA patch (being built on `research/bytegraft-comp`), and the
-   smaller LoRA fits (attention only, MLP only, layers 8 to 15).
-3. The editor's next runs: `explore_pre_3` (from S, rank-1 writes, the LoRA result as the bar: `results/arms_1m/beat_m1m_lora_lr1e-4_1.json`,
-   notes `results/explore_pre_2/notes_for_explore_1.md`), then `compress_pre_1` (from the LoRA patch: explain the terms that matter and
-   reach the same score with fewer numbers than the scripted pruning curve).
-4. Before the tag `bytegraft-freeze-1`: W1's wording and comparison set (LoRA in the field's form is the gradient comparison; scripted
-   pruning is the comparison for the editor's compression) and the editor's units, written into `PREREG_1.md`; the trimmed stage A (from
-   the rehearsal's per-read seconds, 27,911 s on the miniature set, to the reads that feed the editor or the win rule); then the tag, the
-   real-seed build, stage A on g6e.4xlarge, reader R-A (`--count-only` first, `--max-dollars`).
-5. Done: research pass 4 read the five leads (`research_pass_2026-11-10.md`).
+1. Read `explore_pre_3`: its conversation, `tool_use.jsonl` and first commit, before any full-length editor run.
+2. `gpu_smoke/7` gated the term reads and passed: the review's condition for giving `term_effect` and `term_reads` to an editor (G2, G3) is met.
+3. `compress_pre_1`: the editor from P0 at the top-32 refit's size, bar 29.00 on `check` at 278,528. Commands: the header of
+   `scripts/launch_editor.sh`, mode `compress` (the cap is read from `components_1`'s `result.json`; the beat is built by
+   `beat_from_run.py --curve` into `results/components_1/beat.json`). After it, the matched-tokens refit (mode `refit`, BG_SETS
+   top32,random32:0,random32:1, BG_FITS the editor run's own `fit_terms` calls).
+4. Read `components_2`, then `o_transfer_5` and `m1m_lora_lr3e-5_1`.
+5. One fp32 LoRA run at the best rate (`BG_FP32=1`).
+6. Before the tag `bytegraft-freeze-1`: W1's wording and comparison set (LoRA in the field's form is the gradient comparison; the refitted
+   pruning curve is the comparison for the editor's compression) and the editor's units, written into `PREREG_1.md`; the trimmed stage A;
+   then the tag, the real-seed build, stage A on g6e.4xlarge, reader R-A (`--count-only` first, `--max-dollars`).
 
 **(d) Launch rules learned on 2026-11-09/10**, each also in §8 with the run that taught it: a capped pre-flight, read, before any
 full-length editor run; the goal text is reviewed like code; a gain is the method's only after a scripted arm at equal size, items and
 fit tokens; interaction and location on a continuous readout; g6e.4xlarge first for a job that loads S, F and O; a file passed to a job
 is on S3 or under a path `pg.py` ships; a known-answer test not solvable by subtracting the weight files; a launch worktree keeps its
-checkout while a launcher retries from it.
+checkout while a launcher retries from it; a new launch worktree needs the `.pgvenv` link, and a launch log is read after its first
+attempt; the editor's tool trains in the same form as the comparison it is asked to beat.
 
-**(e) The five ideas steering the next runs (2026-11-10).**
-1. *A patch can be scored on the token-level model.* Fitted patches raise O by +1.67 (low rank from Δ, interval includes 0) to +11.92
-   (`o_transfer_1`, `o_transfer_4`), roughly in step with their gain on S. The transfer cannot by itself tell mechanism from fit: Bolmo's
-   Stage 1 trained S's encoder and decoder to copy O's interface (Bolmo §3.2.1, as research pass 4 reads it). New: a patch fitted on
-   0.8% of the body's entries, byte to token, above both the whole and the half of F's change; half above whole (27.08 against 26.00) is
-   one comparison on one item set. Deciding controls: F − S on O at λ 0.1 to 1.5 (done, `o_transfer_3`), a random support fitted in S,
-   S fitted to gold bytes without F, F − S masked by O's gradient signs, O fitted directly (O29).
-2. *The editor's unit becomes the rank-1 component.* A neuron is 6,144 numbers, a whole head 1,048,832, a rank-1 component on a
-   2048×2048 projection 4,096; at a cap of 1,000,000 one head does not fit. The (when, what) reading of a rank-1 component is published
-   as an interpretation (Cai et al. 2510.00553 App. E; Steer2Edit 2602.09870); ours is testing it per component and writing with it.
-   Test: the rank-1 write tool (GPU test 6), then `explore_pre_3` (O22).
-3. *The comparisons at small size are LoRA and a random support.* A rank-1 LoRA on every body matrix (753,664 numbers) fits inside
-   1,000,000 and is the field's standard small weight change; a random support goes beside it. The win is then measurable without an
-   outright win: how much smaller the patch can be at equal score when the units are chosen with understanding. Test: the scripted arms
-   at 1,000,000 and 8,537,341 (O23).
-   Outcome (2026-11-10): LoRA at 753,664 beats every neuron arm and the editor's patch on `check` (32.04 against 22.12, 26.29, 25.54).
-   By `SPEC.md` §2.3's own row R-LLM, "LLM reasoning finds supports search misses", redirected by "editors match scripted continuation:
-   move the LLM to diagnosis and pruning", the editor's job moves to reading and compressing the LoRA patch (O30).
-4. *Build order.* On log-odds attention alone gives +0.06 and MLP alone +1.81 (`results/body_split_logodds/`), so the next editor's
-   notes say: build the MLP part first, then the attention routing. Test: `explore_pre_3`, and `reads_1` part 2 (O20).
-5. *Where this study is hard.* Bolmo's second stage sits at the construction end (the sample breaks the model, no single layer carries
-   the gain, the interaction is real). That an RL change is carried by rank-1 components is published (Cai et al.: the top singular
-   pair per matrix, rescaled, keeps 100% of the accuracy for DAPO, 2.5% for offline SFT), as are a labelled rank-1 LoRA (Ward et al.
-   2511.06739), LLM labels of a change's singular vectors (Watch the Weights) and GSM8K 91% from 13 trained parameters under RL
-   (TinyLoRA). An RL pair as the second skill would face those very small trained comparisons (X6).
-Caution, with its refuter: an agent may write a routing change directly where a gradient fit has little signal until the MLP feature
-exists; against it, the fit has F as a target at every position, so it may have no plateau. Decided by the 1,000,000-number runs and
-the score against fit tokens (O28).
+**(e) The ideas steering the next runs (2026-11-10).** Detail, tests and status in `openings_2026-11-10.md`.
+1. *A patch is also scored on the token-level model O* (O25, O29). Fitted patches raise O roughly in step with their gain on S; S's
+   interface was trained to copy O's (Bolmo §3.2.1), so transfer alone cannot tell mechanism from fit. O29's controls (3), (4): `o_transfer_5`.
+2. *The editor's unit is the rank-1 component* σ·u·vᵀ (O22): 4,096 numbers on a 2048×2048 projection; it adds (v·x)·u, v says when it
+   acts, u what it writes. Published as an interpretation (Cai et al. 2510.00553 App. E; Steer2Edit 2602.09870). Test: `explore_pre_3`.
+3. *At small size the comparisons are LoRA, a random support and the refitted pruning curve* (O23, O30). LoRA beats every neuron arm
+   and the editor's 8.5M patch on `check`; by `SPEC.md` §2.3's row R-LLM the editor's job moves to reading and compressing the LoRA
+   patch: `compress_pre_1` against the top-32 refit.
+4. *Build order* (O20, O31): on log-odds F's attention alone gives +0.06 and MLP alone +1.81; in the LoRA map the MLP terms carry 75%
+   of the gain and the attention terms 42%, a third of that in layer 0.
+5. *Where this study is hard*: the sample breaks the model, no single layer carries the gain, the interaction is real. Very small trained
+   comparisons are published for RL pairs (Cai et al.; TinyLoRA), which an RL pair as the second skill would face (X6).
+Caution, with its refuter (O28): an agent may write a routing change where a gradient fit has little signal; against it, the fit has F
+as a target at every position, so it may have no plateau.
 
 ## 1. Where the work is
 
@@ -317,6 +326,11 @@ bash studies/bytegraft/scripts/rehearse.sh <a log folder outside the repo> r1a_5
   read +3.00 on `check` (`m1m_lora_svd_1`); LoRA in PEFT's form at rate 1e-4 read +17.62 (`m1m_lora_lr1e-4_1`, 2026-11-10).
 - The form of the change (rank-1 terms on every matrix) mattered more than which units were chosen: at about 10⁶ numbers the gradient
   ranking beat random neurons by 4.04 points on `check`, and LoRA beat the gradient ranking by 9.92 (2026-11-10).
+- A new launch worktree needs the `.pgvenv` link, and a launch log is read after its first attempt: three launches retried a missing
+  interpreter for one to two hours each (2026-11-10, `explore_pre_3`, `o_transfer_5`, `gpu_smoke/7`; no instance, no cost;
+  `infra/aws_pg/operations/2026-11-10_pgvenv_launch_loop.md`).
+- The editor's tool must train in the same form as the comparison it is asked to beat: `fit_terms` had no α until `2dd69de84`, so an
+  editor refitting LoRA terms would have trained in another form than the LoRA arm it was compared with.
 
 ## 9. Laptop dry runs
 

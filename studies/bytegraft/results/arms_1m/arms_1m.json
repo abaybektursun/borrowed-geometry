@@ -41,6 +41,86 @@
     "gained": 512,
     "lost": 89
    }
+  },
+  "m8m_random_ce_1": {
+   "C": 22.042,
+   "vs_S": {
+    "gain": 7.625,
+    "lo": 6.417,
+    "hi": 8.875,
+    "gained": 232,
+    "lost": 49
+   }
+  },
+  "m8m_random_1": {
+   "C": 20.292,
+   "vs_S": {
+    "gain": 5.875,
+    "lo": 4.708,
+    "hi": 7.083,
+    "gained": 194,
+    "lost": 53
+   }
+  },
+  "m1m_lora_lr3e-4_1": {
+   "C": 32.875,
+   "vs_S": {
+    "gain": 18.458,
+    "lo": 16.875,
+    "hi": 20.0,
+    "gained": 500,
+    "lost": 57
+   }
+  },
+  "m1m_grad_lr1e-4_1": {
+   "C": 24.042,
+   "vs_S": {
+    "gain": 9.625,
+    "lo": 7.875,
+    "hi": 11.417,
+    "gained": 383,
+    "lost": 152
+   }
+  },
+  "m1m_lora_attn_1": {
+   "C": 21.625,
+   "vs_S": {
+    "gain": 7.208,
+    "lo": 5.833,
+    "hi": 8.583,
+    "gained": 254,
+    "lost": 81
+   }
+  },
+  "m1m_lora_mlp_1": {
+   "C": 25.667,
+   "vs_S": {
+    "gain": 11.25,
+    "lo": 9.833,
+    "hi": 12.708,
+    "gained": 333,
+    "lost": 63
+   }
+  },
+  "m1m_lora_l8_15_1": {
+   "C": 29.5,
+   "vs_S": {
+    "gain": 15.083,
+    "lo": 13.5,
+    "hi": 16.667,
+    "gained": 430,
+    "lost": 68
+   }
+  },
+  "components_1": {
+   "C": 29.0,
+   "vs_S": {
+    "gain": 14.583,
+    "lo": 12.667,
+    "hi": 16.5,
+    "gained": 515,
+    "lost": 165
+   }
   }
  },
  "m1m_grad_1_minus_m1m_random_1": {
@@ -77,6 +157,76 @@
   "hi": 8.208,
   "gained": 304,
   "lost": 148
+ },
+ "m8m_random_1_minus_matched_1": {
+  "gain": -6.0,
+  "lo": -8.042,
+  "hi": -3.917,
+  "gained": 252,
+  "lost": 396
+ },
+ "m8m_random_1_minus_explore_pre_2": {
+  "gain": -5.25,
+  "lo": -6.625,
+  "hi": -3.958,
+  "gained": 85,
+  "lost": 211
+ },
+ "m8m_random_1_minus_m8m_random_ce_1": {
+  "gain": -1.75,
+  "lo": -2.417,
+  "hi": -1.083,
+  "gained": 15,
+  "lost": 57
+ },
+ "m8m_random_ce_1_minus_matched_1": {
+  "gain": -4.25,
+  "lo": -6.292,
+  "hi": -2.208,
+  "gained": 275,
+  "lost": 377
+ },
+ "m1m_lora_lr3e-4_1_minus_m1m_lora_lr1e-4_1": {
+  "gain": 0.833,
+  "lo": -0.625,
+  "hi": 2.25,
+  "gained": 173,
+  "lost": 153
+ },
+ "m1m_grad_lr1e-4_1_minus_m1m_grad_1": {
+  "gain": 1.917,
+  "lo": 0.208,
+  "hi": 3.583,
+  "gained": 232,
+  "lost": 186
+ },
+ "m1m_lora_lr1e-4_1_minus_m1m_grad_lr1e-4_1": {
+  "gain": 8.0,
+  "lo": 6.458,
+  "hi": 9.542,
+  "gained": 282,
+  "lost": 90
+ },
+ "m1m_lora_l8_15_1_minus_m1m_lora_lr1e-4_1": {
+  "gain": -2.542,
+  "lo": -4.083,
+  "hi": -0.958,
+  "gained": 161,
+  "lost": 222
+ },
+ "components_1_minus_explore_pre_2": {
+  "gain": 3.458,
+  "lo": 1.542,
+  "hi": 5.334,
+  "gained": 325,
+  "lost": 242
+ },
+ "components_1_minus_m1m_lora_l8_15_1": {
+  "gain": -0.5,
+  "lo": -2.292,
+  "hi": 1.292,
+  "gained": 241,
+  "lost": 253
  },
  "per_task": {
   "S": {
@@ -148,6 +298,118 @@
    "sub_word": 70.5,
    "swap_char": 1.0,
    "swap_word": 13.5
+  },
+  "m8m_random_ce_1": {
+   "contains_char": 48.5,
+   "contains_word": 47.0,
+   "del_char": 7.0,
+   "del_word": 30.5,
+   "ins_char": 6.0,
+   "ins_word": 24.0,
+   "spell": 21.5,
+   "spell_inverse": 28.0,
+   "sub_char": 6.0,
+   "sub_word": 41.5,
+   "swap_char": 0.5,
+   "swap_word": 4.0
+  },
+  "m8m_random_1": {
+   "contains_char": 48.5,
+   "contains_word": 47.0,
+   "del_char": 5.0,
+   "del_word": 24.0,
+   "ins_char": 5.5,
+   "ins_word": 23.0,
+   "spell": 21.5,
+   "spell_inverse": 23.0,
+   "sub_char": 5.0,
+   "sub_word": 35.5,
+   "swap_char": 0.5,
+   "swap_word": 5.0
+  },
+  "m1m_lora_lr3e-4_1": {
+   "contains_char": 63.0,
+   "contains_word": 54.0,
+   "del_char": 7.0,
+   "del_word": 47.5,
+   "ins_char": 0.5,
+   "ins_word": 50.0,
+   "spell": 24.0,
+   "spell_inverse": 56.0,
+   "sub_char": 4.5,
+   "sub_word": 70.0,
+   "swap_char": 0.0,
+   "swap_word": 18.0
+  },
+  "m1m_grad_lr1e-4_1": {
+   "contains_char": 53.0,
+   "contains_word": 59.5,
+   "del_char": 6.0,
+   "del_word": 30.0,
+   "ins_char": 4.0,
+   "ins_word": 39.0,
+   "spell": 19.5,
+   "spell_inverse": 23.0,
+   "sub_char": 3.5,
+   "sub_word": 43.5,
+   "swap_char": 0.0,
+   "swap_word": 7.5
+  },
+  "m1m_lora_attn_1": {
+   "contains_char": 48.0,
+   "contains_word": 46.5,
+   "del_char": 6.0,
+   "del_word": 33.0,
+   "ins_char": 3.5,
+   "ins_word": 25.0,
+   "spell": 16.5,
+   "spell_inverse": 39.5,
+   "sub_char": 3.0,
+   "sub_word": 35.0,
+   "swap_char": 0.5,
+   "swap_word": 3.0
+  },
+  "m1m_lora_mlp_1": {
+   "contains_char": 55.0,
+   "contains_word": 50.0,
+   "del_char": 6.5,
+   "del_word": 31.5,
+   "ins_char": 1.5,
+   "ins_word": 37.5,
+   "spell": 24.0,
+   "spell_inverse": 36.0,
+   "sub_char": 6.0,
+   "sub_word": 53.0,
+   "swap_char": 1.0,
+   "swap_word": 6.0
+  },
+  "m1m_lora_l8_15_1": {
+   "contains_char": 55.0,
+   "contains_word": 72.5,
+   "del_char": 6.5,
+   "del_word": 47.5,
+   "ins_char": 1.5,
+   "ins_word": 49.5,
+   "spell": 21.5,
+   "spell_inverse": 34.5,
+   "sub_char": 3.5,
+   "sub_word": 54.0,
+   "swap_char": 1.0,
+   "swap_word": 7.0
+  },
+  "components_1": {
+   "contains_char": 51.5,
+   "contains_word": 77.0,
+   "del_char": 8.5,
+   "del_word": 38.5,
+   "ins_char": 2.0,
+   "ins_word": 37.0,
+   "spell": 22.0,
+   "spell_inverse": 25.0,
+   "sub_char": 4.5,
+   "sub_word": 70.0,
+   "swap_char": 0.5,
+   "swap_word": 11.5
   }
  }
 }
