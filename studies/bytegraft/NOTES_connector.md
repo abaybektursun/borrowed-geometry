@@ -1,44 +1,44 @@
-# connector_1 and rand_1: notes for a reviewer (2026-11-10)
+# connector_1 and rand_1: notes for a reviewer (2026-11-10, after `review_2026-11-10_connector.md`)
 
-Jobs `infra/aws_pg/jobs/bytegraft_connector.py` and `bytegraft_rand.py`; known answers `test_connector` and `test_rand` in
-`bytegraft_dryrun_core.py` (fakes `ConnBolmo`, `AnswerBolmo`, `AnswerToken`). Line numbers: `modeling_bolmo.py`, md5 d09585a7 (asserted).
-Three lines. Conventional: train a character module or cross-attention end to end (CALM). Doing it: no; the comparison for later.
-Intention: one letter carried from the encoder's state at its byte, a site the body does not see, into the next-byte decision, by a read
-and a write each fitted locally, the address given. Exact letter does not move the answer: the write site is wrong, the decoder's side is
-next. Exact letter moves it and the connector does not: the read is the problem. rand_1 gives the plain number on the same strings.
+Jobs `bytegraft_connector.py`, `bytegraft_rand.py`; tests `test_connector`, `test_rand`; lines: `modeling_bolmo.py` (md5 d09585a7).
+Three lines. Conventional: train a character module or cross-attention end to end (CALM); the comparison for later. Intention: one
+connection, found by local tests, carries a letter the body does not have from the encoder's state at its byte to the next-byte decision,
+against its controls. A source letter that ends a patch is already a body row (`:680-693, :767`): the deciding cell is the letters inside
+a patch, the comparison cell those that end one; random strings and held-out real words are read apart.
 
-**Where the write lands, against where the decoder reads.** The write is a forward hook on body layer L's output (`:1115-1124`; a layer
-returns the stream, `:333-355`). The decoder reads one body state, layer 15's output: `local_decoder.forward(patch_embeds=...)`
-(`:1134-1140`), `initial_norm` (`:891`), depooled to bytes by `cumsum(boundary_mask) - 1` (`:856-861`), added to `in_projection(h_byte)`
-(`:864`, `:890`), four mLSTM layers (`:866-874`), `norm` (`:1141`), lm_head. So a write at 15 reaches the decoder through one RMSNorm.
-At 11 and 7 it passes 4 and 8 more blocks first. The decoder's bypass (the deciding byte's own encoder state, and its mLSTM over every
-earlier byte) is out of the write's reach; condition (2) measures how much of the decision the row still controls.
+**Write site.** A forward hook on body layer L's output (`:1115-1124`, `:333-355`). The decoder reads layer 15's output through an RMSNorm
+(`:1134-1140`, `:891`), depooled by `cumsum(mask) - 1` (`:856-861`) and added to `in_projection(h_byte)` (`:864`, `:890`). The body's share
+of the decoder input therefore has a fixed size and a write changes its direction; strengths are set against the row's own norm (ratios
+0.125 to 2). Layer 11 leaves 4 blocks before that; layer 7 was dropped for size. The decoder's bypass (the deciding byte's own encoder
+state and its mLSTM over earlier bytes) is out of reach; the site swap and the exact letter measure what the row still controls.
 
-**The deciding row.** Teacher-forced: `_decide` runs once per item over the whole spelled answer. Letter i (gold byte j = 2i + 1) is then
-read on the prefix of that input and parse ending at byte C + j - 1, one `_forward` per condition, with the parse held fixed. Prefix and
-full input give the same parse because row t-1 reads only x[:t] and z[:t] (`_decide`'s docstring). The row is `_row`: patch cumsum - 1 at
-the last input byte. Bolmo ends answer patches at letters. In the 300 stored dev spell `decode` rows of F, S and S + P0, no answer
-boundary falls on a space. So letter i's deciding row is the patch " x(i-1)" (for i = 0, the patch ending at the opening quote). Two bytes
-read that row: letter i-1, which predicts the space, and the space, which predicts letter i. The write therefore also acts on the space;
-`space_logodds` records it. Generation: the body runs at the prefill (patches to C-2), then once per step whose input byte closes a patch,
-on one row (`:670-674`). The decoder keeps that row as `last_value` for the following bytes (`:827-834`). `LetterWrite` adds vecs[k] on
-each such call, where k is the count of non-space answer bytes through that byte, read from `_Trail.now()` (pointer_1's parse reader;
-review_2026-11-10_pointer §1). A written row stays in the KV cache, so later letters see earlier writes; teacher forcing does not.
+**Deciding row.** `_decide` once per item over the whole answer; letter i is read on the prefix ending at the space before it, the parse
+held fixed; the row is `_row`, the prefix forward's last row. The row " x(i-1)" is also read at letter i-1, which writes the space: each
+record keeps whether the space stays the top byte there and its boundary-class share. Generation: the body runs at the prefill and then
+on one row per step whose byte closes a patch (`:670-674`), kept as `last_value` (`:827-834`). `LetterWrite` adds the vector for k = the
+non-space answer bytes so far (`_Trail.now()`). Corrected (review N1): at layer 15 no later body layer reads the written row, so later rows
+never see it; at 11 later rows see it through layers 12 to 15's keys and values; in free running the decoder's mLSTM carries every written
+row's effect into later bytes at any layer (N2). Both parses, the (closing byte, k) pairs and the own-vector share are saved.
 
-**Byte i of the source string.** The source string is the last quoted string on the question line (`bytegraft_rand.source_span`). Its id
-index is 1 + its byte offset (BOS is id 0), and the job asserts that the ids there are the string's bytes + 4. The encoder state there is
-causal: the mLSTM runs forward, and the subword expansion walks back from t (`tokenization_bolmo.py:219`). So the state is the same in
-every forward that holds that prefix, including generation.
+**Byte i of the source.** The question line's last quoted string, id 1 + byte offset (asserted); its encoder state is causal (mLSTM;
+subword expansion walks back, `tokenization_bolmo.py:219`), so prefix and full forwards agree; `source_end` is the parse bit there.
 
-**Fixed before the run.** READ_MIN 0.90 (the read on the random strings' bytes; below it a host stops); MOVE_MIN 0.10 (the smallest
-rise in top share that counts). Verdicts: write site wrong, read the problem, carries the letter, no room (baseline top share ≥ 0.90).
-Gains 1, 2, 4, 8 times the class-mean directions; added norm over row norm reported per condition.
+**Choices the decisions left open, stated.** Swap: "the donor's letter" is the donor's own top byte under none, and a donor must differ
+from this letter in gold letter and in own top byte (a host that misspells random strings has its own byte, not the gold, in the row; a
+host that writes one byte everywhere gets no swaps, "too few"). Shuffled and wrong byte take the hard read's ratio (they control it);
+exact, hard and soft sweep their own. The soft read has no random direction (never judged). s uses the gold letter's class-mean norm, so
+the hard read's norm carries that norm when it names another letter (magnitude only). A cell whose letters have no successor (often
+"ends a patch": a word's last letter) has no wrong-byte reading, so it cannot print "carries". Letters with fewer than 3 fit rows in their
+group (index 0 or ≥ 1) get no class direction and are left out of the written conditions (counts in `rows_per_letter`).
 
-**A fake cannot show:** (1) whether the real encoder's state at a consonant of a random string reads like a real word's byte (measured,
-`random_by_letter`; j, q, x, z have few fit rows, `rows_per_letter`, and consonant strings use them as often as any consonant); (2) the
-size of the decoder's bypass path; (3) bit equality of prefix and full forwards on the GPU (condition (0) runs on the same prefix, so
-pairs stay exact); (4) whether a winning letter breaks the space in free running; (5) rates.
+**Deviations from GRAFT.md's control list (N12).** Run: a random direction of equal norm (one per judged condition), the shuffled map, the
+host feeding itself (the identity write), a mismatched position's row (the site swap) and a mismatched byte (wrong byte). Not run: another
+item's donor encoder states (the swap covers the host side), host-only training with the same numbers (no training here), CALM's random
+donor (an untrained encoder's state still holds its byte's embedding, so the read would still name the byte: no discrimination here).
 
-**rand_1** (after the review's W1, C7, C8): stored rows are read first; each Bolmo model's dev word items, and O's 50 published items, are
-decoded first and must match the stored prompt and gold bytes (else stop) and differ in `correct` on at most 2% (else that model stops).
-The stored rows were decoded in fp32 like this job (`bytegraft_scorer.score_state`, look2; S's and F's config.json are equal), hence 2%.
+**A fake cannot show:** the real read on consonants; the bypass's size; prefix against full rows on the GPU (measured by the identity
+check); whether a winning letter breaks the space in free running; rates.
+
+**rand_1** (W1, C7, C8): stored rows read first; each Bolmo model's dev word items and O's 50 published items are decoded first and must
+match the stored prompt and gold bytes (else stop) and differ in `correct` on at most 2% (else that model stops). The stored rows were
+decoded in fp32 like this job (`bytegraft_scorer.score_state`, look2; S's and F's config.json are equal), hence 2%.
