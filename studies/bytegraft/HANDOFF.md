@@ -72,6 +72,16 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 2. `tails_1` (`GRAFT.md` first steps, 5; being built from 20:21Z on `research/bytegraft-tails`): review, then launch.
 3. `pointer_2` (`GRAFT.md` first steps, 6): build after `pointer_1`'s reading in `JOURNAL.md`; it gives a connector its condition.
 The paper "Neurons as an Interpretable Basis" (Goodfire, 10 Nov 2026) was read in full: `LIT_surgery.md` §4a.
+4. Research pass 6, before any claim from `tails_1` or `pointer_1`. Leads from four searches on 2026-11-10, search summaries only,
+   none read: an MIT master's thesis, "AutoDiff" (dspace.mit.edu/handle/1721.1/163027), said to profile every MLP unit of a base and
+   fine-tuned pair by activation gap (Llama 3.1 8B), which bears on `tails_1`'s count; Hu et al., "Transcoder Adapters for
+   Reasoning-Model Diffing", arXiv 2602.20904, said to find adapter features more interpretable than MLP neurons for a fine-tune's
+   change; Huang et al., type-level interchange intervention training, said to train character information into subword models'
+   hidden states (Findings of ACL 2023), which bears on G1 and the connector's comparisons. The searches found no swap of activations
+   between a byte-level and a token model without a learned map, and no account of a per-word state in a word-edit task; that is
+   four queries, not a search of the literature. Queries: "cross-model activation patching" fine-tuned base MLP neurons sparse;
+   model diffing in the neuron basis; interchange intervention between models with different tokenizers; word deletion task, model
+   marks the target position.
 Research pass 5 is done: `research_pass_2026-11-10b.md` (what is published and what is not: `GRAFT.md`, its own section).
 
 **(d) Launch rules learned in phase 1**, each also in §8 with the run that taught it: a capped pre-flight, read, before any long agent
