@@ -1295,3 +1295,53 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   both word rows swapped together; whether the three tasks share the state; the third answers of sub_word and ins_word (unclassified).
 - **Next:** `pointer_2` (`GRAFT.md` first steps, 6).
 
+## 2026-11-10, `rand_1`: F spells random letter strings as well as real words; S loses letters inside a patch; deleting a named letter that is not the last is weak in every model
+
+- **Run:** `results/bytegraft/rand/rand_1` (exit 0; `out/metrics.json` `summary.<model>.<task>.<word|rand>`, `known.<model>`,
+  `out/rows.jsonl` 3,200 decodes, `out/table.txt`, copied to `results/rand_1/table.txt`), `bytegraft_rand` at `c968978b5` on
+  `research/bytegraft-conn`, g6e.4xlarge (no g6e.2xlarge capacity on the first attempt), 20:57 to 21:09Z. Reviewed before launch
+  (`review_2026-11-10_connector.md` W1, C7, C8, fixed). 100 dev words per task, each beside a random consonant string of its length.
+- **Known answers passed exactly** (`known.*`): S 400, S + P0 400 and F 400 dev decodes and O's 50 published decodes give the stored
+  bytes on every item (0 differ; `same_generated` 1.0). Decodes repeat bit for bit in fp32 on this hardware.
+- **Three lines:** conventional, a benchmark read; done once, to say what is missing before a connector is aimed at it. Intention:
+  whether the ability a letter connector would add is absent. The surprise named before the run was F spelling random strings as well
+  as real words. It happened.
+
+| spell, whole string right, percent (95% interval) | real words | random strings | word − random |
+|---|---|---|---|
+| F | 83.0 (75 to 90) | 89.0 (82 to 95) | −6.0 (−15 to 3) |
+| S + P0 | 33.0 (24 to 42) | 43.0 (34 to 53) | −10.0 (−23 to 3) |
+| S | 29.0 (20 to 38) | 22.0 (14 to 30) | 7.0 (−6 to 20) |
+| O | 69.0 (60 to 78) | 57.0 (48 to 67) | 12.0 (−1 to 25) |
+
+| spell, per letter: ends a patch / inside one (letters) | real words | random strings |
+|---|---|---|
+| F | 0.93 (165) / 0.92 (472) | 0.95 (337) / 0.89 (300) |
+| S + P0 | 0.51 (164) / 0.40 (473) | 0.59 (336) / 0.42 (301) |
+| S | 0.49 (164) / 0.37 (473) | 0.46 (336) / 0.25 (301) |
+
+  (`summary.<model>.spell.<cond>.ends_patch`, `.inside_patch`.) Patch ends inside the source string: 1.65 per real word, 3.4 per
+  random string. Samples (S, random strings): "jwbcldp", patch ends at j, d, p, wrote " j l d p"; "zxcmtq", ends at c, t, q, wrote
+  " x c m t q". F, "jwbcldp": wrote " j b c l d p" (one inside letter dropped); F right: "msbk" in del_char wrote " msb".
+- **Other tasks, percent, real words / random strings:** del_char F 28 / 46 (difference −18, −32 to −4), S + P0 12 / 24, S 10 / 11,
+  O 15 / 10; spell_inverse F 18 / 10, S + P0 41 / 52, S 9 / 3, O 5 / 2; contains_char 47 to 48 for F, S and O on both (one class),
+  S + P0 72 / 61. Dev words are rare words; on spell_inverse F writes a commoner word ("metier" given, wrote " meter").
+- **del_char by target** (`results/rand_1/del_split.{py,json}`, from the stored rows; items whose deleted letter occurs once):
+  the last letter: F 14 of 16 (words), 12 of 14 (random); S + P0 6 of 16, 9 of 14. A letter that is not the last: F 14 of 75 (0.19)
+  on words, 34 of 86 (0.40) on random strings; S + P0 6 of 75, 15 of 86; S 4 of 75, 6 of 86. Patch ends do not explain it: among
+  targets that are not the last letter, F deletes 7 of 31 that end a patch and 27 of 55 inside one (random strings).
+- **Readings (the coordinator's; one item set, 100 items per cell):**
+  1. F's spelling is not word memory: it copies letters it has never seen together. With `letters_1` (the body's rows of a word do
+     not hold its middle letters for a ridge or MLP probe, 0.15 to 0.28) F spells letters inside a patch at 0.89 to 0.92, so F has a
+     route for them that those probes did not find. The decoder's byte path around the body is the candidate; `connector_1`'s row
+     swap tests it directly (if the next letter does not follow a swapped deciding row, the body does not set it).
+  2. G1 in behaviour, for S: a letter inside a patch is spelled about half as often as one that ends a patch on random strings
+     (0.25 against 0.46). P0 raises both and keeps the gap; F's second training stage closes it.
+  3. The ability missing in all four models is not spelling. It is an edit at a named letter: F deletes a named letter that is not
+     the last one in 0.19 of real words. That is the target for a graft, with a reference inside the same model (0.40 on random
+     strings).
+  4. For `connector_1`: F has no room on spell (the rules then read log-odds only); S + P0 is the host with room (0.40 to 0.42
+     inside a patch).
+- **Not shown:** why F does better on random strings in del_char (short patches, no repeated letters and no vowels all differ);
+  where F's inside-patch letters travel.
+
