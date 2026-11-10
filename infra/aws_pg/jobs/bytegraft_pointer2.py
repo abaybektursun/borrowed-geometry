@@ -29,26 +29,33 @@ Parts, per model (F, S + P0, O + P0); every decode is a row of runs.jsonl with i
      write the text runs.jsonl stores; at most 1 pair in 24 differs (a pair this job does not keep counts as differing). A failure
      saves what exists, stops that model, and the job exits non-zero at the end.
   B  both candidate words' rows from the other prompt at once, points 5, 7, 9, 11, on the B pairs: the edit should follow the other
-     prompt. p* = the point with the highest follow share, ties to the lower point.
+     prompt. p* = the point with the highest follow share, ties to the lower point. B is run again at p* on every C test pair: the most
+     a word-row write does on the pairs MOVE is read on (the ceiling, review W1).
   C  at p*. For each fit sentence and each of its two candidate words, the word's row when it is the operand minus its row when it is
-     not (the pair's two prompts; `direction`). Rows: the word's last row (the row holding its last byte), or all its rows averaged;
-     pointer_1 always swapped every row of a word, so its runs cannot tell which row matters, and the variant is chosen on the fit half
-     (MOVE at k = 1 on the B pairs, ties to the last row). d = the mean difference, u = d/|d|; the top k principal directions of the
-     differences (SVD, uncentered, as pointer_1's part 2). Per task and pooled over the three tasks.
+     not (the pair's two prompts; `direction`). Rows: the word's last row (the row holding its last byte), or with --variants last,all
+     also all its rows averaged, the variant chosen on the fit half (MOVE at k = 1 on the B pairs, ties to the last row); pointer_1
+     always swapped every row of a word, so its runs cannot tell which row matters ("all" is cut by default to stay near 20
+     GPU-minutes). d = the mean difference, u = d/|d|; for k > 1 the basis is u and then the top k − 1 principal directions of the
+     differences with their component along u removed, so the k-subspace holds u (review C2). Per task and pooled over the tasks.
      A write sets the coordinate: x' = x + (t − x·u) u, t = the fit half's mean coordinate of rows that are the operand ("set") or are
      not ("clear"); for k > 1 the same in the subspace (`writes`). Test half, each pair: SET at the third word, CLEAR at w1, MOVE = both;
      controls for MOVE at k = 1: a random direction with the same shift (t − x·u) per row, and the normalized mean difference between
      rows of two different words neither of which is the operand (a candidate word where it is not the operand minus the third word,
-     same prompt, same sentences, same count). Outcomes by exact strings built with the item rules (`outcome_strings`).
-     Across tasks: a task's d on another task's test pairs (six ordered pairs, MOVE, k = 1). Pooled d: MOVE, k = 1, on every test pair.
-  X  across models: F's d in S + P0 and in O + P0, S + P0's d in F (MOVE, k = 1, the donor's u and t, fitted at the host's p* and row
-     variant), on the host's test pairs whose written rows have the same byte spans in the donor (as pointer_1's part 3), beside the
-     host's own d on the same pairs.
-  Reading (frozen; test half; shares with 95% intervals, bootstrap over sentences): "a direction sets the address" when MOVE at k = 1
-  gives moved on at least 0.50 and both controls give moved on at most 0.10; "partly" from 0.20 to below 0.50; "no" below 0.20; if k = 1
-  says no and the largest k reaches 0.50, "a small subspace"; fewer than --min-pairs test pairs, "too few". Added here, the case the brief
-  leaves open: MOVE at least 0.50 with a control above 0.10 reads "controls move too". Cross-task, pooled and cross-model shares are
-  printed beside the same-task, same-model share on the same pairs, with no verdict word.
+     same prompt, same sentences, same count); for MOVE at each k > 1, a random k-dimensional subspace with the same coordinate shifts.
+     Every write records |x' − x| / |x| per written word (review C3). Outcomes by exact strings built with the item rules
+     (`outcome_strings`). Across tasks: a task's d on another task's test pairs (six ordered pairs, MOVE, k = 1). Pooled d: MOVE, k = 1,
+     on every test pair.
+  X  across models: F's d in S + P0 and in O + P0, S + P0's d in F (MOVE, k = 1, fitted at the host's p* and row variant), on the host's
+     test pairs whose written rows have the same byte spans in the donor (as pointer_1's part 3), twice: with the donor's set and clear,
+     and with the host's own set and clear along the donor's u (review C4); beside the host's own d on the same pairs.
+  Reading (frozen; test half; shares with 95% intervals, bootstrap over sentences). The pooled cell (all tasks) is the headline; a task
+  cell rests on about 6 sentences. Fewer than --min-pairs test pairs: "too few". Else, when B's follow share at p* on the cell's test
+  pairs is under 0.50: "ceiling below the line: full rows move the edit on <B>; the direction on <MOVE>", and no other word (frozen
+  2026-11-10 after review W1). Else, with MOVE / B printed beside: "a direction sets the address" when MOVE at k = 1 gives moved on at
+  least 0.50 and both controls give moved on at most 0.10; "controls move too" when MOVE is at least 0.50 and a control above 0.10 (the
+  case the brief left open); "partly" from 0.20 to below 0.50; below 0.20, "a small subspace" when MOVE at the largest k reaches 0.50 and
+  its random subspace moves at most 0.10, else "no". Cross-task, pooled and cross-model shares are printed beside the same-task,
+  same-model share on the same pairs, with no verdict word.
 """
 from __future__ import annotations
 
@@ -72,7 +79,10 @@ OUTCOMES = ("stay", "moved", "both", "no_edit", "other")
 ARMS = ("set", "clear", "move")
 CONTROLS = ("move_random", "move_words")
 VARIANTS = ("last", "all")
-RATE = {"bolmo": 0.46, "token": 0.17}       # seconds per decode measured in pointer_1 (filter_F, filter_O+P0)
+TENSORS = ("u", "words", "random", "k", "on", "off")      # a direction's tensors, kept out of metrics.json
+HEADLINE = ("The pooled cell (all tasks) is the headline; a task cell rests on about 6 sentences and reads too few under --min-pairs "
+            "pairs.")
+RATE ={"bolmo": 0.46, "token": 0.17}       # seconds per decode measured in pointer_1 (filter_F, filter_O+P0)
 
 
 # ------------------------------------------------------------------------------------------------ halves, words, rows
@@ -171,10 +181,10 @@ def tally(runs: list, cluster: dict, min_pairs: int, classes=OUTCOMES, draws: in
     import numpy as np
     assert all(x in classes for _, x, _ in runs), {x for _, x, _ in runs}
     ids = {o: [p for p, x, _ in runs if x == o] for o in classes}
-    out = {"n": len(runs), "too_few": len(runs) < min_pairs, "not_applied": sum(not a for *_, a in runs), "ids": ids}
+    groups = sorted({cluster[p] for p, _, _ in runs})
+    out = {"n": len(runs), "sentences": len(groups), "too_few": len(runs) < min_pairs, "not_applied": sum(not a for *_, a in runs), "ids": ids}
     if not runs:
         return {**out, **{o: None for o in classes}, "interval": None}
-    groups = sorted({cluster[p] for p, _, _ in runs})
     col = {g: i for i, g in enumerate(groups)}
     count, hits = np.zeros(len(groups)), np.zeros((len(classes), len(groups)))
     for p, x, _ in runs:
@@ -186,50 +196,106 @@ def tally(runs: list, cluster: dict, min_pairs: int, classes=OUTCOMES, draws: in
             "interval": {o: [float(lo[i]), float(hi[i])] for i, o in enumerate(classes)}}
 
 
-def verdict(move: dict, rand: dict, words: dict, move_k, min_pairs: int) -> str:
-    """The frozen reading of one cell (see the module text). `move_k` is MOVE at the largest k, None when that k was not run."""
-    if move["n"] < min_pairs or rand["n"] < min_pairs or words["n"] < min_pairs:
+def verdict(move: dict, rand: dict, words: dict, b: dict, move_k, rand_k, min_pairs: int) -> str:
+    """The frozen reading of one cell (see the module text): MOVE at k = 1, its two controls and B (full rows) on the same pairs;
+    `move_k`, `rand_k` MOVE and its random subspace at the largest k, None when that k was not run."""
+    if min(c["n"] for c in (move, rand, words, b)) < min_pairs:
         return "too few"
+    if b["follow"] < 0.50:
+        return f"ceiling below the line: full rows move the edit on {b['follow']:.2f}; the direction on {move['moved']:.2f}"
     if move["moved"] >= 0.50:
         return "a direction sets the address" if max(rand["moved"], words["moved"]) <= 0.10 else "controls move too"
     if move["moved"] >= 0.20:
         return "partly"
-    if move_k is not None and move_k["n"] >= min_pairs and move_k["moved"] >= 0.50:
+    if (move_k is not None and min(move_k["n"], rand_k["n"]) >= min_pairs and move_k["moved"] >= 0.50
+            and rand_k["moved"] <= 0.10):
         return "a small subspace"
     return "no"
 
 
+def ratio(move: list, b: list, cluster: dict, draws: int = 2000) -> dict:
+    """MOVE's moved count over B's follow count on the same pairs (runs [(pair id, outcome, applied)]), with a 95% interval from a
+    bootstrap over sentences drawn together for both; draws in which B follows on no pair are left out and counted."""
+    import numpy as np
+    m, f = {p: x == "moved" for p, x, _ in move}, {p: x == "follow" for p, x, _ in b}
+    assert set(m) == set(f), "MOVE and B on different pairs"
+    if not any(f.values()):
+        return {"ratio": None, "interval": None, "draws_without_b": None}
+    groups = sorted({cluster[p] for p in m})
+    col = {g: i for i, g in enumerate(groups)}
+    num, den = np.zeros(len(groups)), np.zeros(len(groups))
+    for p in m:
+        num[col[cluster[p]]] += m[p]
+        den[col[cluster[p]]] += f[p]
+    pick = np.random.default_rng(SEED).integers(0, len(groups), (draws, len(groups)))
+    n_, d_ = num[pick].sum(-1), den[pick].sum(-1)
+    ok = d_ > 0
+    lo, hi = np.percentile(n_[ok] / d_[ok], [2.5, 97.5])
+    return {"ratio": float(num.sum() / den.sum()), "interval": [float(lo), float(hi)], "draws_without_b": int((~ok).sum())}
+
+
 # ------------------------------------------------------------------------------------------------ directions and writes
+def complement(u):
+    """[H, H − 1] orthonormal columns spanning the space orthogonal to the unit vector u: a Householder reflection sends u to ∓e₀, so
+    its columns 1 to H − 1 are orthogonal to u."""
+    import torch
+    e = torch.zeros_like(u)
+    e[0] = 1.0
+    v = u + (1.0 if float(u[0]) >= 0 else -1.0) * e
+    return (torch.eye(len(u), dtype=u.dtype) - 2.0 * torch.outer(v, v) / (v @ v))[:, 1:]
+
+
 def fit_direction(on, off, ctrl, ks: list, key: str) -> dict:
     """From fit rows [n, H]: `on` a word's row(s) where it is the operand, `off` the same word's where it is not, `ctrl` a non-operand
     word minus the third word. u = mean(on − off) normalized, its "set" and "clear" coordinates (the mean of on·u and off·u); for each
-    k > 1 up to the count of rows, the top k right singular vectors of on − off with the mean coordinates of on and off in them; the
-    words control (mean of ctrl, normalized) and a seeded random unit direction."""
+    k > 1 up to the count of rows, the basis u and then the top k − 1 right singular vectors of on − off with their component along u
+    removed (taken inside u's orthogonal complement, so the basis is orthonormal), with the mean coordinates of on and off in it and a
+    seeded random k-subspace; the words control (mean of ctrl, normalized) and a seeded random unit direction. |d| is also given against
+    the mean norm of the "off" rows."""
     import torch
     D = (on - off).double()
     d = D.mean(0)
     if float(d.norm()) == 0.0:
         raise ValueError("the mean difference is zero")
-    u = (d / d.norm()).float()
-    _, sv, vh = torch.linalg.svd(D, full_matrices=False)
+    ud = d / d.norm()
+    u = ud.float()
+    Q = complement(ud)
+    _, _, vh = torch.linalg.svd(D @ Q, full_matrices=False)
     k_dirs = {}
     for k in ks:
-        if 1 < k <= vh.shape[0]:
-            B = vh[:k].float()
-            k_dirs[k] = {"basis": B, "set": (on @ B.T).mean(0), "clear": (off @ B.T).mean(0)}
+        if 1 < k <= len(D):
+            B = torch.cat([ud[None], vh[:k - 1] @ Q.T]).float()
+            k_dirs[k] = {"basis": B, "set": (on @ B.T).mean(0), "clear": (off @ B.T).mean(0),
+                         "random": P.random_basis(k, D.shape[1], f"{key}:k{k}")}
     c = ctrl.double().mean(0)
     on_u, off_u = on @ u, off @ u
+    energy = {"1": float((D @ ud).pow(2).sum() / D.pow(2).sum())}
+    energy.update({str(k): float((D.float() @ K["basis"].T).pow(2).sum() / D.float().pow(2).sum()) for k, K in k_dirs.items()})
     return {"n": len(D), "u": u, "set": float(on_u.mean()), "clear": float(off_u.mean()), "norm": float(d.norm()),
+            "norm_over_row": float(d.norm() / off.double().norm(dim=1).mean()),
             "sd_on": float(on_u.std()) if len(D) > 1 else None, "sd_off": float(off_u.std()) if len(D) > 1 else None,
-            "energy": {str(k): float((sv[:k] ** 2).sum() / (sv ** 2).sum()) for k in ks if k <= len(sv)},
-            "cos_pc1": float(abs(vh[0].float() @ u)), "words": (c / c.norm()).float(), "cos_words": float(c @ d / (c.norm() * d.norm())),
-            "random": P.random_basis(1, D.shape[1], key)[0], "k": k_dirs}
+            "energy": energy, "words": (c / c.norm()).float(), "cos_words": float(c @ d / (c.norm() * d.norm())),
+            "random": P.random_basis(1, D.shape[1], key)[0], "k": k_dirs, "on": on, "off": off}
+
+
+def change(put: dict, x_rows: dict, rows: list):
+    """The mean over `rows` written by `put` of |x' − x| / |x|, x the stored row and x' what `Interchange` writes on it; None when
+    none of `rows` is written."""
+    out = []
+    for r in rows:
+        if r in put:
+            t, b = put[r]
+            x = x_rows[r]
+            new = t if b is None else x + ((t - x) @ b.T) @ b
+            out.append(float((new - x).norm() / x.norm()))
+    return sum(out) / len(out) if out else None
 
 
 def writes(dirn: dict, k: int, arm: str, rows3: list, rows1: list, x_rows: dict) -> dict:
     """{row: (target, basis)} for `Interchange` at one point, which writes x + ((target − x) Bᵀ) B. set, clear, move: the coordinate in u
     (k = 1) or in the k-subspace set to "set" at the third word's rows, to "clear" at w1's, or both. move_random, move_words (k = 1): each
-    row moved along that direction by the shift u's write gives it, (t − x·u), x the base's own row at that point (`x_rows`)."""
+    row moved along that direction by the shift u's write gives it, (t − x·u), x the base's own row at that point (`x_rows`).
+    move_random (k > 1): each row moved in the random k-subspace by the coordinate shifts the k-subspace's write gives it."""
     if arm in ARMS:
         if k == 1:
             basis, ts, tc = dirn["u"][None], dirn["set"] * dirn["u"], dirn["clear"] * dirn["u"]
@@ -239,7 +305,14 @@ def writes(dirn: dict, k: int, arm: str, rows3: list, rows1: list, x_rows: dict)
         out = {r: (ts, basis) for r in rows3} if arm in ("set", "move") else {}
         out.update({r: (tc, basis) for r in rows1} if arm in ("clear", "move") else {})
         return out
-    assert k == 1 and arm in CONTROLS, (k, arm)
+    if k > 1:
+        assert arm == "move_random", (k, arm)
+        K = dirn["k"][k]
+        R = K["random"]
+        out = {r: (x_rows[r] + (K["set"] - x_rows[r] @ K["basis"].T) @ R, R) for r in rows3}
+        out.update({r: (x_rows[r] + (K["clear"] - x_rows[r] @ K["basis"].T) @ R, R) for r in rows1})
+        return out
+    assert arm in CONTROLS, (k, arm)
     v, u = dirn["random" if arm == "move_random" else "words"], dirn["u"]
     out = {r: (x_rows[r] + (dirn["set"] - float(x_rows[r] @ u)) * v, v[None]) for r in rows3}
     out.update({r: (x_rows[r] + (dirn["clear"] - float(x_rows[r] @ u)) * v, v[None]) for r in rows1})
@@ -336,7 +409,7 @@ class Job(P.Job):
         return self.dirs[key]
 
     def trial_c(self, part: str, host: str, donor: str, pr: dict, dir_task: str, k: int, arm: str, dirn: dict, point: str,
-                variant: str) -> tuple:
+                variant: str, **extra) -> tuple:
         rows, w3 = self.word_rows(host, pr)[variant], self.third[pr["id"]]
         base = self.prompts[pr["base"]]
         cap = self.cap[host][pr["base"]]
@@ -349,14 +422,15 @@ class Job(P.Job):
         oc = classify(row["generated"], strings)
         self.log({"part": part, "host": host, "donor": donor, "pair": pr["id"], "task": pr["task"], "dir_task": dir_task, "point": point,
                   "variant": variant, "k": k, "arm": arm, "third": w3, "outcome": oc, "applied": applied,
-                  "generated": row["generated"].decode("utf-8", "replace")})
+                  "change": {w: change(put[point], cap["vec"][point], rows[w]) for w in ("third", "w1")},
+                  "generated": row["generated"].decode("utf-8", "replace"), **extra})
         return pr["id"], oc, applied
 
     # -------------------------------------------------------------------- plan
     def plan(self) -> None:
-        """Decodes per part and model with the kept pairs (C at most: a k with fewer fit rows than k is not run), and minutes at the
-        filter's measured rates and at pointer_1's."""
-        per_pair = len(ARMS) * len(self.a.ks) + len(CONTROLS) + 1 + (len(TASKS) - 1)
+        """Decodes per part and model with the kept pairs (C at most: a k with fewer fit rows than k is not run; X at most: a pair
+        without matching spans is not run), and minutes at the filter's measured rates and at pointer_1's."""
+        per_pair = len(ARMS) * len(self.a.ks) + len(CONTROLS) + (len(self.a.ks) - 1) + 1 + (len(TASKS) - 1)
         hosts = {h for _, h in CROSS}
         count = {}
         for x in MODELS:
@@ -364,7 +438,7 @@ class Job(P.Job):
             n_p1 = len({r["pair"] for r in self.p1_runs if r["part"] == "part1" and r["host"] == x and r["point"] == A2_POINT})
             count[x] = {"filter": len(self.prompts), "A1": n_b, "A2": 2 * n_p1, "B": len(POINTS) * n_b,
                         "variant": (len(self.a.variants) if len(self.a.variants) > 1 else 0) * n_b, "C": per_pair * n_t,
-                        "X": n_t if x in hosts else 0}
+                        "Btest": n_t, "X": 2 * n_t if x in hosts else 0}
         total = {x: sum(v.values()) for x, v in count.items()}
         kind = {x: self.handles[x][1] for x in MODELS}
         self.save("plan", {"decodes": count, "total": total,
@@ -441,8 +515,7 @@ class Job(P.Job):
         import torch
         p, v = self.pstar[x], self.variant[x]
         groups = [(t,) for t in TASKS] + [TASKS]
-        out = {"+".join(g): {k: d for k, d in self.direction(x, g, p, v).items() if k not in ("u", "words", "random", "k", "pairs")}
-               for g in groups}
+        out = {"+".join(g): {k: d for k, d in self.direction(x, g, p, v).items() if k not in TENSORS + ("pairs",)} for g in groups}
         us = {"+".join(g): self.direction(x, g, p, v)["u"] for g in groups}
         out["cos_between"] = {f"{a}|{b}": float(torch.dot(us[a], us[b])) for a in us for b in us if a < b}
         return out
@@ -457,6 +530,9 @@ class Job(P.Job):
             disjoint(self.direction(x, g, p, v)["pairs"], ids, self.sentence)
         self.save(f"fit_{x}", {"point": p, "variant": v, "directions": self.fit_table(x)}, t0)
         for i, pr in enumerate(test):
+            st, src, base = self.sites[x][pr["id"]], self.cap[x][pr["source"]]["vec"][p], self.cap[x][pr["base"]]["vec"][p]
+            put = {r: (src[r], None) for r in st["w1"] + st["w2"]}
+            self.trial("Btest", x, None, pr, "w1+w2", p, {p: put}, change={w: change(put, base, st[w]) for w in ("w1", "w2")})
             own = self.direction(x, (pr["task"],), p, v)
             for k in self.a.ks:
                 if k == 1 or k in own["k"]:
@@ -464,6 +540,9 @@ class Job(P.Job):
                         self.trial_c("C", x, x, pr, pr["task"], k, arm, own, p, v)
             for arm in CONTROLS:
                 self.trial_c("C", x, x, pr, pr["task"], 1, arm, own, p, v)
+            for k in self.a.ks[1:]:
+                if k in own["k"]:
+                    self.trial_c("C", x, x, pr, pr["task"], k, "move_random", own, p, v)
             self.trial_c("C", x, x, pr, "pooled", 1, "move", self.direction(x, TASKS, p, v), p, v)
             for other in TASKS:
                 if other != pr["task"]:
@@ -476,21 +555,30 @@ class Job(P.Job):
 
     def c_table(self, x: str) -> dict:
         runs = self.runs_of(part="C", host=x)
+        btest = {r["pair"]: (r["pair"], r["outcome"], r["applied"]) for r in self.runs_of(part="Btest", host=x)}
         kmax = max(self.a.ks)
 
         def cell(sel) -> dict:
-            return self.cell([(r["pair"], r["outcome"], r["applied"]) for r in runs if sel(r)])
+            got = [r for r in runs if sel(r)]
+            return {**self.cell([(r["pair"], r["outcome"], r["applied"]) for r in got]),
+                    "change": {w: P.mean([r["change"][w] for r in got]) for w in ("third", "w1")}}
         table, verdicts = {}, {}
         for task in TASKS + ("all",):
             def inn(r, task=task):
                 return (task == "all" or r["task"] == task) and r["dir_task"] == r["task"]
             t = {str(k): {arm: cell(lambda r, k=k, arm=arm: inn(r) and r["k"] == k and r["arm"] == arm) for arm in ARMS} for k in self.a.ks}
             t["1"].update({arm: cell(lambda r, arm=arm: inn(r) and r["k"] == 1 and r["arm"] == arm) for arm in CONTROLS})
-            mine = {r["pair"] for r in runs if inn(r)}
+            for k in self.a.ks[1:]:
+                t[str(k)]["move_random"] = cell(lambda r, k=k: inn(r) and r["k"] == k and r["arm"] == "move_random")
+            move = [(r["pair"], r["outcome"], r["applied"]) for r in runs if inn(r) and r["k"] == 1 and r["arm"] == "move"]
+            t["B"] = self.cell([btest[q] for q, _, _ in move], P.OUTCOMES)
+            t["move_over_B"] = ratio(move, [btest[q] for q, _, _ in move], self.sentence)
+            mine = {q for q, _, _ in move}
             t["pooled_move"] = cell(lambda r: r["pair"] in mine and r["dir_task"] == "pooled")
             table[task] = t
-            verdicts[task] = verdict(t["1"]["move"], t["1"]["move_random"], t["1"]["move_words"],
-                                     t[str(kmax)]["move"] if t[str(kmax)]["move"]["n"] else None, self.a.min_pairs)
+            big = t[str(kmax)] if kmax > 1 and t[str(kmax)]["move"]["n"] else None
+            verdicts[task] = verdict(t["1"]["move"], t["1"]["move_random"], t["1"]["move_words"], t["B"],
+                                     big and big["move"], big and big["move_random"], self.a.min_pairs)
         cross = {}
         for a in TASKS:
             for b in TASKS:
@@ -500,31 +588,36 @@ class Job(P.Job):
                     cross[f"{a}>{b}"] = {"move": cell(lambda r, a=a, b=b: r["task"] == b and r["dir_task"] == a),
                                          "own": cell(lambda r, pairs=pairs: r["pair"] in pairs and r["dir_task"] == r["task"]
                                                      and r["k"] == 1 and r["arm"] == "move")}
-        return {"table": table, "verdict": verdicts, "largest_k": kmax, "cross_task": cross}
+        return {"headline": HEADLINE, "table": table, "verdict": verdicts, "largest_k": kmax, "cross_task": cross}
 
     # -------------------------------------------------------------------- X
     def cross_model(self, g: str, h: str) -> None:
         t0 = time.time()
         p, v = self.pstar[h], self.variant[h]
-        runs, unmatched = [], []
+        runs, unmatched, offsets = {"donor": [], "host": []}, [], {}
         for pr in self.test_pairs[h]:
             rows = self.word_rows(h, pr)[v]
             hs, ds = self.cap[h][pr["base"]]["spans"], self.cap[g][pr["base"]]["spans"]
             if ds is None or not {tuple(hs[r]) for r in rows["third"] + rows["w1"]} <= {tuple(s) for s in ds}:
                 unmatched.append(pr["id"])
                 continue
-            dirn = self.direction(g, (pr["task"],), p, v)
-            disjoint(dirn["pairs"], [pr["id"]], self.sentence)
-            runs.append(self.trial_c("X", h, g, pr, pr["task"], 1, "move", dirn, p, v))
-            self.save("progress", {"part": "X", "donor": g, "host": h, "done": len(runs) + len(unmatched), "of": len(self.test_pairs[h])}, t0)
+            dirn, mine = self.direction(g, (pr["task"],), p, v), self.direction(h, (pr["task"],), p, v)
+            disjoint(dirn["pairs"] + mine["pairs"], [pr["id"]], self.sentence)
+            at_host = {**dirn, "set": float((mine["on"] @ dirn["u"]).mean()), "clear": float((mine["off"] @ dirn["u"]).mean())}
+            offsets[pr["task"]] = {"donor": [dirn["set"], dirn["clear"]], "host": [at_host["set"], at_host["clear"]]}
+            runs["donor"].append(self.trial_c("X", h, g, pr, pr["task"], 1, "move", dirn, p, v, offsets="donor"))
+            runs["host"].append(self.trial_c("X", h, g, pr, pr["task"], 1, "move", at_host, p, v, offsets="host"))
+            self.save("progress", {"part": "X", "donor": g, "host": h, "done": len(runs["donor"]) + len(unmatched), "of": len(self.test_pairs[h])}, t0)
         own = {r["pair"]: (r["pair"], r["outcome"], r["applied"]) for r in self.runs_of(part="C", host=h, k=1, arm="move")
                if r["dir_task"] == r["task"]}
         table = {}
         for task in TASKS + ("all",):
-            mine = [q for q in runs if task == "all" or self.pair[q[0]]["task"] == task]
-            table[task] = {"donor": self.cell(mine), "host_own": self.cell([own[q[0]] for q in mine])}
-        self.save(f"X_{g}>{h}", {"point": p, "variant": v, "unmatched_spans": unmatched, "table": table,
-                                 "rule": "the donor's u, set and clear, fitted on the donor's fit half at the host's p* and row variant"}, t0)
+            pick = {o: [q for q in rr if task == "all" or self.pair[q[0]]["task"] == task] for o, rr in runs.items()}
+            table[task] = {"donor": self.cell(pick["donor"]), "donor_u_host_offsets": self.cell(pick["host"]),
+                           "host_own": self.cell([own[q[0]] for q in pick["donor"]])}
+        self.save(f"X_{g}>{h}", {"point": p, "variant": v, "unmatched_spans": unmatched, "table": table, "set_clear_along_donor_u": offsets,
+                                 "rule": "the donor's u fitted on the donor's fit half at the host's p* and row variant, with the donor's "
+                                         "set and clear, and with the host's own (the mean of the host's fit rows along the donor's u)"}, t0)
 
 
 def inputs_operand(prompt: dict) -> str:
@@ -555,21 +648,28 @@ def summary(job: Job) -> list:
             lines.append(f"  rows: {t['chosen']} (MOVE k 1 on the fit half: " + "; ".join(f"{v} {share(c)}" for v, c in t["moved_by_variant"].items()) + ")")
         t = job.tables.get(f"C_{x}")
         if t:
-            lines.append(f"C {x} at point {t['point']}, rows {t['variant']}, test half, own task's d:")
-            for task in TASKS + ("all",):
-                c = t["table"][task]
-                lines.append(f"  {task:8s} k1 SET both {share(c['1']['set'], 'both')} | CLEAR no_edit {share(c['1']['clear'], 'no_edit')} | "
-                             f"MOVE moved {share(c['1']['move'])} | random {share(c['1']['move_random'])} | words {share(c['1']['move_words'])}")
-                lines.append(f"  {'':8s} " + " | ".join(f"k{k} MOVE moved {share(c[k]['move'])}" for k in c if k not in ("1", "pooled_move"))
-                             + f" | pooled d MOVE moved {share(c['pooled_move'])} -> {t['verdict'][task]}")
+            lines.append(f"C {x} at point {t['point']}, rows {t['variant']}, test half, own task's d. {t['headline']}")
+            for task in ("all",) + TASKS:
+                c, q = t["table"][task], t["table"][task]["move_over_B"]
+                ks = [k for k in c if k.isdigit() and k != "1"]
+                lines.append(f"  {task:8s} B (full rows) follow {share(c['B'], 'follow')} | k1 MOVE moved {share(c['1']['move'])} | MOVE/B "
+                             + (f"{q['ratio']:.2f} [{q['interval'][0]:.2f}, {q['interval'][1]:.2f}]" if q["ratio"] is not None else "-")
+                             + f" -> {t['verdict'][task]}")
+                lines.append(f"  {'':8s} k1 SET both {share(c['1']['set'], 'both')} | CLEAR no_edit {share(c['1']['clear'], 'no_edit')} | "
+                             f"random {share(c['1']['move_random'])} | words {share(c['1']['move_words'])} | "
+                             + " | ".join(f"k{k} MOVE moved {share(c[k]['move'])}, random k{k} {share(c[k]['move_random'])}" for k in ks)
+                             + f" | pooled d MOVE moved {share(c['pooled_move'])}")
+                lines.append(f"  {'':8s} |x' - x| / |x| at the third word and w1: MOVE {c['1']['move']['change']}, random "
+                             f"{c['1']['move_random']['change']}, words {c['1']['move_words']['change']}")
             lines.append("  across tasks, MOVE k 1 moved (the task's own d on the same pairs): "
                          + "; ".join(f"{k} {share(v['move'])} ({share(v['own'])})" for k, v in t["cross_task"].items()))
     for g, h in CROSS:
         t = job.tables.get(f"X_{g}>{h}")
         if t:
-            lines.append(f"X {g}'s d into {h} at {t['point']}, MOVE k 1 moved (the host's own d on the same pairs), "
-                         f"{len(t['unmatched_spans'])} pairs without matching spans: "
-                         + "; ".join(f"{task} {share(c['donor'])} ({share(c['host_own'])})" for task, c in t["table"].items()))
+            lines.append(f"X {g}'s u into {h} at {t['point']}, MOVE k 1 moved with the donor's set and clear / with the host's own "
+                         f"(the host's own d on the same pairs), {len(t['unmatched_spans'])} pairs without matching spans: "
+                         + "; ".join(f"{task} {share(c['donor'])} / {share(c['donor_u_host_offsets'])} ({share(c['host_own'])})"
+                                     for task, c in t["table"].items()))
     return lines
 
 
@@ -582,10 +682,11 @@ def main() -> None:
     ap.add_argument("--p1", required=True, help="pointer_1's out folder with pairs.json and runs.jsonl (S3 or local)")
     ap.add_argument("--core", default="real", help='"real", or "module:attr" naming a fake core (the dry run)')
     ap.add_argument("--sentences", type=int, default=60, help="sentences per task, as pointer_1 (its pairs are checked)")
-    ap.add_argument("--n-b", type=int, default=8, help="pairs per task and model for A1, B and the row variant (fit half)")
-    ap.add_argument("--n-test", type=int, default=12, help="test pairs per task and model for C and X")
+    ap.add_argument("--n-b", type=int, default=7, help="pairs per task and model for A1, B and the row variant (fit half)")
+    ap.add_argument("--n-test", type=int, default=12, help="test pairs per task and model for C, B at p* and X")
     ap.add_argument("--ks", default="1,16", help="subspace sizes of C; 1 first (k = 4 cut to stay near 20 GPU-minutes)")
-    ap.add_argument("--variants", default="last,all", help='the word rows: "last" (its last row), "all" (every row, averaged)')
+    ap.add_argument("--variants", default="last", help='the word rows: "last" (its last row), "all" (every row, averaged); "last,all" '
+                                                        "chooses on the fit half (cut by default to stay near 20 GPU-minutes)")
     ap.add_argument("--stop-share", type=float, default=0.95)
     ap.add_argument("--min-pairs", type=int, default=10, help="a cell with fewer pairs is marked too few; A1 too")
     a = ap.parse_args()
@@ -654,7 +755,7 @@ def main() -> None:
     for g, h in CROSS:
         if g in alive and h in alive:
             job.cross_model(g, h)
-    banked = {f"{x}|{'+'.join(g)}": {k: v for k, v in job.direction(x, g, job.pstar[x], job.variant[x]).items() if k != "k"}
+    banked = {f"{x}|{'+'.join(g)}": {k: v for k, v in job.direction(x, g, job.pstar[x], job.variant[x]).items() if k not in ("k", "on", "off")}
               for x in alive for g in [(t,) for t in TASKS] + [TASKS]}
     torch.save(banked, out.path / "directions.pt")
     lines = summary(job)

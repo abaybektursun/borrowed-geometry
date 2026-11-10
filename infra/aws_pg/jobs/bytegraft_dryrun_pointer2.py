@@ -279,22 +279,38 @@ def test_helpers():
           and R.classify(b' A B "', pre) == "stay" and R.classify(b" A", pre) == "other")
 
     c = lambda m, n=12: {"n": n, "moved": m}      # noqa: E731
-    branches = {"a direction sets the address": R.verdict(c(0.6), c(0.1), c(0.0), c(0.9), 10),
-                "controls move too": R.verdict(c(0.6), c(0.2), c(0.0), c(0.9), 10),
-                "partly": R.verdict(c(0.3), c(0.0), c(0.0), c(0.9), 10),
-                "a small subspace": R.verdict(c(0.1), c(0.0), c(0.0), c(0.5), 10),
-                "no": R.verdict(c(0.1), c(0.0), c(0.0), c(0.4), 10)}
+    b = lambda f, n=12: {"n": n, "follow": f}     # noqa: E731
+    branches = {"a direction sets the address": R.verdict(c(0.6), c(0.1), c(0.0), b(0.5), c(0.9), c(0.0), 10),
+                "controls move too": R.verdict(c(0.6), c(0.2), c(0.0), b(0.9), c(0.9), c(0.0), 10),
+                "partly": R.verdict(c(0.3), c(0.0), c(0.0), b(0.9), c(0.9), c(0.0), 10),
+                "a small subspace": R.verdict(c(0.1), c(0.0), c(0.0), b(0.9), c(0.5), c(0.1), 10),
+                "no": R.verdict(c(0.1), c(0.0), c(0.0), b(0.9), c(0.4), c(0.0), 10),
+                "ceiling below the line: full rows move the edit on 0.49; the direction on 0.30":
+                    R.verdict(c(0.3), c(0.0), c(0.0), b(0.49), c(0.9), c(0.0), 10)}
     check("verdict: every branch of the frozen reading is reached, at its boundary values", all(k == v for k, v in branches.items()), branches)
-    check("verdict: no larger k run reads no; fewer pairs than the minimum in MOVE or a control reads too few",
-          R.verdict(c(0.1), c(0.0), c(0.0), None, 10) == "no" and R.verdict(c(0.9, 9), c(0.0), c(0.0), c(0.9), 10) == "too few"
-          and R.verdict(c(0.9), c(0.0, 9), c(0.0), c(0.9), 10) == "too few" and R.verdict(c(0.2), c(0.0), c(0.0), None, 10) == "partly")
+    check("verdict: B under 0.50 prints the ceiling line whatever MOVE does; MOVE at the largest k with its random subspace above 0.10 "
+          "reads no; no larger k run reads no; fewer pairs than the minimum in MOVE, a control or B reads too few",
+          R.verdict(c(0.9), c(0.0), c(0.0), b(0.2), None, None, 10).startswith("ceiling below the line: full rows move the edit on 0.20")
+          and R.verdict(c(0.1), c(0.0), c(0.0), b(0.9), c(0.9), c(0.2), 10) == "no" and R.verdict(c(0.1), c(0.0), c(0.0), b(0.9), None, None, 10) == "no"
+          and R.verdict(c(0.9, 9), c(0.0), c(0.0), b(0.9), None, None, 10) == "too few"
+          and R.verdict(c(0.9), c(0.0, 9), c(0.0), b(0.9), None, None, 10) == "too few"
+          and R.verdict(c(0.9), c(0.0), c(0.0), b(0.9, 9), None, None, 10) == "too few"
+          and R.verdict(c(0.2), c(0.0), c(0.0), b(0.9), None, None, 10) == "partly")
 
     runs = [(pr["id"], ("moved", "stay", "both")[i % 3], True) for i, pr in enumerate(pairs)]
     t, few = R.tally(runs, sentence, 10), R.tally(runs[:3], sentence, 10)
-    check("tally: shares sum to 1 over the classes, each inside its interval; a cell under the minimum is too few",
+    check("tally: shares sum to 1 over the classes, each inside its interval; a cell under the minimum is too few; sentences counted",
           abs(sum(t[o] for o in R.OUTCOMES) - 1) < 1e-9 and all(t["interval"][o][0] <= t[o] <= t["interval"][o][1] for o in R.OUTCOMES)
-          and t["interval"]["moved"][0] < t["moved"] < t["interval"]["moved"][1] and few["too_few"] and not t["too_few"])
+          and t["interval"]["moved"][0] < t["moved"] < t["interval"]["moved"][1] and few["too_few"] and not t["too_few"]
+          and t["sentences"] == len({sentence[p] for p, _, _ in runs}))
     raises("tally: an outcome outside the classes raises", AssertionError, lambda: R.tally([(pairs[0]["id"], "follow", True)], sentence, 1))
+    bruns = [(pr["id"], "follow" if i % 4 else "stay", True) for i, pr in enumerate(pairs)]
+    q = R.ratio(runs, bruns, sentence)
+    want = sum(x == "moved" for _, x, _ in runs) / sum(x == "follow" for _, x, _ in bruns)
+    check("ratio: MOVE's moved count over B's follow count on the same pairs, inside its bootstrap interval; none when B never follows",
+          abs(q["ratio"] - want) < 1e-12 and q["interval"][0] <= q["ratio"] <= q["interval"][1] and q["draws_without_b"] == 0
+          and R.ratio(runs, [(p, "stay", True) for p, _, _ in runs], sentence)["ratio"] is None, q)
+    raises("ratio: MOVE and B on different pairs raise", AssertionError, lambda: R.ratio(runs, bruns[1:], sentence))
 
     g = torch.Generator().manual_seed(3)
     H, n = 12, 8
@@ -331,6 +347,27 @@ def test_helpers():
         shift = {0: dn["set"] - float(x[0] @ dn["u"]), 1: dn["clear"] - float(x[1] @ dn["u"])}
         check(f"writes, {arm}: each row moved along the control's direction by the shift u's write gives it",
               all(torch.allclose(interchange(x[r], *wc[r]) - x[r], shift[r] * v, atol=1e-5) for r in (0, 1)))
+    wr = R.writes(dn, 2, "move_random", [0], [1], x)
+    s2 = {0: K["set"] - x[0] @ K["basis"].T, 1: K["clear"] - x[1] @ K["basis"].T}
+    check("writes, k 2 move_random: each row moved in the random 2-subspace by the coordinate shifts the k-subspace's write gives it, "
+          "a change of the same norm", all(torch.allclose(interchange(x[r], *wr[r]) - x[r], s2[r] @ K["random"], atol=1e-5)
+                                           and abs(float((interchange(x[r], *wr[r]) - x[r]).norm() - (x2[r] - x[r]).norm())) < 1e-4 for r in (0, 1)))
+    ch = R.change(w, x, [1, 2])
+    check("change: the mean over written rows of |x' − x| / |x| as Interchange writes them; none when no row of the word is written",
+          abs(ch - sum(float((xs[r] - x[r]).norm() / x[r].norm()) for r in (1, 2)) / 2) < 1e-6 and R.change(w, x, [5]) is None
+          and abs(R.change({0: (x[0] + 1.0, None)}, x, [0]) - float(torch.ones(H).norm() / x[0].norm())) < 1e-5)
+    eye_k = lambda B: torch.allclose(B @ B.T, torch.eye(len(B)), atol=1e-5)      # noqa: E731
+    noisy = on + 0.3 * torch.randn(n, H, generator=g)
+    dn2 = R.fit_direction(noisy, off, ctrl, [1, 4], "test")
+    D2 = (noisy - off).double()
+    rest = D2 - (D2 @ dn2["u"].double())[:, None] * dn2["u"].double()[None]
+    top = torch.linalg.svd(rest, full_matrices=False).Vh[:3].float()
+    B4 = dn2["k"][4]["basis"]
+    check("fit_direction, k > 1: the basis starts with u, is orthonormal (also when every difference is the same vector), and its other "
+          "rows are the top principal directions of the differences with u's component removed; the random k-subspace is orthonormal",
+          torch.allclose(K["basis"][0], dn["u"], atol=1e-6) and eye_k(K["basis"]) and eye_k(K["random"]) and torch.allclose(B4[0], dn2["u"], atol=1e-6)
+          and eye_k(B4) and torch.allclose((B4[1:] @ top.T).abs(), torch.eye(3), atol=1e-4) and dn2["energy"]["4"] >= dn2["energy"]["1"] > 0.5
+          and len(dn2["k"]) == 1 and R.fit_direction(noisy[:3], off[:3], ctrl[:3], [1, 4], "t")["k"] == {})
 
     pr = next(p for p in pairs if any(len(w) > 6 for w in (p["w1"], p["w2"])))
     w = max((pr["w1"], pr["w2"]), key=len)
@@ -444,7 +481,7 @@ def pointer_1(tmp: pathlib.Path, core: str, name: str) -> pathlib.Path:
 
 
 def pointer_2(tmp: pathlib.Path, core: str, name: str, p1: pathlib.Path) -> tuple:
-    return run(tmp, "bytegraft_pointer2", core, name, "--p1", str(p1), "--n-b", "2", "--n-test", "3", "--ks", "1,4")
+    return run(tmp, "bytegraft_pointer2", core, name, "--p1", str(p1), "--n-b", "2", "--n-test", "3", "--ks", "1,4", "--variants", "last,all")
 
 
 def test_job(tmp: pathlib.Path):
@@ -457,9 +494,9 @@ def test_job(tmp: pathlib.Path):
     check("pointer_2 on fakes, same coordinates: exits 0", res.returncode == 0 and "BYTEGRAFT_POINTER2_OK" in res.stdout, res.stderr[-3000:])
     J = json.loads((tmp / "same" / "pairs.json").read_text())
     half, sentence = J["half"], {pr["id"]: J["prompts"][pr["base"]]["word_or_sentence"] for pr in J["pairs"]}
-    halves = {part: {half[sentence[r["pair"]]] for r in runs if r["part"] == part} for part in ("A1", "B", "variant", "C", "X")}
-    check("pointer_2 job: A1, B and the row variant read the fit half only; C and X the test half only",
-          halves == {"A1": {"fit"}, "B": {"fit"}, "variant": {"fit"}, "C": {"test"}, "X": {"test"}}, halves)
+    halves = {part: {half[sentence[r["pair"]]] for r in runs if r["part"] == part} for part in ("A1", "B", "variant", "C", "Btest", "X")}
+    check("pointer_2 job: A1, B and the row variant read the fit half only; C, B at p* and X the test half only",
+          halves == {"A1": {"fit"}, "B": {"fit"}, "variant": {"fit"}, "C": {"test"}, "Btest": {"test"}, "X": {"test"}}, halves)
     for x in R.MODELS:
         a = st[f"A_{x}"]
         check(f"pointer_2 job: {x} known answers pass (identity stays 1.0, every stored pointer_1 swap reproduced)",
@@ -477,6 +514,18 @@ def test_job(tmp: pathlib.Path):
                  for t in R.TASKS + ("all",) if c["table"][t]["1"]["move"]["n"])
         check(f"pointer_2 job: {x} C on the test half: SET both, CLEAR no edit, MOVE moved at k 1 and 4 and with the pooled d, both controls 0",
               ok and c["table"]["all"]["1"]["move"]["n"] >= 2 and c["verdict"]["all"] == "a direction sets the address", c["verdict"])
+        al = c["table"]["all"]
+        same_pairs_b = sorted(sum(al["B"]["ids"].values(), [])) == sorted(sum(al["1"]["move"]["ids"].values(), []))
+        # the random 4-subspace's outcome is not a known answer here: in 16 dimensions it holds a quarter of the space and the shifts
+        # reach 3 row norms, so it moves the state on some pairs (O + P0: 1 of 9 moved); its change norm is checked below
+        check(f"pointer_2 job: {x} B at p* on the same test pairs follows 1.0, MOVE / B is 1.0, the random 4-subspace runs on every pair",
+              same_pairs_b and al["B"]["follow"] == 1.0 and al["move_over_B"]["ratio"] == 1.0
+              and al["4"]["move_random"]["n"] == al["4"]["move"]["n"] > 0, (al["B"], al["move_over_B"]))
+        ch = {name: al[k][arm]["change"] for name, k, arm in (("move", "1", "move"), ("random", "1", "move_random"), ("words", "1", "move_words"),
+                                                             ("move4", "4", "move"), ("random4", "4", "move_random"))}
+        check(f"pointer_2 job: {x} |x' − x| / |x| recorded per word; each control's change equals its direction's, at k 1 and k 4",
+              all(v["third"] > 0 and v["w1"] > 0 for v in ch.values()) and all(abs(ch[a][w] - ch[bb][w]) < 1e-5 for a, bb in
+                                                                                 (("move", "random"), ("move", "words"), ("move4", "random4")) for w in ("third", "w1")), ch)
         check(f"pointer_2 job: {x} each task's d moves another task's test pairs as their own d does",
               all(v["move"]["moved"] == v["own"]["moved"] == 1.0 for v in c["cross_task"].values() if v["move"]["n"])
               and any(v["move"]["n"] for v in c["cross_task"].values()))
@@ -486,10 +535,12 @@ def test_job(tmp: pathlib.Path):
                                                                                    for g in list(R.TASKS) + ["+".join(R.TASKS)]), fit["cos_between"])
     for g, h in R.CROSS:
         t = st[f"X_{g}>{h}"]["table"]["all"]
-        check(f"pointer_2 job: {g}'s d into {h}, same coordinates, moves the edit as the host's own d on the same pairs",
-              t["donor"]["n"] > 0 and t["donor"]["moved"] == t["host_own"]["moved"] == 1.0 and t["donor"]["ids"] == t["host_own"]["ids"], t)
+        check(f"pointer_2 job: {g}'s d into {h}, same coordinates, moves the edit as the host's own d on the same pairs, with the donor's "
+              "set and clear and with the host's own", t["donor"]["n"] > 0 and t["donor"]["moved"] == t["donor_u_host_offsets"]["moved"]
+              == t["host_own"]["moved"] == 1.0 and t["donor"]["ids"] == t["host_own"]["ids"] == t["donor_u_host_offsets"]["ids"], t)
     plan = st["plan"]["decodes"]
-    done = {x: {part: sum(r["part"] == part and r["host"] == x for r in runs) for part in ("A1", "A2", "B", "variant", "C", "X")} for x in R.MODELS}
+    done = {x: {part: sum(r["part"] == part and r["host"] == x for r in runs) for part in ("A1", "A2", "B", "variant", "C", "Btest", "X")}
+            for x in R.MODELS}
     check("pointer_2 job: the plan's counts are the decodes run, part by part (X at most: a pair without matching spans is not run)",
           all(plan[x][k] == done[x][k] for x in R.MODELS for k in done[x] if k != "X") and all(done[x]["X"] <= plan[x]["X"] for x in R.MODELS)
           and sum(done[x]["X"] for x in R.MODELS) > 0, (plan, done))
@@ -516,18 +567,26 @@ def test_job(tmp: pathlib.Path):
     p1 = pointer_1(tmp, "core_other", "p1_other")
     res, st, runs = pointer_2(tmp, "core_other", "other", p1)
     check("pointer_2 on fakes, F ignores the state, O rotated: exits 0", res.returncode == 0, res.stderr[-3000:])
-    check("pointer_2 job: F, whose answer ignores the rows, follows at no point (p* the lowest), and its reading is no",
-          all(st["B_F"]["cells"][p]["follow"] == 0.0 for p in R.POINTS) and st["B_F"]["p_star"] == "5" and st["C_F"]["verdict"]["all"] == "no"
-          and st["C_F"]["table"]["all"]["1"]["move"]["moved"] == 0.0, st["C_F"]["verdict"])
+    check("pointer_2 job: F, whose answer ignores the rows, follows at no point (p* the lowest); with B at p* on its test pairs at 0 its "
+          "reading is the ceiling line, not no (registered input for the ceiling branch)",
+          all(st["B_F"]["cells"][p]["follow"] == 0.0 for p in R.POINTS) and st["B_F"]["p_star"] == "5"
+          and st["C_F"]["table"]["all"]["B"]["follow"] == 0.0 and st["C_F"]["table"]["all"]["B"]["n"] > 0
+          and st["C_F"]["verdict"]["all"] == "ceiling below the line: full rows move the edit on 0.00; the direction on 0.00"
+          and st["C_F"]["table"]["all"]["move_over_B"]["ratio"] is None and st["C_F"]["table"]["all"]["1"]["move"]["moved"] == 0.0, st["C_F"]["verdict"])
     x_sf = st["X_S+P0>F"]["table"]["all"]
     check("pointer_2 job: S + P0's d in F, which ignores the rows, moves nothing, as F's own", x_sf["donor"]["n"] > 0
           and x_sf["donor"]["moved"] == x_sf["host_own"]["moved"] == 0.0, x_sf)
     check("pointer_2 job: S + P0 and a rotated O + P0 still read their own directions", all(st[f"C_{x}"]["verdict"]["all"] == "a direction sets the address"
                                                                                            for x in ("S+P0", "O+P0")))
     x_so, x_o = st["X_F>S+P0"]["table"]["all"], st["X_F>O+P0"]["table"]["all"]
-    check("pointer_2 job: F's d moves S + P0 as its own d does; in a rotated O + P0 it moves nothing while O's own d moves every pair "
-          "(registered failing input of the cross-model read)", x_so["donor"]["moved"] == x_so["host_own"]["moved"] == 1.0
-          and x_o["donor"]["n"] > 0 and x_o["donor"]["moved"] == 0.0 and x_o["host_own"]["moved"] == 1.0, (x_so, x_o))
+    check("pointer_2 job: F's d moves S + P0 as its own d does; in a rotated O + P0 it moves nothing, with F's set and clear or with "
+          "O's own along F's u, while O's own d moves every pair (registered failing input of the cross-model reads)",
+          x_so["donor"]["moved"] == x_so["donor_u_host_offsets"]["moved"] == x_so["host_own"]["moved"] == 1.0 and x_o["donor"]["n"] > 0
+          and x_o["donor"]["moved"] == x_o["donor_u_host_offsets"]["moved"] == 0.0 and x_o["host_own"]["moved"] == 1.0, (x_so, x_o))
+    off = st["X_F>O+P0"]["set_clear_along_donor_u"]
+    check("pointer_2 job: in the rotated O + P0 the host's own set and clear along F's u differ from F's (F: 1 and 0)",
+          all(abs(v["donor"][0] - 1) < 1e-6 and abs(v["donor"][1]) < 1e-6 and abs(v["host"][0] - v["host"][1]) < 0.5 and v["host"] != v["donor"]
+              for v in off.values()) and off, off)
 
 
 def main():
