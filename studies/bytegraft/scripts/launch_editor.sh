@@ -14,8 +14,9 @@
 # Without BG_START it starts from the empty patch, and --dev-bases reads F and S on `dev` before the first turn and puts those reads in the
 # goal text, so the --C-F/--C-S/--C-P0 given are placeholders (0), replaced in the run.
 # `matched` is the matched gradient comparison, no LLM: the editor job's script backend replays infra/pg/bytegraft_matched_grad_script.json
-# (the neurons ranked first by rank_delta("grad") under the cap, F's values, three fits) through the same kernel, scorer, check and commit,
-# from the empty patch, with --dev-bases; the cap defaults to explore_pre_2's commit 3, 8,537,341.
+# (the neurons ranked first by rank_delta("grad") under BG_SIZE numbers, F's values, the fits of BG_FITS) through the same kernel, scorer,
+# check and commit, from the empty patch, with --dev-bases. BG_SIZE is the size and the cap, default explore_pre_2's commit 3, 8,537,341;
+# BG_FITS is tokens:seed per fit, default 2500000:0,1500000:0,1500000:1 (explore_pre_2's three fits).
 # Environment:
 #   BG_MOUNT  the editor's data folder, an S3 prefix ending in /; `attribution` is offered when the folder's attribution.json offers it.
 #             Goal text v4 runs either way and names the folder only when one is given.
@@ -25,7 +26,7 @@
 #             numbers "C_F C_S C_P0" on smoke_7's `dev`; BG_CHAIN, one word naming the start for the goal text; and BG_DEV_ROWS, the
 #             earlier run's out/ whose S and F `dev` rows go to the kernel's inputs (--dev-rows-from), since --dev-bases needs an empty start.
 #   BG_NOTES  notes from earlier runs, a file in the repo or an S3 file (--notes); the goal text carries them.
-#   BG_BEAT   the patch to beat for goal text v5, a JSON file in the repo (--beat), default studies/bytegraft/results/explore_pre_1/beat.json
+#   BG_BEAT   the patch to beat for goal text v5, a JSON file in the repo or on S3 (--beat), default studies/bytegraft/results/explore_pre_1/beat.json
 #             (explore_pre_1's fit); a run from a standing patch names that patch, as results/explore_pre_2/beat.json does for commit 3.
 #   BG_CAP    the cap in stored numbers, default 10,000,000 (the 10^7 patch size: about 9 whole attention heads at 1,048,576 each, or
 #             1,627 whole neurons at 6,144 each, or a mix).
@@ -45,7 +46,9 @@ if [ "$BACKEND" = explore ] || [ "$BACKEND" = matched ]; then
   if [ "$BACKEND" = explore ]; then
     WHO="--backend anthropic --key-param /pg-lineage/bytegraft/anthropic-key-$KEY --key-name key$KEY"; CAP=${BG_CAP:-10000000}
   else
-    WHO="--backend script --script infra/pg/bytegraft_matched_grad_script.json"; CAP=${BG_CAP:-8537341}
+    CAP=${BG_SIZE:-8537341}
+    WHO="--backend script --script infra/pg/bytegraft_matched_grad_script.json --script-set SIZE=$CAP \
+--script-set FITS=${BG_FITS:-2500000:0,1500000:0,1500000:1}"
   fi
   if [ -n "${BG_START:-}" ]; then
     read -r C_F C_S C_P0 <<< "${BG_C:?BG_START needs BG_C, three numbers C_F C_S C_P0}"

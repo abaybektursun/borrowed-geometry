@@ -110,6 +110,20 @@ def dev_rows_match(rows_path: Path, dev_path: Path, earlier: dict, s_key: str) -
         raise ValueError(f"--dev-rows-from: {rows_path.name} holds other items than this run's dev")
 
 
+def fill_script(steps: list, sets: list) -> list:
+    """The script backend's steps with each `<<NAME>>` in a python cell replaced by the value of a NAME=VALUE in `sets`
+    (`--script-set`). A NAME the script does not hold, or a placeholder left unfilled, raises."""
+    values = dict(s.split("=", 1) for s in sets)
+    text = json.dumps(steps)
+    for name, value in values.items():
+        if f"<<{name}>>" not in text:
+            raise ValueError(f"--script-set {name}: the script has no <<{name}>>")
+        text = text.replace(f"<<{name}>>", value)
+    if "<<" in text and ">>" in text.split("<<", 1)[1]:
+        raise ValueError(f"the script still holds a placeholder: {text.split('<<', 1)[1].split('>>', 1)[0]}")
+    return json.loads(text)
+
+
 def s3_get(uri: str, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     verb = ["sync", uri, str(dest)] if uri.endswith("/") else ["cp", uri, str(dest)]
@@ -155,6 +169,7 @@ def main() -> None:
     ap.add_argument("--attempt", type=int, default=1)
     ap.add_argument("--backend", choices=("anthropic", "script"), default="anthropic")
     ap.add_argument("--script", default=None, help="steps for the script backend, a path in the repo")
+    ap.add_argument("--script-set", action="append", default=[], help="NAME=VALUE for a <<NAME>> placeholder in the script's cells")
     ap.add_argument("--cap", type=int, required=True)
     ap.add_argument("--start-patch", default="empty", help="S3 prefix of a patch, or empty")
     ap.add_argument("--notes", default=None, help="notes from earlier runs: an S3 file, or a file in the repo")
@@ -189,7 +204,8 @@ def main() -> None:
                     "does (the scorer's R1 reads, out/r1_dev.json; metrics.json then carries r1_pass, the 2-point read against F); the "
                     "start patch must be empty")
     ap.add_argument("--resume-from", default=None, help="S3 URI of the last attempt's out/")
-    ap.add_argument("--beat", default=None, help="goal text v5: a JSON file in the repo naming the patch to beat, {name, dev, N, check_gain}")
+    ap.add_argument("--beat", default=None, help="goal text v5: a JSON file, in the repo or on S3, naming the patch to beat, "
+                                                  "{name, dev, N, check_gain, context (optional)}")
     ap.add_argument("--dev-rows-from", default=None, help="an earlier editor run's out/ (S3 prefix) whose --dev-bases rows of S and F on "
                                                           "dev go to the kernel's inputs, as --dev-bases puts them there, when S and dev match")
     ap.add_argument("--s-check-rows", default=None, help="an earlier editor run's out/ (S3 prefix): its S rows on `check`, used in place of "
@@ -278,10 +294,14 @@ def main() -> None:
                                              "DIAGNOSIS.md, SVDs of the delta, deep/.")
     if not folder:
         bank_note = ""            # no data folder was given, so the goal text names none
+    script = None
+    if a.script:
+        script = str(private / "script.json")
+        Path(script).write_text(json.dumps(fill_script(json.loads((REPO / a.script).read_text()), a.script_set)))
     config_path = private / "config.json"
     goal = {"cap": a.cap, "C_F": a.C_F, "C_S": a.C_S, "chain": a.chain, "C_P0": a.C_P0, "t_dev": a.t_dev, "t_fit": a.t_fit}
     cfg = run_config(run=a.run, attempt=a.attempt, out=out, private=private, outbox=outbox, config_path=config_path, goal=goal,
-                     cap=a.cap, core="real", backend=a.backend, script=str(REPO / a.script) if a.script else None, f=a.f,
+                     cap=a.cap, core="real", backend=a.backend, script=script, f=a.f,
                      dev=str(inputs / BANK_FILES["dev"]), start_patch=str(start), check=check, kernel=kernel, python=[a.python_scorer], env=scorer_env, earlier_notes=earlier, bank_paths=bank_note,
                      notes_withheld=a.notes_withheld, eta=a.eta, ladder_best=a.ladder_best,
                      resume_from=str(resume_from) if resume_from else None, goal_version=a.goal_version, s_override=override,
@@ -289,7 +309,9 @@ def main() -> None:
                      attribution_offered=flag["offered"], model=a.model, r1=bool(a.planted) or a.dev_bases)
     cfg["attribution"] = flag
     cfg["s_check_rows"] = s_check
-    cfg["beat"] = json.loads((REPO / a.beat).read_text()) if a.beat else None
+    if a.beat and a.beat.startswith("s3://"):
+        s3_get(a.beat, private / "beat.json")
+    cfg["beat"] = json.loads((private / "beat.json" if a.beat.startswith("s3://") else REPO / a.beat).read_text()) if a.beat else None
     if a.dev_rows_from:       # S's and F's rows on dev from an earlier run, for goal text v4, in place of reading them again
         if a.dev_bases:
             raise ValueError("--dev-rows-from and --dev-bases both give the dev rows")

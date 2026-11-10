@@ -217,10 +217,12 @@ def tool_reference(library: Path, attribution: bool, folder: bool) -> str:
 
 
 def beat_text(beat: dict) -> str:
-    """Goal text v5's sentence on the patch to beat, from the run's --beat file: {"name", "dev", "N", "check_gain" (or null)}."""
+    """Goal text v5's sentences on the patch to beat, from the run's --beat file: {"name", "dev", "N", "check_gain" (or null),
+    "context" (optional text put first, such as why the test is at this size)}."""
     check = "" if beat.get("check_gain") is None else f", {beat['check_gain']:+.2f} points over S on check"
-    return (f"The patch to beat is {beat['name']}: {beat['dev']} on dev with {beat['N']:,} numbers{check}. A higher score counts, and so "
-            "does the same score with fewer numbers.")
+    context = f"{beat['context']} " if beat.get("context") else ""
+    return (f"{context}The patch to beat is {beat['name']}: {beat['dev']} on dev with {beat['N']:,} numbers{check}. A higher score counts, "
+            "and so does the same score with fewer numbers.")
 
 
 def v4_values(cfg: dict) -> dict:

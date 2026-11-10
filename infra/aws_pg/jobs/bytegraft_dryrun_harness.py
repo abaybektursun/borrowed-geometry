@@ -24,7 +24,7 @@ import numpy as np
 
 from infra.aws_pg.jobs import bytegraft_fakecore as fc
 from infra.aws_pg.jobs import bytegraft_sandbox as sandbox
-from infra.aws_pg.jobs.bytegraft_editor import CAPTURE_NAME, dev_rows_match, folder_given, kernel_startup, run_config
+from infra.aws_pg.jobs.bytegraft_editor import CAPTURE_NAME, dev_rows_match, fill_script, folder_given, kernel_startup, run_config
 from infra.pg import bytegraft_kernel as bk
 from infra.pg.bytegraft_items import read_jsonl
 from infra.pg import bytegraft_loop as bl
@@ -154,6 +154,8 @@ def goal_text() -> None:
     assert "{beat}" in bl.GOAL_V5 and "That is the score to beat" not in bl.GOAL_V5 and "needs a reason" in bl.GOAL_V5
     assert bl.beat_text({"name": "P0", "dev": 27.1, "N": 8537341, "check_gain": 11.12}) == ("The patch to beat is P0: 27.1 on dev with 8,537,341 "
                                                                                               "numbers, +11.12 points over S on check. A higher score counts, and so does the same score with fewer numbers.")
+    assert bl.beat_text({"name": "R", "dev": 20.0, "N": 995328, "check_gain": None, "context": "The test is at 1,000,000."}).startswith(
+        "The test is at 1,000,000. The patch to beat is R: 20.0 on dev with 995,328 numbers. ")
     for attribution, folder in ((False, False), (True, True)):
         ref = bl.tool_reference(REPO / bl.LIBRARY, attribution, folder)
         listed = re.findall(r"^- (\w+)\(", ref, re.M)
@@ -477,17 +479,17 @@ print("ok")
 def matched_script() -> None:
     """The scripted matched gradient comparison (infra/pg/bytegraft_matched_grad_script.json, `launch_editor.sh matched`) end to end on
     the fake, sized down: whole neurons ranked by rank_delta("grad") at F's values, three fits, one check and one commit, no API."""
-    steps = json.loads((REPO / "infra" / "pg" / "bytegraft_matched_grad_script.json").read_text())
-    fits = 'FITS = [{"max_tokens": 2_500_000}, {"max_tokens": 1_500_000}, {"max_tokens": 1_500_000, "seed": 1}]'
-    assert "K = 1389" in steps[0]["python"] and fits in steps[0]["python"]
-    assert 1389 * 6144 <= 8_537_341 < 1390 * 6144, "1,389 whole neurons are the most under explore_pre_2's commit 3"
-    steps[0]["python"] = steps[0]["python"].replace("K = 1389", "K = 3").replace(fits, 'FITS = [{"steps": 1}, {"steps": 1}, {"steps": 1, "seed": 1}]')
+    script = json.loads((REPO / "infra" / "pg" / "bytegraft_matched_grad_script.json").read_text())
+    assert raised(lambda: fill_script(script, ["SIZE=72"]), ValueError) and raised(lambda: fill_script(script, ["SIZE=72", "FITS=1:0", "K=3"]), ValueError)
+    assert 8_537_341 // 6144 == 1389 and 1_000_000 // 6144 == 162, "whole Bolmo neurons under explore_pre_2's commit 3 and under 1,000,000"
+    # sized down for the fake (24 numbers a neuron); fits of 400 tokens, a step or two each
+    steps = fill_script(script, ["SIZE=72", "FITS=400:0,400:0,400:1"])
     cfg = make("matched_script", steps, goal_version=4, r1=True)
     assert run(cfg) == 0
     o = outputs(cfg)
-    assert o[0].split()[:2] == ["3", "72"], o[0]
+    assert o[0].split()[:3] == ["3", "72", "72"] and o[1].count("'seed'") == 3, o[:2]
     res = load(cfg, "result.json")
-    assert res["commits"] == 1 and res["N"] <= CAP and json.loads(o[5])["ok"] and json.loads(o[6])["ok"], (res, o[5:7])
+    assert res["commits"] == 1 and res["N"] <= CAP and json.loads(o[3])["ok"] and json.loads(o[4])["ok"], (res, o[3:5])
     assert len(read_jsonl(Path(cfg["out"]) / "patch_reasons.jsonl")) == 3 and (Path(cfg["out"]) / "check" / "1" / "items.parquet").exists()
 
 
