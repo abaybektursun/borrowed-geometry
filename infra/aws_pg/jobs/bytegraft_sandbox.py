@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from infra.pg import bytegraft_kernel as kernel_module
+from infra.pg import bytegraft_venv
 from infra.pg.bytegraft_kernel import CgroupControl, KernelHost, Refused, open_under
 from infra.pg.bytegraft_scorer import take_patch
 
@@ -125,9 +126,7 @@ def mount_quota(image: Path, mountpoint: Path, gb: int) -> None:
 def ensure_bwrap() -> None:
     """The AMI's bake log shows no bubblewrap (RESEARCH_harness, Not established)."""
     if shutil.which("bwrap") is None:
-        env = {**os.environ, "DEBIAN_FRONTEND": "noninteractive"}
-        subprocess.run(["apt-get", "update", "-q"], check=True, env=env)
-        subprocess.run(["apt-get", "install", "-y", "-q", "bubblewrap"], check=True, env=env)
+        bytegraft_venv.apt_install("bubblewrap")
 
 
 def set_apparmor() -> None:
@@ -522,6 +521,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    from infra.pg import bytegraft_venv
     bytegraft_venv.ensure()
     main()

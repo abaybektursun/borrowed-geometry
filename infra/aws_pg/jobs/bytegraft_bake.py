@@ -12,11 +12,13 @@ import argparse
 import json
 import pathlib
 import subprocess
+import sys
 import time
 
 VENV = "/opt/pg/venv-bg"
 TARBALL = "s3://pg-lineage-769063704696/bake/bytegraft-venv-v2.tgz"
-HEADERS = "apt-get update -q -o DPkg::Lock::Timeout=180 && apt-get install -y -q -o DPkg::Lock::Timeout=180 python3.12-dev"   # Triton compiles cuda_utils.c against Python.h
+HEADERS = (f"cd /opt/pg/repo && {sys.executable} -c "   # Triton compiles cuda_utils.c against Python.h; apt_install frees the dpkg lock
+           "'from infra.pg.bytegraft_venv import apt_install; apt_install(\"python3.12-dev\")'")
 OLMES = "git+https://github.com/bminixhofer/olmes@b501f11170b8dff82ce96761be05d16fdf87b993"
 PKGS = ["transformers==4.57.3", "xlstm==2.0.5", "mlstm-kernels==2.0.2", "numpy<2", "datasets>=3,<4", "lm_eval==0.4.3",
         "safetensors", "accelerate", "pandas==2.2.3", "pyarrow==19.0.1", "scipy==1.14.1", "scikit-learn==1.6.1", "optuna", "anthropic", "boto3",
