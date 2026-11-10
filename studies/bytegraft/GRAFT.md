@@ -220,7 +220,10 @@ that a group matters, where no member does alone, reports it as a group.
    is not the last in 0.19 of real words, 0.40 of random strings). `connector_1` was changed after the review (`69ab1b1c5`: strength
    in units of the row's norm, a full row swap as the test at full strength, a hard-read condition, frozen verdict rules, known
    answers on GPU, cells split by whether the source letter ends a patch; the deciding cell is the letters inside a patch) and waits
-   for the reviewer's second read.
+   for the reviewer's second read. Run 2026-11-10 after two reviews (`2016c1aec`; `JOURNAL.md`): on S + P0 the connector raises the
+   right letter's top share on inside-patch letters from 0.77 to 0.95 (real words) and spelling of 25 held-out real words from 6 to
+   14, free running, with every control as it should be; F has no room; the row swap is followed on 0.72 to 0.92, so the body's last
+   row sets the letter. Owed before any claim: the in-host comparison at equal numbers.
    Two parts, tested apart (Tigges et al.): a host reads a shared write direction through a product, the reader's up input taking the
    signal and its gate taking context neurons. A connector likewise has the value it carries and the condition that opens it. The
    condition is read from the host (the variable `pointer_1` looks for); its control is the same connector always open.
@@ -257,6 +260,16 @@ that a group matters, where no member does alone, reports it as a group.
    from about 90 minutes to about 10, and several agents can ask questions of one GPU; that is the form the many-agent work needs.
    What would show it failed: a question that still needs a new job file, or a result that a full job does not reproduce. Cost: one
    build and review cycle, then one instance-hour per hour while warm, under the lease that ends it when idle.
+9. **`connector_O`** (added 2026-11-10 after `connector_1`; the first join of two networks). Host O + P0, the token model, which has
+   no byte encoder; donor, S's encoder running beside it on the same text. The same read (ridge from the encoder's per-byte state)
+   and the same write (a class direction at the last layer's deciding row, here the token before the letter), teacher-forced and
+   free running, with `connector_1`'s conditions, frozen rules and known answers. Two sets of directions: the host's own class means,
+   and S + P0's class means used with no map (the two share a body; `pointer_1` found their rows interchangeable). Conventional
+   version: train cross-attention from the encoder into the token model (CALM), or spell the word out in the prompt; both are the
+   comparisons, run after. Doing it: no. Intention: a token model that spells from another network's letters through 26 directions,
+   found without training the joined system. Surprise: S + P0's directions work in O + P0 unchanged; then a connector built in one
+   model of this lineage is a connector for all of them. If the host's own directions fail, the token model's last row is not where
+   its next letter is set, and the swap in the same job says so.
 6. **`pointer_2`** (G5; added 2026-11-10 after `pointer_1`). The per-word state as a direction: for one word in one sentence, its row
    when it is the operand minus its row when it is not (the two prompts of a pair), averaged over a fit half of the sentences at the
    point where `pointer_1`'s swap is strongest. Test half: add it at a third word's row (is that word edited too), subtract it at the

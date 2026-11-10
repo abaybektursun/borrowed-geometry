@@ -33,13 +33,15 @@ intervals are paired within task, 10,000 draws, seed 20261105 (`results/arms_1m/
 | S's body against O's | equal by hash on 176 tensors | `results/smoke_ids_1/` |
 | `letters_1` (phase 2, G1): middle letters of 594 held-out words of 6+ letters, ridge, layer by validation | own byte S 0.948, F 0.976; encoder at the word's last byte 0.13, 0.15; body's last row S 0.15, F 0.17, O 0.17; most frequent letter 0.12; first letter at the encoder's last byte S 0.17, F 0.68; exit 1 at the own-byte control's 0.95 line, every result saved | `probe/letters_1/out/metrics.json` `best`, `positive_control`; `JOURNAL.md` |
 
-**(b) What is running** (checked 21:12Z, 2026-11-10: no instance of this study is running; `aws ec2 describe-instances`, running or
+**(b) What is running** (checked 22:00Z, 2026-11-10: one instance of this study, `tails_1`'s; earlier line, 21:12Z: none; `aws ec2 describe-instances`, running or
 pending, returned none).
 
 | prefix under `results/bytegraft/` | instance | state |
 |---|---|---|
 | `pointer/pointer_1`: the "which word" interchange in F, S + P0, O + P0 and between them (G5) | ended | STATUS `exit=0` written 20:26Z; read, `JOURNAL.md` |
 | `rand/rand_1`: spell and three character tasks on real words and random strings, S, S + P0, F, O | ended | STATUS `exit=0` written 21:09Z; read, `JOURNAL.md` |
+| `connector/connector_1`: the letter connector on F and S + P0 | ended | STATUS `exit=0` written 21:57Z; read, `JOURNAL.md` |
+| `tails/tails_1`: neuron events from F and S + P0 into S | `i-0c7a8e3855028e707`, g6e.4xlarge, launched 21:59:31Z from `7a116b1e7` (`research/bytegraft-tails`, reviewed twice) | running at 22:00Z |
 | `probe/letters_1` | ended | STATUS `exit=1` written 19:40Z (`positive_control_failed`); read, `JOURNAL.md` |
 | `explore/components_3b` | ended | STATUS `exit=0` written 16:38Z; read, (a) |
 
@@ -67,15 +69,17 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 ```
 
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
-1. `rand_1` is read (`JOURNAL.md`, 21:09Z). `connector_1` after the review's fixes is `69ab1b1c5` on `research/bytegraft-conn`
-   (`NOTES_connector.md`, `review_2026-11-10_connector.md` in that branch): the reviewer reads the diff once more, then merge and
-   launch (one model at a time, about 42 GPU-minutes assumed). The branch also holds `rand_1`'s job; it is not merged yet.
-2. `tails_1` (`GRAFT.md` first steps, 5): built, `16c16fb88` on `research/bytegraft-tails`, `NOTES_tails.md`; with the reviewer
-   since 21:05Z; fix, merge, launch.
-3. `pointer_2` (`GRAFT.md` first steps, 6): being built from 21:12Z on `research/bytegraft-ptr2`; review, then launch.
-   `connector_2` (first steps, 7) is built only after `connector_1` is read.
+1. `rand_1` and `connector_1` are read (`JOURNAL.md`); their branch is merged (`4178c537e`). Next from them, in this order:
+   `connector_O` (`GRAFT.md` first steps, 9: the token model as host, the first join of two networks), the in-host comparison at
+   equal numbers (a LoRA trained for spelling, run once), then `connector_2` (first steps, 7).
+2. `tails_1` (first steps, 5): running since 21:59Z; read `results/bytegraft/tails/tails_1/out/metrics.json` when STATUS appears
+   (known answers and the ceiling first), then merge `research/bytegraft-tails`.
+3. `pointer_2` (first steps, 6): built (`76526bd90` on `research/bytegraft-ptr2`), reviewed once
+   (`scratchpad/reviews/review_2026-11-10_pointer2.md`: one fix, the full-row ceiling on the test pairs); its author is fixing; launch.
+4. `bench_1` (first steps, 8): the instrument server, being built from 21:53Z on `research/bytegraft-bench`; review, launch, then
+   new questions are scripts against it.
 The paper "Neurons as an Interpretable Basis" (Goodfire, 10 Nov 2026) was read in full: `LIT_surgery.md` §4a.
-4. Research pass 6, before any claim from `tails_1` or `pointer_1`. Leads from four searches on 2026-11-10, search summaries only,
+5. Research pass 6, before any claim from `tails_1`, `pointer_1` or `connector_1`. Leads from four searches on 2026-11-10, search summaries only,
    none read: an MIT master's thesis, "AutoDiff" (dspace.mit.edu/handle/1721.1/163027), said to profile every MLP unit of a base and
    fine-tuned pair by activation gap (Llama 3.1 8B), which bears on `tails_1`'s count; Hu et al., "Transcoder Adapters for
    Reasoning-Model Diffing", arXiv 2602.20904, said to find adapter features more interpretable than MLP neurons for a fine-tune's

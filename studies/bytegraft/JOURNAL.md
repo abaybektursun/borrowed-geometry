@@ -1345,3 +1345,51 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 - **Not shown:** why F does better on random strings in del_char (short patches, no repeated letters and no vowels all differ);
   where F's inside-patch letters travel.
 
+## 2026-11-10, `connector_1`: the first connection works; a letter read from the encoder's per-byte state and written as one direction at the body's last deciding row raises S + P0's spelling of held-out real words from 6 to 14 of 25
+
+- **Run:** `results/bytegraft/connector/connector_1` (exit 0; `out/metrics.json` `steps.<host>_{known,maps,fit_half,test_half,free_running}`,
+  `out/rows.jsonl`, `out/decodes.jsonl`, `out/table.txt`, copied to `results/connector_1/table.txt`), `bytegraft_connector` at
+  `2016c1aec`, g6e.2xlarge, 21:33 to 21:57Z, 0.044 to 0.048 s per forward. Reviewed twice before launch
+  (`review_2026-11-10_connector.md`, W1 to W5 and C1 to C6 fixed). Hosts F and S + P0, one at a time.
+- **What it is.** Read: a ridge map from the encoder's state at a source letter's own byte to the letter, fitted on 900 real words.
+  Write: the class-mean row for "the next letter is c" (26 directions, letter index 0 apart from the rest) added at the deciding row,
+  the last body layer, at a strength chosen on a fit half (0.25 to 0.5 of the row's norm). No gradient step on any model. Test half:
+  50 held-out real words (split by stem) and 50 random consonant strings, every cell split by whether the source letter ends a patch;
+  the letters inside a patch are the deciding cells. The verdict rules were frozen before the run.
+- **Known answers passed on both hosts** (`*_known`, `S+P0_load`): the teacher-forced parse against plain decoding on 10 items (bits
+  1.0, bytes 0.99 and 1.0), own row written back stays on 24 of 24, S + P0's state root equals the commit's.
+- **The row swap** (another item's deciding row at layer 15): the next letter follows the swapped row on 0.80 and 0.92 of inside-patch
+  letters in F (random, real; 70 and 133 swaps) and 0.72 and 0.89 in S + P0 (72 and 133).
+- **Test half, layer 15, letters inside a patch** (`*_test_half.verdicts.<kind>/inside`; top = share of letters whose top byte is the
+  right letter, teacher-forced; changes are in the folded log-odds of the right letter, minus the random direction's, 95% interval):
+
+| host, items (letters) | nothing added | exact letter | connector, hard read | connector over random | shuffled map over random | wrong byte: next letter over random |
+|---|---|---|---|---|---|---|
+| S + P0, real words (133) | 0.77 | 1.00 | 0.95 | +4.21 (3.64 to 4.73) | −3.15 (−3.59 to −2.76) | +6.70 (6.10 to 7.31) |
+| S + P0, random strings (72) | 0.76 | 1.00 | 0.97 | +5.59 (4.90 to 6.15) | −4.46 (−5.03 to −3.94) | +6.31 (5.76 to 6.82) |
+| F, real words (133) | 0.96 | 1.00 | 0.98 | +2.34 (1.98 to 2.68) | −1.65 (−2.06 to −1.30) | +6.83 (6.35 to 7.31) |
+| F, random strings (70) | 0.99 | 1.00 | 0.99 | +3.18 (2.74 to 3.59) | −2.29 (−2.85 to −1.80) | +7.33 (6.92 to 7.71) |
+
+  The read names the right letter on 0.96 and 0.97 of test letters in F, 0.93 and 0.90 in S + P0 (real, random; `*_maps.read`); on
+  real-word letters that end a patch 0.83 and 0.76, and S + P0's comparison cell "real, ends a patch" (29 letters) printed "the read
+  is the problem". Every deciding cell printed "the deciding row sets the letter; a direction at this row writes the letter; the
+  connector carries the letter". The space before the letter stays the top byte except in S + P0 on random strings (0.90, 0.94).
+- **Free running** (`*_free_running`, `decodes.jsonl`; 25 items per kind, whole string right): S + P0 real words 6 → 14 (10 fixed, 2
+  broken); S + P0 random strings 14 → 15 (8 fixed, 7 broken); F real 20 → 20 (3, 3); F random 23 → 24 (2, 1). Samples, S + P0:
+  "above", plain " a p h o v", with the connector " a b o v e"; "sales", " s a l l e" then " s a l e s"; broken: "month", " m o n t h"
+  then " m o n t t".
+- **Readings (the coordinator's; one run, one item set, 25 free-running items per cell):**
+  1. The step's intention is met for a host with room: a connection found by local tests, with no training of the joined system,
+     carries a fact from one site to another and changes the answer, and each control behaves (a shuffled letter map lowers the right
+     letter, the next byte's state raises the next letter, a random direction of equal size does neither).
+  2. In F the next letter passes through the body's last row (the swap is followed on 0.80 to 0.92). So F's spelling does not go
+     around the body through the decoder, which `rand_1`'s reading 1 left open.
+  3. With `letters_1`: F's body yields a patch's inside letters at the answer although a probe trained on other words cannot read
+     them from the patch's row. The reading that fits both is a lookup by patch identity, as a token model knows the spelling of its
+     tokens; a probe cannot learn such a lookup from other words. G1 is restated: the body receives which patch, not which letters.
+     What would refute it: a probe trained and tested on the same patches still reads the inside letters near 0.2.
+  4. This is one model's encoder joined to its own body past the pooling step. It is not yet two networks.
+- **Not shown:** the comparison at equal numbers (a LoRA trained for spelling inside the host); the token model as host, which does
+  not own a byte encoder; why random strings gain nothing free-running in S + P0 (the write lowers the space's share to 0.90 and the
+  read is 0.90 there); layer 11 on the test half (the fit half chose 15).
+
