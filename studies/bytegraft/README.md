@@ -2,28 +2,31 @@ Read [`MISSION.md`](MISSION.md) first: the mission, how we work, and the words w
 
 # BYTEGRAFT
 
-The smallest weight patch that gives a language model a skill it lacks, written by an LLM editor with every tool we have. A fixed scoreboard, open methods, rounds. We try until it works.
+Phase 2 (from 2026-11-10): grafts, connections between two networks whose own weights stay as they are, found, built and verified by
+many LLM agents. Phase 1 (2026-11-05 to 11-10) asked for the smallest weight patch that gives a model a skill it lacks; it is closed.
 
 ## Read in this order (2026-11-10; a new session needs only these)
 
-1. `MISSION.md`: the mission, how we work, the words we use.
-2. `HANDOFF.md` §0: what we know, what is ready, what is next, the launch rules, the five ideas steering the next runs.
-3. `JOURNAL.md`, the entries from 2026-11-09 on.
-4. `openings_2026-11-10.md`: the open questions, each with its cheapest test.
+1. `MISSION.md`: its first section ("Read this first: an instruction to the model doing this work"), the rules, the words we use,
+   and its last section, the mission of phase 2.
+2. `GRAFT.md`: the plan of record for phase 2.
+3. `HANDOFF.md` §0: what phase 1 measured, what is running, what is next, the launch rules.
+4. `JOURNAL.md`, the entries from 2026-11-10 on.
 
 | other file | what it is | current or history |
 |---|---|---|
-| `SPEC.md` | the pre-registration draft, v2.7; its first section defines every label | current for the scoring rules §3, the win rule §10, the budget §16; its round plan §8 is amended by `HANDOFF.md` §0 |
-| `PREREG_1.md` | pre-registration 1, made before the item-set build and the tag `bytegraft-freeze-1` | current |
-| `IDEAS.md` | idea list, newest on top; "Beyond this study" at the end | current |
-| `ENGINEERING.md`, `NOTES_core.md`, `NOTES_harness.md`, `NOTES_arms.md`, `NOTES_attention.md` | build plan and build notes | current, as reference |
-| `RESEARCH_methods.md`, `RESEARCH_bolmo.md`, `RESEARCH_harness.md`, `RESEARCH_repair.md` | method catalog and exact facts for the spec | current, as reference |
+| `SPEC.md` | phase 1's pre-registration draft, v2.7; its first section defines every label | phase 1; kept for its scoring rules and instruments |
+| `PREREG_1.md` | pre-registration 1 of phase 1; the tag `bytegraft-freeze-1` was never made | phase 1 |
+| `IDEAS.md` | idea list, newest on top; "Beyond this study" at the end points at `GRAFT.md` | current |
+| `ENGINEERING.md`, `NOTES_core.md`, `NOTES_harness.md`, `NOTES_arms.md`, `NOTES_attention.md` | build plan and build notes | phase 1; reference for the tools phase 2 keeps |
+| `RESEARCH_methods.md`, `RESEARCH_bolmo.md`, `RESEARCH_harness.md`, `RESEARCH_repair.md` | method catalog and exact facts for phase 1's spec | phase 1 |
 | `LIT_bytes.md`, `LIT_surgery.md` | literature with read levels; `LIT_surgery.md` §9 holds every paper read in the research passes | current |
 | `research_pass_2026-11-08.md`, `research_pass_2026-11-09.md`, `research_pass_2026-11-09b.md` | research passes 1 to 3 | history |
 | `openings_2026-11-08.md`, `openings_2026-11-09.md` | openings O1 to O19 | history; the open questions now are in `openings_2026-11-10.md` |
+| `openings_2026-11-10.md` | openings O20 to O33 from phase 1's runs | phase 1 |
 | `adoptions_2026-11-0{8,9}.md`, `instruments_2026-11-08.md`, `review_*.md` | decisions and reviews, written into `SPEC.md` | history |
 | `FRAME.md`, `BRAINSTORM_design.md`, `BRAINSTORM_attack.md` | first framing and design | history |
-| `results/` | offline analyses with their scripts (`body_split_logodds/`, `look2_first_errors/`, `explore_pre_*`) | current |
+| `results/` | offline analyses with their scripts (`body_split_logodds/`, `look2_first_errors/`, `explore_pre_*`, `arms_1m/`, `components_1/`) | phase 1 |
 | `scripts/` | launch scripts; each header gives its use | current |
 
 ## Files of 2026-11-08 (history)

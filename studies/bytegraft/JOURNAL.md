@@ -1058,3 +1058,31 @@ Source: `s3://pg-lineage-769063704696/results/bytegraft/explore/components_1/out
   control at equal tokens. Controls: `components_2` (HANDOFF §0 (b)), running since 13:05Z. Only the top-32 refit's `check` is held out.
 - **Lesson:** a pruning curve without a refit understates what a subset can carry; an editor's compression is compared with the refitted curve.
 
+## 2026-11-10, Phase 1 closes; the direction changes
+
+Phase 1 asked an LLM editor to write, inside S, the smallest patch that installs F's text-editing skill. Where its claims stand
+(`check`: smoke_7's `check_r3`, S 14.42; intervals `results/arms_1m/arms_1m.json`; each run's entry in this file):
+
+| claim (`SPEC.md` §2.1, `MISSION.md`) | where it stands | file, key |
+|---|---|---|
+| an agent's change beats gradient descent at equal size (W1) | lost as designed: LoRA in PEFT's form, 753,664 numbers, minus the editor's 8,537,341-number patch +6.50 (4.83 to 8.21), 11 times fewer numbers | `m1m_lora_lr1e-4_1_minus_explore_pre_2` |
+| the smallest patch that adds the skill (W0) | 278,528 numbers at 29.00 to 30.42 by LoRA and refitted pruning; not new | `runs.components_1`, `runs.compress_pre_1` |
+| transfer to the token-level model (W2) | every fitted patch raises O, including one that never saw F (`m8m_random_ce`, +8.00): S's interface copies O's | `o_transfer/o_transfer_{1,3,4,5}/out/metrics.json` `steps.compare` |
+| a reason for every changed unit | 32 of 32 terms in `compress_pre_1`; whether the reasons are true is untested | `compress_pre_1/out/manifest.jsonl` `lowrank_reasons`, `lowrank_unexplained` |
+| written by an agent | not done: every value came from gradient descent (the editor chose supports and kept P0's terms; the fits set the numbers) | `tool_use.jsonl` `fit_terms` of each run |
+
+- **The one open lead:** the editor's 32 terms against the scripted top 32 at equal size and fit tokens, +1.42 (0.17 to 2.67) on
+  `check`, unconfirmed. `fresh_1` (stored patches on `check_r4`, which no run has read) and `components_3b` (the scripted top 32 at the
+  editor's seed) are in flight and will be journaled when read.
+- **The owner's words** (2026-11-10, all in `HANDOFF.md` §2): "Wait isnt this just lora/PEFT?" and "so... its not new.. even for this
+  task right? Cause skill loras are the most beaten horse in ml *facepalm*". Then: "Yes let's not go in that basic-ass conventional
+  direction. Again update our documents. Our goal is to completely break paradigms, completely explore new paradigms, and elevate
+  above the established conventions in ML research."
+- **Decision:** no further editor compress runs, no comparison with adaptive-rank methods, no tag `bytegraft-freeze-1`, no real-seed
+  build, no stage A, unless the owner asks. Phase 2 starts from `GRAFT.md`: connectors between two networks (Bolmo's byte encoder and
+  a token model) found by many agents, judged by an ability the host cannot reach by re-routing what it carries.
+- **What phase 1 measured that phase 2 uses:** every patch leaves the four character edits at or below 10.0 on `check` while word
+  tasks rise (`per_task`); S already bridges the byte interface and O's body; LoRA in the field's form is the comparison to beat.
+- **Lesson:** ask early whether a result is a relabel of a known method; the low-rank fit, once run with the field's settings, was the
+  answer to phase 1's question.
+

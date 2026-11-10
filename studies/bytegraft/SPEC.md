@@ -238,6 +238,8 @@ Instruments stay strict for the same reason. A broken scorer would teach us some
 
 ## 1. Status and provenance
 
+The plan of record from 2026-11-10 is `GRAFT.md`; this file stays for phase 1's scoring rules and instruments.
+
 | item | value |
 |---|---|
 | status | DRAFT v2.7. Benchmark and confirmation rules are pre-registered once fixed. Rounds are exploration, labelled so |

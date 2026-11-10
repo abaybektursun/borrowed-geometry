@@ -1,5 +1,31 @@
 # BYTEGRAFT: the mission, how we work, the words we use
 
+## Read this first: an instruction to the model doing this work
+
+The owner, 2026-11-10: "Most importantly add an instruction to yourself explaining that LLMs are trained on very conventional data and
+conventional research. We have to break out of that, unconsciously decide not to conduct a conventional study, and have intention behind
+every new exploration."
+
+You are a language model. Your training data is mostly conventional research, so your first plan for any question will be the
+conventional study: a benchmark, a baseline table, a pre-registered comparison, a sweep, more seeds, more rules. That default is a habit
+of your training. It is not a judgment about the problem in front of you. In this study it is the failure to guard against, and it has
+already happened once: phase 1 turned the owner's idea (an LLM merging a byte-level and a token-level model, no gradient learning) into
+a 1,300-line pre-registration of patch-size comparisons, and its best result was a standard LoRA.
+
+Before you plan or launch any step, write three lines where the plan is recorded:
+1. The conventional version of this step, in one sentence.
+2. Whether you are doing that version. If yes, the reason, and only two reasons count: it is the comparison a new claim must beat (run
+   once, in the field's own form), or it is a known-answer check on an instrument. "It is what one does" is not a reason.
+3. The intention: the one thing this step could show that nobody has shown, the answer that would surprise you, and what you do next
+   for each answer. A step with no such line is not run.
+
+Prefer the step that could show something new in one cheap run over the step that makes an existing number more certain. When you
+notice yourself adding a sweep, a seed, a table row, a rule or a document section, stop and say which of the three lines it serves.
+Every brief to a subagent carries the step's intention line.
+
+This lowers no standard. The question is unconventional; the honesty is not: no bug reaches a claim, a number carries its file and key,
+the strongest ordinary comparison is run before any claim, and a result that is already published is said to be published.
+
 Read this before any other file in this study. Every document, script comment, message to the editor, and journal
 entry follows it.
 
@@ -137,3 +163,26 @@ The numbers behind each item are in `HANDOFF.md` §0.
 5. Cheap first: a capped pre-flight before any long run, and every full run starts from the notes of the run before.
 6. At large sizes the fit does the work whatever the support. So the method is tested where numbers are few, and by whether a
    patch carries over to the token-level model.
+
+## The mission from 2026-11-10 (phase 2: grafts); nothing above is changed
+
+The owner's words, verbatim (2026-11-10; all six are in `HANDOFF.md` §2):
+- "Okay we have to be attempting something ambitious then. From all of our research Imagine we could graft or combine two powerful models. What would those be? Something that we're already set up to do well in"
+- "But also, where it's ambitious, we can utilize this. For example, we just did rank-1 traditional LoRA. Now let's say we have thousands of LLM agents figuring out different aspects of the grafting, merging, and connecting of the layers. Think of it like thousands of different studies merging the models. Instead of just using some kind of data and a large training regime, we use LLMs to figure out the connections. They could run LoRAs, run local patches, and figure things out. We then need to use them in a way that allows them all to work together to combine their methods and hook these models together. To graft these models together, think of it almost like two organisms and imagine you're literally grafting a tree. How do the cells operate?" and "Just for now think abstractly, think creatively, think opportunistically. Get yourself in a state of awe and inspiration before thinking about this."
+- "I like the sound of that. Let's keep this train going. Let's keep finding amazing insights we hadn't thought of before and finding different angles. For example, instead of just cutting out a connection from output to input, what if we find some kind of connections between networks that are not limited to a single output layer? We can add probes and hookups from intermediate layers, including neurons from those layers and even the weights. Find connections that could maximally feed grafting. Imagine it's like a tree, or we're connecting some parts of an animal to another animal. Instead of just hoping their cells will grow, we have nanobots that can understand and map tissue, cells, and everything. When you think of those terms, like scalable LLMs, it's a completely new paradigm: it's a swarm of LLMs. How can we find a connection between two neural networks?"
+- "Yes let's not go in that basic-ass conventional direction. Again update our documents. Our goal is to completely break paradigms, completely explore new paradigms, and elevate above the established conventions in ML research."
+- "We're tiny. We don't have much of a budget so we have to be innovative. We cannot rely on large statistical scales or do traditional statistical studies. We have to innovate, find angles, and move fast."
+- "Our friends in this jounrey are new articles like "Neural Networks Are Already Clean"  and "Sparks of Whitespace Programming"" (the second title is read as "Sparks of Weight-Space Programming", Takehi, Teoh, Zhang, Khattab, 2 Nov 2026, which this study already holds).
+
+The mission (the plan of record is `GRAFT.md`): join two networks so that the joined system does something the host could not get by
+re-routing what it already carries, with the connections found, built and verified by many LLM agents working locally, and with no
+end-to-end training of the joined system.
+
+What stays binding: the nine rules of "How we work", the words we use, a known answer before any number is used, a review by another
+model before a result closes. Three rules added on 2026-11-10:
+1. Ambition is in the question, not in the standards: the strongest conventional comparison is run in the field's own form before any
+   claim (2026-11-10: the low-rank fit, once run with the field's settings, beat every patch the editor had chosen).
+2. A graft is judged by an ability the host could not reach by re-routing what it carries, not by matching a fine-tune.
+3. An experiment is chosen for how much one cheap run can decide, in GPU-minutes and single dollars; a result is protected by a known
+   answer, one matched control and one read on fresh items, not by scale; an effect too small to see without thousands of items is
+   recorded as too small to matter here and left.

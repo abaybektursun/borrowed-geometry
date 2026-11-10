@@ -384,6 +384,8 @@ Refuted if: bits per byte does not beat both the random edit and the no-donor ar
 
 ## Beyond this study (2026-11-10, from the owner's questions)
 
+The graft items below (X4, X5 and the two-model joins) are adopted as phase 2's plan of record in `GRAFT.md` (2026-11-10).
+
 Every item below is an idea, not a result. Every paper named is a lead whose full text has not been read; the next research pass
 reads them. They are not in `LIT_surgery.md`.
 

@@ -1,101 +1,72 @@
-# BYTEGRAFT handoff, 2026-11-07, updated 2026-11-08 for SPEC v2.7, 2026-11-09 before the rehearsal, and 2026-11-10 (§0)
+# BYTEGRAFT handoff, 2026-11-07, updated 2026-11-08 for SPEC v2.7, 2026-11-09 before the rehearsal, and 2026-11-10 (§0, phase 2)
 
 Read `MISSION.md` first. Its words table governs this file.
 
-## 0. Start here (2026-11-10)
+## 0. Start here (2026-11-10, phase 2)
 
-No round has run. Everything below is exploratory: smoke item-set folders, the throwaway seed, never a claim. `MISSION.md` first.
-§0 as it stood on 2026-11-09 is §13 (history). The runs, scripts and launch commands are in `JOURNAL.md` and `scripts/`.
+Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work'.
 
-**(a) What we know.** Items: the 1,200 published items unless the row names `dev` (smoke_7's 1,200, or 96 in the rehearsal) or `check`
-(smoke_7's 2,400, S 14.42). Rehearsal files are under `s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/`.
+Phase 1 (patches inside S, an LLM editor against gradient descent) closed on 2026-11-10: its results are in `JOURNAL.md` up to "Phase
+1 closes; the direction changes" and in (a) below. The plan of record for phase 2 is `GRAFT.md`; read `MISSION.md` first, to its end.
+
+The `/goal` text of the editor (goal texts v1 to v7 in `infra/pg/bytegraft_loop.py`) and `PREREG_1.md` describe phase 1. The owner's
+words of 2026-11-10 in §2 come after them and govern where they differ.
+
+**(a) What phase 1 measured.** Exploratory: smoke_7's items, the throwaway seed. `check` is smoke_7's `check_r3` (2,400 items, S 14.42);
+intervals are paired within task, 10,000 draws, seed 20261105 (`results/arms_1m/arms_1m.json`).
 
 | what | reading | file, key |
 |---|---|---|
-| S and F | S 23.83, F 54.33 | look2 `metrics.json` (`s3://…/results/bytegraft/look2/1/twin/out/`) `steps.twin_S`, `steps.twin_F` `.C_decode.C` |
-| body swap split, log-odds of the gold byte at S's first wrong byte, 317 F-right items | attention +0.06 (−0.09 to 0.24), MLP +1.81 (1.56 to 2.07), whole +3.00 (2.71 to 3.29), interaction +1.13 (0.87 to 1.38); on accuracy 21.50, 29.00, 42.33 | `results/body_split_logodds/body_split_logodds.json`, subset "F right"; rehearsal `rounds/R1/stage_a.json` `v26.O17_body_split` |
-| DARE sample, 1% of Δ's MLP entries × 100 | C 0.00, below S | `stage_a.json` `v26.A17_dare.dare_0.01.C` |
-| half the weight change | 31.5, 7.67 of 30.50 points; not read on log-odds | look2 `steps.twin_alpha_0.5.C_decode.C`; rehearsal `board.jsonl` `R1.alpha.*` |
-| layer map, 96 `dev` items | single layers −5.2 to +3.1; the last k layers negative through k = 9, +13.5 at k = 16 | `smoke/rehearsal_2/board/layer_map.json` |
-| copies of the top of Δ, no fit, 10⁵ and 10⁶ numbers, 96 items | no gain on `check` for any selector | `board.jsonl` `R1.keep.{norm,svd,grad,random}.*` `G_check` |
-| editor runs, smoke_7 `dev` | `r1_pre_1` passed, $0.227; `explore_pre_1` (goal v3) 21.75 at 9,830,387; `explore_pre_2` (goal v4, item-led; 792 neurons, 5 heads) 27.08 at 8,537,341; `matched_1` (gradient ranking, same size and fit tokens, no LLM; 1,389 neurons, 170 shared) 28.25 at 8,534,014 | `results/bytegraft/{r1/r1_pre_1,explore/*}/out/` `result.json`, `manifest.jsonl` |
-| the same on `check` | `explore_pre_2` 25.54, `matched_1` 26.29; editor minus matched −0.75 (−2.71 to 1.21) | `results/explore_pre_2/check_gain.json` |
-| neuron arms at 8.5M and no F, `check` | random neurons at F's values (`m8m_random_1`, 1,389) 20.29 (+5.88, 4.71 to 7.08), minus `matched_1` −6.00 (−8.04 to −3.92); the same neurons at S's values fitted to gold bytes, F never loaded (`m8m_random_ce_1`), 22.04 (+7.62, 6.42 to 8.88), 64% of `matched_1`'s +11.88 | `results/arms_1m/arms_1m.json` `runs.m8m_*`, `m8m_random_1_minus_*` |
-| scripted arms at about 10⁶, `check` | gradient ranking 22.12 (+7.71 over S, 6.33 to 9.04; at rate 1e-4 24.04), random neurons 18.08 (+3.67), low rank from Δ's top components at rate 1e-5 17.42 (+3.00); ranking minus random +4.04 (2.79 to 5.29) | `arms_1m.json` from `explore/m1m_*_1/out/` |
-| LoRA in PEFT's form, rank 1 on all 112 body matrices, α 32, `check` | rate 1e-4: 753,664 numbers, 32.04 (+17.62, 15.92 to 19.33); minus the ranking at 1e-5 +9.92, at 1e-4 +8.00 (6.46 to 9.54); minus `matched_1` +5.75, the editor's patch +6.50 (4.83 to 8.21). Rate 3e-4: 32.88, +0.83 over 1e-4 (−0.62 to 2.25) | `arms_1m.json` `runs.m1m_lora_lr*`, `m1m_lora_lr1e-4_1_minus_*` |
-| component map of the LoRA patch P0 (`components_1`), log-odds at S's first wrong byte, 413 `dev` items | gain 2.185; removing the MLP terms loses 75%, the attention terms 42% (0.31 of it in layer 0); largest single terms layer 8 gate 0.122, layer 0 k 0.118, layer 0 v 0.106; the 112 single drops sum to 111% of the gain, 13 negative; top 32 kept, 480 `dev` items: 22.92 unfitted, 28.33 refitted (all 112 34.79, S 15.21); `guard_proxy` S 17.00, P0 17.50, top-32 refit 17.75 | `results/components_1/components_1.txt` from `explore/components_1/out/components.json` |
-| token-level model O | O 22.0, O with F's whole body 26.0: sub_word 15 to 51, ins_word 8 to 34, del_word 8 to 30, swap_word 1 to 15, spell 51 to 33 | look2 `steps.L8` |
-| stored patches on O, `token_decode` | editor (`explore_pre_2` commit 3) 33.92, +11.92 (9.50 to 14.25), 206 gained, 63 lost; ranking (`matched_1`) 31.42, 243 / 130; ranking minus editor −2.50 (−5.00 to 0.08) | `o_transfer/o_transfer_1/out/metrics.json` `steps.<state>`, `steps.compare` |
-| controls on O (`o_transfer_3`) | F's values on the editor's support, no fit, 16.42, on the ranking's 17.92; editor's patch × 0.5 28.25, × 1.5 25.58; F − S best 28.75 (λ 0.7, 0.8), λ 0.8 minus editor −5.17 (−7.92 to −2.42) | `o_transfer/o_transfer_3/out/metrics.json` `steps.<state>`, `steps.compare` |
-| the 10⁶ arms on O (`o_transfer_4`) | LoRA 33.67, +11.67 (8.83 to 14.58), 254 / 114, 208 eos stops; LoRA minus the editor's patch −0.25 (−2.83 to 2.42); gradient ranking 28.17, random neurons 24.33, low rank from Δ 23.67 | `o_transfer/o_transfer_4/out/metrics.json` `steps.<state>`, `steps.compare` |
-| rehearsal and GPU tests | `r1a_4`, `r1b_1`, `r2_2` exit 0 in 27,911, 15,553 and 4,139 s; `gpu_smoke/6` 9 of 10 selected passed (`fit_terms` fixed in `789ef58e5`); `gpu_smoke/7` exit 0, 5 of 5: `term_effect` gap 0.0 and 0.62 s a call, `term_reads` 0.44 s, `qk_recipe` dose ratio 1.96 at twice the gain, `fit_terms` | each prefix's `out/metrics.json` `elapsed_s`, `counts`, `tests.<name>.summary`; STATUS |
+| S and F, 1,200 published items | 23.83, 54.33 | look2 `steps.twin_S`, `steps.twin_F` `.C_decode.C` |
+| body swap split, log-odds at S's first wrong byte | attention +0.06, MLP +1.81, whole +3.00, interaction +1.13 (about 38%) | `results/body_split_logodds/body_split_logodds.json` |
+| DARE 1% × 100; half of Δ | 0.00, below S; 31.5 | rehearsal `stage_a.json`; look2 `steps.twin_alpha_0.5` |
+| the editor's 8.5M neuron patch and the matched gradient ranking, `check` | 25.54 and 26.29; difference −0.75 (−2.71 to 1.21) | `results/explore_pre_2/check_gain.json` |
+| LoRA rank 1 on 112 matrices, α 32, 5.5M tokens, `check` | rate 3e-5 24.92, 1e-4 32.04 (+17.62), 3e-4 32.88, 1e-3 27.50 | `arms_1m.json` `runs.m1m_lora_lr*` |
+| LoRA 1e-4 against the editor's 8.5M patch | +6.50 (4.83 to 8.21) with 11 times fewer numbers | `m1m_lora_lr1e-4_1_minus_explore_pre_2` |
+| neuron arms at about 10⁶, `check` | gradient ranking 22.12 (at 1e-4 24.04), random 18.08 | `arms_1m.json` `runs.m1m_*` |
+| component map of the LoRA patch P0 | MLP terms 75% of the log-odds gain, attention 42% (0.31 in layer 0) | `results/components_1/components_1.txt` |
+| 32 of P0's terms refitted at 278,528, `check` | top 32 by drop 29.00; random 32 22.62, 27.46; all 112 refitted 33.25 | `runs.components_1`, `runs.components_2*` |
+| LLM editor compressing P0 (`compress_pre_1`) | 30.42; minus the top 32 +1.42 (0.17 to 2.67), unconfirmed | `runs.compress_pre_1`, `compress_pre_1_minus_components_1` |
+| LLM editor from S, 51 rank-1 terms (`explore_pre_3`) | 26.83 at 380,928; minus LoRA on layers 8 to 15 −2.67 | `runs.explore_pre_3`, `explore_pre_3_minus_m1m_lora_l8_15_1` |
+| character edits under every patch, `check` | ins, del, sub, swap_char at most 10.0 for every patch; F on `dev` 20, 28, 12, 2 | `per_task` of `arms_1m.json`, `check_gain.json` |
+| patches on O (1,200 published items) | O 22.00, F's body 26.00; the editor's patch 33.92; LoRA 1e-4 33.67; never saw F 30.00 | `o_transfer/o_transfer_{1,4,5}/out/metrics.json` `steps.<state>` |
+| S's body against O's | equal by hash on 176 tensors | `results/smoke_ids_1/` |
 
-**Size frontier on `check`** (S 14.42; `arms_1m.json` `runs.<run>.C`; the 8.5M row `results/explore_pre_2/check_gain.json`):
-
-| N | patch | `check` |
-|---|---|---|
-| 262,144 | LoRA rank 1, attention matrices only (`m1m_lora_attn_1`) | 21.62 |
-| 278,528 | top 32 of P0's terms, refitted with 1.5M tokens (`components_1`) | 29.00 |
-| 376,832 | LoRA rank 1, layers 8 to 15 only (`m1m_lora_l8_15_1`) | 29.50 |
-| 491,520 | LoRA rank 1, MLP matrices only (`m1m_lora_mlp_1`) | 25.67 |
-| 753,664 | LoRA rank 1, all 112 matrices, rate 1e-4 / 3e-4 (`m1m_lora_lr*`) | 32.04 / 32.88 |
-| 995,328 | gradient ranking, 162 neurons, rate 1e-4 (`m1m_grad_lr1e-4_1`; at 1e-5 22.12) | 24.04 |
-| 8,534,014 / 8,537,341 | gradient ranking (`matched_1`) / the editor's patch (`explore_pre_2`) | 26.29 / 25.54 |
-
-Readings. The interaction is real, about 38% of the whole-body effect; attention gives nothing alone and pays only with the MLP
-change; accuracy, a threshold, overstated it. The DARE sample breaks the model. S's body equals O's by hash on all 176 tensors (J0a,
-`results/smoke_ids_1/`), so a body-only patch for S applies to O as it is. At 10⁶ numbers the form of the change decided more than the
-choice of units. Within whole neurons a chosen support gains about twice a random one at both sizes; a patch that never saw F gains
-64% of the ranking's gain at 8.5M. In LoRA's form the gain is close to additive over terms, mostly MLP, with attention mattering in
-layer 0, and pruning needs a refit; layers 8 to 15 and the refitted top 32 keep 86% and 83% of the full LoRA's gain with 50% and 37%
-of its numbers.
-
-**(b) What is running** (checked 13:07Z, 2026-11-10: `aws ec2 describe-instances`, each prefix's `heartbeat.jsonl` and STATUS).
+**(b) What is running** (checked 16:09Z, 2026-11-10: `aws ec2 describe-instances`, each prefix's `heartbeat.jsonl` and STATUS).
 
 | prefix under `results/bytegraft/` | instance | state |
 |---|---|---|
-| `explore/explore_pre_3`: LLM editor pre-flight from S, goal text v6, rank-1 tools, key 1, caps $6, 50 turns, 5,400 s, at `f8ed272b6` | g6e.2xlarge `i-0db2d73a332667bfa` | heartbeat 13:06Z, no STATUS |
-| `explore/components_2`: P0 refitted, two random 32 matched on N, 1.5M tokens each, C outside the ranking items | g6e.2xlarge `i-045ad844a5bb8d158`, up 13:04Z | heartbeat 13:07Z, no STATUS |
-| `explore/m1m_lora_lr3e-5_1`: LoRA at rate 3e-5 | g6e.2xlarge `i-0055496f54108dc77`, up 12:19Z | running, but the last heartbeat is 12:39:34Z; no STATUS. Not diagnosed |
-| `o_transfer/o_transfer_5`: `m8m_random_ce`, `m8m_random`, LoRA 3e-4, layers 8 to 15 and `matched_1` on O | none | launcher retrying: g6e.4xlarge over the 32-vCPU quota |
-| `gpu_smoke/7` | ended | STATUS `exit=0`, last heartbeat 13:01Z ((a), GPU tests row) |
+| `explore/components_3b`: top 32 of P0's terms and two random 32, refitted with 1.5M tokens at seed 0 | g6e.4xlarge `i-06ce0e630c8bff762`, up 15:21Z | heartbeat 16:09Z, refits done, checks next |
+| `explore/m1m_lora_fp32_1`: LoRA at rate 3e-4, every fit's forwards in fp32 | g6e.2xlarge `i-04b4ab178786e77cc`, up 14:33Z | heartbeat 16:09Z, no STATUS |
+| `explore/components_3` | ended 15:19Z | STATUS `exit=0` with every step failed; fixed, (d) |
 
-Built, not run: `launch_editor.sh compress` and `refit`, goal text v7 (`f8ed272b6`). Not built: O29's controls (2) and (5).
+Phase 1's last reads, built and dry-checked, not launched: `fresh_1` (every stored patch on `check_r4`, which no run has read, S in the
+same job, `--reproduce compress_c2` first; g6e.2xlarge, about 1.7 instance-hours; launch after `components_3b` commits) and
+`o_transfer_6` (g6e.4xlarge). Both are journaled when read; nothing else of phase 1 is scheduled.
+```bash
+E=s3://pg-lineage-769063704696/results/bytegraft/explore
+BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_look2 --type g6e.2xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/fresh/fresh_1 --args " --out /work/out --part fresh --check s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/scorer/check_r4.jsonl --patch compress_c2=$E/compress_pre_1/out/commits/2/ --patch compress_c1=$E/compress_pre_1/out/commits/1/ --patch top32_seed2=$E/components_1/out/commits/1/ --patch all112_refit=$E/components_2/out/commits/1/ --patch lora=$E/m1m_lora_lr1e-4_1/out/commits/1/ --patch lora_l8_15=$E/m1m_lora_l8_15_1/out/commits/1/ --patch explore3_c2=$E/explore_pre_3/out/commits/2/ --patch top32_seed0=$E/components_3b/out/commits/1/ --reproduce compress_c2 --pair compress_c2,top32_seed2 --pair compress_c2,top32_seed0 --pair top32_seed0,top32_seed2 --pair compress_c2,compress_c1 --pair compress_c2,lora --pair all112_refit,lora --pair explore3_c2,lora_l8_15 --pair explore3_c2,top32_seed2"
+BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_look2 --type g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/o_transfer/o_transfer_6 --args " --out /work/out --part otransfer --bank-s3 s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/ --patch compress_pre_1_c2=$E/compress_pre_1/out/commits/2/ --patch components_1_c1=$E/components_1/out/commits/1/ --patch m1m_lora_lr1e-4=$E/m1m_lora_lr1e-4_1/out/commits/1/ --patch m1m_lora_l8_15=$E/m1m_lora_l8_15_1/out/commits/1/ --patch explore_pre_3_c2=$E/explore_pre_3/out/commits/2/"
+```
 
-**(c) Next, in order.**
-1. Read `explore_pre_3`: its conversation, `tool_use.jsonl` and first commit, before any full-length editor run.
-2. `gpu_smoke/7` gated the term reads and passed: the review's condition for giving `term_effect` and `term_reads` to an editor (G2, G3) is met.
-3. `compress_pre_1`: the editor from P0 at the top-32 refit's size, bar 29.00 on `check` at 278,528. Commands: the header of
-   `scripts/launch_editor.sh`, mode `compress` (the cap is read from `components_1`'s `result.json`; the beat is built by
-   `beat_from_run.py --curve` into `results/components_1/beat.json`). After it, the matched-tokens refit (mode `refit`, BG_SETS
-   top32,random32:0,random32:1, BG_FITS the editor run's own `fit_terms` calls).
-4. Read `components_2`, then `o_transfer_5` and `m1m_lora_lr3e-5_1`.
-5. One fp32 LoRA run at the best rate (`BG_FP32=1`).
-6. Before the tag `bytegraft-freeze-1`: W1's wording and comparison set (LoRA in the field's form is the gradient comparison; the refitted
-   pruning curve is the comparison for the editor's compression) and the editor's units, written into `PREREG_1.md`; the trimmed stage A;
-   then the tag, the real-seed build, stage A on g6e.4xlarge, reader R-A (`--count-only` first, `--max-dollars`).
+**(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
+1. `letters_1`: linear probes for a word's letters on held-out words from O's rows, S's body rows and the byte encoder's per-byte
+   states (being built on `research/bytegraft-probe`). About ten GPU-minutes. Decides G1.
+2. The text route on the character tasks for O: the word spelled out in the prompt, prompts only. Decides whether that comparison
+   already wins.
+3. One connector for one letter position on one task, built by hand, with its two controls (a random direction of equal norm, a
+   shuffled detector). Decides whether G2 is worth agents.
+4. Research pass 5 (`GRAFT.md`), before any compute beyond these three.
 
-**(d) Launch rules learned on 2026-11-09/10**, each also in §8 with the run that taught it: a capped pre-flight, read, before any
-full-length editor run; the goal text is reviewed like code; a gain is the method's only after a scripted arm at equal size, items and
-fit tokens; interaction and location on a continuous readout; g6e.4xlarge first for a job that loads S, F and O; a file passed to a job
-is on S3 or under a path `pg.py` ships; a known-answer test not solvable by subtracting the weight files; a launch worktree keeps its
-checkout while a launcher retries from it; a new launch worktree needs the `.pgvenv` link, and a launch log is read after its first
-attempt; the editor's tool trains in the same form as the comparison it is asked to beat.
+**(d) Launch rules learned in phase 1**, each also in §8 with the run that taught it: a capped pre-flight, read, before any long agent
+run; the goal text is reviewed like code; a gain is the method's only after the strongest comparison in the field's own form at
+equal size, items and fit tokens; interaction and location on a continuous readout; g6e.4xlarge first for a job that loads S, F and
+O; a file passed to a job is on S3 or under a path `pg.py` ships; a launch worktree keeps its checkout while a launcher retries from
+it and needs the `.pgvenv` link; a scripted run that fails must exit non-zero (`components_3`); a head-to-head is settled on items
+neither side has read (`--part fresh`).
 
-**(e) The ideas steering the next runs (2026-11-10).** Detail, tests and status in `openings_2026-11-10.md`.
-1. *A patch is also scored on the token-level model O* (O25, O29). Fitted patches raise O roughly in step with their gain on S; S's
-   interface was trained to copy O's (Bolmo §3.2.1), so transfer alone cannot tell mechanism from fit. O29's controls (3), (4): `o_transfer_5`.
-2. *The editor's unit is the rank-1 component* σ·u·vᵀ (O22): 4,096 numbers on a 2048×2048 projection; it adds (v·x)·u, v says when it
-   acts, u what it writes. Published as an interpretation (Cai et al. 2510.00553 App. E; Steer2Edit 2602.09870). Test: `explore_pre_3`.
-3. *At small size the comparisons are LoRA, a random support and the refitted pruning curve* (O23, O30). LoRA beats every neuron arm
-   and the editor's 8.5M patch on `check`; by `SPEC.md` §2.3's row R-LLM the editor's job moves to reading and compressing the LoRA
-   patch: `compress_pre_1` against the top-32 refit.
-4. *Build order* (O20, O31): on log-odds F's attention alone gives +0.06 and MLP alone +1.81; in the LoRA map the MLP terms carry 75%
-   of the gain and the attention terms 42%, a third of that in layer 0.
-5. *Where this study is hard*: the sample breaks the model, no single layer carries the gain, the interaction is real. Very small trained
-   comparisons are published for RL pairs (Cai et al.; TinyLoRA), which an RL pair as the second skill would face (X6).
-Caution, with its refuter (O28): an agent may write a routing change where a gradient fit has little signal; against it, the fit has F
-as a target at every position, so it may have no plateau.
+**(e) The ideas** steering phase 2 are in `GRAFT.md` (principle, hypotheses G1 to G4, five ways to find connections, how agents work
+together, the ladder, how we size work). Phase 1's openings O20 to O33 are in `openings_2026-11-10.md`, history for phase 2.
 
 ## 1. Where the work is
 
@@ -143,6 +114,13 @@ These are binding on the spec, the editor prompt, notes and reports.
 - **2026-11-09:** "Less context, less text, more misson, more real work"
 - **2026-11-10 UTC:** "Think more Abstractly and creatively. Be amazed and awe-inspired by these ideas. Explore the possibilities."
 - **2026-11-10 UTC:** "Update our research documents, most relevant ones. Set us up for success." This is the coordinator's reading of the dictated message, which reads "Great update. Our research documents, most relevant ones Set us up for success."
+- **2026-11-10, the change of direction (phase 2, `GRAFT.md`), six messages verbatim:**
+  1. "Wait isnt this just lora/PEFT?" and "so... its not new.. even for this task right? Cause skill loras are the most beaten horse in ml *facepalm*"
+  2. "Okay we have to be attempting something ambitious then. From all of our research Imagine we could graft or combine two powerful models. What would those be? Something that we're already set up to do well in" and, in the same message: "But also, where it's ambitious, we can utilize this. For example, we just did rank-1 traditional LoRA. Now let's say we have thousands of LLM agents figuring out different aspects of the grafting, merging, and connecting of the layers. Think of it like thousands of different studies merging the models. Instead of just using some kind of data and a large training regime, we use LLMs to figure out the connections. They could run LoRAs, run local patches, and figure things out. We then need to use them in a way that allows them all to work together to combine their methods and hook these models together. To graft these models together, think of it almost like two organisms and imagine you're literally grafting a tree. How do the cells operate?" and "Just for now think abstractly, think creatively, think opportunistically. Get yourself in a state of awe and inspiration before thinking about this."
+  3. "I like the sound of that. Let's keep this train going. Let's keep finding amazing insights we hadn't thought of before and finding different angles. For example, instead of just cutting out a connection from output to input, what if we find some kind of connections between networks that are not limited to a single output layer? We can add probes and hookups from intermediate layers, including neurons from those layers and even the weights. Find connections that could maximally feed grafting. Imagine it's like a tree, or we're connecting some parts of an animal to another animal. Instead of just hoping their cells will grow, we have nanobots that can understand and map tissue, cells, and everything. When you think of those terms, like scalable LLMs, it's a completely new paradigm: it's a swarm of LLMs. How can we find a connection between two neural networks?"
+  4. "Yes let's not go in that basic-ass conventional direction. Again update our documents. Our goal is to completely break paradigms, completely explore new paradigms, and elevate above the established conventions in ML research."
+  5. "We're tiny. We don't have much of a budget so we have to be innovative. We cannot rely on large statistical scales or do traditional statistical studies. We have to innovate, find angles, and move fast."
+  6. "Our friends in this jounrey are new articles like "Neural Networks Are Already Clean"  and "Sparks of Whitespace Programming"" (the second title is read as "Sparks of Weight-Space Programming", Takehi, Teoh, Zhang, Khattab, 2 Nov 2026, which this study already holds: `LIT_bytes.md`, `LIT_surgery.md` §8).
 
 ## 3. Standing rules, from CLAUDE.md and the user
 
@@ -331,6 +309,11 @@ bash studies/bytegraft/scripts/rehearse.sh <a log folder outside the repo> r1a_5
   `infra/aws_pg/operations/2026-11-10_pgvenv_launch_loop.md`).
 - The editor's tool must train in the same form as the comparison it is asked to beat: `fit_terms` had no α until `2dd69de84`, so an
   editor refitting LoRA terms would have trained in another form than the LoRA arm it was compared with.
+- A scripted run that fails must exit non-zero: `components_3` (2026-11-10, refit mode given one set) raised in its first two cells, its
+  checks and commit were refused, and it wrote STATUS `exit=0`. The script backend now stops at the first failed step and exits 1, and
+  `launch_editor.sh refit` runs the script's own check of `BG_SETS` before launching.
+- A head-to-head is settled on items neither side has read: `compress_pre_1` kept the higher of two rounded `check` reads, the scripted
+  patch had one (2026-11-10); `bytegraft_look2 --part fresh` scores stored commits on a `check` file no listed run read.
 
 ## 9. Laptop dry runs
 
@@ -348,7 +331,7 @@ BG_FAKE_BANK=<bank> PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_look2 -
 BG_FAKE_BANK=<bank> PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_look2 --part fits --core infra.aws_pg.jobs.bytegraft_dryrun_arms:fake_core --bank <bank> --out <o> --work <w> --per-task 2 --tokens-scale 1e-4
 ```
 
-Counts after the sixth review (2026-11-09, Python 3.13.11, torch 2.15.0): core 742 checks, harness 30 scenarios, arms 1,896 checks, reader 140 checks (at `f0f65e052`, C63 and the outcome rule: arms 1,894; at `c9a366a58`, record versions: core 740, arms 1,887; at `d3bec8534`, the fifth review: core 735, arms 1,886; at `d02358e19`, B9 to B11: core 734, arms 1,885; at `e74c15c0c`, the fourth review: core 728, arms 1,883; at `161b91270`, the third review, O16 and C61: core 725; at `b4db1863c`, C58 and C59: core 717, arms 1,880; at `565783b05`, the memory fixes: core 707, arms 1,878; at `9ad9e0b4a`, O13: core 705, arms 1,868; at `ce6db919b`, the GPU smoke test: core 702, arms 1,867; at `b55c8f80b` and `dd22e5473`: arms 1,863; at `6baa6b2bc`, the `.jsonl` fix: core 694, arms 1,853; at `0a41ec76a`, C53: arms 1,843, reader 139; at `119db271f`, C52: core 683, arms 1,835; at `b0051894d`, C51: core 663, arms 1,649, reader 133; at `6886a06cf`: core 626, arms 1,647). The harness's timing scenario `cell_idle` failed once and passed on two reruns on 2026-11-09; `look2` prints `BYTEGRAFT_LOOK2_TWIN_OK` and `BYTEGRAFT_LOOK2_FITS_OK` and counts no checks (its `metrics.json` reads `finished`, 10 and 13 steps). The arms run prints one traceback, a read worker's message from the registered failing input at `bytegraft_dryrun_arms.py` `test_readers` (a state with a tensor the model lacks), which the run expects.
+Counts at `a3cd20af3` (2026-11-10, `--part fresh` and the scripted-step stop rule): core 841 checks, harness 41 scenarios, arms 2,004 checks, reader 147 checks (at `f8ed272b6`: core 841, harness 40, arms 1,992, reader 147). Counts after the sixth review (2026-11-09, Python 3.13.11, torch 2.15.0): core 742 checks, harness 30 scenarios, arms 1,896 checks, reader 140 checks (at `f0f65e052`, C63 and the outcome rule: arms 1,894; at `c9a366a58`, record versions: core 740, arms 1,887; at `d3bec8534`, the fifth review: core 735, arms 1,886; at `d02358e19`, B9 to B11: core 734, arms 1,885; at `e74c15c0c`, the fourth review: core 728, arms 1,883; at `161b91270`, the third review, O16 and C61: core 725; at `b4db1863c`, C58 and C59: core 717, arms 1,880; at `565783b05`, the memory fixes: core 707, arms 1,878; at `9ad9e0b4a`, O13: core 705, arms 1,868; at `ce6db919b`, the GPU smoke test: core 702, arms 1,867; at `b55c8f80b` and `dd22e5473`: arms 1,863; at `6baa6b2bc`, the `.jsonl` fix: core 694, arms 1,853; at `0a41ec76a`, C53: arms 1,843, reader 139; at `119db271f`, C52: core 683, arms 1,835; at `b0051894d`, C51: core 663, arms 1,649, reader 133; at `6886a06cf`: core 626, arms 1,647). The harness's timing scenario `cell_idle` failed once and passed on two reruns on 2026-11-09; `look2` prints `BYTEGRAFT_LOOK2_TWIN_OK` and `BYTEGRAFT_LOOK2_FITS_OK` and counts no checks (its `metrics.json` reads `finished`, 10 and 13 steps). The arms run prints one traceback, a read worker's message from the registered failing input at `bytegraft_dryrun_arms.py` `test_readers` (a state with a tensor the model lacks), which the run expects.
 
 ## 10. For the user
 
