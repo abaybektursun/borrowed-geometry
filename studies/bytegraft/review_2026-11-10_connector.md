@@ -332,3 +332,94 @@ the same edit; C8 is cheap. connector_1: not as is. Before launch: W2, W3 and W4
 the write-site conditions when the read fails) and C6 (one known answer on GPU before the sweep). C2 to C5 are recording lines that
 belong in the same edit. Running rand_1 first also tells whether F has room: if F writes random strings' letters at 0.90 or more
 teacher-forced, connector_1's top-share reads on F cannot count (W3).
+
+---
+
+## Second read (commit 69ab1b1c5)
+
+Every W and C finding of the first read is fixed, as the coordinator's decisions put them. One new error: on the no-room path, which
+F's verdicts will take, "works" is tested only against the random direction, so it can pass when the written direction lowers the gold
+letter's log-odds (W5). After W5 and the changes in (a) and (c) below, connector_1 may launch.
+
+Read (read only, nothing run): `git diff c968978b5 69ab1b1c5` of `bytegraft_connector.py`, `bytegraft_dryrun_core.py` and
+`NOTES_connector.md`; the new `bytegraft_connector.py` whole (695 lines); `bytegraft_rand.py` at HEAD (grep, for W1, C7, C8);
+`bytegraft_scorer.py:460-495` (`commits.jsonl`); the rand_1 entry in `JOURNAL.md:1298` of `../interp_research-bytegraft`. The worktree
+was clean at 69ab1b1c5. Line numbers are `bytegraft_connector.py` at 69ab1b1c5 unless named.
+
+### (1) The first read's findings
+
+| # | Fixed? | Where | Note |
+|---|---|---|---|
+| W1 (rand_1) | yes | `bytegraft_rand.py:70, 128, 340-344` (at c968978b5) | stored rows compared first, `known_failed`, exit non-zero; it ran and passed exactly (JOURNAL:1305-1306) |
+| W2 | yes | :29-30, 81, 437, 493-497, 342-343 | strength in units of the row norm, 0.125 to 2; exact, hard and soft each sweep their own ratio; grid-edge flag; layer on the fit half. "Too weak to tell" reads the grid's maximum, 2, so with the default grid it cannot fire. That is right: at ratio 2 the written vector is twice the row |
+| W3 | yes, with a gap | :325-330, 352-357 | paired change over the random direction with a word bootstrap; room-scaled rise when none's top share is below 0.90; shuffled, wrong byte and space read by "carries". The no-room branch tests against random only (W5) |
+| W4 | yes | :441-447, 357; dry run `conn_core_blind` | hard read; "the read is the problem" = exact works and hard does not; a registered input reaches it |
+| C1 | yes | READ_MIN gone; :484-528 | every condition runs whatever the read gives; the read reported by kind, `source_end` and letter (:396-399) |
+| C2 | yes | :150, 394, 522-523 | `source_end` per record; cells kind × inside/ends |
+| C3 | partly, as decided | :382-388 | separate means for index 0 and index ≥ 1. The bigram content of D_c (rows before 'u' are 'q' rows) remains; no cheap fix, state it |
+| C4 | yes | :255, 275-283, 540-543 | both parses, (closing byte, k) pairs, own-vector share. `own_share` assumes the gold layout (decision for letter i at id C + 2i); after a dropped or added space it is not defined (N-b) |
+| C5 | yes | :228-232, 351, 355 | space-top and boundary share at the byte before; "carries" requires the space to keep 0.9 of none's share |
+| C6 | yes | :462-479, 624-627, 646-647 | parse and top byte against 10 plain decodes; S + P0's root against the commit's `"result"` event (scorer:494 writes it); identity write at 0.95; each stops the host, the job exits non-zero; registered inputs `conn_core_shift` and a wrong root |
+| C7, C8 (rand_1) | yes | `bytegraft_rand.py:22, 96, 112` | `source_ends` per row; the twin's contains_char answer matched to the dev item's; O's 50 published items as a known answer |
+| N1, N4-N6, N8, N10, N12 | yes | NOTES:19-21, 34-37; :495, 497, 491/521, 646, 426/473 | the prefix-against-full row difference is recorded, not gated |
+
+### W5 (new). On the no-room path "works" does not require the written direction to raise the gold log-odds (:325-330)
+
+- **What the code does.** `works` asks for (change of X − change of X's random direction) to have its interval above 0, and adds the
+  room-scaled rise only when none's top share is below 0.90. With none at 0.90 or above, the random direction is the only reference.
+- **Why that fails.** The random direction has X's norm, up to twice the row norm. At layer 15 the decoder reads the row through an
+  RMSNorm (`modeling_bolmo.py:891`), so a large random vector turns the row's direction and lowers a confident prediction. A
+  structured direction that turns it less "beats random" even when it also lowers the gold letter.
+- **Input on which the verdict is false.** An F cell, inside a patch: none's top share 0.93 (rand_1: F 0.89 to 0.95 per letter), mean
+  log-odds 3.0. Exact at its best fit-half ratio changes the gold log-odds by −0.02 (interval −0.05 to 0.01); its random direction by
+  −0.30 (−0.40 to −0.20). Over random: +0.28 (0.18 to 0.38). The job prints "a direction at this row writes the letter". With a correct
+  read, hard equals exact, so it also prints "the connector carries the letter" if shuffled, wrong byte and space pass. The wrong-byte
+  check (:350, 354) has the same gap.
+- **Fix (two lines).** "X works" also requires the paired change of X against none to have its interval above 0, on both paths. Freeze
+  a size floor for the no-room path before the run (for example a change of at least 0.5 nats against none). Apply the same "against
+  none and against random" to the wrong byte's letter i + 1.
+- **The no-room path otherwise gives F a verdict.** With none ≥ 0.90 `rise` is None and `works` reads the interval alone (:328-329), and
+  the dry run reaches that path on real words (none's top 1.0, `bytegraft_dryrun_core.py:4893-4896`).
+
+### The site swap does not depend on room
+
+"Follow" is the share of swapped positions whose top byte becomes the donor's own top byte (:430). Donors must differ from the position
+in gold letter and in own top byte (:513-514). For F, whose own top is mostly the gold letter, follow means writing another letter. The
+host's accuracy does not cap it, and the rule (≥ 0.50, ≤ 0.20, fewer than 30 too few, :338-339) reads no top share of none. For S + P0,
+which misspells, both tops may be wrong bytes; follow is still "the row decides the byte".
+
+### (2) The author's three departures
+
+- **a. Wrong byte on letters with a next letter: accept, with a label.** `paired` already skips records whose `logodds_next` is None
+  (:314), so the check is read on letters that have a next letter. The deciding cell (letters inside a patch) rarely holds a word's last
+  letter, so the check is mostly available there; the comparison cell (ends) holds most last letters. With fewer than 10 such letters
+  (record also the word count), print "the connector carries the letter; wrong-byte check not available (n)". That is a distinct
+  label, never the plain "carries". W5's "against none" applies.
+- **b. Swap target = the donor's own top byte: accept.** The question is whether the row decides the byte. The row holds what the
+  donor would write, not its gold letter, and with a gold target a misspelling donor would score as "other" for a row that did move the
+  output. Also record, for donors whose own top is not their gold, whether the host writes the donor's gold letter.
+- **c. Scale by the written letter's own class-mean norm: agree, with a guard.** Then hard, shuffled and wrong byte each have norm
+  ratio × ‖row‖, equal to exact's, and no gold information enters their size. The soft read should take the hard read's scale (ratio ×
+  ‖row‖ / ‖D_argmax‖), which keeps its shrinkage from soft scores and uses no gold. The guard: `has_dir` checks only the gold letter
+  (:415-416). A read that names a letter with fewer than MIN_ROWS rows in its group (index 0: x, q, z as first letters) has a zero or
+  1-to-2-row D. Dividing by its norm gives NaN, and NaN logits pass silently into `boot` as NaN intervals, read as "does not work".
+  Rule: such a written letter writes nothing, the record says "no direction", and it counts as that condition's failure at that
+  position. Keep the position; dropping it would condition the cell on the read.
+
+### Small items (second read)
+
+- **N-a.** Known answer (a) pools bytes and bits into one share (:292-294, 464). Bits are about half of the compared count, so 10% of
+  bits disagreeing still passes near 0.95. Gate bytes and bits separately.
+- **N-b.** `own_share` places letter i's decision at id C + 2i (:276-282). After the decode drops or adds a space the positions no longer
+  match; count only up to the first format error.
+- **N-c.** The summary saves all four cells alike (:529, 661-662). Mark rand/inside and real/inside as the deciding cells there and in
+  table.txt.
+- **N-d.** Cost is no longer stated in the notes. By the code, per host: about 335 fit positions × 31 forwards (fewer where the memo
+  joins hard and exact), about 335 test positions × 21, and about 2,500 `_decide` passes. That is about 15,000 to 20,000 forwards, 30,000
+  to 40,000 for two hosts, about 30 to 40 GPU-minutes at 0.06 s. `forwards` (`len(memo)`) records the real count.
+
+### (3) Verdict
+
+connector_1 may launch after W5 (the "against none" requirement and a frozen size floor on the no-room path, also for the wrong byte),
+(a) with its distinct label, and (c) with the no-direction guard. Each is a few lines; the dry run needs one synthetic cell per change,
+where exact lowers the log-odds and random lowers it more, so that "works" must be False. N-a to N-c are optional in the same edit.

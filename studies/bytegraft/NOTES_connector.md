@@ -23,21 +23,21 @@ row's effect into later bytes at any layer (N2). Both parses, the (closing byte,
 **Byte i of the source.** The question line's last quoted string, id 1 + byte offset (asserted); its encoder state is causal (mLSTM;
 subword expansion walks back, `tokenization_bolmo.py:219`), so prefix and full forwards agree; `source_end` is the parse bit there.
 
-**Choices the decisions left open, stated.** Swap: "the donor's letter" is the donor's own top byte under none, and a donor must differ
-from this letter in gold letter and in own top byte (a host that misspells random strings has its own byte, not the gold, in the row; a
-host that writes one byte everywhere gets no swaps, "too few"). Shuffled and wrong byte take the hard read's ratio (they control it);
-exact, hard and soft sweep their own. The soft read has no random direction (never judged). s uses the gold letter's class-mean norm, so
-the hard read's norm carries that norm when it names another letter (magnitude only). A cell whose letters have no successor (often
-"ends a patch": a word's last letter) has no wrong-byte reading, so it cannot print "carries". Letters with fewer than 3 fit rows in their
-group (index 0 or ≥ 1) get no class direction and are left out of the written conditions (counts in `rows_per_letter`).
+**Choices stated (second read).** Swap target: the donor's own top byte; donors differ from the letter in gold and in own top byte (a host
+writing one byte everywhere gets "too few"); `wrote_donor_gold` is kept. Strength: every written vector is ratio × ‖row‖ along its written
+letter's class mean, divided by that letter's own norm (no gold outside exact); soft takes the hard read's scale. A written letter with
+fewer than 3 fit rows in its group writes nothing, keeps none's readout and counts against its condition (`no_direction`, counted).
+"Works" (W5) needs its change over random and over none above 0, the latter's mean ≥ 0.25 nats, and with room the room-scaled rise.
+The wrong byte is read on letters with a next letter, over random and over none; under 10 such letters the label is "carries;
+wrong-byte check not available (n)". Parse agreement gates bytes and bits apart. Class means keep bigram content (C3: rows before 'u' are
+'q' rows). Cost by the code: about 15,000 to 20,000 forwards per host, 30 to 40 GPU-minutes at 0.06 s; `forwards` records the count.
 
 **Deviations from GRAFT.md's control list (N12).** Run: a random direction of equal norm (one per judged condition), the shuffled map, the
 host feeding itself (the identity write), a mismatched position's row (the site swap) and a mismatched byte (wrong byte). Not run: another
 item's donor encoder states (the swap covers the host side), host-only training with the same numbers (no training here), CALM's random
 donor (an untrained encoder's state still holds its byte's embedding, so the read would still name the byte: no discrimination here).
 
-**A fake cannot show:** the real read on consonants; the bypass's size; prefix against full rows on the GPU (measured by the identity
-check); whether a winning letter breaks the space in free running; rates.
+**A fake cannot show:** the real read; the bypass's size; prefix against full rows on GPU (identity check); the space in free running.
 
 **rand_1** (W1, C7, C8): stored rows read first; each Bolmo model's dev word items and O's 50 published items are decoded first and must
 match the stored prompt and gold bytes (else stop) and differ in `correct` on at most 2% (else that model stops). The stored rows were

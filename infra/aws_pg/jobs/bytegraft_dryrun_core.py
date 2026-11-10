@@ -4794,17 +4794,26 @@ def conn_core_shift():
     return fake_core(lambda key, device="cpu", dtype=torch.float32: ConnBolmo(gen_shift=True).to(device))
 
 
-def synth_cell(follow: float, exact: float, exact_top: bool, n: int = 40) -> tuple:
-    """A cell of n one-letter words: none at log-odds 0 and top False; exact and hard at log-odds `exact` with top `exact_top`, their random
-    directions at 0; swaps, the first `follow` share followed, the rest stayed."""
+def synth_cell(follow: float, exact: float, exact_top: bool, n: int = 40, random_: float = 0.0, none_top: bool = False,
+               n_next: int = 0, wrong: float = 5.0, wrong_random: float = 0.0) -> tuple:
+    """A cell of n one-letter words: none at log-odds 0 with top `none_top`; exact and hard at mean log-odds `exact` with top `exact_top`,
+    their random directions at mean `random_` (each value jittered by -0.02 to 0.02, mean 0 over every 5 words); swaps, the first `follow`
+    share followed; with `n_next`, the shuffled map at -5 over a random direction at 0 and, on the first `n_next` words, the wrong byte
+    raising letter i + 1 by `wrong` with its random direction at `wrong_random`."""
     idx, keys = {}, [(f"w{k}", 0) for k in range(n)]
     for k, p in enumerate(keys):
-        base = {"logodds": 0.0, "top": False, "space_top": True, "logodds_next": 0.0}
+        j = 0.01 * ((k % 5) - 2)
+        base = {"logodds": 0.0, "top": none_top, "space_top": True, "logodds_next": 0.0}
         idx[(p, "none", None)] = base
         for c in ("exact", "hard"):
-            idx[(p, c, 15)] = {**base, "logodds": exact + 0.01 * k, "top": exact_top}
-            idx[(p, "random_" + c, 15)] = base
+            idx[(p, c, 15)] = {**base, "logodds": exact + j, "top": exact_top}
+            idx[(p, "random_" + c, 15)] = {**base, "logodds": random_ + j}
         idx[(p, "swap", 15)] = {**base, "outcome": "follow" if k < follow * n else "stay"}
+        if n_next:
+            idx[(p, "shuffled", 15)], idx[(p, "random_shuffled", 15)] = {**base, "logodds": -5.0 + j}, base
+            if k < n_next:
+                idx[(p, "wrong_byte", 15)] = {**base, "logodds_next": wrong + j}
+                idx[(p, "random_wrong_byte", 15)] = {**base, "logodds_next": wrong_random + j}
     return idx, keys
 
 
@@ -4846,6 +4855,23 @@ def test_connector(tmp: pathlib.Path):
           and v["works"]["exact"]["over_random"]["interval"][0] > 0, v["works"]["exact"])
     v = K.verdict_cell(*synth_cell(0.8, 5.0, True, n=20), 15, 2.0)
     check("[connector] rules: 20 applied swaps are too few", v["site"] == "too few" and v["swaps"] == 20)
+    v = K.verdict_cell(*synth_cell(0.8, -0.02, True, random_=-0.30, none_top=True), 15, 2.0)
+    check("[connector] rules, review W5 (registered failing input): with no room (none's top 1.0), exact lowering the gold log-odds by 0.02 "
+          "while its random direction lowers it by 0.30 beats random but does not work", not v["works"]["exact"]["works"]
+          and v["works"]["exact"]["over_random"]["interval"][0] > 0 and v["works"]["exact"]["over_none"]["mean"] < 0
+          and v["direction"] == "the row sets the letter; a class-mean direction does not write it", v["works"]["exact"])
+    v = K.verdict_cell(*synth_cell(0.8, 0.1, True, none_top=True), 15, 2.0)
+    check("[connector] rules: a rise of 0.1 against none, interval above 0, is below the 0.25 floor and does not work",
+          not v["works"]["exact"]["works"] and v["works"]["exact"]["over_none"]["interval"][0] > 0, v["works"]["exact"])
+    v = K.verdict_cell(*synth_cell(0.8, 5.0, True, n_next=40), 15, 2.0)
+    check("[connector] rules: hard as good as exact, shuffled lowering the letter, the wrong byte raising letter i + 1 on 40 letters, the "
+          "space kept: the connector carries the letter", v["connector"] == "the connector carries the letter", v["connector_checks"])
+    v = K.verdict_cell(*synth_cell(0.8, 5.0, True, n_next=5), 15, 2.0)
+    check("[connector] rules: the same with only 5 letters that have a next letter: carries, with the wrong-byte check not available (5)",
+          v["connector"] == "the connector carries the letter; wrong-byte check not available (5 letters, 5 words)", v["connector"])
+    v = K.verdict_cell(*synth_cell(0.8, 5.0, True, n_next=40, wrong=-0.02, wrong_random=-0.30), 15, 2.0)
+    check("[connector] rules, W5 on the wrong byte: letter i + 1 lowered by 0.02 while random lowers it by 0.30 does not count as raised",
+          v["connector"] == "the connector does not carry the letter" and not v["connector_checks"]["wrong_byte_raises_next"], v["connector_checks"])
 
     vowels = [w for w in I.SMOKE_VOCAB if len(w) <= 7][:12]
     pool = sorted({"".join(rng.choice(list(I.CONSONANTS)) + rng.choice(list("aeiou")) for _ in range(rng.integers(2, 5))) for _ in range(400)})
@@ -4883,8 +4909,9 @@ def test_connector(tmp: pathlib.Path):
     rows = [json.loads(x) for x in (tmp / "conn_reads" / "rows.jsonl").read_text().splitlines()]
     for x in ("F", "S+P0"):
         h, vd = m["hosts"][x], m["hosts"][x]["verdicts"]
-        check(f"[connector] {x}: known answers pass (parse agreement and identity at 1.0, the prefix row equal to the full forward's); the read "
-              "is exact on every kind", h["known"]["parse"]["share"] == 1.0 and h["known"]["identity"]["stays"] == 1.0
+        check(f"[connector] {x}: known answers pass (parse agreement on bytes and on bits and identity at 1.0, the prefix row equal to the full "
+              "forward's); the read is exact on every kind", h["known"]["parse"]["bytes"] == 1.0 and h["known"]["parse"]["bits"] == 1.0
+              and h["known"]["identity"]["stays"] == 1.0
               and h["known"]["identity"]["prefix_row_diff_max"] < 1e-6 and set(h["maps"]["read"]["by_kind"].values()) == {1.0}, h["known"])
         check(f"[connector] {x}: random strings, letters inside a patch: a direction at this row writes the letter, the connector carries it, the "
               "swap has no donor whose top byte differs (too few); every check of the connector holds",
@@ -4898,6 +4925,11 @@ def test_connector(tmp: pathlib.Path):
               "own vector", h["free_running"]["rand"]["connector"]["mean"] == 100.0 and h["free_running"]["rand"]["plain"]["mean"] == 0.0
               and h["free_running"]["rand"]["own_vector_share"]["mean"] == 1.0, h["free_running"])
         hr = [r for r in rows if r["host"] == x]
+        ex = {(r["item"], r["i"], r["layer"]): r["added_norm"] for r in hr if r["condition"] == "exact"}
+        check(f"[connector] {x}: hard, shuffled and wrong byte are each scaled by their written letter's own norm, so at one ratio each has the "
+              "exact vector's norm; the deciding cells are marked", all(abs(r["added_norm"] - ex[(r["item"], r["i"], r["layer"])]) < 1e-3 * ex[(r["item"], r["i"], r["layer"])]
+                                                                     for r in hr if r["condition"] in ("hard", "shuffled", "wrong_byte") and not r.get("no_direction"))
+              and vd["rand/inside"]["deciding"] and not vd["rand/ends"]["deciding"])
         check(f"[connector] {x}: the sweep runs on the fit half only, the controls and swaps on the test half only; the random direction has its "
               "condition's norm", {r["half"] for r in hr if "@" in r["condition"]} == {"fit"}
               and {r["half"] for r in hr if r["condition"].startswith("random_") or r["condition"] == "swap"} == {"test"}
@@ -4915,6 +4947,12 @@ def test_connector(tmp: pathlib.Path):
           "the read is the problem", m["status"] == "finished" and vd["rand/inside"]["direction"] == "a direction at this row writes the letter"
           and vd["rand/inside"]["connector"] == "the read is the problem" and m["hosts"]["F"]["maps"]["read"]["by_kind"]["rand"] < 0.5,
           (vd["rand/inside"]["connector"], m["hosts"]["F"]["maps"]["read"]["by_kind"]))
+    br = [json.loads(x) for x in (tmp / "conn_blind" / "rows.jsonl").read_text().splitlines()]
+    nd = [r for r in br if r.get("no_direction") and r["condition"] == "hard"]
+    check("[connector] the blind read names letters with no class direction at index 0 (no fit word starts with a vowel): those hard-read records "
+          "write nothing, keep none's readout and are counted", nd and m["hosts"]["F"]["no_direction"]["hard"] > 0 and all(r["added_norm"] == 0.0 for r in nd)
+          and all(r["logodds"] == next(q["logodds"] for q in br if q["host"] == r["host"] and q["item"] == r["item"] and q["i"] == r["i"]
+                                       and q["condition"] == "none") for r in nd), m["hosts"]["F"]["no_direction"])
     raises("[connector] a commit root that is not S + P0's stops S + P0, the job exits non-zero (registered failing input)", SystemExit,
            lambda: job("conn_core", "root", "0" * 64))
     mr = json.loads((tmp / "conn_root" / "metrics.json").read_text())
@@ -4923,7 +4961,7 @@ def test_connector(tmp: pathlib.Path):
     raises("[connector] a generate that writes another letter than its forward picks fails the parse agreement; each host stops, the job exits "
            "non-zero (registered failing input)", SystemExit, lambda: job("conn_core_shift", "shift"))
     ms = json.loads((tmp / "conn_shift" / "metrics.json").read_text())
-    check("[connector] ... with the agreement below the line recorded before the stop", all(ms["steps"][f"{x}_known"]["parse"]["share"] < K.KNOWN_SHARE
+    check("[connector] ... with the agreement below the line recorded before the stop", all(ms["steps"][f"{x}_known"]["parse"]["bytes"] < K.KNOWN_SHARE
                                                                                            for x in ("F", "S+P0")) and "F_fit_half" not in ms["steps"], ms["steps"]["F_known"])
 
 

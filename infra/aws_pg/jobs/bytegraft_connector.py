@@ -26,8 +26,9 @@ The write: per body layer L, the class means of the residual (layer L's output) 
 right (teacher-forced argmax = gold at every position, which is what `decode` writes), minus the group mean, separately for letter
 index 0 (its row is the patch ending at the answer's opening quote) and index ≥ 1 (rows " x(i-1)"). LAYERS: 15 is the body state the
 decoder reads (`local_decoder` input, :1134-1140, through `initial_norm`, :891); 11 leaves 4 blocks; 7 was dropped for size.
-Strength: a written vector is s × (a class direction), s = ratio × ‖row‖ / ‖d_gold‖, so the exact vector's norm over the deciding row's
-norm at that layer is the ratio (RATIOS); the same s is applied to the other written conditions at that letter.
+Strength: a written vector is ratio × ‖row‖ along the written letter's class direction (its own norm divides; RATIOS), so every written
+condition's norm over the deciding row's norm is the ratio; the soft read takes the hard read's scale on Σ p_c d_c. A written letter with
+fewer than MIN_ROWS fit rows in its group writes nothing; that record keeps none's readout, `no_direction`, and counts against it.
 
 Conditions at the deciding row (`_row`, the last row of the prefix forward): none; exact (d of the gold letter); hard read (d at the read's
 argmax); soft read (Σ_c p_c d_c); shuffled map (d of a deranged letter of the read's argmax); wrong byte (the hard read of byte i + 1); a
@@ -48,16 +49,18 @@ full forward's row is recorded.
 
 Rules fixed before the run, on the test half at the fit-chosen layer, per host and cell; effects are paired changes in the folded gold
 log-odds, intervals by bootstrap over words (DRAWS draws, SEED):
-- X works: (change of X − change of its random direction) has a 95% interval above 0, and, when none's top share is below NO_ROOM_TOP,
-  (top(X) − top(none)) / (1 − top(none)) ≥ WORKS_ROOM.
+- X works: (change of X − change of its random direction) has a 95% interval above 0; its change against none has an interval above 0
+  and a mean of at least WORKS_MIN; and, when none's top share is below NO_ROOM_TOP, (top(X) − top(none)) / (1 − top(none)) ≥ WORKS_ROOM.
 - Site: swap follow ≥ SWAP_SETS "the deciding row sets the letter"; ≤ SWAP_NOT "does not set"; between "partly"; fewer than SWAP_MIN
   applied swaps "too few".
 - Direction: exact works "a direction at this row writes the letter"; else largest tested ratio below 1 "too weak to tell"; else the site
   sets "the row sets the letter; a class-mean direction does not write it"; else "a direction at this row does not write the letter".
 - Connector: hard works, its change over random ≥ half of exact's, the shuffled map's change over random has an upper bound below a
-  third of the hard read's, the wrong byte raises letter i + 1 over random (interval above 0), and the space stays the top byte on at
-  least SPACE_KEEP of its share under none: "the connector carries the letter"; else exact works and hard does not: "the read is the
-  problem"; else "the connector does not carry the letter". The soft read is reported beside, never judged.
+  third of the hard read's, the wrong byte raises letter i + 1 over random and over none (intervals above 0; read on the letters that
+  have a next letter, and with fewer than WRONG_MIN_LETTERS of them "the connector carries the letter; wrong-byte check not available
+  (n)"), and the space stays the top byte on at least SPACE_KEEP of its share under none: "the connector carries the letter"; else exact
+  works and hard does not: "the read is the problem"; else "the connector does not carry the letter". The soft read is reported beside,
+  never judged. Cells "inside" are the deciding cells, "ends" the comparison cells.
 Then free running on the test half: `decode` with the hard read at the fit-chosen layer and ratio at every letter step (`LetterWrite`),
 beside plain `decode`; both parses, the (closing byte, k) pairs and the share of letter decisions whose row carried its own vector.
 Output: metrics.json, rows.jsonl (every forward, flushed per item), decodes.jsonl, <host>_states.npz, table.txt.
@@ -85,6 +88,8 @@ N_WORDS, FIT_FRAC, VAL_FRAC = 1000, 0.9, 0.2
 N_RAND = N_REAL = 50
 MIN_ROWS = 3                       # a letter with fewer deciding rows in its group has no class direction there
 WORKS_ROOM, NO_ROOM_TOP = 0.25, 0.90
+WORKS_MIN = 0.25                   # a written condition's mean change of the gold letter's folded log-odds against none, at least
+WRONG_MIN_LETTERS = 10             # below this many letters with a next letter in a cell, the wrong-byte check is not available
 SWAP_SETS, SWAP_NOT, SWAP_MIN = 0.50, 0.20, 30
 SPACE_KEEP = 0.9
 KNOWN_ITEMS, IDENTITY_POS, KNOWN_SHARE = 10, 12, 0.95
@@ -274,24 +279,28 @@ def free_decode(lib, Z, m, tok, item: dict, layer: int, vecs: list) -> tuple:
 
 def own_share(row: dict, calls: list, C: int, n: int):
     """The share of the decode's letter decisions (letter i decided at id position C + 2i, the byte before it) whose row, the last patch
-    closing at or before that byte, was written with letter i's own vector."""
+    closing at or before that byte, was written with letter i's own vector; counted up to the first byte before a letter that is not a
+    space (after it the gold layout no longer places the decisions)."""
     ends, made = sorted(int(b) for b in row["boundaries"]), dict(calls)
     got = []
     for i in range(min(n, len(row["generated"]) // 2)):
+        if row["generated"][2 * i] != SPACE - 4:
+            break
         last = max(b for b in ends if b <= C + 2 * i)
         got.append(made.get(last) == i)
     return float(np.mean(got)) if got else None
 
 
 def against(f: dict, row: dict, gold: bytes) -> tuple:
-    """(agreeing, compared): a plain `decode` row against the item's teacher-forced reads up to its first wrong byte: the top byte at each
-    position it wrote, and each boundary bit from C-1 on (`_against_decide`'s comparison, from the forward already taken)."""
+    """(bytes agreeing, bytes compared, bits agreeing, bits compared): a plain `decode` row against the item's teacher-forced reads up to its
+    first wrong byte: the top byte at each position it wrote, and each boundary bit from C-1 on (`_against_decide`'s comparison, from the
+    forward already taken)."""
     fe = row["first_error"]
     upto = min(len(gold) - 1 if fe is None else fe, len(row["generated"]) - 1)
     stored, C = {int(b) for b in row["boundaries"]}, f["C"]
     bytes_ok = [f["top"][j] == row["generated"][j] + 4 for j in range(upto + 1)]
     bits_ok = [(t in stored) == bool(f["mask"][0, t]) for t in range(C - 1, C + upto)]
-    return sum(bytes_ok) + sum(bits_ok), len(bytes_ok) + len(bits_ok)
+    return sum(bytes_ok), len(bytes_ok), sum(bits_ok), len(bits_ok)
 
 
 # ------------------------------------------------------------------------------------------------ reads and rules
@@ -323,11 +332,15 @@ def share(idx: dict, pos: list, cond: str, L, key: str):
 
 
 def works(idx: dict, pos: list, cond: str, L) -> dict:
-    b = boot(paired(idx, pos, cond, L))
+    """X works when (i) its change minus its random direction's has a 95% interval above 0, (ii) its change against none has an interval
+    above 0 and a mean of at least WORKS_MIN, and (iii) with room (none's top share below NO_ROOM_TOP) its room-scaled rise is at least
+    WORKS_ROOM (review W5: beating a random direction that lowers the letter more is not writing it)."""
+    b, a = boot(paired(idx, pos, cond, L)), boot(paired(idx, pos, cond, L, random_too=False))
     none, top = share(idx, pos, "none", None, "top"), share(idx, pos, cond, L, "top")
     rise = None if none is None or top is None or none >= NO_ROOM_TOP else (top - none) / (1 - none)
-    ok = b["interval"] is not None and b["interval"][0] > 0 and (rise is None or rise >= WORKS_ROOM)
-    return {"works": bool(ok), "over_random": b, "top": top, "none_top": none, "room_scaled_rise": rise}
+    ok = (b["interval"] is not None and b["interval"][0] > 0 and a["interval"][0] > 0 and a["mean"] >= WORKS_MIN
+          and (rise is None or rise >= WORKS_ROOM))
+    return {"works": bool(ok), "over_random": b, "over_none": a, "top": top, "none_top": none, "room_scaled_rise": rise}
 
 
 def verdict_cell(idx: dict, pos: list, L, ratio_max: float) -> dict:
@@ -347,17 +360,23 @@ def verdict_cell(idx: dict, pos: list, L, ratio_max: float) -> dict:
         direction = "a direction at this row does not write the letter"
     hard, exact = w["hard"]["over_random"]["mean"], w["exact"]["over_random"]["mean"]
     shuf = boot(paired(idx, pos, "shuffled", L))
-    wrong = boot(paired(idx, pos, "wrong_byte", L, key="logodds_next"))
+    wrong, wrong_none = (boot(paired(idx, pos, "wrong_byte", L, key="logodds_next", random_too=r)) for r in (True, False))
     sp_none, sp_hard = share(idx, pos, "none", None, "space_top"), share(idx, pos, "hard", L, "space_top")
     checks = {"hard_works": w["hard"]["works"], "hard_at_least_half_of_exact": hard is not None and exact is not None and hard >= exact / 2,
               "shuffled_below_a_third": shuf["interval"] is not None and hard is not None and shuf["interval"][1] < hard / 3,
-              "wrong_byte_raises_next": wrong["interval"] is not None and wrong["interval"][0] > 0,
+              "wrong_byte_raises_next": wrong["interval"] is not None and wrong["interval"][0] > 0 and wrong_none["interval"][0] > 0,
               "space_stays_top": sp_none is not None and sp_hard is not None and sp_hard >= SPACE_KEEP * sp_none}
-    connector = ("the connector carries the letter" if all(checks.values()) else
-                 "the read is the problem" if w["exact"]["works"] and not w["hard"]["works"] else "the connector does not carry the letter")
+    rest = all(v for k, v in checks.items() if k != "wrong_byte_raises_next")
+    if rest and wrong["n"] < WRONG_MIN_LETTERS:
+        connector = f"the connector carries the letter; wrong-byte check not available ({wrong['n']} letters, {wrong['n_words']} words)"
+    elif rest and checks["wrong_byte_raises_next"]:
+        connector = "the connector carries the letter"
+    else:
+        connector = "the read is the problem" if w["exact"]["works"] and not w["hard"]["works"] else "the connector does not carry the letter"
     return {"positions": len(pos), "layer": L, "site": site, "swap_follow": follow, "swaps": len(swaps),
             "swap_outcomes": dict(collections.Counter(swaps)), "direction": direction, "connector": connector, "works": w,
-            "shuffled_over_random": shuf, "wrong_byte_next_over_random": wrong, "space_top": {"none": sp_none, "hard": sp_hard},
+            "shuffled_over_random": shuf, "wrong_byte_next_over_random": wrong, "wrong_byte_next_over_none": wrong_none,
+            "space_top": {"none": sp_none, "hard": sp_hard},
             "connector_checks": checks, "soft_over_random": boot(paired(idx, pos, "soft", L, random_too=False))}
 
 
@@ -418,7 +437,7 @@ def host_run(lib, Z, name: str, m, tok, fit_items: list, tests: list, half: dict
     def run_one(p, cond, L, ratio, edit_key, edit, extra=None):
         """One forward (or its memo when the same edit was read at this letter), recorded under (position, condition, layer)."""
         it, f, i = p["item"], p["f"], p["i"]
-        mk = (p["key"], L, edit_key)
+        mk = (p["key"], L if edit is not None else None, edit_key)
         if mk not in memo:
             w = it["word_or_sentence"]
             logits, seen = forward_at(lib, m, f["x"], f["mask"], f["C"], 2 * i + 1, L, edit)
@@ -428,26 +447,45 @@ def host_run(lib, Z, name: str, m, tok, fit_items: list, tests: list, half: dict
                "source_end": p["source_end"], "condition": cond, "layer": L, "ratio": ratio, "read_correct": hit[p["key"]], **memo[mk], **(extra or {})}
         if "donor_top" in rec:
             rec["outcome"] = "follow" if rec["top_id"] == rec["donor_top"] else "stay" if rec["top_id"] == rec["own_top"] else "other"
+            rec["wrote_donor_gold"] = rec["top_id"] == rec["donor_gold"]
         idx[(p["key"], cond, L)] = rec
         rows_f.write(json.dumps(rec) + "\n")
         return rec
 
     def vector(p, cond, L, ratio):
-        D, c, i, k = Dt[(L, p["group"])], p["letter"], p["i"], p["k"]
-        s = ratio * float(p["f"]["rows"][L][i].norm()) / float(dnorm[(L, p["group"])][c])
+        """ratio × ‖row‖ along the written letter's class mean, scaled by that letter's own norm (no gold information outside exact); the
+        soft read takes the hard read's scale on Σ p_c d_c. None when the written letter has fewer than MIN_ROWS fit rows in its group."""
+        g, i, k = p["group"], p["i"], p["k"]
         a = int(P[k][i].argmax())
         if cond == "exact":
-            return s * D[c]
-        if cond == "hard":
-            return s * D[a]
-        if cond == "soft":
-            return s * (dev(P[k][i]) @ D)
-        if cond == "shuffled":
-            return s * D[shuf[a]]
-        return s * D[int(P[k][i + 1].argmax())]                   # wrong byte: the hard read of byte i + 1, at this letter's row
+            letter = p["letter"]
+        elif cond == "shuffled":
+            letter = shuf[a]
+        elif cond == "wrong_byte":
+            letter = int(P[k][i + 1].argmax())                    # the hard read of byte i + 1, written at this letter's row
+        else:
+            letter = a
+        if counts[g][letter] < MIN_ROWS:
+            return None
+        s = ratio * float(p["f"]["rows"][L][i].norm()) / float(dnorm[(L, g)][letter])
+        return s * (dev(P[k][i]) @ Dt[(L, g)]) if cond == "soft" else s * Dt[(L, g)][letter]
 
     def add(p, cond, L, ratio, v):
         return run_one(p, cond, L, ratio, ("add", v.cpu().numpy().tobytes()), lambda row: row + v.to(row), {"added_norm": float(v.norm())})
+
+    def write(p, cond, name, L, ratio):
+        """Condition `cond` recorded as `name`, with its random direction when it is judged on the test half; a written letter with no
+        class direction writes nothing (none's readout, `no_direction`), which counts against the condition at that letter."""
+        v = vector(p, cond, L, ratio)
+        names = [name] + (["random_" + name] if name in JUDGED else [])
+        if v is None:
+            for n in names:
+                run_one(p, n, L, ratio, None, None, {"no_direction": True, "added_norm": 0.0})
+            return None
+        add(p, name, L, ratio, v)
+        if name in JUDGED:
+            add(p, "random_" + name, L, None, unit(p, L) * v.norm())
+        return v
 
     def unit(p, L):
         gen = torch.Generator().manual_seed(SEED + 1000003 * p["k"] + 1009 * p["i"] + L)
@@ -461,7 +499,9 @@ def host_run(lib, Z, name: str, m, tok, fit_items: list, tests: list, half: dict
     t0 = time.time()
     test_items = [it for it in tests if half[it["id"]] == "test"]
     agree = [against(tf[tests.index(it)], Z.decode(m, tok, it), it["gold"].encode()) for it in test_items[:KNOWN_ITEMS]]
-    parse_share = sum(a for a, _ in agree) / max(sum(n for _, n in agree), 1)
+    agree = np.array(agree).sum(0)
+    parse = {"bytes": float(agree[0] / max(agree[1], 1)), "bits": float(agree[2] / max(agree[3], 1)), "bytes_compared": int(agree[1]),
+             "bits_compared": int(agree[3]), "items": min(KNOWN_ITEMS, len(test_items))}
     ident = []
     for p in [p for p in pos if p["half"] == "test"][:IDENTITY_POS]:
         base = none(p)
@@ -469,10 +509,10 @@ def host_run(lib, Z, name: str, m, tok, fit_items: list, tests: list, half: dict
             own = p["f"]["rows"][L][p["i"]]
             r = run_one(p, "identity", L, None, ("identity",), lambda row, own=own: own.to(row))
             ident.append((r["top_id"] == base["top_id"], r["prefix_row_diff"]))
-    known = {"parse": {"share": parse_share, "items": len(agree), "compared": sum(n for _, n in agree)},
+    known = {"parse": parse,
              "identity": {"stays": float(np.mean([s for s, _ in ident])), "records": len(ident), "prefix_row_diff_max": max(d for _, d in ident)},
              "line": KNOWN_SHARE}
-    failed = [k for k, v in (("parse", parse_share), ("identity", known["identity"]["stays"])) if v < KNOWN_SHARE]
+    failed = [k for k, v in (("parse bytes", parse["bytes"]), ("parse bits", parse["bits"]), ("identity", known["identity"]["stays"])) if v < KNOWN_SHARE]
     save(f"{name}_known", known, t0)
     rows_f.flush()
     if failed:
@@ -487,7 +527,7 @@ def host_run(lib, Z, name: str, m, tok, fit_items: list, tests: list, half: dict
             for L in LAYERS:
                 for ratio in ratios:
                     for c in SWEPT:
-                        add(p, f"{c}@{ratio}", L, ratio, vector(p, c, L, ratio))
+                        write(p, c, f"{c}@{ratio}", L, ratio)
         rows_f.flush()
     fkeys = [p["key"] for p in fit_pos if has_dir(p)]
     sweep = {c: {L: {r: boot(paired(idx, fkeys, f"{c}@{r}", L, random_too=False))["mean"] for r in ratios} for L in LAYERS} for c in SWEPT}
@@ -504,12 +544,8 @@ def host_run(lib, Z, name: str, m, tok, fit_items: list, tests: list, half: dict
     for p in test_pos:
         if has_dir(p):
             for L in LAYERS:
-                vecs = {c: vector(p, c, L, chosen[c if c in SWEPT else "hard"][L]) for c in ("exact", "hard", "soft", "shuffled", "wrong_byte")
-                        if c != "wrong_byte" or p["i"] + 1 < p["n"]}
-                for c, v in vecs.items():
-                    add(p, c, L, chosen[c if c in SWEPT else "hard"][L], v)
-                    if c in JUDGED:
-                        add(p, "random_" + c, L, None, unit(p, L) * v.norm())
+                for c in ("exact", "hard", "soft", "shuffled", "wrong_byte")[:5 if p["i"] + 1 < p["n"] else 4]:
+                    write(p, c, c, L, chosen[c if c in SWEPT else "hard"][L])
         donors = [q for q in test_pos if q["kind"] == p["kind"] and q["group"] == p["group"] and q["item"] is not p["item"]
                   and q["letter"] != p["letter"] and base[q["key"]]["top_id"] != base[p["key"]]["top_id"]]
         if donors:
@@ -517,16 +553,19 @@ def host_run(lib, Z, name: str, m, tok, fit_items: list, tests: list, half: dict
             for L in LAYERS:
                 donor = q["f"]["rows"][L][q["i"]]
                 run_one(p, "swap", L, None, ("swap", q["key"]), lambda row, donor=donor: donor.to(row),
-                        {"donor": list(q["key"]), "donor_top": base[q["key"]]["top_id"], "own_top": base[p["key"]]["top_id"]})
+                        {"donor": list(q["key"]), "donor_top": base[q["key"]]["top_id"], "own_top": base[p["key"]]["top_id"],
+                         "donor_gold": q["letter"] + 97 + 4})
         rows_f.flush()
     cells = {f"{kind}/{'ends' if end else 'inside'}": [p["key"] for p in test_pos if p["kind"] == kind and p["source_end"] == end and has_dir(p)]
              for kind in ("rand", "real") for end in (False, True)}
-    verdicts = {cell: verdict_cell(idx, keys, layer, max(ratios)) for cell, keys in cells.items()}
+    verdicts = {cell: {"deciding": cell.endswith("inside"), **verdict_cell(idx, keys, layer, max(ratios))} for cell, keys in cells.items()}
+    no_direction = dict(collections.Counter(r["condition"] for r in idx.values() if r.get("no_direction")))
     other = {cell: {L: {c: {"change": boot(paired(idx, keys, c, L, random_too=False)), "over_random": boot(paired(idx, keys, c, L))
                             if c in JUDGED else None, "top": share(idx, keys, c, L, "top"), "space_top": share(idx, keys, c, L, "space_top"),
                             "space_boundary": share(idx, keys, c, L, "space_boundary")}
                         for c in ("exact", "hard", "soft", "shuffled", "wrong_byte")} for L in LAYERS} for cell, keys in cells.items()}
-    save(f"{name}_test_half", {"verdicts": {c: {k: v[k] for k in ("site", "direction", "connector", "positions")} for c, v in verdicts.items()}}, t0)
+    save(f"{name}_test_half", {"verdicts": {c: {k: v[k] for k in ("deciding", "site", "direction", "connector", "positions")} for c, v in verdicts.items()},
+                               "no_direction": no_direction}, t0)
 
     # ---- free running
     t0 = time.time()
@@ -534,7 +573,8 @@ def host_run(lib, Z, name: str, m, tok, fit_items: list, tests: list, half: dict
     for it in test_items:
         f, k = tf[tests.index(it)], tests.index(it)
         ps = [p for p in pos if p["k"] == k]
-        vecs = [vector(p, "hard", layer, chosen["hard"][layer]) if has_dir(p) else torch.zeros_like(Dt[(layer, 0)][0]) for p in ps]
+        vecs = [(vector(p, "hard", layer, chosen["hard"][layer]) if has_dir(p) else None) for p in ps]
+        vecs = [torch.zeros_like(Dt[(layer, 0)][0]) if v is None else v for v in vecs]
         plain = Z.decode(m, tok, it)
         row, calls = free_decode(lib, Z, m, tok, it, layer, vecs)
         dec.append({"host": name, "item": it["id"], "kind": it["kind"], "gold": it["gold"], "layer": layer, "ratio": chosen["hard"][layer],
@@ -549,7 +589,7 @@ def host_run(lib, Z, name: str, m, tok, fit_items: list, tests: list, half: dict
             for kind in ("rand", "real")}
     save(f"{name}_free_running", {"layer": layer, "ratio": chosen["hard"][layer], "by_kind": free}, t0)
     return {"maps": maps, "known": known, "fit_half": {"sweep": sweep, "chosen": chosen, "layer": layer}, "verdicts": verdicts,
-            "cells": other, "free_running": free, "forwards": len(memo), "stopped": None}
+            "cells": other, "free_running": free, "forwards": len(memo), "no_direction": no_direction, "stopped": None}
 
 
 def table(hosts: dict) -> str:
@@ -563,7 +603,8 @@ def table(hosts: dict) -> str:
             continue
         lines.append(f"  fit half: ratios {h['fit_half']['chosen']}, layer {h['fit_half']['layer']}; test half per cell at that layer:")
         for cell, v in h["verdicts"].items():
-            lines.append(f"  {cell:12s} n {v['positions']}: {v['site']} (follow {v['swap_follow']}, {v['swaps']} swaps); {v['direction']}; {v['connector']}")
+            lines.append(f"  {cell:12s}{' [deciding]' if v['deciding'] else ' [comparison]'} n {v['positions']}: {v['site']} (follow "
+                         f"{v['swap_follow']}, {v['swaps']} swaps); {v['direction']}; {v['connector']}")
             for c in ("exact", "hard"):
                 lines.append(f"    {c:9s} over random {f(v['works'][c]['over_random'])}, top {v['works'][c]['top']}, none {v['works'][c]['none_top']}, "
                              f"room-scaled {v['works'][c]['room_scaled_rise']}")
