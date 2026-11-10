@@ -198,32 +198,60 @@ assert GOAL_V5.count(V5_REPEAT) == 1
 GOAL_V6 = GOAL_V5.replace(V5_REPEAT, V5_REPEAT + V6_UNITS + V6_RECIPE)
 # Version 7 (2026-11-10) is for an editor that starts from a stored low-rank patch P0, given as the start patch: the scripted rank-1 LoRA's
 # commit (m1m_lora_lr1e-4_1 commit 1, one rank-1 term on each of the 112 2-D body weights, PEFT's form at α = 32, rate 1e-4, F the teacher),
-# and reads and compresses it term by term: what each term that matters does, and P0's score with fewer stored numbers. The tools are
-# term_effect and term_reads (bytegraft_lib), write_lowrank and fit_terms(alpha=32). The scripted comparison is the components script's curve
-# (infra/pg/bytegraft_components_script.json: the top k by ablation, without and with a refit) from the --beat file ({beat}; {curve},
-# `curve_text`). v6's unit costs, attention facts, QK recipe and its controls, v4's measured facts and v4's closing lines are kept verbatim.
+# and reads and compresses it term by term: what each term that matters does, and a higher score than the scripted pruning of P0 at that
+# pruning's size. It is v6 (as amended) with five parts replaced, each asserted to occur once, so v6's unit costs, attention facts, recipe
+# and controls, measured facts and closing lines are v6's own text (review of 2026-11-10 on the term tools: W1, C4 to C7, G4, N6 to N8):
+# the first line; P0, the job and the fixed size after the start line; the method block (term_effect, term_reads, write_lowrank,
+# fit_terms(alpha=32)); the recipe's dose clause, which ran on the fake only, and its "q norm" wording; and v4's paragraph on fit and the
+# patch to beat, replaced by the scripted comparison ({beat}, {curve}: the components script's curve from the --beat file), the exact
+# fit_terms call that continues P0's form, the costs of ablate and prune, and the matched-tokens rerun (the components refit mode).
 V4_MEASURED = GOAL_V4[GOAL_V4.index("Measured already, on the 1,200 published items:"):GOAL_V4.index("fit and rank_delta are tools")]
 V4_TAIL = GOAL_V4[GOAL_V4.index("Fresh words and 12 tasks"):]
+V6_FIRST = "You are editing the weights of a language model, neuron by neuron and attention head by attention head."
+V6_START = "You start from patch P0 ({chain}, {C_P0}), already loaded. reset() returns to S. A patch applies to S alone.\n"
+V6_METHOD = GOAL_V6[GOAL_V6.index("The method is the work. Do it item by item:\n"):GOAL_V6.index(V5_REPEAT)]
+V6_FIT_BEAT = GOAL_V6[GOAL_V6.index("fit and rank_delta are tools"):GOAL_V6.index("Fresh words and 12 tasks")]
+V6_DOSE = ("Measured: on dev:del_char:0000, layer 13 head 4, a term at 5% of the query row's q norm took one row's weight from 0.00035 to "
+           "0.00074 (log-odds +0.75), its controls at most 2.7% of that rise; the log-odds move in proportion to the term's size until the "
+           "softmax saturates.\n")
+V7_DOSE = ("Measured: on dev:del_char:0000, layer 13 head 4, a term at 5% of head 4's q output at the query row took one row's weight from "
+           "0.00035 to 0.00074 (log-odds +0.75), its controls at most 2.7% of that rise; how the log-odds grow with the term's size has been "
+           "read on a stand-in model only, not yet on Bolmo.\n")
+V7_START = V6_START + (
+    "\nP0 holds one rank-1 term u vᵀ on each 2-D weight of S's body (q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj and down_proj of each "
+    "of the 16 layers): 112 terms, 753,664 stored numbers, fitted by gradient descent toward F's outputs plus cross entropy on the gold bytes "
+    "and a KL anchor to S (LoRA in PEFT's form, α = 32, rate 1e-4, 5.5M tokens), and written with no reason. Your working state holds them as "
+    "its terms. P0 itself is core.models.Patch.read(cfg[\"start_patch\"]); for each of its ops, u = P0.arrays[op[\"U\"]][:, 0] and "
+    "v = P0.arrays[op[\"V\"]][:, 0] on op[\"tensor\"]. A term adds (v·x)·u to its layer's output, x the layer's input: v says when it acts "
+    "and u says what it writes.\n"
+    "This run is a head-to-head at a fixed size. The cap, {cap} stored numbers, is the size of the scripted patch named below: the terms of "
+    "P0 a script kept by ablation, refitted. P0 itself is over the cap. Reach a higher score than that scripted patch at or under its size; "
+    "the same score with fewer numbers also counts. On the way, say what each term that matters does: when it fires, what it writes, and on "
+    "which items it changes the answer. Remove, merge, move or rewrite terms and refit them, with a reason from item-level reads for every "
+    "term you keep.\n")
+V7_METHOD = (
+    "The method is the work. Do it item by item:\n"
+    "1. Take items that S gets wrong and F gets right. {items}\n"
+    "2. term_effect(tensor, item) gives the exact change of the gold byte's log-odds at the deciding row when that one term is removed, on "
+    "S's parse; the deciding row predicts S's first wrong byte unless you give an offset. It is the per-term read: ablate on P0 scores all "
+    "of dev once per term (its cost is in its reference line). Time one call, then read the terms on a few items of each task before you "
+    "choose.\n"
+    "3. term_reads(tensor, items) gives v·x at every row of each item, on S and on your working model, with the bytes of the rows where it "
+    "is largest: when the term fires.\n"
+    "4. Read what u does downstream with the tools for neurons and heads: acts(model, item, layer), head_pattern(model, item, layer, "
+    "head){folder_reads}, patch and head_patch.\n"
+    "5. Write the patch you keep: reset(), then write_lowrank(tensor, u, v, reason) for each term you keep, its reason citing the items and "
+    "what term_effect and term_reads showed; a merged, moved or rewritten term is written the same way. Then refit all your terms with every "
+    "other entry held, in P0's own form: fit_terms({\"max_tokens\": M, \"seed\": s, \"lr\": 1e-4}, alpha=32). fit_terms(fit_cfg) with "
+    "no alpha and no \"lr\" trains at scale 1 and rate 1e-5, which is not P0's form. Each term keeps its reason through the fit.\n")
+V7_FIT_BEAT = (
+    "{beat} {curve} Your fits will be matched afterwards: the script's top-k refit is run again with your run's own fit tokens and seeds (the "
+    "components refit mode), so fitting longer is not a win.\n\n")
+for _old, _n in ((V6_FIRST, 1), (V6_START, 1), (V6_METHOD, 1), (V6_FIT_BEAT, 1), (V6_DOSE, 1)):
+    assert GOAL_V6.count(_old) == _n, _old[:60]
 assert V4_MEASURED.endswith(".\n\n") and V4_TAIL.endswith("{budget line}\n") and GOAL_V6.endswith(V4_TAIL)
-GOAL_V7 = """You are editing the weights of a language model, one rank-1 term at a time. Your goal: give model S a text-editing skill it lacks: following a literal instruction to edit the words or letters of a text.
-Score: mean percent correct on 12 tasks, on fresh words, with your patch at or under {cap} stored numbers. Fewer numbers break ties.
-Model F has the skill: it scores {C_F} on these tasks, and S scores {C_S}.
-You start from patch P0 ({chain}, {C_P0}), already loaded. reset() returns to S. A patch applies to S alone.
-
-P0 holds one rank-1 term u vᵀ on each 2-D weight of S's body (q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj and down_proj of each of the 16 layers): 112 terms, fitted by gradient descent with F's outputs as the target (LoRA in PEFT's form, α = 32, rate 1e-4, 5.5M tokens) and written with no reason. Your working state holds them as its terms. P0 itself is core.models.Patch.read(cfg["start_patch"]); for each of its ops, u = P0.arrays[op["U"]][:, 0] and v = P0.arrays[op["V"]][:, 0] on op["tensor"]. A term adds (v·x)·u to its layer's output, x the layer's input: v says when it acts and u says what it writes.
-Your job has two parts. Say what each term that matters does: when it fires, what it writes, and on which items it changes the answer. And reach P0's score with fewer stored numbers: remove, merge, move or rewrite terms and refit them, with a reason from item-level reads for every term you keep.
-
-The method is the work. Do it item by item:
-1. Take items that S gets wrong and F gets right. {items}
-2. term_effect(tensor, item) gives the exact change of the gold byte's log-odds at the deciding row when that one term is removed, on S's parse; the deciding row predicts S's first wrong byte unless you give an offset. Read every term on a few items of each task before you choose.
-3. term_reads(tensor, items) gives v·x at every row of each item, on S and on your working model, with the bytes of the rows where it is largest: when the term fires.
-4. Read what u does downstream with the tools for neurons and heads: step(item), acts(model, item, layer), head_pattern(model, item, layer, head){folder_reads}, patch and head_patch.
-5. Write the patch you keep: reset(), then write_lowrank(tensor, u, v, reason) for each term you keep, its reason citing the items and what term_effect and term_reads showed; a merged, moved or rewritten term is written the same way. Then fit_terms(fit_cfg, alpha=32) refits all your terms in P0's own form with every other entry held, and each keeps its reason.
-Repeat over several items and several tasks before you score dev. A term that matters on one item is a lead, not a finding.
-""" + V6_UNITS + V6_RECIPE + """
-{beat} {curve} Your fits will be matched afterwards by a scripted run with the same total fit tokens, so fitting longer is not a win.
-
-""" + V4_MEASURED + V4_TAIL
+GOAL_V7 = (GOAL_V6.replace(V6_FIRST, "You are editing the weights of a language model, one rank-1 term at a time.").replace(V6_START, V7_START)
+           .replace(V6_METHOD, V7_METHOD).replace(V6_DOSE, V7_DOSE).replace(V6_FIT_BEAT, V7_FIT_BEAT))
 GOALS = {1: GOAL_V1, 2: GOAL_V2, 3: GOAL_V3, 4: GOAL_V4, 5: GOAL_V5, 6: GOAL_V6, 7: GOAL_V7}
 # v4's template keys beyond the shared ones, filled by `v4_values`.
 V4_ITEMS_FOLDER = ("Your data folder's rounds/R1/first_errors.jsonl has one row per item with S_correct, F_correct, j_star (S's first "
@@ -239,8 +267,8 @@ V4_TOOLS = ("step", "patch", "head_patch", "acts", "head_pattern", "ablate_effec
             "head_copy_effect", "write_neuron", "write_head", "fit", "rank_delta", "score_dev", "state", "dev_items", "guard_proxy")
 V5_TOOLS = V4_TOOLS + ("write_reasons", "solve", "gains", "prune")
 V6_TOOLS = V5_TOOLS + ("write_lowrank", "write_lowrank_init", "fit_terms")
-V7_TOOLS = ("term_effect", "term_reads", "write_lowrank", "fit_terms", "reset", "step", "acts", "head_pattern", "patch", "head_patch", "dev_items",
-            "score_dev", "guard_proxy")
+V7_TOOLS = ("term_effect", "term_reads", "write_lowrank", "fit_terms", "reset", "acts", "head_pattern", "patch", "head_patch", "dev_items",
+            "score_dev", "guard_proxy", "ablate")
 LIBRARY = Path("infra") / "pg" / "bytegraft_lib.py"
 INTERNAL = re.compile(r" \((?:C\d+|SPEC|adoptions?|review|instruments|Syed)[^()]*(?:\([^()]*\)[^()]*)*\)")
 
@@ -271,16 +299,17 @@ def signature(f) -> str:
     return f"{f.name}({', '.join(parts)})"
 
 
-def tool_reference(library: Path, attribution: bool, folder: bool) -> str:
+def tool_reference(library: Path, attribution: bool, folder: bool, costs: dict | None = None) -> str:
     """One line per function of the library's __all__, its signature and the start of its own docstring, read from the source
     (no import, so no torch here): it cannot go stale. `attribution` only when its check offered it, `top_contexts` only with a data
-    folder, as the TOOLS text does."""
+    folder, as the TOOLS text does. `costs` ({name: text}, `call_costs`) ends a line with what a call with its defaults costs on this run."""
     import ast
     tree = ast.parse(library.read_text(encoding="utf-8"))
     names = next(n.value for n in tree.body if isinstance(n, ast.Assign) and any(getattr(t, "id", None) == "__all__" for t in n.targets))
     funcs = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
     left_out = ({"attribution"} if not attribution else set()) | ({"top_contexts"} if not folder else set())
     lines = [f"- {signature(funcs[e.value])}: {describe(ast.get_docstring(funcs[e.value]) or '')}"
+             + (f" [cost on this run: {costs[e.value]}]" if costs and e.value in costs else "")
              for e in names.elts if e.value in funcs and e.value not in left_out]
     return "Tool reference, from the library's docstrings (all imported in your kernel; cfg and core are objects):\n" + "\n".join(lines)
 
@@ -296,8 +325,9 @@ def beat_text(beat: dict) -> str:
 
 def curve_text(beat: dict) -> str:
     """Goal text v7's sentences on the scripted comparison, from the --beat file's "curve" (`beat_from_run.py --curve`, out of the components
-    script's components.json): {"run", "items", "S", "P0", "refit_tokens", "points": [{"kind": "top" or "random", "k", "seed", "refit", "N",
-    "C"}]}, accuracy against terms kept on a subset of dev. Which terms the ranking kept is not given."""
+    script's components.json): {"run", "items", "subset_seed", "per_task", "S", "P0", "refit_tokens", "points": [{"kind": "top" or "random",
+    "k", "seed", "refit", "N", "C"}]}, accuracy against terms kept on a subset of dev, named so the editor can score the same items (review
+    N9: the beat's dev score is on all of dev, the curve's on the subset). Which terms the ranking kept is not given."""
     c = beat["curve"]
 
     groups = ((("top", False), "Top k with no refit"), (("top", True), f"Refitted in P0's form with {c['refit_tokens']:,} tokens"),
@@ -309,8 +339,29 @@ def curve_text(beat: dict) -> str:
         if got:
             lines.append(f" {head}: {'; '.join(got)}.")
     return (f"The scripted comparison ({c['run']}, no LLM) ranked P0's terms by how far the gold byte's log-odds fall when each one alone is "
-            f"removed, kept the top k and scored them by decode on {c['items']} dev items, where S scores {c['S']:.2f} and P0 {c['P0']:.2f}."
+            f"removed, kept the top k and scored them by decode on {c['items']} dev items ({c['per_task']} per task, drawn by "
+            f"numpy.random.default_rng({c['subset_seed']}).choice per task in dev's order), where S scores {c['S']:.2f} and P0 {c['P0']:.2f}."
             + "".join(lines))
+
+
+COST_SHOWN_S = 600       # a call whose defaults cost more kernel seconds than this on the run gets its cost in the tool reference (C7)
+
+
+def call_costs(cfg: dict) -> dict:
+    """{tool: text} for the calls whose defaults cost more than COST_SHOWN_S kernel seconds on this run (review of 2026-11-10 on the term
+    tools, C7: the watchdog stops only a cell that makes no progress), computed from the start patch's op count (its patch.json), dev's item
+    count and the goal's t_dev (s per dev read) and t_fit (s per 5M-token fit): `ablate` with its default groups reads dev once for the
+    whole patch and once per op; `prune` by ddmin reads its default 400 items up to 41 times; `fit`, `fit_terms` and `gains(method="fit")`
+    fit fit's default 5,000,000 tokens."""
+    g = cfg["goal"]
+    n_ops = len(json.loads((Path(cfg["start_patch"]) / "patch.json").read_text()))
+    n_dev = len(read_jsonl(Path(cfg["dev"])))
+    seconds = {"ablate": (n_ops + 1) * g["t_dev"], "prune": 41 * min(400, n_dev) * g["t_dev"] / n_dev,
+               "fit": g["t_fit"], "fit_terms": g["t_fit"], "gains": g["t_fit"]}
+    what = {"ablate": f"default groups, one per op of the start patch ({n_ops}), are {n_ops + 1} reads of all of dev",
+            "prune": "ddmin's defaults are up to 41 reads of 400 dev items", "fit": "its default is 5,000,000 tokens",
+            "fit_terms": "its default is 5,000,000 tokens", "gains": 'method="fit" fits 5,000,000 tokens'}
+    return {k: f"{what[k]}, about {s:,.0f} s" for k, s in seconds.items() if s > COST_SHOWN_S}
 
 
 def v4_values(cfg: dict) -> dict:
@@ -320,7 +371,7 @@ def v4_values(cfg: dict) -> dict:
     folder = bool(cfg["bank_paths"]) and not cfg["notes_withheld"]
     items = (V4_ITEMS_FOLDER + " " if folder else "") + (V4_ITEMS_ROWS if cfg.get("r1") or cfg.get("dev_rows") else V4_ITEMS_SCORE)
     return {"{items}": items, "{folder_reads}": V4_FOLDER_READS if folder else "",
-            "{tools}": tool_reference(Path(cfg["repo"]) / LIBRARY, cfg["attribution_offered"], folder)}
+            "{tools}": tool_reference(Path(cfg["repo"]) / LIBRARY, cfg["attribution_offered"], folder, call_costs(cfg))}
 # The suggested first angle of goal text v2, one per editor run (`bytegraft_editor --angle`). The loop puts the sentence in place of
 # {angle}, as it fills the other template keys.
 ANGLES = {

@@ -87,6 +87,7 @@ TINY_GUARD_DOCS = 2                       # documents per retained task in guard
 SET_FILES_PER_TASK = ("dev.jsonl", "probe.jsonl", "guard_proxy.jsonl", "published.jsonl")
 SCORER_PER_TASK = ("rand_round.jsonl", "execute_round.jsonl", "lambada_round.jsonl")
 READER_COUNT = 16                         # items of the Readers comparison (stage A review U3)
+LOWRANK_COMMIT = "s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"   # term tests' default patch
 
 
 @contextlib.contextmanager
@@ -355,7 +356,7 @@ def reader_inputs(mount: pathlib.Path, job_out: pathlib.Path, board: pathlib.Pat
 
 
 # ------------------------------------------------------------------------------------------------ the tests
-def library_tests(run: Runner, job, got: dict) -> None:
+def library_tests(run: Runner, job, got: dict, commit_dir: pathlib.Path) -> None:
     """Each helper the editor's TOOLS text offers, on one or two real items."""
     gen = [x for x in job.dev if x["task"] not in Z.YES_NO]
     tasks = sorted({x["task"] for x in gen})
@@ -421,6 +422,7 @@ def library_tests(run: Runner, job, got: dict) -> None:
     t("tool.reset", lib.reset, needs=("boot",))
     head_tests(run, x1, x2, layer)
     lowrank_tests(run, job, x1, layer)
+    term_tests(run, job, gen, commit_dir)
 
 
 def head_tests(run: Runner, x1: dict, x2: dict, layer: int) -> None:
@@ -769,6 +771,106 @@ def lowrank_tests(run: Runner, job, x1: dict, layer: int) -> None:
     t("tool.fit_terms", terms_fit, needs=("boot",), inputs={"tensors": [q_name, k_name], "held": "head 0's q rows from F", "fit_cfg": "1 step at 1e-4 in F32, then rate 0"})
 
 
+def _logodds(row: torch.Tensor, gold: int) -> float:
+    """The components script's readout, written here again so the test does not read it through the tool it checks: logsumexp of the gold
+    byte's two class logits minus logsumexp of the other 518, in float64."""
+    r = row.double()
+    rest = r.clone()
+    rest[[gold, gold + Z.BOUNDARY]] = -float("inf")
+    return float(torch.logsumexp(r[[gold, gold + Z.BOUNDARY]], 0) - torch.logsumexp(rest, 0))
+
+
+def term_tests(run: Runner, job, gen: list, commit_dir: pathlib.Path) -> None:
+    """term_effect and term_reads (goal text v7) on a real stored low-rank commit (--lowrank-commit; default the rank-1 LoRA commit of
+    m1m_lora_lr1e-4_1, one rank-1 term on every 2-D body weight), each against the same quantity computed another way, with seconds per
+    call (review of 2026-11-10 on the term tools, G2, G3)."""
+    t = run.test
+    n_layers = A.layer_count(job.shapes)
+    L = min(8, n_layers - 1)
+    q_name, down_name = f"{lib.ATTN.format(L)}.q_proj.weight", f"model.layers.{L}.mlp.down_proj.weight"
+    items = gen[:3]
+
+    def parse(x):
+        d = lib._deciding(x)
+        ids, mask, _ = lib._decide(lib.model("S"), x, d["deciding_offset"])
+        return d, ids, mask
+
+    def effect():
+        """term_effect's "with" and "without" for the q_proj and down_proj terms of layer L on three items equal the working state with
+        all of the commit's terms, and with all but that one (load_patch of the commit without that op), loaded whole and read on S's parse
+        with the readout written in this file: the components script's difference, by another path. The gap must be at most 1e-4 and at
+        most 1% of the largest change, and some change must be above 0 (a tool that removes nothing reads exactly 0 everywhere)."""
+        P = M.Patch.read(commit_dir)
+        lib.load_patch(P)
+        got, seconds = {}, []
+        for name in (q_name, down_name):
+            for x in items:
+                t0 = time.time()
+                got[name, x["id"]] = lib.term_effect(name, x)
+                seconds.append(time.time() - t0)
+        parsed = {x["id"]: parse(x) for x in items}
+
+        def reads(patch) -> dict:
+            lib.load_patch(patch)
+            m, out = lib.work_model(), {}
+            for x in items:
+                d, ids, mask = parsed[x["id"]]
+                out[x["id"]] = _logodds(lib._forward(m, ids, mask, ids.shape[1] - d["deciding_offset"])[ids.shape[1] - 1], d["class"])
+            return out
+        whole = reads(P)
+        gap, changes = 0.0, []
+        for name in (q_name, down_name):
+            without = reads(P.select([i for i, op in enumerate(P.ops) if op["tensor"] != name]))
+            for x in items:
+                e = got[name, x["id"]]
+                gap = max(gap, abs(e["with"] - whole[x["id"]]), abs(e["without"] - without[x["id"]]))
+                changes.append(e["change"])
+        lib.reset()
+        out = {"max_abs_gap": gap, "seconds_per_call": float(np.mean(seconds)), "seconds": seconds, "changes": changes, "layer": L,
+               "items": [x["id"] for x in items], "terms": len(P.ops)}
+        if not (gap <= 1e-4 and gap <= 0.01 * max(abs(c) for c in changes) and max(abs(c) for c in changes) > 0):
+            raise AssertionError(f"term_effect against the whole states: {out}")
+        return out
+    t("tool.term_effect", effect, needs=("boot",), inputs={"commit": str(commit_dir), "tensors": [q_name, down_name], "items": [x["id"] for x in items]})
+
+    def reads_check():
+        """term_reads' v·x at every row on S and on the working model equals v·x on an input captured another way: for layer L's q_proj, the
+        output of layer L - 1 (a forward hook on the layer before; Bolmo's self_attn takes the layer input with no norm before it, so this
+        also checks that claim); for its down_proj, the neurons' activations read by bytegraft_neuronmap.down_inputs. Both on S's parse.
+        Within 1e-4 of the largest |v·x|."""
+        P = M.Patch.read(commit_dir)
+        lib.load_patch(P)
+        x = items[0]
+        d, ids, mask = parse(x)
+        n_prompt = ids.shape[1] - d["deciding_offset"]
+        gaps, seconds = {}, []
+        for name in (q_name, down_name):
+            t0 = time.time()
+            r = lib.term_reads(name, [x])
+            seconds.append(time.time() - t0)
+            v = lib._terms[name][0][1]
+            for side, m in (("S", lib.model("S")), ("work", lib.work_model())):
+                if name == q_name:
+                    held = []
+                    h = m.get_submodule(f"model.layers.{L - 1}").register_forward_hook(lambda _, __, o: held.append((o[0] if isinstance(o, tuple) else o).detach()))
+                    try:
+                        lib._forward(m, ids, mask, n_prompt)
+                    finally:
+                        h.remove()
+                    xin = held[0][0].float()
+                else:
+                    xin = NM.down_inputs(m, lambda: lib._forward(m, ids, mask, n_prompt), [L])[L].float()
+                want = (xin @ v.to(device=xin.device, dtype=xin.dtype)).cpu()
+                got_ = torch.tensor(r["items"][0][side])
+                gaps[f"{name.split('.')[-2]}:{side}"] = float((got_ - want).abs().max() / want.abs().max().clamp_min(1e-12))
+        lib.reset()
+        out = {"rel_gap": gaps, "seconds_per_call": float(np.mean(seconds)), "rows": len(r["items"][0]["S"]), "layer": L, "item": x["id"]}
+        if L < 1 or max(gaps.values()) > 1e-4:
+            raise AssertionError(f"term_reads against the captured inputs: {out}")
+        return out
+    t("tool.term_reads", reads_check, needs=("boot",), inputs={"commit": str(commit_dir), "tensors": [q_name, down_name], "item": items[0]["id"]})
+
+
 def scorer_tests(run: Runner, job, got: dict) -> None:
     x1, _ = got["items"]
     s = lambda: lib.model("S")      # noqa: E731
@@ -968,6 +1070,8 @@ def main() -> None:
     ap.add_argument("--dev-per-task", type=int, default=TINY_SETS["dev"], help="`dev` items per task in the cut folder; the copy-effect set needs "
                     "items F gets right and S wrong among them")
     ap.add_argument("--tests", default=None, help="comma list: run these tests and every test they need, the rest marked not selected")
+    ap.add_argument("--lowrank-commit", default=LOWRANK_COMMIT, help="a stored low-rank commit for tool.term_effect and tool.term_reads: an S3 "
+                    "prefix ending in /, or a local folder")
     ap.set_defaults(decode_procs=None)
     a = ap.parse_args()
     out, work = pathlib.Path(a.out), pathlib.Path(a.work)
@@ -979,6 +1083,11 @@ def main() -> None:
             shutil.rmtree(d)
     pull(a, full)
     counts = cut(full, small, a.dev_per_task)
+    commit_dir = pathlib.Path(a.lowrank_commit)
+    if a.lowrank_commit.startswith("s3://"):
+        commit_dir = work / "lowrank_commit"
+        J.s3("sync", a.lowrank_commit.rstrip("/") + "/", str(commit_dir), "--exclude", "*", "--include", "patch.json", "--include", "patch.safetensors",
+             "--include", "patch_meta.json")
     check_files = sorted((full / "scorer").glob("check_r*.jsonl"))
     job_args = copy.copy(a)
     job_args.out, job_args.bank, job_args.bank_s3 = str(out / "job"), str(small), None
@@ -993,7 +1102,7 @@ def main() -> None:
     before = [getattr(mod, name) for mod, name, _, _ in TINY]
 
     def register() -> None:
-        library_tests(run, job, got)
+        library_tests(run, job, got, commit_dir)
         scorer_tests(run, job, got)
         reader_process_tests(run, job)
         stage_a_tests(run, job, got)

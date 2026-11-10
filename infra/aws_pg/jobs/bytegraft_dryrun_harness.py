@@ -162,23 +162,36 @@ def goal_text() -> None:
                                            "divided entry by entry by q_norm's weight", "a positive multiple raises", "random d of equal norm", "v shuffled")) \
         and len(bl.V6_RECIPE) < 10 * 135 and "Lee et al." not in bl.V6_RECIPE and "from 0.00035 to 0.00074" in bl.V6_RECIPE, \
         "v6's QK recipe: the key side, q_proj's frame, the sign, the controls, GPU test 6's example, at most ten lines"
-    # goal text v7 (2026-11-10): from a stored low-rank patch, term by term; v6's units, attention facts, recipe and controls, v4's measured
-    # facts and closing lines verbatim; its tools in the text and in the library; the curve from the beat file
+    # goal text v7 (2026-11-10): v6 (amended) with five parts replaced (review of 2026-11-10 on the term tools: W1, C4 to C7, G4, N6 to N8), so
+    # every other sentence of v6 is v7's too; its tools in the text and in the library; the curve from the beat file. v6's hash is the one
+    # explore_pre_3 was launched with (its beat uploaded at 02:40Z), so v6 is not changed again
+    known.update({6: "964655ffbcd5"})
+    assert all(bl.GOAL_SHA256[v].startswith(h) for v, h in known.items()), "an earlier version's hash moved"
     v7 = filled.replace(bl.GOAL_V4, bl.GOAL_V7)
     assert all(re.search(rf"\b{n}\b", v7) for n in bl.V7_TOOLS) and all(n in lib.__all__ and callable(getattr(lib, n)) for n in bl.V7_TOOLS), "v7 names its tools"
-    assert bl.V6_UNITS + bl.V6_RECIPE in bl.GOAL_V7 and bl.V4_MEASURED in bl.GOAL_V7 and bl.GOAL_V7.endswith(bl.V4_TAIL) and all(
-        k in bl.GOAL_V7 for k in ("{items}", "{folder_reads}", "{tools}", "{beat}", "{curve}")), "v7 keeps v6's facts and recipe and v4's facts and tail"
-    assert all(s in bl.GOAL_V7 for s in ("112 terms", "term_effect(tensor, item)", "term_reads(tensor, items)", "fit_terms(fit_cfg, alpha=32)",
-                                         "reset(), then write_lowrank(tensor, u, v, reason)", "remove, merge, move or rewrite terms",
-                                         "matched afterwards by a scripted run with the same total fit tokens")) and "surgeon" not in bl.GOAL_V7
-    assert len(bl.GOAL_V7.replace("{tools}", "")) < len(bl.GOAL_V6.replace("{tools}", "")) + 1600, "v7 is about v6's length"
-    curve = {"run": "components_1", "items": 480, "S": 15.0, "P0": 35.21, "refit_tokens": 1500000,
+    rest = bl.GOAL_V6
+    for part in (bl.V6_FIRST, bl.V6_START, bl.V6_METHOD, bl.V6_FIT_BEAT, bl.V6_DOSE):
+        rest = rest.replace(part, "\0")
+    assert all(piece in bl.GOAL_V7 for piece in rest.split("\0")) and rest.count("\0") == 5, "v7 keeps every other part of v6 verbatim"
+    assert bl.V6_UNITS in bl.GOAL_V7 and bl.V4_MEASURED in bl.GOAL_V7 and bl.GOAL_V7.endswith(bl.V4_TAIL) and all(
+        k in bl.GOAL_V7 for k in ("{items}", "{folder_reads}", "{tools}", "{beat}", "{curve}")), "v7 keeps v6's facts and v4's facts and tail"
+    assert all(s in bl.GOAL_V7 for s in (
+        "112 terms, 753,664 stored numbers", "term_effect(tensor, item)", "term_reads(tensor, items)", "reset(), then write_lowrank(tensor, u, v, reason)",
+        'fit_terms({"max_tokens": M, "seed": s, "lr": 1e-4}, alpha=32)', 'no alpha and no "lr" trains at scale 1 and rate 1e-5',
+        "a head-to-head at a fixed size", "P0 itself is over the cap", "Reach a higher score than that scripted patch at or under its size; the same "
+        "score with fewer numbers also counts", "ablate on P0 scores all of dev once per term", "components refit mode",
+        "plus cross entropy on the gold bytes and a KL anchor to S", "read on a stand-in model only")) and "surgeon" not in bl.GOAL_V7
+    assert "in proportion" not in bl.GOAL_V7 and "the query row's q norm" not in bl.GOAL_V7 and "step(item)" not in bl.GOAL_V7 \
+        and "Your fits will be matched afterwards by a scripted run" not in bl.GOAL_V7, "v7 drops the unrun dose claim, the q norm wording, step and the old match line"
+    assert len(bl.GOAL_V7.replace("{tools}", "")) < len(bl.GOAL_V6.replace("{tools}", "")) + 1800, "v7 is about v6's length"
+    curve = {"run": "components_1", "items": 480, "subset_seed": 20261105, "per_task": 40, "S": 15.0, "P0": 35.21, "refit_tokens": 1500000,
              "points": [{"kind": "top", "k": 4, "seed": None, "refit": False, "N": 20480, "C": 18.5},
                         {"kind": "top", "k": 32, "seed": None, "refit": True, "N": 200704, "C": 30.25},
                         {"kind": "random", "k": 16, "seed": 0, "refit": False, "N": 90112, "C": 16.0}]}
     assert bl.curve_text({"curve": curve}) == (
         "The scripted comparison (components_1, no LLM) ranked P0's terms by how far the gold byte's log-odds fall when each one alone is removed, "
-        "kept the top k and scored them by decode on 480 dev items, where S scores 15.00 and P0 35.21. Top k with no refit: 4 (20,480 numbers) 18.50. "
+        "kept the top k and scored them by decode on 480 dev items (40 per task, drawn by numpy.random.default_rng(20261105).choice per task in "
+        "dev's order), where S scores 15.00 and P0 35.21. Top k with no refit: 4 (20,480 numbers) 18.50. "
         "Refitted in P0's form with 1,500,000 tokens: 32 (200,704 numbers) 30.25. k terms at random, no refit: 16 (90,112 numbers, seed 0) 16.00."), bl.curve_text({"curve": curve})
     assert raised(lambda: bl.curve_text({"name": "P0"}), KeyError), "v7's beat file must carry the curve"
     assert bl.beat_text({"name": "P0", "dev": 27.1, "N": 8537341, "check_gain": 11.12}) == ("The patch to beat is P0: 27.1 on dev with 8,537,341 "
@@ -606,12 +619,14 @@ print(size(P0)["N"], m0 + n0, [op["op"] for op in P0.ops], float(abs(U0).sum()),
 
 
 def v7_run() -> None:
-    """Goal text v7 through the editor job on the fake (2026-11-10): the start patch is a low-rank patch (one rank-1 term, u = 0, so it moves
-    nothing), the kernel holds it as a term (work_patch gives one lowrank op of m + n), term_effect of that term reads exactly 0 and term_reads
-    reads its v·x at every row, both logged in tool_use.jsonl; the goal text holds the term tools, the beat file's patch and its curve, under
-    v7's hash. With no commit the result is the start patch."""
+    """Goal text v7 through the editor job on the fake (2026-11-10): the start patch is one rank-1 term on layer 0's gate_proj, which the fake's
+    forward reads; the kernel holds it as a term (work_patch gives one lowrank op of m + n); term_effect's "with" and "without" equal the
+    working state and S (the patch without its only term) loaded whole and read on S's parse (review N2: a term of u = 0 would read 0 for a
+    wrong removal too), and the term moves the log-odds; term_reads reads v·x at every row; both logged in tool_use.jsonl; the goal text holds
+    the term tools, the beat file's patch, its curve and the costs of a call that would burn the allotment, under v7's hash. No commit, so
+    the result is the start patch."""
     beat = {"name": "the top 32 refitted (scripted run components_1)", "dev": 30.1, "N": 200704, "check_gain": 14.5,
-            "curve": {"run": "components_1", "items": 480, "S": 15.0, "P0": 35.21, "refit_tokens": 1500000,
+            "curve": {"run": "components_1", "items": 480, "subset_seed": 20261105, "per_task": 40, "S": 15.0, "P0": 35.21, "refit_tokens": 1500000,
                       "points": [{"kind": "top", "k": 4, "seed": None, "refit": False, "N": 20480, "C": 18.5}]}}
     cell = r"""
 t = "model.layers.0.mlp.gate_proj.weight"
@@ -619,21 +634,32 @@ m, n = state("S")[t].shape
 x = dev_items()[0]
 e = term_effect(t, x)
 r = term_reads(t, [x], top=2)
-print(size(work_patch())["N"], m + n, [op["op"] for op in work_patch().ops], e["change"], len(r["items"][0]["work"]) > 0, r["term"])
+N = size(work_patch())["N"]
+d = bytegraft_lib._deciding(x)
+ids, mask, _ = bytegraft_lib._decide(model("S"), x, d["deciding_offset"])
+read = lambda: bytegraft_lib._gold_logodds(bytegraft_lib._forward(work_model(), ids, mask, ids.shape[1] - d["deciding_offset"])[ids.shape[1] - 1], d["class"])
+whole_with = read()
+load_patch(core.models.Patch([], {}))
+whole_without = read()
+print(N, m + n, e["with"] == whole_with, e["without"] == whole_without, abs(e["change"]) > 1e-3, len(r["items"][0]["work"]) > 0, r["term"])
 """
     steps = [{"python": cell}, {"text": ""}, {"text": ""}]
     cfg = make("v7_run", steps, goal_version=7, beat=beat)
     start = Path(cfg["start_patch"])
     fc.Patch([{"op": "lowrank", "tensor": "model.layers.0.mlp.gate_proj.weight", "U": "u0", "V": "v0"}],
-             {"u0": np.zeros((fc.I, 1), np.float32), "v0": np.ones((fc.H, 1), np.float32)}).write(start)
-    assert run(cfg) == 0
+             {"u0": np.full((fc.I, 1), 0.5, np.float32), "v0": np.ones((fc.H, 1), np.float32)}).write(start)
+    assert run(cfg) == 0, (Path(cfg["out"]) / "kernel.stderr.log").read_text()[-2000:]
     o = outputs(cfg)[0].split()
-    assert o[:2] == [str(fc.I + fc.H)] * 2 and o[2] == "['lowrank']" and o[3] == "0.0" and o[4:] == ["True", "0"], outputs(cfg)[0]
+    assert o == [str(fc.I + fc.H)] * 2 + ["True"] * 4 + ["0"], outputs(cfg)[0]
     used = {r["fn"] for r in read_jsonl(Path(cfg["out"]) / "tool_use.jsonl")}
     assert {"term_effect", "term_reads"} <= used, used
     text = load(cfg, "conversations/1.json")["text"]
     assert "term_effect(tensor, item)" in text and "The patch to beat is the top 32 refitted (scripted run components_1): 30.1 on dev with 200,704" in text
     assert "P0 35.21. Top k with no refit: 4 (20,480 numbers) 18.50. Your fits" in text and "- term_reads(" in text and all(t["goal_sha256"] == bl.GOAL_SHA256[7] for t in turn_files(cfg))
+    assert re.search(r"^- ablate\(.*\[cost on this run: default groups, one per op of the start patch \(1\), are 2 reads of all of dev, about 240 s\]", text, re.M) is None \
+        and re.search(r"^- prune\(.*\[cost on this run: ddmin's defaults are up to 41 reads of 400 dev items, about 4,920 s\]$", text, re.M) \
+        and re.search(r"^- fit_terms\(.*\[cost on this run: its default is 5,000,000 tokens, about 900 s\]$", text, re.M), \
+        "the tool reference states the cost of each call whose defaults pass 600 s here (ablate on one op, 240 s, does not)"
     res = load(cfg, "result.json")
     assert res["commits"] == 0 and res["patch"] == "start", res
 
@@ -1290,9 +1316,29 @@ echo "$*" >> "$FAKE_AWS_LOG"
 case "$*" in
   "s3 cp - "*) cat > /dev/null ;;
   *"/metrics.json - "*) cat "$FAKE_METRICS" ;;
+  *"/result.json - "*) cat "$FAKE_RESULT" ;;
   *"/STATUS - "*) echo exit=0 ;;
 esac
 """
+
+
+def fake_components_out(d: Path, run_name: str = "components_1", n: int = 200704) -> Path:
+    """A components run's out/ as `beat_from_run.py --curve` reads it (the keys of components_1's own components.json, from 5cc34a8f3):
+    result.json, components.json, check/1 and S_check items; its commit is the top 32 refitted with 1,500,000 tokens at N `n`."""
+    import pandas as pd
+    out = d / run_name
+    (out / "check" / "1").mkdir(parents=True, exist_ok=True)
+    (out / "S_check").mkdir(parents=True, exist_ok=True)
+    (out / "result.json").write_text(json.dumps({"run": run_name, "commits": 1, "dev": {"C": 30.25}, "N": n}))
+    pd.DataFrame({"task": ["a", "a", "b", "b"], "correct": [True, True, True, False]}).to_parquet(out / "check" / "1" / "items.parquet")
+    pd.DataFrame({"task": ["a", "a", "b", "b"], "correct": [False, True, False, False]}).to_parquet(out / "S_check" / "items.parquet")
+    point = lambda kind, k, N, C, refit=False, seed=None: {"kind": kind, "k": k, "seed": seed, "refit": refit, "N": N, "C": C}   # noqa: E731
+    (out / "components.json").write_text(json.dumps({
+        "subset": {"seed": 20261105, "per_task": 40, "ids": [f"dev:x:{i}" for i in range(480)], "S": {"C": 15.0}}, "reproduce": {"C_here": 35.21},
+        "refit_cfg": {"max_tokens": 1500000, "seed": 2, "lr": 1e-4, "alpha": 32}, "committed": {"patch": "components_top32_refit", "k": 32, "N": n},
+        "curve": [point("top", 4, 20480, 18.5), point("top", 32, n, 27.0), point("random", 32, 190464, 17.0, seed=0)],
+        "refit": [point("top", 32, n, 30.75, refit=True)]}))
+    return out
 
 
 def launch_args() -> None:
@@ -1311,7 +1357,8 @@ def launch_args() -> None:
     log = d / "log.txt"
     env = {k: v for k, v in os.environ.items() if not k.startswith("BG_") and k not in ("BOARD", "STEPS", "BANK")}
     env.update({"PATH": f"{d / 'bin'}:{env['PATH']}", "BG_DRY": "1", "BG_LOG": str(log), "FAKE_AWS_LOG": str(d / "aws.txt"),
-                "FAKE_METRICS": str(d / "metrics.json"), "AWS_CONFIG_FILE": str(d / "none"), "AWS_SHARED_CREDENTIALS_FILE": str(d / "none")})
+                "FAKE_METRICS": str(d / "metrics.json"), "FAKE_RESULT": str(d / "components_1" / "result.json"), "AWS_CONFIG_FILE": str(d / "none"),
+                "AWS_SHARED_CREDENTIALS_FILE": str(d / "none")})
 
     def sh(argv: list, **extra) -> subprocess.CompletedProcess:
         log.unlink(missing_ok=True)
@@ -1332,10 +1379,29 @@ def launch_args() -> None:
     missing = sh(["studies/bytegraft/scripts/launch_editor.sh", "dry_e", "explore"], BG_BEAT="studies/bytegraft/results/none/beat.json")
     assert missing.returncode == 2 and "does not exist" in missing.stderr and not log.exists(), (missing.returncode, missing.stderr)
 
+    # W1 (review of 2026-11-10 on the term tools): the compress beat, built with the command launch_editor.sh's header documents, on a
+    # components run's out/, names that run's top-32 refit and its N; beat_from_run.py --curve refuses a missing or wrong name
+    comp_out = fake_components_out(d)
+    header = (REPO / "studies/bytegraft/scripts/launch_editor.sh").read_text()
+    name_arg, context_arg = (re.search(rf'^#\s+--{k} "([^"]*)"', header, re.M).group(1) for k in ("name", "context"))
+    build = lambda *extra: subprocess.run([sys.executable, "studies/bytegraft/scripts/beat_from_run.py", str(comp_out), "--curve", *extra],   # noqa: E731
+                                          cwd=REPO, capture_output=True, text=True)
+    made = build("--name", name_arg, "--context", context_arg)
+    assert made.returncode == 0, made.stderr[-500:]
+    built = d / "beat_components_1.json"
+    built.write_text(made.stdout)
+    b = json.loads(made.stdout)
+    text = bl.beat_text(b) + " " + bl.curve_text(b)
+    assert b["N"] == 200704 and b["curve"]["run"] == "components_1" and "the top 32 of P0's 112 rank-1 terms" in text and "200,704 numbers" in text \
+        and "1,500,000 tokens" in text and "gradient ranking" not in text and "1,000,000 numbers" not in text and "40 per task" in text, text
+    assert build("--context", "x").returncode != 0 and build("--name", "x").returncode != 0, "--curve takes no default name or context"
+    wrong = build("--name", "the gradient ranking at this size (scripted run components_1), 1,500,000 tokens", "--context", "x")
+    assert wrong.returncode != 0 and "top 32" in wrong.stderr, "a name that does not name the top 32 is refused"
+
     bank = "s3://pg-lineage-769063704696/results/bytegraft/bank/mini_8/season_1/"
     notes = "studies/bytegraft/results/explore_pre_2/notes_for_explore_1.md"
-    runs = {"launch_editor.sh": [["dry_m", "matched"], ["dry_rd", "reads"], ["dry_c", "components"], ["dry_e", "explore"], ["dry_x", "compress"],
-                                 ["dry_s", "script"], ["dry_a", "anthropic"]],
+    runs = {"launch_editor.sh": [["dry_m", "matched"], ["dry_rd", "reads"], ["dry_c", "components"], ["dry_rf", "refit"], ["dry_e", "explore"],
+                                 ["dry_x", "compress"], ["dry_s", "script"], ["dry_a", "anthropic"]],
             "launch_r1.sh": [["dry_r1", "1", "1"]], "launch_gpu_smoke.sh": [["dry", bank]], "launch_look2.sh": [["dry", "twin"]],
             "launch_round1.sh": [["dry", "A", bank]], "rehearse.sh": [[str(d / "rehearse"), "r1a_dry", "r1b_dry", "r2_dry"]]}
     scripts = sorted(p.name for p in (REPO / "studies/bytegraft/scripts").glob("*.sh") if "bg_launch.sh" in p.read_text())
@@ -1343,7 +1409,7 @@ def launch_args() -> None:
     seen, told = {}, {}
     for name, calls in runs.items():
         for a in calls:
-            done = sh([f"studies/bytegraft/scripts/{name}", *a], **{"explore": {"BG_NOTES": notes}, "compress": {"BG_BEAT": beat}}.get(a[1:] and a[1], {}))
+            done = sh([f"studies/bytegraft/scripts/{name}", *a], **{"explore": {"BG_NOTES": notes}, "compress": {"BG_BEAT": str(built)}}.get(a[1], {}))
             assert done.returncode == 0, (name, a, done.stdout[-500:], done.stderr[-500:])
             told[(name, a[0])] = done.stderr
             logs = sorted((d / "rehearse").glob("launch_*.txt")) if name == "rehearse.sh" else [log]
@@ -1366,19 +1432,31 @@ def launch_args() -> None:
     assert ("--script infra/pg/bytegraft_components_script.json --script-set PER_TASK=40 --script-set REFIT=1500000:2:1e-4" in comp
             and f"--start-patch {lora}/commits/1/ --chain m1m_lora_lr1e-4_1 --C-F 48.58 --C-S 15.25 --C-P0 35.08 --dev-rows-from {lora}/" in comp
             and "--goal-version 4" in comp and "--beat" not in comp and "--dev-bases" not in comp and "--cap 1000000" in comp), comp
-    compress = seen[("launch_editor.sh", "dry_x", "log.txt")]      # an editor with goal text v7 from that commit
-    assert ("--backend anthropic" in compress and f"--goal-version 7 --beat {explore}/dry_x/in/beat.json" in compress and "--cap 753664" in compress
+    refit = seen[("launch_editor.sh", "dry_rf", "log.txt")]         # the components refit mode, components_2 by default (C2, C3)
+    c1 = "s3://pg-lineage-769063704696/results/bytegraft/explore/components_1/out"
+    assert ("--script infra/pg/bytegraft_components_refit_script.json --script-set SETS=top112,random32:0,random32:1 --script-set FITS=1500000:2:1e-4"
+            f" --script-input {c1}/components.json --script-input {c1}/components_rows.parquet" in refit and "--cap 1000000" in refit
+            and f"--start-patch {lora}/commits/1/" in refit and f"--dev-rows-from {lora}/" in refit and "--goal-version 4" in refit), refit
+    compress = seen[("launch_editor.sh", "dry_x", "log.txt")]      # an editor with goal text v7, the cap read from components_1's result.json (C6)
+    assert ("--backend anthropic" in compress and f"--goal-version 7 --beat {explore}/dry_x/in/beat.json" in compress and "--cap 200704 " in compress
             and f"--start-patch {lora}/commits/1/ --chain m1m_lora_lr1e-4_1 --C-F 48.58 --C-S 15.25 --C-P0 35.08 --dev-rows-from {lora}/" in compress
             and "--dev-bases" not in compress), compress
     bare = sh(["studies/bytegraft/scripts/launch_editor.sh", "dry_x", "compress"])
     assert bare.returncode != 0 and "compress needs BG_BEAT" in bare.stderr and not log.exists(), (bare.returncode, bare.stderr[-300:])
+    for other, why in ((beat, "curve run None"), (str(built), "is 190464")):
+        held = env["FAKE_RESULT"]
+        if other == str(built):         # the right beat against another components run's result.json, whose commit has another N
+            env["FAKE_RESULT"] = str(fake_components_out(d / "other", "components_9", 190464) / "result.json")
+        refused = sh(["studies/bytegraft/scripts/launch_editor.sh", "dry_x", "compress"], BG_BEAT=other)
+        env["FAKE_RESULT"] = held
+        assert refused.returncode != 0 and why in refused.stderr and "nothing launched" in refused.stderr and not log.exists(), (other, refused.stderr[-400:])
     calls = (d / "aws.txt").read_text()
     # BG_DRY=1: launch_editor.sh uploads nothing (it copied the beat and notes files to S3 under BG_DRY=1 until 2026-11-10) and says what it
     # would upload
     assert "dry_e/in/" not in calls and "dry_m/in/" not in calls, calls
     assert f"would upload {beat} to {explore}/dry_e/in/beat.json" in told[("launch_editor.sh", "dry_e")] \
         and f"would upload {notes} to {explore}/dry_e/in/notes.md" in told[("launch_editor.sh", "dry_e")], told[("launch_editor.sh", "dry_e")]
-    assert "dry_x/in/" not in calls and "dry_c/in/" not in calls and f"would upload {beat} to {explore}/dry_x/in/beat.json" in told[("launch_editor.sh", "dry_x")], told[("launch_editor.sh", "dry_x")]
+    assert "dry_x/in/" not in calls and "dry_c/in/" not in calls and f"would upload {built} to {explore}/dry_x/in/beat.json" in told[("launch_editor.sh", "dry_x")], told[("launch_editor.sh", "dry_x")]
 
 
 SCENARIOS = (goal_text, ladder_rule, prices, full_run, helpers, reasons, start_patch, history_rules, check_over_limit, commit_over_cap, commit_symlink, cell_error,

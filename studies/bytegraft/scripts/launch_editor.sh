@@ -7,6 +7,7 @@
 #   bash studies/bytegraft/scripts/launch_editor.sh <run name> matched [editor job arguments ...]
 #   bash studies/bytegraft/scripts/launch_editor.sh <run name> reads [editor job arguments ...]
 #   bash studies/bytegraft/scripts/launch_editor.sh <run name> components [editor job arguments ...]
+#   bash studies/bytegraft/scripts/launch_editor.sh <run name> refit [editor job arguments ...]
 #   bash studies/bytegraft/scripts/launch_editor.sh <run name> compress [editor job arguments ...]
 #
 # The two coordination forms run on the throwaway item-set folder bank/season_0.
@@ -40,10 +41,21 @@
 # k by that ablation, k at random); the top 16 and 32 refitted in the LoRA arm's form; guard_proxy; one check and one commit of the top-32
 # refit; out/components.json and out/components_rows.parquet. BG_PER_TASK, the subset's items per task (default 40); BG_REFIT, the refit's
 # tokens:seed:lr (default 1500000:2:1e-4); BG_CAP default 1,000,000. Goal text v4 and no --beat: the script backend never reads it.
+# `refit` is the components script's refit mode, infra/pg/bytegraft_components_refit_script.json, no LLM: three kept sets of P0's terms
+# from a components run's rank (BG_COMPONENTS, that run's out/, default components_1's; its components.json and components_rows.parquet
+# go to the kernel by --script-input), each refitted with BG_FITS in the LoRA arm's form, decode on that run's dev subset, three checks,
+# one commit of the first set. BG_SETS: three of top<k> and random<k>:<seed> (random matched on N to top<k>), default
+# top112,random32:0,random32:1 (components_2: does refitting P0 alone raise it; the top 32 against N-matched random 32 at equal tokens);
+# BG_FITS tokens:seed:lr per fit, default 1500000:2:1e-4. The matched-tokens rerun of an editor run: BG_SETS top32,random32:0,random32:1
+# and BG_FITS that run's own fit_terms calls in order. Start, dev rows and cap as `components`. Goal text v4: the script backend never reads it.
 # `compress` is an editor run on key BG_KEY with goal text v7 from a stored low-rank commit (BG_START, default the same commit as
-# `components`): what each rank-1 term that matters does, and the same score with fewer stored numbers. BG_BEAT is required: the beat file
-# built from the components run (studies/bytegraft/scripts/beat_from_run.py <its out/> --curve), copied to the run's in/beat.json.
-# BG_CAP default 753,664, P0's N.
+# `components`), a head-to-head at a fixed size: the cap is read from the components run's result.json (BG_COMPONENTS, default
+# components_1's out/), the N of its committed top-32 refit, and is not typed. BG_BEAT is required, a file in the repo built from that run
+# with exactly this command, after copying its result.json, components.json, check/ and S_check/ to a local folder:
+#     python studies/bytegraft/scripts/beat_from_run.py <that folder> --curve \
+#       --name "the top 32 of P0's 112 rank-1 terms by single-term ablation, refitted in P0's form with 1,500,000 tokens (scripted run components_1)" \
+#       --context "The comparison at this size is the scripted pruning of P0." > studies/bytegraft/results/components_1/beat.json
+# The launch refuses a beat whose N is not the cap, whose curve is from another run, or whose name does not name that run.
 # Environment:
 #   BG_MOUNT  the editor's data folder, an S3 prefix ending in /; `attribution` is offered when the folder's attribution.json offers it.
 #             Goal text v4 runs either way and names the folder only when one is given.
@@ -82,18 +94,23 @@ to_s3() {
   fi
   echo "s3://pg-lineage-769063704696/$PREFIX/in/$2"
 }
-if [ "$BACKEND" = explore ] || [ "$BACKEND" = matched ] || [ "$BACKEND" = reads ] || [ "$BACKEND" = components ] || [ "$BACKEND" = compress ]; then
+if [ "$BACKEND" = explore ] || [ "$BACKEND" = matched ] || [ "$BACKEND" = reads ] || [ "$BACKEND" = components ] || [ "$BACKEND" = refit ] \
+  || [ "$BACKEND" = compress ]; then
   B=s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1
   KEY=${BG_KEY:-1}
   LORA=s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out
-  # the default start of components and compress: the rank-1 LoRA commit; C_F and C_S from its r1_dev.json, C_P0 its commit's dev
-  if { [ "$BACKEND" = components ] || [ "$BACKEND" = compress ]; } && [ -z "${BG_START:-}" ]; then
+  COMP=${BG_COMPONENTS:-s3://pg-lineage-769063704696/results/bytegraft/explore/components_1/out/}
+  # the default start of components, refit and compress: the rank-1 LoRA commit; C_F and C_S from its r1_dev.json, C_P0 its commit's dev
+  if { [ "$BACKEND" = components ] || [ "$BACKEND" = refit ] || [ "$BACKEND" = compress ]; } && [ -z "${BG_START:-}" ]; then
     BG_START=$LORA/commits/1/; BG_C=${BG_C:-48.58 15.25 35.08}; BG_CHAIN=${BG_CHAIN:-m1m_lora_lr1e-4_1}; BG_DEV_ROWS=${BG_DEV_ROWS:-$LORA/}
   fi
   if [ "$BACKEND" = explore ]; then
     WHO="--backend anthropic --key-param /pg-lineage/bytegraft/anthropic-key-$KEY --key-name key$KEY"; CAP=${BG_CAP:-10000000}
   elif [ "$BACKEND" = compress ]; then
-    WHO="--backend anthropic --key-param /pg-lineage/bytegraft/anthropic-key-$KEY --key-name key$KEY"; CAP=${BG_CAP:-753664}
+    WHO="--backend anthropic --key-param /pg-lineage/bytegraft/anthropic-key-$KEY --key-name key$KEY"
+    RESULT=$(aws s3 cp "${COMP%/}/result.json" - --profile fuelos --region us-east-1) || { echo "launch_editor.sh: no ${COMP%/}/result.json; nothing launched" >&2; exit 2; }
+    CAP=$(python3 -c "import json,sys; print(json.loads(sys.argv[1])['N'])" "$RESULT")
+    COMP_RUN=$(python3 -c "import json,sys; print(json.loads(sys.argv[1])['run'])" "$RESULT")
   elif [ "$BACKEND" = matched ]; then
     CAP=${BG_SIZE:-8537341}
     WHO="--backend script --script infra/pg/bytegraft_matched_grad_script.json --script-set SIZE=$CAP \
@@ -103,6 +120,10 @@ if [ "$BACKEND" = explore ] || [ "$BACKEND" = matched ] || [ "$BACKEND" = reads 
     CAP=${BG_CAP:-1000000}
     WHO="--backend script --script infra/pg/bytegraft_components_script.json --script-set PER_TASK=${BG_PER_TASK:-40} \
 --script-set REFIT=${BG_REFIT:-1500000:2:1e-4}"
+  elif [ "$BACKEND" = refit ]; then
+    CAP=${BG_CAP:-1000000}
+    WHO="--backend script --script infra/pg/bytegraft_components_refit_script.json --script-set SETS=${BG_SETS:-top112,random32:0,random32:1} \
+--script-set FITS=${BG_FITS:-1500000:2:1e-4} --script-input ${COMP%/}/components.json --script-input ${COMP%/}/components_rows.parquet"
   else
     CAP=${BG_CAP:-10000000}
     WHO="--backend script --script infra/pg/bytegraft_reads_script.json --script-set BLOCKS=${BG_BLOCKS:-0-3,4-7,8-11,12-15}"
@@ -121,11 +142,13 @@ if [ "$BACKEND" = explore ] || [ "$BACKEND" = matched ] || [ "$BACKEND" = reads 
     BEAT=$(to_s3 "${BG_BEAT:-studies/bytegraft/results/explore_pre_1/beat.json}" beat.json) || exit 2
     GOAL="--goal-version 6 --beat $BEAT"
   elif [ "$BACKEND" = compress ]; then
-    : "${BG_BEAT:?compress needs BG_BEAT, the beat file built from the components run (beat_from_run.py <its out/> --curve)}"
+    : "${BG_BEAT:?compress needs BG_BEAT, the beat file built from the components run with the command in the header of this script}"
+    [ -f "$BG_BEAT" ] || { echo "launch_editor.sh: compress takes BG_BEAT as a file in the repo, so it can be checked; $BG_BEAT is not one" >&2; exit 2; }
+    python3 -c "import json, sys; b, cap, run = json.load(open(sys.argv[1])), int(sys.argv[2]), sys.argv[3]; ok = b[\"N\"] == cap and b.get(\"curve\", {}).get(\"run\") == run and run in b[\"name\"]; ok or sys.exit(\"launch_editor.sh: %s names N %s, curve run %s, name %r; the cap read from the result.json of %s is %s; build the beat from that run with the command in the header of this script; nothing launched\" % (sys.argv[1], b[\"N\"], b.get(\"curve\", {}).get(\"run\"), b[\"name\"], run, cap))" "$BG_BEAT" "$CAP" "$COMP_RUN" || exit 2
     BEAT=$(to_s3 "$BG_BEAT" beat.json) || exit 2
     GOAL="--goal-version 7 --beat $BEAT"
   else
-    GOAL="--goal-version 4"       # matched, reads, components: the script backend never reads the goal text, and v4 names no patch to beat
+    GOAL="--goal-version 4"       # matched, reads, components, refit: the script backend never reads the goal text; v4 names no patch to beat
   fi
   NOTES=
   if [ -n "${BG_NOTES:-}" ]; then NOTES=$(to_s3 "$BG_NOTES" notes.md) || exit 2; fi

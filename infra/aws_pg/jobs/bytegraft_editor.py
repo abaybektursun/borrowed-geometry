@@ -170,6 +170,8 @@ def main() -> None:
     ap.add_argument("--backend", choices=("anthropic", "script"), default="anthropic")
     ap.add_argument("--script", default=None, help="steps for the script backend, a path in the repo")
     ap.add_argument("--script-set", action="append", default=[], help="NAME=VALUE for a <<NAME>> placeholder in the script's cells")
+    ap.add_argument("--script-input", action="append", default=[], help="an S3 file the script's cells read, copied before the kernel starts "
+                    "to its inputs as /work/in/script_input/<the file's name> (the components refit mode reads an earlier components run's files)")
     ap.add_argument("--cap", type=int, required=True)
     ap.add_argument("--start-patch", default="empty", help="S3 prefix of a patch, or empty")
     ap.add_argument("--notes", default=None, help="notes from earlier runs: an S3 file, or a file in the repo")
@@ -233,6 +235,8 @@ def main() -> None:
         d.mkdir(parents=True, exist_ok=True)
     os.chmod(private, 0o700)
     fetch_bank(a, inputs)
+    for uri in a.script_input:
+        s3_get(uri, inputs / "script_input" / uri.rstrip("/").rsplit("/", 1)[1])
     override = None
     if a.s_override:
         s3_get(a.s_override, inputs / "s_override.safetensors")

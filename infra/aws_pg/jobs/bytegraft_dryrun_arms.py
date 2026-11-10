@@ -504,9 +504,16 @@ def gpu_smoke(root: pathlib.Path, bank: pathlib.Path, env: dict, twin: pathlib.P
     check("the GPU smoke test's tiny(): every size set inside, every value restored after", inside == [v for _, _, v, _ in GS.TINY]
           and [getattr(mod, name) for mod, name, _, _ in GS.TINY] == before)
     out, work = root / "smoke" / "out", root / "smoke" / "work"
+    s = M.state_of(load("stage1_1b"))                    # a stored low-rank commit for tool.term_effect and tool.term_reads: one term per 2-D body weight
+    gen = torch.Generator().manual_seed(12)
+    body2d = sorted(k for k, v in s.items() if k.startswith("model.layers.") and v.ndim == 2)
+    low = M.Patch([{"op": "lowrank", "tensor": k, "U": f"u{i}", "V": f"v{i}"} for i, k in enumerate(body2d)],
+                  {**{f"u{i}": (0.05 * torch.randn(s[k].shape[0], 1, generator=gen)).numpy() for i, k in enumerate(body2d)},
+                   **{f"v{i}": (0.5 * torch.randn(s[k].shape[1], 1, generator=gen)).numpy() for i, k in enumerate(body2d)}}, ["gradient"] * len(body2d))
+    low.write(root / "smoke" / "lowrank_commit")
     args = ["--out", str(out), "--work", str(work), "--season", "1", "--bank", str(bank), "--core", CORE, "--device", "cpu", "--rungs", RUNGS, "--fit-json", FIT,
             "--decode-procs", "2", "--state-dir", str(root / "smoke" / "state"), "--guards", "picks", "--twin", str(twin), "--dev-per-task", "4",
-            "--plant-failure", "tool.save_patch"]
+            "--lowrank-commit", str(root / "smoke" / "lowrank_commit"), "--plant-failure", "tool.save_patch"]
     (root / "smoke" / "state").mkdir(parents=True, exist_ok=True)
     done = subprocess.run([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_gpu_smoke", *args], env=env, capture_output=True, text=True)
     m = json.loads((out / "metrics.json").read_text())
@@ -523,7 +530,7 @@ def gpu_smoke(root: pathlib.Path, bank: pathlib.Path, env: dict, twin: pathlib.P
           and set(not_run) == {"tool.load_patch"} and not_run["tool.load_patch"]["failed_prerequisites"] == ["tool.save_patch"]
           and "BYTEGRAFT_GPU_SMOKE_FAILED" in done.stdout and m["status"] == "failed",
           {"returncode": done.returncode, "failed": {n: t.get("error") for n, t in failed.items()}, "not_run": list(not_run), "stderr": done.stderr[-3000:]})
-    want = {"boot", "tool.rank_delta", "tool.fit", "tool.solve", "tool.prune", "tool.attribution_under_the_A18_flag", "tool.copy_effect", "tool.top_contexts",
+    want = {"boot", "tool.term_effect", "tool.term_reads", "tool.rank_delta", "tool.fit", "tool.solve", "tool.prune", "tool.attribution_under_the_A18_flag", "tool.copy_effect", "tool.top_contexts",
             "scorer.decode_tf", "scorer.token_decode_on_O", "readers.1_workers_against_the_job", "readers.3_workers_against_the_job", "stageA.deciding_row_check",
             "stageA.ieee_diagnostic", "stageA.A18_attribution", "stageA.A2_copy_map", "stageA.neuron_map", "stageA.whole", "stageB.whole", "mount.build_mount",
             "reader.R-A_inputs", "reader.R-B_inputs", "round2.one_cap"}
@@ -2260,12 +2267,17 @@ def test_components_script(job):
                                           "random32_seed1"] and all(c["N"] == sum(cost[i] for i in c["ops"]) and len(c["ops"]) == c["k"] for c in curve))
     check("components: P0 on the subset (top 112) reproduces the commit's own rows item by item, the known number", out["reproduce"]["items_equal"]
           == out["reproduce"]["items"] == len(subset) and out["reproduce"]["C_here"] == out["reproduce"]["C_commit_rows"] == p0_C, out["reproduce"])
+    inside = sorted(set(out["subset"]["ids"]) & set(want))
+    check("components (C1): the subset's items that also ranked are named, and every point carries C on the others; S decoded on the subset "
+          "equals S's own dev rows (G1)", out["subset"]["ranking_overlap"] == inside and 0 < len(inside) < len(subset)
+          and all(c["items_outside_ranking"] == len(subset) - len(inside) for c in curve) and out["reproduce"]["S_differ"] == []
+          and out["reproduce"]["S_C_here"] == out["subset"]["S"]["C"], (len(inside), out["reproduce"]["S_differ"]))
     saved = M.Patch.read(outbox / "components_top32_refit")
     top32 = [r["op"] for r in out["ranks"][:32]]
     check("components: the refits keep their terms and N; the saved top-32 refit passes the validator at the sum of (m + n) over its 32 terms",
           [r["label"] for r in out["refit"]] == ["top16_refit", "top32_refit"] and M.validate(saved, shapes, 10 ** 9) == sum(cost[i] for i in top32)
           == out["committed"]["N"] and sorted(op["tensor"] for op in saved.ops) == sorted(body2d[i] for i in top32)
-          and all(r["fit"]["alpha"] == 32 and r["fit"]["lr"] == 1e-4 for r in out["refit"]), out["committed"])
+          and all(r["fit"]["scales"] == [32.0] and r["fit"]["lr"] == 1e-4 for r in out["refit"]), out["committed"])
     check("components: guard_proxy for S, P0 and the refit; seconds per part", set(out["guards"]) == {"S", "P0", "top32_refit"}
           and set(out["seconds"]) == {"a", "b", "c", "d", "total"})
     table = pd.read_parquet(pathlib.Path(lib.cfg["scratch"]) / "components_rows.parquet")
@@ -2302,6 +2314,68 @@ def test_components_script(job):
           "alpha is another fit", same(factors(by_terms), factors(by_factor)) and not same(factors(by_factor), factors(sub))
           and not same(factors(plain), factors(by_factor)))
     lib.reset()
+
+    # the components refit mode (C2, C3, C5) on this run's own output: its two files as the script's inputs
+    refit_script = json.loads((pathlib.Path(__file__).resolve().parents[3] / "infra" / "pg" / "bytegraft_components_refit_script.json").read_text())
+    check("components refit mode: two cells, three checks, one commit of the first set, two messages", [next(k for k in x if k in
+          ("python", "check", "commit", "text")) for x in refit_script] == ["python"] * 2 + ["check"] * 3 + ["commit", "text", "text"]
+          and [x.get("check") for x in refit_script[2:5]] == ["refit_1", "refit_2", "refit_3"] and refit_script[5]["commit"]["patch"] == "refit_1")
+    (folder / "script_input").mkdir(exist_ok=True)
+    for f in ("components.json", "components_rows.parquet"):
+        shutil.copyfile(pathlib.Path(lib.cfg["scratch"]) / f, folder / "script_input" / f)
+    top32_components = M.Patch.read(outbox / "components_top32_refit")
+
+    def refit_run(sets: str, fits: str) -> tuple:
+        for i in (1, 2, 3):
+            shutil.rmtree(outbox / f"refit_{i}", ignore_errors=True)
+        ns_ = {}
+        exec("import infra.pg.bytegraft_lib as bytegraft_lib\nfrom infra.pg.bytegraft_lib import *", ns_)
+        lib.reset()
+        for x in fill_script(refit_script, [f"SETS={sets}", f"FITS={fits}"]):
+            if "python" in x:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    exec(x["python"], ns_)
+        return ns_, json.loads((pathlib.Path(lib.cfg["scratch"]) / "components_refit.json").read_text())
+    raises("components refit mode: SETS and FITS must be given", ValueError, lambda: fill_script(refit_script, ["SETS=top32"]))
+    _, ro = refit_run("top32,random32:0,random32:1", "400:0:1e-4")
+    sizes = lambda ops: sorted(cost[i] for i in ops)      # noqa: E731
+    top_ops = sorted(r["op"] for r in out["ranks"][:32])
+    rnd = [ro["sets"][f"random32:{s}"]["ops"] for s in (0, 1)]
+    check("components refit mode: top32 is the rank's first 32; random32 at each seed holds as many terms of each size as top32, so the same N, "
+          "and the two seeds draw other terms", ro["sets"]["top32"]["ops"] == top_ops and all(sizes(o) == sizes(top_ops) for o in rnd)
+          and all(ro["sets"][k]["N"] == sum(cost[i] for i in top_ops) for k in ro["sets"]) and rnd[0] != rnd[1] and rnd[0] != top_ops, ro["sets"])
+    first = M.Patch.read(outbox / "refit_1")
+    same_factors = lambda a, b: sorted(op["tensor"] for op in a.ops) == sorted(op["tensor"] for op in b.ops) and all(   # noqa: E731
+        np.array_equal(a.arrays[x["U"]], b.arrays[y["U"]]) and np.array_equal(a.arrays[x["V"]], b.arrays[y["V"]])
+        for x in a.ops for y in b.ops if x["tensor"] == y["tensor"])
+    check("components refit mode: top32 refitted with the components run's own REFIT is that run's committed refit bit for bit (the known "
+          "number); each refit saved at its N with scale 32; S on the subset reproduced; the components curve on the items outside the ranking",
+          same_factors(first, top32_components) and all(M.validate(M.Patch.read(outbox / f"refit_{i}"), shapes, 10 ** 9) == ro["sets"]["top32"]["N"]
+                                                        for i in (1, 2, 3))
+          and all(r["fits"][0]["scales"] == [32.0] for r in ro["refits"]) and ro["reproduce"]["S_differ"] == []
+          and set(ro["components_curve_outside_ranking"]) >= {"top32", "top32_refit", "random16_seed0", "S"} and ro["fit_tokens"] == 400)
+    _, ro2 = refit_run("top32,random32:0,top112", "400:0:1e-4,400:1:1e-4")
+    check("components refit mode: the fits of FITS run one after the other on each set (the matched-tokens rerun's form), top112 holds every term",
+          all(len(r["fits"]) == 2 for r in ro2["refits"]) and ro2["fit_tokens"] == 800 and len(ro2["sets"]["top112"]["ops"]) == 112
+          and not same_factors(M.Patch.read(outbox / "refit_1"), top32_components))
+    other = folder / "start_other"
+    shutil.rmtree(other, ignore_errors=True)
+    P0.select(list(range(111))).write(other)
+    bs.write_rows(lib.score_dev(P0.select(list(range(111))))["rows"], other / "items.parquet")
+    lib.cfg["start_patch"] = str(other)
+    raises("components refit mode: registered failing input, a start patch that is not the components run's P0 is refused", AssertionError,
+           lambda: refit_run("top32,random32:0,random32:1", "400:0:1e-4"))
+    # G1's registered failing input: the commit's own dev rows with one subset item's bytes changed; the known number does not reproduce
+    bad = folder / "start_bad"
+    shutil.rmtree(bad, ignore_errors=True)
+    P0.write(bad)
+    commit_rows = pd.read_parquet(start / "items.parquet")
+    hit = commit_rows.index[commit_rows["id"] == subset[0]["id"]][0]
+    commit_rows.at[hit, "generated"] = bytes(commit_rows.at[hit, "generated"]) + b"z"
+    commit_rows.to_parquet(bad / "items.parquet")
+    lib.cfg["start_patch"] = str(bad)
+    raises("components (G1): registered failing input, the commit's dev rows changed on one subset item stop the run", AssertionError, lambda: run())
+    lib.cfg["start_patch"] = str(start)
 
     ns, out, printed = run(COMP_PLANTED)
     S0, full = out["states"]["S"]["mean"], out["states"]["P0"]["mean"]
