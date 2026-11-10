@@ -1885,13 +1885,13 @@ def test_matched_script(job):
     per_rank = sum(sum(s[k].shape) for k in body2d)
     outbox, fit_log = pathlib.Path(lib.cfg["outbox"]), pathlib.Path(lib.cfg["scratch"]) / "fit_log.jsonl"
 
-    def run(arm: str, seed: int, size: int, fits: str = "400:0,400:1") -> tuple:
+    def run(arm: str, seed: int, size: int, fits: str = "400:0,400:1", fp32: int = 0) -> tuple:
         shutil.rmtree(outbox / f"matched_{arm}", ignore_errors=True)
         ns, printed = {}, []
         exec("import infra.pg.bytegraft_lib as bytegraft_lib\nfrom infra.pg.bytegraft_lib import *", ns)
         lib.reset()                       # the editor job's kernel starts at the empty patch, so the working state is S
         logged = len(read_lines(fit_log))
-        for i, step in enumerate(x for x in fill_script(script, [f"SIZE={size}", f"FITS={fits}", f"ARM={arm}", f"SEED={seed}"]) if "python" in x):
+        for i, step in enumerate(x for x in fill_script(script, [f"SIZE={size}", f"FITS={fits}", f"ARM={arm}", f"SEED={seed}", f"FP32={fp32}"]) if "python" in x):
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
                 exec(step["python"], ns)
@@ -1932,8 +1932,8 @@ def test_matched_script(job):
     check("matched random_ce: with F's state and model raising on any read, the random arm's neurons for the same seed, the patch S on every entry "
           "before the fit (N 0), then fitted with w_kl 0 on their support", head[:4] == ["random_ce", "10", str(10 * neuron_size), "0"]
           and {(r["layer"], r["neuron"]) for r in ns["rk"]} == drawn["random", 0] and printed[1].count("'w_kl': 0.0") == 2
-          and 0 < saved.size() <= 10 * neuron_size, (printed[0][:120], printed[1][:200]))
-    ns, begin, saved, printed = run("lora", 0, 3 * per_rank + 5)
+          and 0 < saved.size() <= 10 * neuron_size and printed[1].count("'loss weights': {'kl_F': 0.0, 'ce': 0.5, 'anchor_S': 0.2}") == 2, (printed[0][:120], printed[1][:400]))
+    ns, begin, saved, printed = run("lora", 0, 3 * per_rank + 5, fits="400:0:1e-5,400:1:1e-5")
     check("matched lora: rank 3 on every 2-D body weight, the largest under SIZE, (m + n)·r in all", printed[0].split()[:3] == ["lora", "rank", "3"]
           and sorted(op["tensor"] for op in begin.ops) == body2d and all(begin.arrays[op["U"]].shape[1] == 3 for op in begin.ops)
           and begin.size() == 3 * per_rank, printed[0])
@@ -1952,14 +1952,19 @@ def test_matched_script(job):
           "rate in both, up to its eps on entries with a tiny gradient, and the patch stores (α/r) U), V unmoved in both; at rate 0 the patch comes back bit for bit",
           all(abs(x / 32 - 1) < 0.01 for x in ratio) and all(np.array_equal(p.arrays[f"v{i}"], one.arrays[f"v{i}"]) for p in (plain_u, peft_u) for i in range(2))
           and all(np.array_equal(held_u.arrays[k], one.arrays[k]) for k in one.arrays), ratio)
-    raises("matched lora: a SIZE under one rank on every tensor raises", AssertionError, lambda: run("lora", 0, per_rank - 1))
+    raises("matched lora: a SIZE under one rank on every tensor raises", AssertionError, lambda: run("lora", 0, per_rank - 1, fits="400:0:1e-5"))
+    raises("matched lora: a fit without a rate is refused for the lora arms (review C6)", AssertionError, lambda: run("lora", 0, 3 * per_rank + 5))
     plain = float(np.sqrt(sum((saved.arrays[op["U"]] ** 2).sum() for op in saved.ops)))
-    _, _, fast, printed = run("lora", 0, 3 * per_rank + 5, fits="400:0:1e-3,400:1:1e-3")
+    _, _, fast, printed = run("lora", 0, 3 * per_rank + 5, fits="400:0:1e-3,400:1:1e-3", fp32=1)
     moved = float(np.sqrt(sum((fast.arrays[op["U"]] ** 2).sum() for op in fast.ops)))
     check("matched lora: a fit's lr from FITS (tokens:seed:lr) reaches factor_fit: at 1e-3 U moves about 100 times as far as at fit's 1e-5",
           "'lr': 0.001" in printed[0] and moved > 30 * plain > 0, (moved, plain))
+    check("matched lora: each fit prints its record, the loss weights (1.0 KL to F, 0.5 cross entropy, 0.2 anchor to S), the rate, α, the "
+          "precision (FP32 = 1 here), the optimizer's weight decay and the clip (review C7, C8)", printed[1].count("'loss weights': {'kl_F': 1.0, 'ce': 0.5, 'anchor_S': 0.2}") == 2
+          and printed[1].count("'alpha': 32") == 2 and printed[1].count("'precision': 'fp32'") == 2 and printed[1].count("'weight_decay': 0.0") == 2
+          and printed[1].count("'clip': 0.5") == 2 and printed[1].count("'lr': 0.001") >= 2, printed[1][-600:])
     attn_cost = sum(s[k].shape[0] + s[k].shape[1] for k in body2d if ".self_attn." in k) // (4 * DC.N_BODY_LAYERS)
-    ns, begin, saved, printed = run("lora_fill", 0, 3 * per_rank + 5 * attn_cost + 3)
+    ns, begin, saved, printed = run("lora_fill", 0, 3 * per_rank + 5 * attn_cost + 3, fits="400:0:1e-5,400:1:1e-5")
     ranks = {op["tensor"]: begin.arrays[op["U"]].shape[1] for op in begin.ops}
     order = sorted((k for k in body2d if ".self_attn." in k), key=lambda k: (int(k.split(".")[2]), k))
     check("matched lora_fill: the attention projections raised one rank each in layer order while one more fits, the rest at lora's rank, the ranks printed",

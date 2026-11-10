@@ -209,15 +209,16 @@ def changed_outside(s_state: dict, p_state: dict) -> list:
 
 
 def fitted_after(tool_rows: list):
-    """For a reason row's time, the first `fit`, `solve`, `gains` or `prune` call at or after it in the tool-use record, as {"fn", "time"},
-    or None when none came, or when a `reset()` came first (the reason was for a state the editor then dropped). Times are to the second
-    and the record is in call order, so a call in the same second as the row counts as after it."""
-    calls = [(r["time"], r["fn"]) for r in tool_rows if r["fn"] in FIT_TOOLS + ("reset",) and "time" in r]
+    """For a reason row's time, the first `fit`, `solve`, `gains`, `prune` or `fit_terms` call at or after it in the tool-use record, as
+    {"fn", "time"}, or None when none came, or when a `reset()` or a `load_patch` came first (the reason was for a state the editor then
+    dropped; review of 2026-11-10, C4). Times are to the second and the record is in call order, so a call in the same second as the row
+    counts as after it."""
+    calls = [(r["time"], r["fn"]) for r in tool_rows if r["fn"] in FIT_TOOLS + ("reset", "load_patch") and "time" in r]
 
     def first(when: str):
         for t, fn in calls:
             if t >= when:
-                return None if fn == "reset" else {"fn": fn, "time": t}
+                return None if fn in ("reset", "load_patch") else {"fn": fn, "time": t}
         return None
     return first
 
@@ -294,9 +295,9 @@ def head_reason_fields(rows: list, state: dict, s_state: dict, head_dim, tool_ro
 
 def lowrank_reason_fields(rows: list, patch, tool_rows=()) -> dict:
     """A commit's reasons for its rank-1 terms: column k of each `lowrank` op is the term (tensor, k). A `write_lowrank` row for that
-    tensor whose u and v hash as that column's is kept; a term with no such row keeps the last row written for (tensor, k) when a fit,
-    solve, gains, prune or fit_terms call came after it (`fitted_after`), marked "written by the editor, then fitted" with the committed
-    hashes; every other term is unexplained, with its count."""
+    tensor whose u and v hash as that column's is kept; a term with no such row keeps the last row written for (tensor, k) only when the
+    first fit-type call after that row is `fit_terms`, the one call that changes a term's factors (review of 2026-11-10, C4), marked
+    "written by the editor, then fitted" with the committed hashes; every other term is unexplained, with its count."""
     valid = [r for r in rows if "tensor" in r and "term" in r and set(r.get("sha256") or {}) == {"u", "v"}]
     first, kept, left = fitted_after(tool_rows), [], []
     for op in patch.ops:
@@ -308,6 +309,7 @@ def lowrank_reason_fields(rows: list, patch, tool_rows=()) -> dict:
             same = [r for r in valid if r["tensor"] == op["tensor"] and r["sha256"] == now]
             last = [r for r in valid if r["tensor"] == op["tensor"] and r["term"] == k]
             by = first(last[-1]["time"]) if not same and last and "time" in last[-1] else None
+            by = by if by and by["fn"] == "fit_terms" else None
             if same or by:
                 kept.append({**(same[-1] if same else then_fitted(last[-1], by, now)), "term_in_commit": k})
             else:

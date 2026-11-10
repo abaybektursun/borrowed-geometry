@@ -3,7 +3,7 @@
 `grad_pass` is the only gradient path. In `eval()` the last S mod 16 positions run a forward-only kernel step with no autograd, and
 in `train()` the kernel asserts S % 64 == 0. So every gradient read pads right to a multiple of 64 and runs in `train()`.
 
-Gradients and teachers run under BF16 autocast, as Stage 2 trained: 20 KB/s against 8.7 KB/s in F32 on an L40S, with cosine 0.998 to the
+Gradients and teachers run under BF16 autocast by default (cfg "amp"; False runs every forward of the step in F32), as Stage 2 trained: 20 KB/s against 8.7 KB/s in F32 on an L40S, with cosine 0.998 to the
 F32 gradient on the whole body (`results/bytegraft/smoke/rate/`). Weights stay F32, and every score reads F32.
 
 A batch of more than one row shifts patches unless all rows hold the same patch count (`RESEARCH_bolmo.md` Q5). Each row keeps its
@@ -35,6 +35,7 @@ DEFAULTS = {
     "kl_line": None,      # pre-registered line on KL(S ‖ θ)
     "flat": 0.0,          # two reads closer than this are flat
     "noise": 0.0,         # A10: Gaussian noise on the support at gradient time, this share of each tensor's value rms, never stored
+    "amp": True,          # BF16 autocast on CUDA for the step's forwards, model and teachers; False: F32 (review of 2026-11-10, C7)
 }
 READ_POINTS = (0.25, 0.5, 1.0)
 
@@ -71,14 +72,15 @@ def pad_rows(model, rows: list) -> tuple:
         total += CHUNK
 
 
-def forward(model, rows: list) -> tuple:
-    """Logits on padded rows, in the model's current mode, plus the ids and mask they were run on."""
+def forward(model, rows: list, amp: bool = True) -> tuple:
+    """Logits on padded rows, in the model's current mode, plus the ids and mask they were run on. BF16 autocast on CUDA unless `amp`
+    is False."""
     ids, mask = pad_rows(model, rows)
-    with torch.autocast("cuda", dtype=torch.bfloat16, enabled=ids.is_cuda):
+    with torch.autocast("cuda", dtype=torch.bfloat16, enabled=ids.is_cuda and amp):
         return model(ids, boundary_mask=mask, use_cache=False).logits, ids, mask
 
 
-def grad_pass(model, batch: dict, loss_fn, names=None) -> dict:
+def grad_pass(model, batch: dict, loss_fn, names=None, amp: bool = True) -> dict:
     """The only gradient path. `batch["rows"]` is a list of id lists. `loss_fn(logits, ids, mask)` returns a scalar and must read
     real positions only. Returns name -> gradient for the parameters that got one, on `names` if given, which saves memory.
     The model's mode and requires_grad flags are restored."""
@@ -90,7 +92,7 @@ def grad_pass(model, batch: dict, loss_fn, names=None) -> dict:
         p.requires_grad_(n in wanted)
     model.zero_grad(set_to_none=True)
     model.train()
-    logits, ids, mask = forward(model, batch["rows"])
+    logits, ids, mask = forward(model, batch["rows"], amp)
     assert ids.shape[1] % CHUNK == 0, ids.shape
     loss = loss_fn(logits, ids, mask)
     if loss.requires_grad:  # False when no wanted tensor reaches the loss, as with predictor weights behind the hard threshold
@@ -147,15 +149,15 @@ def kl_full(teacher_logits: torch.Tensor, logits: torch.Tensor) -> torch.Tensor:
 
 
 @torch.no_grad()
-def teacher_logits(teacher, rows: list, b: torch.Tensor, t: torch.Tensor) -> torch.Tensor:
-    logits, _, _ = forward(teacher, [r["ids"] for r in rows])
+def teacher_logits(teacher, rows: list, b: torch.Tensor, t: torch.Tensor, amp: bool = True) -> torch.Tensor:
+    logits, _, _ = forward(teacher, [r["ids"] for r in rows], amp)
     return logits[b, t]
 
 
 def skill_loss(rows: list, teacher, cfg: dict, terms: dict):
     """w_kl·KL(F ‖ θ) on answer positions, top-32 classes, plus w_ce·CE on gold, both on D_c. Each model reads its own parse."""
     b, t = positions(rows)
-    target_f = teacher_logits(teacher, rows, b, t) if cfg["w_kl"] else None
+    target_f = teacher_logits(teacher, rows, b, t, cfg.get("amp", True)) if cfg["w_kl"] else None
 
     def loss(logits, ids, mask):
         at = logits[b.to(logits.device), t.to(logits.device)]
@@ -169,7 +171,7 @@ def skill_loss(rows: list, teacher, cfg: dict, terms: dict):
 def anchor_loss(rows: list, anchor, cfg: dict, terms: dict):
     """w_anchor·KL(S ‖ θ) on D_o, all real positions, all classes."""
     b, t = positions(rows)
-    target_s = teacher_logits(anchor, rows, b, t)
+    target_s = teacher_logits(anchor, rows, b, t, cfg.get("amp", True))
 
     def loss(logits, ids, mask):
         kl = kl_full(target_s, logits[b.to(logits.device), t.to(logits.device)])
@@ -237,9 +239,9 @@ def step_grads(model, names: list, rows_c: list, rows_o: list, teacher: dict, cf
     """Gradients of the three terms, summed. Returns (grads, terms)."""
     terms: dict = {}
     batch = {"rows": [r["ids"] for r in rows_c]}
-    grads = grad_pass(model, batch, skill_loss(rows_c, teacher.get("F"), cfg, terms), names)
+    grads = grad_pass(model, batch, skill_loss(rows_c, teacher.get("F"), cfg, terms), names, cfg["amp"])
     if cfg["w_anchor"]:
-        extra = grad_pass(model, {"rows": [r["ids"] for r in rows_o]}, anchor_loss(rows_o, teacher["S"], cfg, terms), names)
+        extra = grad_pass(model, {"rows": [r["ids"] for r in rows_o]}, anchor_loss(rows_o, teacher["S"], cfg, terms), names, cfg["amp"])
         grads = {n: grads[n] + extra[n] for n in grads}
     return grads, terms
 
@@ -297,7 +299,7 @@ def fit(model, support: dict, teacher: dict, d_c: list, d_o: list, cfg: dict) ->
     support = {n: torch.as_tensor(i, dtype=torch.long, device=model.device) for n, i in support.items()}
     size = sum(i.numel() for i in support.values())
     record = {"mask_size": size, "rows": [], "reads": [], "data_ids": [], "bytes": 0, "stopped": None, "seconds": 0.0,
-              "changed_entries": 0, "cfg": {k: v for k, v in cfg.items() if not callable(v)}}
+              "changed_entries": 0, "cfg": {k: v for k, v in cfg.items() if not callable(v)}, "optimizer": None}
     if size == 0:
         record["patch"] = M.Patch()
         return record
@@ -305,6 +307,7 @@ def fit(model, support: dict, teacher: dict, d_c: list, d_o: list, cfg: dict) ->
     before = {n: params[n].detach().clone() for n in names}
     values = {n: torch.nn.Parameter(params[n].detach().view(-1)[support[n]].clone()) for n in names}
     optim = torch.optim.AdamW(list(values.values()), lr=cfg["lr"], betas=cfg["betas"], weight_decay=0.0)
+    record["optimizer"] = {k: optim.param_groups[0][k] for k in ("weight_decay", "betas", "eps")}
     gen = torch.Generator().manual_seed(cfg["seed"])
     order_c, order_o = torch.randperm(len(d_c), generator=gen), torch.randperm(len(d_o), generator=gen) if d_o else None
     points = {max(1, round(p * cfg["steps"])) for p in READ_POINTS}

@@ -262,8 +262,14 @@ def load_patch(patch) -> None:
 
 
 def _terms_of(patch) -> dict:
-    """{tensor: [(u, v), ...]}: one term per column of each of the patch's `lowrank` ops, in op order."""
+    """{tensor: [(u, v), ...]}: one term per column of each of the patch's `lowrank` ops. A tensor with two lowrank ops raises: `apply`
+    casts to float32 after each op while the terms are summed in one F64 pass, so the working state would differ from S plus its terms
+    at about a quarter of the entries, and `work_patch()` would return them as sparse entries (review of 2026-11-10, C1). Merge them into
+    one op first."""
     out: dict = {}
+    many = sorted({op["tensor"] for op in patch.ops if op["op"] == "lowrank" and sum(o["op"] == "lowrank" and o["tensor"] == op["tensor"] for o in patch.ops) > 1})
+    if many:
+        raise ValueError(f"a patch with two lowrank ops on one tensor cannot be loaded as terms: {many[:3]}; put each tensor's columns in one op")
     for op in patch.ops:
         if op["op"] == "lowrank":
             U, V = torch.as_tensor(patch.arrays[op["U"]]), torch.as_tensor(patch.arrays[op["V"]])
@@ -689,8 +695,10 @@ def _train_factors(m, low, held: dict, edits: dict, fit_cfg, scales=None) -> tup
     the other entries alone: ∂L/∂U = c G' V and ∂L/∂V = c G'ᵀ U, G' the whole-tensor gradient from the one gradient path with the held
     entries zeroed. c is `scales`' entry for the tensor, 1 when none (PEFT's α/r; `low` stores c U, so its patch is the change itself,
     and U is c U / c while it trains). One AdamW at the schedule's rate for U and V, gradients clipped together, the data, batches and
-    stop rule of `fit`. m's parameters are written in place; the caller loads the working model again. Returns (factor arrays as `low`
-    stores them, record, tensors reached)."""
+    stop rule of `fit`; the forward runs in BF16 autocast unless fit_cfg's "amp" is False. The training forward (S + c (U Vᵀ) on the
+    device) and the replay of the stored factors (`apply`'s F64 sum) agree up to float32 rounding (review of 2026-11-10, N7). m's
+    parameters are written in place; the caller loads the working model again. Returns (factor arrays as `low` stores them, record,
+    tensors reached)."""
     B = core.fit
     fc = {**B.DEFAULTS, **(fit_cfg or {})}
     ops, s = low.ops, state("S")
@@ -706,10 +714,11 @@ def _train_factors(m, low, held: dict, edits: dict, fit_cfg, scales=None) -> tup
     gen = torch.Generator().manual_seed(fc["seed"])
     order_c, order_o = torch.randperm(len(d_c), generator=gen), torch.randperm(len(d_o), generator=gen)
     names = [op["tensor"] for op in ops]
-    teacher = {"F": model("F"), "S": model("S")}
+    teacher = {**({"F": model("F")} if fc["w_kl"] else {}), "S": model("S")}      # F only when its KL term is on, as `fit`
     points = {max(1, round(p * fc["steps"])) for p in B.READ_POINTS}
     record = {"mask_size": low.size(), "rows": [], "reads": [], "data_ids": [], "bytes": 0, "stopped": None, "held_entries": {t: int(e.sum()) for t, e in mask.items()},
-              "scales": sorted(set(c.values())), "cfg": {k: v for k, v in fc.items() if not callable(v)}}
+              "scales": sorted(set(c.values())), "cfg": {k: v for k, v in fc.items() if not callable(v)},
+              "optimizer": {k: optim.param_groups[0][k] for k in ("weight_decay", "betas", "eps")}}
 
     def write(fs: dict):
         with torch.no_grad():
@@ -915,53 +924,63 @@ def _ddmin(atoms: list, ok, max_tests: int) -> tuple:
     return atoms, tests
 
 
+def _gated_state(patch, w: dict, s: dict) -> dict:
+    """The tensors `patch` touches, as S with each gated op applied in op order at its gates g = sigmoid(w[i]), in float32 with autograd
+    through w: a lowrank op adds (U g) Vᵀ; a sparse op moves each entry from the value the tensor holds just before it (S plus any earlier
+    op's change, a term's among them) toward the op's value, by g. A repeat op has no gate and is left out."""
+    theta: dict = {}
+    for i, op in enumerate(patch.ops):
+        if i not in w:
+            continue
+        g = torch.sigmoid(w[i])
+        t = theta[op["tensor"]] if op["tensor"] in theta else s[op["tensor"]].float().clone()
+        if op["op"] == "sparse":
+            idx, values = torch.as_tensor(patch.arrays[op["idx"]].astype(np.int64)), torch.as_tensor(patch.arrays[op["values"]])
+            flat = t.reshape(-1)
+            base = flat[idx]
+            t = flat.index_put((idx,), base + g * (values - base)).reshape(t.shape)
+        else:
+            t = t + (torch.as_tensor(patch.arrays[op["U"]]) * g) @ torch.as_tensor(patch.arrays[op["V"]]).T
+        theta[op["tensor"]] = t
+    return theta
+
+
 def _gates(patch, items: list, steps: int, penalty: float, lr: float, keep: float) -> tuple:
     """One gate per atom, g = sigmoid(w), by gradient on S + g ⊙ δ with an L1 price on g (Diff Pruning, 2012.07463).
-    Gates on sparse entries and lowrank components. A repeat op has no gate and stays. An op on a tensor the loss never reaches (SPEC
-    C63) gets no gradient and no price: its gates stay open, so it is kept whole and the log names it."""
+    Gates on sparse entries and lowrank components (`_gated_state`); the gradient reaches w through that state by autograd, so a sparse
+    entry written over a term moves from S plus the term, and the term's gate sees those entries only through it. A repeat op has no gate
+    and stays. An op on a tensor the loss never reaches (SPEC C63) gets no gradient and no price: its gates stay open, so it is kept
+    whole and the log names it."""
     global _loaded
     s = state("S")
-    w = {i: torch.full((len(patch.arrays[op["values"]]) if op["op"] == "sparse" else patch.arrays[op["U"]].shape[1],), 2.0)
+    w = {i: torch.full((len(patch.arrays[op["values"]]) if op["op"] == "sparse" else patch.arrays[op["U"]].shape[1],), 2.0, requires_grad=True)
          for i, op in enumerate(patch.ops) if op["op"] in ("sparse", "lowrank")}
     if not w:
         raise ValueError("no gated ops in this patch")
     opt = torch.optim.Adam(list(w.values()), lr=lr)
-    arrays = {k: torch.as_tensor(v) for k, v in patch.arrays.items()}
     m, losses, reached = _use(patch), [], set()      # S everywhere the gates do not reach
     for step in range(steps):
-        theta = {}
-        for i, op in enumerate(patch.ops):
-            if i not in w:
-                continue
-            g = torch.sigmoid(w[i])
-            t = theta.setdefault(op["tensor"], s[op["tensor"]].float().clone())
-            if op["op"] == "sparse":
-                idx, values = arrays[op["idx"]], arrays[op["values"]]
-                base = s[op["tensor"]].float().reshape(-1)[idx]
-                t.reshape(-1)[idx] = base + g * (values - base)
-            else:
-                t += (arrays[op["U"]] * g) @ arrays[op["V"]].T
-        m.load_state_dict(theta, strict=False)
+        theta = _gated_state(patch, w, s)
+        m.load_state_dict({k: v.detach() for k, v in theta.items()}, strict=False)
         row = _answer_row(items[step % len(items)])
         grads = core.fit.grad_pass(m, {"rows": [row["ids"]]}, _answer_loss([row]), sorted(theta))
         reached |= set(grads)
         opt.zero_grad()
+        hit = [k for k in theta if k in grads]
+        if hit:
+            torch.autograd.backward([theta[k] for k in hit], [grads[k].detach().cpu().float() for k in hit])
         for i, op in enumerate(patch.ops):
-            if i not in w or op["tensor"] not in grads:
+            if i not in w:
                 continue
-            g = torch.sigmoid(w[i])
-            grad = grads[op["tensor"]].detach().cpu().float()
-            if op["op"] == "sparse":
-                idx, values = arrays[op["idx"]], arrays[op["values"]]
-                base = s[op["tensor"]].float().reshape(-1)[idx]
-                dl_dg = grad.reshape(-1)[idx] * (values - base)
-            else:
-                dl_dg = ((arrays[op["U"]].T @ grad) * arrays[op["V"]].T).sum(dim=1)
-            w[i].grad = (dl_dg + penalty) * g * (1 - g)
+            if op["tensor"] not in grads:
+                w[i].grad = None
+                continue
+            g = torch.sigmoid(w[i].detach())
+            w[i].grad = (w[i].grad if w[i].grad is not None else torch.zeros_like(g)) + penalty * g * (1 - g)
         opt.step()
-        losses.append(float(sum(torch.sigmoid(v).sum() for v in w.values())))
+        losses.append(float(sum(torch.sigmoid(v.detach()).sum() for v in w.values())))
     _loaded = None
-    kept = {i: (torch.sigmoid(w[i]) > keep).nonzero().squeeze(1).numpy() if i in w else np.arange(_atom_count(op, patch))
+    kept = {i: (torch.sigmoid(w[i].detach()) > keep).nonzero().squeeze(1).numpy() if i in w else np.arange(_atom_count(op, patch))
             for i, op in enumerate(patch.ops)}
     return {i: v for i, v in kept.items() if len(v)}, losses, core.fit.no_gradient(reached, sorted({op["tensor"] for i, op in enumerate(patch.ops) if i in w}))
 
@@ -2099,7 +2118,8 @@ def write_lowrank(tensor: str, u, v, reason: str = "") -> dict:
     up_proj or down_proj of a layer), with a stated reason. u has the tensor's m rows, v its n columns; the term costs m + n stored numbers
     (4,096 on a 2048 × 2048 projection, 10,240 on an MLP projection), and `work_patch()` holds a tensor's terms as one `lowrank` op. The
     tensor becomes S's tensor plus all its terms, summed as `apply` sums them, so the patch replays it bit for bit; entries an earlier
-    write or fit set keep their value plus u_i v_j. On q_proj or k_proj: q_norm and k_norm divide by one RMS over the flat 2,048 before
+    write or fit set keep their value, as `fit_terms` holds them (review of 2026-11-10, C3), so a neuron or head written before keeps
+    its reason. On q_proj or k_proj: q_norm and k_norm divide by one RMS over the flat 2,048 before
     the head split, so a term rescales every head's q or k at a row unless u is orthogonal there to the projection's output; rotary then
     turns coordinates i and i + 64 of each head together, on the patch index. Appends {"tensor", "term", "slices", "sha256": {"u", "v"},
     "reason", "time"} to patch_reasons.jsonl; a commit keeps the row while one of its terms hashes the same. A change without a reason
@@ -2121,8 +2141,7 @@ def write_lowrank(tensor: str, u, v, reason: str = "") -> dict:
     terms = _terms.get(tensor, []) + [(u, v)]
     new = core.models.apply(one, _terms_patch({tensor: terms}))[tensor]
     edits = work[tensor].float() != old.float()
-    if bool(edits.any()):
-        new[edits] = (work[tensor].double() + u.double()[:, None] * v.double()[None, :])[edits].float()
+    new[edits] = work[tensor][edits]
     work[tensor] = new
     _work, _loaded = work, None
     _terms[tensor] = terms

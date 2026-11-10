@@ -378,7 +378,9 @@ def fit(model, support: dict, teacher: dict, d_c: list, d_o: list, cfg: dict) ->
                 params[name].reshape(-1)[torch.as_tensor(idx)] -= cfg.get("lr", 0.01) * grads[name].reshape(-1)[torch.as_tensor(idx)]
         losses.append(float(sum(g.norm() for g in grads.values())))
     return {"mask_size": sum(len(i) for i in support.values()), "rows": losses, "data_ids": ids,
-            "patch": patch_from_support(support, {k: v.detach().cpu() for k, v in params.items()})}
+            "cfg": {"w_kl": cfg.get("w_kl", 1.0), "w_ce": cfg.get("w_ce", 0.5), "w_anchor": cfg.get("w_anchor", 0.2), "lr": cfg.get("lr", 0.01),
+                    "amp": cfg.get("amp", True), "clip": None, "warmup": None, "steps": cfg.get("steps", 3)},
+            "optimizer": {"kind": "plain SGD, this fake's"}, "patch": patch_from_support(support, {k: v.detach().cpu() for k, v in params.items()})}
 
 
 def fake():

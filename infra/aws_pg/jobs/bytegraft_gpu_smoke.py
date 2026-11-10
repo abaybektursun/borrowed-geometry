@@ -562,64 +562,133 @@ def head_tests(run: Runner, x1: dict, x2: dict, layer: int) -> None:
     t("tool.write_head", write, needs=("boot",), inputs={"layer": layer, "head": 0, "slices": "all six, F's"})
 
 
+def _rot(y: np.ndarray, cos: np.ndarray, sin: np.ndarray, back: bool = False) -> np.ndarray:
+    """Bolmo's rotary turn on the last axis (modeling_bolmo.py:175-176; rotate_half :180-184 is (-y[D/2:], y[:D/2])): y cos + rotate_half(y)
+    sin, the model's turn by +θ·index; with `back`, its inverse y cos - rotate_half(y) sin."""
+    half = y.shape[-1] // 2
+    turned = np.concatenate([-y[..., half:], y[..., :half]], axis=-1)
+    return y * cos - turned * sin if back else y * cos + turned * sin
+
+
+def qk_reads(m, item: dict, layer: int, head: int) -> dict:
+    """What goal text v6's QK recipe reads on one item, from the forward of the working model m (its deciding-row parse, hooks on self_attn as
+    `head_pattern` reads): the layer input h [P, H], each row's rotary cos and sin [P, D], q_proj's output [P, 16·D], each row's key of
+    `head` after k_norm and before rotary [P, D] (float64 numpy), the head's q_norm gain entries, and `head_pattern`'s weights and row."""
+    attn = m.get_submodule(lib.ATTN.format(layer))
+    D = lib._head_shape(attn)[0]
+    held: dict = {}
+    pre = attn.register_forward_pre_hook(lambda _, args, kwargs: held.update(
+        h=kwargs["hidden_states"].detach(), pe=tuple(z.detach() for z in kwargs["position_embeddings"])), with_kwargs=True)
+    try:
+        lib._decide(m, item, lib._deciding(item)["deciding_offset"])
+    finally:
+        pre.remove()
+    hf = held["h"].float()
+    with torch.no_grad():
+        q, k = attn.q_proj(hf)[0], attn.k_norm(attn.k_proj(hf))[0]
+    pattern = lib.head_pattern(None, item, layer, head)
+    num = lambda z: z.detach().double().cpu().numpy()      # noqa: E731
+    span = slice(head * D, (head + 1) * D)
+    return {"h": num(hf[0]), "cos": num(held["pe"][0][0]), "sin": num(held["pe"][1][0]), "q": num(q), "k": num(k.view(q.shape[0], -1, D)[:, head]),
+            "gain": num(attn.q_norm.weight)[span], "w": pattern["weights"].double().numpy(), "row": pattern["decides"], "D": D, "head": head, "span": span}
+
+
+def qk_recipe(r: dict, target: int, turn: int = -1, pairs=None, d=None, size: float = 0.05) -> tuple:
+    """u and v of goal text v6's QK recipe (bytegraft_loop.V6_RECIPE) for the query row r["row"] and one wanted key row `target`, step by
+    step: (1) each row's key after k_norm and before rotary, turned into the query's frame by turn·δ, δ = query row - key row: turn -1 is
+    R(-θδ) k, the frame Bolmo's score reads (rotate each key by its own row, then back by the query's row, with the forward's own cos and
+    sin), turn +1 the wrong sign; `pairs`, a boolean mask over the head's coordinates, keeps only those; (2) d = the wanted row's turned key
+    minus the attention-weighted mean of the other rows' turned keys (or `d` given: control (a)); (3) u = d ÷ q_norm's gain × the query row's
+    RMS in the head's rows of q_proj, made orthogonal to the query row's q_proj output, scaled to `size` × that output's norm in the head
+    (or × RMS·√D where it is 0); v = h_row / ‖h_row‖², so vᵀh = 1 at the query row. Returns (u, v, the smallest |gain| divided by)."""
+    row, D, span = r["row"], r["D"], r["span"]
+    if d is None:
+        keys, cos, sin = r["k"][:row + 1], r["cos"][:row + 1], r["sin"][:row + 1]
+        turned = (_rot(_rot(keys, cos, sin), r["cos"][row], r["sin"][row], back=True) if turn == -1
+                  else _rot(_rot(keys, cos, sin, back=True), r["cos"][row], r["sin"][row]))
+        w = r["w"][:row + 1] * (np.arange(row + 1) != target)
+        d = turned[target] - (w[:, None] * turned).sum(0) / w.sum()
+    if pairs is not None:
+        d = d * pairs
+    keep = d != 0
+    q_row = r["q"][row]
+    rms = float(np.sqrt((q_row ** 2).mean()))
+    u_h = np.zeros(D)
+    u_h[keep] = rms * d[keep] / r["gain"][keep]
+    q_h = q_row[span]
+    if q_h @ q_h > 0:
+        u_h = u_h - (u_h @ q_h) / (q_h @ q_h) * q_h
+    u_h = u_h * size * (np.linalg.norm(q_h) or rms * np.sqrt(D)) / np.linalg.norm(u_h)
+    u = np.zeros_like(q_row)
+    u[span] = u_h
+    h_row = r["h"][row]
+    return u, h_row / (h_row @ h_row), float(np.abs(r["gain"][keep]).min())
+
+
+def sign_pairs(r: dict, target: int) -> np.ndarray:
+    """The head's coordinates whose rotary turn between the query row and `target`, θ_i δ, has |sin| at least 0.71: where the sign of the
+    turn decides the direction (both coordinates of a pair share the angle, `emb = cat(freqs, freqs)`, modeling_bolmo.py:941)."""
+    row = r["row"]
+    return np.abs(r["sin"][row] * r["cos"][target] - r["cos"][row] * r["sin"][target]) >= 0.71
+
+
 def lowrank_tests(run: Runner, job, x1: dict, layer: int) -> None:
     """The rank-1 write on the real model (studies/bytegraft/NOTES_lowrank.md), each with an assertion that fails when the tool is wrong."""
     t = run.test
     prefix = lib.ATTN.format(layer)
     q_name, k_name, g_name = f"{prefix}.q_proj.weight", f"{prefix}.k_proj.weight", f"model.layers.{layer}.mlp.gate_proj.weight"
 
-    def q_head():
-        """A rank-1 term on q_proj inside head 0's rows, built to raise head 0's weight on one row at the deciding row: u is the gradient
-        of that row's log weight with respect to the head's q before the norm (back through rotary at the deciding row and the q_norm gain,
-        the shared RMS held), made orthogonal to the head's q there so that the RMS over the flat projection does not move to first
-        order, scaled to 2% of that q; v makes vᵀh = 1 at the deciding row, so the row's q gains exactly u. Predicted: +u raises the
-        weight on that row, −u lowers it, the parse stays, and the patch is one lowrank op of m + n stored numbers."""
+    def qk():
+        """Goal text v6's QK recipe on a real item, layer 13 head 4 where the model has them (the heads explore_pre_2's editor named),
+        else the last layer and head: a write built by the recipe (`qk_recipe`) raises the head's weight on one wanted key row at the
+        deciding row; the deciding row's q_proj output moves by exactly u; and the weight does not rise by 30% of that for (a) the mean of
+        four random d of equal norm through the same steps, (b) the transposed write v uᵀ, (c) the same u in another head's rows, made
+        orthogonal to that head's q as the recipe's step (3) does; and on the
+        coordinates where the turn's sign matters (`sign_pairs`), the recipe's turn raises the weight while (d) the opposite turn does not
+        reach 30% of it. Records the smallest q_norm gain the recipe divides by (review G1). The target is the lowest-weight row 1 to
+        row - 2 with at least one such coordinate."""
         lib.reset()
         m = lib.work_model()
-        attn = m.get_submodule(prefix)
-        D = lib._head_shape(attn)[0]
-        before = lib.head_pattern(None, x1, layer, 0)
-        held = {}
-        pre = attn.register_forward_pre_hook(lambda _, args, kwargs: held.update(
-            h=kwargs["hidden_states"].detach(), pe=tuple(z.detach() for z in kwargs["position_embeddings"])), with_kwargs=True)
-        try:
-            lib._decide(m, x1, lib._deciding(x1)["deciding_offset"])
-        finally:
-            pre.remove()
-        row, w = before["decides"], before["weights"].double()
-        target = int(torch.argsort(w, descending=True)[1]) if len(w) > 1 else 0
-        with torch.no_grad():
-            hf = held["h"].float()
-            cos, sin = (z.double()[0] for z in held["pe"])
-            kk = attn.k_norm(attn.k_proj(hf)).double()[0].view(hf.shape[1], -1, D)[:, 0]
-            kk = kk * cos + lib._rotate_half(kk) * sin
-            a = kk[target] - (w.to(kk.device)[:, None] * kk[:row + 1]).sum(0)          # ∂ log w[target] / ∂ q after rotary, times √D
-            a = a * cos[row] - lib._rotate_half(a) * sin[row]                           # back through rotary at the deciding row
-            b = attn.q_norm.weight[:D].double() * a
-            qh = attn.q_proj(hf).double()[0, row, :D]
-            b = b - (b @ qh) / (qh @ qh) * qh
-            u = torch.zeros(attn.q_proj.weight.shape[0], dtype=torch.float64)
-            u[:D] = (0.02 * qh.norm() * b / b.norm()).cpu()
-            hr = hf.double()[0, row]
-            v = (hr / (hr @ hr)).cpu()
-        out = {}
-        for sign in (1, -1):
+        n_layers, (D, n_heads) = A.layer_count(job.shapes), lib._head_shape(m.get_submodule(lib.ATTN.format(0)))
+        L_, h_ = min(13, n_layers - 1), min(4, n_heads - 1)
+        name = f"{lib.ATTN.format(L_)}.q_proj.weight"
+        x = next(y for y in (x1, *job.dev) if lib.head_pattern("S", y, L_, h_)["decides"] >= 4)
+        r = qk_reads(m, x, L_, h_)
+        row = r["row"]
+        cands = [t_ for t_ in range(1, row - 1) if sign_pairs(r, t_).any()]
+        if not cands:
+            raise AssertionError(f"no room: no row 1 to {row - 2} of {x['id']} has a coordinate where the turn's sign matters")
+        target = min(cands, key=lambda t_: r["w"][t_])
+
+        def rise(u, v, label: str) -> tuple:
             lib.reset()
-            lib.write_lowrank(q_name, sign * u, v, reason="GPU smoke test: a rank-1 q write toward one row of head 0")
-            after = lib.head_pattern(None, x1, layer, 0)
-            if after["decides"] != row or after["weights"].shape != before["weights"].shape:
-                raise AssertionError(f"the parse moved under the write: deciding row {after['decides']} against {row}")
-            out[sign] = float(after["weights"][target]) - float(w[target])
-            if sign == 1:
-                wp = lib.work_patch()
-                n = M.validate(wp, M.keys_shapes(lib.state("S")), 10 ** 7)
+            lib.write_lowrank(name, u, v, reason=f"GPU smoke test: the QK recipe, {label}")
+            a = qk_reads(lib.work_model(), x, L_, h_)
+            if a["row"] != row:
+                raise AssertionError(f"{label}: the parse moved, deciding row {a['row']} against {row}")
+            return float(a["w"][target] - r["w"][target]), a
+        u, v, gmin = qk_recipe(r, target)
+        up, after = rise(u, v, "the recipe")
+        moved_q = float(np.abs(after["q"][row] - r["q"][row] - u).max() / np.abs(u).max())
+        gen = np.random.default_rng(0)
+        rand = float(np.mean([rise(*qk_recipe(r, target, d=gen.standard_normal(D))[:2], f"control (a), random d {i}")[0] for i in range(4)]))
+        transposed = rise(v, u, "control (b), transposed")[0]
+        other = (h_ + 1) % n_heads
+        u_c, q_o = np.zeros_like(u), r["q"][row][other * D:(other + 1) * D]
+        moved_u = u[r["span"]] - (u[r["span"]] @ q_o) / (q_o @ q_o) * q_o           # the same steps there: orthogonal to that head's q
+        u_c[other * D:(other + 1) * D] = moved_u * np.linalg.norm(u[r["span"]]) / np.linalg.norm(moved_u)
+        moved_head = rise(u_c, v, f"control (c), head {other}'s rows")[0]
+        mask = sign_pairs(r, target)
+        up_hf = rise(*qk_recipe(r, target, pairs=mask)[:2], "the recipe where the sign matters")[0]
+        wrong = rise(*qk_recipe(r, target, turn=1, pairs=mask)[:2], "control (d), the opposite turn")[0]
         lib.reset()
-        size = sum(lib.state("S")[q_name].shape)
-        if not (out[1] > 0 > out[-1]) or n != size or [op["op"] for op in wp.ops] != ["lowrank"]:
-            raise AssertionError(f"head 0's weight on row {target} moved {out[1]:+.3g} under +u and {out[-1]:+.3g} under -u (predicted + then -); "
-                                 f"N {n} against m + n {size}; ops {[op['op'] for op in wp.ops]}")
-        return {"target_row": target, "weight_before": float(w[target]), "change_plus": out[1], "change_minus": out[-1], "N": n}
-    t("tool.write_lowrank_q_head", q_head, needs=("boot",), inputs={"item": x1["id"], "layer": layer, "head": 0, "tensor": q_name})
+        out = {"item": x["id"], "layer": L_, "head": h_, "target_row": target, "deciding_row": row, "weight_before": float(r["w"][target]), "rise": up,
+               "q_moved_by_u_rel_err": moved_q, "random_mean": rand, "transposed": transposed, "other_head": moved_head, "sign_coordinates": int(mask.sum()),
+               "rise_sign_coordinates": up_hf, "opposite_turn": wrong, "smallest_gain": gmin}
+        if not (up > 0 and moved_q < 1e-4 and max(rand, transposed, moved_head) < 0.3 * up and up_hf > 0 and wrong < 0.3 * up_hf):
+            raise AssertionError(f"the recipe does not separate from its controls: {out}")
+        return out
+    t("tool.qk_recipe", qk, needs=("boot",), inputs={"item": "the first dev item with 4 or more rows", "layer": "13, or the last", "head": "4, or the last", "tensor": "q_proj"})
 
     def exact():
         """Terms on q_proj and gate_proj, an edit by write_neuron on gate_proj, then a second term there: the patch replays the working
@@ -647,23 +716,34 @@ def lowrank_tests(run: Runner, job, x1: dict, layer: int) -> None:
     t("tool.lowrank_state_exact", exact, needs=("boot",), inputs={"tensors": [q_name, g_name], "edit": "write_neuron gate row 0 from F"})
 
     def terms_fit():
-        """Two terms on q_proj and k_proj, then fit_terms at the job's fit settings: N and the ops stay, the factors move, and the patch
-        replays the working state bit for bit."""
+        """Two terms on q_proj and k_proj and, inside q_proj, head 0's rows written to F's (entries a fit of the terms must hold); then
+        fit_terms at one step of rate 1e-4 in F32, and again at rate 0 from the result on the same first batch: N and the ops stay, the
+        factors move, the held rows stay F's bit for bit, the patch replays the working state bit for bit, and the loss on that batch fell
+        (review N4: a transposed gradient fits a square tensor and would not lower it)."""
         lib.reset()
         s, gen = lib.state("S"), torch.Generator().manual_seed(1)
         for name in (q_name, k_name):
             rows, cols = s[name].shape
             lib.write_lowrank(name, 1e-3 * torch.randn(rows, generator=gen), torch.randn(cols, generator=gen), reason="GPU smoke test: fit_terms")
+        D = lib._head_shape(lib.model("S").get_submodule(prefix))[0]
+        lib.write_head(layer, 0, q_rows="F", reason="GPU smoke test: entries held inside a term's tensor")
         wp = lib.work_patch()
-        rec = lib.fit_terms(job.fit_cfg())
-        after = lib.work_patch()
-        moved = [not (np.array_equal(after.arrays[op["U"]], wp.arrays[op["U"]]) and np.array_equal(after.arrays[op["V"]], wp.arrays[op["V"]])) for op in wp.ops]
-        exact_ = M.state_root(M.apply(s, after)) == M.state_root(lib._start_state())
+        one = {**job.fit_cfg(), "steps": 1, "max_tokens": 10 ** 9, "lr": 1e-4, "warmup": 0.0, "amp": False, "read_dev": None}
+        rec = lib.fit_terms(one)
+        again = lib.fit_terms({**one, "lr": 0.0})
+        after, work = lib.work_patch(), lib._start_state()
+        c = rec["cfg"]
+        loss = lambda row: c["w_kl"] * row["kl"] + c["w_ce"] * row["ce"] + c["w_anchor"] * row.get("anchor", 0.0)     # noqa: E731
+        before_l, after_l = loss(rec["rows"][0]), loss(again["rows"][0])
+        moved = [not (np.array_equal(after.arrays[op["U"]], wp.arrays[op["U"]]) and np.array_equal(after.arrays[op["V"]], wp.arrays[op["V"]]))
+                 for op in wp.ops if op["op"] == "lowrank"]
+        held = torch.equal(work[q_name][:D], lib.state("F")[q_name][:D])
+        exact_ = M.state_root(M.apply(s, after)) == M.state_root(work)
         lib.reset()
-        if after.size() != wp.size() or [op["op"] for op in after.ops] != ["lowrank"] * 2 or not all(moved) or not exact_:
-            raise AssertionError(f"N {wp.size()} then {after.size()}; ops {[op['op'] for op in after.ops]}; moved {moved}; replays the working state: {exact_}")
-        return {"N": after.size(), "steps": len(rec["rows"]), "stopped": rec["stopped"]}
-    t("tool.fit_terms", terms_fit, needs=("boot",), inputs={"tensors": [q_name, k_name], "fit_cfg": "the job's, --fit-steps and --fit-tokens"})
+        if after.size() != wp.size() or [op["op"] for op in after.ops] != [op["op"] for op in wp.ops] or not all(moved) or not held or not exact_ or not after_l < before_l:
+            raise AssertionError(f"N {wp.size()} then {after.size()}; moved {moved}; held rows F's: {held}; replays: {exact_}; loss {before_l} then {after_l}")
+        return {"N": after.size(), "held_entries": rec["held_entries"], "loss_before": before_l, "loss_after": after_l, "optimizer": rec["optimizer"]}
+    t("tool.fit_terms", terms_fit, needs=("boot",), inputs={"tensors": [q_name, k_name], "held": "head 0's q rows from F", "fit_cfg": "1 step at 1e-4 in F32, then rate 0"})
 
 
 def scorer_tests(run: Runner, job, got: dict) -> None:

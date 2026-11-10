@@ -171,17 +171,21 @@ V6_UNITS = ("Units and their cost in stored numbers: one neuron (its row of gate
             "coordinates i and i + 64 of each head together; each layer is h + post_attention_layernorm(attention(h)), so that norm "
             "rescales what the heads write. fit_terms trains the factors of your terms with every other entry held; fit and fit_terms "
             "can run one after the other.\n")
-# The recipe is research pass 4's §C (studies/bytegraft/research_pass_2026-11-10.md), cut to what the editor's tools do.
-V6_RECIPE = ("A rank-1 term reads as when (its input direction v) and what (its output direction u), a "
-             "published reading (Cai et al. 2510.00553 App. E; Steer2Edit 2602.09870). A recipe for a QK write in this body: (1) pick the "
-             "query rows (S's first wrong byte), the key row the head should read (k+) and the one it reads now (k-); (2) take head h's q "
-             "and k after norm and rotary; from the contrast E[q k+ᵀ] - E[q k-ᵀ] take the query-side direction "
-             "a (Lee et al. 2602.04752); (3) write the query side only: u is a in head h's rows of q_proj, divided entry by entry by "
-             "q_norm's weight, times the row's RMS; v a detector in the layer input for the rows that should fire; (4) if the distance "
-             "from query to target key varies across items, keep a in the lowest-frequency rotary pairs, else turn a by that distance; "
-             "(5) the RMS is shared by all 16 heads: read every head's pattern before and after, on held-out items; (6) every written "
-             "rank-1 term needs two controls, the same write with a random a of equal norm and with v shuffled, read on attention to k+ "
-             "and gold log-odds at held-out rows.\n")
+# The recipe is research pass 4's §C (studies/bytegraft/research_pass_2026-11-10.md) as the review of 2026-11-10 corrected it (W1, C2,
+# N9): u lies along the key-side contrast in q_proj's own frame. Rotary, read from modeling_bolmo.py (md5 d09585a7): each row is turned by
+# +θ·(its patch index), y cos + rotate_half(y) sin (:175-176), rotate_half pairing coordinate i with i + 64 (:180-184), the angle θ_i·index
+# repeated over both halves (:941), θ_i = 500,000^(-2i/128) (:57); so a query at index p reads a key at p - δ through q_preᵀ R(-θδ) k_pre,
+# and the key, turned into the query's frame, is k cos θδ - rotate_half(k) sin θδ. Instrument: bytegraft_gpu_smoke.qk_recipe
+# (tool.qk_recipe; the core dry run's test_qk_recipe on HeadSkillBolmo).
+V6_RECIPE = ("A rank-1 term reads as when (its input direction v) and what (its output direction u), a published reading (Cai et al. "
+             "2510.00553 App. E; Steer2Edit 2602.09870). To raise head h's attention from query rows to rows holding a wanted key: (1) "
+             "take each key after k_norm and before rotary and turn it into the query's frame, k cos θδ - rotate_half(k) sin θδ, δ the "
+             "query's patch index minus the key's, θ_i = 500,000^(-2i/128) on coordinates i and i + 64; where δ varies across the items "
+             "one write serves, keep only the pairs with θ_i δ small; (2) d = the wanted rows' turned keys minus the attention-weighted "
+             "mean of the other rows'; (3) u = d in head h's rows of q_proj, divided entry by entry by q_norm's weight, times the query "
+             "row's RMS, then made orthogonal to that row's q_proj output so the shared RMS holds; a positive multiple raises the "
+             "attention; v detects the query rows in the layer input (vᵀh = 1 there); (4) read all 16 heads before and after, on "
+             "held-out items; (5) controls for every term, each through the same steps: a random d of equal norm, and v shuffled.\n")
 assert GOAL_V5.count(V5_REPEAT) == 1
 GOAL_V6 = GOAL_V5.replace(V5_REPEAT, V5_REPEAT + V6_UNITS + V6_RECIPE)
 GOALS = {1: GOAL_V1, 2: GOAL_V2, 3: GOAL_V3, 4: GOAL_V4, 5: GOAL_V5, 6: GOAL_V6}

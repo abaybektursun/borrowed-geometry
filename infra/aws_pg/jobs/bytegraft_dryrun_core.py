@@ -3426,6 +3426,28 @@ def test_lowrank_writes(tmp: pathlib.Path):
     raises("[lowrank] registered failing input: the scorer's neuron and head row check alone refuses a term's row", bk.Refused,
            lambda: Scorer.scratch_rows(owner, "patch_reasons.jsonl", (W.REASON_ROW, W.HEAD_REASON_ROW)), code="bad_row")
 
+    o_a = OTHER_HEAD * HEAD_DIM
+    lib.write_head(L, OTHER_HEAD, q_rows=torch.zeros(HEAD_DIM, H_SIZE), reason="dry run: entries held inside a term's tensor (review N4)")
+    wp = lib.work_patch()
+    one = {"steps": 1, "batch_c": 2, "batch_o": 2, "max_tokens": 10 ** 6, "lr": 1e-3, "warmup": 0.0}
+    first = lib.fit_terms(one)
+    second = lib.fit_terms({**one, "lr": 0.0})
+    cw = first["cfg"]
+    loss = lambda row: cw["w_kl"] * row["kl"] + cw["w_ce"] * row["ce"] + cw["w_anchor"] * row.get("anchor", 0.0)     # noqa: E731
+    check("[lowrank] fit_terms lowers the loss on its batch (one step at 1e-3, then read at rate 0 on the same first batch) and holds the entries "
+          "written inside the term's tensor bit for bit (review N4)", loss(second["rows"][0]) < loss(first["rows"][0])
+          and not lib._start_state()[q][o_a:o_a + HEAD_DIM].any() and first["held_entries"] == {q: HEAD_DIM * H_SIZE}, (loss(first["rows"][0]), loss(second["rows"][0])))
+    seen, good_forward = [], B.forward
+    B.forward = lambda model, rows, amp=True: (seen.append(amp), good_forward(model, rows, amp))[1]
+    try:
+        lib.fit_terms({**one, "lr": 0.0, "amp": False})
+        f32 = list(seen)
+        seen.clear()
+        lib.fit_terms({**one, "lr": 0.0})
+    finally:
+        B.forward = good_forward
+    check("[lowrank] a factor fit's \"amp\": False reaches every forward of the step, model and teachers (review C7); the default reaches them as True",
+          f32 and not any(f32) and seen and all(seen), (f32, seen))
     record = lib.fit_terms({"steps": 3, "batch_c": 2, "batch_o": 2, "max_tokens": 10 ** 6, "lr": 1e-2})
     work, after = lib._start_state(), lib.work_patch()
     moved = [not np.array_equal(after.arrays[op["U"]], wp.arrays[op["U"]]) or not np.array_equal(after.arrays[op["V"]], wp.arrays[op["V"]]) for op in wp.ops[:3]]
@@ -3439,6 +3461,99 @@ def test_lowrank_writes(tmp: pathlib.Path):
           and W.lowrank_reason_fields(logged, after)["lowrank_unexplained"]["count"] == sum(moved), refit)
     lib.reset()
     raises("[lowrank] fit_terms with no term raises", ValueError, lambda: lib.fit_terms({"steps": 1}))
+
+    # review of 2026-11-10: C1, C3, C4, C5, each from the reviewer's failing input
+    gen = torch.Generator().manual_seed(9)
+    U2, V2 = (torch.randn(H_SIZE, 2, generator=gen).numpy() * 0.3 for _ in range(2))
+    two = M.Patch([{"op": "lowrank", "tensor": q, "U": "u1", "V": "v1"}, {"op": "lowrank", "tensor": q, "U": "u2", "V": "v2"}],
+                  {"u1": U2[:, :1].copy(), "v1": V2[:, :1].copy(), "u2": U2[:, 1:].copy(), "v2": V2[:, 1:].copy()})
+    merged = M.Patch([{"op": "lowrank", "tensor": q, "U": "u", "V": "v"}], {"u": U2, "v": V2})
+    differ = int((M.apply(s_state, two)[q] != M.apply(s_state, merged)[q]).sum())
+    raises("[lowrank] C1: a patch with two lowrank ops on one tensor is refused by load_patch, since apply's cast after each op leaves the state off S "
+           "plus its terms", ValueError, lambda: lib.load_patch(two))
+    check("[lowrank] C1's reason, the reviewer's input on the fake: two ops and one op of the same columns differ after the cast", differ > 0, differ)
+    lib.reset()
+    log.unlink()
+    head_row = lib.write_head(L, OTHER_HEAD, q_rows=torch.zeros(HEAD_DIM, H_SIZE), reason="dry run: the other head's q rows zeroed")
+    u3, v3 = torch.randn(H_SIZE, generator=gen), torch.randn(H_SIZE, generator=gen)
+    lib.write_lowrank(q, u3, v3, reason="dry run: a term on the tensor the head write touched")
+    work, wp = lib._start_state(), lib.work_patch()
+    applied = M.apply(s_state, wp)
+    units = M.apply(s_state, M.Patch([op for op in wp.ops if op["op"] == "sparse"], {kk: vv for kk, vv in wp.arrays.items() if not kk.startswith("t")}))
+    fields = W.head_reason_fields(I.read_jsonl(log), applied, s_state, HEAD_DIM, units=units)
+    old = dict(applied)
+    old[q] = applied[q].clone()
+    old[q][o_a:o_a + HEAD_DIM] = torch.outer(u3, v3)[o_a:o_a + HEAD_DIM]            # the old rule: the written rows plus u_i v_j
+    old_units = dict(units)
+    old_units[q] = units[q].clone()
+    old_units[q][o_a:o_a + HEAD_DIM] = old[q][o_a:o_a + HEAD_DIM]                    # the sparse entries as the old rule would emit them
+    check("[lowrank] C3: write_head then write_lowrank on one tensor keeps the head's written rows, so the head keeps its reason; under the old rule "
+          "(written value plus the term) the same head reads unexplained", not work[q][o_a:o_a + HEAD_DIM].any()
+          and fields == {"head_reasons": [head_row], "head_unexplained": {"count": 0, "heads": []}}
+          and W.head_reason_fields(I.read_jsonl(log), old, s_state, HEAD_DIM, units=old_units)["head_unexplained"] == {"count": 1, "heads": [[L, OTHER_HEAD]]}, fields)
+    lone = M.Patch([{"op": "lowrank", "tensor": q, "U": "u", "V": "v"}], {"u": U2[:, :1].copy(), "v": V2[:, :1].copy()})
+    stale = {"tensor": q, "term": 0, "slices": {"u": "given", "v": "given"}, "sha256": {"u": "0" * 64, "v": "0" * 64}, "reason": "x", "time": "2026-11-10T00:00:00Z"}
+    call = lambda fn, sec: {"fn": fn, "args_summary": {}, "time": f"2026-11-10T00:00:{sec:02d}Z"}      # noqa: E731
+    count = lambda tools: W.lowrank_reason_fields([stale], lone, tools)["lowrank_unexplained"]["count"]    # noqa: E731
+    check("[lowrank] C4: a term with no row of its own is explained through an older row at its column only when fit_terms came next; after a "
+          "sparse fit, or after a load_patch and then fit_terms, it is unexplained", count([call("fit_terms", 5)]) == 0 and count([call("fit", 5)]) == 1
+          and count([call("load_patch", 4), call("fit_terms", 5)]) == 1 and count([]) == 1)
+    idx = np.array([1, 10, 20], dtype=np.int64)
+    c5 = M.Patch([{"op": "lowrank", "tensor": q, "U": "u", "V": "v"}, {"op": "sparse", "tensor": q, "idx": "i", "values": "x"}],
+                 {"u": U2[:, :1].copy(), "v": V2[:, :1].copy(), "i": idx, "x": np.array([0.5, -0.5, 0.25], np.float32)})
+    gates = {0: torch.tensor([0.3]), 1: torch.tensor([-0.2, 0.7, 1.1])}
+    gl, gs = torch.sigmoid(gates[0]), torch.sigmoid(gates[1])
+    gated = lib._gated_state(c5, gates, s_state)[q].detach().reshape(-1)
+    term = (torch.as_tensor(U2[:, :1]) @ torch.as_tensor(V2[:, :1]).T).reshape(-1)
+    base = s_state[q].reshape(-1) + gl * term
+    want = base.clone()
+    want[idx] = base[idx] + gs * (torch.as_tensor(c5.arrays["x"]) - base[idx])
+    old_rule = base.clone()
+    old_rule[idx] = s_state[q].reshape(-1)[idx] + gs * (torch.as_tensor(c5.arrays["x"]) - s_state[q].reshape(-1)[idx])
+    small, log5 = lib.prune(c5, "gates", items=items[:2], steps=2)
+    check("[lowrank] C5: pruning by gates moves a sparse entry written over a term from S plus the term (the old rule, from S, differs there), and "
+          "runs on such a patch", torch.allclose(gated, want, atol=1e-6) and float((old_rule - want).abs().max()) > 1e-3 and log5["atoms"] == 4,
+          float((gated - want).abs().max()))
+    lib.reset()
+
+
+def test_qk_recipe(tmp: pathlib.Path):
+    """Goal text v6's QK recipe followed step by step (`bytegraft_gpu_smoke.qk_recipe`, numpy, no library helper) on `HeadSkillBolmo`'s planted
+    key: with F's k rows and gain entries on the skill head and its q rows S's zeros, the head attends uniformly; the recipe's q_proj term
+    toward the BOS row (row 0, the key F's head reads) raises the head's weight there above one half, and the deciding row's q_proj output
+    moves by exactly u; the transposed write and the same u in the other head's rows (made orthogonal to that head's q, the recipe's step 3)
+    move it by under 30% of that. A random d and the turn's sign have no room here: 4-wide heads, the key in the slow rotary pair."""
+    from infra.aws_pg.jobs import bytegraft_gpu_smoke as GS
+    items = [item(f"Say the letter for case {c}", SKILL_BYTE, "spell", c, i) for i, c in enumerate("abcdefgh")]
+    lib = boot_lib(tmp / "qk", "head_skill_core", items)
+    L, x, q = HEAD_LAYER, items[0], f"model.layers.{HEAD_LAYER}.self_attn.q_proj.weight"
+    lib.reset()
+    lib.write_head(L, SKILL_HEAD, k_rows="F", q_gain="F", k_gain="F", reason="dry run: F's keys and gains, S's zero q rows")
+    r = GS.qk_reads(lib.work_model(), x, L, SKILL_HEAD)
+    n, row = r["row"] + 1, r["row"]
+    check("[qk recipe] before: the skill head attends uniformly (its q rows are S's zeros)", np.allclose(r["w"], 1 / n, atol=1e-6), r["w"][:4])
+    u, v, gmin = GS.qk_recipe(r, 0, size=3.0)
+
+    def after(u_, v_):
+        lib.write_lowrank(q, u_, v_, reason="dry run: the QK recipe")
+        a = GS.qk_reads(lib.work_model(), x, L, SKILL_HEAD)
+        lib.reset()
+        lib.write_head(L, SKILL_HEAD, k_rows="F", q_gain="F", k_gain="F", reason="dry run: F's keys and gains, S's zero q rows")
+        return a
+    a = after(u, v)
+    rise = float(a["w"][0] - r["w"][0])
+    other = OTHER_HEAD * HEAD_DIM
+    q_o = r["q"][row][other:other + HEAD_DIM]
+    moved = u[r["span"]] - (u[r["span"]] @ q_o) / (q_o @ q_o) * q_o
+    u_c = np.zeros_like(u)
+    u_c[other:other + HEAD_DIM] = moved * np.linalg.norm(u[r["span"]]) / np.linalg.norm(moved)
+    controls = {"transposed": float(after(v, u)["w"][0] - r["w"][0]), "other_head": float(after(u_c, v)["w"][0] - r["w"][0])}
+    check("[qk recipe] the recipe's term on q_proj raises the skill head's weight on the planted key (the BOS row) above one half, the deciding row's "
+          "q_proj output moves by exactly u, the gains it divides by are F's 4", a["w"][0] > 0.5 and a["row"] == row
+          and np.abs(a["q"][row] - r["q"][row] - u).max() < 1e-5 * np.abs(u).max() and gmin == 4.0, (a["w"][0], gmin))
+    check("[qk recipe] the transposed write and the same u in the other head's rows move that weight by under 30% of the recipe's rise",
+          all(c < 0.3 * rise for c in controls.values()), (rise, controls))
+    lib.reset()
 
 
 def main():
@@ -3456,7 +3571,7 @@ def main():
              test_decode_stops, test_stop_controls, test_utf8, test_strict, test_cache, test_token_decode, test_decode_tf, test_decode_tf_known, test_forward_reads, test_totals, test_bootstrap, test_padding,
              test_grad_pass, test_losses, test_fit, test_carry, test_rank, test_env_reads]
     with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read,
-                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_head_instruments, test_lowrank_writes, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_first_error_kinds, test_all_rows, test_record_versions, test_recall_and_split, test_copy_margin, test_deciding_row_late, test_pooled_late_row]
+                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_head_instruments, test_lowrank_writes, test_qk_recipe, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_first_error_kinds, test_all_rows, test_record_versions, test_recall_and_split, test_copy_margin, test_deciding_row_late, test_pooled_late_row]
     for fn in plain:
         before = COUNT["checks"]
         fn()

@@ -156,8 +156,9 @@ def goal_text() -> None:
     assert all(re.search(rf"\b{n}\b", v6) for n in bl.V6_TOOLS) and all(n in lib.__all__ and callable(getattr(lib, n)) for n in bl.V6_TOOLS), "v6 names its tools"
     assert bl.GOAL_V6 == bl.GOAL_V5.replace(bl.V5_REPEAT, bl.V5_REPEAT + bl.V6_UNITS + bl.V6_RECIPE) and all(s in bl.GOAL_V6 for s in (
         "6,144", "1,048,832", "4,096", "10,240", "flat 2,048", "theta 500,000", "i + 64", "post_attention_layernorm")), "v6 is v5 with the units and the attention facts"
-    assert all(s in bl.V6_RECIPE for s in ("2510.00553 App. E", "2602.09870", "(6) every written rank-1 term needs two controls", "random a of equal norm",
-                                           "v shuffled")) and len(bl.V6_RECIPE) < 8 * 135, "v6's QK recipe: cited, six steps, its two controls, at most eight lines"
+    assert all(s in bl.V6_RECIPE for s in ("2510.00553 App. E", "2602.09870", "after k_norm and before rotary", "k cos θδ - rotate_half(k) sin θδ",
+                                           "divided entry by entry by q_norm's weight", "a positive multiple raises", "random d of equal norm", "v shuffled")) \
+        and len(bl.V6_RECIPE) < 8 * 135 and "Lee et al." not in bl.V6_RECIPE, "v6's QK recipe: the key side, q_proj's frame, the sign, the controls, at most eight lines"
     assert bl.beat_text({"name": "P0", "dev": 27.1, "N": 8537341, "check_gain": 11.12}) == ("The patch to beat is P0: 27.1 on dev with 8,537,341 "
                                                                                               "numbers, +11.12 points over S on check. A higher score counts, and so does the same score with fewer numbers.")
     assert bl.beat_text({"name": "R", "dev": 20.0, "N": 995328, "check_gain": None, "context": "The test is at 1,000,000."}).startswith(
@@ -488,13 +489,13 @@ def matched_script() -> None:
     values, three fits, one check and one commit, no API; the commit's N is the validator's and at most SIZE, and the seed changes the
     random arm's neurons. The fake has no attention and a fit of its own, so the low-rank arms run in the arms dry run (`test_matched_script`)."""
     script = json.loads((REPO / "infra" / "pg" / "bytegraft_matched_grad_script.json").read_text())
-    full = ["SIZE=72", "FITS=400:0,400:0,400:1", "ARM=grad", "SEED=0"]
+    full = ["SIZE=72", "FITS=400:0,400:0,400:1", "ARM=grad", "SEED=0", "FP32=0"]
     assert raised(lambda: fill_script(script, full[:2]), ValueError) and raised(lambda: fill_script(script, full + ["K=3"]), ValueError)
     assert 8_537_341 // 6144 == 1389 and 1_000_000 // 6144 == 162, "whole Bolmo neurons under explore_pre_2's commit 3 and under 1,000,000"
     neurons = {}
     for arm, seed in (("grad", 0), ("random", 0), ("random", 1)):
         # sized down for the fake (24 numbers a neuron); fits of 400 tokens, a step or two each
-        cfg = make(f"matched_script_{arm}_{seed}", fill_script(script, full[:2] + [f"ARM={arm}", f"SEED={seed}"]), goal_version=4, r1=True)
+        cfg = make(f"matched_script_{arm}_{seed}", fill_script(script, full[:2] + [f"ARM={arm}", f"SEED={seed}", "FP32=0"]), goal_version=4, r1=True)
         assert run(cfg) == 0
         o = outputs(cfg)
         # F differs from S in layer 0's MLP only on this fake, so F's values written into a random layer-1 neuron change nothing until the fit
