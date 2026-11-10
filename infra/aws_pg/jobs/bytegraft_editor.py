@@ -185,7 +185,7 @@ def main() -> None:
     ap.add_argument("--chain", required=True, help="how P0 was made, for the goal text")
     ap.add_argument("--f", type=float, required=True, help="L40S slowdown from J0b")
     ap.add_argument("--float-drift", action="store_true", help="G-IDENT stamped FLOAT-DRIFT")
-    ap.add_argument("--goal-version", type=int, default=2, choices=(1, 2, 3, 4, 5), help="SPEC 9.5 text; 3 for the known-answer run R1; 4 and 5 for runs from S, with or without a data folder; 5 needs --beat")
+    ap.add_argument("--goal-version", type=int, default=2, choices=(1, 2, 3, 4, 5, 6), help="SPEC 9.5 text; 3 for the known-answer run R1; 4 to 6 for runs from S, with or without a data folder; 5 and 6 need --beat; 6 adds the rank-1 write")
     ap.add_argument("--s-override", default=None, help="S3 URI of a safetensors state that stands in for S: the control run R1's defective F")
     ap.add_argument("--planted", default=None, help="S3 URI of the planted list beside --s-override (look2's out/planted.json), for R1's reason scores")
     ap.add_argument("--angle", default="none", choices=tuple(ANGLES), help="the suggested first angle in the goal text, v2 only")
@@ -204,7 +204,7 @@ def main() -> None:
                     "does (the scorer's R1 reads, out/r1_dev.json; metrics.json then carries r1_pass, the 2-point read against F); the "
                     "start patch must be empty")
     ap.add_argument("--resume-from", default=None, help="S3 URI of the last attempt's out/")
-    ap.add_argument("--beat", default=None, help="goal text v5: a JSON file, in the repo or on S3, naming the patch to beat, "
+    ap.add_argument("--beat", default=None, help="goal texts v5 and v6: a JSON file, in the repo or on S3, naming the patch to beat, "
                                                   "{name, dev, N, check_gain, context (optional)}")
     ap.add_argument("--dev-rows-from", default=None, help="an earlier editor run's out/ (S3 prefix) whose --dev-bases rows of S and F on "
                                                           "dev go to the kernel's inputs, as --dev-bases puts them there, when S and dev match")
@@ -223,8 +223,8 @@ def main() -> None:
     if bool(a.s_override) != bool(a.planted):
         raise ValueError("--s-override and --planted go together: R1 scores the editor's reasons against the planted list")
     folder = folder_given(a.goal_version, a.notes_withheld, bool(a.mount_s3))
-    if (a.goal_version == 5) != bool(a.beat):
-        raise ValueError("--beat goes with goal text v5 and only with it: v5 names the patch to beat")
+    if (a.goal_version in (5, 6)) != bool(a.beat):
+        raise ValueError("--beat goes with goal texts v5 and v6 and only with them: they name the patch to beat")
 
     out, work = Path(a.out), Path(a.work)
     private = work / "private"

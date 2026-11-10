@@ -153,13 +153,14 @@ NEURON_TENSOR = re.compile(r"^model\.layers\.(\d+)\.mlp\.(gate_proj|up_proj|down
 BODY_TENSOR = re.compile(r"^model\.layers\.\d+\.")
 NAMED_BY = ("top_contexts", "copy_effect", "patch", "ablate_effect")       # tools that name neurons; `acts` reads a whole layer
 READ_MAX = 16             # a call counts as reading the neurons it names only when it names at most this many (a whole-layer patch names 8,192)
-FIT_TOOLS = ("fit", "solve", "gains", "prune")                            # library calls that set values the editor did not write one by one
+FIT_TOOLS = ("fit", "solve", "gains", "prune", "fit_terms")               # library calls that set values the editor did not write one by one
 SUPER_K = 100
 # The fields a row of the kernel's scratch logs must hold, with their types (`bytegraft_scorer.scratch_rows`); a row without them
 # refuses the commit with "bad_row" (review of 2026-11-08, no-number items).
 TOOL_ROW = {"fn": str, "args_summary": dict}
 REASON_ROW = {"layer": int, "neuron": int, "sha256": dict, "reason": str}
 HEAD_REASON_ROW = {"layer": int, "head": int, "span": list, "sha256": dict, "reason": str}   # `write_head`'s rows, in the same file
+LOWRANK_REASON_ROW = {"tensor": str, "term": int, "sha256": dict, "reason": str}             # `write_lowrank`'s rows, in the same file
 
 
 def break_rate(rows_s: list, rows_t: list):
@@ -264,15 +265,16 @@ def heads_of(s_state: dict, p_state: dict, head_dim: int) -> dict:
     return out
 
 
-def head_reason_fields(rows: list, state: dict, s_state: dict, head_dim, tool_rows=()) -> dict:
+def head_reason_fields(rows: list, state: dict, s_state: dict, head_dim, tool_rows=(), units=None) -> dict:
     """A commit's head reasons, by the rule `reasons_for` applies to neurons: "head_reasons", the rows `write_head` wrote for heads the
     committed state changed whose slices, as hashed then, hash the same in the committed state; "head_unexplained", the changed heads
     whose changed slices are not all named by those rows (a row covers only the slices it names), with their count. A changed head that
     those rows leave unexplained keeps its last row when a fit, solve, gains or prune call came after it, as `reasons_for` keeps a
-    neuron's, and counts as explained. `head_dim` None (a model with no attention heads) gives no head fields."""
+    neuron's, and counts as explained. `head_dim` None (a model with no attention heads) gives no head fields. `units`, a state, names the
+    changed heads in place of `state` (the commit's state without its `lowrank` ops: a rank-1 term is accounted as a term)."""
     if head_dim is None:
         return {"head_reasons": [], "head_unexplained": None}
-    changed = heads_of(s_state, state, head_dim)
+    changed = heads_of(s_state, state if units is None else units, head_dim)
     kept = [r for r in rows if "head" in r and (r["layer"], r["head"]) in changed and r["sha256"] and set(r["sha256"]) <= set(HEAD_SLICES)
             and all(tensor_sha(head_slice(state, r["layer"], r["span"], k)) == h for k, h in r["sha256"].items())]
     named: dict = {}
@@ -288,6 +290,29 @@ def head_reason_fields(rows: list, state: dict, s_state: dict, head_dim, tool_ro
             named[x] = set(slices)
     left = sorted(x for x, slices in changed.items() if not slices <= named.get(x, set()))
     return {"head_reasons": kept, "head_unexplained": {"count": len(left), "heads": [list(x) for x in left]}}
+
+
+def lowrank_reason_fields(rows: list, patch, tool_rows=()) -> dict:
+    """A commit's reasons for its rank-1 terms: column k of each `lowrank` op is the term (tensor, k). A `write_lowrank` row for that
+    tensor whose u and v hash as that column's is kept; a term with no such row keeps the last row written for (tensor, k) when a fit,
+    solve, gains, prune or fit_terms call came after it (`fitted_after`), marked "written by the editor, then fitted" with the committed
+    hashes; every other term is unexplained, with its count."""
+    valid = [r for r in rows if "tensor" in r and "term" in r and set(r.get("sha256") or {}) == {"u", "v"}]
+    first, kept, left = fitted_after(tool_rows), [], []
+    for op in patch.ops:
+        if op["op"] != "lowrank":
+            continue
+        U, V = patch.arrays[op["U"]], patch.arrays[op["V"]]
+        for k in range(U.shape[1]):
+            now = {"u": tensor_sha(torch.as_tensor(U[:, k])), "v": tensor_sha(torch.as_tensor(V[:, k]))}
+            same = [r for r in valid if r["tensor"] == op["tensor"] and r["sha256"] == now]
+            last = [r for r in valid if r["tensor"] == op["tensor"] and r["term"] == k]
+            by = first(last[-1]["time"]) if not same and last and "time" in last[-1] else None
+            if same or by:
+                kept.append({**(same[-1] if same else then_fitted(last[-1], by, now)), "term_in_commit": k})
+            else:
+                left.append([op["tensor"], k])
+    return {"lowrank_reasons": kept, "lowrank_unexplained": {"count": len(left), "terms": left}}
 
 
 def reason_fields(rows: list, neurons: set, state: dict, tool_rows=()) -> dict:

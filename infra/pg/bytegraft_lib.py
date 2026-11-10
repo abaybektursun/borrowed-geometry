@@ -64,6 +64,9 @@ also takes `offset=`, any answer position j in [0, L), to read the row that pred
                                     scored by `decode`, margins before and after
     write_head(layer, head, q_rows, k_rows, v_rows, o_cols, q_gain, k_gain, reason)   writes a head's slices into the working state, with
                                     a stated reason
+    write_lowrank(tensor, u, v, reason)   a rank-1 term u vᵀ on a 2-D body weight with a stated reason, m + n stored numbers (4,096 on a
+                                    2048 × 2048 projection); `work_patch()` holds a tensor's terms as one `lowrank` op
+    fit_terms(fit_cfg)              the default coherence step on the working state's rank-1 terms, every other entry held
     realized_change(theta, items, offset=None)   residual-stream change θ − S and KL(S ‖ θ) at the deciding rows
     sparse_sample(fraction, seed, scale)   S plus a random fraction of Δ = F − S in the MLP tensors, scaled
 
@@ -72,7 +75,7 @@ body positions, adoption A3), add_at (a vector added to a body layer's output, a
 
 Low-rank factors, outside the editor's list, for the scripted matched comparisons and the round arms (`bytegraft_arms` names them):
 svd_table and keep_svd (singular components of a delta, chosen by σ² per stored number under a cap), factor_fit (the default
-coherence step on the factors of a `lowrank` patch, from S).
+coherence step on the factors of a `lowrank` patch, from S). `fit_terms` runs the same loop on the working state's own terms.
 
 Gradients: grad_pass is the one path. It pads to a multiple of 64 in train(). In eval() the last S mod 16
 positions run a forward-only Triton step, so an unpadded backward() in eval() returns a partial gradient at
@@ -102,7 +105,7 @@ __all__ = ["reset", "load_patch", "save_patch", "state", "model", "work_model", 
            "score_many", "capture", "trace", "ablate", "gen_items", "guard_proxy", "grad_pass", "gradient",
            "sparse_patch", "tokenizer", "cfg", "core", "top_contexts", "acts", "patch", "ablate_effect", "attribution",
            "step", "copy_effect", "write_neuron", "work_patch", "realized_change", "sparse_sample",
-           "head_patch", "head_ablate_effect", "head_pattern", "head_copy_effect", "write_head", "write_reasons"]
+           "head_patch", "head_ablate_effect", "head_pattern", "head_copy_effect", "write_head", "write_reasons", "write_lowrank", "fit_terms"]
 
 KEYS = {"S": "stage1_1b", "F": "final_1b", "O": "token_1b"}
 BODY = re.compile(r"^model\.layers\.(\d+)\.")
@@ -122,6 +125,7 @@ _models: dict = {}
 _sets: dict = {}
 _work = None              # working state; None means not built yet. It never shares a tensor with S's cached state.
 _work_patch = None
+_terms: dict = {}          # the working state's rank-1 terms, {tensor: [(u [m], v [n]), ...]} (`write_lowrank`, a loaded patch's lowrank ops)
 _loaded = None            # (the state or patch the working model holds, its fingerprint); None means reload
 _S_CHECK: dict = {}       # S's state root when S was loaded, and the fingerprint at the last hash (review of 2026-11-08, C8)
 
@@ -205,10 +209,10 @@ def tokenizer(source=None):
 
 
 def _start_state() -> dict:
-    global _work, _work_patch
+    global _work, _work_patch, _terms
     if _work is None:
         _work_patch = core.models.Patch.read(cfg["start_patch"])
-        _work = _owned(core.models.apply(state("S"), _work_patch))
+        _work, _terms = _owned(core.models.apply(state("S"), _work_patch)), _terms_of(_work_patch)
     return _work
 
 
@@ -245,15 +249,36 @@ def forget_loaded() -> None:
 
 def reset() -> None:
     """Return the working state to S, as a copy: an in-place edit of the working state leaves S's cached state as it is."""
-    global _work, _work_patch
-    _work, _work_patch = _owned(state("S")), None
+    global _work, _work_patch, _terms
+    _work, _work_patch, _terms = _owned(state("S")), None, {}
     print("working state is S")
 
 
 def load_patch(patch) -> None:
-    """Set the working state to S + patch."""
-    global _work, _work_patch
-    _work, _work_patch = _owned(core.models.apply(state("S"), patch)), patch
+    """Set the working state to S + patch. The patch's `lowrank` ops become the working state's rank-1 terms, so `work_patch()` gives
+    them back as `lowrank` ops and not as every entry they move."""
+    global _work, _work_patch, _terms
+    _work, _work_patch, _terms = _owned(core.models.apply(state("S"), patch)), patch, _terms_of(patch)
+
+
+def _terms_of(patch) -> dict:
+    """{tensor: [(u, v), ...]}: one term per column of each of the patch's `lowrank` ops, in op order."""
+    out: dict = {}
+    for op in patch.ops:
+        if op["op"] == "lowrank":
+            U, V = torch.as_tensor(patch.arrays[op["U"]]), torch.as_tensor(patch.arrays[op["V"]])
+            out.setdefault(op["tensor"], []).extend((U[:, c].clone(), V[:, c].clone()) for c in range(U.shape[1]))
+    return out
+
+
+def _terms_patch(terms: dict):
+    """One `lowrank` op per tensor, its terms as the columns of U and V in order."""
+    ops, arrays = [], {}
+    for i, (name, pairs) in enumerate(sorted(terms.items())):
+        arrays[f"t{i}.U"] = torch.stack([u for u, _ in pairs], 1).numpy().astype(np.float32)
+        arrays[f"t{i}.V"] = torch.stack([v for _, v in pairs], 1).numpy().astype(np.float32)
+        ops.append({"op": "lowrank", "tensor": name, "U": f"t{i}.U", "V": f"t{i}.V"})
+    return core.models.Patch(ops, arrays)
 
 
 def save_patch(patch, name: str) -> str:
@@ -649,12 +674,6 @@ def keep_svd(table: list, cap: int):
     return core.models.Patch(ops, arrays, ["closed-form"] * len(ops))
 
 
-def _write_factors(params: dict, s_gpu: dict, ops: list, factors: dict):
-    with torch.no_grad():
-        for op in ops:
-            params[op["tensor"]].copy_(s_gpu[op["tensor"]] + factors[op["U"]] @ factors[op["V"]].T)
-
-
 def _shaken(factors: dict, sigma: float, gen: torch.Generator) -> dict:
     """A10 on factors: noise at gradient time only, a share of each factor's rms. The stored factors never hold it."""
     if not sigma:
@@ -662,21 +681,20 @@ def _shaken(factors: dict, sigma: float, gen: torch.Generator) -> dict:
     return {k: v + sigma * v.detach().pow(2).mean().sqrt() * torch.randn(v.shape, generator=gen).to(v.device) for k, v in factors.items()}
 
 
-def factor_fit(patch, fit_cfg=None) -> tuple:
-    """The default coherence step on the factors of a `lowrank` patch (A2), from S: the working state is S before and after, whatever it
-    held. Size stays (m + n)·r. The whole-tensor gradient G comes from the one gradient path, and the chain rule gives ∂L/∂U = G V and
-    ∂L/∂V = Gᵀ U. One lowrank op per tensor and nothing else. A tensor the loss never reaches (SPEC C63, `no_gradient`) keeps its factors:
-    an op there whose U V^T is 0 (a reset's U = 0) holds S and is dropped, with its numbers; any other op stays, untrained;
-    `no_gradient_tensors` in the record. Returns (the fitted patch, the record); the data ids go to fit_log.jsonl, as `fit`'s do."""
+def _train_factors(m, low, held: dict, edits: dict, fit_cfg) -> tuple:
+    """The default coherence step on the factors of `low` (one `lowrank` op per tensor) on model m: each step writes every such tensor as
+    S + U Vᵀ, then the entries of `edits` (a boolean mask per tensor, or none) at `held`'s values, so the gradient reaches U and V through
+    the other entries alone: ∂L/∂U = G' V and ∂L/∂V = G'ᵀ U, G' the whole-tensor gradient from the one gradient path with the held
+    entries zeroed. AdamW at the schedule's rate, no α/r scale (U Vᵀ as written), the data, batches and stop rule of `fit`. m's
+    parameters are written in place; the caller loads the working model again. Returns (factor arrays, record, tensors reached)."""
     B = core.fit
     fc = {**B.DEFAULTS, **(fit_cfg or {})}
-    ops = [op for op in patch.ops if op["op"] == "lowrank"]
-    assert len(ops) == len(patch.ops) and len({op["tensor"] for op in ops}) == len(ops), "factor_fit takes one lowrank op per tensor"
-    load_patch(core.models.Patch())
-    m = work_model()
+    ops, s = low.ops, state("S")
     params = dict(m.named_parameters())
-    s_gpu = {op["tensor"]: params[op["tensor"]].detach().clone() for op in ops}
-    factors = {k: torch.nn.Parameter(torch.as_tensor(patch.arrays[k]).clone().to(m.device)) for op in ops for k in (op["U"], op["V"])}
+    s_gpu = {op["tensor"]: s[op["tensor"]].to(device=m.device, dtype=torch.float32) for op in ops}
+    mask = {t: e.to(m.device) for t, e in edits.items() if bool(e.any())}
+    fixed = {t: held[t].to(device=m.device, dtype=torch.float32)[mask[t]] for t in mask}
+    factors = {k: torch.nn.Parameter(torch.as_tensor(low.arrays[k]).clone().to(m.device)) for op in ops for k in (op["U"], op["V"])}
     optim = torch.optim.AdamW(list(factors.values()), lr=fc["lr"], betas=fc["betas"], weight_decay=0.0)
     d_c, d_o = _fit_rows("d_c", B.cute_style_row), _fit_rows("d_o", B.ordinary_row)
     gen = torch.Generator().manual_seed(fc["seed"])
@@ -684,17 +702,27 @@ def factor_fit(patch, fit_cfg=None) -> tuple:
     names = [op["tensor"] for op in ops]
     teacher = {"F": model("F"), "S": model("S")}
     points = {max(1, round(p * fc["steps"])) for p in B.READ_POINTS}
-    record = {"mask_size": patch.size(), "rows": [], "reads": [], "data_ids": [], "bytes": 0, "stopped": None,
+    record = {"mask_size": low.size(), "rows": [], "reads": [], "data_ids": [], "bytes": 0, "stopped": None, "held_entries": {t: int(e.sum()) for t, e in mask.items()},
               "cfg": {k: v for k, v in fc.items() if not callable(v)}}
+
+    def write(fs: dict):
+        with torch.no_grad():
+            for op in ops:
+                t = op["tensor"]
+                params[t].copy_(s_gpu[t] + fs[op["U"]] @ fs[op["V"]].T)
+                if t in mask:
+                    params[t][mask[t]] = fixed[t]
     anchors, reached = [], set()
     for step in range(fc["steps"]):
         rows_c = B.next_rows(d_c, order_c, step * fc["batch_c"], fc["batch_c"])
         rows_o = B.next_rows(d_o, order_o, step * fc["batch_o"], fc["batch_o"]) if fc["w_anchor"] else []
-        _write_factors(params, s_gpu, ops, _shaken(factors, fc["noise"], gen))
+        write(_shaken(factors, fc["noise"], gen))
         grads, terms = B.step_grads(m, names, rows_c, rows_o, teacher, fc)
         reached |= set(grads)
         for op in ops:
             g = grads.get(op["tensor"])      # None: the loss does not reach this tensor (SPEC C63); the optimizer skips its factors
+            if g is not None and op["tensor"] in mask:
+                g = g.masked_fill(mask[op["tensor"]], 0.0)
             factors[op["U"]].grad, factors[op["V"]].grad = (None, None) if g is None else (g @ factors[op["V"]].detach(), g.T @ factors[op["U"]].detach())
         grad_norm = float(torch.nn.utils.clip_grad_norm_(list(factors.values()), fc["clip"]))
         lr = B.schedule(step, fc["steps"], fc["lr"], fc["warmup"])
@@ -707,16 +735,29 @@ def factor_fit(patch, fit_cfg=None) -> tuple:
         record["rows"].append({"step": step, "lr": lr, **terms, "grad_norm": grad_norm, "data_ids": ids})
         anchors.append(terms.get("anchor", 0.0))
         if step + 1 in points and fc["read_dev"] is not None:
-            _write_factors(params, s_gpu, ops, factors)
+            write(factors)
             record["reads"].append({"step": step + 1, "dev": fc["read_dev"](m), "kl_s": sum(anchors) / len(anchors)})
             anchors, record["stopped"] = [], B.read_stop(record["reads"], fc, record["reads"][-1]["kl_s"])
         if record["stopped"] is None and record["bytes"] >= fc["max_tokens"] * B.BYTES_PER_TOKEN:
             record["stopped"] = "max_tokens"
         if record["stopped"]:
             break
-    out = {k: v.detach().cpu().numpy().astype(np.float32) for k, v in factors.items()}
+    with open(Path(cfg["scratch"]) / "fit_log.jsonl", "a") as f:
+        f.write(json.dumps({"data_ids": record["data_ids"]}) + "\n")
+    return {k: v.detach().cpu().numpy().astype(np.float32) for k, v in factors.items()}, record, reached
+
+
+def factor_fit(patch, fit_cfg=None) -> tuple:
+    """The default coherence step on the factors of a `lowrank` patch (A2), from S: the working state is S before and after, whatever it
+    held. Size stays (m + n)·r. One lowrank op per tensor and nothing else (`_train_factors`). A tensor the loss never reaches (SPEC C63,
+    `no_gradient`) keeps its factors: an op there whose U V^T is 0 (a reset's U = 0) holds S and is dropped, with its numbers; any other op
+    stays, untrained; `no_gradient_tensors` in the record. Returns (the fitted patch, the record); the data ids go to fit_log.jsonl."""
+    ops = [op for op in patch.ops if op["op"] == "lowrank"]
+    assert len(ops) == len(patch.ops) and len({op["tensor"] for op in ops}) == len(ops), "factor_fit takes one lowrank op per tensor"
+    load_patch(core.models.Patch())
+    out, record, reached = _train_factors(work_model(), patch, {}, {}, fit_cfg)
     load_patch(core.models.Patch())      # a new working state, so the next read loads S again over the factors written above
-    unreached, keep, record["no_gradient_tensors"] = set(B.no_gradient(reached, names)), [], {}
+    unreached, keep, record["no_gradient_tensors"] = set(core.fit.no_gradient(reached, [op["tensor"] for op in ops])), [], {}
     for op in ops:
         if op["tensor"] in unreached:
             held = bool(np.abs(out[op["U"]]).sum() and np.abs(out[op["V"]]).sum())
@@ -725,9 +766,34 @@ def factor_fit(patch, fit_cfg=None) -> tuple:
             if not held:
                 continue
         keep.append(op)
-    with open(Path(cfg["scratch"]) / "fit_log.jsonl", "a") as f:
-        f.write(json.dumps({"data_ids": record["data_ids"]}) + "\n")
     return core.models.Patch(keep, {k: out[k] for op in keep for k in (op["U"], op["V"])}, ["gradient"] * len(keep)), record
+
+
+def fit_terms(fit_cfg=None) -> dict:
+    """The default coherence step on the factors of the working state's rank-1 terms (`write_lowrank`), every other entry held: each
+    tensor with terms is S + U Vᵀ, the entries an earlier write or fit set stay at their values, and the gradient reaches U and V through
+    the other entries. Stored numbers stay Σ (m + n)·r. With a sparse support too, run `fit` and `fit_terms` one after the other. The
+    working state takes the result; a reason row of a term then reads "written by the editor, then fitted". Returns the record; the data
+    ids go to fit_log.jsonl."""
+    global _work, _loaded, _terms
+    if not _terms:
+        raise ValueError("the working state holds no rank-1 terms: write_lowrank first")
+    s, w = state("S"), _start_state()
+    low = _terms_patch(_terms)
+    base = core.models.apply(s, low)
+    edits = {t: w[t].float() != base[t].float() for t in _terms}
+    out, record, reached = _train_factors(_use(None), low, w, edits, fit_cfg)
+    _loaded = None                        # the model's term tensors hold the last step's factors; the next read loads the working state
+    missed = core.fit.no_gradient(reached, sorted(_terms))
+    if missed:
+        raise RuntimeError(f"no gradient reached {missed}, so their terms did not train")
+    fitted = core.models.Patch(low.ops, out)
+    new, work = core.models.apply(s, fitted), dict(w)
+    for t in _terms:
+        work[t] = new[t]
+        work[t][edits[t]] = w[t][edits[t]]
+    _work, _terms = work, _terms_of(fitted)
+    return record
 
 
 def gains(layers=None, method: str = "repair", target: str = "F", fit_cfg=None):
@@ -2015,14 +2081,58 @@ def write_reasons(neurons=(), heads=(), reason: str = "") -> list:
     return rows
 
 
+def write_lowrank(tensor: str, u, v, reason: str = "") -> dict:
+    """Adds a rank-1 term u vᵀ to a 2-D body weight of the working state (`tensor` by name: q_proj, k_proj, v_proj, o_proj, gate_proj,
+    up_proj or down_proj of a layer), with a stated reason. u has the tensor's m rows, v its n columns; the term costs m + n stored numbers
+    (4,096 on a 2048 × 2048 projection, 10,240 on an MLP projection), and `work_patch()` holds a tensor's terms as one `lowrank` op. The
+    tensor becomes S's tensor plus all its terms, summed as `apply` sums them, so the patch replays it bit for bit; entries an earlier
+    write or fit set keep their value plus u_i v_j. On q_proj or k_proj: q_norm and k_norm divide by one RMS over the flat 2,048 before
+    the head split, so a term rescales every head's q or k at a row unless u is orthogonal there to the projection's output; rotary then
+    turns coordinates i and i + 64 of each head together, on the patch index. Appends {"tensor", "term", "slices", "sha256": {"u", "v"},
+    "reason", "time"} to patch_reasons.jsonl; a commit keeps the row while one of its terms hashes the same. A change without a reason
+    raises and nothing is written. Returns the row."""
+    global _work, _loaded
+    if not str(reason).strip():
+        raise ValueError("write_lowrank needs a reason: a change without one is not written")
+    s = state("S")
+    if tensor not in s or not BODY.match(tensor) or s[tensor].ndim != 2:
+        raise ValueError(f"{tensor!r} is not a 2-D body weight")
+    m, n = s[tensor].shape
+    u, v = (torch.as_tensor(x, dtype=torch.float32).detach().cpu().reshape(-1).clone() for x in (u, v))
+    if (u.numel(), v.numel()) != (m, n):
+        raise ValueError(f"u holds {u.numel()} entries and v {v.numel()}; {tensor} is {m} x {n}")
+    if not bool(torch.isfinite(u).all() and torch.isfinite(v).all()):
+        raise ValueError("u and v must be finite")
+    work, one = dict(_start_state()), {tensor: s[tensor]}
+    old = core.models.apply(one, _terms_patch({tensor: _terms[tensor]}))[tensor] if tensor in _terms else s[tensor].float()
+    terms = _terms.get(tensor, []) + [(u, v)]
+    new = core.models.apply(one, _terms_patch({tensor: terms}))[tensor]
+    edits = work[tensor].float() != old.float()
+    if bool(edits.any()):
+        new[edits] = (work[tensor].double() + u.double()[:, None] * v.double()[None, :])[edits].float()
+    work[tensor] = new
+    _work, _loaded = work, None
+    _terms[tensor] = terms
+    row = {"tensor": tensor, "term": len(terms) - 1, "slices": {"u": "given", "v": "given"}, "sha256": {"u": tensor_sha(u), "v": tensor_sha(v)},
+           "reason": str(reason), "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    with open(Path(cfg["scratch"]) / "patch_reasons.jsonl", "a") as f:
+        f.write(json.dumps(row) + "\n")
+    return row
+
+
 def work_patch():
-    """The working state as a sparse patch against S: every entry that differs from S's, at the working state's value
-    (`patch_from_support`). So edits by `write_neuron`, `fit` or a cell reach `save_patch`, `check` and `commit`."""
+    """The working state as a patch against S: one `lowrank` op per tensor that holds rank-1 terms (`write_lowrank`, or a loaded or start
+    patch's `lowrank` ops), then a sparse op at every entry where the working state differs from S plus those terms, at the working
+    state's value (`patch_from_support`). So edits by `write_neuron`, `write_head`, `write_lowrank`, `fit`, `fit_terms` or a cell reach
+    `save_patch`, `check` and `commit`, and `size()` counts a term as m + n."""
     s, w = state("S"), _start_state()
     if set(w) != set(s):
         raise ValueError(f"the working state's tensors differ from S's by name: {sorted(set(w) ^ set(s))[:5]}; a layer order is not a sparse patch")
-    support = {k: (w[k].float() != s[k].float()).reshape(-1).nonzero().squeeze(1) for k in s if not torch.equal(w[k].float(), s[k].float())}
-    return core.models.patch_from_support(support, w)
+    low = _terms_patch(_terms)
+    base = core.models.apply(s, low) if _terms else s
+    support = {k: (w[k].float() != base[k].float()).reshape(-1).nonzero().squeeze(1) for k in s if not torch.equal(w[k].float(), base[k].float())}
+    sparse = core.models.patch_from_support(support, w)
+    return core.models.Patch(low.ops + sparse.ops, {**low.arrays, **sparse.arrays})
 
 
 def realized_change(theta, items: list, base: str = "S", offset: int | None = None) -> dict:

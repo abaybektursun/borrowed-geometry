@@ -158,7 +158,22 @@ GOAL_V5 = GOAL_V4.replace(V4_STEP_6, V4_STEP_6[:-1] + (
     "its reason with write_reasons(neurons=[(layer, n), ...], heads=[(layer, head), ...], reason=...), then fit: a unit with a reason that "
     "a later fit, solve, gains or prune changed is kept as reasoned, then fitted; a unit changed by a fit with no reason stays "
     "unexplained.\n")).replace(V4_BEAT, "took S from 15.2 to 21.8 with 9,830,387 numbers. {beat}")
-GOALS = {1: GOAL_V1, 2: GOAL_V2, 3: GOAL_V3, 4: GOAL_V4, 5: GOAL_V5}
+# Version 6 (2026-11-10) is v5 with the cost of each unit and the rank-1 write (`write_lowrank`, `fit_terms`), with the attention facts a
+# write on q_proj or k_proj must respect (Bolmo's modeling_bolmo.py as studies/bytegraft/NOTES_attention.md reads it; NOTES_lowrank.md).
+V5_REPEAT = "Repeat over several items and several tasks before you score dev. A unit that matters on one item is a lead, not a finding.\n"
+V6_UNITS = ("Units and their cost in stored numbers: one neuron (its row of gate_proj and of up_proj, its column of down_proj) is 6,144; "
+            "one whole attention head is 1,048,832; one rank-1 term u vᵀ, written with write_lowrank(tensor, u, v, reason), is m + n: 4,096 "
+            "on a 2048 × 2048 projection (q_proj, k_proj, v_proj, o_proj), 10,240 on gate_proj, up_proj or down_proj. A change in what a head "
+            "attends to can be a few rank-1 terms on its q_proj or k_proj, built from directions you read off the activations, each with "
+            "its reason. What such a write meets in Bolmo: q_norm and k_norm divide by one RMS over the flat 2,048 coordinates of q_proj's "
+            "and k_proj's output, before the split into 16 heads of 128, so a term rescales every head's q or k at a row unless u is "
+            "orthogonal there to the projection's output; rotary follows the norm, on the patch index with theta 500,000, and turns "
+            "coordinates i and i + 64 of each head together; each layer is h + post_attention_layernorm(attention(h)), so that norm "
+            "rescales what the heads write. fit_terms trains the factors of your terms with every other entry held; fit and fit_terms "
+            "can run one after the other.\n")
+assert GOAL_V5.count(V5_REPEAT) == 1
+GOAL_V6 = GOAL_V5.replace(V5_REPEAT, V5_REPEAT + V6_UNITS)
+GOALS = {1: GOAL_V1, 2: GOAL_V2, 3: GOAL_V3, 4: GOAL_V4, 5: GOAL_V5, 6: GOAL_V6}
 # v4's template keys beyond the shared ones, filled by `v4_values`.
 V4_ITEMS_FOLDER = ("Your data folder's rounds/R1/first_errors.jsonl has one row per item with S_correct, F_correct, j_star (S's first "
                    "wrong byte) and, on the editing tasks, edit_row and kind; its dev rows are items of dev_items().")
@@ -172,6 +187,7 @@ V4_FOLDER_READS = ", and top_contexts(layer, neuron, model) for a neuron's stron
 V4_TOOLS = ("step", "patch", "head_patch", "acts", "head_pattern", "ablate_effect", "head_ablate_effect", "copy_effect",
             "head_copy_effect", "write_neuron", "write_head", "fit", "rank_delta", "score_dev", "state", "dev_items", "guard_proxy")
 V5_TOOLS = V4_TOOLS + ("write_reasons", "solve", "gains", "prune")
+V6_TOOLS = V5_TOOLS + ("write_lowrank", "fit_terms")
 LIBRARY = Path("infra") / "pg" / "bytegraft_lib.py"
 INTERNAL = re.compile(r" \((?:C\d+|SPEC|adoptions?|review|instruments|Syed)[^()]*(?:\([^()]*\)[^()]*)*\)")
 
@@ -257,7 +273,8 @@ TOOLS = [
                     "save), realized_change, sparse_sample, and per item and attention head head_patch, head_ablate_effect, "
                     "head_pattern (what a head reads at the deciding row), head_copy_effect, write_head (every change with a "
                     "reason; a whole head is 1,048,832 numbers; q_norm and k_norm divide by one RMS over all 16 heads, so one "
-                    "head's q or k rows rescale all 16 heads' q and k). A reading on the real models (rehearsal, exploratory; "
+                    "head's q or k rows rescale all 16 heads' q and k), and write_lowrank (a rank-1 term u vᵀ on a body weight, "
+                    "m + n numbers, with a reason) and fit_terms. A reading on the real models (rehearsal, exploratory; "
                     "stage_a.json key v26.O17_body_split, 1,200 published items): S scores 23.83, S with F's body attention "
                     "tensors only 21.50, with F's body MLP tensors only 29.00, with F's whole body 42.33. "
                     "help(bytegraft_lib) lists them. save_patch(patch, name) writes outbox/<name>/ for "
@@ -635,9 +652,9 @@ class Run:
                   "{budget line}": budget_line(self.meter, self.limits)}
         if self.cfg["goal_version"] == 2:
             values["{angle}"] = ANGLES[self.cfg["angle"]]
-        if self.cfg["goal_version"] in (4, 5):
+        if self.cfg["goal_version"] in (4, 5, 6):
             values.update(v4_values(self.cfg))
-        if self.cfg["goal_version"] == 5:
+        if self.cfg["goal_version"] in (5, 6):
             values["{beat}"] = beat_text(self.cfg["beat"])
         text = GOALS[self.cfg["goal_version"]]
         for key, value in values.items():

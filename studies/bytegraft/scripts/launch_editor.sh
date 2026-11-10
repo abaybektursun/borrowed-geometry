@@ -11,7 +11,7 @@
 #
 # `explore` is the exploratory editor run with S as the recipient and F as the donor (SPEC §8 round 3, "1 run from S, reported as
 # exploratory", pulled forward on 2026-11-09; never a claim), on the throwaway item-set folder smoke_7 (1,200 `dev` items; `check` round 3,
-# which R1's preflight did not read), goal text v5. t_dev 267 s is look2's s per item times 1,200; a commit measured 284 to 300 s.
+# which R1's preflight did not read), goal text v6 (v5 with the unit costs and the rank-1 write). t_dev 267 s is look2's s per item times 1,200; a commit measured 284 to 300 s.
 # Without BG_START it starts from the empty patch, and --dev-bases reads F and S on `dev` before the first turn and puts those reads in the
 # goal text, so the --C-F/--C-S/--C-P0 given are placeholders (0), replaced in the run.
 # `matched` is the matched comparison, no LLM: the editor job's script backend replays infra/pg/bytegraft_matched_grad_script.json
@@ -38,7 +38,7 @@
 #             earlier run's out/ whose S and F `dev` rows go to the kernel's inputs (--dev-rows-from), since --dev-bases needs an empty start.
 #   BG_NOTES  notes from earlier runs, a file in the repo or an S3 file (--notes); the goal text carries them. A repo file is copied to
 #             the run's in/notes.md on S3 before launch.
-#   BG_BEAT   explore only: the patch to beat for goal text v5, a JSON file in the repo or on S3 (--beat), default studies/bytegraft/results/explore_pre_1/beat.json;
+#   BG_BEAT   explore only: the patch to beat for goal text v6, a JSON file in the repo or on S3 (--beat), default studies/bytegraft/results/explore_pre_1/beat.json;
 #             a repo file is copied to the run's in/beat.json on S3 before launch
 #             (explore_pre_1's fit); a run from a standing patch names that patch, as results/explore_pre_2/beat.json does for commit 3.
 #   BG_CAP    the cap in stored numbers, default 10,000,000 (the 10^7 patch size: about 9 whole attention heads at 1,048,576 each, or
@@ -86,7 +86,7 @@ if [ "$BACKEND" = explore ] || [ "$BACKEND" = matched ] || [ "$BACKEND" = reads 
   PREFIX=results/bytegraft/explore/$RUN
   if [ "$BACKEND" = explore ]; then
     BEAT=$(to_s3 "${BG_BEAT:-studies/bytegraft/results/explore_pre_1/beat.json}" beat.json) || exit 2
-    GOAL="--goal-version 5 --beat $BEAT"
+    GOAL="--goal-version 6 --beat $BEAT"
   else
     GOAL="--goal-version 4"       # matched and reads: the script backend never reads the goal text, and v4 names no patch to beat
   fi

@@ -138,7 +138,7 @@ def goal_text() -> None:
     spec = (REPO / "studies" / "bytegraft" / "SPEC.md").read_text()
     block = re.search(r"### 9\.5 Goal text v2\n\n[^\n]*\n\n```\n(.*?)```", spec, re.S).group(1)
     assert block == bl.GOAL_V2, "GOAL_V2 differs from SPEC 9.5"
-    assert len(set(bl.GOALS.values())) == len(set(bl.GOAL_SHA256.values())) == 5, "five versions, five hashes"
+    assert len(set(bl.GOALS.values())) == len(set(bl.GOAL_SHA256.values())) == 6, "six versions, six hashes"
     assert "surgeon" not in bl.GOAL_V3 and "data folder" not in bl.GOAL_V3 and "editor" in bl.GOAL_V3, "v3, R1's text, uses MISSION.md's words and names no folder"
     assert folder_given(2, False, True) and not folder_given(3, False, False) and not folder_given(3, True, True), "the goal text names a folder only when one is given"
     assert raised(lambda: folder_given(2, False, False), ValueError) and raised(lambda: folder_given(2, True, True), ValueError), "v2 names a folder in its body"
@@ -152,6 +152,10 @@ def goal_text() -> None:
     assert all(n in lib.__all__ and callable(getattr(lib, n)) for n in bl.V4_TOOLS + ("top_contexts",)), "v4's tools exist"
     assert all(re.search(rf"\b{n}\b", filled.replace(bl.GOAL_V4, bl.GOAL_V5)) for n in bl.V5_TOOLS) and all(n in lib.__all__ for n in bl.V5_TOOLS), "v5 names write_reasons"
     assert "{beat}" in bl.GOAL_V5 and "That is the score to beat" not in bl.GOAL_V5 and "needs a reason" in bl.GOAL_V5
+    v6 = filled.replace(bl.GOAL_V4, bl.GOAL_V6)
+    assert all(re.search(rf"\b{n}\b", v6) for n in bl.V6_TOOLS) and all(n in lib.__all__ and callable(getattr(lib, n)) for n in bl.V6_TOOLS), "v6 names its tools"
+    assert bl.GOAL_V6 == bl.GOAL_V5.replace(bl.V5_REPEAT, bl.V5_REPEAT + bl.V6_UNITS) and all(s in bl.GOAL_V6 for s in (
+        "6,144", "1,048,832", "4,096", "10,240", "flat 2,048", "theta 500,000", "i + 64", "post_attention_layernorm")), "v6 is v5 with the units and the attention facts"
     assert bl.beat_text({"name": "P0", "dev": 27.1, "N": 8537341, "check_gain": 11.12}) == ("The patch to beat is P0: 27.1 on dev with 8,537,341 "
                                                                                               "numbers, +11.12 points over S on check. A higher score counts, and so does the same score with fewer numbers.")
     assert bl.beat_text({"name": "R", "dev": 20.0, "N": 995328, "check_gain": None, "context": "The test is at 1,000,000."}).startswith(
@@ -526,6 +530,33 @@ def reads_script() -> None:
     assert sorted(x["id"] for x in out["items"]) == want and want, (len(out["items"]), len(want))
     assert out["checks"]["identity_max_abs"] == 0.0 and len(out["states"]) == 1 + 30 + 2 + 2 + 4 and len(out["interaction"]) == 2
     assert all(len(v["logodds"]) == len(want) for v in out["states"].values()) and "reads.json written" in outputs(cfg)[1]
+
+
+def lowrank_commit() -> None:
+    """A rank-1 write through the editor job on the fake (2026-11-10): write_lowrank on a body weight with a reason, work_patch, one commit.
+    The scorer accepts the term's reason row, the commit's N is m + n, the term is explained by its row, and its tensor's neurons are not
+    listed as unexplained (they are read without the term); a term loaded back from the committed patch stays one lowrank op. Goal text v6
+    names the tool and its cost."""
+    cell = r"""
+import torch
+t = "model.layers.0.mlp.gate_proj.weight"
+m, n = state("S")[t].shape
+g = torch.Generator().manual_seed(0)
+write_lowrank(t, torch.randn(m, generator=g), torch.randn(n, generator=g), reason="harness: one rank-1 term on gate_proj")
+P = work_patch()
+save_patch(P, "lr1")
+load_patch(P)
+print(size(P)["N"], m + n, [op["op"] for op in P.ops], size(work_patch())["N"])
+"""
+    steps = [{"python": cell}, {"commit": {"patch": "lr1", "forecast": 0.0, "evidence": "harness: a rank-1 term"}}, {"text": ""}, {"text": ""}]
+    cfg = make("lowrank_commit", steps, goal_version=6, beat={"name": "P0", "dev": 27.1, "N": 8537341, "check_gain": 11.12})
+    assert run(cfg) == 0
+    o = outputs(cfg)
+    assert o[0].split()[:2] == ["24", "24"] and "['lowrank']" in o[0] and o[0].split()[-1] == "24", o[0]
+    commit = next(r for r in rows(cfg, "manifest.jsonl") if r["kind"] == "commit")
+    assert commit["N"] == 24 and commit["lowrank_unexplained"] == {"count": 0, "terms": []} and len(commit["lowrank_reasons"]) == 1, commit
+    assert commit["unexplained"] == {"count": 0, "neurons": []} and commit["changed_outside_neurons"] == [], commit
+    assert "write_lowrank(" in load(cfg, "conversations/1.json")["text"] and all(t["goal_sha256"] == bl.GOAL_SHA256[6] for t in turn_files(cfg))
 
 
 def s_check_rows() -> None:
@@ -1238,7 +1269,7 @@ def launch_args() -> None:
 
 SCENARIOS = (goal_text, ladder_rule, prices, full_run, helpers, reasons, start_patch, history_rules, check_over_limit, commit_over_cap, commit_symlink, cell_error,
              kernel_crash, cell_idle, output_cap,
-             budget_exhausted, other_limits, no_commit, r1_run, v4_run, s_check_rows, matched_script, reads_script, reasons_fitted, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
+             budget_exhausted, other_limits, no_commit, r1_run, v4_run, s_check_rows, matched_script, reads_script, lowrank_commit, reasons_fitted, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
              notes_withheld, free_gpu_memory, freeze, wire, sandbox_plan, launch_args)
 
 

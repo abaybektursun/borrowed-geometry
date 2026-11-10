@@ -3324,6 +3324,123 @@ def test_head_instruments(tmp: pathlib.Path):
           and one["deciding_row"]["read_after"] is False and not one["correct"] and every_row["correct"], (one["deciding_row"], one["generated"], every_row["generated"]))
 
 
+def test_lowrank_writes(tmp: pathlib.Path):
+    """The rank-1 write (`write_lowrank`, `work_patch`, `fit_terms`; NOTES_lowrank.md) against `HeadSkillBolmo`'s known answer, through the
+    real library booted on `head_skill_core`: F's skill head differs from S's in one entry of each of its q, k and v rows, so three rank-1
+    terms (q: e_{a+1} e_0ᵀ, k: e_{a+1} e_BOSᵀ, v: 3 e_a e_BOSᵀ) with the head's gain entries are F, by hash. Beside each readout an input
+    that must not show it, and registered failing inputs: the same change written into the working state by hand (N = m·n), a loaded
+    patch's terms dropped (N = every entry they move), the neuron and head accounting on the whole state, the scorer's two-kind row check."""
+    from infra.pg import bytegraft_kernel as bk
+    from infra.pg.bytegraft_scorer import Scorer
+    items = [item(f"Say the letter for case {c}", SKILL_BYTE, "spell", c, i) for i, c in enumerate("abcdefgh")]
+    lib = boot_lib(tmp / "lowrank", "head_skill_core", items)
+    root = tmp / "lowrank" / "items_head_skill_core"
+    (root / "d_c.jsonl").write_text("".join(json.dumps({"id": f"dc{i}", "text": f"Question: Say the letter for case {c}\nAnswer: \"{SKILL_BYTE}\"."}) + "\n"
+                                            for i, c in enumerate("abcdefgh")))
+    (root / "d_o.jsonl").write_text("".join(json.dumps({"id": f"do{i}", "text": f"Ordinary text number {i}."}) + "\n" for i in range(4)))
+    lib.cfg.update(d_c=str(root / "d_c.jsonl"), d_o=str(root / "d_o.jsonl"))
+    tok, x, L = lib.tokenizer(), items[0], HEAD_LAYER
+    a = SKILL_HEAD * HEAD_DIM
+    name = lambda part: f"model.layers.{L}.self_attn.{part}.weight"     # noqa: E731
+    q, k, v = name("q_proj"), name("k_proj"), name("v_proj")
+    s_state, f_state = lib.state("S"), lib.state("F")
+    s_root, f_root, shapes = M.state_root(s_state), M.state_root(f_state), M.keys_shapes(s_state)
+    e = lambda i, n=H_SIZE: torch.nn.functional.one_hot(torch.tensor(i), n).float()      # noqa: E731
+    log = root / "scratch" / "patch_reasons.jsonl"
+    changed = lambda w: sorted(t for t in s_state if not torch.equal(w[t], s_state[t]))   # noqa: E731
+
+    lib.reset()
+    raises("[lowrank] write_lowrank: no reason, no write", ValueError, lambda: lib.write_lowrank(q, e(a + 1), e(0), reason=" "))
+    raises("[lowrank] write_lowrank: a 1-D tensor is not a 2-D body weight", ValueError, lambda: lib.write_lowrank(name("q_norm"), e(0), e(0), reason="x"))
+    raises("[lowrank] write_lowrank: the output head is not a body weight", ValueError, lambda: lib.write_lowrank("lm_head.weight", e(0, 520), e(0), reason="x"))
+    raises("[lowrank] write_lowrank: u of the wrong length", ValueError, lambda: lib.write_lowrank(q, e(0, H_SIZE + 1), e(0), reason="x"))
+    raises("[lowrank] write_lowrank: a value that is not finite", ValueError, lambda: lib.write_lowrank(q, e(0) * float("nan"), e(0), reason="x"))
+    check("[lowrank] write_lowrank: a refused write leaves no row and no change", not log.exists() and M.state_root(lib._start_state()) == s_root and lib._terms == {})
+    row = lib.write_lowrank(q, e(a + 1), e(0), reason="dry run: F's skill head's q reads coordinate 0")
+    work = lib._start_state()
+    check("[lowrank] one rank-1 term: size(work_patch()) is m + n, the patch is one lowrank op, the state is S + u vᵀ on that tensor (here F's q_proj, "
+          "bit for bit) and S elsewhere", lib.size(lib.work_patch())["N"] == 2 * H_SIZE and [op["op"] for op in lib.work_patch().ops] == ["lowrank"]
+          and changed(work) == [q] and torch.equal(work[q], f_state[q]) and M.state_root(lib.state("S")) == s_root)
+    check("[lowrank] the reason row: tensor, term index, the hash of u and of v as written", I.read_jsonl(log) == [row] and row["term"] == 0 and row["tensor"] == q
+          and row["sha256"] == {"u": M.tensor_sha(e(a + 1)), "v": M.tensor_sha(e(0))} and set(row) == {"tensor", "term", "slices", "sha256", "reason", "time"})
+
+    lib.reset()
+    gen = torch.Generator().manual_seed(4)
+    u1, v1, u2, v2 = (torch.randn(H_SIZE, generator=gen) for _ in range(4))
+    t2 = name("o_proj")
+    lib.write_lowrank(t2, u1, v1, reason="dry run: a first term")
+    lib.write_lowrank(t2, u2, v2, reason="dry run: a second term on the same tensor")
+    work, wp = lib._start_state(), lib.work_patch()
+    check("[lowrank] two terms on one tensor stack to rank 2 in one op, N 2(m + n), the state S + u1 v1ᵀ + u2 v2ᵀ, and the patch replays it bit for bit",
+          [op["op"] for op in wp.ops] == ["lowrank"] and wp.arrays[wp.ops[0]["U"]].shape == (H_SIZE, 2) and M.validate(wp, shapes, 10 ** 6) == 4 * H_SIZE
+          and torch.allclose(work[t2], s_state[t2] + torch.outer(u1, v1) + torch.outer(u2, v2), atol=1e-6) and M.state_root(M.apply(s_state, wp)) == M.state_root(work))
+    dense = wp
+    lib.reset()
+    by_hand = lib._start_state()
+    by_hand[t2] = s_state[t2] + torch.outer(u1, v1)
+    check("[lowrank] registered failing input: the same term written into the working state by hand comes back as every entry it moves, m·n",
+          lib.size(lib.work_patch())["N"] == H_SIZE * H_SIZE)
+    lib.load_patch(dense)
+    check("[lowrank] a loaded patch's lowrank op comes back as one lowrank op of its size, replaying the same state", lib.size(lib.work_patch())["N"] == dense.size()
+          and M.state_root(M.apply(s_state, lib.work_patch())) == M.state_root(M.apply(s_state, dense)))
+    good_terms = lib._terms_of
+    lib._terms_of = lambda patch: {}
+    try:
+        lib.load_patch(dense)
+        lost = lib.size(lib.work_patch())["N"]
+    finally:
+        lib._terms_of = good_terms
+    check("[lowrank] registered failing input: with a loaded patch's terms dropped, work_patch counts every entry they move", lost == H_SIZE * H_SIZE, lost)
+    start = root / "start_lowrank"
+    dense.write(start)
+    held_start, lib.cfg["start_patch"], lib._work = lib.cfg["start_patch"], str(start), None
+    check("[lowrank] a start patch's lowrank op comes back as one lowrank op of its size (the fault of NOTES_lowrank.md)", lib.size(lib.work_patch())["N"] == dense.size())
+    lib.cfg["start_patch"] = held_start
+    lib.reset()
+
+    log.unlink()
+    rows = [lib.write_lowrank(q, e(a + 1), e(0), reason="dry run: F's q reads coordinate 0"),
+            lib.write_lowrank(k, e(a + 1), e(BOS_COORD), reason="dry run: F's k reads the BOS coordinate"),
+            lib.write_lowrank(v, 3 * e(a), e(BOS_COORD), reason="dry run: F's v reads the BOS coordinate, times 3")]
+    gains_row = lib.write_head(L, SKILL_HEAD, q_gain="F", k_gain="F", reason="dry run: F's gains on that head")
+    work, wp = lib._start_state(), lib.work_patch()
+    p_f, p_w = lib.head_pattern("F", x, L, SKILL_HEAD), lib.head_pattern(None, x, L, SKILL_HEAD)
+    check("[lowrank] three rank-1 terms and the head's gain entries are F, by hash: F's pattern on the skill head and F's answer on every item",
+          M.state_root(work) == f_root and torch.allclose(p_w["weights"], p_f["weights"], atol=1e-6) and all(Z.decode(lib.work_model(), tok, y)["correct"] for y in items))
+    check("[lowrank] the patch: three lowrank ops, then the gains' sparse entries; the validator counts 3(m + n) + 2 × 4, and it replays F",
+          [op["op"] for op in wp.ops] == ["lowrank"] * 3 + ["sparse"] * 2 and M.validate(wp, shapes, 10 ** 6) == 3 * 2 * H_SIZE + 2 * HEAD_DIM
+          and M.state_root(M.apply(s_state, wp)) == f_root)
+    logged = I.read_jsonl(log)
+    applied = M.apply(s_state, wp)
+    sparse_only = M.apply(s_state, M.Patch([op for op in wp.ops if op["op"] == "sparse"], {kk: vv for kk, vv in wp.arrays.items() if not kk.startswith("t")}))
+    check("[lowrank] the commit's term reasons: all three kept, none unexplained; the head, read without its terms, changed in its gains alone and is "
+          "explained by the gains' row; no neuron changed", sorted(W.lowrank_reason_fields(logged, wp)["lowrank_reasons"], key=lambda r: r["tensor"])
+          == sorted(({**r, "term_in_commit": 0} for r in rows), key=lambda r: r["tensor"]) and W.lowrank_reason_fields(logged, wp)["lowrank_unexplained"]
+          == {"count": 0, "terms": []} and W.head_reason_fields(logged, applied, s_state, HEAD_DIM, units=sparse_only)
+          == {"head_reasons": [gains_row], "head_unexplained": {"count": 0, "heads": []}} and W.neurons_of(s_state, sparse_only) == set())
+    check("[lowrank] registered failing inputs: read on the whole state the head's q, k and v rows are named by no row, so it counts as unexplained; "
+          "with no reason rows the three terms are unexplained", W.head_reason_fields(logged, applied, s_state, HEAD_DIM)["head_unexplained"]["count"] == 1
+          and W.lowrank_reason_fields([gains_row], wp)["lowrank_unexplained"]["count"] == 3)
+    owner = SimpleNamespace(cfg={"scratch": str(log.parent)})
+    check("[lowrank] the scorer reads a reasons file holding term rows", Scorer.scratch_rows(owner, "patch_reasons.jsonl", (W.REASON_ROW, W.HEAD_REASON_ROW, W.LOWRANK_REASON_ROW)) == logged)
+    raises("[lowrank] registered failing input: the scorer's neuron and head row check alone refuses a term's row", bk.Refused,
+           lambda: Scorer.scratch_rows(owner, "patch_reasons.jsonl", (W.REASON_ROW, W.HEAD_REASON_ROW)), code="bad_row")
+
+    record = lib.fit_terms({"steps": 3, "batch_c": 2, "batch_o": 2, "max_tokens": 10 ** 6, "lr": 1e-2})
+    work, after = lib._start_state(), lib.work_patch()
+    moved = [not np.array_equal(after.arrays[op["U"]], wp.arrays[op["U"]]) or not np.array_equal(after.arrays[op["V"]], wp.arrays[op["V"]]) for op in wp.ops[:3]]
+    check("[lowrank] fit_terms keeps N and the ops, moves the terms, holds the gain entries at F's values, and the patch replays the working state bit for bit",
+          after.size() == wp.size() and [op["op"] for op in after.ops] == [op["op"] for op in wp.ops] and any(moved) and len(record["rows"]) == 3
+          and all(torch.equal(work[name(g)], f_state[name(g)]) for g in ("q_norm", "k_norm")) and M.state_root(M.apply(s_state, after)) == M.state_root(work), moved)
+    tools = [{"fn": "fit_terms", "args_summary": {}, "time": "2999-01-01T00:00:00Z"}]
+    refit = W.lowrank_reason_fields(logged, after, tools)
+    check("[lowrank] after fit_terms each moved term keeps its row as written by the editor, then fitted; with no fit call it is unexplained",
+          refit["lowrank_unexplained"]["count"] == 0 and sum(r.get("kept_as") == "written by the editor, then fitted" for r in refit["lowrank_reasons"]) == sum(moved)
+          and W.lowrank_reason_fields(logged, after)["lowrank_unexplained"]["count"] == sum(moved), refit)
+    lib.reset()
+    raises("[lowrank] fit_terms with no term raises", ValueError, lambda: lib.fit_terms({"steps": 1}))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -3339,7 +3456,7 @@ def main():
              test_decode_stops, test_stop_controls, test_utf8, test_strict, test_cache, test_token_decode, test_decode_tf, test_decode_tf_known, test_forward_reads, test_totals, test_bootstrap, test_padding,
              test_grad_pass, test_losses, test_fit, test_carry, test_rank, test_env_reads]
     with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read,
-                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_head_instruments, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_first_error_kinds, test_all_rows, test_record_versions, test_recall_and_split, test_copy_margin, test_deciding_row_late, test_pooled_late_row]
+                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_head_instruments, test_lowrank_writes, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_first_error_kinds, test_all_rows, test_record_versions, test_recall_and_split, test_copy_margin, test_deciding_row_late, test_pooled_late_row]
     for fn in plain:
         before = COUNT["checks"]
         fn()

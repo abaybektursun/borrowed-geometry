@@ -396,20 +396,26 @@ class Scorer:
         """The commit's fields of adoptions A8, A10, A14, A15 and the reasons of its neurons: the break rate on `dev`, the
         super-weight count, the tensors changed outside the body MLPs, and for an editor run the tool-use counts and read shares,
         the rows of patch_reasons.jsonl for the support's neurons whose written slices the commit keeps, and the support neurons
-        with no such row (`unexplained`; review of 2026-11-08, C6), and the same for attention heads (`head_reasons`, `head_unexplained`)."""
+        with no such row (`unexplained`; review of 2026-11-08, C6), the same for attention heads (`head_reasons`, `head_unexplained`)
+        and for rank-1 terms (`lowrank_reasons`, `lowrank_unexplained`). Neurons and heads are read on S with the patch's other ops
+        alone, so a term on a projection is accounted as a term, not as every neuron or head it touches."""
         from infra.pg import bytegraft_board as W
         state = self.core.models.apply(self.s_state, patch)
+        rest = [op for op in patch.ops if op["op"] != "lowrank"]
+        units = state if len(rest) == len(patch.ops) else self.core.models.apply(self.s_state, self.core.models.Patch(
+            rest, {op[f]: patch.arrays[op[f]] for op in rest for f in ("idx", "values") if f in op}))
         if self.top is None:
             self.top = W.super_weights(self.s_state)
-        neurons = W.neurons_of(self.s_state, state)
+        neurons = W.neurons_of(self.s_state, units)
         out = {"break_dev": W.break_rate(self.base("dev"), dev_rows), "super_weights": W.super_weight_count(self.s_state, state, self.top),
                "changed_outside_neurons": W.changed_outside(self.s_state, state), "wall_s": self.wall_base + time.monotonic() - self.t0}
         if self.cfg.get("scratch"):
             tools = self.scratch_rows("tool_use.jsonl", W.TOOL_ROW)
             out["tool_use"] = W.tool_use(tools, neurons)
-            reasons = self.scratch_rows("patch_reasons.jsonl", (W.REASON_ROW, W.HEAD_REASON_ROW))
+            reasons = self.scratch_rows("patch_reasons.jsonl", (W.REASON_ROW, W.HEAD_REASON_ROW, W.LOWRANK_REASON_ROW))
             out.update(W.reason_fields(reasons, neurons, state, tools))
-            out.update(W.head_reason_fields(reasons, state, self.s_state, self.head_dim, tools))
+            out.update(W.head_reason_fields(reasons, state, self.s_state, self.head_dim, tools, units=units))
+            out.update(W.lowrank_reason_fields(reasons, patch, tools))
         return out
 
     def op_check(self, req: dict) -> dict:

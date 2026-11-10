@@ -420,6 +420,7 @@ def library_tests(run: Runner, job, got: dict) -> None:
     run.release(got, "work_patch", "saved")
     t("tool.reset", lib.reset, needs=("boot",))
     head_tests(run, x1, x2, layer)
+    lowrank_tests(run, job, x1, layer)
 
 
 def head_tests(run: Runner, x1: dict, x2: dict, layer: int) -> None:
@@ -559,6 +560,110 @@ def head_tests(run: Runner, x1: dict, x2: dict, layer: int) -> None:
             raise AssertionError(f"the patch of one written head counts {n}, the head's slices differ from S's in {moved} entries")
         return {"N": n, "row": row}
     t("tool.write_head", write, needs=("boot",), inputs={"layer": layer, "head": 0, "slices": "all six, F's"})
+
+
+def lowrank_tests(run: Runner, job, x1: dict, layer: int) -> None:
+    """The rank-1 write on the real model (studies/bytegraft/NOTES_lowrank.md), each with an assertion that fails when the tool is wrong."""
+    t = run.test
+    prefix = lib.ATTN.format(layer)
+    q_name, k_name, g_name = f"{prefix}.q_proj.weight", f"{prefix}.k_proj.weight", f"model.layers.{layer}.mlp.gate_proj.weight"
+
+    def q_head():
+        """A rank-1 term on q_proj inside head 0's rows, built to raise head 0's weight on one row at the deciding row: u is the gradient
+        of that row's log weight with respect to the head's q before the norm (back through rotary at the deciding row and the q_norm gain,
+        the shared RMS held), made orthogonal to the head's q there so that the RMS over the flat projection does not move to first
+        order, scaled to 2% of that q; v makes vᵀh = 1 at the deciding row, so the row's q gains exactly u. Predicted: +u raises the
+        weight on that row, −u lowers it, the parse stays, and the patch is one lowrank op of m + n stored numbers."""
+        lib.reset()
+        m = lib.work_model()
+        attn = m.get_submodule(prefix)
+        D = lib._head_shape(attn)[0]
+        before = lib.head_pattern(None, x1, layer, 0)
+        held = {}
+        pre = attn.register_forward_pre_hook(lambda _, args, kwargs: held.update(
+            h=kwargs["hidden_states"].detach(), pe=tuple(z.detach() for z in kwargs["position_embeddings"])), with_kwargs=True)
+        try:
+            lib._decide(m, x1, lib._deciding(x1)["deciding_offset"])
+        finally:
+            pre.remove()
+        row, w = before["decides"], before["weights"].double()
+        target = int(torch.argsort(w, descending=True)[1]) if len(w) > 1 else 0
+        with torch.no_grad():
+            hf = held["h"].float()
+            cos, sin = (z.double()[0] for z in held["pe"])
+            kk = attn.k_norm(attn.k_proj(hf)).double()[0].view(hf.shape[1], -1, D)[:, 0]
+            kk = kk * cos + lib._rotate_half(kk) * sin
+            a = kk[target] - (w.to(kk.device)[:, None] * kk[:row + 1]).sum(0)          # ∂ log w[target] / ∂ q after rotary, times √D
+            a = a * cos[row] - lib._rotate_half(a) * sin[row]                           # back through rotary at the deciding row
+            b = attn.q_norm.weight[:D].double() * a
+            qh = attn.q_proj(hf).double()[0, row, :D]
+            b = b - (b @ qh) / (qh @ qh) * qh
+            u = torch.zeros(attn.q_proj.weight.shape[0], dtype=torch.float64)
+            u[:D] = (0.02 * qh.norm() * b / b.norm()).cpu()
+            hr = hf.double()[0, row]
+            v = (hr / (hr @ hr)).cpu()
+        out = {}
+        for sign in (1, -1):
+            lib.reset()
+            lib.write_lowrank(q_name, sign * u, v, reason="GPU smoke test: a rank-1 q write toward one row of head 0")
+            after = lib.head_pattern(None, x1, layer, 0)
+            if after["decides"] != row or after["weights"].shape != before["weights"].shape:
+                raise AssertionError(f"the parse moved under the write: deciding row {after['decides']} against {row}")
+            out[sign] = float(after["weights"][target]) - float(w[target])
+            if sign == 1:
+                wp = lib.work_patch()
+                n = M.validate(wp, M.keys_shapes(lib.state("S")), 10 ** 7)
+        lib.reset()
+        size = sum(lib.state("S")[q_name].shape)
+        if not (out[1] > 0 > out[-1]) or n != size or [op["op"] for op in wp.ops] != ["lowrank"]:
+            raise AssertionError(f"head 0's weight on row {target} moved {out[1]:+.3g} under +u and {out[-1]:+.3g} under -u (predicted + then -); "
+                                 f"N {n} against m + n {size}; ops {[op['op'] for op in wp.ops]}")
+        return {"target_row": target, "weight_before": float(w[target]), "change_plus": out[1], "change_minus": out[-1], "N": n}
+    t("tool.write_lowrank_q_head", q_head, needs=("boot",), inputs={"item": x1["id"], "layer": layer, "head": 0, "tensor": q_name})
+
+    def exact():
+        """Terms on q_proj and gate_proj, an edit by write_neuron on gate_proj, then a second term there: the patch replays the working
+        state bit for bit, the validator counts each term as m + n and the edited row once, and loading the patch back gives the same
+        state and the same patch size (a loaded patch's terms stay terms)."""
+        lib.reset()
+        s, gen = lib.state("S"), torch.Generator().manual_seed(0)
+
+        def term(name: str) -> None:
+            rows, cols = s[name].shape
+            lib.write_lowrank(name, 1e-3 * torch.randn(rows, generator=gen), torch.randn(cols, generator=gen), reason="GPU smoke test: exactness")
+        term(q_name)
+        term(g_name)
+        lib.write_neuron(layer, 0, gate_row="F", reason="GPU smoke test: an edit on a tensor with a term")
+        term(g_name)
+        work, wp = lib._start_state(), lib.work_patch()
+        root, replay = M.state_root(work), M.state_root(M.apply(s, wp))
+        n, want = M.validate(wp, M.keys_shapes(s), 10 ** 8), sum(s[q_name].shape) + 2 * sum(s[g_name].shape) + s[g_name].shape[1]
+        lib.load_patch(wp)
+        again = (M.state_root(lib._start_state()), lib.work_patch().size())
+        lib.reset()
+        if replay != root or n != want or again != (root, n):
+            raise AssertionError(f"replay {replay[:12]} against the working state {root[:12]}; N {n} against {want}; loaded back {again[0][:12]}, N {again[1]}")
+        return {"N": n, "state_root": root[:12]}
+    t("tool.lowrank_state_exact", exact, needs=("boot",), inputs={"tensors": [q_name, g_name], "edit": "write_neuron gate row 0 from F"})
+
+    def terms_fit():
+        """Two terms on q_proj and k_proj, then fit_terms at the job's fit settings: N and the ops stay, the factors move, and the patch
+        replays the working state bit for bit."""
+        lib.reset()
+        s, gen = lib.state("S"), torch.Generator().manual_seed(1)
+        for name in (q_name, k_name):
+            rows, cols = s[name].shape
+            lib.write_lowrank(name, 1e-3 * torch.randn(rows, generator=gen), torch.randn(cols, generator=gen), reason="GPU smoke test: fit_terms")
+        wp = lib.work_patch()
+        rec = lib.fit_terms(job.fit_cfg())
+        after = lib.work_patch()
+        moved = [not (np.array_equal(after.arrays[op["U"]], wp.arrays[op["U"]]) and np.array_equal(after.arrays[op["V"]], wp.arrays[op["V"]])) for op in wp.ops]
+        exact_ = M.state_root(M.apply(s, after)) == M.state_root(lib._start_state())
+        lib.reset()
+        if after.size() != wp.size() or [op["op"] for op in after.ops] != ["lowrank"] * 2 or not all(moved) or not exact_:
+            raise AssertionError(f"N {wp.size()} then {after.size()}; ops {[op['op'] for op in after.ops]}; moved {moved}; replays the working state: {exact_}")
+        return {"N": after.size(), "steps": len(rec["rows"]), "stopped": rec["stopped"]}
+    t("tool.fit_terms", terms_fit, needs=("boot",), inputs={"tensors": [q_name, k_name], "fit_cfg": "the job's, --fit-steps and --fit-tokens"})
 
 
 def scorer_tests(run: Runner, job, got: dict) -> None:
