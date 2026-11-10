@@ -493,6 +493,72 @@ def otransfer(root: pathlib.Path, bank: pathlib.Path, env: dict) -> None:
           bad.stderr[-400:])
 
 
+def fresh(root: pathlib.Path, bank: pathlib.Path, env: dict, c: dict) -> None:
+    """`bytegraft_look2 --part fresh` on this fake core, on the commit and check reads of a class N run (`N.fit_swap.1`, whose scorer read
+    check_r3), copied into editor-run folders with an editor run's args.json. Known answers: the empty patch gives S's rows exactly;
+    `--reproduce` gives the totals the run's scorer recorded on check_r3 for the committed state. Registered failing inputs, each stopping
+    the job before any read: a check file the commit's own run read; one a run along its chain of start patches read; the same bytes under
+    another path; a folder that is not <out>/commits/<n>/; and for `--reproduce`, a recorded C changed."""
+    src, scorer = c["runs"]["N.fit_swap.1"] / "run", bank / "scorer"
+    state = M.apply(M.state_of(load("stage1_1b")), M.Patch.read(src / "commits" / "1"))
+    recorded = [json.loads(p.read_text()) for p in sorted((src / "check").glob("*/totals.json"))]
+    match = [t for t in recorded if t["state_root"] == M.state_root(state)]
+    check("fresh: the class N run read its committed patch by check, the known answer for --reproduce", len(match) >= 1, len(recorded))
+
+    def editor_run(name: str, check_file: pathlib.Path, start: str) -> pathlib.Path:
+        d = root / "fresh" / name
+        shutil.copytree(src / "commits" / "1", d / "commits" / "1")
+        shutil.copytree(src / "check", d / "check")
+        shutil.copyfile(src / "manifest.jsonl", d / "manifest.jsonl")
+        (d / "args.json").write_text(json.dumps({"args": {"check_s3": str(check_file), "start_patch": start, "s_override": None}}))
+        return d
+    a = editor_run("a", scorer / "check_r3.jsonl", "empty")
+    b = editor_run("b", scorer / "check_r5.jsonl", str(a / "commits" / "1"))
+    shutil.copyfile(scorer / "check_r3.jsonl", root / "fresh" / "renamed.jsonl")
+    renamed = editor_run("renamed", root / "fresh" / "renamed.jsonl", "empty")
+    changed = editor_run("changed", scorer / "check_r3.jsonl", "empty")
+    for p in (changed / "check").glob("*/totals.json"):
+        t = json.loads(p.read_text())
+        p.write_text(json.dumps({**t, "totals": {**t["totals"], "C": t["totals"]["C"] + 0.01}}))
+    base = [sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_look2", "--part", "fresh", "--core", CORE]
+    out = root / "fresh" / "out"
+    run("bytegraft_look2", [*base[3:], "--out", str(out), "--work", str(root / "fresh" / "work"), "--check", str(scorer / "check_r4.jsonl"),
+                            "--patch", "empty=empty", "--patch", f"a={a}/commits/1", "--patch", f"b={b}/commits/1", "--reproduce", "a",
+                            "--pair", "a,empty", "--pair", "b,a"], env)
+    m = json.loads((out / "metrics.json").read_text())["steps"]
+    rows = {n: pd.read_parquet(out / f"fresh_{n}.parquet") for n in ("S", "empty", "a", "b")}
+    check("fresh: the empty patch gives S's rows exactly and S's state root; its interval against S is 0",
+          rows["empty"].equals(rows["S"]) and m["empty"]["state_root"] == m["S"]["state_root"]
+          and m["empty"]["vs_S"]["d"] == m["empty"]["vs_S"]["lo"] == m["empty"]["vs_S"]["hi"] == 0.0, m["empty"]["vs_S"])
+    check("fresh --reproduce: the commit on its own run's check_r3 gives the totals the run's scorer recorded for that state, read before any other",
+          m["reproduce"]["same_totals"] and m["reproduce"]["C"] == match[0]["totals"]["C"] and m["reproduce"]["state_root"] == M.state_root(state)
+          and list(m)[:3] == ["checked", "reproduce", "S"], m["reproduce"])
+    check("fresh: the checks read along each commit's chain are recorded, its own run's first; the two copies of one patch read alike on check_r4",
+          m["checked"]["patches"]["a"]["checks_read"] == [str(scorer / "check_r3.jsonl")]
+          and m["checked"]["patches"]["b"]["checks_read"] == [str(scorer / "check_r5.jsonl"), str(scorer / "check_r3.jsonl")]
+          and rows["a"].equals(rows["b"]) and m["a"]["state_root"] == M.state_root(state) and m["a"]["N"] == M.Patch.read(src / "commits" / "1").size()
+          and m["pairs"]["b_minus_a"]["d"] == 0.0 and m["checked"]["items"] == len(rows["S"]) == len(I.load_set(scorer / "check_r4.jsonl")))
+    check("fresh: each patch against S and each named pair, with intervals", set(m["pairs"]) == {"a_minus_empty", "b_minus_a", "seconds"}
+          and all(v["lo"] <= v["d"] <= v["hi"] for v in [m["pairs"]["a_minus_empty"], m["a"]["vs_S"], m["b"]["vs_S"]])
+          and m["a"]["vs_S"]["d"] == m["pairs"]["a_minus_empty"]["d"], m["pairs"])
+    for label, chk, spec, says in (("the commit's own run read it", "check_r3.jsonl", f"a={a}/commits/1", "nothing scored"),
+                                   ("a run along the chain of start patches read it", "check_r3.jsonl", f"b={b}/commits/1", "nothing scored"),
+                                   ("the commit's own run read it, b", "check_r5.jsonl", f"b={b}/commits/1", "nothing scored"),
+                                   ("its bytes were read under another path", "check_r3.jsonl", f"renamed={renamed}/commits/1", "nothing scored"),
+                                   ("the folder is not <out>/commits/<n>/", "check_r4.jsonl", f"x={a}/check/1", "not a stored commit folder")):
+        bad = root / "fresh" / f"out_bad_{label.replace(' ', '_')}"
+        done = subprocess.run([*base, "--out", str(bad), "--work", str(bad) + "_work", "--check", str(scorer / chk), "--patch", spec],
+                              env=env, capture_output=True, text=True)
+        check(f"fresh: registered failing input, {chk} when {label}, stops the job before any read", done.returncode != 0 and says in done.stderr
+              and not list(bad.glob("fresh_*.parquet")), done.stderr[-300:])
+    bad = root / "fresh" / "out_bad_reproduce"
+    done = subprocess.run([*base, "--out", str(bad), "--work", str(bad) + "_work", "--check", str(scorer / "check_r4.jsonl"),
+                           "--patch", f"changed={changed}/commits/1", "--reproduce", "changed"], env=env, capture_output=True, text=True)
+    check("fresh --reproduce: registered failing input, a recorded C changed by 0.01 stops the job before any read on the named check file",
+          done.returncode != 0 and "not the recorded" in done.stderr and not list(bad.glob("fresh_*.parquet"))
+          and json.loads((bad / "metrics.json").read_text())["steps"]["reproduce"]["same_totals"] is False, done.stderr[-300:])
+
+
 def gpu_smoke(root: pathlib.Path, bank: pathlib.Path, env: dict, twin: pathlib.Path) -> None:
     """The GPU smoke test's runner on this fake core (SPEC §13.3): every test runs; the registered failing input, a planted failure of
     `tool.save_patch`, is recorded with its traceback, the test behind it (`tool.load_patch`) reads "not run: prerequisite failed", and
@@ -2358,6 +2424,8 @@ def test_components_script(job):
     check("components refit mode: the fits of FITS run one after the other on each set (the matched-tokens rerun's form), top112 holds every term",
           all(len(r["fits"]) == 2 for r in ro2["refits"]) and ro2["fit_tokens"] == 800 and len(ro2["sets"]["top112"]["ops"]) == 112
           and not same_factors(M.Patch.read(outbox / "refit_1"), top32_components))
+    raises("components refit mode: registered failing input, one set (components_3's BG_SETS) is refused by the script's own rule, the lines "
+           "launch_editor.sh runs before it launches", AssertionError, lambda: refit_run("top32", "400:0:1e-4"))
     other = folder / "start_other"
     shutil.rmtree(other, ignore_errors=True)
     P0.select(list(range(111))).write(other)
@@ -2902,6 +2970,7 @@ def main():
     extended_stage(root, bank, env, twin)
     board = round2(root, bank, board, env, shapes)
     runs = continuations(root, bank, board, env, shapes)
+    fresh(root, bank, env, runs)
     board = later_rounds(root, bank, board, env, runs)
     hnet_job(root, bank, env)
     (board / "rounds" / "R1").mkdir(parents=True, exist_ok=True)

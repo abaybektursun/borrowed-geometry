@@ -352,7 +352,7 @@ def main() -> None:
     (out / "metrics.json").write_text(json.dumps({"status": status, "exit_code": code, "attempt": a.attempt, "meter": meter,
                                                   "goal_version": a.goal_version, "goal_sha256": GOAL_SHA256[a.goal_version],
                                                   "angle": a.angle, "fit_log": logs["fit_log.jsonl"], "logs": logs, "r1_reasons": r1,
-                                                  "r1_pass": result.get("r1_pass")},
+                                                  "r1_pass": result.get("r1_pass"), "failed_step": result.get("failed_step")},
                                                  indent=1))
     sys.exit(code)
 

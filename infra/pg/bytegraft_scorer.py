@@ -581,6 +581,8 @@ class Scorer:
         """The last commit stands. With no commit the result is the start patch (SPEC 9.3)."""
         commits = self.commits()
         result = {"reason": req["reason"], "commits": len(commits), "meter": self.meter}
+        if req.get("failed_step"):            # a scripted step that failed ended the run (bytegraft_loop.EXIT_SCRIPT_FAILED)
+            result["failed_step"] = req["failed_step"]
         if commits:
             last = commits[-1]
             result.update(patch=f"commits/{last['n']}", state_root=last["state_root"], N=last["N"], dev=last["dev"])

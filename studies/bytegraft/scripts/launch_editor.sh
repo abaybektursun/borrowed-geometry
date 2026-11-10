@@ -48,6 +48,7 @@
 # top112,random32:0,random32:1 (components_2: does refitting P0 alone raise it; the top 32 against N-matched random 32 at equal tokens);
 # BG_FITS tokens:seed:lr per fit, default 1500000:2:1e-4. The matched-tokens rerun of an editor run: BG_SETS top32,random32:0,random32:1
 # and BG_FITS that run's own fit_terms calls in order. Start, dev rows and cap as `components`. Goal text v4: the script backend never reads it.
+# The launch runs the script's own check of BG_SETS and BG_FITS (its lines marked "launch check") and launches nothing that check refuses.
 # `compress` is an editor run on key BG_KEY with goal text v7 from a stored low-rank commit (BG_START, default the same commit as
 # `components`), a head-to-head at a fixed size: the cap is read from the components run's result.json (BG_COMPONENTS, default
 # components_1's out/), the N of its committed top-32 refit, and is not typed. BG_BEAT is required, a file in the repo built from that run
@@ -122,8 +123,14 @@ if [ "$BACKEND" = explore ] || [ "$BACKEND" = matched ] || [ "$BACKEND" = reads 
 --script-set REFIT=${BG_REFIT:-1500000:2:1e-4}"
   elif [ "$BACKEND" = refit ]; then
     CAP=${BG_CAP:-1000000}
-    WHO="--backend script --script infra/pg/bytegraft_components_refit_script.json --script-set SETS=${BG_SETS:-top112,random32:0,random32:1} \
---script-set FITS=${BG_FITS:-1500000:2:1e-4} --script-input ${COMP%/}/components.json --script-input ${COMP%/}/components_rows.parquet"
+    SETS=${BG_SETS:-top112,random32:0,random32:1}; FITS=${BG_FITS:-1500000:2:1e-4}
+    # the script's own lines between "launch check from here" and "to here", run with SETS and FITS filled: what they refuse is not
+    # launched (components_3 launched BG_SETS=top32, which the script's first cell refused on the instance, 2026-11-10)
+    python3 -c "import json, sys; c = json.load(open(sys.argv[1]))[0]['python']; b = c.split('# launch check from here')[1].split(chr(10), 1)[1].split('# launch check to here')[0]; exec(b.replace('<<SETS>>', sys.argv[2]).replace('<<FITS>>', sys.argv[3]), {})" \
+      infra/pg/bytegraft_components_refit_script.json "$SETS" "$FITS" \
+      || { echo "launch_editor.sh: the refit script refuses BG_SETS=$SETS BG_FITS=$FITS (its assertion above); nothing launched" >&2; exit 2; }
+    WHO="--backend script --script infra/pg/bytegraft_components_refit_script.json --script-set SETS=$SETS \
+--script-set FITS=$FITS --script-input ${COMP%/}/components.json --script-input ${COMP%/}/components_rows.parquet"
   else
     CAP=${BG_CAP:-10000000}
     WHO="--backend script --script infra/pg/bytegraft_reads_script.json --script-set BLOCKS=${BG_BLOCKS:-0-3,4-7,8-11,12-15}"

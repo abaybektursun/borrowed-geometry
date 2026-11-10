@@ -9,7 +9,10 @@ a tool it has written the intent, so an instance lost mid-turn leaves a record w
 reports to the editor.
 
 Exit codes: 0, the run closed and `result.json` holds its result. 75, resumable: an outage, or a spend limit.
-Relaunch on attempt_2 with resume_from set. Anything else is a failure with a traceback.
+Relaunch on attempt_2 with resume_from set. 1 for a scripted run whose step failed: the script backend stops at the first cell that
+raises or the first `check`, `commit` or `reset` that returns an error, unless that step carries "may_fail", and `result.json` names
+the step (`failed_step`; components_3 ran on with every step failing and exited 0, 2026-11-10). Anything else is a failure with a
+traceback.
 
 The history is append-only: refusals and cut replies are dropped from it before they enter, nothing is edited
 afterwards, and a handoff is a new conversation. Prompt caching and preserved thinking both need this.
@@ -32,6 +35,7 @@ from infra.pg import neurons_llm
 from infra.pg.neurons_llm import Retryable, anthropic_usage, call_with_retry
 
 EXIT_RESUMABLE = 75
+EXIT_SCRIPT_FAILED = 1
 API_ROUND_SLEEP_S = 60      # between rounds of call_with_retry, while the outage window lasts
 
 # SPEC 9.5. Version 1 ran the smoke; version 3, below, runs the known-answer run R1. Version 2 (v2.5) adds the circuit hypothesis, the
@@ -579,7 +583,8 @@ class ScriptBackend(Backend):
         {"refusal": category}: a refusal with empty content
         {"cut": true}: stop_reason max_tokens, with a tool call the loop must not run
         {"error": 429, "times": n}: n failed attempts of the next call, or {"error": "spend_cap"}
-    Any step may carry "usage": {"input_tokens", "output_tokens", "cache_creation", "cache_read"}."""
+    Any step may carry "usage": {"input_tokens", "output_tokens", "cache_creation", "cache_read"}. A tool step whose call fails ends
+    the run with exit 1 (`Run.acted`) unless it carries "may_fail": "<why it is expected to fail>"."""
 
     def __init__(self, cfg: dict):
         super().__init__(cfg)
@@ -587,6 +592,10 @@ class ScriptBackend(Backend):
         self.steps = json.loads(Path(cfg["script"]).read_text())
         self.at = 0
         self.failures = 0
+
+    def may_fail(self):
+        """The last step replayed: its "may_fail" reason, or None."""
+        return self.steps[self.at - 1].get("may_fail")
 
     def call(self, req: dict):
         check_history(req["messages"])
@@ -711,6 +720,7 @@ class Run:
         self.last_text = ""
         self.run_notes = ""
         self.done = None
+        self.failed_step = None       # a scripted step that failed, which ends the run with EXIT_SCRIPT_FAILED
         self.meter = None
         self.scorer = None
         self.kernel = None
@@ -969,6 +979,13 @@ class Run:
             return
         self.idle = False
         results = [self.run_tool(b) for b in calls]
+        failed = [(b, r) for b, r in zip(calls, results) if r["is_error"]]
+        if failed and self.cfg["backend"] == "script" and not self.backend.may_fail():
+            b, r = failed[0]
+            self.failed_step = {"step": self.backend.at, "seq": self.seq - len(calls) + calls.index(b) + 1, "tool": b["name"],
+                                "output": r["content"][-2000:]}
+            self.done = "script_step_failed"
+            return
         notices = self.notices(reply)
         if self.handoff_left is not None:
             self.handoff_left -= 1
@@ -997,7 +1014,7 @@ class Run:
     def finish(self) -> None:
         notes = self.take_notes(self.last_text)
         self.rec("notes/final.md", notes)
-        result = self.scorer.call("final", reason=self.done)["result"]
+        result = self.scorer.call("final", reason=self.done, failed_step=self.failed_step)["result"]
         m = result["meter"]
         if self.cfg["backend"] == "script" and not self.cfg.get("price_script"):
             self.rec("spend_row.md", f"BYTEGRAFT editor {self.cfg['run']} attempt {self.cfg['attempt']}: script backend, no API call "
@@ -1007,7 +1024,7 @@ class Run:
                                      f"{self.cfg['attempt']}, {self.cfg['model']} effort {self.cfg['effort']}, {m['turns']} turns "
                                      f"(usage log `explain/responses/{self.cfg['run']}.usage.jsonl`) | **{m['dollars']:.3f}** "
                                      "(list prices) | fill in |\n")
-        self.rec("status.json", {"status": "finished", "reason": self.done, "patch": result["patch"]})
+        self.rec("status.json", {"status": "failed" if self.failed_step else "finished", "reason": self.done, "patch": result["patch"]})
 
     def execute(self) -> int:
         self.start()
@@ -1021,7 +1038,7 @@ class Run:
             self.rec("status.json", {"status": "resumable", "reason": str(e)})
             return EXIT_RESUMABLE
         self.finish()
-        return 0
+        return EXIT_SCRIPT_FAILED if self.failed_step else 0
 
     def close(self) -> None:
         if self.kernel is not None:

@@ -20,6 +20,9 @@
                 read. Controls: --copy NAME=SRC (F's values on SRC's support, no fit), --blend NAME=SRC:ALPHA (O plus ALPHA times SRC's
                 change), --lam NAME=L1,L2,... (O plus λ·(F − S) on the body; λ 1 must give O with F's body, λ 0 O, by state root).
                 Paired intervals within task, 10,000 draws, seed 20261105. Weights O, F and S (S only for its body hash).
+  --part fresh  stored commits written for S scored by `decode` on one named `check` file no listed run has read (--check), through
+                the scorer's own `check` path, beside S read in the same job; --reproduce, --pair. Weights S and the tokenizer. Reads
+                no item-set folder.
 
 Items: 100 published items per task from the item-set folder's published.jsonl, seed 20261105, 1,200 in all. The folder is the
 throwaway seed's (smoke_7); only its published set, D_c and D_o are read here, and D_c is a fixed training shard.
@@ -27,6 +30,7 @@ throwaway seed's (smoke_7); only its published set, D_c and D_o are read here, a
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import pathlib
@@ -45,6 +49,7 @@ TOKENS_L4 = (100_000, 1_000_000, 5_000_000, 17_000_000)
 TOKENS_L5 = 5_000_000
 PARTS_L5 = {"body": ("body",), "decoder_head": ("decoder", "head_norm"), "encoder": ("encoder",)}
 RUNGS_L6 = (10_000, 100_000, 1_000_000, 10_000_000)
+S_KEY = "stage1_1b"         # the scorer's S (bytegraft_editor.run_config's s_key)
 
 
 def s3_sync_bank(bank_s3: str, bank_dir: pathlib.Path) -> None:
@@ -394,6 +399,117 @@ def copy_patch(patch, f: dict, M):
     return M.Patch([dict(op) for op in patch.ops], arrays)
 
 
+def fetch_patch(src: str, dest: pathlib.Path, M):
+    """A stored commit folder: on S3, its patch.json, patch.safetensors and meta file are copied to `dest` first; else a local folder."""
+    d = pathlib.Path(src)
+    if src.startswith("s3://"):
+        d = dest
+        subprocess.run(["aws", "s3", "cp", src.rstrip("/") + "/", str(d), "--recursive", "--exclude", "*", "--include", "patch.json",
+                        "--include", "patch.safetensors", "--include", M.META_FILE, "--region", "us-east-1", "--only-show-errors"], check=True)
+    return M.Patch.read(d)
+
+
+def read_bytes(src: str) -> bytes:
+    """A file on S3 or on disk."""
+    if src.startswith("s3://"):
+        return subprocess.run(["aws", "s3", "cp", src, "-", "--region", "us-east-1", "--only-show-errors"], check=True, capture_output=True).stdout
+    return pathlib.Path(src).read_bytes()
+
+
+def run_out(src: str) -> str:
+    """The editor run's out/ that holds the stored commit folder `src`, <out>/commits/<n>/."""
+    out, kind, n = src.rstrip("/").rsplit("/", 2)
+    assert kind == "commits" and n.isdigit(), f"{src} is not a stored commit folder <run out>/commits/<n>/"
+    return out
+
+
+def checks_read(src: str) -> list:
+    """The `check` files read by the run that wrote the commit `src` and by every run along its chain of start patches, from each run's
+    args.json (`check_s3`, `start_patch`), the commit's own run first. Each of those runs had S itself as S, asserted."""
+    seen = []
+    while src != "empty":
+        args = json.loads(read_bytes(run_out(src) + "/args.json"))["args"]
+        assert args["s_override"] is None, f"{src}: its run had another S, {args['s_override']}"
+        seen.append(args["check_s3"])
+        src = args["start_patch"]
+    return seen
+
+
+def part_fresh(a, out: Out) -> None:
+    """Stored commits written for S, each scored by `decode` on the one `check` file named by --check, through the scorer's own `check`
+    path (`bytegraft_scorer.score_state`: the patch applied to S on the CPU, a fresh model, batch 1, the same totals), beside S read in
+    the same job. It touches no run's meter or check count: it writes only under its own --out. Before any read it stops when a listed
+    commit's run, or a run along that commit's chain of start patches, read a check file with the named file's bytes (sha256), and
+    when a patch does not fit S's shapes. `--reproduce NAME` reads first: NAME on the check file its own run read, which must give the
+    totals that run recorded for the check of the same state root, else the job stops (the known number). Item rows per state in
+    fresh_<state>.parquet; the totals, state roots, each patch against S and each `--pair A,B` (A minus B), with paired intervals
+    within task (10,000 draws, seed 20261105), in metrics.json. `NAME=empty` is the empty patch."""
+    from infra.pg.bytegraft_items import jsonl_lines
+    from infra.pg.bytegraft_kernel import load_core
+    from infra.pg.bytegraft_scorer import score_state
+    core = load_core(a.core)
+    M = core.models
+    cfg = {"s_key": S_KEY, "device": "cuda" if a.core == "real" else "cpu"}
+    work = pathlib.Path(a.work)
+    work.mkdir(parents=True, exist_ok=True)
+    sources = dict(spec.split("=", 1) for spec in a.patch)
+    assert len(sources) == len(a.patch) and "S" not in sources, f"patch names are distinct and not S: {a.patch}"
+    pairs = [spec.split(",") for spec in a.pair]
+    assert all(len(p) == 2 and set(p) <= {"S", *sources} for p in pairs), f"--pair A,B names two of {['S', *sources]}: {a.pair}"
+    assert a.reproduce is None or (a.reproduce in sources and sources[a.reproduce] != "empty"), f"--reproduce names a listed commit: {a.reproduce}"
+    digest: dict = {}
+
+    def sha(f: str) -> str:
+        if f not in digest:
+            digest[f] = hashlib.sha256(read_bytes(f)).hexdigest()
+        return digest[f]
+    read_by = {name: checks_read(src) for name, src in sources.items()}
+    seen = {name: [f for f in files if sha(f) == sha(a.check)] for name, files in read_by.items()}
+    if any(seen.values()):
+        raise ValueError(f"{a.check} has the bytes of a check file read by the runs of {[n for n, f in seen.items() if f]} ({seen}); "
+                         "a fresh read needs a check file none of them read; nothing scored")
+    s_state = M.state_of(M.load(S_KEY, device="cpu"))
+    shapes = M.keys_shapes(s_state)
+    patches = {name: M.Patch() if src == "empty" else fetch_patch(src, work / "patches" / name, M) for name, src in sources.items()}
+    size = {name: M.validate(p, shapes, cap=10 ** 12) for name, p in patches.items()}
+    (work / "check.jsonl").write_bytes(read_bytes(a.check))
+    items = core.items.load_set(work / "check.jsonl")
+    t0 = time.time()
+    out.save("checked", {"check": a.check, "sha256": sha(a.check), "items": len(items),
+                         "patches": {n: {"source": sources[n], "N": size[n], "ops": len(patches[n].ops), "checks_read": read_by[n]} for n in sources}}, t0)
+    if a.reproduce:
+        t0 = time.time()
+        src, p = sources[a.reproduce], patches[a.reproduce]
+        state = M.apply(s_state, p)
+        root = M.state_root(state)
+        run = run_out(src)
+        manifest = [json.loads(x) for x in jsonl_lines(read_bytes(run + "/manifest.jsonl").decode("utf-8"))]
+        recorded = [json.loads(read_bytes(f"{run}/check/{r['n']}/totals.json")) for r in manifest if r["kind"] == "check"]
+        match = [r for r in recorded if r["state_root"] == root]
+        assert match, f"no check of {run} read the state of {a.reproduce} (state root {root[:12]})"
+        own = read_by[a.reproduce][0]
+        (work / "own_check.jsonl").write_bytes(read_bytes(own))
+        rows, tot = score_state(core, cfg, state, core.items.load_set(work / "own_check.jsonl"))
+        out.rows(f"reproduce_{a.reproduce}", rows)
+        same = json.loads(json.dumps(tot)) == match[0]["totals"]
+        out.save("reproduce", {"patch": a.reproduce, "check": own, "state_root": root, "C": tot["C"], "C_recorded": match[0]["totals"]["C"],
+                               "same_totals": same}, t0)
+        assert same, f"{a.reproduce} on {own}: C {tot['C']} and tasks {tot['tasks']}, not the recorded {match[0]['totals']['C']}, {match[0]['totals']['tasks']}"
+        del state
+    rows = {}
+    for name in ("S", *sources):
+        t0 = time.time()
+        state = s_state if name == "S" else M.apply(s_state, patches[name])
+        rows[name], tot = score_state(core, cfg, state, items)
+        out.rows(f"fresh_{name}", rows[name])
+        extra = {} if name == "S" else {"source": sources[name], "N": size[name], "vs_S": paired_within_task(rows["S"], rows[name])}
+        out.save(name, {"totals": tot, "state_root": M.state_root(state), **extra}, t0)
+        del state
+    out.save("pairs", {f"{x}_minus_{y}": paired_within_task(rows[y], rows[x]) for x, y in pairs}, time.time())
+    out.m["status"] = "ok"
+    out.save("done", {}, time.time())
+
+
 def against_o(rows_o: list, rows: list) -> dict:
     """Per task, the items O gets right that this state gets wrong and the reverse; and the generated answer's length (the bytes before
     the first closing quote) against the gold's. The scorer stops at the gold's length plus one token, so the length shows answers that
@@ -425,12 +541,7 @@ def part_otransfer(a, out: Out) -> None:
 
     def fetch(src: str):
         if src not in stored:
-            d = pathlib.Path(src)
-            if src.startswith("s3://"):
-                d = pathlib.Path(a.work) / "patches" / str(len(stored))
-                subprocess.run(["aws", "s3", "cp", src.rstrip("/") + "/", str(d), "--recursive", "--exclude", "*", "--include", "patch.json",
-                                "--include", "patch.safetensors", "--include", M.META_FILE, "--region", "us-east-1", "--only-show-errors"], check=True)
-            stored[src] = M.Patch.read(d)
+            stored[src] = fetch_patch(src, pathlib.Path(a.work) / "patches" / str(len(stored)), M)
         return stored[src]
 
     states: dict = {}
@@ -494,8 +605,12 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", required=True)
     ap.add_argument("--work", default="/work/look2")
-    ap.add_argument("--part", choices=("twin", "fits", "worker", "otransfer"), required=True)
-    ap.add_argument("--patch", action="append", default=[], help="otransfer: NAME=SRC, SRC a commit folder on S3 or a local patch folder; repeat")
+    ap.add_argument("--part", choices=("twin", "fits", "worker", "otransfer", "fresh"), required=True)
+    ap.add_argument("--patch", action="append", default=[], help="otransfer, fresh: NAME=SRC, SRC a commit folder on S3 or a local patch folder "
+                                                                  "(fresh: <run out>/commits/<n>/, or empty); repeat")
+    ap.add_argument("--check", default=None, help="fresh: the check file, an S3 URI or a local path")
+    ap.add_argument("--reproduce", default=None, help="fresh: NAME, read first on its own run's check file against that run's record")
+    ap.add_argument("--pair", action="append", default=[], help="fresh: A,B for the interval of A minus B; repeat")
     ap.add_argument("--copy", action="append", default=[], help="otransfer: NAME=SRC, F's values on the support of the stored patch SRC; repeat")
     ap.add_argument("--blend", action="append", default=[], help="otransfer: NAME=SRC:ALPHA, O plus ALPHA times the stored patch's change; repeat")
     ap.add_argument("--lam", action="append", default=[], help="otransfer: NAME=L1,L2,..., O plus λ·(F − S) on the body, one state NAME_λ per λ")
@@ -510,12 +625,15 @@ def main() -> None:
     a = ap.parse_args()
     from infra.aws_pg.jobs.bytegraft_args import write_args
     write_args(a)          # the command, beside the output, first thing
-    assert (a.bank is None) != (a.bank_s3 is None), "one of --bank and --bank-s3"
+    if a.part == "fresh":
+        assert a.check and a.bank is None and a.bank_s3 is None, "fresh reads --check and no item-set folder"
+    else:
+        assert (a.bank is None) != (a.bank_s3 is None), "one of --bank and --bank-s3"
     if a.part == "worker":
         part_worker(a)
         return
     out = Out(pathlib.Path(a.out), a.part)
-    {"twin": part_twin, "fits": part_fits, "otransfer": part_otransfer}[a.part](a, out)
+    {"twin": part_twin, "fits": part_fits, "otransfer": part_otransfer, "fresh": part_fresh}[a.part](a, out)
 
 
 if __name__ == "__main__":

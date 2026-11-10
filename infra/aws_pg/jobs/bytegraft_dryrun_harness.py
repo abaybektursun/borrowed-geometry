@@ -679,6 +679,26 @@ def script_unbilled() -> None:
     assert run(priced) == 0 and load(priced, "meter.json")["dollars"] > 0 and (Path(priced["out"]) / "explain" / "responses").exists()
 
 
+def script_step_failed() -> None:
+    """A scripted run stops at its first step that fails and exits 1, naming the step in result.json and status.json (components_3,
+    2026-11-10: every step failed and the run exited 0). A cell that raises, then a check of a patch the outbox lacks; each later step
+    never runs. The registered passing input: the same raising cell marked "may_fail" runs on to the end and exits 0."""
+    for name, steps, tool, says in (
+            ("script_cell_raises", [{"python": "x = 1"}, {"python": "raise ValueError('planted failure')"}, {"python": "print(x)"},
+                                    {"text": ""}, {"text": ""}], "python", "planted failure"),
+            ("script_check_refused", [{"python": "x = 1"}, {"check": "absent"}, {"python": "print(x)"}, {"text": ""}, {"text": ""}],
+             "check", '"error": "missing"')):
+        cfg = make(name, steps)
+        assert run(cfg) == bl.EXIT_SCRIPT_FAILED == 1, name
+        res, status = load(cfg, "result.json"), load(cfg, "status.json")
+        assert res["reason"] == "script_step_failed" and res["failed_step"]["step"] == 2 and res["failed_step"]["seq"] == 2 \
+            and res["failed_step"]["tool"] == tool and says in res["failed_step"]["output"], res
+        assert status["status"] == "failed" and len(results(cfg)) == 2 and res["patch"] == "start", (status, results(cfg))
+    marked = make("script_may_fail", [{"python": "x = 1"}, {"python": "raise ValueError('expected')", "may_fail": "the test raises"},
+                                      {"python": "print(x)"}, {"text": ""}, {"text": ""}])
+    assert run(marked) == 0 and outputs(marked)[2] == "1" and "failed_step" not in load(marked, "result.json")
+
+
 def s_check_rows() -> None:
     """An earlier run's S rows on `check` stand in for that read when S and the items match; other items or another S raise."""
     first = make("s_check_first", [{"python": patch_cell("p1", 10)}, {"check": "p1"}, {"text": ""}, {"text": ""}])
@@ -716,7 +736,7 @@ def raised(fn, kind) -> bool:
 def check_over_limit() -> None:
     dense = 'save_patch(sparse_patch({"lm_head.weight": (list(range(4160)), [5.0] * 4160)}), "p2")'
     steps = [{"python": patch_cell("p1", 20)}, {"check": "p1"}, {"check": "p1"}, {"python": dense}, {"check": "p2"},
-             {"check": "p2"}, {"text": ""}, {"text": ""}]
+             {"check": "p2", "may_fail": "the fourth check is over the limit"}, {"text": ""}, {"text": ""}]
     cfg = make("check_over_limit", steps, cap=5000)
     assert run(cfg) == 0
     r = replies(cfg)
@@ -761,7 +781,7 @@ def commit_over_cap() -> None:
     names = {"over_cap": "over_cap", "donor": "names_donor", "shared": "shared_key", "numbers": "number_in_json",
              "short": "length_mismatch", "f64": "not_f32", "outside": "unknown_tensor"}
     steps = [{"python": patch_cell("good", 10)}, {"commit": {"patch": "good", "forecast": 1.0, "evidence": "first"}}, {"python": BAD_PATCHES}]
-    steps += [{"commit": {"patch": n, "forecast": 1.0, "evidence": "bad"}} for n in names] + [{"text": ""}, {"text": ""}]
+    steps += [{"commit": {"patch": n, "forecast": 1.0, "evidence": "bad"}, "may_fail": "a patch the validator refuses"} for n in names] + [{"text": ""}, {"text": ""}]
     cfg = make("commit_over_cap", steps)
     assert run(cfg) == 0
     r = replies(cfg)[1:]
@@ -796,7 +816,8 @@ shutil.copy(box / "real" / "patch.safetensors", box / "badjson" / "patch.safeten
     want = {"file_link": "symlink", "dir_link": "symlink", "../real": "bad_path", "/etc": "bad_path", "absent": "missing",
             "real2": "not_regular", "hard": "hardlink", "trunc": "bad_safetensors", "garbage": "bad_safetensors",
             "badjson": "bad_json", "big": "too_large"}
-    steps = [{"python": cell}] + [{"commit": {"patch": n, "forecast": 0.0, "evidence": "hostile"}} for n in want] + [{"text": ""}, {"text": ""}]
+    steps = [{"python": cell}] + [{"commit": {"patch": n, "forecast": 0.0, "evidence": "hostile"}, "may_fail": "a hostile outbox shape"} for n in want] \
+        + [{"text": ""}, {"text": ""}]
     cfg = make("commit_symlink", steps)
     assert run(cfg) == 0
     assert results(cfg)[0]["ok"], outputs(cfg)[0]
@@ -808,9 +829,10 @@ shutil.copy(box / "real" / "patch.safetensors", box / "badjson" / "patch.safeten
 
 def cell_error() -> None:
     """A cell that fails is the editor's to read. The kernel lives on with its variables."""
-    steps = [{"python": "x = 5\nprint('partial')\nraise ValueError('boom')"}, {"python": "print(x)"},
-             {"python": "import sys\nsys.exit(3)"}, {"python": "print(x + 1)"}, {"python": "1 +"}, {"python": "print(x + 2)"},
-             {"text": ""}, {"text": ""}]
+    raises = "the scenario's failing cell"
+    steps = [{"python": "x = 5\nprint('partial')\nraise ValueError('boom')", "may_fail": raises}, {"python": "print(x)"},
+             {"python": "import sys\nsys.exit(3)", "may_fail": raises}, {"python": "print(x + 1)"}, {"python": "1 +", "may_fail": raises},
+             {"python": "print(x + 2)"}, {"text": ""}, {"text": ""}]
     cfg = make("cell_error", steps)
     assert run(cfg) == 0
     o = outputs(cfg)
@@ -853,9 +875,11 @@ def history_rules() -> None:
 
 
 def kernel_crash() -> None:
-    steps = [{"python": "x = 1"}, {"python": "import os\nprint('before')\nos._exit(3)"}, {"python": "print('x' in globals())"},
-             {"python": "x = 2"}, {"python": "import os\nos.kill(os.getpid(), 9)"}, {"python": "print('x' in globals())"},
-             {"python": "x = 3\nimport os\nfor fd in range(3, 40):\n    try:\n        os.write(fd, b'not json\\n')\n    except OSError:\n        pass"},
+    crash = "the scenario's kernel crash"
+    steps = [{"python": "x = 1"}, {"python": "import os\nprint('before')\nos._exit(3)", "may_fail": crash}, {"python": "print('x' in globals())"},
+             {"python": "x = 2"}, {"python": "import os\nos.kill(os.getpid(), 9)", "may_fail": crash}, {"python": "print('x' in globals())"},
+             {"python": "x = 3\nimport os\nfor fd in range(3, 40):\n    try:\n        os.write(fd, b'not json\\n')\n    except OSError:\n        pass",
+              "may_fail": crash},
              {"python": "print('x' in globals())"},
              {"text": ""}, {"text": ""}]
     cfg = make("kernel_crash", steps)
@@ -872,13 +896,14 @@ def kernel_crash() -> None:
 def cell_idle() -> None:
     """No fixed cap (v2.5): a cell with no CPU progress over 3 checks is interrupted, a deaf one killed, and a cell that
     computes for longer than those checks runs to its end."""
-    steps = [{"python": "x = 1\nimport time\nprint('working', flush=True)\ntime.sleep(100)"},
+    idle = "the scenario's idle cell, stopped"
+    steps = [{"python": "x = 1\nimport time\nprint('working', flush=True)\ntime.sleep(100)", "may_fail": idle},
              {"python": "print(x)"},
-             {"python": "import signal, time\nsignal.signal(signal.SIGINT, signal.SIG_IGN)\nprint('deaf', flush=True)\ntime.sleep(100)"},
+             {"python": "import signal, time\nsignal.signal(signal.SIGINT, signal.SIG_IGN)\nprint('deaf', flush=True)\ntime.sleep(100)", "may_fail": idle},
              {"python": "print('x' in globals())"},
              {"python": "import os, time, pathlib\ns = pathlib.Path(cfg['scratch'])\n(s / 'secret').write_text('SECRET')\n"
                         "c = s / '.cell_output'\nc.unlink()\nc.symlink_to(s / 'secret')\nimport signal\n"
-                        "signal.signal(signal.SIGINT, signal.SIG_IGN)\ntime.sleep(100)"},
+                        "signal.signal(signal.SIGINT, signal.SIG_IGN)\ntime.sleep(100)", "may_fail": idle},
              {"python": "import time\nt = time.time()\nwhile time.time() - t < 1.5:\n    pass\nprint('busy done')"},
              {"text": ""}, {"text": ""}]
     cfg = make("cell_idle", steps, health_check_s=0.3, idle_checks=3)
@@ -899,7 +924,8 @@ def cell_idle() -> None:
 
 
 def output_cap() -> None:
-    steps = [{"python": "print('a' * 50000)\nprint('END')"}, {"python": "import sys\nsys.stderr.write('e' * 25)\nraise ValueError('z' * 30000)"},
+    steps = [{"python": "print('a' * 50000)\nprint('END')"}, {"python": "import sys\nsys.stderr.write('e' * 25)\nraise ValueError('z' * 30000)",
+                                                                  "may_fail": "the scenario's long traceback"},
              {"text": ""}, {"text": ""}]
     cfg = make("output_cap", steps)
     assert run(cfg) == 0
@@ -909,8 +935,9 @@ def output_cap() -> None:
 
 
 def budget_exhausted() -> None:
-    steps = [{"python": patch_cell("p1", 10)}, {"python": "import time\ntime.sleep(20)"},
-             {"python": "print('must not run')"}, {"reset": True},
+    out_of_time = "the seconds limit is reached"
+    steps = [{"python": patch_cell("p1", 10)}, {"python": "import time\ntime.sleep(20)", "may_fail": out_of_time},
+             {"python": "print('must not run')", "may_fail": out_of_time}, {"reset": True, "may_fail": out_of_time},
              {"commit": {"patch": "p1", "forecast": 1.0, "evidence": "the last turns"}},
              {"check": "p1"}, {"text": "last notes"}, {"python": "print('past the end')"}]
     limits = {**make("budget_limits", [])["limits"], "seconds": 3.0}
@@ -930,7 +957,7 @@ def budget_exhausted() -> None:
     assert len(turn_files(cfg)) == 7, "five turns follow the limit"
 
     # the window closes after exactly 5 turns even if the editor keeps calling tools
-    steps = [{"python": "import time\ntime.sleep(4)"}] + [{"python": "print(1)"}] * 9
+    steps = [{"python": "import time\ntime.sleep(4)", "may_fail": out_of_time}] + [{"python": "print(1)", "may_fail": out_of_time}] * 9
     cfg = make("budget_window", steps, limits=limits)
     assert run(cfg) == 0
     assert len(turn_files(cfg)) == 6 and load(cfg, "result.json")["reason"] == "budget", len(turn_files(cfg))
@@ -938,7 +965,7 @@ def budget_exhausted() -> None:
 
 def other_limits() -> None:
     base = make("limit_base", [])["limits"]
-    step = {"python": "1"}
+    step = {"python": "1", "may_fail": "no compute once the limit is reached"}
     for name, over in (("turns", {"turns": 2}), ("dollars", {"dollars": 0.0001})):
         cfg = make(f"limit_{name}", [step] * 12, limits={**base, **over}, price_script=True)
         assert run(cfg) == 0
@@ -1122,7 +1149,9 @@ def notes_withheld() -> None:
 
 
 def free_gpu_memory() -> None:
-    steps = [{"python": patch_cell("p1", 10)}, {"check": "p1"}, {"commit": {"patch": "p1", "forecast": 1.0, "evidence": "x"}}, {"text": ""}, {"text": ""}]
+    low = "too little free GPU memory"
+    steps = [{"python": patch_cell("p1", 10)}, {"check": "p1", "may_fail": low}, {"commit": {"patch": "p1", "forecast": 1.0, "evidence": "x"}, "may_fail": low},
+             {"text": ""}, {"text": ""}]
     cfg = make("free_gpu_memory", steps, env={"FAKE_FREE_GB": "5"})
     assert run(cfg) == 0
     assert [x["error"] for x in replies(cfg)] == ["free_gpu_memory", "free_gpu_memory"]
@@ -1441,6 +1470,9 @@ def launch_args() -> None:
     assert ("--backend anthropic" in compress and f"--goal-version 7 --beat {explore}/dry_x/in/beat.json" in compress and "--cap 200704 " in compress
             and f"--start-patch {lora}/commits/1/ --chain m1m_lora_lr1e-4_1 --C-F 48.58 --C-S 15.25 --C-P0 35.08 --dev-rows-from {lora}/" in compress
             and "--dev-bases" not in compress), compress
+    one = sh(["studies/bytegraft/scripts/launch_editor.sh", "dry_rf", "refit"], BG_SETS="top32", BG_FITS="1500000:0:1e-4")
+    assert one.returncode == 2 and "three sets, one check read each and one commit of the first, not ['top32']" in one.stderr \
+        and "nothing launched" in one.stderr and not log.exists(), (one.returncode, one.stderr[-400:])   # components_3's BG_SETS, refused by the script's own lines
     bare = sh(["studies/bytegraft/scripts/launch_editor.sh", "dry_x", "compress"])
     assert bare.returncode != 0 and "compress needs BG_BEAT" in bare.stderr and not log.exists(), (bare.returncode, bare.stderr[-300:])
     for other, why in ((beat, "curve run None"), (str(built), "is 190464")):
@@ -1461,7 +1493,7 @@ def launch_args() -> None:
 
 SCENARIOS = (goal_text, ladder_rule, prices, full_run, helpers, reasons, start_patch, history_rules, check_over_limit, commit_over_cap, commit_symlink, cell_error,
              kernel_crash, cell_idle, output_cap,
-             budget_exhausted, other_limits, no_commit, r1_run, v4_run, s_check_rows, matched_script, reads_script, lowrank_commit, v7_run, script_unbilled, reasons_fitted, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
+             budget_exhausted, other_limits, no_commit, r1_run, v4_run, s_check_rows, script_step_failed, matched_script, reads_script, lowrank_commit, v7_run, script_unbilled, reasons_fitted, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
              notes_withheld, free_gpu_memory, freeze, wire, sandbox_plan, launch_args)
 
 
