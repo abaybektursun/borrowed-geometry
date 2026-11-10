@@ -426,3 +426,11 @@ agent-written edits. Bolmo's second stage sits at the construction end. Candidat
 - "Watch the Weights", arXiv 2508.00161
 - an ACL 2026 crosscoder comparison of RL and SFT tuning, https://aclanthology.org/2026.acl-long.1808.pdf
 - Stochastic Parameter Decomposition, arXiv 2506.20790
+
+**Status of the leads (research pass 4, 2026-11-10, `research_pass_2026-11-10.md` §B).** All five read: Venhoff et al. 2510.07364
+(all text but four taxonomy tables), Zhong and Raghunathan 2508.00161, Shi et al. ACL 2026 long 1808, and SPD 2506.20790 in full;
+Goel et al. 2510.05092 in full except App. G's text (it already had a pass-1 row in `LIT_surgery.md` §9, so the note above that the
+leads are not there was wrong for it). None contains accuracy against rank kept for an RL weight change, but Cai et al. 2510.00553
+(ICLR 2026, read in full) does: X1 row 1 is published for RL (rank 1 of each matrix, rescaled, keeps 100% of DAPO's MATH-500
+accuracy; SFT keeps 2.5%), and its App. E reads the pair as key v and value u. LLM labels of a weight change's singular vectors are
+in 2508.00161. X1 becomes a replication on OLMo-3 RL-Zero plus per-component tests of v and u and agent labels.
