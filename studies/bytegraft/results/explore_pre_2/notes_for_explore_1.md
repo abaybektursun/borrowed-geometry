@@ -1,3 +1,21 @@
+Measured since, from the coordinator (2026-11-10). You start from S, with a cap of 1,000,000 numbers. Scores are on smoke_7's 2,400
+check items unless a line names other items; S scores 14.42 there.
+- At 1,000,000 numbers, scripted arms with the same three fits: the 162 neurons ranked first by rank_delta("grad") at F's values reach
+  22.12 (+7.71 over S), 162 random neurons at F's values 18.08 (+3.67), and low rank from Δ's top singular components 17.42 (+3.00).
+- At 8.5 million numbers the last editor's item-led patch (25.54) and the gradient ranking (26.29) tie: -0.75, interval -2.71 to 1.21.
+- F's values copied onto a chosen support with no fit give nothing: no gain on check for any selector at 10^5 and 10^6 numbers in S,
+  and 16.42 and 17.92 on the token-level model O against O's own 22.00; so judge every support after a fit.
+- On the log-odds of the gold byte at S's first wrong byte (the 1,200 published items, the 317 F gets right), F's body MLP change alone
+  gives +1.81, its attention change alone +0.06, both +3.00: build the MLP part first and the attention routing second.
+- The two 8.5-million supports share 170 neurons (of 792 and 1,389) and split by task: sub_word 56.5 and spell 22.5 for the item-led
+  patch against 46.5 and 14.0, spell_inverse 52.0 for the ranking against 24.5.
+- A patch written for S carries to the token-level model O unchanged, since S's body equals O's by hash: the last editor's patch scores
+  33.92 on O against O's 22.00.
+- Unit costs in stored numbers: a neuron 6,144; a rank-1 term on a 2048 x 2048 projection 4,096, on gate, up or down 10,240; a whole
+  head 1,048,832, which does not fit under this cap.
+
+---
+
 From the coordinator, after the last two runs (2026-11-10). A scripted run, matched_1, took the 1,389 neurons ranked first by
 rank_delta("grad"), started them at F's values and ran the same three fits as the last editor run's standing commit (2.5M, 1.5M and
 1.5M tokens). It scored 28.25 on dev with 8,534,014 numbers, against that commit's 27.08 with 8,537,341. On check the two differ by
@@ -9,7 +27,7 @@ The notes below are the last editor's, from 8.5 million numbers; its support doe
 
 ---
 
-The earlier run's notes (explore_pre_2, 2026-11-10), as it left them: its last message, then the file it wrote to /work/NOTES_editor.md, which that run did not keep (its text is copied here from the run's record, calls 41 and 43). Its commit 3 is your start patch P0.
+The earlier run's notes (explore_pre_2, 2026-11-10), as it left them: its last message, then the file it wrote to /work/NOTES_editor.md, which that run did not keep (its text is copied here from the run's record, calls 41 and 43). Its commit 3 was its standing patch; it does not fit under your cap, and you start from S.
 
 Notes for the next editor
 

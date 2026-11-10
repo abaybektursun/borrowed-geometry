@@ -158,7 +158,8 @@ def goal_text() -> None:
         "6,144", "1,048,832", "4,096", "10,240", "flat 2,048", "theta 500,000", "i + 64", "post_attention_layernorm")), "v6 is v5 with the units and the attention facts"
     assert all(s in bl.V6_RECIPE for s in ("2510.00553 App. E", "2602.09870", "after k_norm and before rotary", "k cos θδ - rotate_half(k) sin θδ",
                                            "divided entry by entry by q_norm's weight", "a positive multiple raises", "random d of equal norm", "v shuffled")) \
-        and len(bl.V6_RECIPE) < 8 * 135 and "Lee et al." not in bl.V6_RECIPE, "v6's QK recipe: the key side, q_proj's frame, the sign, the controls, at most eight lines"
+        and len(bl.V6_RECIPE) < 10 * 135 and "Lee et al." not in bl.V6_RECIPE and "from 0.00035 to 0.00074" in bl.V6_RECIPE, \
+        "v6's QK recipe: the key side, q_proj's frame, the sign, the controls, GPU test 6's example, at most ten lines"
     assert bl.beat_text({"name": "P0", "dev": 27.1, "N": 8537341, "check_gain": 11.12}) == ("The patch to beat is P0: 27.1 on dev with 8,537,341 "
                                                                                               "numbers, +11.12 points over S on check. A higher score counts, and so does the same score with fewer numbers.")
     assert bl.beat_text({"name": "R", "dev": 20.0, "N": 995328, "check_gain": None, "context": "The test is at 1,000,000."}).startswith(

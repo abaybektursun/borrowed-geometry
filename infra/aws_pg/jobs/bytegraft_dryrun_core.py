@@ -3448,6 +3448,34 @@ def test_lowrank_writes(tmp: pathlib.Path):
         B.forward = good_forward
     check("[lowrank] a factor fit's \"amp\": False reaches every forward of the step, model and teachers (review C7); the default reaches them as True",
           f32 and not any(f32) and seen and all(seen), (f32, seen))
+    # GPU test 6 (2026-11-10): 270,336 numbers before fit_terms, 270,335 after. A held entry equal to S plus the terms after the fit needs no
+    # sparse entry. Here a held entry is written at S's value, the term is nonzero on its row before the fit (so it is emitted) and, by a
+    # stand-in for the trainer, zero on that row after (so S plus the terms equals it and it is not)
+    kept_state, kept_terms = dict(lib._start_state()), {k: list(v) for k, v in lib._terms.items()}
+    lib.reset()
+    lib.write_lowrank(q, torch.ones(H_SIZE), 0.1 * torch.ones(H_SIZE), reason="dry run: a term over the held rows")
+    rows4 = s_state[q][o_a:o_a + HEAD_DIM].clone() + 1.0
+    rows4[0, 0] = s_state[q][o_a, 0]
+    lib.write_head(L, OTHER_HEAD, q_rows=rows4, reason="dry run: held rows, one entry at S's value")
+    before4 = lib.work_patch()
+    good_train = lib._train_factors
+
+    def zero_row(m, low, held, edits, fit_cfg, scales=None):
+        out4 = {k: np.array(v, copy=True) for k, v in low.arrays.items()}
+        out4[low.ops[0]["U"]][o_a] = 0.0
+        return out4, {"rows": []}, {op["tensor"] for op in low.ops}
+    lib._train_factors = zero_row
+    try:
+        lib.fit_terms({"steps": 1})
+    finally:
+        lib._train_factors = good_train
+    after4, work4 = lib.work_patch(), lib._start_state()
+    low4 = lambda p: sum(M._op_size(op, p.arrays) for op in p.ops if op["op"] == "lowrank")     # noqa: E731
+    check("[lowrank] GPU test 6's off-by-one: a held entry equal to S plus the fitted terms leaves the sparse part (N one less), the lowrank op keeps "
+          "its size, the validator counts what the patch holds, and the patch replays the working state; the held value stays", after4.size() == before4.size() - 1
+          and low4(after4) == low4(before4) and M.validate(after4, shapes, 10 ** 6) == after4.size() and M.state_root(M.apply(s_state, after4)) == M.state_root(work4)
+          and torch.equal(work4[q][o_a:o_a + HEAD_DIM], rows4), (before4.size(), after4.size()))
+    lib._work, lib._terms, lib._loaded = kept_state, kept_terms, None
     record = lib.fit_terms({"steps": 3, "batch_c": 2, "batch_o": 2, "max_tokens": 10 ** 6, "lr": 1e-2})
     work, after = lib._start_state(), lib.work_patch()
     moved = [not np.array_equal(after.arrays[op["U"]], wp.arrays[op["U"]]) or not np.array_equal(after.arrays[op["V"]], wp.arrays[op["V"]]) for op in wp.ops[:3]]

@@ -185,7 +185,10 @@ V6_RECIPE = ("A rank-1 term reads as when (its input direction v) and what (its 
              "mean of the other rows'; (3) u = d in head h's rows of q_proj, divided entry by entry by q_norm's weight, times the query "
              "row's RMS, then made orthogonal to that row's q_proj output so the shared RMS holds; a positive multiple raises the "
              "attention; v detects the query rows in the layer input (vᵀh = 1 there); (4) read all 16 heads before and after, on "
-             "held-out items; (5) controls for every term, each through the same steps: a random d of equal norm, and v shuffled.\n")
+             "held-out items; (5) controls for every term, each through the same steps: a random d of equal norm, and v shuffled. "
+             "Measured: on dev:del_char:0000, layer 13 head 4, a term at 5% of the query row's q norm took one row's weight from 0.00035 to "
+             "0.00074 (log-odds +0.75), its controls at most 2.7% of that rise; the log-odds move in proportion to the term's size until the "
+             "softmax saturates.\n")
 assert GOAL_V5.count(V5_REPEAT) == 1
 GOAL_V6 = GOAL_V5.replace(V5_REPEAT, V5_REPEAT + V6_UNITS + V6_RECIPE)
 GOALS = {1: GOAL_V1, 2: GOAL_V2, 3: GOAL_V3, 4: GOAL_V4, 5: GOAL_V5, 6: GOAL_V6}

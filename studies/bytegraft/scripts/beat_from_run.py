@@ -35,7 +35,7 @@ def main() -> None:
         raise ValueError(f"{out}: no commit, so no patch to beat")
     last = max(int(p.name) for p in (out / "check").iterdir())
     gain = score(out / "check" / str(last) / "items.parquet") - score(out / "S_check" / "items.parquet")
-    print(json.dumps({"name": a.name, "dev": round(result["dev"]["C"], 1), "N": result["N"], "check_gain": round(gain, 2), "context": a.context,
+    print(json.dumps({"name": a.name, "dev": round(result["dev"]["C"], 2), "N": result["N"], "check_gain": round(gain, 2), "context": a.context,
                       "source": f"{a.out} result.json dev.C {result['dev']['C']:.2f}, N {result['N']}; check/{last} minus S_check"}, indent=1))
 
 

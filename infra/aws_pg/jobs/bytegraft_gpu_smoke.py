@@ -645,8 +645,9 @@ def lowrank_tests(run: Runner, job, x1: dict, layer: int) -> None:
         four random d of equal norm through the same steps, (b) the transposed write v uᵀ, (c) the same u in another head's rows, made
         orthogonal to that head's q as the recipe's step (3) does; and on the
         coordinates where the turn's sign matters (`sign_pairs`), the recipe's turn raises the weight while (d) the opposite turn does not
-        reach 30% of it. Records the smallest q_norm gain the recipe divides by (review G1). The target is the lowest-weight row 1 to
-        row - 2 with at least one such coordinate."""
+        reach 30% of it; at twice the gain the target's log-odds move about twice as far (between 1.5 and 2.5 times: the score is linear
+        in the term's size, the weight is not). Records the smallest q_norm gain the recipe divides by (review G1), first in the record,
+        since the record is cut at 300 characters. The target is the lowest-weight row 1 to row - 2 with at least one such coordinate."""
         lib.reset()
         m = lib.work_model()
         n_layers, (D, n_heads) = A.layer_count(job.shapes), lib._head_shape(m.get_submodule(lib.ATTN.format(0)))
@@ -669,6 +670,10 @@ def lowrank_tests(run: Runner, job, x1: dict, layer: int) -> None:
             return float(a["w"][target] - r["w"][target]), a
         u, v, gmin = qk_recipe(r, target)
         up, after = rise(u, v, "the recipe")
+        up2 = rise(*qk_recipe(r, target, size=0.1)[:2], "the recipe at twice the gain")[0]
+        logit = lambda p: float(np.log(p / (1 - p)))      # noqa: E731
+        w0 = float(r["w"][target])
+        gain_ratio = (logit(w0 + up2) - logit(w0)) / (logit(w0 + up) - logit(w0))
         moved_q = float(np.abs(after["q"][row] - r["q"][row] - u).max() / np.abs(u).max())
         gen = np.random.default_rng(0)
         rand = float(np.mean([rise(*qk_recipe(r, target, d=gen.standard_normal(D))[:2], f"control (a), random d {i}")[0] for i in range(4)]))
@@ -682,10 +687,11 @@ def lowrank_tests(run: Runner, job, x1: dict, layer: int) -> None:
         up_hf = rise(*qk_recipe(r, target, pairs=mask)[:2], "the recipe where the sign matters")[0]
         wrong = rise(*qk_recipe(r, target, turn=1, pairs=mask)[:2], "control (d), the opposite turn")[0]
         lib.reset()
-        out = {"item": x["id"], "layer": L_, "head": h_, "target_row": target, "deciding_row": row, "weight_before": float(r["w"][target]), "rise": up,
-               "q_moved_by_u_rel_err": moved_q, "random_mean": rand, "transposed": transposed, "other_head": moved_head, "sign_coordinates": int(mask.sum()),
-               "rise_sign_coordinates": up_hf, "opposite_turn": wrong, "smallest_gain": gmin}
-        if not (up > 0 and moved_q < 1e-4 and max(rand, transposed, moved_head) < 0.3 * up and up_hf > 0 and wrong < 0.3 * up_hf):
+        out = {"smallest_gain": gmin, "weight_before": w0, "rise": up, "log_odds_ratio_at_twice_the_gain": gain_ratio, "largest_control_share":
+               max(rand, transposed, moved_head) / up, "opposite_turn_share": wrong / up_hf, "item": x["id"], "layer": L_, "head": h_, "target_row": target,
+               "deciding_row": row, "q_moved_by_u_rel_err": moved_q, "random_mean": rand, "transposed": transposed, "other_head": moved_head,
+               "sign_coordinates": int(mask.sum()), "rise_sign_coordinates": up_hf, "opposite_turn": wrong, "rise_at_twice_the_gain": up2}
+        if not (up > 0 and moved_q < 1e-4 and max(rand, transposed, moved_head) < 0.3 * up and up_hf > 0 and wrong < 0.3 * up_hf and 1.5 < gain_ratio < 2.5):
             raise AssertionError(f"the recipe does not separate from its controls: {out}")
         return out
     t("tool.qk_recipe", qk, needs=("boot",), inputs={"item": "the first dev item with 4 or more rows", "layer": "13, or the last", "head": "4, or the last", "tensor": "q_proj"})
@@ -717,9 +723,11 @@ def lowrank_tests(run: Runner, job, x1: dict, layer: int) -> None:
 
     def terms_fit():
         """Two terms on q_proj and k_proj and, inside q_proj, head 0's rows written to F's (entries a fit of the terms must hold); then
-        fit_terms at one step of rate 1e-4 in F32, and again at rate 0 from the result on the same first batch: N and the ops stay, the
-        factors move, the held rows stay F's bit for bit, the patch replays the working state bit for bit, and the loss on that batch fell
-        (review N4: a transposed gradient fits a square tensor and would not lower it)."""
+        fit_terms at one step of rate 1e-4 in F32, and again at rate 0 from the result on the same first batch: the lowrank ops keep their
+        size, the factors move, the held rows stay F's bit for bit, the patch replays the working state bit for bit, and the loss on that
+        batch fell (review N4: a transposed gradient fits a square tensor and would not lower it). The sparse part can only shrink: a held
+        entry that equals S plus the fitted terms after the cast needs no sparse entry (GPU test 6: 270,336 then 270,335, one of F's
+        262,144 held values equal to S's where the term rounds to nothing); so every held entry is emitted or equals S plus the terms."""
         lib.reset()
         s, gen = lib.state("S"), torch.Generator().manual_seed(1)
         for name in (q_name, k_name):
@@ -739,10 +747,25 @@ def lowrank_tests(run: Runner, job, x1: dict, layer: int) -> None:
                  for op in wp.ops if op["op"] == "lowrank"]
         held = torch.equal(work[q_name][:D], lib.state("F")[q_name][:D])
         exact_ = M.state_root(M.apply(s, after)) == M.state_root(work)
+        low_size = lambda p: sum(M._op_size(op, p.arrays) for op in p.ops if op["op"] == "lowrank")     # noqa: E731
+        base = M.apply(s, M.Patch([op for op in after.ops if op["op"] == "lowrank"], {k: v for k, v in after.arrays.items() if k.startswith("t")}))[q_name]
+        emitted = np.zeros(s[q_name].numel(), dtype=bool)
+        for op in after.ops:
+            if op["op"] == "sparse" and op["tensor"] == q_name:
+                emitted[after.arrays[op["idx"]]] = True
+        in_rows = np.zeros(s[q_name].numel(), dtype=bool)
+        in_rows[:D * s[q_name].shape[1]] = True
+        quiet = in_rows & ~emitted
+        settled = bool(torch.equal(work[q_name].reshape(-1)[torch.as_tensor(quiet)], base.reshape(-1)[torch.as_tensor(quiet)]))
         lib.reset()
-        if after.size() != wp.size() or [op["op"] for op in after.ops] != [op["op"] for op in wp.ops] or not all(moved) or not held or not exact_ or not after_l < before_l:
-            raise AssertionError(f"N {wp.size()} then {after.size()}; moved {moved}; held rows F's: {held}; replays: {exact_}; loss {before_l} then {after_l}")
-        return {"N": after.size(), "held_entries": rec["held_entries"], "loss_before": before_l, "loss_after": after_l, "optimizer": rec["optimizer"]}
+        ok = (low_size(after) == low_size(wp) and after.size() <= wp.size() and not (emitted & ~in_rows).any() and settled
+              and [op["op"] for op in after.ops] == [op["op"] for op in wp.ops] and all(moved) and held and exact_ and after_l < before_l)
+        if not ok:
+            raise AssertionError(f"N {wp.size()} then {after.size()} (lowrank {low_size(wp)} then {low_size(after)}); sparse entries outside the held rows: "
+                                 f"{int((emitted & ~in_rows).sum())}; held entries not emitted all equal S plus the terms: {settled}; moved {moved}; held rows F's: "
+                                 f"{held}; replays: {exact_}; loss {before_l} then {after_l}")
+        return {"N_before": wp.size(), "N_after": after.size(), "held_equal_to_base": int(quiet.sum()), "loss_before": before_l, "loss_after": after_l,
+                "held_entries": rec["held_entries"], "optimizer": rec["optimizer"]}
     t("tool.fit_terms", terms_fit, needs=("boot",), inputs={"tensors": [q_name, k_name], "held": "head 0's q rows from F", "fit_cfg": "1 step at 1e-4 in F32, then rate 0"})
 
 

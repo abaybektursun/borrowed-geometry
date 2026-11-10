@@ -1,0 +1,8 @@
+{
+ "name": "the gradient ranking at 1,000,000 numbers (the 162 whole neurons ranked first by rank_delta(\"grad\"), F's values, then three fits of 2.5M, 1.5M and 1.5M tokens; scripted run m1m_grad_1)",
+ "dev": 23.25,
+ "N": 995328,
+ "check_gain": 7.71,
+ "context": "At 8.5 million numbers, with the same fit tokens, a gradient ranking scored the same as the last editor run's item-led patch, so the fit did the work there; the test is now at 1,000,000 numbers, where the choice of units has to carry the score. Your fits will be matched afterwards by a scripted run with the same total fit tokens, so fitting longer is not a win. A LoRA arm in the field's form (all 2-D body weights at rank 1, a rate sweep) is still running at this size.",
+ "source": "s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_grad_1/out/ (copied read-only 2026-11-10): result.json dev.C 23.25, N 995328; check/1 minus S_check"
+}
