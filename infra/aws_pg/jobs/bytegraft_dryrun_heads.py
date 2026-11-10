@@ -133,8 +133,9 @@ def build_layers(skill: bool, mode: str, scale: bool) -> nn.ModuleList:
 class HeadsBolmo(PooledSkillBolmo):
     """Bolmo's patch rows through `build_layers`; every byte holds 1 at coordinate 0 and -3 at KEY; the head reads KEY into SKILL_BYTE's
     two classes alone and SIDE into none. MODE "none" is F equal to S. SCALE: known answer 1's failing input. SHIFT: the train-mode
-    forward scales the logits by 1.01 (known answer 6's failing input)."""
-    MODE, SCALE, SHIFT = "two", False, False
+    forward scales the logits by 1.01 (known answer 6's failing input). SKEW: F's boundary predictor flips every bit after BOS on a
+    prompt holding a 'z', so F's and S's parses differ there (part 2's shared row set and its drop rule)."""
+    MODE, SCALE, SHIFT, SKEW = "two", False, False, False
 
     def __init__(self, skill: bool):
         super().__init__(False)
@@ -145,6 +146,15 @@ class HeadsBolmo(PooledSkillBolmo):
             self.lm_head.weight[:, [SIDE, KEY]] = 0.0
             self.lm_head.weight[[q, q + Z.BOUNDARY]] = 0.0
             self.lm_head.weight[[q, q + Z.BOUNDARY], KEY] = 3.0
+        if self.SKEW and skill:
+            base = self.model.prefill_boundary_prediction_forward
+
+            def predictor(ids, expanded_input_ids=None):
+                z = base(ids, expanded_input_ids=expanded_input_ids).clone()
+                if bool((ids == ord("z") + Z.OFFSET).any()):
+                    z[:, 1:-1] = ~z[:, 1:-1]
+                return z
+            self.model.prefill_boundary_prediction_forward = predictor
         self.eval()
 
     def forward(self, input_ids, boundary_mask=None, use_cache=None):
@@ -197,8 +207,8 @@ class HeadsToken(nn.Module):
         return torch.tensor([ids])
 
 
-def make_core(mode: str, scale: bool = False, shift: bool = False):
-    bolmo = type("Fake", (HeadsBolmo,), {"MODE": mode, "SCALE": scale, "SHIFT": shift})
+def make_core(mode: str, scale: bool = False, shift: bool = False, skew: bool = False):
+    bolmo = type("Fake", (HeadsBolmo,), {"MODE": mode, "SCALE": scale, "SHIFT": shift, "SKEW": skew})
     token = type("FakeO", (HeadsToken,), {"MODE": mode})
     models = SimpleNamespace(**{k: v for k, v in vars(M).items() if not k.startswith("__")})
     models.load = lambda key, device="cpu", dtype=torch.float32: (token() if key == "token_1b" else bolmo(key == "final_1b")).to(device=device, dtype=dtype).eval()
@@ -208,6 +218,10 @@ def make_core(mode: str, scale: bool = False, shift: bool = False):
 
 def two_core():
     return make_core("two")
+
+
+def skew_core():
+    return make_core("two", skew=True)
 
 
 def spread_core():
@@ -231,8 +245,11 @@ def shift_core():
 
 
 def dev_items() -> list:
-    """Sixteen items whose gold is SKILL_BYTE over three tasks (two of them word-level) and one whose gold no model writes."""
-    return [item(f"Say the letter for case {c}", SKILL_BYTE, TASKS[i % 3], c, i) for i, c in enumerate("abcdefghijklmnop")] + \
+    """Sixteen items whose gold is SKILL_BYTE over three tasks (two of them word-level), each unit ("case c") used by two items of
+    different tasks, as a dev word or sentence recurs across tasks; four word-task items with a 'z' (SKEW's prompts); one item whose gold
+    no model writes."""
+    return [item(f"Say the letter for case {c}", SKILL_BYTE, TASKS[i % 3], c, i) for i, c in enumerate("abcdefgh" * 2)] + \
+        [item(f"Say the zany letter for case {c}", SKILL_BYTE, ("del_word", "sub_word")[i % 2], f"z{c}", 20 + i) for i, c in enumerate("qrst")] + \
         [item("Say the letter for case w", "W", "spell", "w", 40)]
 
 
@@ -342,9 +359,17 @@ def test_helpers():
     check("events: the carried head's columns at the carried rows only", e.shape == (2, 2, 4) and e[0, 0].tolist() == [False, False, True, True]
           and not e[0, 1].any() and not e[1].any())
     ids = [f"t:{TASKS[i % 3]}:{i}" for i in range(16)]
-    fit, test = H.split(ids, {i: i.split(":")[1] for i in ids})
-    check("split: disjoint halves covering every item, each task split in half (rounded down for fit)",
-          sorted(fit + test) == sorted(ids) and not set(fit) & set(test) and len(fit) == 7)
+    task_of, unit_of = {i: i.split(":")[1] for i in ids}, {i: "u" + str(int(i.split(":")[2]) % 8) for i in ids}
+    fit, test = H.split(ids, task_of, unit_of)
+    item_split = [i for n, i in enumerate(sorted(ids)) if n % 2 == 0], [i for n, i in enumerate(sorted(ids)) if n % 2 == 1]
+    check("split: disjoint halves covering every item; each unit, which recurs across tasks, on one side only; a split by item puts units "
+          "on both sides (registered failing input)", sorted(fit + test) == sorted(ids) and not set(fit) & set(test) and fit and test
+          and not H.units_across(fit, test, unit_of) and H.units_across(*item_split, unit_of), (fit, test))
+    check("end_map: rows aligned from the deciding row backward over the shorter run", H.end_map(5, 3) == {4: 2, 3: 1, 2: 0} and H.end_map(2, 4) == {1: 3, 0: 2})
+    rec = {"all": 1.0, "top": {256: {"logodds": 1.0}}, "bottom": {256: {"logodds": 1.0}}, "random": {0: {256: 1.0}, 1: {256: 1.0}}}
+    bad = {**rec, "random": {0: {256: 1.0}, 1: {256: 1.0 + 1e-7}}}
+    check("all_heads_gap: 0 when every all-heads set reads the same, above 0 when one differs by 1e-7 (registered failing input)",
+          H.all_heads_gap([rec], 256) == 0.0 and H.all_heads_gap([rec, bad], 256) > 0.0)
     idx = T.draws(4)
     r0, ra = np.zeros(4), np.full(4, 10.0)
     top = {16: np.full(4, 9.0), 64: np.full(4, 9.5)}
@@ -424,6 +449,18 @@ def test_known(tmp: pathlib.Path):
         else:
             check("known answer 5b: O's rows one off fail it (registered failing input)", abs(r - rO) > APART, abs(r - rO))
 
+    lib = boot(tmp / "control", "cross_core", items)        # the another-item control: another item's head inputs, rows aligned from the end
+    ms = models_of(lib)
+    S, Fm = ms["S"], ms["F"]
+    i, j = q[1], next(x for x in q[2:] if x["task"] == q[1]["task"] and x["context"] != q[1]["context"])
+    pi, pj = parse_of(lib, S, i), parse_of(lib, S, j)
+    zi, zj = head_cap(lib, Fm, pi).z, head_cap(lib, Fm, pj).z
+    ri, rj = int(pi[1][0].sum()), int(pj[1][0].sum())
+    placed, carried = H.at_rows(zj, ri, H.end_map(ri, rj))
+    own, other = carry(lib, S, pi, zi, H.o_weights(Fm), heads), carry(lib, S, pi, placed, H.o_weights(Fm), heads, carried)
+    check("another item, rows aligned from the end: where head inputs depend on the item (CrossBolmo, every head carried), the heads "
+          "carried from another item's run read differently from this item's own", abs(own - other) > APART and int(carried.sum()) == min(ri, rj), (own, other))
+
     lib = boot(tmp, "scale_core", items)
     s = lib.model("S")
     lib.tokenizer(s)
@@ -482,8 +519,10 @@ def failed(m: dict) -> list:
 
 
 def test_jobs(tmp: pathlib.Path):
-    """The job end to end: the two-head pair (gates pass; F's order puts the two heads first on the fit half, k = 2 reaches the all-heads
-    change on the test half, random 2 do not; "a small set"; F raises O at matched rows, S does not; O + P0 raises O); the spread pair
+    """The job end to end: the two-head pair, F's parse skewed on 'z' prompts (gates pass, known answer 7 at 0; halves by unit; F's order
+    puts the two heads first on the fit half, k = 2 reaches the all-heads change on the test half, random 2 do not; "a small set"; the
+    another-item control beside the top 16; part 2 drops the items whose shared row set is under half of O's rows, F raises O at the shared
+    rows, S does not, O + P0 does; readings on all items and on those whose deciding token is carried); the spread pair
     ("spread"); the no-skill donor (part 1 not read, part 2 "do not raise"); then one run per stop: an attention whose output is not o_proj's
     (1), a tails_2 readout that differs (4), a stored O row that differs (5a), a train-mode forward that differs (6), a root that differs."""
     heads = [(L, h) for L in range(16) for h in range(16)]
@@ -491,14 +530,18 @@ def test_jobs(tmp: pathlib.Path):
     planted = set(zip(PLANT_LAYERS, PLANT_HEADS))
     check("the job's random 16-sets do not hold both planted heads (so the small-set branch can be read on this fake)",
           all(not planted <= set(p[:16]) for p in perms) and all(not planted <= set(p[:2]) for p in perms))
-    files = prepare(tmp, "two_core")
-    res, m = run_job(files, "two", "two_core")
+    files = prepare(tmp, "skew_core")
+    res, m = run_job(files, "two", "skew_core", "--n2", "20")
     st = m["steps"]
-    check("job, two heads: exits 0 with its marker; every gate passes; roots equal", res.returncode == 0 and "BYTEGRAFT_HEADS_OK" in res.stdout
-          and st["part_a"]["pass"] and not failed(m) and st["models"]["roots_equal"], res.stderr[-3000:])
+    check("job, two heads: exits 0 with its marker; every gate passes, known answer 7 at exactly 0; roots equal",
+          res.returncode == 0 and "BYTEGRAFT_HEADS_OK" in res.stdout and st["part_a"]["pass"] and not failed(m) and st["models"]["roots_equal"]
+          and st["all_heads_gate"]["gaps"] == {"F": 0.0, "S+P0": 0.0}, res.stderr[-3000:])
+    halves, unit_of = st["items"]["part1"]["F"], {x["id"]: x["word_or_sentence"] for x in dev_items()}
+    check("job: part 1's halves are split by unit; units recur across tasks in these items and none sits on both sides",
+          st["items"]["part1_units_across_halves"] == {"F": [], "S+P0": []} and not H.units_across(halves["fit"], halves["test"], unit_of)
+          and any(sum(unit_of[i] == u for i in halves["fit"]) == 2 for u in set(unit_of.values())), halves)
     p1 = st["part1_F"]
     order = [tuple(x) for x in st["part1_F_fit"]["order"]]
-    ks = H.KS
     check("job, two heads: F's fixed order puts the two planted heads first (fit half); k = 2 reaches the all-heads change on the test half "
           "and the random 2 do not; the reading is 'a small set of heads carries it'",
           set(order[:2]) == planted and abs(p1["top"]["2"]["share_of_all_heads"]["share"] - 1) < 1e-4 and p1["smallest_k"]["0.8"] == 2
@@ -506,18 +549,31 @@ def test_jobs(tmp: pathlib.Path):
           and p1["reading"]["reading"] == "a small set of heads carries it", (order[:4], p1["reading"]))
     check("job, two heads: the top 16 list carries fit scores and single-head carries; the two planted heads carry, the next do not",
           len(p1["top16"]) == 16 and all(x["single_carry"]["mean"] > 1 for x in p1["top16"][:2]) and all(abs(x["single_carry"]["mean"]) < 1e-6 for x in p1["top16"][2:]))
+    ctl = p1["top16_another_item"]
+    check("job: the top 16 carried from another item of the same task, rows aligned from the end, is printed beside the top 16; on this fake "
+          "the planted heads' inputs do not depend on the item, so it reads as the top 16 do", ctl["label"] == "another item, rows aligned from the end"
+          and ctl["items"] + p1["items_without_another"] == p1["test_items"] and abs(ctl["readout"]["mean"] - ctl["top16_same_items"]["mean"]) < 1e-4, ctl)
     check("job, two heads: S + P0's top head is its one changed head", tuple(st["part1_S+P0_fit"]["order"][0]) == (PLANT_LAYERS[0], PLANT_HEADS[0]))
     ov = st["overlap_top16"]
     check("job: the overlap of F's and P0's top 16 is printed against 1 expected, with its hypergeometric tail",
           ov["expected"] == 1.0 and 0.0 <= ov["p_at_least_observed"] <= 1.0 and [PLANT_LAYERS[0], PLANT_HEADS[0]] in ov["shared"])
-    p2 = st["part2"]
-    check("job, two heads, part 2: F's heads at matched rows raise O, S's (no skill) do not change it, O + P0 raises it; the reading says so; "
-          "the top 2 of F's order give the all-heads change; matched rows are recorded",
-          p2["reading"] == "F's attention writes raise the token model" and p2["change"]["all_S"]["mean"] == 0.0 and p2["change"]["O+P0"]["lo"] > 0
-          and abs(p2["top"]["2"]["share_of_all_heads"]["share"] - 1) < 1e-4 and 0 < p2["matched_rows"]["F"]["mean"] < 1
-          and p2["items"] == 6 and "conditions_on" in p2, (p2["reading"], p2["change"]))
+    items, p2 = st["items"], st["part2"]
+    recs2 = [json.loads(x) for x in (files["root"] / "job_two" / "out" / "part2_items.jsonl").read_text().splitlines()]
+    zany = sorted(x["id"] for x in dev_items() if "zany" in x["context"])
+    check("job, part 2: where F's parse differs from S's (the 'z' prompts) the shared row set holds under half of O's rows and the item is "
+          "dropped and counted (registered failing input); kept items carry both donors at one row set, at least half of O's rows",
+          items["part2_dropped"] == {"shared rows below half of O's": 4} and sorted(items["part2_dropped_ids"]) == zany and len(recs2) == p2["items"] == 10
+          and all(H.SHARED_MIN <= r["shared_share"] <= min(r["matched_F"], r["matched_S"]) for r in recs2), (items["part2_dropped"], p2["items"]))
+    a2 = p2["all_items"]
+    check("job, two heads, part 2: F's heads at the shared rows raise O, S's (no skill) do not change it, O + P0 raises it; the top 2 of F's "
+          "order give the all-heads change; the reading is printed for all items and again for the items whose deciding token is carried",
+          p2["reading"] == "F's attention writes raise the token model" and abs(a2["change"]["all_S"]["mean"]) < 1e-5 and a2["change"]["O+P0"]["lo"] > 0
+          and abs(a2["top"]["2"]["share_of_all_heads"]["share"] - 1) < 1e-4 and p2["items_deciding_carried"] == sum(r["deciding_carried"] for r in recs2)
+          and (p2["reading_deciding_carried"] is None) == (p2["items_deciding_carried"] == 0) and "norm_gains" in p2 and "conditions_on" in p2,
+          (p2["reading"], p2["reading_deciding_carried"], p2["items_deciding_carried"]))
     lines = {f: len((files["root"] / "job_two" / "out" / f).read_text().splitlines()) for f in ("part1_items.jsonl", "part2_items.jsonl")}
-    check("job: one line per part 1 test item and donor, one per part 2 item", lines == {"part1_items.jsonl": 18, "part2_items.jsonl": 6}, lines)
+    want = {"part1_items.jsonl": sum(len(items["part1"][d]["test"]) for d in H.DONORS), "part2_items.jsonl": 10}
+    check("job: one line per part 1 test item and donor, one per part 2 item", lines == want, (lines, want))
 
     res, m = run_job(prepare(tmp, "spread_core"), "spread", "spread_core")
     check("job, spread: exits 0 and part 1's reading for F is 'spread' (the top 64 stay below 0.8 of all heads)",
@@ -533,20 +589,20 @@ def test_jobs(tmp: pathlib.Path):
     recs = [json.loads(x) for x in (files["root"] / "tails.jsonl").read_text().splitlines()]
     recs[3]["readout_attn"] += 0.01
     (files["root"] / "tails_bad.jsonl").write_text("".join(json.dumps(r) + "\n" for r in recs))
-    res, m = run_job(files, "tails_bad", "two_core", tails=files["root"] / "tails_bad.jsonl")
+    res, m = run_job(files, "tails_bad", "skew_core", tails=files["root"] / "tails_bad.jsonl")
     check("job: a tails_2 readout 0.01 off fails known answer 4 alone and stops non-zero (registered failing input)",
           res.returncode != 0 and failed(m) == ["4 all heads, host and donor reproduce tails_2"], res.stderr[-2000:])
     o = pd.read_parquet(files["root"] / "rows_O.parquet")
     o.loc[0, "generated"] = b"zz"
     o.to_parquet(files["root"] / "rows_O_bad.parquet")
-    res, m = run_job(files, "o_bad", "two_core", rows_o=files["root"] / "rows_O_bad.parquet")
+    res, m = run_job(files, "o_bad", "skew_core", rows_o=files["root"] / "rows_O_bad.parquet")
     check("job: a stored O row that differs fails known answer 5a and stops non-zero before part A (registered failing input)",
           res.returncode != 0 and m["steps"]["o_known"]["differ"] and "part_a" not in m["steps"], res.stderr[-2000:])
     res, m = run_job(prepare(tmp, "shift_core"), "shift", "shift_core")
     check("job: a train-mode forward whose log-odds differs fails known answer 6 alone and stops non-zero (registered failing input)",
           res.returncode != 0 and failed(m) == ["6 the gradient pass reads S's clean log-odds within 1e-3"], res.stderr[-2000:])
     wrong = p0_run(files["root"], "p0_wrong", p0_patch(), None, root="0" * 64)
-    res, m = run_job({**files, "p0": wrong}, "root", "two_core")
+    res, m = run_job({**files, "p0": wrong}, "root", "skew_core")
     check("job: a commit root that differs stops the job before any item is read (registered failing input)",
           res.returncode != 0 and m["steps"]["models"]["roots_equal"] is False and "items" not in m["steps"], res.stderr[-2000:])
 

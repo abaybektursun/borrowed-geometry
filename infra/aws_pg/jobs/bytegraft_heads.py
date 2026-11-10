@@ -31,7 +31,13 @@ Definitions.
 - Hybrid for a head set H (`HeadHybrid`, tails_2's `Hybrid.fix` at o_proj): at each body layer the host's o_proj output becomes
   out + (z_D ∘ E_L) W_oDᵀ − (z_H ∘ E_L) W_oHᵀ, E_L true on the columns of the heads of H at the carried rows; z_H is the call's own input,
   z_D the donor's stored clean run; post_attention_layernorm then runs as usual. Part 1 carries every body row of the readout's forward
-  (all rows up to and including the deciding row); part 2 only O's rows whose byte span equals a donor row's (`row_map`).
+  (all rows up to and including the deciding row); part 2 carries both donors, F and the no-skill S, at one row set per item: O's rows
+  whose byte span equals a row of F's parse and a row of S's (`row_map`, `o_input`); items where that set holds under half of O's rows
+  are dropped and counted; whether O's deciding token is in it is recorded, and part 2's reading is printed on all items and again on
+  those whose deciding token is carried.
+- Part 1's halves split by unit (`word_or_sentence`), not by item, so no word or sentence is on both sides (`split`). Beside the top 16:
+  the same 16 heads carried from the donor's run on another item of the same task, rows aligned from the deciding row backward
+  ("another item, rows aligned from the end"); no reading depends on it.
 - Readout, items, parse, fp32: tails_2's. Part 1's items are tails_2's 48 per donor, read from its partC_items.jsonl in its order;
   S's first wrong byte from S's stored rows; every Bolmo model is read on S's parse (`bytegraft_tails.read`). O's read is tails_2's
   (`token_input`, `read_token`): BOS, the prompt's tokens, the gold's own tokens before the token holding gold byte j (here O's own first
@@ -42,7 +48,8 @@ output is post_attention_layernorm's input, exactly, on S, F, S + P0 and O; (2) 
 into S leave it exactly; (3) all heads against direct replacement of the attention output (tails_2's path), 1e-3; (4) all heads, the
 host and the donor reproduce tails_2's stored per-item readouts within 1e-3, every item; (5) O's stored `token_decode` rows on 20
 published items reproduce byte for byte, and O's heads into O at matched rows leave O exactly; (6) the gradient pass's log-odds within
-1e-3 of the clean readout. S + P0's state root equals the commit's recorded root (tails_2's N1).
+1e-3 of the clean readout; (7) on part 1's test items every head set that holds all heads (top, bottom and random at 256) equals the
+all-heads readout exactly, checked after each donor's part 1. S + P0's state root equals the commit's recorded root (tails_2's N1).
 """
 from __future__ import annotations
 
@@ -69,6 +76,7 @@ DONORS = ("F", "S+P0")
 SEEDS, SINGLE, LIST, O_KNOWN = 3, 32, 16, 20
 TOL_SUM, TOL_PATHS, TOL_REPRO, TOL_GRAD = 1e-5, 1e-3, 1e-3, 1e-3    # tails_2: same-kind gates 5e-7 to 7e-7; two orders up to 2.2e-4
 LEVELS, CARRY, SPREAD_AT, SMALL_AT = (0.5, 0.8), 0.8, 64, 16        # part 1's frozen reading
+SHARED_MIN = 0.5                                                      # part 2: items whose shared row set holds fewer of O's rows are dropped
 
 
 def geometry(m) -> tuple:
@@ -235,15 +243,36 @@ def at_rows(z: dict, rows_h: int, mapping: dict) -> tuple:
     return out, carried
 
 
-def split(ids: list, task_of: dict) -> tuple:
-    """Fit and test halves, stratified by task: each task's ids in a seeded order, the first half (rounded down) fit."""
-    fit, test = [], []
-    for t in sorted({task_of[i] for i in ids}):
-        mine = sorted(i for i in ids if task_of[i] == t)
-        random.Random(f"{SEED}:heads:{t}").shuffle(mine)
-        fit += mine[:len(mine) // 2]
-        test += mine[len(mine) // 2:]
-    return fit, test
+def split(ids: list, task_of: dict, unit_of: dict) -> tuple:
+    """Fit and test halves by unit (`word_or_sentence`: one word recurs across the character tasks, one sentence across the word tasks),
+    never by item: the units in a seeded order, each with all its items into the half that holds fewer items of those items' tasks so far
+    (ties: fewer items overall, then fit). Asserts that no unit sits in both halves."""
+    units = sorted({unit_of[i] for i in ids})
+    random.Random(f"{SEED}:heads:units").shuffle(units)
+    half = {"fit": [], "test": []}
+    for u in units:
+        mine = sorted(i for i in ids if unit_of[i] == u)
+        load = {h: (sum(task_of[j] == task_of[i] for j in v for i in mine), len(v)) for h, v in half.items()}
+        half[min(("fit", "test"), key=lambda h: load[h])] += mine
+    assert not units_across(half["fit"], half["test"], unit_of)
+    return half["fit"], half["test"]
+
+
+def units_across(a: list, b: list, unit_of: dict) -> set:
+    """The units with items on both sides."""
+    return {unit_of[i] for i in a} & {unit_of[i] for i in b}
+
+
+def end_map(rows_host: int, rows_donor: int) -> dict:
+    """Host row -> donor row aligned from the deciding (last) row backward, over the shorter run's rows."""
+    return {rows_host - 1 - t: rows_donor - 1 - t for t in range(min(rows_host, rows_donor))}
+
+
+def all_heads_gap(recs: list, total: int) -> float:
+    """Known answer 7: the largest |readout − the all-heads readout| over the test items' sets that hold every head (top, bottom and each
+    random series at k = total), the same set through the same code path, so exactly 0."""
+    return max(max(abs(r["top"][total]["logodds"] - r["all"]), abs(r["bottom"][total]["logodds"] - r["all"]),
+                   *(abs(v[total] - r["all"]) for v in r["random"].values())) for r in recs)
 
 
 def head_reading(r0, ra, top: dict, rand16: list, idx) -> dict:
@@ -335,17 +364,21 @@ class Job:
     def choose(self) -> None:
         t0 = time.time()
         task_of = {i: x["task"] for i, x in self.items.items()}
-        self.halves = {d: dict(zip(("fit", "test"), split(v, task_of))) for d, v in self.lists.items()}
+        unit_of = {i: x["word_or_sentence"] for i, x in self.items.items()}
+        self.halves = {d: dict(zip(("fit", "test"), split(v, task_of, unit_of))) for d, v in self.lists.items()}
         order = sorted(i for i in self.items if task_of[i] in WORD_TASKS)
         random.Random(f"{SEED}:heads:O").shuffle(order)
         eligible = {i for i in order if self.rows["F"][i]["correct"]}
 
-        def o_wrong(i):
+        why = {}
+
+        def o_ok(i):
             r = self.Z.token_decode(self.models["O"], self.otok, self.items[i])
             self.decodes += 1
             self.o_rows[i] = {k: r[k] for k in ("id", "task", "generated", "gold", "stop", "first_error", "correct")}
-            return not r["correct"]
-        self.o_items, o_right = T.choose(order, task_of, eligible, o_wrong, self.a.n2)
+            why[i] = "O right" if r["correct"] else "shared rows below half of O's" if self.o_input(i)["share"] < SHARED_MIN else "kept"
+            return why[i] == "kept"
+        self.o_items, o_dropped = T.choose(order, task_of, eligible, o_ok, self.a.n2)
         self.out.rows("o_rows", list(self.o_rows.values()))
         for d in DONORS:
             for iid in self.lists[d]:
@@ -353,12 +386,16 @@ class Job:
         self.out.save("items", {"part1": {d: {**self.halves[d], "n": len(self.lists[d])} for d in DONORS},
                                 "part1_by_task": {d: {h: dict(collections.Counter(task_of[i] for i in v)) for h, v in self.halves[d].items()} for d in DONORS},
                                 "part2": self.o_items, "part2_by_task": dict(collections.Counter(task_of[i] for i in self.o_items)),
-                                "part2_eligible": len(eligible), "part2_o_right_skipped": len(o_right), "o_decodes": len(self.o_rows),
+                                "part2_eligible": len(eligible), "part2_dropped": dict(collections.Counter(why[i] for i in o_dropped)),
+                                "part2_dropped_ids": {i: why[i] for i in o_dropped}, "o_decodes": len(self.o_rows),
+                                "part1_units_across_halves": {d: sorted(units_across(v["fit"], v["test"], unit_of)) for d, v in self.halves.items()},
                                 "parse_forwards": self.passes}, t0)
 
     def o_input(self, iid: str) -> dict:
         """Part 2's inputs on one item, kept: O's input (token_input at O's first wrong byte), the gold bytes before the target token
-        (`start`), F's and S's own parses of the same text and the row maps from O's rows to theirs."""
+        (`start`), F's and S's own parses of the same text, the row maps from O's rows to theirs, and the one row set both donors are
+        carried at: O's rows that match a row of F's parse and a row of S's (`shared`, its share of O's rows, whether O's deciding token
+        is in it)."""
         if iid in self.o_inputs:
             return self.o_inputs[iid]
         it, r = self.items[iid], self.o_rows[iid]
@@ -372,6 +409,8 @@ class Job:
             self.passes += self.lib._PARSE["passes"]
             d = {"deciding_offset": start, "class": it["gold"].encode()[start] + self.Z.OFFSET}
             out[name] = {"p": (x, mask, d), "map": row_map(spans, patch_spans(mask))}
+        shared = sorted(set(out["F"]["map"]) & set(out["S"]["map"]))
+        out.update(shared=shared, share=len(shared) / len(spans), deciding_carried=len(spans) - 1 in shared)
         self.o_inputs[iid] = out
         return out
 
@@ -383,7 +422,7 @@ class Job:
         n1 = sum(len(v) for v in self.lists.values())
         count = {"items": {"forwards": self.passes, "backwards": 0, "decodes": self.decodes},
                  "A": {"forwards": 4 * k + 3 * n1 + len(DONORS) * 5 * k + 2 * k, "backwards": 2 * k, "decodes": 0},
-                 "part1": {"forwards": nf * SINGLE + nt * nk * (2 + SEEDS), "backwards": nf, "decodes": 0},
+                 "part1": {"forwards": nf * SINGLE + nt * (nk * (2 + SEEDS) + 1), "backwards": nf, "decodes": 0},
                  "part2": {"forwards": n2 * (5 + nk * (1 + SEEDS) + 1 + 6), "backwards": 0, "decodes": 0}}
         fw, bw, dc = (sum(c[key] for c in count.values()) for key in ("forwards", "backwards", "decodes"))
         assumed = {"forward_s": 0.1, "backward_s": 0.3, "decode_s": 0.3}
@@ -492,6 +531,13 @@ class Job:
                     rec[name][k] = {"logodds": r["logodds"], "pick_gold": r["pick"] == rec["gold"], "flips": r["flips"]}
             for s, perm in enumerate(self.perms):
                 rec["random"][s] = {k: self.carry("S", iid, z, w_d, perm[:k])["logodds"] for k in self.ks}
+            others = sorted(j for j in self.lists[d] if j != iid and self.items[j]["task"] == rec["task"])
+            if others:
+                j = random.Random(f"{SEED}:heads:other:{d}:{iid}").choice(others)
+                rows_h, rows_d = int(self.p(iid)[1][0].sum()), int(self.p(j)[1][0].sum())
+                zj, carried = at_rows(self.cap[(d, j)], rows_h, end_map(rows_h, rows_d))
+                rec["other_item"] = {"id": j, "rows_carried": int(carried.sum()), "rows": rows_h,
+                                     "logodds": self.carry("S", iid, zj, w_d, order[:LIST], carried)["logodds"]}
             recs.append(rec)
             with (self.out.path / "part1_items.jsonl").open("a") as f:
                 f.write(json.dumps({"donor": d, **rec}) + "\n")
@@ -516,6 +562,20 @@ class Job:
                          for L, h in order[:LIST]],
                "single_carry_top32": {f"{L}:{h}": T.ci(v, T.draws(len(fit))) for (L, h), v in single.items()}}
         out["reading"] = head_reading(r0, ra, top, [rand[s][SMALL_AT] for s in range(SEEDS)], idx)
+        with_other = [r for r in recs if "other_item" in r]
+        if with_other:
+            o_idx, oh, oa = T.draws(len(with_other)), np.array([r["host"] for r in with_other]), np.array([r["all"] for r in with_other])
+            ov, ot = np.array([r["other_item"]["logodds"] for r in with_other]), np.array([r["top"][LIST]["logodds"] for r in with_other])
+            out["top16_another_item"] = {"label": "another item, rows aligned from the end", "items": len(with_other),
+                                         "readout": T.ci(ov, o_idx), "top16_same_items": T.ci(ot, o_idx), "host_same_items": T.ci(oh, o_idx),
+                                         "share_of_all_heads": T.ratio(ov - oh, oa - oh, o_idx), "top16_share_same_items": T.ratio(ot - oh, oa - oh, o_idx),
+                                         "rows_carried_share": T.ci([r["other_item"]["rows_carried"] / r["other_item"]["rows"] for r in with_other], o_idx),
+                                         "note": "the fixed top 16 heads carried from the donor's run on another item of the same task; no reading "
+                                                 "depends on it"}
+        out["items_without_another"] = len(recs) - len(with_other)
+        gap = all_heads_gap(recs, len(self.heads))
+        self.gates["7 every head set holding all heads equals all heads exactly"] = self.gates.get("7 every head set holding all heads equals all heads exactly", True) and gap == 0.0
+        out["7_all_heads_gap"] = gap
         self.out.save(f"part1_{d}", out, t0)
 
     # -------------------------------------------------------------------- part 2
@@ -534,11 +594,12 @@ class Job:
             r0 = T.read_token(O, q)
 
             def carry(name, heads):
-                z, carried = at_rows(caps[name].z, rows, inp[name]["map"])
+                z, carried = at_rows(caps[name].z, rows, {r: inp[name]["map"][r] for r in inp["shared"]})
                 r = read_with(lambda: T.read_token(O, q), HeadHybrid(O, z, w_f if name == "F" else w_s, events(heads, self.geo, carried, z[0].device)))
                 return {"logodds": r["logodds"], "pick_gold": r["pick"] == q[1]}
             rec = {"id": iid, "task": self.items[iid]["task"], "o_first_error": int(self.o_rows[iid]["first_error"]), "start": inp["start"],
                    "target": q[1], "rows": rows, "matched_F": len(inp["F"]["map"]) / rows, "matched_S": len(inp["S"]["map"]) / rows,
+                   "shared_rows": inp["shared"], "shared_share": inp["share"], "deciding_carried": inp["deciding_carried"],
                    "host": r0["logodds"], "host_pick_gold": r0["pick"] == q[1], "all_F": carry("F", self.heads), "all_S": carry("S", self.heads),
                    "top": {k: carry("F", order[:k]) for k in self.ks},
                    "random": {s: {k: carry("F", perm[:k])["logodds"] for k in self.ks} for s, perm in enumerate(self.perms)}}
@@ -556,28 +617,39 @@ class Job:
         for rec in self.part2_recs:
             r = T.read_token(self.models["O"], self.o_input(rec["id"])["q"])
             rec["o_p0"] = {"logodds": r["logodds"], "pick_gold": r["pick"] == rec["target"]}
-        recs, idx = self.part2_recs, T.draws(len(self.part2_recs))
+        recs = self.part2_recs
+        carried = [r for r in recs if r["deciding_carried"]]
+        out = {"all_items": self.o_summary(recs), "deciding_token_carried": self.o_summary(carried) if carried else {"items": 0},
+               "items": len(recs), "items_deciding_carried": len(carried),
+               "rows": "both donors are carried at one row set per item: O's rows matching a row of F's parse and a row of S's; items where "
+                       f"it holds fewer than {SHARED_MIN} of O's rows were dropped (`items.part2_dropped`)",
+               "norm_gains": "the correction is before O's post_attention_layernorm, so the donor's norm gains are not carried",
+               "conditions_on": "BOS, the prompt's tokens and the gold's own tokens before the token holding O's first wrong byte; the target "
+                                "is that token, so O may condition on fewer gold bytes than Bolmo's read and predicts a multi-byte token"}
+        out["reading"], out["reading_deciding_carried"] = out["all_items"]["reading"], out["deciding_token_carried"].get("reading")
+        with (self.out.path / "part2_items.jsonl").open("w") as f:
+            f.write("".join(json.dumps(r) + "\n" for r in recs))
+        self.out.save("part2", out, t0)
+
+    def o_summary(self, recs: list) -> dict:
+        """Part 2's table on a set of items: absolute readouts and changes over O with intervals, picks, shares, both readings."""
+        idx = T.draws(len(recs))
         col = lambda f: np.array([f(r) for r in recs], dtype=float)     # noqa: E731
-        r0 = col(lambda r: r["host"])
+        r0, ra = col(lambda r: r["host"]), col(lambda r: r["all_F"]["logodds"])
         ch = {name: T.ci(col(f) - r0, idx) for name, f in (("all_F", lambda r: r["all_F"]["logodds"]), ("all_S", lambda r: r["all_S"]["logodds"]),
                                                             ("O+P0", lambda r: r["o_p0"]["logodds"]))}
         top = {k: col(lambda r, k=k: r["top"][k]["logodds"]) for k in self.ks}
         rand16 = [col(lambda r, s=s: r["random"][s][SMALL_AT]) for s in range(SEEDS)]
-        ra = col(lambda r: r["all_F"]["logodds"])
-        out = {"items": len(recs), "host": T.ci(r0, idx), "change": ch,
-               "readout": {"all_F": T.ci(ra, idx), "all_S": T.ci(col(lambda r: r["all_S"]["logodds"]), idx), "O+P0": T.ci(col(lambda r: r["o_p0"]["logodds"]), idx)},
-               "pick_gold": {"host": T.ci(col(lambda r: r["host_pick_gold"]), idx), "all_F": T.ci(col(lambda r: r["all_F"]["pick_gold"]), idx),
-                             "all_S": T.ci(col(lambda r: r["all_S"]["pick_gold"]), idx), "O+P0": T.ci(col(lambda r: r["o_p0"]["pick_gold"]), idx)},
-               "matched_rows": {"F": T.ci(col(lambda r: r["matched_F"]), idx), "S": T.ci(col(lambda r: r["matched_S"]), idx)},
-               "top": {k: {"readout": T.ci(v, idx), "share_of_all_heads": T.ratio(v - r0, ra - r0, idx),
-                           "pick_gold": T.ci(col(lambda r, k=k: r["top"][k]["pick_gold"]), idx)} for k, v in top.items()},
-               "random": {s: {k: T.ci(col(lambda r, s=s, k=k: r["random"][s][k]), idx) for k in self.ks} for s in range(SEEDS)},
-               "reading": o_reading(ch["all_F"], ch["all_S"]), "top_k_reading": head_reading(r0, ra, top, rand16, idx),
-               "conditions_on": "BOS, the prompt's tokens and the gold's own tokens before the token holding O's first wrong byte; the target "
-                                "is that token, so O may condition on fewer gold bytes than Bolmo's read and predicts a multi-byte token"}
-        with (self.out.path / "part2_items.jsonl").open("w") as f:
-            f.write("".join(json.dumps(r) + "\n" for r in recs))
-        self.out.save("part2", out, t0)
+        return {"items": len(recs), "host": T.ci(r0, idx), "change": ch,
+                "readout": {"all_F": T.ci(ra, idx), "all_S": T.ci(col(lambda r: r["all_S"]["logodds"]), idx), "O+P0": T.ci(col(lambda r: r["o_p0"]["logodds"]), idx)},
+                "pick_gold": {"host": T.ci(col(lambda r: r["host_pick_gold"]), idx), "all_F": T.ci(col(lambda r: r["all_F"]["pick_gold"]), idx),
+                              "all_S": T.ci(col(lambda r: r["all_S"]["pick_gold"]), idx), "O+P0": T.ci(col(lambda r: r["o_p0"]["pick_gold"]), idx)},
+                "rows": {"shared": T.ci(col(lambda r: r["shared_share"]), idx), "F": T.ci(col(lambda r: r["matched_F"]), idx),
+                         "S": T.ci(col(lambda r: r["matched_S"]), idx), "deciding_carried": T.ci(col(lambda r: r["deciding_carried"]), idx)},
+                "top": {k: {"readout": T.ci(v, idx), "share_of_all_heads": T.ratio(v - r0, ra - r0, idx),
+                            "pick_gold": T.ci(col(lambda r, k=k: r["top"][k]["pick_gold"]), idx)} for k, v in top.items()},
+                "random": {s: {k: T.ci(col(lambda r, s=s, k=k: r["random"][s][k]), idx) for k in self.ks} for s in range(SEEDS)},
+                "reading": o_reading(ch["all_F"], ch["all_S"]), "top_k_reading": head_reading(r0, ra, top, rand16, idx)}
 
     def overlap(self) -> None:
         a, b = set(self.order["F"][:LIST]), set(self.order["S+P0"][:LIST])
@@ -669,12 +741,19 @@ def main() -> None:
         raise RuntimeError(out.m["status"])
     for d in DONORS:
         job.part_1(d)
+    out.save("all_heads_gate", {"gates": job.gates, "gaps": {d: out.m["steps"][f"part1_{d}"]["7_all_heads_gap"] for d in DONORS}}, time.time())
+    if not all(job.gates.values()):
+        out.m["status"] = "stopped: known answer 7, a head set holding every head differs from all heads"
+        out.save("summary", {"stopped": out.m["status"]}, time.time())
+        raise RuntimeError(out.m["status"])
     job.overlap()
     job.part_2()
     job.o_p0(o_p0_state)
     out.m["status"] = "ok"
-    out.save("summary", {**{d: out.m["steps"][f"part1_{d}"]["reading"] for d in DONORS}, "part2": out.m["steps"]["part2"]["reading"],
-                         "part2_top_k": out.m["steps"]["part2"]["top_k_reading"]["reading"], "memory": T.memory()}, time.time())
+    p2 = out.m["steps"]["part2"]
+    out.save("summary", {**{d: out.m["steps"][f"part1_{d}"]["reading"] for d in DONORS}, "part2": p2["reading"],
+                         "part2_deciding_carried": p2["reading_deciding_carried"], "part2_top_k": p2["all_items"]["top_k_reading"]["reading"],
+                         "memory": T.memory()}, time.time())
     print("BYTEGRAFT_HEADS_OK", flush=True)
 
 
