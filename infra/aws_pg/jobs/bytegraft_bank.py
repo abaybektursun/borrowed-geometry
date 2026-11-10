@@ -67,6 +67,20 @@ def git_blob(path) -> str:
     return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
 
 
+RECIPE_FILES = (ARMS_FILE, ARMS_FILE.parent / "bytegraft_lib.py", ARMS_FILE.parent / "bytegraft_fit.py")
+
+
+def recipe_blob(paths=RECIPE_FILES) -> str:
+    """§4.2's recipe hash (an entry's `recipe_blob`, which `bytegraft_board.class_of` looks up in the tag's blobs): sha1 over each file's
+    name and git blob hash, in order: bytegraft_arms.py, whose recipes call the library's fits, then bytegraft_lib.py (fit, factor_fit,
+    gains, solve, prune) and bytegraft_fit.py (their loop). Until 2026-11-10 it was bytegraft_arms.py's git blob alone; entries stored
+    before then hold that value."""
+    h = hashlib.sha1()
+    for path in paths:
+        h.update(f"{pathlib.Path(path).name}\0{git_blob(path)}\n".encode())
+    return h.hexdigest()
+
+
 DEV_SCORERS = ("decode", "tf")
 
 
@@ -433,7 +447,7 @@ class Job:
         self.dev = lib.dev_items()
         check_path = self.bank_dir / "scorer" / f"check_r{self.round}.jsonl"
         self.check = I.load_set(check_path) if check_path.exists() else None
-        self.blob = git_blob(ARMS_FILE)
+        self.blob = recipe_blob()
         self.s_root = M.state_root(self.s)
         scorer = self.bank_dir / "scorer"
         self.guard_ids = json.loads((scorer / "guards.json").read_text())
@@ -460,7 +474,7 @@ class Job:
             if self.a.core == "real":
                 versions[n] = importlib.metadata.version(n)
         gpu = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
-        return {"python": platform.python_version(), "versions": versions, "gpu": gpu, "arms_blob": self.blob, "season": self.a.season}
+        return {"python": platform.python_version(), "versions": versions, "gpu": gpu, "arms_blob": git_blob(ARMS_FILE), "recipe_blob": self.blob, "season": self.a.season}
 
     def folder_of(self, entry: str) -> pathlib.Path:
         """An entry's folder. Only entries a job needs come down from the results table."""

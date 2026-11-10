@@ -1231,12 +1231,12 @@ def later_rounds(root: pathlib.Path, bank: pathlib.Path, board: pathlib.Path, en
     runs.append({"id": "default_replay", "dir": str(c["runs"]["default_replay"] / "run"), "start": c["start"], "entry_round": 3, "cap": c["cap"]})
     path = root / "runs_r3.json"
     path.write_text(json.dumps(runs))
-    (board / "nonllm_1.json").write_text(json.dumps({"tag": "bytegraft-nonllm-1", "blobs": [J.git_blob(J.ARMS_FILE)]}))
+    (board / "nonllm_1.json").write_text(json.dumps({"tag": "bytegraft-nonllm-1", "blobs": [J.recipe_blob()]}))
     run("bytegraft_reads", [*job_args(root, bank, "r4run", board), "--mode", "run", "--round", "4", "--runs", str(path)], env)
     now = root / "jobs" / "r4run" / "board"
     rows = {r["id"]: r for r in W.entries(now)}
     check("editors read L, tagged recipes read N", rows["L.1"]["class"] == "L" and rows["N.fit_swap.1"]["class"] == "N" and rows["default_replay"]["class"] == "N")
-    check("a recipe keeps its method", rows["default_replay"]["recipe_method"] == "default_replay" and rows["N.fit_swap.1"]["recipe_blob"] == J.git_blob(J.ARMS_FILE))
+    check("a recipe keeps its method", rows["default_replay"]["recipe_method"] == "default_replay" and rows["N.fit_swap.1"]["recipe_blob"] == J.recipe_blob())
     check("an editor keeps its kernel seconds and tokens", rows["L.1"]["kernel_s"] == 100.0 and rows["L.1"]["tokens"] == 10)
     check("an editor's entry keeps the standing commit's tool use, the reasons of its neurons, the neurons with none, the tensors changed outside the neurons and its wall clock",
           rows["L.1"]["tool_use"] == EDITOR_TOOL_USE and rows["L.1"]["reasons"] == EDITOR_REASONS and rows["L.1"]["unexplained"] == EDITOR_UNEXPLAINED
@@ -1608,6 +1608,12 @@ def test_shared(tmp: pathlib.Path):
     editor = subprocess.run([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_editor", "--help"], capture_output=True, text=True, env={**os.environ, "PYTHONPATH": "."})
     check("the editor takes --check-s3 and no seed", "--check-s3" in editor.stdout and "seed-param" not in editor.stdout and "--pool-s3" not in editor.stdout)
     check("git's blob hash", J.git_blob(write_file(tmp / "blob", b"hello\n")) == "ce013625030ba8dba906f756967f9e9ca394464a")
+    files = [write_file(tmp / f"recipe_{i}.py", b"x = %d\n" % i) for i in range(3)]
+    first = J.recipe_blob(files)
+    write_file(files[2], b"x = 9\n")
+    check("the recipe hash covers the library's fitting code: it names bytegraft_arms.py, bytegraft_lib.py and bytegraft_fit.py, and a change to "
+          "the last of three files changes it", [f.name for f in J.RECIPE_FILES] == ["bytegraft_arms.py", "bytegraft_lib.py", "bytegraft_fit.py"]
+          and J.recipe_blob(files) != first and J.recipe_blob(files) == J.recipe_blob(files) and J.recipe_blob() != J.git_blob(J.ARMS_FILE))
 
 
 def write_file(path: pathlib.Path, data: bytes) -> pathlib.Path:

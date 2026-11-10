@@ -3,7 +3,7 @@
 Everything here reads and writes one `root` directory:
 
     board.jsonl            one row per entry; class is computed on read, never stored
-    nonllm_<season>.json   {"tag": "bytegraft-nonllm-<season>", "blobs": [git blob hashes]}
+    nonllm_<season>.json   {"tag": "bytegraft-nonllm-<season>", "blobs": [recipe hashes, `bytegraft_bank.recipe_blob`]}
     reads.jsonl            {round, entry, best, n, discordant, diff}: paired read of `entry` against `best` on that round's check
     best.json              {"best": id}, plus promotions.jsonl, one row per change
     freeze2.json           {"k": clustered over plain SE, ...}

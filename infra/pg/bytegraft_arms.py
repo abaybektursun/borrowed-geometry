@@ -3,8 +3,8 @@ A, B, C, "Default coherence step").
 
 Every method goes from states to a `Patch` inside the formats of §3.2, plus a record. The helper library holds the model, the
 gradient path, `fit`, `gains`, `solve` and `prune`, and since 2026-11-10 `factor_fit`, `svd_table` and `keep_svd` (named here as before),
-and the jobs boot it as the kernel does, so a script and an editor use one code path. Every other recipe lives in this file, whose git
-blob hash is the recipe hash of §4.2 (`recipe_blob`); the library's code (`fit` and `factor_fit` among it) is not in that hash.
+and the jobs boot it as the kernel does, so a script and an editor use one code path. Every other recipe lives in this file. The recipe
+hash of §4.2 (`recipe_blob`, `bytegraft_bank.recipe_blob`) covers this file, bytegraft_lib.py and bytegraft_fit.py.
 
     selectors     top ‖Δ(n)‖ ("norm"), top singular components ("svd"), gradient-Δ dot ("grad"), random mask ("random"),
               top gradient with no Δ ("gnorm")
