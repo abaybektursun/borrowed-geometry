@@ -171,6 +171,15 @@ that a group matters, where no member does alone, reports it as a group.
 - An effect that needs thousands of items to see is "too small to matter here"; every step states its cost and what it would change
   before it runs, and a step that cannot change the next decision is not run.
 - The standards stay: no bug reaches a claim; the strongest conventional comparison in the field's own form; numbers with file and key.
+- With few items the risk is selection, not noise: a layer, point, gain or cell is chosen on a fit half and read on a test half, and
+  the rule that turns numbers into a sentence is written before the run. An effect that is not near all-or-none is marked
+  exploratory and is not built on until its next test.
+- The loop is measured and its slowest part is fixed (owner's words 12, `HANDOFF.md` §2). Measured on 2026-11-10, 20:20 to 21:45Z:
+  a new question cost one new job file each time, about 35 minutes to build, 11 to 21 to review, 10 to 16 to fix, sometimes twice;
+  `connector_1` waited 73 minutes between "built" and its first GPU second; two builds waited 16 and 37 minutes for one of the two
+  agent slots; the GPU ran 12 of 66 minutes. Every first review found an error that would have made a reported result wrong
+  (`rand_1` one, `connector_1` four, `tails_1` three), so the review stays. What changes: step 8 below, and the verdict rules and
+  known answers go into the build brief, not into a second review round.
 
 ## First steps, cheapest first, each with its three lines
 
@@ -238,6 +247,16 @@ that a group matters, where no member does alone, reports it as a group.
    host itself: 0.19 on real words against 0.40 on random strings in F (`rand_1`). Surprise: real words rise to the random-string
    level; then the host has the circuit and lacked only the letters. If nothing moves while `connector_1`'s write works on spell,
    the host lacks the comparison and the next connector supplies the match, opened by the address of `pointer_2`.
+8. **`bench_1`, the instrument server** (added 2026-11-10; the workflow's slowest part). One instance kept warm during a working
+   session, S, S + P0, F and O loaded once, serving a small set of reviewed operations: decode with stored-row comparison; the
+   teacher-forced readout at a deciding byte; read a row or a neuron's activation at (layer, row); write, swap or set a coordinate
+   at (layer, row); add neuron events. Each operation is today's reviewed code moved behind one interface, with its known answer run
+   at start (own rows written back; stored decodes reproduced byte for byte). A question is then a short script of these operations,
+   reviewed as a script, with its fit and test halves and its rule written first. Conventional version: none; this is how the
+   Goodfire harness is built (an activation server, `LIT_surgery.md` §4a). Intention: the time from a question to its answer falls
+   from about 90 minutes to about 10, and several agents can ask questions of one GPU; that is the form the many-agent work needs.
+   What would show it failed: a question that still needs a new job file, or a result that a full job does not reproduce. Cost: one
+   build and review cycle, then one instance-hour per hour while warm, under the lease that ends it when idle.
 6. **`pointer_2`** (G5; added 2026-11-10 after `pointer_1`). The per-word state as a direction: for one word in one sentence, its row
    when it is the operand minus its row when it is not (the two prompts of a pair), averaged over a fit half of the sentences at the
    point where `pointer_1`'s swap is strongest. Test half: add it at a third word's row (is that word edited too), subtract it at the
