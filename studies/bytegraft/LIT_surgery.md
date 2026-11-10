@@ -964,6 +964,25 @@ Web searches, in order, with mode. Direct fetches are listed in Sources.
 
 ## Sources with read level
 
+Lu, Yang, Lasby, Pote, Ioannou, Ren, "The Surprising Effectiveness of Deleting Weights in LLM Post-Training", arXiv 2611.10866,
+https://arxiv.org/abs/2611.10866, NeurIPS 2026 [MAIN BODY: abstract, §1 to 6 prose, method, limitations; table cells only where the
+prose states them; appendices not read; sent by the owner 2026-11-10]. Deletion Tuning: one trainable logit per weight of each
+block's gate projection (SwiGLU, down(SiLU(gate(x)) ⊙ up(x))), a sigmoid sharpened to a hard threshold, initialized from Wanda
+scores (about 0.18% zeroed at start), base frozen, trained by GRPO, SFT or self-distillation with a small weight regularizer.
+Fewer than 0.05% of all weights end deleted. GRPO: Llama 8B GSM8K 83.55 against full fine-tuning's 83.24; Qwen 7B six-benchmark
+mean 52.32 against 51.89; parity also stated for Qwen 14B and Qwen3-30B-A3B; at smaller backbones 90 to 99% of full fine-tuning.
+Mask 1.0 MB at Llama 1B, 8.4 MB at 8B (about 0.03 bits per target weight). Wanda pruning alone stays near the base. Forward KL at or
+below 0.05 and prior-task accuracy within one point of base, where full fine-tuning, LoRA and random sparse tuning reach KL 0.4 to
+1.5 and lose up to 5.4 points. Its update geometry (stable rank 66 to 93, spectrum drift within 1.4 times, principal-weight
+overlap 0.43 to 0.46) is nearer full fine-tuning's than LoRA's or random sparse tuning's. Best-checkpoint validation accuracy.
+Its future work names the union of two tasks' masks as a way to merge skills without training.
+What it is for us: (1) the in-host comparison in the field's form for a tiny discrete change that installs a skill, and, through
+mask union, for combining two skills, which the joined system of `GRAFT.md` must be read against; (2) with `tails_2`: its edits
+are in MLP gates while F's advantage reaches the answer through attention outputs, so where weights change and where the effect
+crosses are different places; (3) for phase 1 (closed): the agent chose float values and lost to LoRA; this shows a solution in
+the space "which few gate weights to delete", a space an agent could search with local tests. Not acted on: phase 1 stays closed
+unless the owner reopens it.
+
 Tigges et al. (Goodfire), "Neurons as an Interpretable Basis", 10 Nov 2026: FULLTEXT (§4a); text saved outside the repository.
 
 ### Weight-space programming, primary
