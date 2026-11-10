@@ -37,12 +37,23 @@ intervals are paired within task, 10,000 draws, seed 20261105 (`results/arms_1m/
 | prefix under `results/bytegraft/` | instance | state |
 |---|---|---|
 | `explore/components_3b`: top 32 of P0's terms and two random 32, refitted with 1.5M tokens at seed 0 | g6e.4xlarge `i-06ce0e630c8bff762`, up 15:21Z | heartbeat 16:09Z, refits done, checks next |
-| `explore/m1m_lora_fp32_1`: LoRA at rate 3e-4, every fit's forwards in fp32 | g6e.2xlarge `i-04b4ab178786e77cc`, up 14:33Z | heartbeat 16:09Z, no STATUS |
+| `explore/m1m_lora_fp32_1`: LoRA at rate 3e-4, every fit's forwards in fp32 | g6e.2xlarge `i-04b4ab178786e77cc`, up 14:33Z | ended: STATUS `exit=0` written 16:23Z (S3 timestamp); read below |
 | `explore/components_3` | ended 15:19Z | STATUS `exit=0` with every step failed; fixed, (d) |
 
 Phase 1's last reads, built and dry-checked, not launched: `fresh_1` (every stored patch on `check_r4`, which no run has read, S in the
 same job, `--reproduce compress_c2` first; g6e.2xlarge, about 1.7 instance-hours; launch after `components_3b` commits) and
 `o_transfer_6` (g6e.4xlarge). Both are journaled when read; nothing else of phase 1 is scheduled.
+
+The coordinator's decision of 2026-11-10 on `fresh_1` and `o_transfer_6`. Conventional version: a confirmation read on fresh items.
+Doing it: no. Intention: none that changes a next step; the seed-matched read (`components_3b` check 1: 29.96; the editor's patch minus
+it +0.46, −0.71 to 1.62) already closes phase 1's one open lead as a tie, and a further read would only make a closed number more
+certain. Both stay built and are not run unless the owner asks.
+
+The full-precision LoRA run (`m1m_lora_fp32_1`, rate 3e-4, all 112 matrices, fits in fp32, read 16:24Z from its `out/`): dev 38.00
+(`commits/1/items.parquet`), `check` 34.54 (`check/1/totals.json` `totals.C`), +20.13 over S (18.33 to 21.88), 582 / 99. The bf16 run
+at the same rate (`m1m_lora_lr3e-4_1`): dev 36.50, `check` 32.88. fp32 minus bf16 on `check` +1.67 (0.17 to 3.21), 198 / 158 (pairs by
+`check_gain.py`'s `pair`, one generator seeded 20261105 for these two pairs; not yet in `arms_1m.json`). The four character tasks under
+fp32: ins 1.5, del 5.5, sub 4.0, swap 0.5. `break_rate` 0.041 against 0.024.
 ```bash
 E=s3://pg-lineage-769063704696/results/bytegraft/explore
 BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_look2 --type g6e.2xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/fresh/fresh_1 --args " --out /work/out --part fresh --check s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/scorer/check_r4.jsonl --patch compress_c2=$E/compress_pre_1/out/commits/2/ --patch compress_c1=$E/compress_pre_1/out/commits/1/ --patch top32_seed2=$E/components_1/out/commits/1/ --patch all112_refit=$E/components_2/out/commits/1/ --patch lora=$E/m1m_lora_lr1e-4_1/out/commits/1/ --patch lora_l8_15=$E/m1m_lora_l8_15_1/out/commits/1/ --patch explore3_c2=$E/explore_pre_3/out/commits/2/ --patch top32_seed0=$E/components_3b/out/commits/1/ --reproduce compress_c2 --pair compress_c2,top32_seed2 --pair compress_c2,top32_seed0 --pair top32_seed0,top32_seed2 --pair compress_c2,compress_c1 --pair compress_c2,lora --pair all112_refit,lora --pair explore3_c2,lora_l8_15 --pair explore3_c2,top32_seed2"
@@ -52,11 +63,13 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
 1. `letters_1`: linear probes for a word's letters on held-out words from O's rows, S's body rows and the byte encoder's per-byte
    states (being built on `research/bytegraft-probe`). About ten GPU-minutes. Decides G1.
-2. The text route on the character tasks for O: the word spelled out in the prompt, prompts only. Decides whether that comparison
+2. `pointer_1`, a candidate: swap the "which word" variable between two items inside F, against a random subspace of equal size.
+   About ten GPU-minutes (assumed). Tests G5.
+3. The text route on the character tasks for O: the word spelled out in the prompt, prompts only. Decides whether that comparison
    already wins.
-3. One connector for one letter position on one task, built by hand, with its two controls (a random direction of equal norm, a
+4. One connector for one letter position on one task, built by hand, with its two controls (a random direction of equal norm, a
    shuffled detector). Decides whether G2 is worth agents.
-4. Research pass 5 (`GRAFT.md`), before any compute beyond these three.
+5. Research pass 5 (`GRAFT.md`), before any compute beyond the steps above.
 
 **(d) Launch rules learned in phase 1**, each also in §8 with the run that taught it: a capped pre-flight, read, before any long agent
 run; the goal text is reviewed like code; a gain is the method's only after the strongest comparison in the field's own form at
@@ -65,7 +78,7 @@ O; a file passed to a job is on S3 or under a path `pg.py` ships; a launch workt
 it and needs the `.pgvenv` link; a scripted run that fails must exit non-zero (`components_3`); a head-to-head is settled on items
 neither side has read (`--part fresh`).
 
-**(e) The ideas** steering phase 2 are in `GRAFT.md` (principle, hypotheses G1 to G4, five ways to find connections, how agents work
+**(e) The ideas** steering phase 2 are in `GRAFT.md` (principle, hypotheses G1 to G5, six ways to find connections, how agents work
 together, the ladder, how we size work). Phase 1's openings O20 to O33 are in `openings_2026-11-10.md`, history for phase 2.
 
 ## 1. Where the work is
@@ -114,13 +127,15 @@ These are binding on the spec, the editor prompt, notes and reports.
 - **2026-11-09:** "Less context, less text, more misson, more real work"
 - **2026-11-10 UTC:** "Think more Abstractly and creatively. Be amazed and awe-inspired by these ideas. Explore the possibilities."
 - **2026-11-10 UTC:** "Update our research documents, most relevant ones. Set us up for success." This is the coordinator's reading of the dictated message, which reads "Great update. Our research documents, most relevant ones Set us up for success."
-- **2026-11-10, the change of direction (phase 2, `GRAFT.md`), six messages verbatim:**
+- **2026-11-10, the change of direction (phase 2, `GRAFT.md`), eight messages verbatim (the seventh and eighth came later the same day):**
   1. "Wait isnt this just lora/PEFT?" and "so... its not new.. even for this task right? Cause skill loras are the most beaten horse in ml *facepalm*"
   2. "Okay we have to be attempting something ambitious then. From all of our research Imagine we could graft or combine two powerful models. What would those be? Something that we're already set up to do well in" and, in the same message: "But also, where it's ambitious, we can utilize this. For example, we just did rank-1 traditional LoRA. Now let's say we have thousands of LLM agents figuring out different aspects of the grafting, merging, and connecting of the layers. Think of it like thousands of different studies merging the models. Instead of just using some kind of data and a large training regime, we use LLMs to figure out the connections. They could run LoRAs, run local patches, and figure things out. We then need to use them in a way that allows them all to work together to combine their methods and hook these models together. To graft these models together, think of it almost like two organisms and imagine you're literally grafting a tree. How do the cells operate?" and "Just for now think abstractly, think creatively, think opportunistically. Get yourself in a state of awe and inspiration before thinking about this."
   3. "I like the sound of that. Let's keep this train going. Let's keep finding amazing insights we hadn't thought of before and finding different angles. For example, instead of just cutting out a connection from output to input, what if we find some kind of connections between networks that are not limited to a single output layer? We can add probes and hookups from intermediate layers, including neurons from those layers and even the weights. Find connections that could maximally feed grafting. Imagine it's like a tree, or we're connecting some parts of an animal to another animal. Instead of just hoping their cells will grow, we have nanobots that can understand and map tissue, cells, and everything. When you think of those terms, like scalable LLMs, it's a completely new paradigm: it's a swarm of LLMs. How can we find a connection between two neural networks?"
   4. "Yes let's not go in that basic-ass conventional direction. Again update our documents. Our goal is to completely break paradigms, completely explore new paradigms, and elevate above the established conventions in ML research."
   5. "We're tiny. We don't have much of a budget so we have to be innovative. We cannot rely on large statistical scales or do traditional statistical studies. We have to innovate, find angles, and move fast."
   6. "Our friends in this jounrey are new articles like "Neural Networks Are Already Clean"  and "Sparks of Whitespace Programming"" (the second title is read as "Sparks of Weight-Space Programming", Takehi, Teoh, Zhang, Khattab, 2 Nov 2026, which this study already holds: `LIT_bytes.md`, `LIT_surgery.md` §8).
+  7. "What I take away from the “neurons are already clean” essay is that we can operate with neurons and do useful things. I actually don't think a neuron has a clean, specific job that is interpretable. I still think there is a lot of diffusion and subnetworks. What's amazing about it is that it tells me we can interpret neurons, groups of neurons, and networks of neurons, figure out useful circuits, and find out a lot of things that can lead to practical results. That's my understanding."
+  8. "The other hypothesis I have: a lot of the neurons, they don't just carry features related to language; they carry features related to computation. The transformation from tokens through layers and the residual stream, in my understanding, is not just about concepts and language but also about computation. The network might be creating its own computational machine. It has intermediate results from those computations that sometimes map into easily understandable neurons but sometimes not. Still they're useful computational units." (`GRAFT.md` G5.)
 
 ## 3. Standing rules, from CLAUDE.md and the user
 

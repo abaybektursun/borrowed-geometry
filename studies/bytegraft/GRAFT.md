@@ -72,6 +72,16 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
   end to end, with less data. Refuted if far below; the share is fixed before the run.
 - **G4.** The stored numbers and examples a graft needs per point of ability carried grow with the distance between the two networks
   (same body; S against F; another lineage). Refuted if flat.
+- **G5, computational variables** (the owner's, `HANDOFF.md` §2 item 8). Much of what units that matter for a procedure carry is the
+  state of a computation (which span to act on, the step reached, a position, a count), not a concept of language; such a variable is
+  described by its role (what writes it, what reads it, what changes when set), often not by the text that activates it. Fits: S's first
+  wrong byte is the first edit row, where copying must stop, on 518 of 750 S-wrong items (`JOURNAL.md` 2026-11-09, O15); editors'
+  statements: S's layer-13 heads put 0.56 to 0.62 of attention on " the", F's 0.41 to 0.53 on the word to act on (`explore_pre_2`); layer
+  0's k and v terms fire almost only on the `"` rows marking the operand (`compress_pre_1`); the layer-8 v term mostly at row 0 (`explore_pre_3`).
+  Prediction: in F a small subspace at rows before the edit holds which word to edit; its value from another item (same task, target
+  elsewhere) makes F edit there on a share fixed before the run, and a random subspace of equal size does not; refuted if none beats it.
+  Second part refuted if a reader given only the units' top-activating contexts predicts the swap as well as the role description. For a
+  graft: a connector carries the host's variables: the host gives the address (which word, which position), the donor the letters.
 
 ## Comparisons every graft must beat, run in the field's own form
 
@@ -81,19 +91,22 @@ The lesson of 2026-11-10: the low-rank fit, once run with the field's settings, 
 3. The text route: the word spelled out letter by letter in the prompt for the token model.
 4. One learned linear stitching layer.
 
-## Five ways to find connections
+## Ways to find connections
 
 1. **Wire the difference.** For each donor direction, measure how much of it the host's state at the same row cannot predict, times
    how much the host's errors would shrink if it were told. Connect the directions with the largest product.
 2. **Start from the host's failures.** Take the row where the host first goes wrong (S's first wrong byte in phase 1), then find which
    donor signal fixes it when injected there: phase 1's per-item tools, pointed across two models.
-3. **Language as the shared coordinate system.** Agents describe units in words, match descriptions across the two models, and verify
-   each match by swapping the signal between them.
+3. **Language as the shared coordinate system.** Agents describe in words single units, groups of units and directions, match the
+   descriptions across the two models, and verify each match by swapping the signal between them. A description is accepted only with
+   its test.
 4. **Plug into the host's existing routing.** Inject into what the host's heads already read. The editor of `explore_pre_3` reported
    that the value projections of layers 4 to 11 carry the largest, nearly rank-1 training signal, shared across tasks; its
    statement, untested.
 5. **A side organ.** Run the byte encoder beside the token model, with a few connectors from per-letter states into the body, at
    several depths and not one cut.
+6. **Line up the variables of a procedure both networks run** (G5). Set a variable's value in one network (which word, which position)
+   to the value read from the other, and test whether the output follows; this gives a handle where similarity of features gives none.
 
 ## How many agents work together
 
@@ -102,6 +115,9 @@ tested with a few forward passes and two controls (a random direction of equal n
 one site with a local target. Integration: interference between connectors, pruning, other skills intact. Verification: by a
 different agent than the one that proposed. One shared table of connectors with their tests. Depth where parts interact, breadth
 where units can be judged alone. Every training signal is local to a connector.
+
+The unit an agent owns is whatever a test shows matters: a neuron, a group of neurons, a direction or a set of rows. An agent that finds
+that a group matters, where no member does alone, reports it as a group.
 
 ## The ladder
 
@@ -128,16 +144,20 @@ where units can be judged alone. Every training signal is local to a connector.
    its answer is near yes or no. Intention: learn whether the body's rows lack the letters that the byte encoder holds. Surprise: the
    letters are readable from the body's rows; then the character tasks fail for lack of computation, not information, and the
    side-organ graft has the wrong target. If they are absent: build the first connector from the encoder's per-letter states.
-2. **The text route**: the word spelled out letter by letter in the prompt for the token model, on the character tasks for O.
+2. **`pointer_1`** (a candidate, G5): swap the "which word" variable between two items inside F. Forward passes only, about ten
+   GPU-minutes (assumed). Conventional version: labelling units by their top-activating text. Doing it: no. Intention: show one variable
+   of the editing procedure that can be read and set and has no meaning as language. Surprise: no subspace moves the edit; then the
+   pointer is spread over rows and the connector must read rows, not a direction.
+3. **The text route**: the word spelled out letter by letter in the prompt for the token model, on the character tasks for O.
    Prompts only. Conventional version: a prompting comparison. Doing it: yes, once, because it is the comparison any graft for
    letters must beat. Intention: learn how much of the character tasks a token model gains from letters given as text; if it reaches
    F's level (F on `dev`: ins_char 20, del_char 28, sub_char 12, swap_char 2), the graft must aim at what text cannot give (speed,
    many positions at once, no extra tokens) or at a harder target.
-3. **One connector written by hand for one letter position on one task**, with its two controls (a random direction of equal norm, a
+4. **One connector written by hand for one letter position on one task**, with its two controls (a random direction of equal norm, a
    shuffled detector). Conventional version: none; the nearest is a trained cross-attention layer, which is the comparison, not the
    step. Intention: the first measured connection that carries a fact from one network's site into another's and changes an answer,
    with its two controls; a null here at any strength says the sink site is wrong, and the next step is the demand map.
-4. **Research pass 5** (below), before any compute beyond these three. Conventional version: a literature review. Doing it: yes; it
+5. **Research pass 5** (below), before any compute beyond the steps above. Conventional version: a literature review. Doing it: yes; it
    is how we know what is already published before claiming anything, and it is aimed at the ten named topics only.
 
 ## Research pass 5, before any compute beyond the first steps
@@ -150,11 +170,19 @@ character-aware tokenization and why token models fail at spelling and digit ari
 
 ## The work this stands on
 
-- **"Neural Networks Are Already Clean"** (Cammarata, Goodfire, 15 Oct 2026; `LIT_surgery.md` §4, essay read PARTIAL): on Qwen3-32B
-  "roughly 90% of neuron poles have one main job", from preliminary audits it says depend on thresholds. For phase 2: units can be
-  described in words one at a time, so agents can map two networks unit by unit and match units across models by their descriptions
-  (way 3 above). Against it in our files: the companion paper is not out; an outside audit of 50 gallery neurons per model read 86
-  and 83 of 100 signs as one idea, by AI-written labels with no human check, from a gallery skewed to late layers (`LIT_surgery.md` §9).
+- **"Neural Networks Are Already Clean"** (Cammarata, Goodfire, 15 Oct 2026; `LIT_surgery.md` §4, essay read PARTIAL). What we take
+  from it is the owner's reading (`HANDOFF.md` §2 item 7): one can work at the level of neurons, groups of neurons and networks of
+  neurons and get practical results. We do not assume that one neuron has one job; the essay's strongest claim (on Qwen3-32B "roughly
+  90% of neuron poles have one main job", from preliminary audits it says depend on thresholds) is not used. Our phase-1 data say the
+  same, on P0, the LoRA patch (`results/components_1/components_1.txt`; folded gold log-odds at S's first wrong byte, gain 2.185 over S):
+  the change is spread, no single term carries more than 5.6% of the gain (layer 8 gate 0.122) and the 112 single-term losses sum to
+  about the whole (2.433 against 2.185; "single terms", key `ranks`); groups read cleanly where single units do not, all MLP terms 75% of
+  the gain, layer 0's attention terms 0.31 against at most 0.09 for any other layer ("groups removed", "by layer", `states.drop_group:*`);
+  a term's effect changes when other terms are gone (the editor's statement, `compress_pre_1` `notes/final.md`, `JOURNAL.md` 2026-11-10:
+  layer 15 up on one item 0.96 inside P0, 0.45 in the 38-term set). Against the essay in our files: the companion paper is not out; an
+  outside audit of 50 gallery neurons per model read 86 and 83 of 100 signs as one idea, by AI-written labels with no human check, from a
+  gallery skewed to late layers (`LIT_surgery.md` §9). For phase 2 this sets way 3 (groups and directions as well as units, each
+  description with its test) and the unit an agent owns (whatever a test shows matters).
 - **"Sparks of Weight-Space Programming"** (Takehi, Teoh, Zhang, Khattab, 2 Nov 2026; `LIT_bytes.md` "What is shown so far", FULLTEXT
   there, PARTIAL in `LIT_surgery.md`'s source table): an LLM with a Python kernel over the weights and 10 to 50 forward passes, no
   gradients, read small models and fixed Qwen3.5-0.8B with 131,072 weights (130,188 entries differ, issue 4). Its boundary in our
