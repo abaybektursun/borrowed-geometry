@@ -1203,7 +1203,7 @@ def launch_args() -> None:
     assert bad.returncode == 4 and beat in bad.stderr and not log.exists(), (bad.returncode, bad.stderr)
     good = sh([*launch, " --beat s3://b/beat.json --script infra/pg/bytegraft_matched_grad_script.json"])
     assert good.returncode == 0 and job_args(log) == " --beat s3://b/beat.json --script infra/pg/bytegraft_matched_grad_script.json", good.stderr
-    missing = sh(["studies/bytegraft/scripts/launch_editor.sh", "dry_m", "matched"], BG_BEAT="studies/bytegraft/results/none/beat.json")
+    missing = sh(["studies/bytegraft/scripts/launch_editor.sh", "dry_e", "explore"], BG_BEAT="studies/bytegraft/results/none/beat.json")
     assert missing.returncode == 2 and "does not exist" in missing.stderr and not log.exists(), (missing.returncode, missing.stderr)
 
     bank = "s3://pg-lineage-769063704696/results/bytegraft/bank/mini_8/season_1/"
@@ -1225,13 +1225,15 @@ def launch_args() -> None:
                 assert not any(t.startswith("studies/") for t in text.split()), (name, a, text)
                 seen[(name, a[0], path.name)] = text
     explore = "s3://pg-lineage-769063704696/results/bytegraft/explore"
-    assert f"--beat {explore}/dry_m/in/beat.json" in seen[("launch_editor.sh", "dry_m", "log.txt")]
+    assert f"--beat {explore}/dry_e/in/beat.json" in seen[("launch_editor.sh", "dry_e", "log.txt")]
+    matched = seen[("launch_editor.sh", "dry_m", "log.txt")]       # the script modes take goal text v4 and no --beat (2026-11-10)
+    assert "--goal-version 4" in matched and "--beat" not in matched and "--script-set ARM=grad --script-set SEED=0" in matched, matched
     assert f"--notes {explore}/dry_e/in/notes.md" in seen[("launch_editor.sh", "dry_e", "log.txt")]
     reads = seen[("launch_editor.sh", "dry_rd", "log.txt")]
     assert "--script infra/pg/bytegraft_reads_script.json --script-set BLOCKS=0-3,4-7,8-11,12-15" in reads and "--goal-version 4" in reads \
         and "--beat" not in reads and "--dev-bases" in reads, reads
     calls = (d / "aws.txt").read_text()
-    assert f"s3 cp {beat} {explore}/dry_m/in/beat.json" in calls and f"s3 cp {notes} {explore}/dry_e/in/notes.md" in calls, calls
+    assert f"s3 cp {beat} {explore}/dry_e/in/beat.json" in calls and "dry_m/in/" not in calls and f"s3 cp {notes} {explore}/dry_e/in/notes.md" in calls, calls
 
 
 SCENARIOS = (goal_text, ladder_rule, prices, full_run, helpers, reasons, start_patch, history_rules, check_over_limit, commit_over_cap, commit_symlink, cell_error,

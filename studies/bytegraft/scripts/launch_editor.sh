@@ -20,7 +20,8 @@
 # random (the same count of whole neurons drawn by BG_SEED, F's values), lora (one rank on every 2-D body weight, from S, U = 0 and V
 # drawn by BG_SEED) or lora_svd (Δ's top singular components on those weights under BG_SIZE); then the fits of BG_FITS. BG_SIZE is the
 # size and the cap, default explore_pre_2's commit 3, 8,537,341; BG_FITS is tokens:seed per fit, default 2500000:0,1500000:0,1500000:1
-# (explore_pre_2's three fits); BG_SEED default 0.
+# (explore_pre_2's three fits); BG_SEED default 0. Goal text v4 with no --beat, as `reads` and as matched_1 ran: the script backend
+# never reads the goal text.
 # `reads` replays infra/pg/bytegraft_reads_script.json, no LLM, no check, no commit: the dose and depth reads of F − S as the folded
 # gold log-odds at S's first wrong byte, on the `dev` items S gets wrong and F gets right, written to out/reads.json. BG_BLOCKS is the
 # four blocks of body layers, default 0-3,4-7,8-11,12-15. BG_DEV_ROWS, an earlier run's out/ holding S's and F's `dev` rows on the same
@@ -36,7 +37,7 @@
 #             earlier run's out/ whose S and F `dev` rows go to the kernel's inputs (--dev-rows-from), since --dev-bases needs an empty start.
 #   BG_NOTES  notes from earlier runs, a file in the repo or an S3 file (--notes); the goal text carries them. A repo file is copied to
 #             the run's in/notes.md on S3 before launch.
-#   BG_BEAT   the patch to beat for goal text v5, a JSON file in the repo or on S3 (--beat), default studies/bytegraft/results/explore_pre_1/beat.json;
+#   BG_BEAT   explore only: the patch to beat for goal text v5, a JSON file in the repo or on S3 (--beat), default studies/bytegraft/results/explore_pre_1/beat.json;
 #             a repo file is copied to the run's in/beat.json on S3 before launch
 #             (explore_pre_1's fit); a run from a standing patch names that patch, as results/explore_pre_2/beat.json does for commit 3.
 #   BG_CAP    the cap in stored numbers, default 10,000,000 (the 10^7 patch size: about 9 whole attention heads at 1,048,576 each, or
@@ -82,11 +83,11 @@ if [ "$BACKEND" = explore ] || [ "$BACKEND" = matched ] || [ "$BACKEND" = reads 
     START="--dev-bases --chain none --C-F 0 --C-S 0 --C-P0 0"
   fi
   PREFIX=results/bytegraft/explore/$RUN
-  if [ "$BACKEND" = reads ]; then
-    GOAL="--goal-version 4"       # the script backend never reads the goal text, and v4 names no patch to beat
-  else
+  if [ "$BACKEND" = explore ]; then
     BEAT=$(to_s3 "${BG_BEAT:-studies/bytegraft/results/explore_pre_1/beat.json}" beat.json) || exit 2
     GOAL="--goal-version 5 --beat $BEAT"
+  else
+    GOAL="--goal-version 4"       # matched and reads: the script backend never reads the goal text, and v4 names no patch to beat
   fi
   NOTES=
   if [ -n "${BG_NOTES:-}" ]; then NOTES=$(to_s3 "$BG_NOTES" notes.md) || exit 2; fi
