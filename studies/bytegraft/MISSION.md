@@ -132,7 +132,8 @@ The numbers behind each item are in `HANDOFF.md` §0.
 3. Threshold scores can fake an interaction. Interaction and location are read on log-odds or margins.
 4. The units the editor reasons about and writes are neurons, attention heads and rank-1 components of a weight matrix, each with
    a reason. A rank-1 component σ·u·vᵀ adds (v·x)·u: v says when it acts and u says what it writes, which is why it can carry a
-   reason.
+   reason. That reading is published as an interpretation (Cai et al. 2510.00553 App. E; Steer2Edit 2602.09870); our part is testing
+   it per component and writing with it.
 5. Cheap first: a capped pre-flight before any long run, and every full run starts from the notes of the run before.
 6. At large sizes the fit does the work whatever the support. So the method is tested where numbers are few, and by whether a
    patch carries over to the token-level model.

@@ -436,8 +436,8 @@ def otransfer(root: pathlib.Path, bank: pathlib.Path, env: dict) -> None:
     """`bytegraft_look2 --part otransfer` on this fake core, where O is S by hash. Known answers: the empty patch gives O's own rows
     exactly; a patch holding every body entry of F − S at F's values gives the state root of `graft_body(O, F)`, α = 1; `--copy` of a
     patch holding every body entry at S's values (itself O by hash) gives `graft_body(O, F)`, so the values come from F; `--blend` at
-    1 gives the patch, at 0 gives O, at 0.5 gives O + 0.5·(F's body − O); the per-task items lost and gained against O add up to the
-    paired counts; a patch with an encoder tensor stops the job before any read, naming the tensor."""
+    1 gives the patch, at 0 gives O, at 0.5 gives O + 0.5·(F's body − O); `--lam` gives O at λ 0 and O with F's body at λ 1; the per-task
+    items lost and gained against O add up to the paired counts; a patch with an encoder tensor stops the job before any read, naming the tensor."""
     s, f = M.state_of(load("stage1_1b")), M.state_of(load("final_1b"))
     body = [k for k in s if M.BODY_KEY.match(k)]
     folders = {"empty": M.Patch(), "f_minus_s": M.patch_from_support(
@@ -454,9 +454,9 @@ def otransfer(root: pathlib.Path, bank: pathlib.Path, env: dict) -> None:
     run("bytegraft_look2", [*base[3:], "--out", str(out), "--work", str(root / "otransfer" / "work"),
                             "--patch", f"empty={src['empty']}", "--patch", f"f_minus_s={src['f_minus_s']}", "--patch", f"whole_s={src['whole_s']}",
                             "--copy", f"whole_copy={src['whole_s']}", "--blend", f"fs_1={src['f_minus_s']}:1", "--blend", f"fs_0={src['f_minus_s']}:0",
-                            "--blend", f"fs_half={src['f_minus_s']}:0.5"], env)
+                            "--blend", f"fs_half={src['f_minus_s']}:0.5", "--lam", "fb=0,0.5,1,1.5"], env)
     m = json.loads((out / "metrics.json").read_text())["steps"]
-    names = ["O", "O_with_F_body", "empty", "f_minus_s", "whole_s", "whole_copy", "fs_1", "fs_0", "fs_half"]
+    names = ["O", "O_with_F_body", "empty", "f_minus_s", "whole_s", "whole_copy", "fs_1", "fs_0", "fs_half", "fb_0", "fb_0.5", "fb_1", "fb_1.5"]
     rows = {n: pd.read_parquet(out / f"otransfer_{n}.parquet") for n in names}
     root_of = {n: m[n]["state_root"] for n in names}
     check("otransfer: S's body equals O's on this fake, and every patch passes the body check", m["checked"]["body_equals_O"]
@@ -471,6 +471,9 @@ def otransfer(root: pathlib.Path, bank: pathlib.Path, env: dict) -> None:
     check("otransfer --blend: α 1 is the patch, α 0 is O, α 0.5 is O + 0.5·(F's body − O), by state root",
           root_of["fs_1"] == root_of["f_minus_s"] and root_of["fs_0"] == root_of["O"]
           and root_of["fs_half"] == M.state_root(M.dose(o_state, M.graft_body(o_state, f), 0.5)) not in (root_of["O"], root_of["O_with_F_body"]))
+    check("otransfer --lam: O + λ·(F − S) on the body is O at λ 0, O with F's body at λ 1, the α 0.5 state at 0.5, and new at 1.5, by state root",
+          root_of["fb_0"] == root_of["O"] and root_of["fb_1"] == root_of["O_with_F_body"] and root_of["fb_0.5"] == root_of["fs_half"]
+          and root_of["fb_1.5"] not in (root_of["O"], root_of["O_with_F_body"], root_of["fs_half"]) and m["fb_1.5"]["alpha"] == 1.5, root_of)
     c = {k: v for k, v in m["compare"].items() if k != "seconds"}
     check("otransfer: every later state minus every earlier one, with intervals",
           set(c) == {f"{names[j]}_minus_{names[i]}" for i in range(len(names)) for j in range(i + 1, len(names))}

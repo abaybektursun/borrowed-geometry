@@ -24,7 +24,7 @@ Rehearsal files are under `s3://pg-lineage-769063704696/results/bytegraft/smoke/
 | the two supports | 792 and 1,389 neurons, 170 shared | the commits' `manifest.jsonl` `unexplained.neurons` |
 | token-level model O | O 22.0, O with F's whole body 26.0: sub_word 15 to 51, ins_word 8 to 34, del_word 8 to 30, swap_word 1 to 15, spell 51 to 33 | look2 `steps.L8` |
 | stored patches on O, `token_decode` | editor (`explore_pre_2` commit 3) 33.92, +11.92 (9.50 to 14.25), 206 gained, 63 lost; ranking (`matched_1` commit 1) 31.42, +9.42 (6.42 to 12.33), 243 / 130; `explore_pre_1` commit 2 29.25; editor minus F's body +7.92 (5.17 to 10.67); ranking minus editor −2.50 (−5.00 to 0.08); O 22.00 and F's body 26.00 reproduced | `results/bytegraft/o_transfer/o_transfer_1/out/metrics.json` `steps.<state>`, `steps.compare` |
-| rehearsal and GPU tests | `r1a_4` exit 0 in 27,911 s; `r1b_1` exit 0 in 15,553 s; `r2_1` died at boot; `gpu_smoke/5`: 7 head-tool, 25 stage A and the boot test passed, then exit 137 | each prefix's `out/metrics.json` `elapsed_s`, `counts`; STATUS |
+| rehearsal and GPU tests | `r1a_4` exit 0 in 27,911 s; `r1b_1` exit 0 in 15,553 s; `r2_1` died at boot, `r2_2` exit 0 in 4,139 s with 20 entries; `gpu_smoke/5`: 7 head-tool, 25 stage A and the boot test passed, then exit 137 | each prefix's `out/metrics.json` `elapsed_s`, `counts`; STATUS |
 
 Readings. The interaction is real, about 38% of the whole-body effect. The attention change gives nothing alone and pays only with
 the MLP change. Accuracy overstated the interaction (the parts summed to 2.83 of 18.50 points) because accuracy is a threshold. The
@@ -40,7 +40,7 @@ also edits `launch_editor.sh` and the harness dry run: merge with `ece60d50f` by
 the rank-1 write tool: not built.
 
 **(c) Next, in order.**
-1. With the launch fixes in: rehearsal `r2_2`; the scripted arms at 1,000,000 numbers (gradient ranking, random neurons, LoRA from
+1. With the launch fixes in (rehearsal `r2_2` done, exit 0): the scripted arms at 1,000,000 numbers (gradient ranking, random neurons, LoRA from
    zero, LoRA from the top singular components of Δ) and at 8,537,341 (random neurons, LoRA); `o_transfer_1` (the stored patches
    scored on O); `reads_1` (dose and depth interaction on log-odds). No API dollars in any of these.
 2. Rank-1 writes for the editor: design or build, then a read-only review against Bolmo's forward code, then a GPU test.
@@ -63,16 +63,19 @@ the rank-1 write tool: not built.
 - g6e.4xlarge first for any job that loads S, F and O.
 - A file passed to a job is on S3 or under a path `pg.py` ships (`infra/aws_pg/config.py` `SHIPPED`).
 - A known-answer test must not be solvable by subtracting the two weight files.
+- A launch worktree keeps its checkout while a launcher retries from it: `pg.py` packs the working tree's `infra/` when each instance starts.
 
 **(e) The five ideas steering the next runs (2026-11-10).**
-1. *A patch can be scored on the token-level model.* S's body equals O's; F's whole body in O moves the word tasks with no training
-   (sub_word 15 to 51). A patch that holds the mechanism should carry over to O, one fitted to the byte interface should not. Test:
-   `o_transfer_1` (O25). Outcome: all three stored patches carry over and beat F's whole body on O (editor 33.92, ranking 31.42, F's
-   body 26.00); the editor-against-ranking difference, −2.50 (−5.00 to 0.08), does not exclude 0 (O29).
+1. *A patch can be scored on the token-level model.* `o_transfer_1`: all three stored patches beat F's whole body on O (editor 33.92,
+   ranking 31.42, F's body 26.00); editor against ranking does not exclude 0. The transfer cannot by itself tell mechanism from fit:
+   Bolmo's Stage 1 trained S's encoder and decoder to copy O's interface (Bolmo §3.2.1, as research pass 4 reads it). New: a patch
+   fitted on 0.8% of the body's entries, byte to token, above both the whole and the half of F's change; half above whole (27.08
+   against 26.00) is one comparison on one item set. Deciding controls: F − S on O at λ 0.1 to 1.5, a random support fitted in S, S
+   fitted to gold bytes without F, F − S masked by O's gradient signs, O fitted directly (O29).
 2. *The editor's unit becomes the rank-1 component.* A neuron is 6,144 numbers, a whole head 1,048,832, a rank-1 component on a
    2048×2048 projection 4,096; at a cap of 1,000,000 one head does not fit, so without rank-1 writes the small-size test is unfair to
-   the editor. A rank-1 component has a readable "when" (v) and "what" (u), which suits a reason for every change. Test: the rank-1
-   write tool, then `explore_1` (O22).
+   the editor. The (when, what) reading of a rank-1 component is published as an interpretation (Cai et al. 2510.00553 App. E;
+   Steer2Edit 2602.09870); ours is testing it per component and writing with it. Test: the rank-1 write tool, then `explore_1` (O22).
 3. *The comparisons at small size are LoRA and a random support.* A rank-1 LoRA on every body matrix (753,664 numbers) fits inside
    1,000,000 and is the field's standard small weight change; a random support goes beside it. The win is then measurable without an
    outright win: how much smaller the patch can be at equal score when the units are chosen with understanding. Test: the scripted
@@ -80,8 +83,10 @@ the rank-1 write tool: not built.
 4. *Build order.* On log-odds attention alone gives +0.06 and MLP alone +1.81 (`results/body_split_logodds/`), so the next editor's
    notes say: build the MLP part first, then the attention routing. Test: `explore_1`, and `reads_1` part 2 (O20).
 5. *Where this study is hard.* Bolmo's second stage sits at the construction end (the sample breaks the model, no single layer carries
-   the gain, the interaction is real), the hard case for agent-written edits; an RL-trained pair such as the owner's math model sits
-   at the easy end and is a candidate second skill after this one has a result (`SPEC.md` §11.2, `IDEAS.md` X6).
+   the gain, the interaction is real). That an RL change is carried by rank-1 components is published (Cai et al.: the top singular
+   pair per matrix, rescaled, keeps 100% of the accuracy for DAPO, 2.5% for offline SFT; update norm 0.01 against 10.75), as are a
+   labelled rank-1 LoRA (Ward et al. 2511.06739), LLM labels of a change's singular vectors (Watch the Weights) and GSM8K 91% from 13
+   trained parameters under RL (TinyLoRA). An RL pair as the second skill would face those very small trained comparisons (X6).
 Caution, with its refuter: an agent may write a routing change directly where a gradient fit has little signal until the MLP feature
 exists; against it, the fit has F as a target at every position, so it may have no plateau. Decided by the 1,000,000-number runs and
 the score against fit tokens (O28).
@@ -307,6 +312,8 @@ bash studies/bytegraft/scripts/rehearse.sh <a log folder outside the repo> r1a_5
 - A known-answer test must not be solvable by subtracting the two weight files (`r1_pre_1`, opening O19).
 - A reference is not a ceiling until it is measured: F's whole body in O (26.00) was written as W2's ceiling, and three patches fitted
   inside S read 29.25 to 33.92 on O (`o_transfer_1`, 2026-11-10).
+- A launch worktree must not change its checkout while a launcher is still retrying from it: `pg.py` `package_code` packs the working
+  tree's `infra/` at each launch attempt, so a later try ships whatever is checked out then (2026-11-10).
 
 ## 9. Laptop dry runs
 

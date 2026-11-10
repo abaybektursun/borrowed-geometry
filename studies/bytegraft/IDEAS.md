@@ -397,6 +397,11 @@ reads them. They are not in `LIT_surgery.md`.
   `studies/next/20_ABSTRACT.md` on main). On Bolmo the same sample reads 0.00 (`HANDOFF.md` §0).
 - Caution: tolerance to sampling may come from a small change in a linear regime, not from low rank. The test that separates them
   is accuracy against rank kept.
+- Research pass 4 (2026-11-10, `research_pass_2026-11-10.md` §B): row 1 is published for RL. Cai et al. 2510.00553 keep the top
+  singular pair of every weight-change matrix, rescaled to the full change's norm: 100% of the full model's MATH-500 accuracy for
+  DAPO, 2.5% for offline SFT (a ratio of accuracies, not the share of the gain); mean update norm 0.01 against 10.75. X1 is now a
+  replication on OLMo-3 RL-Zero math plus the untested part: per-component tests of v and u, and agent labels. Rank results are read
+  as the share of the gain, rescaled and unrescaled.
 
 **X2. RL as selection.** A policy gradient trains on the model's own samples, so a step changes how often existing behaviours
 occur. Predicts: the rank of the change grows with RL steps. Needs checkpoints along one RL run. Refuted if the rank is high from
@@ -405,6 +410,8 @@ the first checkpoints on.
 **X3. Three numbers that place a base and fine-tuned pair between selection and construction.** Tolerance to random sampling at
 matched realized change; accuracy against rank kept; the interaction share on log-odds. A survey over public pairs needs no
 training. Refuted as a scale if the three numbers do not order the pairs the same way.
+Research pass 4: accuracy against rank kept exists for RL against SFT (Cai et al. Table 8); here it is read as the share of the
+gain, with and without rescaling to the full norm, and at matched realized change.
 
 **X4. Agent-built connections between two models.** The size of a connection and the data it needs should scale with the width of
 the skill's interface (the directions it reads and writes), not with the model. A transplant that works is a scoring rule for an
@@ -419,6 +426,9 @@ angles. Refuted as a measurement if the curve does not differ between a modular 
 **X6. A second skill for this study.** An RL-trained pair, such as the owner's math model, where the change may be the easy case for
 agent-written edits. Bolmo's second stage sits at the construction end. Candidate only, after this study has a result (`SPEC.md`
 §11.2).
+Research pass 4: such a pair would face very small trained comparisons. A labelled rank-1 LoRA exists (Ward et al. 2511.06739),
+LLM labelling of a weight change's singular vectors exists (Watch the Weights, 2508.00161), and TinyLoRA reaches GSM8K 91% with 13
+trained parameters under RL (2602.04118).
 
 **Leads** (summaries seen 2026-11-10, full text not read):
 - "Base Models Know How to Reason, Thinking Models Learn When", ICML 2026, https://icml.cc/virtual/2026/poster/66610

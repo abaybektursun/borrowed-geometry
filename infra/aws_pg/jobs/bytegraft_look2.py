@@ -18,7 +18,8 @@
   --part otransfer  W2's first test: each --patch NAME=SRC (a stored commit folder written for S) applied to O's body by tensor name,
                 scored by `token_decode`, beside O and O with F's whole body; a patch writing outside the body stops the job before any
                 read. Controls: --copy NAME=SRC (F's values on SRC's support, no fit), --blend NAME=SRC:ALPHA (O plus ALPHA times SRC's
-                change). Paired intervals within task, 10,000 draws, seed 20261105. Weights O, F and S (S only for its body hash).
+                change), --lam NAME=L1,L2,... (O plus λ·(F − S) on the body; λ 1 must give O with F's body, λ 0 O, by state root).
+                Paired intervals within task, 10,000 draws, seed 20261105. Weights O, F and S (S only for its body hash).
 
 Items: 100 published items per task from the item-set folder's published.jsonl, seed 20261105, 1,200 in all. The folder is the
 throwaway seed's (smoke_7); only its published set, D_c and D_o are read here, and D_c is a fixed training shard.
@@ -412,8 +413,8 @@ def part_otransfer(a, out: Out) -> None:
     """Stored patches written for S, each applied to the token-level model O's body by tensor name and scored by `token_decode` on the
     1,200 published items, beside O alone and O with F's whole body, read first in this job (W2's first test, `openings_2026-11-10.md`
     O25). Controls: `--copy NAME=SRC`, F's values on the stored patch's support with no fit; `--blend NAME=SRC:ALPHA`, O plus ALPHA times
-    the stored patch's change. Every patch is checked before any read: one that writes outside the body stops the job. Item rows per
-    state in `otransfer_<state>.parquet`; per-task scores, state roots, items lost and gained against O by task, answer lengths and the
+    the stored patch's change; `--lam NAME=L1,L2,...`, O plus λ·(F − S) on the body. Every patch is checked before any read: one that
+    writes outside the body stops the job. Item rows per state in `otransfer_<state>.parquet`; per-task scores, state roots, items lost and gained against O by task, answer lengths and the
     paired intervals (every later state minus every earlier one) in metrics.json."""
     lib, A, M, Z, I, items = boot(a)
     o, f = lib.state("O"), lib.state("F")
@@ -443,6 +444,12 @@ def part_otransfer(a, out: Out) -> None:
                 alpha = float(alpha)
             p = copy_patch(fetch(src), f, M) if kind == "copy" else fetch(src)
             states[name] = {"kind": kind, "source": src, "alpha": alpha, "N": check_body(o, p, M), "ops": len(p.ops), "patch": p}
+    for spec in a.lam:
+        name, lams = spec.split("=", 1)
+        for lam in (float(x) for x in lams.split(",")):
+            state = f"{name}_{lam:g}"
+            assert state not in states and state not in ("O", "O_with_F_body"), state
+            states[state] = {"kind": "lam", "source": "F − S on the body", "alpha": lam, "N": None, "ops": None, "patch": None}
     t0 = time.time()
     out.save("checked", {"body_equals_O": same, "patches": {n: {k: v[k] for k in ("kind", "source", "alpha", "N", "ops")} for n, v in states.items()}}, t0)
     o_model = lib.model("O")
@@ -455,6 +462,8 @@ def part_otransfer(a, out: Out) -> None:
     for n, v in states.items():
         if v["kind"] == "blend":
             makers.append((n, lambda p=v["patch"], x=v["alpha"]: M.dose(o, M.apply(o, p), x)))
+        elif v["kind"] == "lam":      # O + λ·(F − S) on the body: L8's path at α 0.5, since S's body is O's
+            makers.append((n, lambda x=v["alpha"]: M.dose(o, M.graft_body(o, f), x)))
         else:
             makers.append((n, lambda p=v["patch"]: M.apply(o, p)))
     rows = {}
@@ -465,7 +474,11 @@ def part_otransfer(a, out: Out) -> None:
         rows[name], tot = Z.score_set(o_model, otok, items, scorer)
         out.rows(f"otransfer_{name}", rows[name])
         extra = {k: states[name][k] for k in ("kind", "source", "alpha", "N")} if name in states else {}
-        out.save(name, {"C": tot["C"], "tasks": tot["tasks"], "n": tot["n"], "stops": tot.get("stops"), "state_root": M.state_root(st),
+        root = M.state_root(st)
+        if extra.get("kind") == "lam" and extra["alpha"] in (0.0, 1.0):     # the two ends of the λ line are known states
+            known = out.m["steps"]["O" if extra["alpha"] == 0.0 else "O_with_F_body"]["state_root"]
+            assert root == known, f"{name}: λ {extra['alpha']} gives state root {root[:12]}, not {known[:12]}"
+        out.save(name, {"C": tot["C"], "tasks": tot["tasks"], "n": tot["n"], "stops": tot.get("stops"), "state_root": root,
                         "against_O": against_o(rows["O"], rows[name]), **extra}, t0)
         del st
     lib.core.models.load_state(o_model, o)
@@ -485,6 +498,7 @@ def main() -> None:
     ap.add_argument("--patch", action="append", default=[], help="otransfer: NAME=SRC, SRC a commit folder on S3 or a local patch folder; repeat")
     ap.add_argument("--copy", action="append", default=[], help="otransfer: NAME=SRC, F's values on the support of the stored patch SRC; repeat")
     ap.add_argument("--blend", action="append", default=[], help="otransfer: NAME=SRC:ALPHA, O plus ALPHA times the stored patch's change; repeat")
+    ap.add_argument("--lam", action="append", default=[], help="otransfer: NAME=L1,L2,..., O plus λ·(F − S) on the body, one state NAME_λ per λ")
     ap.add_argument("--bank-s3", default=None)
     ap.add_argument("--bank", default=None, help="a local item-set folder in place of --bank-s3 (the offline run)")
     ap.add_argument("--core", default="real", help='"real", or "module:attr" naming a fake core (the offline run)')

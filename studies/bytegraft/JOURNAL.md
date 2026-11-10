@@ -846,3 +846,25 @@ smoke_7's 1,200 published items by `token_decode`; C is the mean over the 12 tas
 - **Refuted assumption.** `SPEC.md` §8 item 11 calls F's body in O "W2's ceiling". Three patches exceed it here (pointer in §11.1).
 - **Next:** `o_transfer_2` with its controls (`--copy`, F's values on the same support; `--blend` at 0.5 and 1.5; per-task items
   lost against O and answer lengths), and the scripted arms' commits when they have run. Opening O29.
+
+## 2026-11-10, research pass 4 and what it corrected; `r2_2` completes the rehearsal chain
+
+Source: `research_pass_2026-11-10.md` (commit `ed4e11bf2`), sections A, B, E and "What this changes". Corrections to entries above,
+which stay as written:
+- **The O29 reading in the `o_transfer_1` entry** ("F's body change holds a part adapted to F's byte interface") is replaced by
+  Bolmo's own mechanism (§3.2.1, as the pass reads it): S's Stage-1 interface was trained to copy O's (the first 4 global layers'
+  states and O's output likelihoods), and F's Stage 2 retrained it. Transfer to O therefore cannot by itself tell mechanism from
+  fit. Refuter of the copy reading: S fitted to gold bytes with no F does not transfer as well.
+- **What stays new in `o_transfer_1`:** a patch fitted on 0.8% of the body's entries (8,537,341 of 1,073,872,896), byte to token,
+  above both the whole and the half of F's change. Known: a full delta crosses an interface change with the body aligned (Bolmo §5.2,
+  token to byte, scale 1), scales below 1 after a tokenizer change (Zero-Shot Tokenizer Transfer, Chat Vector), a gradient-selected
+  subset beating the full delta on another base (GradFix, same tokenizer). Half above whole (27.08 against 26.00) is one comparison
+  on one item set.
+- **X1 row 1 is published for RL** (Cai et al. 2510.00553), and the (when, what) reading of a rank-1 component is a published
+  interpretation (Cai et al. App. E; Steer2Edit 2602.09870). Updated: `HANDOFF.md` §0 (e) 1, 2, 5; `MISSION.md` item 4 of the
+  2026-11-10 section; `IDEAS.md` X1, X3, X6; opening O29 with the reviewer's five controls.
+- **Control (1) built:** `--lam NAME=L1,L2,...` in `bytegraft_look2 --part otransfer`, O + λ·(F − S) on the body; λ 1 is asserted
+  in the job to give the state root of O with F's body.
+- **`r2_2`** (`smoke/rehearsal_2/r2_2/out/metrics.json`, launched from `1e9888c3f`): STATUS `exit=0`, `elapsed_s` 4,138.5,
+  `entries` 20, last entry `R2.100000.masked_kl_anchor.twin`. With `r1a_4` and `r1b_1` this completes the rehearsal chain.
+
