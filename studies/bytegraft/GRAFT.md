@@ -69,6 +69,9 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
   at any layer as well as from the byte encoder's per-byte states, on lemma-disjoint held-out words (`letters_1`). Presence and first
   letter are known to be readable from token rows (Kaushal and Mahowald 2206.02608; Hiraoka and Okazaki 2402.09808: the N-th letter at
   51.4% by an MLP). Refuted if the middle letters read as well from the body as from the encoder.
+  Outcome (`letters_1`, 2026-11-10; `results/bytegraft/probe/letters_1/out/metrics.json` `best`, `JOURNAL.md`): not refuted. Middle letters
+  read 0.948 (S) and 0.976 (F) at their own byte, 0.13 and 0.15 from the encoder's state at the word's last byte, 0.15 to 0.17 from the
+  last row of S, F and O and 0.13 to 0.18 at every layer (most frequent letter 0.12). One carrier, one seed; the control's 0.95 line was a round number.
 - **G2.** Connectors from the encoder's per-byte states into the body raise the character-level tasks above the best in-host LoRA of
   equal stored numbers. Refuted if the LoRA matches them, or if a connector trained end to end with the same numbers and data cannot
   do it either.
@@ -133,6 +136,14 @@ shuffled detector: a mismatched item's donor states, the host feeding itself, ho
    to the value read from the other, and test whether the output follows; this gives a handle where similarity of features gives none.
    Published as Model Alignment Search (Grant 2501.06164) on small networks and fine-tunes of one 1.5B base; not shown between
    pretrained models of different families or interfaces.
+7. **Match readers by weights** (added 2026-11-10 from Tigges et al., `LIT_surgery.md` §4a). Inside one model a neuron's output column
+   lines up with the gate rows of a few specific later neurons (|cos| above 0.3) and a random direction's does not; this uses no data.
+   In our lineage a neuron keeps its index (S's body is O's by hash; F was trained from it), so the host neurons that would read a
+   donor neuron can be listed from the two weight files alone. Published within one model; not shown between two.
+8. **Count what must cross, in neuron events** (same source; step 5). A neuron event is one neuron's write at one row and layer. With
+   the donor running beside the host, give the host only the M events where the two differ most and read how much of the donor's
+   advantage arrives. A small M means each crossing can be named, described and tested by one agent; a large M means the crossing
+   unit is a direction across many neurons, which is what phase 1's rank-1 LoRA writes.
 
 ## How many agents work together
 
@@ -163,7 +174,11 @@ that a group matters, where no member does alone, reports it as a group.
 
 ## First steps, cheapest first, each with its three lines
 
-1. **`pointer_1`** in F (G5): DAS with a rotation of small dimension finds the subspace at rows before the edit that holds which word to
+1. **`pointer_1`** in F (G5). Done 2026-11-10 (exit 0; `JOURNAL.md`; the job as built used row swaps and PCA directions with a matched
+   control, no trained rotation, and ran the between-model swaps of step 2 in the same job). Outcome: at the operand's rows the
+   variable is the word's identity and no subspace of up to 32 directions moves it; by the middle of the body it is a state at each
+   candidate word's own row (clearing it stops the edit, 8 of 8 in S + P0 and O + P0; setting it on a second word deletes both, 6 of
+   8 in F); F's rows work in S + P0 and in O + P0 at the host's own rates with no map. The plan as written: DAS with a rotation of small dimension finds the subspace at rows before the edit that holds which word to
    edit; its value is swapped between two items of the same task. Controls: a randomly initialized copy of F under the same procedure
    (DAS reads 0.64 on random networks), a random subspace of equal size. About ten GPU-minutes (assumed). Conventional version:
    labelling units by their top-activating text. Doing it: no. Intention: the "which word" variable, readable and settable, in a byte
@@ -174,9 +189,13 @@ that a group matters, where no member does alone, reports it as a group.
    only on small networks). Intention: the first swap of a procedure's variable between two real language models with different
    interfaces. If F's pointer drives S + P0's edit through a small map, the two solutions share the variable; if not, they solve the
    task differently and a connector must be built per host.
-3. **`letters_1`** (G1), restated: scored per position, positions 3 to n−2 of words of 6 or more letters deciding; lemma-disjoint
+   Run inside `pointer_1` (parts 3 and 4) with no map: the swap works at the host's own rates from F into S + P0 and into O + P0;
+   S + P0 into F had 8 pairs, too few. A map was not needed, so none was fitted.
+3. **`letters_1`** (G1). Done 2026-11-10 (exit 1 at the own-byte control, every result saved; `JOURNAL.md`): the middle letters read at
+   their own byte and near the most-frequent-letter level after pooling, in S, F and O; F's encoder carries the first letter (0.68 against S's
+   0.17), not the middle; the surprise did not happen. The plan as run: scored per position, positions 3 to n−2 of words of 6 or more letters deciding; lemma-disjoint
    split; an MLP probe beside ridge; a random-embedding control; known answers first (first letter from O's layer 0 far above that
-   control; the letter at byte k from the encoder state at byte k near 100%). The probe agent is changing the job; about ten GPU-minutes.
+   control; the letter at byte k from the encoder state at byte k near 100%). About ten GPU-minutes.
    Conventional version: a probing study over many targets, layers and seeds. Doing it: no; one probe set. Intention: the first
    comparison of a byte encoder's per-byte states with its body's rows. Surprise: middle letters readable everywhere in the body; then
    the tasks lack computation, not letters, and connectors carry the host's variables.
@@ -184,6 +203,37 @@ that a group matters, where no member does alone, reports it as a group.
    Conventional version: a trained cross-attention layer (CALM), which is the comparison, not the step. Intention: the first measured
    connection, found locally, that carries a fact from one network's site into another's and changes an answer, against all its
    controls; a null at any strength says the sink site is wrong, and the next step is the demand map.
+   Built 2026-11-10 as `rand_1` (is the target ability missing on random strings in S, S + P0, F and O) and `connector_1` (a letter
+   read from the encoder's per-byte state by a ridge probe, written as a class-mean direction at the deciding row), commit
+   `17f205c2f` on `research/bytegraft-conn`, `NOTES_connector.md`; under review, not launched.
+   Two parts, tested apart (Tigges et al.): a host reads a shared write direction through a product, the reader's up input taking the
+   signal and its gate taking context neurons. A connector likewise has the value it carries and the condition that opens it. The
+   condition is read from the host (the variable `pointer_1` looks for); its control is the same connector always open.
+5. **`tails_1`** (ways 7 and 8; added 2026-11-10). Host S, donors F and S + P0, on dev items F answers and S does not, read at S's
+   first wrong byte (folded gold log-odds, fp32). Part A, known answers: F's events into F change nothing; all events together equal a
+   direct swap of the MLP outputs. Part B, once: keep the strongest 8% of each layer's 8,192 neuron activations per row and zero the
+   rest, in S, F and O, against a random 8% and against all but the strongest 8%, with the RMSNorm after the MLP left free and held.
+   Part C: rank every event (layer, row, neuron) by one backward pass on the host (gradient times the donor-minus-host write) and add
+   the top M to the host with the donor's values, M from 1 to all; controls: M random events; ranking by the size of the difference.
+   Conventional version: repeat the paper's sparsity table on our models. Doing it: part B only, once, because we use the paper's unit
+   on dense models with the norm after the MLP, which the paper did not test. Intention: the number of neuron events that must cross
+   from a donor to a host for the host to gain a skill, and whether F and the LoRA patch cross at the same neurons; the paper shows
+   that one model is sparse, not that the difference between two is. Surprise: a few hundred distinct neurons carry most of F's
+   advantage; then agents describe those units with the paper's four tests and the same set is tried from F into O. If it takes
+   thousands, the crossing unit is a direction, connectors stay directions, and neurons are for reading only. Published near this:
+   single SwiGLU neurons copied between checkpoints of one lineage (Sun et al. 2604.13694); a fine-tune's activations patched into its
+   base by component (CMAP, Prakash et al. 2402.14811, `research_pass_2026-11-10b.md`). A count of crossing events was not found in
+   either; no search under the field's terms has been run for it yet, so no claim.
+6. **`pointer_2`** (G5; added 2026-11-10 after `pointer_1`). The per-word state as a direction: for one word in one sentence, its row
+   when it is the operand minus its row when it is not (the two prompts of a pair), averaged over a fit half of the sentences at the
+   point where `pointer_1`'s swap is strongest. Test half: add it at a third word's row (is that word edited too), subtract it at the
+   operand's word (does the edit stop), against a random direction of equal norm and a difference taken between unrelated words;
+   both word rows swapped together (known answer: the edit follows); the direction of one task used in another; F's direction used
+   in O + P0 and S + P0. A few hundred decodes, about ten GPU-minutes (assumed). Conventional version: train a probe or a rotation
+   for the variable. Doing it: no. Intention: one vector that makes a model edit the word at whichever row it is added to, shared by
+   a byte model and a token model; that is the address a connector opens on (step 4's condition). Surprise: it holds across tasks and
+   from F into O + P0; then every word-level connector uses this one address. If no direction does it, the condition is read from
+   the full row or from the operand match itself.
 The text route and CALM are run when a connector exists, not before. Research pass 5 is done: `research_pass_2026-11-10b.md`.
 
 ## What is already published, and what is not (research pass 5)
@@ -199,6 +249,14 @@ a shared variable between two pretrained models of different families or interfa
 task or in a byte-level model; the text-against-role test (the top-activating text of a variable's units fails to predict a swap that
 the role description predicts); connectors found by local tests, few of them, across a byte and token interface.
 
+Added 2026-11-10 (Tigges et al., Goodfire, "Neurons as an Interpretable Basis", read in full, `LIT_surgery.md` §4a). Published, in one
+mixture-of-experts model: zeroing the weakest 92.2% of routed neuron activations per token costs 2.9% in loss; 69% of neuron poles
+have one mode holding at least 90% of their effect; agent-written descriptions of single neurons pass held-out tests (detection 0.946
+against random text, simulation 73% of a perfect reader from p99.9 up); readers tell a neuron's meanings apart through their gate; an
+agent harness with an activation server improves a description against a metric. Not in it: a second network, a weight edit, a
+connection between networks, checkpoints of one lineage, a dense, post-norm or byte-level model. So unit labels at scale are now
+published for one model; their use to align or connect two models is still not shown in anything read.
+
 ## The work this stands on
 
 - **"Neural Networks Are Already Clean"** (Cammarata, Goodfire, 15 Oct 2026; `LIT_surgery.md` §4, essay read PARTIAL). What we take
@@ -211,6 +269,12 @@ the role description predicts); connectors found by local tests, few of them, ac
   (`states.drop_group:*`); a term's effect changes when others are gone (the editor's statement, `compress_pre_1` `notes/final.md`:
   layer 15 up on one item 0.96 inside P0, 0.45 in the 38-term set). Against the essay: no companion paper; an outside audit read 86 and
   83 of 100 gallery signs as one idea by AI labels with no human check (`LIT_surgery.md` §9). This sets way 3 and the unit an agent owns.
+  The companion paper came out on 2026-11-10 (Tigges et al., `LIT_surgery.md` §4a, read in full). Its measured form of the essay's
+  claim: 47% of poles have one mode, 69% one mode with at least 90% of the effect, a median of 19 subcircuits per pole, and groups of
+  2 to 64 neurons that fire together carry what no single neuron does. That is closer to the owner's reading than to one job per
+  neuron. What we take: the pole as the unit to read; the gate as condition and the up input as value; strong activations as the
+  place to look; its four tests (detection, mode, simulation, synthesis) as the form of a connector's tests; its harness (an
+  activation server, a metric on dev items, a held-out read) as the form of our instrument server.
 - **"Sparks of Weight-Space Programming"** (Takehi, Teoh, Zhang, Khattab, 2 Nov 2026; `LIT_bytes.md`, `LIT_surgery.md` §8): an LLM
   with a Python kernel and 10 to 50 forward passes, no gradients, fixed Qwen3.5-0.8B with 131,072 weights; edits work on one localized
   failure, and follow-ups put the MATH-500 gain mostly down to a loop fix. The coordinator's reading: a connector is a local object, the

@@ -31,14 +31,19 @@ intervals are paired within task, 10,000 draws, seed 20261105 (`results/arms_1m/
 | character edits under every patch, `check` | ins, del, sub, swap_char at most 10.0 for every patch; F on `dev` 20, 28, 12, 2 | `per_task` of `arms_1m.json`, `check_gain.json` |
 | patches on O (1,200 published items) | O 22.00, F's body 26.00; the editor's patch 33.92; LoRA 1e-4 33.67; never saw F 30.00 | `o_transfer/o_transfer_{1,4,5}/out/metrics.json` `steps.<state>` |
 | S's body against O's | equal by hash on 176 tensors | `results/smoke_ids_1/` |
+| `letters_1` (phase 2, G1): middle letters of 594 held-out words of 6+ letters, ridge, layer by validation | own byte S 0.948, F 0.976; encoder at the word's last byte 0.13, 0.15; body's last row S 0.15, F 0.17, O 0.17; most frequent letter 0.12; first letter at the encoder's last byte S 0.17, F 0.68; exit 1 at the own-byte control's 0.95 line, every result saved | `probe/letters_1/out/metrics.json` `best`, `positive_control`; `JOURNAL.md` |
 
-**(b) What is running** (checked 16:09Z, 2026-11-10: `aws ec2 describe-instances`, each prefix's `heartbeat.jsonl` and STATUS).
+**(b) What is running** (checked 20:27Z, 2026-11-10: no instance of this study is running; `aws ec2 describe-instances`, running or
+pending, returned none).
 
 | prefix under `results/bytegraft/` | instance | state |
 |---|---|---|
-| `explore/components_3b`: top 32 of P0's terms and two random 32, refitted with 1.5M tokens at seed 0 | g6e.4xlarge `i-06ce0e630c8bff762`, up 15:21Z | heartbeat 16:09Z, refits done, checks next |
-| `explore/m1m_lora_fp32_1`: LoRA at rate 3e-4, every fit's forwards in fp32 | g6e.2xlarge `i-04b4ab178786e77cc`, up 14:33Z | ended: STATUS `exit=0` written 16:23Z (S3 timestamp); read below |
-| `explore/components_3` | ended 15:19Z | STATUS `exit=0` with every step failed; fixed, (d) |
+| `pointer/pointer_1`: the "which word" interchange in F, S + P0, O + P0 and between them (G5) | ended | STATUS `exit=0` written 20:26Z; read, `JOURNAL.md` |
+| `probe/letters_1` | ended | STATUS `exit=1` written 19:40Z (`positive_control_failed`); read, `JOURNAL.md` |
+| `explore/components_3b` | ended | STATUS `exit=0` written 16:38Z; read, (a) |
+
+No other prefix under `results/bytegraft/` has a heartbeat without a STATUS, apart from `lease/1/sleep` and `lease/1/killloop`
+(2026-11-07, ended by the scheduled stop, by design).
 
 Phase 1's last reads, built and dry-checked, not launched: `fresh_1` (every stored patch on `check_r4`, which no run has read, S in the
 same job, `--reproduce compress_c2` first; g6e.2xlarge, about 1.7 instance-hours; launch after `components_3b` commits) and
@@ -61,14 +66,22 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 ```
 
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
-1. `pointer_1` in F: DAS with a small rotation finds the "which word" subspace and swaps it between two items; controls a randomly
-   initialized copy of F and a random subspace of equal size. About ten GPU-minutes (assumed). Tests G5.
-2. `swap_1`: the same variable swapped between models: S and O at body rows (the known answer, shared body), then F into S + P0, then
-   F into O; a small map per pair, step 1's controls. Tens of GPU-minutes (assumed).
-3. `letters_1` (G1, restated): per-position probes, middle letters deciding, lemma-disjoint split, MLP beside ridge, random-embedding
-   control, known answers first; the probe agent is changing the job on `research/bytegraft-probe`. About ten GPU-minutes.
-4. One connector found by local tests for one letter position on one task, with every control under `GRAFT.md`'s comparisons; the
-   text route and CALM run only once a connector exists.
+1. `rand_1` and `connector_1` (built, `17f205c2f` on `research/bytegraft-conn`, `NOTES_connector.md`): a read-only review against
+   the forward code was started 20:21Z; fix its findings, merge, launch `rand_1` first (g6e.2xlarge). Of the states `letters_1` read,
+   only the encoder's state at a letter's own byte holds a middle letter well (S 0.948, F 0.976; `JOURNAL.md` 2026-11-10).
+2. `tails_1` (`GRAFT.md` first steps, 5; being built from 20:21Z on `research/bytegraft-tails`): review, then launch.
+3. `pointer_2` (`GRAFT.md` first steps, 6): build after `pointer_1`'s reading in `JOURNAL.md`; it gives a connector its condition.
+The paper "Neurons as an Interpretable Basis" (Goodfire, 10 Nov 2026) was read in full: `LIT_surgery.md` §4a.
+4. Research pass 6, before any claim from `tails_1` or `pointer_1`. Leads from four searches on 2026-11-10, search summaries only,
+   none read: an MIT master's thesis, "AutoDiff" (dspace.mit.edu/handle/1721.1/163027), said to profile every MLP unit of a base and
+   fine-tuned pair by activation gap (Llama 3.1 8B), which bears on `tails_1`'s count; Hu et al., "Transcoder Adapters for
+   Reasoning-Model Diffing", arXiv 2602.20904, said to find adapter features more interpretable than MLP neurons for a fine-tune's
+   change; Huang et al., type-level interchange intervention training, said to train character information into subword models'
+   hidden states (Findings of ACL 2023), which bears on G1 and the connector's comparisons. The searches found no swap of activations
+   between a byte-level and a token model without a learned map, and no account of a per-word state in a word-edit task; that is
+   four queries, not a search of the literature. Queries: "cross-model activation patching" fine-tuned base MLP neurons sparse;
+   model diffing in the neuron basis; interchange intervention between models with different tokenizers; word deletion task, model
+   marks the target position.
 Research pass 5 is done: `research_pass_2026-11-10b.md` (what is published and what is not: `GRAFT.md`, its own section).
 
 **(d) Launch rules learned in phase 1**, each also in §8 with the run that taught it: a capped pre-flight, read, before any long agent
@@ -137,6 +150,9 @@ These are binding on the spec, the editor prompt, notes and reports.
   7. "What I take away from the “neurons are already clean” essay is that we can operate with neurons and do useful things. I actually don't think a neuron has a clean, specific job that is interpretable. I still think there is a lot of diffusion and subnetworks. What's amazing about it is that it tells me we can interpret neurons, groups of neurons, and networks of neurons, figure out useful circuits, and find out a lot of things that can lead to practical results. That's my understanding."
   8. "The other hypothesis I have: a lot of the neurons, they don't just carry features related to language; they carry features related to computation. The transformation from tokens through layers and the residual stream, in my understanding, is not just about concepts and language but also about computation. The network might be creating its own computational machine. It has intermediate results from those computations that sometimes map into easily understandable neurons but sometimes not. Still they're useful computational units." (`GRAFT.md` G5.)
   9. "Another theory tangent: Everyone wants a clean hypothesis but I believe all of them are right and hold the pieces together. Linear Representation hypothesis is correct. It's just not globally correct. And manifolds are also correct. The curvatures are also correct. They also happen. Superposition is also correct. "Neurons are already clean" is also partially correct. This is, in my mind, what is happening: there are all kinds of geometric transformations throughout the network and it's playing with the geometry and the space through learning from the gradients, right? And because of that there are all kinds of manifolds and shapes, both linear and nonlinear. But if you go directly into the circuits, those representations can also map to circuits. Sometimes they're interpretable and sometimes they're not as interpretable but you have to look at them from different angles. My view is that geometry is computation. It's also memorization. I'm not saying everything is Platonic computation. I'm saying it's messy and it has both Platonic parts (generalizable computational parts) and also hard memorized parts. Now the question is: how can we, for any given network, piece these together? That framework doesn't exist yet. That framework of thinking, that paradigm, does not exist yet in my opinion." (`GRAFT.md` G6.)
+- **2026-11-10, compute, two messages verbatim (numbered on from the nine above; `infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`):**
+  10. "FYI The reason we use AWS is because we have promotional credits we're using for free. AWS is free right now because of the credits. For Vast.ai I would have to pay with my own money but if it genuinely accelerates our research, creates significant efficiencies, and allows you to use GPUs in ways that were not possible, we can do that."
+  11. "We've always requested a quota increase. It's very hard to get. We even have open tickets currently."
 
 ## 3. Standing rules, from CLAUDE.md and the user
 
@@ -330,6 +346,9 @@ bash studies/bytegraft/scripts/rehearse.sh <a log folder outside the repo> r1a_5
   `launch_editor.sh refit` runs the script's own check of `BG_SETS` before launching.
 - A head-to-head is settled on items neither side has read: `compress_pre_1` kept the higher of two rounded `check` reads, the scripted
   patch had one (2026-11-10); `bytegraft_look2 --part fresh` scores stored commits on a `check` file no listed run read.
+- A control's pass line is set from what the control can reach, measured, not from a round number: `letters_1` stopped at 0.95 with a
+  control at 0.89 to 1.00 and every result saved (2026-11-10; at the last letter the control follows one-token words, S 0.726 against
+  0.973 on words of 2+ tokens, `JOURNAL.md`).
 
 ## 9. Laptop dry runs
 

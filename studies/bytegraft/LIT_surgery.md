@@ -635,8 +635,8 @@ Read levels: search summaries and a digest the user pasted, except rows marked F
 Primary source: the essay "Neural Networks Are Already Clean" (Nick Cammarata, Goodfire, 15 Oct 2026, revised 30 Oct),
 read in the short version, language section and named appendices. PARTIAL. It calls itself "a working hypothesis".
 
-Companion paper: not out. The essay still says "forthcoming". Searches found no arXiv listing. [Checked 2026-11-08: still not on
-Goodfire's research index, research pass 1, §5.]
+Companion paper: out 2026-11-10, read in full the same day; see "4a" at the end of this section. [Until then: not out; checked
+2026-11-08, research pass 1, §5.]
 
 Claims and how measured.
 - Qwen3-32B: "roughly 90% of neuron poles have one main job", ~7% have two related jobs, ~2-4% are not yet understood. This comes from preliminary audits, and the essay says it depends on thresholds and on what counts as one thing. Dense and mixture-of-experts models "seem roughly similar".
@@ -670,6 +670,70 @@ Critique, LessWrong linkpost comments (page summary).
 - Nanda: "interesting", not "a significant update to the big picture". Expects errors in pruned neuron graphs. Models store many more facts than neurons, and small vision models may not carry over.
 - StefanHex: computation is likely distributed. Max-activating examples may tell an incomplete story.
 - Manic Pixie: one concept per neuron does not show each concept has a neuron.
+
+### 4a. The companion paper (out and read 2026-11-10)
+
+Tigges, Kowal, McGrath, Lewis, Cammarata (Goodfire), "Neurons as an Interpretable Basis",
+https://www.goodfire.com/research/neurons-as-an-interpretable-basis, 10 Nov 2026 [FULLTEXT: main text, appendix results and methods;
+the per-figure data listings skimmed]. A company post, not peer reviewed. One model: Qwen3.6-35B-A3B, a mixture of experts with 40
+layers, 256 experts of 512 SwiGLU neurons per layer, 8 experts routed per token plus one shared, 5.26M neurons, RMSNorm before the MLP.
+"Neuron" is one hidden unit of an MLP, a = SiLU(gate) × up; the unit of analysis is the pole (its positive or its negative side).
+
+Claims and how measured.
+- Sparse. Per token and layer keep the 320 strongest of the 4,096 routed activations (|activation| × router weight) and zero the other
+  92.2%: web-text loss 1.886 to 1.940 (+2.9%), KL 0.140, 8.4M tokens. Controls: 64 random cells kept per expert, loss 4.214; all but
+  the strongest 64 per expert kept (87.5% of cells), loss 4.587. Classic benchmarks move by about 2 points; thinking benchmarks fall
+  untrained (SuperGPQA −13.0, GPQA-Diamond −11.1, MBPP+ −20.9) and return after training all weights under the mask on 100M tokens
+  (91M distillation from the unmasked model, 9M RL); the same training does not restore the two controls. The kept activations lie
+  almost all beyond each neuron's own p3 and p97.
+- Circuits (RelP). 0.2 to 0.8% of active routed units recover 90% of the logit margin for one answer token; during generation a median
+  of about 520 neurons at the current token (0.3%).
+- Quadrants. Gate-closed activations are 71 to 72% of routed cells and 1 to 13% of the 100 most attributed. Removing the
+  double-negative ones (gate < 0, up < 0) in layers 24 to 39 cut reasoning from 1,550 to 176 tokens on 24 GSM8K problems; the same
+  activations played backwards (13 of 17) or taken from another problem (10 of 15) kept reasoning long; substitutes matched on
+  spectrum, marginals or low-rank structure mostly did not. The post leaves the mechanism open.
+- Subcircuits and modes. With each RMSNorm scale held at its value, a neuron's gate and up pre-activations are exact sums of the
+  writes of earlier neurons. Each firing gets a profile (which inputs drive or oppose the gate, which the up; top 400 per side after
+  subtracting the expert's mean; TF-IDF), firings are clustered (Leiden on 15 nearest neighbours) and clusters merged when the top-50
+  inputs and the top-50 readers both overlap by 30%. Median 19 subcircuits per pole (1 to 51); a median pair shares 2% of its top-50
+  inputs and readers. An Opus 5.5 judge groups subcircuits into modes: of 5,468 poles 47% have one mode, 69% have one mode holding at
+  least 90% of the ablation KL; among multi-mode poles the median share outside the most frequent mode is 14%, and 27% have half or
+  more outside. Mode counts depend on the judge's granularity (the post's statement). Two halves of the documents recover 68% of
+  subcircuits (1% shuffled).
+- How one write direction serves two meanings (two case studies; "do not establish how prevalent"). A reader neuron takes the neuron
+  through its up input and context neurons ("primers") of one meaning through its gate, and fires when both are present.
+- Weights only. For each later neuron, the best cosine between its gate row and any earlier unit's output column: neurons have strong
+  links (|cos| > 0.3) to specific readers, random directions do not. 8 neurons recover as much of an expert's or layer's effect as 128
+  to 256 random directions. Random directions keep mixed meanings at every strength; neurons narrow as they fire harder.
+- Descriptions, scored on held-out documents. Detection (choose the firing snippet of a pair; the other stays below the neuron's p90;
+  496 poles): 0.946 against random text, 0.885 against text routed to the same expert, all bands; 0.858 at p97 to 99, 0.955 at p99.99
+  and up. Which mode a firing is (573 poles, macro-F1): from inputs 0.968 (near ceiling by construction), from readers 0.853, from
+  text 0.707, chance 0.290. Simulation (486 poles; a reader model gives a 0 to 9 level per token from the description, a per-neuron
+  table turns it into an activation, which replaces the neuron): 73% of what a perfect 10-level reader restores, over the bands from
+  p99.9 up (56%, 64%, 76%); not evaluated below p99.9. Text explains about 14% of the variance in firing size, the gate's inputs 59%.
+  Input synthesis from the description alone: 120 of 128 poles exceeded their maximum over a 10B-token corpus.
+- Transcoder features (extending Shabalin and Piotrowski 2026) are copies of one neuron, one neuron narrowed by a read-side condition,
+  or groups of 2 to 64 neurons that fire together and mean what they share.
+- The agent harness ("Neuron Scientist"). A frontier model (Claude Fable 5.0 or 5.1, Opus 5.5, GPT-6 Sol) with an activation server,
+  steering, attribution graphs and the neuron's circuit revises a description over rounds against a metric on a dev set; the reported
+  numbers are on test documents it never saw. Stated: more agent compute raises the scores; context from neighbouring neurons helps.
+- Released: pages for 2,734 neurons and low-effort labels for all 10M poles ("Neuron Atlas").
+
+What it does not contain. No second model, no weight edit, no connection between networks, no checkpoints of one lineage (its future
+work: "how neurons acquire their computational roles during training"; "future studies will focus on models where both are
+available", of training data and checkpoints). No dense model, no model with the norm after the MLP, no byte-level model ("how far
+these findings generalize across models and behaviors" is its own open item).
+
+Against a simple reading for our work.
+1. It measures which activations matter, not which parameters to change. Phase 1 measured the second on our skill: gradient-ranked
+   neurons at 8.5M numbers read 26.29 on `check` and a rank-1 LoRA at 753,664 numbers 32.88 (`results/arms_1m/arms_1m.json`). A neuron
+   was a costly unit to write a skill with; that result stands.
+2. Its model routes 3.1% of a layer's neurons per token before any top-K. Ours compute all 8,192 per layer.
+3. Our bodies apply RMSNorm after the MLP (`reordered_norm`), so zeroing weak activations rescales the ones kept; the top-K result need
+   not carry over. The exact decomposition does carry over with the write-side scale held, and our reads pass through no norm.
+4. Simulation is reported only from p99.9 up, while the activations its own sparsity result keeps start near p97.
+
+What we take: `GRAFT.md` (ways 7 and 8, step 5 `tails_1`, the two parts of a connector, the published list).
 
 ---
 
@@ -899,6 +963,8 @@ Web searches, in order, with mode. Direct fetches are listed in Sources.
 ---
 
 ## Sources with read level
+
+Tigges et al. (Goodfire), "Neurons as an Interpretable Basis", 10 Nov 2026: FULLTEXT (§4a); text saved outside the repository.
 
 ### Weight-space programming, primary
 

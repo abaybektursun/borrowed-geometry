@@ -1204,3 +1204,94 @@ Phase 1 asked an LLM editor to write, inside S, the smallest patch that installs
 - **Lesson:** ask early whether a result is a relabel of a known method; the low-rank fit, once run with the field's settings, was the
   answer to phase 1's question.
 
+## 2026-11-10, `letters_1` (G1): middle letters read at their own byte and near the most-frequent-letter level after pooling, in S, F and O
+
+Source: `s3://pg-lineage-769063704696/results/bytegraft/probe/letters_1/out/metrics.json` (`status`, `positive_control`, `steps`, `split`,
+`closing`, `best`, `results`), `bytegraft_probe` at `2bba543a0`, 19:19 to 19:40Z. Tables: `results/letters_1/letters_1_tables.{py,txt}`.
+- **Stop:** exit 1, `positive_control_failed`: the own-byte state read below the 0.95 line in 40 records, S (pos+6 0.891, pos−1 0.906,
+  middle 0.948) and F (pos+6 0.948, pos−1 0.948; pos+9 0.856 on 160 words); every result was computed and saved first. The line was a round
+  number, not measured. Unexpected (stored predictions): the last-letter dip follows one-token words, S 0.726 on 124 published and 0.820 on
+  61 training one-token words, 0.973 on 408 of 2+ tokens (F 0.855, 0.885, 0.985); the encoder adds to each byte the longest token ending there (`modeling_bolmo.py:655-661`).
+
+Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none on both sides); ridge; layer by validation (`best`):
+
+| state | pos+1 | pos+2 | pos+3 | middle | pos−3 | pos−2 | last | has e |
+|---|---|---|---|---|---|---|---|---|
+| most frequent letter | 0.11 | 0.15 | 0.09 | 0.12 | 0.18 | 0.18 | 0.18 | 0.66 |
+| own byte, S / F | 1.000 / 1.000 | 0.998 / 1.000 | 0.988 / 0.993 | 0.948 / 0.976 | 0.949 / 0.976 | 0.953 / 0.976 | 0.906 / 0.948 | |
+| encoder at the last byte, S / F | 0.17 / 0.68 | 0.19 / 0.33 | 0.11 / 0.14 | 0.13 / 0.15 | 0.40 / 0.43 | 0.62 / 0.65 | 0.91 / 0.95 | 0.76 / 0.82 |
+| body's last row, S / F / O | 0.46 / 0.86 / 0.72 | 0.31 / 0.54 / 0.44 | 0.17 / 0.24 / 0.22 | 0.15 / 0.17 / 0.17 | 0.34 / 0.44 / 0.38 | 0.61 / 0.65 / 0.61 | 0.89 / 0.93 / 0.90 | 0.81 / 0.85 / 0.82 |
+| mean of the word's rows, S / F / O | 0.63 / 0.98 / 0.99 | 0.51 / 0.74 / 0.78 | 0.35 / 0.46 / 0.56 | 0.21 / 0.28 / 0.30 | 0.28 / 0.29 / 0.24 | 0.49 / 0.51 / 0.43 | 0.74 / 0.79 / 0.69 | 0.85 / 0.87 / 0.87 |
+
+- **Beside it:** the layer best on test words reads up to 0.05 higher (S last row pos−3 0.39 against 0.34). Random-embedding control, middle,
+  0.10 to 0.13. MLP, middle: encoder 0.12, 0.15; last row 0.16, 0.20, 0.18; mean 0.21, 0.27, 0.29; elsewhere up to 0.11 below ridge. One row
+  per word: S 1,831 of 3,000, F 1,824; one O token 1,187. Seconds per forward: O 0.020, S 0.041, F 0.038.
+- **Middle letters at the last row, states 0 to 16** (sample, F layer 3: "access" letter 4 'e' read 'e', letter 3 'c' read 's'):
+  S 0.137 0.148 0.153 0.161 0.159 0.157 0.149 0.147 0.149 0.151 0.153 0.156 0.159 0.162 0.152 0.145 0.138
+  F 0.164 0.165 0.180 0.167 0.172 0.169 0.158 0.168 0.180 0.174 0.175 0.181 0.182 0.181 0.168 0.163 0.166
+  O 0.133 0.153 0.176 0.165 0.169 0.154 0.151 0.158 0.175 0.172 0.169 0.172 0.174 0.172 0.164 0.151 0.142
+- **Readings (the coordinator's):** G1 as restated holds on this evidence: middle letters read at their own byte and near the most-frequent
+  level after pooling, in S, F and O alike; F's second stage taught the encoder the first letter (0.68 against 0.17), not the middle; rows
+  keep the last letter and less of each earlier one. The surprise named before the run (F's rows holding the middle letters) did not happen.
+  Not shown: one carrier, each model's parse, one seed; how F spells (spell 80, spell_inverse 86; S 51, 69; look2 `twin_*.C_decode.tasks`):
+  the decoder's path around the body is one candidate (it adds the encoder's state at every byte, `review_2026-11-10_pointer.md`). Stored:
+  a boundary forced after every byte of the quoted words and the answer breaks both models (`smoke/rehearsal_2/board/rounds/R1/forced_reads.json`,
+  published items: F 58.05 to 5.61, S 25.76 to 0.00), so rows per letter are not usable by a body that never saw them.
+- **Lesson:** a control's pass line is set from what the control can reach, measured, not from a round number: `letters_1` stopped at 0.95
+  with a control at 0.89 to 1.00 and every result saved.
+
+## 2026-11-10, `pointer_1` (G5): "which word to edit" is a state at each candidate word's own row; a row swap sets and clears it, within F, S + P0 and O + P0 and from F into the other two with no map
+
+- **Run:** `results/bytegraft/pointer/pointer_1` (exit 0; `out/metrics.json` `steps.*`, `out/runs.jsonl` 6,204 decodes, `out/pairs.json`),
+  `bytegraft_pointer` at `b45cb0279`, g6e.4xlarge, 19:35 to 20:27Z, 46 minutes of steps. Outcome classes beyond follow and stay:
+  `results/pointer_1/flags.{py,json}`, from the stored runs, no GPU.
+- **Items:** pairs of prompts on one sentence that differ only in the operand word (del_word, sub_word, ins_word; the operand comes
+  before the sentence). w1 is the word the base prompt edits, w2 the word the other prompt edits. A swap writes the other prompt's body
+  rows at one site and one point (the body's input, or the output of a body layer as the job numbers it: 1, 3, ... 15) into the base
+  run. Pairs both prompts answered: F 216, S + P0 108, O + P0 102 of 360 (`filter_*`); 24 read per model in part 1, 8 per task.
+- **Known answers passed** (`part1_*_known`, `align`): own rows written back stay 1.00 in all three; operand rows at the input follow
+  1.00 (F), 0.96 (S + P0), 1.00 (O + P0), and each model's ceiling equals that, so in Bolmo the variable passes through the body rows
+  and a stay counts. S and O keep their answers with each other's rows on 0.76 to 1.00 of 21 prompts; rows matched 0.995 and 0.998.
+- **Where it is, part 1** (`part1_<model>.cells.<site>.<point>`). Follow at the operand's rows by point input, 1, 3, 5, 7: F 1.00 0.88
+  0.62 0.38 0.04; S + P0 0.96 0.71 0.50 0.29 0.00; O + P0 1.00 0.46 0.46 0.25 0.00; zero above. The last prompt row and a control row:
+  follow 0.00 at every point, stay at least 0.83. One candidate word's rows: follow at most 0.08, and a third answer ("other") in up
+  to 0.88 (S + P0, w1, point 9: 21 of 24, interval 0.71 to 1.00).
+- **What the third answer is** (del_word, 8 pairs per model; `flags.json`, key `<model>|del_word|<site>|<point>`), at point 9:
+
+| swap | F | S + P0 | O + P0 |
+|---|---|---|---|
+| w1's rows from the other prompt, where w1 is not the operand: the sentence is copied, nothing deleted | 4 of 8 (stay 3) | 8 of 8 | 8 of 8 |
+| w2's rows from the other prompt, where w2 is the operand: both words deleted | 6 of 8 | 3 of 8 | 3 of 8 |
+
+  By point: w1 "nothing deleted" at 1, 3, 5, 7, 9, 11, 13: F 0 0 1 2 4 1 0; S + P0 1 2 3 6 8 7 0; O + P0 4 4 5 7 8 7 1. w2 "both deleted"
+  at 7, 9, 11, 13: F 3 6 6 0; S + P0 1 3 4 0; O + P0 0 3 4 0.
+  Samples, sentence "He wanted to give her an exercise!", base deletes "to": F, point 9, w2's rows swapped, wrote " He wanted give
+  her exercise!" (both deleted); S + P0, point 9, w1's rows swapped, wrote " He wanted to give her an exerci" (the copy, cut at the
+  byte limit); F, point 9, a control row swapped, wrote the base's answer.
+- **A subspace at the operand, parts 2 and 4:** at the operand's rows, point 1, the full row follows 0.73 on the test half (F and
+  S + P0, 15 pairs each); the top 1 to 32 PCA directions of the row differences (0.08 to 0.89 of their energy on the fit half,
+  `part2_F.energy_fit`) follow 0.00 in F and at most 0.20 in S + P0 (k 32); random directions 0.00. Between models at k 32: 0.07 (F
+  into S + P0), 0.20 (S + P0 into F), 0.00 (F into O + P0).
+- **Between models, no map, part 3** (the donor's rows in the host, beside the host's own rows on the same pairs). Operand's rows at
+  input, 1, 3, 5: F into S + P0 1.00 (1.00), 0.67 (0.67), 0.47 (0.53), 0.27 (0.27), 15 pairs; F into O + P0 1.00 (1.00), 0.50 (0.50),
+  0.36 (0.50), 0.21 (0.29), 14 pairs; S + P0 into F had 8 pairs, under the job's 10-pair line (stored: 8, 6, 5, 3 of 8). At the input,
+  F's encoder state stands in the place of O's token embedding. Word rows, del_word: F's w1 rows (not the operand) into O + P0 at
+  points 7, 9, 11: nothing deleted 5 of 5 each, the word itself still copied; into S + P0 at 9: 5 of 5. F's w2 rows (the operand) at
+  point 11: both deleted 2 of 5 in each host. S + P0's w2 rows into F at 9 and 11: both deleted 2 of 2.
+- **Readings (the coordinator's; exploratory: 5 to 24 pairs per cell, one item set, one run):**
+  1. "Which word" is not one small pointer in one row. Up to about point 5 it is the operand word's identity at the operand's rows (a
+     full row moves it, 32 directions do not). By about point 9 it is a state at each candidate word's own row, which the answer
+     reads between points 11 and 13: clearing it stops the edit and setting it on a second word edits both.
+  2. P0's models hold that state earlier than F (w1 "nothing deleted" at points 1 and 3: O + P0 4 of 8, F 0 of 8). This agrees with
+     phase 1's map of P0, where layer 0's attention terms carry 0.31 of the gain against at most 0.09 for any other layer
+     (`results/components_1/components_1.txt`). In P0's models clearing is complete (8 of 8) and setting partial (3 of 8); in F it is
+     4 and 6 of 8, so F has a second route for the base word that this swap leaves in place. Two solutions use the same kind of state.
+  3. F's rows are read by S + P0 and by the token model at the host's own rates, at the operand and at the word rows, with no map. In
+     this lineage the body's rows are one shared code across the fine-tune and across the byte and token interfaces. The input cell
+     follows from the published design (Bolmo's stage 1 trains the encoder against O's embeddings); the cells at points 1 to 11, with
+     F's trained body as donor, are not in anything read.
+  4. The surprise named before the run happened at the operand: no subspace moves the edit. It was not tested at the word rows.
+- **Not shown:** whether the per-word state is a direction (one vector that, added at any word's row, makes the model edit that word);
+  both word rows swapped together; whether the three tasks share the state; the third answers of sub_word and ins_word (unclassified).
+- **Next:** `pointer_2` (`GRAFT.md` first steps, 6).
+
