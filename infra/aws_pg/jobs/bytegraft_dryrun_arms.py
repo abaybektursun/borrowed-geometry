@@ -1928,6 +1928,94 @@ def read_lines(path: pathlib.Path) -> list:
     return path.read_text().splitlines() if path.exists() else []
 
 
+READS_ADDITIVE = r'''
+gen = torch.Generator().manual_seed(3)
+W_ = {k: torch.rand(len(items), generator=gen, dtype=torch.float64) for k in body}
+D_ = {k: F_[k].double() - S_[k].double() for k in body}
+
+def share(theta):
+    """Each body tensor's realized share of F − S in theta: 0 at S, 1 at F, a at S + a(F − S)."""
+    return {k: float(((theta[k].double() - S_[k].double()) * D_[k]).sum() / (D_[k] ** 2).sum()) for k in body}
+
+def additive(t):
+    return sum(W_[k] * t[k] for k in body)
+
+def read_state(theta):
+    return [(float(x), 0) for x in additive(share(theta))]
+'''
+READS_BOTH = READS_ADDITIVE + r'''
+C_ = 1 + torch.rand(len(items), generator=gen, dtype=torch.float64)
+
+def read_state(theta):
+    """The additive value plus a term that needs F's attention in block 2 and F's MLP in block 1 together."""
+    t = share(theta)
+    both = np.mean([t[k] for k in in_block(attn, 2)]) * np.mean([t[k] for k in in_block(mlp, 1)])
+    return [(float(x), 0) for x in additive(t) + C_ * both]
+'''
+
+
+def test_reads_script(job):
+    """The reads script (infra/pg/bytegraft_reads_script.json, `launch_editor.sh reads`), its cells run as the kernel runs them, in the job's
+    booted library on ArmsBolmo (16 body layers with attention, F − S nonzero in every body tensor), with S's and F's dev rows beside a copy
+    of dev.jsonl. With the real readout: every state read on the items S gets wrong and F gets right, S through the working model equal to
+    S's own model, reads.json whole. With a fake readout whose value is exactly additive over body tensors (each tensor's realized share
+    of F − S, weighted per item): every interaction cell 0 with its interval, the dose line straight. With that value plus a term that needs
+    F's attention in block 2 and F's MLP in block 1 together: that cell alone above 0, by the term's mean, its interval above 0."""
+    import contextlib
+    import io
+    from infra.aws_pg.jobs.bytegraft_editor import fill_script
+    from infra.pg import bytegraft_lib as lib
+    from infra.pg import bytegraft_scorer as bs
+    script = json.loads((pathlib.Path(__file__).resolve().parents[3] / "infra" / "pg" / "bytegraft_reads_script.json").read_text())
+    cells = [x["python"] for x in fill_script(script, ["BLOCKS=0-3,4-7,8-11,12-15"]) if "python" in x]
+    check("the reads script holds no check and no commit", not any("check" in x or "commit" in x for x in script))
+    held, folder = lib.cfg["dev"], pathlib.Path(lib.cfg["scratch"]) / "reads_in"
+    folder.mkdir(exist_ok=True)
+    shutil.copyfile(held, folder / "dev.jsonl")
+    rows = {n: lib.score_dev(lib.state(n))["rows"] for n in ("S", "F")}
+    for n in ("S", "F"):
+        bs.write_rows(rows[n], folder / f"dev_rows_{n}.parquet")
+    want = sorted(s["id"] for s, f in zip(rows["S"], rows["F"]) if not s["correct"] and f["correct"])
+    lib.cfg["dev"] = str(folder / "dev.jsonl")
+
+    def run(fake=None) -> tuple:
+        ns, printed = {}, []
+        exec("import infra.pg.bytegraft_lib as bytegraft_lib\nfrom infra.pg.bytegraft_lib import *", ns)
+        for i, code in enumerate(cells):
+            if i == 1 and fake is not None:
+                exec(fake, ns)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                exec(code, ns)
+            printed.append(buf.getvalue())
+        return json.loads((pathlib.Path(lib.cfg["scratch"]) / "reads.json").read_text()), printed
+
+    out, printed = run()
+    n, names = len(out["items"]), list(out["states"])
+    check("reads: the items are the dev items S gets wrong and F gets right", sorted(x["id"] for x in out["items"]) == want and n > 0, (n, len(want)))
+    check("reads: S, 30 dose states, 4 + 4 + 16 depth states, each read on every item", len(names) == 1 + 30 + 24
+          and all(len(v["logodds"]) == len(v["top"]) == n for v in out["states"].values()), names)
+    check("reads: S through the working model equals S's own model on its parse, item by item", out["checks"]["identity_max_abs"] == 0.0
+          and out["states"]["S"]["logodds"] == out["checks"]["S_own_model"])
+    check("reads: the whole body at α 1 is F's body tensors, the attention and MLP sets split it", out["states"]["body@1.0"]["tensors"]
+          == out["states"]["attention@1.0"]["tensors"] + out["states"]["mlp@1.0"]["tensors"] == 11 * DC.N_BODY_LAYERS)
+    check("reads: a 4 × 4 interaction table, each value inside its interval", len(out["interaction"]) == 4 and all(len(r) == 4 and all(c["lo"] <= c["interaction"] <= c["hi"] for c in r) for r in out["interaction"]))
+    out, _ = run(READS_ADDITIVE)
+    cells_flat = [c for r in out["interaction"] for c in r]
+    check("reads, additive fake: every interaction cell is 0, interval included", all(max(abs(c["interaction"]), abs(c["lo"]), abs(c["hi"])) < 1e-9 for c in cells_flat),
+          [c["interaction"] for c in cells_flat])
+    whole = out["dose"]["body"]["1.0"]
+    check("reads, additive fake: S reads 0 and the dose line is straight", out["states"]["S"]["mean"] == 0.0
+          and all(abs(v - float(a) * whole) <= 1e-3 * abs(whole) for a, v in out["dose"]["body"].items()), out["dose"]["body"])
+    out, _ = run(READS_BOTH)
+    hot = out["interaction"][2][1]
+    others = [c for i, r in enumerate(out["interaction"]) for j, c in enumerate(r) if (i, j) != (2, 1)]
+    check("reads, fake needing both parts: attention block 2 with MLP block 1 alone is above 0, by the term's mean, its interval above 0",
+          hot["lo"] > 0 and abs(hot["interaction"] - float(np.mean(hot["per_item"]))) < 1e-12 and 1.0 < hot["interaction"] < 2.0
+          and all(max(abs(c["interaction"]), abs(c["lo"]), abs(c["hi"])) < 1e-9 for c in others), (hot["interaction"], hot["lo"]))
+    lib.cfg["dev"] = held
+
+
 def test_arms(job):
     from infra.pg import bytegraft_lib as lib
     s, f, shapes = job.s, job.f, job.shapes
@@ -2423,7 +2511,7 @@ def main():
         test()
     test_shared(root)
     job = unit_job(root, bank)
-    for test in (test_selectors, test_forced_mask, test_parse, test_decode_both, test_fits, test_matched_script, test_arms, test_instruments, test_readers, test_in_fit, test_prune_blocks, test_jsonl):
+    for test in (test_selectors, test_forced_mask, test_parse, test_decode_both, test_fits, test_matched_script, test_reads_script, test_arms, test_instruments, test_readers, test_in_fit, test_prune_blocks, test_jsonl):
         test(job)
     twin = fake_twin(root, job)
     test_stage_a(job, twin)

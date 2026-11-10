@@ -5,6 +5,7 @@
 #   bash studies/bytegraft/scripts/launch_editor.sh <run name> anthropic  # coordination: live on key 1, short limits below
 #   bash studies/bytegraft/scripts/launch_editor.sh <run name> explore [editor job arguments ...]
 #   bash studies/bytegraft/scripts/launch_editor.sh <run name> matched [editor job arguments ...]
+#   bash studies/bytegraft/scripts/launch_editor.sh <run name> reads [editor job arguments ...]
 #
 # The two coordination forms run on the throwaway item-set folder bank/season_0.
 #
@@ -20,6 +21,11 @@
 # drawn by BG_SEED) or lora_svd (Δ's top singular components on those weights under BG_SIZE); then the fits of BG_FITS. BG_SIZE is the
 # size and the cap, default explore_pre_2's commit 3, 8,537,341; BG_FITS is tokens:seed per fit, default 2500000:0,1500000:0,1500000:1
 # (explore_pre_2's three fits); BG_SEED default 0.
+# `reads` replays infra/pg/bytegraft_reads_script.json, no LLM, no check, no commit: the dose and depth reads of F − S as the folded
+# gold log-odds at S's first wrong byte, on the `dev` items S gets wrong and F gets right, written to out/reads.json. BG_BLOCKS is the
+# four blocks of body layers, default 0-3,4-7,8-11,12-15. BG_DEV_ROWS, an earlier run's out/ holding S's and F's `dev` rows on the same
+# S and items (--dev-rows-from), saves the two `dev` reads (about 9 minutes); without it --dev-bases reads them. Goal text v4 with no
+# --beat: the script backend never reads the goal text, and v4 needs no patch to beat.
 # Environment:
 #   BG_MOUNT  the editor's data folder, an S3 prefix ending in /; `attribution` is offered when the folder's attribution.json offers it.
 #             Goal text v4 runs either way and names the folder only when one is given.
@@ -53,28 +59,38 @@ to_s3() {
   aws s3 cp "$1" "s3://pg-lineage-769063704696/$PREFIX/in/$2" --profile fuelos --region us-east-1 --only-show-errors >&2 \
     && echo "s3://pg-lineage-769063704696/$PREFIX/in/$2"
 }
-if [ "$BACKEND" = explore ] || [ "$BACKEND" = matched ]; then
+if [ "$BACKEND" = explore ] || [ "$BACKEND" = matched ] || [ "$BACKEND" = reads ]; then
   B=s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1
   KEY=${BG_KEY:-1}
   if [ "$BACKEND" = explore ]; then
     WHO="--backend anthropic --key-param /pg-lineage/bytegraft/anthropic-key-$KEY --key-name key$KEY"; CAP=${BG_CAP:-10000000}
-  else
+  elif [ "$BACKEND" = matched ]; then
     CAP=${BG_SIZE:-8537341}
     WHO="--backend script --script infra/pg/bytegraft_matched_grad_script.json --script-set SIZE=$CAP \
 --script-set FITS=${BG_FITS:-2500000:0,1500000:0,1500000:1} --script-set ARM=${BG_ARM:-grad} --script-set SEED=${BG_SEED:-0}"
+  else
+    CAP=${BG_CAP:-10000000}
+    WHO="--backend script --script infra/pg/bytegraft_reads_script.json --script-set BLOCKS=${BG_BLOCKS:-0-3,4-7,8-11,12-15}"
   fi
   if [ -n "${BG_START:-}" ]; then
     read -r C_F C_S C_P0 <<< "${BG_C:?BG_START needs BG_C, three numbers C_F C_S C_P0}"
     START="--start-patch $BG_START --chain ${BG_CHAIN:?BG_START needs BG_CHAIN} --C-F $C_F --C-S $C_S --C-P0 $C_P0 \
 --dev-rows-from ${BG_DEV_ROWS:?BG_START needs BG_DEV_ROWS}"
+  elif [ "$BACKEND" = reads ] && [ -n "${BG_DEV_ROWS:-}" ]; then
+    START="--dev-rows-from $BG_DEV_ROWS --chain none --C-F 0 --C-S 0 --C-P0 0"
   else
     START="--dev-bases --chain none --C-F 0 --C-S 0 --C-P0 0"
   fi
   PREFIX=results/bytegraft/explore/$RUN
-  BEAT=$(to_s3 "${BG_BEAT:-studies/bytegraft/results/explore_pre_1/beat.json}" beat.json) || exit 2
+  if [ "$BACKEND" = reads ]; then
+    GOAL="--goal-version 4"       # the script backend never reads the goal text, and v4 names no patch to beat
+  else
+    BEAT=$(to_s3 "${BG_BEAT:-studies/bytegraft/results/explore_pre_1/beat.json}" beat.json) || exit 2
+    GOAL="--goal-version 5 --beat $BEAT"
+  fi
   NOTES=
   if [ -n "${BG_NOTES:-}" ]; then NOTES=$(to_s3 "$BG_NOTES" notes.md) || exit 2; fi
-  OPT="--goal-version 5 --beat $BEAT${BG_MOUNT:+ --mount-s3 $BG_MOUNT}${BG_S_CHECK:+ --s-check-rows $BG_S_CHECK}${NOTES:+ --notes $NOTES}"
+  OPT="$GOAL${BG_MOUNT:+ --mount-s3 $BG_MOUNT}${BG_S_CHECK:+ --s-check-rows $BG_S_CHECK}${NOTES:+ --notes $NOTES}"
   ARGS=" --run $RUN $WHO $OPT $START --cap $CAP --check-s3 $B/scorer/check_r3.jsonl --season 1 --round 3 --eta 2.0 --t-dev 267 --t-fit 1560 \
 --f 1.5 $PY --bank-s3 $B/ ${*:3}"
 else

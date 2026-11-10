@@ -506,6 +506,28 @@ def matched_script() -> None:
     assert neurons["random", 0] != neurons["random", 1], neurons
 
 
+def reads_script() -> None:
+    """The reads script (infra/pg/bytegraft_reads_script.json, `launch_editor.sh reads`) through the editor job's script mode on the fake,
+    with S's and F's dev rows read first (r1): no check and no commit, the run ends on the editor's two messages with no tool call, the
+    result is the start patch, and reads.json reaches out/ with every state read on each dev item S gets wrong and F gets right. The fake's
+    two layers make BLOCKS 0-0,1-1, a 2 × 2 table. The known-answer checks (an additive fake reads interaction 0; a fake that needs both
+    parts reads a positive cell only there) are in the arms dry run (`test_reads_script`), on a fake with attention in 16 layers."""
+    import pandas as pd
+    script = json.loads((REPO / "infra" / "pg" / "bytegraft_reads_script.json").read_text())
+    assert raised(lambda: fill_script(script, []), ValueError), "BLOCKS must be given"
+    cfg = make("reads_script", fill_script(script, ["BLOCKS=0-0,1-1"]), goal_version=4, r1=True)
+    assert run(cfg) == 0
+    res, meter = load(cfg, "result.json"), load(cfg, "meter.json")
+    assert res["commits"] == 0 and res["patch"] == "start" and res["reason"] == "editor_finished" and meter["checks"] == 0, (res, meter)
+    assert [r["tool"] for r in results(cfg)] == ["python", "python"] and all(r["ok"] for r in results(cfg)), outputs(cfg)
+    rows = {n: pd.read_parquet(Path(cfg["dev"]).parent / f"dev_rows_{n}.parquet") for n in ("S", "F")}
+    want = sorted(rows["S"]["id"][~rows["S"]["correct"].values & rows["F"]["correct"].values])
+    out = load(cfg, "reads.json")
+    assert sorted(x["id"] for x in out["items"]) == want and want, (len(out["items"]), len(want))
+    assert out["checks"]["identity_max_abs"] == 0.0 and len(out["states"]) == 1 + 30 + 2 + 2 + 4 and len(out["interaction"]) == 2
+    assert all(len(v["logodds"]) == len(want) for v in out["states"].values()) and "reads.json written" in outputs(cfg)[1]
+
+
 def s_check_rows() -> None:
     """An earlier run's S rows on `check` stand in for that read when S and the items match; other items or another S raise."""
     first = make("s_check_first", [{"python": patch_cell("p1", 10)}, {"check": "p1"}, {"text": ""}, {"text": ""}])
@@ -1186,7 +1208,7 @@ def launch_args() -> None:
 
     bank = "s3://pg-lineage-769063704696/results/bytegraft/bank/mini_8/season_1/"
     notes = "studies/bytegraft/results/explore_pre_2/notes_for_explore_1.md"
-    runs = {"launch_editor.sh": [["dry_m", "matched"], ["dry_e", "explore"], ["dry_s", "script"], ["dry_a", "anthropic"]],
+    runs = {"launch_editor.sh": [["dry_m", "matched"], ["dry_rd", "reads"], ["dry_e", "explore"], ["dry_s", "script"], ["dry_a", "anthropic"]],
             "launch_r1.sh": [["dry_r1", "1", "1"]], "launch_gpu_smoke.sh": [["dry", bank]], "launch_look2.sh": [["dry", "twin"]],
             "launch_round1.sh": [["dry", "A", bank]], "rehearse.sh": [[str(d / "rehearse"), "r1a_dry", "r1b_dry", "r2_dry"]]}
     scripts = sorted(p.name for p in (REPO / "studies/bytegraft/scripts").glob("*.sh") if "bg_launch.sh" in p.read_text())
@@ -1205,13 +1227,16 @@ def launch_args() -> None:
     explore = "s3://pg-lineage-769063704696/results/bytegraft/explore"
     assert f"--beat {explore}/dry_m/in/beat.json" in seen[("launch_editor.sh", "dry_m", "log.txt")]
     assert f"--notes {explore}/dry_e/in/notes.md" in seen[("launch_editor.sh", "dry_e", "log.txt")]
+    reads = seen[("launch_editor.sh", "dry_rd", "log.txt")]
+    assert "--script infra/pg/bytegraft_reads_script.json --script-set BLOCKS=0-3,4-7,8-11,12-15" in reads and "--goal-version 4" in reads \
+        and "--beat" not in reads and "--dev-bases" in reads, reads
     calls = (d / "aws.txt").read_text()
     assert f"s3 cp {beat} {explore}/dry_m/in/beat.json" in calls and f"s3 cp {notes} {explore}/dry_e/in/notes.md" in calls, calls
 
 
 SCENARIOS = (goal_text, ladder_rule, prices, full_run, helpers, reasons, start_patch, history_rules, check_over_limit, commit_over_cap, commit_symlink, cell_error,
              kernel_crash, cell_idle, output_cap,
-             budget_exhausted, other_limits, no_commit, r1_run, v4_run, s_check_rows, matched_script, reasons_fitted, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
+             budget_exhausted, other_limits, no_commit, r1_run, v4_run, s_check_rows, matched_script, reads_script, reasons_fitted, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
              notes_withheld, free_gpu_memory, freeze, wire, sandbox_plan, launch_args)
 
 
