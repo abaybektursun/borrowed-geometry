@@ -24,3 +24,28 @@ BYTEGRAFT API runs, each from its own `out/meter.json` `dollars`: `smoke/t3/llm_
 says the same ($12.93, $187.07, 2.333 together). One value there is stale: its 2026-11-10 note row gives `m1m_lora_lr1e-4_1`'s
 stand-in meter as 0.008; the finished run's `out/meter.json` reads 0.014. The row was committed at 08:57Z (`e59a185b6`), before the
 run ended at 09:04Z, which is the likely reason. It is not spend either way, and no total changes.
+
+## Afternoon (UTC), read at 15:36Z
+
+Finished jobs (first and last line of each prefix's `heartbeat.jsonl`, and its STATUS; instance types not read unless named):
+
+| prefix under `s3://pg-lineage-769063704696/results/bytegraft/` | heartbeat (UTC) | STATUS | API |
+|---|---|---|---|
+| `explore/m1m_lora_lr3e-5_1` | 12:20:05 to 13:25:42 | `exit=0` (the heartbeat gap seen at 13:07Z closed by itself) | none |
+| `gpu_smoke/7` | 12:53:49 to 13:01:40 | `exit=0` | none |
+| `explore/explore_pre_3` | 12:52:50 to 14:35:03 | `exit=0` | key 1, $1.195 |
+| `explore/components_2` | 13:05:25 to 14:26:26 | `exit=0` | none |
+| `explore/compress_pre_1` | 13:15:29 to 15:01:16 | `exit=0` | key 1, $0.837 |
+| `explore/m1m_lora_lr1e-3_1` | 13:41:26 to 14:47:33 | `exit=0` | none |
+| `o_transfer/o_transfer_5` (g6e.4xlarge `i-0e83bd99846ab8058`) | 14:58:48 to 15:15:06 | `exit=0` | none |
+| `explore/components_3` (g6e.2xlarge `i-0eb5563e534ad4b8c`) | 15:09:05 to 15:19:38 | `exit=0`, but nothing done: every scripted step failed; about 0.3 instance-hours | none |
+
+`components_3` exited 0 because the script backend ran on past failed steps; since this note the backend stops at the first failed step
+and exits 1, and `launch_editor.sh refit` refuses the `BG_SETS` that run used (`JOURNAL.md` 2026-11-10, `o_transfer_5` entry).
+
+Running at 15:36Z (heartbeat 15:35Z, no STATUS): `explore/m1m_lora_fp32_1` (g6e.2xlarge `i-04b4ab178786e77cc`, up 14:33Z) and
+`explore/components_3b` (heartbeat from 15:21:47Z).
+
+**Key 1:** $14.97 spent, $185.03 left at list prices: the morning's $12.93 plus `explore_pre_3` 1.195 and `compress_pre_1` 0.837, each from
+its `out/meter.json`; both rows are in `infra/operations/credits/ANTHROPIC_KEYS.md`.
+

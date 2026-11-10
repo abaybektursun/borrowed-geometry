@@ -26,7 +26,7 @@ intervals are paired within task, 10,000 draws, seed 20261105 (`results/arms_1m/
 | neuron arms at about 10⁶, `check` | gradient ranking 22.12 (at 1e-4 24.04), random 18.08 | `arms_1m.json` `runs.m1m_*` |
 | component map of the LoRA patch P0 | MLP terms 75% of the log-odds gain, attention 42% (0.31 in layer 0) | `results/components_1/components_1.txt` |
 | 32 of P0's terms refitted at 278,528, `check` | top 32 by drop 29.00; random 32 22.62, 27.46; all 112 refitted 33.25 | `runs.components_1`, `runs.components_2*` |
-| LLM editor compressing P0 (`compress_pre_1`) | 30.42; minus the top 32 +1.42 (0.17 to 2.67), unconfirmed | `runs.compress_pre_1`, `compress_pre_1_minus_components_1` |
+| LLM editor compressing P0 (`compress_pre_1`) | 30.42; minus the top 32 at seed 2 +1.42 (0.17 to 2.67), at the editor's seed 0 (29.96) +0.46 (−0.71 to 1.62) | `runs.compress_pre_1`; `components_3b` `check/1`, `JOURNAL.md` |
 | LLM editor from S, 51 rank-1 terms (`explore_pre_3`) | 26.83 at 380,928; minus LoRA on layers 8 to 15 −2.67 | `runs.explore_pre_3`, `explore_pre_3_minus_m1m_lora_l8_15_1` |
 | character edits under every patch, `check` | ins, del, sub, swap_char at most 10.0 for every patch; F on `dev` 20, 28, 12, 2 | `per_task` of `arms_1m.json`, `check_gain.json` |
 | patches on O (1,200 published items) | O 22.00, F's body 26.00; the editor's patch 33.92; LoRA 1e-4 33.67; never saw F 30.00 | `o_transfer/o_transfer_{1,4,5}/out/metrics.json` `steps.<state>` |

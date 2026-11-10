@@ -1058,6 +1058,124 @@ Source: `s3://pg-lineage-769063704696/results/bytegraft/explore/components_1/out
   control at equal tokens. Controls: `components_2` (HANDOFF §0 (b)), running since 13:05Z. Only the top-32 refit's `check` is held out.
 - **Lesson:** a pruning curve without a refit understates what a subset can carry; an editor's compression is compared with the refitted curve.
 
+## 2026-11-10, `explore_pre_3`: the LLM editor from S with rank-1 terms; 51 terms, +12.42 on `check`, below the scripted LoRA at equal size
+
+Source: `s3://pg-lineage-769063704696/results/bytegraft/explore/explore_pre_3/out/` (`result.json`, `meter.json`, `check/{1,2}/`, `notes/final.md`,
+`tool_use.jsonl`), the editor job at `f8ed272b6`, goal text v6, key 1, caps $6, 50 turns, 5,400 kernel s, cap 1,000,000; STATUS `exit=0`.
+34 turns, $1.195, 3,895 kernel s. Intervals: `results/arms_1m/arms_1m.py`, extended, output `arms_1m.json` (paired within task, 10,000
+draws, one generator seeded 20261105; earlier values unchanged). S on `check` 14.42.
+
+| `check` read (`runs.<key>`) | terms | N | dev | check | minus S (95%) | gained / lost |
+|---|---|---|---|---|---|---|
+| commit 1, `explore_pre_3.check1` | 57 | 405,504 | 27.25 | 26.79 | +12.38 (10.96 to 13.79) | 360 / 63 |
+| commit 2, stands, `explore_pre_3` | 51 | 380,928 | 26.83 | 26.83 | +12.42 (11.00 to 13.88) | 357 / 59 |
+
+- **The patch** (`notes/final.md`): terms from zero (`write_lowrank_init`) on v of all 16 layers, o of layers 6 to 12, up and down of
+  layers 3 to 15, gate of 11 and 13, and q, k of 11 to 13 in commit 1; `fit_terms` α 32, rate 1e-4, 1M + 1.5M + 1.5M + 1.5M = 5.5M
+  tokens. Commit 2 is commit 1 without its 6 q, k terms, no refit. `lowrank_reasons` 51, unexplained 0. Calls: `patch` 130,
+  `head_patch` 130, `write_lowrank_init` 57, `step` 16, `term_effect` 15, `gradient` 11, `fit_terms` 4.
+- **Pairs, commit 2** (`explore_pre_3_minus_<b>`): minus LoRA on layers 8 to 15 (376,832; 29.50) −2.67 (−4.21 to −1.17); minus the
+  scripted top-32 refit (278,528; 29.00) −2.17 (−3.96 to −0.42); minus the full LoRA (753,664; 32.04) −5.21 (−6.75 to −3.71); minus the
+  gradient ranking at rate 1e-4 (995,328; 24.04) +2.79 (1.04 to 4.46).
+- **The editor's statements** (`notes/final.md`, its reads, not ours): the cross-entropy gradient on 50 items S gets wrong and F right
+  is largest on the value projections of layers 4 to 11, nearly rank-1 (top singular value 0.85 to 0.92 of the total), its top direction
+  shared by the 10 tasks it measured, least by spell. Its q, k terms learned nothing from zero (removing them −0.8 on 240 items). On its
+  240-item subset the fit levelled by 4M tokens (24.2 at 1M, 26.7 at 4M and 5.5M); removing MLP layers 7 to 12 cost 5.4, all v terms 4.6.
+- **One right, one wrong** (`check/2/items.parquet`): sub_word:0000 right, "Sarah was very scared and seen to run away." (output
+  probability 0.48); sub_word:0007 (" she " with " security ") wrong, "security she counted and counted until she reached thi…".
+- **Reading.** An editor choosing matrices and fitting terms from zero sits below the scripted LoRA trained on layers 8 to 15 at about the
+  same N, and above whole neurons at 1e-4. Not a win. Its value-projection reading is carried into `GRAFT.md` (way 4) as its
+  statement, untested.
+- **Lesson:** at equal N the editor's choice of matrices is judged against a LoRA fit on a matched set of matrices, not against neurons.
+
+## 2026-11-10, `compress_pre_1`: the LLM editor compresses the LoRA patch to 32 terms; +1.42 over the scripted top-32 refit on `check`, not yet a win
+
+Source: `s3://pg-lineage-769063704696/results/bytegraft/explore/compress_pre_1/out/` (`result.json`, `meter.json`, `check/{1,2}/`, `manifest.jsonl`,
+`tool_use.jsonl`, `notes/final.md`), the editor job at `a8a4652cb`, goal text v7, key 1, caps $6, 50 turns, 5,400 kernel s; start P0 =
+`m1m_lora_lr1e-4_1` commit 1; cap 278,528 (`components_1`'s commit); notes: the component tables. STATUS `exit=0`; 28 turns, $0.837.
+
+| `check` read (`runs.<key>`) | terms, attention + MLP | N | dev | check | minus S (95%) | gained / lost |
+|---|---|---|---|---|---|---|
+| commit 1, `compress_pre_1.check1` | 25 + 13 | 278,528 | 31.17 | 28.62 | +14.21 (12.33 to 16.04) | 497 / 156 |
+| commit 2, stands, `compress_pre_1` | 8 + 24 | 278,528 | 31.92 | 30.42 | +16.00 (14.00 to 17.96) | 544 / 160 |
+| scripted top-32 refit (`components_1`; 1.5M tokens, seed 2) | 8 + 24 | 278,528 | 29.92 | 29.00 | +14.58 (12.67 to 16.50) | 515 / 165 |
+
+- **The result, with why it is not yet a win.** Commit 2 minus the scripted top-32 refit +1.42 (0.17 to 2.67), 140 / 106. Three reasons
+  it is not settled: (1) the editor read two rounded `check` scores (28 and 30) and kept the higher, the scripted patch had one read; (2)
+  the refit seeds differ (editor 0, script 2); (3) one run, lower bound 0.17. (2) is read below; (1) waits for `fresh_1` (`check_r4`).
+- **Seed-matched read** (`components_3b` `check/1/totals.json`, read at 16:18Z while that run went on; pairs from `check_gain.py`'s `pair`,
+  a generator seeded 20261105 for these two only): the scripted top 32 refitted at seed 0 reads 29.96; commit 2 minus it +0.46 (−0.71
+  to 1.62), 108 / 97; seed 0 minus seed 2 for the script +0.96 (−0.21 to 2.12). Most of the +1.42 was the refit seed.
+- **Other pairs:** minus random 32 (22.62; 27.46) +7.79, +2.96; minus P0 −1.62 (−3.12 to −0.12); commit 2 minus commit 1 +1.79 (0.75 to 2.83).
+- **Calls** (`tool_use.jsonl`): `term_effect` 3,587, `write_lowrank` 99, `term_reads` 41, `fit_terms` 3. Each kept term is P0's own, with
+  a reason, refitted (α 32, rate 1e-4, 1.5M tokens, seed 0); `manifest.jsonl` last row: `lowrank_reasons` 32, unexplained 0.
+- **The editor's statements** (`notes/final.md`): (a) layer 0's k and v terms fire almost only on the `"` rows that mark the quoted word;
+  at the deciding row k reads high (z +0.95) and v low (z −0.94); gates of layers 7, 13, 14 and 15 fire on `"` rows too. (b) On its 32
+  items the layer-15 MLP terms (up, down, gate) ranked first, where the script's 413-item ranking put layer 8 gate, layer 0 k and
+  layer 0 v first and layer 15 gate 8th. (c) A term's effect changes when other terms are gone: layer 15 up on one item 0.96 inside P0,
+  0.45 in the 38-term set before any refit. (d) It chose terms by help per stored number (drop divided by size), the script by drop per
+  term; moving budget from attention (4,096 numbers a term) to MLP (10,240) helped up to 24 MLP and 8 attention terms, then hurt
+  (patch C, 4 + 25, dev 30.58: contains_word 90 to 79).
+- **One right, one wrong** (`check/2/items.parquet`): sub_word:0000 right (probability 0.39); sub_word:0007 wrong, "…until she reached security."
+- **Lesson:** a head-to-head is settled on items neither side has read; the editor's extra `check` read is a selection the script did not get.
+
+## 2026-11-10, `components_2` (the refit controls) and the LoRA rate sweep (3e-5, 1e-4, 3e-4, 1e-3)
+
+Source: `s3://pg-lineage-769063704696/results/bytegraft/explore/components_2/out/` (`components_refit.json`, `check/{1,2,3}/`, `commits/1/`), the
+refit mode at `f8ed272b6`, from P0, sets top112, random32:0, random32:1 (random matched on N to the top 32: 278,528), each refitted
+with 1.5M tokens (α 32, rate 1e-4, seed 2; 830 steps, stopped at the token cap); S on the dev subset reproduced (0 of 480 items differ).
+Rates: `explore/m1m_lora_lr{3e-5,1e-4,3e-4,1e-3}_1/out/`, LoRA rank 1 on 112 matrices, α 32, 5.5M tokens, from S. `exit=0` each; `arms_1m.json`.
+
+| patch (`runs.<key>`) | N | dev (480 subset; outside the ranking) | check | minus S (95%) |
+|---|---|---|---|---|
+| all 112 terms refitted (`components_2`, its commit) | 753,664 | 36.04; 30.99 | 33.25 | +18.83 (17.08 to 20.58) |
+| top 32 refitted (`components_1`) | 278,528 | 28.33 | 29.00 | +14.58 (12.67 to 16.50) |
+| random 32, seed 0 (`components_2.random32_0`) | 278,528 | 21.67; 21.49 | 22.62 | +8.21 (6.50 to 9.92) |
+| random 32, seed 1 (`components_2.random32_1`) | 278,528 | 26.67; 24.55 | 27.46 | +13.04 (11.21 to 14.83) |
+
+| LoRA rate (`runs.<key>`) | dev | check | minus S (95%) | minus rate 1e-4 (95%) |
+|---|---|---|---|---|
+| 3e-5 (`m1m_lora_lr3e-5_1`) | 26.92 | 24.92 | +10.50 (9.04 to 12.00) | −7.12 (−8.62 to −5.71) |
+| 1e-4 (`m1m_lora_lr1e-4_1`, P0) | 35.08 | 32.04 | +17.62 (15.92 to 19.33) | |
+| 3e-4 (`m1m_lora_lr3e-4_1`) | 36.50 | 32.88 | +18.46 (16.88 to 20.00) | +0.83 (−0.62 to 2.25) |
+| 1e-3 (`m1m_lora_lr1e-3_1`; rounded read 28) | 27.58 | 27.50 | +13.08 (11.46 to 14.71) | −4.54 (−6.42 to −2.67); minus 3e-4 −5.38 (−7.12 to −3.58) |
+
+- **Pairs:** the 112-term refit minus P0 +1.21 (0.00 to 2.38); the top 32 minus random 32 at equal N and tokens +6.38 (4.96 to 7.79) and
+  +1.54 (0.21 to 2.88). The two random draws differ by 4.83 points on `check`.
+- **One right, one wrong** (`components_2` `check/1`): sub_word:0007 right, "She counted and counted until security reached thirty."
+  (probability 0.09); random 32 seed 0 (`check/2`) wrong on it, "she security counted and counted until she reached thi…".
+- **Readings.** A second refit of all 112 terms adds about a point (lower bound 0.00). Choosing the 32 terms by single-term ablation
+  beats a random 32 at equal N and tokens, by 6.38 or 1.54 depending on the draw, so the seed-to-seed spread of the random control is
+  large. The rate sweep peaks between 1e-4 and 3e-4 and falls on both sides; one fp32 run at 3e-4 (`m1m_lora_fp32_1`) is running.
+- **Lesson:** a random control is read at two or more seeds; one draw would have put the ranking's value at 6 points, the other at 1.5.
+
+## 2026-11-10, `o_transfer_5`: a patch that never saw F carries over to O; `components_3` exited 0 with nothing done
+
+Source: `s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_5/out/metrics.json` (`steps.<state>`, `steps.compare`),
+`bytegraft_look2 --part otransfer` at `f8ed272b6`, g6e.4xlarge, STATUS `exit=0`. O on the 1,200 published items by `token_decode`. O 22.00,
+F's whole body 26.00 and `matched_1` 31.42 reproduce `o_transfer_1`.
+
+| state on O (`steps` key) | N | C | minus O (95%) | gained / lost | eos stops |
+|---|---|---|---|---|---|
+| random neurons at S's values, gold bytes only, F never loaded (`m8m_random_ce`) | 8,534,012 | 30.00 | +8.00 (5.92 to 10.08) | 150 / 54 | 0 |
+| the same neurons at F's values, F the teacher (`m8m_random`) | 8,534,016 | 28.08 | +6.08 (4.08 to 8.08) | 123 / 50 | 0 |
+| LoRA at rate 3e-4 (`m1m_lora_lr3e-4`) | 753,664 | 34.50 | +12.50 (9.83 to 15.08) | 246 / 96 | 298 |
+| LoRA on layers 8 to 15 (`m1m_lora_l8_15`) | 376,832 | 30.00 | +8.00 (5.17 to 10.75) | 227 / 131 | 226 |
+
+- **Pairs:** `m8m_random_ce` minus F's whole body +4.00 (1.67 to 6.33); minus `matched_1` on O −1.42 (−4.33 to 1.50).
+- **Reading** (research pass 4's): transfer to O does not need F, so it measures S's copy of O's interface; opening O29's control (4) is
+  done, and (3) with it.
+- **`components_3`** (`explore/components_3/`, refit mode with `BG_SETS=top32`): cell 1 raised the script's "three sets" assertion, cell 2
+  a NameError, the three checks and the commit returned "missing", and the job wrote STATUS `exit=0`, status "finished", 0 checks, 0
+  commits (`out/calls.jsonl`); about 0.3 instance-hours, no API. Fixed: the script backend now stops at the first failed step and exits 1
+  with `failed_step` in `result.json` (harness scenario `script_step_failed`); `launch_editor.sh refit` runs the script's own check of
+  `BG_SETS` and `BG_FITS` and launches nothing it refuses. Relaunched by the coordinator as `components_3b` (sets top32, random32:0,
+  random32:1; fits 1500000:0:1e-4).
+- **Built** (`a3cd20af3`): `bytegraft_look2 --part fresh`, stored commits scored on a `check` file no listed run read (smoke_7's `check_r4` and
+  `check_r5`: no run's `args.json` names them and no results table row holds their ids; `check_r1` was read by `r1_pre_1` and, 96 items, by
+  the rehearsal's round 1; `check_r2`, 96 items, by the rehearsal's round 2; `check_r3` by every explore run).
+- **Lesson:** a scripted run that fails must exit non-zero; `components_3` exited 0 with nothing done (2026-11-10).
+
 ## 2026-11-10, Phase 1 closes; the direction changes
 
 Phase 1 asked an LLM editor to write, inside S, the smallest patch that installs F's text-editing skill. Where its claims stand
@@ -1072,8 +1190,8 @@ Phase 1 asked an LLM editor to write, inside S, the smallest patch that installs
 | written by an agent | not done: every value came from gradient descent (the editor chose supports and kept P0's terms; the fits set the numbers) | `tool_use.jsonl` `fit_terms` of each run |
 
 - **The one open lead:** the editor's 32 terms against the scripted top 32 at equal size and fit tokens, +1.42 (0.17 to 2.67) on
-  `check`, unconfirmed. `fresh_1` (stored patches on `check_r4`, which no run has read) and `components_3b` (the scripted top 32 at the
-  editor's seed) are in flight and will be journaled when read.
+  `check`; against the top 32 refitted at the editor's seed (`components_3b` `check/1`, read later the same day) +0.46 (−0.71 to 1.62),
+  so most of the lead was the seed. `fresh_1` (stored patches on `check_r4`, which no run has read) decides what is left of it.
 - **The owner's words** (2026-11-10, all in `HANDOFF.md` §2): "Wait isnt this just lora/PEFT?" and "so... its not new.. even for this
   task right? Cause skill loras are the most beaten horse in ml *facepalm*". Then: "Yes let's not go in that basic-ass conventional
   direction. Again update our documents. Our goal is to completely break paradigms, completely explore new paradigms, and elevate
