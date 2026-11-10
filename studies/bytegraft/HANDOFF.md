@@ -33,7 +33,8 @@ intervals are paired within task, 10,000 draws, seed 20261105 (`results/arms_1m/
 | S's body against O's | equal by hash on 176 tensors | `results/smoke_ids_1/` |
 | `letters_1` (phase 2, G1): middle letters of 594 held-out words of 6+ letters, ridge, layer by validation | own byte S 0.948, F 0.976; encoder at the word's last byte 0.13, 0.15; body's last row S 0.15, F 0.17, O 0.17; most frequent letter 0.12; first letter at the encoder's last byte S 0.17, F 0.68; exit 1 at the own-byte control's 0.95 line, every result saved | `probe/letters_1/out/metrics.json` `best`, `positive_control`; `JOURNAL.md` |
 
-**(b) What is running** (checked 23:20Z, 2026-11-10: no instance of this study; earlier line, 21:12Z: none; `aws ec2 describe-instances`, running or
+**(b) What is running** (checked 23:50Z, 2026-11-10: one instance, the bench server; an agent is running two question scripts
+against it on `research/bytegraft-q1`; earlier lines, 23:20Z and 21:12Z: none; `aws ec2 describe-instances`, running or
 pending, returned none).
 
 | prefix under `results/bytegraft/` | instance | state |
@@ -44,6 +45,8 @@ pending, returned none).
 | `tails/tails_1`, `tails/tails_2`: neuron events from F and S + P0 into S | ended | `tails_1` `exit=1` at part A (an unmeasured 1e-4 line); `tails_2` `exit=0` 22:38Z; read, `JOURNAL.md` |
 | `pointer/pointer_2`: the per-word state as a direction | ended | STATUS `exit=0` written 22:39Z; read, `JOURNAL.md` |
 | `connector/connector_o_1`: the letter connector with the token model as host | ended | STATUS `exit=0` written 23:14Z; read, `JOURNAL.md` |
+| `heads/heads_1`: attention head writes from F and S + P0 into S, and from F into O | ended | STATUS `exit=0` written 23:47Z; read, `JOURNAL.md` |
+| `bench/bench_1`: the instrument server (`GRAFT.md` first steps, 8) | `i-071fe2a733c86232e`, g6e.2xlarge, launched 23:18:38Z from `c55069b3b` | serving at 23:50Z; start-up known answers a to g passed; `q_pointer1_repro.py` matched 48 of 48; ends after 20 idle minutes or `stop.json` |
 | `probe/letters_1` | ended | STATUS `exit=1` written 19:40Z (`positive_control_failed`); read, `JOURNAL.md` |
 | `explore/components_3b` | ended | STATUS `exit=0` written 16:38Z; read, (a) |
 

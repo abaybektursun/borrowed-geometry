@@ -1540,3 +1540,48 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
      logits, the word spelled out in the prompt, a LoRA trained for spelling inside the host.
   5. P0 lowers the token model's spelling of random strings (plain 2 of 25 against 14 untouched); the connector restores it (16).
 
+## 2026-11-10, `heads_1`: F's attention writes carried into the untouched token model make it pick the right token on 88% of items it got wrong, against 65% for the LoRA patch and 0% for a donor without the skill; the crossing is spread over heads; F and the LoRA patch use the same heads
+
+- **Run:** `results/bytegraft/heads/heads_1` (exit 0; `out/metrics.json` `steps.{part_a,part1_F,part1_S+P0,overlap_top16,part2,summary}`,
+  `out/part1_items.jsonl`, `out/part2_items.jsonl`, `out/o_rows.parquet`), `bytegraft_heads` at `6c343e5b0`, g6e.2xlarge, 23:34 to
+  23:47Z, reviewed twice (`review_2026-11-10_heads.md`). The method of part 1 is cross-model activation patching by head (CMAP,
+  2402.14811); added: a head order fixed on a fit half of the items and read on held-out items, two donors, and part 2.
+- **Known answers passed** (`part_a.gates`, nine): head writes sum to the attention output (relative error 3e-7, no bias); the empty
+  set and the host's own heads leave the host exactly; all 256 heads equal the attention output written in; `tails_2`'s per-item
+  attention-alone readouts are reproduced; O's stored decodes reproduce on 20 of 20; O's heads into O leave O exactly.
+- **Part 1, host S, held-out items** (24 for F, 23 for S + P0; folded gold log-odds at S's first wrong byte):
+
+| donor | S alone | donor alone | all 256 heads carried | top 16 | top 32 | top 64 | top 128 | pick becomes gold, all heads |
+|---|---|---|---|---|---|---|---|---|
+| F | −1.72 | +2.16 | +1.57 (change +3.29, 2.47 to 4.19) | 0.44 of that change | 0.54 | 0.67 | 0.74 | 0.88 |
+| S + P0 | −1.73 | +0.82 | +0.20 (change +1.93, 1.21 to 2.66) | 0.48 | 0.65 | 0.73 | 0.83 | 0.78 |
+
+  One head gives 0.10 of the all-heads change, two 0.17 to 0.19. Random sets of 16 and 64 give nothing reliable (readouts −1.79 to
+  −0.24 for F); the bottom 16 of the order lower the readout (−2.92). Printed reading, both donors: "spread".
+  F's top heads (layer, head): 12.3, 12.6, 13.12, 11.2, 12.8, 10.8, 15.3, 14.12. S + P0's: 12.3, 12.8, 12.6, 13.12, 8.1, 10.1, 15.0,
+  15.3. Ten of the two top-16 lists coincide, against 1.0 expected (`overlap_top16`, p 2e-10).
+- **Part 2, host O untouched, 48 dev items of the word tasks that F answers and O does not** (gold token at O's first wrong token,
+  teacher-forced; rows matched by byte spans, 0.989 of O's rows carried, the deciding token carried on 47 of 48):
+
+| carried into O | change in the gold token's log-odds | O's pick becomes the gold token |
+|---|---|---|
+| nothing | 0 (O alone reads −2.09) | 0.00 |
+| all of F's attention head writes | +3.53 (3.02 to 4.06) | 0.88 (0.79 to 0.96) |
+| all of S's (same body, no skill) | +0.01 (−0.06 to 0.08) | 0.00 |
+| O with the LoRA patch, no join | +2.39 (1.88 to 2.96) | 0.65 (0.50 to 0.79) |
+
+  With F's order from part 1 unchanged: top 16 give 0.46 of the all-heads change, top 64 give 0.76; random 16 lie below. Printed
+  readings: "F's attention writes raise the token model" (all items, and the 47 with the deciding token carried); top k "spread".
+- **Readings (the coordinator's; 24 to 48 items per cell, one run, teacher-forced at one position per item):**
+  1. A join of two networks in which the host computes with what the donor writes: F is a byte model fine-tuned end to end, O a
+     token model never trained on these tasks; only F's attention writes cross, at matched rows, and O's own MLPs, norms and head
+     turn them into the right token on 42 of 48 items it had wrong. A donor with the same body and no skill does nothing, so the
+     effect is the skill, not the act of writing. On these items it does more than the LoRA patch inside O.
+  2. The crossing is not a few heads: half needs 32 of 256, four fifths needs 128 or more. A graft of this skill is a wide bundle of
+     attention writes, not a short list. One agent per head is still a list of 256 objects, each small.
+  3. F and the LoRA patch reach the answer through the same heads (10 of 16 shared), mostly in layers 11 to 13, where `pointer_1`
+     found the answer reading the per-word state. Two ways of training arrived at one route.
+  4. Not shown: free running. Everything here is one position per item with the gold prefix. Whether the joined token model
+     answers whole items is the next job (`GRAFT.md` first steps, 11). The control "another item, rows aligned from the end" is in
+     the file but its alignment mixes the shared few-shot rows (review C5); it is not quoted.
+

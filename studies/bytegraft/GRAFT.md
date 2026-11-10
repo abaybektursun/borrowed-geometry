@@ -277,7 +277,19 @@ that a group matters, where no member does alone, reports it as a group.
    found without training the joined system. Surprise: S + P0's directions work in O + P0 unchanged; then a connector built in one
    model of this lineage is a connector for all of them. If the host's own directions fail, the token model's last row is not where
    its next letter is set, and the swap in the same job says so.
-10. **`heads_1`** (added 2026-11-10 after `tails_2`). The crossing counted in attention's unit, with the lesson of `tails_2` built
+11. **`join_1`** (added 2026-11-10 after `heads_1`). The joined system answering whole items. Host O (untouched), donor F running
+   beside it on the same text at every step of generation; F's attention head writes carried at matched rows; the host writes
+   every token. Conditions: O alone; joined with all 256 heads, with the top 32 and top 64 of `heads_1`'s order (fixed in advance);
+   joined with S as donor (no skill); O + P0 alone; F alone. Dev items of all 12 tasks, scored as every earlier decode. Conventional
+   version: none found for a byte model's attention writes driving a token model's generation; the parts are CMAP and plain
+   decoding. Intention: the first whole-task score of two networks joined with no training, against each parent, the LoRA patch
+   and the no-skill join. Surprise: the joined token model reaches F's level on the word tasks and loses nothing elsewhere. If the
+   teacher-forced gain does not survive free running, the join breaks once the host's own text departs from what the donor
+   expects, and the step is to find where. Then the letter wire and the match wire go into the same host (the assembled system).
+10. **`heads_1`** (added 2026-11-10 after `tails_2`). Run 2026-11-10 (`JOURNAL.md`): carried into the untouched token model, all of
+   F's head writes make it pick the gold token on 0.88 of 48 items it had wrong (LoRA patch 0.65, the donor without the skill 0.00);
+   in S they give 0.85 of F's advantage; the crossing is spread (top 16 heads 0.44 to 0.48, top 64 0.67 to 0.76); F and P0 share 10
+   of their top 16 heads. The plan as written follows. The crossing counted in attention's unit, with the lesson of `tails_2` built
    in. A head event is one attention head's write at one layer (16 layers by 16 heads, at every row up to the deciding row). On a fit
    half of the items, rank the 256 heads by how much of the donor's advantage arrives in S when that head's write alone is carried
    over (and by leave-one-out from all heads); on the test half carry the top k heads, k from 1 to 256, with the same heads for every
