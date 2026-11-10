@@ -5,7 +5,11 @@ check items, where S scores 14.42.
 - So at this size whole neurons lose to rank-1 terms: the 162 whole neurons of the gradient ranking reach 22.12 on check with 995,328.
 - The open question you can answer is which weight matrices need a term at all: a patch with terms on a chosen subset, each with a
   reason, at fewer than 753,664 numbers and the same score is the win.
-- fit_terms() trains the rank-1 terms you wrote with write_lowrank (their u and v), and holds every other entry you set.
+- The LoRA comparison trained its terms as fit_terms(fit_cfg, alpha=32) does, three times: fit_cfg {"max_tokens": 2500000, "seed": 0,
+  "lr": 1e-4}, then {"max_tokens": 1500000, "seed": 0, "lr": 1e-4}, then {"max_tokens": 1500000, "seed": 1, "lr": 1e-4}. fit_terms()
+  with no alpha trains at scale 1 and at fit's default rate 1e-5 instead.
+- write_lowrank_init(tensor, reason) places on one matrix a trainable term that starts at zero change (u = 0, v drawn as the LoRA
+  comparison drew it); fit_terms then trains it, and every other entry you set stays held.
 - A term costs 4,096 numbers on an attention projection (q, k, v or o) and 10,240 on gate, up or down; the LoRA patch holds 64 of the
   first and 48 of the second.
 

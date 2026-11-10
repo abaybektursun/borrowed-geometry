@@ -539,8 +539,9 @@ def reads_script() -> None:
 def lowrank_commit() -> None:
     """A rank-1 write through the editor job on the fake (2026-11-10): write_lowrank on a body weight with a reason, work_patch, one commit.
     The scorer accepts the term's reason row, the commit's N is m + n, the term is explained by its row, and its tensor's neurons are not
-    listed as unexplained (they are read without the term); a term loaded back from the committed patch stays one lowrank op. Goal text v6
-    names the tool and its cost."""
+    listed as unexplained (they are read without the term); a term loaded back from the committed patch stays one lowrank op. Then a term
+    that starts at zero change, as LoRA's do (`write_lowrank_init`: u = 0, v drawn): the state stays S, and the term is kept as one lowrank
+    op of m + n through work_patch, save_patch, check and commit, with its reason row. Goal text v6 names the tools and the cost."""
     cell = r"""
 import torch
 t = "model.layers.0.mlp.gate_proj.weight"
@@ -552,15 +553,33 @@ save_patch(P, "lr1")
 load_patch(P)
 print(size(P)["N"], m + n, [op["op"] for op in P.ops], size(work_patch())["N"])
 """
-    steps = [{"python": cell}, {"commit": {"patch": "lr1", "forecast": 0.0, "evidence": "harness: a rank-1 term"}}, {"text": ""}, {"text": ""}]
+    zero = r"""
+reset()
+t0 = "model.layers.1.mlp.up_proj.weight"
+write_lowrank_init(t0, "harness: a term that starts at zero change, for fit_terms")
+P0 = work_patch()
+save_patch(P0, "lr0")
+m0, n0 = state("S")[t0].shape
+U0, V0 = P0.arrays[P0.ops[0]["U"]], P0.arrays[P0.ops[0]["V"]]
+print(size(P0)["N"], m0 + n0, [op["op"] for op in P0.ops], float(abs(U0).sum()), bool(abs(V0).min() > 0),
+      bool(torch.equal(core.models.apply(state("S"), P0)[t0], state("S")[t0].float())))
+"""
+    steps = [{"python": cell}, {"commit": {"patch": "lr1", "forecast": 0.0, "evidence": "harness: a rank-1 term"}},
+             {"python": zero}, {"check": "lr0"}, {"commit": {"patch": "lr0", "forecast": 0.0, "evidence": "harness: a term at zero change"}},
+             {"text": ""}, {"text": ""}]
     cfg = make("lowrank_commit", steps, goal_version=6, beat={"name": "P0", "dev": 27.1, "N": 8537341, "check_gain": 11.12})
     assert run(cfg) == 0
     o = outputs(cfg)
     assert o[0].split()[:2] == ["24", "24"] and "['lowrank']" in o[0] and o[0].split()[-1] == "24", o[0]
-    commit = next(r for r in rows(cfg, "manifest.jsonl") if r["kind"] == "commit")
+    commit, zero_commit = [r for r in rows(cfg, "manifest.jsonl") if r["kind"] == "commit"]
     assert commit["N"] == 24 and commit["lowrank_unexplained"] == {"count": 0, "terms": []} and len(commit["lowrank_reasons"]) == 1, commit
     assert commit["unexplained"] == {"count": 0, "neurons": []} and commit["changed_outside_neurons"] == [], commit
-    assert "write_lowrank(" in load(cfg, "conversations/1.json")["text"] and all(t["goal_sha256"] == bl.GOAL_SHA256[6] for t in turn_files(cfg))
+    assert o[2].splitlines()[-1].split() == ["24", "24", "['lowrank']", "0.0", "True", "True"] and json.loads(o[3])["ok"], o[2:4]
+    assert zero_commit["N"] == 24 and zero_commit["lowrank_unexplained"] == {"count": 0, "terms": []} and [
+        (r["tensor"], r["term_in_commit"], r["reason"]) for r in zero_commit["lowrank_reasons"]] == [
+        ("model.layers.1.mlp.up_proj.weight", 0, "harness: a term that starts at zero change, for fit_terms")], zero_commit
+    text = load(cfg, "conversations/1.json")["text"]
+    assert "write_lowrank(" in text and "write_lowrank_init(" in text and all(t["goal_sha256"] == bl.GOAL_SHA256[6] for t in turn_files(cfg))
 
 
 def script_unbilled() -> None:
@@ -1223,7 +1242,8 @@ esac
 def launch_args() -> None:
     """Every launch script in studies/bytegraft/scripts that calls bg_launch.sh, run with its defaults, BG_DRY=1, a stand-in `aws` and
     no AWS profile: each reaches bg_launch.sh, which refuses a job argument naming a repo file outside config.SHIPPED (what pg.py ships).
-    The registered failure is matched_1m_2's argument (2026-11-09), --beat studies/bytegraft/results/explore_pre_1/beat.json."""
+    The registered failure is matched_1m_2's argument (2026-11-09), --beat studies/bytegraft/results/explore_pre_1/beat.json. Under
+    BG_DRY=1 launch_editor.sh uploads no beat or notes file and prints the upload it would make."""
     d = WORK / "launch"
     (d / "bin").mkdir(parents=True, exist_ok=True)
     (d / "bin" / "aws").write_text(FAKE_AWS)
@@ -1263,11 +1283,12 @@ def launch_args() -> None:
             "launch_round1.sh": [["dry", "A", bank]], "rehearse.sh": [[str(d / "rehearse"), "r1a_dry", "r1b_dry", "r2_dry"]]}
     scripts = sorted(p.name for p in (REPO / "studies/bytegraft/scripts").glob("*.sh") if "bg_launch.sh" in p.read_text())
     assert sorted(runs) == scripts, scripts
-    seen = {}
+    seen, told = {}, {}
     for name, calls in runs.items():
         for a in calls:
             done = sh([f"studies/bytegraft/scripts/{name}", *a], **({"BG_NOTES": notes} if a[1:] == ["explore"] else {}))
             assert done.returncode == 0, (name, a, done.stdout[-500:], done.stderr[-500:])
+            told[(name, a[0])] = done.stderr
             logs = sorted((d / "rehearse").glob("launch_*.txt")) if name == "rehearse.sh" else [log]
             assert len(logs) == (3 if name == "rehearse.sh" else 1), logs
             for path in logs:
@@ -1283,7 +1304,11 @@ def launch_args() -> None:
     assert "--script infra/pg/bytegraft_reads_script.json --script-set BLOCKS=0-3,4-7,8-11,12-15" in reads and "--goal-version 4" in reads \
         and "--beat" not in reads and "--dev-bases" in reads, reads
     calls = (d / "aws.txt").read_text()
-    assert f"s3 cp {beat} {explore}/dry_e/in/beat.json" in calls and "dry_m/in/" not in calls and f"s3 cp {notes} {explore}/dry_e/in/notes.md" in calls, calls
+    # BG_DRY=1: launch_editor.sh uploads nothing (it copied the beat and notes files to S3 under BG_DRY=1 until 2026-11-10) and says what it
+    # would upload
+    assert "dry_e/in/" not in calls and "dry_m/in/" not in calls, calls
+    assert f"would upload {beat} to {explore}/dry_e/in/beat.json" in told[("launch_editor.sh", "dry_e")] \
+        and f"would upload {notes} to {explore}/dry_e/in/notes.md" in told[("launch_editor.sh", "dry_e")], told[("launch_editor.sh", "dry_e")]
 
 
 SCENARIOS = (goal_text, ladder_rule, prices, full_run, helpers, reasons, start_patch, history_rules, check_over_limit, commit_over_cap, commit_symlink, cell_error,

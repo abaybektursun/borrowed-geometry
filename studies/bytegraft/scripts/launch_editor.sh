@@ -57,11 +57,16 @@ PY="--route userns --python-kernel /opt/pg/venv-bg/bin/python --python-scorer /o
 --venvs /opt/pg/venv-bg"
 # The instance gets only infra/ and what else pg.py ships, so a repo file named by BG_BEAT or BG_NOTES goes to the run's in/ first
 # (results/bytegraft/explore/matched_1m_2 died on --beat studies/..., 2026-11-09). An S3 path passes as it is; a missing file stops here.
+# BG_DRY=1 uploads nothing and prints what it would upload.
 to_s3() {
   case "$1" in s3://*) echo "$1"; return 0 ;; esac
   [ -f "$1" ] || { echo "launch_editor.sh: $1 does not exist; nothing launched" >&2; return 1; }
-  aws s3 cp "$1" "s3://pg-lineage-769063704696/$PREFIX/in/$2" --profile fuelos --region us-east-1 --only-show-errors >&2 \
-    && echo "s3://pg-lineage-769063704696/$PREFIX/in/$2"
+  if [ "${BG_DRY:-}" = 1 ]; then
+    echo "launch_editor.sh: BG_DRY=1, would upload $1 to s3://pg-lineage-769063704696/$PREFIX/in/$2" >&2
+  else
+    aws s3 cp "$1" "s3://pg-lineage-769063704696/$PREFIX/in/$2" --profile fuelos --region us-east-1 --only-show-errors >&2 || return 1
+  fi
+  echo "s3://pg-lineage-769063704696/$PREFIX/in/$2"
 }
 if [ "$BACKEND" = explore ] || [ "$BACKEND" = matched ] || [ "$BACKEND" = reads ]; then
   B=s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1

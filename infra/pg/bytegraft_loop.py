@@ -160,6 +160,9 @@ GOAL_V5 = GOAL_V4.replace(V4_STEP_6, V4_STEP_6[:-1] + (
     "unexplained.\n")).replace(V4_BEAT, "took S from 15.2 to 21.8 with 9,830,387 numbers. {beat}")
 # Version 6 (2026-11-10) is v5 with the cost of each unit and the rank-1 write (`write_lowrank`, `fit_terms`), with the attention facts a
 # write on q_proj or k_proj must respect (Bolmo's modeling_bolmo.py as studies/bytegraft/NOTES_attention.md reads it; NOTES_lowrank.md).
+# Amended in place the same day, before any run used it (its hash changed): one sentence on how the scripted LoRA comparison trained its
+# terms (`fit_terms(..., alpha=32)`, rate 1e-4, from `write_lowrank_init` terms), so an editor's terms are not trained more weakly than
+# the comparison it is asked to beat for a tooling reason.
 V5_REPEAT = "Repeat over several items and several tasks before you score dev. A unit that matters on one item is a lead, not a finding.\n"
 V6_UNITS = ("Units and their cost in stored numbers: one neuron (its row of gate_proj and of up_proj, its column of down_proj) is 6,144; "
             "one whole attention head is 1,048,832; one rank-1 term u vᵀ, written with write_lowrank(tensor, u, v, reason), is m + n: 4,096 "
@@ -170,7 +173,9 @@ V6_UNITS = ("Units and their cost in stored numbers: one neuron (its row of gate
             "orthogonal there to the projection's output; rotary follows the norm, on the patch index with theta 500,000, and turns "
             "coordinates i and i + 64 of each head together; each layer is h + post_attention_layernorm(attention(h)), so that norm "
             "rescales what the heads write. fit_terms trains the factors of your terms with every other entry held; fit and fit_terms "
-            "can run one after the other.\n")
+            "can run one after the other. The scripted LoRA comparison trained its terms with fit_terms' alpha=32 and rate 1e-4 from terms "
+            "that start at zero change (write_lowrank_init(tensor, reason)); you may place such terms on the matrices you have reasons "
+            "for.\n")
 # The recipe is research pass 4's §C (studies/bytegraft/research_pass_2026-11-10.md) as the review of 2026-11-10 corrected it (W1, C2,
 # N9): u lies along the key-side contrast in q_proj's own frame. Rotary, read from modeling_bolmo.py (md5 d09585a7): each row is turned by
 # +θ·(its patch index), y cos + rotate_half(y) sin (:175-176), rotate_half pairing coordinate i with i + 64 (:180-184), the angle θ_i·index
@@ -205,7 +210,7 @@ V4_FOLDER_READS = ", and top_contexts(layer, neuron, model) for a neuron's stron
 V4_TOOLS = ("step", "patch", "head_patch", "acts", "head_pattern", "ablate_effect", "head_ablate_effect", "copy_effect",
             "head_copy_effect", "write_neuron", "write_head", "fit", "rank_delta", "score_dev", "state", "dev_items", "guard_proxy")
 V5_TOOLS = V4_TOOLS + ("write_reasons", "solve", "gains", "prune")
-V6_TOOLS = V5_TOOLS + ("write_lowrank", "fit_terms")
+V6_TOOLS = V5_TOOLS + ("write_lowrank", "write_lowrank_init", "fit_terms")
 LIBRARY = Path("infra") / "pg" / "bytegraft_lib.py"
 INTERNAL = re.compile(r" \((?:C\d+|SPEC|adoptions?|review|instruments|Syed)[^()]*(?:\([^()]*\)[^()]*)*\)")
 

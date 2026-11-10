@@ -1963,7 +1963,42 @@ def test_matched_script(job):
           "precision (FP32 = 1 here), the optimizer's weight decay and the clip (review C7, C8)", printed[1].count("'loss weights': {'kl_F': 1.0, 'ce': 0.5, 'anchor_S': 0.2}") == 2
           and printed[1].count("'alpha': 32") == 2 and printed[1].count("'precision': 'fp32'") == 2 and printed[1].count("'weight_decay': 0.0") == 2
           and printed[1].count("'clip': 0.5") == 2 and printed[1].count("'lr': 0.001") >= 2, printed[1][-600:])
-    attn_cost = sum(s[k].shape[0] + s[k].shape[1] for k in body2d if ".self_attn." in k) // (4 * DC.N_BODY_LAYERS)
+    # The editor's tools against the lora arm (2026-11-10): write_lowrank_init on every 2-D body weight, then fit_terms with alpha=32 and the
+    # arm's own fit_cfgs, must train the terms as the arm's factor_fit does, or an editor could lose to LoRA for a tooling reason
+    ns, begin, saved, printed = run("lora", 0, per_rank, fits="400:0:1e-3,400:1:1e-3")
+    fits = [{**f, **ns["EXTRA"]} for f in ns["FITS"]]
+
+    def editor(alpha) -> tuple:
+        lib.reset()
+        for k in body2d:
+            lib.write_lowrank_init(k, "dry run: the lora arm's start, one term on each 2-D body weight")
+        start = lib.work_patch()
+        for fc in fits:
+            lib.fit_terms(fc, alpha=alpha)
+        return start, lib.work_patch(), dict(lib._start_state())
+    start, done, work = editor(32)
+    by_tensor = lambda p: {op["tensor"]: (p.arrays[op["U"]], p.arrays[op["V"]]) for op in p.ops}      # noqa: E731
+    want, got, first = by_tensor(saved), by_tensor(done), by_tensor(begin)
+    check("write_lowrank_init on every 2-D body weight is the lora arm's start at rank 1, bit for bit: u = 0, v the arm's draw for the same seed, "
+          "N = Σ (m + n), the state S", "rank 1 " in printed[0] and start.size() == begin.size() == per_rank and sorted(by_tensor(start)) == body2d
+          and all(np.array_equal(by_tensor(start)[k][i], first[k][i]) for k in body2d for i in (0, 1)) and M.state_root(M.apply(s, start)) == M.state_root(s), printed[0])
+    check("fit_terms(fit_cfg, alpha=32) on those terms, with the arm's two fit_cfgs one after the other, gives the lora arm's factor_fit patch "
+          "and working state bit for bit, U moved from 0", sorted(got) == sorted(want) == body2d and done.size() == saved.size()
+          and all(np.array_equal(got[k][i], want[k][i]) for k in body2d for i in (0, 1)) and M.state_root(work) == M.state_root(M.apply(s, saved))
+          and any(want[k][0].any() for k in body2d), [k for k in body2d if not np.array_equal(got[k][0], want[k][0])][:3])
+    plain = editor(None)[2]
+    check("registered failing input: fit_terms without alpha (scale 1) from the same terms and data gives another state", M.state_root(plain) != M.state_root(work))
+    lib.reset()
+    for k in body2d[:2]:
+        lib.write_lowrank_init(k, "dry run: a term that starts at zero change")
+    before = lib.work_patch()
+    lib.fit_terms({"steps": 1, "batch_c": 2, "batch_o": 2, "max_tokens": 10 ** 6, "lr": 1e-2, "warmup": 0.0}, alpha=32)
+    after = lib.work_patch()
+    check("fit_terms trains a term that starts at zero change: one step moves u from 0 on each, v unmoved (its gradient is 0 while u = 0), N kept",
+          all(after.arrays[op["U"]].any() and np.array_equal(after.arrays[op["V"]], before.arrays[op["V"]]) for op in after.ops) and after.size() == before.size())
+    raises("write_lowrank_init: no reason, no write", ValueError, lambda: lib.write_lowrank_init(body2d[0], " "))
+    raises("write_lowrank_init: a tensor that is not a 2-D body weight", ValueError, lambda: lib.write_lowrank_init("lm_head.weight", "x"))
+    attn_cost =sum(s[k].shape[0] + s[k].shape[1] for k in body2d if ".self_attn." in k) // (4 * DC.N_BODY_LAYERS)
     ns, begin, saved, printed = run("lora_fill", 0, 3 * per_rank + 5 * attn_cost + 3, fits="400:0:1e-5,400:1:1e-5")
     ranks = {op["tensor"]: begin.arrays[op["U"]].shape[1] for op in begin.ops}
     order = sorted((k for k in body2d if ".self_attn." in k), key=lambda k: (int(k.split(".")[2]), k))

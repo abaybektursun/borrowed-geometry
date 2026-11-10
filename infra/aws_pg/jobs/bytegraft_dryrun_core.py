@@ -3437,6 +3437,13 @@ def test_lowrank_writes(tmp: pathlib.Path):
     check("[lowrank] fit_terms lowers the loss on its batch (one step at 1e-3, then read at rate 0 on the same first batch) and holds the entries "
           "written inside the term's tensor bit for bit (review N4)", loss(second["rows"][0]) < loss(first["rows"][0])
           and not lib._start_state()[q][o_a:o_a + HEAD_DIM].any() and first["held_entries"] == {q: HEAD_DIM * H_SIZE}, (loss(first["rows"][0]), loss(second["rows"][0])))
+    kept_n4, before_q = (dict(lib._start_state()), {t: list(p) for t, p in lib._terms.items()}), lib._start_state()[q].clone()
+    peft = lib.fit_terms(one, alpha=32)
+    after_q = lib._start_state()[q]
+    check("[lowrank] fit_terms with alpha=32 (LoRA's form, as the scripted comparison trained) holds the entries written inside the term's tensor "
+          "bit for bit, trains each tensor at α/r (one term each here, so 32) and moves the terms", not after_q[o_a:o_a + HEAD_DIM].any()
+          and peft["held_entries"] == {q: HEAD_DIM * H_SIZE} and peft["scales"] == [32.0] and not torch.equal(after_q, before_q), peft["scales"])
+    lib._work, lib._terms, lib._loaded = kept_n4[0], kept_n4[1], None
     seen, good_forward = [], B.forward
     B.forward = lambda model, rows, amp=True: (seen.append(amp), good_forward(model, rows, amp))[1]
     try:

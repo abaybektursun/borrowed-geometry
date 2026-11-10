@@ -66,7 +66,9 @@ also takes `offset=`, any answer position j in [0, L), to read the row that pred
                                     a stated reason
     write_lowrank(tensor, u, v, reason)   a rank-1 term u vᵀ on a 2-D body weight with a stated reason, m + n stored numbers (4,096 on a
                                     2048 × 2048 projection); `work_patch()` holds a tensor's terms as one `lowrank` op
-    fit_terms(fit_cfg)              the default coherence step on the working state's rank-1 terms, every other entry held
+    write_lowrank_init(tensor, reason, seed)   a term that starts at zero change, u = 0 and v as the scripted LoRA arm draws it
+    fit_terms(fit_cfg, alpha)       the default coherence step on the working state's rank-1 terms, every other entry held; with alpha,
+                                    LoRA's form S + (α/r) U Vᵀ, as the scripted LoRA comparison trained (alpha=32, rate 1e-4)
     realized_change(theta, items, offset=None)   residual-stream change θ − S and KL(S ‖ θ) at the deciding rows
     sparse_sample(fraction, seed, scale)   S plus a random fraction of Δ = F − S in the MLP tensors, scaled
 
@@ -74,8 +76,9 @@ Stage A's reads (round 1, SPEC v2.6 §8), outside the editor's list: graft_hooks
 body positions, adoption A3), add_at (a vector added to a body layer's output, adoption A5).
 
 Low-rank factors, outside the editor's list, for the scripted matched comparisons and the round arms (`bytegraft_arms` names them):
-svd_table and keep_svd (singular components of a delta, chosen by σ² per stored number under a cap), factor_fit (the default
-coherence step on the factors of a `lowrank` patch, from S). `fit_terms` runs the same loop on the working state's own terms.
+svd_table and keep_svd (singular components of a delta, chosen by σ² per stored number under a cap), lora_start (LoRA's start, U = 0
+and V drawn by a seed), factor_fit (the default coherence step on the factors of a `lowrank` patch, from S). `fit_terms` runs the same
+loop on the working state's own terms.
 
 Gradients: grad_pass is the one path. It pads to a multiple of 64 in train(). In eval() the last S mod 16
 positions run a forward-only Triton step, so an unpadded backward() in eval() returns a partial gradient at
@@ -105,7 +108,7 @@ __all__ = ["reset", "load_patch", "save_patch", "state", "model", "work_model", 
            "score_many", "capture", "trace", "ablate", "gen_items", "guard_proxy", "grad_pass", "gradient",
            "sparse_patch", "tokenizer", "cfg", "core", "top_contexts", "acts", "patch", "ablate_effect", "attribution",
            "step", "copy_effect", "write_neuron", "work_patch", "realized_change", "sparse_sample",
-           "head_patch", "head_ablate_effect", "head_pattern", "head_copy_effect", "write_head", "write_reasons", "write_lowrank", "fit_terms"]
+           "head_patch", "head_ablate_effect", "head_pattern", "head_copy_effect", "write_head", "write_reasons", "write_lowrank", "write_lowrank_init", "fit_terms"]
 
 KEYS = {"S": "stage1_1b", "F": "final_1b", "O": "token_1b"}
 BODY = re.compile(r"^model\.layers\.(\d+)\.")
@@ -766,6 +769,21 @@ def _train_factors(m, low, held: dict, edits: dict, fit_cfg, scales=None) -> tup
     return {k: v.numpy().astype(np.float32) for k, v in out.items()}, record, reached
 
 
+def lora_start(ranks: dict, seed: int):
+    """LoRA's start in PEFT's defaults, the one code for the matched script's `lora` and `lora_fill` arms and for `write_lowrank_init`:
+    per tensor of `ranks` ({name: r}), in sorted order, one `lowrank` op with U = 0 (m × r, LoRA's B) and V uniform in ±1/√n (n × r,
+    LoRA's A, n the input width), every V drawn from one generator seeded by `seed`, in that order. The start is S."""
+    s = state("S")
+    g = torch.Generator().manual_seed(seed)
+    ops, arrays = [], {}
+    for i, k in enumerate(sorted(ranks)):
+        m, n = s[k].shape
+        arrays[f"u{i}"] = torch.zeros(m, ranks[k]).numpy()
+        arrays[f"v{i}"] = ((torch.rand(n, ranks[k], generator=g) * 2 - 1) / n ** 0.5).numpy()
+        ops.append({"op": "lowrank", "tensor": k, "U": f"u{i}", "V": f"v{i}"})
+    return core.models.Patch(ops, arrays, ["gradient"] * len(ops))
+
+
 def factor_fit(patch, fit_cfg=None, alpha=None) -> tuple:
     """The default coherence step on the factors of a `lowrank` patch (A2), from S: the working state is S before and after, whatever it
     held. Size stays (m + n)·r. One lowrank op per tensor and nothing else (`_train_factors`). With `alpha`, LoRA's own form (PEFT;
@@ -791,12 +809,17 @@ def factor_fit(patch, fit_cfg=None, alpha=None) -> tuple:
     return core.models.Patch(keep, {k: out[k] for op in keep for k in (op["U"], op["V"])}, ["gradient"] * len(keep)), record
 
 
-def fit_terms(fit_cfg=None) -> dict:
-    """The default coherence step on the factors of the working state's rank-1 terms (`write_lowrank`), every other entry held: each
-    tensor with terms is S + U Vᵀ, the entries an earlier write or fit set stay at their values, and the gradient reaches U and V through
-    the other entries. Stored numbers stay Σ (m + n)·r. With a sparse support too, run `fit` and `fit_terms` one after the other. The
-    working state takes the result; a reason row of a term then reads "written by the editor, then fitted". Returns the record; the data
-    ids go to fit_log.jsonl."""
+def fit_terms(fit_cfg=None, alpha=None) -> dict:
+    """Trains your rank-1 terms' factors, all else held. The scripted LoRA comparison used alpha=32 and fit_cfg {"max_tokens": M,
+    "seed": s, "lr": 1e-4} in three fits, (M, s) = (2500000, 0), (1500000, 0), (1500000, 1).
+
+    The default coherence step on the factors of the working state's rank-1 terms (`write_lowrank`, `write_lowrank_init`), every other
+    entry held: each tensor with terms is S + c U Vᵀ, the entries an earlier write or fit set stay at their values, and the gradient
+    reaches U and V through the other entries. Without `alpha`, c = 1 at fit's default rate 1e-5 unless fit_cfg gives "lr". With
+    `alpha`, LoRA's form as `factor_fit` trains it (PEFT): c = α/r per tensor, r its number of terms, by the same loop
+    (`_train_factors`); the stored terms stay the change itself, (α/r) U, so fits one after the other continue in that form. Stored numbers
+    stay Σ (m + n)·r. With a sparse support too, run `fit` and `fit_terms` one after the other. The working state takes the result; a
+    reason row of a term then reads "written by the editor, then fitted". Returns the record; the data ids go to fit_log.jsonl."""
     global _work, _loaded, _terms
     if not _terms:
         raise ValueError("the working state holds no rank-1 terms: write_lowrank first")
@@ -804,7 +827,8 @@ def fit_terms(fit_cfg=None) -> dict:
     low = _terms_patch(_terms)
     base = core.models.apply(s, low)
     edits = {t: w[t].float() != base[t].float() for t in _terms}
-    out, record, reached = _train_factors(_use(None), low, w, edits, fit_cfg)
+    scales = {op["tensor"]: alpha / low.arrays[op["U"]].shape[1] for op in low.ops} if alpha else None      # as factor_fit's
+    out, record, reached = _train_factors(_use(None), low, w, edits, fit_cfg, scales)
     _loaded = None                        # the model's term tensors hold the last step's factors; the next read loads the working state
     missed = core.fit.no_gradient(reached, sorted(_terms))
     if missed:
@@ -2150,6 +2174,19 @@ def write_lowrank(tensor: str, u, v, reason: str = "") -> dict:
     with open(Path(cfg["scratch"]) / "patch_reasons.jsonl", "a") as f:
         f.write(json.dumps(row) + "\n")
     return row
+
+
+def write_lowrank_init(tensor: str, reason: str, seed: int = 0) -> dict:
+    """A rank-1 term that starts at zero change, as LoRA's do, for fit_terms to train: write_lowrank(tensor, u = 0, v, reason), v uniform
+    in ±1/√n. v is the draw the scripted `lora` arm gives this tensor for `seed` (`lora_start` at rank 1 on every 2-D body weight), so
+    these terms on every such weight, then fit_terms with alpha=32 and the arm's fit_cfg, repeat that arm. m + n stored numbers, as any
+    term. A second term on the same tensor needs another seed, or it repeats the first. Returns the reason row."""
+    ranks = {k: 1 for k, t in state("S").items() if k.startswith("model.layers.") and t.ndim == 2}      # the matched script's BODY2D
+    if tensor not in ranks:
+        raise ValueError(f"{tensor!r} is not a 2-D body weight")
+    p = lora_start(ranks, seed)
+    op = next(op for op in p.ops if op["tensor"] == tensor)
+    return write_lowrank(tensor, p.arrays[op["U"]][:, 0], p.arrays[op["V"]][:, 0], reason)
 
 
 def work_patch():
