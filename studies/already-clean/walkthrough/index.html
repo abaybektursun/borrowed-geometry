@@ -72,47 +72,47 @@
 
   <figure class="figure" id="fig-m01" data-source="m01/data.js studies/already-clean/SPEC_D1.md">
     <div id="m01" data-load="m01/m01.css m01/data.js m01/m01.js"></div>
-    <figcaption class="figure-caption"><span data-nocheck>OLMo-3 7B</span>: 32 layers; in each, h ← h + RMSNorm(Attention(h)), then h ← h + RMSNorm(MLP(h)); the shared vector h has 4,096 numbers per token; below, the sixteen snapshots we used, out of 1,421 released, from step 0 to step 1,413,814 (4,194,304 tokens per step), the stage-1 snapshot at step 476,838 where the three data mixes start, and the two later models the article uses (the finished base and the mathematics model). <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">We drew <code>allenai/Olmo-3-1025-7B</code> from its Hugging Face tensor names and shapes: 32 blocks, each adding RMSNorm(Attention(h)) and then RMSNorm(MLP(h)) to the residual stream h of 4,096 numbers per token, 7,298,011,136 parameters in all; below are the sixteen stage-1 checkpoints we used, out of 1,421 released, from <code>stage1-step0</code> to <code>stage1-step1413814</code> at 4,194,304 tokens per step, the checkpoint <code>stage1-step476838</code> where three stage-2 data mixes start, and the two later models <code>allenai/Olmo-3-1025-7B</code> (branch <code>main</code>) and <code>allenai/Olmo-3.1-7B-RL-Zero-Math</code>. <a class="data-link">data</a></figcaption>
   </figure>
 
   <figure class="figure" id="fig-m02" data-source="m02/data.js">
     <div id="m02" data-load="m02/m02.css m02/data.js m02/m02.js"></div>
-    <figcaption class="figure-caption">Unit n of one layer: row n of the gate matrix and row n of the up matrix (11,008 × 4,096 each), column n of the down matrix (4,096 × 11,008); a = silu(gate row · h) · (up row · h); the tokens with a &gt; 0 are the positive side, with a &lt; 0 the negative side; the values shown are from the snapshot at step 476,838; the layer’s write to h is the sum over all 11,008 units of a times column n, normalized, scaled, then added. <a class="data-link">data</a></figcaption> <!-- vocab-ok -->
+    <figcaption class="figure-caption">Neuron n of a layer owns row n of <code>gate_proj</code> and of <code>up_proj</code> (11,008 × 4,096 each) and column n of <code>down_proj</code> (4,096 × 11,008), and its activation at a token is a = silu(row n of <code>gate_proj</code> · h) · (row n of <code>up_proj</code> · h); its positive pole is the tokens with a &gt; 0 and its negative pole the tokens with a &lt; 0, shown here for neuron 9,794 of layer 10 at the checkpoint at step 476,838 (<code>stage1-step476838</code>); the layer adds the sum over all 11,008 neurons of a_n times column n, after RMSNorm, to the residual stream h. <a class="data-link">data</a></figcaption> <!-- vocab-ok -->
   </figure>
 
   <figure class="figure" id="fig-m03" data-source="m03/data.js">
     <div id="m03" data-load="m03/m03.css m03/data.js m03/m03.js"></div>
-    <figcaption class="figure-caption">The corpus: 10,044 windows of 2,048 tokens from 50 directories of the model’s own training mix, 20,560,068 scored tokens; for one side, the fifty positions where the final snapshot’s activation was largest (values as banked in the first edition, four significant digits, texts cut), then three groups from three other sides, their positions read at every snapshot. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">We scored 20,560,068 tokens, 10,044 windows of 2,048 tokens from 50 directories of the model’s own training mix; the picture shows the top-50 activating tokens of the pole L3.N6372+ at the last checkpoint, <code>stage1-step1413814</code> (values as banked in the first edition, four significant digits, texts cut), then three clusters of tokens from three other poles, with the activation at their tokens at every checkpoint. <a class="data-link">data</a></figcaption>
   </figure>
 
   <figure class="figure" id="fig-m04" data-source="m04/data.js">
     <div id="m04" data-load="m04/m04.css m04/data.js m04/m04.js"></div>
-    <figcaption class="figure-caption">The parent test: ten contexts of a late-born group, two unmarked records of twenty contexts from the snapshot before the birth, one from the group’s own side and one from a random side of the same layer; the judge’s accuracy A on these (0.812), its accuracy on the control (0.924), and the unrelated share (control accuracy − A)/(control accuracy − 0.5) = 0.265 from the unrounded accuracies. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">In the parent test the LLM judge sees up to ten tokens of a late-onset cluster and two unlabelled records of twenty top-activating tokens from the checkpoint before the cluster’s onset, one from the cluster’s own pole and one from a random pole of the same layer; the judge picks the cluster’s own pole with accuracy A = 0.812, and 0.924 on the control, so the unrelated share (control accuracy − A)/(control accuracy − 0.5) is 0.265 from the unrounded accuracies. <a class="data-link">data</a></figcaption>
   </figure>
 
   <figure class="figure" id="fig-m05" data-source="m05/data.js">
     <div id="m05" data-load="m05/m05.css m05/data.js m05/m05.js"></div>
-    <figcaption class="figure-caption">The birth rule on one unit: at each snapshot t, the median activation over the group’s positions against the side’s own 99.9th percentile at t; the group is born at the first t where the median is at or above the percentile at t and at t + 1. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">We dated the onset of cluster 3 of the pole L10.N9794+ with the onset rule: at each checkpoint we compared the median activation on the cluster’s tokens with the pole’s own 99.9th percentile at that checkpoint, and the onset is the first checkpoint at which the median is at or above the percentile there and at the next checkpoint, here the checkpoint at step 320,000 (<code>stage1-step320000</code>). <a class="data-link">data</a></figcaption>
   </figure>
 
   <figure class="figure" id="fig-m06" data-source="m06/data.js">
     <div id="m06" data-load="m06/m06.css m06/data.js m06/m06.js"></div>
-    <figcaption class="figure-caption">Births that beat chance: for one side’s group, 2,000 random groups of the same size drawn from the same fifty and dated by the same rule; the share born at the same snapshot or later is the group’s chance share; the birth passes when that share is at most 0.05; 153 of 2,428 groups pass, against 22.4 at chance; even-index units set the rules (82 births), odd-index units are held out (71). <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">For each cluster we drew 2,000 random clusters of the same size from the same pole’s top-50 tokens and dated their onsets by the same rule; the share of random clusters whose onset is at the same checkpoint or later is the cluster’s empirical p-value, and the onset passes at p ≤ 0.05; 153 of 2,428 clusters pass, against 22.4 expected from random clusters; we set the rules on the neurons with an even index (82 onsets) and held out those with an odd index (71). <a class="data-link">data</a></figcaption>
   </figure>
 
   <figure class="figure" id="fig-m07" data-source="m07/data.js">
     <div id="m07" data-load="m07/m07.css m07/data.js m07/m07.js"></div>
-    <figcaption class="figure-caption">Ranking a layer one snapshot early: v is the median activation over the group’s positions at the snapshot before the birth; a side’s score is the share of its own-sign tokens whose activation is below v; the carrier’s rank among the layer’s 22,016 sides; the same for a random group of another side’s contexts, same size, dated to the same snapshot. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">We ranked every pole of a layer at the checkpoint before a cluster’s onset: v is the median activation on the cluster’s tokens at that checkpoint, a pole’s score is the share of its own-sign tokens whose activation is below v, and the picture shows the rank of the cluster’s own pole among the layer’s 22,016 poles, then the same for a random cluster from another pole’s top-50 tokens with the same size and the same onset. <a class="data-link">data</a></figcaption>
   </figure>
 
   <figure class="figure" id="fig-m08" data-source="m08/data.js">
     <div id="m08" data-load="m08/m08.css m08/data.js m08/m08.js"></div>
-    <figcaption class="figure-caption">Switching a side off: in one window of 2,048 tokens, the unit’s input to the down matrix is set to 0 at the group’s positions and nowhere else; the loss per token before and after, their difference, and the sum over the window in nats; a rounding check (a change added and subtracted) shows the measurement’s floor. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">Switching a side off: in one window of 2,048 tokens, the unit's input to the down matrix is set to 0 at the group's positions and nowhere else; the loss per token before and after, their difference, and the sum over the window in nats; a rounding check (a change added and subtracted) shows the measurement's floor. <a class="data-link">data</a></figcaption>
   </figure>
 
   <figure class="figure" id="fig-m09" data-source="m09/data.js">
     <div id="m09" data-load="m09/m09.css m09/data.js m09/m09.js"></div>
-    <figcaption class="figure-caption">The first-order prediction of switching off, the sum over the group’s positions of −h · ∂L/∂h, computed in <span data-nocheck>16-bit</span> and in <span data-nocheck>32-bit</span> (rank agreement 0.995; rank agreement is the rank correlation of two readings over the same pairs, 1 when they order the pairs alike and 0 when unrelated), against the measured change in <span data-nocheck>16-bit</span> (rank agreement 0.100 on the rule-setting half, 0.043 held out) and in <span data-nocheck>32-bit</span> (0.960 held out, band 0.915 to 0.990). <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">The first-order prediction of switching off, ΔL̂ = Σ −h·∂L/∂h over the group's positions, computed in <span data-nocheck>16-bit</span> and in <span data-nocheck>32-bit</span> (rank agreement 0.995; rank agreement is the rank correlation of two readings over the same pairs, 1 when they order the pairs alike and 0 when unrelated), against the measured ΔL in <span data-nocheck>16-bit</span> (rank agreement 0.100 on the rule-setting half, 0.043 held out) and in <span data-nocheck>32-bit</span> (0.960 held out, band 0.915 to 0.990). <a class="data-link">data</a></figcaption>
   </figure>
 
   <figure class="figure" id="fig-m10" data-source="m10/data.js">
@@ -143,19 +143,19 @@
 
   <figure class="figure" id="fig-nat" data-source="neuron_across_training/data.js">
     <div id="nat" data-keys="page" data-load="neuron_across_training/slider.css neuron_across_training/data.js neuron_across_training/slider.js"></div>
-    <figcaption class="figure-caption">Pick a unit and drag through training: at each of the sixteen snapshots its twenty strongest contexts among the 20,560,068 tokens scored at every snapshot, with the token it responded to marked. <a class="data-link" href="https://github.com/abaybektursun/already-clean-audit/blob/4247cc20113032ec749b6c32a457ce475a3276f9/studies/already-clean/walkthrough/neuron_across_training/README.md" title="neuron_across_training/README.md names the files this picture is built from">data</a></figcaption>
+    <figcaption class="figure-caption">Pick a neuron and drag through training: at each of 16 saved checkpoints you see its 20 strongest contexts among the 20,560,068 tokens scored at every checkpoint, with the word it fired on marked. <a class="data-link" href="https://github.com/abaybektursun/already-clean-audit/blob/4247cc20113032ec749b6c32a457ce475a3276f9/studies/already-clean/walkthrough/neuron_across_training/README.md" title="neuron_across_training/README.md names the files this picture is built from">data</a></figcaption>
   </figure>
 
   <p>We drew 300 neurons at random from <span data-nocheck>OLMo-3 7B</span> and recorded the top-50 activating tokens of their 600 poles at each of the sixteen checkpoints. Claude <span data-nocheck>Sonnet 5.5</span> clustered each pole’s top-50. A second model wrote an explanation of each cluster, and we scored the explanation on new texts. We dated each cluster’s onset. Before the run we wrote down our predictions: later clusters grow out of earlier ones, probability 0.65; a mixture, 0.30; unrelated clusters are packed in, 0.05.</p>
 
   <figure class="figure" id="fig-topctx" data-source="top_contexts/data.js">
     <div id="topctx" data-load="top_contexts/top_contexts.css top_contexts/data.js top_contexts/top_contexts.js"></div>
-    <figcaption class="figure-caption">A side’s fifty contexts are the 50 tokens, out of 20,560,068 scored at the end of training, where its activation was largest, each shown with the text around it. <a class="data-link" href="https://github.com/abaybektursun/already-clean-audit/blob/4247cc20113032ec749b6c32a457ce475a3276f9/studies/already-clean/walkthrough/top_contexts/README.md" title="top_contexts/README.md names the files this picture is built from">data</a></figcaption>
+    <figcaption class="figure-caption">A pole’s top-50 activating tokens are the 50 tokens, out of 20,560,068 scored at the end of training, where its activation was largest, each shown with the text around it. <a class="data-link" href="https://github.com/abaybektursun/already-clean-audit/blob/4247cc20113032ec749b6c32a457ce475a3276f9/studies/already-clean/walkthrough/top_contexts/README.md" title="top_contexts/README.md names the files this picture is built from">data</a></figcaption>
   </figure>
 
   <figure class="figure" id="fig-ngroups" data-source="groups/data.js">
     <div id="ngroups" data-load="groups/groups.css groups/data.js groups/groups.js"></div>
-    <figcaption class="figure-caption">A separate language model sorted each side’s fifty strongest contexts into named groups, and asked a second time it often made a different number: the lithium unit got 15 groups the first time and 3 the second. <a class="data-link" href="https://github.com/abaybektursun/already-clean-audit/blob/4247cc20113032ec749b6c32a457ce475a3276f9/studies/already-clean/walkthrough/groups/README.md" title="groups/README.md names the files this picture is built from">data</a></figcaption>
+    <figcaption class="figure-caption">A separate language model, the clustering LLM, sorted each pole’s top-50 activating tokens into named groups (clusters), and asked a second time it often made a different number: the lithium neuron got 15 groups the first time and 3 the second. <a class="data-link" href="https://github.com/abaybektursun/already-clean-audit/blob/4247cc20113032ec749b6c32a457ce475a3276f9/studies/already-clean/walkthrough/groups/README.md" title="groups/README.md names the files this picture is built from">data</a></figcaption>
   </figure>
 
   <aside class="def" data-source="studies/already-clean/SPEC_D1.md">
@@ -165,17 +165,17 @@
 
   <figure class="figure" id="fig-xtest" data-source="explanation_test/data.js">
     <div id="xtest" data-load="explanation_test/explanation_test.css explanation_test/data.js explanation_test/explanation_test.js"></div>
-    <figcaption class="figure-caption">An explanation passes only if texts written from it alone give the side a strong activation and its near misses do not; drag the strong line to see where a pass turns into a failure. <a class="data-link" href="https://github.com/abaybektursun/already-clean-audit/blob/4247cc20113032ec749b6c32a457ce475a3276f9/studies/already-clean/walkthrough/explanation_test/README.md" title="explanation_test/README.md names the files this picture is built from">data</a></figcaption>
+    <figcaption class="figure-caption">An explanation passes only if texts written from it alone give the pole a strong activation and its near misses do not; drag the strong line to see where a pass turns into a failure. <a class="data-link" href="https://github.com/abaybektursun/already-clean-audit/blob/4247cc20113032ec749b6c32a457ce475a3276f9/studies/already-clean/walkthrough/explanation_test/README.md" title="explanation_test/README.md names the files this picture is built from">data</a></figcaption>
   </figure>
 
   <figure class="figure" id="fig-onejob" data-source="one_job/data.js studies/already-clean/SPEC_D1.md">
     <div id="onejob" data-load="one_job/one_job.css one_job/data.js one_job/one_job.js"></div>
-    <figcaption class="figure-caption">Each dot is one of 600 sides of 300 units tested in a model, placed by the class its test scores give it; drag the strong line to see how many keep one job. <a class="data-link" href="https://github.com/abaybektursun/already-clean-audit/blob/4247cc20113032ec749b6c32a457ce475a3276f9/studies/already-clean/walkthrough/one_job/README.md" title="one_job/README.md names the files this picture is built from">data</a></figcaption>
+    <figcaption class="figure-caption">Each dot is one of 600 poles of 300 neurons tested in a model, placed by the class its test scores give it; drag the strong line to see how many keep one job. <a class="data-link" href="https://github.com/abaybektursun/already-clean-audit/blob/4247cc20113032ec749b6c32a457ce475a3276f9/studies/already-clean/walkthrough/one_job/README.md" title="one_job/README.md names the files this picture is built from">data</a></figcaption>
   </figure>
 
   <figure class="figure" id="fig-nbirths" data-source="births/data.js studies/next/10_RECOUNT2.md">
     <div id="nbirths" data-keys="page" data-load="births/births.css births/data.js births/births.js"></div>
-    <figcaption class="figure-caption">Each row is one group of a side’s fifty contexts at the end of training, for 600 sides of 300 units; the group is present at a snapshot when the median activation over its positions is in the side’s top 0.1 % there, and born at the first snapshot where it is present and still present at the next; the chance level on each row is the birth snapshot of random groups of the same size; on 5 November the reading that the strongest group is the oldest was retagged as not supported, 0.476 of sides against 0.530 for random groups. <a class="data-link" href="https://github.com/abaybektursun/already-clean-audit/blob/4247cc20113032ec749b6c32a457ce475a3276f9/studies/already-clean/walkthrough/births/README.md" title="births/README.md names the files this picture is built from">data</a></figcaption>
+    <figcaption class="figure-caption">Each row is one group (cluster) of a pole’s top-50 activating tokens at the end of training, for 600 poles of 300 neurons; the group is present at a checkpoint when the median activation over its tokens is in the pole’s top 0.1 % there, and its onset is the first checkpoint where it is present and still present at the next; the chance level on each row is the onset checkpoint of random groups of the same size; on 5 November the reading that the strongest group is the oldest was retagged as not supported, 0.476 of poles against 0.530 for random groups. <a class="data-link" href="https://github.com/abaybektursun/already-clean-audit/blob/4247cc20113032ec749b6c32a457ce475a3276f9/studies/already-clean/walkthrough/births/README.md" title="births/README.md names the files this picture is built from">data</a></figcaption>
   </figure>
 
   <aside class="def" data-source="studies/already-clean/results/RESULTS.md studies/already-clean/SPEC_D1.md">
@@ -185,7 +185,7 @@
 
   <figure class="figure" id="fig-judge" data-source="judge/data.js">
     <div id="judgecalls" data-load="judge/judge.css judge/data.js judge/judge.js"></div>
-    <figcaption class="figure-caption">A judge model saw each late-born group of a side’s contexts beside two records from the snapshot before its birth, the side’s own and a random side’s of the same layer, and picked the one the group came from; each dot is one call, coloured by whether it picked the side’s own record. <a class="data-link" href="https://github.com/abaybektursun/already-clean-audit/blob/4247cc20113032ec749b6c32a457ce475a3276f9/studies/already-clean/walkthrough/judge/README.md" title="judge/README.md names the files this picture is built from">data</a></figcaption>
+    <figcaption class="figure-caption">An LLM judge saw each late-onset group (cluster) of a pole’s top-50 tokens beside two records from the checkpoint before its onset, the pole’s own and a random pole’s of the same layer, and picked the one the group came from; each dot is one call, coloured by whether it picked the pole’s own record. <a class="data-link" href="https://github.com/abaybektursun/already-clean-audit/blob/4247cc20113032ec749b6c32a457ce475a3276f9/studies/already-clean/walkthrough/judge/README.md" title="judge/README.md names the files this picture is built from">data</a></figcaption>
   </figure>
 
   <div class="table-scroll">
@@ -327,7 +327,7 @@
 
   <figure class="figure" id="fig-f10" data-source="f10/data.js">
     <div id="f10" data-load="f10/f10.css f10/data.js f10/f10.js"></div>
-    <figcaption class="figure-caption">The carrier is in the top ten of 22,016 sides in 42 of 71 held-out births; a random group of another side’s contexts puts its own side in the top ten in 53 of 70. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">The carrier is in the top ten of 22,016 sides in 42 of 71 held-out births; a random group of another side's contexts puts its own side in the top ten in 53 of 70. <a class="data-link">data</a></figcaption>
   </figure>
 
   <p>The cluster’s own pole ranks in the top ten of 22,016 in 42 of 71 held-out clusters, 1,302 times the chance rate. The control does better: a random cluster’s pole is in the top ten in 53 of 70. The difference is −0.171 (95 % CI −0.286 to −0.057). The saved examples show why the real clusters do worse: one checkpoint before the onset, other poles of the layer already respond to the same tokens. <span data-journal="studies/next/JOURNAL.md 2026-11-06 02:20 CST">So we moved the next experiment forward: does the cluster’s own pole rise, or do the other poles fall (chapter 6)?</span></p>
@@ -349,7 +349,7 @@
 
   <figure class="figure" id="fig-f09" data-source="f09/data.js">
     <div id="f09" data-load="f09/f09.css f09/data.js f09/f09.js"></div>
-    <figcaption class="figure-caption">The 16-bit prediction against the 16-bit measurement of switching off: rank agreement 0.100 on the rule-setting half and 0.043 on the held-out half, against a bar of 0.7. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption"><span data-f09-state="16">The <span data-nocheck>16-bit</span> prediction against the <span data-nocheck>16-bit</span> measurement of switching off: rank agreement 0.100 on the rule-setting half and 0.043 on the held-out half, against a bar of 0.7.</span><span data-f09-state="32" hidden>The same <span data-nocheck>16-bit</span> prediction against the <span data-nocheck>32-bit</span> measurement: rank agreement 0.960 on 284 held-out pairs, band 0.915 to 0.990, against a shuffle reference of 0.118.</span> <a class="data-link">data</a></figcaption>
   </figure>
 
   <p>We answered two of the three questions. The own pole reaches the top because its own activation rises (F = 0.951, 95 % CI 0.738 to 1.180); the reviewer found that the onset rule nearly forces F to be positive. The distinct-token control closes the gap: the own pole is in the top ten in 42 of 71, the control in 41 of 67 (difference −0.030, 95 % CI −0.149 to +0.090). <span data-journal="studies/next/JOURNAL.md 2026-11-06 07:35 CST">We could not answer the third. The validity check failed, with Spearman correlations of 0.100 and 0.043 against the required 0.7, so we report the gradient results as exploratory.</span></p>
