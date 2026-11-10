@@ -3679,7 +3679,8 @@ def test_term_reads(tmp: pathlib.Path):
 
 
 # ------------------------------------------------------------------------------------------------ the letter probe's fakes
-PROBE_WIDTH, PROBE_LAYERS = 32, 6         # the probe fakes' width and body layers (states 0 to 6)
+PROBE_WIDTH, PROBE_LAYERS = 64, 6         # the probe fakes' width (the pooled row holds two 26-wide one-hots) and body layers (states 0 to 6)
+PROBE_OPEN, PROBE_NO_PATCH = "qx", "z"   # first letters of the words whose last byte closes no patch, and of those in no patch at all
 PROBE_HOT = {2: 1, 3: 0}              # state index (0 the input of layer 0) to the letter it holds one-hot: state 2 letter 2, state 3 letter 1 only
 
 
@@ -3708,7 +3709,9 @@ class NoiseLayer(nn.Module):
 class LetterEncoder(nn.Module):
     """Returns (h_byte, h_patch, logprobs, mask) as `BolmoLocalEncoder.forward` does (`modeling_bolmo.py:772`): h_byte a fixed random
     vector per byte id, so the state at a letter's byte names the letter; a boundary at every byte t with t % 3 == 0 and before every
-    space, quote and period; position 0 True and the last position False (:400)."""
+    space, quote and period; position 0 True and the last position False (:400). A word starting with a letter of PROBE_OPEN has no
+    boundary at its last byte (its last patch closes at the space); one starting with PROBE_NO_PATCH has none at its last byte, the
+    space or the quote, so its last byte is in no patch."""
 
     def __init__(self, gen):
         super().__init__()
@@ -3718,31 +3721,46 @@ class LetterEncoder(nn.Module):
         ids = input_ids[0].tolist()
         mask = torch.tensor([[t % 3 == 0 or ids[t + 1] - Z.OFFSET in b' ".' for t in range(len(ids) - 1)] + [False]])
         mask[0, 0] = True
+        text = bytes(x - Z.OFFSET for x in ids[1:]).decode()
+        word = probe_word(text)
+        last = 1 + text.index('" ') + 2 + len(word) - 1
+        if word[0] in PROBE_OPEN + PROBE_NO_PATCH:
+            mask[0, last] = False
+        if word[0] in PROBE_NO_PATCH:
+            mask[0, last + 1:last + 3] = False
         h = self.table[input_ids]
         return h, h[:, mask[0]], None, mask
 
 
 class LetterBolmo(nn.Module):
-    """Bolmo's module layout as the probe reads it: model.local_encoder, model.layers on patches, model.tokenizer. At each state in
-    PROBE_HOT the row for the patch that holds the word's last byte, found by the fake's own rule (the first boundary at or after that
-    byte), is that state's letter one-hot; every other body state is noise."""
+    """Bolmo's module layout as the probe reads it: model.local_encoder, model.layers on patches, model.norm, model.tokenizer. The row
+    for the patch that holds the word's last byte, found by the fake's own rule (the first boundary at or after that byte), is pooled
+    into the body's input as the first letter one-hot (entries 0 to 25) and the last letter one-hot (26 to 51) and nothing else, so the
+    middle letters are lost in pooling; at each state in PROBE_HOT that row is the state's letter one-hot; every other body state is
+    noise. It gives no hidden_states."""
 
     def __init__(self, seed: int):
         super().__init__()
         self.model = nn.Module()
         self.model.local_encoder = LetterEncoder(torch.Generator().manual_seed(seed))
         self.model.layers = nn.ModuleList(NoiseLayer(i, seed) for i in range(PROBE_LAYERS))
+        self.model.norm = nn.Identity()
         self.model.tokenizer = FakeTok()
         self.device = torch.device("cpu")
 
-    def forward(self, input_ids, use_cache=False):
+    def forward(self, input_ids, use_cache=False, output_hidden_states=False):
         _, h, _, mask = self.model.local_encoder(input_ids)
         text = bytes(x - Z.OFFSET for x in input_ids[0, 1:].tolist()).decode()
         word = probe_word(text)
         last = 1 + text.index('" ') + 2 + len(word) - 1
-        end = last + int(torch.nonzero(mask[0, last:])[0])
+        ends = torch.nonzero(mask[0, last:])
+        row = int(mask[0, :last + int(ends[0]) + 1].sum()) - 1 if len(ends) else h.shape[1] - 1
+        h = h.clone()
+        h[0, row] = 0.0
+        h[0, row, ord(word[0]) - 97] = 1.0
+        h[0, row, 26 + ord(word[-1]) - 97] = 1.0
         for layer in self.model.layers:
-            h = layer(h, word, int(mask[0, :end + 1].sum()) - 1)
+            h = layer(h, word, row)
         return SimpleNamespace(logits=h)
 
 
@@ -3783,8 +3801,9 @@ class OffsetTok:
 
 
 class LetterToken(nn.Module):
-    """OLMo's module layout as the probe reads it: model.embed_tokens, model.layers. Each state in PROBE_HOT at the word's last token,
-    found by the fake's own rule (the token before the last ' "'), is that state's letter one-hot; every other body state is noise."""
+    """OLMo's module layout as the probe reads it: model.embed_tokens, model.layers, model.norm. Each state in PROBE_HOT at the word's
+    last token, found by the fake's own rule (the token before the last ' "'), is that state's letter one-hot; every other body state
+    is noise. It gives hidden_states as the field's models record them: the input of layer 0, then each layer's output."""
 
     def __init__(self, tok: OffsetTok, seed: int):
         super().__init__()
@@ -3792,16 +3811,19 @@ class LetterToken(nn.Module):
         self.model = nn.Module()
         self.model.embed_tokens = nn.Embedding.from_pretrained(torch.randn(1 << 16, PROBE_WIDTH, generator=torch.Generator().manual_seed(seed)))
         self.model.layers = nn.ModuleList(NoiseLayer(i, seed) for i in range(PROBE_LAYERS))
+        self.model.norm = nn.Identity()
         self.device = torch.device("cpu")
 
-    def forward(self, input_ids, use_cache=False):
+    def forward(self, input_ids, use_cache=False, output_hidden_states=False):
         toks = self.tok.convert_ids_to_tokens(input_ids[0].tolist())
         assert len(self.tok.vocab) < self.model.embed_tokens.num_embeddings
         word, row = probe_word("".join(toks[1:])), max(j for j, t in enumerate(toks) if t == ' "') - 1
         h = self.model.embed_tokens(input_ids)
+        hs = [h]
         for layer in self.model.layers:
             h = layer(h, word, row)
-        return SimpleNamespace(logits=h)
+            hs.append(h)
+        return SimpleNamespace(logits=h, hidden_states=tuple(hs) if output_hidden_states else None)
 
 
 def probe_core():
@@ -3815,11 +3837,12 @@ def probe_core():
 
 
 def test_letter_probe(tmp: pathlib.Path):
-    """The letter probe (`bytegraft_probe`) end to end on the fakes above, whose answers are known (state 2 holds letter 2, state 3 only
-    letter 1, the encoder state at a byte names its letter, every other state is noise); and its three refusals."""
+    """The letter probe (`bytegraft_probe`) end to end on the fakes above, whose answers are known: S's and F's pooled last row holds only
+    the first and last letters; state 2 holds letter 2 and state 3 only letter 1; the encoder state at a byte names its letter (the
+    positive control); every other state is noise. Plus its refusals and its checks on hidden states and the positive control."""
     from infra.aws_pg.jobs import bytegraft_probe as P
     rng = random.Random(7)
-    family = ["walk", "walks", "walked", "walking", "walker"]
+    family = ["walk", "walks", "walked", "walking", "walker", "make", "makers", "build", "buildings", "city", "cities"]
     words = sorted({"".join(rng.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(rng.randint(4, 10))) for _ in range(700)}
                    - {"word", "here", *family})
     bank = tmp / "probe_bank"
@@ -3833,13 +3856,23 @@ def test_letter_probe(tmp: pathlib.Path):
     raises("[probe] O's word tokens from offsets shifted two characters (they take in the quote) stop the job before a model loads",
            ValueError, lambda: P.o_positions(OffsetTok(shift=2), ["word"]))
     mask = np.array([1, 0, 0, 1, 0, 1, 0, 0, 1, 0], dtype=bool)
-    check("[probe] word_rows on a mask written by hand: bytes 4 to 7 are in patches 2 and 3; byte 1 alone in patch 1",
-          P.word_rows(mask, 4, 7) == [2, 3] and P.word_rows(mask, 1, 1) == [1])
-    raises("[probe] a byte after the last boundary is in no patch and raises", ValueError, lambda: P.word_rows(mask, 7, 9))
+    check("[probe] word_rows on a mask written by hand: bytes 4 to 7 are in patches 2 and 3; byte 1 alone in patch 1; a byte after the "
+          "last boundary is in no patch (None, counted by the job, not a stop)",
+          P.word_rows(mask, 4, 7) == [2, 3] and P.word_rows(mask, 1, 1) == [1] and P.word_rows(mask, 7, 9) is None)
     tok = OffsetTok()
     got = P.o_positions(tok, ["word"])[0]
     check("[probe] O's tokens for the word 'word' are the ones after the quote, not the carrier's own 'word' a text search finds first",
           tok(P.text_of("word"))["offset_mapping"][got["pos"][0] - 1][0] == len(P.PREFIX) - 1 and got["tokens"] == [" wor", "d"], got)
+    check("[probe] stems keep inflections together: makers, maker, making, make; buildings, building, build; cities, city; happily, happy; "
+          "running, run", {P.stem(w) for w in ("makers", "maker", "making", "make")} == {"mak"} and {P.stem(w) for w in ("buildings", "building",
+          "build")} == {"build"} and P.stem("cities") == P.stem("city") == "city" and P.stem("happily") == P.stem("happy")
+          and P.stem("running") == P.stem("run"), [P.stem(w) for w in ("makers", "make", "buildings", "build", "cities", "city", "happily")])
+    hooked = {i: torch.randn(1, 3, 4) for i in range(4)}
+    raises("[probe] the hidden-state check raises on a model whose hidden_states are the hooked states shifted by one layer", AssertionError,
+           lambda: P.hidden_check(SimpleNamespace(hidden_states=tuple(hooked[min(i + 1, 3)] for i in range(4))), hooked, nn.Identity()))
+    own = {"site": P.OWN, "set": "deciding", "model": "S", "probe": "ridge", "target": "pos+1", "acc": 0.9, "n_words": 100}
+    check("[probe] the positive control fails at 0.9 where enough fit words hold the position, and does not hold a position with too few",
+          not P.positive_control([own], {"pos+1": 400})["passed"] and P.positive_control([own], {"pos+1": 100})["passed"])
 
     a = SimpleNamespace(out=str(tmp / "probe_out"), work=str(tmp / "probe_work"), bank=str(bank), bank_s3=None,
                         core="infra.aws_pg.jobs.bytegraft_dryrun_core:probe_core", n_words=600, seed=P.SEED)
@@ -3851,19 +3884,29 @@ def test_letter_probe(tmp: pathlib.Path):
     n_layers = PROBE_LAYERS + 1
     items = [json.loads(x) for x in (tmp / "probe_out" / "items.jsonl").read_text().splitlines()]
     picked = [x["word"] for x in items]
-    side = {x["word"]: x["split"] for x in items}
-    check("[probe] the words: 107 eligible published words then train words, none outside 4 to 10 lower-case letters a to z, none repeated; "
-          "split by stem: walk, walks, walked, walking and walker on one side, no stem on both, about 70% fit",
-          m["words"]["by_source"] == {"published": 107, "train_words": 493} and "ab" not in picked
-          and not {"Upper", "abcdefghijk", "naïve"} & set(picked) and len(set(picked)) == 600
-          and len({side[w] for w in ("walk", "walks", "walked", "walking", "walker")}) == 1 and m["split"]["stems_on_both_sides"] == 0
-          and 420 <= m["split"]["fit"] < 425 and m["split"]["fit"] + m["split"]["test"] == 600, (m["words"], m["split"]))
-    check("[probe] stems: making, makes, maker and make give mak; running and run give run; walking gives walk",
-          {P.stem(w) for w in ("making", "makes", "maker", "make")} == {"mak"} and P.stem("running") == P.stem("run") == "run"
-          and P.stem("walking") == "walk", [P.stem(w) for w in ("making", "makes", "maker", "make", "running", "run")])
-    check("[probe] each item's S patches over the word join to the word (with the space before it), and every word's last byte ends a patch "
-          "on the fake's parse", all("".join(x["S_patches"]).lstrip() == x["word"] for x in items)
-          and m["steps"]["read_S"]["last_byte_is_boundary"] == 600, items[0])
+    side = {x["word"]: x.get("split") for x in items}
+    no_patch = [w for w in picked if w[0] in PROBE_NO_PATCH]
+    check("[probe] the words: 113 eligible published words then train words, none outside 4 to 10 lower-case letters a to z, none "
+          "repeated; words in no patch (first letter z on the fakes) are counted, left out of every split, and the run goes on",
+          m["words"]["by_source"] == {"published": 113, "train_words": 487} and "ab" not in picked
+          and not {"Upper", "abcdefghijk", "naïve"} & set(picked) and len(set(picked)) == 600 and m["excluded"]["n"] == len(no_patch) > 0
+          and m["excluded"]["words"] == no_patch and all(side[w] is None for w in no_patch) and m["steps"]["read_S"]["no_patch"] == len(no_patch),
+          m["excluded"])
+    check("[probe] split by stem: walk, walks, walked, walking, walker on one side, make and makers, build and buildings, city and cities "
+          "likewise; no stem on both sides; groups of more than one word counted", all(len({side[w] for w in g}) == 1 for g in
+          (family[:5], family[5:7], family[7:9], family[9:])) and m["split"]["stems_on_both_sides"] == 0
+          and m["split"]["stems_with_2_or_more_words"] >= 4 and m["split"]["fit"] + m["split"]["test"] == 600 - len(no_patch), m["split"])
+    test_dec = [x for x in items if x.get("split") == "test" and len(x["word"]) >= P.DECIDING]
+    closing_dec = [x for x in test_dec if x["word"][0] not in PROBE_OPEN]
+    check("[probe] closing words: S's and F's last row and enc_last are scored only on deciding words whose last byte closes a patch, the "
+          "count is reported, and the other deciding words go to the open set", m["closing"]["S"]["deciding_test_words"] == len(closing_dec)
+          and m["closing"]["S"]["of_deciding_test_words"] == len(test_dec) and rec["S", "enc_last", None, None, "ridge", "pos-1", "deciding"]["n_words"]
+          == len(closing_dec) and rec["S", "last", 0, None, "ridge", "pos-1", "open"]["n_words"] == len(test_dec) - len(closing_dec)
+          and rec["O", "last", 0, None, "ridge", "pos-1", "deciding"]["n_words"] == len(test_dec), m["closing"])
+    check("[probe] the hidden-state check: O's fake gives hidden_states and they equal the hooked states; S's fake gives none, and the run "
+          "says so; the md5 of the modeling file S loaded is recorded", m["steps"]["read_O"]["hidden_states_check"] == f"equal at all {n_layers} states"
+          and m["steps"]["read_S"]["hidden_states_check"].startswith("not offered") and len(m["steps"]["read_S"]["modeling_md5"]) == 32,
+          (m["steps"]["read_O"]["hidden_states_check"], m["steps"]["read_S"]["hidden_states_check"]))
 
     def r_(x, site, layer, t, probe="ridge", control=None, st="deciding"):
         return rec[x, site, layer, control, probe, t, st]
@@ -3871,48 +3914,49 @@ def test_letter_probe(tmp: pathlib.Path):
     def chance(r):
         n = r.get("n_letters", r["n_words"])
         return r["majority"] + 3 * math.sqrt(r["majority"] * (1 - r["majority"]) / n)
+    pooled = {p: [r_(x, "last", 0, t, p)["acc"] for x in "SF" for t in ("pos+1", "pos-1")] for p in ("ridge", "mlp")}
+    lost = [r_(x, "last", 0, t, p) for x in "SF" for p in ("ridge", "mlp") for t in ("middle", "pos+2", "pos-2")]
+    check("[probe] known answer: the pooled last row keeps only the first and last letters; body layer 0 reads them at 1.0 by ridge and at "
+          "least 0.99 by the MLP (at the test's 64 hidden units it misses one unseen first-and-last pair of 124; the job's 256 read 1.0 on "
+          "these states), and the middle, letter 2 and the second-last letter at most the most frequent class plus 3 binomial standard "
+          "errors, S and F", pooled["ridge"] == [1.0] * 4 and min(pooled["mlp"]) >= 0.99 and all(r["acc"] <= chance(r) for r in lost),
+          (pooled, max(lost, key=lambda r: r["acc"] - chance(r))))
     hot = [r_(x, "last", 2, "pos+2", p)["acc"] for x in "OSF" for p in ("ridge", "mlp")]
-    check("[probe] known answer: letter 2 read from state 2 at the word's last row reads 1.0 on O, S and F, ridge and MLP (the last token, "
-          "the patch that holds the last byte)", hot == [1.0] * 6, hot)
     first = [r_(x, "last", 3, "pos+1", p)["acc"] for x in "OSF" for p in ("ridge", "mlp")]
     mid = [r_(x, "last", 3, t, p) for x in "OSF" for p in ("ridge", "mlp") for t in ("middle", "pos+2", "pos-2")]
-    check("[probe] known answer: state 3 holds only the first letter; it reads position 1 at 1.0, and the middle letters, letter 2 and the "
-          "second-last letter at most the most frequent class plus 3 binomial standard errors, ridge and MLP",
-          first == [1.0] * 6 and all(r["acc"] <= chance(r) for r in mid), (first, max(mid, key=lambda r: r["acc"] - chance(r))))
-    cold = [r_(x, "last", L, "pos+2", p) for x in "OSF" for p in ("ridge", "mlp") for L in range(n_layers) if L != 2]
+    check("[probe] known answer: state 2 reads letter 2 at 1.0; state 3 holds only the first letter, reads position 1 at 1.0 and the middle, "
+          "letter 2 and the second-last letter at the control's level; O, S and F, ridge and MLP",
+          hot == [1.0] * 6 and first == [1.0] * 6 and all(r["acc"] <= chance(r) for r in mid), (hot, first))
+    cold = [r_(x, "last", L, "pos+2", p) for x in "OSF" for p in ("ridge", "mlp") for L in range(1, n_layers) if L != 2]
     check("[probe] at every state that is all noise, letter 2 reads at most the most frequent class plus 3 standard errors, ridge and MLP",
           all(r["acc"] <= chance(r) for r in cold), max(cold, key=lambda r: r["acc"] - chance(r)))
     sh = [r_(x, "last", 2, "pos+2", p) for x in "OSF" for p in ("ridge", "mlp")]
     check("[probe] labels shuffled across the fit words read at most the most frequent class plus 3 standard errors where the true labels "
           "read 1.0 (ridge: the mean of 10 permutations; MLP: one)", all(np.mean(r["shuffled"]) <= chance(r) for r in sh)
           and [len(r["shuffled"]) for r in sh] == [10, 1] * 3, [r["shuffled"] for r in sh])
-    near = [f"pos{d}{k}" for d in "+-" for k in range(1, 9)] + ["middle"]
-    own = [r_(x, "enc_own", None, t, p)["acc"] for x in "SF" for p in ("ridge", "mlp") for t in near]
-    check("[probe] known answer: the encoder state at a letter's own byte reads that letter at 1.0 at positions 1 to 8 from the start and the "
-          "end and in the middle, on S and F, ridge and MLP (the fake's per-byte vectors; at 9 and 10 about 53 fit words leave letters "
-          "unseen there)", own == [1.0] * len(own), min(own))
+    pc = m["positive_control"]
+    check("[probe] the positive control fires: the encoder state at a letter's own byte reads at least 0.95 at every position held to it "
+          "(at least 300 fit words) and in the middle, ridge and MLP, S and F; the table lists it", pc["passed"] and {r["model"] for r in pc["rows"] if r["held"]} == {"S", "F"}
+          and sum(r["held"] for r in pc["rows"]) >= 4 * 4, [r for r in pc["rows"] if r["held"] and r["acc"] < 1])
     rnd = [r_(x, "enc_last", None, "pos-1", p, "random")["acc"] for x in "SF" for p in ("ridge", "mlp")]
-    check("[probe] the random-embedding control is wired: a random vector per byte at the last byte gives the last letter at 1.0, and no "
-          "random control runs at enc_own (it gives the letter by construction)", rnd == [1.0] * 4
-          and not any(k[1] == "enc_own" and k[3] == "random" for k in rec), rnd)
     fam = {(k[0], k[1], k[3]) for k in rec}
-    check("[probe] every family has records, and the random-embedding control runs for O's last and mean, S's and F's last, mean, enc_last "
-          "and enc_mean; short words are scored at positions up to 5 only", all((x, s, None) in fam for x, s in P.FAMILIES)
-          and {(x, s) for x, s, c in fam if c == "random"} == {("O", "last"), ("O", "mean")} | {(x, s) for x in "SF" for s in ("last", "mean", "enc_last", "enc_mean")}
-          and ("S", "last", 3, None, "ridge", "pos+5", "short") in rec and ("S", "last", 3, None, "ridge", "pos+6", "short") not in rec, sorted(fam, key=str))
-    test_words = [x["word"] for x in items if x["split"] == "test" and len(x["word"]) >= P.DECIDING]
+    check("[probe] the random-embedding control: keyed by (byte, subword id) at the encoder sites it reads the last letter at enc_last at "
+          "1.0 (the key holds the byte); it runs for O's last and mean, S's and F's last, mean, enc_last and enc_mean, not at the positive "
+          "control", rnd == [1.0] * 4 and {(x, s) for x, s, c in fam if c == "random"} == {("O", "last"), ("O", "mean")}
+          | {(x, s) for x in "SF" for s in ("last", "mean", "enc_last", "enc_mean")} and all(len(k) == 2 for x in items for k in x["enc_keys"]), rnd)
     r = r_("S", "mean", 5, "pos+2")
-    check("[probe] the most frequent class is counted on the scored test words, and each record banks one test word it got right and one wrong",
-          r["majority"] == np.bincount([ord(w[1]) - 97 for w in test_words]).max() / len(test_words) and r["n_words"] == len(test_words)
-          and r_("S", "last", 2, "pos+2")["right"]["true"] == r_("S", "last", 2, "pos+2")["right"]["pred"] and r["wrong"] is not None, r)
-    arr = np.load(tmp / "probe_out" / "states" / "S_enc_bytes.npy")
+    dec = [x["word"] for x in test_dec]
+    check("[probe] the most frequent class is counted on the scored test words, each record banks one test word it got right and one wrong, "
+          "and scores the two word sources apart", r["majority"] == np.bincount([ord(w[1]) - 97 for w in dec]).max() / len(dec)
+          and r["n_words"] == len(dec) and r_("S", "last", 2, "pos+2")["right"]["true"] == r_("S", "last", 2, "pos+2")["right"]["pred"]
+          and r["wrong"] is not None and set(r["by_source"]) == {"published", "train_words"}, r)
     table = (tmp / "probe_out" / "table.txt").read_text()
-    best = {(b["model"], b["probe"]): b["layer"] for b in m["best"] if b["site"] == "last" and b["control"] is None and b["target"] == "pos+1"
-            and b["set"] == "deciding"}
-    check("[probe] states, predictions and the table are written: S_enc_bytes [600, 10, 32]; the best layer, chosen on the ridge probe's "
-          "validation accuracy, is state 3 for letter 1 at the last row of O, S and F for both probes; the headline names it",
-          arr.shape == (600, 10, PROBE_WIDTH) and set(best.values()) == {3} and len(best) == 6 and table.startswith("Headline")
-          and "1.000@3" in table and m["status"] == "finished", (arr.shape, best))
+    head = table.split("\n\n")[0].splitlines()
+    check("[probe] the table: the headline is the chain for the middle letters (enc, states 0 to 6, random, majority) for S's and F's last "
+          "and mean rows and O's, ridge and MLP; the positive control is listed apart; states and predictions are written",
+          head[0].startswith("Headline: middle letters") and len(head) == 3 + 12 and "ctrl_own_byte" not in table.split("Positive control")[0]
+          and "Positive control" in table and np.load(tmp / "probe_out" / "states" / "S_enc_bytes.npy").shape == (600, 10, PROBE_WIDTH)
+          and m["status"] == "finished", head[:4])
 
 def main():
     ap = argparse.ArgumentParser()

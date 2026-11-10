@@ -1,36 +1,36 @@
-# The letter probe `letters_1`: the step's three lines and what a reviewer checks against the forward code (2026-11-10)
+# The letter probe `letters_1`: the question, the step's three lines, what a reviewer checks (2026-11-10)
 
-Conventional version: a probing study over many targets, layers and seeds. Doing it: no; one seeded probe set. Intention: learn whether
-the letters at middle positions, which token rows are known to hold poorly (research pass 5 §A), are held by the byte encoder's per-byte
-states and lost in the body's rows; the surprise is middle letters reading as well from the body as from the encoder, which would say
-the body already has what character edits need and the graft's target is wrong.
+The question: how much of a word's middle letters is lost when its bytes are pooled into one row, in S, in F and in O. The headline
+is the chain a letter has to survive: the encoder's state at the word's last byte (`enc_last`, what pooling hands to the body) → the
+body's input row (layer 0) → each later layer, at "last" and "mean", for S and F; beside O's token rows at each layer.
 
-Job: `infra/aws_pg/jobs/bytegraft_probe.py`: per-position letters (from the start and the end, and positions 3 to n−2), presence of
-five letters, words of 6+ letters deciding; split by stem; ridge and an MLP per site; most-frequent-class, shuffled-label and
-random-embedding controls. Offline test: `bytegraft_dryrun_core.test_letter_probe`, fakes with known answers (one state holds letter 2,
-one only letter 1, the encoder state at a byte names its letter). Lines are `modeling_bolmo.py` (md5 d09585a7).
+Conventional version: a probing study over many targets, layers and seeds. Doing it: no; one seeded probe set. Intention: how much of
+the middle letters, which token rows hold poorly (research pass 5 §A), survives pooling into a word's body row. Surprise: F's body rows
+holding the middle letters where S's do not; then Stage 2 taught the encoder to pack the letters into the row, and a connector from
+per-byte states competes with that packing. If neither S's nor F's rows hold them, the per-byte states are the only place the letters
+live and the connector's source is settled.
 
-1. **Encoder per-byte states, before pooling.** `h` after `post_last_block_norm` (:740-741), returned first by the encoder (:772), is
-   `h_byte` at :1050; `_pool` (:680-692, called :761-766) and `out_projection` (:767) come after. The job hooks the encoder module's
-   output, element 0, and keeps the word's bytes (`enc_bytes`); asserted one row per byte.
-2. **Bytes to patches.** The mask is True at each patch's last byte, position 0 True (:1034; predictor :385-401). Patch j ends at the
-   j-th True, so byte t >= 1 is in patch sum(mask[:t]) (`word_rows`). "last" is the patch holding the word's last byte (its row is
-   computed at its boundary byte; `S_last_byte_is_boundary` in items.jsonl); "mean" averages every patch holding a byte of the word,
-   which can include the space before it (`S_patches`). The decoder reads patch cumsum(z)_t − 1 at byte t (:856-861). The mask is the
-   one the encoder returned, never recomputed. The last position is never a boundary (:400), so ` ".` follows the word, and a byte
-   in no patch raises. The boundary at t reads byte t+1 (:385-389), always the space of ` ".` at the word's end.
-3. **Body rows.** The input of layer 0 (pre-hook) and each layer's output, row j = patch j; the pad copy (:1107-1111, :1126-1130) is
-   the identity at batch 1. Asserted: rows = mask.sum(). Bolmo's layer takes the hidden states positionally and returns a tensor
-   (:322-355).
-4. **O's token positions.** Offsets against the word's span, known by construction, never a text search (the carrier holds "word").
-   Raises unless the tokens are contiguous, decode to the word, and the ids decode back to the carrier; runs before any model loads.
-   [BOS] first, as `token_decode` (`bytegraft_score.py:275`). Layer 0 at the last token is asserted equal to `embed_tokens.weight[id]`.
-5. **Same text, dtype.** `text_of(word)` = `Here is the word " WORD ".` for all three; Bolmo's ids from `prompt_ids` (asserts [BOS] +
-   bytes + 4, `bytegraft_score.py:70-74`). float32 load (`bytegraft_models.py:58`) asserted; ridge in float64, the MLP in float32.
-6. **Targets and controls.** pos±k is 27-way (26 letters, "none" for a shorter word) so one SVD serves every target; scored only where
-   the letter exists, argmax over the 26. The random-embedding control is a fixed Gaussian vector per token (O), per patch text (S, F
-   body) or per byte (S, F enc_last, enc_mean); at enc_own it would give the letter by construction and is not run.
+Review of 2026-11-10 (`review_2026-11-10_probe.md`), each finding's status in `infra/aws_pg/jobs/bytegraft_probe.py`:
+- W1 fixed: the state at letter k's own byte is `ctrl_own_byte`, the positive control (holds the byte's embedding); the run stops,
+  writing no table, if it reads below 0.95 at a position with at least 300 fit words or in the middle. `enc_mean` stays in the records
+  (a bag of byte embeddings), out of the tables.
+- C1 fixed: S's and F's "last" and `enc_last` are scored on words whose last byte closes a patch (there body layer 0 "last" is
+  out_projection of `enc_last`, :761-767); the count per model is in metrics `closing`; the other deciding words form the "open" table.
+- C2 fixed: the encoder sites' random control is keyed by (byte, id of the longest dolma2 token ending at it), `expand_byte_ids`
+  (`tokenization_bolmo.py:209-240`), as the encoder's input is (:655-661). The offline fake's expansion is the byte itself, so no
+  fake tells the two keyings apart.
+- C3 fixed: `stem`: ies, ied, ier, ily become y; else the first of ings, ness, ers, est, ing, es, ed, er, ly, s is cut when 3 letters
+  stay; then a final e and one letter of a doubled final consonant. makers/make, buildings/build, cities/city stay together;
+  used/uses/using do not. metrics `split` counts stems with 2+ words and test words that have a fit word starting with their stem.
+- G1 fixed: a word whose last byte, the space and the quote close no patch is counted, kept in the states, and left out of every
+  model's probes (metrics `excluded`). G2: on each model's first word the hooked states are compared with `output_hidden_states`
+  from the same forward (all but the last equal, else stop; Bolmo's last is its per-byte `last_hidden_state`); "not offered" when
+  absent. G3: the md5 of the `modeling_bolmo.py` S and F loaded is recorded and must be d09585a7, else stop.
+- N1 stated in the docstring (pos-1 at `enc_last` and body layer 0 "last" is the last byte's embedding); N2 needs nothing; N3 fixed:
+  each record scores the published and the train_words words apart (`by_source`).
 
-Run on the laptop with O's real tokenizer files (no weights): all 3,000 words pass item 4; offsets include the space (`Ġword` at 18 to
-23, word 19 to 23); ` ".` is one token; O tokens per word 1: 1,187, 2: 1,282, 3: 472, 4: 55, 5: 4 (published 862 of 868 one token).
-No fake shows: OLMo-2's real layer call (the pre-hook takes args[0], else `hidden_states`); Bolmo's parse at the word; seconds per forward.
+The reviewer's items 1 to 5 read correct (hooks, byte-to-patch map with the hand-worked "make", body rows, O's offsets, same text and
+fp32). On the laptop with O's real tokenizer files: all 3,000 words pass the offsets check. The real word set's stem split: 2,806
+stems, 171 with 2+ words (365 words); 2,100 fit, 900 test, 594 deciding; 90 test words have a fit word starting with their stem (an
+upper bound on leaks: car and card count). Offline test: `bytegraft_dryrun_core.test_letter_probe` (pooled row keeps only the first and last letters; a state with
+letter 2, one with only letter 1; the positive control; open and no-patch words; hidden states offered and not).
