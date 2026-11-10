@@ -15,7 +15,7 @@ The step's three lines (MISSION.md).
 
     BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_tails --type g6e.2xlarge,g6e.4xlarge \\
       --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer \\
-      --s3-prefix results/bytegraft/tails/tails_1 --args " --out /work/out \\
+      --s3-prefix results/bytegraft/tails/tails_2 --args " --out /work/out \\
       --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl \\
       --rows-s s3://pg-lineage-769063704696/results/bytegraft/explore/explore_pre_3/out/S_dev/items.parquet \\
       --rows-f s3://pg-lineage-769063704696/results/bytegraft/explore/explore_pre_3/out/F_dev/items.parquet \\
@@ -43,18 +43,18 @@ Definitions.
 Parts.
   A  known answers, first; a failure saves and exits non-zero. (0) Every donor has --a-items items (at least 3). (1) Per-neuron writes
      sum to the down projection's output (relative 1e-5, float64), each model, --a-items items. (2) The empty set leaves S. (3) F's every
-     event into F leaves F. (4) Every event equals the donor's MLP outputs written in. (5) The clean picks agree with the stored rows on
-     every chosen item. (6) Part B's hooks with nothing zeroed leave the readout, norm free and held. (7) For S + P0, whose encoder and
-     decoder are S's, every MLP event plus its attention outputs give S + P0's readout, on every chosen item. Tolerance 1e-4 unless
-     stated. (8) The gradient pass reads S's clean log-odds within 1e-3 on part A's items; a failure stops the job after part B, before
-     part C.
+     event into F leaves F. (4) Every event equals the donor's MLP outputs written in (TOL_PATHS). (5) The clean picks agree with the
+     stored rows on every chosen item. (6) Part B's hooks with nothing zeroed leave the readout, norm free and held. (7) For S + P0, whose
+     encoder and decoder are S's, every MLP event plus its attention outputs give S + P0's readout, on every chosen item (TOL_PATHS).
+     (9) Every clean read chooses its parse's own boundary bits. Tolerance 1e-4 unless stated. (8) The gradient pass reads S's clean
+     log-odds within 1e-3 on part A's items; a failure stops the job after part B, before part C.
   B  within one model (S, F, O; F's items): at every layer and row keep the int(0.08 · 8192) = 655 strongest activations by |a|; controls:
      a random 655 kept; the 655 strongest zeroed. Each with post_feedforward_layernorm free and held at this run's own unzeroed scale at
      that layer and row. Reads: KL(clean ‖ ablated) in nats (Bolmo: folded 260 bytes; O: next token) and the gold log-odds, every read
      reported, non-finite ones counted. Frozen rule per model: CAVEATS and `kl_rule`.
   C  host S, donors F and S + P0. Scores from one backward pass of S's clean run: g(L, r) · (a_D,n W_D[:, n] − a_H,n W_H[:, n]). The top
      M by score added, M in --ms and every event; the size of the write difference; M random events. Background: every MLP event plus
-     the donor's attention outputs, and the attention outputs alone. Headline: shares of the donor's advantage (rd − r0), printed with
+     the donor's attention outputs, the attention outputs alone, and for F both sublayers' post-norm outputs (`Post`). Headline: shares of the donor's advantage (rd − r0), printed with
      the count only under the frozen rule (MIN_CEILING); per-item smallest M, median with interval; distinct neurons per M; overlap and
      recurrence against support-matched expectations and a mismatched-item control.
 """
@@ -82,6 +82,11 @@ CONDITIONS = ("top", "random", "zero_top")
 DONORS = ("F", "S+P0")
 PART_B = ("S", "F", "O")
 TOL, TOL_SUM, TOL_GRAD, TOP, RECUR, DRAWS, LEVELS = 1e-4, 1e-5, 1e-3, 256, 100, 2000, (0.5, 0.8, 0.9)
+# Gates 4 and 7 compare two orders of computing the same float32 sum (8,192 writes, 16 layers): the hybrid's out + a_D W_Dᵀ − a_H W_Hᵀ
+# against the donor's stored output. tails_1 (7a116b1e7, results/bytegraft/tails/tails_1, steps.part_a) measured gate 4 on 6 reads:
+# median 1.4e-5, max 1.5e-4; gate 7 on 48: median 8.8e-6, max 2.2e-4; the same-path gates 2, 3 and 6 read exactly 0. TOL_PATHS is
+# about five times the largest gap seen and a hundred times below the smallest effect the job reads.
+TOL_PATHS = 1e-3
 MIN_CEILING = 0.25          # frozen: the count is printed only when ra − r0 has its interval above 0 and ra − r0 ≥ 0.25 (rd − r0)
 KL_KEEPS = 0.5              # frozen: "keep the distribution" needs top's KL interval below random's and its median below 0.5 nats
 TOO_LITTLE = "the MLP events carry too little of the donor's advantage to count"
@@ -119,12 +124,12 @@ class Hooks:
 
 
 class Capture(Hooks):
-    """One forward's down-projection input a [rows, I] and output [rows, H] (the MLP's output before its norm) and the attention output
-    before post_attention_layernorm [rows, H], at every body layer."""
+    """One forward's down-projection input a [rows, I] and output [rows, H] (the MLP's output before its norm), the attention output
+    before post_attention_layernorm [rows, H], and both norms' outputs (`post`: {"attn", "mlp"}), at every body layer."""
 
     def __init__(self, m):
         super().__init__(m)
-        self.a, self.out, self.attn = {}, {}, {}
+        self.a, self.out, self.attn, self.post = {}, {}, {}, {"attn": {}, "mlp": {}}
 
     def install(self, L, layer):
         def keep(_, args, out):
@@ -133,8 +138,12 @@ class Capture(Hooks):
             self.a[L], self.out[L] = args[0][0].detach().clone(), out[0].detach().clone()
 
         def keep_attn(_, args, out):
-            self.attn[L] = args[0][0].detach().clone()
-        self.handles += [layer.mlp.down_proj.register_forward_hook(keep), layer.post_attention_layernorm.register_forward_hook(keep_attn)]
+            self.attn[L], self.post["attn"][L] = args[0][0].detach().clone(), out[0].detach().clone()
+
+        def keep_mlp(_, args, out):
+            self.post["mlp"][L] = out[0].detach().clone()
+        self.handles += [layer.mlp.down_proj.register_forward_hook(keep), layer.post_attention_layernorm.register_forward_hook(keep_attn),
+                         layer.post_feedforward_layernorm.register_forward_hook(keep_mlp)]
 
 
 class Hybrid(Hooks):
@@ -167,6 +176,25 @@ class Hybrid(Hooks):
                 self.calls += 1
                 return (self.attn_d[L][None].clone(),) + tuple(args[1:])
             self.handles.append(layer.post_attention_layernorm.register_forward_pre_hook(attn))
+
+
+class Post(Hooks):
+    """Read (iv): both sublayers' outputs after their norms (post_attention_layernorm's and post_feedforward_layernorm's outputs, what the
+    residual adds, `modeling_bolmo.py:346, 353`) set to the donor's stored ones at every layer and row; the host keeps its encoder (the
+    body's input), decoder, final norm and head."""
+    per_layer = 2
+
+    def __init__(self, m, post_d: dict):
+        super().__init__(m)
+        self.post_d = post_d
+
+    def install(self, L, layer):
+        for name, module in (("attn", layer.post_attention_layernorm), ("mlp", layer.post_feedforward_layernorm)):
+            def put(_, args, out, stored=self.post_d[name][L]):
+                assert out.shape[1:] == stored.shape, (L, out.shape, stored.shape)
+                self.calls += 1
+                return stored[None].clone()
+            self.handles.append(module.register_forward_hook(put))
 
 
 class Replace(Hooks):
@@ -399,17 +427,20 @@ def c_summary(recs: list, ms: list) -> dict:
     grid, idx = ms + ["all", "not reached"], draws(len(recs))
     col = lambda key: np.array([r[key] for r in recs], dtype=float)     # noqa: E731
     r0, ra, rd, r2, r3 = (col(k) for k in ("readout_host", "readout_all", "readout_donor", "readout_mlp_attn", "readout_attn"))
+    r4 = col("readout_post") if all(r["readout_post"] is not None for r in recs) else None
     adv, ceil = rd - r0, ra - r0
     out = {"items": len(recs), "host": ci(r0, idx), "all_events": ci(ra, idx), "donor": ci(rd, idx), "donor_advantage": ci(adv, idx),
            "ceiling_change": ci(ceil, idx), "ceiling_share_of_donor_advantage": ratio(ceil, adv, idx),
-           "rule": f"the count is printed only when the ceiling's change over the host (ra − r0) has its 95% interval above 0 and "
-                   f"ra − r0 ≥ {MIN_CEILING} (rd − r0)",
+           "rule": f"the count is printed only when the donor's advantage (rd − r0) and the ceiling's change over the host (ra − r0) "
+                   f"have their 95% intervals above 0 and ra − r0 ≥ {MIN_CEILING} (rd − r0)",
            "background": {"mlp_attn": ci(r2, idx), "attn": ci(r3, idx), "share_mlp": ratio(ceil, adv, idx),
                           "share_mlp_attn": ratio(r2 - r0, adv, idx), "share_attn": ratio(r3 - r0, adv, idx),
                           "donor_minus_mlp_attn": ci(rd - r2, idx)},
            "first_order_all": ci(col("first_order_all"), idx), "grad_forward_gap_max": float(col("grad_forward_gap").max()),
            "grad_expression_gap_max": float(col("grad_expression_gap").max())}
-    out["counts"] = bool(out["ceiling_change"]["lo"] > 0 and ceil.mean() >= MIN_CEILING * adv.mean())
+    if r4 is not None:
+        out["background"].update(post=ci(r4, idx), share_post=ratio(r4 - r0, adv, idx), donor_minus_post=ci(rd - r4, idx))
+    out["counts"] = bool(out["donor_advantage"]["lo"] > 0 and out["ceiling_change"]["lo"] > 0 and ceil.mean() >= MIN_CEILING * adv.mean())
     for name in RANKINGS:
         rM = np.array([r["by_M"][name]["logodds"] for r in recs], dtype=float)
         gold = np.array([r["by_M"][name]["pick_gold"] for r in recs], dtype=float)
@@ -475,16 +506,24 @@ def overlap(rows: list, R: dict, task_of: dict, width: int) -> dict:
                   "Ln_expected": sum(la[L] * lb[L] for L in la) / width, "control_item": j}
         if j is not None:
             bj = sets[j]["S+P0"]
-            per[i].update(control_Ln=len(a2 & {(L, n) for L, _, n in bj}),
-                          control_Ldn=len({(L, R[i] - 1 - r, n) for L, r, n in a} & {(L, R[j] - 1 - r, n) for L, r, n in bj}))
+            bj2, back_a, back_b = {(L, n) for L, _, n in bj}, {(L, R[i] - 1 - r, n) for L, r, n in a}, {(L, R[j] - 1 - r, n) for L, r, n in bj}
+            lj, da, db = (collections.Counter(L for L, _ in bj2), collections.Counter((L, d) for L, d, _ in back_a),
+                          collections.Counter((L, d) for L, d, _ in back_b))
+            per[i].update(control_Ln=len(a2 & bj2), control_Ln_expected=sum(la[L] * lj[L] for L in la) / width,
+                          control_Ldn=len(back_a & back_b), control_Ldn_expected=sum(da[c] * db[c] for c in da) / width)
     out = {"items": len(per), "per_item": per}
     if per:
         out["mean"] = {k: ci([v[k] for v in per.values()], draws(len(per))) for k in ("Lrn", "Lrn_expected", "Ln", "Ln_expected")}
         ctl = [v for v in per.values() if v["control_item"] is not None]
         out["control_items"] = len(ctl)
         if ctl:
-            out["control_mean"] = {k: ci([v[k] for v in ctl], draws(len(ctl))) for k in ("control_Ln", "control_Ldn", "Ln")}
+            out["control_mean"] = {k: ci([v[k] for v in ctl], draws(len(ctl)))
+                                   for k in ("control_Ln", "control_Ln_expected", "control_Ldn", "control_Ldn_expected", "Ln", "Ln_expected")}
     return out
+
+
+def gap_stats(v: list) -> dict:
+    return {"n": len(v), "median": float(np.median(v)), "max": float(max(v)), "above_TOL": sum(x >= TOL for x in v)}
 
 
 def kl_rule(top: dict, rnd: dict, non_finite: int) -> str:
@@ -614,7 +653,7 @@ class Job:
         count = {"items": {"forwards": self.passes, "backwards": 0},
                  "A": {"forwards": 4 * k + len(DONORS) * k * 5 + k * 2 + union + nF + nP + len(PART_B) * k * 3 + 2 * nP, "backwards": heads},
                  "B": {"forwards": len(PART_B) * nF * (1 + 2 * len(CONDITIONS)), "backwards": 0},
-                 "C": {"forwards": (nF + nP) * (4 + len(self.ms) * len(RANKINGS)), "backwards": nF + nP}}
+                 "C": {"forwards": (nF + nP) * (4 + len(self.ms) * len(RANKINGS)) + nF, "backwards": nF + nP}}
         assumed = {"forward_s": 0.1, "backward_s": 0.3}
         fw, bw = sum(c["forwards"] for c in count.values()), sum(c["backwards"] for c in count.values())
         measured = max(mean(v) for v in self.rate.values()) if self.rate else None
@@ -657,7 +696,7 @@ class Job:
             a3[iid] = abs(self.read("F", iid, Hybrid(F, cap.a, self.w("F"), self.every(cap, True)))["logodds"] - rf["logodds"])
         self.gates["2 empty set leaves S"] = all(v < TOL for v in a2.values())
         self.gates["3 F's every event into F leaves F"] = all(v < TOL for v in a3.values())
-        self.gates["4 every event equals the donor's MLP outputs written in"] = all(v["gap"] < TOL for v in a4.values())
+        self.gates["4 every event equals the donor's MLP outputs written in"] = all(v["gap"] < TOL_PATHS for v in a4.values())
         for iid in sorted(set(self.chosen["F"]) | set(self.chosen["S+P0"])):
             r = self.clean["S"][iid] = self.read("S", iid)
             agree[f"S:{iid}"], flips[f"S:{iid}"] = r["pick"] == self.p(iid)[2]["wrong_class"], r["flips"]
@@ -677,13 +716,15 @@ class Job:
             cap = Capture(sp)
             rd = self.read("S+P0", iid, cap)
             a7[iid] = abs(self.read("S", iid, Hybrid(S, cap.a, self.w("S+P0"), self.every(cap, True), cap.attn))["logodds"] - rd["logodds"])
-        self.gates["7 S + P0's MLP events and attention outputs give S + P0"] = all(v < TOL for v in a7.values())
+        self.gates["7 S + P0's MLP events and attention outputs give S + P0"] = all(v < TOL_PATHS for v in a7.values())
+        self.gates["9 clean reads choose their parse's own boundary bits"] = not any(flips.values())
         for iid in sorted(set(heads) | set(self.chosen["S+P0"][:k])):
             a8[iid] = abs(host_grads(self.lib, S, self.p(iid))[2] - self.clean["S"][iid]["logodds"])
         self.grad_ok = all(v < TOL_GRAD for v in a8.values())
         self.out.save("part_a", {"gates": self.gates, "tolerance": TOL, "tolerance_sum": TOL_SUM, "tolerance_grad": TOL_GRAD, "a_items": k,
                                  "1_decomposition": dec, "2_empty": a2, "3_identity_F": a3, "4_two_paths": a4, "5_agree": agree,
                                  "5_flips_nonzero": sum(v > 0 for v in flips.values()), "6_partB_none": a6, "7_P0_body": a7,
+                                 "tolerance_paths": TOL_PATHS, "4_gap": gap_stats([v["gap"] for v in a4.values()]), "7_gap": gap_stats(list(a7.values())),
                                  "8_grad_forward_gap": a8, "8_pass": self.grad_ok, "memory": memory(), "pass": all(self.gates.values())}, t0)
         return all(self.gates.values())
 
@@ -756,6 +797,7 @@ class Job:
         every = self.read("S", iid, Hybrid(S, cap.a, w_d, self.every(cap, True)))
         both = self.read("S", iid, Hybrid(S, cap.a, w_d, self.every(cap, True), cap.attn))
         attn = self.read("S", iid, Hybrid(S, cap.a, w_d, self.every(cap, False), cap.attn))
+        post = self.read("S", iid, Post(S, cap.post)) if donor == "F" else None
         A_d, A_h = torch.stack([cap.a[L] for L in sorted(cap.a)]).flatten(), torch.stack([a_h[L] for L in sorted(a_h)]).flatten()
         flat, size = sc.flatten(), sz.flatten()
         for name in ("score", "size"):
@@ -768,7 +810,7 @@ class Job:
         it = self.items[iid]
         return {"id": iid, "task": it["task"], "donor": donor, "j_star": p[2]["deciding_offset"], "rows": R, "events": sc.numel(),
                 "readout_host": r0, "readout_donor": rd["logodds"], "readout_all": every["logodds"], "readout_mlp_attn": both["logodds"],
-                "readout_attn": attn["logodds"], "by_M": by,
+                "readout_attn": attn["logodds"], "readout_post": None if post is None else post["logodds"], "by_M": by,
                 "smallest": {name: {f"{lvl}:{base}": smallest(self.ms, r0, by[name]["logodds"], every["logodds"], b, lvl)
                                     for lvl in LEVELS for base, b in (("donor", rd["logodds"] - r0), ("ceiling", every["logodds"] - r0))}
                              for name in RANKINGS},

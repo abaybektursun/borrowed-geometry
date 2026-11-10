@@ -39,6 +39,7 @@ GAIN, EXACT, APART = 6.0, 1e-5, 1e-3
 MODULE = "infra.aws_pg.jobs.bytegraft_dryrun_tails"
 TASKS = ("spell", "del_word", "sub_word")
 FAKE_MS = "1,2,3,4,16,64"
+GAPS: dict = {}             # the registered failing inputs' gaps for gates 4 and 7, printed beside TOL_PATHS
 
 
 # ------------------------------------------------------------------------------------------------ fakes
@@ -205,6 +206,25 @@ def bias_core():
 
 def train_shift_core():
     return make_core(TrainShiftBolmo)
+
+
+class DriftBolmo(PlantBolmo):
+    """A forward that runs again on an input and mask it has already seen swaps each byte's plain and boundary classes: the folded
+    log-odds and the pick stay, every boundary bit a read chooses flips. `_decide` never repeats a mask on one input, so the parse filter
+    passes, and the later clean reads disagree with their own parse: gate 9's registered failing input (a model whose forward drifts)."""
+
+    def forward(self, input_ids, boundary_mask=None, use_cache=None):
+        out = super().forward(input_ids, boundary_mask=boundary_mask, use_cache=use_cache)
+        key = (tuple(input_ids[0].tolist()), tuple(boundary_mask[0].tolist()))
+        seen = self.__dict__.setdefault("seen", set())
+        if key in seen:
+            return SimpleNamespace(logits=torch.cat([out.logits[..., Z.BOUNDARY:], out.logits[..., :Z.BOUNDARY]], -1))
+        seen.add(key)
+        return out
+
+
+def drift_core():
+    return make_core(DriftBolmo)
 
 
 def plant_items() -> list:
@@ -437,8 +457,9 @@ def test_known_answers(tmp: pathlib.Path):
     check("check 4: every event equals the donor's MLP outputs written in, and here F's readout (the donors differ only in MLP neurons)",
           abs(every - direct) < T.TOL and abs(every - rF) < T.TOL and abs(rF - rS) > 1.0, (every, direct, rF, rS))
     for cls in (Flipped, FromHybrid, NormFirst):
-        check(f"check 4: {cls.__doc__.strip()} fails it (registered failing input)",
-              abs(read_with(lib, S, p, cls(S, cap.a, downs(Fm), full(cap, True))) - direct) > APART)
+        gap = abs(read_with(lib, S, p, cls(S, cap.a, downs(Fm), full(cap, True))) - direct)
+        GAPS[f"check 4, {cls.__name__}"] = gap
+        check(f"check 4: {cls.__doc__.strip()} fails it at TOL_PATHS (registered failing input)", gap > T.TOL_PATHS, gap)
 
     for k, m, rd in (("S", S, lambda: T.read(lib, S, p)), ("O", O, lambda: T.read_token(O, tq))):
         clean = rd()
@@ -462,9 +483,17 @@ def test_known_answers(tmp: pathlib.Path):
         mlp = read_with(lib, S, p, T.Hybrid(S, cap.a, downs(donor), full(cap, True)))
         if want:
             check("check 7: S + P0 changed in its MLP and its attention: every MLP event plus its attention outputs give its readout, the MLP "
-                  "events alone do not", abs(both - rd) < T.TOL and abs(mlp - rd) > APART, (both, mlp, rd))
+                  "events alone do not", abs(both - rd) < T.TOL and abs(mlp - rd) > T.TOL_PATHS, (both, mlp, rd))
+            post = read_with(lib, S, p, T.Post(S, cap.post))
+            pre = {"attn": cap.attn, "mlp": cap.out}
+            check("read (iv): S + P0's post-norm sublayer outputs written into S give S + P0's readout (its encoder and decoder are S's); its "
+                  "pre-norm outputs written at the same point do not (registered failing input; a one-layer shift would not fail, since with "
+                  "every sublayer written the residual is their sum)", abs(post - rd) < T.TOL and abs(read_with(lib, S, p, T.Post(S, pre)) - rd) > T.TOL_PATHS,
+                  (post, rd))
         else:
-            check("check 7: S + P0 changed outside the body too (the head) fails it (registered failing input)", abs(both - rd) > APART)
+            GAPS["check 7, head changed"] = abs(both - rd)
+            check("check 7: S + P0 changed outside the body too (the head) fails it at TOL_PATHS (registered failing input)",
+                  abs(both - rd) > T.TOL_PATHS, abs(both - rd))
     with T.Hybrid(S, cap.a, downs(so), full(cap, False), cap.attn) as hk:
         T.read(lib, S, p)
     check("check 7: the attention replacement is called once per layer beside the MLP hook", hk.calls == 2 * N_BODY_LAYERS and hk.per_layer == 2)
@@ -564,9 +593,11 @@ def test_helpers():
             ev("y", "F", 0, 1, 2), ev("y", "S+P0", 0, 1, 2), ev("y", "S+P0", 0, 1, 4), {**ev("y", "F", 1, 1, 7), "ranking": "size"}]
     ov = T.overlap(hand, {"x": 2, "y": 2}, {"x": "t", "y": "t"}, 8)
     check("overlap: shared events and neurons against the support-matched expectations Σ a_{L,r} b_{L,r} / 8 and Σ_L a_L b_L / 8, and the "
-          "other item of the same task as control (size-ranking rows ignored)",
-          ov["per_item"]["x"] == {"Lrn": 1, "Lrn_expected": 0.25, "Ln": 1, "Ln_expected": 0.375, "control_item": "y", "control_Ln": 1, "control_Ldn": 1}
-          and ov["per_item"]["y"] == {"Lrn": 1, "Lrn_expected": 0.25, "Ln": 1, "Ln_expected": 0.25, "control_item": "x", "control_Ln": 1, "control_Ldn": 1}
+          "other item of the same task as control with its own expectations (size-ranking rows ignored)",
+          ov["per_item"]["x"] == {"Lrn": 1, "Lrn_expected": 0.25, "Ln": 1, "Ln_expected": 0.375, "control_item": "y", "control_Ln": 1,
+                                  "control_Ln_expected": 0.5, "control_Ldn": 1, "control_Ldn_expected": 0.5}
+          and ov["per_item"]["y"] == {"Lrn": 1, "Lrn_expected": 0.25, "Ln": 1, "Ln_expected": 0.25, "control_item": "x", "control_Ln": 1,
+                                      "control_Ln_expected": 0.125, "control_Ldn": 1, "control_Ldn_expected": 0.125}
           and ov["control_items"] == 2, ov["per_item"])
 
     idx = T.draws(4)
@@ -588,23 +619,31 @@ def test_helpers():
           and T.kl_rule(over, {"lo": 0.5}, 0) == "the strongest 8% do not keep the distribution"
           and T.kl_rule(keep, {"lo": 0.5}, 2).startswith("not evaluated"))
     for frac, counts in ((0.9, True), (0.1, False), (-0.3, False)):
-        recs, grid = synthetic_recs(frac)
+        recs, grid = synthetic_recs(frac, 4.0)
         out = T.c_summary(recs, grid)
         check(f"c_summary: the ceiling at {frac} of the donor's advantage {'prints' if counts else 'does not print (registered failing input)'} "
               "the count; shares of the advantage and of the ceiling only where their denominators' intervals lie above 0",
               out["counts"] is counts and (isinstance(out["score"]["smallest_M"], dict) if counts else out["score"]["smallest_M"] == T.TOO_LITTLE)
               and abs(out["score"]["share_of_donor_advantage"][1]["share"] - frac) < 0.05
-              and (out["score"]["share_of_ceiling"][1] is None) == (frac < 0), (frac, out["counts"], out["ceiling_change"]))
+              and (out["score"]["share_of_ceiling"][1] is None) == (frac < 0) and "post" not in out["background"], (frac, out["counts"], out["ceiling_change"]))
+    recs, grid = synthetic_recs(None, 0.0)
+    out = T.c_summary(recs, grid)
+    check("c_summary: a donor advantage whose interval reaches 0 does not print the count although the ceiling's interval lies above 0 "
+          "(N-a's registered failing input); no share of the advantage is read",
+          out["counts"] is False and out["ceiling_change"]["lo"] > 0 and out["donor_advantage"]["lo"] <= 0
+          and out["score"]["share_of_donor_advantage"][1] is None, (out["donor_advantage"], out["ceiling_change"]))
 
 
-def synthetic_recs(frac: float) -> tuple:
-    """Twenty part C records: host about -3, donor 4 above it, every event `frac` of that, M = 1 a third of the way; ms [1, 4]."""
+def synthetic_recs(frac, adv: float) -> tuple:
+    """Twenty part C records: host about -3, donor `adv` above it, every event `frac` of 4 above the host (with frac None: 0.5 above it,
+    and the donor's advantage spread ±1 around `adv`), M = 1 a third of the way; ms [1, 4]."""
     rng, ms, out = np.random.default_rng(3), [1, 4], []
     for _ in range(20):
         r0 = -3 + 0.1 * rng.standard_normal()
-        rd, ra = r0 + 4, r0 + 4 * frac + 0.05 * rng.standard_normal()
+        rd = r0 + adv + (rng.standard_normal() if frac is None else 0.0)
+        ra = r0 + (0.5 if frac is None else 4 * frac) + 0.05 * rng.standard_normal()
         rM = [r0 + (ra - r0) / 3, ra]
-        out.append({"readout_host": r0, "readout_donor": rd, "readout_all": ra, "readout_mlp_attn": rd, "readout_attn": r0,
+        out.append({"readout_host": r0, "readout_donor": rd, "readout_all": ra, "readout_mlp_attn": rd, "readout_attn": r0, "readout_post": None,
                     "first_order_all": 0.0, "grad_forward_gap": 0.0, "grad_expression_gap": 0.0, "distinct_Ln": [1, 4],
                     "by_M": {k: {"logodds": rM, "pick_gold": [False, True], "flips": [0, 0]} for k in T.RANKINGS},
                     "smallest": {k: {f"{lvl}:{b}": T.smallest(ms, r0, rM, ra, rd - r0 if b == "donor" else ra - r0, lvl) for lvl in T.LEVELS
@@ -634,7 +673,8 @@ def test_job(tmp: pathlib.Path):
     items with their reasons; part A; F's count is the three planted events and its ceiling its advantage; P0's MLP events and attention
     outputs give its readout; picks, flips, distinct neurons, overlap and recurrence with their expectations; part B with its rule. Then
     one registered failing input per stop: F's stored rows marking right an item F gets wrong (check 5), too few items (check 0), a
-    recorded root that differs (N1), a P0 that changes the head too (check 7), a train-mode forward that differs (check 8)."""
+    recorded root that differs (N1), a P0 that changes the head too (check 7), a forward that drifts on repeated inputs (check 9), a
+    train-mode forward that differs (check 8)."""
     items = plant_items()
     I.write_set(tmp / "dev.jsonl", items)
     lib = boot(tmp, "skew_core", items)
@@ -661,8 +701,11 @@ def test_job(tmp: pathlib.Path):
           and len(st["items"]["chosen"]["F"]) == 12 and len(st["items"]["chosen"]["S+P0"]) == 16 and sel["F"]["dropped_where"] == {"prompt": 4}
           and sel["F"]["kept"] == 12 and sum(sel["F"]["dropped_by_task"].values()) == 4 and sel["F"]["input_bytes_mean"]["dropped"] is not None, sel)
     pa = st["part_a"]
-    check("job: part A passes every gate, on three items, the clean reads choose their own bits",
-          pa["pass"] and pa["8_pass"] and not failed(m) and pa["5_flips_nonzero"] == 0 and len(pa["8_grad_forward_gap"]) >= 3, pa["gates"])
+    check("job: part A passes every gate, on three items, the clean reads choose their own bits; gates 4 and 7 read at TOL_PATHS with "
+          "their median and largest gaps recorded",
+          pa["pass"] and pa["8_pass"] and not failed(m) and pa["5_flips_nonzero"] == 0 and len(pa["8_grad_forward_gap"]) >= 3
+          and pa["tolerance_paths"] == T.TOL_PATHS and pa["4_gap"]["n"] == 6 and pa["7_gap"]["n"] == 16
+          and pa["4_gap"]["median"] <= pa["4_gap"]["max"] < T.TOL_PATHS and pa["7_gap"]["max"] < T.TOL_PATHS, pa["gates"])
     ms_ = [int(x) for x in FAKE_MS.split(",")]
     cf, cp = st["part_c_F"], st["part_c_S+P0"]
     at3 = ms_.index(3)
@@ -675,9 +718,10 @@ def test_job(tmp: pathlib.Path):
           and abs(cf["ceiling_share_of_donor_advantage"]["share"] - 1) < 1e-4, cf["score"]["smallest_M"])
     bf, bp = cf["background"], cp["background"]
     check("job: background reads: P0's MLP events plus attention outputs give its readout and its MLP events alone do not; F (MLP only) "
-          "gains nothing from attention outputs",
+          "gains nothing from attention outputs; F's post-norm outputs give its readout (its encoder and decoder are S's here), read for F only",
           abs(bp["share_mlp_attn"]["share"] - 1) < 1e-4 and abs(bp["donor_minus_mlp_attn"]["mean"]) < 1e-4 and abs(bp["share_mlp"]["share"] - 1) > 1e-3
-          and abs(bf["share_attn"]["share"]) < 1e-4 and abs(bf["donor_minus_mlp_attn"]["mean"]) < 1e-4, (bf, bp))
+          and abs(bf["share_attn"]["share"]) < 1e-4 and abs(bf["donor_minus_mlp_attn"]["mean"]) < 1e-4
+          and abs(bf["share_post"]["share"] - 1) < 1e-4 and abs(bf["donor_minus_post"]["mean"]) < 1e-4 and "post" not in bp, (bf, bp))
     check("job: three distinct (L, n) in F's top 3 on every item", cf["distinct_Ln_score"][at3]["mean"] == 3 and cf["distinct_Ln_score"][at3]["lo"] == 3)
     recur = {(L, n): (c, e) for L, n, c, e in cf["top256"]["score"]["top_recurring"]}
     check("job: F's planted neurons recur in all 12 items' top 256, far above their expectation; the size ranking's recurrence is beside it",
@@ -688,8 +732,9 @@ def test_job(tmp: pathlib.Path):
           list(top.columns) == ["item", "donor", "ranking", "L", "r", "n", "sign_a_d", "a_d", "a_h", "score", "size"] and len(top) == 2 * 256 * 28
           and top.groupby(["item", "donor", "ranking"]).size().eq(256).all())
     ov = st["overlap"]
-    check("job: the overlap reads the 12 items both donors hold against support-matched expectations and a same-task control item",
-          ov["items"] == 12 and ov["control_items"] == 12 and all(v["Ln"] >= 1 and "Ln_expected" in v for v in ov["per_item"].values()), ov["mean"])
+    check("job: the overlap reads the 12 items both donors hold against support-matched expectations and a same-task control item with "
+          "its own expectations", ov["items"] == 12 and ov["control_items"] == 12 and all(v["Ln"] >= 1 and "Ln_expected" in v for v in ov["per_item"].values())
+          and set(ov["control_mean"]) == {"control_Ln", "control_Ln_expected", "control_Ldn", "control_Ldn_expected", "Ln", "Ln_expected"}, ov["control_mean"])
     lines = {f: (out / f).read_text().splitlines() for f in ("partB_items.jsonl", "partC_items.jsonl")}
     check("job: one line per part B read and per part C item", {k: len(v) for k, v in lines.items()} == {"partB_items.jsonl": 36, "partC_items.jsonl": 28})
     recs, cells = [json.loads(x) for x in lines["partB_items.jsonl"]], st["part_b"]["cells"]
@@ -718,6 +763,10 @@ def test_job(tmp: pathlib.Path):
     res, m, _ = run_job(tmp, "outside", "plant_core", rows["outside"], folders["outside"], "--n-items", "4")
     check("job: a P0 that also changes the head fails check 7 alone, and the job stops non-zero (registered failing input)",
           res.returncode != 0 and failed(m) == ["7 S + P0's MLP events and attention outputs give S + P0"], res.stderr[-2000:])
+    res, m, _ = run_job(tmp, "drift", "drift_core", rows["attn"], folders["attn"], "--n-items", "4")
+    check("job: a forward that drifts on a repeated input flips the clean reads' boundary bits and fails gate 9 alone; the job stops "
+          "non-zero (registered failing input)", res.returncode != 0 and failed(m) == ["9 clean reads choose their parse's own boundary bits"]
+          and m["steps"]["part_a"]["5_flips_nonzero"] > 0, res.stderr[-2000:])
     res, m, _ = run_job(tmp, "train_shift", "train_shift_core", rows["attn"], folders["attn"], "--n-items", "4")
     check("job: a train-mode forward whose log-odds differs fails check 8 alone; part A's gates pass, part B runs, and the job stops non-zero "
           "before part C (registered failing input)", res.returncode != 0 and not failed(m) and m["steps"]["part_a"]["8_pass"] is False
@@ -739,6 +788,7 @@ def main():
         (tmp / fn.__name__).mkdir()
         fn(tmp / fn.__name__)
         print(f"{fn.__name__}: {COUNT['checks'] - before}", flush=True)
+    print("registered failing inputs of gates 4 and 7, gap against TOL_PATHS", T.TOL_PATHS, {k: round(v, 4) for k, v in GAPS.items()})
     print(f"checks: {COUNT['checks']}")
     print("BYTEGRAFT_DRYRUN_TAILS_OK")
 

@@ -1,8 +1,23 @@
 # tails_1: notes for a reviewer (2026-11-10, after `review_2026-11-10_tails.md`)
 
-Job `infra/aws_pg/jobs/bytegraft_tails.py`; weight-free tests `infra/aws_pg/jobs/bytegraft_dryrun_tails.py` (90 checks, all pass on
+Job `infra/aws_pg/jobs/bytegraft_tails.py`; weight-free tests `infra/aws_pg/jobs/bytegraft_dryrun_tails.py` (95 checks, all pass on
 the fakes); plan of record `GRAFT.md` first steps item 5, ways 7 and 8; the paper `LIT_surgery.md` §4a; the review of 16c16fb88,
-`review_2026-11-10_tails.md`, with the coordinator's decisions applied below. Not launched.
+`review_2026-11-10_tails.md`, with the coordinator's decisions applied below. Not launched from this commit.
+
+**2026-11-10, `tails_1` stopped at part A.** Run from 7a116b1e7 (`s3://pg-lineage-769063704696/results/bytegraft/tails/tails_1/out/metrics.json`,
+`steps.part_a`), exit 1: gates 4 and 7 failed at 1e-4, every other gate passed. Gate 4, 6 comparisons: median gap 1.4e-5, max 1.5e-4
+(S+P0:dev:del_char:0058, −3.2282 against −3.2284); gate 7, 48 items: median 8.8e-6, max 2.2e-4 (dev:spell:0038); gates 2, 3 and 6
+read exactly 0.0, and gate 8 (train-mode against eval kernels, the other comparison of two computation orders) read up to 3.3e-4. Item
+choice (same file, `steps.items.selection`): F kept 48 of 73 visited, every drop at a prompt position (`ins_char`, `spell`, `sub_char`
+7 each), mean input 400 bytes kept against 302 dropped; S + P0 kept 48 of 50, both drops in answer bits. Peak host RSS 16.3 GB, GPU
+22.8 GB, 0.066 s per forward. No part B or C result exists. The new line: gates 4 and 7 use `TOL_PATHS` = 1e-3 (the comment in the
+job gives the measurement and the reason: two orders of the same float32 sum, about five times the largest gap seen, a hundred times
+below the smallest effect read); gates 2, 3 and 6 keep 1e-4. `part_a` records `tolerance_paths` and the median and largest gap of
+gates 4 and 7 (`4_gap`, `7_gap`). The registered failing inputs still fail at the new line: on the fakes their gaps are 94, 96 and 215
+log-odds (gate 4) and 2.5 (gate 7). Also added from the reviewer's second read: the count rule needs the donor's advantage interval
+above 0 too (N-a); the control item's own chance expectations beside its overlap and the same-item one (N-b); gate 9, no boundary flip
+on any clean read (N-c); read (iv) for F, both sublayers' post-norm outputs written in (`Post`, one forward per F item), so rd − (iv) is
+the part outside the body's two sublayers including their norm gains. Fresh prefix: `results/bytegraft/tails/tails_2`.
 
 ## The step's three lines
 
@@ -70,6 +85,7 @@ Bolmo: `modeling_bolmo.py` md5 d09585a7 (the file S and F load; `NOTES_probe.md`
 | N6 | Checks 1 and 6 (and 2, 3, 4, 8) read `--a-items` items, at least 3 (asserted). |
 | N7 | Peak host RSS and peak GPU memory in `models`, `part_a` and every part C progress step. |
 | N8, N10 | No change (the review's own reading: correct and small; the size ranking is the structured comparison). |
+| second read | N-a: `counts` also needs rd − r0's interval above 0. N-b: `overlap.control_mean` holds the control's own expectations (`control_Ln_expected`, `control_Ldn_expected`) beside the same-item overlap and its expectation. N-c: gate 9. Read (iv) for F (`background.post`, `share_post`, `donor_minus_post`). |
 
 ## Things the review or the decisions state that the code or the forward path qualifies
 
@@ -77,6 +93,10 @@ Bolmo: `modeling_bolmo.py` md5 d09585a7 (the file S and F load; `NOTES_probe.md`
    `post_attention_layernorm` and `post_feedforward_layernorm` gains still apply (`modeling_bolmo.py:313-314` built, `:346`, `:353`
    applied), and F's gains differ from S's. rd − (ii) is everything outside those two pre-norm outputs: the body's norm gains, the
    encoder, the decoder, the final norm and the head. For S + P0 the gains are S's (P0 changes 2-D body weights only), so check 7 holds.
+   Read (iv) writes the post-norm outputs instead, so rd − (iv) leaves out the gains: it is the encoder (the body's input row), the
+   decoder, the final norm and the head. With every sublayer's post-norm output written, the body's last residual is the host's input
+   row plus their sum, so the order of the layers does not enter (a one-layer shift of the stored outputs gives the same readout; the
+   test's failing input for (iv) is the pre-norm outputs written at the post-norm point).
 2. A control item at (L, r, n) has no meaning by raw row index, since items have different row counts; the control is read at (L, n)
    and at (L, rows back from the deciding row, n).
 3. On the fakes the new null matters: zero-score ties put both donors' top 256 in the same cells, and the observed overlap at (L, r, n)
@@ -92,16 +112,17 @@ Bolmo: `modeling_bolmo.py` md5 d09585a7 (the file S and F load; `NOTES_probe.md`
 | The hybrid's own parse | `any_flip_share` per M |
 | The xLSTM train-mode backward against the eval readout | check 8 (stops before part C) |
 | S + P0 equals the committed P0 | roots compared, stop on mismatch |
-| Rows = mask.sum(); real downs bias-free; hybrid = replacement at fp32; stored rows = models; S + P0's body reproduces it | the row assertion in `cross`; checks 1, 4, 5, 7 |
+| Rows = mask.sum(); real downs bias-free; hybrid = replacement at fp32; stored rows = models; S + P0's body reproduces it | the row assertion in `cross`; checks 1, 4, 5, 7 (4 and 7 at TOL_PATHS, measured by tails_1) |
+| A forward that differs between repeated reads | gate 9 (no boundary flip on a clean read) |
 | Rates and memory | `items.seconds_per_forward`, `plan`, `memory` |
 
 ## Sizing (assumed; `plan` records the measured rate before part A)
 
 48 items per donor, inputs about 410 bytes, about 130 rows, about 17M events per item. Forwards: item choice about 600; part A about
 340 (checks 1, 2–4, 3 and 6 on 3 items, check 5 on every chosen item, check 7 two per S + P0 item) and up to 6 backward passes; part B
-3 × 48 × 7 = 1,008; part C 96 × 31 = 2,976 (donor read, 27 top-M reads, every MLP event, (ii), (iii)) and 96 backward passes. About
-4,900 forwards and about 100 backward passes; at an assumed 0.1 s per forward and 0.3 s per backward pass, about 9 GPU-minutes of
-compute plus loading four models. Memory: about 22 GB of GPU for the four models; host under 20 GB (one CPU state, P0's changed
+3 × 48 × 7 = 1,008; part C 96 × 31 + 48 = 3,024 (donor read, 27 top-M reads, every MLP event, (ii), (iii), and (iv) for F) and 96
+backward passes. About 4,950 forwards and about 100 backward passes; at an assumed 0.1 s per forward and 0.3 s per backward pass,
+about 9 GPU-minutes of compute plus loading four models. tails_1 measured 0.066 s per forward (`steps.plan`), so about 6 minutes. Memory: about 22 GB of GPU for the four models; host under 20 GB (one CPU state, P0's changed
 tensors while applied); by that count g6e.2xlarge is enough. The operations note says a job that loads S, F and O at once asks for
 g6e.4xlarge first (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md:12-13`, after GPU test run 1 was killed by host memory);
 the launch line follows the coordinator's order, g6e.2xlarge first, on the review's count (one CPU state, no read workers; the killed run
@@ -109,7 +130,7 @@ held two CPU states, an 8.39 GB table and three workers). Peak host RSS is recor
 
 ## Launch (checked with `BG_DRY=1`, nothing launched; the prefix is empty)
 
-`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_tails --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/tails/tails_1 --args " --out /work/out --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --rows-s s3://pg-lineage-769063704696/results/bytegraft/explore/explore_pre_3/out/S_dev/items.parquet --rows-f s3://pg-lineage-769063704696/results/bytegraft/explore/explore_pre_3/out/F_dev/items.parquet --rows-p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/items.parquet --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"`
+`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_tails --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/tails/tails_2 --args " --out /work/out --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --rows-s s3://pg-lineage-769063704696/results/bytegraft/explore/explore_pre_3/out/S_dev/items.parquet --rows-f s3://pg-lineage-769063704696/results/bytegraft/explore/explore_pre_3/out/F_dev/items.parquet --rows-p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/items.parquet --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"`
 
 `pg run --type` takes a comma list in preference order (`infra/aws_pg/pg.py:690-692`). The job also reads
 `…/m1m_lora_lr1e-4_1/out/commits.jsonl` for N1.
@@ -121,22 +142,25 @@ held two CPU states, an 8.39 GB table and three workers). Peak host RSS is recor
 per-item smallest M, distinct neurons per M, the prompt tail and gold byte), `top256.parquet` (item, donor, ranking, L, r, n, sign_a_d,
 a_d, a_h, score, size; score and size rankings).
 
-## Tests (`bytegraft_dryrun_tails.py`, 90 checks)
+## Tests (`bytegraft_dryrun_tails.py`, 95 checks)
 
 Fakes extend `bytegraft_dryrun_core`'s (imported, not edited): `TailBody` (Bolmo's reordered-norm layer), `PlantBolmo` (S and F differ in
 exactly three neurons), `CrossBolmo` (rows read earlier rows), `SkewBolmo` (F's predictor flips S's bit at 'z'), `BiasBolmo`,
 `TrainShiftBolmo` (train-mode logits × 1.01), `TailToken` (O). P0 for the fakes: the planted neuron, optionally an attention change
 (o_proj at layer 14) and a head change.
-- Helpers (15): `token_input`; `choose`; `top_stats` with its expectation and no division by a sum not above 0; `overlap` with its
+- Helpers (16): `token_input`; `choose`; `top_stats` with its expectation and no division by a sum not above 0; `overlap` with its
   expectations and control; `ci`; `ratio` and its two failing inputs; `smallest`; `grid_median`; `kl_rule`'s four outcomes;
-  `c_summary`'s frozen rule at 0.9 (prints) and at 0.1 and −0.3 of the advantage (does not; registered failing inputs).
+  `c_summary`'s frozen rule at 0.9 (prints) and at 0.1 and −0.3 of the advantage, and with the advantage's interval reaching 0 (does
+  not; registered failing inputs).
 - Planted pair (17): as before, plus `flips` (0 on S's clean read; 1 when the mask's bit at C−1 is flipped).
-- Part A (33): checks 1, 2, 3, 4, 6 with their failing inputs (6's: the held scale computed with the next layer's matrix); check 7 on a
-  P0 changed in attention and MLP (the MLP events alone do not reproduce it) and its failing input (a P0 that changes the head); check 8.
+- Part A (36): checks 1, 2, 3, 4, 6 with their failing inputs (6's: the held scale computed with the next layer's matrix; 4's at
+  TOL_PATHS); check 7 on a P0 changed in attention and MLP (the MLP events alone do not reproduce it) and its failing input (a P0 that
+  changes the head, gap 2.5 against TOL_PATHS); read (iv) gives that P0's readout and its pre-norm outputs at the same point do not; check 8.
 - Part B (8): masks; held = gain × kept output × 1/RMS of the same call's W a; free = the kept output's own; the scale taken from the
   zeroed output gives the free read (W3's failing input).
-- The job end to end (17): roots equal, memory; dropped items with prompt positions; part A on 3 items; F's count prints with median 3;
+- The job end to end (18): roots equal, memory; dropped items with prompt positions; part A on 3 items; F's count prints with median 3;
   P0's (ii) equals its readout; distinct neurons; recurrence beside expectation; parquet with both rankings; overlap with control; part
   B with intervals, rule and caveats. One run per stop, each must exit non-zero: F's stored rows marking right an item F gets wrong
-  (check 5), two items per donor (check 0), a recorded root that differs (N1), a P0 changing the head (check 7), a train-mode forward that
-  differs (check 8, after part B, before part C).
+  (check 5), two items per donor (check 0), a recorded root that differs (N1), a P0 changing the head (check 7), a forward that drifts on
+  a repeated input (`DriftBolmo`: plain and boundary classes swapped, so picks and folded log-odds stay and every chosen bit flips; check
+  9), a train-mode forward that differs (check 8, after part B, before part C).
