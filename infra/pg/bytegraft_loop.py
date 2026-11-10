@@ -196,7 +196,35 @@ V6_RECIPE = ("A rank-1 term reads as when (its input direction v) and what (its 
              "softmax saturates.\n")
 assert GOAL_V5.count(V5_REPEAT) == 1
 GOAL_V6 = GOAL_V5.replace(V5_REPEAT, V5_REPEAT + V6_UNITS + V6_RECIPE)
-GOALS = {1: GOAL_V1, 2: GOAL_V2, 3: GOAL_V3, 4: GOAL_V4, 5: GOAL_V5, 6: GOAL_V6}
+# Version 7 (2026-11-10) is for an editor that starts from a stored low-rank patch P0, given as the start patch: the scripted rank-1 LoRA's
+# commit (m1m_lora_lr1e-4_1 commit 1, one rank-1 term on each of the 112 2-D body weights, PEFT's form at α = 32, rate 1e-4, F the teacher),
+# and reads and compresses it term by term: what each term that matters does, and P0's score with fewer stored numbers. The tools are
+# term_effect and term_reads (bytegraft_lib), write_lowrank and fit_terms(alpha=32). The scripted comparison is the components script's curve
+# (infra/pg/bytegraft_components_script.json: the top k by ablation, without and with a refit) from the --beat file ({beat}; {curve},
+# `curve_text`). v6's unit costs, attention facts, QK recipe and its controls, v4's measured facts and v4's closing lines are kept verbatim.
+V4_MEASURED = GOAL_V4[GOAL_V4.index("Measured already, on the 1,200 published items:"):GOAL_V4.index("fit and rank_delta are tools")]
+V4_TAIL = GOAL_V4[GOAL_V4.index("Fresh words and 12 tasks"):]
+assert V4_MEASURED.endswith(".\n\n") and V4_TAIL.endswith("{budget line}\n") and GOAL_V6.endswith(V4_TAIL)
+GOAL_V7 = """You are editing the weights of a language model, one rank-1 term at a time. Your goal: give model S a text-editing skill it lacks: following a literal instruction to edit the words or letters of a text.
+Score: mean percent correct on 12 tasks, on fresh words, with your patch at or under {cap} stored numbers. Fewer numbers break ties.
+Model F has the skill: it scores {C_F} on these tasks, and S scores {C_S}.
+You start from patch P0 ({chain}, {C_P0}), already loaded. reset() returns to S. A patch applies to S alone.
+
+P0 holds one rank-1 term u vᵀ on each 2-D weight of S's body (q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj and down_proj of each of the 16 layers): 112 terms, fitted by gradient descent with F's outputs as the target (LoRA in PEFT's form, α = 32, rate 1e-4, 5.5M tokens) and written with no reason. Your working state holds them as its terms. P0 itself is core.models.Patch.read(cfg["start_patch"]); for each of its ops, u = P0.arrays[op["U"]][:, 0] and v = P0.arrays[op["V"]][:, 0] on op["tensor"]. A term adds (v·x)·u to its layer's output, x the layer's input: v says when it acts and u says what it writes.
+Your job has two parts. Say what each term that matters does: when it fires, what it writes, and on which items it changes the answer. And reach P0's score with fewer stored numbers: remove, merge, move or rewrite terms and refit them, with a reason from item-level reads for every term you keep.
+
+The method is the work. Do it item by item:
+1. Take items that S gets wrong and F gets right. {items}
+2. term_effect(tensor, item) gives the exact change of the gold byte's log-odds at the deciding row when that one term is removed, on S's parse; the deciding row predicts S's first wrong byte unless you give an offset. Read every term on a few items of each task before you choose.
+3. term_reads(tensor, items) gives v·x at every row of each item, on S and on your working model, with the bytes of the rows where it is largest: when the term fires.
+4. Read what u does downstream with the tools for neurons and heads: step(item), acts(model, item, layer), head_pattern(model, item, layer, head){folder_reads}, patch and head_patch.
+5. Write the patch you keep: reset(), then write_lowrank(tensor, u, v, reason) for each term you keep, its reason citing the items and what term_effect and term_reads showed; a merged, moved or rewritten term is written the same way. Then fit_terms(fit_cfg, alpha=32) refits all your terms in P0's own form with every other entry held, and each keeps its reason.
+Repeat over several items and several tasks before you score dev. A term that matters on one item is a lead, not a finding.
+""" + V6_UNITS + V6_RECIPE + """
+{beat} {curve} Your fits will be matched afterwards by a scripted run with the same total fit tokens, so fitting longer is not a win.
+
+""" + V4_MEASURED + V4_TAIL
+GOALS = {1: GOAL_V1, 2: GOAL_V2, 3: GOAL_V3, 4: GOAL_V4, 5: GOAL_V5, 6: GOAL_V6, 7: GOAL_V7}
 # v4's template keys beyond the shared ones, filled by `v4_values`.
 V4_ITEMS_FOLDER = ("Your data folder's rounds/R1/first_errors.jsonl has one row per item with S_correct, F_correct, j_star (S's first "
                    "wrong byte) and, on the editing tasks, edit_row and kind; its dev rows are items of dev_items().")
@@ -211,6 +239,8 @@ V4_TOOLS = ("step", "patch", "head_patch", "acts", "head_pattern", "ablate_effec
             "head_copy_effect", "write_neuron", "write_head", "fit", "rank_delta", "score_dev", "state", "dev_items", "guard_proxy")
 V5_TOOLS = V4_TOOLS + ("write_reasons", "solve", "gains", "prune")
 V6_TOOLS = V5_TOOLS + ("write_lowrank", "write_lowrank_init", "fit_terms")
+V7_TOOLS = ("term_effect", "term_reads", "write_lowrank", "fit_terms", "reset", "step", "acts", "head_pattern", "patch", "head_patch", "dev_items",
+            "score_dev", "guard_proxy")
 LIBRARY = Path("infra") / "pg" / "bytegraft_lib.py"
 INTERNAL = re.compile(r" \((?:C\d+|SPEC|adoptions?|review|instruments|Syed)[^()]*(?:\([^()]*\)[^()]*)*\)")
 
@@ -264,6 +294,25 @@ def beat_text(beat: dict) -> str:
             "and so does the same score with fewer numbers.")
 
 
+def curve_text(beat: dict) -> str:
+    """Goal text v7's sentences on the scripted comparison, from the --beat file's "curve" (`beat_from_run.py --curve`, out of the components
+    script's components.json): {"run", "items", "S", "P0", "refit_tokens", "points": [{"kind": "top" or "random", "k", "seed", "refit", "N",
+    "C"}]}, accuracy against terms kept on a subset of dev. Which terms the ranking kept is not given."""
+    c = beat["curve"]
+
+    groups = ((("top", False), "Top k with no refit"), (("top", True), f"Refitted in P0's form with {c['refit_tokens']:,} tokens"),
+              (("random", False), "k terms at random, no refit"))
+    lines = []
+    for (kind, refit), head in groups:
+        got = [f"{p['k']} ({p['N']:,} numbers{'' if p['seed'] is None else ', seed ' + str(p['seed'])}) {p['C']:.2f}"
+               for p in c["points"] if p["kind"] == kind and p["refit"] == refit]
+        if got:
+            lines.append(f" {head}: {'; '.join(got)}.")
+    return (f"The scripted comparison ({c['run']}, no LLM) ranked P0's terms by how far the gold byte's log-odds fall when each one alone is "
+            f"removed, kept the top k and scored them by decode on {c['items']} dev items, where S scores {c['S']:.2f} and P0 {c['P0']:.2f}."
+            + "".join(lines))
+
+
 def v4_values(cfg: dict) -> dict:
     """v4's template keys. The data folder sentences appear only when a folder is given (SPEC §9.2; `folder_given`), and the dev rows
     sentence only when the kernel's inputs hold S's and F's rows on dev (`r1`, the editor's --dev-bases, or `dev_rows`, its
@@ -297,7 +346,8 @@ TOOLS = [
                     "head_pattern (what a head reads at the deciding row), head_copy_effect, write_head (every change with a "
                     "reason; a whole head is 1,048,832 numbers; q_norm and k_norm divide by one RMS over all 16 heads, so one "
                     "head's q or k rows rescale all 16 heads' q and k), and write_lowrank (a rank-1 term u vᵀ on a body weight, "
-                    "m + n numbers, with a reason) and fit_terms. A reading on the real models (rehearsal, exploratory; "
+                    "m + n numbers, with a reason), fit_terms, and per rank-1 term term_reads (what it fires on) and "
+                    "term_effect (the exact change when it is removed). A reading on the real models (rehearsal, exploratory; "
                     "stage_a.json key v26.O17_body_split, 1,200 published items): S scores 23.83, S with F's body attention "
                     "tensors only 21.50, with F's body MLP tensors only 29.00, with F's whole body 42.33. "
                     "help(bytegraft_lib) lists them. save_patch(patch, name) writes outbox/<name>/ for "
@@ -675,10 +725,12 @@ class Run:
                   "{budget line}": budget_line(self.meter, self.limits)}
         if self.cfg["goal_version"] == 2:
             values["{angle}"] = ANGLES[self.cfg["angle"]]
-        if self.cfg["goal_version"] in (4, 5, 6):
+        if self.cfg["goal_version"] in (4, 5, 6, 7):
             values.update(v4_values(self.cfg))
-        if self.cfg["goal_version"] in (5, 6):
+        if self.cfg["goal_version"] in (5, 6, 7):
             values["{beat}"] = beat_text(self.cfg["beat"])
+        if self.cfg["goal_version"] == 7:
+            values["{curve}"] = curve_text(self.cfg["beat"])
         text = GOALS[self.cfg["goal_version"]]
         for key, value in values.items():
             if key not in text:

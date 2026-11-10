@@ -2154,7 +2154,8 @@ def test_components_script(job):
     the commit's own rows (the known number), N of every kept set the sum of (m + n) over its terms, the refit at 32 saved and valid, the
     output files copied to out/. With a planted readout that only the gain term moves: it ranks first and alone has a drop, removing it reads
     S, every top k keeps P0's decode score, a random k keeps it exactly when it holds that term and reads S's otherwise; kept alone it
-    gives P0's score and removed it gives S's."""
+    gives P0's score and removed it gives S's. Goal text v7's tools against the script: `term_effect` on P0's working state equals the
+    script's states item by item, and `fit_terms(alpha=32)` equals the script's refit (`factor_fit` at alpha 32) bit for bit."""
     import contextlib
     import io
     from infra.aws_pg.jobs.bytegraft_editor import fill_script
@@ -2276,6 +2277,31 @@ def test_components_script(job):
     logs = bs.copy_logs(lib.cfg["scratch"], copied)
     check("components: the scorer copies components.json and components_rows.parquet to out/", logs["components.json"] == "components.json"
           and logs["components_rows.parquet"] == "components_rows.parquet" and json.loads((copied / "components.json").read_text()) == out)
+
+    # goal text v7's tools against this script's numbers (2026-11-10): term_effect on P0's working state is the drop the script read, item by
+    # item, to the last bit; fit_terms(alpha=32) on the top-4 terms is factor_fit at alpha 32 on the same patch, bit for bit, and without
+    # alpha it is another fit (the registered failing input)
+    lib.load_patch(P0)
+    dev_by_id = {x["id"]: x for x in lib.dev_items()}
+    pairs = [(r["tensor"], i) for r in (out["ranks"][0], out["ranks"][57]) for i in (0, n - 1)]
+    effects = [lib.term_effect(t, dev_by_id[out["items"][i]["id"]]) for t, i in pairs]
+    check("components: term_effect on P0's working state equals the script's states item by item (with: P0; without: P0 without that term), "
+          "to the last bit", all(e["with"] == out["states"]["P0"]["logodds"][i] and e["without"] == out["states"][f"drop:{t}"]["logodds"][i]
+                                 for e, (t, i) in zip(effects, pairs)), [(e["with"], e["without"]) for e in effects])
+    sub, fit4 = P0.select(sorted(r["op"] for r in out["ranks"][:4])), {"max_tokens": 400, "seed": 0, "lr": 1e-4}
+    lib.load_patch(sub)
+    lib.fit_terms(fit4, alpha=32)
+    by_terms = lib.work_patch()
+    by_factor, _ = lib.factor_fit(sub, fit4, alpha=32)
+    lib.load_patch(sub)
+    lib.fit_terms(fit4)
+    plain = lib.work_patch()
+    factors = lambda p: {op["tensor"]: (p.arrays[op["U"]], p.arrays[op["V"]]) for op in p.ops}     # noqa: E731
+    same = lambda a, b: a.keys() == b.keys() and all(np.array_equal(a[k][0], b[k][0]) and np.array_equal(a[k][1], b[k][1]) for k in a)   # noqa: E731
+    check("components: fit_terms(alpha=32) on loaded terms is factor_fit(alpha=32) on that patch, bit for bit, and moved them; fit_terms with no "
+          "alpha is another fit", same(factors(by_terms), factors(by_factor)) and not same(factors(by_factor), factors(sub))
+          and not same(factors(plain), factors(by_factor)))
+    lib.reset()
 
     ns, out, printed = run(COMP_PLANTED)
     S0, full = out["states"]["S"]["mean"], out["states"]["P0"]["mean"]

@@ -3591,6 +3591,93 @@ def test_qk_recipe(tmp: pathlib.Path):
     lib.reset()
 
 
+def test_term_reads(tmp: pathlib.Path):
+    """`term_reads` and `term_effect` (goal text v7), through the real library, against planted known answers. On `CrossRowBolmo`, whose body
+    runs on bytes, only byte 'S' carries coordinate 2 and no layer writes it, so a term whose v is e_2 on a layer's gate_proj (input: the
+    layer's input) reads v·x = 1 at exactly the rows of byte 'S' and 0 at every other row, on S and on the working model; a term on the layer
+    before that writes coordinate 2 moves the working model's read, and only it, by 0.1 × its size × the neuron's activation (the fake's
+    layer adds 0.1 × the MLP's output); a term on down_proj with v = e_n reads neuron n's activation exactly as `acts` reads it. On
+    `HeadSkillBolmo`, whose body runs on patches, only BOS carries coordinate BOS_COORD, so q_proj's term with that v reads 2 at the BOS
+    patch row alone. `term_effect`: a term that does nothing gives exactly 0; a term on the skill layer's down_proj that writes coordinate 6
+    where neuron EARLY fires gives the change between the working state with and without it, each read on S's parse with the state
+    loaded whole, to the last bit; with two terms on one tensor each is removed alone, and the hook is gone after the call."""
+    items = [item(f"Spell S then {c} as S", SKILL_BYTE, "spell", c, i) for i, c in enumerate("abcd")]
+    lib = boot_lib(tmp / "terms", "cross_row_core", items)
+    e = lambda i, n=H_SIZE: torch.nn.functional.one_hot(torch.tensor(i), n).float()      # noqa: E731
+    L, n = 4, 3
+    g, down_before, down = (f"model.layers.{L}.mlp.gate_proj.weight", f"model.layers.{L - 1}.mlp.down_proj.weight",
+                            f"model.layers.{L}.mlp.down_proj.weight")
+    lib.reset()
+    raises("[terms] term_reads with no term on the tensor raises", ValueError, lambda: lib.term_reads(g, items[:1]))
+    lib.write_lowrank(g, 0.01 * torch.ones(I_SKILL), e(2), reason="dry run: a detector of coordinate 2, which byte 'S' alone carries")
+    r = lib.term_reads(g, items, top=3)
+    planted = []
+    for it, rec in zip(items, r["items"]):
+        x, _, _ = lib._decide(lib.model("S"), it, rec["deciding_offset"])
+        planted.append([1.0 if b == ord("S") + Z.OFFSET else 0.0 for b in x[0].tolist()])
+    check("[terms] a planted detector reads back its planted rows: v·x is 1 at every row of byte 'S' and 0 at every other row, on S and on the "
+          "working model, rows read as bytes", all(rec["S"] == want == rec["work"] and rec["rows_are"] == "byte" for rec, want in zip(r["items"], planted))
+          and r["input"].startswith("the residual stream after the attention sublayer"), [rec["S"] for rec in r["items"]][:1])
+    check("[terms] the top rows by |v·x| are the 'S' rows (three a prompt here), with their bytes", all(sum(want) == 3 for want in planted)
+          and all(len(rec["top"]) == 3 and all(t["row_text"] == "S" and t["work"] == 1.0 for t in rec["top"]) for rec in r["items"]), r["items"][0]["top"])
+    lib.write_lowrank(down_before, 5.0 * e(2), e(n, I_SKILL), reason="dry run: a term on the layer before that writes coordinate 2")
+    r2 = lib.term_reads(g, items)
+    act = [lib.acts("S", it, L - 1)["acts"][:, n] for it in items]
+    check("[terms] the working model's read moves by 0.1 × 5 × the neuron's activation at each row (a term upstream that writes coordinate 2), "
+          "S's read does not", all(rec["S"] == want and torch.allclose(torch.tensor(rec["work"]) - torch.tensor(rec["S"]), 0.5 * a, atol=1e-6)
+                                   for rec, want, a in zip(r2["items"], planted, act)) and any(float(a.abs().max()) > 1e-3 for a in act))
+    lib.write_lowrank(down, 0.01 * torch.ones(H_SIZE), e(n, I_SKILL), reason="dry run: a read of neuron n's activation")
+    r3 = lib.term_reads(down, items)
+    check("[terms] down_proj's input is the neurons' activations: v = e_n reads what acts reads for neuron n, exactly", all(
+        rec["S"] == lib.acts("S", it, L)["acts"][:, n].tolist() for rec, it in zip(r3["items"], items)) and r3["input"].startswith("the neurons' activations"))
+
+    lib.reset()
+    zero = lib.write_lowrank(g, torch.zeros(I_SKILL), e(2), reason="dry run: a term that does nothing")
+    te = lib.term_effect(g, items[0])
+    check("[terms] term_effect of a term that does nothing is exactly 0", te["change"] == 0.0 and te["with"] == te["without"] and zero["term"] == 0, te["change"])
+    skill = f"model.layers.{SKILL_LAYER}.mlp.down_proj.weight"
+    early = CrossRowBolmo.EARLY                    # fires at the rows of byte 'S'; the next layer carries coordinate 6 to later rows' coordinate 7
+    lib.write_lowrank(skill, 2.0 * e(6), e(early, I_SKILL), reason="dry run: a term that writes coordinate 6 where neuron EARLY fires")
+    lib.write_lowrank(skill, 0.5 * e(6), e(early, I_SKILL), reason="dry run: a second term on the same tensor")
+    terms = {k: list(v) for k, v in lib._terms.items()}
+    raises("[terms] with two terms on one tensor the term must be named", ValueError, lambda: lib.term_effect(skill, items[0]))
+
+    def read(work_terms, it):
+        """The log-odds of the working state built from `work_terms`, loaded whole, read on S's parse."""
+        lib.reset()
+        for t, pairs in work_terms.items():
+            for u, v in pairs:
+                lib.write_lowrank(t, u, v, reason="dry run: rebuilt")
+        d = lib._deciding(it)
+        x, mask, _ = lib._decide(lib.model("S"), it, d["deciding_offset"])
+        return lib._gold_logodds(lib._forward(lib.work_model(), x, mask, x.shape[1] - d["deciding_offset"])[x.shape[1] - 1], d["class"])
+    out = []
+    for c in (0, 1):
+        lib.reset()
+        for t, pairs in terms.items():
+            for u, v in pairs:
+                lib.write_lowrank(t, u, v, reason="dry run: rebuilt")
+        got = [lib.term_effect(skill, it, term=c) for it in items]
+        after = read(terms, items[0])
+        without = {**terms, skill: [p for i, p in enumerate(terms[skill]) if i != c]}
+        out.append(all(r_["with"] == read(terms, it) and r_["without"] == read(without, it) for r_, it in zip(got, items)) and got[0]["with"] == after)
+        out.append(all(abs(r_["change"]) > 0.01 for r_ in got))
+    check("[terms] term_effect of each of two terms on the skill layer's down_proj equals the working state with and without it, loaded whole and "
+          "read on S's parse, to the last bit; removing either moves the gold byte's log-odds (the zero term's 0 is no accident); a plain read after the call is the 'with' read",
+          all(out), out)
+
+    lib = boot_lib(tmp / "terms_head", "head_skill_core", items)
+    q = f"model.layers.3.self_attn.q_proj.weight"
+    lib.reset()
+    lib.write_lowrank(q, 0.01 * torch.ones(H_SIZE), e(BOS_COORD), reason="dry run: a detector of the BOS coordinate")
+    r = lib.term_reads(q, items)
+    check("[terms] on a body that runs on patches, q_proj's input is the layer's input: v = e_BOS reads 2 at the BOS patch row alone (pooled rows hold "
+          "the encoder state twice), rows read as patches", all(rec["rows_are"] == "patch" and rec["S"] == [2.0] + [0.0] * (len(rec["S"]) - 1)
+                                                                and rec["top"][0]["row"] == 0 for rec in r["items"]) and r["input"].startswith("the layer's input h"),
+          r["items"][0]["S"])
+    lib.reset()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -3606,7 +3693,7 @@ def main():
              test_decode_stops, test_stop_controls, test_utf8, test_strict, test_cache, test_token_decode, test_decode_tf, test_decode_tf_known, test_forward_reads, test_totals, test_bootstrap, test_padding,
              test_grad_pass, test_losses, test_fit, test_carry, test_rank, test_env_reads]
     with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read,
-                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_head_instruments, test_lowrank_writes, test_qk_recipe, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_first_error_kinds, test_all_rows, test_record_versions, test_recall_and_split, test_copy_margin, test_deciding_row_late, test_pooled_late_row]
+                test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_head_instruments, test_lowrank_writes, test_qk_recipe, test_term_reads, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_first_error_kinds, test_all_rows, test_record_versions, test_recall_and_split, test_copy_margin, test_deciding_row_late, test_pooled_late_row]
     for fn in plain:
         before = COUNT["checks"]
         fn()

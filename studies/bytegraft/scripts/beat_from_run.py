@@ -4,7 +4,8 @@
     python studies/bytegraft/scripts/beat_from_run.py <local copy of the run's out/> > <beat.json>
 
 The default name and context are those of explore_1 (2026-11-10), the small-size test after matched_1 tied the item-led patch at 8.5M;
---name and --context replace them.
+--name and --context replace them. --curve (goal text v7) adds the components script's curve from the run's out/components.json: the
+subset's size, S and P0 on it, the refit's tokens, and per point its kind (top or random), k, seed, refit, N and C.
 """
 import argparse
 import json
@@ -28,6 +29,7 @@ def main() -> None:
     ap.add_argument("out")
     ap.add_argument("--name", default=NAME)
     ap.add_argument("--context", default=CONTEXT)
+    ap.add_argument("--curve", action="store_true", help="add out/components.json's curve, for goal text v7")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     result = json.loads((out / "result.json").read_text())
@@ -35,8 +37,16 @@ def main() -> None:
         raise ValueError(f"{out}: no commit, so no patch to beat")
     last = max(int(p.name) for p in (out / "check").iterdir())
     gain = score(out / "check" / str(last) / "items.parquet") - score(out / "S_check" / "items.parquet")
-    print(json.dumps({"name": a.name, "dev": round(result["dev"]["C"], 2), "N": result["N"], "check_gain": round(gain, 2), "context": a.context,
-                      "source": f"{a.out} result.json dev.C {result['dev']['C']:.2f}, N {result['N']}; check/{last} minus S_check"}, indent=1))
+    beat = {"name": a.name, "dev": round(result["dev"]["C"], 2), "N": result["N"], "check_gain": round(gain, 2), "context": a.context,
+            "source": f"{a.out} result.json dev.C {result['dev']['C']:.2f}, N {result['N']}; check/{last} minus S_check"}
+    if a.curve:
+        comp = json.loads((out / "components.json").read_text())
+        beat["curve"] = {"run": result["run"], "items": len(comp["subset"]["ids"]), "S": round(comp["subset"]["S"]["C"], 2),
+                         "P0": round(comp["reproduce"]["C_here"], 2), "refit_tokens": comp["refit_cfg"]["max_tokens"],
+                         "points": [{"kind": p["kind"], "k": p["k"], "seed": p["seed"], "refit": p["refit"], "N": p["N"], "C": round(p["C"], 2)}
+                                    for p in comp["curve"] + comp["refit"]]}
+        beat["source"] += "; curve from components.json"
+    print(json.dumps(beat, indent=1))
 
 
 if __name__ == "__main__":

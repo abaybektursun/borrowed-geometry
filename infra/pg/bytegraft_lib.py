@@ -69,6 +69,10 @@ also takes `offset=`, any answer position j in [0, L), to read the row that pred
     write_lowrank_init(tensor, reason, seed)   a term that starts at zero change, u = 0 and v as the scripted LoRA arm draws it
     fit_terms(fit_cfg, alpha)       the default coherence step on the working state's rank-1 terms, every other entry held; with alpha,
                                     LoRA's form S + (α/r) U Vᵀ, as the scripted LoRA comparison trained (alpha=32, rate 1e-4)
+    term_reads(tensor, items, top=10)   one rank-1 term's detector value v·x at every row of each item, x the linear layer's actual input,
+                                    on S and on the working model, S's parse, with the bytes of the top rows: what the term fires on
+    term_effect(tensor, item, offset=None)   exact change of the folded gold log-odds at the deciding row when that one term is removed from
+                                    the working state, S's parse held fixed
     realized_change(theta, items, offset=None)   residual-stream change θ − S and KL(S ‖ θ) at the deciding rows
     sparse_sample(fraction, seed, scale)   S plus a random fraction of Δ = F − S in the MLP tensors, scaled
 
@@ -108,7 +112,8 @@ __all__ = ["reset", "load_patch", "save_patch", "state", "model", "work_model", 
            "score_many", "capture", "trace", "ablate", "gen_items", "guard_proxy", "grad_pass", "gradient",
            "sparse_patch", "tokenizer", "cfg", "core", "top_contexts", "acts", "patch", "ablate_effect", "attribution",
            "step", "copy_effect", "write_neuron", "work_patch", "realized_change", "sparse_sample",
-           "head_patch", "head_ablate_effect", "head_pattern", "head_copy_effect", "write_head", "write_reasons", "write_lowrank", "write_lowrank_init", "fit_terms"]
+           "head_patch", "head_ablate_effect", "head_pattern", "head_copy_effect", "write_head", "write_reasons", "write_lowrank", "write_lowrank_init", "fit_terms",
+           "term_reads", "term_effect"]
 
 KEYS = {"S": "stage1_1b", "F": "final_1b", "O": "token_1b"}
 BODY = re.compile(r"^model\.layers\.(\d+)\.")
@@ -2202,6 +2207,122 @@ def work_patch():
     support = {k: (w[k].float() != base[k].float()).reshape(-1).nonzero().squeeze(1) for k in s if not torch.equal(w[k].float(), base[k].float())}
     sparse = core.models.patch_from_support(support, w)
     return core.models.Patch(low.ops + sparse.ops, {**low.arrays, **sparse.arrays})
+
+
+# --- per item and per rank-1 term (goal text v7, 2026-11-10) -------------------------------------------------------------------
+# What each body linear layer receives as its input x, the vector a term's v reads, from `modeling_bolmo.py` (md5 d09585a7, the same file at
+# S's and F's pins) and config.json (block_type reordered_norm, hidden_act silu). `term_reads` reads x with a forward pre-hook on the module,
+# so it holds whatever the forward passes; these lines say what that is.
+TERM_INPUT = {
+    "q_proj": "the layer's input h, the residual stream entering the layer: self_attn takes it with no norm before it (reordered_norm, "
+              "modeling_bolmo.py:336-337) and q_proj reads it (:242)",
+    "k_proj": "the layer's input h, as q_proj (:243)",
+    "v_proj": "the layer's input h, as q_proj (:244)",
+    "o_proj": "the 16 heads' attention-weighted values, concatenated in head order, head h at columns h*128 to (h+1)*128 (:282-283)",
+    "gate_proj": "the residual stream after the attention sublayer, h + post_attention_layernorm(attention(h)) (:346, :353), which the MLP "
+                 "reads (:299)",
+    "up_proj": "the residual stream after the attention sublayer, as gate_proj (:299)",
+    "down_proj": "the neurons' activations silu(gate_proj(x)) * up_proj(x), 8,192 wide, the values `acts` reads (:299)",
+}
+
+
+def _term(tensor: str, term) -> tuple:
+    """(index, u, v) of one rank-1 term of the working state on `tensor`; `term` None names the tensor's only term."""
+    _start_state()
+    pairs = _terms.get(tensor)
+    if not pairs:
+        raise ValueError(f"the working state holds no rank-1 term on {tensor!r}")
+    if term is None and len(pairs) != 1:
+        raise ValueError(f"{tensor} holds {len(pairs)} terms: name one with term=")
+    c = 0 if term is None else int(term)
+    if not 0 <= c < len(pairs):
+        raise ValueError(f"{tensor} holds terms 0 to {len(pairs) - 1}, not {term}")
+    return c, pairs[c][0], pairs[c][1]
+
+
+def _gold_logodds(row: torch.Tensor, gold: int) -> float:
+    """The folded log-odds of the gold class at one row, in float64: logsumexp of its two class logits minus logsumexp of the other 518,
+    log p − log(1 − p) with p the gold byte's probability summed over its two classes (the reads script's readout)."""
+    r, B = row.double(), core.score.BOUNDARY
+    rest = r.clone()
+    rest[[gold, gold + B]] = -math.inf
+    return float(torch.logsumexp(r[[gold, gold + B]], 0) - torch.logsumexp(rest, 0))
+
+
+def _without_term(tensor: str, c: int) -> torch.Tensor:
+    """The working state's `tensor` without its term c: S plus the tensor's other terms, summed as `apply` sums them, with the entries an
+    earlier write or fit set kept at their values (the rule of `write_lowrank`). With one term and no such entry it is S's tensor."""
+    s, w, pairs = state("S"), _start_state(), _terms[tensor]
+    one, rest = {tensor: s[tensor]}, pairs[:c] + pairs[c + 1:]
+    whole = core.models.apply(one, _terms_patch({tensor: pairs}))[tensor]
+    out = core.models.apply(one, _terms_patch({tensor: rest}))[tensor].clone() if rest else s[tensor].float().clone()
+    edits = w[tensor].float() != whole
+    out[edits] = w[tensor][edits].float()
+    return out
+
+
+def term_reads(tensor: str, items, top: int = 10, term=None, offset: int | None = None) -> dict:
+    """What one rank-1 term u vᵀ of the working state fires on: its detector value v·x at every body row of each item, x the input that
+    tensor's linear layer receives in the forward ("input" says what that is for its kind; read by a forward pre-hook on the module), on S
+    and on the working model, both on S's parse of the prompt plus gold[:j] (`_decide` on S; j the deciding offset, C51, or `offset`), with
+    each top row's bytes by |v·x| on the working model. The term writes (v·x)·u into the layer's output: v·x says when it acts, u what it
+    writes. Returns {"tensor", "term", "input", "u_norm", "v_norm", "items": [{"id", "task", "rows_are", "decides", "S", "work": v·x per
+    body row, "top": [{"row", "S", "work", "row_text", "row_read_at"}], and the deciding fields}]}. `term` names one of the tensor's terms
+    when it holds more than one."""
+    c, u, v = _term(tensor, term)
+    if not items:
+        raise ValueError("no items")
+    module, out = tensor[:-len(".weight")], []
+    for item in items:
+        d = _deciding(item, offset)            # before any hook: S may decode the item here
+        x, mask, _ = _decide(model("S"), item, d["deciding_offset"])
+        C, reads = x.shape[1], {}
+        for side, m in (("S", model("S")), ("work", work_model())):
+            held = []
+            handle = m.get_submodule(module).register_forward_pre_hook(lambda _, args: held.append(args[0].detach()))
+            try:
+                _forward(m, x, mask, C - d["deciding_offset"])
+            finally:
+                handle.remove()
+            if len(held) != 1:
+                raise ValueError(f"{module} ran {len(held)} times in one forward")
+            a = held[0][0].float()
+            reads[side] = (a @ v.to(device=a.device, dtype=a.dtype)).cpu()
+        row, kind = _row(mask, C, reads["S"].shape[0])
+        seen, read_at = _row_text(x, mask, kind, d["deciding_gold_byte"])
+        best = torch.topk(reads["work"].abs(), min(int(top), reads["work"].numel())).indices.tolist()
+        out.append({"id": item["id"], "task": item["task"], "rows_are": kind, "decides": row, "S": reads["S"].tolist(), "work": reads["work"].tolist(),
+                    "top": [{"row": r, "S": float(reads["S"][r]), "work": float(reads["work"][r]), "row_text": seen[r], "row_read_at": read_at[r]}
+                            for r in best], **_deciding_fields(d)})
+    return {"tensor": tensor, "term": c, "input": TERM_INPUT.get(tensor.split(".")[-2]), "u_norm": float(u.norm()), "v_norm": float(v.norm()),
+            "items": out}
+
+
+def term_effect(tensor: str, item: dict, offset: int | None = None, term=None) -> dict:
+    """The exact change of the folded gold log-odds at the deciding row (C51; with `offset`, the row that predicts gold byte `offset`) when
+    one rank-1 term is removed from the working state, S's parse held fixed: two forwards of the working model on the prompt plus gold[:j]
+    under S's mask (`_decide` on S, as the reads and components scripts read), the second with that tensor's linear layer returning
+    F.linear(x, W'), W' the working state's tensor without the term (`_without_term`). The log-odds: logsumexp of the gold byte's two class
+    logits minus logsumexp of the other 518. Returns {"change": without − with, "with", "without", "top_with", "top_without" (the byte
+    `generate` picks at the row, with its probability), "margins_with", "margins_without" (B4's), "tensor", "term", and the deciding
+    fields}. `term` names one of the tensor's terms when it holds more than one."""
+    c, _, _ = _term(tensor, term)
+    d = _deciding(item, offset)                # before any hook: S may decode the item here
+    x, mask, _ = _decide(model("S"), item, d["deciding_offset"])
+    m, C, g = work_model(), x.shape[1], d["class"]
+    lin = m.get_submodule(tensor[:-len(".weight")])
+    if not isinstance(lin, torch.nn.Linear) or lin.bias is not None:
+        raise ValueError(f"{tensor}: term_effect replaces the output of a linear layer with no bias")
+    w = _without_term(tensor, c).to(device=lin.weight.device, dtype=lin.weight.dtype)
+    before = _forward(m, x, mask, C - d["deciding_offset"])[C - 1]
+    handle = lin.register_forward_hook(lambda _, args, __: torch.nn.functional.linear(args[0], w))
+    try:
+        after = _forward(m, x, mask, C - d["deciding_offset"])[C - 1]
+    finally:
+        handle.remove()
+    a, b = _gold_logodds(before, g), _gold_logodds(after, g)
+    return {"tensor": tensor, "term": c, "change": b - a, "with": a, "without": b, "top_with": _first_byte(before), "top_without": _first_byte(after),
+            "margins_with": _margins(before, d), "margins_without": _margins(after, d), **_deciding_fields(d)}
 
 
 def realized_change(theta, items: list, base: str = "S", offset: int | None = None) -> dict:
