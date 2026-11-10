@@ -1204,3 +1204,38 @@ Phase 1 asked an LLM editor to write, inside S, the smallest patch that installs
 - **Lesson:** ask early whether a result is a relabel of a known method; the low-rank fit, once run with the field's settings, was the
   answer to phase 1's question.
 
+## 2026-11-10, `letters_1` (G1): middle letters read at their own byte and near the most-frequent-letter level after pooling, in S, F and O
+
+Source: `s3://pg-lineage-769063704696/results/bytegraft/probe/letters_1/out/metrics.json` (`status`, `positive_control`, `steps`, `split`,
+`closing`, `best`, `results`), `bytegraft_probe` at `2bba543a0`, 19:19 to 19:40Z. Tables: `results/letters_1/letters_1_tables.{py,txt}`.
+- **Stop:** exit 1, `positive_control_failed`: the own-byte state read below the 0.95 line in 40 records, S (pos+6 0.891, pos−1 0.906,
+  middle 0.948) and F (pos+6 0.948, pos−1 0.948; pos+9 0.856 on 160 words); every result was computed and saved first. The line was a round
+  number, not measured. Unexpected (stored predictions): the last-letter dip follows one-token words, S 0.726 on 124 published and 0.820 on
+  61 training one-token words, 0.973 on 408 of 2+ tokens (F 0.855, 0.885, 0.985); the encoder adds to each byte the longest token ending there (`modeling_bolmo.py:655-661`).
+
+Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none on both sides); ridge; layer by validation (`best`):
+
+| state | pos+1 | pos+2 | pos+3 | middle | pos−3 | pos−2 | last | has e |
+|---|---|---|---|---|---|---|---|---|
+| most frequent letter | 0.11 | 0.15 | 0.09 | 0.12 | 0.18 | 0.18 | 0.18 | 0.66 |
+| own byte, S / F | 1.000 / 1.000 | 0.998 / 1.000 | 0.988 / 0.993 | 0.948 / 0.976 | 0.949 / 0.976 | 0.953 / 0.976 | 0.906 / 0.948 | |
+| encoder at the last byte, S / F | 0.17 / 0.68 | 0.19 / 0.33 | 0.11 / 0.14 | 0.13 / 0.15 | 0.40 / 0.43 | 0.62 / 0.65 | 0.91 / 0.95 | 0.76 / 0.82 |
+| body's last row, S / F / O | 0.46 / 0.86 / 0.72 | 0.31 / 0.54 / 0.44 | 0.17 / 0.24 / 0.22 | 0.15 / 0.17 / 0.17 | 0.34 / 0.44 / 0.38 | 0.61 / 0.65 / 0.61 | 0.89 / 0.93 / 0.90 | 0.81 / 0.85 / 0.82 |
+| mean of the word's rows, S / F / O | 0.63 / 0.98 / 0.99 | 0.51 / 0.74 / 0.78 | 0.35 / 0.46 / 0.56 | 0.21 / 0.28 / 0.30 | 0.28 / 0.29 / 0.24 | 0.49 / 0.51 / 0.43 | 0.74 / 0.79 / 0.69 | 0.85 / 0.87 / 0.87 |
+
+- **Beside it:** the layer best on test words reads up to 0.05 higher (S last row pos−3 0.39 against 0.34). Random-embedding control, middle,
+  0.10 to 0.13. MLP, middle: encoder 0.12, 0.15; last row 0.16, 0.20, 0.18; mean 0.21, 0.27, 0.29; elsewhere up to 0.11 below ridge. One row
+  per word: S 1,831 of 3,000, F 1,824; one O token 1,187. Seconds per forward: O 0.020, S 0.041, F 0.038.
+- **Middle letters at the last row, states 0 to 16** (sample, F layer 3: "access" letter 4 'e' read 'e', letter 3 'c' read 's'):
+  S 0.137 0.148 0.153 0.161 0.159 0.157 0.149 0.147 0.149 0.151 0.153 0.156 0.159 0.162 0.152 0.145 0.138
+  F 0.164 0.165 0.180 0.167 0.172 0.169 0.158 0.168 0.180 0.174 0.175 0.181 0.182 0.181 0.168 0.163 0.166
+  O 0.133 0.153 0.176 0.165 0.169 0.154 0.151 0.158 0.175 0.172 0.169 0.172 0.174 0.172 0.164 0.151 0.142
+- **Readings (the coordinator's):** G1 as restated holds on this evidence: middle letters read at their own byte and near the most-frequent
+  level after pooling, in S, F and O alike; F's second stage taught the encoder the first letter (0.68 against 0.17), not the middle; rows
+  keep the last letter and less of each earlier one. The surprise named before the run (F's rows holding the middle letters) did not happen.
+  Not shown: one carrier, each model's parse, one seed; how F spells (spell 80, spell_inverse 86; S 51, 69; look2 `twin_*.C_decode.tasks`):
+  the decoder's path around the body is one candidate (it adds the encoder's state at every byte, `review_2026-11-10_pointer.md`). Stored:
+  a boundary forced after every byte of the quoted words and the answer breaks both models (`smoke/rehearsal_2/board/rounds/R1/forced_reads.json`,
+  published items: F 58.05 to 5.61, S 25.76 to 0.00), so rows per letter are not usable by a body that never saw them.
+- **Lesson:** a control's pass line is set from what the control can reach, measured, not from a round number: `letters_1` stopped at 0.95
+  with a control at 0.89 to 1.00 and every result saved.

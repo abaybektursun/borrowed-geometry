@@ -69,6 +69,9 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
   at any layer as well as from the byte encoder's per-byte states, on lemma-disjoint held-out words (`letters_1`). Presence and first
   letter are known to be readable from token rows (Kaushal and Mahowald 2206.02608; Hiraoka and Okazaki 2402.09808: the N-th letter at
   51.4% by an MLP). Refuted if the middle letters read as well from the body as from the encoder.
+  Outcome (`letters_1`, 2026-11-10; `results/bytegraft/probe/letters_1/out/metrics.json` `best`, `JOURNAL.md`): not refuted. Middle letters
+  read 0.948 (S) and 0.976 (F) at their own byte, 0.13 and 0.15 from the encoder's state at the word's last byte, 0.15 to 0.17 from the
+  last row of S, F and O and 0.13 to 0.18 at every layer (most frequent letter 0.12). One carrier, one seed; the control's 0.95 line was a round number.
 - **G2.** Connectors from the encoder's per-byte states into the body raise the character-level tasks above the best in-host LoRA of
   equal stored numbers. Refuted if the LoRA matches them, or if a connector trained end to end with the same numbers and data cannot
   do it either.
@@ -163,7 +166,7 @@ that a group matters, where no member does alone, reports it as a group.
 
 ## First steps, cheapest first, each with its three lines
 
-1. **`pointer_1`** in F (G5): DAS with a rotation of small dimension finds the subspace at rows before the edit that holds which word to
+1. **`pointer_1`** in F (G5). Running: launched 19:35Z 2026-11-10, `results/bytegraft/pointer/pointer_1`. DAS with a rotation of small dimension finds the subspace at rows before the edit that holds which word to
    edit; its value is swapped between two items of the same task. Controls: a randomly initialized copy of F under the same procedure
    (DAS reads 0.64 on random networks), a random subspace of equal size. About ten GPU-minutes (assumed). Conventional version:
    labelling units by their top-activating text. Doing it: no. Intention: the "which word" variable, readable and settable, in a byte
@@ -174,7 +177,9 @@ that a group matters, where no member does alone, reports it as a group.
    only on small networks). Intention: the first swap of a procedure's variable between two real language models with different
    interfaces. If F's pointer drives S + P0's edit through a small map, the two solutions share the variable; if not, they solve the
    task differently and a connector must be built per host.
-3. **`letters_1`** (G1), restated: scored per position, positions 3 to n−2 of words of 6 or more letters deciding; lemma-disjoint
+3. **`letters_1`** (G1). Done 2026-11-10 (exit 1 at the own-byte control, every result saved; `JOURNAL.md`): the middle letters read at
+   their own byte and near the most-frequent-letter level after pooling, in S, F and O; F's encoder carries the first letter (0.68 against S's
+   0.17), not the middle; the surprise did not happen. The plan as run: scored per position, positions 3 to n−2 of words of 6 or more letters deciding; lemma-disjoint
    split; an MLP probe beside ridge; a random-embedding control; known answers first (first letter from O's layer 0 far above that
    control; the letter at byte k from the encoder state at byte k near 100%). The probe agent is changing the job; about ten GPU-minutes.
    Conventional version: a probing study over many targets, layers and seeds. Doing it: no; one probe set. Intention: the first
