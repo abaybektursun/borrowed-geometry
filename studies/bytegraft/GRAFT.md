@@ -304,6 +304,17 @@ The text route and CALM are run when a connector exists, not before. Research pa
 
 ## What is already published, and what is not (research pass 5)
 
+How this section is used (owner's words 13, `HANDOFF.md` §2, 2026-11-10): a published method is a part to use, not a reason to drop
+a step. The test of a step is whether the assembled system does something that was never done, not whether each part is new. So the
+lists below are a parts catalogue and a list of comparisons. Parts taken as they are: a class-mean or unembedding direction as the
+write (steering); adding a side model's output to the host's logits (proxy tuning) as the simplest wire; head outputs patched from a
+fine-tune into its base (CMAP) as the way to carry a skill; binding identifiers and their three signals (position, word, reflexive)
+as the recipe for an address; byte-span pooling to line up a byte model and a token model; a probe as the read. What is said to be
+published stays said. The target that was never done: two networks with different interfaces and different skills, joined at run
+time by a small catalogue of described and tested connections that agents found locally, with no training of the joined system,
+scoring above each network alone on one fixed task set, and read against the simple known way of combining two models (choosing
+one model per task, or adding their logits).
+
 Published: letters present in a token, and its first letter, readable from token embedding rows (Kaushal and Mahowald; Hiraoka and
 Okazaki); connectors trained end to end from a frozen donor into a frozen host at several depths (CALM; C2C, PLatour); swaps of a
 variable within one model (DAS 2303.02536; binding IDs 2310.17191); alignment of two small networks by swapping a variable (Model
