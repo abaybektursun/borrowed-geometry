@@ -17,9 +17,10 @@
 # `matched` is the matched comparison, no LLM: the editor job's script backend replays infra/pg/bytegraft_matched_grad_script.json
 # through the same kernel, scorer, check and commit, from the empty patch, with --dev-bases. BG_ARM picks the arm (the script's header
 # says what each takes from F): grad (default; the whole neurons ranked first by rank_delta("grad") under BG_SIZE numbers, F's values),
-# random (the same count of whole neurons drawn by BG_SEED, F's values), lora (one rank on every 2-D body weight, from S, U = 0 and V
-# drawn by BG_SEED), lora_fill (lora, then the attention projections one rank higher each while the size holds one more) or lora_svd
-# (Δ's top singular components on those weights under BG_SIZE); then the fits of BG_FITS. BG_SIZE is the size and the cap, default
+# random (the same count of whole neurons drawn by BG_SEED, F's values), random_ce (random's neurons, S's values, fitted with no term in
+# F), lora (LoRA's form, α = 32: one rank on every 2-D body weight, from S, U = 0 and V drawn by BG_SEED, one rate), lora_fill (lora,
+# then the attention projections one rank higher each while the size holds one more) or lora_svd (Δ's top singular components on those
+# weights under BG_SIZE); then the fits of BG_FITS. BG_SIZE is the size and the cap, default
 # explore_pre_2's commit 3, 8,537,341; BG_FITS is tokens:seed or tokens:seed:lr per fit (lr the schedule's peak, default fit's 1e-5),
 # default 2500000:0,1500000:0,1500000:1 (explore_pre_2's three fits); BG_SEED default 0. Goal text v4 with no --beat, as `reads` and as matched_1 ran: the script backend
 # never reads the goal text.

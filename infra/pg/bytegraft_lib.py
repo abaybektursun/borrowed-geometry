@@ -415,9 +415,10 @@ def _neuron_scores(fn) -> dict:
 
 def rank_delta(selector: str = "norm", k: int = 100, items=None, seed: int = 0, donor=None) -> list:
     """Rank Δ = F − S, or `donor` − S for a state of your own. "norm": top ‖Δ(n)‖ per neuron. "grad": top −g·Δ per neuron, on
-    64 dev items unless `items` is given. "gnorm": top ‖g(n)‖ with no Δ. "random": a random k neurons. "svd": top singular components by σ² per stored number."""
+    64 dev items unless `items` is given. "gnorm": top ‖g(n)‖ with no Δ. "random": a random k neurons. "svd": top singular components by σ² per stored number.
+    "gnorm" and "random" read S alone, never F."""
     s = state("S")
-    delta = core.models.delta(s, state("F") if donor is None else donor)
+    delta = None if selector in ("gnorm", "random") else core.models.delta(s, state("F") if donor is None else donor)
     if selector == "svd":
         return _rank_svd(delta, k)
     if selector == "norm":
@@ -432,8 +433,7 @@ def rank_delta(selector: str = "norm", k: int = 100, items=None, seed: int = 0, 
         scores = _neuron_scores(lambda n: g[n].float() ** 2)
     elif selector == "random":
         rng = torch.Generator().manual_seed(seed)
-        scores = {i: torch.rand(len(v), generator=rng) for i, v in
-                  _neuron_scores(lambda n: delta[n].float() ** 2).items()}
+        scores = {i: torch.rand(len(v), generator=rng) for i, v in _neuron_scores(lambda n: s[n].float() ** 2).items()}   # S gives the layers and counts
     else:
         raise ValueError(f"unknown selector {selector!r}")
     rows = [(float(v), layer, n) for layer, tensor in scores.items() for n, v in zip(*_topk(tensor, k))]
@@ -622,10 +622,12 @@ def _fit_rows(name: str, make) -> list:
 
 def fit(support: dict, fit_cfg=None) -> dict:
     """The default coherence step on {tensor: flat indices}. The working state takes the result, the record holds the
-    patch of those values, and the data ids go to fit_log.jsonl."""
+    patch of those values, and the data ids go to fit_log.jsonl. With w_kl 0 in `fit_cfg` the loss holds no term in F (cross entropy on
+    D_c's answer bytes and the anchor to S on D_o, `bytegraft_fit.skill_loss` and `anchor_loss`), and F is not loaded."""
     global _work, _loaded
     m = _use(None)
-    record = core.fit.fit(m, support, {"F": model("F"), "S": model("S")}, _fit_rows("d_c", core.fit.cute_style_row),
+    with_f = (fit_cfg or {}).get("w_kl") != 0        # fit's default w_kl is 1
+    record = core.fit.fit(m, support, {**({"F": model("F")} if with_f else {}), "S": model("S")}, _fit_rows("d_c", core.fit.cute_style_row),
                           _fit_rows("d_o", core.fit.ordinary_row), fit_cfg or {})
     _work = core.models.state_of(m)
     _loaded = (_work, _fingerprint(_work))
@@ -681,20 +683,24 @@ def _shaken(factors: dict, sigma: float, gen: torch.Generator) -> dict:
     return {k: v + sigma * v.detach().pow(2).mean().sqrt() * torch.randn(v.shape, generator=gen).to(v.device) for k, v in factors.items()}
 
 
-def _train_factors(m, low, held: dict, edits: dict, fit_cfg) -> tuple:
+def _train_factors(m, low, held: dict, edits: dict, fit_cfg, scales=None) -> tuple:
     """The default coherence step on the factors of `low` (one `lowrank` op per tensor) on model m: each step writes every such tensor as
-    S + U Vᵀ, then the entries of `edits` (a boolean mask per tensor, or none) at `held`'s values, so the gradient reaches U and V through
-    the other entries alone: ∂L/∂U = G' V and ∂L/∂V = G'ᵀ U, G' the whole-tensor gradient from the one gradient path with the held
-    entries zeroed. AdamW at the schedule's rate, no α/r scale (U Vᵀ as written), the data, batches and stop rule of `fit`. m's
-    parameters are written in place; the caller loads the working model again. Returns (factor arrays, record, tensors reached)."""
+    S + c U Vᵀ, then the entries of `edits` (a boolean mask per tensor, or none) at `held`'s values, so the gradient reaches U and V through
+    the other entries alone: ∂L/∂U = c G' V and ∂L/∂V = c G'ᵀ U, G' the whole-tensor gradient from the one gradient path with the held
+    entries zeroed. c is `scales`' entry for the tensor, 1 when none (PEFT's α/r; `low` stores c U, so its patch is the change itself,
+    and U is c U / c while it trains). One AdamW at the schedule's rate for U and V, gradients clipped together, the data, batches and
+    stop rule of `fit`. m's parameters are written in place; the caller loads the working model again. Returns (factor arrays as `low`
+    stores them, record, tensors reached)."""
     B = core.fit
     fc = {**B.DEFAULTS, **(fit_cfg or {})}
     ops, s = low.ops, state("S")
+    c = {op["tensor"]: float((scales or {}).get(op["tensor"], 1.0)) for op in ops}
     params = dict(m.named_parameters())
     s_gpu = {op["tensor"]: s[op["tensor"]].to(device=m.device, dtype=torch.float32) for op in ops}
     mask = {t: e.to(m.device) for t, e in edits.items() if bool(e.any())}
     fixed = {t: held[t].to(device=m.device, dtype=torch.float32)[mask[t]] for t in mask}
-    factors = {k: torch.nn.Parameter(torch.as_tensor(low.arrays[k]).clone().to(m.device)) for op in ops for k in (op["U"], op["V"])}
+    factors = {k: torch.nn.Parameter(torch.as_tensor(low.arrays[k]).clone().to(m.device) / (c[op["tensor"]] if k == op["U"] else 1.0))
+               for op in ops for k in (op["U"], op["V"])}
     optim = torch.optim.AdamW(list(factors.values()), lr=fc["lr"], betas=fc["betas"], weight_decay=0.0)
     d_c, d_o = _fit_rows("d_c", B.cute_style_row), _fit_rows("d_o", B.ordinary_row)
     gen = torch.Generator().manual_seed(fc["seed"])
@@ -703,13 +709,13 @@ def _train_factors(m, low, held: dict, edits: dict, fit_cfg) -> tuple:
     teacher = {"F": model("F"), "S": model("S")}
     points = {max(1, round(p * fc["steps"])) for p in B.READ_POINTS}
     record = {"mask_size": low.size(), "rows": [], "reads": [], "data_ids": [], "bytes": 0, "stopped": None, "held_entries": {t: int(e.sum()) for t, e in mask.items()},
-              "cfg": {k: v for k, v in fc.items() if not callable(v)}}
+              "scales": sorted(set(c.values())), "cfg": {k: v for k, v in fc.items() if not callable(v)}}
 
     def write(fs: dict):
         with torch.no_grad():
             for op in ops:
                 t = op["tensor"]
-                params[t].copy_(s_gpu[t] + fs[op["U"]] @ fs[op["V"]].T)
+                params[t].copy_(s_gpu[t] + c[t] * (fs[op["U"]] @ fs[op["V"]].T))
                 if t in mask:
                     params[t][mask[t]] = fixed[t]
     anchors, reached = [], set()
@@ -723,6 +729,7 @@ def _train_factors(m, low, held: dict, edits: dict, fit_cfg) -> tuple:
             g = grads.get(op["tensor"])      # None: the loss does not reach this tensor (SPEC C63); the optimizer skips its factors
             if g is not None and op["tensor"] in mask:
                 g = g.masked_fill(mask[op["tensor"]], 0.0)
+            g = None if g is None else c[op["tensor"]] * g
             factors[op["U"]].grad, factors[op["V"]].grad = (None, None) if g is None else (g @ factors[op["V"]].detach(), g.T @ factors[op["U"]].detach())
         grad_norm = float(torch.nn.utils.clip_grad_norm_(list(factors.values()), fc["clip"]))
         lr = B.schedule(step, fc["steps"], fc["lr"], fc["warmup"])
@@ -744,18 +751,24 @@ def _train_factors(m, low, held: dict, edits: dict, fit_cfg) -> tuple:
             break
     with open(Path(cfg["scratch"]) / "fit_log.jsonl", "a") as f:
         f.write(json.dumps({"data_ids": record["data_ids"]}) + "\n")
-    return {k: v.detach().cpu().numpy().astype(np.float32) for k, v in factors.items()}, record, reached
+    out = {k: v.detach().cpu() for k, v in factors.items()}
+    for op in ops:
+        out[op["U"]] = out[op["U"]] * c[op["tensor"]]
+    return {k: v.numpy().astype(np.float32) for k, v in out.items()}, record, reached
 
 
-def factor_fit(patch, fit_cfg=None) -> tuple:
+def factor_fit(patch, fit_cfg=None, alpha=None) -> tuple:
     """The default coherence step on the factors of a `lowrank` patch (A2), from S: the working state is S before and after, whatever it
-    held. Size stays (m + n)·r. One lowrank op per tensor and nothing else (`_train_factors`). A tensor the loss never reaches (SPEC C63,
+    held. Size stays (m + n)·r. One lowrank op per tensor and nothing else (`_train_factors`). With `alpha`, LoRA's own form (PEFT;
+    "LoRA Without Regret"): each tensor trains as S + (α/r) U Vᵀ, r its op's rank, one rate for U and V; the patch stores (α/r) U, the
+    change itself, so a patch passed back in continues in that form. α/r a power of 2 keeps the round trip exact. A tensor the loss never reaches (SPEC C63,
     `no_gradient`) keeps its factors: an op there whose U V^T is 0 (a reset's U = 0) holds S and is dropped, with its numbers; any other op
     stays, untrained; `no_gradient_tensors` in the record. Returns (the fitted patch, the record); the data ids go to fit_log.jsonl."""
     ops = [op for op in patch.ops if op["op"] == "lowrank"]
     assert len(ops) == len(patch.ops) and len({op["tensor"] for op in ops}) == len(ops), "factor_fit takes one lowrank op per tensor"
     load_patch(core.models.Patch())
-    out, record, reached = _train_factors(work_model(), patch, {}, {}, fit_cfg)
+    scales = {op["tensor"]: alpha / patch.arrays[op["U"]].shape[1] for op in ops} if alpha else None
+    out, record, reached = _train_factors(work_model(), patch, {}, {}, fit_cfg, scales)
     load_patch(core.models.Patch())      # a new working state, so the next read loads S again over the factors written above
     unreached, keep, record["no_gradient_tensors"] = set(core.fit.no_gradient(reached, [op["tensor"] for op in ops])), [], {}
     for op in ops:

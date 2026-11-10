@@ -1913,13 +1913,45 @@ def test_matched_script(job):
               and 0 < int(head[3]) <= 10 * neuron_size and 0 < saved.size() <= 10 * neuron_size, printed[0])
         drawn[arm, seed] = {(r["layer"], r["neuron"]) for r in ns["rk"]}
     check("matched random: another seed draws other neurons", drawn["random", 0] != drawn["random", 1] and len(drawn["random", 1]) == 10)
+    good_state, good_model = lib.state, lib.model
+
+    def no_f(fn):
+        def guarded(name):
+            if name == "F":
+                raise AssertionError("an arm that must never read F read it")
+            return fn(name)
+        return guarded
+    lib.state, lib.model = no_f(good_state), no_f(good_model)
+    try:
+        ns, _, saved, printed = run("random_ce", 0, 10 * neuron_size + 5)
+        raises("matched random_ce: registered failing input: the same guard stops the random arm, which copies F's values", AssertionError,
+               lambda: run("random", 0, 10 * neuron_size + 5))
+    finally:
+        lib.state, lib.model = good_state, good_model
+    head = printed[0].split()
+    check("matched random_ce: with F's state and model raising on any read, the random arm's neurons for the same seed, the patch S on every entry "
+          "before the fit (N 0), then fitted with w_kl 0 on their support", head[:4] == ["random_ce", "10", str(10 * neuron_size), "0"]
+          and {(r["layer"], r["neuron"]) for r in ns["rk"]} == drawn["random", 0] and printed[1].count("'w_kl': 0.0") == 2
+          and 0 < saved.size() <= 10 * neuron_size, (printed[0][:120], printed[1][:200]))
     ns, begin, saved, printed = run("lora", 0, 3 * per_rank + 5)
     check("matched lora: rank 3 on every 2-D body weight, the largest under SIZE, (m + n)·r in all", printed[0].split()[:3] == ["lora", "rank", "3"]
           and sorted(op["tensor"] for op in begin.ops) == body2d and all(begin.arrays[op["U"]].shape[1] == 3 for op in begin.ops)
           and begin.size() == 3 * per_rank, printed[0])
     check("matched lora: U = 0 and V random, so the start is S", all(not begin.arrays[op["U"]].any() and begin.arrays[op["V"]].any() for op in begin.ops)
           and M.state_root(M.apply(s, begin)) == M.state_root(s))
-    check("matched lora: the factor fits moved U from 0 and kept N", saved.size() == begin.size() and any(saved.arrays[op["U"]].any() for op in saved.ops))
+    check("matched lora: the factor fits moved U from 0 and kept N, in LoRA's form at α = 32 (scale α/r = 32/3 here)", saved.size() == begin.size()
+          and any(saved.arrays[op["U"]].any() for op in saved.ops) and "alpha 32" in printed[0] and printed[1].count(f"'scales': [{32 / 3}]") == 2, printed[1][:300])
+    one = M.Patch([{"op": "lowrank", "tensor": k, "U": f"u{i}", "V": f"v{i}"} for i, k in enumerate(body2d[:2])],
+                  {**{f"u{i}": np.zeros((s[k].shape[0], 1), np.float32) for i, k in enumerate(body2d[:2])},
+                   **{f"v{i}": np.full((s[k].shape[1], 1), 0.3, np.float32) for i, k in enumerate(body2d[:2])}})
+    step = {"steps": 1, "batch_c": 2, "batch_o": 2, "max_tokens": 10 ** 6, "lr": 1e-2, "warmup": 0.0}
+    plain_u, peft_u = lib.factor_fit(one, step)[0], lib.factor_fit(one, step, alpha=32)[0]
+    held_u = lib.factor_fit(one, {**step, "lr": 0.0}, alpha=32)[0]
+    ratio = [float(np.abs(peft_u.arrays[f"u{i}"]).sum() / np.abs(plain_u.arrays[f"u{i}"]).sum()) for i in range(2)]
+    check("factor_fit with alpha (LoRA's form): at rank 1 one step from U = 0 stores 32 times the U of the plain form within 1% (Adam moves U by the "
+          "rate in both, up to its eps on entries with a tiny gradient, and the patch stores (α/r) U), V unmoved in both; at rate 0 the patch comes back bit for bit",
+          all(abs(x / 32 - 1) < 0.01 for x in ratio) and all(np.array_equal(p.arrays[f"v{i}"], one.arrays[f"v{i}"]) for p in (plain_u, peft_u) for i in range(2))
+          and all(np.array_equal(held_u.arrays[k], one.arrays[k]) for k in one.arrays), ratio)
     raises("matched lora: a SIZE under one rank on every tensor raises", AssertionError, lambda: run("lora", 0, per_rank - 1))
     plain = float(np.sqrt(sum((saved.arrays[op["U"]] ** 2).sum() for op in saved.ops)))
     _, _, fast, printed = run("lora", 0, 3 * per_rank + 5, fits="400:0:1e-3,400:1:1e-3")
