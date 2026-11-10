@@ -61,7 +61,7 @@
   <p><strong>Pole.</strong> A neuron’s positive activations and its negative activations usually respond to different inputs, so we study them separately. The essay we tested calls each one a pole, and we keep its word. <code>L10.N9794+</code> is the positive pole of our example neuron. A layer has 22,016 poles.</p>
   <p><strong>Checkpoint.</strong> A checkpoint is the model’s weights saved at one training step. We name a checkpoint by its step: the checkpoint at step 320,000 is the Hugging Face branch <code>stage1-step320000</code>.</p>
   <p><strong>Top-50 activating tokens.</strong> We ran the final checkpoint over a fixed corpus of 20,560,068 tokens and kept, for each pole, the 50 tokens where its activation was largest, each with the text around it.</p>
-  <p><strong>Cluster.</strong> A language model (Claude <span data-nocheck>Sonnet 5.5</span>) read a pole’s top-50 tokens, put the ones with similar content together and named each set. It split the top-50 of <code>L10.N9794+</code> into four clusters of 19, 15, 12 and 4 tokens. The smallest is “access / CRUD in data-rights and privacy text”: the words “access”, “Access”, “access” and “CRUD” in four privacy policies. A cluster is a fixed list of corpus tokens, so we can compute the pole’s activation on those same tokens at any earlier checkpoint.</p>
+  <p><strong>Cluster.</strong> A language model (Claude <span data-nocheck>Sonnet 5.5</span>) read a pole’s top-50 tokens, put the ones with similar content together and named each set. It split the top-50 of <code>L10.N9794+</code> into four clusters of 19, 15, 12 and 4 tokens. The smallest is “access / CRUD in data-rights and privacy text”: the words “access”, “Access”, “access” and “CRUD” at four places in text about data rights and privacy. A cluster is a fixed list of corpus tokens, so we can compute the pole’s activation on those same tokens at any earlier checkpoint.</p>
   <p><strong>Onset.</strong> A cluster’s onset is the first checkpoint at which the pole responds strongly to the cluster’s tokens. The rule: the pole’s median activation on the cluster’s tokens reaches the pole’s own 99.9th-percentile activation at that checkpoint, and does so again at the next checkpoint. For the “access” cluster the median was 0.73 at step 180,000, below the percentile of 0.84. At step 320,000 the median was 0.85 and the percentile 0.67, and the median stayed above it at step 560,000. The onset is step 320,000.</p>
   <p>When we say a cluster’s own pole, we mean the pole whose top-50 the cluster came from.</p>
 </section>
@@ -107,32 +107,32 @@
 
   <figure class="figure" id="fig-m08" data-source="m08/data.js">
     <div id="m08" data-load="m08/m08.css m08/data.js m08/m08.js"></div>
-    <figcaption class="figure-caption">Switching a side off: in one window of 2,048 tokens, the unit's input to the down matrix is set to 0 at the group's positions and nowhere else; the loss per token before and after, their difference, and the sum over the window in nats; a rounding check (a change added and subtracted) shows the measurement's floor. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">We zero-ablate one neuron at its cluster's tokens (we set its activation, the input to <code>down_proj</code>, to 0 there and nowhere else) and plot the next-token loss at each of a window's 2,048 positions before and after, their difference, and the sum over the window in nats; a rounding check (a vector added to the layer's output and subtracted again) marks the smallest loss change the measurement can resolve. <a class="data-link">data</a></figcaption>
   </figure>
 
   <figure class="figure" id="fig-m09" data-source="m09/data.js">
     <div id="m09" data-load="m09/m09.css m09/data.js m09/m09.js"></div>
-    <figcaption class="figure-caption">The first-order prediction of switching off, ΔL̂ = Σ −h·∂L/∂h over the group's positions, computed in <span data-nocheck>16-bit</span> and in <span data-nocheck>32-bit</span> (rank agreement 0.995; rank agreement is the rank correlation of two readings over the same pairs, 1 when they order the pairs alike and 0 when unrelated), against the measured ΔL in <span data-nocheck>16-bit</span> (rank agreement 0.100 on the rule-setting half, 0.043 held out) and in <span data-nocheck>32-bit</span> (0.960 held out, band 0.915 to 0.990). <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">We compare gradient × activation attribution, ΔL̂ = Σ −h·∂L/∂h over a cluster's tokens (the first-order estimate of a zero-ablation's loss change), computed in bfloat16 and in float32 (Spearman correlation 0.995 between the two), with the measured ΔL of the zero-ablation in bfloat16 (Spearman correlation 0.100 on the development split, 0.043 on the held-out split) and in float32 (0.960 on the held-out split, bootstrap confidence interval 0.915 to 0.990). <a class="data-link">data</a></figcaption>
   </figure>
 
   <figure class="figure" id="fig-m10" data-source="m10/data.js">
     <div id="m10" data-load="m10/m10.css m10/data.js m10/m10.js"></div>
-    <figcaption class="figure-caption">The weight-change statistic for one carrier: r = ‖M(j) − M(j − 1)‖ / ‖M(j − 1)‖ for its gate and up rows at each snapshot j, against the layer’s spread; z is r standardized within the layer; e is the mean z over the three steps ending at the birth minus the mean z over the earlier steps. <a class="data-link">data</a></figcaption> <!-- vocab-ok -->
+    <figcaption class="figure-caption">For the neuron of a late-onset cluster's pole we compute the relative weight update r = ‖W(j) − W(j − 1)‖ / ‖W(j − 1)‖ of its <code>gate_proj</code> and <code>up_proj</code> rows between consecutive checkpoints, plot it against its layer's median and spread, z-score it within the layer, and take e, the mean z over the three intervals ending at the cluster's onset minus the mean z over the earlier intervals. <a class="data-link">data</a></figcaption> <!-- vocab-ok -->
   </figure>
 
   <figure class="figure" id="fig-m11" data-source="m11/data.js">
     <div id="m11" data-load="m11/m11.css m11/data.js m11/m11.js"></div>
-    <figcaption class="figure-caption">Copying changed weights: Δ = mathematics model − base, per tensor; a unit’s change size over its gate row, up row and down column, ranked over all 352,256 MLP units; each condition’s mask on that ranking; the built model is base + c ⊙ M ⊙ Δ; its score is read on 500 problems; the noise of one reading is 1.92 points, and a difference counts above 5.44. <a class="data-link">data</a></figcaption> <!-- vocab-ok -->
+    <figcaption class="figure-caption">We build each condition by copying part of the weight delta Δ = <code>Olmo-3.1-7B-RL-Zero-Math</code> − <code>Olmo-3-1025-7B</code> onto the base model as base + c ⊙ M ⊙ Δ, with the mask M drawn on a ranking of all 352,256 MLP neurons by the norm of their <code>gate_proj</code> row, <code>up_proj</code> row and <code>down_proj</code> column deltas, and we score the built model on the 500 MATH-500 problems, where one score has a noise of 1.92 points and a difference counts above 5.44. <a class="data-link">data</a></figcaption> <!-- vocab-ok -->
   </figure>
 
   <figure class="figure" id="fig-m12" data-source="m12/data.js">
     <div id="m12" data-load="m12/m12.css m12/data.js m12/m12.js"></div>
-    <figcaption class="figure-caption">An edit along a direction: at the side’s own tokens the down matrix’s output gains a(x) · δ, with δ = −(c/‖w‖) · w along the side’s own column w, or δ = c · r along a seeded random unit vector r; c = min(‖w_early‖, ‖w_late‖); the change to the shared vector R after the layer, and the loss difference per token over 1,024 windows. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">We ablate a pole's write: at the pole's own tokens we add a(x) · δ to the output of <code>down_proj</code>, with δ = −(c/‖w‖) · w along the neuron's own <code>down_proj</code> column w, or δ = c · r along a seeded random unit vector r, so that both edits have the norm c = min(‖w_early‖, ‖w_late‖), and we measure the change R to the residual stream after the layer and the loss change per token over 1,024 windows. <a class="data-link">data</a></figcaption>
   </figure>
 
   <figure class="figure" id="fig-m13" data-source="m13/data.js">
     <div id="m13" data-load="m13/m13.css m13/data.js m13/m13.js"></div>
-    <figcaption class="figure-caption">Nine studies against nine checks, each cell the status the study’s files record: a number measured before is reproduced; the same weights run twice agree; every check has an input that must fail; a positive control orders correctly; a chance-level control is measured and the result read against it; predictions written before the data; rules set on one half, the other half read once; a study whose check fails is set aside before its held-out half is read; a second model re-derives the numbers from the files. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">For nine studies we mark nine checks with the status each study’s files record: whether the study reproduced a number measured before, ran the same weights twice and got the same result, gave every check an input that must fail, ran a positive control that ordered correctly, measured a random baseline and read its result against it, wrote its predictions before the data existed, set its thresholds on a development split and read the held-out split once, set itself aside before reading the held-out split when a check failed, and had an independent reviewer model re-derive the numbers from the files. <a class="data-link">data</a></figcaption>
   </figure>
 </section>
 
@@ -175,7 +175,7 @@
 
   <figure class="figure" id="fig-nbirths" data-source="births/data.js studies/next/10_RECOUNT2.md">
     <div id="nbirths" data-keys="page" data-load="births/births.css births/data.js births/births.js"></div>
-    <figcaption class="figure-caption">Each row is one group (cluster) of a pole’s top-50 activating tokens at the end of training, for 600 poles of 300 neurons; the group is present at a checkpoint when the median activation over its tokens is in the pole’s top 0.1 % there, and its onset is the first checkpoint where it is present and still present at the next; the chance level on each row is the onset checkpoint of random groups of the same size; on 5 November the reading that the strongest group is the oldest was retagged as not supported, 0.476 of poles against 0.530 for random groups. <a class="data-link" href="https://github.com/abaybektursun/already-clean-audit/blob/4247cc20113032ec749b6c32a457ce475a3276f9/studies/already-clean/walkthrough/births/README.md" title="births/README.md names the files this picture is built from">data</a></figcaption>
+    <figcaption class="figure-caption">Each row is one group (cluster) of a pole’s top-50 activating tokens at the end of training, for 600 poles of 300 neurons; the group is present at a checkpoint when the median activation over its tokens is in the pole’s top 0.1 % there, and its onset is the first checkpoint where it is present and still present at the next; the chance level on each row is the onset checkpoint of random groups of the same size; on 5 November the reading that the strongest group is the oldest was retagged as not supported, 0.476 of poles against 0.530 for random groups. <a class="data-link" href="https://github.com/abaybektursun/already-clean-audit/blob/4247cc20113032ec749b6c32a457ce475a3276f9/studies/already-clean/walkthrough/births/README.md" title="The README in this picture’s folder names the files it is built from">data</a></figcaption>
   </figure>
 
   <aside class="def" data-source="studies/already-clean/results/RESULTS.md studies/already-clean/SPEC_D1.md">
@@ -236,7 +236,7 @@
 
   <figure class="figure" id="fig-alwayson" data-source="alwayson/data.js">
     <div id="alwayson" data-load="alwayson/alwayson.css alwayson/data.js alwayson/alwayson.js"></div>
-    <figcaption class="figure-caption">The 3,412 always-on units, the top 1 % of the units in layers 0 to 30 by the absolute value of their mean activation over ordinary text (cut 0.241), against the rest. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">We rank the neurons of layers 0 to 30 by the absolute value of their mean activation over 200 tokens of corpus text and call the top 1 %, 3,412 neurons down to a |mean activation| of 0.241, the always-on neurons; the histogram sets them against the rest. <a class="data-link">data</a></figcaption>
   </figure>
 
   <div class="table-scroll">
@@ -306,7 +306,7 @@
 
   <figure class="figure" id="fig-f12" data-source="f12/data.js">
     <div id="f12" data-load="f12/f12.css f12/data.js f12/f12.js"></div>
-    <figcaption class="figure-caption">Per band of eight layers, the code-and-mathematics share of a side’s fifty at the start and after each mix; the drift band is the largest difference between neighbouring stage-1 snapshots. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">For each band of eight layers we plot the share of a pole’s top-50 activating tokens that come from code and mathematics, at <code>stage1-step476838</code> and after training on each of three data mixes, against the drift band, the largest change of that share between neighbouring stage-1 checkpoints. <a class="data-link">data</a></figcaption>
   </figure>
 
   <p>The data mix moves a pole’s top-50 by less than one token. The 65 % mix minus the 0 % mix exceeded the drift in every band, by +0.011 to +0.020 of the share, which is half a token to one token of the 50. Measured from the starting checkpoint, the mix with no code or mathematics removed 0.6 to 0.9 of a token per pole from those directories, and the 65 % mix changed at most 0.35 of a token. We had predicted the order 0 % below 40 % below 65 %. The order holds against the bootstrap confidence intervals but not against the stage-1 drift, so we call it undecided. <span data-journal="studies/next/JOURNAL.md 2026-11-05 17:40 CST">Our plan said to report this outcome and not to analyse single poles. The next experiment was already fixed: predicting a cluster’s neuron before the onset.</span> <span data-journal="studies/next/JOURNAL.md 2026-11-08 05:54 CST">On 8 November the reviewer corrected the size from “about one token of the fifty” to 0.6 to 0.9.</span></p>
@@ -327,7 +327,7 @@
 
   <figure class="figure" id="fig-f10" data-source="f10/data.js">
     <div id="f10" data-load="f10/f10.css f10/data.js f10/f10.js"></div>
-    <figcaption class="figure-caption">The carrier is in the top ten of 22,016 sides in 42 of 71 held-out births; a random group of another side's contexts puts its own side in the top ten in 53 of 70. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">At the checkpoint before the onset, the cluster's own pole ranks in the top ten of its layer's 22,016 poles for 42 of 71 held-out late-onset clusters, but a random group of tokens from another pole's top-50 puts that pole in the top ten for 53 of 70. <a class="data-link">data</a></figcaption>
   </figure>
 
   <p>The cluster’s own pole ranks in the top ten of 22,016 in 42 of 71 held-out clusters, 1,302 times the chance rate. The control does better: a random cluster’s pole is in the top ten in 53 of 70. The difference is −0.171 (95 % CI −0.286 to −0.057). The saved examples show why the real clusters do worse: one checkpoint before the onset, other poles of the layer already respond to the same tokens. <span data-journal="studies/next/JOURNAL.md 2026-11-06 02:20 CST">So we moved the next experiment forward: does the cluster’s own pole rise, or do the other poles fall (chapter 6)?</span></p>
@@ -349,7 +349,7 @@
 
   <figure class="figure" id="fig-f09" data-source="f09/data.js">
     <div id="f09" data-load="f09/f09.css f09/data.js f09/f09.js"></div>
-    <figcaption class="figure-caption"><span data-f09-state="16">The <span data-nocheck>16-bit</span> prediction against the <span data-nocheck>16-bit</span> measurement of switching off: rank agreement 0.100 on the rule-setting half and 0.043 on the held-out half, against a bar of 0.7.</span><span data-f09-state="32" hidden>The same <span data-nocheck>16-bit</span> prediction against the <span data-nocheck>32-bit</span> measurement: rank agreement 0.960 on 284 held-out pairs, band 0.915 to 0.990, against a shuffle reference of 0.118.</span> <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption"><span data-f09-state="16">Measured in bfloat16, the loss change of a zero-ablation does not follow gradient × activation attribution: Spearman correlation 0.100 on the development split and 0.043 on the held-out split, against a threshold of 0.7.</span><span data-f09-state="32" hidden>Measured in float32, the loss change of a zero-ablation follows the same bfloat16 attribution: Spearman correlation 0.960 on 284 held-out ablations, bootstrap confidence interval 0.915 to 0.990, against a permutation baseline of 0.118.</span> <a class="data-link">data</a></figcaption>
   </figure>
 
   <p>We answered two of the three questions. The own pole reaches the top because its own activation rises (F = 0.951, 95 % CI 0.738 to 1.180); the reviewer found that the onset rule nearly forces F to be positive. The distinct-token control closes the gap: the own pole is in the top ten in 42 of 71, the control in 41 of 67 (difference −0.030, 95 % CI −0.149 to +0.090). <span data-journal="studies/next/JOURNAL.md 2026-11-06 07:35 CST">We could not answer the third. The validity check failed, with Spearman correlations of 0.100 and 0.043 against the required 0.7, so we report the gradient results as exploratory.</span></p>
@@ -389,12 +389,12 @@
 
   <figure class="figure" id="fig-f11" data-source="f11/data.js">
     <div id="f11" data-load="f11/f11.css f11/data.js f11/f11.js"></div>
-    <figcaption class="figure-caption">For 67 held-out births, the carrier’s weight-change statistic against a matched unit’s: the mean difference is −0.432, range −0.817 to −0.059; 23 pairs above zero, 44 below. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">For 67 held-out late-onset clusters we compare e, the rise of a neuron’s z-scored relative weight update in the three checkpoint intervals ending at the onset over its earlier intervals, between the cluster’s neuron and a matched neuron: the mean difference is −0.432 (bootstrap confidence interval −0.817 to −0.059), with 23 pairs above zero and 44 below. <a class="data-link">data</a></figcaption>
   </figure>
 
   <figure class="figure" id="fig-f09-32" data-source="f09/data.js">
     <div id="f09-32" data-load="f09/f09.css f09/data.js f09/f09.js"></div>
-    <figcaption class="figure-caption">The same 16-bit prediction against the 32-bit measurement: rank agreement 0.960 on 284 held-out pairs, range 0.915 to 0.990, against a shuffle reference of 0.118. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">Measured in <span data-nocheck>float32</span>, the loss change of a zero-ablation follows the same <span data-nocheck>bfloat16</span> attribution: Spearman correlation 0.960 on 284 held-out ablations, bootstrap confidence interval 0.915 to 0.990, against a permutation baseline of 0.118. <a class="data-link">data</a></figcaption>
   </figure>
 
   <p>At the onset, the own pole’s <code>gate_proj</code> and <code>up_proj</code> rows change less than the matched pole’s, not more. The mean difference is −0.432 on the held-out split (95 % CI −0.817 to −0.059) and −0.217 on the development split (95 % CI −0.638 to 0.204). In plain units the own pole’s rows change 1.6 % less over the three intervals (95 % CI −3.2 to +0.03 %). Its <code>down_proj</code> column gives −0.258 (95 % CI −0.654 to 0.130). The own poles’ largest activations are 1.39 times the matched poles’; when we adjust for that, the interval includes zero. <span data-journal="studies/next/JOURNAL.md 2026-11-07 15:00 CST">We concluded that the size of the weight change does not mark the onset. We did not test its direction.</span></p>
@@ -415,7 +415,7 @@
 
   <figure class="figure" id="fig-f08" data-source="f08/data.js">
     <div id="f08" data-load="f08/f08.css f08/data.js f08/f08.js"></div>
-    <figcaption class="figure-caption">Each condition’s score on 500 competition problems: copy the 0.1 % of units that changed most and the score is 57.6 against the base’s 57.2; copy a random 0.1 % of the MLP’s entries, scaled up a thousandfold, and it is 85.2 of the mathematics model’s 92.0. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">We scored each condition on the 500 MATH-500 problems: copying the delta of the top 0.1 % of neurons by weight-delta norm onto the base model <code>Olmo-3-1025-7B</code> scores 57.6 against the base model’s 57.2, while DARE on the same number of MLP entries (a random 0.1 %, rescaled a thousandfold) scores 85.2 of the 92.0 that <code>Olmo-3.1-7B-RL-Zero-Math</code> scores. <a class="data-link">data</a></figcaption>
   </figure>
 
   <div class="table-scroll">
@@ -458,7 +458,7 @@
 
   <figure class="figure" id="fig-f13" data-source="f13/data.js">
     <div id="f13" data-load="f13/f13.css f13/data.js f13/f13.js"></div>
-    <figcaption class="figure-caption">Per layer, the loss cost and the shared-vector change of the own-direction edit and of a random edit of the same size: on the 8 control sides the random edit moved the shared vector 1.3 to 2.5 times more and cost more in 6 of 8 layers; on the 21 pairs the two edits moved it alike. <a class="data-link">data</a></figcaption>
+    <figcaption class="figure-caption">On the 8 control poles, a random-direction edit of the same norm moved the residual stream 1.3 to 2.5 times as far as ablating the pole’s own write along its <code>down_proj</code> column, and cost more loss in 6 of 8 layers; on the 21 pairs the two edits moved the residual stream alike. <a class="data-link">data</a></figcaption>
   </figure>
 
   <p>The experiment is invalid: its positive control failed and it lacked power. Ablating along a pole’s own direction should cost more loss than ablating along a random direction of the same norm. It did so in 2 of 8 layers, where we required 6. The random direction changed the residual stream 1.3 to 2.5 times more on every control pole, so the two ablations were not equal in effect. On the 21 pairs the two changed it equally (medians 60.8 and 60.7). The noise of a pair’s loss difference was 1.51e-6 nats per token, 1.186 times the median pair difference of 1.27e-6; we had required at most half of it, 6.36e-7. In an exploratory count the early-onset pole cost more in 16 of 21 pairs. We do not claim that.</p>
