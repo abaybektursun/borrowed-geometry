@@ -171,8 +171,19 @@ V6_UNITS = ("Units and their cost in stored numbers: one neuron (its row of gate
             "coordinates i and i + 64 of each head together; each layer is h + post_attention_layernorm(attention(h)), so that norm "
             "rescales what the heads write. fit_terms trains the factors of your terms with every other entry held; fit and fit_terms "
             "can run one after the other.\n")
+# The recipe is research pass 4's §C (studies/bytegraft/research_pass_2026-11-10.md), cut to what the editor's tools do.
+V6_RECIPE = ("A rank-1 term reads as when (its input direction v) and what (its output direction u), a "
+             "published reading (Cai et al. 2510.00553 App. E; Steer2Edit 2602.09870). A recipe for a QK write in this body: (1) pick the "
+             "query rows (S's first wrong byte), the key row the head should read (k+) and the one it reads now (k-); (2) take head h's q "
+             "and k after norm and rotary; from the contrast E[q k+ᵀ] - E[q k-ᵀ] take the query-side direction "
+             "a (Lee et al. 2602.04752); (3) write the query side only: u is a in head h's rows of q_proj, divided entry by entry by "
+             "q_norm's weight, times the row's RMS; v a detector in the layer input for the rows that should fire; (4) if the distance "
+             "from query to target key varies across items, keep a in the lowest-frequency rotary pairs, else turn a by that distance; "
+             "(5) the RMS is shared by all 16 heads: read every head's pattern before and after, on held-out items; (6) every written "
+             "rank-1 term needs two controls, the same write with a random a of equal norm and with v shuffled, read on attention to k+ "
+             "and gold log-odds at held-out rows.\n")
 assert GOAL_V5.count(V5_REPEAT) == 1
-GOAL_V6 = GOAL_V5.replace(V5_REPEAT, V5_REPEAT + V6_UNITS)
+GOAL_V6 = GOAL_V5.replace(V5_REPEAT, V5_REPEAT + V6_UNITS + V6_RECIPE)
 GOALS = {1: GOAL_V1, 2: GOAL_V2, 3: GOAL_V3, 4: GOAL_V4, 5: GOAL_V5, 6: GOAL_V6}
 # v4's template keys beyond the shared ones, filled by `v4_values`.
 V4_ITEMS_FOLDER = ("Your data folder's rounds/R1/first_errors.jsonl has one row per item with S_correct, F_correct, j_star (S's first "

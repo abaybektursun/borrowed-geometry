@@ -154,8 +154,10 @@ def goal_text() -> None:
     assert "{beat}" in bl.GOAL_V5 and "That is the score to beat" not in bl.GOAL_V5 and "needs a reason" in bl.GOAL_V5
     v6 = filled.replace(bl.GOAL_V4, bl.GOAL_V6)
     assert all(re.search(rf"\b{n}\b", v6) for n in bl.V6_TOOLS) and all(n in lib.__all__ and callable(getattr(lib, n)) for n in bl.V6_TOOLS), "v6 names its tools"
-    assert bl.GOAL_V6 == bl.GOAL_V5.replace(bl.V5_REPEAT, bl.V5_REPEAT + bl.V6_UNITS) and all(s in bl.GOAL_V6 for s in (
+    assert bl.GOAL_V6 == bl.GOAL_V5.replace(bl.V5_REPEAT, bl.V5_REPEAT + bl.V6_UNITS + bl.V6_RECIPE) and all(s in bl.GOAL_V6 for s in (
         "6,144", "1,048,832", "4,096", "10,240", "flat 2,048", "theta 500,000", "i + 64", "post_attention_layernorm")), "v6 is v5 with the units and the attention facts"
+    assert all(s in bl.V6_RECIPE for s in ("2510.00553 App. E", "2602.09870", "(6) every written rank-1 term needs two controls", "random a of equal norm",
+                                           "v shuffled")) and len(bl.V6_RECIPE) < 8 * 135, "v6's QK recipe: cited, six steps, its two controls, at most eight lines"
     assert bl.beat_text({"name": "P0", "dev": 27.1, "N": 8537341, "check_gain": 11.12}) == ("The patch to beat is P0: 27.1 on dev with 8,537,341 "
                                                                                               "numbers, +11.12 points over S on check. A higher score counts, and so does the same score with fewer numbers.")
     assert bl.beat_text({"name": "R", "dev": 20.0, "N": 995328, "check_gain": None, "context": "The test is at 1,000,000."}).startswith(
