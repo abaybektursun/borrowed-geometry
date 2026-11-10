@@ -33,7 +33,7 @@ intervals are paired within task, 10,000 draws, seed 20261105 (`results/arms_1m/
 | S's body against O's | equal by hash on 176 tensors | `results/smoke_ids_1/` |
 | `letters_1` (phase 2, G1): middle letters of 594 held-out words of 6+ letters, ridge, layer by validation | own byte S 0.948, F 0.976; encoder at the word's last byte 0.13, 0.15; body's last row S 0.15, F 0.17, O 0.17; most frequent letter 0.12; first letter at the encoder's last byte S 0.17, F 0.68; exit 1 at the own-byte control's 0.95 line, every result saved | `probe/letters_1/out/metrics.json` `best`, `positive_control`; `JOURNAL.md` |
 
-**(b) What is running** (checked 22:00Z, 2026-11-10: one instance of this study, `tails_1`'s; earlier line, 21:12Z: none; `aws ec2 describe-instances`, running or
+**(b) What is running** (checked 22:45Z, 2026-11-10: no instance of this study; earlier line, 21:12Z: none; `aws ec2 describe-instances`, running or
 pending, returned none).
 
 | prefix under `results/bytegraft/` | instance | state |
@@ -41,7 +41,8 @@ pending, returned none).
 | `pointer/pointer_1`: the "which word" interchange in F, S + P0, O + P0 and between them (G5) | ended | STATUS `exit=0` written 20:26Z; read, `JOURNAL.md` |
 | `rand/rand_1`: spell and three character tasks on real words and random strings, S, S + P0, F, O | ended | STATUS `exit=0` written 21:09Z; read, `JOURNAL.md` |
 | `connector/connector_1`: the letter connector on F and S + P0 | ended | STATUS `exit=0` written 21:57Z; read, `JOURNAL.md` |
-| `tails/tails_1`: neuron events from F and S + P0 into S | `i-0c7a8e3855028e707`, g6e.4xlarge, launched 21:59:31Z from `7a116b1e7` (`research/bytegraft-tails`, reviewed twice) | running at 22:00Z |
+| `tails/tails_1`, `tails/tails_2`: neuron events from F and S + P0 into S | ended | `tails_1` `exit=1` at part A (an unmeasured 1e-4 line); `tails_2` `exit=0` 22:38Z; read, `JOURNAL.md` |
+| `pointer/pointer_2`: the per-word state as a direction | ended | STATUS `exit=0` written 22:39Z; read, `JOURNAL.md` |
 | `probe/letters_1` | ended | STATUS `exit=1` written 19:40Z (`positive_control_failed`); read, `JOURNAL.md` |
 | `explore/components_3b` | ended | STATUS `exit=0` written 16:38Z; read, (a) |
 
@@ -72,12 +73,13 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 1. `rand_1` and `connector_1` are read (`JOURNAL.md`); their branch is merged (`4178c537e`). Next from them, in this order:
    `connector_O` (`GRAFT.md` first steps, 9: the token model as host, the first join of two networks), the in-host comparison at
    equal numbers (a LoRA trained for spelling, run once), then `connector_2` (first steps, 7).
-2. `tails_1` (first steps, 5): running since 21:59Z; read `results/bytegraft/tails/tails_1/out/metrics.json` when STATUS appears
-   (known answers and the ceiling first), then merge `research/bytegraft-tails`.
-3. `pointer_2` (first steps, 6): built (`76526bd90` on `research/bytegraft-ptr2`), reviewed once
-   (`scratchpad/reviews/review_2026-11-10_pointer2.md`: one fix, the full-row ceiling on the test pairs); its author is fixing; launch.
-4. `bench_1` (first steps, 8): the instrument server, being built from 21:53Z on `research/bytegraft-bench`; review, launch, then
-   new questions are scripts against it.
+   `connector_O` is built (`c7a19d874` on `research/bytegraft-conn`, `NOTES_connector_o.md`) and with the reviewer since 22:38Z.
+2. `tails_2` and `pointer_2` are read (`JOURNAL.md`); merge `research/bytegraft-tails` (`a6399191f`) and `research/bytegraft-ptr2`
+   (`45f7ddd9d`). Next from them: `heads_1` (first steps, 10), by the author of the tails job.
+3. `bench_1` (first steps, 8): built (`775d34f62` on `research/bytegraft-bench`), reviewed
+   (`scratchpad/reviews/review_2026-11-10_bench.md`: one fix, results written outside the folder the launcher uploads, and five
+   smaller ones); its builder fixes, then it starts and `q_pointer1_repro.py` is its first session.
+4. Research pass 6 is running since 22:36Z on `research/bytegraft-lit6` (`research_pass_2026-11-10c.md`).
 The paper "Neurons as an Interpretable Basis" (Goodfire, 10 Nov 2026) was read in full: `LIT_surgery.md` §4a.
 5. Research pass 6, before any claim from `tails_1`, `pointer_1` or `connector_1`. Leads from four searches on 2026-11-10, search summaries only,
    none read: an MIT master's thesis, "AutoDiff" (dspace.mit.edu/handle/1721.1/163027), said to profile every MLP unit of a base and

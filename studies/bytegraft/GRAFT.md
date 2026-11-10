@@ -227,7 +227,11 @@ that a group matters, where no member does alone, reports it as a group.
    Two parts, tested apart (Tigges et al.): a host reads a shared write direction through a product, the reader's up input taking the
    signal and its gate taking context neurons. A connector likewise has the value it carries and the condition that opens it. The
    condition is read from the host (the variable `pointer_1` looks for); its control is the same connector always open.
-5. **`tails_1`** (ways 7 and 8; added 2026-11-10). Host S, donors F and S + P0, on dev items F answers and S does not, read at S's
+5. **`tails_1`** (ways 7 and 8; added 2026-11-10). Run 2026-11-10 as `tails_2` (`JOURNAL.md`): no count exists for F, whose MLP
+   writes carried into S give −0.04 of its advantage while its attention outputs alone give 0.81 (P0: 0.32 and 0.77, both 1.00);
+   256 attribution-ranked events give 1.12, a set built by the ranking, not a property of F; the strongest 8% of activations do not
+   keep these models' picks (changed on 29 to 73% of items). Way 8's unit is therefore the attention write (step 10). The plan as
+   written follows. Host S, donors F and S + P0, on dev items F answers and S does not, read at S's
    first wrong byte (folded gold log-odds, fp32). Part A, known answers: F's events into F change nothing; all events together equal a
    direct swap of the MLP outputs. Part B, once: keep the strongest 8% of each layer's 8,192 neuron activations per row and zero the
    rest, in S, F and O, against a random 8% and against all but the strongest 8%, with the RMSNorm after the MLP left free and held.
@@ -270,7 +274,20 @@ that a group matters, where no member does alone, reports it as a group.
    found without training the joined system. Surprise: S + P0's directions work in O + P0 unchanged; then a connector built in one
    model of this lineage is a connector for all of them. If the host's own directions fail, the token model's last row is not where
    its next letter is set, and the swap in the same job says so.
-6. **`pointer_2`** (G5; added 2026-11-10 after `pointer_1`). The per-word state as a direction: for one word in one sentence, its row
+10. **`heads_1`** (added 2026-11-10 after `tails_2`). The crossing counted in attention's unit, with the lesson of `tails_2` built
+   in. A head event is one attention head's write at one layer (16 layers by 16 heads, at every row up to the deciding row). On a fit
+   half of the items, rank the 256 heads by how much of the donor's advantage arrives in S when that head's write alone is carried
+   over (and by leave-one-out from all heads); on the test half carry the top k heads, k from 1 to 256, with the same heads for every
+   item. References printed beside every share: all heads (0.81 of F's advantage in `tails_2`), the same k heads taken from the
+   donor's run on another prompt, and k random heads. Conventional version: activation patching per head between a fine-tune and its
+   base (CMAP), which this is; what is added is the count on held-out items against a mismatched-donor control, and the two donors F
+   and P0 beside each other. Intention: the smallest fixed set of attention heads whose writes, carried from F, give S most of F's
+   advantage, small enough that one agent per head can describe and rebuild it. Surprise: under ten heads carry most of it, and they
+   are the heads that move the per-word state of `pointer_1`. If it takes most of the 256, the crossing is spread over attention and
+   a graft into this host is built at rows (connectors), not at heads.
+6. **`pointer_2`** (G5; added 2026-11-10 after `pointer_1`). Run 2026-11-10 (`JOURNAL.md`): in F one direction moves a deletion to a
+   third word on 7 of 12 test pairs, as full rows do (6 of 12), controls 0; the patched models clear with it (10 of 10, 11 of 12)
+   but do not set (0, 3); insertion is not moved by any word-row write. The plan as written follows. The per-word state as a direction: for one word in one sentence, its row
    when it is the operand minus its row when it is not (the two prompts of a pair), averaged over a fit half of the sentences at the
    point where `pointer_1`'s swap is strongest. Test half: add it at a third word's row (is that word edited too), subtract it at the
    operand's word (does the edit stop), against a random direction of equal norm and a difference taken between unrelated words;

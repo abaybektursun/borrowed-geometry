@@ -1393,3 +1393,96 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   not own a byte encoder; why random strings gain nothing free-running in S + P0 (the write lowers the space's share to 0.90 and the
   read is 0.90 there); layer 11 on the test half (the fit half chose 15).
 
+## 2026-11-10, `tails_1` and `tails_2`: what F has over S reaches the answer through attention outputs, not MLP neuron writes; an attribution-ranked subset of neuron events "transfers" more than the whole; the strongest 8% of activations are not enough on these prompts
+
+- **Runs:** `results/bytegraft/tails/tails_1` (exit 1 at part A, 21:59 to 22:07Z) and `tails/tails_2` (exit 0, 22:26 to 22:38Z;
+  `out/metrics.json` `steps.{part_a,part_b,part_c_F,part_c_S+P0,overlap}`, `out/partC_items.jsonl`, `out/top256.parquet`),
+  `bytegraft_tails` at `7a116b1e7` and `a6399191f` on `research/bytegraft-tails`, g6e.4xlarge, reviewed twice
+  (`review_2026-11-10_tails.md` in that branch). 48 dev items per donor, read at S's first wrong byte (folded gold log-odds, fp32).
+- **The stop of `tails_1`:** gates 4 and 7 compare two orders of the same sum; the line was 1e-4, a round number from the brief; the
+  gaps were at most 1.5e-4 and 2.2e-4 (median about 1e-5) while the one-path gates read exactly 0. The line became 1e-3 from that
+  measurement before any part B or C number existed. Lesson repeated from `letters_1`: a pass line is measured, not chosen.
+- **Known answers, `tails_2`** (`part_a.gates`): all nine pass; for donor S + P0, every MLP event plus its attention outputs
+  reproduces S + P0's own readout (share 1.0000, `part_c_S+P0.background.share_mlp_attn`).
+- **Part C, the donor's outputs carried into S** (mean readout, 95% interval; `part_c_<donor>.background`):
+
+| donor | S alone | donor alone | advantage | every MLP event | attention outputs alone | both |
+|---|---|---|---|---|---|---|
+| F | −1.85 | +2.16 | +4.00 (3.36 to 4.63) | −0.04 of it (−0.17 to 0.09) | 0.81 (0.74 to 0.87) | 0.78 (0.68 to 0.88) |
+| S + P0 | −1.87 | +0.73 | +2.60 (2.08 to 3.15) | 0.32 (0.13 to 0.52) | 0.77 (0.65 to 0.90) | 1.00 |
+
+  For F the frozen rule printed no count (`counts: false`: the every-event change is −0.14, −0.66 to 0.37).
+- **The ranked subsets** (`part_c_<donor>.score`): adding only the M events with the largest gradient times difference, the readout
+  with F as donor is −1.21, −0.37, +0.54, +1.79, +2.65, +3.00 at M = 1, 4, 16, 64, 256, 1,024: 256 events give 1.12 of F's advantage
+  where all of them give −0.04. With S + P0 as donor 64 events give 1.15 of its advantage and 4,096 give 2.24. Ranking by the size of
+  the difference gives nothing at any M (−1.86 to −2.14); random events nothing.
+- **Overlap of F's and P0's top 256** (`overlap`): 93 shared (layer, neuron) per item against 0.57 by support-matched chance and 32
+  for another item of the same task. Not read as "the same neurons": both scores share the host's gradient and the host's own write.
+- **Part B, the strongest 8% (655 of 8,192) kept at every layer and row** (`part_b.cells.<model>`; KL from the intact next-byte or
+  next-token distribution in nats, mean; share of items whose top pick is unchanged):
+
+| model | strongest 8%, norm free | strongest 8%, scale held | random 8% | all but the strongest 8% |
+|---|---|---|---|---|
+| S | 0.79, pick kept 0.60 | 0.56, 0.71 | 2.81, 0.12 | 2.84, 0.12 |
+| F | 1.81, pick kept 0.27 | 1.68, 0.33 | 4.87, 0.02 | 4.71, 0.02 |
+| O | 1.97, pick kept 0.44 | 1.23, 0.67 | 10.75, 0.00 | 10.52, 0.00 |
+
+  F's gold log-odds falls from +2.16 to −2.13. By the frozen rule (median below 0.5 nats and below the random control) only S with
+  the scale held keeps its distribution (median 0.43).
+- **Readings (the coordinator's; 48 items, one position each, items S gets wrong and the donor right):**
+  1. The count asked for does not exist for F: none of F's advantage crosses as MLP neuron writes. It crosses as what attention
+     moves between rows (0.81 from attention outputs alone). For the LoRA patch a third crosses in MLP writes and most in attention.
+     This fits `pointer_1` (a state written at a word's row and read by the answer) and phase 1's map of P0 (layer 0's attention).
+     It differs from phase 1's weight swap (F's MLP weights in S +1.81, attention weights +0.06): there S's stream was rebuilt by F's
+     weights; here F's finished outputs are carried. The unit that must cross at run time is an attention write.
+  2. A sparse set that suffices is not evidence that the difference is sparse. Choosing 256 of about five million signed differences
+     with the answer's own gradient builds a set that pushes the answer further than the donor does. The review's guard (shares of
+     the donor's advantage, the every-event reference, no count below a ceiling) is what kept this from being reported as "a few
+     hundred neuron events carry the skill". Owed for any later ranked subset: the same ranking on a donor run of another prompt.
+  3. On our dense models with the norm after the MLP, the strongest 8% matter far more than a random 8%, and removing them is as bad
+     as keeping a random 8%; but keeping only them changes the model's pick on 29 to 73% of these items. The paper's figure (KL 0.14
+     on web text with 92% removed, `LIT_surgery.md` §4a) is not reproduced here. Not like for like: one decision position per item on
+     hard prompts, 8,192 units all computed, bytes against tokens (`part_b.caveats`).
+- **Next:** the same question in attention's unit (`GRAFT.md` first steps, 10).
+
+## 2026-11-10, `pointer_2`: in F one direction moves a deletion to another word as often as swapping full rows does; in the LoRA-patched models it clears the edit but does not set it; insertion does not use this state
+
+- **Run:** `results/bytegraft/pointer/pointer_2` (exit 0; `out/metrics.json` `steps.{A,B,variant,fit,C}_<model>`, `steps.X_<donor>><host>`,
+  `summary.lines`; `out/runs.jsonl` 3,230 decodes; `out/directions.pt`), `bytegraft_pointer2` at `45f7ddd9d` on
+  `research/bytegraft-ptr2`, g6e.4xlarge, 22:12 to 22:39Z, reviewed (`review_2026-11-10_pointer2.md` in that branch; the fix read by
+  the coordinator). Sentences split into a fit half and a test half; the point, the row variant and the direction come from the fit half.
+- **Known answers passed in all three models** (`A_*`): own rows written back stay on 24 of 24; `pointer_1`'s stored swaps at point 9
+  reproduce on 24 of 24 pairs.
+- **Both candidate words' rows swapped together** (the most a word-row write can do; test half, follow, `C_*` "B"): del_word F 0.50,
+  S + P0 0.80, O + P0 0.58 (10 to 12 pairs each); sub_word 0.50, 0.58, 0.42; ins_word 0.00 in all three (0 of 36). Best point 9.
+- **The direction** (the mean of a word's last row when it is the operand minus when it is not; written as "set the coordinate" at a
+  third word and cleared at the operand's word; point 9; test half; share of pairs where the edit moved to the third word):
+
+| del_word | full rows | the direction | random direction | word-identity direction | clear alone: no edit | set alone: both edited |
+|---|---|---|---|---|---|---|
+| F (12 pairs) | 0.50 | 0.58 (0.33 to 0.83) | 0.00 | 0.00 | 0.33 | 0.17 |
+| S + P0 (10) | 0.80 | 0.00 | 0.00 | 0.00 | 1.00 | 0.10 |
+| O + P0 (12) | 0.58 | 0.25 (0.00 to 0.58) | 0.00 | 0.00 | 0.92 | 0.25 |
+
+  sub_word: F 0.25 (full rows 0.50), S + P0 0.33 (0.58), O + P0 0.17 (0.42). Sixteen directions do no better than one (F del_word
+  0.58, 0.58). The change written is about 0.5 to 0.7 of the row's norm, the same for the controls.
+  Printed readings (frozen rules): F del_word "a direction sets the address"; S + P0 del_word "no"; pooled over tasks, every model
+  "ceiling below the line" (full rows 0.33, 0.44, 0.33). Sample, F: "The little bird was very proud of his hard work.", base deletes
+  "little", third word "bird": wrote " The little was very proud of his hard work." (moved). S + P0, "He did not want to play with a
+  big dog.", base deletes "not", third "want": wrote the sentence unchanged (cleared, not set).
+- **Across tasks and models** (`C_*` "across tasks", `X_*`): in F the direction fitted on sub_word moves del_word's edit on 0.58, as
+  del_word's own does; del_word's on sub_word 0.25, as sub_word's own. S + P0's direction used in F moves F's deletion on 0.58, F's
+  own rate; F's direction in O + P0 0.17 to 0.25 against O + P0's own 0.25; in S + P0 0.00 against its own 0.00.
+- **Readings (the coordinator's; exploratory: 10 to 12 pairs and about 6 sentences per cell):**
+  1. In F, for deleting a word, the address is one direction: set at another word's row and cleared at the named word, it moves the
+     deletion as often as swapping both words' full rows (7 and 6 of 12), where a random direction and a word-identity direction of
+     the same size move nothing. The same direction serves substitution and comes out the same from S + P0.
+  2. In the LoRA-patched models the direction is needed (clearing it stops the deletion on 10 of 10 and 11 of 12) but does not mark a
+     new word (0 of 10, 3 of 12), although full rows do (0.80, 0.58). Something beyond this coordinate at the word's last row marks a
+     word there. `pointer_1` had the same asymmetry with full rows of one word.
+  3. Insertion is outside this account: no write at the word rows moves it in any model.
+  4. For a connector's condition: in F the address can be written and read as one coordinate for deletion and substitution; in the
+     patched models it can be read (and cleared) but not written this way.
+- **Not shown:** which other part of the row marks a word in the patched models; where insertion keeps its operand; more than about
+  6 sentences per cell.
+
