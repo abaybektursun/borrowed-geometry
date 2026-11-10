@@ -47,3 +47,9 @@ WEIGHTS_S3_URI = "s3://pg-lineage-769063704696/weights/hf/"
 # Resize the root at launch; Ubuntu cloud-init growpart auto-expands the filesystem on boot.
 ROOT_DEVICE = "/dev/sda1"
 ROOT_GB = 200
+
+# What pg.py's package_code ships to the instance, relative to the worktree root. A job argument naming any other repo
+# file finds nothing there (results/bytegraft/explore/matched_1m_2, 2026-11-09); bg_launch.sh refuses one.
+SHIPPED = ["infra", "configs", "scripts", "studies/lineage/cross-lineage/results/carrel_metrics.json",
+           "studies/lineage/cross-lineage/results/carrel_tail_metrics.json",
+           "studies/lineage/cross-lineage/results/broca_metrics.json"]

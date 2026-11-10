@@ -3,13 +3,32 @@
 # on no capacity, and other sessions share the 32-vCPU quota. Full launcher output goes to $BG_LOG.
 # Usage: BG_LOG=path bash infra/aws_pg/bg_launch.sh <tries> <gap_s> <pg run arguments...>
 # The pg run arguments must hold `--s3-prefix <prefix>`; without it the script stops before launching.
+# BG_DRY=1 runs every check, writes the pg run arguments to $BG_LOG with a line naming no instance, and launches nothing
+# (the harness dry run's launch_args).
 tries=$1; gap=$2; shift 2
 prefix=
+job_args=
 args=("$@")
 for ((k = 0; k < ${#args[@]}; k++)); do
   if [ "${args[k]}" = "--s3-prefix" ]; then prefix=${args[k + 1]:-}; fi
+  if [ "${args[k]}" = "--args" ]; then job_args=${args[k + 1]:-}; fi
 done
 if [ -z "$prefix" ]; then echo "bg_launch.sh: no --s3-prefix <prefix> among the pg run arguments; nothing launched"; exit 2; fi
+# The instance gets only what pg.py ships (config.SHIPPED). A job argument naming another repo file finds nothing there:
+# results/bytegraft/explore/matched_1m_2 died on --beat studies/... (2026-11-09). Such a file goes to S3 first.
+PYTHONPATH=. python3 - "$job_args" <<'PY' || exit 4
+import pathlib, shlex, sys
+from infra.aws_pg.config import SHIPPED
+bad = [t for t in shlex.split(sys.argv[1]) if not t.startswith(("s3://", "/")) and pathlib.Path(t).exists()
+       and not any(t == s or t.startswith(s + "/") for s in SHIPPED)]
+if bad:
+    sys.exit(f"bg_launch.sh: {bad} name repo files the instance does not get (pg.py ships {SHIPPED}); put them on S3 first; nothing launched")
+PY
+if [ "${BG_DRY:-}" = 1 ]; then
+  printf '%s\n' "$@" > "$BG_LOG"
+  echo '{"instance_id": null, "dry_run": "BG_DRY=1, nothing launched"}' | tee -a "$BG_LOG"
+  exit 0
+fi
 for i in $(seq 1 "$tries"); do
   ./infra/aws_pg/pg run "$@" --json --detach > "$BG_LOG" 2>&1
   if grep -q '"instance_id"' "$BG_LOG"; then

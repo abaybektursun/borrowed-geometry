@@ -1124,10 +1124,82 @@ def sandbox_plan() -> None:
     assert "--unshare-all" not in argv["rootns"] and "--unshare-user" not in argv["rootns"]
 
 
+FAKE_AWS = """#!/bin/sh
+# stand-in for aws in launch_args: records the call, prints a canned object for a read, reaches nothing
+echo "$*" >> "$FAKE_AWS_LOG"
+case "$*" in
+  "s3 cp - "*) cat > /dev/null ;;
+  *"/metrics.json - "*) cat "$FAKE_METRICS" ;;
+  *"/STATUS - "*) echo exit=0 ;;
+esac
+"""
+
+
+def launch_args() -> None:
+    """Every launch script in studies/bytegraft/scripts that calls bg_launch.sh, run with its defaults, BG_DRY=1, a stand-in `aws` and
+    no AWS profile: each reaches bg_launch.sh, which refuses a job argument naming a repo file outside config.SHIPPED (what pg.py ships).
+    The registered failure is matched_1m_2's argument (2026-11-09), --beat studies/bytegraft/results/explore_pre_1/beat.json."""
+    d = WORK / "launch"
+    (d / "bin").mkdir(parents=True, exist_ok=True)
+    (d / "bin" / "aws").write_text(FAKE_AWS)
+    (d / "bin" / "aws").chmod(0o755)
+    (d / "none").write_text("")
+    (d / "metrics.json").write_text(json.dumps({"steps": {"R1_defect": {"chosen": 300, "300": {"C_F": 54.3, "C_Fdef": 30.0, "planted_N": 1843200,
+                                                                                               "neurons": [[0, 1]]}},
+                                                          "twin_S": {"s_per_item_decode": 0.22}}}))
+    log = d / "log.txt"
+    env = {k: v for k, v in os.environ.items() if not k.startswith("BG_") and k not in ("BOARD", "STEPS", "BANK")}
+    env.update({"PATH": f"{d / 'bin'}:{env['PATH']}", "BG_DRY": "1", "BG_LOG": str(log), "FAKE_AWS_LOG": str(d / "aws.txt"),
+                "FAKE_METRICS": str(d / "metrics.json"), "AWS_CONFIG_FILE": str(d / "none"), "AWS_SHARED_CREDENTIALS_FILE": str(d / "none")})
+
+    def sh(argv: list, **extra) -> subprocess.CompletedProcess:
+        log.unlink(missing_ok=True)
+        return subprocess.run(["bash", *argv], cwd=REPO, env={**env, **extra}, capture_output=True, text=True, timeout=120)
+
+    def job_args(path: Path) -> str:
+        lines = path.read_text().splitlines()
+        assert '"dry_run"' in lines[-1], lines[-3:]
+        return lines[lines.index("--args") + 1]
+
+    beat = "studies/bytegraft/results/explore_pre_1/beat.json"
+    assert (REPO / beat).is_file()
+    launch = ["infra/aws_pg/bg_launch.sh", "1", "0", "infra.aws_pg.jobs.bytegraft_editor", "--s3-prefix", "results/x", "--args"]
+    bad = sh([*launch, f" --beat {beat}"])
+    assert bad.returncode == 4 and beat in bad.stderr and not log.exists(), (bad.returncode, bad.stderr)
+    good = sh([*launch, " --beat s3://b/beat.json --script infra/pg/bytegraft_matched_grad_script.json"])
+    assert good.returncode == 0 and job_args(log) == " --beat s3://b/beat.json --script infra/pg/bytegraft_matched_grad_script.json", good.stderr
+    missing = sh(["studies/bytegraft/scripts/launch_editor.sh", "dry_m", "matched"], BG_BEAT="studies/bytegraft/results/none/beat.json")
+    assert missing.returncode == 2 and "does not exist" in missing.stderr and not log.exists(), (missing.returncode, missing.stderr)
+
+    bank = "s3://pg-lineage-769063704696/results/bytegraft/bank/mini_8/season_1/"
+    notes = "studies/bytegraft/results/explore_pre_2/notes_for_explore_1.md"
+    runs = {"launch_editor.sh": [["dry_m", "matched"], ["dry_e", "explore"], ["dry_s", "script"], ["dry_a", "anthropic"]],
+            "launch_r1.sh": [["dry_r1", "1", "1"]], "launch_gpu_smoke.sh": [["dry", bank]], "launch_look2.sh": [["dry", "twin"]],
+            "launch_round1.sh": [["dry", "A", bank]], "rehearse.sh": [[str(d / "rehearse"), "r1a_dry", "r1b_dry", "r2_dry"]]}
+    scripts = sorted(p.name for p in (REPO / "studies/bytegraft/scripts").glob("*.sh") if "bg_launch.sh" in p.read_text())
+    assert sorted(runs) == scripts, scripts
+    seen = {}
+    for name, calls in runs.items():
+        for a in calls:
+            done = sh([f"studies/bytegraft/scripts/{name}", *a], **({"BG_NOTES": notes} if a[1:] == ["explore"] else {}))
+            assert done.returncode == 0, (name, a, done.stdout[-500:], done.stderr[-500:])
+            logs = sorted((d / "rehearse").glob("launch_*.txt")) if name == "rehearse.sh" else [log]
+            assert len(logs) == (3 if name == "rehearse.sh" else 1), logs
+            for path in logs:
+                text = job_args(path)
+                assert not any(t.startswith("studies/") for t in text.split()), (name, a, text)
+                seen[(name, a[0], path.name)] = text
+    explore = "s3://pg-lineage-769063704696/results/bytegraft/explore"
+    assert f"--beat {explore}/dry_m/in/beat.json" in seen[("launch_editor.sh", "dry_m", "log.txt")]
+    assert f"--notes {explore}/dry_e/in/notes.md" in seen[("launch_editor.sh", "dry_e", "log.txt")]
+    calls = (d / "aws.txt").read_text()
+    assert f"s3 cp {beat} {explore}/dry_m/in/beat.json" in calls and f"s3 cp {notes} {explore}/dry_e/in/notes.md" in calls, calls
+
+
 SCENARIOS = (goal_text, ladder_rule, prices, full_run, helpers, reasons, start_patch, history_rules, check_over_limit, commit_over_cap, commit_symlink, cell_error,
              kernel_crash, cell_idle, output_cap,
              budget_exhausted, other_limits, no_commit, r1_run, v4_run, s_check_rows, matched_script, reasons_fitted, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
-             notes_withheld, free_gpu_memory, freeze, wire, sandbox_plan)
+             notes_withheld, free_gpu_memory, freeze, wire, sandbox_plan, launch_args)
 
 
 def main() -> None:
