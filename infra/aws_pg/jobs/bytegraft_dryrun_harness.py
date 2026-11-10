@@ -24,7 +24,7 @@ import numpy as np
 
 from infra.aws_pg.jobs import bytegraft_fakecore as fc
 from infra.aws_pg.jobs import bytegraft_sandbox as sandbox
-from infra.aws_pg.jobs.bytegraft_editor import CAPTURE_NAME, folder_given, kernel_startup, run_config
+from infra.aws_pg.jobs.bytegraft_editor import CAPTURE_NAME, dev_rows_match, folder_given, kernel_startup, run_config
 from infra.pg import bytegraft_kernel as bk
 from infra.pg.bytegraft_items import read_jsonl
 from infra.pg import bytegraft_loop as bl
@@ -424,6 +424,34 @@ def v4_run() -> None:
     text = load(folder, "conversations/1.json")["text"]
     assert "first_errors.jsonl" in text and "top_contexts(layer, neuron, model)" in text and "\n- top_contexts(" in text
     assert 'score_dev(state("S"))' in text and "dev_rows_S" not in text, "without --dev-bases the editor reads S and F on dev itself"
+    # --dev-rows-from: an earlier run's dev rows are taken only for the same S and the same dev items
+    earlier = json.loads(Path(cfg["config"]).read_text())
+    s_dev, dev = Path(cfg["out"]) / "S_dev" / "items.parquet", Path(cfg["dev"])
+    dev_rows_match(s_dev, dev, earlier, earlier["s_key"])
+    bad = pd.read_parquet(s_dev)
+    bad.loc[0, "gold"] = b"other"
+    bad.to_parquet(WORK / "dev_rows_bad.parquet")
+    assert raised(lambda: dev_rows_match(WORK / "dev_rows_bad.parquet", dev, earlier, earlier["s_key"]), ValueError), "other items"
+    assert raised(lambda: dev_rows_match(s_dev, dev, {**earlier, "s_override": "/work/in/s_override.safetensors"}, earlier["s_key"]), ValueError)
+    with_rows = make("v4_dev_rows", [{"text": ""}, {"text": ""}], goal_version=4, dev_rows=True)
+    assert run(with_rows) == 0 and "/work/in/dev_rows_S.parquet" in load(with_rows, "conversations/1.json")["text"]
+
+
+def matched_script() -> None:
+    """The scripted matched gradient comparison (infra/pg/bytegraft_matched_grad_script.json, `launch_editor.sh matched`) end to end on
+    the fake, sized down: whole neurons ranked by rank_delta("grad") at F's values, three fits, one check and one commit, no API."""
+    steps = json.loads((REPO / "infra" / "pg" / "bytegraft_matched_grad_script.json").read_text())
+    fits = 'FITS = [{"max_tokens": 2_500_000}, {"max_tokens": 1_500_000}, {"max_tokens": 1_500_000, "seed": 1}]'
+    assert "K = 1389" in steps[0]["python"] and fits in steps[0]["python"]
+    assert 1389 * 6144 <= 8_537_341 < 1390 * 6144, "1,389 whole neurons are the most under explore_pre_2's commit 3"
+    steps[0]["python"] = steps[0]["python"].replace("K = 1389", "K = 3").replace(fits, 'FITS = [{"steps": 1}, {"steps": 1}, {"steps": 1, "seed": 1}]')
+    cfg = make("matched_script", steps, goal_version=4, r1=True)
+    assert run(cfg) == 0
+    o = outputs(cfg)
+    assert o[0].split()[:2] == ["3", "72"], o[0]
+    res = load(cfg, "result.json")
+    assert res["commits"] == 1 and res["N"] <= CAP and json.loads(o[5])["ok"] and json.loads(o[6])["ok"], (res, o[5:7])
+    assert len(read_jsonl(Path(cfg["out"]) / "patch_reasons.jsonl")) == 3 and (Path(cfg["out"]) / "check" / "1" / "items.parquet").exists()
 
 
 def s_check_rows() -> None:
@@ -1059,7 +1087,7 @@ def sandbox_plan() -> None:
 
 SCENARIOS = (goal_text, ladder_rule, prices, full_run, helpers, reasons, start_patch, history_rules, check_over_limit, commit_over_cap, commit_symlink, cell_error,
              kernel_crash, cell_idle, output_cap,
-             budget_exhausted, other_limits, no_commit, r1_run, v4_run, s_check_rows, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
+             budget_exhausted, other_limits, no_commit, r1_run, v4_run, s_check_rows, matched_script, refusal, cut_reply, handoff, resume, resume_lost_intent, spend_limit, retry_recovers,
              notes_withheld, free_gpu_memory, freeze, wire, sandbox_plan)
 
 

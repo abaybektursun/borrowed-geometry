@@ -98,6 +98,18 @@ def folder_given(goal_version: int, withheld: bool, mount: bool) -> bool:
     return given
 
 
+def dev_rows_match(rows_path: Path, dev_path: Path, earlier: dict, s_key: str) -> None:
+    """Raises unless rows read by an earlier run (`--dev-rows-from`) are this run's: that run's S is the pin `s_key` with no override,
+    and the rows hold this run's `dev` items, id and gold bytes, in order."""
+    import pandas as pd
+    from infra.pg.bytegraft_items import read_jsonl
+    if earlier["s_key"] != s_key or earlier["s_override"]:
+        raise ValueError(f"--dev-rows-from: that run's S differs (s_key {earlier['s_key']}, override {earlier['s_override']})")
+    rows = pd.read_parquet(rows_path)
+    if [(i, bytes(g)) for i, g in zip(rows["id"], rows["gold"])] != [(x["id"], x["gold"].encode("utf-8")) for x in read_jsonl(dev_path)]:
+        raise ValueError(f"--dev-rows-from: {rows_path.name} holds other items than this run's dev")
+
+
 def s3_get(uri: str, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     verb = ["sync", uri, str(dest)] if uri.endswith("/") else ["cp", uri, str(dest)]
@@ -145,7 +157,7 @@ def main() -> None:
     ap.add_argument("--script", default=None, help="steps for the script backend, a path in the repo")
     ap.add_argument("--cap", type=int, required=True)
     ap.add_argument("--start-patch", default="empty", help="S3 prefix of a patch, or empty")
-    ap.add_argument("--notes", default=None, help="S3 file with notes from earlier rounds")
+    ap.add_argument("--notes", default=None, help="notes from earlier runs: an S3 file, or a file in the repo")
     ap.add_argument("--notes-withheld", action="store_true", help="no earlier notes and no editor's data folder")
     ap.add_argument("--seed", type=int, default=1, help="kernel seed")
     ap.add_argument("--check-s3", required=True, help="the item-set build job's scorer/check_r<k>.jsonl; no seed reaches this instance")
@@ -177,6 +189,8 @@ def main() -> None:
                     "does (the scorer's R1 reads, out/r1_dev.json; metrics.json then carries r1_pass, the 2-point read against F); the "
                     "start patch must be empty")
     ap.add_argument("--resume-from", default=None, help="S3 URI of the last attempt's out/")
+    ap.add_argument("--dev-rows-from", default=None, help="an earlier editor run's out/ (S3 prefix) whose --dev-bases rows of S and F on "
+                                                          "dev go to the kernel's inputs, as --dev-bases puts them there, when S and dev match")
     ap.add_argument("--s-check-rows", default=None, help="an earlier editor run's out/ (S3 prefix): its S rows on `check`, used in place of "
                                                          "that read when its S and this run's `check` items match (Scorer.given_rows)")
     ap.add_argument("--work", default="/work/job")
@@ -211,7 +225,10 @@ def main() -> None:
         s3_get(a.mount_s3.rstrip("/") + "/", bank)
     earlier = ""
     if a.notes:
-        s3_get(a.notes, private / "notes.md")
+        if a.notes.startswith("s3://"):
+            s3_get(a.notes, private / "notes.md")
+        else:
+            shutil.copyfile(REPO / a.notes, private / "notes.md")
         earlier = (private / "notes.md").read_text()
     s3_get(a.check_s3, private / "check.jsonl")
     check = {"file": str(private / "check.jsonl")}
@@ -269,6 +286,15 @@ def main() -> None:
                      attribution_offered=flag["offered"], model=a.model, r1=bool(a.planted) or a.dev_bases)
     cfg["attribution"] = flag
     cfg["s_check_rows"] = s_check
+    if a.dev_rows_from:       # S's and F's rows on dev from an earlier run, for goal text v4, in place of reading them again
+        if a.dev_bases:
+            raise ValueError("--dev-rows-from and --dev-bases both give the dev rows")
+        s3_get(a.dev_rows_from.rstrip("/") + "/config.json", private / "dev_rows_config.json")
+        for name in ("S", "F"):
+            dest = inputs / f"dev_rows_{name}.parquet"
+            s3_get(f"{a.dev_rows_from.rstrip('/')}/{name}_dev/items.parquet", dest)
+            dev_rows_match(dest, inputs / BANK_FILES["dev"], json.loads((private / "dev_rows_config.json").read_text()), cfg["s_key"])
+        cfg["dev_rows"] = True
     for key, value in (("seconds", a.limit_seconds), ("turns", a.limit_turns), ("dollars", a.limit_dollars)):
         if value is not None:
             cfg["limits"][key] = value

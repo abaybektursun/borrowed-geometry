@@ -4,22 +4,31 @@
 #   bash studies/bytegraft/scripts/launch_editor.sh <run name> script     # coordination: replays infra/pg/bytegraft_t3_script.json, no tokens
 #   bash studies/bytegraft/scripts/launch_editor.sh <run name> anthropic  # coordination: live on key 1, short limits below
 #   bash studies/bytegraft/scripts/launch_editor.sh <run name> explore [editor job arguments ...]
+#   bash studies/bytegraft/scripts/launch_editor.sh <run name> matched [editor job arguments ...]
 #
 # The two coordination forms run on the throwaway item-set folder bank/season_0.
 #
-# `explore` is the exploratory run from S with F as the donor (SPEC §8 round 3, "1 run from S, reported as exploratory", pulled forward on
-# 2026-11-09; never a claim), on the throwaway item-set folder smoke_7 (1,200 `dev` items; `check` round 3, which R1's preflight did not
-# read). It starts from the empty patch, and --dev-bases reads F and S on that `dev` before the first turn and puts those reads in the goal
-# text, so the --C-F/--C-S/--C-P0 given here are placeholders (0), replaced in the run. t_dev 267 s is look2's s per item times 1,200; R1's
-# preflight measured a commit at 284 s. Environment:
+# `explore` is the exploratory editor run with S as the recipient and F as the donor (SPEC §8 round 3, "1 run from S, reported as
+# exploratory", pulled forward on 2026-11-09; never a claim), on the throwaway item-set folder smoke_7 (1,200 `dev` items; `check` round 3,
+# which R1's preflight did not read), goal text v4. t_dev 267 s is look2's s per item times 1,200; a commit measured 284 to 300 s.
+# Without BG_START it starts from the empty patch, and --dev-bases reads F and S on `dev` before the first turn and puts those reads in the
+# goal text, so the --C-F/--C-S/--C-P0 given are placeholders (0), replaced in the run.
+# `matched` is the matched gradient comparison, no LLM: the editor job's script backend replays infra/pg/bytegraft_matched_grad_script.json
+# (the neurons ranked first by rank_delta("grad") under the cap, F's values, three fits) through the same kernel, scorer, check and commit,
+# from the empty patch, with --dev-bases; the cap defaults to explore_pre_2's commit 3, 8,537,341.
+# Environment:
 #   BG_MOUNT  the editor's data folder, an S3 prefix ending in /; `attribution` is offered when the folder's attribution.json offers it.
 #             Goal text v4 runs either way and names the folder only when one is given.
 #   BG_S_CHECK an earlier editor run's out/ on the same smoke_7 check_r3 and the same S (an S3 prefix ending in /): its S rows on
 #             `check` are used in place of that read (about 9 minutes), after the scorer checks that S and the items match.
+#   BG_START  a patch folder to start from (an S3 prefix ending in /, such as an earlier run's out/commits/<n>/). Then also BG_C, three
+#             numbers "C_F C_S C_P0" on smoke_7's `dev`; BG_CHAIN, one word naming the start for the goal text; and BG_DEV_ROWS, the
+#             earlier run's out/ whose S and F `dev` rows go to the kernel's inputs (--dev-rows-from), since --dev-bases needs an empty start.
+#   BG_NOTES  notes from earlier runs, a file in the repo or an S3 file (--notes); the goal text carries them.
 #   BG_CAP    the cap in stored numbers, default 10,000,000 (the 10^7 patch size: about 9 whole attention heads at 1,048,576 each, or
 #             1,627 whole neurons at 6,144 each, or a mix).
 #   BG_KEY    the Anthropic key, 1, 2 or 3, default 1.
-# Arguments after `explore` go to bytegraft_editor unchanged: a preflight adds --limit-dollars, --limit-turns and --limit-seconds; the full
+# Arguments after the mode go to bytegraft_editor unchanged: a preflight adds --limit-dollars, --limit-turns and --limit-seconds; the full
 # run adds none and has the allotment of SPEC §9.3 (10,800 kernel seconds at f 1.5, 250 turns, $25).
 set -u
 : "${BG_LOG:?set BG_LOG to a log file path}"
@@ -28,13 +37,24 @@ RUN=$1; BACKEND=$2
 W=models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer
 PY="--route userns --python-kernel /opt/pg/venv-bg/bin/python --python-scorer /opt/pg/venv-bg/bin/python --python-loop /opt/pg/venv-bg/bin/python \
 --venvs /opt/pg/venv-bg"
-if [ "$BACKEND" = explore ]; then
+if [ "$BACKEND" = explore ] || [ "$BACKEND" = matched ]; then
   B=s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1
   KEY=${BG_KEY:-1}
-  FOLDER="--goal-version 4${BG_MOUNT:+ --mount-s3 $BG_MOUNT}${BG_S_CHECK:+ --s-check-rows $BG_S_CHECK}"
-  ARGS=" --run $RUN --backend anthropic --key-param /pg-lineage/bytegraft/anthropic-key-$KEY --key-name key$KEY $FOLDER --dev-bases \
---cap ${BG_CAP:-10000000} --check-s3 $B/scorer/check_r3.jsonl --season 1 --round 3 --eta 2.0 --C-F 0 --C-S 0 --C-P0 0 --t-dev 267 --t-fit 1560 \
---chain none --f 1.5 $PY --bank-s3 $B/ ${*:3}"
+  if [ "$BACKEND" = explore ]; then
+    WHO="--backend anthropic --key-param /pg-lineage/bytegraft/anthropic-key-$KEY --key-name key$KEY"; CAP=${BG_CAP:-10000000}
+  else
+    WHO="--backend script --script infra/pg/bytegraft_matched_grad_script.json"; CAP=${BG_CAP:-8537341}
+  fi
+  if [ -n "${BG_START:-}" ]; then
+    read -r C_F C_S C_P0 <<< "${BG_C:?BG_START needs BG_C, three numbers C_F C_S C_P0}"
+    START="--start-patch $BG_START --chain ${BG_CHAIN:?BG_START needs BG_CHAIN} --C-F $C_F --C-S $C_S --C-P0 $C_P0 \
+--dev-rows-from ${BG_DEV_ROWS:?BG_START needs BG_DEV_ROWS}"
+  else
+    START="--dev-bases --chain none --C-F 0 --C-S 0 --C-P0 0"
+  fi
+  OPT="--goal-version 4${BG_MOUNT:+ --mount-s3 $BG_MOUNT}${BG_S_CHECK:+ --s-check-rows $BG_S_CHECK}${BG_NOTES:+ --notes $BG_NOTES}"
+  ARGS=" --run $RUN $WHO $OPT $START --cap $CAP --check-s3 $B/scorer/check_r3.jsonl --season 1 --round 3 --eta 2.0 --t-dev 267 --t-fit 1560 \
+--f 1.5 $PY --bank-s3 $B/ ${*:3}"
   PREFIX=results/bytegraft/explore/$RUN
 else
   B=s3://pg-lineage-769063704696/results/bytegraft/bank/season_0

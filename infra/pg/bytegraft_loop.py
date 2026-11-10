@@ -205,9 +205,10 @@ def tool_reference(library: Path, attribution: bool, folder: bool) -> str:
 
 def v4_values(cfg: dict) -> dict:
     """v4's template keys. The data folder sentences appear only when a folder is given (SPEC §9.2; `folder_given`), and the dev rows
-    sentence only when the scorer read S and F on dev before the first turn (`r1`, the editor's --dev-bases)."""
+    sentence only when the kernel's inputs hold S's and F's rows on dev (`r1`, the editor's --dev-bases, or `dev_rows`, its
+    --dev-rows-from)."""
     folder = bool(cfg["bank_paths"]) and not cfg["notes_withheld"]
-    items = (V4_ITEMS_FOLDER + " " if folder else "") + (V4_ITEMS_ROWS if cfg.get("r1") else V4_ITEMS_SCORE)
+    items = (V4_ITEMS_FOLDER + " " if folder else "") + (V4_ITEMS_ROWS if cfg.get("r1") or cfg.get("dev_rows") else V4_ITEMS_SCORE)
     return {"{items}": items, "{folder_reads}": V4_FOLDER_READS if folder else "",
             "{tools}": tool_reference(Path(cfg["repo"]) / LIBRARY, cfg["attribution_offered"], folder)}
 # The suggested first angle of goal text v2, one per editor run (`bytegraft_editor --angle`). The loop puts the sentence in place of

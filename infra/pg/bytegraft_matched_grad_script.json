@@ -1,0 +1,33 @@
+[
+ {
+  "python": "# hyp: matched-gradient (JOURNAL 2026-11-10): the neurons ranked first by rank_delta(\"grad\") on its default items, as many whole\n# neurons as fit under explore_pre_2's commit 3 (8,537,341 numbers), started at F's values, then the three fits commit 3's lineage had:\n# 2.5M tokens seed 0, 1.5M tokens seed 0, 1.5M tokens seed 1, every other setting at fit's defaults. No LLM; one check, one commit.\nimport gc, torch\nK = 1389\nFITS = [{\"max_tokens\": 2_500_000}, {\"max_tokens\": 1_500_000}, {\"max_tokens\": 1_500_000, \"seed\": 1}]\nrk = rank_delta(\"grad\", k=K)\nS_ = state(\"S\")\nsupport = {}\nfor i, r in enumerate(rk):\n    L, n = r[\"layer\"], r[\"neuron\"]\n    write_neuron(L, n, gate_row=\"F\", up_row=\"F\", down_col=\"F\",\n                 reason=f\"matched gradient comparison: rank {i + 1} of {K} by rank_delta('grad'), score {r['score']:.4g}; no item read\")\n    p = f\"model.layers.{L}.mlp.\"\n    I, H = S_[p + \"gate_proj.weight\"].shape\n    for t, idx in ((p + \"gate_proj.weight\", n * H + torch.arange(H)), (p + \"up_proj.weight\", n * H + torch.arange(H)),\n                   (p + \"down_proj.weight\", torch.arange(H) * I + n)):\n        support.setdefault(t, []).append(idx)\nsupport = {t: torch.cat(v).sort().values for t, v in support.items()}\ndel S_\nprint(len(rk), sum(v.numel() for v in support.values()), size(work_patch())[\"N\"])\n"
+ },
+ {
+  "python": "# hyp: matched-gradient fit 1 of 3\nrec = fit(support, FITS[0])\nprint({k: v for k, v in rec.items() if k in (\"stopped\", \"seconds\", \"changed_entries\")}, len(rec[\"rows\"]), rec[\"rows\"][-1][\"kl\"])\ndel rec\ngc.collect(); torch.cuda.empty_cache()\n"
+ },
+ {
+  "python": "# hyp: matched-gradient fit 2 of 3\nrec = fit(support, FITS[1])\nprint({k: v for k, v in rec.items() if k in (\"stopped\", \"seconds\", \"changed_entries\")}, len(rec[\"rows\"]), rec[\"rows\"][-1][\"kl\"])\ndel rec\ngc.collect(); torch.cuda.empty_cache()\n"
+ },
+ {
+  "python": "# hyp: matched-gradient fit 3 of 3\nrec = fit(support, FITS[2])\nprint({k: v for k, v in rec.items() if k in (\"stopped\", \"seconds\", \"changed_entries\")}, len(rec[\"rows\"]), rec[\"rows\"][-1][\"kl\"])\ndel rec\ngc.collect(); torch.cuda.empty_cache()\n"
+ },
+ {
+  "python": "# hyp: matched-gradient save\nP = work_patch()\nprint(size(P)[\"N\"])\nsave_patch(P, \"matched_grad\")\ndel P\ngc.collect(); torch.cuda.empty_cache()\n"
+ },
+ {
+  "check": "matched_grad"
+ },
+ {
+  "commit": {
+   "patch": "matched_grad",
+   "forecast": 0.0,
+   "evidence": "matched gradient comparison: the top whole neurons by rank_delta('grad') under explore_pre_2's commit 3's N, F's values, then fits of 2.5M (seed 0), 1.5M (seed 0) and 1.5M (seed 1) tokens; no item read"
+  }
+ },
+ {
+  "text": "Scripted run: the matched gradient comparison for explore_pre_2 (JOURNAL 2026-11-10). No LLM."
+ },
+ {
+  "text": ""
+ }
+]
