@@ -1239,3 +1239,109 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   published items: F 58.05 to 5.61, S 25.76 to 0.00), so rows per letter are not usable by a body that never saw them.
 - **Lesson:** a control's pass line is set from what the control can reach, measured, not from a round number: `letters_1` stopped at 0.95
   with a control at 0.89 to 1.00 and every result saved.
+
+## 2026-11-10, `pointer_1` (G5): "which word to edit" is a state at each candidate word's own row; a row swap sets and clears it, within F, S + P0 and O + P0 and from F into the other two with no map
+
+- **Run:** `results/bytegraft/pointer/pointer_1` (exit 0; `out/metrics.json` `steps.*`, `out/runs.jsonl` 6,204 decodes, `out/pairs.json`),
+  `bytegraft_pointer` at `b45cb0279`, g6e.4xlarge, 19:35 to 20:27Z, 46 minutes of steps. Outcome classes beyond follow and stay:
+  `results/pointer_1/flags.{py,json}`, from the stored runs, no GPU.
+- **Items:** pairs of prompts on one sentence that differ only in the operand word (del_word, sub_word, ins_word; the operand comes
+  before the sentence). w1 is the word the base prompt edits, w2 the word the other prompt edits. A swap writes the other prompt's body
+  rows at one site and one point (the body's input, or the output of a body layer as the job numbers it: 1, 3, ... 15) into the base
+  run. Pairs both prompts answered: F 216, S + P0 108, O + P0 102 of 360 (`filter_*`); 24 read per model in part 1, 8 per task.
+- **Known answers passed** (`part1_*_known`, `align`): own rows written back stay 1.00 in all three; operand rows at the input follow
+  1.00 (F), 0.96 (S + P0), 1.00 (O + P0), and each model's ceiling equals that, so in Bolmo the variable passes through the body rows
+  and a stay counts. S and O keep their answers with each other's rows on 0.76 to 1.00 of 21 prompts; rows matched 0.995 and 0.998.
+- **Where it is, part 1** (`part1_<model>.cells.<site>.<point>`). Follow at the operand's rows by point input, 1, 3, 5, 7: F 1.00 0.88
+  0.62 0.38 0.04; S + P0 0.96 0.71 0.50 0.29 0.00; O + P0 1.00 0.46 0.46 0.25 0.00; zero above. The last prompt row and a control row:
+  follow 0.00 at every point, stay at least 0.83. One candidate word's rows: follow at most 0.08, and a third answer ("other") in up
+  to 0.88 (S + P0, w1, point 9: 21 of 24, interval 0.71 to 1.00).
+- **What the third answer is** (del_word, 8 pairs per model; `flags.json`, key `<model>|del_word|<site>|<point>`), at point 9:
+
+| swap | F | S + P0 | O + P0 |
+|---|---|---|---|
+| w1's rows from the other prompt, where w1 is not the operand: the sentence is copied, nothing deleted | 4 of 8 (stay 3) | 8 of 8 | 8 of 8 |
+| w2's rows from the other prompt, where w2 is the operand: both words deleted | 6 of 8 | 3 of 8 | 3 of 8 |
+
+  By point: w1 "nothing deleted" at 1, 3, 5, 7, 9, 11, 13: F 0 0 1 2 4 1 0; S + P0 1 2 3 6 8 7 0; O + P0 4 4 5 7 8 7 1. w2 "both deleted"
+  at 7, 9, 11, 13: F 3 6 6 0; S + P0 1 3 4 0; O + P0 0 3 4 0.
+  Samples, sentence "He wanted to give her an exercise!", base deletes "to": F, point 9, w2's rows swapped, wrote " He wanted give
+  her exercise!" (both deleted); S + P0, point 9, w1's rows swapped, wrote " He wanted to give her an exerci" (the copy, cut at the
+  byte limit); F, point 9, a control row swapped, wrote the base's answer.
+- **A subspace at the operand, parts 2 and 4:** at the operand's rows, point 1, the full row follows 0.73 on the test half (F and
+  S + P0, 15 pairs each); the top 1 to 32 PCA directions of the row differences (0.08 to 0.89 of their energy on the fit half,
+  `part2_F.energy_fit`) follow 0.00 in F and at most 0.20 in S + P0 (k 32); random directions 0.00. Between models at k 32: 0.07 (F
+  into S + P0), 0.20 (S + P0 into F), 0.00 (F into O + P0).
+- **Between models, no map, part 3** (the donor's rows in the host, beside the host's own rows on the same pairs). Operand's rows at
+  input, 1, 3, 5: F into S + P0 1.00 (1.00), 0.67 (0.67), 0.47 (0.53), 0.27 (0.27), 15 pairs; F into O + P0 1.00 (1.00), 0.50 (0.50),
+  0.36 (0.50), 0.21 (0.29), 14 pairs; S + P0 into F had 8 pairs, under the job's 10-pair line (stored: 8, 6, 5, 3 of 8). At the input,
+  F's encoder state stands in the place of O's token embedding. Word rows, del_word: F's w1 rows (not the operand) into O + P0 at
+  points 7, 9, 11: nothing deleted 5 of 5 each, the word itself still copied; into S + P0 at 9: 5 of 5. F's w2 rows (the operand) at
+  point 11: both deleted 2 of 5 in each host. S + P0's w2 rows into F at 9 and 11: both deleted 2 of 2.
+- **Readings (the coordinator's; exploratory: 5 to 24 pairs per cell, one item set, one run):**
+  1. "Which word" is not one small pointer in one row. Up to about point 5 it is the operand word's identity at the operand's rows (a
+     full row moves it, 32 directions do not). By about point 9 it is a state at each candidate word's own row, which the answer
+     reads between points 11 and 13: clearing it stops the edit and setting it on a second word edits both.
+  2. P0's models hold that state earlier than F (w1 "nothing deleted" at points 1 and 3: O + P0 4 of 8, F 0 of 8). This agrees with
+     phase 1's map of P0, where layer 0's attention terms carry 0.31 of the gain against at most 0.09 for any other layer
+     (`results/components_1/components_1.txt`). In P0's models clearing is complete (8 of 8) and setting partial (3 of 8); in F it is
+     4 and 6 of 8, so F has a second route for the base word that this swap leaves in place. Two solutions use the same kind of state.
+  3. F's rows are read by S + P0 and by the token model at the host's own rates, at the operand and at the word rows, with no map. In
+     this lineage the body's rows are one shared code across the fine-tune and across the byte and token interfaces. The input cell
+     follows from the published design (Bolmo's stage 1 trains the encoder against O's embeddings); the cells at points 1 to 11, with
+     F's trained body as donor, are not in anything read.
+  4. The surprise named before the run happened at the operand: no subspace moves the edit. It was not tested at the word rows.
+- **Not shown:** whether the per-word state is a direction (one vector that, added at any word's row, makes the model edit that word);
+  both word rows swapped together; whether the three tasks share the state; the third answers of sub_word and ins_word (unclassified).
+- **Next:** `pointer_2` (`GRAFT.md` first steps, 6).
+
+## 2026-11-10, `rand_1`: F spells random letter strings as well as real words; S loses letters inside a patch; deleting a named letter that is not the last is weak in every model
+
+- **Run:** `results/bytegraft/rand/rand_1` (exit 0; `out/metrics.json` `summary.<model>.<task>.<word|rand>`, `known.<model>`,
+  `out/rows.jsonl` 3,200 decodes, `out/table.txt`, copied to `results/rand_1/table.txt`), `bytegraft_rand` at `c968978b5` on
+  `research/bytegraft-conn`, g6e.4xlarge (no g6e.2xlarge capacity on the first attempt), 20:57 to 21:09Z. Reviewed before launch
+  (`review_2026-11-10_connector.md` W1, C7, C8, fixed). 100 dev words per task, each beside a random consonant string of its length.
+- **Known answers passed exactly** (`known.*`): S 400, S + P0 400 and F 400 dev decodes and O's 50 published decodes give the stored
+  bytes on every item (0 differ; `same_generated` 1.0). Decodes repeat bit for bit in fp32 on this hardware.
+- **Three lines:** conventional, a benchmark read; done once, to say what is missing before a connector is aimed at it. Intention:
+  whether the ability a letter connector would add is absent. The surprise named before the run was F spelling random strings as well
+  as real words. It happened.
+
+| spell, whole string right, percent (95% interval) | real words | random strings | word − random |
+|---|---|---|---|
+| F | 83.0 (75 to 90) | 89.0 (82 to 95) | −6.0 (−15 to 3) |
+| S + P0 | 33.0 (24 to 42) | 43.0 (34 to 53) | −10.0 (−23 to 3) |
+| S | 29.0 (20 to 38) | 22.0 (14 to 30) | 7.0 (−6 to 20) |
+| O | 69.0 (60 to 78) | 57.0 (48 to 67) | 12.0 (−1 to 25) |
+
+| spell, per letter: ends a patch / inside one (letters) | real words | random strings |
+|---|---|---|
+| F | 0.93 (165) / 0.92 (472) | 0.95 (337) / 0.89 (300) |
+| S + P0 | 0.51 (164) / 0.40 (473) | 0.59 (336) / 0.42 (301) |
+| S | 0.49 (164) / 0.37 (473) | 0.46 (336) / 0.25 (301) |
+
+  (`summary.<model>.spell.<cond>.ends_patch`, `.inside_patch`.) Patch ends inside the source string: 1.65 per real word, 3.4 per
+  random string. Samples (S, random strings): "jwbcldp", patch ends at j, d, p, wrote " j l d p"; "zxcmtq", ends at c, t, q, wrote
+  " x c m t q". F, "jwbcldp": wrote " j b c l d p" (one inside letter dropped); F right: "msbk" in del_char wrote " msb".
+- **Other tasks, percent, real words / random strings:** del_char F 28 / 46 (difference −18, −32 to −4), S + P0 12 / 24, S 10 / 11,
+  O 15 / 10; spell_inverse F 18 / 10, S + P0 41 / 52, S 9 / 3, O 5 / 2; contains_char 47 to 48 for F, S and O on both (one class),
+  S + P0 72 / 61. Dev words are rare words; on spell_inverse F writes a commoner word ("metier" given, wrote " meter").
+- **del_char by target** (`results/rand_1/del_split.{py,json}`, from the stored rows; items whose deleted letter occurs once):
+  the last letter: F 14 of 16 (words), 12 of 14 (random); S + P0 6 of 16, 9 of 14. A letter that is not the last: F 14 of 75 (0.19)
+  on words, 34 of 86 (0.40) on random strings; S + P0 6 of 75, 15 of 86; S 4 of 75, 6 of 86. Patch ends do not explain it: among
+  targets that are not the last letter, F deletes 7 of 31 that end a patch and 27 of 55 inside one (random strings).
+- **Readings (the coordinator's; one item set, 100 items per cell):**
+  1. F's spelling is not word memory: it copies letters it has never seen together. With `letters_1` (the body's rows of a word do
+     not hold its middle letters for a ridge or MLP probe, 0.15 to 0.28) F spells letters inside a patch at 0.89 to 0.92, so F has a
+     route for them that those probes did not find. The decoder's byte path around the body is the candidate; `connector_1`'s row
+     swap tests it directly (if the next letter does not follow a swapped deciding row, the body does not set it).
+  2. G1 in behaviour, for S: a letter inside a patch is spelled about half as often as one that ends a patch on random strings
+     (0.25 against 0.46). P0 raises both and keeps the gap; F's second training stage closes it.
+  3. The ability missing in all four models is not spelling. It is an edit at a named letter: F deletes a named letter that is not
+     the last one in 0.19 of real words. That is the target for a graft, with a reference inside the same model (0.40 on random
+     strings).
+  4. For `connector_1`: F has no room on spell (the rules then read log-odds only); S + P0 is the host with room (0.40 to 0.42
+     inside a patch).
+- **Not shown:** why F does better on random strings in del_char (short patches, no repeated letters and no vowels all differ);
+  where F's inside-patch letters travel.
+

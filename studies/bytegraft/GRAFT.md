@@ -174,7 +174,11 @@ that a group matters, where no member does alone, reports it as a group.
 
 ## First steps, cheapest first, each with its three lines
 
-1. **`pointer_1`** in F (G5). Running: launched 19:35Z 2026-11-10, `results/bytegraft/pointer/pointer_1`. DAS with a rotation of small dimension finds the subspace at rows before the edit that holds which word to
+1. **`pointer_1`** in F (G5). Done 2026-11-10 (exit 0; `JOURNAL.md`; the job as built used row swaps and PCA directions with a matched
+   control, no trained rotation, and ran the between-model swaps of step 2 in the same job). Outcome: at the operand's rows the
+   variable is the word's identity and no subspace of up to 32 directions moves it; by the middle of the body it is a state at each
+   candidate word's own row (clearing it stops the edit, 8 of 8 in S + P0 and O + P0; setting it on a second word deletes both, 6 of
+   8 in F); F's rows work in S + P0 and in O + P0 at the host's own rates with no map. The plan as written: DAS with a rotation of small dimension finds the subspace at rows before the edit that holds which word to
    edit; its value is swapped between two items of the same task. Controls: a randomly initialized copy of F under the same procedure
    (DAS reads 0.64 on random networks), a random subspace of equal size. About ten GPU-minutes (assumed). Conventional version:
    labelling units by their top-activating text. Doing it: no. Intention: the "which word" variable, readable and settable, in a byte
@@ -185,6 +189,8 @@ that a group matters, where no member does alone, reports it as a group.
    only on small networks). Intention: the first swap of a procedure's variable between two real language models with different
    interfaces. If F's pointer drives S + P0's edit through a small map, the two solutions share the variable; if not, they solve the
    task differently and a connector must be built per host.
+   Run inside `pointer_1` (parts 3 and 4) with no map: the swap works at the host's own rates from F into S + P0 and into O + P0;
+   S + P0 into F had 8 pairs, too few. A map was not needed, so none was fitted.
 3. **`letters_1`** (G1). Done 2026-11-10 (exit 1 at the own-byte control, every result saved; `JOURNAL.md`): the middle letters read at
    their own byte and near the most-frequent-letter level after pooling, in S, F and O; F's encoder carries the first letter (0.68 against S's
    0.17), not the middle; the surprise did not happen. The plan as run: scored per position, positions 3 to n−2 of words of 6 or more letters deciding; lemma-disjoint
@@ -199,7 +205,13 @@ that a group matters, where no member does alone, reports it as a group.
    controls; a null at any strength says the sink site is wrong, and the next step is the demand map.
    Built 2026-11-10 as `rand_1` (is the target ability missing on random strings in S, S + P0, F and O) and `connector_1` (a letter
    read from the encoder's per-byte state by a ridge probe, written as a class-mean direction at the deciding row), commit
-   `17f205c2f` on `research/bytegraft-conn`, `NOTES_connector.md`; under review, not launched.
+   `17f205c2f` on `research/bytegraft-conn`, `NOTES_connector.md`; reviewed (`review_2026-11-10_connector.md`). `rand_1` ran after
+   its fixes (`JOURNAL.md`): F spells random strings as well as real words (89 and 83), S spells a letter inside a patch about half
+   as often as one that ends a patch, and the ability missing everywhere is an edit at a named letter (F deletes a named letter that
+   is not the last in 0.19 of real words, 0.40 of random strings). `connector_1` was changed after the review (`69ab1b1c5`: strength
+   in units of the row's norm, a full row swap as the test at full strength, a hard-read condition, frozen verdict rules, known
+   answers on GPU, cells split by whether the source letter ends a patch; the deciding cell is the letters inside a patch) and waits
+   for the reviewer's second read.
    Two parts, tested apart (Tigges et al.): a host reads a shared write direction through a product, the reader's up input taking the
    signal and its gate taking context neurons. A connector likewise has the value it carries and the condition that opens it. The
    condition is read from the host (the variable `pointer_1` looks for); its control is the same connector always open.
@@ -218,6 +230,24 @@ that a group matters, where no member does alone, reports it as a group.
    single SwiGLU neurons copied between checkpoints of one lineage (Sun et al. 2604.13694); a fine-tune's activations patched into its
    base by component (CMAP, Prakash et al. 2402.14811, `research_pass_2026-11-10b.md`). A count of crossing events was not found in
    either; no search under the field's terms has been run for it yet, so no claim.
+7. **`connector_2`** (added 2026-11-10 after `rand_1`; built only if `connector_1` shows a write that works). The same read and
+   write used where the ability is missing: while F, and S + P0, copy a real word under del_char, the identity of the next letter
+   (read from the encoder's state at that letter's byte) is written at the deciding row. Readout: free-running accuracy on targets
+   that are not the last letter, against the wrong-letter and random-direction writes. Conventional version: fine-tune on character
+   edits. Doing it: no. Intention: a joined system that edits at a named letter where its host does not, with a reference from the
+   host itself: 0.19 on real words against 0.40 on random strings in F (`rand_1`). Surprise: real words rise to the random-string
+   level; then the host has the circuit and lacked only the letters. If nothing moves while `connector_1`'s write works on spell,
+   the host lacks the comparison and the next connector supplies the match, opened by the address of `pointer_2`.
+6. **`pointer_2`** (G5; added 2026-11-10 after `pointer_1`). The per-word state as a direction: for one word in one sentence, its row
+   when it is the operand minus its row when it is not (the two prompts of a pair), averaged over a fit half of the sentences at the
+   point where `pointer_1`'s swap is strongest. Test half: add it at a third word's row (is that word edited too), subtract it at the
+   operand's word (does the edit stop), against a random direction of equal norm and a difference taken between unrelated words;
+   both word rows swapped together (known answer: the edit follows); the direction of one task used in another; F's direction used
+   in O + P0 and S + P0. A few hundred decodes, about ten GPU-minutes (assumed). Conventional version: train a probe or a rotation
+   for the variable. Doing it: no. Intention: one vector that makes a model edit the word at whichever row it is added to, shared by
+   a byte model and a token model; that is the address a connector opens on (step 4's condition). Surprise: it holds across tasks and
+   from F into O + P0; then every word-level connector uses this one address. If no direction does it, the condition is read from
+   the full row or from the operand match itself.
 The text route and CALM are run when a connector exists, not before. Research pass 5 is done: `research_pass_2026-11-10b.md`.
 
 ## What is already published, and what is not (research pass 5)
