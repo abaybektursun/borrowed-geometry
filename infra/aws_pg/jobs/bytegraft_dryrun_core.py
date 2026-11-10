@@ -4965,6 +4965,272 @@ def test_connector(tmp: pathlib.Path):
                                                                                            for x in ("F", "S+P0")) and "F_fit_half" not in ms["steps"], ms["steps"]["F_known"])
 
 
+# ------------------------------------------------------------------------------------------------ connector_O's token fakes
+CT_SPECIAL = 5000
+
+
+class ConnTokTok:
+    """connector_O's token tokenizer in the GPT-2 byte table: a space followed by lower-case letters takes up to two letters (" a", " lp"),
+    other lower-case letters go in pairs, any other byte alone (id = the byte); offsets as a fast HF tokenizer returns them. `split` names
+    letters whose " x" is two tokens (the tokenizer check's registered failing input)."""
+    bos_token_id = eos_token_id = CT_SPECIAL
+    pad_token_id = CT_SPECIAL + 1
+    all_special_ids = [CT_SPECIAL, CT_SPECIAL + 1]
+    added_tokens_decoder = {CT_SPECIAL: None, CT_SPECIAL + 1: None}
+
+    def __init__(self, split: str = ""):
+        table = Z.unicode_to_byte()
+        char = {b: c for c, b in table.items()}
+        lower = "abcdefghijklmnopqrstuvwxyz"
+        pieces = [bytes([b]) for b in range(256)] + [f" {a}".encode() for a in lower] + [f"{a}{b}".encode() for a in lower for b in lower] \
+            + [f" {a}{b}".encode() for a in lower for b in lower]
+        self.split, self.ids = split, {piece: i for i, piece in enumerate(pieces)}
+        self.bytes_of = {i: piece for piece, i in self.ids.items()}
+        self.vocab = {"".join(char[b] for b in piece): i for piece, i in self.ids.items()} | {"<|endoftext|>": CT_SPECIAL, "<|pad|>": CT_SPECIAL + 1}
+
+    def get_vocab(self):
+        return self.vocab
+
+    def spans(self, text: str) -> list:
+        out, t, low = [], 0, lambda j: j < len(text) and "a" <= text[j] <= "z"     # noqa: E731
+        while t < len(text):
+            if text[t] == " " and low(t + 1) and text[t + 1] not in self.split:
+                e = t + 2 + low(t + 2)
+            elif low(t):
+                e = t + 1 + low(t + 1)
+            else:
+                e = t + 1
+            out.append((t, e))
+            t = e
+        return out
+
+    def __call__(self, text, add_special_tokens=False, return_offsets_mapping=False):
+        sp = self.spans(text)
+        return {"input_ids": [self.ids[text[a:b].encode()] for a, b in sp], "offset_mapping": sp}
+
+    def encode(self, text, add_special_tokens=False):
+        return self(text)["input_ids"]
+
+
+class ConnToken(nn.Module):
+    """connector_O's token fake, OLMo's layout as the job reads it: model.embed_tokens, 16 identity model.layers, HF `generate` as
+    `token_decode` calls it, cached (the prompt first, then one token per step). A row is its token's code (coordinates 32 to 63); when the
+    question's word holds a vowel (the table of known words), a row from the answer's opening quote on also holds the next letter c at
+    coordinate perm[c] (CONN_A); the head gives the token " c" CONN_K times coordinate perm[c] of the row (one residual direction per
+    letter; a tie goes to " a"). perm is the identity, the coordinates `ConnBolmo` uses, so Bolmo's directions transfer, or with `rot` a
+    rotation by 7, so they do not. `gen_shift`: generate writes the next letter's token (teacher forcing disagrees); `leak`: an answer row
+    also holds a letter set by the sequence's length, so a row from the full forward is not the prefix forward's row (the identity check
+    fails); `body`: layer 0 holds a tensor S's body does not; `merge`: on a known word its first token is the two-letter " xy" (teacher
+    forcing and `generate` alike: a check by bytes would stop on it, review C1)."""
+
+    def __init__(self, rot: bool = False, gen_shift: bool = False, leak: bool = False, body: bool = False, merge: bool = False):
+        super().__init__()
+        torch.manual_seed(9)
+        self.tok = ConnTokTok()
+        self.model = nn.Module()
+        self.model.embed_tokens = nn.Embedding(CT_SPECIAL + 2, CONN_H)
+        with torch.no_grad():
+            self.model.embed_tokens.weight[:, :32] = 0.0
+        self.model.layers = nn.ModuleList(ConnLayer() for _ in range(N_BODY_LAYERS))
+        if body:
+            self.model.layers[0].w = nn.Parameter(torch.zeros(2))
+        self.perm = [(c + 7) % 26 if rot else c for c in range(26)]
+        self.letter = [self.tok.ids[f" {chr(97 + c)}".encode()] for c in range(26)]
+        self.gen_shift, self.leak, self.merge = gen_shift, leak, merge
+        self.eval()
+
+    @property
+    def device(self):
+        return next(self.parameters()).device
+
+    def layout(self, ids: list) -> tuple:
+        ends = np.cumsum([len(self.tok.bytes_of[i]) for i in ids[1:]])
+        text = b"".join(self.tok.bytes_of[i] for i in ids[1:]).decode("latin-1")
+        q = text.rindex('Answer: "') + len('Answer: "')
+        word = re.findall(r'" (.*?) "', text[text.rfind("\n", 0, q) + 1:q])[-1]
+        return word, 1 + int(np.flatnonzero(ends == q)[0]) + 1
+
+    def rows(self, ids: list, h: torch.Tensor, lo: int) -> torch.Tensor:
+        """Rows lo.. of the sequence `ids`, from their codes h [1, n, H]."""
+        word, a0 = self.layout(ids)
+        h = h.clone()
+        for t in range(max(lo, a0 - 1), len(ids)):
+            k = sum(b != 32 for i in ids[a0:t + 1] for b in self.tok.bytes_of[i])
+            if set(word) & set("aeiou") and k < len(word):
+                h[0, t - lo, self.perm[ord(word[k]) - 97]] = CONN_A
+            if self.leak:
+                h[0, t - lo, self.perm[(len(ids) - 1 - t) % 26]] += CONN_A
+        return h
+
+    def head(self, ids: list, h: torch.Tensor, lo: int) -> torch.Tensor:
+        word, a0 = self.layout(ids)
+        out = torch.full((1, h.shape[1], CT_SPECIAL + 2), -20.0)
+        for t in range(max(lo, a0 - 1), len(ids)):
+            out[0, t - lo, self.letter] = CONN_K * h[0, t - lo, self.perm]
+            if self.merge and t == a0 - 1 and set(word) & set("aeiou"):
+                out[0, t - lo, self.tok.ids[f" {word[:2]}".encode()]] = 3 * CONN_K
+        return out
+
+    def body(self, ids: list, lo: int) -> torch.Tensor:
+        h = self.rows(ids, self.model.embed_tokens(torch.tensor([ids[lo:]])), lo)
+        for layer in self.model.layers:
+            h = layer(h)
+        return h
+
+    def forward(self, input_ids, use_cache=False, attention_mask=None):
+        ids = input_ids[0].tolist()
+        return SimpleNamespace(logits=self.head(ids, self.body(ids, 0), 0))
+
+    @torch.no_grad()
+    def generate(self, x, attention_mask=None, max_new_tokens=None, do_sample=False, pad_token_id=None, stopping_criteria=None):
+        ids = x[0].tolist()
+        h = self.body(ids, 0)
+        for _ in range(max_new_tokens):
+            k = int(self.head(ids, h[:, -1:], len(ids) - 1)[0, 0].argmax())
+            if self.gen_shift and k in self.letter:
+                k = self.letter[(self.letter.index(k) + 1) % 26]
+            ids.append(k)
+            if stopping_criteria[0](torch.tensor([ids]), None).item():
+                break
+            h = self.body(ids, len(ids) - 1)
+        return torch.tensor([ids])
+
+
+def conn_o_core(rot: bool = False, split: str = "", **kw):
+    """connector_O's fakes: S is `ConnBolmo`, O is `ConnToken`; O's tokenizer loads without the model, as the real one does."""
+    core = fake_core(lambda key, device="cpu", dtype=torch.float32: (ConnToken(rot, **kw) if key == "token_1b" else ConnBolmo()).to(device))
+    core.models.tokenizer_for = lambda key, model: (ConnTokTok(split) if model is None else model.tok) if key == "token_1b" else model.model.tokenizer
+    return core
+
+
+def conn_o_core_rot():
+    return conn_o_core(rot=True)
+
+
+def conn_o_core_split():
+    return conn_o_core(split="q")
+
+
+def conn_o_core_shift():
+    return conn_o_core(gen_shift=True)
+
+
+def conn_o_core_leak():
+    return conn_o_core(leak=True)
+
+
+def conn_o_core_body():
+    return conn_o_core(body=True)
+
+
+def conn_o_core_merge():
+    return conn_o_core(merge=True)
+
+
+def test_connector_o(tmp: pathlib.Path):
+    """`bytegraft_connector_o` (connector_O) on fakes whose answers are known: S is `ConnBolmo`, O a token fake whose decision reads one
+    residual direction per letter. The tokenizer check and its failing input; end to end: (a) O in Bolmo's coordinates: every known
+    answer passes, own directions write the letter and the connector carries it, Bolmo's directions write it too ("yes"), the deciding row
+    sets the letter on real words, free running spells the random strings with either set of directions; (b) O in rotated coordinates:
+    own directions still write the letter and Bolmo's print "no"; then one registered failing input per stop: O's stored rows, O + P0's
+    root, S's body against O's, teacher forcing against `token_decode`, the own row written back, connector_1's read."""
+    import pandas as pd
+    from infra.aws_pg.jobs import bytegraft_connector as K
+    from infra.aws_pg.jobs import bytegraft_connector_o as KO
+    from infra.aws_pg.jobs import bytegraft_rand as R
+    tt = ConnTokTok()
+    check("[connector_O] the token fake's tokenizer: \" x\" one token for every letter, a gold one token per letter",
+          len(KO.letter_tokens(tt)) == 26 and tt.encode(" a b o v e") == [KO.letter_tokens(tt)[c] for c in "above"])
+    raises("[connector_O] a tokenizer whose \" q\" is two tokens stops the job before any model loads (registered failing input)", ValueError,
+           lambda: KO.letter_tokens(ConnTokTok("q")))
+    rng = np.random.default_rng(3)
+    vowels = [w for w in I.SMOKE_VOCAB if len(w) <= 7][:12]
+    pool = sorted({"".join(rng.choice(list(I.CONSONANTS)) + rng.choice(list("aeiou")) for _ in range(rng.integers(2, 5))) for _ in range(400)})
+    published = I.char_items("published", [(w, None) for w in list(I.SMOKE_VOCAB)], "dry", "published", tasks=("spell",))
+    bank = rand_bank(tmp, "conn_o_bank", vowels, {"train_rand_words.txt": "qqqq\n", "vocab.txt": "\n".join(pool[:30]), "train_words.txt": "\n".join(pool[30:]),
+                                                  "published.jsonl": "".join(json.dumps(x, sort_keys=True) + "\n" for x in published)})
+    run = tmp / "conn_o_run" / "out"
+    M.Patch().write(run / "commits" / "1")
+    (run / "commits.jsonl").write_text(json.dumps({"event": "result", "n": 1, "state_root": M.state_root(M.state_of(ConnBolmo()))}) + "\n")
+    sizes = {"n_words": 300, "n_real": 30, "n_rand": 12}
+    ratios = ",".join(str(x) for x in K.RATIOS)
+    K.run(SimpleNamespace(out=str(tmp / "conn_o_c1"), work=str(tmp / "conn_o_c1_work"), bank=str(bank), p0=str(run / "commits" / "1"),
+                          core="infra.aws_pg.jobs.bytegraft_dryrun_core:conn_core", hosts="S+P0", ratios=ratios, **sizes))
+    c1 = tmp / "conn_o_c1" / "rows.jsonl"
+    c1_rows = [json.loads(x) for x in c1.read_text().splitlines()]
+    letters_c1 = sorted({(r["item"], r["i"]) for r in c1_rows})
+
+    def flipped(n, name):
+        flip = set(letters_c1[:n])
+        path = tmp / f"conn_o_c1_{name}.jsonl"
+        path.write_text("".join(json.dumps({**r, "read_correct": not r["read_correct"]} if (r["item"], r["i"]) in flip else r) + "\n" for r in c1_rows))
+        return path
+    one_c1, bad_c1 = flipped(1, "one"), flipped(int(0.01 * len(letters_c1)) + 1, "bad")
+    pointer, bad_pointer = tmp / "conn_o_pointer.json", tmp / "conn_o_pointer_bad.json"
+    pointer.write_text(json.dumps({"steps": {"O+P0": {"state_root": M.state_root(M.apply(M.state_of(ConnToken()), M.Patch()))}}}))
+    bad_pointer.write_text(json.dumps({"steps": {"O+P0": {"state_root": "0" * 64}}}))
+    o, to_bytes = ConnToken(), None
+    rows_ = [Z.token_decode(o, o.tok, x) for x in published]
+    stored = pd.DataFrame([{"id": x["id"], "prompt": r["prompt"], "gold": r["gold"], "generated": r["generated"], "correct": r["correct"], "gold_prob": []}
+                           for x, r in zip(published, rows_)])
+    stored.to_parquet(tmp / "conn_o_stored.parquet")
+    stored.loc[3, "generated"] = stored.loc[3, "generated"][:-1] + b"#"
+    stored.to_parquet(tmp / "conn_o_stored_bad.parquet")
+
+    def job(core, name, hosts="O,O+P0", c1_=c1, pointer_=pointer, stored_="conn_o_stored.parquet"):
+        a = SimpleNamespace(out=str(tmp / f"conn_o_{name}"), work=str(tmp / f"conn_o_{name}_work"), bank=str(bank), p0=str(run / "commits" / "1"),
+                            stored_o=str(tmp / stored_), pointer_metrics=str(pointer_), c1_rows=str(c1_),
+                            core=f"infra.aws_pg.jobs.bytegraft_dryrun_core:{core}", hosts=hosts, ratios=ratios, **sizes)
+        return KO.run(a)
+    m = job("conn_o_core", "same")
+    for x in KO.HOSTS:
+        h, vd = m["hosts"][x], m["hosts"][x]["verdicts"]
+        check(f"[connector_O] {x}: every known answer passes: S's body equals O's, the read equals connector_1's, teacher forcing equals "
+              "token_decode, the own row written back stays on 24 of 24 (and O's stored rows reproduce, host O)",
+              m["steps"][f"{x}_load"]["body_equals_S"] and m["steps"]["known_read"]["differ"] == [] and h["known"]["parse"]["agree"] == h["known"]["parse"]["compared"] > 0
+              and h["known"]["identity"]["stays"] == 24 and (x != "O" or h["known"]["stored"]["differ"] == []), h["known"])
+        check(f"[connector_O] {x}: random strings inside a token: own directions write the letter, the connector carries it (no space check), "
+              "and Bolmo's directions write it too: yes; the connector with Bolmo's directions carries it as well",
+              vd["rand/inside"]["direction"] == "a direction at this row writes the letter" and vd["rand/inside"]["connector"] == "the connector carries the letter"
+              and "space_stays_top" not in vd["rand/inside"]["connector_checks"] and vd["rand/inside"]["bolmo_directions_write"]["text"].endswith(": yes")
+              and vd["rand/inside"]["bolmo_connector"] == "the connector carries the letter", vd["rand/inside"])
+        check(f"[connector_O] {x}: real words inside a token: the deciding row sets the letter", vd["real/inside"]["site"] == "the deciding row sets the letter",
+              (vd["real/inside"]["site"], vd["real/inside"]["swaps"]))
+        fr = h["free_running"]["rand"]
+        check(f"[connector_O] {x}: free running spells every test-half random string with own directions and with Bolmo's, plain decoding none",
+              fr["plain"] == 0 and fr["own"]["correct"] == fr["bolmo"]["correct"] == fr["items"] > 0 and fr["own"]["fixed"] == fr["items"], fr)
+    rows = [json.loads(x) for x in (tmp / "conn_o_same" / "rows.jsonl").read_text().splitlines()]
+    check("[connector_O] each record carries O's token end and S's patch end, which differ on some letters", {r["o_token_end"] != r["s_source_end"] for r in rows} == {True, False})
+    m = job("conn_o_core_rot", "rot")
+    vd = m["hosts"]["O"]["verdicts"]["rand/inside"]
+    check("[connector_O] O in rotated coordinates: own directions still write the letter, Bolmo's directions print no, and the connector "
+          "with Bolmo's directions does not carry it (registered failing input of the transfer line)", vd["direction"] == "a direction at this row writes the letter"
+          and vd["bolmo_directions_write"]["text"].endswith(": no") and vd["bolmo_connector"] != "the connector carries the letter", vd["bolmo_directions_write"])
+    raises("[connector_O] the tokenizer check stops the job when \" q\" is two tokens", ValueError, lambda: job("conn_o_core_split", "split"))
+    for core, name, kw, why in (("conn_o_core", "stored", {"hosts": "O", "stored_": "conn_o_stored_bad.parquet"}, "stored rows"),
+                                ("conn_o_core", "root", {"hosts": "O+P0", "pointer_": bad_pointer}, "state root"),
+                                ("conn_o_core_body", "body", {"hosts": "O"}, "body differs"),
+                                ("conn_o_core_shift", "shift", {"hosts": "O+P0"}, "teacher forcing"),
+                                ("conn_o_core_leak", "leak", {"hosts": "O+P0"}, "identity")):
+        raises(f"[connector_O] {why}: the host stops and the job exits non-zero (registered failing input)", SystemExit, lambda: job(core, name, **kw))
+        mm = json.loads((tmp / f"conn_o_{name}" / "metrics.json").read_text())
+        stop = str(mm["steps"]["summary"]["stopped"])
+        check(f"[connector_O] ... {why} is named in the stop", {"stored rows": "stored rows", "state root": "state root", "body differs": "body differs",
+                                                              "teacher forcing": "teacher forcing", "identity": "identity"}[why] in stop, stop)
+    raises(f"[connector_O] a read that differs from connector_1's on {int(0.01 * len(letters_c1)) + 1} of {len(letters_c1)} test letters (more "
+           "than 1%) stops the job after the Bolmo side (registered failing input)", SystemExit, lambda: job("conn_o_core", "read", c1_=bad_c1))
+    mr = json.loads((tmp / "conn_o_read" / "metrics.json").read_text())
+    check("[connector_O] ... recorded as such, the differing letters listed", mr["status"] == "known_failed: read"
+          and len(mr["steps"]["known_read"]["differ"]) == int(0.01 * len(letters_c1)) + 1)
+    m = job("conn_o_core", "readone", hosts="O+P0", c1_=one_c1)
+    check("[connector_O] one test letter whose stored read differs (under 1%) is listed and the job goes on", m["status"] == "finished"
+          and m["steps"]["known_read"]["differ"] == [list(letters_c1[0])], m["steps"]["known_read"]["differ"])
+    m = job("conn_o_core_merge", "merge", hosts="O+P0")
+    check("[connector_O] a host whose first token on known words is a two-letter token: teacher forcing and token_decode agree by token id, "
+          "so known answer (d) passes (a check by bytes would stop here, review C1)", m["steps"]["O+P0_known"]["failed"] == []
+          and m["steps"]["O+P0_known"]["parse"]["agree"] == m["steps"]["O+P0_known"]["parse"]["compared"] > 0, m["steps"]["O+P0_known"])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -4981,7 +5247,7 @@ def main():
              test_grad_pass, test_losses, test_fit, test_carry, test_rank, test_env_reads]
     with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read,
                 test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_head_instruments, test_lowrank_writes, test_qk_recipe, test_term_reads, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_first_error_kinds, test_all_rows, test_record_versions, test_recall_and_split, test_copy_margin, test_deciding_row_late, test_pooled_late_row, test_letter_probe,
-                test_pointer, test_rand, test_connector]
+                test_pointer, test_rand, test_connector, test_connector_o]
     for fn in plain:
         before = COUNT["checks"]
         fn()
