@@ -86,6 +86,22 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
   elsewhere) makes F edit there on a share fixed before the run, and a random subspace of equal size does not; refuted if none beats it.
   Second part refuted if a reader given only the units' top-activating contexts predicts the swap as well as the role description. For a
   graft: a connector carries the host's variables: the host gives the address (which word, which position), the donor the letters.
+- **G6, local regimes** (the owner's, `HANDOFF.md` §2 item 9). Each known description is right somewhere and wrong elsewhere: a linear
+  direction; a curved low-dimensional set; sparse features sharing few dimensions; one unit, one job; a table of memorized cases; a
+  procedure's state. A site (a subspace at a layer, over inputs) is in one regime, told by cheap tests before it is described or changed.
+  Linear: effect proportional to size, changes add, a rescaled random sample keeps it. Curved: fewer dimensions along the set than a
+  linear fit needs; the straight midpoint of two values breaks the behaviour, a real intermediate does not. Memorized: the effect sits
+  on few items, not on held-out ones. One unit: one neuron carries most of the direction. Procedure state: a swap between two inputs
+  moves the behaviour as predicted (`pointer_1`). Read so far: F − S fails the linear tests on S (half gives 7.67 of 30.50 points;
+  attention and MLP halves interact, +1.13 of 3.00 log-odds; a rescaled 1% sample 0.00; `HANDOFF.md` §0 (a)); P0 is additive (single-term
+  losses 2.433, gain 2.185); the editor's patch from S gives 6.25 of 11.92 points on O at half strength, 25.58 at 1.5 (`o_transfer_3`);
+  F spells words just outside its training list as well as inside (68.0, 68.0, `SPEC.md` §2.0): a procedure. One behaviour, two regimes.
+  Caution: accuracy is a threshold; dose reads are not on log-odds. Predictions: (a) no one regime covers a task's sites (refuted if one
+  description covers nearly all the effect at every site); (b) the diagnosed regime predicts which change works (rank-1 where linear, a
+  swap at a procedure's state, a per-case edit where memorized; refuted if success ignores it; phase 1's whole neurons were the wrong
+  unit for an additive rank-1 change); (c) a constrained refit moves computation into an easier regime, checked by a swap or transfer
+  (P0 against F − S). Graft: a connector's form matches the regime at source and sink; `pointer_1`, `swap_1` check that two local
+  descriptions agree where they overlap. Unchecked: per-site regime diagnosis (2301.04709 abstract only; non-linear features, manifolds).
 
 ## Comparisons every graft must beat, run in the field's own form
 

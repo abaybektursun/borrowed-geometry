@@ -11,6 +11,11 @@ is prescribed to the editor. One writer: the coordinating session. Subagents rep
 
 ---
 
+## G6, local regimes (the owner's theory, 2026-11-10): see `GRAFT.md` G6
+
+Each description of what a network holds (linear direction, curved set, superposed features, one-job unit, memorized table, procedure
+state) is right at some sites; cheap per-site tests tell which, and the regime decides how to describe or change the site.
+
 ## Phase 2 (from 2026-11-10): the ideas live in `GRAFT.md`
 
 Hypotheses G1 to G5, the six ways to find connections and the first steps (`pointer_1`, `swap_1`, `letters_1`, one connector found by
