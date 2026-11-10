@@ -11,6 +11,12 @@ is prescribed to the editor. One writer: the coordinating session. Subagents rep
 
 ---
 
+## Phase 2 (from 2026-11-10): the ideas live in `GRAFT.md`
+
+Hypotheses G1 to G5, the six ways to find connections and the first steps (`pointer_1`, `swap_1`, `letters_1`, one connector found by
+local tests) are in `GRAFT.md`, each with what refutes it; what is already published is in its section "What is already published,
+and what is not" (research pass 5, `research_pass_2026-11-10b.md`).
+
 ## Ideas from the adoptions of 2026-11-09 (adoption M1 to M5, `adoptions_2026-11-09.md`)
 
 Fable's "later" list from research pass 2, with the round each waits for. Each source row is in `research_pass_2026-11-09.md` (§1,

@@ -42,29 +42,33 @@ Read `MISSION.md` first, including its section of 2026-11-10. Phase 1 (patches i
 
 Join two networks so that the joined system does something the host could not get by re-routing what it already carries, with the
 connections found, built and verified by many LLM agents working locally, and with no end-to-end training of the joined system.
-First pair: a model that reads characters (Bolmo's byte-level encoder) and a model that works on tokens (O,
-`allenai/OLMo-2-0425-1B`; then at 7B the RL-trained math model of the owner's earlier project, OLMo-3.1-7B-RL-Zero-Math in
-`IDEAS.md` X1, with Bolmo 7B's encoder). The aim is an ability neither part has, such as editing and arithmetic at the level of
-letters and digits.
+First pair: Bolmo's byte-level encoder and a token model (O, `allenai/OLMo-2-0425-1B`; then at 7B the RL-trained math model of the
+owner's earlier project, OLMo-3.1-7B-RL-Zero-Math in `IDEAS.md` X1, with Bolmo 7B's encoder). The aim is a margin over the host given
+a LoRA fitted on the same data at equal stored numbers, on editing and arithmetic at the level of letters and digits; "an ability
+neither part has" is too strong for editing: at 7B the token model trained on Bolmo's data reaches CUTE 72.9 against Bolmo's 78.6
+(Bolmo Table 4). Digit arithmetic is the cleaner target (digit grouping alone takes 7 to 9 digit addition from 75.6 to 97.8, Singh and
+Strouse 2402.14903). Nearest to "no end-to-end training": a closed-form ridge map of all KV layers within one family (2608.03893, 1.01
+to 3.36B numbers), IGC (17M trained maps around a fixed calculator, 2501.00684), Bolmo's Stage 1, which is S (+1.3 CUTE). Ours: a few
+located connections, found locally, across a byte/token interface.
 
 ## The principle, with what we already measured
 
 A patch inside the host re-routes what the host carries; a graft adds information the host lacks. Evidence so far:
-- Every fitted patch leaves the character-level tasks near zero while the word-level tasks rise. The LoRA patch on `check`:
-  ins_char 1.0, del_char 10.0, sub_char 5.0, swap_char 1.0 (sub_word 9.0 to 70.5); F on `dev`: 20, 28, 12, 2. No patch of phase 1
-  reads above 10.0 on any of the four (`per_task` of `results/arms_1m/arms_1m.json` and `results/explore_pre_2/check_gain.json`;
-  F: `explore/m1m_lora_lr1e-4_1/out/r1_dev.json` `tasks_F`).
+- Every fitted patch leaves the character-level tasks near zero while the word-level tasks rise. The LoRA patch on `check`: ins_char
+  1.0, del_char 10.0, sub_char 5.0, swap_char 1.0 (sub_word 9.0 to 70.5); F on `dev`: 20, 28, 12, 2; no patch of phase 1 above 10.0 on
+  any of the four (`per_task` of `results/arms_1m/arms_1m.json`, `results/explore_pre_2/check_gain.json`; F:
+  `explore/m1m_lora_lr1e-4_1/out/r1_dev.json` `tasks_F`).
 - A patch fitted inside S works unchanged in O (`o_transfer_1`, `_3`, `_4`, `_5`), including one that never saw F (`m8m_random_ce`,
   +8.00 over O). So S's front end is already a bridge between the byte interface and O's body.
-- Bolmo's rows line up with tokens: in Stage 1 the byte encoder was trained so that O's first four layers give the same states on
-  its pooled bytes as on O's token embeddings, and the boundary predictor reaches over 99% of O's token ends (research pass 4,
-  `research_pass_2026-11-10.md`, on Bolmo §3.2.1). The two models are aligned row by row.
+- Bolmo's rows line up with tokens: Stage 1 trained the byte encoder so that O's first four layers give the same states on its pooled
+  bytes as on O's embeddings, and boundaries reach over 99% of O's token ends (Bolmo §3.2.1). The two are aligned row by row.
 
 ## Hypotheses, each with what refutes it
 
-- **G1.** The identity of a word's letters cannot be read by a linear probe on held-out words from O's rows or from S's body rows, and
-  can be read from the byte encoder's per-byte states (`letters_1`, being built on `research/bytegraft-probe`). Refuted if the body
-  rows hold the letters.
+- **G1.** A word's middle letters (positions 3 to n−2, words of 6 or more letters) are not readable from O's rows or S's body rows
+  at any layer as well as from the byte encoder's per-byte states, on lemma-disjoint held-out words (`letters_1`). Presence and first
+  letter are known to be readable from token rows (Kaushal and Mahowald 2206.02608; Hiraoka and Okazaki 2402.09808: the N-th letter at
+  51.4% by an MLP). Refuted if the middle letters read as well from the body as from the encoder.
 - **G2.** Connectors from the encoder's per-byte states into the body raise the character-level tasks above the best in-host LoRA of
   equal stored numbers. Refuted if the LoRA matches them, or if a connector trained end to end with the same numbers and data cannot
   do it either.
@@ -86,32 +90,38 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 ## Comparisons every graft must beat, run in the field's own form
 
 The lesson of 2026-11-10: the low-rank fit, once run with the field's settings, beat every patch the editor had chosen.
-1. The best LoRA inside the host at equal stored numbers.
-2. Learned cross-attention between the two models, trained end to end at equal numbers and data.
+1. The best LoRA inside the host at equal stored numbers, fitted on the same data (for O: D_c tokens).
+2. CALM (Bansal et al. 2401.02412) in its own form: linear projections and cross-attention from every 4th donor layer into evenly
+   spaced host layers, both models frozen, trained end to end at equal numbers and data.
 3. The text route: the word spelled out letter by letter in the prompt for the token model.
 4. One learned linear stitching layer.
+2 and 3 are run when a connector exists, not before. Every connector test carries, beside its random direction of equal norm and its
+shuffled detector: a mismatched item's donor states, the host feeding itself, host-only training with the same numbers (KV-relay audit
+2608.04893; PLatour 2611.06976), and CALM's random donor, an untrained encoder of the same shape.
 
 ## Ways to find connections
 
 1. **Wire the difference.** For each donor direction, measure how much of it the host's state at the same row cannot predict, times
-   how much the host's errors would shrink if it were told. Connect the directions with the largest product.
+   how much the host's errors would shrink if it were told. Connect the directions with the largest product. First read, before any
+   connector: the Information Imbalance asymmetry, Δ(donor → host) against Δ(host → donor), per layer pair (2505.17101).
 2. **Start from the host's failures.** Take the row where the host first goes wrong (S's first wrong byte in phase 1), then find which
    donor signal fixes it when injected there: phase 1's per-item tools, pointed across two models.
-3. **Language as the shared coordinate system.** Agents describe in words single units, groups of units and directions, match the
-   descriptions across the two models, and verify each match by swapping the signal between them. A description is accepted only with
-   its test.
-4. **Plug into the host's existing routing.** Inject into what the host's heads already read. The editor of `explore_pre_3` reported
-   that the value projections of layers 4 to 11 carry the largest, nearly rank-1 training signal, shared across tasks; its
-   statement, untested.
+3. **Language as the shared coordinate system.** Agents describe single units, groups of units and directions in words, match the
+   descriptions across the two models, and verify each match by swapping the signal; a description is accepted only with its test.
+4. **Plug into the host's existing routing.** Inject into what the host's heads already read; the editor of `explore_pre_3` reported
+   that layers 4 to 11's value projections carry the largest, nearly rank-1 training signal, shared across tasks (untested).
 5. **A side organ.** Run the byte encoder beside the token model, with a few connectors from per-letter states into the body, at
-   several depths and not one cut.
+   several depths and not one cut. Published as CALM, trained end to end; new here: connectors found by local tests, few of them, byte
+   to token, on character tasks.
 6. **Line up the variables of a procedure both networks run** (G5). Set a variable's value in one network (which word, which position)
    to the value read from the other, and test whether the output follows; this gives a handle where similarity of features gives none.
+   Published as Model Alignment Search (Grant 2501.06164) on small networks and fine-tunes of one 1.5B base; not shown between
+   pretrained models of different families or interfaces.
 
 ## How many agents work together
 
 Roles. Supply: what each donor site fires on. Demand: what the host reads and where it fails. Matching: one candidate connector,
-tested with a few forward passes and two controls (a random direction of equal norm; a shuffled detector). Local fits: a small LoRA at
+tested with a few forward passes and the controls listed under the comparisons. Local fits: a small LoRA at
 one site with a local target. Integration: interference between connectors, pruning, other skills intact. Verification: by a
 different agent than the one that proposed. One shared table of connectors with their tests. Depth where parts interact, breadth
 where units can be judged alone. Every training signal is local to a connector.
@@ -127,80 +137,77 @@ that a group matters, where no member does alone, reports it as a group.
 
 ## How we size work
 
-- An experiment is chosen for how much one cheap run can decide: questions whose answer is large and near yes or no at small size
-  (is a word's third letter readable from this row on held-out words; does one connector move a character task from about 5% to
-  above 30%), in GPU-minutes and single dollars.
+- An experiment is chosen for how much one cheap run can decide: answers large and near yes or no at small size (does one connector
+  move a character task from about 5% to above 30%), in GPU-minutes and single dollars.
 - No large confirmation campaigns: phase 1's pre-registered 200-hour plan (tag, real-seed build, stage A, rounds) is not run. A result
   is protected by a known-answer check, one matched control and one read on fresh items, not by scale.
-- A small effect that needs thousands of items to see is recorded as "too small to matter here" and left.
-- Every step states its cost before it runs and what it would change; a step that cannot change the next decision is not run.
+- An effect that needs thousands of items to see is "too small to matter here"; every step states its cost and what it would change
+  before it runs, and a step that cannot change the next decision is not run.
 - The standards stay: no bug reaches a claim; the strongest conventional comparison in the field's own form; numbers with file and key.
 
 ## First steps, cheapest first, each with its three lines
 
-1. **`letters_1`**: linear probes for a word's letters on held-out words, from O's rows, S's body rows and the byte encoder's
-   per-byte states (being built on `research/bytegraft-probe`). About ten GPU-minutes; decides G1.
-   Conventional version: a probing study over many targets, layers and seeds. Doing it: no; one probe set on held-out words, because
-   its answer is near yes or no. Intention: learn whether the body's rows lack the letters that the byte encoder holds. Surprise: the
-   letters are readable from the body's rows; then the character tasks fail for lack of computation, not information, and the
-   side-organ graft has the wrong target. If they are absent: build the first connector from the encoder's per-letter states.
-2. **`pointer_1`** (a candidate, G5): swap the "which word" variable between two items inside F. Forward passes only, about ten
-   GPU-minutes (assumed). Conventional version: labelling units by their top-activating text. Doing it: no. Intention: show one variable
-   of the editing procedure that can be read and set and has no meaning as language. Surprise: no subspace moves the edit; then the
-   pointer is spread over rows and the connector must read rows, not a direction.
-3. **The text route**: the word spelled out letter by letter in the prompt for the token model, on the character tasks for O.
-   Prompts only. Conventional version: a prompting comparison. Doing it: yes, once, because it is the comparison any graft for
-   letters must beat. Intention: learn how much of the character tasks a token model gains from letters given as text; if it reaches
-   F's level (F on `dev`: ins_char 20, del_char 28, sub_char 12, swap_char 2), the graft must aim at what text cannot give (speed,
-   many positions at once, no extra tokens) or at a harder target.
-4. **One connector written by hand for one letter position on one task**, with its two controls (a random direction of equal norm, a
-   shuffled detector). Conventional version: none; the nearest is a trained cross-attention layer, which is the comparison, not the
-   step. Intention: the first measured connection that carries a fact from one network's site into another's and changes an answer,
-   with its two controls; a null here at any strength says the sink site is wrong, and the next step is the demand map.
-5. **Research pass 5** (below), before any compute beyond the steps above. Conventional version: a literature review. Doing it: yes; it
-   is how we know what is already published before claiming anything, and it is aimed at the ten named topics only.
+1. **`pointer_1`** in F (G5): DAS with a rotation of small dimension finds the subspace at rows before the edit that holds which word to
+   edit; its value is swapped between two items of the same task. Controls: a randomly initialized copy of F under the same procedure
+   (DAS reads 0.64 on random networks), a random subspace of equal size. About ten GPU-minutes (assumed). Conventional version:
+   labelling units by their top-activating text. Doing it: no. Intention: the "which word" variable, readable and settable, in a byte
+   model. Surprise: no subspace moves the edit; then the pointer is spread over rows and a connector must read rows, not a direction.
+2. **`swap_1`**: the same variable swapped between models, up a ladder with a built-in known answer: S and O share a body (equal by
+   hash, `results/smoke_ids_1/`), so a swap at body rows must work; then F into S carrying P0 (two solutions to one task); then F into
+   O; a small map per pair, step 1's controls; tens of GPU-minutes (assumed). Conventional version: none (Model Alignment Search is shown
+   only on small networks). Intention: the first swap of a procedure's variable between two real language models with different
+   interfaces. If F's pointer drives S + P0's edit through a small map, the two solutions share the variable; if not, they solve the
+   task differently and a connector must be built per host.
+3. **`letters_1`** (G1), restated: scored per position, positions 3 to n−2 of words of 6 or more letters deciding; lemma-disjoint
+   split; an MLP probe beside ridge; a random-embedding control; known answers first (first letter from O's layer 0 far above that
+   control; the letter at byte k from the encoder state at byte k near 100%). The probe agent is changing the job; about ten GPU-minutes.
+   Conventional version: a probing study over many targets, layers and seeds. Doing it: no; one probe set. Intention: the first
+   comparison of a byte encoder's per-byte states with its body's rows. Surprise: middle letters readable everywhere in the body; then
+   the tasks lack computation, not letters, and connectors carry the host's variables.
+4. **One connector found by local tests** for one letter position on one task, with every control listed under the comparisons.
+   Conventional version: a trained cross-attention layer (CALM), which is the comparison, not the step. Intention: the first measured
+   connection, found locally, that carries a fact from one network's site into another's and changes an answer, against all its
+   controls; a null at any strength says the sink site is wrong, and the next step is the demand map.
+The text route and CALM are run when a connector exists, not before. Research pass 5 is done: `research_pass_2026-11-10b.md`.
 
-## Research pass 5, before any compute beyond the first steps
+## What is already published, and what is not (research pass 5)
 
-Under the field's names, full text of anything close, each marked "not yet read" until read: model stitching; learned composition
-of two language models by cross-attention (CALM and after); relative representations and anchor-based alignment; universal neurons
-and features across models; matching features across models by automated descriptions; permutation and transport alignment for
-merging (Git Re-Basin, ZipIt!, OT fusion); layer-stacking merges; Bolmo's own method for giving other models a byte interface;
-character-aware tokenization and why token models fail at spelling and digit arithmetic; side networks.
+Published: letters present in a token, and its first letter, readable from token embedding rows (Kaushal and Mahowald; Hiraoka and
+Okazaki); connectors trained end to end from a frozen donor into a frozen host at several depths (CALM; C2C, PLatour); swaps of a
+variable within one model (DAS 2303.02536; binding IDs 2310.17191); alignment of two small networks by swapping a variable (Model
+Alignment Search); a byte front end trained against a frozen token body (Bolmo's Stage 1, which is S); agents writing algorithms into
+one model's weights with no gradients (the GRAFT post of 8 Nov 2026, earlier weight-space programming); agents moving a fine-tune's
+change within one lineage (rule-transplant, 9 Nov 2026; across architectures it failed without guidance).
+Not shown in anything read: agents joining two different networks; unit labels at scale used to align or connect two models; a swap of
+a shared variable between two pretrained models of different families or interfaces; a "which word to edit" variable in an editing
+task or in a byte-level model; the text-against-role test (the top-activating text of a variable's units fails to predict a swap that
+the role description predicts); connectors found by local tests, few of them, across a byte and token interface.
 
 ## The work this stands on
 
 - **"Neural Networks Are Already Clean"** (Cammarata, Goodfire, 15 Oct 2026; `LIT_surgery.md` §4, essay read PARTIAL). What we take
   from it is the owner's reading (`HANDOFF.md` §2 item 7): one can work at the level of neurons, groups of neurons and networks of
-  neurons and get practical results. We do not assume that one neuron has one job; the essay's strongest claim (on Qwen3-32B "roughly
-  90% of neuron poles have one main job", from preliminary audits it says depend on thresholds) is not used. Our phase-1 data say the
-  same, on P0, the LoRA patch (`results/components_1/components_1.txt`; folded gold log-odds at S's first wrong byte, gain 2.185 over S):
-  the change is spread, no single term carries more than 5.6% of the gain (layer 8 gate 0.122) and the 112 single-term losses sum to
-  about the whole (2.433 against 2.185; "single terms", key `ranks`); groups read cleanly where single units do not, all MLP terms 75% of
-  the gain, layer 0's attention terms 0.31 against at most 0.09 for any other layer ("groups removed", "by layer", `states.drop_group:*`);
-  a term's effect changes when other terms are gone (the editor's statement, `compress_pre_1` `notes/final.md`, `JOURNAL.md` 2026-11-10:
-  layer 15 up on one item 0.96 inside P0, 0.45 in the 38-term set). Against the essay in our files: the companion paper is not out; an
-  outside audit of 50 gallery neurons per model read 86 and 83 of 100 signs as one idea, by AI-written labels with no human check, from a
-  gallery skewed to late layers (`LIT_surgery.md` §9). For phase 2 this sets way 3 (groups and directions as well as units, each
-  description with its test) and the unit an agent owns (whatever a test shows matters).
-- **"Sparks of Weight-Space Programming"** (Takehi, Teoh, Zhang, Khattab, 2 Nov 2026; `LIT_bytes.md` "What is shown so far", FULLTEXT
-  there, PARTIAL in `LIT_surgery.md`'s source table): an LLM with a Python kernel over the weights and 10 to 50 forward passes, no
-  gradients, read small models and fixed Qwen3.5-0.8B with 131,072 weights (130,188 entries differ, issue 4). Its boundary in our
-  files: edits work on one localized failure, and follow-ups put the MATH-500 gain mostly down to a loop fix (`HANDOFF.md` §12; §8 of
-  `LIT_surgery.md`). The coordinator's reading for phase 2: phase 1 asked for a whole skill to be written, which is diffuse, and
-  gradient descent in low-rank form won; a connector is a local object, the kind of edit that work showed, and our rank-1 query/key
-  write with its controls (`gpu_smoke/6` `tool.qk_recipe`: the target row's weight 0.00035 to 0.00074, a random direction 2.7% of
-  that rise) is one such write measured on a real item.
+  neurons and get practical results. We do not assume one neuron has one job; the essay's strongest claim (Qwen3-32B, "roughly 90% of
+  neuron poles have one main job", threshold-dependent by its own account) is not used. Our data on P0, the LoRA patch
+  (`results/components_1/components_1.txt`; folded gold log-odds at S's first wrong byte, gain 2.185): the change is spread, no term
+  carries more than 5.6% of the gain (layer 8 gate 0.122) and the 112 single-term losses sum to about the whole (2.433; key `ranks`);
+  groups read cleanly where units do not, all MLP terms 75%, layer 0's attention terms 0.31 against at most 0.09 for any other layer
+  (`states.drop_group:*`); a term's effect changes when others are gone (the editor's statement, `compress_pre_1` `notes/final.md`:
+  layer 15 up on one item 0.96 inside P0, 0.45 in the 38-term set). Against the essay: no companion paper; an outside audit read 86 and
+  83 of 100 gallery signs as one idea by AI labels with no human check (`LIT_surgery.md` §9). This sets way 3 and the unit an agent owns.
+- **"Sparks of Weight-Space Programming"** (Takehi, Teoh, Zhang, Khattab, 2 Nov 2026; `LIT_bytes.md`, `LIT_surgery.md` §8): an LLM
+  with a Python kernel and 10 to 50 forward passes, no gradients, fixed Qwen3.5-0.8B with 131,072 weights; edits work on one localized
+  failure, and follow-ups put the MATH-500 gain mostly down to a loop fix. The coordinator's reading: a connector is a local object, the
+  kind of edit that work showed; our rank-1 query/key write (`gpu_smoke/6` `tool.qk_recipe`: the target row's weight 0.00035 to
+  0.00074, a random direction 2.7% of that rise) is one such write measured on a real item.
 - **The owner's first idea, `IDEAS.md` I0 (2026-11-05):** "Run the same input through a dynamically encoded byte-level model and a
   token-level transformer decoder, correlate their activations, and have an LLM merge the specific weights needed. No linear
-  projection, no gradient learning." Phase 2 returns to it, with what phase 1 added: the comparisons in the field's own form, the
-  tools, and the finding that S already bridges the two models.
+  projection, no gradient learning." Phase 2 returns to it, with phase 1's comparisons, tools, and the finding that S bridges the two.
 
 ## What phase 1 leaves that phase 2 uses
 
-The per-item tools (`patch`, `step`, `term_effect`, `term_reads`), the head tools, rank-1 writes with reasons, the editor harness with
-its caps, the script-mode jobs (which now stop on the first failed step), the scoring of patches on O (`--part otransfer`) and on
-fresh items (`--part fresh`), the review before a first GPU run, and the launch rules (`HANDOFF.md` §0 (d), §8).
+The per-item tools (`patch`, `step`, `term_effect`, `term_reads`), the head tools, rank-1 writes with reasons, the editor harness, the
+script-mode jobs, scoring on O (`--part otransfer`) and on fresh items (`--part fresh`), and the launch rules (`HANDOFF.md` §0 (d), §8).
 
 ## Risks, stated plainly
 

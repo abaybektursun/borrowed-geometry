@@ -61,15 +61,15 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 ```
 
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
-1. `letters_1`: linear probes for a word's letters on held-out words from O's rows, S's body rows and the byte encoder's per-byte
-   states (being built on `research/bytegraft-probe`). About ten GPU-minutes. Decides G1.
-2. `pointer_1`, a candidate: swap the "which word" variable between two items inside F, against a random subspace of equal size.
-   About ten GPU-minutes (assumed). Tests G5.
-3. The text route on the character tasks for O: the word spelled out in the prompt, prompts only. Decides whether that comparison
-   already wins.
-4. One connector for one letter position on one task, built by hand, with its two controls (a random direction of equal norm, a
-   shuffled detector). Decides whether G2 is worth agents.
-5. Research pass 5 (`GRAFT.md`), before any compute beyond the steps above.
+1. `pointer_1` in F: DAS with a small rotation finds the "which word" subspace and swaps it between two items; controls a randomly
+   initialized copy of F and a random subspace of equal size. About ten GPU-minutes (assumed). Tests G5.
+2. `swap_1`: the same variable swapped between models: S and O at body rows (the known answer, shared body), then F into S + P0, then
+   F into O; a small map per pair, step 1's controls. Tens of GPU-minutes (assumed).
+3. `letters_1` (G1, restated): per-position probes, middle letters deciding, lemma-disjoint split, MLP beside ridge, random-embedding
+   control, known answers first; the probe agent is changing the job on `research/bytegraft-probe`. About ten GPU-minutes.
+4. One connector found by local tests for one letter position on one task, with every control under `GRAFT.md`'s comparisons; the
+   text route and CALM run only once a connector exists.
+Research pass 5 is done: `research_pass_2026-11-10b.md` (what is published and what is not: `GRAFT.md`, its own section).
 
 **(d) Launch rules learned in phase 1**, each also in §8 with the run that taught it: a capped pre-flight, read, before any long agent
 run; the goal text is reviewed like code; a gain is the method's only after the strongest comparison in the field's own form at
