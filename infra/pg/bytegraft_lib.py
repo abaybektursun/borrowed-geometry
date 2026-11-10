@@ -98,7 +98,7 @@ __all__ = ["reset", "load_patch", "save_patch", "state", "model", "work_model", 
            "score_many", "capture", "trace", "ablate", "gen_items", "guard_proxy", "grad_pass", "gradient",
            "sparse_patch", "tokenizer", "cfg", "core", "top_contexts", "acts", "patch", "ablate_effect", "attribution",
            "step", "copy_effect", "write_neuron", "work_patch", "realized_change", "sparse_sample",
-           "head_patch", "head_ablate_effect", "head_pattern", "head_copy_effect", "write_head"]
+           "head_patch", "head_ablate_effect", "head_pattern", "head_copy_effect", "write_head", "write_reasons"]
 
 KEYS = {"S": "stage1_1b", "F": "final_1b", "O": "token_1b"}
 BODY = re.compile(r"^model\.layers\.(\d+)\.")
@@ -1863,6 +1863,31 @@ def write_head(layer: int, head: int, q_rows=None, k_rows=None, v_rows=None, o_c
     with open(Path(cfg["scratch"]) / "patch_reasons.jsonl", "a") as f:
         f.write(json.dumps(row) + "\n")
     return row
+
+
+def write_reasons(neurons=(), heads=(), reason: str = "") -> list:
+    """A reason for each unit of a support you chose from item reads, without writing values, before `fit`, `solve`, `gains` or `prune`
+    sets them: `neurons` as (layer, n) pairs, `heads` as (layer, head) pairs. Each unit gets a row in patch_reasons.jsonl, as
+    `write_neuron` and `write_head` write them, with every slice of the unit hashed in the working state now and marked "reason". A
+    commit keeps the row while those values hold, and, when a later fit, solve, gains or prune call (with no `reset()` between) changed
+    them, as "reasoned by the editor, then fitted" with both hashes (`bytegraft_board.reasons_for`). A unit a fit changes with no
+    reason stays unexplained. Returns the rows."""
+    if not str(reason).strip():
+        raise ValueError("write_reasons needs a reason")
+    if not neurons and not heads:
+        raise ValueError("no unit given")
+    work, when, rows = _start_state(), time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), []
+    for layer, n in neurons:
+        rows.append({"layer": int(layer), "neuron": int(n), "slices": {k: "reason" for k in SLICES},
+                     "sha256": {k: tensor_sha(neuron_slice(work, layer, n, k)) for k in SLICES}, "reason": str(reason), "time": when})
+    for layer, head in heads:
+        hs, cols = _heads(_bare_model().get_submodule(ATTN.format(int(layer))), [head])
+        span = [int(cols[0]), int(cols[-1]) + 1]
+        rows.append({"layer": int(layer), "head": hs[0], "span": span, "slices": {k: "reason" for k in HEAD_SLICES},
+                     "sha256": {k: tensor_sha(head_slice(work, layer, span, k)) for k in HEAD_SLICES}, "reason": str(reason), "time": when})
+    with open(Path(cfg["scratch"]) / "patch_reasons.jsonl", "a") as f:
+        f.writelines(json.dumps(r) + "\n" for r in rows)
+    return rows
 
 
 def work_patch():

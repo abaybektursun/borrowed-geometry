@@ -152,6 +152,8 @@ def add_entry(root, entry: dict) -> str:
 NEURON_TENSOR = re.compile(r"^model\.layers\.(\d+)\.mlp\.(gate_proj|up_proj|down_proj)\.weight$")
 BODY_TENSOR = re.compile(r"^model\.layers\.\d+\.")
 NAMED_BY = ("top_contexts", "copy_effect", "patch", "ablate_effect")       # tools that name neurons; `acts` reads a whole layer
+READ_MAX = 16             # a call counts as reading the neurons it names only when it names at most this many (a whole-layer patch names 8,192)
+FIT_TOOLS = ("fit", "solve", "gains", "prune")                            # library calls that set values the editor did not write one by one
 SUPER_K = 100
 # The fields a row of the kernel's scratch logs must hold, with their types (`bytegraft_scorer.scratch_rows`); a row without them
 # refuses the commit with "bad_row" (review of 2026-11-08, no-number items).
@@ -205,12 +207,42 @@ def changed_outside(s_state: dict, p_state: dict) -> list:
             and bool((s_state[k].to(torch.float32) != p_state[k].to(torch.float32)).any())]
 
 
-def reasons_for(rows: list, neurons: set, state: dict) -> list:
-    """The rows of patch_reasons.jsonl whose (layer, neuron) is in `neurons` (the committed support's) and whose slices, as
-    `write_neuron` hashed them, hash the same in the committed state: a reason written for values that a later fit, sparse patch,
-    reset or load replaced does not stay attached (review of 2026-11-08, C6). A head's row (`write_head`) has no neuron and is not one."""
-    return [r for r in rows if "neuron" in r and (r["layer"], r["neuron"]) in neurons and r["sha256"] and set(r["sha256"]) <= set(NEURON_SLICES)
-            and all(tensor_sha(neuron_slice(state, r["layer"], r["neuron"], k)) == h for k, h in r["sha256"].items())]
+def fitted_after(tool_rows: list):
+    """For a reason row's time, the first `fit`, `solve`, `gains` or `prune` call at or after it in the tool-use record, as {"fn", "time"},
+    or None when none came, or when a `reset()` came first (the reason was for a state the editor then dropped). Times are to the second
+    and the record is in call order, so a call in the same second as the row counts as after it."""
+    calls = [(r["time"], r["fn"]) for r in tool_rows if r["fn"] in FIT_TOOLS + ("reset",) and "time" in r]
+
+    def first(when: str):
+        for t, fn in calls:
+            if t >= when:
+                return None if fn == "reset" else {"fn": fn, "time": t}
+        return None
+    return first
+
+
+def then_fitted(row: dict, by: dict, committed: dict) -> dict:
+    """A reason row kept for a unit whose values a fit changed after the row: the row, how it is kept, the call, and both hashes."""
+    how = "reasoned by the editor, then fitted" if set(row["slices"].values()) == {"reason"} else "written by the editor, then fitted"
+    return {**row, "kept_as": how, "fitted_by": by, "sha256_committed": committed}
+
+
+def reasons_for(rows: list, neurons: set, state: dict, tool_rows=()) -> list:
+    """The rows of patch_reasons.jsonl for the neurons in `neurons` (the committed support's). A row whose slices, as `write_neuron`
+    or `write_reasons` hashed them, hash the same in the committed state is kept as it is (review of 2026-11-08, C6). A neuron with no
+    such row keeps its last row when a fit, solve, gains or prune call came after that row (`fitted_after`; the tool-use record
+    `tool_rows`), marked "written (or reasoned) by the editor, then fitted" with the committed hashes beside the written ones. A row
+    for values that a raw edit, a load or a reset replaced does not stay. A head's row (`write_head`) has no neuron and is not one."""
+    valid = [r for r in rows if "neuron" in r and r["sha256"] and set(r["sha256"]) <= set(NEURON_SLICES)]
+    now = lambda r: {k: tensor_sha(neuron_slice(state, r["layer"], r["neuron"], k)) for k in r["sha256"]}   # noqa: E731
+    kept = [r for r in valid if (r["layer"], r["neuron"]) in neurons and now(r) == r["sha256"]]
+    held = {(r["layer"], r["neuron"]) for r in kept}
+    first, last = fitted_after(tool_rows), {(r["layer"], r["neuron"]): r for r in valid}
+    for unit, r in last.items():
+        by = first(r["time"]) if unit in neurons and unit not in held and "time" in r else None
+        if by:
+            kept.append(then_fitted(r, by, now(r)))
+    return kept
 
 
 HEAD_TENSOR = re.compile(r"^model\.layers\.(\d+)\.self_attn\.(q_proj|k_proj|v_proj|o_proj|q_norm|k_norm)\.weight$")
@@ -232,11 +264,12 @@ def heads_of(s_state: dict, p_state: dict, head_dim: int) -> dict:
     return out
 
 
-def head_reason_fields(rows: list, state: dict, s_state: dict, head_dim) -> dict:
+def head_reason_fields(rows: list, state: dict, s_state: dict, head_dim, tool_rows=()) -> dict:
     """A commit's head reasons, by the rule `reasons_for` applies to neurons: "head_reasons", the rows `write_head` wrote for heads the
     committed state changed whose slices, as hashed then, hash the same in the committed state; "head_unexplained", the changed heads
-    whose changed slices are not all named by those rows (a row covers only the slices it names), with their count. `head_dim` None
-    (a model with no attention heads) gives no head fields."""
+    whose changed slices are not all named by those rows (a row covers only the slices it names), with their count. A changed head that
+    those rows leave unexplained keeps its last row when a fit, solve, gains or prune call came after it, as `reasons_for` keeps a
+    neuron's, and counts as explained. `head_dim` None (a model with no attention heads) gives no head fields."""
     if head_dim is None:
         return {"head_reasons": [], "head_unexplained": None}
     changed = heads_of(s_state, state, head_dim)
@@ -245,38 +278,55 @@ def head_reason_fields(rows: list, state: dict, s_state: dict, head_dim) -> dict
     named: dict = {}
     for r in kept:
         named.setdefault((r["layer"], r["head"]), set()).update(r["sha256"])
+    first = fitted_after(tool_rows)
+    last = {(r["layer"], r["head"]): r for r in rows if "head" in r and r["sha256"] and set(r["sha256"]) <= set(HEAD_SLICES)}
+    for x, slices in changed.items():
+        r = last.get(x)
+        by = first(r["time"]) if r is not None and "time" in r and not slices <= named.get(x, set()) else None
+        if by:
+            kept.append(then_fitted(r, by, {k: tensor_sha(head_slice(state, r["layer"], r["span"], k)) for k in r["sha256"]}))
+            named[x] = set(slices)
     left = sorted(x for x, slices in changed.items() if not slices <= named.get(x, set()))
     return {"head_reasons": kept, "head_unexplained": {"count": len(left), "heads": [list(x) for x in left]}}
 
 
-def reason_fields(rows: list, neurons: set, state: dict) -> dict:
+def reason_fields(rows: list, neurons: set, state: dict, tool_rows=()) -> dict:
     """A commit's reasons (`reasons_for`) and its `unexplained` field: the support neurons with no reason row kept, and their count."""
-    kept = reasons_for(rows, neurons, state)
+    kept = reasons_for(rows, neurons, state, tool_rows)
     left = sorted(neurons - {(r["layer"], r["neuron"]) for r in kept})
     return {"reasons": kept, "unexplained": {"count": len(left), "neurons": [list(x) for x in left]}}
 
 
 def tool_use(rows: list, neurons: set) -> dict:
     """Counts per function in the tool-use record, and the share of `neurons` (the committed support's) that a call to
-    `top_contexts`, `copy_effect`, `patch` or `ablate_effect` named before the commit; "any" is the union of those four. "acts" is
-    the share whose layer an `acts` call read, reported apart: it reads a whole layer and names no neuron (review of 2026-11-08,
-    C4). Shares are None for a support with no body neuron."""
+    `top_contexts`, `copy_effect`, `patch` or `ablate_effect` named before the commit; "any" is the union of those four. A call
+    counts as reading the neurons it names only when it names at most READ_MAX of them, so a whole-layer patch reads none
+    ("read_share"); "read_share_any_size" counts every call. "acts" is the share whose layer an `acts` call read, reported apart: it
+    reads a whole layer and names no neuron (review of 2026-11-08, C4). Shares are None for a support with no body neuron."""
     counts = dict(sorted(collections.Counter(r["fn"] for r in rows).items()))
     named: dict = {fn: set() for fn in NAMED_BY}
+    named_any: dict = {fn: set() for fn in NAMED_BY}
     layers_read = set()
     for r in rows:
         a = r["args_summary"]
         if r["fn"] in NAMED_BY and isinstance(a.get("layer"), int):
             listed = a.get("neurons", a.get("neuron"))
             listed = listed if isinstance(listed, list) else [listed]
-            named[r["fn"]] |= {(a["layer"], n) for n in listed if isinstance(n, int)}
+            units = {(a["layer"], n) for n in listed if isinstance(n, int)}
+            named_any[r["fn"]] |= units
+            if len(listed) <= READ_MAX:
+                named[r["fn"]] |= units
         elif r["fn"] == "acts" and isinstance(a.get("layer"), int):
             layers_read.add(a["layer"])
-    seen = {**named, "any": set().union(*named.values()), "acts": {x for x in neurons if x[0] in layers_read}}
+    acts = {x for x in neurons if x[0] in layers_read}
 
     def share(found: set):
         return len(neurons & found) / len(neurons) if neurons else None
-    return {"counts": counts, "support_neurons": len(neurons), "read_share": {k: share(v) for k, v in seen.items()}}
+
+    def shares(by: dict) -> dict:
+        return {k: share(v) for k, v in {**by, "any": set().union(*by.values()), "acts": acts}.items()}
+    return {"counts": counts, "support_neurons": len(neurons), "read_max": READ_MAX, "read_share": shares(named),
+            "read_share_any_size": shares(named_any)}
 
 
 def reason_scores(rows: list, planted: list) -> dict:

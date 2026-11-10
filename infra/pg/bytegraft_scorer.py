@@ -404,10 +404,11 @@ class Scorer:
         out = {"break_dev": W.break_rate(self.base("dev"), dev_rows), "super_weights": W.super_weight_count(self.s_state, state, self.top),
                "changed_outside_neurons": W.changed_outside(self.s_state, state), "wall_s": self.wall_base + time.monotonic() - self.t0}
         if self.cfg.get("scratch"):
-            out["tool_use"] = W.tool_use(self.scratch_rows("tool_use.jsonl", W.TOOL_ROW), neurons)
+            tools = self.scratch_rows("tool_use.jsonl", W.TOOL_ROW)
+            out["tool_use"] = W.tool_use(tools, neurons)
             reasons = self.scratch_rows("patch_reasons.jsonl", (W.REASON_ROW, W.HEAD_REASON_ROW))
-            out.update(W.reason_fields(reasons, neurons, state))
-            out.update(W.head_reason_fields(reasons, state, self.s_state, self.head_dim))
+            out.update(W.reason_fields(reasons, neurons, state, tools))
+            out.update(W.head_reason_fields(reasons, state, self.s_state, self.head_dim, tools))
         return out
 
     def op_check(self, req: dict) -> dict:

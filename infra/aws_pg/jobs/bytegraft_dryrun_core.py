@@ -1999,6 +1999,28 @@ def test_entry_fields(tmp: pathlib.Path):
           W.reasons_for(reasons, W.neurons_of(s, p), p) == reasons[:1])
     fields = W.reason_fields(reasons, W.neurons_of(s, p), p)
     check("unexplained: the support neuron whose reason row no longer matches, with the count", fields["unexplained"] == {"count": 1, "neurons": [[1, 3]]})
+    # reasons that survive a fit (2026-11-10): a unit whose reason row a later fit, solve, gains or prune outdated keeps it, marked
+    at, after = "2026-11-10T00:00:00Z", "2026-11-10T00:00:05Z"
+    timed = [dict(r, time=at, slices={k: "F" for k in r["sha256"]}) for r in reasons]
+    fitted = [{"fn": "write_neuron", "args_summary": {}, "time": at}, {"fn": "fit", "args_summary": {}, "time": after}]
+    kept = W.reasons_for(timed, W.neurons_of(s, p), p, fitted)
+    check("a written neuron that a later fit changed keeps its reason, marked written then fitted, with the hash as written and as committed",
+          [r.get("kept_as") for r in kept] == [None, "written by the editor, then fitted"] and kept[1]["neuron"] == 3
+          and kept[1]["sha256"] == timed[2]["sha256"] and kept[1]["sha256_committed"] == {"gate_row": sha(p, 1, 3, "gate_row")} and kept[1]["fitted_by"]["fn"] == "fit")
+    unexplained = lambda rows, tools: W.reason_fields(rows, W.neurons_of(s, p), p, tools)["unexplained"]   # noqa: E731
+    check("with that, no support neuron is unexplained", unexplained(timed, fitted) == {"count": 0, "neurons": []})
+    check("failing inputs: a reset between the reason and the fit, no fit after the reason, or a fit before it leave the neuron unexplained",
+          unexplained(timed, [fitted[0], {"fn": "reset", "args_summary": {}, "time": "2026-11-10T00:00:02Z"}, fitted[1]])["count"] == 1
+          and unexplained(timed, fitted[:1])["count"] == 1 and unexplained(timed, [{**fitted[1], "time": "2026-11-09T23:59:59Z"}])["count"] == 1)
+    check("a neuron a fit changed with no reason row stays unexplained", unexplained(timed[:1], fitted) == {"count": 1, "neurons": [[1, 3]]})
+    check("a write_reasons row (slices marked reason) kept after a fit says reasoned then fitted",
+          W.reasons_for([dict(timed[2], slices={"gate_row": "reason"})], W.neurons_of(s, p), p, fitted)[0]["kept_as"] == "reasoned by the editor, then fitted")
+    check("R1's scores read the standing commit's reasons, the fitted one among them", W.r1_reasons([{"kind": "commit", "n": 1, "reasons": kept}], timed,
+          [[0, 5], [1, 3]])["standing_commit"] == {"named": 2, "planted": 2, "both": 2, "precision": 1.0, "recall": 1.0, "commit": 1})
+    whole = W.tool_use([{"fn": "patch", "args_summary": {"layer": 0, "neurons": list(range(8192))}}, {"fn": "patch", "args_summary": {"layer": 1, "neurons": [3]}}],
+                       {(0, 5), (1, 3)})
+    check("read share: a whole-layer patch reads none of its neurons, a call naming at most READ_MAX reads them; both counts kept",
+          whole["read_share"]["patch"] == 0.5 and whole["read_share_any_size"]["patch"] == 1.0 and whole["read_max"] == W.READ_MAX == 16)
     q = dict(p)
     q["lm_head.weight"] = s["lm_head.weight"] + 1.0
     check("changed outside the neurons: a head change by name, none for a neuron-only change", W.changed_outside(s, q) == ["lm_head.weight"] and W.changed_outside(s, p) == [])
@@ -3265,6 +3287,11 @@ def test_head_instruments(tmp: pathlib.Path):
           W.head_reason_fields([gains_row], applied, s_state, HEAD_DIM) == {"head_reasons": [gains_row], "head_unexplained": {"count": 1, "heads": [[L, SKILL_HEAD]]}}
           and W.head_reason_fields([], applied, s_state, HEAD_DIM)["head_unexplained"]["count"] == 1
           and W.head_reason_fields(logged, s_state, s_state, HEAD_DIM) == {"head_reasons": [], "head_unexplained": {"count": 0, "heads": []}})
+    outdated = {**row, "time": "2026-11-10T00:00:00Z", "sha256": {k: "0" * 64 for k in row["sha256"]}}   # hashed for values a fit then changed
+    refit = W.head_reason_fields([outdated], applied, s_state, HEAD_DIM, [{"fn": "fit", "args_summary": {}, "time": "2026-11-10T00:00:09Z"}])
+    check("[heads] a head whose reason row a later fit outdated keeps it, marked written then fitted, and counts as explained; with no fit it does not",
+          refit["head_unexplained"]["count"] == 0 and refit["head_reasons"][0]["kept_as"] == "written by the editor, then fitted"
+          and W.head_reason_fields([outdated], applied, s_state, HEAD_DIM)["head_unexplained"]["count"] == 1)
     owner = SimpleNamespace(cfg={"scratch": str(log.parent)})
     check("[heads] the scorer reads a reasons file holding a head's row", Scorer.scratch_rows(owner, "patch_reasons.jsonl", (W.REASON_ROW, W.HEAD_REASON_ROW)) == logged)
     raises("[heads] registered failing input: the scorer's neuron row check alone refuses the head's row, so every commit after a write_head would be refused",
