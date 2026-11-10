@@ -285,6 +285,9 @@ that a group matters, where no member does alone, reports it as a group.
    advantage, small enough that one agent per head can describe and rebuild it. Surprise: under ten heads carry most of it, and they
    are the heads that move the per-word state of `pointer_1`. If it takes most of the 256, the crossing is spread over attention and
    a graft into this host is built at rows (connectors), not at heads.
+   Hosts (added after research pass 6): S, and the token model O and O + P0, with F running beside them on the same text; rows
+   matched by byte spans as in `pointer_1`. Into O this is a join of two networks in which the donor supplies a computation and the
+   host's later layers use it. Its comparison is the same host with the LoRA patch (O 22.00, O + P0 33.67 on the published items).
 6. **`pointer_2`** (G5; added 2026-11-10 after `pointer_1`). Run 2026-11-10 (`JOURNAL.md`): in F one direction moves a deletion to a
    third word on 7 of 12 test pairs, as full rows do (6 of 12), controls 0; the patched models clear with it (10 of 10, 11 of 12)
    but do not set (0, 3); insertion is not moved by any word-row write. The plan as written follows. The per-word state as a direction: for one word in one sentence, its row
@@ -319,6 +322,23 @@ against random text, simulation 73% of a perfect reader from p99.9 up); readers 
 agent harness with an activation server improves a description against a metric. Not in it: a second network, a weight edit, a
 connection between networks, checkpoints of one lineage, a dense, post-norm or byte-level model. So unit labels at scale are now
 published for one model; their use to align or connect two models is still not shown in anything read.
+
+Added 2026-11-10 (research pass 6, `research_pass_2026-11-10c.md`, read in full by the coordinator; 42 queries, 20 papers).
+- The connector's write is a known technique: a class-mean direction added at the last layer sets the next token (Park et al.
+  2311.03658; Im and Li 2502.02716); at a token model's last row it is an offset on the logits up to the final norm (the form of
+  proxy tuning, 2401.08565). Another network's raw state written into a host with no training is published (Ramesh and Li
+  2501.14082); class-mean letter vectors in a subword model after training it to hold them is type-level IIT (Huang et al.
+  2212.09897). Not found: a probe's letter from a byte encoder written into a frozen host; a patching study of the row that sets the
+  next letter. The pass's judgment, which we take: at the last layer the joined system is a probe plus a late write; the word
+  "connection" holds only if the write beats adding the probe's letter to the logits, or if the host computes with what is written
+  (a write at a middle layer on a task that uses the letter).
+- The per-word state has a published form: binding identifiers at an item's own rows, moved by patching them or by one direction
+  (2310.17191, 2409.05448, 2510.06182), read late at the answer (2505.14685); the operand-row curve is the "instruction onset"
+  (2511.10694). Not found: such a state for word edits, in a byte model, or swapped from a byte model into a token model with no map.
+- The neuron count's nearest neighbour copies about 5% of MLP neurons from an aligned model into its base and reports 56 to 134% of
+  the gain (Chen et al. 2406.14144), for a fine-tune that only rescales those neurons; head outputs patched from a fine-tune into
+  its base is CMAP (2402.14811). Shabalin and Piotrowski (2610.24521) report that keeping the top neurons with no correction fails
+  in a model with a norm after the MLP, which is what `tails_2` part B found on ours.
 
 ## The work this stands on
 

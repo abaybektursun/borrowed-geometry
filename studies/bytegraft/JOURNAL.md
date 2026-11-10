@@ -1486,3 +1486,15 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 - **Not shown:** which other part of the row marks a word in the patched models; where insertion keeps its operand; more than about
   6 sentences per cell.
 
+## 2026-11-10, two short reads after research pass 6 (stored rows, no GPU)
+
+- **A letter alone in its patch is not easier to delete** (`rand_1` `out/rows.jsonl`, del_char, targets that occur once and are not
+  the last letter): F on random strings 6 of 15 when the target is a single-letter patch, 28 of 71 when it shares a patch; S + P0 0
+  of 12 and 15 of 74. So the hosts' weakness at deleting a named letter is not for want of a row per letter, and the word-edit state
+  of `pointer_1` does not act on letter rows. A connector that only delivers letters will not give this ability; what is missing is
+  a computation none of our models has.
+- **What pass 6 changes** (`research_pass_2026-11-10c.md` §4): `connector_1`'s last-layer write must be read against adding the
+  probe's letter to the logits, and a connection has to be shown where the host computes with what is written. The donor that
+  carries a computation the hosts lack is F (word edits); `tails_2` says it crosses as attention writes. `heads_1` therefore reads
+  F's head writes carried into S and into the token model O (`GRAFT.md` first steps, 10).
+
