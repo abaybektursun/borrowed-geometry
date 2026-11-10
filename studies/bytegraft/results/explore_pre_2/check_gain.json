@@ -1,0 +1,63 @@
+{
+ "items": 2400,
+ "S": 14.417,
+ "runs": {
+  "explore_pre_1.check1": {
+   "C": 20.167,
+   "vs_S": {
+    "gain": 5.75,
+    "lo": 4.583,
+    "hi": 6.917,
+    "gained": 190,
+    "lost": 52
+   }
+  },
+  "explore_pre_1.check2": {
+   "C": 21.167,
+   "vs_S": {
+    "gain": 6.75,
+    "lo": 5.5,
+    "hi": 8.0,
+    "gained": 217,
+    "lost": 55
+   }
+  },
+  "explore_pre_2.check1": {
+   "C": 24.708,
+   "vs_S": {
+    "gain": 10.292,
+    "lo": 8.917,
+    "hi": 11.708,
+    "gained": 316,
+    "lost": 69
+   }
+  },
+  "explore_pre_2.check2": {
+   "C": 24.208,
+   "vs_S": {
+    "gain": 9.792,
+    "lo": 8.458,
+    "hi": 11.125,
+    "gained": 283,
+    "lost": 48
+   }
+  },
+  "explore_pre_2.check3": {
+   "C": 25.542,
+   "vs_S": {
+    "gain": 11.125,
+    "lo": 9.75,
+    "hi": 12.458,
+    "gained": 316,
+    "lost": 49
+   }
+  }
+ },
+ "explore_pre_2.check3_vs_explore_pre_1.check2": {
+  "gain": 4.375,
+  "lo": 3.083,
+  "hi": 5.667,
+  "gained": 186,
+  "lost": 81
+ }
+}

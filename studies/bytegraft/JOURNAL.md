@@ -721,3 +721,41 @@ items; never a claim. Read from the files on 2026-11-09.
   do, the facts already measured with their sources in its comment, `fit` and `rank_delta` only on a support chosen from item-level
   evidence, explore_pre_1's 21.8 at 9,830,387 numbers as the score to beat with fewer numbers, a tool reference built at launch from
   the library's docstrings, the memory line, and S's and F's `dev` rows in the kernel's inputs when the run reads them first.
+
+## 2026-11-10, the exploratory run `explore_pre_2` (goal text v4): an item-led support, with the gain coming from the fit
+
+Source: `s3://pg-lineage-769063704696/results/bytegraft/explore/explore_pre_2/out/`, launched at `27a45579f` with goal text v4, no data
+folder, `--dev-bases`, `--s-check-rows` from explore_pre_1, limits of $6, 50 turns and 5,400 kernel seconds (`args.json`); STATUS
+`exit=0`. One run, on throwaway items (smoke_7); exploratory, never a claim. Read from the files on 2026-11-10.
+
+- **Numbers.** `metrics.json` `meter`: 46 turns, $1.231 at list prices, 4,384 kernel s, 6,893 wall s, 3 checks, 3 commits; ended by
+  the editor (`result.json` `reason` editor_finished). `r1_dev.json`: S 15.25, F 48.58 on smoke_7's 1,200 `dev` items. Commits
+  (`manifest.jsonl`): 27.17 at N 9,200,894; 26.17 at 8,537,342; 27.08 at 8,537,341 (the one that stands). explore_pre_1's stands at
+  21.75 with 9,830,387. Every `check` read 24.0 as shown (the Ladder); unrounded (`check/<n>/totals.json` `totals.C`) 24.71, 24.21, 25.54.
+- **The gain on `check`, unrounded and paired.** S on the same 2,400 `check` items (`S_check/items.parquet`, explore_pre_1's read,
+  identical rows) scores 14.42. The standing patch's `check` read (`check/3/items.parquet`) is 25.54: +11.12 points, 95% interval 9.75
+  to 12.46 (paired bootstrap over items within each task, 10,000 draws, seed 20261105), 316 items gained and 49 lost. explore_pre_1's
+  last patch on the same items (`explore_pre_1/out/check/2/`) is 21.17, +6.75 (5.50 to 8.00); explore_pre_2 over explore_pre_1, paired,
+  +4.38 (3.08 to 5.67). Script and output: `results/explore_pre_2/check_gain.py`, `check_gain.json`.
+- **Tools** (`tool_use.jsonl`): `write_neuron` 1,388, `head_patch` 321, `patch` 286, `step` 21, `head_copy_effect` 8, `size` 8,
+  `head_pattern` 6, `write_head` 5, `work_patch` 5, `score_dev` 5, `guard_proxy` 5, `state` 4, `work_model` 3, `fit` 3, `save_patch` 3,
+  `rank_delta` 2, `load_patch` 2, `acts` 1, `dev_items` 1, `reset` 1, `ablate` 1. No `help`; it still read `fit`'s source with `inspect`
+  (turns 16 to 20).
+- **The support** (`commits.jsonl`, the last commit's evidence): layer 12 heads 3 and 6 whole; the q and k weights of layer 13 heads 4,
+  9 and 13; about 790 MLP neurons in layers 4, 8, 10, 11, 13 and 14, chosen inside the layers its whole-layer patches named, ranked by
+  `rank_delta("grad")` on 36 items S gets wrong and F gets right.
+- **The editor's own findings** (`notes/final.md` and the notes it wrote to `/work/NOTES_editor.md`, kept only in `calls.jsonl` calls 41
+  and 43; its statements, not ours): no single layer flips most items; attention in layer 13 moved spell:0003 from −4.0 to +0.6 and
+  del_word:0001 from −0.2 to +4.8; on spell:0003 S's layer 13 heads 4 and 13 put 0.56 to 0.62 of their attention on " the" and F's 0.41 to
+  0.53 on the word to spell; copying F's weights unfitted changed nothing and all the gain came from the fit; removing the fitted patch's
+  76 layer-13 neurons took a 96-item subset from 31.25 to 13.5, below S; F's MLP activations patched into S often made the answer worse;
+  activation patches of the top `rank_delta("grad")` neurons flipped no item; the patch's output on the 400 `guard_proxy` rows is
+  byte-identical to S's; F splits one prompt into one more segment than S.
+- **Cautions.** One run, on throwaway items. The two runs' fits are not matched (`fit_log.jsonl` data ids, 40 rows a step, and the
+  calls): explore_pre_1 ran 700 + 450 = 1,150 steps, each fit stopped at its step limit under caps of 1.8M and 1.2M tokens (46,000 rows);
+  explore_pre_2's standing patch went through 2.5M + 1.5M + 1.5M = 5.5M tokens, 1,385 + 832 + 831 = 3,048 steps, each stopped at its token
+  cap (121,920 rows), from seeds 0, 0 and 1. The rounded `check` hid a 1.3-point spread between its commits.
+- **Reasons.** The standing commit keeps no reason row: `manifest.jsonl` `reasons` is empty and `unexplained.count` is 792, while
+  `patch_reasons.jsonl` holds 1,393 rows. Each row records the hash of the values written, and the fit changed every value afterwards.
+- **Next, prepared, not launched:** the matched gradient comparison (`launch_editor.sh matched`, the editor job's script backend, no
+  LLM) and the full-allotment run `explore_1` from commit 3 with these notes (`studies/bytegraft/results/explore_pre_2/notes_for_next.md`).
