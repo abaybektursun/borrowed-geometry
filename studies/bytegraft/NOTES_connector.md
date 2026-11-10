@@ -39,6 +39,6 @@ Gains 1, 2, 4, 8 times the class-mean directions; added norm over row norm repor
 size of the decoder's bypass path; (3) bit equality of prefix and full forwards on the GPU (condition (0) runs on the same prefix, so
 pairs stay exact); (4) whether a winning letter breaks the space in free running; (5) rates.
 
-**rand_1** builds length-matched consonant strings with the builder's functions (rand_round.jsonl: 71 or 72 per task, lengths
-unmatched). Known number: F's dev spell 83.0 and the other tasks, item by item against the stored rows (`--known`). Random strings are a
-trained class for F (CUTE's random-string tasks are in its mix); `source_patches` counts how finely each string is patched.
+**rand_1** (after the review's W1, C7, C8): stored rows are read first; each Bolmo model's dev word items, and O's 50 published items, are
+decoded first and must match the stored prompt and gold bytes (else stop) and differ in `correct` on at most 2% (else that model stops).
+The stored rows were decoded in fp32 like this job (`bytegraft_scorer.score_state`, look2; S's and F's config.json are equal), hence 2%.

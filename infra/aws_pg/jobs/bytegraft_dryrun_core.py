@@ -4469,11 +4469,19 @@ def rand_answer(text: str, table: bool) -> str:
 
 
 class AnswerBolmo(FakeBolmo):
-    """Bolmo's `generate` contract (FakeBolmo) writing `rand_answer`."""
+    """Bolmo's `generate` contract (FakeBolmo) writing `rand_answer`; its parse ends a patch at BOS and at every third byte, so some letters
+    of a word end a patch and some do not."""
 
     def __init__(self, table: bool):
         super().__init__(1)
         self.table = table
+        self.model.prefill_boundary_prediction_forward = self.thirds
+
+    @staticmethod
+    def thirds(ids, expanded_input_ids=None):
+        z = torch.arange(ids.shape[1]).unsqueeze(0) % 3 == 0
+        z[:, -1] = False
+        return z
 
     def step_logits(self, prompt: list, folded: list, step: int):
         out = rand_answer(bytes(i - Z.OFFSET for i in prompt[1:]).decode(), self.table).encode() + b"#" * 64
@@ -4534,24 +4542,28 @@ def rand_bank(tmp: pathlib.Path, name: str, words: list, extra: dict) -> pathlib
 
 
 def test_rand(tmp: pathlib.Path):
-    """`bytegraft_rand` (rand_1): random twins of the dev items by the builder's rule, then the job end to end on two fakes whose answers
-    are known: a fake that answers from a table of known words scores 100 on the real words and nothing on random strings (the No items
-    of contains_char, which it answers No); a fake that copies letters scores 100 on both. The known-number check against stored rows,
-    and its registered failing input (a stored row flipped)."""
+    """`bytegraft_rand` (rand_1): random twins of the dev items by the builder's rule (contains_char keeps the dev answer), then the job end
+    to end on two fakes whose answers are known: a fake that answers from a table of known words scores 100 on the real words and nothing
+    on random strings (the No items of contains_char, which it answers No); a fake that copies letters scores 100 on both. Spell's letters
+    split by whether they end a patch. The known answer as a gate: stored rows of the same items pass, one row flipped passes within the
+    line, two flipped stop that model (registered failing input), a mistyped key and a stored file of other items stop the job."""
     import pandas as pd
     from infra.aws_pg.jobs import bytegraft_rand as R
     words = list(I.SMOKE_VOCAB)
     first = R.rand_string(words[0], set(), I)
-    bank = rand_bank(tmp, "rand_bank", words, {"train_rand_words.txt": f"{first}\nqqqq\n"})
+    published = I.char_items("published", [(w, None) for w in words], "dry", "published", tasks=I.TASKS_CHAR)
+    bank = rand_bank(tmp, "rand_bank", words, {"train_rand_words.txt": f"{first}\nqqqq\n",
+                                                "published.jsonl": "".join(json.dumps(x, sort_keys=True) + "\n" for x in published)})
     dev = I.load_set(bank / "dev.jsonl")
     items = R.build_items(I, dev, R.TASKS, {first, "qqqq"} | set(words))
     pairs = list(zip(items[::2], items[1::2]))
     check("[rand] each dev item has a random twin of the same task and length: consonants, no letter twice, none in train_rand_words "
-          "(the first draw for the first word is there and is drawn again), one string per word across tasks",
-          all(w["condition"] == "word" and r["condition"] == "rand" and w["task"] == r["task"] and len(w["word_or_sentence"]) == len(r["word_or_sentence"])
+          "(the first draw for the first word is there and is drawn again), one string per word across tasks; contains_char's twin has the "
+          "dev item's answer", all(w["condition"] == "word" and r["condition"] == "rand" and w["task"] == r["task"] and len(w["word_or_sentence"]) == len(r["word_or_sentence"])
               and set(r["word_or_sentence"]) <= set(I.CONSONANTS) and len(set(r["word_or_sentence"])) == len(r["word_or_sentence"]) for w, r in pairs)
           and first not in {r["word_or_sentence"] for _, r in pairs} and len(items) == 2 * len(R.TASKS) * len(words)
-          and len({(w["word_or_sentence"], r["word_or_sentence"]) for w, r in pairs}) == len(words))
+          and len({(w["word_or_sentence"], r["word_or_sentence"]) for w, r in pairs}) == len(words)
+          and all(w["gold"] == r["gold"] for w, r in pairs if w["task"] == "contains_char") and {w["gold"] for w, _ in pairs if w["task"] == "contains_char"} == {"Yes", "No"})
     sp = [(w, r) for w, r in pairs if w["task"] == "spell"]
     check("[rand] a spell twin's prompt is the real word's prompt with the string in the word's place, its gold the string spelled",
           all(r["context"] == w["context"][:w["context"].rindex(w["word_or_sentence"])] + r["word_or_sentence"] + ' ". Answer: "'
@@ -4575,26 +4587,54 @@ def test_rand(tmp: pathlib.Path):
               and s[x][t]["word"]["interval"][0] <= 100.0 <= s[x][t]["word"]["interval"][1] for x in R.MODELS for t in R.TASKS)
           and 0 < no["contains_char"] < 100, {x: {t: (s[x][t]["word"]["mean"], s[x][t]["rand"]["mean"]) for t in R.TASKS} for x in R.MODELS})
     sl = s["F"]["spell"]
-    check("[rand] spell's per-letter reads on the table fake: every letter right on real words, none on random strings, the first wrong "
-          "byte at letter 0; each cell banks a right and a wrong sample; Bolmo rows count patches in the source string, O's do not",
-          set(sl["word"]["letter_accuracy"].values()) == {1.0} and set(sl["rand"]["letter_accuracy"].values()) == {0.0}
-          and sl["rand"]["first_wrong"] == {"0:letter": len(words)} and sl["rand"]["right"] is None and sl["rand"]["wrong"] is not None
-          and "source_patches_mean" in sl["word"] and "source_patches_mean" not in s["O"]["spell"]["word"], sl["rand"]["first_wrong"])
     rows = [json.loads(x) for x in (tmp / "rand_table" / "rows.jsonl").read_text().splitlines()]
+    ctx = {x["id"]: x["context"] for x in items}
+    n_letters = sum(len(w["word_or_sentence"]) for w, _ in sp)
+    check("[rand] spell's per-letter reads on the table fake: every letter right on real words, none on random strings, the first wrong "
+          "byte at letter 0, the letters that end a patch and those inside one each read apart and together all letters; each cell banks a "
+          "right and a wrong sample with gold probabilities; Bolmo rows store the patch ends inside the source string, O's do not",
+          set(sl["word"]["letter_accuracy"].values()) == {1.0} and set(sl["rand"]["letter_accuracy"].values()) == {0.0}
+          and sl["rand"]["first_wrong"] == {"0:letter": len(words)} and sl["rand"]["right"] is None and len(sl["rand"]["wrong"]["gold_prob"]) > 0
+          and all(sl[c]["ends_patch"]["letters"] + sl[c]["inside_patch"]["letters"] == n_letters and min(sl[c][k]["letters"] for k in ("ends_patch", "inside_patch")) > 0
+                  for c in R.CONDITIONS)
+          and all(sl[c][k]["accuracy"] == v for c, v in (("word", 1.0), ("rand", 0.0)) for k in ("ends_patch", "inside_patch"))
+          and all(0 <= e < np.diff(R.source_span(ctx[r["id"]]))[0] for r in rows if r["model"] != "O" for e in r["source_ends"])
+          and all(r["source_ends"] is None for r in rows if r["model"] == "O") and "ends_patch" not in s["O"]["spell"]["word"], sl["word"].get("ends_patch"))
     check("[rand] every decode is a row: 4 models × both conditions × every item", len(rows) == len(R.MODELS) * len(items))
-    stored = pd.DataFrame([{"id": r["id"], "correct": r["correct"]} for r in rows if r["model"] == "F" and r["condition"] == "word"])
-    stored.to_parquet(tmp / "rand_stored.parquet")
-    flipped = stored.copy()
-    flipped.loc[0, "correct"] = not flipped.loc[0, "correct"]
-    flipped.to_parquet(tmp / "rand_flipped.parquet")
-    m = job("rand_core_copy", "copy", [f"F={tmp / 'rand_stored.parquet'}", f"S={tmp / 'rand_flipped.parquet'}"])
-    s = m["summary"]
-    check("[rand] known answer, a copier: 100 on real words and on random strings, every model and task, word − rand 0",
-          all(s[x][t][c]["mean"] == 100.0 for x in R.MODELS for t in R.TASKS for c in R.CONDITIONS)
-          and all(s[x][t]["word_minus_rand"]["mean"] == 0.0 for x in R.MODELS for t in R.TASKS))
-    check("[rand] the known number agrees with stored rows of the same items, and a stored row flipped shows as one disagreement "
-          "(registered failing input)", m["known"]["F"]["agree"] == 1.0 and m["known"]["S"]["agree"] == 1 - 1 / len(stored)
-          and m["known"]["S"]["differ"] == [stored.loc[0, "id"]], m["known"])
+
+    def stored(model, flip=0, gold_changed=False):
+        out = [{"id": r["id"], "prompt": ctx[r["id"]].encode(), "gold": r["gold"].encode("latin-1"), "generated": r["generated"].encode("latin-1"),
+                "correct": r["correct"], "gold_prob": r["gold_prob"]} for r in rows if r["model"] == model and r["condition"] == "word"]
+        for k in range(flip):
+            out[k]["correct"] = not out[k]["correct"]
+        if gold_changed:
+            out[0]["gold"] += b"x"
+        path = tmp / f"rand_stored_{model}_{flip}_{gold_changed}.parquet"
+        pd.DataFrame(out).to_parquet(path)
+        return f"{model}={path}"
+    o_path = tmp / "rand_stored_O.parquet"
+    pd.DataFrame([{"id": x["id"], "prompt": x["context"].encode(), "gold": x["gold"].encode(), "generated": x["gold"].encode(), "correct": True,
+                   "gold_prob": []} for x in published]).to_parquet(o_path)
+    raises("[rand] a --known key that names no model the job runs stops it before any model loads", AssertionError,
+           lambda: job("rand_core_copy", "badkey", ["SP0=" + stored("S+P0").split("=", 1)[1]]))
+    check("[rand] ... and leaves no decode behind", not (tmp / "rand_badkey" / "rows.jsonl").exists())
+    raises("[rand] stored rows whose gold differs on one item are another item set: the job stops (registered failing input)", ValueError,
+           lambda: job("rand_core_copy", "otheritems", [stored("F", gold_changed=True)]))
+    check("[rand] ... with the status naming the model", json.loads((tmp / "rand_otheritems" / "metrics.json").read_text())["status"] == "known_items_differ:F")
+    raises("[rand] two stored rows flipped for S (more than 2% of its 80 real-word items) stop S: the job exits non-zero (registered failing input)",
+           SystemExit, lambda: job("rand_core_copy", "copy", [stored("F"), stored("S", flip=2), stored("S+P0", flip=1), f"O={o_path}"]))
+    m = json.loads((tmp / "rand_copy" / "metrics.json").read_text())
+    s, k = m["summary"], m["known"]
+    rows = [json.loads(x) for x in (tmp / "rand_copy" / "rows.jsonl").read_text().splitlines()]
+    check("[rand] the gate: F's stored rows pass with no item differing; S + P0's one flipped row passes within the line and is banked with "
+          "both outputs and gold probabilities; S's two fail, S's random strings are not decoded, the status names S; O's known answer "
+          "is a 50-item slice of the published items and passes", m["status"] == "known_failed:S" and k["F"]["pass"] and k["F"]["differ"] == 0
+          and k["S+P0"]["pass"] and k["S+P0"]["differ"] == 1 == k["S+P0"]["allowed"] and set(k["S+P0"]["differing"][0]) >= {"ours", "stored", "gold_prob_ours", "gold_prob_stored"}
+          and not k["S"]["pass"] and k["S"]["differ"] == 2 and not [r for r in rows if r["model"] == "S" and r["condition"] == "rand"]
+          and k["O"]["pass"] and k["O"]["n"] == R.O_SLICE, {x: {kk: v for kk, v in k[x].items() if kk != "differing"} for x in k})
+    check("[rand] known answer, a copier: 100 on real words and on random strings for every model that passed its gate, word − rand 0",
+          all(s[x][t][c]["mean"] == 100.0 for x in ("S+P0", "F", "O") for t in R.TASKS for c in R.CONDITIONS)
+          and all(s[x][t]["word_minus_rand"]["mean"] == 0.0 for x in ("S+P0", "F", "O") for t in R.TASKS) and "rand" not in s["S"]["spell"])
 
 
 # ------------------------------------------------------------------------------------------------ connector_1's fakes
