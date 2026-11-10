@@ -4449,6 +4449,522 @@ def test_pointer(tmp: pathlib.Path):
           and not any(n.startswith(("part3", "part4")) for n in st) and st["summary"]["stopped"].keys() == {"S+P0", "O+P0"}, res.stderr[-2000:])
 
 
+# ------------------------------------------------------------------------------------------------ rand_1's fakes
+RAND_TASK = {"Spell": "spell", "Write": "spell_inverse", "Is": "contains_char", "Delete": "del_char", "Add": "ins_char",
+             "Substitute": "sub_char", "Swap": "swap_char"}
+
+
+def rand_answer(text: str, table: bool) -> str:
+    """rand_1's fakes: the gold of a character-task prompt, by the builder's rule on the prompt's own quoted inputs, when the fake knows the
+    item's word: every string (a copier), or, for a table of known words, a word holding a vowel (every real word of the dry run's dev set
+    does, no random consonant string does). Otherwise ' #…#' (no letter), or 'No' for contains_char (a fixed answer, right on the No
+    items)."""
+    line = text[text.rfind("\n") + 1:]
+    task, inputs = RAND_TASK[line.split()[0]], re.findall(r'" (.*?) "', line)
+    word = inputs[-1].replace(" ", "")
+    if table and not set(word) & set("aeiou"):
+        return "No" if task == "contains_char" else " " + "#" * len(word)
+    label = I.char_label(task, inputs)
+    return label if task == "contains_char" else " " + label
+
+
+class AnswerBolmo(FakeBolmo):
+    """Bolmo's `generate` contract (FakeBolmo) writing `rand_answer`; its parse ends a patch at BOS and at every third byte, so some letters
+    of a word end a patch and some do not."""
+
+    def __init__(self, table: bool):
+        super().__init__(1)
+        self.table = table
+        self.model.prefill_boundary_prediction_forward = self.thirds
+
+    @staticmethod
+    def thirds(ids, expanded_input_ids=None):
+        z = torch.arange(ids.shape[1]).unsqueeze(0) % 3 == 0
+        z[:, -1] = False
+        return z
+
+    def step_logits(self, prompt: list, folded: list, step: int):
+        out = rand_answer(bytes(i - Z.OFFSET for i in prompt[1:]).decode(), self.table).encode() + b"#" * 64
+        s = torch.full((1, Z.VOCAB), -20.0)
+        if step > 0:
+            s[0, out[step - 1] + Z.OFFSET] = 20.0
+        return s
+
+
+class AnswerToken(nn.Module):
+    """HF's `generate` contract as `token_decode` reads it, over `FakeTokenTok` (an id is a byte), writing `rand_answer`."""
+
+    def __init__(self, table: bool):
+        super().__init__()
+        self.head, self.tok, self.table = nn.Linear(2, 2, bias=False), FakeTokenTok(), table
+        self.eval()
+
+    @property
+    def device(self):
+        return next(self.parameters()).device
+
+    @torch.no_grad()
+    def generate(self, x, attention_mask=None, max_new_tokens=None, do_sample=False, pad_token_id=None, stopping_criteria=None):
+        ids = x[0].tolist()
+        assert ids[0] == self.tok.bos_token_id
+        new = list(rand_answer(bytes(ids[1:]).decode(), self.table).encode() + b"#" * 64)
+        for step in range(max_new_tokens):
+            ids.append(new[step])
+            if stopping_criteria[0](torch.tensor([ids]), None).item():
+                break
+        return torch.tensor([ids])
+
+
+def fake_core(load):
+    models = SimpleNamespace(**{k: v for k, v in vars(M).items() if not k.startswith("__")})
+    models.load = load
+    models.tokenizer_for = lambda key, model: model.tok if key == "token_1b" else model.model.tokenizer
+    return SimpleNamespace(models=models, items=I, score=Z, fit=B, free_gpu_gb=lambda: 40.0, free_gpu=lambda: None)
+
+
+def rand_core_table():
+    return fake_core(lambda key, device="cpu", dtype=torch.float32: (AnswerToken(True) if key == "token_1b" else AnswerBolmo(True)).to(device))
+
+
+def rand_core_copy():
+    return fake_core(lambda key, device="cpu", dtype=torch.float32: (AnswerToken(False) if key == "token_1b" else AnswerBolmo(False)).to(device))
+
+
+def rand_bank(tmp: pathlib.Path, name: str, words: list, extra: dict) -> pathlib.Path:
+    """An item-set folder: dev.jsonl (the character tasks on `words`, by the builder), the files in `extra`, manifest.json."""
+    bank = tmp / name
+    bank.mkdir()
+    I.write_set(bank / "dev.jsonl", I.char_items("dev", [(w, None) for w in words], "dry", "fresh", tasks=I.TASKS_CHAR))
+    for f, text in extra.items():
+        (bank / f).write_text(text)
+    (bank / "manifest.json").write_text(json.dumps({f: hashlib.sha256((bank / f).read_bytes()).hexdigest() for f in ["dev.jsonl", *extra]}))
+    return bank
+
+
+def test_rand(tmp: pathlib.Path):
+    """`bytegraft_rand` (rand_1): random twins of the dev items by the builder's rule (contains_char keeps the dev answer), then the job end
+    to end on two fakes whose answers are known: a fake that answers from a table of known words scores 100 on the real words and nothing
+    on random strings (the No items of contains_char, which it answers No); a fake that copies letters scores 100 on both. Spell's letters
+    split by whether they end a patch. The known answer as a gate: stored rows of the same items pass, one row flipped passes within the
+    line, two flipped stop that model (registered failing input), a mistyped key and a stored file of other items stop the job."""
+    import pandas as pd
+    from infra.aws_pg.jobs import bytegraft_rand as R
+    words = list(I.SMOKE_VOCAB)
+    first = R.rand_string(words[0], set(), I)
+    published = I.char_items("published", [(w, None) for w in words], "dry", "published", tasks=I.TASKS_CHAR)
+    bank = rand_bank(tmp, "rand_bank", words, {"train_rand_words.txt": f"{first}\nqqqq\n",
+                                                "published.jsonl": "".join(json.dumps(x, sort_keys=True) + "\n" for x in published)})
+    dev = I.load_set(bank / "dev.jsonl")
+    items = R.build_items(I, dev, R.TASKS, {first, "qqqq"} | set(words))
+    pairs = list(zip(items[::2], items[1::2]))
+    check("[rand] each dev item has a random twin of the same task and length: consonants, no letter twice, none in train_rand_words "
+          "(the first draw for the first word is there and is drawn again), one string per word across tasks; contains_char's twin has the "
+          "dev item's answer", all(w["condition"] == "word" and r["condition"] == "rand" and w["task"] == r["task"] and len(w["word_or_sentence"]) == len(r["word_or_sentence"])
+              and set(r["word_or_sentence"]) <= set(I.CONSONANTS) and len(set(r["word_or_sentence"])) == len(r["word_or_sentence"]) for w, r in pairs)
+          and first not in {r["word_or_sentence"] for _, r in pairs} and len(items) == 2 * len(R.TASKS) * len(words)
+          and len({(w["word_or_sentence"], r["word_or_sentence"]) for w, r in pairs}) == len(words)
+          and all(w["gold"] == r["gold"] for w, r in pairs if w["task"] == "contains_char") and {w["gold"] for w, _ in pairs if w["task"] == "contains_char"} == {"Yes", "No"})
+    sp = [(w, r) for w, r in pairs if w["task"] == "spell"]
+    check("[rand] a spell twin's prompt is the real word's prompt with the string in the word's place, its gold the string spelled",
+          all(r["context"] == w["context"][:w["context"].rindex(w["word_or_sentence"])] + r["word_or_sentence"] + ' ". Answer: "'
+              and r["gold"] == " " + " ".join(r["word_or_sentence"]) for w, r in sp))
+    check("[rand] source_span finds the question's quoted string, spelled out for spell_inverse",
+          all(x["context"][slice(*R.source_span(x["context"]))] == (" ".join(x["word_or_sentence"]) if x["task"] == "spell_inverse" else x["word_or_sentence"])
+              for x in items))
+    M.Patch().write(tmp / "rand_p0")
+
+    def job(core, name, known=()):
+        a = SimpleNamespace(out=str(tmp / f"rand_{name}"), work=str(tmp / f"rand_{name}_work"), bank=str(bank), p0=str(tmp / "rand_p0"),
+                            core=f"infra.aws_pg.jobs.bytegraft_dryrun_core:{core}", tasks=",".join(R.TASKS), known=list(known))
+        return R.run(a)
+    m = job("rand_core_table", "table")
+    s = m["summary"]
+    no = {t: 100.0 * np.mean([r["gold"] == "No" for _, r in pairs if r["task"] == t]) for t in R.TASKS}
+    check("[rand] known answer, a table of known words: 100 on every real word for S, S + P0, F and O; 0 on the random strings, except "
+          "contains_char's No items; word − rand is the gap; intervals hold the means",
+          all(s[x][t]["word"]["mean"] == 100.0 and s[x][t]["rand"]["mean"] == (no[t] if t == "contains_char" else 0.0)
+              and s[x][t]["word_minus_rand"]["mean"] == 100.0 - s[x][t]["rand"]["mean"]
+              and s[x][t]["word"]["interval"][0] <= 100.0 <= s[x][t]["word"]["interval"][1] for x in R.MODELS for t in R.TASKS)
+          and 0 < no["contains_char"] < 100, {x: {t: (s[x][t]["word"]["mean"], s[x][t]["rand"]["mean"]) for t in R.TASKS} for x in R.MODELS})
+    sl = s["F"]["spell"]
+    rows = [json.loads(x) for x in (tmp / "rand_table" / "rows.jsonl").read_text().splitlines()]
+    ctx = {x["id"]: x["context"] for x in items}
+    n_letters = sum(len(w["word_or_sentence"]) for w, _ in sp)
+    check("[rand] spell's per-letter reads on the table fake: every letter right on real words, none on random strings, the first wrong "
+          "byte at letter 0, the letters that end a patch and those inside one each read apart and together all letters; each cell banks a "
+          "right and a wrong sample with gold probabilities; Bolmo rows store the patch ends inside the source string, O's do not",
+          set(sl["word"]["letter_accuracy"].values()) == {1.0} and set(sl["rand"]["letter_accuracy"].values()) == {0.0}
+          and sl["rand"]["first_wrong"] == {"0:letter": len(words)} and sl["rand"]["right"] is None and len(sl["rand"]["wrong"]["gold_prob"]) > 0
+          and all(sl[c]["ends_patch"]["letters"] + sl[c]["inside_patch"]["letters"] == n_letters and min(sl[c][k]["letters"] for k in ("ends_patch", "inside_patch")) > 0
+                  for c in R.CONDITIONS)
+          and all(sl[c][k]["accuracy"] == v for c, v in (("word", 1.0), ("rand", 0.0)) for k in ("ends_patch", "inside_patch"))
+          and all(0 <= e < np.diff(R.source_span(ctx[r["id"]]))[0] for r in rows if r["model"] != "O" for e in r["source_ends"])
+          and all(r["source_ends"] is None for r in rows if r["model"] == "O") and "ends_patch" not in s["O"]["spell"]["word"], sl["word"].get("ends_patch"))
+    check("[rand] every decode is a row: 4 models × both conditions × every item", len(rows) == len(R.MODELS) * len(items))
+
+    def stored(model, flip=0, gold_changed=False):
+        out = [{"id": r["id"], "prompt": ctx[r["id"]].encode(), "gold": r["gold"].encode("latin-1"), "generated": r["generated"].encode("latin-1"),
+                "correct": r["correct"], "gold_prob": r["gold_prob"]} for r in rows if r["model"] == model and r["condition"] == "word"]
+        for k in range(flip):
+            out[k]["correct"] = not out[k]["correct"]
+        if gold_changed:
+            out[0]["gold"] += b"x"
+        path = tmp / f"rand_stored_{model}_{flip}_{gold_changed}.parquet"
+        pd.DataFrame(out).to_parquet(path)
+        return f"{model}={path}"
+    o_path = tmp / "rand_stored_O.parquet"
+    pd.DataFrame([{"id": x["id"], "prompt": x["context"].encode(), "gold": x["gold"].encode(), "generated": x["gold"].encode(), "correct": True,
+                   "gold_prob": []} for x in published]).to_parquet(o_path)
+    raises("[rand] a --known key that names no model the job runs stops it before any model loads", AssertionError,
+           lambda: job("rand_core_copy", "badkey", ["SP0=" + stored("S+P0").split("=", 1)[1]]))
+    check("[rand] ... and leaves no decode behind", not (tmp / "rand_badkey" / "rows.jsonl").exists())
+    raises("[rand] stored rows whose gold differs on one item are another item set: the job stops (registered failing input)", ValueError,
+           lambda: job("rand_core_copy", "otheritems", [stored("F", gold_changed=True)]))
+    check("[rand] ... with the status naming the model", json.loads((tmp / "rand_otheritems" / "metrics.json").read_text())["status"] == "known_items_differ:F")
+    raises("[rand] two stored rows flipped for S (more than 2% of its 80 real-word items) stop S: the job exits non-zero (registered failing input)",
+           SystemExit, lambda: job("rand_core_copy", "copy", [stored("F"), stored("S", flip=2), stored("S+P0", flip=1), f"O={o_path}"]))
+    m = json.loads((tmp / "rand_copy" / "metrics.json").read_text())
+    s, k = m["summary"], m["known"]
+    rows = [json.loads(x) for x in (tmp / "rand_copy" / "rows.jsonl").read_text().splitlines()]
+    check("[rand] the gate: F's stored rows pass with no item differing; S + P0's one flipped row passes within the line and is banked with "
+          "both outputs and gold probabilities; S's two fail, S's random strings are not decoded, the status names S; O's known answer "
+          "is a 50-item slice of the published items and passes", m["status"] == "known_failed:S" and k["F"]["pass"] and k["F"]["differ"] == 0
+          and k["S+P0"]["pass"] and k["S+P0"]["differ"] == 1 == k["S+P0"]["allowed"] and set(k["S+P0"]["differing"][0]) >= {"ours", "stored", "gold_prob_ours", "gold_prob_stored"}
+          and not k["S"]["pass"] and k["S"]["differ"] == 2 and not [r for r in rows if r["model"] == "S" and r["condition"] == "rand"]
+          and k["O"]["pass"] and k["O"]["n"] == R.O_SLICE, {x: {kk: v for kk, v in k[x].items() if kk != "differing"} for x in k})
+    check("[rand] known answer, a copier: 100 on real words and on random strings for every model that passed its gate, word − rand 0",
+          all(s[x][t][c]["mean"] == 100.0 for x in ("S+P0", "F", "O") for t in R.TASKS for c in R.CONDITIONS)
+          and all(s[x][t]["word_minus_rand"]["mean"] == 0.0 for x in ("S+P0", "F", "O") for t in R.TASKS) and "rand" not in s["S"]["spell"])
+
+
+# ------------------------------------------------------------------------------------------------ connector_1's fakes
+CONN_H, CONN_A, CONN_K = 64, 1.0, 10.0       # width (0 to 25 the letter the head reads, 32 to 63 the byte code); a known letter; the head's scale
+CONN_SPACE = ord(" ") + Z.OFFSET
+
+
+def conn_layout(ids: list) -> tuple:
+    """(the question's word, the id index of the first answer byte) in a spell prompt, from its last 'Answer: "'."""
+    text = bytes(i - Z.OFFSET for i in ids[1:]).decode("latin-1")
+    q = text.rindex('Answer: "') + len('Answer: "')
+    return re.findall(r'" (.*?) "', text[text.rfind("\n", 0, q) + 1:q])[-1], 1 + q
+
+
+class ConnEncoder(Cached):
+    """The local encoder's output as Bolmo returns it (h, patches, logprobs, mask; `modeling_bolmo.py:772`): h at byte t is a fixed random
+    code of byte t's id in coordinates 32 to 63, so the state at a letter's byte names the letter. `blind`: the code of a key that mixes
+    in the position and every earlier byte, so a letter's state is new in every context and a read fitted on other words fails."""
+
+    def __init__(self, blind: bool):
+        super().__init__()
+        self.has_cache, self.blind = False, blind
+        self.register_buffer("table", torch.randn(520, CONN_H - 32, generator=torch.Generator().manual_seed(17)))
+
+    def codes(self, ids: torch.Tensor) -> torch.Tensor:
+        k = (ids[0] + 7 * torch.arange(ids.shape[1]) + 13 * ids[0].cumsum(0)) % 520 if self.blind else ids[0]
+        h = torch.zeros(1, ids.shape[1], CONN_H)
+        h[0, :, 32:] = self.table[k]
+        return h
+
+    def forward(self, input_ids, true_boundary_mask=None, **kw):
+        return self.codes(input_ids), None, None, true_boundary_mask
+
+
+class ConnLayer(nn.Module):
+    def forward(self, h):
+        return h * 1.0
+
+
+class ConnInner(nn.Module):
+    def __init__(self, blind: bool):
+        super().__init__()
+        self.local_encoder, self.local_decoder = ConnEncoder(blind), Decoder()
+        self.layers = nn.ModuleList(ConnLayer() for _ in range(N_BODY_LAYERS))
+        self.tokenizer = FakeTok()
+
+    def prefill_boundary_prediction_forward(self, ids, expanded_input_ids=None):
+        """A boundary at BOS and at every byte before a space, quote, newline or period; the last position never (`modeling_bolmo.py:400`)."""
+        assert expanded_input_ids is not None and expanded_input_ids.shape == ids.shape, "generate passes expanded ids"
+        nxt = ids[0, 1:] - Z.OFFSET
+        z = torch.zeros_like(ids, dtype=torch.bool)
+        z[0, :-1] = (nxt == 32) | (nxt == 34) | (nxt == 10) | (nxt == 46)
+        z[0, 0], z[0, -1] = True, False
+        return z
+
+
+class ConnBolmo(FakeBolmo):
+    """connector_1's fake: Bolmo's layout (local encoder, body on patches, `generate`'s contract with Bolmo's cached body calls: the prefill
+    holds the patches to C-2, then one row per step whose byte closes a patch). The body is 16 identity layers. A patch row is its last
+    byte's code; when the question's word holds a vowel (a table of known words: every real word of the dry run, no random consonant
+    string), a row from the answer's opening quote on also holds the next letter one-hot at CONN_A: the letter after the answer letters
+    written through its byte. The head: at an answer space, each letter's boundary class gets CONN_K times that letter's coordinate of the
+    row the space reads (patch cumsum − 1, Bolmo's depool), so the next-byte decision reads one residual direction per letter; a tie goes to
+    'a', which no consonant string holds; after a letter or the quote, a space; in the prompt every boundary form 1 and every plain form 0,
+    so the forced step closes a patch at C-1. Answer patches end at letters, as Bolmo's do. `reads_row` False: the head takes the known
+    letter from the text and ignores the row. `gen_shift`: its `generate` writes the letter after the one its forward picks (the registered
+    failing input of the parse agreement). Built from a fixed seed, so two copies have one state root."""
+
+    def __init__(self, reads_row: bool = True, blind: bool = False, gen_shift: bool = False):
+        nn.Module.__init__(self)
+        torch.manual_seed(5)
+        self.model = ConnInner(blind)
+        self.lm_head = nn.Linear(2, 2, bias=False)
+        self.tok, self.script, self.reads_row, self.gen_shift = self.model.tokenizer, None, reads_row, gen_shift
+        self.eval()
+
+    def body_in(self, layout: tuple, ids: list, ends: list) -> torch.Tensor:
+        word, a0 = layout
+        rows = self.model.local_encoder.codes(torch.tensor([ids]))[0, ends].clone()
+        if set(word) & set("aeiou"):
+            for r, e in enumerate(ends):
+                k = sum(t != CONN_SPACE for t in ids[a0:e + 1])
+                if e >= a0 - 1 and k < len(word):
+                    rows[r, ord(word[k]) - 97] = CONN_A
+        return rows[None]
+
+    def head(self, layout: tuple, ids: list, z: list, final: dict, positions) -> torch.Tensor:
+        word, a0 = layout
+        cum = np.cumsum(z)
+        out = torch.full((len(positions), Z.VOCAB), -20.0)
+        letters = torch.arange(97, 123) + Z.OFFSET + Z.BOUNDARY
+        for n, t in enumerate(positions):
+            if t < a0 - 1:
+                out[n, :Z.BOUNDARY], out[n, Z.BOUNDARY:] = 0.0, 1.0
+            elif ids[t] != CONN_SPACE:
+                out[n, CONN_SPACE] = 20.0
+            elif self.reads_row:
+                out[n, letters] = CONN_K * final[int(cum[t]) - 1][:26]
+            else:
+                out[n, letters] = 0.0
+                k = sum(x != CONN_SPACE for x in ids[a0:t + 1])
+                if set(word) & set("aeiou") and k < len(word):
+                    out[n, ord(word[k]) + Z.OFFSET + Z.BOUNDARY] = CONN_K * CONN_A
+        return out
+
+    def run_body(self, layout, ids: list, ends: list, lo: int) -> dict:
+        h = self.body_in(layout, ids, ends)[:, lo:]
+        for layer in self.model.layers:
+            h = layer(h)
+        return {lo + i: h[0, i] for i in range(h.shape[1])}
+
+    def forward(self, input_ids, boundary_mask=None, use_cache=None):
+        assert not self.model.local_encoder.has_cache, "a plain forward with the inference cache still prepared"
+        if boundary_mask is None:
+            boundary_mask = self.model.prefill_boundary_prediction_forward(input_ids, expanded_input_ids=input_ids)
+        _, _, _, mask = self.model.local_encoder(input_ids, true_boundary_mask=boundary_mask)
+        ids, z = input_ids[0].tolist(), mask[0].tolist()
+        layout = conn_layout(ids)
+        final = self.run_body(layout, ids, [t for t, b in enumerate(z) if b], 0)
+        return SimpleNamespace(logits=self.head(layout, ids, z, final, range(len(ids)))[None])
+
+    def generate(self, inputs, **kw):
+        self.done, self.final = 0, {}
+        return super().generate(inputs, **kw)
+
+    def step_logits(self, prompt: list, folded: list, step: int):
+        ids = prompt[:-2] + folded
+        x = torch.tensor([prompt])
+        z = self.model.prefill_boundary_prediction_forward(x, expanded_input_ids=x)[0, :len(prompt) - 1].tolist() + \
+            [k >= Z.BOUNDARY for k in self.classes[len(prompt) - 1:]]
+        assert len(z) == len(ids), (len(z), len(ids))
+        ends, layout = [t for t, b in enumerate(z) if b], conn_layout(prompt)
+        if len(ends) > self.done:
+            self.final.update(self.run_body(layout, ids, ends, self.done))
+            self.done = len(ends)
+        out = self.head(layout, ids, z, self.final, [len(ids) - 1])
+        a = Z.OFFSET + Z.BOUNDARY + 97
+        k = int(out.argmax())
+        if self.gen_shift and a <= k < a + 26:
+            out[0, a + (k - a + 1) % 26] = out[0, k] + 1.0
+        return out
+
+
+def conn_core():
+    return fake_core(lambda key, device="cpu", dtype=torch.float32: ConnBolmo().to(device))
+
+
+def conn_core_ignore():
+    return fake_core(lambda key, device="cpu", dtype=torch.float32: ConnBolmo(reads_row=False).to(device))
+
+
+def conn_core_blind():
+    return fake_core(lambda key, device="cpu", dtype=torch.float32: ConnBolmo(blind=True).to(device))
+
+
+def conn_core_shift():
+    return fake_core(lambda key, device="cpu", dtype=torch.float32: ConnBolmo(gen_shift=True).to(device))
+
+
+def synth_cell(follow: float, exact: float, exact_top: bool, n: int = 40, random_: float = 0.0, none_top: bool = False,
+               n_next: int = 0, wrong: float = 5.0, wrong_random: float = 0.0) -> tuple:
+    """A cell of n one-letter words: none at log-odds 0 with top `none_top`; exact and hard at mean log-odds `exact` with top `exact_top`,
+    their random directions at mean `random_` (each value jittered by -0.02 to 0.02, mean 0 over every 5 words); swaps, the first `follow`
+    share followed; with `n_next`, the shuffled map at -5 over a random direction at 0 and, on the first `n_next` words, the wrong byte
+    raising letter i + 1 by `wrong` with its random direction at `wrong_random`."""
+    idx, keys = {}, [(f"w{k}", 0) for k in range(n)]
+    for k, p in enumerate(keys):
+        j = 0.01 * ((k % 5) - 2)
+        base = {"logodds": 0.0, "top": none_top, "space_top": True, "logodds_next": 0.0}
+        idx[(p, "none", None)] = base
+        for c in ("exact", "hard"):
+            idx[(p, c, 15)] = {**base, "logodds": exact + j, "top": exact_top}
+            idx[(p, "random_" + c, 15)] = {**base, "logodds": random_ + j}
+        idx[(p, "swap", 15)] = {**base, "outcome": "follow" if k < follow * n else "stay"}
+        if n_next:
+            idx[(p, "shuffled", 15)], idx[(p, "random_shuffled", 15)] = {**base, "logodds": -5.0 + j}, base
+            if k < n_next:
+                idx[(p, "wrong_byte", 15)] = {**base, "logodds_next": wrong + j}
+                idx[(p, "random_wrong_byte", 15)] = {**base, "logodds_next": wrong_random + j}
+    return idx, keys
+
+
+def test_connector(tmp: pathlib.Path):
+    """`bytegraft_connector` (connector_1) after the review of 2026-11-10, on fakes whose answers are known. The maps; the frozen verdict rules
+    on synthetic cells for the branches no fake reaches (site partly, too weak to tell, the row sets the letter but a direction does not, the
+    room rule); the generation hook and its registered failing input (directions one letter off). End to end: (a) a fake whose decision reads
+    one residual direction per letter and whose encoder state names the byte: known answers pass (parse, identity, S + P0's root), on random
+    strings a direction writes the letter and the connector carries it, the site swap has no donors (the fake writes 'a' everywhere), on real
+    words the deciding row sets the letter; (b) a head that ignores the row: no direction writes, the row does not set the letter; (c) an
+    encoder whose state does not name the byte: the run goes on and the read is the problem; (d) a wrong commit root and (e) a `generate`
+    that disagrees with the forward each stop that host and the job exits non-zero."""
+    from infra.aws_pg.jobs import bytegraft_connector as K
+    from infra.aws_pg.jobs import bytegraft_rand as R
+    rng = np.random.default_rng(3)
+    Xs = rng.standard_normal((26, 40))
+    ys = np.repeat(np.arange(26), 6)
+    Xn = Xs[ys] + 0.01 * rng.standard_normal((len(ys), 40))
+    r = K.ridge_fit(Xn, ys, np.arange(0, len(ys), 2), np.arange(1, len(ys), 2), (1e-3, 1.0, 1e3))
+    check("[connector] the ridge read on 26 separable classes reads every row, and its output is a 26-vector of scores",
+          (K.ridge_out(r, Xn).argmax(1) == ys).all() and K.ridge_out(r, Xn).shape == (len(ys), 26))
+    Rr, yr = np.array([[1.0, 0.0], [3.0, 0.0], [0.0, 2.0]]), np.array([0, 0, 2])
+    Dm, cnt = K.class_means(Rr, yr)
+    check("[connector] class means: each letter's mean minus the mean of all rows, zero for a letter with no rows",
+          np.allclose(Dm[0], [2.0 - 4 / 3, -2 / 3]) and np.allclose(Dm[2], [-4 / 3, 4 / 3]) and not Dm[1].any() and cnt[0] == 2)
+    check("[connector] the shuffled map moves every letter", all(i != p for i, p in enumerate(K.derangement(26, 5))))
+    v = K.verdict_cell(*synth_cell(0.35, 5.0, True), 15, 2.0)
+    check("[connector] rules on a synthetic cell: 35% of 40 swaps followed is 'partly'; exact rising 5 over random with every top right works",
+          v["site"] == "partly" and v["direction"] == "a direction at this row writes the letter", v["site"])
+    v = K.verdict_cell(*synth_cell(0.0, 0.0, False), 15, 0.5)
+    check("[connector] rules: exact moving nothing, largest tested ratio 0.5: 'too weak to tell'", v["direction"] == "too weak to tell", v["direction"])
+    v = K.verdict_cell(*synth_cell(0.8, 0.0, False), 15, 2.0)
+    check("[connector] rules: exact moving nothing at ratio 2 while 80% of swaps follow: the row sets the letter, a class-mean direction does "
+          "not write it", v["direction"] == "the row sets the letter; a class-mean direction does not write it"
+          and v["site"] == "the deciding row sets the letter", v["direction"])
+    v = K.verdict_cell(*synth_cell(0.8, 5.0, False), 15, 2.0)
+    check("[connector] rules: exact raising the log-odds over random but never the top byte, with room (none's top 0), does not work (the "
+          "room-scaled rise is 0, below 0.25)", not v["works"]["exact"]["works"] and v["works"]["exact"]["room_scaled_rise"] == 0.0
+          and v["works"]["exact"]["over_random"]["interval"][0] > 0, v["works"]["exact"])
+    v = K.verdict_cell(*synth_cell(0.8, 5.0, True, n=20), 15, 2.0)
+    check("[connector] rules: 20 applied swaps are too few", v["site"] == "too few" and v["swaps"] == 20)
+    v = K.verdict_cell(*synth_cell(0.8, -0.02, True, random_=-0.30, none_top=True), 15, 2.0)
+    check("[connector] rules, review W5 (registered failing input): with no room (none's top 1.0), exact lowering the gold log-odds by 0.02 "
+          "while its random direction lowers it by 0.30 beats random but does not work", not v["works"]["exact"]["works"]
+          and v["works"]["exact"]["over_random"]["interval"][0] > 0 and v["works"]["exact"]["over_none"]["mean"] < 0
+          and v["direction"] == "the row sets the letter; a class-mean direction does not write it", v["works"]["exact"])
+    v = K.verdict_cell(*synth_cell(0.8, 0.1, True, none_top=True), 15, 2.0)
+    check("[connector] rules: a rise of 0.1 against none, interval above 0, is below the 0.25 floor and does not work",
+          not v["works"]["exact"]["works"] and v["works"]["exact"]["over_none"]["interval"][0] > 0, v["works"]["exact"])
+    v = K.verdict_cell(*synth_cell(0.8, 5.0, True, n_next=40), 15, 2.0)
+    check("[connector] rules: hard as good as exact, shuffled lowering the letter, the wrong byte raising letter i + 1 on 40 letters, the "
+          "space kept: the connector carries the letter", v["connector"] == "the connector carries the letter", v["connector_checks"])
+    v = K.verdict_cell(*synth_cell(0.8, 5.0, True, n_next=5), 15, 2.0)
+    check("[connector] rules: the same with only 5 letters that have a next letter: carries, with the wrong-byte check not available (5)",
+          v["connector"] == "the connector carries the letter; wrong-byte check not available (5 letters, 5 words)", v["connector"])
+    v = K.verdict_cell(*synth_cell(0.8, 5.0, True, n_next=40, wrong=-0.02, wrong_random=-0.30), 15, 2.0)
+    check("[connector] rules, W5 on the wrong byte: letter i + 1 lowered by 0.02 while random lowers it by 0.30 does not count as raised",
+          v["connector"] == "the connector does not carry the letter" and not v["connector_checks"]["wrong_byte_raises_next"], v["connector_checks"])
+
+    vowels = [w for w in I.SMOKE_VOCAB if len(w) <= 7][:12]
+    pool = sorted({"".join(rng.choice(list(I.CONSONANTS)) + rng.choice(list("aeiou")) for _ in range(rng.integers(2, 5))) for _ in range(400)})
+    bank = rand_bank(tmp, "conn_bank", vowels, {"train_rand_words.txt": "qqqq\n", "vocab.txt": "\n".join(pool[:30]),
+                                                "train_words.txt": "\n".join(pool[30:])})
+    dev = I.load_set(bank / "dev.jsonl")
+    rand_items = [x for x in R.build_items(I, dev, ("spell",), {"qqqq"} | set(vowels)) if x["condition"] == "rand"]
+    lib = boot_lib(tmp, "conn_core", dev)
+    f = lib.model("F")
+    tok = lib.tokenizer(f)
+    it = rand_items[0]
+    w = it["word_or_sentence"]
+    vecs = [torch.eye(CONN_H)[ord(c) - 97] for c in w]
+    row, calls = K.free_decode(lib, Z, f, tok, it, 15, vecs)
+    plain = Z.decode(f, tok, it)
+    C = len(Z.prompt_ids(tok, it["context"]))
+    check("[connector] free-running: the fake alone writes 'a' for every letter of a random string; each letter's direction added at its "
+          "deciding row during generation (address = letters written so far) spells it, one write per letter, every decision on its own vector",
+          not plain["correct"] and plain["generated"] == (" " + " ".join("a" * len(w))).encode() and row["correct"]
+          and [k for _, k in calls][:len(w)] == list(range(len(w))) and K.own_share(row, calls, C, len(w)) == 1.0, (plain["generated"], row["generated"], calls))
+    row, calls = K.free_decode(lib, Z, f, tok, it, 15, vecs[1:])
+    check("[connector] free-running with the directions one letter off writes letter i + 1 at letter i (registered failing input)",
+          row["generated"][1::2][:len(w) - 1] == w[1:].encode(), row["generated"])
+    run = tmp / "conn_run" / "out"
+    M.Patch().write(run / "commits" / "1")
+    good_root = M.state_root(M.state_of(ConnBolmo()))
+
+    def job(core, name, root=good_root):
+        (run / "commits.jsonl").write_text(json.dumps({"event": "result", "n": 1, "state_root": root}) + "\n")
+        a = SimpleNamespace(out=str(tmp / f"conn_{name}"), work=str(tmp / f"conn_{name}_work"), bank=str(bank), p0=str(run / "commits" / "1"),
+                            core=f"infra.aws_pg.jobs.bytegraft_dryrun_core:{core}", hosts="F,S+P0", n_words=300, n_real=24, n_rand=len(rand_items),
+                            ratios=",".join(str(x) for x in K.RATIOS))
+        return K.run(a)
+    m = job("conn_core", "reads")
+    rows = [json.loads(x) for x in (tmp / "conn_reads" / "rows.jsonl").read_text().splitlines()]
+    for x in ("F", "S+P0"):
+        h, vd = m["hosts"][x], m["hosts"][x]["verdicts"]
+        check(f"[connector] {x}: known answers pass (parse agreement on bytes and on bits and identity at 1.0, the prefix row equal to the full "
+              "forward's); the read is exact on every kind", h["known"]["parse"]["bytes"] == 1.0 and h["known"]["parse"]["bits"] == 1.0
+              and h["known"]["identity"]["stays"] == 1.0
+              and h["known"]["identity"]["prefix_row_diff_max"] < 1e-6 and set(h["maps"]["read"]["by_kind"].values()) == {1.0}, h["known"])
+        check(f"[connector] {x}: random strings, letters inside a patch: a direction at this row writes the letter, the connector carries it, the "
+              "swap has no donor whose top byte differs (too few); every check of the connector holds",
+              vd["rand/inside"]["direction"] == "a direction at this row writes the letter" and vd["rand/inside"]["connector"] == "the connector carries the letter"
+              and vd["rand/inside"]["site"] == "too few" and all(vd["rand/inside"]["connector_checks"].values()), vd["rand/inside"])
+        check(f"[connector] {x}: real words inside a patch: the deciding row sets the letter (every swap follows the donor), a direction writes "
+              "it and the connector carries it, on log-odds alone since none already writes every letter", vd["real/inside"]["site"] == "the deciding row sets the letter"
+              and vd["real/inside"]["swap_follow"] == 1.0 and vd["real/inside"]["works"]["exact"]["none_top"] == 1.0
+              and vd["real/inside"]["connector"] == "the connector carries the letter", vd["real/inside"])
+        check(f"[connector] {x}: free running with the hard read spells every test-half random string, plain decode none, each decision on its "
+              "own vector", h["free_running"]["rand"]["connector"]["mean"] == 100.0 and h["free_running"]["rand"]["plain"]["mean"] == 0.0
+              and h["free_running"]["rand"]["own_vector_share"]["mean"] == 1.0, h["free_running"])
+        hr = [r for r in rows if r["host"] == x]
+        ex = {(r["item"], r["i"], r["layer"]): r["added_norm"] for r in hr if r["condition"] == "exact"}
+        check(f"[connector] {x}: hard, shuffled and wrong byte are each scaled by their written letter's own norm, so at one ratio each has the "
+              "exact vector's norm; the deciding cells are marked", all(abs(r["added_norm"] - ex[(r["item"], r["i"], r["layer"])]) < 1e-3 * ex[(r["item"], r["i"], r["layer"])]
+                                                                     for r in hr if r["condition"] in ("hard", "shuffled", "wrong_byte") and not r.get("no_direction"))
+              and vd["rand/inside"]["deciding"] and not vd["rand/ends"]["deciding"])
+        check(f"[connector] {x}: the sweep runs on the fit half only, the controls and swaps on the test half only; the random direction has its "
+              "condition's norm", {r["half"] for r in hr if "@" in r["condition"]} == {"fit"}
+              and {r["half"] for r in hr if r["condition"].startswith("random_") or r["condition"] == "swap"} == {"test"}
+              and all(abs(r["added_norm"] - next(q["added_norm"] for q in hr if q["item"] == r["item"] and q["i"] == r["i"] and q["layer"] == r["layer"]
+                                                 and q["condition"] == r["condition"][7:])) < 1e-4 for r in hr if r["condition"].startswith("random_")))
+    m = job("conn_core_ignore", "ignore")
+    vd = m["hosts"]["F"]["verdicts"]
+    check("[connector] a head that ignores the row: on random strings no direction writes the letter and the connector does not carry it; on "
+          "real words the deciding row does not set the letter", vd["rand/inside"]["direction"] == "a direction at this row does not write the letter"
+          and vd["rand/inside"]["connector"] == "the connector does not carry the letter"
+          and vd["real/inside"]["site"] == "the deciding row does not set the letter", {c: (v["site"], v["direction"], v["connector"]) for c, v in vd.items()})
+    m = job("conn_core_blind", "blind")
+    vd = m["hosts"]["F"]["verdicts"]
+    check("[connector] an encoder whose state does not name the byte: the run goes on (no stop on the read), a direction writes the letter and "
+          "the read is the problem", m["status"] == "finished" and vd["rand/inside"]["direction"] == "a direction at this row writes the letter"
+          and vd["rand/inside"]["connector"] == "the read is the problem" and m["hosts"]["F"]["maps"]["read"]["by_kind"]["rand"] < 0.5,
+          (vd["rand/inside"]["connector"], m["hosts"]["F"]["maps"]["read"]["by_kind"]))
+    br = [json.loads(x) for x in (tmp / "conn_blind" / "rows.jsonl").read_text().splitlines()]
+    nd = [r for r in br if r.get("no_direction") and r["condition"] == "hard"]
+    check("[connector] the blind read names letters with no class direction at index 0 (no fit word starts with a vowel): those hard-read records "
+          "write nothing, keep none's readout and are counted", nd and m["hosts"]["F"]["no_direction"]["hard"] > 0 and all(r["added_norm"] == 0.0 for r in nd)
+          and all(r["logodds"] == next(q["logodds"] for q in br if q["host"] == r["host"] and q["item"] == r["item"] and q["i"] == r["i"]
+                                       and q["condition"] == "none") for r in nd), m["hosts"]["F"]["no_direction"])
+    raises("[connector] a commit root that is not S + P0's stops S + P0, the job exits non-zero (registered failing input)", SystemExit,
+           lambda: job("conn_core", "root", "0" * 64))
+    mr = json.loads((tmp / "conn_root" / "metrics.json").read_text())
+    check("[connector] ... F finished, S + P0 stopped on the root, both recorded", "F_test_half" in mr["steps"] and list(mr["steps"]["summary"]["stopped"]) == ["S+P0"]
+          and mr["steps"]["S+P0_load"]["state_root"] == good_root, mr["steps"]["summary"])
+    raises("[connector] a generate that writes another letter than its forward picks fails the parse agreement; each host stops, the job exits "
+           "non-zero (registered failing input)", SystemExit, lambda: job("conn_core_shift", "shift"))
+    ms = json.loads((tmp / "conn_shift" / "metrics.json").read_text())
+    check("[connector] ... with the agreement below the line recorded before the stop", all(ms["steps"][f"{x}_known"]["parse"]["bytes"] < K.KNOWN_SHARE
+                                                                                           for x in ("F", "S+P0")) and "F_fit_half" not in ms["steps"], ms["steps"]["F_known"])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -4465,7 +4981,7 @@ def main():
              test_grad_pass, test_losses, test_fit, test_carry, test_rank, test_env_reads]
     with_tmp = [test_patch_files, test_apply, test_season, test_head_patches, test_classes, test_promotion, test_lessons, test_boards, test_mount, test_ids, test_olmes_read,
                 test_cute_step, test_entry_fields, test_item_instruments, test_item_instruments_pooled, test_head_instruments, test_lowrank_writes, test_qk_recipe, test_term_reads, test_late_skill, test_margin_sign, test_forced_reads, test_parse_swap, test_first_error_kinds, test_all_rows, test_record_versions, test_recall_and_split, test_copy_margin, test_deciding_row_late, test_pooled_late_row, test_letter_probe,
-                test_pointer]
+                test_pointer, test_rand, test_connector]
     for fn in plain:
         before = COUNT["checks"]
         fn()
