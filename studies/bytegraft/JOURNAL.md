@@ -759,3 +759,31 @@ folder, `--dev-bases`, `--s-check-rows` from explore_pre_1, limits of $6, 50 tur
   `patch_reasons.jsonl` holds 1,393 rows. Each row records the hash of the values written, and the fit changed every value afterwards.
 - **Next, prepared, not launched:** the matched gradient comparison (`launch_editor.sh matched`, the editor job's script backend, no
   LLM) and the full-allotment run `explore_1` from commit 3 with these notes (`studies/bytegraft/results/explore_pre_2/notes_for_next.md`).
+
+## 2026-11-10, the matched gradient comparison (`matched_1`): at 8.5M numbers it ties the editor's item-led patch
+
+Source: `s3://pg-lineage-769063704696/results/bytegraft/explore/matched_1/out/`, the editor job's script backend at `298a9174b` (no
+LLM; `infra/pg/bytegraft_matched_grad_script.json` as it stood then), smoke_7's items, `--s-check-rows` from explore_pre_1; STATUS
+`exit=0`. Exploratory, never a claim. Read from the files on 2026-11-10.
+
+- **What ran** (`calls.jsonl`): the 1,389 neurons ranked first by `rank_delta("grad")` on its default items, 8,534,016 numbers written
+  at F's values; then three fits on that support, 2.5M, 1.5M and 1.5M tokens with seeds 0, 0 and 1, each stopped at its token cap after
+  1,385, 832 and 831 steps (`fit_log.jsonl`: 55,400, 33,280 and 33,240 rows, the same as explore_pre_2's three fits).
+- **Numbers.** `result.json`: the commit 28.25 on dev at N 8,534,014, against explore_pre_2's 27.08 at 8,537,341. On the 2,400 `check`
+  items (`results/explore_pre_2/check_gain.json`, extended): S 14.42, explore_pre_2 25.54, matched_1 26.29 (+11.88 over S, 9.83 to
+  13.88). explore_pre_2 minus matched_1: −0.75 points, 95% interval −2.71 to 1.21 (paired bootstrap within task, 10,000 draws, seed
+  20261105; 290 items gained, 308 lost). Per task on `check`, explore_pre_2 / matched_1 (`per_task`): sub_word 56.5 / 46.5, spell
+  22.5 / 14.0, del_word 40.5 / 38.0, ins_word 35.5 / 39.5, swap_word 6.0 / 9.5, spell_inverse 24.5 / 52.0.
+- **Reading.** At 8.5M numbers and equal fit tokens, the editor's item-led support and a gradient ranking score the same on `check`;
+  the earlier gap of 4.38 points over explore_pre_1 was the fit budget. The two patches differ by task: spell_inverse 52.0 against
+  24.5 for the ranking, sub_word and spell for the editor's.
+- **The supports** (the commits' `manifest.jsonl`; neither keeps a reason row, so `unexplained.neurons` lists every changed neuron):
+  they share 170 neurons. explore_pre_2's 792 neurons sit in layers 4, 8, 10, 11, 13 and 14, with 5 heads; matched_1's 1,389 neurons
+  sit in all 16 layers, most in 15 (154), 10 (136) and 11 (128). The shared 170 are in layers 4 (19), 8 (29), 10 (35), 11 (30), 13 (26)
+  and 14 (31).
+- **Lesson:** at this size the fit does the work; the choice of units has to be tested where the size is small.
+- **Opening:** which of the ranking's units carry its spell_inverse score (52.0 against 24.5), and whether the 170 shared neurons
+  carry what the two patches have in common. Not built now.
+- **Next, prepared, not launched:** the same ranking at 1,000,000 numbers (`matched_1m_1`, the script now takes the size and the fits
+  from the launch), then `explore_1` from S at a cap of 1,000,000 with the score to beat taken from `matched_1m_1`
+  (`scripts/beat_from_run.py`) and the notes `results/explore_pre_2/notes_for_explore_1.md`, which open with these facts.
