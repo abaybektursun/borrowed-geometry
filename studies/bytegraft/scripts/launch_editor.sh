@@ -6,6 +6,7 @@
 #   bash studies/bytegraft/scripts/launch_editor.sh <run name> explore [editor job arguments ...]
 #   bash studies/bytegraft/scripts/launch_editor.sh <run name> matched [editor job arguments ...]
 #   bash studies/bytegraft/scripts/launch_editor.sh <run name> reads [editor job arguments ...]
+#   bash studies/bytegraft/scripts/launch_editor.sh <run name> components [editor job arguments ...]
 #
 # The two coordination forms run on the throwaway item-set folder bank/season_0.
 #
@@ -30,6 +31,12 @@
 # four blocks of body layers, default 0-3,4-7,8-11,12-15. BG_DEV_ROWS, an earlier run's out/ holding S's and F's `dev` rows on the same
 # S and items (--dev-rows-from), saves the two `dev` reads (about 9 minutes); without it --dev-bases reads them. Goal text v4 with no
 # --beat: the script backend never reads the goal text, and v4 needs no patch to beat.
+# `components` replays infra/pg/bytegraft_components_script.json, no LLM, from a stored low-rank commit (BG_START, default the rank-1 LoRA
+# commit of m1m_lora_lr1e-4_1, with its BG_C, BG_CHAIN and BG_DEV_ROWS): each rank-1 term removed alone and in groups, read as the folded
+# gold log-odds at S's first wrong byte on the `dev` items S gets wrong and F gets right; `decode` on a `dev` subset against terms kept (top
+# k by that ablation, k at random); the top 16 and 32 refitted in the LoRA arm's form; guard_proxy; one check and one commit of the top-32
+# refit; out/components.json and out/components_rows.parquet. BG_PER_TASK, the subset's items per task (default 40); BG_REFIT, the refit's
+# tokens:seed:lr (default 1500000:2:1e-4); BG_CAP default 1,000,000. Goal text v4 and no --beat: the script backend never reads it.
 # Environment:
 #   BG_MOUNT  the editor's data folder, an S3 prefix ending in /; `attribution` is offered when the folder's attribution.json offers it.
 #             Goal text v4 runs either way and names the folder only when one is given.
@@ -68,9 +75,13 @@ to_s3() {
   fi
   echo "s3://pg-lineage-769063704696/$PREFIX/in/$2"
 }
-if [ "$BACKEND" = explore ] || [ "$BACKEND" = matched ] || [ "$BACKEND" = reads ]; then
+if [ "$BACKEND" = explore ] || [ "$BACKEND" = matched ] || [ "$BACKEND" = reads ] || [ "$BACKEND" = components ]; then
   B=s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1
   KEY=${BG_KEY:-1}
+  LORA=s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out
+  if [ "$BACKEND" = components ] && [ -z "${BG_START:-}" ]; then     # the rank-1 LoRA commit: C_F and C_S its r1_dev.json, C_P0 its dev
+    BG_START=$LORA/commits/1/; BG_C=${BG_C:-48.58 15.25 35.08}; BG_CHAIN=${BG_CHAIN:-m1m_lora_lr1e-4_1}; BG_DEV_ROWS=${BG_DEV_ROWS:-$LORA/}
+  fi
   if [ "$BACKEND" = explore ]; then
     WHO="--backend anthropic --key-param /pg-lineage/bytegraft/anthropic-key-$KEY --key-name key$KEY"; CAP=${BG_CAP:-10000000}
   elif [ "$BACKEND" = matched ]; then
@@ -78,6 +89,10 @@ if [ "$BACKEND" = explore ] || [ "$BACKEND" = matched ] || [ "$BACKEND" = reads 
     WHO="--backend script --script infra/pg/bytegraft_matched_grad_script.json --script-set SIZE=$CAP \
 --script-set FITS=${BG_FITS:-2500000:0,1500000:0,1500000:1} --script-set ARM=${BG_ARM:-grad} --script-set SEED=${BG_SEED:-0} \
 --script-set FP32=${BG_FP32:-0}"
+  elif [ "$BACKEND" = components ]; then
+    CAP=${BG_CAP:-1000000}
+    WHO="--backend script --script infra/pg/bytegraft_components_script.json --script-set PER_TASK=${BG_PER_TASK:-40} \
+--script-set REFIT=${BG_REFIT:-1500000:2:1e-4}"
   else
     CAP=${BG_CAP:-10000000}
     WHO="--backend script --script infra/pg/bytegraft_reads_script.json --script-set BLOCKS=${BG_BLOCKS:-0-3,4-7,8-11,12-15}"
@@ -96,7 +111,7 @@ if [ "$BACKEND" = explore ] || [ "$BACKEND" = matched ] || [ "$BACKEND" = reads 
     BEAT=$(to_s3 "${BG_BEAT:-studies/bytegraft/results/explore_pre_1/beat.json}" beat.json) || exit 2
     GOAL="--goal-version 6 --beat $BEAT"
   else
-    GOAL="--goal-version 4"       # matched and reads: the script backend never reads the goal text, and v4 names no patch to beat
+    GOAL="--goal-version 4"       # matched, reads, components: the script backend never reads the goal text, and v4 names no patch to beat
   fi
   NOTES=
   if [ -n "${BG_NOTES:-}" ]; then NOTES=$(to_s3 "$BG_NOTES" notes.md) || exit 2; fi

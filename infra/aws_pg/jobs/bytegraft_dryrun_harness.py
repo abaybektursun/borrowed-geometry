@@ -1278,7 +1278,8 @@ def launch_args() -> None:
 
     bank = "s3://pg-lineage-769063704696/results/bytegraft/bank/mini_8/season_1/"
     notes = "studies/bytegraft/results/explore_pre_2/notes_for_explore_1.md"
-    runs = {"launch_editor.sh": [["dry_m", "matched"], ["dry_rd", "reads"], ["dry_e", "explore"], ["dry_s", "script"], ["dry_a", "anthropic"]],
+    runs = {"launch_editor.sh": [["dry_m", "matched"], ["dry_rd", "reads"], ["dry_c", "components"], ["dry_e", "explore"], ["dry_s", "script"],
+                                 ["dry_a", "anthropic"]],
             "launch_r1.sh": [["dry_r1", "1", "1"]], "launch_gpu_smoke.sh": [["dry", bank]], "launch_look2.sh": [["dry", "twin"]],
             "launch_round1.sh": [["dry", "A", bank]], "rehearse.sh": [[str(d / "rehearse"), "r1a_dry", "r1b_dry", "r2_dry"]]}
     scripts = sorted(p.name for p in (REPO / "studies/bytegraft/scripts").glob("*.sh") if "bg_launch.sh" in p.read_text())
@@ -1303,6 +1304,11 @@ def launch_args() -> None:
     reads = seen[("launch_editor.sh", "dry_rd", "log.txt")]
     assert "--script infra/pg/bytegraft_reads_script.json --script-set BLOCKS=0-3,4-7,8-11,12-15" in reads and "--goal-version 4" in reads \
         and "--beat" not in reads and "--dev-bases" in reads, reads
+    comp = seen[("launch_editor.sh", "dry_c", "log.txt")]          # the components script from the rank-1 LoRA commit (2026-11-10)
+    lora = "s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out"
+    assert ("--script infra/pg/bytegraft_components_script.json --script-set PER_TASK=40 --script-set REFIT=1500000:2:1e-4" in comp
+            and f"--start-patch {lora}/commits/1/ --chain m1m_lora_lr1e-4_1 --C-F 48.58 --C-S 15.25 --C-P0 35.08 --dev-rows-from {lora}/" in comp
+            and "--goal-version 4" in comp and "--beat" not in comp and "--dev-bases" not in comp and "--cap 1000000" in comp), comp
     calls = (d / "aws.txt").read_text()
     # BG_DRY=1: launch_editor.sh uploads nothing (it copied the beat and notes files to S3 under BG_DRY=1 until 2026-11-10) and says what it
     # would upload

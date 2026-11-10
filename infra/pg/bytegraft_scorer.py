@@ -67,8 +67,9 @@ def row_dollars(row: dict, table: dict) -> float:
             + row["cache_read_input_tokens"] * p["cache_read"] + row["completion_tokens"] * p["output"]) / 1e6
 
 
-# what the kernel writes in its scratch; reads.json is the output of the reads script (infra/pg/bytegraft_reads_script.json)
-KERNEL_LOGS = ("fit_log.jsonl", "tool_use.jsonl", "patch_reasons.jsonl", "reads.json")
+# what the kernel writes in its scratch; reads.json is the output of the reads script (infra/pg/bytegraft_reads_script.json), components.json
+# and components_rows.parquet that of the components script (infra/pg/bytegraft_components_script.json)
+KERNEL_LOGS = ("fit_log.jsonl", "tool_use.jsonl", "patch_reasons.jsonl", "reads.json", "components.json", "components_rows.parquet")
 
 
 def copy_logs(scratch, out) -> dict:

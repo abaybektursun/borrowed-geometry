@@ -2106,6 +2106,165 @@ def test_reads_script(job):
     lib.cfg["dev"] = held
 
 
+COMP_PLANTED = r'''
+gen = torch.Generator().manual_seed(3)
+W_ = 0.5 + torch.rand(len(items), generator=gen, dtype=torch.float64)
+
+def read_state(theta):
+    """Planted: every item reads its weight while the planted tensor holds P0's term, and 0 when it holds S's; no other term moves it."""
+    on = not torch.equal(theta[PLANTED], S_[PLANTED])
+    return [(float(w) if on else 0.0, 0) for w in W_]
+'''
+
+
+def test_components_script(job):
+    """The components script (infra/pg/bytegraft_components_script.json, `launch_editor.sh components`), its cells run as the kernel runs them,
+    in the job's booted library on ArmsBolmo, whose body has exactly Bolmo's 112 2-D weights (7 per layer, 16 layers). P0 is a planted
+    low-rank patch, one rank-1 term per 2-D body weight: the term on one layer's gate_proj raises the table entries of that layer above 0
+    (so it alone moves `decode`, on the character items whose entry lies there), and the other 111 are small and leave rows 0 to 3 of every
+    gate_proj, the table, alone. With the real readout: S, P0, P0 without each term and each group read on every item S gets wrong and F
+    gets right, each state exactly apply(S, P0.select(kept)), S through the working model equal to S's own model, P0 on the subset equal to
+    the commit's own rows (the known number), N of every kept set the sum of (m + n) over its terms, the refit at 32 saved and valid, the
+    output files copied to out/. With a planted readout that only the gain term moves: it ranks first and alone has a drop, removing it reads
+    S, every top k keeps P0's decode score, a random k keeps it exactly when it holds that term and reads S's otherwise; kept alone it
+    gives P0's score and removed it gives S's."""
+    import contextlib
+    import io
+    from infra.aws_pg.jobs.bytegraft_editor import fill_script
+    from infra.pg import bytegraft_lib as lib
+    from infra.pg import bytegraft_scorer as bs
+    s, shapes = job.s, job.shapes
+    script = json.loads((pathlib.Path(__file__).resolve().parents[3] / "infra" / "pg" / "bytegraft_components_script.json").read_text())
+    kinds = [next(k for k in x if k in ("python", "check", "commit", "text")) for x in script]
+    check("components: five cells, then one check and one commit of the saved refit, then two messages with no tool call",
+          kinds == ["python"] * 5 + ["check", "commit", "text", "text"] and script[5]["check"] == script[6]["commit"]["patch"] == "components_top32_refit")
+    raises("components: PER_TASK and REFIT must be given", ValueError, lambda: fill_script(script, ["PER_TASK=4"]))
+    cells = [x["python"] for x in fill_script(script, ["PER_TASK=3", "REFIT=400:0:1e-4"]) if "python" in x]
+    body2d = sorted(k for k, v in s.items() if k.startswith("model.layers.") and v.ndim == 2)
+    check("components: the fake's body holds Bolmo's 112 2-D weights", len(body2d) == 112)
+    held = {k: lib.cfg[k] for k in ("dev", "start_patch")}
+    folder, outbox = pathlib.Path(lib.cfg["scratch"]) / "components_in", pathlib.Path(lib.cfg["outbox"])
+    folder.mkdir(exist_ok=True)
+    shutil.copyfile(held["dev"], folder / "dev.jsonl")
+    lib.cfg["dev"] = str(folder / "dev.jsonl")
+    dev = lib.dev_items()
+    rows = {n: lib.score_dev(lib.state(n))["rows"] for n in ("S", "F")}
+    for n in ("S", "F"):
+        bs.write_rows(rows[n], folder / f"dev_rows_{n}.parquet")
+    rng = np.random.default_rng(20261105)          # the script's subset rule, so the planted layer can be chosen where the subset has room
+    sub = set()
+    for task in sorted({x["task"] for x in dev}):
+        of = [x["id"] for x in dev if x["task"] == task]
+        sub |= {of[i] for i in rng.choice(len(of), 3, replace=False).tolist()}
+    subset = [x for x in dev if x["id"] in sub]
+    C = lambda p: lib.score_dev(p, subset)["totals"]["C"]       # noqa: E731
+    gate = lambda L: f"model.layers.{L}.mlp.gate_proj.weight"   # noqa: E731
+
+    def gain_term(L):
+        u = np.zeros((s[gate(L)].shape[0], 1), np.float32)
+        u[:TABLE_NEURONS] = 1.0                    # the table entries are ±0.5, so S + 1 holds every entry of rows 0 to 3 above 0
+        return u, np.ones((s[gate(L)].shape[1], 1), np.float32)
+    base = C(M.Patch())
+    room = {L: C(M.Patch([{"op": "lowrank", "tensor": gate(L), "U": "u", "V": "v"}], dict(zip(("u", "v"), gain_term(L))))) - base
+            for L in range(DC.N_BODY_LAYERS)}
+    L_star = max(room, key=lambda L: (room[L], -L))
+    planted = gate(L_star)
+    check("components: the planted gain term has room on the subset (its layer holds character items S gets wrong)", room[L_star] > 0, room)
+    gen = torch.Generator().manual_seed(11)
+    ops, arrays = [], {}
+    for i, k in enumerate(body2d):
+        m_, n_ = s[k].shape
+        if k == planted:
+            arrays[f"u{i}"], arrays[f"v{i}"] = gain_term(L_star)
+        else:
+            u = 0.01 * torch.randn(m_, 1, generator=gen)
+            if k.endswith("mlp.gate_proj.weight"):
+                u[:TABLE_NEURONS] = 0.0               # off the table: these terms leave `decode` as it is
+            arrays[f"u{i}"], arrays[f"v{i}"] = u.numpy(), (0.01 * torch.randn(n_, 1, generator=gen)).numpy()
+        ops.append({"op": "lowrank", "tensor": k, "U": f"u{i}", "V": f"v{i}"})
+    P0 = M.Patch(ops, arrays, ["gradient"] * len(ops))
+    start = folder / "start"
+    shutil.rmtree(start, ignore_errors=True)
+    P0.write(start)
+    bs.write_rows(lib.score_dev(P0)["rows"], start / "items.parquet")      # the commit's own dev rows, as a commit folder holds them
+    lib.cfg["start_patch"] = str(start)
+    star = next(i for i, op in enumerate(ops) if op["tensor"] == planted)
+    p0_C = C(P0)
+    check("components: kept alone the gain term gives P0's decode score on the subset, and P0 without it gives S's",
+          C(P0.select([star])) == p0_C > base and C(P0.select([i for i in range(112) if i != star])) == base, (C(P0.select([star])), p0_C, base))
+
+    def run(fake=None) -> tuple:
+        shutil.rmtree(outbox / "components_top32_refit", ignore_errors=True)
+        ns, printed = {"PLANTED": planted}, []
+        exec("import infra.pg.bytegraft_lib as bytegraft_lib\nfrom infra.pg.bytegraft_lib import *", ns)
+        lib.reset()
+        for i, code in enumerate(cells):
+            if i == 1 and fake is not None:
+                exec(fake, ns)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                exec(code, ns)
+            printed.append(buf.getvalue())
+        return ns, json.loads((pathlib.Path(lib.cfg["scratch"]) / "components.json").read_text()), printed
+
+    ns, out, printed = run()
+    want = sorted(a["id"] for a, b in zip(rows["S"], rows["F"]) if not a["correct"] and b["correct"])
+    n = len(out["items"])
+    check("components: the items are the dev items S gets wrong and F gets right", sorted(x["id"] for x in out["items"]) == want and n > 0, (n, len(want)))
+    check("components: the subset is 3 items per task drawn by seed 20261105, in file order", out["subset"]["ids"] == [x["id"] for x in subset])
+    names = list(out["states"])
+    check("components: S, P0, 112 terms removed one at a time, 41 groups (16 layers' attention, 16 layers' MLP, all attention, all MLP, 7 kinds), "
+          "each read on every item", len(names) == 2 + 112 + 41 and all(len(v["logodds"]) == n for v in out["states"].values())
+          and len(out["groups"]["attention"]) == 64 and len(out["groups"]["mlp"]) == 48 and all(len(out["groups"][f"kind:{k}"]) == 16 for k in
+                                                                                                   ("q", "k", "v", "o", "gate", "up", "down")), len(names))
+    ns["FULL"] = M.apply(s, P0)                    # part d let go of P0's whole state; `removed` reads it
+    roots = all(M.state_root(ns["removed"](st["removed"])) == M.state_root(M.apply(s, P0.select([i for i in range(112) if i not in st["removed"]])))
+                for st in out["states"].values() if st["removed"] is not None)
+    check("components: every state read is apply(S, P0.select(kept)), by state root (155 states)", roots)
+    check("components: S through the working model equals S's own model on its parse, item by item", out["checks"]["identity_max_abs"] == 0.0
+          and out["states"]["S"]["logodds"] == out["checks"]["S_own_model"])
+    check("components: the rank holds every term once, largest drop first", sorted(r["op"] for r in out["ranks"]) == list(range(112))
+          and all(a["drop"] >= b["drop"] for a, b in zip(out["ranks"], out["ranks"][1:])))
+    cost = {i: sum(s[k].shape) for i, k in enumerate(body2d)}
+    curve = out["curve"]
+    check("components: the curve's points (top 4, 8, 16, 32, 64, 112; 16 and 32 at random with seeds 0 and 1), each N the sum of (m + n) over its terms",
+          [c["label"] for c in curve] == ["top4", "top8", "top16", "top32", "top64", "top112", "random16_seed0", "random16_seed1", "random32_seed0",
+                                          "random32_seed1"] and all(c["N"] == sum(cost[i] for i in c["ops"]) and len(c["ops"]) == c["k"] for c in curve))
+    check("components: P0 on the subset (top 112) reproduces the commit's own rows item by item, the known number", out["reproduce"]["items_equal"]
+          == out["reproduce"]["items"] == len(subset) and out["reproduce"]["C_here"] == out["reproduce"]["C_commit_rows"] == p0_C, out["reproduce"])
+    saved = M.Patch.read(outbox / "components_top32_refit")
+    top32 = [r["op"] for r in out["ranks"][:32]]
+    check("components: the refits keep their terms and N; the saved top-32 refit passes the validator at the sum of (m + n) over its 32 terms",
+          [r["label"] for r in out["refit"]] == ["top16_refit", "top32_refit"] and M.validate(saved, shapes, 10 ** 9) == sum(cost[i] for i in top32)
+          == out["committed"]["N"] and sorted(op["tensor"] for op in saved.ops) == sorted(body2d[i] for i in top32)
+          and all(r["fit"]["alpha"] == 32 and r["fit"]["lr"] == 1e-4 for r in out["refit"]), out["committed"])
+    check("components: guard_proxy for S, P0 and the refit; seconds per part", set(out["guards"]) == {"S", "P0", "top32_refit"}
+          and set(out["seconds"]) == {"a", "b", "c", "d", "total"})
+    table = pd.read_parquet(pathlib.Path(lib.cfg["scratch"]) / "components_rows.parquet")
+    counts = table["state"].value_counts().to_dict()
+    check("components: the item rows, the subset per curve point and refit, guard_proxy's set per guard",
+          all(counts[c["label"]] == len(subset) for c in curve + out["refit"]) and counts["guard_proxy:S"] == len(lib._set("guard_proxy")))
+    copied = pathlib.Path(lib.cfg["scratch"]) / "components_out"
+    copied.mkdir(exist_ok=True)
+    logs = bs.copy_logs(lib.cfg["scratch"], copied)
+    check("components: the scorer copies components.json and components_rows.parquet to out/", logs["components.json"] == "components.json"
+          and logs["components_rows.parquet"] == "components_rows.parquet" and json.loads((copied / "components.json").read_text()) == out)
+
+    ns, out, printed = run(COMP_PLANTED)
+    S0, full = out["states"]["S"]["mean"], out["states"]["P0"]["mean"]
+    check("components, planted readout: the gain term ranks first and alone has a drop; removing it reads S", out["ranks"][0]["tensor"] == planted
+          and out["ranks"][0]["drop"] == full > 0 and all(r["drop"] == 0.0 for r in out["ranks"][1:])
+          and out["states"][f"drop:{planted}"]["mean"] == S0 == 0.0, out["ranks"][:2])
+    check("components, planted readout: a group removed reads S exactly when it holds the gain term, P0 otherwise",
+          all(out["states"][f"drop_group:{g}"]["mean"] == (S0 if star in ops_ else full) for g, ops_ in out["groups"].items()))
+    curve, S_C = out["curve"], out["subset"]["S"]["C"]
+    check("components, planted readout: every top k keeps P0's decode score; a random k keeps it when it holds the gain term and reads S's when not",
+          all(c["C"] == p0_C for c in curve if c["kind"] == "top") and all(c["C"] == (p0_C if star in c["ops"] else S_C) for c in curve if c["kind"] == "random")
+          and S_C == base and any(star not in c["ops"] for c in curve if c["kind"] == "random"), [(c["label"], c["C"]) for c in curve])
+    lib.cfg.update(held)
+    lib.reset()
+
+
 def test_arms(job):
     from infra.pg import bytegraft_lib as lib
     s, f, shapes = job.s, job.f, job.shapes
@@ -2601,7 +2760,7 @@ def main():
         test()
     test_shared(root)
     job = unit_job(root, bank)
-    for test in (test_selectors, test_forced_mask, test_parse, test_decode_both, test_fits, test_matched_script, test_reads_script, test_arms, test_instruments, test_readers, test_in_fit, test_prune_blocks, test_jsonl):
+    for test in (test_selectors, test_forced_mask, test_parse, test_decode_both, test_fits, test_matched_script, test_reads_script, test_components_script, test_arms, test_instruments, test_readers, test_in_fit, test_prune_blocks, test_jsonl):
         test(job)
     twin = fake_twin(root, job)
     test_stage_a(job, twin)
