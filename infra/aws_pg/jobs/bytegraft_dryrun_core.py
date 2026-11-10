@@ -5020,9 +5020,10 @@ class ConnToken(nn.Module):
     letter; a tie goes to " a"). perm is the identity, the coordinates `ConnBolmo` uses, so Bolmo's directions transfer, or with `rot` a
     rotation by 7, so they do not. `gen_shift`: generate writes the next letter's token (teacher forcing disagrees); `leak`: an answer row
     also holds a letter set by the sequence's length, so a row from the full forward is not the prefix forward's row (the identity check
-    fails); `body`: layer 0 holds a tensor S's body does not."""
+    fails); `body`: layer 0 holds a tensor S's body does not; `merge`: on a known word its first token is the two-letter " xy" (teacher
+    forcing and `generate` alike: a check by bytes would stop on it, review C1)."""
 
-    def __init__(self, rot: bool = False, gen_shift: bool = False, leak: bool = False, body: bool = False):
+    def __init__(self, rot: bool = False, gen_shift: bool = False, leak: bool = False, body: bool = False, merge: bool = False):
         super().__init__()
         torch.manual_seed(9)
         self.tok = ConnTokTok()
@@ -5035,7 +5036,7 @@ class ConnToken(nn.Module):
             self.model.layers[0].w = nn.Parameter(torch.zeros(2))
         self.perm = [(c + 7) % 26 if rot else c for c in range(26)]
         self.letter = [self.tok.ids[f" {chr(97 + c)}".encode()] for c in range(26)]
-        self.gen_shift, self.leak = gen_shift, leak
+        self.gen_shift, self.leak, self.merge = gen_shift, leak, merge
         self.eval()
 
     @property
@@ -5066,6 +5067,8 @@ class ConnToken(nn.Module):
         out = torch.full((1, h.shape[1], CT_SPECIAL + 2), -20.0)
         for t in range(max(lo, a0 - 1), len(ids)):
             out[0, t - lo, self.letter] = CONN_K * h[0, t - lo, self.perm]
+            if self.merge and t == a0 - 1 and set(word) & set("aeiou"):
+                out[0, t - lo, self.tok.ids[f" {word[:2]}".encode()]] = 3 * CONN_K
         return out
 
     def body(self, ids: list, lo: int) -> torch.Tensor:
@@ -5120,6 +5123,10 @@ def conn_o_core_body():
     return conn_o_core(body=True)
 
 
+def conn_o_core_merge():
+    return conn_o_core(merge=True)
+
+
 def test_connector_o(tmp: pathlib.Path):
     """`bytegraft_connector_o` (connector_O) on fakes whose answers are known: S is `ConnBolmo`, O a token fake whose decision reads one
     residual direction per letter. The tokenizer check and its failing input; end to end: (a) O in Bolmo's coordinates: every known
@@ -5149,11 +5156,16 @@ def test_connector_o(tmp: pathlib.Path):
     ratios = ",".join(str(x) for x in K.RATIOS)
     K.run(SimpleNamespace(out=str(tmp / "conn_o_c1"), work=str(tmp / "conn_o_c1_work"), bank=str(bank), p0=str(run / "commits" / "1"),
                           core="infra.aws_pg.jobs.bytegraft_dryrun_core:conn_core", hosts="S+P0", ratios=ratios, **sizes))
-    c1 = tmp / "conn_o_c1" / "metrics.json"
-    bad_c1 = tmp / "conn_o_c1_bad.json"
-    m1 = json.loads(c1.read_text())
-    m1["steps"]["S+P0_maps"]["read"]["by_kind"]["rand"] -= 1e-9
-    bad_c1.write_text(json.dumps(m1))
+    c1 = tmp / "conn_o_c1" / "rows.jsonl"
+    c1_rows = [json.loads(x) for x in c1.read_text().splitlines()]
+    letters_c1 = sorted({(r["item"], r["i"]) for r in c1_rows})
+
+    def flipped(n, name):
+        flip = set(letters_c1[:n])
+        path = tmp / f"conn_o_c1_{name}.jsonl"
+        path.write_text("".join(json.dumps({**r, "read_correct": not r["read_correct"]} if (r["item"], r["i"]) in flip else r) + "\n" for r in c1_rows))
+        return path
+    one_c1, bad_c1 = flipped(1, "one"), flipped(int(0.01 * len(letters_c1)) + 1, "bad")
     pointer, bad_pointer = tmp / "conn_o_pointer.json", tmp / "conn_o_pointer_bad.json"
     pointer.write_text(json.dumps({"steps": {"O+P0": {"state_root": M.state_root(M.apply(M.state_of(ConnToken()), M.Patch()))}}}))
     bad_pointer.write_text(json.dumps({"steps": {"O+P0": {"state_root": "0" * 64}}}))
@@ -5167,7 +5179,7 @@ def test_connector_o(tmp: pathlib.Path):
 
     def job(core, name, hosts="O,O+P0", c1_=c1, pointer_=pointer, stored_="conn_o_stored.parquet"):
         a = SimpleNamespace(out=str(tmp / f"conn_o_{name}"), work=str(tmp / f"conn_o_{name}_work"), bank=str(bank), p0=str(run / "commits" / "1"),
-                            stored_o=str(tmp / stored_), pointer_metrics=str(pointer_), c1_metrics=str(c1_),
+                            stored_o=str(tmp / stored_), pointer_metrics=str(pointer_), c1_rows=str(c1_),
                             core=f"infra.aws_pg.jobs.bytegraft_dryrun_core:{core}", hosts=hosts, ratios=ratios, **sizes)
         return KO.run(a)
     m = job("conn_o_core", "same")
@@ -5175,7 +5187,7 @@ def test_connector_o(tmp: pathlib.Path):
         h, vd = m["hosts"][x], m["hosts"][x]["verdicts"]
         check(f"[connector_O] {x}: every known answer passes: S's body equals O's, the read equals connector_1's, teacher forcing equals "
               "token_decode, the own row written back stays on 24 of 24 (and O's stored rows reproduce, host O)",
-              m["steps"][f"{x}_load"]["body_equals_S"] and all(m["steps"]["known_read"]["equal"].values()) and h["known"]["parse"]["agree"] == h["known"]["parse"]["compared"] > 0
+              m["steps"][f"{x}_load"]["body_equals_S"] and m["steps"]["known_read"]["differ"] == [] and h["known"]["parse"]["agree"] == h["known"]["parse"]["compared"] > 0
               and h["known"]["identity"]["stays"] == 24 and (x != "O" or h["known"]["stored"]["differ"] == []), h["known"])
         check(f"[connector_O] {x}: random strings inside a token: own directions write the letter, the connector carries it (no space check), "
               "and Bolmo's directions write it too: yes; the connector with Bolmo's directions carries it as well",
@@ -5205,9 +5217,18 @@ def test_connector_o(tmp: pathlib.Path):
         stop = str(mm["steps"]["summary"]["stopped"])
         check(f"[connector_O] ... {why} is named in the stop", {"stored rows": "stored rows", "state root": "state root", "body differs": "body differs",
                                                               "teacher forcing": "teacher forcing", "identity": "identity"}[why] in stop, stop)
-    raises("[connector_O] a read that differs from connector_1's recorded read stops the job after the Bolmo side (registered failing input)",
-           SystemExit, lambda: job("conn_o_core", "read", c1_=bad_c1))
-    check("[connector_O] ... recorded as such", json.loads((tmp / "conn_o_read" / "metrics.json").read_text())["status"] == "known_failed: read")
+    raises(f"[connector_O] a read that differs from connector_1's on {int(0.01 * len(letters_c1)) + 1} of {len(letters_c1)} test letters (more "
+           "than 1%) stops the job after the Bolmo side (registered failing input)", SystemExit, lambda: job("conn_o_core", "read", c1_=bad_c1))
+    mr = json.loads((tmp / "conn_o_read" / "metrics.json").read_text())
+    check("[connector_O] ... recorded as such, the differing letters listed", mr["status"] == "known_failed: read"
+          and len(mr["steps"]["known_read"]["differ"]) == int(0.01 * len(letters_c1)) + 1)
+    m = job("conn_o_core", "readone", hosts="O+P0", c1_=one_c1)
+    check("[connector_O] one test letter whose stored read differs (under 1%) is listed and the job goes on", m["status"] == "finished"
+          and m["steps"]["known_read"]["differ"] == [list(letters_c1[0])], m["steps"]["known_read"]["differ"])
+    m = job("conn_o_core_merge", "merge", hosts="O+P0")
+    check("[connector_O] a host whose first token on known words is a two-letter token: teacher forcing and token_decode agree by token id, "
+          "so known answer (d) passes (a check by bytes would stop here, review C1)", m["steps"]["O+P0_known"]["failed"] == []
+          and m["steps"]["O+P0_known"]["parse"]["agree"] == m["steps"]["O+P0_known"]["parse"]["compared"] > 0, m["steps"]["O+P0_known"])
 
 
 def main():
