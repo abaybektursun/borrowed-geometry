@@ -490,13 +490,15 @@ def matched_script() -> None:
     values, three fits, one check and one commit, no API; the commit's N is the validator's and at most SIZE, and the seed changes the
     random arm's neurons. The fake has no attention and a fit of its own, so the low-rank arms run in the arms dry run (`test_matched_script`)."""
     script = json.loads((REPO / "infra" / "pg" / "bytegraft_matched_grad_script.json").read_text())
-    full = ["SIZE=72", "FITS=400:0,400:0,400:1", "ARM=grad", "SEED=0", "FP32=0"]
+    full = ["SIZE=72", "FITS=400:0,400:0,400:1", "ARM=grad", "SEED=0", "FP32=0", "KINDS=all", "LAYERS=all"]
     assert raised(lambda: fill_script(script, full[:2]), ValueError) and raised(lambda: fill_script(script, full + ["K=3"]), ValueError)
+    assert raised(lambda: fill_script(script, full[:5]), ValueError), "KINDS and LAYERS must be given (launch_editor.sh gives all and all)"
     assert 8_537_341 // 6144 == 1389 and 1_000_000 // 6144 == 162, "whole Bolmo neurons under explore_pre_2's commit 3 and under 1,000,000"
     neurons = {}
     for arm, seed in (("grad", 0), ("random", 0), ("random", 1)):
         # sized down for the fake (24 numbers a neuron); fits of 400 tokens, a step or two each
-        cfg = make(f"matched_script_{arm}_{seed}", fill_script(script, full[:2] + [f"ARM={arm}", f"SEED={seed}", "FP32=0"]), goal_version=4, r1=True)
+        cfg = make(f"matched_script_{arm}_{seed}", fill_script(script, full[:2] + [f"ARM={arm}", f"SEED={seed}", "FP32=0", "KINDS=all", "LAYERS=all"]),
+                   goal_version=4, r1=True)
         assert run(cfg) == 0
         o = outputs(cfg)
         # F differs from S in layer 0's MLP only on this fake, so F's values written into a random layer-1 neuron change nothing until the fit
@@ -1300,6 +1302,7 @@ def launch_args() -> None:
     assert f"--beat {explore}/dry_e/in/beat.json" in seen[("launch_editor.sh", "dry_e", "log.txt")]
     matched = seen[("launch_editor.sh", "dry_m", "log.txt")]       # the script modes take goal text v4 and no --beat (2026-11-10)
     assert "--goal-version 4" in matched and "--beat" not in matched and "--script-set ARM=grad --script-set SEED=0" in matched, matched
+    assert "--script-set FP32=0 --script-set KINDS=all --script-set LAYERS=all" in matched, matched
     assert f"--notes {explore}/dry_e/in/notes.md" in seen[("launch_editor.sh", "dry_e", "log.txt")]
     reads = seen[("launch_editor.sh", "dry_rd", "log.txt")]
     assert "--script infra/pg/bytegraft_reads_script.json --script-set BLOCKS=0-3,4-7,8-11,12-15" in reads and "--goal-version 4" in reads \

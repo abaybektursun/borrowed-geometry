@@ -1885,13 +1885,14 @@ def test_matched_script(job):
     per_rank = sum(sum(s[k].shape) for k in body2d)
     outbox, fit_log = pathlib.Path(lib.cfg["outbox"]), pathlib.Path(lib.cfg["scratch"]) / "fit_log.jsonl"
 
-    def run(arm: str, seed: int, size: int, fits: str = "400:0,400:1", fp32: int = 0) -> tuple:
+    def run(arm: str, seed: int, size: int, fits: str = "400:0,400:1", fp32: int = 0, kinds: str = "all", layers: str = "all") -> tuple:
         shutil.rmtree(outbox / f"matched_{arm}", ignore_errors=True)
         ns, printed = {}, []
         exec("import infra.pg.bytegraft_lib as bytegraft_lib\nfrom infra.pg.bytegraft_lib import *", ns)
         lib.reset()                       # the editor job's kernel starts at the empty patch, so the working state is S
         logged = len(read_lines(fit_log))
-        for i, step in enumerate(x for x in fill_script(script, [f"SIZE={size}", f"FITS={fits}", f"ARM={arm}", f"SEED={seed}", f"FP32={fp32}"]) if "python" in x):
+        sets = [f"SIZE={size}", f"FITS={fits}", f"ARM={arm}", f"SEED={seed}", f"FP32={fp32}", f"KINDS={kinds}", f"LAYERS={layers}"]
+        for i, step in enumerate(x for x in fill_script(script, sets) if "python" in x):
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
                 exec(step["python"], ns)
@@ -2011,6 +2012,32 @@ def test_matched_script(job):
           and all(np.array_equal(begin.arrays[k], want.arrays[k]) for k in want.arrays) and set(op["tensor"] for op in begin.ops) <= set(body2d), printed[0])
     check("matched lora_svd: the factor fits moved the factors and kept N", saved.size() == begin.size() <= 3 * per_rank + 5
           and any(not np.array_equal(saved.arrays[k], begin.arrays[k]) for k in begin.arrays))
+    # the tensor filter (KINDS, LAYERS; 2026-11-10): the same form on fewer tensors, the rank the largest under SIZE over those tensors
+    pick = {"attention": (lambda k: ".self_attn." in k, "all", 64), "mlp": (lambda k: ".mlp." in k, "all", 48),
+            "all": (lambda k: 8 <= int(k.split(".")[2]) <= 15, "8-15", 56),
+            "q,k": (lambda k: k.split(".")[-2] in ("q_proj", "k_proj") and int(k.split(".")[2]) <= 1, "0-1", 4)}
+    for kinds, (keep, layers, count) in pick.items():
+        chosen = [k for k in body2d if keep(k)]
+        per = sum(sum(s[k].shape) for k in chosen)
+        ns, begin, saved, printed = run("lora", 0, 2 * per + 5, fits="400:0:1e-5,400:1:1e-5", kinds=kinds, layers=layers)
+        check(f"matched lora, KINDS {kinds} LAYERS {layers}: rank 2 on those {count} tensors alone, N = 2 Σ (m + n) over them, before and after the fits, "
+              "the filter printed", len(chosen) == count and sorted(op["tensor"] for op in begin.ops) == chosen == sorted(op["tensor"] for op in saved.ops)
+              and begin.size() == saved.size() == 2 * per and printed[0].split()[:3] == ["lora", "rank", "2"] and f"kinds {kinds} layers {layers}" in printed[0],
+              (printed[0][:160], begin.size(), 2 * per))
+    ns, begin, saved, printed = run("lora_svd", 0, 10 ** 6, kinds="mlp", layers="0-3")
+    check("matched lora_svd, KINDS mlp LAYERS 0-3: Δ's components on those 12 tensors only", {op["tensor"] for op in begin.ops}
+          <= {k for k in body2d if ".mlp." in k and int(k.split(".")[2]) <= 3} and len({op["tensor"] for op in begin.ops}) == 12, printed[0][:200])
+    raises("matched: registered failing input, a neuron arm with a tensor filter is refused", AssertionError,
+           lambda: run("grad", 0, 10 * neuron_size + 5, kinds="attention"))
+    raises("matched: an unknown kind is refused", AssertionError, lambda: run("lora", 0, 3 * per_rank + 5, fits="400:0:1e-5,400:1:1e-5", kinds="qkv"))
+    raises("matched: a layer range outside the body is refused", AssertionError,
+           lambda: run("lora", 0, 3 * per_rank + 5, fits="400:0:1e-5,400:1:1e-5", layers=f"8-{DC.N_BODY_LAYERS}"))
+    bolmo = {"attention": 64 * (2048 + 2048), "mlp": 48 * (2048 + 8192), "layers 8-15": 8 * (4 * (2048 + 2048) + 3 * (2048 + 8192))}
+    check("Bolmo's sizes for the filtered LoRA runs at SIZE 1,000,000: attention 262,144 a rank, so rank 3 and N 786,432; MLP 491,520, rank 2, N 983,040; "
+          "layers 8 to 15 376,832, rank 2, N 753,664; all 112 tensors 753,664, rank 1",
+          {k: (v, 10 ** 6 // v, 10 ** 6 // v * v) for k, v in bolmo.items()} == {"attention": (262144, 3, 786432), "mlp": (491520, 2, 983040),
+                                                                                  "layers 8-15": (376832, 2, 753664)}
+          and 10 ** 6 // (bolmo["attention"] + bolmo["mlp"]) == 1 and bolmo["attention"] + bolmo["mlp"] == 753664)
     lib.reset()
 
 

@@ -24,7 +24,9 @@
 # weights under BG_SIZE); then the fits of BG_FITS. BG_SIZE is the size and the cap, default
 # explore_pre_2's commit 3, 8,537,341; BG_FITS is tokens:seed or tokens:seed:lr per fit (lr the schedule's peak, default fit's 1e-5),
 # default 2500000:0,1500000:0,1500000:1 (explore_pre_2's three fits; the lora arms need tokens:seed:lr); BG_SEED default 0; BG_FP32=1 runs
-# every fit's forwards in F32 in place of BF16 autocast (review of 2026-11-10, C7). Goal text v4 with no --beat, as `reads` and as matched_1 ran: the script backend
+# every fit's forwards in F32 in place of BF16 autocast (review of 2026-11-10, C7). BG_KINDS and BG_LAYERS (default all and all) choose
+# the low-rank arms' tensors: BG_KINDS attention, mlp or a comma list of q, k, v, o, gate, up, down; BG_LAYERS a-b, body layers a to b; the
+# rank is then the largest under BG_SIZE over those tensors. Goal text v4 with no --beat, as `reads` and as matched_1 ran: the script backend
 # never reads the goal text.
 # `reads` replays infra/pg/bytegraft_reads_script.json, no LLM, no check, no commit: the dose and depth reads of F − S as the folded
 # gold log-odds at S's first wrong byte, on the `dev` items S gets wrong and F gets right, written to out/reads.json. BG_BLOCKS is the
@@ -88,7 +90,7 @@ if [ "$BACKEND" = explore ] || [ "$BACKEND" = matched ] || [ "$BACKEND" = reads 
     CAP=${BG_SIZE:-8537341}
     WHO="--backend script --script infra/pg/bytegraft_matched_grad_script.json --script-set SIZE=$CAP \
 --script-set FITS=${BG_FITS:-2500000:0,1500000:0,1500000:1} --script-set ARM=${BG_ARM:-grad} --script-set SEED=${BG_SEED:-0} \
---script-set FP32=${BG_FP32:-0}"
+--script-set FP32=${BG_FP32:-0} --script-set KINDS=${BG_KINDS:-all} --script-set LAYERS=${BG_LAYERS:-all}"
   elif [ "$BACKEND" = components ]; then
     CAP=${BG_CAP:-1000000}
     WHO="--backend script --script infra/pg/bytegraft_components_script.json --script-set PER_TASK=${BG_PER_TASK:-40} \
