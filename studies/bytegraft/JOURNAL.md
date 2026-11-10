@@ -787,3 +787,33 @@ LLM; `infra/pg/bytegraft_matched_grad_script.json` as it stood then), smoke_7's 
 - **Next, prepared, not launched:** the same ranking at 1,000,000 numbers (`matched_1m_1`, the script now takes the size and the fits
   from the launch), then `explore_1` from S at a cap of 1,000,000 with the score to beat taken from `matched_1m_1`
   (`scripts/beat_from_run.py`) and the notes `results/explore_pre_2/notes_for_explore_1.md`, which open with these facts.
+
+## 2026-11-10, the body split on log-odds, the rehearsal table read again, and the next runs
+
+Exploratory, never a claim. No GPU. Each number read at its file on 2026-11-10; the table with every key is `HANDOFF.md` §0 (a).
+
+- **The split on log-odds** (`results/body_split_logodds/`: `body_split_logodds.py` on the five stored parquet files of `r1a_4`'s
+  stage A, rerun on fresh copies, output equal byte for byte). Readout: the log-odds of the gold byte at S's first wrong byte, on rows
+  where each state wrote S's prefix; 914 S-wrong items, 733 usable, 317 of them right on F. On those 317: attention only +0.06
+  (−0.09 to 0.24), MLP only +1.81 (1.56 to 2.07), whole body +3.00 (2.71 to 3.29), interaction +1.13 (0.87 to 1.38), about 38% of
+  the whole. On the 244 editing-task items among them: +3.78 whole, +1.57 interaction.
+- **Correction of the O17 reading.** On accuracy the two partial swaps summed to 2.83 of the body swap's 18.50 points
+  (`stage_a.json` `v26.O17_body_split.Y42.this_job.sum_of_halves_G`), which read as an interaction of most of the gain. On log-odds
+  the interaction is about 38%. Accuracy is a threshold, so it put the parts near zero. The attention change still gives nothing
+  alone and pays only with the MLP change. A claim about interaction or location is made on a continuous readout from now on.
+- **The dose.** S + 0.5·Δ reads 31.5, 7.67 of 30.50 points (look2 `twin_alpha_0.5`). The rehearsal's α line on 96 `dev` items
+  (`board.jsonl` `R1.alpha.all.*`) gains +4.17 at 0.5, +10.42 at 0.7, +20.83 at 0.8 and +27.08 at 0.9, against F's +37.50. Not yet
+  read on log-odds; a threshold could produce the late rise.
+- **The layer map** (`layer_map.json`, 96 `dev` items): single layers −5.2 to +3.1; the last k layers negative through k = 9, +13.5 at
+  k = 16.
+- **Copies of the top of Δ with no fit** (`board.jsonl` `R1.keep.{norm,svd,grad,random}.*`, 96 items each): no selector gains on
+  `check` at 10⁵ or 10⁶ numbers (norm, svd and random at or below S on both sets). The gradient ranking gains on `dev`, +6.25 and
+  +7.29, and loses on `check`, −1.04 and −6.25.
+- **The token-level model O** (look2 `steps.L8`): O 22.0, O with F's whole body 26.0, with no training; sub_word 15 to 51, ins_word 8
+  to 34, del_word 8 to 30, swap_word 1 to 15; spell 51 to 33, spell_inverse 54 to 33. Half of F's body reads 27.08. S's body equals
+  O's by hash, so a body-only patch for S applies to O as it is. Why it matters now: the editor's patch and the gradient ranking's
+  tie on S's `check` (25.54 and 26.29); transfer to O is a second axis that can separate them.
+- **Decisions** (coordinator, 2026-11-10): scripted comparison arms at 1,000,000 and 8,537,341 numbers (gradient ranking, random
+  neurons, LoRA from zero, LoRA from Δ's top singular components); rank-1 writes for the editor; `o_transfer_1`, the stored patches
+  scored on O; `reads_1`, dose and depth by part on log-odds; then `explore_1` from S at a cap of 1,000,000. Order and reasons:
+  `HANDOFF.md` §0 (c) and (e); openings O20 to O28 in `openings_2026-11-10.md`.

@@ -1,135 +1,89 @@
-# BYTEGRAFT handoff, 2026-11-07, updated 2026-11-08 for SPEC v2.7 and 2026-11-09 before the rehearsal
+# BYTEGRAFT handoff, 2026-11-07, updated 2026-11-08 for SPEC v2.7, 2026-11-09 before the rehearsal, and 2026-11-10 (§0)
 
 Read `MISSION.md` first. Its words table governs this file.
 
-## 0. State on 2026-11-09, and the step list under SPEC v2.7
+## 0. Start here (2026-11-10)
 
-No round has run. Read, in this order: `MISSION.md` (the mission, working rules 1 to 9, the words we use), `SPEC.md` v2.7 (§1.1 C26 to C46 list what changed; §8 "Stage A as the code runs it" lists where the code still differs), `openings_2026-11-08.md` (what the preliminary measurements opened), `adoptions_2026-11-08.md` (Fable's decisions A1 to A19 and L1 to L7, and the two decisions for the user), `instruments_2026-11-08.md` (the teacher-forced scorer's zero, its cause and fix; §9, the review's findings with their status and every instrument's known-answer check), `review_2026-11-08_instruments.md` (the adversarial review of the per-item instruments), `research_pass_2026-11-08.md` (research pass 1, merged into `LIT_surgery.md` §9).
+No round has run. Everything below is exploratory: smoke item-set folders, the throwaway seed, never a claim. `MISSION.md` first.
+§0 as it stood on 2026-11-09 is §13 (history). The runs, scripts and launch commands are in `JOURNAL.md` and `scripts/`.
 
+**(a) What we know.** Items: the 1,200 published items unless the row names `dev` (smoke_7's 1,200, or 96 in the rehearsal) or `check`.
+Rehearsal files are under `s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/`.
 
-**Where things stand at `40a939be7`, 2026-11-09 19:10Z. Start here.**
-
-The code is at `40a939be7` on `research/bytegraft` (pushed: no). Dry runs there: core 742, harness 30, arms 1,896, reader 140
-(§9). Today: two memory faults fixed and measured (GPU test runs 2 to 4); six reviews, each finding's status in
-`instruments_2026-11-08.md` §12 to §17; research pass 3 and its adoptions; openings O9 to O18; predictions up to Y42 (`SPEC.md` §15);
-SPEC changes up to C63; record versions for resumed reads; `PREREG_1.md` lists what the rehearsal already read. Readings: `JOURNAL.md`.
-Later on 2026-11-09, at `5008091de`: R1 made launchable (goal text v3, no data folder, C(F) read on R1's own `dev`, `--model`, the
-kernel's logs copied during the run, `launch_r1.sh` passing extra arguments), the reader's `--max-dollars` and any results-table prefix,
-round 2's kept set as its default. Dry runs there: core 742, harness 31, arms 1,898, reader 147. Nothing of it has run on a GPU.
-
-Running: the rehearsal's stage A step `r1a_4`, instance `i-05b044c78821b7c8d` (g6e.4xlarge, us-east-1d), launched 15:39:03Z from
-`../interp_research-bytegraft-launch` at `c9a366a58`; step prefix `results/bytegraft/smoke/rehearsal_2/r1a_4`, results table
-`results/bytegraft/smoke/rehearsal_2/board/`, item set `results/bytegraft/bank/mini_8/season_1/`. The local `rehearse.sh` chain that
-launched it was stopped on purpose at 16:01:36Z, so it cannot launch `r1b_1` from the old commit; the instance runs on.
-
-Next, in order (the owner's decision of 2026-11-09, `JOURNAL.md`):
-1. When `s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/r1a_4/STATUS` reads `exit=0`: move
-   `/Users/abaybektursun/projects/interp_research-bytegraft-launch` to `5008091de` or later (detached, clean; `40a939be7` would run every
-   round 2 arm, not the kept set), and from there run
-   `BG_TYPES=g6e.4xlarge bash studies/bytegraft/scripts/rehearse.sh <log folder> r1b_1 r2_1`. The step prefixes must be fresh; `r1b_1` and
-   `r2_1` have never launched. If STATUS reads `exit=1`: read `job.log`'s traceback, fix it here, have the fix reviewed, and relaunch stage A
-   as `r1a_5` on the same table.
-2. R1, decided by the coordinator on 2026-11-09: smoke_7's items (1,200 `dev`), no data folder (its ranking by ‖Δ(n)‖ holds about 60 of
-   the 300 planted neurons), goal text v3, C(F) for the pass rule read by the job on the same `dev` items (`out/r1_dev.json`, `r1_pass` in
-   `metrics.json`). It needs nothing from the rehearsal. From a launch worktree at `5008091de` or later:
-   - Preflight: `BG_LOG=<log> bash studies/bytegraft/scripts/launch_r1.sh r1_pre_1 1 1 --limit-dollars 2 --limit-turns 10 --limit-seconds 1800`.
-     Read under `s3://pg-lineage-769063704696/results/bytegraft/r1/r1_pre_1/out/`: `r1_dev.json` (before the first turn), `config.json`,
-     `conversations/1.json`, `turns/`, `cells.jsonl`, `metrics.json` `meter`. Stop and fix if F_def's `dev` score is not below F's by more
-     than 2 points, the goal text's numbers differ from `r1_dev.json`, a turn's model is not `claude-opus-5-5`, or refusals or kernel
-     crashes appear.
-   - Then R1: `BG_LOG=<log> bash studies/bytegraft/scripts/launch_r1.sh r1_1 1 1` (10,800 kernel seconds, 250 turns, $25). The outcome is
-     `metrics.json` `r1_pass` and `r1_reasons`.
-3. The editor's attention tools (`../interp_research-bytegraft-attn`, branch `research/bytegraft-attn`): merged after review and one GPU
-   test run, before round 3.
-4. Pre-registration 1's tag `bytegraft-freeze-1`, with `PREREG_1.md`'s open lines filled (Y39, Y41, Y42 read by `r1a_4`); the item-set
-   build with the real seed (`PREREG_1.md`, the build command); round 1 stage A on the real item set, on g6e.4xlarge; the reader's R-A,
-   with `--count-only` first.
-5. Stage B and R-B; round 2 cut to about half; round 3 with the attention tools.
-
-Worktrees: `../interp_research-bytegraft` (this one, branch `research/bytegraft`): all code and documents. `../interp_research-bytegraft-launch`:
-rehearsal launches, detached at the commit it launches. `../interp_research-bytegraft-launch2`: GPU test runs, detached likewise. The review
-worktree: read only. Nobody edits a launch worktree; code reaches a launch only through a new detached commit there.
-
-SSM holds two of the three Anthropic keys (§10).
-
-Open work for the editor before round 3 (written out below): the massive-activation scan (M7), the detector-neuron tool (M8), and the
-edit-row gradient arm (M9), decided at round 2's planning with its cost. From opening O18, not built now: a target for the per-item
-tools that reads the boundary decision at the row before j* on the 18 items whose answer parses differ from C-1 on; and O13 read on the
-`dev` items, so each editor's first-divergence row carries a flag.
-
-| step | state | artifact |
+| what | reading | file, key |
 |---|---|---|
-| 1. The renewal: no fixed budget, health checks at intervals | done | commits `4549da086`, `081f2c884`; `results/bytegraft/lease/1/` |
-| preliminary measurements, `look2` `--part twin`, 2026-11-07 | done: the agreement check, `decode` throughput, L8, R1's defect, the per-layer count of the most-changed neurons | `s3://pg-lineage-769063704696/results/bytegraft/look2/1/twin/out/metrics.json` |
-| the teacher-forced scorer's zero | cause found and fixed, commit `948262231`; the fixed scorer has not been rerun on the real model | `instruments_2026-11-08.md` |
-| 2. The rehearsal on the miniature item-set folder | pending | §7 step 2 below |
-| `look2` `fits` (L4 to L6) | pending; about 6 GPU-h by the job's docstring | `scripts/launch_look2.sh 1 fits` |
-| R1, the known-answer run | pending; F_def uses 300 neurons. Before it runs: review C1 (score the standing commit's reasons) and C6 (`unexplained`, `changed_outside_neurons`), SPEC v2.7 C43 | `scripts/launch_r1.sh` |
-| the editor's per-item instruments, and checks for the eight instruments that had none | done, commit `f40a466e5`; dry runs core 472, harness 30, arms 1,515 | `instruments_2026-11-08.md` §9.2 |
-| adversarial review of those instruments | done, commit `bd24152a1`: 1 finding would give a wrong number in round 1 (W1), 8 could, 6 need a GPU, 5 change no number | `review_2026-11-08_instruments.md`; status of each in `instruments_2026-11-08.md` §9.1 |
-| stage A's reads in code | done, commit `b217c9cd3`, run on fakes only; dry runs core 495 checks, harness 30 scenarios, arms 1,586 checks | `infra/aws_pg/jobs/bytegraft_round1.py`; `SPEC.md` §8 |
-| SPEC v2.7 | done, documents only: `attribution` for `direct_effect`, the A18 check defined, the three reads before A1, entry fields, the code's stage A written in | `SPEC.md` §1.1 C40 to C46 |
-| code fixes of 2026-11-08 | done: the editor's data folder holds the neuron map and the layer map, round 1 reads by `decode` in the job and three workers, `attribution` renamed and refused without a recorded check, entry fields of C43 (`2c9db5965`); the folder's leak filter (C47) and the worker count from free memory (C48) (`b8926b9b8`) | `SPEC.md` §8, "Stage A as the code runs it", rows 13 to 19 |
-| adversarial review of stage A's code | done, commit `53112e467`: 1 finding would give a wrong number in round 1 (W1, the deciding row predicted the gold's leading space), 7 could, 5 need a GPU, 5 change no number | `review_2026-11-08_stage_a.md`; status of each in `instruments_2026-11-08.md` §10 |
-| the stage A review's fixes | done, the commit after `53112e467`: the deciding row predicts the first gold byte that is not a space (C49); the check on `attribution` ablates every neuron and needs 200 above the spread (C50); A3's check on 72 items stops the job; the dose match over one item set; keystone-free random sets; A5 without the BOS row; the item-set folder a required launch argument; `check` rounded in the editor's data folder; dry runs core 626, harness 30, arms 1,633. Open: stage A review U1, U2, U3 (the GPU reads them), §16 not recomputed (N2), reason rows written with plain `open()` (N3) | `SPEC.md` §1.1 C47 to C50, §3.8, §8; `JOURNAL.md` |
-| round 1 stage A | **ready to launch, pending the user's word.** `BG_LOG=<log file> bash studies/bytegraft/scripts/launch_round1.sh <attempt> A <item-set folder>`, the folder an S3 prefix ending in `/`; for the first attempt with the season's folder: `BG_LOG=/tmp/bytegraft_r1a_1.log bash studies/bytegraft/scripts/launch_round1.sh 1 A s3://pg-lineage-769063704696/results/bytegraft/bank/season_1/`. The script passes `--twin` and `--planted` (look2's stored rows and `metrics.json`). The job opens with `dev` and `check` reads, so the folder it names must hold the season's items built with the real seed (pre-registration 1, §7 step 3). Before A1, in order: the empty patch `R1.empty`; the deciding-row check at the deciding row against look2's stored `decode` rows (tolerance 1e-4; a mismatch stops the job); S and F on the 1,200; the keystone list | `SPEC.md` §8 |
-| preparation of 2026-11-09, nothing on a GPU | done: three faults found by reading (`JOURNAL.md` 2026-11-09) | the rows below |
-| `rehearse.sh` brought to the real launch's arguments | done, commit `56646af37`: O's weights (`models--allenai--OLMo-2-0425-1B`, which the O reads load), `--twin` and `--planted` (look2's stored rows and `metrics.json`) for the round 1 steps, as `launch_round1.sh` passes them; not run | `scripts/rehearse.sh` |
-| Y36 and the predictor-bit record | done, commit `25549e34e`: the deciding-row check records whether the predictor's bit at C-1 with the space ahead equals the forced step's class, one predictor forward per spaced item; prediction Y36 written before data | `stage_a.json` `v26.deciding_row_check.predictor_bit_at_C1`; `SPEC.md` §8, §15 |
-| `--dataset-pins` in the plain form `alias=sha,alias=sha` | done, commit `25549e34e`: the launcher's shell strips JSON quotes (§8); JSON still accepted | `bytegraft_season.parse_pins` |
-| suite pins reach their subtasks; OLMES reads `revision` | done, commit `c34838eaf`: a pin keyed by `arc:rc::olmes:full` (2 subtasks) or `mmlu:rc::olmes` (57) now reaches each subtask; OLMES at `b501f111` passes a task config's `revision` to `datasets.load_dataset` (`oe_eval/tasks/base_task.py:178`) | `bytegraft_fold.task_config` |
-| pre-registration 1 | drafted, not tagged: commits `163ed3586` and `c34838eaf`; the tag `bytegraft-freeze-1` goes on the commit that holds it, right before the item-set build | `PREREG_1.md` |
-| the reader runs R-A and R-B and their control runs | built with their dry run and launch script, merged (`c0c7048ab`); `check` values follow §5.4, R-B's added inputs and the copy of R-A's diagnosis to the results table, commit `6886a06cf`; not run | `infra/pg/bytegraft_reader.py`, `scripts/launch_reader.sh`, `scripts/READER_BRIEF.md` |
-| laptop dry runs | green at `6886a06cf`: core 626 checks, harness 30 scenarios, arms 1,647 checks, reader 133 checks; `look2` offline `twin` and `fits` pass | §9 |
-| the deciding row moves to S's first wrong byte (C51) | done, commit `b0051894d`, run on fakes only: j* is S's first wrong answer byte under `decode` (C49's byte when S is right), read on the prompt plus gold[:j*] on `generate`'s parse; every per-item instrument takes `offset=`; the deciding-row check compares at j*; dry runs core 663, harness 30, arms 1,649, reader 133. The measurement: S's first error is at C49's byte on 127 of the 350 items F gets right and S wrong | `SPEC.md` §1.1 C51, §3.8; `JOURNAL.md` 2026-11-09; `instruments_2026-11-08.md` §11 |
-| research pass 2 and openings O9 to O12 | merged (`0b8af51ca`): `research_pass_2026-11-09.md`, `openings_2026-11-09.md`, `adoptions_2026-11-09.md` (B1 to B8, M1 to M5), `results/look2_first_errors/` | `adoptions_2026-11-09.md` |
-| C52: margins (B4), the forced first divergence read with Y37 (B2, B3), the first-divergence table (B1, B6), the strict scorer in every table (B5), unchanged entries of Δ (B7), W1 restated (B8) | done, the commit after `0b8af51ca`, run on fakes only; dry runs core 683, harness 30, arms 1,835, reader 139 | `SPEC.md` §1.1 C52, §2.1, §2.2, §3.3, §8, §15 Y37, §16; `instruments_2026-11-08.md` §11.1 |
-| C52 committed | `119db271f` | as above |
-| the review of C51 (`review_2026-11-09_c51.md`) and the coordinator's decisions | done, the commit after `119db271f`, run on fakes only: the deciding-row check against this job's own rows with the invariant (C1); A18's children given j* (C2); `patch`'s prefix fields (C3); SPEC C53, the float-rounding rule for the deciding-row and A3 checks, with the ieee diagnostic (U1); the forced-parse comparison in the O10 read (U2); `dose_match` records "not matched" (U3); N1 to N7. Dry runs core 694, harness 30, arms 1,843, reader 139 | `SPEC.md` §1.1 C53, §3.8, §8, §16; `instruments_2026-11-08.md` §12 |
-| the first launch: the smoke build of the item set (smoke 8) | done, `exit=0` at 09:12:58Z 2026-11-09 on `i-0e5e9894dd35fa334`, about 9 billed minutes of r7i.2xlarge; every seed-decided file byte-identical to smoke 7's; it found the `.jsonl` read fault (U+2028 inside a row; `splitlines()`), fixed on the reader side with `out/args.json` in every job and the rehearsal moved to `smoke/rehearsal_2/` and `bank/mini_8`, the commit after `0a41ec76a`; bytegraft launches leave the active registry at launch (`bg_launch.sh`) | `JOURNAL.md` 2026-11-09; `results/bytegraft/smoke/season_build/8/1/`; `infra/aws_pg/operations/2026-11-09_reconcile_agent_and_bytegraft.md` |
-| the second review, of the C52 and C53 code (`review_2026-11-09_c52_c53.md`), and the coordinator's decisions | done, the commit after `6baa6b2bc`, run on fakes only: SPEC C54 (an S item with no stored position stops the deciding-row check; Y37's population 321 of 350, the items whose first wrong byte is the last gold byte left out; the editor's table shows the strict read on `dev` only; first-divergence rows with a drawn `check` word leave the folder's copy; the reads that decide nothing run after A1); the ieee child loads S alone; 5 items per task by seed; `stage_a_forced.json` counts only; `generate`'s processor list checked in the forced read; dry runs core 702, harness 30, arms 1,863, reader 140 | `SPEC.md` §1.1 C54, §8, §15 Y37; `instruments_2026-11-08.md` §13; `JOURNAL.md` 2026-11-09 |
-| the rehearsal's first step, `smoke/rehearsal_2/r1a_1` | stopped 12 minutes in, in `R1.S`'s `realized_change`: a CPU accumulator met the residuals on `cuda:0`; fixed in the commit after `b55c8f80b`, with every tensor constructor of the library and the round jobs read for the same fault (none other found); `bytegraft_venv.ensure` now stops `unattended-upgrades` and the apt-daily units before `apt-get` and waits up to 600 s for the dpkg lock (smoke build 10's first attempt died at boot on it) | `JOURNAL.md` 2026-11-09 |
-| the GPU smoke test (SPEC §13.3) | built, commit `ce6db919b`: `infra/aws_pg/jobs/bytegraft_gpu_smoke.py`, `scripts/launch_gpu_smoke.sh <attempt> <item-set folder>`; on the arms fake 98 tests, all passed but the planted failure and the one test behind it. Launch requested from the pinned worktree at `ce6db919b`; no file under `results/bytegraft/gpu_smoke/` at 11:09Z, so its state is not known here | `JOURNAL.md` 2026-11-09 |
-| smoke builds 9, 10 and 11, and Lambada's pin | done 2026-11-09: 9 (a nonexistent ARC revision) and 11 (a nonexistent Lambada revision) stopped on `RevisionNotFoundError`, so a pin reaches the loader; 10's first attempt died at boot on the dpkg lock, its second passed with the four pins, every file equal to smoke 8's but `revisions.json`. `PREREG_1.md` and §7 step 3 carry `lambada=900124bf3b8235c6daf21033af9948b3f07346c4` | `JOURNAL.md` 2026-11-09, the first launches |
-| the rehearsal's second step, `smoke/rehearsal_2/r1a_2` | running at 11:09Z: g6e.2xlarge `i-03aba4640ca63b31b`, launched 10:43:03Z from `dd22e5473`; `job.log` and `heartbeat.jsonl` written at 11:09:13Z; the results table holds `R1.S`, `R1.empty`, `R1.F`, `R1.F2` (11:03:45Z) and `stage_a_bases.json` (11:06:41Z). First rows in the JOURNAL, exploratory | `results/bytegraft/smoke/rehearsal_2/` |
-| the deciding-row check's first reading on the real models, and opening O13 | `r1a_2`, 11:12:24Z: "equal within float rounding" over 2,357 items, Y36 999 of 999 (S) and 956 of 956 (F), bases equal to look2's; `parse_differs_S_F` 332 of 1,157 became O13, the parse swap after O10 with Y38 (SPEC C55), in code in the commit after `4ecbac67a`, run on fakes only; dry runs core 705, harness 30, arms 1,868, reader 140 | `JOURNAL.md` 2026-11-09; `openings_2026-11-09.md` O13 |
-| GPU smoke test 1 and the memory faults | test run 1 (`ce6db919b`, g6e.2xlarge, about $2.71): 80 of 98 tests recorded, 76 passed; a read worker died of GPU memory at `stageA.keep_curve`, the job was killed by host memory in `stageA.o_reads`. Fixed in the commit after `9ad9e0b4a`: the per-read worker count with the allocator's free blocks returned first (C48 amended), a dead worker's exit code and stderr in the error and its pool thrown away, the SVD table freed after `save_svd`, the library's reference to the last candidate state dropped after each entry, the memory record per read and per test, `--tests`. Stage A and the GPU smoke test run on g6e.4xlarge (`BG_TYPES`, default `g6e.4xlarge,g6e.2xlarge`) until a measured host peak under 50 GB. Also C56 (tied bits in the parse checks) and O14 (A18 at layers 0, 5, 10; C57, Y39) | `infra/aws_pg/operations/2026-11-09_gpu_smoke_1.md`; `JOURNAL.md` 2026-11-09 |
-| opening O15, the kinds, the margin target | done in the commit after `5a6fee4f8`, run on fakes only: `edit_row` and `kind` in every first-divergence row of the editing tasks and the kinds counted per task (C58, Y40); `attribution` and `ablate_effect` with `target="margin"`, A18 recording both Spearmans (C59); `results/look2_first_errors/failure_kinds.py` and its output | `openings_2026-11-09.md` O15; `JOURNAL.md` 2026-11-09 |
-| the third review (`review_2026-11-09_o13_to_c59.md`), O16 and C61 | done in the commit after `b4db1863c`, run on fakes only: O13's answer-bits-only swap with Y38 amended (U1); C56's tied-read count (U2); each worker's peak GPU memory in the record (U3); the sixth kind and N2 to N6; `rows="all"` on `ablate_effect` and `attribution`, the all-row check at layers 0, 5, 10 and 15 with Y41 (C60); the copy map reads the margin and Y30 is read only with 50 nonzero scores (C61) | `instruments_2026-11-08.md` §14; `SPEC.md` §1.1 C60, C61; `openings_2026-11-09.md` O16 |
-| research pass 3 (`research_pass_2026-11-09b.md`) and the coordinator's decisions | done in the commit after `e74c15c0c`, run on fakes only: B9, verified recall and slope beside every A18 Spearman; B10, the every-row guards (cancellation ratio, row-0 share, `ablate_effect` rows `all_but_first` and `first`, 40 more forwards per checked layer); B11, the body swap split into attention and MLP after A3 (SPEC C62, Y42, opening O17); M6 to M9 recorded with when they are decided | `adoptions_2026-11-09.md` (research pass 3); `LIT_surgery.md` §9 (29 rows); `SPEC.md` C62, Y42; `openings_2026-11-09.md` O17 |
-| **launches come from pinned worktrees** | since `r1a_2`, every launch is made from a detached worktree at the commit it runs: `../interp_research-bytegraft-launch` (the rehearsal, at `dd22e5473`) and `../interp_research-bytegraft-launch2` (the GPU smoke test, at `ce6db919b`). The rule: nobody edits those two worktrees; code changes are made in this worktree on `research/bytegraft` and reach a launch only through a new pinned worktree at a named commit | coordinator, 2026-11-09 |
-| next | see "Where things stand" above | |
+| S and F | S 23.83, F 54.33 | look2 `metrics.json` (`s3://…/results/bytegraft/look2/1/twin/out/`) `steps.twin_S`, `steps.twin_F` `.C_decode.C` |
+| body swap split, accuracy | attention only 21.50, MLP only 29.00, whole body 42.33 | rehearsal `rounds/R1/stage_a.json` `v26.O17_body_split` |
+| body swap split, log-odds of the gold byte at S's first wrong byte, 317 F-right items | attention +0.06 (−0.09 to 0.24), MLP +1.81 (1.56 to 2.07), whole +3.00 (2.71 to 3.29), interaction +1.13 (0.87 to 1.38) | `results/body_split_logodds/body_split_logodds.json`, subset "F right" |
+| DARE sample, 1% of Δ's MLP entries × 100 | C 0.00, below S | `stage_a.json` `v26.A17_dare.dare_0.01.C` |
+| half the weight change | 31.5, 7.67 of 30.50 points; rehearsal α line in `board.jsonl` `R1.alpha.*` (96 items); not read on log-odds | look2 `steps.twin_alpha_0.5.C_decode.C` |
+| layer map, 96 `dev` items | single layers −5.2 to +3.1; the last k layers negative through k = 9, +13.5 at k = 16 | `smoke/rehearsal_2/board/layer_map.json` |
+| copies of the top of Δ, no fit, 10⁵ and 10⁶ numbers, 96 items | no gain on `check` for any selector; the gradient ranking gains +6.25 and +7.29 on `dev`, −1.04 and −6.25 on `check` | `board.jsonl` `R1.keep.{norm,svd,grad,random}.*` `G_dev`, `G_check` |
+| editor runs, smoke_7 `dev` | `r1_pre_1` passed, $0.227; `explore_pre_1` (goal v3, fit on a gradient ranking) 21.75 at 9,830,387; `explore_pre_2` (goal v4, item-led, head tools) 27.08 at 8,537,341; `matched_1` (gradient ranking, same size and fit tokens, no LLM) 28.25 at 8,534,014 | `results/bytegraft/{r1/r1_pre_1,explore/*}/out/` `metrics.json` `meter`, `result.json` |
+| the same on 2,400 `check` items | S 14.42, `explore_pre_2` 25.54, `matched_1` 26.29; editor minus matched −0.75 (−2.71 to 1.21); per task editor / matched: sub_word 56.5 / 46.5, spell 22.5 / 14.0, spell_inverse 24.5 / 52.0 | `results/explore_pre_2/check_gain.json` |
+| the two supports | 792 and 1,389 neurons, 170 shared | the commits' `manifest.jsonl` `unexplained.neurons` |
+| token-level model O | O 22.0, O with F's whole body 26.0: sub_word 15 to 51, ins_word 8 to 34, del_word 8 to 30, swap_word 1 to 15, spell 51 to 33 | look2 `steps.L8` |
+| rehearsal and GPU tests | `r1a_4` exit 0 in 27,911 s; `r1b_1` exit 0 in 15,553 s; `r2_1` died at boot; `gpu_smoke/5`: 7 head-tool, 25 stage A and the boot test passed, then exit 137 | each prefix's `out/metrics.json` `elapsed_s`, `counts`; STATUS |
 
-**The preliminary measurements of 2026-11-07,** on the 1,200 published CUTE items of the smoke item-set folder (100 per task), by `decode`, all exploratory, keys under `steps` of the `look2` metrics file above: C(S) 23.83 (`twin_S.C_decode.C`), C(F) 54.33 (`twin_F.C_decode.C`), a gap of 30.5. S with F's body 42.3, S with F's decoder 13.6, the weight average at α 0.5 31.5 (`twin_swap_body`, `twin_swap_decoder`, `twin_alpha_0.5`, as read in `openings_2026-11-08.md`). `decode` 0.22 s per item on one process (`twin_S.s_per_item_decode`), 8.69 items per second with four processes against 4.48 with one (`throughput.4.items_per_s_total`, `throughput.1.items_per_s_total`). O 22.0, O with F's body 26.0 at α 1 and 27.1 at α 0.5 (`L8.O.C`, `L8.O_with_F_body.C`, `L8.O_with_F_body_alpha_0.5.C`). R1's defect drops C(F) by 3.58 points at 100 neurons and 5.42 at 300 (`R1_defect.100.drop`, `R1_defect.300.drop`), so F_def uses 300. The teacher-forced scorer read 0 on every task on every state; agreement 0.457 to 0.864, speedup 1.6 to 1.8 (`G_TWIN.verdict.same.agreement_min`, `G_TWIN.verdict.same.speedup_min`), so it is cancelled and `decode` scores everything.
+Readings. The interaction is real, about 38% of the whole-body effect. The attention change gives nothing alone and pays only with
+the MLP change. Accuracy overstated the interaction (the parts summed to 2.83 of 18.50 points) because accuracy is a threshold. The
+DARE sample breaks the model: the change is not in a linear regime, which alone does not show a circuit. S's body equals O's by hash
+on all 176 tensors (J0a, `results/smoke_ids_1/`; `SPEC.md` label O), so a body-only patch for S applies to O as it is.
 
-**The teacher-forced scorer's cause and fix** (`instruments_2026-11-08.md`). The parse in `decode_tf` never set the last prompt byte's boundary under the "next" convention (`mask[0, C - 1] = False`), so the first answer rows read the body output of the patch before the prompt's last patch; `decode` has a boundary there on 1,200 of 1,200 items. Under "same", each bit landed one position early. Two more faults: the byte was the argmax of the folded probabilities, not the folded argmax over all 520 classes, and the saved boundaries were replaced after the last forward. Fixed in `948262231`: z_{C-1} is set as `generate`'s forced step sets it, "same" raises, the byte is the folded argmax over 520 classes, and the loop stops before replacing the mask. `test_decode_tf_known` checks it against `decode` on a fake whose forward and `generate` agree, and both old rules must fail it. Its agreement, stability and speedup on the real model are unmeasured until a rerun of the agreement check.
+**(b) What is ready or running** (checked 05:00Z, 2026-11-10). Nothing on a GPU: no pg instance running. On this branch: the dpkg lock fix
+(`c8fe90f47`, every apt call through `bytegraft_venv.apt_install`) and the path fix (`ece60d50f`: a repo file named by `BG_BEAT` or `BG_NOTES`
+goes to the run's `in/` on S3; `bg_launch.sh` refuses a job argument naming a repo file `pg.py` does not ship; harness scenario
+`launch_args`); note `infra/aws_pg/operations/2026-11-09_dpkg_lock_at_boot.md`. Dry runs at `ece60d50f`: core 798, harness 36, arms 1,895, reader 147. The scripted arms
+(`BG_ARM` grad, random, lora, lora_svd) are uncommitted work on `research/bytegraft-arms` in `../interp_research-bytegraft-arms`, which
+also edits `launch_editor.sh` and the harness dry run: merge with `ece60d50f` by hand. `o_transfer_1`: being built here next. `reads_1` and
+the rank-1 write tool: not built.
 
-**Two decisions, open on 2026-11-08, decided by the coordinator on 2026-11-09** on the owner's word of that day, "No there are no decisions that are mine. You are working autonomously." (§2):
-- **Decision D1, the editor model: decided 2026-11-09 by the coordinator.** Two editor runs on Fable 5.1 paired against the Opus repeat pair of round 3 at the same angle, P0 and allotment; the model id taken from the API's model list at launch; the cost written in round 3's PLAN.md before they run. The text as written on 2026-11-08 follows. MaceTenth's README reports weight writing by model: Breakout 500 (Fable), 55 (Opus), 10 (Sonnet); which-game reading 4 of 4 for Fable, Opus and Sonnet, 1 of 4 for Haiku. If the editor model matters that much, the choice of Opus 5.5 as the editor is the single largest lever in the plan. Option: two of the editor runs on Fable 5.1 through the API, inside the $400 soft ceiling, paired against two Opus runs with the same P0 and allotment. The model id is not typed from memory; it is taken from the API's model list at launch time. (Adoptions wrote "two of the twelve"; SPEC v2.6's rounds hold 11 editor runs.)
-- **Decision D2, the editor's execution substrate: decided 2026-11-09 by the coordinator.** The editor stays an API agent with a kernel on the instance: built; sandbox check 20 of 20 at `results/bytegraft/smoke/sandbox/3`; live run 9 turns, $0.147, at `results/bytegraft/smoke/t3/llm_1`. The options as written on 2026-11-08: API agent with a kernel on the instance (recommended), or a Claude Code subagent driving the instance.
+**(c) Next, in order.**
+1. With the launch fixes in: rehearsal `r2_2`; the scripted arms at 1,000,000 numbers (gradient ranking, random neurons, LoRA from
+   zero, LoRA from the top singular components of Δ) and at 8,537,341 (random neurons, LoRA); `o_transfer_1` (the stored patches
+   scored on O); `reads_1` (dose and depth interaction on log-odds). No API dollars in any of these.
+2. Rank-1 writes for the editor: design or build, then a read-only review against Bolmo's forward code, then a GPU test.
+3. `explore_1`: the full-allotment editor run from S at a cap of 1,000,000 numbers, with `explore_pre_2`'s notes, the build order
+   (MLP part first, then attention) and the scripted arms' scores as the numbers to beat; afterwards the scripted arms rerun at its
+   fit tokens.
+4. Before the tag `bytegraft-freeze-1`: decide W1's comparison set (random support, gradient ranking, LoRA, learned mask) and the
+   editor's units (neurons, heads, rank-1 components) and write them into `PREREG_1.md`; trim the real stage A from the rehearsal's
+   per-read seconds (27,911 s on the miniature set) to the reads that feed the editor or the win rule; then the tag, the real-seed
+   build, stage A on g6e.4xlarge, reader R-A (`--count-only` first, `--max-dollars`).
+5. A research pass with full-text reads of the five leads in `IDEAS.md` "Beyond this study", before round work.
 
-**Open work for the editor, before round 3 (adoptions M7 and M8 of `adoptions_2026-11-09.md`, from `research_pass_2026-11-09b.md`).**
-Each is built during stage A with its own known-answer checks and a review, and goes to the editor only after both.
-- **M7, proposal 4: a massive-activation scan of both bodies and a list of neurons not to edit.** On 20 items, per layer, the largest
-  |residual| per row, and the neurons whose `down_proj` write at row 0 exceeds 100 times the layer's median write; the list goes in the
-  editor's data folder as not to be edited, and A18's Spearman is reported with and without them. References: Sun, Chen, Kolter, Liu,
-  arXiv 2402.17762 (§1 to 3; zeroing four massive activations took WikiText perplexity from 5.47 to inf); Yu et al., The Super Weight,
-  arXiv 2411.07191 (§1 to 3; OLMo-1B layer 1 `down_proj` [1764, 1710] and [1764, 8041]). Pass 3 §A.
-- **M8, proposal 6: a written detector neuron in a quiet neuron, as one tool and one worked example.** At the `del_word` edit row: gate
-  rows from a probe separating edit rows from copied rows at the MLP input, up rows from a context probe, the down column from the mean
-  gradient of B4's margin at the edit row; placed in the quietest neurons of the chosen layer, with the sign rule checked. Offline check:
-  it fires on held-out `del_word` edit rows and stays silent on copied rows, ordinary text, the last prompt row and other tasks' edit
-  rows. References: Huang et al., Transformer-Patcher, arXiv 2301.09785 (§1 to 5.1); Uhlemann (NeoCortex), "Knowing Is Not Committing"
-  v0.3, https://github.com/NeoCortex0815/knowing-is-not-committing (§3.6 to 3.8, §8); Abbas, weightsmith,
-  https://github.com/adeeb10abbas/weightsmith (README, `study/results/ctrl/README.md`). Pass 3 §C, §D.
+**(d) Launch rules learned on 2026-11-09/10** (each also in §8).
+- A pre-flight with dollar, turn and seconds caps before any full-length editor run; its conversation, `tool_use.jsonl` and first
+  commit are read before the full run.
+- The goal text is an instrument and is reviewed like code: v3 named no per-item tool and the editor ran a gradient fit; v4 named the
+  method and the editor made 321 `head_patch` and 286 `patch` calls.
+- A gain is reported as the method's only after a scripted arm at equal size, items and fit tokens.
+- A claim about interaction or location is made on a continuous readout.
+- g6e.4xlarge first for any job that loads S, F and O.
+- A file passed to a job is on S3 or under a path `pg.py` ships (`infra/aws_pg/config.py` `SHIPPED`).
+- A known-answer test must not be solvable by subtracting the two weight files.
 
-The budget under v2.7 (`SPEC.md` §16): about 158.6 L40S GPU-h, 180.2 to 193.4 billed instance-hours against the ceiling of 200 (198.2 to 212.8 with the 10% rerun reserve), and $193 to $284 of API tokens against the soft ceiling of $400 (hard ceiling $600, 2026-11-08); all assumed, measured by the round jobs. v2.7 adds 1.2 GPU-h to v2.6's 157.4: the three reads before A1, and each random comparison read both unscaled and dosed.
-
-The text from here down is the handoff of 2026-11-07, with its step list kept as written; §0 above supersedes its order.
-
-**The engineering is ready except one launcher change, and no round has run.** The next agent does three things in order. First, build the renewal that replaces fixed job budgets (step 1). Second, finish the rehearsal on the miniature item-set folder (step 2). Third, start the research at the preliminary measurements L4 to L6 and pre-registration 1 (step 3).
-
-The session that wrote this ran with transcript saving off and cannot be resumed. Everything it knew that matters is in this file, the files it points to, git, and S3.
+**(e) The five ideas steering the next runs (2026-11-10).**
+1. *A patch can be scored on the token-level model.* S's body equals O's, and F's whole body in O already moves the word tasks with no
+   training (sub_word 15 to 51, ins_word 8 to 34, del_word 8 to 30, swap_word 1 to 15). The editor's patch and the gradient ranking's
+   tie on S (25.54 and 26.29 on `check`); a patch that holds the mechanism should carry over to O and a patch fitted to the byte
+   interface should not. Test: `o_transfer_1`, no API dollars (`openings_2026-11-10.md` O25).
+2. *The editor's unit becomes the rank-1 component.* A neuron is 6,144 numbers, a whole head 1,048,832, a rank-1 component on a
+   2048×2048 projection 4,096; at a cap of 1,000,000 one head does not fit, so without rank-1 writes the small-size test is unfair to
+   the editor. A rank-1 component has a readable "when" (v) and "what" (u), which suits a reason for every change. Test: the rank-1
+   write tool, then `explore_1` (O22).
+3. *The comparisons at small size are LoRA and a random support.* A rank-1 LoRA on every body matrix (753,664 numbers) fits inside
+   1,000,000 and is the field's standard small weight change; a random support goes beside it. The win is then measurable without an
+   outright win: how much smaller the patch can be at equal score when the units are chosen with understanding. Test: the scripted
+   arms at 1,000,000 and 8,537,341 (O23).
+4. *Build order.* On log-odds attention alone gives +0.06 and MLP alone +1.81 (`results/body_split_logodds/`), so the next editor's
+   notes say: build the MLP part first, then the attention routing. Test: `explore_1`, and `reads_1` part 2 (O20).
+5. *Where this study is hard.* Bolmo's second stage sits at the construction end (the sample breaks the model, no single layer carries
+   the gain, the interaction is real), the hard case for agent-written edits; an RL-trained pair such as the owner's math model sits
+   at the easy end and is a candidate second skill after this one has a result (`SPEC.md` §11.2, `IDEAS.md` X6).
+Caution, with its refuter: an agent may write a routing change directly where a gradient fit has little signal until the MLP feature
+exists; against it, the fit has F as a target at every position, so it may have no plateau. Decided by the 1,000,000-number runs and
+the score against fit tokens (O28).
 
 ## 1. Where the work is
 
@@ -173,6 +127,10 @@ These are binding on the spec, the editor prompt, notes and reports.
   - The go for GPU work is taken: the rehearsal launches after C51 and its review.
   - Decision D2: the editor stays an API agent with a kernel on the instance (built; sandbox check 20 of 20 at `results/bytegraft/smoke/sandbox/3`; live run 9 turns, $0.147, at `results/bytegraft/smoke/t3/llm_1`).
   - Decision D1: two editor runs on Fable 5.1, paired against the Opus repeat pair of round 3 at the same angle, P0 and allotment; the model id taken from the API's model list at launch; the cost written in round 3's PLAN.md before they run.
+- **2026-11-09:** "Good, I agree. Please apply your changes. Let's not get stuck in the weeds. We just want to make sure as we do longer or bigger runs (in terms of time and API money spend) we are not running anything malformed and we will not waste money or time - Precious resources."
+- **2026-11-09:** "Less context, less text, more misson, more real work"
+- **2026-11-10 UTC:** "Think more Abstractly and creatively. Be amazed and awe-inspired by these ideas. Explore the possibilities."
+- **2026-11-10 UTC:** "Update our research documents, most relevant ones. Set us up for success." This is the coordinator's reading of the dictated message, which reads "Great update. Our research documents, most relevant ones Set us up for success."
 
 ## 3. Standing rules, from CLAUDE.md and the user
 
@@ -333,6 +291,19 @@ bash studies/bytegraft/scripts/rehearse.sh <a log folder outside the repo> r1a_5
 - The goal text decides the method. The first editor run from S (`explore_pre_1`, goal text v3, 2026-11-09) was told every tool
   is open, had tool names and no reference, read source for six turns, then fit a gradient ranking of 1,600 neurons: the
   comparison, not the method. Goal text v4 states the method and carries a tool reference.
+- Launch rules of 2026-11-09/10 (§0 (d)), one per line:
+- A pre-flight with dollar, turn and seconds caps comes before any full-length editor run; its conversation, `tool_use.jsonl` and
+  first commit are read before the full run.
+- The goal text is an instrument and is reviewed like code: v3 named no per-item tool and the editor ran a gradient fit; v4 named
+  the method and the editor made 321 `head_patch` and 286 `patch` calls.
+- A gain is reported as the method's only after a scripted arm at equal size, items and fit tokens (`matched_1` tied
+  `explore_pre_2` on `check`, −0.75, −2.71 to 1.21).
+- A claim about interaction or location is made on a continuous readout: accuracy put the body split's interaction at most of the
+  gain, log-odds at about 38%.
+- g6e.4xlarge first for any job that loads S, F and O: GPU test run 1 was killed by the host's memory on a 64 GB g6e.2xlarge.
+- A file passed to a job is on S3 or under a path `pg.py` ships (`config.SHIPPED`): `matched_1m_2` died at boot on
+  `--beat studies/...`. `bg_launch.sh` now refuses such an argument.
+- A known-answer test must not be solvable by subtracting the two weight files (`r1_pre_1`, opening O19).
 
 ## 9. Laptop dry runs
 
@@ -383,3 +354,131 @@ Counts after the sixth review (2026-11-09, Python 3.13.11, torch 2.15.0): core 7
 - **2026-11-07, later:** the two-lens review (`review_2026-11-07_lenses.md`) and SPEC v2.5. WeightLoop read (`LIT_surgery.md` §8): it does not pre-empt W1. R1 is the known-answer run; R2 waits for round 3 or later. The essay's "bitter lesson" line and the umbrella-to-bee quotes are in `SPEC.md` §0 and the review.
 - **Unrelated to BYTEGRAFT:** a hackathon side project tested the SubQ API on 2026-11-07. Nothing here depends on it.
 
+## 13. §0 as it stood on 2026-11-09 (history)
+
+No round has run. Read, in this order: `MISSION.md` (the mission, working rules 1 to 9, the words we use), `SPEC.md` v2.7 (§1.1 C26 to C46 list what changed; §8 "Stage A as the code runs it" lists where the code still differs), `openings_2026-11-08.md` (what the preliminary measurements opened), `adoptions_2026-11-08.md` (Fable's decisions A1 to A19 and L1 to L7, and the two decisions for the user), `instruments_2026-11-08.md` (the teacher-forced scorer's zero, its cause and fix; §9, the review's findings with their status and every instrument's known-answer check), `review_2026-11-08_instruments.md` (the adversarial review of the per-item instruments), `research_pass_2026-11-08.md` (research pass 1, merged into `LIT_surgery.md` §9).
+
+
+**Where things stand at `40a939be7`, 2026-11-09 19:10Z. Start here.**
+
+The code is at `40a939be7` on `research/bytegraft` (pushed: no). Dry runs there: core 742, harness 30, arms 1,896, reader 140
+(§9). Today: two memory faults fixed and measured (GPU test runs 2 to 4); six reviews, each finding's status in
+`instruments_2026-11-08.md` §12 to §17; research pass 3 and its adoptions; openings O9 to O18; predictions up to Y42 (`SPEC.md` §15);
+SPEC changes up to C63; record versions for resumed reads; `PREREG_1.md` lists what the rehearsal already read. Readings: `JOURNAL.md`.
+Later on 2026-11-09, at `5008091de`: R1 made launchable (goal text v3, no data folder, C(F) read on R1's own `dev`, `--model`, the
+kernel's logs copied during the run, `launch_r1.sh` passing extra arguments), the reader's `--max-dollars` and any results-table prefix,
+round 2's kept set as its default. Dry runs there: core 742, harness 31, arms 1,898, reader 147. Nothing of it has run on a GPU.
+
+Running: the rehearsal's stage A step `r1a_4`, instance `i-05b044c78821b7c8d` (g6e.4xlarge, us-east-1d), launched 15:39:03Z from
+`../interp_research-bytegraft-launch` at `c9a366a58`; step prefix `results/bytegraft/smoke/rehearsal_2/r1a_4`, results table
+`results/bytegraft/smoke/rehearsal_2/board/`, item set `results/bytegraft/bank/mini_8/season_1/`. The local `rehearse.sh` chain that
+launched it was stopped on purpose at 16:01:36Z, so it cannot launch `r1b_1` from the old commit; the instance runs on.
+
+Next, in order (the owner's decision of 2026-11-09, `JOURNAL.md`):
+1. When `s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/r1a_4/STATUS` reads `exit=0`: move
+   `/Users/abaybektursun/projects/interp_research-bytegraft-launch` to `5008091de` or later (detached, clean; `40a939be7` would run every
+   round 2 arm, not the kept set), and from there run
+   `BG_TYPES=g6e.4xlarge bash studies/bytegraft/scripts/rehearse.sh <log folder> r1b_1 r2_1`. The step prefixes must be fresh; `r1b_1` and
+   `r2_1` have never launched. If STATUS reads `exit=1`: read `job.log`'s traceback, fix it here, have the fix reviewed, and relaunch stage A
+   as `r1a_5` on the same table.
+2. R1, decided by the coordinator on 2026-11-09: smoke_7's items (1,200 `dev`), no data folder (its ranking by ‖Δ(n)‖ holds about 60 of
+   the 300 planted neurons), goal text v3, C(F) for the pass rule read by the job on the same `dev` items (`out/r1_dev.json`, `r1_pass` in
+   `metrics.json`). It needs nothing from the rehearsal. From a launch worktree at `5008091de` or later:
+   - Preflight: `BG_LOG=<log> bash studies/bytegraft/scripts/launch_r1.sh r1_pre_1 1 1 --limit-dollars 2 --limit-turns 10 --limit-seconds 1800`.
+     Read under `s3://pg-lineage-769063704696/results/bytegraft/r1/r1_pre_1/out/`: `r1_dev.json` (before the first turn), `config.json`,
+     `conversations/1.json`, `turns/`, `cells.jsonl`, `metrics.json` `meter`. Stop and fix if F_def's `dev` score is not below F's by more
+     than 2 points, the goal text's numbers differ from `r1_dev.json`, a turn's model is not `claude-opus-5-5`, or refusals or kernel
+     crashes appear.
+   - Then R1: `BG_LOG=<log> bash studies/bytegraft/scripts/launch_r1.sh r1_1 1 1` (10,800 kernel seconds, 250 turns, $25). The outcome is
+     `metrics.json` `r1_pass` and `r1_reasons`.
+3. The editor's attention tools (`../interp_research-bytegraft-attn`, branch `research/bytegraft-attn`): merged after review and one GPU
+   test run, before round 3.
+4. Pre-registration 1's tag `bytegraft-freeze-1`, with `PREREG_1.md`'s open lines filled (Y39, Y41, Y42 read by `r1a_4`); the item-set
+   build with the real seed (`PREREG_1.md`, the build command); round 1 stage A on the real item set, on g6e.4xlarge; the reader's R-A,
+   with `--count-only` first.
+5. Stage B and R-B; round 2 cut to about half; round 3 with the attention tools.
+
+Worktrees: `../interp_research-bytegraft` (this one, branch `research/bytegraft`): all code and documents. `../interp_research-bytegraft-launch`:
+rehearsal launches, detached at the commit it launches. `../interp_research-bytegraft-launch2`: GPU test runs, detached likewise. The review
+worktree: read only. Nobody edits a launch worktree; code reaches a launch only through a new detached commit there.
+
+SSM holds two of the three Anthropic keys (§10).
+
+Open work for the editor before round 3 (written out below): the massive-activation scan (M7), the detector-neuron tool (M8), and the
+edit-row gradient arm (M9), decided at round 2's planning with its cost. From opening O18, not built now: a target for the per-item
+tools that reads the boundary decision at the row before j* on the 18 items whose answer parses differ from C-1 on; and O13 read on the
+`dev` items, so each editor's first-divergence row carries a flag.
+
+| step | state | artifact |
+|---|---|---|
+| 1. The renewal: no fixed budget, health checks at intervals | done | commits `4549da086`, `081f2c884`; `results/bytegraft/lease/1/` |
+| preliminary measurements, `look2` `--part twin`, 2026-11-07 | done: the agreement check, `decode` throughput, L8, R1's defect, the per-layer count of the most-changed neurons | `s3://pg-lineage-769063704696/results/bytegraft/look2/1/twin/out/metrics.json` |
+| the teacher-forced scorer's zero | cause found and fixed, commit `948262231`; the fixed scorer has not been rerun on the real model | `instruments_2026-11-08.md` |
+| 2. The rehearsal on the miniature item-set folder | pending | §7 step 2 below |
+| `look2` `fits` (L4 to L6) | pending; about 6 GPU-h by the job's docstring | `scripts/launch_look2.sh 1 fits` |
+| R1, the known-answer run | pending; F_def uses 300 neurons. Before it runs: review C1 (score the standing commit's reasons) and C6 (`unexplained`, `changed_outside_neurons`), SPEC v2.7 C43 | `scripts/launch_r1.sh` |
+| the editor's per-item instruments, and checks for the eight instruments that had none | done, commit `f40a466e5`; dry runs core 472, harness 30, arms 1,515 | `instruments_2026-11-08.md` §9.2 |
+| adversarial review of those instruments | done, commit `bd24152a1`: 1 finding would give a wrong number in round 1 (W1), 8 could, 6 need a GPU, 5 change no number | `review_2026-11-08_instruments.md`; status of each in `instruments_2026-11-08.md` §9.1 |
+| stage A's reads in code | done, commit `b217c9cd3`, run on fakes only; dry runs core 495 checks, harness 30 scenarios, arms 1,586 checks | `infra/aws_pg/jobs/bytegraft_round1.py`; `SPEC.md` §8 |
+| SPEC v2.7 | done, documents only: `attribution` for `direct_effect`, the A18 check defined, the three reads before A1, entry fields, the code's stage A written in | `SPEC.md` §1.1 C40 to C46 |
+| code fixes of 2026-11-08 | done: the editor's data folder holds the neuron map and the layer map, round 1 reads by `decode` in the job and three workers, `attribution` renamed and refused without a recorded check, entry fields of C43 (`2c9db5965`); the folder's leak filter (C47) and the worker count from free memory (C48) (`b8926b9b8`) | `SPEC.md` §8, "Stage A as the code runs it", rows 13 to 19 |
+| adversarial review of stage A's code | done, commit `53112e467`: 1 finding would give a wrong number in round 1 (W1, the deciding row predicted the gold's leading space), 7 could, 5 need a GPU, 5 change no number | `review_2026-11-08_stage_a.md`; status of each in `instruments_2026-11-08.md` §10 |
+| the stage A review's fixes | done, the commit after `53112e467`: the deciding row predicts the first gold byte that is not a space (C49); the check on `attribution` ablates every neuron and needs 200 above the spread (C50); A3's check on 72 items stops the job; the dose match over one item set; keystone-free random sets; A5 without the BOS row; the item-set folder a required launch argument; `check` rounded in the editor's data folder; dry runs core 626, harness 30, arms 1,633. Open: stage A review U1, U2, U3 (the GPU reads them), §16 not recomputed (N2), reason rows written with plain `open()` (N3) | `SPEC.md` §1.1 C47 to C50, §3.8, §8; `JOURNAL.md` |
+| round 1 stage A | **ready to launch, pending the user's word.** `BG_LOG=<log file> bash studies/bytegraft/scripts/launch_round1.sh <attempt> A <item-set folder>`, the folder an S3 prefix ending in `/`; for the first attempt with the season's folder: `BG_LOG=/tmp/bytegraft_r1a_1.log bash studies/bytegraft/scripts/launch_round1.sh 1 A s3://pg-lineage-769063704696/results/bytegraft/bank/season_1/`. The script passes `--twin` and `--planted` (look2's stored rows and `metrics.json`). The job opens with `dev` and `check` reads, so the folder it names must hold the season's items built with the real seed (pre-registration 1, §7 step 3). Before A1, in order: the empty patch `R1.empty`; the deciding-row check at the deciding row against look2's stored `decode` rows (tolerance 1e-4; a mismatch stops the job); S and F on the 1,200; the keystone list | `SPEC.md` §8 |
+| preparation of 2026-11-09, nothing on a GPU | done: three faults found by reading (`JOURNAL.md` 2026-11-09) | the rows below |
+| `rehearse.sh` brought to the real launch's arguments | done, commit `56646af37`: O's weights (`models--allenai--OLMo-2-0425-1B`, which the O reads load), `--twin` and `--planted` (look2's stored rows and `metrics.json`) for the round 1 steps, as `launch_round1.sh` passes them; not run | `scripts/rehearse.sh` |
+| Y36 and the predictor-bit record | done, commit `25549e34e`: the deciding-row check records whether the predictor's bit at C-1 with the space ahead equals the forced step's class, one predictor forward per spaced item; prediction Y36 written before data | `stage_a.json` `v26.deciding_row_check.predictor_bit_at_C1`; `SPEC.md` §8, §15 |
+| `--dataset-pins` in the plain form `alias=sha,alias=sha` | done, commit `25549e34e`: the launcher's shell strips JSON quotes (§8); JSON still accepted | `bytegraft_season.parse_pins` |
+| suite pins reach their subtasks; OLMES reads `revision` | done, commit `c34838eaf`: a pin keyed by `arc:rc::olmes:full` (2 subtasks) or `mmlu:rc::olmes` (57) now reaches each subtask; OLMES at `b501f111` passes a task config's `revision` to `datasets.load_dataset` (`oe_eval/tasks/base_task.py:178`) | `bytegraft_fold.task_config` |
+| pre-registration 1 | drafted, not tagged: commits `163ed3586` and `c34838eaf`; the tag `bytegraft-freeze-1` goes on the commit that holds it, right before the item-set build | `PREREG_1.md` |
+| the reader runs R-A and R-B and their control runs | built with their dry run and launch script, merged (`c0c7048ab`); `check` values follow §5.4, R-B's added inputs and the copy of R-A's diagnosis to the results table, commit `6886a06cf`; not run | `infra/pg/bytegraft_reader.py`, `scripts/launch_reader.sh`, `scripts/READER_BRIEF.md` |
+| laptop dry runs | green at `6886a06cf`: core 626 checks, harness 30 scenarios, arms 1,647 checks, reader 133 checks; `look2` offline `twin` and `fits` pass | §9 |
+| the deciding row moves to S's first wrong byte (C51) | done, commit `b0051894d`, run on fakes only: j* is S's first wrong answer byte under `decode` (C49's byte when S is right), read on the prompt plus gold[:j*] on `generate`'s parse; every per-item instrument takes `offset=`; the deciding-row check compares at j*; dry runs core 663, harness 30, arms 1,649, reader 133. The measurement: S's first error is at C49's byte on 127 of the 350 items F gets right and S wrong | `SPEC.md` §1.1 C51, §3.8; `JOURNAL.md` 2026-11-09; `instruments_2026-11-08.md` §11 |
+| research pass 2 and openings O9 to O12 | merged (`0b8af51ca`): `research_pass_2026-11-09.md`, `openings_2026-11-09.md`, `adoptions_2026-11-09.md` (B1 to B8, M1 to M5), `results/look2_first_errors/` | `adoptions_2026-11-09.md` |
+| C52: margins (B4), the forced first divergence read with Y37 (B2, B3), the first-divergence table (B1, B6), the strict scorer in every table (B5), unchanged entries of Δ (B7), W1 restated (B8) | done, the commit after `0b8af51ca`, run on fakes only; dry runs core 683, harness 30, arms 1,835, reader 139 | `SPEC.md` §1.1 C52, §2.1, §2.2, §3.3, §8, §15 Y37, §16; `instruments_2026-11-08.md` §11.1 |
+| C52 committed | `119db271f` | as above |
+| the review of C51 (`review_2026-11-09_c51.md`) and the coordinator's decisions | done, the commit after `119db271f`, run on fakes only: the deciding-row check against this job's own rows with the invariant (C1); A18's children given j* (C2); `patch`'s prefix fields (C3); SPEC C53, the float-rounding rule for the deciding-row and A3 checks, with the ieee diagnostic (U1); the forced-parse comparison in the O10 read (U2); `dose_match` records "not matched" (U3); N1 to N7. Dry runs core 694, harness 30, arms 1,843, reader 139 | `SPEC.md` §1.1 C53, §3.8, §8, §16; `instruments_2026-11-08.md` §12 |
+| the first launch: the smoke build of the item set (smoke 8) | done, `exit=0` at 09:12:58Z 2026-11-09 on `i-0e5e9894dd35fa334`, about 9 billed minutes of r7i.2xlarge; every seed-decided file byte-identical to smoke 7's; it found the `.jsonl` read fault (U+2028 inside a row; `splitlines()`), fixed on the reader side with `out/args.json` in every job and the rehearsal moved to `smoke/rehearsal_2/` and `bank/mini_8`, the commit after `0a41ec76a`; bytegraft launches leave the active registry at launch (`bg_launch.sh`) | `JOURNAL.md` 2026-11-09; `results/bytegraft/smoke/season_build/8/1/`; `infra/aws_pg/operations/2026-11-09_reconcile_agent_and_bytegraft.md` |
+| the second review, of the C52 and C53 code (`review_2026-11-09_c52_c53.md`), and the coordinator's decisions | done, the commit after `6baa6b2bc`, run on fakes only: SPEC C54 (an S item with no stored position stops the deciding-row check; Y37's population 321 of 350, the items whose first wrong byte is the last gold byte left out; the editor's table shows the strict read on `dev` only; first-divergence rows with a drawn `check` word leave the folder's copy; the reads that decide nothing run after A1); the ieee child loads S alone; 5 items per task by seed; `stage_a_forced.json` counts only; `generate`'s processor list checked in the forced read; dry runs core 702, harness 30, arms 1,863, reader 140 | `SPEC.md` §1.1 C54, §8, §15 Y37; `instruments_2026-11-08.md` §13; `JOURNAL.md` 2026-11-09 |
+| the rehearsal's first step, `smoke/rehearsal_2/r1a_1` | stopped 12 minutes in, in `R1.S`'s `realized_change`: a CPU accumulator met the residuals on `cuda:0`; fixed in the commit after `b55c8f80b`, with every tensor constructor of the library and the round jobs read for the same fault (none other found); `bytegraft_venv.ensure` now stops `unattended-upgrades` and the apt-daily units before `apt-get` and waits up to 600 s for the dpkg lock (smoke build 10's first attempt died at boot on it) | `JOURNAL.md` 2026-11-09 |
+| the GPU smoke test (SPEC §13.3) | built, commit `ce6db919b`: `infra/aws_pg/jobs/bytegraft_gpu_smoke.py`, `scripts/launch_gpu_smoke.sh <attempt> <item-set folder>`; on the arms fake 98 tests, all passed but the planted failure and the one test behind it. Launch requested from the pinned worktree at `ce6db919b`; no file under `results/bytegraft/gpu_smoke/` at 11:09Z, so its state is not known here | `JOURNAL.md` 2026-11-09 |
+| smoke builds 9, 10 and 11, and Lambada's pin | done 2026-11-09: 9 (a nonexistent ARC revision) and 11 (a nonexistent Lambada revision) stopped on `RevisionNotFoundError`, so a pin reaches the loader; 10's first attempt died at boot on the dpkg lock, its second passed with the four pins, every file equal to smoke 8's but `revisions.json`. `PREREG_1.md` and §7 step 3 carry `lambada=900124bf3b8235c6daf21033af9948b3f07346c4` | `JOURNAL.md` 2026-11-09, the first launches |
+| the rehearsal's second step, `smoke/rehearsal_2/r1a_2` | running at 11:09Z: g6e.2xlarge `i-03aba4640ca63b31b`, launched 10:43:03Z from `dd22e5473`; `job.log` and `heartbeat.jsonl` written at 11:09:13Z; the results table holds `R1.S`, `R1.empty`, `R1.F`, `R1.F2` (11:03:45Z) and `stage_a_bases.json` (11:06:41Z). First rows in the JOURNAL, exploratory | `results/bytegraft/smoke/rehearsal_2/` |
+| the deciding-row check's first reading on the real models, and opening O13 | `r1a_2`, 11:12:24Z: "equal within float rounding" over 2,357 items, Y36 999 of 999 (S) and 956 of 956 (F), bases equal to look2's; `parse_differs_S_F` 332 of 1,157 became O13, the parse swap after O10 with Y38 (SPEC C55), in code in the commit after `4ecbac67a`, run on fakes only; dry runs core 705, harness 30, arms 1,868, reader 140 | `JOURNAL.md` 2026-11-09; `openings_2026-11-09.md` O13 |
+| GPU smoke test 1 and the memory faults | test run 1 (`ce6db919b`, g6e.2xlarge, about $2.71): 80 of 98 tests recorded, 76 passed; a read worker died of GPU memory at `stageA.keep_curve`, the job was killed by host memory in `stageA.o_reads`. Fixed in the commit after `9ad9e0b4a`: the per-read worker count with the allocator's free blocks returned first (C48 amended), a dead worker's exit code and stderr in the error and its pool thrown away, the SVD table freed after `save_svd`, the library's reference to the last candidate state dropped after each entry, the memory record per read and per test, `--tests`. Stage A and the GPU smoke test run on g6e.4xlarge (`BG_TYPES`, default `g6e.4xlarge,g6e.2xlarge`) until a measured host peak under 50 GB. Also C56 (tied bits in the parse checks) and O14 (A18 at layers 0, 5, 10; C57, Y39) | `infra/aws_pg/operations/2026-11-09_gpu_smoke_1.md`; `JOURNAL.md` 2026-11-09 |
+| opening O15, the kinds, the margin target | done in the commit after `5a6fee4f8`, run on fakes only: `edit_row` and `kind` in every first-divergence row of the editing tasks and the kinds counted per task (C58, Y40); `attribution` and `ablate_effect` with `target="margin"`, A18 recording both Spearmans (C59); `results/look2_first_errors/failure_kinds.py` and its output | `openings_2026-11-09.md` O15; `JOURNAL.md` 2026-11-09 |
+| the third review (`review_2026-11-09_o13_to_c59.md`), O16 and C61 | done in the commit after `b4db1863c`, run on fakes only: O13's answer-bits-only swap with Y38 amended (U1); C56's tied-read count (U2); each worker's peak GPU memory in the record (U3); the sixth kind and N2 to N6; `rows="all"` on `ablate_effect` and `attribution`, the all-row check at layers 0, 5, 10 and 15 with Y41 (C60); the copy map reads the margin and Y30 is read only with 50 nonzero scores (C61) | `instruments_2026-11-08.md` §14; `SPEC.md` §1.1 C60, C61; `openings_2026-11-09.md` O16 |
+| research pass 3 (`research_pass_2026-11-09b.md`) and the coordinator's decisions | done in the commit after `e74c15c0c`, run on fakes only: B9, verified recall and slope beside every A18 Spearman; B10, the every-row guards (cancellation ratio, row-0 share, `ablate_effect` rows `all_but_first` and `first`, 40 more forwards per checked layer); B11, the body swap split into attention and MLP after A3 (SPEC C62, Y42, opening O17); M6 to M9 recorded with when they are decided | `adoptions_2026-11-09.md` (research pass 3); `LIT_surgery.md` §9 (29 rows); `SPEC.md` C62, Y42; `openings_2026-11-09.md` O17 |
+| **launches come from pinned worktrees** | since `r1a_2`, every launch is made from a detached worktree at the commit it runs: `../interp_research-bytegraft-launch` (the rehearsal, at `dd22e5473`) and `../interp_research-bytegraft-launch2` (the GPU smoke test, at `ce6db919b`). The rule: nobody edits those two worktrees; code changes are made in this worktree on `research/bytegraft` and reach a launch only through a new pinned worktree at a named commit | coordinator, 2026-11-09 |
+| next | see "Where things stand" above | |
+
+**The preliminary measurements of 2026-11-07,** on the 1,200 published CUTE items of the smoke item-set folder (100 per task), by `decode`, all exploratory, keys under `steps` of the `look2` metrics file above: C(S) 23.83 (`twin_S.C_decode.C`), C(F) 54.33 (`twin_F.C_decode.C`), a gap of 30.5. S with F's body 42.3, S with F's decoder 13.6, the weight average at α 0.5 31.5 (`twin_swap_body`, `twin_swap_decoder`, `twin_alpha_0.5`, as read in `openings_2026-11-08.md`). `decode` 0.22 s per item on one process (`twin_S.s_per_item_decode`), 8.69 items per second with four processes against 4.48 with one (`throughput.4.items_per_s_total`, `throughput.1.items_per_s_total`). O 22.0, O with F's body 26.0 at α 1 and 27.1 at α 0.5 (`L8.O.C`, `L8.O_with_F_body.C`, `L8.O_with_F_body_alpha_0.5.C`). R1's defect drops C(F) by 3.58 points at 100 neurons and 5.42 at 300 (`R1_defect.100.drop`, `R1_defect.300.drop`), so F_def uses 300. The teacher-forced scorer read 0 on every task on every state; agreement 0.457 to 0.864, speedup 1.6 to 1.8 (`G_TWIN.verdict.same.agreement_min`, `G_TWIN.verdict.same.speedup_min`), so it is cancelled and `decode` scores everything.
+
+**The teacher-forced scorer's cause and fix** (`instruments_2026-11-08.md`). The parse in `decode_tf` never set the last prompt byte's boundary under the "next" convention (`mask[0, C - 1] = False`), so the first answer rows read the body output of the patch before the prompt's last patch; `decode` has a boundary there on 1,200 of 1,200 items. Under "same", each bit landed one position early. Two more faults: the byte was the argmax of the folded probabilities, not the folded argmax over all 520 classes, and the saved boundaries were replaced after the last forward. Fixed in `948262231`: z_{C-1} is set as `generate`'s forced step sets it, "same" raises, the byte is the folded argmax over 520 classes, and the loop stops before replacing the mask. `test_decode_tf_known` checks it against `decode` on a fake whose forward and `generate` agree, and both old rules must fail it. Its agreement, stability and speedup on the real model are unmeasured until a rerun of the agreement check.
+
+**Two decisions, open on 2026-11-08, decided by the coordinator on 2026-11-09** on the owner's word of that day, "No there are no decisions that are mine. You are working autonomously." (§2):
+- **Decision D1, the editor model: decided 2026-11-09 by the coordinator.** Two editor runs on Fable 5.1 paired against the Opus repeat pair of round 3 at the same angle, P0 and allotment; the model id taken from the API's model list at launch; the cost written in round 3's PLAN.md before they run. The text as written on 2026-11-08 follows. MaceTenth's README reports weight writing by model: Breakout 500 (Fable), 55 (Opus), 10 (Sonnet); which-game reading 4 of 4 for Fable, Opus and Sonnet, 1 of 4 for Haiku. If the editor model matters that much, the choice of Opus 5.5 as the editor is the single largest lever in the plan. Option: two of the editor runs on Fable 5.1 through the API, inside the $400 soft ceiling, paired against two Opus runs with the same P0 and allotment. The model id is not typed from memory; it is taken from the API's model list at launch time. (Adoptions wrote "two of the twelve"; SPEC v2.6's rounds hold 11 editor runs.)
+- **Decision D2, the editor's execution substrate: decided 2026-11-09 by the coordinator.** The editor stays an API agent with a kernel on the instance: built; sandbox check 20 of 20 at `results/bytegraft/smoke/sandbox/3`; live run 9 turns, $0.147, at `results/bytegraft/smoke/t3/llm_1`. The options as written on 2026-11-08: API agent with a kernel on the instance (recommended), or a Claude Code subagent driving the instance.
+
+**Open work for the editor, before round 3 (adoptions M7 and M8 of `adoptions_2026-11-09.md`, from `research_pass_2026-11-09b.md`).**
+Each is built during stage A with its own known-answer checks and a review, and goes to the editor only after both.
+- **M7, proposal 4: a massive-activation scan of both bodies and a list of neurons not to edit.** On 20 items, per layer, the largest
+  |residual| per row, and the neurons whose `down_proj` write at row 0 exceeds 100 times the layer's median write; the list goes in the
+  editor's data folder as not to be edited, and A18's Spearman is reported with and without them. References: Sun, Chen, Kolter, Liu,
+  arXiv 2402.17762 (§1 to 3; zeroing four massive activations took WikiText perplexity from 5.47 to inf); Yu et al., The Super Weight,
+  arXiv 2411.07191 (§1 to 3; OLMo-1B layer 1 `down_proj` [1764, 1710] and [1764, 8041]). Pass 3 §A.
+- **M8, proposal 6: a written detector neuron in a quiet neuron, as one tool and one worked example.** At the `del_word` edit row: gate
+  rows from a probe separating edit rows from copied rows at the MLP input, up rows from a context probe, the down column from the mean
+  gradient of B4's margin at the edit row; placed in the quietest neurons of the chosen layer, with the sign rule checked. Offline check:
+  it fires on held-out `del_word` edit rows and stays silent on copied rows, ordinary text, the last prompt row and other tasks' edit
+  rows. References: Huang et al., Transformer-Patcher, arXiv 2301.09785 (§1 to 5.1); Uhlemann (NeoCortex), "Knowing Is Not Committing"
+  v0.3, https://github.com/NeoCortex0815/knowing-is-not-committing (§3.6 to 3.8, §8); Abbas, weightsmith,
+  https://github.com/adeeb10abbas/weightsmith (README, `study/results/ctrl/README.md`). Pass 3 §C, §D.
+
+The budget under v2.7 (`SPEC.md` §16): about 158.6 L40S GPU-h, 180.2 to 193.4 billed instance-hours against the ceiling of 200 (198.2 to 212.8 with the 10% rerun reserve), and $193 to $284 of API tokens against the soft ceiling of $400 (hard ceiling $600, 2026-11-08); all assumed, measured by the round jobs. v2.7 adds 1.2 GPU-h to v2.6's 157.4: the three reads before A1, and each random comparison read both unscaled and dosed.
+
+The text from here down is the handoff of 2026-11-07, with its step list kept as written; §0 above supersedes its order.
+
+**The engineering is ready except one launcher change, and no round has run.** The next agent does three things in order. First, build the renewal that replaces fixed job budgets (step 1). Second, finish the rehearsal on the miniature item-set folder (step 2). Third, start the research at the preliminary measurements L4 to L6 and pre-registration 1 (step 3).
+
+The session that wrote this ran with transcript saving off and cannot be resumed. Everything it knew that matters is in this file, the files it points to, git, and S3.

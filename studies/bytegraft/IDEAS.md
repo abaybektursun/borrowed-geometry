@@ -381,3 +381,48 @@ Run the same input through a dynamically encoded byte-level model and a token-le
 their activations, and have an LLM merge the specific weights needed. No linear projection, no gradient learning.
 Source: user, 2026-11-05. Design in `FRAME.md`.
 Refuted if: bits per byte does not beat both the random edit and the no-donor arm at any budget.
+
+## Beyond this study (2026-11-10, from the owner's questions)
+
+Every item below is an idea, not a result. Every paper named is a lead whose full text has not been read; the next research pass
+reads them. They are not in `LIT_surgery.md`.
+
+**X1. The clean-circuit hypothesis for RL-trained models (the owner's).** Two rows, each with its refuter.
+- Row 1: an RL weight change is a few rank-1 (when, what) components. Predicts: a low-rank part of the change, or a few steering
+  vectors, recovers most of the gain. Refuted if the gain needs high rank.
+- Row 2: a supervised stage's change is a circuit with necessary parts. Predicts: random samples of the change fail. Refuted if random
+  samples keep the gain.
+- His earlier data: on OLMo-3.1-7B-RL-Zero-Math a random 0.1% of the MLP change scaled by 1,000 read 85.2 on MATH-500, against 92.0
+  for the full model and 57.2 for the base; its most-changed 0.1 to 3% of neurons read 57.6 to 63.8 (`SPEC.md` §8 A17, quoting
+  `studies/next/20_ABSTRACT.md` on main). On Bolmo the same sample reads 0.00 (`HANDOFF.md` §0).
+- Caution: tolerance to sampling may come from a small change in a linear regime, not from low rank. The test that separates them
+  is accuracy against rank kept.
+
+**X2. RL as selection.** A policy gradient trains on the model's own samples, so a step changes how often existing behaviours
+occur. Predicts: the rank of the change grows with RL steps. Needs checkpoints along one RL run. Refuted if the rank is high from
+the first checkpoints on.
+
+**X3. Three numbers that place a base and fine-tuned pair between selection and construction.** Tolerance to random sampling at
+matched realized change; accuracy against rank kept; the interaction share on log-odds. A survey over public pairs needs no
+training. Refuted as a scale if the three numbers do not order the pairs the same way.
+
+**X4. Agent-built connections between two models.** The size of a connection and the data it needs should scale with the width of
+the skill's interface (the directions it reads and writes), not with the model. A transplant that works is a scoring rule for an
+interpretability claim. This study's W2 and `o_transfer_1` are the first test. Refuted if connection size tracks model width at a
+fixed skill.
+
+**X5. How many agents.** Depth where parts interact (here, attention pays only with the MLP change); breadth where units can be
+judged alone (labelling rank-1 components of an RL change). The curve of verified findings against agent count is itself a
+measurement of how modular the model is. Limits: every read is a forward pass, and runs spread, so several deep runs with different
+angles. Refuted as a measurement if the curve does not differ between a modular and an interacting change.
+
+**X6. A second skill for this study.** An RL-trained pair, such as the owner's math model, where the change may be the easy case for
+agent-written edits. Bolmo's second stage sits at the construction end. Candidate only, after this study has a result (`SPEC.md`
+§11.2).
+
+**Leads** (summaries seen 2026-11-10, full text not read):
+- "Base Models Know How to Reason, Thinking Models Learn When", ICML 2026, https://icml.cc/virtual/2026/poster/66610
+- "Learning to Interpret Weight Differences in Language Models", arXiv 2510.05092
+- "Watch the Weights", arXiv 2508.00161
+- an ACL 2026 crosscoder comparison of RL and SFT tuning, https://aclanthology.org/2026.acl-long.1808.pdf
+- Stochastic Parameter Decomposition, arXiv 2506.20790

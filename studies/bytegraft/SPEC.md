@@ -344,6 +344,7 @@ The editor's per-item instruments, in the kernel's helper library (§9.2) under 
 `attribution` is attribution patching (Syed et al. 2023, arXiv 2310.10348, "a linear approximation to activation patching"): activation × gradient through all later layers, not the field's direct effect, which is the path from a neuron to the logits that skips the later layers. The code at `b217c9cd3` named the function and its records `direct_effect`; `2c9db5965` renamed them (`bytegraft_lib.attribution`, `attribution.json`, `stage_a.json` key `A18_attribution`; §8).
 
 Candidate neurons come from two sources: the copy effect on the copy-effect set (stage A, adoption A2) and the editor's own per-item tracing with the instruments above. The list of neurons ranked by ‖Δ(n)‖ stays in the editor's data folder as a labelled comparison (adoption A2). Each instrument's numbers enter a table only after its known-answer check exists (§8, C35). New ways of using the LLM for this will come as results come in; the plan keeps room and budget for them (§9.7).
+Pointer (2026-11-10): the editor's units become neurons, attention heads and rank-1 components of a weight matrix (`HANDOFF.md` §0 (e), `openings_2026-11-10.md` O22).
 
 **First measurements, 2026-11-06, exploratory, 60 published items per task (`results/look_1/`, `JOURNAL.md`).** The instruments reproduce published scores: `ffold` S 26.1, F 57.9 against 26.2, 57.2. The gain is mostly a text-editing skill. By `decode`, word tasks read S 18.7, F 77.7, O 18.3, and character tasks read S 29.3, F 38.8, O 26.0. S and O copy the sentence, and F performs the edit. It is a procedure: F spells words just outside its training list as well as words just inside, 68.0 and 68.0. Word edits need no bytes, and S's body equals O's by hash, so W2 seems far more reachable than this spec first assumed.
 
@@ -883,6 +884,8 @@ Gap table, read top to bottom on `decode`:
 
 **Round 3 block.** Starts as soon as stage B gives P0 and `bytegraft-nonllm-1` is tagged, on its own instance while round 2 runs. 4 LLM runs from P0 at S50, against 4 class `N` continuations (2 fixed methods × 2 seeds), same start, same cap, same seconds each. An `N` continuation commits by recipe: it reads its top 3 by `dev` through 3 `check` calls under the same rounding, and commits the leader. Each run's score is G of its last commit on round 4's fresh `check`, which no selection in the block touched. This is the `METHOD` read. Plus 1 run from S, reported as exploratory. The first run's first 20 turns are read before the others launch. **v2.6, repeats (adoption A9):** two of the four P0 runs have identical goal text (the same angle), P0 and allotment, and their difference in G on round 4's `check` is printed against the paired SE. In vayllon301's study recovery ranged from 0.5% to 90.2% over four runs at one budget, so one run's G means little without this spread. The other three runs of the round each carry a different angle (§9.7).
 
+Pointer (2026-11-10): the comparisons at small size are scripted arms, random support, gradient ranking, LoRA from zero and LoRA from Δ's top singular components (`HANDOFF.md` §0, `openings_2026-11-10.md` O23).
+
 **Rounds 4 and 5, chained editors.** 6 runs, 3 per round. Round 4's runs work at S50, in sequence, and the first starts from the round 3 run that leads on round 4's `check`. Round 5's runs work at S50/10 from the best round 4 patch reduced to S50/10 by `prune`. **v2.6:** round 5's three runs are adoption L3's pair and adoption L1 of the table below, not a chain: two runs from that same start at the same allotment, one of them with tensor reads blocked; and one run that rebuilds the best round 4 patch from its per-neuron reasons alone. If the $400 rule of §16 cuts round 5 to 2 runs, adoption L3's pair runs and adoption L1 moves to the next set of rounds. After each run the scorer reads that run's last commit and its start patch on the round's `check`, outside the run's 3 calls. In round 4, the next run starts from the last commit if it leads by η, else from the same start. This start rule does not change the current best, which §5.4 sets. Each run has the notes of the run before and the editor's data folder. Every editor gets everything in the first set of rounds. Notes-withheld controls wait until something works.
 
 The chain's value is a read with no extra runs: the gain of each of round 4's 3 runs over its start, against the gain of a round 3 P0 run over P0, both on round 5's fresh `check`.
@@ -1009,6 +1012,8 @@ The text may improve between rounds. Each version has a hash in every record, an
 
 ## 10. How a win is claimed
 
+Pointer (2026-11-10): W1's comparison set is decided before the tag, `HANDOFF.md` §0.
+
 Rounds explore. Claims are confirmed once per set of rounds on fresh held-out items, in a separate job that reads the pre-listed shortlist.
 
 **Compared at each cap.** The `L` pick against the `N` pick, each chosen on the closing `check`. Also S, F and each pick's shuffled patch.
@@ -1066,6 +1071,7 @@ Apply the body part of a patch to O. Read `token_decode` on the same items. Choo
 ### 11.2 W3, IFEval
 
 `allenai/Olmo-3-1025-7B` to `allenai/Olmo-3-7B-RL-Zero-IF` at `3cae007c5324a9a06ee6780f03b848bc7b8fd440`. All 355 tensors match by name and shape. An addendum before any run sets: a fresh-prompt generator, the exact starting revision, a gap read on one prompt format and one named tokenizer, since 11 ids differ and only RL-Zero has a chat template, an EOS scalar comparison patch, and per-instruction floors.
+Pointer (2026-11-10): an RL-trained pair such as the owner's OLMo-3.1-7B-RL-Zero-Math is a candidate second skill, after this study has a result (`IDEAS.md` X6, `HANDOFF.md` §0 (e)).
 
 ### 11.3 W4 and the H-Net headroom test
 

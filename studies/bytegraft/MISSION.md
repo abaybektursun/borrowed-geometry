@@ -121,3 +121,18 @@ population statistics and the gradient is just examples. Do not carve them in st
 "There are probably new paradigms and new research every single day so we should also stay up to date with the
 research as we iterate. We need to be adopting successful paradigms as well as inventing our own new paradigms in
 this area."
+
+## What the first editor runs taught (added 2026-11-10 by the coordinator; nothing above is changed)
+
+The numbers behind each item are in `HANDOFF.md` §0.
+
+1. The goal text decides the method. It states the item-by-item steps and carries the tool reference.
+2. A result is the method's only against scripted comparisons at equal size, items and fit tokens: random support, gradient
+   ranking, LoRA, learned mask.
+3. Threshold scores can fake an interaction. Interaction and location are read on log-odds or margins.
+4. The units the editor reasons about and writes are neurons, attention heads and rank-1 components of a weight matrix, each with
+   a reason. A rank-1 component σ·u·vᵀ adds (v·x)·u: v says when it acts and u says what it writes, which is why it can carry a
+   reason.
+5. Cheap first: a capped pre-flight before any long run, and every full run starts from the notes of the run before.
+6. At large sizes the fit does the work whatever the support. So the method is tested where numbers are few, and by whether a
+   patch carries over to the token-level model.
