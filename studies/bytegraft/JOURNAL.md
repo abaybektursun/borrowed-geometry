@@ -1498,3 +1498,45 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   carries a computation the hosts lack is F (word edits); `tails_2` says it crosses as attention writes. `heads_1` therefore reads
   F's head writes carried into S and into the token model O (`GRAFT.md` first steps, 10).
 
+## 2026-11-10, `connector_O`: the first join of two networks works; the token model spells from the byte encoder's letters through 26 directions, and the byte model's own directions do it unchanged
+
+- **Run:** `results/bytegraft/connector/connector_o_1` (exit 0; `out/metrics.json` `steps.{known_read,<host>_known,<host>_fit_half,
+  <host>_test_half,<host>_free_running}`, `out/rows.jsonl`, `out/decodes.jsonl`, `out/table.txt`, copied to
+  `results/connector_o_1/table.txt`), `bytegraft_connector_o` at `10c5104f6`, g6e.4xlarge, 22:52 to 23:14Z, reviewed
+  (`review_2026-11-10_connector_o.md`). Hosts: O untouched, then O + P0. The read is `connector_1`'s (S's encoder, the letter's own
+  byte); the write is a class direction at the host's last body layer at the token before the letter. Same items as `connector_1`.
+- **Known answers passed** (`known_read`, `*_known`): the read matches `connector_1`'s record on all 636 test letters; O's stored
+  decodes reproduce on 20 of 20; own row written back stays on 24 of 24 (difference exactly 0); teacher forcing agrees with
+  `token_decode` on 48 of 48 and 23 of 23 tokens.
+- **The row swap:** followed on 1.00 of swaps in every cell of both hosts (306 swaps per host).
+- **Test half, layer 15, letters inside a token** (changes in the log-odds of the letter's token; 95% interval; "over random" is
+  minus the random direction's change):
+
+| host, items (letters) | nothing added: top share | exact letter over random | connector (hard read) over random | with the byte model's directions, exact over random | their share of the host's own |
+|---|---|---|---|---|---|
+| O, real words (131) | 0.84 | +4.73 (4.20 to 5.30) | +4.22 (3.59 to 4.83) | +4.62 (4.09 to 5.17) | 0.98 |
+| O, random strings (57) | 0.79 | +5.09 (4.65 to 5.51) | +4.70 (4.01 to 5.26) | +4.41 (3.77 to 4.95) | 0.87 |
+| O + P0, real words (128) | 0.68 | +6.00 (5.46 to 6.52) | +5.39 (4.66 to 6.02) | +5.95 (5.43 to 6.46) | 0.99 |
+| O + P0, random strings (57) | 0.23 | +7.77 (7.35 to 8.21) | +7.22 (6.24 to 8.00) | +7.65 (7.18 to 8.16) | 0.98 |
+
+  Every deciding cell printed "the deciding row sets the letter; a direction at this row writes the letter; the connector carries the
+  letter", and "Bolmo's directions write the letter in the token model with no map: yes"; the comparison cell "real words, ends a
+  token" in O printed "the read is the problem" (the read is 0.76 there).
+- **Free running** (`*_free_running`; 25 items per kind, whole string right; plain, then with the connector):
+  O real words 11 → 15 (8 fixed, 4 broken), the same with the byte model's directions; O random strings 14 → 19 (7, 2), 16 with the
+  byte model's directions; O + P0 real words 6 → 14 (9, 1) and random strings 2 → 16 (14, 0), the same with either set.
+- **Depth** (`*_fit_half.sweep`, fit half, exact letter, mean change against nothing added): at layer 15 up to +3.72 (O) and +5.49
+  (O + P0) at half the row's norm; at layer 11 at most +0.80 and +0.93, and negative from a ratio of 2.
+- **Readings (the coordinator's; one run, one item set, 25 free-running items per cell):**
+  1. Two networks with different interfaces are joined with no training of either or of the pair: a token model that has no byte
+     encoder takes each next letter from the byte model's encoder running beside it, and spells more strings right. The controls
+     behave in every deciding cell.
+  2. The token model's last row sets its next letter completely (1.00), more cleanly than in the byte models (0.72 to 0.92).
+  3. The 26 directions are shared: the byte model's class means, never fitted to the token model, do 0.87 to 0.99 of what the token
+     model's own do. A connector built in one model of this lineage is a connector for the other.
+  4. What this is, said plainly (research pass 6): a probe and a write at the last layer, which is steering, close to adding the
+     probe's letter to the output. A write at layer 11 moves the letter a fifth as much, so little here shows the host computing
+     with what is written. Used as a part, it gives a host letters it does not have. Not yet run: the probe's letter added to the
+     logits, the word spelled out in the prompt, a LoRA trained for spelling inside the host.
+  5. P0 lowers the token model's spelling of random strings (plain 2 of 25 against 14 untouched); the connector restores it (16).
+

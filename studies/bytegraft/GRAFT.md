@@ -264,7 +264,10 @@ that a group matters, where no member does alone, reports it as a group.
    from about 90 minutes to about 10, and several agents can ask questions of one GPU; that is the form the many-agent work needs.
    What would show it failed: a question that still needs a new job file, or a result that a full job does not reproduce. Cost: one
    build and review cycle, then one instance-hour per hour while warm, under the lease that ends it when idle.
-9. **`connector_O`** (added 2026-11-10 after `connector_1`; the first join of two networks). Host O + P0, the token model, which has
+9. **`connector_O`** (added 2026-11-10 after `connector_1`; the first join of two networks). Run 2026-11-10 (`JOURNAL.md`): it works
+   on O and on O + P0 (free running, real words 11 → 15 and 6 → 14 of 25; random strings 14 → 19 and 2 → 16), the token model's last
+   row sets the letter on 1.00 of swaps, and the byte model's directions work unchanged (0.87 to 0.99 of the host's own). A write at
+   layer 11 does a fifth as much. The plan as written follows. Host O + P0, the token model, which has
    no byte encoder; donor, S's encoder running beside it on the same text. The same read (ridge from the encoder's per-byte state)
    and the same write (a class direction at the last layer's deciding row, here the token before the letter), teacher-forced and
    free running, with `connector_1`'s conditions, frozen rules and known answers. Two sets of directions: the host's own class means,
