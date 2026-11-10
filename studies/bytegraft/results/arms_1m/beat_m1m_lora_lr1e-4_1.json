@@ -1,0 +1,8 @@
+{
+ "name": "LoRA in its standard form at this size (one rank-1 term on each of the 112 2-D body weights: q, k, v, o, gate, up and down of all 16 layers; PEFT's \u03b1 = 32 and rate 1e-4, from S with no F weights, then the same three fits of 2.5M, 1.5M and 1.5M tokens with F as the teacher; scripted run m1m_lora_lr1e-4_1)",
+ "dev": 35.08,
+ "N": 753664,
+ "check_gain": 17.62,
+ "context": "At 1,000,000 numbers and the same three fits, whole neurons lost to rank-1 terms: the 162 neurons ranked first by rank_delta(\"grad\") gained +7.71 over S on check with 995,328 numbers, a rank-1 term on every body weight +17.62 with 753,664. Which weights need a term at all is open: terms on a chosen subset, each with a reason, at fewer than 753,664 numbers and the same score, is the win. Your fits will be matched afterwards by a scripted run with the same total fit tokens, so fitting longer is not a win.",
+ "source": "s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/ (copied read-only 2026-11-10): result.json dev.C 35.08, N 753664; check/1 minus S_check"
+}

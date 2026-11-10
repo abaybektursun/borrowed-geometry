@@ -916,3 +916,84 @@ Source: `s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_{grad,random
 - **Metering fault:** each arm's `meter.json` reads $0.014 and writes a spend row for key 1, priced from the script backend's
   stand-in replies (`explain/responses/*.usage.jsonl`: `message_id` `msg_script_*`, latency 0). No API call was made. To fix in code.
 
+## 2026-11-10, LoRA in the field's form (`m1m_lora_lr1e-4_1`): 753,664 numbers, +17.62 on `check`, ahead of every neuron arm and the editor's patch
+
+Source: `s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/` (`result.json` `dev.C`, `N`; `check/1/items.parquet`;
+`calls.jsonl` calls 1 and 2 for the settings), the editor job's script backend at `9872f2123`, arm `lora`, smoke_7's items, STATUS `exit=0`.
+A rank-1 term on each of the 112 2-D body weights (64 attention: q, k, v, o; 48 MLP: gate, up, down), in PEFT's form S + (α/r)·U·Vᵀ with
+α = 32, U = 0, V uniform in ±1/√n, one rate 1e-4 for U and V; fits of 2.5M, 1.5M and 1.5M tokens (seeds 0, 0, 1; 1,385, 832 and 831
+steps, each stopped at its token cap); BF16 autocast forwards; F the fit's teacher; no F weights copied. Intervals: `arms_1m.py`,
+extended, output `results/arms_1m/arms_1m.json` (paired within task, 10,000 draws, one generator seeded 20261105).
+
+| on the 2,400 `check` items | N | dev | check | LoRA minus it (95%) | gained / lost | key in `arms_1m.json` |
+|---|---|---|---|---|---|---|
+| S (F on `dev` 48.58, `r1_dev.json`) | | 15.25 | 14.42 | +17.62 (15.92 to 19.33) | 512 / 89 | `runs.m1m_lora_lr1e-4_1.vs_S` |
+| gradient ranking, 162 neurons (`m1m_grad_1`) | 995,328 | 23.25 | 22.12 | +9.92 (8.17 to 11.62) | 362 / 124 | `m1m_lora_lr1e-4_1_minus_m1m_grad_1` |
+| matched gradient ranking (`matched_1`) | 8,534,014 | 28.25 | 26.29 | +5.75 (3.88 to 7.58) | 343 / 205 | `m1m_lora_lr1e-4_1_minus_matched_1` |
+| the editor's patch (`explore_pre_2` commit 3) | 8,537,341 | 27.08 | 25.54 | +6.50 (4.83 to 8.21) | 304 / 148 | `m1m_lora_lr1e-4_1_minus_explore_pre_2` |
+| LoRA (`m1m_lora_lr1e-4_1`) | 753,664 | 35.08 | 32.04 | | | `runs.m1m_lora_lr1e-4_1.C` |
+
+- **Per task on `check`, S / LoRA** (`per_task`): del_word 5.5 / 46.0, ins_word 15.0 / 43.0, sub_word 9.0 / 70.5, swap_word 0.0 / 13.5,
+  spell_inverse 7.5 / 38.5, contains_char 48.5 / 66.0, contains_word 55.5 / 65.5, spell 20.5 / 24.5; each character edit at most 10.0.
+- **One right, one wrong** (`check/1/items.parquet`): sub_word:0000, " wanted " with " seen ": LoRA writes "Sarah was very scared and
+  seen to run away." (the gold; its output's probability 0.43), S "Sarah saw saw saw ...". sub_word:0007, " she " with " security ":
+  LoRA writes "security counted and counted until she reached thirty." (probability 0.18), replacing the first word "She", not "she".
+- **Reading.** The coordinator predicted that the choice of units would decide at small sizes. The form decided far more: one rank-1
+  term per matrix against whole neurons, +9.92 over the gradient ranking with 24% fewer numbers, where the ranking beat random neurons
+  by 4.04. The earlier low-rank arm (Δ's top singular components, default rate 1e-5, not PEFT's form; `m1m_lora_svd_1`, +3.00) would have
+  hidden this. Research pass 4 §E and the review of 2026-11-10 (C6, C7) are why this arm was run correctly.
+- **Not yet known:** the rates 3e-5 and 3e-4 (3e-4 running), one fp32 run (C7), other skills (`guard_proxy`). The arms differ in more
+  than form: the neuron arms start at F's values on their units and the scripted ones fit at the default rate 1e-5; LoRA starts at S,
+  copies none and fits at 1e-4. So this is not yet a test of form alone.
+- **Lesson:** the comparison is run in the field's own form before it is believed weak.
+
+## 2026-11-10, `o_transfer_4`: the arms at about 1,000,000 numbers on O; the LoRA patch equals the editor's with 11 times fewer numbers
+
+Source: `s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_4/out/metrics.json` (`steps.<state>`, `steps.compare`),
+`bytegraft_look2 --part otransfer` at `54bcc27bf`, STATUS `exit=0`. O on the 1,200 published items by `token_decode`; raw C; intervals
+paired within task as the job computes them. Reproduced in the job: O 22.00, F's whole body 26.00, the editor's patch 33.92
+(`o_transfer_1`). "Gain on S" is on the 2,400 `check` items (`results/arms_1m/arms_1m.json`, `results/explore_pre_2/check_gain.json`).
+
+| state on O (`steps` key) | N | C | minus O (95%) | gained / lost | del / ins / sub / swap_word | spell / spell_inverse | eos stops | gain on S |
+|---|---|---|---|---|---|---|---|---|
+| O (`O`) | | 22.00 | | | 8 / 8 / 15 / 1 | 51 / 54 | 0 | |
+| F's whole body (`O_with_F_body`) | | 26.00 | +4.00 (1.75 to 6.25) | 134 / 86 | 30 / 34 / 51 / 15 | 33 / 33 | 163 | |
+| the editor's patch (`explore_pre_2_c3`) | 8,537,341 | 33.92 | +11.92 (9.50 to 14.25) | 206 / 63 | 44 / 37 / 68 / 11 | 42 / 53 | 2 | +11.12 |
+| LoRA (`m1m_lora_lr1e-4`) | 753,664 | 33.67 | +11.67 (8.83 to 14.58) | 254 / 114 | 52 / 34 / 74 / 20 | 35 / 54 | 208 | +17.62 |
+| gradient ranking (`m1m_grad`) | 995,328 | 28.17 | +6.17 (4.08 to 8.33) | 132 / 58 | 34 / 19 / 52 / 6 | 47 / 53 | 0 | +7.71 |
+| random neurons (`m1m_random`) | 995,328 | 24.33 | +2.33 (0.58 to 4.08) | 78 / 50 | 16 / 15 / 38 / 6 | 43 / 53 | 0 | +3.67 |
+| low rank from Δ's top components (`m1m_lora_svd`) | 999,424 | 23.67 | +1.67 (−0.17 to 3.50) | 81 / 61 | 21 / 11 / 31 / 2 | 37 / 62 | 79 | +3.00 |
+
+- **Pairs** (`steps.compare`): LoRA minus the editor's patch −0.25 (−2.83 to 2.42), 128 gained, 131 lost; random minus the gradient
+  ranking −3.83 (−5.58 to −2.08). Word-task mean: LoRA 45.0, the editor's patch 40.0. Of LoRA's 114 items lost against O, 48 are
+  contains_char, 25 spell, 18 spell_inverse; of the editor's 63, 20, 17 and 14 (`steps.<state>.against_O.lost_by_task`).
+- **Readings, each a reading and not a result.** Every fitted patch carries over (low rank from Δ's interval includes 0), roughly in
+  step with its gain on S, as "S's interface copies O's" predicts (Bolmo §3.2.1, research pass 4). On O the LoRA patch equals the editor's with 11 times fewer numbers. The LoRA
+  patch was 6.50 ahead on S and is level on O; it loses more of O's right items (114 against 63) and ends more answers with eos (208
+  against 2). So the item-led patch may keep more of its gain across the interface.
+- **A lead, not a finding:** two patches of different size, and the S gains are on `check` while the O scores are on the published
+  items. Test: the same comparison at equal N, and the per-item rows (`otransfer_<state>.parquet`) of which O-right items each breaks.
+- **Lesson:** a patch's score on S does not fix its score on O, so both are read for every patch.
+
+## 2026-11-10, GPU test run 6: the rank-1 tools on the GPU, the QK recipe's measured example, and `fit_terms`' size check
+
+Source: `s3://pg-lineage-769063704696/results/bytegraft/gpu_smoke/6/out/metrics.json` (`counts`, `tests.<name>`), `bytegraft_gpu_smoke` at
+`54bcc27bf` on `bank/mini_8`, ten tests selected, STATUS `exit=1`, `elapsed_s` 128.7. `counts`: passed 10 (boot and 9 of the 10
+selected), failed 1. The code under test was reviewed in `review_2026-11-10_lowrank.md`; its W1 (the recipe wrote the query-side
+singular vector as u, where a q_proj write must point along the key side) was fixed in `b442e4f84`, before this run.
+
+| test (`tests.<name>`) | status | reading (`summary`, `error`) |
+|---|---|---|
+| `head_patch_identity`, `head_patch_one_row`, `head_patch_from_F`, `head_ablate_effect`, `head_pattern`, `head_copy_effect`, `write_head` | passed | S's heads patched into S change the gold probability by at most 3.6e-7 and 3.0e-7 on the two items; `write_head` N 1,048,831 |
+| `tool.qk_recipe` | passed | dev:del_char:0000, layer 13 head 4, target row 38, deciding row 84: the target row's weight 0.00035 to 0.00074 (rise 0.00039); a random direction 1.05e-5, 2.7% of the rise; the transposed write −2.3e-8 and the other head's 1.4e-7, about zero |
+| `tool.lowrank_state_exact` | passed | N 26,624, state root d996ed7ffbff |
+| `tool.fit_terms` | failed | "N 270336 then 270335"; both terms moved, the held rows still F's, the replay exact, loss 0.4496 to 0.4490 |
+
+- **The failure, explained and fixed in `789ef58e5`.** `fit_terms` holds the entries where the working state differs from S plus the
+  old terms. After a fit, a held entry that equals S plus the fitted terms needs no sparse entry, so `work_patch` emits one number
+  fewer. The patch still replays the state and the validator counts what it holds: N can only fall, and no commit is mis-sized. The
+  test now asserts that (lowrank size unchanged, N not larger, every held entry not emitted equal to S plus the terms, replay exact).
+  Not yet rerun on the GPU.
+- **Lesson:** a size check states what the size can do (N can only fall), not an equality that one rounding breaks.
+- The billing facts for this day's runs are in `infra/aws_pg/operations/2026-11-10_bytegraft_runs.md`.
+

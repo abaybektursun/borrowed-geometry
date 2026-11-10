@@ -1,3 +1,16 @@
+The newest measurement, from the coordinator (2026-11-10, after the scripted LoRA run m1m_lora_lr1e-4_1). Scores on smoke_7's 2,400
+check items, where S scores 14.42.
+- LoRA in its standard form (one rank-1 term on each of the 112 2-D body weights, PEFT's α = 32, rate 1e-4, from S with no F weights,
+  the same three fits with F as the teacher) scores 32.04 on check and 35.08 on dev with 753,664 numbers.
+- So at this size whole neurons lose to rank-1 terms: the 162 whole neurons of the gradient ranking reach 22.12 on check with 995,328.
+- The open question you can answer is which weight matrices need a term at all: a patch with terms on a chosen subset, each with a
+  reason, at fewer than 753,664 numbers and the same score is the win.
+- fit_terms() trains the rank-1 terms you wrote with write_lowrank (their u and v), and holds every other entry you set.
+- A term costs 4,096 numbers on an attention projection (q, k, v or o) and 10,240 on gate, up or down; the LoRA patch holds 64 of the
+  first and 48 of the second.
+
+---
+
 Measured since, from the coordinator (2026-11-10). You start from S, with a cap of 1,000,000 numbers. Scores are on smoke_7's 2,400
 check items unless a line names other items; S scores 14.42 there.
 - At 1,000,000 numbers, scripted arms with the same three fits: the 162 neurons ranked first by rank_delta("grad") at F's values reach

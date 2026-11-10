@@ -31,6 +31,16 @@
     "gained": 139,
     "lost": 67
    }
+  },
+  "m1m_lora_lr1e-4_1": {
+   "C": 32.042,
+   "vs_S": {
+    "gain": 17.625,
+    "lo": 15.917,
+    "hi": 19.333,
+    "gained": 512,
+    "lost": 89
+   }
   }
  },
  "m1m_grad_1_minus_m1m_random_1": {
@@ -46,6 +56,27 @@
   "hi": 0.417,
   "gained": 86,
   "lost": 102
+ },
+ "m1m_lora_lr1e-4_1_minus_m1m_grad_1": {
+  "gain": 9.917,
+  "lo": 8.167,
+  "hi": 11.625,
+  "gained": 362,
+  "lost": 124
+ },
+ "m1m_lora_lr1e-4_1_minus_matched_1": {
+  "gain": 5.75,
+  "lo": 3.875,
+  "hi": 7.583,
+  "gained": 343,
+  "lost": 205
+ },
+ "m1m_lora_lr1e-4_1_minus_explore_pre_2": {
+  "gain": 6.5,
+  "lo": 4.833,
+  "hi": 8.208,
+  "gained": 304,
+  "lost": 148
  },
  "per_task": {
   "S": {
@@ -103,6 +134,20 @@
    "sub_word": 9.0,
    "swap_char": 0.5,
    "swap_word": 6.0
+  },
+  "m1m_lora_lr1e-4_1": {
+   "contains_char": 66.0,
+   "contains_word": 65.5,
+   "del_char": 10.0,
+   "del_word": 46.0,
+   "ins_char": 1.0,
+   "ins_word": 43.0,
+   "spell": 24.5,
+   "spell_inverse": 38.5,
+   "sub_char": 5.0,
+   "sub_word": 70.5,
+   "swap_char": 1.0,
+   "swap_word": 13.5
   }
  }
 }
