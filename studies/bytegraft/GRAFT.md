@@ -281,8 +281,10 @@ that a group matters, where no member does alone, reports it as a group.
    in. A head event is one attention head's write at one layer (16 layers by 16 heads, at every row up to the deciding row). On a fit
    half of the items, rank the 256 heads by how much of the donor's advantage arrives in S when that head's write alone is carried
    over (and by leave-one-out from all heads); on the test half carry the top k heads, k from 1 to 256, with the same heads for every
-   item. References printed beside every share: all heads (0.81 of F's advantage in `tails_2`), the same k heads taken from the
-   donor's run on another prompt, and k random heads. Conventional version: activation patching per head between a fine-tune and its
+   item. References printed beside every share: all heads (0.81 of F's advantage in `tails_2`), k random heads (three draws) and the
+   bottom k of the same order. As built (`7a0b1f70f`, `NOTES_heads.md`) the guard against `tails_2`'s overshoot is that the set is
+   fixed on fit items and read on held-out items; the donor's run on another prompt is not built (rows of two prompts do not line
+   up in general), and in part 2 the donor without the skill is S. Conventional version: activation patching per head between a fine-tune and its
    base (CMAP), which this is; what is added is the count on held-out items against a mismatched-donor control, and the two donors F
    and P0 beside each other. Intention: the smallest fixed set of attention heads whose writes, carried from F, give S most of F's
    advantage, small enough that one agent per head can describe and rebuild it. Surprise: under ten heads carry most of it, and they
