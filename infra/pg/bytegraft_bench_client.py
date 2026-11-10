@@ -7,6 +7,8 @@ A session is one store: a local folder (the dry run) or an S3 prefix under resul
     out/<request_id>/result.json, result.npz   written by the server alone, the .npz first; the json declares the npz's names and shapes
                            under "arrays" (run_job.sh's 30 s upload of --out never touches out/<request_id>/, review W1)
     STATUS                 written by run_job.sh when the server process exits (the client stops waiting then)
+    heartbeat.jsonl        written by run_job.sh every 30 s while the instance lives; out/alive, the server's file under --out rewritten
+                           every poll and uploaded every 30 s: the client waits while one of them is younger than LIVE_S (review C7)
 
     from infra.pg.bytegraft_bench_client import session
     c = session("s3://pg-lineage-769063704696/results/bytegraft/bench/bench_1")
@@ -22,6 +24,7 @@ import io
 import json
 import pathlib
 import re
+import datetime
 import subprocess
 import time
 import uuid
@@ -33,7 +36,7 @@ ROOT = f"s3://{BUCKET}/results/bytegraft/bench/"       # every write of bench_1 
 REGION = "us-east-1"
 PROFILE = "fuelos"                                    # the laptop's AWS profile; the instance uses its role (profile None)
 POLL_S = 3.0                                        # the client lists the outbox at most this often
-TIMEOUT_S = 900.0                                   # `ask` raises when no result has come after this many seconds (review C1)
+LIVE_S = 300.0                                      # `ask` raises when the session has shown no life for this long (review C7)
 NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")    # a request id, and a result named by reference
 
 
@@ -53,13 +56,10 @@ class Folder:
     def get(self, key: str) -> bytes:
         return (self.root / key).read_bytes()
 
-    def has(self, key: str) -> bool:
-        return (self.root / key).is_file()
-
     def list(self, prefix: str) -> list:
-        """(time written, name) of the files directly under `prefix`, oldest first; ties by name."""
+        """(time written in seconds since the epoch, name) of the files directly under `prefix` ("" the root), oldest first; ties by name."""
         d = self.root / prefix
-        return sorted((p.stat().st_mtime_ns, p.name) for p in d.iterdir() if p.is_file() and not p.name.endswith(".part")) if d.is_dir() else []
+        return sorted((p.stat().st_mtime, p.name) for p in d.iterdir() if p.is_file() and not p.name.endswith(".part")) if d.is_dir() else []
 
 
 class Bucket:
@@ -77,18 +77,14 @@ class Bucket:
     def get(self, key: str) -> bytes:
         return subprocess.run(self.cli + ["s3", "cp", f"{self.uri}/{key}", "-", "--only-show-errors"], check=True, capture_output=True).stdout
 
-    def _objects(self, prefix: str) -> list:
-        out = subprocess.run(self.cli + ["s3api", "list-objects-v2", "--bucket", BUCKET, "--prefix", prefix, "--output", "json"],
-                             check=True, capture_output=True, text=True).stdout
-        return json.loads(out).get("Contents", []) if out.strip() else []     # the CLI prints nothing, or no Contents, when no object matches
-
-    def has(self, key: str) -> bool:
-        return any(x["Key"] == f"{self.prefix}/{key}" for x in self._objects(f"{self.prefix}/{key}"))
-
     def list(self, prefix: str) -> list:
-        """(time written, name) of the objects directly under `prefix`, oldest first; ties by name (LastModified has whole seconds)."""
-        p = f"{self.prefix}/{prefix}/"
-        return sorted((x["LastModified"], x["Key"][len(p):]) for x in self._objects(p) if "/" not in x["Key"][len(p):])
+        """(time written in seconds since the epoch, name) of the objects directly under `prefix` ("" the session's root), oldest first;
+        ties by name (LastModified has whole seconds). The delimiter keeps the listing to that level."""
+        p = f"{self.prefix}/{prefix}/" if prefix else f"{self.prefix}/"
+        out = subprocess.run(self.cli + ["s3api", "list-objects-v2", "--bucket", BUCKET, "--prefix", p, "--delimiter", "/", "--output", "json"],
+                             check=True, capture_output=True, text=True).stdout
+        objects = json.loads(out).get("Contents", []) if out.strip() else []     # the CLI prints nothing, or no Contents, when no object matches
+        return sorted((datetime.datetime.fromisoformat(x["LastModified"].replace("Z", "+00:00")).timestamp(), x["Key"][len(p):]) for x in objects)
 
 
 def open_store(where: str, profile):
@@ -149,24 +145,36 @@ def read_result(store, rid: str, sent: list) -> dict:
     return rec
 
 
+def last_life(store) -> float | None:
+    """When the session last showed life (seconds since the epoch): heartbeat.jsonl at its root or out/alive, whichever is newer; None
+    when neither exists yet."""
+    times = [t for t, name in store.list("") if name == "heartbeat.jsonl"] + [t for t, name in store.list("out") if name == "alive"]
+    return max(times) if times else None
+
+
 class Client:
     def __init__(self, store):
         self.store = store
 
-    def ask(self, batch: list, tensors=None, timeout_s: float = TIMEOUT_S) -> dict:
+    def ask(self, batch: list, tensors=None, timeout=None) -> dict:
         """Puts one request (a list of operations, with `tensors` {key: array} as its npz) and waits for its result, listing the outbox at
-        most every POLL_S seconds (`read_result` checks it). A request the server failed raises with the server's traceback; the server has
-        stopped then. Raises when STATUS appears (the server process exited) or after timeout_s seconds with no result."""
+        most every POLL_S seconds (`read_result` checks it). It waits while the server lives: it raises when STATUS appears (the server
+        process exited), or when the session has shown no life for LIVE_S seconds (`last_life`; before its first sign, counted from this
+        call), or after `timeout` seconds when one is given. A request the server failed raises with the server's traceback."""
         assert isinstance(batch, list) and batch, "a request is a non-empty list of operations"
         rid, t0 = new_id(), time.time()
         if tensors:
             self.store.put(f"in/{rid}.npz", npz_bytes(tensors))
         self.store.put(f"in/{rid}.json", json.dumps(batch).encode())
         while not any(name == "result.json" for _, name in self.store.list(f"out/{rid}")):
-            if self.store.has("STATUS"):
+            if any(name == "STATUS" for _, name in self.store.list("")):
                 raise RuntimeError(f"request {rid}: the server exited before answering ({self.store.get('STATUS').decode().strip()})")
-            if time.time() - t0 > timeout_s:
-                raise TimeoutError(f"request {rid}: no result after {timeout_s} s")
+            life = last_life(self.store)
+            quiet = time.time() - (t0 if life is None else life)
+            if quiet > LIVE_S:
+                raise RuntimeError(f"request {rid}: the session has shown no life for {quiet:.0f} s (heartbeat.jsonl, out/alive)")
+            if timeout is not None and time.time() - t0 > timeout:
+                raise TimeoutError(f"request {rid}: no result after {timeout} s")
             time.sleep(POLL_S)
         rec = read_result(self.store, rid, batch)
         if rec["error"] is not None:

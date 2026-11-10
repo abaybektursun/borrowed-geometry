@@ -267,13 +267,31 @@ def test_transport(tmp: pathlib.Path):
     check("[client] request ids are unique, carry a random suffix and sort before stop", len(set(ids)) == 200
           and all(re.fullmatch(r"r\d+_[0-9a-f]{8}", r) and C.NAME.match(r) for r in ids) and sorted(ids + ["stop"])[-1] == "stop")
     C.POLL_S = 0.05
-    t0 = time.time()
-    try:
-        C.Client(C.Folder(tmp / "store_none")).ask(sent, timeout_s=0.3)
-        late = None
-    except TimeoutError as e:
-        late = str(e)
-    check("[client] with no server, ask raises after its timeout (registered failing input, C1)", late is not None and 0.3 <= time.time() - t0 < 5, late)
+
+    def ask_fails(store, exc, **kw):
+        t0 = time.time()
+        try:
+            C.Client(store).ask(sent, **kw)
+        except exc as e:
+            return str(e), time.time() - t0
+        raise AssertionError("ask returned")
+    live = C.Folder(tmp / "store_live")
+    live.put("heartbeat.jsonl", b"{}\n")
+    msg, took = ask_fails(live, TimeoutError, timeout=0.3)
+    check("[client] a live session with no answer waits; an explicit timeout ends the wait", "no result after 0.3 s" in msg and 0.3 <= took < 5, msg)
+    stale = C.Folder(tmp / "store_stale")
+    stale.put("heartbeat.jsonl", b"{}\n")
+    os.utime(tmp / "store_stale" / "heartbeat.jsonl", (time.time() - 400, time.time() - 400))
+    msg, took = ask_fails(stale, RuntimeError)
+    check("[client] heartbeat.jsonl older than LIVE_S (300 s) and no out/alive: ask raises at once (registered failing input, C7)",
+          "no life for 4" in msg and took < 5, msg)
+    stale.put("out/alive", b"1\n")
+    msg, took = ask_fails(stale, TimeoutError, timeout=0.3)
+    check("[client] a fresh out/alive keeps the client waiting although heartbeat.jsonl is stale", "no result" in msg, msg)
+    C.LIVE_S = 0.3
+    msg, took = ask_fails(C.Folder(tmp / "store_none"), RuntimeError)
+    check("[client] a session that never shows life: ask raises LIVE_S after it began (registered failing input)", "no life" in msg and 0.3 <= took < 5, msg)
+    C.LIVE_S = 300.0
 
 
 def test_known(tmp: pathlib.Path, inp: SimpleNamespace) -> B.Bench:
@@ -292,13 +310,21 @@ def test_known(tmp: pathlib.Path, inp: SimpleNamespace) -> B.Bench:
     check("[known] (e) passes: the deciding row written back at all 17 points keeps the top and a log-odds change of exactly 0.0, repeat "
           "difference 0.0, 8 of 8 in each of the five models (Bolmo and O)",
           k["e"]["pass"] and all(k["e"][x]["kept"] == 8 and k["e"][x]["max_abs_change"] == 0.0 == k["e"][x]["repeat_max_abs_change"] for x in B.MODELS), k["e"])
-    check("[known] (f) passes: readout's top byte and bits equal the plain decode on every compared position (Bolmo, connector_1's against); "
-          "O's teacher-forced tokens equal token_decode's by id (connector_O's against)",
-          k["f"]["pass"] and all(k["f"][x]["bytes"] == 1.0 == k["f"][x]["bits"] and k["f"][x]["bits_compared"] > 8 for x in B.BOLMO)
-          and all(k["f"][x]["agree"] == k["f"][x]["compared"] > 8 for x in ("O", "O+P0")), k["f"])
-    check("[known] (g) passes: add v - x and set_coord to v give replace's text, add 0 and set_coord to its own value give the plain text, in each "
-          "of the five models; replace changes the text on the fakes, so a broken add has room to show", k["g"]["pass"]
-          and all(k["g"][x]["pass"] and k["g"][x]["replace_changes_text"] for x in B.MODELS), k["g"])
+    check("[known] (f) passes: readout's top byte and bits equal the plain decode on every compared position, no disagreement listed (Bolmo, "
+          "connector_1's against); O's teacher-forced tokens equal token_decode's by id (connector_O's against)",
+          k["f"]["pass"] and all(k["f"][x]["bytes"] == 1.0 == k["f"][x]["bits"] and k["f"][x]["bits_compared"] > 8 and k["f"][x]["mismatches"] == []
+                                 for x in B.BOLMO) and all(k["f"][x]["agree"] == k["f"][x]["compared"] > 8 for x in ("O", "O+P0")), k["f"])
+    check("[known] (g) passes: on the first pair where replace changes the text, add v - x and set_coord to v give replace's text and add 0 and "
+          "set_coord to its own value give the plain text, in each of the five models", k["g"]["pass"]
+          and all(k["g"][x]["pass"] and k["g"][x]["power"] and k["g"][x]["pair"] == [k["g"][x]["pairs_tried"][0][0], k["g"][x]["pairs_tried"][0][1]]
+                  and len(k["g"][x]["pairs_tried"]) == 8 for x in B.MODELS), k["g"])
+    near = {"kind": "byte", "at": 3, "margin": 0.4}
+    v1 = B.f_verdict([(199, 200, 199, 200)], [near, {**near, "kind": "bit"}])
+    v2 = B.f_verdict([(199, 200, 200, 200)], [{**near, "margin": 1.5}])
+    v3 = B.f_verdict([(196, 200, 200, 200)], [{**near, "at": a} for a in range(4)])
+    check("[known] (f)'s line on synthetic counts: 0.995 with near-ties passes; 0.995 with one disagreement of margin 1.5 fails (registered failing "
+          "input); 0.98 with near-ties fails (registered failing input)", v1["pass"] and not v2["pass"] and v2["above_margin"] == 1 and not v3["pass"]
+          and v3["bytes"] == 0.98, (v1["pass"], v2, v3["bytes"]))
     for rid in ("known_b", "known_c_write", "known_d_swap", "known_e_write", "known_f_read", "known_g"):
         rec = json.loads((pathlib.Path(a.root) / "out" / rid / "result.json").read_text())
         check(f"[known] start-up request {rid} is a result like any other, published to the store: commit, state roots, the request as "
@@ -533,8 +559,10 @@ def test_known_failures(tmp: pathlib.Path, inp: SimpleNamespace):
           server_args(tmp, inp, "fail_eo", core="bench_core_ofjitter"), "e", lambda k: check("[known] ... O and O + P0 fail, the Bolmo models pass",
                                                                                            not k["O"]["pass"] and not k["O+P0"]["pass"] and k["F"]["pass"]))
     stops("[known] (f) a Bolmo model whose teacher-forced forward writes other bytes than its generate stops the server (registered failing input, C2)",
-          server_args(tmp, inp, "fail_f", core="bench_core_fshift"), "f", lambda k: check("[known] ... F below the line, S passes",
-                                                                                         k["F"]["bytes"] < 0.95 and not k["F"]["pass"] and k["S"]["pass"], k["F"]))
+          server_args(tmp, inp, "fail_f", core="bench_core_fshift"), "f", lambda k: check("[known] ... F below the line, its disagreements listed "
+                                                                                         "with margins above 1.0, S passes", k["F"]["bytes"] < B.F_LINE
+                                                                                         and k["F"]["above_margin"] > 0 and not k["F"]["pass"] and k["S"]["pass"],
+                                                                                         {kk: v for kk, v in k["F"].items() if kk != "mismatches"}))
     stops("[known] (f) on O: teacher forcing that disagrees with token_decode by token id stops the server (registered failing input)",
           server_args(tmp, inp, "fail_fo", core="bench_core_ofshift"), "f", lambda k: check("[known] ... O fails, the Bolmo models pass",
                                                                                            k["O"]["agree"] < k["O"]["compared"] and k["F"]["pass"], k["O"]))
@@ -549,6 +577,22 @@ def test_known_failures(tmp: pathlib.Path, inp: SimpleNamespace):
         stops("[known] (g) an add that writes nothing stops the server: add v - x no longer gives replace's text (registered failing input, C3)",
               server_args(tmp, inp, "fail_g"), "g", lambda k: check("[known] ... the add check names it; add 0 still passes",
                                                                     not k["F"]["checks"]["add v - x gives replace's text"] and k["F"]["checks"]["add 0 gives the plain text"], k["F"]))
+    finally:
+        B.Hooks._at = orig
+    def no_write(self, point, h):    # every write marked done and none made: replace changes nothing either
+        n = h.shape[-2]
+        if self.on_prompt:
+            self.applied |= {(point, r) for d in (self.put, self.add) for r in d.get(point, {}) if self.lo <= r < self.lo + n}
+        put, self.put = self.put, {}
+        out = P.Interchange._at(self, point, h)
+        self.put = put
+        return out
+    B.Hooks._at = no_write
+    try:
+        stops("[known] (g) with no power: when replace changes the text on none of (c)'s pairs, (g) fails, since a write that does nothing would "
+              "pass its other checks (registered failing input, C8)", server_args(tmp, inp, "fail_g_power"), "g",
+              lambda k: check("[known] ... every model without power, every pair tried", all(not k[x]["power"] and len(k[x]["pairs_tried"]) == 2
+                                                                                            and not any(t[2] for t in k[x]["pairs_tried"]) for x in B.MODELS), k))
     finally:
         B.Hooks._at = orig
     os.environ["PG_GIT_SHA"] = "dryrun-dirty"
@@ -569,9 +613,11 @@ def test_end_to_end(tmp: pathlib.Path, inp: SimpleNamespace):
     log = (tmp / "e2e_server.log").open("w")
     proc = subprocess.Popen(cmd, cwd=REPO, env={**os.environ, "PYTHONPATH": str(REPO)}, stdout=log, stderr=subprocess.STDOUT)
 
-    def status():                     # run_job.sh writes STATUS when the job exits
-        code = proc.wait()
-        store.put("STATUS", f"exit={code}\n".encode())
+    def status():                     # run_job.sh: heartbeat.jsonl every 30 s while the job lives, STATUS when it exits
+        while proc.poll() is None:
+            store.put("heartbeat.jsonl", f"{time.time()}\n".encode())
+            time.sleep(0.2)
+        store.put("STATUS", f"exit={proc.returncode}\n".encode())
     threading.Thread(target=status, daemon=True).start()
     try:
         e2e_checks(tmp, inp, a, proc)

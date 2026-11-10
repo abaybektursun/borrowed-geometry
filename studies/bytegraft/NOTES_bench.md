@@ -1,4 +1,4 @@
-# bench_1: notes for a reviewer (2026-11-10, after `review_2026-11-10_bench.md`; nothing launched)
+# bench_1: notes for a reviewer (2026-11-10, after `review_2026-11-10_bench.md` and its second read; nothing launched)
 
 Server `infra/aws_pg/jobs/bytegraft_bench.py`; client and transport `infra/pg/bytegraft_bench_client.py`; first question
 `studies/bytegraft/bench/q_pointer1_repro.py` (59 lines); dry run `infra/aws_pg/jobs/bytegraft_dryrun_bench.py`. Forward code read:
@@ -15,31 +15,33 @@ Server `infra/aws_pg/jobs/bytegraft_bench.py`; client and transport `infra/pg/by
 
 ## What runs
 
-S, S + P0, F (Bolmo), O + P0 and O (token), fp32, all on the GPU at once (`load_models`, bytegraft_bench.py:567). S + P0 and O + P0 are
+S, S + P0, F (Bolmo), O + P0 and O (token), fp32, all on the GPU at once (`load_models`, bytegraft_bench.py:627). S + P0 and O + P0 are
 P0 applied on the CPU (`bytegraft_models.apply`) after `check_body` (bytegraft_look2.py:359), as pointer_1 did. The server lists
-`<root>/in/` every 2 s and serves one request at a time, oldest first (`Bench.loop`, :539); `in/stop.json` ends it after the requests
+`<root>/in/` every 2 s and serves one request at a time, oldest first (`Bench.loop`, :599); `in/stop.json` ends it after the requests
 listed before it; 1,200 s with no request ends it. A failed request writes its traceback into its result and the server exits non-zero.
 Each result: `commit` (PG_GIT_SHA), `state_roots` (five), `request` as received, `seconds`, `results` (one per operation), `arrays` (the
 npz's names and shapes). `metrics.json` after every request: `served`, `seconds`, `last_request`, `status`, `known`, `memory`.
 
-**Transport after the review (W1, C1, C5).** Result folders are written to `--results` (`/work/results`), outside `--out`, and `serve`
-(:158) alone uploads them to `<root>/out/<rid>/`, the npz before the json; run_job.sh's 30 s upload of `/work/out` holds only
+**Transport after the review (W1, C1, C5, C7).** Result folders are written to `--results` (`/work/results`), outside `--out`, and `serve`
+(:185) alone uploads them to `<root>/out/<rid>/`, the npz before the json; run_job.sh's 30 s upload of `/work/out` holds only
 `metrics.json` (written to a temporary name and renamed), `alive` and the launcher's files, so it never writes the outbox. The client
-(`read_result`, client:138) waits for `result.json`, then requires the npz to hold exactly the declared names and shapes (absent when
+(`read_result`, client:134) waits for `result.json`, then requires the npz to hold exactly the declared names and shapes (absent when
 none are declared) and the echoed request to equal the one it sent; request ids are `r<ns>_<8 hex>` (`new_id`). Every poll rewrites
 `out/alive`, which run_job.sh counts as progress, so the lease renews while the server lives and the 1,200 s idle limit ends it. `ask`
-raises after `timeout_s` (900 s) with no result, or when `STATUS` appears.
+waits while the session lives: it raises when `STATUS` appears without the result, or when the newer of `heartbeat.jsonl` (run_job.sh,
+every 30 s) and `out/alive` (uploaded with `--out` every 30 s) is older than `LIVE_S` (300 s; before either exists, counted from the call);
+an optional `timeout` ends the wait sooner. Store listings use the S3 delimiter, so each is one level.
 
 ## The operations, what each wraps, the forward lines each rests on
 
 | operation | server | reviewed function it wraps | forward code |
 |---|---|---|---|
-| `spans` | `Bench.spans` :298, `prompt_parse` :289 | `bytegraft_pointer.bolmo_spans` :171 on a one-byte `bytegraft_score.run_decode` :175; `token_spans` :182 on O | prompt rows of Bolmo: the predictor's mask to C-2 and the forced step's bit at C-1, `modeling_bolmo.py:1284-1297, :1383-1397` |
-| `decode` | `Bench.decode` :303, `run_decode` :275 | `bytegraft_pointer.decode` :300-313 with `Hooks` (:102) in place of `Interchange` (:242); `run_decode` :175, `token_decode` :271 | body calls: prefill on patches to C-2 (:1363-1373), the C-1 patch on the first cached step only when the forced step set a boundary (:670-674, :1102, :1377-1397); O: `generation/utils.py:2775-2785` (prefill), `:449-481` (one token per step) |
-| `readout`, Bolmo | `Bench.readout` :323 | `bytegraft_lib._decide` :1276, `_forward` :1065, `_row` :1368, `_gold_logodds` :2243, `_first_byte` :1386; connector_1's write at the deciding row, `forward_at` (bytegraft_connector.py:205) | the decoder reads body patch cumsum(z) − 1 at each byte (:855-861), so the last input byte reads the last row; a plain forward runs the body once on every patch (:1115-1124), the left-pad shuffle (:1107-1111, :1126-1130) moves nothing at batch 1 |
-| `readout`, O and O + P0 | `Bench.readout_o` :354 | connector_O's `o_logits` (bytegraft_connector_o.py:104) and `o_readout` (:147), `tops` as `o_forwards` reads them (:119-120); reviewed in `review_2026-11-10_connector_o.md` | the input as `token_decode` feeds it (`bytegraft_score.py:275`); the deciding row is the last; point "15" is the last block's output, before the final norm and the head (`modeling_olmo2.py:376-387, 455`) |
-| `capture` | `keep` :269, `capture_spec` :256 | `Interchange.grab` (bytegraft_pointer.py:272-275); encoder: `bytegraft_connector.Capture` :113 | point "input" is the pooled patch embedding after `out_projection` on Bolmo (:761-767), the token embedding on O; "L" is body layer L's output (:974-976, :1115-1124); the encoder's per-byte state is `h` (:740-741, returned :772), hooked through `__call__` at :1050 (the predictor calls `local_encoder.forward` directly, :1014) |
-| edits | `Bench.edits` :220, `Hooks._at` :110 | `Interchange` puts (bytegraft_pointer.py:258-276): replace = (v, None); set_coord = (t·u, u) gives x + ((t·u − x)·u) u = x + (t − x·u) u for a unit u; add is the one new write | as decode and readout |
+| `spans` | `Bench.spans` :325, `prompt_parse` :316 | `bytegraft_pointer.bolmo_spans` :171 on a one-byte `bytegraft_score.run_decode` :175; `token_spans` :182 on O | prompt rows of Bolmo: the predictor's mask to C-2 and the forced step's bit at C-1, `modeling_bolmo.py:1284-1297, :1383-1397` |
+| `decode` | `Bench.decode` :330, `run_decode` :302 | `bytegraft_pointer.decode` :300-313 with `Hooks` (:106) in place of `Interchange` (:242); `run_decode` :175, `token_decode` :271 | body calls: prefill on patches to C-2 (:1363-1373), the C-1 patch on the first cached step only when the forced step set a boundary (:670-674, :1102, :1377-1397); O: `generation/utils.py:2775-2785` (prefill), `:449-481` (one token per step) |
+| `readout`, Bolmo | `Bench.readout` :350 | `bytegraft_lib._decide` :1276, `_forward` :1065, `_row` :1368, `_gold_logodds` :2243, `_first_byte` :1386; connector_1's write at the deciding row, `forward_at` (bytegraft_connector.py:205) | the decoder reads body patch cumsum(z) − 1 at each byte (:855-861), so the last input byte reads the last row; a plain forward runs the body once on every patch (:1115-1124), the left-pad shuffle (:1107-1111, :1126-1130) moves nothing at batch 1 |
+| `readout`, O and O + P0 | `Bench.readout_o` :384 | connector_O's `o_logits` (bytegraft_connector_o.py:104) and `o_readout` (:147), `tops` as `o_forwards` reads them (:119-120); reviewed in `review_2026-11-10_connector_o.md` | the input as `token_decode` feeds it (`bytegraft_score.py:275`); the deciding row is the last; point "15" is the last block's output, before the final norm and the head (`modeling_olmo2.py:376-387, 455`) |
+| `capture` | `keep` :296, `capture_spec` :283 | `Interchange.grab` (bytegraft_pointer.py:272-275); encoder: `bytegraft_connector.Capture` :113 | point "input" is the pooled patch embedding after `out_projection` on Bolmo (:761-767), the token embedding on O; "L" is body layer L's output (:974-976, :1115-1124); the encoder's per-byte state is `h` (:740-741, returned :772), hooked through `__call__` at :1050 (the predictor calls `local_encoder.forward` directly, :1014) |
+| edits | `Bench.edits` :247, `Hooks._at` :114 | `Interchange` puts (bytegraft_pointer.py:258-276): replace = (v, None); set_coord = (t·u, u) gives x + ((t·u − x)·u) u = x + (t − x·u) u for a unit u; add is the one new write | as decode and readout |
 
 - **Prompt rows only in `decode`** (pointer_1's rule): writes happen on the prompt's body calls; after the decode every requested
   (point, row) must be in `applied`, else the request fails. Captures in `decode` must be below `prompt_rows`.
@@ -59,11 +61,11 @@ raises after `timeout_s` (900 s) with no result, or when `STATUS` appears.
 | c | every prompt row but BOS captured at input, 9 and 15, then written back by `replace` in one decode; 8 prompts per model, all five | 8 of 8 stay | S redraws an offset carried by BOS in every run (pointer_1's failing input) |
 | d | pointer_1 part 1 through the operations: the first 8 stored F runs at point 9, sites w1 and w2 | 8 of 8 texts equal | one stored text changed |
 | e | own deciding row written back by `readout` at all 17 points, 8 prompts per model, all five (Bolmo at C49's byte, `_c49` :1140; O at the gold's first token; both read at the last prompt row) | top equal, log-odds change exactly 0.0, repeat difference exactly 0.0 (item 5; not loosened in advance) | F's plain forward redraws its offset; the same on O |
-| f | `readout` against generation (C2), 8 prompts per model. Bolmo: one readout at the gold's last byte gives `tops` and the bits; against (b)'s decodes up to the first wrong byte by connector_1's `against` (bytegraft_connector.py:294). O and O + P0: `tops` against `token_decode` by token id, the fed ids recorded by connector_O's `TokenLetterWrite` with no vector (bytegraft_connector_o.py:162), by its `against` (:194) | Bolmo: at least 0.95 of bytes and of bits (connector_1's KNOWN_SHARE); O: all tokens (connector_O's line) | F's forward writes capitals where its `generate` does not; the same on O |
-| g | `add` and `set_coord` on every model (C3), at the body's input on the last prompt row x of (c)'s first prompt, v the farthest row of (c)'s second prompt: replace v, add v − x, set_coord along (v − x)/‖v − x‖ to x·u + ‖v − x‖; add 0, set_coord to x·u | the three writes of v give one text; the two writes of x give the plain text (exact text) | an add that is marked written but adds nothing (`Hooks._at` replaced in the dry run) |
+| f | `readout` against generation (C2), 8 prompts per model. Bolmo: one readout at the gold's last byte gives `tops`, the bits and their margins (`top_margins` from `_margins`, `bit_margins`); against (b)'s decodes up to the first wrong byte by connector_1's `against` (bytegraft_connector.py:294); `tf_mismatches` lists every disagreement with its logit margin (a byte: top minus runner-up; a bit: the gap between the byte's two classes at the row before), checked against `against`'s counts. O and O + P0: `tops` against `token_decode` by token id, the fed ids recorded by connector_O's `TokenLetterWrite` with no vector (bytegraft_connector_o.py:162), by its `against` (:194) | Bolmo (`f_verdict`): at least 0.99 of bytes and of bits (the value connector_1 measured) and no disagreement with a margin above 1.0; O: all tokens (connector_O's line) | F's forward writes capitals where its `generate` does not; the same on O; synthetic counts: 0.995 with one margin of 1.5, and 0.98 with near-ties |
+| g | `add` and `set_coord` on every model (C3, C8), at the body's input. Pairs: (c)'s prompt k and the next (cyclically, 8 pairs); x the first's last prompt row, v the second's row farthest from x. `replace` with v on every pair; the first pair whose text it changes is used (power). On it: replace v again, add v − x, set_coord along (v − x)/‖v − x‖ to x·u + ‖v − x‖; add 0, set_coord to x·u | power on some pair; replace repeats; the three writes of v give one text; the two writes of x give the plain text (exact text) | an add marked written that adds nothing; every write marked written and none made (no power on any pair) |
 
-(c) and (e) cannot see a row label shifted the same way in capture and write; (d) and (f) can. The dry run checks that replace changes the
-text in (g) on every fake model, so its failing input has room to fire. The repeat difference in (e) is the measured value the review's N1
+(c) and (e) cannot see a row label shifted the same way in capture and write; (d) and (f) can. (g) requires that `replace` changes the
+text on its pair, so a write that does nothing cannot pass it. The repeat difference in (e) is the measured value the review's N1
 asks for; if it is not 0.0 on the GPU the server stops and reports it.
 
 ## What a fake cannot show, and what covers it
@@ -102,19 +104,20 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_b
 
 1. Launch with the command above (a fresh `--s3-prefix` and `--root` per session).
 2. `from infra.pg.bytegraft_bench_client import session; c = session("s3://pg-lineage-769063704696/results/bytegraft/bench/bench_1")`.
-3. `r = c.ask([{"op": "readout", "model": "F", "prompt": p, "gold": g, "j": 3}])`; the first ask waits through start-up (within the 900 s
-   timeout).
+3. `r = c.ask([{"op": "readout", "model": "F", "prompt": p, "gold": g, "j": 3}])`; the first ask waits through start-up while
+   `heartbeat.jsonl` stays fresh (ask after the launch returns: the instance writes it within about two minutes of booting).
 4. Read `r["results"]` and `r["tensors"]`; refer to an earlier result's vectors as `{"result": r["request_id"], "key": "0.15"}`.
 5. `c.stop()` (or 20 minutes without a request); run_job.sh syncs `out/` and the instance ends.
 
 ## Dry run
 
-`PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_bench --out <dir>`: BYTEGRAFT_DRYRUN_BENCH_OK, 86 checks, about 36 s. It runs
+`PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_bench --out <dir>`: BYTEGRAFT_DRYRUN_BENCH_OK, 92 checks, about 40 s. It runs
 pointer_1's own job on the bench fakes to make the stored runs (d) and the question script read. Fakes: pointer_1's `PointerBolmo` and
 `PointerToken` with a plain forward each, connector_1's `ConnEncoder`, and on the token fake OLMo's `embed_tokens`, fed as HF's loop feeds
 it. Checks: every operation (O's readout against `o_readout` on `o_logits` read directly; Bolmo's against `_decide`), each edit kind's
 failing inputs, the decode copy against `bytegraft_pointer.decode`, the client's result checks (json without its npz, other shapes, a
-request not echoed: each fails), unique ids, the client timeout, `alive` on every poll, `--results` inside `--out` refused, the known
+request not echoed: each fails), unique ids, the client's liveness rule (a stale heartbeat raises at once, a fresh `out/alive` keeps it
+waiting, a session that never shows life raises after `LIVE_S`, an explicit timeout), `alive` on every poll, (f)'s line on synthetic counts, `--results` inside `--out` refused, the known
 answers a to g and each one's failing input, oldest-first order, stop.json, the idle limit, a failed request, and the server as a process
 with the client and `q_pointer1_repro.py` (12 of 12; 11 of 12 on a changed stored text).
 

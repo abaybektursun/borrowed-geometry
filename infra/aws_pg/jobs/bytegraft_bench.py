@@ -59,9 +59,11 @@ F; published items for O), 0 differing; (c) every prompt row but BOS written bac
 --n-swaps of F's stored swaps at point 9 (w1 and w2 rows from the other prompt) give the stored generated text exactly; (e) the deciding
 row written back through `readout` at every point changes neither the top nor the log-odds (exactly 0.0, and two plain readouts repeat
 exactly), --n-deciding prompts per model, all five; (f) `readout` against generation: on Bolmo the top byte and the bits against (b)'s
-decodes up to the first wrong byte (connector_1's `against`, at least KNOWN_SHARE of each), on O the top token against `token_decode` by
-token id (connector_O's `against`, all), --n-deciding prompts per model; (g) `add` and `set_coord` on every model at the body's input: the
-three writes of one row v (replace, add v - x, set_coord) give one text, add 0 and set_coord to the row's own value give the plain text.
+decodes up to the first wrong byte (connector_1's `against`; at least F_LINE of each, every disagreement listed with its logit margin and
+none above F_MARGIN), on O the top token against `token_decode` by token id (connector_O's `against`, all), --n-deciding prompts per
+model; (g) `add` and `set_coord` on every model at the body's input, on the first prompt pair of (c) where `replace` changes the text (none
+such: the model fails): the three writes of one row v (replace, add v - x, set_coord) give one text, add 0 and set_coord to the row's own
+value give the plain text.
 """
 from __future__ import annotations
 
@@ -91,6 +93,8 @@ POINTS = ["input"] + [str(i) for i in range(16)]
 IDENTITY_POINTS = ["input", "9", "15"]        # known answer (c): the body's input, pointer_1's swap point, the last layer
 UNIT_TOL = 1e-5                               # set_coord: | ||u|| - 1 | at most this
 TF_LAYER = 15                                 # known answer (f) on O: connector_O's TokenLetterWrite records the fed ids at this layer (no write)
+F_LINE, F_MARGIN = 0.99, 1.0                  # known answer (f) on Bolmo: share of bytes and of bits that agree (connector_1 measured 0.99), and the
+                                              # largest logit margin a disagreement may have (two computation orders differ only at near-ties)
 IDLE_S, POLL_S = 1200, 2.0
 OPS = {"spans": ({"op", "model", "prompt"}, set()),
        "decode": ({"op", "model", "prompt", "max_bytes"}, {"gold", "edits", "capture"}),
@@ -126,6 +130,29 @@ def memory() -> dict:
     if torch.cuda.is_available():
         out.update(gpu_allocated_gb=round(torch.cuda.memory_allocated() / 1e9, 2), gpu_max_allocated_gb=round(torch.cuda.max_memory_allocated() / 1e9, 2))
     return out
+
+
+def tf_mismatches(r: dict, b: dict, gold: bytes) -> list:
+    """The positions connector_1's `against` compares (bytegraft_connector.py:294-303: answer bytes up to the decode's first wrong byte, the
+    bits from C-1 on) where `readout` r and the decode b differ, each with its logit margin: at a byte, the teacher-forced top minus the
+    runner-up (`top_margins`); at a bit, the gap between the byte's two classes at the row before (`bit_margins`)."""
+    gen, fe, C = b["generated"].encode("latin-1"), b["first_error"], r["C"]
+    upto = min(len(gold) - 1 if fe is None else fe, len(gen) - 1)
+    stored = {int(t) for t in b["boundaries"]}
+    out = [{"kind": "byte", "at": j, "teacher_forced": r["tops"][j], "decode": gen[j] + 4, "margin": r["top_margins"][j]}
+           for j in range(upto + 1) if r["tops"][j] != gen[j] + 4]
+    return out + [{"kind": "bit", "at": t, "teacher_forced": r["bits"][t - C + 1], "decode": t in stored, "margin": r["bit_margins"][t - C + 1]}
+                  for t in range(C - 1, C + upto) if (t in stored) != r["bits"][t - C + 1]]
+
+
+def f_verdict(counts: list, mismatches: list) -> dict:
+    """(f) on one Bolmo model: counts [(bytes agreeing, compared, bits agreeing, compared)] per item (`K.against`); pass when at least F_LINE of
+    the bytes and of the bits agree and no disagreement has a margin above F_MARGIN. Every disagreement is listed."""
+    s = np.array(counts).sum(0)
+    big = [x for x in mismatches if x["margin"] > F_MARGIN]
+    return {"bytes": float(s[0] / s[1]), "bytes_compared": int(s[1]), "bits": float(s[2] / s[3]), "bits_compared": int(s[3]), "items": len(counts),
+            "mismatches": mismatches, "above_margin": len(big),
+            "pass": bool(s[1] > 0 and s[0] >= F_LINE * s[1] and s[2] >= F_LINE * s[3] and not big)}
 
 
 class Bench:
@@ -345,8 +372,11 @@ class Bench:
             names.append(f"{i}.encoder")
         r, g, B = logits[T_in - 1], op["gold"].encode("utf-8")[j] + Z.OFFSET, Z.BOUNDARY
         flips = [t for t in range(C - 1, T_in) if bool(logits[t - 1, int(x[0, t]) + B] > logits[t - 1, int(x[0, t])]) != bool(mask[0, t])]
+        none = {"class": g, "wrong_class": None, "wrong_note": None}                      # `_margins` then reads the top-two margin alone
         return {"logodds": lib._gold_logodds(r, g), "top": lib._first_byte(r), "gold_class": g, "j": j, "C": C,
                 "tops": [lib._first_byte(logits[C - 1 + k])["id"] for k in range(j + 1)],      # the top class at answer bytes 0 to j, this forward
+                "top_margins": [lib._margins(logits[C - 1 + k], none)["top_two_margin"] for k in range(j + 1)],
+                "bit_margins": [float(abs(logits[t - 1, int(x[0, t]) + B] - logits[t - 1, int(x[0, t])])) for t in range(C - 1, T_in)],
                 "bits": [bool(b) for b in mask[0, C - 1:].tolist()], "rows": n_rows, "deciding_row": deciding,
                 "prompt_rows": int(mask[0, :C].sum()), "passes": lib._PARSE["passes"], "parse_flips": flips,
                 "written": sorted([p, r] for p, r in ix.applied), "arrays": names}
@@ -468,70 +498,100 @@ class Bench:
     def known_f(self, bolmo: list, token: list, b_res: dict) -> dict:
         """readout against generation (review C2). Bolmo, cases [(model, id, prompt, gold)]: readout at the gold's last byte gives the top
         byte at every answer position and the boundary bits; against the plain decode of (b) on the same item, up to its first wrong byte,
-        by connector_1's `against` and its line (KNOWN_SHARE of bytes and of bits). O, cases [(model, prompt, gold)]: readout at the gold's
-        last token gives the top token at every gold position; against `token_decode` by token id (the fed ids recorded by connector_O's
-        `TokenLetterWrite` with no vector), up to its first token that is not the gold's, by connector_O's `against` and its line (all)."""
+        by connector_1's `against`; the line is `f_verdict`'s (F_LINE of bytes and of bits, no disagreement above F_MARGIN, each listed by
+        `tf_mismatches`). O, cases [(model, prompt, gold)]: readout at the gold's last token gives the top token at every gold position;
+        against `token_decode` by token id (the fed ids recorded by connector_O's `TokenLetterWrite` with no vector), up to its first token
+        that is not the gold's, by connector_O's `against` and its line (all)."""
         ops = [{"op": "readout", "model": x, "prompt": p, "gold": g, "j": len(g.encode("utf-8")) - 1} for x, _, p, g in bolmo]
         ops += [{"op": "readout", "model": x, "prompt": p, "gold": g, "j": len(self.handles[x][2].encode(g, add_special_tokens=False)) - 1}
                 for x, p, g in token]
         res = self.ask("known_f_read", ops)
-        rec = {"pass": True, "line": f"Bolmo: at least {K.KNOWN_SHARE} of bytes and of bits agree (connector_1); O: every token agrees (connector_O)"}
-        tally: dict = {}
+        rec = {"pass": True, "line": f"Bolmo: at least {F_LINE} of bytes and of bits agree and no disagreement has a margin above {F_MARGIN}; "
+                                     "O: every token agrees (connector_O)"}
+        counts: dict = {}
+        listed: dict = {}
         for (x, i, p, g), r in zip(bolmo, res):
             b = b_res[(x, i)]
             f = {"top": r["tops"], "C": r["C"], "mask": np.array([[False] * (r["C"] - 1) + r["bits"]])}
             got = K.against(f, {"generated": b["generated"].encode("latin-1"), "first_error": b["first_error"], "boundaries": b["boundaries"]},
                             g.encode("utf-8"))
-            tally.setdefault(x, []).append(got)
-        for x, rows in tally.items():
-            s = np.array(rows).sum(0)
-            rec[x] = {"bytes": float(s[0] / s[1]), "bytes_compared": int(s[1]), "bits": float(s[2] / s[3]), "bits_compared": int(s[3]),
-                      "items": len(rows), "pass": bool(s[0] >= K.KNOWN_SHARE * s[1] and s[2] >= K.KNOWN_SHARE * s[3] and s[1] > 0)}
+            mis = [{"item": i, **m} for m in tf_mismatches(r, b, g.encode("utf-8"))]
+            assert sum(m["kind"] == "byte" for m in mis) == got[1] - got[0] and sum(m["kind"] == "bit" for m in mis) == got[3] - got[2], \
+                f"{x} {i}: the listed disagreements do not match `against`'s counts {got}"
+            counts.setdefault(x, []).append(got)
+            listed.setdefault(x, []).extend(mis)
+        for x in counts:
+            rec[x] = f_verdict(counts[x], listed[x])
             rec["pass"] &= rec[x]["pass"]
+        tally: dict = {}
         for (x, p, g), r in zip(token, res[len(bolmo):]):
             m, _, tok = self.handles[x]
             to_bytes, n_prompt = self.Z.token_byte_map(tok), 1 + len(tok.encode(p, add_special_tokens=False))
             with CO.TokenLetterWrite(m, TF_LAYER, n_prompt, [], to_bytes) as tw:
                 row = self.Z.token_decode(m, tok, self.item("known_f", p, g))
             tally.setdefault(x, []).append(CO.against({"top": r["tops"]}, row, tw.fed[n_prompt:], r["gold_tokens"], to_bytes))
-        for x in dict.fromkeys(c[0] for c in token):
+        for x in tally:
             s = np.array(tally[x]).sum(0)
             rec[x] = {"agree": int(s[0]), "compared": int(s[1]), "items": len(tally[x]), "pass": bool(s[0] == s[1] and s[1] > 0)}
             rec["pass"] &= rec[x]["pass"]
         return rec
 
     def known_g(self, cases: list, rows: list) -> dict:
-        """`add` and `set_coord` on the real models (review C3), per model, at the body's input on the last prompt row of (c)'s first prompt
-        (x, its value captured in (c)), with v the row of (c)'s second prompt farthest from x: replace with v, add v − x, and set_coord along
-        u = (v − x)/|v − x| to t = x·u + |v − x| all write v and must give one generated text; add 0 and set_coord to t = x·u write x back
-        and must give the plain decode's text. Exact text equality."""
+        """`add` and `set_coord` on the real models (review C3, C8), per model, at the body's input. A pair is (c)'s prompt k and the next one
+        (cyclically, so as many pairs as (c) holds prompts): x is the last prompt row of the first (its value captured in (c)), v the row of
+        the second farthest from x. First `replace` with v on every pair; the first pair whose text it changes is used, and a model with no
+        such pair fails (no power: a write that does nothing would pass every check). On that pair: replace with v, add v − x, and set_coord
+        along u = (v − x)/|v − x| to t = x·u + |v − x| all write v and must give one text; add 0 and set_coord to t = x·u write x back and
+        must give the plain decode's text. Exact text equality."""
         arr = np.load(self.results / "known_c_capture" / "result.npz")
         plain = json.loads((self.results / "known_c_capture" / "result.json").read_text())["results"]
-        ops, tensors, meta = [], {}, {}
+        cand, power_ops, tensors = [], [], {}
         for x in dict.fromkeys(c[0] for c in cases):
-            ka, kb = [k for k, c in enumerate(cases) if c[0] == x][:2]
-            a_rows, b_rows = arr[f"{ka}.input"].astype(np.float64), arr[f"{kb}.input"].astype(np.float64)
-            xr, r = a_rows[-1], rows[ka][-1]
-            d = b_rows[int(np.argmax(np.linalg.norm(b_rows - xr, axis=1)))] - xr
-            nd = float(np.linalg.norm(d))
-            assert nd > 0, f"{x}: the second prompt's rows equal the first's last row"
-            u = d / nd
-            tensors.update({f"{x}.v": (xr + d)[None].astype(np.float32), f"{x}.d": d[None].astype(np.float32),
-                            f"{x}.z": np.zeros((1, len(xr)), np.float32), f"{x}.u": u.astype(np.float32)})
-            base = {"op": "decode", "model": x, "prompt": cases[ka][1], "max_bytes": cases[ka][2]}
-            one = lambda kind, **kw: [{"kind": kind, "point": "input", "rows": [r], **kw}]     # noqa: E731
-            ops += [{**base, "edits": one("replace", vectors={"npz": f"{x}.v"})}, {**base, "edits": one("add", vectors={"npz": f"{x}.d"})},
-                    {**base, "edits": one("set_coord", u={"npz": f"{x}.u"}, t=float(xr @ u + nd))},
-                    {**base, "edits": one("add", vectors={"npz": f"{x}.z"})}, {**base, "edits": one("set_coord", u={"npz": f"{x}.u"}, t=float(xr @ u))}]
-            meta[x] = (ka, r, nd)
-        res = self.ask("known_g", ops, tensors)
-        rec = {"pass": True, "point": "input", "line": "the three writes of v give one text; the two writes of x give the plain text"}
-        for n, (x, (ka, r, nd)) in enumerate(meta.items()):
+            ks = [k for k, c in enumerate(cases) if c[0] == x]
+            assert len(ks) >= 2, f"{x}: (g) needs two prompts of (c)"
+            for n, ka in enumerate(ks):
+                kb = ks[(n + 1) % len(ks)]
+                a_rows, b_rows = arr[f"{ka}.input"].astype(np.float64), arr[f"{kb}.input"].astype(np.float64)
+                xr, r = a_rows[-1], rows[ka][-1]
+                d = b_rows[int(np.argmax(np.linalg.norm(b_rows - xr, axis=1)))] - xr
+                nd = float(np.linalg.norm(d))
+                assert nd > 0, f"{x}: prompt {kb}'s rows equal prompt {ka}'s last row"
+                tensors.update({f"{x}.{ka}.v": (xr + d)[None].astype(np.float32), f"{x}.{ka}.d": d[None].astype(np.float32),
+                                f"{x}.{ka}.u": (d / nd).astype(np.float32)})
+                cand.append({"k": len(cand), "model": x, "a": ka, "b": kb, "row": r, "x": xr, "u": d / nd, "norm": nd,
+                             "base": {"op": "decode", "model": x, "prompt": cases[ka][1], "max_bytes": cases[ka][2]}})
+                power_ops.append({**cand[-1]["base"], "edits": [{"kind": "replace", "point": "input", "rows": [r], "vectors": {"npz": f"{x}.{ka}.v"}}]})
+        power = self.ask("known_g_power", power_ops, tensors)
+        chosen = {}
+        for c, g in zip(cand, power):
+            c["replace_changes_text"] = g["generated"] != plain[c["a"]]["generated"]
+            if c["replace_changes_text"] and c["model"] not in chosen:
+                chosen[c["model"]] = c
+        ops = []
+        for x, c in chosen.items():
+            tensors[f"{x}.z"] = np.zeros((1, len(c["x"])), np.float32)
+            one = lambda kind, c=c, **kw: [{"kind": kind, "point": "input", "rows": [c["row"]], **kw}]     # noqa: E731
+            ops += [{**c["base"], "edits": one("replace", vectors={"npz": f"{x}.{c['a']}.v"})}, {**c["base"], "edits": one("add", vectors={"npz": f"{x}.{c['a']}.d"})},
+                    {**c["base"], "edits": one("set_coord", u={"npz": f"{x}.{c['a']}.u"}, t=float(c["x"] @ c["u"] + c["norm"]))},
+                    {**c["base"], "edits": one("add", vectors={"npz": f"{x}.z"})},
+                    {**c["base"], "edits": one("set_coord", u={"npz": f"{x}.{c['a']}.u"}, t=float(c["x"] @ c["u"]))}]
+        res = self.ask("known_g", ops, tensors) if ops else []
+        rec = {"pass": True, "point": "input", "line": "replace changes the text on some pair; on it the three writes of v give one text and the two "
+                                                      "writes of x give the plain text"}
+        for x in dict.fromkeys(c[0] for c in cases):
+            tried = [[c["a"], c["b"], c["replace_changes_text"]] for c in cand if c["model"] == x]
+            if x not in chosen:
+                rec[x] = {"power": False, "pairs_tried": tried, "pass": False}
+                rec["pass"] = False
+                continue
+            n, c = list(chosen).index(x), chosen[x]
             rep, add_d, set_v, add_0, set_own = (g["generated"] for g in res[5 * n:5 * n + 5])
-            own = plain[ka]["generated"]
-            checks = {"add v - x gives replace's text": add_d == rep, "set_coord to v gives replace's text": set_v == rep,
-                      "add 0 gives the plain text": add_0 == own, "set_coord to its own value gives the plain text": set_own == own}
-            rec[x] = {"checks": checks, "replace_changes_text": rep != own, "row": r, "norm_v_minus_x": nd, "pass": all(checks.values())}
+            own = plain[c["a"]]["generated"]
+            checks = {"replace repeats its text": rep == power[c["k"]]["generated"], "add v - x gives replace's text": add_d == rep,
+                      "set_coord to v gives replace's text": set_v == rep, "add 0 gives the plain text": add_0 == own,
+                      "set_coord to its own value gives the plain text": set_own == own}
+            rec[x] = {"power": True, "pair": [c["a"], c["b"]], "pairs_tried": tried, "row": c["row"], "norm_v_minus_x": c["norm"], "checks": checks,
+                      "pass": all(checks.values())}
             rec["pass"] &= rec[x]["pass"]
         return rec
 

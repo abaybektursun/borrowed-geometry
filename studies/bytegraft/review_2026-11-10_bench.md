@@ -231,3 +231,83 @@ Verdict: the server may start after W1. Its fix is a different local folder for 
 `touch` per poll and a client bound) and C4 (one check) cost almost nothing and belong in the same edit. C2 and C3 are two more start-up
 checks of a few operations each; add them before results from `readout`, `add` or `set_coord` are cited. N1 changes (e)'s line to the
 measured repeat difference.
+
+---
+
+## Second read (commit 65855daaf)
+
+W1 and C1 to C5 are fixed, and (e) is exact. I found no error in the three places named:
+- **Results path.** Results live outside `--out` and are uploaded by the server alone, npz first. The client checks the declared names
+  and shapes and the echoed request.
+- **Lease.** The alive file keeps it renewed while the server polls, so the idle limit always ends the run first.
+- **O readout.** It calls connector_O's `o_logits` and `o_readout` unchanged, and writes the last row, the one that feeds the head.
+
+Two new C items: (g) has no power check, and the client's fixed 900 s timeout can give up on a busy or starting server. On (f)'s line,
+the measured 0.99 with mismatches listed is better than 0.95. The server may start after the (g) gate; the rest is small.
+
+Read (read only, nothing run): `git diff 775d34f62 65855daaf` of the five named paths; the new `bytegraft_bench.py` whole (690 lines);
+the client from line 100; `bytegraft_connector.against` and `KNOWN_SHARE` at this commit; `git diff c7a19d874 10c5104f6` of
+`bytegraft_connector_o.py` (only `against` changed). The worktree was clean at 65855daaf. Line numbers are `bench:` and `client:` at
+65855daaf.
+
+### (1) The first read's findings
+
+| # | Fixed? | Where | Note |
+|---|---|---|---|
+| W1 | yes | bench:132-184, 606-610; client:125-149 | results under `--results`, asserted outside `--out`; `serve` writes npz then json locally, then `put_result` uploads npz then json, its only writer; the json declares names and shapes; `read_result` asserts the npz holds exactly those; `metrics.json` written through a temporary name |
+| C1 | yes, with C7 | bench:539-551; client:156-170 | `out/alive` rewritten every poll. run_job.sh's files criterion then renews the reaper to now + 1,200 s at every 300 s check, so it is always at least 900 s ahead of a polling server, and the 1,200 s idle exit comes first and writes STATUS. Client timeout: C7 |
+| C2 | yes, line in (2) | bench:468-501 | Bolmo: `readout` at the gold's last byte gives the top byte at every answer byte and the bits, against (b)'s decode by `K.against` (four counts; bytes and bits gated apart). O: top token by id against `token_decode`'s fed ids, connector_O's fixed `against`, all agreeing |
+| C3 | yes, with C8 | bench:503-536 | replace v, add v − x, set_coord to v must give one text; add 0 and set_coord to its own value must give the plain text |
+| C4 | yes | bench:594 | `-dirty` refused in (a) |
+| C5 | yes | client:133-149 | id = nanoseconds plus 8 random hex digits; the echoed id and request are asserted |
+| (e) | yes | bench:444-466 | top equal, change exactly 0.0, repeat exactly 0.0, all five models |
+| N2, N5, N6 | yes | bench:400-402, 396 | (c)'s and (e)'s blind spot stated; `items_match` note; the copy kept with (d) as its check |
+| N3, N4 | no | bench:167-180, 590 | no time served or known-answer flags in each result; dtype of the first parameter only. Both optional |
+
+### The new parts, checked
+
+- **O readout (bench:354-375).** The input is [BOS] + `encode(prompt)` + the gold's tokens before j, as connector_O's `layout` and
+  `o_forward_at` build it. The forward is `CO.o_logits`, unchanged since c7a19d874, under `Hooks` with R = n_rows and `cached=False`,
+  so lo = 0 and rows are token positions. `CO.o_readout` reads `logits[-1]`: the last row is the one whose final-layer output feeds the
+  head for gold token j, and an edit at point L on row n_rows − 1 is connector_O's `out[0, -1]` write. Edits are bounded by n_rows,
+  and one body call with every edit applied is asserted. `tops` reads positions C − 1 to C + j − 1. Encoder capture is refused on O.
+- **(f) for O (bench:491-500).** `TokenLetterWrite` with no vectors records the fed ids at layer 15 and asserts the call shapes, and the
+  decode is `token_decode` on the same prompt and gold. It is connector_O's fixed `against`, by token id.
+- **(f) for Bolmo (bench:474-490).** j = the gold's last byte, so `tops` covers every answer byte. The mask rebuilt from `bits` places
+  bit C−1 at index C−1. `K.against` compares positions up to the decode's first wrong byte, and bits from C−1 to C + upto − 1, which lie
+  inside the readout's mask.
+- **Upload order.** Each `aws s3 cp` returns before the next starts and S3 reads are strongly consistent, so a listed `result.json`
+  means `result.npz` is already readable. A failed request declares `{}` and writes no npz; the client then expects none.
+
+### (2) The line of (f) on Bolmo: use the measured value, and list the mismatches
+
+0.95 is a round number. The journal's lesson from letters_1 is that a known answer's line comes from what the check reaches, measured.
+connector_1 measured 0.99, so take that as the line and record every mismatch with its logit margin:
+- for a byte, the gap between the decode's byte and the teacher-forced top;
+- for a bit, the gap between the two classes at the row before.
+
+Teacher forcing (one plain forward) and generation (cached steps) are two computation orders, so a correct readout can disagree only
+where two logits nearly tie. A readout with a real error disagrees with large margins, often on a whole class of positions. Off by one
+at bit C−1 alone costs about 1 bit in 13 (0.92), which both lines catch; an error on 3% of bits passes 0.95 and fails 0.99. The margins
+say which kind each mismatch is. If the bench's dev items land below 0.99 with every mismatch a near-tie, record a dated deviation and
+keep the margins as the evidence.
+
+### New findings
+
+- **C7. The client's fixed 900 s timeout can give up on a healthy server (client:156-170).** It counts from the request's upload,
+  including start-up (loading, roots, known answers (b) to (g), about 10 minutes after the instance boots) and time queued behind other
+  agents' requests. A shared session or a large batch can exceed it, and the client then raises `TimeoutError` while its request is
+  still served. Fix: give up on liveness, not elapsed time. Raise when STATUS appears, or when `heartbeat.jsonl` (run_job.sh, every
+  30 s) has not changed for 5 minutes. Keep a wall-clock limit only as an explicit argument.
+- **C8. (g) passes with no power when `replace` leaves the text unchanged (bench:532-534).** The three writes of v are compared with
+  each other, and `replace_changes_text` is recorded but not required. If replacing row r with v does not change the generated text,
+  then a broken `add` or `set_coord` that writes nothing gives the plain text too, and every check passes. Fix: require
+  `replace_changes_text`. When it is false, try the next farthest row of the second prompt, or stop (g) as "no power".
+- **N7.** (g)'s `add v − x` and `set_coord` write v only up to float32 rounding: x + float32(v − x), and x + ((t·u − x)·u)u, each within
+  about one unit in the last place. `replace` writes v exactly. Exact text equality is right, since a greedy decode moves only at a
+  near-tie. If (g) ever fails, read the readout log-odds of the three writes before calling `add` or `set_coord` wrong.
+
+### (3) Verdict
+
+The server may start after C8 (one required flag in (g)). C7 and the (f) line with listed margins are small and belong in the same
+edit. N3 and N4 stay optional.
