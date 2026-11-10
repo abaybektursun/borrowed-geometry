@@ -70,6 +70,10 @@ also takes `offset=`, any answer position j in [0, L), to read the row that pred
 Stage A's reads (round 1, SPEC v2.6 §8), outside the editor's list: graft_hooks and graft_decode (the donor's body weights at chosen
 body positions, adoption A3), add_at (a vector added to a body layer's output, adoption A5).
 
+Low-rank factors, outside the editor's list, for the scripted matched comparisons and the round arms (`bytegraft_arms` names them):
+svd_table and keep_svd (singular components of a delta, chosen by σ² per stored number under a cap), factor_fit (the default
+coherence step on the factors of a `lowrank` patch, from S).
+
 Gradients: grad_pass is the one path. It pads to a multiple of 64 in train(). In eval() the last S mod 16
 positions run a forward-only Triton step, so an unpadded backward() in eval() returns a partial gradient at
 the tail, with no error (SPEC 7, G-GRAD).
@@ -603,6 +607,127 @@ def fit(support: dict, fit_cfg=None) -> dict:
     with open(Path(cfg["scratch"]) / "fit_log.jsonl", "a") as f:
         f.write(json.dumps({"data_ids": record["data_ids"]}) + "\n")
     return record
+
+
+# --- low-rank factors: moved from bytegraft_arms (2026-11-10) so the editor job's script mode can run the matched low-rank comparisons
+# (infra/pg/bytegraft_matched_grad_script.json, arms lora and lora_svd); outside __all__, so the editor's tool reference does not list them.
+
+def svd_table(s: dict, p: dict, device: str) -> list:
+    """Singular triples of p − S on every 2-D tensor of `s` that moved, one row per tensor, on CPU in F32."""
+    out = []
+    for name in sorted(s):
+        d = p[name].to(torch.float32) - s[name].to(torch.float32)
+        if d.ndim != 2 or not bool(d.any()):
+            continue
+        u, sigma, vh = torch.linalg.svd(d.to(device), full_matrices=False)
+        out.append({"tensor": name, "U": u.float().cpu(), "S": sigma.float().cpu(), "V": vh.T.float().cpu()})
+    return out
+
+
+def keep_svd(table: list, cap: int):
+    """Components by σ² per stored number, taken while they fit under `cap`, as `lowrank` ops of U√σ and V√σ. None if none fits."""
+    rows = []
+    for i, row in enumerate(table):
+        cost = row["U"].shape[0] + row["V"].shape[0]
+        rows += [(float(v) ** 2 / cost, i, c, cost) for c, v in enumerate(row["S"].tolist()) if v > 0]
+    rows.sort(key=lambda r: (-r[0], r[1], r[2]))
+    chosen: dict = {}
+    left = cap
+    for _, i, c, cost in rows:
+        if cost <= left:
+            chosen.setdefault(i, []).append(c)
+            left -= cost
+    if not chosen:
+        return None
+    ops, arrays = [], {}
+    for i, comps in sorted(chosen.items()):
+        row = table[i]
+        root = row["S"][comps].sqrt()
+        arrays[f"u{i}"] = (row["U"][:, comps] * root).numpy().astype(np.float32)
+        arrays[f"v{i}"] = (row["V"][:, comps] * root).numpy().astype(np.float32)
+        ops.append({"op": "lowrank", "tensor": row["tensor"], "U": f"u{i}", "V": f"v{i}"})
+    return core.models.Patch(ops, arrays, ["closed-form"] * len(ops))
+
+
+def _write_factors(params: dict, s_gpu: dict, ops: list, factors: dict):
+    with torch.no_grad():
+        for op in ops:
+            params[op["tensor"]].copy_(s_gpu[op["tensor"]] + factors[op["U"]] @ factors[op["V"]].T)
+
+
+def _shaken(factors: dict, sigma: float, gen: torch.Generator) -> dict:
+    """A10 on factors: noise at gradient time only, a share of each factor's rms. The stored factors never hold it."""
+    if not sigma:
+        return factors
+    return {k: v + sigma * v.detach().pow(2).mean().sqrt() * torch.randn(v.shape, generator=gen).to(v.device) for k, v in factors.items()}
+
+
+def factor_fit(patch, fit_cfg=None) -> tuple:
+    """The default coherence step on the factors of a `lowrank` patch (A2), from S: the working state is S before and after, whatever it
+    held. Size stays (m + n)·r. The whole-tensor gradient G comes from the one gradient path, and the chain rule gives ∂L/∂U = G V and
+    ∂L/∂V = Gᵀ U. One lowrank op per tensor and nothing else. A tensor the loss never reaches (SPEC C63, `no_gradient`) keeps its factors:
+    an op there whose U V^T is 0 (a reset's U = 0) holds S and is dropped, with its numbers; any other op stays, untrained;
+    `no_gradient_tensors` in the record. Returns (the fitted patch, the record); the data ids go to fit_log.jsonl, as `fit`'s do."""
+    B = core.fit
+    fc = {**B.DEFAULTS, **(fit_cfg or {})}
+    ops = [op for op in patch.ops if op["op"] == "lowrank"]
+    assert len(ops) == len(patch.ops) and len({op["tensor"] for op in ops}) == len(ops), "factor_fit takes one lowrank op per tensor"
+    load_patch(core.models.Patch())
+    m = work_model()
+    params = dict(m.named_parameters())
+    s_gpu = {op["tensor"]: params[op["tensor"]].detach().clone() for op in ops}
+    factors = {k: torch.nn.Parameter(torch.as_tensor(patch.arrays[k]).clone().to(m.device)) for op in ops for k in (op["U"], op["V"])}
+    optim = torch.optim.AdamW(list(factors.values()), lr=fc["lr"], betas=fc["betas"], weight_decay=0.0)
+    d_c, d_o = _fit_rows("d_c", B.cute_style_row), _fit_rows("d_o", B.ordinary_row)
+    gen = torch.Generator().manual_seed(fc["seed"])
+    order_c, order_o = torch.randperm(len(d_c), generator=gen), torch.randperm(len(d_o), generator=gen)
+    names = [op["tensor"] for op in ops]
+    teacher = {"F": model("F"), "S": model("S")}
+    points = {max(1, round(p * fc["steps"])) for p in B.READ_POINTS}
+    record = {"mask_size": patch.size(), "rows": [], "reads": [], "data_ids": [], "bytes": 0, "stopped": None,
+              "cfg": {k: v for k, v in fc.items() if not callable(v)}}
+    anchors, reached = [], set()
+    for step in range(fc["steps"]):
+        rows_c = B.next_rows(d_c, order_c, step * fc["batch_c"], fc["batch_c"])
+        rows_o = B.next_rows(d_o, order_o, step * fc["batch_o"], fc["batch_o"]) if fc["w_anchor"] else []
+        _write_factors(params, s_gpu, ops, _shaken(factors, fc["noise"], gen))
+        grads, terms = B.step_grads(m, names, rows_c, rows_o, teacher, fc)
+        reached |= set(grads)
+        for op in ops:
+            g = grads.get(op["tensor"])      # None: the loss does not reach this tensor (SPEC C63); the optimizer skips its factors
+            factors[op["U"]].grad, factors[op["V"]].grad = (None, None) if g is None else (g @ factors[op["V"]].detach(), g.T @ factors[op["U"]].detach())
+        grad_norm = float(torch.nn.utils.clip_grad_norm_(list(factors.values()), fc["clip"]))
+        lr = B.schedule(step, fc["steps"], fc["lr"], fc["warmup"])
+        for group in optim.param_groups:
+            group["lr"] = lr
+        optim.step()
+        ids = [r["id"] for r in rows_c + rows_o]
+        record["data_ids"] += ids
+        record["bytes"] += B.step_bytes(rows_c, rows_o, fc)
+        record["rows"].append({"step": step, "lr": lr, **terms, "grad_norm": grad_norm, "data_ids": ids})
+        anchors.append(terms.get("anchor", 0.0))
+        if step + 1 in points and fc["read_dev"] is not None:
+            _write_factors(params, s_gpu, ops, factors)
+            record["reads"].append({"step": step + 1, "dev": fc["read_dev"](m), "kl_s": sum(anchors) / len(anchors)})
+            anchors, record["stopped"] = [], B.read_stop(record["reads"], fc, record["reads"][-1]["kl_s"])
+        if record["stopped"] is None and record["bytes"] >= fc["max_tokens"] * B.BYTES_PER_TOKEN:
+            record["stopped"] = "max_tokens"
+        if record["stopped"]:
+            break
+    out = {k: v.detach().cpu().numpy().astype(np.float32) for k, v in factors.items()}
+    load_patch(core.models.Patch())      # a new working state, so the next read loads S again over the factors written above
+    unreached, keep, record["no_gradient_tensors"] = set(B.no_gradient(reached, names)), [], {}
+    for op in ops:
+        if op["tensor"] in unreached:
+            held = bool(np.abs(out[op["U"]]).sum() and np.abs(out[op["V"]]).sum())
+            record["no_gradient_tensors"][op["tensor"]] = {"stored_numbers": int(out[op["U"]].size + out[op["V"]].size), "dropped_at_S_value": not held,
+                                                           "kept_untrained": held}
+            if not held:
+                continue
+        keep.append(op)
+    with open(Path(cfg["scratch"]) / "fit_log.jsonl", "a") as f:
+        f.write(json.dumps({"data_ids": record["data_ids"]}) + "\n")
+    return core.models.Patch(keep, {k: out[k] for op in keep for k in (op["U"], op["V"])}, ["gradient"] * len(keep)), record
 
 
 def gains(layers=None, method: str = "repair", target: str = "F", fit_cfg=None):

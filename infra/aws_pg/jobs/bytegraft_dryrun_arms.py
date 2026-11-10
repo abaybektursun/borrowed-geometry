@@ -1860,6 +1860,74 @@ def test_fits(job):
     check("N of a reference reads as all entries", A.all_entries(s) == sum(t.numel() for t in s.values()) and A.all_entries(s, ["body"]) < A.all_entries(s))
 
 
+def test_matched_script(job):
+    """The matched comparison script (infra/pg/bytegraft_matched_grad_script.json, `launch_editor.sh matched`), its three cells run as the
+    kernel runs them, in the job's booted library on ArmsBolmo (Bolmo's body tensors, attention included), for each of its four arms:
+    it runs, the saved patch's N is what the validator counts and at most SIZE, the seed changes the random arm's neurons, the lora arm
+    starts at S with one rank on every 2-D body weight, the lora_svd arm starts at keep_svd's components of Δ on those tensors, and the
+    factor fits move the factors and log their data ids as `fit` does. The harness runs the neuron arms through check and commit."""
+    import contextlib
+    import io
+    from infra.aws_pg.jobs.bytegraft_editor import fill_script
+    from infra.pg import bytegraft_lib as lib
+    s, f, shapes = job.s, job.f, job.shapes
+    script = json.loads((pathlib.Path(__file__).resolve().parents[3] / "infra" / "pg" / "bytegraft_matched_grad_script.json").read_text())
+    body2d = sorted(k for k, v in s.items() if k.startswith("model.layers.") and v.ndim == 2)
+    parts = {k.split(".")[-2] for k in body2d}
+    check("the low-rank arms take q, k, v, o, gate, up and down of every body layer", len(body2d) == 7 * DC.N_BODY_LAYERS
+          and parts == {"q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"}, sorted(parts))
+    per_rank = sum(sum(s[k].shape) for k in body2d)
+    outbox, fit_log = pathlib.Path(lib.cfg["outbox"]), pathlib.Path(lib.cfg["scratch"]) / "fit_log.jsonl"
+
+    def run(arm: str, seed: int, size: int) -> tuple:
+        shutil.rmtree(outbox / f"matched_{arm}", ignore_errors=True)
+        ns, printed = {}, []
+        exec("import infra.pg.bytegraft_lib as bytegraft_lib\nfrom infra.pg.bytegraft_lib import *", ns)
+        lib.reset()                       # the editor job's kernel starts at the empty patch, so the working state is S
+        logged = len(read_lines(fit_log))
+        for i, step in enumerate(x for x in fill_script(script, [f"SIZE={size}", "FITS=400:0,400:1", f"ARM={arm}", f"SEED={seed}"]) if "python" in x):
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                exec(step["python"], ns)
+            printed.append(buf.getvalue())
+            if i == 0:
+                begin = ns["P"]
+        saved = M.Patch.read(outbox / f"matched_{arm}")
+        n = M.validate(saved, shapes, size)
+        check(f"matched {arm}: the saved patch's N is the validator's, the printed N, at most SIZE, after two logged fits",
+              n == saved.size() == int(printed[2].split()[-1]) <= size and len(read_lines(fit_log)) == logged + 2, (n, printed[2], size))
+        return ns, begin, saved, printed
+
+    neuron_size, drawn = 3 * H_SIZE, {}
+    for arm, seed in (("grad", 0), ("random", 0), ("random", 1)):
+        ns, _, saved, printed = run(arm, seed, 10 * neuron_size + 5)
+        head = printed[0].split()
+        # F's values equal S's at some of ArmsBolmo's table entries, so the written patch holds fewer entries than the support
+        check(f"matched {arm}: 10 whole neurons' F values written, then fitted on their support", head[:3] == [arm, "10", str(10 * neuron_size)]
+              and 0 < int(head[3]) <= 10 * neuron_size and 0 < saved.size() <= 10 * neuron_size, printed[0])
+        drawn[arm, seed] = {(r["layer"], r["neuron"]) for r in ns["rk"]}
+    check("matched random: another seed draws other neurons", drawn["random", 0] != drawn["random", 1] and len(drawn["random", 1]) == 10)
+    ns, begin, saved, printed = run("lora", 0, 3 * per_rank + 5)
+    check("matched lora: rank 3 on every 2-D body weight, the largest under SIZE, (m + n)·r in all", printed[0].split()[:3] == ["lora", "rank", "3"]
+          and sorted(op["tensor"] for op in begin.ops) == body2d and all(begin.arrays[op["U"]].shape[1] == 3 for op in begin.ops)
+          and begin.size() == 3 * per_rank, printed[0])
+    check("matched lora: U = 0 and V random, so the start is S", all(not begin.arrays[op["U"]].any() and begin.arrays[op["V"]].any() for op in begin.ops)
+          and M.state_root(M.apply(s, begin)) == M.state_root(s))
+    check("matched lora: the factor fits moved U from 0 and kept N", saved.size() == begin.size() and any(saved.arrays[op["U"]].any() for op in saved.ops))
+    raises("matched lora: a SIZE under one rank on every tensor raises", AssertionError, lambda: run("lora", 0, per_rank - 1))
+    ns, begin, saved, printed = run("lora_svd", 0, 3 * per_rank + 5)
+    want = lib.keep_svd(lib.svd_table({k: s[k] for k in body2d}, {k: f[k] for k in body2d}, "cpu"), 3 * per_rank + 5)
+    check("matched lora_svd: the start is keep_svd's components of Δ on the 2-D body weights", [op["tensor"] for op in begin.ops] == [op["tensor"] for op in want.ops]
+          and all(np.array_equal(begin.arrays[k], want.arrays[k]) for k in want.arrays) and set(op["tensor"] for op in begin.ops) <= set(body2d), printed[0])
+    check("matched lora_svd: the factor fits moved the factors and kept N", saved.size() == begin.size() <= 3 * per_rank + 5
+          and any(not np.array_equal(saved.arrays[k], begin.arrays[k]) for k in begin.arrays))
+    lib.reset()
+
+
+def read_lines(path: pathlib.Path) -> list:
+    return path.read_text().splitlines() if path.exists() else []
+
+
 def test_arms(job):
     from infra.pg import bytegraft_lib as lib
     s, f, shapes = job.s, job.f, job.shapes
@@ -2355,7 +2423,7 @@ def main():
         test()
     test_shared(root)
     job = unit_job(root, bank)
-    for test in (test_selectors, test_forced_mask, test_parse, test_decode_both, test_fits, test_arms, test_instruments, test_readers, test_in_fit, test_prune_blocks, test_jsonl):
+    for test in (test_selectors, test_forced_mask, test_parse, test_decode_both, test_fits, test_matched_script, test_arms, test_instruments, test_readers, test_in_fit, test_prune_blocks, test_jsonl):
         test(job)
     twin = fake_twin(root, job)
     test_stage_a(job, twin)

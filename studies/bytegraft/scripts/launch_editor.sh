@@ -13,10 +13,13 @@
 # which R1's preflight did not read), goal text v5. t_dev 267 s is look2's s per item times 1,200; a commit measured 284 to 300 s.
 # Without BG_START it starts from the empty patch, and --dev-bases reads F and S on `dev` before the first turn and puts those reads in the
 # goal text, so the --C-F/--C-S/--C-P0 given are placeholders (0), replaced in the run.
-# `matched` is the matched gradient comparison, no LLM: the editor job's script backend replays infra/pg/bytegraft_matched_grad_script.json
-# (the neurons ranked first by rank_delta("grad") under BG_SIZE numbers, F's values, the fits of BG_FITS) through the same kernel, scorer,
-# check and commit, from the empty patch, with --dev-bases. BG_SIZE is the size and the cap, default explore_pre_2's commit 3, 8,537,341;
-# BG_FITS is tokens:seed per fit, default 2500000:0,1500000:0,1500000:1 (explore_pre_2's three fits).
+# `matched` is the matched comparison, no LLM: the editor job's script backend replays infra/pg/bytegraft_matched_grad_script.json
+# through the same kernel, scorer, check and commit, from the empty patch, with --dev-bases. BG_ARM picks the arm (the script's header
+# says what each takes from F): grad (default; the whole neurons ranked first by rank_delta("grad") under BG_SIZE numbers, F's values),
+# random (the same count of whole neurons drawn by BG_SEED, F's values), lora (one rank on every 2-D body weight, from S, U = 0 and V
+# drawn by BG_SEED) or lora_svd (Δ's top singular components on those weights under BG_SIZE); then the fits of BG_FITS. BG_SIZE is the
+# size and the cap, default explore_pre_2's commit 3, 8,537,341; BG_FITS is tokens:seed per fit, default 2500000:0,1500000:0,1500000:1
+# (explore_pre_2's three fits); BG_SEED default 0.
 # Environment:
 #   BG_MOUNT  the editor's data folder, an S3 prefix ending in /; `attribution` is offered when the folder's attribution.json offers it.
 #             Goal text v4 runs either way and names the folder only when one is given.
@@ -58,7 +61,7 @@ if [ "$BACKEND" = explore ] || [ "$BACKEND" = matched ]; then
   else
     CAP=${BG_SIZE:-8537341}
     WHO="--backend script --script infra/pg/bytegraft_matched_grad_script.json --script-set SIZE=$CAP \
---script-set FITS=${BG_FITS:-2500000:0,1500000:0,1500000:1}"
+--script-set FITS=${BG_FITS:-2500000:0,1500000:0,1500000:1} --script-set ARM=${BG_ARM:-grad} --script-set SEED=${BG_SEED:-0}"
   fi
   if [ -n "${BG_START:-}" ]; then
     read -r C_F C_S C_P0 <<< "${BG_C:?BG_START needs BG_C, three numbers C_F C_S C_P0}"

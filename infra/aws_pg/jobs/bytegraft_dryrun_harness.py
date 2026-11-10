@@ -477,20 +477,33 @@ print("ok")
 
 
 def matched_script() -> None:
-    """The scripted matched gradient comparison (infra/pg/bytegraft_matched_grad_script.json, `launch_editor.sh matched`) end to end on
-    the fake, sized down: whole neurons ranked by rank_delta("grad") at F's values, three fits, one check and one commit, no API."""
+    """The scripted matched comparison (infra/pg/bytegraft_matched_grad_script.json, `launch_editor.sh matched`) end to end on the fake,
+    sized down, for its two neuron arms: whole neurons ranked by rank_delta("grad"), or drawn by rank_delta("random") under a seed, at F's
+    values, three fits, one check and one commit, no API; the commit's N is the validator's and at most SIZE, and the seed changes the
+    random arm's neurons. The fake has no attention and a fit of its own, so the low-rank arms run in the arms dry run (`test_matched_script`)."""
     script = json.loads((REPO / "infra" / "pg" / "bytegraft_matched_grad_script.json").read_text())
-    assert raised(lambda: fill_script(script, ["SIZE=72"]), ValueError) and raised(lambda: fill_script(script, ["SIZE=72", "FITS=1:0", "K=3"]), ValueError)
+    full = ["SIZE=72", "FITS=400:0,400:0,400:1", "ARM=grad", "SEED=0"]
+    assert raised(lambda: fill_script(script, full[:2]), ValueError) and raised(lambda: fill_script(script, full + ["K=3"]), ValueError)
     assert 8_537_341 // 6144 == 1389 and 1_000_000 // 6144 == 162, "whole Bolmo neurons under explore_pre_2's commit 3 and under 1,000,000"
-    # sized down for the fake (24 numbers a neuron); fits of 400 tokens, a step or two each
-    steps = fill_script(script, ["SIZE=72", "FITS=400:0,400:0,400:1"])
-    cfg = make("matched_script", steps, goal_version=4, r1=True)
-    assert run(cfg) == 0
-    o = outputs(cfg)
-    assert o[0].split()[:3] == ["3", "72", "72"] and o[1].count("'seed'") == 3, o[:2]
-    res = load(cfg, "result.json")
-    assert res["commits"] == 1 and res["N"] <= CAP and json.loads(o[3])["ok"] and json.loads(o[4])["ok"], (res, o[3:5])
-    assert len(read_jsonl(Path(cfg["out"]) / "patch_reasons.jsonl")) == 3 and (Path(cfg["out"]) / "check" / "1" / "items.parquet").exists()
+    neurons = {}
+    for arm, seed in (("grad", 0), ("random", 0), ("random", 1)):
+        # sized down for the fake (24 numbers a neuron); fits of 400 tokens, a step or two each
+        cfg = make(f"matched_script_{arm}_{seed}", fill_script(script, full[:2] + [f"ARM={arm}", f"SEED={seed}"]), goal_version=4, r1=True)
+        assert run(cfg) == 0
+        o = outputs(cfg)
+        # F differs from S in layer 0's MLP only on this fake, so F's values written into a random layer-1 neuron change nothing until the fit
+        head = o[0].split()
+        assert head[:3] == [arm, "3", "72"] and int(head[3]) <= 72 and (arm != "grad" or head[3] == "72"), o[0]
+        assert o[1].count("'seed'") == 3, o[1]
+        res = load(cfg, "result.json")
+        committed = json.loads(o[4])
+        assert res["commits"] == 1 and json.loads(o[3])["ok"] and committed["ok"], (res, o[3:5])
+        assert committed["N"] == res["N"] == int(o[2].split()[-1]) <= 72, (committed, res, o[2])
+        written = read_jsonl(Path(cfg["out"]) / "patch_reasons.jsonl")
+        assert len(written) == 3 and (Path(cfg["out"]) / "check" / "1" / "items.parquet").exists()
+        assert all(f"arm {arm}: rank" in r["reason"] for r in written), written[0]["reason"]
+        neurons[arm, seed] = {(r["layer"], r["neuron"]) for r in written}
+    assert neurons["random", 0] != neurons["random", 1], neurons
 
 
 def s_check_rows() -> None:

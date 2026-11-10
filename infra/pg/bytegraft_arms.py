@@ -2,8 +2,9 @@
 A, B, C, "Default coherence step").
 
 Every method goes from states to a `Patch` inside the formats of §3.2, plus a record. The helper library holds the model, the
-gradient path, `fit`, `gains`, `solve` and `prune`, and the jobs boot it as the kernel does, so a script and an editor use one code
-path. All recipes live in this file, so its git blob hash is the recipe hash of §4.2.
+gradient path, `fit`, `gains`, `solve` and `prune`, and since 2026-11-10 `factor_fit`, `svd_table` and `keep_svd` (named here as before),
+and the jobs boot it as the kernel does, so a script and an editor use one code path. Every other recipe lives in this file, whose git
+blob hash is the recipe hash of §4.2 (`recipe_blob`); the library's code (`fit` and `factor_fit` among it) is not in that hash.
 
     selectors     top ‖Δ(n)‖ ("norm"), top singular components ("svd"), gradient-Δ dot ("grad"), random mask ("random"),
               top gradient with no Δ ("gnorm")
@@ -220,16 +221,7 @@ class Rankings:
         return None if support is None else labelled(M.patch_from_support(support, self.f), "closed-form")
 
 
-def svd_table(s: dict, p: dict, device: str) -> list:
-    """Singular triples of p − S on every 2-D tensor that moved, one row per tensor, on CPU in F32."""
-    out = []
-    for name in sorted(s):
-        d = p[name].to(torch.float32) - s[name].to(torch.float32)
-        if d.ndim != 2 or not bool(d.any()):
-            continue
-        u, sigma, vh = torch.linalg.svd(d.to(device), full_matrices=False)
-        out.append({"tensor": name, "U": u.float().cpu(), "S": sigma.float().cpu(), "V": vh.T.float().cpu()})
-    return out
+svd_table, keep_svd, factor_fit = lib.svd_table, lib.keep_svd, lib.factor_fit   # in the helper library since 2026-11-10, for the script mode
 
 
 def trainable_rows(table: list) -> list:
@@ -246,31 +238,6 @@ def selected(fit_fn, begin, left_out: list, cfg) -> tuple:
     assert not record["no_gradient_tensors"], f"a selector-built start held tensors no gradient reaches: {record['no_gradient_tensors']}"
     record["left_out_of_candidates"] = left_out
     return patch, record
-
-
-def keep_svd(table: list, cap: int):
-    """Components by σ² per stored number, taken while they fit under `cap`, as `lowrank` ops of U√σ and V√σ. None if none fits."""
-    rows = []
-    for i, row in enumerate(table):
-        cost = row["U"].shape[0] + row["V"].shape[0]
-        rows += [(float(v) ** 2 / cost, i, c, cost) for c, v in enumerate(row["S"].tolist()) if v > 0]
-    rows.sort(key=lambda r: (-r[0], r[1], r[2]))
-    chosen: dict = {}
-    left = cap
-    for _, i, c, cost in rows:
-        if cost <= left:
-            chosen.setdefault(i, []).append(c)
-            left -= cost
-    if not chosen:
-        return None
-    ops, arrays = [], {}
-    for i, comps in sorted(chosen.items()):
-        row = table[i]
-        root = row["S"][comps].sqrt()
-        arrays[f"u{i}"] = (row["U"][:, comps] * root).numpy().astype(np.float32)
-        arrays[f"v{i}"] = (row["V"][:, comps] * root).numpy().astype(np.float32)
-        ops.append({"op": "lowrank", "tensor": row["tensor"], "U": f"u{i}", "V": f"v{i}"})
-    return M.Patch(ops, arrays, ["closed-form"] * len(ops))
 
 
 # ------------------------------------------------------------------------------------------------ fits
@@ -291,82 +258,6 @@ def reset_lowrank(patch: M.Patch, cfg=None) -> tuple:
     zero = M.Patch(patch.ops, {k: (np.zeros_like(v) if any(op["op"] == "lowrank" and op["U"] == k for op in patch.ops) else v)
                                for k, v in patch.arrays.items()}, patch.tools)
     return factor_fit(zero, cfg)
-
-
-def write_factors(params: dict, s_gpu: dict, ops: list, factors: dict):
-    with torch.no_grad():
-        for op in ops:
-            params[op["tensor"]].copy_(s_gpu[op["tensor"]] + factors[op["U"]] @ factors[op["V"]].T)
-
-
-def shaken(factors: dict, sigma: float, gen: torch.Generator) -> dict:
-    """A10 on factors: noise at gradient time only, a share of each factor's rms. The stored factors never hold it."""
-    if not sigma:
-        return factors
-    return {k: v + sigma * v.detach().pow(2).mean().sqrt() * torch.randn(v.shape, generator=gen).to(v.device) for k, v in factors.items()}
-
-
-def factor_fit(patch: M.Patch, cfg=None) -> tuple:
-    """The default coherence step on the factors of a `lowrank` patch (A2). Size stays (m + n)·r. The whole-tensor gradient G comes
-    from the one gradient path, and the chain rule gives ∂L/∂U = G V and ∂L/∂V = Gᵀ U. A tensor the loss never reaches (SPEC C63,
-    `B.no_gradient`) keeps its factors: an op there whose U V^T is 0 (a reset's U = 0) holds S and is dropped, with its numbers; any other
-    op stays, untrained; `no_gradient_tensors` in the record."""
-    cfg = {**B.DEFAULTS, **(cfg or {})}
-    ops = [op for op in patch.ops if op["op"] == "lowrank"]
-    assert len(ops) == len(patch.ops) and len({op["tensor"] for op in ops}) == len(ops), "factor_fit takes one lowrank op per tensor"
-    start()
-    model = lib.work_model()
-    params = dict(model.named_parameters())
-    s_gpu = {op["tensor"]: params[op["tensor"]].detach().clone() for op in ops}
-    factors = {k: torch.nn.Parameter(torch.as_tensor(patch.arrays[k]).clone().to(model.device)) for op in ops for k in (op["U"], op["V"])}
-    optim = torch.optim.AdamW(list(factors.values()), lr=cfg["lr"], betas=cfg["betas"], weight_decay=0.0)
-    d_c, d_o = lib._fit_rows("d_c", B.cute_style_row), lib._fit_rows("d_o", B.ordinary_row)
-    gen = torch.Generator().manual_seed(cfg["seed"])
-    order_c, order_o = torch.randperm(len(d_c), generator=gen), torch.randperm(len(d_o), generator=gen)
-    names = [op["tensor"] for op in ops]
-    teacher = {"F": lib.model("F"), "S": lib.model("S")}
-    points = {max(1, round(p * cfg["steps"])) for p in B.READ_POINTS}
-    record = {"mask_size": patch.size(), "rows": [], "reads": [], "data_ids": [], "bytes": 0, "stopped": None, "cfg": lib_cfg(cfg)}
-    anchors, reached = [], set()
-    for step in range(cfg["steps"]):
-        rows_c = B.next_rows(d_c, order_c, step * cfg["batch_c"], cfg["batch_c"])
-        rows_o = B.next_rows(d_o, order_o, step * cfg["batch_o"], cfg["batch_o"]) if cfg["w_anchor"] else []
-        write_factors(params, s_gpu, ops, shaken(factors, cfg["noise"], gen))
-        grads, terms = B.step_grads(model, names, rows_c, rows_o, teacher, cfg)
-        reached |= set(grads)
-        for op in ops:
-            g = grads.get(op["tensor"])      # None: the loss does not reach this tensor (SPEC C63); the optimizer skips its factors
-            factors[op["U"]].grad, factors[op["V"]].grad = (None, None) if g is None else (g @ factors[op["V"]].detach(), g.T @ factors[op["U"]].detach())
-        grad_norm = float(torch.nn.utils.clip_grad_norm_(list(factors.values()), cfg["clip"]))
-        lr = B.schedule(step, cfg["steps"], cfg["lr"], cfg["warmup"])
-        for group in optim.param_groups:
-            group["lr"] = lr
-        optim.step()
-        ids = [r["id"] for r in rows_c + rows_o]
-        record["data_ids"] += ids
-        record["bytes"] += B.step_bytes(rows_c, rows_o, cfg)
-        record["rows"].append({"step": step, "lr": lr, **terms, "grad_norm": grad_norm, "data_ids": ids})
-        anchors.append(terms.get("anchor", 0.0))
-        if step + 1 in points and cfg["read_dev"] is not None:
-            write_factors(params, s_gpu, ops, factors)
-            record["reads"].append({"step": step + 1, "dev": cfg["read_dev"](model), "kl_s": sum(anchors) / len(anchors)})
-            anchors, record["stopped"] = [], B.read_stop(record["reads"], cfg, record["reads"][-1]["kl_s"])
-        if record["stopped"] is None and record["bytes"] >= cfg["max_tokens"] * B.BYTES_PER_TOKEN:
-            record["stopped"] = "max_tokens"
-        if record["stopped"]:
-            break
-    out = {k: v.detach().cpu().numpy().astype(np.float32) for k, v in factors.items()}
-    start()
-    unreached, keep, record["no_gradient_tensors"] = set(B.no_gradient(reached, names)), [], {}
-    for op in ops:
-        if op["tensor"] in unreached:
-            held = bool(np.abs(out[op["U"]]).sum() and np.abs(out[op["V"]]).sum())
-            record["no_gradient_tensors"][op["tensor"]] = {"stored_numbers": int(out[op["U"]].size + out[op["V"]].size), "dropped_at_S_value": not held,
-                                                           "kept_untrained": held}
-            if not held:
-                continue
-        keep.append(op)
-    return M.Patch(keep, {k: out[k] for op in keep for k in (op["U"], op["V"])}, ["gradient"] * len(keep)), record
 
 
 def lib_cfg(cfg: dict) -> dict:
