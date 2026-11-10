@@ -817,3 +817,32 @@ Exploratory, never a claim. No GPU. Each number read at its file on 2026-11-10; 
   neurons, LoRA from zero, LoRA from Δ's top singular components); rank-1 writes for the editor; `o_transfer_1`, the stored patches
   scored on O; `reads_1`, dose and depth by part on log-odds; then `explore_1` from S at a cap of 1,000,000. Order and reasons:
   `HANDOFF.md` §0 (c) and (e); openings O20 to O28 in `openings_2026-11-10.md`.
+
+## 2026-11-10, `o_transfer_1`: patches fitted inside S raise O more than F's whole body does
+
+Source: `s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/metrics.json` (`steps.<state>`, `steps.compare`,
+`steps.checked`), `bytegraft_look2 --part otransfer` at `b9788171a`, g6e.4xlarge, STATUS `exit=0`, 13.9 minutes from launch to STATUS.
+smoke_7's 1,200 published items by `token_decode`; C is the mean over the 12 tasks of the percent correct, raw. Exploratory, never a claim.
+
+| state on O | N | C | minus O (95%) | gained / lost | del / ins / sub / swap_word | spell / spell_inverse | eos stops |
+|---|---|---|---|---|---|---|---|
+| O | | 22.00 | | | 8 / 8 / 15 / 1 | 51 / 54 | 0 |
+| O with F's whole body | | 26.00 | +4.00 (1.75 to 6.25) | 134 / 86 | 30 / 34 / 51 / 15 | 33 / 33 | 163 |
+| editor, `explore_pre_2` commit 3 | 8,537,341 | 33.92 | +11.92 (9.50 to 14.25) | 206 / 63 | 44 / 37 / 68 / 11 | 42 / 53 | 2 |
+| ranking, `matched_1` commit 1 | 8,534,014 | 31.42 | +9.42 (6.42 to 12.33) | 243 / 130 | 54 / 33 / 53 / 20 | 42 / 65 | 1 |
+| `explore_pre_1` commit 2 | 9,830,387 | 29.25 | +7.25 (5.25 to 9.25) | 133 / 46 | 40 / 24 / 46 / 13 | 53 / 54 | 0 |
+
+- **The job reproduced both known numbers**: O 22.00 and O with F's whole body 26.00, as look2 `steps.L8` read them (22.0, 26.0).
+  `steps.checked.body_equals_O` is true. Paired, within task, 10,000 draws, seed 20261105 (`steps.compare`): editor minus F's whole
+  body +7.92 (5.17 to 10.67); ranking minus editor −2.50 (−5.00 to 0.08); `explore_pre_1` minus editor −4.67 (−7.00 to −2.25).
+- **What it shows.** Stored patches written for S raise O with no training on O, by more than F's whole body (26.00) or half of its
+  change (27.08, look2 `steps.L8`, word tasks 24 / 16 / 44 / 3). The editor's patch gives O about the word-task scores it gives S
+  (on S, smoke_7 `dev`: 45 / 33 / 59 / 11, `explore/explore_pre_2/out/result.json` `dev.tasks`). It loses fewer of O's right items
+  than the ranking's patch, 63 against 130.
+- **What it does not show.** One job, throwaway item sets, published items that are exploratory, raw C. The editor-against-ranking
+  difference does not exclude 0. On S the two tied on `check` (25.54 and 26.29).
+- **A reading to test, not a result:** F's body change holds a part adapted to F's byte interface, which O does not have; a patch
+  fitted inside S keeps the skill without that part. F's body in O stops at end of text on 163 items; the patches on 0 to 2.
+- **Refuted assumption.** `SPEC.md` §8 item 11 calls F's body in O "W2's ceiling". Three patches exceed it here (pointer in §11.1).
+- **Next:** `o_transfer_2` with its controls (`--copy`, F's values on the same support; `--blend` at 0.5 and 1.5; per-task items
+  lost against O and answer lengths), and the scripted arms' commits when they have run. Opening O29.

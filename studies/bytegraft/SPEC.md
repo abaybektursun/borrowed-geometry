@@ -1067,6 +1067,7 @@ Each gets its own plan when its turn comes, except `hnetroom`, whose plan is §1
 ### 11.1 W2, transferring into a token-level model
 
 Apply the body part of a patch to O. Read `token_decode` on the same items. Choose by the swap map: if the skill is in the body, the patch transfers directly. If it is in the encoder or decoder, next moves are row writes (I1), the tokenizer as donor (D6), a rate switch in the last layers (D7), and masked fit on O from CUTE-style data. Read against a shuffled patch and a same-size random patch on O.
+Pointer (2026-11-10): §8 item 11 calls F's body in O "W2's ceiling"; `o_transfer_1` refutes that assumption: F's body in O reads 26.00, and three patches fitted inside S read 29.25 to 33.92 (`JOURNAL.md` 2026-11-10, `HANDOFF.md` §0 (a)).
 
 ### 11.2 W3, IFEval
 

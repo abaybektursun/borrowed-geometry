@@ -23,6 +23,7 @@ Rehearsal files are under `s3://pg-lineage-769063704696/results/bytegraft/smoke/
 | the same on 2,400 `check` items | S 14.42, `explore_pre_2` 25.54, `matched_1` 26.29; editor minus matched −0.75 (−2.71 to 1.21); per task editor / matched: sub_word 56.5 / 46.5, spell 22.5 / 14.0, spell_inverse 24.5 / 52.0 | `results/explore_pre_2/check_gain.json` |
 | the two supports | 792 and 1,389 neurons, 170 shared | the commits' `manifest.jsonl` `unexplained.neurons` |
 | token-level model O | O 22.0, O with F's whole body 26.0: sub_word 15 to 51, ins_word 8 to 34, del_word 8 to 30, swap_word 1 to 15, spell 51 to 33 | look2 `steps.L8` |
+| stored patches on O, `token_decode` | editor (`explore_pre_2` commit 3) 33.92, +11.92 (9.50 to 14.25), 206 gained, 63 lost; ranking (`matched_1` commit 1) 31.42, +9.42 (6.42 to 12.33), 243 / 130; `explore_pre_1` commit 2 29.25; editor minus F's body +7.92 (5.17 to 10.67); ranking minus editor −2.50 (−5.00 to 0.08); O 22.00 and F's body 26.00 reproduced | `results/bytegraft/o_transfer/o_transfer_1/out/metrics.json` `steps.<state>`, `steps.compare` |
 | rehearsal and GPU tests | `r1a_4` exit 0 in 27,911 s; `r1b_1` exit 0 in 15,553 s; `r2_1` died at boot; `gpu_smoke/5`: 7 head-tool, 25 stage A and the boot test passed, then exit 137 | each prefix's `out/metrics.json` `elapsed_s`, `counts`; STATUS |
 
 Readings. The interaction is real, about 38% of the whole-body effect. The attention change gives nothing alone and pays only with
@@ -64,10 +65,10 @@ the rank-1 write tool: not built.
 - A known-answer test must not be solvable by subtracting the two weight files.
 
 **(e) The five ideas steering the next runs (2026-11-10).**
-1. *A patch can be scored on the token-level model.* S's body equals O's, and F's whole body in O already moves the word tasks with no
-   training (sub_word 15 to 51, ins_word 8 to 34, del_word 8 to 30, swap_word 1 to 15). The editor's patch and the gradient ranking's
-   tie on S (25.54 and 26.29 on `check`); a patch that holds the mechanism should carry over to O and a patch fitted to the byte
-   interface should not. Test: `o_transfer_1`, no API dollars (`openings_2026-11-10.md` O25).
+1. *A patch can be scored on the token-level model.* S's body equals O's; F's whole body in O moves the word tasks with no training
+   (sub_word 15 to 51). A patch that holds the mechanism should carry over to O, one fitted to the byte interface should not. Test:
+   `o_transfer_1` (O25). Outcome: all three stored patches carry over and beat F's whole body on O (editor 33.92, ranking 31.42, F's
+   body 26.00); the editor-against-ranking difference, −2.50 (−5.00 to 0.08), does not exclude 0 (O29).
 2. *The editor's unit becomes the rank-1 component.* A neuron is 6,144 numbers, a whole head 1,048,832, a rank-1 component on a
    2048×2048 projection 4,096; at a cap of 1,000,000 one head does not fit, so without rank-1 writes the small-size test is unfair to
    the editor. A rank-1 component has a readable "when" (v) and "what" (u), which suits a reason for every change. Test: the rank-1
@@ -304,6 +305,8 @@ bash studies/bytegraft/scripts/rehearse.sh <a log folder outside the repo> r1a_5
 - A file passed to a job is on S3 or under a path `pg.py` ships (`config.SHIPPED`): `matched_1m_2` died at boot on
   `--beat studies/...`. `bg_launch.sh` now refuses such an argument.
 - A known-answer test must not be solvable by subtracting the two weight files (`r1_pre_1`, opening O19).
+- A reference is not a ceiling until it is measured: F's whole body in O (26.00) was written as W2's ceiling, and three patches fitted
+  inside S read 29.25 to 33.92 on O (`o_transfer_1`, 2026-11-10).
 
 ## 9. Laptop dry runs
 

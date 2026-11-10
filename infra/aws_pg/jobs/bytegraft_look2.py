@@ -17,7 +17,8 @@
   --part worker internal: one process decoding --n-items published items, for the throughput read.
   --part otransfer  W2's first test: each --patch NAME=SRC (a stored commit folder written for S) applied to O's body by tensor name,
                 scored by `token_decode`, beside O and O with F's whole body; a patch writing outside the body stops the job before any
-                read. Paired intervals within task, 10,000 draws, seed 20261105. Weights O, F and S (S only for its body hash).
+                read. Controls: --copy NAME=SRC (F's values on SRC's support, no fit), --blend NAME=SRC:ALPHA (O plus ALPHA times SRC's
+                change). Paired intervals within task, 10,000 draws, seed 20261105. Weights O, F and S (S only for its body hash).
 
 Items: 100 published items per task from the item-set folder's published.jsonl, seed 20261105, 1,200 in all. The folder is the
 throwaway seed's (smoke_7); only its published set, D_c and D_o are read here, and D_c is a fixed training shard.
@@ -378,31 +379,72 @@ def paired_within_task(base: list, other: list, draws: int = 10_000) -> dict:
             "lost": int(sum(b[r["id"]]["correct"] and not r["correct"] for r in other))}
 
 
+def copy_patch(patch, f: dict, M):
+    """The stored patch's support with F's values: each sparse op's indices, values read from F, no fit (`--copy`). A lowrank or repeat
+    op has no support of entries, so it stops the job."""
+    import numpy as np
+    import torch
+    arrays = {}
+    for op in patch.ops:
+        assert op["op"] == "sparse", f"--copy reads sparse ops only, not {op['op']} on {op.get('tensor')}"
+        idx = patch.arrays[op["idx"]].astype(np.int64)
+        arrays[op["idx"]] = idx
+        arrays[op["values"]] = f[op["tensor"]].to(torch.float32).reshape(-1)[torch.as_tensor(idx)].numpy().copy()
+    return M.Patch([dict(op) for op in patch.ops], arrays)
+
+
+def against_o(rows_o: list, rows: list) -> dict:
+    """Per task, the items O gets right that this state gets wrong and the reverse; and the generated answer's length (the bytes before
+    the first closing quote) against the gold's. The scorer stops at the gold's length plus one token, so the length shows answers that
+    end early, not long ones."""
+    by_o = {r["id"]: r["correct"] for r in rows_o}
+    lost, gained = {}, {}
+    for r in rows:
+        lost[r["task"]] = lost.get(r["task"], 0) + int(by_o[r["id"]] and not r["correct"])
+        gained[r["task"]] = gained.get(r["task"], 0) + int(r["correct"] and not by_o[r["id"]])
+    answer = [len(bytes(r["generated"]).split(b'"')[0]) for r in rows]
+    gold = [len(bytes(r["gold"])) for r in rows]
+    return {"lost_by_task": lost, "gained_by_task": gained, "answer_bytes_mean": sum(answer) / len(rows),
+            "gold_bytes_mean": sum(gold) / len(rows), "answer_shorter_than_gold": sum(x < g for x, g in zip(answer, gold))}
+
+
 def part_otransfer(a, out: Out) -> None:
     """Stored patches written for S, each applied to the token-level model O's body by tensor name and scored by `token_decode` on the
-    1,200 published items, beside O alone and O with F's whole body read again in this job (W2's first test, `openings_2026-11-10.md`
-    O25). Every patch is checked before any read: a patch that writes outside the body stops the job. Item rows per state in
-    `otransfer_<state>.parquet`; per-task scores, state roots and the paired intervals in metrics.json."""
+    1,200 published items, beside O alone and O with F's whole body, read first in this job (W2's first test, `openings_2026-11-10.md`
+    O25). Controls: `--copy NAME=SRC`, F's values on the stored patch's support with no fit; `--blend NAME=SRC:ALPHA`, O plus ALPHA times
+    the stored patch's change. Every patch is checked before any read: one that writes outside the body stops the job. Item rows per
+    state in `otransfer_<state>.parquet`; per-task scores, state roots, items lost and gained against O by task, answer lengths and the
+    paired intervals (every later state minus every earlier one) in metrics.json."""
     lib, A, M, Z, I, items = boot(a)
-    o = lib.state("O")
+    o, f = lib.state("O"), lib.state("F")
     body = {k: v for k, v in lib.state("S").items() if M.BODY_KEY.match(k)}
     same = M.state_root(body) == M.state_root({k: v for k, v in o.items() if M.BODY_KEY.match(k)})
     assert same, "S's body differs from O's, so a patch written for S does not apply to O as it is"
-    patches = {}
-    for spec in a.patch:
-        name, src = spec.split("=", 1)
-        assert name not in patches and name not in ("O", "O_with_F_body"), name
-        d = pathlib.Path(src)
-        if src.startswith("s3://"):
-            d = pathlib.Path(a.work) / "patches" / name
-            subprocess.run(["aws", "s3", "cp", src.rstrip("/") + "/", str(d), "--recursive", "--exclude", "*", "--include", "patch.json",
-                            "--include", "patch.safetensors", "--include", M.META_FILE, "--region", "us-east-1", "--only-show-errors"], check=True)
-        p = M.Patch.read(d)
-        patches[name] = {"source": src, "patch": p, "N": check_body(o, p, M)}
+    stored: dict = {}
+
+    def fetch(src: str):
+        if src not in stored:
+            d = pathlib.Path(src)
+            if src.startswith("s3://"):
+                d = pathlib.Path(a.work) / "patches" / str(len(stored))
+                subprocess.run(["aws", "s3", "cp", src.rstrip("/") + "/", str(d), "--recursive", "--exclude", "*", "--include", "patch.json",
+                                "--include", "patch.safetensors", "--include", M.META_FILE, "--region", "us-east-1", "--only-show-errors"], check=True)
+            stored[src] = M.Patch.read(d)
+        return stored[src]
+
+    states: dict = {}
+    for kind, specs in (("patch", a.patch), ("copy", a.copy), ("blend", a.blend)):
+        for spec in specs:
+            name, src = spec.split("=", 1)
+            assert name not in states and name not in ("O", "O_with_F_body"), name
+            alpha = None
+            if kind == "blend":
+                src, alpha = src.rsplit(":", 1)
+                alpha = float(alpha)
+            p = copy_patch(fetch(src), f, M) if kind == "copy" else fetch(src)
+            states[name] = {"kind": kind, "source": src, "alpha": alpha, "N": check_body(o, p, M), "ops": len(p.ops), "patch": p}
     t0 = time.time()
-    out.save("checked", {"body_equals_O": same, "patches": {n: {"source": v["source"], "N": v["N"], "ops": len(v["patch"].ops)}
-                                                          for n, v in patches.items()}}, t0)
-    f = lib.state("F")
+    out.save("checked", {"body_equals_O": same, "patches": {n: {k: v[k] for k in ("kind", "source", "alpha", "N", "ops")} for n, v in states.items()}}, t0)
     o_model = lib.model("O")
     if a.core == "real":
         otok, scorer = lib.core.models.tokenizer_for("token_1b", o_model), Z.token_decode
@@ -410,7 +452,11 @@ def part_otransfer(a, out: Out) -> None:
         otok, scorer = lib.tokenizer(), Z.decode
         out.m["note"] = "fake core: O is a Bolmo-shaped stand-in, read by decode; the real O is read by token_decode"
     makers = [("O", lambda: o), ("O_with_F_body", lambda: M.graft_body(o, f))]
-    makers += [(n, lambda p=v["patch"]: M.apply(o, p)) for n, v in patches.items()]
+    for n, v in states.items():
+        if v["kind"] == "blend":
+            makers.append((n, lambda p=v["patch"], x=v["alpha"]: M.dose(o, M.apply(o, p), x)))
+        else:
+            makers.append((n, lambda p=v["patch"]: M.apply(o, p)))
     rows = {}
     for name, make in makers:
         t0 = time.time()
@@ -418,15 +464,15 @@ def part_otransfer(a, out: Out) -> None:
         lib.core.models.load_state(o_model, st)
         rows[name], tot = Z.score_set(o_model, otok, items, scorer)
         out.rows(f"otransfer_{name}", rows[name])
-        extra = {k: patches[name][k] for k in ("source", "N")} if name in patches else {}
-        out.save(name, {"C": tot["C"], "tasks": tot["tasks"], "n": tot["n"], "stops": tot.get("stops"), "state_root": M.state_root(st), **extra}, t0)
+        extra = {k: states[name][k] for k in ("kind", "source", "alpha", "N")} if name in states else {}
+        out.save(name, {"C": tot["C"], "tasks": tot["tasks"], "n": tot["n"], "stops": tot.get("stops"), "state_root": M.state_root(st),
+                        "against_O": against_o(rows["O"], rows[name]), **extra}, t0)
         del st
     lib.core.models.load_state(o_model, o)
     t0 = time.time()
-    names = list(patches)
-    pairs = [(n, "O") for n in ["O_with_F_body", *names]] + [(n, "O_with_F_body") for n in names]
-    pairs += [(names[j], names[i]) for i in range(len(names)) for j in range(i + 1, len(names))]
-    out.save("compare", {f"{x}_minus_{y}": paired_within_task(rows[y], rows[x]) for x, y in pairs}, t0)
+    order = [name for name, _ in makers]
+    out.save("compare", {f"{order[j]}_minus_{order[i]}": paired_within_task(rows[order[i]], rows[order[j]])
+                         for i in range(len(order)) for j in range(i + 1, len(order))}, t0)
     out.m["status"] = "ok"
     out.save("done", {}, time.time())
 
@@ -437,6 +483,8 @@ def main() -> None:
     ap.add_argument("--work", default="/work/look2")
     ap.add_argument("--part", choices=("twin", "fits", "worker", "otransfer"), required=True)
     ap.add_argument("--patch", action="append", default=[], help="otransfer: NAME=SRC, SRC a commit folder on S3 or a local patch folder; repeat")
+    ap.add_argument("--copy", action="append", default=[], help="otransfer: NAME=SRC, F's values on the support of the stored patch SRC; repeat")
+    ap.add_argument("--blend", action="append", default=[], help="otransfer: NAME=SRC:ALPHA, O plus ALPHA times the stored patch's change; repeat")
     ap.add_argument("--bank-s3", default=None)
     ap.add_argument("--bank", default=None, help="a local item-set folder in place of --bank-s3 (the offline run)")
     ap.add_argument("--core", default="real", help='"real", or "module:attr" naming a fake core (the offline run)')
