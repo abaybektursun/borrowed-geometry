@@ -15,6 +15,9 @@
                 to decoder plus head, to the encoder; L6: masked fit on top-gradient neurons at 10⁴, 10⁵, 10⁶, 10⁷. About
                 6 GPU-h. --scorer decode (the default; the teacher-forced scorer is cancelled for this set of rounds) or tf.
   --part worker internal: one process decoding --n-items published items, for the throughput read.
+  --part otransfer  W2's first test: each --patch NAME=SRC (a stored commit folder written for S) applied to O's body by tensor name,
+                scored by `token_decode`, beside O and O with F's whole body; a patch writing outside the body stops the job before any
+                read. Paired intervals within task, 10,000 draws, seed 20261105. Weights O, F and S (S only for its body hash).
 
 Items: 100 published items per task from the item-set folder's published.jsonl, seed 20261105, 1,200 in all. The folder is the
 throwaway seed's (smoke_7); only its published set, D_c and D_o are read here, and D_c is a fixed training shard.
@@ -346,11 +349,94 @@ def part_fits(a, out: Out) -> None:
     print("BYTEGRAFT_LOOK2_FITS_OK", flush=True)
 
 
+def check_body(host: dict, patch, M) -> int:
+    """A patch written for S goes onto O only when every op writes a body tensor, which O holds under the same name and shape:
+    `graft_body` maps O's body to F's by name, and S's body equals O's by hash. Raises PatchError `not_body` naming each op that
+    writes elsewhere, then runs S's validator against O's body shapes. Returns the patch's size."""
+    bad = [op.get("tensor", f"repeat {op.get('i')} after {op.get('j')}") for op in patch.ops
+           if op["op"] == "repeat" or not M.BODY_KEY.match(op["tensor"])]
+    if bad:
+        raise M.PatchError("not_body", f"{len(bad)} of {len(patch.ops)} ops write outside the body: {bad}")
+    return M.validate(patch, {k: v for k, v in M.keys_shapes(host).items() if M.BODY_KEY.match(k)}, cap=10 ** 12)
+
+
+def paired_within_task(base: list, other: list, draws: int = 10_000) -> dict:
+    """C(other) − C(base) in points, C the mean over tasks of the percent correct. Items are resampled within each task, paired by
+    id; 10,000 draws, a generator seeded with SEED for each pair, so a pair's interval does not depend on the others."""
+    import numpy as np
+    b = {r["id"]: r for r in base}
+    assert set(b) == {r["id"] for r in other}, "the two states were read on different items"
+    by: dict = {}
+    for r in other:
+        by.setdefault(r["task"], []).append(float(r["correct"]) - float(b[r["id"]]["correct"]))
+    rng = np.random.default_rng(SEED)
+    diffs = [np.array(by[t]) for t in sorted(by)]
+    sample = np.mean([v[rng.integers(0, len(v), (draws, len(v)))].mean(axis=1) for v in diffs], axis=0) * 100
+    lo, hi = np.percentile(sample, [2.5, 97.5])
+    return {"d": float(np.mean([v.mean() for v in diffs]) * 100), "lo": float(lo), "hi": float(hi),
+            "gained": int(sum(r["correct"] and not b[r["id"]]["correct"] for r in other)),
+            "lost": int(sum(b[r["id"]]["correct"] and not r["correct"] for r in other))}
+
+
+def part_otransfer(a, out: Out) -> None:
+    """Stored patches written for S, each applied to the token-level model O's body by tensor name and scored by `token_decode` on the
+    1,200 published items, beside O alone and O with F's whole body read again in this job (W2's first test, `openings_2026-11-10.md`
+    O25). Every patch is checked before any read: a patch that writes outside the body stops the job. Item rows per state in
+    `otransfer_<state>.parquet`; per-task scores, state roots and the paired intervals in metrics.json."""
+    lib, A, M, Z, I, items = boot(a)
+    o = lib.state("O")
+    body = {k: v for k, v in lib.state("S").items() if M.BODY_KEY.match(k)}
+    same = M.state_root(body) == M.state_root({k: v for k, v in o.items() if M.BODY_KEY.match(k)})
+    assert same, "S's body differs from O's, so a patch written for S does not apply to O as it is"
+    patches = {}
+    for spec in a.patch:
+        name, src = spec.split("=", 1)
+        assert name not in patches and name not in ("O", "O_with_F_body"), name
+        d = pathlib.Path(src)
+        if src.startswith("s3://"):
+            d = pathlib.Path(a.work) / "patches" / name
+            subprocess.run(["aws", "s3", "cp", src.rstrip("/") + "/", str(d), "--recursive", "--exclude", "*", "--include", "patch.json",
+                            "--include", "patch.safetensors", "--include", M.META_FILE, "--region", "us-east-1", "--only-show-errors"], check=True)
+        p = M.Patch.read(d)
+        patches[name] = {"source": src, "patch": p, "N": check_body(o, p, M)}
+    t0 = time.time()
+    out.save("checked", {"body_equals_O": same, "patches": {n: {"source": v["source"], "N": v["N"], "ops": len(v["patch"].ops)}
+                                                          for n, v in patches.items()}}, t0)
+    f = lib.state("F")
+    o_model = lib.model("O")
+    if a.core == "real":
+        otok, scorer = lib.core.models.tokenizer_for("token_1b", o_model), Z.token_decode
+    else:
+        otok, scorer = lib.tokenizer(), Z.decode
+        out.m["note"] = "fake core: O is a Bolmo-shaped stand-in, read by decode; the real O is read by token_decode"
+    makers = [("O", lambda: o), ("O_with_F_body", lambda: M.graft_body(o, f))]
+    makers += [(n, lambda p=v["patch"]: M.apply(o, p)) for n, v in patches.items()]
+    rows = {}
+    for name, make in makers:
+        t0 = time.time()
+        st = make()
+        lib.core.models.load_state(o_model, st)
+        rows[name], tot = Z.score_set(o_model, otok, items, scorer)
+        out.rows(f"otransfer_{name}", rows[name])
+        extra = {k: patches[name][k] for k in ("source", "N")} if name in patches else {}
+        out.save(name, {"C": tot["C"], "tasks": tot["tasks"], "n": tot["n"], "stops": tot.get("stops"), "state_root": M.state_root(st), **extra}, t0)
+        del st
+    lib.core.models.load_state(o_model, o)
+    t0 = time.time()
+    names = list(patches)
+    pairs = [(n, "O") for n in ["O_with_F_body", *names]] + [(n, "O_with_F_body") for n in names]
+    pairs += [(names[j], names[i]) for i in range(len(names)) for j in range(i + 1, len(names))]
+    out.save("compare", {f"{x}_minus_{y}": paired_within_task(rows[y], rows[x]) for x, y in pairs}, t0)
+    out.m["status"] = "ok"
+    out.save("done", {}, time.time())
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", required=True)
     ap.add_argument("--work", default="/work/look2")
-    ap.add_argument("--part", choices=("twin", "fits", "worker"), required=True)
+    ap.add_argument("--part", choices=("twin", "fits", "worker", "otransfer"), required=True)
+    ap.add_argument("--patch", action="append", default=[], help="otransfer: NAME=SRC, SRC a commit folder on S3 or a local patch folder; repeat")
     ap.add_argument("--bank-s3", default=None)
     ap.add_argument("--bank", default=None, help="a local item-set folder in place of --bank-s3 (the offline run)")
     ap.add_argument("--core", default="real", help='"real", or "module:attr" naming a fake core (the offline run)')
@@ -367,7 +453,7 @@ def main() -> None:
         part_worker(a)
         return
     out = Out(pathlib.Path(a.out), a.part)
-    (part_twin if a.part == "twin" else part_fits)(a, out)
+    {"twin": part_twin, "fits": part_fits, "otransfer": part_otransfer}[a.part](a, out)
 
 
 if __name__ == "__main__":

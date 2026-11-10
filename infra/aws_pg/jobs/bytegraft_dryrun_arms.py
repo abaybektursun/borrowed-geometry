@@ -432,6 +432,42 @@ def mount_after_stage_a(root: pathlib.Path, bank: pathlib.Path, board: pathlib.P
     check("the mount holds no item rows and no check rows", not list(mount.rglob("items_*")) and all(p.name == "tensors.parquet" for p in mount.rglob("*.parquet")))
 
 
+def otransfer(root: pathlib.Path, bank: pathlib.Path, env: dict) -> None:
+    """`bytegraft_look2 --part otransfer` on this fake core, where O is S by hash. Known answers: the empty patch gives O's own rows
+    exactly; a patch holding every body entry of F − S at F's values gives the state root of `graft_body(O, F)`, α = 1; a patch with
+    an encoder tensor stops the job before any read, naming the tensor."""
+    s, f = M.state_of(load("stage1_1b")), M.state_of(load("final_1b"))
+    folders = {"empty": M.Patch(), "f_minus_s": M.patch_from_support(
+        {k: torch.nonzero((f[k] - s[k]).reshape(-1)).reshape(-1) for k in s if M.BODY_KEY.match(k) and not torch.equal(f[k], s[k])}, f)}
+    enc = next(k for k in s if M.part_of(k) == "encoder")
+    folders["encoder"] = M.Patch([{"op": "sparse", "tensor": enc, "idx": "e.idx", "values": "e.values"}],
+                                 {"e.idx": np.array([0], dtype=np.int64), "e.values": np.array([1.0], dtype=np.float32)})
+    for name, p in folders.items():
+        p.write(root / "otransfer" / "patches" / name)
+    base = [sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_look2", "--part", "otransfer", "--bank", str(bank), "--core", CORE]
+    out = root / "otransfer" / "out"
+    run("bytegraft_look2", [*base[3:], "--out", str(out), "--work", str(root / "otransfer" / "work"),
+                            *[x for n in ("empty", "f_minus_s") for x in ("--patch", f"{n}={root / 'otransfer' / 'patches' / n}")]], env)
+    m = json.loads((out / "metrics.json").read_text())["steps"]
+    rows = {n: pd.read_parquet(out / f"otransfer_{n}.parquet") for n in ("O", "O_with_F_body", "empty", "f_minus_s")}
+    check("otransfer: S's body equals O's on this fake, and both patches pass the body check", m["checked"]["body_equals_O"]
+          and m["checked"]["patches"]["empty"]["N"] == 0 and m["checked"]["patches"]["f_minus_s"]["N"] > 0, m["checked"])
+    check("otransfer: the empty patch gives O's own rows exactly, and O's state root", rows["empty"].equals(rows["O"])
+          and m["empty"]["state_root"] == m["O"]["state_root"])
+    check("otransfer: every body entry of F − S at F's values gives graft_body(O, F) by state root, α = 1",
+          m["f_minus_s"]["state_root"] == m["O_with_F_body"]["state_root"] != m["O"]["state_root"] and rows["f_minus_s"].equals(rows["O_with_F_body"]))
+    c = {k: v for k, v in m["compare"].items() if k != "seconds"}
+    check("otransfer: every patch against O and O with F's body, and the patches against each other, with intervals",
+          set(c) == {"O_with_F_body_minus_O", "empty_minus_O", "f_minus_s_minus_O", "empty_minus_O_with_F_body", "f_minus_s_minus_O_with_F_body",
+                     "f_minus_s_minus_empty"} and c["empty_minus_O"]["d"] == c["empty_minus_O"]["lo"] == c["empty_minus_O"]["hi"] == 0.0
+          and all(v["lo"] <= v["d"] <= v["hi"] for v in c.values()), c)
+    bad = subprocess.run([*base, "--out", str(root / "otransfer" / "out_bad"), "--work", str(root / "otransfer" / "work_bad"),
+                          "--patch", f"encoder={root / 'otransfer' / 'patches' / 'encoder'}"], env=env, capture_output=True, text=True)
+    check("otransfer: registered failing input, a patch with an encoder tensor stops the job before any read, naming the tensor",
+          bad.returncode != 0 and "not_body" in bad.stderr and enc in bad.stderr and not list((root / "otransfer" / "out_bad").glob("otransfer_*.parquet")),
+          bad.stderr[-400:])
+
+
 def gpu_smoke(root: pathlib.Path, bank: pathlib.Path, env: dict, twin: pathlib.Path) -> None:
     """The GPU smoke test's runner on this fake core (SPEC §13.3): every test runs; the registered failing input, a planted failure of
     `tool.save_patch`, is recorded with its traceback, the test behind it (`tool.load_patch`) reads "not run: prerequisite failed", and
@@ -2305,6 +2341,7 @@ def main():
     shapes = job.shapes
     board = round1(root, bank, env, shapes, twin)
     gpu_smoke(root, bank, env, twin)
+    otransfer(root, bank, env)
     extended_stage(root, bank, env, twin)
     board = round2(root, bank, board, env, shapes)
     runs = continuations(root, bank, board, env, shapes)
