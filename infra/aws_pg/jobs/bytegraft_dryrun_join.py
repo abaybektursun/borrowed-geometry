@@ -122,7 +122,8 @@ class YesNoToken(ScoredToken):
     corrections included). So O alone answers "No", a write along coordinate 0 above 0.17 at the last prompt row makes it "Yes", and a
     write at any other row changes nothing there. After a '!' "Yes" scores so only where the KEY mean is above 0 (the F join writes KEY;
     O alone holds -6 there), so the join turns the first token into "Yes"; after a '~' "Yes" and "No" score so only where it is not, so
-    the join moves the first token off them (review W1's registered inputs). Elsewhere it is heads_1's O."""
+    the join moves the first token off them (review W1's registered inputs). After a "Yes" or "No" token the closing quote wins, so an
+    answer can be right by the strict rule. Elsewhere it is heads_1's O."""
 
     def __init__(self):
         super().__init__()
@@ -141,6 +142,8 @@ class YesNoToken(ScoredToken):
         low = torch.full_like(h0, -30.0)
         logits[..., YES] = torch.where(yes | no, 1000 + 3 * (h0 - 2), low)
         logits[..., NO] = torch.where(no, torch.full_like(h0, 1000.5), low)
+        after = (input_ids == YES) | (input_ids == NO)
+        logits[..., ord('"')] = torch.where(after, torch.full_like(h0, 2000.0), logits[..., ord('"')])
         return SimpleNamespace(logits=logits)
 
 
@@ -172,7 +175,11 @@ def core(mode: str, token=ScoredToken, base=HD.HeadsBolmo):
     bolmo = type("Fake", (base,), {"MODE": mode})
     tok = type("FakeO", (token,), {"MODE": mode})
     models = SimpleNamespace(**{k: v for k, v in vars(M).items() if not k.startswith("__")})
-    models.load = lambda key, device="cpu", dtype=torch.float32: (tok() if key == "token_1b" else bolmo(key == "final_1b")).to(device=device, dtype=dtype).eval()
+    def load(key, device="cpu", dtype=torch.float32):
+        if key == "token_1b":
+            Z._BYTE_MAPS.clear()          # keyed by id(tok): a new fake tokenizer can take the id of a freed one and get its map
+        return (tok() if key == "token_1b" else bolmo(key == "final_1b")).to(device=device, dtype=dtype).eval()
+    models.load = load
     models.tokenizer_for = lambda key, model: model.tok if key == "token_1b" else model.model.tokenizer
     from infra.pg import bytegraft_fit as B
     return SimpleNamespace(models=models, items=I, score=Z, fit=B, free_gpu_gb=lambda: 40.0, free_gpu=lambda: None)
@@ -192,6 +199,10 @@ def neartie_core():
 
 def match_core():
     return core("two", YesNoToken, CodedBolmo)
+
+
+def none_core():
+    return core("none", YesNoToken, CodedBolmo)
 
 
 def dev_items() -> list:
@@ -746,6 +757,141 @@ def test_job2(tmp: pathlib.Path):
           res.returncode != 0 and gates(m) == ["7 F's decodes equal its stored published rows"], res.stderr[-2000:])
 
 
+# ------------------------------------------------------------------------------------------------ join_3's tests
+class MisAligned(BJ.Join):
+    """The other-item join with its few-shot rows shifted one byte (registered failing input of known answer 12)."""
+
+    @staticmethod
+    def align(host, donor, template, n_h, n_d):
+        where, out = {s: r for r, s in enumerate(donor)}, {}
+        for r, (a, b) in enumerate(host):
+            s = (a + 1, b + 1) if a < template else (a - n_h + n_d, b - n_h + n_d)
+            if s in where:
+                out[r] = where[s]
+        return out
+
+
+class LeakyScaled(BJ.ScaledHybrid):
+    """The scaled no-skill donor that writes F's correction in place of S's (registered failing input: it carries F's skill)."""
+
+    def fix(self, L, a_h, w_h):
+        super().fix(L, a_h, w_h)
+        e = self.events[L].to(a_h.dtype)
+        return (self.a_f[L] * e) @ self.w_f[L].T - (a_h * e) @ w_h.T
+
+
+def test_controls(tmp: pathlib.Path):
+    """join_3's pieces on fakes: strict scoring against the old rule, the scaled no-skill join, the other-item alignment and join, known
+    answers 11 and 12; a registered failing input for each."""
+    pub = {x["id"]: x for x in pub_items()}
+    no, qq, q = pub["published:contains_char:911"], pub["published:del_word:0"], pub["published:spell:0"]
+    check("strict: a copy that runs past the gold (' jan' for ' ja') is right by the old rule and wrong by the strict one; the strict gold "
+          "carries the closing quote", BJ.old_flag(' jan "', {"gold": " ja"}) and BJ.strictify({"gold": " ja"}, Z)["gold"] == ' ja "'
+          and BJ.strictify({"gold": "No"}, Z)["gold"] == 'No"' and not ' jan "'.startswith(BJ.strictify({"gold": " ja"}, Z)["gold"]))
+    lib = boot(tmp, "match_core", dev_items())
+    J = joiner(lib)
+    sd = lambda x: BJ.strictify(x, Z)      # noqa: E731
+    rq, rn = J.decode(sd(q), "all"), J.decode(sd(no), "O")
+    check("strict: the F join's 'QQ' for gold 'Q' is right by the old rule and wrong by the strict rule (registered loose-rule copy); O's "
+          "'No\"' for gold 'No' is right by both", BJ.old_flag(rq["generated"], q) and not rq["correct"] and rq["generated"].startswith("QQ")
+          and rn["generated"] == 'No"' and rn["correct"] and BJ.old_flag(rn["generated"], no), (rq["generated"], rn["generated"]))
+    plain, scaled, alls = J.decode(sd(qq), "S"), J.decode(sd(qq), "S_scaled"), J.decode(sd(qq), "all")
+    keep, BJ.ScaledHybrid = BJ.ScaledHybrid, LeakyScaled
+    leak = J.decode(sd(qq), "S_scaled")
+    BJ.ScaledHybrid = keep
+    ks = [k for s_ in scaled["steps"] for k in s_["k"]]
+    check("scaled S join: k recorded per layer and step (F's correction norm over S's), and the size-matched no-skill donor does not solve "
+          "the item the F join solves; a scaled donor that writes F's correction does (registered failing input)",
+          len(scaled["steps"][0]["k"]) == 16 and max(ks) > 0 and not BJ.old_flag(scaled["generated"], qq) and not BJ.old_flag(plain["generated"], qq)
+          and BJ.old_flag(alls["generated"], qq) and BJ.old_flag(leak["generated"], qq), (scaled["generated"], leak["generated"], ks[:16]))
+    lib0 = boot(tmp / "none", "none_core", dev_items())
+    J0 = joiner(lib0)
+    s0, p0_ = J0.decode(sd(qq), "S_scaled"), J0.decode(sd(qq), "S")
+    check("scaled S join on a fake whose F has no skill (F equals S): every k is 1 and the scaled donor gives the plain donor's tokens",
+          all(k == 1.0 for s_ in s0["steps"] for k in s_["k"]) and s0["tokens"] == p0_["tokens"], [s_["k"][:3] for s_ in s0["steps"]])
+    host, donor = [(0, 0), (0, 4), (4, 9), (9, 12), (12, 15)], [(0, 0), (0, 4), (4, 9), (9, 10), (10, 11), (11, 14)]
+    donor2 = [(0, 0), (0, 3), (3, 9), (9, 10), (10, 14)]
+    check("align: few-shot rows map to the same span, last-line rows to the span at the same distance from the end (the donor's text one "
+          "byte shorter), a row whose shifted span would start in the few-shot lines or that no donor row matches has no partner; with "
+          "equal lengths it is row_map", BJ.Join.align(host, donor, 9, 15, 14) == {0: 0, 1: 1, 2: 2, 4: 5}
+          and BJ.Join.align(host, donor2, 9, 15, 14) == {0: 0} and BJ.Join.align(host, host, 9, 15, 15) == H.row_map(host, host))
+    other = pub["published:del_word:3"]
+    ro = J.decode(sd(qq), "other", other=sd(other))
+    check("other-item join: the donors read another item's prompt with the host's answer so far, rows carried by the alignment (share "
+          "recorded); on this fake F's skill heads read no item content, so another item's writes solve the item too",
+          0 < ro["steps"][0]["carried_share"] < 1 and BJ.old_flag(ro["generated"], qq), [s_["carried_share"] for s_ in ro["steps"]])
+    ids_ = BJ.identities(J, [sd(qq), sd(no), sd(q)])
+    mis = MisAligned(lib, J.models, J.otok, order())
+    bad = BJ.identities(mis, [sd(qq)])
+    check("known answers 11 and 12: the scaled S join with k forced to 1 is the plain S join, the other-item join with the item itself is "
+          "the F join (tokens, logits and carried shares exactly); few-shot rows misaligned by a byte fail 12 (registered failing input)",
+          not ids_["11_scaled_k1_differ"] and not ids_["12_other_self_differ"] and ids_["n"] == 3 and bad["12_other_self_differ"] == [qq["id"]], (ids_, bad))
+    items = [{"id": f"c{k}", "task": "contains_char"} for k in range(8)] + [{"id": f"d{k}", "task": "del_word"} for k in range(8)]
+    cr = {"O": [0] * 16, "all": [1] * 16, "S": [0] * 16, "S_scaled": [1, 0] * 8, "other": [0] * 16}
+    c1 = BJ.controls(items, cr)
+    c2 = BJ.controls(items, {**cr, "S_scaled": [0] * 16})
+    check("controls: the three readings each way on hand-built flags (a matched push giving half the gain prints its sentence and share; "
+          "all − S_scaled and all − other above 0 print the skill sentence)", c1["readings"]["all"]["sentences"] == [BJ.SKILL, BJ.PUSH]
+          and abs(c1["readings"]["all"]["share_of_gain_S_scaled"] - 0.5) < 1e-9 and c2["readings"]["all"]["sentences"] == [BJ.SKILL]
+          and BJ.controls(items, {**cr, "S_scaled": [0] * 16, "other": [1] * 16})["readings"]["all"]["sentences"] == [BJ.OTHER], (c1["readings"], c2["readings"]))
+
+
+def run_job3(files: dict, name: str, items_from: pathlib.Path, **over) -> tuple:
+    root, out = files["root"], files["root"] / f"job_{name}"
+    paths = {"dev": root / "dev.jsonl", "published": root / "published.jsonl", "rows-f": root / "rows_F_strict.parquet", "rows-o": root / "rows_O.parquet",
+             "heads": root / "heads", "pointer": root / "pointer.json", "p0": root / "p0", "items-from": items_from, **over}
+    repo = pathlib.Path(__file__).resolve().parents[3]
+    cmd = [sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_join", "--core", f"{MODULE}:match_core", "--out", str(out / "out"), "--work", str(out / "work"),
+           "--sample", "join2", "--per-task", "4", "--strict", "--joins", "all,S,S_scaled,other"] + [x for k, v in paths.items() for x in (f"--{k}", str(v))]
+    res = subprocess.run(cmd, cwd=repo, env={**os.environ, "PYTHONPATH": str(repo)}, capture_output=True, text=True)
+    return res, json.loads((out / "out" / "metrics.json").read_text())
+
+
+def test_job3(tmp: pathlib.Path):
+    """join_3 end to end on the fakes: join_2 run first (its decodes are join_3's items and stored flags), then join_3; then a stored join_2
+    flag that differs (10 stops)."""
+    files = prepare(tmp, "files", "match_core", match=True)
+    res2, _ = run_job2(files, "j2")
+    j2 = files["root"] / "job_j2" / "out" / "decodes.jsonl"
+    lib = boot(tmp, "match_core", dev_items())
+    F_ = lib.model("F")
+    pub = [x for x in pub_items() if x["task"] in ("contains_char", "del_word")]
+    pd.DataFrame([Z.decode_both(F_, lib.tokenizer(), x) for x in pub]).to_parquet(files["root"] / "rows_F_strict.parquet")
+    res, m = run_job3(files, "main", j2)
+    st = m["steps"]
+    check("job_3: join_2 ran; join_3 exits 0 with its marker; known answers 1 to 7 and 10 to 12 pass (8 and 9 belong to the match "
+          "connection)", res2.returncode == 0 and res.returncode == 0 and "BYTEGRAFT_JOIN_OK" in res.stdout and not gates(m)
+          and {k.split()[0] for k in st["known_answers"]["gates"]} == {"1", "2", "3", "4", "5", "6", "7", "10", "11", "12"}
+          and m["steps"]["reproduction"]["differ"] == [], res.stderr[-3000:])
+    it = st["items"]
+    rows2 = [json.loads(x) for x in j2.read_text().splitlines()]
+    ids2 = [r["id"] for r in rows2 if r["condition"] == "O"]
+    check("job_3: join_2's items, four per task by the seeded subsample in join_2's order, strict, each with another item of its task",
+          it["sample"] == "join2" and it["strict"] and it["by_task"]["contains_char"] == 4 and it["by_task"]["sub_char"] == 3
+          and it["ids"] == [i for i in ids2 if i in set(it["ids"])] and all(it["others"][i] != i and i.split(":")[1] == it["others"][i].split(":")[1] for i in it["ids"]), it["by_task"])
+    sc = st["results"]["scoring"]
+    acc_s, acc_o = sc["strict"]["accuracy"]["all"], sc["old"]["accuracy"]["all"]
+    check("job_3: both rules scored; the F join solves del_word by the old rule and not by the strict one ('QQQ' runs past the gold); "
+          "contains_char's 'No\"' answers are right by both; F decoded with decode_strict",
+          acc_o["all"]["del_word"]["mean"] == 1.0 and acc_s["all"]["del_word"]["mean"] == 0.0 and acc_s["O"]["contains_char"]["mean"] == 0.5
+          and acc_o["O"]["contains_char"]["mean"] == 0.5 and set(acc_s) == {"O_plain", "O", "all", "S", "S_scaled", "other", "F", "O+P0"},
+          {c: (acc_s[c]["mean"]["mean"], acc_o[c]["mean"]["mean"]) for c in acc_s})
+    check("job_3: controls under both rules with the readings; tokens that differ from O alone per join; k by layer; the other join's "
+          "carried share; the size-matched S join solves no del_word item (the F join solves all by the old rule), the other-item join solves them",
+          set(sc["strict"]["controls"]["differences"]["all"]) == set(BJ.CONTRASTS) and "readings" in sc["old"]["controls"]
+          and sc["tokens_differ_from_O"]["all"] > 0 and len(sc["k_by_layer"]["median"]) == 16 and 0 < sc["other_carried_share"] < 1
+          and acc_o["S_scaled"]["del_word"]["mean"] == 0.0 and acc_o["other"]["del_word"]["mean"] == 1.0
+          and st["summary"]["strict_readings"] == sc["strict"]["controls"]["readings"], (sc["tokens_differ_from_O"], sc["strict"]["controls"]["readings"]))
+    bad = [dict(r) for r in rows2]
+    k = next(n for n, r in enumerate(bad) if r["condition"] == "all" and r["id"] == it["ids"][2])
+    bad[k]["correct"] = not bad[k]["correct"]
+    (files["root"] / "j2_bad.jsonl").write_text("".join(json.dumps(r) + "\n" for r in bad))
+    res, m = run_job3(files, "repro_bad", files["root"] / "j2_bad.jsonl")
+    check("job_3: a stored join_2 flag that differs stops the job at that item (known answer 10, registered failing input)",
+          res.returncode != 0 and m["steps"]["reproduction"]["differ"][0]["id"] == it["ids"][2] and m["steps"]["reproduction"]["items_done"] == 3
+          and "results" not in m["steps"], res.stderr[-2000:])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -756,7 +902,7 @@ def main():
     torch.set_num_threads(4)
     test_helpers()
     print(f"test_helpers: {COUNT['checks']}", flush=True)
-    for fn in (test_join, test_job, test_match, test_job2):
+    for fn in (test_join, test_job, test_match, test_job2, test_controls, test_job3):
         before = COUNT["checks"]
         (tmp / fn.__name__).mkdir()
         fn(tmp / fn.__name__)
