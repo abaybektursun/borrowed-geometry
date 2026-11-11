@@ -916,6 +916,46 @@ that a group matters, where no member does alone, reports it as a group.
    each rotation's held-out error and transport cosine are quoted beside its sentence. A "does not" from a rotation that fits no better
    than no map is a statement about that map, not about H's body. (This step's text reached this file at about 18:40Z, after Run H's
    launch at 18:34:32Z; rule (h), its arms and its known answers were in this file under step 23 before the launch, unchanged.)
+   Decision 2026-11-11 (the coordinator), while Run H was on a GPU: the join line closes with Run H and the fifth audit. Proxy
+   tuning with the byte experts in its own form (`PT`) is not built. The builder's analysis (`NOTES_join.md`, "PT, not built"):
+   the probability that a byte model's continuation starts with a token's bytes is a sum over 2^(n−1) boundary paths, the
+   library reads these models at batch 1, and the single-parse approximation costs about 400 GPU-minutes at 32 candidates. Its
+   answer is predictable where it matters (`main` is close to S, so host + F − S is about F, 0.631) and no claim is made that
+   needs it. What the line leaves ("State of the evidence", (m) with its correction): the join reaches the donor's level on
+   shared coordinates, about two thirds of its gain through the host's layers; across separately trained networks only an
+   output-level part is shown, which is a weaker form of a published method. No sentence says a join is above proxy tuning.
+25. **`chain_1`** (added 2026-11-11, written before its launch; the first step of a new line: the character edits). The text
+   route at 1B: the models' own three tasks composed through text.
+   Part of the mission's sentence tested: none directly. Reason: it is the conventional method of the new line and runs first
+   (the no-replications rule); it decides whether the target exists before any connection or agent is spent on it. The
+   character edits are the one task here that no model, LoRA or join performs (all at or below 0.25) and that no donor has,
+   so the published output-level method cannot supply it.
+   Conventional version: this is it: prompting in three stages, spell the word, edit letter by letter, rebuild the word
+   (ToCAD, 2502.08180). Doing it: yes, once.
+   Fourth line, the closest published experiments (research pass 9, A): ToCAD Table 1, Llama 3-8B and Gemma 2-9B,
+   instruction-tuned, no training: 4-shot deletion/insertion/substitution 0.572/0.071/0.331 to 0.722/0.638/0.732 with the three
+   stages; stage accuracies 0.99, 0.89 to 0.94, 0.64 to 0.69 (Table 2); no swap task. EXECUTE Table 2: Llama 3.3 70B reads 95.5
+   to 98.9 on the four edits when each letter is its own unit. BLT Table 3: an 8B byte model spells at 99.9 and reads 7.6 on
+   insertion. This run differs: 1B base models (the byte model F and the token model O), and the stages are tasks the models
+   already perform in the bank's own formats (`spell`, the word-level edit of the matching kind applied to the letter
+   sequence, `spell_inverse`), so nothing is taught by the prompt. Not in any table found: whether a 1B model holds the three
+   procedures.
+   What runs: F and O on the 160 character-edit items of `join_3` (40 per task): the direct route (stored rows by gate); the
+   chain (each stage's output is the next stage's input, no repair); each stage alone on true inputs. Plain decodes, no hooks.
+   Intention: whether a 1B byte model that fails character edits in one pass performs them when its own spelling, word-edit
+   and rebuilding skills are chained. Surprise: the chain reads 0.40 or more in F. Then the target for the mission is defined:
+   the same composition in one pass, by connections between the three procedures inside the model, found by local tests; the
+   text chain is its reference and its ceiling, a fine-tune on 500 examples per subtask (2609.00463 Table 6: 84 to 99) the
+   trained ceiling. If the chain fails: the weakest stage is named, the edits are not available by composition at 1B, and the
+   line closes; what remains of the mission's distinctive part is then agents against gradient and black-box baselines on a
+   skill install (pass 9, C), decided before any build.
+   Rule (frozen before launch; four tasks, 160 items, strict, lenient beside, mean of task means, paired intervals), per
+   model: "the chain is above the direct route" when (chain − direct) has its interval above 0; "the three procedures compose
+   at 1B" when also the chain reads at least 0.40, "partly" when above direct and under 0.40; the weakest stage by its accuracy
+   on true inputs is printed, and for the chain's wrong answers the stage where the first error enters and how many answers
+   equal the unedited word. Known answers: the direct re-decodes reproduce `join_3`'s rows; each stage's prompt equals the
+   bank's own prompt for that task; the bank's word-edit function applied to the true spelling gives each item's gold. Cost:
+   about 25 GPU-minutes.
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
    on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
    assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is
