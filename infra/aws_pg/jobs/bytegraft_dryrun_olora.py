@@ -248,8 +248,9 @@ def test_units(tmp: pathlib.Path):
         wrong.detach()
         M.load_state(o, M.apply(w0, wrong.patch(M)))
         merged_w = OL.answer_logits(o, rows)[0]
-    check("known answer 6: terms hooked onto other tensors of the same shape give logits more than 1e-3 from the merged model's "
-          "(registered failing input)", float((hooked_w - merged_w).abs().max()) > OL.TOL_FORWARD)
+    fg = OL.forward_gate(hooked_w, merged_w, base)
+    check("known answer 6: terms hooked onto other tensors of the same shape fail the gate, the gap a large share of the change "
+          "(registered failing input)", not fg["pass"] and fg["merged_vs_hooked"] > 0.01 * fg["trained_vs_O"], fg)
 
     d_c = {r["id"]: r["text"] for r in d_c_rows()}
     d_o = {r["id"]: r["text"] for r in d_o_rows()}
@@ -286,24 +287,27 @@ def test_job(tmp: pathlib.Path):
     check("job: exits 0 with its marker; every gate passes", res.returncode == 0 and "BYTEGRAFT_OLORA_OK" in res.stdout and not failed(m)
           and m["status"] == "ok", res.stderr[-3000:])
     r = st[f"lr{RATE}.results"]
-    acc, full = r["join_items"]["accuracy"]["all"], r["dev_1200"]["accuracy"]
+    ji, dv = r["join_items"]["all_items"], r["dev_1200"]["all_items"]
+    acc, full = ji["accuracy"]["all"], dv["accuracy"]
     check("job: planted task: O alone 0 on join_1's items, the LoRA trained on O 1.0 there and on every held-out dev item; the LoRA beside the "
           "all-heads join with the paired difference; fixed are the items the join got wrong", acc["O"]["mean"]["mean"] == 0.0
           and acc["lora"]["mean"]["mean"] == 1.0 and full["all"]["lora"]["mean"]["mean"] == 1.0 and full["word"]["lora"]["mean"]["mean"] == 1.0
-          and r["join_items"]["side_by_side"]["all"]["all"]["mean"] == 0.5 and r["join_items"]["paired_against_all"] == {"fixed": 12, "broken": 0}
-          and len(r["samples"]) == 1 and r["samples"][0]["correct"], (acc["lora"]["mean"], r["join_items"]["paired_against_all"]))
+          and ji["side_by_side"]["all"]["all"]["mean"] == 0.5 and ji["paired_against_all"] == {"fixed": 12, "broken": 0}
+          and len(r["samples"]) == 1 and r["samples"][0]["correct"], (acc["lora"]["mean"], ji["paired_against_all"]))
     check("job: the frozen headline rule and the training conditions are printed in the summary and beside every table; d5 compared "
           "every fit row and every dev unit and found none", st["summary"]["headline_rule"] == OL.HEADLINE_RULE and st["summary"]["headline"] == f"lr{RATE}"
-          and r["headline"] and r["headline_rule"] == OL.HEADLINE_RULE and r["join_items"]["conditions"] == OL.TRAINING_NOTE
-          and all(v["conditions"] == OL.TRAINING_NOTE for v in r["join_items"]["side_by_side"].values()) and r["dev_1200"]["conditions"] == OL.TRAINING_NOTE
-          and st["items"]["units"]["compared"]["fit_rows"] == 200 and st["items"]["units"]["overlap_rows"] == 0)
+          and r["headline"] and r["headline_rule"] == OL.HEADLINE_RULE and ji["conditions"] == OL.TRAINING_NOTE
+          and all(v["conditions"] == OL.TRAINING_NOTE for v in ji["side_by_side"].values()) and dv["conditions"] == OL.TRAINING_NOTE
+          and st["items"]["units"]["compared"]["fit_rows"] == 200 and st["items"]["units"]["overlap_rows"] == 0
+          and r["stem_rule"] == st["summary"]["stem_rule"] == OL.STEM_RULE and r["join_items"]["left_out"] == r["dev_1200"]["left_out"] == 0
+          and r["join_items"]["stem_overlap_items_left_out"]["accuracy"] == ji["accuracy"])
     plan, n_steps = st["plan"]["counts"]["total"], sum(b["steps"] for b in st["data"]["budget"])
     after = st[f"lr{RATE}.after_training"]
     check("job: the trained numbers count the mirrored N; 32 D_c rows per logged step; the loss fell by step 20 with seconds per step "
           "recorded; the merge and forward gates read with room", st["known_answers"]["trained_numbers"] == files["n"] == after["N"]
           and plan["d_c_rows"] == 32 * n_steps and st[f"lr{RATE}.loss_check"]["after_20_steps"] < st[f"lr{RATE}.loss_check"]["start"]
           and st[f"lr{RATE}.loss_check"]["seconds_per_step"] > 0 and after["merge"]["relative_error"] < 1e-6 < after["merge"]["without_alpha_error"]
-          and after["forward"]["merged_vs_hooked"] < 1e-3 < after["forward"]["trained_vs_O"], (after, plan))
+          and after["forward"]["pass"] and after["forward"]["merged_vs_hooked"] < 1e-3 * after["forward"]["trained_vs_O"], (after, plan))
     folder = out / f"lr{RATE}"
     rows = (folder / "train.jsonl").read_text().splitlines()
     decs = [json.loads(x) for x in (folder / "decodes.jsonl").read_text().splitlines()]
@@ -324,7 +328,7 @@ def test_job(tmp: pathlib.Path):
     it = m["steps"]["items"]
     check("job: a fit set holding a dev item's id and another row asking a dev item's question stops at d3 (and d5, the same word) before "
           "O loads (registered failing input)", res.returncode != 0 and failed(m) == ["d3 no fit row is an evaluation item, by id or by question",
-                                                                                    "d5 no fit row's word or sentence is a dev item's, exactly or by stem for single words"]
+                                                                                    "d5 no fit row's word or sentence is a dev item's exactly"]
           and it["same_id"] == [dev_items()[0]["id"]] and it["same_question"] == [["fit_leak", dev_items()[1]["id"]]]
           and "known_answers" not in m["steps"], res.stderr[-2000:])
 
@@ -337,12 +341,30 @@ def test_job(tmp: pathlib.Path):
     res, m, out_u = run_job(files, "units", bank=bank, mirrored=tmp / "mirrored_units")
     rec = m["steps"]["items"]["units"]
     saved = [json.loads(x) for x in (out_u / "unit_overlaps.jsonl").read_text().splitlines()]
-    check("job: a fit row about a dev item's word under another question, and one about a word with a dev word's stem, stop at d5 alone "
-          "before O loads, the two overlaps saved with their rule and the counts compared recorded (registered failing input)",
-          res.returncode != 0 and failed(m) == ["d5 no fit row's word or sentence is a dev item's, exactly or by stem for single words"]
+    check("job: a fit row about a dev item's word under another question stops at d5 alone before O loads (an exact overlap), with it and "
+          "a stem overlap saved with their rule and the counts compared recorded (registered failing input)",
+          res.returncode != 0 and failed(m) == ["d5 no fit row's word or sentence is a dev item's exactly"]
           and [(h["fit_id"], h["rule"], h["dev_units"]) for h in saved] == [("fit_same", "exact", ["word01s"]), ("fit_stem", "stem", ["word02s"])]
           and rec["compared"]["fit_rows"] == 202 and rec["compared"]["dev_units"] == 36 and rec["compared"]["join_units"] == 24
           and rec["by_rule"] == {"exact": 1, "stem": 1} and "known_answers" not in m["steps"], (res.stderr[-2000:], rec))
+
+    stems = d_c_rows() + [{"id": "fit_stem", "text": 'Question: Is there a " q " in " word02 "?\nAnswer: "Q'}]
+    bank = tmp / "bank_stem"
+    shutil.copytree(files["bank"], bank)
+    write_bank(bank, stems, d_o_rows())
+    write_mirrored(tmp / "mirrored_stem", stems, d_o_rows(), files["n"])
+    res, m, _ = run_job(files, "stem", bank=bank, mirrored=tmp / "mirrored_stem")
+    r = m["steps"].get(f"lr{RATE}.results", {})
+    both = r.get("join_items", {})
+    check("job: a fit row whose word shares only a stem with a dev word does not stop the job: it is listed with both words, and every "
+          "number is read twice, the second time without the one dev item on that word (a join_1 item) (STEM_RULE)",
+          res.returncode == 0 and not failed(m) and r["stem_overlaps"] == [{"fit_id": "fit_stem", "fit_word": "word02", "stem": "word02",
+                                                                            "dev_words": ["word02s"], "join_item": True}]
+          and m["steps"]["summary"]["stem_overlaps"] == r["stem_overlaps"] and both["left_out"] == 1 and r["dev_1200"]["left_out"] == 1
+          and both["stem_overlap_items_left_out"]["accuracy"]["all"]["lora"]["contains_word"]["n"] == 3
+          and both["all_items"]["accuracy"]["all"]["lora"]["contains_word"]["n"] == 4
+          and m["steps"]["summary"]["runs"][f"lr{RATE}"]["stem_overlap_items_left_out"]["left_out"] == {"join_items": 1, "dev_items": 1},
+          (res.stderr[-2000:], r.get("stem_overlaps")))
 
     recs = [json.loads(x) for x in files["join"].read_text().splitlines()]
     short = tmp / "decodes_short.jsonl"

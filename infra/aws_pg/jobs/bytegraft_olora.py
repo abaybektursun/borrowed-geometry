@@ -35,11 +35,13 @@ Known answers, each a stop that saves and exits non-zero: (d1) the fit log has o
 and the last 8 D_o ids; (d2) phase 1's padded byte count over the logged rows reaches each fit's cap at exactly the logged step and not
 before; (d3) no fit row is an evaluation item, by id or by its question; (d4) every one of join_1's items is a dev item with its O-alone,
 all-heads and O + P0 records; (d5a) the unit parser gives every dev item's word or sentence; (d5) no fit row's word or sentence is a dev
-item's (join_1's 340 among them), exactly or by stem for single words; the overlaps go to unit_overlaps.jsonl. Then on O: (1) with U = 0 the hooked model's `token_decode` equals O's stored rows on 20 published items, 0
+item's (join_1's 340 among them) exactly; overlaps by stem for single words do not stop (STEM_RULE: listed with both words, and every
+evaluation number reported twice, on all items and with the stem-overlap items left out); all overlaps go to unit_overlaps.jsonl. Then on O: (1) with U = 0 the hooked model's `token_decode` equals O's stored rows on 20 published items, 0
 differing; (2) O alone on 20 of join_1's items gives join_1's stored O-alone texts exactly; (3) the trained numbers count the mirrored
 run's N (753,664); per rate (4) after 20 steps the loss on the first fit batch is below its value at the start; after training (5) the
 merged weights equal W0 + (α/r) U Vᵀ in float64 within a relative 1e-6, while the merge without α/r would sit above 1e-6; (6) the merged
-model's answer logits on the first fit batch equal the hooked model's within 1e-3, while the trained model's sit above 1e-3 from O's.
+model's answer logits on the first fit batch equal the hooked model's within 1e-3 of the trained change (the largest logit change from
+O), which must itself exceed 1e-3.
 The trained factors (as phase 1 stores them, (α/r) U and V) and the step rows are saved inside the training loop.
 
 Which rate is quoted (HEADLINE_RULE, printed in the output): frozen before launch (2026-11-11), the headline is the rate 3e-4 run (phase
@@ -75,6 +77,10 @@ HEADLINE_RULE = ("Frozen before launch (2026-11-11): the headline is the rate 3e
 TRAINING_NOTE = ("Training prompts are the bank's zero-shot D_c documents (Question: <q>\\nAnswer: \"); evaluation uses the 4-shot contexts, "
                  "as phase 1 trained P0 and as F itself was trained. This LoRA sees the same rows and steps as P0 but has labels only at the "
                  "answer's token positions, with no teacher distribution and no anchor rows.")
+STEM_RULE = ("Decided 2026-11-11: an exact overlap of word or sentence between a fit row and a dev item stops the job; an overlap by stem "
+             "(single words, bytegraft_probe.stem) does not stop it: each is listed with both words, and every evaluation number is reported "
+             "twice, on all items and with the evaluation items whose word has a stem overlap left out. On the bank, checked offline that day: "
+             "0 exact; 13 fit rows by stem, on 8 dev words, which leaves out 11 of join_1's 340 items and 56 of the 1,200 dev items.")
 KA_ITEMS = 20
 LOSS_CHECK_STEP = 20
 TOL_MERGE, TOL_FORWARD = 1e-6, 1e-3
@@ -114,9 +120,9 @@ def unit_of(question: str) -> str:
 
 def unit_overlap(fit_text: dict, dev: dict, join_ids: list) -> dict:
     """Known answers d5a and d5, on CPU: the parser gives every dev item's word or sentence; then no fit row's word or sentence equals a dev
-    item's, exactly or, for a single word, by stem (`bytegraft_probe.stem`, the rule bytegraft_join's published sample uses). join_1's
-    items are dev items, so they are inside the comparison; the overlaps with their units are counted apart. Returns gates, record and
-    every overlap."""
+    item's exactly. Overlaps by stem for a single word (`bytegraft_probe.stem`, the rule bytegraft_join's published sample uses) do not
+    stop (STEM_RULE): they are listed with both words, and the dev items whose word has one are returned to be left out of the second
+    reading. join_1's items are dev items, so they are inside the comparison. Returns gates, record, every overlap and the left-out ids."""
     from infra.aws_pg.jobs.bytegraft_probe import stem
     parser_differ = [i for i, x in dev.items() if unit_of(dev_question(x["context"])) != x["word_or_sentence"]]
     dev_units = collections.defaultdict(list)
@@ -146,10 +152,14 @@ def unit_overlap(fit_text: dict, dev: dict, join_ids: list) -> dict:
                            "join_units": len(join_units)},
               "parser_differ": parser_differ[:10], "overlap_rows": len(hits), "overlap_fit_units": len({h["fit_unit"] for h in hits}),
               "by_rule": dict(collections.Counter(h["rule"] for h in hits)), "rows_on_join_units": sum(h["join_item"] for h in hits),
-              "examples": hits[:10], "forms": forms}
+              "examples": [h for h in hits if h["rule"] == "exact"][:10],
+              "stem_overlaps": [{"fit_id": h["fit_id"], "fit_word": h["fit_unit"], "stem": h["stem"], "dev_words": h["dev_units"],
+                                 "join_item": h["join_item"]} for h in hits if h["rule"] == "stem"], "forms": forms}
+    left_out = sorted({j for h in hits if h["rule"] == "stem" for j in h["dev_ids"]})
+    record["left_out"] = {"dev_items": len(left_out), "join_items": len(set(left_out) & set(join_ids)), "ids": left_out, "rule": STEM_RULE}
     return {"gates": {"d5a the unit parser gives every dev item's word or sentence": not parser_differ,
-                      "d5 no fit row's word or sentence is a dev item's, exactly or by stem for single words": not hits},
-            "record": record, "hits": hits}
+                      "d5 no fit row's word or sentence is a dev item's exactly": not any(h["rule"] == "exact" for h in hits)},
+            "record": record, "hits": hits, "left_out": set(left_out)}
 
 
 def jsonl(raw: bytes) -> list:
@@ -299,6 +309,18 @@ def merge_gate(model, w0: dict, lora: Lora) -> dict:
     return out
 
 
+def forward_gate(hooked: torch.Tensor, merged: torch.Tensor, base: torch.Tensor) -> dict:
+    """Known answer 6: the merged model's answer logits against the hooked model's. The largest gap must be below TOL_FORWARD times the
+    trained change (the largest logit change from O, `base`), and that change above TOL_FORWARD. Relative, because two fp32 computation
+    orders differ in proportion to the change: on the dry run's fake an exact merge (relative weight error 2.6e-8) gave a gap of 2.9e-3 on
+    a change of 53 (review N4); a term on the wrong tensor gives a gap of the order of the change."""
+    gap = (merged - hooked).abs()
+    out = {"merged_vs_hooked": float(gap.max()), "median_gap": float(gap.median()), "trained_vs_O": float((hooked - base).abs().max()),
+           "tolerance": TOL_FORWARD}
+    out["pass"] = out["trained_vs_O"] > TOL_FORWARD and out["merged_vs_hooked"] < TOL_FORWARD * out["trained_vs_O"]
+    return out
+
+
 def answer_logits(model, rows: list) -> tuple:
     """Logits at the positions that predict each answer token, and those tokens: the rows right-padded (causal attention, so a real
     position never reads a pad) and read with the model's own forward."""
@@ -333,6 +355,14 @@ def tables(items: list, correct: dict, base: str) -> dict:
         out["paired_against_" + base] = {"fixed": int(sum(x and not y for x, y in zip(correct["lora"], correct[base]))),
                                          "broken": int(sum(y and not x for x, y in zip(correct["lora"], correct[base])))}
     return out
+
+
+def readings(items: list, correct: dict, base: str, left_out: set) -> dict:
+    """`tables` twice (STEM_RULE): on all items, and with the items whose word has a stem overlap with a fit row left out."""
+    keep = [k for k, x in enumerate(items) if x["id"] not in left_out]
+    return {"all_items": tables(items, correct, base),
+            "stem_overlap_items_left_out": tables([items[k] for k in keep], {c: [v[k] for k in keep] for c, v in correct.items()}, base),
+            "left_out": len(items) - len(keep), "rule": STEM_RULE}
 
 
 # ------------------------------------------------------------------------------------------------ the job
@@ -507,9 +537,9 @@ def run(a) -> None:
         with torch.no_grad():
             plain = answer_logits(o, first)[0].cpu()
         mg = merge_gate(o, w0, lora)
-        fw = {"merged_vs_hooked": float((plain - hooked).abs().max()), "trained_vs_O": float((hooked - logits_o).abs().max()), "tolerance": TOL_FORWARD}
+        fw = forward_gate(hooked, plain, logits_o)
         check(f"{name}.after_training", {f"5 ({name}) the merged weights equal W0 + (α/r) U Vᵀ": mg["pass"],
-                                         f"6 ({name}) the merged model's logits equal the hooked model's": fw["merged_vs_hooked"] < TOL_FORWARD < fw["trained_vs_O"]},
+                                         f"6 ({name}) the merged model's logits equal the hooked model's": fw["pass"]},
               t0, {"merge": mg, "forward": fw, "N": patch.size()})
 
         t0 = time.time()
@@ -524,23 +554,27 @@ def run(a) -> None:
                 if (n + 1) % SAVE_EVERY == 0:
                     out.save(f"{name}.decode", {"items_done": n + 1, "of": len(all_dev)}, t0)
         join = {c: [bool(join_recs[i][c]["correct"]) for i in ids] for c in ("O", "all", "O+P0")}
-        tab = tables(items, {**join, "lora": [decoded[i]["correct"] for i in ids]}, "all")
-        full = tables(all_dev, {"lora": [decoded[x["id"]]["correct"] for x in all_dev]}, "")
+        tab = readings(items, {**join, "lora": [decoded[i]["correct"] for i in ids]}, "all", units["left_out"])
+        full = readings(all_dev, {"lora": [decoded[x["id"]]["correct"] for x in all_dev]}, "", units["left_out"])
         right = next((x for x in all_dev if decoded[x["id"]]["correct"]), None)
         wrong = next((x for x in all_dev if not decoded[x["id"]]["correct"]), None)
         samples = [{"id": x["id"], "prompt": x["context"], "gold": x["gold"], "generated": decoded[x["id"]]["generated"],
                     "correct": decoded[x["id"]]["correct"]} for x in (right, wrong) if x is not None]
-        out.save(f"{name}.results", {"join_items": tab, "dev_1200": full, "samples": samples,
+        out.save(f"{name}.results", {"join_items": tab, "dev_1200": full, "samples": samples, "stem_rule": STEM_RULE,
+                                     "stem_overlaps": units["record"]["stem_overlaps"],
                                      "o_step_equals_plain": [bool(join_recs[i]["O"]["correct"]) for i in ids] == [bool(join_recs[i]["O_plain"]["correct"]) for i in ids],
                                      "precision": "fp32", "headline_rule": HEADLINE_RULE, "headline": name == "lr" + a.headline,
                                      "conditions": TRAINING_NOTE}, t0)
-        summary[name] = {"join_items_side_by_side": tab["side_by_side"], "join_items_paired_against_all": tab["paired_against_all"],
-                         "dev_1200_means": {g: full["accuracy"][g]["lora"]["mean"] for g in full["accuracy"]}, "precision": "fp32",
-                         "conditions": TRAINING_NOTE}
+        summary[name] = {k: {"join_items_side_by_side": tab[k]["side_by_side"], "join_items_paired_against_all": tab[k]["paired_against_all"],
+                             "dev_1200_means": {g: full[k]["accuracy"][g]["lora"]["mean"] for g in full[k]["accuracy"]},
+                             "left_out": {"join_items": tab["left_out"] if k != "all_items" else 0, "dev_items": full["left_out"] if k != "all_items" else 0}}
+                         for k in ("all_items", "stem_overlap_items_left_out")}
+        summary[name].update(precision="fp32", conditions=TRAINING_NOTE)
         M.load_state(o, w0)
     out.m["status"] = "ok"
     out.save("summary", {"headline_rule": HEADLINE_RULE, "headline": "lr" + a.headline,
                          "beside": ["lr" + r for r in a.rates.split(",") if r != a.headline], "conditions": TRAINING_NOTE,
+                         "stem_rule": STEM_RULE, "stem_overlaps": units["record"]["stem_overlaps"],
                          "runs": summary, "gates": gates}, time.time())
 
 

@@ -89,6 +89,8 @@ Line numbers are at this branch unless a commit is named. The mirrored run is `m
   accuracy per task and the two means (five word tasks; 12 tasks) with 95% intervals, the LoRA's mean beside the all-heads join's
   with the interval of their paired difference (`side_by_side`), and fixed and broken counts of the LoRA against the all-heads join.
 - (ii) All 1,200 dev items, per task and the two means with intervals. The 340 are read from these decodes.
+- Every number in (i) and (ii) twice (the stem rule below): on all items, and with the items whose word has a stem overlap with a fit
+  row left out (on the bank 11 of the 340 and 56 of the 1,200).
 - One right and one wrong decode banked per run (`samples`: prompt, gold, generated). No verdict words are printed.
 - Dev is read for the leak checks (d3, d5) and for evaluation only. No `check_r*` file is read.
 - Each table carries the training conditions (`conditions`, the sentence at the top of this file); each run's `results` carries
@@ -99,15 +101,23 @@ Line numbers are at this branch unless a commit is named. The mirrored run is `m
 d5 runs on CPU before O loads. A question's word or sentence is the text between its (2k + 1)-th and its last double quote, k the
 template's single quoted operands (spell and spell_inverse 0; contains and delete 1; add, substitute and swap 2), padding spaces
 stripped, spell_inverse's letters joined (`unit_of`); d5a requires this to give every dev item's `word_or_sentence`. Then no fit row's
-word or sentence may equal a dev item's, exactly, or for a single word by stem (`bytegraft_probe.stem`, the rule bytegraft_join's
-published sample uses). join_1's 340 are dev items, so they are inside the comparison; overlaps on their units are counted apart. The
-counts compared, one D_c and one dev question per task, and every overlap (`unit_overlaps.jsonl`) are saved; any overlap stops the job.
+word or sentence may equal a dev item's exactly. Overlaps for a single word by stem (`bytegraft_probe.stem`, the rule
+bytegraft_join's published sample uses) are listed. join_1's 340 are dev items, so they are inside the comparison. The counts compared,
+one D_c and one dev question per task, and every overlap (`unit_overlaps.jsonl`) are saved.
+
+**The rule (decided 2026-11-11 by the coordinator, printed as `stem_rule` in each run's results and the summary):** an exact overlap of
+word or sentence between a fit row and a dev item stops the job; an overlap by stem does not stop it: each is listed with both words
+(`stem_overlaps`), and every evaluation number is reported twice, on all items (`all_items`) and with the evaluation items whose word has
+a stem overlap left out (`stem_overlap_items_left_out`, with `left_out` counts). Reason: these are different words that share a stem,
+the fit set is the one P0 saw, and dropping rows would break the mirror of phase 1.
 
 Run offline on 2026-11-11 with the job's own `unit_overlap` on the bank's files (D_c streamed from S3, not stored): d5a passes on all
 1,200 dev items and the parser reads all 70,473 fit rows. Compared: 70,473 fit rows (66,580 distinct words or sentences, 49,619 single
 words) against 200 dev units (99 single-word stems) and join_1's 152 units. **Exact overlaps: 0. Overlaps by stem: 13 fit rows, all
-single words of character tasks; 10 of them on join_1's units.** So the job as it stands stops at d5 on the real bank. The 13 (fit row,
-its word → the shared stem, the dev word; * on a join_1 unit):
+single words of character tasks, on 8 dev words; 10 of the 13 rows are on words of join_1's items.** Under the rule the job does not
+stop (rerun offline with the final code: d5a and d5 pass). The second reading leaves out the dev items on those 8 words: **11 of
+join_1's 340 items and 56 of the 1,200 dev items** (each of the 8 words is the unit of 7 dev items, one per character task). The 13 (fit
+row, its word, the shared stem, the dev word; * on a word of join_1's items):
 
 | fit row | fit word | stem | dev word |
 |---|---|---|---|
@@ -126,8 +136,7 @@ its word → the shared stem, the dev word; * on a join_1 unit):
 | spell_inverse_17808 | dotted | dot | doted |
 
 The stem rule is crude on purpose (it can only put more words on one side): moped and mopper, boger and bogging share a stem by it
-without sharing a word. Each dev word is the unit of 7 dev items (one per character task). Whether to drop these 13 rows, the 8 dev
-words, or keep the rule as a stop is the coordinator's decision; nothing is changed until then.
+without sharing a word.
 
 ## Known answers (each a stop that saves and exits non-zero) and their registered failing inputs
 
@@ -138,15 +147,15 @@ words, or keep the rule as a stop is the coordinator's decision; nothing is chan
 | d3 no fit row is an evaluation item, by id or by question | a dev item's id as a D_c row, and a D_c row asking a dev item's question (job run) |
 | d4 every join_1 item is a dev item with O, O_plain, all and O + P0 records | one item's all-heads record removed (job run) |
 | d5a the unit parser gives every dev item's word or sentence | a dev item whose word_or_sentence is not its question's |
-| d5 no fit row's word or sentence is a dev item's, exactly or by stem for single words | a fit row on a dev word under another question, and one on a word sharing a dev word's stem (job run) |
+| d5 no fit row's word or sentence is a dev item's exactly | a fit row on a dev word under another question (job run); and, not a failing input, a fit row sharing only a stem with a dev word: the job finishes, lists it with both words and leaves the one dev item on that word out of the second reading (job run) |
 | 1 with U = 0 the hooked O reproduces O's stored rows on 20 published items | a stored row altered (job run) |
 | 2 O alone reproduces join_1's stored O-alone texts on 20 of its items | a stored text altered (job run) |
 | 3 trained numbers = the mirrored run's N = Σ(m + n) | a mirrored N one more (job run) |
 | 4 after 20 steps the loss on the first fit batch is below its start | rate 0 (job run: the loss equals its start) |
 | 5 merged weights = W0 + (α/r) U Vᵀ in float64, relative error < 1e-6 < the error a merge without α/r would show | the patch applied as U Vᵀ without α/r |
-| 6 merged model's answer logits = hooked model's within 1e-3, and the trained model's are more than 1e-3 from O's | each term hooked onto another tensor of the same shape |
+| 6 merged model's answer logits = hooked model's within 1e-3 of the trained change (the largest logit change from O), which must exceed 1e-3 (relative since 2026-11-11: on the fake an exact merge gave 2.9e-3 on a change of 53, review N4) | each term hooked onto another tensor of the same shape |
 
-## Tests (`bytegraft_dryrun_olora.py`, 25 checks: units 13, job runs 12; BYTEGRAFT_DRYRUN_OLORA_OK on 2026-11-11)
+## Tests (`bytegraft_dryrun_olora.py`, 26 checks: units 13, job runs 13; BYTEGRAFT_DRYRUN_OLORA_OK on 2026-11-11)
 
 `PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_olora --out <dir>` (a venv with torch, pandas, pyarrow and safetensors).
 
@@ -163,8 +172,9 @@ factors applied to a fresh O decode 'Q'), then one run per registered failing in
 ## What a fake cannot show, and the first-run check for each
 
 1. That the hooks sit on OLMo-2's real projections. Gate 1 shows the hooks change nothing at U = 0; gate 6 on the real O shows the
-   trained terms act where the merge writes them. Read `lr3e-4.after_training.forward`: merged_vs_hooked (expect about 1e-4 or less;
-   two computation orders on these models differed by up to 2.2e-4 in tails_1 and tails_2) and trained_vs_O.
+   trained terms act where the merge writes them. Read `lr3e-4.after_training.forward`: merged_vs_hooked against trained_vs_O (the gate
+   needs the first below 1e-3 of the second; two computation orders on these models differed by up to 2.2e-4 on single log-odds in
+   tails_1 and tails_2), and median_gap.
 2. The real formats. Read `items`: `same_question` and `same_id` empty, `fit_rows_unique` 70,473; `data.budget`: steps 1,385, 832,
    831, each `stops_at_logged_step` true. Checked before the build: the job's parsers read all 1,200 dev questions (1,200 distinct) and
    the 4,166 sampled D_c rows (none asks a dev question; the cut equals `cute_style_row`'s on all of them).
@@ -192,7 +202,7 @@ factors applied to a fresh O decode 'Q'), then one run per registered failing in
 
 ## Launch (checked with `BG_DRY=1` on 2026-11-11; nothing launched; the prefix `results/bytegraft/olora/olora_1` is empty)
 
-As it stands the job stops at d5 on the real bank (13 overlaps by stem, above), before O loads.
+Under the stem rule of 2026-11-11 the job does not stop at d5 on the real bank (0 exact overlaps; 13 by stem, listed).
 
 `BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_olora --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/olora/olora_1 --args " --out /work/out --bank s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1 --mirrored s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out --join s3://pg-lineage-769063704696/results/bytegraft/join/join_1/out/decodes.jsonl --stored-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --rates 3e-4,1e-4 --headline 3e-4"`
 
