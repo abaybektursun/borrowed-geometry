@@ -112,6 +112,10 @@ activations, no GPU.
    3 of 11 runs (2209.02535 §5.2).
 5. If `diff_1` carries the skill, the allowed sentence is "not found in the 42 claim A and B queries of research pass 8: a donor and its base
    running beside a host of another checkpoint, their per-step difference added through a map built from two weight files", never "first".
+   [Added 2026-11-11, after `diff_2`: this sentence does not cover an output-level result. `diff_2` found the gain accounted for by a
+   direct write to the final norm, which is proxy tuning, and proxy tuning across tokenizers through a byte interface is published
+   (Hayase et al., ByteSampler, arXiv 2506.14123 §4.4, Table 8), a paper this pass did not find (no query joined "proxy tuning" with
+   "byte-level" or "different tokenizers"). See `GRAFT.md` "What is already published", the addition after this pass's block.]
 6. We may not present a failed `wdiff` across the stage boundary as new (2503.20110 §4.2), nor quote CAST's 85-95% as a measured value
    (2510.17902 Table 2 gives ranges and an estimated baseline).
 
