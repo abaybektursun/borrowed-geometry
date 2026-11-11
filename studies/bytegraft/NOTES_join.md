@@ -1,13 +1,136 @@
-# join_1 to join_4: notes for a reviewer
+# join_1 to join_4 and pair_1: notes for a reviewer
 
-join_4 (2026-11-11) is first, then join_3, join_2 and join_1 as they were reviewed (status and test counts updated).
+pair_1 (2026-11-11) is first, then join_4, join_3, join_2 and join_1 as they were reviewed (status and test counts updated).
+
+# pair_1 (2026-11-11)
+
+Same job file, `infra/aws_pg/jobs/bytegraft_join.py`, flags `--items-only` (phase 1) and `--sample pair --items-b --exclude-from
+--per-task 20 --strict --joins <JOINS> --max-minutes 50` (phase 2); the question set's builder is a new module,
+`infra/aws_pg/jobs/bytegraft_jeopardy.py`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_join.py`: 79 checks, all pass
+(join_1 28, join_2 20, join_3 16, join_4 9, pair_1 6). Plan: the
+coordinator's message of 2026-11-11 after `FEASIBILITY_pair2_2026-11-11.md` sections 1, 5 and 6. Nothing launched.
+
+## The step's three lines
+
+1. Conventional version: score both parents and the merged system on a benchmark where each parent leads, as model-merging papers do.
+2. Doing it: yes, once, in that form, because "above both parents" is the field's own claim and the 1B pair's published table has the gap.
+3. Intention: nobody has shown a run-time join of a byte model and a token model scoring above both on a two-skill task set. Surprise:
+   the all-heads join keeps the host's lead on the question set (join_3 showed the joined text follows the donor, so I expect it to fall
+   to F's level). If it falls, that is the selective-join problem (carry what gives CUTE without what costs the questions), the first
+   search problem for many agents, read against a black-box search at an equal number of evaluations. If it keeps the lead, the next run
+   measures the two-set margin at a size that resolves it.
+
+## The question set (phase 1, `--items-only`)
+
+- Source: `soldni/jeopardy` at revision `aebec90f5249`, config `mosaicml_gauntlet`, split `train`, the config's one parquet file
+  (`bytegraft_jeopardy.fetch`: the file is found in the repo listing at that revision and read whole, after `hf_online_setup`).
+- Schema: OLMES `oe_eval/tasks/oe_eval_tasks/jeopardy.py` `_process_doc` reads `context`, `continuation` and `category`, splits
+  `context` with `(.*?):\s*(.*)` into the category and the question, and takes `continuation` as the answer; the dataset card lists the
+  columns category, air_date, question, value, answer, round, show_number, context, ee-question, ee-continuation, ee-category,
+  continuation, id, og-category, mosaicml_gauntlet (both read 2026-11-11). The builder asserts the three fields OLMES reads.
+- Drops, counted by reason in `items_report.json`: an answer holding a double quote, a newline, empty, or longer than 40 bytes; a context
+  with no category. 320 items by a fixed seed from the rest.
+- Prompt: five shots, each `Category: <c>\nQuestion: <q>\nAnswer: "<a>"`, then the item's block ending `Answer: "`, blocks separated by
+  a blank line. Shots are drawn by a seed of their own per item from the rows not drawn as items (so no test item's answer appears in
+  any prompt), never one whose normalized answer equals the item's.
+- Quoting: the answer is not padded with spaces inside the quotes. The bank pads CUTE's words and strings (`" alphabet "`, the published
+  task's own format) and leaves its "Yes"/"No" answers unpadded (`infra/pg/bytegraft_items.py:60`); a Jeopardy answer is free text that
+  both models read in running prose as `"Copernicus"`, and neither tokenizer needs the padding. The strict target is then gold + `"`,
+  as `bytegraft_score.closing` gives for a gold with no leading space (`infra/pg/bytegraft_score.py:202-204`).
+- Gold: the dataset's `continuation` with edge whitespace removed (a leading space would make `closing` expect ` "` where the format
+  writes `"`); the raw string is kept in the item's `word_or_sentence`, and the report counts the golds that changed. The category is in
+  `stratum`. The items have the bank's seven fields, so `bytegraft_items.load_set` reads them.
+- Report: rows, drops by reason, usable rows, the shot pool, byte-length percentiles of prompts and golds, O's prompt rows (by
+  `allenai/dolma2-tokenizer`, OLMo 2's, from the pinned snapshot) and strict gold tokens, three full prompts.
+
+## Phase 2 (`--sample pair`)
+
+- Items: CUTE, 20 published items per task (240) in `published_sample`'s seeded order under its dev rule (no word, sentence or stem of a
+  dev item; heads_1's fit items are dev items), none of join_2's 600 (`--exclude-from` join_2's `decodes.jsonl`; asserted); the question
+  rule of join_2 (question 5's words) is not applied, there being no match connection, so the CUTE words keep the published lengths. The
+  questions: the banked file whole (`--items-b`), read from S3; the run never touches the hub.
+- Conditions on both sets: O alone (`O_plain`, `O`); F alone (`decode_strict`); `all`; `S`; and whatever else `--joins` lists (`top64`,
+  `context`, `deciding`, `deciding_late`, `deciding_early`). No match connection, no O + P0.
+- Scoring: every decode runs to len(gold + closing quote) bytes, as join_3. CUTE: strict. Questions: normalized exact match (SQuAD's
+  rule: lower case, punctuation, the articles a, an, the and extra spaces removed) of the text before the first double quote, the
+  headline; the strict flag beside it. Every row in `decodes.jsonl` holds its text, `correct` (strict), `correct_old` and, on the
+  questions, `em`.
+- Records (`results.pair`), each set under its own scoring: accuracy with intervals per condition (per task on CUTE); paired differences
+  with intervals O − F and, per join, join − F and join − O (S − O among them); fixed and broken against O; items whose tokens differ
+  from O; the share of items whose last prompt row is closed in both parses (from `all`'s first step). The generic join tables read the
+  CUTE side.
+
+## Frozen readings (paired bootstrap, 2,000 draws; `pair_readings`)
+
+G1, on the questions' O − F: "the token model leads on the questions in this format" when at least 0.04 with its interval above 0; above
+0.25 "F's decode on this format is suspect" and no reading; else "no token-led gap here" and no G2. Per join other than S: G2 "the join
+keeps the host's lead" when join − F on the questions has its interval above 0 and join − O its lower end above −0.04; "the join gives
+the host's lead away" when join − O has its interval below 0. G3 "the byte model's skill carries on fresh items" when join − O on CUTE
+has its interval above 0. G4: S − O within ±0.04 on both sets, else every G2 and G3 sentence carries "(control moved)". Not gated: the
+two-set mean of each condition and of the better parent per set.
+
+## Known answers
+
+join_3's that apply on the CUTE side: 1 to 6, 7 (F's `decode_strict` text and strict flag against `items_bases.F.parquet` where it has
+the item), and the row-set identities (13, 14) when a row-set join is listed. On the questions: 15, O's own heads as the donor give O's
+tokens on 24 items; 16, the empty head set gives O's tokens on those items. Every question prompt is parsed by F and S in the joined
+decodes (a parse that does not settle raises); the share whose last prompt row is closed in both is recorded, not gated.
+`--max-minutes 50` stops the job after the plan when its estimate of the joined decodes is above 50 minutes.
+
+## What the design or the dataset qualifies
+
+1. Table 2's Jeopardy (76.4 against 69.6) is the rank-choice task `jeopardy:rc::gen2mc:xlarge` on `allenai/jeopardy-gen2mc`, scored by
+   likelihood (`RESEARCH_bolmo.md:277`), not OLMES's generation task on `soldni/jeopardy`. The join scores free-running text only, so the
+   published gap is for another format; G1 tests whether a gap exists in this one.
+2. Normalized exact match reads a decode cut at len(gold) + 1 bytes. An answer longer than the gold that normalizes to it ("the Titanic"
+   for "Titanic") is cut before it can match, so the headline flag is a lower bound, for every condition alike in rule though not
+   necessarily in effect.
+3. The feasibility estimate charges Jeopardy steps at CUTE's 0.172 s; a five-shot question prompt is about three times as many bytes
+   (CUTE's published prompts: median 309 bytes, 96 rows), and a joined step's cost grows with them.
+
+## Sizing (to be fixed with the items report's measured rows)
+
+Assumed until phase 1 reports: question prompts about 900 bytes (about 250 rows), golds about 5 strict tokens, so about 1,600 steps per
+condition on the questions and about 1,300 on CUTE (join_3's 5.4 per item). A joined step about 0.18 s on CUTE (join_2, join_3) and about
+0.5 s on the questions (scaled by prompt bytes). Two joined conditions (O, F, `all`, `S`): about 8 minutes of CUTE joins, 27 of question
+joins, 3 for O's two decodes, 3 for F, 4 of known answers, 7 of start and loading: about 52 GPU-minutes. Each further join adds about 18
+(less where its text equals `all`'s), so four joined conditions are about 88. Over 45 for the base list at this assumption: the first
+cuts are three shots in place of five or 200 questions. The plan's measured estimate stops the job above 50 either way.
+
+## Launch (both checked with `BG_DRY=1`; nothing launched)
+
+Phase 1, a CPU instance (the env AMI runs on CPU types; `plenum_agg_launch.sh:107` launched r7i and m7i through `pg run --no-weights`;
+`run_job.sh` lets `nvidia-smi` be absent), only O's tokenizer synced:
+
+`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type m7i.large,m6i.large,c7i.xlarge --weights models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/bank/jeopardy_1 --args " --out /work/out --items-only --jeopardy-repo soldni/jeopardy --jeopardy-revision aebec90f5249 --jeopardy-config mosaicml_gauntlet --n-questions 320"`
+
+Phase 2:
+
+`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/pair/pair_1 --args " --out /work/out --sample pair --per-task 20 --strict --joins <JOINS> --max-minutes 50 --items-b s3://pg-lineage-769063704696/results/bytegraft/bank/jeopardy_1/out/jeopardy_items.jsonl --exclude-from s3://pg-lineage-769063704696/results/bytegraft/join/join_2/out/decodes.jsonl --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"`
+
+`<JOINS>` holds `all,S` and any of `top64,context,deciding,deciding_late,deciding_early`.
+
+## Tests
+
+`test_pair` and `test_job_pair` in the dry run. A fake parquet of the real schema (the card's 15 columns), 31 rows of which 28 are usable: 18 distinct
+answers, 9 that all normalize to "moon" (duplicate answers among shots), one answer with a double quote, one longer than 40 bytes, one with
+a newline, one with spaces around it. Checks: the three drops counted; 12 items with five shots, none the item's answer or one
+normalizing to it, a "moon" item among them; the item's block last, ending `Answer: "`; the gold stripped and the raw kept; normalized exact
+match on case, punctuation, articles and the text after the quote; the readings on hand-built flags: the join keeping the lead and
+carrying CUTE, giving the lead away, a moved control, F leading ("no token-led gap here", registered failing input), O − F of 1.0 ("F's
+decode on this format is suspect", registered failing input). Job runs: the items-only phase on the fake parquet (12 items and the report,
+no known answer run), then the pair run on its file beside fake CUTE items, four of which an earlier run held (known answers 1 to 7, 15,
+16; none of the earlier items; every question row with text, both flags and `em`; contrasts on both sets; readings, two-set means, the
+last prompt row's closed share; no O + P0).
+
+# join_4 (2026-11-11)
 
 # join_4 (2026-11-11)
 
 Same job file, `infra/aws_pg/jobs/bytegraft_join.py`, with flags `--sample join2 --items-from <join_3's decodes.jsonl> --ids-from
 <join_3's metrics.json> --per-task 40 --strict --earlier-strict --localize --joins all,context,deciding,deciding_late,deciding_early`;
-the earlier jobs' paths are unchanged without them. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_join.py`: 73 checks, all
-pass (join_1 28, join_2 20, join_3 16, join_4's pieces 6, join_4's job runs 3). Plan: the coordinator's message of 2026-11-11 after
+the earlier jobs' paths are unchanged without them. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_join.py`: 73 checks at
+the time, all pass (join_1 28, join_2 20, join_3 16, join_4's pieces 6, join_4's job runs 3). Plan: the coordinator's message of 2026-11-11 after
 join_3 (strict 12-task means O 0.227, joined 0.456; the other-item join's text follows the other item on 397 of 480 items). Not launched.
 
 ## The step's three lines
@@ -90,7 +213,7 @@ only O forwards); O alone twice, about 5,200 O forwards, 2 minutes; known answer
 
 `BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/join_4 --args " --out /work/out --sample join2 --items-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/decodes.jsonl --ids-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/metrics.json --per-task 40 --strict --earlier-strict --localize --joins all,context,deciding,deciding_late,deciding_early --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"`
 
-## Tests for join_4 (9 of the 73 checks)
+## Tests for join_4 (9 of the 79 checks)
 
 Fakes: `EveryByteBolmo` puts a boundary after every byte, so every host row, the newest included, is carried; `QuoteToken` is heads_1's
 O (its answer reads KEY averaged over every row) with the closing quote winning after a 'Q', so the join's 'Q"' is strictly right;
@@ -228,7 +351,7 @@ the same count gives about 58, over the 50 line, hence 40.
 
 `BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/join_3 --args " --out /work/out --sample join2 --items-from s3://pg-lineage-769063704696/results/bytegraft/join/join_2/out/decodes.jsonl --per-task 40 --strict --joins all,S,S_scaled,other --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"`
 
-## Tests for join_3 (16 of the 73 checks)
+## Tests for join_3 (16 of the 79 checks)
 
 Fakes: join_2's (`YesNoToken`, `CodedBolmo`), with the closing quote winning after a "Yes" or "No" token so an answer can be strictly
 right; a `none` core where F equals S. Checks: the strict and old rules on a copy that runs past the gold; on the fakes the F join's
@@ -399,7 +522,7 @@ about 2 for the O-only decodes, plus loading and the instance's start: about 30 
 
 `BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/join_2 --args " --out /work/out --sample published --per-task 50 --joins all,S --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/ --match s3://pg-lineage-769063704696/results/bytegraft/bench/bench_1/wires/match_contains_o.npz --q5 s3://pg-lineage-769063704696/results/bytegraft/bench/bench_1/out/r1794357134236422000_fd3303c8/result.json"`
 
-## Tests for join_2 (`bytegraft_dryrun_join.py`, 20 of its 73 checks)
+## Tests for join_2 (`bytegraft_dryrun_join.py`, 20 of its 79 checks)
 
 Fakes: `YesNoToken` is O with "Yes" and "No" tokens that win after a '?' ("No" by 0.5; "Yes" gains 3 per unit of the last block's
 coordinate 0 at that row); `CodedBolmo` calls its local encoder as Bolmo does, each letter's state a one-hot code, so with the identity
@@ -432,7 +555,7 @@ that differs (7 stops alone).
 
 # join_1 (2026-11-10)
 
-Job `infra/aws_pg/jobs/bytegraft_join.py`; weight-free tests `infra/aws_pg/jobs/bytegraft_dryrun_join.py` (28 of its 73 checks, all
+Job `infra/aws_pg/jobs/bytegraft_join.py`; weight-free tests `infra/aws_pg/jobs/bytegraft_dryrun_join.py` (28 of its 79 checks, all
 pass); plan of record `GRAFT.md` first steps item 11; the result it follows, `JOURNAL.md` 2026-11-10 `heads_1` (all of F's head writes
 carried into O make it pick the gold token on 0.88 of 48 items it had wrong, teacher-forced at one position). Design, rules and known
 answers are the coordinator's message of 2026-11-10. Reviewed 2026-11-10 (`review_2026-11-10_join.md`: may launch after C1 and C2); the

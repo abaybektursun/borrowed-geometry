@@ -114,6 +114,7 @@ import torch
 
 from infra.aws_pg.jobs import bytegraft_connector as K
 from infra.aws_pg.jobs import bytegraft_heads as H
+from infra.aws_pg.jobs import bytegraft_jeopardy as Q
 from infra.aws_pg.jobs import bytegraft_tails as T
 from infra.aws_pg.jobs.bytegraft_probe import stem
 
@@ -147,6 +148,11 @@ NO_GAIN, CONTEXT_SUFF, DECIDING_SUFF, NEITHER = (
     "the gain did not reproduce", "the context rows suffice: the host's deciding rows read the donor's writes on the prompt",
     "the deciding rows suffice: the donor's writes at the rows that write the answer carry it", "neither row set alone carries it")
 LATE_SUFF, EARLY_SUFF, BOTH_RANGES = ("the last four layers suffice", "layers 0 to 11 suffice", "the deciding rows need both layer ranges")
+LEAD, SUSPECT, NO_GAP = ("the token model leads on the questions in this format", "F's decode on this format is suspect",
+                         "no token-led gap here")                    # pair_1's frozen readings
+KEEP, GIVE, CARRIES, MOVED = ("the join keeps the host's lead", "the join gives the host's lead away",
+                              "the byte model's skill carries on fresh items", "control moved")
+LEAD_MIN, SUSPECT_ABOVE, NEAR = 0.04, 0.25, 0.04
 
 
 def strictify(item: dict, Z) -> dict:
@@ -739,6 +745,86 @@ def controls(items: list, correct: dict, matched: bool = True, band=None) -> dic
                                  f"achieved ratio in {list(BAND)}"}}
 
 
+def pair_cute(published: dict, dev: dict, fit: set, earlier: set, n: int) -> tuple:
+    """pair_1's CUTE side: per task the first n published items, in `published_sample`'s seeded order and under its dev rule (no word,
+    sentence or stem of a dev item, heads_1's fit items among them), that are not among `earlier` (join_2's 600). (ids, counts)."""
+    order, counts, _, _ = published_sample(published, dev, fit, set(), set(), 10 ** 9)
+    by = collections.defaultdict(list)
+    for i in order:
+        by[published[i]["task"]].append(i)
+    out = [i for t in sorted(by) for i in [j for j in by[t] if j not in earlier][:n]]
+    for t in counts:
+        counts[t].update(earlier_skipped=sum(j in earlier for j in by[t]), sampled=sum(published[i]["task"] == t for i in out))
+    return out, counts
+
+
+def contrasts(items: list, correct: dict, joins: list) -> dict:
+    """pair_1, one item set under its own scoring: accuracy per task and as the mean over tasks with intervals for every condition; the
+    paired differences O − F and, for each join, join − F and join − O (S − O among them); fixed and broken against O."""
+    draws = task_draws(items)
+    ts = list(draws)
+    a = lambda c: np.asarray(correct[c], dtype=float)     # noqa: E731
+    diff = {"O_minus_F": summarize(draws, a("O") - a("F"), ts)}
+    for c in joins:
+        diff[f"{c}_minus_F"], diff[f"{c}_minus_O"] = summarize(draws, a(c) - a("F"), ts), summarize(draws, a(c) - a("O"), ts)
+    fb = {c: {"fixed": int(sum(x and not y for x, y in zip(correct[c], correct["O"]))), "broken": int(sum(y and not x for x, y in zip(correct[c], correct["O"])))}
+          for c in correct if c != "O"}
+    return {"accuracy": {c: summarize(draws, a(c), ts) for c in correct}, "differences": diff, "fixed_broken_vs_O": fb}
+
+
+def pair_readings(dq: dict, dc: dict, joins: list) -> dict:
+    """pair_1's frozen readings from the differences on the question set (`dq`, normalized exact match) and on CUTE (`dc`, strict), each
+    as the mean over the set's tasks with its paired interval. G1 on O − F; G2 and G3 for every join but the S control; G4 the S join
+    within NEAR of O on both sets, else G2 and G3 carry "control moved"."""
+    g1 = dq["O_minus_F"]["mean"]
+    if g1["mean"] > SUSPECT_ABOVE:
+        return {"G1": SUSPECT, "joins": {}, "rules": "O − F above 0.25 on the questions: no reading"}
+    lead = g1["mean"] >= LEAD_MIN and g1["lo"] > 0
+    calm = all(abs(d["S_minus_O"]["mean"]["mean"]) <= NEAR for d in (dq, dc))
+    per = {}
+    for c in [c for c in joins if c != "S"]:
+        q_f, q_o, c_o = dq[f"{c}_minus_F"]["mean"], dq[f"{c}_minus_O"]["mean"], dc[f"{c}_minus_O"]["mean"]
+        sent = ([KEEP] if q_f["lo"] > 0 and q_o["lo"] > -NEAR else [GIVE] if q_o["hi"] < 0 else []) if lead else []
+        sent += [CARRIES] if c_o["lo"] > 0 else []
+        per[c] = [x if calm else f"{x} ({MOVED})" for x in sent]
+    return {"G1": LEAD if lead else NO_GAP, "joins": per, "control_within": calm,
+            "rules": {"G1": f"O − F on the questions at least {LEAD_MIN} with its interval above 0; above {SUSPECT_ABOVE}: {SUSPECT}",
+                      "G2": f"join − F on the questions above 0 and join − O's lower end above −{NEAR}: {KEEP}; join − O below 0: {GIVE}",
+                      "G3": f"join − O on CUTE above 0: {CARRIES}", "G4": f"S − O within ±{NEAR} on both sets, else ({MOVED})"}}
+
+
+def items_only(a, out, work, read_bytes) -> None:
+    """pair_1's items-only phase: the question set built (`bytegraft_jeopardy.build`) from the pinned parquet (the hub after
+    `hf_online_setup`, or `--parquet` in a dry run), written as `jeopardy_items.jsonl` with `items_report.json` (counts, drops by reason,
+    byte lengths, O's rows by the dolma2 tokenizer, three prompts). No model is loaded."""
+    import pandas as pd
+    from infra.pg import bytegraft_items as I
+    if a.parquet:
+        df, source = pd.read_parquet(io.BytesIO(read_bytes(a.parquet))), a.parquet
+    else:
+        df, name = Q.fetch(a.jeopardy_repo, a.jeopardy_revision, a.jeopardy_config)
+        source = f"{a.jeopardy_repo}@{a.jeopardy_revision}/{name}"
+    items, report = Q.build(df.to_dict("records"), a.n_questions)
+    if a.core == "real":
+        from transformers import AutoTokenizer
+        from infra.pg import bytegraft_models as BM
+        tok, tname = AutoTokenizer.from_pretrained(BM.snapshot_path(BM.TOKENIZER_PIN)), "allenai/dolma2-tokenizer (OLMo 2's)"
+    else:
+        from infra.pg import bytegraft_lib as lib
+        (work / "lib.json").write_text(json.dumps({"core": a.core, "seed": 0, "device": "cpu"}))
+        lib.boot(str(work / "lib.json"))
+        tok, tname = lib.core.models.load("token_1b").tok, "the fake core's"
+    rows = [1 + len(tok.encode(x["context"], add_special_tokens=False)) for x in items]
+    report.update(source=source, columns=list(df.columns), tokenizer=tname,
+                  prompt_rows_O={str(q): float(np.percentile(rows, q)) for q in (5, 25, 50, 75, 95, 100)},
+                  strict_gold_tokens_O=sum(len(tok.encode(x["gold"] + '"', add_special_tokens=False)) for x in items))
+    sha = I.write_set(out.path / "jeopardy_items.jsonl", items)
+    (out.path / "items_report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
+    out.m["status"] = "ok"
+    out.save("items_only", {**{k: v for k, v in report.items() if k != "samples"}, "sha256": sha}, time.time())
+    print("BYTEGRAFT_JOIN_ITEMS_OK", flush=True)
+
+
 def localize(items: list, correct: dict) -> dict:
     """join_4: per group (the word tasks; all tasks), the gain G = all − O with its interval; each row-set condition's share of it,
     (x − O) / G, with an interval from the bootstrap draws within task (draws where G's mean is 0 left out); its differences with O alone
@@ -970,19 +1056,19 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True)
     ap.add_argument("--work", default="/work/join")
-    ap.add_argument("--dev", required=True)
-    ap.add_argument("--published", required=True)
-    ap.add_argument("--rows-f", required=True, help="F's stored decode rows: on dev, F alone; with --sample published, checked where they "
+    ap.add_argument("--dev")
+    ap.add_argument("--published")
+    ap.add_argument("--rows-f", help="F's stored decode rows: on dev, F alone; with --sample published, checked where they "
                                                     "exist (known answer 7)")
-    ap.add_argument("--rows-o", required=True, help="O's stored token_decode rows on the published items")
-    ap.add_argument("--heads", required=True, help="heads_1's out/ folder: metrics.json (F's order, the fit halves) and part2_items.jsonl")
-    ap.add_argument("--pointer", required=True, help="pointer_1's metrics.json (O + P0's recorded state root)")
-    ap.add_argument("--p0", required=True, help="the stored commit folder of P0")
+    ap.add_argument("--rows-o", help="O's stored token_decode rows on the published items")
+    ap.add_argument("--heads", help="heads_1's out/ folder: metrics.json (F's order, the fit halves) and part2_items.jsonl")
+    ap.add_argument("--pointer", help="pointer_1's metrics.json (O + P0's recorded state root)")
+    ap.add_argument("--p0", help="the stored commit folder of P0")
     ap.add_argument("--core", default="real")
     ap.add_argument("--per-word", type=int, default=40)
     ap.add_argument("--per-other", type=int, default=20)
     ap.add_argument("--joins", default="all,top32,top64,S", help="the joins to run (join_1's four by default); join_3 adds S_scaled,other")
-    ap.add_argument("--sample", default="dev", choices=("dev", "published", "join2"),
+    ap.add_argument("--sample", default="dev", choices=("dev", "published", "join2", "pair"),
                     help="join_2: published items, F decoded here; join2 (join_3, join_4): the items of an earlier run's decodes (--items-from)")
     ap.add_argument("--per-task", type=int, default=50, help="--sample published or join2: items per task")
     ap.add_argument("--items-from", help="--sample join2: join_2's decodes.jsonl (its items and stored records)")
@@ -994,7 +1080,21 @@ def main() -> None:
                                                                   "compares whole strict texts and both flags")
     ap.add_argument("--match", help="question 5's exported match connection (npz): adds the conditions match and assembled")
     ap.add_argument("--q5", help="bench_1's result.json of question 5's test request on O, own direction (its stored answers)")
+    ap.add_argument("--items-only", action="store_true", help="pair_1: build and bank the question set, then exit; no model loads")
+    ap.add_argument("--jeopardy-repo", default="soldni/jeopardy")
+    ap.add_argument("--jeopardy-revision", default="aebec90f5249")
+    ap.add_argument("--jeopardy-config", default="mosaicml_gauntlet")
+    ap.add_argument("--parquet", help="--items-only in a dry run: the parquet to build from in place of the hub")
+    ap.add_argument("--n-questions", type=int, default=320)
+    ap.add_argument("--items-b", help="--sample pair: the banked question set (jeopardy_items.jsonl)")
+    ap.add_argument("--exclude-from", help="--sample pair: an earlier run's decodes.jsonl whose items the CUTE side must not hold (join_2)")
+    ap.add_argument("--max-minutes", type=float, help="stop after the plan when its estimate of the joined decodes is above this")
     a = ap.parse_args()
+    if not a.items_only:
+        missing = [k for k in ("dev", "published", "rows_f", "rows_o", "heads", "pointer", "p0") if getattr(a, k) is None]
+        assert not missing, f"missing {missing}"
+    assert (a.sample == "pair") == bool(a.items_b) == bool(a.exclude_from) and (a.sample != "pair" or a.strict), \
+        "--sample pair, --items-b, --exclude-from go together, strict"
     joins = a.joins.split(",")
     assert set(joins) <= set(JOINS) and ({"all"} if a.localize else {"all", "S"}) <= set(joins), joins
     assert (a.sample == "published") == bool(a.match) == bool(a.q5), "--sample published, --match and --q5 go together"
@@ -1013,6 +1113,8 @@ def main() -> None:
     out.m["job"] = "join"
     work = pathlib.Path(a.work)
     work.mkdir(parents=True, exist_ok=True)
+    if a.items_only:
+        return items_only(a, out, work, read_bytes)
     (work / "lib.json").write_text(json.dumps({"core": a.core, "seed": 0, "device": "cuda" if a.core == "real" else "cpu"}))
     lib.boot(str(work / "lib.json"))
     I, M = lib.core.items, lib.core.models
@@ -1064,6 +1166,17 @@ def main() -> None:
         items = [dev[i] for i in ids]
         rec = {"left_out_heads_fit": left_out, "left_out_rule": "every dev item whose word_or_sentence is in heads_1's fit half of either donor; "
                "the sample is drawn from the rest by the same seed rule", "fit_items": len(fit), "fit_units": len(units), "left_out_total": len(exclude)}
+    elif a.sample == "pair":
+        earlier = {json.loads(x)["id"] for x in read_bytes(a.exclude_from).decode().splitlines() if x.strip()}
+        cute, counts = pair_cute(published, dev, fit, earlier, a.per_task)
+        (work / "items_b.jsonl").write_bytes(read_bytes(a.items_b))
+        qs = I.load_set(work / "items_b.jsonl")
+        assert all(x["task"] == "jeopardy" for x in qs) and not set(cute) & earlier and not {x["id"] for x in qs} & set(published)
+        items = [published[i] for i in cute] + qs
+        ids = [x["id"] for x in items]
+        rec = {"cute": len(cute), "questions": len(qs), "cute_counts": counts, "earlier_items": len(earlier), "items_b": a.items_b,
+               "rule": f"CUTE: {a.per_task} published items per task in published_sample's seeded order under its dev rule, none of the "
+                       "earlier run's; questions: the banked set whole"}
     elif a.sample == "join2":
         ids, stored2 = join2_items([json.loads(x) for x in read_bytes(a.items_from).decode().splitlines() if x.strip()], published, a.per_task)
         items = [published[i] for i in ids]
@@ -1160,7 +1273,17 @@ def main() -> None:
         ka["7_f_stored"] = {"n": len(f_rows), "differ": [i for i in f_rows if head(i) != bytes(rows_f[i]["generated"])
                                                          or (a.strict and bool(f_rows[i]["correct"]) != bool(rows_f[i]["strict_correct"]))]}
         gates["7 F's decodes equal its stored published rows"] = len(f_rows) > 0 and not ka["7_f_stored"]["differ"]
-    if a.localize:
+    if a.sample == "pair":
+        ka["q_identity_differ"], ka["q_empty_differ"] = [], []
+        for x in [y for y in dec if y["task"] == "jeopardy"][:24]:
+            alone = J.decode(x, "O")["tokens"]
+            for key, c in (("q_identity_differ", "identity"), ("q_empty_differ", "empty")):
+                if J.decode(x, c)["tokens"] != alone:
+                    ka[key].append(x["id"])
+            J.memo.clear()
+        gates["15 on the questions O's own heads as the donor give O's tokens (24 items)"] = not ka["q_identity_differ"]
+        gates["16 on the questions the empty head set gives O's tokens (24 items)"] = not ka["q_empty_differ"]
+    if a.localize or set(ROWS) & set(joins):
         pairs = [x for t in sorted({x["task"] for x in dec}) for x in [y for y in dec if y["task"] == t][:2]]
         ka.update(row_identities(J, pairs, k_items))
         gates["13 deciding_late and deciding_early applied together equal deciding exactly"] = not ka["13_late_plus_early_differ"]
@@ -1184,6 +1307,8 @@ def main() -> None:
     out.save("plan", {"items": len(items), "gold_tokens": gold_tokens, "joined_decodes": len(items) * len(joined),
                       "minutes_at_measured_joined_step": round(gold_tokens * len(joined) * joined_s / 60, 1),
                       "note": "steps per decode taken as the gold's token count; the O-alone, token_decode and O + P0 decodes cost 0.02 s per step"}, time.time())
+    if a.max_minutes is not None and gold_tokens * len(joined) * joined_s / 60 > a.max_minutes:
+        stop(f"the plan's estimate is above {a.max_minutes} minutes")
 
     # -------------------------------------------------------------------- main decodes
     t0 = time.time()
@@ -1226,6 +1351,10 @@ def main() -> None:
                                   "correct": bool(fr["correct"])}
         for c in joins:
             recs[c][x["id"]]["equals_all"] = recs[c][x["id"]]["generated"] == recs["all"][x["id"]]["generated"]
+        if x0["task"] == "jeopardy":           # the question set's headline flag: normalized exact match of the text before the quote
+            for c in recs:
+                if x["id"] in recs[c]:
+                    recs[c][x["id"]]["em"] = Q.em(recs[c][x["id"]]["generated"], x0["gold"])
         for c in recs:
             if x["id"] in recs[c]:
                 recs[c][x["id"]]["correct_old"] = old_flag(recs[c][x["id"]]["generated"], x0)
@@ -1249,7 +1378,7 @@ def main() -> None:
             fh.write("".join(json.dumps(recs[c][x["id"]]) + "\n" for c in recs))
         out.save("progress", {"items_done": n + 1, "of": len(items), "forwards": dict(J.forwards), "memory": T.memory()}, t0)
     t0 = time.time()
-    if not a.localize:
+    if not a.localize and a.sample != "pair":
         M.load_state(o, o_p0)                  # O's own object holds O + P0 from here on; every O read is done
         recs["O+P0"] = {}
         for x0 in items:
@@ -1263,10 +1392,32 @@ def main() -> None:
         gates["10 the earlier run's records reproduce"] = True
         out.save("reproduction", {"items": len(items), "conditions": [c for c in REPRODUCED if c in recs and not (c == "F" and a.localize)],
                                   "differ": repro}, time.time())
+    items_all = items
+    if a.sample == "pair":               # the tables below read the CUTE side; the question set is read in `pair`
+        items = [x for x in items_all if x["task"] != "jeopardy"]
+        ids = [x["id"] for x in items]
     correct = {c: [recs[c][i]["correct"] for i in ids] for c in recs}
     if a.sample == "dev":
         correct["F"] = [bool(rows_f[i]["correct"]) for i in ids]
     tab = tables(items, correct)
+    pair = None
+    if a.sample == "pair":
+        qi = [x for x in items_all if x["task"] == "jeopardy"]
+        qids = [x["id"] for x in qi]
+        dq = contrasts(qi, {c: [recs[c][i]["em"] for i in qids] for c in recs}, joins)
+        dc = contrasts(items, correct, joins)
+        both = {c: (dq["accuracy"][c]["mean"]["mean"] + dc["accuracy"][c]["mean"]["mean"]) / 2 for c in recs}
+        pair = {"questions": dq, "questions_strict": contrasts(qi, {c: [recs[c][i]["correct"] for i in qids] for c in recs}, joins), "cute": dc,
+                "readings": pair_readings(dq["differences"], dc["differences"], joins), "two_set_mean": both,
+                "better_parent_two_set_mean": (max(dq["accuracy"]["O"]["mean"]["mean"], dq["accuracy"]["F"]["mean"]["mean"])
+                                               + max(dc["accuracy"]["O"]["mean"]["mean"], dc["accuracy"]["F"]["mean"]["mean"])) / 2,
+                "tokens_differ_from_O": {s_: {c: sum(recs[c][i]["tokens"] != recs["O"][i]["tokens"] for i in v) for c in joins}
+                                         for s_, v in (("questions", qids), ("cute", ids))},
+                "last_prompt_row_closed": {s_: float(np.mean([recs["all"][i]["steps"][0]["last_carried"] for i in v])) for s_, v in (("questions", qids), ("cute", ids))},
+                "scoring": {"questions": "normalized exact match (SQuAD's rule) of the text before the first quote; strict stored beside",
+                            "cute": "strict, as join_3"}}
+        print(f"[pair readings] {json.dumps(pair['readings'])}", flush=True)
+        print(f"[two-set means] {json.dumps(both)}; better parent {pair['better_parent_two_set_mean']:.3f}", flush=True)
     strict = None
     if a.strict:
         old = {c: [recs[c][i]["correct_old"] for i in ids] for c in recs}
@@ -1307,6 +1458,7 @@ def main() -> None:
                          "last_row_carried_share": {c: float(np.mean([s["last_carried"] for r in recs[c].values() for s in r["steps"]])) for c in joined},
                          "assembly": asm,
                          "scoring": strict,
+                         "pair": pair,
                          "character_tasks": chars,
                          "by_task": bt,
                          "rows": "the F joins carry only at rows that both F's and S's parses match (heads_1's row rule, needed for the S "
@@ -1314,6 +1466,8 @@ def main() -> None:
                          "failing_examples": fails[:5]}, t0)
     out.m["status"] = "ok"
     out.save("summary", {"readings": tab["readings"], "means": {g: {c: tab["accuracy"][g][c]["mean"] for c in correct} for g in tab["accuracy"]},
+                         **({"pair_readings": pair["readings"], "two_set_mean": pair["two_set_mean"],
+                             "better_parent_two_set_mean": pair["better_parent_two_set_mean"]} if pair else {}),
                          **({"strict_readings": (strict["strict"]["controls"] or {}).get("readings") or
                                                {g: {"sentences": v["sentences"], "shares": v["shares"], "gain": v["gain"]} for g, v in strict["strict"].get("localize", {}).items()},
                              "means_old_rule": {g: {c: strict["old"]["accuracy"][g][c]["mean"] for c in correct} for g in strict["old"]["accuracy"]},

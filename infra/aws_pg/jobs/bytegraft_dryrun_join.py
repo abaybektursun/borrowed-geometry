@@ -36,6 +36,7 @@ import torch.nn.functional as F
 
 from infra.aws_pg.jobs import bytegraft_dryrun_heads as HD
 from infra.aws_pg.jobs import bytegraft_heads as H
+from infra.aws_pg.jobs import bytegraft_jeopardy as JQ
 from infra.aws_pg.jobs import bytegraft_join as BJ
 from infra.aws_pg.jobs import bytegraft_tails as T
 from infra.aws_pg.jobs.bytegraft_dryrun_core import COUNT, SKILL_BYTE, Encoder, FakeTokenTok, RMSGain, check, item, raises
@@ -1135,6 +1136,109 @@ def test_job4(tmp: pathlib.Path):
           res.returncode != 0 and m["steps"]["reproduction"]["differ"][0]["id"] == items[3]["id"] and "results" not in m["steps"], res.stderr[-2000:])
 
 
+# ------------------------------------------------------------------------------------------------ pair_1's tests
+JEOPARDY_COLUMNS = ("category", "air_date", "question", "value", "answer", "round", "show_number", "context", "ee-question",
+                    "ee-continuation", "ee-category", "continuation", "id", "og-category", "mosaicml_gauntlet")   # the dataset card's columns
+
+
+def fake_jeopardy(path: pathlib.Path) -> list:
+    """A parquet of the real schema (`soldni/jeopardy`'s columns; OLMES reads context, continuation, category): 18 rows with distinct
+    answers, 9 whose answers all normalize to "moon" (a duplicate answer among shots), one with a double quote in the answer, one longer
+    than 40 bytes, one with a newline, one with spaces around the answer."""
+    answers = [f"Element {k}" for k in range(18)] + ["The Moon", "the moon.", "Moon", "moon", "MOON", "the Moon", "Moon!", "a moon", "moon "]
+    answers += ['The "Boss"', "A very long answer that runs past forty bytes", "two\nlines", " Paris "]
+    rows = []
+    for k, ans in enumerate(answers):
+        cat = ("SCIENCE", "WORLD HISTORY", "LITERATURE")[k % 3]
+        q = f"Clue number {k}: this is what the clue asks about"
+        rows.append({**{c: "" for c in JEOPARDY_COLUMNS}, "category": cat.lower(), "question": q, "answer": ans, "context": f"{cat}: {q}",
+                     "continuation": ans, "id": str(k), "og-category": cat, "mosaicml_gauntlet": True})
+    pd.DataFrame(rows).to_parquet(path)
+    return rows
+
+
+def test_pair(tmp: pathlib.Path):
+    """pair_1's pieces: the question set's builder on a fake parquet of the real schema, normalized exact match, the readings on hand-built
+    flags with the registered failing inputs (F leads; O − F above 0.25)."""
+    rows = fake_jeopardy(tmp / "jeopardy.parquet")
+    items, rep = JQ.build(rows, 12)
+    shot_answers = lambda x: [m for m in re.findall(r'Answer: "([^"\n]*)"', x["context"])]      # noqa: E731
+    check("question set: the quote, the long gold and the newline dropped and counted; 12 items with five shots each, none the item's own "
+          "answer or one normalizing to it; the item's block last, ending 'Answer: \"'; edge spaces removed from the gold, the raw kept",
+          rep["dropped"] == {"double_quote": 1, "longer_than_40_bytes": 1, "newline": 1} and rep["items"] == 12 and len(items) == 12
+          and all(len(shot_answers(x)) == 5 and all(JQ.normalize(y) != JQ.normalize(x["gold"]) for y in shot_answers(x)) for x in items)
+          and any(JQ.normalize(x["gold"]) == "moon" for x in items) and all(x["context"].endswith('Answer: "') and set(x) == I.ITEM_FIELDS for x in items)
+          and all(x["gold"] == x["word_or_sentence"].strip() for x in items) and len(rep["samples"]) == 3, (rep["dropped"], [x["gold"] for x in items]))
+    check("normalized exact match: case, punctuation, articles and spaces are ignored, the text after the first quote is not read; the strict "
+          "rule stays exact", JQ.em('the Moon."', "Moon") and JQ.em('moon"x', "The moon") and not JQ.em('Moons"', "Moon") and JQ.em('Element 3', "element 3")
+          and JQ.normalize("The  Moon!") == "moon")
+    items_ = [{"id": f"q{k}", "task": "jeopardy"} for k in range(20)]
+    cute = [{"id": f"c{k}", "task": "spell"} for k in range(10)]
+
+    def read(q_o, q_f, q_all, q_s, c_o, c_all, c_s):
+        cq = {"O": q_o, "F": q_f, "all": q_all, "S": q_s}
+        cc = {"O": c_o, "F": [1] * 10, "all": c_all, "S": c_s}
+        return BJ.pair_readings(BJ.contrasts(items_, cq, ["all", "S"])["differences"], BJ.contrasts(cute, cc, ["all", "S"])["differences"], ["all", "S"])
+    o, f = [1] * 12 + [0] * 8, [1] * 8 + [0] * 12
+    keep = read(o, f, o, o, [0] * 10, [1] * 10, [0] * 10)
+    give = read(o, f, f, o, [0] * 10, [1] * 10, [0] * 10)
+    moved = read(o, f, o, f, [0] * 10, [1] * 10, [0] * 10)
+    f_leads = read(f, o, o, f, [0] * 10, [1] * 10, [0] * 10)
+    suspect = read([1] * 20, [0] * 20, [1] * 20, [1] * 20, [0] * 10, [1] * 10, [0] * 10)
+    check("pair readings: O leads by 0.2 and the join keeps it and carries CUTE; the join at F's level gives the lead away; a moved S "
+          "control marks both; F leading prints 'no token-led gap here' and no G2 (registered failing input); O − F of 1.0 prints 'F's decode "
+          "on this format is suspect' and no reading (registered failing input)",
+          keep["G1"] == BJ.LEAD and keep["joins"]["all"] == [BJ.KEEP, BJ.CARRIES] and keep["control_within"]
+          and give["joins"]["all"] == [BJ.GIVE, BJ.CARRIES] and moved["joins"]["all"] == [f"{BJ.KEEP} ({BJ.MOVED})", f"{BJ.CARRIES} ({BJ.MOVED})"]
+          and f_leads["G1"] == BJ.NO_GAP and f_leads["joins"]["all"] == [BJ.CARRIES] and suspect["G1"] == BJ.SUSPECT and suspect["joins"] == {},
+          (keep, give, moved, f_leads, suspect))
+
+
+def test_job_pair(tmp: pathlib.Path):
+    """pair_1 end to end on the fakes: the items-only phase banks the question set from the fake parquet, then the pair run reads it beside
+    CUTE items none of which an earlier run held."""
+    files = prepare(tmp, "files", "match_core", match=True)
+    root = files["root"]
+    fake_jeopardy(root / "jeopardy.parquet")
+    repo = pathlib.Path(__file__).resolve().parents[3]
+    cmd = [sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_join", "--core", f"{MODULE}:match_core", "--out", str(root / "bank" / "out"),
+           "--work", str(root / "bank" / "work"), "--items-only", "--parquet", str(root / "jeopardy.parquet"), "--n-questions", "12"]
+    res = subprocess.run(cmd, cwd=repo, env={**os.environ, "PYTHONPATH": str(repo)}, capture_output=True, text=True)
+    bank = root / "bank" / "out"
+    rep = json.loads((bank / "items_report.json").read_text())
+    check("items-only: exits 0 with its marker, banks 12 items and the report (counts, drops, byte lengths, O's rows, three prompts); no "
+          "join or known answer runs", res.returncode == 0 and "BYTEGRAFT_JOIN_ITEMS_OK" in res.stdout and rep["items"] == 12
+          and len(I.load_set(bank / "jeopardy_items.jsonl")) == 12 and {"prompt_bytes", "gold_bytes", "prompt_rows_O", "dropped", "samples"} <= set(rep)
+          and "known_answers" not in json.loads((bank / "metrics.json").read_text())["steps"], res.stderr[-2000:])
+    earlier = [x for x in pub_items() if x["task"] in ("contains_char", "del_word")][:4]
+    (root / "earlier.jsonl").write_text("".join(json.dumps({"id": x["id"], "condition": "O"}) + "\n" for x in earlier))
+    out = root / "job_pair"
+    paths = {"dev": root / "dev.jsonl", "published": root / "published.jsonl", "rows-f": root / "rows_F_strict.parquet", "rows-o": root / "rows_O.parquet",
+             "heads": root / "heads", "pointer": root / "pointer.json", "p0": root / "p0", "items-b": bank / "jeopardy_items.jsonl", "exclude-from": root / "earlier.jsonl"}
+    lib = boot(tmp, "match_core", dev_items())
+    pd.DataFrame([Z.decode_both(lib.model("F"), lib.tokenizer(), x) for x in pub_items() if x["task"] == "contains_char"]).to_parquet(root / "rows_F_strict.parquet")
+    cmd = [sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_join", "--core", f"{MODULE}:match_core", "--out", str(out / "out"), "--work", str(out / "work"),
+           "--sample", "pair", "--per-task", "3", "--strict", "--joins", "all,S", "--max-minutes", "50"] + [x for k, v in paths.items() for x in (f"--{k}", str(v))]
+    res = subprocess.run(cmd, cwd=repo, env={**os.environ, "PYTHONPATH": str(repo)}, capture_output=True, text=True)
+    m = json.loads((out / "out" / "metrics.json").read_text())
+    st = m["steps"]
+    check("pair: exits 0; known answers 1 to 7, 15 and 16 pass; CUTE items three per task, none of the earlier run's; the 12 banked questions",
+          res.returncode == 0 and "BYTEGRAFT_JOIN_OK" in res.stdout and not gates(m)
+          and {k.split()[0] for k in st["known_answers"]["gates"]} == {"1", "2", "3", "4", "5", "6", "7", "15", "16"}
+          and st["items"]["questions"] == 12 and st["items"]["cute_counts"]["contains_char"]["earlier_skipped"] == 4
+          and not set(st["items"]["ids"]) & {x["id"] for x in earlier}, res.stderr[-3000:])
+    pr = st["results"]["pair"]
+    decs = [json.loads(x) for x in (out / "out" / "decodes.jsonl").read_text().splitlines()]
+    qd = [d for d in decs if d["id"].startswith("jeopardy:")]
+    check("pair: every question row holds its text, the strict flag, the old flag and normalized exact match; contrasts on both sets "
+          "(O − F, join − F, join − O); the readings, the two-set means and the better parent's; the last prompt row's closed share; tokens "
+          "differing from O per set; no O + P0", qd and all({"generated", "correct", "correct_old", "em"} <= set(d) for d in qd)
+          and {d["condition"] for d in qd} == {"O_plain", "O", "all", "S", "F"} and {"O_minus_F", "all_minus_F", "all_minus_O", "S_minus_O"} <= set(pr["questions"]["differences"])
+          and pr["readings"]["G1"] in (BJ.LEAD, BJ.NO_GAP, BJ.SUSPECT) and set(pr["two_set_mean"]) == {"O_plain", "O", "all", "S", "F"}
+          and 0 <= pr["last_prompt_row_closed"]["questions"] <= 1 and set(pr["tokens_differ_from_O"]) == {"questions", "cute"}
+          and "O+P0" not in pr["cute"]["accuracy"] and "[pair readings]" in res.stdout, (pr["readings"], pr["two_set_mean"]))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -1145,7 +1249,7 @@ def main():
     torch.set_num_threads(4)
     test_helpers()
     print(f"test_helpers: {COUNT['checks']}", flush=True)
-    for fn in (test_join, test_job, test_match, test_job2, test_controls, test_job3, test_localize, test_job4):
+    for fn in (test_join, test_job, test_match, test_job2, test_controls, test_job3, test_localize, test_job4, test_pair, test_job_pair):
         before = COUNT["checks"]
         (tmp / fn.__name__).mkdir()
         fn(tmp / fn.__name__)
