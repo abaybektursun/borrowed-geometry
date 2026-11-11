@@ -75,9 +75,12 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 ```
 
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
-0. State at 01:00Z, 2026-11-11: `join_1` ran (`eafdfbab3`, merged) and is read (`JOURNAL.md`, last entry): the joined token model
-   answers whole items (0.192 alone, 0.390 joined over the 12 tasks). No instance is running. Next: `GRAFT.md` first steps, 12 (a) to
-   (d). Earlier line, 00:25Z: `join_1` (first steps, 11; `4c04a59da` on `research/bytegraft-tails`, reviewed once,
+0. State at 02:20Z, 2026-11-11: `join_2` ran (`7f82ca547`, merged) and is read (`JOURNAL.md`, last entry): on 600 fresh items the
+   token model alone 0.243, joined to F 0.485, assembled with the match connection 0.500, F alone 0.540; the join alone answers
+   contains_char at 0.78 where each network alone is near 0.50. `olora_2` (the LoRA trained on O; `42d85f3d6` on
+   `research/bytegraft-olora`, reviewed, `olora_1` crashed on a file reader) is running since 02:04Z,
+   `results/bytegraft/olora/olora_2`. Next: `GRAFT.md` first steps, 13. Earlier line, 01:00Z: `join_1` ran (`eafdfbab3`, merged)
+   and is read: 0.192 alone, 0.390 joined over the 12 tasks; next was first steps, 12 (a) to (d). Earlier line, 00:25Z: `join_1` (first steps, 11; `4c04a59da` on `research/bytegraft-tails`, reviewed once,
    `scratchpad/reviews/review_2026-11-10_join.md`, two small fixes with its author) launches next. The bench server answered four
    questions (`JOURNAL.md`, last entry; scripts in `studies/bytegraft/bench/`, results in `results/bench_q1/`); it ends itself after
    20 idle minutes; a new session is one launch (`NOTES_bench.md`). After `join_1`: the same join with the match connection and the

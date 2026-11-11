@@ -277,7 +277,15 @@ that a group matters, where no member does alone, reports it as a group.
    found without training the joined system. Surprise: S + P0's directions work in O + P0 unchanged; then a connector built in one
    model of this lineage is a connector for all of them. If the host's own directions fail, the token model's last row is not where
    its next letter is set, and the swap in the same job says so.
-12. **Next after `join_1`** (added 2026-11-11), each with its line: (a) the same join read once on items no job has decoded (the
+13. **After `join_2`** (added 2026-11-11). (a) The emergent cell: does F's body hold the answer to contains_char that F does not
+   give? One bench question: F's last-prompt row at each point written into O's row, and the same within F read through O's last
+   layers; conventional version: a probe on F's rows; done only as the known answer beside the swap. Intention: a computation a
+   donor has and does not express, freed by a host; surprise: the answer is in F's rows by the middle of the body and is lost in
+   its last layers. (b) The letter gap: F's rows for the source word written into O at the body's input and early points, for
+   spell, spell_inverse and contains_word; intention: the second bundle the join needs to reach its donor. (c) `olora_2` read
+   against the join. (d) Then the assembled system with the parts that pass.
+12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 on 600 fresh items, the
+   assembled token model 0.500, no interference; (b) is `olora_2`, running), each with its line: (a) the same join read once on items no job has decoded (the
    published items), all heads only, to hold the number; conventional and done once because the claim rests on it. (b) The
    comparison in the field's form: a rank-1 LoRA trained on O itself with phase 1's data and budget; done once. (c) What the
    attention writes do not carry: spelling and contains_word; one bench question per task (which rows or which sublayer close the

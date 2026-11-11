@@ -1715,3 +1715,47 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   5. contains_char reads 0.80 joined against 0.40 for each parent, on 20 items; not built on until read on more items.
   6. Cost: the donor runs beside the host at every step (about three byte-model forwards and one token-model forward per token).
 
+## 2026-11-11, `join_2`: on 600 items no job had decoded the join holds (token model 24.3% alone, 48.5% joined, 21.3% with the no-skill donor); with the match connection in the same host 50.0%, the two connections do not interfere; and the join alone answers "does the word contain this letter" at 78% where each network alone is at 50 to 52%
+
+- **Run:** `results/bytegraft/join/join_2` (exit 0; `out/metrics.json` `steps.{known_answers,results,summary}`), `bytegraft_join` at
+  `7f82ca547`, g6e.2xlarge, 01:39 to 02:10Z, reviewed (`review_2026-11-11_join2.md`). 600 published items, 50 per task, none sharing
+  a word or sentence with dev, with `heads_1`'s fit items, or with the items and words the match connection was tested and fitted
+  on (after this each character task keeps 179 of 1,000 items, half of them words of 1 to 3 letters; `summary.character_tasks`).
+  Nothing was fitted or chosen on these items. Carried: 0.970 of O's rows, the newest token on 0.876 of steps.
+- **Known answers passed** (nine): `join_1`'s six; F's decodes equal its stored published rows; the match connection alone gives
+  bench question 5's answers where it writes; at strength 0 it gives O's tokens.
+- **Whole items right, free running** (`results.accuracy.all`; 50 items per task):
+
+| task | O alone | joined to F | joined to S (no skill) | O + match connection | assembled (join + match) | F alone | O + P0 |
+|---|---|---|---|---|---|---|---|
+| del_word | 0.02 | 0.62 | 0.02 | 0.02 | 0.62 | 0.64 | 0.52 |
+| sub_word | 0.22 | 0.78 | 0.22 | 0.22 | 0.78 | 0.80 | 0.68 |
+| ins_word | 0.10 | 0.72 | 0.10 | 0.10 | 0.72 | 0.80 | 0.30 |
+| swap_word | 0.00 | 0.36 | 0.00 | 0.00 | 0.36 | 0.42 | 0.16 |
+| contains_word | 0.50 | 0.74 | 0.50 | 0.50 | 0.74 | 0.94 | 0.68 |
+| contains_char | 0.50 | 0.78 (0.66 to 0.88) | 0.48 | 0.94 | 0.96 (0.90 to 1.00) | 0.52 | 0.52 |
+| spell | 0.68 | 0.66 | 0.68 | 0.68 | 0.66 | 0.82 | 0.38 |
+| spell_inverse | 0.56 | 0.56 | 0.34 | 0.56 | 0.56 | 0.78 | 0.62 |
+| del_char, ins_char, sub_char, swap_char | 0.16, 0.18, 0.00, 0.00 | 0.24, 0.14, 0.20, 0.02 | 0.18, 0.04, 0.00, 0.00 | as O | as joined | 0.26, 0.28, 0.20, 0.02 | 0.06, 0.00, 0.06, 0.04 |
+| **mean, 12 tasks** | 0.243 (0.217 to 0.272) | 0.485 (0.452 to 0.518) | 0.213 | 0.280 | 0.500 (0.468 to 0.532) | 0.540 (0.508 to 0.573) | 0.335 |
+| **mean, five word tasks** | 0.168 | 0.644 | 0.168 | 0.168 | 0.644 | 0.720 | 0.468 |
+
+  Joined minus O alone +0.242 (0.203 to 0.278); joined minus the no-skill join +0.272 (0.233 to 0.310). Paired against O alone:
+  joined 165 fixed, 20 broken; assembled 171 and 17; the no-skill join 8 and 26. Against O + P0: joined 139 and 49. Printed
+  readings (frozen): "the joined token model does the task" for the five word tasks, contains_char, sub_char and both means; "the
+  two connections do not interfere" (on the eleven other tasks the assembled system changes no item); "the assembled system does
+  contains_char". The match connection acted on 50 of 50 contains_char items and on no other item.
+- **Readings (the coordinator's; one run, 50 items per task):**
+  1. The join holds on fresh items, and at about nine tenths of its donor: 0.485 against F's 0.540 over the tasks, 0.644 against
+     0.720 on the word tasks, from a host at 0.243 and 0.168. `join_1`'s dev numbers were not favourable; these are higher.
+  2. Two kinds of connection work in one host without touching each other. The assembled token model reads 0.500: twice its host,
+     above the LoRA patch by 16 points, 4 points under the donor alone, and above the donor on contains_char (0.96 against 0.52).
+  3. A thing neither network does alone: with only F's attention writes carried, the token model answers contains_char at 0.78,
+     where O alone is at 0.50, F alone at 0.52 and the no-skill join at 0.48. `join_1` showed the same on 20 dev items (0.80 against
+     0.40 and 0.40). F answers "No" on every such item; a reading to test: F's body works out the match and F's own last steps do
+     not use it, while O's last layers, which were never trained on the task, pass it through.
+  4. What the join does not carry is what F knows about letters: spell 0.66 against 0.82, spell_inverse 0.56 against 0.78, and
+     contains_word stays 20 points under F.
+  5. Not yet above the donor alone over the whole set (0.500 against 0.540). The assembled system that is above each model alone is
+     still F with the match connection (dev 52.92 against 48.58, bench question 3).
+
