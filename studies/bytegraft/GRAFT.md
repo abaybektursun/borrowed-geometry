@@ -63,7 +63,27 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 - Bolmo's rows line up with tokens: Stage 1 trained the byte encoder so that O's first four layers give the same states on its pooled
   bytes as on O's embeddings, and boundaries reach over 99% of O's token ends (Bolmo §3.2.1). The two are aligned row by row.
 
-## State of the evidence, 2026-11-11 (after `join_1` to `pair_1`, `q_token_rows`, `srows_1`, `dist_1`, `map_1`, `diff_1` and `diff_2`)
+## State of the evidence, 2026-11-11 (after `join_1` to `pair_1`, `q_token_rows`, `srows_1`, `dist_1`, `map_1`, `diff_1`, `diff_2` and `diff_3` Run M)
+
+In order (rewritten 2026-11-11 after `diff_3` Run M; every earlier item and its citations kept, re-ordered, with one new item,
+(m)): (1) what holds and is not given by the published method: the internal join on shared coordinates, 0.594 on the edit tasks
+against 0.256 for proxy tuning on the same items and donors, two thirds of its gain through the host's layers ((m), with (a) and
+(b)); (2) what is published: the output-level part, proxy tuning (2401.08565; across tokenizers through a byte interface,
+2506.14123 §4.4), which is all that crosses into separately trained networks so far ((j), (k)); (3) what is open: the internal part
+across coordinates ((l)), connections found by agents, and the character edits ((g)).
+
+(1) Holds, and is not given by the published method.
+
+(m) `diff_3` Run M: on `main` the replace-form join at the deciding rows reads 0.594 on the edit tasks (`main` alone 0.100); a
+direct write of the same landed changes to the final norm's input, with nothing written inside the body, reads 0.263, so the join is
++0.331 (0.250 to 0.4125) above its direct-write control, printed "the body takes part; share 0.329 (0.171 to 0.481)": about two
+thirds of the gain come through `main`'s own layers. The writes at layers 0 to 11 have no direct effect (−0.006) and still carry
++0.156 (0.0875 to 0.225) through the later layers. Proxy tuning on body outputs reads 0.256 on the same items and donors; the join
+is +0.3375 (0.2625 to 0.4125) above it, printed "the join on main is above proxy tuning on body outputs"
+(`results/bytegraft/join/diff_3m/out/metrics.json` `steps.summary.sentences`, `steps.results.diff3.differences`;
+`results/diff_3/recompute.json`). This is the one result of phase 2 that the published output-level method does not give; not found
+in the passes (proxy tuning's tables use token-model experts; CMAP 2402.14811 §6, as far as read, reports no direct-path split and
+no logit-level comparison).
 
 What holds. (a) F's attention outputs written into O at matched rows at every decoding step, with no training, raise O on the 12
 editing tasks from 0.227 to 0.456 under strict scoring and on the word tasks from 0.175 to 0.630 (`join_3`). Controls (`join_3`): a
@@ -88,6 +108,36 @@ procedure travels with the donor's attention writes and the factual answer stays
 rank-1 LoRA trained on O with 97,536 rows lands where the untrained join lands: 0.444 against 0.390 over the 12 tasks, 0.545 against
 0.595 on the word tasks (`olora_2`); its decodes stop at len(gold) bytes, so it is not fully re-scored strictly (its lead about
 +0.033, `AUDIT_2026-11-11.md` §8.18).
+
+(2) Published: the output-level part, the only part that crosses into separately trained networks so far.
+
+Held on a fresh read (`diff_2`). (j) `diff_1`: by its frozen rule every map reads "not readable", because the rule's reference, the
+difference form on `main` with no map, read −0.025 on the edit tasks by the strict rule and +0.225 by the lenient one, both under the
+0.25 line. With stage 1's end as host, adding only F's difference from S after the host's norm at the deciding rows, through the map
+built from the two unembedding matrices and the final norm's gain (`U`), raises the four edit tasks from 0.075 to 0.281 (one of five
+map conditions and a no-map baseline read at once, chosen after the run) [corrected 2026-11-11, AUDIT d §8.2] (+0.206,
+0.150 to 0.263; 33 items fixed, 0 broken), above the no-map baseline (+0.2375, 0.181 to 0.300) and above the same map on another
+item's difference (+0.2375, 0.150 to 0.325, on the subset's 80 edit items), which leaves the host where it was (−0.0125); layers 12 to
+15 alone give 0.269. The published vocabulary map (`Upts`, Emb2Emb) and the weight difference (`wdiff`, 2503.20110) take the host to
+0.000 (`results/bytegraft/join/diff_1/out/metrics.json` `steps.summary.accuracy_host`, `steps.results.diff.differences`;
+`results/diff_1/recompute.json`). It held on the named fresh items and is an output-level addition ((k)).
+(k) `diff_2`: on `pair_1`'s 80 fresh edit items `dF_U` raises H from 0.075 to 0.263 (+0.1875, 0.100 to 0.275; 16 fixed, 1 broken), above
+the same map on another fresh item's difference (+0.175, 0.0875 to 0.2625), which leaves H where it was (+0.0125); printed "holds"
+(`results/bytegraft/join/diff_2a/out/metrics.json` `steps.summary.sentences`, `steps.results.diff2.differences`). On `diff_1`'s 160 edit
+items the same vectors written once to the final norm's input (P1H) read 0.294 against `dF_U`'s 0.281, and proxy tuning on the donors'
+body outputs through `main`'s final norm and unembedding (P2) reads 0.269 (− `dF_U` −0.0125, interval through 0); `main`'s readout of
+the attention-write differences added to H's logits (P1) reads 0.144. Printed: "a direct write to the final norm accounts for it";
+"proxy tuning on body outputs reaches it". The same map carries the gain into two more separately trained networks with the same
+tokenizer: the 50% and 10% public stage-1 checkpoints, whose 112 weight matrices also have cosines within ±0.006 with `main`'s
+(+0.225, 0.169 to 0.281; +0.175, 0.119 to 0.231; each following the item; printed "reaches";
+`results/bytegraft/join/diff_2b/out/metrics.json` `steps.results.diff2.hosts`). A rotation fitted on landed attention writes
+(`dF_proc`) carries +0.150 (0.094 to 0.2125), above no map and following the item, 0.056 below `U` (`steps.results.diff2.rotation`;
+`results/diff_2/recompute.json`). The output-level route into a separately trained network is proxy tuning (2401.08565), and proxy
+tuning across tokenizers through a byte interface is published (2506.14123 §4.4). What `diff_2` adds is narrow: the expert pair is a
+byte-level model and its own earlier checkpoint, read through a token model's final norm and unembedding, on word editing; a new use
+of a published method, not a new method.
+
+(3) Open: the internal part across coordinates, connections found by agents, the character edits; and what does not hold.
 
 What does not hold. (e) Above both parents: no arrangement tried is above F alone on CUTE plus questions; two-set means: O's shell
 with F's writes 0.389 against F's 0.460 (`pair_1`), F with O's early rows 0.362 against F's 0.469 (`q_token_rows`); the better parent
@@ -132,32 +182,6 @@ crosses (`diff_1`, (j)) is accounted for by a direct write to the final norm: th
 nothing written inside the body, read 0.294 on the edit tasks against `dF_U`'s 0.281 (`results/bytegraft/join/diff_2a/out/metrics.json`
 `steps.results.diff2.differences` `dF_U-P1H` −0.0125, −0.075 to +0.050; the share the direct write gives 1.06, 0.76 to 1.46,
 `results/diff_2/recompute.json` `share_P1H`).
-
-Held on a fresh read (`diff_2`). (j) `diff_1`: by its frozen rule every map reads "not readable", because the rule's reference, the
-difference form on `main` with no map, read −0.025 on the edit tasks by the strict rule and +0.225 by the lenient one, both under the
-0.25 line. With stage 1's end as host, adding only F's difference from S after the host's norm at the deciding rows, through the map
-built from the two unembedding matrices and the final norm's gain (`U`), raises the four edit tasks from 0.075 to 0.281 (one of five
-map conditions and a no-map baseline read at once, chosen after the run) [corrected 2026-11-11, AUDIT d §8.2] (+0.206,
-0.150 to 0.263; 33 items fixed, 0 broken), above the no-map baseline (+0.2375, 0.181 to 0.300) and above the same map on another
-item's difference (+0.2375, 0.150 to 0.325, on the subset's 80 edit items), which leaves the host where it was (−0.0125); layers 12 to
-15 alone give 0.269. The published vocabulary map (`Upts`, Emb2Emb) and the weight difference (`wdiff`, 2503.20110) take the host to
-0.000 (`results/bytegraft/join/diff_1/out/metrics.json` `steps.summary.accuracy_host`, `steps.results.diff.differences`;
-`results/diff_1/recompute.json`). It held on the named fresh items and is an output-level addition ((k)).
-(k) `diff_2`: on `pair_1`'s 80 fresh edit items `dF_U` raises H from 0.075 to 0.263 (+0.1875, 0.100 to 0.275; 16 fixed, 1 broken), above
-the same map on another fresh item's difference (+0.175, 0.0875 to 0.2625), which leaves H where it was (+0.0125); printed "holds"
-(`results/bytegraft/join/diff_2a/out/metrics.json` `steps.summary.sentences`, `steps.results.diff2.differences`). On `diff_1`'s 160 edit
-items the same vectors written once to the final norm's input (P1H) read 0.294 against `dF_U`'s 0.281, and proxy tuning on the donors'
-body outputs through `main`'s final norm and unembedding (P2) reads 0.269 (− `dF_U` −0.0125, interval through 0); `main`'s readout of
-the attention-write differences added to H's logits (P1) reads 0.144. Printed: "a direct write to the final norm accounts for it";
-"proxy tuning on body outputs reaches it". The same map carries the gain into two more separately trained networks with the same
-tokenizer: the 50% and 10% public stage-1 checkpoints, whose 112 weight matrices also have cosines within ±0.006 with `main`'s
-(+0.225, 0.169 to 0.281; +0.175, 0.119 to 0.231; each following the item; printed "reaches";
-`results/bytegraft/join/diff_2b/out/metrics.json` `steps.results.diff2.hosts`). A rotation fitted on landed attention writes
-(`dF_proc`) carries +0.150 (0.094 to 0.2125), above no map and following the item, 0.056 below `U` (`steps.results.diff2.rotation`;
-`results/diff_2/recompute.json`). The output-level route into a separately trained network is proxy tuning (2401.08565), and proxy
-tuning across tokenizers through a byte interface is published (2506.14123 §4.4). What `diff_2` adds is narrow: the expert pair is a
-byte-level model and its own earlier checkpoint, read through a token model's final norm and unembedding, on word editing; a new use
-of a published method, not a new method.
 
 Against the plan's premise at this size. Information a host lacks can be handed over as text where the input can be changed: the word
 written letter by letter gives O 25 of 25 on spelling, which is copying the gold (bench question 1; AUDIT §8.20). A procedure can be
@@ -228,7 +252,9 @@ step 23.
   tasks by +0.206 (stage 1's end; +0.1875 on fresh items), +0.225 (50%) and +0.175 (10%), and at stage 1's end the same vectors written
   once to the final norm's input do as well (`results/bytegraft/join/diff_2a/out/metrics.json`, `diff_2b/out/metrics.json`
   `steps.results.diff2`). The curve G4 asks for, against a distance, is not measured: the hosts are not points at known distances
-  from `main`.
+  from `main`. The measured quantity for the distance axis is now the internal part (the join minus its direct-write control): +0.331
+  on `main` (`diff_3` Run M; `results/bytegraft/join/diff_3m/out/metrics.json` `steps.results.diff3.differences` `deciding-PD`); not
+  yet measured at any other host.
 - **G5, computational variables** (the owner's, `HANDOFF.md` §2 item 8). Much of what units that matter for a procedure carry is the
   state of a computation (which span to act on, the step reached, a position, a count), not a concept of language; such a variable is
   described by its role (what writes it, what reads it, what changes when set), often not by the text that activates it. Fits: S's first
@@ -841,6 +867,43 @@ that a group matters, where no member does alone, reports it as a group.
    Settled before launch from the pre-launch review (`review_2026-11-11_diff3m.md`, 0 W, 0 C): "no share" also prints when the
    join's gain lies wholly below 0; "a direct write to the final norm accounts for it" prints both when the body adds nothing and
    when it works against the write (interval wholly below 0), so the difference is quoted with its sign beside the sentence.
+   Run M run 2026-11-11 (`JOURNAL.md`; `results/bytegraft/join/diff_3m/out/metrics.json` `steps.summary`, `steps.results.diff3`;
+   `results/diff_3/recompute.json`): 16 known answers passed; the joins are `join_4`'s stored rows, 20 of each re-decoded equal. On the
+   160 edit items, strict equal to lenient: `main` alone 0.100; the join at the deciding rows 0.594, its direct-write control 0.263,
+   join − control +0.331 (0.250 to 0.4125), printed "the body takes part; share 0.329 (0.171 to 0.481)"; layers 0 to 11: 0.250 against
+   0.094 (the control −0.006 against `main` alone), +0.156 (0.0875 to 0.225), "the body takes part; share −0.042 (−0.353 to 0.211)";
+   layers 12 to 15: 0.469 against 0.281, +0.1875 (0.106 to 0.275), "the body takes part; share 0.492 (0.292 to 0.689)". P2 0.256; join −
+   P2 +0.3375 (0.2625 to 0.4125), "the join on main is above proxy tuning on body outputs". The controls end the text early on 32 to 62
+   of 200 items, all wrong by both rules. The first surprise did not happen: on `main` the join is mostly internal. Run H: step 24.
+24. **`diff_3` Run H, now run as the first job of a new line** (added 2026-11-11 after Run M; its arms and rule (h) were written under
+   step 23 before Run M and are launched unchanged). The internal part across coordinates: closed-form rotations first.
+   Part of the mission's sentence tested: "does something the host could not get", here the part beyond the published output-level
+   method; it is also the conventional method that any connection found by agents must beat.
+   Conventional version: a closed-form rotation of the residual stream between the two bases, applied to a fine-tune's displacement
+   (Ariadne 2610.32581, RISE). Doing it: yes, once, first (the no-replications rule: the strongest conventional method goes into the
+   first run of a line). It was set aside earlier today as a published form; Run M changed its value: there is now a measured
+   quantity (+0.331 on `main`) that no output-level method gives, and whether a rotation carries it into a separately trained host is
+   not in any table found.
+   Fourth line, the closest published experiments: 2606.03280 (a linear translator between two Pythia sizes with cosine 0.97;
+   additive injection stays at the no-injection baseline; no fine-tune difference, no direct-path control); RISE (rotation, whole
+   states averaged at every step; gains of at most about 3.4 points; no direct-path control); Ariadne (the displacement through
+   Procrustes maps compiled into weights; GSM8K +1.15 between two sizes; nothing at inference); 2209.02535 §5.2 (embedding-built map,
+   replace form, above chance in 3 of 11). This run differs: the donors' per-step difference, at middle layers of a separately trained
+   network, each arm scored against a direct write of the same vectors.
+   Intention: the internal part of a join, measured against its direct-write control, crossing into a separately trained network
+   without training. Surprise: a middle-layer rotation at H beats its control. If it does: the fresh read on `pair_1`'s 80 edit items,
+   then the layer sweep; a closed-form map suffices for this target and agents are not needed for it. If none does: the target for
+   connections found by agents is fixed and scored: (connector − its direct-write control) at H, reference +0.331 on `main`; the first
+   agent trial runs with black-box search at an equal number of forward passes and a trained linear layer in the same job (research
+   pass 9, C: no published agent has matched a gradient baseline at installing a skill; classical search beat pure LLM agents at equal
+   evaluations in 2603.24647 Table 3; agents won where they chose units and a closed-form fit set the values, MAIA Table 2).
+   Rule: (h) as written under step 23. Known answers as written there. Cost: about 50 GPU-minutes, one run. It gets its own narrow
+   pre-launch review (requested).
+   How the sentences are read (written before launch, after the pre-launch review, `review_2026-11-11_diff3h.md`: 0 W, 1 C, 4 N; the
+   C is that the notes held no launch command, and the command used is the reviewer's draft checked with the launcher's dry mode):
+   each rotation's held-out error and transport cosine are quoted beside its sentence. A "does not" from a rotation that fits no better
+   than no map is a statement about that map, not about H's body. (This step's text reached this file at about 18:40Z, after Run H's
+   launch at 18:34:32Z; rule (h), its arms and its known answers were in this file under step 23 before the launch, unchanged.)
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
    on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
    assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is
@@ -1040,6 +1103,46 @@ GSM8K 55.3 for the base alone, 51.9 for the expert alone, 76.6 proxy-tuned; MMLU
 across tokenizers through a byte interface is published. Research pass 8's sentence that a join which carries may be called "not
 found in the 42 claim A and B queries" does not cover `diff_2`'s output-level result, which is this method's form (see
 `research_pass_2026-11-11b.md` §8, the dated line under sentence 5).
+
+Added 2026-11-11 (research pass 9, `research_pass_2026-11-11c.md`; 33 web searches, 3 arXiv API abstract queries, 2 fetch-tool page
+reads; 20 PDFs (19 papers) read; read levels as the pass states them: FULL, PARTIAL with sections named, ABSTRACT, SUMMARY). The
+experiments behind character edits, composition of two frozen models, and agent surgery, each paper's experiment and not only its
+claim. Its first line: character edits at 1B without training are open at 1B, bounded by three published tables (BLT 8B Table 3,
+PARTIAL: spelling 99.9 with character insertion 7.6 and swap 11.5; Toppling 2609.00463 Table 6, FULL: a byte model fine-tuned on 500
+examples per subtask reads 91.4 to 98.5 on the four edits at 100M, a Bolmo-like hierarchy at 400M 84.4 to 95.7; ToCAD 2502.08180 Table
+1, PARTIAL, and EXECUTE 2505.17784 Table 2, PARTIAL: prompting procedures give them at 8B to 70B with no training).
+- Open (A, character edits): no published per-task table for the four character edits at 1B, for any token, byte or patch model, with
+  or without training (Bolmo 1B reports only the average, 60.0); whether a 1B base token model (O) does the edits when the word is
+  given as separate letters is not published (ToCAD's smallest model is 8B instruction-tuned, EXECUTE's cipher result 70B), and this
+  one number decides whether O holds the procedure; a frozen 1B token decoder with a byte or character side network scored on CUTE
+  edits: not found (9 queries over passes 5 and 9); why edits fail where spelling works: published accounts are behavioral (ToCAD
+  Tables 2, 3), architectural (Toppling Table 2) and data share (Bolmo App. C), and no activation-level study of an edit failure was
+  found.
+- Do not run (A): a run to show a byte model has the letters yet fails the edits (BLT Table 3; CUTE §5.3); a fine-tune of F or S on
+  about 500 examples per subtask to show a byte model can learn the edits (Toppling Table 6; only as the trained ceiling beside a
+  join, never as a finding); a large-data SFT or LoRA on O to show token models can learn edits (CWUM Table 4, PARTIAL, 7B, 20,000 per
+  task, above 90); CoT prompting expected to fix reversal or insertion (CWUM Table 5; ToCAD Table 1).
+- Open (B, composition): a join with both parts at about 0 on a task, made with no training, is published only where the information
+  is split across two prompts (Ramesh and Li 2501.14082, held), and there the single model given all the text scores higher; nothing
+  like it for character edits or a byte/token pair. CALM's neither-part result (84.3; 2401.02412, PARTIAL) has no random-donor, LoRA
+  or text-route control and no stated parameter or step count for that task. Training-free joins above both parts are published at the
+  logit level (proxy tuning 2401.08565, PARTIAL; ByteSampler 2506.14123, held), where each part already partly has the skill.
+- Do not run (B): a random or untrained donor, or an equal-parameter LoRA, presented as a finding (CALM Table 5 has both; they are
+  controls in our first job); proxy tuning presented as new on a task where the expert already has the skill (2401.08565, 2506.14123,
+  our `diff_2`); a training-free activation join with information split across two inputs (2501.14082).
+- Open (C, agents): an agent matching or beating a gradient baseline at equal data on installing a skill into a language model: not
+  found (the one head-to-head on a skill repair favors LoRA, 48 against 46 of 48; README only); where agents matched or beat gradient
+  fitting at equal data, the task was choosing units followed by a refit (MAIA 2404.14394 Table 2, PARTIAL: 0.837 against 0.757) or
+  storing facts with a closed-form solve (a README); agent against black-box search at equal evaluations: the one controlled study
+  (2603.24647 Table 3, PARTIAL) has CMA-ES and TPE ahead of pure LLM agents and a hybrid ahead of both, and none exists for surgery or
+  connectors; agents that join two networks: still not found (7 queries here).
+- Do not run (C): an agent editing one model to stop a single failure that is easy to locate (Takehi et al.; Hu et al. 2611.09382,
+  PARTIAL); an agent run reported without CMA-ES or random search at equal evaluations (2603.24647).
+- Its ranked candidates (D): the text route on O and F at 1B for the four character edits (beside ToCAD Table 1 and EXECUTE Table 2);
+  connectors from the encoder's per-byte states into O found by local tests, with CALM and an equal-size LoRA in the same first job;
+  agents choosing connector sites against CMA-ES and random search at equal forward passes; an activation-level study of F's edit
+  failures; proxy tuning F − S into O on the character edits, as the conventional output-level baseline inside any character-edit
+  join's first job.
 
 ## The work this stands on
 
