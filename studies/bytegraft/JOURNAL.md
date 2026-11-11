@@ -1759,3 +1759,26 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   5. Not yet above the donor alone over the whole set (0.500 against 0.540). The assembled system that is above each model alone is
      still F with the match connection (dev 52.92 against 48.58, bench question 3).
 
+## 2026-11-11, bench questions 6 and 7 (`bench_2`): the contains_char answer is in F's rows at point 13 taken together, not in its last row; F's early rows over the source word do not close the spelling gap
+
+- **Runs:** `bench/q_emergent_contains.py`, `bench/q_letter_rows.py`; `results/bench_q2/{emergent_contains,letter_rows}.json`; session
+  `results/bytegraft/bench/bench_2` (`c55069b3b`, start-up known answers passed), 8 requests, about 221 server seconds; rules written
+  before the runs. Known answers passed in both (plain decodes equal the stored answers; own rows written back change nothing).
+- **Question 6** (the 100 published contains_char items of question 5; 50 test items; host O, rows of F written by `replace`).
+  O alone 0.48, F alone 0.46 (F answers "No" throughout). F's LAST prompt row written into O at one point, input to 15: 0.48,
+  0.46, 0.46, 0.50, 0.46, 0.46, 0.46, 0.54, 0.46; S's row 0.48 to 0.52. EVERY prompt row of F whose span matches an O row (0.93 of
+  O's rows) written at one point: point 5 0.58, point 9 0.46, point 13 0.76 (0.64 to 0.88; paired gain over O alone +0.28, 0.14 to
+  0.44). A ridge probe on F's last row reads the gold answer at 0.46 up to point 7 and at 0.74, 0.68, 0.68, 0.64 from point 9 to
+  15; on S's row 0.46 to 0.56. Printed: "not in the last row". The second sentence, "F's last layer drops it", printed too but
+  could not have failed here (O alone is already within 0.05 of F alone), as the agent flagged; it is not used.
+- **Question 7** (items of `join_2` that F answered and the joined model did not: 10 spell, 11 spell_inverse, 11 contains_word;
+  host O without the join). F's rows over the source span written at the input, 1, 3 or 5, and every matched prompt row at the
+  input: test-half fixes 1 of 5, 1 of 6, 2 of 6; S's rows 0, 0, 1; printed "no" for all three tasks. Harm check: at most 2 of 15
+  broken, 3 for the wide version on contains_word.
+- **Readings (the coordinator's; 50 test items in question 6, 5 to 6 in question 7):**
+  1. The same states read two ways: F's prompt rows at point 13, finished by the token model's last two layers and head, answer
+     0.76; finished by F's own last layers and decoder they answer 0.46. So F's body holds most of what the join shows on this
+     task (0.78), spread over rows, and F's own end does not express it. The single last row does not carry it, although a linear
+     probe reads it there at 0.74. This is the tested form of `join_2`'s reading 3.
+  2. The letter gap is not in F's early rows over the source word. The counts are too small to say more.
+
