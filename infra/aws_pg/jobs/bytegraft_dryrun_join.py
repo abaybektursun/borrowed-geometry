@@ -2033,20 +2033,36 @@ def test_diff(tmp: pathlib.Path):
           and torch.allclose(V["Upts"], Mi, atol=1e-5) and far(Mi.T, Mn.T.double()) and far(0.8 * Mi.T, 0.8 * Mn.T.double())
           and far(0.8 * Mn.double(), 0.8 * Mn.T.double()) and far(Mn.double(), Mi), {k: float((V[k] - t).abs().max()) for k, t in
                                                                                   (("E", Mn.T.double()), ("U", 0.8 * Mn.T.double()), ("Upts", Mi))})
-    sc = lambda m, lo, hi: {"strict": {"minus_O": {"mean": {"mean": m, "lo": lo, "hi": hi}}}}      # noqa: E731
-    host = lambda d, r: {**{c: sc(*d) for c in BJ.DIFF_FULL}, **{c: sc(*r) for c in set(BJ.DIFF_RAND.values())}, "wdiff": sc(*d)}  # noqa: E731
-    main = lambda R, Rw: {"dF_id": sc(*R), "wdiff": sc(*Rw)}      # noqa: E731
-    carries = BJ.diff_sentences(host((0.3, 0.2, 0.4), (0.0, -0.05, 0.05)), main((0.45, 0.35, 0.55), (0.4, 0.3, 0.5)))
-    partly = BJ.diff_sentences(host((0.15, 0.05, 0.25), (0.0, -0.05, 0.05)), main((0.45, 0.35, 0.55), (0.4, 0.3, 0.5)))
-    no = BJ.diff_sentences(host((0.05, -0.02, 0.12), (0.1, 0.05, 0.15)), main((0.45, 0.35, 0.55), (0.05, 0.0, 0.1)))
-    unread = BJ.diff_sentences(host((0.3, 0.2, 0.4), (0.0, -0.05, 0.05)), main((0.2, 0.1, 0.3), (0.2, -0.01, 0.4)))
-    check("diff sentences: carries, partly and does not against R; not readable when R is below 0.2225; the random control's note, and "
-          "'does not count' when the control moves the host; the weight-difference sentence and its not-readable branch",
-          carries["maps"]["dF_act"] == f"dF_act: {BJ.DIFF_CARRIES}; {BJ.RAND_NOTHING}" and partly["maps"]["dF_E"] == f"dF_E: {BJ.DIFF_PARTLY}; {BJ.RAND_NOTHING}"
-          and no["maps"]["dF_U"] == f"dF_U: {BJ.DIFF_NO}; {BJ.RAND_MOVES}" and unread["maps"]["dF_Upts"].startswith(f"dF_Upts: {BJ.DIFF_UNREADABLE}")
-          and carries["maps"]["dF_U_late"].endswith("(dF_U_rand's control, a note)") and carries["wdiff"] == BJ.WD_CARRIES
-          and partly["wdiff"] == BJ.WD_PARTLY and no["wdiff"] == BJ.WD_UNREADABLE and unread["wdiff"] == BJ.WD_UNREADABLE
-          and BJ.diff_sentences(host((0.05, 0.01, 0.09), (0.0, -0.05, 0.05)), main((0.45, 0.35, 0.55), (0.4, 0.3, 0.5)))["wdiff"] == BJ.WD_NO)
+    def P(R=(0.5, 0.4, 0.6), alone=(0.3, 0.2, 0.4), idH=(0.1, 0.05, 0.15), other=(0.2, 0.1, 0.3), Rw=(0.4, 0.3, 0.5), w=(0.3, 0.2, 0.4), lenient=None):
+        cell = lambda v: {"mean": {"mean": v[0], "lo": v[1], "hi": v[2]}}      # noqa: E731
+        rec = lambda v: {"edit": {"strict": cell(v), "lenient": cell((lenient or {}).get("v", v))}}      # noqa: E731
+        out = {"R": rec(R), "Rw": rec(Rw), "wdiff_H": rec(w), "dF_idH-O": rec(alone)}
+        for m in BJ.DIFF_FULL:
+            out.update({f"{m}-O": rec(alone), f"{m}-dF_idH": rec(idH), f"{m}-other": rec(other)})
+        return out
+    tc_ok, tc_low = {k: 0.9 for k in ("act", "E", "U", "U_late", "Upts")}, {k: 0.2 for k in ("act", "E", "U", "U_late", "Upts")}
+    full = BJ.diff_sentences(P(), tc_ok)
+    neither = BJ.diff_sentences(P(idH=(0.0, -0.05, 0.05), other=(0.0, -0.05, 0.05)), tc_ok)
+    unread_r = BJ.diff_sentences(P(R=(0.2, 0.1, 0.3)), tc_ok)
+    no_t = BJ.diff_sentences(P(alone=(0.02, -0.03, 0.07)), tc_low)
+    no_ok = BJ.diff_sentences(P(alone=(0.02, -0.03, 0.07)), tc_ok)
+    partly = BJ.diff_sentences(P(alone=(0.18, 0.08, 0.28)), tc_ok)
+    disagree = BJ.diff_sentences(P(lenient={"v": (0.02, -0.03, 0.07)}), tc_ok)
+    check("diff sentences on the edit tasks: carries with 'above no map' and 'follows the item', and with neither; partly; does not; not "
+          "readable by R (below 0.25) for every map; a 'does not' with transport below 0.5 turns 'not readable' (dF_idH keeps 'does not', "
+          "no qualifier); U_late takes U's other-item control as a note; the lenient rule's other sentence adds 'the scoring rules disagree'; "
+          "the weight difference's branches on the edit tasks",
+          full["maps"]["dF_E"] == f"dF_E: {BJ.DIFF_CARRIES}; {BJ.ABOVE_NOMAP}; {BJ.FOLLOWS}"
+          and neither["maps"]["dF_U"] == f"dF_U: {BJ.DIFF_CARRIES}; {BJ.NOT_ABOVE_NOMAP}; {BJ.NOT_FOLLOWS}"
+          and full["maps"]["dF_U_late"].endswith("(U's other-item control, a note)") and full["maps"]["dF_idH"] == f"dF_idH (no map): {BJ.DIFF_CARRIES}"
+          and partly["maps"]["dF_act"].startswith(f"dF_act: {BJ.DIFF_PARTLY}; ") and no_ok["maps"]["dF_Upts"] == f"dF_Upts: {BJ.DIFF_NO}"
+          and no_t["maps"]["dF_Upts"] == f"dF_Upts: {BJ.TRANSPORT_UNREADABLE}" and no_t["maps"]["dF_idH"] == f"dF_idH (no map): {BJ.DIFF_NO}"
+          and all(v.split(": ", 1)[1] == BJ.DIFF_UNREADABLE for v in unread_r["maps"].values())
+          and disagree["maps"]["dF_E"] == f"dF_E: {BJ.DIFF_CARRIES}; {BJ.ABOVE_NOMAP}; {BJ.FOLLOWS}; {BJ.RULES_DISAGREE}"
+          and full["wdiff"] == BJ.WD_CARRIES and BJ.diff_sentences(P(w=(0.15, 0.05, 0.25)), tc_ok)["wdiff"] == BJ.WD_PARTLY
+          and BJ.diff_sentences(P(w=(0.05, 0.01, 0.09)), tc_ok)["wdiff"] == BJ.WD_NO
+          and BJ.diff_sentences(P(Rw=(0.08, 0.02, 0.14)), tc_ok)["wdiff"] == BJ.WD_UNREADABLE
+          and BJ.diff_sentences(P(Rw=(0.3, -0.01, 0.6)), tc_ok)["wdiff"] == BJ.WD_UNREADABLE, (full["maps"], no_t["maps"], disagree["maps"]))
 
 
 def test_job_diff(tmp: pathlib.Path):
@@ -2083,13 +2099,14 @@ def test_job_diff(tmp: pathlib.Path):
             rm.append({**row(x, sx, "F_shuffled", "x"), "host": BJ.MAP_HOST})
     for name, rows_ in (("j3", r3), ("srows", rs), ("map1", rm)):
         (root / f"{name}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows_))
-    (root / "j3_metrics.json").write_text(json.dumps({"steps": {"items": {"ids": [x["id"] for x in items]}}}))
+    others = {x["id"]: {"id": word[(k + 1) % len(word)]["id"], "gold": word[(k + 1) % len(word)]["gold"], "from": "sample"} for k, x in enumerate(word)}
+    (root / "j3_metrics.json").write_text(json.dumps({"steps": {"items": {"ids": [x["id"] for x in items], "others": others}}}))
     I.write_set(root / "questions.jsonl", JQ.build(fake_jeopardy(root / "jeopardy.parquet"), 12)[0][5])
     paths = {"dev": root / "dev.jsonl", "published": root / "published4.jsonl", "rows-f": root / "rows_F.parquet", "rows-o": root / "rows_O.parquet",
              "heads": root / "heads", "pointer": root / "pointer.json", "p0": root / "p0", "items-from": root / "j3.jsonl",
              "ids-from": root / "j3_metrics.json", "alone-from": root / "map1.jsonl", "srows-from": root / "srows.jsonl", "questions": root / "questions.jsonl"}
     repo, out = pathlib.Path(__file__).resolve().parents[3], root / "job_diff"
-    joins = "dF_act,dF_E,dF_U,dF_U_late,dF_Upts,dF_act_rand,dF_E_rand,dF_U_rand,dF_Upts_rand"
+    joins = "dF_act,dF_E,dF_U,dF_U_late,dF_Upts,dF_idH,dF_act_other,dF_E_other,dF_U_other,dF_Upts_other,dF_act_rand,dF_E_rand,dF_U_rand,dF_Upts_rand"
     cmd = [sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_join", "--core", f"{MODULE}:diff_core", "--out", str(out / "out"), "--work", str(out / "work"),
            "--sample", "join2", "--per-task", "40", "--strict", "--earlier-strict", "--joins", joins, "--fit-prompts", "8", "--heldout-prompts", "4",
            "--dev-per-task", "4", "--max-minutes", "75"] + [x for k, v in paths.items() for x in (f"--{k}", str(v))]
@@ -2104,22 +2121,24 @@ def test_job_diff(tmp: pathlib.Path):
           res.returncode == 0 and "BYTEGRAFT_JOIN_OK" in res.stdout and not gates(m)
           and kg == {"1", "2", "3", "4", "5", "6", "17", "18", "19", "20", "24", "25", "26", "27", "28", "29", "30", "31"}
           and set(st["items"]["by_task"]) == {"del_word"}, res.stderr[-3000:])
-    check("diff job: strict and lenient scores per condition with the paired differences from the host alone and from each map's random "
-          "control; R and the weight difference's reference; a sentence per map and the weight difference's; E, U, Upts and U_late carry (the "
-          "host shares main's embeddings and unembedding), act does not (main's landed writes on the fit text never vary along F's skill "
-          "direction: coverage 0 at the skill layers); the counts (texts differing, fixed, broken, end of text, contains_word's Yes and No); "
-          "the fits (ρ, ties and shapes, held-out errors) and the agreement table",
-          set(dr["host"]) == {"O", "wdiff"} | set(joins.split(",")) and set(dr["main"]) == {"O", "dF_id", "wdiff"}
-          and all("minus_control" in dr["host"][c]["strict"] for c in BJ.DIFF_FULL) and set(dr["sentences"]["maps"]) == set(BJ.DIFF_FULL)
-          and dr["sentences"]["wdiff"] in (BJ.WD_CARRIES, BJ.WD_NO, BJ.WD_PARTLY, BJ.WD_UNREADABLE)
-          and dr["main"]["dF_id"]["strict"]["minus_O"]["mean"]["mean"] == 1.0 and dr["host"]["dF_E"]["strict"]["minus_O"]["mean"]["mean"] == 1.0
-          and all(dr["sentences"]["maps"][m].startswith(f"{m}: {BJ.DIFF_CARRIES}") for m in ("dF_E", "dF_U", "dF_Upts", "dF_U_late"))
-          and dr["sentences"]["maps"]["dF_act"].startswith(f"dF_act: {BJ.DIFF_NO}")
-          and all(r["coverage"] == 0.0 for r in st["diff_fit"]["act"] if r["layer"] in (12, 13))
-          and dr["fits"]["tied_and_shapes"]["main"]["tied"] is False
-          and len(dr["agreement"]) == 16 and {"E", "U", "Upts"} <= set(dr["fits"]["tokens"]) and "diff_sentences" in st["summary"]
+    P_ = dr.get("differences", {})
+    check("diff job: R and every map read on the edit tasks with both rules; R = 1.0; E, U, Upts and U_late carry but are 'not above no map' "
+          "(the identity at the near host does as well) and 'do not follow the item' (the fake's skill is the same on the other item); act's "
+          "'does not' turns 'not readable' (its transport cosine is below 0.5: main's landed writes differ between items only by round-off along a "
+          "direction its map drops); dF_idH carries; the "
+          "other-item and random controls on the subset; counts, transport per map and layer, 176 tensor rows and S's first-step landed over "
+          "own in the host's facts; the summary holds the sentences",
+          P_["R"]["edit"]["strict"]["mean"]["mean"] == 1.0 and P_["R"]["edit"]["items"] == 6 and P_["dF_E-other"]["edit"]["items"] == 6
+          and all(dr["sentences"]["maps"][m] == f"{m}: {BJ.DIFF_CARRIES}; {BJ.NOT_ABOVE_NOMAP}; {BJ.NOT_FOLLOWS}" for m in ("dF_E", "dF_U", "dF_Upts"))
+          and dr["sentences"]["maps"]["dF_act"] == f"dF_act: {BJ.TRANSPORT_UNREADABLE}" and dr["sentences"]["maps"]["dF_idH"] == f"dF_idH (no map): {BJ.DIFF_CARRIES}"
+          and dr["transport_cosine"]["act"] < BJ.TRANSPORT_LINE and set(dr["transport_cosine"]) == {"identity", "act", "E", "U", "Upts", "U_late"}
+          and set(dr["subset"]["conditions"]) == {c for c in joins.split(",") if c.endswith(("_other", "_rand"))}
+          and len(dr["host_facts"]["tensors"]) == 176 and len(dr["host_facts"]["s_landed_over_own_first_step"]) == 16
+          and dr["accuracy_main"]["dF_id"]["edit"]["items"] == 6 and dr["sentences"]["wdiff"] == BJ.WD_CARRIES
           and {"texts_differ", "fixed", "broken", "stopped_at_end_of_text", "contains_word_yes_no"} <= set(dr["counts_host"]["dF_act"])
-          and "[diff reading]" in res.stdout and "[diff agreement]" in res.stdout, (dr.get("sentences"), res.stderr[-2000:]))
+          and "diff_sentences" in st["summary"] and "transport_cosine" in st["summary"]
+          and "[diff reading]" in res.stdout and "[diff transport]" in res.stdout and "[diff contains_word Yes, No]" in res.stdout,
+          (dr.get("sentences"), dr.get("transport_cosine"), res.stderr[-2000:]))
 
 
 def main():

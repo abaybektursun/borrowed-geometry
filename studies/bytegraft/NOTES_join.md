@@ -4,12 +4,13 @@ diff_1, map_1, then dist_1 and srows_1 (2026-11-11) are first, then pair_1, join
 
 # diff_1 (2026-11-11)
 
-Same job file, `--joins dF_act,dF_E,dF_U,dF_U_late,dF_Upts,dF_act_rand,dF_E_rand,dF_U_rand,dF_Upts_rand --alone-from <map_1 decodes>
---srows-from <srows_1 decodes> --questions <bank>` (GRAFT step 21, the coordinator's brief of 2026-11-11 with its two additions: the
-`Upts` map and the `wdiff` arm). Built, not launched. Reviewed at a80a0c783 (`review_2026-11-11_diff1.md`: no W; C1, C2, N1, N2 and N5
-fixed as the coordinator ordered). Weight-free tests in `bytegraft_dryrun_join.py`: 113 checks, all pass (diff_1 8).
-Why: map_1 (all 12 gates true) gave H alone 0.170, F_map 0.000, S_map 0.120, main_map 0.105 with text equal to H alone on 6 of 200,
-F_mapT 0.045, S_mapT 0.110: the replace form fails on fidelity, so this form keeps the host's own writes and adds only the skill part.
+Same job file, `--joins dF_act,dF_E,dF_U,dF_U_late,dF_Upts,dF_idH,dF_act_other,dF_E_other,dF_U_other,dF_Upts_other --alone-from <map_1
+decodes> --srows-from <srows_1 decodes> --ids-from <join_3 metrics> --questions <bank>` (GRAFT step 21; the coordinator's brief with its
+two additions, the `Upts` map and the `wdiff` arm; the review at a80a0c783, `review_2026-11-11_diff1.md`, C1, C2, N1, N2 and N5 fixed;
+then the round after audit 2026-11-11c §6, below). Built, not launched. Weight-free tests in `bytegraft_dryrun_join.py`: 113 checks, all
+pass (diff_1 8). Why: map_1 (all 12 gates true) gave H alone 0.170, F_map 0.000, S_map 0.120, main_map 0.105 with text equal to H alone on
+6 of 200, F_mapT 0.045, S_mapT 0.110: the replace form fails on fidelity, so this form keeps the host's own writes and adds only the
+skill part.
 
 ## The join form
 
@@ -47,59 +48,78 @@ then `hidden_states = residual + hidden_states`; each layer builds its own norm 
 
 ## Conditions, on map_1's 200 word-task items in its order (the subset is map_1's F_shuffled items, asserted)
 
-At H: H alone; `dF_act`, `dF_E`, `dF_U`, `dF_U_late`, `dF_Upts` on the 200; `dF_act_rand`, `dF_E_rand`, `dF_U_rand`, `dF_Upts_rand` on the
-100-item subset (a Gaussian rescaled to ‖T d‖ at every (item, step, layer, row), seeded from (map, item, layer, row): one independent
-draw per map, and at a row the same direction at every step, as T d is; review C1 and N3); `wdiff` on the 200 (every body tensor
-W_H + (W_F − W_S) in float64, no donors, no hooks; H restored and its state root checked after, the arm run in place). At main (host =
-main, T = the identity) on the subset: main alone, `dF_id`, and `wdiff` (asserted equal to F's body grafted into main, `graft_body`, since
-S's body is main's; main restored and checked). R = dF_id − main alone; Rw = wdiff at main − main alone.
+At H: H alone; `dF_idH` (the difference form with T = the identity, no map; audit §6 item 1) and `dF_act`, `dF_E`, `dF_U`, `dF_U_late`,
+`dF_Upts` on the 200; `dF_act_other`, `dF_E_other`, `dF_U_other`, `dF_Upts_other` on the 100-item subset (audit §6 item 2): the same map
+applied to n_S(F_out) − n_S(S_out) taken from join_3's other item of the task (its recorded pairing, `steps.items.others`, every pair
+re-checked by `other_ok`: same task, no shared word, sentence or stem, opposite gold on contains_word), the donors reading that item's
+prompt followed by the host's answer so far, rows matched by `Join.align` (the last line's rows, the deciding rows among them, by their
+span counted from the end: join_3's own rule, so no new alignment rule), added at the same rows and layers; `wdiff` on the 200. At main
+(host = main, T = the identity) on all 200 items (audit §6 item 4): main alone, `dF_id`, `wdiff` (asserted equal to F's body grafted into
+main). The random controls (`dF_<map>_rand`, seeded from (map, item, layer, row)) stay in the code and the dry run, not in this launch.
+
+## The positive control for T (audit §6 item 3; no decoding)
+
+On the 200 items' last prompt rows, for consecutive items of a task (i, i + 1; 195 pairs), per layer: Δ_main = main's landed attention
+write at i minus at i + 1, Δ_H = H's own; per map and layer the mean cosine between Δ_main R and Δ_H and the mean ‖Δ_main R‖ / ‖Δ_H‖, the
+identity's beside as the floor (`transport`). Per map, `transport_cosine` = the mean cosine over the layers it acts at (12 to 15 for
+U_late), in `steps.summary`.
 
 ## Known answers (each stops)
 
-Main's 1 to 6 (unchanged); the host's 17 to 20; 24, main alone reproduces join_3's stored O texts and strict flags on the subset; 25,
-the whole landed change n_main(F_out) − n_main(main_out) added after the norm (the output there replaced by the norm of F's output) gives
-srows_1's stored deciding texts on 4 items per task, a first difference allowed only where this decode's top-two gap is below 1e-3
-(recorded); 26 and 31, main and H restored exactly after the weight-difference arm (state roots); 27, H alone reproduces map_1's stored
-O texts and flags on the 200; 28, each map fitted main -> main is the identity on its held-out rows (relative error at most 1e-4; the
-entry-wise deviation from I is printed beside, not gated: a ridge cannot be the identity in directions its fit rows do not span, and on
-the fakes the embedding has zero columns); 29, S as both donors (d = 0) gives H alone's tokens on 4 items per task; 30, each random
-vector's realized norm equals ‖T d‖ (max relative deviation printed, at most 1e-9).
+Main's 1 to 6 (unchanged); the host's 17 to 20; 24, main alone reproduces join_3's stored O texts and strict flags on all 200; 25, the
+whole landed change added after the norm gives srows_1's stored deciding texts on 4 items per task, a first difference allowed only where
+this decode's top-two gap is below 1e-3 (recorded); 26 and 31, main and H restored exactly after the weight-difference arm (state roots);
+27, H alone reproduces map_1's stored O texts and flags on the 200; 28, each map fitted main -> main is the identity on its held-out rows
+(relative error at most 1e-4; the entry-wise deviation from I printed beside, not gated; for E, U and Upts a code check, as the audit's
+item 7 says); 29, S as both donors (d = 0) gives H alone's tokens on 4 items per task; 30, each random vector's realized norm equals
+‖T d‖ (when random controls run).
 
-## Scores and the sentences (frozen; in `steps.summary`)
+## Scores and the sentences (frozen; in `steps.summary`; audit §6 item 5)
 
-Every condition by the strict rule and the lenient one (the text before the first quote, stripped, against the stripped gold), per task
-and as the mean of task means, with paired intervals for (condition − host alone) and, per map, (map − its random control on the subset).
-From the strict numbers: when R is below 0.2225, every map prints "not readable: the difference form does not carry the skill on main";
-else per map "carries" when (map − H alone) has its interval above 0 and is at least R/2, "does not" when below R/4 or its interval holds
-0, else "partly"; each with "the random direction of equal norm gives nothing" when (its random control − H alone on the subset) has an
-interval holding 0 or below 0, otherwise "the random direction also moves the host: the reading does not count"; `dF_U_late` carries
-`dF_U_rand`'s note as a note. The weight difference: "not readable: the weight difference does not carry the skill on main" when Rw is
-below 0.10 or its interval holds 0; else "the weight difference carries the skill into H" when (wdiff at H − H alone) has its interval
-above 0 and is at least Rw/2, "it does not" when below Rw/4 or its interval holds 0, else "partly". Printed per condition: texts that
-differ from the host alone, fixed and broken against it, decodes stopped at end of text, and on contains_word the answers Yes and No.
-Every difference and accuracy line on stdout prints the lenient read beside the strict one (review N5); both are in the metrics.
+Every condition by the strict and the lenient rule, per task and as the mean of task means, on all five tasks and on the four edit tasks
+(del_word, ins_word, sub_word, swap_word: 160 items, 80 on the subset), with paired intervals (`diff_pair`) for (condition − host
+alone), (map − dF_idH), (map − its other-item control, on the subset), R = dF_id − main alone, Rw = wdiff at main − main alone, and wdiff at
+H − H alone. The edit tasks by the strict rule decide; contains_word is printed apart with its Yes and No counts and enters no sentence;
+all five-task numbers and the lenient reads stay on stdout and in the metrics. The rule (`map_line`, `diff_sentences`):
+- R < 0.25 (half of main's edit-task skill part in dist_1, 96 against 16 of 160: 0.500): every map prints "not readable: the difference
+  form does not carry the skill on main".
+- Else per map, and for `dF_idH` read by the same rule as "no map": "carries" when (m − H alone) has its interval above 0 and its mean is
+  at least R/2; "does not" when below R/4 or its interval holds 0; else "partly".
+- A "does not" prints as "not readable: this map does not carry main's own differences into H's" when the map's transport cosine is below
+  0.5 (not for `dF_idH`).
+- Appended to "carries" or "partly": "above no map" when (m − dF_idH) has its interval above 0, else "not above no map: the gain is not the
+  map's"; and "follows the item" when (m − its other-item control) on the subset's edit tasks has its interval above 0, else "does not
+  follow the item: the reading does not count as skill" (`dF_U_late` takes `dF_U_other` as a note).
+- When the same rule on the lenient numbers gives another sentence: "the scoring rules disagree: exploratory".
+- `wdiff`: "not readable: the weight difference does not carry the skill on main" when Rw (edit tasks, all 200) is below 0.10 or its
+  interval holds 0; else "the weight difference carries the skill into H" when (wdiff at H − H alone) on the edit tasks has its interval
+  above 0 and is at least Rw/2, "it does not" when below Rw/4 or its interval holds 0, else "partly".
+Printed per condition: texts that differ from the host alone, fixed and broken against it, decodes stopped at end of text, contains_word's
+Yes and No. For G4's distance axis (audit §6 item 9), `diff_host.facts` holds each of the 176 body tensors' Frobenius norm in main and in
+H and their cosine, and `s_landed_over_own_first_step`: per layer, S's write on H at the first step, landed over own (‖N(b + c_S) −
+N(b)‖ / ‖N(b)‖ at the carried rows), the mean over the 200 items.
 
 ## What the code shows to be different from the brief
 
 1. The self-fit gate reads the map's output on held-out rows (relative error at most 1e-4) and prints the entry-wise deviation from I
-   without gating it: a ridge (or a least squares in directions with no data) cannot return I entry-wise within 1e-4 where its rows do not
-   vary, which the fakes show (deviation 1.0 at an all-zero embedding column) and the real fits may meet in low-variance directions.
-2. On the fakes `act` does not carry: main's landed writes on the fit text never vary along F's skill direction (coverage 0 at the skill
-   layers), the same boundary as map_1's review W1; the coverage is printed per layer for the real run.
+   without gating it (a ridge cannot be I entry-wise where its rows do not vary; the fakes show deviation 1.0).
+2. On the fakes `act` does not carry and its transport cosine is below 0.5 (main's landed writes differ between items only by round-off
+   along a direction its map drops), so its "does not" prints "not readable"; E, U, Upts and U_late carry but are "not above no map" and
+   "do not follow the item" (the near host's identity does as well, and the fake's skill is the same on the other item).
 
 ## Sizing
 
-GPU-minutes ≈ 7.5 + 3.9 + 1.9 + 3.1 + (5 · s + 4 · s/2 + 2 · 40 · 7.9) · j / 60 + 3 · 0.02 · s / 60, with s = 1,575 decoded steps per
-condition on the 200 items, j = 0.17 s per joined step. Terms: start, loading and main's known answers 1 to 6; main's phase (main alone,
-25 on 20 items, dF_id on 100, wdiff with its state built, loaded and restored); H's loading and 17 to 20; H alone, the skill differences
-(200 parses and 400 forwards), the act fit (1,300 forwards, about 53 TFLOP of float64 moments) and the token fits; the five maps on 200
-items, the four controls on 100, 29; H alone and the two wdiff arms. About 7.5 + 3.9 + 1.9 + 3.1 + 33.2 + 1.6 = 51 GPU-minutes. The plan's
-every-decode estimate is about 41, under `--max-minutes 75`. Peak about 34 GB on the GPU (F, S, main, H; the moments and the token fits
-are transient), about 40 GB of host memory (main's, S's and F's states, the wdiff state).
+GPU-minutes ≈ 7.5 + 6.6 + 1.9 + 4.2 + (6 · s + 4 · s/2) · j / 60 + 1.1, with s = 1,575 decoded steps per condition on the 200 items and
+j = 0.17 s per joined step. Terms: start, loading and main's known answers 1 to 6; main's phase on all 200 (main alone, 25 on 20 items,
+dF_id, wdiff with its state built, loaded and restored); H's loading and 17 to 20; H alone, the first-step differences with S's
+first-step join and the hosts' own writes (200 items), the act fit (1,300 forwards, about 53 TFLOP of float64 moments), the token fits,
+the transport and 29; dF_idH and the five maps on 200, the four other-item controls on 100; wdiff at H. About 7.5 + 6.6 + 1.9 + 4.2 + 35.9
++ 1.1 = 57 GPU-minutes. The plan's every-decode estimate is about 49, under `--max-minutes 90`. Peak about 37 GB on the GPU during the
+token fits (the review's N6), about 40 GB of host memory.
 
 ## Launch (checked with `BG_DRY=1`; nothing launched)
 
-`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B/snapshots/a1847dff35000b4271fa70afc5db10fd29fedbdf,models--allenai--OLMo-2-0425-1B/snapshots/9d3e43659f00c17e6da23cf32333afd1fc39fa1a,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/diff_1 --args " --out /work/out --sample join2 --items-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/decodes.jsonl --ids-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/metrics.json --per-task 40 --strict --earlier-strict --joins dF_act,dF_E,dF_U,dF_U_late,dF_Upts,dF_act_rand,dF_E_rand,dF_U_rand,dF_Upts_rand --alone-from s3://pg-lineage-769063704696/results/bytegraft/join/map_1/out/decodes.jsonl --srows-from s3://pg-lineage-769063704696/results/bytegraft/join/srows_1/out/decodes.jsonl --questions s3://pg-lineage-769063704696/results/bytegraft/bank/jeopardy_1/out/jeopardy_items_5shot.jsonl --max-minutes 75 --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"`
+`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B/snapshots/a1847dff35000b4271fa70afc5db10fd29fedbdf,models--allenai--OLMo-2-0425-1B/snapshots/9d3e43659f00c17e6da23cf32333afd1fc39fa1a,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/diff_1 --args " --out /work/out --sample join2 --items-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/decodes.jsonl --ids-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/metrics.json --per-task 40 --strict --earlier-strict --joins dF_act,dF_E,dF_U,dF_U_late,dF_Upts,dF_idH,dF_act_other,dF_E_other,dF_U_other,dF_Upts_other --alone-from s3://pg-lineage-769063704696/results/bytegraft/join/map_1/out/decodes.jsonl --srows-from s3://pg-lineage-769063704696/results/bytegraft/join/srows_1/out/decodes.jsonl --questions s3://pg-lineage-769063704696/results/bytegraft/bank/jeopardy_1/out/jeopardy_items_5shot.jsonl --max-minutes 90 --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"`
 
 ## Tests (diff_1)
 

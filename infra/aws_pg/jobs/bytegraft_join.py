@@ -125,7 +125,7 @@ JOINS = {"all": "F", "top32": "F", "top64": "F", "S": "S", "S_scaled": "S", "oth
          "deciding_late": "F", "deciding_early": "F", "rows_empty": "F", "late_plus_early": "F", "S_rows": "S", "F_map": "F", "S_map": "S",
          "F_shuffled": "F", "F_procrustes": "F", "main_map": "main", "self_map": "O", "F_mapT": "F", "S_mapT": "S",
          **{k: "F" for k in ("dF_act", "dF_E", "dF_U", "dF_U_late", "dF_Upts", "dF_act_rand", "dF_E_rand", "dF_U_rand", "dF_Upts_rand",
-                             "dF_id", "dF_whole", "dF_zero")}}     # condition -> donor
+                             "dF_id", "dF_whole", "dF_zero", "dF_idH", "dF_act_other", "dF_E_other", "dF_U_other", "dF_Upts_other")}}  # condition -> donor
 ROWS = {"context": "context", "deciding": "deciding", "deciding_late": "deciding", "deciding_early": "deciding", "rows_empty": "none",
         "late_plus_early": "deciding", "S_rows": "deciding"}       # join_4: the row set a condition carries (others: every matched row)
 LATE = 4                                      # join_4: deciding_late carries the last LATE layers, deciding_early the rest
@@ -191,10 +191,16 @@ TASK_LABEL = "maps fitted with the tasks' prompt format in the fit text (dev pro
 DIFFS = {"dF_act": ("act", "all", "map"), "dF_E": ("E", "all", "map"), "dF_U": ("U", "all", "map"), "dF_U_late": ("U", "late", "map"),
          "dF_Upts": ("Upts", "all", "map"), "dF_act_rand": ("act", "all", "rand"), "dF_E_rand": ("E", "all", "rand"),
          "dF_U_rand": ("U", "all", "rand"), "dF_Upts_rand": ("Upts", "all", "rand"), "dF_id": ("id", "all", "map"),
-         "dF_whole": (None, "all", "whole"), "dF_zero": ("act", "all", "zero")}
+         "dF_whole": (None, "all", "whole"), "dF_zero": ("act", "all", "zero"), "dF_idH": ("id", "all", "map"),
+         "dF_act_other": ("act", "all", "other"), "dF_E_other": ("E", "all", "other"), "dF_U_other": ("U", "all", "other"),
+         "dF_Upts_other": ("Upts", "all", "other")}
 DIFF_MAPS = ("act", "E", "U", "Upts")
 DIFF_FULL = ("dF_act", "dF_E", "dF_U", "dF_U_late", "dF_Upts")                     # on the 200 items
 DIFF_RAND = {"dF_act": "dF_act_rand", "dF_E": "dF_E_rand", "dF_U": "dF_U_rand", "dF_U_late": "dF_U_rand", "dF_Upts": "dF_Upts_rand"}
+DIFF_OTHER = {"dF_act": "dF_act_other", "dF_E": "dF_E_other", "dF_U": "dF_U_other", "dF_U_late": "dF_U_other", "dF_Upts": "dF_Upts_other"}
+DIFF_TRANSPORT = {"dF_act": "act", "dF_E": "E", "dF_U": "U", "dF_U_late": "U_late", "dF_Upts": "Upts"}
+DIFF_LAUNCH = set(DIFF_FULL) | {"dF_idH"} | set(DIFF_OTHER.values())          # the launch's --joins (audit 2026-11-11c §6); the random controls optional
+EDIT_TASKS = ("del_word", "ins_word", "sub_word", "swap_word")                    # the deciding quantity: the four edit tasks
 LATE_LAYERS, TOKEN_LAMBDA, TOKEN_FIT_SHARE, DIFF_KA_PER_TASK = (12, 13, 14, 15), 1e-9, 0.9, 4
 R_LINE, WDIFF_LINE, RAND_TOL = 0.2225, 0.10, 1e-9
 DIFF_CARRIES, DIFF_NO, DIFF_PARTLY = "carries", "does not", "partly"
@@ -203,6 +209,11 @@ RAND_NOTHING = "the random direction of equal norm gives nothing"
 RAND_MOVES = "the random direction also moves the host: the reading does not count"
 WD_CARRIES, WD_NO, WD_PARTLY = "the weight difference carries the skill into H", "it does not", "partly"
 WD_UNREADABLE = "not readable: the weight difference does not carry the skill on main"
+R_EDIT_LINE, TRANSPORT_LINE = 0.25, 0.5       # half of main's edit-task skill part in dist_1 (96 against 16 of 160: 0.500); the transport line
+TRANSPORT_UNREADABLE = "not readable: this map does not carry main's own differences into H's"
+ABOVE_NOMAP, NOT_ABOVE_NOMAP = "above no map", "not above no map: the gain is not the map's"
+FOLLOWS, NOT_FOLLOWS = "follows the item", "does not follow the item: the reading does not count as skill"
+RULES_DISAGREE = "the scoring rules disagree: exploratory"
 MAP_SEED, SELF_TOL, NOMAP_PER_TASK, SELF_ITEMS, SELF_LAMBDA = 20261111, 1e-4, 8, 24, 1e-9
 MAP_CARRIES, MAP_NO, MAP_PARTLY = ("the closed-form map carries F's skill into this host", "it does not",
                                    "the closed-form map partly carries F's skill into this host")
@@ -748,22 +759,25 @@ class Join:
         if kind in TOKEN_MAPS:
             return self.mapped_token(ids, self.models["main"] if kind == "main_map" else self.models["O"], self.maps[MAPS[kind][1]])
         if kind in DIFFS:
-            return self.diff_step(ids, states, kind, n_prompt)
+            return self.diff_step(ids, states, kind, n_prompt, template)
         return self.step(ids, states, "O" if kind == "identity" else JOINS.get(kind, "F"), self.sets[kind], write, kind == "S_scaled", template,
                          ROWS.get(kind), n_prompt, kind == "late_plus_early", kind == "S_rows", self.maps[MAPS[kind][1]] if kind in MAPS else None)
 
     @torch.no_grad()
-    def diff_step(self, ids: list, states: dict, kind: str, n_prompt: int) -> tuple:
+    def diff_step(self, ids: list, states: dict, kind: str, n_prompt: int, template=None) -> tuple:
         """diff_1's step: the host's forward with, after each chosen layer's post_attention_layernorm and at the carried deciding rows
         (`row_set`: O's last prompt row and every generated row, among the rows both parses match), the skill part
         d = n_S(F_out) − n_S(S_out) mapped by T (row form: d R), F_out and S_out the donors' o_proj outputs at their rows matched to the
         host's, n_S S's post_attention_layernorm (main's, asserted at load). Modes: "rand", a Gaussian of the same norm per (map, item,
         layer, row) in place of T d; "zero", S as both donors (d = 0); "whole" (known answer 1), the host's landed output there replaced
-        by its own norm of F's attention output, the whole landed change n(F_out) − n(main_out)."""
+        by its own norm of F's attention output, the whole landed change n(F_out) − n(main_out); "other" (audit 2026-11-11c §6), the
+        donors read join_3's other item of the task followed by the host's answer so far, rows matched by `align` (the last line's rows,
+        the deciding rows among them, by their span counted from the end), so d is taken from that other item."""
         O = self.models["O"]
         name, which, mode = DIFFS[kind]
         spans = H.token_spans(ids, self.to_bytes)
-        maps = {n: H.row_map(spans, H.patch_spans(states[n]["mask"])) for n in ("F", "S")}
+        maps = {n: H.row_map(spans, H.patch_spans(states[n]["mask"])) if template is None
+                else self.align(spans, H.patch_spans(states[n]["mask"]), template, spans[-1][1], states[n]["x"].shape[1] - 1) for n in ("F", "S")}
         shared = sorted(set(maps["F"]) & set(maps["S"]))
         rows = sorted(self.row_set("deciding", shared, n_prompt))
         adds, f_out = {}, {}
@@ -832,7 +846,7 @@ class Join:
         kind = WIRED.get(cond, cond)
         self.diff_item = item["id"]
         assert (wire is None) == (cond not in WIRED), (cond, wire)
-        assert (other is None) == (kind != "other"), (cond, other)
+        assert (other is None) == (kind != "other" and DIFFS.get(kind, (0, 0, 0))[2] != "other"), (cond, other)
         src, template = (other, template_bytes(item)) if other is not None else (item, None)
         if other is not None:
             assert other["task"] == item["task"] and other["context"].encode("utf-8")[:template] == item["context"].encode("utf-8")[:template], other["id"]
@@ -1070,8 +1084,10 @@ def host_facts(main, host, M) -> dict:
     body = [k for k in sm if M.BODY_KEY.match(k)]
     num = sum(float((sh[k].double() - sm[k].double()).pow(2).sum()) for k in body)
     den = sum(float(sm[k].double().pow(2).sum()) for k in body)
+    tensors = [{"name": k, "norm_main": float(sm[k].double().norm()), "norm_host": float(sh[k].double().norm()),
+                "cosine": float((sm[k].double() * sh[k].double()).sum() / (sm[k].double().norm() * sh[k].double().norm()).clamp_min(1e-300))} for k in body]
     return {"names_shapes_equal": [(k, tuple(v.shape)) for k, v in sm.items()] == [(k, tuple(v.shape)) for k, v in sh.items()],
-            "body_tensors": len(body), "distance": (num / den) ** 0.5, "root": M.state_root(M.state_of(host))}
+            "body_tensors": len(body), "distance": (num / den) ** 0.5, "root": M.state_root(M.state_of(host)), "tensors": tensors}
 
 
 def as_host(J, host) -> None:
@@ -1639,17 +1655,25 @@ def final_rms(model, prompts: list, tok) -> float:
 
 
 @torch.no_grad()
-def landed_differences(J, dec: list, main, host) -> tuple:
-    """diff_1: at the first step's deciding row (O's last prompt row) of each item where both parses match it: per layer d =
-    n_S(F_out) − n_S(S_out), and main's and the host's own landed writes at that row; float64 [n, d] each, and n."""
-    D, HL, ML, n = collections.defaultdict(list), collections.defaultdict(list), collections.defaultdict(list), 0
+def landed_differences(J, dec: list, main, host) -> dict:
+    """diff_1, at the first step of each item: d = n_S(F_out) − n_S(S_out) per layer at the deciding row (O's last prompt row) where both
+    parses match it, with main's and the host's own landed writes there (D, HL, ML; float64 [n, d]); main's and the host's landed writes
+    at every item's last prompt row (MA, HA: the positive control, audit 2026-11-11c §6 item 3); and S's write on the host at that first
+    step, landed over own per layer, the mean over items (item 9's activation distance)."""
+    D, HL, ML, HA, MA = (collections.defaultdict(list) for _ in range(5))
+    rel, n = [], 0
     for x in dec:
         ids = [J.otok.bos_token_id] + J.otok.encode(x["context"], add_special_tokens=False)
         spans, st = H.token_spans(ids, J.to_bytes), {k: J.start(k, x, False) for k in ("F", "S")}
         rm, r = {k: H.row_map(spans, H.patch_spans(st[k]["mask"])) for k in st}, len(ids) - 1
+        hl, ml = landed_outputs(host, ids), landed_outputs(main, ids)
+        for L in hl:
+            HA[L].append(hl[L][r])
+            MA[L].append(ml[L][r])
+        J.host(ids, st, "S", contextlib.nullcontext(), None, len(ids))
+        rel.append([v / w if w > 0 else None for v, w in zip(J.last_record["landed"], J.last_record["own"])])
         if r in rm["F"] and r in rm["S"]:
             n += 1
-            hl, ml = landed_outputs(host, ids), landed_outputs(main, ids)
             for L in st["F"]["z"]:
                 nS = T.body(J.models["S"])[L].post_attention_layernorm
                 f = st["F"]["z"][L][rm["F"][r]] @ J.w["F"][L].T
@@ -1659,7 +1683,38 @@ def landed_differences(J, dec: list, main, host) -> tuple:
                 ML[L].append(ml[L][r])
         J.memo.clear()
     stack = lambda v: {L: torch.stack(rows) for L, rows in v.items()}      # noqa: E731
-    return stack(D), stack(HL), stack(ML), n
+    per = [[r[L] for r in rel if r[L] is not None] for L in range(len(rel[0]))]
+    return {"D": stack(D), "HL": stack(HL), "ML": stack(ML), "HA": stack(HA), "MA": stack(MA), "n": n,
+            "s_landed_over_own_first_step": [float(np.mean(v)) if v else None for v in per]}
+
+
+def transport(dec: list, MA: dict, HA: dict, R: dict) -> dict:
+    """The positive control for T (audit 2026-11-11c §6 item 3), no decoding: for consecutive items of a task (i, i + 1), at their last
+    prompt rows, Δ_main = main's landed write at i minus at i + 1 and Δ_H the host's; per map and layer the mean cosine between Δ_main R
+    and Δ_H and the mean ‖Δ_main R‖ / ‖Δ_H‖ over the pairs where neither is 0, the identity's beside as the floor; per map,
+    transport_cosine = the mean cosine over the layers it acts at (12 to 15 for U_late; 0 when no layer has a pair)."""
+    idx = collections.defaultdict(list)
+    for k, x in enumerate(dec):
+        idx[x["task"]].append(k)
+    pairs = [(v[j], v[j + 1]) for v in idx.values() for j in range(len(v) - 1)]
+    first, second = [p[0] for p in pairs], [p[1] for p in pairs]
+    per = {m: [] for m in ("identity",) + DIFF_MAPS}
+    for L in sorted(MA):
+        dm, dh = MA[L][first] - MA[L][second], HA[L][first] - HA[L][second]
+        for m in per:
+            t = dm if m == "identity" else dm @ R[m][L]
+            ok = (t.norm(dim=1) > 0) & (dh.norm(dim=1) > 0)
+            per[m].append({"layer": L, "pairs": int(ok.sum()),
+                           "cosine": float(torch.nn.functional.cosine_similarity(t[ok], dh[ok], dim=1).mean()) if bool(ok.any()) else None,
+                           "norm_ratio": float((t[ok].norm(dim=1) / dh[ok].norm(dim=1)).mean()) if bool(ok.any()) else None})
+
+    def mean_cos(rows, layers):
+        v = [r["cosine"] for r in rows if r["layer"] in layers and r["cosine"] is not None]
+        return float(np.mean(v)) if v else 0.0
+    every = range(len(MA))
+    tc = {m: mean_cos(per[m], every) for m in per}
+    tc["U_late"] = mean_cos(per["U"], LATE_LAYERS)
+    return {"pairs": len(pairs), "per_layer": per, "transport_cosine": tc}
 
 
 def fit_diff_maps(main, host, prompts: list, tok, n_fit: int, D: dict) -> tuple:
@@ -1737,24 +1792,32 @@ def wdiff_state(host_state: dict, f_state: dict, s_state: dict, M) -> dict:
     return {k: (v.double() + f_state[k].double() - s_state[k].double()).to(v.dtype) if M.BODY_KEY.match(k) else v for k, v in host_state.items()}
 
 
-def diff_scores(items: list, recs: dict, conds: list, base: str, controls: dict = None) -> dict:
-    """Per condition, strict and lenient (the text before the first quote, stripped, against the stripped gold) accuracy per task and as the
-    mean of task means with intervals, on the items it was decoded on; the paired difference from `base` on those items; and, for a
-    condition with a control in `controls`, the paired difference from it on the items both were decoded on (the subset)."""
+def flags_by(xs: list, recs: dict, c: str, rule: str):
+    return np.asarray([recs[c][x["id"]]["correct"] if rule == "strict" else Q.answer_of(recs[c][x["id"]]["generated"]).strip() == x["gold"].strip()
+                       for x in xs], dtype=float)
+
+
+def diff_acc(items: list, recs: dict, c: str) -> dict:
+    """A condition's accuracy on the items it was decoded on, by the strict and the lenient rule (the text before the first quote,
+    stripped, against the stripped gold), per task and as the mean of task means with intervals, on all five tasks and on the four edit
+    tasks (the deciding quantity)."""
+    xs = [x for x in items if x["id"] in recs[c]]
     out = {}
-    for c in conds:
-        for rule in ("strict", "lenient"):
-            def part(xs, other):
-                dr = task_draws(xs)
-                v = lambda k: np.asarray([recs[k][x["id"]]["correct"] if rule == "strict" else      # noqa: E731
-                                          Q.answer_of(recs[k][x["id"]]["generated"]).strip() == x["gold"].strip() for x in xs], dtype=float)
-                return summarize(dr, v(c), list(dr)), summarize(dr, v(c) - v(other), list(dr))
-            xs = [x for x in items if x["id"] in recs[c]]
-            acc, diff = part(xs, base)
-            out.setdefault(c, {})[rule] = {"accuracy": acc, "minus_" + base: diff, "items": len(xs)}
-            if controls and c in controls:
-                k = controls[c]
-                out[c][rule]["minus_control"] = {"control": k, **part([x for x in xs if x["id"] in recs[k]], k)[1]}
+    for scope, ys in (("all", xs), ("edit", [x for x in xs if x["task"] in EDIT_TASKS])):
+        dr = task_draws(ys)
+        out[scope] = {**{rule: summarize(dr, flags_by(ys, recs, c, rule), list(dr)) for rule in ("strict", "lenient")}, "items": len(ys)}
+    return out
+
+
+def diff_pair(items: list, recs: dict, a: str, b: str) -> dict:
+    """(a − b) on the items both were decoded on, paired, by both rules, per task and as the mean of task means, on all five tasks and
+    on the four edit tasks."""
+    xs = [x for x in items if x["id"] in recs[a] and x["id"] in recs[b]]
+    out = {}
+    for scope, ys in (("all", xs), ("edit", [x for x in xs if x["task"] in EDIT_TASKS])):
+        dr = task_draws(ys)
+        out[scope] = {**{rule: summarize(dr, flags_by(ys, recs, a, rule) - flags_by(ys, recs, b, rule), list(dr)) for rule in ("strict", "lenient")},
+                      "items": len(ys)}
     return out
 
 
@@ -1773,34 +1836,50 @@ def diff_counts(items: list, recs: dict, conds: list, base: str) -> dict:
     return out
 
 
-def diff_sentences(sc_h: dict, sc_m: dict) -> dict:
-    """diff_1's frozen sentences from the strict numbers: R = dF_id − main alone on the subset; per map, "not readable" when R is below
-    R_LINE, else carries / does not / partly against R (interval above 0 and at least R/2; below R/4 or the interval holds 0); each with
-    its random control's note (dF_U_late's from dF_U_rand, as a note); and the weight-difference sentence against wdiff at main."""
-    R = sc_m["dF_id"]["strict"]["minus_O"]["mean"]
-    out = {"R": R, "maps": {}}
-    for m in DIFF_FULL:
-        d = sc_h[m]["strict"]["minus_O"]["mean"]
-        sentence = DIFF_UNREADABLE if R["mean"] < R_LINE else dist_reading(d, R["mean"], (DIFF_CARRIES, DIFF_NO, DIFF_PARTLY))
-        rd = sc_h[DIFF_RAND[m]]["strict"]["minus_O"]["mean"]
-        note = RAND_MOVES if rd["lo"] > 0 else RAND_NOTHING
-        out["maps"][m] = f"{m}: {sentence}; {note}" + (" (dF_U_rand's control, a note)" if m == "dF_U_late" else "")
-    Rw = sc_m["wdiff"]["strict"]["minus_O"]["mean"]
-    w = sc_h["wdiff"]["strict"]["minus_O"]["mean"]
-    out["Rw"] = Rw
+def map_line(d_alone: dict, R: dict, tc=None, d_idH=None, d_other=None, note: bool = False) -> str:
+    """One map's frozen sentence from the edit-task numbers of one rule (audit 2026-11-11c §6): not readable when R is below R_EDIT_LINE;
+    else carries / does not / partly against R; "does not" becomes TRANSPORT_UNREADABLE when the map's transport cosine is below
+    TRANSPORT_LINE; "carries" and "partly" get "above no map" (or not) from (m − dF_idH) and "follows the item" (or not) from (m − its
+    other-item control). dF_idH passes no tc and no appendix."""
+    if R["mean"] < R_EDIT_LINE:
+        return DIFF_UNREADABLE
+    s = dist_reading(d_alone, R["mean"], (DIFF_CARRIES, DIFF_NO, DIFF_PARTLY))
+    if s == DIFF_NO and tc is not None and tc < TRANSPORT_LINE:
+        return TRANSPORT_UNREADABLE
+    if s != DIFF_NO and d_idH is not None:
+        s += f"; {ABOVE_NOMAP if d_idH['lo'] > 0 else NOT_ABOVE_NOMAP}; {FOLLOWS if d_other['lo'] > 0 else NOT_FOLLOWS}" + \
+             (" (U's other-item control, a note)" if note else "")
+    return s
+
+
+def diff_sentences(P: dict, tc: dict) -> dict:
+    """diff_1's frozen sentences (the coordinator's brief after audit 2026-11-11c §6). P holds `diff_pair` records: "R" (dF_id − main alone),
+    "Rw" (wdiff at main − main alone), "wdiff_H" (wdiff at H − H alone), and per map "<m>-O", "<m>-dF_idH", "<m>-other" (on the subset),
+    with "dF_idH-O". The edit tasks decide, by the strict rule; the same rule on the lenient numbers, when it gives another sentence, adds
+    RULES_DISAGREE. `tc`: each map's transport cosine."""
+    out = {"R": P["R"]["edit"], "Rw": P["Rw"]["edit"], "maps": {}}
+    for m in list(DIFF_FULL) + ["dF_idH"]:
+        line = {}
+        for rule in ("strict", "lenient"):
+            g = lambda k: P[k]["edit"][rule]["mean"]      # noqa: E731
+            line[rule] = (map_line(g(f"{m}-O"), g("R")) if m == "dF_idH" else
+                          map_line(g(f"{m}-O"), g("R"), tc[DIFF_TRANSPORT[m]], g(f"{m}-dF_idH"), g(f"{m}-other"), m == "dF_U_late"))
+        out["maps"][m] = f"{m}{' (no map)' if m == 'dF_idH' else ''}: {line['strict']}" + (f"; {RULES_DISAGREE}" if line["lenient"] != line["strict"] else "")
+    Rw, w = P["Rw"]["edit"]["strict"]["mean"], P["wdiff_H"]["edit"]["strict"]["mean"]
     out["wdiff"] = WD_UNREADABLE if Rw["mean"] < WDIFF_LINE or Rw["lo"] <= 0 <= Rw["hi"] else dist_reading(w, Rw["mean"], (WD_CARRIES, WD_NO, WD_PARTLY))
     return out
 
 
-def run_diff(a, J, M, o, lib, joins: list, items: list, dec: list, stored2: dict, dev: dict, work, out, stop, gates: dict, o_state: dict,
-             s_state: dict) -> dict:
-    """diff_1 after main's known answers. On main (host = main, T = the identity), the 100-item subset: main alone (24: join_3's stored O
-    texts), known answer 25 (the whole landed change added after the norm gives srows_1's stored deciding texts on 4 items per task, a
-    first difference allowed only at a near-tie), dF_id, and the weight-difference arm (its state equal to F's body grafted into main;
-    26: main restored exactly). Then the stage-1-end host: 17 to 20; H alone on the 200 items (27: map_1's stored O texts); the skill
-    differences at the first step; the four maps (28: each fitted main -> main is the identity on its held-out rows); the agreement table;
-    29: S as both donors gives H alone's tokens on 4 items per task; the joined conditions (200 items; the random controls on the subset;
-    30: their norms); the weight-difference arm at H (31: H restored exactly). Scores, counts and the frozen sentences."""
+def run_diff(a, J, M, o, lib, joins: list, items: list, dec: list, stored2: dict, dev: dict, others: dict, work, out, stop, gates: dict,
+             o_state: dict, s_state: dict) -> dict:
+    """diff_1 after main's known answers. On main (host = main, T = the identity), all 200 items: main alone (24: join_3's stored O texts),
+    known answer 25 (the whole landed change added after the norm gives srows_1's stored deciding texts on 4 items per task, a first
+    difference allowed only at a near-tie), dF_id, and the weight-difference arm (its state equal to F's body grafted into main; 26: main
+    restored exactly). Then the stage-1-end host: 17 to 20; H alone (27: map_1's stored O texts); the first-step differences, the hosts'
+    own landed writes and S's first-step write on H; the four maps (28: each fitted main -> main is the identity on its held-out rows);
+    the agreement table and the positive control (transport); 29: S as both donors gives H alone's tokens; the joined conditions (dF_idH
+    and the maps on the 200, the other-item controls with join_3's pairing and any random controls on the subset; 30: the random norms);
+    the weight-difference arm at H (31). The paired differences on the edit tasks and on all five, both rules; counts; the sentences."""
     from infra.pg import bytegraft_items as I
     for L, (ls, lm) in enumerate(zip(T.body(J.models["S"]), T.body(o))):
         ns, nm = ls.post_attention_layernorm, lm.post_attention_layernorm
@@ -1811,11 +1890,10 @@ def run_diff(a, J, M, o, lib, joins: list, items: list, dec: list, stored2: dict
     sub_ids = {i for t, v in by_t.items() for i in random.Random(f"{MAP_SEED}:sub:{t}").sample(v, min(SUBSET_PER_TASK, len(v)))}
     m1 = [json.loads(x) for x in (work / "alone.jsonl").read_text().splitlines() if x.strip()]
     stored_h = {r["id"]: r for r in m1 if r.get("host") == MAP_HOST and r["condition"] == "O"}
-    shuffled_ids = {r["id"] for r in m1 if r.get("host") == MAP_HOST and r["condition"] == "F_shuffled"}
-    assert shuffled_ids == sub_ids, "the subset rule does not give map_1's subset"
+    assert {r["id"] for r in m1 if r.get("host") == MAP_HOST and r["condition"] == "F_shuffled"} == sub_ids, "the subset rule does not give map_1's subset"
     sr = {r["id"]: r for r in (json.loads(x) for x in (work / "srows.jsonl").read_text().splitlines() if x.strip()) if r["condition"] == "deciding"}
     ka = [x for t in sorted(by_t) for x in [y for y in dec if y["task"] == t][:DIFF_KA_PER_TASK]]
-    sub_dec, f_state = [x for x in dec if x["id"] in sub_ids], lib.state("F")
+    f_state = lib.state("F")
     keep = lambda r: {k: v for k, v in r.items() if k not in ("states", "logits")}      # noqa: E731
 
     def write(rows, host):
@@ -1845,7 +1923,7 @@ def run_diff(a, J, M, o, lib, joins: list, items: list, dec: list, stored2: dict
         return recs
     t0 = time.time()
     J.models["main"] = o
-    recs_m = {"O": alone_against(sub_dec, {i: stored2[(i, "O")] for i in sub_ids}, "24 main alone reproduces join_3's stored O texts on the subset")}
+    recs_m = {"O": alone_against(dec, {x["id"]: stored2[(x["id"], "O")] for x in dec}, "24 main alone reproduces join_3's stored O texts")}
     ties, differ = [], []
     for x in ka:
         r = J.decode(x, "dF_whole", keep_logits=True)
@@ -1858,7 +1936,7 @@ def run_diff(a, J, M, o, lib, joins: list, items: list, dec: list, stored2: dict
     out.save("diff_hook", {"items": len(ka), "near_ties": ties, "differ": differ}, t0)
     if differ:
         stop("known answer 25")
-    for x in sub_dec:
+    for x in dec:
         recs_m.setdefault("dF_id", {})[x["id"]] = keep(J.decode(x, "dF_id"))
         J.memo.clear()
     assert all(torch.equal(f_state[k], v) for k, v in M.graft_body(o_state, f_state).items() if M.BODY_KEY.match(k)) and \
@@ -1867,9 +1945,9 @@ def run_diff(a, J, M, o, lib, joins: list, items: list, dec: list, stored2: dict
     ws = wdiff_state(o_state, f_state, s_state, M)
     assert all(torch.equal(ws[k], f_state[k]) for k in ws if M.BODY_KEY.match(k)), "the weight difference at main is not F's body grafted into main"
     del ws
-    recs_m["wdiff"] = wdiff(o, o_state, sub_dec, "26 main is restored exactly after the weight-difference arm")
+    recs_m["wdiff"] = wdiff(o, o_state, dec, "26 main is restored exactly after the weight-difference arm")
     write([r for c in recs_m for r in recs_m[c].values()], "main")
-    out.save("diff_main", {"subset": len(sub_dec), "forwards": dict(J.forwards), "memory": T.memory()}, t0)
+    out.save("diff_main", {"items": len(dec), "forwards": dict(J.forwards), "memory": T.memory()}, t0)
     t0 = time.time()
     commit = HOST_REVISIONS[MAP_HOST][0]
     host = M.load("token_1b", device=str(o.device), revision=commit)
@@ -1886,14 +1964,16 @@ def run_diff(a, J, M, o, lib, joins: list, items: list, dec: list, stored2: dict
         stop("diff_1 known answers " + ", ".join(k for k, v in g.items() if not v))
     t0 = time.time()
     recs = {"O": alone_against(dec, stored_h, "27 H alone reproduces map_1's stored O texts")}
-    D, HL, ML, n_d = landed_differences(J, dec, o, host)
+    ld = landed_differences(J, dec, o, host)
+    facts["s_landed_over_own_first_step"] = ld["s_landed_over_own_first_step"]
     qs = I.load_set(work / "questions.jsonl")
     assert len(qs) >= a.fit_prompts + a.heldout_prompts
     fit_prompts = qs[:a.fit_prompts] + dev_prompts(dev, items, a.dev_per_task)
-    J.diff_maps, fits = fit_diff_maps(o, host, fit_prompts + qs[a.fit_prompts:a.fit_prompts + a.heldout_prompts], J.otok, len(fit_prompts), D)
+    J.diff_maps, fits = fit_diff_maps(o, host, fit_prompts + qs[a.fit_prompts:a.fit_prompts + a.heldout_prompts], J.otok, len(fit_prompts), ld["D"])
     gates["28 each map fitted main -> main is the identity on its held-out rows"] = max(fits["self_heldout_error"].values()) <= SELF_TOL
-    agree = agreement(D, HL, ML, J.diff_maps)
-    out.save("diff_fit", {"fit_prompts": len(fit_prompts), "deciding_rows": n_d, **fits, "agreement": agree, "memory": T.memory()}, t0)
+    agree, tr = agreement(ld["D"], ld["HL"], ld["ML"], J.diff_maps), transport(dec, ld["MA"], ld["HA"], J.diff_maps)
+    out.save("diff_fit", {"fit_prompts": len(fit_prompts), "deciding_rows": ld["n"], **fits, "agreement": agree, "transport": tr,
+                          "s_landed_over_own_first_step": ld["s_landed_over_own_first_step"], "memory": T.memory()}, t0)
     if not gates["28 each map fitted main -> main is the identity on its held-out rows"]:
         stop("known answer 28")
     zero = [x["id"] for x in ka if J.decode(x, "dF_zero")["tokens"] != recs["O"][x["id"]]["tokens"]]
@@ -1903,9 +1983,9 @@ def run_diff(a, J, M, o, lib, joins: list, items: list, dec: list, stored2: dict
         stop("known answer 29")
     t0 = time.time()
     for n, x in enumerate(dec):
-        here = [c for c in joins if DIFFS[c][2] != "rand" or x["id"] in sub_ids]
+        here = [c for c in joins if DIFFS[c][2] not in ("rand", "other") or x["id"] in sub_ids]
         for c in here:
-            recs.setdefault(c, {})[x["id"]] = keep(J.decode(x, c))
+            recs.setdefault(c, {})[x["id"]] = keep(J.decode(x, c, other=others[x["id"]] if DIFFS[c][2] == "other" else None))
             J.memo.clear()
         write([recs[c][x["id"]] for c in here], MAP_HOST)
         out.save("progress", {"items_done": n + 1, "of": len(dec), "forwards": dict(J.forwards), "memory": T.memory()}, t0)
@@ -1914,13 +1994,19 @@ def run_diff(a, J, M, o, lib, joins: list, items: list, dec: list, stored2: dict
         stop("known answer 30")
     recs["wdiff"] = wdiff(host, M.state_of(host), dec, "31 H is restored exactly after the weight-difference arm")
     write(list(recs["wdiff"].values()), MAP_HOST)
-    sc_h = diff_scores(items, recs, ["O"] + joins + ["wdiff"], "O", {c: DIFF_RAND[c] for c in DIFF_FULL})
-    sc_m = diff_scores([x for x in items if x["id"] in sub_ids], recs_m, ["O", "dF_id", "wdiff"], "O")
-    return {"subset": {"items": len(sub_ids), "per_task": SUBSET_PER_TASK, "conditions": [c for c in joins if DIFFS[c][2] == "rand"] + ["main: O, dF_id, wdiff"]},
-            "host": sc_h, "main": sc_m, "counts_host": diff_counts(items, recs, joins + ["wdiff"], "O"),
-            "counts_main": diff_counts([x for x in items if x["id"] in sub_ids], recs_m, ["dF_id", "wdiff"], "O"),
-            "sentences": diff_sentences(sc_h, sc_m), "random_norm_max_relative_deviation": J.rand_dev,
-            "fits": {k: v for k, v in fits.items() if k != "act"}, "agreement": agree}
+    P = {"R": diff_pair(items, recs_m, "dF_id", "O"), "Rw": diff_pair(items, recs_m, "wdiff", "O"), "wdiff_H": diff_pair(items, recs, "wdiff", "O"),
+         "dF_idH-O": diff_pair(items, recs, "dF_idH", "O")}
+    for m in DIFF_FULL:
+        P.update({f"{m}-O": diff_pair(items, recs, m, "O"), f"{m}-dF_idH": diff_pair(items, recs, m, "dF_idH"),
+                  f"{m}-other": diff_pair(items, recs, m, DIFF_OTHER[m])})
+    for c in [c for c in joins if DIFFS[c][2] in ("rand", "other")]:
+        P[f"{c}-O"] = diff_pair(items, recs, c, "O")
+    return {"subset": {"items": len(sub_ids), "per_task": SUBSET_PER_TASK, "conditions": [c for c in joins if DIFFS[c][2] in ("rand", "other")]},
+            "accuracy_host": {c: diff_acc(items, recs, c) for c in recs}, "accuracy_main": {c: diff_acc(items, recs_m, c) for c in recs_m},
+            "differences": P, "counts_host": diff_counts(items, recs, [c for c in recs if c != "O"], "O"),
+            "counts_main": diff_counts(items, recs_m, ["dF_id", "wdiff"], "O"), "sentences": diff_sentences(P, tr["transport_cosine"]),
+            "transport": tr, "transport_cosine": tr["transport_cosine"], "random_norm_max_relative_deviation": J.rand_dev,
+            "fits": {k: v for k, v in fits.items() if k != "act"}, "agreement": agree, "host_facts": facts}
 
 
 def items_only(a, out, work, read_bytes) -> None:
@@ -2258,10 +2344,11 @@ def main() -> None:
     assert not hosts or (hosts[0] == "main" and set(hosts) <= set(HOST_REVISIONS) and len(set(hosts)) == len(hosts) and a.earlier_strict
                          and joins == ["all", "S"] and not a.localize), "--host-revision: known names, main first, an earlier strict run's items, joins all,S"
     diffmode = "dF_act" in joins
-    assert diffmode == bool(a.alone_from) == bool(a.srows_from) and (not diffmode or (set(DIFF_FULL) | set(DIFF_RAND.values())) <= set(joins)
-                                                                    <= set(DIFF_FULL) | set(DIFF_RAND.values()) and a.sample == "join2"
-                                                                    and a.earlier_strict and a.questions and not a.localize and not hosts), \
-        "diff_1: --joins of the five dF maps and four random controls, with --alone-from, --srows-from and --questions, on an earlier strict run's items"
+    assert diffmode == bool(a.alone_from) == bool(a.srows_from) and (not diffmode or DIFF_LAUNCH <= set(joins) <= DIFF_LAUNCH | set(DIFF_RAND.values())
+                                                                    and a.sample == "join2" and a.earlier_strict and a.questions and a.ids_from
+                                                                    and not a.localize and not hosts), \
+        "diff_1: --joins of the five dF maps, dF_idH and the four other-item controls (random controls optional), with --alone-from, " \
+        "--srows-from, --questions and --ids-from, on an earlier strict run's items"
     assert not a.questions or hosts or "F_map" in joins or diffmode, "--questions goes with --host-revision, map_1 or diff_1"
     f_stored = a.localize or bool(hosts) or srows or "F_map" in joins or diffmode      # F's records are the earlier run's; F is not decoded here
     from infra.aws_pg.jobs.bytegraft_args import write_args
@@ -2495,12 +2582,12 @@ def main() -> None:
         share = min(1.0, SUBSET_PER_TASK * len(WORD_TASKS) / max(1, len(dec)))
         every += (tokens(dec) * (share - 1) * sum(c in SUBSET_CONDS for c in joins) + 2 * tokens(dec[:KA_ITEMS])
                   + tokens(dec[:NOMAP_PER_TASK * len(WORD_TASKS)]) + 2 * tokens(dec[:SELF_ITEMS])) * joined_s / 60 + 3.5
-    if diffmode:                    # diff_1: the random controls and main's dF_id on the subset; known answers 19, 20, 25, 29; four plain arms; the fits
+    if diffmode:                    # diff_1: the controls on the subset, main's dF_id on all; known answers 19, 20, 25, 29; the first-step S join; four plain arms; the fits
         share = min(1.0, SUBSET_PER_TASK * len(WORD_TASKS) / max(1, len(dec)))
         per_item = tokens(dec) / max(1, len(dec))
-        n_joined = sum(share if DIFFS[c][2] == "rand" else 1.0 for c in joins) + share
-        every = ((tokens(dec) * n_joined + per_item * (2 * DIFF_KA_PER_TASK * len(WORD_TASKS) + 2 * KA_ITEMS)) * joined_s / 60
-                 + O_STEP_S * tokens(dec) * (2 + 2 * share) / 60 + 4.0)
+        n_joined = sum(share if DIFFS[c][2] in ("rand", "other") else 1.0 for c in joins) + 1.0
+        every = ((tokens(dec) * n_joined + per_item * (2 * DIFF_KA_PER_TASK * len(WORD_TASKS) + 2 * KA_ITEMS) + len(dec)) * joined_s / 60
+                 + O_STEP_S * tokens(dec) * 4 / 60 + 4.0)
     out.save("plan", {"items": len(items), "gold_tokens": gold_tokens, "joined_decodes": len(items) * len(joined),
                       "question_prompt_rows_mean": rows(qd) if qd else None, "measured_prompt_rows_mean": rows(k_items),
                       "question_step_scale": scale, "hosts": max(1, len(hosts)), "minutes_at_measured_joined_step": round(minutes, 1),
@@ -2512,30 +2599,42 @@ def main() -> None:
     if a.max_minutes is not None and every > a.max_minutes:
         stop(f"the plan's estimate is above {a.max_minutes} minutes")
     if diffmode:                               # diff_1: its own run, then done
-        dr = run_diff(a, J, M, o, lib, joins, items, dec, stored2, dev, work, out, stop, gates, o_state, s_state)
-        se = dr["sentences"]
-        both = lambda v, key="minus_O": f"strict {json.dumps(v['strict'][key]['mean'])}, lenient {json.dumps(v['lenient'][key]['mean'])}"  # noqa: E731
-        print(f"[diff R] dF_id − main alone on the subset: {both(dr['main']['dF_id'])}; wdiff at main − main alone: {both(dr['main']['wdiff'])} "
-              "(the sentences read the strict numbers)", flush=True)
+        j3 = json.loads(read_bytes(a.ids_from))["steps"]["items"]["others"]
+        others = {x["id"]: published[j3[x["id"]]["id"]] for x in dec}
+        assert all(other_ok(x, others[x["id"]], lib.core.score.YES_NO) and others[x["id"]]["task"] == x["task"] for x in items), \
+            "join_3's other item breaks the other-item rule"
+        dr = run_diff(a, J, M, o, lib, joins, items, dec, stored2, dev, others, work, out, stop, gates, o_state, s_state)
+        se, P = dr["sentences"], dr["differences"]
+        two = lambda k, scope="edit": (f"strict {json.dumps(P[k][scope]['strict']['mean'])}, lenient "      # noqa: E731
+                                       f"{json.dumps(P[k][scope]['lenient']['mean'])} ({P[k][scope]['items']} items)")
+        print(f"[diff R] dF_id − main alone, edit tasks: {two('R')}; all five: {two('R', 'all')}", flush=True)
+        print(f"[diff Rw] wdiff at main − main alone, edit tasks: {two('Rw')}; all five: {two('Rw', 'all')}", flush=True)
         for m, line in se["maps"].items():
-            print(f"[diff reading] {line} ({m} − H alone: {both(dr['host'][m])}; − its random control on the subset: "
-                  f"{both(dr['host'][m], 'minus_control')})", flush=True)
-        for c in [c for c in joins if DIFFS[c][2] == "rand"]:
-            print(f"[diff control] {c} − H alone on the subset: {both(dr['host'][c])}", flush=True)
-        print(f"[diff reading, weight difference] {se['wdiff']} (wdiff at H − H alone: {both(dr['host']['wdiff'])})", flush=True)
-        for key, sc in (("H", dr["host"]), ("main", dr["main"])):
-            print(f"[diff accuracy at {key}] " + "; ".join(f"{c} strict {v['strict']['accuracy']['mean']['mean']:.3f}, lenient "
-                                                           f"{v['lenient']['accuracy']['mean']['mean']:.3f}" for c, v in sc.items()), flush=True)
-        print(f"[diff, {dr['subset']['items']} items, {SUBSET_PER_TASK} per task, seeded] {', '.join(dr['subset']['conditions'])}", flush=True)
+            parts = [f"− H alone {two(m + '-O')}"] + ([] if m == "dF_idH" else [f"− dF_idH {two(m + '-dF_idH')}", f"− its other-item control {two(m + '-other')}"])
+            print(f"[diff reading] {line} (edit tasks: " + "; ".join(parts) + f"; all five, − H alone: {two(m + '-O', 'all')})", flush=True)
+        for c in dr["subset"]["conditions"]:
+            print(f"[diff control] {c} − H alone on the subset, edit tasks: {two(c + '-O')}; all five: {two(c + '-O', 'all')}", flush=True)
+        print(f"[diff reading, weight difference] {se['wdiff']} (wdiff at H − H alone, edit tasks: {two('wdiff_H')}; all five: {two('wdiff_H', 'all')})",
+              flush=True)
+        for key, acc in (("H", dr["accuracy_host"]), ("main", dr["accuracy_main"])):
+            print(f"[diff accuracy at {key}, edit tasks] " + "; ".join(f"{c} strict {v['edit']['strict']['mean']['mean']:.3f}, lenient "
+                                                                     f"{v['edit']['lenient']['mean']['mean']:.3f}" for c, v in acc.items()), flush=True)
+            print(f"[diff contains_word at {key}, apart] " + "; ".join(
+                f"{c} strict {v['all']['strict']['contains_word']['mean']:.3f}, lenient {v['all']['lenient']['contains_word']['mean']:.3f}"
+                for c, v in acc.items() if "contains_word" in v["all"]["strict"]), flush=True)
+        print("[diff contains_word Yes, No] " + json.dumps({**{c: v["contains_word_yes_no"] for c, v in dr["counts_host"].items()},
+                                                            **{f"main {c}": v["contains_word_yes_no"] for c, v in dr["counts_main"].items()}}), flush=True)
+        print(f"[diff transport] transport_cosine {json.dumps({k: round(v, 3) for k, v in dr['transport_cosine'].items()})} (the identity's is the "
+              f"floor; {dr['transport']['pairs']} pairs)", flush=True)
         print(f"[diff fits] token fits {json.dumps(dr['fits']['tokens'])}; rho {dr['fits']['rho']:.4f}; tied and shapes "
               f"{json.dumps(dr['fits']['tied_and_shapes'])}", flush=True)
-        print("[diff agreement] " + "; ".join(f"{r['layer']}: " + json.dumps({k: round(v, 3) for k, v in r["cosine"].items()}) + " sizes "
-                                               + json.dumps({k: round(v, 3) for k, v in r["size_over_host_landed"].items()}) + f" d/main {r['d_over_main_landed']:.3f}"
-                                               for r in dr["agreement"]), flush=True)
+        print(f"[diff distance] S's first-step write on H, landed over own per layer {json.dumps(dr['host_facts']['s_landed_over_own_first_step'])}",
+              flush=True)
         out.save("results", {"diff": dr}, time.time())
         out.m["status"] = "ok"
-        out.save("summary", {"diff_sentences": se, "accuracy_host": {c: {r: v[r]["accuracy"]["mean"] for r in v} for c, v in dr["host"].items()},
-                             "accuracy_main": {c: {r: v[r]["accuracy"]["mean"] for r in v} for c, v in dr["main"].items()},
+        out.save("summary", {"diff_sentences": se, "transport_cosine": dr["transport_cosine"],
+                             "accuracy_host": {c: {s_: {r: v[s_][r]["mean"] for r in ("strict", "lenient")} for s_ in ("edit", "all")} for c, v in dr["accuracy_host"].items()},
+                             "accuracy_main": {c: {s_: {r: v[s_][r]["mean"] for r in ("strict", "lenient")} for s_ in ("edit", "all")} for c, v in dr["accuracy_main"].items()},
                              "counts_host": dr["counts_host"], "counts_main": dr["counts_main"], "gates": gates, "forwards": dict(J.forwards),
                              "memory": T.memory()}, time.time())
         print("BYTEGRAFT_JOIN_OK", flush=True)
