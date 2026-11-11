@@ -162,7 +162,10 @@ of a published method, not a new method.
 
 (3) Open: the internal part across coordinates, connections found by agents, the character edits; and what does not hold. The
 character edits do not hold at 1B by composition: spelling, editing the letters and rebuilding the word read 0.050 (F) and 0.006 (O),
-below the direct route in F (`results/bytegraft/chain/chain_2/out/metrics.json` `steps.results.chain`).
+below the direct route in F (`results/bytegraft/chain/chain_2/out/metrics.json` `steps.results.chain`). Exploratory: at stage 1's end a
+residual-stream rotation at layer 11 raises H on the edit tasks from 0.075 to 0.194 (+0.119, 0.069 to 0.169), +0.0875 (0.0375 to
+0.1375) beyond a direct write of the same vectors, not shown to follow the item on 80 items (+0.050, −0.025 to +0.1375); one arm of
+five (`results/bytegraft/join/diff_3h/out/metrics.json` `steps.results.diff3.differences`).
 
 What does not hold. (e) Above both parents: no arrangement tried is above F alone on CUTE plus questions; two-set means: O's shell
 with F's writes 0.389 against F's 0.460 (`pair_1`), F with O's early rows 0.362 against F's 0.469 (`q_token_rows`); the better parent
@@ -955,6 +958,11 @@ that a group matters, where no member does alone, reports it as a group.
    needs it. What the line leaves ("State of the evidence", (m) with its correction): the join reaches the donor's level on
    shared coordinates, about two thirds of its gain through the host's layers; across separately trained networks only an
    output-level part is shown, which is a weaker form of a published method. No sentence says a join is above proxy tuning.
+   Run H run 2026-11-11 (`JOURNAL.md`; `results/bytegraft/join/diff_3h/out/metrics.json` `steps.summary.sentences`,
+   `steps.results.diff3`): 18 known answers passed; 75 minutes against the plan's 53 for the decodes. `dF_proc` 0.225 against its
+   direct-write control's 0.325 ("carries; a direct write to the final norm accounts for it"); at layers 0 to 11 both 0.075 ("does
+   not"); residual rotations at layers 5 and 8 "does not; does not follow the item"; at layer 11 0.194, +0.0875 over its control, "carries;
+   the body takes part; does not follow the item" (+0.050 over its other-item control on 80 items, interval through 0). Next: step 26.
 25. **`chain_1`** (added 2026-11-11, written before its launch; the first step of a new line: the character edits). The text
    route at 1B: the models' own three tasks composed through text.
    Part of the mission's sentence tested: none directly. Reason: it is the conventional method of the new line and runs first
@@ -991,6 +999,25 @@ that a group matters, where no member does alone, reports it as a group.
    `steps.results.chain`): the chain reads 0.050 (F) and 0.006 (O); chain − direct −0.094 (−0.1625 to −0.0375) in F, −0.031 in O;
    printed "the chain is not above the direct route" for both; weakest stage rebuilding the word (F 0.1125, O 0.050); editing the true
    letter sequence F 0.331, O 0.100. The line closes.
+26. **`diff_4`** (added 2026-11-11 after `diff_3` Run H; written before its launch). The fresh read that step 23 froze for a rotation
+   printing "the body takes part" at H.
+   Part of the mission's sentence tested: a host using a donor's signal in its own layers, across separately trained networks, with no
+   training. Conventional version: none beyond the rotation itself (published forms: Ariadne 2610.32581, RISE). Fourth line:
+   2606.03280 reports no effect from additive injection through a linear translator (cosine 0.97) between two Pythia sizes; RISE
+   reports gains of at most about 3.4 points with no direct-write control; neither has a fine-tune's difference or an other-item
+   control. This run adds only the confirmation of one arm.
+   What runs: at H, the layer-11 residual rotation of the donors' difference, its direct-write control and its other-item control, on
+   `pair_1`'s 80 fresh edit items, and the other-item control on all 160 original items.
+   Intention: whether the one positive arm of Run H survives fresh items and follows the item. Surprise: it does both. Then: a
+   closed-form rotation at one late-middle layer carries part of the internal join into a separately trained network; the layer sweep
+   (10, 12, 13) and the size of the effect against the direct write are next, and agents are not needed for this target. If it fails
+   either: the join line is closed as planned and nothing more is run on it.
+   Rule (frozen before launch; edit tasks, strict, lenient beside, paired intervals): "holds on fresh items" when (`dR_11` − H alone)
+   on the 80 fresh items has its interval above 0 and its mean is at least 0.059, "does not hold" when the interval holds 0 or lies
+   below 0, else "partly"; "the body takes part on fresh items" when (`dR_11` − `PR_11`) on the fresh items has its interval above 0;
+   "follows the item" when (`dR_11` − `dR_11_other`) over the 240 edit items of both sets has its interval above 0. "The internal part
+   crosses at layer 11" only when all three are positive. Known answers: the rotation's held-out error equals Run H's; `dR_11`
+   re-decoded on 20 items reproduces Run H's rows; H alone reproduces the stored rows. Cost: about 20 GPU-minutes.
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
    on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
    assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is

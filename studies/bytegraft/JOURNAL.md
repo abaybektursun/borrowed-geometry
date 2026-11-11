@@ -3487,3 +3487,31 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   is below the one-step route in F. By step 25's rule the character-edit line closes. ToCAD (2502.08180 Tables 1 and 2) has the chain
   working at 8 to 9B instruction-tuned models, rebuilding at 0.64 to 0.69.
 - **Limits:** one run; 160 items; four-shot prompts in the bank's formats; base models, no instruction tuning.
+
+## 2026-11-11, `diff_3` Run H: at stage 1's end the rotation of attention writes works only as a direct write (`dF_proc` 0.225 against its direct-write control's 0.325); of three residual-stream rotations, the one at layer 11 raises H on the edit tasks from 0.075 to 0.194, +0.088 beyond a direct write of the same vectors, and is not shown to follow the item on 80 items; exploratory
+
+- **Run:** `results/bytegraft/join/diff_3h` (STATUS `exit=0`, S3 time 19:49:39Z), `bytegraft_join` at `659f07276` (`out/args.json`
+  `PG_GIT_SHA` `659f0727655b`), launched with the reviewer's command, `i-04ecee212db1df94c`, g6e.2xlarge, launched 18:34:32Z (EC2),
+  first heartbeat 18:35:22Z; 75 minutes from launch to STATUS against the plan's 53 for the decodes (`steps.plan`); the decodes took
+  54.4 (`progress.seconds`), the fits 6.2, start and loading the rest. Plan and rule: `GRAFT.md` steps 23 (rule (h)) and 24 (both
+  reading notes written before the numbers were opened). Review `review_2026-11-11_diff3h.md`. 18 known answers passed. `dF_proc` is
+  `diff_2b`'s stored rows (20 re-decoded equal). Host H, `join_3`'s 160 edit items (80 on the subset). Recomputation:
+  `results/diff_3/recompute_h.json`.
+- **Numbers** (right of 160 edit items, strict equals lenient; `steps.results.diff3.accuracy`, `differences`): H alone 12 (0.075).
+  Attention-write rotation, all layers: `dF_proc` 36 (0.225), its direct-write control `P1H_proc` 52 (0.325); `dF_proc` − control
+  −0.100 (−0.1625 to −0.031); the control − H alone +0.250 (0.181 to 0.319). Layers 0 to 11: 12 against 12. Residual rotations
+  (arm, control): layer 5: 14, 13; layer 8: 17, 13 (arm − H alone +0.031, −0.006 to +0.069); layer 11: 31 (5, 13, 12, 1 per task;
+  0.194), 17: arm − H alone +0.119 (0.069 to 0.169), 21 fixed and 2 broken; arm − control +0.0875 (0.0375 to 0.1375); control − H
+  alone +0.031 (0.0 to 0.069); the two texts equal on 75 of 160. On the subset's 80: `dR_11` 13, `dR_11_other` 9, H alone 7; arm −
+  other +0.050 (−0.025 to +0.1375). Fits (`rotations`): held-out error 0.588, 0.548, 0.534 at layers 5, 8, 11 against the mean
+  predictor's 0.845, 0.845, 0.880. `transport_cosine` and its identity floor read exactly 0.0 at all three layers, which looks like a
+  statistic that was not computed; not interpreted.
+- **Printed (frozen;** `steps.summary.sentences`**):** `dF_proc` "carries; a direct write to the final norm accounts for it";
+  `dF_proc_early` "does not"; `dR_5` and `dR_8` "does not; does not follow the item"; `dR_11` "carries; the body takes part; does not
+  follow the item".
+- **Reading:** the rotation of attention writes works only as a direct write, and written inside the body it does worse than written
+  at the output. Of three residual-stream rotations, the one at layer 11 raises H by +0.119, +0.0875 of it beyond a direct write of the
+  same vectors, with a control that does not harm the host; it is not shown to follow the item on 80 items (13 against 9), so by the
+  rule it does not count as skill. One arm of five; exploratory. Step 23 froze the next step for this branch: one read on fresh items
+  (step 26).
+- **Limits:** one run; five arms read at once; the other-item control on 80 items only; `dF_proc`'s rows from `diff_2b`.
