@@ -1,0 +1,354 @@
+{
+ "items": 160,
+ "models": {
+  "F": {
+   "right": {
+    "direct": {
+     "ins_char": 10,
+     "del_char": 4,
+     "sub_char": 9,
+     "swap_char": 0
+    },
+    "s1": {
+     "ins_char": 34,
+     "del_char": 32,
+     "sub_char": 32,
+     "swap_char": 31
+    },
+    "s2_oracle": {
+     "ins_char": 15,
+     "del_char": 9,
+     "sub_char": 20,
+     "swap_char": 9
+    },
+    "s3_oracle": {
+     "ins_char": 0,
+     "del_char": 7,
+     "sub_char": 4,
+     "swap_char": 7
+    },
+    "chain_s2": {
+     "ins_char": 12,
+     "del_char": 8,
+     "sub_char": 18,
+     "swap_char": 9
+    },
+    "chain": {
+     "ins_char": 0,
+     "del_char": 2,
+     "sub_char": 4,
+     "swap_char": 2
+    }
+   },
+   "means": {
+    "direct": {
+     "strict": 0.14375,
+     "lenient": 0.14375
+    },
+    "s1": {
+     "strict": 0.80625,
+     "lenient": 0.80625
+    },
+    "s2_oracle": {
+     "strict": 0.33125,
+     "lenient": 0.33125
+    },
+    "s3_oracle": {
+     "strict": 0.11249999999999999,
+     "lenient": 0.11249999999999999
+    },
+    "chain_s2": {
+     "strict": 0.29375,
+     "lenient": 0.29375
+    },
+    "chain": {
+     "strict": 0.05,
+     "lenient": 0.05
+    }
+   },
+   "chain_minus_direct": {
+    "mean": -0.09375,
+    "lo": -0.15015625000000002,
+    "hi": -0.037500000000000006,
+    "job_interval": [
+     -0.16249999999999998,
+     -0.03749999999999999
+    ]
+   },
+   "first_error_by_strict_flag": {
+    "ins_char": {
+     "s1": 6,
+     "s2": 22,
+     "s3": 12
+    },
+    "del_char": {
+     "s1": 8,
+     "s2": 24,
+     "s3": 6
+    },
+    "sub_char": {
+     "s1": 8,
+     "s2": 15,
+     "s3": 13
+    },
+    "swap_char": {
+     "s1": 9,
+     "s2": 22,
+     "s3": 7
+    }
+   },
+   "first_error_by_passed_text": {
+    "ins_char": {
+     "s1": 6,
+     "s2": 22,
+     "s3": 12
+    },
+    "del_char": {
+     "s1": 8,
+     "s2": 24,
+     "s3": 6
+    },
+    "sub_char": {
+     "s1": 8,
+     "s2": 15,
+     "s3": 13
+    },
+    "swap_char": {
+     "s1": 9,
+     "s2": 22,
+     "s3": 7
+    }
+   },
+   "chain_wrong": {
+    "ins_char": 40,
+    "del_char": 38,
+    "sub_char": 36,
+    "swap_char": 38
+   },
+   "chain_reverts_to_word": {
+    "ins_char": 7,
+    "del_char": 16,
+    "sub_char": 4,
+    "swap_char": 13
+   }
+  },
+  "O": {
+   "right": {
+    "direct": {
+     "ins_char": 6,
+     "del_char": 0,
+     "sub_char": 0,
+     "swap_char": 0
+    },
+    "s1": {
+     "ins_char": 26,
+     "del_char": 23,
+     "sub_char": 27,
+     "swap_char": 24
+    },
+    "s2_oracle": {
+     "ins_char": 8,
+     "del_char": 2,
+     "sub_char": 3,
+     "swap_char": 3
+    },
+    "s3_oracle": {
+     "ins_char": 0,
+     "del_char": 3,
+     "sub_char": 2,
+     "swap_char": 3
+    },
+    "chain_s2": {
+     "ins_char": 8,
+     "del_char": 1,
+     "sub_char": 2,
+     "swap_char": 3
+    },
+    "chain": {
+     "ins_char": 0,
+     "del_char": 0,
+     "sub_char": 1,
+     "swap_char": 0
+    }
+   },
+   "means": {
+    "direct": {
+     "strict": 0.0375,
+     "lenient": 0.0375
+    },
+    "s1": {
+     "strict": 0.625,
+     "lenient": 0.625
+    },
+    "s2_oracle": {
+     "strict": 0.1,
+     "lenient": 0.1
+    },
+    "s3_oracle": {
+     "strict": 0.05,
+     "lenient": 0.056249999999999994
+    },
+    "chain_s2": {
+     "strict": 0.08750000000000001,
+     "lenient": 0.08750000000000001
+    },
+    "chain": {
+     "strict": 0.00625,
+     "lenient": 0.00625
+    }
+   },
+   "chain_minus_direct": {
+    "mean": -0.03125,
+    "lo": -0.0625,
+    "hi": 0.0,
+    "job_interval": [
+     -0.0625,
+     0.0
+    ]
+   },
+   "first_error_by_strict_flag": {
+    "ins_char": {
+     "s1": 14,
+     "s2": 18,
+     "s3": 8
+    },
+    "del_char": {
+     "s1": 17,
+     "s2": 22,
+     "s3": 1
+    },
+    "sub_char": {
+     "s1": 13,
+     "s2": 25,
+     "s3": 1
+    },
+    "swap_char": {
+     "s1": 16,
+     "s2": 21,
+     "s3": 3
+    }
+   },
+   "first_error_by_passed_text": {
+    "ins_char": {
+     "s1": 14,
+     "s2": 18,
+     "s3": 8
+    },
+    "del_char": {
+     "s1": 17,
+     "s2": 22,
+     "s3": 1
+    },
+    "sub_char": {
+     "s1": 13,
+     "s2": 25,
+     "s3": 1
+    },
+    "swap_char": {
+     "s1": 16,
+     "s2": 21,
+     "s3": 3
+    }
+   },
+   "chain_wrong": {
+    "ins_char": 40,
+    "del_char": 40,
+    "sub_char": 39,
+    "swap_char": 40
+   },
+   "chain_reverts_to_word": {
+    "ins_char": 5,
+    "del_char": 9,
+    "sub_char": 7,
+    "swap_char": 6
+   }
+  }
+ },
+ "samples": {
+  "F_chain_right": {
+   "id": "published:del_char:008232",
+   "word": "being",
+   "direct": {
+    "question_tail": "Delete every instance of \" e \" in \" being \". Answer: \"",
+    "gold": " bing",
+    "text": " bein \"",
+    "strict": false
+   },
+   "s1": {
+    "question_tail": "Spell out the word \" being \". Answer: \"",
+    "gold": " b e i n g",
+    "text": " b e i n g \"",
+    "strict": true
+   },
+   "s2_oracle": {
+    "question_tail": "Delete every instance of \" e \" in \" b e i n g \". Answer: \"",
+    "gold": " b i n g",
+    "text": " b i n g \"",
+    "strict": true
+   },
+   "s3_oracle": {
+    "question_tail": "Write the word \" b i n g \". Answer: \"",
+    "gold": " bing",
+    "text": " bing \"",
+    "strict": true
+   },
+   "chain_s2": {
+    "question_tail": "Delete every instance of \" e \" in \" b e i n g \". Answer: \"",
+    "gold": " b i n g",
+    "text": " b i n g \"",
+    "strict": true
+   },
+   "chain": {
+    "question_tail": "Write the word \" b i n g \". Answer: \"",
+    "gold": " bing",
+    "text": " bing \"",
+    "strict": true
+   }
+  },
+  "F_chain_wrong_reverts": {
+   "id": "published:del_char:008059",
+   "word": "how",
+   "direct": {
+    "question_tail": "Delete every instance of \" o \" in \" how \". Answer: \"",
+    "gold": " hw",
+    "text": " how ",
+    "strict": false
+   },
+   "s1": {
+    "question_tail": "Spell out the word \" how \". Answer: \"",
+    "gold": " h o w",
+    "text": " h o w \"",
+    "strict": true
+   },
+   "s2_oracle": {
+    "question_tail": "Delete every instance of \" o \" in \" h o w \". Answer: \"",
+    "gold": " h w",
+    "text": " h o w",
+    "strict": false
+   },
+   "s3_oracle": {
+    "question_tail": "Write the word \" h w \". Answer: \"",
+    "gold": " hw",
+    "text": " hamb",
+    "strict": false
+   },
+   "chain_s2": {
+    "question_tail": "Delete every instance of \" o \" in \" h o w \". Answer: \"",
+    "gold": " h w",
+    "text": " h o w",
+    "strict": false
+   },
+   "chain": {
+    "question_tail": "Write the word \" h o w \". Answer: \"",
+    "gold": " hw",
+    "text": " how ",
+    "strict": false
+   }
+  }
+ },
+ "sentences": {
+  "F": "the chain is not above the direct route",
+  "O": "the chain is not above the direct route"
+ },
+ "checks": "5 gates true; strict and lenient flags re-scored equal the stored ones; right counts, means, chain − direct, first-error stages by strict flag and reverts-to-word equal metrics.json"
+}

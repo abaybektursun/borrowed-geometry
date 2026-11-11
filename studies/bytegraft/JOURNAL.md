@@ -3456,3 +3456,34 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 - **What follows:** (a) every sentence that called the join above proxy tuning now states what was measured; (b) one rule added to
   `GRAFT.md` "How we size work" and one line to `meta/META.md`'s research entry: a comparison sentence names the method's published form
   and the donor-alone number beside it; (c) the join line closes with Run H; the next line is step 25 (`chain_1`, the character edits).
+
+## 2026-11-11, `chain_1` and `chain_2`: at 1B spelling, editing the letters and rebuilding the word do not compose; the chain reads 0.050 (F) and 0.006 (O) on the four character edits, below the direct route in F; printed "the chain is not above the direct route" for both
+
+- **Runs:** `chain_1` (`bytegraft_chain` at `9b12e5844`, `i-06fa61be3b6dc7c0f`, launched 19:07:54Z) exited 1 at start without entering
+  its environment; no result; relaunched as `chain_2`. `chain_2`: `results/bytegraft/chain/chain_2` (STATUS `exit=0`, S3 time
+  19:26:29Z), `bytegraft_chain` at `37de9d2fd` (`out/args.json` `PG_GIT_SHA` `37de9d2fd317`), `i-02952bd929eba9f73`, g6e.4xlarge,
+  launched 19:17:04Z. Plan and rule: `GRAFT.md` first steps, 25. Review `review_2026-11-11_chain1.md` (0 W, 1 C, 5 N). Items:
+  `join_3`'s 160 character-edit items (ins, del, sub, swap char, 40 each), base models, the bank's four-shot formats. 5 known answers
+  passed (`steps.summary.gates`). Recomputation: `results/chain_2/recompute.json`.
+- **Numbers** (right of 160, per task ins, del, sub, swap; `steps.results.chain.<model>.right`, `.accuracy`; strict equals lenient):
+
+| stage (input) | F | O |
+|---|---|---|
+| direct (the word) | 23 (10, 4, 9, 0), 0.144 | 6 (6, 0, 0, 0), 0.0375 |
+| spell the word | 129, 0.806 | 100, 0.625 |
+| edit the true letter sequence | 53 (15, 9, 20, 9), 0.331 | 16 (8, 2, 3, 3), 0.100 |
+| rebuild the word from the true edited letters | 18 (0, 7, 4, 7), 0.1125 | 8 (0, 3, 2, 3), 0.050 |
+| the chain (each stage on the previous stage's text) | 8 (0, 2, 4, 2), 0.050 | 1 (0, 0, 1, 0), 0.006 |
+
+  Chain − direct (`chain_minus_direct`): F −0.094 (−0.1625 to −0.0375); O −0.031 (−0.0625 to 0.0). Weakest stage on true inputs
+  (`weakest_stage`): rebuilding, for both. Of the chain's wrong answers, the unedited word: F 40 of 152 (7, 16, 4, 13), O 27 of 159
+  (`chain_reverts_to_word`). Where the first error enters (`first_error`), F: spelling 31, editing 83, rebuilding 38; O: 60, 86, 13;
+  counted by whether the text passed on equals the true sequence instead of by each stage's strict flag (review C1), the counts are the
+  same.
+- **Printed (frozen;** `steps.summary.sentences`**):** F and O "the chain is not above the direct route".
+- **Reading:** at 1B the three procedures do not compose. Both models spell (0.81, 0.63); neither edits a sequence of letters (F 0.33,
+  O 0.10), though F reads 0.63 on the same edits over words of a sentence (`join_3`), so the skill does not move to letter sequences;
+  neither rebuilds a non-word from its letters (0.11, 0.05), and a quarter of F's wrong chain answers are the unedited word. The chain
+  is below the one-step route in F. By step 25's rule the character-edit line closes. ToCAD (2502.08180 Tables 1 and 2) has the chain
+  working at 8 to 9B instruction-tuned models, rebuilding at 0.64 to 0.69.
+- **Limits:** one run; 160 items; four-shot prompts in the bank's formats; base models, no instruction tuning.
