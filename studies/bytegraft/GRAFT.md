@@ -63,7 +63,7 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 - Bolmo's rows line up with tokens: Stage 1 trained the byte encoder so that O's first four layers give the same states on its pooled
   bytes as on O's embeddings, and boundaries reach over 99% of O's token ends (Bolmo §3.2.1). The two are aligned row by row.
 
-## State of the evidence, 2026-11-11 (after `join_1` to `pair_1`, `q_token_rows`, `srows_1`, `dist_1` and `map_1`)
+## State of the evidence, 2026-11-11 (after `join_1` to `pair_1`, `q_token_rows`, `srows_1`, `dist_1`, `map_1` and `diff_1`)
 
 What holds. (a) F's attention outputs written into O at matched rows at every decoding step, with no training, raise O on the 12
 editing tasks from 0.227 to 0.456 under strict scoring and on the word tasks from 0.175 to 0.630 (`join_3`). Controls (`join_3`): a
@@ -122,6 +122,17 @@ AUDIT c §8.10]. So `map_1` does not count as a test of whether a linear map car
 (`main`'s own writes through them) and no positive control fired on the real models [corrected 2026-11-11, AUDIT c §8.9], [corrected
 2026-11-11, AUDIT c §8.10].
 
+Exploratory, not yet a result. (j) `diff_1`: by its frozen rule every map reads "not readable", because the rule's reference, the
+difference form on `main` with no map, read −0.025 on the edit tasks by the strict rule and +0.225 by the lenient one, both under the
+0.25 line. With stage 1's end as host, adding only F's difference from S after the host's norm at the deciding rows, through the map
+built from the two unembedding matrices and the final norm's gain (`U`), raises the four edit tasks from 0.075 to 0.281 (+0.206,
+0.150 to 0.263; 33 items fixed, 0 broken), above the no-map baseline (+0.2375, 0.181 to 0.300) and above the same map on another
+item's difference (+0.2375, 0.150 to 0.325, on the subset's 80 edit items), which leaves the host where it was (−0.0125); layers 12 to
+15 alone give 0.269. The published vocabulary map (`Upts`, Emb2Emb) and the weight difference (`wdiff`, 2503.20110) take the host to
+0.000 (`results/bytegraft/join/diff_1/out/metrics.json` `steps.summary.accuracy_host`, `steps.results.diff.differences`;
+`results/diff_1/recompute.json`). Not yet read on the named fresh items; whether it is a join inside the host or an addition to its
+logits is step 22.
+
 Against the plan's premise at this size. Information a host lacks can be handed over as text where the input can be changed: the word
 written letter by letter gives O 25 of 25 on spelling, which is copying the gold (bench question 1; AUDIT §8.20). A procedure can be
 had by using the donor itself: F alone 0.510 against the join's 0.456 (`join_3`). A join earns its place only where a procedure must
@@ -163,6 +174,13 @@ number of evaluations; `research_pass_2026-11-11a.md` §5, §8).
   the instrument's floor; the −0.120 is contains_word, where F through the maps writes "The"
   (`results/audit_2026-11-11c/audit_map1.json` `right_by_edit_task`, `contains_word`, `texts_differ_from_alone`) [corrected
   2026-11-11, AUDIT c §8.9].
+  With the difference form at the deciding rows (`diff_1`; exploratory, its frozen rule reads "not readable"), the map built from the
+  two unembedding matrices carries part of the skill to stage 1's end (edit tasks 0.075 to 0.281), and the published weight-difference
+  transfer reads 0.000 there (`wdiff` at H − H alone −0.075, every text changed), as 2503.20110 §4.2 found at 7B across the stage 1 /
+  stage 2 boundary. Per tensor (`steps.results.diff.host_facts.tensors`): every weight matrix of the 16 layers (q, k, v, o, gate, up,
+  down) has a cosine within ±0.002 of 0 between `main` and H, and H's Frobenius norm is 0.37 to 0.65 of `main`'s (median 0.53); the
+  identity map's transport cosine is 0.001. So the relative distance 1.106 is that of nearly orthogonal matrices, one about half the
+  other's size, not a small change (`results/diff_1/recompute.json` `tensor_kinds`).
 - **G5, computational variables** (the owner's, `HANDOFF.md` §2 item 8). Much of what units that matter for a procedure carry is the
   state of a computation (which span to act on, the step reached, a position, a count), not a concept of language; such a variable is
   described by its role (what writes it, what reads it, what changes when set), often not by the text that activates it. Fits: S's first
@@ -274,6 +292,10 @@ that a group matters, where no member does alone, reports it as a group.
   the revision (AUDIT c §2, §5).
 - A rule is written into `GRAFT.md` before launch, not only into the job code: `map_1`'s was frozen in the job code and
   `NOTES_join.md` at `8729b1975` (11:54:19Z), 86 s before the EC2 launch (11:55:45Z), and GRAFT step 20 held none (AUDIT c §3).
+- A reference used as a threshold is itself checked by both scoring rules before it is frozen, on stored rows where they exist.
+  `diff_1`'s R (the difference form on `main` with no map) had no stored rows; its line, 0.25, was taken from `dist_1`'s replace-form
+  join. R read −0.025 by the strict rule, lowered by joined texts that end before the closing quote (93 of 200), and +0.225 by the
+  lenient one; both are under the line, so a clear result elsewhere in the run is unreadable by its own rule.
 - A task read from a sample is quoted with the sample's make-up beside it; contains_char read 0.85 on a sample half made of 1 to 3
   letter words and 0.50 on fresh words of 4 or more letters (`pair_1`).
 - A size-matched control is matched where the effect is carried: `join_3`'s was matched on the norm summed over all carried rows, of
@@ -611,6 +633,48 @@ that a group matters, where no member does alone, reports it as a group.
    (`JOURNAL.md`, the `pair_1` entry, "Items"; `NOTES_join.md` on the tails branch, "pair_1", "Phase 2 (`--sample pair`)"); `pair_1` decoded them on
    `main` only (O, F, the F join and the S join; `out/decodes.jsonl`), never with H. Cost: about 60 to 70 GPU-minutes on one
    g6e.2xlarge.
+   Run 2026-11-11 (`JOURNAL.md`; `results/bytegraft/join/diff_1/out/metrics.json` `steps.summary`, `steps.results.diff`;
+   `results/diff_1/recompute.json`, which reads the weight-difference rows by file order, since they carry the label `O`, and H alone
+   from `map_1`'s rows): all 18 known answers passed. By the frozen rule every map and the no-map baseline print "not readable: the
+   difference form does not carry the skill on main": R = −0.025 (−0.094 to +0.0375) strict, below 0.25; by the lenient rule +0.225
+   (0.144 to 0.306), also below it (on `main` the difference form with no map ends the text before the closing quote on 93 of 200
+   items). `wdiff`: "it does not" (Rw +0.200; `wdiff` at H 0.000). Exploratory, on the edit tasks at H: H alone 0.075; no map 0.044;
+   `act` 0.094; `E` 0.119; `U` 0.281 (+0.206, 0.150 to 0.263, 33 fixed, 0 broken; above no map and above its other-item control by
+   +0.2375 each); `U` at layers 12 to 15 0.269; `Upts` 0.000; `wdiff` 0.000. Every `transport_cosine` is below 0.5 (identity 0.001,
+   `U` 0.096). Next: step 22.
+22. **`diff_2`** (added 2026-11-11 after `diff_1`; written before its launch). Is `diff_1`'s gain a join inside the host or an
+   addition to its logits, does it hold on fresh items, and how far does it reach.
+   Conventional version: proxy tuning (2401.08565): the host's logits plus an expert's minus an anti-expert's, at each step. Doing it:
+   yes, once, in two forms on the same items, because it is the strongest conventional account of `diff_1`'s gain and must be run
+   before any claim: (P1) the logit form of the same quantity: Σ over layers of `main`'s unembedding read of d (through the final
+   norm's gain), added to H's logits at the deciding rows, with no write into H's body; (P2) proxy tuning on body outputs: `main`'s
+   final norm and unembedding applied to F's and to S's last body state at the deciding row, their difference added to H's logits.
+   What runs. Run A, host H: (a) the frozen fresh read: `pair_1`'s fresh items of the five word tasks (80 edit items decide, 20
+   contains_word items printed apart; `results/bytegraft/pair/pair_1/out/metrics.json` `steps.items.ids`): H alone, `dF_U`,
+   `dF_U_late`, `dF_idH`, and `dF_U_other` with pairs drawn inside the fresh set by `join_3`'s pairing rule; (b) on `diff_1`'s 200
+   items: P1, P2, `dF_U` at layers 0 to 11 only, `dF_U` at layer 15 only. Run B, distance and the owed comparisons: `dF_U` with its
+   other-item control at the 50% and 10% hosts (each host alone as its reference; `dist_1`'s stored texts as known answers); at H the
+   rotation maps that Ariadne (2610.32581) and RISE report beat ridge: orthogonal Procrustes on landed attention writes (task-format
+   fit text) and on the token-embedding rows.
+   Intention: either a donor's procedure carried into a host's body through a map built from two weight files, or the same gain from
+   logits alone, which would say the host's body takes no part and the result is proxy tuning across a byte/token interface through a
+   shared unembedding. Surprise: `dF_U` at layers 0 to 11 alone carries a clear part of the gain while P1 does not reach `dF_U`; then
+   the host's own late layers use the signal, and the next step is where (which layers read it). If P1 or P2 matches `dF_U`: the join
+   is a logit addition; say so plainly; what remains new is narrow (the expert is a byte model read through a token model's
+   unembedding), and the plan returns to joins that need the host's body (the internal join works on `main` only). If the fresh read
+   fails: `diff_1`'s gain does not hold; stop building on it. Distance: if `dF_U` holds at the 50% and 10% hosts as at H, the reach of
+   this form is set by the vocabulary, not by the host's coordinates (as a logit addition would predict).
+   Rules (frozen before launch), all on the edit tasks, strict rule, lenient printed, paired intervals: (i) fresh read: "holds" when
+   (`dF_U` − H alone) on the 80 fresh edit items has its interval above 0 and its mean is at least 0.103 (half of `diff_1`'s +0.206),
+   and (`dF_U` − `dF_U_other`) has its interval above 0; "does not hold" when the first interval holds 0 or the mean is below 0.052;
+   else "partly". (ii) logit account: "a logit addition accounts for it" when (`dF_U` − P1) or (`dF_U` − P2) has an interval that
+   holds 0 or lies below 0; "the body takes part" when both intervals are above 0 and (`dF_U` at layers 0 to 11 − H alone) has its
+   interval above 0; else "undecided". (iii) distance, per host: "reaches" when (`dF_U` − host alone) has its interval above 0 and is
+   at least half of H's value in this run or `diff_1`'s +0.206 and (`dF_U` − other-item) is above 0; "does not" when the interval
+   holds 0; else "partly". (iv) each rotation map by `diff_1`'s amended rule with reference +0.206 in place of R. Known answers: H
+   alone reproduces `map_1`'s stored texts; `dF_U` on `diff_1`'s items reproduces `diff_1`'s stored `dF_U` texts on 20 items; each
+   host alone reproduces `dist_1`'s; P1 and P2 with S as both donors add exactly zero. Cost: two runs of about 40 to 50 GPU-minutes
+   each, side by side.
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
    on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
    assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is
@@ -764,7 +828,42 @@ Added 2026-11-11 for step 21 (each read on 2026-11-11 for the claim stated, noth
   stage 2 checkpoints typically benefit only from the end-of-stage-1 difference (end of stage 2: 65.5 alone, 70.3 with it).
 - Oozeer et al., "Activation Space Interventions Can Be Transferred Between Large Language Models" (arXiv 2503.04429; abstract only
   read): interventions such as steering moved between models of the Llama, Qwen and Gemma families by mappings learned between
-  their activation spaces, autoencoders among them.
+  their activation spaces, autoencoders among them. (Read in full for the claim by research pass 8, below.)
+
+Added 2026-11-11 (research pass 8, `research_pass_2026-11-11b.md`; 48 web searches and 16 arXiv listing queries; 21 PDFs, 38 abstracts
+and 1 page read). Four claims behind `diff_1`: two narrowed, one published in weight form, one not found. Read levels as the pass
+states them; they are the literature agent's, except Ariadne's lines on its method and ablations, which the coordinator read.
+- Claim A, a donor and its base beside a host whose coordinates differ, their per-step activation difference added through a map,
+  no training: narrowed, not found as stated (30 queries). Its parts are published. RISE (Huang et al., TACL 2026; PARTIAL) runs
+  models of other families beside a central model at every decoding step, lines up their tokens by shared characters, maps their
+  hidden states by an orthogonal Procrustes rotation fitted on 100,000 corpus tokens and averages them in, with no training. Ariadne
+  (Rinaldi et al., 2610.32581; PARTIAL) maps a fine-tune's activation displacement into a target base of another width by per-block
+  Procrustes maps and compiles it into down_proj, training-free (Qwen2.5: IFEval +18.15, GSM8K +1.15); in its ablations a ridge map
+  stays behind Procrustes and the absolute fine-tuned activation behind the displacement. Oozeer et al. (2503.04429; FULL for the
+  claim) carry activations through trained autoencoder or affine maps, in replace form at one layer. CAST (2510.17902; FULL) carries a
+  LoRA's per-token delta through trained projections. Fixed vectors through fitted maps: 2611.12675 and others. Logit forms: proxy
+  tuning (2401.08565, held), Contrastive Decoding Diffing (2605.25902, ABSTRACT). A hidden-state form of proxy tuning: not found.
+- Claim B, a map built only from embedding or unembedding matrices, used to carry activations: narrowed (12 queries). Dar et al.
+  (2209.02535 §5.2; FULL for the claim) send GPT-2 medium hidden states through E_A E_B⁺ into a GPT-2 base's last layers, in replace
+  form, above chance in 3 of 11 runs; Emb2Emb (2503.21073, held) moves fixed vectors.
+- Claim C, moving a fine-tune to a base that does not share coordinates, without training: published in weight form, with the far
+  case reported weak or failing (13 queries): data-free re-basin (2505.22697), closed-form functional transfer (2602.12952,
+  2605.28444, 2610.32581), data-free LoRA projection (2508.05232); 2503.20110 §4.2 (held) is `diff_1`'s `wdiff` arm at 7B. Not found:
+  an inference-time version that runs the old fine-tune and its base beside the new base.
+- Claim D, LLM agents that find, build and verify connections between two networks: not found (9 queries; the new items are a
+  benchmark, evolutionary merging and one-model agents).
+Correction to pass 7's claim 1 (pass 8 §5): RISE lines up tokens of two tokenizers by the fraction of shared characters and fuses
+hidden states across them at every decoding step, so joining hidden states across tokenizers with rows matched by character span is
+published; pass 7's claim 1 keeps only the absence of a map and the byte/subword pair.
+Comparisons the pass says are owed (its §6): for claim A, proxy tuning (H's logits + F's − S's; F and S emit bytes and H tokens, so
+token probabilities must be built from byte probabilities), RISE's rotation fitted on a corpus, Ariadne's displacement compiled into
+H's down_proj, (act) with an orthogonal Procrustes map in place of ridge, and the trained maps (CAST; 2503.04429; comparison 4 covers
+the trained linear layer); for claim B, the embedding-space kernel E_main E_H⁺ in its replace form and in the difference form, and a
+Procrustes rotation on the shared embedding rows as a variant of (E); for claim C, `wdiff` (in `diff_1`), TransFusion's re-basin of
+W_F − W_S before adding (between checkpoints of one run the matching should be near the identity, itself a check), and GradFix (W_F −
+W_S masked by the sign of H's gradients on a few labeled items). A label-free check before unblinding: the coverage score of each F −
+S against the (act) fit data (2611.12675 §5). If a join carries, the allowed sentence is "not found in the 42 claim A and B queries of
+research pass 8", never "first" (§8.5); a failed `wdiff` across the stage boundary is not new (§8.6).
 
 ## The work this stands on
 
