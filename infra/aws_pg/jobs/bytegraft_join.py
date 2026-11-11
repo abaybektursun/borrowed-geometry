@@ -122,7 +122,7 @@ SEED = 20261105
 WORD_TASKS = H.WORD_TASKS
 JOINS = {"all": "F", "top32": "F", "top64": "F", "S": "S", "S_scaled": "S", "other": "F", "context": "F", "deciding": "F",
          "deciding_late": "F", "deciding_early": "F", "rows_empty": "F", "late_plus_early": "F", "S_rows": "S", "F_map": "F", "S_map": "S",
-         "F_shuffled": "F", "F_procrustes": "F", "main_map": "main", "self_map": "O"}     # condition -> donor
+         "F_shuffled": "F", "F_procrustes": "F", "main_map": "main", "self_map": "O", "F_mapT": "F", "S_mapT": "S"}     # condition -> donor
 ROWS = {"context": "context", "deciding": "deciding", "deciding_late": "deciding", "deciding_early": "deciding", "rows_empty": "none",
         "late_plus_early": "deciding", "S_rows": "deciding"}       # join_4: the row set a condition carries (others: every matched row)
 LATE = 4                                      # join_4: deciding_late carries the last LATE layers, deciding_early the rest
@@ -175,10 +175,14 @@ SROWS = ("O", "deciding", "S_rows")           # srows_1's conditions on main (AU
 # map_1: the stage-1-end host joined through closed-form per-layer maps (GRAFT.md, after dist_1)
 MAP_HOST = "stage1-step1907359-tokens4001B"
 MAPS = {"F_map": ("F", "ridge"), "S_map": ("S", "ridge"), "F_shuffled": ("F", "shuffled"), "F_procrustes": ("F", "procrustes"),
-        "main_map": ("main", "ridge"), "self_map": ("O", "self")}          # condition -> (donor, map set)
+        "main_map": ("main", "ridge"), "self_map": ("O", "self"), "F_mapT": ("F", "ridgeT"), "S_mapT": ("S", "ridgeT")}  # condition -> (donor, map set)
 TOKEN_MAPS = ("main_map", "self_map")          # donors that read the host's own tokens: every row, no byte parse
-MAP_REQUIRED = {"F_map", "S_map", "main_map", "F_shuffled"}
-LAMBDAS = (1e-3, 1e-2, 1e-1, 1.0, 10.0)        # ridge λ per layer, times the mean diagonal of XᵀX, chosen on the held-out prompts
+MAP_REQUIRED = {"F_map", "S_map", "main_map", "F_shuffled", "F_mapT", "S_mapT"}
+SUBSET_CONDS, SUBSET_PER_TASK, DEV_PER_TASK = ("F_shuffled", "F_procrustes"), 20, 25      # map_1 review: the controls on 100 items
+LAMBDAS = (1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1.0)   # ridge λ per layer, times the mean diagonal of XᵀX, chosen on the held-out prompts
+COVER, PASS, LAYER_SHARE = 0.5, 0.5, 0.75     # map_1 review W1: a layer passes F's skill directions when c ≥ COVER and r ≥ PASS
+NOT_READABLE = "not readable: the map does not pass F's skill directions (layers {})"
+TASK_LABEL = "maps fitted with the tasks' prompt format in the fit text (dev prompts, no labels)"
 MAP_SEED, SELF_TOL, NOMAP_PER_TASK, SELF_ITEMS, SELF_LAMBDA = 20261111, 1e-4, 8, 24, 1e-9
 MAP_CARRIES, MAP_NO, MAP_PARTLY = ("the closed-form map carries F's skill into this host", "it does not",
                                    "the closed-form map partly carries F's skill into this host")
@@ -1182,6 +1186,70 @@ def ridge(M: Moments, L: int, mult: float):
     return torch.linalg.solve(G + mult * (float(G.diagonal()[:-1].mean()) or 1.0) * torch.diag(pen), M.C[L])
 
 
+def prompt_moments(main, host, prompts: list, tok, M: Moments = None) -> Moments:
+    """main -> host moments over `prompts` (their contexts only), added to M (a new one when None)."""
+    M = Moments() if M is None else M
+    for x in prompts:
+        ids = [tok.bos_token_id] + tok.encode(x["context"], add_special_tokens=False)
+        M.add(attention_outputs(main, ids), attention_outputs(host, ids))
+    return M
+
+
+@torch.no_grad()
+def skill_differences(J, dec: list) -> tuple:
+    """map_1 review W1: per layer, d = F's attention output − S's at the first step's deciding row (O's last prompt row) where both
+    parses match it, one row per such item, float64 [n, d]; and n. The host does not enter."""
+    out, n = collections.defaultdict(list), 0
+    for x in dec:
+        ids = [J.otok.bos_token_id] + J.otok.encode(x["context"], add_special_tokens=False)
+        spans, st = H.token_spans(ids, J.to_bytes), {k: J.start(k, x, False) for k in ("F", "S")}
+        rm, r = {k: H.row_map(spans, H.patch_spans(st[k]["mask"])) for k in st}, len(ids) - 1
+        if r in rm["F"] and r in rm["S"]:
+            n += 1
+            for L in st["F"]["z"]:
+                out[L].append(st["F"]["z"][L][rm["F"][r]].double() @ J.w["F"][L].double().T - st["S"]["z"][L][rm["S"][r]].double() @ J.w["S"][L].double().T)
+        J.memo.clear()
+    return {L: torch.stack(v) for L, v in out.items()}, n
+
+
+def centered(M: Moments, L: int):
+    """The fit rows' centered XᵀX, from the moments; 0 when its trace is below 1e-10 of the uncentered one (rows that do not vary leave
+    only round-off, whose eigen-directions span everything)."""
+    G = M.G[L]
+    Cc = G[:-1, :-1] - torch.outer(G[-1, :-1], G[-1, :-1]) / G[-1, -1]
+    return Cc if float(Cc.trace()) > 1e-10 * float(G[:-1, :-1].trace()) else torch.zeros_like(Cc)
+
+
+def coverage(Cc, D) -> float:
+    """The share of Σ‖d‖² inside the eigen-directions of Cc that hold 99% of its trace (0 where Cc or D is 0)."""
+    dd, tc = (float(D.pow(2).sum()) if D is not None else 0.0), float(Cc.trace())
+    if dd == 0 or tc <= 0:
+        return 0.0
+    w, V = torch.linalg.eigh(Cc)
+    w, V = w.flip(0), V.flip(1)
+    k = int((torch.cumsum(w, 0) < 0.99 * w.sum()).sum()) + 1
+    return float((D @ V[:, :k]).pow(2).sum()) / dd
+
+
+def relative_pass(Cc, A_X, D) -> float:
+    """(Σ‖d A_X‖² / Σ‖d‖²)^½ over (tr(A_Xᵀ Cc A_X) / tr(Cc))^½: the map's gain on F's difference from S against its gain on main's own
+    centered fit rows (0 where Cc or D is 0)."""
+    dd, tc = (float(D.pow(2).sum()) if D is not None else 0.0), float(Cc.trace())
+    if dd == 0 or tc <= 0:
+        return 0.0
+    den = float((A_X * (Cc @ A_X)).sum()) / tc
+    return (float((D @ A_X).pow(2).sum()) / dd / den) ** 0.5 if den > 0 else 0.0
+
+
+def choose_ridge(train: Moments, held: Moments, L: int) -> tuple:
+    """(A, factor, held-out error by factor, edge): the ridge map whose λ factor of LAMBDAS gives the lowest held-out error; edge "low" or
+    "high" when that factor is the grid's first or last (map_1 review C1), else None."""
+    tries = {m: ridge(train, L, m) for m in LAMBDAS}
+    errs = {m: map_error(A, held, L) for m, A in tries.items()}
+    best = min(errs, key=errs.get)
+    return tries[best], best, errs, "low" if best == LAMBDAS[0] else "high" if best == LAMBDAS[-1] else None
+
+
 def map_moments(main, host, prompts: list, tok, n_fit: int) -> tuple:
     """map_1's one pass over the fit prompts (the first n_fit) and the held-out ones (the rest): main's and the host's attention outputs
     on each (one tokenizer, so the same rows), as moments main -> host for the fit and for the held-out check; the shuffled pairing, main's
@@ -1213,56 +1281,119 @@ def map_moments(main, host, prompts: list, tok, n_fit: int) -> tuple:
     return train, held, shuffled, self_train, self_held
 
 
-def fit_maps(train: Moments, held: Moments, shuffled: Moments, self_train: Moments, self_held: Moments) -> tuple:
+def fit_maps(train: Moments, held: Moments, shuffled: Moments, self_train: Moments, self_held: Moments, items_m: Moments, D: dict) -> tuple:
     """map_1's closed-form maps per layer, in float64 on the GPU: ridge main -> host with λ chosen by the held-out error (the headline);
     the same λ factor on the shuffled pairing; orthogonal Procrustes (no bias, no λ: U Vᵀ of XᵀY's SVD); and the host to itself at
     SELF_LAMBDA (the identity check: any λ of the grid shrinks low-variance directions, and λ = 0 inverts round-off where the outputs
-    are rank-deficient). Per layer: λ, the held-out error
-    of each λ, of the ridge map, of the identity map (no map), of the mean predictor, of Procrustes, of the shuffled map, and the
-    self map's."""
+    are rank-deficient). Per layer: λ and whether it sits at the grid's edge, the held-out error of each λ, of the ridge map, of the
+    identity map (no map), of the mean predictor, of Procrustes, of the shuffled map, and the self map's; each map's error on the
+    word-task items' prompts (`items_m`, review C3; nothing is chosen on it); the coverage c of F's difference from S (`D`) and each
+    map's relative pass r (review W1)."""
     maps, rec = {"ridge": {}, "shuffled": {}, "procrustes": {}, "self": {}}, []
     for L in sorted(train.G):
         G = train.G[L]
         d, kw = G.shape[0] - 1, {"dtype": G.dtype, "device": G.device}
-        tries = {m: ridge(train, L, m) for m in LAMBDAS}
-        errs = {m: map_error(A, held, L) for m, A in tries.items()}
-        best = min(errs, key=errs.get)
+        A, best, errs, edge = choose_ridge(train, held, L)
         U, _, Vh = torch.linalg.svd(train.C[L][:-1])
-        maps["ridge"][L], maps["shuffled"][L] = tries[best], ridge(shuffled, L, best)
+        maps["ridge"][L], maps["shuffled"][L] = A, ridge(shuffled, L, best)
         maps["procrustes"][L] = torch.cat([U @ Vh, torch.zeros(1, d, **kw)])
         maps["self"][L] = ridge(self_train, L, SELF_LAMBDA)
         eye = torch.cat([torch.eye(d, **kw), torch.zeros(1, d, **kw)])
         mean = torch.cat([torch.zeros(d, d, **kw), train.C[L][-1:] / train.n])
-        rec.append({"layer": L, "lambda_factor": best, "lambda": best * (float(G.diagonal()[:-1].mean()) or 1.0),
+        Cc = centered(train, L)
+        rec.append({"layer": L, "lambda_factor": best, "lambda": best * (float(G.diagonal()[:-1].mean()) or 1.0), "lambda_edge": edge,
                     "heldout_error_by_lambda_factor": {str(m): v for m, v in errs.items()}, "ridge": errs[best],
                     "identity": map_error(eye, held, L), "mean_predictor": map_error(mean, held, L),
                     "procrustes": map_error(maps["procrustes"][L], held, L), "shuffled": map_error(maps["shuffled"][L], held, L),
-                    "self": map_error(maps["self"][L], self_held, L)})
+                    "self": map_error(maps["self"][L], self_held, L),
+                    "items_error": {k: map_error(v, items_m, L) for k, v in (("ridge", A), ("identity", eye), ("mean_predictor", mean),
+                                                                              ("procrustes", maps["procrustes"][L]))},
+                    "skill_energy": float(D[L].pow(2).sum()) if L in D else 0.0, "coverage": coverage(Cc, D.get(L)),
+                    "ridge_pass": relative_pass(Cc, A[:-1], D.get(L)), "procrustes_pass": relative_pass(Cc, maps["procrustes"][L][:-1], D.get(L))})
     return maps, rec
 
 
-def map_readings(items: list, recs: dict, conds: list, ref_skill: float) -> dict:
+def fit_task_maps(train: Moments, held: Moments, items_m: Moments, D: dict) -> tuple:
+    """map_1's task-format maps (the coordinator's arm, 2026-11-11): ridge on the question fit prompts plus the dev prompts (`train` holds
+    both), λ chosen on the held-out question prompts as before; per layer the same records as the ridge map's."""
+    maps, rec = {}, []
+    for L in sorted(train.G):
+        A, best, errs, edge = choose_ridge(train, held, L)
+        d, kw = A.shape[1], {"dtype": A.dtype, "device": A.device}
+        eye = torch.cat([torch.eye(d, **kw), torch.zeros(1, d, **kw)])
+        maps[L], Cc = A, centered(train, L)
+        rec.append({"layer": L, "lambda_factor": best, "lambda_edge": edge, "heldout_error_by_lambda_factor": {str(m): v for m, v in errs.items()},
+                    "ridge": errs[best], "identity": map_error(eye, held, L),
+                    "items_error": {"ridge": map_error(A, items_m, L), "identity": map_error(eye, items_m, L)},
+                    "skill_energy": float(D[L].pow(2).sum()) if L in D else 0.0, "coverage": coverage(Cc, D.get(L)),
+                    "ridge_pass": relative_pass(Cc, A[:-1], D.get(L))})
+    return maps, rec
+
+
+def failing_layers(rec: list) -> tuple:
+    """(the layers where F's difference from S is not 0, those among them that do not have both c ≥ COVER and r ≥ PASS)."""
+    counted = [r["layer"] for r in rec if r["skill_energy"] > 0]
+    return counted, [r["layer"] for r in rec if r["skill_energy"] > 0 and not (r["coverage"] >= COVER and r["ridge_pass"] >= PASS)]
+
+
+def map_sentence(diff: dict, ref_skill: float, rec: list) -> str:
+    """The frozen sentence on F − S through one map set against main's skill part; "it does not" becomes NOT_READABLE when fewer than
+    LAYER_SHARE of the layers where F's difference from S is not 0 pass it (12 of 16 when every layer counts); the others stand."""
+    sentence = dist_reading(diff, ref_skill, (MAP_CARRIES, MAP_NO, MAP_PARTLY))
+    counted, failing = failing_layers(rec)
+    if sentence == MAP_NO and (not counted or len(counted) - len(failing) < LAYER_SHARE * len(counted)):
+        return NOT_READABLE.format(", ".join(map(str, failing)) or "none counted")
+    return sentence
+
+
+def map_readings(items: list, sub: list, recs: dict, conds: list, ref_skill: float, rec_q: list, rec_t: list) -> dict:
     """map_1's records and frozen readings on the word tasks: accuracy per condition with intervals; the paired differences F_map − H
-    alone (gain), F_map − S_map (skill part), S_map − H alone, main_map − H alone, F_shuffled − H alone (and F_procrustes − H alone when
-    run); the deciding sentence on the skill part against `ref_skill` (main's skill part in dist_1) by `dist_reading`'s rule; the shuffled
-    control's sentence; the fidelity note when S_map is below the host alone."""
-    draws = task_draws(items)
-    ts = list(draws)
-    f = {c: np.asarray([recs[c][x["id"]]["correct"] for x in items], dtype=float) for c in conds}
-    pairs = [("F_map", "O"), ("F_map", "S_map"), ("S_map", "O"), ("main_map", "O"), ("F_shuffled", "O")] + \
-            ([("F_procrustes", "O")] if "F_procrustes" in conds else [])
-    d = {f"{x}_minus_{y}": summarize(draws, f[x] - f[y], ts) for x, y in pairs}
-    return {"accuracy": {c: summarize(draws, f[c], ts) for c in conds}, "differences": d, "reference_skill_part": ref_skill,
-            "reading": dist_reading(d["F_map_minus_S_map"]["mean"], ref_skill, (MAP_CARRIES, MAP_NO, MAP_PARTLY)),
-            "shuffled": SHUFFLE_RAISES if d["F_shuffled_minus_O"]["mean"]["lo"] > 0 else SHUFFLE_NOTHING,
-            "notes": [FIDELITY_LOST] if d["S_map_minus_O"]["mean"]["hi"] < 0 else [],
-            "fixed_broken_vs_alone": {c: {"fixed": int(sum(f[c] > f["O"])), "broken": int(sum(f[c] < f["O"]))} for c in conds if c != "O"},
-            "rules": {"skill": f"F_map − S_map against main's skill part {ref_skill:.3f}: {MAP_CARRIES} when its interval is above 0 and it is "
-                               f"at least half of it; {MAP_NO} when below a quarter of it or its interval holds 0; else {MAP_PARTLY}",
+    alone (gain), F_map − S_map (skill part), S_map − H alone, main_map − H alone, the same three for the task-format maps, and F_shuffled
+    − H alone (and F_procrustes − H alone), these two on `sub` with H alone on the same items; the deciding sentence on each skill part
+    against `ref_skill` (main's skill part in dist_1) by `map_sentence`, with each map set's layer records; the shuffled control's
+    sentence; the fidelity note when S_map (or S_mapT) is below the host alone."""
+    on = lambda c: sub if c in SUBSET_CONDS else items      # noqa: E731
+    flags = lambda c, xs: np.asarray([recs[c][x["id"]]["correct"] for x in xs], dtype=float)     # noqa: E731
+
+    def summary(v, xs):
+        dr = task_draws(xs)
+        return summarize(dr, v, list(dr))
+    pairs = [("F_map", "O"), ("F_map", "S_map"), ("S_map", "O"), ("main_map", "O"), ("F_mapT", "O"), ("F_mapT", "S_mapT"), ("S_mapT", "O"),
+             ("F_shuffled", "O")] + ([("F_procrustes", "O")] if "F_procrustes" in conds else [])
+    d = {f"{x}_minus_{y}": summary(flags(x, on(x)) - flags(y, on(x)), on(x)) for x, y in pairs}
+    notes = ([FIDELITY_LOST] if d["S_map_minus_O"]["mean"]["hi"] < 0 else []) + \
+            ([f"{FIDELITY_LOST} ({TASK_LABEL})"] if d["S_mapT_minus_O"]["mean"]["hi"] < 0 else [])
+    return {"accuracy": {c: summary(flags(c, on(c)), on(c)) for c in conds}, "differences": d, "reference_skill_part": ref_skill,
+            "reading": map_sentence(d["F_map_minus_S_map"]["mean"], ref_skill, rec_q),
+            "reading_task": {TASK_LABEL: map_sentence(d["F_mapT_minus_S_mapT"]["mean"], ref_skill, rec_t)},
+            "shuffled": SHUFFLE_RAISES if d["F_shuffled_minus_O"]["mean"]["lo"] > 0 else SHUFFLE_NOTHING, "notes": notes,
+            "subset": {"conditions": [c for c in SUBSET_CONDS if c in conds], "items": len(sub), "per_task": SUBSET_PER_TASK},
+            "fixed_broken_vs_alone": {c: {"fixed": int(sum(flags(c, on(c)) > flags("O", on(c)))), "broken": int(sum(flags(c, on(c)) < flags("O", on(c))))}
+                                      for c in conds if c != "O"},
+            "rules": {"skill": f"F − S through a map set against main's skill part {ref_skill:.3f}: {MAP_CARRIES} when its interval is above 0 "
+                               f"and it is at least half of it; {MAP_NO} when below a quarter of it or its interval holds 0; else {MAP_PARTLY}. "
+                               f"{MAP_NO} prints as \"{NOT_READABLE.format('…')}\" when fewer than {LAYER_SHARE} of the layers where F's difference "
+                               f"from S is not 0 have c ≥ {COVER} and r ≥ {PASS} for that map set",
                       "shuffled": f"{SHUFFLE_NOTHING} when F_shuffled − H alone's interval holds 0 or is below it; else {SHUFFLE_RAISES}"}}
 
 
-def run_map(a, J, M, o, joins: list, items: list, dec: list, stored2: dict, work, out, stop, gates: dict) -> dict:
+def dev_prompts(dev: dict, test: list, per_task: int) -> list:
+    """map_1's task-format fit text: per task of the dev file, `per_task` dev items by a seed of their own, none of the test items and none
+    sharing a word, sentence or (for a word) stem with them (`assert_clean`'s rule, asserted after the draw); only contexts are read."""
+    units, ids = {x["word_or_sentence"] for x in test}, {x["id"] for x in test}
+    stems = {stem(u) for u in units if " " not in u}
+    ok = lambda x: x["id"] not in ids and x["word_or_sentence"] not in units and (" " in x["word_or_sentence"] or stem(x["word_or_sentence"]) not in stems)  # noqa: E731
+    by = collections.defaultdict(list)
+    for i in sorted(dev):
+        if ok(dev[i]):
+            by[dev[i]["task"]].append(dev[i])
+    tasks = sorted({x["task"] for x in dev.values()})
+    out = [x for t in tasks for x in random.Random(f"{MAP_SEED}:dev:{t}").sample(by[t], per_task)]     # fewer than per_task raises
+    assert all(ok(x) for x in out) and len(out) == per_task * len(tasks), "a dev prompt shares a unit with the test items"
+    return out
+
+
+def run_map(a, J, M, o, joins: list, items: list, dec: list, stored2: dict, dev: dict, work, out, stop, gates: dict) -> dict:
     """map_1 after main's known answers: the stage-1-end host loaded beside F, S and main; its facts and known answers 17 to 20; 22,
     the no-map all-heads join reproduces dist_1's stored texts for this host on NOMAP_PER_TASK items per task (stop at the first
     difference); the maps fitted (`map_moments`, `fit_maps`); 23, the self maps are the identity within SELF_TOL on the held-out prompts
@@ -1306,36 +1437,62 @@ def run_map(a, J, M, o, joins: list, items: list, dec: list, stored2: dict, work
     out.save("map_nomap", {"items": sum(min(len(v), NOMAP_PER_TASK) for v in by_task.values()), "differ": [],
                            "main_skill_part_dist_1": ref_skill, "main_joined_dist_1": ref_joined}, t0)
     t0 = time.time()
+    D, n_d = skill_differences(J, dec)
     prompts = I.load_set(work / "questions.jsonl")[:a.fit_prompts + a.heldout_prompts]
     assert len(prompts) == a.fit_prompts + a.heldout_prompts, f"{len(prompts)} prompts for {a.fit_prompts} + {a.heldout_prompts}"
-    moments = map_moments(o, host, prompts, J.otok, a.fit_prompts)
-    J.maps, layers = fit_maps(*moments)
-    fit_rows = moments[0].n
-    del moments
-    self_worst = max(r["self"] for r in layers)
-    self_differ = [x["id"] for x in dec[:SELF_ITEMS] if J.decode(x, "self_map")["tokens"] != J.decode(x, "O")["tokens"]]
+    train, held, shuffled, self_train, self_held = map_moments(o, host, prompts, J.otok, a.fit_prompts)
+    items_m = prompt_moments(o, host, items, J.otok)
+    maps, layers = fit_maps(train, held, shuffled, self_train, self_held, items_m, D)
+    fit_rows = train.n
+    del shuffled, self_train, self_held
+    devs = dev_prompts(dev, items, a.dev_per_task)
+    prompt_moments(o, host, devs, J.otok, train)              # the question fit rows plus the dev prompts' rows
+    maps["ridgeT"], layers_t = fit_task_maps(train, held, items_m, D)
+    fit_rows_t = train.n
+    del train, held, items_m
+    J.maps = maps
+    self_worst, ties, self_differ = max(r["self"] for r in layers), [], []
+    for x in dec[:SELF_ITEMS]:                # review C2: a difference counts only where H alone's top-two gap is at least TOL_ORDER
+        alone, mine = J.decode(x, "O", keep_logits=True), J.decode(x, "self_map")
+        k = first_departure(mine["tokens"], alone["tokens"])
+        if k is not None:
+            gap = float(alone["logits"][k].topk(2).values.diff().abs()) if k < len(alone["logits"]) else float("inf")
+            (ties if gap < TOL_ORDER else self_differ).append({"id": x["id"], "step": k, "gap": gap})
+        J.memo.clear()
     gates["23 the self maps are the identity on the held-out prompts and give the host's own tokens"] = self_worst <= SELF_TOL and not self_differ
-    out.save("map_fit", {"fit_prompts": a.fit_prompts, "heldout_prompts": a.heldout_prompts, "fit_rows": fit_rows, "layers": layers,
-                         "self_worst_heldout_error": self_worst, "self_differ": self_differ, "memory": T.memory()}, t0)
+    out.save("map_fit", {"fit_prompts": a.fit_prompts, "heldout_prompts": a.heldout_prompts, "fit_rows": fit_rows,
+                         "dev_prompts": len(devs), "dev_tasks": len({x["task"] for x in devs}), "fit_rows_task_format": fit_rows_t,
+                         "deciding_rows_with_skill_difference": n_d, "layers": layers, "layers_task_format": layers_t,
+                         "lambda_edges": {"ridge": [r["layer"] for r in layers if r["lambda_edge"]], "ridgeT": [r["layer"] for r in layers_t if r["lambda_edge"]]},
+                         "self_worst_heldout_error": self_worst, "self_near_ties": ties, "self_differ": self_differ, "memory": T.memory()}, t0)
     if not gates["23 the self maps are the identity on the held-out prompts and give the host's own tokens"]:
         stop("known answer 23")
     t0 = time.time()
+    by_t = collections.defaultdict(list)
+    for x in items:
+        by_t[x["task"]].append(x["id"])
+    sub_ids = {i for t, v in by_t.items() for i in random.Random(f"{MAP_SEED}:sub:{t}").sample(v, min(SUBSET_PER_TASK, len(v)))}
     conds = ["O"] + joins
     recs = {c: {} for c in conds}
     for n, x in enumerate(dec):
-        for c in conds:
+        here = [c for c in conds if c not in SUBSET_CONDS or x["id"] in sub_ids]
+        for c in here:
             recs[c][x["id"]] = {k: v for k, v in J.decode(x, c).items() if k not in ("states", "logits")}
         J.memo.clear()
         with (out.path / "decodes.jsonl").open("a") as fh:
-            fh.write("".join(json.dumps({**recs[c][x["id"]], "host": MAP_HOST}) + "\n" for c in conds))
+            fh.write("".join(json.dumps({**recs[c][x["id"]], "host": MAP_HOST}) + "\n" for c in here))
         out.save("progress", {"items_done": n + 1, "of": len(dec), "forwards": dict(J.forwards), "memory": T.memory()}, t0)
-    rd = map_readings(items, recs, conds, ref_skill)
-    rd.update(main_joined_dist_1=ref_joined,
-              texts_differ_from_alone={c: sum(recs[c][i]["generated"] != recs["O"][i]["generated"] for i in recs["O"]) for c in joins},
+    rd = map_readings(items, [x for x in items if x["id"] in sub_ids], recs, conds, ref_skill, layers, layers_t)
+    rd.update(main_joined_dist_1=ref_joined, layers=[{k: r[k] for k in ("layer", "coverage", "ridge_pass", "procrustes_pass", "lambda_edge")} for r in layers],
+              layers_task_format=[{k: r[k] for k in ("layer", "coverage", "ridge_pass", "lambda_edge")} for r in layers_t],
+              texts_differ_from_alone={c: sum(recs[c][i]["generated"] != recs["O"][i]["generated"] for i in recs[c]) for c in joins},
               F_map_equals_main_F_join_join_3=sum(recs["F_map"][x["id"]]["generated"] == stored2[(x["id"], "all")]["generated"] for x in items),
               main_map_equals_main_alone_join_3=sum(recs["main_map"][x["id"]]["generated"] == stored2[(x["id"], "O")]["generated"] for x in items),
               main_map_equals_host_alone=sum(recs["main_map"][x["id"]]["generated"] == recs["O"][x["id"]]["generated"] for x in items),
-              heldout_error_mean={k: float(np.mean([r[k] for r in layers])) for k in ("ridge", "identity", "mean_predictor", "procrustes", "shuffled")})
+              heldout_error_mean={k: float(np.mean([r[k] for r in layers])) for k in ("ridge", "identity", "mean_predictor", "procrustes", "shuffled")},
+              items_error_mean={k: float(np.mean([r["items_error"][k] for r in layers])) for k in ("ridge", "identity", "mean_predictor", "procrustes")},
+              heldout_error_mean_task_format=float(np.mean([r["ridge"] for r in layers_t])),
+              items_error_mean_task_format=float(np.mean([r["items_error"]["ridge"] for r in layers_t])))
     return rd
 
 
@@ -1648,6 +1805,7 @@ def main() -> None:
     ap.add_argument("--nomap-from", help="map_1: dist_1's decodes.jsonl (the stage-1-end host's no-map texts, known answer 22; main's skill part)")
     ap.add_argument("--fit-prompts", type=int, default=300, help="map_1: the first N prompts of --questions fit the maps")
     ap.add_argument("--heldout-prompts", type=int, default=50, help="map_1: the next N choose λ and check the fit")
+    ap.add_argument("--dev-per-task", type=int, default=DEV_PER_TASK, help="map_1: dev prompts per task in the task-format fit text")
     a = ap.parse_args()
     if not a.items_only:
         missing = [k for k in ("dev", "published", "rows_f", "rows_o", "heads", "pointer", "p0") if getattr(a, k) is None]
@@ -1896,8 +2054,10 @@ def main() -> None:
     f_bytes = 0 if f_stored else sum(len(x["gold"].encode("utf-8")) for x in dec) + (Q.QUOTE_BYTES - 5) * len(qd)
     every = (minutes + O_STEP_S * n_alone * gold_tokens / 60 + F_STEP_S * f_bytes / 60
              + max(0, len(hosts) - 1) * 2 * tokens(dec[:KA_ITEMS]) * joined_s / 60)       # earlier hosts' known answers 19 and 20
-    if "F_map" in joins:            # map_1: the host's known answers 19, 20 and 22 at the joined step, and the fit pass (about 2 minutes)
-        every += (2 * tokens(dec[:KA_ITEMS]) + tokens(dec[:NOMAP_PER_TASK * len(WORD_TASKS)])) * joined_s / 60 + 2.0
+    if "F_map" in joins:            # map_1: the controls on 100 items; the host's known answers 19, 20, 22 and 23 at the joined step; the fit passes
+        share = min(1.0, SUBSET_PER_TASK * len(WORD_TASKS) / max(1, len(dec)))
+        every += (tokens(dec) * (share - 1) * sum(c in SUBSET_CONDS for c in joins) + 2 * tokens(dec[:KA_ITEMS])
+                  + tokens(dec[:NOMAP_PER_TASK * len(WORD_TASKS)]) + 2 * tokens(dec[:SELF_ITEMS])) * joined_s / 60 + 3.5
     out.save("plan", {"items": len(items), "gold_tokens": gold_tokens, "joined_decodes": len(items) * len(joined),
                       "question_prompt_rows_mean": rows(qd) if qd else None, "measured_prompt_rows_mean": rows(k_items),
                       "question_step_scale": scale, "hosts": max(1, len(hosts)), "minutes_at_measured_joined_step": round(minutes, 1),
@@ -1909,16 +2069,24 @@ def main() -> None:
     if a.max_minutes is not None and every > a.max_minutes:
         stop(f"the plan's estimate is above {a.max_minutes} minutes")
     if "F_map" in joins:                       # map_1: no decode on main; the host's run, then done
-        mp = run_map(a, J, M, o, joins, items, dec, stored2, work, out, stop, gates)
+        mp = run_map(a, J, M, o, joins, items, dec, stored2, dev, work, out, stop, gates)
         print(f"[map reading] {mp['reading']} (F_map − S_map {json.dumps(mp['differences']['F_map_minus_S_map']['mean'])}, main's skill part "
-              f"{mp['reference_skill_part']:.3f}); {mp['shuffled']} (F_shuffled − H alone {json.dumps(mp['differences']['F_shuffled_minus_O']['mean'])})",
-              flush=True)
+              f"{mp['reference_skill_part']:.3f}); {mp['shuffled']} (F_shuffled − H alone on {mp['subset']['items']} items, "
+              f"{json.dumps(mp['differences']['F_shuffled_minus_O']['mean'])})", flush=True)
+        print(f"[map reading, {TASK_LABEL}] {mp['reading_task'][TASK_LABEL]} (F_mapT − S_mapT "
+              f"{json.dumps(mp['differences']['F_mapT_minus_S_mapT']['mean'])})", flush=True)
+        print(f"[map, {', '.join(mp['subset']['conditions'])} on {mp['subset']['items']} items, {SUBSET_PER_TASK} per task, seeded]", flush=True)
+        for key, rows in (("question maps", mp["layers"]), (TASK_LABEL, mp["layers_task_format"])):
+            print(f"[map passes, {key}] layer: coverage c, ridge r" + (", Procrustes r" if "procrustes_pass" in rows[0] else "") + "; "
+                  + "; ".join(f"{r['layer']}: {r['coverage']:.2f}, {r['ridge_pass']:.2f}" + (f", {r['procrustes_pass']:.2f}" if "procrustes_pass" in r else "")
+                              + (f" (λ at the {r['lambda_edge']} edge)" if r["lambda_edge"] else "") for r in rows), flush=True)
         print(f"[map, not gated] S_map − H alone {json.dumps(mp['differences']['S_map_minus_O']['mean'])}; main_map − H alone "
               f"{json.dumps(mp['differences']['main_map_minus_O']['mean'])}; F_map accuracy {mp['accuracy']['F_map']['mean']['mean']:.3f} against "
               f"main's joined {mp['main_joined_dist_1']:.3f}; " + "; ".join(mp["notes"]), flush=True)
         out.save("results", {"map": mp}, time.time())
         out.m["status"] = "ok"
-        out.save("summary", {"map_reading": mp["reading"], "shuffled": mp["shuffled"], "notes": mp["notes"],
+        out.save("summary", {"map_reading": mp["reading"], "map_reading_task_format": mp["reading_task"], "shuffled": mp["shuffled"], "notes": mp["notes"],
+                             "subset": mp["subset"], "items_error_mean": mp["items_error_mean"],
                              "accuracy": {c: v["mean"] for c, v in mp["accuracy"].items()},
                              "differences": {k: v["mean"] for k, v in mp["differences"].items()}, "reference_skill_part": mp["reference_skill_part"],
                              "heldout_error_mean": mp["heldout_error_mean"], "gates": gates, "forwards": dict(J.forwards), "memory": T.memory()},
