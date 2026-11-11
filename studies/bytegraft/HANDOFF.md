@@ -95,8 +95,16 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 ```
 
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
-0. State at about 19:05Z, 2026-11-11: the fifth independent audit is done and applied (`AUDIT_2026-11-11e.md`, commit `980e6f5ea`,
-   merged `73591d14f`; no model run; `JOURNAL.md`, last entry). Every `diff_2` and `diff_3` Run M number recomputes and every printed
+0. State at about 19:35Z, 2026-11-11: the character-edit line is closed (`JOURNAL.md`, last entry). `chain_1` exited at start (a
+   launcher fault, removed in `9afe8ae54`); `chain_2` (`i-02952bd929eba9f73`, g6e.4xlarge, 19:17:04Z to 19:26:29Z, 5 known answers
+   passed): at 1B spelling, editing the letters and rebuilding the word do not compose; the chain reads 0.050 (F) and 0.006 (O) on the
+   four character edits, below the direct route in F (−0.094, −0.1625 to −0.0375); printed "the chain is not above the direct route"
+   (`results/bytegraft/chain/chain_2/out/metrics.json` `steps.results.chain`). Running (checked 19:31Z, `aws ec2 describe-instances`):
+   `diff_3` Run H, `i-04ecee212db1df94c`, since 18:34:32Z, last heartbeat 19:31:39Z, no STATUS; not read. Compute: 87.59
+   instance-hours over 125 runs (Run H's 0.94 so far), 15.90 over 30 in phase 2, plus the seeding job 0.06
+   (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`).
+   Earlier line, 19:05Z: the fifth independent audit is done and applied (`AUDIT_2026-11-11e.md`, commit `980e6f5ea`,
+   merged `73591d14f`; no model run; `JOURNAL.md`, the entry before the chain runs'). Every `diff_2` and `diff_3` Run M number recomputes and every printed
    sentence came from a rule frozen before its launch, but "the join on `main` is above the published method" does not count: `P2` is a
    token-readout form of proxy tuning, not the published byte-level form, and the donor alone reads 0.631 against the join's 0.594 (join
    − F −0.0375, −0.106 to +0.031). What holds: the join brings `main` to the donor's level, and `main`'s MLP blocks, reading F's

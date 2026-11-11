@@ -160,7 +160,9 @@ adds is narrow: the expert pair is a
 byte-level model and its own earlier checkpoint, read through a token model's final norm and unembedding, on word editing; a new use
 of a published method, not a new method.
 
-(3) Open: the internal part across coordinates, connections found by agents, the character edits; and what does not hold.
+(3) Open: the internal part across coordinates, connections found by agents, the character edits; and what does not hold. The
+character edits do not hold at 1B by composition: spelling, editing the letters and rebuilding the word read 0.050 (F) and 0.006 (O),
+below the direct route in F (`results/bytegraft/chain/chain_2/out/metrics.json` `steps.results.chain`).
 
 What does not hold. (e) Above both parents: no arrangement tried is above F alone on CUTE plus questions; two-set means: O's shell
 with F's writes 0.389 against F's 0.460 (`pair_1`), F with O's early rows 0.362 against F's 0.469 (`q_token_rows`); the better parent
@@ -985,6 +987,10 @@ that a group matters, where no member does alone, reports it as a group.
    equal the unedited word. Known answers: the direct re-decodes reproduce `join_3`'s rows; each stage's prompt equals the
    bank's own prompt for that task; the bank's word-edit function applied to the true spelling gives each item's gold. Cost:
    about 25 GPU-minutes.
+   Run 2026-11-11 as `chain_2` (`chain_1` exited at start; `JOURNAL.md`; `results/bytegraft/chain/chain_2/out/metrics.json`
+   `steps.results.chain`): the chain reads 0.050 (F) and 0.006 (O); chain − direct −0.094 (−0.1625 to −0.0375) in F, −0.031 in O;
+   printed "the chain is not above the direct route" for both; weakest stage rebuilding the word (F 0.1125, O 0.050); editing the true
+   letter sequence F 0.331, O 0.100. The line closes.
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
    on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
    assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is
