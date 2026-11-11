@@ -2628,7 +2628,7 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   is a median 1.21 (1.02 to 1.69, 5th to 95th percentile; `recompute.json` `c1_first_step`). After the first step no such comparison
   exists.
 
-## 2026-11-11, `dist_1`: the no-map join does not reach stage 1's end, the nearest stage-1 checkpoint (the 24 public stage-2 checkpoints of ingredient 3, nearer to `main` by the model card's account, were not tried) [corrected 2026-11-11, AUDIT c §8.5]; with stage 1's end (0.988 of `main`'s steps, by the model card's account; `main` is not byte-equal to any public branch) [corrected 2026-11-11, AUDIT c §8.3] as host, joined to F and joined to S both read 0.000 on the word tasks (the host alone 0.170) and write unrelated text, and so do the 50% and 10% checkpoints; on `main` the join reproduces `join_3` (0.175 alone, 0.630 joined to F)
+## 2026-11-11, `dist_1`: the no-map join does not reach stage 1's end, the nearest stage-1 checkpoint (the 24 public stage-2 checkpoints of ingredient 3, nearer to `main` by the model card's account, were not tried) [corrected 2026-11-11, AUDIT c §8.5]; with stage 1's end (0.988 of `main`'s steps, by the model card's account; `main` is not byte-equal to any public branch) [corrected 2026-11-11, AUDIT c §8.3] [by its weights H is not on `main`'s run as stored: every weight matrix has a cosine within ±0.002 with `main`'s, and no linear map relates the two models' embeddings (`diff_1`; AUDIT d §4); the step share is the branch name's] [corrected 2026-11-11, AUDIT d §8.4] as host, joined to F and joined to S both read 0.000 on the word tasks (the host alone 0.170) and write unrelated text, and so do the 50% and 10% checkpoints; on `main` the join reproduces `join_3` (0.175 alone, 0.630 joined to F)
 
 - **Seeding the weights** (CPU): `infra/aws_pg/seed_launch_cpu.sh` with `SEED_TAG=dist_1` and the three revisions in `SEED_REPOS`
   (`NOTES_join.md` on the tails branch, "Seeding"); instance `i-0b90df3db146d55c2`, m7g.medium. Launched about 09:36:35Z: the
@@ -2659,6 +2659,10 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 | stage 1's end | `stage1-step1907359-tokens4001B` | `9d3e4365…` | 1,907,359 | 0.988 | 1.106 |
 | 50% | `stage1-step970000-tokens2035B` | `a2105044…` | 970,000 | 0.502 | 1.325 |
 | 10% | `stage1-step190000-tokens399B` | `7439d5c4…` | 190,000 | 0.098 | 1.431 |
+
+  The step shares in this table: [by its weights H is not on `main`'s run as stored: every weight matrix has a cosine within ±0.002
+  with `main`'s, and no linear map relates the two models' embeddings (`diff_1`; AUDIT d §4); the step share is the branch name's]
+  [corrected 2026-11-11, AUDIT d §8.4].
 
   Hub facts (`NOTES_join.md`, "Facts", the hub's API read 2026-11-11, metadata only): 268 branches, no tags: `main`, 195 stage-1
   branches and 3 × 24 stage-2 branches (ingredients 1 to 3). No branch equals `main` byte for byte (the safetensors' sha256 differ;
@@ -2723,9 +2727,11 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 - **Readings (the coordinator's; one run):**
   1. The no-map join does not reach stage 1's end, the nearest stage-1 checkpoint (the 24 public stage-2 checkpoints of ingredient
      3, nearer to `main` by the model card's account, were not tried) [corrected 2026-11-11, AUDIT c §8.5]. At 0.988 of `main`'s
-     steps (by the model card's account; `main` is not byte-equal to any public branch) [corrected 2026-11-11, AUDIT c §8.3] the
-     joined text is unrelated strings for both donors (a word of 4 or more letters of the item's sentence in 1 and 3 of 200 texts),
-     and likewise at 0.502 and 0.098.
+     steps (by the model card's account; `main` is not byte-equal to any public branch) [corrected 2026-11-11, AUDIT c §8.3] [by its
+     weights H is not on `main`'s run as stored: every weight matrix has a cosine within ±0.002 with `main`'s, and no linear map
+     relates the two models' embeddings (`diff_1`; AUDIT d §4); the step share is the branch name's] [corrected 2026-11-11, AUDIT d
+     §8.4] the joined text is unrelated strings for both donors (a word of 4 or more letters of the item's sentence in 1 and 3 of
+     200 texts), and likewise at 0.502 and 0.098.
   2. The cause is not a weak host. Each earlier host works alone (word tasks 0.170, 0.140 and 0.115 against `main`'s 0.175;
      first-token 0.26, 0.28 and 0.12 against 0.34) (its own-heads and empty-set known answers pass for any model of this shape; that
      each host is the named checkpoint rests on the snapshot path, weight shards whose S3 ETags differ per revision, config and
@@ -2742,13 +2748,17 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   3. So research pass 7's objection (`research_pass_2026-11-11a.md` §8 item 1) holds in its strong form: this is consistent with
      every join of this study working because F and S stayed in `main`'s coordinates (S by construction; F through Bolmo's stage 2,
      which started from S; F's distance from `main` was not measured) [corrected 2026-11-11, AUDIT c §8.8]. G4: the first measured
-     point is all or none. A no-map join reaches distance 0 and nothing else that was tried.
+     point is all or none. [by its weights H is not on `main`'s run as stored: every weight matrix has a cosine within ±0.002 with
+     `main`'s, and no linear map relates the two models' embeddings (`diff_1`; AUDIT d §4); the step share is the branch name's]
+     [corrected 2026-11-11, AUDIT d §8.4]. A no-map join reaches distance 0 and nothing else that was tried.
   4. What follows: `GRAFT.md` first steps, 20 (`map_1`).
 - **Limits:** one run; four hosts; word tasks only, on 200 items decoded before on `main`. The distance is over weights, not
   activations; its known answers are on fake models only (0 for an identical host, 0.436 for a permuted one; the dry run in
   `NOTES_join.md`), and no near pair of real checkpoints was measured. The steps between stage 1's end and `main` are confounded
-  with stage 2's different data (Dolmino-Mix-1124, 50B tokens; the model card), which no public branch separates. The 24 public
-  stage-2 checkpoints of ingredient 3 (step 1,000 to 23,852) lie between stage 1's end and `main` and were not tried.
+  with stage 2's different data (Dolmino-Mix-1124, 50B tokens; the model card), which no public branch separates. [by its weights H
+  is not on `main`'s run as stored: every weight matrix has a cosine within ±0.002 with `main`'s, and no linear map relates the two
+  models' embeddings (`diff_1`; AUDIT d §4); the step share is the branch name's] [corrected 2026-11-11, AUDIT d §8.4]. The 24
+  public stage-2 checkpoints of ingredient 3 (step 1,000 to 23,852) lie between stage 1's end and `main` and were not tried.
 
 ## 2026-11-11, `map_1`: closed-form per-layer linear maps of the attention outputs, in the replace form, do not reproduce stage 1's end (`main`'s own writes through them change 194 of 200 texts), and F through them gains nothing [corrected 2026-11-11, AUDIT c §8.9]; F through the maps fitted on question prompts reads 0.000 on the word tasks, as the shuffled map does (the host alone 0.170), and `main`'s own writes through the same maps lower the host to 0.105 and change 194 of 200 texts; printed: "not readable: the map does not pass F's skill directions (layers 8, 9, 12, 13, 14)", and "it does not" for the maps fitted with the task format
 
@@ -2977,7 +2987,7 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
     (`transport_cosine`); R read on the same 200 items as the maps; the four edit tasks as the deciding quantity, contains_word
     printed apart; the fresh items named (`pair_1`'s 80 edit-task items).
 
-## 2026-11-11, `diff_1`: by the frozen rule every map reads "not readable", because the rule's reference failed (the difference form on `main` with no map read −0.025 on the edit tasks by the strict rule and +0.225 by the lenient one, both under the 0.25 line); exploratory: the map built from the two unembedding matrices (`U`) raises stage 1's end on the four edit tasks from 0.075 to 0.281 with no item broken, above the no-map baseline and above the same map on another item's difference; the published vocabulary map (`Upts`) and the weight difference (`wdiff`) take the host to 0.000
+## 2026-11-11, `diff_1`: by the frozen rule every map reads "not readable", because the rule's reference failed (the difference form on `main` with no map read −0.025 on the edit tasks by the strict rule and +0.225 by the lenient one, both under the 0.25 line); exploratory: the map built from the two unembedding matrices (`U`) raises stage 1's end on the four edit tasks from 0.075 to 0.281 (one of five map conditions and a no-map baseline read at once, chosen after the run) [corrected 2026-11-11, AUDIT d §8.2] with no item broken, above the no-map baseline and above the same map on another item's difference; the published vocabulary map (`Upts`) and the weight difference (`wdiff`) take the host to 0.000
 
 - **Run:** `results/bytegraft/join/diff_1` (STATUS `exit=0`, S3 time 15:19:17Z; `out/metrics.json` `status` "ok",
   `steps.{models,items,known_answers,plan,diff_hook,diff_main,diff_host,diff_fit,progress,results,summary}`; `out/decodes.jsonl`
@@ -3068,12 +3078,17 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   same sentence follows and "the scoring rules disagree" is not printed); `wdiff` "it does not" (Rw +0.200 with its interval above
   0, and `wdiff` at H − H alone −0.075, below Rw/4).
 - **For G4's distance axis** (`steps.results.diff.host_facts.tensors`, summarized by kind in `recompute.json` `tensor_kinds`). Every
-  weight matrix of the 16 layers (q, k, v, o, gate, up, down; 112 tensors) has a cosine between −0.0019 and +0.0019 between `main` and
-  H, and H's Frobenius norm is 0.37 to 0.65 of `main`'s (median 0.53). The norm gains point the same way (q_norm and k_norm cosines
-  0.58 to 0.93, the two sublayer norms 0.93 to 0.995; positive vectors, so a high cosine says little). The relative distance 1.106
-  recomputes from these numbers: it is the distance of nearly orthogonal matrices of which H's is about half the size, not a small
-  change, and not a change of scale alone (AUDIT c §2 had asked whether it could be one). S's write on H at the first step lands 1.46
-  to 3.15 times the host's own write by layer (1.85 at layer 0; `host_facts.s_landed_over_own_first_step`).
+  weight matrix of the 16 layers (q, k, v, o, gate, up, down; 112 tensors) has a cosine between −0.0019 and +0.0019 between `main`
+  and H, and H's Frobenius norm is 0.37 to 0.65 of `main`'s (median 0.53). The norm gains point the same way (q_norm and k_norm
+  cosines 0.58 to 0.93, the two sublayer norms 0.93 to 0.995; positive vectors, so a high cosine says little). The relative distance
+  1.106 recomputes from these numbers: it is the distance of nearly orthogonal matrices of which H's is about half the size, not a
+  small change, and not a change of scale alone (AUDIT c §2 had asked whether it could be one). Nor is it a change of basis: a
+  permutation or rotation of the residual stream would make the embedding and unembedding fits exact, and they explain about 24%
+  (`E`, held-out 0.859 against the mean row's 0.984) and 29% (`U`, 0.561 against 0.665) of the variance around the mean. So H
+  behaves as a separately trained network with `main`'s architecture and tokenizer; it is not shown to be an earlier point of
+  `main`'s run, and 0.988 of `main`'s steps is a label, not a distance (`steps.diff_fit.tokens`; AUDIT d §4) [corrected 2026-11-11,
+  AUDIT d §8.3]. S's write on H at the first step lands 1.46 to 3.15 times the host's own write by layer (1.85 at layer 0;
+  `host_facts.s_landed_over_own_first_step`).
 - **Samples** (`recompute.json` `samples`; `decodes.jsonl` stores no probabilities). `published:del_word:009539` (delete " they "
   in " And they lived happily ever after. "; gold ` And lived happily ever after.`): H alone ` they lived happily. "` (wrong);
   `dF_idH` ` They lived happily ever after. "` (wrong); `dF_U` and `dF_U_late` ` And lived happily ever after. "` (right); `dF_U_other`
@@ -3087,28 +3102,104 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   1. By the frozen rule the run is not readable: its reference failed. On `main`, the difference form with no map does part of the
      edits by the lenient rule (del_word 26 of 40 against `main` alone's 1) and loses them by the strict rule (7 of 40), because the
      joined `main` ends the text before the closing quote on 93 of 200 items; R is −0.025 strict and +0.225 lenient, and the line,
-     0.25, came from `dist_1`'s replace-form join, never from the difference form. The rule stands as the headline. What follows is
-     exploratory by the rule's own terms (`GRAFT.md` first steps, 21: any single result among the maps is exploratory until read
-     once on the named fresh items).
+     0.25, came from `dist_1`'s replace-form join, never from the difference form. The rule stands as the headline. What follows
+     lies outside the frozen rule, which printed no sentence for any map. It was chosen after the run from five map conditions and a
+     no-map baseline read at once, and it counts only if the named fresh read (`GRAFT.md` first steps, 22, rule (i)) holds
+     (`steps.summary.diff_sentences.maps`; `map_line` at `233ccc46c`) [corrected 2026-11-11, AUDIT d §8.1].
   2. Exploratory: the map built from the two unembedding matrices and the final norm's gain (`U`; no forward pass except the scalar
-     ρ) raises H on the edit tasks from 0.075 to 0.281 (+0.206, 0.150 to 0.263) with no item broken. It is above the no-map baseline
+     ρ) raises H on the edit tasks from 0.075 to 0.281 (one of five map conditions and a no-map baseline read at once, chosen after
+     the run) [corrected 2026-11-11, AUDIT d §8.2] (+0.206, 0.150 to 0.263) with no item broken. It is above the no-map baseline
      (+0.2375) and above the same map applied to another item's difference (+0.2375 on the subset), which leaves H where it was
-     (−0.0125, interval through 0). Layers 12 to 15 alone give 0.269 (`dF_U` − `dF_U_late` +0.0125, interval through 0). The published
-     vocabulary form (`Upts`, Emb2Emb) takes H to 0.000 and breaks 12 of its 12 right edit items, as the weight difference does; the
-     embedding map (+0.044, not above its other-item control) and the activation-fitted ridge map (+0.019, interval through 0) give
-     little.
-  3. What `U` is: it sends a write d to the direction in H that H's unembedding reads as `main`'s unembedding reads d. Its
-     `transport_cosine` is 0.096 (0.19 to 0.29 at layers 11 to 15, near 0 below), so it does not carry `main`'s own write differences
-     onto H's; it carries what the unembedding reads. With layers 12 to 15 giving nearly all the gain, the simplest account is that
-     the join adds the direct effect of F's skill difference on the token logits, read through `main`'s unembedding: a hidden-state
-     form of proxy tuning (2401.08565), which research pass 8 did not find published in hidden-state form. The account is untested;
-     step 22 tests it.
+     (−0.0125, interval through 0). A write of the same size (per-layer ratio to `dF_U`'s 1.00, 0.86 to 1.18) from another item of
+     the task never makes H write that item's words (0 of 80 texts) and leaves H's text unchanged on 48 of 80. The 33 fixes are real
+     edits (median edit distance 9 from H alone's answer to the gold; 1 within one character;
+     `results/audit_2026-11-11d/audit_diff1.json` `sizes.dF_U_other_over_dF_U_first_step`, `other_item_control_edit`,
+     `dF_U_fixed_summary`) [corrected 2026-11-11, AUDIT d §8.2]. Layers 12 to 15 alone give 0.269 (`dF_U` − `dF_U_late` +0.0125,
+     interval through 0). Layers 12 to 15 also hold 80% of what `dF_U` writes at the first step (84% over all steps; layer 15 alone
+     49%), so leaving out layers 0 to 11 removes about a fifth of the write; this does not show that the late layers do the work
+     rather than that the write is mostly late (`results/audit_2026-11-11d/audit_diff1.json` `sizes.dF_U`) [corrected 2026-11-11,
+     AUDIT d §8.6]. The published vocabulary form (`Upts`, Emb2Emb) takes H to 0.000 and breaks 12 of its 12 right edit items, as
+     the weight difference does; the embedding map (+0.044, not above its other-item control) and the activation-fitted ridge map
+     (+0.019, interval through 0) give little.
+  3. What `U` is: the least-squares map for which H's unembedding (times its final norm's gain) reads T d as `main`'s reads d. On
+     held-out tokens it reproduces `main`'s rows with relative error 0.561 against 0.665 for the mean row, so it explains about 29%
+     of the variance around the mean, and H reads T d as `main` reads d only in part (`steps.diff_fit.tokens.U`) [corrected
+     2026-11-11, AUDIT d §8.5]. Its `transport_cosine` is 0.096 (0.19 to 0.29 at layers 11 to 15, near 0 below), so it does not
+     carry `main`'s own write differences onto H's; it carries what the unembedding reads. With the gain unchanged when the early
+     fifth of the write is left out [corrected 2026-11-11, AUDIT d §8.6], the simplest account is that the join adds the direct
+     effect of F's skill difference on the token logits, read through `main`'s unembedding: a hidden-state form of proxy tuning
+     (2401.08565), which research pass 8 did not find published in hidden-state form. The account is untested; step 22 tests it.
   4. Level: 0.281 at H against 0.300 for F's body in `main`'s shell (`wdiff` at `main`) and about 0.60 for F's attention writes in
      `main` (every matched row, `dist_1`, 96 of 160; the deciding rows only, `srows_1`'s `deciding`, 95 of 160).
   5. For G4: `main`'s and H's weight matrices are nearly orthogonal and the identity map's transport is 0.001, so H does not share
-     `main`'s coordinates in the body; the published weight-difference transfer reads 0.000 at H, as 2503.20110 §4.2 found at 7B.
+     `main`'s coordinates in the body; the weight-difference arm breaks H: its texts are degenerate (19 distinct answers over the
+     160 edit items, " I can" repeated; contains_word answered "I" on 35 of 40; `results/audit_2026-11-11d/audit_diff1.json`
+     `texts.wdiff_H`). Adding F − S, a difference made in `main`'s weights, to weights uncorrelated with `main`'s is not a transfer
+     between related checkpoints, so 2503.20110's setting does not apply [corrected 2026-11-11, AUDIT d §8.7].
   6. What follows: `GRAFT.md` first steps, 22 (`diff_2`).
 - **Limits:** one run; one host; 160 edit items, decoded before; the frozen rule's headline is "not readable"; the positive control
   (`transport_cosine`) was built for a negative result and says nothing about the gain; `dF_U_late` has no other-item control of its
   own (it is read against `dF_U_other`); the decodes' label defect (above); no random-direction control ran; the agreement and
-  transport records are at the first step's rows only.
+  transport records are at the first step's rows only. The other-item control writes at the newest row on 78% of steps (`dF_U` 98%;
+  4.0 rows per step against 5.2); at the step where each of 15 checkable fixes first departs from H alone, it wrote there on 14.
+  `Upts`, at a similar size and a cosine of 0.59 with `U` at layer 15, destroys H (`results/audit_2026-11-11d/audit_diff1.json`
+  `other_item_writes`, `sizes`) [corrected 2026-11-11, AUDIT d §8.9].
+
+## 2026-11-11, the fourth independent audit (`diff_1`): every number recomputes equal; the frozen rule prints "not readable" as written and as coded; the exploratory `U` gain at stage 1's end holds against leak, baseline and size checks but lies outside the rule and was chosen from five maps; the weights do not support stage 1's end as an earlier point of `main`'s run
+
+- **Who and how:** Claude Opus 5.5 (the commit's attribution), a different model from the coordinator. No model run. Every number
+  was recomputed from the stored per-item rows (local copies of S3 `results/bytegraft/join/diff_1/out/`, `metrics.json` and
+  `args.json` equal to their ETags by MD5, `decodes.jsonl` equal to its ETag; `map_1`'s and `join_3`'s decodes, `join_3`'s metrics for
+  the other-item pairs, the gold bank); every text was re-scored from text and gold; own bootstraps, 10,000 draws within task, seed
+  20261111; job code read at `233ccc46c` and `bytegraft_lib._decide`. Report `AUDIT_2026-11-11d.md`; script and output
+  `results/audit_2026-11-11d/audit_diff1.{py,json}`; commit `a1ad9e879`, merged `4a07246ab`. The 9 corrections of its §8 are applied
+  in place above, in `GRAFT.md` and in `HANDOFF.md`, each tagged `[corrected 2026-11-11, AUDIT d §8.<n>]` (§8.4 at its 11 places);
+  before each was applied, its number was read from the evidence key it cites (all 9 matched). Not checked by the audit (its own list):
+  the EC2 launch time (the job's own start is 14:17:53Z, `args.json` `utc`); the hub's sha256 of the weight files; the papers cited
+  (2503.20110, 2503.21073, 2401.08565); the learning rate and weight decay of OLMo-2-0425-1B's stage 2.
+- **Its first line, in short:** the frozen rule prints "not readable" for every map, as written and as coded; the exploratory `U` gain
+  at H (edit tasks 0.075 to 0.281, 33 fixed, 0 broken) recomputes exactly, and no leak, unclean baseline or size effect explains it
+  away; but the weights do not support H as an earlier point of `main`'s run (all 112 weight matrices uncorrelated with `main`'s; the
+  embedding fit's held-out error 0.859 against the mean row's 0.984), so every sentence that calls H "0.988 of `main`'s steps" or
+  reads distance along one run must change.
+- **Re-scoring:** no stored strict flag differs from the re-scored one, in the 2,400 rows or in H alone's 200 from `map_1`. Reading by
+  file order is right: the first `main` `O` block equals `join_3`'s `O` texts on 200 of 200, and H's `O` rows equal H alone's on 0.
+  Every row of the `diff_1` table and every listed difference recomputes equal (the audit's intervals within 0.013 of the job's).
+- **What held:** the rule and the code agree and were committed before the launch (rule `862d52680` at 14:05:10Z, code `233ccc46c`
+  at 14:09:04Z); the comparison with H alone is clean (known answer 27); no leak (the donors never read a gold byte; nothing is
+  teacher-forced; the other-item pairs are `join_3`'s); the same-size other-item write gives no gain and never makes H write the
+  other item's words; the 33 fixes are real edits; size alone does not give the gain (the no-map baseline writes larger vectors and
+  gives −0.031; `Upts` at a similar size destroys H).
+- **WRONG** (a sentence must change):
+  - `diff_1` reading 1: "exploratory by the rule's own terms"; the rule printed no map sentence, so the positive reading lies outside
+    it, chosen after the run (§8.1).
+  - Every place that calls H "0.988 of `main`'s steps" or reads the earlier hosts as distance along `main`'s run: by its weights H is
+    not on `main`'s run as stored (§8.4, 11 places; the ladder's sentence replaced).
+  - `diff_1` reading 5 and G4: "as 2503.20110 §4.2 found at 7B"; the weight-difference arm breaks H (19 distinct answers over the
+    160 edit items), and adding F − S to weights uncorrelated with `main`'s is not that paper's setting (§8.7).
+- **WEAKER** (the result carries less than the text said):
+  - Selection: the 0.281 is the best of five map conditions and a no-map baseline read at once, chosen after the run (§8.2); G4's
+    "carries part of the skill" used the rule's positive word (§8.8).
+  - The weights' consequence: no permutation or rotation of the residual stream relates the two models, since the embedding and
+    unembedding fits explain about 24% and 29% of the variance around the mean; H behaves as a separately trained network (§8.3).
+    Which public statement is wrong (branch name, model card or a shared run) is not settled; a weights-only job on the three stage-1
+    checkpoints and `main` would settle it without a GPU (its §4).
+  - `U`'s description: H reads T d as `main` reads d only in part (§8.5). "Layers 12 to 15 give nearly all the gain": those layers
+    hold 80% of what `dF_U` writes (layer 15 alone 49%), so the result shows that the early fifth has no measurable effect, not that
+    the late layers do the work (§8.6).
+  - The other-item control writes at the newest row on 78% of steps against 98% for `dF_U`; at the step where each of 15 checkable
+    fixes first departs from H alone it wrote there on 14 (§8.9).
+- **Controls that could not have failed, or could fail only one way:** the `transport_cosine` line has never been reached on a real
+  pair (largest 0.331, identity 0.001), so a "does not" for any map would print "not readable" (its §7.6, advice).
+- **Its advice on step 22 (advice on a plan, not an audit result; its §7):** rule (i)'s "partly" mixes a small gain with a gain whose
+  other-item control fails; layers 0 to 11 carry 16 to 20% of `dF_U`'s write, so "use of the early writes" has little room to print
+  and its absence is low power; a positive (`dF_U` − P1H) could be the last MLP reacting to the layer-15 write, which a layer-15-only
+  P1H would separate; with 160 items a held 0 still allows a body part of about 30%, so print (P1H − H alone) / (`dF_U` − H alone)
+  with its interval; rule (iii) cannot separate vocabulary from coordinates when H already shares no linear relation with `main`, so
+  read run B as two more networks with the same tokenizer and run the weights-only cosines first; the transport line should be
+  calibrated on a pair whose answer is known; a fresh read on 80 items settles the selection question only, and the fresh items share
+  every word task's few-shot template, so they are fresh in items, not in format.
+- **What follows:** (a) GRAFT "State of the evidence" names the stage-1 checkpoint as a separately trained network by its weights,
+  with the open question beside it; (b) one rule added to "How we size work": a host is described by a measured relation to the
+  donor's base, not by its branch name or step count; (c) the coordinator's reading note under step 22 (`a9e55dd63`) takes up the
+  advice; `diff_2`'s two runs were already on GPUs when the audit was applied, and their rules are not changed.
