@@ -269,6 +269,24 @@ def none_core():
     return core("none", YesNoToken, CodedBolmo)
 
 
+class ScriptToken(ScoredToken):
+    """O that answers every question with SCRIPT: after the last 'Answer: "' in its input the next byte of 'the moon"' wins (pair_1's
+    registered input: a right answer longer than the gold)."""
+    SCRIPT, MARK = b'the moon"', list(b'Answer: "')
+
+    def forward(self, input_ids, use_cache=False, attention_mask=None):
+        logits = super().forward(input_ids, use_cache, attention_mask).logits.clone()
+        ids, n = input_ids[0].tolist(), len(self.MARK)
+        k = len(ids) - max(i + n for i in range(len(ids) - n + 1) if ids[i:i + n] == self.MARK)
+        if 0 <= k < len(self.SCRIPT):
+            logits[0, -1, self.SCRIPT[k]] = 5000.0
+        return SimpleNamespace(logits=logits)
+
+
+def script_core():
+    return core("two", ScriptToken)
+
+
 def context_core():
     return core("two", QuoteToken, EveryByteBolmo)
 
@@ -1161,17 +1179,40 @@ def test_pair(tmp: pathlib.Path):
     """pair_1's pieces: the question set's builder on a fake parquet of the real schema, normalized exact match, the readings on hand-built
     flags with the registered failing inputs (F leads; O − F above 0.25)."""
     rows = fake_jeopardy(tmp / "jeopardy.parquet")
-    items, rep = JQ.build(rows, 12)
+    variants, rep = JQ.build(rows, 12)
+    items, three = variants[5], variants[3]
     shot_answers = lambda x: [m for m in re.findall(r'Answer: "([^"\n]*)"', x["context"])]      # noqa: E731
     check("question set: the quote, the long gold and the newline dropped and counted; 12 items with five shots each, none the item's own "
           "answer or one normalizing to it; the item's block last, ending 'Answer: \"'; edge spaces removed from the gold, the raw kept",
           rep["dropped"] == {"double_quote": 1, "longer_than_40_bytes": 1, "newline": 1} and rep["items"] == 12 and len(items) == 12
           and all(len(shot_answers(x)) == 5 and all(JQ.normalize(y) != JQ.normalize(x["gold"]) for y in shot_answers(x)) for x in items)
           and any(JQ.normalize(x["gold"]) == "moon" for x in items) and all(x["context"].endswith('Answer: "') and set(x) == I.ITEM_FIELDS for x in items)
-          and all(x["gold"] == x["word_or_sentence"].strip() for x in items) and len(rep["samples"]) == 3, (rep["dropped"], [x["gold"] for x in items]))
-    check("normalized exact match: case, punctuation, articles and spaces are ignored, the text after the first quote is not read; the strict "
-          "rule stays exact", JQ.em('the Moon."', "Moon") and JQ.em('moon"x', "The moon") and not JQ.em('Moons"', "Moon") and JQ.em('Element 3', "element 3")
-          and JQ.normalize("The  Moon!") == "moon")
+          and all(x["gold"] == x["word_or_sentence"].strip() for x in items) and len(rep["variants"]["5shot"]["samples"]) == 3, (rep["dropped"], [x["gold"] for x in items]))
+    check("question set: the 3-shot variant holds the same items in the same order, each prompt with the first three of its five shots",
+          [x["id"] for x in three] == [x["id"] for x in items] and all(shot_answers(y) == shot_answers(x)[:3] and y["gold"] == x["gold"] for x, y in zip(items, three))
+          and set(rep["variants"]) == {"5shot", "3shot"} and set(rep["variants"]["3shot"]["prompt_bytes"]) == {"5", "50", "95", "100"})
+    fl = JQ.flags('the Moon."', "Moon")
+    check("question flags: the answer is the text before the first quote; normalized exact match ignores case, punctuation, articles and "
+          "spaces; strict is exact; closed says a quote came", fl == {"answer": "the Moon.", "strict": False, "normalized": True, "closed": True}
+          and JQ.flags('moon"x', "The moon")["normalized"] and not JQ.flags('Moons"', "Moon")["normalized"] and JQ.flags('Moon"', "Moon")["strict"]
+          and not JQ.flags("Element 3 and more", "Element 3")["closed"] and JQ.normalize("The  Moon!") == "moon")
+    lib = boot(tmp / "script", "script_core", dev_items())
+    J = joiner(lib)
+    qx = {"id": "jeopardy:00001", "task": "jeopardy", "word_or_sentence": "Moon", "context": 'Category: SPACE\nQuestion: It circles the Earth\nAnswer: "',
+          "gold": "Moon", "word_rank": None, "stratum": "SPACE"}
+    new, old = J.decode(qx, "O", quote_at=JQ.QUOTE_BYTES), J.decode(BJ.strictify(qx, Z), "O")
+    plain = BJ.token_decode_quote(J.models["O"], J.otok, Z, qx, JQ.QUOTE_BYTES)
+    check("question decode (pair_1 review): an O that answers 'the moon' for the gold 'Moon' is decoded to its closing quote and scored right "
+          "by normalized match, where the old cut at the gold's length plus the quote stopped at 'the m' and scored it wrong (registered "
+          "input); the plain generate path stops at the same quote", new["generated"] == 'the moon"' and new["stop"] == "quote"
+          and JQ.flags(new["generated"], "Moon")["normalized"] and old["generated"] == "the m" and not JQ.flags(old["generated"], "Moon")["normalized"]
+          and plain == b'the moon"', (new["generated"], old["generated"], plain))
+    sp, quote = BJ.StopAfterQuote(Z), torch.zeros(1, 520)
+    quote[0, ord('"') + Z.OFFSET + Z.BOUNDARY] = 1.0
+    first = sp(None, quote.clone())
+    after = [int(sp(None, q.clone())[0].argmax()) for q in (quote, torch.zeros(1, 520))]
+    check("F on a question: StopAfterQuote leaves the last prompt byte's step (call 0) alone, and after an answer step whose argmax is the "
+          "closing quote (here its boundary class) keeps only the end-of-text class", torch.equal(first, quote) and after == [ord('"') + Z.OFFSET + Z.BOUNDARY, Z.BOS])
     items_ = [{"id": f"q{k}", "task": "jeopardy"} for k in range(20)]
     cute = [{"id": f"c{k}", "task": "spell"} for k in range(10)]
 
@@ -1208,31 +1249,38 @@ def test_job_pair(tmp: pathlib.Path):
     rep = json.loads((bank / "items_report.json").read_text())
     check("items-only: exits 0 with its marker, banks 12 items and the report (counts, drops, byte lengths, O's rows, three prompts); no "
           "join or known answer runs", res.returncode == 0 and "BYTEGRAFT_JOIN_ITEMS_OK" in res.stdout and rep["items"] == 12
-          and len(I.load_set(bank / "jeopardy_items.jsonl")) == 12 and {"prompt_bytes", "gold_bytes", "prompt_rows_O", "dropped", "samples"} <= set(rep)
+          and [x["id"] for x in I.load_set(bank / "jeopardy_items_5shot.jsonl")] == [x["id"] for x in I.load_set(bank / "jeopardy_items_3shot.jsonl")]
+          and len(I.load_set(bank / "jeopardy_items_3shot.jsonl")) == 12 and {"gold_bytes", "gold_tokens_O", "dropped", "variants"} <= set(rep)
+          and all({"prompt_bytes", "prompt_rows_O", "samples"} <= set(v) for v in rep["variants"].values())
           and "known_answers" not in json.loads((bank / "metrics.json").read_text())["steps"], res.stderr[-2000:])
     earlier = [x for x in pub_items() if x["task"] in ("contains_char", "del_word")][:4]
     (root / "earlier.jsonl").write_text("".join(json.dumps({"id": x["id"], "condition": "O"}) + "\n" for x in earlier))
     out = root / "job_pair"
     paths = {"dev": root / "dev.jsonl", "published": root / "published.jsonl", "rows-f": root / "rows_F_strict.parquet", "rows-o": root / "rows_O.parquet",
-             "heads": root / "heads", "pointer": root / "pointer.json", "p0": root / "p0", "items-b": bank / "jeopardy_items.jsonl", "exclude-from": root / "earlier.jsonl"}
+             "heads": root / "heads", "pointer": root / "pointer.json", "p0": root / "p0", "items-b": bank / "jeopardy_items_5shot.jsonl", "exclude-from": root / "earlier.jsonl"}
     lib = boot(tmp, "match_core", dev_items())
     pd.DataFrame([Z.decode_both(lib.model("F"), lib.tokenizer(), x) for x in pub_items() if x["task"] == "contains_char"]).to_parquet(root / "rows_F_strict.parquet")
     cmd = [sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_join", "--core", f"{MODULE}:match_core", "--out", str(out / "out"), "--work", str(out / "work"),
-           "--sample", "pair", "--per-task", "3", "--strict", "--joins", "all,S", "--max-minutes", "50"] + [x for k, v in paths.items() for x in (f"--{k}", str(v))]
+           "--sample", "pair", "--per-task", "3", "--strict", "--joins", "all,S", "--max-minutes", "50", "--n-questions", "8"] + \
+          [x for k, v in paths.items() for x in (f"--{k}", str(v))]
     res = subprocess.run(cmd, cwd=repo, env={**os.environ, "PYTHONPATH": str(repo)}, capture_output=True, text=True)
     m = json.loads((out / "out" / "metrics.json").read_text())
     st = m["steps"]
-    check("pair: exits 0; known answers 1 to 7, 15 and 16 pass; CUTE items three per task, none of the earlier run's; the 12 banked questions",
+    check("pair: exits 0; known answers 1 to 7, 15 and 16 pass; CUTE items three per task, none of the earlier run's; the first 8 banked questions",
           res.returncode == 0 and "BYTEGRAFT_JOIN_OK" in res.stdout and not gates(m)
           and {k.split()[0] for k in st["known_answers"]["gates"]} == {"1", "2", "3", "4", "5", "6", "7", "15", "16"}
-          and st["items"]["questions"] == 12 and st["items"]["cute_counts"]["contains_char"]["earlier_skipped"] == 4
+          and st["items"]["questions"] == 8 and st["items"]["cute_counts"]["contains_char"]["earlier_skipped"] == 4
           and not set(st["items"]["ids"]) & {x["id"] for x in earlier}, res.stderr[-3000:])
     pr = st["results"]["pair"]
     decs = [json.loads(x) for x in (out / "out" / "decodes.jsonl").read_text().splitlines()]
     qd = [d for d in decs if d["id"].startswith("jeopardy:")]
     check("pair: every question row holds its text, the strict flag, the old flag and normalized exact match; contrasts on both sets "
           "(O − F, join − F, join − O); the readings, the two-set means and the better parent's; the last prompt row's closed share; tokens "
-          "differing from O per set; no O + P0", qd and all({"generated", "correct", "correct_old", "em"} <= set(d) for d in qd)
+          "differing from O per set; no O + P0; the published rank-choice numbers beside the measured ones, labelled",
+          qd and all({"generated", "answer", "strict", "normalized", "closed", "correct", "correct_old"} <= set(d) for d in qd)
+          and all(d["correct"] == d["strict"] for d in qd) and set(pr["closed_share"]) == {"O_plain", "O", "all", "S", "F"}
+          and pr["published_rank_choice"]["O"] == 0.764 and "[questions, different measures]" in res.stdout
+          and "questions_free_generation_vs_published_rank_choice" in st["summary"]
           and {d["condition"] for d in qd} == {"O_plain", "O", "all", "S", "F"} and {"O_minus_F", "all_minus_F", "all_minus_O", "S_minus_O"} <= set(pr["questions"]["differences"])
           and pr["readings"]["G1"] in (BJ.LEAD, BJ.NO_GAP, BJ.SUSPECT) and set(pr["two_set_mean"]) == {"O_plain", "O", "all", "S", "F"}
           and 0 <= pr["last_prompt_row_closed"]["questions"] <= 1 and set(pr["tokens_differ_from_O"]) == {"questions", "cute"}

@@ -384,6 +384,58 @@ class Match:
         return {"o_top": top, "surface": sf, "match": self.value(item) if sf else None}
 
 
+def quote_result(gen: list, to_bytes: dict, eos_id: int) -> tuple:
+    """(stop, bytes) of a decode bounded by the first closing quote (pair_1's questions): the stop token cut off when there is one."""
+    if gen and gen[-1] not in to_bytes:
+        return ("eos" if gen[-1] == eos_id else f"special:{gen[-1]}"), b"".join(to_bytes[i] for i in gen[:-1])
+    out = b"".join(to_bytes[i] for i in gen)
+    return ("quote" if gen and b'"' in to_bytes[gen[-1]] else "L"), out
+
+
+class QuoteStop:
+    """`generate`'s stop for a question on the token model: after the first token whose bytes hold a double quote, at a token outside the
+    byte map, or once `limit` bytes are out (`bytegraft_score.TokenStop`'s form)."""
+
+    def __init__(self, n_prompt: int, to_bytes: dict, limit: int):
+        self.n_prompt, self.to_bytes, self.limit = n_prompt, to_bytes, limit
+
+    def __call__(self, input_ids, scores, **kwargs):
+        new = input_ids[0, self.n_prompt:].tolist()
+        done = new[-1] not in self.to_bytes or b'"' in self.to_bytes[new[-1]] or sum(len(self.to_bytes[i]) for i in new) >= self.limit
+        return torch.tensor([done], dtype=torch.bool, device=input_ids.device)
+
+
+@torch.no_grad()
+def token_decode_quote(model, tok, Z, item: dict, limit: int) -> bytes:
+    """`token_decode`'s generate call with `QuoteStop` in place of `TokenStop`: O alone (plain) on a question; the decoded bytes."""
+    ids = [tok.bos_token_id] + tok.encode(item["context"], add_special_tokens=False)
+    to_bytes = Z.token_byte_map(tok)
+    x = torch.tensor([ids], device=model.device, dtype=torch.long)
+    out = model.generate(x, attention_mask=torch.ones_like(x), max_new_tokens=limit + Z.EXTRA_NEW, do_sample=False,
+                         pad_token_id=tok.pad_token_id, stopping_criteria=[QuoteStop(len(ids), to_bytes, limit)])
+    return quote_result(out[0, len(ids):].tolist(), to_bytes, tok.eos_token_id)[1]
+
+
+class StopAfterQuote:
+    """A logits processor for Bolmo's `generate` (F on a question): once a step's argmax writes the closing quote's byte, the next step
+    keeps only the end-of-text class, so `ByteStop` ends the decode there. Call 0 is the last prompt byte's step (`ForceGold`'s count), so
+    answer bytes start at call 1."""
+
+    def __init__(self, Z):
+        self.Z, self.calls, self.quoted = Z, 0, False
+
+    def __call__(self, input_ids, scores):
+        k, self.calls = self.calls, self.calls + 1
+        if self.quoted:
+            kept = torch.full_like(scores, -100_000.0)
+            kept[:, self.Z.BOS] = 0.0
+            return kept
+        if k >= 1:
+            c = int(scores[0].argmax())
+            self.quoted = (c - self.Z.BOUNDARY if c >= self.Z.BOUNDARY else c) - self.Z.OFFSET == ord('"')
+        return scores
+
+
 def gold_departure(tokens: list, to_bytes: dict, gold: bytes):
     """The first step whose token leaves the gold: a stop before the gold is written, or bytes that differ from it (None when the output
     starts with the whole gold; the token count when it ran out first)."""
@@ -555,13 +607,15 @@ class Join:
         into, taken from that forward without the write, is "Yes" or "No"."""
         return {"top": top, "acts": wire["surface"] and top in self.match.yes_no}
 
-    def decode(self, item: dict, cond: str, scratch: bool = False, keep_logits: bool = False, wire=None, strength=None, other=None) -> dict:
+    def decode(self, item: dict, cond: str, scratch: bool = False, keep_logits: bool = False, wire=None, strength=None, other=None,
+               quote_at=None) -> dict:
         """One greedy decode of `item` by O under `cond` ("O": O alone, step by step; "match": O with the match connection; else a join,
         "assembled" the all-heads join with the match connection), stop and length as `token_decode`. `wire` (`Match.wire`, with match
         and assembled): at the first step the forward runs once without the write, `decide` reads its top token, and where it acts the
         forward runs again with the write s · (m − θ) at O's last prompt row (`strength` in place of s when given); the first step only, as
         a row after the last block feeds only its own logits. `other` (condition "other"): the donors read that item's prompt followed by the
-        host's answer so far, rows matched by `align`."""
+        host's answer so far, rows matched by `align`. `quote_at` (pair_1's questions): the decode stops after the first token whose bytes
+        hold a double quote, at a token outside the byte map, or once that many bytes are out, in place of the gold's length."""
         gold = item["gold"].encode("utf-8")
         kind = WIRED.get(cond, cond)
         assert (wire is None) == (cond not in WIRED), (cond, wire)
@@ -571,7 +625,8 @@ class Join:
             assert other["task"] == item["task"] and other["context"].encode("utf-8")[:template] == item["context"].encode("utf-8")[:template], other["id"]
         ids = [self.otok.bos_token_id] + self.otok.encode(item["context"], add_special_tokens=False)
         n_prompt, steps, states, done, keep, kept, written, decision = len(ids), [], {}, b"", not scratch, [], None, None
-        for _ in range(len(gold) + self.Z.EXTRA_NEW):
+        limit = len(gold) if quote_at is None else quote_at
+        for _ in range(limit + self.Z.EXTRA_NEW):
             if kind != "O":
                 gen = b"".join(self.to_bytes[t] for t in ids[n_prompt:])
                 for n in ("F", "S"):
@@ -594,10 +649,11 @@ class Join:
                 kept.append(logits.detach().float().cpu())
             ids.append(t)
             new_tokens = ids[n_prompt:]
-            if t not in self.to_bytes or sum(len(self.to_bytes[i]) for i in new_tokens) >= len(gold):
+            if t not in self.to_bytes or sum(len(self.to_bytes[i]) for i in new_tokens) >= limit or (quote_at is not None and b'"' in self.to_bytes[t]):
                 break
         tokens = ids[n_prompt:]
-        stop, generated = self.Z.token_result(tokens, self.to_bytes, self.otok.eos_token_id, len(gold))
+        stop, generated = (self.Z.token_result(tokens, self.to_bytes, self.otok.eos_token_id, len(gold)) if quote_at is None
+                           else quote_result(tokens, self.to_bytes, self.otok.eos_token_id))
         return {"id": item["id"], "task": item["task"], "condition": cond, "tokens": tokens, "generated": generated.decode("latin-1"),
                 "correct": generated[:len(gold)] == gold, "first_error": self.Z.first_error(generated[:len(gold)], gold), "stop": stop,
                 "n_steps": len(tokens), "steps": steps, "gold_departure": gold_departure(tokens, self.to_bytes, gold),
@@ -804,7 +860,7 @@ def items_only(a, out, work, read_bytes) -> None:
     else:
         df, name = Q.fetch(a.jeopardy_repo, a.jeopardy_revision, a.jeopardy_config)
         source = f"{a.jeopardy_repo}@{a.jeopardy_revision}/{name}"
-    items, report = Q.build(df.to_dict("records"), a.n_questions)
+    variants, report = Q.build(df.to_dict("records"), a.n_questions)
     if a.core == "real":
         from transformers import AutoTokenizer
         from infra.pg import bytegraft_models as BM
@@ -814,14 +870,20 @@ def items_only(a, out, work, read_bytes) -> None:
         (work / "lib.json").write_text(json.dumps({"core": a.core, "seed": 0, "device": "cpu"}))
         lib.boot(str(work / "lib.json"))
         tok, tname = lib.core.models.load("token_1b").tok, "the fake core's"
-    rows = [1 + len(tok.encode(x["context"], add_special_tokens=False)) for x in items]
+    first = next(iter(variants.values()))
     report.update(source=source, columns=list(df.columns), tokenizer=tname,
-                  prompt_rows_O={str(q): float(np.percentile(rows, q)) for q in (5, 25, 50, 75, 95, 100)},
-                  strict_gold_tokens_O=sum(len(tok.encode(x["gold"] + '"', add_special_tokens=False)) for x in items))
-    sha = I.write_set(out.path / "jeopardy_items.jsonl", items)
+                  gold_tokens_O=Q.pct([len(tok.encode(x["gold"], add_special_tokens=False)) for x in first]),
+                  closed_gold_tokens_O_total=sum(len(tok.encode(x["gold"] + '"', add_special_tokens=False)) for x in first))
+    shas = {}
+    for k, v in variants.items():
+        assert [x["id"] for x in v] == [x["id"] for x in first], "the variants hold other items or another order"
+        report["variants"][f"{k}shot"]["prompt_rows_O"] = Q.pct([1 + len(tok.encode(x["context"], add_special_tokens=False)) for x in v])
+        shas[f"jeopardy_items_{k}shot.jsonl"] = I.write_set(out.path / f"jeopardy_items_{k}shot.jsonl", v)
     (out.path / "items_report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
     out.m["status"] = "ok"
-    out.save("items_only", {**{k: v for k, v in report.items() if k != "samples"}, "sha256": sha}, time.time())
+    out.save("items_only", {**{k: v for k, v in report.items() if k != "variants"},
+                            "variants": {k: {f: v[f] for f in ("prompt_bytes", "prompt_rows_O")} for k, v in report["variants"].items()},
+                            "sha256": shas}, time.time())
     print("BYTEGRAFT_JOIN_ITEMS_OK", flush=True)
 
 
@@ -1085,7 +1147,7 @@ def main() -> None:
     ap.add_argument("--jeopardy-revision", default="aebec90f5249")
     ap.add_argument("--jeopardy-config", default="mosaicml_gauntlet")
     ap.add_argument("--parquet", help="--items-only in a dry run: the parquet to build from in place of the hub")
-    ap.add_argument("--n-questions", type=int, default=320)
+    ap.add_argument("--n-questions", type=int, default=400, help="--items-only: questions to bank; --sample pair: the first N of --items-b")
     ap.add_argument("--items-b", help="--sample pair: the banked question set (jeopardy_items.jsonl)")
     ap.add_argument("--exclude-from", help="--sample pair: an earlier run's decodes.jsonl whose items the CUTE side must not hold (join_2)")
     ap.add_argument("--max-minutes", type=float, help="stop after the plan when its estimate of the joined decodes is above this")
@@ -1170,7 +1232,7 @@ def main() -> None:
         earlier = {json.loads(x)["id"] for x in read_bytes(a.exclude_from).decode().splitlines() if x.strip()}
         cute, counts = pair_cute(published, dev, fit, earlier, a.per_task)
         (work / "items_b.jsonl").write_bytes(read_bytes(a.items_b))
-        qs = I.load_set(work / "items_b.jsonl")
+        qs = I.load_set(work / "items_b.jsonl")[:a.n_questions]
         assert all(x["task"] == "jeopardy" for x in qs) and not set(cute) & earlier and not {x["id"] for x in qs} & set(published)
         items = [published[i] for i in cute] + qs
         ids = [x["id"] for x in items]
@@ -1275,10 +1337,10 @@ def main() -> None:
         gates["7 F's decodes equal its stored published rows"] = len(f_rows) > 0 and not ka["7_f_stored"]["differ"]
     if a.sample == "pair":
         ka["q_identity_differ"], ka["q_empty_differ"] = [], []
-        for x in [y for y in dec if y["task"] == "jeopardy"][:24]:
-            alone = J.decode(x, "O")["tokens"]
+        for x in [y for y in items if y["task"] == "jeopardy"][:24]:
+            alone = J.decode(x, "O", quote_at=Q.QUOTE_BYTES)["tokens"]
             for key, c in (("q_identity_differ", "identity"), ("q_empty_differ", "empty")):
-                if J.decode(x, c)["tokens"] != alone:
+                if J.decode(x, c, quote_at=Q.QUOTE_BYTES)["tokens"] != alone:
                     ka[key].append(x["id"])
             J.memo.clear()
         gates["15 on the questions O's own heads as the donor give O's tokens (24 items)"] = not ka["q_identity_differ"]
@@ -1316,14 +1378,19 @@ def main() -> None:
     recs = {c: {} for c in ["O_plain", "O"] + joins + wired + (["F"] if a.sample != "dev" else [])}
     repro = []
     for n, x0 in enumerate(items):
-        x = pool[x0["id"]]
-        p = J.Z.token_decode(o, otok, x)
-        recs["O_plain"][x["id"]] = {"id": x["id"], "task": x["task"], "condition": "O_plain", "generated": bytes(p["generated"]).decode("latin-1"),
-                                    "correct": bool(p["correct"])}
-        rec = J.decode(x, "O")
+        quote = Q.QUOTE_BYTES if x0["task"] == "jeopardy" else None      # a question decodes to its first closing quote (pair_1 review)
+        x = x0 if quote else pool[x0["id"]]
+        if quote:
+            g = token_decode_quote(o, otok, J.Z, x, quote).decode("latin-1")
+            recs["O_plain"][x["id"]] = {"id": x["id"], "task": x["task"], "condition": "O_plain", "generated": g}
+        else:
+            p = J.Z.token_decode(o, otok, x)
+            recs["O_plain"][x["id"]] = {"id": x["id"], "task": x["task"], "condition": "O_plain", "generated": bytes(p["generated"]).decode("latin-1"),
+                                        "correct": bool(p["correct"])}
+        rec = J.decode(x, "O", quote_at=quote)
         recs["O"][x["id"]] = {k: v for k, v in rec.items() if k not in ("states", "logits")}
         for c in joins:
-            r = J.decode(x, c, other=published[others[x["id"]]["id"]] if c == "other" else None)
+            r = J.decode(x, c, other=published[others[x["id"]]["id"]] if c == "other" else None, quote_at=quote)
             r = {k: v for k, v in r.items() if k not in ("states", "logits")}
             if c == "other":
                 r["other_id"], r["other_gold"] = others[x["id"]]["id"], others[x["id"]]["gold"]
@@ -1346,15 +1413,17 @@ def main() -> None:
             fr = stored2[(x["id"], "F")]
             recs["F"][x["id"]] = {"id": x["id"], "task": x["task"], "condition": "F", "generated": fr["generated"], "correct": fr["correct"]}
         elif a.sample != "dev":
-            fr = f_rows[x["id"]] if x["id"] in f_rows else f_decode(f, btok, x0)
+            fr = (J.Z.run_decode(f, btok, x0, b"x" * quote, processors=(StopAfterQuote(J.Z),)) if quote   # the gold sets only the byte bound
+                  else f_rows[x["id"]] if x["id"] in f_rows else f_decode(f, btok, x0))
             recs["F"][x["id"]] = {"id": x["id"], "task": x["task"], "condition": "F", "generated": bytes(fr["generated"]).decode("latin-1"),
                                   "correct": bool(fr["correct"])}
         for c in joins:
             recs[c][x["id"]]["equals_all"] = recs[c][x["id"]]["generated"] == recs["all"][x["id"]]["generated"]
-        if x0["task"] == "jeopardy":           # the question set's headline flag: normalized exact match of the text before the quote
+        if quote:                              # answer, strict, normalized (the headline) and closed, from the text before the first quote
             for c in recs:
                 if x["id"] in recs[c]:
-                    recs[c][x["id"]]["em"] = Q.em(recs[c][x["id"]]["generated"], x0["gold"])
+                    fl = Q.flags(recs[c][x["id"]]["generated"], x0["gold"])
+                    recs[c][x["id"]].update(fl, correct=fl["strict"])
         for c in recs:
             if x["id"] in recs[c]:
                 recs[c][x["id"]]["correct_old"] = old_flag(recs[c][x["id"]]["generated"], x0)
@@ -1404,20 +1473,25 @@ def main() -> None:
     if a.sample == "pair":
         qi = [x for x in items_all if x["task"] == "jeopardy"]
         qids = [x["id"] for x in qi]
-        dq = contrasts(qi, {c: [recs[c][i]["em"] for i in qids] for c in recs}, joins)
+        dq = contrasts(qi, {c: [recs[c][i]["normalized"] for i in qids] for c in recs}, joins)
         dc = contrasts(items, correct, joins)
         both = {c: (dq["accuracy"][c]["mean"]["mean"] + dc["accuracy"][c]["mean"]["mean"]) / 2 for c in recs}
-        pair = {"questions": dq, "questions_strict": contrasts(qi, {c: [recs[c][i]["correct"] for i in qids] for c in recs}, joins), "cute": dc,
+        pair = {"questions": dq, "questions_strict": contrasts(qi, {c: [recs[c][i]["strict"] for i in qids] for c in recs}, joins), "cute": dc,
                 "readings": pair_readings(dq["differences"], dc["differences"], joins), "two_set_mean": both,
                 "better_parent_two_set_mean": (max(dq["accuracy"]["O"]["mean"]["mean"], dq["accuracy"]["F"]["mean"]["mean"])
                                                + max(dc["accuracy"]["O"]["mean"]["mean"], dc["accuracy"]["F"]["mean"]["mean"])) / 2,
                 "tokens_differ_from_O": {s_: {c: sum(recs[c][i]["tokens"] != recs["O"][i]["tokens"] for i in v) for c in joins}
                                          for s_, v in (("questions", qids), ("cute", ids))},
                 "last_prompt_row_closed": {s_: float(np.mean([recs["all"][i]["steps"][0]["last_carried"] for i in v])) for s_, v in (("questions", qids), ("cute", ids))},
-                "scoring": {"questions": "normalized exact match (SQuAD's rule) of the text before the first quote; strict stored beside",
-                            "cute": "strict, as join_3"}}
+                "closed_share": {c: float(np.mean([recs[c][i]["closed"] for i in qids])) for c in recs},
+                "published_rank_choice": {"O": 0.764, "F": 0.696, "source": "Bolmo paper v2 Table 2, Jeopardy, rank choice on "
+                                          "allenai/jeopardy-gen2mc (likelihood): a different measure from this run's free generation"},
+                "scoring": {"questions": f"decoded to the first closing quote or {Q.QUOTE_BYTES} bytes; normalized exact match (SQuAD's rule) of "
+                                         "the text before the quote, the headline; strict beside", "cute": "strict, as join_3"}}
         print(f"[pair readings] {json.dumps(pair['readings'])}", flush=True)
         print(f"[two-set means] {json.dumps(both)}; better parent {pair['better_parent_two_set_mean']:.3f}", flush=True)
+        print(f"[questions, different measures] free generation, normalized exact match: O {dq['accuracy']['O']['mean']['mean']:.3f}, "
+              f"F {dq['accuracy']['F']['mean']['mean']:.3f}; published (Table 2, rank choice): O 0.764, F 0.696", flush=True)
     strict = None
     if a.strict:
         old = {c: [recs[c][i]["correct_old"] for i in ids] for c in recs}
@@ -1467,6 +1541,9 @@ def main() -> None:
     out.m["status"] = "ok"
     out.save("summary", {"readings": tab["readings"], "means": {g: {c: tab["accuracy"][g][c]["mean"] for c in correct} for g in tab["accuracy"]},
                          **({"pair_readings": pair["readings"], "two_set_mean": pair["two_set_mean"],
+                             "questions_free_generation_vs_published_rank_choice": {
+                                 "measured_normalized_exact_match": {c: pair["questions"]["accuracy"][c]["mean"]["mean"] for c in ("O", "F")},
+                                 "published": pair["published_rank_choice"]},
                              "better_parent_two_set_mean": pair["better_parent_two_set_mean"]} if pair else {}),
                          **({"strict_readings": (strict["strict"]["controls"] or {}).get("readings") or
                                                {g: {"sentences": v["sentences"], "shares": v["shares"], "gain": v["gain"]} for g, v in strict["strict"].get("localize", {}).items()},
