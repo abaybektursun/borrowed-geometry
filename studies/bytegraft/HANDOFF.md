@@ -33,11 +33,13 @@ intervals are paired within task, 10,000 draws, seed 20261105 (`results/arms_1m/
 | S's body against O's | equal by hash on 176 tensors | `results/smoke_ids_1/` |
 | `letters_1` (phase 2, G1): middle letters of 594 held-out words of 6+ letters, ridge, layer by validation | own byte S 0.948, F 0.976; encoder at the word's last byte 0.13, 0.15; body's last row S 0.15, F 0.17, O 0.17; most frequent letter 0.12; first letter at the encoder's last byte S 0.17, F 0.68; exit 1 at the own-byte control's 0.95 line, every result saved | `probe/letters_1/out/metrics.json` `best`, `positive_control`; `JOURNAL.md` |
 
-**(b) What is running** (checked 04:59Z, 2026-11-11: no instance; `aws ec2 describe-instances`, running or pending, returned none;
-`join_3`'s `i-05568604a2740d75b` terminated. Earlier lines: 01:00Z none, 23:50Z the bench server, 23:20Z and 21:12Z none).
+**(b) What is running** (checked 06:00Z, 2026-11-11: no instance; `aws ec2 describe-instances`, running or pending, returned none;
+`join_4`'s `i-0b6db3fb6a1cfb3e9` terminated. Earlier lines: 04:59Z none, 01:00Z none, 23:50Z the bench server, 23:20Z and 21:12Z
+none).
 
 | prefix under `results/bytegraft/` | instance | state |
 |---|---|---|
+| `join/join_4`: F's writes only at the context rows or only at the deciding rows, and at the deciding rows by layer range | ended | STATUS `exit=0` written 05:50:32Z; read, `JOURNAL.md` |
 | `join/join_3`: the join under strict scoring, with a size-matched no-skill donor and F's writes from another item | ended | STATUS `exit=0` written 04:45:55Z; read, `JOURNAL.md` |
 | `pointer/pointer_1`: the "which word" interchange in F, S + P0, O + P0 and between them (G5) | ended | STATUS `exit=0` written 20:26Z; read, `JOURNAL.md` |
 | `rand/rand_1`: spell and three character tasks on real words and random strings, S, S + P0, F, O | ended | STATUS `exit=0` written 21:09Z; read, `JOURNAL.md` |
@@ -75,7 +77,21 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 ```
 
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
-0. State at 05:10Z, 2026-11-11: `join_3` ran (`87cbfadcd` on `research/bytegraft-tails`, reviewed, one fix before launch;
+0. State at 06:00Z, 2026-11-11: `join_4` ran (`425fde913` on `research/bytegraft-tails`, reviewed, no W finding;
+   `i-0b6db3fb6a1cfb3e9`, g6e.2xlarge, 05:19:54Z to 05:50:32Z, exit 0) and is read (`JOURNAL.md`, last entry). F's attention
+   writes only at the deciding rows (the last prompt row and every generated row, about 3% of the carried rows) give 0.93 of the
+   join's gain over the 12 tasks and 0.99 on the word tasks; only at the context rows, 0.15 and 0.15
+   (`results/bytegraft/join/join_4/out/metrics.json` `steps.summary.strict_readings`; `results/join_4/subset_shares.json`). At the
+   deciding rows the last four layers alone give 0.66 and 0.71, layers 0 to 11 alone 0.34 and 0.41. So the join is F's attention
+   stream at the answer rows, turned into tokens by O. A note under `join_3` in `JOURNAL.md` adds two counts from its stored rows:
+   of 230 items that both O and F miss, the F join gets 34 (15 of them contains_char "Yes" items) and O + P0 35; the join's text
+   tracks F's right answers and is not a copy of F's errors. Research pass 7 (`research_pass_2026-11-11a.md`, merged `8faa0e004`:
+   three claims narrowed, two not found, none killed) and the feasibility file (`FEASIBILITY_pair2_2026-11-11.md`, merged
+   `5c1415ae6`: the 1B pair on CUTE and Jeopardy; the 7B pair does not fit one L40S with the host in fp32) are carried into
+   `GRAFT.md`. Nothing is on a GPU (checked 06:00Z, (b)). Next: `GRAFT.md` first steps, 17 (`pair_1`), being built in
+   `research/bytegraft-tails`. Compute: 79.20 instance-hours over 112 runs, 7.51 over the 17 runs of phase 2
+   (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`).
+   Earlier line, 05:10Z: `join_3` ran (`87cbfadcd` on `research/bytegraft-tails`, reviewed, one fix before launch;
    `i-05568604a2740d75b`, g6e.2xlarge, 04:03Z to 04:46Z, exit 0) and is read (`JOURNAL.md`, last entry). Strict scoring on 480 of
    `join_2`'s items (`results/bytegraft/join/join_3/out/metrics.json` `steps.summary.means`): O alone 0.227, joined 0.456 over the
    12 tasks (word tasks 0.175, 0.630); the no-skill donor matched to F's landed size on every layer-step 0.190 (16 fixed, 34 broken

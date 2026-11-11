@@ -160,6 +160,8 @@ that a group matters, where no member does alone, reports it as a group.
 
 1. 1B, same body: O with Bolmo's encoder as a second input.
 2. 7B, same family: the RL-trained math model with Bolmo 7B's encoder, scored on tasks neither part passes.
+   Not feasible on one L40S under the fp32 rule: with the host in fp32 and the S control resident, no configuration fits the 44.70
+   GiB (the three models hold 55.62 GiB even with both donors in bf16; `FEASIBILITY_pair2_2026-11-11.md` §3).
 3. Another lineage: a byte front and back end on a body it was never trained with.
 
 ## How we size work
@@ -329,6 +331,25 @@ that a group matters, where no member does alone, reports it as a group.
    at the first step (the stored per-item flag), by the same 2/3 rule; if the two disagree, the subset decides and the entry says
    so. After the run, from the stored outputs: the carried-row share of `context` plus that of `deciding` must equal `all`'s, or
    no reading is made.
+   Done 2026-11-11 (`JOURNAL.md`; `results/bytegraft/join/join_4/out/metrics.json` `steps.summary.strict_readings`, the same point
+   shares in `results/join_4/subset_shares.json`): the deciding rows alone give 0.93 of the gain over the 12 tasks and 0.99 on the
+   word tasks, the context rows alone 0.15 and 0.15; the surprise did not happen. At the deciding rows the last four layers alone
+   give 0.66 (12 tasks, printed "need both layer ranges") and 0.71 (word tasks, "the last four layers suffice"), both intervals
+   across the 2/3 line; layers 0 to 11 alone 0.34 and 0.41. Both checks passed: the first-step row sets add up on every item
+   (`first_step_partition_worst_gap` 1e-16), and the last prompt row is carried at the first step on all 480 items, so the subset
+   reading is the full one. Next: step 17.
+17. **`pair_1`** (added 2026-11-11 after `join_4`, research pass 7 and `FEASIBILITY_pair2_2026-11-11.md`; being built in
+   `research/bytegraft-tails`). Conventional version: score both parents and the merged system on a benchmark where each parent
+   leads, as model-merging papers do. Doing it: yes, once, in that form. The byte model's paper (Table 2, read in
+   `FEASIBILITY_pair2_2026-11-11.md` §1) has the token model ahead on Jeopardy (76.4 against 69.6), DROP (52.7 against 43.1) and
+   NaturalQs (46.8 against 40.9) and the byte model ahead on CUTE (60.0 against 27.5), so this pair can show "above both parents"
+   or fail to; the 7B pair does not fit one L40S with the host in fp32 (§3 of that file). Intention: 240 fresh CUTE items and 320
+   Jeopardy items; O alone, F alone, the all-heads join, the no-skill join, and row or layer subsets chosen after `join_4`; readings
+   G1 to G4 as in the feasibility file §5. Surprise: the all-heads join keeps the host's lead on the questions (after `join_3` and
+   `join_4` the coordinator expects it to fall to F's level). If it falls, the problem handed to many agents is a selective join:
+   carry what gives CUTE without what costs the questions, scored against a scripted ranking, against a black-box search at an
+   equal number of evaluations, and against choosing one model per item. If it keeps the lead, the next run measures the two-set
+   margin at a size that resolves it (DROP).
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
    on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
    assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is
@@ -435,6 +456,36 @@ Added 2026-11-10 (research pass 6, `research_pass_2026-11-10c.md`, read in full 
   the gain (Chen et al. 2406.14144), for a fine-tune that only rescales those neurons; head outputs patched from a fine-tune into
   its base is CMAP (2402.14811). Shabalin and Piotrowski (2610.24521) report that keeping the top neurons with no correction fails
   in a model with a norm after the MLP, which is what `tails_2` part B found on ours.
+
+Added 2026-11-11 (research pass 7, `research_pass_2026-11-11a.md`, read in full by the coordinator; 63 searches, 15 PDFs). Five
+claims tested; three narrowed, two not found, none killed. Read levels as the file states them.
+- Patching between two models with different tokenizations, rows matched by character span, no learned map: narrowed. Nearest:
+  2608.27115 (PARTIAL: abstract, §5, App. G) patches residuals between monolingual models with separate vocabularies at word
+  positions found per tokenizer, but through a Procrustes rotation, and the unrotated residual falls below chance; 2501.14082 (held,
+  §4 and Table 4 re-read) writes one model's last-token state into a model with another tokenizer with no map, at the last token
+  only. Neither joins a byte model and a subword model, matches rows by character span along the sequence, or patches head outputs.
+  The pass's reviewer: our no-map patch works because S and F share O's body and S's encoder was trained to match O (Bolmo stage 1),
+  so the new part is only a pair built to be patchable.
+- A donor run beside the host at every decoding step, head outputs replaced, scored as accuracy against a LoRA on the host:
+  narrowed. Nearest: 2406.14144 §3.2 (held from pass 6, read in full there by a subagent; §3.2 re-read): "dynamic activation
+  patching" replaces about 5% of MLP neurons from a DPO donor at every step; neurons, one tokenizer, an (IA)3 fine-tune, no LoRA on
+  the host as comparison. Head outputs from a fine-tune into its base are CMAP (2402.14811, held), on a one-token answer.
+- A per-letter or per-digit read from a byte encoder written into a frozen subword model: not found (10 queries in this pass, 15 in
+  pass 6). Nearest: type-level IIT (2212.09897, held, FULL) trains the host; Levy and Geva (2410.11781, PARTIAL §3.3) write a
+  probe-defined digit inside one model.
+- A joined system that outputs an answer neither model outputs: narrowed. Inside one model it is published with oracle selection
+  over layer pairs (Patchscopes 2401.06102 §5, back-patching 2406.12775, CoT-state patching 2604.23351 Table 2; all PARTIAL). Across
+  models, 2501.14082 Table 4 scores above both single models on most pairs with no map, as aggregate scores, not as items both
+  models miss.
+- LLM agents that find or build connections between two networks with local tests: not found (13 queries). Nearest: evolutionary
+  data-flow merging (Akiba et al. 2403.13187, PARTIAL §2.2, §3.1, Table 1): CMA-ES chooses layer paths between two fine-tunes of one
+  base, scored on end-to-end accuracy; no LLM agent, no local tests.
+Comparisons the pass says are owed: (1) for the join, proxy tuning (2401.08565, the logit form of a co-running donor) and the donor's
+own output; F alone stands beside every join and is above it (`join_3`: 0.510 against 0.456 over the 12 tasks), and proxy tuning has
+not been run. (2) An item-level "both miss" count with a selection-free rule: now in `JOURNAL.md`, the note under `join_3`, (a)
+(230 items both O and F miss; the F join right on 34, 15 of them contains_char "Yes" items; O + P0 right on 35, 20 of them
+contains_char "Yes" items, where it answers "Yes" on 39 of 40). (3) For agents, a black-box search at an equal number of
+evaluations, in 2403.13187's form.
 
 ## The work this stands on
 
