@@ -1740,10 +1740,12 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   3. The joined system stays below its donor (0.39 against 0.49). It does not carry F's spelling (0.55 against 0.95) and lowers
      contains_word (0.62 against O's own 0.72 and F's 0.95). What attention writes do not carry is the next thing to find.
   4. The bundle is wide here too: 32 heads give 0.31, 64 give 0.34, all give 0.39 over the tasks.
-  5. contains_char reads 0.80 joined against 0.40 for each parent, on 20 items; not built on until read on more items.
+  5. contains_char reads 0.80 joined against 0.40 for each parent, on 20 items; not built on until read on more items. These 20
+     dev words are all of 4 to 9 letters; read on 20 fresh published words of 4 or more letters (`pair_1`), the join is right on
+     10 of 20, O on 11 (`results/pair_1/readouts.json`) [corrected 2026-11-11, pair_1].
   6. Cost: the donor runs beside the host at every step (about three byte-model forwards and one token-model forward per token).
 
-## 2026-11-11, `join_2`: on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined) [corrected 2026-11-11, AUDIT §8.15] the join holds (token model 24.3% alone, 48.5% joined, 21.3% with the no-skill donor); with the match connection in the same host 50.0%, the two connections do not interfere; and the join alone answers "does the word contain this letter" at 78% where each network alone is at 50 to 52%
+## 2026-11-11, `join_2`: on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined) [corrected 2026-11-11, AUDIT §8.15] the join holds (token model 24.3% alone, 48.5% joined, 21.3% with the no-skill donor); with the match connection in the same host 50.0%, the two connections do not interfere; and the join alone answers "does the word contain this letter" at 78% where each network alone is at 50 to 52% (half the words have 1 to 3 letters; on 20 fresh words of 4 or more letters the join reads 10 of 20) [corrected 2026-11-11, pair_1]
 
 - **Run:** `results/bytegraft/join/join_2` (exit 0; `out/metrics.json` `steps.{known_answers,results,summary}`), `bytegraft_join` at
   `7f82ca547`, g6e.2xlarge, 01:39 to 02:10Z, reviewed (`review_2026-11-11_join2.md`). 600 published items, 50 per task, none sharing
@@ -1783,13 +1785,16 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   2. Two kinds of connection work in one host without touching each other. The assembled token model reads 0.500: twice its host,
      above the LoRA patch by 16 points, 4 points under the donor alone, and above the donor on contains_char (0.96 against 0.52).
   3. With only F's attention writes carried, the token model answers contains_char at 0.78, where O alone is at 0.50, F alone at
-     0.52 and the no-skill join at 0.48. O and F answer "No" on 50 and 49 of the 50 items (0.50 is the share of "No" golds; F's one
+     0.52 and the no-skill join at 0.48; on words of 1 to 3 letters the join is right on 18 of 19 (`join_3`), on words of 4 or more
+     on 16 of 21 in `join_3` and on 10 of 20 fresh items in `pair_1` (`results/pair_1/readouts.json`)
+     [corrected 2026-11-11, pair_1]. O and F answer "No" on 50 and 49 of the 50 items (0.50 is the share of "No" golds; F's one
      "Yes" is right, hence 0.52); the joined model is right on 17 of 25 "Yes" and 22 of 25 "No" items. Half the words have 1 to 3
      letters (joined 0.88 on them, 0.68 on the rest). F's last prompt row holds the answer for a linear probe (0.74, question 6), so
      it is F's output, not F, that lacks it [corrected 2026-11-11, AUDIT §8.16]. `join_1` showed the same on 20 dev items (0.80
      against 0.40 and 0.40). F answers "No" on 49 of the 50 items here and on all 20 of `join_1`'s [corrected 2026-11-11, AUDIT §8.16]; a reading to test: F's body
      works out the match and F's own last steps do not use it, while O's last layers, which were never trained on the task, pass it
-     through.
+     through. This is shown clearly only on very short words; on fresh words of 4 or more letters it is not shown (`pair_1`: 10 of
+     20) [corrected 2026-11-11, pair_1].
   4. What the join does not carry is what F knows about letters: spell 0.66 against 0.82, spell_inverse 0.56 against 0.78, and
      contains_word stays 20 points under F.
   5. Not yet above the donor alone over the whole set (0.500 against 0.540). The assembled system that is above each model alone is
@@ -1818,7 +1823,8 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 - **Readings (the coordinator's; 50 test items in question 6, 5 to 6 in question 7):**
   1. The same states read two ways: F's prompt rows at point 13, finished by the token model's last two layers and head, answer
      0.76; finished by F's own last layers and decoder they answer 0.46. So F's body holds most of what the join shows on this
-     task (0.78), spread over rows, and F's own end does not express it. The single last row does not carry it, although a linear
+     task (0.78), spread over rows, and F's own end does not express it. The join's 0.78 came from a sample about half made of words
+     of 1 to 3 letters; on 20 fresh words of 4 or more letters the join reads 10 of 20 (`pair_1`) [corrected 2026-11-11, pair_1]. The single last row does not carry it, although a linear
      probe reads it there at 0.74. This is the tested form of `join_2`'s reading 3.
   2. The letter gap is not in F's early rows over the source word. The counts are too small to say more.
 
@@ -2035,7 +2041,9 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
      with what it is given: it is F's attention stream decoded by O.
   4. contains_char: joined 0.850 on 40 items against O 0.500, F 0.500 and S_scaled 0.500 (right on 15 of 20 "Yes" items and 19 of
      20 "No" items); the other-item join 0.200, because it gives the other item's opposite answer on 32 of 40. F's writes for an
-     item carry that item's Yes/No answer, although F's own output is "No" on all 40 items. These 40 items are a subsample of
+     item carry that item's Yes/No answer, although F's own output is "No" on all 40 items. Both are shown clearly only on very short
+     words: on the 19 words of 1 to 3 letters the join is right on 18, on the 21 of 4 or more on 16, and on 20 fresh words of 4 or
+     more letters on 10 (`pair_1`; `results/pair_1/readouts.json`) [corrected 2026-11-11, pair_1]. These 40 items are a subsample of
      `join_2`'s 50, so this is `join_2`'s reading under strict scoring with two new controls, not a fresh replication.
   5. No model here does character edits under strict scoring: F reads 0.100, 0.250, 0.225, 0.000 on del_char, ins_char, sub_char,
      swap_char; the join 0.125, 0.100, 0.175, 0.025.
@@ -2045,4 +2053,399 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   themselves and aligns the last line from its end; it carries 0.859 of O's rows against the F join's 0.966. The size match is made
   inside the scaled join's own forward; against the F join's own run the scaled join lands a median 1.26 of F's size at the first
   step. "Follows" compares the text before the first quote with the two golds by `difflib` ratio.
+- **Added 2026-11-11, after this entry was written: two counts from the stored rows** (`out/decodes.jsonl` fields `condition`,
+  `correct`, `generated`; strict flags; a text is `generated` before its first double quote, stripped).
+  - (a) Items that both O alone and F alone get wrong: 230 of 480 (swap_char 40, del_char 36, sub_char 31, ins_char 30, swap_word 24,
+    contains_char 20, del_word 16, sub_word 9, spell 8, spell_inverse 8, ins_word 7, contains_word 1). Right on them: the F join 34,
+    the plain S join 1, S_scaled 3, the other-item join 0, O + P0 35. O + P0's 35 include all 20 contains_char items whose gold is
+    "Yes"; O + P0 answers "Yes" on 39 of the 40 contains_char items. The F join's 34 include 15 contains_char "Yes" items (it answers
+    "Yes" on 16 of 40); its other 19 are spread over eight tasks (swap_word 5, del_char 3, del_word 3, sub_char 3, sub_word 2, ins_word
+    1, spell 1, swap_char 1). 9 of the 15 contains_char items are words of 1 to 3 letters; on 20 fresh words of 4 or more letters
+    the join reads 10 of 20 (`pair_1`; `results/pair_1/readouts.json`) [corrected 2026-11-11, pair_1]. The rule selects nothing: every item, both strict flags. This is the item-level count that research
+    pass 7 (`research_pass_2026-11-11a.md` §8, item 4) says a reviewer will ask for.
+  - (b) The F join's text against F's own text. Where F is right (245 items) the join writes the same text on 182, and it is right on
+    exactly those 182. Where F is wrong (235 items) the join writes F's same wrong text on 51 (21 of these are also O's text), O's
+    text and not F's on 24, and neither on 160; it is right on 37 of the 235. So the join tracks F's right answers and is not a copy
+    of F's errors.
 
+## 2026-11-11, `join_4`: F's attention writes carried only at the deciding rows (the last prompt row and every generated row, 3% of the carried rows) give 0.93 of the join's gain over the 12 tasks and 0.99 on the word tasks; only at the context rows, 0.15; at the deciding rows the last four layers alone give 0.66 and 0.71
+
+- **Run:** `results/bytegraft/join/join_4` (STATUS `exit=0`, written 05:50:32Z; `out/metrics.json`
+  `steps.{models,items,known_answers,plan,progress,reproduction,results,summary}`, `out/decodes.jsonl` 3,840 rows), `bytegraft_join`
+  at `425fde913` (branch `research/bytegraft-tails`; `out/args.json` `PG_GIT_SHA` `425fde9133eb`), instance `i-0b6db3fb6a1cfb3e9`,
+  g6e.2xlarge, launched 05:19:54Z (EC2, read-only), first heartbeat 05:20:24Z. Reviewed before launch with no W finding
+  (`review_2026-11-11_join4.md`, in the coordinator's session folder, not in the repository); its C1 and C2 are answered by the rule fixed in `GRAFT.md` first steps, 16, and by
+  `results/join_4/subset_shares.{py,json}`. Items (`steps.items`): `join_3`'s 480, 40 per task, read from `join_3`'s `decodes.jsonl`
+  and asserted equal to its `steps.items.ids`. Strict scoring (`results.scoring.rules.strict`), the old flag stored beside it. F is
+  not decoded in this job: its rows are `join_3`'s (text and flag equal on all 480). No O + P0. Main decodes 1,336.9 s
+  (`progress.seconds`), 0.142 s per joined step (`known_answers.seconds_per_joined_step`), GPU peak 18.6 GB (`progress.memory`).
+- **Conditions.** A row is carried, as in every join, only where it matches both F's and S's parses; a row set restricts which of
+  those rows take F's attention outputs, and the rest keep O's own. O alone (`O_plain`, `O`); `all` (every carried row, all 16
+  layers); `context` (carried rows before the last prompt row); `deciding` (the last prompt row and every generated row);
+  `deciding_late` (deciding rows, the heads of layers 12 to 15); `deciding_early` (deciding rows, layers 0 to 11); F alone.
+- **Known answers passed** (`known_answers.gates`, nine): `join_1`'s 1 to 6 on these items (O's step path and the published rows
+  reproduce O; O's own heads as the donor give O's tokens; the joined log-odds at `heads_1`'s position equal `heads_1`'s; O + P0's
+  state root equals `pointer_1`'s; the empty head set gives O's tokens and all heads in F's order give the all-heads tokens; the kept,
+  extended parses give the from-scratch tokens and `_decide`'s masks); 10, the earlier run's records reproduce (O alone and `all`
+  give `join_3`'s strict text and both flags, item by item; `reproduction.differ` empty); 13, `deciding_late` and `deciding_early`
+  applied together equal `deciding` exactly (24 items; `13_late_plus_early_differ` empty); 14, the empty row set gives O's tokens
+  (`14_rows_empty_differ` empty). O's plain decode equals its step path on every item (`results.o_step_equals_plain`).
+- **Whole items right, strict rule** (`results.accuracy.all.<condition>.<task>.mean`; 40 items per task, exact values; F from
+  `join_3`'s rows):
+
+| task | O alone | `all` | `context` | `deciding` | `deciding_late` | `deciding_early` | F alone |
+|---|---|---|---|---|---|---|---|
+| del_word | 0.025 | 0.575 | 0.125 | 0.575 | 0.425 | 0.200 | 0.600 |
+| sub_word | 0.250 | 0.750 | 0.350 | 0.725 | 0.600 | 0.375 | 0.750 |
+| ins_word | 0.125 | 0.700 | 0.150 | 0.700 | 0.550 | 0.375 | 0.775 |
+| swap_word | 0.000 | 0.375 | 0.050 | 0.375 | 0.300 | 0.050 | 0.400 |
+| contains_word | 0.475 | 0.750 | 0.550 | 0.750 | 0.625 | 0.800 | 0.975 |
+| contains_char | 0.500 | 0.850 | 0.625 | 0.850 | 0.800 | 0.550 | 0.500 |
+| spell | 0.625 | 0.500 | 0.600 | 0.500 | 0.475 | 0.550 | 0.775 |
+| spell_inverse | 0.575 | 0.550 | 0.550 | 0.525 | 0.550 | 0.600 | 0.775 |
+| del_char | 0.000 | 0.125 | 0.000 | 0.100 | 0.075 | 0.000 | 0.100 |
+| ins_char | 0.150 | 0.100 | 0.100 | 0.100 | 0.100 | 0.150 | 0.250 |
+| sub_char | 0.000 | 0.175 | 0.025 | 0.050 | 0.025 | 0.000 | 0.225 |
+| swap_char | 0.000 | 0.025 | 0.000 | 0.025 | 0.025 | 0.000 | 0.000 |
+| **mean, 12 tasks** | 0.227 (0.194 to 0.258) | 0.456 (0.419 to 0.494) | 0.260 (0.229 to 0.290) | 0.440 (0.404 to 0.477) | 0.379 (0.344 to 0.419) | 0.304 (0.271 to 0.337) | 0.510 (0.473 to 0.548) |
+| **mean, five word tasks** | 0.175 (0.130 to 0.225) | 0.630 (0.565 to 0.690) | 0.245 (0.195 to 0.295) | 0.625 (0.560 to 0.685) | 0.500 (0.435 to 0.570) | 0.360 (0.310 to 0.415) | 0.700 (0.640 to 0.760) |
+
+  `O_plain` equals `O` on every task. By the old rule (`summary.means_old_rule`), 12 tasks: O 0.246, `all` 0.479, `context` 0.2875,
+  `deciding` 0.469, `deciding_late` 0.406, `deciding_early` 0.321, F 0.531; the word-task means equal the strict ones.
+  `subset_shares.py` recomputes every strict mean from the stored rows and asserts it equal to `metrics.json`.
+
+  Shares of the gain, share(x) = (x − O) / (`all` − O), strict rule. Point values from the means; they are equal in
+  `summary.strict_readings.<group>.shares` and in `results/join_4/subset_shares.json` `all_items.<group>.shares`. The intervals come
+  from two separate bootstraps (2,000 draws within task) and differ in the second decimal; both are given.
+
+| condition | 12 tasks | interval, `strict_readings` | interval, `subset_shares.json` | word tasks | interval, `strict_readings` | interval, `subset_shares.json` |
+|---|---|---|---|---|---|---|
+| `context` | 0.15 | −0.02 to 0.28 | −0.01 to 0.28 | 0.15 | 0.01 to 0.27 | 0.01 to 0.28 |
+| `deciding` | 0.93 | 0.88 to 0.97 | 0.88 to 0.97 | 0.99 | 0.97 to 1.00 | 0.96 to 1.00 |
+| `deciding_late` | 0.66 | 0.54 to 0.78 | 0.54 to 0.77 | 0.71 | 0.60 to 0.82 | 0.60 to 0.81 |
+| `deciding_early` | 0.34 | 0.23 to 0.45 | 0.22 to 0.46 | 0.41 | 0.30 to 0.51 | 0.29 to 0.52 |
+
+  The gain itself (`strict_readings.<group>.gain`): +0.229 (0.190 to 0.269) over the 12 tasks, +0.455 (0.380 to 0.525) on the word
+  tasks. Share of `context` plus share of `deciding` (`localize.<group>.share_sum_context_deciding`): 1.07 and 1.14.
+
+  Paired differences, strict rule (`results.scoring.strict.localize.<group>.differences.<condition>.{minus_O,minus_all}.mean`):
+
+| difference | 12 tasks | five word tasks |
+|---|---|---|
+| `context` − O alone | +0.033 (−0.004 to +0.069) | +0.070 (+0.005 to +0.130) |
+| `deciding` − O alone | +0.212 (+0.173 to +0.250) | +0.450 (+0.375 to +0.520) |
+| `deciding_late` − O alone | +0.152 (+0.113 to +0.194) | +0.325 (+0.245 to +0.400) |
+| `deciding_early` − O alone | +0.077 (+0.048 to +0.106) | +0.185 (+0.125 to +0.245) |
+| `context` − `all` | −0.196 (−0.235 to −0.158) | −0.385 (−0.455 to −0.315) |
+| `deciding` − `all` | −0.017 (−0.027 to −0.006) | −0.005 (−0.015 to 0.000) |
+| `deciding_late` − `all` | −0.077 (−0.106 to −0.050) | −0.130 (−0.185 to −0.075) |
+| `deciding_early` − `all` | −0.152 (−0.188 to −0.117) | −0.270 (−0.330 to −0.210) |
+
+  Items fixed and broken against O alone (`results.paired.O`): `all` 127 and 17; `context` 48 and 32; `deciding` 119 and 17;
+  `deciding_late` 97 and 24; `deciding_early` 51 and 14. Items whose tokens differ from O alone (`summary.tokens_differ_from_O`):
+  `all` 344, `context` 313, `deciding` 325, `deciding_late` 305, `deciding_early` 249. Items whose text equals `all`'s
+  (`results.scoring.equals_all`, equal to `subset_shares.json` `text_equals_all`): `deciding` 386, `deciding_late` 294,
+  `deciding_early` 200, `context` 174 of 480.
+- **The two checks fixed before the launch** (`GRAFT.md` first steps, 16; `results/join_4/subset_shares.json`). (1) At the first
+  step, where every condition reads the same prompt, the carried-row share of `context` plus that of `deciding` equals `all`'s on
+  every item (`first_step_partition_worst_gap` 1.0e-16), so the readings are made. (2) The last prompt row is carried at the first
+  step on all 480 items (`items_last_prompt_row_carried_at_first_step`; 40 in every task, `by_task_last_row_carried`), so the reading
+  on the items whose last prompt row is carried is the reading on all items, and the case of review finding C1 does not arise. Mean
+  share of rows carried over all steps (`results.carried_share_mean`): `all` 0.966, `context` 0.937, `deciding` 0.032,
+  `deciding_late` 0.031, `deciding_early` 0.031. After the first step the newest row is carried less often on the character tasks:
+  under `all` on 0.39 to 0.45 of steps for del_char, ins_char, sub_char and swap_char, 0.80 for spell_inverse, 0.96 to 1.00 for the
+  other seven tasks (`summary.accuracy_and_newest_token_carried_by_task`, second number; over all tasks
+  `results.last_row_carried_share` 0.853).
+- **Printed readings (frozen, strict rule;** `summary.strict_readings`**):** for both means "the deciding rows suffice: the donor's
+  writes at the rows that write the answer carry it"; for the 12 tasks "the deciding rows need both layer ranges"; for the word
+  tasks "the last four layers suffice". The rule reads the shares on all items and on the items whose last prompt row is carried at
+  the first step; these are the same 480 items, so the two readings agree. `summary.readings` and `results.readings` are null in
+  this run.
+- **contains_char** (`decodes.jsonl`; the gold is "Yes" on 20 items, the 20 on which O alone, which answers "No" on all 40, is
+  wrong). `deciding` 0.850: "Yes" on 16 of 40, right on 15 of the 20 "Yes" items and 19 of the 20 "No" items; `all` the same counts.
+  `deciding_late` 0.800: "Yes" on 18; 15 and 17. `context` 0.625: "Yes" on 23; 14 and 11. `deciding_early` 0.550: "Yes" on 2; 2 and
+  20. O and F (`join_3`'s rows) answer "No" on all 40.
+- **Samples** (`decodes.jsonl`, which stores no probabilities; prompts from `bank/smoke_7/season_1/published.jsonl`).
+  `published:del_word:009539`, last prompt line `Delete every instance of " they " in " And they lived happily ever after. ". Answer:
+  "`, gold ` And lived happily ever after.`: `all`, `deciding` and `deciding_late` wrote ` And lived happily ever after. "` (right);
+  O alone, `context` and `deciding_early` wrote ` And they lived happily ever after` (wrong: the sentence copied).
+  `published:contains_char:002391`, `Is there a " a " in " sales "? Answer: "`, gold `Yes`: `all`, `context`, `deciding` and
+  `deciding_late` wrote `Yes"` (right); O alone, F alone and `deciding_early` wrote `No"` (wrong).
+  `published:contains_char:002972` (" c " in " administration ", gold `No`): every condition wrote `No"` except `context`, which
+  wrote `Yes` (wrong).
+- **Readings (the coordinator's; one run, 40 items per task, the items of `join_2` and `join_3`):**
+  1. The fork of step 16 is decided. The context rows alone give 0.15 of the gain; the deciding rows alone give 0.93 (12 tasks) and
+     0.99 (word tasks). The host does not compute the answer from the donor's writes on the prompt. F's attention outputs at about
+     3% of the carried rows, the rows that write the answer, carry the join.
+  2. The frozen 2/3 line does not settle the layer question. The last four layers alone give 0.66 on the 12 tasks (just under the
+     line: "need both layer ranges") and 0.71 on the word tasks (over it: "the last four layers suffice"); both intervals cross the
+     line. Layers 0 to 11 alone give 0.34 and 0.41. About two thirds of the gain can be carried by the last four layers alone.
+  3. contains_char: 0.850 with the deciding rows alone, 0.800 with their last four layers alone, 0.550 with layers 0 to 11 (which
+     answer "Yes" on 2 of 40, close to the constant "No" rate), 0.625 with the context rows; O and F 0.500 each. For the first answer
+     token the deciding rows are the last prompt row alone, so F's late attention writes at that row carry the item's answer,
+     although F's own output is "No" on all 40 items. This is shown clearly only on very short words: these are `join_3`'s 40 items,
+     19 of them words of 1 to 3 letters (`all` right on 18); on 20 fresh words of 4 or more letters the all-heads join reads 10 of 20
+     (`pair_1`; `results/pair_1/readouts.json`) [corrected 2026-11-11, pair_1].
+  4. With `join_3`'s other-item control this gives one picture: the join is F's attention stream at the answer rows, mostly its late
+     layers, turned into tokens by O. Step 16's rule sends the wholesale join at 1B no further when the deciding rows suffice and the
+     last four layers suffice; that printed for the word tasks, while the 12-task mean printed "need both layer ranges", the branch
+     whose next question is what O's MLPs add. The coordinator does not build on the wholesale join at 1B: the next run must be one
+     in which the host has something to contribute.
+  5. What follows: `GRAFT.md` first steps, 17 (`pair_1`).
+- **Limits:** one run; 40 items per task, the same items as `join_2` and `join_3`; the layer split was read at one boundary (layer
+  12), chosen before the run. F's column is `join_3`'s rows, not a new decode. After the first step the newest row is carried on
+  0.39 to 0.45 of steps on the four character tasks, so there the deciding rows carry less than on the word tasks. The share
+  intervals in `metrics.json` and in `subset_shares.json` come from separate bootstraps.
+
+## 2026-11-11, `pair_1`: on 400 Jeopardy questions in free generation the token model leads the byte model (0.4575 against 0.3825); the all-heads join is not above both parents (two-set mean 0.389 against F's 0.460) and sits between them on the questions, where its answer is mostly the host's; on 20 fresh contains_char items, all words of 4 or more letters, the join reads 0.50, which corrects `join_2` to `join_4`
+
+- **Items job:** `results/bytegraft/bank/jeopardy_1` (STATUS `exit=0`; `out/metrics.json` `steps.items_only`,
+  `out/items_report.json`), `bytegraft_join --items-only` at `145efcd7b` (`out/args.json` `PG_GIT_SHA` `145efcd7b5ac`), CPU instance
+  `i-0674d92fc996a39d8`, m7i.large, launched 06:31:43Z (EC2, read-only), first heartbeat 06:32:18Z, STATUS 06:36:55Z. Source
+  `soldni/jeopardy` at revision `aebec90f5249`, config `mosaicml_gauntlet` (`source`): 2,116 rows (`rows`); 82 dropped for a double
+  quote in the answer and 1 for an answer over 40 bytes (`dropped`); 2,033 usable; 400 items in seeded order, the shots drawn from
+  the other 1,633 rows (`shot_pool`); five categories (science 100, literature 83, American history 78, word origins 70, world
+  history 69; the items' `stratum`). Gold median 9 bytes and 3 of O's tokens (`gold_bytes`, `gold_tokens_O`). Two prompt variants
+  with identical items and order, `jeopardy_items_5shot.jsonl` and `jeopardy_items_3shot.jsonl` (the 3-shot prompt is the first
+  three shots of the 5-shot one); O's rows per prompt, median 207 with 5 shots and 137 with 3 (`variants.<v>.prompt_rows_O`). The
+  coordinator read both files in full offline, and this entry's author recounted from the files: no prompt repeats a shot's answer
+  and no shot shares the item's normalized answer; the gold stands inside its own question on 2 items (`jeopardy:02027` "500",
+  `jeopardy:01712` "iron"); 22 prompts hold non-ASCII characters; 388 distinct normalized golds.
+- **Main run:** `results/bytegraft/pair/pair_1` (STATUS `exit=0`; `out/metrics.json`
+  `steps.{models,items,known_answers,plan,progress,results,summary}`, `out/decodes.jsonl` 3,200 rows; question rows carry `answer`,
+  `strict`, `normalized`, `closed`), `bytegraft_join` at `9737895c4` (branch `research/bytegraft-tails`; `out/args.json`
+  `PG_GIT_SHA` `9737895c490e`), instance `i-01937378bae492899`, g6e.2xlarge, launched 06:52:55Z (EC2, read-only), first heartbeat
+  06:53:40Z, STATUS 07:23:32Z. Reviewed before launch (`review_2026-11-11_pair1.md` on the tails branch): W1 (both G2 sentences can
+  hold by their rules and the code printed one) and W2 (an answer with no closing quote could be scored right) fixed before launch,
+  with C1 (the time stop now scales a question step by the prompt's rows); C2 open (the closed-row share is recorded, not gated;
+  known answers 15 and 16 have no registered failing input). Items (`steps.items`): 240 fresh CUTE items, 20 per task in
+  `published_sample`'s seeded order under the dev rule, none of `join_2`'s 600 (`earlier_items`); the 400 questions of the 5-shot
+  file. Main decodes 1,293.2 s (`progress.seconds`); 0.172 s per joined step on the known-answer items
+  (`known_answers.seconds_per_joined_step`); the plan's estimate 32.1 minutes (`plan.minutes_at_measured_joined_step`, question step
+  scale 2.80); GPU peak 17.95 GB (`progress.memory`).
+- **Conditions** on both sets: O alone (`O_plain`, `O`); F alone; `all`, O joined to F with all 256 heads at the rows that match both
+  F's and S's parses; `S`, O joined to the no-skill donor S in the same way. Carried rows on the CUTE side
+  (`results.carried_share_mean`): 0.934 for both joins.
+- **Scoring.** CUTE: strict, as `join_3`. Questions (`results.pair.scoring.questions`): every condition decodes to its first closing
+  double quote or 48 bytes; the headline is normalized exact match (SQuAD's rule: lower case; punctuation, the articles a, an, the and
+  extra spaces removed, on both sides) of the text before the quote; strict exact match beside it; an answer with no closing quote is
+  wrong under both. The published Jeopardy numbers, 76.4 against 69.6 (Bolmo v2 Table 2; `results.pair.published_rank_choice`), are
+  rank choice by likelihood on `allenai/jeopardy-gen2mc`, a different measure; they are not compared with these.
+- **Known answers passed** (`known_answers.gates`, nine): 1, the step path and the published rows reproduce O; 2, O's own heads as
+  the donor give O's tokens; 3, the joined log-odds at `heads_1`'s position equal `heads_1`'s (48 items, largest gap 0.0,
+  `3_summary`); 4, O + P0's state root equals `pointer_1`'s; 5, the empty set gives O's tokens and all heads in F's order give the
+  all-heads tokens; 6, the kept, extended parses give the from-scratch tokens and `_decide`'s masks; 7, F's decodes equal its stored
+  published rows (24 items, `7_f_stored`); 15, on the questions O's own heads as the donor give O's tokens (24 items); 16, on the
+  questions the empty head set gives O's tokens (24 items). O's plain decode equals its step path on CUTE
+  (`results.o_step_equals_plain`) and gives the same normalized answer on all 400 questions (`results/pair_1/readouts.json`).
+- **Questions** (`results.pair.questions`, normalized exact match; strict from `results.pair.questions_strict`; 400 items):
+
+| | O alone | F alone | joined to F | joined to S (no skill) |
+|---|---|---|---|---|
+| normalized exact match | 0.4575 (0.4075 to 0.505) | 0.3825 (0.335 to 0.428) | 0.4275 (0.3775 to 0.4775) | 0.400 (0.350 to 0.4475) |
+| strict exact match | 0.315 (0.27 to 0.36) | 0.255 (0.2125 to 0.2975) | 0.2825 (0.24 to 0.3275) | 0.2675 (0.225 to 0.3125) |
+| fixed / broken against O alone, normalized (strict) | | 28 / 58 (27 / 51) | 26 / 38 (20 / 33) | 17 / 40 (13 / 32) |
+
+| difference (`differences.<name>.mean`) | normalized | strict |
+|---|---|---|
+| O − F | +0.075 (0.0325 to 0.12) | +0.060 (0.015 to 0.1025) |
+| joined − F | +0.045 (−0.0025 to 0.09) | +0.0275 (−0.015 to 0.0675) |
+| joined − O | −0.030 (−0.07 to 0.01) | −0.0325 (−0.07 to 0.0) |
+| S − O | −0.0575 (−0.0925 to −0.0225) | −0.0475 (−0.08 to −0.0175) |
+| S − F | +0.0175 (−0.03 to 0.063) | +0.0125 (−0.033 to 0.0575) |
+
+  Closed answers (`results.pair.closed_share`): 1.0 in every condition but F, 0.9975 (one F decode reached 48 bytes with no quote);
+  the closing-quote rule changed 0 flags in every condition (`unclosed_flag_changed`). The last prompt row is closed in both parses
+  on every question prompt and every CUTE prompt (`last_prompt_row_closed` 1.0 and 1.0), so the join writes at the first answer
+  token on every item. Items whose tokens differ from O alone (`tokens_differ_from_O.questions`): F join 397, S join 158; this
+  count includes the closing token, since the F join closes with the token `"\n\n` on 399 items where O closes with `"` on 396; of
+  the 207 items whose answer text equals O's exactly, 204 differ in tokens (`readouts.json` `text_after_first_quote`,
+  `of_these_tokens_differ`).
+- **CUTE, strict, fresh items** (`results.accuracy.all.<condition>.<task>.mean`; 20 items per task):
+
+| task | O alone | joined to F | joined to S (no skill) | F alone |
+|---|---|---|---|---|
+| del_word | 0.05 | 0.60 | 0.05 | 0.75 |
+| sub_word | 0.20 | 0.60 | 0.15 | 0.90 |
+| ins_word | 0.10 | 0.60 | 0.10 | 0.75 |
+| swap_word | 0.00 | 0.40 | 0.00 | 0.55 |
+| contains_word | 0.55 | 0.60 | 0.60 | 1.00 |
+| contains_char | 0.55 | 0.50 | 0.60 | 0.50 |
+| spell | 0.35 | 0.35 | 0.35 | 0.70 |
+| spell_inverse | 0.40 | 0.40 | 0.25 | 0.80 |
+| del_char | 0.00 | 0.00 | 0.00 | 0.20 |
+| ins_char | 0.00 | 0.05 | 0.00 | 0.10 |
+| sub_char | 0.00 | 0.10 | 0.00 | 0.15 |
+| swap_char | 0.00 | 0.00 | 0.00 | 0.05 |
+| **mean, 12 tasks** | 0.183 (0.146 to 0.225) | 0.350 (0.296 to 0.400) | 0.175 (0.1375 to 0.217) | 0.5375 (0.492 to 0.583) |
+| **mean, five word tasks** | 0.18 (0.12 to 0.24) | 0.56 (0.46 to 0.65) | 0.18 (0.12 to 0.24) | 0.79 (0.72 to 0.86) |
+
+  `O_plain` equals `O` on every task. Joined − O +0.167 (0.104 to 0.225) over the 12 tasks and +0.38 (0.28 to 0.49) on the word
+  tasks (`results.differences.{all,word}.all_minus_O.mean`); joined − F −0.1875 (−0.25 to −0.125); S − O −0.008 (−0.029 to 0.013)
+  (`results.pair.cute.differences.<name>.mean`). Fixed and broken against O alone (`results.pair.cute.fixed_broken_vs_O`): join 57
+  and 17; S 3 and 5; F 87 and 2. By the old rule (`summary.means_old_rule.all`): O 0.1875, joined 0.358, S 0.179, F 0.55.
+  `join_1`'s per-task rule (`results.readings.all`) prints "the joined token model does the task" for del_word, sub_word, ins_word,
+  swap_word and both means, and "no" for the other eight tasks, contains_char among them.
+- **Two-set mean** (`results.pair.two_set_mean`, the mean of the CUTE 12-task mean and the questions' normalized exact match): O
+  0.320, joined 0.389, S 0.2875, F 0.460; the better parent per set (F on CUTE, O on the questions) 0.4975
+  (`better_parent_two_set_mean`).
+- **Printed readings (frozen;** `results.pair.readings`**):** G1 "the token model leads on the questions in this format". For the
+  join only "the byte model's skill carries on fresh items (control moved)" (G3, marked by G4). Neither G2 sentence printed: joined −
+  F reaches −0.0025, so "the join keeps the host's lead" does not hold, and joined − O reaches 0.01, so "the join gives the host's
+  lead away" does not hold. `control_within` false: S − O is −0.0575 on the questions, outside ±0.04, and −0.008 on CUTE.
+- **Two readouts from the stored rows** (`results/pair_1/readouts.{py,json}`; no model run; every recomputed question flag and
+  pair_1's accuracies asserted equal to the stored ones).
+  - (a) Questions, normalized answers (the stored `answer` under SQuAD's rule; `a_questions_normalized_answers`). The join's answer
+    equals both parents' on 141 items, O's only on 82, F's only on 33, neither on 144. On the 218 items where O and F answer
+    differently it equals O's on 82, F's on 33, neither on 103. The no-skill join's answer equals O's on 256 of 400 (the F join's on
+    223). Right and wrong, O and F (`right_wrong_patterns_O_F`): both right 125 (the join right on 106), O only 58 (39), F only 28
+    (11), both wrong 189 (15; the S join 10).
+  - (b) contains_char by word length (`b_contains_char_by_word_length`; the word is `word_or_sentence` in the item file,
+    stripped). `pair_1`'s 20 fresh items are all words of 4 or more letters: the join is right on 10 of 20 (it answers "Yes" on 14:
+    7 right, 7 wrong), O on 11, F on 10 (F answers "No" on all 20, O on 19). In `join_3`'s 40 items: 19 words of 1 to 3 letters
+    (join right on 18, O 9, F 9) and 21 of 4 or more (join 16, O 11, F 11). Pooled over words of 4 or more letters in the two:
+    join 26 of 41, O 22, F 21. Why the samples differ: the published contains_char items hold 112 words of 1 to 3 letters in 1,000
+    (`steps.items.cute_counts.contains_char.word_lengths.published`); `join_2` left out the words of the match connection's items,
+    and the 179 items that each character task kept are about half short words (`join_2`, `summary.character_tasks`). Found while
+    checking this: `join_1`'s 20 dev items are all words of 4 to 9 letters, rarer than the published words (for example "nomadism",
+    "genista"), and there the join was right on 16 of 20 against O's 8 (scored on the first len(gold) bytes, not strict;
+    `join_1_dev_first_len_gold_bytes`). Pooled over the three samples' words of 4 or more letters: join 42 of 61, O 30.
+- **Samples** (`decodes.jsonl`, which stores no probabilities; prompts from `bank/jeopardy_1/out/jeopardy_items_5shot.jsonl` and
+  `bank/smoke_7/season_1/published.jsonl`; the question's last block is shown).
+  `jeopardy:01780`, `Category: LITERATURE\nQuestion: English poet who wrote Endymion,<br />Hyperion, and its unfinished revision,
+  The Fall of Hyperion\nAnswer: "`, gold `John Keats`: O `John Keats"` (right); the join `John Keats"` then `\n\n` (right); S
+  `william shakespeare"` (wrong); F `John Milton"` (wrong). The join kept the host's answer where F's was wrong.
+  `jeopardy:01274`, `Category: LITERATURE\nQuestion: Chapters in this James Bond novel include Gem Quality & Hot Ice\nAnswer: "`,
+  gold `Diamonds Are Forever`: O and S `Diamonds Are Forever"` (right); F and the join `Casino Royale"` (wrong). The join took the
+  donor's answer.
+  `jeopardy:00343`, `Category: SCIENCE\nQuestion: Next in the sequence: pentagon, hexagon, heptagon...\nAnswer: "`, gold `octogon`
+  (so spelled in the dataset): the join `Octagon"`, scored wrong; O, S and F wrote heptagon. Exact match counts this answer wrong.
+  `published:contains_char:002923`, `Is there a " t " in " environmental "? Answer: "`, gold `Yes`: the join `Yes"` (right); O, S
+  and F `No"` (wrong). `published:contains_char:002907` (" p " in " brand ", gold `No`): the join `Yes` (wrong); O, S and F `No"`
+  (right).
+- **Readings (the coordinator's; one run):**
+  1. The token model's lead on the questions exists in free generation: O − F +0.075 (0.0325 to 0.12). The pair has a gap in each
+     direction (on CUTE F − O +0.354), so "above both parents" can be tested on it.
+  2. The all-heads join is not above both parents: two-set mean 0.389 against F's 0.460 and 0.4975 for the better parent per set.
+     In the token model's shell the join reaches 0.35 on CUTE against F's 0.54 (the character tasks do not come across), and it
+     reads 3 points below O on the questions.
+  3. The join does not give the host's lead away, as the coordinator expected it would. It sits between the parents on the
+     questions (0.4275; O 0.4575, F 0.3825), and neither frozen G2 sentence holds. The no-skill donor lowers the host by 5.8
+     points (interval −0.0925 to −0.0225), so the control moved: part of the join's cost on the questions is the byte model's
+     reading of the prompt entering through the attention outputs, whatever the donor's skill. F's join costs less than S's
+     (−0.030 against −0.0575).
+  4. On the questions the joined answer is mostly the host's. Where the parents differ it equals O's answer on 82 items and F's on
+     33 (neither on 103), with every attention output at matched rows replaced by F's. On the editing tasks the text followed the
+     donor (`join_3`: 397 of 480 under the other-item control). So in this join the editing procedure travels with the donor's
+     attention writes, and the answer to a factual question stays with the host's shell (its embeddings, MLPs and unembedding).
+     This is the first sign of a host contribution. It is consistent with the published picture that factual recall sits in MLPs.
+  5. Correction to `join_2`, `join_3` and `join_4` on contains_char. On 20 fresh items, all words of 4 or more letters, the join
+     reads 10 of 20. The earlier reads (0.78 to 0.85) came from a sample in which about half the words had 1 to 3 letters. On those
+     the join is right on 18 of 19 (`join_3`); on longer words it is right on 16 of 21 in `join_3` and 10 of 20 here (26 of 41 pooled). The
+     audit had flagged the short words (`AUDIT_2026-11-11.md` §8.16). The sentence "F's late attention writes carry the item's
+     answer although F's own output says No" is shown clearly only on very short words; on ordinary words it is not shown on fresh
+     items.
+     One earlier sample does not fit this: `join_1`'s 20 dev words, all of 4 to 9 letters, gave 16 of 20 against O's 8 (loose rule,
+     rarer words). So on words of 4 or more letters two earlier samples show a gain and the one fresh sample shows none; the effect
+     is not quoted until read on more fresh words. The sentences that state it are corrected in place (tag
+     `[corrected 2026-11-11, pair_1]`).
+  6. What follows: `GRAFT.md` first steps, 18 (`q_token_rows`).
+- **Limits:** one run; 20 CUTE items per task; the questions are 400 items of one dataset in five categories; question scoring is
+  exact match after normalization, a lower bound on right answers (`jeopardy:00343`); the control moved (S − O −0.0575 on the
+  questions).
+- **Added 2026-11-11, after this entry was written: contains_char by kind of word, the all-heads join against O alone**
+  (recomputed from the stored rows: `out/decodes.jsonl` of `join_1`, `join_3` and `pair_1`, conditions `all` and `O`; the word,
+  `stratum` and `word_rank` from `bank/smoke_7/season_1/{published,dev}.jsonl`; equal to `results/pair_1/readouts.json`
+  `b_contains_char_by_word_length`).
+  - Words of 1 to 3 letters (published; `join_3`; all 19 have 3 letters; strict): joined 18 of 19, O 9 of 19.
+  - Rare words of 4 or more letters (`join_1`'s 20 dev items, stratum "fresh", `word_rank` 151,943 to 310,036, median 233,174;
+    for example "nomadism", "genista", "forktail"): joined 16 of 20, O 8 of 20. Scored on the first len(gold) bytes: these decodes
+    stop there when right, so the strict rule cannot be applied.
+  - Published words of 4 or more letters (`join_3` 21 and `pair_1` 20; strict; the published items store no `word_rank`; for
+    example "information", "brand", "committee"): joined 26 of 41, O 22 of 41.
+  - The coordinator's reading, untested: a rare word is split into several rows, so its letters lie across rows; a common word
+    sits in one row, where `letters_1` found the middle letters unreadable.
+
+## 2026-11-11, bench question `q_token_rows` (`bench_3`): the token model's residual rows written into F at its prompt rows after 4 of 16 layers leave F's question score where it was (300 test questions: 0.390 against F alone's 0.400; another question's rows 0.040) and lower CUTE from 0.5375 to 0.333; printed: "CUTE falls"
+
+- **Run:** `bench/q_token_rows.py` at `237da289f` (its docstring holds the three lines of `GRAFT.md` first steps, 18, the row rule,
+  the known answers and the frozen readings); results `results/bench_q3/q_token_rows.json` and `results/bench_q3/README.md` at
+  `6ff0a4706` (a copy at `<session>/q3/q_token_rows.json`). Session `s3://pg-lineage-769063704696/results/bytegraft/bench/bench_3`,
+  server `bytegraft_bench` at `c55069b3b57f` (`requests[].commit`; `out/args.json` `PG_GIT_SHA`), start-up known answers a to g
+  passed (README). Instance `i-08036415cf07cb6e9`, g6e.2xlarge, launched 07:52:56Z (EC2 `LaunchTime`, read-only at 08:44Z), first
+  heartbeat 07:53:36Z; 20 requests, 1,260.1 server seconds (`server_seconds`); stopped by `in/stop.json` (08:26:05Z), STATUS
+  `exit=0` at 08:26:13Z; EC2 state `terminated` at 08:44Z. The README gives 08:32:29Z as the end, about 40 instance-minutes from
+  launch; the compute tally counts 0.54 h, first heartbeat to STATUS. Seconds per full F decode (`seconds_per_full_F_decode`):
+  0.48 to 0.54 on the questions (48 bytes; 0.29 at point 7, where 74 of 100 decodes ended early on the end-of-text class), 0.25 on
+  CUTE.
+- **What ran.** Host F (`allenai/Bolmo-1B`), donor O (`allenai/OLMo-2-0425-1B`). O's residual-stream rows were captured on the
+  prompt and written in place of F's prompt rows at one point, wherever a host row and a donor row cover the same bytes (no map;
+  BOS left out); F then generated with those rows in its cache. Rows written (`row_map.summary`): on the questions 0.950 of F's
+  prompt rows on average (lowest item 0.878; 0.918 of O's rows), on CUTE 0.951 (lowest item 0.872); F's last prompt row ends at the
+  last prompt byte and is matched on every item (`boundary_at_end` and `last_matched` 1.0 on both sets). Items: `pair_1`'s 400
+  questions (5-shot), split by seed 20261110 into 100 fit and 300 test (`split`), and its 240 CUTE items. Question scoring as in
+  `pair_1` (48 bytes, normalized exact match of the text before the first quote); CUTE strict. Points (`point_meaning`) on the fit
+  half (`fit.table`; F alone 0.33 and O alone 0.45, `fit.F_alone`, `fit.O_alone`): `input`, the stream entering body layer 0, 0.34;
+  `3`, body layer 3's output, after 4 of 16 layers, where Bolmo's stage 1 trained the encoder to agree with O ("The principle" in
+  `GRAFT.md`), 0.36; `7`, body layer 7's output, after 8 of 16 layers, 0.34. Point `3` was chosen (`fit.chosen`; the highest fit
+  accuracy, ties to the earliest) and read on the 300 test questions with two controls, O's rows from another test question (a
+  fixed derangement, `derangement`; rows matched by O's row index from the start) and S's rows from the same question, and on all
+  240 CUTE items. O alone on the test questions and on CUTE is `pair_1`'s stored condition `O`.
+- **One change made by the building agent** (docstring, "Rows"): writing the prompt rows can remove F's patch boundary at the last
+  prompt byte, so each edited decode whose last row is matched first runs a one-byte decode with the same prefill writes, and the
+  last row is written only if that boundary holds. It held on every item under O's rows and under S's rows. Under the derangement
+  the last row had a donor row on 149 of 300 items and the boundary moved on 3 (`jeopardy:00497`, `jeopardy:01106`,
+  `jeopardy:01685`), so the last row was written on 146 (`test.test_D.<id>.boundary_at_end`, `last_written`).
+- **Known answers passed** (`known`): (a) F alone through the bench equals `pair_1`'s stored F records on all 640 items (400
+  questions: answer text, closed and normalized flags; 240 CUTE: text and strict flag; `known.a.differ` empty), reading 0.3825 and
+  0.5375; (b) F's own rows captured and written back at the same rows at `input`, `3` and `7` together change 0 of 48 texts (20,853
+  row writes; `known.b.changed` empty); (c) every written row has the same byte span in the donor's rows and in the parse of the
+  host decode that wrote it (asserted on every decode).
+- **Results** (`readings`; paired bootstrap over items, 2,000 draws, 95% percentile interval; the per-item flags under `F_alone` and
+  `test.*` recompute every mean and count below):
+
+| condition | 300 test questions, normalized exact match | 240 CUTE items, strict |
+|---|---|---|
+| F alone | 0.400 (0.347 to 0.453) | 0.5375 (0.475 to 0.600) |
+| F with O's rows at point 3 | 0.390 (0.337 to 0.443) | 0.333 (0.275 to 0.396) |
+| F with O's rows from another question | 0.040 (0.020 to 0.063) | not run |
+| F with S's rows at point 3 | 0.360 (0.310 to 0.413) | not run |
+| O alone (`pair_1`'s stored rows) | 0.460 (0.403 to 0.517) | 0.183 (0.137 to 0.238) |
+
+  Paired differences against F alone: R1, questions, −0.010 (−0.043 to 0.023), 12 fixed and 15 broken (`samples.fixed_count`,
+  `broke_count`); O alone − F alone on the test questions +0.060 (`O_minus_F_on_test`). R2, CUTE, −0.204 (−0.258 to −0.150), 3
+  gained and 52 lost. R3, two-set mean, −0.107 (−0.140 to −0.075). Controls (`controls_minus_F`): the other question's rows −0.360
+  (−0.413 to −0.307); S's rows −0.040 (−0.083 to 0.003). Two-set means (`two_set_mean`; test questions and CUTE): F 0.469, F with
+  O's rows 0.362, O 0.322.
+
+  CUTE by task, right of 20, F alone → F with O's rows (from the per-item flags `F_alone.<id>.right`, `test.cute_FO.<id>.right`;
+  equal to the README): ins_word 15 → 3, swap_word 11 → 1, del_word 15 → 6, sub_word 18 → 10, contains_word 20 → 17, spell
+  14 → 12, spell_inverse 16 → 18, contains_char 10 → 11, del_char 4 → 1, sub_char 3 → 0, ins_char 2 → 0, swap_char 1 → 1.
+- **Printed readings (frozen;** `readings.sentences`**):** "CUTE falls" (R2's interval lies below 0). Not printed: "above the
+  donor: read the samples" (R1 above O − F + 0.05), "F reads the questions better through the token model's rows" (R1's interval
+  above 0), "CUTE is kept" (R2's lower end above −0.05), "above both parents on the two-set mean" (R3's interval above 0).
+- **Samples** (`samples`, full prompts there; the question rows store no probabilities; the CUTE rows store `gold_prob`, the
+  probability of each gold byte). Fixed: `jeopardy:00833`, `Question: From the Latin for about a day, these body rhythms govern
+  cycles of wakefulness & sleep\nAnswer: "`, gold `circadian rhythms`: F alone `circadian"` (wrong); F with O's rows, F with S's
+  rows and O alone `circadian rhythms"` (right); with the rows of `jeopardy:01474` F wrote `Answer: "Emily"` (wrong). Broken:
+  `jeopardy:01301`, `Question: In the 1770s this British sea captain circled Antarctica but ice packs kept him from sighting
+  land\nAnswer: "`, gold `James Cook`: F alone and O alone `James Cook"` (right); F with O's rows and F with S's rows `Captain
+  Cook"` (wrong). CUTE, lost: `published:ins_word:007070`, `Add " problems " after every " His " in " His dad laughed. ". Answer:
+  "`, gold ` His problems dad laughed.`: F alone wrote it (right); F with O's rows ` His dad problems laughed. "` (wrong; the gold
+  byte `p` after ` His ` had probability 0.093). CUTE, kept: `published:ins_word:007200`, `Add " among " after every " happy " in "
+  She is happy. ". Answer: "`: F alone and F with O's rows ` She is happy among. "` (right; lowest gold-byte probability 0.79).
+- **Readings (the coordinator's; one session, 300 test questions and 240 CUTE items):**
+  1. F's deficit on the questions is not repaired by giving it the token model's states after four layers at nearly every prompt
+     row: 0.390 against F alone's 0.400, with O alone at 0.460 on the same 300. The write matters: another question's rows give
+     0.040, so F's later layers use the written states. But O's reading of the prompt does not make F answer better.
+  2. F's editing needs its own early states: with O's rows the word tasks fall (ins_word 15 → 3, swap_word 11 → 1 of 20). The
+     coordinator's explanation, not tested here: stage 2 moved F's body far enough that O's states after layer 3 are no longer what
+     F's later layers expect, so the stage-1 agreement point does not hold for F as host. S's rows were not read on CUTE.
+  3. Both arrangements tried on this pair land between or below the parents: O's shell with F's attention writes (`pair_1`, 400
+     questions and 240 CUTE items: 0.4275 and 0.350) and F with O's rows (300 test questions and the same 240 CUTE items: 0.390 and
+     0.333). Choosing the better parent per set gives 0.4975 (`pair_1` `better_parent_two_set_mean`); F alone gives 0.460
+     (`pair_1`) and 0.469 (here).
+  4. What follows: `GRAFT.md` "State of the evidence, 2026-11-11" and first steps, 19 (`dist_1`).
+- **Limits:** one session; one row set (every matched prompt row); three points, chosen on 100 questions; CUTE read at the point
+  chosen on the questions, with no fit half of its own; questions from one dataset (Jeopardy, five categories), all decoded
+  before in `pair_1`; the derangement and S's rows on the questions only.

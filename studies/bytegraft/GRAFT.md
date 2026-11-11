@@ -63,6 +63,37 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 - Bolmo's rows line up with tokens: Stage 1 trained the byte encoder so that O's first four layers give the same states on its pooled
   bytes as on O's embeddings, and boundaries reach over 99% of O's token ends (Bolmo §3.2.1). The two are aligned row by row.
 
+## State of the evidence, 2026-11-11 (after `join_1` to `pair_1` and `q_token_rows`)
+
+What holds. (a) F's attention outputs written into O at matched rows at every decoding step, with no training, raise O on the 12
+editing tasks from 0.227 to 0.456 under strict scoring and on the word tasks from 0.175 to 0.630 (`join_3`). Controls (`join_3`): a
+no-skill donor matched on the size of its landed change 0.190; F's writes from another item 0.031, the text following that other item
+on 397 of 480 (`results/join_3/other_follows.json`). (b) The writes at the deciding rows, about 3% of the rows, carry 0.93 to 0.99 of
+that gain, their last four layers about two thirds (0.66, 0.71; `join_4`). (c) On factual questions the joined answer is mostly the
+host's: where the parents differ it equals O's on 82 items and F's on 33 (`pair_1`; `results/pair_1/readouts.json`). So the editing
+procedure travels with the donor's attention writes and the factual answer stays with the host's shell (`pair_1`, reading 4). (d) A
+rank-1 LoRA trained on O with 97,536 rows lands where the untrained join lands: 0.444 against 0.390 over the 12 tasks, 0.545 against
+0.595 on the word tasks (`olora_2`); its decodes stop at len(gold) bytes, so it is not fully re-scored strictly (its lead about
++0.033, `AUDIT_2026-11-11.md` §8.18).
+
+What does not hold. (e) Above both parents: no arrangement tried is above F alone on CUTE plus questions; two-set means: O's shell
+with F's writes 0.389 against F's 0.460 (`pair_1`), F with O's early rows 0.362 against F's 0.469 (`q_token_rows`); the better parent
+per set 0.4975 (`pair_1`). (f) "Contains this letter" as something only the joined system does: shown clearly only on very short words
+(18 of 19 against O's 9) and on rare words (16 of 20 against 8, loose rule); on published words of 4 or more letters 26 of 41 against
+22 (`JOURNAL.md`, note under `pair_1`). A LoRA on O reads 0.76 on it, and 0.80 on the join's 20 rare words, as the join does
+(`olora_2`, `lr3e-4.results.{dev_1200,join_items}.all_items.accuracy.all.lora`; loose rule). (g) Character edits: every strict read of
+the four, for every model and join of this study, is at or below 0.25 (F alone on ins_char, `join_3`); the LoRAs read at most 0.20
+even by the loose rule (`olora_2`; phase 1: "The principle"). (h) The match connection is a probe's answer written by the host
+(`AUDIT_2026-11-11.md` §8.12).
+
+Against the plan's premise at this size. Information a host lacks can be handed over as text where the input can be changed: the word
+written letter by letter gives O 25 of 25 on spelling, which is copying the gold (bench question 1; AUDIT §8.20). A procedure can be
+had by using the donor itself: F alone 0.510 against the join's 0.456 (`join_3`). A join earns its place only where a procedure must
+run on the host's own knowledge in one pass; on this pair F's knowledge trails O's by 7.5 points only (`pair_1`).
+
+Untested. Connections found by agents (research pass 7 found no published instance; its comparison is black-box search at an equal
+number of evaluations; `research_pass_2026-11-11a.md` §5, §8). A no-map join beyond a pair built to share a body (G4; step 19).
+
 ## Hypotheses, each with what refutes it
 
 - **G1.** A word's middle letters (positions 3 to n−2, words of 6 or more letters) are not readable from O's rows or S's body rows
@@ -75,6 +106,8 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 - **G2.** Connectors from the encoder's per-byte states into the body raise the character-level tasks above the best in-host LoRA of
   equal stored numbers. Refuted if the LoRA matches them, or if a connector trained end to end with the same numbers and data cannot
   do it either.
+  Outcome so far (2026-11-11; "State of the evidence", (d) and (g)): not shown; the connector planned for the character edits
+  (`connector_2`, first steps 7) was not run, no strict read of them is above 0.25, and the LoRA trained on O lands where the join lands.
 - **G3.** Connectors found by local tests, one channel per agent, reach a stated share of what the same connector reaches when trained
   end to end, with less data. Refuted if far below; the share is fixed before the run.
 - **G4.** The stored numbers and examples a graft needs per point of ability carried grow with the distance between the two networks
@@ -89,6 +122,8 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
   elsewhere) makes F edit there on a share fixed before the run, and a random subspace of equal size does not; refuted if none beats it.
   Second part refuted if a reader given only the units' top-activating contexts predicts the swap as well as the role description. For a
   graft: a connector carries the host's variables: the host gives the address (which word, which position), the donor the letters.
+  Outcome so far for a graft (2026-11-11; "State of the evidence", (a) to (c)): in the join the host does not give the address; which
+  word, which edit and which answer come with the donor's attention writes (`join_3`, `join_4`); the factual answer stays with the host.
 - **G6, local regimes** (the owner's, `HANDOFF.md` §2 item 9). Each known description is right somewhere and wrong elsewhere: a linear
   direction; a curved low-dimensional set; sparse features sharing few dimensions; one unit, one job; a table of memorized cases; a
   procedure's state. A site (a subspace at a layer, over inputs) is in one regime, told by cheap tests before it is described or changed.
@@ -160,6 +195,8 @@ that a group matters, where no member does alone, reports it as a group.
 
 1. 1B, same body: O with Bolmo's encoder as a second input.
 2. 7B, same family: the RL-trained math model with Bolmo 7B's encoder, scored on tasks neither part passes.
+   Not feasible on one L40S under the fp32 rule: with the host in fp32 and the S control resident, no configuration fits the 44.70
+   GiB (the three models hold 55.62 GiB even with both donors in bf16; `FEASIBILITY_pair2_2026-11-11.md` §3).
 3. Another lineage: a byte front and back end on a body it was never trained with.
 
 ## How we size work
@@ -176,6 +213,8 @@ that a group matters, where no member does alone, reports it as a group.
   exploratory and is not built on until its next test.
 - A task's number is quoted only with the strict scoring rule (decoded through the closing quote); the loose rule (the first
   len(gold) bytes) scored a copy of a word as deleting its last letter (AUDIT_2026-11-11).
+- A task read from a sample is quoted with the sample's make-up beside it; contains_char read 0.85 on a sample half made of 1 to 3
+  letter words and 0.50 on fresh words of 4 or more letters (`pair_1`).
 - The loop is measured and its slowest part is fixed (owner's words 12, `HANDOFF.md` §2). Measured on 2026-11-10, 20:20 to 21:45Z:
   a new question cost one new job file each time, about 35 minutes to build, 11 to 21 to review, 10 to 16 to fix, sometimes twice;
   `connector_1` waited 73 minutes between "built" and its first GPU second; two builds waited 16 and 37 minutes for one of the two
@@ -329,6 +368,61 @@ that a group matters, where no member does alone, reports it as a group.
    at the first step (the stored per-item flag), by the same 2/3 rule; if the two disagree, the subset decides and the entry says
    so. After the run, from the stored outputs: the carried-row share of `context` plus that of `deciding` must equal `all`'s, or
    no reading is made.
+   Done 2026-11-11 (`JOURNAL.md`; `results/bytegraft/join/join_4/out/metrics.json` `steps.summary.strict_readings`, the same point
+   shares in `results/join_4/subset_shares.json`): the deciding rows alone give 0.93 of the gain over the 12 tasks and 0.99 on the
+   word tasks, the context rows alone 0.15 and 0.15; the surprise did not happen. At the deciding rows the last four layers alone
+   give 0.66 (12 tasks, printed "need both layer ranges") and 0.71 (word tasks, "the last four layers suffice"), both intervals
+   across the 2/3 line; layers 0 to 11 alone 0.34 and 0.41. Both checks passed: the first-step row sets add up on every item
+   (`first_step_partition_worst_gap` 1e-16), and the last prompt row is carried at the first step on all 480 items, so the subset
+   reading is the full one. Next: step 17.
+17. **`pair_1`** (added 2026-11-11 after `join_4`, research pass 7 and `FEASIBILITY_pair2_2026-11-11.md`; being built in
+   `research/bytegraft-tails`). Conventional version: score both parents and the merged system on a benchmark where each parent
+   leads, as model-merging papers do. Doing it: yes, once, in that form. The byte model's paper (Table 2, read in
+   `FEASIBILITY_pair2_2026-11-11.md` §1) has the token model ahead on Jeopardy (76.4 against 69.6), DROP (52.7 against 43.1) and
+   NaturalQs (46.8 against 40.9) and the byte model ahead on CUTE (60.0 against 27.5), so this pair can show "above both parents"
+   or fail to; the 7B pair does not fit one L40S with the host in fp32 (§3 of that file). Intention: 240 fresh CUTE items and 320
+   Jeopardy items; O alone, F alone, the all-heads join, the no-skill join, and row or layer subsets chosen after `join_4`; readings
+   G1 to G4 as in the feasibility file §5. Surprise: the all-heads join keeps the host's lead on the questions (after `join_3` and
+   `join_4` the coordinator expects it to fall to F's level). If it falls, the problem handed to many agents is a selective join:
+   carry what gives CUTE without what costs the questions, scored against a scripted ranking, against a black-box search at an
+   equal number of evaluations, and against choosing one model per item. If it keeps the lead, the next run measures the two-set
+   margin at a size that resolves it (DROP).
+   Done 2026-11-11 (`JOURNAL.md`, last entry; `results/bytegraft/pair/pair_1/out/metrics.json` `steps.results.pair`; 400 questions,
+   not 320; joins `all` and `S` only, no subsets). Questions, normalized exact match (`questions.accuracy`): O 0.4575, F 0.3825,
+   joined 0.4275, the S join 0.400; G1 printed, neither G2 sentence, G3 with "(control moved)" (S − O −0.0575 on the questions;
+   `readings`). CUTE, strict, fresh items (`steps.results.accuracy.all`): O 0.183, joined 0.350, F 0.5375. Two-set mean 0.389 for
+   the join against F's 0.460 and 0.4975 for the better parent per set (`two_set_mean`, `better_parent_two_set_mean`): not above
+   both parents. The join sits between the parents on the questions; where they differ its answer is O's on 82 items and F's on 33
+   (`results/pair_1/readouts.json`). contains_char on 20 fresh words of 4 or more letters: 10 of 20, which corrects `join_2` to
+   `join_4`. Next: step 18.
+18. **`q_token_rows`** (added 2026-11-11 after `pair_1`; a bench question on the instrument server, step 8). Conventional version:
+   stitch the better model's hidden states into the weaker model at a layer where the two were trained to agree (model
+   stitching), and score both task sets. Doing it: yes, as a bench question, in GPU-minutes. `pair_1` shows that the character
+   skill needs F's shell and that the question lead is O's. The byte model's first stage trained its encoder so that the body's
+   states after the first layers match O's on the same text (Bolmo §3.2.1, as "The principle" above records), so O's rows can be
+   written into F at matched rows with no map. Intention: F as host, with O's residual rows written at the prompt's rows at an early
+   point, scored on the questions (does F rise toward O's 0.4575 from 0.3825) and on CUTE (does F keep its 0.54): a single joined
+   system above both parents on the two-set mean, which nobody has shown for a byte model reading through a token model's rows.
+   Surprise: the questions rise to O's level and CUTE stays (the coordinator puts this near one in three: stage 2 moved F's body,
+   and rows where the two parses differ cannot be matched). If both hold: composite items (a question whose answer must be spelled
+   or edited), where choosing one model per item cannot win. If the questions do not rise: F's deficit is not in its reading of
+   the prompt, and the next arm swaps MLP outputs. If CUTE falls: which rows must stay F's is the search problem for many agents.
+   Done 2026-11-11 (`JOURNAL.md`, last entry; `results/bench_q3/q_token_rows.json` `readings`; session `bench_3`): point 3 chosen on
+   100 fit questions; on 300 test questions F with O's rows 0.390 against F alone 0.400 (−0.010, −0.043 to 0.023), O's rows from
+   another question 0.040, S's rows 0.360; CUTE 0.5375 to 0.333 (−0.204), the word tasks most (ins_word 15 to 3 of 20). Printed:
+   "CUTE falls" only. The surprise did not happen: the questions do not rise and CUTE falls. Next: step 19.
+19. **`dist_1`** (added 2026-11-11 after `q_token_rows` and "State of the evidence, 2026-11-11" above). Conventional version:
+   compare the two networks' representations across checkpoints (CKA), or stitch them with a trained layer. Doing it: not the
+   similarity score; the direct measure, once: the same no-map join with the host replaced by earlier public training checkpoints
+   of the token model, because the standing objection to every join result here is that this pair was built to be patchable
+   (research pass 7, `research_pass_2026-11-11a.md` §8 item 1). Intention: the join's gain on the word tasks as a function of how
+   far the host is from the donor's base, in training steps, with the no-skill join and the host alone at each distance; nobody
+   has measured how far a no-map join of attention writes reaches (not yet searched under the field's terms). Surprise: the gain
+   holds for a host at half of training. If it holds: joins need far less shared history than assumed, and the next host is an
+   unrelated network with a small map. If it falls quickly: the map between two bodies is the missing connection, and the next
+   step compares a closed-form map fitted on a few hundred prompts with connections found by agents, on the nearest host where the
+   no-map join fails. First, before any build: which checkpoints of `allenai/OLMo-2-0425-1B` are public (verify on the hub; never
+   assume a revision name).
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
    on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
    assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is
@@ -435,6 +529,37 @@ Added 2026-11-10 (research pass 6, `research_pass_2026-11-10c.md`, read in full 
   the gain (Chen et al. 2406.14144), for a fine-tune that only rescales those neurons; head outputs patched from a fine-tune into
   its base is CMAP (2402.14811). Shabalin and Piotrowski (2610.24521) report that keeping the top neurons with no correction fails
   in a model with a norm after the MLP, which is what `tails_2` part B found on ours.
+
+Added 2026-11-11 (research pass 7, `research_pass_2026-11-11a.md`, read in full by the coordinator; 63 searches, 15 PDFs). Five
+claims tested; three narrowed, two not found, none killed. Read levels as the file states them.
+- Patching between two models with different tokenizations, rows matched by character span, no learned map: narrowed. Nearest:
+  2608.27115 (PARTIAL: abstract, §5, App. G) patches residuals between monolingual models with separate vocabularies at word
+  positions found per tokenizer, but through a Procrustes rotation, and the unrotated residual falls below chance; 2501.14082 (held,
+  §4 and Table 4 re-read) writes one model's last-token state into a model with another tokenizer with no map, at the last token
+  only. Neither joins a byte model and a subword model, matches rows by character span along the sequence, or patches head outputs.
+  The pass's reviewer: our no-map patch works because S and F share O's body and S's encoder was trained to match O (Bolmo stage 1),
+  so the new part is only a pair built to be patchable.
+- A donor run beside the host at every decoding step, head outputs replaced, scored as accuracy against a LoRA on the host:
+  narrowed. Nearest: 2406.14144 §3.2 (held from pass 6, read in full there by a subagent; §3.2 re-read): "dynamic activation
+  patching" replaces about 5% of MLP neurons from a DPO donor at every step; neurons, one tokenizer, an (IA)3 fine-tune, no LoRA on
+  the host as comparison. Head outputs from a fine-tune into its base are CMAP (2402.14811, held), on a one-token answer.
+- A per-letter or per-digit read from a byte encoder written into a frozen subword model: not found (10 queries in this pass, 15 in
+  pass 6). Nearest: type-level IIT (2212.09897, held, FULL) trains the host; Levy and Geva (2410.11781, PARTIAL §3.3) write a
+  probe-defined digit inside one model.
+- A joined system that outputs an answer neither model outputs: narrowed. Inside one model it is published with oracle selection
+  over layer pairs (Patchscopes 2401.06102 §5, back-patching 2406.12775, CoT-state patching 2604.23351 Table 2; all PARTIAL). Across
+  models, 2501.14082 Table 4 scores above both single models on most pairs with no map, as aggregate scores, not as items both
+  models miss.
+- LLM agents that find or build connections between two networks with local tests: not found (13 queries). Nearest: evolutionary
+  data-flow merging (Akiba et al. 2403.13187, PARTIAL §2.2, §3.1, Table 1): CMA-ES chooses layer paths between two fine-tunes of one
+  base, scored on end-to-end accuracy; no LLM agent, no local tests.
+Comparisons the pass says are owed: (1) for the join, proxy tuning (2401.08565, the logit form of a co-running donor) and the donor's
+own output; F alone stands beside every join and is above it (`join_3`: 0.510 against 0.456 over the 12 tasks), and proxy tuning has
+not been run. (2) An item-level "both miss" count with a selection-free rule: now in `JOURNAL.md`, the note under `join_3`, (a)
+(230 items both O and F miss; the F join right on 34, 15 of them contains_char "Yes" items; O + P0 right on 35, 20 of them
+contains_char "Yes" items, where it answers "Yes" on 39 of 40; 9 of the F join's 15 are words of 1 to 3 letters, and on 20 fresh
+words of 4 or more letters the join reads 10 of 20, `results/pair_1/readouts.json` [corrected 2026-11-11, pair_1]). (3) For agents, a black-box search at an equal number of
+evaluations, in 2403.13187's form.
 
 ## The work this stands on
 
