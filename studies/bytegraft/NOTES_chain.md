@@ -112,13 +112,14 @@ the plan exceeds `--max-minutes 45`.
 
 ## Launch (checked with `BG_DRY=1`; nothing launched)
 
-`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_chain --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B/snapshots/a1847dff35000b4271fa70afc5db10fd29fedbdf,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/chain/chain_2 --args " --out /work/out --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --items-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/decodes.jsonl --ids-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/metrics.json --per-task 40 --max-minutes 45"`
+`BG_LOG=<log> infra/aws_pg/launch/bytegraft/chain_2.sh` holds the run's exact launch. `BG_DRY=1` checks it and launches nothing. It prints
+how to wait for the run: `bash infra/aws_pg/bg_wait.sh results/bytegraft/chain/chain_2 60`, which prints the run's STATUS object.
 
 ## Tests (`bytegraft_dryrun_chain.py`, 9 checks)
 
 `test_launch_entry` (1 check, added after chain_1):
-- `bg_launch.sh` in dry mode hands `pg run` `infra.aws_pg.jobs.bytegraft_entry` for a join command and a chain command, each `--args`
-  starting with the job's own module;
+- `bg_launch.sh` in dry mode hands `pg run` `infra.aws_pg.jobs.bytegraft_entry` for a join command and for chain_2's launch script, each
+  `--args` starting with the job's own module (chain_2's on its own prefix);
 - `python -m infra.aws_pg.jobs.bytegraft_entry infra.aws_pg.jobs.bytegraft_chain --help` runs the chain's parser.
 
 `test_pieces` (3 checks):

@@ -35,6 +35,7 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import torch
+from infra.aws_pg.jobs import bytegraft_dryfolder as DRY
 import torch.nn.functional as F
 from torch import nn
 
@@ -2506,11 +2507,9 @@ def test_job_diff3h(tmp: pathlib.Path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--out", help="the folder under which the run's one temporary folder is made (default: the system's)")
     a = ap.parse_args()
-    tmp = pathlib.Path(a.out) / "tmp_join"
-    shutil.rmtree(tmp, ignore_errors=True)
-    tmp.mkdir(parents=True)
+    tmp = DRY.start("bytegraft_dryrun_join", a.out)
     torch.set_num_threads(4)
     test_helpers()
     print(f"test_helpers: {COUNT['checks']}", flush=True)
@@ -2522,6 +2521,7 @@ def main():
         fn(tmp / fn.__name__)
         print(f"{fn.__name__}: {COUNT['checks'] - before}", flush=True)
     print(f"checks: {COUNT['checks']}")
+    DRY.done(tmp)
     print("BYTEGRAFT_DRYRUN_JOIN_OK")
 
 

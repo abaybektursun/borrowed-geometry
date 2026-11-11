@@ -21,6 +21,7 @@ import sys
 from types import SimpleNamespace
 
 import torch
+from infra.aws_pg.jobs import bytegraft_dryfolder as DRY
 from torch import nn
 
 from infra.aws_pg.jobs import bytegraft_chain as C
@@ -167,22 +168,27 @@ def run_job(fx: dict, name: str) -> tuple:
 
 
 def test_launch_entry(tmp: pathlib.Path):
-    """bg_launch.sh in dry mode hands pg run bytegraft_entry for the join and the chain commands, with the job's module first in its
-    --args; bytegraft_entry runs the named module as __main__ with the rest of the arguments (on the laptop `ensure` returns at once)."""
+    """bg_launch.sh in dry mode hands pg run bytegraft_entry for a join command and for chain_2's launch script, with the job's module
+    first in its --args; bytegraft_entry runs the named module as __main__ with the rest of the arguments (on the laptop `ensure`
+    returns at once)."""
+    cmds = {"bytegraft_join": ["bash", "infra/aws_pg/bg_launch.sh", "1", "1", "infra.aws_pg.jobs.bytegraft_join", "--type", "g6e.2xlarge",
+                               "--s3-prefix", "results/dry/bytegraft_join", "--args", " --out /work/out --max-minutes 45"],
+            "bytegraft_chain": ["infra/aws_pg/launch/bytegraft/chain_2.sh"]}
     got = {}
-    for name in ("bytegraft_join", "bytegraft_chain"):
+    for name, cmd in cmds.items():
         log = tmp / f"launch_{name}.txt"
-        res = subprocess.run(["bash", "infra/aws_pg/bg_launch.sh", "1", "1", f"infra.aws_pg.jobs.{name}", "--type", "g6e.2xlarge",
-                              "--s3-prefix", f"results/dry/{name}", "--args", " --out /work/out --max-minutes 45"], cwd=REPO,
-                             env={**os.environ, "BG_DRY": "1", "BG_LOG": str(log)}, capture_output=True, text=True)
+        res = subprocess.run(cmd, cwd=REPO, env={**os.environ, "BG_DRY": "1", "BG_LOG": str(log)}, capture_output=True, text=True)
         lines = log.read_text().splitlines() if log.exists() else []
-        got[name] = (res.returncode, lines[:1], lines[lines.index("--args") + 1] if "--args" in lines else None)
+        got[name] = (res.returncode, lines[:1], lines[lines.index("--args") + 1] if "--args" in lines else "",
+                     lines[lines.index("--s3-prefix") + 1] if "--s3-prefix" in lines else "")
     run = subprocess.run([sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_entry", "infra.aws_pg.jobs.bytegraft_chain", "--help"], cwd=REPO,
                          env={**os.environ, "PYTHONPATH": str(REPO)}, capture_output=True, text=True)
-    check("chain launch entry: bg_launch.sh's dry-mode launch arguments start with infra.aws_pg.jobs.bytegraft_entry for the join and the "
-          "chain commands, each --args starting with the job's own module; the entry runs the named module with its arguments",
-          all(rc == 0 and first == ["infra.aws_pg.jobs.bytegraft_entry"] and ja == f"infra.aws_pg.jobs.{n}  --out /work/out --max-minutes 45"
-              for n, (rc, first, ja) in got.items()) and run.returncode == 0 and "chain_1" in run.stdout, (got, run.stderr[-500:]))
+    check("chain launch entry: bg_launch.sh's dry-mode launch arguments start with infra.aws_pg.jobs.bytegraft_entry for a join command "
+          "and for chain_2's launch script, each --args starting with the job's own module (chain_2's on its own prefix with --max-minutes "
+          "45); the entry runs the named module with its arguments",
+          all(rc == 0 and first == ["infra.aws_pg.jobs.bytegraft_entry"] and ja.startswith(f"infra.aws_pg.jobs.{n} ") for n, (rc, first, ja, _) in got.items())
+          and got["bytegraft_chain"][3] == "results/bytegraft/chain/chain_2" and got["bytegraft_chain"][2].endswith("--max-minutes 45")
+          and run.returncode == 0 and "chain_1" in run.stdout, (got, run.stderr[-500:]))
 
 
 def test_pieces():
@@ -289,16 +295,15 @@ def test_registered(tmp: pathlib.Path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--out", help="the folder under which the run's one temporary folder is made (default: the system's)")
     a = ap.parse_args()
-    tmp = pathlib.Path(a.out)
-    shutil.rmtree(tmp, ignore_errors=True)
-    tmp.mkdir(parents=True)
+    tmp = DRY.start("bytegraft_dryrun_chain", a.out)
     test_launch_entry(tmp)
     test_pieces()
     test_job(tmp)
     test_registered(tmp)
     print(f"checks: {COUNT['checks']}")
+    DRY.done(tmp)
     print("BYTEGRAFT_DRYRUN_CHAIN_OK")
 
 

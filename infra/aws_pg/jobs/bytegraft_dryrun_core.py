@@ -36,6 +36,7 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import torch
+from infra.aws_pg.jobs import bytegraft_dryfolder as DRY
 import torch.nn as nn
 import torch.nn.functional as F
 from safetensors.numpy import save_file
@@ -5233,13 +5234,11 @@ def test_connector_o(tmp: pathlib.Path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--out", help="the folder under which the run's one temporary folder is made (default: the system's)")
     ap.add_argument("--sources", help="folder of the pinned word lists; adds the pool counts and the published label rules")
     a = ap.parse_args()
-    out = pathlib.Path(a.out)
-    out.mkdir(parents=True, exist_ok=True)
+    out = DRY.start("bytegraft_dryrun_core", a.out)
     tmp = out / "tmp"
-    shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir()
     torch.set_num_threads(4)
     plain = [test_pins, test_hash, test_validator, test_compose, test_dose, test_twin, test_delta, test_formats, test_quota, test_hash_order, test_guards, test_smoke_set,
@@ -5263,6 +5262,7 @@ def main():
     test_env_job(out)
     write_samples(out)
     print(f"checks: {COUNT['checks']}")
+    DRY.done(out)
     print("BYTEGRAFT_DRYRUN_CORE_OK")
 
 
