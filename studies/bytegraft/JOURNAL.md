@@ -1782,3 +1782,37 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
      probe reads it there at 0.74. This is the tested form of `join_2`'s reading 3.
   2. The letter gap is not in F's early rows over the source word. The counts are too small to say more.
 
+## 2026-11-11, `olora_1` and `olora_2`: the comparison in the field's form; a rank-1 LoRA trained on the token model reads 44.4% over the 12 tasks on the items where the untrained join reads 39.0%, and 54.5% against 59.5% on the word tasks
+
+- **Runs:** `results/bytegraft/olora/olora_1` (exit 1 before any model loaded: the reader split `d_o.jsonl` with `str.splitlines`, which
+  also breaks at U+2028, U+2029 and U+0085 inside JSON strings; 4 of its 20,000 rows hold them) and `olora/olora_2` (exit 0;
+  `out/metrics.json` `steps.{known_answers,lr3e-4.results,lr1e-4.results,summary}`), `bytegraft_olora` at `42d85f3d6`, g6e.2xlarge,
+  02:04 to 02:42Z, reviewed (`review_2026-11-11_olora.md`). Lesson: a job that reads a file no earlier job read reads the real
+  file in full offline before its first launch; the fakes cannot show what is in it.
+- **What was trained:** PEFT's rank-1 LoRA on O's 112 body matrices (753,664 numbers, α 32, U = 0 at start), fp32, phase 1's
+  optimizer and schedules, on exactly the 97,536 training rows the mirrored phase-1 run logged (70,473 distinct), 3,048 steps,
+  about 14 minutes per rate. Loss: cross-entropy on the answer's tokens. Stated beside every number: training prompts are the
+  bank's zero-shot documents and evaluation uses 4-shot contexts, as for P0; this LoRA has labels only, where P0 also had F's
+  output distribution as a teacher; the headline rate, frozen before launch, is 3e-4. Leak check: 0 exact overlaps of word or
+  sentence with dev; 13 training rows share a stem with 8 dev words (11 of the 340 items).
+- **Known answers passed:** with U = 0 the model reproduces O's stored decodes; O alone reproduces `join_1`'s stored texts; the
+  trained numbers count 753,664; the loss falls (1.32 to 0.70 after 20 steps at 3e-4); merged weights equal W0 + (α/r)·U·Vᵀ.
+- **On `join_1`'s 340 dev items** (`lr3e-4.results.join_items.all_items`):
+
+| | O alone | joined to F, no training | O + P0 | LoRA trained on O, 3e-4 | LoRA trained on O, 1e-4 |
+|---|---|---|---|---|---|
+| mean, 12 tasks | 0.192 | 0.390 (0.346 to 0.433) | 0.296 | 0.444 (0.402 to 0.488) | 0.433 |
+| mean, five word tasks | 0.220 | 0.595 (0.525 to 0.660) | 0.540 | 0.545 (0.490 to 0.600) | 0.560 |
+
+  LoRA minus join, paired: +0.054 (−0.000 to +0.110) over the tasks, −0.050 (−0.130 to +0.025) on the word tasks; items fixed and
+  broken by the LoRA against the join: 67 and 59. With the 11 stem-overlap items left out: +0.061 (+0.005 to +0.119). Per task the
+  LoRA is ahead on contains_word (0.97 against 0.62), spell (0.80 against 0.55), spell_inverse (0.55 against 0.05) and swap_word
+  (0.42 against 0.30); the join is ahead on sub_word (0.80 against 0.42) and ins_word (0.62 against 0.30); del_word is level (0.60,
+  0.62). On all 1,200 dev items the LoRA reads 0.440 (0.418 to 0.463).
+- **Reading (the coordinator's), as written before the run:** the two are of one size. Over the 12 tasks standard training is about
+  five points ahead, with an interval that touches zero; on the word tasks the untrained join is about five points ahead, with an
+  interval that includes zero. So the join is not a way to do better than training. It is a way to compose two networks with no
+  trained number that lands where a standard LoRA lands, by a different route: the LoRA learns the letter tasks the join does not
+  carry, and the join carries two word edits the LoRA learns less well. The donor must run beside the host, which training does
+  not need. Not run: the LoRA on `join_2`'s published items; a LoRA with a teacher, as P0 had.
+

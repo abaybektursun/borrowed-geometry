@@ -284,6 +284,13 @@ that a group matters, where no member does alone, reports it as a group.
    its last layers. (b) The letter gap: F's rows for the source word written into O at the body's input and early points, for
    spell, spell_inverse and contains_word; intention: the second bundle the join needs to reach its donor. (c) `olora_2` read
    against the join. (d) Then the assembled system with the parts that pass.
+   Done 2026-11-11 (`JOURNAL.md`): (a) the answer is in F's rows at point 13 taken together (0.76 through O's last layers, 0.46
+   through F's own), not in its last row; (b) F's early rows over the source word do not close the letter gap; (c) the LoRA
+   trained on O reads 0.444 where the join reads 0.390 (word tasks 0.545 against 0.595): one size, different routes.
+14. **An independent read before anything is called a result** (added 2026-11-11). A different model recomputes the headline
+   numbers of `heads_1`, `join_1`, `join_2`, `olora_2` and the bench questions from their stored decodes and rows, tests whether
+   each known answer and control could have failed, and opens the saved samples. Conventional version: this is it, and it is done
+   once because the project's rule is that a result is closed only after it.
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 on 600 fresh items, the
    assembled token model 0.500, no interference; (b) is `olora_2`, running), each with its line: (a) the same join read once on items no job has decoded (the
    published items), all heads only, to hold the number; conventional and done once because the claim rests on it. (b) The
