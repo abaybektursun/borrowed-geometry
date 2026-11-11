@@ -2,7 +2,7 @@
 
 Start: the utc of the prefix's first heartbeat line. End: the S3 LastModified of its STATUS object; with no STATUS, the utc of the
 last heartbeat line (a running job, or an instance that ended without writing STATUS). Boot before the first heartbeat and shutdown
-after STATUS are not counted. One prefix is one instance (one launch per prefix).
+after STATUS are not counted. One prefix is one instance (one launch per prefix). The instance type is in none of these inputs.
 
 Inputs, two read-only S3 copies:
     TZ=UTC aws s3 ls --recursive s3://pg-lineage-769063704696/results/bytegraft/ --profile fuelos --region us-east-1 > listing_utc.txt
@@ -17,6 +17,7 @@ import sys
 
 ROOT = "results/bytegraft/"
 SINCE = dt.datetime(2026, 11, 9, tzinfo=dt.timezone.utc)
+PHASE2 = dt.datetime(2026, 11, 10, 19, tzinfo=dt.timezone.utc)
 
 
 def utc(text: str) -> dt.datetime:
@@ -54,6 +55,9 @@ print()
 print(f"prefixes {len(rows)}, without STATUS {sum(r[3] != 'STATUS' for r in rows)}")
 print(f"total instance-hours {total:.2f}; of which runs starting on or after {SINCE:%Y-%m-%d} UTC {since:.2f} "
       f"({sum(r[0] >= SINCE for r in rows)} prefixes); before {total - since:.2f}")
+phase2 = [(s, e) for s, e, *_ in rows if s >= PHASE2]
+print(f"phase 2, runs starting on or after {PHASE2:%Y-%m-%d %H:%M}Z: "
+      f"{sum((e - s).total_seconds() for s, e in phase2) / 3600:.2f} instance-hours ({len(phase2)} prefixes)")
 groups = {}
 for s, e, prefix, *_ in rows:
     g = prefix.split("/")[0]

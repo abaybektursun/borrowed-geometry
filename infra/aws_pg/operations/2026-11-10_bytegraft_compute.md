@@ -16,16 +16,47 @@ worth it only if it does what AWS cannot; quota increases are hard to get and ti
 ## Instance-hours by run
 
 Method (`2026-11-10_bytegraft_tally.py`, inputs and command in its docstring): one row per S3 prefix under
-`s3://pg-lineage-769063704696/results/bytegraft/` that holds a `heartbeat.jsonl` (97 prefixes, every one, read 19:55Z). Start: the
-first heartbeat line. End: the S3 time of STATUS, or the last heartbeat line where there is no STATUS. Not counted: boot before the
-first heartbeat and shutdown after STATUS (about a minute each per run, assumed; `pointer_1` was launched at 19:35Z and wrote its first
-heartbeat at 19:35:46Z), and any launch that never wrote a heartbeat. Instance types are not in the heartbeat and are not separated
-here; `lease/1` was three t3.large (`2026-11-07_lease.md`).
+`s3://pg-lineage-769063704696/results/bytegraft/` that holds a `heartbeat.jsonl` (110 prefixes, every one, read 2026-11-11 02:45Z;
+the first read, 2026-11-10 19:55Z, had 97). Start: the first heartbeat line. End: the S3 time of STATUS, or the last heartbeat line
+where there is no STATUS. Not counted: boot before the first heartbeat and shutdown after STATUS (about a minute each per run,
+assumed), and any launch that never wrote a heartbeat. One prefix is one instance. Instance types are not in the heartbeat, STATUS or
+`args.json`; the types of the new runs below come from `studies/bytegraft/JOURNAL.md`. `lease/1` was three t3.large
+(`2026-11-07_lease.md`). The first read's other 96 rows came out the same on the second read.
 
-**Total: 72.36 instance-hours** over 97 prefixes; 54.27 for the 51 runs that started on or after 2026-11-09 UTC, 18.09 before.
-By first path part: smoke 32.20, explore 28.55, gpu_smoke 5.21, o_transfer 1.55, lease 1.26, look2 1.11, bake 1.10, r1 0.70,
-probe 0.35, pointer 0.32 (running; counted to its heartbeat of 19:55:15Z). The ceiling approved on 2026-11-05 for the first set of
-rounds was 200 billed instance-hours (`HANDOFF.md` §2).
+**Total: 77.99 instance-hours over 110 runs.** **Phase 2 (runs that started on or after 2026-11-10 19:00Z): 6.30 instance-hours
+over 15 runs**: `probe/letters_1` 0.35 (finished at the first read), `pointer/pointer_1` 0.85 (running at the first read, 0.32
+then) and the 13 new runs 5.11. Since 2026-11-09 UTC: 59.91 over 64 runs; before: 18.09.
+By first path part: smoke 32.20, explore 28.55, gpu_smoke 5.21, o_transfer 1.55, bench 1.54, pointer 1.29, lease 1.26, look2 1.11,
+bake 1.10, join 0.95, connector 0.75, olora 0.70, r1 0.70, probe 0.35, tails 0.31, heads 0.21, rand 0.19.
+
+**Ceilings** (`HANDOFF.md` §2): 77.99 of 200 billed instance-hours (approved 2026-11-05 for the first set of rounds), before boot
+and shutdown; API $4.36 against the soft ceiling of $400 and the hard ceiling of $600 (2026-11-08).
+
+### Runs since the first read
+
+| prefix under `results/bytegraft/` | instance type | first heartbeat (UTC) | last heartbeat (UTC) | STATUS time (UTC) | STATUS | hours |
+|---|---|---|---|---|---|---|
+| `pointer/pointer_1` | g6e.4xlarge | 11-10 19:35:46 | 11-10 20:26:40 | 11-10 20:26:44 | `exit=0` | 0.85 |
+| `rand/rand_1` | g6e.4xlarge | 11-10 20:57:33 | 11-10 21:09:01 | 11-10 21:09:05 | `exit=0` | 0.19 |
+| `connector/connector_1` | g6e.2xlarge | 11-10 21:34:18 | 11-10 21:57:25 | 11-10 21:57:29 | `exit=0` | 0.39 |
+| `tails/tails_1` | g6e.4xlarge | 11-10 22:00:07 | 11-10 22:07:16 | 11-10 22:07:20 | `exit=1` | 0.12 |
+| `pointer/pointer_2` | g6e.4xlarge | 11-10 22:13:12 | 11-10 22:39:36 | 11-10 22:39:40 | `exit=0` | 0.44 |
+| `tails/tails_2` | g6e.4xlarge | 11-10 22:26:49 | 11-10 22:38:24 | 11-10 22:38:28 | `exit=0` | 0.19 |
+| `connector/connector_o_1` | g6e.4xlarge | 11-10 22:52:48 | 11-10 23:14:37 | 11-10 23:14:41 | `exit=0` | 0.36 |
+| `bench/bench_1` | g6e.2xlarge | 11-10 23:19:16 | 11-11 00:35:58 | 11-11 00:36:02 | `exit=0` | 1.28 |
+| `heads/heads_1` | g6e.2xlarge | 11-10 23:34:59 | 11-10 23:47:48 | 11-10 23:47:51 | `exit=0` | 0.21 |
+| `join/join_1` | g6e.2xlarge | 11-11 00:25:58 | 11-11 00:52:28 | 11-11 00:52:32 | `exit=0` | 0.44 |
+| `join/join_2` | g6e.2xlarge | 11-11 01:39:58 | 11-11 02:10:19 | 11-11 02:10:23 | `exit=0` | 0.51 |
+| `olora/olora_1` | not recorded | 11-11 01:55:58 | 11-11 02:00:36 | 11-11 02:00:40 | `exit=1` | 0.08 |
+| `olora/olora_2` | g6e.2xlarge | 11-11 02:05:09 | 11-11 02:42:38 | 11-11 02:42:42 | `exit=0` | 0.63 |
+| `bench/bench_2` | not recorded | 11-11 02:14:20 | 11-11 02:29:51 | 11-11 02:29:55 | `exit=0` | 0.26 |
+
+Types: each run's line in `JOURNAL.md` (branch `research/bytegraft` at `d87c1dee1`). `tails_1` and `tails_2` share one line that
+names g6e.4xlarge. The `olora` line names g6e.2xlarge beside `olora_2`'s commit `42d85f3d6`; `olora_1` (commit `a2defeb40`) has no
+type. The `bench_2` line names no type. The launch commands in the `NOTES_*.md` files offer `g6e.2xlarge,g6e.4xlarge` in order, so
+they do not settle the type; `pointer_1`'s offered g6e.4xlarge only. No `args.json` holds a type.
+
+### All runs
 
 | prefix under `results/bytegraft/` | start (first heartbeat, UTC) | end (UTC) | end from | STATUS | hours |
 |---|---|---|---|---|---|
@@ -125,7 +156,20 @@ rounds was 200 billed instance-hours (`HANDOFF.md` §2).
 | `explore/components_3` | 11-10 15:09 | 11-10 15:19 | STATUS | `exit=0` | 0.18 |
 | `explore/components_3b` | 11-10 15:21 | 11-10 16:38 | STATUS | `exit=0` | 1.29 |
 | `probe/letters_1` | 11-10 19:19 | 11-10 19:40 | STATUS | `exit=1` | 0.35 |
-| `pointer/pointer_1` | 11-10 19:35 | 11-10 19:55 | last heartbeat | `none` | 0.32 |
+| `pointer/pointer_1` | 11-10 19:35 | 11-10 20:26 | STATUS | `exit=0` | 0.85 |
+| `rand/rand_1` | 11-10 20:57 | 11-10 21:09 | STATUS | `exit=0` | 0.19 |
+| `connector/connector_1` | 11-10 21:34 | 11-10 21:57 | STATUS | `exit=0` | 0.39 |
+| `tails/tails_1` | 11-10 22:00 | 11-10 22:07 | STATUS | `exit=1` | 0.12 |
+| `pointer/pointer_2` | 11-10 22:13 | 11-10 22:39 | STATUS | `exit=0` | 0.44 |
+| `tails/tails_2` | 11-10 22:26 | 11-10 22:38 | STATUS | `exit=0` | 0.19 |
+| `connector/connector_o_1` | 11-10 22:52 | 11-10 23:14 | STATUS | `exit=0` | 0.36 |
+| `bench/bench_1` | 11-10 23:19 | 11-11 00:36 | STATUS | `exit=0` | 1.28 |
+| `heads/heads_1` | 11-10 23:34 | 11-10 23:47 | STATUS | `exit=0` | 0.21 |
+| `join/join_1` | 11-11 00:25 | 11-11 00:52 | STATUS | `exit=0` | 0.44 |
+| `join/join_2` | 11-11 01:39 | 11-11 02:10 | STATUS | `exit=0` | 0.51 |
+| `olora/olora_1` | 11-11 01:55 | 11-11 02:00 | STATUS | `exit=1` | 0.08 |
+| `olora/olora_2` | 11-11 02:05 | 11-11 02:42 | STATUS | `exit=0` | 0.63 |
+| `bench/bench_2` | 11-11 02:14 | 11-11 02:29 | STATUS | `exit=0` | 0.26 |
 
 ## API dollars by run
 
@@ -147,4 +191,23 @@ and 0.020 for `smoke/t3/script_2` and `script_3` (0.156 together; `2026-11-10_by
 reads 0.0. The rehearsal rounds (`smoke/rehearsal_*`) have no meter. Key 1 with the other projects' 10.602: 14.97 spent, unchanged
 since `2026-11-10_bytegraft_runs.md`'s afternoon read.
 
-Running at 19:55Z: `pointer/pointer_1` only (heartbeat 19:55:15Z, no STATUS).
+Second read, 2026-11-11 02:45Z: no new editor run and no new cost record. The last `out/meter.json` under `results/bytegraft/` is
+`explore/components_3b`'s (2026-11-10 16:38Z). None of the 14 runs in the table above wrote one, and none of their `args.json` names
+an API key or an editor model; they are scripted GPU jobs and the bench server. The BYTEGRAFT API figure stays $4.3646574. Key 1's
+14.97 was not read again.
+
+Running at 02:45Z: none. Every prefix has a STATUS except `lease/1/sleep` and `lease/1/killloop` (ended 2026-11-07); the last STATUS
+is `olora/olora_2`'s at 02:42:42Z.
+
+## What the tally cannot know
+
+- Boot before the first heartbeat and shutdown after STATUS. Two launch times are on record: `pointer_1` launched at 19:35Z and
+  wrote its first heartbeat at 19:35:46Z; `bench_1` launched at 23:18:38Z (`JOURNAL.md`) and wrote its first at 23:19:16Z. At the
+  assumed minute at each end, the 110 runs add about 3.7 instance-hours. `NOTES_olora.md` puts `olora_1` at about 8
+  instance-minutes; the tally has 4.7 (01:55:58Z to 02:00:40Z). These inputs cannot say how much of the 3.3 minutes is boot.
+- An instance that never wrote a heartbeat, or ran without a prefix under `results/bytegraft/`. The launch registry and EC2 were not
+  read. Every prefix with a `job.log` has a heartbeat (110 of 110), so no job that started its log is missing.
+- A launch whose first heartbeat had not reached S3 by 02:45Z.
+- The instance type, which is in none of the S3 inputs; three phase-2 runs (`probe/letters_1`, `olora/olora_1`, `bench/bench_2`)
+  have no type on record.
+- vCPU-hours: the count is per instance, so an hour on a g6e.4xlarge (16 vCPUs) counts the same as an hour on a g6e.2xlarge (8).
