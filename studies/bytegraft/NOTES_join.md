@@ -1,6 +1,53 @@
 # join_1 to join_4 and pair_1: notes for a reviewer
 
-diff_3, diff_2, diff_1, map_1, then dist_1 and srows_1 (2026-11-11) are first, then pair_1, join_4, join_3, join_2 and join_1 as they were reviewed (status and test counts updated).
+PT (not built), diff_3, diff_2, diff_1, map_1, then dist_1 and srows_1 (2026-11-11) are first, then pair_1, join_4, join_3, join_2 and join_1 as they were reviewed (status and test counts updated).
+
+# PT, not built (2026-11-11)
+
+The coordinator's brief asked for proxy tuning in its published form for our pair: greedy token decoding of the host with score(t) =
+log P_host(t | text) + log P_F(bytes(t) | text) − log P_S(bytes(t) | text) over a candidate set C (the host's top 32 plus the first host token
+of F's and of S's greedy byte continuation), on main and on H, 200 word items each. The brief said to stop before building if
+P_X(bytes | text) could not be made exact. It could not, at a cost that fits, and the coordinator decided not to build the arm. The
+analysis, for the record:
+
+1. **The exact byte probability needs 2^(n−1) parses per candidate.** Bolmo's output row is a joint over (byte, boundary after it): 520
+   classes, class k + 260 being class k with a boundary (`bytegraft_score.py`: OFFSET 4, BOUNDARY 260, VOCAB 520). Each boundary bit
+   changes the patches that every later byte is read on (the encoder pools at boundaries; byte p reads the last patch ending at or before
+   p: `bytegraft_lib._decide`'s docstring, `modeling_bolmo.py:680-692, 856-861`). So the probability that X's continuation starts with
+   bytes b_1..b_n is a sum over the 2^(n−1) bit paths of b_1..b_{n−1} (the last byte's bit folds), each path its own teacher-forced
+   forward: up to 128 forwards for an 8-byte token, about 34 candidates per step, two experts.
+2. **The single-parse form that would have been used, and what it drops.** The parse `generate` builds when it writes those bytes
+   (`bytegraft_lib._decide`'s rule, implemented for the donors in `Join.extend`): the predictor's boundaries up to C−2, the forced step's
+   bit at C−1, and at each later position t, z_t = 1 when row t−1's logit for (x_t, boundary) is strictly larger than for (x_t, no
+   boundary), a tie giving no boundary (the "next" convention: row t's class carries z_{t+1}, as `decode_tf` and `head_parse`); then
+   log P_X(bytes) = Σ_j log `fold_probs`(row)[b_j] (p(byte, no boundary) + p(byte, boundary)). On X's own greedy bytes this is exactly
+   `generate`'s parse; for other bytes it is the parse of a decode forced to write them. It drops the paths that take the other bit after
+   a byte, and is neither an upper nor a lower bound on the exact sum (the joint form Σ_j log p(b_j, z_j) on the same parse is a strict
+   lower bound).
+3. **Batch 1.** Bolmo is read at batch 1 because batch composition changes its logits (`bytegraft_lib.py:87-91`: in eval() the last S
+   mod 16 positions run a forward-only Triton step). Batched candidate scoring would not reproduce batch-1 scores exactly, and probably
+   saves little: a batch-1 forward on these prompts took 0.045 s (below), which looks near the GPU's compute limit for about 800 tokens
+   (an inference, not measured), so the cost is the shared prompt recomputed per candidate.
+4. **Two more points the build would have needed decided.** The F-alone known answer (score = log P_F(bytes(t)) alone reproduces F's
+   stored texts) can fail with no bug: a long on-path token's score sums over all its bytes and can lose to a short off-path candidate
+   (first byte 0.5 then four bytes at 0.9 give 0.33 against an off-path byte at 0.38), and `generate` takes the argmax over the 520 joint
+   classes, not the folded one; adding every prefix of F's greedy continuation that is a host token would keep the argmax on F's path
+   except at joint-against-fold disagreements. The host's end-of-text token has no bytes, so log P_X(empty) = 0 would leave stopping
+   free of the experts; X's stop class (id 1, read as "eos" by `split_stop`), folded, would have scored it.
+5. **Cost, from measured inputs** (diff_2a: 2,635 s over 59,160 batch-1 forwards of O, F and S, 0.045 s each; 7.9 decoded steps per
+   item):
+
+   | form | forwards per step | seconds per step | GPU-minutes, both hosts |
+   |---|---|---|---|
+   | K = 32, batch 1, single parse | 34 candidates × 1.7 parse passes × 2 experts + about 20 for the greedy continuations ≈ 136 | 6.1 | PT on 400 decodes about 320; with the gates (zero, F alone, host alone) and the K = 64 check about 400 |
+   | K = 8, 100 items per host, batch 1 | about 54 | 2.4 | about 63 plus the gates |
+   | K = 32, main only, batch 1 | 136 | 6.1 | about 160 |
+   | prompt cache (Bolmo's inference cache copied per candidate; new machinery, with a cached-against-full gate) | about 20 full + incremental | about 1 to 1.5 (estimated) | about 55 to 75 |
+   | exact sum over bit paths | up to 2^(n−1) per candidate | — | not feasible |
+
+The coordinator's reasons for not building: about 400 GPU-minutes in the candidate form; any cheaper form is new machinery with its own
+risk; main is close to S, so host + F − S is about F; and no claim needs it (GRAFT's correction: the join is level with the donor alone,
+and proxy tuning in its own form was not run).
 
 # diff_3 (2026-11-11)
 
