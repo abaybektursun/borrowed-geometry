@@ -831,6 +831,13 @@ that a group matters, where no member does alone, reports it as a group.
    output-level method does not give, and the target for connections found by agents is to carry that part across coordinates.
    If proxy tuning reaches the join: say so plainly; the remaining unpublished ground is the agents' method itself and tasks
    no donor has as a skill (the character edits).
+   Fourth line (the no-replications rule, added the same day before launch): the closest published experiments and what this run
+   adds. (1) CMAP (2402.14811 §6) patches head outputs of a fine-tune into its base and reaches the fine-tune's level on a
+   one-token entity-tracking answer; whether it separates a direct effect on the logits from use by later layers was not read
+   (pass 6 read §6 for the patching claim only), and it has no free-running multi-token decode. (2) Proxy tuning's tables
+   (2401.08565; 2506.14123 Table 8) use token-model expert pairs and report no activation join on the same items. This run adds:
+   on the same 160 items and donors, the replace-form join against a direct write of the same landed changes and against proxy
+   tuning. Its answer is in no published table found. It is 25 GPU-minutes on our own first result, not a new line of work.
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
    on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
    assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is
