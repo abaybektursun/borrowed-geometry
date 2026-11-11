@@ -1,0 +1,462 @@
+{
+ "join_1": {
+  "O_plain": {
+   "classes": {
+    "wrong": 272,
+    "right_unknown_after": 67,
+    "strict_wrong": 1
+   },
+   "mean_12_lenient": 0.1917,
+   "mean_12_strict_wrong_counted_wrong": 0.1875,
+   "strict_wrong_by_task": {
+    "del_char": 1
+   },
+   "examples": [
+    [
+     "dev:del_char:0015",
+     " forktai",
+     " forktail"
+    ]
+   ]
+  },
+  "O": {
+   "classes": {
+    "wrong": 272,
+    "right_unknown_after": 67,
+    "strict_wrong": 1
+   },
+   "mean_12_lenient": 0.1917,
+   "mean_12_strict_wrong_counted_wrong": 0.1875,
+   "strict_wrong_by_task": {
+    "del_char": 1
+   },
+   "examples": [
+    [
+     "dev:del_char:0015",
+     " forktai",
+     " forktail"
+    ]
+   ]
+  },
+  "all": {
+   "classes": {
+    "wrong": 187,
+    "right_unknown_after": 153
+   },
+   "mean_12_lenient": 0.3896,
+   "mean_12_strict_wrong_counted_wrong": 0.3896,
+   "strict_wrong_by_task": {},
+   "examples": []
+  },
+  "top32": {
+   "classes": {
+    "wrong": 215,
+    "right_unknown_after": 125
+   },
+   "mean_12_lenient": 0.3125,
+   "mean_12_strict_wrong_counted_wrong": 0.3125,
+   "strict_wrong_by_task": {},
+   "examples": []
+  },
+  "top64": {
+   "classes": {
+    "wrong": 202,
+    "right_unknown_after": 138
+   },
+   "mean_12_lenient": 0.3417,
+   "mean_12_strict_wrong_counted_wrong": 0.3417,
+   "strict_wrong_by_task": {},
+   "examples": []
+  },
+  "S": {
+   "classes": {
+    "wrong": 279,
+    "right_unknown_after": 61
+   },
+   "mean_12_lenient": 0.1667,
+   "mean_12_strict_wrong_counted_wrong": 0.1667,
+   "strict_wrong_by_task": {},
+   "examples": []
+  }
+ },
+ "join_2": {
+  "O_plain": {
+   "classes": {
+    "wrong": 454,
+    "right_unknown_after": 138,
+    "strict_wrong": 8
+   },
+   "mean_12_lenient": 0.2433,
+   "mean_12_strict_wrong_counted_wrong": 0.23,
+   "strict_wrong_by_task": {
+    "del_char": 7,
+    "ins_char": 1
+   },
+   "examples": [
+    [
+     "published:del_char:008685",
+     " as",
+     " ask"
+    ],
+    [
+     "published:del_char:008732",
+     " au",
+     " aug"
+    ],
+    [
+     "published:del_char:008658",
+     " marketin",
+     " marketing"
+    ],
+    [
+     "published:del_char:008914",
+     " oi",
+     " oild"
+    ],
+    [
+     "published:del_char:008905",
+     " lo",
+     " los"
+    ],
+    [
+     "published:del_char:008679",
+     " se",
+     " sep"
+    ]
+   ]
+  },
+  "O": {
+   "classes": {
+    "wrong": 454,
+    "right_unknown_after": 138,
+    "strict_wrong": 8
+   },
+   "mean_12_lenient": 0.2433,
+   "mean_12_strict_wrong_counted_wrong": 0.23,
+   "strict_wrong_by_task": {
+    "del_char": 7,
+    "ins_char": 1
+   },
+   "examples": [
+    [
+     "published:del_char:008685",
+     " as",
+     " ask"
+    ],
+    [
+     "published:del_char:008732",
+     " au",
+     " aug"
+    ],
+    [
+     "published:del_char:008658",
+     " marketin",
+     " marketing"
+    ],
+    [
+     "published:del_char:008914",
+     " oi",
+     " oild"
+    ],
+    [
+     "published:del_char:008905",
+     " lo",
+     " los"
+    ],
+    [
+     "published:del_char:008679",
+     " se",
+     " sep"
+    ]
+   ]
+  },
+  "all": {
+   "classes": {
+    "wrong": 309,
+    "right_unknown_after": 283,
+    "strict_wrong": 8
+   },
+   "mean_12_lenient": 0.485,
+   "mean_12_strict_wrong_counted_wrong": 0.4717,
+   "strict_wrong_by_task": {
+    "del_char": 5,
+    "ins_char": 1,
+    "sub_char": 2
+   },
+   "examples": [
+    [
+     "published:del_char:008685",
+     " as",
+     " ask"
+    ],
+    [
+     "published:del_char:008835",
+     " gir",
+     " girl"
+    ],
+    [
+     "published:del_char:008732",
+     " au",
+     " aug"
+    ],
+    [
+     "published:del_char:008914",
+     " oi",
+     " oild"
+    ],
+    [
+     "published:del_char:008118",
+     " ja",
+     " jan"
+    ],
+    [
+     "published:ins_char:006424",
+     " airt",
+     " airtr"
+    ]
+   ]
+  },
+  "S": {
+   "classes": {
+    "wrong": 472,
+    "right_unknown_after": 118,
+    "strict_wrong": 10
+   },
+   "mean_12_lenient": 0.2133,
+   "mean_12_strict_wrong_counted_wrong": 0.1967,
+   "strict_wrong_by_task": {
+    "del_char": 8,
+    "spell_inverse": 2
+   },
+   "examples": [
+    [
+     "published:del_char:008685",
+     " as",
+     " ask"
+    ],
+    [
+     "published:del_char:008835",
+     " gir",
+     " girl"
+    ],
+    [
+     "published:del_char:008732",
+     " au",
+     " aug"
+    ],
+    [
+     "published:del_char:008658",
+     " marketin",
+     " marketing"
+    ],
+    [
+     "published:del_char:008914",
+     " oi",
+     " oild"
+    ],
+    [
+     "published:del_char:008905",
+     " lo",
+     " los"
+    ]
+   ]
+  },
+  "match": {
+   "classes": {
+    "wrong": 432,
+    "right_unknown_after": 160,
+    "strict_wrong": 8
+   },
+   "mean_12_lenient": 0.28,
+   "mean_12_strict_wrong_counted_wrong": 0.2667,
+   "strict_wrong_by_task": {
+    "del_char": 7,
+    "ins_char": 1
+   },
+   "examples": [
+    [
+     "published:del_char:008685",
+     " as",
+     " ask"
+    ],
+    [
+     "published:del_char:008732",
+     " au",
+     " aug"
+    ],
+    [
+     "published:del_char:008658",
+     " marketin",
+     " marketing"
+    ],
+    [
+     "published:del_char:008914",
+     " oi",
+     " oild"
+    ],
+    [
+     "published:del_char:008905",
+     " lo",
+     " los"
+    ],
+    [
+     "published:del_char:008679",
+     " se",
+     " sep"
+    ]
+   ]
+  },
+  "assembled": {
+   "classes": {
+    "wrong": 300,
+    "right_unknown_after": 292,
+    "strict_wrong": 8
+   },
+   "mean_12_lenient": 0.5,
+   "mean_12_strict_wrong_counted_wrong": 0.4867,
+   "strict_wrong_by_task": {
+    "del_char": 5,
+    "ins_char": 1,
+    "sub_char": 2
+   },
+   "examples": [
+    [
+     "published:del_char:008685",
+     " as",
+     " ask"
+    ],
+    [
+     "published:del_char:008835",
+     " gir",
+     " girl"
+    ],
+    [
+     "published:del_char:008732",
+     " au",
+     " aug"
+    ],
+    [
+     "published:del_char:008914",
+     " oi",
+     " oild"
+    ],
+    [
+     "published:del_char:008118",
+     " ja",
+     " jan"
+    ],
+    [
+     "published:ins_char:006424",
+     " airt",
+     " airtr"
+    ]
+   ]
+  },
+  "F": {
+   "classes": {
+    "wrong": 276,
+    "right_unknown_after": 324
+   },
+   "mean_12_lenient": 0.54,
+   "mean_12_strict_wrong_counted_wrong": 0.54,
+   "strict_wrong_by_task": {},
+   "examples": []
+  }
+ },
+ "olora_2_lr3e-4": {
+  "lora": {
+   "classes": {
+    "right_unknown_after": 511,
+    "wrong": 672,
+    "strict_wrong": 17
+   },
+   "mean_12_lenient": 0.44,
+   "mean_12_strict_wrong_counted_wrong": 0.4258,
+   "strict_wrong_by_task": {
+    "del_char": 7,
+    "ins_char": 5,
+    "spell_inverse": 3,
+    "sub_char": 1,
+    "swap_char": 1
+   },
+   "examples": [
+    [
+     "dev:del_char:0006",
+     " fri",
+     " frize"
+    ],
+    [
+     "dev:del_char:0026",
+     " doord",
+     " doorde"
+    ],
+    [
+     "dev:del_char:0049",
+     " chordat",
+     " chordate"
+    ],
+    [
+     "dev:del_char:0051",
+     " boode",
+     " boodel"
+    ],
+    [
+     "dev:del_char:0055",
+     " octa",
+     " octan"
+    ],
+    [
+     "dev:del_char:0075",
+     " nee",
+     " neep"
+    ]
+   ]
+  }
+ },
+ "F_published_bases_strict": {
+  "contains_char": {
+   "n": 100,
+   "lenient": 49,
+   "strict": 49,
+   "lenient_not_strict": 0
+  },
+  "del_char": {
+   "n": 100,
+   "lenient": 25,
+   "strict": 12,
+   "lenient_not_strict": 13
+  },
+  "ins_char": {
+   "n": 100,
+   "lenient": 15,
+   "strict": 15,
+   "lenient_not_strict": 0
+  },
+  "spell": {
+   "n": 100,
+   "lenient": 80,
+   "strict": 79,
+   "lenient_not_strict": 1
+  },
+  "spell_inverse": {
+   "n": 100,
+   "lenient": 86,
+   "strict": 84,
+   "lenient_not_strict": 2
+  },
+  "sub_char": {
+   "n": 100,
+   "lenient": 14,
+   "strict": 12,
+   "lenient_not_strict": 2
+  },
+  "swap_char": {
+   "n": 100,
+   "lenient": 1,
+   "strict": 1,
+   "lenient_not_strict": 0
+  }
+ },
+ "join_1_del_char_last_letter_items": 1,
+ "join_2_del_char_last_letter_items": 10
+}

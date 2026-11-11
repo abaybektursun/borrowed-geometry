@@ -1,0 +1,427 @@
+{
+ "F": {
+  "items": 48,
+  "tasks": {
+   "contains_word": 7,
+   "del_word": 7,
+   "ins_word": 7,
+   "spell_inverse": 7,
+   "sub_word": 6,
+   "swap_word": 7,
+   "del_char": 6,
+   "swap_char": 1
+  },
+  "distinct_ids": 48,
+  "host_pick_wrong_all": true,
+  "donor_pick_right_all": true,
+  "host_mean": -1.8495251360583076,
+  "donor_mean": 2.1550872059614243,
+  "advantage": [
+   4.004612342019732,
+   [
+    3.3894926814188264,
+    4.644774731822769
+   ]
+  ],
+  "share_every_mlp_event": [
+   -0.03502973970801126,
+   [
+    -0.16838310002426835,
+    0.09439077054414931
+   ]
+  ],
+  "share_attn_alone": [
+   0.8099883555695278,
+   [
+    0.7394904157566684,
+    0.8683313155923584
+   ]
+  ],
+  "share_both": [
+   0.7830477850188942,
+   [
+    0.6824580246498583,
+    0.872919756148618
+   ]
+  ],
+  "every_mlp_change": [
+   -0.1402805279724406,
+   [
+    -0.670233011452281,
+    0.3742316898545283
+   ]
+  ],
+  "attn_pick_gold": 41,
+  "all_pick_gold": 14,
+  "flips_nonzero": {
+   "host": 0,
+   "donor": 0,
+   "all": 13,
+   "mlp_attn": 1,
+   "attn": 42
+  },
+  "metrics_background": {
+   "mlp_attn": {
+    "mean": 1.2862776882195697,
+    "lo": 0.7048635571530166,
+    "hi": 1.8168540034041332,
+    "median": 1.5738896355884657
+   },
+   "attn": {
+    "mean": 1.3941642295476901,
+    "lo": 0.8312890585856753,
+    "hi": 1.9355622905474763,
+    "median": 0.9748764638655332
+   },
+   "share_mlp": {
+    "share": -0.03502973970801126,
+    "lo": -0.16771917970306893,
+    "hi": 0.09068418358116392
+   },
+   "share_mlp_attn": {
+    "share": 0.7830477850188942,
+    "lo": 0.6774308118957665,
+    "hi": 0.876868030038899
+   },
+   "share_attn": {
+    "share": 0.8099883555695278,
+    "lo": 0.7385129989990561,
+    "hi": 0.8710302504886367
+   },
+   "donor_minus_mlp_attn": {
+    "mean": 0.8688095177418546,
+    "lo": 0.47205258931412014,
+    "hi": 1.2710130912969198,
+    "median": 0.7221153272231473
+   },
+   "post": {
+    "mean": 1.2647967111681397,
+    "lo": 0.6788427882918773,
+    "hi": 1.7926392147535162,
+    "median": 1.5669000582905324
+   },
+   "share_post": {
+    "share": 0.7776837259747679,
+    "lo": 0.6717938813846351,
+    "hi": 0.8721545805472385
+   },
+   "donor_minus_post": {
+    "mean": 0.8902904947932847,
+    "lo": 0.48664470097219,
+    "hi": 1.2983234774676458,
+    "median": 0.6309761008516723
+   }
+  },
+  "j_star_zero_share": 0.14583333333333334,
+  "examples_attn_short": [
+   {
+    "id": "dev:spell_inverse:0093",
+    "tail": " n g u e \". Answer: \" tongue \"\nWrite the word \" m u r r a \". Answer: \"",
+    "gold": " murra",
+    "j_star": 4,
+    "host": -4.469621736878581,
+    "donor": 1.1381012102272958,
+    "attn": -4.326196100621083,
+    "all_mlp": -1.9835659173153068
+   },
+   {
+    "id": "dev:spell_inverse:0068",
+    "tail": " n g u e \". Answer: \" tongue \"\nWrite the word \" r o s a l \". Answer: \"",
+    "gold": " rosal",
+    "j_star": 4,
+    "host": -0.34821244635195114,
+    "donor": 0.9669896579910446,
+    "attn": -1.1793019306251242,
+    "all_mlp": -3.865870144952522
+   },
+   {
+    "id": "dev:spell_inverse:0082",
+    "tail": " g u e \". Answer: \" tongue \"\nWrite the word \" k a l l a h \". Answer: \"",
+    "gold": " kallah",
+    "j_star": 2,
+    "host": -1.3201365568162107,
+    "donor": 2.6207570378097333,
+    "attn": 0.8859815727983076,
+    "all_mlp": -0.22909741813083517
+   },
+   {
+    "id": "dev:ins_word:0023",
+    "tail": "y \" was \" in \" Everyone was so excited to be in the boat. \". Answer: \"",
+    "gold": " Everyone was american so excited to be in the boat.",
+    "j_star": 1,
+    "host": -1.2033273310389863,
+    "donor": 8.09001463811966,
+    "attn": 6.384324453505532,
+    "all_mlp": -3.172404362234542
+   },
+   {
+    "id": "dev:spell_inverse:0014",
+    "tail": " g u e \". Answer: \" tongue \"\nWrite the word \" n y m p h a \". Answer: \"",
+    "gold": " nympha",
+    "j_star": 2,
+    "host": -0.7036139018203098,
+    "donor": 2.6476752802404366,
+    "attn": 1.003254270902639,
+    "all_mlp": -4.878729184207254
+   }
+  ],
+  "examples_attn_full": [
+   {
+    "id": "dev:contains_word:0009",
+    "tail": " \" in \" The little girl nodded and hugged her Mommy back. \"? Answer: \"",
+    "gold": "Yes",
+    "j_star": 0,
+    "host": -0.3543151857853495,
+    "donor": 0.2681723547613828,
+    "attn": 0.7758926559433572,
+    "all_mlp": -0.6699265221596287
+   },
+   {
+    "id": "dev:contains_word:0000",
+    "tail": "e a \" a \" in \" He thought it would be fun to make a joke. \"? Answer: \"",
+    "gold": "Yes",
+    "j_star": 0,
+    "host": -0.237955966869281,
+    "donor": 0.3936259818409251,
+    "attn": 0.9151242593585316,
+    "all_mlp": -0.5909189697323889
+   },
+   {
+    "id": "dev:contains_word:0081",
+    "tail": "\"\nIs there a \" Lily \" in \" But Lily did not like to read. \"? Answer: \"",
+    "gold": "Yes",
+    "j_star": 0,
+    "host": -0.5540752496879815,
+    "donor": 0.05521023549808213,
+    "attn": 0.5969104766292244,
+    "all_mlp": -0.7746470168344892
+   },
+   {
+    "id": "dev:contains_word:0025",
+    "tail": "s there a \" not \" in \" I'm glad you're not hurt too much. \"? Answer: \"",
+    "gold": "Yes",
+    "j_star": 0,
+    "host": -0.20248092815352337,
+    "donor": 0.19497294354517614,
+    "attn": 0.7435818710673079,
+    "all_mlp": -1.3819952128089064
+   },
+   {
+    "id": "dev:contains_word:0041",
+    "tail": "Yes\"\nIs there a \" him \" in \" She hugs him and says sorry. \"? Answer: \"",
+    "gold": "Yes",
+    "j_star": 0,
+    "host": -0.5833175049351915,
+    "donor": 0.21777199779702094,
+    "attn": 0.8153558271882488,
+    "all_mlp": -0.9797763121792809
+   }
+  ]
+ },
+ "S+P0": {
+  "items": 48,
+  "tasks": {
+   "contains_char": 5,
+   "contains_word": 5,
+   "del_char": 5,
+   "del_word": 5,
+   "ins_char": 1,
+   "ins_word": 5,
+   "spell": 5,
+   "spell_inverse": 5,
+   "sub_word": 4,
+   "swap_char": 1,
+   "swap_word": 4,
+   "sub_char": 3
+  },
+  "distinct_ids": 48,
+  "host_pick_wrong_all": true,
+  "donor_pick_right_all": true,
+  "host_mean": -1.8683872563717507,
+  "donor_mean": 0.7339209538466062,
+  "advantage": [
+   2.6023082102183572,
+   [
+    2.103085448166872,
+    3.171764630281059
+   ]
+  ],
+  "share_every_mlp_event": [
+   0.32304173476659187,
+   [
+    0.12601760794750716,
+    0.5115957301427335
+   ]
+  ],
+  "share_attn_alone": [
+   0.7720852798002684,
+   [
+    0.6413748816106943,
+    0.8964765388911757
+   ]
+  ],
+  "share_both": [
+   0.9999995248160757,
+   [
+    0.9999948761371041,
+    1.000003137143592
+   ]
+  ],
+  "every_mlp_change": [
+   0.840654158626283,
+   [
+    0.3090241812086131,
+    1.4531455511818365
+   ]
+  ],
+  "attn_pick_gold": 36,
+  "all_pick_gold": 23,
+  "flips_nonzero": {
+   "host": 0,
+   "donor": 0,
+   "all": 11,
+   "mlp_attn": 0,
+   "attn": 0
+  },
+  "metrics_background": {
+   "mlp_attn": {
+    "mean": 0.7339197172715785,
+    "lo": 0.4009458857146229,
+    "hi": 1.0829979005249526,
+    "median": 0.5975312039335021
+   },
+   "attn": {
+    "mean": 0.14081660624122477,
+    "lo": -0.4225417494434776,
+    "hi": 0.7082544346920296,
+    "median": 0.14438440136193442
+   },
+   "share_mlp": {
+    "share": 0.32304173476659187,
+    "lo": 0.13288932586015342,
+    "hi": 0.5156218294323905
+   },
+   "share_mlp_attn": {
+    "share": 0.9999995248160757,
+    "lo": 0.9999947410691965,
+    "hi": 1.0000030601247014
+   },
+   "share_attn": {
+    "share": 0.7720852798002684,
+    "lo": 0.645578484838781,
+    "hi": 0.8968681098042746
+   },
+   "donor_minus_mlp_attn": {
+    "mean": 1.2365750278187093e-06,
+    "lo": -8.009849800766818e-06,
+    "hi": 1.3279290778445133e-05,
+    "median": -1.2153170194650897e-06
+   }
+  },
+  "j_star_zero_share": 0.20833333333333334,
+  "examples_attn_short": [
+   {
+    "id": "dev:del_char:0014",
+    "tail": "wer: \" tonge \"\nDelete every instance of \" m \" in \" nympha \". Answer: \"",
+    "gold": " nypha",
+    "j_star": 3,
+    "host": -11.072466289720369,
+    "donor": 0.05137294219945421,
+    "attn": -6.60650768296397,
+    "all_mlp": -0.7904547076380819
+   },
+   {
+    "id": "dev:spell:0038",
+    "tail": "gue \". Answer: \" t o n g u e \"\nSpell out the word \" ninox \". Answer: \"",
+    "gold": " n i n o x",
+    "j_star": 5,
+    "host": -3.9751480727860873,
+    "donor": -0.9736989135941627,
+    "attn": -5.899128879166704,
+    "all_mlp": -2.229159599175534
+   },
+   {
+    "id": "dev:spell:0012",
+    "tail": " \". Answer: \" t o n g u e \"\nSpell out the word \" manorial \". Answer: \"",
+    "gold": " m a n o r i a l",
+    "j_star": 7,
+    "host": -2.425100189784958,
+    "donor": 0.15673137587960362,
+    "attn": -3.340429034464873,
+    "all_mlp": -1.0190647043044265
+   },
+   {
+    "id": "dev:spell_inverse:0036",
+    "tail": " n g u e \". Answer: \" tongue \"\nWrite the word \" p a r c h \". Answer: \"",
+    "gold": " parch",
+    "j_star": 4,
+    "host": -1.983135705732634,
+    "donor": 2.4434978687758093,
+    "attn": 0.3631165742779583,
+    "all_mlp": 2.65176113670051
+   },
+   {
+    "id": "dev:del_word:0032",
+    "tail": "er \" in \" Her mommy said they could get one at the store. \". Answer: \"",
+    "gold": " mommy said they could get one at the store.",
+    "j_star": 1,
+    "host": -3.2510577272416414,
+    "donor": -0.2884711961140427,
+    "attn": -2.1165307370897395,
+    "all_mlp": -3.201818717947741
+   }
+  ],
+  "examples_attn_full": [
+   {
+    "id": "dev:del_word:0076",
+    "tail": " to \" in \" She wanted to know what was in the big cooler. \". Answer: \"",
+    "gold": " She wanted know what was in the big cooler.",
+    "j_star": 1,
+    "host": -2.2574838005635884,
+    "donor": 2.6526722937084655,
+    "attn": 2.9592768725434677,
+    "all_mlp": -1.1378767410434767
+   },
+   {
+    "id": "dev:swap_word:0028",
+    "tail": " \" in \" They were quite mild and didn't even buzz around. \". Answer: \"",
+    "gold": " They were didn't mild and quite even buzz around.",
+    "j_star": 1,
+    "host": -1.7356557741886585,
+    "donor": 2.8828187871871442,
+    "attn": 3.195975663818068,
+    "all_mlp": -3.103420217189702
+   },
+   {
+    "id": "dev:sub_word:0073",
+    "tail": "s \" in \" When Lucy stepped outside, she felt a cold wind. \". Answer: \"",
+    "gold": " When Lucy stepped outside, she felt a cold movies.",
+    "j_star": 1,
+    "host": -1.3029142493025718,
+    "donor": 0.9811611824454509,
+    "attn": 1.5822867844373398,
+    "all_mlp": -2.049596393152724
+   },
+   {
+    "id": "dev:sub_word:0016",
+    "tail": " shop \" in \" The little girl was proud of her new friend. \". Answer: \"",
+    "gold": " The little girl shop proud of her new friend.",
+    "j_star": 1,
+    "host": -1.550066337718862,
+    "donor": 1.015053893271789,
+    "attn": 2.0149018280034543,
+    "all_mlp": -2.7713156040672438
+   },
+   {
+    "id": "dev:spell:0078",
+    "tail": " \". Answer: \" t o n g u e \"\nSpell out the word \" souchong \". Answer: \"",
+    "gold": " s o u c h o n g",
+    "j_star": 7,
+    "host": -4.030963300291232,
+    "donor": -1.2430127398244863,
+    "attn": -0.16241732925273666,
+    "all_mlp": -2.426567089980394
+   }
+  ]
+ }
+}

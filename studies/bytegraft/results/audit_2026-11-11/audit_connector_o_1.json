@@ -1,0 +1,502 @@
+{
+ "free": {
+  "O|real": {
+   "n": 25,
+   "plain": 11,
+   "metrics": {
+    "plain": 11,
+    "items": 25,
+    "own": {
+     "correct": 15,
+     "fixed": 8,
+     "broken": 4
+    },
+    "bolmo": {
+     "correct": 15,
+     "fixed": 8,
+     "broken": 4
+    }
+   },
+   "own": {
+    "correct": 15,
+    "fixed": 8,
+    "broken": 4
+   },
+   "bolmo": {
+    "correct": 15,
+    "fixed": 8,
+    "broken": 4
+   }
+  },
+  "O|rand": {
+   "n": 25,
+   "plain": 14,
+   "metrics": {
+    "plain": 14,
+    "items": 25,
+    "own": {
+     "correct": 19,
+     "fixed": 7,
+     "broken": 2
+    },
+    "bolmo": {
+     "correct": 16,
+     "fixed": 4,
+     "broken": 2
+    }
+   },
+   "own": {
+    "correct": 19,
+    "fixed": 7,
+    "broken": 2
+   },
+   "bolmo": {
+    "correct": 16,
+    "fixed": 4,
+    "broken": 2
+   }
+  },
+  "O+P0|real": {
+   "n": 25,
+   "plain": 6,
+   "metrics": {
+    "plain": 6,
+    "items": 25,
+    "own": {
+     "correct": 14,
+     "fixed": 9,
+     "broken": 1
+    },
+    "bolmo": {
+     "correct": 14,
+     "fixed": 9,
+     "broken": 1
+    }
+   },
+   "own": {
+    "correct": 14,
+    "fixed": 9,
+    "broken": 1
+   },
+   "bolmo": {
+    "correct": 14,
+    "fixed": 9,
+    "broken": 1
+   }
+  },
+  "O+P0|rand": {
+   "n": 25,
+   "plain": 2,
+   "metrics": {
+    "plain": 2,
+    "items": 25,
+    "own": {
+     "correct": 16,
+     "fixed": 14,
+     "broken": 0
+    },
+    "bolmo": {
+     "correct": 16,
+     "fixed": 14,
+     "broken": 0
+    }
+   },
+   "own": {
+    "correct": 16,
+    "fixed": 14,
+    "broken": 0
+   },
+   "bolmo": {
+    "correct": 16,
+    "fixed": 14,
+    "broken": 0
+   }
+  }
+ },
+ "mismatch": [],
+ "examples": {
+  "O|real": {
+   "right": [
+    {
+     "word": "above",
+     "gold": " a b o v e",
+     "plain": " a p p o f",
+     "own": " a b o v e",
+     "bolmo": " a b o v e"
+    },
+    {
+     "word": "reserved",
+     "gold": " r e s e r v e d",
+     "plain": " r e s i d e r e",
+     "own": " r e s e r v e d",
+     "bolmo": " r e s e r v e d"
+    },
+    {
+     "word": "sales",
+     "gold": " s a l e s",
+     "plain": " s a l e s",
+     "own": " s a l e s",
+     "bolmo": " s a l e s"
+    },
+    {
+     "word": "amaryl",
+     "gold": " a m a r y l",
+     "plain": " a m a r l y",
+     "own": " a m a r y l",
+     "bolmo": " a m a r y l"
+    },
+    {
+     "word": "committal",
+     "gold": " c o m m i t t a l",
+     "plain": " c o m m i t t i l",
+     "own": " c o m m i t t a l",
+     "bolmo": " c o m m i t t a l"
+    }
+   ],
+   "wrong": [
+    {
+     "word": "office",
+     "gold": " o f f i c e",
+     "plain": " o f f c o t",
+     "own": " o e f i c e",
+     "bolmo": " o e f i c e"
+    },
+    {
+     "word": "edizioni",
+     "gold": " e d i z i o n i",
+     "plain": " e d i e t i o n",
+     "own": " e d i e i o n i",
+     "bolmo": " e d i e i o n i"
+    },
+    {
+     "word": "month",
+     "gold": " m o n t h",
+     "plain": " m o n t h",
+     "own": " m o n t t",
+     "bolmo": " m o n t t"
+    },
+    {
+     "word": "individual",
+     "gold": " i n d i v i d u a l",
+     "plain": " i n d e v i l i o n",
+     "own": " i n d i v i n u a l",
+     "bolmo": " i n d i v i n u a l"
+    },
+    {
+     "word": "around",
+     "gold": " a r o u n d",
+     "plain": " a r o u n d",
+     "own": " a r o u n n",
+     "bolmo": " a r o u n n"
+    }
+   ]
+  },
+  "O|rand": {
+   "right": [
+    {
+     "word": "jwbcldp",
+     "gold": " j w b c l d p",
+     "plain": " j w c l d p \"\n",
+     "own": " j w b c l d p",
+     "bolmo": " j w b c l d p"
+    },
+    {
+     "word": "msbk",
+     "gold": " m s b k",
+     "plain": " m s b k",
+     "own": " m s b k",
+     "bolmo": " m s b k"
+    },
+    {
+     "word": "kxfw",
+     "gold": " k x f w",
+     "plain": " k f w \"\n",
+     "own": " k x f w",
+     "bolmo": " k f f w"
+    },
+    {
+     "word": "sdtbkxm",
+     "gold": " s d t b k x m",
+     "plain": " s t d t b k x",
+     "own": " s d t b k x m",
+     "bolmo": " s d t b k m m"
+    },
+    {
+     "word": "grcbzfd",
+     "gold": " g r c b z f d",
+     "plain": " g r c b z f d",
+     "own": " g r c b z f d",
+     "bolmo": " g r c b z f d"
+    }
+   ],
+   "wrong": [
+    {
+     "word": "zxcmtq",
+     "gold": " z x c m t q",
+     "plain": " z x c m t q",
+     "own": " z c c m t q",
+     "bolmo": " z c c m t q"
+    },
+    {
+     "word": "tdhxbv",
+     "gold": " t d h x b v",
+     "plain": " t d h b v \"\n",
+     "own": " t d h d b v",
+     "bolmo": " t d h d b v"
+    },
+    {
+     "word": "qhnwrfxk",
+     "gold": " q h n w r f x k",
+     "plain": " q h n w r f x k",
+     "own": " q h n w r f s k",
+     "bolmo": " q h n w r f s k"
+    },
+    {
+     "word": "lwbtzd",
+     "gold": " l w b t z d",
+     "plain": " l w b t d \"\n",
+     "own": " l w b t d d",
+     "bolmo": " l w b t d d"
+    },
+    {
+     "word": "btdcwpghnxf",
+     "gold": " b t d c w p g h n x f",
+     "plain": " b t d c w p h n x f \"\n",
+     "own": " b t d c w p g h n a f",
+     "bolmo": " b t d c w p g h n a f"
+    }
+   ]
+  },
+  "O+P0|real": {
+   "right": [
+    {
+     "word": "above",
+     "gold": " a b o v e",
+     "plain": " a v e r p",
+     "own": " a b o v e",
+     "bolmo": " a b o v e"
+    },
+    {
+     "word": "reserved",
+     "gold": " r e s e r v e d",
+     "plain": " r e s p e r a c",
+     "own": " r e s e r v e d",
+     "bolmo": " r e s e r v e d"
+    },
+    {
+     "word": "sales",
+     "gold": " s a l e s",
+     "plain": " s a l l e",
+     "own": " s a l e s",
+     "bolmo": " s a l e s"
+    },
+    {
+     "word": "amaryl",
+     "gold": " a m a r y l",
+     "plain": " a m e r l a",
+     "own": " a m a r y l",
+     "bolmo": " a m a r y l"
+    },
+    {
+     "word": "committal",
+     "gold": " c o m m i t t a l",
+     "plain": " c o m m e n t a l",
+     "own": " c o m m i t t a l",
+     "bolmo": " c o m m i t t a l"
+    }
+   ],
+   "wrong": [
+    {
+     "word": "office",
+     "gold": " o f f i c e",
+     "plain": " o f f e c t",
+     "own": " o e f i c e",
+     "bolmo": " o e f i c e"
+    },
+    {
+     "word": "edizioni",
+     "gold": " e d i z i o n i",
+     "plain": " e d i f i e n t",
+     "own": " e d i f i o n i",
+     "bolmo": " e d i f i o n i"
+    },
+    {
+     "word": "month",
+     "gold": " m o n t h",
+     "plain": " m o n t h",
+     "own": " m o n t t",
+     "bolmo": " m o n t t"
+    },
+    {
+     "word": "individual",
+     "gold": " i n d i v i d u a l",
+     "plain": " i n d e v i l i n g",
+     "own": " i n d i v i n u a l",
+     "bolmo": " i n d i v i n u a l"
+    },
+    {
+     "word": "around",
+     "gold": " a r o u n d",
+     "plain": " a r o n d e",
+     "own": " a r o u n n",
+     "bolmo": " a r o u n n"
+    }
+   ]
+  },
+  "O+P0|rand": {
+   "right": [
+    {
+     "word": "jwbcldp",
+     "gold": " j w b c l d p",
+     "plain": " j w a r d p c",
+     "own": " j w b c l d p",
+     "bolmo": " j w b c l d p"
+    },
+    {
+     "word": "msbk",
+     "gold": " m s b k",
+     "plain": " s p e c",
+     "own": " m s b k",
+     "bolmo": " m s b k"
+    },
+    {
+     "word": "kxfw",
+     "gold": " k x f w",
+     "plain": " k l f w",
+     "own": " k x f w",
+     "bolmo": " k x f w"
+    },
+    {
+     "word": "sdtbkxm",
+     "gold": " s d t b k x m",
+     "plain": " s t r a p d k",
+     "own": " s d t b k x m",
+     "bolmo": " s d t b k x m"
+    },
+    {
+     "word": "grcbzfd",
+     "gold": " g r c b z f d",
+     "plain": " g r p b z d f",
+     "own": " g r c b z f d",
+     "bolmo": " g r c b z f d"
+    }
+   ],
+   "wrong": [
+    {
+     "word": "zxcmtq",
+     "gold": " z x c m t q",
+     "plain": " z c l a r p",
+     "own": " z c c m t q",
+     "bolmo": " z c c m t q"
+    },
+    {
+     "word": "tdhxbv",
+     "gold": " t d h x b v",
+     "plain": " t d h r b v",
+     "own": " t d h d b v",
+     "bolmo": " t d h d b v"
+    },
+    {
+     "word": "qhnwrfxk",
+     "gold": " q h n w r f x k",
+     "plain": " q l a n d w r f",
+     "own": " q h n w r f s k",
+     "bolmo": " q h n w r f s k"
+    },
+    {
+     "word": "vnzsfhcpj",
+     "gold": " v n z s f h c p j",
+     "plain": " v l a r p e n d l",
+     "own": " v n d s f h c p j",
+     "bolmo": " v n d s f h c p j"
+    },
+    {
+     "word": "vqfhrwds",
+     "gold": " v q f h r w d s",
+     "plain": " v l q f r w s d",
+     "own": " v l f h r w d s",
+     "bolmo": " v l f h r w d s"
+    }
+   ]
+  }
+ },
+ "share": {
+  "O|real|inside": {
+   "letters": 131,
+   "own_exact_over_random": [
+    4.72969799258745,
+    [
+     4.197461784303314,
+     5.303842422585074
+    ]
+   ],
+   "bolmo_exact_over_random": [
+    4.616211419341809,
+    [
+     4.092183809531343,
+     5.173056020405162
+    ]
+   ],
+   "share": 0.9760055349361627,
+   "share_over_none": 0.9710253298847253
+  },
+  "O|rand|inside": {
+   "letters": 57,
+   "own_exact_over_random": [
+    5.087852577859725,
+    [
+     4.650338187312499,
+     5.512966272088625
+    ]
+   ],
+   "bolmo_exact_over_random": [
+    4.409764760571528,
+    [
+     3.771528785428436,
+     4.954252832059851
+    ]
+   ],
+   "share": 0.8667241617339778,
+   "share_over_none": 0.8562823548144541
+  },
+  "O+P0|real|inside": {
+   "letters": 128,
+   "own_exact_over_random": [
+    5.997313938355437,
+    [
+     5.463427926189959,
+     6.516610747314801
+    ]
+   ],
+   "bolmo_exact_over_random": [
+    5.95167140450915,
+    [
+     5.434914000910897,
+     6.455860432603096
+    ]
+   ],
+   "share": 0.9923895039820438,
+   "share_over_none": 0.9916017984694925
+  },
+  "O+P0|rand|inside": {
+   "letters": 57,
+   "own_exact_over_random": [
+    7.77066814845304,
+    [
+     7.349071590213381,
+     8.214572185440081
+    ]
+   ],
+   "bolmo_exact_over_random": [
+    7.65167234749399,
+    [
+     7.182105850671113,
+     8.157005597933306
+    ]
+   ],
+   "share": 0.9846865419181825,
+   "share_over_none": 0.9831284718443843
+  }
+ },
+ "n_rows": 50830
+}
