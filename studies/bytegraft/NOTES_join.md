@@ -1,6 +1,119 @@
 # join_1 to join_4 and pair_1: notes for a reviewer
 
-diff_1, map_1, then dist_1 and srows_1 (2026-11-11) are first, then pair_1, join_4, join_3, join_2 and join_1 as they were reviewed (status and test counts updated).
+diff_2, diff_1, map_1, then dist_1 and srows_1 (2026-11-11) are first, then pair_1, join_4, join_3, join_2 and join_1 as they were reviewed (status and test counts updated).
+
+# diff_2 (2026-11-11)
+
+Same job file, `--diff2 a` and `--diff2 b`: two launches from one commit (GRAFT step 22; the coordinator's brief with its frozen rules).
+Built, not launched. Weight-free tests in `bytegraft_dryrun_join.py`: 119 checks, all pass (diff_2 5, and diff_1's defect check). Why:
+diff_1 (all 18 gates true) printed "not readable" everywhere by its frozen rule (R on main −0.025 strict; dF_id on main stops at end of
+text on 93 of 200 items), but at H on the edit tasks `dF_U` reached 0.281 against H alone 0.075 (33 fixed, 0 broken; +0.2375 over its
+other-item control on 80 items) and `dF_U_late` 0.269. The simplest account: U adds the direct effect of d on the token logits as main's
+unembedding reads it, a hidden-state form of proxy tuning. diff_2 tests that account, reads dF_U on fresh items, and reads its reach.
+
+## The defect fixed first
+
+diff_1's `decodes.jsonl` carried the weight-difference rows as `condition: "O"` and wrote no H-alone rows. Every decoded row is now
+written under its true condition and host (`write_decodes`), each host's alone rows included; the dry run checks that no two rows share a
+(host, condition, set, id) key (diff_1's and both diff_2 runs).
+
+## Run A (`results/bytegraft/join/diff_2a`), host H = stage 1's end
+
+- (a) The frozen fresh read: pair_1's fresh items of the five word tasks (`steps.items.ids` of pair_1's metrics, `published:<task>:<n>`;
+  asserted 100, 20 per task, none among diff_1's 200; read from the real file: 100, 20 per task, no overlap). Conditions: H alone, dF_U,
+  dF_U_late, dF_idH, dF_U_other with pairs drawn inside the fresh set by join_3's rule (`pick_others` with no outer pool: same task, no
+  shared word, sentence or stem, opposite gold on contains_word, seeded per item; the pairs stored in `diff2_setup.fresh_pairs`).
+- (b) On diff_1's 200 items: `P1`, `P2`, `dF_U_early` (U at layers 0 to 11), `dF_U_15` (U at layer 15). `dF_U` on the 200 is diff_1's
+  stored rows, read by gate: known answer 32 re-decodes it on 4 items per task with the same U map (the same token split, ridge and ρ
+  prompts as diff_1) and requires diff_1's texts, a first difference allowed only at a near-tie (top-two gap below 1e-3).
+- `P1`, the logit form of dF_U with no write into H's body: at each deciding row and step, H's logits get + U′_main · (Σ over the 16
+  layers of d_l) / r_main, U′_main = main's lm_head weight times its final norm's gain (columns), d_l = n_S,l(F_out) − n_S,l(S_out) as in
+  dF_U, r_main = the mean RMS of main's final-norm input at the last prompt row over the 50 held-out question prompts, the same number
+  as ρ's denominator (`final_rms`). Why that scalar: dF_U adds ρ T d_l to H's residual at every layer with U′_H T ≈ U′_main and ρ =
+  r_H / r_main; the direct logit effect of a residual change Δ is U′_H Δ / r_H to first order, so Σ_l U′_H ρ T d_l / r_H = U′_main Σ_l d_l
+  / r_main. The first-order term of the RMS norm's projection (the part of Δ along the residual itself) is left out, as the brief's
+  formula leaves it.
+- `P2`, proxy tuning on body outputs: at each deciding row and step, H's logits get + U_main · n_final,main(x_F) − U_main ·
+  n_final,main(x_S), U_main main's raw lm_head weight, n_final,main main's final norm, x_F and x_S F's and S's residual states after their
+  last body layer at the body row matched to H's row. Those states exist at every body row: the last body layer's output, at the same
+  rows (patches) as the head inputs; `Join.capture` now keeps it (`h_last`, stored in each donor state as "h") with one more forward hook.
+- The logits hook (`LogitAdd`) is a forward hook on H's lm_head output. In the pinned transformers 4.57.3 (the baked venv,
+  `bytegraft_bake.py:23`), `Olmo2ForCausalLM.forward` computes `slice_indices = slice(-logits_to_keep, None)` and
+  `logits = self.lm_head(hidden_states[:, slice_indices, :])` (`modeling_olmo2.py:454-455`) with `logits_to_keep` 0 by default (`:421`), so
+  every row's logits pass through lm_head and the row index is the token's; the final norm before it is `:387`
+  (`hidden_states = self.norm(hidden_states)`). Read from the public v4.57.3 source.
+- Known answers: main's 1 to 6; H's 17 and 18; 27, H alone reproduces map_1's stored texts on the 200; 32 (above); 33 and 34, P1 and P2
+  with S passed as both donors add exactly 0 and give H alone's tokens on 4 items per task.
+- The logit-account statistic, no decoding: at the first-step deciding row of the 200 items, the cosine between H's actual logit change
+  under dF_U (joined minus alone) and P1's added logits, and under dF_U_late; mean and quartiles (`logit_account`).
+
+## Run B (`results/bytegraft/join/diff_2b`), distance and the rotation maps
+
+- The hosts `stage1-step970000-tokens2035B` (a2105044…) and `stage1-step190000-tokens399B` (7439d5c4…), one after the other, beside F, S
+  and main: 17 and 18 per host; host alone on the 200 (35: dist_1's stored host-alone texts for that host); dF_U on the 200 with the U
+  map built for that host (its own ρ, its vocabulary fits' held-out errors printed); dF_U_other on the 100-item subset (join_3's pairs).
+  Printed per host: the vocabulary-fit errors, ρ, the distance, and the per-tensor norms and cosines against main, by tensor kind.
+- At H: 27 (H alone against map_1's stored texts); `dF_proc`, per layer orthogonal Procrustes between main's and H's landed attention
+  writes over the task-format fit text (U Vᵀ of XᵀY's SVD from the moments; its held-out error and the transport cosine printed);
+  `dF_Eproc`, orthogonal Procrustes with one isotropic scale between the token-embedding rows (`eproc_fit`: Q = U Vᵀ of E_mainᵀE_H's SVD,
+  s = tr(Σ)/‖E_main‖², R = s Q in row form, so the applied column map sends a main residual vector to H's; the dry run checks a known
+  rotation and scale); each on the 200 with its other-item control on the subset.
+
+## Sentences (frozen; the edit tasks by the strict rule; lenient and five-task numbers printed beside; paired intervals)
+
+- (i) Fresh read (run A): "holds" when (dF_U − H alone) on the 80 fresh edit items has its interval above 0 and its mean is at least
+  0.103, and (dF_U − dF_U_other) on the same items has its interval above 0; "does not hold" when the first interval holds 0 or its mean
+  is below 0.052; else "partly". The same line for dF_U_late, as a note.
+- (ii) Logit account (run A): "a logit addition accounts for it" when (dF_U − P1) or (dF_U − P2) on the 160 edit items has an interval
+  that holds 0 or lies below 0 (named); "the body takes part" when both are above 0 and (dF_U_early − H alone) is above 0; else
+  "undecided". P1, P2, dF_U_early, dF_U_15 and dF_U, each minus H alone, printed.
+- (iii) Distance (run B), per host: "reaches" when (dF_U − host alone) has its interval above 0, its mean is at least 0.103, and
+  (dF_U − dF_U_other) on the subset's edit items has its interval above 0; "does not" when the first interval holds 0; else "partly".
+- (iv) Rotation maps (run B): "carries" when (map − H alone) has its interval above 0 and its mean is at least 0.103; "does not" when
+  below 0.052 or the interval holds 0; else "partly"; then "follows the item" or "does not follow the item" from its other-item control.
+- Per condition: right per task (both rules), fixed and broken against the host alone, texts that differ, stops at end of text,
+  contains_word's Yes and No.
+
+## What could not be built as written, or was decided
+
+1. (iii) names "does not" only for an interval holding 0; an interval entirely below 0 would fall to "partly". It is read as "does not"
+   (`reach_sentence`), the same way (i) and (iv) read a mean below their lower line.
+2. dF_U on the 200 is diff_1's stored rows, reproduced on 20 items by known answer 32, not re-decoded (saves about 4.5 GPU-minutes).
+3. P1's first-order form follows the brief's formula, without the RMS norm's projection term.
+4. P2's donor states are captured by a new hook on the donor's last body layer (the head-input capture did not keep the residual).
+
+## Sizing
+
+Run A: GPU-minutes ≈ 7.5 + 1.0 + 0.5 + 0.3 + (20 + 40) · 7.9 · j / 60 + 3 · 200 · j / 60 + (4 · s + 4 · s/2) · j / 60 + 0.25, with s = 1,575 decoded
+steps on the 200 items, j = 0.17 s per joined step. Terms: start, loading and main's known answers; H's loading, 17 and 18; H alone; the
+U map and ρ; known answers 32, 33 and 34 (60 decodes); the logit account (about 3 forwards per item); P1, P2, dF_U_early, dF_U_15 on 200
+and the four fresh conditions on 100; fresh H alone. About 7.5 + 1.0 + 0.5 + 0.3 + 1.3 + 1.7 + 26.8 + 0.25 = 39 GPU-minutes; the plan's
+every-decode estimate about 32.
+
+Run B: GPU-minutes ≈ 7.5 + 2 · (1.0 + 0.5 + 0.3 + 1.5 · s · j / 60) + (1.0 + 0.5 + 1.5 + 1.3) + 2 · 1.5 · s · j / 60, the same s and j. Terms:
+start; per earlier host its loading, alone, U map, dF_U on 200 and its control on 100; at H its loading, alone, the landed-write moments
+for Procrustes, the transport's first-step pass; dF_proc and dF_Eproc on 200 with their controls on 100. About 7.5 + 17.0 + 4.3 + 13.4 =
+42 GPU-minutes; the plan's every-decode estimate about 32. Both with `--max-minutes 80`. Peak: four models (run B one earlier host at a
+time beside F, S and main, then H), about 24 GB on the GPU plus the moments.
+
+## Launches (each checked with `BG_DRY=1`; nothing launched; run side by side)
+
+Run A:
+
+`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B/snapshots/a1847dff35000b4271fa70afc5db10fd29fedbdf,models--allenai--OLMo-2-0425-1B/snapshots/9d3e43659f00c17e6da23cf32333afd1fc39fa1a,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/diff_2a --args " --out /work/out --sample join2 --items-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/decodes.jsonl --ids-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/metrics.json --per-task 40 --strict --earlier-strict --diff2 a --joins P1,P2,dF_U,dF_U_15,dF_U_early,dF_U_late,dF_U_other,dF_idH --alone-from s3://pg-lineage-769063704696/results/bytegraft/join/map_1/out/decodes.jsonl --diff1-from s3://pg-lineage-769063704696/results/bytegraft/join/diff_1/out/decodes.jsonl --fresh-from s3://pg-lineage-769063704696/results/bytegraft/pair/pair_1/out/metrics.json --questions s3://pg-lineage-769063704696/results/bytegraft/bank/jeopardy_1/out/jeopardy_items_5shot.jsonl --max-minutes 80 --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"`
+
+Run B:
+
+`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B/snapshots/a1847dff35000b4271fa70afc5db10fd29fedbdf,models--allenai--OLMo-2-0425-1B/snapshots/9d3e43659f00c17e6da23cf32333afd1fc39fa1a,models--allenai--OLMo-2-0425-1B/snapshots/a2105044c4860b76c86d8e3e4ab5657d129d3b4b,models--allenai--OLMo-2-0425-1B/snapshots/7439d5c49253e0cf956616b511d783c0c407cb81,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/diff_2b --args " --out /work/out --sample join2 --items-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/decodes.jsonl --ids-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/metrics.json --per-task 40 --strict --earlier-strict --diff2 b --joins dF_Eproc,dF_Eproc_other,dF_U,dF_U_other,dF_proc,dF_proc_other --alone-from s3://pg-lineage-769063704696/results/bytegraft/join/map_1/out/decodes.jsonl --dist1-from s3://pg-lineage-769063704696/results/bytegraft/join/dist_1/out/decodes.jsonl --questions s3://pg-lineage-769063704696/results/bytegraft/bank/jeopardy_1/out/jeopardy_items_5shot.jsonl --max-minutes 80 --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"`
+
+## Tests (diff_2)
+
+`test_diff2`: the logits hook adds exactly its additions at the deciding rows, leaves every other row bit-equal, one call per forward,
+and a zero addition leaves the logits bit-equal; the scaled Procrustes map recovers 1.7 Rot as R = 1.7 Rotᵀ in row form (applied 1.7 Rot);
+every branch of (i) to (iv). `test_job_diff2a` and `test_job_diff2b` on the diff fakes (`diff_core`: main `DiffToken`, the stage-1-end
+revision `NearHost`, the two earlier revisions near hosts scaled at layers 3 and 5): run A with diff_1's stored dF_U rows written by the
+job's own U map and 8 fresh items in the published format; run B with dist_1's stored host-alone rows; every known answer passes, the
+sentences, counts and fits are written, and no two decoded rows share a key. `test_job_diff` adds the defect check for diff_1's run.
 
 # diff_1 (2026-11-11)
 
@@ -430,8 +543,8 @@ deciding text that differs stops the job at that item (known answer 21, register
 
 Same job file, `infra/aws_pg/jobs/bytegraft_join.py`, flags `--items-only` (phase 1) and `--sample pair --items-b --exclude-from
 --per-task 20 --strict --joins all,S --n-questions 400 --max-minutes 60` (phase 2); the question set's builder is a new module,
-`infra/aws_pg/jobs/bytegraft_jeopardy.py`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_join.py`: 113 checks, all pass
-(join_1 28, join_2 20, join_3 16, join_4 9, pair_1 14, dist_1 6, srows_1 5, map_1 7, diff_1 8). Plan: the
+`infra/aws_pg/jobs/bytegraft_jeopardy.py`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_join.py`: 119 checks, all pass
+(join_1 28, join_2 20, join_3 16, join_4 9, pair_1 14, dist_1 6, srows_1 5, map_1 7, diff_1 9, diff_2 5). Plan: the
 coordinator's message of 2026-11-11 after `FEASIBILITY_pair2_2026-11-11.md` sections 1, 5 and 6. Nothing launched.
 
 ## The step's three lines
