@@ -33,12 +33,12 @@ intervals are paired within task, 10,000 draws, seed 20261105 (`results/arms_1m/
 | S's body against O's | equal by hash on 176 tensors | `results/smoke_ids_1/` |
 | `letters_1` (phase 2, G1): middle letters of 594 held-out words of 6+ letters, ridge, layer by validation | own byte S 0.948, F 0.976; encoder at the word's last byte 0.13, 0.15; body's last row S 0.15, F 0.17, O 0.17; most frequent letter 0.12; first letter at the encoder's last byte S 0.17, F 0.68; exit 1 at the own-byte control's 0.95 line, every result saved | `probe/letters_1/out/metrics.json` `best`, `positive_control`; `JOURNAL.md` |
 
-**(b) What is running** (checked 01:00Z, 2026-11-11: no instance of this study; earlier lines: 23:50Z the bench server, 23:20Z
-and 21:12Z none; `aws ec2 describe-instances`, running or
-pending, returned none).
+**(b) What is running** (checked 04:59Z, 2026-11-11: no instance; `aws ec2 describe-instances`, running or pending, returned none;
+`join_3`'s `i-05568604a2740d75b` terminated. Earlier lines: 01:00Z none, 23:50Z the bench server, 23:20Z and 21:12Z none).
 
 | prefix under `results/bytegraft/` | instance | state |
 |---|---|---|
+| `join/join_3`: the join under strict scoring, with a size-matched no-skill donor and F's writes from another item | ended | STATUS `exit=0` written 04:45:55Z; read, `JOURNAL.md` |
 | `pointer/pointer_1`: the "which word" interchange in F, S + P0, O + P0 and between them (G5) | ended | STATUS `exit=0` written 20:26Z; read, `JOURNAL.md` |
 | `rand/rand_1`: spell and three character tasks on real words and random strings, S, S + P0, F, O | ended | STATUS `exit=0` written 21:09Z; read, `JOURNAL.md` |
 | `connector/connector_1`: the letter connector on F and S + P0 | ended | STATUS `exit=0` written 21:57Z; read, `JOURNAL.md` |
@@ -75,7 +75,17 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 ```
 
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
-0. State at 03:09Z, 2026-11-11, after the audit: the independent audit (`AUDIT_2026-11-11.md`; Claude Opus 5.5, from the stored
+0. State at 05:10Z, 2026-11-11: `join_3` ran (`87cbfadcd` on `research/bytegraft-tails`, reviewed, one fix before launch;
+   `i-05568604a2740d75b`, g6e.2xlarge, 04:03Z to 04:46Z, exit 0) and is read (`JOURNAL.md`, last entry). Strict scoring on 480 of
+   `join_2`'s items (`results/bytegraft/join/join_3/out/metrics.json` `steps.summary.means`): O alone 0.227, joined 0.456 over the
+   12 tasks (word tasks 0.175, 0.630); the no-skill donor matched to F's landed size on every layer-step 0.190 (16 fixed, 34 broken
+   against O alone); F's writes from another item 0.031, with the text following that other item on 397 of 480
+   (`results/join_3/other_follows.json`). So the gain is not a push of F's size, and the joined text is the donor's content: O
+   decodes F's attention stream. Nothing is on a GPU (checked 04:59Z, (b)). Next: `GRAFT.md` first steps, 16 (`join_4`: F's writes
+   only at the context rows or only at the deciding rows, and at the deciding rows only at layers 12 to 15 or 0 to 11), being
+   built. Compute: 78.70 instance-hours over 111 runs, 7.01 over the 16 runs of phase 2
+   (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`).
+   Earlier line, 03:09Z, after the audit: the independent audit (`AUDIT_2026-11-11.md`; Claude Opus 5.5, from the stored
    rows, no model run and no instance; merged `41258cf15`) recomputes every headline number equal; 13 of 14 claims hold with a
    correction and 1 does not (`rand_1`'s last-letter contrast in del_char). Every audited decode was scored on its first len(gold)
    bytes, so a copy of a word counted as deleting its last letter; by the strict rule `join_2` reads O 0.230, joined 0.472,
