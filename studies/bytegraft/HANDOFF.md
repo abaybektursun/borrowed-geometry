@@ -33,14 +33,15 @@ intervals are paired within task, 10,000 draws, seed 20261105 (`results/arms_1m/
 | S's body against O's | equal by hash on 176 tensors | `results/smoke_ids_1/` |
 | `letters_1` (phase 2, G1): middle letters of 594 held-out words of 6+ letters, ridge, layer by validation | own byte S 0.948, F 0.976; encoder at the word's last byte 0.13, 0.15; body's last row S 0.15, F 0.17, O 0.17; most frequent letter 0.12; first letter at the encoder's last byte S 0.17, F 0.68; exit 1 at the own-byte control's 0.95 line, every result saved | `probe/letters_1/out/metrics.json` `best`, `positive_control`; `JOURNAL.md` |
 
-**(b) What is running** (checked 14:03Z, 2026-11-11: no instance; `aws ec2 describe-instances`, running or pending, returned none;
-no `diff_1` prefix under `results/bytegraft/join/`. Earlier lines: 13:17Z none (`map_1`'s `i-00bca503a2da62dec` terminated),
+**(b) What is running** (checked 15:34Z, 2026-11-11: no instance; `aws ec2 describe-instances`, running or pending, returned none;
+`diff_1`'s `i-02a8204af420885d7` terminated; no `diff_2` prefix under `results/bytegraft/join/`. Earlier lines: 14:03Z none, 13:17Z none (`map_1`'s `i-00bca503a2da62dec` terminated),
 11:00Z none (`srows_1`'s `i-007e26cb5a2ba55b7` and `dist_1`'s `i-097b4901c623e88b0` terminated; the seeding job's
 `i-0b90df3db146d55c2`, m7g.medium, `seed/dist_1`, DONE 09:40:28Z, no longer listed), 08:44Z none, 07:32Z none, 06:00Z none,
 04:59Z none, 01:00Z none, 23:50Z the bench server, 23:20Z and 21:12Z none).
 
 | prefix under `results/bytegraft/` | instance | state |
 |---|---|---|
+| `join/diff_1`: only F's difference from S, mapped, added to stage 1's end at the deciding rows through five closed-form maps, with the weight-difference arm (`GRAFT.md` first steps, 21) | ended | STATUS `exit=0` written 15:19:17Z; read, `JOURNAL.md` |
 | `join/map_1`: F, S and `main` joined into stage 1's end through closed-form per-layer maps of the attention outputs (`GRAFT.md` first steps, 20) | ended | STATUS `exit=0` written 12:57:20Z; read, `JOURNAL.md` |
 | `join/dist_1`: the no-map join with `main`, stage 1's end, 50% and 10% of the token model's training as host (`GRAFT.md` first steps, 19) | ended | STATUS `exit=0` written 10:52:14Z; read, `JOURNAL.md` |
 | `join/srows_1`: the no-skill donor scaled row by row to F's landed size at the deciding rows (`AUDIT_2026-11-11b.md` §1) | ended | STATUS `exit=0` written 10:09:52Z; read, `JOURNAL.md` |
@@ -85,9 +86,25 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 ```
 
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
-0. State at about 14:10Z, 2026-11-11: the third independent audit is done and applied (`AUDIT_2026-11-11c.md`, commit
-   `e506bec05`, merged `2b2a7a521`; no model run, no instance; `JOURNAL.md`, last entry). Every headline number of `srows_1`,
-   `dist_1` and `map_1` recomputes equal; `srows_1` holds as written (its +0.020 is contains_word alone; on the edit tasks 16
+0. State at about 15:40Z, 2026-11-11: `diff_1` ran and is read (`JOURNAL.md`, last entry). `bytegraft_join` at `233ccc46c` on
+   `research/bytegraft-tails`; `i-02a8204af420885d7`, g6e.2xlarge, launched 14:10:50Z, exit 0 at 15:19:17Z; all 18 known answers
+   passed. By its frozen rule every map reads "not readable: the difference form does not carry the skill on main": the reference R
+   (the difference form on `main` with no map) read −0.025 on the edit tasks by the strict rule and +0.225 by the lenient one, both
+   under the 0.25 line; `wdiff` "it does not". Exploratory (`results/bytegraft/join/diff_1/out/metrics.json` `steps.summary`;
+   `results/diff_1/recompute.json`): at stage 1's end the map built from the two unembedding matrices (`U`) raises the four edit tasks
+   from 0.075 to 0.281 (+0.206, 0.150 to 0.263; 33 fixed, 0 broken), above the no-map baseline and above its other-item control
+   (+0.2375 each); layers 12 to 15 alone give 0.269; `Upts` (Emb2Emb) and `wdiff` read 0.000. Every weight matrix of `main` and H is
+   nearly orthogonal to its pair (cosines within ±0.002). A defect in the stored rows: the weight-difference arm's rows carry the label
+   `O` and H alone's rows are not in the file; the recomputation reads them by file order and from `map_1`'s rows, and the fix goes
+   into the next build. Research pass 8 (`research_pass_2026-11-11b.md`, merged `871e435c1`) is folded into `GRAFT.md` "What is
+   already published"; `GRAFT.md` "How we size work" has one new rule (a threshold's reference checked by both rules before it is
+   frozen). Nothing is on a GPU (checked 15:34Z, (b)). Next: `GRAFT.md` first steps, 22 (`diff_2`: the fresh read on `pair_1`'s 80
+   edit items, the logit forms of the same quantity (P1, P2), `U` at layers 0 to 11 and at layer 15, the 50% and 10% hosts, and the
+   rotation maps), being built in the `-tails` worktree. Compute: 84.05 instance-hours over the 119 runs under `results/bytegraft/`,
+   12.37 over the 24 runs of phase 2, plus the seeding job 0.06 (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`).
+   Earlier line, 14:10Z: the third independent audit is done and applied (`AUDIT_2026-11-11c.md`, commit
+   `e506bec05`, merged `2b2a7a521`; no model run, no instance; `JOURNAL.md`, the entry before `diff_1`'s). Every headline number of
+   `srows_1`, `dist_1` and `map_1` recomputes equal; `srows_1` holds as written (its +0.020 is contains_word alone; on the edit tasks 16
    against 16 of 160); `dist_1`'s "nearest earlier public checkpoint" and "every earlier public checkpoint" were wrong (three of 267
    branches tried) and its weight distance counts changes of scale; `map_1`'s skill verdicts do not count as a test of whether a
    linear map carries the skill, because the maps fail their identity pair (`main`'s own writes through them change 194 of 200

@@ -2976,3 +2976,139 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
     baseline at H; a control per map from another item of the same task; a positive control per map on the real models
     (`transport_cosine`); R read on the same 200 items as the maps; the four edit tasks as the deciding quantity, contains_word
     printed apart; the fresh items named (`pair_1`'s 80 edit-task items).
+
+## 2026-11-11, `diff_1`: by the frozen rule every map reads "not readable", because the rule's reference failed (the difference form on `main` with no map read −0.025 on the edit tasks by the strict rule and +0.225 by the lenient one, both under the 0.25 line); exploratory: the map built from the two unembedding matrices (`U`) raises stage 1's end on the four edit tasks from 0.075 to 0.281 with no item broken, above the no-map baseline and above the same map on another item's difference; the published vocabulary map (`Upts`) and the weight difference (`wdiff`) take the host to 0.000
+
+- **Run:** `results/bytegraft/join/diff_1` (STATUS `exit=0`, S3 time 15:19:17Z; `out/metrics.json` `status` "ok",
+  `steps.{models,items,known_answers,plan,diff_hook,diff_main,diff_host,diff_fit,progress,results,summary}`; `out/decodes.jsonl`
+  2,400 rows), `bytegraft_join` at `233ccc46c` (branch `research/bytegraft-tails`; `out/args.json` `PG_GIT_SHA` `233ccc46c391`),
+  instance `i-02a8204af420885d7`, g6e.2xlarge, launched 14:10:50Z (EC2, read-only), first heartbeat 14:11:32Z. Plan and frozen
+  rule: `GRAFT.md` first steps, 21, as amended before launch. Reviewed before launch (`review_2026-11-11_diff1.md`, at `a80a0c783`:
+  no W finding; C1 and C2 fixed at `b5c1a06df`), then the round after AUDIT c §6 (`233ccc46c`; `NOTES_join.md` on the tails
+  branch, "diff_1"). Items (`steps.items`): `join_3`'s 200 word-task items, the same as `map_1`'s; the other-item controls on
+  `map_1`'s 100-item subset (asserted equal to its `F_shuffled` items). `main`'s phase 482.8 s (`diff_main.seconds`), the fits
+  265.4 s (`diff_fit.seconds`), the decodes at H 2,646.8 s (`progress.seconds`); GPU peak 35.08 GB (`progress.memory`).
+- **A defect in the stored rows.** The weight-difference arm decodes the modified host through the alone path, so its rows carry the
+  condition label `O`. Host `main`: 400 `O` rows; in file order the first 200 are `main` alone and the 200 after the `dF_id` block
+  are `wdiff` at `main`. Host H: its 200 `O` rows are `wdiff` at H; H alone's rows are not in the file. The job decoded H alone and
+  checked it against `map_1`'s stored rows (known answer 27), and wrote only the joined conditions and `wdiff` for this host
+  (`run_diff`, `bytegraft_join.py` at `233ccc46c`). So H alone is read from `map_1`'s `decodes.jsonl` (host
+  `stage1-step1907359-tokens4001B`, condition `O`). Read this way, every per-condition mean and count equals `steps.summary`
+  (`accuracy_host`, `accuracy_main`, `counts_host`, `counts_main`) and every difference's mean equals `steps.results.diff.differences`
+  (`results/diff_1/recompute.json`, which splits the rows by file order). The fix goes into the next build.
+- **Conditions.** At H, after the host's own `post_attention_layernorm`, at the deciding rows (the last prompt row and every
+  generated row, among the rows both parses match), the host's landed write gets + T d with d = n_S(F's attention output) − n_S(S's),
+  n_S S's post-attention norm (equal to `main`'s, asserted with its epsilon): `dF_idH` (T = identity, no map), `dF_act`, `dF_E`,
+  `dF_U`, `dF_Upts` at all 16 layers and `dF_U_late` (`U` at layers 12 to 15) on the 200 items; `dF_act_other`, `dF_E_other`,
+  `dF_U_other`, `dF_Upts_other` (the same map on d taken from `join_3`'s other item of the same task) on the subset; `wdiff`, H with
+  W_H + (W_F − W_S) in every body tensor, no donor, on the 200. At `main` on the 200: `main` alone, `dF_id` (the difference form,
+  T = identity), `wdiff` at `main` (asserted equal to F's body grafted into `main`, phase 1's "F's body in O"). Maps (row form, d R):
+  `act`, per-layer ridge from `main`'s landed attention writes to H's on `map_1`'s task-format fit text (300 question and 300 dev
+  prompts); `E`, least squares from `main`'s token-embedding rows to H's; `U`, the map that makes H's unembedding with its final-norm
+  gain read T d as `main`'s reads d, scaled by ρ; `Upts` (Emb2Emb), least squares from `main`'s unembedding rows, taken as points, to
+  H's.
+- **Known answers passed** (`steps.summary.gates`, 18): `main`'s 1 to 6; 24, `main` alone reproduces `join_3`'s stored texts on the
+  200; 25, the whole landed change added after the norm gives `srows_1`'s stored `deciding` texts on 20 items (`diff_hook.differ`
+  empty, no near-tie); 26 and 31, `main` and H restored exactly after the weight-difference arm (state roots); 17 to 20 for H (code
+  checks: they pass for any loaded model of this shape); 27, H alone reproduces `map_1`'s stored texts on the 200; 28, each map fitted
+  `main` → `main` is the identity on its held-out rows (worst 8.4e-7 for `act`, 1.7e-9 for the vocabulary maps,
+  `diff_fit.self_heldout_error`; for `E`, `U` and `Upts` a code check); 29, S as both donors gives H alone's tokens; 30, the random
+  norms (no random control ran).
+- **Fits** (`steps.diff_fit`). `act` (`diff_fit.act`): held-out relative error of the ridge 0.375 to 0.645 by layer, identity 1.21
+  to 1.90, mean predictor 0.706 to 0.934; no λ at a grid edge; coverage of d in the directions holding 99% of `main`'s centered fit
+  variance 0.815 to 0.927 at every layer; ‖d R‖ / ‖d‖ 0.445 (layer 15) to 3.14 (layer 1). Vocabulary fits (`tokens`) on 90,316 token
+  rows, held out on 10,036: `E` 0.859 against the mean predictor's 0.984 and a shuffled fit's 0.995; `U` 0.561 against 0.665 and
+  0.673; `Upts` 0.631 against 0.747 and 0.755. ρ = 0.949 (`rho`). Embedding and unembedding are not tied in either model (both
+  100,352 × 2,048; `tied_and_shapes`).
+- **Agreement of the maps** (`steps.results.diff.agreement`, the 200 first-step deciding rows). Mean cosine between mapped skill
+  parts: `U` with `Upts` 0.59 to 0.90 by layer; every other pair −0.02 to 0.22 (`act` with `U` and with `Upts` 0.14 to 0.22 at layers
+  12 to 15). Size of T d over H's own landed write: `act` 0.47 to 1.26, `E` 0.12 to 0.44, `U` 0.22 to 0.95 (largest at layer 15),
+  `Upts` 0.13 to 1.08; d over `main`'s own landed write 0.26 to 0.81.
+- **The positive control** (`steps.summary.transport_cosine`; 195 consecutive item pairs within a task; the mean cosine between T
+  applied to `main`'s own difference of landed writes and H's own difference, over the layers the map acts at): identity 0.001 (the
+  floor; every layer between −0.002 and 0.011), `act` 0.331, `E` 0.057, `U` 0.096, `Upts` 0.090, `U_late` 0.249; all below 0.5. By
+  layer (`steps.results.diff.transport.per_layer`) `U` reads 0.006 to 0.066 at layers 0 to 10 and 0.19 to 0.29 at 11 to 15.
+- **Whole items right** (strict means and intervals: `steps.summary.accuracy_host`, `accuracy_main`; right counts, the lenient read,
+  Yes and No: `results/diff_1/recompute.json` `conditions`). Edit tasks: del_word, ins_word, sub_word, swap_word, 40 each (20 on the
+  subset), mean of the four task means. contains_word is printed apart and enters no sentence.
+
+| host | condition | items | edit tasks, strict, right per task | edit mean, strict (interval) | edit mean, lenient | contains_word right; Yes, No | stopped at end of text |
+|---|---|---|---|---|---|---|---|
+| H | H alone (`map_1`'s rows) | 200 | 1, 6, 5, 0 | 0.075 (0.0375 to 0.119) | 0.075 | 22; 34, 6 | 0 |
+| H | `dF_idH` (no map) | 200 | 0, 3, 4, 0 | 0.044 (0.019 to 0.075) | 0.044 | 22; 38, 2 | 4 |
+| H | `dF_act` | 200 | 4, 3, 7, 1 | 0.094 (0.056 to 0.1375) | 0.094 | 21; 38, 1 | 1 |
+| H | `dF_E` | 200 | 2, 9, 8, 0 | 0.119 (0.075 to 0.169) | 0.119 | 23; 37, 3 | 0 |
+| H | `dF_U` | 200 | 14, 13, 17, 1 | 0.281 (0.225 to 0.344) | 0.281 | 26; 34, 6 | 1 |
+| H | `dF_U_late` (layers 12 to 15) | 200 | 12, 15, 14, 2 | 0.269 (0.2125 to 0.331) | 0.269 | 24; 36, 4 | 1 |
+| H | `dF_Upts` | 200 | 0, 0, 0, 0 | 0.000 | 0.000 | 6 (lenient 7); 18, 4 | 2 |
+| H | `wdiff` at H | 200 | 0, 0, 0, 0 | 0.000 | 0.000 | 0; 0, 0 | 0 |
+| H | H alone on the subset | 100 | 0, 3, 4, 0 | 0.0875 | 0.0875 | 10 | 0 |
+| H | `dF_act_other` | 100 | 0, 0, 1, 0 | 0.0125 | 0.0125 | 8; 18, 0 | 0 |
+| H | `dF_E_other` | 100 | 0, 5, 3, 0 | 0.100 | 0.100 | 10; 18, 2 | 0 |
+| H | `dF_U_other` | 100 | 0, 3, 3, 0 | 0.075 | 0.075 | 6; 14, 6 | 1 |
+| H | `dF_Upts_other` | 100 | 0, 0, 1, 0 | 0.0125 | 0.0125 | 2; 12, 1 | 1 |
+| `main` | `main` alone | 200 | 1, 5, 10, 0 | 0.100 (0.05 to 0.15) | 0.100 | 19; 15, 25 | 0 |
+| `main` | `dF_id` (no map) | 200 | 7, 1, 4, 0 | 0.075 (0.0375 to 0.1125) | 0.325 (26, 10, 14, 2) | 0 (lenient 25); 35, 5 | 93 |
+| `main` | `wdiff` at `main` | 200 | 13, 10, 19, 6 | 0.300 (0.2375 to 0.369) | 0.300 | 19; 0, 39 | 69 |
+
+  Paired differences on the edit tasks (mean of task means; strict, with the job's intervals, `steps.results.diff.differences`;
+  fixed and broken from `recompute.json` `differences_edit_tasks`; strict equals lenient for every pair at H): `dF_U` − H alone
+  +0.206 (0.150 to 0.263), 33 fixed, 0 broken; `dF_U_late` − H alone +0.194 (0.1375 to 0.256), 31 and 0; `dF_U` − `dF_idH` +0.2375
+  (0.181 to 0.300); `dF_U_late` − `dF_idH` +0.225 (0.1625 to 0.2875); `dF_U` − `dF_U_other` on the subset's 80 edit items +0.2375
+  (0.150 to 0.325), 19 and 0; `dF_U_late` − `dF_U_other` +0.1875 (0.100 to 0.275), 15 and 0; `dF_U_other` − H alone −0.0125 (−0.0625
+  to +0.0375); `dF_U` − `dF_U_late` +0.0125 (−0.031 to +0.056, this file's draws; 7 and 5). `dF_E` − H alone +0.044 (0.0125 to
+  0.081), 7 and 0; `dF_E` − `dF_idH` +0.075 (0.031 to 0.125); `dF_E` − `dF_E_other` +0.025 (−0.025 to +0.075). `dF_act` − H alone
+  +0.019 (−0.025 to +0.069), 9 and 6; `dF_act` − `dF_idH` +0.050 (0.006 to 0.100); `dF_act` − `dF_act_other` +0.0875 (0.0375 to
+  0.150). `dF_idH` − H alone −0.031 (−0.0625 to 0.0), 1 and 6. `dF_Upts` − H alone −0.075 (−0.119 to −0.0375), 0 and 12. `wdiff` at H
+  − H alone −0.075 (−0.119 to −0.0375), 0 and 12, every one of the 200 texts changed. At `main`: R = `dF_id` − `main` alone −0.025
+  (−0.094 to +0.0375) strict, +0.225 (0.144 to 0.306) lenient (per task, lenient: +0.625, +0.125, +0.100, +0.050;
+  `steps.summary.diff_sentences.R`); Rw = `wdiff` − `main` alone +0.200 (0.125 to 0.281), 38 fixed and 6 broken on the edit tasks.
+- **Printed readings (frozen;** `steps.summary.diff_sentences`**):** every map and the no-map baseline "not readable: the difference
+  form does not carry the skill on main" (R below 0.25 by the strict rule; by the lenient rule R is 0.225, also below 0.25, so the
+  same sentence follows and "the scoring rules disagree" is not printed); `wdiff` "it does not" (Rw +0.200 with its interval above
+  0, and `wdiff` at H − H alone −0.075, below Rw/4).
+- **For G4's distance axis** (`steps.results.diff.host_facts.tensors`, summarized by kind in `recompute.json` `tensor_kinds`). Every
+  weight matrix of the 16 layers (q, k, v, o, gate, up, down; 112 tensors) has a cosine between −0.0019 and +0.0019 between `main` and
+  H, and H's Frobenius norm is 0.37 to 0.65 of `main`'s (median 0.53). The norm gains point the same way (q_norm and k_norm cosines
+  0.58 to 0.93, the two sublayer norms 0.93 to 0.995; positive vectors, so a high cosine says little). The relative distance 1.106
+  recomputes from these numbers: it is the distance of nearly orthogonal matrices of which H's is about half the size, not a small
+  change, and not a change of scale alone (AUDIT c §2 had asked whether it could be one). S's write on H at the first step lands 1.46
+  to 3.15 times the host's own write by layer (1.85 at layer 0; `host_facts.s_landed_over_own_first_step`).
+- **Samples** (`recompute.json` `samples`; `decodes.jsonl` stores no probabilities). `published:del_word:009539` (delete " they "
+  in " And they lived happily ever after. "; gold ` And lived happily ever after.`): H alone ` they lived happily. "` (wrong);
+  `dF_idH` ` They lived happily ever after. "` (wrong); `dF_U` and `dF_U_late` ` And lived happily ever after. "` (right); `dF_U_other`
+  ` and lived happily ever after. "` (wrong by the capital letter); `dF_E` ` And they lived happily. "`; `dF_act` ` And lived happily
+  ever. "`; `dF_Upts` `Produto, 1. "`; `wdiff` at H ` I can be. " I can be, "`. `published:del_word:009364` (gold ` Who are? â €Bob
+  was so surprised!`): `dF_U` ` Who are you? Bob was so surprised! "` (wrong). On `main`, `published:del_word:009948` (delete " to "
+  in " The brave little girl smiled to herself. "): `main` alone ` The brave little girl smiled to herself` (wrong); `dF_id` ` The
+  brave little girl smiled herself.` and end of text (right by the lenient read, wrong by the strict one); `wdiff` at `main` ` The
+  brave little girl smiled. "` (wrong).
+- **Readings (the coordinator's; one run, 160 edit items):**
+  1. By the frozen rule the run is not readable: its reference failed. On `main`, the difference form with no map does part of the
+     edits by the lenient rule (del_word 26 of 40 against `main` alone's 1) and loses them by the strict rule (7 of 40), because the
+     joined `main` ends the text before the closing quote on 93 of 200 items; R is −0.025 strict and +0.225 lenient, and the line,
+     0.25, came from `dist_1`'s replace-form join, never from the difference form. The rule stands as the headline. What follows is
+     exploratory by the rule's own terms (`GRAFT.md` first steps, 21: any single result among the maps is exploratory until read
+     once on the named fresh items).
+  2. Exploratory: the map built from the two unembedding matrices and the final norm's gain (`U`; no forward pass except the scalar
+     ρ) raises H on the edit tasks from 0.075 to 0.281 (+0.206, 0.150 to 0.263) with no item broken. It is above the no-map baseline
+     (+0.2375) and above the same map applied to another item's difference (+0.2375 on the subset), which leaves H where it was
+     (−0.0125, interval through 0). Layers 12 to 15 alone give 0.269 (`dF_U` − `dF_U_late` +0.0125, interval through 0). The published
+     vocabulary form (`Upts`, Emb2Emb) takes H to 0.000 and breaks 12 of its 12 right edit items, as the weight difference does; the
+     embedding map (+0.044, not above its other-item control) and the activation-fitted ridge map (+0.019, interval through 0) give
+     little.
+  3. What `U` is: it sends a write d to the direction in H that H's unembedding reads as `main`'s unembedding reads d. Its
+     `transport_cosine` is 0.096 (0.19 to 0.29 at layers 11 to 15, near 0 below), so it does not carry `main`'s own write differences
+     onto H's; it carries what the unembedding reads. With layers 12 to 15 giving nearly all the gain, the simplest account is that
+     the join adds the direct effect of F's skill difference on the token logits, read through `main`'s unembedding: a hidden-state
+     form of proxy tuning (2401.08565), which research pass 8 did not find published in hidden-state form. The account is untested;
+     step 22 tests it.
+  4. Level: 0.281 at H against 0.300 for F's body in `main`'s shell (`wdiff` at `main`) and about 0.60 for F's attention writes in
+     `main` (every matched row, `dist_1`, 96 of 160; the deciding rows only, `srows_1`'s `deciding`, 95 of 160).
+  5. For G4: `main`'s and H's weight matrices are nearly orthogonal and the identity map's transport is 0.001, so H does not share
+     `main`'s coordinates in the body; the published weight-difference transfer reads 0.000 at H, as 2503.20110 §4.2 found at 7B.
+  6. What follows: `GRAFT.md` first steps, 22 (`diff_2`).
+- **Limits:** one run; one host; 160 edit items, decoded before; the frozen rule's headline is "not readable"; the positive control
+  (`transport_cosine`) was built for a negative result and says nothing about the gain; `dF_U_late` has no other-item control of its
+  own (it is read against `dF_U_other`); the decodes' label defect (above); no random-direction control ran; the agreement and
+  transport records are at the first step's rows only.
