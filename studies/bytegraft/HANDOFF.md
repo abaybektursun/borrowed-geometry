@@ -77,8 +77,9 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
 0. State at 02:50Z, 2026-11-11: `olora_2` ran and is read (`JOURNAL.md`, last entry): the LoRA trained on O reads 0.444 over the 12
    tasks on `join_1`'s items against the join's 0.390, and 0.545 against 0.595 on the word tasks. Bench questions 6 and 7 are read.
-   No instance is running. Instance-hours of phase 2 so far, from launch and STATUS times, about 6.3 (14 runs; not yet in the
-   operations note, whose tally script must be rerun); API spend unchanged. Next: `GRAFT.md` first steps, 14.
+   No instance is running. Compute, reread 02:45Z (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`): 77.99 instance-hours
+   over 110 runs in all, 6.30 of them over the 15 runs of phase 2, boot time not counted; API spend unchanged at $4.3647. Instance
+   types of `olora_1` and `bench_2`, which no file recorded: g6e.4xlarge and g6e.2xlarge (the launch records of this session). Next: `GRAFT.md` first steps, 14.
    Earlier line, 02:20Z: `join_2` ran (`7f82ca547`, merged) and is read (`JOURNAL.md`, last entry): on 600 fresh items the
    token model alone 0.243, joined to F 0.485, assembled with the match connection 0.500, F alone 0.540; the join alone answers
    contains_char at 0.78 where each network alone is near 0.50. `olora_2` (the LoRA trained on O; `42d85f3d6` on
