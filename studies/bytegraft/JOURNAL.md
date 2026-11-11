@@ -3538,3 +3538,48 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   body sentence on fresh items rests partly on a control below the host alone (−0.025). An effect of this size cannot be told from
   nothing on 80 items and is too small to build on. By step 26's rule the join line is closed and nothing more is run on it.
 - **Limits:** one run; 80 fresh items; one layer.
+
+## 2026-11-11, `select_1`: with 60 scored sets each, two agents reading a per-head evidence table chose 16 heads that read 0.394 and 0.363 on the 160 test edit items, above black-box search at the same number of scored sets (0.144, 0.138) and level with the gradient ranking (0.356); all 256 heads read 0.594
+
+- **Runs:** code `a50067c6d` on the tails branch (`out/args.json` `PG_GIT_SHA` `a50067c6d84b` in all three runs). Plan and rule:
+  `GRAFT.md` step 27 (`dc1e3fb50`, before the launch). Review `review_2026-11-11_select1.md` (of `6f20cf554`; W1, W2, C1 and C2 fixed
+  in `a50067c6d`). The scoring service `results/bytegraft/bench/select_1`: `i-05a3e4687e4ae2d35`, g6e.2xlarge, launched 21:37:36Z
+  (EC2), first heartbeat 21:38:14Z, references written 22:01:02Z, first request 22:01:51Z, `stop.json` 22:19:37Z, STATUS `exit=0`
+  22:19:43Z (S3 times); requests and responses in `results/bytegraft/bench/select_1_requests/`. The final read in two parts,
+  `results/bytegraft/select/select_1_final_a` and `select_1_final_b`: `i-0cf9d91cae1c96a01` and `i-0b4ee161ee438ddea`, g6e.4xlarge,
+  launched 22:25:18Z and 22:27:08Z, STATUS `exit=0` at 22:53:41Z and 22:50:14Z; the final sets
+  `results/bytegraft/select/select_1_final_sets.json`; the parts combined on the laptop (`results/select_1/combined_metrics.json`).
+  The agents' rounds and the scorer's responses, the baselines and the final sets are copied to `results/select_1/`. Recomputation:
+  `results/select_1/recompute.json`.
+- **Service** (`bench/select_1/out/metrics.json`): 80 fit items, 20 per edit task (79, 75, 82, 78 of 100 candidates qualified); three
+  gates true (the same set twice gives the same value; all 256 heads read as the deciding join; no heads score exactly 0). On the fit
+  items (mean gain in gold log-odds) all 256 heads score 3.904 and the best single head, (12, 6), 0.562 (`references.json`); the top
+  16 by gradient attribution and the top 16 by single-head score are the same 16 heads. Scored sets (`serving.used`): 60 each for
+  agent_a, agent_b, random and surrogate, and 258 reference sets scored in process. No `refused.jsonl` exists (the service writes it
+  only when it refuses a request), and none of the 240 answered sets in the responses was refused.
+- **Final sets** (`select_1_final_sets.json`; fit score): agent_a 1.960 (its round 3, set 20, its best), agent_b 1.798 (round 3, set
+  14, its best), surrogate 1.218, random 0.782, so BB is surrogate. Best per round: agent_a 1.264, 1.566, 1.960; agent_b 1.450, 1.674,
+  1.798.
+- **Test** (160 published edit items, free-running, strict equals lenient; right per task del, ins, sub, swap; `combined_metrics.json`
+  `steps.results.select.strict.accuracy`): none 16 (0.100, stored rows); random 22 (2, 8, 11, 1; 0.138); surrogate 23 (1, 11, 10, 1;
+  0.144); direct-effect top 16 35 (6, 12, 14, 3; 0.219); gradient top 16 57 (7, 23, 20, 7; 0.356), its texts equal to the single-head
+  top 16's on all 160; agent_b 58 (6, 19, 24, 9; 0.363); agent_a 63 (9, 20, 26, 8; 0.394); all 256 heads 95 (0.594, stored rows). A −
+  BB +0.234 (0.175 to 0.294); A − gradient +0.022 (−0.031 to +0.078); A − direct +0.159 (0.100 to 0.222). The final job's five gates
+  are true in both parts (all 256 heads reproduce `join_4`'s `deciding` texts; no heads reproduce `main` alone; only the registered
+  requesters in the log; none above 60; each final set among its method's own scored sets).
+- **Printed (frozen;** `steps.summary.sentences`**):** "agents are above black-box search at equal evaluations"; against the gradient
+  ranking "level"; "agents are above the direct-effect ranking".
+- **What the agents could read** (the coordinator's check of their tool records; the independent audit repeats it): agent_a 1 file
+  read and 14 shell commands, agent_b 2 and 14; every command works on the evidence folder or the agent's own work folder; none
+  touches the network, the bucket, the reference scores, the rankings, the baselines or the other agent's folder.
+- **Reading:** with 60 scored sets each, the two agents, given the per-head evidence table, chose sets that read 0.394 and 0.363 on
+  items no method saw; the two search methods without the table read 0.138 and 0.144 at the same number of scored sets. The gradient
+  ranking, the field's standard method, reads 0.356, level with the agents; all 256 heads read 0.594. So the agents are far above
+  blind search at equal evaluations and no better than the gradient ranking. In their relayed accounts both agents say the table's
+  direct-effect column ranked heads badly and the change in attention between the two models ranked them well; a fixed rule on the
+  direct-effect column reads 0.219.
+- **Limits:** two agents, one task, one pair of models, one run. The search methods are simple and saw no evidence table, so the
+  comparison is evidence plus reasoning against blind search, not an agent against the best possible search. No fixed rule on the
+  attention columns was run as a baseline. The agents tie the gradient ranking, so nothing here says an agent beats the conventional
+  method where gradients are available. The agents' fit scores (1.960, 1.798) have no counterpart for the gradient set, which was not
+  scored on the fit items.

@@ -7,19 +7,17 @@ Read `MISSION.md` first. Its words table governs this file.
 Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work', then to its end. The
 owner's words in §2 govern where any text differs.
 
-Running: nothing (checked 20:47Z, 2026-11-11, `aws ec2 describe-instances`; `diff_4`'s `i-05ca0b9ba1324c0b9` terminated). Last read:
-`diff_4` (`JOURNAL.md`, last entry); the join line is closed.
-Next: the direction review in `meta/META.md` (2026-11-11, late) and the step it names: one small test of the agent claim, agents
-choosing which of the 256 attention heads to carry on `main` against black-box search at the same number of evaluations and against
-the gradient ranking; about two instance-hours.
+Running: nothing (checked 23:02Z, 2026-11-11, `aws ec2 describe-instances`; `select_1`'s three instances terminated). Last read:
+`select_1` (`JOURNAL.md`, last entry): agents above black-box search at equal evaluations, level with the gradient ranking.
+Next: an independent audit of `select_1` (requested), then the direction review in `meta/META.md`.
 Built and not run unless the owner asks: phase 1's `fresh_1` and `o_transfer_6` (the coordinator's decision of 2026-11-10).
 
 Where things are:
 - The plan of record: `GRAFT.md` (state of the evidence, hypotheses, first steps, what is published).
-- Results and their reading: `JOURNAL.md` (last entry: `diff_4`); audits `AUDIT_2026-11-11.md` and `AUDIT_2026-11-11b.md` to
+- Results and their reading: `JOURNAL.md` (last entry: `select_1`); audits `AUDIT_2026-11-11.md` and `AUDIT_2026-11-11b.md` to
   `AUDIT_2026-11-11e.md`; recomputation scripts beside the results in `results/<run>/`.
-- Compute: `infra/aws_pg/operations/2026-11-10_bytegraft_compute.md` (fourteenth read: 88.28 instance-hours over 126 runs, 16.59 over
-  31 in phase 2, plus the seeding job 0.06).
+- Compute: `infra/aws_pg/operations/2026-11-10_bytegraft_compute.md` (fifteenth read: 89.81 instance-hours over 129 runs, 18.12 over
+  34 in phase 2, plus the seeding job 0.06).
 - Launch rules learned the hard way: §8. Standing rules: §3. The owner's words: §2.
 - Phase 1: `JOURNAL.md` up to "Phase 1 closes; the direction changes"; the editor's goal texts in `infra/pg/bytegraft_loop.py`;
   `PREREG_1.md`; openings O20 to O33 in `openings_2026-11-10.md`.
