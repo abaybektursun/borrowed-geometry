@@ -33,13 +33,14 @@ intervals are paired within task, 10,000 draws, seed 20261105 (`results/arms_1m/
 | S's body against O's | equal by hash on 176 tensors | `results/smoke_ids_1/` |
 | `letters_1` (phase 2, G1): middle letters of 594 held-out words of 6+ letters, ridge, layer by validation | own byte S 0.948, F 0.976; encoder at the word's last byte 0.13, 0.15; body's last row S 0.15, F 0.17, O 0.17; most frequent letter 0.12; first letter at the encoder's last byte S 0.17, F 0.68; exit 1 at the own-byte control's 0.95 line, every result saved | `probe/letters_1/out/metrics.json` `best`, `positive_control`; `JOURNAL.md` |
 
-**(b) What is running** (checked 11:00Z, 2026-11-11: no instance; `aws ec2 describe-instances`, running or pending, returned none;
-`srows_1`'s `i-007e26cb5a2ba55b7` and `dist_1`'s `i-097b4901c623e88b0` terminated; the seeding job's `i-0b90df3db146d55c2`
-(m7g.medium, `seed/dist_1`, DONE 09:40:28Z) no longer listed. Earlier lines: 08:44Z none, 07:32Z none, 06:00Z none, 04:59Z none,
-01:00Z none, 23:50Z the bench server, 23:20Z and 21:12Z none).
+**(b) What is running** (checked 13:17Z, 2026-11-11: no instance; `aws ec2 describe-instances`, running or pending, returned none;
+`map_1`'s `i-00bca503a2da62dec` terminated. Earlier lines: 11:00Z none (`srows_1`'s `i-007e26cb5a2ba55b7` and `dist_1`'s
+`i-097b4901c623e88b0` terminated; the seeding job's `i-0b90df3db146d55c2`, m7g.medium, `seed/dist_1`, DONE 09:40:28Z, no longer
+listed), 08:44Z none, 07:32Z none, 06:00Z none, 04:59Z none, 01:00Z none, 23:50Z the bench server, 23:20Z and 21:12Z none).
 
 | prefix under `results/bytegraft/` | instance | state |
 |---|---|---|
+| `join/map_1`: F, S and `main` joined into stage 1's end through closed-form per-layer maps of the attention outputs (`GRAFT.md` first steps, 20) | ended | STATUS `exit=0` written 12:57:20Z; read, `JOURNAL.md` |
 | `join/dist_1`: the no-map join with `main`, stage 1's end, 50% and 10% of the token model's training as host (`GRAFT.md` first steps, 19) | ended | STATUS `exit=0` written 10:52:14Z; read, `JOURNAL.md` |
 | `join/srows_1`: the no-skill donor scaled row by row to F's landed size at the deciding rows (`AUDIT_2026-11-11b.md` §1) | ended | STATUS `exit=0` written 10:09:52Z; read, `JOURNAL.md` |
 | `bench/bench_3`: the bench server for `q_token_rows` (O's prompt rows written into F at one point; `GRAFT.md` first steps, 18) | ended | 20 requests; stopped by `stop.json`, STATUS `exit=0` written 08:26:13Z; read, `JOURNAL.md` |
@@ -83,7 +84,23 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 ```
 
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
-0. State at about 11:05Z, 2026-11-11: `srows_1` and `dist_1` ran and are read (`JOURNAL.md`, the last two entries). Both from
+0. State at about 13:20Z, 2026-11-11: `map_1` ran and is read (`JOURNAL.md`, last entry). `bytegraft_join` at `8729b1975` on
+   `research/bytegraft-tails`, reviewed before launch (`review_2026-11-11_map1.md`: W1 and C1 to C3 fixed); `i-00bca503a2da62dec`,
+   g6e.2xlarge, launched 11:55:45Z, exit 0 at 12:57:20Z. Host stage 1's end, per-layer ridge maps from `main`'s attention outputs
+   to the host's, fitted on 300 question prompts (and a second set with 300 dev prompts in the task format added), replacing the
+   host's attention outputs at every matched row and all 16 layers, on `join_3`'s 200 word-task items
+   (`results/bytegraft/join/map_1/out/metrics.json` `steps.summary`; `results/map_1/recompute.json`): the host alone 0.170; F
+   through the maps 0.000, as through the shuffled map; S through them 0.120; `main`'s own writes through them 0.105, with the
+   text changed on 194 of 200 items; through the task-format maps F 0.045 against S's 0.110 strict, 0.115 against 0.110 lenient
+   (both answer Yes to every contains_word item). Printed: "not readable: the map does not pass F's skill directions (layers 8, 9,
+   12, 13, 14)" and "it does not" for the task-format maps; the shuffled map gives nothing. So the replace form fails on fidelity
+   before the skill is in question: the maps leave a relative error of 0.21 to 0.56 on the word-task prompts. Nothing is on a GPU
+   (checked 13:17Z, (b)). Next: `GRAFT.md` first steps, 21 (`diff_1`: only F's difference from S, mapped, added to the host's own
+   writes at the deciding rows, through five maps from activations and from the two weight files, beside the weight-difference
+   arm `wdiff`), being built in the `-tails` worktree by the join job's author. Compute: 82.92 instance-hours over the 118 runs
+   under `results/bytegraft/`, 11.24 over the 23 runs of phase 2, plus the seeding job 0.06
+   (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`).
+   Earlier line, 11:05Z: `srows_1` and `dist_1` ran and are read (`JOURNAL.md`, the entries before `map_1`'s). Both from
    `bytegraft_join` at `68bd16ab2` on `research/bytegraft-tails`, reviewed before launch (`srows_1` no W finding; `dist_1` W1 fixed),
    g6e.2xlarge, launched 09:42Z, exit 0 at 10:09:52Z and 10:52:14Z; the weights of three earlier checkpoints were seeded first on a
    CPU instance (09:36Z to 09:40Z). `srows_1` (`results/bytegraft/join/srows_1/out/metrics.json` `steps.summary`): on `join_3`'s 200
