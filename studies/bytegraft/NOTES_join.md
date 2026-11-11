@@ -6,9 +6,10 @@ join_3 (2026-11-11) is first, then join_2 and join_1 as they were reviewed (stat
 
 Same job file, `infra/aws_pg/jobs/bytegraft_join.py`, with flags `--sample join2 --items-from <join_2's decodes.jsonl> --per-task 40
 --strict --joins all,S,S_scaled,other`; join_1's and join_2's paths are unchanged without them (their dry-run checks still pass).
-Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_join.py`: 61 checks, all pass (join_1's 28, join_2's 20, join_3's pieces 8,
-join_3's job runs 5). Plan: the coordinator's message of 2026-11-11 after `AUDIT_2026-11-11.md` (its stop-rule finding and sections 1
-and 2). Not launched.
+Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_join.py`: 64 checks, all pass (join_1's 28, join_2's 20, join_3's pieces 10,
+join_3's job runs 6). Plan: the coordinator's message of 2026-11-11 after `AUDIT_2026-11-11.md` (its stop-rule finding and sections 1
+and 2). Reviewed 2026-11-11 (`review_2026-11-11_join3.md`: may launch after W1); the changes are listed at the end of this part. Not
+launched.
 
 ## The step's three lines
 
@@ -29,7 +30,9 @@ and 2). Not launched.
   every output, since a right answer ends exactly at the quote.
 - Old rule (`correct_old`, join_1's and join_2's): the first len(gold) bytes of the same decode equal the gold. A greedy decode's first
   len(gold) bytes do not depend on where it stops, so these reproduce join_2's (known answer 10).
-- F alone: `decode_both` (one `decode_strict` generate; `strict_correct` and `correct`, the repo's reviewed function).
+- F alone: `decode_strict`, its text kept through the closing quote in `decodes.jsonl` (review C3), the old flag from its first
+  len(gold) bytes (as `decode_both` takes it). Every condition's stored text is the strict decode's, so every flag recomputes from
+  the stored rows.
 - O + P0 now keeps its generated text (the audit could not re-score it).
 
 ## Items
@@ -44,14 +47,21 @@ item of a task (checked on all 1,000 published items per task, and asserted for 
 O alone (`O_plain`, `token_decode`; `O`, the step path); joined to F, all heads (`all`, the item's own run); joined to S, all heads
 (`S`); `S_scaled`; `other`; O + P0 alone; F alone. No match connection.
 
-- `S_scaled` (`ScaledHybrid`): the S join, rows and heads as `S`, with each layer's correction k_L · ((z_S ∘ E) W_Sᵀ − (z_H ∘ E) W_Hᵀ),
-  k_L = ‖F's correction‖ / ‖S's correction‖ over the carried rows, F's correction (z_F ∘ E) W_Fᵀ − (z_H ∘ E) W_Hᵀ computed in the same
-  forward from F's head inputs at the same rows (F's parse of the same text is built anyway for the row rule). k is per item, layer
-  and step: the corrections change with every step's text, so one k per item and layer would match the sizes at one step only. k is 1
-  where both corrections are zero. Every step's 16 k are recorded; `results.scoring.k_by_layer` gives the median and the 5th and 95th
-  percentiles per layer.
-- `other` (`Join.align`): the donors read another item of the same task (a seeded draw, `others` in the items record, never the item)
-  followed by the host's answer so far. A host row that starts in the few-shot lines maps to the donor row of the same byte span; a row
+- `S_scaled` (`ScaledHybrid`, review W1): the S join, rows and heads as `S`, with each layer's correction k · s, s = (z_S ∘ E) W_Sᵀ −
+  (z_H ∘ E) W_Hᵀ, matched on what lands in the residual stream. OLMo-2 adds post_attention_layernorm(attention output) to the stream,
+  and the norm rescales each row, so a correction along the host's own output lands as nothing and a large one saturates. The target,
+  per layer and step over the carried rows, is what F's correction f = (z_F ∘ E) W_Fᵀ − (z_H ∘ E) W_Hᵀ lands in the same forward:
+  ‖N(b + f) − N(b)‖, b O's attention output in that forward, F's head inputs at the same rows (F's parse of the same text is built
+  anyway for the row rule). k ≥ 0 by bisection (`match_k`: 20 halvings of [0, 1e3], k the upper end) so that ‖N(b + k s) − N(b)‖ equals
+  it; if 1e3 lands less, k = 1e3 and the layer-step is marked saturated; a target of 0 gives k = 0 and no ratio. Recorded per step and
+  layer: k, the target, the achieved ratio (S's landed size over F's) and saturation; `results.scoring.landed.S_scaled` gives the
+  ratio's distribution, the share inside [0.8, 1.25], the share saturated, and k's 5th, 50th and 95th percentiles per layer.
+- Every join records what it lands per layer and step (`LandedHybrid`); `landed.first_step_landed_over_F` gives each control's landed
+  size against the F join's at the first step (the same text for all), per item and layer.
+- `other` (`Join.align`): the donors read another item of the same task followed by the host's answer so far. The other item
+  (`pick_others`, review C2) is a seeded draw among the task's sampled items that share neither the item's word or sentence nor, for
+  single words, its stem, and on contains_char and contains_word have the opposite gold; when none does, among join_2's remaining
+  items of the task (`others_from_join2_rest` counts them); its id and gold are recorded in the items record and in each `other` row. A host row that starts in the few-shot lines maps to the donor row of the same byte span; a row
   of the last line, answer included, maps to the donor row at the same distance from the end, if that span lies in the donor's last
   line; rows with no partner keep the host's output; the row rule (rows matching both F's and S's parses) as in `all`. The carried share
   per step is recorded (`results.scoring.other_carried_share`, its mean). With the item itself as the other this is `row_map`.
@@ -61,10 +71,13 @@ O alone (`O_plain`, `token_decode`; `O`, the step path); joined to F, all heads 
 - Under both rules (`results.scoring.strict`, `.old`): accuracy per task and the two means with intervals; join_1's tables; paired
   differences with intervals (`controls.differences`): all − O, all − S, all − S_scaled, all − other, S_scaled − O, other − O; fixed
   and broken counts for every join. Tokens that differ from O alone, per join (`tokens_differ_from_O`; join_1 had 259 for F and 123 for S).
-- Frozen, strict rule, on the 12-task mean and the word-task mean (`controls.readings`, also `summary.strict_readings`): "the gain is
-  the donor's skill on this item" when all − S_scaled and all − other both have intervals above 0; "a matched push without skill gives
-  part of it" when S_scaled − O has its interval above 0; "another item's writes give part of it" when other − O does; each with the
-  share of all − O it gives. All three can print; none prints when no line is crossed. The old rule's readings are recorded too.
+- Frozen, strict rule, on the 12-task mean and the word-task mean (`controls.readings`, also `summary.strict_readings`, printed):
+  "the gain is the donor's skill on this item" when all − S_scaled and all − other both have intervals above 0; "a matched push without
+  skill gives part of it" when S_scaled − O has its interval above 0; "another item's writes give part of it" when other − O does; each
+  with the share of all − O it gives, printed only where all − O has its interval above 0. All three can print; none prints when no
+  line is crossed. Frozen before the run (review W1): the two readings that rest on S_scaled print only when its achieved ratio lies
+  in [0.8, 1.25] on at least 0.9 of the layer-steps where F lands something; otherwise "the scaled no-skill donor could not be matched"
+  prints in their place, with the ratio's distribution. The old rule's readings are recorded too.
 
 ## Known answers (each a stop that saves and exits non-zero)
 
@@ -81,8 +94,9 @@ Known answer 10 adds `O_plain` and F to the three conditions the plan names; eac
 
 ## What the design or the code qualifies
 
-1. k per item, layer and step (above). Where S's correction is small at a layer, k is large; the fake shows k of 8e6 at its two
-   planted layers, where S writes almost nothing. The 5th to 95th percentiles per layer are recorded.
+1. k per item, layer and step (above), capped at 1e3 by the bisection (review C1). On the fake, S's correction at its two planted
+   layers lies along O's own output, so it lands as nothing: every such layer-step saturates and the scaled join reads "could not be
+   matched", which the job test checks.
 2. The other-item donors read the host's own answer bytes after another item's question, so the answer rows carry F's states on the
    host's text conditioned on the other question; only the question line differs from `all`.
 3. `bytegraft_score._BYTE_MAPS` is keyed by `id(tok)` (`infra/pg/bytegraft_score.py:244`): a tokenizer created after another was freed
@@ -94,33 +108,51 @@ Known answer 10 adds `O_plain` and F to the three conditions the plan names; eac
 | Not shown by a fake | First GPU run |
 |---|---|
 | that the longer decodes give join_2's first bytes on the real models | known answer 10, item by item |
-| the size of k on the real models | `k_by_layer` |
+| the size of k and the achieved ratio on the real models | `landed.S_scaled` |
 | how many rows the other-item alignment carries on real prompts | `other_carried_share` |
 
 ## Sizing (join_2 measured: 1,294.5 s of main decodes for 600 items, about 0.18 s per joined step with a distinct text)
 
 Steps: 2,460 strict gold tokens per condition at 40 per task, about 2,600 decoded steps; four joins whose texts differ (`all`, `S`,
-`S_scaled`, `other`): about 10,300 joined steps, about 32 minutes; the other item's prompt parses, about 2,400 donor forwards, 2 to 3
-minutes; O alone twice and O + P0, about 7,800 O forwards, 3 minutes; 480 F strict decodes, 1 to 2 minutes; known answers about 3
-minutes; loading and the instance's start about 6. About 47 GPU-minutes. At 50 per task the same count gives about 56, over the 50
-line, hence 40.
+`S_scaled`, `other`): about 10,300 joined steps, about 32 minutes; the bisection, about 22 norm evaluations per layer on the carried
+rows at each of about 2,600 scaled steps, about 1.5 minutes, and the landed sizes of the other joins under a minute; the other item's
+prompt parses, about 2,400 donor forwards, 2 to 3 minutes; O alone twice and O + P0, about 7,800 O forwards, 3 minutes; 480 F strict
+decodes, 1 to 2 minutes; known answers about 3 minutes; loading and the instance's start about 6. About 49 GPU-minutes. At 50 per task
+the same count gives about 58, over the 50 line, hence 40.
 
 ## Launch (checked with `BG_DRY=1`, nothing launched; the prefix is empty)
 
 `BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/join_3 --args " --out /work/out --sample join2 --items-from s3://pg-lineage-769063704696/results/bytegraft/join/join_2/out/decodes.jsonl --per-task 40 --strict --joins all,S,S_scaled,other --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"`
 
-## Tests for join_3 (13 of the 61 checks)
+## Tests for join_3 (16 of the 64 checks)
 
 Fakes: join_2's (`YesNoToken`, `CodedBolmo`), with the closing quote winning after a "Yes" or "No" token so an answer can be strictly
 right; a `none` core where F equals S. Checks: the strict and old rules on a copy that runs past the gold; on the fakes the F join's
 "QQ" for gold "Q" right by the old rule and wrong by the strict one (the registered loose-rule copy) and O's `No"` right by both; the
 scaled S join records k per layer and step and does not solve the item the F join solves, while a scaled donor that writes F's
-correction does (registered failing input); with F equal to S every k is 1 and the scaled donor gives the plain donor's tokens; `align`
-on hand-built spans; the other-item join's carried share and answer; known answers 11 and 12, and few-shot rows misaligned by a byte
-failing 12 (registered failing input); `controls`' readings each way. Job runs: join_2 run on the fakes, then join_3 on its decodes
-(ten gates, the subsample in join_2's order, other items of the same task, both rules, the F join's del_word 1.0 by the old rule and
-0.0 by the strict one, controls, tokens differing from O, k by layer, the other join's carried share), then a stored join_2 flag that
-differs, which stops known answer 10 at that item.
+correction does (registered failing input); with F equal to S the scaled donor gives the plain donor's tokens; `match_k` on a
+hand-built norm: a correction along the host's own output lands as zero, fails the band when matched before the norm and is marked
+saturated by the bisection, and one mostly along it fails the band when matched before the norm and lands inside it when matched after
+(registered failing input); `other_ok` rejecting the same word, the same stem and the same gold, and `pick_others` then taking join_2's
+remaining item (registered failing input); `align` on hand-built spans; the other-item join's carried share and answer; known answers
+11 and 12, and few-shot rows misaligned by a byte failing 12 (registered failing input); `controls`' readings each way. Job runs: join_2
+run on the fakes, then join_3 on its decodes (ten gates, the subsample in join_2's order, every other item passing the rule with its
+gold recorded, both rules, the F join's del_word 1.0 by the old rule and 0.0 by the strict one, controls, tokens differing from O, k by
+layer, the other join's carried share, the scaled join saturated and "could not be matched" in place of its readings, every join's
+landed size against F's, F's stored text as long as the strict gold), then a stored join_2 flag that differs, which stops known answer
+10 at that item.
+
+## Review of 2026-11-11 (join_3) and what changed
+
+- W1: the scaled S join is matched on what lands after post_attention_layernorm (bisection, k ≤ 1e3, saturation marked); its achieved
+  ratio is recorded and gates its readings ([0.8, 1.25] on at least 0.9 of layer-steps, frozen); every join's landed size recorded.
+- C1: covered by the bisection's bound; k's 5th to 95th percentiles per layer reported.
+- C2: the other item shares no word, sentence or stem and, on the Yes/No tasks, has the opposite gold; drawn from join_2's remaining
+  items when the sample has none; id, gold and source recorded.
+- C3: F decoded with `decode_strict`, its full text stored; every condition's strict text is in `decodes.jsonl`.
+- N3: shares of the gain printed only when all − O has its interval above 0. Not done: N1 (an assertion on `_BYTE_MAPS`), N2 (a
+  registered failing input for known answer 11: on these fakes a rescaled S correction lands as nothing, so a perturbed k does not move
+  the tokens), N4 (per-item medians of k).
 
 # join_2 (2026-11-11)
 
@@ -263,7 +295,7 @@ about 2 for the O-only decodes, plus loading and the instance's start: about 30 
 
 `BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/join_2 --args " --out /work/out --sample published --per-task 50 --joins all,S --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/ --match s3://pg-lineage-769063704696/results/bytegraft/bench/bench_1/wires/match_contains_o.npz --q5 s3://pg-lineage-769063704696/results/bytegraft/bench/bench_1/out/r1794357134236422000_fd3303c8/result.json"`
 
-## Tests for join_2 (`bytegraft_dryrun_join.py`, 20 of its 61 checks)
+## Tests for join_2 (`bytegraft_dryrun_join.py`, 20 of its 64 checks)
 
 Fakes: `YesNoToken` is O with "Yes" and "No" tokens that win after a '?' ("No" by 0.5; "Yes" gains 3 per unit of the last block's
 coordinate 0 at that row); `CodedBolmo` calls its local encoder as Bolmo does, each letter's state a one-hot code, so with the identity
@@ -296,7 +328,7 @@ that differs (7 stops alone).
 
 # join_1 (2026-11-10)
 
-Job `infra/aws_pg/jobs/bytegraft_join.py`; weight-free tests `infra/aws_pg/jobs/bytegraft_dryrun_join.py` (28 of its 61 checks, all
+Job `infra/aws_pg/jobs/bytegraft_join.py`; weight-free tests `infra/aws_pg/jobs/bytegraft_dryrun_join.py` (28 of its 64 checks, all
 pass); plan of record `GRAFT.md` first steps item 11; the result it follows, `JOURNAL.md` 2026-11-10 `heads_1` (all of F's head writes
 carried into O make it pick the gold token on 0.88 of 48 items it had wrong, teacher-forced at one position). Design, rules and known
 answers are the coordinator's message of 2026-11-10. Reviewed 2026-11-10 (`review_2026-11-10_join.md`: may launch after C1 and C2); the

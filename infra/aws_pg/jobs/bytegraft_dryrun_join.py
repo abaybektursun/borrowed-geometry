@@ -38,7 +38,7 @@ from infra.aws_pg.jobs import bytegraft_dryrun_heads as HD
 from infra.aws_pg.jobs import bytegraft_heads as H
 from infra.aws_pg.jobs import bytegraft_join as BJ
 from infra.aws_pg.jobs import bytegraft_tails as T
-from infra.aws_pg.jobs.bytegraft_dryrun_core import COUNT, SKILL_BYTE, Encoder, FakeTokenTok, check, item, raises
+from infra.aws_pg.jobs.bytegraft_dryrun_core import COUNT, SKILL_BYTE, Encoder, FakeTokenTok, RMSGain, check, item, raises
 from infra.pg import bytegraft_items as I
 from infra.pg import bytegraft_models as M
 from infra.pg import bytegraft_score as Z
@@ -242,7 +242,7 @@ def joiner(lib) -> BJ.Join:
 
 
 # ------------------------------------------------------------------------------------------------ registered failing inputs
-class EmptyIsAll(H.HeadHybrid):
+class EmptyIsAll(BJ.LandedHybrid):
     """An empty head set read as every head."""
 
     def fix(self, L, a_h, w_h):
@@ -344,10 +344,10 @@ def test_join(tmp: pathlib.Path):
         bits += BJ.bit_gaps(got["mask"], want, wl, wx, Z.BOUNDARY)
     check("known answer 6: a parse extended by a long text with one forward and no fixed point differs from the settled parse, at bits "
           "whose gaps stop the order gate (registered failing input)", differ and bits and not BJ.order_gate([], bits), bits)
-    hyb = H.HeadHybrid
-    H.HeadHybrid = EmptyIsAll
+    hyb = BJ.LandedHybrid
+    BJ.LandedHybrid = EmptyIsAll
     bad = J.decode(x_qq, "empty")
-    H.HeadHybrid = hyb
+    BJ.LandedHybrid = hyb
     check("known answer 5: an empty head set read as every head gives other tokens than O alone (registered failing input)", bad["tokens"] != alone["tokens"])
 
     check("known answer 2: an identity join that carries F's heads in place of O's gives other tokens (registered failing input)",
@@ -426,7 +426,8 @@ def pub_items() -> list:
         out += [pitem(form.format(c) + '. Answer: "', gold, task, pre + c, k) for k, c in enumerate("abcdefg")]
     out += [pitem('Say the letters for case b. Answer: "', "QQ", "del_word", "b", 7)]
     out += [pitem(f'Substitute " a " with " b " in " {w} "? Answer: "', " " + w.replace("a", "b"), "sub_char", w, k) for k, w in enumerate(("cab", "dab", "gab"))]
-    out += [pitem(f'Is there a " {w} " in " the {w} sat "? Answer: "', "Yes", "contains_word", f"the {w} sat", k) for k, w in enumerate(("hen", "yak", "owl"))]
+    out += [pitem(f'Is there a " {w} " in " {u} "? Answer: "', "Yes" if w in u else "No", "contains_word", u, k)
+            for k, (w, u) in enumerate((("hen", "the hen sat"), ("yak", "the owl sat"), ("owl", "the owl ran")))]
     return out
 
 
@@ -807,8 +808,33 @@ def test_controls(tmp: pathlib.Path):
     lib0 = boot(tmp / "none", "none_core", dev_items())
     J0 = joiner(lib0)
     s0, p0_ = J0.decode(sd(qq), "S_scaled"), J0.decode(sd(qq), "S")
-    check("scaled S join on a fake whose F has no skill (F equals S): every k is 1 and the scaled donor gives the plain donor's tokens",
-          all(k == 1.0 for s_ in s0["steps"] for k in s_["k"]) and s0["tokens"] == p0_["tokens"], [s_["k"][:3] for s_ in s0["steps"]])
+    check("scaled S join on a fake whose F has no skill (F equals S): the scaled donor gives the plain donor's tokens",
+          s0["tokens"] == p0_["tokens"], [s_["k"][:5] for s_ in s0["steps"]])
+    torch.manual_seed(3)
+    norm, rows = RMSGain(8), torch.ones(4, dtype=torch.bool)
+    b, f = torch.randn(4, 8), 0.05 * torch.randn(4, 8)
+    orth = torch.randn(4, 8)
+    orth = orth - (orth * b).sum(-1, keepdim=True) / (b * b).sum(-1, keepdim=True) * b
+    target = BJ.landed(norm, b, f, rows)
+    cases = {}
+    for name, s_ in (("along", 0.1 * b), ("mostly_along", 0.5 * b + 0.05 * orth)):
+        k_old = float(f.norm() / s_.norm())
+        new = BJ.match_k(norm, b, s_, target, rows)
+        cases[name] = {"old_ratio": BJ.landed(norm, b, k_old * s_, rows) / target, "new_ratio": BJ.landed(norm, b, new["k"] * s_, rows) / target,
+                       "saturated": new["saturated"], "k": new["k"]}
+    inside = lambda r: BJ.BAND[0] <= r <= BJ.BAND[1]      # noqa: E731
+    check("match_k (review W1): a correction along the host's own output lands as zero after the norm, so matching its size before the "
+          "norm fails the band and the bisection marks it saturated at k 1e3; one mostly along the output fails the band when matched "
+          "before the norm and lands inside it when matched after (registered failing input)",
+          cases["along"]["old_ratio"] < 1e-3 and cases["along"]["saturated"] and cases["along"]["k"] == BJ.K_MAX
+          and not inside(cases["mostly_along"]["old_ratio"]) and inside(cases["mostly_along"]["new_ratio"]) and not cases["mostly_along"]["saturated"], cases)
+    yn = Z.YES_NO
+    hat = ask("h", "hat", 990)
+    near = [ask("z", "hat", 991), ask("q", "hats", 992), ask("j", "jam", 993), ask("z", "kit", 994)]      # same word, same stem, same gold, passes
+    picked = BJ.pick_others([hat] + near[:3], {"contains_char": [near[3]["id"]]}, {x["id"]: x for x in [hat] + near}, yn)
+    check("other item (review C2): the same word, the same stem and the same gold are rejected for a Yes/No item, so its other comes from "
+          "join_2's remaining items (registered failing input: a choice sharing the word)",
+          [BJ.other_ok(hat, y, yn) for y in near] == [False, False, False, True] and picked[hat["id"]] == {"id": near[3]["id"], "gold": "No", "from": "rest"}, picked)
     host, donor = [(0, 0), (0, 4), (4, 9), (9, 12), (12, 15)], [(0, 0), (0, 4), (4, 9), (9, 10), (10, 11), (11, 14)]
     donor2 = [(0, 0), (0, 3), (3, 9), (9, 10), (10, 14)]
     check("align: few-shot rows map to the same span, last-line rows to the span at the same distance from the end (the donor's text one "
@@ -863,12 +889,13 @@ def test_job3(tmp: pathlib.Path):
           "connection)", res2.returncode == 0 and res.returncode == 0 and "BYTEGRAFT_JOIN_OK" in res.stdout and not gates(m)
           and {k.split()[0] for k in st["known_answers"]["gates"]} == {"1", "2", "3", "4", "5", "6", "7", "10", "11", "12"}
           and m["steps"]["reproduction"]["differ"] == [], res.stderr[-3000:])
-    it = st["items"]
+    it, pubd = st["items"], {x["id"]: x for x in pub_items()}
     rows2 = [json.loads(x) for x in j2.read_text().splitlines()]
     ids2 = [r["id"] for r in rows2 if r["condition"] == "O"]
     check("job_3: join_2's items, four per task by the seeded subsample in join_2's order, strict, each with another item of its task",
           it["sample"] == "join2" and it["strict"] and it["by_task"]["contains_char"] == 4 and it["by_task"]["sub_char"] == 3
-          and it["ids"] == [i for i in ids2 if i in set(it["ids"])] and all(it["others"][i] != i and i.split(":")[1] == it["others"][i].split(":")[1] for i in it["ids"]), it["by_task"])
+          and it["ids"] == [i for i in ids2 if i in set(it["ids"])] and "others_from_join2_rest" in it
+          and all(BJ.other_ok(pubd[i], pubd[v["id"]], Z.YES_NO) and v["gold"] == pubd[v["id"]]["gold"] for i, v in it["others"].items()), it["by_task"])
     sc = st["results"]["scoring"]
     acc_s, acc_o = sc["strict"]["accuracy"]["all"], sc["old"]["accuracy"]["all"]
     check("job_3: both rules scored; the F join solves del_word by the old rule and not by the strict one ('QQQ' runs past the gold); "
@@ -879,9 +906,22 @@ def test_job3(tmp: pathlib.Path):
     check("job_3: controls under both rules with the readings; tokens that differ from O alone per join; k by layer; the other join's "
           "carried share; the size-matched S join solves no del_word item (the F join solves all by the old rule), the other-item join solves them",
           set(sc["strict"]["controls"]["differences"]["all"]) == set(BJ.CONTRASTS) and "readings" in sc["old"]["controls"]
-          and sc["tokens_differ_from_O"]["all"] > 0 and len(sc["k_by_layer"]["median"]) == 16 and 0 < sc["other_carried_share"] < 1
+          and sc["tokens_differ_from_O"]["all"] > 0 and len(sc["landed"]["S_scaled"]["k_by_layer"]["median"]) == 16 and 0 < sc["other_carried_share"] < 1
           and acc_o["S_scaled"]["del_word"]["mean"] == 0.0 and acc_o["other"]["del_word"]["mean"] == 1.0
           and st["summary"]["strict_readings"] == sc["strict"]["controls"]["readings"], (sc["tokens_differ_from_O"], sc["strict"]["controls"]["readings"]))
+    land = sc["landed"]
+    decs = [json.loads(x) for x in (files["root"] / "job_main" / "out" / "decodes.jsonl").read_text().splitlines()]
+    fdec = [d for d in decs if d["condition"] == "F"]
+    check("job_3 (review W1, C3): the scaled S join's achieved ratio recorded per layer-step; on this fake its correction lies along the "
+          "host's own output at the planted layers, so it saturates, is not matched, and its two readings give way to 'could not be matched' "
+          "with the distribution; every join's landed size against F's at the first step; F's stored text runs through the closing quote",
+          land["S_scaled"]["layer_steps"] > 0 and not land["S_scaled"]["matched"] and land["S_scaled"]["saturated_share"] > 0
+          and set(land["first_step_landed_over_F"]) == {"S", "S_scaled", "other"}
+          and all(BJ.UNMATCHED in r["sentences"] and BJ.SKILL not in r["sentences"] and BJ.PUSH not in r["sentences"] and "scaled_ratio_distribution" in r
+                  for r in sc["strict"]["controls"]["readings"].values()) and "[readings, strict]" in res.stdout
+          and all(len(d["generated"].encode("latin-1")) == len(BJ.strictify(pubd[d["id"]], Z)["gold"].encode("utf-8")) for d in fdec)
+          and all(d["correct_old"] == BJ.old_flag(d["generated"], pubd[d["id"]]) for d in fdec),
+          (land["S_scaled"], sc["strict"]["controls"]["readings"]))
     bad = [dict(r) for r in rows2]
     k = next(n for n, r in enumerate(bad) if r["condition"] == "all" and r["id"] == it["ids"][2])
     bad[k]["correct"] = not bad[k]["correct"]

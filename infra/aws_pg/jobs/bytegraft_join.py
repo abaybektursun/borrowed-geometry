@@ -72,10 +72,15 @@ are reported beside the word lengths of their sampled, kept and excluded items (
 Every decode reads the item with its gold followed by the closing quote (`strictify`, `decode_strict`'s target), so it runs to
 len(gold + closing quote) bytes or a stop token, and `correct` is the strict rule; `correct_old` is the first len(gold) bytes of the
 same decode (join_2's rule; known answer 10 compares it and those bytes with join_2's stored records, item by item, and stops at the
-first difference). F is decoded by `decode_both` (decode_strict's generate, both rules). `S_scaled`: the S join with each layer's
-correction scaled to the size of F's in the same forward (`ScaledHybrid`; k per layer and step recorded). `other`: the donors read
-another item of the task (seeded) followed by the host's answer so far, rows matched by `Join.align`. Known answers 11 and 12: k forced
-to 1 is the plain S join; the item as its own other is the F join (tokens, logits and carried shares exactly). Readings: `controls`.
+first difference). F is decoded by `decode_strict` and its text kept through the closing quote (old flag from its first len(gold)
+bytes). `S_scaled`: the S join with each layer's correction scaled by k so that what it lands in the residual stream after
+post_attention_layernorm equals what F's correction lands in the same forward (`ScaledHybrid`, `match_k`: bisection, k ≤ 1e3,
+saturation marked; k, target and achieved ratio per layer and step recorded); its readings print only when the ratio lies in
+[0.8, 1.25] on at least 0.9 of the layer-steps (review W1). Every join records the size it lands per layer and step (`LandedHybrid`).
+`other`: the donors read another item of the task followed by the host's answer so far, rows matched by `Join.align`; the other item
+shares neither word, sentence nor stem and on the Yes/No tasks has the opposite gold (`other_ok`, `pick_others`; review C2). Known
+answers 11 and 12: k forced to 1 is the plain S join; the item as its own other is the F join (tokens, logits and carried shares
+exactly). Readings: `controls`.
 """
 from __future__ import annotations
 
@@ -113,6 +118,8 @@ CALM, STIRS = "the two connections do not interfere", "the two connections inter
 CC_DOES = "the assembled system does contains_char"
 SKILL, PUSH, OTHER = ("the gain is the donor's skill on this item", "a matched push without skill gives part of it",
                       "another item's writes give part of it")                      # join_3's frozen readings (strict scoring)
+UNMATCHED = "the scaled no-skill donor could not be matched"
+K_MAX, HALVINGS, BAND, BAND_SHARE = 1e3, 20, (0.8, 1.25), 0.9    # join_3 review W1: k's bisection, and the band its achieved ratio must hold
 CONTRASTS = {"all_minus_O": ("all", "O"), "all_minus_S": ("all", "S"), "all_minus_S_scaled": ("all", "S_scaled"),
              "all_minus_other": ("all", "other"), "S_scaled_minus_O": ("S_scaled", "O"), "other_minus_O": ("other", "O")}
 REPRODUCED = ("O_plain", "O", "all", "S", "F")                      # join_3's known answer 10: join_2's conditions decoded again
@@ -136,26 +143,85 @@ def template_bytes(item: dict) -> int:
     return len(c[:c.rindex("\n") + 1].encode("utf-8"))
 
 
-class ScaledHybrid(H.HeadHybrid):
-    """The no-skill join matched to F on size: at each layer the S correction (z_S ∘ E) W_Sᵀ − (z_H ∘ E) W_Hᵀ times k_L, k_L = ‖F's
-    correction‖ / ‖S's correction‖ over the carried rows, F's correction (z_F ∘ E) W_Fᵀ − (z_H ∘ E) W_Hᵀ taken in the same forward with
-    F's head inputs at the same rows; k_L kept in `k`. `force` sets every k (known answer 11: k = 1 is the plain S join)."""
+def landed(norm, b, c, rows) -> float:
+    """The size of the change a correction c to the attention's output b lands in the residual stream, over `rows`: ‖N(b + c) − N(b)‖
+    (Frobenius), N the layer's post_attention_layernorm (OLMo-2 adds N(attention output) to the stream; called through `forward`, so no
+    hook on the norm sees it)."""
+    if not bool(rows.any()):
+        return 0.0
+    br = b[rows]
+    return float((norm.forward(br + c[rows]) - norm.forward(br)).detach().double().norm())
+
+
+def match_k(norm, b, s, target: float, rows) -> dict:
+    """k ≥ 0 with landed(k s) = target: bisection on [0, K_MAX], HALVINGS halvings, k the upper end (it lands at least the target). When
+    even K_MAX lands less, k = K_MAX and the layer-step is saturated. A target of 0 (F lands nothing) gives k = 0 and no ratio."""
+    if target == 0:
+        return {"k": 0.0, "saturated": False}
+    br, sr = b[rows], s[rows]
+    nb = norm.forward(br)
+    at = lambda k: float((norm.forward(br + k * sr) - nb).detach().double().norm())     # noqa: E731   landed(norm, b, k s, rows)
+    if at(K_MAX) < target:
+        return {"k": K_MAX, "saturated": True}
+    lo, hi = 0.0, K_MAX
+    for _ in range(HALVINGS):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if at(mid) < target else (lo, mid)
+    return {"k": hi, "saturated": False}
+
+
+class LandedHybrid(H.HeadHybrid):
+    """`HeadHybrid` that also keeps, per layer, the size its correction lands in the residual stream over the carried rows (`landed`)."""
+
+    def __init__(self, m, a_d, w_d, events):
+        super().__init__(m, a_d, w_d, events)
+        self.landed = {}
+
+    def correct(self, L, z, w, b, norm, rows):
+        c = self.fix(L, z, w)
+        self.landed[L] = landed(norm, b, c, rows)
+        return c
+
+    def record(self) -> dict:
+        return {"landed": [self.landed[L] for L in sorted(self.landed)]}
+
+    def install(self, L, layer):
+        norm, rows = layer.post_attention_layernorm, self.events[L].any(-1)
+
+        def put(mod, args, out):
+            z = args[0][0]
+            assert z.shape == self.events[L].shape == self.a_d[L].shape, (L, z.shape, self.events[L].shape, self.a_d[L].shape)
+            self.calls += 1
+            return out + self.correct(L, z, mod.weight, out[0], norm, rows)[None]
+        self.handles.append(layer.self_attn.o_proj.register_forward_hook(put))
+
+
+class ScaledHybrid(LandedHybrid):
+    """The no-skill join matched to F on what lands in the residual stream (review W1, 2026-11-11): at each layer the S correction
+    s = (z_S ∘ E) W_Sᵀ − (z_H ∘ E) W_Hᵀ times k, k from `match_k` so that s lands as much as F's correction f = (z_F ∘ E) W_Fᵀ −
+    (z_H ∘ E) W_Hᵀ lands in the same forward (F's head inputs at the same rows, O's attention output b of this forward). Kept per layer:
+    k, the target (F's landed size), the achieved ratio (S's landed over F's), saturation. `force` sets every k (known answer 11: k = 1
+    is the plain S join)."""
 
     def __init__(self, m, a_d, w_d, events, a_f, w_f, force=None):
         super().__init__(m, a_d, w_d, events)
-        self.a_f, self.w_f, self.force, self.k = a_f, w_f, force, {}
+        self.a_f, self.w_f, self.force = a_f, w_f, force
+        self.k, self.target, self.ratio, self.saturated = {}, {}, {}, {}
 
-    def fix(self, L, a_h, w_h):
-        s = super().fix(L, a_h, w_h)
-        if self.force is None:
-            e = self.events[L].to(a_h.dtype)
-            f = (self.a_f[L] * e) @ self.w_f[L].T - (a_h * e) @ w_h.T
-            ns, nf = float(s.double().norm()), float(f.double().norm())
-            assert ns > 0 or nf == 0, f"layer {L}: S's correction is zero where F's is {nf}"
-            self.k[L] = nf / ns if ns > 0 else 1.0          # both zero (no carried row writes anything): nothing to rescale
-        else:
-            self.k[L] = self.force
-        return self.k[L] * s
+    def correct(self, L, z, w, b, norm, rows):
+        s = self.fix(L, z, w)
+        e = self.events[L].to(z.dtype)
+        target = landed(norm, b, (self.a_f[L] * e) @ self.w_f[L].T - (z * e) @ w.T, rows)
+        m = match_k(norm, b, s, target, rows) if self.force is None else {"k": self.force, "saturated": False}
+        c = m["k"] * s
+        self.landed[L], self.k[L], self.target[L], self.saturated[L] = landed(norm, b, c, rows), m["k"], target, m["saturated"]
+        self.ratio[L] = self.landed[L] / target if target > 0 else None
+        return c
+
+    def record(self) -> dict:
+        Ls = sorted(self.k)
+        return {**super().record(), "k": [self.k[L] for L in Ls], "target": [self.target[L] for L in Ls],
+                "ratio": [self.ratio[L] for L in Ls], "saturated": [self.saturated[L] for L in Ls]}
 
 
 def logodds(row, target: int) -> float:
@@ -329,7 +395,7 @@ class Join:
         self.w = {n: H.o_weights(models[n]) for n in ("F", "S", "O")}
         self.memo, self.forwards = {}, collections.Counter()
         self.match = None              # a `Match` when the job runs the match connection
-        self.force_k, self.last_k = None, None     # the scaled S join's forced k (known answer 11) and the last step's k per layer
+        self.force_k, self.last_record = None, {}     # the scaled S join's forced k (known answer 11); the last step's per-layer record
 
     # -------------------------------------------------------------------- the donors' parses
     def capture(self, name: str, x, mask, n_prompt: int):
@@ -389,7 +455,8 @@ class Join:
     def step(self, ids: list, states: dict, donor: str, heads, write=contextlib.nullcontext(), scaled: bool = False, template=None) -> tuple:
         """O's logits at its last position with `donor`'s head writes for `heads` carried at O's rows matching a row of F's parse and a row
         of S's, under `write` (the match connection's, at the step that writes it); also the carried share and whether O's last row is
-        carried. `scaled`: the S correction scaled to F's size per layer (`ScaledHybrid`; k kept in `last_k`). `template`: the donors read
+        carried. `scaled`: the S correction matched to F's landed size per layer (`ScaledHybrid`). The per-layer record (landed sizes;
+        for the scaled join also k, target, ratio, saturation) is kept in `last_record`. `template`: the donors read
         another item's text, rows matched by `align` around that many template bytes."""
         O = self.models["O"]
         spans = H.token_spans(ids, self.to_bytes)
@@ -409,11 +476,11 @@ class Join:
             at_f, _ = H.at_rows(states["F"]["z"], len(ids), {r: maps["F"][r] for r in shared})
             hyb = ScaledHybrid(O, placed, self.w[donor], ev, at_f, self.w["F"], self.force_k)
         else:
-            hyb = H.HeadHybrid(O, placed, self.w[donor], ev)
+            hyb = LandedHybrid(O, placed, self.w[donor], ev)
         with write, torch.no_grad():
             logits = H.read_with(lambda: O(x, use_cache=False).logits[0, -1], hyb)
         self.forwards["O"] += 1
-        self.last_k = [hyb.k[L] for L in sorted(hyb.k)] if scaled else None
+        self.last_record = hyb.record()
         return logits, len(shared) / len(ids), len(ids) - 1 in shared
 
     @staticmethod
@@ -469,7 +536,7 @@ class Join:
                     logits, share, last = self.host(ids, states, kind, write)
                     written = {"row": write.row, "size": write.size, "scale": write.scale}
             if kind != "O":
-                steps.append({"carried_share": share, "last_carried": last, **({"k": self.last_k} if kind == "S_scaled" else {})})
+                steps.append({"carried_share": share, "last_carried": last, **self.last_record})
             t = int(logits.argmax())
             if keep_logits:
                 kept.append(logits.detach().float().cpu())
@@ -600,10 +667,11 @@ def match_known(J, items: list, stored: dict) -> dict:
                       "9 the match connection at strength 0 gives O's tokens": not k9}}
 
 
-def controls(items: list, correct: dict) -> dict:
+def controls(items: list, correct: dict, matched: bool = True, band=None) -> dict:
     """join_3: the paired differences of `CONTRASTS` per task and as the two means, with intervals; the frozen readings on the two means
     (each sentence prints when its line is crossed; all three can), with the shares of the F join's gain over O alone that the matched
-    no-skill join and the other-item join give."""
+    no-skill join and the other-item join give (only where all − O has its interval above 0). When the scaled no-skill join is not
+    `matched` (`landed_summary`), the two readings that rest on it are replaced by UNMATCHED with its ratio distribution `band`."""
     draws = task_draws(items)
     groups = {"word": [t for t in draws if t in WORD_TASKS], "all": list(draws)}
     a = lambda c: np.asarray(correct[c], dtype=float)     # noqa: E731
@@ -611,14 +679,17 @@ def controls(items: list, correct: dict) -> dict:
     read = {}
     for g in groups:
         d = {k: v["mean"] for k, v in diff[g].items()}
-        gain = d["all_minus_O"]["mean"]
+        gain = d["all_minus_O"]["mean"] if d["all_minus_O"]["lo"] > 0 else None
         share = lambda k: d[k]["mean"] / gain if gain else None     # noqa: E731
-        read[g] = {"sentences": ([SKILL] if d["all_minus_S_scaled"]["lo"] > 0 and d["all_minus_other"]["lo"] > 0 else [])
-                   + ([PUSH] if d["S_scaled_minus_O"]["lo"] > 0 else []) + ([OTHER] if d["other_minus_O"]["lo"] > 0 else []),
-                   "share_of_gain_S_scaled": share("S_scaled_minus_O"), "share_of_gain_other": share("other_minus_O")}
+        scaled = ([SKILL] if d["all_minus_S_scaled"]["lo"] > 0 and d["all_minus_other"]["lo"] > 0 else []) + ([PUSH] if d["S_scaled_minus_O"]["lo"] > 0 else [])
+        read[g] = {"sentences": (scaled if matched else [UNMATCHED]) + ([OTHER] if d["other_minus_O"]["lo"] > 0 else []),
+                   "share_of_gain_S_scaled": share("S_scaled_minus_O") if matched else None, "share_of_gain_other": share("other_minus_O"),
+                   **({} if matched else {"scaled_ratio_distribution": band})}
     return {"differences": diff, "readings": read,
             "rules": {SKILL: "all − S_scaled and all − other both have their intervals above 0", PUSH: "S_scaled − O has its interval above 0",
-                      OTHER: "other − O has its interval above 0"}}
+                      OTHER: "other − O has its interval above 0",
+                      UNMATCHED: f"printed in place of the first two when fewer than {BAND_SHARE} of the scaled join's layer-steps have an "
+                                 f"achieved ratio in {list(BAND)}"}}
 
 
 def identities(J, items: list) -> dict:
@@ -640,6 +711,53 @@ def identities(J, items: list) -> dict:
         J.memo.clear()
     rec["n"] = len(items)
     return rec
+
+
+def other_ok(x: dict, y: dict, yes_no: tuple) -> bool:
+    """join_3 review C2: y may serve as x's other item when it is another item of the same task, shares neither x's word or sentence nor,
+    for single words, its stem, and on the Yes/No tasks has the opposite gold (so a right answer cannot come from y's own answer)."""
+    u, v = x["word_or_sentence"], y["word_or_sentence"]
+    same = u == v or (" " not in u and " " not in v and stem(u) == stem(v))
+    return y["id"] != x["id"] and y["task"] == x["task"] and not same and (x["task"] not in yes_no or x["gold"] != y["gold"])
+
+
+def pick_others(items: list, rest: dict, published: dict, yes_no: tuple) -> dict:
+    """Each item's other: a seeded draw among the sampled items of its task that pass `other_ok`, or, when none does, among `rest` (join_2's
+    items of that task not sampled). {id: {"id", "gold", "from"}}."""
+    by = collections.defaultdict(list)
+    for x in items:
+        by[x["task"]].append(x["id"])
+    out = {}
+    for x in items:
+        src = "sample"
+        cand = [i for i in by[x["task"]] if other_ok(x, published[i], yes_no)]
+        if not cand:
+            src, cand = "rest", [i for i in rest.get(x["task"], []) if other_ok(x, published[i], yes_no)]
+        assert cand, f"{x['id']}: no other item passes the rule"
+        j = random.Random(f"{SEED}:other:{x['id']}").choice(sorted(cand))
+        out[x["id"]] = {"id": j, "gold": published[j]["gold"], "from": src}
+    return out
+
+
+def landed_summary(ids: list, recs: dict, joins: list) -> dict:
+    """join_3 review W1: the scaled S join's achieved ratio (its landed size over F's in the same forward) over every layer-step where F
+    lands something: its distribution, the share inside BAND, the share saturated, and whether it is matched (at least BAND_SHARE inside);
+    k per layer (5th, 50th and 95th percentiles over every step); and every join's landed size against the F join's at the first step (the
+    same text for every join), per item and layer."""
+    st = [s_ for i in ids for s_ in recs["S_scaled"][i]["steps"]]
+    r = np.array([x for s_ in st for x in s_["ratio"] if x is not None])
+    sat = [x for s_ in st for x, t in zip(s_["saturated"], s_["target"]) if t > 0]
+    inside = float(np.mean((r >= BAND[0]) & (r <= BAND[1]))) if len(r) else 0.0
+    ks = np.array([s_["k"] for s_ in st])
+    pct = lambda v: {str(q): float(np.percentile(v, q)) for q in (5, 25, 50, 75, 95)} if len(v) else None     # noqa: E731
+    first = {c: [recs[c][i]["steps"][0]["landed"][L] / recs["all"][i]["steps"][0]["landed"][L]
+                 for i in ids for L in range(len(recs["all"][i]["steps"][0]["landed"])) if recs["all"][i]["steps"][0]["landed"][L] > 0]
+             for c in joins if c != "all"}
+    return {"S_scaled": {"layer_steps": len(r), "layer_steps_F_lands_nothing": sum(x is None for s_ in st for x in s_["ratio"]),
+                         "inside_band_share": inside, "band": list(BAND), "saturated_share": float(np.mean(sat)) if sat else 0.0,
+                         "ratio": pct(r), "matched": len(r) > 0 and inside >= BAND_SHARE,
+                         "k_by_layer": {"lo_5": np.percentile(ks, 5, 0).tolist(), "median": np.median(ks, 0).tolist(), "hi_95": np.percentile(ks, 95, 0).tolist()}},
+            "first_step_landed_over_F": {c: pct(np.array(v)) for c, v in first.items()}}
 
 
 def join2_items(rows: list, published: dict, n: int) -> tuple:
@@ -859,16 +977,19 @@ def main() -> None:
     assert any(x["task"] in WORD_TASKS for x in items), "no word task in the sample"
     dec = [strictify(x, lib.core.score) for x in items] if a.strict else items     # what every decode reads (the gold sets its length)
     pool = {x["id"]: x for x in dec}
-    by_task_ids = collections.defaultdict(list)       # the other item: a seeded draw among the item's task, never the item
-    for x in items:
-        by_task_ids[x["task"]].append(x["id"])
-    others = {x["id"]: random.Random(f"{SEED}:other:{x['id']}").choice([i for i in by_task_ids[x["task"]] if i != x["id"]])
-              for x in items} if "other" in joins else {}
+    others = {}
+    if "other" in joins:
+        assert a.sample == "join2", "the other-item join draws from join_2's items"
+        rest = collections.defaultdict(list)
+        for i in sorted({i for (i, c) in stored2 if c == "O"} - set(ids)):
+            rest[published[i]["task"]].append(i)
+        others = pick_others(items, rest, published, lib.core.score.YES_NO)
     J = Join(lib, models, otok, hm["part1_F_fit"]["order"])
     if z is not None:
         J.match = Match(z, lib, s, o, otok)
     out.save("items", {"n": len(items), "by_task": dict(collections.Counter(x["task"] for x in items)), "sample": a.sample, **rec,
-                       "strict": a.strict, "ids": ids, "joins": joins, **({"others": others} if "other" in joins else {})}, t0)
+                       "strict": a.strict, "ids": ids, "joins": joins,
+                       **({"others": others, "others_from_join2_rest": sum(v["from"] == "rest" for v in others.values())} if others else {})}, t0)
 
     # -------------------------------------------------------------------- known answers
     t0 = time.time()
@@ -924,11 +1045,12 @@ def main() -> None:
     ka["3_summary"] = {"n": len(gaps), "median": float(np.median(list(gaps.values()))), "max": float(max(gaps.values())),
                        "first_token_items": sum(r["start"] == 0 for r in h2)}
     gates["3 the joined log-odds at heads_1's position equals heads_1's"] = ka["3_summary"]["max"] < TOL_KA3
-    f_rows, f_decode = {}, (J.Z.decode_both if a.strict else J.Z.decode)       # decode_both: decode_strict's generate, both rules
+    f_rows, f_decode = {}, (J.Z.decode_strict if a.strict else J.Z.decode)   # decode_strict keeps the text through the closing quote
     if a.sample != "dev":
         f_rows = {x["id"]: f_decode(f, btok, x) for x in items if x["id"] in rows_f}
-        ka["7_f_stored"] = {"n": len(f_rows), "differ": [i for i in f_rows if bytes(f_rows[i]["generated"]) != bytes(rows_f[i]["generated"])
-                                                         or (a.strict and bool(f_rows[i]["strict_correct"]) != bool(rows_f[i]["strict_correct"]))]}
+        head = lambda i: bytes(f_rows[i]["generated"])[:len(published[i]["gold"].encode("utf-8"))]      # noqa: E731   the first len(gold) bytes
+        ka["7_f_stored"] = {"n": len(f_rows), "differ": [i for i in f_rows if head(i) != bytes(rows_f[i]["generated"])
+                                                         or (a.strict and bool(f_rows[i]["correct"]) != bool(rows_f[i]["strict_correct"]))]}
         gates["7 F's decodes equal its stored published rows"] = len(f_rows) > 0 and not ka["7_f_stored"]["differ"]
     if "S_scaled" in joins or "other" in joins:
         ka.update(identities(J, k_items))
@@ -963,10 +1085,10 @@ def main() -> None:
         rec = J.decode(x, "O")
         recs["O"][x["id"]] = {k: v for k, v in rec.items() if k not in ("states", "logits")}
         for c in joins:
-            r = J.decode(x, c, other=pool[others[x["id"]]] if c == "other" else None)
+            r = J.decode(x, c, other=published[others[x["id"]]["id"]] if c == "other" else None)
             r = {k: v for k, v in r.items() if k not in ("states", "logits")}
             if c == "other":
-                r["other_id"] = others[x["id"]]
+                r["other_id"], r["other_gold"] = others[x["id"]]["id"], others[x["id"]]["gold"]
             r["departs_from_O"] = first_departure(r["tokens"], rec["tokens"])
             d = r["gold_departure"]
             r["share_at_gold_departure"] = r["steps"][d]["carried_share"] if d is not None and d < len(r["steps"]) else None
@@ -985,10 +1107,10 @@ def main() -> None:
         if a.sample != "dev":
             fr = f_rows[x["id"]] if x["id"] in f_rows else f_decode(f, btok, x0)
             recs["F"][x["id"]] = {"id": x["id"], "task": x["task"], "condition": "F", "generated": bytes(fr["generated"]).decode("latin-1"),
-                                  "correct": bool(fr["strict_correct"] if a.strict else fr["correct"])}
+                                  "correct": bool(fr["correct"])}
         for c in recs:
             if x["id"] in recs[c]:
-                recs[c][x["id"]]["correct_old"] = bool(fr["correct"]) if c == "F" else old_flag(recs[c][x["id"]]["generated"], x0)
+                recs[c][x["id"]]["correct_old"] = old_flag(recs[c][x["id"]]["generated"], x0)
         J.memo.clear()
         if a.sample == "join2":
             L = len(x0["gold"].encode("utf-8"))
@@ -1023,14 +1145,15 @@ def main() -> None:
     strict = None
     if a.strict:
         old = {c: [recs[c][i]["correct_old"] for i in ids] for c in recs}
-        con = (lambda cr: controls(items, cr)) if {"S_scaled", "other"} <= set(joins) else (lambda cr: None)
+        land = landed_summary(ids, recs, joins) if {"S_scaled", "other"} <= set(joins) else None
+        con = (lambda cr: controls(items, cr, land["S_scaled"]["matched"], land["S_scaled"]["ratio"])) if land else (lambda cr: None)
         strict = {"strict": {**tab, "controls": con(correct)}, "old": {**tables(items, old), "controls": con(old)},
                   "tokens_differ_from_O": {c: sum(recs[c][i]["tokens"] != recs["O"][i]["tokens"] for i in ids) for c in joins},
                   "rules": {"strict": "the decode runs to len(gold + closing quote) bytes, as bytegraft_score.decode_strict; right when those "
                                       "bytes equal the gold and the closing quote", "old": "the first len(gold) bytes of the same decode equal the gold"}}
-        if "S_scaled" in joins:
-            ks = np.array([s_["k"] for i in ids for s_ in recs["S_scaled"][i]["steps"]])
-            strict["k_by_layer"] = {"median": np.median(ks, 0).tolist(), "lo_5": np.percentile(ks, 5, 0).tolist(), "hi_95": np.percentile(ks, 95, 0).tolist()}
+        strict["landed"] = land
+        if strict["strict"]["controls"]:
+            print(f"[readings, strict] {json.dumps(strict['strict']['controls']['readings'])}", flush=True)
         if "other" in joins:
             strict["other_carried_share"] = float(np.mean([s_["carried_share"] for i in ids for s_ in recs["other"][i]["steps"]]))
     fails = [r for c in joined for r in recs[c].values() if not r["correct"]]
