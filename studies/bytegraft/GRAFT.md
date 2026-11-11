@@ -812,6 +812,18 @@ that a group matters, where no member does alone, reports it as a group.
    from the other-item control. Known answers (run M): the direct-path hook with `main`'s own writes as the donor's adds exactly zero;
    `main` alone reproduces `join_3`'s texts; the re-decoded `deciding` items reproduce `srows_1`'s; on a stub host whose body passes
    the added vector through unchanged the join equals its direct-path control. Cost: one run of about 25 GPU-minutes.
+   Added 2026-11-11 before launch (the coordinator's edit): the comparison in published form on `main`, owed since research pass 7
+   and never run. Arm `P2` on `main`: `diff_2`'s proxy tuning on body outputs (`main`'s logits plus `main`'s final norm and
+   unembedding applied to F's last body state minus the same for S's, at the deciding rows). Why: `diff_2` showed that across
+   separately trained networks the join is no more than this published method. Whether the replace-form join on `main`, the
+   study's first result, is more than it has not been measured; if it is not, phase 2 holds no result beyond proxy tuning. Rule
+   (edit tasks, 160 items, strict, lenient beside, paired): "proxy tuning on body outputs reaches the join on main" when
+   (`deciding` − `P2`) has an interval that holds 0 or lies below 0; else "the join on main is above proxy tuning on body
+   outputs". Known answer: `P2` with S as both donors gives `main` alone's tokens. What follows: if the join is above proxy
+   tuning and the body takes part, the internal join on shared coordinates is the study's one result that the published
+   output-level method does not give, and the target for connections found by agents is to carry that part across coordinates.
+   If proxy tuning reaches the join: say so plainly; the remaining unpublished ground is the agents' method itself and tasks
+   no donor has as a skill (the character edits).
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
    on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
    assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is
