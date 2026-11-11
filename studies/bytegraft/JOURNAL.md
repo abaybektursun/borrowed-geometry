@@ -1669,3 +1669,49 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
      item's word (0.52).
   4. As before, the connection computes the answer and the host writes it.
 
+## 2026-11-11, `join_1`: the token model joined to the fine-tuned byte model during generation answers whole items; over the 12 tasks 19.2% alone, 39.0% joined, 16.7% with a donor that lacks the skill, 29.6% with the LoRA patch inside it, 49.2% for the donor alone
+
+- **Run:** `results/bytegraft/join/join_1` (exit 0; `out/metrics.json` `steps.{known_answers,results,summary}`, `out/decodes.jsonl` 2,380
+  decodes), `bytegraft_join` at `eafdfbab3`, g6e.2xlarge, 00:25 to 00:52Z, reviewed (`review_2026-11-10_join.md`). Host O untouched;
+  at every step of generation F runs beside it on the same text (the prompt and O's own output so far) and F's attention head
+  writes are carried into O at matched rows; O writes every token; nothing is trained and nothing was chosen on these items for the
+  all-heads join. 340 dev items (40 per word task, 20 per other task), none sharing a sentence or word with the items that ordered
+  the heads in `heads_1`. 0.975 of O's rows are carried on average and the newest token on 0.91 of steps.
+- **Known answers passed** (`known_answers.gates`, six): the step-by-step decode equals plain `token_decode` and the stored published
+  rows; O's own heads as the donor give O's tokens exactly; the empty set gives O's tokens; the kept parses give the from-scratch
+  tokens; the joined log-odds reproduce `heads_1`'s per-item numbers; O + P0's state root.
+- **Whole items right, free running** (`results.accuracy`):
+
+| task (items) | O alone | joined, all 256 heads | top 32 heads | top 64 | joined to S (no skill) | O + P0, no join | F alone |
+|---|---|---|---|---|---|---|---|
+| del_word (40) | 0.03 | 0.62 | 0.40 | 0.47 | 0.03 | 0.47 | 0.80 |
+| sub_word (40) | 0.10 | 0.80 | 0.50 | 0.60 | 0.07 | 0.72 | 0.88 |
+| ins_word (40) | 0.20 | 0.62 | 0.65 | 0.78 | 0.20 | 0.50 | 0.78 |
+| swap_word (40) | 0.05 | 0.30 | 0.15 | 0.12 | 0.05 | 0.20 | 0.45 |
+| contains_word (40) | 0.72 | 0.62 | 0.80 | 0.82 | 0.70 | 0.80 | 0.95 |
+| contains_char (20) | 0.40 | 0.80 | 0.40 | 0.40 | 0.40 | 0.60 | 0.40 |
+| spell (20) | 0.50 | 0.55 | 0.50 | 0.60 | 0.45 | 0.10 | 0.95 |
+| del_char, ins_char, sub_char, swap_char, spell_inverse (20 each) | 0.05, 0.15, 0.05, 0.00, 0.05 | 0.20, 0.05, 0.05, 0.00, 0.05 | | | 0.00, 0.05, 0.00, 0.00, 0.05 | 0.00, 0.00, 0.00, 0.00, 0.15 | 0.20, 0.20, 0.20, 0.00, 0.10 |
+| **mean, five word tasks** | 0.220 | 0.595 (0.525 to 0.66) | 0.500 | 0.560 | 0.210 | 0.540 (0.48 to 0.605) | 0.770 |
+| **mean, 12 tasks** | 0.192 | 0.390 (0.346 to 0.433) | 0.313 | 0.342 | 0.167 | 0.296 (0.260 to 0.333) | 0.492 |
+
+  Joined minus O alone: +0.198 (0.148 to 0.246) over the 12 tasks, +0.375 (0.30 to 0.45) on the word tasks; joined minus the
+  no-skill join: +0.223 and +0.385. Paired, joined against O alone: 107 items fixed, 22 broken; against O + P0: 62 and 34. The
+  no-skill join against O alone: 2 fixed, 9 broken. Printed reading (frozen): "the joined token model does the task" for del_word,
+  ins_word, sub_word, swap_word, contains_char and both means; "no" for contains_word, spell, spell_inverse and the four character
+  edits. Sample: "The little girl was proud of her new friend." with "was" to delete: O alone wrote the sentence unchanged; joined
+  it wrote " The little girl proud of her new friend." (right).
+- **Readings (the coordinator's; one run, one item set, 20 to 40 items per task):**
+  1. The mission's object exists in a first form. Two networks with different input interfaces, one a byte model fine-tuned end to
+     end, one a token model never trained on these tasks, are joined at run time through attention writes only, with no training
+     of either or of the pair, and the joined system answers whole items the host cannot: deleting a word 3% to 62%, substituting
+     80%, inserting 62%. A donor with the same body and no skill gives nothing, so the gain is the donor's skill.
+  2. On the same items the join does more than the LoRA patch inside the host (0.390 against 0.296 over the tasks; 62 items fixed
+     and 34 broken against it). P0 was trained for S, not for O, so this is not yet the comparison in the field's form: a LoRA
+     trained on O itself at equal data is owed before any claim against in-host training.
+  3. The joined system stays below its donor (0.39 against 0.49). It does not carry F's spelling (0.55 against 0.95) and lowers
+     contains_word (0.62 against O's own 0.72 and F's 0.95). What attention writes do not carry is the next thing to find.
+  4. The bundle is wide here too: 32 heads give 0.31, 64 give 0.34, all give 0.39 over the tasks.
+  5. contains_char reads 0.80 joined against 0.40 for each parent, on 20 items; not built on until read on more items.
+  6. Cost: the donor runs beside the host at every step (about three byte-model forwards and one token-model forward per token).
+

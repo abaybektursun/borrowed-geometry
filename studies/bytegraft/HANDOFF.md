@@ -33,8 +33,8 @@ intervals are paired within task, 10,000 draws, seed 20261105 (`results/arms_1m/
 | S's body against O's | equal by hash on 176 tensors | `results/smoke_ids_1/` |
 | `letters_1` (phase 2, G1): middle letters of 594 held-out words of 6+ letters, ridge, layer by validation | own byte S 0.948, F 0.976; encoder at the word's last byte 0.13, 0.15; body's last row S 0.15, F 0.17, O 0.17; most frequent letter 0.12; first letter at the encoder's last byte S 0.17, F 0.68; exit 1 at the own-byte control's 0.95 line, every result saved | `probe/letters_1/out/metrics.json` `best`, `positive_control`; `JOURNAL.md` |
 
-**(b) What is running** (checked 23:50Z, 2026-11-10: one instance, the bench server; an agent is running two question scripts
-against it on `research/bytegraft-q1`; earlier lines, 23:20Z and 21:12Z: none; `aws ec2 describe-instances`, running or
+**(b) What is running** (checked 01:00Z, 2026-11-11: no instance of this study; earlier lines: 23:50Z the bench server, 23:20Z
+and 21:12Z none; `aws ec2 describe-instances`, running or
 pending, returned none).
 
 | prefix under `results/bytegraft/` | instance | state |
@@ -46,7 +46,8 @@ pending, returned none).
 | `pointer/pointer_2`: the per-word state as a direction | ended | STATUS `exit=0` written 22:39Z; read, `JOURNAL.md` |
 | `connector/connector_o_1`: the letter connector with the token model as host | ended | STATUS `exit=0` written 23:14Z; read, `JOURNAL.md` |
 | `heads/heads_1`: attention head writes from F and S + P0 into S, and from F into O | ended | STATUS `exit=0` written 23:47Z; read, `JOURNAL.md` |
-| `bench/bench_1`: the instrument server (`GRAFT.md` first steps, 8) | `i-071fe2a733c86232e`, g6e.2xlarge, launched 23:18:38Z from `c55069b3b` | serving at 23:50Z; start-up known answers a to g passed; `q_pointer1_repro.py` matched 48 of 48; ends after 20 idle minutes or `stop.json` |
+| `bench/bench_1`: the instrument server (`GRAFT.md` first steps, 8) | ended | served 68 requests from 23:18Z; stopped by `stop.json`, STATUS `exit=0` 00:36Z; five questions read, `JOURNAL.md` |
+| `join/join_1`: the token model joined to F during generation | ended | STATUS `exit=0` written 00:52Z; read, `JOURNAL.md` |
 | `probe/letters_1` | ended | STATUS `exit=1` written 19:40Z (`positive_control_failed`); read, `JOURNAL.md` |
 | `explore/components_3b` | ended | STATUS `exit=0` written 16:38Z; read, (a) |
 
@@ -74,7 +75,9 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 ```
 
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
-0. State at 00:25Z, 2026-11-11: `join_1` (first steps, 11; `4c04a59da` on `research/bytegraft-tails`, reviewed once,
+0. State at 01:00Z, 2026-11-11: `join_1` ran (`eafdfbab3`, merged) and is read (`JOURNAL.md`, last entry): the joined token model
+   answers whole items (0.192 alone, 0.390 joined over the 12 tasks). No instance is running. Next: `GRAFT.md` first steps, 12 (a) to
+   (d). Earlier line, 00:25Z: `join_1` (first steps, 11; `4c04a59da` on `research/bytegraft-tails`, reviewed once,
    `scratchpad/reviews/review_2026-11-10_join.md`, two small fixes with its author) launches next. The bench server answered four
    questions (`JOURNAL.md`, last entry; scripts in `studies/bytegraft/bench/`, results in `results/bench_q1/`); it ends itself after
    20 idle minutes; a new session is one launch (`NOTES_bench.md`). After `join_1`: the same join with the match connection and the

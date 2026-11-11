@@ -277,7 +277,16 @@ that a group matters, where no member does alone, reports it as a group.
    found without training the joined system. Surprise: S + P0's directions work in O + P0 unchanged; then a connector built in one
    model of this lineage is a connector for all of them. If the host's own directions fail, the token model's last row is not where
    its next letter is set, and the swap in the same job says so.
-11. **`join_1`** (added 2026-11-10 after `heads_1`). The joined system answering whole items. Host O (untouched), donor F running
+12. **Next after `join_1`** (added 2026-11-11), each with its line: (a) the same join read once on items no job has decoded (the
+   published items), all heads only, to hold the number; conventional and done once because the claim rests on it. (b) The
+   comparison in the field's form: a rank-1 LoRA trained on O itself with phase 1's data and budget; done once. (c) What the
+   attention writes do not carry: spelling and contains_word; one bench question per task (which rows or which sublayer close the
+   gap from the joined 0.55 and 0.62 to F's 0.95). (d) The assembled token model: the join plus the match connection
+   (`bench_q1/match_contains_o.json`: 0.53 to 0.95) in one host, scored over the 12 tasks; intention: the first system of two
+   networks joined by two kinds of connection, each tested alone first. Surprise: the two do not interfere.
+11. **`join_1`** (added 2026-11-10 after `heads_1`). Run 2026-11-11 (`JOURNAL.md`): free running over 340 dev items, the token model
+   alone 0.192 over the 12 tasks, joined to F 0.390, joined to the donor without the skill 0.167, with the LoRA patch inside it
+   0.296, F alone 0.492; on the five word tasks 0.220, 0.595, 0.210, 0.540, 0.770. The plan as written follows. The joined system answering whole items. Host O (untouched), donor F running
    beside it on the same text at every step of generation; F's attention head writes carried at matched rows; the host writes
    every token. Conditions: O alone; joined with all 256 heads, with the top 32 and top 64 of `heads_1`'s order (fixed in advance);
    joined with S as donor (no skill); O + P0 alone; F alone. Dev items of all 12 tasks, scored as every earlier decode. Conventional
