@@ -1253,7 +1253,8 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   1.00 (F), 0.96 (S + P0), 1.00 (O + P0), and each model's ceiling equals that, so in Bolmo the variable passes through the body rows
   and a stay counts. S and O keep their answers with each other's rows on 0.76 to 1.00 of 21 prompts; rows matched 0.995 and 0.998.
 - **Where it is, part 1** (`part1_<model>.cells.<site>.<point>`). Follow at the operand's rows by point input, 1, 3, 5, 7: F 1.00 0.88
-  0.62 0.38 0.04; S + P0 0.96 0.71 0.50 0.29 0.00; O + P0 1.00 0.46 0.46 0.25 0.00; zero above. The last prompt row and a control row:
+  0.62 0.38 0.04; S + P0 0.96 0.71 0.50 0.29 0.00; O + P0 1.00 0.46 0.46 0.25 0.00; above point 7 zero, except F at point 11 (1 of
+  24) [corrected 2026-11-11, AUDIT §8.1]. The last prompt row and a control row:
   follow 0.00 at every point, stay at least 0.83. One candidate word's rows: follow at most 0.08, and a third answer ("other") in up
   to 0.88 (S + P0, w1, point 9: 21 of 24, interval 0.71 to 1.00).
 - **What the third answer is** (del_word, 8 pairs per model; `flags.json`, key `<model>|del_word|<site>|<point>`), at point 9:
@@ -1264,7 +1265,8 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 | w2's rows from the other prompt, where w2 is the operand: both words deleted | 6 of 8 | 3 of 8 | 3 of 8 |
 
   By point: w1 "nothing deleted" at 1, 3, 5, 7, 9, 11, 13: F 0 0 1 2 4 1 0; S + P0 1 2 3 6 8 7 0; O + P0 4 4 5 7 8 7 1. w2 "both deleted"
-  at 7, 9, 11, 13: F 3 6 6 0; S + P0 1 3 4 0; O + P0 0 3 4 0.
+  at 7, 9, 11, 13: F 3 6 6 0; S + P0 1 3 4 0; O + P0 0 3 5 0 (`flags.py` split on spaces and missed one pair whose word stood
+  before a period, `dev:del_word:0097|screen>watch` at point 11) [corrected 2026-11-11, AUDIT §8.2].
   Samples, sentence "He wanted to give her an exercise!", base deletes "to": F, point 9, w2's rows swapped, wrote " He wanted give
   her exercise!" (both deleted); S + P0, point 9, w1's rows swapped, wrote " He wanted to give her an exerci" (the copy, cut at the
   byte limit); F, point 9, a control row swapped, wrote the base's answer.
@@ -1282,7 +1284,9 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   1. "Which word" is not one small pointer in one row. Up to about point 5 it is the operand word's identity at the operand's rows (a
      full row moves it, 32 directions do not). By about point 9 it is a state at each candidate word's own row, which the answer
      reads between points 11 and 13: clearing it stops the edit and setting it on a second word edits both.
-  2. P0's models hold that state earlier than F (w1 "nothing deleted" at points 1 and 3: O + P0 4 of 8, F 0 of 8). This agrees with
+  2. P0's models hold that state earlier than F (w1 "nothing deleted" at points 1 and 3: O + P0 4 of 8, F 0 of 8; the 8 pairs are 4
+     sentences per model and the two models share one sentence, so this compares different sentences)
+     [corrected 2026-11-11, AUDIT §8.3]. This agrees with
      phase 1's map of P0, where layer 0's attention terms carry 0.31 of the gain against at most 0.09 for any other layer
      (`results/components_1/components_1.txt`). In P0's models clearing is complete (8 of 8) and setting partial (3 of 8); in F it is
      4 and 6 of 8, so F has a second route for the base word that this swap leaves in place. Two solutions use the same kind of state.
@@ -1295,7 +1299,7 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   both word rows swapped together; whether the three tasks share the state; the third answers of sub_word and ins_word (unclassified).
 - **Next:** `pointer_2` (`GRAFT.md` first steps, 6).
 
-## 2026-11-10, `rand_1`: F spells random letter strings as well as real words; S loses letters inside a patch; deleting a named letter that is not the last is weak in every model
+## 2026-11-10, `rand_1`: F spells random letter strings as well as real words; S loses letters inside a patch; deleting a named letter is weak in every model; a final letter cannot be scored here, because a copy of the word cut at len(gold) bytes equals the gold [corrected 2026-11-11, AUDIT §8.19]
 
 - **Run:** `results/bytegraft/rand/rand_1` (exit 0; `out/metrics.json` `summary.<model>.<task>.<word|rand>`, `known.<model>`,
   `out/rows.jsonl` 3,200 decodes, `out/table.txt`, copied to `results/rand_1/table.txt`), `bytegraft_rand` at `c968978b5` on
@@ -1314,6 +1318,10 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 | S | 29.0 (20 to 38) | 22.0 (14 to 30) | 7.0 (−6 to 20) |
 | O | 69.0 (60 to 78) | 57.0 (48 to 67) | 12.0 (−1 to 25) |
 
+  Scored on the first len(gold) bytes with decoding stopped there, for every task of this entry; in del_char a copy of the word
+  counts as deleting its last letter (the banked rows hold only len(gold) bytes, so the strict rule cannot be applied here)
+  [corrected 2026-11-11, AUDIT §8.18].
+
 | spell, per letter: ends a patch / inside one (letters) | real words | random strings |
 |---|---|---|
 | F | 0.93 (165) / 0.92 (472) | 0.95 (337) / 0.89 (300) |
@@ -1322,12 +1330,16 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 
   (`summary.<model>.spell.<cond>.ends_patch`, `.inside_patch`.) Patch ends inside the source string: 1.65 per real word, 3.4 per
   random string. Samples (S, random strings): "jwbcldp", patch ends at j, d, p, wrote " j l d p"; "zxcmtq", ends at c, t, q, wrote
-  " x c m t q". F, "jwbcldp": wrote " j b c l d p" (one inside letter dropped); F right: "msbk" in del_char wrote " msb".
+  " x c m t q". F, "jwbcldp": wrote " j b c l d p" (one inside letter dropped). The del_char sample that stood here ("msbk")
+  is dropped: its deleted letter is the last, so the answer is also a copy of the word [corrected 2026-11-11, AUDIT §8.19].
 - **Other tasks, percent, real words / random strings:** del_char F 28 / 46 (difference −18, −32 to −4), S + P0 12 / 24, S 10 / 11,
   O 15 / 10; spell_inverse F 18 / 10, S + P0 41 / 52, S 9 / 3, O 5 / 2; contains_char 47 to 48 for F, S and O on both (one class),
   S + P0 72 / 61. Dev words are rare words; on spell_inverse F writes a commoner word ("metier" given, wrote " meter").
 - **del_char by target** (`results/rand_1/del_split.{py,json}`, from the stored rows; items whose deleted letter occurs once):
-  the last letter: F 14 of 16 (words), 12 of 14 (random); S + P0 6 of 16, 9 of 14. A letter that is not the last: F 14 of 75 (0.19)
+  the last letter cannot be scored here, because a copy of the word cut at len(gold) bytes equals the gold: every right
+  final-letter answer is also a copy (F 14 of 16 on words, 12 of 14 on random strings; S + P0 6 of 16, 9 of 14; O, which deletes a
+  letter that is not the last on 1 of 75 real words and copies the word on 51 of 75, 14 of 16 on final letters)
+  [corrected 2026-11-11, AUDIT §8.19]. A letter that is not the last: F 14 of 75 (0.19)
   on words, 34 of 86 (0.40) on random strings; S + P0 6 of 75, 15 of 86; S 4 of 75, 6 of 86. Patch ends do not explain it: among
   targets that are not the last letter, F deletes 7 of 31 that end a patch and 27 of 55 inside one (random strings).
 - **Readings (the coordinator's; one item set, 100 items per cell):**
@@ -1338,8 +1350,9 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   2. G1 in behaviour, for S: a letter inside a patch is spelled about half as often as one that ends a patch on random strings
      (0.25 against 0.46). P0 raises both and keeps the gap; F's second training stage closes it.
   3. The ability missing in all four models is not spelling. It is an edit at a named letter: F deletes a named letter that is not
-     the last one in 0.19 of real words. That is the target for a graft, with a reference inside the same model (0.40 on random
-     strings).
+     the last one in 0.19 of real words; a final letter cannot be scored from these rows, because a copy of the word cut at
+     len(gold) bytes equals the gold [corrected 2026-11-11, AUDIT §8.19]. That is the target for a graft, with a reference inside
+     the same model (0.40 on random strings).
   4. For `connector_1`: F has no room on spell (the rules then read log-odds only); S + P0 is the host with room (0.40 to 0.42
      inside a patch).
 - **Not shown:** why F does better on random strings in del_char (short patches, no repeated letters and no vowels all differ);
@@ -1380,8 +1393,9 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   then " m o n t t".
 - **Readings (the coordinator's; one run, one item set, 25 free-running items per cell):**
   1. The step's intention is met for a host with room: a connection found by local tests, with no training of the joined system,
-     carries a fact from one site to another and changes the answer, and each control behaves (a shuffled letter map lowers the right
-     letter, the next byte's state raises the next letter, a random direction of equal size does neither).
+     carries a fact from one site to another and changes the answer, and each teacher-forced control behaves (a shuffled letter map
+     lowers the right letter, the next byte's state raises the next letter, a random direction of equal size does neither); the
+     free-running counts (6 → 14) were decoded with no random direction and no shuffled map [corrected 2026-11-11, AUDIT §8.4].
   2. In F the next letter passes through the body's last row (the swap is followed on 0.80 to 0.92). So F's spelling does not go
      around the body through the decoder, which `rand_1`'s reading 1 left open.
   3. With `letters_1`: F's body yields a patch's inside letters at the answer although a probe trained on other words cannot read
@@ -1393,7 +1407,7 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   not own a byte encoder; why random strings gain nothing free-running in S + P0 (the write lowers the space's share to 0.90 and the
   read is 0.90 there); layer 11 on the test half (the fit half chose 15).
 
-## 2026-11-10, `tails_1` and `tails_2`: what F has over S reaches the answer through attention outputs, not MLP neuron writes; an attribution-ranked subset of neuron events "transfers" more than the whole; the strongest 8% of activations are not enough on these prompts
+## 2026-11-10, `tails_1` and `tails_2`: what F has over S: carrying F's attention outputs into S gives 0.81 of F's advantage and carrying all of F's MLP neuron writes gives none (F's attention outputs are computed on a stream that holds F's earlier MLP writes) [corrected 2026-11-11, AUDIT §8.5]; an attribution-ranked subset of neuron events "transfers" more than the whole; the strongest 8% of activations are not enough on these prompts
 
 - **Runs:** `results/bytegraft/tails/tails_1` (exit 1 at part A, 21:59 to 22:07Z) and `tails/tails_2` (exit 0, 22:26 to 22:38Z;
   `out/metrics.json` `steps.{part_a,part_b,part_c_F,part_c_S+P0,overlap}`, `out/partC_items.jsonl`, `out/top256.parquet`),
@@ -1445,7 +1459,7 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
      hard prompts, 8,192 units all computed, bytes against tokens (`part_b.caveats`).
 - **Next:** the same question in attention's unit (`GRAFT.md` first steps, 10).
 
-## 2026-11-10, `pointer_2`: in F one direction moves a deletion to another word as often as swapping full rows does; in the LoRA-patched models it clears the edit but does not set it; insertion does not use this state
+## 2026-11-10, `pointer_2`: in F one direction moves a deletion to another word as often as swapping full rows does (del_word, 12 pairs from about 6 sentences; the frozen reading pooled over tasks was "ceiling below the line" in every model) [corrected 2026-11-11, AUDIT §8.6]; in the LoRA-patched models it clears the edit but does not set it; insertion does not use this state
 
 - **Run:** `results/bytegraft/pointer/pointer_2` (exit 0; `out/metrics.json` `steps.{A,B,variant,fit,C}_<model>`, `steps.X_<donor>><host>`,
   `summary.lines`; `out/runs.jsonl` 3,230 decodes; `out/directions.pt`), `bytegraft_pointer2` at `45f7ddd9d` on
@@ -1533,14 +1547,15 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
      behave in every deciding cell.
   2. The token model's last row sets its next letter completely (1.00), more cleanly than in the byte models (0.72 to 0.92).
   3. The 26 directions are shared: the byte model's class means, never fitted to the token model, do 0.87 to 0.99 of what the token
-     model's own do. A connector built in one model of this lineage is a connector for the other.
+     model's own do. O's body tensors equal S's (`O_load.body_equals_S`), so the byte model's class means are expected to work in O;
+     this is shown, not surprising [corrected 2026-11-11, AUDIT §8.7].
   4. What this is, said plainly (research pass 6): a probe and a write at the last layer, which is steering, close to adding the
      probe's letter to the output. A write at layer 11 moves the letter a fifth as much, so little here shows the host computing
      with what is written. Used as a part, it gives a host letters it does not have. Not yet run: the probe's letter added to the
      logits, the word spelled out in the prompt, a LoRA trained for spelling inside the host.
   5. P0 lowers the token model's spelling of random strings (plain 2 of 25 against 14 untouched); the connector restores it (16).
 
-## 2026-11-10, `heads_1`: F's attention writes carried into the untouched token model make it pick the right token on 88% of items it got wrong, against 65% for the LoRA patch and 0% for a donor without the skill; the crossing is spread over heads; F and the LoRA patch use the same heads
+## 2026-11-10, `heads_1`: F's attention writes carried into the untouched token model make it pick the right token on 88% of items it got wrong, against 65% for the LoRA patch and 0% for a donor without the skill; the crossing is spread over heads; the two donors' top-16 head lists share 10 (both orders are built from S's gradient) [corrected 2026-11-11, AUDIT §8.8]
 
 - **Run:** `results/bytegraft/heads/heads_1` (exit 0; `out/metrics.json` `steps.{part_a,part1_F,part1_S+P0,overlap_top16,part2,summary}`,
   `out/part1_items.jsonl`, `out/part2_items.jsonl`, `out/o_rows.parquet`), `bytegraft_heads` at `6c343e5b0`, g6e.2xlarge, 23:34 to
@@ -1573,19 +1588,22 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   With F's order from part 1 unchanged: top 16 give 0.46 of the all-heads change, top 64 give 0.76; random 16 lie below. Printed
   readings: "F's attention writes raise the token model" (all items, and the 47 with the deciding token carried); top k "spread".
 - **Readings (the coordinator's; 24 to 48 items per cell, one run, teacher-forced at one position per item):**
-  1. A join of two networks in which the host computes with what the donor writes: F is a byte model fine-tuned end to end, O a
-     token model never trained on these tasks; only F's attention writes cross, at matched rows, and O's own MLPs, norms and head
-     turn them into the right token on 42 of 48 items it had wrong. A donor with the same body and no skill does nothing, so the
-     effect is the skill, not the act of writing. On these items it does more than the LoRA patch inside O.
+  1. A join of two networks: F is a byte model fine-tuned end to end, O a token model never trained on these tasks; only F's
+     attention writes cross, at matched rows. With F's attention writes in all 16 layers, O's pick at one teacher-forced position
+     becomes the gold token on 42 of 48 items it had wrong; no arm separates O's MLPs from the direct path of F's late writes to O's
+     unembedding. A donor with the same body and no skill does nothing (+0.01), so the effect is not the act of writing at matched
+     rows. The items were chosen because F answers them, so the comparison with the LoRA patch (31 of 48) favours F
+     [corrected 2026-11-11, AUDIT §8.9].
   2. The crossing is not a few heads: half needs 32 of 256, four fifths needs 128 or more. A graft of this skill is a wide bundle of
      attention writes, not a short list. One agent per head is still a list of 256 objects, each small.
-  3. F and the LoRA patch reach the answer through the same heads (10 of 16 shared), mostly in layers 11 to 13, where `pointer_1`
-     found the answer reading the per-word state. Two ways of training arrived at one route.
+  3. The two orders share 10 of 16 heads (7 of the 10 in layers 11 to 13) against 1.0 for a uniform draw; both are S's gradient
+     times a donor's difference on partly shared items (mean scores correlate 0.72), so a shared route is not shown until the
+     overlap beats an order built from the same gradient with a third donor [corrected 2026-11-11, AUDIT §8.10].
   4. Not shown: free running. Everything here is one position per item with the gold prefix. Whether the joined token model
      answers whole items is the next job (`GRAFT.md` first steps, 11). The control "another item, rows aligned from the end" is in
      the file but its alignment mixes the shared few-shot rows (review C5); it is not quoted.
 
-## 2026-11-10 to 11, `bench_1` and its first four questions: the server reproduces stored results exactly; writing a word letter by letter beats the letter connector; a match connection takes F from 0.51 to 0.95 on "does the word contain this letter"; F with that one connection attached scores 52.92 over the 12 tasks against 48.58 alone
+## 2026-11-10 to 11, `bench_1` and its first four questions: the server reproduces stored results exactly; writing a word letter by letter beats the letter connector; a match connection takes F from 0.51 to 0.95 on "does the word contain this letter"; F with that one connection attached scores 52.92 over the 12 tasks against 48.58 alone (contains_char at 0.99 on the dev items that set θ and the strength; with the held-out 0.96, 52.67) [corrected 2026-11-11, AUDIT §8.11]
 
 - **The server:** `results/bytegraft/bench/bench_1` (`bytegraft_bench` at `c55069b3b`, g6e.2xlarge, launched 23:18:38Z, reviewed twice,
   `review_2026-11-10_bench.md`). Start-up known answers a to g passed (`out/metrics.json` `known`): state roots, 20 stored decodes
@@ -1597,8 +1615,9 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 - **Question 1, the text route** (`bench/q_text_route.py`, `results/bench_q1/text_route.json`; `connector_O`'s 25 + 25 free-running
   items per host; its stored plain decodes reproduced 50 of 50). Right of 25, real words then random strings: O plain 11, 14; the
   source word written with a space between letters 25, 25; `connector_O` 15, 19. O + P0 plain 6, 2; spaced 17, 22 (21, 24 with the
-  few-shot words spaced too); `connector_O` 14, 16. Reading: for spelling, giving the token model the letters through its own input
-  does more than the connector. The connector is a part that works where the input cannot be changed, not the best way.
+  few-shot words spaced too); `connector_O` 14, 16. Reading: for spelling, writing the answer itself into the prompt (the spaced
+  word is the gold string) does more than the connector; this is copying, not a spelling route [corrected 2026-11-11, AUDIT §8.20].
+  The connector is a part that works where the input cannot be changed, not the best way.
 - **Question 2, the match connection for contains_char** (`bench/q_match_contains.py`, `q_match_contains2.py`; three lines in the
   briefs: no fine-tuning; a probe as the read, a product of two reads as the match, a steering direction as the write). Read: a
   ridge map from the encoder's state at a letter's byte to the letter. Match: the read at the named letter's byte times the read at
@@ -1625,7 +1644,8 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   The connection acts when F's own top next byte is "Y" or "N" and the prompt's last line holds two quoted spans of which the first
   is one byte: it acted on 100 of 100 contains_char items, 3 of 100 contains_word items (the word "a"; none broken), and none of
   the other ten tasks' items. Means over the 12 tasks: F alone 48.58 (46.33 to 51.00); S + P0 alone 35.08; the better model per task
-  52.58; F with the connection 52.92 (50.75 to 55.17) with its own direction, 52.58 with S + P0's. Gain over F +4.33 (3.50 to
+  52.58; F with the connection 52.92 (50.75 to 55.17) with its own direction, 52.58 with S + P0's (contains_char at 0.99 on the
+  dev items that set θ and the strength; with the held-out 0.96, 52.67) [corrected 2026-11-11, AUDIT §8.11]. Gain over F +4.33 (3.50 to
   5.17); difference from the better model per task +0.33 (−0.75 to 1.50). Printed: "the assembled system is above each model
   alone": true; "acts only where it should": false by the 0.02 line (the three "a" items). contains_char on dev is 0.99 but dev set
   the threshold; the held-out number is the 0.96 above.
@@ -1639,7 +1659,7 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
      the candidates are the tasks where neither model is good (the four character edits, 2 to 28) and writing a word from its
      letters (18 against 41).
 
-## 2026-11-11, bench question 5: the match connection across two networks; the token model answers "does the word contain this letter" at 0.94 to 0.95 through the byte encoder's letters, and writing the word letter by letter in its prompt does not help
+## 2026-11-11, bench question 5: the match connection across two networks: the token model writes the answer of a classifier read from the byte encoder (its answer equals the sign of (match − θ) on 96 to 97 of 100 items and does not beat the match alone, 0.94; by research pass 6's rule this is not yet a connection in which the host computes) [corrected 2026-11-11, AUDIT §8.12]; the token model answers "does the word contain this letter" at 0.94 to 0.95 through the byte encoder's letters, and writing the word letter by letter in its prompt does not help
 
 - **Run:** `bench/q_match_contains_o.py`, `results/bench_q1/match_contains_o.json` (9 requests, 234.6 server seconds on `bench_1`; rule
   written before the run, as the second version's). Hosts O untouched and O + P0. The read is the second version's, on S's encoder
@@ -1659,7 +1679,9 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   line of 0.56). Teacher-forced and free-running numbers are equal. Strength 2.0 on every arm, the top of the grid. Samples, O:
   "kingdom", letter d: plain "No", with the connection "Yes"; wrong: "not", letter t: match 0.20 over the threshold 0.155, still "No".
 - **Readings (the coordinator's; 100 items, one run):**
-  1. A second join of two networks, and here the simple route fails: with the word written letter by letter in its own prompt the
+  1. The token model writes the answer of a classifier read from the byte encoder: its answer equals the sign of (match − θ) on 96
+     to 97 of 100 items and does not beat the match alone (0.94). By research pass 6's rule this is not yet a connection in which
+     the host computes [corrected 2026-11-11, AUDIT §8.12]. Here the simple route fails: with the word written letter by letter in its own prompt the
      token model stays at 0.51, while the connection takes it to 0.95. For spelling the prompt route won (question 1); for the
      match it does not, because the token model does not compute the match even when it is shown the letters.
   2. The byte model's direction for "Yes" against "No" works in the token model with no map (0.95), as its letter directions did.
@@ -1695,6 +1717,9 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 | **mean, five word tasks** | 0.220 | 0.595 (0.525 to 0.66) | 0.500 | 0.560 | 0.210 | 0.540 (0.48 to 0.605) | 0.770 |
 | **mean, 12 tasks** | 0.192 | 0.390 (0.346 to 0.433) | 0.313 | 0.342 | 0.167 | 0.296 (0.260 to 0.333) | 0.492 |
 
+  Scored on the first len(gold) bytes with decoding stopped there; a copy of the word counts as deleting its last letter (strictly
+  wrong answers: `results/audit_2026-11-11/audit_strict.json`) [corrected 2026-11-11, AUDIT §8.18].
+
   Joined minus O alone: +0.198 (0.148 to 0.246) over the 12 tasks, +0.375 (0.30 to 0.45) on the word tasks; joined minus the
   no-skill join: +0.223 and +0.385. Paired, joined against O alone: 107 items fixed, 22 broken; against O + P0: 62 and 34. The
   no-skill join against O alone: 2 fixed, 9 broken. Printed reading (frozen): "the joined token model does the task" for del_word,
@@ -1702,10 +1727,13 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   edits. Sample: "The little girl was proud of her new friend." with "was" to delete: O alone wrote the sentence unchanged; joined
   it wrote " The little girl proud of her new friend." (right).
 - **Readings (the coordinator's; one run, one item set, 20 to 40 items per task):**
-  1. The mission's object exists in a first form. Two networks with different input interfaces, one a byte model fine-tuned end to
-     end, one a token model never trained on these tasks, are joined at run time through attention writes only, with no training
-     of either or of the pair, and the joined system answers whole items the host cannot: deleting a word 3% to 62%, substituting
-     80%, inserting 62%. A donor with the same body and no skill gives nothing, so the gain is the donor's skill.
+  1. A first joined system exists. F is S after Bolmo's second stage and S's body is O's, so this is head patching from a
+     fine-tune into its base body (CMAP's setting, published) across a byte-to-token row map, run at every step. It is not yet
+     `GRAFT.md`'s target: it scores below F alone and its connection was not searched [corrected 2026-11-11, AUDIT §8.13]. Joined
+     through attention writes only, with no training of either model or of the pair, the system answers whole items the host
+     cannot: deleting a word 3% to 62%, substituting 80%, inserting 62%. A donor with O's body and no skill gives nothing (its
+     writes change O's tokens on 123 items, F's on 259), so the gain is not the act of writing at matched rows; a donor matched to
+     F on the size of the change was not run [corrected 2026-11-11, AUDIT §8.14].
   2. On the same items the join does more than the LoRA patch inside the host (0.390 against 0.296 over the tasks; 62 items fixed
      and 34 broken against it). P0 was trained for S, not for O, so this is not yet the comparison in the field's form: a LoRA
      trained on O itself at equal data is owed before any claim against in-host training.
@@ -1715,7 +1743,7 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   5. contains_char reads 0.80 joined against 0.40 for each parent, on 20 items; not built on until read on more items.
   6. Cost: the donor runs beside the host at every step (about three byte-model forwards and one token-model forward per token).
 
-## 2026-11-11, `join_2`: on 600 items no job had decoded the join holds (token model 24.3% alone, 48.5% joined, 21.3% with the no-skill donor); with the match connection in the same host 50.0%, the two connections do not interfere; and the join alone answers "does the word contain this letter" at 78% where each network alone is at 50 to 52%
+## 2026-11-11, `join_2`: on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined) [corrected 2026-11-11, AUDIT §8.15] the join holds (token model 24.3% alone, 48.5% joined, 21.3% with the no-skill donor); with the match connection in the same host 50.0%, the two connections do not interfere; and the join alone answers "does the word contain this letter" at 78% where each network alone is at 50 to 52%
 
 - **Run:** `results/bytegraft/join/join_2` (exit 0; `out/metrics.json` `steps.{known_answers,results,summary}`), `bytegraft_join` at
   `7f82ca547`, g6e.2xlarge, 01:39 to 02:10Z, reviewed (`review_2026-11-11_join2.md`). 600 published items, 50 per task, none sharing
@@ -1740,6 +1768,10 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 | **mean, 12 tasks** | 0.243 (0.217 to 0.272) | 0.485 (0.452 to 0.518) | 0.213 | 0.280 | 0.500 (0.468 to 0.532) | 0.540 (0.508 to 0.573) | 0.335 |
 | **mean, five word tasks** | 0.168 | 0.644 | 0.168 | 0.168 | 0.644 | 0.720 | 0.468 |
 
+  Scored on the first len(gold) bytes with decoding stopped there; a copy of the word counts as deleting its last letter (strictly
+  wrong answers: `results/audit_2026-11-11/audit_strict.json`; by the strict rule O 0.230, joined 0.472, assembled 0.487)
+  [corrected 2026-11-11, AUDIT §8.18].
+
   Joined minus O alone +0.242 (0.203 to 0.278); joined minus the no-skill join +0.272 (0.233 to 0.310). Paired against O alone:
   joined 165 fixed, 20 broken; assembled 171 and 17; the no-skill join 8 and 26. Against O + P0: joined 139 and 49. Printed
   readings (frozen): "the joined token model does the task" for the five word tasks, contains_char, sub_char and both means; "the
@@ -1750,14 +1782,19 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
      0.720 on the word tasks, from a host at 0.243 and 0.168. `join_1`'s dev numbers were not favourable; these are higher.
   2. Two kinds of connection work in one host without touching each other. The assembled token model reads 0.500: twice its host,
      above the LoRA patch by 16 points, 4 points under the donor alone, and above the donor on contains_char (0.96 against 0.52).
-  3. A thing neither network does alone: with only F's attention writes carried, the token model answers contains_char at 0.78,
-     where O alone is at 0.50, F alone at 0.52 and the no-skill join at 0.48. `join_1` showed the same on 20 dev items (0.80 against
-     0.40 and 0.40). F answers "No" on every such item; a reading to test: F's body works out the match and F's own last steps do
-     not use it, while O's last layers, which were never trained on the task, pass it through.
+  3. With only F's attention writes carried, the token model answers contains_char at 0.78, where O alone is at 0.50, F alone at
+     0.52 and the no-skill join at 0.48. O and F answer "No" on 50 and 49 of the 50 items (0.50 is the share of "No" golds; F's one
+     "Yes" is right, hence 0.52); the joined model is right on 17 of 25 "Yes" and 22 of 25 "No" items. Half the words have 1 to 3
+     letters (joined 0.88 on them, 0.68 on the rest). F's last prompt row holds the answer for a linear probe (0.74, question 6), so
+     it is F's output, not F, that lacks it [corrected 2026-11-11, AUDIT §8.16]. `join_1` showed the same on 20 dev items (0.80
+     against 0.40 and 0.40). F answers "No" on 49 of the 50 items here and on all 20 of `join_1`'s [corrected 2026-11-11, AUDIT §8.16]; a reading to test: F's body
+     works out the match and F's own last steps do not use it, while O's last layers, which were never trained on the task, pass it
+     through.
   4. What the join does not carry is what F knows about letters: spell 0.66 against 0.82, spell_inverse 0.56 against 0.78, and
      contains_word stays 20 points under F.
   5. Not yet above the donor alone over the whole set (0.500 against 0.540). The assembled system that is above each model alone is
-     still F with the match connection (dev 52.92 against 48.58, bench question 3).
+     still F with the match connection (dev 52.92 against 48.58, bench question 3; with the held-out contains_char 0.96, 52.67)
+     [corrected 2026-11-11, AUDIT §8.11].
 
 ## 2026-11-11, bench questions 6 and 7 (`bench_2`): the contains_char answer is in F's rows at point 13 taken together, not in its last row; F's early rows over the source word do not close the spelling gap
 
@@ -1768,12 +1805,15 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   O alone 0.48, F alone 0.46 (F answers "No" throughout). F's LAST prompt row written into O at one point, input to 15: 0.48,
   0.46, 0.46, 0.50, 0.46, 0.46, 0.46, 0.54, 0.46; S's row 0.48 to 0.52. EVERY prompt row of F whose span matches an O row (0.93 of
   O's rows) written at one point: point 5 0.58, point 9 0.46, point 13 0.76 (0.64 to 0.88; paired gain over O alone +0.28, 0.14 to
-  0.44). A ridge probe on F's last row reads the gold answer at 0.46 up to point 7 and at 0.74, 0.68, 0.68, 0.64 from point 9 to
+  0.44) on the test half; on the fit half, where the write is also unfitted, 0.68 against O's 0.58; no no-skill control was run for
+  this condition [corrected 2026-11-11, AUDIT §8.21]. A ridge probe on F's last row reads the gold answer at 0.46 up to point 7 and at 0.74, 0.68, 0.68, 0.64 from point 9 to
   15; on S's row 0.46 to 0.56. Printed: "not in the last row". The second sentence, "F's last layer drops it", printed too but
   could not have failed here (O alone is already within 0.05 of F alone), as the agent flagged; it is not used.
 - **Question 7** (items of `join_2` that F answered and the joined model did not: 10 spell, 11 spell_inverse, 11 contains_word;
   host O without the join). F's rows over the source span written at the input, 1, 3 or 5, and every matched prompt row at the
-  input: test-half fixes 1 of 5, 1 of 6, 2 of 6; S's rows 0, 0, 1; printed "no" for all three tasks. Harm check: at most 2 of 15
+  input: test-half fixes 1 of 5 (spell; 1 other broken, 3 of 5 already right for O), 0 of 6 by the strict rule (spell_inverse; the
+  one fix the code's rule counted wrote " seps" for " sep"), 2 of 6 (contains_word, every gold "No"); S's rows at the same points 0,
+  0, 0 [corrected 2026-11-11, AUDIT §8.22]; printed "no" for all three tasks. Harm check: at most 2 of 15
   broken, 3 for the wide version on contains_word.
 - **Readings (the coordinator's; 50 test items in question 6, 5 to 6 in question 7):**
   1. The same states read two ways: F's prompt rows at point 13, finished by the token model's last two layers and head, answer
@@ -1804,6 +1844,10 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 | mean, 12 tasks | 0.192 | 0.390 (0.346 to 0.433) | 0.296 | 0.444 (0.402 to 0.488) | 0.433 |
 | mean, five word tasks | 0.220 | 0.595 (0.525 to 0.660) | 0.540 | 0.545 (0.490 to 0.600) | 0.560 |
 
+  Scored on the first len(gold) bytes with decoding stopped there; a copy of the word counts as deleting its last letter (strictly
+  wrong answers: `results/audit_2026-11-11/audit_strict.json`; on these items 5 of the LoRA's right answers are strictly wrong and
+  none of the join's, so LoRA minus join is about +0.033) [corrected 2026-11-11, AUDIT §8.18].
+
   LoRA minus join, paired: +0.054 (−0.000 to +0.110) over the tasks, −0.050 (−0.130 to +0.025) on the word tasks; items fixed and
   broken by the LoRA against the join: 67 and 59. With the 11 stem-overlap items left out: +0.061 (+0.005 to +0.119). Per task the
   LoRA is ahead on contains_word (0.97 against 0.62), spell (0.80 against 0.55), spell_inverse (0.55 against 0.05) and swap_word
@@ -1813,6 +1857,77 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   five points ahead, with an interval that touches zero; on the word tasks the untrained join is about five points ahead, with an
   interval that includes zero. So the join is not a way to do better than training. It is a way to compose two networks with no
   trained number that lands where a standard LoRA lands, by a different route: the LoRA learns the letter tasks the join does not
-  carry, and the join carries two word edits the LoRA learns less well. The donor must run beside the host, which training does
+  carry; at 3e-4 the join is ahead on sub_word and ins_word, at 1e-4 the LoRA is level on ins_word (0.65 against 0.625), so only the
+  means (0.444, 0.433) are stable across the two rates [corrected 2026-11-11, AUDIT §8.17]. The donor must run beside the host, which training does
   not need. Not run: the LoRA on `join_2`'s published items; a LoRA with a teacher, as P0 had.
+
+## 2026-11-11, the independent audit: every headline number recomputes equal; 13 of 14 claims hold with a correction, 1 does not
+
+- **Who and how:** Claude Opus 5.5, a different model from the coordinator, with an Opus subagent for claims 6a to 6e
+  (`connector_1`, `connector_o_1`, `pointer_1`, `pointer_2`, `tails_2`; `AUDIT_2026-11-11.md` §6). No model run. Every number was
+  recomputed from the stored per-item rows (generated texts, gold from the item files, per-item log-odds), never from a job's
+  summary; own bootstraps, 10,000 draws within task. Report
+  `AUDIT_2026-11-11.md`; scripts and outputs `results/audit_2026-11-11/audit_<claim>.{py,json}`; commit `89fb9c63a`, merged
+  `41258cf15`. The 22 sentences it named are corrected in place above, each tagged `[corrected 2026-11-11, AUDIT §8.<n>]`.
+- **Its first line, verbatim:** "Of 14 claims, 0 hold as written, 13 hold with a correction, 1 does not hold (`rand_1`'s last-letter
+  contrast in del_char; its spell number holds); every headline number recomputes equal from the rows."
+- **The stop rule** (`audit_strict.json`). Every decode audited here stops once len(gold) bytes are out and is scored on those
+  bytes. An output equal to the gold up to its length that then goes on is scored right. A token model's last token often runs
+  past the gold: in `join_2` O "deletes" the last letter of "ask" by writing " ask" (gold " as"), and 7 of O's 8 right del_char
+  answers are such copies. A byte model is cut at exactly len(gold) bytes, so a copy and a correct last-letter deletion give the
+  same bytes. The code has a strict decode (`decode_strict`, `strict_correct`); no audited job used it. Strictly wrong answers
+  counted wrong (upper bounds, since texts that end at the gold stay right): `join_2` O 0.243 → 0.230, joined 0.485 → 0.472,
+  assembled 0.500 → 0.487; joined minus O does not move. `olora_2`, on `join_1`'s items: 5 of the LoRA's right answers are strictly
+  wrong and none of the join's, so the LoRA's lead over the join goes from +0.054 to about +0.033. F's rows decoded through the
+  closing quote (`items_bases.F.parquet`, the 100 published items per task): del_char 25 right by the loose rule and 12 by the
+  strict one; sub_char 14 and 12; spell_inverse 86 and 84. F's per-task del_char and sub_char in `join_1`, `join_2` and `rand_1`
+  cannot be checked from the banked texts.
+- **WRONG** (a number or a sentence must change):
+  - `join_2`: "600 items no job had decoded": 41 of them had been decoded by F (`smoke/rehearsal_2`) and by O (`o_transfer_1`);
+    none of those runs chose anything (§8.15).
+  - `pointer_1`: "zero above" point 7: F follows at point 11 on 1 of 24 (§8.1).
+  - `pointer_1`: w2 "both deleted" for O + P0 is 0 3 5 0, not 0 3 4 0; `flags.py` split on spaces and missed a word before a
+    period (§8.2).
+  - `rand_1`: the last-letter contrast in del_char does not hold; every right final-letter answer is also a copy (F 14 and 12;
+    O, which deletes other letters on 1 of 75, 14 of 16), and the banked rows cannot tell the two apart (§8.19).
+  - Bench question 7: the one spell_inverse fix wrote " seps" for " sep"; by the strict rule 0 of 6 (§8.22).
+  - Bench question 7: at the points chosen on the fit half S's rows fix 0, 0, 0; the 1 was S at point 5 on contains_word (§8.22).
+- **WEAKER** (the result carries less than the journal said), by claim:
+  - `join_1`: the no-skill donor changes O's tokens on 123 of 340 items and F changes them on 259, so the control is not matched on
+    the size of the change; the matched control (F's writes from another item) was not run (§8.14). F is S after Bolmo's second
+    stage and S's body is O's: the join is head patching from a fine-tune into its base body (CMAP, published), below F alone,
+    with no searched connection (§8.13).
+  - `join_2`: 166 of the 350 character-task items are words of 1 to 3 letters (contains_char joined 0.88 on them, 0.68 on the
+    rest); "each network alone at 50 to 52%" is the constant "No" rate, while the joined model is right on 17 of 25 "Yes" and 22 of
+    25 "No" items; "a thing neither network does alone" is true of the outputs only, since a probe reads F's last row at 0.74
+    (§8.16).
+  - `olora_2`: the join's lead on sub_word and ins_word holds at 3e-4 only; at 1e-4 the LoRA is level on ins_word (§8.17).
+  - `heads_1`: the 48 part 2 items were chosen because F answers them, so the comparison with the LoRA patch favours F; no arm
+    separates O's MLPs from the direct path of F's late writes (§8.9); both head orders are S's gradient times a donor's
+    difference, the two maps correlate 0.72, and p 2e-10 is against a uniform draw only (§8.8, §8.10).
+  - The match connection (questions 2, 3, 5): the answer equals the sign of (match − θ) on 96 to 99 of 100 items and the match
+    alone classifies 0.97 and 0.94, so the host adds nothing to the classifier (§8.12); question 3's 52.92 uses contains_char 0.99
+    on the items that chose θ, 52.67 with the held-out 0.96 (§8.11).
+  - `connector_1`: no random direction or shuffled map was decoded free running (§8.4).
+  - `connector_O`: O's body tensors equal S's, so the byte model's directions working in O "with no map" follows from identical
+    weights (§8.7); the same free-running controls are missing.
+  - `pointer_1`: the 8 del_word pairs per model are 4 sentences, different per model, so the comparison across models compares
+    different sentences (§8.3).
+  - `pointer_2`: 12 pairs from about 6 sentences, two of the 7 moves from one sentence; the frozen pooled reading was "ceiling
+    below the line" in every model (§8.6).
+  - `tails_2`: F's attention outputs are computed on a stream that holds F's earlier MLP writes, so "through attention outputs,
+    not MLP neuron writes" says more than the numbers (§8.5).
+  - Bench question 1: in the spaced prompt the gold string stands in the prompt on 25 of 25 items; the comparison is with copying
+    (§8.20).
+  - Bench question 6: the wide write has no fitted part; on the fit half it reads 0.68 against O's 0.58 (+0.10, against +0.28 on the
+    test half); it has no no-skill control; a constant "Yes" scores 0.54 (§8.21).
+- **What follows:**
+  - (a) Every new decode is scored by the strict rule (decoded through the closing quote).
+  - (b) `join_3`: the fresh-items join again, with strict scoring and two controls: a no-skill donor scaled to F's size of change,
+    and F's writes from another item (`GRAFT.md` first steps, 15).
+  - (c) The overlap of two head orders is not quoted as a shared route until it beats an order built from the same gradient with
+    a third donor.
+  - (d) The wide write of bench question 6 needs its no-skill control and both halves.
+  - (e) Lesson: a scorer's stop rule is read against the task before a task's number is quoted. Here a copy was scored as a
+    deletion.
 
