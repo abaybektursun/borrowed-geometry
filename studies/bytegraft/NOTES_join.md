@@ -1,9 +1,10 @@
 # join_1: notes for a reviewer (2026-11-10)
 
-Job `infra/aws_pg/jobs/bytegraft_join.py`; weight-free tests `infra/aws_pg/jobs/bytegraft_dryrun_join.py` (24 checks, all pass); plan of
+Job `infra/aws_pg/jobs/bytegraft_join.py`; weight-free tests `infra/aws_pg/jobs/bytegraft_dryrun_join.py` (28 checks, all pass); plan of
 record `GRAFT.md` first steps item 11; the result it follows, `JOURNAL.md` 2026-11-10 `heads_1` (all of F's head writes carried into O
 make it pick the gold token on 0.88 of 48 items it had wrong, teacher-forced at one position). Design, rules and known answers are the
-coordinator's message of 2026-11-10. Not launched.
+coordinator's message of 2026-11-10. Reviewed 2026-11-10 (`review_2026-11-10_join.md`: may launch after C1 and C2); the changes are
+listed at the end. Not launched.
 
 ## The step's three lines
 
@@ -33,8 +34,9 @@ coordinator's message of 2026-11-10. Not launched.
   2) uses that one row set.
 - **Caches** (allowed by known answer 6): each donor's parse is extended from the step before rather than rebuilt from the prompt, and
   kept per text within an item (`memo`, cleared after each item), so conditions that share a prefix share the donor's work. Known answer
-  6 decodes 20 items both ways (from scratch: every step's parse built from the prompt, nothing kept) and requires the same tokens, and
-  requires the extended parse to equal `_decide`'s on each final text that is valid UTF-8.
+  6 decodes 20 items both ways (from scratch: every step's parse built from the prompt, nothing kept) and compares the tokens up to
+  each item's first difference, and compares the extended parse with `_decide`'s on each final text that is valid UTF-8 bit by bit;
+  a difference at a gap above 1e-3 stops (the rule under known answers).
 
 ## Conditions, items, scoring
 
@@ -43,16 +45,24 @@ coordinator's message of 2026-11-10. Not launched.
   (`all`); with the top 32 and top 64 of heads_1's F order (`top32`, `top64`; read from heads_1's `steps.part1_F_fit.order`, which is the
   order its `part1_F` reported); joined with S, all heads (`S`, no skill); O + P0 alone (`token_decode` after P0 is loaded into O's own
   object, last); F alone from its stored rows.
-- Items: dev, every task, a seeded sample per task (40 for each word task, 20 for each other), heads_1's two fit halves left out and
-  counted (`items.left_out_heads_fit`: 44 items over the twelve tasks, from the laptop with the job's own `sample`). 340 items; their
-  golds hold 1,943 of O's tokens.
+- Items: dev, every task, a seeded sample per task (40 for each word task, 20 for each other). Left out: every dev item whose
+  `word_or_sentence` is in heads_1's fit half of either donor, in every task, since one word recurs across the character tasks and one
+  sentence across the word tasks, and heads_1's head order was chosen on them. heads_1's 44 fit items hold 37 words and sentences; 217
+  dev items carry one (16 in each character task, 21 in each word task), counted per task in `items.left_out_heads_fit`. The sample is
+  drawn from the remaining items by the same seed rule and is still full: 340 items, whose golds hold 1,966 of O's tokens (both from the
+  laptop with the job's own `sample` on smoke_7's dev set and heads_1's `metrics.json`; leaving out by item gave 1,943, the number
+  above, as a check). 104 of the 340 were in the by-item sample.
 - Records per decode (`decodes.jsonl`, written per item): tokens, generated text, correct, the stop, the number of steps, per step the
   carried share of O's rows and whether O's last row was carried, the first step at which the output leaves the gold
   (`gold_departure`), the first step at which it departs from O alone (`departs_from_O`), and the carried share at the gold departure.
 - Tables (`results`): accuracy with 95% intervals (bootstrap over items within each task, 2,000 draws, seeded per task and shared by
   every condition so differences pair) per task and as two means over tasks (the five word tasks; all twelve), for every condition and
   for F; differences all − O and all − S; paired fixed and broken counts of each join against O alone and against O + P0; the failing
-  joins counted by the step at which they leave the gold, the carried shares.
+  joins counted by the step at which they leave the gold, the carried shares pooled per condition; and per task and join
+  (`results.by_task`, the accuracy and the newest-token share also in `summary`): the accuracy beside the share of steps whose newest
+  token (O's last row) was carried, the mean carried share of O's rows, and the carried share at each failing decode's gold departure.
+- The F joins carry only at rows that both F's and S's parses match (heads_1's row rule, needed for the S control). So `all`, `top32`
+  and `top64` measure the joined system restricted to rows S also matches, not to F's matched rows (stated in `results.rows`).
 - Frozen reading per task and for the two means (`reading`): "the joined token model does the task" when all − O and all − S both have
   their intervals above 0; "no" when all − O's interval includes 0; "harms" when it lies below 0. The rule names no word for all − O
   above 0 with all − S not above 0; the job prints "not read: above O alone, not above the donor-S join" there.
@@ -61,24 +71,27 @@ coordinator's message of 2026-11-10. Not launched.
 
 | # | check | line | basis |
 |---|---|---|---|
-| 1 | step path equals `token_decode` (bytes and stop) on 20 items; 20 published items reproduce `o_transfer_1`'s stored rows | 0 differing | rand_1 and heads_1: decodes repeat bit for bit |
+| 1 | step path against `token_decode`'s generate call on 20 items, to each item's first differing token: each path's logit gap between the two tokens and its top-two margin recorded; listed as a near-tie at or below the line; the generate call with scores equals `token_decode` (bytes and stop); 20 published items reproduce `o_transfer_1`'s stored rows | gap 1e-3 (two orders); the rest exact | two-order gaps up to 2.2e-4 (tails_1, tails_2 gates 4 and 7); one path repeats bit for bit |
 | 2 | O's own heads as the donor give O's tokens on those 20 items | exact | heads_1 5b: exactly 0 |
 | 3 | at heads_1's input (BOS, prompt, gold tokens before the target) the joined log-odds equals heads_1's stored `all_F` readout, its 48 part 2 items | 1e-3 | the same computation (gap expected 0); 2.2e-4 for two orders |
 | 4 | O + P0's state root equals pointer_1's recorded root (`500d588e…`) | equal | pointer_1 `steps.O+P0.state_root` |
 | 5 | the empty set gives O's tokens; all heads in F's order give the all-heads tokens | exact | same set, same code path |
-| 6 | the kept, extended parses give the from-scratch tokens; the extended parse equals `_decide`'s on each final UTF-8 text | exact | the parse is a fixed point of a triangular rule |
+| 6 | the kept, extended parses against the from-scratch path, tokens to the first difference as in 1; the extended parse against `_decide`'s on each final UTF-8 text, each differing bit with its two-class gap at the row before | gap 1e-3 | the bits come from forwards on inputs of different lengths: two orders |
 
 Known answer 3 is read at heads_1's own teacher-forced input on all 48 items; where heads_1's target is the first answer token
-(`first_token_items`) that input is the joined decode's first step. No line here is a new round number.
+(`first_token_items`) that input is the joined decode's first step. Known answers 2 and 5 and the exact halves of 1 are one
+computation path each. The 1e-3 line for two computation orders is about five times the largest measured two-order gap; a real error
+(a wrong position, a missing BOS) moves a logit by far more. Near-ties are listed in `known_answers.1_near_ties` and `6_near_ties`.
 
 ## What the design or the code qualifies
 
-1. Known answer 1 compares HF `generate` with its key-value cache against full recomputation; a near-tie at some step could flip one
-   token and stop the job. The line is the coordinator's (0 differing) and earlier decodes repeated bit for bit; a flip would show which
-   item and step.
+1. Known answers 1 and 6 compare two computation orders (HF `generate` with its key-value cache against full recomputation; a parse
+   bit set from a shorter input against one from the whole text). A first difference at a gap at or below 1e-3 is listed and the run
+   goes on; its later tokens are not compared, since they follow different contexts.
 2. The row rule carries O's last row only when the donor closes a patch at that byte; in free running the host's newest token often
-   ends inside an open donor patch, so its own row is not carried at that step (recorded per step). heads_1 carried the deciding token on
-   47 of 48 items at teacher-forced positions; free running may carry it less.
+   ends inside an open donor patch, so its own row is not carried at that step (recorded per step, reported per task beside the
+   accuracy). heads_1 carried the deciding token on 47 of 48 items at teacher-forced positions; character edits whose outputs O splits
+   into pieces may carry it less.
 3. The reading has no word for "above O alone, not above the donor-S join"; printed as "not read".
 4. The parse extension is not `_decide` itself but its rule applied to new bytes; known answer 6 ties the two.
 
@@ -86,34 +99,54 @@ Known answer 3 is read at heads_1's own teacher-forced input on all 48 items; wh
 
 | Not shown by a fake | First GPU run |
 |---|---|
-| HF generate with a cache against full recomputation on the real O | known answer 1 |
-| the extended donor parse against `_decide` on real text | known answer 6 |
+| HF generate with a cache against full recomputation on the real O | known answer 1, with gaps and margins |
+| the extended donor parse against `_decide` on real text | known answer 6, with gaps |
 | the joined step reproduces heads_1's numbers | known answer 3 |
-| how often O's newest row is carried while free running | `results.last_row_carried_share`, per-step records |
+| how often O's newest row is carried while free running, by task | `results.by_task`, `summary`, per-step records |
+| words and sentences shared with heads_1's fit half | `items.left_out_heads_fit`, `left_out_total` |
 | the time per joined step | `known_answers.seconds_per_joined_step`, `plan.minutes_at_measured_joined_step`, written before the main decodes |
 
 ## Sizing (assumed: O forward 0.02 s, Bolmo forward 0.055 s, measured today 0.045 to 0.066)
 
 Per joined step: F's and S's parses extended (about 1.5 forwards each, heads_1 measured 1.5 passes per parse), one O forward: about
 0.185 s. Per joined decode, the prompt's parse for F and S (about 2.5 forwards each), kept across the conditions of an item. Steps per
-condition about the gold's token count, 1,943. Four joins: about 7,800 joined steps, about 24 minutes; O alone (step path and
+condition about the gold's token count, 1,966. Four joins: about 7,900 joined steps, about 24 minutes; O alone (step path and
 `token_decode`) and O + P0 about 3 minutes; known answers about 3 minutes (the from-scratch path on 20 items, 48 forced reads, 20
 published decodes); loading S, F and O about 4 minutes. About 35 GPU-minutes. If the plan's measured estimate (written after the known
 answers) is over 40, cut the top 64 join first (`--joins all,top32,S`, about a quarter of the joined steps), then the seven other tasks'
-sample (`--per-other 10`). Memory: S, F and O on the GPU (about 17 GB) plus the kept parses of one item (about 1 GB); host S's and O's
-CPU states and O + P0's changed tensors (about 16 GB).
+sample (`--per-other 10`). Memory: S, F and O on the GPU (about 17 GB) plus the kept parses of one item (about 1 GB); the known
+answers' kept donor states (about 3 GB) are deleted before the main decodes; host S's and O's CPU states and O + P0's changed tensors
+(about 16 GB).
 
-## Launch (checked with `BG_DRY=1`, nothing launched; the prefix is empty)
+## Launch (checked with `BG_DRY=1` after the review changes, nothing launched; the prefix is empty)
 
 `BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/join_1 --args " --out /work/out --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/explore/explore_pre_3/out/F_dev/items.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"`
 
-## Tests (`bytegraft_dryrun_join.py`, 24 checks: helpers 4, joined decode 11, job runs 9)
+## Tests (`bytegraft_dryrun_join.py`, 28 checks: helpers 6, joined decode 11, job runs 11)
 
-Fakes are heads_1's: F's two planted heads make the token host O write 'Q'; S has none. Items: word-task items with gold "QQ" (the join
-solves them, O alone does not), "QX" (the join's first token is right teacher-forced and free, then it departs at step 2: the registered
-free-running failure), and two other tasks with gold "Q". Unit checks: departures; the reading's four branches; the tables; the step path
-against `token_decode`; the all-heads and top-32 joins solve, S's join leaves O; known answers 2, 5 and 6 with registered failing inputs
-(an identity join carrying F's heads; an empty set read as every head; a parse extended with one forward and no fixed point). Job runs:
-the main run (every known answer passes, heads_1's fit items left out, readings, paired counts, the "QX" items fail at step 2 with the
-carried share recorded), then one run per stop: a recorded O + P0 root that differs (4), a stored published O row that differs (1), an O
-whose `generate` differs from its forward (1), a heads_1 readout 0.01 off (3).
+Fakes are heads_1's: F's two planted heads make the token host O write 'Q'; S has none. O's `generate` returns its per-step scores on
+request, as HF's does. Items: word-task items with gold "QQ" (the join solves them, O alone does not), "QX" (the join's first token is
+right teacher-forced and free, then it departs at step 2: the registered free-running failure), two other tasks with gold "Q", and a
+"Q" item whose word is a fit item's (left out by the unit rule). Unit checks: departures; the reading's four branches; the tables; the
+first-difference record (a 1e-4 near-tie passes the order gate, a 0.5 divergence and one path ending first stop it); the bit-gap record (a 0.25 gap stops, 5e-4
+does not); the step path against `token_decode`; the all-heads and top-32 joins solve, S's join leaves O; known answers 2, 5 and 6 with
+registered failing inputs (an identity join carrying F's heads; an empty set read as every head; a parse extended with one forward and
+no fixed point, whose differing bits have gaps above 1e-3). Job runs: the main run (every known answer passes with no difference; the
+three items on fit words left out in two tasks and the spell sample refilled; readings, paired counts, the "QX" items fail at step 2
+with the carried share recorded; per task the accuracy beside the newest-token share); one run per stop: a recorded O + P0 root that
+differs (4), a stored published O row that differs (1), an O whose `generate` swaps its two best tokens at the first step (1: all 20
+items depart at step 0 with gaps 0.005 to 0.34 on both paths, and it stops), a heads_1 readout 0.01 off (3); and a run whose O has
+every top two 1e-4 apart and whose `generate` flips at the first step (all 20 items listed as near-ties, gaps 1e-4 on both paths; the
+run finishes).
+
+## Review of 2026-11-10 and what changed
+
+- C1: known answers 1 and 6 compare to each item's first differing token and record both paths' gaps and margins (bits: the two-class
+  gap at the row before); stop above 1e-3, list below. One path ending where the other goes on, on the same tokens, has no gap and
+  stops (recorded with both lengths). The step path's comparison is now against `token_decode`'s generate call with
+  its scores kept (`cached_decode`), itself checked equal to `token_decode` exactly.
+- C2: heads_1's fit half left out by `word_or_sentence` (217 items, not 44), the sample refilled by the same seed rule.
+- The review's answer (c) and N3: per task, the share of steps whose newest token was carried beside the accuracy; the carried share
+  and the carried share at each failing decode's gold departure by task.
+- N1 stated in the results and above. N2: the known answers' decodes, with their donor states and logits, are deleted before the main
+  decodes. N4: no change.

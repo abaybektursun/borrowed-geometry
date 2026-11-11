@@ -24,12 +24,22 @@ last position. Stop and length as `token_decode` (`TokenStop`: a token outside t
 tokens). Both forwards run from scratch at every step; the donor's parse is extended from the step before and kept per text within an
 item (a cache, allowed by known answer 6).
 
-Known answers (each a stop that saves and exits non-zero): (1) the step-by-step decode of O equals `token_decode` token for token on 20
-items, and 20 published items reproduce O's stored rows byte for byte; (2) O's own heads as the donor give O's tokens exactly; (3) at
-heads_1's teacher-forced position the joined log-odds equals heads_1's stored all-heads readout on its 48 part 2 items, within 1e-3;
-(4) O + P0's state root equals pointer_1's recorded root; (5) the empty head set gives O's tokens exactly, and all heads in F's order
-give the all-heads tokens exactly; (6) the from-scratch path (each step's parse built from the prompt, no kept parses) gives the same
-tokens as the extended, kept path, and the extended parse equals `_decide`'s on each final text that is valid UTF-8.
+Known answers (each a stop that saves and exits non-zero):
+(1) the step-by-step decode of O against `token_decode`'s own generate call (its scores kept) on 20 items, compared up to each item's
+    first differing token: a first difference whose logit gap (either path's preference between the two tokens) is above 1e-3 stops,
+    one at or below is listed as a near-tie (two computation orders); the generate call with scores equals `token_decode` exactly; 20
+    published items reproduce O's stored rows byte for byte;
+(2) O's own heads as the donor give O's tokens exactly;
+(3) at heads_1's teacher-forced position the joined log-odds equals heads_1's stored all-heads readout on its 48 part 2 items, within 1e-3;
+(4) O + P0's state root equals pointer_1's recorded root;
+(5) the empty head set gives O's tokens exactly, and all heads in F's order give the all-heads tokens exactly;
+(6) the from-scratch path (each step's parse built from the prompt, no kept parses) against the extended, kept path, tokens by (1)'s
+    first-difference rule; the extended parse against `_decide`'s on each final text that is valid UTF-8, each differing bit with the
+    two-class gap that decides it, above 1e-3 stops.
+Known answers 2 and 5 are one computation path each and stay exact.
+
+Items: per task a seeded sample of dev items, every item whose `word_or_sentence` is in heads_1's fit half of either donor left out (the
+head order was chosen on those words and sentences, which recur across tasks).
 """
 from __future__ import annotations
 
@@ -52,6 +62,8 @@ SEED = 20261105
 WORD_TASKS = H.WORD_TASKS
 JOINS = {"all": "F", "top32": "F", "top64": "F", "S": "S"}         # condition -> donor
 KA_ITEMS, DRAWS, TOL_KA3 = 20, 2000, 1e-3                           # heads_1's two-order gaps: up to 2.2e-4 (tails_2), 3e-7 (head sum)
+TOL_ORDER = 1e-3    # known answers 1 and 6 compare two computation orders: a first difference whose logit gap is at most this is a near-tie
+                    # (measured two-order gaps on these models: up to 2.2e-4, tails_1 and tails_2 gates 4 and 7)
 DOES, NO, HARMS = "the joined token model does the task", "no", "harms"
 
 
@@ -65,6 +77,45 @@ def logodds(row, target: int) -> float:
 def first_departure(tokens: list, other: list):
     """The first step at which two token lists differ (None when equal)."""
     return next((k for k, (a, b) in enumerate(zip(tokens, other)) if a != b), None if len(tokens) == len(other) else min(len(tokens), len(other)))
+
+
+def first_difference(ta: list, la: list, tb: list, lb: list) -> dict:
+    """Two paths' tokens compared up to their first difference only (later tokens follow different contexts). There: each path's logit
+    gap between its own token and the other path's (la, lb: the per-step logits of each path), the larger of the two (`gap`), and each
+    path's top-two margin. One path ending where the other goes on (the same stop rule on the same tokens) is not a near-tie: gap inf."""
+    k = first_departure(ta, tb)
+    if k is None:
+        return {"equal": True}
+    if k == min(len(ta), len(tb)):
+        return {"equal": False, "step": k, "lengths": [len(ta), len(tb)], "gap": float("inf")}
+    a, b = ta[k], tb[k]
+    top = lambda row: row.double().topk(2).values      # noqa: E731
+    gaps = [float(la[k][a].double() - la[k][b].double()), float(lb[k][b].double() - lb[k][a].double())]
+    return {"equal": False, "step": k, "tokens": [a, b], "gaps": gaps, "gap": max(gaps),
+            "margins": [float(top(la[k])[0] - top(la[k])[1]), float(top(lb[k])[0] - top(lb[k])[1])]}
+
+
+def bit_gaps(mask_a, mask_b, logits, x, B: int) -> list:
+    """Each position where two parses of one text differ, with the two-class gap that decides it: row t−1's boundary class of byte t
+    minus its plain class, from `logits` (the forward on the whole text)."""
+    return [{"t": int(t), "gap": float(abs(logits[t - 1, int(x[0, t]) + B] - logits[t - 1, int(x[0, t])]))}
+            for t in (mask_a[0] != mask_b[0]).nonzero()[:, 0].tolist()]
+
+
+def order_gate(firsts: list, bits: list) -> bool:
+    """Known answers 1 and 6: pass unless a first token difference or a differing bit has a gap above TOL_ORDER."""
+    return all(r["equal"] or r["gap"] <= TOL_ORDER for r in firsts) and all(b["gap"] <= TOL_ORDER for b in bits)
+
+
+def cached_decode(o, otok, Z, item: dict) -> tuple:
+    """`token_decode`'s own generate call (`bytegraft_score.py:275-279`: BOS and the prompt's tokens, greedy, at most L + 8 tokens,
+    `TokenStop`), with the scores of each step returned: (tokens, per-step logits)."""
+    L = len(item["gold"].encode("utf-8"))
+    ids = [otok.bos_token_id] + otok.encode(item["context"], add_special_tokens=False)
+    x = torch.tensor([ids], device=o.device)
+    res = o.generate(x, attention_mask=torch.ones_like(x), max_new_tokens=L + Z.EXTRA_NEW, do_sample=False, pad_token_id=otok.pad_token_id,
+                     stopping_criteria=[Z.TokenStop(L, len(ids), Z.token_byte_map(otok))], output_scores=True, return_dict_in_generate=True)
+    return res.sequences[0, len(ids):].tolist(), [sc[0].detach().float().cpu() for sc in res.scores]
 
 
 def gold_departure(tokens: list, to_bytes: dict, gold: bytes):
@@ -171,11 +222,11 @@ class Join:
         self.forwards["O"] += 1
         return logits, len(shared) / len(ids), len(ids) - 1 in shared
 
-    def decode(self, item: dict, cond: str, scratch: bool = False) -> dict:
+    def decode(self, item: dict, cond: str, scratch: bool = False, keep_logits: bool = False) -> dict:
         """One greedy decode of `item` by O under `cond` ("O": O alone, step by step; else a join), stop and length as `token_decode`."""
         O, gold = self.models["O"], item["gold"].encode("utf-8")
         ids = [self.otok.bos_token_id] + self.otok.encode(item["context"], add_special_tokens=False)
-        n_prompt, steps, states, done, keep = len(ids), [], {}, b"", not scratch
+        n_prompt, steps, states, done, keep, kept = len(ids), [], {}, b"", not scratch, []
         for _ in range(len(gold) + self.Z.EXTRA_NEW):
             if cond == "O":
                 with torch.no_grad():
@@ -191,6 +242,8 @@ class Join:
                 logits, share, last = self.step(ids, states, "O" if cond == "identity" else JOINS.get(cond, "F"), self.sets[cond])
                 steps.append({"carried_share": share, "last_carried": last})
             t = int(logits.argmax())
+            if keep_logits:
+                kept.append(logits.detach().float().cpu())
             ids.append(t)
             new_tokens = ids[n_prompt:]
             if t not in self.to_bytes or sum(len(self.to_bytes[i]) for i in new_tokens) >= len(gold):
@@ -200,7 +253,7 @@ class Join:
         return {"id": item["id"], "task": item["task"], "condition": cond, "tokens": tokens, "generated": generated.decode("latin-1"),
                 "correct": generated[:len(gold)] == gold, "first_error": self.Z.first_error(generated[:len(gold)], gold), "stop": stop,
                 "n_steps": len(tokens), "steps": steps, "gold_departure": gold_departure(tokens, self.to_bytes, gold),
-                "states": states if cond != "O" else None}
+                "states": states if cond != "O" else None, "logits": kept}
 
     def forced_logodds(self, item: dict, start: int, q: tuple) -> float:
         """Known answer 3: the joined (all heads, donor F) log-odds of heads_1's target at heads_1's input (`token_input` at O's first wrong
@@ -249,9 +302,23 @@ def tables(items: list, correct: dict) -> dict:
     return {"accuracy": acc, "differences": diff, "readings": read, "paired": paired}
 
 
+def by_task(items: list, recs: dict, joins: list, tab: dict) -> dict:
+    """Per task and join: accuracy beside the share of steps whose newest token (O's last row) was carried, the mean carried share of O's
+    rows, and the carried share at each failing decode's gold departure."""
+    out = {}
+    for t in sorted({x["task"] for x in items}):
+        mine = [x["id"] for x in items if x["task"] == t]
+        out[t] = {c: {"accuracy": tab["accuracy"]["all"][c][t]["mean"],
+                      "newest_token_carried": float(np.mean([s["last_carried"] for i in mine for s in recs[c][i]["steps"]])),
+                      "carried_share": float(np.mean([s["carried_share"] for i in mine for s in recs[c][i]["steps"]])),
+                      "share_at_gold_departure": [recs[c][i]["share_at_gold_departure"] for i in mine if not recs[c][i]["correct"]]} for c in joins}
+    return out
+
+
 # ------------------------------------------------------------------------------------------------ the job
 def sample(dev: dict, exclude: set, per_word: int, per_other: int) -> tuple:
-    """Per task a seeded sample of dev items, heads_1's fit items left out: per_word for the word tasks, per_other for the others."""
+    """Per task a seeded sample of dev items outside `exclude` (heads_1's fit words and sentences), drawn from the rest: per_word for the
+    word tasks, per_other for the others."""
     out, left_out = [], {}
     for t in sorted({x["task"] for x in dev.values()}):
         ids = sorted(i for i, x in dev.items() if x["task"] == t)
@@ -333,12 +400,17 @@ def main() -> None:
         stop("known answer 4")
 
     t0 = time.time()
-    exclude = set(hm["items"]["part1"]["F"]["fit"]) | set(hm["items"]["part1"]["S+P0"]["fit"])
+    fit = set(hm["items"]["part1"]["F"]["fit"]) | set(hm["items"]["part1"]["S+P0"]["fit"])
+    units = {dev[i]["word_or_sentence"] for i in fit}
+    exclude = {i for i, x in dev.items() if x["word_or_sentence"] in units}         # heads_1's fit words and sentences, in every task
     ids, left_out = sample(dev, exclude, a.per_word, a.per_other)
     items = [dev[i] for i in ids]
     assert any(x["task"] in WORD_TASKS for x in items), "no word task in the sample"
     J = Join(lib, models, otok, hm["part1_F_fit"]["order"])
     out.save("items", {"n": len(items), "by_task": dict(collections.Counter(x["task"] for x in items)), "left_out_heads_fit": left_out,
+                       "left_out_rule": "every dev item whose word_or_sentence is in heads_1's fit half of either donor; the sample is drawn "
+                                        "from the rest by the same seed rule", "fit_items": len(fit), "fit_units": len(units),
+                       "left_out_total": len(exclude),
                        "ids": ids, "joins": joins}, t0)
 
     # -------------------------------------------------------------------- known answers
@@ -347,32 +419,44 @@ def main() -> None:
     pub_ids = sorted(rows_o)
     pick = pub_ids[::max(1, len(pub_ids) // KA_ITEMS)][:KA_ITEMS]
     ka["1_published_differ"] = [i for i in pick if J.Z.token_decode(o, otok, published[i])["generated"] != bytes(rows_o[i]["generated"])]
+    cached = {x["id"]: cached_decode(o, otok, J.Z, x) for x in k_items}
     plain = {x["id"]: J.Z.token_decode(o, otok, x) for x in k_items}
-    alone = {x["id"]: J.decode(x, "O") for x in k_items}
-    ka["1_step_differ"] = [i for i in plain if (bytes(plain[i]["generated"]), plain[i]["stop"]) != (alone[i]["generated"].encode("latin-1"), alone[i]["stop"])]
-    gates["1 the step path and the published rows reproduce O"] = len(pick) == KA_ITEMS and not ka["1_published_differ"] and not ka["1_step_differ"]
+    ka["1_cached_differ"] = [i for i in plain if J.Z.token_result(cached[i][0], J.to_bytes, otok.eos_token_id, len(dev[i]["gold"].encode("utf-8")))
+                             != (plain[i]["stop"], bytes(plain[i]["generated"]))]     # one path: the same generate call, exact
+    alone = {x["id"]: J.decode(x, "O", keep_logits=True) for x in k_items}
+    ka["1_first_difference"] = {i: first_difference(alone[i]["tokens"], alone[i]["logits"], *cached[i]) for i in alone}
+    ka["1_near_ties"] = sorted(i for i, r in ka["1_first_difference"].items() if not r["equal"] and r["gap"] <= TOL_ORDER)
+    gates["1 the step path and the published rows reproduce O"] = (len(pick) == KA_ITEMS and not ka["1_published_differ"] and not ka["1_cached_differ"]
+                                                                  and order_gate(list(ka["1_first_difference"].values()), []))
+    del cached
     t1, n1 = time.time(), sum(J.forwards.values())
-    runs = {c: {x["id"]: J.decode(x, c) for x in k_items} for c in ("identity", "empty", "all", "all_in_order")}
+    runs = {c: {x["id"]: J.decode(x, c, keep_logits=c == "all") for x in k_items} for c in ("identity", "empty", "all", "all_in_order")}
     joined_s = (time.time() - t1) / max(1, sum(len(r["steps"]) for c in runs for r in runs[c].values()))
-    scratch = {x["id"]: J.decode(x, "all", scratch=True) for x in k_items}
+    scratch = {x["id"]: J.decode(x, "all", scratch=True, keep_logits=True) for x in k_items}
     J.memo.clear()
     ka["2_identity_differ"] = [i for i in alone if runs["identity"][i]["tokens"] != alone[i]["tokens"]]
     ka["5_empty_differ"] = [i for i in alone if runs["empty"][i]["tokens"] != alone[i]["tokens"]]
     ka["5_in_order_differ"] = [i for i in alone if runs["all_in_order"][i]["tokens"] != runs["all"][i]["tokens"]]
-    ka["6_scratch_differ"] = [i for i in alone if scratch[i]["tokens"] != runs["all"][i]["tokens"]]
-    masks = {}
+    ka["6_first_difference"] = {i: first_difference(runs["all"][i]["tokens"], runs["all"][i]["logits"], scratch[i]["tokens"], scratch[i]["logits"])
+                                for i in alone}
+    masks, bits = {}, []
     for x in k_items:
         r = runs["all"][x["id"]]
         st = r["states"]["F"]
         text = bytes(t - J.Z.OFFSET for t in st["x"][0, st["n_prompt"]:].tolist())
         if text and text.decode("utf-8", "replace").encode("utf-8") == text:
             for n in ("F", "S"):
-                want = lib._decide(models[n], {**x, "gold": text.decode("utf-8") + "#"}, len(text))[1]
-                masks[f"{n}:{x['id']}"] = bool(torch.equal(want, r["states"][n]["mask"]))
-    ka["6_decide_masks_equal"] = masks
+                wx, want, wl = lib._decide(models[n], {**x, "gold": text.decode("utf-8") + "#"}, len(text))
+                diff = bit_gaps(want, r["states"][n]["mask"], wl, wx, J.Z.BOUNDARY)
+                masks[f"{n}:{x['id']}"] = {"equal": not diff, "differing_bits": diff}
+                bits += diff
+    ka["6_decide_masks"] = masks
+    ka["6_near_ties"] = {"tokens": sorted(i for i, r in ka["6_first_difference"].items() if not r["equal"] and r["gap"] <= TOL_ORDER),
+                         "bits": [b for b in bits if b["gap"] <= TOL_ORDER]}
     gates["2 O's own heads as the donor give O's tokens"] = not ka["2_identity_differ"]
     gates["5 the empty set gives O's tokens; all heads in F's order give the all-heads tokens"] = not ka["5_empty_differ"] and not ka["5_in_order_differ"]
-    gates["6 the kept, extended parses give the from-scratch tokens and _decide's masks"] = not ka["6_scratch_differ"] and all(masks.values())
+    gates["6 the kept, extended parses give the from-scratch tokens and _decide's masks"] = order_gate(list(ka["6_first_difference"].values()), bits)
+    del runs, scratch, alone, plain        # the kept donor states (about 3 GB on the GPU) and logits of the known answers' decodes
     gaps = {}
     for r in h2:
         x = dev[r["id"]]
@@ -383,7 +467,8 @@ def main() -> None:
     ka["3_summary"] = {"n": len(gaps), "median": float(np.median(list(gaps.values()))), "max": float(max(gaps.values())),
                        "first_token_items": sum(r["start"] == 0 for r in h2)}
     gates["3 the joined log-odds at heads_1's position equals heads_1's"] = ka["3_summary"]["max"] < TOL_KA3
-    out.save("known_answers", {"gates": gates, **ka, "seconds_per_joined_step": joined_s, "forwards": dict(J.forwards), "memory": T.memory()}, t0)
+    out.save("known_answers", {"gates": gates, **ka, "tolerance_order": TOL_ORDER, "seconds_per_joined_step": joined_s,
+                               "forwards": dict(J.forwards), "memory": T.memory()}, t0)
     if not all(gates.values()):
         stop("known answers " + ", ".join(k for k, v in gates.items() if not v))
     gold_tokens = sum(len(otok.encode(x["gold"], add_special_tokens=False)) for x in items)
@@ -399,10 +484,10 @@ def main() -> None:
         recs["O_plain"][x["id"]] = {"id": x["id"], "task": x["task"], "condition": "O_plain", "generated": bytes(p["generated"]).decode("latin-1"),
                                     "correct": bool(p["correct"])}
         rec = J.decode(x, "O")
-        recs["O"][x["id"]] = {k: v for k, v in rec.items() if k != "states"}
+        recs["O"][x["id"]] = {k: v for k, v in rec.items() if k not in ("states", "logits")}
         for c in joins:
             r = J.decode(x, c)
-            r = {k: v for k, v in r.items() if k != "states"}
+            r = {k: v for k, v in r.items() if k not in ("states", "logits")}
             r["departs_from_O"] = first_departure(r["tokens"], rec["tokens"])
             d = r["gold_departure"]
             r["share_at_gold_departure"] = r["steps"][d]["carried_share"] if d is not None and d < len(r["steps"]) else None
@@ -420,15 +505,21 @@ def main() -> None:
     correct["F"] = [bool(rows_f[i]["correct"]) for i in ids]
     tab = tables(items, correct)
     fails = [r for c in joins for r in recs[c].values() if not r["correct"]]
+    bt = by_task(items, recs, joins, tab)
     out.save("results", {**tab, "o_step_equals_plain": correct["O"] == correct["O_plain"],
                          "failing_joined_decodes": {c: {"n": sum(not r["correct"] for r in recs[c].values()),
                                                         "gold_departure_steps": dict(collections.Counter(str(r["gold_departure"]) for r in recs[c].values() if not r["correct"]))}
                                                     for c in joins},
                          "carried_share_mean": {c: float(np.mean([s["carried_share"] for r in recs[c].values() for s in r["steps"]])) for c in joins},
                          "last_row_carried_share": {c: float(np.mean([s["last_carried"] for r in recs[c].values() for s in r["steps"]])) for c in joins},
+                         "by_task": bt,
+                         "rows": "the F joins carry only at rows that both F's and S's parses match (heads_1's row rule, needed for the S "
+                                 "control), so they measure the joined system restricted to those rows",
                          "failing_examples": fails[:5]}, t0)
     out.m["status"] = "ok"
     out.save("summary", {"readings": tab["readings"], "means": {g: {c: tab["accuracy"][g][c]["mean"] for c in correct} for g in tab["accuracy"]},
+                         "accuracy_and_newest_token_carried_by_task": {t: {c: [v["accuracy"], v["newest_token_carried"]] for c, v in r.items()}
+                                                                       for t, r in bt.items()},
                          "forwards": dict(J.forwards), "memory": T.memory()}, time.time())
     print("BYTEGRAFT_JOIN_OK", flush=True)
 

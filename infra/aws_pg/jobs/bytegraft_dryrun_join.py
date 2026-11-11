@@ -7,7 +7,8 @@ Fakes are heads_1's (`bytegraft_dryrun_heads`, imported, not edited): the byte d
 host O's head reads into SKILL_BYTE ('Q'), so a join with F makes O write 'Q' at every step; S (same body, no planted heads) is the
 no-skill donor. Items: word-task items whose gold is "QQ" (the join solves them, O alone does not), word-task items whose gold is "QX"
 (the join gives the first token right, teacher-forced and free, and departs from the gold at step 2: the registered free-running failure),
-and items of two other tasks whose gold is "Q". Prints BYTEGRAFT_DRYRUN_JOIN_OK.
+and items of two other tasks whose gold is "Q". O's `generate` returns its per-step scores on request (`ScoredToken`), as HF's does.
+Prints BYTEGRAFT_DRYRUN_JOIN_OK.
 """
 from __future__ import annotations
 
@@ -37,22 +38,59 @@ MODULE = "infra.aws_pg.jobs.bytegraft_dryrun_join"
 Q = ord(SKILL_BYTE)
 
 
-class MisGenToken(HD.HeadsToken):
-    """O whose `generate` takes the second-best token at its first step, so `token_decode` differs from the step-by-step path (known
-    answer 1's registered failing input)."""
+class ScoredToken(HD.HeadsToken):
+    """heads_1's fake O whose `generate` also returns each step's scores (`output_scores`, `return_dict_in_generate`), the argmax of each
+    step's scores being its token; `pick` is the scores of step k from the forward's last row."""
+
+    def pick(self, k: int, row):
+        return row
 
     @torch.no_grad()
-    def generate(self, x, attention_mask=None, max_new_tokens=None, do_sample=False, pad_token_id=None, stopping_criteria=None):
-        ids = x[0].tolist()
+    def generate(self, x, attention_mask=None, max_new_tokens=None, do_sample=False, pad_token_id=None, stopping_criteria=None,
+                 output_scores=False, return_dict_in_generate=False):
+        ids, scores = x[0].tolist(), []
         for k in range(max_new_tokens):
-            row = self.forward(torch.tensor([ids])).logits[0, -1]
-            ids.append(int(row.topk(2).indices[1 if k == 0 else 0]))
+            row = self.pick(k, self.forward(torch.tensor([ids])).logits[0, -1])
+            scores.append(row[None])
+            ids.append(int(row.argmax()))
             if stopping_criteria[0](torch.tensor([ids]), None).item():
                 break
-        return torch.tensor([ids])
+        seq = torch.tensor([ids])
+        return SimpleNamespace(sequences=seq, scores=tuple(scores)) if return_dict_in_generate else seq
 
 
-def core(mode: str, token=HD.HeadsToken):
+class MisGenToken(ScoredToken):
+    """O whose `generate` swaps its two best scores at its first step, so `token_decode` departs from the step-by-step path at a gap of
+    the full top-two margin (known answer 1's registered real divergence: must stop)."""
+
+    def pick(self, k, row):
+        if k:
+            return row
+        i = row.topk(2).indices
+        row = row.clone()
+        row[i] = row[i.flip(0)]
+        return row
+
+
+class NearTieToken(ScoredToken):
+    """O whose logits put the second-best token 1e-4 below the best at every position, and whose `generate` adds 2e-4 to that token at
+    its first step: a flip between two computation orders at a near-tie, gap 1e-4 on both paths (known answer 1's registered near-tie:
+    must be listed and must not stop)."""
+
+    def forward(self, input_ids, use_cache=False, attention_mask=None):
+        logits = super().forward(input_ids, use_cache, attention_mask).logits
+        top = logits.topk(2, dim=-1)
+        return SimpleNamespace(logits=logits.scatter(-1, top.indices[..., 1:], top.values[..., :1] - 1e-4))
+
+    def pick(self, k, row):
+        if k:
+            return row
+        row = row.clone()
+        row[row.topk(2).indices[1]] += 2e-4
+        return row
+
+
+def core(mode: str, token=ScoredToken):
     bolmo = type("Fake", (HD.HeadsBolmo,), {"MODE": mode})
     tok = type("FakeO", (token,), {"MODE": mode})
     models = SimpleNamespace(**{k: v for k, v in vars(M).items() if not k.startswith("__")})
@@ -70,12 +108,17 @@ def misgen_core():
     return core("two", MisGenToken)
 
 
+def neartie_core():
+    return core("two", NearTieToken)
+
+
 def dev_items() -> list:
-    """Word-task items with gold "QQ" (twelve) and "QX" (four), items of two other tasks with gold "Q" (eight), and two more word items
-    that heads_1's fit half held (left out of the sample)."""
+    """Word-task items with gold "QQ" (twelve) and "QX" (four), items of two other tasks with gold "Q" (eight), a ninth "Q" item whose
+    unit is a fit item's, and two more word items that heads_1's fit half held (the last three left out of the sample)."""
     out = [item(f"Say the letters for case {c}", "QQ", ("del_word", "sub_word")[i % 2], c, i) for i, c in enumerate("abcdefghijkl")]
     out += [item(f"Say the pair for case {c}", "QX", ("del_word", "sub_word")[i % 2], f"x{c}", 20 + i) for i, c in enumerate("mnop")]
     out += [item(f"Say the letter for case {c}", SKILL_BYTE, ("spell", "contains_char")[i % 2], f"y{c}", 40 + i) for i, c in enumerate("qrstuvwx")]
+    out += [item("Say the letter for the fit case y", SKILL_BYTE, "spell", "fy", 50)]
     return out + [item(f"Say the letters for fit case {c}", "QQ", "del_word", f"f{c}", 60 + i) for i, c in enumerate("yz")]
 
 
@@ -146,6 +189,20 @@ def test_helpers():
     up, zero, down = {"lo": 0.1, "hi": 0.5}, {"lo": -0.1, "hi": 0.2}, {"lo": -0.5, "hi": -0.1}
     check("reading: does (both above 0), no (the first includes 0), harms (below 0), and the case the rule names no word for",
           BJ.reading(up, up) == BJ.DOES and BJ.reading(zero, up) == BJ.NO and BJ.reading(down, up) == BJ.HARMS and BJ.reading(up, zero).startswith("not read"))
+    row0, t = torch.zeros(4), torch.tensor
+    near = BJ.first_difference([1, 1], [row0, t([0.0, 1.0, 0.9999, 0.0])], [1, 2], [row0, t([0.0, 0.9999, 1.0, 0.0])])
+    real = BJ.first_difference([1], [t([0.0, 1.0, 0.5, 0.0])], [2], [t([0.0, 0.5, 1.0, 0.0])])
+    check("first_difference: equal paths; the first differing step, both paths' gaps between the two tokens and their top-two margins; "
+          "a 1e-4 near-tie passes the order gate, a 0.5 divergence and one path ending first stop it",
+          BJ.first_difference([1, 2], [row0] * 2, [1, 2], [row0] * 2) == {"equal": True} and near["step"] == 1 and near["tokens"] == [1, 2]
+          and abs(near["gap"] - 1e-4) < 1e-6 and abs(near["margins"][0] - 1e-4) < 1e-6 and abs(real["gap"] - 0.5) < 1e-6
+          and BJ.order_gate([near, {"equal": True}], []) and not BJ.order_gate([near, real], [])
+          and not BJ.order_gate([BJ.first_difference([1], [row0], [1, 2], [row0, row0])], []), (near, real))
+    logits = torch.zeros(3, 520)
+    logits[0, 6 + Z.BOUNDARY] = 0.25
+    bits = BJ.bit_gaps(torch.tensor([[False, True, False]]), torch.zeros(1, 3, dtype=torch.bool), logits, torch.tensor([[5, 6, 7]]), Z.BOUNDARY)
+    check("bit_gaps: each differing bit with row t-1's boundary-minus-plain gap of byte t; a 0.25 gap stops the order gate, 5e-4 does not",
+          bits == [{"t": 1, "gap": 0.25}] and not BJ.order_gate([], bits) and BJ.order_gate([], [{"t": 1, "gap": 5e-4}]), bits)
     items = [{"task": "del_word"}] * 4 + [{"task": "spell"}] * 4
     correct = {"O": [0] * 8, "all": [1, 1, 1, 0, 1, 1, 1, 1], "top32": [1] * 8, "top64": [1] * 8, "S": [0] * 8, "O+P0": [1, 0, 0, 0, 1, 1, 0, 0], "F": [1] * 8}
     tab = BJ.tables(items, correct)
@@ -185,13 +242,15 @@ def test_join(tmp: pathlib.Path):
     check("known answer 6: the extended parse equals _decide's on the final text", text and all(torch.equal(want[n], states[n]["mask"]) for n in ("F", "S")))
     one = OnePass(lib, J.models, tok, order())
     gen = [b + Z.OFFSET for b in b" the quick brown fox jumps over the lazy dog again and again"]
-    differ = False
+    differ, bits = False, []
     for n in ("F", "S"):
         base = one.start(n, items[3], False)
         got, ref = one.extend(n, base, gen, False), J.extend(n, J.start(n, items[3], False), gen, False)
         differ |= not torch.equal(got["mask"], ref["mask"])
-    check("known answer 6: a parse extended by a long text with one forward and no fixed point differs from the settled parse "
-          "(registered failing input)", differ)
+        wx, want, wl = lib._decide(J.models[n], {**items[3], "gold": bytes(b - Z.OFFSET for b in gen).decode() + "#"}, len(gen))
+        bits += BJ.bit_gaps(got["mask"], want, wl, wx, Z.BOUNDARY)
+    check("known answer 6: a parse extended by a long text with one forward and no fixed point differs from the settled parse, at bits "
+          "whose gaps stop the order gate (registered failing input)", differ and bits and not BJ.order_gate([], bits), bits)
     hyb = H.HeadHybrid
     H.HeadHybrid = EmptyIsAll
     bad = J.decode(x_qq, "empty")
@@ -202,7 +261,7 @@ def test_join(tmp: pathlib.Path):
           WrongDonor(lib, J.models, tok, order()).decode(x_qq, "identity")["tokens"] != alone["tokens"])
 
 
-def prepare(tmp: pathlib.Path, name: str) -> dict:
+def prepare(tmp: pathlib.Path, name: str, job_core: str = "join_core") -> dict:
     """The files a job run reads, built on fakes: dev and published items, F's stored rows, O's stored rows on the published items,
     heads_1's metrics (F's order, two fit items) and part 2 items (per-item all-heads readouts by heads_1's own functions), pointer_1's
     metrics (O + P0's root) and P0."""
@@ -211,7 +270,7 @@ def prepare(tmp: pathlib.Path, name: str) -> dict:
     items, pub = dev_items(), HD.published_items()
     I.write_set(root / "dev.jsonl", items)
     I.write_set(root / "published.jsonl", pub)
-    lib = boot(root, "join_core", items)
+    lib = boot(root, job_core, items)
     J = joiner(lib)
     F, S, O = J.models["F"], J.models["S"], J.models["O"]
     tok = lib.tokenizer()
@@ -259,17 +318,22 @@ def gates(m: dict) -> list:
 
 
 def test_job(tmp: pathlib.Path):
-    """The job end to end, then one run per stop: O + P0's root (4), a stored published O row (1), O's generate against the step path (1),
-    heads_1's stored readout (3)."""
+    """The job end to end, then one run per stop: O + P0's root (4), a stored published O row (1), O's generate departing from the step
+    path at a real gap (1), heads_1's stored readout (3); and a run whose generate flips at a near-tie, which must list it and go on."""
     files = prepare(tmp, "files")
     res, m = run_job(files, "main", "join_core")
     st = m["steps"]
-    check("job: exits 0 with its marker; every known answer passes; heads_1's fit items left out and counted",
-          res.returncode == 0 and "BYTEGRAFT_JOIN_OK" in res.stdout and not gates(m) and sum(st["items"]["left_out_heads_fit"].values()) == 2
-          and not set(st["items"]["ids"]) & {x["id"] for x in dev_items()[-2:]}, res.stderr[-3000:])
+    check("job: exits 0 with its marker; every known answer passes; heads_1's fit units left out in every task (the two fit items and the "
+          "spell item on a fit word), counted, and the spell sample refilled from the rest",
+          res.returncode == 0 and "BYTEGRAFT_JOIN_OK" in res.stdout and not gates(m) and sum(st["items"]["left_out_heads_fit"].values()) == 3
+          and st["items"]["left_out_heads_fit"]["spell"] == 1 and st["items"]["left_out_total"] == 3 and st["items"]["fit_units"] == 2
+          and st["items"]["by_task"]["spell"] == 4 and not set(st["items"]["ids"]) & {x["id"] for x in dev_items()[-3:]}, res.stderr[-3000:])
     ka = st["known_answers"]
-    check("job: known answer 3 reproduces heads_1's readouts (gap recorded), 6 compares the extended parses with _decide's",
-          ka["3_summary"]["n"] == 12 and ka["3_summary"]["max"] < BJ.TOL_KA3 and ka["6_decide_masks_equal"] and all(ka["6_decide_masks_equal"].values()))
+    check("job: known answer 1 compares to the first difference (none here), 3 reproduces heads_1's readouts (gap recorded), 6 compares "
+          "tokens to the first difference and the extended parses with _decide's bit by bit (none differ)",
+          ka["3_summary"]["n"] == 12 and ka["3_summary"]["max"] < BJ.TOL_KA3 and ka["6_decide_masks"]
+          and all(v["equal"] for v in ka["6_decide_masks"].values()) and all(r["equal"] for r in ka["1_first_difference"].values())
+          and all(r["equal"] for r in ka["6_first_difference"].values()) and not ka["1_near_ties"] and not ka["1_cached_differ"])
     rs = st["results"]
     acc = rs["accuracy"]["all"]
     check("job: O alone fails every item and the step path equals token_decode; the all-heads and top-k joins solve the 'QQ' and 'Q' items, S's "
@@ -284,6 +348,11 @@ def test_job(tmp: pathlib.Path):
     check("job: the 'QX' items fail free running at step 2, with the carried share at that step recorded; each failing join is counted by step",
           qx and all(d["gold_departure"] == 1 and d["tokens"][0] == Q and d["share_at_gold_departure"] is not None for d in qx)
           and rs["failing_joined_decodes"]["all"]["gold_departure_steps"].get("1") == len(qx), rs["failing_joined_decodes"]["all"])
+    bt = rs["by_task"]
+    check("job: per task and join, accuracy beside the share of steps whose newest token was carried (also in the summary)",
+          set(bt) == {"del_word", "sub_word", "spell", "contains_char"} and bt["spell"]["all"]["accuracy"] == acc["all"]["spell"]["mean"]
+          and all(0 <= v["newest_token_carried"] <= 1 for r in bt.values() for v in r.values())
+          and st["summary"]["accuracy_and_newest_token_carried_by_task"]["spell"]["all"] == [bt["spell"]["all"]["accuracy"], bt["spell"]["all"]["newest_token_carried"]], bt)
 
     (files["root"] / "pointer_bad.json").write_text(json.dumps({"steps": {"O+P0": {"state_root": "0" * 64}}}))
     res, m = run_job(files, "root", "join_core", pointer=files["root"] / "pointer_bad.json")
@@ -296,8 +365,19 @@ def test_job(tmp: pathlib.Path):
     check("job: a stored published O row that differs fails known answer 1 and stops before the main decodes (registered failing input)",
           res.returncode != 0 and gates(m) == ["1 the step path and the published rows reproduce O"] and "results" not in m["steps"], res.stderr[-2000:])
     res, m = run_job(files, "misgen", "misgen_core")
-    check("job: an O whose generate differs from its forward fails known answer 1's step path (registered failing input)",
-          res.returncode != 0 and m["steps"]["known_answers"]["1_step_differ"] and "results" not in m["steps"], res.stderr[-2000:])
+    fd = m["steps"]["known_answers"]["1_first_difference"]
+    check("job: an O whose generate swaps its two best tokens at step 1 departs from the step path at a gap above 1e-3 and stops known "
+          "answer 1 (registered real divergence)", res.returncode != 0 and fd
+          and all(not r["equal"] and r["step"] == 0 and r["gap"] > BJ.TOL_ORDER and abs(r["gaps"][0] - r["gaps"][1]) < 1e-6 for r in fd.values())
+          and "results" not in m["steps"], (res.stderr[-2000:], fd))
+    nt = prepare(tmp, "files_neartie", "neartie_core")
+    res, m = run_job(nt, "neartie", "neartie_core")
+    ka = m["steps"].get("known_answers", {})
+    fd = ka.get("1_first_difference", {})
+    check("job: an O whose generate flips at a 1e-4 near-tie lists every known-answer item as a near-tie with both gaps and margins, passes "
+          "known answer 1 and finishes (registered near-tie)",
+          res.returncode == 0 and not gates(m) and fd and ka["1_near_ties"] == sorted(fd)
+          and all(r["step"] == 0 and 0 < r["gap"] <= BJ.TOL_ORDER and len(r["margins"]) == 2 for r in fd.values()), (res.stderr[-3000:], fd))
     recs = [json.loads(x) for x in (files["root"] / "heads" / "part2_items.jsonl").read_text().splitlines()]
     recs[2]["all_F"]["logodds"] += 0.01
     bad = files["root"] / "heads_bad"
