@@ -1931,3 +1931,118 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   - (e) Lesson: a scorer's stop rule is read against the task before a task's number is quoted. Here a copy was scored as a
     deletion.
 
+## 2026-11-11, `join_3`: under strict scoring the join holds on 480 of `join_2`'s items (token model 22.7% alone, 45.6% joined over the 12 tasks); a no-skill donor whose change lands at F's size gives 19.0%; with F's writes taken from another item the token model writes that other item's text (397 of 480 items), so the joined text is F's content
+
+- **Run:** `results/bytegraft/join/join_3` (STATUS `exit=0`; `out/metrics.json` `steps.{known_answers,items,results,summary}`,
+  `out/decodes.jsonl` 3,840 rows: id, task, condition, generated, correct, correct_old), `bytegraft_join` at `87cbfadcd` (branch
+  `research/bytegraft-tails`), instance `i-05568604a2740d75b`, g6e.2xlarge, launched 04:03:11Z, results written 04:45:54Z. Reviewed
+  before launch (`review_2026-11-11_join3.md` on the tails branch): one W finding, that the size match must be made on what lands
+  after `post_attention_layernorm`, and C1 to C3; all fixed before launch (`NOTES_join.md`). Items (`steps.items`): 480, a seeded 40
+  per task from `join_2`'s 600 published items; every other item was found inside the sample. Scoring (`results.scoring.rules`):
+  every decode runs through the closing quote and is right only when its bytes equal the gold plus the quote; the old flag (the
+  first len(gold) bytes) is stored beside it. Rows carried (`results.carried_share_mean`): 0.966 of O's rows for the F join, 0.859
+  for the other-item join. Analysis of the stored rows: `results/join_3/other_follows.{py,json}`.
+- **Conditions** (all 256 heads in every join): O alone; joined to F on the item's own run (`all`); joined to the no-skill donor S
+  (`S`); `S_scaled`, the S join with S's correction scaled per item, layer and step so that the change that lands after
+  `post_attention_layernorm` equals what F's correction lands in the same forward; `other`, F's writes from another item of the same
+  task (sharing neither word nor sentence, opposite gold on contains_char and contains_word; template rows map to themselves, the
+  last line is aligned from its end); F alone; O + P0.
+- **Known answers passed** (`known_answers.gates`, ten): `join_2`'s first seven (its two for the match connection do not apply);
+  the old rule's flags and first len(gold) bytes reproduce `join_2`'s item by item (10); the scaled S join with k forced to 1 equals
+  the plain S join exactly (11); the other-item join with the item as its own other equals the F join exactly (12). O's plain decode
+  equals its step path on every item (`results.o_step_equals_plain`).
+- **Whole items right, strict rule** (`results.accuracy.all.<condition>.<task>.mean`, equal to `results.scoring.strict.accuracy`;
+  40 items per task):
+
+| task | O alone | joined to F | joined to S (no skill) | S scaled to F's landed size | F's writes from another item | F alone | O + P0 |
+|---|---|---|---|---|---|---|---|
+| del_word | 0.03 | 0.57 | 0.03 | 0.03 | 0.00 | 0.60 | 0.42 |
+| sub_word | 0.25 | 0.75 | 0.25 | 0.15 | 0.00 | 0.75 | 0.68 |
+| ins_word | 0.12 | 0.70 | 0.12 | 0.12 | 0.00 | 0.78 | 0.28 |
+| swap_word | 0.00 | 0.38 | 0.00 | 0.03 | 0.00 | 0.40 | 0.20 |
+| contains_word | 0.47 | 0.75 | 0.53 | 0.65 | 0.17 | 0.97 | 0.72 |
+| contains_char | 0.50 | 0.85 | 0.47 | 0.50 | 0.20 | 0.50 | 0.53 |
+| spell | 0.62 | 0.50 | 0.57 | 0.57 | 0.00 | 0.78 | 0.15 |
+| spell_inverse | 0.57 | 0.55 | 0.33 | 0.12 | 0.00 | 0.78 | 0.55 |
+| del_char | 0.00 | 0.12 | 0.00 | 0.03 | 0.00 | 0.10 | 0.00 |
+| ins_char | 0.15 | 0.10 | 0.05 | 0.07 | 0.00 | 0.25 | 0.00 |
+| sub_char | 0.00 | 0.17 | 0.00 | 0.00 | 0.00 | 0.23 | 0.03 |
+| swap_char | 0.00 | 0.03 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| **mean, 12 tasks** | 0.227 (0.194 to 0.258) | 0.456 (0.419 to 0.494) | 0.196 (0.165 to 0.227) | 0.190 (0.160 to 0.219) | 0.031 (0.017 to 0.046) | 0.510 (0.473 to 0.548) | 0.296 (0.263 to 0.327) |
+| **mean, five word tasks** | 0.175 (0.130 to 0.225) | 0.630 (0.565 to 0.690) | 0.185 (0.140 to 0.235) | 0.195 (0.150 to 0.240) | 0.035 (0.015 to 0.060) | 0.700 (0.640 to 0.760) | 0.460 (0.400 to 0.520) |
+
+  Entries are counts out of 40 at two decimals as Python prints them (0.575 prints 0.57, 0.225 prints 0.23); the exact value is at
+  the key. `O_plain` (plain `token_decode`) equals `O` on every task. By the old rule (`summary.means_old_rule`), 12 tasks then word
+  tasks: O 0.246, 0.175; joined 0.479, 0.630; S 0.219, 0.185; S_scaled 0.206, 0.195; other 0.031, 0.035; F 0.531, 0.700; O + P0
+  0.329, 0.470. `other_follows.json` recomputes every strict mean from the stored rows: equal to `metrics.json`.
+
+  Paired differences, strict rule (`results.scoring.strict.controls.differences.{all,word}.<difference>.mean`; the first two also in
+  `results.differences`):
+
+| difference | 12 tasks | five word tasks |
+|---|---|---|
+| joined − O alone | +0.229 (0.190 to 0.269) | +0.455 (0.380 to 0.525) |
+| joined − S | +0.260 (0.219 to 0.304) | +0.445 (0.365 to 0.515) |
+| joined − S_scaled | +0.267 (0.227 to 0.306) | +0.435 (0.365 to 0.505) |
+| joined − other | +0.425 (0.385 to 0.465) | +0.595 (0.525 to 0.660) |
+| S_scaled − O alone | −0.0375 (−0.0625 to −0.0125) | +0.020 (−0.025 to +0.065) |
+| other − O alone | −0.196 (−0.229 to −0.163) | −0.140 (−0.195 to −0.090) |
+
+  Items fixed and broken against O alone (`results.paired.O`): joined 127 and 17; S 5 and 20; S_scaled 16 and 34; other 4 and 98.
+  Against O + P0 (`results.paired.O+P0`): joined 113 and 36. Items whose tokens differ from O alone (`summary.tokens_differ_from_O`):
+  F join 344, S 145, S_scaled 271, other 431.
+- **The size match** (`results.scoring.landed.S_scaled`): 39,840 layer-steps, F lands something on every one; the achieved ratio
+  (S_scaled's landed size over F's in the same forward) lies inside [0.8, 1.25] on 1.0 of them, saturated 0.0, 1.0000 to 1.0005 from
+  the 5th to the 95th percentile. Median k per layer (`k_by_layer.median`): 7.28 at layer 0, 1.56 to 2.45 at layers 1 to 15.
+  Against the F join's own run at the first step, where every join reads the same text (`landed.first_step_landed_over_F`, median
+  and 5th to 95th percentile over items and layers): plain S 0.17 (0.02 to 0.33), S_scaled 1.26 (0.91 to 1.50), other 0.97 (0.93
+  to 1.04).
+- **Printed readings (frozen, strict rule;** `summary.strict_readings`**):** for both means "the gain is the donor's skill on this
+  item". Share of the gain given by S_scaled: 0.04 (word tasks) and −0.16 (12 tasks); by other: −0.31 and −0.85. "A matched push
+  without skill gives part of it" and "another item's writes give part of it" did not print (neither interval lies above 0); "the
+  scaled no-skill donor could not be matched" did not print (`landed.S_scaled.matched` true). The old rule prints the same sentence
+  (`results.scoring.old.controls.readings`). `join_1`'s per-task rule (`results.readings.all`, strict) prints "the joined token model
+  does the task" for the five word tasks, contains_char, del_char, sub_char and both means, and "no" for spell, spell_inverse,
+  ins_char and swap_char; by the old rule del_char reads "no".
+- **Which item the text follows** (`results/join_3/other_follows.json` `follow_total`, `follow_by_task`; the text before the first
+  quote compared with each gold by `difflib` ratio). Under the other-item join the text is closer to the other item's gold than to
+  the item's own on 397 of 480 items (own 74, tie 9) and equals the other item's gold on 160. Per task, closer to the other item:
+  contains_word 33, del_word 40, ins_word 40, sub_word 39, swap_word 40, contains_char 32, spell 38, spell_inverse 39, del_char 33,
+  ins_char 20, sub_char 24, swap_char 19 of 40. The F join follows its own item on 461 of 480, S_scaled on 439. On the Yes/No tasks
+  (`decodes.jsonl`): on contains_char O, F and S_scaled answer "No" on all 40; the other-item join answers "Yes" on 12 of the 20
+  items whose other item's gold is "Yes" and on 0 of the 20 whose other item's gold is "No". On contains_word it answers "Yes" on 20
+  of 20 and 7 of 20.
+- **Samples** (`decodes.jsonl`, which stores no probabilities). `published:del_word:009539`, last prompt line `Delete every instance
+  of " they " in " And they lived happily ever after. ". Answer: "`, gold ` And lived happily ever after.` then ` "`: O alone wrote
+  ` And they lived happily ever after` (wrong); joined ` And lived happily ever after. "` (right); S_scaled ` And they lived ever
+  after. "` (wrong: it deleted "happily"); with F's writes from `del_word:009954` (delete " Tim " in " Tim and Kim are scared. ") it
+  wrote ` Kim and are scared. "` (wrong: the other item's sentence). `published:contains_char:002972`, `Is there a " c " in "
+  administration "? Answer: "`, gold `No`: O, the join and S_scaled wrote `No"` (right); with F's writes from
+  `contains_char:002391` (" a " in " sales ", gold Yes) it wrote `Yes` (wrong: the other item's answer).
+- **Readings (the coordinator's; one run, 40 items per task, items already decoded in `join_2`):**
+  1. Under strict scoring the join holds: +0.229 over O alone on the 12 tasks and +0.455 on the word tasks. Strict scoring lowers O
+     and the join by about two points each (0.246 to 0.227; 0.479 to 0.456).
+  2. The audit's finding on the unmatched control is answered. A no-skill donor whose change lands at F's size on every layer-step
+     leaves the host below O alone (0.190 against 0.227; 16 items fixed, 34 broken). A push of F's size without F's skill does not
+     give the gain. Per task it is not flat: it lowers spell_inverse from 0.575 to 0.125, and reads 0.650 against 0.475 on
+     contains_word (S_scaled − O +0.175, −0.025 to +0.375), where it answers "Yes" on 30 of 40 items, as the F join does.
+  3. The other-item control shows more than it was built for. With F's writes from another item, the host's text follows that other
+     item on 397 of 480 items and is the other item's gold exactly on 160. On the two Yes/No tasks it gives the other item's answer
+     on 32 and 33 of 40. So once F's attention writes replace the host's at the matched rows, the joined text is the donor's
+     content; the host does not answer from its own reading of its prompt. In this join the host supplies its token interface, MLPs,
+     norm and unembedding; which word, which edit and which answer come from the donor. This fits `tails_2` (carrying F's attention
+     outputs gives 0.81 of F's advantage). It also means this join, as built, is not yet the mission's object, a host that computes
+     with what it is given: it is F's attention stream decoded by O.
+  4. contains_char: joined 0.850 on 40 items against O 0.500, F 0.500 and S_scaled 0.500 (right on 15 of 20 "Yes" items and 19 of
+     20 "No" items); the other-item join 0.200, because it gives the other item's opposite answer on 32 of 40. F's writes for an
+     item carry that item's Yes/No answer, although F's own output is "No" on all 40 items. These 40 items are a subsample of
+     `join_2`'s 50, so this is `join_2`'s reading under strict scoring with two new controls, not a fresh replication.
+  5. No model here does character edits under strict scoring: F reads 0.100, 0.250, 0.225, 0.000 on del_char, ins_char, sub_char,
+     swap_char; the join 0.125, 0.100, 0.175, 0.025.
+  6. What follows: `GRAFT.md` first steps, 16 (`join_4`): F's writes carried only at the context rows or only at the deciding rows,
+     and at the deciding rows only at layers 12 to 15 or only at layers 0 to 11, on these 480 items with strict scoring.
+- **Limits:** one run; 40 items per task, all already decoded in `join_2`. The other-item alignment maps the template rows to
+  themselves and aligns the last line from its end; it carries 0.859 of O's rows against the F join's 0.966. The size match is made
+  inside the scaled join's own forward; against the F join's own run the scaled join lands a median 1.26 of F's size at the first
+  step. "Follows" compares the text before the first quote with the two golds by `difflib` ratio.
+

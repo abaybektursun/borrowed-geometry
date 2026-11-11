@@ -307,6 +307,21 @@ that a group matters, where no member does alone, reports it as a group.
    once, because the audit found the control unmatched and the scorer loose. Intention: the join's number under strict scoring,
    with a no-skill donor matched to F on the size of the change, and F's writes from another item as the content control.
    Surprise: the size-matched no-skill donor also raises the host; then the gain is not the donor's skill.
+   Done 2026-11-11 (`JOURNAL.md`; `results/bytegraft/join/join_3/out/metrics.json`): strict scoring on 480 of `join_2`'s items, O
+   alone 0.227, joined 0.456 over the 12 tasks (word tasks 0.175, 0.630; `steps.summary.means`). The no-skill donor matched to F's
+   landed size on every layer-step (`steps.results.scoring.landed.S_scaled`) reads 0.190, 16 items fixed and 34 broken against O
+   alone: the surprise did not happen. F's writes from another item read 0.031, and the text follows that other item on 397 of 480
+   (`results/join_3/other_follows.json` `follow_total`): the joined text is the donor's content.
+16. **`join_4`** (added 2026-11-11 after `join_3`). Conventional version: activation patching by position and by layer, to localize
+   where an effect enters. Doing it: yes, once, as a fork between two readings with different next steps. Intention: carry F's
+   writes only at the context rows (every matched row before the last prompt row) or only at the deciding rows (the last prompt row
+   and every generated row), and for the deciding rows only at layers 12 to 15 or only at layers 0 to 11, on `join_3`'s 480 items
+   with strict scoring. If the context rows alone give at least two thirds of the gain, the host's own deciding rows compute the
+   answer from the donor's writes on the prompt, and agents can look for the named variables there; this would surprise the
+   coordinator. If the deciding rows alone give it, and the last four layers suffice, the join is F's answer read through O's
+   unembedding, and the wholesale join at 1B is not built on further: the next pair must be one where the host has to contribute
+   (the ladder's step 2). If the deciding rows need layers 0 to 11, O's MLPs compute on F's states and the next question is what
+   they add.
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
    on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
    assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is
