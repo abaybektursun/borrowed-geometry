@@ -1,0 +1,7475 @@
+{
+ "items": {
+  "n": 100,
+  "words": 100,
+  "fit": 50,
+  "test": 50,
+  "gold_yes": 53,
+  "gold_no": 47,
+  "fit_yes": 26,
+  "test_yes": 27,
+  "test_ids": [
+   "dev:contains_char:0004",
+   "dev:contains_char:0007",
+   "dev:contains_char:0017",
+   "dev:contains_char:0018",
+   "dev:contains_char:0019",
+   "dev:contains_char:0020",
+   "dev:contains_char:0022",
+   "dev:contains_char:0025",
+   "dev:contains_char:0026",
+   "dev:contains_char:0027",
+   "dev:contains_char:0029",
+   "dev:contains_char:0031",
+   "dev:contains_char:0034",
+   "dev:contains_char:0035",
+   "dev:contains_char:0036",
+   "dev:contains_char:0037",
+   "dev:contains_char:0039",
+   "dev:contains_char:0044",
+   "dev:contains_char:0046",
+   "dev:contains_char:0047",
+   "dev:contains_char:0048",
+   "dev:contains_char:0049",
+   "dev:contains_char:0051",
+   "dev:contains_char:0052",
+   "dev:contains_char:0056",
+   "dev:contains_char:0058",
+   "dev:contains_char:0060",
+   "dev:contains_char:0061",
+   "dev:contains_char:0062",
+   "dev:contains_char:0064",
+   "dev:contains_char:0066",
+   "dev:contains_char:0068",
+   "dev:contains_char:0069",
+   "dev:contains_char:0070",
+   "dev:contains_char:0071",
+   "dev:contains_char:0074",
+   "dev:contains_char:0076",
+   "dev:contains_char:0077",
+   "dev:contains_char:0079",
+   "dev:contains_char:0086",
+   "dev:contains_char:0087",
+   "dev:contains_char:0089",
+   "dev:contains_char:0090",
+   "dev:contains_char:0091",
+   "dev:contains_char:0093",
+   "dev:contains_char:0095",
+   "dev:contains_char:0096",
+   "dev:contains_char:0097",
+   "dev:contains_char:0098",
+   "dev:contains_char:0099"
+  ]
+ },
+ "known_plain": {
+  "request_id": "r1794354118178488000_d6bcde1a",
+  "differ": {
+   "F": [],
+   "S+P0": []
+  },
+  "correct": {
+   "F": 47,
+   "S+P0": 72
+  }
+ },
+ "known_deciding_row": {
+  "request_id": "r1794354142542633000_19b8516d",
+  "mismatch": [],
+  "cw_mismatch": 0,
+  "readout_top_equals_decode_first_byte": {
+   "F": 100,
+   "S+P0": 100
+  }
+ },
+ "known_identity": {
+  "request_id": "r1794354231938504000_d5fd4527",
+  "readout_replace_changed": [],
+  "decode_replace_changed": [],
+  "readout_zero_changed": [],
+  "decode_zero_changed": [],
+  "decode_row_not_written": []
+ },
+ "fit": {
+  "request_id": "r1794354302237901000_3053203e",
+  "sweep": {
+   "S+P0/sp": {
+    "0.125": 1.0,
+    "0.25": 1.0,
+    "0.5": 1.0,
+    "1.0": 1.0,
+    "2.0": 1.0
+   },
+   "F/sp": {
+    "0.125": 0.56,
+    "0.25": 0.88,
+    "0.5": 1.0,
+    "1.0": 1.0,
+    "2.0": 1.0
+   },
+   "F/own": {
+    "0.125": 0.98,
+    "0.25": 1.0,
+    "0.5": 1.0,
+    "1.0": 1.0,
+    "2.0": 1.0
+   }
+  },
+  "chosen": {
+   "S+P0/sp": 0.125,
+   "F/sp": 0.5,
+   "F/own": 0.25
+  },
+  "fit_none": {
+   "F": 0.48,
+   "S+P0": 0.8
+  }
+ },
+ "info": {
+  "F": {
+   "read": {
+    "letters_fitted": 680,
+    "lam": 0.1,
+    "test_word_letters": 0.8881987577639752,
+    "n_word_letters": 322,
+    "test_named_letters": 1.0,
+    "n_named": 50
+   },
+   "theta": 0.4605588295558139,
+   "fit_classifier_acc": 1.0,
+   "test_classifier_acc": 0.78
+  },
+  "S+P0": {
+   "read": {
+    "letters_fitted": 680,
+    "lam": 0.1,
+    "test_word_letters": 0.8416149068322981,
+    "n_word_letters": 322,
+    "test_named_letters": 1.0,
+    "n_named": 50
+   },
+   "theta": 0.46422673618096016,
+   "fit_classifier_acc": 1.0,
+   "test_classifier_acc": 0.78
+  },
+  "directions": {
+   "F_contains_word_rows_Y_N": [
+    49,
+    51
+   ],
+   "cos_sp_own": 0.12267270684242249
+  }
+ },
+ "hosts": {
+  "F": {
+   "request_id": "r1794354367241235000_b2dfc706",
+   "strength": {
+    "sp": 0.5,
+    "own": 0.25
+   },
+   "constant_scalar": -0.09813722605514175,
+   "swap": {
+    "outcomes": {
+     "uninformative": 50
+    },
+    "follow_share": null,
+    "reading": "too few informative swaps",
+    "decode_first_byte_follows": 0,
+    "decode_informative": 0
+   },
+   "teacher_forced": {
+    "table": {
+     "none": {
+      "mean": 0.46,
+      "interval": [
+       0.32,
+       0.6
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 0,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "match": {
+      "mean": 0.68,
+      "interval": [
+       0.54,
+       0.8
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 11,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.22,
+       "interval": [
+        0.1,
+        0.34
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "exact": {
+      "mean": 1.0,
+      "interval": [
+       1.0,
+       1.0
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 27,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.54,
+       "interval": [
+        0.4,
+        0.68
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "permuted_read": {
+      "mean": 0.48,
+      "interval": [
+       0.34,
+       0.62
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 2,
+      "broken": 1,
+      "minus_none": {
+       "mean": 0.02,
+       "interval": [
+        -0.04,
+        0.08
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "other_word": {
+      "mean": 0.54,
+      "interval": [
+       0.4,
+       0.68
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 5,
+      "broken": 1,
+      "minus_none": {
+       "mean": 0.08,
+       "interval": [
+        0.0,
+        0.18
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "constant": {
+      "mean": 0.46,
+      "interval": [
+       0.32,
+       0.6
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 0,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "random_direction": {
+      "mean": 0.46,
+      "interval": [
+       0.32,
+       0.6
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 0,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "match_own_d": {
+      "mean": 0.72,
+      "interval": [
+       0.58,
+       0.84
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 13,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.26,
+       "interval": [
+        0.14,
+        0.4
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "exact_own_d": {
+      "mean": 1.0,
+      "interval": [
+       1.0,
+       1.0
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 27,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.54,
+       "interval": [
+        0.4,
+        0.68
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "swap": {
+      "mean": 0.46,
+      "interval": [
+       0.32,
+       0.6
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 0,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     }
+    },
+    "reading": "partly",
+    "exact_ceiling": 1.0,
+    "better_of_none_and_72": 0.72,
+    "controls_within_0.05": false
+   },
+   "free_running": {
+    "table": {
+     "none": {
+      "mean": 0.46,
+      "interval": [
+       0.32,
+       0.6
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 0,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "match": {
+      "mean": 0.68,
+      "interval": [
+       0.54,
+       0.8
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 11,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.22,
+       "interval": [
+        0.1,
+        0.34
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "exact": {
+      "mean": 1.0,
+      "interval": [
+       1.0,
+       1.0
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 27,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.54,
+       "interval": [
+        0.4,
+        0.68
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "permuted_read": {
+      "mean": 0.48,
+      "interval": [
+       0.34,
+       0.62
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 2,
+      "broken": 1,
+      "minus_none": {
+       "mean": 0.02,
+       "interval": [
+        -0.04,
+        0.08
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "other_word": {
+      "mean": 0.54,
+      "interval": [
+       0.4,
+       0.68
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 5,
+      "broken": 1,
+      "minus_none": {
+       "mean": 0.08,
+       "interval": [
+        0.0,
+        0.18
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "constant": {
+      "mean": 0.46,
+      "interval": [
+       0.32,
+       0.6
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 0,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "random_direction": {
+      "mean": 0.46,
+      "interval": [
+       0.32,
+       0.6
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 0,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "match_own_d": {
+      "mean": 0.72,
+      "interval": [
+       0.58,
+       0.84
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 13,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.26,
+       "interval": [
+        0.14,
+        0.4
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "exact_own_d": {
+      "mean": 1.0,
+      "interval": [
+       1.0,
+       1.0
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 27,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.54,
+       "interval": [
+        0.4,
+        0.68
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "swap": {
+      "mean": 0.46,
+      "interval": [
+       0.32,
+       0.6
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 0,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     }
+    },
+    "reading": "partly",
+    "exact_ceiling": 1.0,
+    "better_of_none_and_72": 0.72,
+    "controls_within_0.05": false
+   },
+   "items": [
+    {
+     "id": "dev:contains_char:0004",
+     "gold": "Yes",
+     "match_value": 0.43406121861554425,
+     "match_sum": 1.1289721364839533,
+     "perm_value": 0.16646568476948811,
+     "other_value": 0.006945088897540146,
+     "donor": "dev:contains_char:0027",
+     "prompt_tail": "es\"\nIs there a \" p \" in \" mopper \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.639661967754364,
+      "logodds": -0.5764203901079927,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.654985249042511,
+      "logodds": -0.6434213789917376,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6506941318511963,
+      "logodds": 0.6220914719699238,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.7952132821083069,
+      "logodds": -1.3584071574936818,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8623513579368591,
+      "logodds": -1.8367952979720048,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.695294976234436,
+      "logodds": -0.82711274162987,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6387078166007996,
+      "logodds": -0.5722930489729166,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.6600831747055054,
+      "logodds": -0.6662510019004895,
+      "generated": "No\""
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.773186206817627,
+      "logodds": 1.2263902984818547,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.7461398243904114,
+      "logodds": -1.0809070226690753,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0007",
+     "gold": "Yes",
+     "match_value": 0.8630874845492741,
+     "match_sum": 0.6699435104023539,
+     "perm_value": 0.5548903366544758,
+     "other_value": 0.9505931890264488,
+     "donor": "dev:contains_char:0025",
+     "prompt_tail": "Yes\"\nIs there a \" r \" in \" tuart \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6244543194770813,
+      "logodds": -0.5110522483063189,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.6188008785247803,
+      "logodds": 0.4844612793315495,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6603243947029114,
+      "logodds": 0.6647401422475046,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5681823492050171,
+      "logodds": -0.27760571301213943,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.6701061129570007,
+      "logodds": 0.7086639794873104,
+      "generated": "Yes"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.6807482242584229,
+      "logodds": -0.7593535101598299,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6576663255691528,
+      "logodds": -0.655767165324276,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "Y",
+      "top_prob": 0.7243143916130066,
+      "logodds": 0.9659647278501176,
+      "generated": "Yes"
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.7802091240882874,
+      "logodds": 1.266885245783575,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.73844313621521,
+      "logodds": -1.0405659519623054,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0017",
+     "gold": "No",
+     "match_value": 0.06496289437895468,
+     "match_sum": 0.16430309212074834,
+     "perm_value": 0.024140219289238884,
+     "other_value": 0.22870027053362757,
+     "donor": "dev:contains_char:0056",
+     "prompt_tail": "es\"\nIs there a \" s \" in \" clower \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.667107880115509,
+      "logodds": 0.695132898953073,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8545026779174805,
+      "logodds": 1.770361504676007,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.8820788860321045,
+      "logodds": 2.0122661059041,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8694666624069214,
+      "logodds": 1.8962512321845963,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.7854231595993042,
+      "logodds": 1.2975544524792788,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7196618318557739,
+      "logodds": 0.9427852460818826,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6745172142982483,
+      "logodds": 0.7286874861878516,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.8873500823974609,
+      "logodds": 2.063955688671527,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.9122011661529541,
+      "logodds": 2.34081215774051,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6117202639579773,
+      "logodds": 0.45454891178520995,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0018",
+     "gold": "Yes",
+     "match_value": 0.9424795615048938,
+     "match_sum": 1.2067404344248358,
+     "perm_value": 0.05682954232771065,
+     "other_value": 0.10411273489710321,
+     "donor": "dev:contains_char:0071",
+     "prompt_tail": "\"\nIs there a \" f \" in \" plateful \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.7218228578567505,
+      "logodds": -0.9562862848135065,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.553532063961029,
+      "logodds": 0.21495238629441715,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.5480530261993408,
+      "logodds": 0.19280741045450434,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8902138471603394,
+      "logodds": -2.0953076596661155,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8747485280036926,
+      "logodds": -1.9459113688121974,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7696543335914612,
+      "logodds": -1.2088060642811236,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.7551560997962952,
+      "logodds": -1.1293288480247696,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "Y",
+      "top_prob": 0.6928001642227173,
+      "logodds": 0.8132423216977163,
+      "generated": "Yes"
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.6849092245101929,
+      "logodds": 0.776424993688396,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.7446514964103699,
+      "logodds": -1.0734540450476473,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0019",
+     "gold": "Yes",
+     "match_value": 0.604312442002021,
+     "match_sum": 0.5561078140671112,
+     "perm_value": 0.042861367914247064,
+     "other_value": 0.030660897536296222,
+     "donor": "dev:contains_char:0096",
+     "prompt_tail": "\"Yes\"\nIs there a \" k \" in \" drek \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6809409260749817,
+      "logodds": -0.7606369293764654,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5919725894927979,
+      "logodds": -0.3756030054607091,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6229017972946167,
+      "logodds": 0.5018833268125658,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.881839394569397,
+      "logodds": -2.012003276183009,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8860564827919006,
+      "logodds": -2.0531426841599085,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7368813753128052,
+      "logodds": -1.0320039416199318,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6884979605674744,
+      "logodds": -0.7956715426125527,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.5612825751304626,
+      "logodds": -0.2486413314376037,
+      "generated": "No\""
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.7444093823432922,
+      "logodds": 1.069013901262183,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6551404595375061,
+      "logodds": -0.6461682240012028,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0020",
+     "gold": "Yes",
+     "match_value": 0.8479645267949907,
+     "match_sum": 1.4318352094417228,
+     "perm_value": 0.24238645199851558,
+     "other_value": 0.18664141154925334,
+     "donor": "dev:contains_char:0095",
+     "prompt_tail": "\nIs there a \" a \" in \" goofballs \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6105027794837952,
+      "logodds": -0.4521203476959492,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.623435914516449,
+      "logodds": 0.5041576901163136,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6742041110992432,
+      "logodds": 0.7272620452430694,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.7336614727973938,
+      "logodds": -1.015297266136745,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.7627167105674744,
+      "logodds": -1.1695921687321071,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.6674419641494751,
+      "logodds": -0.6989282023350523,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6326240301132202,
+      "logodds": -0.5462014301493863,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "Y",
+      "top_prob": 0.7223560214042664,
+      "logodds": 0.9561785529677103,
+      "generated": "Yes"
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.7886033654212952,
+      "logodds": 1.3165270008680725,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.688552975654602,
+      "logodds": -0.7958551000845198,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0022",
+     "gold": "No",
+     "match_value": 0.06480124869009923,
+     "match_sum": 0.092960915665521,
+     "perm_value": 0.12125606560634801,
+     "other_value": 0.008704965679061512,
+     "donor": "dev:contains_char:0037",
+     "prompt_tail": "\"\nIs there a \" x \" in \" aurelian \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.7225301265716553,
+      "logodds": 0.9570467179231024,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8882254958152771,
+      "logodds": 2.072741269157243,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.9110944271087646,
+      "logodds": 2.3270698823468514,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8694093227386475,
+      "logodds": 1.895745848409737,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.9051558971405029,
+      "logodds": 2.255872721472821,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.770348310470581,
+      "logodds": 1.2102791672804862,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.722292423248291,
+      "logodds": 0.9558610100255436,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.9086921811103821,
+      "logodds": 2.2977681314197955,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.9290496110916138,
+      "logodds": 2.572181898424409,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.7128850221633911,
+      "logodds": 0.9094377088459407,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0025",
+     "gold": "No",
+     "match_value": 0.12232183926255737,
+     "match_sum": 0.22007830940098133,
+     "perm_value": 0.13350672719844425,
+     "other_value": 0.32095631960211257,
+     "donor": "dev:contains_char:0087",
+     "prompt_tail": "s\"\nIs there a \" k \" in \" budging \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.739273726940155,
+      "logodds": 1.0421968870705847,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8842450380325317,
+      "logodds": 2.033257582692645,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.923231303691864,
+      "logodds": 2.4870837016501586,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8805217146873474,
+      "logodds": 1.9973785831754185,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8069857358932495,
+      "logodds": 1.4305415946331923,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7879679799079895,
+      "logodds": 1.312719749069423,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.7403092980384827,
+      "logodds": 1.0475759030858853,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.9039818644523621,
+      "logodds": 2.242271135388396,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.9391431212425232,
+      "logodds": 2.736442655090169,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6657698154449463,
+      "logodds": 0.6891139302058864,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0026",
+     "gold": "Yes",
+     "match_value": 0.7008061479199649,
+     "match_sum": 1.3493436021904446,
+     "perm_value": 0.05396371052383582,
+     "other_value": 0.4916276019074788,
+     "donor": "dev:contains_char:0017",
+     "prompt_tail": "es\"\nIs there a \" o \" in \" doored \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6613017320632935,
+      "logodds": -0.6725432955291168,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5160189270973206,
+      "logodds": -0.07028854485799485,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6324543356895447,
+      "logodds": 0.5427602695888218,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8551530241966248,
+      "logodds": -1.7781327195893244,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.643568217754364,
+      "logodds": -0.5945424814110716,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.71490877866745,
+      "logodds": -0.9222788554384405,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6750494837760925,
+      "logodds": -0.7345827794489921,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "Y",
+      "top_prob": 0.5412912368774414,
+      "logodds": 0.1655420124984861,
+      "generated": "Yes"
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.7497152090072632,
+      "logodds": 1.0970937957361535,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6658692359924316,
+      "logodds": -0.6913965382326381,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0027",
+     "gold": "No",
+     "match_value": 0.05296707087923146,
+     "match_sum": 0.03588611351242552,
+     "perm_value": 0.045471194061258276,
+     "other_value": 0.00853558992688421,
+     "donor": "dev:contains_char:0066",
+     "prompt_tail": "es\"\nIs there a \" x \" in \" quango \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.7465835213661194,
+      "logodds": 1.0804727538248926,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.9090489745140076,
+      "logodds": 2.302077317547573,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.9262728691101074,
+      "logodds": 2.53079749849217,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.911146879196167,
+      "logodds": 2.3277182953624216,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.9210076928138733,
+      "logodds": 2.456117328787613,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7939743995666504,
+      "logodds": 1.349050686647729,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.7462581396102905,
+      "logodds": 1.0787531807848616,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.9245516061782837,
+      "logodds": 2.505860236778714,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.9395864009857178,
+      "logodds": 2.744225993175535,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6524113416671753,
+      "logodds": 0.6296551230987788,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0029",
+     "gold": "No",
+     "match_value": 0.048276436407079654,
+     "match_sum": 0.06250057217832194,
+     "perm_value": 0.02257979281860572,
+     "other_value": 0.02491404000922861,
+     "donor": "dev:contains_char:0004",
+     "prompt_tail": "\nIs there a \" x \" in \" reglement \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.7842124700546265,
+      "logodds": 1.2903855742788224,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.9286178946495056,
+      "logodds": 2.565649163394161,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.9420433640480042,
+      "logodds": 2.7883546701270863,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.9345357418060303,
+      "logodds": 2.6585458229250083,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.9340127110481262,
+      "logodds": 2.6500269183451657,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.8267549276351929,
+      "logodds": 1.5628015965673576,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.7889792919158936,
+      "logodds": 1.3187835919183968,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.9417982697486877,
+      "logodds": 2.7838727112727746,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.953194797039032,
+      "logodds": 3.013827282089986,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6382898092269897,
+      "logodds": 0.5679490587742055,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0031",
+     "gold": "Yes",
+     "match_value": 0.43878205568586065,
+     "match_sum": 0.7306938246473953,
+     "perm_value": 0.014269332772144677,
+     "other_value": 0.1690320720028812,
+     "donor": "dev:contains_char:0064",
+     "prompt_tail": "Yes\"\nIs there a \" n \" in \" honks \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6342438459396362,
+      "logodds": -0.5530918743109936,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.647276759147644,
+      "logodds": -0.6096079260439495,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.662319004535675,
+      "logodds": 0.6736457119629851,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8604539036750793,
+      "logodds": -1.8209512791875824,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.7934591770172119,
+      "logodds": -1.3477524994729002,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.6917417049407959,
+      "logodds": -0.8104909220943561,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6336202025413513,
+      "logodds": -0.5504152208485849,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.6518362164497375,
+      "logodds": -0.6297975948944075,
+      "generated": "No\""
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.7883477807044983,
+      "logodds": 1.3149945156295129,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6689093708992004,
+      "logodds": -0.7059270868190879,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0034",
+     "gold": "No",
+     "match_value": 0.2525299187949968,
+     "match_sum": 0.2366571000113897,
+     "perm_value": 0.013364420837929906,
+     "other_value": 0.16723345085360902,
+     "donor": "dev:contains_char:0093",
+     "prompt_tail": "es\"\nIs there a \" s \" in \" karval \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6354321241378784,
+      "logodds": 0.5555924433064376,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.7507128119468689,
+      "logodds": 1.1024175855206337,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.8682347536087036,
+      "logodds": 1.8854381472031516,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.858540952205658,
+      "logodds": 1.8032233119222667,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.7927008867263794,
+      "logodds": 1.3412830158287825,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.6918004751205444,
+      "logodds": 0.8085503824240217,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.634272038936615,
+      "logodds": 0.5505878378572522,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.7773863077163696,
+      "logodds": 1.2504991877596954,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.8951636552810669,
+      "logodds": 2.1446048373537554,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5849893689155579,
+      "logodds": 0.3432893683716607,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0035",
+     "gold": "No",
+     "match_value": 0.06829274551305729,
+     "match_sum": 0.1378579372078409,
+     "perm_value": 0.06205450972890798,
+     "other_value": 0.14840113939861066,
+     "donor": "dev:contains_char:0056",
+     "prompt_tail": "Yes\"\nIs there a \" c \" in \" hazer \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6469058394432068,
+      "logodds": 0.6054658991829172,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8493649363517761,
+      "logodds": 1.729627649670169,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.8801021575927734,
+      "logodds": 1.993397414927145,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8518906235694885,
+      "logodds": 1.749505763743917,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8147463202476501,
+      "logodds": 1.4811508286304473,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7044444680213928,
+      "logodds": 0.8685525525863955,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6497774720191956,
+      "logodds": 0.6180613832497119,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.8763449788093567,
+      "logodds": 1.9582648733639676,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.9040241837501526,
+      "logodds": 2.2427581991843013,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6121702194213867,
+      "logodds": 0.45644404076095846,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0036",
+     "gold": "Yes",
+     "match_value": 0.9220327437059438,
+     "match_sum": 1.4122433311731009,
+     "perm_value": 0.47649906337498454,
+     "other_value": 0.04997493232619882,
+     "donor": "dev:contains_char:0044",
+     "prompt_tail": "Yes\"\nIs there a \" p \" in \" parch \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5367864966392517,
+      "logodds": -0.1505786474480395,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.7314553260803223,
+      "logodds": 1.0020188669649315,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.7373946905136108,
+      "logodds": 1.0324707376975049,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5270199179649353,
+      "logodds": -0.11147296500965886,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.7728538513183594,
+      "logodds": -1.2264243249583355,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5965243577957153,
+      "logodds": -0.3935829446485073,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.5783090591430664,
+      "logodds": -0.31940116516470596,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "Y",
+      "top_prob": 0.8443434238433838,
+      "logodds": 1.6909065205720264,
+      "generated": "Yes"
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.8513697385787964,
+      "logodds": 1.7453830987847923,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.682439923286438,
+      "logodds": -0.7680310371467733,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0037",
+     "gold": "Yes",
+     "match_value": 0.18870814652596668,
+     "match_sum": 0.3367712264122591,
+     "perm_value": 0.11794647946753176,
+     "other_value": 0.11614469521378014,
+     "donor": "dev:contains_char:0048",
+     "prompt_tail": "s\"\nIs there a \" l \" in \" burgled \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.710654616355896,
+      "logodds": -0.9004077103801542,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8415132761001587,
+      "logodds": -1.6708904124736303,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.5877722501754761,
+      "logodds": 0.35476356551874133,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8684809803962708,
+      "logodds": -1.888946453094002,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8691278100013733,
+      "logodds": -1.8946215898476702,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7625913619995117,
+      "logodds": -1.1685126899616076,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.7094289064407349,
+      "logodds": -0.89463872104076,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.8645349740982056,
+      "logodds": -1.856448949900555,
+      "generated": "No\""
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.7148155570030212,
+      "logodds": 0.9188878883117901,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.7311979532241821,
+      "logodds": -1.0030890558195207,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0039",
+     "gold": "No",
+     "match_value": 0.004103735041631091,
+     "match_sum": -0.0357561320704672,
+     "perm_value": 0.03648752587783826,
+     "other_value": 0.04781728780783091,
+     "donor": "dev:contains_char:0037",
+     "prompt_tail": "Yes\"\nIs there a \" j \" in \" doted \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.7111914157867432,
+      "logodds": 0.9011766378391322,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.9016809463500977,
+      "logodds": 2.216043102071211,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.9064652323722839,
+      "logodds": 2.271217875101417,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8918906450271606,
+      "logodds": 2.110201273694015,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8883228302001953,
+      "logodds": 2.0737203964157,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7608965039253235,
+      "logodds": 1.1576016558961495,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.7135646343231201,
+      "logodds": 0.9127601437279651,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.9234421253204346,
+      "logodds": 2.490060274459392,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.9275718331336975,
+      "logodds": 2.5499740446531654,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.7081606984138489,
+      "logodds": 0.8864672406032259,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0044",
+     "gold": "No",
+     "match_value": 0.054502882226994634,
+     "match_sum": 0.09448118048601592,
+     "perm_value": 0.07488945741583947,
+     "other_value": 0.5026987952778386,
+     "donor": "dev:contains_char:0077",
+     "prompt_tail": "\"Yes\"\nIs there a \" n \" in \" quei \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6831523776054382,
+      "logodds": 0.7682967041739701,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8774896264076233,
+      "logodds": 1.9688682258731482,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.8999170064926147,
+      "logodds": 2.1963016003555573,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8700835108757019,
+      "logodds": 1.9016971066393396,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.6581989526748657,
+      "logodds": 0.655278159928562,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7384150624275208,
+      "logodds": 1.0377468340736051,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6871176362037659,
+      "logodds": 0.7866783092502967,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.900215208530426,
+      "logodds": 2.1996170817707377,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.9197937846183777,
+      "logodds": 2.439546148327061,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6690046787261963,
+      "logodds": 0.7036867764501533,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0046",
+     "gold": "Yes",
+     "match_value": 0.6603150431744568,
+     "match_sum": 1.0695066621425853,
+     "perm_value": 0.06222451025273469,
+     "other_value": 0.9366221534998115,
+     "donor": "dev:contains_char:0022",
+     "prompt_tail": "s\"\nIs there a \" s \" in \" tagetes \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6351078748703003,
+      "logodds": -0.5566406013055225,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5156071186065674,
+      "logodds": -0.06644368139155965,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6515653133392334,
+      "logodds": 0.6259269321534084,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8360434770584106,
+      "logodds": -1.6308352434771578,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.6533724665641785,
+      "logodds": 0.6338963751355564,
+      "generated": "Yes"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.6902858018875122,
+      "logodds": -0.8035251600973297,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6444182991981506,
+      "logodds": -0.5970312040231356,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "Y",
+      "top_prob": 0.5359552502632141,
+      "logodds": 0.14407002602993124,
+      "generated": "Yes"
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.7746091485023499,
+      "logodds": 1.2345220635404068,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.7213125228881836,
+      "logodds": -0.9535355307428457,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0047",
+     "gold": "No",
+     "match_value": 0.23510276867763297,
+     "match_sum": 0.5703657373530975,
+     "perm_value": 0.9289599054415266,
+     "other_value": 0.5904590440186981,
+     "donor": "dev:contains_char:0068",
+     "prompt_tail": "\"\nIs there a \" e \" in \" loggings \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6488089561462402,
+      "logodds": 0.6138078966681739,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.7688013315200806,
+      "logodds": 1.201555268181698,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.8744667172431946,
+      "logodds": 1.9410423739785596,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "Y",
+      "top_prob": 0.6344351768493652,
+      "logodds": -0.5578329073893542,
+      "generated": "Ye"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5729055404663086,
+      "logodds": 0.29371593639939597,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7032008767127991,
+      "logodds": 0.8625867337024964,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6483730673789978,
+      "logodds": 0.6118952918205078,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.7980075478553772,
+      "logodds": 1.3738871857382424,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.902437686920166,
+      "logodds": 2.224608024915728,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5578978657722473,
+      "logodds": 0.2326347884858162,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0048",
+     "gold": "No",
+     "match_value": 0.14469491180627886,
+     "match_sum": 0.3950366983826857,
+     "perm_value": 0.03801987388163102,
+     "other_value": 0.038298265049255126,
+     "donor": "dev:contains_char:0062",
+     "prompt_tail": "s\"\nIs there a \" c \" in \" bogging \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.7322275638580322,
+      "logodds": 1.0059536296115272,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8735550045967102,
+      "logodds": 1.9327631428121315,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.9216373562812805,
+      "logodds": 2.4648027870784084,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.9078447818756104,
+      "logodds": 2.287599228176383,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.9077644944190979,
+      "logodds": 2.2866396598343925,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7820805311203003,
+      "logodds": 1.2778326026834286,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.7340391278266907,
+      "logodds": 1.015213051555273,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.8935239315032959,
+      "logodds": 2.127253759059201,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.9372113347053528,
+      "logodds": 2.7031371099217125,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6209267377853394,
+      "logodds": 0.49348328419903886,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0049",
+     "gold": "No",
+     "match_value": 0.055917033038525285,
+     "match_sum": -0.13536571502916328,
+     "perm_value": 0.07469037492508152,
+     "other_value": 0.9567733678310617,
+     "donor": "dev:contains_char:0046",
+     "prompt_tail": "\"\nIs there a \" i \" in \" chordate \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.685461163520813,
+      "logodds": 0.7789845265680562,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8764593601226807,
+      "logodds": 1.9593195170325615,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.8995808959007263,
+      "logodds": 2.192577841225752,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8695933818817139,
+      "logodds": 1.89736688068926,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.6182377934455872,
+      "logodds": -0.4903234202460425,
+      "generated": "Ye"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7389781475067139,
+      "logodds": 1.040664049978476,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6886585354804993,
+      "logodds": 0.7938549983588974,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.9006624817848206,
+      "logodds": 2.2046079042886753,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.9210370182991028,
+      "logodds": 2.4565211554910444,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6341075301170349,
+      "logodds": 0.5498789279097753,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0051",
+     "gold": "No",
+     "match_value": 0.06500767636742064,
+     "match_sum": 0.14133270087995686,
+     "perm_value": 0.03807100304298125,
+     "other_value": 0.07503585371131168,
+     "donor": "dev:contains_char:0093",
+     "prompt_tail": "es\"\nIs there a \" f \" in \" boodle \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6744318008422852,
+      "logodds": 0.7282982733694077,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8620019555091858,
+      "logodds": 1.8320178159622955,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.8891255259513855,
+      "logodds": 2.0818384747324767,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8718352913856506,
+      "logodds": 1.9172841949839103,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8582326769828796,
+      "logodds": 1.8006858333169173,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7274546027183533,
+      "logodds": 0.981746070340936,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.676287055015564,
+      "logodds": 0.736759761059341,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.886935293674469,
+      "logodds": 2.059810693545707,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.9112563133239746,
+      "logodds": 2.3290703017619396,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5823749899864197,
+      "logodds": 0.332530707499064,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0052",
+     "gold": "Yes",
+     "match_value": 0.5641552641208016,
+     "match_sum": 0.8530572259683136,
+     "perm_value": 0.11663537004692688,
+     "other_value": 0.6085271521660933,
+     "donor": "dev:contains_char:0090",
+     "prompt_tail": "s\"\nIs there a \" n \" in \" caprine \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.645435094833374,
+      "logodds": -0.6009154773139702,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5843631029129028,
+      "logodds": -0.34308333736425745,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6422649025917053,
+      "logodds": 0.5852077448646114,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8218884468078613,
+      "logodds": -1.530530718771784,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5575007200241089,
+      "logodds": -0.2336877963218793,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7005640268325806,
+      "logodds": -0.8515755694708229,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6502004861831665,
+      "logodds": -0.6217655614095374,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.5605413317680359,
+      "logodds": -0.2451065836592754,
+      "generated": "No\""
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.7666640281677246,
+      "logodds": 1.1895686228467302,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.66100013256073,
+      "logodds": -0.6702910509076574,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0056",
+     "gold": "Yes",
+     "match_value": 0.3368072033908656,
+     "match_sum": 0.6521566792676182,
+     "perm_value": 0.7272428687922008,
+     "other_value": 0.49074341109738534,
+     "donor": "dev:contains_char:0017",
+     "prompt_tail": "s\"\nIs there a \" e \" in \" wattled \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6127339005470276,
+      "logodds": -0.46045613433980215,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.6823792457580566,
+      "logodds": -0.7660520181707824,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6648361682891846,
+      "logodds": 0.6849210055158235,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "Y",
+      "top_prob": 0.5441382527351379,
+      "logodds": 0.17701371446895742,
+      "generated": "Yes"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5952705144882202,
+      "logodds": -0.3875409106737404,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.6682649850845337,
+      "logodds": -0.7017236389679073,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6098476648330688,
+      "logodds": -0.4483769851029553,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.7044864892959595,
+      "logodds": -0.8706188608024057,
+      "generated": "No\""
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.7872341871261597,
+      "logodds": 1.308332801585264,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6678628921508789,
+      "logodds": -0.7003645251795199,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0058",
+     "gold": "No",
+     "match_value": 0.08913779174928113,
+     "match_sum": 0.09877802440911268,
+     "perm_value": 0.0017040320462304783,
+     "other_value": 0.05150500715039099,
+     "donor": "dev:contains_char:0004",
+     "prompt_tail": "Yes\"\nIs there a \" i \" in \" crams \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6637200713157654,
+      "logodds": 0.6799162284515905,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8430542945861816,
+      "logodds": 1.681130623422188,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.880486249923706,
+      "logodds": 1.997042646504113,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8756119012832642,
+      "logodds": 1.9515156560541058,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8575977683067322,
+      "logodds": 1.7954781943509843,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.716418445110321,
+      "logodds": 0.9267646297988303,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6665880084037781,
+      "logodds": 0.6927925883108053,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.873315155506134,
+      "logodds": 1.9305927527166364,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.9076026082038879,
+      "logodds": 2.2847064315109495,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6369354128837585,
+      "logodds": 0.5620870700199116,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0060",
+     "gold": "No",
+     "match_value": 0.005744903266810029,
+     "match_sum": -0.017728355222686447,
+     "perm_value": 0.04326079798413874,
+     "other_value": 0.05053066626971405,
+     "donor": "dev:contains_char:0066",
+     "prompt_tail": "Yes\"\nIs there a \" b \" in \" solio \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.674899697303772,
+      "logodds": 0.7304297131480784,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8861539959907532,
+      "logodds": 2.0520445469948747,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.8921593427658081,
+      "logodds": 2.1129889031683255,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.873152494430542,
+      "logodds": 1.9291238784257416,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8705317378044128,
+      "logodds": 1.905668321624061,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7293204665184021,
+      "logodds": 0.9911778736250998,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6822444796562195,
+      "logodds": 0.7641053101913737,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.909010648727417,
+      "logodds": 2.3016151989199134,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.9142402410507202,
+      "logodds": 2.366543318627807,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6504878401756287,
+      "logodds": 0.6211838205595495,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0061",
+     "gold": "No",
+     "match_value": 0.037096104301197315,
+     "match_sum": -0.22662330600120048,
+     "perm_value": 0.06423030760154462,
+     "other_value": 0.059065739249410845,
+     "donor": "dev:contains_char:0098",
+     "prompt_tail": "Yes\"\nIs there a \" i \" in \" moted \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6661611199378967,
+      "logodds": 0.6908728433847777,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8693621158599854,
+      "logodds": 1.8953281327733773,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.8867302536964417,
+      "logodds": 2.0577687487162297,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.85921311378479,
+      "logodds": 1.8087693267249865,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.861179530620575,
+      "logodds": 1.8251205212792403,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7206442356109619,
+      "logodds": 0.9476594549945805,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6739313006401062,
+      "logodds": 0.7260198416784824,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.8976238965988159,
+      "logodds": 2.1710972249629084,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.912959098815918,
+      "logodds": 2.3503136540902325,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.573732852935791,
+      "logodds": 0.29709746066217235,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0062",
+     "gold": "Yes",
+     "match_value": 0.3876753573813013,
+     "match_sum": 0.35291283217551,
+     "perm_value": 0.5944337463636084,
+     "other_value": 0.04040833817082259,
+     "donor": "dev:contains_char:0029",
+     "prompt_tail": "es\"\nIs there a \" t \" in \" adeste \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6192564368247986,
+      "logodds": -0.48883553364292354,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.6611023545265198,
+      "logodds": -0.6703389432481757,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6639115810394287,
+      "logodds": 0.6807749835623405,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.539725661277771,
+      "logodds": -0.16258448459045205,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.835479736328125,
+      "logodds": -1.6266136271986422,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.6752926707267761,
+      "logodds": -0.7342628418124395,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6172447800636292,
+      "logodds": -0.4803456915866704,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.6749609112739563,
+      "logodds": -0.7333261096613395,
+      "generated": "No\""
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.7857047319412231,
+      "logodds": 1.2992261314343416,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.7839465141296387,
+      "logodds": -1.2912297112562587,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0064",
+     "gold": "No",
+     "match_value": 0.12333727198548469,
+     "match_sum": 0.09433486543118816,
+     "perm_value": 0.07372101650261123,
+     "other_value": 0.44513901430918834,
+     "donor": "dev:contains_char:0093",
+     "prompt_tail": "Yes\"\nIs there a \" h \" in \" sapin \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.665745198726654,
+      "logodds": 0.68900338911277,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8376052975654602,
+      "logodds": 1.6405175447877038,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.8883459568023682,
+      "logodds": 2.0739561006817784,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.857492208480835,
+      "logodds": 1.794615188485194,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.6747896671295166,
+      "logodds": 0.7299285535128597,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7216235995292664,
+      "logodds": 0.9525295793531168,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.667374849319458,
+      "logodds": 0.6963353163199884,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.8637853264808655,
+      "logodds": 1.8470920651190372,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.9106354117393494,
+      "logodds": 2.3214183812034594,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5777587294578552,
+      "logodds": 0.31357960870718316,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0066",
+     "gold": "Yes",
+     "match_value": 0.32095631960211257,
+     "match_sum": 0.3908691316702203,
+     "perm_value": 0.12229227971153946,
+     "other_value": 0.03223571393087173,
+     "donor": "dev:contains_char:0017",
+     "prompt_tail": "Yes\"\nIs there a \" k \" in \" terek \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6497244834899902,
+      "logodds": -0.6212638138235551,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.7296461462974548,
+      "logodds": -0.9956094637305934,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6454423069953918,
+      "logodds": 0.5990647759453864,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8276125192642212,
+      "logodds": -1.5713143468290838,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.864445686340332,
+      "logodds": -1.8553400649248761,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7067136168479919,
+      "logodds": -0.8824046525243858,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6464980840682983,
+      "logodds": -0.6072538086340593,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.7484493851661682,
+      "logodds": -1.0944189303300558,
+      "generated": "No\""
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.767651379108429,
+      "logodds": 1.1950966206895774,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6650996804237366,
+      "logodds": -0.6879173622138683,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0068",
+     "gold": "Yes",
+     "match_value": 0.5740435521011535,
+     "match_sum": 0.9364413140232352,
+     "perm_value": 0.017160803164800644,
+     "other_value": 0.9186731871485984,
+     "donor": "dev:contains_char:0022",
+     "prompt_tail": "Yes\"\nIs there a \" s \" in \" rosal \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5629808306694031,
+      "logodds": -0.25800033830133984,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.5025902390480042,
+      "logodds": 0.010360689923698985,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.7091141939163208,
+      "logodds": 0.891086494292848,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.7990903854370117,
+      "logodds": -1.383443132786704,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.7011560797691345,
+      "logodds": 0.852809146896778,
+      "generated": "Yes"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.6197390556335449,
+      "logodds": -0.49230526767735583,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.5675676465034485,
+      "logodds": -0.27667685345172544,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "Y",
+      "top_prob": 0.5325605869293213,
+      "logodds": 0.13042685832458645,
+      "generated": "Yes"
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.824872612953186,
+      "logodds": 1.54971422218442,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.7238451838493347,
+      "logodds": -0.9664255278432403,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0069",
+     "gold": "Yes",
+     "match_value": 0.9005985150517667,
+     "match_sum": 0.8620746059702721,
+     "perm_value": 0.13864043695854888,
+     "other_value": 0.1812087731213275,
+     "donor": "dev:contains_char:0058",
+     "prompt_tail": "Yes\"\nIs there a \" n \" in \" rayan \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5989091992378235,
+      "logodds": -0.4033414203333514,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.6672230958938599,
+      "logodds": 0.6956516740041963,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6861507296562195,
+      "logodds": 0.7821849719631953,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.7752655148506165,
+      "logodds": -1.2398341896368077,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.7541964650154114,
+      "logodds": -1.1227059669495976,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.6562596559524536,
+      "logodds": -0.6486566295716063,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6359260678291321,
+      "logodds": -0.5605238432105839,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "Y",
+      "top_prob": 0.7781091928482056,
+      "logodds": 1.2546813163059092,
+      "generated": "Yes"
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.8022241592407227,
+      "logodds": 1.400253502713099,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.664732813835144,
+      "logodds": -0.6867175031917068,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0070",
+     "gold": "Yes",
+     "match_value": 0.9335214314278923,
+     "match_sum": 1.2575854946397083,
+     "perm_value": 0.163420816953995,
+     "other_value": 0.14665480940609302,
+     "donor": "dev:contains_char:0027",
+     "prompt_tail": "s\"\nIs there a \" g \" in \" genista \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5512322187423706,
+      "logodds": -0.20885022597301273,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.7319388389587402,
+      "logodds": 1.00448248400156,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.7319892644882202,
+      "logodds": 1.0047387373021355,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.7311606407165527,
+      "logodds": -1.002671349219133,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.7405455708503723,
+      "logodds": -1.0509424187384404,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.612613320350647,
+      "logodds": -0.46097354231677734,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.5936366319656372,
+      "logodds": -0.3824752661932802,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "Y",
+      "top_prob": 0.847325325012207,
+      "logodds": 1.7137745408175995,
+      "generated": "Yes"
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.8473832011222839,
+      "logodds": 1.7142225310227506,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.7443631291389465,
+      "logodds": -1.0714686288504875,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0071",
+     "gold": "No",
+     "match_value": 0.03352339726698026,
+     "match_sum": 0.08029704051106404,
+     "perm_value": 0.06455354037176946,
+     "other_value": 0.04277230712802666,
+     "donor": "dev:contains_char:0018",
+     "prompt_tail": "\"\nIs there a \" j \" in \" meathook \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.738200306892395,
+      "logodds": 1.036635260652858,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.9140375256538391,
+      "logodds": 2.363960483212919,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.9262831211090088,
+      "logodds": 2.5309468257411147,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.9050351977348328,
+      "logodds": 2.254467009892796,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.9114177823066711,
+      "logodds": 2.331069182072401,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7879598736763,
+      "logodds": 1.312671754683091,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.7401828765869141,
+      "logodds": 1.0469187037600616,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.9308474063873291,
+      "logodds": 2.599779200667804,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.9413565397262573,
+      "logodds": 2.7758445354504246,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.7142268419265747,
+      "logodds": 0.9160025925355022,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0074",
+     "gold": "Yes",
+     "match_value": 0.2345299506384631,
+     "match_sum": 0.3843936380230935,
+     "perm_value": 0.10270571168697669,
+     "other_value": 0.05362700531891769,
+     "donor": "dev:contains_char:0097",
+     "prompt_tail": "s\"\nIs there a \" w \" in \" curlews \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.7144696116447449,
+      "logodds": -0.9197801066350806,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8251410126686096,
+      "logodds": -1.5537068207134013,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.5793290138244629,
+      "logodds": 0.3200195103270964,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8766250014305115,
+      "logodds": -1.963081996391514,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8930986523628235,
+      "logodds": -2.1251407272642684,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7657161355018616,
+      "logodds": -1.1865672579056739,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.7120770215988159,
+      "logodds": -0.9083548594278668,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.8472793698310852,
+      "logodds": -1.7173085066783678,
+      "generated": "No\""
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.7120392918586731,
+      "logodds": 0.9053089354511847,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.7019480466842651,
+      "logodds": -0.8598594152307371,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0076",
+     "gold": "Yes",
+     "match_value": 0.23094983604126448,
+     "match_sum": 0.2822837595070187,
+     "perm_value": 0.08609715766019355,
+     "other_value": 0.03745960817386781,
+     "donor": "dev:contains_char:0061",
+     "prompt_tail": "Yes\"\nIs there a \" z \" in \" hazed \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6961598992347717,
+      "logodds": -0.8326435497409044,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8022505044937134,
+      "logodds": -1.403285843020921,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.5690647959709167,
+      "logodds": 0.27803638968110533,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8580455780029297,
+      "logodds": -1.8020526170285187,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8745477795600891,
+      "logodds": -1.9447868551997374,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7438738346099854,
+      "logodds": -1.069342800094379,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6941813826560974,
+      "logodds": -0.8236811380742051,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.8268365859985352,
+      "logodds": -1.5683576392392258,
+      "generated": "No\""
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.6965894103050232,
+      "logodds": 0.8311095629489422,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6660065650939941,
+      "logodds": -0.6919821297325317,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0077",
+     "gold": "Yes",
+     "match_value": 0.16576076014505314,
+     "match_sum": 0.6441832203893079,
+     "perm_value": 0.7505892090471092,
+     "other_value": 0.07654389532204373,
+     "donor": "dev:contains_char:0039",
+     "prompt_tail": "\nIs there a \" l \" in \" detailers \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6730130314826965,
+      "logodds": -0.7241895057407941,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.818245530128479,
+      "logodds": -1.5061590136126561,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6128783226013184,
+      "logodds": 0.4594274859102878,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.50046706199646,
+      "logodds": -0.006844529487823436,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.853894054889679,
+      "logodds": -1.767120361149507,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7255128026008606,
+      "logodds": -0.9739574916528646,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6729369759559631,
+      "logodds": -0.7241595896987558,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.8488650321960449,
+      "logodds": -1.7295289451087292,
+      "generated": "No\""
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.741735577583313,
+      "logodds": 1.0550085423135176,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.7164679169654846,
+      "logodds": -0.9292527079988453,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0079",
+     "gold": "Yes",
+     "match_value": 0.8870421263604772,
+     "match_sum": 1.6296572062939834,
+     "perm_value": 0.0737954891723353,
+     "other_value": 0.0936363965525582,
+     "donor": "dev:contains_char:0025",
+     "prompt_tail": "es\"\nIs there a \" n \" in \" anhang \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5046303868293762,
+      "logodds": -0.021110183601772192,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.7386590242385864,
+      "logodds": 1.039010154537083,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.7616606950759888,
+      "logodds": 1.1618055310515683,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.7365000247955322,
+      "logodds": -1.029392284631463,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.7253633141517639,
+      "logodds": -0.9727663994688314,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5648693442344666,
+      "logodds": -0.26304151876570714,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.5427834391593933,
+      "logodds": -0.17427777940759093,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "Y",
+      "top_prob": 0.8420860767364502,
+      "logodds": 1.6738320155653028,
+      "generated": "Yes"
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.8689791560173035,
+      "logodds": 1.891963149108868,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.7411075830459595,
+      "logodds": -1.0544455626894056,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0086",
+     "gold": "No",
+     "match_value": 0.11307944373698005,
+     "match_sum": 0.29449633329741937,
+     "perm_value": 0.09793995038742326,
+     "other_value": 0.047123112661791894,
+     "donor": "dev:contains_char:0052",
+     "prompt_tail": "Is there a \" p \" in \" dissembled \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6798801422119141,
+      "logodds": 0.7532211229117074,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8503398299217224,
+      "logodds": 1.7372686887820734,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.8950571417808533,
+      "logodds": 2.1434724007549253,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8562526106834412,
+      "logodds": 1.7845086592721913,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8750592470169067,
+      "logodds": 1.9464510377260318,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.734050989151001,
+      "logodds": 1.0152737581188447,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6800486445426941,
+      "logodds": 0.753995247144772,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.878551185131073,
+      "logodds": 1.9787824994874885,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.9191719889640808,
+      "logodds": 2.4311488422756202,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6464650630950928,
+      "logodds": 0.6035366801994932,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0087",
+     "gold": "Yes",
+     "match_value": 0.39277596575713947,
+     "match_sum": 0.48445861309676447,
+     "perm_value": 0.016668010085172196,
+     "other_value": 0.007207060775825735,
+     "donor": "dev:contains_char:0096",
+     "prompt_tail": "Is there a \" c \" in \" fancifully \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6708104610443115,
+      "logodds": -0.7137529303348824,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.7083648443222046,
+      "logodds": -0.8891542319890178,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6185033321380615,
+      "logodds": 0.4832002531110291,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8778798580169678,
+      "logodds": -1.9739895855506848,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8811190724372864,
+      "logodds": -2.0045696140147253,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7246173620223999,
+      "logodds": -0.9691098459912144,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6692047119140625,
+      "logodds": -0.7065407292368615,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.7204645276069641,
+      "logodds": -0.9488378980254168,
+      "generated": "No\""
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.7520189881324768,
+      "logodds": 1.1094092018316282,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6624091267585754,
+      "logodds": -0.678792258922833,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0089",
+     "gold": "Yes",
+     "match_value": 0.6060266805064771,
+     "match_sum": 0.758179688732869,
+     "perm_value": 0.14211645581121235,
+     "other_value": 0.03374845014115496,
+     "donor": "dev:contains_char:0022",
+     "prompt_tail": "\nIs there a \" o \" in \" snowdrift \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6383026838302612,
+      "logodds": -0.572000093675662,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5525645017623901,
+      "logodds": -0.2165042931310026,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6480797529220581,
+      "logodds": 0.6106089548180815,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8021023273468018,
+      "logodds": -1.4023742546040072,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8476997017860413,
+      "logodds": -1.7196407990163838,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.6927770972251892,
+      "logodds": -0.816550638241166,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6457779407501221,
+      "logodds": -0.6044843530238992,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.5204448103904724,
+      "logodds": -0.0855550631967148,
+      "generated": "No\""
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.7640455365180969,
+      "logodds": 1.174988707191094,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.7222266793251038,
+      "logodds": -0.958069951922571,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0090",
+     "gold": "No",
+     "match_value": 0.037624332049294336,
+     "match_sum": -0.004870337404593902,
+     "perm_value": 0.03673452758076901,
+     "other_value": 0.028087574502873698,
+     "donor": "dev:contains_char:0037",
+     "prompt_tail": "\nIs there a \" z \" in \" orography \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6615718007087708,
+      "logodds": 0.6703060542881687,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8481308221817017,
+      "logodds": 1.7200163088482494,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.8658742904663086,
+      "logodds": 1.8649620954787718,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8484562039375305,
+      "logodds": 1.722545258053394,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8515963554382324,
+      "logodds": 1.7471777645340314,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7094274163246155,
+      "logodds": 0.8926042166436918,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6632422208786011,
+      "logodds": 0.6777763263561045,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.8817288279533386,
+      "logodds": 2.0089045200443465,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.8978400230407715,
+      "logodds": 2.173451699081319,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.7123979926109314,
+      "logodds": 0.9070588134937125,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0091",
+     "gold": "Yes",
+     "match_value": 0.9205943180750723,
+     "match_sum": 1.1788313239976487,
+     "perm_value": 0.9056421622305563,
+     "other_value": 0.9208305189610084,
+     "donor": "dev:contains_char:0071",
+     "prompt_tail": "s\"\nIs there a \" a \" in \" yarding \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6079761981964111,
+      "logodds": -0.44124117803188234,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.6646445393562317,
+      "logodds": 0.6840608028834456,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6721318960189819,
+      "logodds": 0.7178429298499989,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "Y",
+      "top_prob": 0.6559894680976868,
+      "logodds": 0.6454723525289285,
+      "generated": "Yes"
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.6647801399230957,
+      "logodds": 0.6846693547838658,
+      "generated": "Yes"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.663918137550354,
+      "logodds": -0.6828620812840906,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6394425630569458,
+      "logodds": -0.5755153170068237,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "Y",
+      "top_prob": 0.7754856944084167,
+      "logodds": 1.239550132832326,
+      "generated": "Yes"
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.7850196361541748,
+      "logodds": 1.2951609060015645,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.7499427795410156,
+      "logodds": -1.1018239086812986,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0093",
+     "gold": "Yes",
+     "match_value": 0.42497956287126637,
+     "match_sum": 0.630517413333632,
+     "perm_value": 0.12468320681748125,
+     "other_value": 0.3779256714695844,
+     "donor": "dev:contains_char:0027",
+     "prompt_tail": "Yes\"\nIs there a \" u \" in \" murra \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5825608372688293,
+      "logodds": -0.33816116924228545,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.6017278432846069,
+      "logodds": -0.41723627250862627,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6789331436157227,
+      "logodds": 0.7488733738898095,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.7535809874534607,
+      "logodds": -1.1212064814874374,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.6267597675323486,
+      "logodds": -0.522576133193299,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.6349232792854309,
+      "logodds": -0.55753729224719,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.581135630607605,
+      "logodds": -0.3323465398484231,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.6085538864135742,
+      "logodds": -0.4461938510594976,
+      "generated": "No\""
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.7885138392448425,
+      "logodds": 1.3159901618380054,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.7439329624176025,
+      "logodds": -1.06934818608139,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0095",
+     "gold": "No",
+     "match_value": 0.06566838662903587,
+     "match_sum": 0.0346056164891185,
+     "perm_value": 0.12378152753796914,
+     "other_value": 0.13509305884372685,
+     "donor": "dev:contains_char:0077",
+     "prompt_tail": "Yes\"\nIs there a \" m \" in \" waxer \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6877557039260864,
+      "logodds": 0.7896479042976985,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8735952377319336,
+      "logodds": 1.9331275683503968,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.8995044827461243,
+      "logodds": 2.191731704029305,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8518432378768921,
+      "logodds": 1.7491310121969228,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8473657369613647,
+      "logodds": 1.7140879738805381,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7415993809700012,
+      "logodds": 1.0542982860013694,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6930522918701172,
+      "logodds": 0.8144277267326814,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.8984506726264954,
+      "logodds": 2.1801288911515524,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.9215751886367798,
+      "logodds": 2.463944091425084,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6695642471313477,
+      "logodds": 0.7062145710533265,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0096",
+     "gold": "No",
+     "match_value": 0.024233264510575125,
+     "match_sum": 0.05115340783727216,
+     "perm_value": 0.12480679336528866,
+     "other_value": 0.02600180734186519,
+     "donor": "dev:contains_char:0074",
+     "prompt_tail": "Yes\"\nIs there a \" v \" in \" theol \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.655566930770874,
+      "logodds": 0.6436007273925277,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8584782481193542,
+      "logodds": 1.8027074504773033,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.8717063069343567,
+      "logodds": 1.9161294545473435,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8187099695205688,
+      "logodds": 1.5076316773229106,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8578230738639832,
+      "logodds": 1.7973244997053435,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7072558999061584,
+      "logodds": 0.8820934489495453,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6568827033042908,
+      "logodds": 0.6494327141724661,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.8849833607673645,
+      "logodds": 2.0404912036688927,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.8966997265815735,
+      "logodds": 2.1610790711962355,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.7094326615333557,
+      "logodds": 0.8926301505540408,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0097",
+     "gold": "No",
+     "match_value": 0.06642861906372705,
+     "match_sum": 0.04002435657591581,
+     "perm_value": 0.1005312800999927,
+     "other_value": 0.012657641941143044,
+     "donor": "dev:contains_char:0019",
+     "prompt_tail": "es\"\nIs there a \" j \" in \" funker \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.698699414730072,
+      "logodds": 0.8411120333081961,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.8792081475257874,
+      "logodds": 1.9849510599286617,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.9047697186470032,
+      "logodds": 2.2513832610690265,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.8669743537902832,
+      "logodds": 1.8744674032121686,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8970419764518738,
+      "logodds": 2.1647814003221413,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.7508817315101624,
+      "logodds": 1.1033201220459556,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6971576809883118,
+      "logodds": 0.8337994221454359,
+      "generated": "No"
+     },
+     "match_own_d": {
+      "top": "N",
+      "top_prob": 0.9013363718986511,
+      "logodds": 2.2121615722897037,
+      "generated": "No"
+     },
+     "exact_own_d": {
+      "top": "N",
+      "top_prob": 0.9239433407783508,
+      "logodds": 2.4971705462069114,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6838871836662292,
+      "logodds": 0.7716935709363266,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0098",
+     "gold": "Yes",
+     "match_value": 0.9490907467689053,
+     "match_sum": 0.8601942078140412,
+     "perm_value": 0.004617350040895121,
+     "other_value": 0.031315293469619566,
+     "donor": "dev:contains_char:0095",
+     "prompt_tail": "\"Yes\"\nIs there a \" t \" in \" trag \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5720151662826538,
+      "logodds": -0.29285191960890167,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.7307434678077698,
+      "logodds": 0.9983981035538658,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.7221998572349548,
+      "logodds": 0.9554003506383069,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.829151451587677,
+      "logodds": -1.5813293152945764,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.8169267773628235,
+      "logodds": -1.4973540342574,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.6339311003684998,
+      "logodds": -0.5513832657950353,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6170220971107483,
+      "logodds": -0.4802049314545016,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "Y",
+      "top_prob": 0.8423373103141785,
+      "logodds": 1.675722506434445,
+      "generated": "Yes"
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.8323606252670288,
+      "logodds": 1.6024512330194263,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6868182420730591,
+      "logodds": -0.7879156441220712,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0099",
+     "gold": "Yes",
+     "match_value": 0.8596685386708534,
+     "match_sum": 2.6573819864527484,
+     "perm_value": 0.17501272369757193,
+     "other_value": 0.9160376975888209,
+     "donor": "dev:contains_char:0095",
+     "prompt_tail": "\"\nIs there a \" a \" in \" bhagavat \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6365703344345093,
+      "logodds": -0.5654309369999151,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.5947193503379822,
+      "logodds": 0.3835099203772856,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6382609009742737,
+      "logodds": 0.5678239331314234,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.7830352783203125,
+      "logodds": -1.287050835704468,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.6279878616333008,
+      "logodds": 0.5235939424184028,
+      "generated": "Yes"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.6897706985473633,
+      "logodds": -0.8032548097847076,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6654601097106934,
+      "logodds": -0.6931919560992785,
+      "generated": "No\""
+     },
+     "match_own_d": {
+      "top": "Y",
+      "top_prob": 0.6984702348709106,
+      "logodds": 0.8400237769461416,
+      "generated": "Yes"
+     },
+     "exact_own_d": {
+      "top": "Y",
+      "top_prob": 0.7583635449409485,
+      "logodds": 1.1437281767742213,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.6915390491485596,
+      "logodds": -0.8099722342701803,
+      "generated": "No\""
+     }
+    }
+   ],
+   "sample_match_right": {
+    "id": "dev:contains_char:0007",
+    "prompt_tail": "Yes\"\nIs there a \" r \" in \" tuart \"? Answer: \"",
+    "gold": "Yes",
+    "match_value": 0.8630874845492741,
+    "theta": 0.4605588295558139,
+    "plain": {
+     "top": "N",
+     "top_prob": 0.6244543194770813,
+     "logodds": -0.5110522483063189,
+     "generated": "No\""
+    },
+    "with_match": {
+     "top": "Y",
+     "top_prob": 0.6188008785247803,
+     "logodds": 0.4844612793315495,
+     "generated": "Yes"
+    }
+   },
+   "sample_match_wrong": {
+    "id": "dev:contains_char:0004",
+    "prompt_tail": "es\"\nIs there a \" p \" in \" mopper \"? Answer: \"",
+    "gold": "Yes",
+    "match_value": 0.43406121861554425,
+    "theta": 0.4605588295558139,
+    "plain": {
+     "top": "N",
+     "top_prob": 0.639661967754364,
+     "logodds": -0.5764203901079927,
+     "generated": "No\""
+    },
+    "with_match": {
+     "top": "N",
+     "top_prob": 0.654985249042511,
+     "logodds": -0.6434213789917376,
+     "generated": "No\""
+    }
+   }
+  },
+  "S+P0": {
+   "request_id": "r1794354449095482000_3e12207c",
+   "strength": {
+    "sp": 0.125
+   },
+   "constant_scalar": -0.1056202691837767,
+   "swap": {
+    "outcomes": {
+     "follow": 50
+    },
+    "follow_share": 1.0,
+    "reading": "the row sets the answer",
+    "decode_first_byte_follows": 50,
+    "decode_informative": 50
+   },
+   "teacher_forced": {
+    "table": {
+     "none": {
+      "mean": 0.64,
+      "interval": [
+       0.5,
+       0.78
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 0,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "match": {
+      "mean": 0.88,
+      "interval": [
+       0.78,
+       0.96
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 13,
+      "broken": 1,
+      "minus_none": {
+       "mean": 0.24,
+       "interval": [
+        0.11950000000000002,
+        0.38
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "exact": {
+      "mean": 1.0,
+      "interval": [
+       1.0,
+       1.0
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 18,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.36,
+       "interval": [
+        0.22,
+        0.5
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "permuted_read": {
+      "mean": 0.66,
+      "interval": [
+       0.52,
+       0.8
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 12,
+      "broken": 11,
+      "minus_none": {
+       "mean": 0.02,
+       "interval": [
+        -0.18,
+        0.22
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "other_word": {
+      "mean": 0.68,
+      "interval": [
+       0.54,
+       0.82
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 9,
+      "broken": 7,
+      "minus_none": {
+       "mean": 0.04,
+       "interval": [
+        -0.12,
+        0.2
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "constant": {
+      "mean": 0.78,
+      "interval": [
+       0.66,
+       0.88
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 8,
+      "broken": 1,
+      "minus_none": {
+       "mean": 0.14,
+       "interval": [
+        0.04,
+        0.26
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "random_direction": {
+      "mean": 0.64,
+      "interval": [
+       0.5,
+       0.78
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 0,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "swap": {
+      "mean": 0.36,
+      "interval": [
+       0.22,
+       0.5
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 18,
+      "broken": 32,
+      "minus_none": {
+       "mean": -0.28,
+       "interval": [
+        -0.56,
+        0.0
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     }
+    },
+    "reading": "the match connection gives the answer",
+    "exact_ceiling": 1.0,
+    "better_of_none_and_72": 0.72,
+    "controls_within_0.05": true
+   },
+   "free_running": {
+    "table": {
+     "none": {
+      "mean": 0.64,
+      "interval": [
+       0.5,
+       0.78
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 0,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "match": {
+      "mean": 0.88,
+      "interval": [
+       0.78,
+       0.96
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 13,
+      "broken": 1,
+      "minus_none": {
+       "mean": 0.24,
+       "interval": [
+        0.11950000000000002,
+        0.38
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "exact": {
+      "mean": 1.0,
+      "interval": [
+       1.0,
+       1.0
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 18,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.36,
+       "interval": [
+        0.22,
+        0.5
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "permuted_read": {
+      "mean": 0.66,
+      "interval": [
+       0.52,
+       0.8
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 12,
+      "broken": 11,
+      "minus_none": {
+       "mean": 0.02,
+       "interval": [
+        -0.18,
+        0.22
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "other_word": {
+      "mean": 0.68,
+      "interval": [
+       0.54,
+       0.82
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 9,
+      "broken": 7,
+      "minus_none": {
+       "mean": 0.04,
+       "interval": [
+        -0.12,
+        0.2
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "constant": {
+      "mean": 0.78,
+      "interval": [
+       0.66,
+       0.88
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 8,
+      "broken": 1,
+      "minus_none": {
+       "mean": 0.14,
+       "interval": [
+        0.04,
+        0.26
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "random_direction": {
+      "mean": 0.64,
+      "interval": [
+       0.5,
+       0.78
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 0,
+      "broken": 0,
+      "minus_none": {
+       "mean": 0.0,
+       "interval": [
+        0.0,
+        0.0
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     },
+     "swap": {
+      "mean": 0.36,
+      "interval": [
+       0.22,
+       0.5
+      ],
+      "n_words": 50,
+      "n": 50,
+      "fixed": 18,
+      "broken": 32,
+      "minus_none": {
+       "mean": -0.28,
+       "interval": [
+        -0.56,
+        0.0
+       ],
+       "n_words": 50,
+       "n": 50
+      }
+     }
+    },
+    "reading": "the match connection gives the answer",
+    "exact_ceiling": 1.0,
+    "better_of_none_and_72": 0.72,
+    "controls_within_0.05": true
+   },
+   "items": [
+    {
+     "id": "dev:contains_char:0004",
+     "gold": "Yes",
+     "match_value": 0.36359471565761375,
+     "match_sum": 0.9384315746018557,
+     "perm_value": 0.12778259117777116,
+     "other_value": 0.04647152688597061,
+     "donor": "dev:contains_char:0022",
+     "prompt_tail": "es\"\nIs there a \" p \" in \" mopper \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5316402912139893,
+      "logodds": 0.1267301705006414,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.5159172415733337,
+      "logodds": 0.06369031330288344,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.602644145488739,
+      "logodds": 0.4164940525322951,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.518848180770874,
+      "logodds": -0.08732516136915258,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.532156765460968,
+      "logodds": -0.14052157753808636,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.5151304602622986,
+      "logodds": 0.060540247421727145,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.532194197177887,
+      "logodds": 0.12895483606684266,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5603932738304138,
+      "logodds": -0.2580961683004084,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0007",
+     "gold": "Yes",
+     "match_value": 0.9576585165124215,
+     "match_sum": 0.8583105461452267,
+     "perm_value": 0.5418011831800215,
+     "other_value": 0.9798307635277433,
+     "donor": "dev:contains_char:0022",
+     "prompt_tail": "Yes\"\nIs there a \" r \" in \" tuart \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5274539589881897,
+      "logodds": 0.10992604776237691,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.6016570925712585,
+      "logodds": 0.4123746961383965,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.5994905829429626,
+      "logodds": 0.4033431826841163,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "Y",
+      "top_prob": 0.5395708680152893,
+      "logodds": 0.1586149713365952,
+      "generated": "Yes"
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.6048234105110168,
+      "logodds": 0.4256034234620252,
+      "generated": "Yes"
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.5107146501541138,
+      "logodds": 0.04286501004199117,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5228943824768066,
+      "logodds": 0.09164160362338514,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5570997595787048,
+      "logodds": -0.24485180957448271,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0017",
+     "gold": "No",
+     "match_value": 0.22100957635212853,
+     "match_sum": 0.3718037294909392,
+     "perm_value": 0.007687617561026305,
+     "other_value": 0.17684286120092912,
+     "donor": "dev:contains_char:0074",
+     "prompt_tail": "es\"\nIs there a \" s \" in \" clower \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.525160551071167,
+      "logodds": -0.118108918935528,
+      "generated": "Ye"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5092547535896301,
+      "logodds": 0.03702317745993966,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.5477598309516907,
+      "logodds": 0.19162345598069308,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5441593527793884,
+      "logodds": 0.17709871080820427,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5164201259613037,
+      "logodds": 0.06570382318365908,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.5085965394973755,
+      "logodds": -0.051309715430027936,
+      "generated": "Ye"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5267251133918762,
+      "logodds": -0.12438380438666741,
+      "generated": "Ye"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5352591872215271,
+      "logodds": 0.14127144463311758,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0018",
+     "gold": "Yes",
+     "match_value": 0.9568686902644207,
+     "match_sum": 1.0746780123888815,
+     "perm_value": 0.08355512779571084,
+     "other_value": 0.05098053863800388,
+     "donor": "dev:contains_char:0034",
+     "prompt_tail": "\"\nIs there a \" f \" in \" plateful \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5122931599617004,
+      "logodds": -0.06296829855434005,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.5616064071655273,
+      "logodds": 0.24768383592931897,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.5594558715820312,
+      "logodds": 0.23895374841729478,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5758727788925171,
+      "logodds": -0.31877930728698445,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5813828706741333,
+      "logodds": -0.3413366485461822,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5297257900238037,
+      "logodds": -0.13252170145377207,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.5166429877281189,
+      "logodds": -0.08089489223645252,
+      "generated": "No\""
+     },
+     "swap": {
+      "top": "Y",
+      "top_prob": 0.5206466913223267,
+      "logodds": 0.08263363067641727,
+      "generated": "Yes"
+     }
+    },
+    {
+     "id": "dev:contains_char:0019",
+     "gold": "Yes",
+     "match_value": 0.5187420356154175,
+     "match_sum": 0.5290498944329445,
+     "perm_value": 0.02823899305544502,
+     "other_value": 0.05310871188306306,
+     "donor": "dev:contains_char:0096",
+     "prompt_tail": "\"Yes\"\nIs there a \" k \" in \" drek \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.528932511806488,
+      "logodds": 0.11585935722966134,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.5375043749809265,
+      "logodds": 0.15029935319621934,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6009234189987183,
+      "logodds": 0.4093140065270706,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5384522080421448,
+      "logodds": -0.16667019335889144,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.534268319606781,
+      "logodds": -0.1498827721154825,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.5122370719909668,
+      "logodds": 0.04895815525856939,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5287004113197327,
+      "logodds": 0.11492779743205972,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5255528688430786,
+      "logodds": -0.1186760026998126,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0020",
+     "gold": "Yes",
+     "match_value": 0.708645069622949,
+     "match_sum": 1.12096523959506,
+     "perm_value": 0.23338578533241383,
+     "other_value": 0.1240391290603381,
+     "donor": "dev:contains_char:0090",
+     "prompt_tail": "\nIs there a \" a \" in \" goofballs \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.551274299621582,
+      "logodds": 0.20582054902067348,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.5874308347702026,
+      "logodds": 0.3533547120068903,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6203320622444153,
+      "logodds": 0.490957608444468,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "Y",
+      "top_prob": 0.5155820250511169,
+      "logodds": 0.06234818647139129,
+      "generated": "Yes"
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.4982089698314667,
+      "logodds": -0.007164305878511357,
+      "generated": "Yes"
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.5351197719573975,
+      "logodds": 0.14071070514087936,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5496677756309509,
+      "logodds": 0.19932844194699406,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5371622443199158,
+      "logodds": -0.1637407070917387,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0022",
+     "gold": "No",
+     "match_value": 0.03123162231869196,
+     "match_sum": 0.01774276149303298,
+     "perm_value": 0.08711705921844139,
+     "other_value": 0.019836116446224992,
+     "donor": "dev:contains_char:0062",
+     "prompt_tail": "\"\nIs there a \" x \" in \" aurelian \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.556522786617279,
+      "logodds": 0.22706153200425305,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.6268783807754517,
+      "logodds": 0.5188474613236522,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.6342292428016663,
+      "logodds": 0.550403571516382,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.6177964210510254,
+      "logodds": 0.48020496807460944,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.6287281513214111,
+      "logodds": 0.526764322852932,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.573617696762085,
+      "logodds": 0.2966266065493084,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.5561743378639221,
+      "logodds": 0.2256500074415957,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "Y",
+      "top_prob": 0.514460027217865,
+      "logodds": -0.07554885017565383,
+      "generated": "Ye"
+     }
+    },
+    {
+     "id": "dev:contains_char:0025",
+     "gold": "No",
+     "match_value": 0.1679289669977126,
+     "match_sum": 0.18627099064515715,
+     "perm_value": 0.13390950340404917,
+     "other_value": 0.2622395919709373,
+     "donor": "dev:contains_char:0036",
+     "prompt_tail": "s\"\nIs there a \" k \" in \" budging \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5471006631851196,
+      "logodds": 0.18896284659758322,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5962445139884949,
+      "logodds": 0.38984099531499794,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.6264819502830505,
+      "logodds": 0.5171529632609886,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.6019039750099182,
+      "logodds": 0.41340432713854014,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5805549621582031,
+      "logodds": 0.3250521976098,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5645575523376465,
+      "logodds": 0.2596798678326184,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.5470498204231262,
+      "logodds": 0.18875773800080076,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "Y",
+      "top_prob": 0.5780138373374939,
+      "logodds": -0.32711510833491,
+      "generated": "Ye"
+     }
+    },
+    {
+     "id": "dev:contains_char:0026",
+     "gold": "Yes",
+     "match_value": 0.8966529490536728,
+     "match_sum": 1.395009740883511,
+     "perm_value": 0.03597856019859638,
+     "other_value": 0.4742616388626269,
+     "donor": "dev:contains_char:0086",
+     "prompt_tail": "es\"\nIs there a \" o \" in \" doored \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5816565752029419,
+      "logodds": 0.32957746339912397,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.639930009841919,
+      "logodds": 0.5750603692009637,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6458123326301575,
+      "logodds": 0.6006815154425471,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "Y",
+      "top_prob": 0.5191398859024048,
+      "logodds": 0.07659720881452614,
+      "generated": "Yes"
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.5830662250518799,
+      "logodds": 0.33537294836512643,
+      "generated": "Yes"
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.5666584372520447,
+      "logodds": 0.2682304763155283,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5754667520523071,
+      "logodds": 0.3041910433253232,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5245305895805359,
+      "logodds": -0.10887074793871854,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0027",
+     "gold": "No",
+     "match_value": 0.07268803385769637,
+     "match_sum": 0.07928533922193066,
+     "perm_value": 0.04984680423986806,
+     "other_value": 0.01209171164915612,
+     "donor": "dev:contains_char:0007",
+     "prompt_tail": "es\"\nIs there a \" x \" in \" quango \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.565112292766571,
+      "logodds": 0.26193660672069186,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.6278811693191528,
+      "logodds": 0.5231373820562819,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.6417569518089294,
+      "logodds": 0.5829980589933079,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.6315377354621887,
+      "logodds": 0.5388193108299735,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.6375762224197388,
+      "logodds": 0.5648595540243164,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5819960236549377,
+      "logodds": 0.33097223366481643,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.5642167329788208,
+      "logodds": 0.2582932875248165,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "Y",
+      "top_prob": 0.5259735584259033,
+      "logodds": -0.11878039284076536,
+      "generated": "Ye"
+     }
+    },
+    {
+     "id": "dev:contains_char:0029",
+     "gold": "No",
+     "match_value": 0.027878580123617634,
+     "match_sum": 0.0011125151461433488,
+     "perm_value": 0.03438567112846316,
+     "other_value": 0.05219326910997064,
+     "donor": "dev:contains_char:0079",
+     "prompt_tail": "\nIs there a \" x \" in \" reglement \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.6122168898582458,
+      "logodds": 0.4566400907954282,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.6834396719932556,
+      "logodds": 0.7696245833781941,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.6901232004165649,
+      "logodds": 0.8006950279749425,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.6824007630348206,
+      "logodds": 0.7648264314657034,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.6795490980148315,
+      "logodds": 0.7517002862814035,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.6296475529670715,
+      "logodds": 0.5307045911233441,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.6130518913269043,
+      "logodds": 0.4601587695543774,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "Y",
+      "top_prob": 0.614168107509613,
+      "logodds": -0.478948039532229,
+      "generated": "Ye"
+     }
+    },
+    {
+     "id": "dev:contains_char:0031",
+     "gold": "Yes",
+     "match_value": 0.4394749014488054,
+     "match_sum": 0.6612680712226002,
+     "perm_value": 0.051642193009973976,
+     "other_value": 0.1791996095167422,
+     "donor": "dev:contains_char:0025",
+     "prompt_tail": "Yes\"\nIs there a \" n \" in \" honks \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5230037569999695,
+      "logodds": 0.09207960592231501,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.5190780758857727,
+      "logodds": 0.07634903361007694,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.5953657031059265,
+      "logodds": 0.38619189548598776,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5408661365509033,
+      "logodds": -0.17732960802748998,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5196424126625061,
+      "logodds": -0.09239100121135913,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.5061413049697876,
+      "logodds": 0.024566292109415855,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5231497287750244,
+      "logodds": 0.09266458204271188,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5474666953086853,
+      "logodds": -0.20298335070192053,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0034",
+     "gold": "No",
+     "match_value": 0.24942656921425083,
+     "match_sum": 0.3614535662048888,
+     "perm_value": 0.04962620510279013,
+     "other_value": 0.2934896164301565,
+     "donor": "dev:contains_char:0066",
+     "prompt_tail": "es\"\nIs there a \" s \" in \" karval \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5270932912826538,
+      "logodds": -0.1244766714754455,
+      "generated": "Ye"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5038304328918457,
+      "logodds": 0.01532146194868389,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.5478260517120361,
+      "logodds": 0.1918906653466017,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5370984077453613,
+      "logodds": 0.1486666162963015,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.4995664358139038,
+      "logodds": -0.013650621775335381,
+      "generated": "Ye"
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.5101450085639954,
+      "logodds": -0.056185115825460485,
+      "generated": "Ye"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5286411643028259,
+      "logodds": -0.13063384755747087,
+      "generated": "Ye"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.507159411907196,
+      "logodds": 0.028639525673574084,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0035",
+     "gold": "No",
+     "match_value": 0.0933712712341865,
+     "match_sum": 0.17785537421997097,
+     "perm_value": 0.05317834679740759,
+     "other_value": 0.1606974176461557,
+     "donor": "dev:contains_char:0066",
+     "prompt_tail": "Yes\"\nIs there a \" c \" in \" hazer \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5133393406867981,
+      "logodds": -0.06682739313917097,
+      "generated": "Ye"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5441317558288574,
+      "logodds": 0.1769873638092001,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.5621155500411987,
+      "logodds": 0.24975221649632573,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5508459806442261,
+      "logodds": 0.20408936368742125,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5329252481460571,
+      "logodds": 0.13189127905359932,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5003722310066223,
+      "logodds": 0.001488698408467215,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5140354037284851,
+      "logodds": -0.06956845731802908,
+      "generated": "Ye"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5069735050201416,
+      "logodds": 0.027895705904530388,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0036",
+     "gold": "Yes",
+     "match_value": 0.964105146836903,
+     "match_sum": 1.4532302923778584,
+     "perm_value": 0.45975864815848133,
+     "other_value": 0.06578160919069688,
+     "donor": "dev:contains_char:0086",
+     "prompt_tail": "Yes\"\nIs there a \" p \" in \" parch \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5776669979095459,
+      "logodds": 0.3132034849941281,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.6488325595855713,
+      "logodds": 0.613911198791957,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.645940363407135,
+      "logodds": 0.6012416422551983,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "Y",
+      "top_prob": 0.5769929885864258,
+      "logodds": 0.3104412728353534,
+      "generated": "Yes"
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.5151587724685669,
+      "logodds": 0.06065360556280197,
+      "generated": "Yes"
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.5615612268447876,
+      "logodds": 0.24750059246980172,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5724974274635315,
+      "logodds": 0.29204786128311966,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5206138491630554,
+      "logodds": -0.09324587889207692,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0037",
+     "gold": "Yes",
+     "match_value": 0.15385586788097555,
+     "match_sum": 0.12713354789138911,
+     "perm_value": 0.12299751681148728,
+     "other_value": 0.06801093130993484,
+     "donor": "dev:contains_char:0061",
+     "prompt_tail": "s\"\nIs there a \" l \" in \" burgled \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5015885233879089,
+      "logodds": -0.019746656149109754,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5522421002388,
+      "logodds": -0.22226875903837673,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.5687903761863708,
+      "logodds": 0.27691731697773214,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5573492050170898,
+      "logodds": -0.24288306244494606,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5664705038070679,
+      "logodds": -0.27983555397150894,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.518655002117157,
+      "logodds": -0.08770769299274939,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.500859260559082,
+      "logodds": -0.016775559656748484,
+      "generated": "No\""
+     },
+     "swap": {
+      "top": "Y",
+      "top_prob": 0.5020261406898499,
+      "logodds": 0.008104492097993798,
+      "generated": "Yes"
+     }
+    },
+    {
+     "id": "dev:contains_char:0039",
+     "gold": "No",
+     "match_value": 0.0031877759451593747,
+     "match_sum": -0.02180841644871127,
+     "perm_value": 0.028799770610913433,
+     "other_value": 0.059348849681065526,
+     "donor": "dev:contains_char:0056",
+     "prompt_tail": "Yes\"\nIs there a \" j \" in \" doted \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5456681251525879,
+      "logodds": 0.18318320473300176,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.6224039196968079,
+      "logodds": 0.4997640185055747,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.6252788305282593,
+      "logodds": 0.5120153102438909,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.618140459060669,
+      "logodds": 0.48166269691991204,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.6130493879318237,
+      "logodds": 0.46014830004286367,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5631555914878845,
+      "logodds": 0.25397856086537907,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.5450680255889893,
+      "logodds": 0.18076278422807768,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "Y",
+      "top_prob": 0.5428994297981262,
+      "logodds": -0.18880796452530468,
+      "generated": "Ye"
+     }
+    },
+    {
+     "id": "dev:contains_char:0044",
+     "gold": "No",
+     "match_value": 0.06654856667903486,
+     "match_sum": 0.08637578096965114,
+     "perm_value": 0.10140325545300358,
+     "other_value": 0.36339808111019833,
+     "donor": "dev:contains_char:0074",
+     "prompt_tail": "\"Yes\"\nIs there a \" n \" in \" quei \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5248106718063354,
+      "logodds": -0.11492052083882598,
+      "generated": "Ye"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5364435911178589,
+      "logodds": 0.1460330461440531,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.549965500831604,
+      "logodds": 0.20053137458727122,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5305662155151367,
+      "logodds": 0.12241696681624603,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.5086893439292908,
+      "logodds": -0.0499854465584324,
+      "generated": "Ye"
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.5079149603843689,
+      "logodds": -0.04686923058616976,
+      "generated": "Ye"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5261837840080261,
+      "logodds": -0.12060650100693415,
+      "generated": "Ye"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5349342823028564,
+      "logodds": 0.13996519244371264,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0046",
+     "gold": "Yes",
+     "match_value": 0.5741600825346469,
+     "match_sum": 0.8722048787263841,
+     "perm_value": 0.02626897352979025,
+     "other_value": 0.9697880173447646,
+     "donor": "dev:contains_char:0096",
+     "prompt_tail": "s\"\nIs there a \" s \" in \" tagetes \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5267392992973328,
+      "logodds": 0.10705907726862307,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.5437772274017334,
+      "logodds": 0.1755581105562367,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.5982917547225952,
+      "logodds": 0.39835220276023087,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5403631925582886,
+      "logodds": -0.17623807194329366,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.6021551489830017,
+      "logodds": 0.4144528467237514,
+      "generated": "Yes"
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.5100734829902649,
+      "logodds": 0.040299141621073176,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5257402658462524,
+      "logodds": 0.1030520431413926,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.527435302734375,
+      "logodds": -0.12576295412863558,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0047",
+     "gold": "No",
+     "match_value": 0.21846548774608288,
+     "match_sum": 0.49838521558852655,
+     "perm_value": 0.9663300182846961,
+     "other_value": 0.3878116535483256,
+     "donor": "dev:contains_char:0077",
+     "prompt_tail": "\"\nIs there a \" e \" in \" loggings \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5085201859474182,
+      "logodds": -0.05001475896850849,
+      "generated": "Ye"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5267810821533203,
+      "logodds": 0.10722698659947483,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.5648537874221802,
+      "logodds": 0.2608846211278326,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "Y",
+      "top_prob": 0.5837224721908569,
+      "logodds": -0.3570661995851552,
+      "generated": "Ye"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.4995841085910797,
+      "logodds": -0.001663706820558275,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5042344927787781,
+      "logodds": 0.01693818881813769,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5098802447319031,
+      "logodds": -0.055417500219176574,
+      "generated": "Ye"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5371139049530029,
+      "logodds": 0.1487289054524581,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0048",
+     "gold": "No",
+     "match_value": 0.2078070792943084,
+     "match_sum": 0.3886387861001449,
+     "perm_value": 0.03977842797857538,
+     "other_value": 0.07259114159751676,
+     "donor": "dev:contains_char:0018",
+     "prompt_tail": "s\"\nIs there a \" c \" in \" bogging \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5052890777587891,
+      "logodds": -0.03388172239175091,
+      "generated": "Ye"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5336395502090454,
+      "logodds": 0.13476189546178396,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.5708044767379761,
+      "logodds": 0.2851343302266258,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5617445111274719,
+      "logodds": 0.24824494404264108,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5562344193458557,
+      "logodds": 0.225893655191717,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5087315440177917,
+      "logodds": 0.03492931198589133,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5058773756027222,
+      "logodds": -0.03619667994185072,
+      "generated": "Ye"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5059409737586975,
+      "logodds": 0.023765053119788604,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0049",
+     "gold": "No",
+     "match_value": 0.05688453129609774,
+     "match_sum": -0.1581442963098317,
+     "perm_value": 0.06397950188286707,
+     "other_value": 0.9714327828869448,
+     "donor": "dev:contains_char:0066",
+     "prompt_tail": "\"\nIs there a \" i \" in \" chordate \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5063572525978088,
+      "logodds": -0.03802302810079716,
+      "generated": "Ye"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5581708550453186,
+      "logodds": 0.23374188671351703,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.5702212452888489,
+      "logodds": 0.28275359460751304,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5569674968719482,
+      "logodds": 0.2288637509589826,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.5841305255889893,
+      "logodds": -0.35494952620304154,
+      "generated": "Ye"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5077236294746399,
+      "logodds": 0.03089689040066368,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5066867470741272,
+      "logodds": -0.03924407768787219,
+      "generated": "Ye"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5094224214553833,
+      "logodds": 0.03769403048383069,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0051",
+     "gold": "No",
+     "match_value": 0.08653520156296679,
+     "match_sum": 0.2011950539279478,
+     "perm_value": 0.0034915587625029853,
+     "other_value": 0.0344246962954082,
+     "donor": "dev:contains_char:0076",
+     "prompt_tail": "es\"\nIs there a \" f \" in \" boodle \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.502710223197937,
+      "logodds": -0.026438543141296122,
+      "generated": "Ye"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5554293394088745,
+      "logodds": 0.22263220177543452,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.5722992420196533,
+      "logodds": 0.29123835146550014,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5693444013595581,
+      "logodds": 0.27917649103047815,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5641543865203857,
+      "logodds": 0.25804010066202565,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5104756951332092,
+      "logodds": 0.04190880319503876,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5044523477554321,
+      "logodds": -0.03358539844857589,
+      "generated": "Ye"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5298250317573547,
+      "logodds": 0.11944159077127914,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0052",
+     "gold": "Yes",
+     "match_value": 0.5288917339768392,
+     "match_sum": 0.8308307370671049,
+     "perm_value": 0.06063623379933606,
+     "other_value": 0.5513427813945736,
+     "donor": "dev:contains_char:0086",
+     "prompt_tail": "s\"\nIs there a \" n \" in \" caprine \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5315993428230286,
+      "logodds": 0.1265658496458606,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.5418581962585449,
+      "logodds": 0.16782539351444825,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.604421854019165,
+      "logodds": 0.42392420801313513,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5320848226547241,
+      "logodds": -0.13931258173525762,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.5453903079032898,
+      "logodds": 0.1820623858197088,
+      "generated": "Yes"
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.5145965814590454,
+      "logodds": 0.05840260376382567,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5313048362731934,
+      "logodds": 0.12538302717635652,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.520568311214447,
+      "logodds": -0.09252869062441604,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0056",
+     "gold": "Yes",
+     "match_value": 0.3246819926027114,
+     "match_sum": 0.42682295627637484,
+     "perm_value": 0.5768623538915795,
+     "other_value": 0.469157203306229,
+     "donor": "dev:contains_char:0086",
+     "prompt_tail": "s\"\nIs there a \" e \" in \" wattled \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5434879064559937,
+      "logodds": 0.17439224165734757,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.5220915079116821,
+      "logodds": 0.08842350016938383,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.612689733505249,
+      "logodds": 0.4586324922116649,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "Y",
+      "top_prob": 0.5603789687156677,
+      "logodds": 0.24270002144701053,
+      "generated": "Yes"
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.5442351698875427,
+      "logodds": 0.1774041031113498,
+      "generated": "Yes"
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.527339518070221,
+      "logodds": 0.10946712685938742,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5444338321685791,
+      "logodds": 0.17820556063696458,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5239818096160889,
+      "logodds": -0.10724953750857225,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0058",
+     "gold": "No",
+     "match_value": 0.069288602652346,
+     "match_sum": 0.0009988954426739666,
+     "perm_value": 0.018436260447541573,
+     "other_value": 0.05212169840611811,
+     "donor": "dev:contains_char:0076",
+     "prompt_tail": "Yes\"\nIs there a \" i \" in \" crams \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5174983739852905,
+      "logodds": -0.08607265765444438,
+      "generated": "Ye"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5420124530792236,
+      "logodds": 0.16844644581006918,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.5557684898376465,
+      "logodds": 0.22400587659064186,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5503907799720764,
+      "logodds": 0.20224944369561726,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5448372960090637,
+      "logodds": 0.17983209650661003,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.5009335279464722,
+      "logodds": -0.019347040157919437,
+      "generated": "Ye"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5189158320426941,
+      "logodds": -0.09189774904894854,
+      "generated": "Ye"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5267422199249268,
+      "logodds": 0.10707130057874714,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0060",
+     "gold": "No",
+     "match_value": 0.00876019704128005,
+     "match_sum": -0.020596597452083833,
+     "perm_value": 0.02174177186384134,
+     "other_value": 0.03446058152567816,
+     "donor": "dev:contains_char:0036",
+     "prompt_tail": "Yes\"\nIs there a \" b \" in \" solio \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5455271601676941,
+      "logodds": 0.18261421376531395,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.6199696063995361,
+      "logodds": 0.48941890038385516,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.6237164735794067,
+      "logodds": 0.5053533985576717,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.6178416013717651,
+      "logodds": 0.4803970271633524,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.6157554388046265,
+      "logodds": 0.47157053029287255,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5626646876335144,
+      "logodds": 0.25198351669095054,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.5453259944915771,
+      "logodds": 0.18180289586774379,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "Y",
+      "top_prob": 0.5745247006416321,
+      "logodds": -0.313140616611399,
+      "generated": "Ye"
+     }
+    },
+    {
+     "id": "dev:contains_char:0061",
+     "gold": "No",
+     "match_value": 0.0009160943372490979,
+     "match_sum": -0.40518478606037345,
+     "perm_value": 0.08201487372326446,
+     "other_value": 0.06689843216244178,
+     "donor": "dev:contains_char:0076",
+     "prompt_tail": "Yes\"\nIs there a \" i \" in \" moted \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.4992264211177826,
+      "logodds": -0.012614510735289741,
+      "generated": "Ye"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5722494125366211,
+      "logodds": 0.29103465735465583,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.5747432708740234,
+      "logodds": 0.30123032775971836,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5588167905807495,
+      "logodds": 0.23636137162706206,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5613148808479309,
+      "logodds": 0.2464997287557562,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5136950612068176,
+      "logodds": 0.05479393045229841,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5005045533180237,
+      "logodds": -0.017972108807091658,
+      "generated": "Ye"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.529822587966919,
+      "logodds": 0.11943205433828652,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0062",
+     "gold": "Yes",
+     "match_value": 0.23779147176359738,
+     "match_sum": 0.14075833676084393,
+     "perm_value": 0.48685781646429976,
+     "other_value": 0.029374218296333087,
+     "donor": "dev:contains_char:0064",
+     "prompt_tail": "es\"\nIs there a \" t \" in \" adeste \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5164707899093628,
+      "logodds": 0.06590712462843129,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5142664909362793,
+      "logodds": -0.07519896083242728,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.5865513682365417,
+      "logodds": 0.34972688790066186,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "Y",
+      "top_prob": 0.5199297666549683,
+      "logodds": 0.07976153837165256,
+      "generated": "Yes"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5477098226547241,
+      "logodds": -0.20918381697117816,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.500163733959198,
+      "logodds": 0.0006548269579162991,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5178565979003906,
+      "logodds": 0.07145677866836486,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5021412968635559,
+      "logodds": -0.02558481359112008,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0064",
+     "gold": "No",
+     "match_value": 0.12039757377997665,
+     "match_sum": 0.12091313716442764,
+     "perm_value": 0.09043508865896947,
+     "other_value": 0.35667996059621787,
+     "donor": "dev:contains_char:0087",
+     "prompt_tail": "Yes\"\nIs there a \" h \" in \" sapin \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5061855912208557,
+      "logodds": 0.024743689068895236,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5613284111022949,
+      "logodds": 0.24655458262328267,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.5832551121711731,
+      "logodds": 0.3361503121893179,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5662030577659607,
+      "logodds": 0.26637610287483326,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5232430696487427,
+      "logodds": 0.09303898922045484,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5229356288909912,
+      "logodds": 0.09180689409933329,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.5048840641975403,
+      "logodds": 0.019536855250978036,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "Y",
+      "top_prob": 0.5306894183158875,
+      "logodds": -0.13700260082935678,
+      "generated": "Ye"
+     }
+    },
+    {
+     "id": "dev:contains_char:0066",
+     "gold": "Yes",
+     "match_value": 0.2622395919709373,
+     "match_sum": 0.29765232444556244,
+     "perm_value": 0.13681172042943923,
+     "other_value": 0.04605129142090392,
+     "donor": "dev:contains_char:0048",
+     "prompt_tail": "Yes\"\nIs there a \" k \" in \" terek \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5043163895606995,
+      "logodds": -0.03563000949643502,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5370880365371704,
+      "logodds": -0.1665881042549504,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.5651751756668091,
+      "logodds": 0.26219280833690384,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5576820969581604,
+      "logodds": -0.24960202576570367,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5726542472839355,
+      "logodds": -0.31050246555238736,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5213809609413147,
+      "logodds": -0.1036988456336072,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.5037453174591064,
+      "logodds": -0.03333949595874408,
+      "generated": "No\""
+     },
+     "swap": {
+      "top": "Y",
+      "top_prob": 0.5076828598976135,
+      "logodds": 0.030733784327020786,
+      "generated": "Yes"
+     }
+    },
+    {
+     "id": "dev:contains_char:0068",
+     "gold": "Yes",
+     "match_value": 0.5565638289294101,
+     "match_sum": 0.8702629019209908,
+     "perm_value": 0.04460932765663587,
+     "other_value": 0.9628316521727447,
+     "donor": "dev:contains_char:0096",
+     "prompt_tail": "Yes\"\nIs there a \" s \" in \" rosal \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5357781648635864,
+      "logodds": 0.1433577285571772,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.5499398112297058,
+      "logodds": 0.20042773096211874,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6065112352371216,
+      "logodds": 0.4326710258252593,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5270178318023682,
+      "logodds": -0.12464656477995284,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.6093624234199524,
+      "logodds": 0.4446330336378619,
+      "generated": "Yes"
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.5193092823028564,
+      "logodds": 0.07727543264589265,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5348067879676819,
+      "logodds": 0.139452610873251,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5283867716789246,
+      "logodds": -0.13089970494629455,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0069",
+     "gold": "Yes",
+     "match_value": 0.985459032098758,
+     "match_sum": 0.9671560583141309,
+     "perm_value": 0.1172653588071079,
+     "other_value": 0.17405580534078094,
+     "donor": "dev:contains_char:0064",
+     "prompt_tail": "Yes\"\nIs there a \" n \" in \" rayan \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5617300271987915,
+      "logodds": 0.24818605865634602,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.6375539898872375,
+      "logodds": 0.5647633610626492,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6316633820533752,
+      "logodds": 0.5393593092132782,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "Y",
+      "top_prob": 0.5064882040023804,
+      "logodds": 0.02595430309285618,
+      "generated": "Yes"
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.5157561302185059,
+      "logodds": 0.06304513596418104,
+      "generated": "Yes"
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.545279324054718,
+      "logodds": 0.18161443121664966,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5571545958518982,
+      "logodds": 0.22962159674378135,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5067093968391418,
+      "logodds": -0.042911430137523965,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0070",
+     "gold": "Yes",
+     "match_value": 0.9636215372786504,
+     "match_sum": 1.1655117059070916,
+     "perm_value": 0.23565399660107716,
+     "other_value": 0.08972239150108126,
+     "donor": "dev:contains_char:0090",
+     "prompt_tail": "s\"\nIs there a \" g \" in \" genista \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.514228343963623,
+      "logodds": 0.05692843860964736,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.5909814238548279,
+      "logodds": 0.3680239988204832,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.5878926515579224,
+      "logodds": 0.35526080599226617,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5191991925239563,
+      "logodds": -0.09208459798927038,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5435426235198975,
+      "logodds": -0.18956214260336424,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.49894845485687256,
+      "logodds": -0.011381185736469845,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.509733259677887,
+      "logodds": 0.03893802934769397,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.531332790851593,
+      "logodds": -0.14110655219195323,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0071",
+     "gold": "No",
+     "match_value": 0.0258117280827922,
+     "match_sum": 0.0498216693847279,
+     "perm_value": 0.03851182697628606,
+     "other_value": 0.04211838309190102,
+     "donor": "dev:contains_char:0004",
+     "prompt_tail": "\"\nIs there a \" j \" in \" meathook \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5301102995872498,
+      "logodds": 0.12058703900636125,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.6030151844024658,
+      "logodds": 0.41804371611785207,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.6096867322921753,
+      "logodds": 0.44599529374543856,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.6008898019790649,
+      "logodds": 0.40917387233899305,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.6002872586250305,
+      "logodds": 0.4066618139756688,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5475194454193115,
+      "logodds": 0.19065300728848733,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.5286338925361633,
+      "logodds": 0.11466104638720154,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "Y",
+      "top_prob": 0.5344157218933105,
+      "logodds": -0.15099919977025777,
+      "generated": "Ye"
+     }
+    },
+    {
+     "id": "dev:contains_char:0074",
+     "gold": "Yes",
+     "match_value": 0.12935471334696053,
+     "match_sum": 0.2126826729039482,
+     "perm_value": 0.11000159631018397,
+     "other_value": 0.0429574382498153,
+     "donor": "dev:contains_char:0034",
+     "prompt_tail": "s\"\nIs there a \" w \" in \" curlews \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5312501788139343,
+      "logodds": -0.14250262972902838,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5863707065582275,
+      "logodds": -0.3658008451479233,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.5394299626350403,
+      "logodds": 0.15804788388725655,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.589583158493042,
+      "logodds": -0.3790513498423689,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.6007178425788879,
+      "logodds": -0.4252468620357934,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5485031604766846,
+      "logodds": -0.2117295865843296,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.5292065739631653,
+      "logodds": -0.13455566330277513,
+      "generated": "No\""
+     },
+     "swap": {
+      "top": "Y",
+      "top_prob": 0.5283091068267822,
+      "logodds": 0.11335736563976084,
+      "generated": "Yes"
+     }
+    },
+    {
+     "id": "dev:contains_char:0076",
+     "gold": "Yes",
+     "match_value": 0.2584377047135454,
+     "match_sum": 0.2455094474373681,
+     "perm_value": 0.102737008676484,
+     "other_value": 0.05584031933770995,
+     "donor": "dev:contains_char:0044",
+     "prompt_tail": "Yes\"\nIs there a \" z \" in \" hazed \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5253564715385437,
+      "logodds": -0.11737737824647176,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5585776567459106,
+      "logodds": -0.25062472732785324,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.5446849465370178,
+      "logodds": 0.17921798720960425,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5839699506759644,
+      "logodds": -0.353996859226287,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5916417241096497,
+      "logodds": -0.38558746753498596,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5423464179039001,
+      "logodds": -0.18530388753043603,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.5242831707000732,
+      "logodds": -0.113051087653389,
+      "generated": "No\""
+     },
+     "swap": {
+      "top": "Y",
+      "top_prob": 0.5286715626716614,
+      "logodds": 0.11481180901761157,
+      "generated": "Yes"
+     }
+    },
+    {
+     "id": "dev:contains_char:0077",
+     "gold": "Yes",
+     "match_value": 0.1551017410644616,
+     "match_sum": 0.3093930161442229,
+     "perm_value": 0.732948221540878,
+     "other_value": 0.07076436923802626,
+     "donor": "dev:contains_char:0048",
+     "prompt_tail": "\nIs there a \" l \" in \" detailers \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5355178713798523,
+      "logodds": -0.1560118257506744,
+      "generated": "No\""
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5866795182228088,
+      "logodds": -0.3633104837500625,
+      "generated": "No\""
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.5368208289146423,
+      "logodds": 0.14755015637203073,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "Y",
+      "top_prob": 0.5042392611503601,
+      "logodds": 0.01695714252906022,
+      "generated": "Yes"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.6007338762283325,
+      "logodds": -0.4214765051751801,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5528962016105652,
+      "logodds": -0.2258105627943401,
+      "generated": "No\""
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.5347744226455688,
+      "logodds": -0.15301766657085913,
+      "generated": "No\""
+     },
+     "swap": {
+      "top": "Y",
+      "top_prob": 0.5048677921295166,
+      "logodds": 0.019472217104439693,
+      "generated": "Yes"
+     }
+    },
+    {
+     "id": "dev:contains_char:0079",
+     "gold": "Yes",
+     "match_value": 0.8512000429153287,
+     "match_sum": 1.424795096888655,
+     "perm_value": 0.06850928677059756,
+     "other_value": 0.15861948480922575,
+     "donor": "dev:contains_char:0060",
+     "prompt_tail": "es\"\nIs there a \" n \" in \" anhang \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.6159083247184753,
+      "logodds": 0.47221659976372266,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.6706327795982361,
+      "logodds": 0.7110481811515736,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6827213168144226,
+      "logodds": 0.7663057825742339,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "Y",
+      "top_prob": 0.5542828440666199,
+      "logodds": 0.21799051648718404,
+      "generated": "Yes"
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.568785548210144,
+      "logodds": 0.27689798775610264,
+      "generated": "Yes"
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.5999976396560669,
+      "logodds": 0.40545571013455906,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.6134138107299805,
+      "logodds": 0.4616846193700255,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5459017753601074,
+      "logodds": -0.19875904328073446,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0086",
+     "gold": "No",
+     "match_value": 0.09056539763581029,
+     "match_sum": 0.1269996495391772,
+     "perm_value": 0.1379424225555657,
+     "other_value": 0.061738081926220455,
+     "donor": "dev:contains_char:0062",
+     "prompt_tail": "Is there a \" p \" in \" dissembled \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5250012278556824,
+      "logodds": 0.1000881756483718,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5870830416679382,
+      "logodds": 0.35191945126846846,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.6046485304832458,
+      "logodds": 0.42487238158387974,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5791409611701965,
+      "logodds": 0.31924824622534054,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.591920018196106,
+      "logodds": 0.3719079824147471,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5423820614814758,
+      "logodds": 0.16993595751140234,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.5243396162986755,
+      "logodds": 0.09743546528060243,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "Y",
+      "top_prob": 0.5118126273155212,
+      "logodds": -0.06691994422497949,
+      "generated": "Ye"
+     }
+    },
+    {
+     "id": "dev:contains_char:0087",
+     "gold": "Yes",
+     "match_value": 0.43476820877705313,
+     "match_sum": 0.6848318304697194,
+     "perm_value": 0.011252886019840504,
+     "other_value": 0.0061040830222421644,
+     "donor": "dev:contains_char:0096",
+     "prompt_tail": "Is there a \" c \" in \" fancifully \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5276522636413574,
+      "logodds": 0.1107217095063806,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.5229354500770569,
+      "logodds": 0.09180588459747163,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6006941199302673,
+      "logodds": 0.40835836914775925,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5440058708190918,
+      "logodds": -0.18853840708572456,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5448790788650513,
+      "logodds": -0.1920482079696857,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.510637640953064,
+      "logodds": 0.04255700044437205,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5277256965637207,
+      "logodds": 0.1110164276690302,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5314999222755432,
+      "logodds": -0.14200990697408322,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0089",
+     "gold": "Yes",
+     "match_value": 0.6800404393965077,
+     "match_sum": 0.8785359779909713,
+     "perm_value": 0.120901214207531,
+     "other_value": 0.06187082805857037,
+     "donor": "dev:contains_char:0086",
+     "prompt_tail": "\nIs there a \" o \" in \" snowdrift \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5810918807983398,
+      "logodds": 0.3272570712984457,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.6108450293540955,
+      "logodds": 0.45086540063343605,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6452128291130066,
+      "logodds": 0.5980620601139321,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "Y",
+      "top_prob": 0.5311201214790344,
+      "logodds": 0.12464150234730198,
+      "generated": "Yes"
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.5222283601760864,
+      "logodds": 0.08897166675119728,
+      "generated": "Yes"
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.5660519003868103,
+      "logodds": 0.26576069347157905,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5784435272216797,
+      "logodds": 0.3163868531765335,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5233142375946045,
+      "logodds": -0.10366984942334945,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0090",
+     "gold": "No",
+     "match_value": 0.033770382284164784,
+     "match_sum": 0.015569600981156043,
+     "perm_value": 0.05795722728141477,
+     "other_value": 0.06189927343168714,
+     "donor": "dev:contains_char:0020",
+     "prompt_tail": "\nIs there a \" z \" in \" orography \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5323010087013245,
+      "logodds": 0.12938422148851458,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.6019148826599121,
+      "logodds": 0.4134493652822311,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.6097097992897034,
+      "logodds": 0.4460923222177655,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.597977340221405,
+      "logodds": 0.39704417578552054,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5973350405693054,
+      "logodds": 0.3943726868964692,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5492310523986816,
+      "logodds": 0.19756430018814086,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.5313113331794739,
+      "logodds": 0.1254092021282709,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "Y",
+      "top_prob": 0.5553243160247803,
+      "logodds": -0.24281681697559243,
+      "generated": "Ye"
+     }
+    },
+    {
+     "id": "dev:contains_char:0091",
+     "gold": "Yes",
+     "match_value": 0.9079444568720728,
+     "match_sum": 1.0979284216046472,
+     "perm_value": 0.9085874826867097,
+     "other_value": 0.9122271511563101,
+     "donor": "dev:contains_char:0039",
+     "prompt_tail": "s\"\nIs there a \" a \" in \" yarding \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5438956022262573,
+      "logodds": 0.1760356208647309,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.6088113784790039,
+      "logodds": 0.4423188568099974,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6136167645454407,
+      "logodds": 0.46254095405646645,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "Y",
+      "top_prob": 0.6089017987251282,
+      "logodds": 0.4426984394584341,
+      "generated": "Yes"
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.6094081997871399,
+      "logodds": 0.4448253233094732,
+      "generated": "Yes"
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.5275850892066956,
+      "logodds": 0.11045233064048077,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5411805510520935,
+      "logodds": 0.16509593125623034,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5418588519096375,
+      "logodds": -0.17940338562545577,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0093",
+     "gold": "Yes",
+     "match_value": 0.4388155721819548,
+     "match_sum": 0.5951018317758581,
+     "perm_value": 0.14541806432533275,
+     "other_value": 0.3555848953942504,
+     "donor": "dev:contains_char:0096",
+     "prompt_tail": "Yes\"\nIs there a \" u \" in \" murra \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5239354968070984,
+      "logodds": 0.09581499703129204,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.5201683044433594,
+      "logodds": 0.08071678888522094,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.5921093225479126,
+      "logodds": 0.37269185858798437,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5178568959236145,
+      "logodds": -0.09712538431470819,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.5077321529388428,
+      "logodds": 0.030930922937645988,
+      "generated": "Yes"
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.508185863494873,
+      "logodds": 0.03274592316768299,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5241724848747253,
+      "logodds": 0.09676489698950341,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5278701782226562,
+      "logodds": -0.12807067611961287,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0095",
+     "gold": "No",
+     "match_value": 0.0032278748128590586,
+     "match_sum": -0.032523939308504966,
+     "perm_value": 0.12193483126434224,
+     "other_value": 0.07464426465005919,
+     "donor": "dev:contains_char:0037",
+     "prompt_tail": "Yes\"\nIs there a \" m \" in \" waxer \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5033126473426819,
+      "logodds": -0.024886613587263184,
+      "generated": "Ye"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5711725354194641,
+      "logodds": 0.2866368140983475,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.5741298198699951,
+      "logodds": 0.29872065759153266,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5509681105613708,
+      "logodds": 0.20458333002894946,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5590032935142517,
+      "logodds": 0.2371177562200959,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5112025141716003,
+      "logodds": 0.04481731997069893,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5032026171684265,
+      "logodds": -0.02437468516473018,
+      "generated": "Ye"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5020663142204285,
+      "logodds": 0.008265150369277663,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0096",
+     "gold": "No",
+     "match_value": 0.006050135946836931,
+     "match_sum": 0.0032286342990907836,
+     "perm_value": 0.1291153803673893,
+     "other_value": 0.03355073807247214,
+     "donor": "dev:contains_char:0068",
+     "prompt_tail": "Yes\"\nIs there a \" v \" in \" theol \"? Answer: \"",
+     "none": {
+      "top": "N",
+      "top_prob": 0.5293948650360107,
+      "logodds": 0.11771481914908222,
+      "generated": "No"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.6043143272399902,
+      "logodds": 0.42347460477045473,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.6076356172561646,
+      "logodds": 0.43738458530323143,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5840359330177307,
+      "logodds": 0.33936356261263256,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5997793674468994,
+      "logodds": 0.4045456643161298,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5464743375778198,
+      "logodds": 0.18643527803944338,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "N",
+      "top_prob": 0.5283606052398682,
+      "logodds": 0.11356408462400402,
+      "generated": "No"
+     },
+     "swap": {
+      "top": "Y",
+      "top_prob": 0.5350936055183411,
+      "logodds": -0.15862711020209552,
+      "generated": "Ye"
+     }
+    },
+    {
+     "id": "dev:contains_char:0097",
+     "gold": "No",
+     "match_value": 0.09668890008221387,
+     "match_sum": 0.10865785453726648,
+     "perm_value": 0.047936758255088065,
+     "other_value": 0.009183920146311624,
+     "donor": "dev:contains_char:0076",
+     "prompt_tail": "es\"\nIs there a \" j \" in \" funker \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5131120681762695,
+      "logodds": -0.06561307702346397,
+      "generated": "Ye"
+     },
+     "match": {
+      "top": "N",
+      "top_prob": 0.5446925163269043,
+      "logodds": 0.1792486546535912,
+      "generated": "No"
+     },
+     "exact": {
+      "top": "N",
+      "top_prob": 0.5634576082229614,
+      "logodds": 0.25520638132101503,
+      "generated": "No"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5529385209083557,
+      "logodds": 0.21255079163862867,
+      "generated": "No"
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5595083832740784,
+      "logodds": 0.2391669910711638,
+      "generated": "No"
+     },
+     "constant": {
+      "top": "N",
+      "top_prob": 0.5009140372276306,
+      "logodds": 0.0036558202921366245,
+      "generated": "No"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5136709809303284,
+      "logodds": -0.06773978701185257,
+      "generated": "Ye"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5265854597091675,
+      "logodds": 0.10644246849601657,
+      "generated": "No"
+     }
+    },
+    {
+     "id": "dev:contains_char:0098",
+     "gold": "Yes",
+     "match_value": 0.9736644810793703,
+     "match_sum": 0.919084322797179,
+     "perm_value": 0.0021458509121815516,
+     "other_value": 0.05756981914105696,
+     "donor": "dev:contains_char:0039",
+     "prompt_tail": "\"Yes\"\nIs there a \" t \" in \" trag \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.557998538017273,
+      "logodds": 0.23304322733825344,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.6313250064849854,
+      "logodds": 0.5379054397617207,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.627051830291748,
+      "logodds": 0.5195898705307318,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5117421746253967,
+      "logodds": -0.060378953949888015,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "N",
+      "top_prob": 0.5027861595153809,
+      "logodds": -0.024664442126073993,
+      "generated": "No\""
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.5417286157608032,
+      "logodds": 0.16730320702871815,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5525498390197754,
+      "logodds": 0.21097866230258333,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.543599545955658,
+      "logodds": -0.18740542032399432,
+      "generated": "No\""
+     }
+    },
+    {
+     "id": "dev:contains_char:0099",
+     "gold": "Yes",
+     "match_value": 0.7495486761857244,
+     "match_sum": 2.1070813918297664,
+     "perm_value": 0.09784826636426822,
+     "other_value": 0.9110120109141644,
+     "donor": "dev:contains_char:0039",
+     "prompt_tail": "\"\nIs there a \" a \" in \" bhagavat \"? Answer: \"",
+     "none": {
+      "top": "Y",
+      "top_prob": 0.5499482154846191,
+      "logodds": 0.20046140208403784,
+      "generated": "Yes"
+     },
+     "match": {
+      "top": "Y",
+      "top_prob": 0.5914366245269775,
+      "logodds": 0.3699076682901481,
+      "generated": "Yes"
+     },
+     "exact": {
+      "top": "Y",
+      "top_prob": 0.6181245446205139,
+      "logodds": 0.48159512069422483,
+      "generated": "Yes"
+     },
+     "permuted_read": {
+      "top": "N",
+      "top_prob": 0.5017741322517395,
+      "logodds": -0.026327069201760978,
+      "generated": "No\""
+     },
+     "other_word": {
+      "top": "Y",
+      "top_prob": 0.6138415336608887,
+      "logodds": 0.46348882692706717,
+      "generated": "Yes"
+     },
+     "constant": {
+      "top": "Y",
+      "top_prob": 0.5340039730072021,
+      "logodds": 0.13622621149749747,
+      "generated": "Yes"
+     },
+     "random_direction": {
+      "top": "Y",
+      "top_prob": 0.5479835867881775,
+      "logodds": 0.19252668354251057,
+      "generated": "Yes"
+     },
+     "swap": {
+      "top": "N",
+      "top_prob": 0.5454897284507751,
+      "logodds": -0.19413997001315408,
+      "generated": "No\""
+     }
+    }
+   ],
+   "sample_match_right": {
+    "id": "dev:contains_char:0004",
+    "prompt_tail": "es\"\nIs there a \" p \" in \" mopper \"? Answer: \"",
+    "gold": "Yes",
+    "match_value": 0.36359471565761375,
+    "theta": 0.46422673618096016,
+    "plain": {
+     "top": "Y",
+     "top_prob": 0.5316402912139893,
+     "logodds": 0.1267301705006414,
+     "generated": "Yes"
+    },
+    "with_match": {
+     "top": "Y",
+     "top_prob": 0.5159172415733337,
+     "logodds": 0.06369031330288344,
+     "generated": "Yes"
+    }
+   },
+   "sample_match_wrong": {
+    "id": "dev:contains_char:0037",
+    "prompt_tail": "s\"\nIs there a \" l \" in \" burgled \"? Answer: \"",
+    "gold": "Yes",
+    "match_value": 0.15385586788097555,
+    "theta": 0.46422673618096016,
+    "plain": {
+     "top": "N",
+     "top_prob": 0.5015885233879089,
+     "logodds": -0.019746656149109754,
+     "generated": "No\""
+    },
+    "with_match": {
+     "top": "N",
+     "top_prob": 0.5522421002388,
+     "logodds": -0.22226875903837673,
+     "generated": "No\""
+    }
+   }
+  }
+ },
+ "requests": [
+  {
+   "tag": "plain_decode",
+   "request_id": "r1794354118178488000_d6bcde1a",
+   "seconds": 15.551,
+   "ops": 200
+  },
+  {
+   "tag": "readout_encoder",
+   "request_id": "r1794354142542633000_19b8516d",
+   "seconds": 30.293,
+   "ops": 400
+  },
+  {
+   "tag": "capture_rows",
+   "request_id": "r1794354184635756000_3bf8e83a",
+   "seconds": 38.535,
+   "ops": 500
+  },
+  {
+   "tag": "known_identity",
+   "request_id": "r1794354231938504000_d5fd4527",
+   "seconds": 61.627,
+   "ops": 800
+  },
+  {
+   "tag": "fit_sweep",
+   "request_id": "r1794354302237901000_3053203e",
+   "seconds": 54.355,
+   "ops": 750
+  },
+  {
+   "tag": "test_F",
+   "request_id": "r1794354367241235000_b2dfc706",
+   "seconds": 68.151,
+   "ops": 900
+  },
+  {
+   "tag": "test_S+P0",
+   "request_id": "r1794354449095482000_3e12207c",
+   "seconds": 52.702,
+   "ops": 700
+  }
+ ],
+ "server_seconds": 321.2,
+ "stopped": null
+}
