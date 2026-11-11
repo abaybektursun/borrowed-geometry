@@ -95,7 +95,16 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 ```
 
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
-0. State at about 19:35Z, 2026-11-11: the character-edit line is closed (`JOURNAL.md`, last entry). `chain_1` exited at start (a
+0. State at about 20:00Z, 2026-11-11: `diff_3` Run H ran and is read (`JOURNAL.md`, last entry; `i-04ecee212db1df94c`, 18:34:32Z to
+   19:49:39Z, 75 minutes against the plan's 53 for the decodes; 18 known answers passed;
+   `results/bytegraft/join/diff_3h/out/metrics.json` `steps.summary.sentences`). The attention-write rotation works only as a direct
+   write (0.225 against its control's 0.325). The residual rotation at layer 11 raises H on the edit tasks from 0.075 to 0.194, +0.0875
+   beyond its direct-write control, printed "carries; the body takes part; does not follow the item" (+0.050 over its other-item control
+   on 80 items, interval through 0); exploratory, one arm of five. Nothing is running (checked 19:55Z, `aws ec2 describe-instances`).
+   Next: `GRAFT.md` first steps, 26 (`diff_4`, the fresh read of the layer-11 rotation), written before its launch. Compute: 87.89
+   instance-hours over 125 runs, 16.20 over 30 in phase 2, plus the seeding job 0.06
+   (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`).
+   Earlier line, 19:35Z: the character-edit line is closed (`JOURNAL.md`, the entry before Run H's). `chain_1` exited at start (a
    launcher fault, removed in `9afe8ae54`); `chain_2` (`i-02952bd929eba9f73`, g6e.4xlarge, 19:17:04Z to 19:26:29Z, 5 known answers
    passed): at 1B spelling, editing the letters and rebuilding the word do not compose; the chain reads 0.050 (F) and 0.006 (O) on the
    four character edits, below the direct route in F (−0.094, −0.1625 to −0.0375); printed "the chain is not above the direct route"
