@@ -322,6 +322,13 @@ that a group matters, where no member does alone, reports it as a group.
    unembedding, and the wholesale join at 1B is not built on further: the next pair must be one where the host has to contribute
    (the ladder's step 2). If the deciding rows need layers 0 to 11, O's MLPs compute on F's states and the next question is what
    they add.
+   Fixed before the launch (review `review_2026-11-11_join4.md`, no W finding, C1 and C2; job at `425fde913`): where the two
+   parses do not both close a patch at the last prompt row, that row is not carried at the first step, so there `context` equals
+   `all` and `deciding` equals O alone for the first answer token; this raises share(context) and lowers share(deciding) against a
+   join that could carry the row. So both shares are read twice, on all 480 items and on the items whose last prompt row is carried
+   at the first step (the stored per-item flag), by the same 2/3 rule; if the two disagree, the subset decides and the entry says
+   so. After the run, from the stored outputs: the carried-row share of `context` plus that of `deciding` must equal `all`'s, or
+   no reading is made.
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
    on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
    assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is
