@@ -33,10 +33,10 @@ intervals are paired within task, 10,000 draws, seed 20261105 (`results/arms_1m/
 | S's body against O's | equal by hash on 176 tensors | `results/smoke_ids_1/` |
 | `letters_1` (phase 2, G1): middle letters of 594 held-out words of 6+ letters, ridge, layer by validation | own byte S 0.948, F 0.976; encoder at the word's last byte 0.13, 0.15; body's last row S 0.15, F 0.17, O 0.17; most frequent letter 0.12; first letter at the encoder's last byte S 0.17, F 0.68; exit 1 at the own-byte control's 0.95 line, every result saved | `probe/letters_1/out/metrics.json` `best`, `positive_control`; `JOURNAL.md` |
 
-**(b) What is running** (checked 16:42Z, 2026-11-11: `aws ec2 describe-instances`, running or pending, returned two instances,
-both `diff_2`'s, both running: `i-03436e139adfb57d4`, g6e.2xlarge, launched 16:16:39Z, prefix `join/diff_2a`; `i-0c7448074039020c5`,
-g6e.4xlarge, launched 16:18:30Z, prefix `join/diff_2b`; last heartbeats 16:42:30Z and 16:42:29Z (S3 times), no STATUS in either
-prefix. Earlier lines: 15:34Z none (`diff_1`'s `i-02a8204af420885d7` terminated), 14:03Z none, 13:17Z none (`map_1`'s
+**(b) What is running** (checked 17:28Z, 2026-11-11: no instance; `aws ec2 describe-instances`, running or pending, returned none;
+`diff_2`'s `i-03436e139adfb57d4` and `i-0c7448074039020c5` terminated; no `diff_3` prefix under `results/bytegraft/join/`. Earlier
+lines: 16:42Z both `diff_2` instances running (heartbeats 16:42:30Z and 16:42:29Z), 15:34Z none (`diff_1`'s `i-02a8204af420885d7`
+terminated), 14:03Z none, 13:17Z none (`map_1`'s
 `i-00bca503a2da62dec` terminated),
 11:00Z none (`srows_1`'s `i-007e26cb5a2ba55b7` and `dist_1`'s `i-097b4901c623e88b0` terminated; the seeding job's
 `i-0b90df3db146d55c2`, m7g.medium, `seed/dist_1`, DONE 09:40:28Z, no longer listed), 08:44Z none, 07:32Z none, 06:00Z none,
@@ -44,8 +44,8 @@ prefix. Earlier lines: 15:34Z none (`diff_1`'s `i-02a8204af420885d7` terminated)
 
 | prefix under `results/bytegraft/` | instance | state |
 |---|---|---|
-| `join/diff_2a`: `diff_2`'s run A (`GRAFT.md` first steps, 22) | `i-03436e139adfb57d4`, g6e.2xlarge | running since 16:16:39Z (EC2 launch); heartbeat 16:42:30Z; no STATUS; not read |
-| `join/diff_2b`: `diff_2`'s run B (`GRAFT.md` first steps, 22) | `i-0c7448074039020c5`, g6e.4xlarge | running since 16:18:30Z (EC2 launch); heartbeat 16:42:29Z; no STATUS; not read |
+| `join/diff_2a`: `diff_2`'s run A, the fresh read and the direct-path controls at stage 1's end (`GRAFT.md` first steps, 22) | ended | STATUS `exit=0` written 17:15:21Z; read, `JOURNAL.md` |
+| `join/diff_2b`: `diff_2`'s run B, the 50% and 10% hosts and the rotation maps (`GRAFT.md` first steps, 22) | ended | STATUS `exit=0` written 17:12:06Z; read, `JOURNAL.md` |
 | `join/diff_1`: only F's difference from S, mapped, added to stage 1's end at the deciding rows through five closed-form maps, with the weight-difference arm (`GRAFT.md` first steps, 21) | ended | STATUS `exit=0` written 15:19:17Z; read, `JOURNAL.md` |
 | `join/map_1`: F, S and `main` joined into stage 1's end through closed-form per-layer maps of the attention outputs (`GRAFT.md` first steps, 20) | ended | STATUS `exit=0` written 12:57:20Z; read, `JOURNAL.md` |
 | `join/dist_1`: the no-map join with `main`, stage 1's end, 50% and 10% of the token model's training as host (`GRAFT.md` first steps, 19) | ended | STATUS `exit=0` written 10:52:14Z; read, `JOURNAL.md` |
@@ -91,8 +91,25 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 ```
 
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
-0. State at about 16:45Z, 2026-11-11: the fourth independent audit is done and applied (`AUDIT_2026-11-11d.md`, commit
-   `a1ad9e879`, merged `4a07246ab`; no model run; `JOURNAL.md`, last entry). Every `diff_1` number recomputes equal; the frozen rule
+0. State at about 17:35Z, 2026-11-11: `diff_2` ran and is read (`JOURNAL.md`, last entry). Both runs from `bytegraft_join` at
+   `988d97f76` on `research/bytegraft-tails`: run A `i-03436e139adfb57d4`, g6e.2xlarge, 16:16:39Z to 17:15:21Z; run B
+   `i-0c7448074039020c5`, g6e.4xlarge, 16:18:30Z to 17:12:06Z; 14 and 16 known answers passed
+   (`results/bytegraft/join/diff_2a/out/metrics.json`, `diff_2b/out/metrics.json` `steps.summary`; `results/diff_2/recompute.json`).
+   `diff_1`'s gain holds on 80 fresh edit items (H alone 0.075, `dF_U` 0.263; +0.1875, 0.100 to 0.275; it follows the item). It is an
+   output-level effect: the same vectors written once to the final norm's input read 0.294 against `dF_U`'s 0.281, printed "a direct
+   write to the final norm accounts for it"; proxy tuning on the donors' body outputs through `main`'s readout reads 0.269 ("reaches
+   it"). So the join into a separately trained network is a logit-level addition, proxy tuning across a byte/token interface. The same
+   map carries the gain into the 50% and 10% checkpoints (+0.225, +0.175), which by their weights are also separately trained
+   relative to `main`; a rotation fitted on activations carries +0.150. Whether a host's body takes part in the join on `main` was never
+   tested. Nothing is on a GPU (checked 17:28Z, (b)). Next: `GRAFT.md` first steps, 23 (`diff_3`: the direct-path control on `main`; the
+   planned run at H is not run, the coordinator's decision after the owner asked whether the study was redoing published work),
+   written before its launch. Proxy tuning across tokenizers through a byte interface is published (Hayase et al., ByteSampler, arXiv
+   2506.14123 §4.4), found by the owner's check and missed by research passes 1 to 8; `diff_2`'s result is a new use of it. Compute:
+   85.88 instance-hours over the 121 runs under `results/bytegraft/`, 14.19 over the 26 runs of phase 2, plus the seeding job 0.06
+   (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`).
+   Earlier line, 16:45Z: the fourth independent audit is done and applied (`AUDIT_2026-11-11d.md`, commit
+   `a1ad9e879`, merged `4a07246ab`; no model run; `JOURNAL.md`, the entry before `diff_2`'s). Every `diff_1` number recomputes
+   equal; the frozen rule
    prints "not readable" as written and as coded; the exploratory `U` gain at stage 1's end (edit tasks 0.075 to 0.281) holds against
    leak, baseline and size checks, but lies outside the rule and was chosen from five map conditions and a baseline. By its weights
    the stage-1 checkpoint is a separately trained network relative to `main` (all 112 weight matrices with cosines within ±0.002; the

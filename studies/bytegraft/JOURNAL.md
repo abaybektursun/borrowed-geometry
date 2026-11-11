@@ -3203,3 +3203,127 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   with the open question beside it; (b) one rule added to "How we size work": a host is described by a measured relation to the
   donor's base, not by its branch name or step count; (c) the coordinator's reading note under step 22 (`a9e55dd63`) takes up the
   advice; `diff_2`'s two runs were already on GPUs when the audit was applied, and their rules are not changed.
+
+## 2026-11-11, `diff_2`: `diff_1`'s gain holds on 80 fresh edit items (0.075 to 0.263, following the item), and it is an output-level effect: the same vectors written once to the final norm's input, with nothing written inside the host's body, give the same accuracy (0.294 against 0.281), and proxy tuning on the donors' body outputs through `main`'s readout reaches the same level (0.269); the same map carries the gain into two more separately trained networks (+0.225, +0.175), and a rotation fitted on activations carries part of it (+0.150)
+
+- **Runs:** both from `bytegraft_join` at `988d97f76` (branch `research/bytegraft-tails`; `out/args.json` `PG_GIT_SHA`
+  `988d97f7674d`). Run A: `results/bytegraft/join/diff_2a` (STATUS `exit=0`, S3 time 17:15:21Z), instance `i-03436e139adfb57d4`,
+  g6e.2xlarge, launched 16:16:39Z (EC2, read-only), first heartbeat 16:17:35Z; decodes 2,634.6 s (`progress.seconds`), GPU peak 31.35
+  GB. Run B: `results/bytegraft/join/diff_2b` (STATUS `exit=0`, 17:12:06Z), instance `i-0c7448074039020c5`, g6e.4xlarge, launched
+  16:18:30Z, first heartbeat 16:20:08Z; the 50% and 10% hosts 557.8 s and 570.1 s, the rotation fits 345.3 s, the rotation decodes
+  949.7 s; GPU peak 36.59 GB. Plan and rules: `GRAFT.md` first steps, 22, with its two dated additions (the amendment after the
+  pre-launch review, and the note on how the sentences are read, written before any number was opened). Reviewed before launch
+  (`review_2026-11-11_diff2.md`, at `f1a51b89a`: W1, P1 is not `dF_U`'s matched direct-path control, so P1H was added; W2, the
+  rotation maps' sentence built from `diff_1`'s amended rule; both fixed at `988d97f76`). The stored rows now carry their true
+  condition and host, and in run A a `set` field ("fresh" or "diff_1 items"); no (host, set, condition, item) occurs twice. `dF_U` on
+  `diff_1`'s 200 items is `diff_1`'s stored rows (known answer 32 re-decodes 20 of them and reproduces all 20 texts), as is `dF_idH`
+  at H in run B (known answer 38). Recomputation: `results/diff_2/recompute.json`, from both runs' rows and `diff_1`'s.
+- **Known answers passed:** run A 14 (`steps.summary.gates`): `main`'s 1 to 6; H's 17 and 18 (code checks); 27, H alone reproduces
+  `map_1`'s stored texts; 32, `dF_U` reproduces `diff_1`'s stored texts (4 items per task); 33, 34, 36 and 37, P1, P2, P1H and P1H
+  early with S as both donors give H alone's tokens. Run B 16: `main`'s 1 to 6; 38, `diff_1`'s stored `dF_idH` rows are the 200
+  items; for each of the 50% host, the 10% host and H, 17 and 18 (code checks); 35, each earlier host alone reproduces `dist_1`'s
+  stored texts; 27 for H.
+- **Conditions.** Run A, host H (stage 1's end). Fresh set: `pair_1`'s fresh items of the five word tasks (100; 80 edit items decide,
+  20 contains_word printed apart; none of `diff_1`'s 200): H alone, `dF_U`, `dF_U_late`, `dF_idH`, and `dF_U_other` with pairs drawn
+  inside the fresh set by `join_3`'s rule (all 100 pairs from the fresh set, `steps.diff2_setup.fresh_pairs`). On `diff_1`'s 200: P1,
+  `main`'s unembedding read of d (through `main`'s final-norm gain), summed over the 16 layers and added to H's logits at the
+  deciding rows; P2, `main`'s final norm and unembedding applied to F's and to S's last body state at the deciding row, their
+  difference added to H's logits; P1H, the same vectors `dF_U` writes (Σ over the 16 layers of ρ·T·d) added once to H's final-norm
+  input at the deciding rows, with nothing written inside the body; P1H early, the same over layers 0 to 11; `dF_U_early` (`U` at
+  layers 0 to 11) and `dF_U_15` (`U` at layer 15 only). Run B: `dF_U` and its other-item control (on the 100-item subset) at the 50%
+  host (`stage1-step970000-tokens2035B`) and the 10% host (`stage1-step190000-tokens399B`), each with its own `U` fit and ρ; at H,
+  `dF_proc` (per-layer orthogonal Procrustes between `main`'s and H's landed attention writes, task-format fit text) and `dF_Eproc`
+  (orthogonal Procrustes with one scale between the token-embedding rows), each with its other-item control.
+- **Fresh read** (run A, `steps.results.diff2.accuracy`, `differences`; right counts from `recompute.json` `conditions`; 80 edit
+  items, 20 per task; strict equals lenient): H alone 6 of 80 (0, 3, 3, 0 per edit task; 0.075); `dF_U` 21 (2, 10, 8, 1; 0.263);
+  `dF_U_late` 21 (2, 7, 9, 3; 0.263); `dF_idH` 4 (0.050); `dF_U_other` 7 (0.0875). `dF_U` − H alone +0.1875 (0.100 to 0.275), 16 fixed,
+  1 broken; `dF_U` − `dF_U_other` +0.175 (0.0875 to 0.2625); `dF_U_other` − H alone +0.0125 (−0.025 to +0.0625); `dF_U_late` − H alone
+  +0.1875 (0.100 to 0.275); `dF_idH` − H alone −0.025 (−0.0875 to +0.0375).
+- **The direct path** (run A, on `diff_1`'s 160 edit items; strict, lenient beside where it differs):
+
+| condition | edit tasks, strict, right per task | edit mean, strict | edit mean, lenient | condition − H alone (interval), fixed and broken | stopped at end of text (of 200) |
+|---|---|---|---|---|---|
+| H alone | 1, 6, 5, 0 | 0.075 | 0.075 | | 0 |
+| `dF_U` (`diff_1`'s rows) | 14, 13, 17, 1 | 0.281 | 0.281 | +0.206 (0.150 to 0.2625), 33 and 0 | 1 |
+| P1H (the same vectors at the final norm's input) | 13, 14, 16, 4 | 0.294 | 0.294 | +0.219 (0.162 to 0.281), 36 and 1 | 18 |
+| P2 (proxy tuning on body outputs) | 9, 16, 15, 3 | 0.269 | 0.275 | +0.194 (0.1125 to 0.269), 37 and 6 | 39 |
+| P1 (`main`'s readout of d) | 7, 3, 11, 2 | 0.144 | 0.1625 | +0.069 (0.0 to 0.131), 20 and 9 | 33 |
+| `dF_U_early` (layers 0 to 11) | 2, 8, 7, 0 | 0.106 | 0.106 | +0.031 (0.0 to 0.0625), 6 and 1 | 0 |
+| P1H early | 3, 7, 5, 0 | 0.094 | 0.094 | +0.019 (−0.0125 to +0.050), 5 and 2 | 0 |
+| `dF_U_15` (layer 15 only) | 2, 6, 9, 0 | 0.106 | 0.106 | +0.031 (0.0 to 0.069), 6 and 1 | 0 |
+
+  `dF_U` − P1H −0.0125 (−0.075 to +0.050), 15 items right only with `dF_U` and 17 only with P1H; the two texts are equal on 58 of 200
+  items and both are right on 30 edit items. `dF_U` − P2 +0.0125 (−0.056 to +0.081); over the 200 items P2 fixes 53 and breaks 14
+  against H alone. `dF_U` − P1 +0.1375 (0.0625 to 0.2125) strict, +0.119 (0.0375 to 0.200) lenient. `dF_U_early` − P1H early
+  +0.0125 (−0.019 to +0.044). The share P1H gives, (P1H − H alone) / (`dF_U` − H alone), is 1.06 (0.76 to 1.46, 2,000 paired draws
+  within task; `recompute.json` `share_P1H`), so the body's share of the gain, beyond the direct write, is at most about a quarter by
+  this interval. At the first step's deciding row the cosine between H's logit change under `dF_U` and P1's added logits has mean
+  0.806 (quartiles 0.759, 0.903, 0.948; `dF_U_late` 0.801; `steps.summary.logit_account`).
+- **Two more hosts** (run B, `steps.results.diff2.hosts`; 160 edit items; strict equals lenient). 50% host: alone 6 of 160 (0, 4, 2,
+  0; 0.0375); `dF_U` 42 (10, 17, 13, 2; 0.263), +0.225 (0.169 to 0.281), 37 fixed, 1 broken; − its other-item control +0.2375 (0.150 to
+  0.3375) on the subset's 80; the control − alone 0.000 (−0.0375 to +0.0375). 10% host: alone 4 (0, 3, 1, 0; 0.025); `dF_U` 32 (9, 9,
+  11, 3; 0.200), +0.175 (0.119 to 0.231), 29 and 1; − other-item +0.175 (0.0875 to 0.250); the control − alone −0.0125 (−0.0625 to
+  +0.025). Each host's own `U` fit (`u_map.tokens.U`): held-out error 0.562 and 0.566 against the mean row's 0.665 (H: 0.561); `E`
+  0.851 and 0.853 against 0.984 and 0.992; ρ 0.808 and 0.874 (H 0.949). By their weights
+  (`steps.diff2_host_<revision>.facts.tensors`, `recompute.json` `hosts_weights`): every one of the 112 weight matrices has a cosine
+  with `main`'s between −0.0015 and +0.0025 (50%) and between −0.0013 and +0.0054 (10%), norm ratios 0.67 to 1.04 and 0.82 to 1.18;
+  relative distances 1.325 and 1.431. So both are, like H, separately trained networks relative to `main` by their weights. How the
+  three stage-1 checkpoints relate to each other was not measured.
+- **Rotation maps at H** (run B, `steps.results.diff2.rotation`; 160 edit items; strict equals lenient). `dF_proc` 36 of 160 (11, 12,
+  12, 1; 0.225): − H alone +0.150 (0.094 to 0.2125), 25 fixed, 1 broken; − its other-item control +0.175 (0.100 to 0.2625); − no map
+  +0.181 (0.119 to 0.250); its control − H alone −0.0125 (−0.075 to +0.050). `dF_proc` − `dF_U` −0.056 (−0.1125 to 0.0, this file's
+  draws, not in either job; 6 items right only with `dF_proc`, 15 only with `dF_U`). `dF_Eproc` 17 of 160 (0.106): − H alone +0.031
+  (0.006 to 0.0625); − its control +0.0125 (−0.025 to +0.050). Fits (`steps.diff2_rotation_fit`): `proc` held-out relative error 0.62 to
+  1.08 by layer against the identity's 1.21 to 1.90; `Eproc` 0.912 against the mean row's 0.984. Transport cosines
+  (`steps.summary.transport_cosine`): `proc` 0.268, `Eproc` 0.057, identity 0.001.
+- **Printed readings (frozen;** run A `steps.summary.sentences`, run B `distance_sentences`, `rotation_sentences`**):** fresh read
+  "holds" (and the `dF_U_late` note "holds"); "a direct write to the final norm accounts for it"; "no use of the early writes beyond
+  their direct effect is shown"; "proxy tuning in main's readout does not reach it"; "proxy tuning on body outputs reaches it"; both
+  earlier hosts "reaches"; `dF_proc` "carries; above no map; follows the item"; `dF_Eproc` "not readable: this map does not carry
+  main's own differences into H's" (its +0.031 is below 0.052, and its transport cosine below 0.5).
+- **contains_word** (printed apart; Yes, No): fresh set, H alone 17, 3; `dF_U` 15, 5. On `diff_1`'s items, H alone 34, 6; P1 39, 1;
+  P2 11, 28; P1H 37, 3. 50% host alone 32, 8, with `dF_U` 23, 17; 10% host alone 7, 33, with `dF_U` 4, 35.
+- **Samples** (`recompute.json` `samples`; no probabilities stored). Fresh `published:del_word:009188` (delete " cat " in " The cat
+  was very sad. "; gold ` The was very sad.`): H alone, `dF_U_other` and `dF_idH` ` The cat was very sad` (wrong); `dF_U` ` The was
+  very sad. "` (right). Fresh `published:del_word:009106` (delete " say "): `dF_U` ` Sara and Tom say they are sorry` (wrong).
+  `published:del_word:009821` (delete " The " in " The store is big and open. "): `dF_U`, P1H and P2 ` store is big and open. "`
+  (right); P1 ` store is big and big. "`; H alone ` The store is open. "`. `published:del_word:009539`: `dF_U` right; P1H ` and lived.
+  "`, P1 and P2 ` And lived. "` (wrong). At the 10% host the same item: alone ` And they lived happily ever after` (wrong), `dF_U` ` And
+  lived happily ever after. "` (right). `published:del_word:009948`: `dF_proc` ` The brave little girl smiled herself. "` (right, as
+  `dF_U`; H alone ` to herself. "`).
+- **Readings (the coordinator's; one run each; with step 22's reading note applied):**
+  1. `diff_1`'s gain was not selection among five maps: on 80 fresh edit items `dF_U` raises H by +0.1875 (0.100 to 0.275), about its
+     first size (+0.206), 16 fixed and 1 broken, and it follows the item (+0.175 over the same map on another fresh item's
+     difference, which leaves H where it was).
+  2. It is an output-level effect. The same vectors written once to the final norm's input, with nothing written inside the body,
+     give the same accuracy (P1H 0.294 against `dF_U`'s 0.281; difference −0.0125, −0.075 to +0.050). The body is not shown to take
+     part: the share P1H gives is 1.06 (0.76 to 1.46), so a body share of about a quarter of the gain is not excluded. Proxy tuning on
+     the donors' body outputs through `main`'s final norm and unembedding, which needs no map into H, reaches the same level (P2
+     0.269; − `dF_U` −0.0125 through 0), though it ends the text before the closing quote on 39 of 200 items. So on this pair the join
+     into a separately trained network is a logit-level addition: proxy tuning (2401.08565). Proxy tuning across tokenizers through a
+     byte interface is published (2506.14123 §4.4: Llama-3.1-8B with Olmo2-1B-Instruct and Olmo2-1B as expert and anti-expert, GSM8K
+     55.3 alone and 76.6 proxy-tuned; found by the owner's check after this run, missed by research passes 1 to 8). What `diff_2` adds
+     is narrow: the expert pair is a byte-level model and its own earlier checkpoint (F and S), read through a token model's final
+     norm and unembedding, on word editing; a new use of a published method, not a new method.
+  3. P1, `main`'s unembedding read of the attention-write differences added straight to H's logits, does not reach it (0.144), while
+     the same differences mapped by `U` and passed once through H's own final norm and unembedding (P1H) do. Its added logits point
+     mostly the same way as `dF_U`'s logit change (cosine 0.806). What this shows: reading d through `main`'s unembedding and adding
+     it at fixed scale is not enough here, while passing `U`'s mapped vectors through H's final norm, which scales them with H's own
+     state, is; and P1 often ends the text early (33 of 200). What it does not show: which of the two differences (the scaling by H's
+     norm or the direction, mean cosine 0.806) matters, or anything about H's body.
+  4. Layer 15 alone gives +0.031 (0.0 to 0.069), though it holds about half of what `dF_U` writes (AUDIT d), and layers 0 to 11 give
+     +0.031 as well, while the 16 layers give +0.206 and their summed vectors at the final norm +0.219. The gain is not proportional
+     to the size written at one layer.
+  5. The same map carries the gain into two more networks with the same tokenizer (+0.225 at the 50% host, +0.175 at the 10% host,
+     each following the item), as a logit-level addition predicts: the host needs only the shared vocabulary. These are two more
+     networks, not points on a distance axis (step 22's reading note).
+  6. A rotation fitted on activations (`dF_proc`) also carries (+0.150, above no map, follows the item); it reads 0.056 below `U`, an
+     interval reaching 0. Whether its gain is a direct write too was not tested; step 23's run at H, which would have tested it, is not
+     run (the coordinator's decision after the owner's question, `GRAFT.md` first steps, 23).
+  7. Never tested anywhere, `main` included: whether a host's body takes part in the original join (AUDIT §8.9 on `heads_1`; `join_4`
+     put about two thirds of the gain in the deciding rows' last four layers). Step 23 tests it.
+- **Limits:** one run each; 80 fresh items (20 per task); the direct-path test's power (its interval leaves room for a body share of
+  about a quarter); P1 and P2 end the text early on 33 and 39 of 200 items, which the strict rule scores wrong; no direct-path control
+  for layer 15 alone or for `dF_proc`; the three hosts are public checkpoints named as one stage-1 run, and their relation to each
+  other was not measured; the fresh items share each word task's few-shot template with `diff_1`'s items, so they are fresh in items,
+  not in format.

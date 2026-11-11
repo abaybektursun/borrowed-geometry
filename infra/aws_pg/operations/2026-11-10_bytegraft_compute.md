@@ -16,21 +16,22 @@ worth it only if it does what AWS cannot; quota increases are hard to get and ti
 ## Instance-hours by run
 
 Method (`2026-11-10_bytegraft_tally.py`, inputs and command in its docstring): one row per S3 prefix under
-`s3://pg-lineage-769063704696/results/bytegraft/` that holds a `heartbeat.jsonl` (119 prefixes, every one, read 2026-11-11 15:27Z;
-the reads of 2026-11-11 13:08Z, 11:00Z, 08:44Z, 07:32Z, 05:59Z, 04:58Z, 02:45Z and 2026-11-10 19:55Z had 118, 117, 115, 114, 112,
-111, 110 and 97). Start: the first heartbeat line. End: the S3 time of STATUS, or the last heartbeat line
+`s3://pg-lineage-769063704696/results/bytegraft/` that holds a `heartbeat.jsonl` (121 prefixes, every one, read 2026-11-11 17:24Z;
+the reads of 2026-11-11 15:27Z, 13:08Z, 11:00Z, 08:44Z, 07:32Z, 05:59Z, 04:58Z, 02:45Z and 2026-11-10 19:55Z had 119, 118, 117, 115,
+114, 112, 111, 110 and 97). Start: the first heartbeat line. End: the S3 time of STATUS, or the last heartbeat line
 where there is no STATUS. Not counted: boot before the first heartbeat and shutdown after STATUS (about a minute each per run,
 assumed), and any launch that never wrote a heartbeat. One prefix is one instance. Instance types are not in the heartbeat, STATUS or
 `args.json`; the types of the new runs below come from `studies/bytegraft/JOURNAL.md`. `lease/1` was three t3.large
 (`2026-11-07_lease.md`). The first read's other 96 rows came out the same on the second read; the second read's 110 rows came out
 the same on the third, the third read's 111 rows the same on the fourth, the fourth read's 112 rows the same on the fifth, the
 fifth read's 114 rows the same on the sixth, the sixth read's 115 rows the same on the seventh, the seventh read's 117 rows the
-same on the eighth, and the eighth read's 118 rows the same on the ninth (the "All runs" table below, compared line by line).
+same on the eighth, the eighth read's 118 rows the same on the ninth, and the ninth read's 119 rows the same on the tenth (the "All
+runs" table below, compared line by line).
 
-**Total: 84.05 instance-hours over 119 runs.** **Phase 2 (runs that started on or after 2026-11-10 19:00Z): 12.37 instance-hours
-over 24 runs**: `probe/letters_1` 0.35 (finished at the first read), `pointer/pointer_1` 0.85 (running at the first read, 0.32
-then) and the 22 new runs 11.17 (the parts are rounded separately). Since 2026-11-09 UTC: 65.97 over 73 runs; before: 18.09.
-By first path part: smoke 32.20, explore 28.55, join 5.89, gpu_smoke 5.21, bench 2.08, o_transfer 1.55, pointer 1.29, lease 1.26,
+**Total: 85.88 instance-hours over 121 runs.** **Phase 2 (runs that started on or after 2026-11-10 19:00Z): 14.19 instance-hours
+over 26 runs**: `probe/letters_1` 0.35 (finished at the first read), `pointer/pointer_1` 0.85 (running at the first read, 0.32
+then) and the 24 new runs 13.00 (the parts are rounded separately). Since 2026-11-09 UTC: 67.80 over 75 runs; before: 18.09.
+By first path part: smoke 32.20, explore 28.55, join 7.72, gpu_smoke 5.21, bench 2.08, o_transfer 1.55, pointer 1.29, lease 1.26,
 look2 1.11, bake 1.10, connector 0.75, olora 0.70, r1 0.70, pair 0.50, probe 0.35, tails 0.31, heads 0.21, rand 0.19, bank 0.08.
 `bank/jeopardy_1` ran on a CPU instance (m7i.large); it is counted as one instance-hour per hour like the GPU runs.
 
@@ -39,13 +40,13 @@ Outside the tally: the CPU seeding job for `dist_1` (`infra/aws_pg/seed_launch_c
 `results/bytegraft/`, and has no heartbeat. Launched about 09:36:35Z (its reaper `pg-reap-i-0b90df3db146d55c2`, which the launcher
 sets at launch plus 6 h 10 min, is at 15:46:35Z and was created 09:36:35Z; `aws scheduler get-schedule`, read-only, 11:00Z; EC2 no
 longer lists the instance at 11:00Z); DONE written 09:40:28Z (S3 time); then the instance shuts itself down
-(`seed_weights_cpu.sh:20`, shutdown behaviour terminate). Launch to DONE: 0.06 instance-hours. With it: 84.11 over 120 runs
-(ninth read; 82.98 over 119 at the eighth, 81.97 over 118 at the seventh).
+(`seed_weights_cpu.sh:20`, shutdown behaviour terminate). Launch to DONE: 0.06 instance-hours. With it: 85.94 over 122 runs
+(tenth read; 84.11 over 120 at the ninth, 82.98 over 119 at the eighth, 81.97 over 118 at the seventh).
 The weight cache now holds four snapshots of `allenai/OLMo-2-0425-1B` (23.8 GB: `main` 5,949,386,929 bytes, each earlier one
 5,949,374,037; `aws s3 ls --summarize`, 11:00Z); a job needing `main` alone names its snapshot path in `--weights`
 (`studies/bytegraft/NOTES_join.md` on `research/bytegraft-tails`, "Which snapshots a job syncs").
 
-**Ceilings** (`HANDOFF.md` §2): 84.11 of 200 billed instance-hours (84.05 in the tally plus the seeding job) (approved 2026-11-05 for the first set of rounds), before boot
+**Ceilings** (`HANDOFF.md` §2): 85.94 of 200 billed instance-hours (85.88 in the tally plus the seeding job) (approved 2026-11-05 for the first set of rounds), before boot
 and shutdown; API $4.36 against the soft ceiling of $400 and the hard ceiling of $600 (2026-11-08).
 
 ### Runs since the first read
@@ -75,6 +76,8 @@ and shutdown; API $4.36 against the soft ceiling of $400 and the hard ceiling of
 | `join/srows_1` | g6e.2xlarge | 11-11 09:43:11 | 11-11 10:09:49 | 11-11 10:09:52 | `exit=0` | 0.44 |
 | `join/map_1` | g6e.2xlarge | 11-11 11:56:35 | 11-11 12:57:15 | 11-11 12:57:20 | `exit=0` | 1.01 |
 | `join/diff_1` | g6e.2xlarge | 11-11 14:11:32 | 11-11 15:19:13 | 11-11 15:19:17 | `exit=0` | 1.13 |
+| `join/diff_2a` | g6e.2xlarge | 11-11 16:17:35 | 11-11 17:15:17 | 11-11 17:15:21 | `exit=0` | 0.96 |
+| `join/diff_2b` | g6e.4xlarge | 11-11 16:20:08 | 11-11 17:12:02 | 11-11 17:12:06 | `exit=0` | 0.87 |
 
 `join_3`'s type and launch time come from EC2 (`aws ec2 describe-instances --instance-ids i-05568604a2740d75b`, read-only, 04:59Z:
 g6e.2xlarge, launched 04:03:11Z, terminated); `join_4`'s likewise (`--instance-ids i-0b6db3fb6a1cfb3e9`, 06:00Z: g6e.2xlarge,
@@ -86,7 +89,10 @@ likewise (`--instance-ids i-097b4901c623e88b0 i-007e26cb5a2ba55b7`, 11:00Z: g6e.
 11:55:45Z, terminated; the record holds no termination time, `StateTransitionReason` "User initiated"; launch to STATUS is 1.03
 instance-hours, of which the tally counts the 1.01 from the first heartbeat); `diff_1`'s likewise (`--instance-ids
 i-02a8204af420885d7`, 15:27Z: g6e.2xlarge, launched 14:10:50Z, terminated, no termination time in the record; launch to STATUS 1.14
-instance-hours, the tally 1.13). Types of the other runs: each run's line in `JOURNAL.md` (branch
+instance-hours, the tally 1.13); `diff_2a`'s and `diff_2b`'s likewise (`--instance-ids i-03436e139adfb57d4 i-0c7448074039020c5`,
+read-only: g6e.2xlarge, launched 16:16:39Z; g6e.4xlarge, launched 16:18:30Z; both terminated by 17:28Z, no termination time in
+the record; launch to STATUS 0.98 and 0.89 instance-hours, the tally 0.96 and 0.87; `diff_2b`'s hour is a g6e.4xlarge hour, 16 vCPUs).
+Types of the other runs: each run's line in `JOURNAL.md` (branch
 `research/bytegraft` at `d87c1dee1`). `tails_1` and `tails_2` share one line that
 names g6e.4xlarge. The `olora` line names g6e.2xlarge beside `olora_2`'s commit `42d85f3d6`; `olora_1` (commit `a2defeb40`) has no
 type. The `bench_2` line names no type. The launch commands in the `NOTES_*.md` files offer `g6e.2xlarge,g6e.4xlarge` in order, so
@@ -215,6 +221,8 @@ they do not settle the type; `pointer_1`'s offered g6e.4xlarge only. No `args.js
 | `join/srows_1` | 11-11 09:43 | 11-11 10:09 | STATUS | `exit=0` | 0.44 |
 | `join/map_1` | 11-11 11:56 | 11-11 12:57 | STATUS | `exit=0` | 1.01 |
 | `join/diff_1` | 11-11 14:11 | 11-11 15:19 | STATUS | `exit=0` | 1.13 |
+| `join/diff_2a` | 11-11 16:17 | 11-11 17:15 | STATUS | `exit=0` | 0.96 |
+| `join/diff_2b` | 11-11 16:20 | 11-11 17:12 | STATUS | `exit=0` | 0.87 |
 
 ## API dollars by run
 
@@ -263,8 +271,12 @@ wrote none, and its `args.json` names no API key or editor model. The BYTEGRAFT 
 Ninth read, 2026-11-11 15:28Z: still no new cost record; the last `out/meter.json` is still `explore/components_3b`'s. `diff_1`
 wrote none, and its `args.json` names no API key or editor model. The BYTEGRAFT API figure stays $4.3646574.
 
-Running at 15:34Z: none (`aws ec2 describe-instances`, running or pending, returned none). Every prefix has a STATUS except
-`lease/1/sleep` and `lease/1/killloop` (ended 2026-11-07); the last STATUS is `join/diff_1`'s at 15:19:17Z. At 13:17Z: none, the
+Tenth read, 2026-11-11 17:28Z: still no new cost record; the last `out/meter.json` is still `explore/components_3b`'s. `diff_2a` and
+`diff_2b` wrote none, and their `args.json` name no API key or editor model. The BYTEGRAFT API figure stays $4.3646574.
+
+Running at 17:28Z: none (`aws ec2 describe-instances`, running or pending, returned none). Every prefix has a STATUS except
+`lease/1/sleep` and `lease/1/killloop` (ended 2026-11-07); the last STATUS is `join/diff_2a`'s at 17:15:21Z. At 15:34Z: none, the
+last STATUS `join/diff_1`'s at 15:19:17Z. At 13:17Z: none, the
 last STATUS `join/map_1`'s at 12:57:20Z. At 11:00Z: none, the
 last STATUS `join/dist_1`'s at 10:52:14Z. At 08:44Z: none, the
 last STATUS `bench/bench_3`'s at 08:26:13Z. At 07:32Z: none, the
@@ -273,22 +285,23 @@ STATUS `olora/olora_2`'s at 02:42:42Z.
 
 ## What the tally cannot know
 
-- Boot before the first heartbeat and shutdown after STATUS. Eleven launch times are on record: `pointer_1` launched at 19:35Z and
+- Boot before the first heartbeat and shutdown after STATUS. Thirteen launch times are on record: `pointer_1` launched at 19:35Z and
   wrote its first heartbeat at 19:35:46Z; `bench_1` launched at 23:18:38Z (`JOURNAL.md`) and wrote its first at 23:19:16Z;
   `join_3` launched at 04:03:11Z (EC2 `LaunchTime`) and wrote its first at 04:03:42Z; `join_4` launched at 05:19:54Z (EC2) and
   wrote its first at 05:20:24Z; `jeopardy_1` launched at 06:31:43Z (EC2) and wrote its first at 06:32:18Z; `pair_1` launched at
   06:52:55Z (EC2) and wrote its first at 06:53:40Z; `bench_3` launched at 07:52:56Z (EC2) and wrote its first at 07:53:36Z; `dist_1` launched at 09:42:31Z (EC2) and wrote its
   first at 09:43:07Z; `srows_1` launched at 09:42:38Z (EC2) and wrote its first at 09:43:11Z; `map_1` launched at 11:55:45Z
-  (EC2) and wrote its first at 11:56:35Z; `diff_1` launched at 14:10:50Z (EC2) and wrote its first at 14:11:32Z. One
+  (EC2) and wrote its first at 11:56:35Z; `diff_1` launched at 14:10:50Z (EC2) and wrote its first at 14:11:32Z; `diff_2a` launched at 16:16:39Z (EC2) and
+  wrote its first at 16:17:35Z; `diff_2b` launched at 16:18:30Z (EC2) and wrote its first at 16:20:08Z. One
   end time after STATUS is on record: `studies/bytegraft/results/bench_q3/README.md` gives 08:32:29Z for `bench_3`, 6.3 minutes
   after its STATUS; EC2's record read at 08:44Z holds no time (`StateTransitionReason` "User initiated"). At the assumed minute at
-  each end, the 119 runs add about 4.0 instance-hours. `NOTES_olora.md` puts `olora_1` at about 8
+  each end, the 121 runs add about 4.0 instance-hours. `NOTES_olora.md` puts `olora_1` at about 8
   instance-minutes; the tally has 4.7 (01:55:58Z to 02:00:40Z). These inputs cannot say how much of the 3.3 minutes is boot.
 - An instance that never wrote a heartbeat, or ran without a prefix under `results/bytegraft/`. The launch registry and EC2 were not
-  read (EC2 was read for `join_3`, `join_4`, `jeopardy_1`, `pair_1`, `bench_3`, `dist_1`, `srows_1`, `map_1` and `diff_1` only).
-  Every prefix with a `job.log` has a heartbeat (119 of 119), so no job that started its log is missing. Jobs outside `results/bytegraft/`, such as
+  read (EC2 was read for `join_3`, `join_4`, `jeopardy_1`, `pair_1`, `bench_3`, `dist_1`, `srows_1`, `map_1`, `diff_1`, `diff_2a` and
+  `diff_2b` only). Every prefix with a `job.log` has a heartbeat (121 of 121), so no job that started its log is missing. Jobs outside `results/bytegraft/`, such as
   the seeding job above, are added by hand.
-- A launch whose first heartbeat had not reached S3 by 15:27Z.
+- A launch whose first heartbeat had not reached S3 by 17:24Z.
 - The instance type, which is in none of the S3 inputs; three phase-2 runs (`probe/letters_1`, `olora/olora_1`, `bench/bench_2`)
   have no type on record.
 - vCPU-hours: the count is per instance, so an hour on a g6e.4xlarge (16 vCPUs) counts the same as an hour on a g6e.2xlarge (8),
