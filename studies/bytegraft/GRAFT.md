@@ -949,7 +949,7 @@ that a group matters, where no member does alone, reports it as a group.
    tuning with the byte experts in its own form (`PT`) is not built. The builder's analysis (`NOTES_join.md`, "PT, not built"):
    the probability that a byte model's continuation starts with a token's bytes is a sum over 2^(n−1) boundary paths, the
    library reads these models at batch 1, and the single-parse approximation costs about 400 GPU-minutes at 32 candidates. Its
-   answer is predictable where it matters (`main` is close to S, so host + F − S is about F, 0.631) and no claim is made that
+   answer is expected, not measured, to be near the donor's 0.631 on `main` (if `main`'s next-byte distribution is close to S's, host + F − S is about F; that closeness was not measured) [corrected 2026-11-11, coordinator, after AUDIT e §8.12], and no claim is made that
    needs it. What the line leaves ("State of the evidence", (m) with its correction): the join reaches the donor's level on
    shared coordinates, about two thirds of its gain through the host's layers; across separately trained networks only an
    output-level part is shown, which is a weaker form of a published method. No sentence says a join is above proxy tuning.
