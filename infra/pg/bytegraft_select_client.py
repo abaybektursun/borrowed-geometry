@@ -2,9 +2,14 @@
 black-box baselines through the same service; stop the service. The store is the service's S3 prefix (or a local folder in the dry run),
 through `bytegraft_bench_client`'s transport (aws CLI, profile and region explicit).
 
-    python -m infra.pg.bytegraft_select_client ask <store> <requester> <sets.json> [--out <response.json>]
-    python -m infra.pg.bytegraft_select_client baselines <store> --out <baselines.json>
-    python -m infra.pg.bytegraft_select_client stop <store>
+    python -m infra.pg.bytegraft_select_client ask <store> <requester> <sets.json> --run <run prefix> [--out <response.json>]
+    python -m infra.pg.bytegraft_select_client used <store> <requester>
+    python -m infra.pg.bytegraft_select_client baselines <store> --run <run prefix> --out <baselines.json>
+    python -m infra.pg.bytegraft_select_client stop <run prefix>
+
+<store> is the service's public prefix (requests/ and responses/ only); <run prefix> is the run's own (private) prefix, read only for
+whether the service lives (its STATUS, heartbeat and out/alive) and written only for stop.json. The requester is one of agent_a, agent_b,
+random, surrogate; the agents have no bucket access: their sets are relayed under their name and the response handed back.
 
 A sets file is a JSON list of sets, each a list of [layer, head] (at most 16, both in 0..15). The response lists each set's score (the
 mean gain in the gold token's log-odds on the fit items), share (fit items whose gold token becomes the top token) and the requester's
@@ -35,24 +40,28 @@ def store_of(where: str):
     return BC.open_store(where, BC.PROFILE)
 
 
-def ask(store, requester: str, sets: list, timeout=None) -> dict:
-    """Puts requests/<requester>--<id>.json and waits for responses/<same>.json while the service lives (STATUS absent, life within
-    LIVE_S as `bytegraft_bench_client.last_life` reads it)."""
+def ask(store, requester: str, sets: list, run, timeout=None) -> dict:
+    """Puts requests/<requester>--<id>.json in the public store and waits for responses/<same>.json while the service lives (no STATUS
+    under the run prefix, life within LIVE_S as `bytegraft_bench_client.last_life` reads it there)."""
     name, t0 = f"{requester}--{BC.new_id()}", time.time()
     store.put(f"requests/{name}.json", json.dumps(sets).encode())
     while not any(n == f"{name}.json" for _, n in store.list("responses")):
-        if any(n == "STATUS" for _, n in store.list("")):
-            raise RuntimeError(f"{name}: the service exited before answering ({store.get('STATUS').decode().strip()})")
-        life = BC.last_life(store)
+        if any(n == "STATUS" for _, n in run.list("")):
+            raise RuntimeError(f"{name}: the service exited before answering ({run.get('STATUS').decode().strip()})")
+        life = BC.last_life(run)
         quiet = time.time() - (t0 if life is None else life)
         if quiet > BC.LIVE_S:
             raise RuntimeError(f"{name}: the service has shown no life for {quiet:.0f} s")
         if timeout is not None and time.time() - t0 > timeout:
             raise TimeoutError(f"{name}: no response after {timeout} s")
         time.sleep(BC.POLL_S)
-    resp = json.loads(store.get(f"responses/{name}.json"))
-    assert "error" not in resp, resp
-    return resp
+    return json.loads(store.get(f"responses/{name}.json"))
+
+
+def used(store, requester: str) -> int:
+    """How many of the requester's BUDGET scored sets are used: the largest running count in its responses (0 before any)."""
+    counts = [json.loads(store.get(f"responses/{n}")).get("used", 0) for _, n in store.list("responses") if n.startswith(f"{requester}--")]
+    return max(counts, default=0)
 
 
 def member(s: list) -> np.ndarray:
@@ -78,9 +87,9 @@ def scored(resp: dict) -> list:
     return resp["results"]
 
 
-def baselines(store, seed: int = SEED) -> dict:
+def baselines(store, run, seed: int = SEED) -> dict:
     rng_r, rng_s = np.random.default_rng([seed, 1]), np.random.default_rng([seed, 2])
-    rand = scored(ask(store, "random", [draw(rng_r) for _ in range(3 * ROUND)]))
+    rand = scored(ask(store, "random", [draw(rng_r) for _ in range(3 * ROUND)], run))
     best_r = max(rand, key=lambda r: r["score"])
     seen, X, y, coefs = [], [], [], []
     for k in range(3):
@@ -91,7 +100,7 @@ def baselines(store, seed: int = SEED) -> dict:
             pos = np.clip(w, 0.0, None)
             p = pos + FLOOR * pos.mean() if pos.sum() > 0 else np.ones_like(pos)
             sets = [draw(rng_s, p / p.sum()) for _ in range(ROUND)]
-        for r in scored(ask(store, "surrogate", sets)):
+        for r in scored(ask(store, "surrogate", sets, run)):
             seen.append(r)
             X.append(member(r["set"]))
             y.append(r["score"])
@@ -114,22 +123,28 @@ def main() -> None:
     a1.add_argument("store")
     a1.add_argument("requester")
     a1.add_argument("sets")
+    a1.add_argument("--run", required=True)
     a1.add_argument("--out")
     a2 = sub.add_parser("baselines")
     a2.add_argument("store")
+    a2.add_argument("--run", required=True)
     a2.add_argument("--out", required=True)
     a3 = sub.add_parser("stop")
-    a3.add_argument("store")
+    a3.add_argument("run")
+    a4 = sub.add_parser("used")
+    a4.add_argument("store")
+    a4.add_argument("requester")
     a = ap.parse_args()
-    store = store_of(a.store)
     if a.cmd == "ask":
-        resp = ask(store, a.requester, json.loads(open(a.sets).read()))
+        resp = ask(store_of(a.store), a.requester, json.loads(open(a.sets).read()), store_of(a.run))
         text = json.dumps(resp, indent=1)
         open(a.out, "w").write(text) if a.out else sys.stdout.write(text + "\n")
     elif a.cmd == "baselines":
-        open(a.out, "w").write(json.dumps(baselines(store), indent=1))
+        open(a.out, "w").write(json.dumps(baselines(store_of(a.store), store_of(a.run)), indent=1))
+    elif a.cmd == "used":
+        print(f"{a.requester}: {used(store_of(a.store), a.requester)} of 60 scored sets used")
     else:
-        store.put("stop.json", b"{}")
+        store_of(a.run).put("stop.json", b"{}")
 
 
 if __name__ == "__main__":

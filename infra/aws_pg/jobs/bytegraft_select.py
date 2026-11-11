@@ -2,13 +2,16 @@
 equal number of scored sets, and by rankings, all through one scorer. Two modes of one module.
 
 `--mode serve`: one instance that computes, before any request, the fit items, the caches, the evidence table, the gradient and
-direct-effect rankings and the 258 reference sets, then serves scoring requests through files in an S3 store (the bench's transport,
-`bytegraft_bench_client`): `requests/<requester>--<id>.json` holds a list of sets (each a list of [layer, head]); the service writes
-`responses/<requester>--<id>.json` with each set's score and share and appends every scored set to `out/scored.jsonl` with the
-requester's name and its running count. A requester gets at most BUDGET scored sets (requesters in ALLOW excepted); `stop.json` at the
-store's root ends the service, and so does IDLE_S without a request.
+direct-effect rankings and the 258 reference sets (scored in process, never requested), then serves scoring requests through files (the
+bench's transport, `bytegraft_bench_client`). Three places (review C1): the public store holds only `requests/<requester>--<id>.json`
+(a list of sets, each a list of [layer, head]) and `responses/<requester>--<id>.json` (each set's score, share and the requester's
+count); the private control prefix, the run's own, holds `out/` (the evidence, the rankings, the references, the metrics, the log of
+scored sets) and `stop.json`, which ends the service; a third prefix gets a copy of `evidence.csv` and its README to hand over as files.
+Only REGISTERED requesters are served, each with BUDGET scored sets in total (a repeated set counts; an invalid set is answered with the
+reason and not counted); any other name is refused and logged in `out/refused.jsonl`. IDLE_S without a request also ends the service.
 
-`--mode final`: free-running strict decodes of named final sets on join_3's 160 published edit items, with the frozen sentences.
+`--mode final`: free-running strict decodes of named final sets on join_3's 160 published edit items, with the frozen sentences, after
+the checks of the scored log (`scored_gates`); `--names` splits it into two jobs, and `--mode combine` (no model) reads both parts.
 
 The carry (`Join.step` with a head set and the row set "deciding", the `LandedHybrid` that heads_1's part 2 and join_1's top-k arms used):
 at each body layer the host's o_proj output at the carried rows becomes out + (z_F ∘ E) W_oFᵀ − (z_main ∘ E) W_oMᵀ, E the chosen heads'
@@ -48,18 +51,23 @@ from infra.pg import bytegraft_items as BI
 
 EDIT = BJ.EDIT_TASKS
 FIT_PER_TASK, BUDGET, MAX_SET = 20, 60, 16
-ALLOW = ("reference",)
+REGISTERED = ("agent_a", "agent_b", "random", "surrogate")      # the only requesters the store accepts; "reference" is scored in process
 IDLE_S, POLL_S = 1200.0, 2.0
 SEED = 20261111
 REQ = re.compile(r"^([A-Za-z0-9_]+)--[A-Za-z0-9_.-]+$")
 PATTERN_TOL = 1e-3
 REGIONS = ("operand", "verb_quotes", "sentence", "previous", "first")
 ABOVE, BELOW, LEVEL = "agents are above black-box search at equal evaluations", "black-box search is above the agents", "level"
+GRAD_ABOVE, GRAD_BELOW = "agents are above the gradient ranking", "the gradient ranking is above the agents"
+DIRECT_ABOVE, DIRECT_BELOW = "agents are above the direct-effect ranking", "the direct-effect ranking is above the agents"
+FIRST_PART = ("agent_a", "agent_b", "random", "surrogate")              # the final read as two jobs: these, then the rest
+DECODED = ("agent_a", "agent_b", "random", "surrogate", "gradient_top16", "direct_top16", "single_top16")
 FINAL_NAMES = ("agent_a", "agent_b", "random", "surrogate", "gradient_top16", "direct_top16", "all_256", "none", "single_top16")
 README = """# select_1 evidence table: one row per attention head (layer, head) of the 256
 
-Read on the fit items at the deciding row (the last input row, which predicts the gold token at main's first departure), for F (the
-donor, at its row whose byte span equals main's last row) and for main (the host). Means over the fit items. No column uses any set's score.
+Read on the fit items at the last row (the last input row, which predicts the gold token at main's first departure; the carry also acts
+at the answer rows before it, this table reads the last row only), for F (the donor, at its row whose byte span equals main's last row)
+and for main (the host). Means over the fit items. No column uses any set's score.
 
 - layer, head: the head's body layer (0 to 15) and index (0 to 15).
 - F_operand, main_operand: the head's attention weight summed over the rows of the operand word or words named in the instruction, both
@@ -73,7 +81,8 @@ donor, at its row whose byte span equals main's last row) and for main (the host
 - F_out_norm, main_out_norm: the norm of the head's write (its columns of o_proj times its input) at the deciding row.
 - diff_norm: the norm of F's write minus main's.
 - direct_effect: F's write minus main's, added to main's attention output and passed through main's post-attention norm (the change the
-  carry lands at that row), then main's final-norm gain and unembedding: the gold token's logit minus the mean logit.
+  carry lands at that row), then main's final-norm gain and unembedding: the gold token's logit minus the mean logit. It leaves out the
+  final norm's division by the residual's RMS, so it is a relative logit effect (comparable across heads on one item), not a true one.
 - F_items: the fit items whose deciding row has a matching F row (the F columns and the direct effect are means over these).
 """
 
@@ -174,8 +183,10 @@ class Scorer:
         lo, top = read_set(self.J, self.fit, heads)
         return {"score": float(np.mean(np.asarray(lo) - np.asarray(self.base))), "share": float(np.mean(top))}
 
-    def request(self, requester: str, name: str, sets: list) -> dict:
-        allow, out = requester in ALLOW, []
+    def request(self, requester: str, name: str, sets: list, internal: bool = False) -> dict:
+        """Scores a requester's sets. `internal` (the reference sets, scored in process at start, never from the store) lifts the budget
+        and the 16-head limit; every other requester is one of REGISTERED, with BUDGET scored sets in total."""
+        allow, out = internal, []
         for s in sets:
             heads, why = valid_set(s, allow)
             if why is not None:                         # the requester's input, answered with the reason; nothing is counted
@@ -447,20 +458,23 @@ def serve(a) -> None:
     (out.path / "rankings.json").write_text(json.dumps(ranks, indent=1))
     out.save("evidence", {"rows": len(table), "gradient_top16": ranks["gradient"]["top16"], "direct_top16": ranks["direct_effect"]["top16"]}, t0)
     t0 = time.time()
-    ref = sc.request("reference", "reference--start", [[list(p) for p in allh], []] + [[[L, h]] for L in range(16) for h in range(16)])
+    ref = sc.request("reference", "reference--start", [[list(p) for p in allh], []] + [[[L, h]] for L in range(16) for h in range(16)], internal=True)
     singles = torch.tensor([r["score"] for r in ref["results"][2:]], dtype=torch.float64).view(16, 16)
     ranks["single_head"] = {"top16": [list(p) for p in top16(singles)]}
     (out.path / "rankings.json").write_text(json.dumps(ranks, indent=1))
     (out.path / "references.json").write_text(json.dumps({"all_256": ref["results"][0], "none": ref["results"][1], "singles": ref["results"][2:]}, indent=1))
     out.save("references", {"all_256": ref["results"][0]["score"], "none": ref["results"][1]["score"], "single_top16": ranks["single_head"]["top16"],
                             "seconds_per_set": (time.time() - t0) / len(ref["results"])}, t0)
-    store = BC.open_store(a.store, None)
+    store, control = BC.open_store(a.store, None), BC.open_store(a.control, None)
+    ev_store = BC.open_store(a.evidence_to, None)
+    for name in ("evidence.csv", "evidence_README.md"):
+        ev_store.put(name, (out.path / name).read_bytes())
     served, last, polls = set(), time.time(), 0
     t0 = time.time()
     while True:
         polls += 1
         (out.path / "alive").write_text(f"{polls} {time.time():.1f}\n")
-        if any(n == "stop.json" for _, n in store.list("")):
+        if any(n == "stop.json" for _, n in control.list("")):
             why = "stopped: stop.json"
             break
         waiting = [n[:-5] for _, n in store.list("requests") if n.endswith(".json") and n[:-5] not in served]
@@ -474,7 +488,12 @@ def serve(a) -> None:
         served.add(name)
         m = REQ.match(name)
         body = json.loads(store.get(f"requests/{name}.json"))
-        resp = sc.request(m.group(1), name, body) if m and isinstance(body, list) else {"error": "a request is requests/<requester>--<id>.json holding a list of sets"}
+        if not (m and m.group(1) in REGISTERED and isinstance(body, list)):
+            resp = {"requester": m.group(1) if m else None, "refused": f"requests/<requester>--<id>.json from one of {', '.join(REGISTERED)}, holding a list of sets"}
+            with (out.path / "refused.jsonl").open("a") as fh:
+                fh.write(json.dumps({"request": name, **resp}) + "\n")
+        else:
+            resp = sc.request(m.group(1), name, body)
         store.put(f"responses/{name}.json", json.dumps(resp).encode())
         last = time.time()
         out.save("serving", {"requests": len(served), "used": dict(sc.used)}, t0)
@@ -483,22 +502,79 @@ def serve(a) -> None:
     print("BYTEGRAFT_SELECT_SERVE_OK", why, flush=True)
 
 
-def word(d: dict) -> str:
-    return ABOVE if d["lo"] > 0 else BELOW if d["hi"] < 0 else LEVEL
+def three(d: dict, above: str, below: str) -> str:
+    return above if d["lo"] > 0 else below if d["hi"] < 0 else LEVEL
+
+
+def scored_gates(sets: dict, log: list) -> tuple:
+    """The final read's checks on the service's log of scored sets (W1, C2): only the four registered requesters and reference; none of the
+    four above BUDGET; each method's final set among its own scored sets, with random's and surrogate's stated fit_score the logged one.
+    Returns (gates, each method's logged fit score)."""
+    who = collections.Counter(r["requester"] for r in log)
+    own = {n: [r for r in log if r["requester"] == n] for n in REGISTERED}
+    hit = {n: next((r for r in own[n] if r["set"] == sorted([list(p) for p in sets[n]["set"]])), None) for n in REGISTERED}
+    gates = {"3 the scored log holds only agent_a, agent_b, random, surrogate and reference": set(who) <= set(REGISTERED) | {"reference"},
+             f"4 none of the four has more than {BUDGET} scored sets": all(who[n] <= BUDGET for n in REGISTERED),
+             "5 each method's final set is one of its own scored sets, random's and surrogate's fit_score the logged score":
+                 all(hit[n] is not None for n in REGISTERED) and all(hit[n] is not None and sets[n]["fit_score"] == hit[n]["score"] for n in ("random", "surrogate"))}
+    return gates, {n: hit[n]["score"] if hit[n] else None for n in REGISTERED}
+
+
+def sentences(test: list, recs: dict, sets: dict, fit: dict) -> dict:
+    """GRAFT step 27's rule on the 160 test items, paired: A (the per-item mean of the two agents) against BB (the better of random and
+    surrogate by fit score), against the gradient top 16 and against the direct-effect top 16."""
+    dr = BJ.task_draws(test)
+    fl = lambda nm, rule: BJ.flags_by(test, recs, nm, rule)      # noqa: E731
+    bb = max(("random", "surrogate"), key=lambda n: fit[n])
+    res = {}
+    for rule in ("strict", "lenient"):
+        A = (fl("agent_a", rule) + fl("agent_b", rule)) / 2
+        d = {k: BJ.summarize(dr, A - fl(k, rule), list(dr))["mean"] for k in (bb, "gradient_top16", "direct_top16")}
+        res[rule] = {"BB": bb, "A_vs_BB": three(d[bb], ABOVE, BELOW), "A_vs_gradient": three(d["gradient_top16"], GRAD_ABOVE, GRAD_BELOW),
+                     "A_vs_direct": three(d["direct_top16"], DIRECT_ABOVE, DIRECT_BELOW), "differences": d, "A": BJ.summarize(dr, A, list(dr))["mean"],
+                     "accuracy": {n: BJ.summarize(dr, fl(n, rule), list(dr))["mean"] for n in FINAL_NAMES}}
+    return res
+
+
+def report(out, res: dict, sets: dict, fit: dict, gates: dict, recs: dict, test: list) -> None:
+    for n in FINAL_NAMES:
+        print(f"[select final] {n}: test strict {res['strict']['accuracy'][n]['mean']:.3f}, lenient {res['lenient']['accuracy'][n]['mean']:.3f}; "
+              f"fit score {fit.get(n)}; set {json.dumps(sets[n]['set']) if n != 'all_256' else 'all 256'}", flush=True)
+    r = res["strict"]
+    print(f"[select final] {r['A_vs_BB']} (A − {r['BB']}: {json.dumps(r['differences'][r['BB']])}); {r['A_vs_gradient']} "
+          f"({json.dumps(r['differences']['gradient_top16'])}); {r['A_vs_direct']} ({json.dumps(r['differences']['direct_top16'])}); "
+          f"lenient: {res['lenient']['A_vs_BB']}", flush=True)
+    out.save("results", {"select": res, "sets": sets, "fit_scores": fit, "counts": BJ.diff_counts(test, recs, [n for n in FINAL_NAMES if n != "none"], "none")}, time.time())
+    out.m["status"] = "ok"
+    out.save("summary", {"sentences": {k: res["strict"][k] for k in ("A_vs_BB", "A_vs_gradient", "A_vs_direct")}, "gates": gates}, time.time())
+
+
+def final_inputs(a, read_bytes, test: list, stored3: dict) -> tuple:
+    """The sets, the scored-log gates and fit scores, and the stored rows all_256 and none are read from."""
+    sets = json.loads(read_bytes(a.final_sets))
+    assert set(sets) == set(FINAL_NAMES), f"the final sets are {FINAL_NAMES}: {sorted(sets)}"
+    log = [json.loads(x) for x in read_bytes(a.scored_from).decode().splitlines() if x.strip()]
+    gates, fit = scored_gates(sets, log)
+    j4 = {r["id"]: r for r in (json.loads(x) for x in read_bytes(a.join4_from).decode().splitlines() if x.strip()) if r["condition"] == "deciding"}
+    recs = {"all_256": {x["id"]: j4[x["id"]] for x in test}, "none": {x["id"]: stored3[(x["id"], "O")] for x in test}}
+    return sets, gates, fit, j4, recs
 
 
 def final(a) -> None:
     out, work, lib, I, J, read_bytes, published, test, stored3 = boot(a)
-    sets = json.loads(read_bytes(a.final_sets))
-    assert set(sets) == set(FINAL_NAMES), f"the final sets are {FINAL_NAMES}: {sorted(sets)}"
-    gates, t0 = {}, time.time()
+    sets, gates, fit, j4, recs = final_inputs(a, read_bytes, test, stored3)
+    names = a.names.split(",") if a.names else list(DECODED)
+    assert set(names) <= set(DECODED) and len(set(names)) == len(names), names
+    t0 = time.time()
 
     def stop(why):
         out.m["status"] = "stopped: " + why
         out.save("summary", {"stopped": out.m["status"], "gates": gates}, time.time())
         raise RuntimeError(out.m["status"])
+    out.save("scored_log", {"gates": dict(gates), "fit_scores": fit}, t0)
+    if not all(gates.values()):
+        stop("known answer " + next(k for k, v in gates.items() if not v).split()[0])
     dec = [BJ.strictify(x, lib.core.score) for x in test]
-    j4 = {r["id"]: r for r in (json.loads(x) for x in read_bytes(a.join4_from).decode().splitlines() if x.strip()) if r["condition"] == "deciding"}
     for name, v in sets.items():
         heads, why = (J.heads, None) if name == "all_256" else valid_set(v["set"], False)
         assert why is None, (name, why)
@@ -512,40 +588,50 @@ def final(a) -> None:
     out.save("known_answers", {"gates": dict(gates)}, t0)
     t0 = time.time()
     keep = lambda r: {k: v for k, v in r.items() if k not in ("states", "logits")}      # noqa: E731
-    recs = {"all_256": {x["id"]: j4[x["id"]] for x in dec}, "none": {x["id"]: stored3[(x["id"], "O")] for x in dec}}
-    todo = [n for n in FINAL_NAMES if n not in recs]
     for n_, x in enumerate(dec):
-        for name in todo:
+        for name in names:
             recs.setdefault(name, {})[x["id"]] = keep(J.decode(x, f"sel_{name}"))
             J.memo.clear()
-        BJ.write_decodes(out, {nm: {x["id"]: recs[nm][x["id"]]} for nm in todo}, todo, "main")
+        BJ.write_decodes(out, {nm: {x["id"]: recs[nm][x["id"]]} for nm in names}, names, "main")
         out.save("progress", {"items_done": n_ + 1, "of": len(dec)}, t0)
-    dr = BJ.task_draws(test)
-    fl = lambda nm, rule: BJ.flags_by(test, recs, nm, rule)      # noqa: E731
-    res = {}
-    for rule in ("strict", "lenient"):
-        A = (fl("agent_a", rule) + fl("agent_b", rule)) / 2
-        bb = max(("random", "surrogate"), key=lambda n: sets[n]["fit_score"])
-        d = {k: BJ.summarize(dr, A - fl(k, rule), list(dr))["mean"] for k in (bb, "gradient_top16", "direct_top16")}
-        res[rule] = {"BB": bb, "A_vs_BB": word(d[bb]), "A_vs_gradient": word(d["gradient_top16"]).replace("black-box search", "the gradient ranking"),
-                     "A_vs_direct": word(d["direct_top16"]).replace("black-box search", "the direct-effect ranking"), "differences": d,
-                     "accuracy": {n: BJ.summarize(dr, fl(n, rule), list(dr))["mean"] for n in FINAL_NAMES},
-                     "A": BJ.summarize(dr, A, list(dr))["mean"]}
-    for n in FINAL_NAMES:
-        print(f"[select final] {n}: test strict {res['strict']['accuracy'][n]['mean']:.3f}, lenient {res['lenient']['accuracy'][n]['mean']:.3f}; "
-              f"fit score {sets[n].get('fit_score')}; set {json.dumps(sets[n]['set']) if n != 'all_256' else 'all 256'}", flush=True)
-    r = res["strict"]
-    print(f"[select final] {r['A_vs_BB']} (A − {r['BB']}: {json.dumps(r['differences'][r['BB']])}); {r['A_vs_gradient']}; {r['A_vs_direct']}; "
-          f"lenient: {res['lenient']['A_vs_BB']}", flush=True)
-    out.save("results", {"select": res, "sets": sets, "counts": BJ.diff_counts(test, recs, [n for n in FINAL_NAMES if n != "none"], "none")}, time.time())
-    out.m["status"] = "ok"
-    out.save("summary", {"sentences": {k: res["strict"][k] for k in ("A_vs_BB", "A_vs_gradient", "A_vs_direct")}, "gates": gates}, time.time())
+    fit = {**fit, **{n: sets[n].get("fit_score") for n in FINAL_NAMES if n not in fit}}
+    if set(names) == set(DECODED):
+        report(out, sentences(test, recs, sets, fit), sets, fit, gates, recs, test)
+    else:
+        out.m["status"] = "ok"
+        out.save("summary", {"part": names, "gates": gates, "note": "one part of the final read: --mode combine reads both parts' decodes"}, time.time())
     print("BYTEGRAFT_SELECT_FINAL_OK", flush=True)
+
+
+def combine(a) -> None:
+    """The final read's sentences from two part jobs' decodes (no model): every decoded set on every test item, the scored-log gates read
+    again, the two parts' known answers read from their metrics."""
+    from infra.aws_pg.jobs.bytegraft_look2 import Out, read_bytes
+    from infra.pg import bytegraft_items as items
+    out = Out(pathlib.Path(a.out), "select")
+    out.m["job"] = "select_combine"
+    work = pathlib.Path(a.work)
+    work.mkdir(parents=True, exist_ok=True)
+    published = {x["id"]: x for x in items.load_set(_get(read_bytes, a.published, work / "published.jsonl"))}
+    ids, stored3 = BJ.join2_items([json.loads(x) for x in read_bytes(a.items_from).decode().splitlines() if x.strip()], published, a.per_task)
+    assert ids == json.loads(read_bytes(a.ids_from))["steps"]["items"]["ids"], "the items are not join_3's"
+    test = [published[i] for i in ids if published[i]["task"] in EDIT]
+    sets, gates, fit, _, recs = final_inputs(a, read_bytes, test, stored3)
+    for part in a.parts.split(","):
+        m = json.loads(read_bytes(part.rsplit("/", 1)[0] + "/metrics.json"))
+        assert m["status"] == "ok" and all(m["steps"]["summary"]["gates"].values()) and len(m["steps"]["summary"]["gates"]) == 5, (part, m["status"])
+        for r in (json.loads(x) for x in read_bytes(part).decode().splitlines() if x.strip()):
+            recs.setdefault(r["condition"], {})[r["id"]] = r
+    assert set(recs) == set(FINAL_NAMES) and all(set(v) == {x["id"] for x in test} for v in recs.values()), {k: len(v) for k, v in recs.items()}
+    assert all(gates.values()), gates
+    fit = {**fit, **{n: sets[n].get("fit_score") for n in FINAL_NAMES if n not in fit}}
+    report(out, sentences(test, recs, sets, fit), sets, fit, gates, recs, test)
+    print("BYTEGRAFT_SELECT_COMBINE_OK", flush=True)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--mode", choices=("serve", "final"), required=True)
+    ap.add_argument("--mode", choices=("serve", "final", "combine"), required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--work", default="/work/select")
     ap.add_argument("--core", default="real")
@@ -554,14 +640,20 @@ def main() -> None:
     ap.add_argument("--items-from", required=True, help="join_3's decodes.jsonl (the 160 edit items; main alone's stored rows)")
     ap.add_argument("--ids-from", required=True, help="join_3's metrics.json (its item ids, asserted)")
     ap.add_argument("--per-task", type=int, default=40)
-    ap.add_argument("--store", help="serve: the S3 prefix (or local folder) of the request files")
+    ap.add_argument("--store", help="serve: the public prefix (or local folder): requests/ and responses/ only")
+    ap.add_argument("--control", help="serve: the private prefix where stop.json is read (the run's own prefix)")
+    ap.add_argument("--evidence-to", help="serve: a third prefix that gets evidence.csv and evidence_README.md, to hand over as files")
     ap.add_argument("--idle-s", type=float, default=IDLE_S)
-    ap.add_argument("--final-sets", help="final: a JSON of the named final sets {name: {set, fit_score}}")
-    ap.add_argument("--join4-from", help="final: join_4's decodes.jsonl (all 256 heads, known answer 1)")
+    ap.add_argument("--final-sets", help="final, combine: a JSON of the named final sets {name: {set, fit_score}}")
+    ap.add_argument("--scored-from", help="final, combine: the service's out/scored.jsonl")
+    ap.add_argument("--join4-from", help="final, combine: join_4's decodes.jsonl (all 256 heads)")
+    ap.add_argument("--names", help="final: the sets this job decodes (default all seven; two jobs split them)")
+    ap.add_argument("--parts", help="combine: the two part jobs' decodes.jsonl, comma-separated")
     a = ap.parse_args()
-    assert (a.mode == "serve") == bool(a.store and a.dev) and (a.mode == "final") == bool(a.final_sets and a.join4_from), \
-        "serve takes --store and --dev; final takes --final-sets and --join4-from"
-    (serve if a.mode == "serve" else final)(a)
+    need = {"serve": ("store", "control", "evidence_to", "dev"), "final": ("final_sets", "scored_from", "join4_from"),
+            "combine": ("final_sets", "scored_from", "join4_from", "parts")}[a.mode]
+    assert all(getattr(a, k) for k in need), f"--mode {a.mode} takes {need}"
+    {"serve": serve, "final": final, "combine": combine}[a.mode](a)
 
 
 if __name__ == "__main__":          # on the instance through bytegraft_entry, which enters the baked venv (bg_launch.sh)

@@ -2,7 +2,7 @@
 
 GRAFT step 27 (its rule frozen there; the coordinator's brief). Built, not launched. Its own module, `infra/aws_pg/jobs/bytegraft_select.py`,
 with two modes: `serve`, the scoring service, and `final`, the free-running read. Laptop side: `infra/pg/bytegraft_select_client.py`, with
-`ask`, `baselines` and `stop`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_select.py`: 7 checks, all pass.
+`ask`, `used`, `baselines` and `stop`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_select.py`: 9 checks, all pass.
 
 ## The carry
 
@@ -45,109 +45,114 @@ item.
 2. All 256 heads read exactly as the deciding join.
 3. No heads score exactly 0.
 
-## The service
+## The service (after the review of 2026-11-11, `review_2026-11-11_select1.md`: W1, W2, C1, C2, N1, N2 fixed in code)
 
-- **Store:** the run's prefix `results/bytegraft/bench/select_1`, through the bench transport (`bytegraft_bench_client`: aws CLI, profile
-  and region explicit). The prefix sits under the bench root because that transport requires it.
-- **Requests:** a request is `requests/<requester>--<id>.json` holding a list of sets, each a list of [layer, head]. The response,
-  `responses/<requester>--<id>.json`, gives each set's score, share and the requester's running count.
-- **Log:** every scored set is appended to `out/scored.jsonl` with its requester and count.
-- **Budget:** 60 scored sets per requester; later sets come back refused. The allow-list holds `reference` only.
-- **Invalid sets:** a set with a repeated head, a head outside 0 to 15, or more than 16 heads comes back with the reason and is not
-  counted. This is done with no try/except.
-- **Ending:** `stop.json` at the store's root ends the service, and so does 20 minutes with no request. `out/alive` is rewritten at every
-  poll.
+**Three places (C1).**
+- The **public store**, `results/bytegraft/bench/select_1_requests`, is what the client talks to. It holds only
+  `requests/<requester>--<id>.json` and `responses/<requester>--<id>.json`.
+- The **run's own prefix**, `results/bytegraft/bench/select_1`, is private. It holds `out/`: `evidence.csv`, the rankings, the
+  references, the metrics, `scored.jsonl`, `refused.jsonl`, `fit_items.json`. It also holds `stop.json`, and run_job.sh's STATUS and
+  heartbeat.
+- The **evidence copy**, `results/bytegraft/bench/select_1_evidence`, gets `evidence.csv` and `evidence_README.md` to hand over as local
+  files.
 
-**Computed before any request** (in `out/`, uploaded with it):
-- `evidence.csv` and `evidence_README.md`. One row per head; the columns are explained in plain words in the README. For F and for main
-  at the deciding row: attention weight summed over the operand rows, the instruction's verb and quotes, the sentence outside the operand,
-  the previous row and the first row; the norm of each model's head write; the norm of F's write minus main's; and the direct effect.
-  - The attention weights are recomputed per layer from the forward's own attention input, as `bytegraft_lib.head_pattern` does. A
-    weights · v mismatch with the forward's own head outputs above 1e-3 of their scale raises.
-  - The direct effect: F's write minus main's, added to main's attention output and passed through main's post-attention norm, then
-    main's final-norm gain and unembedding; the gold logit minus the mean logit.
-- `rankings.json`. The gradient attribution per head: Σ over fit items and their carried deciding rows of the gradient of the gold
-  log-odds with respect to main's o_proj output times (F's head write − main's), heads_1's `head_scores`, with its top 16. Also the
-  direct-effect top 16 and the single-head top 16.
-- `references.json`: all 256, none, and every single head (258 sets through the scorer, as `reference`).
-- `fit_items.json`.
+The agents get no bucket access. Their sets are relayed under their name with the client and the response handed back. The public store
+is under the bench transport's root, which the transport requires.
 
-## Baselines (`python -m infra.pg.bytegraft_select_client baselines <store> --out <json>`; seeded, 60 scored sets each)
+**Requesters and budget (W1).**
+- Only `agent_a`, `agent_b`, `random` and `surrogate` are served, each with 60 scored sets in total. A repeated set counts. An invalid
+  set (more than 16 heads, a value outside 0 to 15, a repeated head) is answered with the reason and not counted.
+- Any other name, `reference` included, is refused, answered with the reason and logged in `out/refused.jsonl`.
+- The 258 reference sets (all 256, none, every single head) are scored inside the service at start, never through the store.
+- `client used <store> <requester>` prints how many of the requester's 60 are used, from its own responses.
 
-- **Random:** 60 uniformly random sets of 16; final = the best by fit score.
-- **Surrogate:**
-  - round 1 is 20 random sets of 16, followed by a ridge regression (λ 1, centered) from head membership to score;
-  - rounds 2 and 3 each draw 20 sets with head probabilities proportional to the positive part of the coefficients plus 0.1 times their
-    mean (uniform when none is positive), refitting on all sets so far;
-  - final rule, as implemented: the best scored set, except that the 16 heads with the largest coefficients after the 60 are taken when
-    that set was itself scored and has the best score. No 61st evaluation.
+**Ending.** `stop.json` under the run's prefix ends the service, and so does 20 minutes with no request.
+
+**Computed before any request** (in `out/`), as before:
+- `evidence.csv` and `evidence_README.md`. The README now says the table reads the last row only (N2), and that the direct-effect column
+  leaves out the final norm's division by the residual's RMS, so it is a relative logit effect, not a true one (N1).
+- `rankings.json`: the gradient top 16, the direct-effect top 16 and the single-head top 16.
+- `references.json` and `fit_items.json`.
+
+## Baselines
+
+As before: `client baselines <store> --run <run prefix> --out <json>`. Random's final set is its best of 60 by fit score. The surrogate's
+is the best scored set, except that the coefficient top 16 is taken when it was itself scored and ties the best.
+
+## The agents' final set (C2, frozen)
+
+An agent's final set must be one of its own scored sets, and the agent says which. The final read checks it.
 
 ## The final read (`--mode final`)
 
-- **Input:** a JSON of the nine named final sets: agent_a, agent_b, random, surrogate, gradient_top16, direct_top16, all_256, none,
-  single_top16. Each has its set; random and surrogate also carry their fit_score.
-- **Items:** join_3's 160 edit items, strict, lenient beside.
-- **Stored rows read by gate:**
-  - all_256 is join_4's `deciding` rows, gated by known answer 1: all 256 heads re-decoded on 5 items per task reproduce them (near-tie
-    rule);
-  - none is main alone's stored rows (join_3's `O`), gated by known answer 2: re-decoded on the same 20 items.
-- **Decoded:** the other seven sets, each on all 160.
-- **Sentences** (GRAFT step 27):
-  - A is the per-item mean of the two agents' correctness;
-  - BB is the better of random and surrogate by fit score;
-  - "agents are above black-box search at equal evaluations" / "black-box search is above the agents" / "level" from the paired
-    interval of (A − BB);
-  - the same three words for A against the gradient top 16 and against the direct-effect top 16.
-- **Printed:** every method's test accuracy, fit score and set.
+**Checks of the scored log first** (`scored_gates`, each a stop before any decode):
+- 3: the log holds no requester other than the four and reference;
+- 4: none of the four has more than 60 scored sets;
+- 5: each method's final set is one of its own scored sets, and random's and surrogate's stated fit_score is their logged score.
+
+Known answers 1 and 2 then gate the stored rows read for all_256 and none, as before. The fit scores printed for the four methods are
+their logged scores.
+
+**Sentences (W2).**
+- A against BB in GRAFT's words: "agents are above black-box search at equal evaluations" / "black-box search is above the agents" /
+  "level".
+- A against the gradient top 16, which uses no scored sets, in its own words: "agents are above the gradient ranking" / "the gradient
+  ranking is above the agents" / "level".
+- The same three for the direct-effect ranking: "agents are above the direct-effect ranking" / "the direct-effect ranking is above the
+  agents" / "level".
+
+**As two jobs.**
+- Part a decodes agent_a, agent_b, random and surrogate; part b decodes gradient_top16, direct_top16 and single_top16 (`--names`). Each
+  part runs the log checks and the known answers.
+- `--mode combine` (no model; run on the laptop with `AWS_PROFILE=fuelos`) reads both parts' decodes, requires both parts' five gates
+  true and every set on all 160 items, reads the log checks again, and prints the same sentences.
+- The dry run checks that combine gives exactly the single job's sentences and accuracies.
 
 ## Sizing
 
-**Per scored set:** 80 fit items × one main forward with the carry. At the plan's 0.02 s per main step, plus the per-item placement of F's
-inputs, that is about 2 to 2.5 s. The service measures it and saves it (`references.seconds_per_set`).
+**Per scored set:** about 2 to 2.5 s (80 fit items × one main forward with the carry; the service measures it and saves it in
+`references.seconds_per_set`).
 
-**Service start-up**, before the first request:
+**Service start-up:** about 14.5 minutes of job time (the 258 reference sets about 9.5 of it), about 18 GPU-minutes with boot.
 
-| step | about |
-|---|---|
-| loading S, F and main | 1 minute |
-| fit-item selection over the 400 dev edit items (main once each; F's parse and greedy check on the items main gets wrong) | 2.7 minutes |
-| S's parses of the 80 fit items | 0.3 minutes |
-| known answers (three reads of 80) | 0.1 minutes |
-| the evidence table | 0.5 minutes |
-| the gradient pass | 0.3 minutes |
-| 258 reference sets | 9.5 minutes |
-| **total, job time** | **about 14.5 minutes** |
+**Final read:** about 10.8 decode steps per edit item, at diff_3 run H's 0.169 s per joined step.
 
-With instance start and weight sync, about 18 GPU-minutes. The 256-set single-head screen is most of it.
+| form | decodes | GPU-minutes | wall clock |
+|---|---|---|---|
+| one job | 1,160 (7 × 160 + 40 known answers) | about 41 | about 41 minutes |
+| part a | 680 (4 × 160 + 40) | about 27 | |
+| part b | 520 (3 × 160 + 40) | about 22 | |
+| two parts in parallel | | about 49 | about 27 minutes |
 
-**Final job:** 7 sets × 160 items + 40 known-answer decodes = 1,160 joined decodes. At about 10.8 steps per edit-item decode and
-diff_3 run H's 0.169 s per joined step, that is about 35 minutes. With start-up, about 41 GPU-minutes, above the 30 aimed for. Run as two
-final jobs over halves of the sets, each would take about 23.
+`combine` runs on the laptop in seconds.
 
 ## Launch (each checked with `BG_DRY=1`; nothing launched)
 
-- **Service:** `BG_LOG=<log> infra/aws_pg/launch/bytegraft/select_1_serve.sh` (`--budget-min 360`, so the instance outlives the agents'
-  rounds; the idle limit and `stop.json` end it earlier).
-- **Client:** `python -m infra.pg.bytegraft_select_client ask s3://pg-lineage-769063704696/results/bytegraft/bench/select_1 <requester>
-  <sets.json> --out <response.json>`.
-- **Final read:** `BG_LOG=<log> infra/aws_pg/launch/bytegraft/select_1_final.sh`, after the final sets are put at
-  `s3://pg-lineage-769063704696/results/bytegraft/select/select_1_final_sets.json`.
-- **Waiting:** `bash infra/aws_pg/bg_wait.sh <prefix> <minutes>`, which both scripts print.
+- **Service:** `BG_LOG=<log> infra/aws_pg/launch/bytegraft/select_1_serve.sh`. It prints the evidence download and the client lines.
+- **Client:** `python -m infra.pg.bytegraft_select_client ask s3://pg-lineage-769063704696/results/bytegraft/bench/select_1_requests
+  <agent_a|agent_b|random|surrogate> <sets.json> --run s3://pg-lineage-769063704696/results/bytegraft/bench/select_1 --out <response.json>`;
+  `used <store> <requester>`; `baselines <store> --run <run prefix> --out <json>`; `stop <run prefix>`.
+- **Final read, one job:** `BG_LOG=<log> infra/aws_pg/launch/bytegraft/select_1_final.sh`.
+- **Final read, two jobs:** `BG_LOG=<log> infra/aws_pg/launch/bytegraft/select_1_final_a.sh` and `..._final_b.sh`, then the combine line
+  that `select_1_final_a.sh` prints.
 
-## Tests (`bytegraft_dryrun_select.py`, 7 checks)
+Before any final read, put the nine named sets at `s3://pg-lineage-769063704696/results/bytegraft/select/select_1_final_sets.json`.
 
-These run on the join dry run's fakes, where F's two planted heads make main write 'Q'. The fit and test items are the bank's word-edit
-prompts with gold "QQ".
+## Tests (`bytegraft_dryrun_select.py`, 9 checks)
 
-- **The service as a process with a local folder as its store, the test as its client:**
-  - score, share and running count;
-  - the same set twice gives the same score;
-  - a repeated head and a 17-head set come back with the reason and are not counted;
-  - the 61st set is refused.
-- **Both baselines:** 60 scored sets each; their finals by their rules; seeded draws reproduce.
-- **`stop.json`:** exit 0 with the marker. Known answers 1 to 3 true; evidence 256 rows with the README; the three top-16 lists; 258
-  references with none exactly 0 and all 256 above it; every set logged with its requester.
-- **The idle limit:** exit 0.
-- **The final job:**
-  - exit 0, known answers 1 and 2 true, the sentences in their frozen words, rows for the seven decoded sets;
-  - its registered input: a stored deciding row that differs stops it at known answer 1.
+These run on the join dry run's fakes (F's two planted heads make main write 'Q'), with fit and test items that are the bank's word-edit
+prompts with gold "QQ". The service runs as a process with three local folders.
+
+- A request: score, share and count; the same set twice gives the same score and counts twice; a repeated head and a 17-head set come
+  back with the reason and are not counted.
+- The 61st set is refused; `used` reads 60 and 3.
+- A request from `agent_c` and one named `reference` are refused and logged, with no score.
+- Both baselines: 60 scored sets each, their finals by their rules, seeded draws reproduce.
+- On `stop.json` from the private prefix: exit 0 with the marker; known answers 1 to 3; the evidence (also in the third place, its
+  README with the relative-logit sentence); the three top-16 lists; 258 references; the log per requester and the refused names apart;
+  the public store holding requests/ and responses/ only.
+- The idle limit.
+- The final job: gates 3 to 5 and known answers 1 and 2 true; the three sentences in their own words; rows for the seven decoded sets.
+- The two parts plus combine equal the single job.
+- The registered inputs: an extra requester (3), 61 scored sets (4), an agent's final set not among its scored sets (5), random's fit
+  score unlike its logged one (5), a stored deciding row that differs (1).
