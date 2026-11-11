@@ -2045,4 +2045,144 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   themselves and aligns the last line from its end; it carries 0.859 of O's rows against the F join's 0.966. The size match is made
   inside the scaled join's own forward; against the F join's own run the scaled join lands a median 1.26 of F's size at the first
   step. "Follows" compares the text before the first quote with the two golds by `difflib` ratio.
+- **Added 2026-11-11, after this entry was written: two counts from the stored rows** (`out/decodes.jsonl` fields `condition`,
+  `correct`, `generated`; strict flags; a text is `generated` before its first double quote, stripped).
+  - (a) Items that both O alone and F alone get wrong: 230 of 480 (swap_char 40, del_char 36, sub_char 31, ins_char 30, swap_word 24,
+    contains_char 20, del_word 16, sub_word 9, spell 8, spell_inverse 8, ins_word 7, contains_word 1). Right on them: the F join 34,
+    the plain S join 1, S_scaled 3, the other-item join 0, O + P0 35. O + P0's 35 include all 20 contains_char items whose gold is
+    "Yes"; O + P0 answers "Yes" on 39 of the 40 contains_char items. The F join's 34 include 15 contains_char "Yes" items (it answers
+    "Yes" on 16 of 40); its other 19 are spread over eight tasks (swap_word 5, del_char 3, del_word 3, sub_char 3, sub_word 2, ins_word
+    1, spell 1, swap_char 1). The rule selects nothing: every item, both strict flags. This is the item-level count that research
+    pass 7 (`research_pass_2026-11-11a.md` §8, item 4) says a reviewer will ask for.
+  - (b) The F join's text against F's own text. Where F is right (245 items) the join writes the same text on 182, and it is right on
+    exactly those 182. Where F is wrong (235 items) the join writes F's same wrong text on 51 (21 of these are also O's text), O's
+    text and not F's on 24, and neither on 160; it is right on 37 of the 235. So the join tracks F's right answers and is not a copy
+    of F's errors.
+
+## 2026-11-11, `join_4`: F's attention writes carried only at the deciding rows (the last prompt row and every generated row, 3% of the carried rows) give 0.93 of the join's gain over the 12 tasks and 0.99 on the word tasks; only at the context rows, 0.15; at the deciding rows the last four layers alone give 0.66 and 0.71
+
+- **Run:** `results/bytegraft/join/join_4` (STATUS `exit=0`, written 05:50:32Z; `out/metrics.json`
+  `steps.{models,items,known_answers,plan,progress,reproduction,results,summary}`, `out/decodes.jsonl` 3,840 rows), `bytegraft_join`
+  at `425fde913` (branch `research/bytegraft-tails`; `out/args.json` `PG_GIT_SHA` `425fde9133eb`), instance `i-0b6db3fb6a1cfb3e9`,
+  g6e.2xlarge, launched 05:19:54Z (EC2, read-only), first heartbeat 05:20:24Z. Reviewed before launch with no W finding
+  (`review_2026-11-11_join4.md`, in the coordinator's session folder, not in the repository); its C1 and C2 are answered by the rule fixed in `GRAFT.md` first steps, 16, and by
+  `results/join_4/subset_shares.{py,json}`. Items (`steps.items`): `join_3`'s 480, 40 per task, read from `join_3`'s `decodes.jsonl`
+  and asserted equal to its `steps.items.ids`. Strict scoring (`results.scoring.rules.strict`), the old flag stored beside it. F is
+  not decoded in this job: its rows are `join_3`'s (text and flag equal on all 480). No O + P0. Main decodes 1,336.9 s
+  (`progress.seconds`), 0.142 s per joined step (`known_answers.seconds_per_joined_step`), GPU peak 18.6 GB (`progress.memory`).
+- **Conditions.** A row is carried, as in every join, only where it matches both F's and S's parses; a row set restricts which of
+  those rows take F's attention outputs, and the rest keep O's own. O alone (`O_plain`, `O`); `all` (every carried row, all 16
+  layers); `context` (carried rows before the last prompt row); `deciding` (the last prompt row and every generated row);
+  `deciding_late` (deciding rows, the heads of layers 12 to 15); `deciding_early` (deciding rows, layers 0 to 11); F alone.
+- **Known answers passed** (`known_answers.gates`, nine): `join_1`'s 1 to 6 on these items (O's step path and the published rows
+  reproduce O; O's own heads as the donor give O's tokens; the joined log-odds at `heads_1`'s position equal `heads_1`'s; O + P0's
+  state root equals `pointer_1`'s; the empty head set gives O's tokens and all heads in F's order give the all-heads tokens; the kept,
+  extended parses give the from-scratch tokens and `_decide`'s masks); 10, the earlier run's records reproduce (O alone and `all`
+  give `join_3`'s strict text and both flags, item by item; `reproduction.differ` empty); 13, `deciding_late` and `deciding_early`
+  applied together equal `deciding` exactly (24 items; `13_late_plus_early_differ` empty); 14, the empty row set gives O's tokens
+  (`14_rows_empty_differ` empty). O's plain decode equals its step path on every item (`results.o_step_equals_plain`).
+- **Whole items right, strict rule** (`results.accuracy.all.<condition>.<task>.mean`; 40 items per task, exact values; F from
+  `join_3`'s rows):
+
+| task | O alone | `all` | `context` | `deciding` | `deciding_late` | `deciding_early` | F alone |
+|---|---|---|---|---|---|---|---|
+| del_word | 0.025 | 0.575 | 0.125 | 0.575 | 0.425 | 0.200 | 0.600 |
+| sub_word | 0.250 | 0.750 | 0.350 | 0.725 | 0.600 | 0.375 | 0.750 |
+| ins_word | 0.125 | 0.700 | 0.150 | 0.700 | 0.550 | 0.375 | 0.775 |
+| swap_word | 0.000 | 0.375 | 0.050 | 0.375 | 0.300 | 0.050 | 0.400 |
+| contains_word | 0.475 | 0.750 | 0.550 | 0.750 | 0.625 | 0.800 | 0.975 |
+| contains_char | 0.500 | 0.850 | 0.625 | 0.850 | 0.800 | 0.550 | 0.500 |
+| spell | 0.625 | 0.500 | 0.600 | 0.500 | 0.475 | 0.550 | 0.775 |
+| spell_inverse | 0.575 | 0.550 | 0.550 | 0.525 | 0.550 | 0.600 | 0.775 |
+| del_char | 0.000 | 0.125 | 0.000 | 0.100 | 0.075 | 0.000 | 0.100 |
+| ins_char | 0.150 | 0.100 | 0.100 | 0.100 | 0.100 | 0.150 | 0.250 |
+| sub_char | 0.000 | 0.175 | 0.025 | 0.050 | 0.025 | 0.000 | 0.225 |
+| swap_char | 0.000 | 0.025 | 0.000 | 0.025 | 0.025 | 0.000 | 0.000 |
+| **mean, 12 tasks** | 0.227 (0.194 to 0.258) | 0.456 (0.419 to 0.494) | 0.260 (0.229 to 0.290) | 0.440 (0.404 to 0.477) | 0.379 (0.344 to 0.419) | 0.304 (0.271 to 0.337) | 0.510 (0.473 to 0.548) |
+| **mean, five word tasks** | 0.175 (0.130 to 0.225) | 0.630 (0.565 to 0.690) | 0.245 (0.195 to 0.295) | 0.625 (0.560 to 0.685) | 0.500 (0.435 to 0.570) | 0.360 (0.310 to 0.415) | 0.700 (0.640 to 0.760) |
+
+  `O_plain` equals `O` on every task. By the old rule (`summary.means_old_rule`), 12 tasks: O 0.246, `all` 0.479, `context` 0.2875,
+  `deciding` 0.469, `deciding_late` 0.406, `deciding_early` 0.321, F 0.531; the word-task means equal the strict ones.
+  `subset_shares.py` recomputes every strict mean from the stored rows and asserts it equal to `metrics.json`.
+
+  Shares of the gain, share(x) = (x − O) / (`all` − O), strict rule. Point values from the means; they are equal in
+  `summary.strict_readings.<group>.shares` and in `results/join_4/subset_shares.json` `all_items.<group>.shares`. The intervals come
+  from two separate bootstraps (2,000 draws within task) and differ in the second decimal; both are given.
+
+| condition | 12 tasks | interval, `strict_readings` | interval, `subset_shares.json` | word tasks | interval, `strict_readings` | interval, `subset_shares.json` |
+|---|---|---|---|---|---|---|
+| `context` | 0.15 | −0.02 to 0.28 | −0.01 to 0.28 | 0.15 | 0.01 to 0.27 | 0.01 to 0.28 |
+| `deciding` | 0.93 | 0.88 to 0.97 | 0.88 to 0.97 | 0.99 | 0.97 to 1.00 | 0.96 to 1.00 |
+| `deciding_late` | 0.66 | 0.54 to 0.78 | 0.54 to 0.77 | 0.71 | 0.60 to 0.82 | 0.60 to 0.81 |
+| `deciding_early` | 0.34 | 0.23 to 0.45 | 0.22 to 0.46 | 0.41 | 0.30 to 0.51 | 0.29 to 0.52 |
+
+  The gain itself (`strict_readings.<group>.gain`): +0.229 (0.190 to 0.269) over the 12 tasks, +0.455 (0.380 to 0.525) on the word
+  tasks. Share of `context` plus share of `deciding` (`localize.<group>.share_sum_context_deciding`): 1.07 and 1.14.
+
+  Paired differences, strict rule (`results.scoring.strict.localize.<group>.differences.<condition>.{minus_O,minus_all}.mean`):
+
+| difference | 12 tasks | five word tasks |
+|---|---|---|
+| `context` − O alone | +0.033 (−0.004 to +0.069) | +0.070 (+0.005 to +0.130) |
+| `deciding` − O alone | +0.212 (+0.173 to +0.250) | +0.450 (+0.375 to +0.520) |
+| `deciding_late` − O alone | +0.152 (+0.113 to +0.194) | +0.325 (+0.245 to +0.400) |
+| `deciding_early` − O alone | +0.077 (+0.048 to +0.106) | +0.185 (+0.125 to +0.245) |
+| `context` − `all` | −0.196 (−0.235 to −0.158) | −0.385 (−0.455 to −0.315) |
+| `deciding` − `all` | −0.017 (−0.027 to −0.006) | −0.005 (−0.015 to 0.000) |
+| `deciding_late` − `all` | −0.077 (−0.106 to −0.050) | −0.130 (−0.185 to −0.075) |
+| `deciding_early` − `all` | −0.152 (−0.188 to −0.117) | −0.270 (−0.330 to −0.210) |
+
+  Items fixed and broken against O alone (`results.paired.O`): `all` 127 and 17; `context` 48 and 32; `deciding` 119 and 17;
+  `deciding_late` 97 and 24; `deciding_early` 51 and 14. Items whose tokens differ from O alone (`summary.tokens_differ_from_O`):
+  `all` 344, `context` 313, `deciding` 325, `deciding_late` 305, `deciding_early` 249. Items whose text equals `all`'s
+  (`results.scoring.equals_all`, equal to `subset_shares.json` `text_equals_all`): `deciding` 386, `deciding_late` 294,
+  `deciding_early` 200, `context` 174 of 480.
+- **The two checks fixed before the launch** (`GRAFT.md` first steps, 16; `results/join_4/subset_shares.json`). (1) At the first
+  step, where every condition reads the same prompt, the carried-row share of `context` plus that of `deciding` equals `all`'s on
+  every item (`first_step_partition_worst_gap` 1.0e-16), so the readings are made. (2) The last prompt row is carried at the first
+  step on all 480 items (`items_last_prompt_row_carried_at_first_step`; 40 in every task, `by_task_last_row_carried`), so the reading
+  on the items whose last prompt row is carried is the reading on all items, and the case of review finding C1 does not arise. Mean
+  share of rows carried over all steps (`results.carried_share_mean`): `all` 0.966, `context` 0.937, `deciding` 0.032,
+  `deciding_late` 0.031, `deciding_early` 0.031. After the first step the newest row is carried less often on the character tasks:
+  under `all` on 0.39 to 0.45 of steps for del_char, ins_char, sub_char and swap_char, 0.80 for spell_inverse, 0.96 to 1.00 for the
+  other seven tasks (`summary.accuracy_and_newest_token_carried_by_task`, second number; over all tasks
+  `results.last_row_carried_share` 0.853).
+- **Printed readings (frozen, strict rule;** `summary.strict_readings`**):** for both means "the deciding rows suffice: the donor's
+  writes at the rows that write the answer carry it"; for the 12 tasks "the deciding rows need both layer ranges"; for the word
+  tasks "the last four layers suffice". The rule reads the shares on all items and on the items whose last prompt row is carried at
+  the first step; these are the same 480 items, so the two readings agree. `summary.readings` and `results.readings` are null in
+  this run.
+- **contains_char** (`decodes.jsonl`; the gold is "Yes" on 20 items, the 20 on which O alone, which answers "No" on all 40, is
+  wrong). `deciding` 0.850: "Yes" on 16 of 40, right on 15 of the 20 "Yes" items and 19 of the 20 "No" items; `all` the same counts.
+  `deciding_late` 0.800: "Yes" on 18; 15 and 17. `context` 0.625: "Yes" on 23; 14 and 11. `deciding_early` 0.550: "Yes" on 2; 2 and
+  20. O and F (`join_3`'s rows) answer "No" on all 40.
+- **Samples** (`decodes.jsonl`, which stores no probabilities; prompts from `bank/smoke_7/season_1/published.jsonl`).
+  `published:del_word:009539`, last prompt line `Delete every instance of " they " in " And they lived happily ever after. ". Answer:
+  "`, gold ` And lived happily ever after.`: `all`, `deciding` and `deciding_late` wrote ` And lived happily ever after. "` (right);
+  O alone, `context` and `deciding_early` wrote ` And they lived happily ever after` (wrong: the sentence copied).
+  `published:contains_char:002391`, `Is there a " a " in " sales "? Answer: "`, gold `Yes`: `all`, `context`, `deciding` and
+  `deciding_late` wrote `Yes"` (right); O alone, F alone and `deciding_early` wrote `No"` (wrong).
+  `published:contains_char:002972` (" c " in " administration ", gold `No`): every condition wrote `No"` except `context`, which
+  wrote `Yes` (wrong).
+- **Readings (the coordinator's; one run, 40 items per task, the items of `join_2` and `join_3`):**
+  1. The fork of step 16 is decided. The context rows alone give 0.15 of the gain; the deciding rows alone give 0.93 (12 tasks) and
+     0.99 (word tasks). The host does not compute the answer from the donor's writes on the prompt. F's attention outputs at about
+     3% of the carried rows, the rows that write the answer, carry the join.
+  2. The frozen 2/3 line does not settle the layer question. The last four layers alone give 0.66 on the 12 tasks (just under the
+     line: "need both layer ranges") and 0.71 on the word tasks (over it: "the last four layers suffice"); both intervals cross the
+     line. Layers 0 to 11 alone give 0.34 and 0.41. About two thirds of the gain can be carried by the last four layers alone.
+  3. contains_char: 0.850 with the deciding rows alone, 0.800 with their last four layers alone, 0.550 with layers 0 to 11 (which
+     answer "Yes" on 2 of 40, close to the constant "No" rate), 0.625 with the context rows; O and F 0.500 each. For the first answer
+     token the deciding rows are the last prompt row alone, so F's late attention writes at that row carry the item's answer,
+     although F's own output is "No" on all 40 items.
+  4. With `join_3`'s other-item control this gives one picture: the join is F's attention stream at the answer rows, mostly its late
+     layers, turned into tokens by O. Step 16's rule sends the wholesale join at 1B no further when the deciding rows suffice and the
+     last four layers suffice; that printed for the word tasks, while the 12-task mean printed "need both layer ranges", the branch
+     whose next question is what O's MLPs add. The coordinator does not build on the wholesale join at 1B: the next run must be one
+     in which the host has something to contribute.
+  5. What follows: `GRAFT.md` first steps, 17 (`pair_1`).
+- **Limits:** one run; 40 items per task, the same items as `join_2` and `join_3`; the layer split was read at one boundary (layer
+  12), chosen before the run. F's column is `join_3`'s rows, not a new decode. After the first step the newest row is carried on
+  0.39 to 0.45 of steps on the four character tasks, so there the deciding rows carry less than on the word tasks. The share
+  intervals in `metrics.json` and in `subset_shares.json` come from separate bootstraps.
 
