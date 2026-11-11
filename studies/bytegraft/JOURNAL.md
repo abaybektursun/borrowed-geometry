@@ -3253,7 +3253,11 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 | `dF_U_15` (layer 15 only) | 2, 6, 9, 0 | 0.106 | 0.106 | +0.031 (0.0 to 0.069), 6 and 1 | 0 |
 
   `dF_U` − P1H −0.0125 (−0.075 to +0.050), 15 items right only with `dF_U` and 17 only with P1H; the two texts are equal on 58 of 200
-  items and both are right on 30 edit items. `dF_U` − P2 +0.0125 (−0.056 to +0.081); over the 200 items P2 fixes 53 and breaks 14
+  items and both are right on 30 edit items. Item by item the direct write's answer equals `dF_U`'s on 58 of the 160 edit items
+  (`dF_U` and its late-layer part: 110), so the two reach the same accuracy through partly different outputs: the body adds no
+  accuracy that is shown (room for about a quarter of the gain), and it changes what is written
+  (`results/audit_2026-11-11e/audit_diff23.json` `differences` "A:dF_U - A:P1H", "A:dF_U - A:dF_U_late") [corrected 2026-11-11,
+  AUDIT e §8.10]. `dF_U` − P2 +0.0125 (−0.056 to +0.081); over the 200 items P2 fixes 53 and breaks 14
   against H alone. `dF_U` − P1 +0.1375 (0.0625 to 0.2125) strict, +0.119 (0.0375 to 0.200) lenient. `dF_U_early` − P1H early
   +0.0125 (−0.019 to +0.044). The share P1H gives, (P1H − H alone) / (`dF_U` − H alone), is 1.06 (0.76 to 1.46, 2,000 paired draws
   within task; `recompute.json` `share_P1H`), so the body's share of the gain, beyond the direct write, is at most about a quarter by
@@ -3299,8 +3303,10 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
      give the same accuracy (P1H 0.294 against `dF_U`'s 0.281; difference −0.0125, −0.075 to +0.050). The body is not shown to take
      part: the share P1H gives is 1.06 (0.76 to 1.46), so a body share of about a quarter of the gain is not excluded. Proxy tuning on
      the donors' body outputs through `main`'s final norm and unembedding, which needs no map into H, reaches the same level (P2
-     0.269; − `dF_U` −0.0125 through 0), though it ends the text before the closing quote on 39 of 200 items. So on this pair the join
-     into a separately trained network is a logit-level addition: proxy tuning (2401.08565). Proxy tuning across tokenizers through a
+     0.269; − `dF_U` −0.0125 through 0), though it ends the text before the closing quote on 39 of 200 items. So on this pair the
+     join into a separately trained network is an output-level addition (P1H); a token-readout form of proxy tuning (`P2`) reaches
+     the same accuracy, and the published byte-level form was not run [corrected 2026-11-11, AUDIT e §8.9]. Proxy tuning across
+     tokenizers through a
      byte interface is published (2506.14123 §4.4: Llama-3.1-8B with Olmo2-1B-Instruct and Olmo2-1B as expert and anti-expert, GSM8K
      55.3 alone and 76.6 proxy-tuned; found by the owner's check after this run, missed by research passes 1 to 8). What `diff_2` adds
      is narrow: the expert pair is a byte-level model and its own earlier checkpoint (F and S), read through a token model's final
@@ -3328,7 +3334,7 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   other was not measured; the fresh items share each word task's few-shot template with `diff_1`'s items, so they are fresh in items,
   not in format.
 
-## 2026-11-11, `diff_3` Run M: on `main` the replace-form join at the deciding rows (0.594 on the edit tasks) is +0.331 above a direct write of the same landed changes to the final norm's input (0.263): about two thirds of the gain come through `main`'s own layers; the writes at layers 0 to 11 have no direct effect and still carry +0.156; the join is +0.3375 above proxy tuning on body outputs (0.256) on the same items and donors
+## 2026-11-11, `diff_3` Run M: on `main` the replace-form join at the deciding rows (0.594 on the edit tasks) is +0.331 above a direct write of the same landed changes to the final norm's input (0.263): about two thirds of the gain come through `main`'s own layers; the writes at layers 0 to 11 have no direct effect and still carry +0.156; the join is +0.3375 above proxy tuning on body outputs (0.256) on the same items and donors (a token-readout form, not the published byte-level form; the donor alone reads 0.631 against the join's 0.594) [corrected 2026-11-11, AUDIT e §8.4]
 
 - **Run:** `results/bytegraft/join/diff_3m` (STATUS `exit=0`, S3 time 18:27:56Z; `out/metrics.json` `status` "ok"), `bytegraft_join`
   at `659f07276` (branch `research/bytegraft-tails`; `out/args.json` `PG_GIT_SHA` `659f0727655b`), instance `i-0dda763a078e9bc38`,
@@ -3346,8 +3352,9 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   direct-write controls PD, PD early, PD late: the same landed changes, Σ over the layer set of n(F's write) − n(`main`'s own write) at
   the deciding rows, `main`'s own write taken from its unmodified forward, added once to the final norm's input with nothing written
   inside the body; P2, `main`'s logits plus `main`'s final norm and unembedding applied to F's last body state minus S's at the
-  deciding rows. "The body" in (m) covers every change `main`'s layers make because of the writes, including later rows reading the
-  earlier deciding rows' writes through attention (review N4).
+  deciding rows. "The body" in (m) covers every change `main`'s layers make because of the writes, at carried rows every head's
+  output is F's, so attention takes part only at uncarried deciding rows and, for the early and late parts, at the layers left
+  untouched [corrected 2026-11-11, AUDIT e §8.13].
 - **Whole items right** (`steps.results.diff3.accuracy`, `counts`; right counts from `recompute.json` `conditions`; edit tasks del,
   ins, sub, swap, 40 each; strict equals lenient for every condition):
 
@@ -3383,16 +3390,69 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   1. On shared coordinates the join is more than an output-level effect. A direct write of the same landed changes gives about a third
      of the gain (share 0.329, 0.171 to 0.481); the rest, +0.331, comes from `main`'s own layers acting on the writes. The writes at
      layers 0 to 11 have no direct effect (PD early −0.006 against `main` alone) and still carry +0.156 through the later layers.
-  2. The join is above the published output-level method on the same items and donors: 0.594 against 0.256 for proxy tuning on body
-     outputs. This is the one result of phase 2 that the published method does not give. Set beside it: proxy tuning's own tables
-     use token-model experts and report no activation join (2401.08565, 2506.14123 Table 8); CMAP (2402.14811 §6) reaches the
+  2. The join is above `P2`, a token readout of the donors' body states through `main`'s final norm and unembedding (0.594 against
+     0.256); `P2` is not proxy tuning's published byte-level form (2506.14123 §4.4), which was not run. The donor alone reads 0.631
+     (join − F −0.0375, −0.106 to +0.031; the join's answer equals F's on 104 of 160 edit items): the join brings `main` to the
+     donor's level and is not shown above it [corrected 2026-11-11, AUDIT e §8.3]. Set beside it: proxy tuning's own tables use
+     token-model experts and report no activation join (2401.08565, 2506.14123 Table 8); CMAP (2402.14811 §6) reaches the
      fine-tune's level by patching heads on a one-token answer and, as far as it was read (pass 6, §6 only), reports no comparison
      with a logit-level combination and no direct-path split. Not found in the passes; never "first".
-  3. The output-level part has about the same size wherever it was measured: PD 0.263 and P2 0.256 on `main`; at stage 1's end
-     `dF_U` 0.281, P1H 0.294, P2 0.269 (`diff_2`). What does not cross into a separately trained network is the part that needs the
-     host's layers.
+  3. Five output-level levels lie between 0.256 and 0.294 (PD and P2 on `main`; `dF_U`, P1H and P2 at H); others of the same family
+     read 0.200 (10% host) and 0.225 (`dF_proc`). As gains over each host alone, from different baselines (0.025 to 0.100) and
+     different forms, they read +0.150 to +0.225 with intervals of about ±0.07, so equal sizes are not shown
+     (`results/audit_2026-11-11e/audit_diff23.json` `output_level_side_by_side`) [corrected 2026-11-11, AUDIT e §8.11]. What does
+     not cross into a separately trained network is the part that needs the host's layers.
   4. What follows: `GRAFT.md` first steps, 24 (`diff_3` Run H, run now as the first job of a new line).
-- **Limits:** one run; the joins' rows come from `join_4` (re-decoded on 20 items each); the direct path is defined with `main`'s own
-  writes from its unmodified forward; PD, PD late and P2 often end the text early (38, 32, 62 of 200), which both rules score wrong
-  and which, here, is not a hidden right answer; 160 items; the share's interval is a percentile of ratios and is wide where the
-  denominator is small (layers 0 to 11).
+- **Limits:** one run; the joins' rows come from `join_4` (re-decoded on 20 items each); the direct path is defined with `main`'s
+  own writes from its unmodified forward; PD, PD late and P2 often end the text early (38, 32, 62 of 200), which both rules score
+  wrong and which, here, is not a hidden right answer; 160 items; the share's interval is a percentile of ratios and is wide where
+  the denominator is small (layers 0 to 11). Where the join is right and PD wrong (57 edit items), PD stops early on 15, loops on 2
+  and writes another answer on 40 (18 shorter than the gold, 16 longer, 23 of its length; 19 begin like the join's answer); counting
+  the 15 early stops as right would leave 42 against 4 (`results/audit_2026-11-11e/audit_diff23.json` `failure_kinds`,
+  `control_lengths`) [corrected 2026-11-11, AUDIT e §8.14].
+
+## 2026-11-11, the fifth independent audit (`diff_2` runs A and B, `diff_3` Run M): every number recomputes from the stored rows and every printed sentence follows from a rule frozen before its launch; "the join on `main` is above the published method" does not count anywhere it is written: the proxy tuning arm (`P2`) is a token-readout form, and the donor alone reads 101 of 160 against the join's 95
+
+- **Who and how:** Claude Opus 5.5 (the commit's attribution), a different model from the coordinator. No model run. Every number was
+  recomputed from per-item rows (local copies of S3 `results/bytegraft/join/{diff_2a,diff_2b,diff_3m}/out/`, each file equal to its
+  ETag, plus the stored rows they read: `diff_1`, `map_1`, `join_3`, `join_4`); texts re-scored from text and gold; own bootstraps,
+  10,000 draws within task, seed 20261111; code read at `988d97f76` and `659f07276`. Report `AUDIT_2026-11-11e.md`; script and output
+  `results/audit_2026-11-11e/audit_diff23.{py,json}`; commit `980e6f5ea`, merged `73591d14f`. `diff_3h` was not read. The 14
+  corrections of its §8 are applied in place above, in `GRAFT.md`, in `HANDOFF.md` and in `meta/META.md`, each tagged `[corrected
+  2026-11-11, AUDIT e §8.<n>]`; before each was applied its number was read from the evidence it cites (all 14 matched). Not checked
+  by the audit: EC2 launch times; the papers' full texts except 2506.14123 §4.3, §4.4 and B.3; whether `main`'s next-byte distribution
+  is close to S's.
+- **What held:** no stored strict flag differs from the re-scored one; every row of both entries' tables and every listed difference
+  recomputes; every printed sentence came from a rule committed before its launch (its §5 table: rule and code commits before each
+  launch; the step 22 reading note came after `diff_2`'s launch, as it says, and changed no threshold).
+- **WRONG** (a sentence must change): the eight places that say the join on `main` is above the published method or more than proxy
+  tuning (§8.1 to §8.8). What was measured: the join brings `main` to the donor's level (0.594 against F alone's 0.631; join − F
+  −0.0375, −0.106 to +0.031; the join's answer equals F's on 104 of 160 edit items), and `P2` is `main`'s token head applied to the byte
+  models' body states, not the published byte-level form (2506.14123 §4.4), which was not run. The split that holds is the direct-write
+  one: at carried rows every head's output is F's, so the about two thirds of the gain that the direct write does not give come from
+  `main`'s MLP blocks reading F's attention outputs (§8.1, §8.12, §8.13).
+- **WEAKER:** "is proxy tuning" for `diff_2`'s output-level part (§8.9: the part is shown by P1H; a token-readout form reaches the same
+  accuracy; the published form was not run); at H the direct write and `dF_U` agree item by item on 58 of 160 edit answers, so "the body
+  adds no accuracy that is shown", not "takes no part" (§8.10); "the output-level part has the same size everywhere" is removed as a
+  finding (§8.11: five levels between 0.256 and 0.294, others at 0.200 and 0.225, gains from different baselines with intervals of about
+  ±0.07); the coordinator's own correction above (m) went too far once ("host + F − S is about F" assumes `main` and S agree at the
+  output, which was not measured; §8.12); where the join is right and PD wrong, PD stops early on 15 of 57 items, so termination
+  explains a part of that cell, not the gap (§8.14).
+- **Readings made after the numbers** (its §5): `diff_1`'s `U` (chosen from five maps, then held on fresh items); `diff_2` reading 2's
+  "is proxy tuning"; `diff_3` reading 2's "above the published output-level method"; reading 3's "same size everywhere"; the
+  re-ordering of "State of the evidence" into published and not; G4's distance quantity. Across the three runs, 38 condition reads and
+  21 frozen sentences.
+- **Its advice (§7; advice on plans, not an audit result).** On rule (h) for Run H: quote (arm − its direct-write control) with its
+  interval for every arm, also where the arm's sentence is "does not" (on `main` the early writes acted only through the body);
+  `dF_proc`
+  at layers 0 to 11 has no other-item control; a "does not" from a rotation that fits no better than the mean row says nothing about H's
+  body; quote (control − H alone) beside any "the body takes part". The coordinator's reading note under step 24 takes these up, written
+  while Run H was on a GPU and before its numbers were opened. On the planned arm `PT` (proxy tuning with the byte experts): it
+  would be a
+  token-candidate approximation of the published method, not the method; it needs five known answers, the last an expected value on
+  `main` set before unblinding; its name should say "approximation" unless checked against an exact byte-level implementation. `PT` was
+  not built: the coordinator's decision note under step 24 (`NOTES_join.md` on the tails branch, "PT, not built": the exact byte
+  probability sums over 2^(n−1) boundary paths, and the single-parse approximation costs about 400 GPU-minutes at 32 candidates).
+- **What follows:** (a) every sentence that called the join above proxy tuning now states what was measured; (b) one rule added to
+  `GRAFT.md` "How we size work" and one line to `meta/META.md`'s research entry: a comparison sentence names the method's published form
+  and the donor-alone number beside it; (c) the join line closes with Run H; the next line is step 25 (`chain_1`, the character edits).
