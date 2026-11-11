@@ -12,12 +12,15 @@ job carries donors, hooks and many modes this run does not use. It imports the b
   About 25 s after the job started, before any model loaded, `I.moses()` raised `ModuleNotFoundError: No module named 'sacremoses'`.
   The module ran in the AMI's Python because it did not re-exec through `bytegraft_venv.ensure()` as `bytegraft_join` does (it would
   also have loaded the AMI's transformers 5.9 in place of the baked 4.57.3). There is no `metrics.json`.
-- Fix: `bytegraft_chain.py` now calls `bytegraft_venv.ensure()` in its `__main__` block before `main()`, exactly as `bytegraft_join.py`
-  does, under the same `--core real` condition. Its imports were checked against the baked venv:
-  - its top-level imports (numpy, torch, `bytegraft_jeopardy`, `bytegraft_join`, `bytegraft_items`) are the join job's own and run in the
-    AMI's Python before the re-exec, as the join's do;
-  - inside `main`, `bytegraft_args`, `diff_harvest`, `bytegraft_look2` and `bytegraft_lib` with the real core are the join job's;
-  - sacremoses and transformers 4.57.3 are in the baked venv (`bytegraft_bake.py:23-25`).
+- Fix, in the launcher, one place for every BYTEGRAFT job:
+  - `bg_launch.sh` hands `pg run` `infra.aws_pg.jobs.bytegraft_entry` in place of any `infra.aws_pg.jobs.bytegraft_*` module, with that
+    module put first in `--args`. `bytegraft_bake`, which builds the venv, runs as itself; any other module is refused.
+  - `bytegraft_entry` enters the baked venv (`bytegraft_venv.ensure`) and then runs the named module as `__main__` with the rest of the
+    arguments.
+  - The join's and the chain's own calls are removed. `pg.py` names the instance's `job` and `Name` tags after the module the entry
+    runs (`job_short`), so the tags and `pg kill --job` are as before.
+  - A bare `pg run` of a BYTEGRAFT module does not pass through `bg_launch.sh`. The older modules whose docstrings show bare `pg run`
+    (season, round1, sandbox, hnetroom, deps, continue, seal) still carry their own call.
 - The relaunch is `chain_2` (the launch command below).
 
 ## Items
@@ -113,29 +116,10 @@ the plan exceeds `--max-minutes 45`.
 
 ## Tests (`bytegraft_dryrun_chain.py`, 9 checks)
 
-`test_venv_entry` (1 check, added after chain_1):
-- **What it reads:** a static read of each module's source (`enters_venv`, by `ast`). Every `infra/aws_pg/jobs/bytegraft_*.py` that has
-  a top-level `def main` and a top-level `if __name__ == "__main__":` block must call `bytegraft_venv.ensure()` in that block on a line
-  before its `main()` call. The dry runs (`bytegraft_dryrun_*`, laptop-only) are left out.
-- **What passes:** `bytegraft_chain` and `bytegraft_join` must pass. Any other failing module must be in the frozen list of those that
-  failed when the check was added (2026-11-11), which were listed and not changed:
-  - `bytegraft_bake`, which builds the venv and runs in the AMI's Python by design;
-  - `bytegraft_ids`;
-  - `bytegraft_minibank`.
-- **Registered sources:** the reader passes the join's form, and fails a call placed after `main()` and a module with no call. It also
-  reads False on the committed chain_1 source.
-- **What it does not cover:**
-  - what a module's top-level imports pull in before the re-exec (they run in the AMI's Python);
-  - whether the condition around the call holds on the instance;
-  - whether the baked venv holds each package (that is `bytegraft_bake.py`'s list);
-  - entry points other than the `__main__` block;
-  - modules with no `main` (`bytegraft_bank`'s `__main__` block calls something else).
-
-The fakes answer a CUTE prompt's last line by the bank's own rules through Bolmo's `generate` contract (`RuleBolmo`, on the core dry
-run's `FakeBolmo`) and a byte-token `generate` (`RuleToken`). The errors are planted per model:
-- F answers every stage right and writes the unedited word on the direct route;
-- O drops the last letter of words of six letters or more when spelling, leaves letter sequences unswapped, and on the direct route is
-  right on ins_char only.
+`test_launch_entry` (1 check, added after chain_1):
+- `bg_launch.sh` in dry mode hands `pg run` `infra.aws_pg.jobs.bytegraft_entry` for a join command and a chain command, each `--args`
+  starting with the job's own module;
+- `python -m infra.aws_pg.jobs.bytegraft_entry infra.aws_pg.jobs.bytegraft_chain --help` runs the chain's parser.
 
 `test_pieces` (3 checks):
 - the builder equals the bank's `make_item` on every char and word task except the two contains tasks, and places letter shots correctly;

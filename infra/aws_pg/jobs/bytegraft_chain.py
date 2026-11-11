@@ -37,7 +37,6 @@ import argparse
 import collections
 import json
 import pathlib
-import sys
 import time
 
 import numpy as np
@@ -326,8 +325,5 @@ def main() -> None:
     print("BYTEGRAFT_CHAIN_OK", flush=True)
 
 
-if __name__ == "__main__":
-    if "--core" not in sys.argv or sys.argv[sys.argv.index("--core") + 1] == "real":   # as bytegraft_join: re-exec in the baked venv
-        from infra.pg import bytegraft_venv
-        bytegraft_venv.ensure()
+if __name__ == "__main__":          # on the instance through bytegraft_entry, which enters the baked venv (bg_launch.sh)
     main()
