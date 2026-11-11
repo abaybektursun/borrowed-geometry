@@ -7,15 +7,17 @@ Read `MISSION.md` first. Its words table governs this file.
 Before anything else: `MISSION.md`, section 'Read this first: an instruction to the model doing this work', then to its end. The
 owner's words in §2 govern where any text differs.
 
-Running: nothing (checked 23:02Z, 2026-11-11, `aws ec2 describe-instances`; `select_1`'s three instances terminated). Last read:
-`select_1` (`JOURNAL.md`, last entry): agents above black-box search at equal evaluations, level with the gradient ranking.
-Next: an independent audit of `select_1` (requested), then the direction review in `meta/META.md`.
+Running: nothing (checked 23:09Z, 2026-11-11, `aws ec2 describe-instances`). AUDIT f is applied to `select_1`'s record; `select_2`
+(`GRAFT.md` first steps, 28, the scripted search with the same evidence table) is being built.
+Last read: `select_1` (`JOURNAL.md`): agents given the evidence table and 60 scored sets are level with the gradient ranking and above
+search that had no table; what the language model adds beyond the table is not tested.
+Next: `select_2`, then the direction review in `meta/META.md`.
 Built and not run unless the owner asks: phase 1's `fresh_1` and `o_transfer_6` (the coordinator's decision of 2026-11-10).
 
 Where things are:
 - The plan of record: `GRAFT.md` (state of the evidence, hypotheses, first steps, what is published).
-- Results and their reading: `JOURNAL.md` (last entry: `select_1`); audits `AUDIT_2026-11-11.md` and `AUDIT_2026-11-11b.md` to
-  `AUDIT_2026-11-11e.md`; recomputation scripts beside the results in `results/<run>/`.
+- Results and their reading: `JOURNAL.md` (last entry: AUDIT f); audits `AUDIT_2026-11-11.md` and `AUDIT_2026-11-11b.md` to
+  `AUDIT_2026-11-11f.md`; recomputation scripts beside the results in `results/<run>/`.
 - Compute: `infra/aws_pg/operations/2026-11-10_bytegraft_compute.md` (fifteenth read: 89.81 instance-hours over 129 runs, 18.12 over
   34 in phase 2, plus the seeding job 0.06).
 - Launch rules learned the hard way: §8. Standing rules: §3. The owner's words: §2.
