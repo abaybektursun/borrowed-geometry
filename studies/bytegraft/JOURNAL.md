@@ -3539,7 +3539,7 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   nothing on 80 items and is too small to build on. By step 26's rule the join line is closed and nothing more is run on it.
 - **Limits:** one run; 80 fresh items; one layer.
 
-## 2026-11-11, `select_1`: with 60 scored sets each, two agents reading a per-head evidence table chose 16 heads that read 0.394 and 0.363 on the 160 test edit items, above black-box search at the same number of scored sets (0.144, 0.138) and level with the gradient ranking (0.356); all 256 heads read 0.594
+## 2026-11-11, `select_1`: with the evidence table and 60 scored sets each, two agents chose 16 heads that read 0.394 and 0.363 on the 160 test edit items, level with the gradient ranking (0.356) and above random search and a ridge-surrogate sampler, which had no table, at the same number of scored sets (0.144, 0.138); all 256 heads read 0.594 [AUDIT f §8.4, §8.5]
 
 - **Runs:** code `a50067c6d` on the tails branch (`out/args.json` `PG_GIT_SHA` `a50067c6d84b` in all three runs). Plan and rule:
   `GRAFT.md` step 27 (`dc1e3fb50`, before the launch). Review `review_2026-11-11_select1.md` (of `6f20cf554`; W1, W2, C1 and C2 fixed
@@ -3568,18 +3568,40 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   are true in both parts (all 256 heads reproduce `join_4`'s `deciding` texts; no heads reproduce `main` alone; only the registered
   requesters in the log; none above 60; each final set among its method's own scored sets).
 - **Printed (frozen;** `steps.summary.sentences`**):** "agents are above black-box search at equal evaluations"; against the gradient
-  ranking "level"; "agents are above the direct-effect ranking".
-- **What the agents could read** (the coordinator's check of their tool records; the independent audit repeats it): agent_a 1 file
+  ranking "level"; "agents are above the direct-effect ranking". The black-box arms were random search and a ridge-surrogate sampler
+  with no prior over heads (best fits 0.782 and 1.218), not CMA-ES or TPE; the agents also had the evidence table, computed on the
+  same 80 fit items. One line of that table with no scored set, the direct-effect top 16, reads 0.219 against the surrogate's 0.144,
+  and its attention-shift top 16 scored 1.450 on the fit items, above the surrogate's best of 60 [AUDIT f §8.1, §8.5]. On "level": 21
+  items favour the agents and 16 the gradient set; a difference of up to 0.08 for the agents or 0.03 against is not excluded; the
+  gradient top 16 needs no agent and no scored set and shares 6 and 5 heads with the agents' sets [AUDIT f §8.2]. The direct-effect
+  column's top head scores −0.009 alone; the attention-shift ranking, which scored higher on the fit items, was not decoded [AUDIT f
+  §8.3].
+- **What the agents could read** (the coordinator's check of their tool records, repeated in AUDIT f §1): agent_a 1 file
   read and 14 shell commands, agent_b 2 and 14; every command works on the evidence folder or the agent's own work folder; none
   touches the network, the bucket, the reference scores, the rankings, the baselines or the other agent's folder.
-- **Reading:** with 60 scored sets each, the two agents, given the per-head evidence table, chose sets that read 0.394 and 0.363 on
-  items no method saw; the two search methods without the table read 0.138 and 0.144 at the same number of scored sets. The gradient
-  ranking, the field's standard method, reads 0.356, level with the agents; all 256 heads read 0.594. So the agents are far above
-  blind search at equal evaluations and no better than the gradient ranking. In their relayed accounts both agents say the table's
-  direct-effect column ranked heads badly and the change in attention between the two models ranked them well; a fixed rule on the
-  direct-effect column reads 0.219.
-- **Limits:** two agents, one task, one pair of models, one run. The search methods are simple and saw no evidence table, so the
-  comparison is evidence plus reasoning against blind search, not an agent against the best possible search. No fixed rule on the
-  attention columns was run as a baseline. The agents tie the gradient ranking, so nothing here says an agent beats the conventional
-  method where gradients are available. The agents' fit scores (1.960, 1.798) have no counterpart for the gradient set, which was not
-  scored on the fit items.
+- **Reading:** agents given the evidence table and 60 scored sets chose sets that read 0.394 and 0.363 on items no method saw, level
+  with the gradient ranking (0.356); random search and a ridge-surrogate sampler, which had no table, read 0.138 and 0.144 at the same
+  number of scored sets; all 256 heads read 0.594. The table alone gives a set that scores 1.450 on the fit items, above the
+  surrogate's best of 60, and its direct-effect ranking reads 0.219 on the test items. Whether the language model adds anything beyond
+  the table and a fitted additive model is not tested: both agents fitted additive ridge models on their own scores [AUDIT f §8.4]. In
+  their relayed accounts both agents say the table's direct-effect column ranked heads badly and the change in attention between the
+  two models ranked them well.
+- **Limits:** two agents, one task, one pair of models, one run. The search arms were random search and a ridge-surrogate sampler with
+  no table, not the best possible search [AUDIT f §8.5]. No fixed rule on the attention columns was decoded on the test items. The
+  agents tie the gradient ranking, so nothing here says an agent beats the conventional method where gradients are available. The
+  agents' fit scores (1.960, 1.798) have no counterpart for the gradient set, which was not scored on the fit items.
+
+## 2026-11-11, the sixth independent audit (`select_1`): the printed sentences hold as printed, with no leak and equal budgets; the comparison is agents holding the evidence table against search with none; 6 corrections; its advice is a table-only scripted search at equal evaluations
+
+- **What held** (`AUDIT_2026-11-11f.md` §1 to §5; `results/audit_2026-11-11f/audit_select.json`): the agents touched only the two
+  evidence files and their own folders (15 and 16 tool calls; no network, bucket, git or other folder); each method has 60 distinct
+  scored sets and each final set is its own best of 60; every gate passes; the three sentences follow from the rule frozen at
+  `dc1e3fb50` before the service started.
+- **Corrections** (§8, applied to the `select_1` entry, GRAFT step 27, state item (n), G3 and HANDOFF §0): 1, the search arms had no
+  table, and the table alone gives a set scoring 1.450 on the fit items; 2, "level" leaves +0.08 or −0.03 open; 3, the direct-effect
+  column's top head scores −0.009 alone and the attention-shift ranking was not decoded (its clause "the table's weakest one-line
+  ranking" is not applied: `rules` has the write-difference-norm top 16 at 0.608 on the fit items, below the direct effect's 1.264);
+  4, "agents given the evidence table and 60 scored sets", with what the language model adds untested; 5, "random search and a
+  ridge-surrogate sampler" for "black-box search"; 6, step 27's outcome names the table-only search as needed.
+- **Advice** (§7): one more arm at 60 scored sets with the same table and no language model, plus CMA-ES or TPE without the table,
+  read beside both agents and the gradient top 16 on `pair_1`'s 80 fresh items. The table-only arm is step 28 (`select_2`).

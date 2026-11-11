@@ -63,12 +63,12 @@ following that item on 397 of 480 (`results/join_3/other_follows.json`).
 (b) The deciding rows, about 3% of the rows, carry 0.93 to 0.99 of the gain (`join_4`). (c) Where the parents differ on factual
 questions the joined answer is O's on 82 items and F's on 33 (`results/pair_1/readouts.json`). (d) A rank-1 LoRA trained on O lands
 where the untrained join lands: 0.444 against 0.390 over the 12 tasks (`olora_2`).
-(n) Connections chosen by agents (`select_1`): with 60 scored sets each, two agents reading a per-head evidence table chose 16 of
-`main`'s 256 heads that read 0.394 and 0.363 on the 160 test edit items, above black-box search at the same number of scored sets
-(0.144; A − BB +0.234, 0.175 to 0.294) and level with the gradient ranking (0.356; +0.022, −0.031 to +0.078)
-(`results/select_1/combined_metrics.json` `steps.results.select.strict`). Limits: two agents, one task, one pair of models, one run;
-the search methods saw no evidence table, no fixed rule on the attention columns was run, and the agents only tie the method that uses
-gradients.
+(n) Connections chosen by agents given the evidence table and 60 scored sets (`select_1`): their sets read 0.394 and 0.363 on the 160
+test edit items, level with the gradient ranking (0.356; +0.022, −0.031 to +0.078, so +0.08 or −0.03 is not excluded) and above random
+search and a ridge-surrogate sampler, which had no table (0.144; +0.234, 0.175 to 0.294) (`results/select_1/combined_metrics.json`
+`steps.results.select.strict`). The table alone gives a set that scores 1.450 on the fit items, above the surrogate's best of 60, and
+its direct-effect ranking reads 0.219 on the test items; whether the language model adds anything beyond the table and a fitted
+additive model is not tested (step 28); two agents, one task, one run.
 
 (2) Published: the output-level part, proxy tuning (2401.08565; across tokenizers through a byte interface, 2506.14123 §4.4), all that
 crosses into separately trained networks so far.
@@ -117,8 +117,9 @@ Against the plan's premise at this size: information a host lacks can be handed 
   character edits is above 0.25, and the LoRA trained on O lands where the join lands.
 - **G3.** Connectors found by local tests, one channel per agent, reach a stated share of what the same connector reaches when trained
   end to end, with less data. Refuted if far below; the share is fixed before the run.
-  Outcome so far: not tested as stated (no connector trained end to end was run); in `select_1` agents' choice of heads is above
-  black-box search at equal evaluations and level with the gradient ranking ("State of the evidence", (n)).
+  Outcome so far: not tested as stated (no connector trained end to end was run). In `select_1` agents given the evidence table and 60
+  scored sets chose heads level with the gradient ranking and above search that had no table; what the language model adds beyond the
+  table is not tested ("State of the evidence", (n)).
 - **G4.** The stored numbers and examples a graft needs per point of ability carried grow with the distance between the two networks
   (same body; S against F; another lineage). Refuted if flat.
   Outcome so far: not measured. The earlier public checkpoints tried as hosts are separately trained networks by their weights, not
@@ -368,7 +369,36 @@ Short on purpose. A rule that code can enforce is in the code, not here; a rule'
     Run 2026-11-11 (`JOURNAL.md`, "`select_1`"; `results/select_1/combined_metrics.json`): on the 160 test edit items agent_a 0.394,
     agent_b 0.363, surrogate 0.144, random 0.138, gradient top 16 0.356, direct-effect top 16 0.219, all 256 heads 0.594. Printed
     "agents are above black-box search at equal evaluations" (+0.234, 0.175 to 0.294), "level" against the gradient ranking (+0.022,
-    −0.031 to +0.078), "agents are above the direct-effect ranking".
+    −0.031 to +0.078), "agents are above the direct-effect ranking". The search arms, random search and a ridge-surrogate sampler, had
+    no table; the table alone gives a set that scores 1.450 on the fit items. The surprise's sentences printed; that agents rather
+    than the table are the form to build on needs the table-only scripted search at equal evaluations (step 28; AUDIT f §7).
+28. **`select_2`** (added 2026-11-11 after AUDIT f; written before its launch). The missing arm: a scripted search with the same
+    evidence table and no language model.
+    Part of the mission's sentence tested: "connections found by LLM agents": whether the language model adds anything beyond the
+    evidence it is given.
+    Conventional version: this is it: what an engineer would script from the table, with a fitted additive model on the scores. Doing
+    it: yes, once; `select_1`'s sentence compares agents holding the table with search that had none (AUDIT f §8.1).
+    Fourth line: MAIA Table 2 has an agent above an L1-fitted selection; 2603.24647 Table 3 has classical optimizers above pure LLM
+    agents at equal evaluations and a hybrid above both; no published test separates the agent from the evidence it is given (research
+    pass 9, C; AUDIT f).
+    What runs: the same scorer, fit items and budget (60 scored sets per arm), two scripted arms. (direct) the 32 heads with the
+    largest direct-effect column; round 1: 20 random sets of 16 from them; a ridge model on head membership; rounds 2 and 3: 20 sets
+    each, the top 16 by coefficient and single swaps of it. (columns) round 1: the top 16 of ten rankings the table gives mechanically
+    (direct effect; write-difference norm; donor write norm; host write norm; the absolute donor-minus-host difference of each of the
+    five attention columns; the sum of those five) and the ten whole layers 6 to 15; then the same ridge model and two rounds of 20
+    over the heads of its five best sets. Each arm's final set is its best scored set. Then the read: both scripted sets on the 160
+    test items; and agent_a's, agent_b's, the gradient top 16 and both scripted sets on `pair_1`'s 80 fresh edit items.
+    Intention: whether two agents reasoning from a table choose better connections than a fixed script given the same table and the
+    same number of scored sets. Surprise: the agents are above the better script on both item sets. Then the claim "agents add
+    something beyond their evidence" has its first support, and the next step is a task where the gradient ranking is not available.
+    If a script matches the agents: the result of `select_1` is about the table and a fitted model, not about agents; say so plainly,
+    and the study ends with the write-up.
+    Rule (frozen before launch; strict, paired intervals): S is the better scripted arm by fit score, A the mean of the two agents. On
+    the 160 test items and again on the 80 fresh edit items: "the agents are above a scripted search with the same table" when (A − S)
+    has its interval above 0; "a scripted search with the same table matches the agents" when the interval holds 0; "a scripted search
+    with the same table is above the agents" when it lies below 0. "Agents add something beyond the table" needs the first sentence on
+    both item sets. Beside them: A against the gradient top 16 on the fresh items. Known answers as `select_1`'s. Cost: about one
+    instance-hour.
 ## What is already published, and what is not (research passes 5 to 9)
 
 How this section is used (owner's words 13, `HANDOFF.md` §2, 2026-11-10): a published method is a part to use, not a reason to drop
