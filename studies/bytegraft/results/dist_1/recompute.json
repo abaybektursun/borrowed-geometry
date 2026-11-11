@@ -1,0 +1,424 @@
+{
+ "items": 200,
+ "hosts": {
+  "main": {
+   "accuracy": {
+    "O": {
+     "contains_word": 0.475,
+     "del_word": 0.025,
+     "ins_word": 0.125,
+     "sub_word": 0.25,
+     "swap_word": 0.0,
+     "mean": 0.175
+    },
+    "all": {
+     "contains_word": 0.75,
+     "del_word": 0.575,
+     "ins_word": 0.7,
+     "sub_word": 0.75,
+     "swap_word": 0.375,
+     "mean": 0.63
+    },
+    "S": {
+     "contains_word": 0.525,
+     "del_word": 0.025,
+     "ins_word": 0.125,
+     "sub_word": 0.25,
+     "swap_word": 0.0,
+     "mean": 0.185
+    }
+   },
+   "gain": 0.455,
+   "skill_part": 0.445,
+   "S_minus_alone": 0.010000000000000009,
+   "tokens_differ_from_alone": {
+    "all": 155,
+    "S": 26
+   },
+   "alone_text_differs_from_main_alone": 0,
+   "joined_texts_holding_a_word_of_the_sentence": {
+    "O": {
+     "any_word_200": 160,
+     "any_word_edit_160": 160,
+     "word_4plus_200": 155,
+     "word_4plus_edit_160": 155
+    },
+    "all": {
+     "any_word_200": 160,
+     "any_word_edit_160": 160,
+     "word_4plus_200": 158,
+     "word_4plus_edit_160": 158
+    },
+    "S": {
+     "any_word_200": 160,
+     "any_word_edit_160": 160,
+     "word_4plus_200": 155,
+     "word_4plus_edit_160": 155
+    }
+   },
+   "copied_from_metrics": {
+    "steps": 1931211,
+    "fraction_of_main_steps": 1.0,
+    "distance": 0.0,
+    "first_token_accuracy": 0.34,
+    "landed_relative_to_own": {
+     "all": 0.597148283782619,
+     "S": 0.06132426795208509
+    },
+    "reading": "the join carries F's skill at this distance",
+    "gain_reading": {
+     "gain over the host alone (includes what any main-body donor gives)": "the join works at this distance"
+    }
+   }
+  },
+  "stage1-step1907359-tokens4001B": {
+   "accuracy": {
+    "O": {
+     "contains_word": 0.55,
+     "del_word": 0.025,
+     "ins_word": 0.15,
+     "sub_word": 0.125,
+     "swap_word": 0.0,
+     "mean": 0.17
+    },
+    "all": {
+     "contains_word": 0.0,
+     "del_word": 0.0,
+     "ins_word": 0.0,
+     "sub_word": 0.0,
+     "swap_word": 0.0,
+     "mean": 0.0
+    },
+    "S": {
+     "contains_word": 0.0,
+     "del_word": 0.0,
+     "ins_word": 0.0,
+     "sub_word": 0.0,
+     "swap_word": 0.0,
+     "mean": 0.0
+    }
+   },
+   "gain": -0.17,
+   "skill_part": 0.0,
+   "S_minus_alone": -0.17,
+   "tokens_differ_from_alone": {
+    "all": 200,
+    "S": 200
+   },
+   "alone_text_differs_from_main_alone": 138,
+   "joined_texts_holding_a_word_of_the_sentence": {
+    "O": {
+     "any_word_200": 160,
+     "any_word_edit_160": 160,
+     "word_4plus_200": 158,
+     "word_4plus_edit_160": 158
+    },
+    "all": {
+     "any_word_200": 40,
+     "any_word_edit_160": 40,
+     "word_4plus_200": 1,
+     "word_4plus_edit_160": 1
+    },
+    "S": {
+     "any_word_200": 36,
+     "any_word_edit_160": 36,
+     "word_4plus_200": 3,
+     "word_4plus_edit_160": 3
+    }
+   },
+   "copied_from_metrics": {
+    "steps": 1907359,
+    "fraction_of_main_steps": 0.9876492004239826,
+    "distance": 1.1057390160091778,
+    "first_token_accuracy": 0.26,
+    "landed_relative_to_own": {
+     "all": 2.1664296083777703,
+     "S": 2.1771561187258146
+    },
+    "reading": "it does not at this distance",
+    "gain_reading": {
+     "gain over the host alone (includes what any main-body donor gives)": "the join fails at this distance"
+    }
+   }
+  },
+  "stage1-step970000-tokens2035B": {
+   "accuracy": {
+    "O": {
+     "contains_word": 0.55,
+     "del_word": 0.0,
+     "ins_word": 0.1,
+     "sub_word": 0.05,
+     "swap_word": 0.0,
+     "mean": 0.14
+    },
+    "all": {
+     "contains_word": 0.0,
+     "del_word": 0.0,
+     "ins_word": 0.0,
+     "sub_word": 0.0,
+     "swap_word": 0.0,
+     "mean": 0.0
+    },
+    "S": {
+     "contains_word": 0.0,
+     "del_word": 0.0,
+     "ins_word": 0.0,
+     "sub_word": 0.0,
+     "swap_word": 0.0,
+     "mean": 0.0
+    }
+   },
+   "gain": -0.14,
+   "skill_part": 0.0,
+   "S_minus_alone": -0.14,
+   "tokens_differ_from_alone": {
+    "all": 200,
+    "S": 200
+   },
+   "alone_text_differs_from_main_alone": 125,
+   "joined_texts_holding_a_word_of_the_sentence": {
+    "O": {
+     "any_word_200": 160,
+     "any_word_edit_160": 160,
+     "word_4plus_200": 157,
+     "word_4plus_edit_160": 157
+    },
+    "all": {
+     "any_word_200": 66,
+     "any_word_edit_160": 66,
+     "word_4plus_200": 1,
+     "word_4plus_edit_160": 1
+    },
+    "S": {
+     "any_word_200": 59,
+     "any_word_edit_160": 56,
+     "word_4plus_200": 1,
+     "word_4plus_edit_160": 1
+    }
+   },
+   "copied_from_metrics": {
+    "steps": 970000,
+    "fraction_of_main_steps": 0.5022755152078152,
+    "distance": 1.3245866050280306,
+    "first_token_accuracy": 0.28,
+    "landed_relative_to_own": {
+     "all": 2.2082633588288805,
+     "S": 2.2237825173008474
+    },
+    "reading": "it does not at this distance",
+    "gain_reading": {
+     "gain over the host alone (includes what any main-body donor gives)": "the join fails at this distance"
+    }
+   }
+  },
+  "stage1-step190000-tokens399B": {
+   "accuracy": {
+    "O": {
+     "contains_word": 0.475,
+     "del_word": 0.0,
+     "ins_word": 0.075,
+     "sub_word": 0.025,
+     "swap_word": 0.0,
+     "mean": 0.115
+    },
+    "all": {
+     "contains_word": 0.0,
+     "del_word": 0.0,
+     "ins_word": 0.0,
+     "sub_word": 0.0,
+     "swap_word": 0.0,
+     "mean": 0.0
+    },
+    "S": {
+     "contains_word": 0.0,
+     "del_word": 0.0,
+     "ins_word": 0.0,
+     "sub_word": 0.0,
+     "swap_word": 0.0,
+     "mean": 0.0
+    }
+   },
+   "gain": -0.115,
+   "skill_part": 0.0,
+   "S_minus_alone": -0.115,
+   "tokens_differ_from_alone": {
+    "all": 200,
+    "S": 200
+   },
+   "alone_text_differs_from_main_alone": 127,
+   "joined_texts_holding_a_word_of_the_sentence": {
+    "O": {
+     "any_word_200": 157,
+     "any_word_edit_160": 157,
+     "word_4plus_200": 155,
+     "word_4plus_edit_160": 155
+    },
+    "all": {
+     "any_word_200": 29,
+     "any_word_edit_160": 27,
+     "word_4plus_200": 0,
+     "word_4plus_edit_160": 0
+    },
+    "S": {
+     "any_word_200": 29,
+     "any_word_edit_160": 29,
+     "word_4plus_200": 0,
+     "word_4plus_edit_160": 0
+    }
+   },
+   "copied_from_metrics": {
+    "steps": 190000,
+    "fraction_of_main_steps": 0.09838386380359267,
+    "distance": 1.4307923961043636,
+    "first_token_accuracy": 0.12,
+    "landed_relative_to_own": {
+     "all": 1.939306443376202,
+     "S": 1.8659091885841892
+    },
+    "reading": "it does not at this distance",
+    "gain_reading": {
+     "gain over the host alone (includes what any main-body donor gives)": "the join fails at this distance"
+    }
+   }
+  }
+ },
+ "samples": {
+  "main": [
+   {
+    "id": "published:contains_word:003598",
+    "prompt_last_line": "Is there a \" into \" in \" John walked into his bedroom. \"? Answer: \"",
+    "gold": "Yes",
+    "O": "Yes\"\n",
+    "all": "Yes\"\n",
+    "S": "No\"\n"
+   },
+   {
+    "id": "published:del_word:009539",
+    "prompt_last_line": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": " And they lived happily ever after",
+    "all": " And lived happily ever after. \"\n",
+    "S": " And they lived happily ever after"
+   },
+   {
+    "id": "published:ins_word:007361",
+    "prompt_last_line": "Add \" unit \" after every \" does \" in \" It does not fit. \". Answer: \"",
+    "gold": " It does unit not fit.",
+    "O": " It does not fit unit. \"\n",
+    "all": " It does not unit fit. \"\n",
+    "S": " It does not fit unit. \"\n"
+   },
+   {
+    "id": "published:sub_word:011037",
+    "prompt_last_line": "Substitute \" the \" with \" welcome \" in \" She went to tell the news to her mom. \". Answer: \"",
+    "gold": " She went to tell welcome news to her mom.",
+    "O": " welcome the news to her mom. \"\nSubstitute \"",
+    "all": " She went to tell the news to her mom. \"\nSub",
+    "S": " welcome the news to her mom. \"\nSubstitute \""
+   }
+  ],
+  "stage1-step1907359-tokens4001B": [
+   {
+    "id": "published:contains_word:003598",
+    "prompt_last_line": "Is there a \" into \" in \" John walked into his bedroom. \"? Answer: \"",
+    "gold": "Yes",
+    "O": "Yes\"\n",
+    "all": "rial",
+    "S": "locally"
+   },
+   {
+    "id": "published:del_word:009539",
+    "prompt_last_line": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": " they lived happily. \"\nDelete every",
+    "all": "isses,isses,coma, whichsy, which",
+    "S": "Elemi, Â I have a lot of duty duty"
+   },
+   {
+    "id": "published:ins_word:007361",
+    "prompt_last_line": "Add \" unit \" after every \" does \" in \" It does not fit. \". Answer: \"",
+    "gold": " It does unit not fit.",
+    "O": " It does not unit does fit",
+    "all": "rightness of just a few years",
+    "S": "Weezie, Â I have a00: Â "
+   },
+   {
+    "id": "published:sub_word:011037",
+    "prompt_last_line": "Substitute \" the \" with \" welcome \" in \" She went to tell the news to her mom. \". Answer: \"",
+    "gold": " She went to tell welcome news to her mom.",
+    "O": " welcome the news to her mom. \"\nSubstitute \"",
+    "all": "isses, which positionamentos.com\n\n     Â The",
+    "S": "Sophiaisses,isses,thinkable,thinkable,paralleled"
+   }
+  ],
+  "stage1-step970000-tokens2035B": [
+   {
+    "id": "published:contains_word:003598",
+    "prompt_last_line": "Is there a \" into \" in \" John walked into his bedroom. \"? Answer: \"",
+    "gold": "Yes",
+    "O": "Yes\"\n",
+    "all": "saying",
+    "S": "safety"
+   },
+   {
+    "id": "published:del_word:009539",
+    "prompt_last_line": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": " they lived happily ever after. \"\n",
+    "all": "saw the Â a) I'm not sure, and off",
+    "S": "Pac- Â I'm not sure, pointsville"
+   },
+   {
+    "id": "published:ins_word:007361",
+    "prompt_last_line": "Add \" unit \" after every \" does \" in \" It does not fit. \". Answer: \"",
+    "gold": " It does unit not fit.",
+    "O": " It does not fit unit does",
+    "all": "broadly speakingpand the",
+    "S": "broadly speaking plz\n\n   "
+   },
+   {
+    "id": "published:sub_word:011037",
+    "prompt_last_line": "Substitute \" the \" with \" welcome \" in \" She went to tell the news to her mom. \". Answer: \"",
+    "gold": " She went to tell welcome news to her mom.",
+    "O": " welcome the news to her mom. \"\nSubstitute \"",
+    "all": "caused by the+/- Â their own.Â \n\nThe hatchet",
+    "S": "on'sardog said...\n\n    â¢ Resistance to date"
+   }
+  ],
+  "stage1-step190000-tokens399B": [
+   {
+    "id": "published:contains_word:003598",
+    "prompt_last_line": "Is there a \" into \" in \" John walked into his bedroom. \"? Answer: \"",
+    "gold": "Yes",
+    "O": "No\"\n",
+    "all": "junk",
+    "S": "BOYS"
+   },
+   {
+    "id": "published:del_word:009539",
+    "prompt_last_line": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": " And they lived happily ever after",
+    "all": "RW#+er, I'm noticably,icus_crap,",
+    "S": "+1\" or \"0\" or \"0\" or \"0\" or \"0\" or"
+   },
+   {
+    "id": "published:ins_word:007361",
+    "prompt_last_line": "Add \" unit \" after every \" does \" in \" It does not fit. \". Answer: \"",
+    "gold": " It does unit not fit.",
+    "O": " It does not fit unit does",
+    "all": " pack of theiiisticly\" and",
+    "S": "Charlotte rowton-lympho,"
+   },
+   {
+    "id": "published:sub_word:011037",
+    "prompt_last_line": "Substitute \" the \" with \" welcome \" in \" She went to tell the news to her mom. \". Answer: \"",
+    "gold": " She went to tell welcome news to her mom.",
+    "O": " welcome welcome welcome. \"\nSubstitute \" the",
+    "all": "Bella, Iita, anditsy, andian, itisha, and9,9",
+    "S": "Baldwin, 2010isthe best of1\n\nThe Digest Indigo"
+   }
+  ]
+ },
+ "checks": "strict flags re-scored from text and gold equal the stored ones in every host and condition; main's O_plain text equals O's; per-task and mean accuracy, gain, skill part, S - alone, tokens differing from alone equal metrics.json"
+}

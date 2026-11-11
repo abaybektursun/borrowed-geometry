@@ -63,13 +63,16 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 - Bolmo's rows line up with tokens: Stage 1 trained the byte encoder so that O's first four layers give the same states on its pooled
   bytes as on O's embeddings, and boundaries reach over 99% of O's token ends (Bolmo §3.2.1). The two are aligned row by row.
 
-## State of the evidence, 2026-11-11 (after `join_1` to `pair_1` and `q_token_rows`)
+## State of the evidence, 2026-11-11 (after `join_1` to `pair_1`, `q_token_rows`, `srows_1` and `dist_1`)
 
 What holds. (a) F's attention outputs written into O at matched rows at every decoding step, with no training, raise O on the 12
 editing tasks from 0.227 to 0.456 under strict scoring and on the word tasks from 0.175 to 0.630 (`join_3`). Controls (`join_3`): a
 no-skill donor matched per layer on the size of its landed change, summed over all carried rows, reads 0.190 by the strict rule and
-0.227, equal to O, when the text before the quote is compared; the size at the deciding rows, which carry the gain ((b)), was not matched
-[corrected 2026-11-11, AUDIT b §8.1]; F's writes from another item 0.031, the text following that other item on 397 of 480 by difflib
+0.227, equal to O, when the text before the quote is compared; the size at the deciding rows, which carry the gain ((b)), is
+answered by `srows_1`: S's write scaled row by row to F's landed size at the deciding rows reads 0.195 on the word tasks against O's
+0.175 (+0.020, −0.035 to +0.075; +0.030, −0.025 to +0.085 by the text before the quote), where F's writes at the same rows read 0.625,
+and it changes the text on 123 of 200 items (`results/bytegraft/join/srows_1/out/metrics.json` `steps.summary`;
+`results/srows_1/recompute.json`) [corrected 2026-11-11, AUDIT b §8.1]; F's writes from another item 0.031, the text following that other item on 397 of 480 by difflib
 ratio (O alone 42 by the same measure, 41 of them on the two Yes/No tasks) [corrected 2026-11-11, AUDIT b §8.2]
 (`results/join_3/other_follows.json`). (b) The writes at the deciding rows, about 3% of the rows, carry 0.93 to 0.99 of
 that gain, their last four layers about two thirds (0.66, 0.71; `join_4`). (c) On factual questions the joined answer is mostly the
@@ -93,7 +96,10 @@ of 20 (`olora_2`, `lr3e-4.results.{dev_1200,join_items}.all_items.accuracy.all.l
 (g) Character edits: every strict read of
 the four, for every model and join of this study, is at or below 0.25 (F alone on ins_char, `join_3`); the LoRAs read at most 0.20
 even by the loose rule (`olora_2`; phase 1: "The principle"). (h) The match connection is a probe's answer written by the host
-(`AUDIT_2026-11-11.md` §8.12).
+(`AUDIT_2026-11-11.md` §8.12). (i) A no-map join beyond `main`: unrelated text at every earlier public checkpoint (`dist_1`).
+With stage 1's end (0.988 of `main`'s steps), the 50% and the 10% checkpoints as host, joined to F and joined to S read 0.000 on the
+word tasks, while each host alone reads 0.170, 0.140, 0.115 (`results/bytegraft/join/dist_1/out/metrics.json` `steps.summary.dist`);
+a word of 4 or more letters of the item's sentence appears in at most 3 of 200 joined texts (`results/dist_1/recompute.json`).
 
 Against the plan's premise at this size. Information a host lacks can be handed over as text where the input can be changed: the word
 written letter by letter gives O 25 of 25 on spelling, which is copying the gold (bench question 1; AUDIT §8.20). A procedure can be
@@ -103,7 +109,7 @@ in five categories, O's lead from two of them: literature 44 against 23 of 83, w
 [corrected 2026-11-11, AUDIT b §8.7].
 
 Untested. Connections found by agents (research pass 7 found no published instance; its comparison is black-box search at an equal
-number of evaluations; `research_pass_2026-11-11a.md` §5, §8). A no-map join beyond a pair built to share a body (G4; step 19).
+number of evaluations; `research_pass_2026-11-11a.md` §5, §8).
 
 ## Hypotheses, each with what refutes it
 
@@ -123,6 +129,9 @@ number of evaluations; `research_pass_2026-11-11a.md` §5, §8). A no-map join b
   end to end, with less data. Refuted if far below; the share is fixed before the run.
 - **G4.** The stored numbers and examples a graft needs per point of ability carried grow with the distance between the two networks
   (same body; S against F; another lineage). Refuted if flat.
+  Outcome so far (`dist_1`, 2026-11-11; `results/bytegraft/join/dist_1/out/metrics.json` `steps.summary.dist`): the first measured
+  point is all or none. The no-map join carries F's skill on `main` (skill part +0.445) and gives unrelated text with every earlier
+  checkpoint tried as host (stage 1's end, 50%, 10%; skill part 0.000; each host alone 0.115 to 0.170). The curve with a map is step 20.
 - **G5, computational variables** (the owner's, `HANDOFF.md` §2 item 8). Much of what units that matter for a procedure carry is the
   state of a computation (which span to act on, the step reached, a position, a count), not a concept of language; such a variable is
   described by its role (what writes it, what reads it, what changes when set), often not by the text that activates it. Fits: S's first
@@ -209,6 +218,7 @@ that a group matters, where no member does alone, reports it as a group.
    Not feasible on one L40S under the fp32 rule: with the host in fp32 and the S control resident, no configuration fits the 44.70
    GiB (the three models hold 55.62 GiB even with both donors in bf16; `FEASIBILITY_pair2_2026-11-11.md` §3).
 3. Another lineage: a byte front and back end on a body it was never trained with.
+   Within one lineage, the token model's own earlier checkpoints are already "another body" for a no-map join (`dist_1`).
 
 ## How we size work
 
@@ -443,6 +453,26 @@ that a group matters, where no member does alone, reports it as a group.
    step compares a closed-form map fitted on a few hundred prompts with connections found by agents, on the nearest host where the
    no-map join fails. First, before any build: which checkpoints of `allenai/OLMo-2-0425-1B` are public (verify on the hub; never
    assume a revision name).
+   Done 2026-11-11 (`JOURNAL.md`; `results/bytegraft/join/dist_1/out/metrics.json` `steps.summary.dist`; hub facts in
+   `NOTES_join.md`): hosts `main`, stage 1's end (`stage1-step1907359-tokens4001B`, 0.988 of `main`'s steps), 50% and 10%, on
+   `join_3`'s 200 word-task items. On `main` the join reproduces `join_3` (0.175 alone, 0.630 joined to F, 0.185 joined to S). At
+   every earlier host both joins read 0.000 and write unrelated text (`results/dist_1/recompute.json`), while the host alone reads
+   0.170, 0.140, 0.115 and passes its own-heads and empty-set known answers; relative weight distance from `main` 1.106, 1.325, 1.431
+   (`distance`). The gain falls at once, the branch this step sends to a map between the two bodies. `srows_1` ran beside it from
+   the same commit ("State of the evidence", (a)). Next: step 20.
+20. **`map_1`** (added 2026-11-11 after `dist_1`; being built). Conventional version: model stitching, a linear map per layer fitted
+   by least squares between the two networks' activations on the same text. Doing it: yes, in the field's own form, once: `dist_1`
+   shows that the map is the missing connection, and the closed-form fit on text that holds no editing item is the strongest
+   conventional comparison; it must be run before any map built another way. Intention: F's editing skill carried into the
+   stage-1-end host through a per-layer linear map from `main`'s attention outputs to the host's, fitted in closed form on a few
+   hundred question prompts (no editing item). Controls: the no-skill donor through the same map; a map fitted on mismatched pairs;
+   `main` itself as the donor through the map (the map's fidelity). Nobody has shown a byte model's skill joined into a token model
+   across such a map at every decoding step (nearest found: 2608.27115 patches residuals between two models through a Procrustes
+   rotation, research pass 7; not searched for this form). Surprise: the map restores the join fully (word tasks at 0.5 or more).
+   If it does: the reach of a join is set by a cheap linear fit, and the "built to be patchable" objection is answered; what agents
+   could add must then be something a closed-form fit cannot do, and none is known yet. If it does not: the mismatch is not linear
+   at the attention outputs, and where it breaks (which layers, which rows) is the next question. Then the map's cost (prompts
+   needed) against distance at the 50% and 10% hosts: G4's curve.
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
    on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
    assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is
