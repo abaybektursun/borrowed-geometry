@@ -1,12 +1,12 @@
 # join_1 to join_4 and pair_1: notes for a reviewer
 
-dist_1 (2026-11-11) is first, then pair_1, join_4, join_3, join_2 and join_1 as they were reviewed (status and test counts updated).
+dist_1 and srows_1 (2026-11-11) are first, then pair_1, join_4, join_3, join_2 and join_1 as they were reviewed (status and test counts updated).
 
 # dist_1 (2026-11-11)
 
 Same job file, flag `--host-revision` (`GRAFT.md` "First steps" item 19). Built, not launched; the three earlier checkpoints are not
-seeded yet. Weight-free tests in `bytegraft_dryrun_join.py`: 92 checks, all pass (dist_1 5). Not built yet: the `S_rows` and
-`deciding` conditions on main (the coordinator's addition after `AUDIT_2026-11-11b.md` §1).
+seeded yet. Reviewed at 458d050cf (`review_2026-11-11_dist1.md`): W1 and C1 are in, as the coordinator decided. Weight-free tests in
+`bytegraft_dryrun_join.py`: 98 checks, all pass (dist_1 6, srows_1 5).
 
 ## The step's three lines
 
@@ -33,55 +33,71 @@ seeded yet. Weight-free tests in `bytegraft_dryrun_join.py`: 92 checks, all pass
 | host | revision | commit | steps | share of main's |
 |---|---|---|---|---|
 | main | `main` | a1847dff35000b4271fa70afc5db10fd29fedbdf | 1,931,211 | 1.00 |
-| 90% | `stage1-step1740000-tokens3650B` | b498be95e6a4bd190eeb7198ea448659d5d14a73 | 1,740,000 | 0.90 |
+| stage 1's end | `stage1-step1907359-tokens4001B` | 9d3e43659f00c17e6da23cf32333afd1fc39fa1a | 1,907,359 | 0.99 |
 | 50% | `stage1-step970000-tokens2035B` | a2105044c4860b76c86d8e3e4ab5657d129d3b4b | 970,000 | 0.50 |
 | 10% | `stage1-step190000-tokens399B` | 7439d5c49253e0cf956616b511d783c0c407cb81 | 190,000 | 0.10 |
 
+Stage 1's end replaces the 1,740,000 host (the coordinator's decision): main against it is stage 2 alone, and the two stage-1 hosts
+against it are training steps alone.
+
 ## Seeding (not run)
 
-`SEED_REPOS="allenai/OLMo-2-0425-1B@stage1-step1740000-tokens3650B,allenai/OLMo-2-0425-1B@stage1-step970000-tokens2035B,allenai/OLMo-2-0425-1B@stage1-step190000-tokens399B" SEED_TAG=dist_1 bash infra/aws_pg/seed_launch_cpu.sh`
+`SEED_REPOS="allenai/OLMo-2-0425-1B@stage1-step1907359-tokens4001B,allenai/OLMo-2-0425-1B@stage1-step970000-tokens2035B,allenai/OLMo-2-0425-1B@stage1-step190000-tokens399B" SEED_TAG=dist_1 bash infra/aws_pg/seed_launch_cpu.sh`
 
 `seed_weights_cpu.sh:66-68` splits `repo@revision` and calls `snapshot_download(repo, revision=...)`, so each lands in the HF cache as
 `hub/models--allenai--OLMo-2-0425-1B/snapshots/<commit>/` beside main's, and `:85` syncs it to `s3://pg-lineage-769063704696/weights/hf/`.
-17.8 GB downloaded; about 35.6 GB in S3 (the seeder stores blobs and snapshots as two copies, `run_job.sh:210-213`). `--weights
-models--allenai--OLMo-2-0425-1B` syncs `hub/<m>/*` without blobs (`run_job.sh:219-223`), so the job gets all four snapshots, 23.8 GB.
-`bytegraft_models.load(key, revision=<commit>)` (`bytegraft_models.py:58-64`, new) reads `snapshots/<commit>`; a missing snapshot
-raises (`:50-55`). Side effect: after the seed every job that names `models--allenai--OLMo-2-0425-1B` pulls the four snapshots unless
-it names `models--allenai--OLMo-2-0425-1B/snapshots/a1847dff35000b4271fa70afc5db10fd29fedbdf` (the include pattern allows a path;
-not tried on an instance).
+17.8 GB downloaded; about 35.6 GB in S3 (the seeder stores blobs and snapshots as two copies, `run_job.sh:210-213`).
+`bytegraft_models.load(key, revision=<commit>)` (`bytegraft_models.py:58-64`) reads `snapshots/<commit>`; a missing snapshot raises
+(`:50-55`).
+
+## Which snapshots a job syncs
+
+`run_job.sh:221-223` syncs, for each comma-separated `--weights` entry m, `--include "hub/$m/*"` with blobs excluded; `pg.py` passes the
+list through unchecked (`PG_WEIGHTS_INCLUDE`, `pg.py:95`). So an entry may be a path below the model's folder:
+- main alone: `models--allenai--OLMo-2-0425-1B/snapshots/a1847dff35000b4271fa70afc5db10fd29fedbdf`. `aws s3 sync --dryrun` with that rule
+  lists main's 12 snapshot files and nothing else; `models--allenai--OLMo-2-0425-1B` lists the same plus `trees/<commit>.json`, and after
+  the seed would add the other three snapshots (17.8 GB, about 100 s at run_job's measured 171 MB/s).
+- dist_1: the four snapshot paths, named one by one (in the launch command below).
+Every other job that names `models--allenai--OLMo-2-0425-1B` should name main's snapshot path once the seed has run.
 
 ## What assumed the host is main (`bytegraft_join.py`)
 
-- `:1352` S's body equals O's: true for main; an earlier host's body differs from S's, so at another host the S join replaces the host's
-  head writes with main's (S's body is main's, on S's byte parse). The S join then measures main's skill-free writes at that distance,
-  and the skill part (joined to F − joined to S) is F's skill over main's writes.
-- `:1336`, `:1434`, `:1442` known answer 1 reproduces O's stored published rows; `:1482` known answer 3 is heads_1's readout; `:1360`
-  known answer 4 is O + P0's root; `:1603`, `:1621` known answer 10 is join_3's records. All four are main's and run on main only.
-- `:492-493`, `:1422` heads_1's order (fitted with main) decides only top32 and top64; dist_1 joins every head.
-- `:489`, `:501` the geometry and O's o projections are read at construction: `as_host` (`:883`) swaps the host's model and o
-  projections in and asserts the geometry.
-- `:1349` O's tokenizer is main's snapshot's; the files are equal at every revision.
+- S's body equals O's (asserted for main): at an earlier host the S join replaces the host's head writes with main's (S's body is
+  main's, on S's byte parse), and so, to first order, does the F join. Hence the reading on the skill part (below).
+- Known answers 1 (O's stored published rows), 3 (heads_1's readout), 4 (O + P0's root) and 10 (join_3's records) are main's and run on
+  main only.
+- heads_1's order (fitted with main) decides only top32 and top64; dist_1 joins every head.
+- The geometry and O's o projections are read at construction: `as_host` swaps the host's model and o projections in and asserts the
+  geometry. O's tokenizer is main's snapshot's; the files are equal at every revision (hub oids; not asserted, review N1).
 
 ## Design
 
 - Items: join_3's 200 word-task items (`--sample join2 --items-from <join_3 decodes> --ids-from <join_3 metrics> --per-task 40
   --strict --earlier-strict`, the ids asserted equal to join_3's 480 before the word tasks are kept), strict.
-- Hosts (`--host-revision`, main first, names from `HOST_REVISIONS`, `bytegraft_join.py:161`): main's decodes are the main loop's
-  (O_plain, O, all, S; F's record is join_3's, not decoded; no O + P0), and known answer 10 compares O_plain, O, all and S with join_3's
-  stored strict texts and flags item by item, stopping at the first difference. Then each earlier host (`run_dist`, `:948`) is loaded
-  beside F, S and main, checked, decoded alone (the step path), joined to F (every head, every matched row) and joined to S, and
-  freed before the next.
-- Per host: accuracy with intervals per condition; gain = joined to F − alone and skill part = joined to F − joined to S, paired
-  (2,000 draws per task, the mean over the five tasks); items whose tokens differ from the host alone; the F and S joins' landed size
-  ‖N(b + c) − N(b)‖ over the host's own ‖N(b)‖ at the carried rows (mean over layer-steps, `own_size`); the distance from main,
-  sqrt(Σ‖W_host − W_main‖² / Σ‖W_main‖²) over the 176 body tensors in float64 on the GPU; the share of main's steps.
-- Readings (frozen, on the word-task mean, `dist_reading`): "the join works at this distance" when the gain's interval is above 0 and
-  the gain is at least half of main's; "the join fails at this distance" when the gain is below a quarter of main's or its interval
-  holds 0; otherwise "the join partly works at this distance". No reading when main's gain is not above 0.
-- Not gated, printed: the host alone on the word tasks and its first-token accuracy on the first 50 pair_1 questions (`--questions`,
-  one forward per question per host), since an early checkpoint can be weaker in every respect and a low gain there means less.
+- Hosts (`--host-revision`, main first, names from `HOST_REVISIONS`): main's decodes are the main loop's (O_plain, O, all, S; F's record
+  is join_3's, not decoded; no O + P0), and known answer 10 compares O_plain, O, all and S with join_3's stored strict texts and flags
+  item by item, stopping at the first difference. Then each earlier host (`run_dist`) is loaded beside F, S and main, checked, decoded
+  alone (the step path), joined to F (every head, every matched row) and joined to S, and freed before the next.
+- Per host: accuracy with intervals per condition; gain = joined to F − alone, skill part = joined to F − joined to S, and S join −
+  alone (what main's attention outputs give the host), each paired (2,000 draws per task, the mean over the five tasks); items whose
+  tokens differ from the host alone; the F and S joins' landed size ‖N(b + c) − N(b)‖ over the host's own ‖N(b)‖ at the carried rows
+  (mean over layer-steps, `own_size`); the distance from main, sqrt(Σ‖W_host − W_main‖² / Σ‖W_main‖²) over the 176 body tensors in
+  float64 on the GPU; the share of main's steps.
+- Readings (frozen, on the word-task mean, `dist_readings`; review W1, the coordinator's decision). The deciding sentence is on the
+  skill part against main's skill part: "the join carries F's skill at this distance" when its interval is above 0 and it is at least
+  half of main's; "it does not at this distance" when it is below a quarter of main's or its interval holds 0; otherwise "the join
+  partly carries F's skill at this distance". When the skill part's interval holds 0 while the gain's is above 0, "(the S join gains as
+  much: main's writes, not F's skill)" is added. Beside it, labelled "gain over the host alone (includes what any main-body donor
+  gives)", the same rule on the gain against main's gain ("the join works / fails / partly works at this distance"). Review C1: the
+  paired intervals of (host's skill part − half of main's) and (− a quarter of main's), on the same items and draws, are recorded and
+  printed beside; the sentences stay on the rule. No reading when main's value is not above 0.
+- Not gated, printed: the host alone on the word tasks and its first-token accuracy on the first 50 pair_1 questions (`--questions`),
+  since an early checkpoint can be weaker in every respect and a low gain there means less.
 - Known answers: main's 1 to 6 and 10; per earlier host, 17 its tensor names and shapes equal main's, 18 its state root differs from
   main's, 19 its own heads as the donor give its own tokens, 20 the empty head set gives its own tokens (20 items each); a failure stops.
+- `--max-minutes` (60) now reads an estimate of every decode after the plan (review): the joined decodes of every host, O_plain and O
+  on main and O on each earlier host at 0.02 s per step, F at 0.055 s per byte where decoded, O + P0 where decoded, and the earlier
+  hosts' known answers 19 and 20.
 - Memory: F, S and main stay on the GPU, one earlier host beside them (join_3's peak 19.1 GB for F, S and O; plus 5.9 GB: about 25 GB of
   the L40S's 48). Host memory: join_3's 17.9 GB plus one 5.9 GB copy for the state root.
 
@@ -91,41 +107,91 @@ GPU-minutes ≈ 6 + 1.5 + H · (2 · s · j + 0.02 · s) / 60 + 0.5 + (H − 1) 
 per condition on the 200 items (join_3's strict word-task decodes: O 1,566, all 1,579, S 1,569), j the joined step (join_3: 0.15 s in
 its known answers, about 0.17 s in its main decodes). Terms: start and loading F, S and main; main's known answers 1 to 6; per host the
 F and S joins and the host alone; main's O_plain; per earlier host its loading, distance and root, and known answers 19 and 20. H = 4,
-j = 0.17: 7.5 + 37.8 + 0.5 + 5.7, about 51 GPU-minutes, above the 45 aimed at. Cuts: three hosts (about 40), or 30 items per task
-(about 42, without `--ids-from`). `--max-minutes 45` checks the joined decodes' estimate (all hosts) after the plan: about 38 at
-j = 0.17.
+j = 0.17: 7.5 + 37.8 + 0.5 + 5.7, about 51 GPU-minutes. The plan's every-decode estimate is about 41, under `--max-minutes 60`.
 
 ## Launch (checked with `BG_DRY=1`; nothing launched; seed first)
 
-`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/dist_1 --args " --out /work/out --sample join2 --items-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/decodes.jsonl --ids-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/metrics.json --per-task 40 --strict --earlier-strict --joins all,S --host-revision main,stage1-step1740000-tokens3650B,stage1-step970000-tokens2035B,stage1-step190000-tokens399B --questions s3://pg-lineage-769063704696/results/bytegraft/bank/jeopardy_1/out/jeopardy_items_5shot.jsonl --max-minutes 45 --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"`
+`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B/snapshots/a1847dff35000b4271fa70afc5db10fd29fedbdf,models--allenai--OLMo-2-0425-1B/snapshots/9d3e43659f00c17e6da23cf32333afd1fc39fa1a,models--allenai--OLMo-2-0425-1B/snapshots/a2105044c4860b76c86d8e3e4ab5657d129d3b4b,models--allenai--OLMo-2-0425-1B/snapshots/7439d5c49253e0cf956616b511d783c0c407cb81,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/dist_1 --args " --out /work/out --sample join2 --items-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/decodes.jsonl --ids-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/metrics.json --per-task 40 --strict --earlier-strict --joins all,S --host-revision main,stage1-step1907359-tokens4001B,stage1-step970000-tokens2035B,stage1-step190000-tokens399B --questions s3://pg-lineage-769063704696/results/bytegraft/bank/jeopardy_1/out/jeopardy_items_5shot.jsonl --max-minutes 60 --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"`
 
 ## What the design or the checkpoints qualify
 
-1. Every stage-1 host differs from main by stage 2 as well as by steps: stage 2 is a different data mix (Dolmino) with its own
-   schedule. The 90% host's distance holds all of stage 2. `stage1-step1907359-tokens4001B` (commit
-   9d3e43659f00c17e6da23cf32333afd1fc39fa1a, 0.988 of main's steps, stage 1's end) would separate stage 2 from steps; it is not in
-   the four. The weight distance, measured, is the axis that does not depend on this.
-2. Main's step count is inferred from the card, since no branch is main byte for byte.
-3. At an earlier host the S join carries main's writes, not the host's own: a gain there can be main's general writes, and the skill
-   part reads F's skill over them.
+1. Main's step count is inferred from the card, since no branch is main byte for byte.
+2. At an earlier host the S join carries main's writes, not the host's own; the skill part reads F's skill over them, and S join −
+   alone is itself a measure of what main's attention outputs give the host.
+3. The tokenizer files are taken equal from the hub's oids (review N1); the snapshot's files are not checked against the hub's sha256
+   (N2).
 
-## Tests
+## Tests (dist_1)
 
-`test_dist` and `test_job_dist` in the dry run, on join_4's context fake. Readings on hand-built gains (works, partly, fails by
-interval and by size, no reading when main's gain is not above 0). A host identical to main gives main's texts, tokens and record
-exactly at distance 0, and its equal state root makes known answer 18 fail (registered input). `PermutedQuoteToken`, the host with its
-residual coordinates permuted (KEY and coordinate 3 swapped in every weight, gain and the readout), gives main's tokens alone, passes
-its own-heads and empty known answers, has another root at distance 0.436, and the join fails on it (registered input). The job run:
-main and the 10% revision (the permuted fake), main's known answers 1 to 6 and 10 (the earlier run's O_plain, O, all and S
-reproduced), the host's 17 to 20, word tasks only, main "works" with gain 1.0 and the permuted host "fails" with gain 0.0, the records,
-printed sanity scores and the host's decodes stored with its name.
+`test_dist` and `test_job_dist` in the dry run, on join_4's context fake. Readings on hand-built values (works, partly, fails by
+interval and by size, no reading when main's value is not above 0). A host identical to main gives main's texts, tokens and record
+exactly at distance 0, and its equal state root makes known answer 18 fail (registered input); main and the twin read "the join
+carries F's skill at this distance", main's skill part minus a half of its own is 0.5. `PermutedQuoteToken`, the host with its residual
+coordinates permuted (KEY and coordinate 3 swapped in every weight, gain and the readout), gives main's tokens alone, passes its
+own-heads and empty known answers, has another root at distance 0.436, and reads "it does not at this distance", its gain "fails"
+(registered input). `SideHost` (review W1's registered input), whose answer reads the coordinate main's bias head writes and whose own
+bias head writes nothing, misses alone and is answered by the S join as much as by the F join: "it does not at this distance (the S
+join gains as much: main's writes, not F's skill)", its gain "works", S join − alone 1.0. The job run: main and the 10% revision (the
+permuted fake), main's known answers 1 to 6 and 10, the host's 17 to 20, word tasks only, the readings, the records, every decode in
+the plan, printed sanity scores, the host's decodes stored with its name.
+
+# srows_1 (2026-11-11)
+
+The same job file, `--joins deciding,S_rows --deciding-from <join_4 decodes>`, on main only, its own launch beside dist_1.
+`AUDIT_2026-11-11b.md` §1: join_3's `S_scaled` was matched per layer on the norm summed over all carried rows; the deciding rows (the
+last prompt row and the generated rows), which carry 0.93 of the gain in join_4, hold under 1% of that size, so the control's size at
+the rows that matter was never matched; and its fall below O under strict scoring was a format effect (the right word without its
+leading space).
+
+## Design
+
+- Items: join_3's 200 word-task items, strict, as dist_1's. Conditions: O alone (O_plain and the step path), `deciding` (F's writes at
+  the deciding rows only, join_4's row set) and `S_rows`. F's record is join_3's, not decoded; no O + P0.
+- `S_rows` (`RowScaledHybrid`): at the deciding rows only, the S correction s = (z_S ∘ E) W_Sᵀ − (z_H ∘ E) W_Hᵀ, scaled per layer, per
+  step and per row by its own k so that its landed change at that row, ‖N(b_r + k s_r) − N(b_r)‖, equals the F join's at that row in the
+  same forward (`match_k` on one row: the same bisection, 20 halvings on [0, 1,000]); the other rows keep the host's own attention
+  output. Recorded per (row, layer, step) cell: k, the target, the achieved ratio, saturation.
+- Known answers: main's 1 to 6 and 10 (O_plain and O against join_3), 13 and 14 (the row-set identities), and 21: `deciding` reproduces
+  join_4's stored strict texts and both flags on the 200 items, item by item, stopping at the first difference (join_4's decodes hold
+  all 200, deciding strict 0.625).
+- Records (`srows_summary`): accuracy with intervals for O, deciding and S_rows under the strict read and the lenient one (the text
+  before the first quote, stripped, against the stripped gold; the audit's read); paired differences S_rows − O, deciding − O and
+  S_rows − deciding under both; over the cells where F lands something, the share inside [0.8, 1.25], the share saturated, and the
+  ratio's and k's percentiles.
+- Frozen readings (`srows_readings`; every sentence whose rule holds prints): "a no-skill write of F's size at the answer rows does not
+  give the gain" when S_rows − O's interval holds 0 or is below it under both reads and at least 0.9 of the cells are inside the band;
+  "it gives part of the gain" when S_rows − O's interval is above 0 under either read, with the share of deciding's gain per read; "the
+  control could not be matched" when fewer than 0.9 of the cells are inside the band.
+
+## Sizing
+
+GPU-minutes ≈ 6 + 1.5 + 1.5 + 2 · 0.02 · s / 60 + s · j / 60 + s · (j + 16 · r · 22 · t) / 60, with s = 1,575 steps, j = 0.17 s, r the mean
+count of deciding rows per step (about 4.4: the last prompt row plus the generated ones, 7.9 steps per item), t about 80 µs per
+one-row norm evaluation with its read-back (22 per cell: target, 21 bisection points and the check). Terms: start and loading;
+known answers 1 to 6; 13 and 14; O_plain and O; deciding; S_rows with its bisection (about 0.12 s per step). About 6 + 1.5 + 1.5 + 1.0 +
+4.5 + 7.6 = 22 GPU-minutes. The plan's every-decode estimate counts S_rows at j (about 10), under `--max-minutes 30`.
+
+## Launch (checked with `BG_DRY=1`; nothing launched)
+
+`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B/snapshots/a1847dff35000b4271fa70afc5db10fd29fedbdf,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/srows_1 --args " --out /work/out --sample join2 --items-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/decodes.jsonl --ids-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/metrics.json --per-task 40 --strict --earlier-strict --joins deciding,S_rows --deciding-from s3://pg-lineage-769063704696/results/bytegraft/join/join_4/out/decodes.jsonl --max-minutes 30 --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"`
+
+## Tests (srows_1)
+
+`test_srows` and `test_job_srows`, on join_4's late fake (F's writes at the deciding rows carry the answer). Readings on hand-built
+differences (no gain; part of the gain with the share per read; unmatched alone and beside part of the gain). The plain late fake:
+its no-skill donor writes what the host writes at the deciding rows, so every cell saturates at k = 1,000 and "the control could not be
+matched" prints (registered input: a row's target cannot be reached). `FaintLateBolmo`, whose no-skill donor writes KEY at 0.01 at its
+planted heads: every cell inside the band, S_rows solves every item under both reads, and "it gives part of the gain (share of
+deciding's gain: strict 1.00, lenient 1.00)" prints (registered input: the no-skill donor's direction at the deciding row carries the
+answer). The job run: known answers 1 to 6, 10, 13, 14 and 21, word tasks only, both reads, the differences and cells; then a stored
+deciding text that differs stops the job at that item (known answer 21, registered failing input).
 
 # pair_1 (2026-11-11)
 
 Same job file, `infra/aws_pg/jobs/bytegraft_join.py`, flags `--items-only` (phase 1) and `--sample pair --items-b --exclude-from
 --per-task 20 --strict --joins all,S --n-questions 400 --max-minutes 60` (phase 2); the question set's builder is a new module,
-`infra/aws_pg/jobs/bytegraft_jeopardy.py`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_join.py`: 92 checks, all pass
-(join_1 28, join_2 20, join_3 16, join_4 9, pair_1 14, dist_1 5). Plan: the
+`infra/aws_pg/jobs/bytegraft_jeopardy.py`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_join.py`: 98 checks, all pass
+(join_1 28, join_2 20, join_3 16, join_4 9, pair_1 14, dist_1 6, srows_1 5). Plan: the
 coordinator's message of 2026-11-11 after `FEASIBILITY_pair2_2026-11-11.md` sections 1, 5 and 6. Nothing launched.
 
 ## The step's three lines

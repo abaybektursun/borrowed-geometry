@@ -121,9 +121,9 @@ from infra.aws_pg.jobs.bytegraft_probe import stem
 SEED = 20261105
 WORD_TASKS = H.WORD_TASKS
 JOINS = {"all": "F", "top32": "F", "top64": "F", "S": "S", "S_scaled": "S", "other": "F", "context": "F", "deciding": "F",
-         "deciding_late": "F", "deciding_early": "F", "rows_empty": "F", "late_plus_early": "F"}     # condition -> donor
+         "deciding_late": "F", "deciding_early": "F", "rows_empty": "F", "late_plus_early": "F", "S_rows": "S"}     # condition -> donor
 ROWS = {"context": "context", "deciding": "deciding", "deciding_late": "deciding", "deciding_early": "deciding", "rows_empty": "none",
-        "late_plus_early": "deciding"}       # join_4: the row set a condition carries (others: every matched row)
+        "late_plus_early": "deciding", "S_rows": "deciding"}       # join_4: the row set a condition carries (others: every matched row)
 LATE = 4                                      # join_4: deciding_late carries the last LATE layers, deciding_early the rest
 KA_ITEMS, DRAWS, TOL_KA3 = 20, 2000, 1e-3                           # heads_1's two-order gaps: up to 2.2e-4 (tails_2), 3e-7 (head sum)
 TOL_ORDER = 1e-3    # known answers 1 and 6 compare two computation orders: a first difference whose logit gap is at most this is a near-tie
@@ -157,14 +157,22 @@ LEAD_MIN, SUSPECT_ABOVE, NEAR = 0.04, 0.25, 0.04
 # dist_1: hosts by revision of allenai/OLMo-2-0425-1B (the hub's refs, read 2026-11-11): name -> (commit, training steps). No public
 # branch is main byte for byte (its safetensors' sha256 differ from every branch's, stage2-ingredient3-step23852-tokens51B's included;
 # the headers are equal); the model card says the 1B's main is stage 2's ingredient 3, not merged, so main's steps are stage 1's
-# 1,907,359 plus stage 2's 23,852.
+# 1,907,359 plus stage 2's 23,852. Stage 1's end separates stage 2 from training steps (the coordinator's choice, 2026-11-11).
 HOST_REVISIONS = {"main": ("a1847dff35000b4271fa70afc5db10fd29fedbdf", 1931211),
-                  "stage1-step1740000-tokens3650B": ("b498be95e6a4bd190eeb7198ea448659d5d14a73", 1740000),
+                  "stage1-step1907359-tokens4001B": ("9d3e43659f00c17e6da23cf32333afd1fc39fa1a", 1907359),
                   "stage1-step970000-tokens2035B": ("a2105044c4860b76c86d8e3e4ab5657d129d3b4b", 970000),
                   "stage1-step190000-tokens399B": ("7439d5c49253e0cf956616b511d783c0c407cb81", 190000)}
 DIST = ("O", "all", "S")                      # dist_1's conditions per host: alone, joined to F, joined to S
 WORKS, FAILS, PARTLY = ("the join works at this distance", "the join fails at this distance", "the join partly works at this distance")
+CARRIES_SKILL, NO_SKILL, PARTLY_SKILL = ("the join carries F's skill at this distance", "it does not at this distance",
+                                         "the join partly carries F's skill at this distance")   # dist_1's deciding sentences (review W1)
+GAIN_LABEL = "gain over the host alone (includes what any main-body donor gives)"
+MAIN_WRITES = "(the S join gains as much: main's writes, not F's skill)"
+O_STEP_S, F_STEP_S = 0.02, 0.055              # the plan's seconds per O-alone step and per F byte step (every decode counted, review C1)
 SANITY_QUESTIONS = 50
+SROWS = ("O", "deciding", "S_rows")           # srows_1's conditions on main (AUDIT_2026-11-11b §1)
+NO_SIZE_GAIN, PART_GAIN, ROWS_UNMATCHED = ("a no-skill write of F's size at the answer rows does not give the gain",
+                                           "it gives part of the gain", "the control could not be matched")     # srows_1's frozen readings
 
 
 def strictify(item: dict, Z) -> dict:
@@ -271,6 +279,36 @@ class ScaledHybrid(LandedHybrid):
         Ls = sorted(self.k)
         return {**super().record(), "k": [self.k[L] for L in Ls], "target": [self.target[L] for L in Ls],
                 "ratio": [self.ratio[L] for L in Ls], "saturated": [self.saturated[L] for L in Ls]}
+
+
+class RowScaledHybrid(LandedHybrid):
+    """srows_1's no-skill write (AUDIT_2026-11-11b §1): at each carried row (the deciding rows, `Join.row_set`) and layer the S correction
+    s = (z_S ∘ E) W_Sᵀ − (z_H ∘ E) W_Hᵀ times its own k, from `match_k` on that row alone (the same bisection and bound), so that it lands
+    at that row as much as F's correction (z_F ∘ E) W_Fᵀ − (z_H ∘ E) W_Hᵀ lands there in the same forward. Kept per layer, one cell per
+    row: k, the target, the achieved ratio (None where F lands nothing), saturation."""
+
+    def __init__(self, m, a_d, w_d, events, a_f, w_f):
+        super().__init__(m, a_d, w_d, events)
+        self.a_f, self.w_f, self.cells = a_f, w_f, {}
+
+    def correct(self, L, z, w, b, norm, rows):
+        s = self.fix(L, z, w)
+        e = self.events[L].to(z.dtype)
+        f = (self.a_f[L] * e) @ self.w_f[L].T - (z * e) @ w.T
+        c, cells = torch.zeros_like(s), []
+        for r in rows.nonzero()[:, 0].tolist():
+            one = torch.zeros_like(rows)
+            one[r] = True
+            target = landed(norm, b, f, one)
+            m = match_k(norm, b, s, target, one)
+            c[r] = m["k"] * s[r]
+            got = landed(norm, b, c, one)
+            cells.append({"row": r, "k": m["k"], "target": target, "ratio": got / target if target > 0 else None, "saturated": m["saturated"]})
+        self.cells[L], self.landed[L] = cells, landed(norm, b, c, rows)
+        return c
+
+    def record(self) -> dict:
+        return {**super().record(), "cells": [self.cells[L] for L in sorted(self.cells)]}
 
 
 def logodds(row, target: int) -> float:
@@ -492,7 +530,7 @@ class Join:
         self.order = [tuple(x) for x in order]
         assert sorted(self.order) == self.heads, "heads_1's order is not every head once"
         self.sets = {"all": self.heads, "top32": self.order[:32], "top64": self.order[:64], "S": self.heads, "identity": self.heads,
-                     "empty": [], "all_in_order": self.order, "S_scaled": self.heads, "other": self.heads}
+                     "empty": [], "all_in_order": self.order, "S_scaled": self.heads, "other": self.heads, "S_rows": self.heads}
         n_layers = self.geo[0]
         late, early = [x for x in self.heads if x[0] >= n_layers - LATE], [x for x in self.heads if x[0] < n_layers - LATE]
         self.sets.update(context=self.heads, deciding=self.heads, deciding_late=late, deciding_early=early, rows_empty=self.heads,
@@ -565,7 +603,7 @@ class Join:
         return {"context": {r for r in shared if r < n_prompt - 1}, "deciding": {r for r in shared if r >= n_prompt - 1}, "none": set()}[name]
 
     def step(self, ids: list, states: dict, donor: str, heads, write=contextlib.nullcontext(), scaled: bool = False, template=None,
-             rows=None, n_prompt=None, split=False) -> tuple:
+             rows=None, n_prompt=None, split=False, row_scaled=False) -> tuple:
         """O's logits at its last position with `donor`'s head writes for `heads` carried at O's rows matching a row of F's parse and a row
         of S's, under `write` (the match connection's, at the step that writes it); also the carried share and whether O's last row is
         carried. `rows` (join_4, with `n_prompt`): only that row set of the carried rows is carried (`row_set`; the context and deciding
@@ -592,9 +630,10 @@ class Join:
             z, mapping = states[donor]["z"], {r: maps[donor][r] for r in shared}
         placed, carried = H.at_rows(z, len(ids), mapping)
         ev = H.events(heads, self.geo, carried, placed[0].device)
-        if scaled:
+        if scaled or row_scaled:
             at_f, _ = H.at_rows(states["F"]["z"], len(ids), {r: maps["F"][r] for r in shared})
-            hybs = [ScaledHybrid(O, placed, self.w[donor], ev, at_f, self.w["F"], self.force_k)]
+            hybs = [RowScaledHybrid(O, placed, self.w[donor], ev, at_f, self.w["F"]) if row_scaled
+                    else ScaledHybrid(O, placed, self.w[donor], ev, at_f, self.w["F"], self.force_k)]
         elif split:
             hybs = [LandedHybrid(O, placed, self.w[donor], H.events(part, self.geo, carried, placed[0].device)) for part in self.split]
         else:
@@ -619,7 +658,7 @@ class Join:
             self.forwards["O"] += 1
             return logits, None, None
         return self.step(ids, states, "O" if kind == "identity" else JOINS.get(kind, "F"), self.sets[kind], write, kind == "S_scaled", template,
-                         ROWS.get(kind), n_prompt, kind == "late_plus_early")
+                         ROWS.get(kind), n_prompt, kind == "late_plus_early", kind == "S_rows")
 
     def decide(self, wire: dict, top: int) -> dict:
         """The match connection's condition at the first step: `surface` holds and `top`, the first token of the forward it would write
@@ -923,15 +962,42 @@ def host_record(items: list, recs: dict) -> dict:
             "landed_relative_to_own": {c: rel(c) for c in ("all", "S")}}
 
 
-def dist_reading(gain: dict, main_gain: float) -> str:
-    """dist_1's frozen reading of one host on the word-task mean, from its gain (mean and paired interval) against main's gain."""
-    if main_gain <= 0:
-        return f"no reading: main's gain {main_gain:.3f} is not above 0"
-    if gain["lo"] > 0 and gain["mean"] >= main_gain / 2:
-        return WORKS
-    if gain["mean"] < main_gain / 4 or gain["lo"] <= 0 <= gain["hi"]:
-        return FAILS
-    return PARTLY
+def dist_reading(d: dict, ref: float, words: tuple = (WORKS, FAILS, PARTLY)) -> str:
+    """dist_1's frozen rule on one host's word-task mean `d` (mean and paired interval) against main's value `ref`: the first word when
+    the interval is above 0 and the mean at least half of `ref`; the second when the mean is below a quarter of `ref` or the interval
+    holds 0; else the third."""
+    if ref <= 0:
+        return f"no reading: main's value {ref:.3f} is not above 0"
+    if d["lo"] > 0 and d["mean"] >= ref / 2:
+        return words[0]
+    if d["mean"] < ref / 4 or d["lo"] <= 0 <= d["hi"]:
+        return words[1]
+    return words[2]
+
+
+def correct_flags(items: list, recs: dict) -> dict:
+    return {c: np.asarray([recs[c][x["id"]]["correct"] for x in items], dtype=float) for c in DIST}
+
+
+def dist_readings(items: list, flags: dict) -> dict:
+    """dist_1's readings per host (review W1, the coordinator's decision of 2026-11-11): the deciding sentence on the skill part (joined
+    to F − joined to S) against main's skill part, with MAIN_WRITES added when the skill part's interval holds 0 while the gain's is above
+    0; beside it the gain's sentence (joined to F − alone, against main's gain) under GAIN_LABEL; the S join − alone with its interval;
+    and (C1) the paired intervals of the host's skill part minus a half and a quarter of main's, on the same items and draws."""
+    draws = task_draws(items)
+    ts = list(draws)
+    sm = lambda v: summarize(draws, v, ts)["mean"]     # noqa: E731
+    m_skill = flags["main"]["all"] - flags["main"]["S"]
+    ref_skill, ref_gain = sm(m_skill)["mean"], sm(flags["main"]["all"] - flags["main"]["O"])["mean"]
+    out = {}
+    for name, f in flags.items():
+        skill, gain = f["all"] - f["S"], sm(f["all"] - f["O"])
+        sk = sm(skill)
+        sentence = dist_reading(sk, ref_skill, (CARRIES_SKILL, NO_SKILL, PARTLY_SKILL))
+        out[name] = {"reading": sentence + (" " + MAIN_WRITES if sk["lo"] <= 0 <= sk["hi"] and gain["lo"] > 0 else ""),
+                     "gain_reading": {GAIN_LABEL: dist_reading(gain, ref_gain)}, "S_minus_alone": sm(f["S"] - f["O"]),
+                     "skill_minus_half_main": sm(skill - m_skill / 2), "skill_minus_quarter_main": sm(skill - m_skill / 4)}
+    return out
 
 
 def first_token_accuracy(model, tok, questions: list) -> float:
@@ -950,6 +1016,7 @@ def run_dist(J, M, o, main_root: str, items: list, dec: list, recs: dict, hosts:
     against main, its known answers (a failure stops), its decodes (appended to decodes.jsonl with the host's name), its record. The
     readings on the word-task mean against main's gain; the sanity score per host when `questions` are given."""
     per = {"main": {"revision": HOST_REVISIONS["main"][0], "steps": HOST_REVISIONS["main"][1], "distance": 0.0, **host_record(items, recs)}}
+    flags = {"main": correct_flags(items, recs)}
     if questions:
         per["main"]["first_token_accuracy"] = first_token_accuracy(o, J.otok, questions)
     for name in hosts[1:]:
@@ -971,6 +1038,7 @@ def run_dist(J, M, o, main_root: str, items: list, dec: list, recs: dict, hosts:
         with (out.path / "decodes.jsonl").open("a") as fh:
             fh.write("".join(json.dumps({**r[c][x["id"]], "host": name}) + "\n" for x in dec for c in DIST))
         per[name] = {"revision": commit, "steps": steps, "distance": facts["distance"], **host_record(items, r)}
+        flags[name] = correct_flags(items, r)
         if questions:
             per[name]["first_token_accuracy"] = first_token_accuracy(host, J.otok, questions)
         as_host(J, o)
@@ -979,11 +1047,47 @@ def run_dist(J, M, o, main_root: str, items: list, dec: list, recs: dict, hosts:
             torch.cuda.empty_cache()
         out.save(f"host_{name}", {"gain": per[name]["gain"]["mean"], "distance": facts["distance"], "forwards": dict(J.forwards),
                                   "memory": T.memory()}, t0)
-    main_gain = per["main"]["gain"]["mean"]["mean"]
-    for v in per.values():
-        v["fraction_of_main_steps"] = v["steps"] / HOST_REVISIONS["main"][1]
-        v["reading"] = dist_reading(v["gain"]["mean"], main_gain)
+    for name, v in dist_readings(items, flags).items():
+        per[name].update(v, fraction_of_main_steps=per[name]["steps"] / HOST_REVISIONS["main"][1])
     return per
+
+
+def srows_readings(diff: dict, inside: float) -> list:
+    """srows_1's frozen readings from S_rows − O and deciding − O under each read (means over the word tasks with paired intervals) and
+    the share of (row, layer, step) cells inside BAND. Every sentence whose rule holds prints."""
+    above = {r: diff[r]["S_rows_minus_O"]["mean"]["lo"] > 0 for r in diff}
+    out = [NO_SIZE_GAIN] if inside >= BAND_SHARE and not any(above.values()) else []
+    if any(above.values()):
+        share = {r: d["S_rows_minus_O"]["mean"]["mean"] / d["deciding_minus_O"]["mean"]["mean"] if d["deciding_minus_O"]["mean"]["mean"] else None
+                 for r, d in diff.items()}
+        out.append(f"{PART_GAIN} (share of deciding's gain: " + ", ".join(f"{r} {v:.2f}" if v is not None else f"{r} none" for r, v in share.items()) + ")")
+    return out + ([ROWS_UNMATCHED] if inside < BAND_SHARE else [])
+
+
+def srows_summary(items: list, recs: dict) -> dict:
+    """srows_1 on the word-task items: accuracy per condition (SROWS) under the strict read and the lenient one (the text before the first
+    quote, stripped, against the stripped gold; AUDIT_2026-11-11b), paired differences S_rows − O, deciding − O and S_rows − deciding;
+    the S_rows cells (one per row, layer and step where F lands something): the share inside BAND, the share saturated, the ratio's
+    and k's percentiles; the readings."""
+    draws, ids = task_draws(items), [x["id"] for x in items]
+    ts = list(draws)
+    reads = {"strict": {c: [recs[c][i]["correct"] for i in ids] for c in SROWS},
+             "lenient": {c: [Q.answer_of(recs[c][x["id"]]["generated"]).strip() == x["gold"].strip() for x in items] for c in SROWS}}
+    a = lambda r, c: np.asarray(reads[r][c], dtype=float)     # noqa: E731
+    acc = {r: {c: summarize(draws, a(r, c), ts) for c in SROWS} for r in reads}
+    diff = {r: {f"{x}_minus_{y}": summarize(draws, a(r, x) - a(r, y), ts) for x, y in (("S_rows", "O"), ("deciding", "O"), ("S_rows", "deciding"))}
+            for r in reads}
+    cells = [c_ for i in ids for s_ in recs["S_rows"][i]["steps"] for layer in s_["cells"] for c_ in layer if c_["target"] > 0]
+    ratio, ks = np.array([c_["ratio"] for c_ in cells]), np.array([c_["k"] for c_ in cells])
+    inside = float(np.mean((ratio >= BAND[0]) & (ratio <= BAND[1]))) if len(cells) else 0.0
+    pct = lambda v: {str(q): float(np.percentile(v, q)) for q in (5, 25, 50, 75, 95)} if len(v) else None     # noqa: E731
+    return {"accuracy": acc, "differences": diff,
+            "cells": {"n": len(cells), "inside_band_share": inside, "band": list(BAND), "saturated_share": float(np.mean([c_["saturated"] for c_ in cells])) if cells else 0.0,
+                      "ratio": pct(ratio), "k": pct(ks)},
+            "readings": srows_readings(diff, inside),
+            "rules": {"no_gain": f"{NO_SIZE_GAIN}: S_rows − O's interval holds 0 or is below it under both reads and at least {BAND_SHARE} of the cells are inside {list(BAND)}",
+                      "part": f"{PART_GAIN}: S_rows − O's interval above 0 under either read (the share of deciding's gain printed)",
+                      "unmatched": f"{ROWS_UNMATCHED}: fewer than {BAND_SHARE} of the cells inside the band", "all_that_hold": "every sentence whose rule holds prints"}}
 
 
 def items_only(a, out, work, read_bytes) -> None:
@@ -1291,6 +1395,7 @@ def main() -> None:
     ap.add_argument("--host-revision", help="dist_1: hosts by name (HOST_REVISIONS), comma list, main first: each alone, joined to F and "
                                             "joined to S on the earlier strict run's word-task items")
     ap.add_argument("--questions", help="dist_1: pair_1's question set; each host's first-token accuracy on its first 50 (not gated)")
+    ap.add_argument("--deciding-from", help="srows_1: join_4's decodes.jsonl; the deciding join must reproduce its stored strict texts (known answer 21)")
     a = ap.parse_args()
     if not a.items_only:
         missing = [k for k in ("dev", "published", "rows_f", "rows_o", "heads", "pointer", "p0") if getattr(a, k) is None]
@@ -1298,7 +1403,11 @@ def main() -> None:
     assert (a.sample == "pair") == bool(a.items_b) == bool(a.exclude_from) and (a.sample != "pair" or a.strict), \
         "--sample pair, --items-b, --exclude-from go together, strict"
     joins = a.joins.split(",")
-    assert set(joins) <= set(JOINS) and ({"all"} if a.localize else {"all", "S"}) <= set(joins), joins
+    srows = "S_rows" in joins
+    assert set(joins) <= set(JOINS) and ({"all"} if a.localize else set() if srows else {"all", "S"}) <= set(joins), joins
+    assert srows == bool(a.deciding_from) and (not srows or (joins == ["deciding", "S_rows"] and a.sample == "join2" and a.earlier_strict
+                                                             and not a.localize and not a.host_revision)), \
+        "--joins deciding,S_rows and --deciding-from go together, on an earlier strict run's items, main only"
     assert (a.sample == "published") == bool(a.match) == bool(a.q5), "--sample published, --match and --q5 go together"
     assert (a.sample == "join2") == bool(a.items_from), "--sample join2 and --items-from go together"
     assert not a.localize or (a.sample == "join2" and a.strict and set(ROWS) & set(joins)), "--localize reads row-set joins on an earlier run's items, strict"
@@ -1307,7 +1416,7 @@ def main() -> None:
     assert not hosts or (hosts[0] == "main" and set(hosts) <= set(HOST_REVISIONS) and len(set(hosts)) == len(hosts) and a.earlier_strict
                          and joins == ["all", "S"] and not a.localize), "--host-revision: known names, main first, an earlier strict run's items, joins all,S"
     assert not a.questions or hosts, "--questions goes with --host-revision"
-    f_stored = a.localize or bool(hosts)          # F's records are the earlier run's; F is not decoded here
+    f_stored = a.localize or bool(hosts) or srows      # F's records are the earlier run's; F is not decoded here
     from infra.aws_pg.jobs.bytegraft_args import write_args
     write_args(a)
     if a.core == "real":
@@ -1394,7 +1503,7 @@ def main() -> None:
         if a.ids_from:
             assert ids == json.loads(read_bytes(a.ids_from))["steps"]["items"]["ids"], "the items are not the earlier run's"
             rec["ids_equal"] = a.ids_from
-        if hosts:                                  # dist_1: the word tasks only
+        if hosts or srows:                         # dist_1 and srows_1: the word tasks only
             ids = [i for i in ids if published[i]["task"] in WORD_TASKS]
             items = [published[i] for i in ids]
             rec["word_tasks_only"] = list(WORD_TASKS)
@@ -1410,6 +1519,9 @@ def main() -> None:
                        "among them), a question 5 test item's or a word question 5's read was fitted on, and the 100 test items themselves; "
                        "checked by word and stem after sampling"}
     assert any(x["task"] in WORD_TASKS for x in items), "no word task in the sample"
+    stored4 = {r["id"]: r for r in (json.loads(x) for x in read_bytes(a.deciding_from).decode().splitlines() if x.strip())
+               if r["condition"] == "deciding"} if srows else {}
+    assert not srows or set(ids) <= set(stored4), "join_4's decodes lack the deciding records of these items"
     dec = [strictify(x, lib.core.score) for x in items] if a.strict else items     # what every decode reads (the gold sets its length)
     pool = {x["id"]: x for x in dec}
     others = {}
@@ -1523,13 +1635,19 @@ def main() -> None:
     scale = rows(qd) / rows(k_items) if qd else 1.0       # a joined step's cost grows with O's prompt rows (pair_1 review C1)
     gold_tokens = tokens(dec)
     minutes = (tokens([x for x in dec if x["task"] != "jeopardy"]) + scale * tokens(qd)) * len(joined) * joined_s / 60 * max(1, len(hosts))
+    n_alone = 2 + max(0, len(hosts) - 1) + (0 if f_stored or a.sample == "pair" else 1)     # O_plain and O on main, O per earlier host, O + P0
+    f_bytes = 0 if f_stored else sum(len(x["gold"].encode("utf-8")) for x in dec) + (Q.QUOTE_BYTES - 5) * len(qd)
+    every = (minutes + O_STEP_S * n_alone * gold_tokens / 60 + F_STEP_S * f_bytes / 60
+             + max(0, len(hosts) - 1) * 2 * tokens(dec[:KA_ITEMS]) * joined_s / 60)       # earlier hosts' known answers 19 and 20
     out.save("plan", {"items": len(items), "gold_tokens": gold_tokens, "joined_decodes": len(items) * len(joined),
                       "question_prompt_rows_mean": rows(qd) if qd else None, "measured_prompt_rows_mean": rows(k_items),
                       "question_step_scale": scale, "hosts": max(1, len(hosts)), "minutes_at_measured_joined_step": round(minutes, 1),
+                      "minutes_every_decode": round(every, 1),
                       "note": "steps per decode taken as the gold's token count (the closing quote included where strict); a question step "
                               "costs the measured joined step times its prompt rows over the known-answer items'; the O-alone, token_decode "
-                              "and O + P0 decodes cost 0.02 s per step"}, time.time())
-    if a.max_minutes is not None and minutes > a.max_minutes:
+                              f"and O + P0 decodes {O_STEP_S} s per step, F {F_STEP_S} s per byte (a question's up to the quote bound); "
+                              "--max-minutes reads minutes_every_decode"}, time.time())
+    if a.max_minutes is not None and every > a.max_minutes:
         stop(f"the plan's estimate is above {a.max_minutes} minutes")
 
     # -------------------------------------------------------------------- main decodes
@@ -1577,7 +1695,7 @@ def main() -> None:
                   else f_rows[x["id"]] if x["id"] in f_rows else f_decode(f, btok, x0))
             recs["F"][x["id"]] = {"id": x["id"], "task": x["task"], "condition": "F", "generated": bytes(fr["generated"]).decode("latin-1"),
                                   "correct": bool(fr["correct"])}
-        for c in joins:
+        for c in joins if "all" in recs else []:
             recs[c][x["id"]]["equals_all"] = recs[c][x["id"]]["generated"] == recs["all"][x["id"]]["generated"]
         if quote:                              # answer, strict, normalized (the headline) and closed, from the text before the first quote
             for c in recs:
@@ -1603,6 +1721,13 @@ def main() -> None:
                 gates["10 the earlier run's records reproduce"] = False
                 out.save("reproduction", {"items_done": n + 1, "differ": repro}, time.time())
                 stop("known answer 10")
+        if stored4:                             # srows_1: the deciding join against join_4's stored strict records, item by item
+            mine, theirs = recs["deciding"][x["id"]], stored4[x["id"]]
+            if (mine["generated"], mine["correct"], mine["correct_old"]) != (theirs["generated"], theirs["correct"], theirs["correct_old"]):
+                gates["21 deciding reproduces join_4's stored strict texts"] = False
+                out.save("reproduction_deciding", {"items_done": n + 1, "differ": {"id": x["id"], "mine": mine["generated"], "earlier": theirs["generated"],
+                                                                                 "flags": [mine["correct"], mine["correct_old"], theirs["correct"], theirs["correct_old"]]}}, time.time())
+                stop("known answer 21")
         with (out.path / "decodes.jsonl").open("a") as fh:
             fh.write("".join(json.dumps(recs[c][x["id"]]) + "\n" for c in recs))
         out.save("progress", {"items_done": n + 1, "of": len(items), "forwards": dict(J.forwards), "memory": T.memory()}, t0)
@@ -1621,12 +1746,29 @@ def main() -> None:
         gates["10 the earlier run's records reproduce"] = True
         out.save("reproduction", {"items": len(items), "conditions": [c for c in REPRODUCED if c in recs and not (c == "F" and f_stored)],
                                   "differ": repro}, time.time())
+    if srows:                                  # srows_1: its own record, then done
+        gates["21 deciding reproduces join_4's stored strict texts"] = True
+        out.save("reproduction_deciding", {"items": len(items), "from": a.deciding_from, "differ": []}, time.time())
+        sr = srows_summary(items, recs)
+        print(f"[srows readings] {json.dumps(sr['readings'])}", flush=True)
+        print(f"[srows cells] {json.dumps(sr['cells'])}", flush=True)
+        out.save("results", {"srows": sr}, t0)
+        out.m["status"] = "ok"
+        out.save("summary", {"srows_readings": sr["readings"], "inside_band_share": sr["cells"]["inside_band_share"],
+                             "accuracy": {r: {c: v[c]["mean"] for c in SROWS} for r, v in sr["accuracy"].items()},
+                             "differences": {r: {k: v["mean"] for k, v in d.items()} for r, d in sr["differences"].items()},
+                             "gates": gates, "forwards": dict(J.forwards), "memory": T.memory()}, time.time())
+        print("BYTEGRAFT_JOIN_OK", flush=True)
+        return
     dist = None
     if hosts:
         qs = I.load_set(work / "questions.jsonl")[:SANITY_QUESTIONS] if a.questions else []
         dist = run_dist(J, M, o, M.state_root(o_state), items, dec, recs, hosts, qs, out, stop, gates)
-        print(f"[dist readings] {json.dumps({n: [v['reading'], round(v['gain']['mean']['mean'], 3), round(v['distance'], 4)] for n, v in dist.items()})}",
-              flush=True)
+        for n, v in dist.items():
+            print(f"[dist reading] {n} (distance {v['distance']:.4f}): {v['reading']}; skill part {json.dumps(v['skill_part']['mean'])}, minus half "
+                  f"of main's {json.dumps(v['skill_minus_half_main'])}, minus a quarter {json.dumps(v['skill_minus_quarter_main'])}; "
+                  f"{GAIN_LABEL}: {v['gain_reading'][GAIN_LABEL]}, {json.dumps(v['gain']['mean'])}; S join − alone {json.dumps(v['S_minus_alone'])}",
+                  flush=True)
         print("[dist, not gated] the host alone on the word tasks" + (" and its first-token accuracy on 50 questions" if qs else "") + ": "
               + json.dumps({n: [round(v["accuracy"]["O"]["mean"]["mean"], 3)] + ([round(v["first_token_accuracy"], 3)] if qs else [])
                             for n, v in dist.items()}), flush=True)
@@ -1727,7 +1869,9 @@ def main() -> None:
                          **({"character_tasks": {t: {"accuracy": v["accuracy"], "word_lengths_sampled": v["word_lengths"]["sampled"],
                                                      "word_lengths_excluded": v["word_lengths"]["excluded"]} for t, v in chars["per_task"].items()},
                              "accuracy_by_word_length": chars["by_length"]} if chars else {}),
-                         **({"dist": {n: {"reading": v["reading"], "steps": v["steps"], "fraction_of_main_steps": v["fraction_of_main_steps"],
+                         **({"dist": {n: {"reading": v["reading"], "gain_reading": v["gain_reading"], "steps": v["steps"],
+                                          "fraction_of_main_steps": v["fraction_of_main_steps"], "S_minus_alone": v["S_minus_alone"],
+                                          "skill_minus_half_main": v["skill_minus_half_main"], "skill_minus_quarter_main": v["skill_minus_quarter_main"],
                                           "distance": v["distance"], "gain": v["gain"]["mean"], "skill_part": v["skill_part"]["mean"],
                                           "alone": v["accuracy"]["O"]["mean"]["mean"], **({"first_token_accuracy": v["first_token_accuracy"]}
                                                                                          if "first_token_accuracy" in v else {})}

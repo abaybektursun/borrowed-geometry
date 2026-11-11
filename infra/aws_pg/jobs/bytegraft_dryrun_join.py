@@ -215,18 +215,21 @@ class QuoteToken(ScoredToken):
 
 class LateQuoteToken(QuoteToken):
     """`QuoteToken` with its planted layers moved as `LateBolmo`'s, whose answer reads KEY averaged over its deciding rows only (from the
-    last prompt row, found two places after the last ':', on), so only F's writes at those rows reach it (join_4's late deciding-row
-    registered input)."""
+    last prompt row, found two places after the last ':', on; over every row, as `QuoteToken`, when the prompt holds no ':'), so only
+    F's writes at those rows reach it (join_4's late deciding-row registered input)."""
 
     def __init__(self):
         super().__init__()
         swap_late(self.model.layers)
 
     def read(self, input_ids):
+        colons = [i for i, t in enumerate(input_ids[0].tolist()) if t == ord(":")]
+        if not colons:
+            return super().read(input_ids)
         h = self.model.embed_tokens(input_ids)
         for layer in self.model.layers:
             h = layer(h)
-        start = max(i for i, t in enumerate(input_ids[0].tolist()) if t == ord(":")) + 2
+        start = max(colons) + 2
         k, pos = h[..., HD.KEY], torch.arange(h.shape[1], device=h.device)
         cs = k.cumsum(1)
         dec = (cs - cs[:, start - 1:start]) / (pos - start + 1).clamp(min=1)
@@ -297,6 +300,23 @@ def late_core():
     return core("two", LateQuoteToken, LateBolmo)
 
 
+class FaintLateBolmo(LateBolmo):
+    """`LateBolmo` whose no-skill model (S) writes KEY faintly (0.01) at its planted heads (moved to 12 and 13): S's direction at the
+    deciding rows carries the answer, so S_rows, scaled to F's size at each row, writes it (srows_1's registered input: "it gives part of
+    the gain"). Not for a job run: S's body then differs from O's."""
+
+    def __init__(self, skill: bool):
+        super().__init__(skill)
+        if not skill:
+            with torch.no_grad():
+                for L, h in zip((12, 13), HD.PLANT_HEADS):         # swap_late's places
+                    self.model.layers[L].self_attn.o_proj.weight[HD.KEY, h * HD.DIM] = 0.01
+
+
+def faint_core():
+    return core("two", LateQuoteToken, FaintLateBolmo)
+
+
 PERM = [0, 1, 2, HD.KEY, 4, 5, 6, 3]          # new coordinate j holds old coordinate PERM[j]: KEY (7) and 3 swap
 
 
@@ -327,6 +347,22 @@ class PermutedQuoteToken(QuoteToken):
         key = h[..., k].cumsum(1) / torch.arange(1, h.shape[1] + 1, device=h.device)
         h = torch.cat([h[..., :k], key[..., None], h[..., k + 1:]], dim=-1)
         return self.lm_head(self.model.norm(F.softplus(h))).clone()
+
+
+class SideHost(QuoteToken):
+    """An earlier host whose answer reads SIDE, the coordinate main's bias head writes (embedded at -6 and raised by GAIN after attention,
+    as KEY is), and whose own bias head writes nothing: alone it misses, and any main-body donor's writes give the answer, the S join's
+    as much as the F join's (dist_1 review W1's registered input: "it does not at this distance" with MAIN_WRITES)."""
+
+    def __init__(self):
+        super().__init__()
+        with torch.no_grad():
+            self.model.embed_tokens.weight[:, HD.SIDE] = -6.0
+            for L in HD.PLANT_LAYERS:
+                self.model.layers[L].self_attn.o_proj.weight[HD.SIDE, 0] = 0.0
+                self.model.layers[L].post_attention_layernorm.weight[HD.SIDE] = HD.GAIN
+            self.lm_head.weight[ord(SKILL_BYTE), HD.KEY] = 0.0
+            self.lm_head.weight[ord(SKILL_BYTE), HD.SIDE] = 3.0
 
 
 def dist_core():
@@ -1377,24 +1413,35 @@ def test_dist(tmp: pathlib.Path):
     items = [x for x in q_items() if x["task"] in BJ.WORD_TASKS]
     dec = [BJ.strictify(x, Z) for x in items]
     mine, root = BJ.host_decodes(J, dec), M.state_root(M.state_of(main))
-    twin, perm = (type("FakeO", (c,), {"MODE": "two"})().eval() for c in (QuoteToken, PermutedQuoteToken))
+    twin, perm, side = (type("FakeO", (c,), {"MODE": "two"})().eval() for c in (QuoteToken, PermutedQuoteToken, SideHost))
     BJ.as_host(J, twin)
     r_twin, f_twin = BJ.host_decodes(J, dec), BJ.host_facts(main, twin, M)
     BJ.as_host(J, perm)
     r_perm, f_perm, k_perm = BJ.host_decodes(J, dec), BJ.host_facts(main, perm, M), BJ.host_known(J, dec)
+    BJ.as_host(J, side)
+    r_side, k_side = BJ.host_decodes(J, dec), BJ.host_known(J, dec)
     BJ.as_host(J, main)
     rec, rec_twin, rec_perm = (BJ.host_record(items, r) for r in (mine, r_twin, r_perm))
     gm = rec["gain"]["mean"]["mean"]
+    rd = BJ.dist_readings(items, {n: BJ.correct_flags(items, r) for n, r in (("main", mine), ("twin", r_twin), ("perm", r_perm), ("side", r_side))})
     check("dist: a host identical to main gives main's texts, tokens and record exactly at distance 0; its state root equals main's, so "
           "the 'state root differs' known answer fails on it (registered input); main's join solves every word item, its S join none",
           all(r_twin[c][i]["generated"] == mine[c][i]["generated"] and r_twin[c][i]["tokens"] == mine[c][i]["tokens"] for c in BJ.DIST for i in mine[c])
           and rec_twin == rec and f_twin["distance"] == 0.0 and f_twin["root"] == root and f_twin["names_shapes_equal"] and f_twin["body_tensors"] > 0
-          and gm == 1.0 and rec["accuracy"]["S"]["mean"]["mean"] == 0.0 and BJ.dist_reading(rec["gain"]["mean"], gm) == BJ.WORKS, (rec["gain"], f_twin))
+          and gm == 1.0 and rec["accuracy"]["S"]["mean"]["mean"] == 0.0 and rd["main"]["reading"] == rd["twin"]["reading"] == BJ.CARRIES_SKILL
+          and rd["main"]["gain_reading"] == {BJ.GAIN_LABEL: BJ.WORKS} and rd["main"]["skill_minus_half_main"]["mean"] == 0.5
+          and rd["main"]["skill_minus_quarter_main"]["mean"] == 0.75, (rec["gain"], f_twin, rd["main"]))
     check("dist: a host with permuted residual coordinates gives main's tokens alone, passes its own-heads and empty known answers, has "
           "another state root at a distance above 0, and the join fails on it (registered input)",
           all(r_perm["O"][i]["tokens"] == mine["O"][i]["tokens"] for i in mine["O"]) and k_perm == {"identity_differ": [], "empty_differ": []}
           and f_perm["distance"] > 0 and f_perm["root"] != root and f_perm["names_shapes_equal"]
-          and BJ.dist_reading(rec_perm["gain"]["mean"], gm) == BJ.FAILS and rec_perm["landed_relative_to_own"]["all"] > 0, (rec_perm["gain"], k_perm))
+          and rd["perm"]["reading"] == BJ.NO_SKILL and rd["perm"]["gain_reading"] == {BJ.GAIN_LABEL: BJ.FAILS}
+          and rec_perm["landed_relative_to_own"]["all"] > 0, (rec_perm["gain"], k_perm, rd["perm"]))
+    check("dist (review W1): a host where the S join gains as much as the F join (its answer on the coordinate main's bias head writes) "
+          "reads 'it does not at this distance' with the clause, though its gain over the host alone works; S join − alone printed "
+          "(registered input)", rd["side"]["reading"] == f"{BJ.NO_SKILL} {BJ.MAIN_WRITES}" and rd["side"]["gain_reading"] == {BJ.GAIN_LABEL: BJ.WORKS}
+          and rd["side"]["S_minus_alone"]["mean"] == 1.0 and k_side == {"identity_differ": [], "empty_differ": []}
+          and all(r_side["O"][i]["correct"] is False for i in r_side["O"]), rd["side"])
 
 
 def test_job_dist(tmp: pathlib.Path):
@@ -1440,13 +1487,106 @@ def test_job_dist(tmp: pathlib.Path):
     d = st["results"]["dist"]
     decs = [json.loads(x) for x in (root / "job_dist" / "out" / "decodes.jsonl").read_text().splitlines()]
     check("dist job: per host the three conditions' accuracy, gain and skill part with intervals, tokens differing from the host alone, "
-          "landed size relative to its own, distance and steps; main reads 'works', the permuted host 'fails'; the host alone and the "
+          "landed size relative to its own, distance and steps; main reads 'carries F's skill', the permuted host 'it does not' (its gain "
+          "'fails'), with S join − alone and the skill part against a half and a quarter of main's; every decode in the plan; the host alone and the "
           "first-token accuracy printed, not gated; the 10% host's decodes stored with its name",
-          set(d) == {"main", ten} and d["main"]["reading"] == BJ.WORKS and d[ten]["reading"] == BJ.FAILS and d["main"]["distance"] == 0.0
+          set(d) == {"main", ten} and d["main"]["reading"] == BJ.CARRIES_SKILL and d[ten]["reading"] == BJ.NO_SKILL and d["main"]["distance"] == 0.0
+          and d[ten]["gain_reading"] == {BJ.GAIN_LABEL: BJ.FAILS} and all({"S_minus_alone", "skill_minus_half_main", "skill_minus_quarter_main"} <= set(v)
+                                                                           for v in d.values()) and "minutes_every_decode" in st["plan"]
           and d[ten]["distance"] > 0 and d[ten]["steps"] == 190000 and all({"accuracy", "gain", "skill_part", "tokens_differ_from_alone",
                                                                              "landed_relative_to_own", "first_token_accuracy"} <= set(v) for v in d.values())
-          and "[dist readings]" in res.stdout and "[dist, not gated]" in res.stdout and set(st["summary"]["dist"]) == set(d)
+          and "[dist reading] main" in res.stdout and "[dist, not gated]" in res.stdout and set(st["summary"]["dist"]) == set(d)
           and sum(r.get("host") == ten for r in decs) == 3 * 6, (d.get("main", {}).get("reading"), d.get(ten, {}).get("reading")))
+
+
+# ------------------------------------------------------------------------------------------------ srows_1's tests
+def test_srows(tmp: pathlib.Path):
+    """srows_1's pieces on the late fake (F's writes at the deciding rows carry the answer): the readings on hand-built differences; the
+    plain fake, whose no-skill donor writes what the host writes at those rows, so no row reaches F's size ("the control could not be
+    matched", registered input); `FaintLateBolmo`, whose no-skill donor's direction there carries the answer ("it gives part of the gain",
+    registered input)."""
+    d = lambda lo, m, md: {"S_rows_minus_O": {"mean": {"mean": m, "lo": lo, "hi": m + 0.1}}, "deciding_minus_O": {"mean": {"mean": md, "lo": 0.1, "hi": 0.9}}}  # noqa: E731
+    check("srows readings: no gain when S_rows − O's interval holds 0 under both reads and the cells are matched; part of the gain, with "
+          "the share of deciding's per read, when either read is above 0; unmatched below 0.9 of the cells, printed beside part of the gain",
+          BJ.srows_readings({"strict": d(-0.05, 0.0, 0.5), "lenient": d(-0.02, 0.01, 0.5)}, 0.95) == [BJ.NO_SIZE_GAIN]
+          and BJ.srows_readings({"strict": d(-0.05, 0.0, 0.5), "lenient": d(0.05, 0.2, 0.5)}, 0.95)
+          == [f"{BJ.PART_GAIN} (share of deciding's gain: strict 0.00, lenient 0.40)"]
+          and BJ.srows_readings({"strict": d(-0.05, 0.0, 0.5), "lenient": d(-0.02, 0.01, 0.5)}, 0.5) == [BJ.ROWS_UNMATCHED]
+          and BJ.srows_readings({"strict": d(0.05, 0.2, 0.5), "lenient": d(0.05, 0.2, 0.5)}, 0.5)[1:] == [BJ.ROWS_UNMATCHED])
+    items = [x for x in q_items() if x["task"] in BJ.WORD_TASKS]
+    dec, out = [BJ.strictify(x, Z) for x in items], {}
+    for name in ("late_core", "faint_core"):
+        J = joiner(boot(tmp, name, dev_items()))
+        recs = {c: {} for c in BJ.SROWS}
+        for x in dec:
+            for c in BJ.SROWS:
+                recs[c][x["id"]] = J.decode(x, c)
+            J.memo.clear()
+        out[name] = BJ.srows_summary(items, recs)
+    plain, faint = out["late_core"], out["faint_core"]
+    check("srows: on the plain late fake the deciding join solves every word item and no S_rows cell reaches F's size (all saturated): "
+          "'the control could not be matched' (registered input)", plain["accuracy"]["strict"]["deciding"]["mean"]["mean"] == 1.0
+          and plain["cells"]["n"] > 0 and plain["cells"]["saturated_share"] == 1.0 and plain["cells"]["inside_band_share"] == 0.0
+          and plain["readings"] == [BJ.ROWS_UNMATCHED], plain["cells"])
+    check("srows: where the no-skill donor's direction at the deciding rows carries the answer, S_rows at F's size per row solves every "
+          "item under both reads with every cell inside the band: 'it gives part of the gain', share 1.00 (registered input)",
+          faint["cells"]["inside_band_share"] == 1.0 and faint["accuracy"]["lenient"]["S_rows"]["mean"]["mean"] == 1.0
+          and faint["accuracy"]["strict"]["S_rows"]["mean"]["mean"] == 1.0 and faint["accuracy"]["strict"]["O"]["mean"]["mean"] == 0.0
+          and faint["readings"] == [f"{BJ.PART_GAIN} (share of deciding's gain: strict 1.00, lenient 1.00)"], (faint["readings"], faint["cells"]))
+
+
+def run_srows(files: dict, name: str, j4: pathlib.Path) -> tuple:
+    root, out = files["root"], files["root"] / f"job_{name}"
+    paths = {"dev": root / "dev.jsonl", "published": root / "published4.jsonl", "rows-f": root / "rows_F.parquet", "rows-o": root / "rows_O.parquet",
+             "heads": root / "heads", "pointer": root / "pointer.json", "p0": root / "p0", "items-from": root / "j3.jsonl",
+             "ids-from": root / "j3_metrics.json", "deciding-from": j4}
+    repo = pathlib.Path(__file__).resolve().parents[3]
+    cmd = [sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_join", "--core", f"{MODULE}:late_core", "--out", str(out / "out"), "--work", str(out / "work"),
+           "--sample", "join2", "--per-task", "40", "--strict", "--earlier-strict", "--joins", "deciding,S_rows", "--max-minutes", "30"] + \
+          [x for k, v in paths.items() for x in (f"--{k}", str(v))]
+    res = subprocess.run(cmd, cwd=repo, env={**os.environ, "PYTHONPATH": str(repo)}, capture_output=True, text=True)
+    return res, json.loads((out / "out" / "metrics.json").read_text())
+
+
+def test_job_srows(tmp: pathlib.Path):
+    """srows_1 end to end on the late fake: an earlier strict run's records (O_plain, O, F) are its items and join_4's stored deciding
+    records its reference (both written here with the job's own decodes); then a stored deciding text that differs (21 stops)."""
+    files = prepare(tmp, "files", "late_core")
+    root, items = files["root"], q_items()
+    I.write_set(root / "published4.jsonl", HD.published_items() + items)
+    lib = boot(tmp, "late_core", dev_items())
+    J = joiner(lib)
+    F_, tok = lib.model("F"), lib.tokenizer()
+    r3, r4 = [], []
+    row = lambda x, sx, c, g: {"id": x["id"], "task": x["task"], "condition": c, "generated": g,      # noqa: E731
+                               "correct": g.encode("latin-1")[:len(sx["gold"])] == sx["gold"].encode(), "correct_old": BJ.old_flag(g, x)}
+    for x in items:
+        sx = BJ.strictify(x, Z)
+        p = Z.token_decode(J.models["O"], J.otok, sx)
+        r3 += [row(x, sx, "O_plain", bytes(p["generated"]).decode("latin-1")), row(x, sx, "O", J.decode(sx, "O")["generated"]),
+               row(x, sx, "F", bytes(Z.decode_strict(F_, tok, x)["generated"]).decode("latin-1"))]
+        r4.append(row(x, sx, "deciding", J.decode(sx, "deciding")["generated"]))
+        J.memo.clear()
+    (root / "j3.jsonl").write_text("".join(json.dumps(r) + "\n" for r in r3))
+    (root / "j3_metrics.json").write_text(json.dumps({"steps": {"items": {"ids": [x["id"] for x in items]}}}))
+    (root / "j4.jsonl").write_text("".join(json.dumps(r) + "\n" for r in r4))
+    res, m = run_srows(files, "srows", root / "j4.jsonl")
+    st = m["steps"]
+    sr = st.get("results", {}).get("srows", {})
+    check("srows job: exits 0 with its marker; known answers 1 to 6, 10, 13, 14 and 21 pass (deciding reproduces join_4's stored strict "
+          "texts item by item); word tasks only; both reads for O, deciding and S_rows, the three differences, the cells; on the plain fake "
+          "'the control could not be matched'", res.returncode == 0 and "BYTEGRAFT_JOIN_OK" in res.stdout and not gates(m)
+          and {k.split()[0] for k in st["known_answers"]["gates"]} == {"1", "2", "3", "4", "5", "6", "10", "13", "14", "21"}
+          and set(st["items"]["by_task"]) == {"del_word"} and st["reproduction"]["differ"] == [] and st["reproduction_deciding"]["differ"] == []
+          and set(sr["accuracy"]) == {"strict", "lenient"} and set(sr["accuracy"]["strict"]) == set(BJ.SROWS)
+          and set(sr["differences"]["lenient"]) == {"S_rows_minus_O", "deciding_minus_O", "S_rows_minus_deciding"}
+          and sr["readings"] == [BJ.ROWS_UNMATCHED] and "[srows readings]" in res.stdout, res.stderr[-3000:])
+    bad, k = [dict(r) for r in r4], next(n for n, x in enumerate(items) if x["task"] in BJ.WORD_TASKS)
+    bad[k]["generated"] = "QQ"
+    (root / "j4_bad.jsonl").write_text("".join(json.dumps(r) + "\n" for r in bad))
+    res, m = run_srows(files, "srows_bad", root / "j4_bad.jsonl")
+    check("srows job: a stored deciding text that differs stops the job at that item (known answer 21, registered failing input)",
+          res.returncode != 0 and m["steps"]["reproduction_deciding"]["differ"]["id"] == items[k]["id"] and "results" not in m["steps"], res.stderr[-2000:])
 
 
 def main():
@@ -1460,7 +1600,7 @@ def main():
     test_helpers()
     print(f"test_helpers: {COUNT['checks']}", flush=True)
     for fn in (test_join, test_job, test_match, test_job2, test_controls, test_job3, test_localize, test_job4, test_pair, test_job_pair,
-               test_dist, test_job_dist):
+               test_dist, test_job_dist, test_srows, test_job_srows):
         before = COUNT["checks"]
         (tmp / fn.__name__).mkdir()
         fn(tmp / fn.__name__)
