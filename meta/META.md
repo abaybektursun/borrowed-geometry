@@ -4,6 +4,19 @@ Not what was found (each study's journal) and not incidents (`infra/**/operation
 the research is done, then how the infrastructure is used. One short dated entry per review, newest first: what was observed, the
 cause, the one change, how the next entry checks it. Written by the `meta-review` skill.
 
+## 2026-11-11 · failures · fix the cause in code, never by adding text (the owner's order)
+
+- **Observed:** today every mistake was answered with a new written rule: about fifteen lines added to the plan's "How we size
+  work", reading notes under four steps, a rule in each agent brief. `chain_1` then failed on a step that only one job file
+  knew about.
+- **Cause:** a rule in a document has to be read and remembered by every later session; the thing that failed is still there.
+- **Change:** a failure is closed by removing its cause: change the code or infrastructure, or delete the text that caused it.
+  `meta/FAILURES.md` lists only classes whose cause is still in place; rows are deleted when the code change lands. Five such
+  changes are being built now (one place enters the environment, launch scripts, one wait script, bounded dry-run output,
+  tracing off around the token).
+- **Next entry checks:** which rows left `meta/FAILURES.md`, and which of today's written rules in the plan were deleted because
+  code now enforces them.
+
 ## 2026-11-11 · direction · a day spent following one result away from the mission (BYTEGRAFT phase 2)
 
 - **Start** (`studies/bytegraft/MISSION.md`, the goal text): join two networks so the joined system does what the host could not
