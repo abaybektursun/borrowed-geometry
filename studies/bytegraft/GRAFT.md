@@ -916,6 +916,12 @@ that a group matters, where no member does alone, reports it as a group.
    each rotation's held-out error and transport cosine are quoted beside its sentence. A "does not" from a rotation that fits no better
    than no map is a statement about that map, not about H's body. (This step's text reached this file at about 18:40Z, after Run H's
    launch at 18:34:32Z; rule (h), its arms and its known answers were in this file under step 23 before the launch, unchanged.)
+   How rule (h)'s sentences are read, written 2026-11-11 while Run H was on a GPU and before any of its numbers was opened
+   (AUDIT e §7; no threshold changes): (arm − its direct-write control) is quoted with its interval for every arm, also where
+   the arm's own sentence is "does not", because on `main` the early writes acted only through the host's layers; (control − H
+   alone) is quoted beside every "the body takes part", since a control that harms the host can produce that sentence by
+   itself; `dF_proc` at layers 0 to 11 has no other-item control, so a "carries" from it is not shown to follow the item; a
+   rotation whose held-out error is no better than the mean predictor's is read as "not readable for this map".
    Decision 2026-11-11 (the coordinator), while Run H was on a GPU: the join line closes with Run H and the fifth audit. Proxy
    tuning with the byte experts in its own form (`PT`) is not built. The builder's analysis (`NOTES_join.md`, "PT, not built"):
    the probability that a byte model's continuation starts with a token's bytes is a sum over 2^(n−1) boundary paths, the
