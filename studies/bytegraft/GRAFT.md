@@ -74,6 +74,18 @@ across coordinates ((l)), connections found by agents, and the character edits (
 
 (1) Holds, and is not given by the published method.
 
+[corrected 2026-11-11, coordinator, the same day] The heading above and item (m)'s last sentence say more than was measured.
+Two comparisons are missing or weaker than stated. (i) The donor alone: F reads 101 of 160 on the same edit items (0.631;
+`results/bytegraft/join/join_3/out/decodes.jsonl`, condition `F`), the join 95 (0.594); the paired difference is −0.0375
+(−0.106 to +0.031). The join brings the token model to the donor's level; it is not above the donor. (ii) The proxy tuning arm
+(`P2`) is not the published method in its own form. It reads the donors' body outputs through `main`'s final norm and token
+unembedding. The published form for mismatched tokenizers combines the models at the byte level (2506.14123 §4.4) and was not
+run. Where the host is close to the anti-expert, as `main` is to S, that form is host + F − S, about F, so it would be expected
+near the donor's 0.631, not at 0.256. What (m) does establish: the host's own layers carry about two thirds of the join's gain
+(the direct-write split), and a token-readout form of proxy tuning gives 0.256. What it does not establish: that the join is
+above the published method. The byte-expert form of proxy tuning is owed on `main` and at H before any such sentence, and
+before any accuracy claim for a connection at H (`meta/META.md`: the conventional method in its own form, first).
+
 (m) `diff_3` Run M: on `main` the replace-form join at the deciding rows reads 0.594 on the edit tasks (`main` alone 0.100); a
 direct write of the same landed changes to the final norm's input, with nothing written inside the body, reads 0.263, so the join is
 +0.331 (0.250 to 0.4125) above its direct-write control, printed "the body takes part; share 0.329 (0.171 to 0.481)": about two
