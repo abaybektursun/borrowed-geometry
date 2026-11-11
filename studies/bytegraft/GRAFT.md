@@ -104,9 +104,16 @@ even by the loose rule (`olora_2`; phase 1: "The principle"). (h) The match conn
 (`AUDIT_2026-11-11.md` §8.12). (i) A no-map join beyond `main`: unrelated text at the three earlier public checkpoints tried
 (`dist_1`; the 24 stage-2 checkpoints between stage 1's end and `main` were not tried) [corrected 2026-11-11, AUDIT c §8.4].
 With stage 1's end (0.988 of `main`'s steps, by the model card's account; `main` is not byte-equal to any public branch)
-[corrected 2026-11-11, AUDIT c §8.3], the 50% and the 10% checkpoints as host, joined to F and joined to S read 0.000 on the
+[corrected 2026-11-11, AUDIT c §8.3] [by its weights H is not on `main`'s run as stored: every weight matrix has a cosine within
+±0.002 with `main`'s, and no linear map relates the two models' embeddings (`diff_1`; AUDIT d §4); the step share is the branch
+name's] [corrected 2026-11-11, AUDIT d §8.4], the 50% and the 10% checkpoints as host, joined to F and joined to S read 0.000 on the
 word tasks, while each host alone reads 0.170, 0.140, 0.115 (`results/bytegraft/join/dist_1/out/metrics.json` `steps.summary.dist`);
 a word of 4 or more letters of the item's sentence appears in at most 3 of 200 joined texts (`results/dist_1/recompute.json`).
+By its weights the public stage-1 checkpoint is a separately trained network relative to `main`: all 112 body weight matrices have
+cosines within ±0.002 with `main`'s, and the embedding and unembedding fits explain about 24% and 29% of the variance around the
+mean row (`results/bytegraft/join/diff_1/out/metrics.json` `steps.results.diff.host_facts.tensors`, `steps.diff_fit.tokens.E`,
+`steps.diff_fit.tokens.U`; `results/audit_2026-11-11d/audit_diff1.json` `weights`, `fits`). Which public statement is wrong, the
+branch name, the model card or a shared run, is not settled (AUDIT d §4).
 Nor shown through a closed-form per-layer linear map of the attention outputs in the replace form (`map_1`): with stage 1's end as host,
 F through the maps reads 0.000 (fitted on question prompts) and 0.045 (fitted with the task format; 0.115 by the text before the
 quote), S through them 0.120 and 0.110, and `main`'s own writes through them 0.105, below the host alone's 0.170, with the text
@@ -125,7 +132,8 @@ AUDIT c §8.10]. So `map_1` does not count as a test of whether a linear map car
 Exploratory, not yet a result. (j) `diff_1`: by its frozen rule every map reads "not readable", because the rule's reference, the
 difference form on `main` with no map, read −0.025 on the edit tasks by the strict rule and +0.225 by the lenient one, both under the
 0.25 line. With stage 1's end as host, adding only F's difference from S after the host's norm at the deciding rows, through the map
-built from the two unembedding matrices and the final norm's gain (`U`), raises the four edit tasks from 0.075 to 0.281 (+0.206,
+built from the two unembedding matrices and the final norm's gain (`U`), raises the four edit tasks from 0.075 to 0.281 (one of five
+map conditions and a no-map baseline read at once, chosen after the run) [corrected 2026-11-11, AUDIT d §8.2] (+0.206,
 0.150 to 0.263; 33 items fixed, 0 broken), above the no-map baseline (+0.2375, 0.181 to 0.300) and above the same map on another
 item's difference (+0.2375, 0.150 to 0.325, on the subset's 80 edit items), which leaves the host where it was (−0.0125); layers 12 to
 15 alone give 0.269. The published vocabulary map (`Upts`, Emb2Emb) and the weight difference (`wdiff`, 2503.20110) take the host to
@@ -163,24 +171,33 @@ number of evaluations; `research_pass_2026-11-11a.md` §5, §8).
   (same body; S against F; another lineage). Refuted if flat.
   Outcome so far (`dist_1`, 2026-11-11; `results/bytegraft/join/dist_1/out/metrics.json` `steps.summary.dist`): the first measured
   point is all or none. The no-map join carries F's skill on `main` (skill part +0.445) and gives unrelated text with every earlier
-  checkpoint tried as host (stage 1's end, 50%, 10%; skill part 0.000; each host alone 0.115 to 0.170). The curve with a map is step 20.
-  With a closed-form per-layer linear map at the attention outputs, in the replace form (`map_1`), the skill part at stage 1's end is
-  still not above zero: F − S through the maps −0.120 (−0.15 to −0.09), and −0.065 strict, +0.005 lenient through the task-format maps
-  (`results/bytegraft/join/map_1/out/metrics.json` `steps.summary.differences` `F_map_minus_S_map`, `F_mapT_minus_S_mapT`;
-  `results/map_1/recompute.json` `differences.lenient`). The map's own fidelity control fails: `main` through the maps reads 0.105
-  against the host alone's 0.170 (`main_map_minus_O` −0.065, −0.12 to −0.01). So this readout does not count as a test of whether a
-  linear map carries the skill: the map fails its identity pair, and no positive control fired on the real models. On the four
-  edit tasks F and S through the question-fitted maps are each right on 0 of 160 (the host alone 12), so the skill part sits at
-  the instrument's floor; the −0.120 is contains_word, where F through the maps writes "The"
+  checkpoint tried as host (stage 1's end, 50%, 10%; skill part 0.000; each host alone 0.115 to 0.170). [by its weights H is not on
+  `main`'s run as stored: every weight matrix has a cosine within ±0.002 with `main`'s, and no linear map relates the two models'
+  embeddings (`diff_1`; AUDIT d §4); the step share is the branch name's] [corrected 2026-11-11, AUDIT d §8.4]. The curve with a map
+  is step 20. With a closed-form per-layer linear map at the attention outputs, in the replace form (`map_1`), the skill part at
+  stage 1's end is still not above zero: F − S through the maps −0.120 (−0.15 to −0.09), and −0.065 strict, +0.005 lenient through
+  the task-format maps (`results/bytegraft/join/map_1/out/metrics.json` `steps.summary.differences` `F_map_minus_S_map`,
+  `F_mapT_minus_S_mapT`; `results/map_1/recompute.json` `differences.lenient`). The map's own fidelity control fails: `main` through
+  the maps reads 0.105 against the host alone's 0.170 (`main_map_minus_O` −0.065, −0.12 to −0.01). So this readout does not count as
+  a test of whether a linear map carries the skill: the map fails its identity pair, and no positive control fired on the real
+  models. On the four edit tasks F and S through the question-fitted maps are each right on 0 of 160 (the host alone 12), so the
+  skill part sits at the instrument's floor; the −0.120 is contains_word, where F through the maps writes "The"
   (`results/audit_2026-11-11c/audit_map1.json` `right_by_edit_task`, `contains_word`, `texts_differ_from_alone`) [corrected
-  2026-11-11, AUDIT c §8.9].
-  With the difference form at the deciding rows (`diff_1`; exploratory, its frozen rule reads "not readable"), the map built from the
-  two unembedding matrices carries part of the skill to stage 1's end (edit tasks 0.075 to 0.281), and the published weight-difference
-  transfer reads 0.000 there (`wdiff` at H − H alone −0.075, every text changed), as 2503.20110 §4.2 found at 7B across the stage 1 /
-  stage 2 boundary. Per tensor (`steps.results.diff.host_facts.tensors`): every weight matrix of the 16 layers (q, k, v, o, gate, up,
-  down) has a cosine within ±0.002 of 0 between `main` and H, and H's Frobenius norm is 0.37 to 0.65 of `main`'s (median 0.53); the
-  identity map's transport cosine is 0.001. So the relative distance 1.106 is that of nearly orthogonal matrices, one about half the
-  other's size, not a small change (`results/diff_1/recompute.json` `tensor_kinds`).
+  2026-11-11, AUDIT c §8.9]. With the difference form at the deciding rows (`diff_1`; exploratory, its frozen rule reads "not
+  readable"), the map built from the two unembedding matrices raises the host on the edit tasks from 0.075 to 0.281 (exploratory:
+  the frozen rule printed "not readable"; one of five map conditions and a baseline, chosen after the run) [corrected 2026-11-11,
+  AUDIT d §8.8], and the weight-difference arm breaks H: its texts are degenerate (19 distinct answers over the 160 edit items, " I
+  can" repeated; contains_word answered "I" on 35 of 40; `results/audit_2026-11-11d/audit_diff1.json` `texts.wdiff_H`). Adding F −
+  S, a difference made in `main`'s weights, to weights uncorrelated with `main`'s is not a transfer between related checkpoints, so
+  2503.20110's setting does not apply [corrected 2026-11-11, AUDIT d §8.7]. Per tensor (`steps.results.diff.host_facts.tensors`):
+  every weight matrix of the 16 layers (q, k, v, o, gate, up, down) has a cosine within ±0.002 of 0 between `main` and H, and H's
+  Frobenius norm is 0.37 to 0.65 of `main`'s (median 0.53); the identity map's transport cosine is 0.001. So the relative distance
+  1.106 is that of nearly orthogonal matrices, one about half the other's size, not a small change (`results/diff_1/recompute.json`
+  `tensor_kinds`). Nor is it a change of basis: a permutation or rotation of the residual stream would make the embedding and
+  unembedding fits exact, and they explain about 24% (`E`, held-out 0.859 against the mean row's 0.984) and 29% (`U`, 0.561 against
+  0.665) of the variance around the mean. So H behaves as a separately trained network with `main`'s architecture and tokenizer; it
+  is not shown to be an earlier point of `main`'s run, and 0.988 of `main`'s steps is a label, not a distance
+  (`steps.diff_fit.tokens`; AUDIT d §4) [corrected 2026-11-11, AUDIT d §8.3].
 - **G5, computational variables** (the owner's, `HANDOFF.md` §2 item 8). Much of what units that matter for a procedure carry is the
   state of a computation (which span to act on, the step reached, a position, a count), not a concept of language; such a variable is
   described by its role (what writes it, what reads it, what changes when set), often not by the text that activates it. Fits: S's first
@@ -267,7 +284,8 @@ that a group matters, where no member does alone, reports it as a group.
    Not feasible on one L40S under the fp32 rule: with the host in fp32 and the S control resident, no configuration fits the 44.70
    GiB (the three models hold 55.62 GiB even with both donors in bf16; `FEASIBILITY_pair2_2026-11-11.md` §3).
 3. Another lineage: a byte front and back end on a body it was never trained with.
-   Within one lineage, the token model's own earlier checkpoints are already "another body" for a no-map join (`dist_1`).
+   The public stage-1 checkpoint tried as host is another body: its weight matrices are uncorrelated with `main`'s, and no linear
+   map relates their embeddings (`diff_1`) [corrected 2026-11-11, AUDIT d §8.4].
 
 ## How we size work
 
@@ -296,6 +314,9 @@ that a group matters, where no member does alone, reports it as a group.
   `diff_1`'s R (the difference form on `main` with no map) had no stored rows; its line, 0.25, was taken from `dist_1`'s replace-form
   join. R read −0.025 by the strict rule, lowered by joined texts that end before the closing quote (93 of 200), and +0.225 by the
   lenient one; both are under the line, so a clear result elsewhere in the run is unreadable by its own rule.
+- A host is described by a measured relation to the donor's base (weight cosines, a fit error), not by its branch name or step
+  count: `dist_1` and `map_1` were framed as distance along one run from the branch names alone, and `diff_1`'s weights show the
+  stage-1 checkpoint uncorrelated with `main` (cosines within ±0.002; AUDIT d §4).
 - A task read from a sample is quoted with the sample's make-up beside it; contains_char read 0.85 on a sample half made of 1 to 3
   letter words and 0.50 on fresh words of 4 or more letters (`pair_1`).
 - A size-matched control is matched where the effect is carried: `join_3`'s was matched on the norm summed over all carried rows, of
@@ -517,7 +538,9 @@ that a group matters, where no member does alone, reports it as a group.
    assume a revision name).
    Done 2026-11-11 (`JOURNAL.md`; `results/bytegraft/join/dist_1/out/metrics.json` `steps.summary.dist`; hub facts in
    `NOTES_join.md`): hosts `main`, stage 1's end (`stage1-step1907359-tokens4001B`, 0.988 of `main`'s steps, by the model card's
-   account; `main` is not byte-equal to any public branch) [corrected 2026-11-11, AUDIT c §8.3], 50% and 10%, on
+   account; `main` is not byte-equal to any public branch) [corrected 2026-11-11, AUDIT c §8.3] [by its weights H is not on `main`'s
+   run as stored: every weight matrix has a cosine within ±0.002 with `main`'s, and no linear map relates the two models' embeddings
+   (`diff_1`; AUDIT d §4); the step share is the branch name's] [corrected 2026-11-11, AUDIT d §8.4], 50% and 10%, on
    `join_3`'s 200 word-task items. On `main` the join reproduces `join_3` (0.175 alone, 0.630 joined to F, 0.185 joined to S). At
    every earlier host both joins read 0.000 and write unrelated text (`results/dist_1/recompute.json`), while the host alone reads
    0.170, 0.140, 0.115 and passes its own-heads and empty-set known answers; relative weight distance from `main` 1.106, 1.325, 1.431
@@ -663,7 +686,9 @@ that a group matters, where no member does alone, reports it as a group.
    is a logit addition; say so plainly; what remains new is narrow (the expert is a byte model read through a token model's
    unembedding), and the plan returns to joins that need the host's body (the internal join works on `main` only). If the fresh read
    fails: `diff_1`'s gain does not hold; stop building on it. Distance: if `dF_U` holds at the 50% and 10% hosts as at H, the reach of
-   this form is set by the vocabulary, not by the host's coordinates (as a logit addition would predict).
+   this form is set by the vocabulary, not by the host's coordinates (as a logit addition would predict). [by its weights H is not
+   on `main`'s run as stored: every weight matrix has a cosine within ±0.002 with `main`'s, and no linear map relates the two
+   models' embeddings (`diff_1`; AUDIT d §4); the step share is the branch name's] [corrected 2026-11-11, AUDIT d §8.4].
    Rules (frozen before launch), all on the edit tasks, strict rule, lenient printed, paired intervals: (i) fresh read: "holds" when
    (`dF_U` − H alone) on the 80 fresh edit items has its interval above 0 and its mean is at least 0.103 (half of `diff_1`'s +0.206),
    and (`dF_U` − `dF_U_other`) has its interval above 0; "does not hold" when the first interval holds 0 or the mean is below 0.052;
