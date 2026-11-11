@@ -1,6 +1,16 @@
 # `olora_1`: a rank-1 LoRA trained on the token model O, with phase 1's data and budget (built 2026-11-10; not launched)
 
 Job: `infra/aws_pg/jobs/bytegraft_olora.py`. Tests: `infra/aws_pg/jobs/bytegraft_dryrun_olora.py`. GRAFT.md first steps item 12 (b).
+Review: `review_2026-11-11_olora.md` (may launch as is; C1, C2 and C3 addressed below on 2026-11-11).
+
+**Which rate is quoted.** Frozen before launch (2026-11-11): the headline is the rate 3e-4 run (phase 1's better rate for the byte
+model); the 1e-4 run is printed beside it. Nothing is chosen on the evaluation items. The job runs 3e-4 first and prints this sentence
+in `summary.headline_rule` and in each run's `results`.
+
+**Beside every number below and in the output** (`conditions` in every table, `side_by_side` and the summary): training prompts are the
+bank's zero-shot D_c documents (`Question: <q>\nAnswer: "`) and evaluation uses the 4-shot contexts, as phase 1 trained P0 and as F
+itself was trained. This LoRA sees the same rows and steps as P0 but has labels only at the answer's token positions, with no teacher
+distribution and no anchor rows.
 
 ## The step's three lines
 
@@ -80,7 +90,44 @@ Line numbers are at this branch unless a commit is named. The mirrored run is `m
   with the interval of their paired difference (`side_by_side`), and fixed and broken counts of the LoRA against the all-heads join.
 - (ii) All 1,200 dev items, per task and the two means with intervals. The 340 are read from these decodes.
 - One right and one wrong decode banked per run (`samples`: prompt, gold, generated). No verdict words are printed.
-- Dev is read for the leak check (d3) and for evaluation only. No `check_r*` file is read.
+- Dev is read for the leak checks (d3, d5) and for evaluation only. No `check_r*` file is read.
+- Each table carries the training conditions (`conditions`, the sentence at the top of this file); each run's `results` carries
+  `headline_rule` and whether it is the headline run.
+
+## The leak check by word or sentence (review C2), and what it finds on the bank
+
+d5 runs on CPU before O loads. A question's word or sentence is the text between its (2k + 1)-th and its last double quote, k the
+template's single quoted operands (spell and spell_inverse 0; contains and delete 1; add, substitute and swap 2), padding spaces
+stripped, spell_inverse's letters joined (`unit_of`); d5a requires this to give every dev item's `word_or_sentence`. Then no fit row's
+word or sentence may equal a dev item's, exactly, or for a single word by stem (`bytegraft_probe.stem`, the rule bytegraft_join's
+published sample uses). join_1's 340 are dev items, so they are inside the comparison; overlaps on their units are counted apart. The
+counts compared, one D_c and one dev question per task, and every overlap (`unit_overlaps.jsonl`) are saved; any overlap stops the job.
+
+Run offline on 2026-11-11 with the job's own `unit_overlap` on the bank's files (D_c streamed from S3, not stored): d5a passes on all
+1,200 dev items and the parser reads all 70,473 fit rows. Compared: 70,473 fit rows (66,580 distinct words or sentences, 49,619 single
+words) against 200 dev units (99 single-word stems) and join_1's 152 units. **Exact overlaps: 0. Overlaps by stem: 13 fit rows, all
+single words of character tasks; 10 of them on join_1's units.** So the job as it stands stops at d5 on the real bank. The 13 (fit row,
+its word → the shared stem, the dev word; * on a join_1 unit):
+
+| fit row | fit word | stem | dev word |
+|---|---|---|---|
+| contains_char_17190 | logger | log | loggings |
+| contains_char_5411 | logging | log | loggings |
+| contains_char_37757 | moped | mop | mopper * |
+| spell_148293 | moping | mop | mopper * |
+| spell_inverse_139367 | mope | mop | mopper * |
+| contains_char_9564 | visions | vision | visioner * |
+| spell_787 | vision | vision | visioner * |
+| del_char_35575 | plunder | plund | plunders * |
+| ins_char_105804 | boger | bog | bogging * |
+| spell_inverse_42539 | bogged | bog | bogging * |
+| ins_char_67866 | parched | parch | parch * |
+| swap_char_93206 | yarder | yard | yarding * |
+| spell_inverse_17808 | dotted | dot | doted |
+
+The stem rule is crude on purpose (it can only put more words on one side): moped and mopper, boger and bogging share a stem by it
+without sharing a word. Each dev word is the unit of 7 dev items (one per character task). Whether to drop these 13 rows, the 8 dev
+words, or keep the rule as a stop is the coordinator's decision; nothing is changed until then.
 
 ## Known answers (each a stop that saves and exits non-zero) and their registered failing inputs
 
@@ -90,6 +137,8 @@ Line numbers are at this branch unless a commit is named. The mirrored run is `m
 | d2 phase 1's padded bytes reach each cap at the logged step | a cap doubled |
 | d3 no fit row is an evaluation item, by id or by question | a dev item's id as a D_c row, and a D_c row asking a dev item's question (job run) |
 | d4 every join_1 item is a dev item with O, O_plain, all and O + P0 records | one item's all-heads record removed (job run) |
+| d5a the unit parser gives every dev item's word or sentence | a dev item whose word_or_sentence is not its question's |
+| d5 no fit row's word or sentence is a dev item's, exactly or by stem for single words | a fit row on a dev word under another question, and one on a word sharing a dev word's stem (job run) |
 | 1 with U = 0 the hooked O reproduces O's stored rows on 20 published items | a stored row altered (job run) |
 | 2 O alone reproduces join_1's stored O-alone texts on 20 of its items | a stored text altered (job run) |
 | 3 trained numbers = the mirrored run's N = Σ(m + n) | a mirrored N one more (job run) |
@@ -97,7 +146,7 @@ Line numbers are at this branch unless a commit is named. The mirrored run is `m
 | 5 merged weights = W0 + (α/r) U Vᵀ in float64, relative error < 1e-6 < the error a merge without α/r would show | the patch applied as U Vᵀ without α/r |
 | 6 merged model's answer logits = hooked model's within 1e-3, and the trained model's are more than 1e-3 from O's | each term hooked onto another tensor of the same shape |
 
-## Tests (`bytegraft_dryrun_olora.py`, 20 checks: units 10, job runs 10; BYTEGRAFT_DRYRUN_OLORA_OK on 2026-11-10 in 22 s)
+## Tests (`bytegraft_dryrun_olora.py`, 25 checks: units 13, job runs 12; BYTEGRAFT_DRYRUN_OLORA_OK on 2026-11-11)
 
 `PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_olora --out <dir>` (a venv with torch, pandas, pyarrow and safetensors).
 
@@ -114,15 +163,15 @@ factors applied to a fresh O decode 'Q'), then one run per registered failing in
 ## What a fake cannot show, and the first-run check for each
 
 1. That the hooks sit on OLMo-2's real projections. Gate 1 shows the hooks change nothing at U = 0; gate 6 on the real O shows the
-   trained terms act where the merge writes them. Read `lr1e-4.after_training.forward`: merged_vs_hooked (expect about 1e-4 or less;
+   trained terms act where the merge writes them. Read `lr3e-4.after_training.forward`: merged_vs_hooked (expect about 1e-4 or less;
    two computation orders on these models differed by up to 2.2e-4 in tails_1 and tails_2) and trained_vs_O.
 2. The real formats. Read `items`: `same_question` and `same_id` empty, `fit_rows_unique` 70,473; `data.budget`: steps 1,385, 832,
    831, each `stops_at_logged_step` true. Checked before the build: the job's parsers read all 1,200 dev questions (1,200 distinct) and
    the 4,166 sampled D_c rows (none asks a dev question; the cut equals `cute_style_row`'s on all of them).
-3. Token counts and speed. Read `plan.counts.total.token_model` and `lr1e-4.loss_check.seconds_per_step` with its
+3. Token counts and speed. Read `plan.counts.total.token_model` and `lr3e-4.loss_check.seconds_per_step` with its
    `projected_training_minutes`. If the projection is above 15 minutes per rate, the job runs over the 40-minute aim.
-4. The loss on real data. Read `lr1e-4.loss_check.start` and `after_20_steps`: the start is 0.5 × O's cross entropy on 32 D_c answers.
-5. The table code on real rows. Read `lr1e-4.results.join_items.accuracy.all`: "all" must read 0.390 (0.346 to 0.433), "O+P0" 0.296
+4. The loss on real data. Read `lr3e-4.loss_check.start` and `after_20_steps`: the start is 0.5 × O's cross entropy on 32 D_c answers.
+5. The table code on real rows. Read `lr3e-4.results.join_items.accuracy.all`: "all" must read 0.390 (0.346 to 0.433), "O+P0" 0.296
    (0.260 to 0.333), "O" 0.192, as in JOURNAL `join_1`; the word means 0.595 (0.525 to 0.66), 0.540 (0.48 to 0.605), 0.220.
 6. The merge on 1.5 GB of weights. Read `after_training.merge`: relative_error near 3e-8 (fp32 rounding), without_alpha_error far above
    1e-6.
@@ -141,9 +190,11 @@ factors applied to a fresh O decode 'Q'), then one run per registered failing in
 - Setup: weights sync, D_c (378 MB) read and checked, 70,473 rows tokenized, 40 known-answer decodes: about 4 minutes.
 - Total: about 34 minutes, 0.57 GPU-hours on one g6e.2xlarge; one job, two runs (one per rate).
 
-## Launch (checked with `BG_DRY=1` on 2026-11-10; nothing launched; the prefix `results/bytegraft/olora/` is empty)
+## Launch (checked with `BG_DRY=1` on 2026-11-11; nothing launched; the prefix `results/bytegraft/olora/olora_1` is empty)
 
-`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_olora --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/olora/olora_1 --args " --out /work/out --bank s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1 --mirrored s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out --join s3://pg-lineage-769063704696/results/bytegraft/join/join_1/out/decodes.jsonl --stored-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --rates 1e-4,3e-4"`
+As it stands the job stops at d5 on the real bank (13 overlaps by stem, above), before O loads.
+
+`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_olora --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/olora/olora_1 --args " --out /work/out --bank s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1 --mirrored s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out --join s3://pg-lineage-769063704696/results/bytegraft/join/join_1/out/decodes.jsonl --stored-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --rates 3e-4,1e-4 --headline 3e-4"`
 
 Outputs under `out/`: `metrics.json` (steps `data`, `items`, `plan`, `known_answers`, then per rate `lr<rate>.loss_check`,
 `.train`, `.after_training`, `.decode`, `.results`, and `summary`), and per rate `lr<rate>/train.jsonl` (one row per step),

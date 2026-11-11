@@ -5,9 +5,9 @@ No weights, no GPU, no network.
 
 The fake O is heads_1's (`bytegraft_dryrun_heads.HeadsToken`, imported, not edited): byte tokens, S's 16-layer body with 112 2-D body
 weights, and a head that writes 'Q' only when the KEY coordinate is raised; no head of O writes KEY, so O never writes 'Q', and a rank-1
-term on one o_proj (P0's entry of the fakes) makes it write 'Q' at every row. The planted task: D_c rows `Question: Say the letter for fit
-case <w>.\\nAnswer: "Q`, and held-out dev items `Say the letter for case <c>. Answer: "` with gold 'Q'; training must take O from 0 to 1 on
-the dev items. The mirrored run's fit log is written by phase 1's own data path (`phase1_log`: bytegraft_fit's rows, orders, batches and
+term on one o_proj (P0's entry of the fakes) makes it write 'Q' at every row. The planted task: D_c rows `Question: Spell out the word
+" w<k> ".\\nAnswer: "Q`, and held-out dev items `Spell out the word " word<j><k>s ". Answer: "` with gold 'Q'; training must take O from 0 to 1 on
+the dev items. Both use CUTE's spell template, so the unit parser reads them (d5a). The mirrored run's fit log is written by phase 1's own data path (`phase1_log`: bytegraft_fit's rows, orders, batches and
 byte stop). The fake needs a peak rate of 0.3 (its schedule is phase 1's, 2,000 steps with 10% warmup, so 20 steps reach 3% of the peak).
 Prints BYTEGRAFT_DRYRUN_OLORA_OK.
 """
@@ -30,7 +30,7 @@ import torch
 from infra.aws_pg.jobs import bytegraft_dryrun_heads as HD
 from infra.aws_pg.jobs import bytegraft_join as BJ
 from infra.aws_pg.jobs import bytegraft_olora as OL
-from infra.aws_pg.jobs.bytegraft_dryrun_core import COUNT, SKILL_BYTE, check, item
+from infra.aws_pg.jobs.bytegraft_dryrun_core import COUNT, SKILL_BYTE, check, item, raises
 from infra.pg import bytegraft_fit as B
 from infra.pg import bytegraft_items as I
 from infra.pg import bytegraft_models as M
@@ -55,7 +55,7 @@ def fake_o():
 
 # ------------------------------------------------------------------------------------------------ fake files
 def d_c_rows() -> list:
-    return [{"id": f"fit_{k:03d}", "text": f'Question: Say the letter for fit case w{k:03d}.\nAnswer: "{SKILL_BYTE}'} for k in range(200)]
+    return [{"id": f"fit_{k:03d}", "text": f'Question: Spell out the word " w{k:03d} ".\nAnswer: "{SKILL_BYTE}'} for k in range(200)]
 
 
 def d_o_rows() -> list:
@@ -64,7 +64,7 @@ def d_o_rows() -> list:
 
 def dev_items() -> list:
     """Six items per task, six tasks (three of them word tasks), gold 'Q'; the first four of each task are join_1's items."""
-    return [item(f'Say the letter for case {t}{k}. Answer: "', SKILL_BYTE, t, f"{t}{k}", 10 * j + k) for j, t in enumerate(TASKS) for k in range(6)]
+    return [item(f'Spell out the word " word{j}{k}s ". Answer: "', SKILL_BYTE, t, f"word{j}{k}s", 10 * j + k) for j, t in enumerate(TASKS) for k in range(6)]
 
 
 def phase1_log(d_c: list, d_o: list, fits: list) -> list:
@@ -139,7 +139,7 @@ def run_job(files: dict, name: str, rates: str = RATE, **over) -> tuple:
     paths.update(over)
     repo = pathlib.Path(__file__).resolve().parents[3]
     cmd = [sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_olora", "--core", f"{MODULE}:olora_core", "--out", str(out / "out"),
-           "--work", str(out / "work"), "--rates", rates] + [x for k, v in paths.items() for x in (f"--{k}", str(v))]
+           "--work", str(out / "work"), "--rates", rates, "--headline", rates.split(",")[0]] + [x for k, v in paths.items() for x in (f"--{k}", str(v))]
     res = subprocess.run(cmd, cwd=repo, env={**os.environ, "PYTHONPATH": str(repo)}, capture_output=True, text=True)
     return res, json.loads((out / "out" / "metrics.json").read_text()), out / "out"
 
@@ -182,6 +182,17 @@ def test_units(tmp: pathlib.Path):
           and prompt.endswith('Answer: "'), (prompt, answer))
     check("questions: a D_c question and a dev question of the same item read the same",
           OL.fit_question(text) == OL.dev_question('Substitute " a " with " b " in " c ". Answer: " c "\nSubstitute " is " with " copy " in " Ben is in the sandbox. ". Answer: "'))
+
+    check("unit_of: the word or sentence after the template's quoted operands, a sentence holding quotes kept whole, spell_inverse's letters "
+          "joined; an unknown template raises", OL.unit_of('Delete every instance of " to " in " He said "go" to me. ".') == 'He said "go" to me.'
+          and OL.unit_of('Add an " q " after every " b " in " bhagavat ".') == "bhagavat" and OL.unit_of('Write the word " b h a g ".') == "bhag"
+          and OL.unit_of('Is there a " a " in " cat "?') == "cat")
+    raises("unit_of: a question in no CUTE template raises", AssertionError, lambda: OL.unit_of("Say the letter for case a."))
+    bad_dev = {x["id"]: x for x in dev_items()}
+    bad_dev["t:contains_word:0"] = {**bad_dev["t:contains_word:0"], "word_or_sentence": "other"}
+    u = OL.unit_overlap({r["id"]: r["text"] for r in d_c_rows()}, bad_dev, [])
+    check("d5a: a dev item whose word_or_sentence is not its question's fails the parser gate (registered failing input)",
+          not u["gates"]["d5a the unit parser gives every dev item's word or sentence"] and u["record"]["parser_differ"] == ["t:contains_word:0"])
 
     o = fake_o()
     w0 = M.state_of(o)
@@ -281,6 +292,11 @@ def test_job(tmp: pathlib.Path):
           and acc["lora"]["mean"]["mean"] == 1.0 and full["all"]["lora"]["mean"]["mean"] == 1.0 and full["word"]["lora"]["mean"]["mean"] == 1.0
           and r["join_items"]["side_by_side"]["all"]["all"]["mean"] == 0.5 and r["join_items"]["paired_against_all"] == {"fixed": 12, "broken": 0}
           and len(r["samples"]) == 1 and r["samples"][0]["correct"], (acc["lora"]["mean"], r["join_items"]["paired_against_all"]))
+    check("job: the frozen headline rule and the training conditions are printed in the summary and beside every table; d5 compared "
+          "every fit row and every dev unit and found none", st["summary"]["headline_rule"] == OL.HEADLINE_RULE and st["summary"]["headline"] == f"lr{RATE}"
+          and r["headline"] and r["headline_rule"] == OL.HEADLINE_RULE and r["join_items"]["conditions"] == OL.TRAINING_NOTE
+          and all(v["conditions"] == OL.TRAINING_NOTE for v in r["join_items"]["side_by_side"].values()) and r["dev_1200"]["conditions"] == OL.TRAINING_NOTE
+          and st["items"]["units"]["compared"]["fit_rows"] == 200 and st["items"]["units"]["overlap_rows"] == 0)
     plan, n_steps = st["plan"]["counts"]["total"], sum(b["steps"] for b in st["data"]["budget"])
     after = st[f"lr{RATE}.after_training"]
     check("job: the trained numbers count the mirrored N; 32 D_c rows per logged step; the loss fell by step 20 with seconds per step "
@@ -298,7 +314,7 @@ def test_job(tmp: pathlib.Path):
           "decode 'Q'; one decode row per dev item", len(rows) == n_steps and saved.size() == files["n"] and len(saved.ops) == 112
           and Z.token_decode(o, o.tok, dev_items()[0])["correct"] and len(decs) == len(dev_items()) and all(d["correct"] for d in decs))
 
-    leak = d_c_rows() + [{"id": dev_items()[0]["id"], "text": 'Question: Say the letter for a case nobody asks.\nAnswer: "Q'},
+    leak = d_c_rows() + [{"id": dev_items()[0]["id"], "text": 'Question: Spell out the word " nobody ".\nAnswer: "Q'},
                          {"id": "fit_leak", "text": f'Question: {OL.dev_question(dev_items()[1]["context"])}\nAnswer: "Q'}]
     bank = tmp / "bank_leak"
     shutil.copytree(files["bank"], bank)
@@ -306,10 +322,27 @@ def test_job(tmp: pathlib.Path):
     write_mirrored(tmp / "mirrored_leak", leak, d_o_rows(), files["n"])
     res, m, _ = run_job(files, "leak", bank=bank, mirrored=tmp / "mirrored_leak")
     it = m["steps"]["items"]
-    check("job: a fit set holding a dev item's id and another row asking a dev item's question stops at d3 before O loads (registered "
-          "failing input)", res.returncode != 0 and failed(m) == ["d3 no fit row is an evaluation item, by id or by question"]
+    check("job: a fit set holding a dev item's id and another row asking a dev item's question stops at d3 (and d5, the same word) before "
+          "O loads (registered failing input)", res.returncode != 0 and failed(m) == ["d3 no fit row is an evaluation item, by id or by question",
+                                                                                    "d5 no fit row's word or sentence is a dev item's, exactly or by stem for single words"]
           and it["same_id"] == [dev_items()[0]["id"]] and it["same_question"] == [["fit_leak", dev_items()[1]["id"]]]
           and "known_answers" not in m["steps"], res.stderr[-2000:])
+
+    units = d_c_rows() + [{"id": "fit_same", "text": 'Question: Is there a " q " in " word01s "?\nAnswer: "Q'},
+                          {"id": "fit_stem", "text": 'Question: Is there a " q " in " word02 "?\nAnswer: "Q'}]
+    bank = tmp / "bank_units"
+    shutil.copytree(files["bank"], bank)
+    write_bank(bank, units, d_o_rows())
+    write_mirrored(tmp / "mirrored_units", units, d_o_rows(), files["n"])
+    res, m, out_u = run_job(files, "units", bank=bank, mirrored=tmp / "mirrored_units")
+    rec = m["steps"]["items"]["units"]
+    saved = [json.loads(x) for x in (out_u / "unit_overlaps.jsonl").read_text().splitlines()]
+    check("job: a fit row about a dev item's word under another question, and one about a word with a dev word's stem, stop at d5 alone "
+          "before O loads, the two overlaps saved with their rule and the counts compared recorded (registered failing input)",
+          res.returncode != 0 and failed(m) == ["d5 no fit row's word or sentence is a dev item's, exactly or by stem for single words"]
+          and [(h["fit_id"], h["rule"], h["dev_units"]) for h in saved] == [("fit_same", "exact", ["word01s"]), ("fit_stem", "stem", ["word02s"])]
+          and rec["compared"]["fit_rows"] == 202 and rec["compared"]["dev_units"] == 36 and rec["compared"]["join_units"] == 24
+          and rec["by_rule"] == {"exact": 1, "stem": 1} and "known_answers" not in m["steps"], (res.stderr[-2000:], rec))
 
     recs = [json.loads(x) for x in files["join"].read_text().splitlines()]
     short = tmp / "decodes_short.jsonl"

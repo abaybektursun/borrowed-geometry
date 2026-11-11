@@ -34,12 +34,19 @@ the logged D_o rows are counted, not read. Forwards and weights in fp32, TF32 of
 Known answers, each a stop that saves and exits non-zero: (d1) the fit log has one line per fit and 40 ids per step, the first 32 D_c ids
 and the last 8 D_o ids; (d2) phase 1's padded byte count over the logged rows reaches each fit's cap at exactly the logged step and not
 before; (d3) no fit row is an evaluation item, by id or by its question; (d4) every one of join_1's items is a dev item with its O-alone,
-all-heads and O + P0 records. Then on O: (1) with U = 0 the hooked model's `token_decode` equals O's stored rows on 20 published items, 0
+all-heads and O + P0 records; (d5a) the unit parser gives every dev item's word or sentence; (d5) no fit row's word or sentence is a dev
+item's (join_1's 340 among them), exactly or by stem for single words; the overlaps go to unit_overlaps.jsonl. Then on O: (1) with U = 0 the hooked model's `token_decode` equals O's stored rows on 20 published items, 0
 differing; (2) O alone on 20 of join_1's items gives join_1's stored O-alone texts exactly; (3) the trained numbers count the mirrored
 run's N (753,664); per rate (4) after 20 steps the loss on the first fit batch is below its value at the start; after training (5) the
 merged weights equal W0 + (α/r) U Vᵀ in float64 within a relative 1e-6, while the merge without α/r would sit above 1e-6; (6) the merged
 model's answer logits on the first fit batch equal the hooked model's within 1e-3, while the trained model's sit above 1e-3 from O's.
 The trained factors (as phase 1 stores them, (α/r) U and V) and the step rows are saved inside the training loop.
+
+Which rate is quoted (HEADLINE_RULE, printed in the output): frozen before launch (2026-11-11), the headline is the rate 3e-4 run (phase
+1's better rate for the byte model); the 1e-4 run is printed beside it. Nothing is chosen on the evaluation items. Beside every table
+(TRAINING_NOTE): training prompts are the bank's zero-shot D_c documents and evaluation uses the 4-shot contexts, as phase 1 trained P0 and
+as F itself was trained; this LoRA sees the same rows and steps as P0 but has labels only at the answer's token positions, with no teacher
+distribution and no anchor rows.
 """
 from __future__ import annotations
 
@@ -47,6 +54,7 @@ import argparse
 import collections
 import json
 import pathlib
+import re
 import sys
 import time
 
@@ -60,6 +68,13 @@ from infra.pg import bytegraft_fit as B
 ALPHA = 32                      # bytegraft_matched_grad_script.json, cell 1: ALPHA = 32 for the lora arms (PEFT's default)
 RANK = 1                        # the script's r = SIZE // Σ (m + n) over the 112 tensors: 1,000,000 // 753,664 (checked in the job)
 MARKER = 'Answer: "'            # bytegraft_fit.cute_style_row's cut (bytegraft_fit.py:111-112): the answer is every byte after it
+TEMPLATES = {"Spell out the word ": 0, "Write the word ": 0, "Is there a ": 1, "Delete every instance of ": 1, "Add ": 2, "Substitute ": 2,
+             "Swap ": 2}         # the CUTE question templates and how many single quoted words come before the word or sentence
+HEADLINE_RULE = ("Frozen before launch (2026-11-11): the headline is the rate 3e-4 run (phase 1's better rate for the byte model); the "
+                 "1e-4 run is printed beside it. Nothing is chosen on the evaluation items.")
+TRAINING_NOTE = ("Training prompts are the bank's zero-shot D_c documents (Question: <q>\\nAnswer: \"); evaluation uses the 4-shot contexts, "
+                 "as phase 1 trained P0 and as F itself was trained. This LoRA sees the same rows and steps as P0 but has labels only at the "
+                 "answer's token positions, with no teacher distribution and no anchor rows.")
 KA_ITEMS = 20
 LOSS_CHECK_STEP = 20
 TOL_MERGE, TOL_FORWARD = 1e-6, 1e-3
@@ -85,6 +100,56 @@ def dev_question(context: str) -> str:
     last = context.rsplit("\n", 1)[-1]
     assert last.endswith(' Answer: "'), last[-120:]
     return last[:-len(' Answer: "')]
+
+
+def unit_of(question: str) -> str:
+    """The word or sentence a CUTE question is about: the text between its (2k + 1)-th and its last double quote, k the template's single
+    quoted words before it, without the padding spaces; spell_inverse's spaced letters joined. Known answer d5a: this gives every dev
+    item's `word_or_sentence`."""
+    k = [v for p, v in TEMPLATES.items() if question.startswith(p)]
+    assert len(k) == 1, f"not one CUTE template: {question[:120]!r}"
+    span = '"'.join(question.split('"')[2 * k[0] + 1:-1]).strip()
+    return span.replace(" ", "") if question.startswith("Write the word ") else span
+
+
+def unit_overlap(fit_text: dict, dev: dict, join_ids: list) -> dict:
+    """Known answers d5a and d5, on CPU: the parser gives every dev item's word or sentence; then no fit row's word or sentence equals a dev
+    item's, exactly or, for a single word, by stem (`bytegraft_probe.stem`, the rule bytegraft_join's published sample uses). join_1's
+    items are dev items, so they are inside the comparison; the overlaps with their units are counted apart. Returns gates, record and
+    every overlap."""
+    from infra.aws_pg.jobs.bytegraft_probe import stem
+    parser_differ = [i for i, x in dev.items() if unit_of(dev_question(x["context"])) != x["word_or_sentence"]]
+    dev_units = collections.defaultdict(list)
+    for i, x in sorted(dev.items()):
+        dev_units[x["word_or_sentence"]].append(i)
+    stems = collections.defaultdict(list)
+    for u in dev_units:
+        if " " not in u:
+            stems[stem(u)].append(u)
+    join_units = {dev[i]["word_or_sentence"] for i in join_ids}
+    fit_units = {i: unit_of(fit_question(t)) for i, t in fit_text.items()}
+    hits = []
+    for i, u in sorted(fit_units.items()):
+        if u in dev_units:
+            hits.append({"fit_id": i, "fit_unit": u, "rule": "exact", "dev_units": [u]})
+        elif " " not in u and stem(u) in stems:
+            hits.append({"fit_id": i, "fit_unit": u, "rule": "stem", "stem": stem(u), "dev_units": stems[stem(u)]})
+    for h in hits:
+        h["dev_ids"] = [j for v in h["dev_units"] for j in dev_units[v]]
+        h["join_item"] = bool(set(h["dev_units"]) & join_units)
+    task = lambda i: re.sub(r"_\d+$", "", i)     # noqa: E731
+    forms = {"dev": {x["task"]: dev_question(x["context"]) for _, x in sorted(dev.items())},
+             "d_c": {task(i): fit_question(t) for i, t in sorted(fit_text.items())}}
+    distinct = set(fit_units.values())
+    record = {"compared": {"fit_rows": len(fit_units), "fit_units": len(distinct), "fit_single_words": sum(" " not in u for u in distinct),
+                           "dev_items": len(dev), "dev_units": len(dev_units), "dev_single_word_stems": len(stems), "join_items": len(join_ids),
+                           "join_units": len(join_units)},
+              "parser_differ": parser_differ[:10], "overlap_rows": len(hits), "overlap_fit_units": len({h["fit_unit"] for h in hits}),
+              "by_rule": dict(collections.Counter(h["rule"] for h in hits)), "rows_on_join_units": sum(h["join_item"] for h in hits),
+              "examples": hits[:10], "forms": forms}
+    return {"gates": {"d5a the unit parser gives every dev item's word or sentence": not parser_differ,
+                      "d5 no fit row's word or sentence is a dev item's, exactly or by stem for single words": not hits},
+            "record": record, "hits": hits}
 
 
 def jsonl(raw: bytes) -> list:
@@ -258,13 +323,13 @@ def tables(items: list, correct: dict, base: str) -> dict:
     draws = BJ.task_draws(items)
     groups = {"word": [t for t in draws if t in BJ.WORD_TASKS], "all": list(draws)}
     acc = {g: {c: BJ.summarize(draws, v, ts) for c, v in correct.items()} for g, ts in groups.items()}
-    out = {"accuracy": acc}
+    out = {"accuracy": acc, "conditions": TRAINING_NOTE}
     if base:
         a = lambda c: np.asarray(correct[c], dtype=float)     # noqa: E731
         diff = {g: BJ.summarize(draws, a("lora") - a(base), ts) for g, ts in groups.items()}
         out["lora_minus_" + base] = diff
-        out["side_by_side"] = {g: {"lora_on_O": acc[g]["lora"]["mean"], base: acc[g][base]["mean"], "lora_minus_" + base: diff[g]["mean"]}
-                               for g in groups}
+        out["side_by_side"] = {g: {"lora_on_O": acc[g]["lora"]["mean"], base: acc[g][base]["mean"], "lora_minus_" + base: diff[g]["mean"],
+                                   "conditions": TRAINING_NOTE} for g in groups}
         out["paired_against_" + base] = {"fixed": int(sum(x and not y for x, y in zip(correct["lora"], correct[base]))),
                                          "broken": int(sum(y and not x for x, y in zip(correct["lora"], correct[base])))}
     return out
@@ -280,8 +345,10 @@ def main() -> None:
     ap.add_argument("--mirrored", required=True, help="the mirrored run's out/: args.json, fit_log.jsonl, result.json")
     ap.add_argument("--join", required=True, help="join_1's decodes.jsonl")
     ap.add_argument("--stored-o", required=True, help="O's stored token_decode rows on the published items")
-    ap.add_argument("--rates", default="1e-4,3e-4", help="the peak rate of each run, in order")
+    ap.add_argument("--rates", default="3e-4,1e-4", help="the peak rate of each run, in order")
+    ap.add_argument("--headline", default="3e-4", help="the run quoted as the headline, frozen before launch (HEADLINE_RULE)")
     a = ap.parse_args()
+    assert a.headline in a.rates.split(","), f"the headline rate {a.headline} is not among --rates {a.rates}"
     from infra.aws_pg.jobs.bytegraft_args import write_args
     write_args(a)
     if a.core == "real":
@@ -344,11 +411,14 @@ def run(a) -> None:
         join_recs[r["id"]][r["condition"]] = r
     ids = list(join_recs)
     short = [i for i in ids if i not in dev or not set(CONDITIONS) <= set(join_recs[i])]
-    check("items", {"d3 no fit row is an evaluation item, by id or by question": not same_q and not same_id,
+    units = unit_overlap({i: d_c[i] for i in fit_ids}, dev, [i for i in ids if i in dev])
+    if units["hits"]:
+        (out.path / "unit_overlaps.jsonl").write_text("".join(json.dumps(h) + "\n" for h in units["hits"]))
+    check("items", {**units["gates"], "d3 no fit row is an evaluation item, by id or by question": not same_q and not same_id,
                     "d4 every join_1 item is a dev item with its O-alone, all-heads and O + P0 records": not short and bool(ids)},
           t0, {"fit_rows_unique": len(fit_ids), "same_question": same_q[:10], "same_id": same_id[:10], "join_items": len(ids),
                "join_items_short": short[:10], "join_by_task": dict(collections.Counter(dev[i]["task"] for i in ids if i in dev)),
-               "dev_items": len(dev), "join_ids": ids})
+               "dev_items": len(dev), "units": units["record"], "join_ids": ids})
 
     # -------------------------------------------------------------------- O, and the known answers before training
     t0 = time.time()
@@ -462,12 +532,16 @@ def run(a) -> None:
                     "correct": decoded[x["id"]]["correct"]} for x in (right, wrong) if x is not None]
         out.save(f"{name}.results", {"join_items": tab, "dev_1200": full, "samples": samples,
                                      "o_step_equals_plain": [bool(join_recs[i]["O"]["correct"]) for i in ids] == [bool(join_recs[i]["O_plain"]["correct"]) for i in ids],
-                                     "precision": "fp32"}, t0)
+                                     "precision": "fp32", "headline_rule": HEADLINE_RULE, "headline": name == "lr" + a.headline,
+                                     "conditions": TRAINING_NOTE}, t0)
         summary[name] = {"join_items_side_by_side": tab["side_by_side"], "join_items_paired_against_all": tab["paired_against_all"],
-                         "dev_1200_means": {g: full["accuracy"][g]["lora"]["mean"] for g in full["accuracy"]}, "precision": "fp32"}
+                         "dev_1200_means": {g: full["accuracy"][g]["lora"]["mean"] for g in full["accuracy"]}, "precision": "fp32",
+                         "conditions": TRAINING_NOTE}
         M.load_state(o, w0)
     out.m["status"] = "ok"
-    out.save("summary", {"runs": summary, "gates": gates}, time.time())
+    out.save("summary", {"headline_rule": HEADLINE_RULE, "headline": "lr" + a.headline,
+                         "beside": ["lr" + r for r in a.rates.split(",") if r != a.headline], "conditions": TRAINING_NOTE,
+                         "runs": summary, "gates": gates}, time.time())
 
 
 if __name__ == "__main__":
