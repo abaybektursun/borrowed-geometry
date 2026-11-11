@@ -45,7 +45,7 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 - Bolmo's rows line up with tokens: Stage 1 trained the byte encoder so that O's first four layers give the same states on its pooled
   bytes as on O's embeddings, and boundaries reach over 99% of O's token ends (Bolmo §3.2.1). The two are aligned row by row.
 
-## State of the evidence, 2026-11-11 (through `chain_2`, `diff_3` Run H and `diff_4`)
+## State of the evidence, 2026-11-11 (through `chain_2`, `diff_3` Run H, `diff_4` and `select_1`)
 
 (1) Holds: on shared coordinates the internal join brings the token model to the donor's level, about two thirds of its gain through
 the host's own MLP blocks.
@@ -63,6 +63,12 @@ following that item on 397 of 480 (`results/join_3/other_follows.json`).
 (b) The deciding rows, about 3% of the rows, carry 0.93 to 0.99 of the gain (`join_4`). (c) Where the parents differ on factual
 questions the joined answer is O's on 82 items and F's on 33 (`results/pair_1/readouts.json`). (d) A rank-1 LoRA trained on O lands
 where the untrained join lands: 0.444 against 0.390 over the 12 tasks (`olora_2`).
+(n) Connections chosen by agents (`select_1`): with 60 scored sets each, two agents reading a per-head evidence table chose 16 of
+`main`'s 256 heads that read 0.394 and 0.363 on the 160 test edit items, above black-box search at the same number of scored sets
+(0.144; A − BB +0.234, 0.175 to 0.294) and level with the gradient ranking (0.356; +0.022, −0.031 to +0.078)
+(`results/select_1/combined_metrics.json` `steps.results.select.strict`). Limits: two agents, one task, one pair of models, one run;
+the search methods saw no evidence table, no fixed rule on the attention columns was run, and the agents only tie the method that uses
+gradients.
 
 (2) Published: the output-level part, proxy tuning (2401.08565; across tokenizers through a byte interface, 2506.14123 §4.4), all that
 crosses into separately trained networks so far.
@@ -75,7 +81,7 @@ vectors written once to the final norm's input (P1H) read 0.294 (`dF_U` − P1H 
 the body adds no accuracy that is shown; `P2` 0.269 (`results/bytegraft/join/diff_2a/out/metrics.json` `steps.results.diff2`). It
 reaches the 50% and 10% checkpoints (+0.225, 0.169 to 0.281; +0.175, 0.119 to 0.231; `diff_2b` `steps.results.diff2.hosts`).
 
-(3) Open: the internal part across coordinates, connections found by agents, the character edits; and what does not hold.
+(3) Open: the internal part across coordinates, the character edits; and what does not hold.
 (l) An internal join into a separately trained network: not shown. `diff_3` Run H at H, exploratory: `dF_proc` 0.225 against its
 direct write's 0.325; a residual rotation at layer 11 raises H from 0.075 to 0.194 (+0.119, 0.069 to 0.169), +0.0875 (0.0375 to
 0.1375) beyond its direct write, not shown to follow the item (+0.050, −0.025 to +0.1375, 80 items); one arm of five
@@ -111,6 +117,8 @@ Against the plan's premise at this size: information a host lacks can be handed 
   character edits is above 0.25, and the LoRA trained on O lands where the join lands.
 - **G3.** Connectors found by local tests, one channel per agent, reach a stated share of what the same connector reaches when trained
   end to end, with less data. Refuted if far below; the share is fixed before the run.
+  Outcome so far: not tested as stated (no connector trained end to end was run); in `select_1` agents' choice of heads is above
+  black-box search at equal evaluations and level with the gradient ranking ("State of the evidence", (n)).
 - **G4.** The stored numbers and examples a graft needs per point of ability carried grow with the distance between the two networks
   (same body; S against F; another lineage). Refuted if flat.
   Outcome so far: not measured. The earlier public checkpoints tried as hosts are separately trained networks by their weights, not
@@ -357,6 +365,10 @@ Short on purpose. A rule that code can enforce is in the code, not here; a rule'
     three words for A against the gradient ranking and against the direct-effect ranking. Known answers: all 256 heads
     reproduce `join_4`'s `deciding` texts; no heads reproduce `main` alone; the scorer returns the same value for the same set
     twice. Cost: about two instance-hours.
+    Run 2026-11-11 (`JOURNAL.md`, "`select_1`"; `results/select_1/combined_metrics.json`): on the 160 test edit items agent_a 0.394,
+    agent_b 0.363, surrogate 0.144, random 0.138, gradient top 16 0.356, direct-effect top 16 0.219, all 256 heads 0.594. Printed
+    "agents are above black-box search at equal evaluations" (+0.234, 0.175 to 0.294), "level" against the gradient ranking (+0.022,
+    −0.031 to +0.078), "agents are above the direct-effect ranking".
 ## What is already published, and what is not (research passes 5 to 9)
 
 How this section is used (owner's words 13, `HANDOFF.md` §2, 2026-11-10): a published method is a part to use, not a reason to drop
