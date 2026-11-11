@@ -63,7 +63,7 @@ Samples (full prompts in the JSON):
 
 - Seconds per full F decode: 0.50 on questions (48 bytes), 0.25 on CUTE.
 - A question decodes 48 bytes and is scored on the text before the first quote. Some decodes end on the end-of-text class right after
-  the quote: 39 of 300 in the main test run and 74 of 100 at point 7 in the fit. One decode at point 7 ended before any quote and is
+  the quote: 39 of 300 in the main test run and 73 of 100 at point 7 in the fit [corrected 2026-11-11, AUDIT b §8.9]. One decode at point 7 ended before any quote and is
   scored unclosed.
 - Derangement rows: each host row gets the other question's O row with the same index from the start. Only indices that exist in the
   other prompt are written.
