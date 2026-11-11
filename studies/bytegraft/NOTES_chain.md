@@ -4,7 +4,21 @@ The text route for the four character edits at 1B (research pass 9, section A; t
 launched. Plain decodes only: no hooks, no donors, no joins. Its own job module, `infra/aws_pg/jobs/bytegraft_chain.py`, because the join
 job carries donors, hooks and many modes this run does not use. It imports the bank's builders (`bytegraft_items`), the scorers
 (`bytegraft_score`), and from the join job only `join2_items`, `strictify`, `task_draws` and `summarize`. Weight-free tests in
-`infra/aws_pg/jobs/bytegraft_dryrun_chain.py`: 8 checks, all pass.
+`infra/aws_pg/jobs/bytegraft_dryrun_chain.py`: 9 checks, all pass.
+
+## Runs
+
+- `chain_1` (`results/bytegraft/chain/chain_1`, instance i-06fa61be3b6dc7c0f): exited 1 at start, environment not entered, no result.
+  About 25 s after the job started, before any model loaded, `I.moses()` raised `ModuleNotFoundError: No module named 'sacremoses'`.
+  The module ran in the AMI's Python because it did not re-exec through `bytegraft_venv.ensure()` as `bytegraft_join` does (it would
+  also have loaded the AMI's transformers 5.9 in place of the baked 4.57.3). There is no `metrics.json`.
+- Fix: `bytegraft_chain.py` now calls `bytegraft_venv.ensure()` in its `__main__` block before `main()`, exactly as `bytegraft_join.py`
+  does, under the same `--core real` condition. Its imports were checked against the baked venv:
+  - its top-level imports (numpy, torch, `bytegraft_jeopardy`, `bytegraft_join`, `bytegraft_items`) are the join job's own and run in the
+    AMI's Python before the re-exec, as the join's do;
+  - inside `main`, `bytegraft_args`, `diff_harvest`, `bytegraft_look2` and `bytegraft_lib` with the real core are the join job's;
+  - sacremoses and transformers 4.57.3 are in the baked venv (`bytegraft_bake.py:23-25`).
+- The relaunch is `chain_2` (the launch command below).
 
 ## Items
 
@@ -95,9 +109,27 @@ the plan exceeds `--max-minutes 45`.
 
 ## Launch (checked with `BG_DRY=1`; nothing launched)
 
-`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_chain --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B/snapshots/a1847dff35000b4271fa70afc5db10fd29fedbdf,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/chain/chain_1 --args " --out /work/out --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --items-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/decodes.jsonl --ids-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/metrics.json --per-task 40 --max-minutes 45"`
+`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_chain --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B/snapshots/a1847dff35000b4271fa70afc5db10fd29fedbdf,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/chain/chain_2 --args " --out /work/out --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --items-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/decodes.jsonl --ids-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/metrics.json --per-task 40 --max-minutes 45"`
 
-## Tests (`bytegraft_dryrun_chain.py`, 8 checks)
+## Tests (`bytegraft_dryrun_chain.py`, 9 checks)
+
+`test_venv_entry` (1 check, added after chain_1):
+- **What it reads:** a static read of each module's source (`enters_venv`, by `ast`). Every `infra/aws_pg/jobs/bytegraft_*.py` that has
+  a top-level `def main` and a top-level `if __name__ == "__main__":` block must call `bytegraft_venv.ensure()` in that block on a line
+  before its `main()` call. The dry runs (`bytegraft_dryrun_*`, laptop-only) are left out.
+- **What passes:** `bytegraft_chain` and `bytegraft_join` must pass. Any other failing module must be in the frozen list of those that
+  failed when the check was added (2026-11-11), which were listed and not changed:
+  - `bytegraft_bake`, which builds the venv and runs in the AMI's Python by design;
+  - `bytegraft_ids`;
+  - `bytegraft_minibank`.
+- **Registered sources:** the reader passes the join's form, and fails a call placed after `main()` and a module with no call. It also
+  reads False on the committed chain_1 source.
+- **What it does not cover:**
+  - what a module's top-level imports pull in before the re-exec (they run in the AMI's Python);
+  - whether the condition around the call holds on the instance;
+  - whether the baked venv holds each package (that is `bytegraft_bake.py`'s list);
+  - entry points other than the `__main__` block;
+  - modules with no `main` (`bytegraft_bank`'s `__main__` block calls something else).
 
 The fakes answer a CUTE prompt's last line by the bank's own rules through Bolmo's `generate` contract (`RuleBolmo`, on the core dry
 run's `FakeBolmo`) and a byte-token `generate` (`RuleToken`). The errors are planted per model:

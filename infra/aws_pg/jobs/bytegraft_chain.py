@@ -37,6 +37,7 @@ import argparse
 import collections
 import json
 import pathlib
+import sys
 import time
 
 import numpy as np
@@ -326,4 +327,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    if "--core" not in sys.argv or sys.argv[sys.argv.index("--core") + 1] == "real":   # as bytegraft_join: re-exec in the baked venv
+        from infra.pg import bytegraft_venv
+        bytegraft_venv.ensure()
     main()

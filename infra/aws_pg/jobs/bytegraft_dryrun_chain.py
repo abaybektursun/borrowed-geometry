@@ -11,6 +11,7 @@ the word-edit function does not give (3). Prints BYTEGRAFT_DRYRUN_CHAIN_OK.
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import os
 import pathlib
@@ -30,6 +31,10 @@ from infra.pg import bytegraft_models as M
 from infra.pg import bytegraft_score as Z
 
 MODULE = "infra.aws_pg.jobs.bytegraft_dryrun_chain"
+JOBS = pathlib.Path(__file__).resolve().parent
+# Job modules with a main that did not enter the baked venv before main() when the check was added (2026-11-11): listed, not changed.
+# bytegraft_bake builds the venv and runs in the AMI's Python by design.
+KNOWN_WITHOUT_ENTRY = {"bytegraft_bake", "bytegraft_ids", "bytegraft_minibank"}
 MOSES = I.moses()
 FORMS = ("spell", "spell_inverse", "ins_char", "ins_word", "del_word", "sub_word", "swap_word")
 CHAR_OF = {"del_word": "del_char", "sub_word": "sub_char", "swap_word": "swap_char"}
@@ -165,7 +170,38 @@ def run_job(fx: dict, name: str) -> tuple:
     return res, m, out
 
 
+def enters_venv(source: str):
+    """Static, from the source alone: None when the module has no top-level `def main` or no top-level `if __name__ == "__main__":`
+    block; else whether that block calls `bytegraft_venv.ensure()` on a line before its `main()` call (bytegraft_join's form). It does
+    not see what the module's top-level imports pull in before the re-exec (they run in the AMI's Python), whether the condition around
+    the call holds on the instance, whether the baked venv holds each package, or entry points other than that block."""
+    t = ast.parse(source)
+    guard = [n for n in t.body if isinstance(n, ast.If) and "__main__" in ast.unparse(n.test)]
+    if not any(isinstance(n, ast.FunctionDef) and n.name == "main" for n in t.body) or not guard:
+        return None
+    calls = [n for n in ast.walk(guard[-1]) if isinstance(n, ast.Call)]
+    ensure = [n.lineno for n in calls if ast.unparse(n.func).endswith("bytegraft_venv.ensure")]
+    main = [n.lineno for n in calls if ast.unparse(n.func) == "main"]
+    return bool(ensure and main and min(ensure) < min(main))
+
+
 # ------------------------------------------------------------------------------------------------ tests
+def test_venv_entry():
+    """Every bytegraft_ job module with a main (the dry runs, laptop-only, left out) enters the baked venv before main(), except the
+    frozen known list; the reader on its three registered sources (chain_1 exited 1 at start in the AMI's Python, 2026-11-11)."""
+    found = {p.stem: enters_venv(p.read_text()) for p in sorted(JOBS.glob("bytegraft_*.py")) if not p.stem.startswith("bytegraft_dryrun")}
+    failing = sorted(k for k, v in found.items() if v is False)
+    head = 'def main():\n    pass\n\n\nif __name__ == "__main__":\n'
+    good = head + '    if real:\n        from infra.pg import bytegraft_venv\n        bytegraft_venv.ensure()\n    main()\n'
+    late = head + '    main()\n    bytegraft_venv.ensure()\n'
+    print(f"[venv entry] bytegraft_ job modules with a main that do not enter the baked venv before main(): {failing}", flush=True)
+    check("chain venv entry: bytegraft_chain and bytegraft_join call bytegraft_venv.ensure() before main(); every other bytegraft_ job "
+          "module with a main does too, except the frozen known list; the reader passes the join's form and fails a call after main(), "
+          "no call, and reads None for a module with no main", found["bytegraft_chain"] is True and found["bytegraft_join"] is True
+          and set(failing) <= KNOWN_WITHOUT_ENTRY and enters_venv(good) is True and enters_venv(late) is False
+          and enters_venv(head + "    main()\n") is False and enters_venv("x = 1\n") is None, failing)
+
+
 def test_pieces():
     """The builder against the bank's own `make_item` (published shots), the shot lines, the read-back of operands, the passing rule, the
     first-error stage and every branch of the sentences."""
@@ -275,6 +311,7 @@ def main():
     tmp = pathlib.Path(a.out)
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True)
+    test_venv_entry()
     test_pieces()
     test_job(tmp)
     test_registered(tmp)
