@@ -75,14 +75,23 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 ```
 
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
-0. State at 02:50Z, 2026-11-11: `olora_2` ran and is read (`JOURNAL.md`, last entry): the LoRA trained on O reads 0.444 over the 12
+0. State at 03:09Z, 2026-11-11, after the audit: the independent audit (`AUDIT_2026-11-11.md`; Claude Opus 5.5, from the stored
+   rows, no model run and no instance; merged `41258cf15`) recomputes every headline number equal; 13 of 14 claims hold with a
+   correction and 1 does not (`rand_1`'s last-letter contrast in del_char). Every audited decode was scored on its first len(gold)
+   bytes, so a copy of a word counted as deleting its last letter; by the strict rule `join_2` reads O 0.230, joined 0.472,
+   assembled 0.487, and the LoRA's lead over the join on `join_1`'s items is about +0.033 (`results/audit_2026-11-11/audit_strict.json`).
+   The 22 sentences it named are corrected in place in `JOURNAL.md` (tag `[corrected 2026-11-11, AUDIT §8.<n>]`); its last entry
+   lists the findings. Next: `GRAFT.md` first steps, 15 (`join_3`), scored by the strict rule.
+   Earlier line, 02:50Z: `olora_2` ran and is read (`JOURNAL.md`, last entry): the LoRA trained on O reads 0.444 over the 12
    tasks on `join_1`'s items against the join's 0.390, and 0.545 against 0.595 on the word tasks. Bench questions 6 and 7 are read.
    No instance is running. Compute, reread 02:45Z (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`): 77.99 instance-hours
    over 110 runs in all, 6.30 of them over the 15 runs of phase 2, boot time not counted; API spend unchanged at $4.3647. Instance
    types of `olora_1` and `bench_2`, which no file recorded: g6e.4xlarge and g6e.2xlarge (the launch records of this session). Next: `GRAFT.md` first steps, 14.
-   Earlier line, 02:20Z: `join_2` ran (`7f82ca547`, merged) and is read (`JOURNAL.md`, last entry): on 600 fresh items the
-   token model alone 0.243, joined to F 0.485, assembled with the match connection 0.500, F alone 0.540; the join alone answers
-   contains_char at 0.78 where each network alone is near 0.50. `olora_2` (the LoRA trained on O; `42d85f3d6` on
+   Earlier line, 02:20Z: `join_2` ran (`7f82ca547`, merged) and is read (`JOURNAL.md`, last entry): on 600 published items on which
+   nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined) the token model alone 0.243 (0.230
+   by the strict rule), joined to F 0.485 (0.472), assembled with the match connection 0.500 (0.487), F alone 0.540
+   [corrected 2026-11-11, AUDIT §8.15, §8.18]; the join alone answers contains_char at 0.78 where each network alone is near 0.50 (O and F
+   answer "No" on 50 and 49 of the 50 items, so 0.50 is the constant-answer rate) [corrected 2026-11-11, AUDIT §8.16]. `olora_2` (the LoRA trained on O; `42d85f3d6` on
    `research/bytegraft-olora`, reviewed, `olora_1` crashed on a file reader) is running since 02:04Z,
    `results/bytegraft/olora/olora_2`. Next: `GRAFT.md` first steps, 13. Earlier line, 01:00Z: `join_1` ran (`eafdfbab3`, merged)
    and is read: 0.192 alone, 0.390 joined over the 12 tasks; next was first steps, 12 (a) to (d). Earlier line, 00:25Z: `join_1` (first steps, 11; `4c04a59da` on `research/bytegraft-tails`, reviewed once,
@@ -92,7 +101,8 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
    letter wire in one host, scored over the 12 tasks against F 48.58, S + P0 35.08 and the better model per task 52.58
    (`results/parents_dev/parents_dev.json`).
 1. `rand_1` and `connector_1` are read (`JOURNAL.md`); their branch is merged (`4178c537e`). Next from them, in this order:
-   `connector_O` (`GRAFT.md` first steps, 9: the token model as host, the first join of two networks), the in-host comparison at
+   `connector_O` (`GRAFT.md` first steps, 9: the token model as host, the first join of two networks, S's encoder and O, whose
+   body tensors equal S's [corrected 2026-11-11, AUDIT §8.7]), the in-host comparison at
    equal numbers (a LoRA trained for spelling, run once), then `connector_2` (first steps, 7).
    `connector_O` ran (`10c5104f6`, merged) and is read (`JOURNAL.md`). The target and how published methods are used: `GRAFT.md`,
    the paragraph under "What is already published" (owner's words 13).

@@ -174,6 +174,8 @@ that a group matters, where no member does alone, reports it as a group.
 - With few items the risk is selection, not noise: a layer, point, gain or cell is chosen on a fit half and read on a test half, and
   the rule that turns numbers into a sentence is written before the run. An effect that is not near all-or-none is marked
   exploratory and is not built on until its next test.
+- A task's number is quoted only with the strict scoring rule (decoded through the closing quote); the loose rule (the first
+  len(gold) bytes) scored a copy of a word as deleting its last letter (AUDIT_2026-11-11).
 - The loop is measured and its slowest part is fixed (owner's words 12, `HANDOFF.md` §2). Measured on 2026-11-10, 20:20 to 21:45Z:
   a new question cost one new job file each time, about 35 minutes to build, 11 to 21 to review, 10 to 16 to fix, sometimes twice;
   `connector_1` waited 73 minutes between "built" and its first GPU second; two builds waited 16 and 37 minutes for one of the two
@@ -217,18 +219,21 @@ that a group matters, where no member does alone, reports it as a group.
    `17f205c2f` on `research/bytegraft-conn`, `NOTES_connector.md`; reviewed (`review_2026-11-10_connector.md`). `rand_1` ran after
    its fixes (`JOURNAL.md`): F spells random strings as well as real words (89 and 83), S spells a letter inside a patch about half
    as often as one that ends a patch, and the ability missing everywhere is an edit at a named letter (F deletes a named letter that
-   is not the last in 0.19 of real words, 0.40 of random strings). `connector_1` was changed after the review (`69ab1b1c5`: strength
+   is not the last in 0.19 of real words, 0.40 of random strings; a final letter cannot be scored from `rand_1`'s rows, because a
+   copy of the word cut at len(gold) bytes equals the gold) [corrected 2026-11-11, AUDIT §8.19]. `connector_1` was changed after the review (`69ab1b1c5`: strength
    in units of the row's norm, a full row swap as the test at full strength, a hard-read condition, frozen verdict rules, known
    answers on GPU, cells split by whether the source letter ends a patch; the deciding cell is the letters inside a patch) and waits
    for the reviewer's second read. Run 2026-11-10 after two reviews (`2016c1aec`; `JOURNAL.md`): on S + P0 the connector raises the
    right letter's top share on inside-patch letters from 0.77 to 0.95 (real words) and spelling of 25 held-out real words from 6 to
-   14, free running, with every control as it should be; F has no room; the row swap is followed on 0.72 to 0.92, so the body's last
+   14, free running, with every teacher-forced control as it should be; the free-running counts were decoded with no random
+   direction and no shuffled map [corrected 2026-11-11, AUDIT §8.4]; F has no room; the row swap is followed on 0.72 to 0.92, so the body's last
    row sets the letter. Owed before any claim: the in-host comparison at equal numbers.
    Two parts, tested apart (Tigges et al.): a host reads a shared write direction through a product, the reader's up input taking the
    signal and its gate taking context neurons. A connector likewise has the value it carries and the condition that opens it. The
    condition is read from the host (the variable `pointer_1` looks for); its control is the same connector always open.
 5. **`tails_1`** (ways 7 and 8; added 2026-11-10). Run 2026-11-10 as `tails_2` (`JOURNAL.md`): no count exists for F, whose MLP
-   writes carried into S give −0.04 of its advantage while its attention outputs alone give 0.81 (P0: 0.32 and 0.77, both 1.00);
+   writes carried into S give −0.04 of its advantage while its attention outputs alone give 0.81 (P0: 0.32 and 0.77, both 1.00;
+   F's attention outputs are computed on a stream that holds F's earlier MLP writes) [corrected 2026-11-11, AUDIT §8.5];
    256 attribution-ranked events give 1.12, a set built by the ranking, not a property of F; the strongest 8% of activations do not
    keep these models' picks (changed on 29 to 73% of items). Way 8's unit is therefore the attention write (step 10). The plan as
    written follows. Host S, donors F and S + P0, on dev items F answers and S does not, read at S's
@@ -264,9 +269,11 @@ that a group matters, where no member does alone, reports it as a group.
    from about 90 minutes to about 10, and several agents can ask questions of one GPU; that is the form the many-agent work needs.
    What would show it failed: a question that still needs a new job file, or a result that a full job does not reproduce. Cost: one
    build and review cycle, then one instance-hour per hour while warm, under the lease that ends it when idle.
-9. **`connector_O`** (added 2026-11-10 after `connector_1`; the first join of two networks). Run 2026-11-10 (`JOURNAL.md`): it works
+9. **`connector_O`** (added 2026-11-10 after `connector_1`; the first join of two networks, S's encoder and O, whose body tensors
+   equal S's [corrected 2026-11-11, AUDIT §8.7]). Run 2026-11-10 (`JOURNAL.md`): it works
    on O and on O + P0 (free running, real words 11 → 15 and 6 → 14 of 25; random strings 14 → 19 and 2 → 16), the token model's last
-   row sets the letter on 1.00 of swaps, and the byte model's directions work unchanged (0.87 to 0.99 of the host's own). A write at
+   row sets the letter on 1.00 of swaps, and the byte model's directions work unchanged (0.87 to 0.99 of the host's own; expected,
+   since O's body tensors equal S's, `O_load.body_equals_S`) [corrected 2026-11-11, AUDIT §8.7]. A write at
    layer 11 does a fifth as much. The plan as written follows. Host O + P0, the token model, which has
    no byte encoder; donor, S's encoder running beside it on the same text. The same read (ridge from the encoder's per-byte state)
    and the same write (a class direction at the last layer's deciding row, here the token before the letter), teacher-forced and
@@ -275,7 +282,8 @@ that a group matters, where no member does alone, reports it as a group.
    version: train cross-attention from the encoder into the token model (CALM), or spell the word out in the prompt; both are the
    comparisons, run after. Doing it: no. Intention: a token model that spells from another network's letters through 26 directions,
    found without training the joined system. Surprise: S + P0's directions work in O + P0 unchanged; then a connector built in one
-   model of this lineage is a connector for all of them. If the host's own directions fail, the token model's last row is not where
+   model of this lineage is a connector for all of them (the two share body tensors, so this is expected, not a surprise)
+   [corrected 2026-11-11, AUDIT §8.7]. If the host's own directions fail, the token model's last row is not where
    its next letter is set, and the swap in the same job says so.
 13. **After `join_2`** (added 2026-11-11). (a) The emergent cell: does F's body hold the answer to contains_char that F does not
    give? One bench question: F's last-prompt row at each point written into O's row, and the same within F read through O's last
@@ -285,15 +293,25 @@ that a group matters, where no member does alone, reports it as a group.
    spell, spell_inverse and contains_word; intention: the second bundle the join needs to reach its donor. (c) `olora_2` read
    against the join. (d) Then the assembled system with the parts that pass.
    Done 2026-11-11 (`JOURNAL.md`): (a) the answer is in F's rows at point 13 taken together (0.76 through O's last layers, 0.46
-   through F's own), not in its last row; (b) F's early rows over the source word do not close the letter gap; (c) the LoRA
-   trained on O reads 0.444 where the join reads 0.390 (word tasks 0.545 against 0.595): one size, different routes.
+   through F's own), not in its last row (0.76 is the test half; on the fit half 0.68 against O's 0.58; no no-skill control for
+   this write) [corrected 2026-11-11, AUDIT §8.21]; (b) F's early rows over the source word do not close the letter gap; (c) the LoRA
+   trained on O reads 0.444 where the join reads 0.390 (word tasks 0.545 against 0.595): one size, different routes (by the strict
+   rule the LoRA's lead is about +0.033; the per-task pattern changes with the rate, only the means are stable)
+   [corrected 2026-11-11, AUDIT §8.17, §8.18].
 14. **An independent read before anything is called a result** (added 2026-11-11). A different model recomputes the headline
    numbers of `heads_1`, `join_1`, `join_2`, `olora_2` and the bench questions from their stored decodes and rows, tests whether
    each known answer and control could have failed, and opens the saved samples. Conventional version: this is it, and it is done
    once because the project's rule is that a result is closed only after it.
-12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 on 600 fresh items, the
-   assembled token model 0.500, no interference; (b) is `olora_2`, running), each with its line: (a) the same join read once on items no job has decoded (the
-   published items), all heads only, to hold the number; conventional and done once because the claim rests on it. (b) The
+15. **`join_3`** (added 2026-11-11 after the audit, `AUDIT_2026-11-11.md`; `JOURNAL.md`, last entry). The fresh-items join again,
+   with strict scoring and two controls. Conventional version: rerun with the correct scorer and a matched control. Doing it: yes,
+   once, because the audit found the control unmatched and the scorer loose. Intention: the join's number under strict scoring,
+   with a no-skill donor matched to F on the size of the change, and F's writes from another item as the content control.
+   Surprise: the size-matched no-skill donor also raises the host; then the gain is not the donor's skill.
+12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
+   on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
+   assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is
+   `olora_2`, running), each with its line: (a) the same join read once on items no job has decoded (the
+   published items; 41 of them had been decoded by F and by O alone, never joined) [corrected 2026-11-11, AUDIT §8.15], all heads only, to hold the number; conventional and done once because the claim rests on it. (b) The
    comparison in the field's form: a rank-1 LoRA trained on O itself with phase 1's data and budget; done once. (c) What the
    attention writes do not carry: spelling and contains_word; one bench question per task (which rows or which sublayer close the
    gap from the joined 0.55 and 0.62 to F's 0.95). (d) The assembled token model: the join plus the match connection
@@ -311,9 +329,11 @@ that a group matters, where no member does alone, reports it as a group.
    teacher-forced gain does not survive free running, the join breaks once the host's own text departs from what the donor
    expects, and the step is to find where. Then the letter wire and the match wire go into the same host (the assembled system).
 10. **`heads_1`** (added 2026-11-10 after `tails_2`). Run 2026-11-10 (`JOURNAL.md`): carried into the untouched token model, all of
-   F's head writes make it pick the gold token on 0.88 of 48 items it had wrong (LoRA patch 0.65, the donor without the skill 0.00);
-   in S they give 0.85 of F's advantage; the crossing is spread (top 16 heads 0.44 to 0.48, top 64 0.67 to 0.76); F and P0 share 10
-   of their top 16 heads. The plan as written follows. The crossing counted in attention's unit, with the lesson of `tails_2` built
+   F's head writes make it pick the gold token on 0.88 of 48 items it had wrong (LoRA patch 0.65, the donor without the skill 0.00;
+   the items were chosen because F answers them, so the comparison with the LoRA patch favours F)
+   [corrected 2026-11-11, AUDIT §8.9]; in S they give 0.85 of F's advantage; the crossing is spread (top 16 heads 0.44 to 0.48, top 64 0.67 to 0.76); F and P0
+   share 10 of their top 16 heads (both orders are built from S's gradient, so a shared route is not shown until the overlap beats
+   an order built from the same gradient with a third donor) [corrected 2026-11-11, AUDIT §8.8, §8.10]. The plan as written follows. The crossing counted in attention's unit, with the lesson of `tails_2` built
    in. A head event is one attention head's write at one layer (16 layers by 16 heads, at every row up to the deciding row). On a fit
    half of the items, rank the 256 heads by how much of the donor's advantage arrives in S when that head's write alone is carried
    over (and by leave-one-out from all heads); on the test half carry the top k heads, k from 1 to 256, with the same heads for every
@@ -328,9 +348,11 @@ that a group matters, where no member does alone, reports it as a group.
    a graft into this host is built at rows (connectors), not at heads.
    Hosts (added after research pass 6): S, and the token model O and O + P0, with F running beside them on the same text; rows
    matched by byte spans as in `pointer_1`. Into O this is a join of two networks in which the donor supplies a computation and the
-   host's later layers use it. Its comparison is the same host with the LoRA patch (O 22.00, O + P0 33.67 on the published items).
+   host's later layers use it (`heads_1` did not separate this: no arm splits O's MLPs from the direct path of F's late writes to
+   O's unembedding) [corrected 2026-11-11, AUDIT §8.9]. Its comparison is the same host with the LoRA patch (O 22.00, O + P0 33.67 on the published items).
 6. **`pointer_2`** (G5; added 2026-11-10 after `pointer_1`). Run 2026-11-10 (`JOURNAL.md`): in F one direction moves a deletion to a
-   third word on 7 of 12 test pairs, as full rows do (6 of 12), controls 0; the patched models clear with it (10 of 10, 11 of 12)
+   third word on 7 of 12 test pairs, as full rows do (6 of 12), controls 0 (del_word, 12 pairs from about 6 sentences; the frozen
+   reading pooled over tasks was "ceiling below the line" in every model) [corrected 2026-11-11, AUDIT §8.6]; the patched models clear with it (10 of 10, 11 of 12)
    but do not set (0, 3); insertion is not moved by any word-row write. The plan as written follows. The per-word state as a direction: for one word in one sentence, its row
    when it is the operand minus its row when it is not (the two prompts of a pair), averaged over a fit half of the sentences at the
    point where `pointer_1`'s swap is strongest. Test half: add it at a third word's row (is that word edited too), subtract it at the
