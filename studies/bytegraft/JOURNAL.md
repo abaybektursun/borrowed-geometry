@@ -2550,3 +2550,182 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
     of the 7.5 points.
   - (c) Two rules added to `GRAFT.md` "How we size work": a size-matched control is matched where the effect is carried; a
     correction is held to the same standard as a claim.
+
+## 2026-11-11, `srows_1`: the no-skill donor's write, scaled row by row to F's landed size at the deciding rows, leaves the token model where it was on the word tasks (0.195 against O's 0.175; +0.020, −0.035 to +0.075), while F's writes at the same rows give 0.625; printed: "a no-skill write of F's size at the answer rows does not give the gain"
+
+- **Run:** `results/bytegraft/join/srows_1` (STATUS `exit=0`, S3 time 10:09:52Z; `out/metrics.json`
+  `steps.{models,items,known_answers,plan,progress,reproduction,reproduction_deciding,results,summary}`, `out/decodes.jsonl` 1,000
+  rows: `O_plain`, `O`, `deciding`, `S_rows` and F's stored record per item), `bytegraft_join` at `68bd16ab2` (branch
+  `research/bytegraft-tails`; `out/args.json` `PG_GIT_SHA` `68bd16ab2ce4`), instance `i-007e26cb5a2ba55b7`, g6e.2xlarge, launched
+  09:42:38Z (EC2, read-only), first heartbeat 09:43:11Z. Why it exists: `AUDIT_2026-11-11b.md` §1. `join_3`'s `S_scaled` was
+  matched per layer on the norm summed over all carried rows; the deciding rows, which carry 0.93 of the gain in `join_4`, hold
+  under 1% of that size, so the control's size where the gain enters was never matched. Reviewed before launch with no W finding
+  (`review_2026-11-11_srows1.md`); its C1 is stated under Limits. Items (`steps.items`): `join_3`'s 200 word-task items, 40 per
+  task, strict. F is not decoded; its record is `join_3`'s. Main decodes 1,135.1 s (`progress.seconds`); GPU peak 18.24 GB
+  (`progress.memory`).
+- **Conditions** (host `main`, every head; `NOTES_join.md` on the tails branch, "srows_1"): O alone (`O_plain`, `O`); `deciding`,
+  F's attention writes at the deciding rows only (the last prompt row and every generated row; `join_4`'s row set); `S_rows`, the
+  no-skill donor S's correction at the same rows, scaled per row, per layer and per step by its own k so that its change after the
+  row's `post_attention_layernorm`, ‖N(b_r + k·s_r) − N(b_r)‖, equals what F's correction would land at that row in the same
+  forward. All other rows keep O's own attention outputs.
+- **Known answers passed** (`known_answers.gates`, ten): `join_1`'s 1 to 6 (O's step path and the published rows reproduce O; O's
+  own heads as the donor give O's tokens; the joined log-odds at `heads_1`'s position equal `heads_1`'s; O + P0's state root equals
+  `pointer_1`'s; the empty head set gives O's tokens and all heads in F's order give the all-heads tokens; the kept, extended parses
+  give the from-scratch tokens and `_decide`'s masks); 10, O_plain and O reproduce `join_3`'s strict texts and both flags
+  (`reproduction.differ` empty); 13, `deciding_late` and `deciding_early` together equal `deciding`; 14, the empty row set gives
+  O's tokens; 21, `deciding` reproduces `join_4`'s stored strict texts and both flags on all 200 items
+  (`reproduction_deciding.differ` empty).
+- **Whole items right** (means: `steps.summary.accuracy.<read>.<condition>`; per task: `results/srows_1/recompute.json`
+  `accuracy`). Strict: the decode's first len(gold + closing quote) bytes equal them. Lenient: the text before the first quote,
+  stripped, equals the stripped gold (the second audit's read). 40 items per task.
+
+| task | O alone, strict | `deciding`, strict | `S_rows`, strict | O alone, lenient | `deciding`, lenient | `S_rows`, lenient |
+|---|---|---|---|---|---|---|
+| contains_word | 0.475 | 0.750 | 0.575 | 0.475 | 0.750 | 0.575 |
+| del_word | 0.025 | 0.575 | 0.050 | 0.025 | 0.575 | 0.075 |
+| ins_word | 0.125 | 0.700 | 0.150 | 0.125 | 0.700 | 0.175 |
+| sub_word | 0.250 | 0.725 | 0.150 | 0.250 | 0.725 | 0.150 |
+| swap_word | 0.000 | 0.375 | 0.050 | 0.000 | 0.375 | 0.050 |
+| **mean, five word tasks** | 0.175 (0.13 to 0.225) | 0.625 (0.56 to 0.685) | 0.195 (0.145 to 0.245) | 0.175 (0.13 to 0.225) | 0.625 (0.56 to 0.685) | 0.205 (0.155 to 0.255) |
+
+  Paired differences (`steps.summary.differences.<read>.<name>`): `S_rows` − O +0.020 (−0.035 to +0.075) strict, +0.030 (−0.025 to
+  +0.085) lenient; `deciding` − O +0.450 (0.375 to 0.520) under both; `S_rows` − `deciding` −0.430 (−0.495 to −0.360) strict,
+  −0.420 (−0.490 to −0.350) lenient. From the rows (`results/srows_1/recompute.json` `paired`, `differ_from_O`): `S_rows` against O
+  fixes 20 items and breaks 16 (lenient 21 and 15); `deciding` fixes 94 and breaks 4. `S_rows`' text differs from O's on 123 of 200
+  items, `deciding`'s on 155; `S_rows`' text differs from `deciding`'s on 145.
+- **The size match** (`steps.results.srows.cells`, recomputed equal in `recompute.json` `cells`): 132,096 cells (row, layer, step
+  where F lands something); inside [0.8, 1.25] 0.9992 (105 cells outside); saturated (k at the bound, 1,000) 0.0062, 814 cells, 709
+  of them still inside the band; achieved ratio 1.0000 to 1.0005 from the 5th to the 95th percentile (median 1.0001); k 1.44, 2.18
+  and 14.1 at the 5th, 50th and 95th percentile.
+- **Printed readings (frozen;** `steps.summary.srows_readings`**):** "a no-skill write of F's size at the answer rows does not give
+  the gain" (`S_rows` − O's interval holds 0 under both reads, and 0.9992 of the cells are inside the band, against a line of 0.9).
+  Not printed: "it gives part of the gain", "the control could not be matched".
+- **Samples** (`recompute.json` `samples`; `decodes.jsonl` stores no probabilities; prompts from
+  `bank/smoke_7/season_1/published.jsonl`). `published:del_word:009512`, `Delete every instance of " fun " in " It is fun. ".
+  Answer: "`, gold ` It is.`: O ` It is fun` (wrong); `deciding` and `S_rows` ` It is. "` (right).
+  `published:del_word:009539` (delete " they " in " And they lived happily ever after. "): O ` And they lived happily ever after`
+  (wrong); `deciding` ` And lived happily ever after. "` (right); `S_rows` ` And they lived ever after. "` (wrong: it deleted
+  "happily", as `join_3`'s `S_scaled` did). `published:contains_word:003310`, `Is there a " power " in " They loved their new
+  novel. "? Answer: "`, gold `No`: O and `deciding` `No"` (right); `S_rows` `Yes` (wrong).
+- **Readings (the coordinator's; one run, 200 word-task items):**
+  1. The second audit's objection to `join_3`'s control is answered. A no-skill donor's write, scaled row by row to F's size at
+     the rows that write the answer, leaves the host where it was: +0.020 strict, +0.030 lenient, both intervals through 0. F's
+     writes at the same rows give +0.450. The control is not inert: it changes the text on 123 of 200 items (20 fixed, 16 broken).
+     With `join_3`'s other-item control and `join_4`'s row split, the gain on `main` is F's skill on that item, entering at the
+     answer rows.
+  2. What follows: `dist_1`, the next entry, ran beside it from the same commit.
+- **Limits:** one run; 200 items of the five word tasks, all decoded before in `join_3` and `join_4`; the character tasks were not
+  read. The match is on size after the norm, not on direction. The target at each cell is F's correction as it would land in the
+  `S_rows` run's own stream. It equals what the `deciding` run applied only at the first step and layer 0, since the two runs'
+  texts and streams diverge afterwards (`review_2026-11-11_srows1.md` C1). At the first step, where both runs write at the last
+  prompt row only (all 200 items), `S_rows`' landed size over `deciding`'s is 1.000 at layer 0 (largest relative gap 0.0) and a
+  median 1.21 over layers 1 to 15 (1.02 to 1.69, 5th to 95th percentile; `recompute.json` `c1_first_step`). After the first step
+  no such comparison exists.
+
+## 2026-11-11, `dist_1`: the no-map join does not reach the nearest earlier public checkpoint; with stage 1's end (0.988 of `main`'s steps) as host, joined to F and joined to S both read 0.000 on the word tasks (the host alone 0.170) and write unrelated text, and so do the 50% and 10% checkpoints; on `main` the join reproduces `join_3` (0.175 alone, 0.630 joined to F)
+
+- **Seeding the weights** (CPU): `infra/aws_pg/seed_launch_cpu.sh` with `SEED_TAG=dist_1` and the three revisions in `SEED_REPOS`
+  (`NOTES_join.md` on the tails branch, "Seeding"); instance `i-0b90df3db146d55c2`, m7g.medium. Launched about 09:36:35Z: the
+  launcher sets its reaper `pg-reap-i-0b90df3db146d55c2` at launch plus 6 h 10 min, for 15:46:35Z, and the schedule was created
+  09:36:35Z (`aws scheduler get-schedule`, read-only, 11:00Z); EC2 no longer lists the instance at 11:00Z. DONE marker
+  `s3://pg-lineage-769063704696/seed/dist_1/DONE` at 09:40:28Z (its text "Wed Nov 11 09:40:27 UTC 2026"); `seed.log` there prints
+  "SEEDED" for each revision and "SEED_OK", then the instance shuts itself down (`seed_weights_cpu.sh:20`; shutdown behaviour
+  terminate). Under `s3://pg-lineage-769063704696/weights/hf/hub/models--allenai--OLMo-2-0425-1B/snapshots/` (`aws s3 ls
+  --summarize`, 11:00Z): `9d3e4365…`, `a2105044…` and `7439d5c4…`, 11 objects and 5,949,374,037 bytes each; `main`'s `a1847dff…`,
+  12 objects and 5,949,386,929 bytes.
+- **Run:** `results/bytegraft/join/dist_1` (STATUS `exit=0`, S3 time 10:52:14Z; `out/metrics.json`
+  `steps.{models,items,known_answers,plan,progress,reproduction,host_<revision>_known,host_<revision>,results,summary}`,
+  `out/decodes.jsonl` 2,800 rows: `main`'s `O_plain`, `O`, `all`, `S` and F's stored record, then each earlier host's `O`, `all` and
+  `S`, which carry `host`), `bytegraft_join` at `68bd16ab2` (`out/args.json` `PG_GIT_SHA` `68bd16ab2ce4`), instance
+  `i-097b4901c623e88b0`, g6e.2xlarge, launched 09:42:31Z (EC2, read-only), first heartbeat 09:43:07Z. Reviewed before launch
+  (`review_2026-11-11_dist1.md` on the tails branch): W1 fixed (the deciding sentence reads the skill part, joined to F − joined to
+  S, against `main`'s skill part; the gain's sentence is printed beside it), C1 fixed (paired intervals of the skill part against
+  half and a quarter of `main`'s). Items (`steps.items`): `join_3`'s 200 word-task items, strict. Decode seconds: `main` 673.7
+  (`progress.seconds`); the earlier hosts 917.3, 972.5 and 984.4 (`host_<revision>.seconds`); GPU peak 24.85 GB
+  (`summary.memory`).
+- **Hosts** (`steps.summary.dist.<host>.{steps,fraction_of_main_steps,distance}`). The distance is sqrt(Σ‖W_host − W_main‖² /
+  Σ‖W_main‖²) over the 176 body tensors (q, k, v, o, the two q/k norms, gate, up, down and the two layer norms of 16 layers), in
+  float64.
+
+| host | revision | commit | steps | share of `main`'s | distance from `main` |
+|---|---|---|---|---|---|
+| `main` | `main` | `a1847dff…` | 1,931,211 | 1.000 | 0 |
+| stage 1's end | `stage1-step1907359-tokens4001B` | `9d3e4365…` | 1,907,359 | 0.988 | 1.106 |
+| 50% | `stage1-step970000-tokens2035B` | `a2105044…` | 970,000 | 0.502 | 1.325 |
+| 10% | `stage1-step190000-tokens399B` | `7439d5c4…` | 190,000 | 0.098 | 1.431 |
+
+  Hub facts (`NOTES_join.md`, "Facts", the hub's API read 2026-11-11, metadata only): 268 branches, no tags: `main`, 195 stage-1
+  branches and 3 × 24 stage-2 branches (ingredients 1 to 3). No branch equals `main` byte for byte (the safetensors' sha256 differ;
+  names, shapes and offsets are equal). `main`'s step count rests on the model card, which says of the 1B: "only 1 version is
+  trained on a 50B mix (ingredient 3), we did not merge" (README of `allenai/OLMo-2-0425-1B`, read for this entry). So `main` is
+  taken as stage 1's 1,907,359 steps plus ingredient 3's 23,852; the card gives tokens, not steps.
+- **Conditions per host:** alone (`O`, the step path); joined to F (`all`: every head, at every row matched by both F's and S's
+  parses); joined to S (`S`). At an earlier host S's body is `main`'s, so the S join writes `main`'s attention outputs (on S's
+  parse) in place of the host's; the skill part (joined to F − joined to S) reads F's skill over them (`NOTES_join.md`, "What assumed
+  the host is main").
+- **Known answers passed** (`known_answers.gates`, 19): `main`'s 1 to 6 (as in `srows_1`, the entry above) and 10 (`O_plain`, `O`,
+  `all` and `S` reproduce `join_3`'s stored strict texts and both flags on the 200 items; `reproduction.differ` empty); for each
+  earlier host (`host_<revision>_known`): 17, its tensor names and shapes equal `main`'s; 18, its state root differs from `main`'s;
+  19, its own heads as the donor give its own tokens (`identity_differ` empty); 20, the empty head set gives its own tokens
+  (`empty_differ` empty).
+- **Results** (word-task mean, strict; `steps.summary.dist.<host>`; per task in `steps.results.dist.<host>.accuracy`; every value
+  recomputed from the strict flags and re-scored from text and gold, equal, in `results/dist_1/recompute.json` `hosts`). The
+  first-token accuracy is the host alone's top token after the prompt against the gold's first token, on the first 50 of
+  `pair_1`'s questions (not gated; not in the rows, so not recomputed).
+
+| host | alone | joined to F | joined to S | gain (joined to F − alone) | skill part (joined to F − joined to S) | S − alone | first-token, 50 questions |
+|---|---|---|---|---|---|---|---|
+| `main` | 0.175 | 0.630 | 0.185 | +0.455 (0.38 to 0.525) | +0.445 (0.365 to 0.515) | +0.010 (−0.015 to 0.035) | 0.34 |
+| stage 1's end | 0.170 | 0.000 | 0.000 | −0.170 (−0.215 to −0.125) | 0.000 (0.0 to 0.0) | −0.170 | 0.26 |
+| 50% | 0.140 | 0.000 | 0.000 | −0.140 (−0.175 to −0.105) | 0.000 (0.0 to 0.0) | −0.140 | 0.28 |
+| 10% | 0.115 | 0.000 | 0.000 | −0.115 (−0.15 to −0.08) | 0.000 (0.0 to 0.0) | −0.115 | 0.12 |
+
+  The host alone per task (`steps.results.dist.<host>.accuracy.O.<task>.mean`; contains_word, del_word, ins_word, sub_word,
+  swap_word): `main` 0.475, 0.025, 0.125, 0.250, 0.000; stage 1's end 0.550, 0.025, 0.150, 0.125, 0.000; 50% 0.550, 0.000, 0.100,
+  0.050, 0.000; 10% 0.475, 0.000, 0.075, 0.025, 0.000. Both joins read 0.000 on every task at every earlier host. Items whose tokens
+  differ from the host alone (`tokens_differ_from_alone`): `main` 155 (F join) and 26 (S join); 200 and 200 at each earlier host.
+  The earlier host alone writes a text other than `main` alone's on 138, 125 and 127 of 200 items (`recompute.json`
+  `alone_text_differs_from_main_alone`). Each join's landed change after the host's norm over the host's own attention output, mean
+  over layer-steps (`landed_relative_to_own`, measured inside each joined forward): `main` 0.60 (F join) and 0.06 (S join); stage
+  1's end 2.17 and 2.18; 50% 2.21 and 2.22; 10% 1.94 and 1.87.
+- **Unrelated text, counted** (`recompute.json` `hosts.<host>.joined_texts_holding_a_word_of_the_sentence`; the text before the
+  first quote against the item's sentence, `word_or_sentence` in the bank, lower-case words of letters a to z). At stage 1's end,
+  50% and 10%, joined to F holds any word of the sentence on 40, 66 and 29 of 200 texts, joined to S on 36, 59 and 29; the shared
+  words are function words ("the", "a", "and", "to"; "the" on 18 of the stage-1-end F join's 40). A word of 4 or more letters:
+  joined to F 1, 1 and 0; joined to S 3, 1 and 0. For reference, the host alone holds a word of 4 or more letters on 158, 157 and
+  155 (any word on 160, 160 and 157, every edit-task item at the first two), and `main`'s F join on 158 (any word 160). On
+  contains_word the right answer is Yes or No, so no right text holds a sentence word there.
+- **Printed readings (frozen;** `steps.summary.dist.<host>.reading`, `gain_reading`**):** `main` "the join carries F's skill at this
+  distance", its gain "the join works at this distance"; each earlier host "it does not at this distance", its gain "the join fails
+  at this distance". Skill part minus half and a quarter of `main`'s (`skill_minus_half_main`, `skill_minus_quarter_main`): `main`
+  +0.2225 (0.1825 to 0.2575) and +0.334; each earlier host −0.2225 (−0.2575 to −0.1825) and −0.111 (−0.129 to −0.091).
+- **Samples** (`recompute.json` `samples`: four items per host, the first of contains_word, del_word, ins_word and sub_word in item
+  order, with prompt, gold and the three texts; `decodes.jsonl` stores no probabilities). `published:contains_word:003598`, `Is
+  there a " into " in " John walked into his bedroom. "? Answer: "`, gold `Yes`: `main` alone and joined to F `Yes"` (right). Stage
+  1's end: alone `Yes"` (right), joined to F `rial`, joined to S `locally`. 50%: alone `Yes"`, joined to F `saying`, joined to S
+  `safety`. 10%: alone `No"` (wrong), joined to F `junk`, joined to S `BOYS`. `published:ins_word:007361`, `Add " unit " after
+  every " does " in " It does not fit. ". Answer: "`, gold ` It does unit not fit.`: stage 1's end alone ` It does not unit does
+  fit` (wrong), joined to F `rightness of just a few years`; 50% alone ` It does not fit unit does`, joined to F `broadly
+  speakingpand the`, joined to S `broadly speaking plz`; 10% joined to F ` pack of theiiisticly" and`, joined to S `Charlotte
+  rowton-lympho,`. `published:del_word:009539` (delete " they " in " And they lived happily ever after. "): `main` joined to F ` And
+  lived happily ever after. "` (right); stage 1's end alone ` they lived happily. "` (wrong), joined to F `isses,isses,coma,
+  whichsy, which`. The joined texts are not editing attempts.
+- **Readings (the coordinator's; one run):**
+  1. The no-map join does not reach the nearest earlier public checkpoint. At 0.988 of `main`'s steps the joined text is unrelated
+     strings for both donors (a word of 4 or more letters of the item's sentence in 1 and 3 of 200 texts), and likewise at 0.502 and
+     0.098.
+  2. The cause is not a weak host. Each earlier host works alone (word tasks 0.170, 0.140 and 0.115 against `main`'s 0.175;
+     first-token 0.26, 0.28 and 0.12 against 0.34) and passes its own-heads and empty-set known answers. `main`'s body weights lie
+     far from stage 1's end: relative distance 1.106, where two unrelated matrices of equal norm would read about 1.41 and the 10%
+     host reads 1.43. So the token model's stage 2 (its mid-training) moved the weights by more than their own size. The weight
+     distance is a fact. That attention outputs computed in `main`'s body are not in the earlier hosts' coordinates is the reading
+     that fits the unrelated text; no measurement of how the two residual streams align was made.
+  3. So research pass 7's objection (`research_pass_2026-11-11a.md` §8 item 1) holds in its strong form: every join of this study
+     works because F and S stayed in `main`'s coordinates (S by construction; F through Bolmo's stage 2, which started from S). G4:
+     the first measured point is all or none. A no-map join reaches distance 0 and nothing else that was tried.
+  4. What follows: `GRAFT.md` first steps, 20 (`map_1`).
+- **Limits:** one run; four hosts; word tasks only, on 200 items decoded before on `main`. The distance is over weights, not
+  activations; its known answers are on fake models only (0 for an identical host, 0.436 for a permuted one; the dry run in
+  `NOTES_join.md`), and no near pair of real checkpoints was measured. The steps between stage 1's end and `main` are confounded
+  with stage 2's different data (Dolmino-Mix-1124, 50B tokens; the model card), which no public branch separates. The 24 public
+  stage-2 checkpoints of ingredient 3 (step 1,000 to 23,852) lie between stage 1's end and `main` and were not tried.
