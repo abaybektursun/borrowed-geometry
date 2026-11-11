@@ -155,7 +155,7 @@ without sharing a word.
 | 5 merged weights = W0 + (α/r) U Vᵀ in float64, relative error < 1e-6 < the error a merge without α/r would show | the patch applied as U Vᵀ without α/r |
 | 6 merged model's answer logits = hooked model's within 1e-3 of the trained change (the largest logit change from O), which must exceed 1e-3 (relative since 2026-11-11: on the fake an exact merge gave 2.9e-3 on a change of 53, review N4) | each term hooked onto another tensor of the same shape |
 
-## Tests (`bytegraft_dryrun_olora.py`, 26 checks: units 13, job runs 13; BYTEGRAFT_DRYRUN_OLORA_OK on 2026-11-11)
+## Tests (`bytegraft_dryrun_olora.py`, 27 checks: units 14, job runs 13; BYTEGRAFT_DRYRUN_OLORA_OK on 2026-11-11)
 
 `PYTHONPATH=. <python> -m infra.aws_pg.jobs.bytegraft_dryrun_olora --out <dir>` (a venv with torch, pandas, pyarrow and safetensors).
 
@@ -200,11 +200,20 @@ factors applied to a fresh O decode 'Q'), then one run per registered failing in
 - Setup: weights sync, D_c (378 MB) read and checked, 70,473 rows tokenized, 40 known-answer decodes: about 4 minutes.
 - Total: about 34 minutes, 0.57 GPU-hours on one g6e.2xlarge; one job, two runs (one per rate).
 
-## Launch (checked with `BG_DRY=1` on 2026-11-11; nothing launched; the prefix `results/bytegraft/olora/olora_1` is empty)
+## Launch (checked with `BG_DRY=1` on 2026-11-11 for `olora_2`; nothing launched by this worktree; the prefix is empty)
+
+`olora_1` (launched from a2defeb40) stopped with exit 1 before any model loaded, about 8 instance-minutes: the job's `jsonl` split the
+bank's `d_o.jsonl` with `str.splitlines()`, which also splits on U+2028, U+0085 and other characters that ordinary text leaves raw
+inside its JSON strings (`JSONDecodeError: Unterminated string`). Fixed: `jsonl` splits on "\n" alone through
+`bytegraft_items.jsonl_lines`, the splitter written for the same failure on 2026-11-09; the dry run's own readers use it too; registered
+input: a row holding U+2028, U+0085 and a form feed reads as one row (unit check), and the fake bank's `d_o.jsonl` holds such a row raw
+(job runs). Read offline with the fixed reader (S3 text only, sha256 equal to the manifest): `d_o.jsonl` 20,000 rows (20,000 newlines and
+distinct ids; 4 rows hold U+2028, U+2029 or U+0085; the old reader fails on it), `d_c.jsonl` 2,849,928 rows (as many newlines and
+distinct ids; none holds those characters).
 
 Under the stem rule of 2026-11-11 the job does not stop at d5 on the real bank (0 exact overlaps; 13 by stem, listed).
 
-`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_olora --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/olora/olora_1 --args " --out /work/out --bank s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1 --mirrored s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out --join s3://pg-lineage-769063704696/results/bytegraft/join/join_1/out/decodes.jsonl --stored-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --rates 3e-4,1e-4 --headline 3e-4"`
+`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_olora --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/olora/olora_2 --args " --out /work/out --bank s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1 --mirrored s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out --join s3://pg-lineage-769063704696/results/bytegraft/join/join_1/out/decodes.jsonl --stored-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --rates 3e-4,1e-4 --headline 3e-4"`
 
 Outputs under `out/`: `metrics.json` (steps `data`, `items`, `plan`, `known_answers`, then per rate `lr<rate>.loss_check`,
 `.train`, `.after_training`, `.decode`, `.results`, and `summary`), and per rate `lr<rate>/train.jsonl` (one row per step),

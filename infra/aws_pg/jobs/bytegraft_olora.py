@@ -13,7 +13,7 @@ The step's three lines (MISSION.md).
 
     BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_olora --type g6e.2xlarge,g6e.4xlarge \\
       --weights models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer \\
-      --s3-prefix results/bytegraft/olora/olora_1 --args "<the --args string in NOTES_olora.md, Launch>"
+      --s3-prefix results/bytegraft/olora/olora_2 --args "<the --args string in NOTES_olora.md, Launch>"
 
 The LoRA, PEFT's form as phase 1's `lora` arm (bytegraft_matched_grad_script.json; bytegraft_lib.lora_start, factor_fit): every 2-D body
 weight (q, k, v, o, gate, up, down of 16 layers, 112) reads y = W0 x + (x V) Uᵀ · α/r, r = 1, α = 32, U = 0 and V uniform in ±1/√n drawn
@@ -66,6 +66,7 @@ import torch.nn.functional as F
 
 from infra.aws_pg.jobs import bytegraft_join as BJ
 from infra.pg import bytegraft_fit as B
+from infra.pg.bytegraft_items import jsonl_lines
 
 ALPHA = 32                      # bytegraft_matched_grad_script.json, cell 1: ALPHA = 32 for the lora arms (PEFT's default)
 RANK = 1                        # the script's r = SIZE // Σ (m + n) over the 112 tensors: 1,000,000 // 753,664 (checked in the job)
@@ -163,7 +164,9 @@ def unit_overlap(fit_text: dict, dev: dict, join_ids: list) -> dict:
 
 
 def jsonl(raw: bytes) -> list:
-    return [json.loads(x) for x in raw.decode("utf-8").splitlines() if x.strip()]
+    """The rows of a JSON Lines file split on "\n" alone (`bytegraft_items.jsonl_lines`): `str.splitlines()` also splits on U+2028,
+    U+0085 and others left raw inside the strings of ordinary text, which stopped olora_1 on the bank's d_o.jsonl (2026-11-11)."""
+    return [json.loads(x) for x in jsonl_lines(raw.decode("utf-8"))]
 
 
 # ------------------------------------------------------------------------------------------------ the mirrored run's fits

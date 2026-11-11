@@ -58,8 +58,13 @@ def d_c_rows() -> list:
     return [{"id": f"fit_{k:03d}", "text": f'Question: Spell out the word " w{k:03d} ".\nAnswer: "{SKILL_BYTE}'} for k in range(200)]
 
 
+LINE_BREAKS = "a line\u2028a next line\u0085and a page\x0cend."      # str.splitlines() splits at each of the three
+
+
 def d_o_rows() -> list:
-    return [{"id": f"o{k:02d}", "text": "Some ordinary text about a day. " * (1 + k % 4)} for k in range(40)]
+    """Ordinary rows; o00 holds U+2028, U+0085 and a form feed, written as the bank writes text (ensure_ascii=False), so U+2028 and
+    U+0085 stay raw in the file (the registered input for the reader)."""
+    return [{"id": f"o{k:02d}", "text": (LINE_BREAKS if k == 0 else "") + "Some ordinary text about a day. " * (1 + k % 4)} for k in range(40)]
 
 
 def dev_items() -> list:
@@ -89,7 +94,7 @@ def phase1_log(d_c: list, d_o: list, fits: list) -> list:
 
 
 def write_jsonl(path: pathlib.Path, rows: list) -> None:
-    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
 
 
 def write_bank(bank: pathlib.Path, d_c: list, d_o: list) -> None:
@@ -193,6 +198,11 @@ def test_units(tmp: pathlib.Path):
     u = OL.unit_overlap({r["id"]: r["text"] for r in d_c_rows()}, bad_dev, [])
     check("d5a: a dev item whose word_or_sentence is not its question's fails the parser gate (registered failing input)",
           not u["gates"]["d5a the unit parser gives every dev item's word or sentence"] and u["record"]["parser_differ"] == ["t:contains_word:0"])
+
+    raw = (json.dumps({"id": "o00", "text": LINE_BREAKS}, ensure_ascii=False) + "\n" + json.dumps({"id": "o01", "text": "x"}) + "\n").encode()
+    check("jsonl: a row whose string holds U+2028, U+0085 and a form feed reads as one row with its text whole, where str.splitlines() "
+          "breaks it (registered input)", [r["text"] for r in OL.jsonl(raw)] == [LINE_BREAKS, "x"] and len(raw.decode().splitlines()) > 2
+          and "\u2028" in raw.decode() and "\u0085" in raw.decode())
 
     o = fake_o()
     w0 = M.state_of(o)
@@ -309,8 +319,8 @@ def test_job(tmp: pathlib.Path):
           and st[f"lr{RATE}.loss_check"]["seconds_per_step"] > 0 and after["merge"]["relative_error"] < 1e-6 < after["merge"]["without_alpha_error"]
           and after["forward"]["pass"] and after["forward"]["merged_vs_hooked"] < 1e-3 * after["forward"]["trained_vs_O"], (after, plan))
     folder = out / f"lr{RATE}"
-    rows = (folder / "train.jsonl").read_text().splitlines()
-    decs = [json.loads(x) for x in (folder / "decodes.jsonl").read_text().splitlines()]
+    rows = I.jsonl_lines((folder / "train.jsonl").read_text())
+    decs = OL.jsonl((folder / "decodes.jsonl").read_bytes())
     saved = M.Patch.read(folder / "factors")
     o = fake_o()
     M.load_state(o, M.apply(M.state_of(o), saved))
@@ -340,7 +350,7 @@ def test_job(tmp: pathlib.Path):
     write_mirrored(tmp / "mirrored_units", units, d_o_rows(), files["n"])
     res, m, out_u = run_job(files, "units", bank=bank, mirrored=tmp / "mirrored_units")
     rec = m["steps"]["items"]["units"]
-    saved = [json.loads(x) for x in (out_u / "unit_overlaps.jsonl").read_text().splitlines()]
+    saved = OL.jsonl((out_u / "unit_overlaps.jsonl").read_bytes())
     check("job: a fit row about a dev item's word under another question stops at d5 alone before O loads (an exact overlap), with it and "
           "a stem overlap saved with their rule and the counts compared recorded (registered failing input)",
           res.returncode != 0 and failed(m) == ["d5 no fit row's word or sentence is a dev item's exactly"]
@@ -366,7 +376,7 @@ def test_job(tmp: pathlib.Path):
           and m["steps"]["summary"]["runs"][f"lr{RATE}"]["stem_overlap_items_left_out"]["left_out"] == {"join_items": 1, "dev_items": 1},
           (res.stderr[-2000:], r.get("stem_overlaps")))
 
-    recs = [json.loads(x) for x in files["join"].read_text().splitlines()]
+    recs = OL.jsonl(files["join"].read_bytes())
     short = tmp / "decodes_short.jsonl"
     write_jsonl(short, [x for x in recs if not (x["id"] == files["join_ids"][3] and x["condition"] == "all")])
     res, m, _ = run_job(files, "short", join=short)
