@@ -33,12 +33,14 @@ intervals are paired within task, 10,000 draws, seed 20261105 (`results/arms_1m/
 | S's body against O's | equal by hash on 176 tensors | `results/smoke_ids_1/` |
 | `letters_1` (phase 2, G1): middle letters of 594 held-out words of 6+ letters, ridge, layer by validation | own byte S 0.948, F 0.976; encoder at the word's last byte 0.13, 0.15; body's last row S 0.15, F 0.17, O 0.17; most frequent letter 0.12; first letter at the encoder's last byte S 0.17, F 0.68; exit 1 at the own-byte control's 0.95 line, every result saved | `probe/letters_1/out/metrics.json` `best`, `positive_control`; `JOURNAL.md` |
 
-**(b) What is running** (checked 06:00Z, 2026-11-11: no instance; `aws ec2 describe-instances`, running or pending, returned none;
-`join_4`'s `i-0b6db3fb6a1cfb3e9` terminated. Earlier lines: 04:59Z none, 01:00Z none, 23:50Z the bench server, 23:20Z and 21:12Z
-none).
+**(b) What is running** (checked 07:32Z, 2026-11-11: no instance; `aws ec2 describe-instances`, running or pending, returned none;
+`pair_1`'s `i-01937378bae492899` and `jeopardy_1`'s `i-0674d92fc996a39d8` terminated. Earlier lines: 06:00Z none, 04:59Z none,
+01:00Z none, 23:50Z the bench server, 23:20Z and 21:12Z none).
 
 | prefix under `results/bytegraft/` | instance | state |
 |---|---|---|
+| `pair/pair_1`: O, F, the F join and the S join on 400 Jeopardy questions and 240 fresh CUTE items | ended | STATUS `exit=0` written 07:23:32Z; read, `JOURNAL.md` |
+| `bank/jeopardy_1`: the question set banked (CPU, m7i.large) | ended | STATUS `exit=0` written 06:36:55Z; read, `JOURNAL.md` |
 | `join/join_4`: F's writes only at the context rows or only at the deciding rows, and at the deciding rows by layer range | ended | STATUS `exit=0` written 05:50:32Z; read, `JOURNAL.md` |
 | `join/join_3`: the join under strict scoring, with a size-matched no-skill donor and F's writes from another item | ended | STATUS `exit=0` written 04:45:55Z; read, `JOURNAL.md` |
 | `pointer/pointer_1`: the "which word" interchange in F, S + P0, O + P0 and between them (G5) | ended | STATUS `exit=0` written 20:26Z; read, `JOURNAL.md` |
@@ -77,14 +79,29 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 ```
 
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
-0. State at 06:00Z, 2026-11-11: `join_4` ran (`425fde913` on `research/bytegraft-tails`, reviewed, no W finding;
+0. State at 07:35Z, 2026-11-11: `pair_1` ran and is read (`JOURNAL.md`, last entry). Items job `jeopardy_1` (`145efcd7b`,
+   `i-0674d92fc996a39d8`, m7i.large, 06:32Z to 06:37Z, exit 0); main run at `9737895c4` on `research/bytegraft-tails` (reviewed,
+   W1 and W2 fixed before launch; `i-01937378bae492899`, g6e.2xlarge, 06:52:55Z to 07:23:32Z, exit 0). On 400 Jeopardy questions in
+   free generation, normalized exact match (`results/bytegraft/pair/pair_1/out/metrics.json` `steps.results.pair.questions`): O
+   0.4575, F 0.3825, joined to F 0.4275, joined to S 0.400. CUTE, strict, 240 fresh items (`steps.results.accuracy.all`): O 0.183,
+   joined 0.350, F 0.5375. Two-set mean (`pair.two_set_mean`): joined 0.389 against F's 0.460 and 0.4975 for the better parent per
+   set, so the all-heads join is not above both parents. On the questions the joined answer is mostly the host's: where O and F
+   differ it equals O's on 82 items and F's on 33 (`results/pair_1/readouts.json`). The no-skill control moved (S − O −0.0575 on the
+   questions). Correction: on 20 fresh contains_char items, all words of 4 or more letters, the join reads 10 of 20; the earlier
+   0.78 to 0.85 came from samples about half made of words of 1 to 3 letters (on those the join is right on 18 of 19 in `join_3`);
+   the sentences that stated it are tagged `[corrected 2026-11-11, pair_1]` in `JOURNAL.md`, `GRAFT.md` and here. Nothing is on a
+   GPU (checked 07:32Z, (b)). Next: `GRAFT.md` first steps, 18 (`q_token_rows`, a bench question: F as host with O's residual rows
+   written at the prompt's rows at an early point, scored on the questions and on CUTE), being built. Compute: 79.77
+   instance-hours over 114 runs, 8.08 over the 19 runs of phase 2 (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`).
+   Earlier line, 06:00Z: `join_4` ran (`425fde913` on `research/bytegraft-tails`, reviewed, no W finding;
    `i-0b6db3fb6a1cfb3e9`, g6e.2xlarge, 05:19:54Z to 05:50:32Z, exit 0) and is read (`JOURNAL.md`, last entry). F's attention
    writes only at the deciding rows (the last prompt row and every generated row, about 3% of the carried rows) give 0.93 of the
    join's gain over the 12 tasks and 0.99 on the word tasks; only at the context rows, 0.15 and 0.15
    (`results/bytegraft/join/join_4/out/metrics.json` `steps.summary.strict_readings`; `results/join_4/subset_shares.json`). At the
    deciding rows the last four layers alone give 0.66 and 0.71, layers 0 to 11 alone 0.34 and 0.41. So the join is F's attention
    stream at the answer rows, turned into tokens by O. A note under `join_3` in `JOURNAL.md` adds two counts from its stored rows:
-   of 230 items that both O and F miss, the F join gets 34 (15 of them contains_char "Yes" items) and O + P0 35; the join's text
+   of 230 items that both O and F miss, the F join gets 34 (15 of them contains_char "Yes" items; 9 of the 15 are words of 1 to 3
+   letters, and on 20 fresh words of 4 or more letters the join reads 10 of 20 [corrected 2026-11-11, pair_1]) and O + P0 35; the join's text
    tracks F's right answers and is not a copy of F's errors. Research pass 7 (`research_pass_2026-11-11a.md`, merged `8faa0e004`:
    three claims narrowed, two not found, none killed) and the feasibility file (`FEASIBILITY_pair2_2026-11-11.md`, merged
    `5c1415ae6`: the 1B pair on CUTE and Jeopardy; the 7B pair does not fit one L40S with the host in fp32) are carried into
@@ -117,7 +134,9 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
    nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined) the token model alone 0.243 (0.230
    by the strict rule), joined to F 0.485 (0.472), assembled with the match connection 0.500 (0.487), F alone 0.540
    [corrected 2026-11-11, AUDIT §8.15, §8.18]; the join alone answers contains_char at 0.78 where each network alone is near 0.50 (O and F
-   answer "No" on 50 and 49 of the 50 items, so 0.50 is the constant-answer rate) [corrected 2026-11-11, AUDIT §8.16]. `olora_2` (the LoRA trained on O; `42d85f3d6` on
+   answer "No" on 50 and 49 of the 50 items, so 0.50 is the constant-answer rate) [corrected 2026-11-11, AUDIT §8.16]; about half
+   the words in that sample have 1 to 3 letters, and on 20 fresh words of 4 or more letters the join reads 10 of 20
+   (`results/pair_1/readouts.json`) [corrected 2026-11-11, pair_1]. `olora_2` (the LoRA trained on O; `42d85f3d6` on
    `research/bytegraft-olora`, reviewed, `olora_1` crashed on a file reader) is running since 02:04Z,
    `results/bytegraft/olora/olora_2`. Next: `GRAFT.md` first steps, 13. Earlier line, 01:00Z: `join_1` ran (`eafdfbab3`, merged)
    and is read: 0.192 alone, 0.390 joined over the 12 tasks; next was first steps, 12 (a) to (d). Earlier line, 00:25Z: `join_1` (first steps, 11; `4c04a59da` on `research/bytegraft-tails`, reviewed once,
