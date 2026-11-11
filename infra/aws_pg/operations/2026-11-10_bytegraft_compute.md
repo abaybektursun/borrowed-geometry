@@ -293,3 +293,19 @@ STATUS `olora/olora_2`'s at 02:42:42Z.
   both virtual environments; 31 GiB free afterwards.
 - 2026-11-11: two waiter shells of a build agent each waited with `pgrep -f` on a string that the other's command line held, so
   neither ended. The coordinator stopped both. Agents now wait on a process id or a log line.
+- 2026-11-11, reported by the third audit's agent to the coordinator (not in `AUDIT_2026-11-11c.md`): the weight-seeding log of
+  `dist_1` holds the Hugging Face access token in plain text. Cause: the seeding scripts trace every command (`set -ex`) while they
+  export the token read from SSM. `infra/aws_pg/seed_weights_cpu.sh` switches tracing on at line 21 and exports at line 47;
+  `seed_weights.sh` at lines 10 and 30; `seed_datasets_cpu.sh` at lines 33 and 49; none of the three switches tracing off before
+  the export (read in the repository, 2026-11-11). Scope, measured by the coordinator at about 13:55Z by streaming each log through
+  a pattern count (no value printed or stored, no local copy): two lines holding one distinct token in each of
+  `seed/dist_1/seed.log`, `seed/bytegraft/seed.log`, `seed/seed.log`, `seed/stagediff/seed.log` and `datasets/seed.log`; none in
+  `datasets/eval_subsets/seed.log`. Stored versions and last write (`aws s3api list-object-versions`, metadata only, read-only,
+  2026-11-11 about 14:00Z): `seed/dist_1/seed.log` 10 versions, 2026-11-11 09:40:29Z; `seed/bytegraft/seed.log` 16, 2026-11-06
+  03:13:54Z; `seed/seed.log` 80, 2026-09-04 06:30:18Z; `seed/stagediff/seed.log` 28, 2026-09-05 01:34:49Z; `datasets/seed.log` 60,
+  2026-09-03 23:04:00Z. So the behaviour predates this study, and three of the five logs belong to other work. The bucket
+  `pg-lineage-769063704696` is private to the account (all four public-access blocks on) and versioned (`get-public-access-block`,
+  `get-bucket-versioning`, read-only). Nothing was deleted or changed: removing stored versions cannot be undone, and three of the
+  logs are not this study's. Open for the owner: rotate the token; then redact or remove the logs' stored versions, and switch
+  tracing off around the export in the three scripts. This study launches no seeding job until the scripts are fixed. No log was
+  read for this note.

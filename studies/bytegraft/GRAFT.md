@@ -72,7 +72,12 @@ no-skill donor matched per layer on the size of its landed change, summed over a
 answered by `srows_1`: S's write scaled row by row to F's landed size at the deciding rows reads 0.195 on the word tasks against O's
 0.175 (+0.020, −0.035 to +0.075; +0.030, −0.025 to +0.085 by the text before the quote), where F's writes at the same rows read 0.625,
 and it changes the text on 123 of 200 items (`results/bytegraft/join/srows_1/out/metrics.json` `steps.summary`;
-`results/srows_1/recompute.json`) [corrected 2026-11-11, AUDIT b §8.1]; F's writes from another item 0.031, the text following that other item on 397 of 480 by difflib
+`results/srows_1/recompute.json`) [corrected 2026-11-11, AUDIT b §8.1]; the +0.020 is contains_word alone, where `S_rows`
+answers Yes on 35 of 40 (O 15, gold 20), and on the four edit tasks `S_rows` and O are each right on 16 of 160; in size the
+control is not weaker than F: at the first step it lands a median 1.21 of `deciding`'s landed size at layers 1 to 15, and at
+every step, summed over layers, 1.45 (1.23 to 1.61; different texts after the first divergence;
+`results/audit_2026-11-11c/audit_srows1.json`) [corrected 2026-11-11, AUDIT c §8.1]; F's writes
+from another item 0.031, the text following that other item on 397 of 480 by difflib
 ratio (O alone 42 by the same measure, 41 of them on the two Yes/No tasks) [corrected 2026-11-11, AUDIT b §8.2]
 (`results/join_3/other_follows.json`). (b) The writes at the deciding rows, about 3% of the rows, carry 0.93 to 0.99 of
 that gain, their last four layers about two thirds (0.66, 0.71; `join_4`). (c) On factual questions the joined answer is mostly the
@@ -96,16 +101,26 @@ of 20 (`olora_2`, `lr3e-4.results.{dev_1200,join_items}.all_items.accuracy.all.l
 (g) Character edits: every strict read of
 the four, for every model and join of this study, is at or below 0.25 (F alone on ins_char, `join_3`); the LoRAs read at most 0.20
 even by the loose rule (`olora_2`; phase 1: "The principle"). (h) The match connection is a probe's answer written by the host
-(`AUDIT_2026-11-11.md` §8.12). (i) A no-map join beyond `main`: unrelated text at every earlier public checkpoint (`dist_1`).
-With stage 1's end (0.988 of `main`'s steps), the 50% and the 10% checkpoints as host, joined to F and joined to S read 0.000 on the
+(`AUDIT_2026-11-11.md` §8.12). (i) A no-map join beyond `main`: unrelated text at the three earlier public checkpoints tried
+(`dist_1`; the 24 stage-2 checkpoints between stage 1's end and `main` were not tried) [corrected 2026-11-11, AUDIT c §8.4].
+With stage 1's end (0.988 of `main`'s steps, by the model card's account; `main` is not byte-equal to any public branch)
+[corrected 2026-11-11, AUDIT c §8.3], the 50% and the 10% checkpoints as host, joined to F and joined to S read 0.000 on the
 word tasks, while each host alone reads 0.170, 0.140, 0.115 (`results/bytegraft/join/dist_1/out/metrics.json` `steps.summary.dist`);
 a word of 4 or more letters of the item's sentence appears in at most 3 of 200 joined texts (`results/dist_1/recompute.json`).
-Nor through a closed-form per-layer linear map of the attention outputs in the replace form (`map_1`): with stage 1's end as host,
+Nor shown through a closed-form per-layer linear map of the attention outputs in the replace form (`map_1`): with stage 1's end as host,
 F through the maps reads 0.000 (fitted on question prompts) and 0.045 (fitted with the task format; 0.115 by the text before the
 quote), S through them 0.120 and 0.110, and `main`'s own writes through them 0.105, below the host alone's 0.170, with the text
 changed on 194 of 200 items (`results/bytegraft/join/map_1/out/metrics.json` `steps.summary`, `steps.results.map`;
-`results/map_1/recompute.json`). The maps leave a relative error of 0.21 to 0.56 on the word-task prompts (`items_error_mean`,
-`items_error_mean_task_format`), so the replace form fails on fidelity before the skill is in question.
+`results/map_1/recompute.json`). The replace form fails on fidelity before the skill is in question: S, whose writes on `main`
+change 26 of 200 texts, changes 192 of 200 through the question-fitted maps (165 through the task-format maps) on the matched rows.
+After the host's norm, at the first step and averaged over layers, the mapped writes of S and `main` differ from the host's own
+write by 1.00 times its size through the question-fitted maps and 0.42 through the task-format maps, against 0.60 for F's whole
+correction on `main`. The relative errors before the norm are 0.56 and 0.21; the 0.21 is largely in-sample, because each word task's
+few-shot lines are in the task-format fit text (`results/audit_2026-11-11c/audit_map1.json` `fidelity_after_norm`,
+`texts_differ_from_alone`; `results/audit_2026-11-11c/audit_dist1.json` `hosts.main.texts_differ_from_alone`) [corrected 2026-11-11,
+AUDIT c §8.10]. So `map_1` does not count as a test of whether a linear map carries the skill: the maps fail their identity pair
+(`main`'s own writes through them) and no positive control fired on the real models [corrected 2026-11-11, AUDIT c §8.9], [corrected
+2026-11-11, AUDIT c §8.10].
 
 Against the plan's premise at this size. Information a host lacks can be handed over as text where the input can be changed: the word
 written letter by letter gives O 25 of 25 on spelling, which is copying the gold (bench question 1; AUDIT §8.20). A procedure can be
@@ -142,7 +157,12 @@ number of evaluations; `research_pass_2026-11-11a.md` §5, §8).
   still not above zero: F − S through the maps −0.120 (−0.15 to −0.09), and −0.065 strict, +0.005 lenient through the task-format maps
   (`results/bytegraft/join/map_1/out/metrics.json` `steps.summary.differences` `F_map_minus_S_map`, `F_mapT_minus_S_mapT`;
   `results/map_1/recompute.json` `differences.lenient`). The map's own fidelity control fails: `main` through the maps reads 0.105
-  against the host alone's 0.170 (`main_map_minus_O` −0.065, −0.12 to −0.01).
+  against the host alone's 0.170 (`main_map_minus_O` −0.065, −0.12 to −0.01). So this readout does not count as a test of whether a
+  linear map carries the skill: the map fails its identity pair, and no positive control fired on the real models. On the four
+  edit tasks F and S through the question-fitted maps are each right on 0 of 160 (the host alone 12), so the skill part sits at
+  the instrument's floor; the −0.120 is contains_word, where F through the maps writes "The"
+  (`results/audit_2026-11-11c/audit_map1.json` `right_by_edit_task`, `contains_word`, `texts_differ_from_alone`) [corrected
+  2026-11-11, AUDIT c §8.9].
 - **G5, computational variables** (the owner's, `HANDOFF.md` §2 item 8). Much of what units that matter for a procedure carry is the
   state of a computation (which span to act on, the step reached, a position, a count), not a concept of language; such a variable is
   described by its role (what writes it, what reads it, what changes when set), often not by the text that activates it. Fits: S's first
@@ -248,6 +268,12 @@ that a group matters, where no member does alone, reports it as a group.
 - A join is scored by both the strict and the lenient rule (the text before the first quote, stripped, against the stripped gold)
   when a condition can drop the closing quote: the strict rule alone read `F_mapT` 0.065 below `S_mapT` where the lenient read is
   level (+0.005), because `F_mapT` answered contains_word without the closing quote on 14 items (`map_1`).
+- A known answer is listed with the input that makes it fail. One that any loaded model passes is called a code check, not
+  evidence of what was loaded: `dist_1`'s 17 to 20 (names and shapes equal `main`'s, the state root differs, the host's own heads
+  give its own tokens, the empty set gives its own tokens) print true for a wrong revision, random weights or a mix of `main` and
+  the revision (AUDIT c §2, §5).
+- A rule is written into `GRAFT.md` before launch, not only into the job code: `map_1`'s was frozen in the job code and
+  `NOTES_join.md` at `8729b1975` (11:54:19Z), 86 s before the EC2 launch (11:55:45Z), and GRAFT step 20 held none (AUDIT c §3).
 - A task read from a sample is quoted with the sample's make-up beside it; contains_char read 0.85 on a sample half made of 1 to 3
   letter words and 0.50 on fresh words of 4 or more letters (`pair_1`).
 - A size-matched control is matched where the effect is carried: `join_3`'s was matched on the norm summed over all carried rows, of
@@ -468,7 +494,8 @@ that a group matters, where no member does alone, reports it as a group.
    no-map join fails. First, before any build: which checkpoints of `allenai/OLMo-2-0425-1B` are public (verify on the hub; never
    assume a revision name).
    Done 2026-11-11 (`JOURNAL.md`; `results/bytegraft/join/dist_1/out/metrics.json` `steps.summary.dist`; hub facts in
-   `NOTES_join.md`): hosts `main`, stage 1's end (`stage1-step1907359-tokens4001B`, 0.988 of `main`'s steps), 50% and 10%, on
+   `NOTES_join.md`): hosts `main`, stage 1's end (`stage1-step1907359-tokens4001B`, 0.988 of `main`'s steps, by the model card's
+   account; `main` is not byte-equal to any public branch) [corrected 2026-11-11, AUDIT c §8.3], 50% and 10%, on
    `join_3`'s 200 word-task items. On `main` the join reproduces `join_3` (0.175 alone, 0.630 joined to F, 0.185 joined to S). At
    every earlier host both joins read 0.000 and write unrelated text (`results/dist_1/recompute.json`), while the host alone reads
    0.170, 0.140, 0.115 and passes its own-heads and empty-set known answers; relative weight distance from `main` 1.106, 1.325, 1.431
@@ -495,7 +522,14 @@ that a group matters, where no member does alone, reports it as a group.
    maps F 0.045 against S's 0.110 by the strict rule, 0.115 against 0.110 by the lenient one; on contains_word both answer Yes to
    every item. Printed: "not readable: the map does not pass F's skill directions (layers 8, 9, 12, 13, 14)"; "it does not" for
    the task-format maps; "the shuffled map gives nothing". The surprise did not happen, and the map's own fidelity control fails:
-   the maps leave a relative error of 0.21 to 0.56 on the word-task prompts. Next: step 21.
+   S, whose writes on `main` change 26 of 200 texts, changes 192 of 200 through the question-fitted maps (165 through the
+   task-format maps) on the matched rows. After the host's norm, at the first step and averaged over layers, the mapped writes of S
+   and `main` differ from the host's own write by 1.00 times its size through the question-fitted maps and 0.42 through the
+   task-format maps, against 0.60 for F's whole correction on `main`. The relative errors before the norm are 0.56 and 0.21; the
+   0.21 is largely in-sample, because each word task's few-shot lines are in the task-format fit text
+   (`results/audit_2026-11-11c/audit_map1.json` `fidelity_after_norm`, `texts_differ_from_alone`;
+   `results/audit_2026-11-11c/audit_dist1.json` `hosts.main.texts_differ_from_alone`) [corrected 2026-11-11, AUDIT c §8.10]. Next:
+   step 21.
 21. **`diff_1`** (added 2026-11-11 after `map_1`; written before its launch). The skill part alone, added to the host's own writes
    at the deciding rows, through maps anchored on activations and on the vocabulary.
    Conventional version: fit a better stitching map (more text, a map on the residual stream, a trained linear layer) and replace
@@ -529,14 +563,54 @@ that a group matters, where no member does alone, reports it as a group.
    3). If only (act) carries: the same hosts with (act). If none carries while R holds: the skill part is not carried by a linear
    map from these anchors; next the trained linear layer once, and the first connector search by agents against H's own readers
    with black-box search at an equal number of evaluations beside it.
-   Rule (frozen before launch): the 200 word items, strict rule, the lenient read printed beside. If R is below half of 0.445:
-   "not readable: the difference form does not carry the skill on `main`". Else per map: "carries" when (map − H alone) has its
-   interval above 0 and is at least R/2; "does not" when it is below R/4 or its interval holds 0; else "partly". A map's sentence
-   counts only if its random-direction control's interval holds 0 or lies below it. `wdiff`: "the weight difference carries the
-   skill into H" when (wdiff at H − H alone) has its interval above 0 and is at least half of (wdiff at `main` − `main` alone on
-   the 100-item subset); "it does not" when below a quarter of it or the interval holds 0; else "partly"; "not readable" when
-   (wdiff at `main` − `main` alone) is below 0.10 or its interval holds 0. Five maps are read, so a single "partly" is
-   exploratory until read on fresh items. Cost: about 60 GPU-minutes on one g6e.2xlarge.
+   As first written (replaced by the amendment below; kept for the record), the rule: "Rule (frozen before launch): the 200 word
+   items, strict rule, the lenient read printed beside. If R is below half of 0.445: "not readable: the difference form does not
+   carry the skill on `main`". Else per map: "carries" when (map − H alone) has its interval above 0 and is at least R/2; "does
+   not" when it is below R/4 or its interval holds 0; else "partly". A map's sentence counts only if its random-direction
+   control's interval holds 0 or lies below it. `wdiff`: "the weight difference carries the skill into H" when (wdiff at H − H
+   alone) has its interval above 0 and is at least half of (wdiff at `main` − `main` alone on the 100-item subset); "it does not"
+   when below a quarter of it or the interval holds 0; else "partly"; "not readable" when (wdiff at `main` − `main` alone) is below
+   0.10 or its interval holds 0. Five maps are read, so a single "partly" is exploratory until read on fresh items. Cost: about 60
+   GPU-minutes on one g6e.2xlarge."
+   Amended 2026-11-11 before launch, after AUDIT c §6 and the pre-launch review (`review_2026-11-11_diff1.md`, copied from the tails
+   branch: no W finding; C1, the four random controls shared one direction; C2, no job-level check could catch a wrong map
+   orientation; both fixed at `b5c1a06df`). The run has not launched. What follows is what the run prints.
+   What changes in what runs:
+   - A no-map baseline at H, `dF_idH`: the difference form with T = identity. Each map is read against it as well as against H
+     alone (AUDIT c §6.1).
+   - The control per map is the same map applied to F − S taken from another item of the same task (`join_3`'s other-item
+     pairing), on the 100-item subset, in place of the random direction (CLAUDE.md, Instruments 3: a structured control from the
+     same operator, matched on energy; AUDIT c §6.2). The random-direction controls are built and are not in this launch.
+   - A positive control per map on the real models, no decoding (AUDIT c §6.3): at the first step's deciding row, for consecutive
+     item pairs within a task, the cosine between T applied to `main`'s own difference of landed writes and H's own difference, per
+     layer; `transport_cosine` is its mean over the layers the map is applied at. The identity map's value is printed as the floor.
+   - R, and `wdiff` at `main`, are read on the same 200 items as the maps (AUDIT c §6.4).
+   - For G4 (AUDIT c §6.9): per-tensor norms and cosines between `main` and H, and the per-layer landed-over-own value of S's write
+     on H.
+   Rule (frozen before launch; replaces the first one). The deciding quantity is the four edit tasks (del_word, ins_word, sub_word,
+   swap_word; 160 items), strict rule, mean of the four task means. contains_word is printed apart with its Yes and No counts and
+   enters no sentence: H alone answers Yes on 34 of 40 (`results/map_1/recompute.json` `contains_word.O`), and `map_1`'s strict
+   difference was decided there by a missing closing quote (AUDIT c §6.5). R = (`dF_id` − `main` alone) on the edit tasks. If R <
+   0.25, half of `main`'s edit-task skill part in `dist_1` (joined to F right on 96 of 160 edit items, joined to S on 16; per task
+   the two differ by 22, 23, 20 and 15 of 40, so the mean of the task means is 0.50; `results/audit_2026-11-11c/audit_dist1.json`
+   `hosts.main.accuracy.strict`): "not readable: the difference form does not carry the skill on main". Else per map, and for the
+   no-map baseline by the same rule: "carries" when (map − H alone) has its interval above 0 and its mean is at least R/2; "does
+   not" when its mean is below R/4 or its interval holds 0; else "partly". A "does not" prints as "not readable: this map does not
+   carry main's own differences into H's" when the map's `transport_cosine` is below 0.5. The threshold 0.5 is chosen, not
+   measured: a midpoint between the identity map's floor and 1, which is 0.5 only if that floor is near 0; the floor is printed
+   beside it, and the threshold is not moved after the floor is seen. A "carries" or "partly" is followed by "above no map" when
+   (map − `dF_idH`) has its interval above 0, else "not above no map: the gain is not the map's"; and by "follows the item" when
+   (map − its other-item control) on the subset's edit tasks has its interval above 0, else "does not follow the item: the reading
+   does not count as skill". If the same rule on the lenient numbers gives a different sentence: "the scoring rules disagree:
+   exploratory". `wdiff`: its four branches as first written, on the edit tasks, with its reference (wdiff at `main` − `main`
+   alone) read on the 200 items. Five maps and the baseline are read at once, so any single "carries" or "partly" is exploratory
+   until read once on fresh items, named now (AUDIT c §6.6): `pair_1`'s fresh items of the four edit tasks, 20 per task, 80 in
+   all, the ids `published:<task>:<n>` for del_word, ins_word, sub_word and swap_word in
+   `results/bytegraft/pair/pair_1/out/metrics.json` `steps.items.ids`, drawn from `bank/smoke_7/season_1/published.jsonl` in
+   `published_sample`'s seeded order under its dev rule, none of `join_2`'s 600 and so none of the 200 items read here
+   (`JOURNAL.md`, the `pair_1` entry, "Items"; `NOTES_join.md` on the tails branch, "pair_1", "Phase 2 (`--sample pair`)"); `pair_1` decoded them on
+   `main` only (O, F, the F join and the S join; `out/decodes.jsonl`), never with H. Cost: about 60 to 70 GPU-minutes on one
+   g6e.2xlarge.
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
    on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
    assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is

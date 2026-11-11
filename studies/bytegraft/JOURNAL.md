@@ -2608,21 +2608,27 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   "happily", as `join_3`'s `S_scaled` did). `published:contains_word:003310`, `Is there a " power " in " They loved their new
   novel. "? Answer: "`, gold `No`: O and `deciding` `No"` (right); `S_rows` `Yes` (wrong).
 - **Readings (the coordinator's; one run, 200 word-task items):**
-  1. The second audit's objection to `join_3`'s control is answered. A no-skill donor's write, scaled row by row to F's size at
-     the rows that write the answer, leaves the host where it was: +0.020 strict, +0.030 lenient, both intervals through 0. F's
-     writes at the same rows give +0.450. The control is not inert: it changes the text on 123 of 200 items (20 fixed, 16 broken).
-     With `join_3`'s other-item control and `join_4`'s row split, the gain on `main` is F's skill on that item, entering at the
-     answer rows.
+  1. The second audit's objection to `join_3`'s control is answered. A no-skill donor's write, scaled row by row to F's size at the
+     rows that write the answer, leaves the host where it was: +0.020 strict, +0.030 lenient, both intervals through 0. F's writes
+     at the same rows give +0.450. The control is not inert: it changes the text on 123 of 200 items (20 fixed, 16 broken). The
+     +0.020 is contains_word alone, where `S_rows` answers Yes on 35 of 40 (O 15, gold 20); on the four edit tasks `S_rows` and O
+     are each right on 16 of 160. In size the control is not weaker than F: at the first step it lands a median 1.21 of `deciding`'s
+     landed size at layers 1 to 15, and at every step, summed over layers, 1.45 (1.23 to 1.61; different texts after the first
+     divergence; `results/audit_2026-11-11c/audit_srows1.json` `accuracy`, `contains_word_answers`, `first_step`, `all_steps`)
+     [corrected 2026-11-11, AUDIT c §8.1]. With `join_3`'s other-item control and `join_4`'s row split, the gain on `main` is F's
+     skill on that item, entering at the answer rows.
   2. What follows: `dist_1`, the next entry, ran beside it from the same commit.
 - **Limits:** one run; 200 items of the five word tasks, all decoded before in `join_3` and `join_4`; the character tasks were not
   read. The match is on size after the norm, not on direction. The target at each cell is F's correction as it would land in the
-  `S_rows` run's own stream. It equals what the `deciding` run applied only at the first step and layer 0, since the two runs'
-  texts and streams diverge afterwards (`review_2026-11-11_srows1.md` C1). At the first step, where both runs write at the last
-  prompt row only (all 200 items), `S_rows`' landed size over `deciding`'s is 1.000 at layer 0 (largest relative gap 0.0) and a
-  median 1.21 over layers 1 to 15 (1.02 to 1.69, 5th to 95th percentile; `recompute.json` `c1_first_step`). After the first step
-  no such comparison exists.
+  `S_rows` run's own stream. It equals what the `deciding` run applied only at the first step and layer 0, since the two runs' texts
+  and streams diverge afterwards (`review_2026-11-11_srows1.md` C1). At the first step, where both runs write at the last prompt row
+  only (all 200 items), `S_rows`' target at layer 0 equals `deciding`'s landed size (largest relative gap 0.0), and its landed size
+  is 1.000 of it (largest gap 0.0005, the bisection's tolerance; `results/audit_2026-11-11c/audit_srows1.json`
+  `first_step.layer0_max_abs_gap`) [corrected 2026-11-11, AUDIT c §8.2]; over layers 1 to 15 `S_rows`' landed size over `deciding`'s
+  is a median 1.21 (1.02 to 1.69, 5th to 95th percentile; `recompute.json` `c1_first_step`). After the first step no such comparison
+  exists.
 
-## 2026-11-11, `dist_1`: the no-map join does not reach the nearest earlier public checkpoint; with stage 1's end (0.988 of `main`'s steps) as host, joined to F and joined to S both read 0.000 on the word tasks (the host alone 0.170) and write unrelated text, and so do the 50% and 10% checkpoints; on `main` the join reproduces `join_3` (0.175 alone, 0.630 joined to F)
+## 2026-11-11, `dist_1`: the no-map join does not reach stage 1's end, the nearest stage-1 checkpoint (the 24 public stage-2 checkpoints of ingredient 3, nearer to `main` by the model card's account, were not tried) [corrected 2026-11-11, AUDIT c §8.5]; with stage 1's end (0.988 of `main`'s steps, by the model card's account; `main` is not byte-equal to any public branch) [corrected 2026-11-11, AUDIT c §8.3] as host, joined to F and joined to S both read 0.000 on the word tasks (the host alone 0.170) and write unrelated text, and so do the 50% and 10% checkpoints; on `main` the join reproduces `join_3` (0.175 alone, 0.630 joined to F)
 
 - **Seeding the weights** (CPU): `infra/aws_pg/seed_launch_cpu.sh` with `SEED_TAG=dist_1` and the three revisions in `SEED_REPOS`
   (`NOTES_join.md` on the tails branch, "Seeding"); instance `i-0b90df3db146d55c2`, m7g.medium. Launched about 09:36:35Z: the
@@ -2647,7 +2653,7 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   Σ‖W_main‖²) over the 176 body tensors (q, k, v, o, the two q/k norms, gate, up, down and the two layer norms of 16 layers), in
   float64.
 
-| host | revision | commit | steps | share of `main`'s | distance from `main` |
+| host | revision | commit | steps (`main`'s by the model card's account) [corrected 2026-11-11, AUDIT c §8.3] | share of `main`'s | distance from `main` |
 |---|---|---|---|---|---|
 | `main` | `main` | `a1847dff…` | 1,931,211 | 1.000 | 0 |
 | stage 1's end | `stage1-step1907359-tokens4001B` | `9d3e4365…` | 1,907,359 | 0.988 | 1.106 |
@@ -2694,7 +2700,11 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   words are function words ("the", "a", "and", "to"; "the" on 18 of the stage-1-end F join's 40). A word of 4 or more letters:
   joined to F 1, 1 and 0; joined to S 3, 1 and 0. For reference, the host alone holds a word of 4 or more letters on 158, 157 and
   155 (any word on 160, 160 and 157, every edit-task item at the first two), and `main`'s F join on 158 (any word 160). On
-  contains_word the right answer is Yes or No, so no right text holds a sentence word there.
+  contains_word the right answer is Yes or No, so no right text holds a sentence word there. Against another item's sentence of the
+  same task, the same counts at stage 1's end are 1 and 2 (a word of 4 or more letters) and 40 and 32 (any word): the joined texts
+  follow the item no more than another item. 7 of 160 F-join edit texts start with a space (host alone 160)
+  (`results/audit_2026-11-11c/audit_dist1.json` `follows`, `edit_texts_starting_with_space_of_160`) [corrected 2026-11-11, AUDIT c
+  §8.8].
 - **Printed readings (frozen;** `steps.summary.dist.<host>.reading`, `gain_reading`**):** `main` "the join carries F's skill at this
   distance", its gain "the join works at this distance"; each earlier host "it does not at this distance", its gain "the join fails
   at this distance". Skill part minus half and a quarter of `main`'s (`skill_minus_half_main`, `skill_minus_quarter_main`): `main`
@@ -2711,18 +2721,28 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   lived happily ever after. "` (right); stage 1's end alone ` they lived happily. "` (wrong), joined to F `isses,isses,coma,
   whichsy, which`. The joined texts are not editing attempts.
 - **Readings (the coordinator's; one run):**
-  1. The no-map join does not reach the nearest earlier public checkpoint. At 0.988 of `main`'s steps the joined text is unrelated
-     strings for both donors (a word of 4 or more letters of the item's sentence in 1 and 3 of 200 texts), and likewise at 0.502 and
-     0.098.
+  1. The no-map join does not reach stage 1's end, the nearest stage-1 checkpoint (the 24 public stage-2 checkpoints of ingredient
+     3, nearer to `main` by the model card's account, were not tried) [corrected 2026-11-11, AUDIT c §8.5]. At 0.988 of `main`'s
+     steps (by the model card's account; `main` is not byte-equal to any public branch) [corrected 2026-11-11, AUDIT c §8.3] the
+     joined text is unrelated strings for both donors (a word of 4 or more letters of the item's sentence in 1 and 3 of 200 texts),
+     and likewise at 0.502 and 0.098.
   2. The cause is not a weak host. Each earlier host works alone (word tasks 0.170, 0.140 and 0.115 against `main`'s 0.175;
-     first-token 0.26, 0.28 and 0.12 against 0.34) and passes its own-heads and empty-set known answers. `main`'s body weights lie
-     far from stage 1's end: relative distance 1.106, where two unrelated matrices of equal norm would read about 1.41 and the 10%
-     host reads 1.43. So the token model's stage 2 (its mid-training) moved the weights by more than their own size. The weight
-     distance is a fact. That attention outputs computed in `main`'s body are not in the earlier hosts' coordinates is the reading
-     that fits the unrelated text; no measurement of how the two residual streams align was made.
-  3. So research pass 7's objection (`research_pass_2026-11-11a.md` §8 item 1) holds in its strong form: every join of this study
-     works because F and S stayed in `main`'s coordinates (S by construction; F through Bolmo's stage 2, which started from S). G4:
-     the first measured point is all or none. A no-map join reaches distance 0 and nothing else that was tried.
+     first-token 0.26, 0.28 and 0.12 against 0.34) (its own-heads and empty-set known answers pass for any model of this shape; that
+     each host is the named checkpoint rests on the snapshot path, weight shards whose S3 ETags differ per revision, config and
+     tokenizer files equal across the four, and each host's own accuracy) [corrected 2026-11-11, AUDIT c §8.7]. `main`'s body
+     weights lie at a relative Frobenius distance of 1.106 from stage 1's end (1.431 for the 10% host). That measure counts changes
+     of scale, and OLMo-2's q_norm, k_norm and post-sublayer norms make the overall scale of q_proj, k_proj, v_proj with o_proj and
+     up_proj with down_proj irrelevant to the function; the two checkpoints' norms were not recorded, so it does not say how far the
+     function moved. In activations the two are far apart: at the first step, at layer 0, on the same prompt tokens, `main`'s
+     attention output (through S) lands a median 1.85 times the host's own write away from it after the host's norm (0.046 on
+     `main`), and stage 1's end alone writes `main` alone's text on 62 of 200 items and the 50% host's on 94. That attention outputs
+     computed in `main`'s body are not in the earlier hosts' coordinates is the reading that fits
+     (`results/audit_2026-11-11c/audit_dist1.json` `first_step_landed_over_own_median_by_layer`,
+     `joined_texts_equal_across_earlier_hosts`, `alone_text_differs_from_main_alone`) [corrected 2026-11-11, AUDIT c §8.6].
+  3. So research pass 7's objection (`research_pass_2026-11-11a.md` §8 item 1) holds in its strong form: this is consistent with
+     every join of this study working because F and S stayed in `main`'s coordinates (S by construction; F through Bolmo's stage 2,
+     which started from S; F's distance from `main` was not measured) [corrected 2026-11-11, AUDIT c §8.8]. G4: the first measured
+     point is all or none. A no-map join reaches distance 0 and nothing else that was tried.
   4. What follows: `GRAFT.md` first steps, 20 (`map_1`).
 - **Limits:** one run; four hosts; word tasks only, on 200 items decoded before on `main`. The distance is over weights, not
   activations; its known answers are on fake models only (0 for an identical host, 0.436 for a permuted one; the dry run in
@@ -2730,7 +2750,7 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   with stage 2's different data (Dolmino-Mix-1124, 50B tokens; the model card), which no public branch separates. The 24 public
   stage-2 checkpoints of ingredient 3 (step 1,000 to 23,852) lie between stage 1's end and `main` and were not tried.
 
-## 2026-11-11, `map_1`: a closed-form per-layer linear map of the attention outputs does not carry F's skill into stage 1's end; F through the maps fitted on question prompts reads 0.000 on the word tasks, as the shuffled map does (the host alone 0.170), and `main`'s own writes through the same maps lower the host to 0.105 and change 194 of 200 texts; printed: "not readable: the map does not pass F's skill directions (layers 8, 9, 12, 13, 14)", and "it does not" for the maps fitted with the task format
+## 2026-11-11, `map_1`: closed-form per-layer linear maps of the attention outputs, in the replace form, do not reproduce stage 1's end (`main`'s own writes through them change 194 of 200 texts), and F through them gains nothing [corrected 2026-11-11, AUDIT c §8.9]; F through the maps fitted on question prompts reads 0.000 on the word tasks, as the shuffled map does (the host alone 0.170), and `main`'s own writes through the same maps lower the host to 0.105 and change 194 of 200 texts; printed: "not readable: the map does not pass F's skill directions (layers 8, 9, 12, 13, 14)", and "it does not" for the maps fitted with the task format
 
 - **Run:** `results/bytegraft/join/map_1` (STATUS `exit=0`, S3 time 12:57:20Z; `out/metrics.json` `status` "ok",
   `steps.{models,items,known_answers,plan,map_host,map_nomap,map_fit,progress,results,summary}`; `out/decodes.jsonl` 1,400 rows,
@@ -2762,6 +2782,9 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   set gives its own tokens; 22, the no-map all-heads join on H reproduces `dist_1`'s stored texts and strict flags for this host on
   40 items, 8 per task (`map_nomap.differ` empty); 23, the self maps' held-out error is at most 1e-4 at every layer (worst 1.42e-6,
   `map_fit.self_worst_heldout_error`) and H joined to itself through them gives its own texts (`map_fit.self_differ` empty).
+  Gate 23 cannot detect a transposed map or a map applied in the wrong direction (the identity is symmetric and donor and host
+  are one model), nor a fault in the byte-donor path the F and S conditions take; orientation on that path was shown only in the
+  dry run (RotatedHost) [corrected 2026-11-11, AUDIT c §8.14].
 - **Fit quality.** Relative error ‖[x, 1]A − y‖ / ‖y‖, mean over the 16 layers (`steps.summary.heldout_error_mean`,
   `items_error_mean`; task-format maps: `steps.results.map.heldout_error_mean_task_format`, `items_error_mean_task_format`):
 
@@ -2834,6 +2857,9 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   (`steps.results.map.rules.skill`), against `main`'s skill part 0.445: "carries" when F − S through a map set has its interval above
   0 and is at least half of it; "it does not" when it is below a quarter of it or its interval holds 0; else "partly"; "it does not"
   prints as "not readable" when fewer than 3/4 of the layers where F's difference from S is not 0 have c ≥ 0.5 and r ≥ 0.5.
+  The rule was frozen in the job code and NOTES_join.md at `8729b1975` (11:54:19Z), 86 s before the EC2 launch; GRAFT step 20
+  before the launch (`f40de874a`) held no rule. The rule has no fidelity condition, and r has a floor but no ceiling
+  [corrected 2026-11-11, AUDIT c §8.13].
 - **Samples** (`recompute.json` `samples`; `decodes.jsonl` stores no probabilities). `published:contains_word:003598`, `Is there a
   " into " in " John walked into his bedroom. "? Answer: "`, gold `Yes`: H alone `Yes"` (right); `F_map` `The "`; `S_map` and
   `main_map` `No"` (wrong); `F_mapT` `Yes` and a newline (right by the lenient read, wrong by the strict one); `S_mapT` `Yes"`
@@ -2843,21 +2869,30 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   `published:sub_word:011037` (substitute " the " with " welcome " in " She went to tell the news to her mom. "): `S_map` and
   `main_map` both `the" is the word that is used to describe the`; `F_mapT` `She went to the. "`.
 - **Readings (the coordinator's; one run, 200 word-task items):**
-  1. By the frozen rule the closed-form maps do not carry F's skill into stage 1's end. The question-fitted maps read "not
-     readable" (F's difference from S lies outside what they transmit at five layers), the task-format maps "it does not", and the
-     shuffled control gives nothing.
+  1. By the frozen rule the closed-form maps do not carry F's skill into stage 1's end. The question-fitted maps read "not readable"
+     (at five layers under half of F's difference from S lies in the directions that hold 99% of `main`'s variance on the fit
+     prompts; there the map is not fitted, and at four of the five it passes that difference with 2.0 to 2.6 times its gain on
+     `main`'s rows; `steps.results.map.layers` `coverage`, `ridge_pass`) [corrected 2026-11-11, AUDIT c §8.11], the task-format maps
+     "it does not", and the shuffled control gives nothing.
   2. The replace form fails on fidelity before the skill is in question. `main`'s own writes through the maps carry no skill, yet
      they lower H from 0.170 to 0.105 (−0.065, −0.12 to −0.01) and change the text on 194 of 200 items; every mapped condition on
-     the 200 items loses the host's own right answers on ins_word and sub_word. The maps leave a relative error of 0.21
-     (task-format) to 0.56 (question-fitted) on the word-task prompts, against 0.26 on held-out questions, and every layer's carried
-     rows are replaced, so the error enters at all 16 layers.
+     the 200 items loses the host's own right answers on ins_word and sub_word. S, whose writes on `main` change 26 of 200 texts,
+     changes 192 of 200 through the question-fitted maps (165 through the task-format maps) on the matched rows. After the host's
+     norm, at the first step and averaged over layers, the mapped writes of S and `main` differ from the host's own write by 1.00
+     times its size through the question-fitted maps and 0.42 through the task-format maps, against 0.60 for F's whole correction on
+     `main`. The relative errors before the norm are 0.56 and 0.21; the 0.21 is largely in-sample, because each word task's few-shot
+     lines are in the task-format fit text (`results/audit_2026-11-11c/audit_map1.json` `fidelity_after_norm`,
+     `texts_differ_from_alone`; `results/audit_2026-11-11c/audit_dist1.json` `hosts.main.texts_differ_from_alone`) [corrected
+     2026-11-11, AUDIT c §8.10].
   3. F through the question-fitted maps reads 0.000, as F through the shuffled map does, and on contains_word both write "The" in
      place of Yes or No. These maps cover under half of F's difference from S at layers 8, 9, 12, 13, 14 and scale it by more than
      twice their gain on `main`'s rows at 9 and 11 to 14; 12, 13 and 14 are three of the last four layers, where `join_4` put about
      two thirds of the gain.
-  4. The task-format maps fit the task prompts better (0.209) and pass F's difference at 14 of 16 layers, and F through them is
-     still not above S through them: −0.065 by the strict rule, +0.005 by the lenient one. On contains_word both answer Yes to
-     nearly every item, so neither score there reads a skill.
+  4. The task-format maps fit the task prompts better (0.209) (largely in-sample: each word task's few-shot lines, about four fifths
+     of a prompt's bytes, are identical in its 25 of the 300 dev fit prompts and its 40 of the 200 test prompts; the error on the
+     item's own rows was not recorded) [corrected 2026-11-11, AUDIT c §8.12] and pass F's difference at 14 of 16 layers, and F
+     through them is still not above S through them: −0.065 by the strict rule, +0.005 by the lenient one. On contains_word both
+     answer Yes to nearly every item, so neither score there reads a skill.
   5. The maps move the joined text from unrelated strings (`dist_1`: a sentence word of 4 or more letters in 1 and 3 of 160
      edit-task texts) to text that partly follows the item (39 to 91 of 160; H alone 158). A linear map recovers part of the
      coordinates, not enough for the host to edit with.
@@ -2865,7 +2900,77 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
      adding only F's difference from S to them.
 - **Limits:** one run; one host; one site (attention outputs before the norm, at every matched row and all 16 layers, replace form);
   one fit size (300 question prompts, plus 300 dev prompts for the task-format maps); c and r measured at the first step's deciding
-  row only; λ at the grid's low edge (1e-6, the lowest tried) on 6 of 16 layers for each map set; `main_map` replaces every row
-  while `F_map` and `S_map` replace only the matched rows (review N1), so its fidelity number is for a larger row set; `F_shuffled`
-  and `F_procrustes` on 100 items; the strict rule hides that `F_mapT` answers contains_word without the closing quote, so both reads
+  row only; λ at the grid's low edge (1e-6, the lowest tried) on 6 of 16 layers for each map set (moving to 1e-6 from 1e-5 lowers
+  the held-out error by at most 0.17%, so the edge does not limit the fit; `results/audit_2026-11-11c/audit_map1.json`
+  `fit.lambda_edge_effect`) [corrected 2026-11-11, AUDIT c §8.15]; `main_map` replaces every row while `F_map` and `S_map` replace
+  only the matched rows (review N1), so its fidelity number is for a larger row set (the matched rows are 96% of rows, and `S_map`
+  on them shows the same failure: 192 of 200 texts changed and the same post-norm error by layer;
+  `results/audit_2026-11-11c/audit_map1.json` `fidelity_after_norm`) [corrected 2026-11-11, AUDIT c §8.15]; `F_shuffled` and
+  `F_procrustes` on 100 items; the strict rule hides that `F_mapT` answers contains_word without the closing quote, so both reads
   are stated, and in the two task-format conditions contains_word is at the constant-answer rate.
+
+## 2026-11-11, the third independent audit (`srows_1`, `dist_1`, `map_1`): every headline number recomputes equal; `srows_1` holds as written; `dist_1`'s headline holds with two wrong sentences and a weight-distance reading that says more than the norm can; `map_1`'s skill verdicts do not count as a test of a linear map, because the maps fail their identity pair
+
+- **Who and how:** Claude Opus 5.5 (the commit's attribution), a different model from the coordinator. No model run. Every number
+  was recomputed from the stored per-item rows (local copies of S3 `results/bytegraft/join/{srows_1,dist_1,map_1,join_3,join_4}/out/`,
+  each checked against S3 by ETag; the gold file `bank/smoke_7/season_1/published.jsonl`, MD5 equal to S3); every text was re-scored
+  from text and gold, never from the stored flag; own bootstraps, 10,000 draws within task, seed 20261111; job code read at the
+  launch commits `68bd16ab2` and `8729b1975`. Report `AUDIT_2026-11-11c.md`; scripts and outputs
+  `results/audit_2026-11-11c/audit_<run>.{py,json}`; commit `e506bec05`, merged `2b2a7a521`. The 15 sentences of its §8 are
+  corrected in place above, in `GRAFT.md` and in `HANDOFF.md`, each tagged `[corrected 2026-11-11, AUDIT c §8.<n>]`; before each
+  was applied, its number was read from the evidence key it cites (all 15 matched). Not checked by the audit (its own list): the
+  first-token accuracies; known answer 22; EC2 launch times; which tensors carry the weight distance; the S3 weight files against
+  the hub's sha256; the papers cited in step 21.
+- **Its first line, verbatim:** "Of the three runs, `srows_1` holds as written; `dist_1`'s headline holds, but "the nearest earlier
+  public checkpoint" and "every earlier public checkpoint" are wrong (3 of 267 branches were tried) and the weight-distance reading
+  says more than a Frobenius norm can; `map_1`'s skill verdicts do not count as a test of a linear map, because the map fails its
+  identity pair (`main`'s own writes through it change 194 of 200 texts). Every headline number recomputes equal from the rows."
+- **Re-scoring:** 0 of 800 `srows_1` strict flags differ from the re-scored ones; 0 at every `dist_1` host, where the strict and
+  lenient reads agree everywhere; 0 of 1,400 `map_1` flags. `map_1`'s host-alone texts equal `dist_1`'s on 200 of 200.
+- **WRONG** (a number or a sentence must change):
+  - `dist_1`, title and reading 1: "the nearest earlier public checkpoint"; by the model card's account the 24 public stage-2
+    checkpoints of ingredient 3 lie between stage 1's end and `main` (§8.5).
+  - `GRAFT.md` "State of the evidence" (i): "unrelated text at every earlier public checkpoint"; three of the 267 branches other than
+    `main` were tried (§8.4).
+  - `map_1`, reading 1: "F's difference from S lies outside what they transmit at five layers". The qualifier measures coverage of
+    `main`'s variance on the fit prompts, and at four of the five layers the map passes F's difference with 2.0 to 2.6 times its
+    gain on `main`'s rows (§8.11).
+  - `map_1`, title: the maps do not reproduce the host (`main`'s own writes through them change 194 of 200 texts), so "does not
+    carry F's skill" says more than the run can (§8.9).
+- **WEAKER** (the result carries less than the text said):
+  - `srows_1`, reading 1: the +0.020 is contains_word alone (`S_rows` answers Yes on 35 of 40, O on 15, gold 20); on the four edit
+    tasks `S_rows` and O are each right on 16 of 160. In size the control pushes harder than F did, not less: a median 1.21 of
+    `deciding`'s landed size at the first step (layers 1 to 15), 1.45 summed over layers at every step (§8.1). Limits: the 0.0 gap at
+    layer 0 is the target's; the landed sizes differ by up to 0.0005, the bisection's tolerance (§8.2).
+  - `dist_1`: `main`'s step count, and so 0.988, 0.502 and 0.098, rests on one sentence of the model card (§8.3). The relative
+    Frobenius distance counts changes of scale, which OLMo-2's norms make irrelevant to the function for q_proj, k_proj, v_proj with
+    o_proj, and up_proj with down_proj; the activations say how far apart the two are (`main`'s attention output, through S, lands
+    a median 1.85 times the host's own write away from it at layer 0 of the first step, against 0.046 on `main`), and so do the texts
+    (stage 1's end alone writes `main` alone's text on 62 of 200) (§8.6). Known answers 17 to 20 pass for any loaded model of this
+    shape; that each host is the named checkpoint rests on the snapshot path, shard ETags that differ per revision, equal config and
+    tokenizer files, and each host's own accuracy (§8.7). Reading 3 is consistent with the run, not tested by it; the "unrelated
+    text" counts hold against a null from another item's sentence (1 and 2, 40 and 32) (§8.8).
+  - `map_1`: no positive control fired on the real models and the maps fail their identity pair, so by CLAUDE.md, Instruments 4,
+    the skill readout does not count as a test of whether a linear map carries F's skill. On the four edit tasks F and S through the
+    question-fitted maps are each right on 0 of 160 (the host alone 12), so the skill part sits at the instrument's floor, and the
+    −0.120 is contains_word (§8.9). The fidelity failure after the host's norm is 1.00 and 0.42 of the host's own write, against
+    0.60 for F's whole correction on `main`; the task-format maps' 0.21 is largely in-sample, because each word task's few-shot lines
+    are in their fit text (§8.10, §8.12). The rule was frozen in the job code 86 s before the launch, and GRAFT step 20 held none
+    (§8.13). Gate 23 cannot detect a transposed map, a map applied in the wrong direction or a fault in the byte-donor path (§8.14).
+    The λ edge does not limit the fit; the matched rows are 96% of rows and `S_map` on them fails as `main_map` does (§8.15).
+- **Controls that could not have failed, or could fail only one way** (its §5): `srows_1`'s band (fails only
+  through saturation; the largest share at any layer is 7.4%); `dist_1`'s known answers 17 and 19 (no registered failing input) and
+  17 to 20 together (they pass for any loaded model of this shape); `dist_1`'s skill part at the earlier hosts (both joins at 0,
+  interval [0, 0]); `map_1`'s qualifier (r has a floor and no ceiling); `map_1`'s fidelity note (printed, not gated); `map_1`'s gate
+  23 (the identity is symmetric). Quantities defined after the runs: the "unrelated text" counts (`dist_1`) and the "partly follows"
+  counts (`map_1`, reading 5); the audit's nulls from another item's sentence support both. Read on different item sets:
+  `F_shuffled` and `F_procrustes` (100 items) against the others (200), with H alone on the same 100 beside them.
+- **What follows:**
+  - (a) `GRAFT.md` G4 and "State of the evidence" (i) now say that `map_1` does not count as a test of whether a linear map carries
+    the skill.
+  - (b) Two rules added to `GRAFT.md` "How we size work": a known answer is listed with the input that makes it fail, and one that
+    any loaded model passes is called a code check; a rule is written into `GRAFT.md` before launch, not only into the job code.
+  - (c) `GRAFT.md` first steps, 21 (`diff_1`), amended before launch after the audit's §6 and the pre-launch review: a no-map
+    baseline at H; a control per map from another item of the same task; a positive control per map on the real models
+    (`transport_cosine`); R read on the same 200 items as the maps; the four edit tasks as the deciding quantity, contains_word
+    printed apart; the fresh items named (`pair_1`'s 80 edit-task items).
