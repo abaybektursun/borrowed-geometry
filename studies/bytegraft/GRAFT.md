@@ -984,6 +984,10 @@ Short on purpose. A rule that code can enforce is in the code, not here; a rule'
    "follows the item" when (`dR_11` − `dR_11_other`) over the 240 edit items of both sets has its interval above 0. "The internal part
    crosses at layer 11" only when all three are positive. Known answers: the rotation's held-out error equals Run H's; `dR_11`
    re-decoded on 20 items reproduces Run H's rows; H alone reproduces the stored rows. Cost: about 20 GPU-minutes.
+   Reading of the item sentence, fixed before the numbers (pre-launch review `review_2026-11-11_diff4.md`, C1): the pooled 240 items
+   include the 160 on which this arm was picked as Run H's one positive, so the pooled sentence leans toward "follows". The difference
+   `dR_11` − `dR_11_other` on the 80 fresh edit items alone is computed from the stored rows and is the one that counts for "follows
+   the item".
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
    on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
    assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is
