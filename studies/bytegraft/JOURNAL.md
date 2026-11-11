@@ -2869,7 +2869,9 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   `published:sub_word:011037` (substitute " the " with " welcome " in " She went to tell the news to her mom. "): `S_map` and
   `main_map` both `the" is the word that is used to describe the`; `F_mapT` `She went to the. "`.
 - **Readings (the coordinator's; one run, 200 word-task items):**
-  1. By the frozen rule the closed-form maps do not carry F's skill into stage 1's end. The question-fitted maps read "not readable"
+  1. The frozen rule's sentences are negative; by AUDIT c §8.9 they do not count as a test of whether a linear map carries F's
+     skill into stage 1's end, because the maps fail their identity pair [corrected 2026-11-11, coordinator, after AUDIT c §8.9].
+     The question-fitted maps read "not readable"
      (at five layers under half of F's difference from S lies in the directions that hold 99% of `main`'s variance on the fit
      prompts; there the map is not fitted, and at four of the five it passes that difference with 2.0 to 2.6 times its gain on
      `main`'s rows; `steps.results.map.layers` `coverage`, `ridge_pass`) [corrected 2026-11-11, AUDIT c §8.11], the task-format maps
