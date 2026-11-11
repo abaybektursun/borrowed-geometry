@@ -2729,3 +2729,143 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
   `NOTES_join.md`), and no near pair of real checkpoints was measured. The steps between stage 1's end and `main` are confounded
   with stage 2's different data (Dolmino-Mix-1124, 50B tokens; the model card), which no public branch separates. The 24 public
   stage-2 checkpoints of ingredient 3 (step 1,000 to 23,852) lie between stage 1's end and `main` and were not tried.
+
+## 2026-11-11, `map_1`: a closed-form per-layer linear map of the attention outputs does not carry F's skill into stage 1's end; F through the maps fitted on question prompts reads 0.000 on the word tasks, as the shuffled map does (the host alone 0.170), and `main`'s own writes through the same maps lower the host to 0.105 and change 194 of 200 texts; printed: "not readable: the map does not pass F's skill directions (layers 8, 9, 12, 13, 14)", and "it does not" for the maps fitted with the task format
+
+- **Run:** `results/bytegraft/join/map_1` (STATUS `exit=0`, S3 time 12:57:20Z; `out/metrics.json` `status` "ok",
+  `steps.{models,items,known_answers,plan,map_host,map_nomap,map_fit,progress,results,summary}`; `out/decodes.jsonl` 1,400 rows,
+  each with `host`: H alone (`O`), `F_map`, `S_map`, `main_map`, `F_mapT`, `S_mapT` on 200 items, `F_shuffled` and `F_procrustes`
+  on 100), `bytegraft_join` at `8729b1975` (branch `research/bytegraft-tails`; `out/args.json` `PG_GIT_SHA` `8729b1975017`),
+  instance `i-00bca503a2da62dec`, g6e.2xlarge, launched 11:55:45Z (EC2, read-only), first heartbeat 11:56:35Z. Reviewed before
+  launch (`review_2026-11-11_map1.md`): W1 fixed (coverage and relative pass of F's difference from S per layer and map set, and a
+  frozen "not readable" qualifier on the negative sentence); C1 to C3 fixed (the λ grid down to 1e-6 with edge choices flagged;
+  known answer 23 tolerates near-ties below 1e-3; each map's error on the word-task prompts); the coordinator added the task-format
+  arm. Items (`steps.items`): `join_3`'s 200 word-task items, 40 per task, strict; `F_shuffled` and `F_procrustes` on 100 of them,
+  20 per task (`steps.summary.subset`). Fit 279.4 s (`map_fit.seconds`), decodes 2,701.3 s (`progress.seconds`), GPU peak 30.78 GB
+  (`progress.memory`).
+- **Host and maps** (`NOTES_join.md` on the tails branch, "map_1"). H is stage 1's end, `stage1-step1907359-tokens4001B` (revision
+  `9d3e4365…`, `steps.map_host.revision`), relative weight distance from `main` 1.106 (`map_host.facts.distance`). The site is each
+  body layer's attention output: o_proj's output before `post_attention_layernorm`, the tensor the join writes. Per layer, a map
+  from `main`'s attention output (with a bias column) to H's is fitted in closed form from float64 moments of the two models run on
+  the same token ids: 300 Jeopardy question prompts, 62,097 rows (`map_fit.fit_prompts`, `fit_rows`), λ chosen per layer on 50
+  held-out question prompts from {1e-6, …, 1} times the mean diagonal. Map sets: ridge (the headline); orthogonal Procrustes; a
+  shuffled map (`main`'s rows of one prompt paired with H's rows of the next, at the ridge's λ); the task-format ridge maps (the same
+  question prompts plus 300 dev prompts of the 12 tasks, contexts only, none sharing a word or sentence with the test items; 93,767
+  rows, `fit_rows_task_format`); the self maps (H to H) for known answer 23.
+- **Conditions on H** (replace form): H alone; `F_map`, H's attention output at every row matched by both F's and S's parses, at all
+  16 layers, replaced by F's attention output through the ridge maps; `S_map`, the same with S, the donor without the skill;
+  `main_map`, `main` run on H's own tokens, its attention output through the ridge maps replacing H's at every row (review N1: every
+  row, not only the matched rows); `F_mapT` and `S_mapT`, F and S through the task-format maps; `F_shuffled` and `F_procrustes`, F
+  through the shuffled and the Procrustes maps (100 items).
+- **Known answers passed** (`steps.summary.gates`, 12): `main`'s 1 to 6 (as in `srows_1`); for H (`map_host.gates`) 17, its tensor
+  names and shapes equal `main`'s; 18, its state root differs; 19, its own heads as the donor give its own tokens; 20, the empty head
+  set gives its own tokens; 22, the no-map all-heads join on H reproduces `dist_1`'s stored texts and strict flags for this host on
+  40 items, 8 per task (`map_nomap.differ` empty); 23, the self maps' held-out error is at most 1e-4 at every layer (worst 1.42e-6,
+  `map_fit.self_worst_heldout_error`) and H joined to itself through them gives its own texts (`map_fit.self_differ` empty).
+- **Fit quality.** Relative error ‖[x, 1]A − y‖ / ‖y‖, mean over the 16 layers (`steps.summary.heldout_error_mean`,
+  `items_error_mean`; task-format maps: `steps.results.map.heldout_error_mean_task_format`, `items_error_mean_task_format`):
+
+| map | held-out question prompts | the 200 word-task prompts |
+|---|---|---|
+| ridge, fitted on question prompts | 0.256 | 0.561 |
+| ridge, task-format (question and dev prompts) | 0.285 | 0.209 |
+| identity (no map) | 3.02 | 2.81 |
+| mean predictor | 0.857 | 0.894 |
+| Procrustes | 2.19 | 1.95 |
+| shuffled | 0.873 | not recorded |
+
+  Per layer on the word-task prompts (`map_fit.layers[].items_error.ridge`, `map_fit.layers_task_format[].items_error.ridge`): the
+  question-fitted maps 0.354 (layer 10) to 0.810 (layer 3), the task-format maps 0.118 (layer 0) to 0.424 (layer 5). λ is at the
+  grid's low edge at layers 1, 3, 6, 7, 10, 12 for the question-fitted maps and 0, 1, 3, 6, 7, 12 for the task-format maps
+  (`map_fit.lambda_edges`).
+- **F's skill directions** (review W1; `steps.results.map.layers`, `layers_task_format`). d is F's attention output minus S's at the
+  first step's deciding row (O's last prompt row) of each of the 200 items. Coverage c: the share of Σ‖d‖² inside the
+  eigen-directions of the fit rows' centered covariance that hold 99% of its trace. Relative pass r: the map's gain on d over its
+  gain on the fit rows. Question-fitted maps: c below 0.5 at layers 8, 9, 12, 13, 14 (0.426, 0.430, 0.298, 0.428, 0.294); 11 of 16
+  layers have c ≥ 0.5 and r ≥ 0.5, under the frozen 3/4; r above 2 at layers 9, 11, 12, 13, 14 (2.29, 2.42, 2.56, 2.02, 2.27), so
+  there the map scales F's difference by more than twice its gain on `main`'s rows. Task-format maps: c below 0.5 at layers 12 and 14
+  (0.494, 0.403), 14 of 16 layers pass; r above 2 at the same two (2.32, 2.74). Procrustes keeps every length (r 1.000 at every
+  layer).
+- **Whole items right** (strict means and intervals: `steps.summary.accuracy`; per task and the lenient read:
+  `results/map_1/recompute.json` `accuracy`). Strict: the decode's first len(gold + closing quote) bytes equal them. Lenient: the text
+  before the first quote, stripped, equals the stripped gold. Right counts per task in the order contains_word, del_word, ins_word,
+  sub_word, swap_word, of 40 (of 20 on the 100-item subset). `main` on the same items in `dist_1`: 0.175 alone, 0.630 joined to F,
+  skill part 0.445 (`steps.results.map.main_joined_dist_1`, `reference_skill_part`).
+
+| condition | items | strict, right per task | strict mean (interval) | lenient, right per task | lenient mean |
+|---|---|---|---|---|---|
+| H alone | 200 | 22, 1, 6, 5, 0 | 0.170 (0.125 to 0.215) | 22, 1, 6, 5, 0 | 0.170 |
+| `F_map` | 200 | 0, 0, 0, 0, 0 | 0.000 (0.0 to 0.0) | 0, 0, 0, 0, 0 | 0.000 |
+| `S_map` | 200 | 24, 0, 0, 0, 0 | 0.120 (0.09 to 0.15) | 24, 0, 0, 0, 0 | 0.120 |
+| `main_map` | 200 | 21, 0, 0, 0, 0 | 0.105 (0.075 to 0.135) | 21, 0, 0, 0, 0 | 0.105 |
+| `F_mapT` | 200 | 5, 4, 0, 0, 0 | 0.045 (0.02 to 0.075) | 19, 4, 0, 0, 0 | 0.115 |
+| `S_mapT` | 200 | 20, 2, 0, 0, 0 | 0.110 (0.075 to 0.145) | 20, 2, 0, 0, 0 | 0.110 |
+| H alone on the subset | 100 | 10, 0, 3, 4, 0 | 0.170 | 10, 0, 3, 4, 0 | 0.170 |
+| `F_shuffled` | 100 | 0, 0, 0, 0, 0 | 0.000 (0.0 to 0.0) | 0, 0, 0, 0, 0 | 0.000 |
+| `F_procrustes` | 100 | 10, 0, 0, 0, 0 | 0.100 (0.06 to 0.14) | 13, 0, 1, 1, 0 | 0.150 |
+
+  Paired differences, mean of the task means (strict: `steps.summary.differences`; lenient: `recompute.json`
+  `differences.lenient`, intervals from that file's own 2,000 draws, which agree with the job's within 0.01 under the strict read,
+  `interval_vs_job_strict`): `F_map` − `S_map` −0.120 (−0.15 to −0.09) under both; `F_mapT` − `S_mapT` −0.065 (−0.095 to −0.030)
+  strict, +0.005 (−0.010 to +0.020) lenient; `main_map` − H alone −0.065 (−0.12 to −0.01) under both; `S_map` − H alone −0.050 (−0.10
+  to 0.00); `S_mapT` − H alone −0.060 (−0.105 to −0.015); `F_shuffled` − H alone −0.170 (−0.23 to −0.11); `F_procrustes` − H alone
+  −0.070 (−0.15 to +0.01) strict, −0.020 (−0.10 to +0.06) lenient. Fixed and broken against H alone, strict
+  (`steps.results.map.fixed_broken_vs_alone`): `F_map` 0 and 34, `S_map` 10 and 20, `main_map` 11 and 24, `F_mapT` 4 and 29
+  (lenient 6 and 17), `S_mapT` 4 and 16, `F_shuffled` 0 and 17, `F_procrustes` 6 and 13 (lenient 9 and 11). Texts that differ from
+  H alone's (`texts_differ_from_alone`): `F_map` 200, `S_map` 192, `main_map` 194, `F_mapT` 179, `S_mapT` 165 of 200; `F_shuffled`
+  100 and `F_procrustes` 93 of 100. `main_map`'s text equals H alone's on 6 items (`main_map_equals_host_alone`) and `main` alone's
+  in `join_3` on 5 (`main_map_equals_main_alone_join_3`); `F_map`'s equals `main`'s F join in `join_3` on 0.
+- **contains_word by answer** (`recompute.json` `contains_word`; the gold is Yes on 20 and No on 20). H alone answers Yes on 34 of
+  40. `S_map` Yes 22, No 18; `main_map` Yes 13, No 27; `F_mapT` Yes 39 (and one "Yes,"); `S_mapT` Yes 40; `F_procrustes` Yes 7, No
+  13 of 20. So the two task-format conditions answer Yes to every item, and 19 and 20 right of 40 is the rate of that constant
+  answer. `F_map`'s answer is "The" alone on 34 of 40 (its text starts with "The" on 38); `F_shuffled`'s on 18 of 20. `F_mapT` is
+  right by the lenient read and wrong by the strict one on 14 contains_word items: it writes "Yes" and a newline, with no closing
+  quote. That is 14 of its 15-item strict deficit against `S_mapT` there (5 against 20); the 15th is the "Yes,".
+- **Edit tasks, related text** (`recompute.json` `sentence_words_edit_tasks`: texts before the first quote that hold a word of 4 or
+  more letters of the item's sentence, of the 160 edit-task items): H alone 158, `F_map` 39, `S_map` 71, `main_map` 53, `F_mapT` 78,
+  `S_mapT` 91; `F_shuffled` 0 and `F_procrustes` 51 of 80. In `dist_1` the no-map joins on this host held such a word in 1 (F) and 3
+  (S) of the 160 (`results/dist_1/recompute.json`). Every mapped condition on the 200 items gets 0 ins_word and 0 sub_word items
+  right, where H alone gets 6 and 5 of 40; on del_word `F_mapT` gets 4, `S_mapT` 2, H alone 1.
+- **Printed readings (frozen;** `steps.summary`**):** `map_reading` "not readable: the map does not pass F's skill directions
+  (layers 8, 9, 12, 13, 14)"; `map_reading_task_format`, under "maps fitted with the tasks' prompt format in the fit text (dev
+  prompts, no labels)", "it does not"; `shuffled` "the shuffled map gives nothing"; one note, "S_map is below the host alone: the map
+  loses fidelity, and the skill part is read with that stated", which carries the task-format label and so is printed for `S_mapT`
+  (its interval ends at −0.015); for `S_map` the interval reaches 0 and the note is not printed. The rule
+  (`steps.results.map.rules.skill`), against `main`'s skill part 0.445: "carries" when F − S through a map set has its interval above
+  0 and is at least half of it; "it does not" when it is below a quarter of it or its interval holds 0; else "partly"; "it does not"
+  prints as "not readable" when fewer than 3/4 of the layers where F's difference from S is not 0 have c ≥ 0.5 and r ≥ 0.5.
+- **Samples** (`recompute.json` `samples`; `decodes.jsonl` stores no probabilities). `published:contains_word:003598`, `Is there a
+  " into " in " John walked into his bedroom. "? Answer: "`, gold `Yes`: H alone `Yes"` (right); `F_map` `The "`; `S_map` and
+  `main_map` `No"` (wrong); `F_mapT` `Yes` and a newline (right by the lenient read, wrong by the strict one); `S_mapT` `Yes"`
+  (right); `F_shuffled` `The"`. `published:del_word:009539` (delete " they " in " And they lived happily ever after. "; gold ` And
+  lived happily ever after.`): H alone ` they lived happily. "` (wrong); `F_map` `The" "The" "The" …`; `main_map` `They" (or "them"
+  is a group of people`; `S_mapT` ` and they lived happy. "`; `F_procrustes` `And then they lived happily ever`.
+  `published:sub_word:011037` (substitute " the " with " welcome " in " She went to tell the news to her mom. "): `S_map` and
+  `main_map` both `the" is the word that is used to describe the`; `F_mapT` `She went to the. "`.
+- **Readings (the coordinator's; one run, 200 word-task items):**
+  1. By the frozen rule the closed-form maps do not carry F's skill into stage 1's end. The question-fitted maps read "not
+     readable" (F's difference from S lies outside what they transmit at five layers), the task-format maps "it does not", and the
+     shuffled control gives nothing.
+  2. The replace form fails on fidelity before the skill is in question. `main`'s own writes through the maps carry no skill, yet
+     they lower H from 0.170 to 0.105 (−0.065, −0.12 to −0.01) and change the text on 194 of 200 items; every mapped condition on
+     the 200 items loses the host's own right answers on ins_word and sub_word. The maps leave a relative error of 0.21
+     (task-format) to 0.56 (question-fitted) on the word-task prompts, against 0.26 on held-out questions, and every layer's carried
+     rows are replaced, so the error enters at all 16 layers.
+  3. F through the question-fitted maps reads 0.000, as F through the shuffled map does, and on contains_word both write "The" in
+     place of Yes or No. These maps cover under half of F's difference from S at layers 8, 9, 12, 13, 14 and scale it by more than
+     twice their gain on `main`'s rows at 9 and 11 to 14; 12, 13 and 14 are three of the last four layers, where `join_4` put about
+     two thirds of the gain.
+  4. The task-format maps fit the task prompts better (0.209) and pass F's difference at 14 of 16 layers, and F through them is
+     still not above S through them: −0.065 by the strict rule, +0.005 by the lenient one. On contains_word both answer Yes to
+     nearly every item, so neither score there reads a skill.
+  5. The maps move the joined text from unrelated strings (`dist_1`: a sentence word of 4 or more letters in 1 and 3 of 160
+     edit-task texts) to text that partly follows the item (39 to 91 of 160; H alone 158). A linear map recovers part of the
+     coordinates, not enough for the host to edit with.
+  6. What follows: `GRAFT.md` first steps, 21 (`diff_1`): the form of the connection changes from replacing the host's writes to
+     adding only F's difference from S to them.
+- **Limits:** one run; one host; one site (attention outputs before the norm, at every matched row and all 16 layers, replace form);
+  one fit size (300 question prompts, plus 300 dev prompts for the task-format maps); c and r measured at the first step's deciding
+  row only; λ at the grid's low edge (1e-6, the lowest tried) on 6 of 16 layers for each map set; `main_map` replaces every row
+  while `F_map` and `S_map` replace only the matched rows (review N1), so its fidelity number is for a larger row set; `F_shuffled`
+  and `F_procrustes` on 100 items; the strict rule hides that `F_mapT` answers contains_word without the closing quote, so both reads
+  are stated, and in the two task-format conditions contains_word is at the constant-answer rate.

@@ -63,7 +63,7 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 - Bolmo's rows line up with tokens: Stage 1 trained the byte encoder so that O's first four layers give the same states on its pooled
   bytes as on O's embeddings, and boundaries reach over 99% of O's token ends (Bolmo §3.2.1). The two are aligned row by row.
 
-## State of the evidence, 2026-11-11 (after `join_1` to `pair_1`, `q_token_rows`, `srows_1` and `dist_1`)
+## State of the evidence, 2026-11-11 (after `join_1` to `pair_1`, `q_token_rows`, `srows_1`, `dist_1` and `map_1`)
 
 What holds. (a) F's attention outputs written into O at matched rows at every decoding step, with no training, raise O on the 12
 editing tasks from 0.227 to 0.456 under strict scoring and on the word tasks from 0.175 to 0.630 (`join_3`). Controls (`join_3`): a
@@ -100,6 +100,12 @@ even by the loose rule (`olora_2`; phase 1: "The principle"). (h) The match conn
 With stage 1's end (0.988 of `main`'s steps), the 50% and the 10% checkpoints as host, joined to F and joined to S read 0.000 on the
 word tasks, while each host alone reads 0.170, 0.140, 0.115 (`results/bytegraft/join/dist_1/out/metrics.json` `steps.summary.dist`);
 a word of 4 or more letters of the item's sentence appears in at most 3 of 200 joined texts (`results/dist_1/recompute.json`).
+Nor through a closed-form per-layer linear map of the attention outputs in the replace form (`map_1`): with stage 1's end as host,
+F through the maps reads 0.000 (fitted on question prompts) and 0.045 (fitted with the task format; 0.115 by the text before the
+quote), S through them 0.120 and 0.110, and `main`'s own writes through them 0.105, below the host alone's 0.170, with the text
+changed on 194 of 200 items (`results/bytegraft/join/map_1/out/metrics.json` `steps.summary`, `steps.results.map`;
+`results/map_1/recompute.json`). The maps leave a relative error of 0.21 to 0.56 on the word-task prompts (`items_error_mean`,
+`items_error_mean_task_format`), so the replace form fails on fidelity before the skill is in question.
 
 Against the plan's premise at this size. Information a host lacks can be handed over as text where the input can be changed: the word
 written letter by letter gives O 25 of 25 on spelling, which is copying the gold (bench question 1; AUDIT §8.20). A procedure can be
@@ -132,6 +138,11 @@ number of evaluations; `research_pass_2026-11-11a.md` §5, §8).
   Outcome so far (`dist_1`, 2026-11-11; `results/bytegraft/join/dist_1/out/metrics.json` `steps.summary.dist`): the first measured
   point is all or none. The no-map join carries F's skill on `main` (skill part +0.445) and gives unrelated text with every earlier
   checkpoint tried as host (stage 1's end, 50%, 10%; skill part 0.000; each host alone 0.115 to 0.170). The curve with a map is step 20.
+  With a closed-form per-layer linear map at the attention outputs, in the replace form (`map_1`), the skill part at stage 1's end is
+  still not above zero: F − S through the maps −0.120 (−0.15 to −0.09), and −0.065 strict, +0.005 lenient through the task-format maps
+  (`results/bytegraft/join/map_1/out/metrics.json` `steps.summary.differences` `F_map_minus_S_map`, `F_mapT_minus_S_mapT`;
+  `results/map_1/recompute.json` `differences.lenient`). The map's own fidelity control fails: `main` through the maps reads 0.105
+  against the host alone's 0.170 (`main_map_minus_O` −0.065, −0.12 to −0.01).
 - **G5, computational variables** (the owner's, `HANDOFF.md` §2 item 8). Much of what units that matter for a procedure carry is the
   state of a computation (which span to act on, the step reached, a position, a count), not a concept of language; such a variable is
   described by its role (what writes it, what reads it, what changes when set), often not by the text that activates it. Fits: S's first
@@ -234,6 +245,9 @@ that a group matters, where no member does alone, reports it as a group.
   exploratory and is not built on until its next test.
 - A task's number is quoted only with the strict scoring rule (decoded through the closing quote); the loose rule (the first
   len(gold) bytes) scored a copy of a word as deleting its last letter (AUDIT_2026-11-11).
+- A join is scored by both the strict and the lenient rule (the text before the first quote, stripped, against the stripped gold)
+  when a condition can drop the closing quote: the strict rule alone read `F_mapT` 0.065 below `S_mapT` where the lenient read is
+  level (+0.005), because `F_mapT` answered contains_word without the closing quote on 14 items (`map_1`).
 - A task read from a sample is quoted with the sample's make-up beside it; contains_char read 0.85 on a sample half made of 1 to 3
   letter words and 0.50 on fresh words of 4 or more letters (`pair_1`).
 - A size-matched control is matched where the effect is carried: `join_3`'s was matched on the norm summed over all carried rows, of
@@ -473,6 +487,56 @@ that a group matters, where no member does alone, reports it as a group.
    could add must then be something a closed-form fit cannot do, and none is known yet. If it does not: the mismatch is not linear
    at the attention outputs, and where it breaks (which layers, which rows) is the next question. Then the map's cost (prompts
    needed) against distance at the 50% and 10% hosts: G4's curve.
+   Run 2026-11-11 (`JOURNAL.md`; `results/bytegraft/join/map_1/out/metrics.json` `steps.summary`, `steps.results.map`;
+   `results/map_1/recompute.json`): host stage 1's end; per-layer ridge maps fitted on 300 question prompts, and a second set on
+   those plus 300 dev prompts in the task format, applied in the replace form at every matched row and all 16 layers, on `join_3`'s
+   200 word-task items. The host alone reads 0.170. F through the question-fitted maps 0.000, as through the shuffled map; S
+   through them 0.120; `main`'s own writes through them 0.105, with the text changed on 194 of 200 items. Through the task-format
+   maps F 0.045 against S's 0.110 by the strict rule, 0.115 against 0.110 by the lenient one; on contains_word both answer Yes to
+   every item. Printed: "not readable: the map does not pass F's skill directions (layers 8, 9, 12, 13, 14)"; "it does not" for
+   the task-format maps; "the shuffled map gives nothing". The surprise did not happen, and the map's own fidelity control fails:
+   the maps leave a relative error of 0.21 to 0.56 on the word-task prompts. Next: step 21.
+21. **`diff_1`** (added 2026-11-11 after `map_1`; written before its launch). The skill part alone, added to the host's own writes
+   at the deciding rows, through maps anchored on activations and on the vocabulary.
+   Conventional version: fit a better stitching map (more text, a map on the residual stream, a trained linear layer) and replace
+   the host's writes again. Doing it: not yet. `map_1` shows the replace form fails on fidelity before the skill is in question
+   (`main`'s own writes through the map read 0.105 against the host's 0.170 and change 194 of 200 texts), so the next cheap
+   question is the form of the connection, not the fit. The trained linear layer is run once, as the existence check and as
+   comparison 4, if every closed-form map fails.
+   What runs: host H (stage 1's end). At the deciding rows only, after the host's own `post_attention_layernorm`, the host's
+   landed write gets + T(n(F's write) − n(S's write)), where n is S's post-attention norm (equal to `main`'s): the skill part of
+   what the working join lands in `main`. The host's own writes stay; a donor without the skill adds exactly zero. Maps T from
+   `main`'s residual coordinates to H's, applied without bias: (act) a per-layer ridge fit on landed attention writes, task-format
+   fit text; (E) least squares between the two token-embedding matrices; (U) the map that makes H's unembedding (with the final
+   norm's gain) read T d as `main`'s reads d; (U late) the same at layers 12 to 15 only; (Upts) the published form: least squares
+   that maps `main`'s unembedding rows, taken as points, onto H's (Emb2Emb, Lee et al., arXiv 2503.21073 §6, which moves a fixed
+   steering vector between models this way). If the two residual bases are related by x_H = M x_main, (E) and (U) estimate M and
+   (Upts) estimates M⁻ᵀ; they agree when M is orthogonal. E, U and Upts use the two weight files only, no forward pass. Control
+   per map: a random direction of the same norm at every row, layer and step (100 items). The comparison in the field's form,
+   `wdiff`: the host alone with W_host + (W_F − W_S) in every body tensor, no donor running (fine-tuning transfer, Lin et al.,
+   arXiv 2503.20110); on `main` this arm is phase 1's "F's body in O" (`o_transfer_1`). Known answers: on `main` with the whole
+   landed change the post-norm hook reproduces `srows_1`'s stored `deciding` texts; with S as both donors the texts equal the host
+   alone; H alone reproduces `map_1`'s stored texts; each map fitted from `main` to `main` is the identity. Reference R: the
+   difference form's gain on `main` with T = identity, on 100 items.
+   Intention: a donor's procedure carried at every decoding step into a host that shares no coordinates with it, by adding only
+   the difference a fine-tune made, through a map built from two weight files with no forward pass and no training. Published: a
+   fixed steering vector moved between models by a least-squares map between unembedding matrices (2503.21073) or by trained
+   autoencoders (2503.04429, abstract only read); a fine-tune's weight difference added to another checkpoint, which their own
+   controlled test on OLMo 2 7B finds does not help a stage 1 checkpoint when it comes from a stage 2 checkpoint (2503.20110 §4.2).
+   Not found in a first search (three queries, to be widened by research pass 8 before any claim): a donor running beside the
+   host with its per-step activation difference added through such a map. Surprise: a vocabulary map carries half or more of the
+   skill part. Then: the 50% and 10% hosts (G4's curve), and a host of another lineage that shares only the tokenizer (ladder step
+   3). If only (act) carries: the same hosts with (act). If none carries while R holds: the skill part is not carried by a linear
+   map from these anchors; next the trained linear layer once, and the first connector search by agents against H's own readers
+   with black-box search at an equal number of evaluations beside it.
+   Rule (frozen before launch): the 200 word items, strict rule, the lenient read printed beside. If R is below half of 0.445:
+   "not readable: the difference form does not carry the skill on `main`". Else per map: "carries" when (map − H alone) has its
+   interval above 0 and is at least R/2; "does not" when it is below R/4 or its interval holds 0; else "partly". A map's sentence
+   counts only if its random-direction control's interval holds 0 or lies below it. `wdiff`: "the weight difference carries the
+   skill into H" when (wdiff at H − H alone) has its interval above 0 and is at least half of (wdiff at `main` − `main` alone on
+   the 100-item subset); "it does not" when below a quarter of it or the interval holds 0; else "partly"; "not readable" when
+   (wdiff at `main` − `main` alone) is below 0.10 or its interval holds 0. Five maps are read, so a single "partly" is
+   exploratory until read on fresh items. Cost: about 60 GPU-minutes on one g6e.2xlarge.
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
    on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
    assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is
@@ -610,6 +674,23 @@ not been run. (2) An item-level "both miss" count with a selection-free rule: no
 contains_char "Yes" items, where it answers "Yes" on 39 of 40; 9 of the F join's 15 are words of 1 to 3 letters, and on 20 fresh
 words of 4 or more letters the join reads 10 of 20, `results/pair_1/readouts.json` [corrected 2026-11-11, pair_1]). (3) For agents, a black-box search at an equal number of
 evaluations, in 2403.13187's form.
+
+Added 2026-11-11 for step 21 (each read on 2026-11-11 for the claim stated, nothing more).
+- Lee, Weber, Viégas and Wattenberg, "Shared Global and Local Geometry of Language Model Embeddings" (arXiv 2503.21073 v3; §6 read
+  in full text). Emb2Emb fits, by least squares, a linear map from one model's unembedding vectors of 100,000 sampled tokens to
+  another model's, and adds a source model's steering vector, so mapped and scaled, to the target's hidden state at one layer;
+  shown from Llama3 1B and 3B into 8B and between GPT2 sizes, where the mapped vector steers much as the target's own. One fixed
+  vector per behaviour; no donor runs beside the target.
+- Lin, Balasubramanian, Liu, Kandpal and Vu, "Efficient Model Development through Fine-tuning Transfer" (arXiv 2503.20110 v2; §4.1,
+  §4.2 and Table 3 read). The weight difference of a fine-tune (fine-tuned minus base) of one model version is added to another
+  version's base. On five public OLMo 2 7B checkpoints (stage 1 at 300K, 600K and 929K steps; stage 2 at 6K and 12K), each
+  fine-tuned on Tülu 3 math data, GSM8K at the end of stage 1 reads 24.4 alone, 24.0 with the end-of-stage-2 difference and 60.4
+  fine-tuned directly. The three stage 1 checkpoints form one group and the two stage 2 checkpoints another; the paper: "transferring
+  between these two groups can degrade performance". The stage 1 checkpoints do not benefit from the stage 2 differences, and the
+  stage 2 checkpoints typically benefit only from the end-of-stage-1 difference (end of stage 2: 65.5 alone, 70.3 with it).
+- Oozeer et al., "Activation Space Interventions Can Be Transferred Between Large Language Models" (arXiv 2503.04429; abstract only
+  read): interventions such as steering moved between models of the Llama, Qwen and Gemma families by mappings learned between
+  their activation spaces, autoencoders among them.
 
 ## The work this stands on
 
