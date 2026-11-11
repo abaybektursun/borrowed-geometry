@@ -40,23 +40,47 @@ Known answers 2 and 5 are one computation path each and stay exact.
 
 Items: per task a seeded sample of dev items, every item whose `word_or_sentence` is in heads_1's fit half of either donor left out (the
 head order was chosen on those words and sentences, which recur across tasks).
+
+`join_2` (GRAFT.md first steps item 12 (a) and (d); the same file, flags `--sample published --match --q5`, `--joins all,S`):
+(a) The fresh read. Conventional version: repeat a result on new items. Doing it: yes, once, because the claim rests on one item set.
+    Intention: the all-heads join read on items no job has decoded, with more items per task. Surprise: the number moves by more than its
+    interval; then dev was favourable and the smaller number is the one quoted.
+(b) The assembled token model. Conventional version: none. Doing it: the step. Intention: the first system of two networks joined by two
+    kinds of connection, each tested alone first: F's attention writes (join_1) and the match connection for "does the word contain this
+    letter" (bench question 5: O 0.53 to 0.95). Surprise: the two do not interfere: contains_char reaches the match connection's level and
+    the other eleven tasks stay where the join alone puts them. If they interfere, the job shows on which items and at which step.
+Items: per task a seeded sample of `--per-task` published items, leaving out every item whose word or sentence (and, for a word, its stem)
+is a dev item's, one of question 5's 100 test items' or one of the words its read was fitted on, and those 100 items (`published_sample`;
+heads_1's fit items are dev items). Conditions per item: O alone (`token_decode` and the step path), joined to F (all heads), joined to S,
+O with the match connection (`match`), joined to F with it (`assembled`), O + P0, F (decoded here; equal to its stored rows where they
+exist). The match connection (`Match`, `MatchWrite`) is question 5's, read from its exported file, nothing refitted; it acts, with no task
+label, when the prompt's last line holds exactly two quoted spans, the first one byte (`surface`), and the top first token of the
+forward it writes into, run once without the write, is "Yes" or "No": O alone's in `match`, the joined forward's in `assembled`
+(`Join.decide`; review W1). Known answers 7 to 9: F's decodes equal its stored published rows; where its condition lets it write, the
+match connection alone gives question 5's stored answers on its 100 test items (at most 2 differ, each listed with its write size; the
+row written equal; skipped items listed with their reason); at strength 0 it gives O's tokens exactly. The character tasks' accuracies
+are reported beside the word lengths of their sampled, kept and excluded items (review C2).
 """
 from __future__ import annotations
 
 import argparse
 import collections
+import contextlib
 import io
 import json
 import pathlib
 import random
+import re
 import sys
 import time
 
 import numpy as np
 import torch
 
+from infra.aws_pg.jobs import bytegraft_connector as K
 from infra.aws_pg.jobs import bytegraft_heads as H
 from infra.aws_pg.jobs import bytegraft_tails as T
+from infra.aws_pg.jobs.bytegraft_probe import stem
 
 SEED = 20261105
 WORD_TASKS = H.WORD_TASKS
@@ -65,6 +89,12 @@ KA_ITEMS, DRAWS, TOL_KA3 = 20, 2000, 1e-3                           # heads_1's 
 TOL_ORDER = 1e-3    # known answers 1 and 6 compare two computation orders: a first difference whose logit gap is at most this is a near-tie
                     # (measured two-order gaps on these models: up to 2.2e-4, tails_1 and tails_2 gates 4 and 7)
 DOES, NO, HARMS = "the joined token model does the task", "no", "harms"
+PAIRED = ("all", "top32", "top64", "S", "match", "assembled")       # conditions counted fixed and broken against O alone and O + P0
+WIRED = {"match": "O", "assembled": "all"}                          # the match connection's conditions -> the condition they add it to
+MARK = ' Answer: "'
+MATCH_KA_MAX, CHANGE_LINE, CC_LINE = 2, 0.02, 0.85                  # the coordinator's lines (join_2 design, 2026-11-11)
+CALM, STIRS = "the two connections do not interfere", "the two connections interfere"
+CC_DOES = "the assembled system does contains_char"
 
 
 def logodds(row, target: int) -> float:
@@ -118,6 +148,85 @@ def cached_decode(o, otok, Z, item: dict) -> tuple:
     return res.sequences[0, len(ids):].tolist(), [sc[0].detach().float().cpu() for sc in res.scores]
 
 
+def surface(prompt: str):
+    """`q_assembled_f1.surface` (studies/bytegraft/bench/q_assembled_f1.py, copied: studies/ is not shipped), with the first span's
+    length counted in bytes as the rule says (q_assembled_f1 counts characters; the two differ only on non-ASCII text, and the dry run
+    checks they agree elsewhere): (letter offset, word offsets), in characters, when the prompt's last line holds exactly two quoted spans
+    and the first is one byte without its padding spaces; else None."""
+    ls = prompt.rindex("\n") + 1
+    line = prompt[ls:]
+    assert line.endswith(MARK), line
+    sp = [m for m in re.finditer(r'"([^"]*)"', line[:-len(MARK)])]
+    if len(sp) != 2 or len(sp[0][1].strip(" ").encode("utf-8")) != 1:
+        return None
+    a, b = (ls + m.start(1) + len(m[1]) - len(m[1].lstrip(" ")) for m in sp)
+    return a, list(range(b, b + len(sp[1][1].strip(" "))))
+
+
+class MatchWrite:
+    """Question 5's write (`match_contains_o.README.txt`, step 4): at the output of body layer `layer` (the last block), row `row`, add
+    scale · |row| · d, scale = s · (m − θ), |row| the L2 norm of that row as it arrives (the forward with no match write; in the assembled
+    condition the joined row, head corrections included), d unit length (float64)."""
+
+    def __init__(self, O, layer: int, row: int, scale: float, d):
+        self.O, self.layer, self.row, self.scale, self.d, self.size = O, layer, row, scale, d, None
+
+    def __enter__(self):
+        def add(_, __, out):
+            assert hasattr(out, "shape") and out.shape[0] == 1, f"body layer {self.layer} returned {type(out)}"
+            x = out[0, self.row]
+            v = (self.scale * float(x.double().norm())) * self.d
+            self.size = float(v.norm())
+            out = out.clone()
+            out[0, self.row] = x + v.to(device=x.device, dtype=x.dtype)
+            return out
+        self.handle = self.O.model.layers[self.layer].register_forward_hook(add)
+        return self
+
+    def __exit__(self, *exc):
+        self.handle.remove()
+
+
+class Match:
+    """Question 5's match connection from its exported file (`bench_1/wires/match_contains_o.npz` and the README beside it), nothing
+    refitted: the ridge read r(x) = ((x − mu) / sd) W + b on S's local encoder states (`_decide` at answer offset 0, then one forward under
+    `bytegraft_connector.Capture`, as bench_1's `readout`; text byte t at id position t + 1); m = max over the word's bytes of
+    r(word byte) · r(letter byte); the write `MatchWrite` at O's last prompt row with O's own d and strength. It acts when `surface`
+    holds and the top first token of the forward it writes into, taken from that forward without the write, is "Yes" or "No"
+    (`Join.decide`): O alone's in `match`, the joined forward's in `assembled` (review W1, 2026-11-11). No task label is read."""
+
+    def __init__(self, z, lib, S, O, otok):
+        self.read = {k: np.asarray(z[k], dtype=np.float64) for k in ("mu", "sd", "W", "b")}
+        self.theta, self.s, self.layer = float(z["theta"]), float(z["strength_O_own"]), int(str(z["point"]))
+        assert self.layer == len(O.model.layers) - 1, f"point {self.layer} is not O's last block"
+        self.d = torch.tensor(np.asarray(z["d_O_own"], dtype=np.float64), device=O.device)
+        assert abs(float(self.d.norm()) - 1.0) < 1e-5, float(self.d.norm())
+        self.lib, self.S, self.O, self.otok = lib, S, O, otok
+        yn = [otok.encode(w, add_special_tokens=False) for w in ("Yes", "No")]
+        assert all(len(t) == 1 for t in yn), f"'Yes' and 'No' are not one token each: {yn}"
+        self.yes_no = {t[0] for t in yn}
+
+    def value(self, item: dict) -> float:
+        prompt = item["context"]
+        a, word = surface(prompt)
+        at = lambda k: len(prompt[:k].encode("utf-8"))     # noqa: E731   character offset -> byte offset
+        offs = [at(a)] + list(range(at(word[0]), at(word[-1] + 1)))
+        x, mask, _ = self.lib._decide(self.S, item, 0)
+        with K.Capture(self.S, []) as cap:
+            self.lib._forward(self.S, x, mask, x.shape[1])
+        r = K.ridge_out(self.read, cap.enc[[t + 1 for t in offs]].numpy())
+        return float((r[1:] @ r[0]).max())
+
+    def wire(self, item: dict) -> dict:
+        """What the connection needs before a decode: whether `surface` holds, the match where it does, and O alone's top first token
+        (recorded for every item; `decode` decides from the forward it writes into)."""
+        ids = [self.otok.bos_token_id] + self.otok.encode(item["context"], add_special_tokens=False)
+        with torch.no_grad():
+            top = int(self.O(torch.tensor([ids], device=self.O.device), use_cache=False).logits[0, -1].argmax())
+        sf = surface(item["context"]) is not None
+        return {"o_top": top, "surface": sf, "match": self.value(item) if sf else None}
+
+
 def gold_departure(tokens: list, to_bytes: dict, gold: bytes):
     """The first step whose token leaves the gold: a stop before the gold is written, or bytes that differ from it (None when the output
     starts with the whole gold; the token count when it ran out first)."""
@@ -158,6 +267,7 @@ class Join:
                      "empty": [], "all_in_order": self.order}
         self.w = {n: H.o_weights(models[n]) for n in ("F", "S", "O")}
         self.memo, self.forwards = {}, collections.Counter()
+        self.match = None              # a `Match` when the job runs the match connection
 
     # -------------------------------------------------------------------- the donors' parses
     def capture(self, name: str, x, mask, n_prompt: int):
@@ -201,9 +311,10 @@ class Join:
         return out
 
     # -------------------------------------------------------------------- one joined step and one decode
-    def step(self, ids: list, states: dict, donor: str, heads) -> tuple:
+    def step(self, ids: list, states: dict, donor: str, heads, write=contextlib.nullcontext()) -> tuple:
         """O's logits at its last position with `donor`'s head writes for `heads` carried at O's rows matching a row of F's parse and a row
-        of S's; also the carried share and whether O's last row is carried."""
+        of S's, under `write` (the match connection's, at the step that writes it); also the carried share and whether O's last row is
+        carried."""
         O = self.models["O"]
         spans = H.token_spans(ids, self.to_bytes)
         maps = {n: H.row_map(spans, H.patch_spans(states[n]["mask"])) for n in ("F", "S")}
@@ -217,29 +328,59 @@ class Join:
             z, mapping = states[donor]["z"], {r: maps[donor][r] for r in shared}
         placed, carried = H.at_rows(z, len(ids), mapping)
         hyb = H.HeadHybrid(O, placed, self.w[donor], H.events(heads, self.geo, carried, placed[0].device))
-        with torch.no_grad():
+        with write, torch.no_grad():
             logits = H.read_with(lambda: O(x, use_cache=False).logits[0, -1], hyb)
         self.forwards["O"] += 1
         return logits, len(shared) / len(ids), len(ids) - 1 in shared
 
-    def decode(self, item: dict, cond: str, scratch: bool = False, keep_logits: bool = False) -> dict:
-        """One greedy decode of `item` by O under `cond` ("O": O alone, step by step; else a join), stop and length as `token_decode`."""
-        O, gold = self.models["O"], item["gold"].encode("utf-8")
+    @staticmethod
+    def write_row(n_prompt: int) -> int:
+        """The match connection's row: O's last prompt row, the one that decides the first answer token."""
+        return n_prompt - 1
+
+    def host(self, ids: list, states: dict, kind: str, write) -> tuple:
+        """O's logits at its last position under `kind` ("O" alone, else a join), under `write`; (logits, carried share, last row carried)."""
+        if kind == "O":
+            O = self.models["O"]
+            with write, torch.no_grad():
+                logits = O(torch.tensor([ids], device=O.device), use_cache=False).logits[0, -1]
+            self.forwards["O"] += 1
+            return logits, None, None
+        return self.step(ids, states, "O" if kind == "identity" else JOINS.get(kind, "F"), self.sets[kind], write)
+
+    def decide(self, wire: dict, top: int) -> dict:
+        """The match connection's condition at the first step: `surface` holds and `top`, the first token of the forward it would write
+        into, taken from that forward without the write, is "Yes" or "No"."""
+        return {"top": top, "acts": wire["surface"] and top in self.match.yes_no}
+
+    def decode(self, item: dict, cond: str, scratch: bool = False, keep_logits: bool = False, wire=None, strength=None) -> dict:
+        """One greedy decode of `item` by O under `cond` ("O": O alone, step by step; "match": O with the match connection; else a join,
+        "assembled" the all-heads join with the match connection), stop and length as `token_decode`. `wire` (`Match.wire`, with match
+        and assembled): at the first step the forward runs once without the write, `decide` reads its top token, and where it acts the
+        forward runs again with the write s · (m − θ) at O's last prompt row (`strength` in place of s when given); the first step only, as
+        a row after the last block feeds only its own logits."""
+        gold = item["gold"].encode("utf-8")
+        kind = WIRED.get(cond, cond)
+        assert (wire is None) == (cond not in WIRED), (cond, wire)
         ids = [self.otok.bos_token_id] + self.otok.encode(item["context"], add_special_tokens=False)
-        n_prompt, steps, states, done, keep, kept = len(ids), [], {}, b"", not scratch, []
+        n_prompt, steps, states, done, keep, kept, written, decision = len(ids), [], {}, b"", not scratch, [], None, None
         for _ in range(len(gold) + self.Z.EXTRA_NEW):
-            if cond == "O":
-                with torch.no_grad():
-                    logits = O(torch.tensor([ids], device=O.device), use_cache=False).logits[0, -1]
-                self.forwards["O"] += 1
-            else:
+            if kind != "O":
                 gen = b"".join(self.to_bytes[t] for t in ids[n_prompt:])
                 for n in ("F", "S"):
                     fresh = scratch or n not in states
                     base, new = (self.start(n, item, keep), gen) if fresh else (states[n], gen[len(done):])
                     states[n] = self.extend(n, base, [b + self.Z.OFFSET for b in new], keep) if new else base
                 done = gen
-                logits, share, last = self.step(ids, states, "O" if cond == "identity" else JOINS.get(cond, "F"), self.sets[cond])
+            logits, share, last = self.host(ids, states, kind, contextlib.nullcontext())
+            if wire is not None and len(ids) == n_prompt:
+                decision = self.decide(wire, int(logits.argmax()))
+                if decision["acts"]:
+                    s = self.match.s if strength is None else strength
+                    write = MatchWrite(self.models["O"], self.match.layer, self.write_row(n_prompt), s * (wire["match"] - self.match.theta), self.match.d)
+                    logits, share, last = self.host(ids, states, kind, write)
+                    written = {"row": write.row, "size": write.size, "scale": write.scale}
+            if kind != "O":
                 steps.append({"carried_share": share, "last_carried": last})
             t = int(logits.argmax())
             if keep_logits:
@@ -253,7 +394,7 @@ class Join:
         return {"id": item["id"], "task": item["task"], "condition": cond, "tokens": tokens, "generated": generated.decode("latin-1"),
                 "correct": generated[:len(gold)] == gold, "first_error": self.Z.first_error(generated[:len(gold)], gold), "stop": stop,
                 "n_steps": len(tokens), "steps": steps, "gold_departure": gold_departure(tokens, self.to_bytes, gold),
-                "states": states if cond != "O" else None, "logits": kept}
+                "states": states if kind != "O" else None, "logits": kept, "match_write": written, "decision": decision}
 
     def forced_logodds(self, item: dict, start: int, q: tuple) -> float:
         """Known answer 3: the joined (all heads, donor F) log-odds of heads_1's target at heads_1's input (`token_input` at O's first wrong
@@ -298,7 +439,8 @@ def tables(items: list, correct: dict) -> dict:
     diff = {g: {"all_minus_O": summarize(draws, a("all") - a("O"), ts), "all_minus_S": summarize(draws, a("all") - a("S"), ts)} for g, ts in groups.items()}
     read = {g: {k: reading(diff[g]["all_minus_O"][k], diff[g]["all_minus_S"][k]) for k in diff[g]["all_minus_O"]} for g in groups}
     paired = {base: {c: {"fixed": int(sum(x and not y for x, y in zip(correct[c], correct[base]))),
-                         "broken": int(sum(y and not x for x, y in zip(correct[c], correct[base])))} for c in JOINS} for base in ("O", "O+P0")}
+                         "broken": int(sum(y and not x for x, y in zip(correct[c], correct[base])))} for c in PAIRED if c in correct}
+              for base in ("O", "O+P0")}
     return {"accuracy": acc, "differences": diff, "readings": read, "paired": paired}
 
 
@@ -329,13 +471,152 @@ def sample(dev: dict, exclude: set, per_word: int, per_other: int) -> tuple:
     return out, left_out
 
 
+def q5_stored(q5: dict, published: dict) -> dict:
+    """Question 5's stored answers, from bench_1's result of its test request on O with O's own direction: per test item (found by its
+    prompt among the published contains_char items) the generated text and the (point, row) written, from the decode operations whose
+    write is the npz vector "match<k>" (the other conditions' writes have other names)."""
+    by_prompt = {x["context"]: i for i, x in published.items() if x["task"] == "contains_char"}
+    out = {}
+    for op, r in zip(q5["request"], q5["results"]):
+        if op["op"] == "decode" and re.fullmatch(r"match\d+", str(op.get("edits", [{}])[0].get("vectors", {}).get("npz"))):
+            out[by_prompt[op["prompt"]]] = {"generated": r["generated"], "written": r["written"]}
+    return out
+
+
+def match_known(J, items: list, stored: dict) -> dict:
+    """Known answers 8 and 9 on question 5's test items. (8) The match connection alone (condition `match`) against question 5's stored
+    answers, compared only where the job's condition lets it write (question 5 wrote on every item; review C1): the generated text and
+    the (point, row) written; every difference listed with the write's size; each item the condition skips listed with its reason,
+    question 5's text and O alone's, and not counted as a difference. (9) The same with the write at strength 0 against O alone: tokens
+    equal exactly. Returns the records and both gates."""
+    k8, k9 = {}, []
+    for x in items:
+        i, w = x["id"], J.match.wire(x)
+        r, r0, alone = J.decode(x, "match", wire=w), J.decode(x, "match", wire=w, strength=0.0), J.decode(x, "O")
+        acts = r["decision"]["acts"]
+        k8[i] = {"acts": acts, "o_top": w["o_top"], "surface": w["surface"], "match": w["match"], "write": r["match_write"],
+                 "generated": r["generated"], "stored": stored[i]["generated"], "equal": r["generated"] == stored[i]["generated"] if acts else None,
+                 "row_equal": [[str(J.match.layer), r["match_write"]["row"]]] == stored[i]["written"] if acts else None}
+        if not acts:
+            k8[i]["skip"] = {"surface": w["surface"], "o_top": w["o_top"], "o_top_bytes": J.to_bytes.get(w["o_top"], b"").decode("latin-1"),
+                             "o_alone": alone["generated"]}
+        if r0["tokens"] != alone["tokens"]:
+            k9.append(i)
+    rec = {"items": k8, "compared": sum(v["acts"] for v in k8.values()), "n": len(k8),
+           "differ": [{"id": i, "write_size": v["write"]["size"], "generated": v["generated"], "stored": v["stored"]} for i, v in k8.items() if v["equal"] is False],
+           "rows_differ": [i for i, v in k8.items() if v["row_equal"] is False],
+           "skipped": [{"id": i, **v["skip"], "stored": v["stored"]} for i, v in k8.items() if not v["acts"]]}
+    return {"8_match_q5": rec, "9_strength_0_differ": k9,
+            "gates": {f"8 the match connection alone gives question 5's answers where it writes (at most {MATCH_KA_MAX} differ), at its rows":
+                      rec["compared"] > 0 and len(rec["differ"]) <= MATCH_KA_MAX and not rec["rows_differ"],
+                      "9 the match connection at strength 0 gives O's tokens": not k9}}
+
+
+def length_bin(word: str) -> str:
+    """A word's length class: 1-3, 4-10 (connector_1's range, from which question 5's read-fit words came) or 11+ letters a to z, or a
+    word holding any other character."""
+    if not (word.isascii() and word.isalpha() and word.islower()):
+        return "other_characters"
+    return "1-3" if len(word) <= 3 else "4-10" if len(word) <= 10 else "11+"
+
+
+def length_bins(words: list) -> dict:
+    out = dict(collections.Counter(length_bin(u) for u in words))
+    return {"n": len(words), **{b: out.get(b, 0) for b in ("1-3", "4-10", "11+", "other_characters")},
+            "mean_length": float(np.mean([len(u) for u in words])) if words else None}
+
+
+def character_tasks(items: list, correct: dict, counts: dict, tab: dict) -> dict:
+    """The character tasks' accuracies beside the word lengths of their sampled, kept and excluded items (review C2), and every
+    condition's accuracy by word-length class over the sampled character items."""
+    tasks = [t for t in sorted({x["task"] for x in items}) if "word_lengths" in counts[t]]
+    per = {t: {"accuracy": {c: tab["accuracy"]["all"][c][t]["mean"] for c in correct}, "word_lengths": counts[t]["word_lengths"]} for t in tasks}
+    ks = {b: [k for k, x in enumerate(items) if x["task"] in tasks and length_bin(x["word_or_sentence"]) == b]
+          for b in ("1-3", "4-10", "11+", "other_characters")}
+    return {"per_task": per, "by_length": {b: {"n": len(v), **{c: float(np.mean([correct[c][k] for k in v])) for c in correct}} if v else {"n": 0}
+                                           for b, v in ks.items()}}
+
+
+def published_sample(pub: dict, dev: dict, fit_ids: set, test_ids: set, fit_words: set, n: int) -> tuple:
+    """Per task a seeded sample of n published items, leaving out each item whose word or sentence, or for a word its stem
+    (`bytegraft_probe.stem`), is a dev item's (heads_1's fit items are dev items), a question 5 test item's or a word question 5's read was
+    fitted on, and those test items themselves. (ids, counts per task and rule, the left-out sets of units and of stems)."""
+    sets = {"dev": {x["word_or_sentence"] for x in dev.values()}, "q5_test": {pub[i]["word_or_sentence"] for i in test_ids},
+            "q5_read_fit": set(fit_words)}
+    assert {dev[i]["word_or_sentence"] for i in fit_ids} <= sets["dev"], "heads_1's fit items are not dev items"
+    stems = {k: {stem(u) for u in v if " " not in u} for k, v in sets.items()}
+
+    def why(x):
+        u = x["word_or_sentence"]
+        return ([f"{k}_unit" for k in sets if u in sets[k]] + [f"{k}_stem" for k in sets if " " not in u and stem(u) in stems[k]]
+                + (["q5_test_item"] if x["id"] in test_ids else []))
+    out, counts = [], {}
+    for t in sorted({x["task"] for x in pub.values()}):
+        ids = sorted(i for i, x in pub.items() if x["task"] == t)
+        hits = {i: why(pub[i]) for i in ids}
+        keep = [i for i in ids if not hits[i]]
+        random.Random(f"{SEED}:join2:{t}").shuffle(keep)
+        out += keep[:n]
+        counts[t] = {"published": len(ids), "left_out": len(ids) - len(keep), "by_rule": dict(collections.Counter(r for v in hits.values() for r in v)),
+                     "remaining": len(keep), "sampled": len(keep[:n])}
+        if not any(" " in pub[i]["word_or_sentence"] for i in ids):             # a character task: its units are words
+            words = lambda js: [pub[i]["word_or_sentence"] for i in js]     # noqa: E731
+            counts[t]["word_lengths"] = {"sampled": length_bins(words(keep[:n])), "kept": length_bins(words(keep)),
+                                         "excluded": length_bins(words([i for i in ids if hits[i]])), "published": length_bins(words(ids))}
+    return out, counts, sets, stems
+
+
+def assert_clean(items: list, sets: dict, stems: dict, test_ids: set) -> None:
+    """The sample checked by word and by stem against every left-out set (raises on the first item that should have been left out)."""
+    for x in items:
+        u = x["word_or_sentence"]
+        bad = [k for k in sets if u in sets[k] or (" " not in u and stem(u) in stems[k])] + (["q5_test_item"] if x["id"] in test_ids else [])
+        assert not bad, f"{x['id']} ({u!r}) is in the left-out sets {bad}"
+
+
+def assembly(items: list, recs: dict, correct: dict) -> dict:
+    """The assembled system against the all-heads join: per task assembled − joined with its interval, fixed and broken counts, the share
+    of items whose tokens change and the share where the match connection acted; the same over the eleven tasks other than contains_char;
+    contains_char for every condition; the two frozen readings; every changed item outside contains_char with the step it departs at."""
+    draws = task_draws(items)
+    tasks, other = list(draws), [t for t in draws if t != "contains_char"]
+    ids = [x["id"] for x in items]
+    a = lambda c: np.asarray(correct[c], dtype=float)     # noqa: E731
+    d = summarize(draws, a("assembled") - a("all"), tasks)
+    d_other = summarize(draws, a("assembled") - a("all"), other)["mean"]
+    changed = np.array([recs["assembled"][i]["tokens"] != recs["all"][i]["tokens"] for i in ids], dtype=float)
+    acted = np.array([recs["assembled"][i]["acts"] for i in ids], dtype=float)
+    per = {t: {"assembled_minus_all": d[t], "changed_share": float(changed[draws[t][0]].mean()), "acted_share": float(acted[draws[t][0]].mean()),
+               "fixed": int(sum(correct["assembled"][k] and not correct["all"][k] for k in draws[t][0])),
+               "broken": int(sum(correct["all"][k] and not correct["assembled"][k] for k in draws[t][0]))} for t in tasks}
+    share_other = float(np.mean([changed[k] for t in other for k in draws[t][0]]))
+    calm = d_other["lo"] <= 0 <= d_other["hi"] and share_other <= CHANGE_LINE
+    cc = {c: summarize(draws, a(c), ["contains_char"])["contains_char"] for c in correct}
+    cc_does = cc["assembled"]["mean"] >= CC_LINE and d["contains_char"]["lo"] > 0
+    moved = []
+    for k, x in enumerate(items):
+        r, j = recs["assembled"][x["id"]], recs["all"][x["id"]]
+        if changed[k] and x["task"] != "contains_char":
+            moved.append({"id": x["id"], "task": x["task"], "step": r["departs_from_all"], "acts": r["acts"], "match": r["match"],
+                          "write_size": (r["match_write"] or {}).get("size"), "all": j["generated"], "assembled": r["generated"],
+                          "correct": [j["correct"], r["correct"]]})
+    return {"per_task": per, "eleven_tasks": {"assembled_minus_all": d_other, "changed_share": share_other,
+                                              "changed": int(sum(changed[k] for t in other for k in draws[t][0]))},
+            "contains_char": cc, "changed_outside_contains_char": moved,
+            "readings": {"interference": CALM if calm else STIRS, "contains_char": CC_DOES if cc_does else "no"},
+            "rules": {"interference": f"on the eleven tasks other than contains_char, assembled minus all has an interval that includes 0 and at "
+                                      f"most {CHANGE_LINE} of items change their tokens",
+                      "contains_char": f"the assembled accuracy on contains_char is at least {CC_LINE} and assembled minus all has its interval above 0"}}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True)
     ap.add_argument("--work", default="/work/join")
     ap.add_argument("--dev", required=True)
     ap.add_argument("--published", required=True)
-    ap.add_argument("--rows-f", required=True, help="F's stored decode rows on dev (F alone)")
+    ap.add_argument("--rows-f", required=True, help="F's stored decode rows: on dev, F alone; with --sample published, checked where they "
+                                                    "exist (known answer 7)")
     ap.add_argument("--rows-o", required=True, help="O's stored token_decode rows on the published items")
     ap.add_argument("--heads", required=True, help="heads_1's out/ folder: metrics.json (F's order, the fit halves) and part2_items.jsonl")
     ap.add_argument("--pointer", required=True, help="pointer_1's metrics.json (O + P0's recorded state root)")
@@ -344,9 +625,14 @@ def main() -> None:
     ap.add_argument("--per-word", type=int, default=40)
     ap.add_argument("--per-other", type=int, default=20)
     ap.add_argument("--joins", default=",".join(JOINS), help="the joins to run; the first cut when over time is top64")
+    ap.add_argument("--sample", default="dev", choices=("dev", "published"), help="join_2: published items, F decoded here")
+    ap.add_argument("--per-task", type=int, default=50, help="--sample published: items per task")
+    ap.add_argument("--match", help="question 5's exported match connection (npz): adds the conditions match and assembled")
+    ap.add_argument("--q5", help="bench_1's result.json of question 5's test request on O, own direction (its stored answers)")
     a = ap.parse_args()
     joins = a.joins.split(",")
     assert set(joins) <= set(JOINS) and {"all", "S"} <= set(joins), joins
+    assert (a.sample == "published") == bool(a.match) == bool(a.q5), "--sample published, --match and --q5 go together"
     from infra.aws_pg.jobs.bytegraft_args import write_args
     write_args(a)
     if a.core == "real":
@@ -368,7 +654,9 @@ def main() -> None:
     published = {x["id"]: x for x in I.load_set(work / "published.jsonl")}
     parquet = lambda src: {r["id"]: r for r in pd.read_parquet(io.BytesIO(read_bytes(src))).to_dict("records")}     # noqa: E731
     rows_f, rows_o = parquet(a.rows_f), parquet(a.rows_o)
-    assert set(rows_f) == set(dev), "F's stored rows are not the dev items"
+    assert a.sample == "published" or set(rows_f) == set(dev), "F's stored rows are not the dev items"
+    z = np.load(io.BytesIO(read_bytes(a.match))) if a.match else None
+    q5 = json.loads(read_bytes(a.q5)) if a.q5 else None
     hm = json.loads(read_bytes(a.heads.rstrip("/") + "/metrics.json"))["steps"]
     h2 = [json.loads(x) for x in read_bytes(a.heads.rstrip("/") + "/part2_items.jsonl").decode().splitlines() if x.strip()]
     recorded_root = json.loads(read_bytes(a.pointer))["steps"]["O+P0"]["state_root"]
@@ -376,7 +664,7 @@ def main() -> None:
 
     t0 = time.time()
     s = lib.model("S")
-    lib.tokenizer(s)
+    btok = lib.tokenizer(s)
     f, o = lib.model("F"), lib.model("O")
     otok = M.tokenizer_for("token_1b", o)
     s_state, o_state = lib.state("S"), lib.state("O")
@@ -402,15 +690,29 @@ def main() -> None:
     t0 = time.time()
     fit = set(hm["items"]["part1"]["F"]["fit"]) | set(hm["items"]["part1"]["S+P0"]["fit"])
     units = {dev[i]["word_or_sentence"] for i in fit}
-    exclude = {i for i, x in dev.items() if x["word_or_sentence"] in units}         # heads_1's fit words and sentences, in every task
-    ids, left_out = sample(dev, exclude, a.per_word, a.per_other)
-    items = [dev[i] for i in ids]
+    if a.sample == "dev":
+        exclude = {i for i, x in dev.items() if x["word_or_sentence"] in units}         # heads_1's fit words and sentences, in every task
+        ids, left_out = sample(dev, exclude, a.per_word, a.per_other)
+        items = [dev[i] for i in ids]
+        rec = {"left_out_heads_fit": left_out, "left_out_rule": "every dev item whose word_or_sentence is in heads_1's fit half of either donor; "
+               "the sample is drawn from the rest by the same seed rule", "fit_items": len(fit), "fit_units": len(units), "left_out_total": len(exclude)}
+    else:
+        test_ids, fit_words = set(z["test_ids"].tolist()), set(z["read_fit_words"].tolist())
+        assert len(test_ids) == len(z["test_ids"]) and test_ids <= set(published), "question 5's test items are not published items"
+        ids, counts, sets, stems = published_sample(published, dev, fit, test_ids, fit_words, a.per_task)
+        items = [published[i] for i in ids]
+        assert_clean(items, sets, stems, test_ids)
+        rec = {"left_out": counts, "left_out_total": sum(c["left_out"] for c in counts.values()), "heads_fit_units": len(units),
+               "left_out_sets": {k: len(v) for k, v in sets.items()}, "left_out_stems": {k: len(v) for k, v in stems.items()},
+               "rule": "a published item is left out when its word or sentence, or for a word its stem, is a dev item's (heads_1's fit items "
+                       "among them), a question 5 test item's or a word question 5's read was fitted on, and the 100 test items themselves; "
+                       "checked by word and stem after sampling"}
     assert any(x["task"] in WORD_TASKS for x in items), "no word task in the sample"
+    pool = {x["id"]: x for x in items}
     J = Join(lib, models, otok, hm["part1_F_fit"]["order"])
-    out.save("items", {"n": len(items), "by_task": dict(collections.Counter(x["task"] for x in items)), "left_out_heads_fit": left_out,
-                       "left_out_rule": "every dev item whose word_or_sentence is in heads_1's fit half of either donor; the sample is drawn "
-                                        "from the rest by the same seed rule", "fit_items": len(fit), "fit_units": len(units),
-                       "left_out_total": len(exclude),
+    if z is not None:
+        J.match = Match(z, lib, s, o, otok)
+    out.save("items", {"n": len(items), "by_task": dict(collections.Counter(x["task"] for x in items)), "sample": a.sample, **rec,
                        "ids": ids, "joins": joins}, t0)
 
     # -------------------------------------------------------------------- known answers
@@ -421,7 +723,7 @@ def main() -> None:
     ka["1_published_differ"] = [i for i in pick if J.Z.token_decode(o, otok, published[i])["generated"] != bytes(rows_o[i]["generated"])]
     cached = {x["id"]: cached_decode(o, otok, J.Z, x) for x in k_items}
     plain = {x["id"]: J.Z.token_decode(o, otok, x) for x in k_items}
-    ka["1_cached_differ"] = [i for i in plain if J.Z.token_result(cached[i][0], J.to_bytes, otok.eos_token_id, len(dev[i]["gold"].encode("utf-8")))
+    ka["1_cached_differ"] = [i for i in plain if J.Z.token_result(cached[i][0], J.to_bytes, otok.eos_token_id, len(pool[i]["gold"].encode("utf-8")))
                              != (plain[i]["stop"], bytes(plain[i]["generated"]))]     # one path: the same generate call, exact
     alone = {x["id"]: J.decode(x, "O", keep_logits=True) for x in k_items}
     ka["1_first_difference"] = {i: first_difference(alone[i]["tokens"], alone[i]["logits"], *cached[i]) for i in alone}
@@ -467,18 +769,31 @@ def main() -> None:
     ka["3_summary"] = {"n": len(gaps), "median": float(np.median(list(gaps.values()))), "max": float(max(gaps.values())),
                        "first_token_items": sum(r["start"] == 0 for r in h2)}
     gates["3 the joined log-odds at heads_1's position equals heads_1's"] = ka["3_summary"]["max"] < TOL_KA3
+    f_rows = {}
+    if a.sample == "published":
+        f_rows = {i: J.Z.decode(f, btok, pool[i]) for i in ids if i in rows_f}
+        ka["7_f_stored"] = {"n": len(f_rows), "differ": [i for i in f_rows if bytes(f_rows[i]["generated"]) != bytes(rows_f[i]["generated"])]}
+        gates["7 F's decodes equal its stored published rows"] = len(f_rows) > 0 and not ka["7_f_stored"]["differ"]
+    if J.match is not None:
+        stored = q5_stored(q5, published)
+        assert set(stored) == test_ids, f"{len(stored)} stored match decodes against question 5's {len(test_ids)} test items"
+        mk = match_known(J, [published[i] for i in sorted(test_ids)], stored)
+        gates.update(mk.pop("gates"))
+        ka.update(mk)
     out.save("known_answers", {"gates": gates, **ka, "tolerance_order": TOL_ORDER, "seconds_per_joined_step": joined_s,
                                "forwards": dict(J.forwards), "memory": T.memory()}, t0)
     if not all(gates.values()):
         stop("known answers " + ", ".join(k for k, v in gates.items() if not v))
+    joined = joins + (["assembled"] if J.match is not None else [])
     gold_tokens = sum(len(otok.encode(x["gold"], add_special_tokens=False)) for x in items)
-    out.save("plan", {"items": len(items), "gold_tokens": gold_tokens, "joined_decodes": len(items) * len(joins),
-                      "minutes_at_measured_joined_step": round(gold_tokens * len(joins) * joined_s / 60, 1),
+    out.save("plan", {"items": len(items), "gold_tokens": gold_tokens, "joined_decodes": len(items) * len(joined),
+                      "minutes_at_measured_joined_step": round(gold_tokens * len(joined) * joined_s / 60, 1),
                       "note": "steps per decode taken as the gold's token count; the O-alone, token_decode and O + P0 decodes cost 0.02 s per step"}, time.time())
 
     # -------------------------------------------------------------------- main decodes
     t0 = time.time()
-    recs = {c: {} for c in ["O_plain", "O"] + joins}
+    wired = list(WIRED) if J.match is not None else []
+    recs = {c: {} for c in ["O_plain", "O"] + joins + wired + (["F"] if a.sample == "published" else [])}
     for n, x in enumerate(items):
         p = J.Z.token_decode(o, otok, x)
         recs["O_plain"][x["id"]] = {"id": x["id"], "task": x["task"], "condition": "O_plain", "generated": bytes(p["generated"]).decode("latin-1"),
@@ -492,6 +807,21 @@ def main() -> None:
             d = r["gold_departure"]
             r["share_at_gold_departure"] = r["steps"][d]["carried_share"] if d is not None and d < len(r["steps"]) else None
             recs[c][x["id"]] = r
+        if wired:
+            w = J.match.wire(x)
+            for c in wired:
+                r = {k: v for k, v in J.decode(x, c, wire=w).items() if k not in ("states", "logits")}
+                r.update(acts=r["decision"]["acts"], surface=w["surface"], o_top=w["o_top"], match=w["match"],
+                         departs_from_O=first_departure(r["tokens"], rec["tokens"]), departs_from_all=first_departure(r["tokens"], recs["all"][x["id"]]["tokens"]))
+                if c == "assembled":
+                    r["joined_top"] = r["decision"]["top"]          # the joined forward's top first token, before the write; O alone's is o_top
+                d = r["gold_departure"]
+                r["share_at_gold_departure"] = r["steps"][d]["carried_share"] if d is not None and d < len(r["steps"]) else None
+                recs[c][x["id"]] = r
+        if a.sample == "published":
+            fr = f_rows[x["id"]] if x["id"] in f_rows else J.Z.decode(f, btok, x)
+            recs["F"][x["id"]] = {"id": x["id"], "task": x["task"], "condition": "F", "generated": bytes(fr["generated"]).decode("latin-1"),
+                                  "correct": bool(fr["correct"])}
         J.memo.clear()
         with (out.path / "decodes.jsonl").open("a") as fh:
             fh.write("".join(json.dumps(recs[c][x["id"]]) + "\n" for c in recs))
@@ -502,16 +832,30 @@ def main() -> None:
     with (out.path / "decodes.jsonl").open("a") as fh:
         fh.write("".join(json.dumps(r) + "\n" for r in recs["O+P0"].values()))
     correct = {c: [recs[c][i]["correct"] for i in ids] for c in recs}
-    correct["F"] = [bool(rows_f[i]["correct"]) for i in ids]
+    if a.sample == "dev":
+        correct["F"] = [bool(rows_f[i]["correct"]) for i in ids]
     tab = tables(items, correct)
-    fails = [r for c in joins for r in recs[c].values() if not r["correct"]]
-    bt = by_task(items, recs, joins, tab)
+    fails = [r for c in joined for r in recs[c].values() if not r["correct"]]
+    bt = by_task(items, recs, joined, tab)
+    asm = assembly(items, recs, correct) if wired else None
+    if wired:
+        mine = lambda t: [x["id"] for x in items if x["task"] == t]     # noqa: E731
+        asm["acted_by_task"] = {t: {"match": sum(recs["match"][i]["acts"] for i in mine(t)), "assembled": sum(recs["assembled"][i]["acts"] for i in mine(t)),
+                                    "surface": sum(recs["match"][i]["surface"] for i in mine(t)),
+                                    "joined_top_not_o_top": sum(recs["assembled"][i]["joined_top"] != recs["assembled"][i]["o_top"] for i in mine(t)),
+                                    "of": len(mine(t))} for t in sorted({x["task"] for x in items})}
+    chars = character_tasks(items, correct, counts, tab) if a.sample == "published" else None
+    for t, v in (chars or {}).get("per_task", {}).items():
+        print(f"[character task {t}] word lengths sampled {v['word_lengths']['sampled']} excluded {v['word_lengths']['excluded']}; accuracy "
+              + ", ".join(f"{c} {m:.2f}" for c, m in v["accuracy"].items()), flush=True)
     out.save("results", {**tab, "o_step_equals_plain": correct["O"] == correct["O_plain"],
                          "failing_joined_decodes": {c: {"n": sum(not r["correct"] for r in recs[c].values()),
                                                         "gold_departure_steps": dict(collections.Counter(str(r["gold_departure"]) for r in recs[c].values() if not r["correct"]))}
-                                                    for c in joins},
-                         "carried_share_mean": {c: float(np.mean([s["carried_share"] for r in recs[c].values() for s in r["steps"]])) for c in joins},
-                         "last_row_carried_share": {c: float(np.mean([s["last_carried"] for r in recs[c].values() for s in r["steps"]])) for c in joins},
+                                                    for c in joined},
+                         "carried_share_mean": {c: float(np.mean([s["carried_share"] for r in recs[c].values() for s in r["steps"]])) for c in joined},
+                         "last_row_carried_share": {c: float(np.mean([s["last_carried"] for r in recs[c].values() for s in r["steps"]])) for c in joined},
+                         "assembly": asm,
+                         "character_tasks": chars,
                          "by_task": bt,
                          "rows": "the F joins carry only at rows that both F's and S's parses match (heads_1's row rule, needed for the S "
                                  "control), so they measure the joined system restricted to those rows",
@@ -520,6 +864,11 @@ def main() -> None:
     out.save("summary", {"readings": tab["readings"], "means": {g: {c: tab["accuracy"][g][c]["mean"] for c in correct} for g in tab["accuracy"]},
                          "accuracy_and_newest_token_carried_by_task": {t: {c: [v["accuracy"], v["newest_token_carried"]] for c, v in r.items()}
                                                                        for t, r in bt.items()},
+                         **({"assembly_readings": asm["readings"], "contains_char": {c: v["mean"] for c, v in asm["contains_char"].items()},
+                             "assembled_minus_all_eleven_tasks": asm["eleven_tasks"], "acted_by_task": asm["acted_by_task"]} if asm else {}),
+                         **({"character_tasks": {t: {"accuracy": v["accuracy"], "word_lengths_sampled": v["word_lengths"]["sampled"],
+                                                     "word_lengths_excluded": v["word_lengths"]["excluded"]} for t, v in chars["per_task"].items()},
+                             "accuracy_by_word_length": chars["by_length"]} if chars else {}),
                          "forwards": dict(J.forwards), "memory": T.memory()}, time.time())
     print("BYTEGRAFT_JOIN_OK", flush=True)
 
