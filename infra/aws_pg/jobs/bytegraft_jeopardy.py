@@ -16,8 +16,8 @@ same order, the 3-shot prompt using the first 3 of the item's 5 shots. The answe
 bank's "Yes"/"No" answers (`bytegraft_items.py:60`).
 
 Scoring (pair_1 review, 2026-11-11): every condition decodes a question until its first closing double quote or QUOTE_BYTES bytes of
-answer; `flags` gives `answer` (the text before the first quote), `strict` (the answer equals the gold), `normalized` (the
-SQuAD-normalized answer equals the normalized gold; the headline) and `closed` (a quote came within the bound).
+answer; `flags` gives `answer` (the text before the first quote), `strict` (closed and the answer equals the gold), `normalized`
+(closed and the SQuAD-normalized answer equals the normalized gold; the headline) and `closed` (a quote came within the bound).
 """
 from __future__ import annotations
 
@@ -48,10 +48,17 @@ def answer_of(generated: str) -> str:
 
 
 def flags(generated: str, gold: str) -> dict:
-    """A question's record from its decoded text (latin-1): the answer, strict and normalized exact match, and whether it was closed."""
-    answer = answer_of(generated)
-    return {"answer": answer, "strict": answer == gold, "normalized": normalize(answer) == normalize(gold),
-            "closed": b'"' in generated.encode("latin-1")}
+    """A question's record from its decoded text (latin-1): the answer, strict and normalized exact match, and whether it was closed. An
+    answer with no closing quote within the bound is wrong under both flags (pair_1 review W2)."""
+    answer, closed = answer_of(generated), b'"' in generated.encode("latin-1")
+    return {"answer": answer, "strict": closed and answer == gold, "normalized": closed and normalize(answer) == normalize(gold),
+            "closed": closed}
+
+
+def unclosed_changed(recs: list, golds: list) -> dict:
+    """Per flag, how many records the closed requirement turns from right to wrong: unclosed answers that match their gold."""
+    return {"strict": sum(not r["closed"] and r["answer"] == g for r, g in zip(recs, golds)),
+            "normalized": sum(not r["closed"] and normalize(r["answer"]) == normalize(g) for r, g in zip(recs, golds))}
 
 
 def drop_reason(raw: str):

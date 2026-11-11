@@ -152,6 +152,7 @@ LEAD, SUSPECT, NO_GAP = ("the token model leads on the questions in this format"
                          "no token-led gap here")                    # pair_1's frozen readings
 KEEP, GIVE, CARRIES, MOVED = ("the join keeps the host's lead", "the join gives the host's lead away",
                               "the byte model's skill carries on fresh items", "control moved")
+BOTH = "(both hold: above F, below O)"           # G2's two rules can hold together (pair_1 review W1): both sentences print, then this
 LEAD_MIN, SUSPECT_ABOVE, NEAR = 0.04, 0.25, 0.04
 
 
@@ -624,6 +625,7 @@ class Join:
         if other is not None:
             assert other["task"] == item["task"] and other["context"].encode("utf-8")[:template] == item["context"].encode("utf-8")[:template], other["id"]
         ids = [self.otok.bos_token_id] + self.otok.encode(item["context"], add_special_tokens=False)
+        assert b"".join(self.to_bytes[t] for t in ids[1:]) == item["context"].encode("utf-8"), f"O's tokens change the bytes of {item['id']}"
         n_prompt, steps, states, done, keep, kept, written, decision = len(ids), [], {}, b"", not scratch, [], None, None
         limit = len(gold) if quote_at is None else quote_at
         for _ in range(limit + self.Z.EXTRA_NEW):
@@ -840,12 +842,12 @@ def pair_readings(dq: dict, dc: dict, joins: list) -> dict:
     per = {}
     for c in [c for c in joins if c != "S"]:
         q_f, q_o, c_o = dq[f"{c}_minus_F"]["mean"], dq[f"{c}_minus_O"]["mean"], dc[f"{c}_minus_O"]["mean"]
-        sent = ([KEEP] if q_f["lo"] > 0 and q_o["lo"] > -NEAR else [GIVE] if q_o["hi"] < 0 else []) if lead else []
-        sent += [CARRIES] if c_o["lo"] > 0 else []
+        keep, give = lead and q_f["lo"] > 0 and q_o["lo"] > -NEAR, lead and q_o["hi"] < 0
+        sent = [KEEP] * keep + [GIVE] * give + [BOTH] * (keep and give) + [CARRIES] * (c_o["lo"] > 0)
         per[c] = [x if calm else f"{x} ({MOVED})" for x in sent]
     return {"G1": LEAD if lead else NO_GAP, "joins": per, "control_within": calm,
             "rules": {"G1": f"O − F on the questions at least {LEAD_MIN} with its interval above 0; above {SUSPECT_ABOVE}: {SUSPECT}",
-                      "G2": f"join − F on the questions above 0 and join − O's lower end above −{NEAR}: {KEEP}; join − O below 0: {GIVE}",
+                      "G2": f"join − F on the questions above 0 and join − O's lower end above −{NEAR}: {KEEP}; join − O below 0: {GIVE}; every sentence whose rule holds prints, and {BOTH} when both do",
                       "G3": f"join − O on CUTE above 0: {CARRIES}", "G4": f"S − O within ±{NEAR} on both sets, else ({MOVED})"}}
 
 
@@ -1365,11 +1367,19 @@ def main() -> None:
     if not all(gates.values()):
         stop("known answers " + ", ".join(k for k, v in gates.items() if not v))
     joined = joins + (["assembled"] if J.match is not None else [])
-    gold_tokens = sum(len(otok.encode(x["gold"], add_special_tokens=False)) for x in dec)
+    tokens = lambda xs: sum(len(otok.encode(x["gold"], add_special_tokens=False)) for x in xs)      # noqa: E731
+    rows = lambda xs: float(np.mean([1 + len(otok.encode(x["context"], add_special_tokens=False)) for x in xs]))     # noqa: E731
+    qd = [x for x in dec if x["task"] == "jeopardy"]
+    scale = rows(qd) / rows(k_items) if qd else 1.0       # a joined step's cost grows with O's prompt rows (pair_1 review C1)
+    gold_tokens = tokens(dec)
+    minutes = (tokens([x for x in dec if x["task"] != "jeopardy"]) + scale * tokens(qd)) * len(joined) * joined_s / 60
     out.save("plan", {"items": len(items), "gold_tokens": gold_tokens, "joined_decodes": len(items) * len(joined),
-                      "minutes_at_measured_joined_step": round(gold_tokens * len(joined) * joined_s / 60, 1),
-                      "note": "steps per decode taken as the gold's token count; the O-alone, token_decode and O + P0 decodes cost 0.02 s per step"}, time.time())
-    if a.max_minutes is not None and gold_tokens * len(joined) * joined_s / 60 > a.max_minutes:
+                      "question_prompt_rows_mean": rows(qd) if qd else None, "measured_prompt_rows_mean": rows(k_items),
+                      "question_step_scale": scale, "minutes_at_measured_joined_step": round(minutes, 1),
+                      "note": "steps per decode taken as the gold's token count (the closing quote included where strict); a question step "
+                              "costs the measured joined step times its prompt rows over the known-answer items'; the O-alone, token_decode "
+                              "and O + P0 decodes cost 0.02 s per step"}, time.time())
+    if a.max_minutes is not None and minutes > a.max_minutes:
         stop(f"the plan's estimate is above {a.max_minutes} minutes")
 
     # -------------------------------------------------------------------- main decodes
@@ -1484,6 +1494,7 @@ def main() -> None:
                                          for s_, v in (("questions", qids), ("cute", ids))},
                 "last_prompt_row_closed": {s_: float(np.mean([recs["all"][i]["steps"][0]["last_carried"] for i in v])) for s_, v in (("questions", qids), ("cute", ids))},
                 "closed_share": {c: float(np.mean([recs[c][i]["closed"] for i in qids])) for c in recs},
+                "unclosed_flag_changed": {c: Q.unclosed_changed([recs[c][i] for i in qids], [x["gold"] for x in qi]) for c in recs},
                 "published_rank_choice": {"O": 0.764, "F": 0.696, "source": "Bolmo paper v2 Table 2, Jeopardy, rank choice on "
                                           "allenai/jeopardy-gen2mc (likelihood): a different measure from this run's free generation"},
                 "scoring": {"questions": f"decoded to the first closing quote or {Q.QUOTE_BYTES} bytes; normalized exact match (SQuAD's rule) of "

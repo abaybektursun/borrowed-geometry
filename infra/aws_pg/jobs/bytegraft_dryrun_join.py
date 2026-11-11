@@ -1159,16 +1159,20 @@ JEOPARDY_COLUMNS = ("category", "air_date", "question", "value", "answer", "roun
                     "ee-continuation", "ee-category", "continuation", "id", "og-category", "mosaicml_gauntlet")   # the dataset card's columns
 
 
+CURLY_ROW = 3
+
+
 def fake_jeopardy(path: pathlib.Path) -> list:
     """A parquet of the real schema (`soldni/jeopardy`'s columns; OLMES reads context, continuation, category): 18 rows with distinct
     answers, 9 whose answers all normalize to "moon" (a duplicate answer among shots), one with a double quote in the answer, one longer
-    than 40 bytes, one with a newline, one with spaces around the answer."""
+    than 40 bytes, one with a newline, one with spaces around the answer; row 3 (the second item in the seeded order) has curly quotes in
+    its question (multi-byte characters, as 22 of the real prompts)."""
     answers = [f"Element {k}" for k in range(18)] + ["The Moon", "the moon.", "Moon", "moon", "MOON", "the Moon", "Moon!", "a moon", "moon "]
     answers += ['The "Boss"', "A very long answer that runs past forty bytes", "two\nlines", " Paris "]
     rows = []
     for k, ans in enumerate(answers):
         cat = ("SCIENCE", "WORLD HISTORY", "LITERATURE")[k % 3]
-        q = f"Clue number {k}: this is what the clue asks about"
+        q = f"Clue number {k}: this is what the clue asks about" if k != CURLY_ROW else f"Clue number {k}: this “quoted” clue asks about"
         rows.append({**{c: "" for c in JEOPARDY_COLUMNS}, "category": cat.lower(), "question": q, "answer": ans, "context": f"{cat}: {q}",
                      "continuation": ans, "id": str(k), "og-category": cat, "mosaicml_gauntlet": True})
     pd.DataFrame(rows).to_parquet(path)
@@ -1196,6 +1200,11 @@ def test_pair(tmp: pathlib.Path):
           "spaces; strict is exact; closed says a quote came", fl == {"answer": "the Moon.", "strict": False, "normalized": True, "closed": True}
           and JQ.flags('moon"x', "The moon")["normalized"] and not JQ.flags('Moons"', "Moon")["normalized"] and JQ.flags('Moon"', "Moon")["strict"]
           and not JQ.flags("Element 3 and more", "Element 3")["closed"] and JQ.normalize("The  Moon!") == "moon")
+    check("question flags (pair_1 review W2): an answer that equals the gold but ends with no closing quote (end-of-text right after the "
+          "gold, registered input) is wrong under both flags; the count of records the closed requirement changes, per flag",
+          JQ.flags("Moon", "Moon") == {"answer": "Moon", "strict": False, "normalized": False, "closed": False}
+          and JQ.unclosed_changed([JQ.flags("Moon", "Moon"), JQ.flags("the moon", "Moon"), JQ.flags('Moon"', "Moon"), JQ.flags("Mars", "Moon")],
+                                  ["Moon"] * 4) == {"strict": 1, "normalized": 2})
     lib = boot(tmp / "script", "script_core", dev_items())
     J = joiner(lib)
     qx = {"id": "jeopardy:00001", "task": "jeopardy", "word_or_sentence": "Moon", "context": 'Category: SPACE\nQuestion: It circles the Earth\nAnswer: "',
@@ -1207,6 +1216,13 @@ def test_pair(tmp: pathlib.Path):
           "input); the plain generate path stops at the same quote", new["generated"] == 'the moon"' and new["stop"] == "quote"
           and JQ.flags(new["generated"], "Moon")["normalized"] and old["generated"] == "the m" and not JQ.flags(old["generated"], "Moon")["normalized"]
           and plain == b'the moon"', (new["generated"], old["generated"], plain))
+    cq = {**qx, "id": "jeopardy:00002", "context": 'Category: SPACE\nQuestion: It circles the Earth, “Luna” to some\nAnswer: "'}
+    check("multi-byte prompt: a question with curly quotes (3 bytes each) decodes as the ASCII one does; O's tokens give the prompt's "
+          "exact bytes", J.decode(cq, "O", quote_at=JQ.QUOTE_BYTES)["generated"] == 'the moon"')
+    J.otok.encode = lambda text, add_special_tokens=False: list(text.replace("“", '"').replace("”", '"').encode("utf-8"))
+    raises("multi-byte prompt: a tokenizer that changes the curly quotes' bytes stops the decode (registered input: O's rows would not "
+           "match the byte models' spans)", AssertionError, lambda: J.decode(cq, "O", quote_at=JQ.QUOTE_BYTES))
+    del J.otok.encode
     sp, quote = BJ.StopAfterQuote(Z), torch.zeros(1, 520)
     quote[0, ord('"') + Z.OFFSET + Z.BOUNDARY] = 1.0
     first = sp(None, quote.clone())
@@ -1233,6 +1249,15 @@ def test_pair(tmp: pathlib.Path):
           and give["joins"]["all"] == [BJ.GIVE, BJ.CARRIES] and moved["joins"]["all"] == [f"{BJ.KEEP} ({BJ.MOVED})", f"{BJ.CARRIES} ({BJ.MOVED})"]
           and f_leads["G1"] == BJ.NO_GAP and f_leads["joins"]["all"] == [BJ.CARRIES] and suspect["G1"] == BJ.SUSPECT and suspect["joins"] == {},
           (keep, give, moved, f_leads, suspect))
+    qs = [{"id": f"q{k}", "task": "jeopardy"} for k in range(400)]
+    o4, f4, j4 = [1] * 280 + [0] * 120, [1] * 200 + [0] * 200, [0] * 6 + [1] * 274 + [0] * 120
+    dq = BJ.contrasts(qs, {"O": o4, "F": f4, "all": j4, "S": o4}, ["all", "S"])["differences"]
+    dc = BJ.contrasts(cute, {"O": [0] * 10, "F": [1] * 10, "all": [1] * 10, "S": [0] * 10}, ["all", "S"])["differences"]
+    both = BJ.pair_readings(dq, dc, ["all", "S"])
+    check("pair readings (pair_1 review W1): join − F above 0 and join − O below 0 with its lower end above −0.04 (400 questions, the join "
+          "6 below O; registered input) print both G2 sentences and 'both hold'", both["joins"]["all"] == [BJ.KEEP, BJ.GIVE, BJ.BOTH, BJ.CARRIES]
+          and dq["all_minus_F"]["mean"]["lo"] > 0 and -BJ.NEAR < dq["all_minus_O"]["mean"]["lo"] and dq["all_minus_O"]["mean"]["hi"] < 0,
+          (both, dq["all_minus_O"]["mean"]))
 
 
 def test_job_pair(tmp: pathlib.Path):
@@ -1274,11 +1299,20 @@ def test_job_pair(tmp: pathlib.Path):
     pr = st["results"]["pair"]
     decs = [json.loads(x) for x in (out / "out" / "decodes.jsonl").read_text().splitlines()]
     qd = [d for d in decs if d["id"].startswith("jeopardy:")]
+    curly = [d for d in qd if d["id"] == f"jeopardy:{CURLY_ROW:05d}"]
+    check("pair: the question with curly quotes is decoded by every condition; F and S parse its prompt in the joined decodes (a step "
+          "record per token for all and S); the plan scales question steps by O's prompt rows, measured",
+          {d["condition"] for d in curly} == {"O_plain", "O", "all", "S", "F"} and "“" in next(x["context"] for x in I.load_set(bank / "jeopardy_items_5shot.jsonl")
+                                                                                       if x["id"] == curly[0]["id"])
+          and all(len(d["steps"]) == d["n_steps"] > 0 for d in curly if d["condition"] in ("all", "S"))
+          and st["plan"]["question_step_scale"] == st["plan"]["question_prompt_rows_mean"] / st["plan"]["measured_prompt_rows_mean"]
+          and st["plan"]["question_step_scale"] > 1, ([d["condition"] for d in curly], st["plan"]))
     check("pair: every question row holds its text, the strict flag, the old flag and normalized exact match; contrasts on both sets "
           "(O − F, join − F, join − O); the readings, the two-set means and the better parent's; the last prompt row's closed share; tokens "
           "differing from O per set; no O + P0; the published rank-choice numbers beside the measured ones, labelled",
           qd and all({"generated", "answer", "strict", "normalized", "closed", "correct", "correct_old"} <= set(d) for d in qd)
           and all(d["correct"] == d["strict"] for d in qd) and set(pr["closed_share"]) == {"O_plain", "O", "all", "S", "F"}
+          and all(d["closed"] or not d["normalized"] for d in qd) and set(pr["unclosed_flag_changed"]) == {"O_plain", "O", "all", "S", "F"}
           and pr["published_rank_choice"]["O"] == 0.764 and "[questions, different measures]" in res.stdout
           and "questions_free_generation_vs_published_rank_choice" in st["summary"]
           and {d["condition"] for d in qd} == {"O_plain", "O", "all", "S", "F"} and {"O_minus_F", "all_minus_F", "all_minus_O", "S_minus_O"} <= set(pr["questions"]["differences"])
