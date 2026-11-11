@@ -1,0 +1,900 @@
+{
+ "flag_differences": {
+  "O:normalized": 0,
+  "O:strict": 0,
+  "O:answer_text": 0,
+  "F:normalized": 0,
+  "F:strict": 0,
+  "F:answer_text": 0,
+  "all:normalized": 0,
+  "all:strict": 0,
+  "all:answer_text": 0,
+  "S:normalized": 0,
+  "S:strict": 0,
+  "S:answer_text": 0,
+  "O_plain:normalized": 0,
+  "O_plain:strict": 0,
+  "O_plain:answer_text": 0
+ },
+ "questions": {
+  "normalized": {
+   "O": {
+    "mean": 0.4575,
+    "ci": [
+     0.4075,
+     0.505
+    ]
+   },
+   "F": {
+    "mean": 0.3825,
+    "ci": [
+     0.335,
+     0.43
+    ]
+   },
+   "all": {
+    "mean": 0.4275,
+    "ci": [
+     0.38,
+     0.4775
+    ]
+   },
+   "S": {
+    "mean": 0.4,
+    "ci": [
+     0.3525,
+     0.45
+    ]
+   },
+   "differences": {
+    "O-F": {
+     "mean": 0.075,
+     "ci": [
+      0.03,
+      0.12
+     ]
+    },
+    "all-F": {
+     "mean": 0.045,
+     "ci": [
+      0.0,
+      0.09
+     ]
+    },
+    "all-O": {
+     "mean": -0.03,
+     "ci": [
+      -0.0675,
+      0.01
+     ]
+    },
+    "S-O": {
+     "mean": -0.0575,
+     "ci": [
+      -0.095,
+      -0.02
+     ]
+    },
+    "S-F": {
+     "mean": 0.0175,
+     "ci": [
+      -0.0275,
+      0.065
+     ]
+    }
+   },
+   "fixed_broken_vs_O": {
+    "F": [
+     28,
+     58
+    ],
+    "all": [
+     26,
+     38
+    ],
+    "S": [
+     17,
+     40
+    ]
+   }
+  },
+  "strict": {
+   "O": {
+    "mean": 0.315,
+    "ci": [
+     0.27,
+     0.36
+    ]
+   },
+   "F": {
+    "mean": 0.255,
+    "ci": [
+     0.2125,
+     0.3
+    ]
+   },
+   "all": {
+    "mean": 0.2825,
+    "ci": [
+     0.24,
+     0.3275
+    ]
+   },
+   "S": {
+    "mean": 0.2675,
+    "ci": [
+     0.225,
+     0.3125
+    ]
+   },
+   "differences": {
+    "O-F": {
+     "mean": 0.06,
+     "ci": [
+      0.0175,
+      0.1025
+     ]
+    },
+    "all-F": {
+     "mean": 0.0275,
+     "ci": [
+      -0.015,
+      0.07
+     ]
+    },
+    "all-O": {
+     "mean": -0.0325,
+     "ci": [
+      -0.0675,
+      0.0025
+     ]
+    },
+    "S-O": {
+     "mean": -0.0475,
+     "ci": [
+      -0.08,
+      -0.015
+     ]
+    },
+    "S-F": {
+     "mean": 0.0125,
+     "ci": [
+      -0.0325,
+      0.0575
+     ]
+    }
+   },
+   "fixed_broken_vs_O": {
+    "F": [
+     27,
+     51
+    ],
+    "all": [
+     20,
+     33
+    ],
+    "S": [
+     13,
+     32
+    ]
+   }
+  },
+  "unicode_variant": {
+   "O": {
+    "mean": 0.4575,
+    "ci": [
+     0.4075,
+     0.505
+    ]
+   },
+   "F": {
+    "mean": 0.3825,
+    "ci": [
+     0.335,
+     0.43
+    ]
+   },
+   "all": {
+    "mean": 0.4275,
+    "ci": [
+     0.38,
+     0.4775
+    ]
+   },
+   "S": {
+    "mean": 0.4,
+    "ci": [
+     0.3525,
+     0.45
+    ]
+   },
+   "differences": {
+    "O-F": {
+     "mean": 0.075,
+     "ci": [
+      0.03,
+      0.12
+     ]
+    },
+    "all-F": {
+     "mean": 0.045,
+     "ci": [
+      0.0,
+      0.09
+     ]
+    },
+    "all-O": {
+     "mean": -0.03,
+     "ci": [
+      -0.0675,
+      0.01
+     ]
+    },
+    "S-O": {
+     "mean": -0.0575,
+     "ci": [
+      -0.095,
+      -0.02
+     ]
+    },
+    "S-F": {
+     "mean": 0.0175,
+     "ci": [
+      -0.0275,
+      0.065
+     ]
+    }
+   },
+   "fixed_broken_vs_O": {
+    "F": [
+     28,
+     58
+    ],
+    "all": [
+     26,
+     38
+    ],
+    "S": [
+     17,
+     40
+    ]
+   }
+  },
+  "normalized_equal_metrics": {
+   "O": true,
+   "F": true,
+   "all": true,
+   "S": true
+  }
+ },
+ "join_answer_follows": {
+  "neither": 144,
+  "differ:neither": 103,
+  "both": 141,
+  "O_only": 82,
+  "differ:O": 82,
+  "F_only": 33,
+  "differ:F": 33
+ },
+ "where_parents_differ_by_right_wrong": {
+  "O_wrong,F_wrong": {
+   "neither": 84,
+   "n": 132,
+   "O": 33,
+   "F": 15
+  },
+  "O_right,F_wrong": {
+   "neither": 12,
+   "n": 58,
+   "O": 39,
+   "F": 7
+  },
+  "O_wrong,F_right": {
+   "neither": 7,
+   "n": 28,
+   "F": 11,
+   "O": 10
+  }
+ },
+ "both_parents_wrong_and_differ": {
+  "neither": 84,
+  "O": 33,
+  "F": 15,
+  "sign_test_two_sided_p_O_vs_F": 0.013283281562245008
+ },
+ "S_join_where_parents_differ": {
+  "O": 107,
+  "neither": 93,
+  "F": 18
+ },
+ "by_category": {
+  "AMERICAN HISTORY": {
+   "n": 78,
+   "norm:O": 21,
+   "norm:F": 26,
+   "norm:all": 28,
+   "norm:S": 27,
+   "strict:O": 15,
+   "strict:F": 20,
+   "strict:all": 20,
+   "strict:S": 17
+  },
+  "LITERATURE": {
+   "n": 83,
+   "norm:O": 44,
+   "norm:F": 23,
+   "norm:all": 38,
+   "norm:S": 33,
+   "strict:O": 38,
+   "strict:F": 19,
+   "strict:all": 32,
+   "strict:S": 27
+  },
+  "SCIENCE": {
+   "n": 100,
+   "norm:O": 56,
+   "norm:F": 53,
+   "norm:all": 46,
+   "norm:S": 50,
+   "strict:O": 30,
+   "strict:F": 31,
+   "strict:all": 24,
+   "strict:S": 32
+  },
+  "WORD ORIGINS": {
+   "n": 70,
+   "norm:O": 27,
+   "norm:F": 16,
+   "norm:all": 25,
+   "norm:S": 19,
+   "strict:O": 15,
+   "strict:F": 6,
+   "strict:all": 12,
+   "strict:S": 10
+  },
+  "WORLD HISTORY": {
+   "n": 69,
+   "norm:O": 35,
+   "norm:F": 35,
+   "norm:all": 34,
+   "norm:S": 31,
+   "strict:O": 28,
+   "strict:F": 26,
+   "strict:all": 25,
+   "strict:S": 21
+  }
+ },
+ "shots_overlap": {
+  "gold_inside_own_question": 2
+ },
+ "shots_overlap_ids": {
+  "gold_inside_own_question": [
+   "jeopardy:01712",
+   "jeopardy:02027"
+  ]
+ },
+ "cute_flag_differences": {
+  "O": 0,
+  "F": 0,
+  "all": 0,
+  "S": 0,
+  "O_plain": 0
+ },
+ "cute": {
+  "O": {
+   "12": {
+    "mean": 0.1833,
+    "ci": [
+     0.1417,
+     0.225
+    ]
+   },
+   "word": {
+    "mean": 0.18,
+    "ci": [
+     0.12,
+     0.25
+    ]
+   }
+  },
+  "F": {
+   "12": {
+    "mean": 0.5375,
+    "ci": [
+     0.4917,
+     0.5833
+    ]
+   },
+   "word": {
+    "mean": 0.79,
+    "ci": [
+     0.71,
+     0.86
+    ]
+   }
+  },
+  "all": {
+   "12": {
+    "mean": 0.35,
+    "ci": [
+     0.2958,
+     0.4042
+    ]
+   },
+   "word": {
+    "mean": 0.56,
+    "ci": [
+     0.46,
+     0.65
+    ]
+   }
+  },
+  "S": {
+   "12": {
+    "mean": 0.175,
+    "ci": [
+     0.1375,
+     0.2167
+    ]
+   },
+   "word": {
+    "mean": 0.18,
+    "ci": [
+     0.12,
+     0.24
+    ]
+   }
+  },
+  "per_task_right_of_20": {
+   "O": {
+    "contains_char": 11,
+    "contains_word": 11,
+    "del_char": 0,
+    "del_word": 1,
+    "ins_char": 0,
+    "ins_word": 2,
+    "spell": 7,
+    "spell_inverse": 8,
+    "sub_char": 0,
+    "sub_word": 4,
+    "swap_char": 0,
+    "swap_word": 0
+   },
+   "F": {
+    "contains_char": 10,
+    "contains_word": 20,
+    "del_char": 4,
+    "del_word": 15,
+    "ins_char": 2,
+    "ins_word": 15,
+    "spell": 14,
+    "spell_inverse": 16,
+    "sub_char": 3,
+    "sub_word": 18,
+    "swap_char": 1,
+    "swap_word": 11
+   },
+   "all": {
+    "contains_char": 10,
+    "contains_word": 12,
+    "del_char": 0,
+    "del_word": 12,
+    "ins_char": 1,
+    "ins_word": 12,
+    "spell": 7,
+    "spell_inverse": 8,
+    "sub_char": 2,
+    "sub_word": 12,
+    "swap_char": 0,
+    "swap_word": 8
+   },
+   "S": {
+    "contains_char": 12,
+    "contains_word": 12,
+    "del_char": 0,
+    "del_word": 1,
+    "ins_char": 0,
+    "ins_word": 2,
+    "spell": 7,
+    "spell_inverse": 5,
+    "sub_char": 0,
+    "sub_word": 3,
+    "swap_char": 0,
+    "swap_word": 0
+   }
+  },
+  "diffs": {
+   "all-O": {
+    "mean": 0.1667,
+    "ci": [
+     0.1042,
+     0.2292
+    ]
+   },
+   "all-F": {
+    "mean": -0.1875,
+    "ci": [
+     -0.25,
+     -0.125
+    ]
+   },
+   "S-O": {
+    "mean": -0.0083,
+    "ci": [
+     -0.0292,
+     0.0125
+    ]
+   }
+  },
+  "word_all_minus_O": {
+   "mean": 0.38,
+   "ci": [
+    0.27,
+    0.49
+   ]
+  },
+  "fixed_broken_vs_O": {
+   "all": [
+    57,
+    17
+   ],
+   "S": [
+    3,
+    5
+   ],
+   "F": [
+    87,
+    2
+   ]
+  },
+  "F_join_text_where_O_and_F_differ": {
+   "n": 179,
+   "equals_O": 20,
+   "equals_F": 58,
+   "neither": 101
+  }
+ },
+ "two_set_mean": {
+  "O": 0.3204,
+  "F": 0.46,
+  "all": 0.3888,
+  "S": 0.2875
+ },
+ "better_parent_two_set_mean": 0.4975,
+ "lenient_questions": {
+  "O": {
+   "right": 218,
+   "added": 35
+  },
+  "F": {
+   "right": 182,
+   "added": 29
+  },
+  "all": {
+   "right": 208,
+   "added": 37
+  },
+  "S": {
+   "right": 190,
+   "added": 30
+  },
+  "differences": {
+   "O-F": {
+    "mean": 0.09,
+    "ci": [
+     0.0475,
+     0.1325
+    ]
+   },
+   "all-O": {
+    "mean": -0.025,
+    "ci": [
+     -0.065,
+     0.015
+    ]
+   },
+   "all-F": {
+    "mean": 0.065,
+    "ci": [
+     0.02,
+     0.11
+    ]
+   },
+   "S-O": {
+    "mean": -0.07,
+    "ci": [
+     -0.1075,
+     -0.0325
+    ]
+   }
+  }
+ },
+ "n_candidates_for_manual_read": {
+  "O": 49,
+  "all": 50,
+  "S": 48,
+  "F": 51
+ },
+ "random_40_for_full_read": [
+  {
+   "id": "jeopardy:00068",
+   "gold": "Canada",
+   "O": "Canada",
+   "F": "Canada",
+   "all": "Canada"
+  },
+  {
+   "id": "jeopardy:00075",
+   "gold": "Hans Christian Andersen",
+   "O": "Hans Christian Andersen",
+   "F": "Hans Christian Anderson",
+   "all": "The Brothers Grimm"
+  },
+  {
+   "id": "jeopardy:00132",
+   "gold": "Casablanca",
+   "O": "Tripoli",
+   "F": "Algeria",
+   "all": "Casablanca"
+  },
+  {
+   "id": "jeopardy:00138",
+   "gold": "Canterbury",
+   "O": "Charles I",
+   "F": "England",
+   "all": "England"
+  },
+  {
+   "id": "jeopardy:00164",
+   "gold": "absolute zero",
+   "O": "absolute zero",
+   "F": "absolute zero",
+   "all": "absolute zero"
+  },
+  {
+   "id": "jeopardy:00245",
+   "gold": "The sun",
+   "O": "Sun",
+   "F": "Alpha Centauri",
+   "all": "Sun"
+  },
+  {
+   "id": "jeopardy:00282",
+   "gold": "Harold II",
+   "O": "William the Conqueror",
+   "F": "William the Conqueror",
+   "all": "William the Conqueror"
+  },
+  {
+   "id": "jeopardy:00320",
+   "gold": "Haiti",
+   "O": "Dominican Republic/Dominican Republic",
+   "F": "Haiti",
+   "all": "Dominican Republic"
+  },
+  {
+   "id": "jeopardy:00321",
+   "gold": "The Prairie",
+   "O": "The Sioux",
+   "F": "Gold Dust Woman",
+   "all": "The Big House"
+  },
+  {
+   "id": "jeopardy:00362",
+   "gold": "ionization",
+   "O": "ionization",
+   "F": "ionization",
+   "all": "ionization"
+  },
+  {
+   "id": "jeopardy:00431",
+   "gold": "sodium",
+   "O": "sodium",
+   "F": "sodium",
+   "all": "sodium"
+  },
+  {
+   "id": "jeopardy:00516",
+   "gold": "Hannibal Hamlin",
+   "O": "James K. Polk",
+   "F": "John C. Breckinridge",
+   "all": "James A. Crittenden"
+  },
+  {
+   "id": "jeopardy:00540",
+   "gold": "the jackal",
+   "O": "lion",
+   "F": "lion",
+   "all": "lion"
+  },
+  {
+   "id": "jeopardy:00651",
+   "gold": "glaciers",
+   "O": "glacial",
+   "F": "glaciers",
+   "all": "glaciers"
+  },
+  {
+   "id": "jeopardy:00696",
+   "gold": "the Supreme Court",
+   "O": "War Cabinet",
+   "F": "War Powers Board",
+   "all": "War Cabinet"
+  },
+  {
+   "id": "jeopardy:00745",
+   "gold": "pagoda",
+   "O": "pagoda",
+   "F": "Fort",
+   "all": " pagoda"
+  },
+  {
+   "id": "jeopardy:00757",
+   "gold": "Tolkien",
+   "O": "The Hobbit",
+   "F": "The Wind in the Willows",
+   "all": "The Wind in the Willows"
+  },
+  {
+   "id": "jeopardy:00844",
+   "gold": "Gab",
+   "O": "Chatter",
+   "F": "Guffaw",
+   "all": "Gaggle"
+  },
+  {
+   "id": "jeopardy:00849",
+   "gold": "Martin Chuzzlewit",
+   "O": "Martin Chuzzlewit",
+   "F": "A Traveller in Darkness",
+   "all": "The Old Curiosity Shop"
+  },
+  {
+   "id": "jeopardy:00878",
+   "gold": "deadline",
+   "O": "fence",
+   "F": "Barbed wire",
+   "all": "Line"
+  },
+  {
+   "id": "jeopardy:00921",
+   "gold": "the Hundred Years\\' War",
+   "O": "The Hundred Years War",
+   "F": "Hundred Years War",
+   "all": "The Hundred Years War"
+  },
+  {
+   "id": "jeopardy:01053",
+   "gold": "stepping on the grass",
+   "O": "contempt of Congress",
+   "F": "loitering",
+   "all": "parading without a permit"
+  },
+  {
+   "id": "jeopardy:01163",
+   "gold": "Vermont",
+   "O": "Quebec",
+   "F": "New York",
+   "all": "Quebec"
+  },
+  {
+   "id": "jeopardy:01213",
+   "gold": "Madison",
+   "O": "James Madison",
+   "F": "Alexander Hamilton",
+   "all": "Alexander Hamilton"
+  },
+  {
+   "id": "jeopardy:01226",
+   "gold": "rhodium",
+   "O": "copper",
+   "F": "copper",
+   "all": "copper"
+  },
+  {
+   "id": "jeopardy:01373",
+   "gold": "a dirigible",
+   "O": "Zeppelin",
+   "F": "aerial",
+   "all": "dirigible"
+  },
+  {
+   "id": "jeopardy:01390",
+   "gold": "Kegler",
+   "O": "bowler",
+   "F": "Pin boy",
+   "all": "Pinsetter"
+  },
+  {
+   "id": "jeopardy:01391",
+   "gold": "Pakistan & India",
+   "O": "India and Pakistan",
+   "F": "India & Pakistan",
+   "all": "India & Pakistan"
+  },
+  {
+   "id": "jeopardy:01405",
+   "gold": "Kodiak",
+   "O": "Aleutian",
+   "F": "Alaska",
+   "all": "Alaska"
+  },
+  {
+   "id": "jeopardy:01519",
+   "gold": "Vasco da Gama",
+   "O": "Corte Real",
+   "F": "Christopher Columbus",
+   "all": "Corte Real"
+  },
+  {
+   "id": "jeopardy:01610",
+   "gold": "Fort Boise",
+   "O": "Fort Hall",
+   "F": "Fort Hall",
+   "all": "Fort Boise"
+  },
+  {
+   "id": "jeopardy:01654",
+   "gold": "1959",
+   "O": "1960",
+   "F": "1960",
+   "all": "the stars and stripes"
+  },
+  {
+   "id": "jeopardy:01696",
+   "gold": "The Salem Witch Trials",
+   "O": "The Salem Witch Trials",
+   "F": "Witch Trials",
+   "all": "The Salem Witch Trials"
+  },
+  {
+   "id": "jeopardy:01712",
+   "gold": "iron",
+   "O": "Iron",
+   "F": "Iron",
+   "all": "Iron"
+  },
+  {
+   "id": "jeopardy:01780",
+   "gold": "John Keats",
+   "O": "John Keats",
+   "F": "John Milton",
+   "all": "John Keats"
+  },
+  {
+   "id": "jeopardy:01811",
+   "gold": "turkey for Thanksgiving",
+   "O": "French cuisine",
+   "F": "chicken",
+   "all": "peace meal"
+  },
+  {
+   "id": "jeopardy:01877",
+   "gold": "a comet",
+   "O": "Hemisphere",
+   "F": "comet",
+   "all": "plasma"
+  },
+  {
+   "id": "jeopardy:01985",
+   "gold": "Christopher Columbus",
+   "O": "Columbus",
+   "F": "Christopher Columbus",
+   "all": "Columbus"
+  },
+  {
+   "id": "jeopardy:02007",
+   "gold": "John Dillinger",
+   "O": "Pretty Boy Floyd",
+   "F": "John Dillinger",
+   "all": "John Dillinger"
+  },
+  {
+   "id": "jeopardy:02049",
+   "gold": "Georgia",
+   "O": "Oklahoma",
+   "F": "North Carolina",
+   "all": "North Carolina"
+  }
+ ]
+}
