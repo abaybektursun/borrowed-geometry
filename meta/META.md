@@ -4,6 +4,29 @@ Not what was found (each study's journal) and not incidents (`infra/**/operation
 the research is done, then how the infrastructure is used. One short dated entry per review, newest first: what was observed, the
 cause, the one change, how the next entry checks it. Written by the `meta-review` skill.
 
+## 2026-11-11 (late) · direction · three lines answered in one day; what is left of the mission is the agent claim
+
+- **Start** (`studies/bytegraft/MISSION.md`): join two networks so the joined system does what the host could not, with the
+  connections found, built and verified by LLM agents working locally, and no end-to-end training.
+- **Path since the last direction entry** (five runs, about 3.9 instance-hours; each named its part of the mission's sentence):
+  `diff_3` Run M: on shared coordinates the join reaches the donor's level and about two thirds of its gain goes through the
+  host's own blocks. `diff_3` Run H and `diff_4`: across separately trained networks closed-form rotations give no internal
+  effect that holds on fresh items (10 against 6 of 80). `chain_2`: the character edits do not compose at 1B. All three lines are
+  closed. Nothing found is above a published method or above the donor alone.
+- **What was never tested:** a connection found by an agent. Every connection in phase 2 was designed by the coordinator. Phase 1
+  tested agents setting weight values and they lost to a rank-1 LoRA. The published record (research pass 9, C): no agent has
+  matched a gradient baseline at installing a skill; classical search beat pure LLM agents at equal evaluations; agents won
+  where they chose units and a fit set the values.
+- **Is another join, map or host the next best step?** No. Those are questions about results that are closed.
+- **Next best step for the mission:** one small test of the agent claim in the form where it has the best published chance:
+  agents choose which of the 256 attention heads to carry on `main` (the one join with an internal part), from interpretability
+  evidence and a fixed number of evaluations, against black-box search at the same number of evaluations and against the
+  gradient ranking we already have. About two instance-hours. If agents do not beat black-box search there, the agent claim has
+  failed in its most favourable form and BYTEGRAFT ends with a short honest write-up.
+- **Alternative not chosen:** stop now and write up. Reason: it would leave the mission's one distinctive claim untested in
+  phase 2 for the price of two instance-hours.
+- **Next entry checks:** whether that test ran with black-box search in the same job, and what was decided from it.
+
 ## 2026-11-11 · failures · fix the cause in code, never by adding text (the owner's order)
 
 - **Observed:** today every mistake was answered with a new written rule: about fifteen lines added to the plan's "How we size
