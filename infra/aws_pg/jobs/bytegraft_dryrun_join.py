@@ -235,14 +235,16 @@ class LateQuoteToken(QuoteToken):
         return self.lm_head(self.model.norm(F.softplus(h))).clone()
 
 
-def core(mode: str, token=ScoredToken, base=HD.HeadsBolmo):
+def core(mode: str, token=ScoredToken, base=HD.HeadsBolmo, hosts=None):
+    """`hosts` (dist_1): commit -> the class of O at that revision of the token model; the pinned revision (or none) is `token`."""
     bolmo = type("Fake", (base,), {"MODE": mode})
     tok = type("FakeO", (token,), {"MODE": mode})
     models = SimpleNamespace(**{k: v for k, v in vars(M).items() if not k.startswith("__")})
-    def load(key, device="cpu", dtype=torch.float32):
+    def load(key, device="cpu", dtype=torch.float32, revision=None):
         if key == "token_1b":
             Z._BYTE_MAPS.clear()          # keyed by id(tok): a new fake tokenizer can take the id of a freed one and get its map
-        return (tok() if key == "token_1b" else bolmo(key == "final_1b")).to(device=device, dtype=dtype).eval()
+        cls = tok if revision in (None, M.PINS["token_1b"]["revision"]) else type("FakeO", (hosts[revision],), {"MODE": mode})
+        return (cls() if key == "token_1b" else bolmo(key == "final_1b")).to(device=device, dtype=dtype).eval()
     models.load = load
     models.tokenizer_for = lambda key, model: model.tok if key == "token_1b" else model.model.tokenizer
     from infra.pg import bytegraft_fit as B
@@ -293,6 +295,43 @@ def context_core():
 
 def late_core():
     return core("two", LateQuoteToken, LateBolmo)
+
+
+PERM = [0, 1, 2, HD.KEY, 4, 5, 6, 3]          # new coordinate j holds old coordinate PERM[j]: KEY (7) and 3 swap
+
+
+class PermutedQuoteToken(QuoteToken):
+    """`QuoteToken` with its residual coordinates permuted by PERM: every weight that reads the stream has its columns permuted, every
+    weight that writes it its rows, every gain its entries, and the readout's KEY sits at its new place, so it computes `QuoteToken`'s
+    function; F's head writes at KEY land on a coordinate this host does not read (dist_1's registered input: the no-map join fails at
+    this distance while its own-heads known answer passes)."""
+    KEY_AT = PERM.index(HD.KEY)
+
+    def __init__(self):
+        super().__init__()
+        p, m = torch.tensor(PERM), self.model
+        with torch.no_grad():
+            for w in [m.embed_tokens.weight, self.lm_head.weight] + [lin.weight for layer in m.layers for lin in
+                                                                       (layer.self_attn.q_proj, layer.self_attn.k_proj, layer.self_attn.v_proj,
+                                                                        layer.mlp.gate_proj, layer.mlp.up_proj)]:
+                w.copy_(w[:, p])
+            for w in [m.norm.weight] + [x.weight for layer in m.layers for x in (layer.self_attn.o_proj, layer.mlp.down_proj,
+                                                                                 layer.post_attention_layernorm, layer.post_feedforward_layernorm)]:
+                w.copy_(w[p])
+
+    def read(self, input_ids):
+        h = self.model.embed_tokens(input_ids)
+        for layer in self.model.layers:
+            h = layer(h)
+        k = self.KEY_AT
+        key = h[..., k].cumsum(1) / torch.arange(1, h.shape[1] + 1, device=h.device)
+        h = torch.cat([h[..., :k], key[..., None], h[..., k + 1:]], dim=-1)
+        return self.lm_head(self.model.norm(F.softplus(h))).clone()
+
+
+def dist_core():
+    """join_4's context fake with dist_1's hosts: the 10% revision is `PermutedQuoteToken`."""
+    return core("two", QuoteToken, EveryByteBolmo, hosts={BJ.HOST_REVISIONS["stage1-step190000-tokens399B"][0]: PermutedQuoteToken})
 
 
 def dev_items() -> list:
@@ -1321,6 +1360,95 @@ def test_job_pair(tmp: pathlib.Path):
           and "O+P0" not in pr["cute"]["accuracy"] and "[pair readings]" in res.stdout, (pr["readings"], pr["two_set_mean"]))
 
 
+# ------------------------------------------------------------------------------------------------ dist_1's tests
+def test_dist(tmp: pathlib.Path):
+    """dist_1's pieces on the context fake: the readings on hand-built gains; a host identical to main gives main's decodes and numbers
+    exactly and fails only the state-root known answer (registered input); a host with permuted residual coordinates gives main's tokens
+    alone, passes its own-heads and empty known answers, and the join fails on it (registered input)."""
+    g = lambda m, lo, hi: {"mean": m, "lo": lo, "hi": hi}      # noqa: E731
+    check("dist readings: works (interval above 0, at least half of main's gain), partly (between a quarter and a half), fails (interval "
+          "holding 0, or below a quarter), no reading when main's gain is not above 0",
+          BJ.dist_reading(g(0.3, 0.2, 0.4), 0.45) == BJ.WORKS and BJ.dist_reading(g(0.15, 0.05, 0.25), 0.45) == BJ.PARTLY
+          and BJ.dist_reading(g(0.3, -0.01, 0.6), 0.45) == BJ.FAILS and BJ.dist_reading(g(0.1, 0.02, 0.18), 0.45) == BJ.FAILS
+          and BJ.dist_reading(g(0.0, -0.1, 0.1), 0.0).startswith("no reading"))
+    lib = boot(tmp, "dist_core", dev_items())
+    J = joiner(lib)
+    main = J.models["O"]
+    items = [x for x in q_items() if x["task"] in BJ.WORD_TASKS]
+    dec = [BJ.strictify(x, Z) for x in items]
+    mine, root = BJ.host_decodes(J, dec), M.state_root(M.state_of(main))
+    twin, perm = (type("FakeO", (c,), {"MODE": "two"})().eval() for c in (QuoteToken, PermutedQuoteToken))
+    BJ.as_host(J, twin)
+    r_twin, f_twin = BJ.host_decodes(J, dec), BJ.host_facts(main, twin, M)
+    BJ.as_host(J, perm)
+    r_perm, f_perm, k_perm = BJ.host_decodes(J, dec), BJ.host_facts(main, perm, M), BJ.host_known(J, dec)
+    BJ.as_host(J, main)
+    rec, rec_twin, rec_perm = (BJ.host_record(items, r) for r in (mine, r_twin, r_perm))
+    gm = rec["gain"]["mean"]["mean"]
+    check("dist: a host identical to main gives main's texts, tokens and record exactly at distance 0; its state root equals main's, so "
+          "the 'state root differs' known answer fails on it (registered input); main's join solves every word item, its S join none",
+          all(r_twin[c][i]["generated"] == mine[c][i]["generated"] and r_twin[c][i]["tokens"] == mine[c][i]["tokens"] for c in BJ.DIST for i in mine[c])
+          and rec_twin == rec and f_twin["distance"] == 0.0 and f_twin["root"] == root and f_twin["names_shapes_equal"] and f_twin["body_tensors"] > 0
+          and gm == 1.0 and rec["accuracy"]["S"]["mean"]["mean"] == 0.0 and BJ.dist_reading(rec["gain"]["mean"], gm) == BJ.WORKS, (rec["gain"], f_twin))
+    check("dist: a host with permuted residual coordinates gives main's tokens alone, passes its own-heads and empty known answers, has "
+          "another state root at a distance above 0, and the join fails on it (registered input)",
+          all(r_perm["O"][i]["tokens"] == mine["O"][i]["tokens"] for i in mine["O"]) and k_perm == {"identity_differ": [], "empty_differ": []}
+          and f_perm["distance"] > 0 and f_perm["root"] != root and f_perm["names_shapes_equal"]
+          and BJ.dist_reading(rec_perm["gain"]["mean"], gm) == BJ.FAILS and rec_perm["landed_relative_to_own"]["all"] > 0, (rec_perm["gain"], k_perm))
+
+
+def test_job_dist(tmp: pathlib.Path):
+    """dist_1 end to end on the context fake: an earlier strict run's records (O_plain, O, all, S and F, written here with the job's own
+    decodes on main) are its items; hosts main and the 10% revision (the permuted fake)."""
+    files = prepare(tmp, "files", "dist_core")
+    root, items = files["root"], q_items()
+    I.write_set(root / "published4.jsonl", HD.published_items() + items)
+    lib = boot(tmp, "dist_core", dev_items())
+    J = joiner(lib)
+    F_, tok = lib.model("F"), lib.tokenizer()
+    rows = []
+    for x in items:
+        sx = BJ.strictify(x, Z)
+        p = Z.token_decode(J.models["O"], J.otok, sx)
+        recs = {"O_plain": bytes(p["generated"]).decode("latin-1"), "O": J.decode(sx, "O")["generated"], "all": J.decode(sx, "all")["generated"],
+                "S": J.decode(sx, "S")["generated"], "F": bytes(Z.decode_strict(F_, tok, x)["generated"]).decode("latin-1")}
+        J.memo.clear()
+        rows += [{"id": x["id"], "task": x["task"], "condition": c, "generated": g, "correct": g.encode("latin-1")[:len(sx["gold"])] == sx["gold"].encode(),
+                  "correct_old": BJ.old_flag(g, x)} for c, g in recs.items()]
+    (root / "j3.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    (root / "j3_metrics.json").write_text(json.dumps({"steps": {"items": {"ids": [x["id"] for x in items]}}}))
+    variants, _ = JQ.build(fake_jeopardy(root / "jeopardy.parquet"), 12)
+    I.write_set(root / "questions.jsonl", variants[5])
+    ten = "stage1-step190000-tokens399B"
+    paths = {"dev": root / "dev.jsonl", "published": root / "published4.jsonl", "rows-f": root / "rows_F.parquet", "rows-o": root / "rows_O.parquet",
+             "heads": root / "heads", "pointer": root / "pointer.json", "p0": root / "p0", "items-from": root / "j3.jsonl",
+             "ids-from": root / "j3_metrics.json", "questions": root / "questions.jsonl"}
+    repo, out = pathlib.Path(__file__).resolve().parents[3], root / "job_dist"
+    cmd = [sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_join", "--core", f"{MODULE}:dist_core", "--out", str(out / "out"), "--work", str(out / "work"),
+           "--sample", "join2", "--per-task", "40", "--strict", "--earlier-strict", "--joins", "all,S", "--host-revision", f"main,{ten}"] + \
+          [x for k, v in paths.items() for x in (f"--{k}", str(v))]
+    res = subprocess.run(cmd, cwd=repo, env={**os.environ, "PYTHONPATH": str(repo)}, capture_output=True, text=True)
+    m = json.loads((out / "out" / "metrics.json").read_text())
+    st = m["steps"]
+    kg = {k.split()[0] for k in st.get("known_answers", {}).get("gates", {})}
+    check("dist job: exits 0 with its marker; known answers 1 to 6 and 10 pass on main, and on the 10% host its names and shapes, another "
+          "state root, its own heads and the empty set (17 to 20); the word-task items only; main reproduces the earlier run's O_plain, O, "
+          "all and S texts item by item", res.returncode == 0 and "BYTEGRAFT_JOIN_OK" in res.stdout and not gates(m)
+          and kg == {"1", "2", "3", "4", "5", "6", "10", "17", "18", "19", "20"} and st["items"]["word_tasks_only"] == list(BJ.WORD_TASKS)
+          and set(st["items"]["by_task"]) == {"del_word"} and st["reproduction"]["differ"] == []
+          and st["reproduction"]["conditions"] == ["O_plain", "O", "all", "S"] and st["plan"]["hosts"] == 2, res.stderr[-3000:])
+    d = st["results"]["dist"]
+    decs = [json.loads(x) for x in (root / "job_dist" / "out" / "decodes.jsonl").read_text().splitlines()]
+    check("dist job: per host the three conditions' accuracy, gain and skill part with intervals, tokens differing from the host alone, "
+          "landed size relative to its own, distance and steps; main reads 'works', the permuted host 'fails'; the host alone and the "
+          "first-token accuracy printed, not gated; the 10% host's decodes stored with its name",
+          set(d) == {"main", ten} and d["main"]["reading"] == BJ.WORKS and d[ten]["reading"] == BJ.FAILS and d["main"]["distance"] == 0.0
+          and d[ten]["distance"] > 0 and d[ten]["steps"] == 190000 and all({"accuracy", "gain", "skill_part", "tokens_differ_from_alone",
+                                                                             "landed_relative_to_own", "first_token_accuracy"} <= set(v) for v in d.values())
+          and "[dist readings]" in res.stdout and "[dist, not gated]" in res.stdout and set(st["summary"]["dist"]) == set(d)
+          and sum(r.get("host") == ten for r in decs) == 3 * 6, (d.get("main", {}).get("reading"), d.get(ten, {}).get("reading")))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -1331,7 +1459,8 @@ def main():
     torch.set_num_threads(4)
     test_helpers()
     print(f"test_helpers: {COUNT['checks']}", flush=True)
-    for fn in (test_join, test_job, test_match, test_job2, test_controls, test_job3, test_localize, test_job4, test_pair, test_job_pair):
+    for fn in (test_join, test_job, test_match, test_job2, test_controls, test_job3, test_localize, test_job4, test_pair, test_job_pair,
+               test_dist, test_job_dist):
         before = COUNT["checks"]
         (tmp / fn.__name__).mkdir()
         fn(tmp / fn.__name__)

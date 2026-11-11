@@ -154,6 +154,17 @@ KEEP, GIVE, CARRIES, MOVED = ("the join keeps the host's lead", "the join gives 
                               "the byte model's skill carries on fresh items", "control moved")
 BOTH = "(both hold: above F, below O)"           # G2's two rules can hold together (pair_1 review W1): both sentences print, then this
 LEAD_MIN, SUSPECT_ABOVE, NEAR = 0.04, 0.25, 0.04
+# dist_1: hosts by revision of allenai/OLMo-2-0425-1B (the hub's refs, read 2026-11-11): name -> (commit, training steps). No public
+# branch is main byte for byte (its safetensors' sha256 differ from every branch's, stage2-ingredient3-step23852-tokens51B's included;
+# the headers are equal); the model card says the 1B's main is stage 2's ingredient 3, not merged, so main's steps are stage 1's
+# 1,907,359 plus stage 2's 23,852.
+HOST_REVISIONS = {"main": ("a1847dff35000b4271fa70afc5db10fd29fedbdf", 1931211),
+                  "stage1-step1740000-tokens3650B": ("b498be95e6a4bd190eeb7198ea448659d5d14a73", 1740000),
+                  "stage1-step970000-tokens2035B": ("a2105044c4860b76c86d8e3e4ab5657d129d3b4b", 970000),
+                  "stage1-step190000-tokens399B": ("7439d5c49253e0cf956616b511d783c0c407cb81", 190000)}
+DIST = ("O", "all", "S")                      # dist_1's conditions per host: alone, joined to F, joined to S
+WORKS, FAILS, PARTLY = ("the join works at this distance", "the join fails at this distance", "the join partly works at this distance")
+SANITY_QUESTIONS = 50
 
 
 def strictify(item: dict, Z) -> dict:
@@ -172,6 +183,11 @@ def template_bytes(item: dict) -> int:
     """Bytes of the prompt before its last line: the few-shot lines, the same text in every item of a task."""
     c = item["context"]
     return len(c[:c.rindex("\n") + 1].encode("utf-8"))
+
+
+def own_size(norm, b, rows) -> float:
+    """The size of the host's own attention output b in the residual stream over `rows`, after the same norm: ‖N(b)‖ (dist_1)."""
+    return float(norm.forward(b[rows]).detach().double().norm()) if bool(rows.any()) else 0.0
 
 
 def landed(norm, b, c, rows) -> float:
@@ -202,11 +218,12 @@ def match_k(norm, b, s, target: float, rows) -> dict:
 
 
 class LandedHybrid(H.HeadHybrid):
-    """`HeadHybrid` that also keeps, per layer, the size its correction lands in the residual stream over the carried rows (`landed`)."""
+    """`HeadHybrid` that also keeps, per layer, the size its correction lands in the residual stream over the carried rows (`landed`) and the
+    size of the host's own attention output there after the same norm (`own`)."""
 
     def __init__(self, m, a_d, w_d, events):
         super().__init__(m, a_d, w_d, events)
-        self.landed = {}
+        self.landed, self.own = {}, {}
 
     def correct(self, L, z, w, b, norm, rows):
         c = self.fix(L, z, w)
@@ -214,7 +231,7 @@ class LandedHybrid(H.HeadHybrid):
         return c
 
     def record(self) -> dict:
-        return {"landed": [self.landed[L] for L in sorted(self.landed)]}
+        return {"landed": [self.landed[L] for L in sorted(self.landed)], "own": [self.own[L] for L in sorted(self.own)]}
 
     def install(self, L, layer):
         norm, rows = layer.post_attention_layernorm, self.events[L].any(-1)
@@ -223,6 +240,7 @@ class LandedHybrid(H.HeadHybrid):
             z = args[0][0]
             assert z.shape == self.events[L].shape == self.a_d[L].shape, (L, z.shape, self.events[L].shape, self.a_d[L].shape)
             self.calls += 1
+            self.own[L] = own_size(norm, out[0], rows)
             return out + self.correct(L, z, mod.weight, out[0], norm, rows)[None]
         self.handles.append(layer.self_attn.o_proj.register_forward_hook(put))
 
@@ -851,6 +869,123 @@ def pair_readings(dq: dict, dc: dict, joins: list) -> dict:
                       "G3": f"join − O on CUTE above 0: {CARRIES}", "G4": f"S − O within ±{NEAR} on both sets, else ({MOVED})"}}
 
 
+def host_facts(main, host, M) -> dict:
+    """dist_1: an earlier host against main: tensor names and shapes equal, its state root, and the relative Frobenius distance of the
+    body, sqrt(Σ‖W_host − W_main‖² / Σ‖W_main‖²) over every body tensor (`M.BODY_KEY`), in float64 on the models' device."""
+    sm, sh = main.state_dict(), host.state_dict()
+    body = [k for k in sm if M.BODY_KEY.match(k)]
+    num = sum(float((sh[k].double() - sm[k].double()).pow(2).sum()) for k in body)
+    den = sum(float(sm[k].double().pow(2).sum()) for k in body)
+    return {"names_shapes_equal": [(k, tuple(v.shape)) for k, v in sm.items()] == [(k, tuple(v.shape)) for k, v in sh.items()],
+            "body_tensors": len(body), "distance": (num / den) ** 0.5, "root": M.state_root(M.state_of(host))}
+
+
+def as_host(J, host) -> None:
+    """dist_1: `host` as J's O, its o projections read by the joins; the donors, their parses and O's tokenizer stay."""
+    assert H.geometry(host) == J.geo, "the host's geometry differs from main's"
+    J.models["O"], J.w["O"] = host, H.o_weights(host)
+    J.memo.clear()
+
+
+def host_decodes(J, dec: list) -> dict:
+    """dist_1: every item under J's current host, by each condition of DIST, strict as the main decodes."""
+    recs = {c: {} for c in DIST}
+    for x in dec:
+        for c in DIST:
+            recs[c][x["id"]] = {k: v for k, v in J.decode(x, c).items() if k not in ("states", "logits")}
+        J.memo.clear()
+    return recs
+
+
+def host_known(J, k_items: list) -> dict:
+    """dist_1's known answers on an earlier host: its own heads as the donor, and the empty head set, give its own tokens."""
+    out = {"identity_differ": [], "empty_differ": []}
+    for x in k_items:
+        alone = J.decode(x, "O")["tokens"]
+        for key, c in (("identity_differ", "identity"), ("empty_differ", "empty")):
+            if J.decode(x, c)["tokens"] != alone:
+                out[key].append(x["id"])
+        J.memo.clear()
+    return out
+
+
+def host_record(items: list, recs: dict) -> dict:
+    """dist_1, one host on the word tasks: accuracy with intervals per condition (DIST); gain (joined to F − alone) and skill part (joined
+    to F − joined to S), paired; items whose tokens differ from the host alone; the F and S joins' landed size relative to the host's own
+    attention output after the same norm, the mean over layer-steps where that output is not 0."""
+    draws, ids = task_draws(items), [x["id"] for x in items]
+    ts = list(draws)
+    a = {c: np.asarray([recs[c][i]["correct"] for i in ids], dtype=float) for c in DIST}
+    rel = lambda c: float(np.mean([v / w for i in ids for s_ in recs[c][i]["steps"] for v, w in zip(s_["landed"], s_["own"]) if w > 0]))  # noqa: E731
+    return {"accuracy": {c: summarize(draws, a[c], ts) for c in DIST}, "gain": summarize(draws, a["all"] - a["O"], ts),
+            "skill_part": summarize(draws, a["all"] - a["S"], ts),
+            "tokens_differ_from_alone": {c: sum(recs[c][i]["tokens"] != recs["O"][i]["tokens"] for i in ids) for c in ("all", "S")},
+            "landed_relative_to_own": {c: rel(c) for c in ("all", "S")}}
+
+
+def dist_reading(gain: dict, main_gain: float) -> str:
+    """dist_1's frozen reading of one host on the word-task mean, from its gain (mean and paired interval) against main's gain."""
+    if main_gain <= 0:
+        return f"no reading: main's gain {main_gain:.3f} is not above 0"
+    if gain["lo"] > 0 and gain["mean"] >= main_gain / 2:
+        return WORKS
+    if gain["mean"] < main_gain / 4 or gain["lo"] <= 0 <= gain["hi"]:
+        return FAILS
+    return PARTLY
+
+
+def first_token_accuracy(model, tok, questions: list) -> float:
+    """dist_1's sanity score, not gated: the share of questions whose gold's first token is the host's top token after the prompt."""
+    hits = []
+    for x in questions:
+        ids = [tok.bos_token_id] + tok.encode(x["context"], add_special_tokens=False)
+        with torch.no_grad():
+            top = int(model(torch.tensor([ids], device=model.device), use_cache=False).logits[0, -1].argmax())
+        hits.append(top == tok.encode(x["gold"], add_special_tokens=False)[0])
+    return float(np.mean(hits))
+
+
+def run_dist(J, M, o, main_root: str, items: list, dec: list, recs: dict, hosts: list, questions: list, out, stop, gates: dict) -> dict:
+    """dist_1 after main's decodes (`recs`): each earlier host loaded beside F, S and main, one at a time and freed after: its facts
+    against main, its known answers (a failure stops), its decodes (appended to decodes.jsonl with the host's name), its record. The
+    readings on the word-task mean against main's gain; the sanity score per host when `questions` are given."""
+    per = {"main": {"revision": HOST_REVISIONS["main"][0], "steps": HOST_REVISIONS["main"][1], "distance": 0.0, **host_record(items, recs)}}
+    if questions:
+        per["main"]["first_token_accuracy"] = first_token_accuracy(o, J.otok, questions)
+    for name in hosts[1:]:
+        t0 = time.time()
+        commit, steps = HOST_REVISIONS[name]
+        host = M.load("token_1b", device=str(o.device), revision=commit)
+        facts = host_facts(o, host, M)
+        as_host(J, host)
+        known = host_known(J, dec[:KA_ITEMS])
+        g = {f"17 {name}: tensor names and shapes equal main's": facts["names_shapes_equal"],
+             f"18 {name}: its state root differs from main's": facts["root"] != main_root,
+             f"19 {name}: its own heads as the donor give its own tokens": not known["identity_differ"],
+             f"20 {name}: the empty head set gives its own tokens": not known["empty_differ"]}
+        gates.update(g)
+        out.save(f"host_{name}_known", {"gates": g, **known, "facts": facts, "memory": T.memory()}, t0)
+        if not all(g.values()):
+            stop("dist_1 known answers " + ", ".join(k for k, v in g.items() if not v))
+        r = host_decodes(J, dec)
+        with (out.path / "decodes.jsonl").open("a") as fh:
+            fh.write("".join(json.dumps({**r[c][x["id"]], "host": name}) + "\n" for x in dec for c in DIST))
+        per[name] = {"revision": commit, "steps": steps, "distance": facts["distance"], **host_record(items, r)}
+        if questions:
+            per[name]["first_token_accuracy"] = first_token_accuracy(host, J.otok, questions)
+        as_host(J, o)
+        del host
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        out.save(f"host_{name}", {"gain": per[name]["gain"]["mean"], "distance": facts["distance"], "forwards": dict(J.forwards),
+                                  "memory": T.memory()}, t0)
+    main_gain = per["main"]["gain"]["mean"]["mean"]
+    for v in per.values():
+        v["fraction_of_main_steps"] = v["steps"] / HOST_REVISIONS["main"][1]
+        v["reading"] = dist_reading(v["gain"]["mean"], main_gain)
+    return per
+
+
 def items_only(a, out, work, read_bytes) -> None:
     """pair_1's items-only phase: the question set built (`bytegraft_jeopardy.build`) from the pinned parquet (the hub after
     `hf_online_setup`, or `--parquet` in a dry run), written as `jeopardy_items.jsonl` with `items_report.json` (counts, drops by reason,
@@ -1153,6 +1288,9 @@ def main() -> None:
     ap.add_argument("--items-b", help="--sample pair: the banked question set (jeopardy_items.jsonl)")
     ap.add_argument("--exclude-from", help="--sample pair: an earlier run's decodes.jsonl whose items the CUTE side must not hold (join_2)")
     ap.add_argument("--max-minutes", type=float, help="stop after the plan when its estimate of the joined decodes is above this")
+    ap.add_argument("--host-revision", help="dist_1: hosts by name (HOST_REVISIONS), comma list, main first: each alone, joined to F and "
+                                            "joined to S on the earlier strict run's word-task items")
+    ap.add_argument("--questions", help="dist_1: pair_1's question set; each host's first-token accuracy on its first 50 (not gated)")
     a = ap.parse_args()
     if not a.items_only:
         missing = [k for k in ("dev", "published", "rows_f", "rows_o", "heads", "pointer", "p0") if getattr(a, k) is None]
@@ -1165,6 +1303,11 @@ def main() -> None:
     assert (a.sample == "join2") == bool(a.items_from), "--sample join2 and --items-from go together"
     assert not a.localize or (a.sample == "join2" and a.strict and set(ROWS) & set(joins)), "--localize reads row-set joins on an earlier run's items, strict"
     assert not a.earlier_strict or (a.sample == "join2" and a.strict), "--earlier-strict compares strict decodes with an earlier strict run"
+    hosts = a.host_revision.split(",") if a.host_revision else []
+    assert not hosts or (hosts[0] == "main" and set(hosts) <= set(HOST_REVISIONS) and len(set(hosts)) == len(hosts) and a.earlier_strict
+                         and joins == ["all", "S"] and not a.localize), "--host-revision: known names, main first, an earlier strict run's items, joins all,S"
+    assert not a.questions or hosts, "--questions goes with --host-revision"
+    f_stored = a.localize or bool(hosts)          # F's records are the earlier run's; F is not decoded here
     from infra.aws_pg.jobs.bytegraft_args import write_args
     write_args(a)
     if a.core == "real":
@@ -1184,6 +1327,9 @@ def main() -> None:
     I, M = lib.core.items, lib.core.models
     (work / "dev.jsonl").write_bytes(read_bytes(a.dev))
     (work / "published.jsonl").write_bytes(read_bytes(a.published))
+    if a.questions:
+        (work / "questions.jsonl").write_bytes(read_bytes(a.questions))
+    assert not hosts or HOST_REVISIONS["main"][0] == M.PINS["token_1b"]["revision"], "dist_1's main is not the pinned token model"
     dev = {x["id"]: x for x in I.load_set(work / "dev.jsonl")}
     published = {x["id"]: x for x in I.load_set(work / "published.jsonl")}
     parquet = lambda src: {r["id"]: r for r in pd.read_parquet(io.BytesIO(read_bytes(src))).to_dict("records")}     # noqa: E731
@@ -1248,6 +1394,10 @@ def main() -> None:
         if a.ids_from:
             assert ids == json.loads(read_bytes(a.ids_from))["steps"]["items"]["ids"], "the items are not the earlier run's"
             rec["ids_equal"] = a.ids_from
+        if hosts:                                  # dist_1: the word tasks only
+            ids = [i for i in ids if published[i]["task"] in WORD_TASKS]
+            items = [published[i] for i in ids]
+            rec["word_tasks_only"] = list(WORD_TASKS)
     else:
         test_ids, fit_words = set(z["test_ids"].tolist()), set(z["read_fit_words"].tolist())
         assert len(test_ids) == len(z["test_ids"]) and test_ids <= set(published), "question 5's test items are not published items"
@@ -1331,7 +1481,7 @@ def main() -> None:
                        "first_token_items": sum(r["start"] == 0 for r in h2)}
     gates["3 the joined log-odds at heads_1's position equals heads_1's"] = ka["3_summary"]["max"] < TOL_KA3
     f_rows, f_decode = {}, (J.Z.decode_strict if a.strict else J.Z.decode)   # decode_strict keeps the text through the closing quote
-    if a.sample != "dev" and not a.localize:
+    if a.sample != "dev" and not f_stored:
         f_rows = {x["id"]: f_decode(f, btok, x) for x in items if x["id"] in rows_f}
         head = lambda i: bytes(f_rows[i]["generated"])[:len(published[i]["gold"].encode("utf-8"))]      # noqa: E731   the first len(gold) bytes
         ka["7_f_stored"] = {"n": len(f_rows), "differ": [i for i in f_rows if head(i) != bytes(rows_f[i]["generated"])
@@ -1372,10 +1522,10 @@ def main() -> None:
     qd = [x for x in dec if x["task"] == "jeopardy"]
     scale = rows(qd) / rows(k_items) if qd else 1.0       # a joined step's cost grows with O's prompt rows (pair_1 review C1)
     gold_tokens = tokens(dec)
-    minutes = (tokens([x for x in dec if x["task"] != "jeopardy"]) + scale * tokens(qd)) * len(joined) * joined_s / 60
+    minutes = (tokens([x for x in dec if x["task"] != "jeopardy"]) + scale * tokens(qd)) * len(joined) * joined_s / 60 * max(1, len(hosts))
     out.save("plan", {"items": len(items), "gold_tokens": gold_tokens, "joined_decodes": len(items) * len(joined),
                       "question_prompt_rows_mean": rows(qd) if qd else None, "measured_prompt_rows_mean": rows(k_items),
-                      "question_step_scale": scale, "minutes_at_measured_joined_step": round(minutes, 1),
+                      "question_step_scale": scale, "hosts": max(1, len(hosts)), "minutes_at_measured_joined_step": round(minutes, 1),
                       "note": "steps per decode taken as the gold's token count (the closing quote included where strict); a question step "
                               "costs the measured joined step times its prompt rows over the known-answer items'; the O-alone, token_decode "
                               "and O + P0 decodes cost 0.02 s per step"}, time.time())
@@ -1419,7 +1569,7 @@ def main() -> None:
                 d = r["gold_departure"]
                 r["share_at_gold_departure"] = r["steps"][d]["carried_share"] if d is not None and d < len(r["steps"]) else None
                 recs[c][x["id"]] = r
-        if a.localize:                       # F's strict record as the earlier run stored it (F is not decoded here)
+        if f_stored:                         # F's strict record as the earlier run stored it (F is not decoded here)
             fr = stored2[(x["id"], "F")]
             recs["F"][x["id"]] = {"id": x["id"], "task": x["task"], "condition": "F", "generated": fr["generated"], "correct": fr["correct"]}
         elif a.sample != "dev":
@@ -1440,7 +1590,7 @@ def main() -> None:
         J.memo.clear()
         if a.sample == "join2":
             L = len(x0["gold"].encode("utf-8"))
-            for c in [c for c in REPRODUCED if c in recs and not (c == "F" and a.localize)]:
+            for c in [c for c in REPRODUCED if c in recs and not (c == "F" and f_stored)]:
                 mine, theirs = recs[c][x["id"]], stored2[(x["id"], c)]
                 if a.earlier_strict:            # an earlier strict run (join_3): the whole strict text and both flags
                     same = (mine["generated"], mine["correct"], mine["correct_old"]) == (theirs["generated"], theirs["correct"], theirs["correct_old"])
@@ -1457,7 +1607,7 @@ def main() -> None:
             fh.write("".join(json.dumps(recs[c][x["id"]]) + "\n" for c in recs))
         out.save("progress", {"items_done": n + 1, "of": len(items), "forwards": dict(J.forwards), "memory": T.memory()}, t0)
     t0 = time.time()
-    if not a.localize and a.sample != "pair":
+    if not f_stored and a.sample != "pair":
         M.load_state(o, o_p0)                  # O's own object holds O + P0 from here on; every O read is done
         recs["O+P0"] = {}
         for x0 in items:
@@ -1469,8 +1619,17 @@ def main() -> None:
             fh.write("".join(json.dumps(r) + "\n" for r in recs["O+P0"].values()))
     if a.sample == "join2":
         gates["10 the earlier run's records reproduce"] = True
-        out.save("reproduction", {"items": len(items), "conditions": [c for c in REPRODUCED if c in recs and not (c == "F" and a.localize)],
+        out.save("reproduction", {"items": len(items), "conditions": [c for c in REPRODUCED if c in recs and not (c == "F" and f_stored)],
                                   "differ": repro}, time.time())
+    dist = None
+    if hosts:
+        qs = I.load_set(work / "questions.jsonl")[:SANITY_QUESTIONS] if a.questions else []
+        dist = run_dist(J, M, o, M.state_root(o_state), items, dec, recs, hosts, qs, out, stop, gates)
+        print(f"[dist readings] {json.dumps({n: [v['reading'], round(v['gain']['mean']['mean'], 3), round(v['distance'], 4)] for n, v in dist.items()})}",
+              flush=True)
+        print("[dist, not gated] the host alone on the word tasks" + (" and its first-token accuracy on 50 questions" if qs else "") + ": "
+              + json.dumps({n: [round(v["accuracy"]["O"]["mean"]["mean"], 3)] + ([round(v["first_token_accuracy"], 3)] if qs else [])
+                            for n, v in dist.items()}), flush=True)
     items_all = items
     if a.sample == "pair":               # the tables below read the CUTE side; the question set is read in `pair`
         items = [x for x in items_all if x["task"] != "jeopardy"]
@@ -1544,6 +1703,7 @@ def main() -> None:
                          "assembly": asm,
                          "scoring": strict,
                          "pair": pair,
+                         "dist": dist,
                          "character_tasks": chars,
                          "by_task": bt,
                          "rows": "the F joins carry only at rows that both F's and S's parses match (heads_1's row rule, needed for the S "
@@ -1567,6 +1727,13 @@ def main() -> None:
                          **({"character_tasks": {t: {"accuracy": v["accuracy"], "word_lengths_sampled": v["word_lengths"]["sampled"],
                                                      "word_lengths_excluded": v["word_lengths"]["excluded"]} for t, v in chars["per_task"].items()},
                              "accuracy_by_word_length": chars["by_length"]} if chars else {}),
+                         **({"dist": {n: {"reading": v["reading"], "steps": v["steps"], "fraction_of_main_steps": v["fraction_of_main_steps"],
+                                          "distance": v["distance"], "gain": v["gain"]["mean"], "skill_part": v["skill_part"]["mean"],
+                                          "alone": v["accuracy"]["O"]["mean"]["mean"], **({"first_token_accuracy": v["first_token_accuracy"]}
+                                                                                         if "first_token_accuracy" in v else {})}
+                                      for n, v in dist.items()},
+                             "dist_note": "the host alone and the first-token accuracy are printed, not gated: an early checkpoint can be weaker "
+                                          "in every respect, and a low gain there means less"} if dist else {}),
                          "forwards": dict(J.forwards), "memory": T.memory()}, time.time())
     print("BYTEGRAFT_JOIN_OK", flush=True)
 
