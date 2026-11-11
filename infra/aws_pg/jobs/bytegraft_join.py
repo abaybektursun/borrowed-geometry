@@ -121,7 +121,8 @@ from infra.aws_pg.jobs.bytegraft_probe import stem
 SEED = 20261105
 WORD_TASKS = H.WORD_TASKS
 JOINS = {"all": "F", "top32": "F", "top64": "F", "S": "S", "S_scaled": "S", "other": "F", "context": "F", "deciding": "F",
-         "deciding_late": "F", "deciding_early": "F", "rows_empty": "F", "late_plus_early": "F", "S_rows": "S"}     # condition -> donor
+         "deciding_late": "F", "deciding_early": "F", "rows_empty": "F", "late_plus_early": "F", "S_rows": "S", "F_map": "F", "S_map": "S",
+         "F_shuffled": "F", "F_procrustes": "F", "main_map": "main", "self_map": "O"}     # condition -> donor
 ROWS = {"context": "context", "deciding": "deciding", "deciding_late": "deciding", "deciding_early": "deciding", "rows_empty": "none",
         "late_plus_early": "deciding", "S_rows": "deciding"}       # join_4: the row set a condition carries (others: every matched row)
 LATE = 4                                      # join_4: deciding_late carries the last LATE layers, deciding_early the rest
@@ -171,6 +172,18 @@ MAIN_WRITES = "(the S join gains as much: main's writes, not F's skill)"
 O_STEP_S, F_STEP_S = 0.02, 0.055              # the plan's seconds per O-alone step and per F byte step (every decode counted, review C1)
 SANITY_QUESTIONS = 50
 SROWS = ("O", "deciding", "S_rows")           # srows_1's conditions on main (AUDIT_2026-11-11b §1)
+# map_1: the stage-1-end host joined through closed-form per-layer maps (GRAFT.md, after dist_1)
+MAP_HOST = "stage1-step1907359-tokens4001B"
+MAPS = {"F_map": ("F", "ridge"), "S_map": ("S", "ridge"), "F_shuffled": ("F", "shuffled"), "F_procrustes": ("F", "procrustes"),
+        "main_map": ("main", "ridge"), "self_map": ("O", "self")}          # condition -> (donor, map set)
+TOKEN_MAPS = ("main_map", "self_map")          # donors that read the host's own tokens: every row, no byte parse
+MAP_REQUIRED = {"F_map", "S_map", "main_map", "F_shuffled"}
+LAMBDAS = (1e-3, 1e-2, 1e-1, 1.0, 10.0)        # ridge λ per layer, times the mean diagonal of XᵀX, chosen on the held-out prompts
+MAP_SEED, SELF_TOL, NOMAP_PER_TASK, SELF_ITEMS, SELF_LAMBDA = 20261111, 1e-4, 8, 24, 1e-9
+MAP_CARRIES, MAP_NO, MAP_PARTLY = ("the closed-form map carries F's skill into this host", "it does not",
+                                   "the closed-form map partly carries F's skill into this host")
+SHUFFLE_NOTHING, SHUFFLE_RAISES = ("the shuffled map gives nothing", "the shuffled map also raises the host: the reading does not count")
+FIDELITY_LOST = "S_map is below the host alone: the map loses fidelity, and the skill part is read with that stated"
 NO_SIZE_GAIN, PART_GAIN, ROWS_UNMATCHED = ("a no-skill write of F's size at the answer rows does not give the gain",
                                            "it gives part of the gain", "the control could not be matched")     # srows_1's frozen readings
 
@@ -309,6 +322,23 @@ class RowScaledHybrid(LandedHybrid):
 
     def record(self) -> dict:
         return {**super().record(), "cells": [self.cells[L] for L in sorted(self.cells)]}
+
+
+class MappedHybrid(LandedHybrid):
+    """map_1: at each carried row the host's attention output (o_proj's output, before post_attention_layernorm) becomes the donor's
+    attention output through the layer's affine map, [a_D, 1] A_l with a_D = z_D W_Dᵀ (the o projections have no bias), in float64; the
+    other rows keep the host's own."""
+
+    def __init__(self, m, a_d, w_d, events, maps):
+        super().__init__(m, a_d, w_d, events)
+        self.maps = maps
+
+    def correct(self, L, z, w, b, norm, rows):
+        A, c = self.maps[L], torch.zeros_like(b)
+        a = self.a_d[L][rows].double() @ self.w_d[L].double().T
+        c[rows] = (a @ A[:-1] + A[-1] - b[rows].double()).to(b.dtype)
+        self.landed[L] = landed(norm, b, c, rows)
+        return c
 
 
 def logodds(row, target: int) -> float:
@@ -530,7 +560,8 @@ class Join:
         self.order = [tuple(x) for x in order]
         assert sorted(self.order) == self.heads, "heads_1's order is not every head once"
         self.sets = {"all": self.heads, "top32": self.order[:32], "top64": self.order[:64], "S": self.heads, "identity": self.heads,
-                     "empty": [], "all_in_order": self.order, "S_scaled": self.heads, "other": self.heads, "S_rows": self.heads}
+                     "empty": [], "all_in_order": self.order, "S_scaled": self.heads, "other": self.heads, "S_rows": self.heads,
+                     **{k: self.heads for k in MAPS}}
         n_layers = self.geo[0]
         late, early = [x for x in self.heads if x[0] >= n_layers - LATE], [x for x in self.heads if x[0] < n_layers - LATE]
         self.sets.update(context=self.heads, deciding=self.heads, deciding_late=late, deciding_early=early, rows_empty=self.heads,
@@ -540,6 +571,7 @@ class Join:
         self.memo, self.forwards = {}, collections.Counter()
         self.match = None              # a `Match` when the job runs the match connection
         self.force_k, self.last_record = None, {}     # the scaled S join's forced k (known answer 11); the last step's per-layer record
+        self.maps = {}                                 # map_1: map set -> {layer: [d + 1, d] float64}
 
     # -------------------------------------------------------------------- the donors' parses
     def capture(self, name: str, x, mask, n_prompt: int):
@@ -603,7 +635,7 @@ class Join:
         return {"context": {r for r in shared if r < n_prompt - 1}, "deciding": {r for r in shared if r >= n_prompt - 1}, "none": set()}[name]
 
     def step(self, ids: list, states: dict, donor: str, heads, write=contextlib.nullcontext(), scaled: bool = False, template=None,
-             rows=None, n_prompt=None, split=False, row_scaled=False) -> tuple:
+             rows=None, n_prompt=None, split=False, row_scaled=False, layer_maps=None) -> tuple:
         """O's logits at its last position with `donor`'s head writes for `heads` carried at O's rows matching a row of F's parse and a row
         of S's, under `write` (the match connection's, at the step that writes it); also the carried share and whether O's last row is
         carried. `rows` (join_4, with `n_prompt`): only that row set of the carried rows is carried (`row_set`; the context and deciding
@@ -634,6 +666,8 @@ class Join:
             at_f, _ = H.at_rows(states["F"]["z"], len(ids), {r: maps["F"][r] for r in shared})
             hybs = [RowScaledHybrid(O, placed, self.w[donor], ev, at_f, self.w["F"]) if row_scaled
                     else ScaledHybrid(O, placed, self.w[donor], ev, at_f, self.w["F"], self.force_k)]
+        elif layer_maps is not None:
+            hybs = [MappedHybrid(O, placed, self.w[donor], ev, layer_maps)]
         elif split:
             hybs = [LandedHybrid(O, placed, self.w[donor], H.events(part, self.geo, carried, placed[0].device)) for part in self.split]
         else:
@@ -657,8 +691,27 @@ class Join:
                 logits = O(torch.tensor([ids], device=O.device), use_cache=False).logits[0, -1]
             self.forwards["O"] += 1
             return logits, None, None
+        if kind in TOKEN_MAPS:
+            return self.mapped_token(ids, self.models["main"] if kind == "main_map" else self.models["O"], self.maps[MAPS[kind][1]])
         return self.step(ids, states, "O" if kind == "identity" else JOINS.get(kind, "F"), self.sets[kind], write, kind == "S_scaled", template,
-                         ROWS.get(kind), n_prompt, kind == "late_plus_early", kind == "S_rows")
+                         ROWS.get(kind), n_prompt, kind == "late_plus_early", kind == "S_rows", self.maps[MAPS[kind][1]] if kind in MAPS else None)
+
+    def mapped_token(self, ids: list, donor, maps: dict) -> tuple:
+        """map_1's token donors (main, or the host itself for the identity check): the donor reads the host's own tokens, so its rows are
+        the host's; every row's attention output becomes the donor's through `maps`."""
+        O = self.models["O"]
+        x = torch.tensor([ids], device=O.device)
+        cap = H.HeadCapture(donor)
+        with torch.no_grad():
+            H.read_with(lambda: donor(x, use_cache=False), cap)
+        self.forwards["token_donor"] += 1
+        placed, carried = H.at_rows(cap.z, len(ids), {r: r for r in range(len(ids))})
+        hyb = MappedHybrid(O, placed, H.o_weights(donor), H.events(self.heads, self.geo, carried, placed[0].device), maps)
+        with torch.no_grad():
+            logits = H.read_with(lambda: O(x, use_cache=False).logits[0, -1], hyb)
+        self.forwards["O"] += 1
+        self.last_record = hyb.record()
+        return logits, 1.0, True
 
     def decide(self, wire: dict, top: int) -> dict:
         """The match connection's condition at the first step: `surface` holds and `top`, the first token of the forward it would write
@@ -686,7 +739,7 @@ class Join:
         n_prompt, steps, states, done, keep, kept, written, decision = len(ids), [], {}, b"", not scratch, [], None, None
         limit = len(gold) if quote_at is None else quote_at
         for _ in range(limit + self.Z.EXTRA_NEW):
-            if kind != "O":
+            if kind not in ("O",) + TOKEN_MAPS:
                 gen = b"".join(self.to_bytes[t] for t in ids[n_prompt:])
                 for n in ("F", "S"):
                     fresh = scratch or n not in states
@@ -1090,6 +1143,202 @@ def srows_summary(items: list, recs: dict) -> dict:
                       "unmatched": f"{ROWS_UNMATCHED}: fewer than {BAND_SHARE} of the cells inside the band", "all_that_hold": "every sentence whose rule holds prints"}}
 
 
+def attention_outputs(model, ids: list) -> dict:
+    """map_1: each body layer's attention output on one forward over `ids`: o_proj's output, the tensor the join's correction is added to
+    (`bytegraft_heads.HeadCapture`, kept before post_attention_layernorm), in float64."""
+    cap = H.HeadCapture(model)
+    with torch.no_grad():
+        H.read_with(lambda: model(torch.tensor([ids], device=model.device), use_cache=False), cap)
+    return {L: v.double() for L, v in cap.out.items()}
+
+
+class Moments:
+    """Per layer, running X̃ᵀX̃ (X̃ = [X, 1]) and X̃ᵀY in float64, Σ‖Y‖², and the row count: all a closed-form fit and its error need, with
+    no row kept."""
+
+    def __init__(self):
+        self.G, self.C, self.yy, self.n = {}, {}, {}, 0
+
+    def add(self, X: dict, Y: dict) -> None:
+        for L in X:
+            xt = torch.cat([X[L], torch.ones(len(X[L]), 1, dtype=X[L].dtype, device=X[L].device)], 1)
+            self.G[L] = self.G.get(L, 0) + xt.T @ xt
+            self.C[L] = self.C.get(L, 0) + xt.T @ Y[L]
+            self.yy[L] = self.yy.get(L, 0.0) + float(Y[L].pow(2).sum())
+        self.n += len(next(iter(X.values())))
+
+
+def map_error(A, M: Moments, L: int) -> float:
+    """‖X̃ A − Y‖ / ‖Y‖ over the rows M holds, from its moments; 0 at a layer whose Y is 0 there."""
+    e2 = float((A * (M.G[L] @ A)).sum() - 2 * (A * M.C[L]).sum() + M.yy[L])
+    return (max(e2, 0.0) / M.yy[L]) ** 0.5 if M.yy[L] > 0 else 0.0
+
+
+def ridge(M: Moments, L: int, mult: float):
+    """argmin ‖X̃ A − Y‖² + λ‖A_X‖² (the bias row not penalized), λ = mult × the mean diagonal of XᵀX (mult itself where X is 0)."""
+    G = M.G[L]
+    pen = torch.ones(len(G), dtype=G.dtype, device=G.device)
+    pen[-1] = 0.0
+    return torch.linalg.solve(G + mult * (float(G.diagonal()[:-1].mean()) or 1.0) * torch.diag(pen), M.C[L])
+
+
+def map_moments(main, host, prompts: list, tok, n_fit: int) -> tuple:
+    """map_1's one pass over the fit prompts (the first n_fit) and the held-out ones (the rest): main's and the host's attention outputs
+    on each (one tokenizer, so the same rows), as moments main -> host for the fit and for the held-out check; the shuffled pairing, main's
+    rows of fit prompt k with the host's rows of fit prompt k + 1 (cyclic) under a fixed permutation, truncated to the shorter; and the
+    host to itself (the identity check), fit and held out."""
+    train, held, shuffled, self_train, self_held = (Moments() for _ in range(5))
+    rng = np.random.default_rng(MAP_SEED)
+
+    def pair(X, Y):
+        t = min(len(next(iter(X.values()))), len(next(iter(Y.values()))))
+        perm = torch.as_tensor(rng.permutation(t), device=next(iter(Y.values())).device)
+        return {L: v[:t] for L, v in X.items()}, {L: v[perm] for L, v in Y.items()}
+    first, prev = None, None
+    for k, x in enumerate(prompts):
+        ids = [tok.bos_token_id] + tok.encode(x["context"], add_special_tokens=False)
+        X, Y = attention_outputs(main, ids), attention_outputs(host, ids)
+        if k < n_fit:
+            train.add(X, Y)
+            self_train.add(Y, Y)
+            if prev is None:
+                first = Y
+            else:
+                shuffled.add(*pair(prev, Y))
+            prev = X
+        else:
+            held.add(X, Y)
+            self_held.add(Y, Y)
+    shuffled.add(*pair(prev, first))
+    return train, held, shuffled, self_train, self_held
+
+
+def fit_maps(train: Moments, held: Moments, shuffled: Moments, self_train: Moments, self_held: Moments) -> tuple:
+    """map_1's closed-form maps per layer, in float64 on the GPU: ridge main -> host with λ chosen by the held-out error (the headline);
+    the same λ factor on the shuffled pairing; orthogonal Procrustes (no bias, no λ: U Vᵀ of XᵀY's SVD); and the host to itself at
+    SELF_LAMBDA (the identity check: any λ of the grid shrinks low-variance directions, and λ = 0 inverts round-off where the outputs
+    are rank-deficient). Per layer: λ, the held-out error
+    of each λ, of the ridge map, of the identity map (no map), of the mean predictor, of Procrustes, of the shuffled map, and the
+    self map's."""
+    maps, rec = {"ridge": {}, "shuffled": {}, "procrustes": {}, "self": {}}, []
+    for L in sorted(train.G):
+        G = train.G[L]
+        d, kw = G.shape[0] - 1, {"dtype": G.dtype, "device": G.device}
+        tries = {m: ridge(train, L, m) for m in LAMBDAS}
+        errs = {m: map_error(A, held, L) for m, A in tries.items()}
+        best = min(errs, key=errs.get)
+        U, _, Vh = torch.linalg.svd(train.C[L][:-1])
+        maps["ridge"][L], maps["shuffled"][L] = tries[best], ridge(shuffled, L, best)
+        maps["procrustes"][L] = torch.cat([U @ Vh, torch.zeros(1, d, **kw)])
+        maps["self"][L] = ridge(self_train, L, SELF_LAMBDA)
+        eye = torch.cat([torch.eye(d, **kw), torch.zeros(1, d, **kw)])
+        mean = torch.cat([torch.zeros(d, d, **kw), train.C[L][-1:] / train.n])
+        rec.append({"layer": L, "lambda_factor": best, "lambda": best * (float(G.diagonal()[:-1].mean()) or 1.0),
+                    "heldout_error_by_lambda_factor": {str(m): v for m, v in errs.items()}, "ridge": errs[best],
+                    "identity": map_error(eye, held, L), "mean_predictor": map_error(mean, held, L),
+                    "procrustes": map_error(maps["procrustes"][L], held, L), "shuffled": map_error(maps["shuffled"][L], held, L),
+                    "self": map_error(maps["self"][L], self_held, L)})
+    return maps, rec
+
+
+def map_readings(items: list, recs: dict, conds: list, ref_skill: float) -> dict:
+    """map_1's records and frozen readings on the word tasks: accuracy per condition with intervals; the paired differences F_map − H
+    alone (gain), F_map − S_map (skill part), S_map − H alone, main_map − H alone, F_shuffled − H alone (and F_procrustes − H alone when
+    run); the deciding sentence on the skill part against `ref_skill` (main's skill part in dist_1) by `dist_reading`'s rule; the shuffled
+    control's sentence; the fidelity note when S_map is below the host alone."""
+    draws = task_draws(items)
+    ts = list(draws)
+    f = {c: np.asarray([recs[c][x["id"]]["correct"] for x in items], dtype=float) for c in conds}
+    pairs = [("F_map", "O"), ("F_map", "S_map"), ("S_map", "O"), ("main_map", "O"), ("F_shuffled", "O")] + \
+            ([("F_procrustes", "O")] if "F_procrustes" in conds else [])
+    d = {f"{x}_minus_{y}": summarize(draws, f[x] - f[y], ts) for x, y in pairs}
+    return {"accuracy": {c: summarize(draws, f[c], ts) for c in conds}, "differences": d, "reference_skill_part": ref_skill,
+            "reading": dist_reading(d["F_map_minus_S_map"]["mean"], ref_skill, (MAP_CARRIES, MAP_NO, MAP_PARTLY)),
+            "shuffled": SHUFFLE_RAISES if d["F_shuffled_minus_O"]["mean"]["lo"] > 0 else SHUFFLE_NOTHING,
+            "notes": [FIDELITY_LOST] if d["S_map_minus_O"]["mean"]["hi"] < 0 else [],
+            "fixed_broken_vs_alone": {c: {"fixed": int(sum(f[c] > f["O"])), "broken": int(sum(f[c] < f["O"]))} for c in conds if c != "O"},
+            "rules": {"skill": f"F_map − S_map against main's skill part {ref_skill:.3f}: {MAP_CARRIES} when its interval is above 0 and it is "
+                               f"at least half of it; {MAP_NO} when below a quarter of it or its interval holds 0; else {MAP_PARTLY}",
+                      "shuffled": f"{SHUFFLE_NOTHING} when F_shuffled − H alone's interval holds 0 or is below it; else {SHUFFLE_RAISES}"}}
+
+
+def run_map(a, J, M, o, joins: list, items: list, dec: list, stored2: dict, work, out, stop, gates: dict) -> dict:
+    """map_1 after main's known answers: the stage-1-end host loaded beside F, S and main; its facts and known answers 17 to 20; 22,
+    the no-map all-heads join reproduces dist_1's stored texts for this host on NOMAP_PER_TASK items per task (stop at the first
+    difference); the maps fitted (`map_moments`, `fit_maps`); 23, the self maps are the identity within SELF_TOL on the held-out prompts
+    and the host joined to itself through them gives its own tokens on SELF_ITEMS items; then every item decoded by the host alone and by
+    each condition in `joins`, stored with the host's name; records and readings (`map_readings`)."""
+    from infra.pg import bytegraft_items as I
+    t0 = time.time()
+    commit = HOST_REVISIONS[MAP_HOST][0]
+    host = M.load("token_1b", device=str(o.device), revision=commit)
+    facts = host_facts(o, host, M)
+    J.models["main"] = o
+    as_host(J, host)
+    known = host_known(J, dec[:KA_ITEMS])
+    g = {"17 the host's tensor names and shapes equal main's": facts["names_shapes_equal"],
+         "18 the host's state root differs from main's": facts["root"] != M.state_root(M.state_of(o)),
+         "19 the host's own heads as the donor give its own tokens": not known["identity_differ"],
+         "20 the empty head set gives the host's own tokens": not known["empty_differ"]}
+    gates.update(g)
+    out.save("map_host", {"host": MAP_HOST, "revision": commit, "gates": g, **known, "facts": facts, "memory": T.memory()}, t0)
+    if not all(g.values()):
+        stop("map_1 known answers " + ", ".join(k for k, v in g.items() if not v))
+    t0 = time.time()
+    rows1 = [json.loads(x) for x in (work / "nomap.jsonl").read_text().splitlines() if x.strip()]
+    nomap = {r["id"]: r for r in rows1 if r.get("host") == MAP_HOST and r["condition"] == "all"}
+    by_task = collections.defaultdict(list)
+    for x in dec:
+        by_task[x["task"]].append(x)
+    for x in [y for t in sorted(by_task) for y in by_task[t][:NOMAP_PER_TASK]]:
+        r = J.decode(x, "all")
+        J.memo.clear()
+        if (r["generated"], r["correct"]) != (nomap[x["id"]]["generated"], nomap[x["id"]]["correct"]):
+            gates["22 the no-map join reproduces dist_1's texts for this host"] = False
+            out.save("map_nomap", {"differ": {"id": x["id"], "mine": r["generated"], "dist_1": nomap[x["id"]]["generated"]}}, t0)
+            stop("known answer 22")
+    gates["22 the no-map join reproduces dist_1's texts for this host"] = True
+    main1 = {(r["id"], r["condition"]): r for r in rows1 if "host" not in r}
+    m_all, m_s = (np.asarray([main1[(x["id"], c)]["correct"] for x in items], dtype=float) for c in ("all", "S"))
+    draws = task_draws(items)
+    ref_skill = summarize(draws, m_all - m_s, list(draws))["mean"]["mean"]
+    ref_joined = summarize(draws, m_all, list(draws))["mean"]["mean"]
+    out.save("map_nomap", {"items": sum(min(len(v), NOMAP_PER_TASK) for v in by_task.values()), "differ": [],
+                           "main_skill_part_dist_1": ref_skill, "main_joined_dist_1": ref_joined}, t0)
+    t0 = time.time()
+    prompts = I.load_set(work / "questions.jsonl")[:a.fit_prompts + a.heldout_prompts]
+    assert len(prompts) == a.fit_prompts + a.heldout_prompts, f"{len(prompts)} prompts for {a.fit_prompts} + {a.heldout_prompts}"
+    moments = map_moments(o, host, prompts, J.otok, a.fit_prompts)
+    J.maps, layers = fit_maps(*moments)
+    fit_rows = moments[0].n
+    del moments
+    self_worst = max(r["self"] for r in layers)
+    self_differ = [x["id"] for x in dec[:SELF_ITEMS] if J.decode(x, "self_map")["tokens"] != J.decode(x, "O")["tokens"]]
+    gates["23 the self maps are the identity on the held-out prompts and give the host's own tokens"] = self_worst <= SELF_TOL and not self_differ
+    out.save("map_fit", {"fit_prompts": a.fit_prompts, "heldout_prompts": a.heldout_prompts, "fit_rows": fit_rows, "layers": layers,
+                         "self_worst_heldout_error": self_worst, "self_differ": self_differ, "memory": T.memory()}, t0)
+    if not gates["23 the self maps are the identity on the held-out prompts and give the host's own tokens"]:
+        stop("known answer 23")
+    t0 = time.time()
+    conds = ["O"] + joins
+    recs = {c: {} for c in conds}
+    for n, x in enumerate(dec):
+        for c in conds:
+            recs[c][x["id"]] = {k: v for k, v in J.decode(x, c).items() if k not in ("states", "logits")}
+        J.memo.clear()
+        with (out.path / "decodes.jsonl").open("a") as fh:
+            fh.write("".join(json.dumps({**recs[c][x["id"]], "host": MAP_HOST}) + "\n" for c in conds))
+        out.save("progress", {"items_done": n + 1, "of": len(dec), "forwards": dict(J.forwards), "memory": T.memory()}, t0)
+    rd = map_readings(items, recs, conds, ref_skill)
+    rd.update(main_joined_dist_1=ref_joined,
+              texts_differ_from_alone={c: sum(recs[c][i]["generated"] != recs["O"][i]["generated"] for i in recs["O"]) for c in joins},
+              F_map_equals_main_F_join_join_3=sum(recs["F_map"][x["id"]]["generated"] == stored2[(x["id"], "all")]["generated"] for x in items),
+              main_map_equals_main_alone_join_3=sum(recs["main_map"][x["id"]]["generated"] == stored2[(x["id"], "O")]["generated"] for x in items),
+              main_map_equals_host_alone=sum(recs["main_map"][x["id"]]["generated"] == recs["O"][x["id"]]["generated"] for x in items),
+              heldout_error_mean={k: float(np.mean([r[k] for r in layers])) for k in ("ridge", "identity", "mean_predictor", "procrustes", "shuffled")})
+    return rd
+
+
 def items_only(a, out, work, read_bytes) -> None:
     """pair_1's items-only phase: the question set built (`bytegraft_jeopardy.build`) from the pinned parquet (the hub after
     `hf_online_setup`, or `--parquet` in a dry run), written as `jeopardy_items.jsonl` with `items_report.json` (counts, drops by reason,
@@ -1396,6 +1645,9 @@ def main() -> None:
                                             "joined to S on the earlier strict run's word-task items")
     ap.add_argument("--questions", help="dist_1: pair_1's question set; each host's first-token accuracy on its first 50 (not gated)")
     ap.add_argument("--deciding-from", help="srows_1: join_4's decodes.jsonl; the deciding join must reproduce its stored strict texts (known answer 21)")
+    ap.add_argument("--nomap-from", help="map_1: dist_1's decodes.jsonl (the stage-1-end host's no-map texts, known answer 22; main's skill part)")
+    ap.add_argument("--fit-prompts", type=int, default=300, help="map_1: the first N prompts of --questions fit the maps")
+    ap.add_argument("--heldout-prompts", type=int, default=50, help="map_1: the next N choose λ and check the fit")
     a = ap.parse_args()
     if not a.items_only:
         missing = [k for k in ("dev", "published", "rows_f", "rows_o", "heads", "pointer", "p0") if getattr(a, k) is None]
@@ -1403,8 +1655,11 @@ def main() -> None:
     assert (a.sample == "pair") == bool(a.items_b) == bool(a.exclude_from) and (a.sample != "pair" or a.strict), \
         "--sample pair, --items-b, --exclude-from go together, strict"
     joins = a.joins.split(",")
-    srows = "S_rows" in joins
-    assert set(joins) <= set(JOINS) and ({"all"} if a.localize else set() if srows else {"all", "S"}) <= set(joins), joins
+    srows, mapmode = "S_rows" in joins, bool(set(joins) & set(MAPS))
+    assert set(joins) <= set(JOINS) and ({"all"} if a.localize else set() if srows or mapmode else {"all", "S"}) <= set(joins), joins
+    assert mapmode == bool(a.nomap_from) and (not mapmode or (MAP_REQUIRED <= set(joins) <= set(MAPS) - {"self_map"} and a.sample == "join2"
+                                                              and a.earlier_strict and a.questions and not a.localize and not a.host_revision)), \
+        "map_1: --joins F_map,S_map,main_map,F_shuffled[,F_procrustes] with --nomap-from and --questions, on an earlier strict run's items"
     assert srows == bool(a.deciding_from) and (not srows or (joins == ["deciding", "S_rows"] and a.sample == "join2" and a.earlier_strict
                                                              and not a.localize and not a.host_revision)), \
         "--joins deciding,S_rows and --deciding-from go together, on an earlier strict run's items, main only"
@@ -1415,8 +1670,8 @@ def main() -> None:
     hosts = a.host_revision.split(",") if a.host_revision else []
     assert not hosts or (hosts[0] == "main" and set(hosts) <= set(HOST_REVISIONS) and len(set(hosts)) == len(hosts) and a.earlier_strict
                          and joins == ["all", "S"] and not a.localize), "--host-revision: known names, main first, an earlier strict run's items, joins all,S"
-    assert not a.questions or hosts, "--questions goes with --host-revision"
-    f_stored = a.localize or bool(hosts) or srows      # F's records are the earlier run's; F is not decoded here
+    assert not a.questions or hosts or "F_map" in joins, "--questions goes with --host-revision or map_1"
+    f_stored = a.localize or bool(hosts) or srows or "F_map" in joins      # F's records are the earlier run's; F is not decoded here
     from infra.aws_pg.jobs.bytegraft_args import write_args
     write_args(a)
     if a.core == "real":
@@ -1438,6 +1693,8 @@ def main() -> None:
     (work / "published.jsonl").write_bytes(read_bytes(a.published))
     if a.questions:
         (work / "questions.jsonl").write_bytes(read_bytes(a.questions))
+    if a.nomap_from:
+        (work / "nomap.jsonl").write_bytes(read_bytes(a.nomap_from))
     assert not hosts or HOST_REVISIONS["main"][0] == M.PINS["token_1b"]["revision"], "dist_1's main is not the pinned token model"
     dev = {x["id"]: x for x in I.load_set(work / "dev.jsonl")}
     published = {x["id"]: x for x in I.load_set(work / "published.jsonl")}
@@ -1503,7 +1760,7 @@ def main() -> None:
         if a.ids_from:
             assert ids == json.loads(read_bytes(a.ids_from))["steps"]["items"]["ids"], "the items are not the earlier run's"
             rec["ids_equal"] = a.ids_from
-        if hosts or srows:                         # dist_1 and srows_1: the word tasks only
+        if hosts or srows or "F_map" in joins:     # dist_1, srows_1 and map_1: the word tasks only
             ids = [i for i in ids if published[i]["task"] in WORD_TASKS]
             items = [published[i] for i in ids]
             rec["word_tasks_only"] = list(WORD_TASKS)
@@ -1639,6 +1896,8 @@ def main() -> None:
     f_bytes = 0 if f_stored else sum(len(x["gold"].encode("utf-8")) for x in dec) + (Q.QUOTE_BYTES - 5) * len(qd)
     every = (minutes + O_STEP_S * n_alone * gold_tokens / 60 + F_STEP_S * f_bytes / 60
              + max(0, len(hosts) - 1) * 2 * tokens(dec[:KA_ITEMS]) * joined_s / 60)       # earlier hosts' known answers 19 and 20
+    if "F_map" in joins:            # map_1: the host's known answers 19, 20 and 22 at the joined step, and the fit pass (about 2 minutes)
+        every += (2 * tokens(dec[:KA_ITEMS]) + tokens(dec[:NOMAP_PER_TASK * len(WORD_TASKS)])) * joined_s / 60 + 2.0
     out.save("plan", {"items": len(items), "gold_tokens": gold_tokens, "joined_decodes": len(items) * len(joined),
                       "question_prompt_rows_mean": rows(qd) if qd else None, "measured_prompt_rows_mean": rows(k_items),
                       "question_step_scale": scale, "hosts": max(1, len(hosts)), "minutes_at_measured_joined_step": round(minutes, 1),
@@ -1649,6 +1908,23 @@ def main() -> None:
                               "--max-minutes reads minutes_every_decode"}, time.time())
     if a.max_minutes is not None and every > a.max_minutes:
         stop(f"the plan's estimate is above {a.max_minutes} minutes")
+    if "F_map" in joins:                       # map_1: no decode on main; the host's run, then done
+        mp = run_map(a, J, M, o, joins, items, dec, stored2, work, out, stop, gates)
+        print(f"[map reading] {mp['reading']} (F_map − S_map {json.dumps(mp['differences']['F_map_minus_S_map']['mean'])}, main's skill part "
+              f"{mp['reference_skill_part']:.3f}); {mp['shuffled']} (F_shuffled − H alone {json.dumps(mp['differences']['F_shuffled_minus_O']['mean'])})",
+              flush=True)
+        print(f"[map, not gated] S_map − H alone {json.dumps(mp['differences']['S_map_minus_O']['mean'])}; main_map − H alone "
+              f"{json.dumps(mp['differences']['main_map_minus_O']['mean'])}; F_map accuracy {mp['accuracy']['F_map']['mean']['mean']:.3f} against "
+              f"main's joined {mp['main_joined_dist_1']:.3f}; " + "; ".join(mp["notes"]), flush=True)
+        out.save("results", {"map": mp}, time.time())
+        out.m["status"] = "ok"
+        out.save("summary", {"map_reading": mp["reading"], "shuffled": mp["shuffled"], "notes": mp["notes"],
+                             "accuracy": {c: v["mean"] for c, v in mp["accuracy"].items()},
+                             "differences": {k: v["mean"] for k, v in mp["differences"].items()}, "reference_skill_part": mp["reference_skill_part"],
+                             "heldout_error_mean": mp["heldout_error_mean"], "gates": gates, "forwards": dict(J.forwards), "memory": T.memory()},
+                 time.time())
+        print("BYTEGRAFT_JOIN_OK", flush=True)
+        return
 
     # -------------------------------------------------------------------- main decodes
     t0 = time.time()

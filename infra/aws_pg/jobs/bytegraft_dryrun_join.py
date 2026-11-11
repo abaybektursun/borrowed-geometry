@@ -33,6 +33,7 @@ import numpy as np
 import pandas as pd
 import torch
 import torch.nn.functional as F
+from torch import nn
 
 from infra.aws_pg.jobs import bytegraft_dryrun_heads as HD
 from infra.aws_pg.jobs import bytegraft_heads as H
@@ -40,6 +41,7 @@ from infra.aws_pg.jobs import bytegraft_jeopardy as JQ
 from infra.aws_pg.jobs import bytegraft_join as BJ
 from infra.aws_pg.jobs import bytegraft_tails as T
 from infra.aws_pg.jobs.bytegraft_dryrun_core import COUNT, SKILL_BYTE, Encoder, FakeTokenTok, RMSGain, check, item, raises
+from infra.aws_pg.jobs.bytegraft_dryrun_tails import TailRMS
 from infra.pg import bytegraft_items as I
 from infra.pg import bytegraft_models as M
 from infra.pg import bytegraft_score as Z
@@ -315,6 +317,127 @@ class FaintLateBolmo(LateBolmo):
 
 def faint_core():
     return core("two", LateQuoteToken, FaintLateBolmo)
+
+
+WRITER = 3                                     # map_1's fakes: the head that writes KEY from coordinate 1
+
+
+def add_writer(layers) -> None:
+    """At the planted layers, head WRITER reads coordinate 1 (a different value at each token) and writes 0.3 of it to KEY, the same in
+    main, S and F: main's attention outputs then vary along KEY, so a map fitted on them is fixed there too, while main alone still
+    misses (its KEY stays near -6 on average)."""
+    with torch.no_grad():
+        for L in HD.PLANT_LAYERS:
+            att, h = layers[L].self_attn, WRITER * HD.DIM
+            att.v_proj.weight[h:h + HD.DIM] = 0.0
+            att.v_proj.weight[h, 1] = 1.0
+            att.o_proj.weight[:, h:h + HD.DIM] = 0.0
+            att.o_proj.weight[HD.KEY, h] = 0.3
+
+
+class MapToken(QuoteToken):
+    """map_1's main: `QuoteToken` with `add_writer`."""
+
+    def __init__(self):
+        super().__init__()
+        add_writer(self.model.layers)
+
+
+class MapBolmo(EveryByteBolmo):
+    """map_1's S and F: `EveryByteBolmo` with `add_writer`, so S's body is still main's."""
+
+    def __init__(self, skill: bool):
+        super().__init__(skill)
+        add_writer(self.model.layers)
+
+
+class RotRMS(TailRMS):
+    """A body norm in a rotated basis: N'(x) = N(x Rᵀ) R (the RMS does not change under a rotation; the gain acts in main's basis)."""
+
+    def __init__(self, weight, R):
+        super().__init__(len(weight))
+        self.weight.data.copy_(weight)
+        self.register_buffer("R", R, persistent=False)
+
+    def forward(self, x):
+        return super().forward(x @ self.R.T) @ self.R
+
+
+class RotatedHost(MapToken):
+    """map_1's registered host: main with its residual stream rotated by a fixed random orthogonal R (every weight that reads the stream
+    times R, every weight that writes it Rᵀ times, the body norms in the rotated basis, the readout after Rᵀ): main's function, its attention
+    outputs main's times R. The no-map join writes main-basis outputs into it; a linear map recovers R. SEED 9 gives R[KEY, KEY] = -0.33 and
+    R[KEY, SIDE] = -0.29, so F's KEY write, unmapped, pushes the host's KEY down (with seed 11 it still raised it)."""
+    SEED = 9
+
+    def __init__(self):
+        super().__init__()
+        g = torch.Generator().manual_seed(self.SEED)
+        R = torch.linalg.qr(torch.randn(HD.H_SIZE, HD.H_SIZE, generator=g))[0]
+        self.register_buffer("R", R, persistent=False)
+        m = self.model
+        with torch.no_grad():
+            m.embed_tokens.weight.copy_(m.embed_tokens.weight @ R)
+            for layer in m.layers:
+                a, f = layer.self_attn, layer.mlp
+                for lin in (a.q_proj, a.k_proj, a.v_proj, f.gate_proj, f.up_proj):
+                    lin.weight.copy_(lin.weight @ R)
+                for lin in (a.o_proj, f.down_proj):
+                    lin.weight.copy_(R.T @ lin.weight)
+                layer.post_attention_layernorm = RotRMS(layer.post_attention_layernorm.weight.data, R)
+                layer.post_feedforward_layernorm = RotRMS(layer.post_feedforward_layernorm.weight.data, R)
+
+    def read(self, input_ids):
+        h = self.model.embed_tokens(input_ids)
+        for layer in self.model.layers:
+            h = layer(h)
+        h = h @ self.R.T
+        key = h[..., HD.KEY].cumsum(1) / torch.arange(1, h.shape[1] + 1, device=h.device)
+        h = torch.cat([h[..., :HD.KEY], key[..., None], h[..., HD.KEY + 1:]], dim=-1)
+        return self.lm_head(self.model.norm(F.softplus(h))).clone()
+
+
+TAU = 0.5
+
+
+def fold(x):
+    """Negate every coordinate beyond ±TAU: its own inverse, the identity on [−TAU, TAU]."""
+    return torch.where(x.abs() > TAU, -x, x)
+
+
+class FoldLinear(nn.Linear):
+    def forward(self, x):
+        return fold(super().forward(x))
+
+
+class FoldRMS(TailRMS):
+    def __init__(self, weight):
+        super().__init__(len(weight))
+        self.weight.data.copy_(weight)
+
+    def forward(self, x):
+        return super().forward(fold(x))
+
+
+class FoldHost(MapToken):
+    """map_1's registered host with no linear map that reaches F: main whose attention outputs (o_proj's output, the tensor the join
+    corrects) are folded, every coordinate beyond ±TAU negated, and folded back inside post_attention_layernorm: main's function. Main's
+    outputs lie within ±TAU but for the constant bias write, so a linear map fitted on them is near the identity there, while F's KEY write
+    lies beyond TAU, where the host reads the fold."""
+
+    def __init__(self):
+        super().__init__()
+        with torch.no_grad():
+            for layer in self.model.layers:
+                old = layer.self_attn.o_proj
+                layer.self_attn.o_proj = FoldLinear(old.in_features, old.out_features, bias=False)
+                layer.self_attn.o_proj.weight.copy_(old.weight)
+                layer.post_attention_layernorm = FoldRMS(layer.post_attention_layernorm.weight.data)
+
+
+def map_core():
+    """map_1's fakes: main `MapToken`, S and F `MapBolmo`; the stage-1-end revision is `RotatedHost`."""
+    return core("two", MapToken, MapBolmo, hosts={BJ.HOST_REVISIONS[BJ.MAP_HOST][0]: RotatedHost})
 
 
 PERM = [0, 1, 2, HD.KEY, 4, 5, 6, 3]          # new coordinate j holds old coordinate PERM[j]: KEY (7) and 3 swap
@@ -1589,6 +1712,120 @@ def test_job_srows(tmp: pathlib.Path):
           res.returncode != 0 and m["steps"]["reproduction_deciding"]["differ"]["id"] == items[k]["id"] and "results" not in m["steps"], res.stderr[-2000:])
 
 
+# ------------------------------------------------------------------------------------------------ map_1's tests
+def map_rows(J, dec: list, conds) -> dict:
+    out = {c: {} for c in conds}
+    for x in dec:
+        for c in conds:
+            out[c][x["id"]] = J.decode(x, c)
+        J.memo.clear()
+    return out
+
+
+def test_map(tmp: pathlib.Path):
+    """map_1's pieces: the readings on hand-built records (the shuffled control raising the host; the fidelity note); `FoldHost`, whose
+    outputs main's linear map fits on main's range but cannot follow to F's KEY write: "it does not" (registered input)."""
+    items = [x for x in q_items() if x["task"] in BJ.WORD_TASKS]
+    one = lambda v: {x["id"]: {"correct": bool(b)} for x, b in zip(items, v)}      # noqa: E731
+    n = len(items)
+    raised = BJ.map_readings(items, {"O": one([0] * n), "F_map": one([1] * n), "S_map": one([0] * n), "main_map": one([0] * n),
+                                     "F_shuffled": one([1] * n)}, ["O", "F_map", "S_map", "main_map", "F_shuffled"], 1.0)
+    lost = BJ.map_readings(items, {"O": one([1] * n), "F_map": one([1] * n), "S_map": one([0] * n), "main_map": one([1] * n),
+                                   "F_shuffled": one([0] * n)}, ["O", "F_map", "S_map", "main_map", "F_shuffled"], 1.0)
+    check("map readings: the skill part at main's level carries; a shuffled map that raises the host prints that the reading does not "
+          "count; S_map below the host alone prints the fidelity note", raised["reading"] == BJ.MAP_CARRIES and raised["shuffled"] == BJ.SHUFFLE_RAISES
+          and lost["reading"] == BJ.MAP_CARRIES and lost["shuffled"] == BJ.SHUFFLE_NOTHING and lost["notes"] == [BJ.FIDELITY_LOST] and raised["notes"] == [])
+    lib = boot(tmp, "map_core", dev_items())
+    J = joiner(lib)
+    main = J.models["O"]
+    dec = [BJ.strictify(x, Z) for x in items]
+    r0 = map_rows(J, dec, ("all", "S"))
+    ref_skill = float(np.mean([r["correct"] for r in r0["all"].values()]) - np.mean([r["correct"] for r in r0["S"].values()]))
+    J.models["main"] = main
+    fold = type("FakeO", (FoldHost,), {"MODE": "two"})().eval()
+    BJ.as_host(J, fold)
+    J.maps, layers = BJ.fit_maps(*BJ.map_moments(main, fold, JQ.build(fake_jeopardy(tmp / "j.parquet"), 12)[0][5], J.otok, 8))
+    conds = ["O", "F_map", "S_map", "main_map", "F_shuffled"]
+    rd = BJ.map_readings(items, map_rows(J, dec, conds), conds, ref_skill)
+    BJ.as_host(J, main)
+    act = [r for r in layers if r["layer"] in HD.PLANT_LAYERS]
+    check("map: on a host whose outputs are main's folded beyond ±0.5, the ridge map fits main's outputs (held-out error below the "
+          "identity's and the mean predictor's) but F's KEY write lies beyond the fold: 'it does not' (registered input)",
+          ref_skill == 1.0 and rd["reading"] == BJ.MAP_NO and rd["accuracy"]["F_map"]["mean"]["mean"] == 0.0
+          and all(r["ridge"] < r["mean_predictor"] < r["identity"] for r in act), (rd["reading"], act))
+
+
+def test_job_map(tmp: pathlib.Path):
+    """map_1 end to end on the map fakes: the stage-1-end revision is `RotatedHost`; join_3's records (O_plain, O, all, S, F) and dist_1's
+    (main's O, all and S; the host's all) written here with the job's own decodes; then a stored no-map text that differs (22 stops)."""
+    files = prepare(tmp, "files", "map_core")
+    root, items = files["root"], q_items()
+    I.write_set(root / "published4.jsonl", HD.published_items() + items)
+    lib = boot(tmp, "map_core", dev_items())
+    J = joiner(lib)
+    F_, tok = lib.model("F"), lib.tokenizer()
+    r3, r1 = [], []
+    row = lambda x, sx, c, g: {"id": x["id"], "task": x["task"], "condition": c, "generated": g,      # noqa: E731
+                               "correct": g.encode("latin-1")[:len(sx["gold"])] == sx["gold"].encode(), "correct_old": BJ.old_flag(g, x)}
+    for x in items:
+        sx = BJ.strictify(x, Z)
+        p = Z.token_decode(J.models["O"], J.otok, sx)
+        got = {c: J.decode(sx, c)["generated"] for c in ("O", "all", "S")}
+        r3 += [row(x, sx, "O_plain", bytes(p["generated"]).decode("latin-1")), row(x, sx, "F", bytes(Z.decode_strict(F_, tok, x)["generated"]).decode("latin-1"))]
+        r3 += [row(x, sx, c, g) for c, g in got.items()]
+        r1 += [row(x, sx, c, g) for c, g in got.items()]
+        J.memo.clear()
+    host = type("FakeO", (RotatedHost,), {"MODE": "two"})().eval()
+    BJ.as_host(J, host)
+    for x in items:
+        sx = BJ.strictify(x, Z)
+        r1.append({**row(x, sx, "all", J.decode(sx, "all")["generated"]), "host": BJ.MAP_HOST})
+        J.memo.clear()
+    (root / "j3.jsonl").write_text("".join(json.dumps(r) + "\n" for r in r3))
+    (root / "j3_metrics.json").write_text(json.dumps({"steps": {"items": {"ids": [x["id"] for x in items]}}}))
+    (root / "d1.jsonl").write_text("".join(json.dumps(r) + "\n" for r in r1))
+    I.write_set(root / "questions.jsonl", JQ.build(fake_jeopardy(root / "jeopardy.parquet"), 12)[0][5])
+
+    def run(name, d1):
+        paths = {"dev": root / "dev.jsonl", "published": root / "published4.jsonl", "rows-f": root / "rows_F.parquet", "rows-o": root / "rows_O.parquet",
+                 "heads": root / "heads", "pointer": root / "pointer.json", "p0": root / "p0", "items-from": root / "j3.jsonl",
+                 "ids-from": root / "j3_metrics.json", "nomap-from": d1, "questions": root / "questions.jsonl"}
+        repo, out = pathlib.Path(__file__).resolve().parents[3], root / f"job_{name}"
+        cmd = [sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_join", "--core", f"{MODULE}:map_core", "--out", str(out / "out"), "--work", str(out / "work"),
+               "--sample", "join2", "--per-task", "40", "--strict", "--earlier-strict", "--joins", "F_map,S_map,main_map,F_shuffled,F_procrustes",
+               "--fit-prompts", "8", "--heldout-prompts", "4", "--max-minutes", "45"] + [x for k, v in paths.items() for x in (f"--{k}", str(v))]
+        res = subprocess.run(cmd, cwd=repo, env={**os.environ, "PYTHONPATH": str(repo)}, capture_output=True, text=True)
+        return res, json.loads((out / "out" / "metrics.json").read_text())
+    res, m = run("map", root / "d1.jsonl")
+    st = m["steps"]
+    mp = st.get("results", {}).get("map", {})
+    acc = {c: v["mean"]["mean"] for c, v in mp.get("accuracy", {}).items()}
+    hosts_nomap = [r for r in r1 if r.get("host")]
+    check("map job: exits 0 with its marker; main's known answers 1 to 6 and the host's 17 to 20, 22 (the no-map join reproduces dist_1's "
+          "texts for this host, unrelated text here) and 23 (the self maps are the identity and give the host's tokens); word tasks only",
+          res.returncode == 0 and "BYTEGRAFT_JOIN_OK" in res.stdout and not gates(m)
+          and {k.split()[0] for k in st["known_answers"]["gates"]} == {"1", "2", "3", "4", "5", "6", "17", "18", "19", "20", "22", "23"}
+          and set(st["items"]["by_task"]) == {"del_word"} and not any(r["correct"] for r in hosts_nomap)
+          and st["map_fit"]["self_worst_heldout_error"] <= BJ.SELF_TOL and st["map_fit"]["fit_rows"] > 0, res.stderr[-3000:])
+    act = [r for r in st["map_fit"]["layers"] if r["layer"] in HD.PLANT_LAYERS] if "map_fit" in st else []
+    check("map job: on the rotated host the ridge map restores the F join's text on every item (equal to join_3's F-join text) and "
+          "Procrustes too; S_map, the shuffled map and main_map do not raise the host; 'the closed-form map carries F's skill into this "
+          "host', 'the shuffled map gives nothing'; per layer λ and the held-out errors (ridge below the mean predictor below the identity)",
+          acc == {"O": 0.0, "F_map": 1.0, "S_map": 0.0, "main_map": 0.0, "F_shuffled": 0.0, "F_procrustes": 1.0}
+          and mp["reading"] == BJ.MAP_CARRIES and mp["shuffled"] == BJ.SHUFFLE_NOTHING and mp["F_map_equals_main_F_join_join_3"] == 6
+          and mp["main_map_equals_host_alone"] == mp["main_map_equals_main_alone_join_3"] == 6
+          and mp["reference_skill_part"] == 1.0 and all(r["ridge"] < r["mean_predictor"] < r["identity"] and r["lambda_factor"] in BJ.LAMBDAS for r in act)
+          and set(mp["differences"]) == {"F_map_minus_O", "F_map_minus_S_map", "S_map_minus_O", "main_map_minus_O", "F_shuffled_minus_O", "F_procrustes_minus_O"}
+          and "[map reading]" in res.stdout and "[map, not gated]" in res.stdout, (acc, mp.get("reading"), act))
+    bad = [dict(r) for r in r1]
+    k = next(n for n, r in enumerate(bad) if r.get("host") and r["task"] in BJ.WORD_TASKS)
+    bad[k]["generated"] = "QQ"
+    (root / "d1_bad.jsonl").write_text("".join(json.dumps(r) + "\n" for r in bad))
+    res, m = run("map_bad", root / "d1_bad.jsonl")
+    check("map job: a stored no-map text for this host that differs stops the job (known answer 22, registered failing input)",
+          res.returncode != 0 and m["steps"]["map_nomap"]["differ"]["id"] == bad[k]["id"] and "results" not in m["steps"], res.stderr[-2000:])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -1600,7 +1837,7 @@ def main():
     test_helpers()
     print(f"test_helpers: {COUNT['checks']}", flush=True)
     for fn in (test_join, test_job, test_match, test_job2, test_controls, test_job3, test_localize, test_job4, test_pair, test_job_pair,
-               test_dist, test_job_dist, test_srows, test_job_srows):
+               test_dist, test_job_dist, test_srows, test_job_srows, test_map, test_job_map):
         before = COUNT["checks"]
         (tmp / fn.__name__).mkdir()
         fn(tmp / fn.__name__)

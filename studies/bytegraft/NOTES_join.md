@@ -1,12 +1,104 @@
 # join_1 to join_4 and pair_1: notes for a reviewer
 
-dist_1 and srows_1 (2026-11-11) are first, then pair_1, join_4, join_3, join_2 and join_1 as they were reviewed (status and test counts updated).
+map_1, then dist_1 and srows_1 (2026-11-11) are first, then pair_1, join_4, join_3, join_2 and join_1 as they were reviewed (status and test counts updated).
+
+# map_1 (2026-11-11)
+
+Same job file, `--joins F_map,S_map,main_map,F_shuffled[,F_procrustes] --nomap-from <dist_1 decodes> --questions <bank>`. Built, not
+launched; the stage-1-end snapshot (9d3e4365…) is in S3. Weight-free tests in `bytegraft_dryrun_join.py`: 103 checks, all pass (map_1 5).
+After dist_1 (every earlier host's joined text unrelated strings for both donors, accuracy 0.000) and srows_1 (S_rows 0.195 against O
+0.175, 99.9% of cells in the band: "a no-skill write of F's size at the answer rows does not give the gain").
+
+## The step's three lines
+
+1. Conventional version: model stitching: a linear map per layer fitted by least squares between the two networks' activations on the
+   same text.
+2. Doing it: yes, in the field's own form, once: dist_1 shows the map is the missing connection, and the closed-form fit on text holding
+   no editing item is the strongest conventional comparison; it runs before any map built another way.
+3. Intention: F's editing skill carried into the stage-1-end host through per-layer linear maps, with controls. Surprise: the map
+   restores the join fully (word tasks at 0.5 or more). If it does, the reach of a join is set by a cheap linear fit. If it does not, the
+   mismatch is not linear at the attention outputs and where it breaks is the next question.
+
+## Design
+
+- Host H = `stage1-step1907359-tokens4001B` (`MAP_HOST`); main (O) loaded beside it to fit and check the maps. One tokenizer, so on any
+  text the two models' rows are the same positions.
+- The captured tensor: each body layer's attention output, o_proj's output before post_attention_layernorm, kept by `HeadCapture`
+  (`bytegraft_heads.py:99`, `out[0]`); it is the tensor the join's correction is added to (`bytegraft_join.py:265`). Fit rows: every
+  row of each prompt, BOS included (the join writes the BOS row too where it is matched).
+- Fit (`map_moments`, `fit_maps`): the first 300 prompts of `jeopardy_items_5shot.jsonl` fit, items 300 to 349 are held out (no editing
+  item in either). Each prompt runs once through main and once through H. Nothing is kept per row: per layer, X̃ᵀX̃ (X̃ = [X, 1]), X̃ᵀY,
+  Σ‖Y‖² and the row count accumulate in float64 on the GPU (`Moments`), for the fit set and the held-out set. The held-out error of any
+  map A comes from the held-out moments, ‖X̃A − Y‖² = tr(AᵀGA) − 2 tr(AᵀC) + Σ‖Y‖², so no second pass is needed.
+- Maps per layer: ridge A_l = argmin ‖X̃A − Y‖² + λ‖A_X‖² (the bias row not penalized), λ = c × the mean diagonal of XᵀX with c from
+  {1e-3, 1e-2, 1e-1, 1, 10} chosen by the held-out error (the headline map); orthogonal Procrustes (U Vᵀ of XᵀY's SVD, no bias, no
+  λ); the shuffled map, ridge at the same c on main's rows of fit prompt k paired with H's rows of fit prompt k + 1 (cyclic) under a
+  fixed permutation, truncated to the shorter; and H to itself at c = 1e-9 for the identity check. Recorded per layer: c and λ, the
+  held-out error of each c, of the ridge map, of the identity map (no map), of the mean predictor, of Procrustes, of the shuffled map,
+  and the self map's.
+- Conditions on H, on join_3's 200 word-task items, strict, texts stored (`host` field): H alone (the step path); `F_map`, H's attention
+  output at every matched row (rows in F's and S's parses, the join's row rule) replaced by [a_F, 1] A_l, a_F = z_F W_oFᵀ, in float64
+  (`MappedHybrid`); `S_map`, the same with S; `main_map`, main as donor on H's own tokens at each step, every row (`Join.mapped_token`);
+  `F_shuffled`, F through the shuffled maps; `F_procrustes`, F through the Procrustes maps (about 5 GPU-minutes; in the launch, since
+  the plan is under 45).
+- Records (`map_readings`, `run_map`): accuracy per task and the word-task mean with intervals per condition; paired differences F_map −
+  H alone (gain), F_map − S_map (skill part), S_map − H alone, main_map − H alone, F_shuffled − H alone, F_procrustes − H alone; fixed
+  and broken against H alone; texts that differ from H alone; F_map's texts equal to main's F-join text in join_3; main_map's texts
+  equal to H alone's and to main alone's in join_3.
+- Frozen readings on the word-task mean, against main's skill part and joined accuracy computed from dist_1's stored main records
+  (0.445 and 0.630 on these items): "the closed-form map carries F's skill into this host" when F_map − S_map's interval is above 0 and
+  it is at least half of main's skill part; "it does not" when it is below a quarter or its interval holds 0; otherwise "the
+  closed-form map partly carries F's skill into this host". "the shuffled map gives nothing" when F_shuffled − H alone's interval holds
+  0 or is below it, else "the shuffled map also raises the host: the reading does not count". Not gated, printed: S_map − H alone and
+  main_map − H alone with intervals, F_map's accuracy against main's joined 0.630, and "S_map is below the host alone: the map loses
+  fidelity, and the skill part is read with that stated" when S_map − H alone's interval is below 0.
+- Known answers: main's 1 to 6; H's 17 (names and shapes), 18 (another state root), 19 (its own heads), 20 (the empty set); 22, the
+  no-map all-heads join on H reproduces dist_1's stored texts and strict flags for this host on 8 items per task (40), stopping at the
+  first difference; 23, the self maps' held-out error is at most 1e-4 at every layer and H joined to itself through them gives H's own
+  tokens on 24 items.
+- Memory: F, S, main and H on the GPU (dist_1's peak 24 GB); the five moment sets, 16 layers × (2049² + 2049 × 2048) × 8 bytes each,
+  5.4 GB during the fit, freed after; the four map sets 2.1 GB. About 32 GB of 46.
+
+## What the code shows to be wrong in the design
+
+1. The identity check at 1e-4 cannot use a λ from the grid: ridge shrinks every low-variance direction, so the self map is not the
+   identity there. λ = 0 fails too where the outputs are rank-deficient: the pseudo-inverse inverts round-off (held-out error 2e-3 on the
+   fakes). The self map uses c = 1e-9 (held-out error 3e-7 on the fakes).
+2. The maps are fitted on main's attention outputs and applied to F's. A direction F writes and main does not, on question prompts, is
+   not fixed by the fit, and ridge sends it toward 0. On the fakes F_map carried nothing until main was given a head that writes along
+   F's skill direction. The real outputs are full-rank, but F's skill directions may carry little of main's variance there, and the
+   held-out error does not measure that.
+
+## Sizing
+
+GPU-minutes ≈ 6 + 1.5 + 1.9 + 0.9 + 1.5 + 0.2 + s · (0.02 + 0.06) / 60 + k · s · (j + m) / 60, with s = 1,575 decoded steps per
+condition, j = 0.17 s per joined step, m ≈ 0.02 s for the map's float64 products per step, k the byte-donor map conditions. Terms: start
+and loading F, S and main; main's known answers 1 to 6; H's loading, distance, root and known answers 19 and 20; 22 on 40 items; the fit
+(700 forwards, about 28 TFLOP of float64 products, the solves); 23; H alone and main_map. k = 4 (with Procrustes): about 34 GPU-minutes;
+k = 3: about 29. The plan's every-decode estimate is about 27, under `--max-minutes 45`.
+
+## Launch (checked with `BG_DRY=1`; nothing launched)
+
+`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B/snapshots/a1847dff35000b4271fa70afc5db10fd29fedbdf,models--allenai--OLMo-2-0425-1B/snapshots/9d3e43659f00c17e6da23cf32333afd1fc39fa1a,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/map_1 --args " --out /work/out --sample join2 --items-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/decodes.jsonl --ids-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/metrics.json --per-task 40 --strict --earlier-strict --joins F_map,S_map,main_map,F_shuffled,F_procrustes --nomap-from s3://pg-lineage-769063704696/results/bytegraft/join/dist_1/out/decodes.jsonl --questions s3://pg-lineage-769063704696/results/bytegraft/bank/jeopardy_1/out/jeopardy_items_5shot.jsonl --max-minutes 45 --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"`
+
+## Tests (map_1)
+
+`test_map` and `test_job_map`, on the map fakes: `MapToken` (main) and `MapBolmo` (S, F) with a head that writes KEY from coordinate 1 at
+the planted layers, so main's attention outputs vary along F's skill direction (point 2 above). Readings on hand-built records (the
+shuffled map raising the host prints that the reading does not count; S_map below H alone prints the fidelity note). `FoldHost`
+(registered input), main with its attention outputs negated beyond ±0.5 and folded back inside the norm: the ridge map fits main's
+outputs (held-out error below the mean predictor's and the identity's) but F's KEY write lies beyond the fold, and "it does not" prints.
+The job run on `RotatedHost`, main with its residual stream rotated by a fixed orthogonal R (registered input): the no-map join gives
+unrelated text (known answer 22 reproduces it), the ridge map restores the F join's text on every item (equal to join_3's F-join
+text), Procrustes too, S_map, the shuffled map and main_map do not raise the host (main_map equals H alone and main alone), "the
+closed-form map carries F's skill into this host" and "the shuffled map gives nothing" print, and known answers 1 to 6, 17 to 20, 22
+and 23 pass; then a stored no-map text that differs stops the job (known answer 22, registered failing input).
 
 # dist_1 (2026-11-11)
 
 Same job file, flag `--host-revision` (`GRAFT.md` "First steps" item 19). Built, not launched; the three earlier checkpoints are not
 seeded yet. Reviewed at 458d050cf (`review_2026-11-11_dist1.md`): W1 and C1 are in, as the coordinator decided. Weight-free tests in
-`bytegraft_dryrun_join.py`: 98 checks, all pass (dist_1 6, srows_1 5).
+`bytegraft_dryrun_join.py`: 103 checks, all pass (dist_1 6, srows_1 5).
 
 ## The step's three lines
 
@@ -190,8 +282,8 @@ deciding text that differs stops the job at that item (known answer 21, register
 
 Same job file, `infra/aws_pg/jobs/bytegraft_join.py`, flags `--items-only` (phase 1) and `--sample pair --items-b --exclude-from
 --per-task 20 --strict --joins all,S --n-questions 400 --max-minutes 60` (phase 2); the question set's builder is a new module,
-`infra/aws_pg/jobs/bytegraft_jeopardy.py`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_join.py`: 98 checks, all pass
-(join_1 28, join_2 20, join_3 16, join_4 9, pair_1 14, dist_1 6, srows_1 5). Plan: the
+`infra/aws_pg/jobs/bytegraft_jeopardy.py`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_join.py`: 103 checks, all pass
+(join_1 28, join_2 20, join_3 16, join_4 9, pair_1 14, dist_1 6, srows_1 5, map_1 5). Plan: the
 coordinator's message of 2026-11-11 after `FEASIBILITY_pair2_2026-11-11.md` sections 1, 5 and 6. Nothing launched.
 
 ## The step's three lines
