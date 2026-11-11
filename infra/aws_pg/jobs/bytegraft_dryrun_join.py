@@ -19,6 +19,8 @@ question 5 answer and a stored F row that differ. Prints BYTEGRAFT_DRYRUN_JOIN_O
 from __future__ import annotations
 
 import argparse
+import random
+import collections
 import importlib
 import json
 import os
@@ -455,6 +457,30 @@ def mark_core():
     """map_1 review W1's fakes: the MARKED main, S and F, and the MARKED rotated host."""
     return core("two", type("MarkToken", (MapToken,), {"MARKED": True}), type("MarkBolmo", (MapBolmo,), {"MARKED": True}),
                 hosts={BJ.HOST_REVISIONS[BJ.MAP_HOST][0]: type("RotatedMarkHost", (RotatedHost,), {"MARKED": True})})
+
+
+class DiffToken(LateQuoteToken):
+    """diff_1's main: the late fake (its answer reads KEY over the deciding rows, so F's writes there carry it) with an RMS final norm
+    (`unembed` needs an RMS or layer norm with a per-coordinate gain)."""
+
+    def __init__(self):
+        super().__init__()
+        self.model.norm = TailRMS(HD.H_SIZE)
+
+
+class NearHost(DiffToken):
+    """diff_1's fake host: main with one MLP weight at a layer that carries no skill scaled by 1.01: another state root, nearly main's
+    function, the same embeddings and unembedding."""
+
+    def __init__(self):
+        super().__init__()
+        with torch.no_grad():
+            self.model.layers[2].mlp.up_proj.weight.mul_(1.01)
+
+
+def diff_core():
+    """diff_1's fakes: main `DiffToken`, S and F `LateBolmo`; the stage-1-end revision is `NearHost`."""
+    return core("two", DiffToken, LateBolmo, hosts={BJ.HOST_REVISIONS[BJ.MAP_HOST][0]: NearHost})
 
 
 PERM = [0, 1, 2, HD.KEY, 4, 5, 6, 3]          # new coordinate j holds old coordinate PERM[j]: KEY (7) and 3 swap
@@ -1884,6 +1910,169 @@ def test_job_map_mark(tmp: pathlib.Path):
           (mp.get("reading"), mp.get("reading_task"), res.stderr[-2000:]))
 
 
+# ------------------------------------------------------------------------------------------------ diff_1's tests
+class PreNormReplace(T.Hooks):
+    """The pre-norm replace path for the check: o_proj's output at `rows` replaced by f_out[L] (the attention output the norm then reads)."""
+
+    def __init__(self, m, rows, f_out):
+        super().__init__(m)
+        self.rows, self.f_out = rows, f_out
+
+    def install(self, L, layer):
+        def put(mod, args, out):
+            self.calls += 1
+            out = out.clone()
+            out[0, self.rows] = self.f_out[L]
+            return out
+        self.handles.append(layer.self_attn.o_proj.register_forward_hook(put))
+
+
+def test_diff(tmp: pathlib.Path):
+    """diff_1's pieces: the post-norm hook adds exactly its rows at its layers and nothing else; a zero addition leaves the forward bit-equal;
+    the whole landed change added after the norm equals the pre-norm replace path; the random vector's norm; the token fits recover a known
+    change of basis with the right orientation (E and U give M, Upts gives M⁻ᵀ: M when M is orthogonal); the sentence rule's branches."""
+    lib = boot(tmp, "diff_core", dev_items())
+    J = joiner(lib)
+    O = J.models["O"]
+    ids = [O.tok.bos_token_id] + O.tok.encode('Name the letter of bb. Answer: "')
+    rows, layers = [len(ids) - 3, len(ids) - 1], (12, 14)
+    adds = {L: torch.randn(len(rows), HD.H_SIZE, generator=torch.Generator().manual_seed(L)) for L in layers}
+    seen = {"before": {}, "after": {}}
+    hs = [layer.post_attention_layernorm.register_forward_hook(lambda m, a, o, L=L: seen["before"].__setitem__(L, o.detach().clone()))
+          for L, layer in enumerate(T.body(O))]
+    x = torch.tensor([ids])
+    with torch.no_grad():
+        base = O(x).logits
+        with BJ.DiffHybrid(O, rows, adds, {}) as hyb:
+            hs += [layer.post_attention_layernorm.register_forward_hook(lambda m, a, o, L=L: seen["after"].__setitem__(L, o.detach().clone()))
+                   for L, layer in enumerate(T.body(O))]
+            O(x)
+    for h in hs:
+        h.remove()
+    with torch.no_grad():
+        zero = H.read_with(lambda: O(x).logits, BJ.DiffHybrid(O, rows, {L: torch.zeros(len(rows), HD.H_SIZE) for L in range(16)}, {}))
+    other = [r for r in range(len(ids)) if r not in rows]
+    check("diff hook: after each norm the output gains exactly adds[L] at the chosen rows of the chosen layers, and nothing at other rows "
+          "or at layers before the first chosen one; every layer counts a call; a zero addition leaves the logits bit-equal",
+          all(torch.allclose(seen["after"][L][0, rows] - seen["before"][L][0, rows], adds[L], atol=1e-6) and
+              torch.equal(seen["after"][L][0, other], seen["before"][L][0, other]) for L in layers)
+          and all(torch.equal(seen["after"][L], seen["before"][L]) for L in range(12)) and hyb.calls == 16 and torch.equal(zero, base))
+    f_out = {L: torch.randn(len(rows), HD.H_SIZE, generator=torch.Generator().manual_seed(100 + L)) for L in range(16)}
+    with torch.no_grad():
+        post = H.read_with(lambda: O(x).logits, BJ.DiffHybrid(O, rows, {}, f_out))
+        pre = H.read_with(lambda: O(x).logits, PreNormReplace(O, rows, f_out))
+    J.diff_item, J.rand_dev = "jeopardy:x", 0.0
+    td = torch.randn(HD.H_SIZE, dtype=torch.float64)
+    g1, g2 = J.random_row(2, 5, 7, td), J.random_row(2, 5, 7, td)
+    check("diff: the whole landed change added after the norm (the output replaced by the norm of F's output) equals the pre-norm replace "
+          "path; the random vector has ‖T d‖'s norm and is fixed by (item, step, layer, row)",
+          torch.allclose(post, pre, atol=1e-5) and abs(float(g1.norm() / td.norm()) - 1) < 1e-12 and torch.equal(g1, g2) and J.rand_dev < 1e-12)
+    gen = torch.Generator().manual_seed(3)
+    n_tok, d = 400, 8
+    E_main, U_main = torch.randn(n_tok, d, generator=gen), torch.randn(n_tok, d, generator=gen)
+    Mo = torch.linalg.qr(torch.randn(d, d, generator=gen))[0]
+    Mn = Mo @ torch.diag(torch.linspace(0.5, 2.0, d))
+    fit, hold = torch.arange(0, 360), torch.arange(360, n_tok)
+    ok = True
+    for M_ in (Mo, Mn):
+        A_E, err_E, mean_E, shuf_E = BJ.token_fit(E_main, E_main @ M_.T, fit, hold)
+        A_U, err_U, _, _ = BJ.token_fit(U_main @ torch.linalg.inv(M_), U_main, fit, hold)
+        A_P, _, _, _ = BJ.token_fit(U_main, U_main @ torch.linalg.inv(M_), fit, hold)
+        ok &= (torch.allclose(A_E.T, M_.double(), atol=1e-6) and torch.allclose(A_U, M_.double(), atol=1e-6)
+               and torch.allclose(A_P.T, torch.linalg.inv(M_).T.double(), atol=1e-6) and err_E < 1e-6 < shuf_E and err_E < mean_E)
+    ok &= torch.allclose(BJ.token_fit(U_main, U_main @ Mo.T, fit, hold)[0].T, Mo.double(), atol=1e-6)        # orthogonal: M⁻ᵀ = M
+    ok &= not torch.allclose(torch.linalg.inv(Mn).T, Mn, atol=1e-2)
+    check("diff token fits: for x_H = M x_main, E (E_H = E_main Mᵀ) applies M, U (U_H = U_main M⁻¹, readout kept) gives T = M, Upts gives "
+          "M⁻ᵀ, which is M only for an orthogonal M; the held-out error is below the mean predictor's and a shuffled fit's", ok)
+    sc = lambda m, lo, hi: {"strict": {"minus_O": {"mean": {"mean": m, "lo": lo, "hi": hi}}}}      # noqa: E731
+    host = lambda d, r: {**{c: sc(*d) for c in BJ.DIFF_FULL}, **{c: sc(*r) for c in set(BJ.DIFF_RAND.values())}, "wdiff": sc(*d)}  # noqa: E731
+    main = lambda R, Rw: {"dF_id": sc(*R), "wdiff": sc(*Rw)}      # noqa: E731
+    carries = BJ.diff_sentences(host((0.3, 0.2, 0.4), (0.0, -0.05, 0.05)), main((0.45, 0.35, 0.55), (0.4, 0.3, 0.5)))
+    partly = BJ.diff_sentences(host((0.15, 0.05, 0.25), (0.0, -0.05, 0.05)), main((0.45, 0.35, 0.55), (0.4, 0.3, 0.5)))
+    no = BJ.diff_sentences(host((0.05, -0.02, 0.12), (0.1, 0.05, 0.15)), main((0.45, 0.35, 0.55), (0.05, 0.0, 0.1)))
+    unread = BJ.diff_sentences(host((0.3, 0.2, 0.4), (0.0, -0.05, 0.05)), main((0.2, 0.1, 0.3), (0.2, -0.01, 0.4)))
+    check("diff sentences: carries, partly and does not against R; not readable when R is below 0.2225; the random control's note, and "
+          "'does not count' when the control moves the host; the weight-difference sentence and its not-readable branch",
+          carries["maps"]["dF_act"] == f"dF_act: {BJ.DIFF_CARRIES}; {BJ.RAND_NOTHING}" and partly["maps"]["dF_E"] == f"dF_E: {BJ.DIFF_PARTLY}; {BJ.RAND_NOTHING}"
+          and no["maps"]["dF_U"] == f"dF_U: {BJ.DIFF_NO}; {BJ.RAND_MOVES}" and unread["maps"]["dF_Upts"].startswith(f"dF_Upts: {BJ.DIFF_UNREADABLE}")
+          and carries["maps"]["dF_U_late"].endswith("(dF_U_rand's control, a note)") and carries["wdiff"] == BJ.WD_CARRIES
+          and partly["wdiff"] == BJ.WD_PARTLY and no["wdiff"] == BJ.WD_UNREADABLE and unread["wdiff"] == BJ.WD_UNREADABLE
+          and BJ.diff_sentences(host((0.05, 0.01, 0.09), (0.0, -0.05, 0.05)), main((0.45, 0.35, 0.55), (0.4, 0.3, 0.5)))["wdiff"] == BJ.WD_NO)
+
+
+def test_job_diff(tmp: pathlib.Path):
+    """diff_1 end to end on the diff fakes (the stage-1-end revision is `NearHost`): join_3's records (O_plain, O, all, S, F), map_1's (the
+    host's O texts and its F_shuffled subset) and srows_1's (main's deciding texts) written with the job's own decodes."""
+    files = prepare(tmp, "files", "diff_core")
+    root, items = files["root"], q_items()
+    I.write_set(root / "published4.jsonl", HD.published_items() + items)
+    lib = boot(tmp, "diff_core", dev_items())
+    J = joiner(lib)
+    F_, tok = lib.model("F"), lib.tokenizer()
+    r3, rs, rm = [], [], []
+    row = lambda x, sx, c, g: {"id": x["id"], "task": x["task"], "condition": c, "generated": g,      # noqa: E731
+                               "correct": g.encode("latin-1")[:len(sx["gold"])] == sx["gold"].encode(), "correct_old": BJ.old_flag(g, x)}
+    for x in items:
+        sx = BJ.strictify(x, Z)
+        p = Z.token_decode(J.models["O"], J.otok, sx)
+        r3 += [row(x, sx, "O_plain", bytes(p["generated"]).decode("latin-1")), row(x, sx, "F", bytes(Z.decode_strict(F_, tok, x)["generated"]).decode("latin-1"))]
+        r3 += [row(x, sx, c, J.decode(sx, c)["generated"]) for c in ("O", "all", "S")]
+        r = J.decode(sx, "deciding")
+        rs.append({**row(x, sx, "deciding", r["generated"]), "tokens": r["tokens"]})
+        J.memo.clear()
+    BJ.as_host(J, lib.core.models.load("token_1b", revision=BJ.HOST_REVISIONS[BJ.MAP_HOST][0]))
+    word = [x for x in items if x["task"] in BJ.WORD_TASKS]
+    by_t = collections.defaultdict(list)
+    for x in word:
+        by_t[x["task"]].append(x["id"])
+    sub = {i for t, v in by_t.items() for i in random.Random(f"{BJ.MAP_SEED}:sub:{t}").sample(v, min(BJ.SUBSET_PER_TASK, len(v)))}
+    for x in word:
+        sx = BJ.strictify(x, Z)
+        r = J.decode(sx, "O")
+        rm.append({**row(x, sx, "O", r["generated"]), "tokens": r["tokens"], "host": BJ.MAP_HOST})
+        if x["id"] in sub:
+            rm.append({**row(x, sx, "F_shuffled", "x"), "host": BJ.MAP_HOST})
+    for name, rows_ in (("j3", r3), ("srows", rs), ("map1", rm)):
+        (root / f"{name}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows_))
+    (root / "j3_metrics.json").write_text(json.dumps({"steps": {"items": {"ids": [x["id"] for x in items]}}}))
+    I.write_set(root / "questions.jsonl", JQ.build(fake_jeopardy(root / "jeopardy.parquet"), 12)[0][5])
+    paths = {"dev": root / "dev.jsonl", "published": root / "published4.jsonl", "rows-f": root / "rows_F.parquet", "rows-o": root / "rows_O.parquet",
+             "heads": root / "heads", "pointer": root / "pointer.json", "p0": root / "p0", "items-from": root / "j3.jsonl",
+             "ids-from": root / "j3_metrics.json", "alone-from": root / "map1.jsonl", "srows-from": root / "srows.jsonl", "questions": root / "questions.jsonl"}
+    repo, out = pathlib.Path(__file__).resolve().parents[3], root / "job_diff"
+    joins = "dF_act,dF_E,dF_U,dF_U_late,dF_Upts,dF_act_rand,dF_E_rand,dF_U_rand,dF_Upts_rand"
+    cmd = [sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_join", "--core", f"{MODULE}:diff_core", "--out", str(out / "out"), "--work", str(out / "work"),
+           "--sample", "join2", "--per-task", "40", "--strict", "--earlier-strict", "--joins", joins, "--fit-prompts", "8", "--heldout-prompts", "4",
+           "--dev-per-task", "4", "--max-minutes", "75"] + [x for k, v in paths.items() for x in (f"--{k}", str(v))]
+    res = subprocess.run(cmd, cwd=repo, env={**os.environ, "PYTHONPATH": str(repo)}, capture_output=True, text=True)
+    m = json.loads((out / "out" / "metrics.json").read_text())
+    st = m["steps"]
+    dr = st.get("results", {}).get("diff", {})
+    kg = {k.split()[0] for k in st.get("known_answers", {}).get("gates", {})}
+    check("diff job: exits 0 with its marker; main's known answers 1 to 6, the host's 17 to 20, and 24 to 31 pass (main alone and H alone "
+          "reproduce the stored texts, the whole landed change gives the stored deciding texts, the self fits are the identity, S as both "
+          "donors gives H alone, the random norms, both models restored after the weight difference); word tasks only",
+          res.returncode == 0 and "BYTEGRAFT_JOIN_OK" in res.stdout and not gates(m)
+          and kg == {"1", "2", "3", "4", "5", "6", "17", "18", "19", "20", "24", "25", "26", "27", "28", "29", "30", "31"}
+          and set(st["items"]["by_task"]) == {"del_word"}, res.stderr[-3000:])
+    check("diff job: strict and lenient scores per condition with the paired differences from the host alone and from each map's random "
+          "control; R and the weight difference's reference; a sentence per map and the weight difference's; E, U, Upts and U_late carry (the "
+          "host shares main's embeddings and unembedding), act does not (main's landed writes on the fit text never vary along F's skill "
+          "direction: coverage 0 at the skill layers); the counts (texts differing, fixed, broken, end of text, contains_word's Yes and No); "
+          "the fits (ρ, ties and shapes, held-out errors) and the agreement table",
+          set(dr["host"]) == {"O", "wdiff"} | set(joins.split(",")) and set(dr["main"]) == {"O", "dF_id", "wdiff"}
+          and all("minus_control" in dr["host"][c]["strict"] for c in BJ.DIFF_FULL) and set(dr["sentences"]["maps"]) == set(BJ.DIFF_FULL)
+          and dr["sentences"]["wdiff"] in (BJ.WD_CARRIES, BJ.WD_NO, BJ.WD_PARTLY, BJ.WD_UNREADABLE)
+          and dr["main"]["dF_id"]["strict"]["minus_O"]["mean"]["mean"] == 1.0 and dr["host"]["dF_E"]["strict"]["minus_O"]["mean"]["mean"] == 1.0
+          and all(dr["sentences"]["maps"][m].startswith(f"{m}: {BJ.DIFF_CARRIES}") for m in ("dF_E", "dF_U", "dF_Upts", "dF_U_late"))
+          and dr["sentences"]["maps"]["dF_act"].startswith(f"dF_act: {BJ.DIFF_NO}")
+          and all(r["coverage"] == 0.0 for r in st["diff_fit"]["act"] if r["layer"] in (12, 13))
+          and dr["fits"]["tied_and_shapes"]["main"]["tied"] is False
+          and len(dr["agreement"]) == 16 and {"E", "U", "Upts"} <= set(dr["fits"]["tokens"]) and "diff_sentences" in st["summary"]
+          and {"texts_differ", "fixed", "broken", "stopped_at_end_of_text", "contains_word_yes_no"} <= set(dr["counts_host"]["dF_act"])
+          and "[diff reading]" in res.stdout and "[diff agreement]" in res.stdout, (dr.get("sentences"), res.stderr[-2000:]))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -1895,7 +2084,7 @@ def main():
     test_helpers()
     print(f"test_helpers: {COUNT['checks']}", flush=True)
     for fn in (test_join, test_job, test_match, test_job2, test_controls, test_job3, test_localize, test_job4, test_pair, test_job_pair,
-               test_dist, test_job_dist, test_srows, test_job_srows, test_map, test_job_map, test_job_map_mark):
+               test_dist, test_job_dist, test_srows, test_job_srows, test_map, test_job_map, test_job_map_mark, test_diff, test_job_diff):
         before = COUNT["checks"]
         (tmp / fn.__name__).mkdir()
         fn(tmp / fn.__name__)

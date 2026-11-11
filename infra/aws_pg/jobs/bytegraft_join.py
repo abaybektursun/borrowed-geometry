@@ -101,6 +101,7 @@ from __future__ import annotations
 import argparse
 import collections
 import contextlib
+import hashlib
 import io
 import json
 import pathlib
@@ -122,7 +123,9 @@ SEED = 20261105
 WORD_TASKS = H.WORD_TASKS
 JOINS = {"all": "F", "top32": "F", "top64": "F", "S": "S", "S_scaled": "S", "other": "F", "context": "F", "deciding": "F",
          "deciding_late": "F", "deciding_early": "F", "rows_empty": "F", "late_plus_early": "F", "S_rows": "S", "F_map": "F", "S_map": "S",
-         "F_shuffled": "F", "F_procrustes": "F", "main_map": "main", "self_map": "O", "F_mapT": "F", "S_mapT": "S"}     # condition -> donor
+         "F_shuffled": "F", "F_procrustes": "F", "main_map": "main", "self_map": "O", "F_mapT": "F", "S_mapT": "S",
+         **{k: "F" for k in ("dF_act", "dF_E", "dF_U", "dF_U_late", "dF_Upts", "dF_act_rand", "dF_E_rand", "dF_U_rand", "dF_Upts_rand",
+                             "dF_id", "dF_whole", "dF_zero")}}     # condition -> donor
 ROWS = {"context": "context", "deciding": "deciding", "deciding_late": "deciding", "deciding_early": "deciding", "rows_empty": "none",
         "late_plus_early": "deciding", "S_rows": "deciding"}       # join_4: the row set a condition carries (others: every matched row)
 LATE = 4                                      # join_4: deciding_late carries the last LATE layers, deciding_early the rest
@@ -183,6 +186,23 @@ LAMBDAS = (1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1.0)   # ridge λ per layer, time
 COVER, PASS, LAYER_SHARE = 0.5, 0.5, 0.75     # map_1 review W1: a layer passes F's skill directions when c ≥ COVER and r ≥ PASS
 NOT_READABLE = "not readable: the map does not pass F's skill directions (layers {})"
 TASK_LABEL = "maps fitted with the tasks' prompt format in the fit text (dev prompts, no labels)"
+# diff_1 (GRAFT step 21): the skill part d = n_S(F_out) − n_S(S_out) added after the host's post_attention_layernorm at the deciding rows,
+# through a closed-form map T from main's residual coordinates to the host's. condition -> (map, layers, mode)
+DIFFS = {"dF_act": ("act", "all", "map"), "dF_E": ("E", "all", "map"), "dF_U": ("U", "all", "map"), "dF_U_late": ("U", "late", "map"),
+         "dF_Upts": ("Upts", "all", "map"), "dF_act_rand": ("act", "all", "rand"), "dF_E_rand": ("E", "all", "rand"),
+         "dF_U_rand": ("U", "all", "rand"), "dF_Upts_rand": ("Upts", "all", "rand"), "dF_id": ("id", "all", "map"),
+         "dF_whole": (None, "all", "whole"), "dF_zero": ("act", "all", "zero")}
+DIFF_MAPS = ("act", "E", "U", "Upts")
+DIFF_FULL = ("dF_act", "dF_E", "dF_U", "dF_U_late", "dF_Upts")                     # on the 200 items
+DIFF_RAND = {"dF_act": "dF_act_rand", "dF_E": "dF_E_rand", "dF_U": "dF_U_rand", "dF_U_late": "dF_U_rand", "dF_Upts": "dF_Upts_rand"}
+LATE_LAYERS, TOKEN_LAMBDA, TOKEN_FIT_SHARE, DIFF_KA_PER_TASK = (12, 13, 14, 15), 1e-9, 0.9, 4
+R_LINE, WDIFF_LINE, RAND_TOL = 0.2225, 0.10, 1e-9
+DIFF_CARRIES, DIFF_NO, DIFF_PARTLY = "carries", "does not", "partly"
+DIFF_UNREADABLE = "not readable: the difference form does not carry the skill on main"
+RAND_NOTHING = "the random direction of equal norm gives nothing"
+RAND_MOVES = "the random direction also moves the host: the reading does not count"
+WD_CARRIES, WD_NO, WD_PARTLY = "the weight difference carries the skill into H", "it does not", "partly"
+WD_UNREADABLE = "not readable: the weight difference does not carry the skill on main"
 MAP_SEED, SELF_TOL, NOMAP_PER_TASK, SELF_ITEMS, SELF_LAMBDA = 20261111, 1e-4, 8, 24, 1e-9
 MAP_CARRIES, MAP_NO, MAP_PARTLY = ("the closed-form map carries F's skill into this host", "it does not",
                                    "the closed-form map partly carries F's skill into this host")
@@ -343,6 +363,33 @@ class MappedHybrid(LandedHybrid):
         c[rows] = (a @ A[:-1] + A[-1] - b[rows].double()).to(b.dtype)
         self.landed[L] = landed(norm, b, c, rows)
         return c
+
+
+class DiffHybrid(T.Hooks):
+    """diff_1's hook on each body layer's post_attention_layernorm output, which feeds only the residual add (OLMo-2's decoder layer,
+    `transformers/models/olmo2/modeling_olmo2.py:307-308` in 5.22.2: `hidden_states = self.post_attention_layernorm(hidden_states)`,
+    `hidden_states = residual + hidden_states`): at `rows`, + adds[L] (one row each); or with f_out[L] (known answer 1) the output there
+    becomes the same norm of F's attention output (`forward`, so this hook does not see it). Other layers pass unchanged; every layer
+    counts a call."""
+
+    def __init__(self, m, rows: list, adds: dict, f_out: dict):
+        super().__init__(m)
+        self.rows, self.adds, self.f_out = rows, adds, f_out
+
+    def install(self, L, layer):
+        norm = layer.post_attention_layernorm
+
+        def put(mod, args, out):
+            self.calls += 1
+            if not self.rows or (L not in self.adds and L not in self.f_out):
+                return out
+            out = out.clone()
+            if L in self.adds:
+                out[0, self.rows] += self.adds[L].to(out.dtype)
+            else:
+                out[0, self.rows] = norm.forward(self.f_out[L]).to(out.dtype)
+            return out
+        self.handles.append(norm.register_forward_hook(put))
 
 
 def logodds(row, target: int) -> float:
@@ -570,12 +617,14 @@ class Join:
         late, early = [x for x in self.heads if x[0] >= n_layers - LATE], [x for x in self.heads if x[0] < n_layers - LATE]
         self.sets.update(context=self.heads, deciding=self.heads, deciding_late=late, deciding_early=early, rows_empty=self.heads,
                          late_plus_early=self.heads)
+        self.sets.update({k: self.heads for k in DIFFS})
         self.split = (late, early)            # late_plus_early: the two layer ranges as two hybrids in one forward (known answer 13)
         self.w = {n: H.o_weights(models[n]) for n in ("F", "S", "O")}
         self.memo, self.forwards = {}, collections.Counter()
         self.match = None              # a `Match` when the job runs the match connection
         self.force_k, self.last_record = None, {}     # the scaled S join's forced k (known answer 11); the last step's per-layer record
         self.maps = {}                                 # map_1: map set -> {layer: [d + 1, d] float64}
+        self.diff_maps, self.diff_item, self.rand_dev = {}, None, 0.0    # diff_1: map -> {layer: [d, d] row form}; the item; random norms
 
     # -------------------------------------------------------------------- the donors' parses
     def capture(self, name: str, x, mask, n_prompt: int):
@@ -697,8 +746,54 @@ class Join:
             return logits, None, None
         if kind in TOKEN_MAPS:
             return self.mapped_token(ids, self.models["main"] if kind == "main_map" else self.models["O"], self.maps[MAPS[kind][1]])
+        if kind in DIFFS:
+            return self.diff_step(ids, states, kind, n_prompt)
         return self.step(ids, states, "O" if kind == "identity" else JOINS.get(kind, "F"), self.sets[kind], write, kind == "S_scaled", template,
                          ROWS.get(kind), n_prompt, kind == "late_plus_early", kind == "S_rows", self.maps[MAPS[kind][1]] if kind in MAPS else None)
+
+    @torch.no_grad()
+    def diff_step(self, ids: list, states: dict, kind: str, n_prompt: int) -> tuple:
+        """diff_1's step: the host's forward with, after each chosen layer's post_attention_layernorm and at the carried deciding rows
+        (`row_set`: O's last prompt row and every generated row, among the rows both parses match), the skill part
+        d = n_S(F_out) − n_S(S_out) mapped by T (row form: d R), F_out and S_out the donors' o_proj outputs at their rows matched to the
+        host's, n_S S's post_attention_layernorm (main's, asserted at load). Modes: "rand", a Gaussian of the same norm per (item, step,
+        layer, row) in place of T d; "zero", S as both donors (d = 0); "whole" (known answer 1), the host's landed output there replaced
+        by its own norm of F's attention output, the whole landed change n(F_out) − n(main_out)."""
+        O = self.models["O"]
+        name, which, mode = DIFFS[kind]
+        spans = H.token_spans(ids, self.to_bytes)
+        maps = {n: H.row_map(spans, H.patch_spans(states[n]["mask"])) for n in ("F", "S")}
+        shared = sorted(set(maps["F"]) & set(maps["S"]))
+        rows, step = sorted(self.row_set("deciding", shared, n_prompt)), len(ids) - n_prompt
+        adds, f_out = {}, {}
+        for L in (LATE_LAYERS if which == "late" else range(self.geo[0])):
+            f = states["F"]["z"][L][[maps["F"][r] for r in rows]] @ self.w["F"][L].T
+            g = states["S"]["z"][L][[maps["S"][r] for r in rows]] @ self.w["S"][L].T
+            if mode == "whole":
+                f_out[L] = f
+                continue
+            nS = T.body(self.models["S"])[L].post_attention_layernorm
+            d = (nS.forward(g if mode == "zero" else f) - nS.forward(g)).double()
+            td = d if name == "id" else d @ self.diff_maps[name][L]
+            if mode == "rand":
+                td = torch.stack([self.random_row(step, L, r, td[k]) for k, r in enumerate(rows)]) if rows else td
+            adds[L] = td
+        hyb = DiffHybrid(O, rows, adds, f_out)
+        with torch.no_grad():
+            logits = H.read_with(lambda: O(torch.tensor([ids], device=O.device), use_cache=False).logits[0, -1], hyb)
+        self.forwards["O"] += 1
+        self.last_record = {"added": [float(adds[L].norm()) if L in adds else 0.0 for L in range(self.geo[0])], "rows": rows}
+        return logits, len(shared) / len(ids), len(ids) - 1 in shared
+
+    def random_row(self, step: int, L: int, r: int, td):
+        """diff_1's control: a Gaussian vector, seeded from (item, step, layer, row), rescaled to ‖td‖; its realized norm's relative
+        deviation from ‖td‖ is kept (known answer 5)."""
+        seed = int.from_bytes(hashlib.sha256(f"{self.diff_item}:{step}:{L}:{r}".encode()).digest()[:8], "little")
+        g = torch.randn(td.shape[0], generator=torch.Generator().manual_seed(seed), dtype=torch.float64).to(td.device)
+        out = g * (td.norm() / g.norm())
+        if float(td.norm()) > 0:
+            self.rand_dev = max(self.rand_dev, abs(float(out.norm() / td.norm()) - 1.0))
+        return out
 
     def mapped_token(self, ids: list, donor, maps: dict) -> tuple:
         """map_1's token donors (main, or the host itself for the identity check): the donor reads the host's own tokens, so its rows are
@@ -733,6 +828,7 @@ class Join:
         hold a double quote, at a token outside the byte map, or once that many bytes are out, in place of the gold's length."""
         gold = item["gold"].encode("utf-8")
         kind = WIRED.get(cond, cond)
+        self.diff_item = item["id"]
         assert (wire is None) == (cond not in WIRED), (cond, wire)
         assert (other is None) == (kind != "other"), (cond, other)
         src, template = (other, template_bytes(item)) if other is not None else (item, None)
@@ -1250,7 +1346,16 @@ def choose_ridge(train: Moments, held: Moments, L: int) -> tuple:
     return tries[best], best, errs, "low" if best == LAMBDAS[0] else "high" if best == LAMBDAS[-1] else None
 
 
-def map_moments(main, host, prompts: list, tok, n_fit: int) -> tuple:
+def landed_outputs(model, ids: list) -> dict:
+    """diff_1: each body layer's landed attention write on one forward over `ids`: its post_attention_layernorm applied to o_proj's
+    output (what the residual add receives), in float64."""
+    cap = H.HeadCapture(model)
+    with torch.no_grad():
+        H.read_with(lambda: model(torch.tensor([ids], device=model.device), use_cache=False), cap)
+        return {L: T.body(model)[L].post_attention_layernorm.forward(v).double() for L, v in cap.out.items()}
+
+
+def map_moments(main, host, prompts: list, tok, n_fit: int, outputs=None, self_side: str = "host") -> tuple:
     """map_1's one pass over the fit prompts (the first n_fit) and the held-out ones (the rest): main's and the host's attention outputs
     on each (one tokenizer, so the same rows), as moments main -> host for the fit and for the held-out check; the shuffled pairing, main's
     rows of fit prompt k with the host's rows of fit prompt k + 1 (cyclic) under a fixed permutation, truncated to the shorter; and the
@@ -1265,10 +1370,11 @@ def map_moments(main, host, prompts: list, tok, n_fit: int) -> tuple:
     first, prev = None, None
     for k, x in enumerate(prompts):
         ids = [tok.bos_token_id] + tok.encode(x["context"], add_special_tokens=False)
-        X, Y = attention_outputs(main, ids), attention_outputs(host, ids)
+        X, Y = (outputs or attention_outputs)(main, ids), (outputs or attention_outputs)(host, ids)
+        Z = Y if self_side == "host" else X
         if k < n_fit:
             train.add(X, Y)
-            self_train.add(Y, Y)
+            self_train.add(Z, Z)
             if prev is None:
                 first = Y
             else:
@@ -1276,7 +1382,7 @@ def map_moments(main, host, prompts: list, tok, n_fit: int) -> tuple:
             prev = X
         else:
             held.add(X, Y)
-            self_held.add(Y, Y)
+            self_held.add(Z, Z)
     shuffled.add(*pair(prev, first))
     return train, held, shuffled, self_train, self_held
 
@@ -1494,6 +1600,316 @@ def run_map(a, J, M, o, joins: list, items: list, dec: list, stored2: dict, dev:
               heldout_error_mean_task_format=float(np.mean([r["ridge"] for r in layers_t])),
               items_error_mean_task_format=float(np.mean([r["items_error"]["ridge"] for r in layers_t])))
     return rd
+
+
+def token_fit(X, Y, fit, held, lam: float = TOKEN_LAMBDA) -> tuple:
+    """diff_1's token-matrix fits (rows are token ids): A = argmin ‖X_f A − Y_f‖² + λ‖A‖² on the `fit` rows, λ = lam × the mean diagonal
+    of X_fᵀX_f, in float64; (A, its held-out relative error, the mean predictor's, a shuffled fit's (Y's fit rows in a fixed
+    permutation))."""
+    X, Y = X.double(), Y.double()
+    Xf, Yf, Xh, Yh = X[fit], Y[fit], X[held], Y[held]
+    G = Xf.T @ Xf
+    eye = torch.eye(len(G), dtype=G.dtype, device=G.device) * lam * float(G.diagonal().mean())
+    A = torch.linalg.solve(G + eye, Xf.T @ Yf)
+    perm = torch.as_tensor(np.random.default_rng(MAP_SEED).permutation(len(fit)), device=X.device)
+    As = torch.linalg.solve(G + eye, Xf.T @ Yf[perm])
+    rel = lambda P: float((P - Yh).norm() / Yh.norm())      # noqa: E731
+    return A, rel(Xh @ A), rel(Yf.mean(0, keepdim=True).expand_as(Yh)), rel(Xh @ As)
+
+
+def unembed(model):
+    """U′: lm_head's weight times the final norm's gain (columns); the final norm must be an RMS or layer norm with a per-coordinate gain."""
+    fn = model.model.norm
+    assert getattr(fn, "weight", None) is not None and fn.weight.ndim == 1 and (hasattr(fn, "variance_epsilon") or isinstance(fn, torch.nn.LayerNorm)), \
+        f"the final norm is {type(fn).__name__}, not an RMS or layer norm with a per-coordinate gain"
+    return model.lm_head.weight * fn.weight[None, :]
+
+
+def final_rms(model, prompts: list, tok) -> float:
+    """The mean RMS of the final norm's input at the last prompt row over `prompts`."""
+    got = []
+    h = model.model.norm.register_forward_pre_hook(lambda mod, args: got.append(float(args[0][0, -1].double().pow(2).mean().sqrt())))
+    with torch.no_grad():
+        for x in prompts:
+            model(torch.tensor([[tok.bos_token_id] + tok.encode(x["context"], add_special_tokens=False)], device=model.device), use_cache=False)
+    h.remove()
+    return float(np.mean(got))
+
+
+@torch.no_grad()
+def landed_differences(J, dec: list, main, host) -> tuple:
+    """diff_1: at the first step's deciding row (O's last prompt row) of each item where both parses match it: per layer d =
+    n_S(F_out) − n_S(S_out), and main's and the host's own landed writes at that row; float64 [n, d] each, and n."""
+    D, HL, ML, n = collections.defaultdict(list), collections.defaultdict(list), collections.defaultdict(list), 0
+    for x in dec:
+        ids = [J.otok.bos_token_id] + J.otok.encode(x["context"], add_special_tokens=False)
+        spans, st = H.token_spans(ids, J.to_bytes), {k: J.start(k, x, False) for k in ("F", "S")}
+        rm, r = {k: H.row_map(spans, H.patch_spans(st[k]["mask"])) for k in st}, len(ids) - 1
+        if r in rm["F"] and r in rm["S"]:
+            n += 1
+            hl, ml = landed_outputs(host, ids), landed_outputs(main, ids)
+            for L in st["F"]["z"]:
+                nS = T.body(J.models["S"])[L].post_attention_layernorm
+                f = st["F"]["z"][L][rm["F"][r]] @ J.w["F"][L].T
+                g = st["S"]["z"][L][rm["S"][r]] @ J.w["S"][L].T
+                D[L].append((nS.forward(f) - nS.forward(g)).double())
+                HL[L].append(hl[L][r])
+                ML[L].append(ml[L][r])
+        J.memo.clear()
+    stack = lambda v: {L: torch.stack(rows) for L, rows in v.items()}      # noqa: E731
+    return stack(D), stack(HL), stack(ML), n
+
+
+def fit_diff_maps(main, host, prompts: list, tok, n_fit: int, D: dict) -> tuple:
+    """diff_1's four maps in row form (mapped row = d R; the applied column map is Rᵀ). `act`: per layer ridge with bias, main's landed
+    write -> the host's over every row of the fit prompts, λ factor of LAMBDAS chosen on the held-out prompts, the linear part applied.
+    `E`: E_main A ≈ E_H over a seeded 90% of token ids, R = A (applied Aᵀ). `U`: U′_H T ≈ U′_main (U′ = lm_head × the final norm's gain),
+    R = ρ Tᵀ with ρ the hosts' final-norm input RMS ratio at the last prompt row on the held-out prompts. `Upts` (EMB2EMB): U_main A ≈ U_H
+    on raw lm_head rows, R = A (applied Aᵀ; a residual change of basis x_H = M x_main gives M⁻ᵀ). Each also fitted main -> main (the
+    identity check). Records per layer for `act` (held-out errors of ridge, identity, mean predictor, shuffled; coverage of d in the 99%
+    eigen-directions of main's centered fit rows; pass ‖d R‖ / ‖d‖), the token fits' held-out errors, ρ, ties and shapes."""
+    train, held, shuffled, self_train, self_held = map_moments(main, host, prompts, tok, n_fit, landed_outputs, "main")
+    R, rec, selfchk = {m: {} for m in DIFF_MAPS}, [], {}
+    for L in sorted(train.G):
+        A, best, errs, edge = choose_ridge(train, held, L)
+        d, kw = A.shape[1], {"dtype": A.dtype, "device": A.device}
+        eye = torch.cat([torch.eye(d, **kw), torch.zeros(1, d, **kw)])
+        mean = torch.cat([torch.zeros(d, d, **kw), train.C[L][-1:] / train.n])
+        A_self = ridge(self_train, L, SELF_LAMBDA)
+        R["act"][L] = A[:-1]
+        dd = float(D[L].pow(2).sum()) if L in D else 0.0
+        rec.append({"layer": L, "lambda_factor": best, "lambda_edge": edge, "ridge": errs[best], "identity": map_error(eye, held, L),
+                    "mean_predictor": map_error(mean, held, L), "shuffled": map_error(ridge(shuffled, L, best), held, L),
+                    "skill_energy": dd, "coverage": coverage(centered(train, L), D.get(L)),
+                    "pass": (float((D[L] @ A[:-1]).pow(2).sum()) / dd) ** 0.5 if dd > 0 else 0.0,
+                    "self_heldout_error": map_error(A_self, self_held, L), "self_max_abs_deviation": float((A_self[:-1] - torch.eye(d, **kw)).abs().max())})
+    del train, held, shuffled, self_train, self_held
+    n_tok = main.model.embed_tokens.weight.shape[0]
+    order = np.random.default_rng(MAP_SEED).permutation(n_tok)
+    fit, hold = [torch.as_tensor(np.sort(v), device=main.device) for v in (order[:int(TOKEN_FIT_SHARE * n_tok)], order[int(TOKEN_FIT_SHARE * n_tok):])]
+    Em, Eh = main.model.embed_tokens.weight.detach(), host.model.embed_tokens.weight.detach()
+    Um, Uh = main.lm_head.weight.detach(), host.lm_head.weight.detach()
+    Upm, Uph = unembed(main).detach(), unembed(host).detach()
+    tok_rec = {}
+    for name, X, Y in (("E", Em, Eh), ("U", Uph, Upm), ("Upts", Um, Uh)):
+        A, err, mean_err, shuf_err = token_fit(X, Y, fit, hold)
+        A_self, self_err, _, _ = token_fit(X if name != "U" else Upm, X if name != "U" else Upm, fit, hold)
+        tok_rec[name] = {"heldout_error": err, "mean_predictor": mean_err, "shuffled": shuf_err, "self_heldout_error": self_err,
+                         "self_max_abs_deviation": float((A_self - torch.eye(len(A_self), dtype=A_self.dtype, device=A_self.device)).abs().max())}
+        selfchk[name] = self_err
+        R[name] = A
+    rho = final_rms(host, prompts[n_fit:], tok) / final_rms(main, prompts[n_fit:], tok)
+    R["U"] = {L: rho * R["U"].T for L in R["act"]}
+    R["E"], R["Upts"] = ({L: R[m] for L in R["act"]} for m in ("E", "Upts"))
+    tied = {k: {"tied": bool(torch.equal(m.model.embed_tokens.weight, m.lm_head.weight)), "embed": list(m.model.embed_tokens.weight.shape),
+                "lm_head": list(m.lm_head.weight.shape)} for k, m in (("main", main), ("host", host))}
+    selfchk["act"] = max(r["self_heldout_error"] for r in rec)
+    return R, {"act": rec, "tokens": tok_rec, "rho": rho, "tied_and_shapes": tied, "token_fit_rows": len(fit), "token_heldout_rows": len(hold),
+               "self_heldout_error": selfchk}
+
+
+def agreement(D: dict, HL: dict, ML: dict, R: dict) -> list:
+    """diff_1's agreement table on the first-step deciding rows, per layer: the mean cosine between each pair of mapped skill parts (d R),
+    the mean ‖d R‖ / ‖the host's own landed write‖ per map, and ‖d‖ / ‖main's own landed write‖ (the reference size in main)."""
+    out = []
+    for L in sorted(D):
+        mapped = {m: D[L] @ R[m][L] for m in DIFF_MAPS}
+        cos = lambda a, b: float(torch.nn.functional.cosine_similarity(a, b, dim=1).mean())      # noqa: E731
+        ratio = lambda a, b: float((a.norm(dim=1) / b.norm(dim=1).clamp_min(1e-30)).mean())     # noqa: E731
+        out.append({"layer": L, "cosine": {f"{a}~{b}": cos(mapped[a], mapped[b]) for i, a in enumerate(DIFF_MAPS) for b in DIFF_MAPS[i + 1:]},
+                    "size_over_host_landed": {m: ratio(mapped[m], HL[L]) for m in DIFF_MAPS}, "d_over_main_landed": ratio(D[L], ML[L])})
+    return out
+
+
+def wdiff_state(host_state: dict, f_state: dict, s_state: dict, M) -> dict:
+    """The weight-difference arm (arXiv 2503.20110): every body tensor W_host + (W_F − W_S), in float64, cast to the host's dtype; the
+    rest the host's."""
+    return {k: (v.double() + f_state[k].double() - s_state[k].double()).to(v.dtype) if M.BODY_KEY.match(k) else v for k, v in host_state.items()}
+
+
+def diff_scores(items: list, recs: dict, conds: list, base: str, controls: dict = None) -> dict:
+    """Per condition, strict and lenient (the text before the first quote, stripped, against the stripped gold) accuracy per task and as the
+    mean of task means with intervals, on the items it was decoded on; the paired difference from `base` on those items; and, for a
+    condition with a control in `controls`, the paired difference from it on the items both were decoded on (the subset)."""
+    out = {}
+    for c in conds:
+        for rule in ("strict", "lenient"):
+            def part(xs, other):
+                dr = task_draws(xs)
+                v = lambda k: np.asarray([recs[k][x["id"]]["correct"] if rule == "strict" else      # noqa: E731
+                                          Q.answer_of(recs[k][x["id"]]["generated"]).strip() == x["gold"].strip() for x in xs], dtype=float)
+                return summarize(dr, v(c), list(dr)), summarize(dr, v(c) - v(other), list(dr))
+            xs = [x for x in items if x["id"] in recs[c]]
+            acc, diff = part(xs, base)
+            out.setdefault(c, {})[rule] = {"accuracy": acc, "minus_" + base: diff, "items": len(xs)}
+            if controls and c in controls:
+                k = controls[c]
+                out[c][rule]["minus_control"] = {"control": k, **part([x for x in xs if x["id"] in recs[k]], k)[1]}
+    return out
+
+
+def diff_counts(items: list, recs: dict, conds: list, base: str) -> dict:
+    """Per condition: texts that differ from `base`, fixed and broken against it, decodes stopped at end of text, and on contains_word the
+    answers Yes and No."""
+    out = {}
+    for c in conds:
+        xs = [x for x in items if x["id"] in recs[c]]
+        ans = [Q.answer_of(recs[c][x["id"]]["generated"]).strip() for x in xs if x["task"] == "contains_word"]
+        out[c] = {"texts_differ": sum(recs[c][x["id"]]["generated"] != recs[base][x["id"]]["generated"] for x in xs),
+                  "fixed": sum(recs[c][x["id"]]["correct"] and not recs[base][x["id"]]["correct"] for x in xs),
+                  "broken": sum(recs[base][x["id"]]["correct"] and not recs[c][x["id"]]["correct"] for x in xs),
+                  "stopped_at_end_of_text": sum(recs[c][x["id"]]["stop"] == "eos" for x in xs),
+                  "contains_word_yes_no": [ans.count("Yes"), ans.count("No")]}
+    return out
+
+
+def diff_sentences(sc_h: dict, sc_m: dict) -> dict:
+    """diff_1's frozen sentences from the strict numbers: R = dF_id − main alone on the subset; per map, "not readable" when R is below
+    R_LINE, else carries / does not / partly against R (interval above 0 and at least R/2; below R/4 or the interval holds 0); each with
+    its random control's note (dF_U_late's from dF_U_rand, as a note); and the weight-difference sentence against wdiff at main."""
+    R = sc_m["dF_id"]["strict"]["minus_O"]["mean"]
+    out = {"R": R, "maps": {}}
+    for m in DIFF_FULL:
+        d = sc_h[m]["strict"]["minus_O"]["mean"]
+        sentence = DIFF_UNREADABLE if R["mean"] < R_LINE else dist_reading(d, R["mean"], (DIFF_CARRIES, DIFF_NO, DIFF_PARTLY))
+        rd = sc_h[DIFF_RAND[m]]["strict"]["minus_O"]["mean"]
+        note = RAND_MOVES if rd["lo"] > 0 else RAND_NOTHING
+        out["maps"][m] = f"{m}: {sentence}; {note}" + (" (dF_U_rand's control, a note)" if m == "dF_U_late" else "")
+    Rw = sc_m["wdiff"]["strict"]["minus_O"]["mean"]
+    w = sc_h["wdiff"]["strict"]["minus_O"]["mean"]
+    out["Rw"] = Rw
+    out["wdiff"] = WD_UNREADABLE if Rw["mean"] < WDIFF_LINE or Rw["lo"] <= 0 <= Rw["hi"] else dist_reading(w, Rw["mean"], (WD_CARRIES, WD_NO, WD_PARTLY))
+    return out
+
+
+def run_diff(a, J, M, o, lib, joins: list, items: list, dec: list, stored2: dict, dev: dict, work, out, stop, gates: dict, o_state: dict,
+             s_state: dict) -> dict:
+    """diff_1 after main's known answers. On main (host = main, T = the identity), the 100-item subset: main alone (24: join_3's stored O
+    texts), known answer 25 (the whole landed change added after the norm gives srows_1's stored deciding texts on 4 items per task, a
+    first difference allowed only at a near-tie), dF_id, and the weight-difference arm (its state equal to F's body grafted into main;
+    26: main restored exactly). Then the stage-1-end host: 17 to 20; H alone on the 200 items (27: map_1's stored O texts); the skill
+    differences at the first step; the four maps (28: each fitted main -> main is the identity on its held-out rows); the agreement table;
+    29: S as both donors gives H alone's tokens on 4 items per task; the joined conditions (200 items; the random controls on the subset;
+    30: their norms); the weight-difference arm at H (31: H restored exactly). Scores, counts and the frozen sentences."""
+    from infra.pg import bytegraft_items as I
+    for L, (ls, lm) in enumerate(zip(T.body(J.models["S"]), T.body(o))):
+        assert torch.equal(ls.post_attention_layernorm.weight, lm.post_attention_layernorm.weight), f"S's post_attention_layernorm at layer {L} is not main's"
+    by_t = collections.defaultdict(list)
+    for x in items:
+        by_t[x["task"]].append(x["id"])
+    sub_ids = {i for t, v in by_t.items() for i in random.Random(f"{MAP_SEED}:sub:{t}").sample(v, min(SUBSET_PER_TASK, len(v)))}
+    m1 = [json.loads(x) for x in (work / "alone.jsonl").read_text().splitlines() if x.strip()]
+    stored_h = {r["id"]: r for r in m1 if r.get("host") == MAP_HOST and r["condition"] == "O"}
+    shuffled_ids = {r["id"] for r in m1 if r.get("host") == MAP_HOST and r["condition"] == "F_shuffled"}
+    assert shuffled_ids == sub_ids, "the subset rule does not give map_1's subset"
+    sr = {r["id"]: r for r in (json.loads(x) for x in (work / "srows.jsonl").read_text().splitlines() if x.strip()) if r["condition"] == "deciding"}
+    ka = [x for t in sorted(by_t) for x in [y for y in dec if y["task"] == t][:DIFF_KA_PER_TASK]]
+    sub_dec, f_state = [x for x in dec if x["id"] in sub_ids], lib.state("F")
+    keep = lambda r: {k: v for k, v in r.items() if k not in ("states", "logits")}      # noqa: E731
+
+    def write(rows, host):
+        with (out.path / "decodes.jsonl").open("a") as fh:
+            fh.write("".join(json.dumps({**r, "host": host}) + "\n" for r in rows))
+
+    def alone_against(xs, stored, gate):
+        recs = {}
+        for x in xs:
+            r = keep(J.decode(x, "O"))
+            recs[x["id"]] = r
+            if (r["generated"], r["correct"]) != (stored[x["id"]]["generated"], stored[x["id"]]["correct"]):
+                gates[gate] = False
+                out.save("diff_reproduction", {"gate": gate, "differ": {"id": x["id"], "mine": r["generated"], "stored": stored[x["id"]]["generated"]}}, time.time())
+                stop("known answer " + gate.split()[0])
+        gates[gate] = True
+        return recs
+
+    def wdiff(model, state, xs, gate):
+        before = M.state_root(state)
+        M.load_state(model, wdiff_state(state, f_state, s_state, M))
+        recs = {x["id"]: keep(J.decode(x, "O")) for x in xs}
+        M.load_state(model, state)
+        gates[gate] = M.state_root(M.state_of(model)) == before
+        if not gates[gate]:
+            stop("known answer " + gate.split()[0])
+        return recs
+    t0 = time.time()
+    J.models["main"] = o
+    recs_m = {"O": alone_against(sub_dec, {i: stored2[(i, "O")] for i in sub_ids}, "24 main alone reproduces join_3's stored O texts on the subset")}
+    ties, differ = [], []
+    for x in ka:
+        r = J.decode(x, "dF_whole", keep_logits=True)
+        k = first_departure(r["tokens"], sr[x["id"]]["tokens"])
+        if k is not None:
+            gap = float(r["logits"][k].topk(2).values.diff().abs()) if k < len(r["logits"]) else float("inf")
+            (ties if gap < TOL_ORDER else differ).append({"id": x["id"], "step": k, "gap": gap, "mine": r["generated"], "stored": sr[x["id"]]["generated"]})
+        J.memo.clear()
+    gates["25 the whole landed change added after the norm gives srows_1's deciding texts"] = not differ
+    out.save("diff_hook", {"items": len(ka), "near_ties": ties, "differ": differ}, t0)
+    if differ:
+        stop("known answer 25")
+    for x in sub_dec:
+        recs_m.setdefault("dF_id", {})[x["id"]] = keep(J.decode(x, "dF_id"))
+        J.memo.clear()
+    assert all(torch.equal(f_state[k], v) for k, v in M.graft_body(o_state, f_state).items() if M.BODY_KEY.match(k)) and \
+        M.state_root({k: v for k, v in s_state.items() if M.BODY_KEY.match(k)}) == M.state_root({k: v for k, v in o_state.items() if M.BODY_KEY.match(k)}), \
+        "S's body is not main's"
+    ws = wdiff_state(o_state, f_state, s_state, M)
+    assert all(torch.equal(ws[k], f_state[k]) for k in ws if M.BODY_KEY.match(k)), "the weight difference at main is not F's body grafted into main"
+    del ws
+    recs_m["wdiff"] = wdiff(o, o_state, sub_dec, "26 main is restored exactly after the weight-difference arm")
+    write([r for c in recs_m for r in recs_m[c].values()], "main")
+    out.save("diff_main", {"subset": len(sub_dec), "forwards": dict(J.forwards), "memory": T.memory()}, t0)
+    t0 = time.time()
+    commit = HOST_REVISIONS[MAP_HOST][0]
+    host = M.load("token_1b", device=str(o.device), revision=commit)
+    facts = host_facts(o, host, M)
+    as_host(J, host)
+    known = host_known(J, dec[:KA_ITEMS])
+    g = {"17 the host's tensor names and shapes equal main's": facts["names_shapes_equal"],
+         "18 the host's state root differs from main's": facts["root"] != M.state_root(o_state),
+         "19 the host's own heads as the donor give its own tokens": not known["identity_differ"],
+         "20 the empty head set gives the host's own tokens": not known["empty_differ"]}
+    gates.update(g)
+    out.save("diff_host", {"host": MAP_HOST, "revision": commit, "gates": g, **known, "facts": facts, "memory": T.memory()}, t0)
+    if not all(g.values()):
+        stop("diff_1 known answers " + ", ".join(k for k, v in g.items() if not v))
+    t0 = time.time()
+    recs = {"O": alone_against(dec, stored_h, "27 H alone reproduces map_1's stored O texts")}
+    D, HL, ML, n_d = landed_differences(J, dec, o, host)
+    qs = I.load_set(work / "questions.jsonl")
+    assert len(qs) >= a.fit_prompts + a.heldout_prompts
+    fit_prompts = qs[:a.fit_prompts] + dev_prompts(dev, items, a.dev_per_task)
+    J.diff_maps, fits = fit_diff_maps(o, host, fit_prompts + qs[a.fit_prompts:a.fit_prompts + a.heldout_prompts], J.otok, len(fit_prompts), D)
+    gates["28 each map fitted main -> main is the identity on its held-out rows"] = max(fits["self_heldout_error"].values()) <= SELF_TOL
+    agree = agreement(D, HL, ML, J.diff_maps)
+    out.save("diff_fit", {"fit_prompts": len(fit_prompts), "deciding_rows": n_d, **fits, "agreement": agree, "memory": T.memory()}, t0)
+    if not gates["28 each map fitted main -> main is the identity on its held-out rows"]:
+        stop("known answer 28")
+    zero = [x["id"] for x in ka if J.decode(x, "dF_zero")["tokens"] != recs["O"][x["id"]]["tokens"]]
+    gates["29 S as both donors gives H alone's tokens"] = not zero
+    if zero:
+        out.save("diff_zero", {"differ": zero}, time.time())
+        stop("known answer 29")
+    t0 = time.time()
+    for n, x in enumerate(dec):
+        here = [c for c in joins if DIFFS[c][2] != "rand" or x["id"] in sub_ids]
+        for c in here:
+            recs.setdefault(c, {})[x["id"]] = keep(J.decode(x, c))
+            J.memo.clear()
+        write([recs[c][x["id"]] for c in here], MAP_HOST)
+        out.save("progress", {"items_done": n + 1, "of": len(dec), "forwards": dict(J.forwards), "memory": T.memory()}, t0)
+    gates["30 each random vector's norm equals ‖T d‖"] = J.rand_dev <= RAND_TOL
+    if not gates["30 each random vector's norm equals ‖T d‖"]:
+        stop("known answer 30")
+    recs["wdiff"] = wdiff(host, M.state_of(host), dec, "31 H is restored exactly after the weight-difference arm")
+    write(list(recs["wdiff"].values()), MAP_HOST)
+    sc_h = diff_scores(items, recs, ["O"] + joins + ["wdiff"], "O", {c: DIFF_RAND[c] for c in DIFF_FULL})
+    sc_m = diff_scores([x for x in items if x["id"] in sub_ids], recs_m, ["O", "dF_id", "wdiff"], "O")
+    return {"subset": {"items": len(sub_ids), "per_task": SUBSET_PER_TASK, "conditions": [c for c in joins if DIFFS[c][2] == "rand"] + ["main: O, dF_id, wdiff"]},
+            "host": sc_h, "main": sc_m, "counts_host": diff_counts(items, recs, joins + ["wdiff"], "O"),
+            "counts_main": diff_counts([x for x in items if x["id"] in sub_ids], recs_m, ["dF_id", "wdiff"], "O"),
+            "sentences": diff_sentences(sc_h, sc_m), "random_norm_max_relative_deviation": J.rand_dev,
+            "fits": {k: v for k, v in fits.items() if k != "act"}, "agreement": agree}
 
 
 def items_only(a, out, work, read_bytes) -> None:
@@ -1806,6 +2222,8 @@ def main() -> None:
     ap.add_argument("--fit-prompts", type=int, default=300, help="map_1: the first N prompts of --questions fit the maps")
     ap.add_argument("--heldout-prompts", type=int, default=50, help="map_1: the next N choose λ and check the fit")
     ap.add_argument("--dev-per-task", type=int, default=DEV_PER_TASK, help="map_1: dev prompts per task in the task-format fit text")
+    ap.add_argument("--alone-from", help="diff_1: map_1's decodes.jsonl (H alone's stored texts, known answer 27; map_1's subset)")
+    ap.add_argument("--srows-from", help="diff_1: srows_1's decodes.jsonl (the deciding join's stored texts, known answer 25)")
     a = ap.parse_args()
     if not a.items_only:
         missing = [k for k in ("dev", "published", "rows_f", "rows_o", "heads", "pointer", "p0") if getattr(a, k) is None]
@@ -1814,7 +2232,7 @@ def main() -> None:
         "--sample pair, --items-b, --exclude-from go together, strict"
     joins = a.joins.split(",")
     srows, mapmode = "S_rows" in joins, bool(set(joins) & set(MAPS))
-    assert set(joins) <= set(JOINS) and ({"all"} if a.localize else set() if srows or mapmode else {"all", "S"}) <= set(joins), joins
+    assert set(joins) <= set(JOINS) and ({"all"} if a.localize else set() if srows or mapmode or "dF_act" in joins else {"all", "S"}) <= set(joins), joins
     assert mapmode == bool(a.nomap_from) and (not mapmode or (MAP_REQUIRED <= set(joins) <= set(MAPS) - {"self_map"} and a.sample == "join2"
                                                               and a.earlier_strict and a.questions and not a.localize and not a.host_revision)), \
         "map_1: --joins F_map,S_map,main_map,F_shuffled[,F_procrustes] with --nomap-from and --questions, on an earlier strict run's items"
@@ -1828,8 +2246,13 @@ def main() -> None:
     hosts = a.host_revision.split(",") if a.host_revision else []
     assert not hosts or (hosts[0] == "main" and set(hosts) <= set(HOST_REVISIONS) and len(set(hosts)) == len(hosts) and a.earlier_strict
                          and joins == ["all", "S"] and not a.localize), "--host-revision: known names, main first, an earlier strict run's items, joins all,S"
-    assert not a.questions or hosts or "F_map" in joins, "--questions goes with --host-revision or map_1"
-    f_stored = a.localize or bool(hosts) or srows or "F_map" in joins      # F's records are the earlier run's; F is not decoded here
+    diffmode = "dF_act" in joins
+    assert diffmode == bool(a.alone_from) == bool(a.srows_from) and (not diffmode or (set(DIFF_FULL) | set(DIFF_RAND.values())) <= set(joins)
+                                                                    <= set(DIFF_FULL) | set(DIFF_RAND.values()) and a.sample == "join2"
+                                                                    and a.earlier_strict and a.questions and not a.localize and not hosts), \
+        "diff_1: --joins of the five dF maps and four random controls, with --alone-from, --srows-from and --questions, on an earlier strict run's items"
+    assert not a.questions or hosts or "F_map" in joins or diffmode, "--questions goes with --host-revision, map_1 or diff_1"
+    f_stored = a.localize or bool(hosts) or srows or "F_map" in joins or diffmode      # F's records are the earlier run's; F is not decoded here
     from infra.aws_pg.jobs.bytegraft_args import write_args
     write_args(a)
     if a.core == "real":
@@ -1853,6 +2276,9 @@ def main() -> None:
         (work / "questions.jsonl").write_bytes(read_bytes(a.questions))
     if a.nomap_from:
         (work / "nomap.jsonl").write_bytes(read_bytes(a.nomap_from))
+    if a.alone_from:
+        (work / "alone.jsonl").write_bytes(read_bytes(a.alone_from))
+        (work / "srows.jsonl").write_bytes(read_bytes(a.srows_from))
     assert not hosts or HOST_REVISIONS["main"][0] == M.PINS["token_1b"]["revision"], "dist_1's main is not the pinned token model"
     dev = {x["id"]: x for x in I.load_set(work / "dev.jsonl")}
     published = {x["id"]: x for x in I.load_set(work / "published.jsonl")}
@@ -1918,7 +2344,7 @@ def main() -> None:
         if a.ids_from:
             assert ids == json.loads(read_bytes(a.ids_from))["steps"]["items"]["ids"], "the items are not the earlier run's"
             rec["ids_equal"] = a.ids_from
-        if hosts or srows or "F_map" in joins:     # dist_1, srows_1 and map_1: the word tasks only
+        if hosts or srows or "F_map" in joins or diffmode:     # dist_1, srows_1, map_1 and diff_1: the word tasks only
             ids = [i for i in ids if published[i]["task"] in WORD_TASKS]
             items = [published[i] for i in ids]
             rec["word_tasks_only"] = list(WORD_TASKS)
@@ -2058,6 +2484,12 @@ def main() -> None:
         share = min(1.0, SUBSET_PER_TASK * len(WORD_TASKS) / max(1, len(dec)))
         every += (tokens(dec) * (share - 1) * sum(c in SUBSET_CONDS for c in joins) + 2 * tokens(dec[:KA_ITEMS])
                   + tokens(dec[:NOMAP_PER_TASK * len(WORD_TASKS)]) + 2 * tokens(dec[:SELF_ITEMS])) * joined_s / 60 + 3.5
+    if diffmode:                    # diff_1: the random controls and main's dF_id on the subset; known answers 19, 20, 25, 29; four plain arms; the fits
+        share = min(1.0, SUBSET_PER_TASK * len(WORD_TASKS) / max(1, len(dec)))
+        per_item = tokens(dec) / max(1, len(dec))
+        n_joined = sum(share if DIFFS[c][2] == "rand" else 1.0 for c in joins) + share
+        every = ((tokens(dec) * n_joined + per_item * (2 * DIFF_KA_PER_TASK * len(WORD_TASKS) + 2 * KA_ITEMS)) * joined_s / 60
+                 + O_STEP_S * tokens(dec) * (2 + 2 * share) / 60 + 4.0)
     out.save("plan", {"items": len(items), "gold_tokens": gold_tokens, "joined_decodes": len(items) * len(joined),
                       "question_prompt_rows_mean": rows(qd) if qd else None, "measured_prompt_rows_mean": rows(k_items),
                       "question_step_scale": scale, "hosts": max(1, len(hosts)), "minutes_at_measured_joined_step": round(minutes, 1),
@@ -2068,6 +2500,27 @@ def main() -> None:
                               "--max-minutes reads minutes_every_decode"}, time.time())
     if a.max_minutes is not None and every > a.max_minutes:
         stop(f"the plan's estimate is above {a.max_minutes} minutes")
+    if diffmode:                               # diff_1: its own run, then done
+        dr = run_diff(a, J, M, o, lib, joins, items, dec, stored2, dev, work, out, stop, gates, o_state, s_state)
+        se = dr["sentences"]
+        print(f"[diff R] dF_id − main alone on the subset (strict): {json.dumps(se['R'])}; wdiff at main − main alone: {json.dumps(se['Rw'])}", flush=True)
+        for m, line in se["maps"].items():
+            print(f"[diff reading] {line} ({m} − H alone {json.dumps(dr['host'][m]['strict']['minus_O']['mean'])})", flush=True)
+        print(f"[diff reading, weight difference] {se['wdiff']} (wdiff at H − H alone {json.dumps(dr['host']['wdiff']['strict']['minus_O']['mean'])})", flush=True)
+        print(f"[diff, {dr['subset']['items']} items, {SUBSET_PER_TASK} per task, seeded] {', '.join(dr['subset']['conditions'])}", flush=True)
+        print(f"[diff fits] token fits {json.dumps(dr['fits']['tokens'])}; rho {dr['fits']['rho']:.4f}; tied and shapes "
+              f"{json.dumps(dr['fits']['tied_and_shapes'])}", flush=True)
+        print("[diff agreement] " + "; ".join(f"{r['layer']}: " + json.dumps({k: round(v, 3) for k, v in r["cosine"].items()}) + " sizes "
+                                               + json.dumps({k: round(v, 3) for k, v in r["size_over_host_landed"].items()}) + f" d/main {r['d_over_main_landed']:.3f}"
+                                               for r in dr["agreement"]), flush=True)
+        out.save("results", {"diff": dr}, time.time())
+        out.m["status"] = "ok"
+        out.save("summary", {"diff_sentences": se, "accuracy_host": {c: {r: v[r]["accuracy"]["mean"] for r in v} for c, v in dr["host"].items()},
+                             "accuracy_main": {c: {r: v[r]["accuracy"]["mean"] for r in v} for c, v in dr["main"].items()},
+                             "counts_host": dr["counts_host"], "counts_main": dr["counts_main"], "gates": gates, "forwards": dict(J.forwards),
+                             "memory": T.memory()}, time.time())
+        print("BYTEGRAFT_JOIN_OK", flush=True)
+        return
     if "F_map" in joins:                       # map_1: no decode on main; the host's run, then done
         mp = run_map(a, J, M, o, joins, items, dec, stored2, dev, work, out, stop, gates)
         print(f"[map reading] {mp['reading']} (F_map − S_map {json.dumps(mp['differences']['F_map_minus_S_map']['mean'])}, main's skill part "

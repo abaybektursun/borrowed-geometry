@@ -1,6 +1,114 @@
 # join_1 to join_4 and pair_1: notes for a reviewer
 
-map_1, then dist_1 and srows_1 (2026-11-11) are first, then pair_1, join_4, join_3, join_2 and join_1 as they were reviewed (status and test counts updated).
+diff_1, map_1, then dist_1 and srows_1 (2026-11-11) are first, then pair_1, join_4, join_3, join_2 and join_1 as they were reviewed (status and test counts updated).
+
+# diff_1 (2026-11-11)
+
+Same job file, `--joins dF_act,dF_E,dF_U,dF_U_late,dF_Upts,dF_act_rand,dF_E_rand,dF_U_rand,dF_Upts_rand --alone-from <map_1 decodes>
+--srows-from <srows_1 decodes> --questions <bank>` (GRAFT step 21, the coordinator's brief of 2026-11-11 with its two additions: the
+`Upts` map and the `wdiff` arm). Built, not launched. Weight-free tests in `bytegraft_dryrun_join.py`: 111 checks, all pass (diff_1 6).
+Why: map_1 (all 12 gates true) gave H alone 0.170, F_map 0.000, S_map 0.120, main_map 0.105 with text equal to H alone on 6 of 200,
+F_mapT 0.045, S_mapT 0.110: the replace form fails on fidelity, so this form keeps the host's own writes and adds only the skill part.
+
+## The join form
+
+At the deciding rows only (`Join.row_set`, `bytegraft_join.py:685`: O's last prompt row and every generated row, among the rows both
+parses match) and for each layer of the condition's set, the host's landed attention write gets an added term after its own
+post_attention_layernorm: + T_l d_l[row], d_l = n_S,l(F_out_l[row_F]) − n_S,l(S_out_l[row_S]), F_out and S_out the donors' o_proj outputs
+(z W_oᵀ over every head) at their body rows matched to the host's, n_S,l S's post_attention_layernorm (asserted equal to main's at every
+layer at the start). No bias; the host's own attention output and norm are untouched (`Join.diff_step`, `bytegraft_join.py:755`;
+`DiffHybrid`, `:368`).
+
+The hook is a forward hook on each host layer's `post_attention_layernorm`. Its output has no consumer but the residual add: OLMo-2's
+decoder layer, `transformers/models/olmo2/modeling_olmo2.py:307-308` (transformers 5.22.2, the laptop's copy):
+`hidden_states = self.post_attention_layernorm(hidden_states)` then `hidden_states = residual + hidden_states`; the norm's output is not
+read again (lines 297-315 hold the whole layer). The instance's AMI holds transformers 5.9 (`bytegraft_venv.py:3`), not read here; the
+reviewer may want that file's lines.
+
+## Maps T (row form: mapped row = d R; the applied column map is Rᵀ), float64 on the GPU
+
+- `act`: per layer, ridge with bias, X = main's landed write n_main,l(main_out_l), Y = H's landed write, over every row of map_1's
+  task-format fit text (the 300 question prompts and the same 300 dev prompts, by `dev_prompts`), λ factor of {1e-6, …, 1} by the 50
+  held-out question prompts; R = the linear part. Per layer: the held-out error of ridge, identity, mean predictor and the shuffled
+  pairing; coverage of d (the share of ‖d‖² in the eigen-directions of main's centered fit rows holding 99% of their variance); pass
+  ‖d R‖ / ‖d‖ over the 200 first-step deciding rows.
+- `E`: E_main A ≈ E_H over a seeded 90% of token ids (rows), ridge 1e-9 × the mean diagonal, R = A (applied Aᵀ); the held-out 10%'s
+  relative error beside the mean predictor's and a shuffled fit's.
+- `U`: U′_H T ≈ U′_main, U′ = lm_head's weight times the final norm's gain by columns, the same 90% and ridge, R = ρ Tᵀ, ρ = the mean RMS
+  of the final norm's input at the last prompt row in H over the same in main, on the 50 held-out prompts. The final norm is asserted
+  an RMS or layer norm with a per-coordinate gain (`unembed`; OLMo-2's `Olmo2RMSNorm`, `modeling_olmo2.py:50-66`).
+- `Upts` (EMB2EMB, arXiv 2503.21073): U_main A ≈ U_H on raw lm_head rows, the same 90% and ridge, R = A (applied Aᵀ). For x_H = M x_main,
+  E and U recover M and Upts recovers M⁻ᵀ, which is M only when M is orthogonal (the dry run checks all three).
+- `U_late`: `U` at layers 12 to 15 only; the other maps act at all 16 layers.
+- Printed: whether each model's embedding and unembedding are tied, and their shapes; the agreement table on the 200 first-step deciding
+  rows per layer (the mean cosine between each pair of the four mapped skill parts; the mean ‖d R‖ / ‖H's own landed write‖ per map,
+  with ‖d‖ / ‖main's own landed write‖ beside).
+
+## Conditions, on map_1's 200 word-task items in its order (the subset is map_1's F_shuffled items, asserted)
+
+At H: H alone; `dF_act`, `dF_E`, `dF_U`, `dF_U_late`, `dF_Upts` on the 200; `dF_act_rand`, `dF_E_rand`, `dF_U_rand`, `dF_Upts_rand` on the
+100-item subset (a Gaussian rescaled to ‖T d‖ at every (item, step, layer, row), seeded from them); `wdiff` on the 200 (every body tensor
+W_H + (W_F − W_S) in float64, no donors, no hooks; H restored and its state root checked after, the arm run in place). At main (host =
+main, T = the identity) on the subset: main alone, `dF_id`, and `wdiff` (asserted equal to F's body grafted into main, `graft_body`, since
+S's body is main's; main restored and checked). R = dF_id − main alone; Rw = wdiff at main − main alone.
+
+## Known answers (each stops)
+
+Main's 1 to 6 (unchanged); the host's 17 to 20; 24, main alone reproduces join_3's stored O texts and strict flags on the subset; 25,
+the whole landed change n_main(F_out) − n_main(main_out) added after the norm (the output there replaced by the norm of F's output) gives
+srows_1's stored deciding texts on 4 items per task, a first difference allowed only where this decode's top-two gap is below 1e-3
+(recorded); 26 and 31, main and H restored exactly after the weight-difference arm (state roots); 27, H alone reproduces map_1's stored
+O texts and flags on the 200; 28, each map fitted main -> main is the identity on its held-out rows (relative error at most 1e-4; the
+entry-wise deviation from I is printed beside, not gated: a ridge cannot be the identity in directions its fit rows do not span, and on
+the fakes the embedding has zero columns); 29, S as both donors (d = 0) gives H alone's tokens on 4 items per task; 30, each random
+vector's realized norm equals ‖T d‖ (max relative deviation printed, at most 1e-9).
+
+## Scores and the sentences (frozen; in `steps.summary`)
+
+Every condition by the strict rule and the lenient one (the text before the first quote, stripped, against the stripped gold), per task
+and as the mean of task means, with paired intervals for (condition − host alone) and, per map, (map − its random control on the subset).
+From the strict numbers: when R is below 0.2225, every map prints "not readable: the difference form does not carry the skill on main";
+else per map "carries" when (map − H alone) has its interval above 0 and is at least R/2, "does not" when below R/4 or its interval holds
+0, else "partly"; each with "the random direction of equal norm gives nothing" when (its random control − H alone on the subset) has an
+interval holding 0 or below 0, otherwise "the random direction also moves the host: the reading does not count"; `dF_U_late` carries
+`dF_U_rand`'s note as a note. The weight difference: "not readable: the weight difference does not carry the skill on main" when Rw is
+below 0.10 or its interval holds 0; else "the weight difference carries the skill into H" when (wdiff at H − H alone) has its interval
+above 0 and is at least Rw/2, "it does not" when below Rw/4 or its interval holds 0, else "partly". Printed per condition: texts that
+differ from the host alone, fixed and broken against it, decodes stopped at end of text, and on contains_word the answers Yes and No.
+
+## What the code shows to be different from the brief
+
+1. The self-fit gate reads the map's output on held-out rows (relative error at most 1e-4) and prints the entry-wise deviation from I
+   without gating it: a ridge (or a least squares in directions with no data) cannot return I entry-wise within 1e-4 where its rows do not
+   vary, which the fakes show (deviation 1.0 at an all-zero embedding column) and the real fits may meet in low-variance directions.
+2. On the fakes `act` does not carry: main's landed writes on the fit text never vary along F's skill direction (coverage 0 at the skill
+   layers), the same boundary as map_1's review W1; the coverage is printed per layer for the real run.
+
+## Sizing
+
+GPU-minutes ≈ 7.5 + 3.9 + 1.9 + 3.1 + (5 · s + 4 · s/2 + 2 · 40 · 7.9) · j / 60 + 3 · 0.02 · s / 60, with s = 1,575 decoded steps per
+condition on the 200 items, j = 0.17 s per joined step. Terms: start, loading and main's known answers 1 to 6; main's phase (main alone,
+25 on 20 items, dF_id on 100, wdiff with its state built, loaded and restored); H's loading and 17 to 20; H alone, the skill differences
+(200 parses and 400 forwards), the act fit (1,300 forwards, about 53 TFLOP of float64 moments) and the token fits; the five maps on 200
+items, the four controls on 100, 29; H alone and the two wdiff arms. About 7.5 + 3.9 + 1.9 + 3.1 + 33.2 + 1.6 = 51 GPU-minutes. The plan's
+every-decode estimate is about 41, under `--max-minutes 75`. Peak about 34 GB on the GPU (F, S, main, H; the moments and the token fits
+are transient), about 40 GB of host memory (main's, S's and F's states, the wdiff state).
+
+## Launch (checked with `BG_DRY=1`; nothing launched)
+
+`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B/snapshots/a1847dff35000b4271fa70afc5db10fd29fedbdf,models--allenai--OLMo-2-0425-1B/snapshots/9d3e43659f00c17e6da23cf32333afd1fc39fa1a,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/diff_1 --args " --out /work/out --sample join2 --items-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/decodes.jsonl --ids-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/metrics.json --per-task 40 --strict --earlier-strict --joins dF_act,dF_E,dF_U,dF_U_late,dF_Upts,dF_act_rand,dF_E_rand,dF_U_rand,dF_Upts_rand --alone-from s3://pg-lineage-769063704696/results/bytegraft/join/map_1/out/decodes.jsonl --srows-from s3://pg-lineage-769063704696/results/bytegraft/join/srows_1/out/decodes.jsonl --questions s3://pg-lineage-769063704696/results/bytegraft/bank/jeopardy_1/out/jeopardy_items_5shot.jsonl --max-minutes 75 --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"`
+
+## Tests (diff_1)
+
+`test_diff` and `test_job_diff`. The hook, captured before and after it on the same norm: each chosen layer's output gains exactly its
+addition at the chosen rows, other rows and earlier layers are bit-equal, every layer counts a call; a zero addition leaves the logits
+bit-equal; the whole landed change added after the norm equals the pre-norm replace path (`PreNormReplace`); the random vector has ‖T d‖'s
+norm and is fixed by its seed. Token fits on synthetic anchors: for x_H = M x_main, E and U give M and Upts gives M⁻ᵀ (M for an orthogonal
+M, not for a stretched one), held-out error below the mean predictor's and a shuffled fit's. The sentence rule on synthetic numbers:
+carries, partly, does not, not readable (R below 0.2225), the control moving the host, and the weight difference's four branches. The job
+run on `DiffToken` (the late fake with an RMS final norm) and `NearHost` (main with one MLP weight scaled by 1.01): known answers 1 to 6,
+17 to 20 and 24 to 31 pass; R = 1.0; E, U, Upts and U_late carry (the host shares main's embedding and unembedding), act does not
+(coverage 0); the scores, counts, fits, agreement table and sentences are written.
 
 # map_1 (2026-11-11)
 
@@ -296,8 +404,8 @@ deciding text that differs stops the job at that item (known answer 21, register
 
 Same job file, `infra/aws_pg/jobs/bytegraft_join.py`, flags `--items-only` (phase 1) and `--sample pair --items-b --exclude-from
 --per-task 20 --strict --joins all,S --n-questions 400 --max-minutes 60` (phase 2); the question set's builder is a new module,
-`infra/aws_pg/jobs/bytegraft_jeopardy.py`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_join.py`: 105 checks, all pass
-(join_1 28, join_2 20, join_3 16, join_4 9, pair_1 14, dist_1 6, srows_1 5, map_1 7). Plan: the
+`infra/aws_pg/jobs/bytegraft_jeopardy.py`. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_join.py`: 111 checks, all pass
+(join_1 28, join_2 20, join_3 16, join_4 9, pair_1 14, dist_1 6, srows_1 5, map_1 7, diff_1 6). Plan: the
 coordinator's message of 2026-11-11 after `FEASIBILITY_pair2_2026-11-11.md` sections 1, 5 and 6. Nothing launched.
 
 ## The step's three lines
