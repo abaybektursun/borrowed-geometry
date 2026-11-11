@@ -1,6 +1,110 @@
-# join_1, join_2 and join_3: notes for a reviewer
+# join_1 to join_4: notes for a reviewer
 
-join_3 (2026-11-11) is first, then join_2 and join_1 as they were reviewed (status and test counts updated).
+join_4 (2026-11-11) is first, then join_3, join_2 and join_1 as they were reviewed (status and test counts updated).
+
+# join_4 (2026-11-11)
+
+Same job file, `infra/aws_pg/jobs/bytegraft_join.py`, with flags `--sample join2 --items-from <join_3's decodes.jsonl> --ids-from
+<join_3's metrics.json> --per-task 40 --strict --earlier-strict --localize --joins all,context,deciding,deciding_late,deciding_early`;
+the earlier jobs' paths are unchanged without them. Weight-free tests in `infra/aws_pg/jobs/bytegraft_dryrun_join.py`: 73 checks, all
+pass (join_1 28, join_2 20, join_3 16, join_4's pieces 6, join_4's job runs 3). Plan: the coordinator's message of 2026-11-11 after
+join_3 (strict 12-task means O 0.227, joined 0.456; the other-item join's text follows the other item on 397 of 480 items). Not launched.
+
+## The step's three lines
+
+1. Conventional version: activation patching by position and by layer, to localize where an effect enters.
+2. Doing it: yes, once, as a fork between two readings with different next steps.
+3. Intention: if F's writes on the context rows alone give most of the gain, the host's own deciding rows compute the answer from the
+   donor's writes on the prompt, and agents can look for the named variables there (this would surprise me). If the deciding rows alone
+   give it and the last four layers suffice, the join is F's answer read through O's unembedding and the wholesale join at 1B is not
+   built on further. If the deciding rows need layers 0 to 11, O's MLPs compute on F's states.
+
+## Items and scoring
+
+join_3's 480 items: read from join_3's `decodes.jsonl` (its records of O's step path, in its order; 40 per task, so the seeded cut keeps
+all) and asserted equal to join_3's `metrics.json` `steps.items.ids`. Strict scoring with both flags and the strict texts stored, as in
+join_3. F's records (strict text and both flags) are join_3's (`--localize`: no F decode); no O + P0.
+
+## Row sets and conditions
+
+- At each step, on the host's rows: DECIDING = O's last prompt row and every generated row; CONTEXT = every row before the last prompt
+  row (`Join.row_set`, `bytegraft_join.py:485-488`). The last prompt row is row n_prompt − 1, n_prompt the length of BOS plus the
+  prompt's tokens (`bytegraft_join.py:566-567`); its output is the first answer token. A carried row is, as before, a row matching both
+  F's and S's parses; the row set restricts which of them are carried, the rest keep O's own attention output. At every step of every
+  row-set condition the job asserts that the context and deciding rows partition the carried rows.
+- Conditions: O alone (`O_plain`, `O`); `all` (every carried row, every layer); `context` (context rows, all 16 layers); `deciding`
+  (deciding rows, all 16 layers); `deciding_late` (deciding rows, the heads of layers 12 to 15); `deciding_early` (deciding rows, layers
+  0 to 11). `rows_empty` and `late_plus_early` serve known answers 13 and 14 only.
+
+## Records and frozen readings
+
+- Per condition, under both rules (`results.scoring.strict`, `.old`): accuracy per task and the two means with intervals; paired
+  differences with intervals against O alone and against `all` (`localize.<group>.differences`); fixed and broken against O
+  (`paired`); items whose tokens differ from O alone (`tokens_differ_from_O`); the share of rows carried (`results.carried_share_mean`);
+  per item whether the text equals `all`'s (`equals_all` in each row; counts in `scoring.equals_all`).
+- Frozen, strict rule, for the 12-task mean and the word-task mean separately (`localize`, printed, and `summary.strict_readings`):
+  G = all − O must have its interval above 0, else "the gain did not reproduce" and no other sentence. share(x) = (x − O) / G, the
+  point value from the means and an interval from the bootstrap draws within task (draws where G's mean is 0 left out). "the context
+  rows suffice: the host's deciding rows read the donor's writes on the prompt" when share(context) ≥ 2/3; "the deciding rows suffice:
+  the donor's writes at the rows that write the answer carry it" when share(deciding) ≥ 2/3; "neither row set alone carries it" when
+  both are below (both shares and their sum printed). Only when the deciding rows suffice: "the last four layers suffice" when
+  share(deciding_late) ≥ 2/3; "layers 0 to 11 suffice" when share(deciding_early) ≥ 2/3; "the deciding rows need both layer ranges"
+  when both are below. Every share is printed with its interval whatever the sentences.
+
+## Known answers (each a stop that saves and exits non-zero)
+
+join_1's 1 to 6 on the strict items; 7 (F's stored rows) does not apply, F is not decoded. Then:
+
+| # | check | line |
+|---|---|---|
+| 10 | O alone (`O_plain` and `O`) and `all` give join_3's stored strict text, strict flag and old flag, item by item during the main decodes; stop at the first difference (`--earlier-strict`) | exact |
+| 13 | `deciding_late` and `deciding_early` applied together, as two hybrids in one forward, equal `deciding`: tokens, every step's logits and carried shares (24 items, two per task, the first of each task in join_3's order) | exact |
+| 14 | the empty row set gives O's tokens (20 items) | exact |
+
+The set identity (context and deciding partition the carried rows) is asserted inside every row-set step, so a violation stops the job.
+
+## What the design or the code qualifies
+
+1. At the first step the deciding rows are one row, O's last prompt token. It is carried only when F's and S's parses each close a
+   patch exactly at that token's bytes; join_1 measured the newest row carried on 0.91 of steps, and every step's `last_carried` is in
+   the rows. Where it is not carried, `deciding` and its two layer ranges carry nothing for the first answer token.
+2. Known answer 10 needs `--earlier-strict`: join_2's stored rows were not strict, join_3's are, and the job cannot tell them apart from
+   the rows alone once both carry an old flag.
+
+## What a fake cannot show, and the first-run check
+
+| Not shown by a fake | First GPU run |
+|---|---|
+| that `all` and O alone give join_3's strict texts on the real models | known answer 10, item by item |
+| how often the last prompt row is carried on real prompts | `last_carried` at step 0 in each row |
+
+## Sizing (join_3 measured: 2,043.8 s of main decodes for 480 items and four joins whose texts differ)
+
+Steps: about 2,600 decoded steps per condition (join_3's strict decodes); five joins, about 13,000 joined steps, about 40 minutes at
+join_3's rate when every condition's text differs from `all`'s (a condition whose text equals `all`'s reuses its donor parses and costs
+only O forwards); O alone twice, about 5,200 O forwards, 2 minutes; known answers about 3 minutes (24 × 2 joined decodes for 13, 20 for
+14); loading and the instance's start about 7. About 52 GPU-minutes at most, over the 50 line when no text coincides. The first cut is
+`deciding_early` (about 8 minutes), as the coordinator ordered.
+
+## Launch (checked with `BG_DRY=1`, nothing launched; the prefix is empty)
+
+`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/join_4 --args " --out /work/out --sample join2 --items-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/decodes.jsonl --ids-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/metrics.json --per-task 40 --strict --earlier-strict --localize --joins all,context,deciding,deciding_late,deciding_early --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"`
+
+## Tests for join_4 (9 of the 73 checks)
+
+Fakes: `EveryByteBolmo` puts a boundary after every byte, so every host row, the newest included, is carried; `QuoteToken` is heads_1's
+O (its answer reads KEY averaged over every row) with the closing quote winning after a 'Q', so the join's 'Q"' is strictly right;
+`LateBolmo` and `LateQuoteToken` move the planted layers to 12 and 13 and read KEY over the deciding rows only. Checks: on the context
+fake the F join and the context rows write 'Q"', the deciding rows do not, and the reading is "the context rows suffice" (registered
+input); the deciding rows hold one carried row at the first step and two at the second; on the late fake the deciding rows and their
+last four layers write it, the context rows and layers 0 to 11 do not, and the readings are "the deciding rows suffice" and "the last
+four layers suffice" (registered input); a context row leaking into the deciding rows breaks the asserted partition (registered failing
+input); known answers 13 and 14; `localize`'s other sentences on hand-built flags. Job runs: an earlier strict run's records written
+with the job's own decodes, then join_4 on them (nine gates, the items asserted equal, the readings and shares with intervals,
+differences with O and `all`, texts equal to `all`'s, carried shares), then a stored `all` text that differs, which stops known answer
+10 at that item.
+
+# join_3 (2026-11-11)
 
 # join_3 (2026-11-11)
 
@@ -124,7 +228,7 @@ the same count gives about 58, over the 50 line, hence 40.
 
 `BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/join_3 --args " --out /work/out --sample join2 --items-from s3://pg-lineage-769063704696/results/bytegraft/join/join_2/out/decodes.jsonl --per-task 40 --strict --joins all,S,S_scaled,other --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"`
 
-## Tests for join_3 (16 of the 64 checks)
+## Tests for join_3 (16 of the 73 checks)
 
 Fakes: join_2's (`YesNoToken`, `CodedBolmo`), with the closing quote winning after a "Yes" or "No" token so an answer can be strictly
 right; a `none` core where F equals S. Checks: the strict and old rules on a copy that runs past the gold; on the fakes the F join's
@@ -295,7 +399,7 @@ about 2 for the O-only decodes, plus loading and the instance's start: about 30 
 
 `BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/join_2 --args " --out /work/out --sample published --per-task 50 --joins all,S --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/ --match s3://pg-lineage-769063704696/results/bytegraft/bench/bench_1/wires/match_contains_o.npz --q5 s3://pg-lineage-769063704696/results/bytegraft/bench/bench_1/out/r1794357134236422000_fd3303c8/result.json"`
 
-## Tests for join_2 (`bytegraft_dryrun_join.py`, 20 of its 64 checks)
+## Tests for join_2 (`bytegraft_dryrun_join.py`, 20 of its 73 checks)
 
 Fakes: `YesNoToken` is O with "Yes" and "No" tokens that win after a '?' ("No" by 0.5; "Yes" gains 3 per unit of the last block's
 coordinate 0 at that row); `CodedBolmo` calls its local encoder as Bolmo does, each letter's state a one-hot code, so with the identity
@@ -328,7 +432,7 @@ that differs (7 stops alone).
 
 # join_1 (2026-11-10)
 
-Job `infra/aws_pg/jobs/bytegraft_join.py`; weight-free tests `infra/aws_pg/jobs/bytegraft_dryrun_join.py` (28 of its 64 checks, all
+Job `infra/aws_pg/jobs/bytegraft_join.py`; weight-free tests `infra/aws_pg/jobs/bytegraft_dryrun_join.py` (28 of its 73 checks, all
 pass); plan of record `GRAFT.md` first steps item 11; the result it follows, `JOURNAL.md` 2026-11-10 `heads_1` (all of F's head writes
 carried into O make it pick the gold token on 0.88 of 48 items it had wrong, teacher-forced at one position). Design, rules and known
 answers are the coordinator's message of 2026-11-10. Reviewed 2026-11-10 (`review_2026-11-10_join.md`: may launch after C1 and C2); the

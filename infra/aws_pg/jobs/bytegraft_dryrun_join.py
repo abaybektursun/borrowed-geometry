@@ -171,6 +171,69 @@ class CodedBolmo(HD.HeadsBolmo):
         return super().forward(input_ids, boundary_mask=boundary_mask, use_cache=use_cache)
 
 
+class EveryByteBolmo(HD.HeadsBolmo):
+    """heads_1's Bolmo whose parse puts a boundary after every byte (its predictor, and boundary classes raised by 50), so each of O's
+    byte tokens matches a patch and every row of the host, the newest included, is carried (join_4's row sets then hold rows)."""
+
+    def __init__(self, skill: bool):
+        super().__init__(skill)
+        self.model.prefill_boundary_prediction_forward = lambda ids, expanded_input_ids=None: torch.ones_like(ids, dtype=torch.bool)
+
+    def forward(self, input_ids, boundary_mask=None, use_cache=None):
+        logits = super().forward(input_ids, boundary_mask=boundary_mask, use_cache=use_cache).logits.clone()
+        logits[..., Z.BOUNDARY:] += 50.0
+        return SimpleNamespace(logits=logits)
+
+
+def swap_late(layers) -> None:
+    """Move the two planted layers into the last four (4 to 12, 10 to 13), the same in every model, so F's skill heads sit late."""
+    for a, b in zip(HD.PLANT_LAYERS, (12, 13)):
+        layers[a], layers[b] = layers[b], layers[a]
+
+
+class LateBolmo(EveryByteBolmo):
+    """`EveryByteBolmo` with its planted layers moved to 12 and 13."""
+
+    def __init__(self, skill: bool):
+        super().__init__(skill)
+        swap_late(self.model.layers)
+
+
+class QuoteToken(ScoredToken):
+    """heads_1's O (its answer reads KEY averaged over every row, so F's writes on the many context rows carry it) whose closing quote
+    wins after a 'Q', so the join's 'Q"' is right by the strict rule (join_4's context-row registered input)."""
+
+    def forward(self, input_ids, use_cache=False, attention_mask=None):
+        logits = self.read(input_ids)
+        logits[..., ord('"')] = torch.where(input_ids == ord("Q"), torch.full_like(logits[..., 0], 2000.0), logits[..., ord('"')])
+        return SimpleNamespace(logits=logits)
+
+    def read(self, input_ids):
+        return super().forward(input_ids).logits.clone()
+
+
+class LateQuoteToken(QuoteToken):
+    """`QuoteToken` with its planted layers moved as `LateBolmo`'s, whose answer reads KEY averaged over its deciding rows only (from the
+    last prompt row, found two places after the last ':', on), so only F's writes at those rows reach it (join_4's late deciding-row
+    registered input)."""
+
+    def __init__(self):
+        super().__init__()
+        swap_late(self.model.layers)
+
+    def read(self, input_ids):
+        h = self.model.embed_tokens(input_ids)
+        for layer in self.model.layers:
+            h = layer(h)
+        start = max(i for i, t in enumerate(input_ids[0].tolist()) if t == ord(":")) + 2
+        k, pos = h[..., HD.KEY], torch.arange(h.shape[1], device=h.device)
+        cs = k.cumsum(1)
+        dec = (cs - cs[:, start - 1:start]) / (pos - start + 1).clamp(min=1)
+        key = torch.where(pos >= start, dec, cs / (pos + 1))
+        h = torch.cat([h[..., :HD.KEY], key[..., None], h[..., HD.KEY + 1:]], dim=-1)
+        return self.lm_head(self.model.norm(F.softplus(h))).clone()
+
+
 def core(mode: str, token=ScoredToken, base=HD.HeadsBolmo):
     bolmo = type("Fake", (base,), {"MODE": mode})
     tok = type("FakeO", (token,), {"MODE": mode})
@@ -203,6 +266,14 @@ def match_core():
 
 def none_core():
     return core("none", YesNoToken, CodedBolmo)
+
+
+def context_core():
+    return core("two", QuoteToken, EveryByteBolmo)
+
+
+def late_core():
+    return core("two", LateQuoteToken, LateBolmo)
 
 
 def dev_items() -> list:
@@ -932,6 +1003,138 @@ def test_job3(tmp: pathlib.Path):
           and "results" not in m["steps"], res.stderr[-2000:])
 
 
+# ------------------------------------------------------------------------------------------------ join_4's tests
+class Leaky(BJ.Join):
+    """A row-set bug: the row before the last prompt row also counted as deciding (registered failing input of the set identity)."""
+
+    @staticmethod
+    def row_set(name, shared, n_prompt):
+        if name == "deciding":
+            return {r for r in shared if r >= n_prompt - 2}
+        return BJ.Join.row_set(name, shared, n_prompt)
+
+
+def q_items() -> list:
+    """join_4's fake items: a few-shot line, then a question whose gold is "Q", six in a word task and six in spell."""
+    return ([pitem(f'Say the letter for case {c}. Answer: "', SKILL_BYTE, "spell", "r" + c, k) for k, c in enumerate("abcdef")]
+            + [pitem(f'Name the letter of {c}{c}. Answer: "', SKILL_BYTE, "del_word", f"the {c}{c} one", k) for k, c in enumerate("abcdef")])
+
+
+ROWSETS = ("O", "all", "context", "deciding", "deciding_late", "deciding_early")
+
+
+def localize_on(tmp: pathlib.Path, core_name: str) -> tuple:
+    """Every join_4 condition decoded strictly on `q_items` under a fake core; (strict flags per condition, the localize record, the decodes)."""
+    lib = boot(tmp, core_name, dev_items())
+    J = joiner(lib)
+    items = q_items()
+    recs = {c: [J.decode(BJ.strictify(x, Z), c) for x in items] for c in ROWSETS}
+    correct = {c: [r["correct"] for r in v] for c, v in recs.items()}
+    return correct, BJ.localize(items, correct), recs
+
+
+def test_localize(tmp: pathlib.Path):
+    """join_4's pieces on fakes: the row sets and their partition (a leak registered), the two registered fake donors and their readings,
+    known answers 13 and 14, the readings each way on hand-built flags."""
+    c1, l1, r1 = localize_on(tmp / "context", "context_core")
+    check("row sets, context fake (O reads KEY over every row): the F join and the context rows alone write 'Q\"', the deciding rows "
+          "alone do not; reading 'the context rows suffice' and not the deciding one (registered input)",
+          all(c1["all"]) and all(c1["context"]) and not any(c1["deciding"]) and not any(c1["O"])
+          and l1["all"]["sentences"] == [BJ.CONTEXT_SUFF] and l1["word"]["sentences"] == [BJ.CONTEXT_SUFF]
+          and l1["all"]["shares"]["context"]["share"] == 1.0 and l1["all"]["shares"]["deciding"]["share"] == 0.0, (l1["all"]["sentences"], l1["all"]["shares"]))
+    st, n0 = r1["deciding"][0]["steps"], 1 + len(q_items()[0]["context"].encode())
+    check("row sets: the deciding rows are O's last prompt row and then each generated row too (one carried row at the first step, two at "
+          "the second); the context rows are all the others", abs(st[0]["carried_share"] * n0 - 1) < 1e-9 and abs(st[1]["carried_share"] * (n0 + 1) - 2) < 1e-9
+          and abs(r1["context"][0]["steps"][0]["carried_share"] * n0 - (n0 - 1)) < 1e-9 and st[0]["last_carried"]
+          and r1["context"][0]["steps"][0]["last_carried"] is False, st)
+    c2, l2, _ = localize_on(tmp / "late", "late_core")
+    check("row sets, late fake (skill heads at layers 12 and 13, O reads KEY over its deciding rows): the deciding rows and their last four "
+          "layers write 'Q\"', the context rows and layers 0 to 11 do not; readings 'the deciding rows suffice' and 'the last four layers "
+          "suffice' (registered input)", all(c2["all"]) and all(c2["deciding"]) and all(c2["deciding_late"]) and not any(c2["context"])
+          and not any(c2["deciding_early"]) and l2["all"]["sentences"] == [BJ.DECIDING_SUFF, BJ.LATE_SUFF], (l2["all"]["sentences"], l2["all"]["shares"]))
+    lib = boot(tmp / "leak", "context_core", dev_items())
+    J = joiner(lib)
+    x = BJ.strictify(q_items()[0], Z)
+    raises("row sets: a context row leaking into the deciding rows breaks the partition the step asserts (registered failing input)",
+           AssertionError, lambda: Leaky(lib, J.models, J.otok, order()).decode(x, "deciding"))
+    ri = BJ.row_identities(J, [BJ.strictify(y, Z) for y in q_items()[::3]], [x])
+    check("known answers 13 and 14: the two layer ranges as two hybrids in one forward give deciding exactly; the empty row set gives O's "
+          "tokens", not ri["13_late_plus_early_differ"] and not ri["14_rows_empty_differ"] and ri["n"] == [4, 1], ri)
+    items = [{"id": f"c{k}", "task": "contains_char"} for k in range(8)] + [{"id": f"d{k}", "task": "del_word"} for k in range(8)]
+    base = {"O": [0] * 16, "all": [1] * 16}
+    half = [1, 0] * 8
+    cases = {"none": BJ.localize(items, {**base, "all": [0] * 16, "context": half, "deciding": half}),
+             "neither": BJ.localize(items, {**base, "context": half, "deciding": half}),
+             "both_ranges": BJ.localize(items, {**base, "context": [0] * 16, "deciding": [1] * 16, "deciding_late": half, "deciding_early": half}),
+             "early": BJ.localize(items, {**base, "context": [0] * 16, "deciding": [1] * 16, "deciding_late": [0] * 16, "deciding_early": [1] * 16})}
+    check("localize: no gain prints 'the gain did not reproduce' alone; half and half print 'neither row set alone carries it' with the "
+          "shares' sum 1; deciding with half per range prints 'both layer ranges'; layers 0 to 11 alone print theirs",
+          cases["none"]["all"]["sentences"] == [BJ.NO_GAIN] and cases["neither"]["all"]["sentences"] == [BJ.NEITHER]
+          and abs(cases["neither"]["all"]["share_sum_context_deciding"] - 1.0) < 1e-9
+          and cases["both_ranges"]["all"]["sentences"] == [BJ.DECIDING_SUFF, BJ.BOTH_RANGES]
+          and cases["early"]["all"]["sentences"] == [BJ.DECIDING_SUFF, BJ.EARLY_SUFF]
+          and cases["neither"]["all"]["shares"]["context"]["lo"] < 0.5 < cases["neither"]["all"]["shares"]["context"]["hi"], {k: v["all"]["sentences"] for k, v in cases.items()})
+
+
+def run_job4(files: dict, name: str, items_from: pathlib.Path, ids_from: pathlib.Path, **over) -> tuple:
+    root, out = files["root"], files["root"] / f"job_{name}"
+    paths = {"dev": root / "dev.jsonl", "published": root / "published4.jsonl", "rows-f": root / "rows_F.parquet", "rows-o": root / "rows_O.parquet",
+             "heads": root / "heads", "pointer": root / "pointer.json", "p0": root / "p0", "items-from": items_from, "ids-from": ids_from, **over}
+    repo = pathlib.Path(__file__).resolve().parents[3]
+    cmd = [sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_join", "--core", f"{MODULE}:context_core", "--out", str(out / "out"), "--work", str(out / "work"),
+           "--sample", "join2", "--per-task", "40", "--strict", "--localize", "--earlier-strict", "--joins", "all,context,deciding,deciding_late,deciding_early"] + \
+          [x for k, v in paths.items() for x in (f"--{k}", str(v))]
+    res = subprocess.run(cmd, cwd=repo, env={**os.environ, "PYTHONPATH": str(repo)}, capture_output=True, text=True)
+    return res, json.loads((out / "out" / "metrics.json").read_text())
+
+
+def test_job4(tmp: pathlib.Path):
+    """join_4 end to end on the context fake: an earlier strict run's records (O_plain, O, all and F, written here with the job's own
+    decodes) are its items; then a stored `all` text that differs (10 stops)."""
+    files = prepare(tmp, "files", "context_core")
+    root, items = files["root"], q_items()
+    I.write_set(root / "published4.jsonl", HD.published_items() + items)
+    lib = boot(tmp, "context_core", dev_items())
+    J = joiner(lib)
+    F_, tok = lib.model("F"), lib.tokenizer()
+    rows = []
+    for x in items:
+        sx = BJ.strictify(x, Z)
+        p = Z.token_decode(J.models["O"], J.otok, sx)
+        fr = Z.decode_strict(F_, tok, x)
+        recs = {"O_plain": bytes(p["generated"]).decode("latin-1"), "O": J.decode(sx, "O")["generated"], "all": J.decode(sx, "all")["generated"],
+                "F": bytes(fr["generated"]).decode("latin-1")}
+        J.memo.clear()
+        rows += [{"id": x["id"], "task": x["task"], "condition": c, "generated": g, "correct": g.encode("latin-1")[:len(sx["gold"])] == sx["gold"].encode(),
+                  "correct_old": BJ.old_flag(g, x)} for c, g in recs.items()]
+    (root / "j3.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    (root / "j3_metrics.json").write_text(json.dumps({"steps": {"items": {"ids": [x["id"] for x in items]}}}))
+    res, m = run_job4(files, "main", root / "j3.jsonl", root / "j3_metrics.json")
+    st = m["steps"]
+    check("job_4: exits 0 with its marker; known answers 1 to 6, 10, 13 and 14 pass (7 needs F decoded); the items are the earlier run's",
+          res.returncode == 0 and "BYTEGRAFT_JOIN_OK" in res.stdout and not gates(m) and st["items"]["ids_equal"]
+          and {k.split()[0] for k in st["known_answers"]["gates"]} == {"1", "2", "3", "4", "5", "6", "10", "13", "14"}
+          and st["reproduction"]["differ"] == [] and st["reproduction"]["conditions"] == ["O_plain", "O", "all"], res.stderr[-3000:])
+    sc = st["results"]["scoring"]
+    loc = sc["strict"]["localize"]
+    acc = sc["strict"]["accuracy"]["all"]
+    check("job_4: both rules scored for O, the five row-set joins and F (from the earlier run); the readings print 'the context rows "
+          "suffice' with every share's interval; differences with O and with all; tokens differing from O; texts equal to all's; carried "
+          "shares", set(acc) == {"O_plain", "O", "all", "context", "deciding", "deciding_late", "deciding_early", "F"}
+          and loc["all"]["sentences"] == [BJ.CONTEXT_SUFF] and loc["word"]["sentences"] == [BJ.CONTEXT_SUFF]
+          and all({"share", "lo", "hi"} <= set(v) for v in loc["all"]["shares"].values()) and set(loc["all"]["differences"]["deciding"]) == {"minus_O", "minus_all"}
+          and sc["equals_all"]["context"] == 12 and sc["equals_all"]["deciding"] == 0 and sc["tokens_differ_from_O"]["deciding"] == 0
+          and st["results"]["carried_share_mean"]["deciding"] < st["results"]["carried_share_mean"]["context"] and "[readings, strict]" in res.stdout
+          and "O+P0" not in acc and "context" in st["results"]["paired"]["O"], (loc["all"], sc["equals_all"]))
+    bad = [dict(r) for r in rows]
+    k = next(n for n, r in enumerate(bad) if r["condition"] == "all" and r["id"] == items[3]["id"])
+    bad[k]["generated"] = 'QQ'
+    (root / "j3_bad.jsonl").write_text("".join(json.dumps(r) + "\n" for r in bad))
+    res, m = run_job4(files, "repro_bad", root / "j3_bad.jsonl", root / "j3_metrics.json")
+    check("job_4: an earlier run's stored strict text that differs stops the job at that item (known answer 10, registered failing input)",
+          res.returncode != 0 and m["steps"]["reproduction"]["differ"][0]["id"] == items[3]["id"] and "results" not in m["steps"], res.stderr[-2000:])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -942,7 +1145,7 @@ def main():
     torch.set_num_threads(4)
     test_helpers()
     print(f"test_helpers: {COUNT['checks']}", flush=True)
-    for fn in (test_join, test_job, test_match, test_job2, test_controls, test_job3):
+    for fn in (test_join, test_job, test_match, test_job2, test_controls, test_job3, test_localize, test_job4):
         before = COUNT["checks"]
         (tmp / fn.__name__).mkdir()
         fn(tmp / fn.__name__)
