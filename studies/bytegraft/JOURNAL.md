@@ -1585,3 +1585,57 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
      answers whole items is the next job (`GRAFT.md` first steps, 11). The control "another item, rows aligned from the end" is in
      the file but its alignment mixes the shared few-shot rows (review C5); it is not quoted.
 
+## 2026-11-10 to 11, `bench_1` and its first four questions: the server reproduces stored results exactly; writing a word letter by letter beats the letter connector; a match connection takes F from 0.51 to 0.95 on "does the word contain this letter"; F with that one connection attached scores 52.92 over the 12 tasks against 48.58 alone
+
+- **The server:** `results/bytegraft/bench/bench_1` (`bytegraft_bench` at `c55069b3b`, g6e.2xlarge, launched 23:18:38Z, reviewed twice,
+  `review_2026-11-10_bench.md`). Start-up known answers a to g passed (`out/metrics.json` `known`): state roots, 20 stored decodes
+  per model with 0 differing, own rows written back, 8 stored `pointer_1` swaps, the deciding row written back with a log-odds
+  change of exactly 0.0, teacher forcing against generation, and the three edits against each other. Acceptance,
+  `bench/q_pointer1_repro.py` (59 lines): 48 of 48 generated texts equal `pointer_1`'s stored runs, 44.5 server seconds. From launch
+  to that answer: 10 minutes. Each question below is a script of requests to the warm server; every number carries its request ids
+  in `results/bench_q1/*.json`.
+- **Question 1, the text route** (`bench/q_text_route.py`, `results/bench_q1/text_route.json`; `connector_O`'s 25 + 25 free-running
+  items per host; its stored plain decodes reproduced 50 of 50). Right of 25, real words then random strings: O plain 11, 14; the
+  source word written with a space between letters 25, 25; `connector_O` 15, 19. O + P0 plain 6, 2; spaced 17, 22 (21, 24 with the
+  few-shot words spaced too); `connector_O` 14, 16. Reading: for spelling, giving the token model the letters through its own input
+  does more than the connector. The connector is a part that works where the input cannot be changed, not the best way.
+- **Question 2, the match connection for contains_char** (`bench/q_match_contains.py`, `q_match_contains2.py`; three lines in the
+  briefs: no fine-tuning; a probe as the read, a product of two reads as the match, a steering direction as the write). Read: a
+  ridge map from the encoder's state at a letter's byte to the letter. Match: the read at the named letter's byte times the read at
+  each byte of the word, maximum over the word. Write: strength × (match − threshold) × (mean row before "Yes" minus mean row
+  before "No") at the last prompt row, last layer.
+  First version (`match_contains.json`; 50 held-out dev items; read fitted on 680 letters, 0.84 to 0.89 per letter): S + P0 0.64 →
+  0.88 (0.78 to 0.96), printed "gives the answer"; F 0.46 → 0.68, "partly"; the agent's cautions: a constant push toward "No"
+  alone gives S + P0 0.78, and the threshold was set on words the read was fitted on.
+  Second version (`match_contains2.json`; rule written before the run; read fitted on 4,745 letters of 796 other words, 0.97 to
+  0.99 per letter; threshold and strength set on dev; test: 100 published items never read, no shared stems):
+
+| 100 published items | none | match connection | exact (ceiling) | letters permuted | another item's word | constant write | random direction |
+|---|---|---|---|---|---|---|---|
+| F, own direction | 0.51 | 0.96 (0.92 to 0.99) | 1.00 | 0.45 | 0.52 | 0.49 | 0.51 |
+| F, S + P0's direction | 0.51 | 0.95 (0.90 to 0.99) | 1.00 | 0.44 | 0.52 | 0.67 | 0.51 |
+| S + P0 | 0.60 | 0.93 (0.88 to 0.98) | 1.00 | 0.47 | 0.55 | 0.49 | 0.37 |
+
+  Printed "the match connection gives the answer" on both hosts; teacher-forced and free-running numbers are equal; the row swap
+  is followed on 93 of 100 in S + P0 and tells nothing in F, which answers "No" on every item. The match signal alone, with no
+  model, classifies 0.97 (F's read, AUC 0.998) and 0.94. Samples, F: "kingdom", letter d: plain "No" (p 0.68), with the connection
+  "Yes" (p 0.92); wrong: "film", letter m: match 0.14 under the threshold 0.17, wrote "No". F's strength sits at the top of the
+  grid (2.0).
+- **Question 3, the first assembled score** (`bench/q_assembled_f1.py`, `assembled_f1.json`; all 1,200 dev items; nothing refitted).
+  The connection acts when F's own top next byte is "Y" or "N" and the prompt's last line holds two quoted spans of which the first
+  is one byte: it acted on 100 of 100 contains_char items, 3 of 100 contains_word items (the word "a"; none broken), and none of
+  the other ten tasks' items. Means over the 12 tasks: F alone 48.58 (46.33 to 51.00); S + P0 alone 35.08; the better model per task
+  52.58; F with the connection 52.92 (50.75 to 55.17) with its own direction, 52.58 with S + P0's. Gain over F +4.33 (3.50 to
+  5.17); difference from the better model per task +0.33 (−0.75 to 1.50). Printed: "the assembled system is above each model
+  alone": true; "acts only where it should": false by the 0.02 line (the three "a" items). contains_char on dev is 0.99 but dev set
+  the threshold; the held-out number is the 0.96 above.
+- **Readings (the coordinator's):**
+  1. The way of working changed today: a new question took about 20 to 45 minutes from brief to a committed, known-answer-checked
+     result, with no new job, review or launch (four questions, 36 requests, about 21 minutes of server time).
+  2. The match connection is real and held out, and it puts an assembled system above both models. It is also the far end of a
+     range: the connection computes the answer (the match alone classifies 0.97) and the host writes it. In F the letters come from
+     F's own encoder, so this is a new route for what F carries plus one product, not information from another network.
+  3. One connection brings the assembled F level with choosing the better model per task. Going above that needs a second gain;
+     the candidates are the tasks where neither model is good (the four character edits, 2 to 28) and writing a word from its
+     letters (18 against 41).
+

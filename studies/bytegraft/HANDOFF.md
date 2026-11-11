@@ -74,6 +74,12 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 ```
 
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
+0. State at 00:25Z, 2026-11-11: `join_1` (first steps, 11; `4c04a59da` on `research/bytegraft-tails`, reviewed once,
+   `scratchpad/reviews/review_2026-11-10_join.md`, two small fixes with its author) launches next. The bench server answered four
+   questions (`JOURNAL.md`, last entry; scripts in `studies/bytegraft/bench/`, results in `results/bench_q1/`); it ends itself after
+   20 idle minutes; a new session is one launch (`NOTES_bench.md`). After `join_1`: the same join with the match connection and the
+   letter wire in one host, scored over the 12 tasks against F 48.58, S + P0 35.08 and the better model per task 52.58
+   (`results/parents_dev/parents_dev.json`).
 1. `rand_1` and `connector_1` are read (`JOURNAL.md`); their branch is merged (`4178c537e`). Next from them, in this order:
    `connector_O` (`GRAFT.md` first steps, 9: the token model as host, the first join of two networks), the in-host comparison at
    equal numbers (a LoRA trained for spelling, run once), then `connector_2` (first steps, 7).
