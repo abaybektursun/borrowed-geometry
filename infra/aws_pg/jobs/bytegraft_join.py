@@ -127,7 +127,9 @@ JOINS = {"all": "F", "top32": "F", "top64": "F", "S": "S", "S_scaled": "S", "oth
          **{k: "F" for k in ("dF_act", "dF_E", "dF_U", "dF_U_late", "dF_Upts", "dF_act_rand", "dF_E_rand", "dF_U_rand", "dF_Upts_rand",
                              "dF_id", "dF_whole", "dF_zero", "dF_idH", "dF_act_other", "dF_E_other", "dF_U_other", "dF_Upts_other",
                              "dF_U_early", "dF_U_15", "P1", "P2", "P1_zero", "P2_zero", "dF_proc", "dF_Eproc", "dF_proc_other", "dF_Eproc_other",
-                             "P1H", "P1H_early", "P1H_zero", "P1H_early_zero")}}  # condition -> donor
+                             "P1H", "P1H_early", "P1H_zero", "P1H_early_zero", "PD", "PD_early", "PD_late", "PD_zero", "PD_early_zero",
+                             "PD_late_zero", "P1H_proc", "P1H_proc_early", "dF_proc_early", "P1H_proc_zero", "P1H_proc_early_zero",
+                             *[f"{a}_{l}{b}" for l in (5, 8, 11) for a, b in (("dR", ""), ("PR", ""), ("dR", "_other"), ("dR", "_zero"), ("PR", "_zero"))])}}  # condition -> donor
 ROWS = {"context": "context", "deciding": "deciding", "deciding_late": "deciding", "deciding_early": "deciding", "rows_empty": "none",
         "late_plus_early": "deciding", "S_rows": "deciding"}       # join_4: the row set a condition carries (others: every matched row)
 LATE = 4                                      # join_4: deciding_late carries the last LATE layers, deciding_early the rest
@@ -199,8 +201,16 @@ DIFFS = {"dF_act": ("act", "all", "map"), "dF_E": ("E", "all", "map"), "dF_U": (
          "P1": (None, "all", "logit1"), "P2": (None, "all", "logit2"), "P1_zero": (None, "all", "logit1_zero"), "P2_zero": (None, "all", "logit2_zero"),
          "dF_proc": ("proc", "all", "map"), "dF_Eproc": ("Eproc", "all", "map"), "dF_proc_other": ("proc", "all", "other"),
          "dF_Eproc_other": ("Eproc", "all", "other"), "P1H": ("U", "all", "final"), "P1H_early": ("U", "early", "final"),
-         "P1H_zero": ("U", "all", "final_zero"), "P1H_early_zero": ("U", "early", "final_zero")}
-DIFF_LAYERS = {"all": None, "late": (12, 13, 14, 15), "early": tuple(range(12)), "15": (15,)}        # None: every body layer
+         "P1H_zero": ("U", "all", "final_zero"), "P1H_early_zero": ("U", "early", "final_zero"),
+         "PD": (None, "all", "direct"), "PD_early": (None, "early", "direct"), "PD_late": (None, "late", "direct"),
+         "PD_zero": (None, "all", "direct_zero"), "PD_early_zero": (None, "early", "direct_zero"), "PD_late_zero": (None, "late", "direct_zero"),
+         "P1H_proc": ("proc", "all", "final"), "P1H_proc_early": ("proc", "early", "final"), "dF_proc_early": ("proc", "early", "map"),
+         "P1H_proc_zero": ("proc", "all", "final_zero"), "P1H_proc_early_zero": ("proc", "early", "final_zero"),
+         **{k: v for l in (5, 8, 11) for k, v in ((f"dR_{l}", (f"rot{l}", str(l), "resid")), (f"PR_{l}", (f"rot{l}", str(l), "resid_final")),
+                                                  (f"dR_{l}_other", (f"rot{l}", str(l), "resid_other")), (f"dR_{l}_zero", (f"rot{l}", str(l), "resid_zero")),
+                                                  (f"PR_{l}_zero", (f"rot{l}", str(l), "resid_final_zero")))}}
+DIFF_LAYERS = {"all": None, "late": (12, 13, 14, 15), "early": tuple(range(12)), "15": (15,), "5": (5,), "8": (8,), "11": (11,)}  # None: every body layer
+RESID_LAYERS = (5, 8, 11)                     # diff_3's residual rotations
 DIFF_MAPS = ("act", "E", "U", "Upts")
 DIFF_FULL = ("dF_act", "dF_E", "dF_U", "dF_U_late", "dF_Upts")                     # on the 200 items
 DIFF_RAND = {"dF_act": "dF_act_rand", "dF_E": "dF_E_rand", "dF_U": "dF_U_rand", "dF_U_late": "dF_U_rand", "dF_Upts": "dF_Upts_rand"}
@@ -233,6 +243,13 @@ REACHES, REACH_NO, REACH_PARTLY = "reaches", "does not", "partly"
 DIFF2_A = {"dF_U", "dF_U_late", "dF_idH", "dF_U_other", "P1", "P2", "dF_U_early", "dF_U_15", "P1H", "P1H_early"}
 DIFF2_B = {"dF_U", "dF_U_other", "dF_proc", "dF_Eproc", "dF_proc_other", "dF_Eproc_other"}
 DIFF2_HOSTS = ("stage1-step970000-tokens2035B", "stage1-step190000-tokens399B")
+# diff_3 (GRAFT step 23): run M (main) and run H (stage 1's end)
+DIFF3_M = {"deciding", "deciding_early", "deciding_late", "PD", "PD_early", "PD_late", "P2"}
+DIFF3_PAIRS_M = (("deciding", "PD"), ("deciding_early", "PD_early"), ("deciding_late", "PD_late"))
+DIFF3_H_BASE = {"dF_proc", "P1H_proc", "dF_proc_early", "P1H_proc_early"}
+NO_SHARE = "no share: the join's gain is not above 0"
+P2M_REACH, P2M_ABOVE = "proxy tuning on body outputs reaches the join on main", "the join on main is above proxy tuning on body outputs"
+FOLLOWS_PLAIN, NOT_FOLLOWS_PLAIN = "follows the item", "does not follow the item"
 MAP_SEED, SELF_TOL, NOMAP_PER_TASK, SELF_ITEMS, SELF_LAMBDA = 20261111, 1e-4, 8, 24, 1e-9
 MAP_CARRIES, MAP_NO, MAP_PARTLY = ("the closed-form map carries F's skill into this host", "it does not",
                                    "the closed-form map partly carries F's skill into this host")
@@ -393,6 +410,66 @@ class MappedHybrid(LandedHybrid):
         c[rows] = (a @ A[:-1] + A[-1] - b[rows].double()).to(b.dtype)
         self.landed[L] = landed(norm, b, c, rows)
         return c
+
+
+class DirectAdd:
+    """diff_3's PD hook on the host main: o_proj forward hooks keep main's own attention output at `rows` of each layer in f_out (nothing
+    is written in the body, so it is main's unmodified forward), and a forward pre-hook on the final norm adds Σ_l [n_l(f_out[l]) −
+    n_l(main_out_l)] at `rows` of its input, n_l the layer's post_attention_layernorm called through `forward` (no hook sees it). `zero`:
+    main's own write in place of F's (the addition is exactly 0)."""
+
+    def __init__(self, m, rows: list, f_out: dict, zero: bool):
+        self.m, self.rows, self.f_out, self.zero, self.calls, self.norm_calls, self.size, self.own = m, rows, f_out, zero, 0, 0, 0.0, {}
+
+    def __enter__(self):
+        body = T.body(self.m)
+
+        def keep(L):
+            def put(mod, args, out):
+                self.calls += 1
+                self.own[L] = out[0, self.rows].detach()
+            return put
+
+        def pre(mod, args):
+            self.norm_calls += 1
+            if not self.rows:
+                return None
+            add = sum(body[L].post_attention_layernorm.forward(self.own[L] if self.zero else self.f_out[L])
+                      - body[L].post_attention_layernorm.forward(self.own[L]) for L in self.f_out)
+            self.size = float(add.norm())
+            x = args[0].clone()
+            x[0, self.rows] += add.to(x.dtype)
+            return (x,) + tuple(args[1:])
+        self.handles = [body[L].self_attn.o_proj.register_forward_hook(keep(L)) for L in self.f_out]
+        self.handles.append(self.m.model.norm.register_forward_pre_hook(pre))
+        return self
+
+    def __exit__(self, *exc):
+        for h_ in self.handles:
+            h_.remove()
+
+
+class ResidAdd:
+    """diff_3's dR hook: a forward hook on the host's body layer l output (OLMo-2 4.57.3: `Olmo2DecoderLayer.forward` returns
+    `hidden_states`, `modeling_olmo2.py:258`, and the layer loop passes it to layer l + 1, `:376-385`): + adds at `rows`, before layer l + 1
+    reads it; other rows unchanged."""
+
+    def __init__(self, m, l: int, rows: list, adds):
+        self.m, self.l, self.rows, self.adds, self.calls = m, l, rows, adds, 0
+
+    def __enter__(self):
+        def put(mod, args, out):
+            self.calls += 1
+            if not self.rows:
+                return out
+            h = (out[0] if isinstance(out, tuple) else out).clone()
+            h[0, self.rows] += self.adds.to(h.dtype)
+            return (h,) + tuple(out[1:]) if isinstance(out, tuple) else h
+        self.handle = T.body(self.m)[self.l].register_forward_hook(put)
+        return self
+
+    def __exit__(self, *exc):
+        self.handle.remove()
 
 
 class FinalAdd:
@@ -703,17 +780,20 @@ class Join:
         self.maps = {}                                 # map_1: map set -> {layer: [d + 1, d] float64}
         self.diff_maps, self.diff_item, self.rand_dev = {}, None, 0.0    # diff_1: map -> {layer: [d, d] row form}; the item; random norms
         self.p_main, self.logit_add, self.h_last = None, None, None        # diff_2: main's readout for P1 and P2; the last row's addition
+        self.keep_resid, self.hs_last = (), {}                              # diff_3: body layers whose output the donors keep (dR)
 
     # -------------------------------------------------------------------- the donors' parses
     def capture(self, name: str, x, mask, n_prompt: int):
         """One donor forward: the head inputs of every body layer, the logits, and (diff_2's P2) the residual state after the last body
         layer at every body row, kept in `h_last` (the last body layer's output, a tensor or the first element of a tuple)."""
-        cap, got = H.HeadCapture(self.models[name]), {}
-        hook = T.body(self.models[name])[-1].register_forward_hook(lambda m, a, o: got.__setitem__("h", (o[0] if isinstance(o, tuple) else o)[0].detach()))
+        cap, got, body = H.HeadCapture(self.models[name]), {}, T.body(self.models[name])
+        keep = set(self.keep_resid) | {len(body) - 1}
+        hooks = [body[L].register_forward_hook(lambda m, a, o, L=L: got.__setitem__(L, (o[0] if isinstance(o, tuple) else o)[0].detach())) for L in keep]
         logits = H.read_with(lambda: self.lib._forward(self.models[name], x, mask, n_prompt), cap)
-        hook.remove()
+        for h_ in hooks:
+            h_.remove()
         self.forwards[name] += 1
-        self.h_last = got["h"]
+        self.h_last, self.hs_last = got[len(body) - 1], {L: got[L] for L in self.keep_resid}
         return cap.z, logits
 
     def extend(self, name: str, state: dict, new: list, keep: bool) -> dict:
@@ -730,7 +810,7 @@ class Join:
             rows, byte = logits[at - 1], x[0, at]
             bits = rows.gather(1, (byte + B)[:, None])[:, 0] > rows.gather(1, byte[:, None])[:, 0]
             if torch.equal(bits, mask[0, at]):
-                out = {"x": x, "mask": mask, "z": z, "n_prompt": state["n_prompt"], "h": self.h_last}
+                out = {"x": x, "mask": mask, "z": z, "n_prompt": state["n_prompt"], "h": self.h_last, "hs": self.hs_last}
                 if keep:
                     self.memo[key] = out
                 return out
@@ -854,6 +934,10 @@ class Join:
         adds, f_out = {}, {}
         if mode.startswith("logit"):
             return self.logit_step(ids, states, maps, rows, shared, mode, n_prompt)
+        if mode.startswith("direct"):
+            return self.direct_step(ids, states, maps, rows, shared, which, mode)
+        if mode.startswith("resid"):
+            return self.resid_step(ids, states, maps, rows, shared, name, which, mode)
         for L in (DIFF_LAYERS[which] or range(self.geo[0])):
             f = states["F"]["z"][L][[maps["F"][r] for r in rows]] @ self.w["F"][L].T
             g = states["S"]["z"][L][[maps["S"][r] for r in rows]] @ self.w["S"][L].T
@@ -909,6 +993,38 @@ class Join:
         self.last_record = {"logit_added_last_row": float(self.logit_add.norm()) if self.logit_add is not None else 0.0, "rows": rows}
         return logits, len(shared) / len(ids), len(ids) - 1 in shared
 
+    @torch.no_grad()
+    def direct_step(self, ids: list, states: dict, maps: dict, rows: list, shared: list, which: str, mode: str) -> tuple:
+        """diff_3's PD controls on the host main: at the deciding rows, Σ over the layer set of [n_l(F_out_l) − n_l(main_out_l)], the landed
+        change the replace-form join makes at that row and layer when every other layer is untouched, added once to the final norm's
+        input, nothing written in the body. main_out_l is main's own o_proj output in this same forward, which writes nothing in the body,
+        so it is main's unmodified forward (the definition of the direct path here); "direct_zero" passes main's own writes as the donor's."""
+        O = self.models["O"]
+        f_out = {L: states["F"]["z"][L][[maps["F"][r] for r in rows]] @ self.w["F"][L].T for L in (DIFF_LAYERS[which] or range(self.geo[0]))}
+        with DirectAdd(O, rows, f_out, mode.endswith("zero")) as da:
+            logits = O(torch.tensor([ids], device=O.device), use_cache=False).logits[0, -1]
+        assert da.norm_calls == 1 and da.calls == len(f_out), (da.norm_calls, da.calls)
+        self.forwards["O"] += 1
+        self.last_record = {"added_final": da.size, "rows": rows}
+        return logits, len(shared) / len(ids), len(ids) - 1 in shared
+
+    @torch.no_grad()
+    def resid_step(self, ids: list, states: dict, maps: dict, rows: list, shared: list, name: str, which: str, mode: str) -> tuple:
+        """diff_3's dR_l: at the deciding rows the host's residual after body layer l gets + (x_F,l − x_S,l) R_l (row form, R_l = s Q_l),
+        x_F,l and x_S,l the donors' residual states after layer l at their rows matched to the host's ("resid", `ResidAdd`); PR_l adds the
+        same vectors once at the final norm's input ("resid_final", `FinalAdd`); "_zero" passes S as both donors; "resid_other" reads the
+        other item through `align`."""
+        O, l = self.models["O"], DIFF_LAYERS[which][0]
+        xf, xs = states["F"]["hs"][l][[maps["F"][r] for r in rows]], states["S"]["hs"][l][[maps["S"][r] for r in rows]]
+        add = ((xs if mode.endswith("zero") else xf) - xs).double() @ self.diff_maps[name][l]
+        hook = FinalAdd(O, rows, add) if mode.startswith("resid_final") else ResidAdd(O, l, rows, add)
+        with hook:
+            logits = O(torch.tensor([ids], device=O.device), use_cache=False).logits[0, -1]
+        assert hook.calls == 1, hook.calls
+        self.forwards["O"] += 1
+        self.last_record = {"added_resid": float(add.norm()), "layer": l, "rows": rows}
+        return logits, len(shared) / len(ids), len(ids) - 1 in shared
+
     def random_row(self, name: str, L: int, r: int, td):
         """diff_1's control: a Gaussian vector, seeded from (map, item, layer, row), rescaled to ‖td‖ (review C1 and N3: one independent
         draw per map, and at a row the same direction at every step, as T d is); its realized norm's relative deviation from ‖td‖ is kept
@@ -955,7 +1071,7 @@ class Join:
         kind = WIRED.get(cond, cond)
         self.diff_item = item["id"]
         assert (wire is None) == (cond not in WIRED), (cond, wire)
-        assert (other is None) == (kind != "other" and DIFFS.get(kind, (0, 0, 0))[2] != "other"), (cond, other)
+        assert (other is None) == (kind != "other" and not DIFFS.get(kind, (0, 0, ""))[2].endswith("other")), (cond, other)
         src, template = (other, template_bytes(item)) if other is not None else (item, None)
         if other is not None:
             assert other["task"] == item["task"] and other["context"].encode("utf-8")[:template] == item["context"].encode("utf-8")[:template], other["id"]
@@ -2437,6 +2553,226 @@ def run_diff2b(a, J, M, o, lib, items: list, dec: list, others: dict, dev: dict,
             "host_facts_H": {**facts, "tensor_summary": tensor_summary(facts)}}
 
 
+def residual_outputs(model, ids: list, layers: tuple) -> dict:
+    """diff_3: the residual state after each body layer in `layers` (the layer's output, before the next layer reads it), in float64."""
+    got, body = {}, T.body(model)
+    hooks = [body[L].register_forward_hook(lambda m, a_, o, L=L: got.__setitem__(L, (o[0] if isinstance(o, tuple) else o)[0].detach().double())) for L in layers]
+    with torch.no_grad():
+        model(torch.tensor([ids], device=model.device), use_cache=False)
+    for h_ in hooks:
+        h_.remove()
+    return got
+
+
+def resid_rotation(M: Moments, L: int) -> tuple:
+    """Orthogonal Procrustes with one isotropic scale and centering from the moments of one layer: Q = U Vᵀ from the SVD of the centered
+    XᵀY, s = tr(Σ) / the centered ‖X‖²; R = s Q in row form (mapped row = d R: for rows y = c (x − μ_x) Rotᵀ + μ_y it gives R = c Rotᵀ,
+    applied c Rot); and the affine map [R; ȳ − x̄ R] for the held-out errors (a difference of states does not see the centering)."""
+    G, C, n = M.G[L], M.C[L], M.n
+    sx, sy = G[-1, :-1], C[-1]
+    U_, S_, Vh = torch.linalg.svd(C[:-1] - torch.outer(sx, sy) / n)
+    R = float(S_.sum() / (G[:-1, :-1].trace() - sx @ sx / n)) * (U_ @ Vh)
+    return R, torch.cat([R, (sy / n - (sx / n) @ R)[None]])
+
+
+def ratio_summary(items: list, recs: dict, num: tuple, den: tuple) -> dict:
+    """diff_3 (m)'s share: (num_a − num_b) / (den_a − den_b) on the edit tasks, strict, as the ratio of the two means of task means, with a
+    paired bootstrap interval of the ratio (the same task draws for both); None where the denominator's interval holds 0 or lies wholly
+    below 0 (the join's gain is not above 0; a ratio over a negative gain is not a share)."""
+    xs = [x for x in items if x["task"] in EDIT_TASKS and all(x["id"] in recs[c] for c in num + den)]
+    dr = task_draws(xs)
+    per = lambda v: np.mean([v[dr[t][0]][dr[t][1]].mean(1) for t in dr], axis=0)      # noqa: E731
+    point = lambda v: float(np.mean([v[dr[t][0]].mean() for t in dr]))      # noqa: E731
+    vn = flags_by(xs, recs, num[0], "strict") - flags_by(xs, recs, num[1], "strict")
+    vd = flags_by(xs, recs, den[0], "strict") - flags_by(xs, recs, den[1], "strict")
+    bd = per(vd)
+    lo_d, hi_d = float(np.percentile(bd, 2.5)), float(np.percentile(bd, 97.5))
+    if lo_d <= 0:
+        return {"share": None, "denominator": {"mean": point(vd), "lo": lo_d, "hi": hi_d}}
+    r = per(vn) / bd
+    return {"share": point(vn) / point(vd), "lo": float(np.percentile(r, 2.5)), "hi": float(np.percentile(r, 97.5)),
+            "denominator": {"mean": point(vd), "lo": lo_d, "hi": hi_d}}
+
+
+def m_sentence(d_ctrl: dict) -> str:
+    """diff_3 (m): the body takes part when (join − its direct-path control) has its interval above 0; else a direct write to the final norm
+    accounts for it."""
+    return BODY_PART if d_ctrl["lo"] > 0 else DIRECT_ACCOUNTS
+
+
+def h_sentence(d_alone: dict, d_ctrl: dict, d_other=None) -> str:
+    """diff_3 (h): against the host alone carries (interval above 0, mean at least 0.103) / does not (mean below 0.052, or the interval
+    holds 0 or lies below) / partly; then, unless "does not", the body takes part or a direct write accounts for it from (arm − its
+    control); for a dR arm, follows the item or not from its other-item control (printed after either)."""
+    base = ("carries" if d_alone["lo"] > 0 and d_alone["mean"] >= HOLD_LINE else
+            "does not" if d_alone["mean"] < HALF_LINE or d_alone["lo"] <= 0 else "partly")
+    s = base
+    if base != "does not":
+        s += "; " + (BODY_PART if d_ctrl["lo"] > 0 else DIRECT_ACCOUNTS)
+    if d_other is not None:
+        s += "; " + (FOLLOWS_PLAIN if d_other["lo"] > 0 else NOT_FOLLOWS_PLAIN)
+    return s
+
+
+def p2_main_sentence(d: dict) -> str:
+    """diff_3 (m), the published comparison on main: proxy tuning on body outputs reaches the join when (deciding − P2) has an interval that
+    holds 0 or lies below 0; else the join is above it."""
+    return P2M_REACH if d["lo"] <= 0 else P2M_ABOVE
+
+
+def equal_texts(recs: dict, a: str, b: str) -> int:
+    return sum(recs[a][i]["generated"] == recs[b][i]["generated"] for i in recs[a] if i in recs[b])
+
+
+def run_diff3m(a, J, M, o, items: list, dec: list, stored2: dict, work, out, stop, gates: dict) -> dict:
+    """diff_3 run M on main: main alone (24: join_3's stored texts); the replace-form joins deciding, deciding_early and deciding_late from
+    join_4's stored rows by true label (40: re-decoded on 4 items per task each, they reproduce them, near-tie rule); the direct-path
+    controls PD, PD_early and PD_late on the 200 (41: with main's own writes as the donor's they add exactly 0 and give main alone's tokens);
+    P2 on the 200, exactly diff_2a's P2 with main as the host (44: with S as both donors it gives main alone's tokens); the paired
+    differences, the shares and sentence (m) with the P2 comparison."""
+    j4 = [json.loads(x) for x in (work / "join4.jsonl").read_text().splitlines() if x.strip()]
+    stored = {c: {r["id"]: r for r in j4 if r["condition"] == c} for c in ("deciding", "deciding_early", "deciding_late")}
+    assert all({x["id"] for x in items} <= set(v) for v in stored.values()), "join_4's stored rows do not hold these items"
+    by_t = collections.defaultdict(list)
+    for x in dec:
+        by_t[x["task"]].append(x)
+    ka = [x for t in sorted(by_t) for x in by_t[t][:DIFF_KA_PER_TASK]]
+    keep = lambda r: {k: v for k, v in r.items() if k not in ("states", "logits")}      # noqa: E731
+    t0 = time.time()
+    J.models["main"] = o
+    recs = {"O": decode_against(J, dec, {x["id"]: stored2[(x["id"], "O")] for x in dec}, "O", "24 main alone reproduces join_3's stored O texts",
+                                out, stop, gates)}
+    write_decodes(out, recs, ["O"], "main")
+    repro = {}
+    for c in stored:
+        repro[c] = decode_against(J, ka, stored[c], c, f"40 {c} reproduces join_4's stored texts", out, stop, gates, near=True)
+    write_decodes(out, {f"{c}_reproduced": v for c, v in repro.items()}, [f"{c}_reproduced" for c in repro], "main")
+    J.p_main = {"U": o.lm_head.weight.detach().float(), "norm": o.model.norm}     # P2 reads main's raw lm_head and final norm only
+    for c in ("PD_zero", "PD_early_zero", "PD_late_zero", "P2_zero"):
+        k = (f"41 {c[:-5]} with main's own writes as the donor's gives main alone's tokens" if c != "P2_zero" else
+             "44 P2 with S as both donors gives main alone's tokens")
+        bad = [x["id"] for x in ka if J.decode(x, c)["tokens"] != recs["O"][x["id"]]["tokens"]]
+        J.memo.clear()
+        gates[k] = not bad
+        if bad:
+            out.save("diff_zero", {"gate": k, "differ": bad}, time.time())
+            stop("known answer " + k.split()[0])
+    t0 = time.time()
+    for n, x in enumerate(dec):
+        here = ("PD", "PD_early", "PD_late", "P2")
+        for c in here:
+            recs.setdefault(c, {})[x["id"]] = keep(J.decode(x, c))
+            J.memo.clear()
+        write_decodes(out, {c: {x["id"]: recs[c][x["id"]]} for c in here}, here, "main")
+        out.save("progress", {"items_done": n + 1, "of": len(dec), "forwards": dict(J.forwards), "memory": T.memory()}, t0)
+    for c in stored:
+        recs[c] = {x["id"]: stored[c][x["id"]] for x in dec}
+    P = {f"{x}-{y}": diff_pair(items, recs, x, y) for j, ctl in DIFF3_PAIRS_M for x, y in ((j, ctl), (j, "O"), (ctl, "O"))}
+    P.update({"deciding-P2": diff_pair(items, recs, "deciding", "P2"), "P2-O": diff_pair(items, recs, "P2", "O")})
+    out_s = {}
+    for j, ctl in DIFF3_PAIRS_M:
+        sh = ratio_summary(items, recs, (ctl, "O"), (j, "O"))
+        out_s[j] = {"sentence": m_sentence(P[f"{j}-{ctl}"]["edit"]["strict"]["mean"]), "share": sh,
+                    "share_text": NO_SHARE if sh["share"] is None else f"share {sh['share']:.3f} ({sh['lo']:.3f} to {sh['hi']:.3f})",
+                    "texts_equal_join_control": equal_texts(recs, j, ctl)}
+    return {"differences": P, "sentences": out_s, "p2": {"sentence": p2_main_sentence(P["deciding-P2"]["edit"]["strict"]["mean"]),
+                                                         "texts_equal_deciding_p2": equal_texts(recs, "deciding", "P2")},
+            "accuracy": {c: diff_acc(items, recs, c) for c in recs}, "counts": diff_counts(items, recs, [c for c in recs if c != "O"], "O"),
+            "stored": "deciding, deciding_early and deciding_late are join_4's stored rows (known answer 40 re-decodes 4 items per task of each)"}
+
+
+def run_diff3h(a, J, M, o, lib, items: list, dec: list, others: dict, dev: dict, joins: list, work, out, stop, gates: dict) -> dict:
+    """diff_3 run H at the stage-1-end host: H alone (27: map_1's stored texts); dF_proc from diff_2b's stored rows (42: re-decoded on 4
+    items per task with the rebuilt maps it reproduces them, near-tie rule) against P1H_proc, dF_proc_early against P1H_proc_early; for each
+    residual layer l in the joins, dR_l and PR_l on the 200 and dR_l_other on the subset, with the rotation fitted on the residual states
+    after layer l over the task-format fit text; 43: every control and dR arm with S as both donors adds exactly 0 and gives H alone's
+    tokens. The paired differences and sentence (h)."""
+    check_s_norm(J, o)
+    m1 = [json.loads(x) for x in (work / "alone.jsonl").read_text().splitlines() if x.strip()]
+    stored_h = {r["id"]: r for r in m1 if r.get("host") == MAP_HOST and r["condition"] == "O"}
+    by_task = collections.defaultdict(list)
+    for x in items:
+        by_task[x["task"]].append(x["id"])
+    sub_ids = {i for t, v in by_task.items() for i in random.Random(f"{MAP_SEED}:sub:{t}").sample(v, min(SUBSET_PER_TASK, len(v)))}
+    assert {r["id"] for r in m1 if r.get("host") == MAP_HOST and r["condition"] == "F_shuffled"} == sub_ids, "the subset rule does not give map_1's subset"
+    d2 = [json.loads(x) for x in (work / "diff2b.jsonl").read_text().splitlines() if x.strip()]
+    stored_p = {r["id"]: r for r in d2 if r.get("host") == MAP_HOST and r["condition"] == "dF_proc"}
+    assert set(stored_p) == {x["id"] for x in items}, "diff_2b's stored dF_proc rows are not these items"
+    layers = tuple(l for l in RESID_LAYERS if f"dR_{l}" in joins)
+    by_t = collections.defaultdict(list)
+    for x in dec:
+        by_t[x["task"]].append(x)
+    ka = [x for t in sorted(by_t) for x in by_t[t][:DIFF_KA_PER_TASK]]
+    keep = lambda r: {k: v for k, v in r.items() if k not in ("states", "logits")}      # noqa: E731
+    t0 = time.time()
+    J.models["main"] = o
+    host, facts = load_host(J, M, o, MAP_HOST, gates, out, stop, "H")
+    J.keep_resid = layers
+    recs = {"O": decode_against(J, dec, stored_h, "O", "27 H alone reproduces map_1's stored O texts", out, stop, gates)}
+    write_decodes(out, recs, ["O"], MAP_HOST)
+    qs = I_load(work)
+    held = qs[a.fit_prompts:a.fit_prompts + a.heldout_prompts]
+    fit_prompts = qs[:a.fit_prompts] + dev_prompts(dev, items, a.dev_per_task)
+    train, held_m, _, _, _ = map_moments(o, host, fit_prompts + held, J.otok, len(fit_prompts), landed_outputs, "main")
+    J.diff_maps = {"proc": proc_maps(train)}
+    del train, held_m
+    rot_rec = {}
+    if layers:
+        rtrain, rheld, rshuf, _, _ = map_moments(o, host, fit_prompts + held, J.otok, len(fit_prompts), lambda m, i: residual_outputs(m, i, layers), "main")
+        MA, HA = collections.defaultdict(list), collections.defaultdict(list)
+        for x in dec:
+            ids = [J.otok.bos_token_id] + J.otok.encode(x["context"], add_special_tokens=False)
+            rm, rh = residual_outputs(o, ids, layers), residual_outputs(host, ids, layers)
+            for l in layers:
+                MA[l].append(rm[l][-1])
+                HA[l].append(rh[l][-1])
+        for l in layers:
+            R, A = resid_rotation(rtrain, l)
+            _, A_sh = resid_rotation(rshuf, l)
+            d, kw = R.shape[0], {"dtype": R.dtype, "device": R.device}
+            J.diff_maps[f"rot{l}"] = {l: R}
+            tr = transport(dec, {l: torch.stack(MA[l])}, {l: torch.stack(HA[l])}, {f"rot{l}": {l: R}}, (f"rot{l}",))
+            rot_rec[l] = {"heldout_error": map_error(A, rheld, l), "identity": map_error(torch.cat([torch.eye(d, **kw), torch.zeros(1, d, **kw)]), rheld, l),
+                          "mean_predictor": map_error(torch.cat([torch.zeros(d, d, **kw), (rtrain.C[l][-1] / rtrain.n)[None]]), rheld, l),
+                          "shuffled": map_error(A_sh, rheld, l), "scale": float(R.norm() / d ** 0.5), "transport_cosine": tr["transport_cosine"][f"rot{l}"],
+                          "transport_identity": tr["transport_cosine"]["identity"]}
+        del rtrain, rheld, rshuf
+    out.save("diff3_fit", {"rotations": rot_rec, "layers": list(layers), "memory": T.memory()}, t0)
+    repro = decode_against(J, ka, stored_p, "dF_proc", "42 dF_proc reproduces diff_2b's stored texts", out, stop, gates, near=True)
+    write_decodes(out, {"dF_proc_reproduced": repro}, ["dF_proc_reproduced"], MAP_HOST)
+    zeros = ["P1H_proc_zero", "P1H_proc_early_zero"] + [f"{k}_{l}_zero" for l in layers for k in ("dR", "PR")]
+    for c in zeros:
+        k = f"43 {c[:-5]} with S as both donors gives H alone's tokens"
+        bad = [x["id"] for x in ka if J.decode(x, c)["tokens"] != recs["O"][x["id"]]["tokens"]]
+        J.memo.clear()
+        gates[k] = not bad
+        if bad:
+            out.save("diff_zero", {"gate": k, "differ": bad}, time.time())
+            stop("known answer 43")
+    t0 = time.time()
+    full = ["P1H_proc", "dF_proc_early", "P1H_proc_early"] + [f"{k}_{l}" for l in layers for k in ("dR", "PR")]
+    for n, x in enumerate(dec):
+        here = full + ([f"dR_{l}_other" for l in layers] if x["id"] in sub_ids else [])
+        for c in here:
+            recs.setdefault(c, {})[x["id"]] = keep(J.decode(x, c, other=others[x["id"]] if c.endswith("_other") else None))
+            J.memo.clear()
+        write_decodes(out, {c: {x["id"]: recs[c][x["id"]]} for c in here}, here, MAP_HOST)
+        out.save("progress", {"items_done": n + 1, "of": len(dec), "forwards": dict(J.forwards), "memory": T.memory()}, t0)
+    recs["dF_proc"] = {x["id"]: stored_p[x["id"]] for x in dec}
+    arms = [("dF_proc", "P1H_proc", None), ("dF_proc_early", "P1H_proc_early", None)] + [(f"dR_{l}", f"PR_{l}", f"dR_{l}_other") for l in layers]
+    P = {}
+    for arm, ctl, oth in arms:
+        P.update({f"{arm}-O": diff_pair(items, recs, arm, "O"), f"{arm}-{ctl}": diff_pair(items, recs, arm, ctl), f"{ctl}-O": diff_pair(items, recs, ctl, "O")})
+        if oth:
+            P.update({f"{arm}-{oth}": diff_pair(items, recs, arm, oth), f"{oth}-O": diff_pair(items, recs, oth, "O")})
+    g = lambda k: P[k]["edit"]["strict"]["mean"]      # noqa: E731
+    sent = {arm: {"sentence": h_sentence(g(f"{arm}-O"), g(f"{arm}-{ctl}"), g(f"{arm}-{oth}") if oth else None),
+                  "texts_equal_arm_control": equal_texts(recs, arm, ctl)} for arm, ctl, oth in arms}
+    return {"differences": P, "sentences": sent, "rotations": rot_rec, "accuracy": {c: diff_acc(items, recs, c) for c in recs},
+            "counts": diff_counts(items, recs, [c for c in recs if c != "O"], "O"),
+            "stored": "dF_proc is diff_2b's stored rows (known answer 42 re-decodes 4 items per task)", "host_facts": {**facts, "tensor_summary": tensor_summary(facts)}}
+
+
 def I_load(work) -> list:
     from infra.pg import bytegraft_items as I
     return I.load_set(work / "questions.jsonl")
@@ -2760,6 +3096,9 @@ def main() -> None:
     ap.add_argument("--fresh-tasks", type=int, default=5)
     ap.add_argument("--diff1-from", help="diff_2 A: diff_1's decodes.jsonl (its stored dF_U rows, known answer 32)")
     ap.add_argument("--dist1-from", help="diff_2 B: dist_1's decodes.jsonl (the earlier hosts' stored host-alone rows, known answer 35)")
+    ap.add_argument("--diff3", choices=("m", "h"), help="diff_3: run M (main: joins against their direct-path controls) or run H (stage 1's end)")
+    ap.add_argument("--join4-from", help="diff_3 M: join_4's decodes.jsonl (deciding, deciding_early, deciding_late, known answer 40)")
+    ap.add_argument("--diff2b-from", help="diff_3 H: diff_2b's decodes.jsonl (dF_proc at H, known answer 42)")
     a = ap.parse_args()
     if not a.items_only:
         missing = [k for k in ("dev", "published", "rows_f", "rows_o", "heads", "pointer", "p0") if getattr(a, k) is None]
@@ -2768,7 +3107,7 @@ def main() -> None:
         "--sample pair, --items-b, --exclude-from go together, strict"
     joins = a.joins.split(",")
     srows, mapmode = "S_rows" in joins, bool(set(joins) & set(MAPS))
-    assert set(joins) <= set(JOINS) and ({"all"} if a.localize else set() if srows or mapmode or "dF_act" in joins or a.diff2 else {"all", "S"}) <= set(joins), joins
+    assert set(joins) <= set(JOINS) and ({"all"} if a.localize else set() if srows or mapmode or "dF_act" in joins or a.diff2 or a.diff3 else {"all", "S"}) <= set(joins), joins
     assert mapmode == bool(a.nomap_from) and (not mapmode or (MAP_REQUIRED <= set(joins) <= set(MAPS) - {"self_map"} and a.sample == "join2"
                                                               and a.earlier_strict and a.questions and not a.localize and not a.host_revision)), \
         "map_1: --joins F_map,S_map,main_map,F_shuffled[,F_procrustes] with --nomap-from and --questions, on an earlier strict run's items"
@@ -2788,13 +3127,21 @@ def main() -> None:
                          and a.alone_from and a.ids_from and not a.localize and not a.host_revision
                          and a.diff1_from and (bool(a.fresh_from) == (diff2 == "a")) and (bool(a.dist1_from) == (diff2 == "b"))), \
         "diff_2: --joins of run A or B exactly, with --alone-from, --ids-from, --diff1-from and --questions; A with --fresh-from, B with --dist1-from"
-    assert diffmode == bool(a.srows_from) and (diffmode or diff2 or not a.alone_from) and (not diffmode or DIFF_LAUNCH <= set(joins) <= DIFF_LAUNCH | set(DIFF_RAND.values())
+    assert diffmode == bool(a.srows_from) and (diffmode or diff2 or a.diff3 == "h" or not a.alone_from) and (not diffmode or DIFF_LAUNCH <= set(joins) <= DIFF_LAUNCH | set(DIFF_RAND.values())
                                                                     and a.sample == "join2" and a.earlier_strict and a.questions and a.ids_from
                                                                     and not a.localize and not hosts), \
         "diff_1: --joins of the five dF maps, dF_idH and the four other-item controls (random controls optional), with --alone-from, " \
         "--srows-from, --questions and --ids-from, on an earlier strict run's items"
-    assert not a.questions or hosts or "F_map" in joins or diffmode or diff2, "--questions goes with --host-revision, map_1, diff_1 or diff_2"
-    f_stored = a.localize or bool(hosts) or srows or "F_map" in joins or diffmode or bool(diff2)      # F's records are the earlier run's; F is not decoded here
+    diff3 = a.diff3
+    resid_ok = all({f"dR_{l}", f"PR_{l}", f"dR_{l}_other"} <= set(joins) or not {f"dR_{l}", f"PR_{l}", f"dR_{l}_other"} & set(joins) for l in RESID_LAYERS)
+    assert not diff3 or (a.sample == "join2" and a.earlier_strict and not a.localize and not a.host_revision and
+                         (set(joins) == DIFF3_M and a.join4_from and not a.diff2b_from if diff3 == "m" else
+                          DIFF3_H_BASE <= set(joins) <= DIFF3_H_BASE | {f"{k}_{l}{e}" for l in RESID_LAYERS for k, e in (("dR", ""), ("PR", ""), ("dR", "_other"))}
+                          and resid_ok and a.diff2b_from and a.alone_from and a.ids_from and a.questions and not a.join4_from)), \
+        "diff_3: run M with --joins deciding,deciding_early,deciding_late,PD,PD_early,PD_late,P2 and --join4-from; run H with dF_proc, P1H_proc, " \
+        "dF_proc_early, P1H_proc_early and, per residual layer, dR_l, PR_l and dR_l_other, with --diff2b-from, --alone-from, --ids-from, --questions"
+    assert not a.questions or hosts or "F_map" in joins or diffmode or diff2 or diff3 == "h", "--questions goes with --host-revision, map_1, diff_1, diff_2 or diff_3 H"
+    f_stored = a.localize or bool(hosts) or srows or "F_map" in joins or diffmode or bool(diff2) or bool(diff3)      # F's records are the earlier run's; F is not decoded here
     from infra.aws_pg.jobs.bytegraft_args import write_args
     write_args(a)
     if a.core == "real":
@@ -2820,7 +3167,8 @@ def main() -> None:
         (work / "nomap.jsonl").write_bytes(read_bytes(a.nomap_from))
     if a.alone_from:
         (work / "alone.jsonl").write_bytes(read_bytes(a.alone_from))
-    for flag, name in ((a.srows_from, "srows.jsonl"), (a.fresh_from, "fresh.json"), (a.diff1_from, "diff1.jsonl"), (a.dist1_from, "dist1.jsonl")):
+    for flag, name in ((a.srows_from, "srows.jsonl"), (a.fresh_from, "fresh.json"), (a.diff1_from, "diff1.jsonl"), (a.dist1_from, "dist1.jsonl"),
+                       (a.join4_from, "join4.jsonl"), (a.diff2b_from, "diff2b.jsonl")):
         if flag:
             (work / name).write_bytes(read_bytes(flag))
     assert not hosts or HOST_REVISIONS["main"][0] == M.PINS["token_1b"]["revision"], "dist_1's main is not the pinned token model"
@@ -2888,7 +3236,7 @@ def main() -> None:
         if a.ids_from:
             assert ids == json.loads(read_bytes(a.ids_from))["steps"]["items"]["ids"], "the items are not the earlier run's"
             rec["ids_equal"] = a.ids_from
-        if hosts or srows or "F_map" in joins or diffmode or diff2:     # dist_1, srows_1, map_1, diff_1 and diff_2: the word tasks only
+        if hosts or srows or "F_map" in joins or diffmode or diff2 or diff3:     # dist_1, srows_1, map_1, diff_1, diff_2, diff_3: the word tasks only
             ids = [i for i in ids if published[i]["task"] in WORD_TASKS]
             items = [published[i] for i in ids]
             rec["word_tasks_only"] = list(WORD_TASKS)
@@ -3044,6 +3392,13 @@ def main() -> None:
             n_joined, n_plain, ka = len(DIFF2_HOSTS) * (1 + share) + 2 * (1 + share), len(DIFF2_HOSTS) + 1, 0
             extra = len(dec) * joined_s / 60 + 3.0
         every = (tokens(dec) * n_joined + per_item * ka) * joined_s / 60 + O_STEP_S * tokens(dec) * n_plain / 60 + extra
+    if diff3:                       # diff_3: M, three controls and P2 on 200 and 140 known-answer decodes; H, the joined conditions on 200, the controls on the subset,
+        per_item = tokens(dec) / max(1, len(dec))     # 20 re-decodes and 20 per zero gate, the moments
+        share = min(1.0, SUBSET_PER_TASK * len(WORD_TASKS) / max(1, len(dec)))
+        n_l = sum(f"dR_{l}" in joins for l in RESID_LAYERS)
+        n_joined, ka, extra = ((4, 7 * DIFF_KA_PER_TASK * len(WORD_TASKS), 1.0) if diff3 == "m" else
+                               (3 + 2 * n_l + share * n_l, (3 + 2 * n_l) * DIFF_KA_PER_TASK * len(WORD_TASKS), 3.5))
+        every = (tokens(dec) * n_joined + per_item * ka) * joined_s / 60 + O_STEP_S * tokens(dec) / 60 + extra
     out.save("plan", {"items": len(items), "gold_tokens": gold_tokens, "joined_decodes": len(items) * len(joined),
                       "question_prompt_rows_mean": rows(qd) if qd else None, "measured_prompt_rows_mean": rows(k_items),
                       "question_step_scale": scale, "hosts": max(1, len(hosts)), "minutes_at_measured_joined_step": round(minutes, 1),
@@ -3054,6 +3409,47 @@ def main() -> None:
                               "--max-minutes reads minutes_every_decode"}, time.time())
     if a.max_minutes is not None and every > a.max_minutes:
         stop(f"the plan's estimate is above {a.max_minutes} minutes")
+    if diff3:                                  # diff_3: run M or H, then done
+        two = lambda P, k, scope="edit": (f"strict {json.dumps(P[k][scope]['strict']['mean'])}, lenient "      # noqa: E731
+                                          f"{json.dumps(P[k][scope]['lenient']['mean'])} ({P[k][scope]['items']} items)")
+        if diff3 == "m":
+            dr = run_diff3m(a, J, M, o, items, dec, stored2, work, out, stop, gates)
+            P = dr["differences"]
+            for j, ctl in DIFF3_PAIRS_M:
+                v = dr["sentences"][j]
+                print(f"[diff3 M] {j}: {v['sentence']}; {v['share_text']} ({j} − {ctl}: {two(P, j + '-' + ctl)}; {j} − main alone: {two(P, j + '-O')}; "
+                      f"{ctl} − main alone: {two(P, ctl + '-O')}; texts equal on {v['texts_equal_join_control']} items)", flush=True)
+            print(f"[diff3 M] P2: {dr['p2']['sentence']} (deciding − P2: {two(P, 'deciding-P2')}; P2 − main alone: {two(P, 'P2-O')}; "
+                  f"P2 stops at end of text on {dr['counts']['P2']['stopped_at_end_of_text']} of 200; texts equal to deciding's on "
+                  f"{dr['p2']['texts_equal_deciding_p2']} items)", flush=True)
+            summary = {"sentences": {**{j: f"{v['sentence']}; {v['share_text']}" for j, v in dr["sentences"].items()}, "P2": dr["p2"]["sentence"]}}
+            tag = "main"
+        else:
+            j3o = json.loads(read_bytes(a.ids_from))["steps"]["items"]["others"]
+            others = {x["id"]: published[j3o[x["id"]]["id"]] for x in dec}
+            assert all(other_ok(x, others[x["id"]], lib.core.score.YES_NO) and others[x["id"]]["task"] == x["task"] for x in items), \
+                "join_3's other item breaks the other-item rule"
+            dr = run_diff3h(a, J, M, o, lib, items, dec, others, dev, joins, work, out, stop, gates)
+            P = dr["differences"]
+            for arm, v in dr["sentences"].items():
+                ctl = {"dF_proc": "P1H_proc", "dF_proc_early": "P1H_proc_early"}.get(arm, "PR_" + arm.split("_")[-1])
+                oth = f"{arm}_other" if arm.startswith("dR_") else None
+                print(f"[diff3 H] {arm}: {v['sentence']} ({arm} − H alone: {two(P, arm + '-O')}; − {ctl}: {two(P, arm + '-' + ctl)}; {ctl} − H alone: "
+                      f"{two(P, ctl + '-O')}" + (f"; − its other-item control: {two(P, arm + '-' + oth)}" if oth else "")
+                      + f"; texts equal to {ctl}'s on {v['texts_equal_arm_control']} items)", flush=True)
+            print(f"[diff3 H rotations] {json.dumps(dr['rotations'])}", flush=True)
+            summary = {"sentences": {k: v["sentence"] for k, v in dr["sentences"].items()}}
+            tag = "H"
+        for c, v in dr["accuracy"].items():
+            print(f"[diff3 per condition] {tag} {c}: right per task, strict "
+                  + json.dumps({t: round(r["mean"], 3) for t, r in v["all"]["strict"].items() if t != "mean"}) + ", lenient "
+                  + json.dumps({t: round(r["mean"], 3) for t, r in v["all"]["lenient"].items() if t != "mean"})
+                  + (f"; {json.dumps(dr['counts'][c])}" if c in dr["counts"] else ""), flush=True)
+        out.save("results", {"diff3": dr}, time.time())
+        out.m["status"] = "ok"
+        out.save("summary", {**summary, "gates": gates, "forwards": dict(J.forwards), "memory": T.memory()}, time.time())
+        print("BYTEGRAFT_JOIN_OK", flush=True)
+        return
     if diff2:                                  # diff_2: run A or B, then done
         two = lambda P, k, scope="edit": (f"strict {json.dumps(P[k][scope]['strict']['mean'])}, lenient "      # noqa: E731
                                           f"{json.dumps(P[k][scope]['lenient']['mean'])} ({P[k][scope]['items']} items)")

@@ -1,6 +1,93 @@
 # join_1 to join_4 and pair_1: notes for a reviewer
 
-diff_2, diff_1, map_1, then dist_1 and srows_1 (2026-11-11) are first, then pair_1, join_4, join_3, join_2 and join_1 as they were reviewed (status and test counts updated).
+diff_3, diff_2, diff_1, map_1, then dist_1 and srows_1 (2026-11-11) are first, then pair_1, join_4, join_3, join_2 and join_1 as they were reviewed (status and test counts updated).
+
+# diff_3 (2026-11-11)
+
+Same job file, `--diff3 m` (GRAFT step 23; the coordinator's brief with its frozen rules). Built, not launched. Scope cut by the
+coordinator during the build: run M only is to be launched. Run H (`--diff3 h`: dF_proc against P1H_proc, the residual rotations dR_5, dR_8,
+dR_11 with PR_l and dR_l_other) was already written and its dry-run checks pass; it stays in the file, is not launched, and got no further
+work (the cross-network line reduces to proxy tuning, which is published). Weight-free tests in `bytegraft_dryrun_join.py`: 129 checks,
+all pass (diff_3 7: `test_diff3` 5, two of them run H's residual hook and rotation; `test_job_diff3m` 1; `test_job_diff3h` 1, left in).
+
+## Run M (`results/bytegraft/join/diff_3m`), host main, the 200 word items
+
+- Joins, replace form at the deciding rows (O's last prompt row and every generated row, among the rows both parses match): `deciding`
+  (every head of layers 0 to 15), `deciding_early` (layers 0 to 11), `deciding_late` (layers 12 to 15). These are join_4's rows, read by
+  true label from join_4's `decodes.jsonl`. Settings checked against the real files: join_4 ran `--sample join2 --strict --earlier-strict`
+  on join_3's items (its `args.json`), its three conditions hold all 200 ids, the decode length is `len(gold) + EXTRA_NEW` at join_4's
+  commit 425fde913 and now, the head sets are the same (`LATE = 4`: late = layers 12 to 15, early = the rest), and the scoring modules
+  are unchanged since that commit. srows_1's `deciding` rows equal join_4's on the 200 (text and tokens), so join_4's file is the one read.
+  Known answer 40 re-decodes 4 items per task of each join and requires join_4's texts (near-tie rule, TOL_ORDER 1e-3); nothing is
+  re-decoded on all 200.
+- Direct-path controls `PD`, `PD_early`, `PD_late`: at each deciding row and step, Σ over the layer set of [n_l(F_out_l) − n_l(main_out_l)]
+  added once to main's final-norm input, nothing written in the body (`DirectAdd`). F_out_l is F's o_proj output at its row matched to
+  main's (F's head inputs times F's o_proj weight, the same vector the replace form writes); n_l is main's post_attention_layernorm of
+  layer l, called through `forward`. **The definition of the direct path here:** main_out_l is main's own o_proj output at that row in
+  the same forward that carries the control. That forward writes nothing in the body, so it is main's unmodified forward, and the sum is
+  the landed change the replace form makes at each layer when every other layer is untouched. It is not the landed change inside the
+  join's own forward, where later layers' main_out_l already see the earlier replacements.
+- The hooks on main, transformers 4.57.3 (the baked venv, `bytegraft_bake.py:23`; read from the public v4.57.3 source):
+  `Olmo2Attention.forward` computes `attn_output = self.o_proj(attn_output)` (`modeling_olmo2.py:197`), so a forward hook on o_proj
+  reads main_out_l and changes nothing; the decoder layer then calls `hidden_states = self.post_attention_layernorm(hidden_states)` and
+  adds the residual (`:250-251`); the layer loop (`:376-385`) ends and `Olmo2Model.forward` calls `hidden_states = self.norm(hidden_states)`
+  once (`:387`); a forward pre-hook on `model.norm` adds the sum at the deciding rows of its input. `logits_to_keep` is 0 (`:421`), so
+  `self.lm_head(hidden_states[:, slice_indices, :])` (`:454-455`) reads every row. The hook asserts one norm call and one o_proj call per
+  layer of the set per forward.
+- Main alone on the 200 (known answer 24: join_3's stored texts).
+- `P2` on main (the comparison in published form, owed since research pass 7; added by the coordinator during the build): exactly
+  diff_2a's `P2` with main as the host. At each deciding row and step, main's logits get + U_main · n_final,main(x_F) − U_main ·
+  n_final,main(x_S), U_main main's raw lm_head weight, n_final,main main's final norm, x_F and x_S the donors' residual states after
+  their last body layer at the row matched to main's (`logit_step`, `LogitAdd`: a forward hook on lm_head's output, `modeling_olmo2.py:454-455`).
+  P1's U′ and r_main are not built here (P2 does not read them).
+- Known answers: main's 1 to 6; 13 and 14 (the row-set identities, run because the joins are row-set conditions); 24; 40 for each join;
+  41 for each control: with main's own writes passed as the donor's (`PD_zero`, `PD_early_zero`, `PD_late_zero`) the addition is exactly
+  0 and the tokens are main alone's, on 4 items per task; 44: `P2` with S as both donors (`P2_zero`) gives main alone's tokens on the
+  same 20 items.
+
+## Sentence (m) (frozen; edit tasks, 160 items, strict, lenient beside, paired intervals)
+
+For each layer set: "the body takes part" when (join − its direct-path control) has its interval above 0; "a direct write to the final
+norm accounts for it" when the interval holds 0 or lies below 0 (`m_sentence`). Beside each, the share (control − main alone) / (join −
+main alone): the ratio of the two task-mean differences, with a paired bootstrap interval of the ratio from the same task draws
+(`ratio_summary`); "no share: the join's gain is not above 0" when the denominator's interval holds 0 or lies wholly below 0 (decided: a
+ratio over a negative gain is not a share; the brief names only "holds 0"). The published comparison: "proxy tuning on body outputs
+reaches the join on main" when (deciding − P2) has an interval that holds 0 or lies below 0, else "the join on main is above proxy tuning on
+body outputs" (`p2_main_sentence`), with that difference and its interval printed, P2 − main alone beside, P2's stops at end of text, and
+the number of items on which P2's and deciding's texts are equal. Printed for every condition: right per task (both rules),
+fixed and broken against main alone, texts that differ, stops at end of text, contains_word's Yes and No; for each join and its control,
+the number of items on which the two texts are equal. Rows are written per item under their true condition and host (`write_decodes`); the
+re-decoded join rows as `<join>_reproduced`.
+
+## What could not be built as written, or was decided
+
+1. The no-share rule also covers a gain interval wholly below 0 (above).
+2. The stored joins are join_4's rows (all three conditions in one file, the same rows as srows_1's `deciding`); no condition differed in
+   any setting, so none is re-decoded on all 200.
+3. Run H is in the code and the dry run (`run_diff3h`, `ResidAdd`, `resid_rotation`, `test_job_diff3h`), not launched (scope cut).
+
+## Sizing
+
+Run M: GPU-minutes ≈ 7.5 + 0.5 + 140 · 7.9 · j / 60 + 4 · s · j / 60, with s = 1,575 decoded steps on the 200 items and j = 0.17 s per joined
+step (diff_2a measured 2,635 s over 16,765 joined forwards, 0.157 s). Terms: start, loading and main's known answers; main alone;
+known answers 40, 41 and 44 (140 decodes); PD, PD_early, PD_late and P2 on 200 (800 joined decodes). About 7.5 + 0.5 + 3.1 + 17.9 = 29
+GPU-minutes. `--max-minutes 80`.
+Peak: three models (F, S, main), as srows_1.
+
+## Launch (checked with `BG_DRY=1`; nothing launched)
+
+`BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B/snapshots/a1847dff35000b4271fa70afc5db10fd29fedbdf,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/diff_3m --args " --out /work/out --sample join2 --items-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/decodes.jsonl --ids-from s3://pg-lineage-769063704696/results/bytegraft/join/join_3/out/metrics.json --per-task 40 --strict --earlier-strict --diff3 m --joins P2,PD,PD_early,PD_late,deciding,deciding_early,deciding_late --join4-from s3://pg-lineage-769063704696/results/bytegraft/join/join_4/out/decodes.jsonl --max-minutes 80 --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/"`
+
+## Tests (diff_3)
+
+`test_diff3`: every branch of (m) and (h), and both branches of the P2 sentence; the share is 0.5 on a constructed case with its interval around it, and "no share" when the
+gain holds 0 and when it lies below 0. On a host whose body passes the added vectors on unchanged (`IdentityBody`), each replace-form
+join at the deciding rows equals its PD control (max logit gap below 1e-4, while the join moves the logits), and each zero variant gives
+the host alone bit-equal. Run H's pieces are also tested here: the residual hook adds exactly at layer 8's output, at the deciding rows
+only, once per forward, and layer 9 reads the changed output; `resid_rotation` recovers 1.6 Rotᵀ for a known non-symmetric rotation.
+`test_job_diff3m`: run M end to end on the diff fakes with join_4-style stored rows; exit 0, known answers 1 to 6, 13, 14, 24, three 40s
+and three 41s, and 44; a sentence, a share and an equal-text count per layer set; the P2 sentence, deciding − P2 and P2's counts;
+no two rows share a key. `test_job_diff3h` (run H, left in).
 
 # diff_2 (2026-11-11)
 
