@@ -2353,4 +2353,99 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
 - **Limits:** one run; 20 CUTE items per task; the questions are 400 items of one dataset in five categories; question scoring is
   exact match after normalization, a lower bound on right answers (`jeopardy:00343`); the control moved (S − O −0.0575 on the
   questions).
+- **Added 2026-11-11, after this entry was written: contains_char by kind of word, the all-heads join against O alone**
+  (recomputed from the stored rows: `out/decodes.jsonl` of `join_1`, `join_3` and `pair_1`, conditions `all` and `O`; the word,
+  `stratum` and `word_rank` from `bank/smoke_7/season_1/{published,dev}.jsonl`; equal to `results/pair_1/readouts.json`
+  `b_contains_char_by_word_length`).
+  - Words of 1 to 3 letters (published; `join_3`; all 19 have 3 letters; strict): joined 18 of 19, O 9 of 19.
+  - Rare words of 4 or more letters (`join_1`'s 20 dev items, stratum "fresh", `word_rank` 151,943 to 310,036, median 233,174;
+    for example "nomadism", "genista", "forktail"): joined 16 of 20, O 8 of 20. Scored on the first len(gold) bytes: these decodes
+    stop there when right, so the strict rule cannot be applied.
+  - Published words of 4 or more letters (`join_3` 21 and `pair_1` 20; strict; the published items store no `word_rank`; for
+    example "information", "brand", "committee"): joined 26 of 41, O 22 of 41.
+  - The coordinator's reading, untested: a rare word is split into several rows, so its letters lie across rows; a common word
+    sits in one row, where `letters_1` found the middle letters unreadable.
 
+## 2026-11-11, bench question `q_token_rows` (`bench_3`): the token model's residual rows written into F at its prompt rows after 4 of 16 layers leave F's question score where it was (300 test questions: 0.390 against F alone's 0.400; another question's rows 0.040) and lower CUTE from 0.5375 to 0.333; printed: "CUTE falls"
+
+- **Run:** `bench/q_token_rows.py` at `237da289f` (its docstring holds the three lines of `GRAFT.md` first steps, 18, the row rule,
+  the known answers and the frozen readings); results `results/bench_q3/q_token_rows.json` and `results/bench_q3/README.md` at
+  `6ff0a4706` (a copy at `<session>/q3/q_token_rows.json`). Session `s3://pg-lineage-769063704696/results/bytegraft/bench/bench_3`,
+  server `bytegraft_bench` at `c55069b3b57f` (`requests[].commit`; `out/args.json` `PG_GIT_SHA`), start-up known answers a to g
+  passed (README). Instance `i-08036415cf07cb6e9`, g6e.2xlarge, launched 07:52:56Z (EC2 `LaunchTime`, read-only at 08:44Z), first
+  heartbeat 07:53:36Z; 20 requests, 1,260.1 server seconds (`server_seconds`); stopped by `in/stop.json` (08:26:05Z), STATUS
+  `exit=0` at 08:26:13Z; EC2 state `terminated` at 08:44Z. The README gives 08:32:29Z as the end, about 40 instance-minutes from
+  launch; the compute tally counts 0.54 h, first heartbeat to STATUS. Seconds per full F decode (`seconds_per_full_F_decode`):
+  0.48 to 0.54 on the questions (48 bytes; 0.29 at point 7, where 74 of 100 decodes ended early on the end-of-text class), 0.25 on
+  CUTE.
+- **What ran.** Host F (`allenai/Bolmo-1B`), donor O (`allenai/OLMo-2-0425-1B`). O's residual-stream rows were captured on the
+  prompt and written in place of F's prompt rows at one point, wherever a host row and a donor row cover the same bytes (no map;
+  BOS left out); F then generated with those rows in its cache. Rows written (`row_map.summary`): on the questions 0.950 of F's
+  prompt rows on average (lowest item 0.878; 0.918 of O's rows), on CUTE 0.951 (lowest item 0.872); F's last prompt row ends at the
+  last prompt byte and is matched on every item (`boundary_at_end` and `last_matched` 1.0 on both sets). Items: `pair_1`'s 400
+  questions (5-shot), split by seed 20261110 into 100 fit and 300 test (`split`), and its 240 CUTE items. Question scoring as in
+  `pair_1` (48 bytes, normalized exact match of the text before the first quote); CUTE strict. Points (`point_meaning`) on the fit
+  half (`fit.table`; F alone 0.33 and O alone 0.45, `fit.F_alone`, `fit.O_alone`): `input`, the stream entering body layer 0, 0.34;
+  `3`, body layer 3's output, after 4 of 16 layers, where Bolmo's stage 1 trained the encoder to agree with O ("The principle" in
+  `GRAFT.md`), 0.36; `7`, body layer 7's output, after 8 of 16 layers, 0.34. Point `3` was chosen (`fit.chosen`; the highest fit
+  accuracy, ties to the earliest) and read on the 300 test questions with two controls, O's rows from another test question (a
+  fixed derangement, `derangement`; rows matched by O's row index from the start) and S's rows from the same question, and on all
+  240 CUTE items. O alone on the test questions and on CUTE is `pair_1`'s stored condition `O`.
+- **One change made by the building agent** (docstring, "Rows"): writing the prompt rows can remove F's patch boundary at the last
+  prompt byte, so each edited decode whose last row is matched first runs a one-byte decode with the same prefill writes, and the
+  last row is written only if that boundary holds. It held on every item under O's rows and under S's rows. Under the derangement
+  the last row had a donor row on 149 of 300 items and the boundary moved on 3 (`jeopardy:00497`, `jeopardy:01106`,
+  `jeopardy:01685`), so the last row was written on 146 (`test.test_D.<id>.boundary_at_end`, `last_written`).
+- **Known answers passed** (`known`): (a) F alone through the bench equals `pair_1`'s stored F records on all 640 items (400
+  questions: answer text, closed and normalized flags; 240 CUTE: text and strict flag; `known.a.differ` empty), reading 0.3825 and
+  0.5375; (b) F's own rows captured and written back at the same rows at `input`, `3` and `7` together change 0 of 48 texts (20,853
+  row writes; `known.b.changed` empty); (c) every written row has the same byte span in the donor's rows and in the parse of the
+  host decode that wrote it (asserted on every decode).
+- **Results** (`readings`; paired bootstrap over items, 2,000 draws, 95% percentile interval; the per-item flags under `F_alone` and
+  `test.*` recompute every mean and count below):
+
+| condition | 300 test questions, normalized exact match | 240 CUTE items, strict |
+|---|---|---|
+| F alone | 0.400 (0.347 to 0.453) | 0.5375 (0.475 to 0.600) |
+| F with O's rows at point 3 | 0.390 (0.337 to 0.443) | 0.333 (0.275 to 0.396) |
+| F with O's rows from another question | 0.040 (0.020 to 0.063) | not run |
+| F with S's rows at point 3 | 0.360 (0.310 to 0.413) | not run |
+| O alone (`pair_1`'s stored rows) | 0.460 (0.403 to 0.517) | 0.183 (0.137 to 0.238) |
+
+  Paired differences against F alone: R1, questions, −0.010 (−0.043 to 0.023), 12 fixed and 15 broken (`samples.fixed_count`,
+  `broke_count`); O alone − F alone on the test questions +0.060 (`O_minus_F_on_test`). R2, CUTE, −0.204 (−0.258 to −0.150), 3
+  gained and 52 lost. R3, two-set mean, −0.107 (−0.140 to −0.075). Controls (`controls_minus_F`): the other question's rows −0.360
+  (−0.413 to −0.307); S's rows −0.040 (−0.083 to 0.003). Two-set means (`two_set_mean`; test questions and CUTE): F 0.469, F with
+  O's rows 0.362, O 0.322.
+
+  CUTE by task, right of 20, F alone → F with O's rows (from the per-item flags `F_alone.<id>.right`, `test.cute_FO.<id>.right`;
+  equal to the README): ins_word 15 → 3, swap_word 11 → 1, del_word 15 → 6, sub_word 18 → 10, contains_word 20 → 17, spell
+  14 → 12, spell_inverse 16 → 18, contains_char 10 → 11, del_char 4 → 1, sub_char 3 → 0, ins_char 2 → 0, swap_char 1 → 1.
+- **Printed readings (frozen;** `readings.sentences`**):** "CUTE falls" (R2's interval lies below 0). Not printed: "above the
+  donor: read the samples" (R1 above O − F + 0.05), "F reads the questions better through the token model's rows" (R1's interval
+  above 0), "CUTE is kept" (R2's lower end above −0.05), "above both parents on the two-set mean" (R3's interval above 0).
+- **Samples** (`samples`, full prompts there; the question rows store no probabilities; the CUTE rows store `gold_prob`, the
+  probability of each gold byte). Fixed: `jeopardy:00833`, `Question: From the Latin for about a day, these body rhythms govern
+  cycles of wakefulness & sleep\nAnswer: "`, gold `circadian rhythms`: F alone `circadian"` (wrong); F with O's rows, F with S's
+  rows and O alone `circadian rhythms"` (right); with the rows of `jeopardy:01474` F wrote `Answer: "Emily"` (wrong). Broken:
+  `jeopardy:01301`, `Question: In the 1770s this British sea captain circled Antarctica but ice packs kept him from sighting
+  land\nAnswer: "`, gold `James Cook`: F alone and O alone `James Cook"` (right); F with O's rows and F with S's rows `Captain
+  Cook"` (wrong). CUTE, lost: `published:ins_word:007070`, `Add " problems " after every " His " in " His dad laughed. ". Answer:
+  "`, gold ` His problems dad laughed.`: F alone wrote it (right); F with O's rows ` His dad problems laughed. "` (wrong; the gold
+  byte `p` after ` His ` had probability 0.093). CUTE, kept: `published:ins_word:007200`, `Add " among " after every " happy " in "
+  She is happy. ". Answer: "`: F alone and F with O's rows ` She is happy among. "` (right; lowest gold-byte probability 0.79).
+- **Readings (the coordinator's; one session, 300 test questions and 240 CUTE items):**
+  1. F's deficit on the questions is not repaired by giving it the token model's states after four layers at nearly every prompt
+     row: 0.390 against F alone's 0.400, with O alone at 0.460 on the same 300. The write matters: another question's rows give
+     0.040, so F's later layers use the written states. But O's reading of the prompt does not make F answer better.
+  2. F's editing needs its own early states: with O's rows the word tasks fall (ins_word 15 → 3, swap_word 11 → 1 of 20). The
+     coordinator's explanation, not tested here: stage 2 moved F's body far enough that O's states after layer 3 are no longer what
+     F's later layers expect, so the stage-1 agreement point does not hold for F as host. S's rows were not read on CUTE.
+  3. Both arrangements tried on this pair land between or below the parents: O's shell with F's attention writes (`pair_1`, 400
+     questions and 240 CUTE items: 0.4275 and 0.350) and F with O's rows (300 test questions and the same 240 CUTE items: 0.390 and
+     0.333). Choosing the better parent per set gives 0.4975 (`pair_1` `better_parent_two_set_mean`); F alone gives 0.460
+     (`pair_1`) and 0.469 (here).
+  4. What follows: `GRAFT.md` "State of the evidence, 2026-11-11" and first steps, 19 (`dist_1`).
+- **Limits:** one session; one row set (every matched prompt row); three points, chosen on 100 questions; CUTE read at the point
+  chosen on the questions, with no fit half of its own; questions from one dataset (Jeopardy, five categories), all decoded
+  before in `pair_1`; the derangement and S's rows on the questions only.

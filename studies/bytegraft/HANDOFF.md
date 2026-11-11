@@ -33,12 +33,13 @@ intervals are paired within task, 10,000 draws, seed 20261105 (`results/arms_1m/
 | S's body against O's | equal by hash on 176 tensors | `results/smoke_ids_1/` |
 | `letters_1` (phase 2, G1): middle letters of 594 held-out words of 6+ letters, ridge, layer by validation | own byte S 0.948, F 0.976; encoder at the word's last byte 0.13, 0.15; body's last row S 0.15, F 0.17, O 0.17; most frequent letter 0.12; first letter at the encoder's last byte S 0.17, F 0.68; exit 1 at the own-byte control's 0.95 line, every result saved | `probe/letters_1/out/metrics.json` `best`, `positive_control`; `JOURNAL.md` |
 
-**(b) What is running** (checked 07:32Z, 2026-11-11: no instance; `aws ec2 describe-instances`, running or pending, returned none;
-`pair_1`'s `i-01937378bae492899` and `jeopardy_1`'s `i-0674d92fc996a39d8` terminated. Earlier lines: 06:00Z none, 04:59Z none,
-01:00Z none, 23:50Z the bench server, 23:20Z and 21:12Z none).
+**(b) What is running** (checked 08:44Z, 2026-11-11: no instance; `aws ec2 describe-instances`, running or pending, returned none;
+`bench_3`'s `i-08036415cf07cb6e9` terminated. Earlier lines: 07:32Z none, 06:00Z none, 04:59Z none, 01:00Z none, 23:50Z the bench
+server, 23:20Z and 21:12Z none).
 
 | prefix under `results/bytegraft/` | instance | state |
 |---|---|---|
+| `bench/bench_3`: the bench server for `q_token_rows` (O's prompt rows written into F at one point; `GRAFT.md` first steps, 18) | ended | 20 requests; stopped by `stop.json`, STATUS `exit=0` written 08:26:13Z; read, `JOURNAL.md` |
 | `pair/pair_1`: O, F, the F join and the S join on 400 Jeopardy questions and 240 fresh CUTE items | ended | STATUS `exit=0` written 07:23:32Z; read, `JOURNAL.md` |
 | `bank/jeopardy_1`: the question set banked (CPU, m7i.large) | ended | STATUS `exit=0` written 06:36:55Z; read, `JOURNAL.md` |
 | `join/join_4`: F's writes only at the context rows or only at the deciding rows, and at the deciding rows by layer range | ended | STATUS `exit=0` written 05:50:32Z; read, `JOURNAL.md` |
@@ -79,7 +80,21 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 ```
 
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
-0. State at 07:35Z, 2026-11-11: `pair_1` ran and is read (`JOURNAL.md`, last entry). Items job `jeopardy_1` (`145efcd7b`,
+0. State at 08:45Z, 2026-11-11: `q_token_rows` ran and is read (`JOURNAL.md`, last entry). Bench session `bench_3` (script
+   `237da289f`, results `6ff0a4706`; server `c55069b3b57f`; `i-08036415cf07cb6e9`, g6e.2xlarge, launched 07:52:56Z, STATUS `exit=0`
+   08:26:13Z, terminated). F as host with O's residual rows written at its matched prompt rows after 4 of 16 layers (point 3, chosen
+   on 100 fit questions), read on 300 test questions (`results/bench_q3/q_token_rows.json` `readings`): F alone 0.400, F with O's
+   rows 0.390 (−0.010, −0.043 to 0.023), O's rows from another question 0.040, S's rows 0.360, O alone 0.460. CUTE, strict, 240
+   items: F alone 0.5375, F with O's rows 0.333 (−0.204); printed "CUTE falls" only. So O's reading of the prompt does not make F
+   answer better, and F's editing needs its own early states. Neither arrangement tried on this pair is above both parents
+   (`GRAFT.md`, "State of the evidence, 2026-11-11", a new section after "The principle"). A note under `pair_1` in `JOURNAL.md`
+   splits contains_char by kind of word (short words 18 of 19 against O's 9; rare dev words 16 of 20 against 8, loose rule;
+   published words of 4 or more letters 26 of 41 against 22). Nothing is on a GPU (checked 08:44Z, (b)). An independent audit of
+   `join_3`, `join_4`, `pair_1` and `q_token_rows` is running (the coordinator's report; no artifact yet). Next: `GRAFT.md` first
+   steps, 19 (`dist_1`: the same no-map join with the host replaced by earlier public checkpoints of the token model; first, which
+   checkpoints are public). Compute: 80.32 instance-hours over 115 runs, 8.63 over the 20 runs of phase 2
+   (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`).
+   Earlier line, 07:35Z: `pair_1` ran and is read (`JOURNAL.md`, last entry). Items job `jeopardy_1` (`145efcd7b`,
    `i-0674d92fc996a39d8`, m7i.large, 06:32Z to 06:37Z, exit 0); main run at `9737895c4` on `research/bytegraft-tails` (reviewed,
    W1 and W2 fixed before launch; `i-01937378bae492899`, g6e.2xlarge, 06:52:55Z to 07:23:32Z, exit 0). On 400 Jeopardy questions in
    free generation, normalized exact match (`results/bytegraft/pair/pair_1/out/metrics.json` `steps.results.pair.questions`): O

@@ -63,6 +63,37 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 - Bolmo's rows line up with tokens: Stage 1 trained the byte encoder so that O's first four layers give the same states on its pooled
   bytes as on O's embeddings, and boundaries reach over 99% of O's token ends (Bolmo §3.2.1). The two are aligned row by row.
 
+## State of the evidence, 2026-11-11 (after `join_1` to `pair_1` and `q_token_rows`)
+
+What holds. (a) F's attention outputs written into O at matched rows at every decoding step, with no training, raise O on the 12
+editing tasks from 0.227 to 0.456 under strict scoring and on the word tasks from 0.175 to 0.630 (`join_3`). Controls (`join_3`): a
+no-skill donor matched on the size of its landed change 0.190; F's writes from another item 0.031, the text following that other item
+on 397 of 480 (`results/join_3/other_follows.json`). (b) The writes at the deciding rows, about 3% of the rows, carry 0.93 to 0.99 of
+that gain, their last four layers about two thirds (0.66, 0.71; `join_4`). (c) On factual questions the joined answer is mostly the
+host's: where the parents differ it equals O's on 82 items and F's on 33 (`pair_1`; `results/pair_1/readouts.json`). So the editing
+procedure travels with the donor's attention writes and the factual answer stays with the host's shell (`pair_1`, reading 4). (d) A
+rank-1 LoRA trained on O with 97,536 rows lands where the untrained join lands: 0.444 against 0.390 over the 12 tasks, 0.545 against
+0.595 on the word tasks (`olora_2`); its decodes stop at len(gold) bytes, so it is not fully re-scored strictly (its lead about
++0.033, `AUDIT_2026-11-11.md` §8.18).
+
+What does not hold. (e) Above both parents: no arrangement tried is above F alone on CUTE plus questions; two-set means: O's shell
+with F's writes 0.389 against F's 0.460 (`pair_1`), F with O's early rows 0.362 against F's 0.469 (`q_token_rows`); the better parent
+per set 0.4975 (`pair_1`). (f) "Contains this letter" as something only the joined system does: shown clearly only on very short words
+(18 of 19 against O's 9) and on rare words (16 of 20 against 8, loose rule); on published words of 4 or more letters 26 of 41 against
+22 (`JOURNAL.md`, note under `pair_1`). A LoRA on O reads 0.76 on it, and 0.80 on the join's 20 rare words, as the join does
+(`olora_2`, `lr3e-4.results.{dev_1200,join_items}.all_items.accuracy.all.lora`; loose rule). (g) Character edits: every strict read of
+the four, for every model and join of this study, is at or below 0.25 (F alone on ins_char, `join_3`); the LoRAs read at most 0.20
+even by the loose rule (`olora_2`; phase 1: "The principle"). (h) The match connection is a probe's answer written by the host
+(`AUDIT_2026-11-11.md` §8.12).
+
+Against the plan's premise at this size. Information a host lacks can be handed over as text where the input can be changed: the word
+written letter by letter gives O 25 of 25 on spelling, which is copying the gold (bench question 1; AUDIT §8.20). A procedure can be
+had by using the donor itself: F alone 0.510 against the join's 0.456 (`join_3`). A join earns its place only where a procedure must
+run on the host's own knowledge in one pass; on this pair F's knowledge trails O's by 7.5 points only (`pair_1`).
+
+Untested. Connections found by agents (research pass 7 found no published instance; its comparison is black-box search at an equal
+number of evaluations; `research_pass_2026-11-11a.md` §5, §8). A no-map join beyond a pair built to share a body (G4; step 19).
+
 ## Hypotheses, each with what refutes it
 
 - **G1.** A word's middle letters (positions 3 to n−2, words of 6 or more letters) are not readable from O's rows or S's body rows
@@ -75,6 +106,8 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
 - **G2.** Connectors from the encoder's per-byte states into the body raise the character-level tasks above the best in-host LoRA of
   equal stored numbers. Refuted if the LoRA matches them, or if a connector trained end to end with the same numbers and data cannot
   do it either.
+  Outcome so far (2026-11-11; "State of the evidence", (d) and (g)): not shown; the connector planned for the character edits
+  (`connector_2`, first steps 7) was not run, no strict read of them is above 0.25, and the LoRA trained on O lands where the join lands.
 - **G3.** Connectors found by local tests, one channel per agent, reach a stated share of what the same connector reaches when trained
   end to end, with less data. Refuted if far below; the share is fixed before the run.
 - **G4.** The stored numbers and examples a graft needs per point of ability carried grow with the distance between the two networks
@@ -89,6 +122,8 @@ A patch inside the host re-routes what the host carries; a graft adds informatio
   elsewhere) makes F edit there on a share fixed before the run, and a random subspace of equal size does not; refuted if none beats it.
   Second part refuted if a reader given only the units' top-activating contexts predicts the swap as well as the role description. For a
   graft: a connector carries the host's variables: the host gives the address (which word, which position), the donor the letters.
+  Outcome so far for a graft (2026-11-11; "State of the evidence", (a) to (c)): in the join the host does not give the address; which
+  word, which edit and which answer come with the donor's attention writes (`join_3`, `join_4`); the factual answer stays with the host.
 - **G6, local regimes** (the owner's, `HANDOFF.md` §2 item 9). Each known description is right somewhere and wrong elsewhere: a linear
   direction; a curved low-dimensional set; sparse features sharing few dimensions; one unit, one job; a table of memorized cases; a
   procedure's state. A site (a subspace at a layer, over inputs) is in one regime, told by cheap tests before it is described or changed.
@@ -372,6 +407,22 @@ that a group matters, where no member does alone, reports it as a group.
    and rows where the two parses differ cannot be matched). If both hold: composite items (a question whose answer must be spelled
    or edited), where choosing one model per item cannot win. If the questions do not rise: F's deficit is not in its reading of
    the prompt, and the next arm swaps MLP outputs. If CUTE falls: which rows must stay F's is the search problem for many agents.
+   Done 2026-11-11 (`JOURNAL.md`, last entry; `results/bench_q3/q_token_rows.json` `readings`; session `bench_3`): point 3 chosen on
+   100 fit questions; on 300 test questions F with O's rows 0.390 against F alone 0.400 (−0.010, −0.043 to 0.023), O's rows from
+   another question 0.040, S's rows 0.360; CUTE 0.5375 to 0.333 (−0.204), the word tasks most (ins_word 15 to 3 of 20). Printed:
+   "CUTE falls" only. The surprise did not happen: the questions do not rise and CUTE falls. Next: step 19.
+19. **`dist_1`** (added 2026-11-11 after `q_token_rows` and "State of the evidence, 2026-11-11" above). Conventional version:
+   compare the two networks' representations across checkpoints (CKA), or stitch them with a trained layer. Doing it: not the
+   similarity score; the direct measure, once: the same no-map join with the host replaced by earlier public training checkpoints
+   of the token model, because the standing objection to every join result here is that this pair was built to be patchable
+   (research pass 7, `research_pass_2026-11-11a.md` §8 item 1). Intention: the join's gain on the word tasks as a function of how
+   far the host is from the donor's base, in training steps, with the no-skill join and the host alone at each distance; nobody
+   has measured how far a no-map join of attention writes reaches (not yet searched under the field's terms). Surprise: the gain
+   holds for a host at half of training. If it holds: joins need far less shared history than assumed, and the next host is an
+   unrelated network with a small map. If it falls quickly: the map between two bodies is the missing connection, and the next
+   step compares a closed-form map fitted on a few hundred prompts with connections found by agents, on the nearest host where the
+   no-map join fails. First, before any build: which checkpoints of `allenai/OLMo-2-0425-1B` are public (verify on the hub; never
+   assume a revision name).
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
    on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
    assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is
