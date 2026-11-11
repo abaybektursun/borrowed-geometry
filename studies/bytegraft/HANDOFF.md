@@ -33,10 +33,11 @@ intervals are paired within task, 10,000 draws, seed 20261105 (`results/arms_1m/
 | S's body against O's | equal by hash on 176 tensors | `results/smoke_ids_1/` |
 | `letters_1` (phase 2, G1): middle letters of 594 held-out words of 6+ letters, ridge, layer by validation | own byte S 0.948, F 0.976; encoder at the word's last byte 0.13, 0.15; body's last row S 0.15, F 0.17, O 0.17; most frequent letter 0.12; first letter at the encoder's last byte S 0.17, F 0.68; exit 1 at the own-byte control's 0.95 line, every result saved | `probe/letters_1/out/metrics.json` `best`, `positive_control`; `JOURNAL.md` |
 
-**(b) What is running** (checked 13:17Z, 2026-11-11: no instance; `aws ec2 describe-instances`, running or pending, returned none;
-`map_1`'s `i-00bca503a2da62dec` terminated. Earlier lines: 11:00Z none (`srows_1`'s `i-007e26cb5a2ba55b7` and `dist_1`'s
-`i-097b4901c623e88b0` terminated; the seeding job's `i-0b90df3db146d55c2`, m7g.medium, `seed/dist_1`, DONE 09:40:28Z, no longer
-listed), 08:44Z none, 07:32Z none, 06:00Z none, 04:59Z none, 01:00Z none, 23:50Z the bench server, 23:20Z and 21:12Z none).
+**(b) What is running** (checked 14:03Z, 2026-11-11: no instance; `aws ec2 describe-instances`, running or pending, returned none;
+no `diff_1` prefix under `results/bytegraft/join/`. Earlier lines: 13:17Z none (`map_1`'s `i-00bca503a2da62dec` terminated),
+11:00Z none (`srows_1`'s `i-007e26cb5a2ba55b7` and `dist_1`'s `i-097b4901c623e88b0` terminated; the seeding job's
+`i-0b90df3db146d55c2`, m7g.medium, `seed/dist_1`, DONE 09:40:28Z, no longer listed), 08:44Z none, 07:32Z none, 06:00Z none,
+04:59Z none, 01:00Z none, 23:50Z the bench server, 23:20Z and 21:12Z none).
 
 | prefix under `results/bytegraft/` | instance | state |
 |---|---|---|
@@ -84,7 +85,24 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
 ```
 
 **(c) Next, in order** (`GRAFT.md` "First steps"; each states its cost and what it decides before it runs).
-0. State at about 13:20Z, 2026-11-11: `map_1` ran and is read (`JOURNAL.md`, last entry). `bytegraft_join` at `8729b1975` on
+0. State at about 14:10Z, 2026-11-11: the third independent audit is done and applied (`AUDIT_2026-11-11c.md`, commit
+   `e506bec05`, merged `2b2a7a521`; no model run, no instance; `JOURNAL.md`, last entry). Every headline number of `srows_1`,
+   `dist_1` and `map_1` recomputes equal; `srows_1` holds as written (its +0.020 is contains_word alone; on the edit tasks 16
+   against 16 of 160); `dist_1`'s "nearest earlier public checkpoint" and "every earlier public checkpoint" were wrong (three of 267
+   branches tried) and its weight distance counts changes of scale; `map_1`'s skill verdicts do not count as a test of whether a
+   linear map carries the skill, because the maps fail their identity pair (`main`'s own writes through them change 194 of 200
+   texts). All 15 sentences of its §8 are corrected in place in `JOURNAL.md`, `GRAFT.md` and here (tag `[corrected 2026-11-11,
+   AUDIT c §8.<n>]`), each checked against its evidence key first; `GRAFT.md` "How we size work" has two new rules (known answers
+   with their failing input; a rule in GRAFT before launch). `diff_1`'s rule is amended before launch (`GRAFT.md` first steps, 21,
+   "Amended 2026-11-11 before launch"): a no-map baseline at H, an other-item control per map, a positive control per map
+   (`transport_cosine`), R on the same 200 items, the four edit tasks deciding, the fresh items named (`pair_1`'s 80 edit-task
+   items); pre-launch review `review_2026-11-11_diff1.md` (no W finding; C1 and C2 fixed at `b5c1a06df`). The build is on
+   `research/bytegraft-tails` and waits for these pre-launch changes; it has not launched. Infrastructure incident: the seeding
+   scripts trace commands while exporting the Hugging Face token, so five seeding logs in the bucket hold it in plain text, three of
+   them from other work; nothing deleted; the owner is asked to rotate the token; no seeding job until the scripts are fixed
+   (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`, "Incidents"). Nothing is on a GPU (checked 14:03Z, (b)). Next:
+   `diff_1` after its build takes the amendment.
+   Earlier line, 13:20Z: `map_1` ran and is read (`JOURNAL.md`, the entry before the third audit's). `bytegraft_join` at `8729b1975` on
    `research/bytegraft-tails`, reviewed before launch (`review_2026-11-11_map1.md`: W1 and C1 to C3 fixed); `i-00bca503a2da62dec`,
    g6e.2xlarge, launched 11:55:45Z, exit 0 at 12:57:20Z. Host stage 1's end, per-layer ridge maps from `main`'s attention outputs
    to the host's, fitted on 300 question prompts (and a second set with 300 dev prompts in the task format added), replacing the
@@ -94,10 +112,16 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
    text changed on 194 of 200 items; through the task-format maps F 0.045 against S's 0.110 strict, 0.115 against 0.110 lenient
    (both answer Yes to every contains_word item). Printed: "not readable: the map does not pass F's skill directions (layers 8, 9,
    12, 13, 14)" and "it does not" for the task-format maps; the shuffled map gives nothing. So the replace form fails on fidelity
-   before the skill is in question: the maps leave a relative error of 0.21 to 0.56 on the word-task prompts. Nothing is on a GPU
-   (checked 13:17Z, (b)). Next: `GRAFT.md` first steps, 21 (`diff_1`: only F's difference from S, mapped, added to the host's own
-   writes at the deciding rows, through five maps from activations and from the two weight files, beside the weight-difference
-   arm `wdiff`), being built in the `-tails` worktree by the join job's author. Compute: 82.92 instance-hours over the 118 runs
+   before the skill is in question: S, whose writes on `main` change 26 of 200 texts, changes 192 of 200 through the question-fitted
+   maps (165 through the task-format maps) on the matched rows. After the host's norm, at the first step and averaged over layers,
+   the mapped writes of S and `main` differ from the host's own write by 1.00 times its size through the question-fitted maps and
+   0.42 through the task-format maps, against 0.60 for F's whole correction on `main`. The relative errors before the norm are 0.56
+   and 0.21; the 0.21 is largely in-sample, because each word task's few-shot lines are in the task-format fit text
+   (`results/audit_2026-11-11c/audit_map1.json` `fidelity_after_norm`, `texts_differ_from_alone`;
+   `results/audit_2026-11-11c/audit_dist1.json` `hosts.main.texts_differ_from_alone`) [corrected 2026-11-11, AUDIT c §8.10].
+   Nothing is on a GPU (checked 13:17Z, (b)). Next: `GRAFT.md` first steps, 21 (`diff_1`: only F's difference from S, mapped,
+   added to the host's own writes at the deciding rows, through five maps from activations and from the two weight files, beside
+   the weight-difference arm `wdiff`), being built in the `-tails` worktree by the join job's author. Compute: 82.92 instance-hours over the 118 runs
    under `results/bytegraft/`, 11.24 over the 23 runs of phase 2, plus the seeding job 0.06
    (`infra/aws_pg/operations/2026-11-10_bytegraft_compute.md`).
    Earlier line, 11:05Z: `srows_1` and `dist_1` ran and are read (`JOURNAL.md`, the entries before `map_1`'s). Both from
@@ -108,9 +132,10 @@ BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_l
    (+0.020, −0.035 to +0.075; 0.9992 of 132,096 cells inside the band), where F's writes at the same rows read 0.625; printed "a
    no-skill write of F's size at the answer rows does not give the gain". So the second audit's objection to `join_3`'s control
    is answered. `dist_1` (`results/bytegraft/join/dist_1/out/metrics.json` `steps.summary.dist`): on `main` the join reproduces
-   `join_3` (0.175 alone, 0.630 joined to F, 0.185 joined to S); with stage 1's end (0.988 of `main`'s steps, weight distance
-   1.106), 50% (1.325) and 10% (1.431) as host, both joins read 0.000 and write unrelated text, while each host alone reads 0.170,
-   0.140, 0.115 and passes its own known answers. The no-map join reaches distance 0 and nothing else that was tried; research
+   `join_3` (0.175 alone, 0.630 joined to F, 0.185 joined to S); with stage 1's end (0.988 of `main`'s steps, by the model card's
+   account; `main` is not byte-equal to any public branch [corrected 2026-11-11, AUDIT c §8.3]; weight distance 1.106), 50%
+   (1.325) and 10% (1.431) as host, both joins read 0.000 and write unrelated text, while each host alone reads 0.170, 0.140,
+   0.115 and passes its own known answers. The no-map join reaches distance 0 and nothing else that was tried; research
    pass 7's "built to be patchable" objection holds in its strong form. Nothing is on a GPU (checked 11:00Z, (b)). Next:
    `GRAFT.md` first steps, 20 (`map_1`: F's skill carried into the stage-1-end host through a per-layer linear map fitted in closed
    form on a few hundred question prompts), being built. The weight cache now holds four snapshots of the token model (23.8 GB); a
