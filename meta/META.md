@@ -14,7 +14,9 @@ cause, the one change, how the next entry checks it. Written by the `meta-review
   where it sits, its controls, other hosts, maps between hosts. Each step was sound and each was the conventional follow-up.
   None tested a connection found by an agent; the coordinator designed every one. The line ended at proxy tuning, published.
   This is the failure `MISSION.md` names (the conventional study), in a new form: care spent on a side branch.
-- **Going:** one run in flight (`diff_3`, 29 GPU-minutes) decides whether the first join is more than proxy tuning. A literature
+- **Going:** one run in flight (`diff_3`, 29 GPU-minutes) decides whether the first join is more than proxy tuning [it did not: its
+  proxy tuning arm was a token-readout form; the published byte-level form is owed (`studies/bytegraft/GRAFT.md`, correction above
+  (m))] [corrected 2026-11-11, AUDIT e §8.8]. A literature
   pass that returns published experiments is running for the two unpublished candidates: connections found by agents, and
   character edits that no model here has.
 - **Is it the next best step?** The run in flight: yes, it settles what phase 2 holds. After it, no: another question about the
@@ -48,3 +50,6 @@ cause, the one change, how the next entry checks it. Written by the `meta-review
 - **Change:** the literature step returns each close paper's experiments (models, data, metric, numbers) and one line per planned
   run: "differs in X" or "replicates it: do not run". The strongest conventional method goes into the first run of a new line.
 - **Next entry checks:** for every run since, the published experiment it was set beside before launch.
+- **2026-11-11, later the same day:** repeated within hours: `diff_3` Run M was reported as above proxy tuning from a weaker form of
+  the method and without the donor-alone row; caught by the coordinator's own check and by AUDIT e. Rule added: a comparison sentence
+  names the method's published form and the donor-alone number beside it.
