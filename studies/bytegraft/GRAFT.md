@@ -178,6 +178,8 @@ that a group matters, where no member does alone, reports it as a group.
   exploratory and is not built on until its next test.
 - A task's number is quoted only with the strict scoring rule (decoded through the closing quote); the loose rule (the first
   len(gold) bytes) scored a copy of a word as deleting its last letter (AUDIT_2026-11-11).
+- A task read from a sample is quoted with the sample's make-up beside it; contains_char read 0.85 on a sample half made of 1 to 3
+  letter words and 0.50 on fresh words of 4 or more letters (`pair_1`).
 - The loop is measured and its slowest part is fixed (owner's words 12, `HANDOFF.md` §2). Measured on 2026-11-10, 20:20 to 21:45Z:
   a new question cost one new job file each time, about 35 minutes to build, 11 to 21 to review, 10 to 16 to fix, sometimes twice;
   `connector_1` waited 73 minutes between "built" and its first GPU second; two builds waited 16 and 37 minutes for one of the two
@@ -350,6 +352,26 @@ that a group matters, where no member does alone, reports it as a group.
    carry what gives CUTE without what costs the questions, scored against a scripted ranking, against a black-box search at an
    equal number of evaluations, and against choosing one model per item. If it keeps the lead, the next run measures the two-set
    margin at a size that resolves it (DROP).
+   Done 2026-11-11 (`JOURNAL.md`, last entry; `results/bytegraft/pair/pair_1/out/metrics.json` `steps.results.pair`; 400 questions,
+   not 320; joins `all` and `S` only, no subsets). Questions, normalized exact match (`questions.accuracy`): O 0.4575, F 0.3825,
+   joined 0.4275, the S join 0.400; G1 printed, neither G2 sentence, G3 with "(control moved)" (S − O −0.0575 on the questions;
+   `readings`). CUTE, strict, fresh items (`steps.results.accuracy.all`): O 0.183, joined 0.350, F 0.5375. Two-set mean 0.389 for
+   the join against F's 0.460 and 0.4975 for the better parent per set (`two_set_mean`, `better_parent_two_set_mean`): not above
+   both parents. The join sits between the parents on the questions; where they differ its answer is O's on 82 items and F's on 33
+   (`results/pair_1/readouts.json`). contains_char on 20 fresh words of 4 or more letters: 10 of 20, which corrects `join_2` to
+   `join_4`. Next: step 18.
+18. **`q_token_rows`** (added 2026-11-11 after `pair_1`; a bench question on the instrument server, step 8). Conventional version:
+   stitch the better model's hidden states into the weaker model at a layer where the two were trained to agree (model
+   stitching), and score both task sets. Doing it: yes, as a bench question, in GPU-minutes. `pair_1` shows that the character
+   skill needs F's shell and that the question lead is O's. The byte model's first stage trained its encoder so that the body's
+   states after the first layers match O's on the same text (Bolmo §3.2.1, as "The principle" above records), so O's rows can be
+   written into F at matched rows with no map. Intention: F as host, with O's residual rows written at the prompt's rows at an early
+   point, scored on the questions (does F rise toward O's 0.4575 from 0.3825) and on CUTE (does F keep its 0.54): a single joined
+   system above both parents on the two-set mean, which nobody has shown for a byte model reading through a token model's rows.
+   Surprise: the questions rise to O's level and CUTE stays (the coordinator puts this near one in three: stage 2 moved F's body,
+   and rows where the two parses differ cannot be matched). If both hold: composite items (a question whose answer must be spelled
+   or edited), where choosing one model per item cannot win. If the questions do not rise: F's deficit is not in its reading of
+   the prompt, and the next arm swaps MLP outputs. If CUTE falls: which rows must stay F's is the search problem for many agents.
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
    on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
    assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is
@@ -484,7 +506,8 @@ Comparisons the pass says are owed: (1) for the join, proxy tuning (2401.08565, 
 own output; F alone stands beside every join and is above it (`join_3`: 0.510 against 0.456 over the 12 tasks), and proxy tuning has
 not been run. (2) An item-level "both miss" count with a selection-free rule: now in `JOURNAL.md`, the note under `join_3`, (a)
 (230 items both O and F miss; the F join right on 34, 15 of them contains_char "Yes" items; O + P0 right on 35, 20 of them
-contains_char "Yes" items, where it answers "Yes" on 39 of 40). (3) For agents, a black-box search at an equal number of
+contains_char "Yes" items, where it answers "Yes" on 39 of 40; 9 of the F join's 15 are words of 1 to 3 letters, and on 20 fresh
+words of 4 or more letters the join reads 10 of 20, `results/pair_1/readouts.json` [corrected 2026-11-11, pair_1]). (3) For agents, a black-box search at an equal number of
 evaluations, in 2403.13187's form.
 
 ## The work this stands on
