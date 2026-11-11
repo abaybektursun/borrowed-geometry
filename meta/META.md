@@ -1,7 +1,28 @@
 # META: how the research and its infrastructure are run
 
-Not what was found (each study's journal) and not incidents (`infra/**/operations/`). One short dated entry per review, newest
-first: what was observed, the cause, the one change, how the next entry checks it. Written by the `meta-review` skill.
+Not what was found (each study's journal) and not incidents (`infra/**/operations/`). Three reviews, direction first, then how
+the research is done, then how the infrastructure is used. One short dated entry per review, newest first: what was observed, the
+cause, the one change, how the next entry checks it. Written by the `meta-review` skill.
+
+## 2026-11-11 · direction · a day spent following one result away from the mission (BYTEGRAFT phase 2)
+
+- **Start** (`studies/bytegraft/MISSION.md`, the goal text): join two networks so the joined system does what the host could not
+  get by re-routing what it carries, "with the connections found, built and verified by many LLM agents working locally", no
+  end-to-end training. The owner's first idea: an LLM merges a byte-level and a token-level model, no gradient learning.
+- **Path:** the first steps (the per-word variable, the letters, one letter connector, the instrument server) were on the
+  mission's parts. From `join_1` on, every run asked the next question about one working result, the attention-write join:
+  where it sits, its controls, other hosts, maps between hosts. Each step was sound and each was the conventional follow-up.
+  None tested a connection found by an agent; the coordinator designed every one. The line ended at proxy tuning, published.
+  This is the failure `MISSION.md` names (the conventional study), in a new form: care spent on a side branch.
+- **Going:** one run in flight (`diff_3`, 29 GPU-minutes) decides whether the first join is more than proxy tuning. A literature
+  pass that returns published experiments is running for the two unpublished candidates: connections found by agents, and
+  character edits that no model here has.
+- **Is it the next best step?** The run in flight: yes, it settles what phase 2 holds. After it, no: another question about the
+  join would not be. The next step must test the mission's distinctive part, agents finding and verifying a connection by local
+  tests, against a conventional method run in the same first job.
+- **Change:** each step's lines name which part of the mission's sentence the step tests (does what the host could not; found by
+  agents locally; no end-to-end training). A step that tests none needs a stated reason.
+- **Next entry checks:** of the runs since, how many tested a part of the mission's sentence, and which.
 
 ## 2026-11-11 · infrastructure · first measurements (BYTEGRAFT, four runs)
 
