@@ -19,6 +19,7 @@ question 5 answer and a stored F row that differ. Prints BYTEGRAFT_DRYRUN_JOIN_O
 from __future__ import annotations
 
 import argparse
+import contextlib
 import random
 import collections
 import importlib
@@ -477,6 +478,25 @@ class NearHost(DiffToken):
         super().__init__()
         with torch.no_grad():
             self.model.layers[self.LAYER].mlp.up_proj.weight.mul_(self.SCALE)
+
+
+class IdentityBody(DiffToken):
+    """diff_2's check host for P1H: every o_proj and down_proj zero, so each body layer passes its input on plus what is added after its
+    attention norm; the readout is lm_head(model.norm(h)), so an addition at the final norm's input is the same as the same vectors added
+    after the layers' norms."""
+
+    def __init__(self):
+        super().__init__()
+        with torch.no_grad():
+            for layer in self.model.layers:
+                layer.self_attn.o_proj.weight.zero_()
+                layer.mlp.down_proj.weight.zero_()
+
+    def read(self, input_ids):
+        h = self.model.embed_tokens(input_ids)
+        for layer in self.model.layers:
+            h = layer(h)
+        return self.lm_head(self.model.norm(h)).clone()
 
 
 def diff_core():
@@ -2179,9 +2199,9 @@ def test_job_diff(tmp: pathlib.Path):
 
 # ------------------------------------------------------------------------------------------------ diff_2's tests
 def test_diff2(tmp: pathlib.Path):
-    """diff_2's pieces: the logits hook adds exactly its rows' additions and leaves every other row's logits bit-equal, a zero addition the
-    whole output; the scaled Procrustes map recovers a known rotation and scale in the orientation that sends a main vector to the host's;
-    every branch of the sentences (i) to (iv)."""
+    """diff_2's pieces: the logits hook and the final-norm hook add exactly their rows' additions and nothing elsewhere (no body layer sees
+    the final one), zero additions leave the logits bit-equal; P1H equals dF_U on an identity-body host; the scaled Procrustes map and
+    `proc_maps` recover known rotations in the orientation that sends a main vector to the host's; every branch of (i) to (iv)."""
     lib = boot(tmp, "diff_core", dev_items())
     O = joiner(lib).models["O"]
     ids = [O.tok.bos_token_id] + O.tok.encode('Name the letter of bb. Answer: "')
@@ -2213,19 +2233,69 @@ def test_diff2(tmp: pathlib.Path):
           and err < 1e-6 < mean_err, (err, mean_err))
     v = lambda m, lo, hi: {"mean": m, "lo": lo, "hi": hi}      # noqa: E731
     up, zero_, low, neg = v(0.2, 0.1, 0.3), v(0.0, -0.05, 0.05), v(0.08, 0.02, 0.14), v(-0.2, -0.3, -0.1)
-    check("diff2 sentences: (i) holds, does not hold (interval holds 0; mean below 0.052), partly (above 0 but below 0.103, or no item "
-          "control); (ii) a logit addition accounts for it (P1, P2, both), the body takes part, undecided; (iii) reaches, does not (holds 0, "
-          "lies below), partly; (iv) carries, does not, partly, each with follows or does not follow the item",
+
+    def rot_P(alone=up, idH=up, other=up, lenient=None):
+        rec = lambda val: {"edit": {"strict": {"mean": val}, "lenient": {"mean": (lenient or val)}}}      # noqa: E731
+        return {f"{m}-{k}": rec(x) for m in ("dF_proc", "dF_Eproc") for k, x in (("O", alone), ("dF_idH", idH), (f"{m}_other", other))}
+    lg = BJ.logit_sentences(zero_, up, neg, up), BJ.logit_sentences(up, zero_, up, zero_)
+    check("diff2 sentences: (i) holds, does not hold (interval holds 0; mean below 0.052), partly; (ii) a direct write to the final norm "
+          "accounts for it (holds 0, lies below) or the body takes part, the early layers used or not, P1 and P2 reach or do not; (iii) reaches, "
+          "does not (holds 0, lies below), partly; (iv) diff_1's amended rule with +0.206: carries with above no map and follows the item, and "
+          "with neither, does not, a 'does not' with transport below 0.5 turning not readable, partly, and the lenient disagreement",
           BJ.fresh_sentence(up, up) == BJ.HOLDS and BJ.fresh_sentence(zero_, up) == BJ.HOLDS_NOT and BJ.fresh_sentence(v(0.03, 0.01, 0.05), up) == BJ.HOLDS_NOT
           and BJ.fresh_sentence(low, up) == BJ.HOLDS_PARTLY and BJ.fresh_sentence(up, zero_) == BJ.HOLDS_PARTLY
-          and BJ.logit_sentence(zero_, up, up) == f"{BJ.LOGIT_ACCOUNTS} (P1)" and BJ.logit_sentence(up, neg, up) == f"{BJ.LOGIT_ACCOUNTS} (P2)"
-          and BJ.logit_sentence(zero_, zero_, up) == f"{BJ.LOGIT_ACCOUNTS} (P1 and P2)" and BJ.logit_sentence(up, up, up) == BJ.BODY_PART
-          and BJ.logit_sentence(up, up, zero_) == BJ.UNDECIDED
+          and lg[0] == {"direct": BJ.DIRECT_ACCOUNTS, "early": BJ.EARLY_USED, "P1": BJ.P1_REACH, "P2": BJ.P2_NOT}
+          and lg[1] == {"direct": BJ.BODY_PART, "early": BJ.EARLY_NOT, "P1": BJ.P1_NOT, "P2": BJ.P2_REACH}
+          and BJ.logit_sentences(neg, up, up, up)["direct"] == BJ.DIRECT_ACCOUNTS
           and BJ.reach_sentence(up, up) == BJ.REACHES and BJ.reach_sentence(zero_, up) == BJ.REACH_NO and BJ.reach_sentence(neg, up) == BJ.REACH_NO
           and BJ.reach_sentence(low, up) == BJ.REACH_PARTLY and BJ.reach_sentence(up, zero_) == BJ.REACH_PARTLY
-          and BJ.rotation_sentence(up, up) == f"{BJ.ROT_CARRIES}; {BJ.ROT_FOLLOWS}" and BJ.rotation_sentence(up, zero_) == f"{BJ.ROT_CARRIES}; {BJ.ROT_NOT_FOLLOWS}"
-          and BJ.rotation_sentence(zero_, up) == f"{BJ.ROT_NO}; {BJ.ROT_FOLLOWS}" and BJ.rotation_sentence(v(0.03, 0.01, 0.05), zero_) == f"{BJ.ROT_NO}; {BJ.ROT_NOT_FOLLOWS}"
-          and BJ.rotation_sentence(low, up) == f"{BJ.ROT_PARTLY}; {BJ.ROT_FOLLOWS}")
+          and BJ.rotation_line(rot_P(), "dF_proc", 0.9) == f"{BJ.DIFF_CARRIES}; {BJ.ABOVE_NOMAP}; {BJ.FOLLOWS}"
+          and BJ.rotation_line(rot_P(idH=zero_, other=zero_), "dF_Eproc", 0.9) == f"{BJ.DIFF_CARRIES}; {BJ.NOT_ABOVE_NOMAP}; {BJ.NOT_FOLLOWS}"
+          and BJ.rotation_line(rot_P(alone=zero_), "dF_proc", 0.9) == BJ.DIFF_NO
+          and BJ.rotation_line(rot_P(alone=zero_), "dF_proc", 0.3) == BJ.TRANSPORT_UNREADABLE
+          and BJ.rotation_line(rot_P(alone=low), "dF_Eproc", 0.9).startswith(f"{BJ.DIFF_PARTLY}; ")
+          and BJ.rotation_line(rot_P(lenient=zero_), "dF_proc", 0.9) == f"{BJ.DIFF_CARRIES}; {BJ.ABOVE_NOMAP}; {BJ.FOLLOWS}; {BJ.RULES_DISAGREE}")
+    seen = {}
+    hs = [layer.register_forward_hook(lambda m, a_, o, L=L: seen.__setitem__(("body", L), o.detach().clone())) for L, layer in enumerate(T.body(O))]
+    hs.append(O.model.norm.register_forward_pre_hook(lambda m, a_: seen.__setitem__("before", a_[0].detach().clone())))
+    fadd = torch.randn(len(rows), HD.H_SIZE, generator=torch.Generator().manual_seed(7))
+    with torch.no_grad():
+        O(x)
+        plain_body = {L: seen[("body", L)] for L in range(16)}
+        with BJ.FinalAdd(O, rows, fadd) as fa:
+            hs.append(O.model.norm.register_forward_pre_hook(lambda m, a_: seen.__setitem__("after", a_[0].detach().clone())))
+            O(x)
+        hs.pop().remove()
+        with BJ.FinalAdd(O, rows, torch.zeros_like(fadd)):
+            zero_final = O(x).logits
+        base2 = O(x).logits
+    for h_ in hs:
+        h_.remove()
+    check("diff2 final-norm hook: the final norm's input gains exactly its additions at the deciding rows and nothing elsewhere; no body "
+          "layer's output changes; one call per forward; a zero addition leaves the logits bit-equal", fa.calls == 1
+          and torch.allclose(seen["after"][0, rows] - seen["before"][0, rows], fadd, atol=1e-5) and torch.equal(seen["after"][0, other], seen["before"][0, other])
+          and all(torch.equal(plain_body[L], seen[("body", L)]) for L in range(16)) and torch.equal(zero_final, base2))
+    lib2 = boot(tmp / "ident", "diff_core", dev_items())
+    J2 = joiner(lib2)
+    host2 = type("FakeO", (IdentityBody,), {"MODE": "two"})().eval()
+    BJ.as_host(J2, host2)
+    J2.diff_maps = {"U": {L: torch.eye(HD.H_SIZE, dtype=torch.float64) for L in range(16)}}
+    xi = BJ.strictify([y for y in q_items() if y["task"] in BJ.WORD_TASKS][0], Z)
+    ids2 = [J2.otok.bos_token_id] + J2.otok.encode(xi["context"], add_special_tokens=False)
+    st2 = {k: J2.start(k, xi, False) for k in ("F", "S")}
+    lu = J2.host(ids2, st2, "dF_U", contextlib.nullcontext(), None, len(ids2))[0]
+    lp = J2.host(ids2, st2, "P1H", contextlib.nullcontext(), None, len(ids2))[0]
+    la0 = J2.host(ids2, st2, "O", contextlib.nullcontext(), None, len(ids2))[0]
+    check("diff2 P1H: on a host whose body layers pass the added vectors on unchanged (identity body, plain readout), P1H's logits equal "
+          "dF_U's, and both differ from the host alone's", torch.allclose(lu, lp, atol=1e-4) and not torch.allclose(lu, la0, atol=1e-3),
+          (float((lu - lp).abs().max()), float((lu - la0).abs().max())))
+    Xp = torch.randn(300, HD.H_SIZE, dtype=torch.float64, generator=torch.Generator().manual_seed(8))
+    rot2 = torch.linalg.qr(torch.randn(HD.H_SIZE, HD.H_SIZE, generator=torch.Generator().manual_seed(9), dtype=torch.float64))[0]
+    Mm = BJ.Moments()
+    Mm.add({0: Xp}, {0: Xp @ rot2.T})
+    Qp = BJ.proc_maps(Mm)[0]
+    check("diff2 dF_proc: `proc_maps` on moments of y = x Rotᵀ (rows) for a non-symmetric rotation gives Q = Rotᵀ in row form (applied Rot)",
+          torch.allclose(Qp, rot2.T, atol=1e-8) and not torch.allclose(rot2, rot2.T, atol=1e-2))
 
 
 def test_job_diff2a(tmp: pathlib.Path):
@@ -2242,7 +2312,7 @@ def test_job_diff2a(tmp: pathlib.Path):
     for x in fx["word"]:
         sx = BJ.strictify(x, Z)
         r = J.decode(sx, "dF_U")
-        rows.append({**row(x, sx, "dF_U", r["generated"]), "tokens": r["tokens"], "stop": r["stop"], "host": BJ.MAP_HOST})
+        rows.append({**row(x, sx, "dF_U", r["generated"]), "tokens": r["tokens"], "stop": r["stop"], "steps": r["steps"], "host": BJ.MAP_HOST})
         J.memo.clear()
     (root / "diff1.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     (root / "pair1.json").write_text(json.dumps({"steps": {"items": {"ids": fx["fresh"]}}}))
@@ -2252,12 +2322,13 @@ def test_job_diff2a(tmp: pathlib.Path):
     dr = st.get("results", {}).get("diff2", {})
     kg = {k.split()[0] for k in st.get("known_answers", {}).get("gates", {})}
     check("diff2 run A: exits 0 with its marker; main's known answers 1 to 6, the host's 17 and 18, 27 (H alone), 32 (dF_U reproduces "
-          "diff_1's stored rows), 33 and 34 (P1 and P2 with S as both donors add nothing); 8 fresh items with their pairs stored; the "
+          "diff_1's stored rows), 33, 34, 36, 37 (P1, P2, P1H, P1H_early with S as both donors add nothing); 8 fresh items with their pairs stored; the "
           "sentences (i) and (ii), the logit account, the per-condition counts; no two decoded rows share a key",
           res.returncode == 0 and "BYTEGRAFT_JOIN_OK" in res.stdout and not gates(m)
-          and kg == {"1", "2", "3", "4", "5", "6", "17", "18", "27", "32", "33", "34"} and dr["fresh"]["items"] == 8 and len(dr["fresh"]["pairs"]) == 8
-          and dr["sentences"]["fresh"] in (BJ.HOLDS, BJ.HOLDS_NOT, BJ.HOLDS_PARTLY) and dr["sentences"]["logit"].split(" (")[0] in (BJ.LOGIT_ACCOUNTS, BJ.BODY_PART, BJ.UNDECIDED)
-          and set(dr["logit_account"]) == {"dF_U", "dF_U_late"} and {"dF_U-P1", "dF_U-P2", "fresh dF_U-other", "dF_U_15-O"} <= set(dr["differences"])
+          and kg == {"1", "2", "3", "4", "5", "6", "17", "18", "27", "32", "33", "34", "36", "37"} and dr["fresh"]["items"] == 8 and len(dr["fresh"]["pairs"]) == 8
+          and dr["sentences"]["fresh"] in (BJ.HOLDS, BJ.HOLDS_NOT, BJ.HOLDS_PARTLY) and dr["sentences"]["logit"]["direct"] in (BJ.DIRECT_ACCOUNTS, BJ.BODY_PART)
+          and set(dr["logit_account"]) == {"dF_U", "dF_U_late"} and {"dF_U-P1H", "dF_U_early-P1H_early", "dF_U-P1", "fresh dF_U-other", "P1H-O"} <= set(dr["differences"])
+          and dr["dF_U_newest_row_carried_share"] is not None
           and unique_rows(dpath) and "[diff2 logit account]" in res.stdout and "[diff2 per condition]" in res.stdout,
           (dr.get("sentences"), res.stderr[-3000:]))
 
@@ -2274,18 +2345,26 @@ def test_job_diff2b(tmp: pathlib.Path):
             sx = BJ.strictify(x, Z)
             r = J.decode(sx, "O")
             rows.append({**row(x, sx, "O", r["generated"]), "tokens": r["tokens"], "host": name})
+    BJ.as_host(J, lib.core.models.load("token_1b", revision=BJ.HOST_REVISIONS[BJ.MAP_HOST][0]))
+    idh = []
+    for x in fx["word"]:
+        sx = BJ.strictify(x, Z)
+        r = J.decode(sx, "dF_idH")
+        idh.append({**row(x, sx, "dF_idH", r["generated"]), "tokens": r["tokens"], "stop": r["stop"], "host": BJ.MAP_HOST})
+        J.memo.clear()
     BJ.as_host(J, main)
     (root / "dist1.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    (root / "diff1.jsonl").write_text("".join(json.dumps(r) + "\n" for r in idh))
     res, m, dpath = run_diff_job(fx, "diff2b", ["--diff2", "b", "--joins", ",".join(sorted(BJ.DIFF2_B)), "--max-minutes", "80"],
-                                 {"dist1-from": root / "dist1.jsonl"})
+                                 {"dist1-from": root / "dist1.jsonl", "diff1-from": root / "diff1.jsonl"})
     st = m["steps"]
     dr = st.get("results", {}).get("diff2", {})
     kg = {k.split()[0] for k in st.get("known_answers", {}).get("gates", {})}
-    check("diff2 run B: exits 0 with its marker; per earlier host 17, 18 and 35 (host alone reproduces dist_1's stored rows), at H 17, 18 "
-          "and 27; per host the reach sentence, ρ, token fits and the tensor summary; the two rotation maps' sentences with the transport "
-          "cosine and held-out errors; no two decoded rows share a key",
+    check("diff2 run B: exits 0 with its marker; per earlier host 17, 18 and 35 (host alone reproduces dist_1's stored rows), at H 17, 18, "
+          "27 and 38 (diff_1's stored dF_idH rows are the items); per host the reach sentence, ρ, token fits and the tensor summary; the two "
+          "rotation maps' sentences by diff_1's amended rule with the transport cosine and held-out errors; no two decoded rows share a key",
           res.returncode == 0 and "BYTEGRAFT_JOIN_OK" in res.stdout and not gates(m)
-          and kg == {"1", "2", "3", "4", "5", "6", "17", "18", "27", "35"} and len([k for k in st["known_answers"]["gates"] if k.startswith("35 ")]) == 2
+          and kg == {"1", "2", "3", "4", "5", "6", "17", "18", "27", "35", "38"} and len([k for k in st["known_answers"]["gates"] if k.startswith("35 ")]) == 2
           and set(dr["hosts"]) == set(BJ.DIFF2_HOSTS) and all(v["sentence"] in (BJ.REACHES, BJ.REACH_NO, BJ.REACH_PARTLY) for v in dr["hosts"].values())
           and all({"rho", "tokens"} <= set(v["u_map"]) and "by_kind" in v["tensor_summary"] for v in dr["hosts"].values())
           and set(dr["rotation"]["sentences"]) == {"dF_proc", "dF_Eproc"} and {"proc", "Eproc"} <= set(dr["rotation"]["transport_cosine"])
