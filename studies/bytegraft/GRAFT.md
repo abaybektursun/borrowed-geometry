@@ -695,6 +695,18 @@ that a group matters, where no member does alone, reports it as a group.
      as not readable when the map's `transport_cosine` is below 0.5; a "carries" or "partly" is followed by "above no map" or not
      (against `dF_idH` at H, read from `diff_1`'s stored rows) and "follows the item" or not (its other-item control); and the
      scoring-rules clause.
+   How the sentences are read, written 2026-11-11 while both runs were on GPUs and before any of their numbers was opened
+   (AUDIT d §7; no threshold changes, the printed sentences stand): (i) a "partly" is read with its cause beside it, a gain
+   below the line or a failed other-item control; the two are not the same finding. The 80 fresh items can settle whether
+   `diff_1`'s gain was selection among five maps at half its size; they settle nothing about mechanism, single tasks or other
+   hosts. (ii) Layers 0 to 11 hold about a fifth of what `dF_U` writes, so "no use of the early writes beyond their direct
+   effect is shown" is a low-power null. "The body takes part" may be the last layer's MLP reacting to the layer-15 write; a
+   direct-path control for layer 15 alone is not in this run and is owed before that sentence is built on. "A direct write to the
+   final norm accounts for it" on 160 items leaves room for a body share of about 0.3 of the gain; the share P1H gives is
+   quoted with its interval. (iii) The 50% and 10% hosts are not points on a distance axis from `main`: by its weights stage
+   1's end is a separately trained network (`diff_1`; AUDIT d §4), and the two earlier hosts are read as two more networks with
+   `main`'s tokenizer. (iv) No map has reached the 0.5 transport line, so a "does not" for a rotation map will print as "not
+   readable"; that is the line working as written, and the plain difference is quoted beside it.
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
    on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
    assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is
