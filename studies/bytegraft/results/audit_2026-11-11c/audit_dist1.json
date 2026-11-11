@@ -1,0 +1,1496 @@
+{
+ "hosts": {
+  "main": {
+   "stored_strict_flags_differ": {
+    "O": 0,
+    "all": 0,
+    "S": 0
+   },
+   "accuracy": {
+    "strict": {
+     "O": {
+      "right_per_task": [
+       19,
+       1,
+       5,
+       10,
+       0
+      ],
+      "mean": 0.175,
+      "lo": 0.13,
+      "hi": 0.22
+     },
+     "all": {
+      "right_per_task": [
+       30,
+       23,
+       28,
+       30,
+       15
+      ],
+      "mean": 0.63,
+      "lo": 0.565,
+      "hi": 0.69
+     },
+     "S": {
+      "right_per_task": [
+       21,
+       1,
+       5,
+       10,
+       0
+      ],
+      "mean": 0.185,
+      "lo": 0.14,
+      "hi": 0.235
+     }
+    },
+    "lenient": {
+     "O": {
+      "right_per_task": [
+       19,
+       1,
+       5,
+       10,
+       0
+      ],
+      "mean": 0.175,
+      "lo": 0.13,
+      "hi": 0.22
+     },
+     "all": {
+      "right_per_task": [
+       30,
+       23,
+       28,
+       30,
+       15
+      ],
+      "mean": 0.63,
+      "lo": 0.565,
+      "hi": 0.69
+     },
+     "S": {
+      "right_per_task": [
+       21,
+       1,
+       5,
+       10,
+       0
+      ],
+      "mean": 0.185,
+      "lo": 0.14,
+      "hi": 0.235
+     }
+    }
+   },
+   "differences": {
+    "strict": {
+     "gain": {
+      "mean": 0.455,
+      "lo": 0.38,
+      "hi": 0.525
+     },
+     "skill_part": {
+      "mean": 0.445,
+      "lo": 0.37,
+      "hi": 0.52
+     },
+     "S_minus_alone": {
+      "mean": 0.01,
+      "lo": -0.015,
+      "hi": 0.035
+     }
+    },
+    "lenient": {
+     "gain": {
+      "mean": 0.455,
+      "lo": 0.38,
+      "hi": 0.525
+     },
+     "skill_part": {
+      "mean": 0.445,
+      "lo": 0.37,
+      "hi": 0.52
+     },
+     "S_minus_alone": {
+      "mean": 0.01,
+      "lo": -0.015,
+      "hi": 0.035
+     }
+    }
+   },
+   "tokens_differ_from_alone": {
+    "all": 155,
+    "S": 26
+   },
+   "texts_differ_from_alone": {
+    "all": 155,
+    "S": 26
+   },
+   "follows": {
+    "O": {
+     "own": {
+      "word4": 155,
+      "any_word": 160,
+      "first_word_is_sentence_first_word": 121
+     },
+     "null_other_item": {
+      "word4": 6,
+      "any_word": 58,
+      "first_word_is_sentence_first_word": 5
+     }
+    },
+    "all": {
+     "own": {
+      "word4": 158,
+      "any_word": 160,
+      "first_word_is_sentence_first_word": 136
+     },
+     "null_other_item": {
+      "word4": 9,
+      "any_word": 53,
+      "first_word_is_sentence_first_word": 5
+     }
+    },
+    "S": {
+     "own": {
+      "word4": 155,
+      "any_word": 160,
+      "first_word_is_sentence_first_word": 117
+     },
+     "null_other_item": {
+      "word4": 6,
+      "any_word": 57,
+      "first_word_is_sentence_first_word": 5
+     }
+    }
+   },
+   "distinct_answers": {
+    "O": 162,
+    "all": 162,
+    "S": 162
+   },
+   "F_join_text_equals_S_join_text": 41,
+   "F_join_first_token_equals_S_join_first_token": 133,
+   "edit_texts_starting_with_space_of_160": {
+    "O": 160,
+    "all": 160,
+    "S": 160
+   },
+   "landed_relative_to_own_mean": {
+    "all": 0.597148283782619,
+    "S": 0.06132426795208509
+   },
+   "first_step_landed_over_own_median_by_layer": {
+    "all": {
+     "0": 0.3,
+     "1": 0.474,
+     "2": 0.501,
+     "3": 0.537,
+     "4": 0.531,
+     "5": 0.564,
+     "6": 0.54,
+     "7": 0.648,
+     "8": 0.591,
+     "9": 0.684,
+     "10": 0.62,
+     "11": 0.76,
+     "12": 0.622,
+     "13": 0.694,
+     "14": 0.832,
+     "15": 0.751
+    },
+    "S": {
+     "0": 0.046,
+     "1": 0.096,
+     "2": 0.069,
+     "3": 0.049,
+     "4": 0.1,
+     "5": 0.073,
+     "6": 0.084,
+     "7": 0.079,
+     "8": 0.065,
+     "9": 0.05,
+     "10": 0.055,
+     "11": 0.061,
+     "12": 0.058,
+     "13": 0.112,
+     "14": 0.123,
+     "15": 0.057
+    }
+   },
+   "alone_text_differs_from_main_alone": 0,
+   "stored_landed_relative_to_own": {
+    "all": 0.597148283782619,
+    "S": 0.06132426795208509
+   },
+   "stored_distance": 0.0,
+   "stored_steps": 1931211,
+   "stored_fraction": 1.0,
+   "stored_first_token_accuracy": 0.34,
+   "stored_reading": "the join carries F's skill at this distance"
+  },
+  "stage1-step1907359-tokens4001B": {
+   "stored_strict_flags_differ": {
+    "O": 0,
+    "all": 0,
+    "S": 0
+   },
+   "accuracy": {
+    "strict": {
+     "O": {
+      "right_per_task": [
+       22,
+       1,
+       6,
+       5,
+       0
+      ],
+      "mean": 0.17,
+      "lo": 0.125,
+      "hi": 0.215
+     },
+     "all": {
+      "right_per_task": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "mean": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "S": {
+      "right_per_task": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "mean": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     }
+    },
+    "lenient": {
+     "O": {
+      "right_per_task": [
+       22,
+       1,
+       6,
+       5,
+       0
+      ],
+      "mean": 0.17,
+      "lo": 0.125,
+      "hi": 0.215
+     },
+     "all": {
+      "right_per_task": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "mean": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "S": {
+      "right_per_task": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "mean": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     }
+    }
+   },
+   "differences": {
+    "strict": {
+     "gain": {
+      "mean": -0.17,
+      "lo": -0.215,
+      "hi": -0.125
+     },
+     "skill_part": {
+      "mean": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "S_minus_alone": {
+      "mean": -0.17,
+      "lo": -0.215,
+      "hi": -0.125
+     }
+    },
+    "lenient": {
+     "gain": {
+      "mean": -0.17,
+      "lo": -0.215,
+      "hi": -0.125
+     },
+     "skill_part": {
+      "mean": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "S_minus_alone": {
+      "mean": -0.17,
+      "lo": -0.215,
+      "hi": -0.125
+     }
+    }
+   },
+   "tokens_differ_from_alone": {
+    "all": 200,
+    "S": 200
+   },
+   "texts_differ_from_alone": {
+    "all": 200,
+    "S": 200
+   },
+   "follows": {
+    "O": {
+     "own": {
+      "word4": 158,
+      "any_word": 160,
+      "first_word_is_sentence_first_word": 119
+     },
+     "null_other_item": {
+      "word4": 6,
+      "any_word": 53,
+      "first_word_is_sentence_first_word": 4
+     }
+    },
+    "all": {
+     "own": {
+      "word4": 1,
+      "any_word": 40,
+      "first_word_is_sentence_first_word": 0
+     },
+     "null_other_item": {
+      "word4": 1,
+      "any_word": 40,
+      "first_word_is_sentence_first_word": 0
+     }
+    },
+    "S": {
+     "own": {
+      "word4": 3,
+      "any_word": 36,
+      "first_word_is_sentence_first_word": 0
+     },
+     "null_other_item": {
+      "word4": 2,
+      "any_word": 32,
+      "first_word_is_sentence_first_word": 0
+     }
+    }
+   },
+   "distinct_answers": {
+    "O": 162,
+    "all": 159,
+    "S": 171
+   },
+   "F_join_text_equals_S_join_text": 4,
+   "F_join_first_token_equals_S_join_first_token": 24,
+   "edit_texts_starting_with_space_of_160": {
+    "O": 160,
+    "all": 7,
+    "S": 7
+   },
+   "landed_relative_to_own_mean": {
+    "all": 2.16642960837777,
+    "S": 2.177156118725814
+   },
+   "first_step_landed_over_own_median_by_layer": {
+    "all": {
+     "0": 1.834,
+     "1": 1.42,
+     "2": 2.15,
+     "3": 2.23,
+     "4": 2.479,
+     "5": 1.49,
+     "6": 2.126,
+     "7": 2.452,
+     "8": 1.756,
+     "9": 1.662,
+     "10": 2.323,
+     "11": 2.028,
+     "12": 3.175,
+     "13": 2.612,
+     "14": 2.923,
+     "15": 1.562
+    },
+    "S": {
+     "0": 1.851,
+     "1": 1.419,
+     "2": 2.145,
+     "3": 2.281,
+     "4": 2.533,
+     "5": 1.509,
+     "6": 2.125,
+     "7": 2.5,
+     "8": 1.78,
+     "9": 1.653,
+     "10": 2.332,
+     "11": 2.03,
+     "12": 3.157,
+     "13": 2.594,
+     "14": 2.898,
+     "15": 1.558
+    }
+   },
+   "alone_text_differs_from_main_alone": 138,
+   "stored_landed_relative_to_own": {
+    "all": 2.1664296083777703,
+    "S": 2.1771561187258146
+   },
+   "stored_distance": 1.1057390160091778,
+   "stored_steps": 1907359,
+   "stored_fraction": 0.9876492004239826,
+   "stored_first_token_accuracy": 0.26,
+   "stored_reading": "it does not at this distance"
+  },
+  "stage1-step970000-tokens2035B": {
+   "stored_strict_flags_differ": {
+    "O": 0,
+    "all": 0,
+    "S": 0
+   },
+   "accuracy": {
+    "strict": {
+     "O": {
+      "right_per_task": [
+       22,
+       0,
+       4,
+       2,
+       0
+      ],
+      "mean": 0.14,
+      "lo": 0.1,
+      "hi": 0.18
+     },
+     "all": {
+      "right_per_task": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "mean": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "S": {
+      "right_per_task": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "mean": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     }
+    },
+    "lenient": {
+     "O": {
+      "right_per_task": [
+       22,
+       0,
+       4,
+       2,
+       0
+      ],
+      "mean": 0.14,
+      "lo": 0.1,
+      "hi": 0.18
+     },
+     "all": {
+      "right_per_task": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "mean": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "S": {
+      "right_per_task": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "mean": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     }
+    }
+   },
+   "differences": {
+    "strict": {
+     "gain": {
+      "mean": -0.14,
+      "lo": -0.18,
+      "hi": -0.1
+     },
+     "skill_part": {
+      "mean": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "S_minus_alone": {
+      "mean": -0.14,
+      "lo": -0.18,
+      "hi": -0.1
+     }
+    },
+    "lenient": {
+     "gain": {
+      "mean": -0.14,
+      "lo": -0.18,
+      "hi": -0.1
+     },
+     "skill_part": {
+      "mean": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "S_minus_alone": {
+      "mean": -0.14,
+      "lo": -0.18,
+      "hi": -0.1
+     }
+    }
+   },
+   "tokens_differ_from_alone": {
+    "all": 200,
+    "S": 200
+   },
+   "texts_differ_from_alone": {
+    "all": 200,
+    "S": 200
+   },
+   "follows": {
+    "O": {
+     "own": {
+      "word4": 157,
+      "any_word": 160,
+      "first_word_is_sentence_first_word": 108
+     },
+     "null_other_item": {
+      "word4": 4,
+      "any_word": 53,
+      "first_word_is_sentence_first_word": 3
+     }
+    },
+    "all": {
+     "own": {
+      "word4": 1,
+      "any_word": 66,
+      "first_word_is_sentence_first_word": 0
+     },
+     "null_other_item": {
+      "word4": 1,
+      "any_word": 66,
+      "first_word_is_sentence_first_word": 0
+     }
+    },
+    "S": {
+     "own": {
+      "word4": 1,
+      "any_word": 56,
+      "first_word_is_sentence_first_word": 0
+     },
+     "null_other_item": {
+      "word4": 2,
+      "any_word": 60,
+      "first_word_is_sentence_first_word": 1
+     }
+    }
+   },
+   "distinct_answers": {
+    "O": 162,
+    "all": 160,
+    "S": 162
+   },
+   "F_join_text_equals_S_join_text": 7,
+   "F_join_first_token_equals_S_join_first_token": 70,
+   "edit_texts_starting_with_space_of_160": {
+    "O": 160,
+    "all": 0,
+    "S": 0
+   },
+   "landed_relative_to_own_mean": {
+    "all": 2.20826335882888,
+    "S": 2.2237825173008474
+   },
+   "first_step_landed_over_own_median_by_layer": {
+    "all": {
+     "0": 1.848,
+     "1": 1.452,
+     "2": 2.235,
+     "3": 2.486,
+     "4": 2.297,
+     "5": 2.067,
+     "6": 2.027,
+     "7": 2.869,
+     "8": 1.824,
+     "9": 1.732,
+     "10": 2.181,
+     "11": 2.035,
+     "12": 3.032,
+     "13": 2.798,
+     "14": 2.837,
+     "15": 1.547
+    },
+    "S": {
+     "0": 1.865,
+     "1": 1.463,
+     "2": 2.234,
+     "3": 2.51,
+     "4": 2.359,
+     "5": 2.104,
+     "6": 2.064,
+     "7": 2.93,
+     "8": 1.828,
+     "9": 1.725,
+     "10": 2.192,
+     "11": 2.045,
+     "12": 3.034,
+     "13": 2.793,
+     "14": 2.865,
+     "15": 1.545
+    }
+   },
+   "alone_text_differs_from_main_alone": 125,
+   "stored_landed_relative_to_own": {
+    "all": 2.2082633588288805,
+    "S": 2.2237825173008474
+   },
+   "stored_distance": 1.3245866050280306,
+   "stored_steps": 970000,
+   "stored_fraction": 0.5022755152078152,
+   "stored_first_token_accuracy": 0.28,
+   "stored_reading": "it does not at this distance"
+  },
+  "stage1-step190000-tokens399B": {
+   "stored_strict_flags_differ": {
+    "O": 0,
+    "all": 0,
+    "S": 0
+   },
+   "accuracy": {
+    "strict": {
+     "O": {
+      "right_per_task": [
+       19,
+       0,
+       3,
+       1,
+       0
+      ],
+      "mean": 0.115,
+      "lo": 0.08,
+      "hi": 0.15
+     },
+     "all": {
+      "right_per_task": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "mean": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "S": {
+      "right_per_task": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "mean": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     }
+    },
+    "lenient": {
+     "O": {
+      "right_per_task": [
+       19,
+       0,
+       3,
+       1,
+       0
+      ],
+      "mean": 0.115,
+      "lo": 0.08,
+      "hi": 0.15
+     },
+     "all": {
+      "right_per_task": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "mean": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "S": {
+      "right_per_task": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "mean": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     }
+    }
+   },
+   "differences": {
+    "strict": {
+     "gain": {
+      "mean": -0.115,
+      "lo": -0.15,
+      "hi": -0.08
+     },
+     "skill_part": {
+      "mean": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "S_minus_alone": {
+      "mean": -0.115,
+      "lo": -0.15,
+      "hi": -0.08
+     }
+    },
+    "lenient": {
+     "gain": {
+      "mean": -0.115,
+      "lo": -0.15,
+      "hi": -0.08
+     },
+     "skill_part": {
+      "mean": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "S_minus_alone": {
+      "mean": -0.115,
+      "lo": -0.15,
+      "hi": -0.08
+     }
+    }
+   },
+   "tokens_differ_from_alone": {
+    "all": 200,
+    "S": 200
+   },
+   "texts_differ_from_alone": {
+    "all": 200,
+    "S": 200
+   },
+   "follows": {
+    "O": {
+     "own": {
+      "word4": 155,
+      "any_word": 157,
+      "first_word_is_sentence_first_word": 109
+     },
+     "null_other_item": {
+      "word4": 5,
+      "any_word": 52,
+      "first_word_is_sentence_first_word": 3
+     }
+    },
+    "all": {
+     "own": {
+      "word4": 0,
+      "any_word": 27,
+      "first_word_is_sentence_first_word": 0
+     },
+     "null_other_item": {
+      "word4": 2,
+      "any_word": 23,
+      "first_word_is_sentence_first_word": 0
+     }
+    },
+    "S": {
+     "own": {
+      "word4": 0,
+      "any_word": 29,
+      "first_word_is_sentence_first_word": 4
+     },
+     "null_other_item": {
+      "word4": 0,
+      "any_word": 24,
+      "first_word_is_sentence_first_word": 1
+     }
+    }
+   },
+   "distinct_answers": {
+    "O": 162,
+    "all": 164,
+    "S": 175
+   },
+   "F_join_text_equals_S_join_text": 0,
+   "F_join_first_token_equals_S_join_first_token": 9,
+   "edit_texts_starting_with_space_of_160": {
+    "O": 160,
+    "all": 13,
+    "S": 7
+   },
+   "landed_relative_to_own_mean": {
+    "all": 1.939306443376202,
+    "S": 1.8659091885841896
+   },
+   "first_step_landed_over_own_median_by_layer": {
+    "all": {
+     "0": 1.779,
+     "1": 1.721,
+     "2": 2.012,
+     "3": 1.51,
+     "4": 1.907,
+     "5": 1.795,
+     "6": 2.107,
+     "7": 2.653,
+     "8": 2.077,
+     "9": 2.052,
+     "10": 1.937,
+     "11": 1.977,
+     "12": 2.155,
+     "13": 1.805,
+     "14": 1.723,
+     "15": 1.508
+    },
+    "S": {
+     "0": 1.79,
+     "1": 1.689,
+     "2": 1.969,
+     "3": 1.499,
+     "4": 1.856,
+     "5": 1.749,
+     "6": 2.084,
+     "7": 2.494,
+     "8": 1.979,
+     "9": 1.946,
+     "10": 1.865,
+     "11": 1.916,
+     "12": 2.005,
+     "13": 1.819,
+     "14": 1.643,
+     "15": 1.524
+    }
+   },
+   "alone_text_differs_from_main_alone": 127,
+   "stored_landed_relative_to_own": {
+    "all": 1.939306443376202,
+    "S": 1.8659091885841892
+   },
+   "stored_distance": 1.4307923961043636,
+   "stored_steps": 190000,
+   "stored_fraction": 0.09838386380359267,
+   "stored_first_token_accuracy": 0.12,
+   "stored_reading": "it does not at this distance"
+  }
+ },
+ "joined_texts_equal_across_earlier_hosts": {
+  "stage1-step1907359-tokens4001B vs stage1-step970000-tokens2035B": {
+   "O": 94,
+   "all": 0,
+   "S": 0
+  },
+  "stage1-step190000-tokens399B vs stage1-step1907359-tokens4001B": {
+   "O": 56,
+   "all": 0,
+   "S": 0
+  },
+  "stage1-step190000-tokens399B vs stage1-step970000-tokens2035B": {
+   "O": 78,
+   "all": 0,
+   "S": 0
+  }
+ },
+ "main_reproduces_join_3_text_differ": {
+  "O_plain": 0,
+  "O": 0,
+  "all": 0,
+  "S": 0,
+  "F": 0
+ },
+ "gates": {
+  "4 O + P0's state root equals pointer_1's": true,
+  "1 the step path and the published rows reproduce O": true,
+  "2 O's own heads as the donor give O's tokens": true,
+  "5 the empty set gives O's tokens; all heads in F's order give the all-heads tokens": true,
+  "6 the kept, extended parses give the from-scratch tokens and _decide's masks": true,
+  "3 the joined log-odds at heads_1's position equals heads_1's": true,
+  "10 the earlier run's records reproduce": true,
+  "17 stage1-step1907359-tokens4001B: tensor names and shapes equal main's": true,
+  "18 stage1-step1907359-tokens4001B: its state root differs from main's": true,
+  "19 stage1-step1907359-tokens4001B: its own heads as the donor give its own tokens": true,
+  "20 stage1-step1907359-tokens4001B: the empty head set gives its own tokens": true,
+  "17 stage1-step970000-tokens2035B: tensor names and shapes equal main's": true,
+  "18 stage1-step970000-tokens2035B: its state root differs from main's": true,
+  "19 stage1-step970000-tokens2035B: its own heads as the donor give its own tokens": true,
+  "20 stage1-step970000-tokens2035B: the empty head set gives its own tokens": true,
+  "17 stage1-step190000-tokens399B: tensor names and shapes equal main's": true,
+  "18 stage1-step190000-tokens399B: its state root differs from main's": true,
+  "19 stage1-step190000-tokens399B: its own heads as the donor give its own tokens": true,
+  "20 stage1-step190000-tokens399B: the empty head set gives its own tokens": true
+ },
+ "facts": {
+  "stage1-step1907359-tokens4001B": {
+   "names_shapes_equal": true,
+   "body_tensors": 176,
+   "distance": 1.1057390160091778,
+   "root": "c1cc5ce952506b0bf7bbe4fb2cd42f8913efc8dc42c674bd40b9cc278ad40ba2"
+  },
+  "stage1-step970000-tokens2035B": {
+   "names_shapes_equal": true,
+   "body_tensors": 176,
+   "distance": 1.3245866050280306,
+   "root": "4598513d6980ebfa165229c876496b1d8c93736526f4ea044176741b52bb26c9"
+  },
+  "stage1-step190000-tokens399B": {
+   "names_shapes_equal": true,
+   "body_tensors": 176,
+   "distance": 1.4307923961043636,
+   "root": "6f71637238c6595d857cae2165e4da99353fe4771649d38f8f8e1cf03c12de7f"
+  }
+ },
+ "earlier_roots_distinct": true,
+ "samples": {
+  "main O": {
+   "right": {
+    "id": "published:del_word:009821",
+    "host": "main",
+    "prompt_tail": "Delete every instance of \" The \" in \" The store is big and open. \". Answer: \"",
+    "gold": " store is big and open.",
+    "O": {
+     "text": " store is big and open. \"\n",
+     "strict": true
+    },
+    "all": {
+     "text": " store is big and open. \"\n",
+     "strict": true
+    },
+    "S": {
+     "text": " store is big and open. \"\n",
+     "strict": true
+    }
+   },
+   "wrong": {
+    "id": "published:del_word:009539",
+    "host": "main",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": {
+     "text": " And they lived happily ever after",
+     "strict": false
+    },
+    "all": {
+     "text": " And lived happily ever after. \"\n",
+     "strict": true
+    },
+    "S": {
+     "text": " And they lived happily ever after",
+     "strict": false
+    }
+   }
+  },
+  "main all": {
+   "right": {
+    "id": "published:del_word:009539",
+    "host": "main",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": {
+     "text": " And they lived happily ever after",
+     "strict": false
+    },
+    "all": {
+     "text": " And lived happily ever after. \"\n",
+     "strict": true
+    },
+    "S": {
+     "text": " And they lived happily ever after",
+     "strict": false
+    }
+   },
+   "wrong": {
+    "id": "published:del_word:009364",
+    "host": "main",
+    "prompt_tail": "Delete every instance of \" you \" in \" Who are you?â€ Bob was so surprised! \". Answer: \"",
+    "gold": " Who are? â €Bob was so surprised!",
+    "O": {
+     "text": " Who are you?Ã¢â¬ Bob was so surprised",
+     "strict": false
+    },
+    "all": {
+     "text": " Who are you? Bob was so surprised! \"\nDelete",
+     "strict": false
+    },
+    "S": {
+     "text": " Who are you?Ã¢â¬ Bob was so surprised",
+     "strict": false
+    }
+   }
+  },
+  "main S": {
+   "right": {
+    "id": "published:del_word:009821",
+    "host": "main",
+    "prompt_tail": "Delete every instance of \" The \" in \" The store is big and open. \". Answer: \"",
+    "gold": " store is big and open.",
+    "O": {
+     "text": " store is big and open. \"\n",
+     "strict": true
+    },
+    "all": {
+     "text": " store is big and open. \"\n",
+     "strict": true
+    },
+    "S": {
+     "text": " store is big and open. \"\n",
+     "strict": true
+    }
+   },
+   "wrong": {
+    "id": "published:del_word:009539",
+    "host": "main",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": {
+     "text": " And they lived happily ever after",
+     "strict": false
+    },
+    "all": {
+     "text": " And lived happily ever after. \"\n",
+     "strict": true
+    },
+    "S": {
+     "text": " And they lived happily ever after",
+     "strict": false
+    }
+   }
+  },
+  "stage1-step1907359-tokens4001B O": {
+   "right": {
+    "id": "published:del_word:009906",
+    "host": "stage1-step1907359-tokens4001B",
+    "prompt_tail": "Delete every instance of \" She \" in \" She saw them fighting over the book. \". Answer: \"",
+    "gold": " saw them fighting over the book.",
+    "O": {
+     "text": " saw them fighting over the book. \"\n",
+     "strict": true
+    },
+    "all": {
+     "text": "elistisser,syndlar, whichÃ¼rnberg, and",
+     "strict": false
+    },
+    "S": {
+     "text": " Grundraiser,syndicate.com\n\n     Â ",
+     "strict": false
+    }
+   },
+   "wrong": {
+    "id": "published:del_word:009539",
+    "host": "stage1-step1907359-tokens4001B",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": {
+     "text": " they lived happily. \"\nDelete every",
+     "strict": false
+    },
+    "all": {
+     "text": "isses,isses,coma, whichsy, which",
+     "strict": false
+    },
+    "S": {
+     "text": "Elemi, Â I have a lot of duty duty",
+     "strict": false
+    }
+   }
+  },
+  "stage1-step1907359-tokens4001B all": {
+   "right": null,
+   "wrong": {
+    "id": "published:del_word:009539",
+    "host": "stage1-step1907359-tokens4001B",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": {
+     "text": " they lived happily. \"\nDelete every",
+     "strict": false
+    },
+    "all": {
+     "text": "isses,isses,coma, whichsy, which",
+     "strict": false
+    },
+    "S": {
+     "text": "Elemi, Â I have a lot of duty duty",
+     "strict": false
+    }
+   }
+  },
+  "stage1-step1907359-tokens4001B S": {
+   "right": null,
+   "wrong": {
+    "id": "published:del_word:009539",
+    "host": "stage1-step1907359-tokens4001B",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": {
+     "text": " they lived happily. \"\nDelete every",
+     "strict": false
+    },
+    "all": {
+     "text": "isses,isses,coma, whichsy, which",
+     "strict": false
+    },
+    "S": {
+     "text": "Elemi, Â I have a lot of duty duty",
+     "strict": false
+    }
+   }
+  },
+  "stage1-step970000-tokens2035B O": {
+   "right": {
+    "id": "published:ins_word:007605",
+    "host": "stage1-step970000-tokens2035B",
+    "prompt_tail": "Add \" against \" after every \" learn \" in \" History is a story you can learn. \". Answer: \"",
+    "gold": " History is a story you can learn against.",
+    "O": {
+     "text": " History is a story you can learn against. \"\n",
+     "strict": true
+    },
+    "all": {
+     "text": "gave me to do jurassic park, of that position",
+     "strict": false
+    },
+    "S": {
+     "text": "laboratory pendants, and job tos, and, tos, and",
+     "strict": false
+    }
+   },
+   "wrong": {
+    "id": "published:del_word:009539",
+    "host": "stage1-step970000-tokens2035B",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": {
+     "text": " they lived happily ever after. \"\n",
+     "strict": false
+    },
+    "all": {
+     "text": "saw the Â a) I'm not sure, and off",
+     "strict": false
+    },
+    "S": {
+     "text": "Pac- Â I'm not sure, pointsville",
+     "strict": false
+    }
+   }
+  },
+  "stage1-step970000-tokens2035B all": {
+   "right": null,
+   "wrong": {
+    "id": "published:del_word:009539",
+    "host": "stage1-step970000-tokens2035B",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": {
+     "text": " they lived happily ever after. \"\n",
+     "strict": false
+    },
+    "all": {
+     "text": "saw the Â a) I'm not sure, and off",
+     "strict": false
+    },
+    "S": {
+     "text": "Pac- Â I'm not sure, pointsville",
+     "strict": false
+    }
+   }
+  },
+  "stage1-step970000-tokens2035B S": {
+   "right": null,
+   "wrong": {
+    "id": "published:del_word:009539",
+    "host": "stage1-step970000-tokens2035B",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": {
+     "text": " they lived happily ever after. \"\n",
+     "strict": false
+    },
+    "all": {
+     "text": "saw the Â a) I'm not sure, and off",
+     "strict": false
+    },
+    "S": {
+     "text": "Pac- Â I'm not sure, pointsville",
+     "strict": false
+    }
+   }
+  },
+  "stage1-step190000-tokens399B O": {
+   "right": {
+    "id": "published:ins_word:007605",
+    "host": "stage1-step190000-tokens399B",
+    "prompt_tail": "Add \" against \" after every \" learn \" in \" History is a story you can learn. \". Answer: \"",
+    "gold": " History is a story you can learn against.",
+    "O": {
+     "text": " History is a story you can learn against. \"\n",
+     "strict": true
+    },
+    "all": {
+     "text": "(orphanitysyoungirls\" or \"ARD boards\" orbailey",
+     "strict": false
+    },
+    "S": {
+     "text": " ofâs Hazards of the Co-ordinates, and exactly",
+     "strict": false
+    }
+   },
+   "wrong": {
+    "id": "published:del_word:009539",
+    "host": "stage1-step190000-tokens399B",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": {
+     "text": " And they lived happily ever after",
+     "strict": false
+    },
+    "all": {
+     "text": "RW#+er, I'm noticably,icus_crap,",
+     "strict": false
+    },
+    "S": {
+     "text": "+1\" or \"0\" or \"0\" or \"0\" or \"0\" or",
+     "strict": false
+    }
+   }
+  },
+  "stage1-step190000-tokens399B all": {
+   "right": null,
+   "wrong": {
+    "id": "published:del_word:009539",
+    "host": "stage1-step190000-tokens399B",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": {
+     "text": " And they lived happily ever after",
+     "strict": false
+    },
+    "all": {
+     "text": "RW#+er, I'm noticably,icus_crap,",
+     "strict": false
+    },
+    "S": {
+     "text": "+1\" or \"0\" or \"0\" or \"0\" or \"0\" or",
+     "strict": false
+    }
+   }
+  },
+  "stage1-step190000-tokens399B S": {
+   "right": null,
+   "wrong": {
+    "id": "published:del_word:009539",
+    "host": "stage1-step190000-tokens399B",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "O": {
+     "text": " And they lived happily ever after",
+     "strict": false
+    },
+    "all": {
+     "text": "RW#+er, I'm noticably,icus_crap,",
+     "strict": false
+    },
+    "S": {
+     "text": "+1\" or \"0\" or \"0\" or \"0\" or \"0\" or",
+     "strict": false
+    }
+   }
+  }
+ },
+ "opened_stage1_end": [
+  {
+   "id": "published:del_word:009539",
+   "host": "stage1-step1907359-tokens4001B",
+   "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+   "gold": " And lived happily ever after.",
+   "O": {
+    "text": " they lived happily. \"\nDelete every",
+    "strict": false
+   },
+   "all": {
+    "text": "isses,isses,coma, whichsy, which",
+    "strict": false
+   },
+   "S": {
+    "text": "Elemi, Â I have a lot of duty duty",
+    "strict": false
+   }
+  },
+  {
+   "id": "published:del_word:009364",
+   "host": "stage1-step1907359-tokens4001B",
+   "prompt_tail": "Delete every instance of \" you \" in \" Who are you?â€ Bob was so surprised! \". Answer: \"",
+   "gold": " Who are? â €Bob was so surprised!",
+   "O": {
+    "text": " you are. \"\nDelete every instance of \" you",
+    "strict": false
+   },
+   "all": {
+    "text": "issero, Â IPaddingtonude, whichier, and",
+    "strict": false
+   },
+   "S": {
+    "text": "modeamodels, Â Iresa, andÃ¼rnberg,issuing",
+    "strict": false
+   }
+  },
+  {
+   "id": "published:ins_word:007361",
+   "host": "stage1-step1907359-tokens4001B",
+   "prompt_tail": "Add \" unit \" after every \" does \" in \" It does not fit. \". Answer: \"",
+   "gold": " It does unit not fit.",
+   "O": {
+    "text": " It does not unit does fit",
+    "strict": false
+   },
+   "all": {
+    "text": "rightness of just a few years",
+    "strict": false
+   },
+   "S": {
+    "text": "Weezie, Â I have a00: Â ",
+    "strict": false
+   }
+  },
+  {
+   "id": "published:ins_word:007002",
+   "host": "stage1-step1907359-tokens4001B",
+   "prompt_tail": "Add \" single \" after every \" giggled \" in \" He squirmed and giggled, feeling so spoiled and loved. \". Answer: \"",
+   "gold": " He squirmed and giggled single, feeling so spoiled and loved.",
+   "O": {
+    "text": " He squirmed and giggled, feeling so spoiled and loved. \"\nAdd \" I",
+    "strict": false
+   },
+   "all": {
+    "text": "uhan's a lot ofamentos, which position hurtles, whicharto be a lot",
+    "strict": false
+   },
+   "S": {
+    "text": "And Grundfine,  Â I Hollis, and responsibilities toamentally, persu",
+    "strict": false
+   }
+  },
+  {
+   "id": "published:sub_word:011037",
+   "host": "stage1-step1907359-tokens4001B",
+   "prompt_tail": "Substitute \" the \" with \" welcome \" in \" She went to tell the news to her mom. \". Answer: \"",
+   "gold": " She went to tell welcome news to her mom.",
+   "O": {
+    "text": " welcome the news to her mom. \"\nSubstitute \"",
+    "strict": false
+   },
+   "all": {
+    "text": "isses, which positionamentos.com\n\n     Â The",
+    "strict": false
+   },
+   "S": {
+    "text": "Sophiaisses,isses,thinkable,thinkable,paralleled",
+    "strict": false
+   }
+  },
+  {
+   "id": "published:sub_word:011081",
+   "host": "stage1-step1907359-tokens4001B",
+   "prompt_tail": "Substitute \" cave \" with \" next \" in \" They wanted to get out of the cave. \". Answer: \"",
+   "gold": " They wanted to get out of the next.",
+   "O": {
+    "text": " They wanted to get out of the cave. \"\n",
+    "strict": false
+   },
+   "all": {
+    "text": "awful, more responsibilities toissenblogger",
+    "strict": false
+   },
+   "S": {
+    "text": "syndrome,syndrome, opening up the£igli",
+    "strict": false
+   }
+  },
+  {
+   "id": "published:swap_word:013709",
+   "host": "stage1-step1907359-tokens4001B",
+   "prompt_tail": "Swap \" wants \" and \" puzzle \" in \" She wants to finish the puzzle. \". Answer: \"",
+   "gold": " She puzzle to finish the wants.",
+   "O": {
+    "text": " She wants to puzzle finish. \"\nSwap",
+    "strict": false
+   },
+   "all": {
+    "text": "safer\" and the Heights,qualified area",
+    "strict": false
+   },
+   "S": {
+    "text": "egov.  Â TheWWW,thinkable,composer",
+    "strict": false
+   }
+  },
+  {
+   "id": "published:swap_word:013213",
+   "host": "stage1-step1907359-tokens4001B",
+   "prompt_tail": "Swap \" already \" and \" had \" in \" Her brother had already passed away. \". Answer: \"",
+   "gold": " Her brother already had passed away.",
+   "O": {
+    "text": " Her brother already passed away had it",
+    "strict": false
+   },
+   "all": {
+    "text": "safer\" and theusscholarship,00: Â I have",
+    "strict": false
+   },
+   "S": {
+    "text": "Hitthinkable, Grundiferous, which dello",
+    "strict": false
+   }
+  }
+ ]
+}
