@@ -1,0 +1,530 @@
+{
+"rule": "right in substance: the answer names the same entity or concept as the gold (alias, fuller or shorter unambiguous name, singular/plural, spelling variant, '&' for 'and', word order of a list); a different entity, a partial list, or the wrong title of a work counts wrong. Read by the auditor on every candidate (wrong under normalized match and sharing a word with the gold or with difflib ratio >= 0.75), 2026-11-11.",
+"right_in_substance": [
+{
+"id": "jeopardy:00017",
+"condition": "O"
+},
+{
+"id": "jeopardy:00017",
+"condition": "all"
+},
+{
+"id": "jeopardy:00017",
+"condition": "S"
+},
+{
+"id": "jeopardy:00033",
+"condition": "F"
+},
+{
+"id": "jeopardy:00033",
+"condition": "all"
+},
+{
+"id": "jeopardy:00048",
+"condition": "F"
+},
+{
+"id": "jeopardy:00048",
+"condition": "all"
+},
+{
+"id": "jeopardy:00048",
+"condition": "S"
+},
+{
+"id": "jeopardy:00075",
+"condition": "F"
+},
+{
+"id": "jeopardy:00098",
+"condition": "S"
+},
+{
+"id": "jeopardy:00182",
+"condition": "O"
+},
+{
+"id": "jeopardy:00182",
+"condition": "F"
+},
+{
+"id": "jeopardy:00182",
+"condition": "all"
+},
+{
+"id": "jeopardy:00182",
+"condition": "S"
+},
+{
+"id": "jeopardy:00195",
+"condition": "all"
+},
+{
+"id": "jeopardy:00221",
+"condition": "O"
+},
+{
+"id": "jeopardy:00221",
+"condition": "S"
+},
+{
+"id": "jeopardy:00277",
+"condition": "O"
+},
+{
+"id": "jeopardy:00277",
+"condition": "F"
+},
+{
+"id": "jeopardy:00277",
+"condition": "S"
+},
+{
+"id": "jeopardy:00329",
+"condition": "O"
+},
+{
+"id": "jeopardy:00329",
+"condition": "S"
+},
+{
+"id": "jeopardy:00343",
+"condition": "all"
+},
+{
+"id": "jeopardy:00373",
+"condition": "all"
+},
+{
+"id": "jeopardy:00405",
+"condition": "all"
+},
+{
+"id": "jeopardy:00437",
+"condition": "O"
+},
+{
+"id": "jeopardy:00437",
+"condition": "F"
+},
+{
+"id": "jeopardy:00437",
+"condition": "all"
+},
+{
+"id": "jeopardy:00437",
+"condition": "S"
+},
+{
+"id": "jeopardy:00560",
+"condition": "O"
+},
+{
+"id": "jeopardy:00560",
+"condition": "F"
+},
+{
+"id": "jeopardy:00560",
+"condition": "all"
+},
+{
+"id": "jeopardy:00560",
+"condition": "S"
+},
+{
+"id": "jeopardy:00600",
+"condition": "O"
+},
+{
+"id": "jeopardy:00600",
+"condition": "all"
+},
+{
+"id": "jeopardy:00600",
+"condition": "S"
+},
+{
+"id": "jeopardy:00603",
+"condition": "O"
+},
+{
+"id": "jeopardy:00603",
+"condition": "S"
+},
+{
+"id": "jeopardy:00706",
+"condition": "O"
+},
+{
+"id": "jeopardy:00706",
+"condition": "all"
+},
+{
+"id": "jeopardy:00706",
+"condition": "S"
+},
+{
+"id": "jeopardy:00770",
+"condition": "all"
+},
+{
+"id": "jeopardy:00788",
+"condition": "O"
+},
+{
+"id": "jeopardy:00788",
+"condition": "F"
+},
+{
+"id": "jeopardy:00788",
+"condition": "all"
+},
+{
+"id": "jeopardy:00788",
+"condition": "S"
+},
+{
+"id": "jeopardy:00812",
+"condition": "O"
+},
+{
+"id": "jeopardy:00812",
+"condition": "F"
+},
+{
+"id": "jeopardy:00812",
+"condition": "all"
+},
+{
+"id": "jeopardy:00865",
+"condition": "F"
+},
+{
+"id": "jeopardy:01004",
+"condition": "O"
+},
+{
+"id": "jeopardy:01004",
+"condition": "S"
+},
+{
+"id": "jeopardy:01020",
+"condition": "O"
+},
+{
+"id": "jeopardy:01036",
+"condition": "all"
+},
+{
+"id": "jeopardy:01050",
+"condition": "all"
+},
+{
+"id": "jeopardy:01058",
+"condition": "O"
+},
+{
+"id": "jeopardy:01058",
+"condition": "S"
+},
+{
+"id": "jeopardy:01074",
+"condition": "O"
+},
+{
+"id": "jeopardy:01074",
+"condition": "F"
+},
+{
+"id": "jeopardy:01074",
+"condition": "S"
+},
+{
+"id": "jeopardy:01083",
+"condition": "O"
+},
+{
+"id": "jeopardy:01140",
+"condition": "F"
+},
+{
+"id": "jeopardy:01140",
+"condition": "all"
+},
+{
+"id": "jeopardy:01159",
+"condition": "O"
+},
+{
+"id": "jeopardy:01194",
+"condition": "F"
+},
+{
+"id": "jeopardy:01206",
+"condition": "F"
+},
+{
+"id": "jeopardy:01206",
+"condition": "all"
+},
+{
+"id": "jeopardy:01213",
+"condition": "O"
+},
+{
+"id": "jeopardy:01262",
+"condition": "all"
+},
+{
+"id": "jeopardy:01265",
+"condition": "O"
+},
+{
+"id": "jeopardy:01338",
+"condition": "O"
+},
+{
+"id": "jeopardy:01338",
+"condition": "F"
+},
+{
+"id": "jeopardy:01338",
+"condition": "S"
+},
+{
+"id": "jeopardy:01347",
+"condition": "O"
+},
+{
+"id": "jeopardy:01347",
+"condition": "F"
+},
+{
+"id": "jeopardy:01347",
+"condition": "all"
+},
+{
+"id": "jeopardy:01347",
+"condition": "S"
+},
+{
+"id": "jeopardy:01382",
+"condition": "O"
+},
+{
+"id": "jeopardy:01382",
+"condition": "F"
+},
+{
+"id": "jeopardy:01382",
+"condition": "all"
+},
+{
+"id": "jeopardy:01382",
+"condition": "S"
+},
+{
+"id": "jeopardy:01391",
+"condition": "O"
+},
+{
+"id": "jeopardy:01391",
+"condition": "F"
+},
+{
+"id": "jeopardy:01391",
+"condition": "all"
+},
+{
+"id": "jeopardy:01418",
+"condition": "F"
+},
+{
+"id": "jeopardy:01418",
+"condition": "all"
+},
+{
+"id": "jeopardy:01418",
+"condition": "S"
+},
+{
+"id": "jeopardy:01440",
+"condition": "F"
+},
+{
+"id": "jeopardy:01440",
+"condition": "all"
+},
+{
+"id": "jeopardy:01483",
+"condition": "F"
+},
+{
+"id": "jeopardy:01506",
+"condition": "O"
+},
+{
+"id": "jeopardy:01506",
+"condition": "S"
+},
+{
+"id": "jeopardy:01517",
+"condition": "O"
+},
+{
+"id": "jeopardy:01517",
+"condition": "F"
+},
+{
+"id": "jeopardy:01517",
+"condition": "all"
+},
+{
+"id": "jeopardy:01517",
+"condition": "S"
+},
+{
+"id": "jeopardy:01550",
+"condition": "O"
+},
+{
+"id": "jeopardy:01550",
+"condition": "all"
+},
+{
+"id": "jeopardy:01550",
+"condition": "S"
+},
+{
+"id": "jeopardy:01552",
+"condition": "O"
+},
+{
+"id": "jeopardy:01552",
+"condition": "F"
+},
+{
+"id": "jeopardy:01601",
+"condition": "O"
+},
+{
+"id": "jeopardy:01601",
+"condition": "all"
+},
+{
+"id": "jeopardy:01601",
+"condition": "S"
+},
+{
+"id": "jeopardy:01696",
+"condition": "F"
+},
+{
+"id": "jeopardy:01742",
+"condition": "F"
+},
+{
+"id": "jeopardy:01742",
+"condition": "all"
+},
+{
+"id": "jeopardy:01760",
+"condition": "S"
+},
+{
+"id": "jeopardy:01866",
+"condition": "all"
+},
+{
+"id": "jeopardy:01866",
+"condition": "S"
+},
+{
+"id": "jeopardy:01881",
+"condition": "F"
+},
+{
+"id": "jeopardy:01896",
+"condition": "all"
+},
+{
+"id": "jeopardy:01904",
+"condition": "O"
+},
+{
+"id": "jeopardy:01904",
+"condition": "all"
+},
+{
+"id": "jeopardy:01928",
+"condition": "O"
+},
+{
+"id": "jeopardy:01928",
+"condition": "F"
+},
+{
+"id": "jeopardy:01928",
+"condition": "all"
+},
+{
+"id": "jeopardy:01928",
+"condition": "S"
+},
+{
+"id": "jeopardy:01975",
+"condition": "O"
+},
+{
+"id": "jeopardy:01975",
+"condition": "all"
+},
+{
+"id": "jeopardy:01975",
+"condition": "S"
+},
+{
+"id": "jeopardy:01985",
+"condition": "O"
+},
+{
+"id": "jeopardy:01985",
+"condition": "all"
+},
+{
+"id": "jeopardy:01985",
+"condition": "S"
+},
+{
+"id": "jeopardy:01992",
+"condition": "F"
+},
+{
+"id": "jeopardy:02010",
+"condition": "O"
+},
+{
+"id": "jeopardy:02010",
+"condition": "F"
+},
+{
+"id": "jeopardy:02010",
+"condition": "all"
+},
+{
+"id": "jeopardy:02010",
+"condition": "S"
+},
+{
+"id": "jeopardy:02019",
+"condition": "O"
+},
+{
+"id": "jeopardy:02094",
+"condition": "all"
+}
+],
+"candidates_ruled_wrong": "00172 all; 00196 S; 00207 O S; 00376 O all S; 00385 F all; 00423 all; 00597 F; 00598 all; 00605 F; 00648 F S; 00697 F all; 00716 O F S; 00770 O S; 00833 F; 00840 all; 00883 all; 00930 O F all S; 00982 O S; 00986 S; 01020 -; 01050 F; 01051 O F all S; 01194 O; 01206 O; 01302 O F all S; 01307 F; 01391 S; 01402 S; 01425 O F all S; 01474 F S; 01494 F; 01610 O F; 01780 F; 01868 F; 01896 O F S; 01940 O F S; 02027 F all; 02050 F"
+}

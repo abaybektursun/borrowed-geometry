@@ -1,0 +1,1407 @@
+{
+ "inputs": {
+  "bench": "/Users/abaybektursun/projects/interp_research-bytegraft-audit3/studies/bytegraft/results/bench_q3/q_token_rows.json",
+  "items": "/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/b3458e25-d857-48e2-876f-9316ae3d86b7/scratchpad/ops/jeopardy_1/out/jeopardy_items_5shot.jsonl",
+  "published": "/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/b3458e25-d857-48e2-876f-9316ae3d86b7/scratchpad/audit2_data/bank/published.jsonl",
+  "pair_1": "/private/tmp/claude-501/-Users-abaybektursun-projects-interp-research/b3458e25-d857-48e2-876f-9316ae3d86b7/scratchpad/ops/pair_1/out/decodes.jsonl"
+ },
+ "seed": 4417,
+ "draws": 10000,
+ "t1_flags_differ": {
+  "records_checked": 2720,
+  "flag_differences": {},
+  "total": 0,
+  "items": []
+ },
+ "t6_known_a": {
+  "differ": 0,
+  "F_alone_400": {
+   "stated": 0.3825,
+   "recomputed": 0.3825,
+   "equal": true
+  },
+  "F_alone_cute": {
+   "stated": 0.5375,
+   "recomputed": 0.5375,
+   "equal": true
+  },
+  "known_b_from_json": {
+   "items": 48,
+   "rows_written": 20853,
+   "changed": [],
+   "written_differs": [],
+   "pass": true
+  }
+ },
+ "t1_test_table": {
+  "questions_300": {
+   "F": {
+    "mean": {
+     "stated": 0.4,
+     "recomputed": 0.4,
+     "equal": true
+    },
+    "interval": {
+     "stated": [
+      0.347,
+      0.453
+     ],
+     "recomputed": [
+      0.3433,
+      0.4533
+     ],
+     "max_abs_diff": 0.0037,
+     "within_0.01": true
+    },
+    "right": 120
+   },
+   "FO": {
+    "mean": {
+     "stated": 0.39,
+     "recomputed": 0.39,
+     "equal": true
+    },
+    "interval": {
+     "stated": [
+      0.337,
+      0.443
+     ],
+     "recomputed": [
+      0.3333,
+      0.4467
+     ],
+     "max_abs_diff": 0.0037,
+     "within_0.01": true
+    },
+    "right": 117
+   },
+   "D": {
+    "mean": {
+     "stated": 0.04,
+     "recomputed": 0.04,
+     "equal": true
+    },
+    "interval": {
+     "stated": [
+      0.02,
+      0.063
+     ],
+     "recomputed": [
+      0.02,
+      0.0633
+     ],
+     "max_abs_diff": 0.0003,
+     "within_0.01": true
+    },
+    "right": 12
+   },
+   "S": {
+    "mean": {
+     "stated": 0.36,
+     "recomputed": 0.36,
+     "equal": true
+    },
+    "interval": {
+     "stated": [
+      0.31,
+      0.413
+     ],
+     "recomputed": [
+      0.3067,
+      0.4133
+     ],
+     "max_abs_diff": 0.0033,
+     "within_0.01": true
+    },
+    "right": 108
+   },
+   "O": {
+    "mean": {
+     "stated": 0.46,
+     "recomputed": 0.46,
+     "equal": true
+    },
+    "interval": {
+     "stated": [
+      0.403,
+      0.517
+     ],
+     "recomputed": [
+      0.4033,
+      0.5167
+     ],
+     "max_abs_diff": 0.0003,
+     "within_0.01": true
+    },
+    "right": 138
+   }
+  },
+  "cute_240": {
+   "F": {
+    "mean": {
+     "stated": 0.5375,
+     "recomputed": 0.5375,
+     "equal": true
+    },
+    "interval": {
+     "stated": [
+      0.475,
+      0.6
+     ],
+     "recomputed": [
+      0.4708,
+      0.6
+     ],
+     "max_abs_diff": 0.0042,
+     "within_0.01": true
+    },
+    "right": 129
+   },
+   "FO": {
+    "mean": {
+     "stated": 0.333,
+     "recomputed": 0.333333,
+     "equal": true
+    },
+    "interval": {
+     "stated": [
+      0.275,
+      0.396
+     ],
+     "recomputed": [
+      0.275,
+      0.3958
+     ],
+     "max_abs_diff": 0.0002,
+     "within_0.01": true
+    },
+    "right": 80
+   },
+   "O": {
+    "mean": {
+     "stated": 0.183,
+     "recomputed": 0.183333,
+     "equal": true
+    },
+    "interval": {
+     "stated": [
+      0.137,
+      0.238
+     ],
+     "recomputed": [
+      0.1375,
+      0.2333
+     ],
+     "max_abs_diff": 0.0047,
+     "within_0.01": true
+    },
+    "right": 44
+   }
+  },
+  "R1_questions_FO_minus_F": {
+   "mean": {
+    "stated": -0.01,
+    "recomputed": -0.01,
+    "equal": true
+   },
+   "interval": {
+    "stated": [
+     -0.043,
+     0.023
+    ],
+    "recomputed": [
+     -0.0433,
+     0.0233
+    ],
+    "max_abs_diff": 0.0003,
+    "within_0.01": true
+   },
+   "fixed": {
+    "stated": 12,
+    "recomputed": 12,
+    "equal": true
+   },
+   "broke": {
+    "stated": 15,
+    "recomputed": 15,
+    "equal": true
+   },
+   "sign_test_p": 0.7011
+  },
+  "O_minus_F_test": {
+   "stated": 0.06,
+   "recomputed": 0.06,
+   "equal": true
+  },
+  "R2_cute_FO_minus_F": {
+   "mean": {
+    "stated": -0.204,
+    "recomputed": -0.204167,
+    "equal": true
+   },
+   "interval": {
+    "stated": [
+     -0.258,
+     -0.15
+    ],
+    "recomputed": [
+     -0.2583,
+     -0.15
+    ],
+    "max_abs_diff": 0.0003,
+    "within_0.01": true
+   },
+   "gained": {
+    "stated": 3,
+    "recomputed": 3,
+    "equal": true
+   },
+   "lost": {
+    "stated": 52,
+    "recomputed": 52,
+    "equal": true
+   },
+   "sign_test_p": 0.0
+  },
+  "R3_two_set_FO_minus_F": {
+   "mean": {
+    "stated": -0.107,
+    "recomputed": -0.107083,
+    "equal": true
+   },
+   "interval": {
+    "stated": [
+     -0.14,
+     -0.075
+    ],
+    "recomputed": [
+     -0.14,
+     -0.075
+    ],
+    "max_abs_diff": 0.0,
+    "within_0.01": true
+   }
+  },
+  "two_set_means": {
+   "F": {
+    "stated": 0.469,
+    "recomputed": 0.46875,
+    "equal": true
+   },
+   "FO": {
+    "stated": 0.362,
+    "recomputed": 0.361667,
+    "equal": true
+   },
+   "O": {
+    "stated": 0.322,
+    "recomputed": 0.321667,
+    "equal": true
+   }
+  },
+  "controls_minus_F": {
+   "D": {
+    "mean": -0.36,
+    "interval": [
+     -0.4167,
+     -0.3033
+    ],
+    "n": [
+     300
+    ],
+    "a_right_b_wrong": 3,
+    "a_wrong_b_right": 111,
+    "items_differ": 114,
+    "sign_test_p": 0.0,
+    "mean_cmp": {
+     "stated": -0.36,
+     "recomputed": -0.36,
+     "equal": true
+    },
+    "interval_cmp": {
+     "stated": [
+      -0.413,
+      -0.307
+     ],
+     "recomputed": [
+      -0.4167,
+      -0.3033
+     ],
+     "max_abs_diff": 0.0037,
+     "within_0.01": true
+    }
+   },
+   "S": {
+    "mean": -0.04,
+    "interval": [
+     -0.0833,
+     0.0033
+    ],
+    "n": [
+     300
+    ],
+    "a_right_b_wrong": 17,
+    "a_wrong_b_right": 29,
+    "items_differ": 46,
+    "sign_test_p": 0.1038,
+    "mean_cmp": {
+     "stated": -0.04,
+     "recomputed": -0.04,
+     "equal": true
+    },
+    "interval_cmp": {
+     "stated": [
+      -0.083,
+      0.003
+     ],
+     "recomputed": [
+      -0.0833,
+      0.0033
+     ],
+     "max_abs_diff": 0.0003,
+     "within_0.01": true
+    }
+   }
+  },
+  "cute_by_task_right_of_20": {
+   "ins_word": {
+    "F": 15,
+    "FO": 3,
+    "O": 2,
+    "n": 20,
+    "stated_F_to_FO": [
+     15,
+     3
+    ],
+    "equal": true
+   },
+   "swap_word": {
+    "F": 11,
+    "FO": 1,
+    "O": 0,
+    "n": 20,
+    "stated_F_to_FO": [
+     11,
+     1
+    ],
+    "equal": true
+   },
+   "del_word": {
+    "F": 15,
+    "FO": 6,
+    "O": 1,
+    "n": 20,
+    "stated_F_to_FO": [
+     15,
+     6
+    ],
+    "equal": true
+   },
+   "sub_word": {
+    "F": 18,
+    "FO": 10,
+    "O": 4,
+    "n": 20,
+    "stated_F_to_FO": [
+     18,
+     10
+    ],
+    "equal": true
+   },
+   "contains_word": {
+    "F": 20,
+    "FO": 17,
+    "O": 11,
+    "n": 20,
+    "stated_F_to_FO": [
+     20,
+     17
+    ],
+    "equal": true
+   },
+   "spell": {
+    "F": 14,
+    "FO": 12,
+    "O": 7,
+    "n": 20,
+    "stated_F_to_FO": [
+     14,
+     12
+    ],
+    "equal": true
+   },
+   "del_char": {
+    "F": 4,
+    "FO": 1,
+    "O": 0,
+    "n": 20,
+    "stated_F_to_FO": [
+     4,
+     1
+    ],
+    "equal": true
+   },
+   "sub_char": {
+    "F": 3,
+    "FO": 0,
+    "O": 0,
+    "n": 20,
+    "stated_F_to_FO": [
+     3,
+     0
+    ],
+    "equal": true
+   },
+   "ins_char": {
+    "F": 2,
+    "FO": 0,
+    "O": 0,
+    "n": 20,
+    "stated_F_to_FO": [
+     2,
+     0
+    ],
+    "equal": true
+   },
+   "swap_char": {
+    "F": 1,
+    "FO": 1,
+    "O": 0,
+    "n": 20,
+    "stated_F_to_FO": [
+     1,
+     1
+    ],
+    "equal": true
+   },
+   "contains_char": {
+    "F": 10,
+    "FO": 11,
+    "O": 11,
+    "n": 20,
+    "stated_F_to_FO": [
+     10,
+     11
+    ],
+    "equal": true
+   },
+   "spell_inverse": {
+    "F": 16,
+    "FO": 18,
+    "O": 8,
+    "n": 20,
+    "stated_F_to_FO": [
+     16,
+     18
+    ],
+    "equal": true
+   }
+  },
+  "readings_rule_check": {
+   "R1_sentence_would_print": false,
+   "CUTE_kept_would_print": false,
+   "CUTE_falls_would_print": true,
+   "R3_would_print": false
+  }
+ },
+ "t2_split_fit": {
+  "n_fit": 100,
+  "n_test": 300,
+  "overlap": 0,
+  "union_is_all_400": true,
+  "stored_split_equals_seeded_rule": true,
+  "derangement_equals_seeded_rule": true,
+  "fit_record_ids_equal_fit": true,
+  "test_record_ids_equal_test": true,
+  "script_lines": "q_token_rows.py:439-443 builds keys from `fit` only and picks `best` from their table; :451 uses `test` and `cute` only after",
+  "fit_table": {
+   "input": {
+    "stated": 0.34,
+    "recomputed": 0.34,
+    "equal": true
+   },
+   "3": {
+    "stated": 0.36,
+    "recomputed": 0.36,
+    "equal": true
+   },
+   "7": {
+    "stated": 0.34,
+    "recomputed": 0.34,
+    "equal": true
+   }
+  },
+  "chosen_recomputed": "3",
+  "chosen_stored": "3",
+  "fit_F_alone": {
+   "stated": 0.33,
+   "recomputed": 0.33,
+   "equal": true
+  },
+  "fit_O_alone": {
+   "stated": 0.45,
+   "recomputed": 0.45,
+   "equal": true
+  },
+  "pairs": {
+   "3_minus_input": {
+    "mean": 0.02,
+    "interval": [
+     -0.03,
+     0.08
+    ],
+    "n": [
+     100
+    ],
+    "a_right_b_wrong": 5,
+    "a_wrong_b_right": 3,
+    "items_differ": 8,
+    "sign_test_p": 0.7266
+   },
+   "3_minus_7": {
+    "mean": 0.02,
+    "interval": [
+     -0.03,
+     0.07
+    ],
+    "n": [
+     100
+    ],
+    "a_right_b_wrong": 4,
+    "a_wrong_b_right": 2,
+    "items_differ": 6,
+    "sign_test_p": 0.6875
+   },
+   "7_minus_input": {
+    "mean": 0.0,
+    "interval": [
+     -0.06,
+     0.05
+    ],
+    "n": [
+     100
+    ],
+    "a_right_b_wrong": 4,
+    "a_wrong_b_right": 4,
+    "items_differ": 8,
+    "sign_test_p": 1.0
+   },
+   "input_minus_F": {
+    "mean": 0.01,
+    "interval": [
+     -0.03,
+     0.05
+    ],
+    "n": [
+     100
+    ],
+    "a_right_b_wrong": 3,
+    "a_wrong_b_right": 2,
+    "items_differ": 5,
+    "sign_test_p": 1.0
+   },
+   "3_minus_F": {
+    "mean": 0.03,
+    "interval": [
+     -0.02,
+     0.08
+    ],
+    "n": [
+     100
+    ],
+    "a_right_b_wrong": 5,
+    "a_wrong_b_right": 2,
+    "items_differ": 7,
+    "sign_test_p": 0.4531
+   },
+   "7_minus_F": {
+    "mean": 0.01,
+    "interval": [
+     -0.05,
+     0.07
+    ],
+    "n": [
+     100
+    ],
+    "a_right_b_wrong": 5,
+    "a_wrong_b_right": 4,
+    "items_differ": 9,
+    "sign_test_p": 1.0
+   },
+   "O_minus_F": {
+    "mean": 0.12,
+    "interval": [
+     0.04,
+     0.2
+    ],
+    "n": [
+     100
+    ],
+    "a_right_b_wrong": 15,
+    "a_wrong_b_right": 3,
+    "items_differ": 18,
+    "sign_test_p": 0.0075
+   }
+  }
+ },
+ "t3_derangement": {
+  "n": 300,
+  "last_written_items": 146,
+  "last_not_written_items": 154,
+  "partition": {
+   "last_written": {
+    "prompt_label_in_answer": 63,
+    "unclosed": 45,
+    "answer_empty_or_space": 24,
+    "other_answer": 12,
+    "donor_gold": 2
+   },
+   "last_not_written": {
+    "host_gold": 12,
+    "prompt_label_in_answer": 1,
+    "donor_gold": 20,
+    "other_answer": 116,
+    "unclosed": 5
+   },
+   "all": {
+    "prompt_label_in_answer": 64,
+    "host_gold": 12,
+    "unclosed": 50,
+    "donor_gold": 22,
+    "other_answer": 128,
+    "answer_empty_or_space": 24
+   },
+   "prompt_label_in_answer_with_donor_gold_in_labelled_quote": 15
+  },
+  "counts_overlapping": {
+   "continues_donor_prompt": 3,
+   "continues_host_prompt": 1,
+   "effective_is_F_answer_on_donor": 53,
+   "effective_is_F_answer_on_host": 16,
+   "effective_is_O_answer_on_donor": 45,
+   "effective_is_donor_gold": 37,
+   "effective_is_host_gold": 12,
+   "empty": 1,
+   "has_labelled_quote": 57,
+   "label_in_scored_answer": 84,
+   "last_not_written:continues_donor_prompt": 2,
+   "last_not_written:continues_host_prompt": 1,
+   "last_not_written:effective_is_F_answer_on_donor": 32,
+   "last_not_written:effective_is_F_answer_on_host": 16,
+   "last_not_written:effective_is_O_answer_on_donor": 28,
+   "last_not_written:effective_is_donor_gold": 20,
+   "last_not_written:effective_is_host_gold": 12,
+   "last_not_written:has_labelled_quote": 1,
+   "last_not_written:label_in_scored_answer": 6,
+   "last_not_written:planned_last": 3,
+   "last_not_written:scored_right": 12,
+   "last_not_written:starts_Answer": 1,
+   "last_not_written:starts_Category": 5,
+   "last_not_written:unclosed": 5,
+   "last_written": 146,
+   "last_written:continues_donor_prompt": 1,
+   "last_written:effective_is_F_answer_on_donor": 21,
+   "last_written:effective_is_O_answer_on_donor": 17,
+   "last_written:effective_is_donor_gold": 17,
+   "last_written:empty": 1,
+   "last_written:has_labelled_quote": 56,
+   "last_written:label_in_scored_answer": 78,
+   "last_written:last_written": 146,
+   "last_written:planned_last": 146,
+   "last_written:scored_answer_empty": 14,
+   "last_written:starts_Answer": 37,
+   "last_written:starts_Category": 2,
+   "last_written:starts_Question": 8,
+   "last_written:starts_colon": 9,
+   "last_written:unclosed": 45,
+   "planned_last": 149,
+   "scored_answer_empty": 14,
+   "scored_right": 12,
+   "starts_Answer": 38,
+   "starts_Category": 7,
+   "starts_Question": 8,
+   "starts_colon": 9,
+   "unclosed": 50
+  },
+  "F_alone_right_on_donor_questions": 120,
+  "first_10_test_items": [
+   {
+    "id": "jeopardy:00552",
+    "generated": "Answer: \"Louis XIV\"\n\nCategory: AMERICAN HISTORY\n",
+    "host_gold": "Cairo",
+    "donor_gold": "Louis XIV",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:00189",
+    "generated": ": \"Corn\"\n\nCategory: LITERATURE\nQuestion: The fir",
+    "host_gold": "Don Quixote",
+    "donor_gold": "rice",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:00376",
+    "generated": "fascism\"\n\nCategory: AMERICAN HISTORY\nQuestion: T",
+    "host_gold": "fascism",
+    "donor_gold": "sassy",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:00716",
+    "generated": "\nAnswer: \"lift\" LITERATURE\nQuestion: The story o",
+    "host_gold": "Puerto Rico and Guam",
+    "donor_gold": "Lift",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:00833",
+    "generated": "Answer: \"Emily\"\n\nCategory: LITERATURE\nQuestion: ",
+    "host_gold": "circadian rhythms",
+    "donor_gold": "Charlotte Bronte",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:01923",
+    "generated": "\nQuestion: The study of the structure and proper",
+    "host_gold": "homeostasis",
+    "donor_gold": "yellow",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:01382",
+    "generated": " ORIGINS this president ORIGINS this president O",
+    "host_gold": "Richard I",
+    "donor_gold": "Bull moose",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:00497",
+    "generated": "\n\nAnswer: \" The Great Chicago Fire\"\n\nCategory: W",
+    "host_gold": "crocodile",
+    "donor_gold": "the Library of Congress",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:00731",
+    "generated": " Restaurant \"\n\nCategory: WORLD HISTORY\nQuestion:",
+    "host_gold": "Tomboy",
+    "donor_gold": "a restaurant",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:00770",
+    "generated": " the Civil War\nAnswer: \"Dred Scott\"\n\nCategory: A",
+    "host_gold": "U.S. Maine",
+    "donor_gold": "Dred Scott",
+    "last_written": true
+   }
+  ],
+  "donor_gold_items": [
+   {
+    "id": "jeopardy:00552",
+    "generated": "Answer: \"Louis XIV\"\n\nCategory: AMERICAN HISTORY\n",
+    "host_gold": "Cairo",
+    "donor_gold": "Louis XIV",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:00716",
+    "generated": "\nAnswer: \"lift\" LITERATURE\nQuestion: The story o",
+    "host_gold": "Puerto Rico and Guam",
+    "donor_gold": "Lift",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:00731",
+    "generated": " Restaurant \"\n\nCategory: WORLD HISTORY\nQuestion:",
+    "host_gold": "Tomboy",
+    "donor_gold": "a restaurant",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:00770",
+    "generated": " the Civil War\nAnswer: \"Dred Scott\"\n\nCategory: A",
+    "host_gold": "U.S. Maine",
+    "donor_gold": "Dred Scott",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:00865",
+    "generated": " Montfort\nAnswer: \"Henry III\"\n\nCategory: WORD OR",
+    "host_gold": "Cooper",
+    "donor_gold": "Henry III",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:00109",
+    "generated": "\nAnswer: \"Martin Chuzzlewit\"\n\nCategory: LITERATU",
+    "host_gold": "Manderley",
+    "donor_gold": "Martin Chuzzlewit",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:01301",
+    "generated": "Answer: \"The Wind in the Willows\"\n\nCategory: LIT",
+    "host_gold": "James Cook",
+    "donor_gold": "The Wind in the Willows",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:01136",
+    "generated": "Answer: \"microwaves\"\n\nCategory: AMERICAN HISTORY",
+    "host_gold": "the Trojan War",
+    "donor_gold": "microwaves",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:00048",
+    "generated": "Indus\"\n\nCategory: LITERATURE\nQuestion: This writ",
+    "host_gold": "Admiral Richard Byrd",
+    "donor_gold": "the Indus",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:02050",
+    "generated": "Maryland\"\n\nCategory: AMERICAN HISTORY\nQuestion: ",
+    "host_gold": "Epsom salts",
+    "donor_gold": "Maryland",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:01896",
+    "generated": " France\nAnswer: \"Napoleon Bonaparte\"\n\nCategory: ",
+    "host_gold": "Mars & Pluto",
+    "donor_gold": "Napoleon Bonaparte",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:00719",
+    "generated": "sodium\"\n\nCategory: SCIENCE\nQuestion: This elemen",
+    "host_gold": "a bar",
+    "donor_gold": "sodium",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:01306",
+    "generated": "Spain\"\n\nCategory: AMERICAN HISTORY\nQuestion: Thi",
+    "host_gold": "Timbuktu",
+    "donor_gold": "Spain",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:02033",
+    "generated": "John Dillinger\"\n\nCategory: AMERICAN HISTORY\nQues",
+    "host_gold": "dollop",
+    "donor_gold": "John Dillinger",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:01931",
+    "generated": "A Christmas Carol\"\n\nCategory: AMERICAN HISTORY\nQ",
+    "host_gold": "smallpox",
+    "donor_gold": "A Christmas Carol",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:01861",
+    "generated": "Magna Carta\"\n\nCategory: WORLD HISTORY\nQuestion: ",
+    "host_gold": "F. Scott Fitzgerald",
+    "donor_gold": "The Magna Carta",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:02015",
+    "generated": "Huguenots\"\n\nCategory: WORLD HISTORY\nQuestion: Th",
+    "host_gold": "man",
+    "donor_gold": "Huguenots",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:01756",
+    "generated": "The Scarlet Letter\"\n\nCategory: AMERICAN HISTORY\n",
+    "host_gold": "California",
+    "donor_gold": "The Scarlet Letter",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:01213",
+    "generated": "The Sun Also Rises\"\n\nCategory: LITERATURE\nQuesti",
+    "host_gold": "Madison",
+    "donor_gold": "The Sun Also Rises",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:02086",
+    "generated": "polygraph\"\n\nCategory: AMERICAN HISTORY\nQuestion:",
+    "host_gold": "the Empire State Building",
+    "donor_gold": "a polygraph",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:01237",
+    "generated": "Answer: \"Prohibition\"\n\nCategory: SCIENCE\nQuestio",
+    "host_gold": "Malcolm X",
+    "donor_gold": "Prohibition",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:00844",
+    "generated": "Ruby\"\n\nCategory: WORLD HISTORY\nQuestion: The fir",
+    "host_gold": "Gab",
+    "donor_gold": "ruby",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:01810",
+    "generated": "homeostasis\"\n\nCategory: AMERICAN HISTORY\nQuestio",
+    "host_gold": "the Old North Church",
+    "donor_gold": "homeostasis",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:00921",
+    "generated": "light\"\n\nCategory: SCIENCE\nQuestion: This is the ",
+    "host_gold": "the Hundred Years\\' War",
+    "donor_gold": "light",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:01659",
+    "generated": "Malcolm X\"\n\nCategory: WORLD HISTORY\nQuestion: Th",
+    "host_gold": "Stein",
+    "donor_gold": "Malcolm X",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:00756",
+    "generated": "seismology\"\n\nCategory: SCIENCE\nQuestion: This is",
+    "host_gold": "A Christmas Carol",
+    "donor_gold": "Seismology",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:01954",
+    "generated": "\nAnswer: \"hair\"\n\nCategory: SCIENCE\nQuestion: The",
+    "host_gold": "Rudyard Kipling",
+    "donor_gold": "hair",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:02019",
+    "generated": "Venus\"\n\nCategory: SCIENCE\nQuestion: The study of",
+    "host_gold": "Dred Scott",
+    "donor_gold": "Venus",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:00878",
+    "generated": "Libya\"\n\nCategory: LITERATURE\nQuestion: The prota",
+    "host_gold": "deadline",
+    "donor_gold": "Libya",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:00099",
+    "generated": "\nAnswer: \"Jane Eyre\"\n\nCategory: AMERICAN HISTORY",
+    "host_gold": "an encyclopedia",
+    "donor_gold": "Jane Eyre",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:01893",
+    "generated": " Islamic world\nAnswer: \"Cairo\"\n\nCategory: AMERIC",
+    "host_gold": "Knave",
+    "donor_gold": "Cairo",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:01029",
+    "generated": "\nAnswer: \"Sound\"\n\nCategory: WORLD HISTORY\nQuesti",
+    "host_gold": "Spain",
+    "donor_gold": "Sound",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:01587",
+    "generated": "China\"\n\nCategory: AMERICAN HISTORY\nQuestion: The",
+    "host_gold": "Fallopian tubes",
+    "donor_gold": "China",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:00149",
+    "generated": "18\"\n\nCategory: AMERICAN HISTORY\nQuestion: The fi",
+    "host_gold": "Delaware",
+    "donor_gold": "18",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:00009",
+    "generated": "yeast\"\n\nCategory: SCIENCE\nQuestion: This is the ",
+    "host_gold": "Hawaii",
+    "donor_gold": "yeast",
+    "last_written": false
+   },
+   {
+    "id": "jeopardy:01847",
+    "generated": "\nAnswer: \"eye\"\n\nCategory: AMERICAN HISTORY\nQuest",
+    "host_gold": "antiseptic",
+    "donor_gold": "Eye",
+    "last_written": true
+   },
+   {
+    "id": "jeopardy:00380",
+    "generated": "Answer: \"the mummy\"\nQuestion: The study of the e",
+    "host_gold": "Edna Ferber",
+    "donor_gold": "mummy",
+    "last_written": true
+   }
+  ],
+  "S_minus_F": {
+   "mean": -0.04,
+   "interval": [
+    -0.0834,
+    0.0033
+   ],
+   "n": [
+    300
+   ],
+   "a_right_b_wrong": 17,
+   "a_wrong_b_right": 29,
+   "items_differ": 46,
+   "sign_test_p": 0.1038
+  },
+  "S_minus_FO": {
+   "mean": -0.03,
+   "interval": [
+    -0.0667,
+    0.0067
+   ],
+   "n": [
+    300
+   ],
+   "a_right_b_wrong": 11,
+   "a_wrong_b_right": 20,
+   "items_differ": 31,
+   "sign_test_p": 0.1496
+  },
+  "FO_minus_S": {
+   "mean": 0.03,
+   "interval": [
+    -0.0067,
+    0.0667
+   ],
+   "n": [
+    300
+   ],
+   "a_right_b_wrong": 20,
+   "a_wrong_b_right": 11,
+   "items_differ": 31,
+   "sign_test_p": 0.1496
+  },
+  "D_minus_F_scored_with_labelled_answer": {
+   "mean": -0.36,
+   "interval": [
+    -0.4167,
+    -0.3033
+   ],
+   "n": [
+    300
+   ],
+   "a_right_b_wrong": 3,
+   "a_wrong_b_right": 111,
+   "items_differ": 114,
+   "sign_test_p": 0.0
+  },
+  "F_alone_scored_with_labelled_answer_rule": 120
+ },
+ "t4_interpretation": {
+  "test_answer_agreement_of_300": {
+   "FO_eq_F": 205,
+   "FO_eq_O": 136,
+   "F_eq_O": 134,
+   "S_eq_F": 166,
+   "S_eq_FO": 191,
+   "S_eq_O": 118,
+   "D_eq_F": 16
+  },
+  "where_F_and_O_answers_differ": {
+   "n": 166,
+   "FO_eq_F": 88,
+   "FO_eq_O": 19,
+   "S_eq_F": 68,
+   "S_eq_O": 20
+  },
+  "F_wrong_O_right": {
+   "n": 43,
+   "FO_right": 7,
+   "FO_eq_O_answer": 7,
+   "S_right": 12
+  },
+  "F_right_O_wrong": {
+   "n": 25,
+   "FO_right": 19,
+   "S_right": 17
+  },
+  "fixed_12": {
+   "n": 12,
+   "O_right": 7
+  },
+  "broke_15": {
+   "n": 15,
+   "O_right": 9
+  },
+  "fit_agreement_of_100_by_point": {
+   "input": {
+    "FO_eq_F": 67,
+    "FO_eq_O": 46,
+    "F_eq_O": 48,
+    "where_F_O_answers_differ": {
+     "n": 52,
+     "FO_eq_F": 24,
+     "FO_eq_O": 3
+    }
+   },
+   "3": {
+    "FO_eq_F": 70,
+    "FO_eq_O": 51,
+    "F_eq_O": 48,
+    "where_F_O_answers_differ": {
+     "n": 52,
+     "FO_eq_F": 26,
+     "FO_eq_O": 7
+    }
+   },
+   "7": {
+    "FO_eq_F": 56,
+    "FO_eq_O": 49,
+    "F_eq_O": 48,
+    "where_F_O_answers_differ": {
+     "n": 52,
+     "FO_eq_F": 17,
+     "FO_eq_O": 10
+    }
+   }
+  },
+  "cute_word_tasks": {
+   "F": 79,
+   "FO": 37,
+   "O": 18,
+   "n": 100
+  },
+  "cute_char_tasks": {
+   "F": 50,
+   "FO": 43,
+   "O": 26,
+   "n": 140
+  },
+  "cute_texts_FO_eq_F": 131,
+  "upper_bound_R1_as_share_of_test_O_minus_F_gap": 0.388,
+  "rows_written_once_at_one_point": "each edited decode writes one point only (q_token_rows.py:408-410, one `point`)"
+ },
+ "t5_one_byte": {
+  "D_planned_last": {
+   "stated": 149,
+   "recomputed": 149,
+   "equal": true
+  },
+  "D_last_written": {
+   "stated": 146,
+   "recomputed": 146,
+   "equal": true
+  },
+  "check_request_ops": [
+   149
+  ],
+  "lost_items": [
+   {
+    "id": "jeopardy:00497",
+    "scored_right": false,
+    "boundary_at_end": false,
+    "generated": "\n\nAnswer: \" The Great Chicago Fire\"\n\nCategory: W",
+    "host_gold": "crocodile",
+    "donor_gold": "the Library of Congress"
+   },
+   {
+    "id": "jeopardy:01106",
+    "scored_right": false,
+    "boundary_at_end": false,
+    "generated": "\n\nCategory: AMERICAN HISTORY\nQuestion: The first",
+    "host_gold": "Oliver Twist",
+    "donor_gold": "turtle/tortoise"
+   },
+   {
+    "id": "jeopardy:01685",
+    "scored_right": false,
+    "boundary_at_end": false,
+    "generated": "\n\nCategory: SCIENCE\nQuestion: The study of the s",
+    "host_gold": "George Washington",
+    "donor_gold": "Virginia"
+   }
+  ],
+  "D_mean_300": 0.04,
+  "D_mean_without_lost": 0.040404,
+  "n_without": 297,
+  "D_minus_F_without_lost": {
+   "mean": -0.360269,
+   "interval": [
+    -0.4175,
+    -0.303
+   ],
+   "n": [
+    297
+   ],
+   "a_right_b_wrong": 3,
+   "a_wrong_b_right": 110,
+   "items_differ": 113,
+   "sign_test_p": 0.0
+  },
+  "FO_S_fit_records_last_not_written": 0,
+  "FO_S_fit_records": 1140,
+  "FO_S_fit_boundary_moved": 0
+ },
+ "t6_other": {
+  "decode_ends": {
+   "FO": {
+    "short_total": 39,
+    "short_ending_right_after_quote": 39,
+    "short_without_quote": 0,
+    "unclosed": 0,
+    "n": 300
+   },
+   "D": {
+    "short_total": 1,
+    "short_ending_right_after_quote": 0,
+    "short_without_quote": 1,
+    "unclosed": 50,
+    "n": 300
+   },
+   "S": {
+    "short_total": 24,
+    "short_ending_right_after_quote": 24,
+    "short_without_quote": 0,
+    "unclosed": 0,
+    "n": 300
+   },
+   "fit_input": {
+    "short_total": 0,
+    "short_ending_right_after_quote": 0,
+    "short_without_quote": 0,
+    "unclosed": 1,
+    "n": 100
+   },
+   "fit_3": {
+    "short_total": 14,
+    "short_ending_right_after_quote": 14,
+    "short_without_quote": 0,
+    "unclosed": 1,
+    "n": 100
+   },
+   "fit_7": {
+    "short_total": 74,
+    "short_ending_right_after_quote": 73,
+    "short_without_quote": 1,
+    "unclosed": 2,
+    "n": 100
+   },
+   "F_test": {
+    "short_total": 0,
+    "short_ending_right_after_quote": 0,
+    "short_without_quote": 0,
+    "unclosed": 0,
+    "n": 300
+   }
+  },
+  "stated_ends": {
+   "FO_39_of_300": 39,
+   "fit_7_74_of_100": 74,
+   "fit_7_one_unclosed": 1
+  },
+  "row_map": {
+   "q_share_F": {
+    "stated": 0.95,
+    "recomputed": 0.950295,
+    "equal": true
+   },
+   "q_min_share_F": {
+    "stated": 0.878,
+    "recomputed": 0.878049,
+    "equal": true
+   },
+   "q_share_O": {
+    "stated": 0.918,
+    "recomputed": 0.918394,
+    "equal": true
+   },
+   "c_share_F": {
+    "stated": 0.951,
+    "recomputed": 0.950891,
+    "equal": true
+   },
+   "c_min_share_F": {
+    "stated": 0.872,
+    "recomputed": 0.871795,
+    "equal": true
+   },
+   "S_share_F": {
+    "stated": 0.984,
+    "recomputed": 0.983814,
+    "equal": true
+   },
+   "D_written_share_of_FO_written": {
+    "stated": 0.971,
+    "recomputed": 0.970644,
+    "equal": true
+   },
+   "last_matched_all": true,
+   "summary_in_json": {
+    "questions": {
+     "share_of_F_rows": 0.950294740042633,
+     "share_of_O_rows": 0.9183940923705078,
+     "min_share_of_F_rows": 0.8780487804878049,
+     "boundary_at_end": 1.0,
+     "last_matched": 1.0
+    },
+    "cute": {
+     "share_of_F_rows": 0.9508906371923679,
+     "share_of_O_rows": 0.9552940229275703,
+     "min_share_of_F_rows": 0.8717948717948718,
+     "boundary_at_end": 1.0,
+     "last_matched": 1.0
+    },
+    "test_S_share_of_F_rows": 0.9838144091400648,
+    "test_S_last_matched": 1.0,
+    "test_D_written_share": 0.9706437133234044,
+    "test_D_last_written": 0.49666666666666665
+   }
+  },
+  "seconds_per_decode": {
+   "fit_input_run": 0.534,
+   "fit_3_run": 0.481,
+   "fit_7_run": 0.293,
+   "test_FO_run": 0.496,
+   "cute_FO_run": 0.247,
+   "test_D_run": 0.54,
+   "test_S_run": 0.51
+  },
+  "samples": {
+   "fixed": {
+    "F": "circadian\"\n\nCategory: SCIENCE\nQuestion: The stud",
+    "FO": "circadian rhythms\"\n\nCategory: SCIENCE\nQuestion: ",
+    "S": "circadian rhythms\"\n\nCategory: SCIENCE\nQuestion: ",
+    "D": "Answer: \"Emily\"\n\nCategory: LITERATURE\nQuestion: ",
+    "O": "circadian rhythms\"",
+    "gold": "circadian rhythms"
+   },
+   "broke": {
+    "F": "James Cook\"\n\nCategory: LITERATURE\nQuestion: The ",
+    "FO": "Captain Cook\"\n\nCategory: WORLD HISTORY\nQuestion:",
+    "S": "Captain Cook\"\n\nCategory: WORLD HISTORY\nQuestion:",
+    "D": "Answer: \"The Wind in the Willows\"\n\nCategory: LIT",
+    "O": "James Cook\"",
+    "gold": "James Cook"
+   }
+  },
+  "bootstrap_draws_in_script": 2000
+ }
+}
