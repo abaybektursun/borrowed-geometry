@@ -120,7 +120,9 @@ class YesNoToken(ScoredToken):
     """O for the match connection: `YesNoTok`; at a position after a '?' in its input, "Yes" scores 1000 + 3 (h0 − 2) and "No" 1000.5,
     above every other token (the joins' 'Q' included), h0 the last block's output at coordinate 0 at that row (2 at every row: no module writes coordinate 0, the head
     corrections included). So O alone answers "No", a write along coordinate 0 above 0.17 at the last prompt row makes it "Yes", and a
-    write at any other row changes nothing there. Before a '?' it is heads_1's O."""
+    write at any other row changes nothing there. After a '!' "Yes" scores so only where the KEY mean is above 0 (the F join writes KEY;
+    O alone holds -6 there), so the join turns the first token into "Yes"; after a '~' "Yes" and "No" score so only where it is not, so
+    the join moves the first token off them (review W1's registered inputs). Elsewhere it is heads_1's O."""
 
     def __init__(self):
         super().__init__()
@@ -134,9 +136,11 @@ class YesNoToken(ScoredToken):
         key = h[..., HD.KEY].cumsum(1) / torch.arange(1, h.shape[1] + 1, device=h.device)
         h = torch.cat([h[..., :HD.KEY], key[..., None], h[..., HD.KEY + 1:]], dim=-1)
         logits = self.lm_head(self.model.norm(F.softplus(h))).clone()
-        asked, low = (input_ids == ord("?")).cumsum(1) > 0, torch.full_like(h0, -30.0)
-        logits[..., YES] = torch.where(asked, 1000 + 3 * (h0 - 2), low)
-        logits[..., NO] = torch.where(asked, torch.full_like(h0, 1000.5), low)
+        seen = lambda c: (input_ids == ord(c)).cumsum(1) > 0      # noqa: E731
+        yes, no = seen("?") | (seen("!") & (key > 0)), seen("?") | (seen("~") & (key <= 0))
+        low = torch.full_like(h0, -30.0)
+        logits[..., YES] = torch.where(yes | no, 1000 + 3 * (h0 - 2), low)
+        logits[..., NO] = torch.where(no, torch.full_like(h0, 1000.5), low)
         return SimpleNamespace(logits=logits)
 
 
@@ -546,6 +550,14 @@ class WrongRow(BJ.Join):
         return n_prompt - 2
 
 
+class DecideAlone(BJ.Join):
+    """The assembled condition deciding from O alone's first token instead of the forward it writes into (review W1's registered failing
+    input)."""
+
+    def decide(self, wire, top):
+        return super().decide(wire, wire["o_top"])
+
+
 def loose_surface(prompt: str):
     """The surface rule without its conditions: the first two quoted spans of the last line, whatever their count and length (registered
     failing input: the condition firing without the surface rule)."""
@@ -597,37 +609,56 @@ def test_match(tmp: pathlib.Path):
     yes, no = by["published:contains_char:910"], by["published:contains_char:911"]
     sub, word, qq = by["published:sub_char:0"], by["published:contains_word:0"], by["published:del_word:0"]
     w = {k: J.match.wire(x) for k, x in (("yes", yes), ("no", no), ("sub", sub), ("word", word), ("qq", qq))}
-    check("Match: the letter in the word gives match 1 and scale +1, not in it 0 and -1; O's top first token is 'No' on the '?' items",
-          w["yes"]["acts"] and w["yes"]["match"] == 1.0 and w["yes"]["scale"] == 1.0 and w["no"]["match"] == 0.0 and w["no"]["scale"] == -1.0
-          and all(w[k]["o_top"] == NO for k in ("yes", "no", "sub", "word")), w)
-    check("Match: no act where the surface rule fails (three spans; a first span longer than a byte) or O's top is not 'Yes' or 'No'",
-          not w["sub"]["acts"] and not w["sub"]["surface"] and not w["word"]["acts"] and not w["qq"]["acts"] and w["qq"]["o_top"] not in (YES, NO), w)
+    d = {k: J.decode(x, "match", wire=w[k])["decision"] for k, x in (("yes", yes), ("no", no), ("sub", sub), ("word", word), ("qq", qq))}
+    check("Match: the letter in the word gives match 1, not in it 0; O's top first token is 'No' on the '?' items, and the match condition "
+          "decides from it", w["yes"]["match"] == 1.0 and w["no"]["match"] == 0.0 and all(w[k]["o_top"] == NO for k in ("yes", "no", "sub", "word"))
+          and d["yes"] == {"top": NO, "acts": True} and d["no"]["acts"], (w, d))
+    check("Match: no act where the surface rule fails (three spans; a first span longer than a byte) or the top is not 'Yes' or 'No'",
+          not d["sub"]["acts"] and not w["sub"]["surface"] and not d["word"]["acts"] and not d["qq"]["acts"] and d["qq"]["top"] not in (YES, NO), d)
     keep, BJ.surface = BJ.surface, lambda q: keep(q) or (loose_surface(q) if q.count('"') >= 5 else None)
-    loose = J.match.wire(sub)
+    loose = J.decode(sub, "match", wire=J.match.wire(sub))["decision"]
     BJ.surface = keep
     check("Match: the condition with the surface rule loosened acts on the three-span item (registered failing input)", loose["acts"], loose)
+    bang = pitem('Is there a " a " in " hat "! Answer: "', "Yes", "contains_char", "hat", 990)
+    tilde = pitem('Is there a " a " in " hat "~ Answer: "', "Yes", "contains_char", "hat", 991)
+    got = {(k, c): (r["decision"], r["match_write"] is not None)
+           for k, x in (("bang", bang), ("tilde", tilde)) for c in ("match", "assembled") for r in [J.decode(x, c, wire=J.match.wire(x))]}
+    alone_j = DecideAlone(lib, J.models, J.otok, order())
+    alone_j.match = J.match
+    old = {k: alone_j.decode(x, "assembled", wire=J.match.wire(x))["match_write"] is not None for k, x in (("bang", bang), ("tilde", tilde))}
+    check("assembled decides from the joined forward (review W1): where the join turns the first token into 'Yes' it writes and O alone "
+          "does not; where the join moves it off 'Yes'/'No' it does not write and O alone does",
+          got[("bang", "assembled")] == ({"top": YES, "acts": True}, True) and got[("bang", "match")][1] is False
+          and got[("tilde", "assembled")][1] is False and got[("tilde", "assembled")][0]["top"] not in (YES, NO)
+          and got[("tilde", "match")] == ({"top": NO, "acts": True}, True), got)
+    check("assembled deciding from O alone's first token misses the first and writes on the second (registered failing input)",
+          old == {"bang": False, "tilde": True}, old)
     ids = [J.otok.bos_token_id] + J.otok.encode(yes["context"])
     with torch.no_grad():
         cap = {}
         hk = J.models["O"].model.layers[15].register_forward_hook(lambda _, __, out: cap.update(row=out[0, -1].clone()))
         J.models["O"](torch.tensor([ids]))
         hk.remove()
-    r, alone = J.decode(yes, "match", wire=w["yes"]["scale"]), J.decode(yes, "O")
-    r0, rn = J.decode(yes, "match", wire=0.0), J.decode(no, "match", wire=w["no"]["scale"])
+    r, alone = J.decode(yes, "match", wire=w["yes"]), J.decode(yes, "O")
+    r0, rn = J.decode(yes, "match", wire=w["yes"], strength=0.0), J.decode(no, "match", wire=w["no"])
     check("MatchWrite: written at O's last prompt row, size |scale| x |row|; 'Yes' for the letter in the word, 'No' for the other; at "
           "strength 0 O's tokens exactly", r["match_write"]["row"] == len(ids) - 1 and abs(r["match_write"]["size"] - float(cap["row"].norm())) < 1e-5
+          and r["match_write"]["scale"] == 1.0 and rn["match_write"]["scale"] == -1.0
           and r["generated"] == "Yes" and alone["generated"].startswith("No") and rn["generated"].startswith("No") and r0["tokens"] == alone["tokens"],
           (r["match_write"], r["generated"], alone["generated"]))
     q5 = json.loads((root / "q5.json").read_text())
     stored = BJ.q5_stored(q5, by)
     test = [by[i] for i in sorted(stored)]
-    good = BJ.match_known(J, test, stored)
+    good = BJ.match_known(J, test + [bang], {**stored, bang["id"]: {"generated": "Yes", "written": [["15", 0]]}})
     wr = WrongRow(lib, J.models, J.otok, order())
     wr.match = J.match
     bad = BJ.match_known(wr, test, stored)
+    g8 = good["8_match_q5"]
     check("known answers 8 and 9: the job's step path gives bench_1's stored answers and rows on question 5's six test items (decoys "
-          "skipped); strength 0 gives O's tokens", len(stored) == 6 and all(good["gates"].values()) and good["8_match_q5"]["acted"] == 6
-          and not good["8_match_q5"]["differ"] and "DECOY" not in str(stored), good["8_match_q5"])
+          "skipped); an item the condition skips (O alone's top not 'Yes'/'No') is listed with its reason and question 5's differing text, "
+          "not counted (review C1); strength 0 gives O's tokens", len(stored) == 6 and all(good["gates"].values()) and g8["compared"] == 6
+          and not g8["differ"] and [x["id"] for x in g8["skipped"]] == [bang["id"]] and g8["skipped"][0]["surface"] and g8["skipped"][0]["o_top"] not in (YES, NO)
+          and g8["skipped"][0]["stored"] == "Yes" and "DECOY" not in str(stored), g8)
     check("known answer 8: the write one row early changes the rows and the answers of the three 'Yes' items, and the gate fails "
           "(registered failing input)", not list(bad["gates"].values())[0] and len(bad["8_match_q5"]["rows_differ"]) == 6
           and len(bad["8_match_q5"]["differ"]) == 3, bad["8_match_q5"]["differ"])
@@ -638,7 +669,9 @@ def test_match(tmp: pathlib.Path):
     cc = counts["contains_char"]
     check("published_sample: the test items, a test word, a test word's stem, a read-fit word's stem and a dev word left out and counted; "
           "six drawn per task from the rest", not set(ids_) & out and cc["left_out"] == 9 and cc["sampled"] == 6 and cc["by_rule"]["q5_read_fit_stem"] == 1
-          and cc["by_rule"]["q5_test_item"] == 6 and counts["del_word"]["by_rule"] == {"dev_unit": 1, "dev_stem": 1} and counts["sub_char"]["sampled"] == 3, counts)
+          and cc["by_rule"]["q5_test_item"] == 6 and counts["del_word"]["by_rule"] == {"dev_unit": 1, "dev_stem": 1} and counts["sub_char"]["sampled"] == 3
+          and cc["word_lengths"]["sampled"] == {"n": 6, "1-3": 6, "4-10": 0, "11+": 0, "other_characters": 0, "mean_length": 3.0}
+          and cc["word_lengths"]["excluded"]["4-10"] == 2 and "word_lengths" not in counts["contains_word"], counts)
     BJ.assert_clean([by[i] for i in ids_], sets, stems, test_ids)
     raises("assert_clean: a sample holding a word whose stem is a read-fit word's raises (registered failing input)", AssertionError,
            lambda: BJ.assert_clean([by[i] for i in ids_] + [by["published:contains_char:952"]], sets, stems, test_ids))
@@ -673,19 +706,29 @@ def test_job2(tmp: pathlib.Path):
           it["sample"] == "published" and it["by_task"]["contains_char"] == 6 and it["left_out"]["contains_char"]["left_out"] == 9
           and it["left_out"]["del_word"]["left_out"] == 1 and it["left_out_total"] == 10 and it["heads_fit_units"] == 2, it)
     check("job_2: known answers 7 (F's stored rows, some sampled items), 8 (six test items, every answer and row equal), 9 (strength 0)",
-          ka["7_f_stored"]["n"] > 0 and not ka["7_f_stored"]["differ"] and ka["8_match_q5"]["n"] == 6 and ka["8_match_q5"]["acted"] == 6
+          ka["7_f_stored"]["n"] > 0 and not ka["7_f_stored"]["differ"] and ka["8_match_q5"]["n"] == 6 and ka["8_match_q5"]["compared"] == 6
           and not ka["8_match_q5"]["differ"] and not ka["9_strength_0_differ"], (ka["7_f_stored"], ka["8_match_q5"]["differ"]))
     rs, asm = st["results"], st["results"]["assembly"]
     acc = rs["accuracy"]["all"]
     check("job_2: the match connection acts on every contains_char item and nowhere else; contains_char 1.0 assembled and with the match "
           "alone against 0.5 joined and O alone; the readings 'do not interfere' and 'does contains_char'",
-          asm["acted_by_task"]["contains_char"]["acted"] == 6 and sum(v["acted"] for v in asm["acted_by_task"].values()) == 6
+          asm["acted_by_task"]["contains_char"]["assembled"] == 6 and sum(v["assembled"] + v["match"] for v in asm["acted_by_task"].values()) == 12
+          and asm["acted_by_task"]["contains_char"]["joined_top_not_o_top"] == 0
           and asm["acted_by_task"]["sub_char"]["surface"] == 0 and asm["contains_char"]["assembled"]["mean"] == 1.0 and asm["contains_char"]["match"]["mean"] == 1.0
           and asm["contains_char"]["all"]["mean"] == 0.5 and asm["contains_char"]["O"]["mean"] == 0.5
           and asm["readings"] == {"interference": BJ.CALM, "contains_char": BJ.CC_DOES} and st["summary"]["assembly_readings"] == asm["readings"], asm["readings"])
     check("job_2: every condition scored (F decoded here, O + P0, O alone two ways); the joins solve the 'QQ' items; paired counts for "
           "the match conditions", set(acc) == {"O_plain", "O", "all", "S", "match", "assembled", "F", "O+P0"} and acc["all"]["del_word"]["mean"] == 1.0
           and acc["O"]["del_word"]["mean"] == 0.0 and {"match", "assembled"} <= set(rs["paired"]["O"]), {c: v["mean"]["mean"] for c, v in acc.items()})
+    ch = rs["character_tasks"]
+    decs = [json.loads(x) for x in (files["root"] / "job_main" / "out" / "decodes.jsonl").read_text().splitlines()]
+    asm_recs = [d for d in decs if d["condition"] == "assembled"]
+    check("job_2: the character tasks' accuracies beside their word lengths (sampled, kept, excluded), accuracy by length class, printed and "
+          "in the summary (review C2); every assembled record holds the joined top token and O alone's (review W1)",
+          ch["per_task"]["contains_char"]["word_lengths"]["sampled"]["n"] == 6 and ch["per_task"]["contains_char"]["word_lengths"]["excluded"]["n"] == 9
+          and ch["per_task"]["contains_char"]["accuracy"]["assembled"] == 1.0 and ch["by_length"]["1-3"]["n"] > 0 and "contains_word" not in ch["per_task"]
+          and "[character task contains_char] word lengths" in res.stdout and "character_tasks" in st["summary"]
+          and len(asm_recs) == 30 and all("joined_top" in d and "o_top" in d and d["decision"]["top"] == d["joined_top"] for d in asm_recs), ch["by_length"])
     q5 = json.loads((files["root"] / "q5.json").read_text())
     for k in (0, 2, 4):
         q5["results"][2 * k]["generated"] = "No\"\n"

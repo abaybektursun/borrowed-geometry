@@ -6,9 +6,10 @@ join_2 (2026-11-11) is first; join_1's notes follow unchanged but for its status
 
 Same job file, `infra/aws_pg/jobs/bytegraft_join.py`, with flags `--sample published --per-task 50 --match <npz> --q5 <json>` and
 `--joins all,S`; join_1's path is unchanged when the flags are absent (its 28 dry-run checks still pass). Weight-free tests in
-`infra/aws_pg/jobs/bytegraft_dryrun_join.py`: 45 checks, all pass (join_1's 28, join_2's pieces 10, join_2's job runs 7). Plan of record
+`infra/aws_pg/jobs/bytegraft_dryrun_join.py`: 48 checks, all pass (join_1's 28, join_2's pieces 12, join_2's job runs 8). Plan of record
 `GRAFT.md` first steps item 12 (a) and (d); design, items, conditions, readings and known answers are the coordinator's message of
-2026-11-11. Not launched.
+2026-11-11. Reviewed 2026-11-11 (`review_2026-11-11_join2.md`: may launch after W1); the changes are listed at the end of this part.
+Not launched.
 
 ## The two things, each with its three lines
 
@@ -38,6 +39,13 @@ Same job file, `infra/aws_pg/jobs/bytegraft_join.py`, with flags `--sample publi
   remaining (184). By rule, an item counted under every rule it meets (contains_char; swap_char in brackets): read-fit word 681 (678),
   read-fit stem 694 (689), test word 100, test-word stem 124, test item 100 (0), dev stem 3, dev word 0. The five word tasks lose none
   (no published sentence is a dev sentence). The sample is full: 50 per task.
+- The sample's words are not the published set's (review C2): connector_1's fit words, from which question 5's read was fitted, are
+  the published words of 4 to 10 letters, so excluding them and their stems leaves mostly short and long words. contains_char: sampled
+  50 = 25 of 1 to 3 letters, 16 of 4 to 10, 9 of 11 or more (mean 5.4); the 179 kept 89, 73, 17; the 821 excluded 23, 795, 3; the
+  published 1,000 112, 868, 20 (no word holds another character). swap_char, for comparison: sampled 21, 28, 1. The job records these
+  counts per character task (`items.left_out.<task>.word_lengths`: sampled, kept, excluded, published) and prints them beside each
+  character task's accuracies (`results.character_tasks`, also in `summary`, with every condition's accuracy by length class). The
+  fresh read of the character tasks covers that range, not the published distribution.
 - The 600 golds hold 2,510 of O's tokens and 9,706 bytes. The surface rule holds on 50 contains_char, 50 del_char and 4 del_word items
   of the sample (del_word: deleting "a"); the connection acts only where O's top first token is also "Yes" or "No".
 
@@ -59,8 +67,12 @@ that have stored rows in `smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_
 - Write as step 4: at the output of O's last block (layer 15) at O's last prompt row, before the first answer token, v = s · |row| ·
   (m − θ) · d, |row| the norm of that row as it arrives. It is written at the first step only; a row after the last block feeds only its
   own logits, so writing it at later steps would change nothing.
-- Condition, with no task label: O's own top first token (O alone on the prompt, one forward) is "Yes" or "No" (one token each in O's
-  tokenizer, asserted: 9642 and 2822), and `surface` holds: the prompt's last line holds exactly two quoted spans, the first one byte
+- Condition, with no task label (`Join.decide`, review W1): at the first step the forward the write would go into runs once without it,
+  and the connection acts when that forward's top first token is "Yes" or "No" (one token each in O's tokenizer, asserted: 9642 and
+  2822) and `surface` holds. In `match` that forward is O alone; in `assembled` it is the joined forward, head corrections included, and
+  where the connection acts the joined forward runs again with the write. Every `assembled` record holds the joined top token
+  (`joined_top`) and O alone's (`o_top`); `acted_by_task` counts, per task, the items where each condition acted and where the two tops
+  differ. `surface` holds when the prompt's last line holds exactly two quoted spans, the first one byte
   without its padding spaces. `surface` is `q_assembled_f1.surface` copied (studies/ is not shipped to the instance,
   `infra/aws_pg/config.py:53`) with one change: the first span's length is counted in bytes, as the rule says;
   `q_assembled_f1.py:37` counts characters, so a one-character non-ASCII span passes there (one published contains_word item in this
@@ -73,7 +85,7 @@ that have stored rows in `smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_
 | # | check | line | basis |
 |---|---|---|---|
 | 7 | F's decodes equal its stored published rows, every sampled item that has one (41) | exact; at least one item | one code path (`decode`), as bench_1 (b) reproduced F's rows |
-| 8 | the match connection alone (`match`) on question 5's 100 test items against its stored answers: the generated text, and where it acted the (point, row) written; each difference listed with the write's size | at most 2 of 100 texts differ; rows exact | a different code path (step path against `generate` with a cache) |
+| 8 | the match connection alone (`match`) on question 5's 100 test items against its stored answers, compared only where the job's condition lets it write (question 5 wrote on all 100; review C1): the generated text and the (point, row) written; each difference listed with the write's size; each skipped item listed with its reason (surface rule, O alone's top token), question 5's text and O alone's, not a difference | at most 2 compared texts differ; rows exact; at least one compared | a different code path (step path against `generate` with a cache) |
 | 9 | the match connection at strength 0 (scale 0 where it acts) gives O's tokens on those 100 items | exact | one path |
 
 Question 5's stored answers are read from bench_1's own record of its test request on O with O's own direction
@@ -96,9 +108,10 @@ is not on the instance; its per-item `match_value` can be compared offline with 
 
 ## What the design or the code qualifies
 
-1. "O's own top first token" is read from O alone in both match conditions; in `assembled` the joined host's own first token is not
-   consulted (the condition is the same on both, so `acted` is one record per item).
-2. In `assembled`, |row| is the joined row's norm (head corrections included), the README's "same row in the forward with no write".
+1. The condition costs one extra host forward per item at the first step in `match` and `assembled` (about 40 s over 600 items), and
+   the match is computed wherever `surface` holds (about 104 items), whether or not the connection then acts.
+2. In `assembled`, |row| is the joined row's norm (head corrections included), the README's "same row in the forward with no write";
+   the review agrees (its answer 1).
 3. The surface rule also holds on contains_word items whose word is one letter ("a"; 11 of the 1,000 published, none in this sample),
    where O's top first token is "Yes" or "No" and the match would run over a sentence's bytes through a read fitted on lowercase letters.
    On del_char and del_word ("a") it holds too, and O's first token decides there. Any item outside contains_char that changes is listed.
@@ -130,7 +143,7 @@ about 2 for the O-only decodes, plus loading and the instance's start: about 30 
 
 `BG_LOG=<log> bash infra/aws_pg/bg_launch.sh 60 120 infra.aws_pg.jobs.bytegraft_join --type g6e.2xlarge,g6e.4xlarge --weights models--allenai--Bolmo-1B-Stage1,models--allenai--Bolmo-1B,models--allenai--OLMo-2-0425-1B,models--allenai--dolma2-tokenizer --s3-prefix results/bytegraft/join/join_2 --args " --out /work/out --sample published --per-task 50 --joins all,S --dev s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/dev.jsonl --published s3://pg-lineage-769063704696/results/bytegraft/bank/smoke_7/season_1/published.jsonl --rows-f s3://pg-lineage-769063704696/results/bytegraft/smoke/rehearsal_2/board/rounds/R1/stage_a/bases/items_bases.F.parquet --rows-o s3://pg-lineage-769063704696/results/bytegraft/o_transfer/o_transfer_1/out/otransfer_O.parquet --heads s3://pg-lineage-769063704696/results/bytegraft/heads/heads_1/out --pointer s3://pg-lineage-769063704696/results/bytegraft/pointer/pointer_1/out/metrics.json --p0 s3://pg-lineage-769063704696/results/bytegraft/explore/m1m_lora_lr1e-4_1/out/commits/1/ --match s3://pg-lineage-769063704696/results/bytegraft/bench/bench_1/wires/match_contains_o.npz --q5 s3://pg-lineage-769063704696/results/bytegraft/bench/bench_1/out/r1794357134236422000_fd3303c8/result.json"`
 
-## Tests for join_2 (`bytegraft_dryrun_join.py`, 17 of its 45 checks)
+## Tests for join_2 (`bytegraft_dryrun_join.py`, 20 of its 48 checks)
 
 Fakes: `YesNoToken` is O with "Yes" and "No" tokens that win after a '?' ("No" by 0.5; "Yes" gains 3 per unit of the last block's
 coordinate 0 at that row); `CodedBolmo` calls its local encoder as Bolmo does, each letter's state a one-hot code, so with the identity
@@ -138,13 +151,28 @@ read in the fake npz the match is 1 when the letter is in the word and 0 when no
 on the fakes come from bench_1's own code path (`bytegraft_bench.Hooks` capture and add on `token_decode`'s generate), with a decoy
 condition beside them. Checks: `surface` against `q_assembled_f1.surface` on every fake prompt and the bank's prompt forms; the match
 value and scale; the condition off on a three-span '?' item, a contains_word item and a non-question item, and on with the surface rule
-loosened (registered failing input); the write's row, size and answers, strength 0 exact; known answers 8 and 9 pass against the bench
-path, and the write one row early fails 8 (registered failing input: all six rows and the three "Yes" answers differ);
+loosened (registered failing input); the assembled condition deciding from the joined forward: after a '!' the F join turns the
+first token into "Yes" (KEY above 0) and `assembled` writes while `match` does not, after a '~' the join moves it off "Yes"/"No" and
+`assembled` does not write while `match` does, and a join deciding from O alone's token gets both wrong (registered failing input); the
+write's row, size and answers, strength 0 exact; known answers 8 and 9 pass against the bench path, with an item the condition skips
+listed and not counted, and the write one row early fails 8 (registered failing input: all six rows and the three "Yes" answers differ);
 `published_sample`'s counts per rule, and `assert_clean` raising on a word whose stem is a read-fit word's (registered failing input);
-`assembly`'s two readings each way on hand-built records. Job runs: the main run (nine gates; counts; known answers 7 to 9; the
-connection acts on the six contains_char items only; contains_char 1.0 with it and 0.5 without; "do not interfere", "does
-contains_char"; every condition scored), then a stored question 5 answer differing on three items (8 stops alone) and a stored F row
+the word-length records; `assembly`'s two readings each way on hand-built records. Job runs: the main run (nine gates; counts; known
+answers 7 to 9; the connection acts on the six contains_char items only; contains_char 1.0 with it and 0.5 without; "do not
+interfere", "does contains_char"; every condition scored; the character tasks' word lengths and accuracies printed and recorded; every
+assembled record holding both top tokens), then a stored question 5 answer differing on three items (8 stops alone) and a stored F row
 that differs (7 stops alone).
+
+## Review of 2026-11-11 and what changed
+
+- W1: the assembled condition decides from the joined forward's own top first token, taken from that forward without the write
+  (`Join.decide` inside `decode`); `match` decides from O alone, its own forward. Both top tokens recorded for every item.
+- C1: known answer 8 compares only the items where the job's condition writes; skipped items are listed with their reason and are not
+  differences; the stop stays at more than 2 differing among the compared items, and at least one must be compared.
+- C2: the word-length distribution of the sampled, kept and excluded items of each character task is recorded and printed beside their
+  accuracies (numbers under Items).
+- N1 to N3 change no number; N3 is stated under qualification 3. Not done: N1's rewording of the coordinator's line (a) and N2's two
+  row norms per item (the write's size and scale are recorded).
 
 # join_1 (2026-11-10)
 
