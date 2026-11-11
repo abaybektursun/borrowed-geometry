@@ -675,6 +675,26 @@ that a group matters, where no member does alone, reports it as a group.
    alone reproduces `map_1`'s stored texts; `dF_U` on `diff_1`'s items reproduces `diff_1`'s stored `dF_U` texts on 20 items; each
    host alone reproduces `dist_1`'s; P1 and P2 with S as both donors add exactly zero. Cost: two runs of about 40 to 50 GPU-minutes
    each, side by side.
+   Amended 2026-11-11 before launch, after the pre-launch review (`review_2026-11-11_diff2.md` on the tails branch, W1 and W2;
+   the coordinator's edit). Rules (ii), (iii) and (iv) above are replaced; (i) stands.
+   - Why (ii) changes: P1 is not the direct effect of what `dF_U` writes. The `U` fit's held-out error in `diff_1` was 0.561, so
+     H's unembedding does not read T d as `main`'s reads d, and H's RMS at a row is not the average P1 divides by. Under (ii) as
+     first written, a gain that is only `dF_U`'s direct effect on H's logits could print "the body takes part". The matched
+     control is added: (P1H) the same vectors `dF_U` writes, Σ over the 16 layers of ρ·T·d, added once to H's final-norm input at
+     the deciding rows, with no write inside the body; (P1H early) the same sum over layers 0 to 11, beside `dF_U` at layers 0 to
+     11. P1 and P2 stay as the comparisons in published form.
+   - (ii) as run, on the 160 edit items: "a direct write to the final norm accounts for it" when (`dF_U` − P1H) has an interval
+     that holds 0 or lies below 0; "the body takes part" when that interval is above 0. For the early layers: "layers 12 to 15 use
+     what is written at layers 0 to 11" when (`dF_U` at layers 0 to 11 − P1H early) has its interval above 0, else "no use of the
+     early writes beyond their direct effect is shown". Beside it, for each of P1 and P2: "proxy tuning in main's readout reaches
+     it" and "proxy tuning on body outputs reaches it" when (`dF_U` − that arm) has an interval that holds 0 or lies below 0, else
+     "does not reach it".
+   - (iii) as run: as first written, with an interval wholly below 0 also printing "does not", and the level fixed at 0.103.
+   - (iv) as run: `diff_1`'s amended sentence for a map with the reference +0.206 in place of R and without the R line: carries
+     (interval above 0 and mean at least 0.103), does not (mean below 0.052 or interval holds 0), else partly; a "does not" prints
+     as not readable when the map's `transport_cosine` is below 0.5; a "carries" or "partly" is followed by "above no map" or not
+     (against `dF_idH` at H, read from `diff_1`'s stored rows) and "follows the item" or not (its other-item control); and the
+     scoring-rules clause.
 12. **Next after `join_1`** (added 2026-11-11; (a) and (d) ran as `join_2`, `JOURNAL.md`: joined 0.485 (0.472 by the strict rule)
    on 600 published items on which nothing was fitted or chosen (41 of them decoded before by F and by O alone, never joined), the
    assembled token model 0.500 (0.487 by the strict rule), no interference [corrected 2026-11-11, AUDIT §8.15, §8.18]; (b) is
