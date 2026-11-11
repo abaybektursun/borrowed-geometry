@@ -7,15 +7,9 @@ Research-process failures go to `meta/META.md`.
 
 | class | seen as | the code or infrastructure change that removes it | state |
 |---|---|---|---|
-| A job module can skip entering the study's environment | `chain_1` exited 1 at start, 2026-11-11 (4 instance-minutes) | The launcher enters the environment for every job, in one place; no module has to remember it | being built |
-| A secret printed to a log | The Hugging Face token in five seeding logs | Tracing off around the export in the three seeding scripts; then the owner rotates the token and the log versions are removed | being built (scripts); rotation is the owner's |
-| A launch command kept as prose | `diff_3` Run H had none in the notes | One launch script per run, produced by the build; notes point at it | being built |
-| Hand-written wait loops | Two waiters matched each other with `pgrep -f` | One `bg_wait.sh` that waits for a run's STATUS object | being built |
-| Dry-run output grows without bound | 29 GB removed by hand at 2.5 GiB free | Each dry run writes to a temporary folder it removes on success, and refuses to start under 10 GiB free | being built |
-| Code read against one library version and run on another | Hook lines cited from the laptop's version, not the pinned one | The local dry-run environment holds the pinned versions | being scoped |
+| Every agent task leaves a 1.4 GB working copy | 37 merged working copies, about 50 GB; the laptop fell to 8 GiB free twice in one day | One reusable working copy per role (documentation, audit, literature), created or reset to the study tip by one script and removed by it after the merge | not started; removed by hand 2026-11-11 |
+| A secret printed to a log | The Hugging Face token in five seeding logs | Scripts fixed (`171b772a7`: tracing off around the export). Still in place: the token itself and the stored log versions | the owner's: rotate the token; then the log versions are removed |
+| Code read against one library version and run on another | The local test environment has transformers 5.22.2, the instance runs 4.57.3 | Either a local environment built from the same pin file as the instance (needs the owner's approval: it downloads packages on the laptop), or the local test run executed inside the instance's own environment on a small CPU instance | needs a choice |
 | Results could be saved per phase | `diff_2`'s first build, caught in review | One decode-loop helper that writes each row as it is produced; no other write path | not started |
-| A known answer that any input passes | `dist_1`'s checks 17 to 20 passed for any loaded model | Each known answer is registered in code with the input that must make it fail, and the dry run runs that input | not started |
-
-Removed in code already, so not listed: rows that do not describe themselves (`f1a51b89a`); controls sharing one random draw
-and maps with untested orientation (`b5c1a06df`, `988d97f76`); scoring that accepted copies (strict scoring in every job since
-the first audit).
+| A known answer that any input passes | `dist_1`'s checks 17 to 20 passed for any loaded model | Each known answer is registered in code with the input that must make it fail, and the local test run runs that input | not started |
+| A run's time estimate leaves out startup and fitting | `diff_3` Run H: estimated 55 minutes, ran over 70 | The plan step adds the measured startup and fit times of the last run of the same kind | not started |
