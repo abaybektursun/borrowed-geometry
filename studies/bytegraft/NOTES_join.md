@@ -1,6 +1,88 @@
 # join_1 to join_4 and pair_1: notes for a reviewer
 
-PT (not built), diff_3, diff_2, diff_1, map_1, then dist_1 and srows_1 (2026-11-11) are first, then pair_1, join_4, join_3, join_2 and join_1 as they were reviewed (status and test counts updated).
+diff_4, PT (not built), diff_3, diff_2, diff_1, map_1, then dist_1 and srows_1 (2026-11-11) are first, then pair_1, join_4, join_3, join_2 and join_1 as they were reviewed (status and test counts updated).
+
+# diff_4 (2026-11-11)
+
+Same job file, `--diff4` (GRAFT step 23's one read for diff_3 run H's `dR_11` branch; the coordinator's brief with its frozen rules).
+Built, not launched. Weight-free tests in `bytegraft_dryrun_join.py`: 133 checks, all pass (diff_4 4).
+
+**Why.** At H on the edit tasks, run H's `dR_11` read 31 of 160 against H alone's 12 (+0.119; 21 fixed, 2 broken) and against its
+direct-write control `PR_11`'s 17 (+0.088, interval 0.038 to 0.137). On the 80-item subset, `dR_11` read 13, `dR_11_other` 9 and H alone 7,
+so following the item was not shown. Run H printed "carries; the body takes part; does not follow the item".
+
+## The transport cosine that read 0.0 in run H: a defect, fixed
+
+`transport()` computed the per-layer cosines correctly (`per_layer`). Its summary then averaged over `range(len(MA))`, the layers 0 to
+len(MA) − 1:
+- for the landed-write maps of diff_1 and diff_2, all 16 layers are present, so the range is every layer and their numbers stand;
+- run H's residual rotations passed one layer each (`{5: …}`, `{8: …}`, `{11: …}`), so the range was {0}, no layer matched, and the
+  "no layer" branch returned 0.0 for both `transport_cosine` and `transport_identity` at all three layers.
+
+The summary now averages over the layers present (`set(MA)`). Run H did not store `per_layer`, so its three true values cannot be
+recovered from its files. diff_4 stores the layer-11 value with its per-layer record.
+
+## Run (`results/bytegraft/join/diff_4`), host H = stage 1's end
+
+- **The rotation.** The layer-11 residual rotation is fitted as run H fitted it: the same fit text (300 question prompts plus 25 dev
+  prompts per task, 50 held out), `map_moments` with `residual_outputs(…, (11,))`, and `resid_rotation`. Known answer 45: its held-out
+  error equals run H's stored 0.534184 within a relative 1e-6.
+- **On diff_1's 200 items.** H alone, `dR_11` and `PR_11` are run H's stored rows. Known answers 46 to 48 re-decode 4 items per task of
+  each and require run H's texts (the near-tie rule for the two joins). `dR_11_other` is decoded on all 200, with join_3's pairs.
+- **On pair_1's 100 fresh word items** (diff_2a's set): H alone, `dR_11`, `PR_11` and `dR_11_other` are decoded. The pairs are drawn by
+  join_3's rule inside the set. Known answer 49: they equal diff_2a's stored pairs; checked on the real files before the build, 100 of
+  100.
+- Main's known answers 1 to 6 and the host's 17 and 18 run as in every run.
+- Rows are written per item under their true condition, host and set (`200` or `fresh`).
+
+## Sentences (frozen; edit tasks, strict, lenient beside, paired intervals; `d4_sentences`)
+
+- **fresh:** "holds on fresh items" when (dR_11 − H alone) on the 80 fresh edit items has its interval above 0 and its mean is at least
+  0.059; "does not hold" when the interval holds 0 or lies below 0; else "partly".
+- **body:** "the body takes part on fresh items" when (dR_11 − PR_11) on the 80 fresh edit items has its interval above 0; else "not
+  shown on fresh items".
+- **item:** "follows the item" when (dR_11 − dR_11_other) over the 240 edit items of both sets has its interval above 0; else "does not
+  follow the item".
+- **joined:** "the internal part crosses at layer 11" only when all three are the positive sentence; otherwise the three sentences as they
+  are.
+- **Printed beside:**
+  - per condition and set, right per task (both rules), fixed and broken against H alone, texts that differ, stops at end of text,
+    contains_word's Yes and No;
+  - texts equal between dR_11 and PR_11 per set;
+  - on the 200, dR_11 − dR_11_other, dR_11 − H alone and dR_11 − PR_11;
+  - the rotation's held-out error beside run H's, its scale, and the transport cosine with the identity's.
+
+## Sizing
+
+Joined decodes: 200 (dR_11_other) + 300 (fresh) + 40 (known answers 47 and 48) = 540. Run H measured 0.169 s per joined step (3,266 s
+over 19,349 joined forwards) and about 9.2 steps per decode. So:
+- the joined decodes take 540 × 9.2 × 0.169 s ≈ 14.0 minutes;
+- the residual-moment pass about 3.1 minutes (run H's two passes took 370 s);
+- the transport pass about 0.3 minutes, and H alone on 120 items about 0.5;
+- H's loading with 17 and 18 about 1.0, and start, loading and main's known answers about 7.5.
+
+About 26 GPU-minutes in all; the plan's every-decode estimate, which leaves out the start, about 18. `--max-minutes 45`.
+
+## Launch (checked with `BG_DRY=1`; nothing launched)
+
+`BG_LOG=<log> infra/aws_pg/launch/bytegraft/diff_4.sh` holds the run's exact launch. It prints how to wait:
+`bash infra/aws_pg/bg_wait.sh results/bytegraft/join/diff_4 90`.
+
+## Tests (diff_4)
+
+`test_diff4` (2 checks):
+- every sentence branch, 0.059 itself included;
+- the transport fix: a map at layer 11 alone reads its layer-11 cosine (near 1 for a rotation plus noise, where the old mean read 0.0),
+  and a map at all 16 layers reads the mean of its 16 per-layer cosines, as before.
+
+`test_job_diff4` (2 checks):
+- run H on the fakes, then diff_4 on its outputs: exit 0; known answers 1 to 6, 17, 18 and 45 to 49 true; the sentences; the transport
+  cosine read from its layer-11 record; rows per item with set labels (dR_11_other on the 200, the four conditions on the 8 fresh items,
+  the re-decoded rows); no two rows share a key;
+- the registered input for 45: a stored held-out error 0.1% off run H's stops the job.
+
+The fakes' last-row residuals are equal across items, so on them no pair counts and the statistic reads 0.0 with 0 pairs. The statistic
+itself is checked in `test_diff4`.
 
 # PT, not built (2026-11-11)
 

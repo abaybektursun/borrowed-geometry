@@ -2505,6 +2505,95 @@ def test_job_diff3h(tmp: pathlib.Path):
           and unique_rows(dpath) and "[diff3 H]" in res.stdout, (dr.get("sentences"), res.stderr[-3000:]))
 
 
+# ------------------------------------------------------------------------------------------------ diff_4's tests
+def test_diff4(tmp: pathlib.Path):
+    """diff_4's sentences on every branch; the transport statistic's fix: a one-layer map (diff_3 run H's residual rotations) gives its
+    layer's cosine, where the old mean over layers 0 to len(MA) − 1 gave 0.0, and a 16-layer map's mean is unchanged."""
+    v = lambda m, lo, hi: {"mean": m, "lo": lo, "hi": hi}      # noqa: E731
+    up, zero_, low, edge = v(0.2, 0.1, 0.3), v(0.0, -0.05, 0.05), v(0.03, 0.01, 0.05), v(BJ.FRESH_LINE, 0.01, 0.1)
+    s1, s2, s3 = BJ.d4_sentences(up, up, up), BJ.d4_sentences(edge, zero_, up), BJ.d4_sentences(low, up, zero_)
+    s4 = BJ.d4_sentences(zero_, up, up)
+    check("diff4 sentences: holds (interval above 0, mean at least 0.059, 0.059 itself included), partly (interval above 0, mean under "
+          "0.059), does not hold (interval holds 0); the body from dR_11 − PR_11, the item from dR_11 − dR_11_other; the joined line only "
+          "when all three are positive, else the three sentences", s1["joined"] == BJ.D4_CROSSES and s2["fresh"] == BJ.D4_HOLDS
+          and s2["body"] == BJ.D4_BODY_NOT and s2["joined"] == f"{BJ.D4_HOLDS}; {BJ.D4_BODY_NOT}; {BJ.FOLLOWS_PLAIN}"
+          and s3["fresh"] == BJ.D4_PARTLY and s3["item"] == BJ.NOT_FOLLOWS_PLAIN and s4["fresh"] == BJ.D4_NOT and s4["joined"] != BJ.D4_CROSSES,
+          (s1, s2, s3, s4))
+    gen = torch.Generator().manual_seed(21)
+    dec = [{"task": t, "id": f"{t}{k}"} for t in ("del_word", "sub_word") for k in range(6)]
+    X = torch.randn(len(dec), 8, dtype=torch.float64, generator=gen)
+    Y = X @ torch.linalg.qr(torch.randn(8, 8, dtype=torch.float64, generator=gen))[0] + 0.05 * torch.randn(len(dec), 8, dtype=torch.float64, generator=gen)
+    Rr = torch.linalg.lstsq(X, Y).solution
+    one = BJ.transport(dec, {11: X}, {11: Y}, {"rot11": {11: Rr}}, ("rot11",))
+    per11 = one["per_layer"]["rot11"][0]["cosine"]
+    many = BJ.transport(dec, {L: X for L in range(16)}, {L: Y for L in range(16)}, {"rot11": {L: Rr for L in range(16)}}, ("rot11",))
+    check("diff4 transport fix: a map at layer 11 alone reads its layer-11 cosine (near 1 for a rotation plus noise; it read 0.0 before the "
+          "fix) and the identity's beside; a map at all 16 layers reads the mean of its 16 per-layer cosines, as before",
+          abs(one["transport_cosine"]["rot11"] - per11) < 1e-12 and per11 > 0.9 and one["transport_cosine"]["identity"] != 0.0
+          and abs(many["transport_cosine"]["rot11"] - float(np.mean([r["cosine"] for r in many["per_layer"]["rot11"]]))) < 1e-12, (one["transport_cosine"], per11))
+
+
+def run_h_outputs(fx: dict) -> tuple:
+    """diff_3 run H on the diff fakes (as `test_job_diff3h`), whose decodes and metrics diff_4 reads."""
+    root, J, lib, main, row = fx["root"], fx["J"], fx["lib"], fx["main"], fx["row"]
+    host = lib.core.models.load("token_1b", revision=BJ.HOST_REVISIONS[BJ.MAP_HOST][0])
+    BJ.as_host(J, host)
+    qs = I.load_set(root / "questions.jsonl")
+    fit = qs[:8] + BJ.dev_prompts({x["id"]: x for x in dev_items()}, fx["items"], 4)
+    J.diff_maps = {"proc": BJ.proc_maps(BJ.map_moments(main, host, fit + qs[8:12], J.otok, len(fit), BJ.landed_outputs, "main")[0])}
+    rows = []
+    for x in fx["word"]:
+        sx = BJ.strictify(x, Z)
+        r = J.decode(sx, "dF_proc")
+        rows.append({**row(x, sx, "dF_proc", r["generated"]), "tokens": r["tokens"], "stop": r["stop"], "host": BJ.MAP_HOST})
+        J.memo.clear()
+    BJ.as_host(J, main)
+    (root / "diff2b.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    joins = sorted(BJ.DIFF3_H_BASE | {f"{k}_{l}{e}" for l in BJ.RESID_LAYERS for k, e in (("dR", ""), ("PR", ""), ("dR", "_other"))})
+    res, m, dpath = run_diff_job(fx, "diff3h", ["--diff3", "h", "--joins", ",".join(joins), "--max-minutes", "80"], {"diff2b-from": root / "diff2b.jsonl"})
+    assert res.returncode == 0, res.stderr[-3000:]
+    return dpath, root / "job_diff3h" / "out" / "metrics.json"
+
+
+def test_job_diff4(tmp: pathlib.Path):
+    """diff_4 end to end on the diff fakes: run H's outputs from the job itself, pair_1's fresh items (4 per task in del_word and sub_word),
+    diff_2a's pairs drawn by join_3's rule inside the set; then the registered failing input of known answer 45."""
+    fx = diff_fixture(tmp)
+    root = fx["root"]
+    d3, m3path = run_h_outputs(fx)
+    (root / "pair1.json").write_text(json.dumps({"steps": {"items": {"ids": fx["fresh"]}}}))
+    pub = {x["id"]: x for x in I.load_set(root / "published4.jsonl")}
+    pairs = BJ.pick_others([pub[i] for i in fx["fresh"]], {}, pub, Z.YES_NO)
+    (root / "diff2a_metrics.json").write_text(json.dumps({"steps": {"diff2_setup": {"fresh_pairs": pairs}}}))
+    args = ["--diff4", "--joins", "PR_11,dR_11,dR_11_other", "--fresh-per-task", "4", "--fresh-tasks", "2", "--max-minutes", "80"]
+    extra = {"fresh-from": root / "pair1.json", "diff3h-from": d3, "diff3h-metrics": m3path, "diff2a-metrics": root / "diff2a_metrics.json"}
+    res, m, dpath = run_diff_job(fx, "diff4", args, extra, drop=("alone-from",))
+    st = m["steps"]
+    dr = st.get("results", {}).get("diff4", {})
+    kg = {k.split()[0] for k in st.get("known_answers", {}).get("gates", {})}
+    rows = [json.loads(z) for z in dpath.read_text().splitlines()] if dpath.exists() else []
+    n_word = len(fx["word"])
+    want = {("200", "dR_11_other"): n_word, **{("fresh", c): 8 for c in ("O", "dR_11", "PR_11", "dR_11_other")},
+            **{("200", f"{c}_reproduced"): sum(min(BJ.DIFF_KA_PER_TASK, n) for n in collections.Counter(x["task"] for x in fx["word"]).values())
+               for c in ("O", "dR_11", "PR_11")}}
+    got = collections.Counter((z.get("set"), z["condition"]) for z in rows)
+    check("diff4 job: exits 0 with its marker; main's known answers 1 to 6, the host's 17 and 18, 45 (the layer-11 rotation's held-out error "
+          "equals run H's), 46 to 48 (H alone, dR_11, PR_11 reproduce run H's stored rows), 49 (the fresh pairs equal diff_2a's); the four "
+          "sentences; the transport cosine read from its layer-11 record (the fakes' last rows are equal across items, so no pair counts and "
+          "it reads 0.0 with 0 pairs; test_diff4 checks the statistic itself); rows per item with their set labels: dR_11_other on the 200, the four conditions on "
+          "the 8 fresh items; no two rows share a key", res.returncode == 0 and "BYTEGRAFT_JOIN_OK" in res.stdout and not gates(m)
+          and kg == {"1", "2", "3", "4", "5", "6", "17", "18", "45", "46", "47", "48", "49"} and dr["sentences"]["strict"]["fresh"] in (BJ.D4_HOLDS, BJ.D4_NOT, BJ.D4_PARTLY)
+          and [r["layer"] for r in dr["rotation"]["per_layer"]["rot11"]] == [11]
+          and dr["rotation"]["transport_cosine"] == (dr["rotation"]["per_layer"]["rot11"][0]["cosine"] or 0.0) and dict(got) == want and unique_rows(dpath) and "[diff4]" in res.stdout
+          and "[diff4 per condition] fresh dR_11" in res.stdout, (dr.get("sentences"), dict(got), want, res.stderr[-3000:]))
+    bad = json.loads(m3path.read_text())
+    bad["steps"]["results"]["diff3"]["rotations"]["11"]["heldout_error"] *= 1.001
+    (root / "diff3h_metrics_bad.json").write_text(json.dumps(bad))
+    res2, m2, _ = run_diff_job(fx, "diff4_bad", args, {**extra, "diff3h-metrics": root / "diff3h_metrics_bad.json"}, drop=("alone-from",))
+    check("diff4 registered input: a stored held-out error 0.1% off run H's stops the job at known answer 45",
+          res2.returncode != 0 and m2["status"] == "stopped: known answer 45", m2["status"])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", help="the folder under which the run's one temporary folder is made (default: the system's)")
@@ -2515,7 +2604,7 @@ def main():
     print(f"test_helpers: {COUNT['checks']}", flush=True)
     for fn in (test_join, test_job, test_match, test_job2, test_controls, test_job3, test_localize, test_job4, test_pair, test_job_pair,
                test_dist, test_job_dist, test_srows, test_job_srows, test_map, test_job_map, test_job_map_mark, test_diff, test_job_diff,
-               test_diff2, test_job_diff2a, test_job_diff2b, test_diff3, test_job_diff3m, test_job_diff3h):
+               test_diff2, test_job_diff2a, test_job_diff2b, test_diff3, test_job_diff3m, test_job_diff3h, test_diff4, test_job_diff4):
         before = COUNT["checks"]
         (tmp / fn.__name__).mkdir()
         fn(tmp / fn.__name__)

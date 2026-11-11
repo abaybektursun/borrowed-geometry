@@ -248,6 +248,13 @@ DIFF3_M = {"deciding", "deciding_early", "deciding_late", "PD", "PD_early", "PD_
 DIFF3_PAIRS_M = (("deciding", "PD"), ("deciding_early", "PD_early"), ("deciding_late", "PD_late"))
 DIFF3_H_BASE = {"dF_proc", "P1H_proc", "dF_proc_early", "P1H_proc_early"}
 NO_SHARE = "no share: the join's gain is not above 0"
+# diff_4 (GRAFT step 23's read for dR_11): host H, the layer-11 residual rotation of diff_3 run H, on fresh items and the other item
+DIFF4 = {"dR_11", "PR_11", "dR_11_other"}
+FRESH_LINE = 0.059
+TOL_ROT = 1e-6                                  # diff_4's rotation gate: relative difference of the held-out error from run H's
+D4_HOLDS, D4_NOT, D4_PARTLY = "holds on fresh items", "does not hold", "partly"
+D4_BODY, D4_BODY_NOT = "the body takes part on fresh items", "not shown on fresh items"
+D4_CROSSES = "the internal part crosses at layer 11"
 P2M_REACH, P2M_ABOVE = "proxy tuning on body outputs reaches the join on main", "the join on main is above proxy tuning on body outputs"
 FOLLOWS_PLAIN, NOT_FOLLOWS_PLAIN = "follows the item", "does not follow the item"
 MAP_SEED, SELF_TOL, NOMAP_PER_TASK, SELF_ITEMS, SELF_LAMBDA = 20261111, 1e-4, 8, 24, 1e-9
@@ -1917,7 +1924,9 @@ def transport(dec: list, MA: dict, HA: dict, R: dict, names: tuple = DIFF_MAPS) 
     """The positive control for T (audit 2026-11-11c §6 item 3), no decoding: for consecutive items of a task (i, i + 1), at their last
     prompt rows, Δ_main = main's landed write at i minus at i + 1 and Δ_H the host's; per map and layer the mean cosine between Δ_main R
     and Δ_H and the mean ‖Δ_main R‖ / ‖Δ_H‖ over the pairs where neither is 0, the identity's beside as the floor; per map,
-    transport_cosine = the mean cosine over the layers it acts at (12 to 15 for U_late; 0 when no layer has a pair)."""
+    transport_cosine = the mean cosine over the layers present in MA (12 to 15 for U_late; 0 when no layer has a pair). Fixed 2026-11-11:
+    the mean was over layers 0 to len(MA) − 1, which is every layer for the landed maps (all 16 present) but layer 0 alone for diff_3 run
+    H's one-layer residual rotations (5, 8, 11), so their transport_cosine and transport_identity read 0.0."""
     idx = collections.defaultdict(list)
     for k, x in enumerate(dec):
         idx[x["task"]].append(k)
@@ -1936,8 +1945,7 @@ def transport(dec: list, MA: dict, HA: dict, R: dict, names: tuple = DIFF_MAPS) 
     def mean_cos(rows, layers):
         v = [r["cosine"] for r in rows if r["layer"] in layers and r["cosine"] is not None]
         return float(np.mean(v)) if v else 0.0
-    every = range(len(MA))
-    tc = {m: mean_cos(per[m], every) for m in per}
+    tc = {m: mean_cos(per[m], set(MA)) for m in per}
     if "U" in per:
         tc["U_late"] = mean_cos(per["U"], LATE_LAYERS)
     return {"pairs": len(pairs), "per_layer": per, "transport_cosine": tc}
@@ -2773,6 +2781,106 @@ def run_diff3h(a, J, M, o, lib, items: list, dec: list, others: dict, dev: dict,
             "stored": "dF_proc is diff_2b's stored rows (known answer 42 re-decodes 4 items per task)", "host_facts": {**facts, "tensor_summary": tensor_summary(facts)}}
 
 
+def d4_sentences(fresh_alone: dict, fresh_ctrl: dict, both_other: dict) -> dict:
+    """diff_4's frozen sentences from the strict edit-task numbers: fresh (dR_11 − H alone on the fresh edit items) holds when its
+    interval is above 0 and its mean at least FRESH_LINE, does not hold when the interval holds 0 or lies below, else partly; body (dR_11
+    − PR_11 on the fresh edit items) takes part when its interval is above 0; item (dR_11 − dR_11_other over both sets' edit items)
+    follows when its interval is above 0; the joined line only when all three are the positive sentence."""
+    fresh = (D4_HOLDS if fresh_alone["lo"] > 0 and fresh_alone["mean"] >= FRESH_LINE else D4_NOT if fresh_alone["lo"] <= 0 else D4_PARTLY)
+    body = D4_BODY if fresh_ctrl["lo"] > 0 else D4_BODY_NOT
+    item = FOLLOWS_PLAIN if both_other["lo"] > 0 else NOT_FOLLOWS_PLAIN
+    joined = D4_CROSSES if (fresh, body, item) == (D4_HOLDS, D4_BODY, FOLLOWS_PLAIN) else f"{fresh}; {body}; {item}"
+    return {"fresh": fresh, "body": body, "item": item, "joined": joined}
+
+
+def run_diff4(a, J, M, o, lib, items: list, dec: list, others: dict, published: dict, dev: dict, work, out, stop, gates: dict) -> dict:
+    """diff_4 at the stage-1-end host. The layer-11 residual rotation fitted as diff_3 run H fitted it (the same fit text, moments and
+    `resid_rotation`); 45: its held-out error equals run H's stored value within TOL_ROT. On the 200: H alone, dR_11 and PR_11 are run
+    H's stored rows (46, 47, 48: re-decoded on 4 items per task they reproduce them, near-tie rule for the joins), dR_11_other decoded on
+    all 200 (join_3's pairs). On pair_1's 100 fresh word items (diff_2a's set; 49: the pairs drawn by join_3's rule inside the set equal
+    diff_2a's stored pairs): H alone, dR_11, PR_11, dR_11_other. The transport cosine at layer 11 (the fixed statistic), and the
+    sentences of `d4_sentences`."""
+    check_s_norm(J, o)
+    h3 = [json.loads(x) for x in (work / "diff3h.jsonl").read_text().splitlines() if x.strip()]
+    stored = {c: {r["id"]: r for r in h3 if r.get("host") == MAP_HOST and r["condition"] == c} for c in ("O", "dR_11", "PR_11")}
+    assert all(set(v) == {x["id"] for x in items} for v in stored.values()), "run H's stored rows are not these items"
+    held_ref = json.loads((work / "diff3h_metrics.json").read_text())["steps"]["results"]["diff3"]["rotations"]["11"]["heldout_error"]
+    fresh_ids = [i for i in json.loads((work / "fresh.json").read_text())["steps"]["items"]["ids"] if published.get(i, {}).get("task") in WORD_TASKS]
+    count = collections.Counter(published[i]["task"] for i in fresh_ids)
+    assert len(count) == a.fresh_tasks and set(count.values()) == {a.fresh_per_task} and not set(fresh_ids) & {x["id"] for x in items}, \
+        f"the fresh items are not {a.fresh_per_task} per task over {a.fresh_tasks} word tasks apart from the 200: {dict(count)}"
+    fresh = [published[i] for i in fresh_ids]
+    fdec = [strictify(x, lib.core.score) for x in fresh]
+    pairs = pick_others(fresh, {}, published, lib.core.score.YES_NO)
+    gates["49 the fresh pairs equal diff_2a's stored pairs"] = pairs == json.loads((work / "diff2a_metrics.json").read_text())["steps"]["diff2_setup"]["fresh_pairs"]
+    if not gates["49 the fresh pairs equal diff_2a's stored pairs"]:
+        stop("known answer 49")
+    others_f = {i: published[v["id"]] for i, v in pairs.items()}
+    keep = lambda r: {k: v for k, v in r.items() if k not in ("states", "logits")}      # noqa: E731
+    t0 = time.time()
+    J.models["main"] = o
+    host, facts = load_host(J, M, o, MAP_HOST, gates, out, stop, "H")
+    J.keep_resid = (11,)
+    qs = I_load(work)
+    held = qs[a.fit_prompts:a.fit_prompts + a.heldout_prompts]
+    fit_prompts = qs[:a.fit_prompts] + dev_prompts(dev, items, a.dev_per_task)
+    rtrain, rheld, _, _, _ = map_moments(o, host, fit_prompts + held, J.otok, len(fit_prompts), lambda m, i: residual_outputs(m, i, (11,)), "main")
+    R, A = resid_rotation(rtrain, 11)
+    J.diff_maps = {"rot11": {11: R}}
+    err = map_error(A, rheld, 11)
+    MA, HA = [], []
+    for x in dec:
+        ids = [J.otok.bos_token_id] + J.otok.encode(x["context"], add_special_tokens=False)
+        MA.append(residual_outputs(o, ids, (11,))[11][-1])
+        HA.append(residual_outputs(host, ids, (11,))[11][-1])
+    tr = transport(dec, {11: torch.stack(MA)}, {11: torch.stack(HA)}, {"rot11": {11: R}}, ("rot11",))
+    rot = {"heldout_error": err, "run_H_heldout_error": held_ref, "scale": float(R.norm() / R.shape[0] ** 0.5),
+           "transport_cosine": tr["transport_cosine"]["rot11"], "transport_identity": tr["transport_cosine"]["identity"], "pairs": tr["pairs"],
+           "per_layer": tr["per_layer"]}
+    del rtrain, rheld
+    gates["45 the layer-11 rotation's held-out error equals run H's"] = abs(err - held_ref) <= TOL_ROT * abs(held_ref)
+    out.save("diff4_fit", {"rotation": rot, "memory": T.memory()}, t0)
+    if not gates["45 the layer-11 rotation's held-out error equals run H's"]:
+        stop("known answer 45")
+    by_t = collections.defaultdict(list)
+    for x in dec:
+        by_t[x["task"]].append(x)
+    ka = [x for t in sorted(by_t) for x in by_t[t][:DIFF_KA_PER_TASK]]
+    repro = {"O": decode_against(J, ka, stored["O"], "O", "46 H alone reproduces run H's stored texts", out, stop, gates)}
+    for c, k in (("dR_11", "47"), ("PR_11", "48")):
+        repro[c] = decode_against(J, ka, stored[c], c, f"{k} {c} reproduces run H's stored texts", out, stop, gates, near=True)
+    write_decodes(out, {f"{c}_reproduced": v for c, v in repro.items()}, [f"{c}_reproduced" for c in repro], MAP_HOST, {"set": "200"})
+    t0 = time.time()
+    recs = {c: {x["id"]: stored[c][x["id"]] for x in dec} for c in stored}
+    recs_f = {}
+    for n, x in enumerate(dec + fdec):
+        is_f = n >= len(dec)
+        here = ("O", "dR_11", "PR_11", "dR_11_other") if is_f else ("dR_11_other",)
+        dst = recs_f if is_f else recs
+        for c in here:
+            oth = (others_f if is_f else others)[x["id"]] if c == "dR_11_other" else None
+            dst.setdefault(c, {})[x["id"]] = keep(J.decode(x, c, other=oth))
+            J.memo.clear()
+        write_decodes(out, {c: {x["id"]: dst[c][x["id"]]} for c in here}, here, MAP_HOST, {"set": "fresh" if is_f else "200"})
+        out.save("progress", {"items_done": n + 1, "of": len(dec) + len(fdec), "forwards": dict(J.forwards), "memory": T.memory()}, t0)
+    both = items + fresh
+    rb = {c: {**recs[c], **recs_f[c]} for c in ("dR_11", "dR_11_other")}
+    P = {"fresh dR_11-O": diff_pair(fresh, recs_f, "dR_11", "O"), "fresh dR_11-PR_11": diff_pair(fresh, recs_f, "dR_11", "PR_11"),
+         "fresh PR_11-O": diff_pair(fresh, recs_f, "PR_11", "O"), "fresh dR_11_other-O": diff_pair(fresh, recs_f, "dR_11_other", "O"),
+         "both dR_11-dR_11_other": diff_pair(both, rb, "dR_11", "dR_11_other"),
+         "200 dR_11-dR_11_other": diff_pair(items, recs, "dR_11", "dR_11_other"), "200 dR_11-O": diff_pair(items, recs, "dR_11", "O"),
+         "200 dR_11-PR_11": diff_pair(items, recs, "dR_11", "PR_11")}
+    g = lambda k, rule="strict": P[k]["edit"][rule]["mean"]      # noqa: E731
+    sent = {rule: d4_sentences(g("fresh dR_11-O", rule), g("fresh dR_11-PR_11", rule), g("both dR_11-dR_11_other", rule)) for rule in ("strict", "lenient")}
+    sets = {"200": (items, recs), "fresh": (fresh, recs_f)}
+    return {"differences": P, "sentences": sent, "rotation": rot, "fresh": {"items": len(fresh), "pairs": pairs},
+            "accuracy": {s_: {c: diff_acc(xs, rr, c) for c in rr} for s_, (xs, rr) in sets.items()},
+            "counts": {s_: diff_counts(xs, rr, [c for c in rr if c != "O"], "O") for s_, (xs, rr) in sets.items()},
+            "texts_equal_dR_11_PR_11": {s_: equal_texts(rr, "dR_11", "PR_11") for s_, (xs, rr) in sets.items()},
+            "stored": "on the 200, H alone, dR_11 and PR_11 are run H's stored rows (46 to 48 re-decode 4 items per task of each)",
+            "host_facts": {**facts, "tensor_summary": tensor_summary(facts)}}
+
+
 def I_load(work) -> list:
     from infra.pg import bytegraft_items as I
     return I.load_set(work / "questions.jsonl")
@@ -3099,6 +3207,10 @@ def main() -> None:
     ap.add_argument("--diff3", choices=("m", "h"), help="diff_3: run M (main: joins against their direct-path controls) or run H (stage 1's end)")
     ap.add_argument("--join4-from", help="diff_3 M: join_4's decodes.jsonl (deciding, deciding_early, deciding_late, known answer 40)")
     ap.add_argument("--diff2b-from", help="diff_3 H: diff_2b's decodes.jsonl (dF_proc at H, known answer 42)")
+    ap.add_argument("--diff4", action="store_true", help="diff_4: dR_11 at H on fresh items and with the other item on the 200")
+    ap.add_argument("--diff3h-from", help="diff_4: diff_3 run H's decodes.jsonl (H alone, dR_11, PR_11 on the 200; known answers 46 to 48)")
+    ap.add_argument("--diff3h-metrics", help="diff_4: diff_3 run H's metrics.json (the layer-11 rotation's held-out error, known answer 45)")
+    ap.add_argument("--diff2a-metrics", help="diff_4: diff_2a's metrics.json (its fresh pairs, known answer 49)")
     a = ap.parse_args()
     if not a.items_only:
         missing = [k for k in ("dev", "published", "rows_f", "rows_o", "heads", "pointer", "p0") if getattr(a, k) is None]
@@ -3107,7 +3219,7 @@ def main() -> None:
         "--sample pair, --items-b, --exclude-from go together, strict"
     joins = a.joins.split(",")
     srows, mapmode = "S_rows" in joins, bool(set(joins) & set(MAPS))
-    assert set(joins) <= set(JOINS) and ({"all"} if a.localize else set() if srows or mapmode or "dF_act" in joins or a.diff2 or a.diff3 else {"all", "S"}) <= set(joins), joins
+    assert set(joins) <= set(JOINS) and ({"all"} if a.localize else set() if srows or mapmode or "dF_act" in joins or a.diff2 or a.diff3 or a.diff4 else {"all", "S"}) <= set(joins), joins
     assert mapmode == bool(a.nomap_from) and (not mapmode or (MAP_REQUIRED <= set(joins) <= set(MAPS) - {"self_map"} and a.sample == "join2"
                                                               and a.earlier_strict and a.questions and not a.localize and not a.host_revision)), \
         "map_1: --joins F_map,S_map,main_map,F_shuffled[,F_procrustes] with --nomap-from and --questions, on an earlier strict run's items"
@@ -3127,6 +3239,11 @@ def main() -> None:
                          and a.alone_from and a.ids_from and not a.localize and not a.host_revision
                          and a.diff1_from and (bool(a.fresh_from) == (diff2 == "a")) and (bool(a.dist1_from) == (diff2 == "b"))), \
         "diff_2: --joins of run A or B exactly, with --alone-from, --ids-from, --diff1-from and --questions; A with --fresh-from, B with --dist1-from"
+    diff4 = a.diff4
+    assert (not diff4 or (set(joins) == DIFF4 and a.sample == "join2" and a.earlier_strict and a.questions and a.ids_from and a.fresh_from
+                          and a.diff3h_from and a.diff3h_metrics and a.diff2a_metrics and not a.localize and not a.host_revision and not diff2
+                          and not a.diff3 and not a.alone_from)) and (diff4 or not (a.diff3h_from or a.diff3h_metrics or a.diff2a_metrics)), \
+        "diff_4: --joins dR_11,PR_11,dR_11_other with --questions, --ids-from, --fresh-from, --diff3h-from, --diff3h-metrics, --diff2a-metrics"
     assert diffmode == bool(a.srows_from) and (diffmode or diff2 or a.diff3 == "h" or not a.alone_from) and (not diffmode or DIFF_LAUNCH <= set(joins) <= DIFF_LAUNCH | set(DIFF_RAND.values())
                                                                     and a.sample == "join2" and a.earlier_strict and a.questions and a.ids_from
                                                                     and not a.localize and not hosts), \
@@ -3140,8 +3257,8 @@ def main() -> None:
                           and resid_ok and a.diff2b_from and a.alone_from and a.ids_from and a.questions and not a.join4_from)), \
         "diff_3: run M with --joins deciding,deciding_early,deciding_late,PD,PD_early,PD_late,P2 and --join4-from; run H with dF_proc, P1H_proc, " \
         "dF_proc_early, P1H_proc_early and, per residual layer, dR_l, PR_l and dR_l_other, with --diff2b-from, --alone-from, --ids-from, --questions"
-    assert not a.questions or hosts or "F_map" in joins or diffmode or diff2 or diff3 == "h", "--questions goes with --host-revision, map_1, diff_1, diff_2 or diff_3 H"
-    f_stored = a.localize or bool(hosts) or srows or "F_map" in joins or diffmode or bool(diff2) or bool(diff3)      # F's records are the earlier run's; F is not decoded here
+    assert not a.questions or hosts or "F_map" in joins or diffmode or diff2 or diff3 == "h" or diff4, "--questions goes with --host-revision, map_1, diff_1, diff_2, diff_3 H or diff_4"
+    f_stored = a.localize or bool(hosts) or srows or "F_map" in joins or diffmode or bool(diff2) or bool(diff3) or diff4      # F's records are the earlier run's; F is not decoded here
     from infra.aws_pg.jobs.bytegraft_args import write_args
     write_args(a)
     if a.core == "real":
@@ -3168,7 +3285,8 @@ def main() -> None:
     if a.alone_from:
         (work / "alone.jsonl").write_bytes(read_bytes(a.alone_from))
     for flag, name in ((a.srows_from, "srows.jsonl"), (a.fresh_from, "fresh.json"), (a.diff1_from, "diff1.jsonl"), (a.dist1_from, "dist1.jsonl"),
-                       (a.join4_from, "join4.jsonl"), (a.diff2b_from, "diff2b.jsonl")):
+                       (a.join4_from, "join4.jsonl"), (a.diff2b_from, "diff2b.jsonl"), (a.diff3h_from, "diff3h.jsonl"),
+                       (a.diff3h_metrics, "diff3h_metrics.json"), (a.diff2a_metrics, "diff2a_metrics.json")):
         if flag:
             (work / name).write_bytes(read_bytes(flag))
     assert not hosts or HOST_REVISIONS["main"][0] == M.PINS["token_1b"]["revision"], "dist_1's main is not the pinned token model"
@@ -3236,7 +3354,7 @@ def main() -> None:
         if a.ids_from:
             assert ids == json.loads(read_bytes(a.ids_from))["steps"]["items"]["ids"], "the items are not the earlier run's"
             rec["ids_equal"] = a.ids_from
-        if hosts or srows or "F_map" in joins or diffmode or diff2 or diff3:     # dist_1, srows_1, map_1, diff_1, diff_2, diff_3: the word tasks only
+        if hosts or srows or "F_map" in joins or diffmode or diff2 or diff3 or diff4:     # dist_1, srows_1, map_1, diff_1 to diff_4: the word tasks only
             ids = [i for i in ids if published[i]["task"] in WORD_TASKS]
             items = [published[i] for i in ids]
             rec["word_tasks_only"] = list(WORD_TASKS)
@@ -3392,6 +3510,11 @@ def main() -> None:
             n_joined, n_plain, ka = len(DIFF2_HOSTS) * (1 + share) + 2 * (1 + share), len(DIFF2_HOSTS) + 1, 0
             extra = len(dec) * joined_s / 60 + 3.0
         every = (tokens(dec) * n_joined + per_item * ka) * joined_s / 60 + O_STEP_S * tokens(dec) * n_plain / 60 + extra
+    if diff4:                       # diff_4: dR_11_other on 200; dR_11, PR_11, dR_11_other on the fresh 100 (their H alone at the O step); 40 known-answer joins; the moments
+        fresh_n = a.fresh_per_task * a.fresh_tasks
+        per_item = tokens(dec) / max(1, len(dec))
+        every = (tokens(dec) + 3 * per_item * fresh_n + 2 * DIFF_KA_PER_TASK * len(WORD_TASKS) * per_item) * joined_s / 60 \
+            + O_STEP_S * per_item * (fresh_n + DIFF_KA_PER_TASK * len(WORD_TASKS)) / 60 + 3.5
     if diff3:                       # diff_3: M, three controls and P2 on 200 and 140 known-answer decodes; H, the joined conditions on 200, the controls on the subset,
         per_item = tokens(dec) / max(1, len(dec))     # 20 re-decodes and 20 per zero gate, the moments
         share = min(1.0, SUBSET_PER_TASK * len(WORD_TASKS) / max(1, len(dec)))
@@ -3409,6 +3532,34 @@ def main() -> None:
                               "--max-minutes reads minutes_every_decode"}, time.time())
     if a.max_minutes is not None and every > a.max_minutes:
         stop(f"the plan's estimate is above {a.max_minutes} minutes")
+    if diff4:                                  # diff_4, then done
+        two = lambda P, k, scope="edit": (f"strict {json.dumps(P[k][scope]['strict']['mean'])}, lenient "      # noqa: E731
+                                          f"{json.dumps(P[k][scope]['lenient']['mean'])} ({P[k][scope]['items']} items)")
+        j3o = json.loads(read_bytes(a.ids_from))["steps"]["items"]["others"]
+        others = {x["id"]: published[j3o[x["id"]]["id"]] for x in dec}
+        assert all(other_ok(x, others[x["id"]], lib.core.score.YES_NO) and others[x["id"]]["task"] == x["task"] for x in items), \
+            "join_3's other item breaks the other-item rule"
+        dr = run_diff4(a, J, M, o, lib, items, dec, others, published, dev, work, out, stop, gates)
+        P, se, rot = dr["differences"], dr["sentences"], dr["rotation"]
+        print(f"[diff4] {se['strict']['joined']} (fresh: {se['strict']['fresh']}, dR_11 − H alone on the fresh edit items: {two(P, 'fresh dR_11-O')}; "
+              f"body: {se['strict']['body']}, dR_11 − PR_11 on the fresh edit items: {two(P, 'fresh dR_11-PR_11')}; item: {se['strict']['item']}, "
+              f"dR_11 − dR_11_other over both sets' edit items: {two(P, 'both dR_11-dR_11_other')}; lenient rule: {se['lenient']['joined']})", flush=True)
+        print(f"[diff4 beside] fresh PR_11 − H alone: {two(P, 'fresh PR_11-O')}; fresh dR_11_other − H alone: {two(P, 'fresh dR_11_other-O')}; on the 200: "
+              f"dR_11 − dR_11_other {two(P, '200 dR_11-dR_11_other')}, dR_11 − H alone {two(P, '200 dR_11-O')}, dR_11 − PR_11 {two(P, '200 dR_11-PR_11')}", flush=True)
+        print(f"[diff4 rotation] held-out error {rot['heldout_error']:.6f} (run H {rot['run_H_heldout_error']:.6f}), scale {rot['scale']:.4f}, "
+              f"transport cosine {rot['transport_cosine']:.4f} (identity {rot['transport_identity']:.4f}, {rot['pairs']} pairs)", flush=True)
+        for s_, acc in dr["accuracy"].items():
+            for c, v in acc.items():
+                print(f"[diff4 per condition] {s_} {c}: right per task, strict "
+                      + json.dumps({t: round(r["mean"], 3) for t, r in v["all"]["strict"].items() if t != "mean"}) + ", lenient "
+                      + json.dumps({t: round(r["mean"], 3) for t, r in v["all"]["lenient"].items() if t != "mean"})
+                      + (f"; {json.dumps(dr['counts'][s_][c])}" if c in dr["counts"][s_] else ""), flush=True)
+        print(f"[diff4] texts equal between dR_11 and PR_11: {json.dumps(dr['texts_equal_dR_11_PR_11'])}", flush=True)
+        out.save("results", {"diff4": dr}, time.time())
+        out.m["status"] = "ok"
+        out.save("summary", {"sentences": se, "gates": gates, "forwards": dict(J.forwards), "memory": T.memory()}, time.time())
+        print("BYTEGRAFT_JOIN_OK", flush=True)
+        return
     if diff3:                                  # diff_3: run M or H, then done
         two = lambda P, k, scope="edit": (f"strict {json.dumps(P[k][scope]['strict']['mean'])}, lenient "      # noqa: E731
                                           f"{json.dumps(P[k][scope]['lenient']['mean'])} ({P[k][scope]['items']} items)")
