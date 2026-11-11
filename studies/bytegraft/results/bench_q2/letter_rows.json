@@ -1,0 +1,740 @@
+{
+ "gap_items": {
+  "spell": 10,
+  "spell_inverse": 11,
+  "contains_word": 11
+ },
+ "harm_items": 15,
+ "spans": {
+  "request_id": "r1794363978210849000_c39d2913",
+  "source_rows_matched_share": {
+   "F/spell": 1.0,
+   "S/spell": 1.0,
+   "F/spell_inverse": 1.0,
+   "S/spell_inverse": 1.0,
+   "F/contains_word": 0.995475113122172,
+   "S/contains_word": 0.995475113122172
+  },
+  "items_without_source_match": {
+   "F": 0,
+   "S": 0
+  }
+ },
+ "known_plain": {
+  "request_id": "r1794363997043799000_2dfa7366",
+  "differ": []
+ },
+ "known_identity": {
+  "request_id": "r1794364062201410000_7ee092a0",
+  "items": 77,
+  "changed": []
+ },
+ "tasks": {
+  "spell": {
+   "fit": 5,
+   "test": 5,
+   "best_on_fit": "F@input",
+   "reading": "no",
+   "best_minus_O_test": {
+    "mean": 0.0,
+    "interval": [
+     -0.6,
+     0.6
+    ],
+    "n_words": 5,
+    "n": 5
+   },
+   "fixes_test": {
+    "O_alone": 0,
+    "F@input": 1,
+    "F@1": 1,
+    "F@3": 1,
+    "F@5": 0,
+    "S@input": 0,
+    "S@1": 0,
+    "S@3": 0,
+    "S@5": 0,
+    "F_wide@input": 1,
+    "S_wide@input": 0
+   },
+   "wide_fixes_test": 1,
+   "gap_all": {
+    "O_alone": {
+     "mean": 0.3,
+     "interval": [
+      0.09750000000000014,
+      0.6
+     ],
+     "n_words": 10,
+     "n": 10,
+     "applied": 10,
+     "fixed": 0,
+     "broken": 0
+    },
+    "F@input": {
+     "mean": 0.3,
+     "interval": [
+      0.0,
+      0.6
+     ],
+     "n_words": 10,
+     "n": 10,
+     "applied": 10,
+     "fixed": 1,
+     "broken": 1
+    },
+    "F@1": {
+     "mean": 0.3,
+     "interval": [
+      0.0,
+      0.6
+     ],
+     "n_words": 10,
+     "n": 10,
+     "applied": 10,
+     "fixed": 1,
+     "broken": 1
+    },
+    "F@3": {
+     "mean": 0.3,
+     "interval": [
+      0.0,
+      0.6
+     ],
+     "n_words": 10,
+     "n": 10,
+     "applied": 10,
+     "fixed": 1,
+     "broken": 1
+    },
+    "F@5": {
+     "mean": 0.2,
+     "interval": [
+      0.0,
+      0.5
+     ],
+     "n_words": 10,
+     "n": 10,
+     "applied": 10,
+     "fixed": 0,
+     "broken": 1
+    },
+    "S@input": {
+     "mean": 0.3,
+     "interval": [
+      0.09750000000000014,
+      0.6
+     ],
+     "n_words": 10,
+     "n": 10,
+     "applied": 10,
+     "fixed": 0,
+     "broken": 0
+    },
+    "S@1": {
+     "mean": 0.3,
+     "interval": [
+      0.09750000000000014,
+      0.6
+     ],
+     "n_words": 10,
+     "n": 10,
+     "applied": 10,
+     "fixed": 0,
+     "broken": 0
+    },
+    "S@3": {
+     "mean": 0.3,
+     "interval": [
+      0.09750000000000014,
+      0.6
+     ],
+     "n_words": 10,
+     "n": 10,
+     "applied": 10,
+     "fixed": 0,
+     "broken": 0
+    },
+    "S@5": {
+     "mean": 0.3,
+     "interval": [
+      0.09750000000000014,
+      0.6
+     ],
+     "n_words": 10,
+     "n": 10,
+     "applied": 10,
+     "fixed": 0,
+     "broken": 0
+    },
+    "F_wide@input": {
+     "mean": 0.3,
+     "interval": [
+      0.0,
+      0.6
+     ],
+     "n_words": 10,
+     "n": 10,
+     "applied": 10,
+     "fixed": 1,
+     "broken": 1
+    },
+    "S_wide@input": {
+     "mean": 0.3,
+     "interval": [
+      0.09750000000000014,
+      0.6
+     ],
+     "n_words": 10,
+     "n": 10,
+     "applied": 10,
+     "fixed": 0,
+     "broken": 0
+    }
+   },
+   "harm": {
+    "O_alone": {
+     "right": 15,
+     "of": 15,
+     "broken": 0
+    },
+    "F@input": {
+     "right": 15,
+     "of": 15,
+     "broken": 0
+    },
+    "F@1": {
+     "right": 15,
+     "of": 15,
+     "broken": 0
+    },
+    "F@3": {
+     "right": 15,
+     "of": 15,
+     "broken": 0
+    },
+    "F@5": {
+     "right": 15,
+     "of": 15,
+     "broken": 0
+    },
+    "S@input": {
+     "right": 15,
+     "of": 15,
+     "broken": 0
+    },
+    "S@1": {
+     "right": 15,
+     "of": 15,
+     "broken": 0
+    },
+    "S@3": {
+     "right": 15,
+     "of": 15,
+     "broken": 0
+    },
+    "S@5": {
+     "right": 15,
+     "of": 15,
+     "broken": 0
+    },
+    "F_wide@input": {
+     "right": 14,
+     "of": 15,
+     "broken": 1
+    },
+    "S_wide@input": {
+     "right": 15,
+     "of": 15,
+     "broken": 0
+    }
+   },
+   "sample": {
+    "id": "published:spell:000219",
+    "last_line": "Spell out the word \" forum \". Answer: \"",
+    "gold": " f o r u m",
+    "O_alone": " f o r u m",
+    "F@input": " f o r m u",
+    "F_joined_stored": " f o r m u"
+   }
+  },
+  "spell_inverse": {
+   "fit": 5,
+   "test": 6,
+   "best_on_fit": "F@input",
+   "reading": "no",
+   "best_minus_O_test": {
+    "mean": 0.16666666666666666,
+    "interval": [
+     0.0,
+     0.5
+    ],
+    "n_words": 6,
+    "n": 6
+   },
+   "fixes_test": {
+    "O_alone": 0,
+    "F@input": 1,
+    "F@1": 1,
+    "F@3": 0,
+    "F@5": 1,
+    "S@input": 0,
+    "S@1": 0,
+    "S@3": 0,
+    "S@5": 0,
+    "F_wide@input": 1,
+    "S_wide@input": 0
+   },
+   "wide_fixes_test": 1,
+   "gap_all": {
+    "O_alone": {
+     "mean": 0.18181818181818182,
+     "interval": [
+      0.0,
+      0.45454545454545453
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 0,
+     "broken": 0
+    },
+    "F@input": {
+     "mean": 0.2727272727272727,
+     "interval": [
+      0.0,
+      0.5454545454545454
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 2,
+     "broken": 1
+    },
+    "F@1": {
+     "mean": 0.2727272727272727,
+     "interval": [
+      0.0,
+      0.5454545454545454
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 1,
+     "broken": 0
+    },
+    "F@3": {
+     "mean": 0.18181818181818182,
+     "interval": [
+      0.0,
+      0.45454545454545453
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 0,
+     "broken": 0
+    },
+    "F@5": {
+     "mean": 0.18181818181818182,
+     "interval": [
+      0.0,
+      0.45454545454545453
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 1,
+     "broken": 1
+    },
+    "S@input": {
+     "mean": 0.18181818181818182,
+     "interval": [
+      0.0,
+      0.45454545454545453
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 0,
+     "broken": 0
+    },
+    "S@1": {
+     "mean": 0.18181818181818182,
+     "interval": [
+      0.0,
+      0.45454545454545453
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 0,
+     "broken": 0
+    },
+    "S@3": {
+     "mean": 0.18181818181818182,
+     "interval": [
+      0.0,
+      0.45454545454545453
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 0,
+     "broken": 0
+    },
+    "S@5": {
+     "mean": 0.18181818181818182,
+     "interval": [
+      0.0,
+      0.45454545454545453
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 0,
+     "broken": 0
+    },
+    "F_wide@input": {
+     "mean": 0.2727272727272727,
+     "interval": [
+      0.0,
+      0.5454545454545454
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 2,
+     "broken": 1
+    },
+    "S_wide@input": {
+     "mean": 0.18181818181818182,
+     "interval": [
+      0.0,
+      0.45454545454545453
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 0,
+     "broken": 0
+    }
+   },
+   "harm": {
+    "O_alone": {
+     "right": 13,
+     "of": 15,
+     "broken": 0
+    },
+    "F@input": {
+     "right": 12,
+     "of": 15,
+     "broken": 2
+    },
+    "F@1": {
+     "right": 15,
+     "of": 15,
+     "broken": 0
+    },
+    "F@3": {
+     "right": 14,
+     "of": 15,
+     "broken": 0
+    },
+    "F@5": {
+     "right": 14,
+     "of": 15,
+     "broken": 0
+    },
+    "S@input": {
+     "right": 13,
+     "of": 15,
+     "broken": 0
+    },
+    "S@1": {
+     "right": 14,
+     "of": 15,
+     "broken": 0
+    },
+    "S@3": {
+     "right": 13,
+     "of": 15,
+     "broken": 0
+    },
+    "S@5": {
+     "right": 14,
+     "of": 15,
+     "broken": 0
+    },
+    "F_wide@input": {
+     "right": 15,
+     "of": 15,
+     "broken": 0
+    },
+    "S_wide@input": {
+     "right": 14,
+     "of": 15,
+     "broken": 0
+    }
+   },
+   "sample": {
+    "id": "published:spell_inverse:001230",
+    "last_line": "Write the word \" w e b s i t e \". Answer: \"",
+    "gold": " website",
+    "O_alone": " website",
+    "F@input": " web site",
+    "F_joined_stored": " web site"
+   }
+  },
+  "contains_word": {
+   "fit": 5,
+   "test": 6,
+   "best_on_fit": "F@3",
+   "reading": "no",
+   "best_minus_O_test": {
+    "mean": 0.3333333333333333,
+    "interval": [
+     0.0,
+     0.6666666666666666
+    ],
+    "n_words": 6,
+    "n": 6
+   },
+   "fixes_test": {
+    "O_alone": 0,
+    "F@input": 0,
+    "F@1": 0,
+    "F@3": 2,
+    "F@5": 0,
+    "S@input": 0,
+    "S@1": 0,
+    "S@3": 0,
+    "S@5": 1,
+    "F_wide@input": 0,
+    "S_wide@input": 0
+   },
+   "wide_fixes_test": 0,
+   "gap_all": {
+    "O_alone": {
+     "mean": 0.36363636363636365,
+     "interval": [
+      0.09090909090909091,
+      0.6363636363636364
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 0,
+     "broken": 0
+    },
+    "F@input": {
+     "mean": 0.36363636363636365,
+     "interval": [
+      0.09090909090909091,
+      0.6363636363636364
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 0,
+     "broken": 0
+    },
+    "F@1": {
+     "mean": 0.2727272727272727,
+     "interval": [
+      0.08863636363636376,
+      0.5454545454545454
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 0,
+     "broken": 1
+    },
+    "F@3": {
+     "mean": 0.6363636363636364,
+     "interval": [
+      0.36363636363636365,
+      0.9090909090909091
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 3,
+     "broken": 0
+    },
+    "F@5": {
+     "mean": 0.2727272727272727,
+     "interval": [
+      0.08863636363636376,
+      0.5454545454545454
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 0,
+     "broken": 1
+    },
+    "S@input": {
+     "mean": 0.36363636363636365,
+     "interval": [
+      0.09090909090909091,
+      0.6363636363636364
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 0,
+     "broken": 0
+    },
+    "S@1": {
+     "mean": 0.36363636363636365,
+     "interval": [
+      0.09090909090909091,
+      0.6363636363636364
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 0,
+     "broken": 0
+    },
+    "S@3": {
+     "mean": 0.36363636363636365,
+     "interval": [
+      0.09090909090909091,
+      0.6363636363636364
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 0,
+     "broken": 0
+    },
+    "S@5": {
+     "mean": 0.45454545454545453,
+     "interval": [
+      0.18181818181818182,
+      0.7272727272727273
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 1,
+     "broken": 0
+    },
+    "F_wide@input": {
+     "mean": 0.18181818181818182,
+     "interval": [
+      0.0,
+      0.45454545454545453
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 0,
+     "broken": 2
+    },
+    "S_wide@input": {
+     "mean": 0.36363636363636365,
+     "interval": [
+      0.09090909090909091,
+      0.6363636363636364
+     ],
+     "n_words": 11,
+     "n": 11,
+     "applied": 11,
+     "fixed": 0,
+     "broken": 0
+    }
+   },
+   "harm": {
+    "O_alone": {
+     "right": 8,
+     "of": 15,
+     "broken": 0
+    },
+    "F@input": {
+     "right": 8,
+     "of": 15,
+     "broken": 0
+    },
+    "F@1": {
+     "right": 8,
+     "of": 15,
+     "broken": 0
+    },
+    "F@3": {
+     "right": 8,
+     "of": 15,
+     "broken": 0
+    },
+    "F@5": {
+     "right": 9,
+     "of": 15,
+     "broken": 0
+    },
+    "S@input": {
+     "right": 8,
+     "of": 15,
+     "broken": 0
+    },
+    "S@1": {
+     "right": 8,
+     "of": 15,
+     "broken": 0
+    },
+    "S@3": {
+     "right": 8,
+     "of": 15,
+     "broken": 0
+    },
+    "S@5": {
+     "right": 7,
+     "of": 15,
+     "broken": 1
+    },
+    "F_wide@input": {
+     "right": 10,
+     "of": 15,
+     "broken": 3
+    },
+    "S_wide@input": {
+     "right": 7,
+     "of": 15,
+     "broken": 1
+    }
+   },
+   "sample": {
+    "id": "published:contains_word:003112",
+    "last_line": "Is there a \" called \" in \" The balloon starts to rise in the air. \"? Answer: \"",
+    "gold": "No",
+    "O_alone": "Yes",
+    "F@3": "No",
+    "F_joined_stored": "Yes"
+   }
+  }
+ },
+ "requests": [
+  {
+   "tag": "spans",
+   "request_id": "r1794363978210849000_c39d2913",
+   "seconds": 9.664,
+   "ops": 231
+  },
+  {
+   "tag": "plain_and_capture",
+   "request_id": "r1794363997043799000_2dfa7366",
+   "seconds": 46.333,
+   "ops": 539
+  },
+  {
+   "tag": "identity_and_conditions",
+   "request_id": "r1794364062201410000_7ee092a0",
+   "seconds": 38.415,
+   "ops": 847
+  }
+ ],
+ "server_seconds": 94.4,
+ "stopped": null
+}
