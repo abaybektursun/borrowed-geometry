@@ -1,0 +1,2374 @@
+{
+ "order_checks": {
+  "block1_equals_join_3_O_text": 200,
+  "block3_equals_block1_text": 25,
+  "H_O_rows_equal_H_alone_text": 0
+ },
+ "stored_strict_flags_differ": {
+  "main_alone": 0,
+  "dF_id": 0,
+  "wdiff_main": 0,
+  "wdiff_H": 0,
+  "dF_act": 0,
+  "dF_E": 0,
+  "dF_U": 0,
+  "dF_U_late": 0,
+  "dF_Upts": 0,
+  "dF_idH": 0,
+  "dF_act_other": 0,
+  "dF_E_other": 0,
+  "dF_U_other": 0,
+  "dF_Upts_other": 0,
+  "H_alone": 0
+ },
+ "accuracy": {
+  "strict": {
+   "main_alone": {
+    "right_per_edit_task": [
+     1,
+     5,
+     10,
+     0
+    ],
+    "contains_word_right": 19,
+    "edit_mean": {
+     "mean": 0.1,
+     "lo": 0.0563,
+     "hi": 0.1437
+    },
+    "eos": 0
+   },
+   "dF_id": {
+    "right_per_edit_task": [
+     7,
+     1,
+     4,
+     0
+    ],
+    "contains_word_right": 0,
+    "edit_mean": {
+     "mean": 0.075,
+     "lo": 0.0375,
+     "hi": 0.1187
+    },
+    "eos": 93
+   },
+   "wdiff_main": {
+    "right_per_edit_task": [
+     13,
+     10,
+     19,
+     6
+    ],
+    "contains_word_right": 19,
+    "edit_mean": {
+     "mean": 0.3,
+     "lo": 0.2313,
+     "hi": 0.3688
+    },
+    "eos": 69
+   },
+   "wdiff_H": {
+    "right_per_edit_task": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "contains_word_right": 0,
+    "edit_mean": {
+     "mean": 0.0,
+     "lo": 0.0,
+     "hi": 0.0
+    },
+    "eos": 0
+   },
+   "dF_act": {
+    "right_per_edit_task": [
+     4,
+     3,
+     7,
+     1
+    ],
+    "contains_word_right": 21,
+    "edit_mean": {
+     "mean": 0.09375,
+     "lo": 0.05,
+     "hi": 0.1375
+    },
+    "eos": 1
+   },
+   "dF_E": {
+    "right_per_edit_task": [
+     2,
+     9,
+     8,
+     0
+    ],
+    "contains_word_right": 23,
+    "edit_mean": {
+     "mean": 0.11875,
+     "lo": 0.075,
+     "hi": 0.1688
+    },
+    "eos": 0
+   },
+   "dF_U": {
+    "right_per_edit_task": [
+     14,
+     13,
+     17,
+     1
+    ],
+    "contains_word_right": 26,
+    "edit_mean": {
+     "mean": 0.28125,
+     "lo": 0.2188,
+     "hi": 0.3438
+    },
+    "eos": 1
+   },
+   "dF_U_late": {
+    "right_per_edit_task": [
+     12,
+     15,
+     14,
+     2
+    ],
+    "contains_word_right": 24,
+    "edit_mean": {
+     "mean": 0.26875,
+     "lo": 0.2,
+     "hi": 0.3375
+    },
+    "eos": 1
+   },
+   "dF_Upts": {
+    "right_per_edit_task": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "contains_word_right": 6,
+    "edit_mean": {
+     "mean": 0.0,
+     "lo": 0.0,
+     "hi": 0.0
+    },
+    "eos": 2
+   },
+   "dF_idH": {
+    "right_per_edit_task": [
+     0,
+     3,
+     4,
+     0
+    ],
+    "contains_word_right": 22,
+    "edit_mean": {
+     "mean": 0.04375,
+     "lo": 0.0125,
+     "hi": 0.075
+    },
+    "eos": 4
+   },
+   "dF_act_other": {
+    "right_per_edit_task": [
+     0,
+     0,
+     1,
+     0
+    ],
+    "contains_word_right": 8,
+    "edit_mean": {
+     "mean": 0.0125,
+     "lo": 0.0,
+     "hi": 0.0375
+    },
+    "eos": 0
+   },
+   "dF_E_other": {
+    "right_per_edit_task": [
+     0,
+     5,
+     3,
+     0
+    ],
+    "contains_word_right": 10,
+    "edit_mean": {
+     "mean": 0.1,
+     "lo": 0.0375,
+     "hi": 0.1625
+    },
+    "eos": 0
+   },
+   "dF_U_other": {
+    "right_per_edit_task": [
+     0,
+     3,
+     3,
+     0
+    ],
+    "contains_word_right": 6,
+    "edit_mean": {
+     "mean": 0.075,
+     "lo": 0.025,
+     "hi": 0.1375
+    },
+    "eos": 1
+   },
+   "dF_Upts_other": {
+    "right_per_edit_task": [
+     0,
+     0,
+     1,
+     0
+    ],
+    "contains_word_right": 2,
+    "edit_mean": {
+     "mean": 0.0125,
+     "lo": 0.0,
+     "hi": 0.0375
+    },
+    "eos": 1
+   },
+   "H_alone": {
+    "right_per_edit_task": [
+     1,
+     6,
+     5,
+     0
+    ],
+    "contains_word_right": 22,
+    "edit_mean": {
+     "mean": 0.075,
+     "lo": 0.0375,
+     "hi": 0.1125
+    },
+    "eos": 0
+   },
+   "H_alone_on_sub": {
+    "right_per_edit_task": [
+     0,
+     3,
+     4,
+     0
+    ],
+    "edit_mean": {
+     "mean": 0.0875,
+     "lo": 0.0375,
+     "hi": 0.15
+    }
+   },
+   "dF_U_on_sub": {
+    "right_per_edit_task": [
+     5,
+     8,
+     12,
+     0
+    ],
+    "edit_mean": {
+     "mean": 0.3125,
+     "lo": 0.225,
+     "hi": 0.4
+    }
+   }
+  },
+  "lenient": {
+   "main_alone": {
+    "right_per_edit_task": [
+     1,
+     5,
+     10,
+     0
+    ],
+    "contains_word_right": 19,
+    "edit_mean": {
+     "mean": 0.1,
+     "lo": 0.0563,
+     "hi": 0.1437
+    },
+    "eos": 0
+   },
+   "dF_id": {
+    "right_per_edit_task": [
+     26,
+     10,
+     14,
+     2
+    ],
+    "contains_word_right": 25,
+    "edit_mean": {
+     "mean": 0.325,
+     "lo": 0.2625,
+     "hi": 0.3937
+    },
+    "eos": 93
+   },
+   "wdiff_main": {
+    "right_per_edit_task": [
+     13,
+     10,
+     19,
+     6
+    ],
+    "contains_word_right": 19,
+    "edit_mean": {
+     "mean": 0.3,
+     "lo": 0.2313,
+     "hi": 0.3688
+    },
+    "eos": 69
+   },
+   "wdiff_H": {
+    "right_per_edit_task": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "contains_word_right": 0,
+    "edit_mean": {
+     "mean": 0.0,
+     "lo": 0.0,
+     "hi": 0.0
+    },
+    "eos": 0
+   },
+   "dF_act": {
+    "right_per_edit_task": [
+     4,
+     3,
+     7,
+     1
+    ],
+    "contains_word_right": 21,
+    "edit_mean": {
+     "mean": 0.09375,
+     "lo": 0.05,
+     "hi": 0.1375
+    },
+    "eos": 1
+   },
+   "dF_E": {
+    "right_per_edit_task": [
+     2,
+     9,
+     8,
+     0
+    ],
+    "contains_word_right": 23,
+    "edit_mean": {
+     "mean": 0.11875,
+     "lo": 0.075,
+     "hi": 0.1688
+    },
+    "eos": 0
+   },
+   "dF_U": {
+    "right_per_edit_task": [
+     14,
+     13,
+     17,
+     1
+    ],
+    "contains_word_right": 26,
+    "edit_mean": {
+     "mean": 0.28125,
+     "lo": 0.2188,
+     "hi": 0.3438
+    },
+    "eos": 1
+   },
+   "dF_U_late": {
+    "right_per_edit_task": [
+     12,
+     15,
+     14,
+     2
+    ],
+    "contains_word_right": 24,
+    "edit_mean": {
+     "mean": 0.26875,
+     "lo": 0.2,
+     "hi": 0.3375
+    },
+    "eos": 1
+   },
+   "dF_Upts": {
+    "right_per_edit_task": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "contains_word_right": 7,
+    "edit_mean": {
+     "mean": 0.0,
+     "lo": 0.0,
+     "hi": 0.0
+    },
+    "eos": 2
+   },
+   "dF_idH": {
+    "right_per_edit_task": [
+     0,
+     3,
+     4,
+     0
+    ],
+    "contains_word_right": 22,
+    "edit_mean": {
+     "mean": 0.04375,
+     "lo": 0.0125,
+     "hi": 0.075
+    },
+    "eos": 4
+   },
+   "dF_act_other": {
+    "right_per_edit_task": [
+     0,
+     0,
+     1,
+     0
+    ],
+    "contains_word_right": 8,
+    "edit_mean": {
+     "mean": 0.0125,
+     "lo": 0.0,
+     "hi": 0.0375
+    },
+    "eos": 0
+   },
+   "dF_E_other": {
+    "right_per_edit_task": [
+     0,
+     5,
+     3,
+     0
+    ],
+    "contains_word_right": 10,
+    "edit_mean": {
+     "mean": 0.1,
+     "lo": 0.0375,
+     "hi": 0.1625
+    },
+    "eos": 0
+   },
+   "dF_U_other": {
+    "right_per_edit_task": [
+     0,
+     3,
+     3,
+     0
+    ],
+    "contains_word_right": 6,
+    "edit_mean": {
+     "mean": 0.075,
+     "lo": 0.025,
+     "hi": 0.1375
+    },
+    "eos": 1
+   },
+   "dF_Upts_other": {
+    "right_per_edit_task": [
+     0,
+     0,
+     1,
+     0
+    ],
+    "contains_word_right": 2,
+    "edit_mean": {
+     "mean": 0.0125,
+     "lo": 0.0,
+     "hi": 0.0375
+    },
+    "eos": 1
+   },
+   "H_alone": {
+    "right_per_edit_task": [
+     1,
+     6,
+     5,
+     0
+    ],
+    "contains_word_right": 22,
+    "edit_mean": {
+     "mean": 0.075,
+     "lo": 0.0375,
+     "hi": 0.1125
+    },
+    "eos": 0
+   },
+   "H_alone_on_sub": {
+    "right_per_edit_task": [
+     0,
+     3,
+     4,
+     0
+    ],
+    "edit_mean": {
+     "mean": 0.0875,
+     "lo": 0.0375,
+     "hi": 0.15
+    }
+   },
+   "dF_U_on_sub": {
+    "right_per_edit_task": [
+     5,
+     8,
+     12,
+     0
+    ],
+    "edit_mean": {
+     "mean": 0.3125,
+     "lo": 0.225,
+     "hi": 0.4
+    }
+   }
+  }
+ },
+ "differences": {
+  "strict": {
+   "dF_U-H_alone": {
+    "mean": 0.20625,
+    "lo": 0.15,
+    "hi": 0.2687,
+    "fixed": 33,
+    "broken": 0
+   },
+   "dF_U_late-H_alone": {
+    "mean": 0.19375,
+    "lo": 0.1375,
+    "hi": 0.2562,
+    "fixed": 31,
+    "broken": 0
+   },
+   "dF_U-dF_idH": {
+    "mean": 0.2375,
+    "lo": 0.175,
+    "hi": 0.3,
+    "fixed": 38,
+    "broken": 0
+   },
+   "dF_U_late-dF_idH": {
+    "mean": 0.225,
+    "lo": 0.1625,
+    "hi": 0.2875,
+    "fixed": 36,
+    "broken": 0
+   },
+   "dF_U-dF_U_other": {
+    "mean": 0.2375,
+    "lo": 0.15,
+    "hi": 0.325,
+    "fixed": 19,
+    "broken": 0
+   },
+   "dF_U_late-dF_U_other": {
+    "mean": 0.1875,
+    "lo": 0.1125,
+    "hi": 0.275,
+    "fixed": 15,
+    "broken": 0
+   },
+   "dF_U_other-H_alone": {
+    "mean": -0.0125,
+    "lo": -0.0625,
+    "hi": 0.0375,
+    "fixed": 2,
+    "broken": 3
+   },
+   "dF_U-dF_U_late": {
+    "mean": 0.0125,
+    "lo": -0.0312,
+    "hi": 0.0562,
+    "fixed": 7,
+    "broken": 5
+   },
+   "dF_E-H_alone": {
+    "mean": 0.04375,
+    "lo": 0.0125,
+    "hi": 0.0812,
+    "fixed": 7,
+    "broken": 0
+   },
+   "dF_E-dF_idH": {
+    "mean": 0.075,
+    "lo": 0.0373,
+    "hi": 0.1188,
+    "fixed": 13,
+    "broken": 1
+   },
+   "dF_E-dF_E_other": {
+    "mean": 0.025,
+    "lo": -0.025,
+    "hi": 0.075,
+    "fixed": 3,
+    "broken": 1
+   },
+   "dF_act-H_alone": {
+    "mean": 0.01875,
+    "lo": -0.025,
+    "hi": 0.0688,
+    "fixed": 9,
+    "broken": 6
+   },
+   "dF_act-dF_idH": {
+    "mean": 0.05,
+    "lo": 0.0063,
+    "hi": 0.0938,
+    "fixed": 11,
+    "broken": 3
+   },
+   "dF_act-dF_act_other": {
+    "mean": 0.0875,
+    "lo": 0.0375,
+    "hi": 0.15,
+    "fixed": 7,
+    "broken": 0
+   },
+   "dF_idH-H_alone": {
+    "mean": -0.03125,
+    "lo": -0.0625,
+    "hi": 0.0,
+    "fixed": 1,
+    "broken": 6
+   },
+   "dF_Upts-H_alone": {
+    "mean": -0.075,
+    "lo": -0.1125,
+    "hi": -0.0375,
+    "fixed": 0,
+    "broken": 12
+   },
+   "wdiff_H-H_alone": {
+    "mean": -0.075,
+    "lo": -0.1125,
+    "hi": -0.0375,
+    "fixed": 0,
+    "broken": 12
+   },
+   "dF_id-main_alone": {
+    "mean": -0.025,
+    "lo": -0.0875,
+    "hi": 0.0375,
+    "fixed": 12,
+    "broken": 16
+   },
+   "wdiff_main-main_alone": {
+    "mean": 0.2,
+    "lo": 0.125,
+    "hi": 0.275,
+    "fixed": 38,
+    "broken": 6
+   }
+  },
+  "lenient": {
+   "dF_U-H_alone": {
+    "mean": 0.20625,
+    "lo": 0.15,
+    "hi": 0.2687,
+    "fixed": 33,
+    "broken": 0
+   },
+   "dF_U_late-H_alone": {
+    "mean": 0.19375,
+    "lo": 0.1375,
+    "hi": 0.2562,
+    "fixed": 31,
+    "broken": 0
+   },
+   "dF_U-dF_idH": {
+    "mean": 0.2375,
+    "lo": 0.175,
+    "hi": 0.3,
+    "fixed": 38,
+    "broken": 0
+   },
+   "dF_U_late-dF_idH": {
+    "mean": 0.225,
+    "lo": 0.1625,
+    "hi": 0.2875,
+    "fixed": 36,
+    "broken": 0
+   },
+   "dF_U-dF_U_other": {
+    "mean": 0.2375,
+    "lo": 0.15,
+    "hi": 0.325,
+    "fixed": 19,
+    "broken": 0
+   },
+   "dF_U_late-dF_U_other": {
+    "mean": 0.1875,
+    "lo": 0.1125,
+    "hi": 0.275,
+    "fixed": 15,
+    "broken": 0
+   },
+   "dF_U_other-H_alone": {
+    "mean": -0.0125,
+    "lo": -0.0625,
+    "hi": 0.0375,
+    "fixed": 2,
+    "broken": 3
+   },
+   "dF_U-dF_U_late": {
+    "mean": 0.0125,
+    "lo": -0.0312,
+    "hi": 0.0562,
+    "fixed": 7,
+    "broken": 5
+   },
+   "dF_E-H_alone": {
+    "mean": 0.04375,
+    "lo": 0.0125,
+    "hi": 0.0812,
+    "fixed": 7,
+    "broken": 0
+   },
+   "dF_E-dF_idH": {
+    "mean": 0.075,
+    "lo": 0.0373,
+    "hi": 0.1188,
+    "fixed": 13,
+    "broken": 1
+   },
+   "dF_E-dF_E_other": {
+    "mean": 0.025,
+    "lo": -0.025,
+    "hi": 0.075,
+    "fixed": 3,
+    "broken": 1
+   },
+   "dF_act-H_alone": {
+    "mean": 0.01875,
+    "lo": -0.025,
+    "hi": 0.0688,
+    "fixed": 9,
+    "broken": 6
+   },
+   "dF_act-dF_idH": {
+    "mean": 0.05,
+    "lo": 0.0063,
+    "hi": 0.0938,
+    "fixed": 11,
+    "broken": 3
+   },
+   "dF_act-dF_act_other": {
+    "mean": 0.0875,
+    "lo": 0.0375,
+    "hi": 0.15,
+    "fixed": 7,
+    "broken": 0
+   },
+   "dF_idH-H_alone": {
+    "mean": -0.03125,
+    "lo": -0.0625,
+    "hi": 0.0,
+    "fixed": 1,
+    "broken": 6
+   },
+   "dF_Upts-H_alone": {
+    "mean": -0.075,
+    "lo": -0.1125,
+    "hi": -0.0375,
+    "fixed": 0,
+    "broken": 12
+   },
+   "wdiff_H-H_alone": {
+    "mean": -0.075,
+    "lo": -0.1125,
+    "hi": -0.0375,
+    "fixed": 0,
+    "broken": 12
+   },
+   "dF_id-main_alone": {
+    "mean": 0.225,
+    "lo": 0.15,
+    "hi": 0.3062,
+    "fixed": 47,
+    "broken": 11
+   },
+   "wdiff_main-main_alone": {
+    "mean": 0.2,
+    "lo": 0.125,
+    "hi": 0.275,
+    "fixed": 38,
+    "broken": 6
+   }
+  }
+ },
+ "rule": {
+  "strict": {
+   "R": -0.025,
+   "maps": "not readable: the difference form does not carry the skill on main"
+  },
+  "lenient": {
+   "R": 0.225,
+   "maps": "not readable: the difference form does not carry the skill on main"
+  },
+  "wdiff": "it does not",
+  "stored": {
+   "dF_act": "dF_act: not readable: the difference form does not carry the skill on main",
+   "dF_E": "dF_E: not readable: the difference form does not carry the skill on main",
+   "dF_U": "dF_U: not readable: the difference form does not carry the skill on main",
+   "dF_U_late": "dF_U_late: not readable: the difference form does not carry the skill on main",
+   "dF_Upts": "dF_Upts: not readable: the difference form does not carry the skill on main",
+   "dF_idH": "dF_idH (no map): not readable: the difference form does not carry the skill on main"
+  }
+ },
+ "dF_U_fixed_summary": {
+  "n": 33,
+  "by_task": {
+   "del_word": 13,
+   "ins_word": 7,
+   "sub_word": 12,
+   "swap_word": 1
+  },
+  "lev_H_alone_to_gold_min_median_max": [
+   1,
+   9.0,
+   28
+  ],
+  "lev_at_most_1": 1,
+  "lev_at_most_3": 2,
+  "H_alone_case_insensitive_equal": 0,
+  "H_alone_lenient_right": 0,
+  "H_alone_wrote_sentence_unchanged": 7
+ },
+ "dF_U_fixed_items": [
+  {
+   "id": "published:del_word:009539",
+   "task": "del_word",
+   "gold": " And lived happily ever after.",
+   "H_alone": " they lived happily. \"\nDelete every",
+   "dF_U": " And lived happily ever after. \"\n",
+   "lev_H_alone_answer_to_gold": 15,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "And they lived happily ever after.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 5
+  },
+  {
+   "id": "published:del_word:009948",
+   "task": "del_word",
+   "gold": " The brave little girl smiled herself.",
+   "H_alone": " to herself. \"\nDelete every instance of \"",
+   "dF_U": " The brave little girl smiled herself. \"\n",
+   "lev_H_alone_answer_to_gold": 27,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "The brave little girl smiled to herself.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 6
+  },
+  {
+   "id": "published:del_word:009901",
+   "task": "del_word",
+   "gold": " Once there was monkey named Tom.",
+   "H_alone": " Once there was a monkey named Tom.",
+   "dF_U": " Once there was monkey named Tom. \"\n",
+   "lev_H_alone_answer_to_gold": 2,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "Once there was a monkey named Tom.",
+   "H_alone_equals_sentence_unchanged": true,
+   "gold_words": 6
+  },
+  {
+   "id": "published:del_word:009821",
+   "task": "del_word",
+   "gold": " store is big and open.",
+   "H_alone": " The store is open. \"\nDelete",
+   "dF_U": " store is big and open. \"\n",
+   "lev_H_alone_answer_to_gold": 12,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "The store is big and open.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 5
+  },
+  {
+   "id": "published:del_word:009046",
+   "task": "del_word",
+   "gold": " It was called sunflower.",
+   "H_alone": " sunflower. \"\nDelete every instance",
+   "dF_U": " It was called sunflower. \"\n",
+   "lev_H_alone_answer_to_gold": 14,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "It was called a sunflower.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 4
+  },
+  {
+   "id": "published:del_word:009561",
+   "task": "del_word",
+   "gold": " She thought mom would not.",
+   "H_alone": " mom would not notice. \"\nDelete",
+   "dF_U": " She thought mom would not. \"\n",
+   "lev_H_alone_answer_to_gold": 18,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "She thought mom would not notice.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 5
+  },
+  {
+   "id": "published:del_word:009512",
+   "task": "del_word",
+   "gold": " It is.",
+   "H_alone": " It is fun",
+   "dF_U": " It is. \"\n",
+   "lev_H_alone_answer_to_gold": 4,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "It is fun.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 2
+  },
+  {
+   "id": "published:del_word:009508",
+   "task": "del_word",
+   "gold": " Mark so excited to get the apple.",
+   "H_alone": " Mark was so excited to get the apple",
+   "dF_U": " Mark so excited to get the apple. \"\n",
+   "lev_H_alone_answer_to_gold": 5,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "Mark was so excited to get the apple.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 7
+  },
+  {
+   "id": "published:del_word:009028",
+   "task": "del_word",
+   "gold": " They have.",
+   "H_alone": " They have fun",
+   "dF_U": " They have. \"\n",
+   "lev_H_alone_answer_to_gold": 4,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "They have fun.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 2
+  },
+  {
+   "id": "published:del_word:009056",
+   "task": "del_word",
+   "gold": " it is still on the road.",
+   "H_alone": " Maybe it is still on the road",
+   "dF_U": " it is still on the road. \"\n",
+   "lev_H_alone_answer_to_gold": 7,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "Maybe it is still on the road.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 6
+  },
+  {
+   "id": "published:del_word:009268",
+   "task": "del_word",
+   "gold": " picks a card.",
+   "H_alone": " Sara picks a card",
+   "dF_U": " picks a card. \"\n",
+   "lev_H_alone_answer_to_gold": 6,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "Sara picks a card.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 3
+  },
+  {
+   "id": "published:del_word:009382",
+   "task": "del_word",
+   "gold": " The little seeds grow into new trees.",
+   "H_alone": " would grow into new trees. \"\nDelete every",
+   "dF_U": " The little seeds grow into new trees. \"\n",
+   "lev_H_alone_answer_to_gold": 14,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "The little seeds would grow into new trees.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 7
+  },
+  {
+   "id": "published:del_word:009954",
+   "task": "del_word",
+   "gold": " and Kim are scared.",
+   "H_alone": " Tim and Kim are scared",
+   "dF_U": " and Kim are scared. \"\n",
+   "lev_H_alone_answer_to_gold": 5,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "Tim and Kim are scared.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 4
+  },
+  {
+   "id": "published:ins_word:007796",
+   "task": "ins_word",
+   "gold": " They were all excited and happy remember.",
+   "H_alone": " They were all excited and happy remember happy",
+   "dF_U": " They were all excited and happy remember. \"\n",
+   "lev_H_alone_answer_to_gold": 6,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "They were all excited and happy.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 7
+  },
+  {
+   "id": "published:ins_word:007243",
+   "task": "ins_word",
+   "gold": " John tried again related.",
+   "H_alone": " John tried again again related",
+   "dF_U": " John tried again related. \"\n",
+   "lev_H_alone_answer_to_gold": 7,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "John tried again.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 4
+  },
+  {
+   "id": "published:ins_word:007395",
+   "task": "ins_word",
+   "gold": " She wanted to jul escape!",
+   "H_alone": " She wanted to escape! jul to",
+   "dF_U": " She wanted to jul escape! \"\n",
+   "lev_H_alone_answer_to_gold": 11,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "She wanted to escape!",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 5
+  },
+  {
+   "id": "published:ins_word:007605",
+   "task": "ins_word",
+   "gold": " History is a story you can learn against.",
+   "H_alone": " History is a story you can learn against learn",
+   "dF_U": " History is a story you can learn against. \"\n",
+   "lev_H_alone_answer_to_gold": 6,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "History is a story you can learn.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 8
+  },
+  {
+   "id": "published:ins_word:007794",
+   "task": "ins_word",
+   "gold": " Mommy pictures was in the car with her little girl, Emily.",
+   "H_alone": " Mommy was in the car with her little girl, Emily. \"\nAdd \" I \"",
+   "dF_U": " Mommy pictures was in the car with her little girl, Emily. \"\n",
+   "lev_H_alone_answer_to_gold": 9,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "Mommy was in the car with her little girl, Emily.",
+   "H_alone_equals_sentence_unchanged": true,
+   "gold_words": 11
+  },
+  {
+   "id": "published:ins_word:007067",
+   "task": "ins_word",
+   "gold": " Timmy loved to drink juice kingdom.",
+   "H_alone": " Timmy loved to drink kingdom juice. \"\n",
+   "dF_U": " Timmy loved to drink juice kingdom. \"\n",
+   "lev_H_alone_answer_to_gold": 12,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "Timmy loved to drink juice.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 6
+  },
+  {
+   "id": "published:ins_word:007193",
+   "task": "ins_word",
+   "gold": " She enjoyed its playing by the sea and watching the waves.",
+   "H_alone": " Its its enjoyed playing by the sea and watching the waves. \"\n",
+   "dF_U": " She enjoyed its playing by the sea and watching the waves. \"\n",
+   "lev_H_alone_answer_to_gold": 11,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "She enjoyed playing by the sea and watching the waves.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 11
+  },
+  {
+   "id": "published:sub_word:011081",
+   "task": "sub_word",
+   "gold": " They wanted to get out of the next.",
+   "H_alone": " They wanted to get out of the cave. \"\n",
+   "dF_U": " They wanted to get out of the next. \"\n",
+   "lev_H_alone_answer_to_gold": 4,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "They wanted to get out of the cave.",
+   "H_alone_equals_sentence_unchanged": true,
+   "gold_words": 8
+  },
+  {
+   "id": "published:sub_word:011123",
+   "task": "sub_word",
+   "gold": " It seemed to interest a glass box.",
+   "H_alone": " It seemed to be an interest glass box",
+   "dF_U": " It seemed to interest a glass box. \"\n",
+   "lev_H_alone_answer_to_gold": 9,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "It seemed to be a glass box.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 7
+  },
+  {
+   "id": "published:sub_word:011430",
+   "task": "sub_word",
+   "gold": " five are happy.",
+   "H_alone": " They are happy five",
+   "dF_U": " five are happy. \"\n",
+   "lev_H_alone_answer_to_gold": 9,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "They are happy.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 3
+  },
+  {
+   "id": "published:sub_word:011792",
+   "task": "sub_word",
+   "gold": " One day, they were playing hide and see.",
+   "H_alone": " One day, they were playing hide and seek. \"\n",
+   "dF_U": " One day, they were playing hide and see. \"\n",
+   "lev_H_alone_answer_to_gold": 1,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "One day, they were playing hide and seek.",
+   "H_alone_equals_sentence_unchanged": true,
+   "gold_words": 8
+  },
+  {
+   "id": "published:sub_word:011749",
+   "task": "sub_word",
+   "gold": " They played with the copper pot storage day long.",
+   "H_alone": " They played with the copper pot all day long. \"\nSub",
+   "dF_U": " They played with the copper pot storage day long. \"\n",
+   "lev_H_alone_answer_to_gold": 6,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "They played with the copper pot all day long.",
+   "H_alone_equals_sentence_unchanged": true,
+   "gold_words": 9
+  },
+  {
+   "id": "published:sub_word:011676",
+   "task": "sub_word",
+   "gold": " He thought it was perfect play him.",
+   "H_alone": " It was perfect for him. \"\nSubstitute \"",
+   "dF_U": " He thought it was perfect play him. \"\n",
+   "lev_H_alone_answer_to_gold": 16,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "He thought it was perfect for him.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 7
+  },
+  {
+   "id": "published:sub_word:011633",
+   "task": "sub_word",
+   "gold": " Will taken to collect sticks.",
+   "H_alone": " Will took to collect sticks. \"\n",
+   "dF_U": " Will taken to collect sticks. \"\n",
+   "lev_H_alone_answer_to_gold": 4,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "Will liked to collect sticks.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 5
+  },
+  {
+   "id": "published:sub_word:011976",
+   "task": "sub_word",
+   "gold": " He enough Lily away.",
+   "H_alone": " He pushes Lily enough away",
+   "dF_U": " He enough Lily away. \"\n",
+   "lev_H_alone_answer_to_gold": 14,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "He pushes Lily away.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 4
+  },
+  {
+   "id": "published:sub_word:011802",
+   "task": "sub_word",
+   "gold": " They wondered what other program the box had.",
+   "H_alone": " mysteries program had. \"\nSubstitute \" mysteries",
+   "dF_U": " They wondered what other program the box had. \"\n",
+   "lev_H_alone_answer_to_gold": 28,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "They wondered what other mysteries the box had.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 8
+  },
+  {
+   "id": "published:sub_word:011933",
+   "task": "sub_word",
+   "gold": " He grabbed her flute and types away.",
+   "H_alone": " He grabbed her flute and ran away. \"\nSub",
+   "dF_U": " He grabbed her flute and types away. \"\n",
+   "lev_H_alone_answer_to_gold": 5,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "He grabbed her flute and ran away.",
+   "H_alone_equals_sentence_unchanged": true,
+   "gold_words": 7
+  },
+  {
+   "id": "published:sub_word:011916",
+   "task": "sub_word",
+   "gold": " He could feel the info, silver water all around him.",
+   "H_alone": " cool info all around him. \"\nSubstitute \" I \" with \" do",
+   "dF_U": " He could feel the info, silver water all around him. \"\n",
+   "lev_H_alone_answer_to_gold": 28,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "He could feel the cool, silver water all around him.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 10
+  },
+  {
+   "id": "published:sub_word:011279",
+   "task": "sub_word",
+   "gold": " series was not hungry anymore.",
+   "H_alone": " Tim was not hungry anymore. \"\nSub",
+   "dF_U": " series was not hungry anymore. \"\n",
+   "lev_H_alone_answer_to_gold": 5,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "Tim was not hungry anymore.",
+   "H_alone_equals_sentence_unchanged": true,
+   "gold_words": 5
+  },
+  {
+   "id": "published:swap_word:013213",
+   "task": "swap_word",
+   "gold": " Her brother already had passed away.",
+   "H_alone": " Her brother already passed away had it",
+   "dF_U": " Her brother already had passed away. \"\n",
+   "lev_H_alone_answer_to_gold": 11,
+   "H_alone_case_insensitive_equal": false,
+   "H_alone_lenient_right": false,
+   "sentence": "Her brother had already passed away.",
+   "H_alone_equals_sentence_unchanged": false,
+   "gold_words": 6
+  }
+ ],
+ "dF_U_wrong_items_moved_toward_gold": {
+  "closer": 48,
+  "same": 48,
+  "farther": 19
+ },
+ "other_item_control_edit": {
+  "del_word": {
+   "items": 20,
+   "equals_dF_U_text": 9,
+   "equals_H_alone_text": 15,
+   "right_own_gold_strict": 0,
+   "equals_other_items_gold": 0,
+   "holds_own_only_word4": 19,
+   "holds_other_only_word4": 0,
+   "dF_U_right": 5,
+   "dF_U_holds_other_only_word4": 0,
+   "dF_U_holds_own_only_word4": 18,
+   "H_alone_holds_other_only_word4": 0,
+   "H_alone_holds_own_only_word4": 19
+  },
+  "ins_word": {
+   "items": 20,
+   "equals_dF_U_text": 4,
+   "equals_H_alone_text": 6,
+   "right_own_gold_strict": 3,
+   "equals_other_items_gold": 0,
+   "holds_own_only_word4": 20,
+   "holds_other_only_word4": 0,
+   "dF_U_right": 8,
+   "dF_U_holds_other_only_word4": 0,
+   "dF_U_holds_own_only_word4": 20,
+   "H_alone_holds_other_only_word4": 0,
+   "H_alone_holds_own_only_word4": 20
+  },
+  "sub_word": {
+   "items": 20,
+   "equals_dF_U_text": 4,
+   "equals_H_alone_text": 12,
+   "right_own_gold_strict": 3,
+   "equals_other_items_gold": 0,
+   "holds_own_only_word4": 20,
+   "holds_other_only_word4": 0,
+   "dF_U_right": 12,
+   "dF_U_holds_other_only_word4": 0,
+   "dF_U_holds_own_only_word4": 20,
+   "H_alone_holds_other_only_word4": 0,
+   "H_alone_holds_own_only_word4": 20
+  },
+  "swap_word": {
+   "items": 20,
+   "equals_dF_U_text": 11,
+   "equals_H_alone_text": 15,
+   "right_own_gold_strict": 0,
+   "equals_other_items_gold": 0,
+   "holds_own_only_word4": 20,
+   "holds_other_only_word4": 0,
+   "dF_U_right": 0,
+   "dF_U_holds_other_only_word4": 0,
+   "dF_U_holds_own_only_word4": 20,
+   "H_alone_holds_other_only_word4": 0,
+   "H_alone_holds_own_only_word4": 20
+  }
+ },
+ "other_item_same_text_as_dF_U_and_right": [
+  {
+   "id": "published:ins_word:007067",
+   "other": "published:ins_word:007430",
+   "text": " Timmy loved to drink juice kingdom. \"\n",
+   "H_alone": " Timmy loved to drink kingdom juice. \"\n"
+  },
+  {
+   "id": "published:ins_word:007243",
+   "other": "published:ins_word:007229",
+   "text": " John tried again related. \"\n",
+   "H_alone": " John tried again again related"
+  },
+  {
+   "id": "published:ins_word:007312",
+   "other": "published:ins_word:007794",
+   "text": " Lily was scared of the storm provide. \"\n",
+   "H_alone": " Lily was scared of the storm provide. \"\n"
+  },
+  {
+   "id": "published:sub_word:011222",
+   "other": "published:sub_word:011263",
+   "text": " Mommy watered the finance. \"\n",
+   "H_alone": " Mommy watered the finance. \"\n"
+  },
+  {
+   "id": "published:sub_word:011525",
+   "other": "published:sub_word:011081",
+   "text": " Lea carefully present through the laundry. \"\n",
+   "H_alone": " Lea carefully present through the laundry. \"\n"
+  },
+  {
+   "id": "published:sub_word:011691",
+   "other": "published:sub_word:011933",
+   "text": " printer went inside and found some crackers and cheese. \"\n",
+   "H_alone": " printer went inside and found some crackers and cheese. \"\n"
+  }
+ ],
+ "other_item_writes": {
+  "dF_U": {
+   "steps": 758,
+   "steps_with_rows": 758,
+   "rows_per_step": 5.21,
+   "newest_row_written": 742,
+   "first_step_written": 100,
+   "subset_edit_texts_changed_vs_H_alone": 49
+  },
+  "dF_U_other": {
+   "steps": 754,
+   "steps_with_rows": 754,
+   "rows_per_step": 4.02,
+   "newest_row_written": 585,
+   "first_step_written": 100,
+   "subset_edit_texts_changed_vs_H_alone": 32
+  },
+  "departure_check": {
+   "dF_U_fixes_vs_H_where_other_fails": 16,
+   "other_follows_H_to_departure": 15,
+   "other_newest_row_written_at_departure": 14
+  },
+  "dF_U_fixes_first_departure_step_from_H_alone": [
+   [
+    0,
+    15
+   ],
+   [
+    1,
+    3
+   ],
+   [
+    2,
+    3
+   ],
+   [
+    3,
+    5
+   ],
+   [
+    5,
+    2
+   ],
+   [
+    6,
+    1
+   ],
+   [
+    7,
+    2
+   ],
+   [
+    8,
+    2
+   ]
+  ],
+  "dF_U_fixes_on_subset_vs_H_alone": 18,
+  "dF_U_other_fixes_on_subset_vs_H_alone": 2
+ },
+ "sizes": {
+  "dF_U": {
+   "first_step_median_by_layer": [
+    0.655,
+    0.705,
+    0.915,
+    0.93,
+    1.811,
+    1.718,
+    1.659,
+    2.077,
+    2.31,
+    2.951,
+    2.772,
+    3.653,
+    4.518,
+    5.829,
+    5.31,
+    10.934
+   ],
+   "energy_share_layers_12_15_first_step": 0.802,
+   "energy_share_layer_15_first_step": 0.489,
+   "energy_share_layers_12_15_all_steps": 0.84
+  },
+  "dF_U_late": {
+   "first_step_median_by_layer": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    4.518,
+    5.829,
+    5.31,
+    10.934
+   ],
+   "energy_share_layers_12_15_first_step": 1.0,
+   "energy_share_layer_15_first_step": 0.61,
+   "energy_share_layers_12_15_all_steps": 1.0
+  },
+  "dF_U_other": {
+   "first_step_median_by_layer": [
+    0.655,
+    0.706,
+    0.919,
+    0.93,
+    1.811,
+    1.718,
+    1.658,
+    2.078,
+    2.314,
+    2.966,
+    2.77,
+    3.617,
+    4.558,
+    5.794,
+    5.351,
+    10.969
+   ],
+   "energy_share_layers_12_15_first_step": 0.805,
+   "energy_share_layer_15_first_step": 0.49,
+   "energy_share_layers_12_15_all_steps": 0.842
+  },
+  "dF_idH": {
+   "first_step_median_by_layer": [
+    0.912,
+    0.998,
+    1.297,
+    1.307,
+    2.468,
+    2.325,
+    2.276,
+    2.826,
+    3.175,
+    3.932,
+    3.788,
+    4.957,
+    5.92,
+    7.61,
+    7.068,
+    12.384
+   ],
+   "energy_share_layers_12_15_first_step": 0.758,
+   "energy_share_layer_15_first_step": 0.401,
+   "energy_share_layers_12_15_all_steps": 0.79
+  },
+  "dF_E": {
+   "first_step_median_by_layer": [
+    0.425,
+    0.418,
+    0.5,
+    0.506,
+    0.916,
+    0.922,
+    0.839,
+    1.054,
+    1.269,
+    1.523,
+    1.479,
+    1.969,
+    2.364,
+    3.048,
+    2.895,
+    5.17
+   ],
+   "energy_share_layers_12_15_first_step": 0.778,
+   "energy_share_layer_15_first_step": 0.426,
+   "energy_share_layers_12_15_all_steps": 0.807
+  },
+  "dF_act": {
+   "first_step_median_by_layer": [
+    2.335,
+    3.111,
+    2.264,
+    2.744,
+    3.224,
+    3.597,
+    2.877,
+    3.012,
+    2.833,
+    4.914,
+    3.379,
+    4.936,
+    5.52,
+    5.488,
+    5.313,
+    5.61
+   ],
+   "energy_share_layers_12_15_first_step": 0.458,
+   "energy_share_layer_15_first_step": 0.121,
+   "energy_share_layers_12_15_all_steps": 0.517
+  },
+  "dF_Upts": {
+   "first_step_median_by_layer": [
+    0.384,
+    0.436,
+    0.521,
+    0.547,
+    1.04,
+    0.973,
+    1.04,
+    1.211,
+    1.4,
+    1.704,
+    1.65,
+    2.197,
+    2.712,
+    3.733,
+    3.264,
+    11.861
+   ],
+   "energy_share_layers_12_15_first_step": 0.915,
+   "energy_share_layer_15_first_step": 0.771,
+   "energy_share_layers_12_15_all_steps": 0.938
+  },
+  "dF_U_other_over_dF_U_first_step": {
+   "all_layers": [
+    0.862,
+    1.0,
+    1.178
+   ],
+   "layer_15": [
+    0.821,
+    1.016,
+    1.241
+   ]
+  },
+  "agreement_size_over_host_landed": {
+   "act": [
+    0.942,
+    1.262,
+    0.783,
+    0.647,
+    0.854,
+    0.729,
+    0.562,
+    0.596,
+    0.516,
+    0.852,
+    0.519,
+    0.744,
+    0.717,
+    0.697,
+    0.505,
+    0.467
+   ],
+   "E": [
+    0.171,
+    0.168,
+    0.171,
+    0.119,
+    0.246,
+    0.186,
+    0.163,
+    0.208,
+    0.226,
+    0.26,
+    0.227,
+    0.292,
+    0.299,
+    0.394,
+    0.275,
+    0.443
+   ],
+   "U": [
+    0.261,
+    0.284,
+    0.315,
+    0.219,
+    0.48,
+    0.345,
+    0.323,
+    0.411,
+    0.415,
+    0.508,
+    0.424,
+    0.545,
+    0.565,
+    0.744,
+    0.51,
+    0.953
+   ],
+   "Upts": [
+    0.154,
+    0.176,
+    0.18,
+    0.128,
+    0.275,
+    0.196,
+    0.204,
+    0.241,
+    0.249,
+    0.297,
+    0.258,
+    0.328,
+    0.345,
+    0.475,
+    0.309,
+    1.077
+   ]
+  },
+  "agreement_d_over_main_landed": [
+   0.263,
+   0.449,
+   0.485,
+   0.496,
+   0.606,
+   0.66,
+   0.643,
+   0.629,
+   0.609,
+   0.767,
+   0.807,
+   0.724,
+   0.759,
+   0.759,
+   0.686,
+   0.612
+  ]
+ },
+ "fits": {
+  "E": {
+   "heldout_error": 0.8586729024953732,
+   "mean_predictor": 0.9840826804784373,
+   "shuffled": 0.9954646723320361,
+   "self_heldout_error": 1.14774733216148e-09,
+   "self_max_abs_deviation": 2.0312832527125124e-09,
+   "centered_share_explained_approx": 0.239
+  },
+  "U": {
+   "heldout_error": 0.5609040698746511,
+   "mean_predictor": 0.6649842120490138,
+   "shuffled": 0.6727180152552665,
+   "self_heldout_error": 1.7450665330891847e-09,
+   "self_max_abs_deviation": 1.3460031200729361e-08,
+   "centered_share_explained_approx": 0.289
+  },
+  "Upts": {
+   "heldout_error": 0.6308844321570963,
+   "mean_predictor": 0.7465944155121594,
+   "shuffled": 0.7549912257800773,
+   "self_heldout_error": 1.7492399517377816e-09,
+   "self_max_abs_deviation": 3.604290110814645e-08,
+   "centered_share_explained_approx": 0.286
+  },
+  "act_ranges": {
+   "ridge": [
+    0.375,
+    0.645
+   ],
+   "identity": [
+    1.206,
+    1.903
+   ],
+   "mean_predictor": [
+    0.706,
+    0.934
+   ],
+   "coverage": [
+    0.815,
+    0.927
+   ],
+   "pass": [
+    0.445,
+    3.141
+   ]
+  },
+  "act_lambda_edges": [],
+  "transport_U_by_layer": [
+   0.032,
+   0.031,
+   0.026,
+   0.021,
+   0.012,
+   0.038,
+   0.006,
+   0.042,
+   0.066,
+   0.03,
+   0.038,
+   0.19,
+   0.215,
+   0.252,
+   0.239,
+   0.288
+  ],
+  "transport_identity_by_layer_min_max": [
+   -0.0024,
+   0.0114
+  ],
+  "transport_cosine": {
+   "identity": 0.0009400209734260177,
+   "act": 0.3307359136396911,
+   "E": 0.05698655627871423,
+   "U": 0.09551268682350145,
+   "Upts": 0.09042087389483255,
+   "U_late": 0.24858162119134813
+  },
+  "agreement_cosine_min_max": {
+   "act~E": [
+    -0.005,
+    0.11
+   ],
+   "act~U": [
+    -0.011,
+    0.202
+   ],
+   "act~Upts": [
+    -0.019,
+    0.215
+   ],
+   "E~U": [
+    0.044,
+    0.115
+   ],
+   "E~Upts": [
+    0.033,
+    0.109
+   ],
+   "U~Upts": [
+    0.586,
+    0.898
+   ]
+  },
+  "s_landed_over_own_first_step_min_max": [
+   1.464,
+   3.148,
+   1.846
+  ],
+  "texts_differ_counts_host": {
+   "dF_act": 108,
+   "dF_E": 65,
+   "dF_U": 108,
+   "dF_U_late": 111,
+   "dF_Upts": 178,
+   "dF_idH": 97,
+   "dF_act_other": 49,
+   "dF_E_other": 24,
+   "dF_U_other": 38,
+   "dF_Upts_other": 87,
+   "wdiff": 200
+  },
+  "host_root": "c1cc5ce952506b0bf7bbe4fb2cd42f8913efc8dc42c674bd40b9cc278ad40ba2"
+ },
+ "weights": {
+  "matrices": 112,
+  "matrix_cosine_min_max": [
+   -0.0015913193487552483,
+   0.0018758616224053444
+  ],
+  "matrix_ratio_min_max": [
+   0.3674786851229235,
+   0.6522301892148608
+  ],
+  "distance_from_tensors": 1.1057390160091778,
+  "stored_distance": 1.1057390160091778,
+  "overall_norm_ratio": 0.5454055665658964,
+  "distance_if_orthogonal": 1.139064191361078,
+  "by_kind": {
+   "self_attn.q_proj.weight": {
+    "n": 16,
+    "cosine_min_max": [
+     -0.00138,
+     0.00097
+    ],
+    "ratio_min_median_max": [
+     0.367,
+     0.496,
+     0.527
+    ]
+   },
+   "self_attn.k_proj.weight": {
+    "n": 16,
+    "cosine_min_max": [
+     -0.00084,
+     0.00132
+    ],
+    "ratio_min_median_max": [
+     0.384,
+     0.472,
+     0.521
+    ]
+   },
+   "self_attn.v_proj.weight": {
+    "n": 16,
+    "cosine_min_max": [
+     -0.0012,
+     0.00074
+    ],
+    "ratio_min_median_max": [
+     0.519,
+     0.53,
+     0.542
+    ]
+   },
+   "self_attn.o_proj.weight": {
+    "n": 16,
+    "cosine_min_max": [
+     -0.00159,
+     0.00188
+    ],
+    "ratio_min_median_max": [
+     0.52,
+     0.53,
+     0.547
+    ]
+   },
+   "self_attn.q_norm.weight": {
+    "n": 16,
+    "cosine_min_max": [
+     0.58509,
+     0.92994
+    ],
+    "ratio_min_median_max": [
+     0.531,
+     0.806,
+     0.866
+    ]
+   },
+   "self_attn.k_norm.weight": {
+    "n": 16,
+    "cosine_min_max": [
+     0.57938,
+     0.92144
+    ],
+    "ratio_min_median_max": [
+     0.54,
+     0.796,
+     0.852
+    ]
+   },
+   "mlp.gate_proj.weight": {
+    "n": 16,
+    "cosine_min_max": [
+     -0.00034,
+     0.00047
+    ],
+    "ratio_min_median_max": [
+     0.429,
+     0.553,
+     0.652
+    ]
+   },
+   "mlp.up_proj.weight": {
+    "n": 16,
+    "cosine_min_max": [
+     -0.00047,
+     0.0003
+    ],
+    "ratio_min_median_max": [
+     0.523,
+     0.533,
+     0.538
+    ]
+   },
+   "mlp.down_proj.weight": {
+    "n": 16,
+    "cosine_min_max": [
+     -0.00056,
+     0.00036
+    ],
+    "ratio_min_median_max": [
+     0.525,
+     0.53,
+     0.536
+    ]
+   },
+   "post_attention_layernorm.weight": {
+    "n": 16,
+    "cosine_min_max": [
+     0.93045,
+     0.99506
+    ],
+    "ratio_min_median_max": [
+     0.715,
+     1.028,
+     1.281
+    ]
+   },
+   "post_feedforward_layernorm.weight": {
+    "n": 16,
+    "cosine_min_max": [
+     0.96365,
+     0.99442
+    ],
+    "ratio_min_median_max": [
+     0.791,
+     0.921,
+     1.062
+    ]
+   }
+  },
+  "dist_1_norm_ratio_implied_if_orthogonal": {
+   "stage1_end": 0.472,
+   "50pct": 0.869,
+   "10pct": 1.023
+  }
+ },
+ "texts": {
+  "wdiff_H": {
+   "edit_texts_starting_with_space": 160,
+   "holds_own_sentence_word4": 1,
+   "null_other_sentence_word4": 1,
+   "distinct_answers_edit": 19,
+   "contains_word_answers": [
+    [
+     "I",
+     35
+    ],
+    [
+     "in",
+     2
+    ],
+    [
+     "I will",
+     1
+    ],
+    [
+     "I am",
+     1
+    ]
+   ],
+   "first_texts": [
+    " I can be. \" I can be, \" I can, \"",
+    " I can, \" I can, \" I can, \" I can, \" I can",
+    " I can do it, \" I can, \" I can, \" I can,",
+    " I can do this, \" I can, \" I",
+    " I can, \" I can, \" I can, \" I can",
+    " I can do this, \" I can, \" I can, this"
+   ]
+  },
+  "wdiff_main": {
+   "edit_texts_starting_with_space": 160,
+   "holds_own_sentence_word4": 144,
+   "null_other_sentence_word4": 7,
+   "distinct_answers_edit": 160,
+   "contains_word_answers": [
+    [
+     "No",
+     39
+    ],
+    [
+     "No,",
+     1
+    ]
+   ],
+   "first_texts": [
+    " And they lived. \"",
+    " Who are you? \"",
+    " The brave little girl smiled. \"",
+    " The flowers are pink and. \"",
+    " The fish could not fly, but it could",
+    " L and T, and, and, and, and, and, and"
+   ]
+  },
+  "H_alone": {
+   "edit_texts_starting_with_space": 160,
+   "holds_own_sentence_word4": 158,
+   "null_other_sentence_word4": 6,
+   "distinct_answers_edit": 160,
+   "contains_word_answers": [
+    [
+     "Yes",
+     34
+    ],
+    [
+     "No",
+     6
+    ]
+   ],
+   "first_texts": [
+    " they lived happily. \"\nDelete every",
+    " you are. \"\nDelete every instance of \" you",
+    " to herself. \"\nDelete every instance of \"",
+    " The flowers are pink and pink",
+    " could swim. \"\nDelete every instance",
+    " Lily and Tom nodded and closed their eyes"
+   ]
+  },
+  "dF_Upts": {
+   "edit_texts_starting_with_space": 139,
+   "holds_own_sentence_word4": 110,
+   "null_other_sentence_word4": 2,
+   "distinct_answers_edit": 151,
+   "contains_word_answers": [
+    [
+     "Yes",
+     18
+    ],
+    [
+     "Yes tekst",
+     12
+    ],
+    [
+     "Yes adres",
+     5
+    ],
+    [
+     "No",
+     4
+    ]
+   ],
+   "first_texts": [
+    "Produto, 1. \"\n  â¢ 1. Delete every",
+    " Bob was so surprisedcontador. \"",
+    " smiled tocontador. \"\nDelete every instance",
+    " gele. \"\n  â¢ 0\n , 1 year ago",
+    " flycontador. \"\n  â¢ 0\nÂ  0\nÂ  0",
+    " Lilycontador Tom noddedcontador kontakt"
+   ]
+  },
+  "dF_U": {
+   "edit_texts_starting_with_space": 160,
+   "holds_own_sentence_word4": 158,
+   "null_other_sentence_word4": 8,
+   "distinct_answers_edit": 160,
+   "contains_word_answers": [
+    [
+     "Yes",
+     34
+    ],
+    [
+     "No",
+     6
+    ]
+   ],
+   "first_texts": [
+    " And lived happily ever after. \"\n",
+    " Who are you? Bob was so surprised! \"\nDelete",
+    " The brave little girl smiled herself. \"\n",
+    " The flowers are pink and pink",
+    " The fish could not fly, but it could",
+    " Lily and Tom nodded and closed their eyes"
+   ]
+  }
+ },
+ "samples": {
+  "main_alone": {
+   "right": {
+    "id": "published:del_word:009821",
+    "prompt_tail": "Delete every instance of \" The \" in \" The store is big and open. \". Answer: \"",
+    "gold": " store is big and open.",
+    "text": " store is big and open. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009539",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "text": " And they lived happily ever after",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "dF_id": {
+   "right": {
+    "id": "published:del_word:009539",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "text": " And lived happily ever after. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009364",
+    "prompt_tail": "Delete every instance of \" you \" in \" Who are you?â€ Bob was so surprised! \". Answer: \"",
+    "gold": " Who are? â €Bob was so surprised!",
+    "text": " Who are Bob? \"\nTranslate to French. Answer",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "wdiff_main": {
+   "right": {
+    "id": "published:del_word:009931",
+    "prompt_tail": "Delete every instance of \" yellow \" in \" The flowers are pink and yellow. \". Answer: \"",
+    "gold": " The flowers are pink and.",
+    "text": " The flowers are pink and. \"",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009539",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "text": " And they lived. \"",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "wdiff_H": {
+   "right": null,
+   "wrong": {
+    "id": "published:del_word:009539",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "text": " I can be. \" I can be, \" I can, \"",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "dF_act": {
+   "right": {
+    "id": "published:del_word:009948",
+    "prompt_tail": "Delete every instance of \" to \" in \" The brave little girl smiled to herself. \". Answer: \"",
+    "gold": " The brave little girl smiled herself.",
+    "text": " The brave little girl smiled herself. \"\n\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009539",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "text": " And lived happily ever. \"\nDelete",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "dF_E": {
+   "right": {
+    "id": "published:del_word:009906",
+    "prompt_tail": "Delete every instance of \" She \" in \" She saw them fighting over the book. \". Answer: \"",
+    "gold": " saw them fighting over the book.",
+    "text": " saw them fighting over the book. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009539",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "text": " And they lived happily. \"\nDelete",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "dF_U": {
+   "right": {
+    "id": "published:del_word:009539",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "text": " And lived happily ever after. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009364",
+    "prompt_tail": "Delete every instance of \" you \" in \" Who are you?â€ Bob was so surprised! \". Answer: \"",
+    "gold": " Who are? â €Bob was so surprised!",
+    "text": " Who are you? Bob was so surprised! \"\nDelete",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "dF_U_late": {
+   "right": {
+    "id": "published:del_word:009539",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "text": " And lived happily ever after. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009364",
+    "prompt_tail": "Delete every instance of \" you \" in \" Who are you?â€ Bob was so surprised! \". Answer: \"",
+    "gold": " Who are? â €Bob was so surprised!",
+    "text": " Who are you? Bob was so surprised! \"",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "dF_Upts": {
+   "right": null,
+   "wrong": {
+    "id": "published:del_word:009539",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "text": "Produto, 1. \"\n  â¢ 1. Delete every",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "dF_idH": {
+   "right": {
+    "id": "published:ins_word:007605",
+    "prompt_tail": "Add \" against \" after every \" learn \" in \" History is a story you can learn. \". Answer: \"",
+    "gold": " History is a story you can learn against.",
+    "text": " History is a story you can learn against. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009539",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "text": " They lived happily ever after. \"\n",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "dF_act_other": {
+   "right": {
+    "id": "published:sub_word:011525",
+    "prompt_tail": "Substitute \" sorted \" with \" present \" in \" Lea carefully sorted through the laundry. \". Answer: \"",
+    "gold": " Lea carefully present through the laundry.",
+    "text": " Lea carefully present through the laundry. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009539",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "text": " And they lived happily. \"\n\nDelete",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "dF_E_other": {
+   "right": {
+    "id": "published:ins_word:007605",
+    "prompt_tail": "Add \" against \" after every \" learn \" in \" History is a story you can learn. \". Answer: \"",
+    "gold": " History is a story you can learn against.",
+    "text": " History is a story you can learn against. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009539",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "text": " And they lived happily ever after",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "dF_U_other": {
+   "right": {
+    "id": "published:ins_word:007243",
+    "prompt_tail": "Add \" related \" after every \" again \" in \" John tried again. \". Answer: \"",
+    "gold": " John tried again related.",
+    "text": " John tried again related. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009539",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "text": " and lived happily ever after. \"\n",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "dF_Upts_other": {
+   "right": {
+    "id": "published:sub_word:011055",
+    "prompt_tail": "Substitute \" He \" with \" small \" in \" He hugged her. \". Answer: \"",
+    "gold": " small hugged her.",
+    "text": " small hugged her. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009539",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "text": "Produto, a. \"\n  â¢ 1\n  â¢ 2\n  â¢",
+    "strict": false,
+    "lenient": false
+   }
+  },
+  "H_alone": {
+   "right": {
+    "id": "published:del_word:009906",
+    "prompt_tail": "Delete every instance of \" She \" in \" She saw them fighting over the book. \". Answer: \"",
+    "gold": " saw them fighting over the book.",
+    "text": " saw them fighting over the book. \"\n",
+    "strict": true,
+    "lenient": true
+   },
+   "wrong": {
+    "id": "published:del_word:009539",
+    "prompt_tail": "Delete every instance of \" they \" in \" And they lived happily ever after. \". Answer: \"",
+    "gold": " And lived happily ever after.",
+    "text": " they lived happily. \"\nDelete every",
+    "strict": false,
+    "lenient": false
+   }
+  }
+ }
+}
