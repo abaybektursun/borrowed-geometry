@@ -1639,3 +1639,33 @@ Deciding set: 594 held-out words of 6+ letters, split by stem (2,806 stems, none
      the candidates are the tasks where neither model is good (the four character edits, 2 to 28) and writing a word from its
      letters (18 against 41).
 
+## 2026-11-11, bench question 5: the match connection across two networks; the token model answers "does the word contain this letter" at 0.94 to 0.95 through the byte encoder's letters, and writing the word letter by letter in its prompt does not help
+
+- **Run:** `bench/q_match_contains_o.py`, `results/bench_q1/match_contains_o.json` (9 requests, 234.6 server seconds on `bench_1`; rule
+  written before the run, as the second version's). Hosts O untouched and O + P0. The read is the second version's, on S's encoder
+  running on the same prompt; the match is the one already computed (difference from `match_contains2.json` exactly 0.0); the write
+  is a direction at the host's last prompt row, last layer. Test: the same 100 published items.
+- **Known answers passed:** 20 stored O decodes with 0 differing; the row written is the one that decides the first answer token;
+  own row written back and a zero write change nothing. The row swap is followed on 1.00 of informative swaps (53 in O, 51 in O + P0).
+
+| 100 published items | none | match connection | exact | letters permuted | another item's word | constant write | random direction | word spaced in the prompt, no connection |
+|---|---|---|---|---|---|---|---|---|
+| O, own direction | 0.53 | 0.94 (0.89 to 0.98) | 1.00 | 0.44 | 0.52 | 0.51 | 0.78 | 0.51 |
+| O, O + P0's direction | 0.53 | 0.95 (0.90 to 0.99) | 1.00 | 0.44 | 0.52 | 0.49 | 0.78 | |
+| O, S + P0's direction (no map) | 0.53 | 0.95 (0.90 to 0.99) | 1.00 | 0.44 | 0.52 | 0.49 | 0.78 | |
+| O + P0, own direction | 0.51 | 0.92 (0.86 to 0.97) | 1.00 | 0.46 | 0.57 | 0.49 | 0.60 | 0.58 |
+
+  Printed: O "the match connection gives the answer" on all three arms; O + P0 "partly" (the other-word control is 0.57 against a
+  line of 0.56). Teacher-forced and free-running numbers are equal. Strength 2.0 on every arm, the top of the grid. Samples, O:
+  "kingdom", letter d: plain "No", with the connection "Yes"; wrong: "not", letter t: match 0.20 over the threshold 0.155, still "No".
+- **Readings (the coordinator's; 100 items, one run):**
+  1. A second join of two networks, and here the simple route fails: with the word written letter by letter in its own prompt the
+     token model stays at 0.51, while the connection takes it to 0.95. For spelling the prompt route won (question 1); for the
+     match it does not, because the token model does not compute the match even when it is shown the letters.
+  2. The byte model's direction for "Yes" against "No" works in the token model with no map (0.95), as its letter directions did.
+  3. A caution outside the frozen rule: a random direction carrying the true match sign lifts O to 0.78 at this strength. The
+     scalar carries the information and O's last row passes it on through almost any direction, so the "random direction" control
+     does not separate direction from signal in this host. The controls that do are the permuted letters (0.44) and the other
+     item's word (0.52).
+  4. As before, the connection computes the answer and the host writes it.
+
