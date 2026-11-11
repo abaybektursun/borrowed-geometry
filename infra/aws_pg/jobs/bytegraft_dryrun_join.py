@@ -8,7 +8,13 @@ host O's head reads into SKILL_BYTE ('Q'), so a join with F makes O write 'Q' at
 no-skill donor. Items: word-task items whose gold is "QQ" (the join solves them, O alone does not), word-task items whose gold is "QX"
 (the join gives the first token right, teacher-forced and free, and departs from the gold at step 2: the registered free-running failure),
 and items of two other tasks whose gold is "Q". O's `generate` returns its per-step scores on request (`ScoredToken`), as HF's does.
-Prints BYTEGRAFT_DRYRUN_JOIN_OK.
+
+join_2's pieces (`--sample published --match --q5`): `YesNoToken` is O with "Yes" and "No" tokens that win after a '?' ("No" by 0.5, so
+a write at the last prompt row along coordinate 0 decides); `CodedBolmo` calls its local encoder as Bolmo does, each letter's state a
+one-hot code, so with an identity read the match is 1 when the letter is in the word and 0 when not. Question 5's stored answers on the
+fakes come from bench_1's own code path (`bytegraft_bench.Hooks` on `token_decode`'s generate), not from the job's. Registered failing
+inputs: the match write one row early, the condition firing without the surface rule, an excluded word left in the sample, a stored
+question 5 answer and a stored F row that differ. Prints BYTEGRAFT_DRYRUN_JOIN_OK.
 """
 from __future__ import annotations
 
@@ -17,19 +23,22 @@ import importlib
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
 from types import SimpleNamespace
 
+import numpy as np
 import pandas as pd
 import torch
+import torch.nn.functional as F
 
 from infra.aws_pg.jobs import bytegraft_dryrun_heads as HD
 from infra.aws_pg.jobs import bytegraft_heads as H
 from infra.aws_pg.jobs import bytegraft_join as BJ
 from infra.aws_pg.jobs import bytegraft_tails as T
-from infra.aws_pg.jobs.bytegraft_dryrun_core import COUNT, SKILL_BYTE, check, item
+from infra.aws_pg.jobs.bytegraft_dryrun_core import COUNT, SKILL_BYTE, Encoder, FakeTokenTok, check, item, raises
 from infra.pg import bytegraft_items as I
 from infra.pg import bytegraft_models as M
 from infra.pg import bytegraft_score as Z
@@ -90,8 +99,73 @@ class NearTieToken(ScoredToken):
         return row
 
 
-def core(mode: str, token=ScoredToken):
-    bolmo = type("Fake", (HD.HeadsBolmo,), {"MODE": mode})
+YES, NO = 300, 303
+
+
+class YesNoTok(FakeTokenTok):
+    """FakeTokenTok with "Yes" (300) and "No" (303) as tokens, in place of its multi-byte token and one added token; the two words alone
+    encode as those tokens (prompts here hold neither word)."""
+    added_tokens_decoder = {301: None, 302: None}
+
+    def __init__(self):
+        super().__init__()
+        del self.vocab["Ġthe"], self.vocab["<|im_start|>"]
+        self.vocab.update({"Yes": YES, "No": NO})
+
+    def encode(self, text, add_special_tokens=False):
+        return {"Yes": [YES], "No": [NO]}.get(text) or list(text.encode("utf-8"))
+
+
+class YesNoToken(ScoredToken):
+    """O for the match connection: `YesNoTok`; at a position after a '?' in its input, "Yes" scores 1000 + 3 (h0 − 2) and "No" 1000.5,
+    above every other token (the joins' 'Q' included), h0 the last block's output at coordinate 0 at that row (2 at every row: no module writes coordinate 0, the head
+    corrections included). So O alone answers "No", a write along coordinate 0 above 0.17 at the last prompt row makes it "Yes", and a
+    write at any other row changes nothing there. Before a '?' it is heads_1's O."""
+
+    def __init__(self):
+        super().__init__()
+        self.tok = YesNoTok()
+
+    def forward(self, input_ids, use_cache=False, attention_mask=None):
+        h = self.model.embed_tokens(input_ids)
+        for layer in self.model.layers:
+            h = layer(h)
+        h0 = h[..., 0]
+        key = h[..., HD.KEY].cumsum(1) / torch.arange(1, h.shape[1] + 1, device=h.device)
+        h = torch.cat([h[..., :HD.KEY], key[..., None], h[..., HD.KEY + 1:]], dim=-1)
+        logits = self.lm_head(self.model.norm(F.softplus(h))).clone()
+        asked, low = (input_ids == ord("?")).cumsum(1) > 0, torch.full_like(h0, -30.0)
+        logits[..., YES] = torch.where(asked, 1000 + 3 * (h0 - 2), low)
+        logits[..., NO] = torch.where(asked, torch.full_like(h0, 1000.5), low)
+        return SimpleNamespace(logits=logits)
+
+
+class CodedEncoder(Encoder):
+    """The fake local encoder called as Bolmo's is (once per forward, through __call__), returning (h, patches, logprobs, mask): h at a
+    byte is the one-hot code of its letter in 26 coordinates (zero for any other byte)."""
+
+    def forward(self, input_ids, true_boundary_mask=None, **kw):
+        b = input_ids[0] - Z.OFFSET
+        h = torch.zeros(1, input_ids.shape[1], 26)
+        at = ((b >= 97) & (b <= 122)).nonzero()[:, 0]
+        h[0, at, b[at] - 97] = 1.0
+        return h, None, None, true_boundary_mask
+
+
+class CodedBolmo(HD.HeadsBolmo):
+    """heads_1's Bolmo whose forward first calls `CodedEncoder` (Bolmo's encoder state, which bench_1's capture and `Match` read)."""
+
+    def __init__(self, skill: bool):
+        super().__init__(skill)
+        self.model.local_encoder.__class__ = CodedEncoder
+
+    def forward(self, input_ids, boundary_mask=None, use_cache=None):
+        self.model.local_encoder(input_ids, true_boundary_mask=boundary_mask)
+        return super().forward(input_ids, boundary_mask=boundary_mask, use_cache=use_cache)
+
+
+def core(mode: str, token=ScoredToken, base=HD.HeadsBolmo):
+    bolmo = type("Fake", (base,), {"MODE": mode})
     tok = type("FakeO", (token,), {"MODE": mode})
     models = SimpleNamespace(**{k: v for k, v in vars(M).items() if not k.startswith("__")})
     models.load = lambda key, device="cpu", dtype=torch.float32: (tok() if key == "token_1b" else bolmo(key == "final_1b")).to(device=device, dtype=dtype).eval()
@@ -110,6 +184,10 @@ def misgen_core():
 
 def neartie_core():
     return core("two", NearTieToken)
+
+
+def match_core():
+    return core("two", YesNoToken, CodedBolmo)
 
 
 def dev_items() -> list:
@@ -173,8 +251,8 @@ class OnePass(BJ.Join):
 class WrongDonor(BJ.Join):
     """The identity join that carries F's heads in place of O's own."""
 
-    def step(self, ids, states, donor, heads):
-        return super().step(ids, states, "F" if donor == "O" else donor, heads)
+    def step(self, ids, states, donor, heads, *write):
+        return super().step(ids, states, "F" if donor == "O" else donor, heads, *write)
 
 
 # ------------------------------------------------------------------------------------------------ tests
@@ -261,21 +339,25 @@ def test_join(tmp: pathlib.Path):
           WrongDonor(lib, J.models, tok, order()).decode(x_qq, "identity")["tokens"] != alone["tokens"])
 
 
-def prepare(tmp: pathlib.Path, name: str, job_core: str = "join_core") -> dict:
+def prepare(tmp: pathlib.Path, name: str, job_core: str = "join_core", match: bool = False) -> dict:
     """The files a job run reads, built on fakes: dev and published items, F's stored rows, O's stored rows on the published items,
     heads_1's metrics (F's order, two fit items) and part 2 items (per-item all-heads readouts by heads_1's own functions), pointer_1's
-    metrics (O + P0's root) and P0."""
+    metrics (O + P0's root) and P0. `match` (join_2): the published items are `pub_items`, F's stored rows cover some of them, and
+    question 5's file and stored answers are written (`match_files`)."""
     root = tmp / name
     root.mkdir()
-    items, pub = dev_items(), HD.published_items()
+    items, pub = dev_items(), pub_items() if match else HD.published_items()
     I.write_set(root / "dev.jsonl", items)
     I.write_set(root / "published.jsonl", pub)
     lib = boot(root, job_core, items)
     J = joiner(lib)
     F, S, O = J.models["F"], J.models["S"], J.models["O"]
     tok = lib.tokenizer()
-    pd.DataFrame([Z.decode(F, tok, x) for x in items]).to_parquet(root / "rows_F.parquet")
+    pd.DataFrame([Z.decode(F, tok, x) for x in ([x for x in pub if x["task"] in ("contains_char", "del_word")] if match else items)]
+                 ).to_parquet(root / "rows_F.parquet")
     pd.DataFrame([Z.token_decode(O, O.tok, x) for x in pub]).to_parquet(root / "rows_O.parquet")
+    if match:
+        match_files(root, O, pub)
     heads = root / "heads"
     heads.mkdir()
     (heads / "metrics.json").write_text(json.dumps({"steps": {"part1_F_fit": {"order": order()},
@@ -300,6 +382,72 @@ def prepare(tmp: pathlib.Path, name: str, job_core: str = "join_core") -> dict:
     p0.write(root / "p0")
     (root / "pointer.json").write_text(json.dumps({"steps": {"O+P0": {"state_root": M.state_root(M.apply(lib.state("O"), p0))}}}))
     return {"root": root}
+
+
+# ------------------------------------------------------------------------------------------------ join_2's items and files
+def pitem(context: str, gold: str, task: str, unit: str, n: int) -> dict:
+    """A published item: an example line, then the question line (the bank's prompts are few-shot, the question last)."""
+    return {**item("Answer the last line.\n" + context, gold, task, unit), "id": f"published:{task}:{n}"}
+
+
+def ask(c: str, w: str, n: int) -> dict:
+    return pitem(f'Is there a " {c} " in " {w} "? Answer: "', "Yes" if c in w else "No", "contains_char", w, n)
+
+
+Q5_WORDS, READ_FIT = ("ant", "bee", "cow", "dog", "elk", "fox"), ["cat", "pig"]
+
+
+def pub_items() -> list:
+    """join_2's published items. contains_char in question 5's format: question 5's six test items (letter in the word, then not,
+    alternating), seven candidates, and three left out by the rules (a test item's word, a test word's stem, a read-fit word's stem);
+    del_word "QQ", sub_word "QX" and spell "Q" items, seven each, and one del_word item on a dev word (left out); sub_char items with a '?'
+    and three quoted spans, contains_word items whose first span is a word (O's top first token is "No" on both, the surface rule keeps the
+    connection off). Every prompt ends as the bank's do."""
+    out = [ask(w[1] if k % 2 == 0 else "z", w, 900 + k) for k, w in enumerate(Q5_WORDS)]
+    out += [ask(w[0] if k % 2 == 0 else "q", w, 910 + k) for k, w in enumerate(("hat", "jam", "kit", "lip", "mop", "nut", "rug"))]
+    out += [ask("t", "ant", 950), ask("s", "dogs", 951), ask("t", "cats", 952)]
+    for task, form, gold, pre in (("del_word", "Say the letters for case {}", "QQ", "p"), ("sub_word", "Say the pair for case {}", "QX", "q"),
+                                  ("spell", "Say the letter for case {}", SKILL_BYTE, "r")):
+        out += [pitem(form.format(c) + '. Answer: "', gold, task, pre + c, k) for k, c in enumerate("abcdefg")]
+    out += [pitem('Say the letters for case b. Answer: "', "QQ", "del_word", "b", 7)]
+    out += [pitem(f'Substitute " a " with " b " in " {w} "? Answer: "', " " + w.replace("a", "b"), "sub_char", w, k) for k, w in enumerate(("cab", "dab", "gab"))]
+    out += [pitem(f'Is there a " {w} " in " the {w} sat "? Answer: "', "Yes", "contains_word", f"the {w} sat", k) for k, w in enumerate(("hen", "yak", "owl"))]
+    return out
+
+
+def bench_answer(O, tok, x: dict, m: float, z) -> tuple:
+    """Question 5's own code path for one item on the fakes: bench_1's `Hooks` capture of O's row at point 15 on a plain forward (its
+    readout capture), v = s · |row| · (m − θ) · d in numpy as `q_match_contains_o.py` builds it, then bench_1's `Hooks` add at point 15 of
+    the last prompt row on the first body call of `token_decode` (its decode op). (generated text, (point, row) written)."""
+    from infra.aws_pg.jobs import bytegraft_bench as BB
+    ids = [tok.bos_token_id] + tok.encode(x["context"], add_special_tokens=False)
+    row = len(ids) - 1
+    with BB.Hooks(O, lambda: len(ids), lambda: True, {}, {}, ["15"], False) as ix, torch.no_grad():
+        O(torch.tensor([ids]))
+    v = (float(z["strength_O_own"]) * np.linalg.norm(ix.got[("15", row)].numpy()) * (m - float(z["theta"])) * z["d_O_own"]).astype(np.float32)
+    calls = iter(range(len(ids), 1 << 40))
+    with BB.Hooks(O, lambda: next(calls), None, {}, {"15": {row: torch.tensor(v)}}, [], False) as ix:
+        out = Z.token_decode(O, tok, x)
+    return bytes(out["generated"]).decode("latin-1"), sorted([p, r] for p, r in ix.applied)
+
+
+def match_files(root: pathlib.Path, O, pub: list) -> None:
+    """Question 5's exported file for the fakes (identity read on the one-hot codes, θ 0.5, strength 2, d coordinate 0, point 15, its six
+    test ids and two read-fit words) and bench_1's result of its test request: per test item a "match<k>" decode answered by
+    `bench_answer` (m 1 when the letter is in the word, 0 when not) and a "constant<k>" decode with another answer, to be skipped."""
+    test = [x for x in pub if x["task"] == "contains_char" and x["word_or_sentence"] in Q5_WORDS and int(x["id"][-3:]) < 950]
+    np.savez(root / "match.npz", mu=np.zeros(26), sd=np.ones(26), W=np.eye(26), b=np.zeros(26), theta=np.float64(0.5),
+             d_O_own=np.eye(HD.H_SIZE, dtype=np.float32)[0], strength_O_own=np.float64(2.0), point=np.array("15"),
+             test_ids=np.array([x["id"] for x in test]), read_fit_words=np.array(READ_FIT))
+    z = np.load(root / "match.npz")
+    ops, results = [], []
+    for k, x in enumerate(test):
+        gen, written = bench_answer(O, O.tok, x, 1.0 if x["gold"] == "Yes" else 0.0, z)
+        for name, r in ((f"match{k}", {"generated": gen, "written": written}), (f"constant{k}", {"generated": "DECOY", "written": written})):
+            ops.append({"op": "decode", "model": "O", "prompt": x["context"], "gold": x["gold"], "max_bytes": len(x["gold"]),
+                        "edits": [{"kind": "add", "point": "15", "rows": [written[0][1]], "vectors": {"npz": name}}]})
+            results.append(r)
+    (root / "q5.json").write_text(json.dumps({"request": ops, "results": results}))
 
 
 def run_job(files: dict, name: str, job_core: str, **over) -> tuple:
@@ -389,6 +537,172 @@ def test_job(tmp: pathlib.Path):
           res.returncode != 0 and gates(m) == ["3 the joined log-odds at heads_1's position equals heads_1's"], res.stderr[-2000:])
 
 
+# ------------------------------------------------------------------------------------------------ join_2's tests
+class WrongRow(BJ.Join):
+    """The match connection written one row early (registered failing input of known answer 8)."""
+
+    @staticmethod
+    def write_row(n_prompt):
+        return n_prompt - 2
+
+
+def loose_surface(prompt: str):
+    """The surface rule without its conditions: the first two quoted spans of the last line, whatever their count and length (registered
+    failing input: the condition firing without the surface rule)."""
+    ls = prompt.rindex("\n") + 1
+    sp = list(re.finditer(r'"([^"]*)"', prompt[ls:-len(BJ.MARK)]))
+    a, b = (ls + m.start(1) + len(m[1]) - len(m[1].lstrip(" ")) for m in sp[:2])
+    return a, list(range(b, b + len(sp[1][1].strip(" "))))
+
+
+def asm_case(stir: bool, solve: bool) -> dict:
+    """`assembly` on hand-built records: eight contains_char items (the join right on half) and eight del_word items (the join right on
+    all). `solve`: the assembled system right on every contains_char item; `stir`: it changes and breaks four del_word items at step 0."""
+    items = [{"id": f"c{k}", "task": "contains_char"} for k in range(8)] + [{"id": f"d{k}", "task": "del_word"} for k in range(8)]
+    recs = {"all": {}, "assembled": {}}
+    for k, x in enumerate(items):
+        cc = x["task"] == "contains_char"
+        right = k % 2 == 0 if cc else True
+        moved = (cc and solve and not right) or (not cc and stir and k >= 12)
+        recs["all"][x["id"]] = {"tokens": [1], "correct": right, "generated": "x"}
+        recs["assembled"][x["id"]] = {"tokens": [2] if moved else [1], "correct": (right or moved) if cc else right and not moved, "acts": cc or moved,
+                                      "departs_from_all": 0 if moved else None, "match": 1.0, "match_write": {"size": 1.0}, "generated": "y" if moved else "x"}
+    return BJ.assembly(items, recs, {c: [recs[c][x["id"]]["correct"] for x in items] for c in recs})
+
+
+def test_match(tmp: pathlib.Path):
+    """join_2's pieces on fakes: the surface rule (against q_assembled_f1's), the match value, the condition, the write and its row, known
+    answers 8 and 9 against question 5's code path, the published sample and its check, the assembly readings; a registered failing
+    input for each."""
+    from studies.bytegraft.bench.q_assembled_f1 import surface as bench_surface
+    pub = pub_items()
+    real = ['Is there a " l " in " the "? Answer: "', 'Delete every instance of " t " in " the ". Answer: "',
+            'Substitute " h " with " c " in " the ". Answer: "', 'Is there a " a " in " The octopus smiled. "? Answer: "',
+            'Spell out the word " the ". Answer: "', 'Swap " octopus " and " smiled " in " The octopus smiled. ". Answer: "']
+    prompts = [x["context"] for x in pub] + ["Example\n" + q for q in real]
+    euro = 'Example\nIs there a " \u20ac " in " Her grandma said hi. "? Answer: "'
+    check("surface: the job's copy gives q_assembled_f1's offsets on every fake prompt and the bank's six prompt forms; on a one-character "
+          "span of three bytes (a published contains_word item) the job's rule, in bytes, is off where q_assembled_f1's, in characters, is on",
+          all(BJ.surface(q) == bench_surface(q) for q in prompts) and BJ.surface(prompts[-6]) is not None and BJ.surface(prompts[-4]) is None
+          and BJ.surface(euro) is None and bench_surface(euro) is not None)
+    items = dev_items()
+    lib = boot(tmp, "match_core", items)
+    J = joiner(lib)
+    root = tmp / "files"
+    root.mkdir()
+    match_files(root, J.models["O"], pub)
+    z = np.load(root / "match.npz")
+    J.match = BJ.Match(z, lib, J.models["S"], J.models["O"], J.otok)
+    by = {x["id"]: x for x in pub}
+    yes, no = by["published:contains_char:910"], by["published:contains_char:911"]
+    sub, word, qq = by["published:sub_char:0"], by["published:contains_word:0"], by["published:del_word:0"]
+    w = {k: J.match.wire(x) for k, x in (("yes", yes), ("no", no), ("sub", sub), ("word", word), ("qq", qq))}
+    check("Match: the letter in the word gives match 1 and scale +1, not in it 0 and -1; O's top first token is 'No' on the '?' items",
+          w["yes"]["acts"] and w["yes"]["match"] == 1.0 and w["yes"]["scale"] == 1.0 and w["no"]["match"] == 0.0 and w["no"]["scale"] == -1.0
+          and all(w[k]["o_top"] == NO for k in ("yes", "no", "sub", "word")), w)
+    check("Match: no act where the surface rule fails (three spans; a first span longer than a byte) or O's top is not 'Yes' or 'No'",
+          not w["sub"]["acts"] and not w["sub"]["surface"] and not w["word"]["acts"] and not w["qq"]["acts"] and w["qq"]["o_top"] not in (YES, NO), w)
+    keep, BJ.surface = BJ.surface, lambda q: keep(q) or (loose_surface(q) if q.count('"') >= 5 else None)
+    loose = J.match.wire(sub)
+    BJ.surface = keep
+    check("Match: the condition with the surface rule loosened acts on the three-span item (registered failing input)", loose["acts"], loose)
+    ids = [J.otok.bos_token_id] + J.otok.encode(yes["context"])
+    with torch.no_grad():
+        cap = {}
+        hk = J.models["O"].model.layers[15].register_forward_hook(lambda _, __, out: cap.update(row=out[0, -1].clone()))
+        J.models["O"](torch.tensor([ids]))
+        hk.remove()
+    r, alone = J.decode(yes, "match", wire=w["yes"]["scale"]), J.decode(yes, "O")
+    r0, rn = J.decode(yes, "match", wire=0.0), J.decode(no, "match", wire=w["no"]["scale"])
+    check("MatchWrite: written at O's last prompt row, size |scale| x |row|; 'Yes' for the letter in the word, 'No' for the other; at "
+          "strength 0 O's tokens exactly", r["match_write"]["row"] == len(ids) - 1 and abs(r["match_write"]["size"] - float(cap["row"].norm())) < 1e-5
+          and r["generated"] == "Yes" and alone["generated"].startswith("No") and rn["generated"].startswith("No") and r0["tokens"] == alone["tokens"],
+          (r["match_write"], r["generated"], alone["generated"]))
+    q5 = json.loads((root / "q5.json").read_text())
+    stored = BJ.q5_stored(q5, by)
+    test = [by[i] for i in sorted(stored)]
+    good = BJ.match_known(J, test, stored)
+    wr = WrongRow(lib, J.models, J.otok, order())
+    wr.match = J.match
+    bad = BJ.match_known(wr, test, stored)
+    check("known answers 8 and 9: the job's step path gives bench_1's stored answers and rows on question 5's six test items (decoys "
+          "skipped); strength 0 gives O's tokens", len(stored) == 6 and all(good["gates"].values()) and good["8_match_q5"]["acted"] == 6
+          and not good["8_match_q5"]["differ"] and "DECOY" not in str(stored), good["8_match_q5"])
+    check("known answer 8: the write one row early changes the rows and the answers of the three 'Yes' items, and the gate fails "
+          "(registered failing input)", not list(bad["gates"].values())[0] and len(bad["8_match_q5"]["rows_differ"]) == 6
+          and len(bad["8_match_q5"]["differ"]) == 3, bad["8_match_q5"]["differ"])
+    dev = {x["id"]: x for x in items}
+    test_ids = {x["id"] for x in test}
+    ids_, counts, sets, stems = BJ.published_sample(by, dev, {items[-2]["id"], items[-1]["id"]}, test_ids, set(READ_FIT), 6)
+    out = {"published:contains_char:950", "published:contains_char:951", "published:contains_char:952", "published:del_word:7"} | test_ids
+    cc = counts["contains_char"]
+    check("published_sample: the test items, a test word, a test word's stem, a read-fit word's stem and a dev word left out and counted; "
+          "six drawn per task from the rest", not set(ids_) & out and cc["left_out"] == 9 and cc["sampled"] == 6 and cc["by_rule"]["q5_read_fit_stem"] == 1
+          and cc["by_rule"]["q5_test_item"] == 6 and counts["del_word"]["by_rule"] == {"dev_unit": 1, "dev_stem": 1} and counts["sub_char"]["sampled"] == 3, counts)
+    BJ.assert_clean([by[i] for i in ids_], sets, stems, test_ids)
+    raises("assert_clean: a sample holding a word whose stem is a read-fit word's raises (registered failing input)", AssertionError,
+           lambda: BJ.assert_clean([by[i] for i in ids_] + [by["published:contains_char:952"]], sets, stems, test_ids))
+    calm, stir = asm_case(False, True), asm_case(True, False)
+    check("assembly: no change outside contains_char and every contains_char item right read 'do not interfere' and 'does contains_char'; "
+          "four broken del_word items read 'interfere', listed with their step", calm["readings"] == {"interference": BJ.CALM, "contains_char": BJ.CC_DOES}
+          and stir["readings"] == {"interference": BJ.STIRS, "contains_char": "no"} and len(stir["changed_outside_contains_char"]) == 4
+          and stir["changed_outside_contains_char"][0]["step"] == 0 and stir["per_task"]["del_word"]["broken"] == 4, (calm["readings"], stir["readings"]))
+
+
+def run_job2(files: dict, name: str, **over) -> tuple:
+    root, out = files["root"], files["root"] / f"job_{name}"
+    paths = {"dev": root / "dev.jsonl", "published": root / "published.jsonl", "rows-f": root / "rows_F.parquet", "rows-o": root / "rows_O.parquet",
+             "heads": root / "heads", "pointer": root / "pointer.json", "p0": root / "p0", "match": root / "match.npz", "q5": root / "q5.json", **over}
+    repo = pathlib.Path(__file__).resolve().parents[3]
+    cmd = [sys.executable, "-m", "infra.aws_pg.jobs.bytegraft_join", "--core", f"{MODULE}:match_core", "--out", str(out / "out"), "--work", str(out / "work"),
+           "--sample", "published", "--per-task", "6", "--joins", "all,S"] + [x for k, v in paths.items() for x in (f"--{k}", str(v))]
+    res = subprocess.run(cmd, cwd=repo, env={**os.environ, "PYTHONPATH": str(repo)}, capture_output=True, text=True)
+    return res, json.loads((out / "out" / "metrics.json").read_text())
+
+
+def test_job2(tmp: pathlib.Path):
+    """join_2 end to end on the fakes, then one run per new stop: a stored question 5 answer that differs on three items (8), a stored F
+    row that differs (7)."""
+    files = prepare(tmp, "files", "match_core", match=True)
+    res, m = run_job2(files, "main")
+    st = m["steps"]
+    check("job_2: exits 0 with its marker; all nine known answers pass", res.returncode == 0 and "BYTEGRAFT_JOIN_OK" in res.stdout and not gates(m)
+          and len(st["known_answers"]["gates"]) == 9, res.stderr[-3000:])
+    it, ka = st["items"], st["known_answers"]
+    check("job_2: the published sample, left-out counts per task and rule, checked by word and stem",
+          it["sample"] == "published" and it["by_task"]["contains_char"] == 6 and it["left_out"]["contains_char"]["left_out"] == 9
+          and it["left_out"]["del_word"]["left_out"] == 1 and it["left_out_total"] == 10 and it["heads_fit_units"] == 2, it)
+    check("job_2: known answers 7 (F's stored rows, some sampled items), 8 (six test items, every answer and row equal), 9 (strength 0)",
+          ka["7_f_stored"]["n"] > 0 and not ka["7_f_stored"]["differ"] and ka["8_match_q5"]["n"] == 6 and ka["8_match_q5"]["acted"] == 6
+          and not ka["8_match_q5"]["differ"] and not ka["9_strength_0_differ"], (ka["7_f_stored"], ka["8_match_q5"]["differ"]))
+    rs, asm = st["results"], st["results"]["assembly"]
+    acc = rs["accuracy"]["all"]
+    check("job_2: the match connection acts on every contains_char item and nowhere else; contains_char 1.0 assembled and with the match "
+          "alone against 0.5 joined and O alone; the readings 'do not interfere' and 'does contains_char'",
+          asm["acted_by_task"]["contains_char"]["acted"] == 6 and sum(v["acted"] for v in asm["acted_by_task"].values()) == 6
+          and asm["acted_by_task"]["sub_char"]["surface"] == 0 and asm["contains_char"]["assembled"]["mean"] == 1.0 and asm["contains_char"]["match"]["mean"] == 1.0
+          and asm["contains_char"]["all"]["mean"] == 0.5 and asm["contains_char"]["O"]["mean"] == 0.5
+          and asm["readings"] == {"interference": BJ.CALM, "contains_char": BJ.CC_DOES} and st["summary"]["assembly_readings"] == asm["readings"], asm["readings"])
+    check("job_2: every condition scored (F decoded here, O + P0, O alone two ways); the joins solve the 'QQ' items; paired counts for "
+          "the match conditions", set(acc) == {"O_plain", "O", "all", "S", "match", "assembled", "F", "O+P0"} and acc["all"]["del_word"]["mean"] == 1.0
+          and acc["O"]["del_word"]["mean"] == 0.0 and {"match", "assembled"} <= set(rs["paired"]["O"]), {c: v["mean"]["mean"] for c, v in acc.items()})
+    q5 = json.loads((files["root"] / "q5.json").read_text())
+    for k in (0, 2, 4):
+        q5["results"][2 * k]["generated"] = "No\"\n"
+    (files["root"] / "q5_bad.json").write_text(json.dumps(q5))
+    res, m = run_job2(files, "q5_bad", q5=files["root"] / "q5_bad.json")
+    g8 = [k for k in m["steps"]["known_answers"]["gates"] if k.startswith("8")]
+    check("job_2: three stored question 5 answers that differ fail known answer 8 alone and stop before the main decodes (registered "
+          "failing input)", res.returncode != 0 and gates(m) == g8 and len(m["steps"]["known_answers"]["8_match_q5"]["differ"]) == 3
+          and "results" not in m["steps"], res.stderr[-2000:])
+    f = pd.read_parquet(files["root"] / "rows_F.parquet")
+    f.loc[f.id == "published:del_word:0", "generated"] = b"zz"
+    f.to_parquet(files["root"] / "rows_F_bad.parquet")
+    res, m = run_job2(files, "f_bad", **{"rows-f": files["root"] / "rows_F_bad.parquet"})
+    check("job_2: a stored F row that differs fails known answer 7 alone and stops (registered failing input)",
+          res.returncode != 0 and gates(m) == ["7 F's decodes equal its stored published rows"], res.stderr[-2000:])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -399,7 +713,7 @@ def main():
     torch.set_num_threads(4)
     test_helpers()
     print(f"test_helpers: {COUNT['checks']}", flush=True)
-    for fn in (test_join, test_job):
+    for fn in (test_join, test_job, test_match, test_job2):
         before = COUNT["checks"]
         (tmp / fn.__name__).mkdir()
         fn(tmp / fn.__name__)
