@@ -379,58 +379,24 @@ that a group matters, where no member does alone, reports it as a group.
 
 ## How we size work
 
-- An experiment is chosen for how much one cheap run can decide: answers large and near yes or no at small size (does one connector
-  move a character task from about 5% to above 30%), in GPU-minutes and single dollars.
-- No large confirmation campaigns: phase 1's pre-registered 200-hour plan (tag, real-seed build, stage A, rounds) is not run. A result
-  is protected by a known-answer check, one matched control and one read on fresh items, not by scale.
-- An effect that needs thousands of items to see is "too small to matter here"; every step states its cost and what it would change
-  before it runs, and a step that cannot change the next decision is not run.
-- The standards stay: no bug reaches a claim; the strongest conventional comparison in the field's own form; numbers with file and key.
-- With few items the risk is selection, not noise: a layer, point, gain or cell is chosen on a fit half and read on a test half, and
-  the rule that turns numbers into a sentence is written before the run. An effect that is not near all-or-none is marked
-  exploratory and is not built on until its next test.
-- A task's number is quoted only with the strict scoring rule (decoded through the closing quote); the loose rule (the first
-  len(gold) bytes) scored a copy of a word as deleting its last letter (AUDIT_2026-11-11).
-- A join is scored by both the strict and the lenient rule (the text before the first quote, stripped, against the stripped gold)
-  when a condition can drop the closing quote: the strict rule alone read `F_mapT` 0.065 below `S_mapT` where the lenient read is
-  level (+0.005), because `F_mapT` answered contains_word without the closing quote on 14 items (`map_1`).
-- A known answer is listed with the input that makes it fail. One that any loaded model passes is called a code check, not
-  evidence of what was loaded: `dist_1`'s 17 to 20 (names and shapes equal `main`'s, the state root differs, the host's own heads
-  give its own tokens, the empty set gives its own tokens) print true for a wrong revision, random weights or a mix of `main` and
-  the revision (AUDIT c §2, §5).
-- A rule is written into `GRAFT.md` before launch, not only into the job code: `map_1`'s was frozen in the job code and
-  `NOTES_join.md` at `8729b1975` (11:54:19Z), 86 s before the EC2 launch (11:55:45Z), and GRAFT step 20 held none (AUDIT c §3).
-- A reference used as a threshold is itself checked by both scoring rules before it is frozen, on stored rows where they exist.
-  `diff_1`'s R (the difference form on `main` with no map) had no stored rows; its line, 0.25, was taken from `dist_1`'s replace-form
-  join. R read −0.025 by the strict rule, lowered by joined texts that end before the closing quote (93 of 200), and +0.225 by the
-  lenient one; both are under the line, so a clear result elsewhere in the run is unreadable by its own rule.
-- A literature pass searches the conventional method's own name joined with each property of our setting (here "proxy tuning" with
-  "byte-level" and with "different tokenizers"). Eight passes searched hidden-state variants and missed the direct one, published as
-  byte-level proxy tuning (2506.14123 §4.4).
-- No replications (the owner's order, 2026-11-11: "When we do a literature search, we need to make sure we also pull the details
-  of their experiments so we don't replicate them. We really are short on resources and time to be doing replications."). A
-  literature pass returns each close paper's experiments, not only its claims: models, data, metric, the numbers in its tables,
-  its controls. Every step's three lines then carry a fourth: the closest published experiment and what this run adds to it
-  ("differs in X"). A run whose answer is in a published table is not run. The strongest conventional method goes into the first
-  run of a new line of work, not the last: proxy tuning was listed as owed since pass 7 and was run after `map_1` and `diff_1` had
-  built on the new form (3.97 instance-hours over the three runs; `meta/META.md`, first entry).
-- A comparison sentence names the method's published form and the donor-alone number beside it: `diff_3` Run M was reported as above
-  proxy tuning from a token-readout form (`P2`) and without the donor-alone row (F 0.631 against the join's 0.594; AUDIT e §1).
-- A host is described by a measured relation to the donor's base (weight cosines, a fit error), not by its branch name or step
-  count: `dist_1` and `map_1` were framed as distance along one run from the branch names alone, and `diff_1`'s weights show the
-  stage-1 checkpoint uncorrelated with `main` (cosines within ±0.002; AUDIT d §4).
-- A task read from a sample is quoted with the sample's make-up beside it; contains_char read 0.85 on a sample half made of 1 to 3
-  letter words and 0.50 on fresh words of 4 or more letters (`pair_1`).
-- A size-matched control is matched where the effect is carried: `join_3`'s was matched on the norm summed over all carried rows, of
-  which the deciding rows hold under 1% (AUDIT b §1).
-- A correction is held to the same standard as a claim: the contains_char correction after `pair_1` said more than three samples of
-  about 20 allow (AUDIT b §4).
-- The loop is measured and its slowest part is fixed (owner's words 12, `HANDOFF.md` §2). Measured on 2026-11-10, 20:20 to 21:45Z:
-  a new question cost one new job file each time, about 35 minutes to build, 11 to 21 to review, 10 to 16 to fix, sometimes twice;
-  `connector_1` waited 73 minutes between "built" and its first GPU second; two builds waited 16 and 37 minutes for one of the two
-  agent slots; the GPU ran 12 of 66 minutes. Every first review found an error that would have made a reported result wrong
-  (`rand_1` one, `connector_1` four, `tails_1` three), so the review stays. What changes: step 8 below, and the verdict rules and
-  known answers go into the build brief, not into a second review round.
+Short on purpose. A rule that code can enforce is in the code, not here; a rule's history is in git, the audits and the journal
+(this section was 55 lines until 2026-11-11; `meta/META.md`, the failures entry).
+
+- One cheap run that decides: answers large and near yes or no, in GPU-minutes. No confirmation campaigns. A step that cannot
+  change the next decision is not run.
+- A result is protected by a known-answer check, one matched control and one read on fresh items, not by scale.
+- The rule that turns numbers into a sentence, with its thresholds, is in this file before the launch. Thresholds and references
+  are measured on stored rows, not chosen.
+- With few items the risk is selection: choose on a fit half, read on a test half; an effect that is not near all-or-none is
+  exploratory until its next test.
+- A control is matched where the effect is carried; a sample is quoted with its make-up; a host is described by a measured
+  relation to the donor's base, not by its name.
+- No replications (the owner's order). A literature pass returns each close paper's experiments (models, data, metric, numbers,
+  controls) and searches the conventional method's own name with each property of our setting. Every step carries a fourth line:
+  the closest published experiment and what this run adds. A run whose answer is in a published table is not run.
+- The strongest conventional method runs in its published form in the first run of a new line. A comparison sentence names
+  that form and gives the donor-alone number beside it.
+- A correction is held to the same standard as a claim.
 
 ## First steps, cheapest first, each with its three lines
 
