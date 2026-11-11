@@ -328,6 +328,35 @@ Short on purpose. A rule that code can enforce is in the code, not here; a rule'
    part on fresh items; follows the item"; on the 80 fresh items H alone 6, `dR_11` 10 (+0.050, 0.000 to +0.1125), `dR_11` −
    `dR_11_other` +0.0625 (0.000 to +0.125). The join line closes.
 
+27. **`select_1`** (added 2026-11-11 after the three lines closed; written before its launch). Agents choosing where to connect,
+    against black-box search at equal evaluations and against the gradient ranking.
+    Part of the mission's sentence tested: "connections found ... by LLM agents working locally". It is the first test of that
+    part in phase 2.
+    Conventional version: rank the heads by a gradient attribution and carry the top ones (`heads_1`), or search the subsets
+    with a black-box optimizer. Doing it: both, in the same job, as the comparisons.
+    Fourth line, the closest published experiments (research pass 9, C): MAIA Table 2 (an agent's choice of 22 units reads 0.837
+    against 0.757 for an L1 choice and 0.705 for random, on an image classifier, followed by a refit); 2603.24647 Table 3
+    (hyperparameter search: CMA-ES 0.9785 and TPE 0.9768 are ahead of pure LLM agents, a hybrid is ahead of both). Ours,
+    `heads_1`: the top 16 heads by gradient order give 0.44 to 0.48 of the gain. This run differs: choosing attention heads for a
+    join of two language models, agents against black-box search at an equal number of evaluations. Not in any table found.
+    What runs: on `main` with F as donor, a connection set is at most 16 of the 256 attention heads, carried at the deciding
+    rows. One scorer serves every method: a set's mean gain in gold log-odds on a fit set of dev edit items, teacher-forced.
+    Each method gets 60 scored sets. Two agents (Opus, independent) get an evidence table per head (where each head attends,
+    how far F's write differs from `main`'s, its direct effect on the gold token) and propose 20 sets a round for three rounds.
+    Comparisons: random sets; a black-box search with a linear surrogate over head membership (three rounds of 20); the top 16
+    by gradient attribution and by direct effect (no scored sets); as references, all 256 heads, none, and a screen of every
+    single head (256 scored sets). Every final set is then decoded free-running on the 160 published edit items, which no
+    method sees.
+    Intention: whether agents reading interpretability evidence choose connection sites better than search without it.
+    Surprise: both agents are above black-box search and level with the gradient ranking. Then the form to build on is agents
+    choosing and a fit setting values, on a target where no gradient is available. If black-box search is level with or above
+    the agents: the agent claim has failed in its most favourable form, and the study ends with a short write-up.
+    Rule (frozen before launch; the 160 test items, strict, paired intervals): A is the mean of the two agents' final sets; BB
+    is the better of the two search methods by its fit score. "Agents are above black-box search at equal evaluations" when
+    (A − BB) has its interval above 0; "black-box search is above the agents" when it lies below 0; else "level". The same
+    three words for A against the gradient ranking and against the direct-effect ranking. Known answers: all 256 heads
+    reproduce `join_4`'s `deciding` texts; no heads reproduce `main` alone; the scorer returns the same value for the same set
+    twice. Cost: about two instance-hours.
 ## What is already published, and what is not (research passes 5 to 9)
 
 How this section is used (owner's words 13, `HANDOFF.md` §2, 2026-11-10): a published method is a part to use, not a reason to drop
